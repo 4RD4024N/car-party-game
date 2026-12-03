@@ -12,21 +12,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// PARK USTASI's <b>Otoyol Dinlenme Tesisi</b> (Map_Park_Stop): a highway rest stop at dusk, open air. The scene holds
-    /// the whole-scene model (ArtSource/Maps/_build/ParkStop.py, Art/Arenas/ParkStop.fbx: floor, walls, fuel islands under
-    /// their canopy, the chrome diner, the world round it, a marker for everything) at the mode's centre, its
-    /// <see cref="ParkingHallView"/> (bays and starts from the markers, one lamp per bay), the
-    /// <see cref="ParkStopRig"/> (trucks on the fixed lane, booms, warnings, beams, neon, traffic) and the
-    /// <see cref="MapLinks"/> pointing the Playground's ParkingMode at it.
-    /// <para>
-    /// Fall safety: the 3 m wall, an invisible shell 12 m tall round it (the lane's gates shut by an invisible barrier
-    /// trucks pass, being kinematic), a ceiling at +25 m (named so the hall view adds no low one of its own), a thick floor
-    /// slab under the mesh floor, a KillVolume trigger, and ParkingMode's own fall check under that.
-    /// </para>
-    /// Built again when a model changes (<see cref="BuildParkStopIfOutOfDate"/>); <see cref="RegisterParkStop"/> adds it to
-    /// the mode's map list and the build.
-    /// </summary>
+    /// <summary>PARK USTASI's Map_Park_Stop: highway rest stop at dusk, built from ParkStop.fbx with hall view, rig and map links</summary>
     public static partial class PrototypeBuilder
     {
         const int ParkStopVersion = 1;
@@ -36,14 +22,14 @@ namespace CarParty.EditorTools
         const string ParkStopTankerPath = Root + "/Art/Arenas/ParkStopTanker.fbx";
         const string ParkStopStampPrefix = "ParkStop #";
 
-        // ParkingMode.center (the Playground's value): its fall check and every other map of the mode work round it.
+        // ParkingMode.center: its fall check and every map work round it
         static readonly Vector3 ParkStopOrigin = new(-1200f, 300f, 2400f);
 
-        // The lot's extent from its middle (the wall's outer face + a little; ParkStop.py XW, YW, WALL_T). Unity x is
-        // Blender -x and Unity z is Blender -y, so these symmetric boxes need no flip.
+        // lot extent from its middle (wall outer face + a little; ParkStop.py XW, YW, WALL_T)
+        // Unity x = Blender -x, z = -y: symmetric boxes need no flip
         const float ParkStopHalfX = 84.7f, ParkStopHalfZ = 54.7f;
 
-        // Dusk: the low sun behind the diner (the model's sun disc: ParkStop.py SUN_EL, SUN_YAW).
+        // dusk: low sun behind the diner (ParkStop.py SUN_EL, SUN_YAW)
         static readonly Vector3 ParkStopSun = new(9f, -30f, 0f);
 
         static string ParkStopPath => $"{MapsFolder}/{ParkStopScene}.unity";
@@ -59,14 +45,13 @@ namespace CarParty.EditorTools
             return Hash128.Compute(hash + "|v" + ParkStopVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The models are there and the scene is missing or was built from others / another version.</summary>
+        /// <summary>Models present, scene missing or built from others / another version</summary>
         public static bool ParkStopOutOfDate()
         {
             if (!File.Exists(ParkStopModelPath) || !File.Exists(ParkStopTruckPath) || !File.Exists(ParkStopTankerPath)) return false;
             return !File.Exists(ParkStopPath) || !File.ReadAllText(ParkStopPath).Contains("m_Name: " + ParkStopStampPrefix + ParkStopStamp());
         }
 
-        /// <summary>The upkeep's hook: the scene built again if its models changed (the open scenes put back after).</summary>
         public static void BuildParkStopIfOutOfDate()
         {
             if (!ParkStopOutOfDate()) return;
@@ -135,7 +120,7 @@ namespace CarParty.EditorTools
                 Moving(Named("DECO_ParkStop_glow_hwN_")),
                 Moving(Named("DECO_ParkStop_glow_hwP_")));
 
-            // The floor of the world: a big trigger far below (ParkingMode's own check puts a car back at center.y - 10).
+            // floor of the world: big trigger far below
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root.transform, false);
             kill.transform.position = ParkStopOrigin + Vector3.down * 30f;
@@ -159,7 +144,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkStopScene} built: {bays} bays, {starts} starts, {parked} parked trucks.");
         }
 
-        // The bays and starts from their markers; one lamp a bay, unbatched (the hall view tints each with a property block).
+        // bays and starts from markers, one unbatched lamp a bay
         static void ParkStopHall(ParkingHallView hall)
         {
             var root = hall.transform;
@@ -191,7 +176,7 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(hall);
         }
 
-        // What keeps everyone in: a slab under the floor, the shell over the wall, a barrier in each truck gate, the sky lid.
+        // keeps everyone in: floor slab, wall shell, truck gate barriers, sky lid
         static void ParkStopCage(Transform root)
         {
             void Box(string name, Vector3 local, Vector3 size, bool seen = false)
@@ -203,7 +188,7 @@ namespace CarParty.EditorTools
                 if (!seen) go.AddComponent<CameraPassThrough>();
             }
 
-            // Top just under the mesh floor: it only ever matters to something that got through the mesh.
+            // top just under the mesh floor, only matters to what got through it
             Box("FloorSlab", new Vector3(0f, -2.03f, 0f), new Vector3(ParkStopHalfX * 2f + 2f, 4f, ParkStopHalfZ * 2f + 2f), seen: true);
             const float T = 2f, H = 40f;
             float y = H * 0.5f - 1f;
@@ -228,11 +213,11 @@ namespace CarParty.EditorTools
                 Vector3 local = root.InverseTransformPoint(marker.position);
                 Box("Gate barrier", new Vector3(local.x + Mathf.Sign(local.x) * 0.35f, 6f, local.z), new Vector3(0.7f, 12f, 7.2f));
             }
-            // The ceiling ParkingHallView looks for by this name: without it the hall view would add its garage ceiling at 5.2 m.
+            // named so the hall view adds no 5.2 m garage ceiling
             Box("CeilingCollision", new Vector3(0f, 26f, 0f), new Vector3(ParkStopHalfX * 2f + 4f, 2f, ParkStopHalfZ * 2f + 4f));
         }
 
-        // A truck model under a body of its own (so whatever the importer gives the model stays relative to its heading).
+        // truck model under its own body so importer changes stay relative to heading
         static GameObject ParkStopTruckShell(Transform root, string path, string name, Vector3 at, Quaternion heading)
         {
             var shell = new GameObject(name);
@@ -280,8 +265,7 @@ namespace CarParty.EditorTools
             };
         }
 
-        // A palette material of this map's: glowing (the palette as its emission map, so only bright cells shine), or plain
-        // unlit for the sky; without a map at all for the bay lamps (whose colour is the hall view's property block).
+        // palette material: glowing (palette as emission map), plain unlit for the sky, no map for bay lamps
         static Material ParkStopMaterial(string name, string shader, float emission, bool palette)
         {
             string path = $"{Root}/Art/Arenas/Palette_ParkStop_{name}.mat";
@@ -334,7 +318,7 @@ namespace CarParty.EditorTools
                 new Color(0.42f, 0.36f, 0.64f), new Color(0.86f, 0.52f, 0.44f), new Color(0.2f, 0.18f, 0.26f), 0.95f);
         }
 
-        // The masts' warm pools, the canopy's cold light, the diner's pink and the gates' red. Returns the gates' (the rig's).
+        // masts' warm pools, canopy cold light, diner pink, gates' red; returns the gates' (the rig's)
         static Light[] ParkStopLights(Transform root)
         {
             var lights = new GameObject("Lights").transform;
@@ -358,7 +342,7 @@ namespace CarParty.EditorTools
                 .Select(n => Point("Gate warning", FindPrefixed(root, n).position, new Color(1f, 0.16f, 0.08f), 24f, 26f)).ToArray();
         }
 
-        // The numbers once more, in the built scene: floor under every start and bay, the aisle open, nothing on the lane.
+        // numbers once more in the built scene: floor under starts and bays, aisle open, lane empty
         static void ParkStopValidate(ParkingHallView hall)
         {
             Physics.SyncTransforms();
@@ -378,18 +362,14 @@ namespace CarParty.EditorTools
                 if (!Physics.Raycast(root.TransformPoint(b.position) + Vector3.up * 0.5f, Vector3.down, 1f, ~0, QueryTriggerInteraction.Ignore))
                     Bad($"bay {b.position} has no floor");
                 if (Mathf.Abs(b.into.y) > 0.01f || b.into.sqrMagnitude < 0.9f) Bad($"bay {b.position} leans: {b.into}");
-                // Its lamp stands at the bay's head: if not, the marker's forward is not what the model meant.
+                // lamp stands at the bay's head, else the marker's forward is wrong
                 Vector3 toLamp = root.InverseTransformPoint(b.indicators[0].transform.position) - b.position;
                 if (Vector3.Dot(toLamp, b.into) < 2f) Bad($"bay {b.position} points away from its head: {b.into}");
             }
             if (problems == 0) Debug.Log($"[CarParty] {ParkStopScene}: starts and bays on the floor.");
         }
 
-        /// <summary>
-        /// The rest stop joins the mode's maps: ParkingMode's map list gets Map_Park_Stop at its end (the list starts with
-        /// the single mapScene it had, the mall), and the scene goes into the build. For the integrator to call once the
-        /// scene exists.
-        /// </summary>
+        /// <summary>Adds Map_Park_Stop to the mode's map list and the build; call once the scene exists</summary>
         public static void RegisterParkStop()
         {
             if (!File.Exists(ParkStopPath)) return;

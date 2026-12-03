@@ -12,36 +12,23 @@ using UnityEngine;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Sumo's "Yüzen Pazar" (Map_Sumo_06_market): the islands arena re-made as a Thai floating market on a bright
-    /// morning, from its own model (Art/Arenas/SumoMarket.fbx, ArtSource/Maps/_build/SumoMarket.py). Same layout as
-    /// the islands it replaces (four round decks round an open lagoon, joined by four bridges; the same starts):
-    /// <list type="bullet">
-    /// <item>the four decks are moored market barges, each heaving ±0.2 m on the swell out of step with the next
-    /// (<see cref="SumoMarketHeave"/>); the arched bridges ride on both their ends (<see cref="SumoMarketBridge"/>);</item>
-    /// <item>a long-tail boat laps the lagoon every 30 s, its hull skimming the barges' rims - it knocks a car hanging
-    /// over an edge (<see cref="SumoMarketBoat"/>);</item>
-    /// <item>parasols turn slowly over the barges, paper lanterns sway under them and along the bridges, fruit crates
-    /// are the breakables, and a car going over the side splashes into the canal (<see cref="SumoMarketSplash"/>)
-    /// before the sumo takes it out 3 m under the decks.</item>
-    /// </list>
-    /// The model comes flat (every object right under its ARENA_ root, MK_ empties at the pivots: the FBX exporter
-    /// mangles deeper hierarchies); this puts the moving parts under their pivots again by name. Built again by the
-    /// upkeep when the model changes (<see cref="BuildSumoMarketIfOutOfDate"/>).
+    /// Sumo's "Yüzen Pazar" (Map_Sumo_06_market): Thai floating market from SumoMarket.fbx (SumoMarket.py), same layout as the islands it replaces.
+    /// Decks heave on the swell (<see cref="SumoMarketHeave"/>), bridges ride both ends (<see cref="SumoMarketBridge"/>), a long-tail boat laps the lagoon
+    /// and knocks cars hanging over an edge (<see cref="SumoMarketBoat"/>), a car going over the side splashes (<see cref="SumoMarketSplash"/>).
+    /// The model comes flat (the FBX exporter mangles deeper hierarchies); moving parts are put under their pivots again by name.
     /// </summary>
     public static partial class PrototypeBuilder
     {
         const int SumoMarketVersion = 1;
         const string SumoMarketScene = "Map_Sumo_06_market";
-        /// <summary>The scene it takes the place of in the sumo's list of maps.</summary>
         const string SumoMarketReplaces = "Map_Sumo_06_islands";
         const string SumoMarketStampPrefix = "SumoMarket #";
-        // Where the islands stood (the Playground's arena top plus ARENA_06's offset in SumoArenas.fbx), so the map
-        // keeps clear of everything the Playground holds.
+        // where the islands stood (arena top plus ARENA_06's offset in SumoArenas.fbx), clear of everything in the Playground
         static readonly Vector3 SumoMarketOrigin = new(-750f, 8f, 115f);
-        const float SumoMarketWaterDepth = 0.8f;      // the canal's surface under the decks (SumoMarket.py WATER_Z)
+        const float SumoMarketWaterDepth = 0.8f;  // SumoMarket.py WATER_Z
         const float SumoMarketHeaveAmplitude = 0.2f;
         const float SumoMarketHeavePeriod = 6.5f;
-        const float SumoMarketBridgeRest = 10.8f;      // from a barge's centre to where a bridge rests on it
+        const float SumoMarketBridgeRest = 10.8f;  // barge centre to bridge rest
         static readonly string[] SumoMarketBarges = { "E", "N", "W", "S" };
 
         static string SumoMarketModelPath => $"{Root}/Art/Arenas/SumoMarket.fbx";
@@ -54,12 +41,11 @@ namespace CarParty.EditorTools
             return Hash128.Compute(System.Convert.ToBase64String(md5.ComputeHash(bytes)) + "|v" + SumoMarketVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and its scene is missing or was built from another version of it.</summary>
+        /// <summary>Model present, scene missing or built from another version of it</summary>
         public static bool SumoMarketOutOfDate() =>
             File.Exists(SumoMarketModelPath)
             && (!File.Exists(SumoMarketScenePath) || !File.ReadAllText(SumoMarketScenePath).Contains("m_Name: " + SumoMarketStampPrefix + SumoMarketStamp()));
 
-        /// <summary>The upkeep: the market built again if its model changed; the sumo told of it.</summary>
         public static void BuildSumoMarketIfOutOfDate()
         {
             bool due = SumoMarketOutOfDate();
@@ -90,7 +76,7 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = InstantiatePrefixedModel(SumoMarketModelPath, "SumoMarket", SumoMarketOrigin);
-            // A lone ARENA_ node is folded into the model root on import (as with the pinball table).
+            // a lone ARENA_ node is folded into the model root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             if (!arena)
             {
@@ -99,13 +85,12 @@ namespace CarParty.EditorTools
             }
             new GameObject(SumoMarketStampPrefix + SumoMarketStamp());
 
-            // The moving parts under their pivots again, those still (static batching would freeze them).
+            // moving parts back under their pivots (static batching would freeze them)
             ParentSumoMarketParts(arena);
             foreach (var pivot in arena.Cast<Transform>().Where(t => t.name.StartsWith("MK_BARGE_") || t.name.StartsWith("MK_BRIDGE_") || t.name == "MK_BOAT"))
                 foreach (var t in pivot.GetComponentsInChildren<Transform>(true))
                     GameObjectUtility.SetStaticEditorFlags(t.gameObject, (StaticEditorFlags)0);
 
-            // Barges: heaving out of step, a quarter turn apart round the lagoon.
             var heaves = new Dictionary<string, SumoMarketHeave>();
             for (int i = 0; i < SumoMarketBarges.Length; i++)
             {
@@ -115,7 +100,6 @@ namespace CarParty.EditorTools
                 heave.Configure(SumoMarketHeaveAmplitude, SumoMarketHeavePeriod, i * 0.25f);
                 heaves[SumoMarketBarges[i]] = heave;
             }
-            // Bridges: each resting on its two barges.
             foreach (var pivot in arena.Cast<Transform>().Where(t => t.name.StartsWith("MK_BRIDGE_")).ToList())
             {
                 var ends = pivot.name.Substring("MK_BRIDGE_".Length).Split('_');
@@ -125,7 +109,6 @@ namespace CarParty.EditorTools
                 pivot.gameObject.AddComponent<SumoMarketBridge>().Configure(a, b, along, along.magnitude - 2f * SumoMarketBridgeRest);
             }
 
-            // The long-tail boat: round the lagoon's middle, the way its bow points.
             var center = arena.Find("MK_ARENA_CENTER");
             var boat = arena.Find("MK_BOAT");
             if (boat && center)
@@ -145,7 +128,6 @@ namespace CarParty.EditorTools
                     prop && axis ? prop.InverseTransformDirection(axis.position - prop.position) : Vector3.forward);
             }
 
-            // Parasols turning slowly (every other the other way), lanterns swaying under them and on the bridges.
             var random = new System.Random(606);
             foreach (var t in arena.GetComponentsInChildren<Transform>(true))
             {
@@ -154,7 +136,6 @@ namespace CarParty.EditorTools
                         (float)random.NextDouble() * 60f);
                 else if (t.name.StartsWith("DECO_SumoMarketVendor_"))
                 {
-                    // the vendors' boats moored round about, rocking on the swell
                     GameObjectUtility.SetStaticEditorFlags(t.gameObject, (StaticEditorFlags)0);
                     t.gameObject.AddComponent<PortSway>().Configure(0.05f, 2.5f, 1.2f, 3.4f + (float)random.NextDouble() * 1.2f, (float)random.NextDouble() * 4f);
                 }
@@ -163,7 +144,6 @@ namespace CarParty.EditorTools
                         2.3f + (float)random.NextDouble() * 1.2f, (float)random.NextDouble() * 4f);
             }
 
-            // The canal: its own glossy jade water, no shadow of its own.
             var water = FindPrefixed(arena, "WATER_");
             if (water && water.TryGetComponent(out Renderer waterRenderer))
             {
@@ -171,7 +151,7 @@ namespace CarParty.EditorTools
                 waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // The sumo's arena: one, its starts on the barges (they heave with them).
+            // one arena, starts on the barges (they heave with them)
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -185,14 +165,13 @@ namespace CarParty.EditorTools
             element.FindPropertyRelative("hillRadius").floatValue = 4.5f;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // A bright, humid morning: the sun low in the east and warm, a pale jade-blue haze over the canal.
+            // bright humid morning: low warm sun in the east, pale jade-blue haze
             root.AddComponent<DriftAtmosphere>().Within(450f).ClearToSky().Configure(new Vector3(30f, -58f, 0f), new Color(1f, 0.92f, 0.78f), 1.6f,
                 new Color(0.83f, 0.9f, 0.88f), 0.0026f, new Color(0.62f, 0.8f, 0.95f),
                 new Color(0.56f, 0.74f, 0.98f), new Color(1f, 0.9f, 0.76f), new Color(0.3f, 0.5f, 0.45f), 1.05f);
             Vector3 middle = center ? center.position : arena.position;
             root.AddComponent<SumoMarketSplash>().Configure(middle.y - SumoMarketWaterDepth, middle, 140f);
 
-            // The map's link into the Playground's sumo: this arena set.
             string component = $"{typeof(SumoMode).FullName}, {typeof(SumoMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -204,7 +183,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {SumoMarketScene} built from {SumoMarketModelPath}: {heaves.Count} barges, {starts.Length} starts.");
         }
 
-        // Which pivot each part of the flat model goes under (null: stays right under the ARENA_ root).
+        // pivot each part of the flat model goes under (null: stays under the ARENA_ root)
         static readonly (Regex pattern, string parent)[] SumoMarketParents =
         {
             (new Regex(@"^MK_PARASOL_([ENWS])_\d+$"), "MK_BARGE_$1"),
@@ -265,17 +244,14 @@ namespace CarParty.EditorTools
 
         static bool SumoMarketRegistered()
         {
-            if (!File.Exists(SumoMarketScenePath)) return true; // nothing to tell of yet
+            if (!File.Exists(SumoMarketScenePath)) return true;
             if (EditorBuildSettings.scenes.All(b => b.path != SumoMarketScenePath || !b.enabled)) return false;
             if (!File.Exists(PlaygroundScenePath)) return true;
             string text = File.ReadAllText(PlaygroundScenePath);
             return text.Contains("- " + SumoMarketScene) && !text.Contains("- " + SumoMarketReplaces);
         }
 
-        /// <summary>
-        /// The market into the build, and into the sumo's maps in the islands' place (added at the end when the islands
-        /// are not listed).
-        /// </summary>
+        /// <summary>Registers the market in the build and the sumo's maps in the islands' place (at the end if they are not listed)</summary>
         public static void RegisterSumoMarket()
         {
             if (!File.Exists(SumoMarketScenePath)) return;

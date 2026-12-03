@@ -10,22 +10,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// TAÇ KAPMA's first own map, <b>Map_Hill_01 - Sirk Çadırı</b> (docs/MapPlan.md 3.3.1): the inside of a big top at
-    /// night, made in Blender (ArtSource/Maps/_build/HillCircus.py → Art/Arenas/HillCircus.fbx) and put together here:
-    /// <list type="bullet">
-    /// <item>the model by its prefixes (ROAD_/SOLID_ colliders, COL_ the invisible net and shell, GLOW_ lit by
-    /// themselves, ANIM_ left free for <see cref="HillCircusRig"/>);</item>
-    /// <item>a one-arena <see cref="SumoArenaSet"/> (the ring on the drum: MK_HILL, its radius from the marker's scale;
-    /// eight starts) that the scene's <see cref="MapLinks"/> hands to the Playground's King of the Hill mode, as the sumo
-    /// islands did;</item>
-    /// <item>the rig (cannon, trapeze, spots, bunting, crowd), the lights - four follow spots and four colour washes on
-    /// the truss, warm fills on the stands, the entrance lamps - and the night air (<see cref="DriftAtmosphere"/>).</item>
-    /// </list>
-    /// The edge is a drop: past the 0.4 m curb the safety net 6 m down catches the car (below the mode's fall height,
-    /// FloorY - 3, so it comes back at a start); an invisible shell round the pit and a lid keep anything launched in.
-    /// Built again by the upkeep when the model changes (<see cref="BuildHillCircusMapIfOutOfDate"/>).
-    /// </summary>
+    /// <summary>Map_Hill_01, big top at night (HillCircus.py -> Art/Arenas/HillCircus.fbx), assembled by prefix rules with a one-arena SumoArenaSet.</summary>
     public static partial class PrototypeBuilder
     {
         /// <summary>The scene's name (one of KingOfTheHillMode's mapScenes).</summary>
@@ -33,7 +18,7 @@ namespace CarParty.EditorTools
         const string HillCircusModelPath = Root + "/Art/Arenas/HillCircus.fbx";
         const int HillCircusVersion = 2;
         const string HillCircusStampPrefix = "HillCircus #";
-        // Where the big top stands: the sumo islands' spot (never loaded at the same time), its floor top 8 m up.
+        // where the big top stands: the sumo islands' spot (never loaded together), floor top 8 m up
         static readonly Vector3 HillCircusOrigin = new(0f, 8f, 115f);
 
         static string HillCircusStamp()
@@ -45,7 +30,7 @@ namespace CarParty.EditorTools
 
         static string HillCircusScenePath => $"{MapsFolder}/{HillCircusScene}.unity";
 
-        /// <summary>The model is there and the scene is missing or was built from another model / version.</summary>
+        /// <summary>True when the model exists and the scene is missing or built from another model or version.</summary>
         public static bool HillCircusMapOutOfDate()
         {
             if (!File.Exists(HillCircusModelPath)) return false;
@@ -53,7 +38,7 @@ namespace CarParty.EditorTools
                    || !File.ReadAllText(HillCircusScenePath).Contains("m_Name: " + HillCircusStampPrefix + HillCircusStamp());
         }
 
-        /// <summary>The upkeep: the big top built again if its model changed (the open scenes put back after).</summary>
+        /// <summary>Rebuilds the big top if its model changed, restoring the open scenes.</summary>
         public static void BuildHillCircusMapIfOutOfDate()
         {
             if (!HillCircusMapOutOfDate()) return;
@@ -82,7 +67,6 @@ namespace CarParty.EditorTools
             var root = InstantiatePrefixedModel(HillCircusModelPath, "HillCircus", HillCircusOrigin).transform;
             new GameObject(HillCircusStampPrefix + HillCircusStamp());
 
-            // Glowing parts: bulbs, lenses, the fuse, the entrance star, the camera flashes.
             var glow = HillCircusGlowMaterial();
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("GLOW_"))
@@ -90,12 +74,12 @@ namespace CarParty.EditorTools
                     r.sharedMaterial = glow;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
-            // The canvas and the crowd throw no shadows over the ring (the follow spots' would be all canvas).
+            // canvas and crowd throw no shadows over the ring (follow spots' would be all canvas)
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("DECO_HillCircusTent") || r.name.StartsWith("DECO_HillCircusValance") || r.name.StartsWith("ANIM_HillCircusBunting"))
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // The ARENA_ node, if it holds the markers (an empty ARENA_ beside them would leave the ring unset).
+            // the ARENA_ node if it holds the markers (an empty ARENA_ beside them leaves the ring unset)
             var arena = FindPrefixed(root, "ARENA_") ?? root;
             if (!FindPrefixed(arena, "MK_HILL")) arena = root;
             var set = root.gameObject.AddComponent<SumoArenaSet>();
@@ -117,13 +101,11 @@ namespace CarParty.EditorTools
             rig.Collect();
             EditorUtility.SetDirty(rig);
 
-            // Night in the big top: the moon all but gone, the air hazy and warm-dark, the camera clearing to it.
             root.gameObject.AddComponent<DriftAtmosphere>().Within(260f).ClearToSky().Configure(
                 new Vector3(70f, 30f, 0f), new Color(0.45f, 0.5f, 0.8f), 0.06f,
                 new Color(0.07f, 0.035f, 0.06f), 0.0055f, new Color(0.03f, 0.015f, 0.04f),
                 new Color(0.3f, 0.22f, 0.36f), new Color(0.4f, 0.25f, 0.2f), new Color(0.12f, 0.08f, 0.07f), 0.85f);
 
-            // The map's link into the Playground's King of the Hill mode: this arena set.
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
             {
@@ -161,8 +143,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // Follow spots (warm white, narrow: the rig keeps them on the king) and colour washes on the truss, each at its
-        // can's lens pointing straight down at rest; warm fills on the stands and the canvas; the entrance lamps.
+        // follow spots (the rig keeps them on the king), colour washes on the truss, stand fills, entrance lamps
         static void HillCircusLights(Transform root)
         {
             Light Spot(Transform can, Color colour, float angle, float intensity, bool shadows)

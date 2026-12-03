@@ -1,19 +1,13 @@
-# Combat race projectiles and props, second pass: PickupBox, Rocket, HomingRocket, Mine, OilSlick, ShieldBubble, ShockRing.
-#
-#   build + export : blender -b --factory-startup --python build_props_v2.py
-#   read-back      : blender -b --factory-startup --python build_props_v2.py -- readback <out.json>
-#   contact sheet  : blender -b --factory-startup --python build_props_v2.py -- render <out.png>
-#
-# One DECO_<Key> mesh per model, scale 1, metres, Z up, one material (city_palette.png), one palette cell per face.
-# Conventions kept from build_weapons.py (the game's code relies on them):
-#   Rocket / HomingRocket : 1.4 m long, nose towards Blender -Y, pivot in the middle of the length, on the axis
-#   Mine / OilSlick       : pivot on the ground (z = 0) in the middle; the slick's larger side is 9 m (OilRadius 4.5)
-#   ShockRing             : outer diameter exactly 1 m, 0.03 m thick, lying in XY, pivot in the centre (code scales it)
-#   ShieldBubble          : 4.6 x 6.0 x 3.0 m, bbox centred on the pivot
-#   PickupBox             : 1.4 m cube centred on the pivot; an OPEN cage (the icon inside is seen through it), only
-#                           light neutral colours (the code multiplies the whole shell by the power-up's colour)
-# The palette is never written: a colour that is not already a cell is replaced by the nearest existing one.
-# Output: ArtSource/Weapons/Props_v2.blend and Assets/_Game/Art/Resources/Weapons/<Key>.fbx (export_one's settings).
+# Combat race projectiles and props: PickupBox, Rocket, HomingRocket, Mine, OilSlick, ShieldBubble, ShockRing
+# blender -b --factory-startup --python build_props_v2.py [-- readback <out.json> | render <out.png>]
+# one DECO_<Key> mesh per model, scale 1, metres, Z up, one palette cell per face; the game's code relies on:
+#   Rocket / HomingRocket: 1.4 m long, nose towards -Y, pivot mid-length on the axis
+#   Mine / OilSlick: pivot on the ground in the middle; slick's larger side 9 m (OilRadius 4.5)
+#   ShockRing: outer diameter exactly 1 m, 0.03 m thick, in XY, pivot in the centre (code scales it)
+#   ShieldBubble: 4.6 x 6.0 x 3.0 m, bbox centred on the pivot
+#   PickupBox: 1.4 m cube, OPEN cage (the icon shows through), light neutral colours only (code tints the shell)
+# the palette is never written: an unknown colour maps to the nearest existing cell
+# output: ArtSource/Weapons/Props_v2.blend and Assets/_Game/Art/Resources/Weapons/<Key>.fbx
 import sys, os, math, json, random, hashlib
 sys.dont_write_bytecode = True
 import bpy, bmesh
@@ -37,12 +31,10 @@ OIL_DEEP, OIL_DARK, OIL_MID = "14123a", "24204f", "5a4a7a"
 SHOCK_D = "2e7dff"
 PANEL = "a6adb8"
 
-# ---------------------------------------------------------------- palette guard
 GUARD = {"have": {}, "subst": {}}
 
 def install_palette_guard():
-    """MB.face asks arena_lib.cell_of for a colour's cell, and cell_of paints a free cell for an unknown colour.
-    Here an unknown colour is mapped to the nearest existing cell instead, so the palette can never change."""
+    """cell_of would paint a free cell for an unknown colour; map it to the nearest existing cell instead"""
     L._px()
     have = {}
     for cy in range(16):
@@ -66,7 +58,6 @@ def install_palette_guard():
 def palette_md5():
     return hashlib.md5(open(L.PAL_PATH, "rb").read()).hexdigest()
 
-# ---------------------------------------------------------------- helpers
 def spec_lathe(mb, ax, spec, n, rot=0.0, cap_start=None, cap_end=None):
     """spec = [(t, r, colour of the segment that starts here), ...]; a colour may be a function of the side index"""
     prof = [(t, r) for t, r, _ in spec]
@@ -91,8 +82,7 @@ def inset_convex(poly, d):
     return out
 
 def plate(mb, O, U, W, N, poly, th, ci, cz, col, col_ch=None, col_edge=None):
-    """a flat plate with chamfered edges: convex outline poly in (U, W) coordinates, th thick along N; the chamfer takes
-    ci off the outline and cz off the thickness on both sides"""
+    """chamfered plate: convex outline poly in (U, W), th thick along N; chamfer takes ci off the outline, cz off the thickness"""
     O, U, W, N = Vector(O), Vector(U), Vector(W), Vector(N)
     n = len(poly)
     if sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n)) < 0:
@@ -122,9 +112,7 @@ def fin(mb, ax, ang, poly, th, ci, cz, col, col_ch):
     plate(mb, ax.o, ur, ax.w, ut, poly, th, ci, cz, col, col_ch)
 
 def raised(mb, ax, ang, t0, t1, r0, r1, w0, w1, slope, col_top, col_side):
-    """a small raised block on the body (cable duct, window): its foot (r0, half width w0) is inside the body, its top
-    (r1, half width w1) is shorter by slope at both ends. w1 = 0 gives a ridge: no face parallel to the body side under
-    it, so nothing can z-fight with the side it sits on"""
+    """raised block: foot (r0, half width w0) inside the body, top (r1, w1) shorter by slope at both ends; w1 = 0 is a ridge (no z-fighting)"""
     ur, ut = radial(ax, ang)
     P = lambda t, r, s: tuple(ax.o + ax.w * t + ur * r + ut * s)
     b = [P(t0, r0, -w0), P(t1, r0, -w0), P(t1, r0, w0), P(t0, r0, w0)]
@@ -135,9 +123,8 @@ def raised(mb, ax, ang, t0, t1, r0, r1, w0, w1, slope, col_top, col_side):
         j = (i + 1) % 4
         mb.face([b[i], b[j], tp[j], tp[i]], col_side, away=cen)
 
-# ---------------------------------------------------------------- rockets
-ROCKET_AX = lambda: Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))     # t grows towards the nose (-Y); angle 90 deg = +Z
-SIDES, ROT = 12, math.pi / 12                                  # 12 sides, a flat side under every fin
+ROCKET_AX = lambda: Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))  # t grows to the nose (-Y), 90 deg = +Z
+SIDES, ROT = 12, math.pi / 12
 
 def nozzle():
     """the tail end shared by both rockets: a bell with a lip and a dark recess, a neck, the body's end plate"""
@@ -148,39 +135,39 @@ def rocket():
     mb = MB()
     ax = ROCKET_AX()
     spec = nozzle() + [
-        (-0.572, 0.150, C_ROCKET),                                                        # aft body, under the fins
-        (-0.300, 0.150, GRAY), (-0.300, 0.160, GRAY), (-0.255, 0.160, GRAY),              # raised band
-        (-0.255, 0.150, WHITE),                                                           # main body
-        (0.080, 0.150, METAL), (0.080, 0.138, METAL), (0.100, 0.138, METAL),              # groove
-        (0.100, 0.150, C_ROCKET),                                                         # colour band
-        (0.220, 0.150, GRAY), (0.220, 0.160, GRAY), (0.262, 0.160, GRAY),                 # raised band, chamfered forwards
-        (0.280, 0.150, WHITE),                                                            # shoulder
-        (0.400, 0.138, C_ROCKET), (0.500, 0.112, C_ROCKET), (0.585, 0.075, C_ROCKET),     # nose cone
-        (0.650, 0.036, METAL), (0.700, 0.0, None)]                                        # tip
+        (-0.572, 0.150, C_ROCKET),
+        (-0.300, 0.150, GRAY), (-0.300, 0.160, GRAY), (-0.255, 0.160, GRAY),
+        (-0.255, 0.150, WHITE),
+        (0.080, 0.150, METAL), (0.080, 0.138, METAL), (0.100, 0.138, METAL),
+        (0.100, 0.150, C_ROCKET),
+        (0.220, 0.150, GRAY), (0.220, 0.160, GRAY), (0.262, 0.160, GRAY),
+        (0.280, 0.150, WHITE),
+        (0.400, 0.138, C_ROCKET), (0.500, 0.112, C_ROCKET), (0.585, 0.075, C_ROCKET),
+        (0.650, 0.036, METAL), (0.700, 0.0, None)]
     spec_lathe(mb, ax, spec, SIDES, rot=ROT, cap_start=HOT)
     fp = [(0.11, -0.20), (0.24, -0.44), (0.26, -0.52), (0.26, -0.67), (0.11, -0.57)]
     for k in range(4):
         fin(mb, ax, math.pi / 2 * k, fp, 0.034, 0.022, 0.011, C_ROCKET, ROCKET_L)
-    for a in (math.radians(30), math.radians(210)):                                       # cable ducts along the white body
+    for a in (math.radians(30), math.radians(210)):
         raised(mb, ax, a, -0.27, 0.075, 0.135, 0.168, 0.022, 0.0, 0.03, GRAY, STEEL)
     return mb
 
 def homing_rocket():
     mb = MB()
     ax = ROCKET_AX()
-    glass = lambda i: GLINT if i == 1 else GLASS                                          # one lit side on the dome
+    glass = lambda i: GLINT if i == 1 else GLASS
     spec = nozzle() + [
-        (-0.572, 0.150, C_HOMING),                                                        # aft body
-        (-0.340, 0.150, GRAY), (-0.340, 0.160, WHITE), (-0.295, 0.160, GRAY),             # raised white band
-        (-0.295, 0.150, C_HOMING),                                                        # mid body
-        (-0.030, 0.150, METAL), (-0.030, 0.138, METAL), (-0.010, 0.138, METAL),           # groove
-        (-0.010, 0.150, WHITE),                                                           # guidance section
-        (0.170, 0.150, METAL), (0.170, 0.168, METAL), (0.235, 0.168, BELL),               # seeker collar
-        (0.255, 0.150, C_HOMING),                                                         # neck
-        (0.330, 0.146, GRAY), (0.330, 0.156, GRAY), (0.352, 0.156, GRAY),                 # the dome's retaining ring
-        (0.365, 0.142, glass), (0.470, 0.130, glass), (0.560, 0.104, GLASS),              # seeker window (glass dome)
-        (0.625, 0.070, IRIS),                                                             # the eye behind it: iris,
-        (0.668, 0.042, BLACK), (0.700, 0.020, None)]                                      # pupil
+        (-0.572, 0.150, C_HOMING),
+        (-0.340, 0.150, GRAY), (-0.340, 0.160, WHITE), (-0.295, 0.160, GRAY),
+        (-0.295, 0.150, C_HOMING),
+        (-0.030, 0.150, METAL), (-0.030, 0.138, METAL), (-0.010, 0.138, METAL),
+        (-0.010, 0.150, WHITE),
+        (0.170, 0.150, METAL), (0.170, 0.168, METAL), (0.235, 0.168, BELL),
+        (0.255, 0.150, C_HOMING),
+        (0.330, 0.146, GRAY), (0.330, 0.156, GRAY), (0.352, 0.156, GRAY),
+        (0.365, 0.142, glass), (0.470, 0.130, glass), (0.560, 0.104, GLASS),
+        (0.625, 0.070, IRIS),
+        (0.668, 0.042, BLACK), (0.700, 0.020, None)]
     spec_lathe(mb, ax, spec, SIDES, rot=ROT, cap_start=HOT, cap_end=BLACK)
     tail = [(0.11, -0.24), (0.25, -0.46), (0.27, -0.53), (0.27, -0.67), (0.11, -0.58)]
     for k in range(4):
@@ -188,22 +175,21 @@ def homing_rocket():
     canard = [(0.11, 0.15), (0.225, 0.045), (0.225, -0.01), (0.11, -0.05)]
     for k in range(4):
         fin(mb, ax, math.pi / 4 + math.pi / 2 * k, canard, 0.026, 0.016, 0.008, WHITE, LIGHT)
-    fin(mb, ax, math.pi / 2, [(0.12, -0.04), (0.34, -0.13), (0.34, -0.17), (0.12, -0.215)], 0.02, 0.012, 0.006, METAL, GRAY)   # blade antenna (+Z)
-    for k in range(4):                                                                    # sensor windows on the guidance section
+    fin(mb, ax, math.pi / 2, [(0.12, -0.04), (0.34, -0.13), (0.34, -0.17), (0.12, -0.215)], 0.02, 0.012, 0.006, METAL, GRAY)
+    for k in range(4):
         raised(mb, ax, math.pi / 2 * k, 0.035, 0.125, 0.135, 0.158, 0.030, 0.0, 0.012, CYAN, CYAN)
     return mb
 
-# ---------------------------------------------------------------- mine
 def mine():
     mb = MB()
     ax = Ax((0, 0, 0), (0, 0, 1), (1, 0, 0))
     hazard = lambda i: C_GUN if i % 2 == 0 else BLACK
-    spec_lathe(mb, ax, [(0.000, 0.435, METAL), (0.018, 0.450, BELL), (0.046, 0.450, GRAY), (0.058, 0.436, hazard),       # foot, rim, warning band
-                        (0.082, 0.365, BLACK), (0.060, 0.360, BLACK), (0.096, 0.270, BLACK), (0.116, 0.170, None)], 24)   # the shell under the plates
-    def zd(r):                                                      # the plates' own surface, 3.6 cm above that shell (deep seams)
+    spec_lathe(mb, ax, [(0.000, 0.435, METAL), (0.018, 0.450, BELL), (0.046, 0.450, GRAY), (0.058, 0.436, hazard),
+                        (0.082, 0.365, BLACK), (0.060, 0.360, BLACK), (0.096, 0.270, BLACK), (0.116, 0.170, None)], 24)
+    def zd(r):
         return 0.082 + (0.365 - r) / 0.095 * 0.036 if r >= 0.27 else 0.118 + (0.27 - r) / 0.10 * 0.020
     RR = (0.357, 0.27, 0.180)
-    for k in range(8):                                             # eight armour plates, dark seams between them
+    for k in range(8):
         AA = [math.radians(45 * k + d) for d in (4.5, 22.5, 40.5)]
         col = C_MINE if k % 2 == 0 else MINE_D
         top = lambda r, a: (r * math.cos(a), r * math.sin(a), zd(r) + 0.014)
@@ -216,19 +202,18 @@ def mine():
         for i in range(8):
             p, q = loop[i], loop[(i + 1) % 8]
             mb.face([top(*p), top(*q), bot(*q), bot(*p)], MINE_W, away=cen)
-        sx, sy = 0.315 * math.cos(AA[1]), 0.315 * math.sin(AA[1])    # a pointed rivet on every plate
+        sx, sy = 0.315 * math.cos(AA[1]), 0.315 * math.sin(AA[1])
         lathe(mb, Ax((sx, sy, zd(0.315) + 0.008), (0, 0, 1), (1, 0, 0)), [(0, 0.028), (0.018, 0.021), (0.030, 0.0)], 6, [GRAY, LIGHT])
-    for k in range(8):                                             # sensor spikes out of the seams, leaning outwards
+    for k in range(8):
         a = math.radians(45 * k)
         th = math.radians(28)
         w = (math.sin(th) * math.cos(a), math.sin(th) * math.sin(a), math.cos(th))
         sp = Ax((0.305 * math.cos(a), 0.305 * math.sin(a), zd(0.305) - 0.035), w, (-math.sin(a), math.cos(a), 0))
         spec_lathe(mb, sp, [(0, 0.036, DARK), (0.058, 0.036, GRAY), (0.068, 0.026, LIGHT), (0.135, 0.0, None)], 6)
-    spec_lathe(mb, ax, [(0.100, 0.170, GRAY), (0.152, 0.170, LIGHT), (0.162, 0.158, METAL), (0.162, 0.120, LAMP),       # hub collar and the arming lamp
+    spec_lathe(mb, ax, [(0.100, 0.170, GRAY), (0.152, 0.170, LIGHT), (0.162, 0.158, METAL), (0.162, 0.120, LAMP),
                         (0.186, 0.100, LAMP_L), (0.200, 0.050, None)], 12, cap_end=LAMP_HOT)
     return mb
 
-# ---------------------------------------------------------------- oil slick
 OIL_STATS = {}
 
 def oil_slick():
@@ -239,9 +224,9 @@ def oil_slick():
     raw = lambda a: 1 + sum(A * math.cos(m * a + ph[i]) for i, (m, A) in enumerate(AMP))
     smp = [raw(2 * math.pi * i / 720) for i in range(720)]
     mn, mx = min(smp), max(smp)
-    LO = 0.78                                                       # the outline stays between 78 % and 100 % of the radius
+    LO = 0.78  # the outline stays between 78 % and 100 % of the radius
     R = lambda a: 4.5 * (LO + (1 - LO) * (raw(a) - mn) / (mx - mn))
-    faces = []                                                      # (points, colour, hint), scaled in XY at the end
+    faces = []
     def field(x, y):
         r = math.hypot(x, y) / 4.5
         a = math.atan2(y, x)
@@ -249,7 +234,7 @@ def oil_slick():
     hist = {}
     sheen, glinted = set(), set()
     def body_col(pts):
-        for p in pts:                                               # a triangle of a sheen blob (the fan around a raised point)
+        for p in pts:
             if p in sheen:
                 if p not in glinted:
                     glinted.add(p)
@@ -281,7 +266,7 @@ def oil_slick():
                 z = 0.027 + 0.009 * math.sin(1.9 * x + ph[9]) * math.cos(1.6 * y + ph[10]) + rng.uniform(-0.003, 0.003)
             ring.append((x, y, z))
         rings.append(ring)
-    for k, i in ((3, 9), (3, 37), (4, 3), (4, 17), (5, 11), (5, 24)):   # sheen blobs: a point lifted to the top, its fan lit
+    for k, i in ((3, 9), (3, 37), (4, 3), (4, 17), (5, 11), (5, 24)):
         x, y, z = rings[k][i]
         rings[k][i] = (x, y, 0.040)
         sheen.add(rings[k][i])
@@ -294,9 +279,9 @@ def oil_slick():
                 j = (i + 1) % n
                 if k == 0:
                     am = 2 * math.pi * (i + 0.5) / n
-                    hint, c1, c2 = (math.cos(am), math.sin(am), 0.4), BLACK, BLACK      # the rim's rise
+                    hint, c1, c2 = (math.cos(am), math.sin(am), 0.4), BLACK, BLACK
                 elif k == 1:
-                    hint, c1, c2 = UP, OIL_DEEP, OIL_DEEP                                # the dip behind the lip
+                    hint, c1, c2 = UP, OIL_DEEP, OIL_DEEP
                 else:
                     hint, c1, c2 = UP, None, None
                 if i % 2 == 0:
@@ -304,7 +289,7 @@ def oil_slick():
                 else:
                     t1, t2 = [o[i], o[j], inn[i]], [o[j], inn[j], inn[i]]
                 faces.append((t1, c1 or body_col(t1), hint)); faces.append((t2, c2 or body_col(t2), hint))
-        else:                                                       # twice as many points outside as inside
+        else:
             for q in range(m):
                 a, b, c = o[2 * q], o[(2 * q + 1) % n], o[(2 * q + 2) % n]
                 d, e = inn[q], inn[(q + 1) % m]
@@ -324,33 +309,30 @@ def oil_slick():
             faces.append(([r0[i], r0[j], r1[j], r1[i]], side, (math.cos(am), math.sin(am), 1.0)))
             faces.append(([r1[i], r1[j], (cx, cy, z2)], top, UP))
     a0 = rng.uniform(0, 2 * math.pi)
-    for q in range(5):                                              # droplets thrown off the edge
+    for q in range(5):
         a = a0 + 2 * math.pi * q / 5 + rng.uniform(-0.35, 0.35)
         r = rng.uniform(0.16, 0.30)
         d = R(a) + r + 0.14
         dome(d * math.cos(a), d * math.sin(a), r, 0.0, 0.026, 0.032, 7, rng.uniform(0, 1), BLACK, C_OIL if q % 2 else OIL_MID)
     xs = [p[0] for t, _, _ in faces for p in t]; ys = [p[1] for t, _, _ in faces for p in t]
-    kk = 9.0 / max(max(xs) - min(xs), max(ys) - min(ys))            # the larger bbox side is exactly 9 m
+    kk = 9.0 / max(max(xs) - min(xs), max(ys) - min(ys))  # the larger bbox side is exactly 9 m
     mb = MB()
     for t, c, h in faces:
         mb.face([(p[0] * kk, p[1] * kk, p[2]) for p in t], c, hint=h)
     OIL_STATS.update({"xy_scale": round(kk, 4), "outline_radius_min": round(4.5 * LO * kk, 3), "outline_radius_max": round(4.5 * kk, 3), "body_colours": hist})
     return mb
 
-# ---------------------------------------------------------------- shock ring
 def shock_ring():
     mb = MB()
     ax = Ax((0, 0, 0), (0, 0, 1), (1, 0, 0))
-    # a flattened hexagon in section: bright flats above and below, a sharp outer edge, a darker inner bevel
     spec_lathe(mb, ax, [(0.0, 0.440, SHOCK_D), (-0.015, 0.456, SHOCK_L), (-0.015, 0.484, C_SHOCK), (0.0, 0.500, C_SHOCK), (0.015, 0.484, SHOCK_L),
                         (0.015, 0.456, SHOCK_D), (0.0, 0.440, None)], 48)
     return mb
 
-# ---------------------------------------------------------------- shield bubble (light fallback: a coarser lattice)
 SHIELD_STATS = {}
 
 def shield_bubble():
-    """build_weapons.shield_bubble with a frequency 2 sphere: 42 cells instead of 92, 100 rods instead of 240"""
+    """build_weapons.shield_bubble on a frequency 2 sphere: 42 cells instead of 92, 100 rods instead of 240"""
     mb = MB()
     phi = (1 + 5 ** 0.5) / 2
     V = [Vector(v).normalized() for v in [(-1, phi, 0), (1, phi, 0), (-1, -phi, 0), (1, -phi, 0), (0, -1, phi), (0, 1, phi), (0, -1, -phi), (0, 1, -phi),
@@ -386,7 +368,7 @@ def shield_bubble():
         assert len(fl) == 2
         rods.append(((cen[fl[0]] + cen[fl[1]]) / 2, cen[fl[0]], cen[fl[1]], fl[0], fl[1]))
     rods.sort(key=lambda r: r[0].z)
-    MAXR = 100                       # 6 tris per rod -> 600 tris; the lowest rods (under the car) are dropped
+    MAXR = 100  # 6 tris per rod -> 600 tris; the lowest rods (under the car) are dropped
     dropped = len(rods) - MAXR
     rods = rods[dropped:]
     RAD, EXT = 0.095, 0.11
@@ -446,7 +428,6 @@ def shield_bubble():
     return mb
 
 def fit_bbox(ob, tgt):
-    """non-uniform scale of the vertices so the bbox is exactly tgt and centred on the origin"""
     vs = [v.co.copy() for v in ob.data.vertices]
     lo = [min(c[i] for c in vs) for i in range(3)]; hi = [max(c[i] for c in vs) for i in range(3)]
     for v in ob.data.vertices:
@@ -454,7 +435,6 @@ def fit_bbox(ob, tgt):
             v.co[i] = (v.co[i] - (lo[i] + hi[i]) / 2) * (tgt[i] / (hi[i] - lo[i]))
     ob.data.update()
 
-# ---------------------------------------------------------------- pickup box (open cage)
 def corner_block(mb, c, h, e, pockets, pk=0.062, pd=0.02):
     """a chamfered cube (half size h, chamfer e) with a square pocket sunk into the faces listed in pockets = {(axis, sign)}"""
     c = Vector(c)
@@ -480,7 +460,7 @@ def corner_block(mb, c, h, e, pockets, pk=0.062, pd=0.02):
                 wc = (Vector(inn[m]) + Vector(inn[n2]) + Vector(flo[m]) + Vector(flo[n2])) / 4
                 mb.face([inn[m], inn[n2], flo[n2], flo[m]], LIGHT, hint=tuple(pc - wc))
             mb.face(flo, GRAY, hint=nrm)
-    for i in range(3):                                              # the twelve chamfered edges
+    for i in range(3):
         j, k = (i + 1) % 3, (i + 2) % 3
         for sj in (-1, 1):
             for sk in (-1, 1):
@@ -495,12 +475,12 @@ def corner_block(mb, c, h, e, pockets, pk=0.062, pd=0.02):
 
 def pickup_box():
     mb = MB()
-    cc, h = 0.58, 0.12                                              # frame centre line, corner half size (0.58 + 0.12 = 0.70)
+    cc, h = 0.58, 0.12  # frame centre line, corner half size (0.58 + 0.12 = 0.70)
     for sx in (-1, 1):
         for sy in (-1, 1):
             for sz in (-1, 1):
                 corner_block(mb, (sx * cc, sy * cc, sz * cc), h, 0.035, {(0, sx), (1, sy), (2, sz)})
-    hw, ch, be = 0.055, 0.018, 0.50                                 # bevelled bars: a square section with its corners cut
+    hw, ch, be = 0.055, 0.018, 0.50
     sec = [(hw, -(hw - ch)), (hw, hw - ch), (hw - ch, hw), (-(hw - ch), hw), (-hw, hw - ch), (-hw, -(hw - ch)), (-(hw - ch), -hw), (hw - ch, -hw)]
     for i in range(3):
         j, k = (i + 1) % 3, (i + 2) % 3
@@ -513,10 +493,8 @@ def pickup_box():
                     (a0, b0), (a1, b1) = sec[m], sec[(m + 1) % 8]
                     nrm = [0.0, 0.0, 0.0]; nrm[j] = a0 + a1; nrm[k] = b0 + b1
                     mb.face([P(-be, a0, b0), P(be, a0, b0), P(be, a1, b1), P(-be, a1, b1)], WHITE if m % 2 == 0 else LIGHT, hint=nrm)
-    # corner panels: on every face four sunk triangular plates, each closed by a diagonal beam -> an octagonal window.
-    # The beams' inner edges lie on |a| + |b| = 0.8145: the icon's 0.8 m box is clear of them seen face on.
-    # Panels and beams end 1.5 cm inside the bars' inner flats (never under a bar's outer flat), and a panel stops on its
-    # beam's side wall (never under the beam): no two faces lie over each other.
+    # corner panels: four per face, closed by diagonal beams (octagonal window); beam inner edges on |a| + |b| = 0.8145
+    # keeps the icon's 0.8 m box clear. Panels and beams end 1.5 cm inside the bars' flats: no overlapping faces
     M, S0, wb, d0, d1, bo, bi = 0.54, 0.84, 0.018 * math.sqrt(2), 0.578, 0.606, 0.622, 0.566
     for i in range(3):
         j, k = (i + 1) % 3, (i + 2) % 3
@@ -528,8 +506,8 @@ def pickup_box():
                         return tuple(v)
                     nrm = [0.0, 0.0, 0.0]; nrm[i] = s
                     back = [-x for x in nrm]
-                    Bw, Cw = (S0 - wb - M, M), (M, S0 - wb - M)                      # the beam's window side: a + b = S0 - wb
-                    Bc, Cc = (S0 + wb - M, M), (M, S0 + wb - M)                      # its corner side:        a + b = S0 + wb
+                    Bw, Cw = (S0 - wb - M, M), (M, S0 - wb - M)  # the beam's window side: a + b = S0 - wb
+                    Bc, Cc = (S0 + wb - M, M), (M, S0 + wb - M)  # its corner side: a + b = S0 + wb
                     A = (M, M)
                     mb.face([P(d1, *A), P(d1, *Bc), P(d1, *Cc)], PANEL, hint=nrm)
                     mb.face([P(d0, *A), P(d0, *Bc), P(d0, *Cc)], PANEL, hint=back)
@@ -544,17 +522,16 @@ MODELS = [("PickupBox", pickup_box), ("Rocket", rocket), ("HomingRocket", homing
           ("ShieldBubble", shield_bubble), ("ShockRing", shock_ring)]
 SLOT_X = {"PickupBox": 0.0, "Rocket": 4.0, "HomingRocket": 8.0, "Mine": 12.0, "OilSlick": 24.0, "ShieldBubble": 40.0, "ShockRing": 16.0}
 
-# ---------------------------------------------------------------- build + export
 def build_all():
     md5_before = palette_md5()
     L.new_scene()
-    bpy.context.preferences.filepaths.save_version = 0             # no Props_v2.blend1
+    bpy.context.preferences.filepaths.save_version = 0  # no Props_v2.blend1
     install_palette_guard()
     INFO, objs = {}, []
     for name, fn in MODELS:
         ob = fn().build("DECO_" + name, loc=(SLOT_X[name], 0, 0))
         if name == "ShieldBubble":
-            fit_bbox(ob, (4.6, 6.0, 3.0))                          # X width, Y length, Z height
+            fit_bbox(ob, (4.6, 6.0, 3.0))
         objs.append(ob)
     bpy.context.view_layer.update()
     for ob in objs:
@@ -563,7 +540,7 @@ def build_all():
         INFO[ob.name[5:]] = {"size_xyz": [round(b - a, 4) for a, b in bb], "bbox": [[round(a, 4), round(b, 4)] for a, b in bb],
                              "tris": sum(len(p.vertices) - 2 for p in ob.data.polygons), "faces": len(ob.data.polygons)}
     assert not L._P["new"], "a palette cell would be added: " + str(L._P["new"])
-    new = L.finish(OUT_BLEND)                                       # writes the palette only when cells were added: none were
+    new = L.finish(OUT_BLEND)  # writes the palette only when cells were added: none were
     assert not new
     for ob in objs:
         export_one(ob)
@@ -574,7 +551,6 @@ def build_all():
     print("PROPS_V2_INFO " + json.dumps(INFO))
     assert md5_before == md5_after
 
-# ---------------------------------------------------------------- read-back of the exported FBX files
 def readback(out):
     from io_scene_fbx import parse_fbx
     def raw_pts(path):
@@ -648,7 +624,6 @@ def readback(out):
     json.dump(res, open(out, "w", encoding="utf-8"), indent=1)
     print("READBACK_DONE")
 
-# ---------------------------------------------------------------- one contact sheet
 def render(out):
     bpy.ops.wm.open_mainfile(filepath=OUT_BLEND)
     sc = bpy.context.scene
@@ -676,7 +651,7 @@ def render(out):
         vs = [v.co for v in o.data.vertices]
         lo = Vector([min(v[i] for v in vs) for i in range(3)]); hi = Vector([max(v[i] for v in vs) for i in range(3)])
         k = 1.25 / max(hi - lo)
-        d.rotation_mode = "ZYX"                                    # spin about Z first, then tilt towards the camera
+        d.rotation_mode = "ZYX"  # spin about Z first, then tilt towards the camera
         d.rotation_euler = rot
         d.scale = (k, k, k)
         bpy.context.view_layer.update()

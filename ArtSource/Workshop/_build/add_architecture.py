@@ -1,7 +1,4 @@
-"""Warm workshop architecture pass, executed in the live Blender through MCP.
-Adds editable wall detail and a closed roof/facade. Tagged cutaway geometry exports
-as Unity ShadowsOnly, so the camera sees inside while windows still control daylight.
-"""
+"""workshop architecture pass, run in live Blender via MCP; cutaway geometry exports as Unity ShadowsOnly"""
 import ast
 import bpy
 import bmesh
@@ -40,7 +37,7 @@ M['paper']=mat('Aged notice paper',(.56,.50,.37),rough=.95)
 def tagged(obj):
     obj['unity_shadow_only']=True
     obj['purpose']='Camera cutaway / closed light-occluding envelope; keep for baking and shadow casting.'
-    obj.visible_camera=False  # Cycles: invisible to the presentation camera, still a ray occluder.
+    obj.visible_camera=False  # Cycles: hidden from camera, still occludes rays
     return obj
 
 def pipe(name, points, radius, material, parent):
@@ -56,7 +53,6 @@ def side_label(name,text,x,y,z,size,side,parent,material='cream'):
     obj.rotation_euler=(math.pi/2,0,-side*math.pi/2)
     return obj
 
-# Strong architectural rhythm on the two ends; detail remains attached when the hall changes width.
 for side,endname in [(-1,'Office_End'),(1,'Storage_End')]:
     end=scene.objects[endname]
     for obj in list(end.children):
@@ -68,7 +64,6 @@ for side,endname in [(-1,'Office_End'),(1,'Storage_End')]:
     box('Painted workshop dado',(xx,.0,1.10),(.23,16,.60),'dado',wall)
     box('Warm plaster wall',(xx,0,3.00),(.24,16,3.20),'plaster',wall)
     box('Upper exposed brick backing',(xx,0,6.10),(.25,16,3.0),'grout',wall)
-    # Brickwork is real shallow geometry, batched into four tint meshes per wall.
     for tint in range(4):
         verts=[];faces=[]
         for row in range(12):
@@ -87,7 +82,6 @@ for side,endname in [(-1,'Office_End'),(1,'Storage_End')]:
         for zz in [.2,.4]:cylinder('Anchor bolt',(xx-side*.32,yy,zz),.035,.055,'silver',wall,'X',12)
         beam('Wall knee brace',(xx-side*.15,yy,5.95),(xx-side*.15,yy+(.8 if yy<0 else -.8),7.05),.12,'steel',wall)
     for zz in [1.42,4.57,7.32]:box('Horizontal wall rail',(xx-side*.18,0,zz),(.12,16,.12),'steel',wall)
-    # Raised service lines and brackets create long, readable surface shadows.
     for zz,r in [(3.65,.035),(3.86,.025)]:
         pipe('Wall electrical conduit',[(xx-side*.25,-7.7,zz),(xx-side*.25,7.65,zz)],r,'silver',wall)
     for yy in [-6,-2,2,6]:box('Conduit wall bracket',(xx-side*.24,yy,3.75),(.08,.08,.46),'steel',wall)
@@ -95,13 +89,12 @@ for side,endname in [(-1,'Office_End'),(1,'Storage_End')]:
     for yy in [-5.3,4.5]:
         cylinder('Pipe shutoff spindle',(xx-side*.35,yy,1.65),.032,.20,'silver',wall,'X',12)
         ring('Red pipe valve',(xx-side*.47,yy,1.65),.13,.105,.025,'red',wall,'X',20)
-    # A complete ceiling over the end sections, hidden only from the game camera.
+    # ceiling over the end sections, hidden only from the game camera
     tagged(box('End roof closure',(0,0,7.23),(4,16,.16),'roof',end))
     tagged(box('End front closure',(0,-7.95,3.58),(4,.18,7.16),'plaster',end))
     for yy in [-7.7,-3.7,.3,4.3,7.7]:
         tagged(box('End roof joist',(0,yy,7.04),(4,.16,.24),'steel',end))
     if side<0:
-        # Quieter office side: noticeboard, local distribution panel and a metal evacuation sign.
         box('Office notice board frame',(xx-side*.27,-4.9,2.65),(.14,2.20,1.35),'steel',wall)
         box('Notice board cork',(xx-side*.35,-4.9,2.65),(.025,2.04,1.19),'wood',wall)
         for yy,zz,sy,sz in [(-5.45,2.83,.43,.55),(-4.88,2.7,.48,.7),(-4.32,2.91,.45,.40)]:
@@ -114,7 +107,6 @@ for side,endname in [(-1,'Office_End'),(1,'Storage_End')]:
         box('Safety sign backing',(xx-side*.30,-6.9,2.9),(.07,.8,.48),'yellow',wall)
         side_label('Safety instruction','SAFETY\nFIRST',xx-side*.345,-6.9,2.9,.12,side,wall,'steel')
     else:
-        # Busier storage side: extractor duct, hose reel and tools, with useful visual silhouettes.
         box('Extractor duct',(xx-side*.45,1.2,5.55),(.62,11.0,.55),'duct',wall)
         for yy in [-3.9,-1.2,1.5,4.2,6.6]:
             box('Duct flange',(xx-side*.45,yy,5.55),(.69,.07,.62),'steel',wall)
@@ -135,14 +127,12 @@ for side,endname in [(-1,'Office_End'),(1,'Storage_End')]:
         box('Extraction warning backing',(xx-side*.30,-6.65,2.85),(.07,1.0,.52),'yellow',wall)
         side_label('Extraction warning','AIR / EXTRACT',xx-side*.345,-6.65,2.85,.105,side,wall,'steel')
 
-# Repeatable roof slices. Rear skylights remain visible; the forward roof and fascia occlude light only.
+# roof slices: forward roof and fascia only occlude light
 for i in range(1,5):
     part=scene.objects[f'Structure_Slice_{i:02}']
     roof=empty(f'Roof_Slice_{i:02}',parent=part)
     tagged(box('Opaque forward roof',(0,-1.57,7.23),(4.6,12.84,.16),'roof',roof))
     tagged(box('Front light closure',(0,-7.95,3.58),(4.6,.18,7.16),'plaster',roof))
-    # Original visual study used a full-width rear top beam across the actual window opening.
-    # Retain its framing but give it a natural structural thickness.
     for yy in [-7.6,-3.5,.5,4.5]:
         for zz in [6.70,7.05]:tagged(box('Roof truss chord',(0,yy,zz),(4.6,.11,.11),'steel',roof))
         for k in range(4):
@@ -150,15 +140,13 @@ for i in range(1,5):
             tagged(beam('Roof truss diagonal',(xa,yy,6.70 if k%2==0 else 7.05),(xb,yy,7.05 if k%2==0 else 6.70),.065,'steel',roof))
         tagged(beam('Roof truss end',(-2.25,yy,6.70),(-2.25,yy,7.05),.065,'steel',roof))
     for xx in [-1.7,0,1.7]:tagged(box('Long roof purlin',(xx,-1.5,7.05),(.09,12.8,.12),'steel',roof))
-    # Junction plates remain visible around the existing rear roof; they read as structural joints.
     for xx in [-2.18,2.18]:
         box('Rear truss junction plate',(xx,7.37,6.95),(.22,.035,.37),'steel',part)
         for zz in [6.83,7.07]:cylinder('Truss plate bolt',(xx,7.33,zz),.025,.03,'silver',part,'Y',10)
-    # Cable ladder is tucked into the rear roof band, clear of screens and window openings.
     for yy in [6.83,7.10]:box('Rear cable tray rail',(0,yy,6.65),(4.6,.035,.08),'steel',part)
     for xx in [-2.1+j*.35 for j in range(13)]:box('Cable tray rung',(xx,6.96,6.65),(.035,.30,.035),'silver',part)
 
-# Correct source solids as well as Unity export, and give new textured solids the same metre UV projection.
+# fix source solids as well as the Unity export; new textured solids get metre UV projection
 for obj in scene.objects:
     if obj.type!='MESH' or obj.data.color_attributes.get('WearOpacity'):continue
     bm=bmesh.new();bm.from_mesh(obj.data);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(obj.data);bm.free();obj.data.update()
@@ -178,7 +166,6 @@ for obj in scene.objects:
             a,b=(p.x,p.y) if axis==2 else (p.x,p.z) if axis==1 else (p.y,p.z)
             uv.data[li].uv=(a/tile,b/tile)
 
-# Daylight enters from the rear / roof apertures. Broad front fill is no longer the main light.
 for obj in scene.objects:
     if obj.type!='LIGHT':continue
     if obj.name=='Front daylight':obj.data.energy=100

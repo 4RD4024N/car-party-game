@@ -1,6 +1,4 @@
-// A car given away (the night hunt's exhaust bang) or a noise heard: drawn over everything - through walls, fog and
-// the dark - in one flat see-through colour, its surface pushed out along its normals by _Outline (object space) so
-// the shape reads as a glowing outline around the car. Loaded from Resources (Shaders/Reveal) by NightHuntMode.
+// glowing car outline drawn through walls, used by NightHuntMode
 Shader "CarParty/Reveal"
 {
     Properties

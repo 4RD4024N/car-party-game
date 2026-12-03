@@ -113,7 +113,6 @@ namespace CarParty.Tests
             var (chaser, faller) = (bots[0], bots[1]);
             Vector3 middle = mode.Arena != null && mode.Arena.center ? mode.Arena.center.position : chaser.transform.position;
             float floor = mode.Arena != null ? mode.Arena.FloorY : middle.y;
-            // The edge out from the chaser's start, away from the middle (some islands have a hole in the middle).
             Vector3 start = chaser.transform.position;
             Vector3 dir = new Vector3(start.x - middle.x, 0f, start.z - middle.z);
             dir = dir.sqrMagnitude > 0.5f ? dir.normalized : Vector3.right;
@@ -176,8 +175,7 @@ namespace CarParty.Tests
             Assert.IsTrue(kitShown, "a car holding a power-up carries its kit");
         }
 
-        // The catch-up within a combat race, as numbers: none for the leader, eased in with the gap, and what a "?" box
-        // gives by how much help a car gets (the table is logged for tuning).
+        // combat race catch-up as numbers: none for the leader, eased in with the gap, "?" box by help (table logged)
         [Test]
         public void CombatCatchUp_ScalesWithTheGap_AndTheLeaderGetsNone()
         {
@@ -192,13 +190,11 @@ namespace CarParty.Tests
                 Assert.GreaterOrEqual(h, last, $"never less help further back ({gap} m)");
                 last = h;
             }
-            // Help 0: everything as it always was.
             Assert.AreEqual(1f, CombatCatchUp.HitScale(0f));
             Assert.AreEqual(0.5f, CombatCatchUp.Keep(0.5f, 0f));
             Assert.AreEqual(Weapons.PickupRespawn, CombatCatchUp.Respawn(0f));
             Assert.AreEqual(Weapons.MysteryChance, CombatCatchUp.Mystery(0f));
             Assert.AreEqual(0f, CombatCatchUp.ItemHelp(0f, 0f));
-            // Full help: softer hits, boxes back sooner.
             Assert.Less(CombatCatchUp.HitScale(1f), 1f);
             Assert.Greater(CombatCatchUp.Keep(0.5f, 1f), 0.5f);
             Assert.Less(CombatCatchUp.Respawn(1f), Weapons.PickupRespawn);
@@ -239,8 +235,7 @@ namespace CarParty.Tests
             Debug.Log(table.ToString());
         }
 
-        // In a race: the human's car, left at the start (nobody drives it), falls far behind - it gets the catch-up on the
-        // host and, replicated, on its car (the boost) and the HUD; the leader gets none, and more help further back.
+        // race: the human's car left at the start falls behind and gets the catch-up on host, car (boost) and HUD; leader none
         [UnityTest]
         public IEnumerator Solo_CombatRace_CatchUpHelpsTheBackNotTheLeader()
         {
@@ -272,7 +267,6 @@ namespace CarParty.Tests
         public IEnumerator CombatRace_RocketsFlyDownTheRoad()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
-            // Every combat race track, each a scene of its own (Scenes/Maps/Map_Combat_*).
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
             {
                 string path = SceneUtility.GetScenePathByBuildIndex(i);
@@ -287,7 +281,6 @@ namespace CarParty.Tests
             foreach (var track in tracks)
             foreach (var gate in track.gates)
             {
-                // Fired from a car at the gate, straight down the road.
                 Vector3 forward = Vector3.ProjectOnPlane(gate.forward, Vector3.up).normalized;
                 Vector3 position = gate.position + forward * 3.2f + Vector3.up * Weapons.FlyHeight;
                 Vector3 velocity = forward * Weapons.RocketSpeed;
@@ -342,7 +335,6 @@ namespace CarParty.Tests
             Assert.AreEqual(RoomChat.Refusal.None, guard.Check("selam", t));
             Assert.AreEqual(RoomChat.Refusal.TooFast, guard.Check("hemen", t + 0.2f), "a short gap between lines");
             Assert.AreEqual(RoomChat.Refusal.TooLong, guard.Check(new string('x', RoomChat.MaxLength + 1), t + 1f));
-            // The same line: twice is fine, a third time in a row is not.
             Assert.AreEqual(RoomChat.Refusal.None, guard.Check("gg", t += 1f));
             Assert.AreEqual(RoomChat.Refusal.None, guard.Check("GG", t += 1f));
             Assert.AreEqual(RoomChat.Refusal.Repeated, guard.Check("gg", t += 1f));
@@ -447,7 +439,6 @@ namespace CarParty.Tests
             yield return WaitUntil(() => NetworkPlayer.All.Count == 8, 2f, "bot added back");
         }
 
-        // Eight cars on arenas and tracks drawn for four: everyone gets a start of their own.
         static void AssertStartsApart(string what)
         {
             var cars = NetworkPlayer.All.Where(p => p && p.IsInWorld).ToList();
@@ -457,12 +448,7 @@ namespace CarParty.Tests
                         $"{what}: {cars[i].DisplayName} and {cars[j].DisplayName} start apart");
         }
 
-        /// <summary>
-        /// Every mode with a full room of eight, one after another (back to the room between them, not a new one):
-        /// everyone starts apart; once it plays every car stands on its four wheels and the mode has a status line; and
-        /// where bots route over a map of the arena (<see cref="BotGrid"/>) the map has the starts on it and a route
-        /// between the two furthest apart that runs into nothing fixed. Failures are gathered, every mode is seen.
-        /// </summary>
+        /// <summary>Every mode with a full room of eight: distinct starts, cars on four wheels, a status line, and a bot route between the furthest starts. Failures are gathered</summary>
         [UnityTest]
         [Timeout(600000)]
         public IEnumerator EightPlayers_EveryModeStartsWell()
@@ -504,7 +490,6 @@ namespace CarParty.Tests
                     if (rows.Count == 0) failures.Add($"{name}: no rows in the HUD's tower");
                 }
 
-                // The bots' map of the arena.
                 if (!mode.BotsUseGrid || mode.Navigation != null) continue;
                 BotGrid.Clear();
                 float built = Time.realtimeSinceStartup;

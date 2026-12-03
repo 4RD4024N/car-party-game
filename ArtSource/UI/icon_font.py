@@ -1,11 +1,8 @@
-"""The UI's symbol font: the few signs the Barlow fonts do not have (team marks, arrows, pad face buttons, the menu's
-chevrons), drawn as plain geometric shapes on Barlow's grid (1000 units, cap height 700) so they sit in a line of
-Barlow text like its own letters. GameUI hangs it behind every font as the text fallback (UiIconFont), so a "▲" in a
-language file or a "◀" on a button comes out in this one style instead of a system font's or as a box.
+"""Builds the UI symbol font: signs Barlow lacks (team marks, arrows, pad buttons, chevrons), on Barlow's 1000-unit grid.
 
-    python ArtSource/UI/icon_font.py            (from the project folder)
+    python ArtSource/UI/icon_font.py
 
-Writes Assets/_Game/UI/Resources/Fonts/CarPartyIcons.ttf. Needs fontTools (pip install fonttools).
+Writes Assets/_Game/UI/Resources/Fonts/CarPartyIcons.ttf (needs fonttools).
 """
 import math
 import os
@@ -17,10 +14,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'Assets', '_Game', 'UI', 'Resources', 'Fonts', 'CarPartyIcons.ttf')
 
 UPM = 1000
-CAP = 700          # Barlow's cap height: shapes centre on half of it
+CAP = 700  # Barlow cap height
 MID = CAP / 2
-STROKE = 104       # Barlow Condensed Bold's stem, near enough
-ADV = 760          # a square-ish sign with side bearings
+STROKE = 104       # Barlow Condensed Bold stem
+ADV = 760
 
 
 def poly(pen, pts):
@@ -130,12 +127,12 @@ def add(code, draw, advance=ADV):
 
 
 c = ADV / 2
-add(0x25B2, shape(tri('up')))                                                    # ▲ team red
-add(0x25BC, shape(tri('down')))                                                  # ▼ falling
+add(0x25B2, shape(tri('up')))                                                    # ▲
+add(0x25BC, shape(tri('down')))                                                  # ▼
 add(0x25C0, shape(tri('left', 500)))                                             # ◀
 add(0x25B6, shape(tri('right', 500)))                                            # ▶
 add(0x25B3, shape(tri('up'), holes=[inset(tri('up'), STROKE * 0.8)]))            # △
-add(0x25CF, shape(circle(c, MID, 270)))                                          # ● team blue
+add(0x25CF, shape(circle(c, MID, 270)))                                          # ●
 add(0x25CB, shape(circle(c, MID, 280), holes=[circle(c, MID, 280 - STROKE * 0.8)]))  # ○
 sq = [(c - 250, MID - 250), (c - 250, MID + 250), (c + 250, MID + 250), (c + 250, MID - 250)]
 add(0x25A1, shape(sq, holes=[inset(sq, STROKE * 0.8)]))                          # □

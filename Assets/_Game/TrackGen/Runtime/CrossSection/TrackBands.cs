@@ -11,14 +11,11 @@ namespace CarParty.TrackGen
         Kerb = 2,
         Grass = 3,
         Gravel = 4,
-        Runoff = 5,  // asphalt run-off: full grip, painted a different tone
-        None = 255,  // off the track
+        Runoff = 5,  // asphalt run-off
+        None = 255,
     }
 
-    /// <summary>
-    /// One side of a cross-section, measured outward from the road's edge: the painted line (inside the edge), then kerb,
-    /// grass and the outer band (gravel trap or asphalt run-off). The barrier stands <see cref="barrierGap"/> past the last.
-    /// </summary>
+    /// <summary>One side of a cross-section, outward from the road edge: line, kerb, grass, outer band, then the barrier after <see cref="barrierGap"/>.</summary>
     [Serializable]
     public struct SideBands
     {
@@ -26,11 +23,9 @@ namespace CarParty.TrackGen
         public BandType outerType;
         public float barrierGap;
 
-        /// <summary>From the road's edge to the outer band's end.</summary>
         public float Beyond => kerb + grass + outer;
     }
 
-    /// <summary>Both sides of the track at one sample.</summary>
     [Serializable]
     public struct CrossSection
     {

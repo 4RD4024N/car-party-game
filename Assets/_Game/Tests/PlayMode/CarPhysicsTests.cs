@@ -24,7 +24,7 @@ namespace CarParty.Tests
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath);
             var car = Object.Instantiate(prefab).GetComponent<CarController>();
-            // The tests drive the car directly, so stop the player input bridge from overwriting it.
+            // the input bridge would overwrite the direct drive
             car.GetComponent<CarInput>().enabled = false;
             car.Teleport(position, Quaternion.Euler(0f, yaw, 0f));
             return car;
@@ -58,7 +58,7 @@ namespace CarParty.Tests
             yield return Drive(car, 0f, 0f, 0.5f);
             yield return Drive(car, 1f, 0f, 1.5f);
 
-            // About 0.7 g off the line through the tyres, less the first gear change.
+            // about 0.7 g off the line, less the first gear change
             Assert.Greater(car.ForwardSpeed, 7f);
             Assert.AreEqual(4, car.GroundedWheelCount);
         }
@@ -82,7 +82,6 @@ namespace CarParty.Tests
             yield return Drive(car, 0f, 0f, 0.5f);
             Assert.AreEqual(1f, car.BoostNormalized, 0.01f, "a full tank");
 
-            // Held down past empty: no endless trickle, and the tank waits ten seconds.
             for (float t = 0f; t < 3.5f; t += Time.fixedDeltaTime)
             {
                 car.SetInput(0f, 0f, true, true);
@@ -92,7 +91,6 @@ namespace CarParty.Tests
             Assert.IsFalse(car.IsBoosting);
             Assert.Greater(car.BoostEmptyFor, 8f, "waits about ten seconds");
 
-            // Let go: still waiting; a reset is no way round it; a new round is.
             yield return Drive(car, 0f, 0f, 1f);
             Assert.AreEqual(0f, car.BoostNormalized, 0.001f, "still empty after letting go");
             car.Teleport(new Vector3(0f, 1f, 0f), Quaternion.identity);
@@ -108,7 +106,6 @@ namespace CarParty.Tests
             var car = SpawnCar(new Vector3(0f, 1f, 0f));
             yield return Drive(car, 0f, 0f, 0.5f);
 
-            // Tapped a few times, never run dry: every tap starts the wait over and the tank does not fill in between.
             float lowest = 1f;
             for (int tap = 0; tap < 4; tap++)
             {
@@ -125,7 +122,6 @@ namespace CarParty.Tests
             Assert.Greater(car.BoostNormalized, 0f, "some left");
             Assert.Greater(car.BoostEmptyFor, 8f, "the wait counts from the last tap");
 
-            // What is left still boosts while waiting; a reset does not fill it.
             car.SetInput(0f, 0f, true, true);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(car.IsBoosting, "the rest of the tank is usable");
@@ -137,7 +133,6 @@ namespace CarParty.Tests
         public IEnumerator Boost_TheRoomsSettings_NoWaitAndFastRefill()
         {
             var car = SpawnCar(new Vector3(0f, 1f, 0f));
-            // The host's settings: no wait once empty, the tank filling twice as fast.
             car.SetBoostRules(1f, 2f, 0f);
             yield return Drive(car, 0f, 0f, 0.5f);
             for (float t = 0f; t < 3f && car.BoostNormalized > 0f; t += Time.fixedDeltaTime)
@@ -147,12 +142,11 @@ namespace CarParty.Tests
             }
             Assert.AreEqual(0f, car.BoostNormalized, 0.001f, "run dry");
             Assert.AreEqual(0f, car.BoostEmptyFor, "no wait");
-            // Still held: it fills, but boosts only once let go.
             car.SetInput(0f, 0f, true, true);
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(car.IsBoosting, "let go first");
             yield return Drive(car, 0f, 0f, 1f);
-            // 0.35 of a 2 s tank a second, twice that: about a third back in a second.
+            // 0.35 of a 2 s tank a second, doubled: about a third back
             Assert.Greater(car.BoostNormalized, 0.25f, "filling straight away, and fast");
 
             var rules = new CarParty.Core.MatchRules();
@@ -174,7 +168,6 @@ namespace CarParty.Tests
             var car = SpawnCar(new Vector3(0f, 1f, 0f));
             int bangs = 0;
             car.Backfired += () => bangs++;
-            // Two seconds of shut exhaust, and full throttle the whole time.
             car.SetMuffleRules(true, 2f, 20f);
             yield return Drive(car, 0f, 0f, 0.5f);
             float fastest = 0f;

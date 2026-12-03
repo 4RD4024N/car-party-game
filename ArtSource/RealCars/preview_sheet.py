@@ -1,8 +1,5 @@
 """blender -b --python preview_sheet.py -- <out.png> <cell px> <views csv> <car.fbx or car.blend> [...]
-Renders each car from the given views (f34, r34, side, front, rear, top, under, hi) into one contact sheet, a row per
-car. Workbench renderer, material colours, every material but the paint matt and back faces culled, as the game
-draws them (an inside-out face shows as a hole). The stray turns Blender's FBX export leaves on nested nodes
-(RealCarPostprocessor removes them in Unity) are removed here too."""
+renders each car from the given views (f34, r34, side, front, rear, top, under, hi) into one contact sheet, a row per car"""
 import bpy, sys, os, math
 from mathutils import Vector
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -21,7 +18,7 @@ for mi, m in enumerate(models):
         bpy.ops.wm.open_mainfile(filepath=m)
     sc = bpy.context.scene
     if m.lower().endswith(".fbx"):
-        # export_realcar.py leaves a stray quarter turn on nodes below the root's children (Unity's postprocessor removes it)
+        # export_realcar.py leaves a stray quarter turn on nested nodes (Unity postprocessor removes it)
         for o in sc.objects:
             if o.parent and o.parent.parent:
                 e = o.rotation_euler
@@ -45,7 +42,6 @@ for mi, m in enumerate(models):
                     mn[i] = min(mn[i], w[i]); mx[i] = max(mx[i], w[i])
     ctr = (mn + mx) / 2
     size = (mx - mn).length
-    # PREVIEW_MATT: as in the game, only the paint shines
     for mt in bpy.data.materials:
         if not mt.name.startswith("CarPaint"):
             mt.metallic = 0.0
@@ -53,14 +49,14 @@ for mi, m in enumerate(models):
         else:
             mt.metallic = 0.3
             mt.roughness = 0.35
-        # clear glass: an imported FBX carries the alpha in its shader only, and the preview draws the viewport colour
+        # FBX import carries alpha only in its shader; preview draws the viewport colour
         bsdf = mt.node_tree.nodes.get("Principled BSDF") if mt.node_tree else None
         if bsdf and bsdf.inputs["Alpha"].default_value < 0.999 and mt.diffuse_color[3] > 0.999:
             mt.diffuse_color[3] = bsdf.inputs["Alpha"].default_value
     sc.render.engine = 'BLENDER_WORKBENCH'
     sh = sc.display.shading
     sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True; sh.cavity_type = 'BOTH'
-    sh.show_shadows = False; sh.show_backface_culling = True   # as the game draws: inside-out faces show as holes; sh.show_specular_highlight = True
+    sh.show_shadows = False; sh.show_backface_culling = True
     try:
         sh.curvature_ridge_factor = 1.2; sh.curvature_valley_factor = 1.4
     except Exception:
@@ -85,7 +81,6 @@ for mi, m in enumerate(models):
         sc.render.filepath = p
         bpy.ops.render.render(write_still=True)
         cells.append((mi, views.index(v) if v in views else 0, p))
-# compose
 import numpy as np
 W, H = cell, int(cell * 0.62)
 nv = len(views)

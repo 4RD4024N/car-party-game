@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in Banliyö, none of it touching a car: the lawn sprinklers turning and throwing water (only those near the
-    /// camera), the school's flag in the breeze, the clouds crossing the sky. Looks only, so each machine keeps its own clock.
-    /// </summary>
+    /// <summary>Banliyo's looks-only motion (sprinklers near the camera, school flag, clouds); each machine keeps its own clock</summary>
     public class TrafficSubMotion : MonoBehaviour
     {
         public readonly List<Transform> Sprinklers = new();
@@ -60,7 +57,6 @@ namespace CarParty.Modes
             foreach (var head in Sprinklers)
             {
                 if (!head || (head.position - eye).sqrMagnitude > WaterReach * WaterReach) continue;
-                // A jet from each end of the arm, out and up.
                 for (int s = -1; s <= 1; s += 2)
                 {
                     Vector3 out_ = head.right * s;
@@ -78,7 +74,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Soft drops, the effects' own smoke sprite, in the world. None without the effects' library.
+        // soft drops from the effects' smoke sprite; none without the effects library
         ParticleSystem MakeWater()
         {
             if (!FxLibrary.Instance) return null;

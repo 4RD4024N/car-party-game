@@ -6,18 +6,8 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves and shines in the mushroom forest, on every machine alike from the shared clock and the cars'
-    /// replicated positions: the mushrooms breathing light (each pool lit for most of its cycle, dim for the rest), a pool
-    /// flaring when a car comes under it, the spore clouds' fog, the map's own night over the mode's.
-    /// <para>
-    /// The twist: a hider who stays in a lit pool is given away - on the host, <see cref="NetworkPlayer.Reveal"/> shows it
-    /// to the hunters, as the bang does. A dim pool or a spore cloud hides it. Hunters only make the mushrooms flare.
-    /// </para>
-    /// The night's light is NightHuntMode's own (it saves and restores the scene's settings): this writes its colours
-    /// on top only while that night is sure to be on, and a DriftAtmosphere is left out on purpose: two things saving and
-    /// restoring the same settings could leave the scene dark for good, depending on who ran first.
-    /// </summary>
+    /// <summary>Mushroom forest glow on every machine from the shared clock. A hider staying in a lit pool is revealed to hunters (host, NetworkPlayer.Reveal); dim pools and spore clouds hide it.</summary>
+    // night light belongs to NightHuntMode (it saves/restores scene settings): colours go on top only while that night is on, and DriftAtmosphere stays out since two savers could leave the scene dark
     public class HauntShroomRig : MonoBehaviour
     {
         sealed class Shroom
@@ -33,7 +23,7 @@ namespace CarParty.Modes
         }
 
         const float Period = 16f;        // s, a mushroom's breath
-        const float LitShare = 0.62f;    // of it lit
+        const float LitShare = 0.62f;
         const float Grace = 0.9f;        // s in a lit pool before the hunters see
         const float RevealHold = 1.4f;   // s each reveal lasts
         const float RevealEvery = 0.7f;
@@ -80,7 +70,6 @@ namespace CarParty.Modes
 
         public void Finish() => motes = Motes(transform, Vector3.zero, 26f, new Color(0.6f, 1f, 0.9f), 12f, 120, true);
 
-        // ================= What the arena hands over =================
 
         public void AddShroom(Vector3 foot, float pool, Vector3 lightAt, float lightHeight, Color color, GameObject glow, bool always, int seed,
             bool big, Transform sway = null, bool orb = false)
@@ -95,7 +84,6 @@ namespace CarParty.Modes
             Paint(glow, shroom.Glow);
             if (orb && glow)
             {
-                // A ball of light hanging over the cap: what shines down.
                 shroom.Orb = ArenaKit.Box(transform, "ShroomOrb", lightAt, Vector3.one * 2.2f, color, collider: false, art: "HauntShroomSporePuff").transform;
                 shroom.OrbAt = lightAt;
                 if (ArenaKit.HasModel("HauntShroomSporePuff")) Paint(shroom.Orb.gameObject, shroom.Glow);
@@ -115,7 +103,7 @@ namespace CarParty.Modes
             shroom.Light = light;
             shroom.Level = lightHeight * lightHeight * 0.65f;
 
-            // The edge of the pool on the ground (the glowing rung; each its own height, in case two touch).
+            // pool edge on the ground; each at its own height in case two touch
             var ring = new GameObject("PoolEdge");
             ring.transform.SetParent(transform, false);
             ring.transform.position = foot + Vector3.up * (0.05f + shrooms.Count * 0.002f);
@@ -148,7 +136,6 @@ namespace CarParty.Modes
             Paint(glow, material);
         }
 
-        /// <summary>A mesh made in code: goes when the arena goes.</summary>
         public void Own(Mesh mesh) => ownedMeshes.Add(mesh);
 
         public void AddPlateau(Vector3 foot, Quaternion turn) => plateaus.Add((foot, turn));
@@ -158,7 +145,7 @@ namespace CarParty.Modes
         public void AddPuffs(List<Transform> list, Color color)
         {
             var material = ArenaKit.Fade(color);
-            material.SetFloat("_Cull", 0f); // seen from inside too
+            material.SetFloat("_Cull", 0f);
             owned.Add(material);
             for (int i = 0; i < list.Count; i++)
             {
@@ -199,7 +186,7 @@ namespace CarParty.Modes
             return system;
         }
 
-        // The look of a part in a glowing or see-through material of its own: no shadows from it.
+        // glowing or see-through material of its own: no shadows
         static void Paint(GameObject shape, Material material)
         {
             if (!shape) return;
@@ -215,7 +202,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A thin ring of radius 1 in the XZ plane, facing up.
         Mesh RingMesh()
         {
             const int sides = 48;
@@ -249,7 +235,6 @@ namespace CarParty.Modes
             if (ringMesh) Destroy(ringMesh);
         }
 
-        // ================= What the mode may ask =================
 
         /// <summary>Any machine: is this point in a spore cloud (hidden from the mushrooms' light)?</summary>
         public bool InSpore(Vector3 p)
@@ -268,10 +253,7 @@ namespace CarParty.Modes
         /// <summary>Any machine: this hider is in a lit pool now, shown or about to be.</summary>
         public bool InLight(NetworkPlayer player) => player && exposure.TryGetValue(player, out float t) && t > 0f;
 
-        /// <summary>
-        /// Host, for a bot pushed or driven up a lookout: where to steer to come back down. False on the ground. The ramps
-        /// are outside the bots' map of the arena (too far above its floor), so this walks them.
-        /// </summary>
+        /// <summary>Host: where a bot pushed or driven up a lookout should steer to come back down; false on the ground. The ramps are outside the bots' arena map, so this walks them.</summary>
         public bool RouteDown(Vector3 position, out Vector3 target)
         {
             target = position;
@@ -285,19 +267,16 @@ namespace CarParty.Modes
                 float y;
                 if (local.y > HauntShroomArena.RampRise - 0.6f && radius < 5.2f)
                 {
-                    // On the cap: out onto the landing.
                     next = HauntShroomArena.Polar(9.6f, 40f);
                     y = HauntShroomArena.RampRise;
                 }
                 else if (local.y > HauntShroomArena.RampRise - 0.6f && bearing < 110f)
                 {
-                    // On the landing: back to the top of the turn.
                     next = HauntShroomArena.Polar(9.6f, 345f);
                     y = HauntShroomArena.Rise(345f);
                 }
                 else
                 {
-                    // On the turn: find the bearing whose deck is at this height, and aim a little further down.
                     float best = 360f, bestGap = float.MaxValue;
                     for (float d = bearing; d <= 360f; d += 360f)
                     {
@@ -316,7 +295,6 @@ namespace CarParty.Modes
             return false;
         }
 
-        // ================= Every frame =================
 
         static float Clock()
         {
@@ -357,7 +335,7 @@ namespace CarParty.Modes
             {
                 var s = shrooms[i];
                 float phase = Mathf.Repeat(now + s.Phase, Period) / Period;
-                // Lit from 0 to LitShare; a flicker in its last moment dim warns it is about to wake.
+                // lit 0..LitShare; a flicker in its last moment warns it is about to wake
                 bool lit = s.Always || phase < LitShare;
                 float target = lit ? 1f : phase > 0.95f ? 0.5f * Mathf.Abs(Mathf.Sin(now * 22f)) : 0.1f;
                 s.Lit = Mathf.MoveTowards(s.Lit, target, dt * 1.6f);
@@ -389,7 +367,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        // A hider's time in the light: on the host, past the grace, the hunters are shown it.
+        // host: past the grace, a hider in the light is shown to hunters
         void Expose(float dt)
         {
             var gm = GameManager.Instance;
@@ -419,14 +397,14 @@ namespace CarParty.Modes
                 if (byDistance[i].shroom.Light) byDistance[i].shroom.Light.enabled = i < LightsOn;
         }
 
-        // The mode's Update has set up its night by now; this only colours it, and the mode puts everything back.
+        // the mode's Update set up its night; this only colours it, the mode restores
         void LateUpdate()
         {
             var gm = GameManager.Instance;
             var camera = Camera.main;
             bool round = gm && gm.IsSpawned && gm.Mode is NightHuntMode && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
             Vector3 d = camera ? camera.transform.position - center : Vector3.zero;
-            // Well inside the mode's own bounds for its night.
+            // well inside the mode's own bounds
             bool here = camera && Mathf.Abs(d.x) < half + 30f && Mathf.Abs(d.z) < half + 30f && d.y > -50f && d.y < 110f;
             bool on = round && here;
             if (moon && moon.enabled != on) moon.enabled = on;

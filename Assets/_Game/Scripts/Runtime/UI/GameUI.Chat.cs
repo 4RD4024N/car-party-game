@@ -17,9 +17,6 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        // ================= Room chat =================
-
-        /// <summary>The room's chat, bottom left: the last lines said and a line to type in (Enter to open and send).</summary>
         void BuildChat()
         {
             chatPanel = With(new VisualElement(), "chat-panel");
@@ -73,9 +70,9 @@ namespace CarParty.UI
                 }
                 var name = Text(line.Name + ":", "chat-name");
                 name.style.color = line.Color;
-                name.enableRichText = false; // player names too
+                name.enableRichText = false;
                 var said = Text(line.Text, "chat-text");
-                said.enableRichText = false; // what players type is shown as typed
+                said.enableRichText = false; // players' text must not be markup
                 chatList.Add(With(Row(name, said), "chat-line"));
             }
             chatList.schedule.Execute(() => chatList.scrollOffset = new Vector2(0f, float.MaxValue));

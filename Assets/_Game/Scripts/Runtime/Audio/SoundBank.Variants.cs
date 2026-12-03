@@ -4,12 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Audio
 {
-    /// <summary>
-    /// Sounds in several takes. A sound by name is its recorded clips from Resources/Sfx - <c>name</c> itself and
-    /// <c>name_1</c>, <c>name_2</c>... (credits: Resources/Sfx/CREDITS.txt) - or, with none there, a few synthesised
-    /// takes. Each play picks a take at random but never the one played last, at a pitch from the sound's own range
-    /// (<see cref="PitchOf"/>), so a sound heard often never repeats itself exactly.
-    /// </summary>
+    /// <summary>Sounds in several takes: recorded clips name, name_1... (Resources/Sfx, credits in CREDITS.txt) or synthesised ones; a play never repeats the last take</summary>
     public static partial class SoundBank
     {
         sealed class SoundSet
@@ -24,10 +19,6 @@ namespace CarParty.Audio
         static readonly Dictionary<string, SoundSet> sets = new();
         static readonly Dictionary<AudioClip, SoundSet> setOf = new();
 
-        /// <summary>
-        /// The takes of <paramref name="name"/>: the recorded ones, else <paramref name="synthTakes"/> made by
-        /// <paramref name="synth"/> (take index in). Loaded once.
-        /// </summary>
         static SoundSet Set(string name, float pitchMin, float pitchMax, int synthTakes, Func<int, AudioClip> synth)
         {
             if (sets.TryGetValue(name, out var set) && Alive(set)) return set;
@@ -60,7 +51,6 @@ namespace CarParty.Audio
             return true;
         }
 
-        /// <summary>A take of the set: at random, never the last one again.</summary>
         static AudioClip Pick(SoundSet set)
         {
             int n = set.clips.Length;
@@ -72,28 +62,21 @@ namespace CarParty.Audio
             return set.clips[pick];
         }
 
-        /// <summary>A take of a sound by name (recorded takes, else the synthesised fallback).</summary>
         static AudioClip Take(string name, float pitchMin, float pitchMax, int synthTakes, Func<int, AudioClip> synth) =>
             Pick(Set(name, pitchMin, pitchMax, synthTakes, synth));
 
-        /// <summary>
-        /// A pitch to play <paramref name="clip"/> at: from its sound's own range when it is a take of one, else from
-        /// <paramref name="min"/>..<paramref name="max"/>.
-        /// </summary>
+        /// <summary>Pitch for a clip from its sound's own range, else min..max</summary>
         public static float PitchOf(AudioClip clip, float min = 0.9f, float max = 1.1f)
         {
             if (clip && setOf.TryGetValue(clip, out var set)) { min = set.pitchMin; max = set.pitchMax; }
             return Mathf.Approximately(min, max) ? min : UnityEngine.Random.Range(min, max);
         }
 
-        /// <summary>True when the two clips are takes of one sound (or the same clip).</summary>
         public static bool SameSound(AudioClip a, AudioClip b) =>
             a == b || (a && b && setOf.TryGetValue(a, out var x) && setOf.TryGetValue(b, out var y) && x == y);
 
-        /// <summary>True when <paramref name="clip"/> is a recorded sample (not synthesised).</summary>
         public static bool IsRecorded(AudioClip clip) => clip && setOf.TryGetValue(clip, out var set) && set.recorded;
 
-        /// <summary>A synthesised clip (no recorded lookup: the set did that).</summary>
         static AudioClip Synth(string name, float seconds, Func<float, float> sample)
         {
             int count = Mathf.RoundToInt(seconds * Rate);
@@ -105,76 +88,51 @@ namespace CarParty.Audio
             return clip;
         }
 
-        // ================= The match =================
-
-        /// <summary>The countdown's 3-2-1: a wooden knock and a bright bell; <see cref="CountdownPitch"/> raises it each second.</summary>
         public static AudioClip Count => Take("Count", 1f, 1f, 1, i => Synth("Count", 0.5f, CountSample(i)));
 
-        /// <summary>Pitch and loudness of the countdown at <paramref name="second"/> left (3, 2, 1): rising, louder each time.</summary>
         public static (float pitch, float volume) CountdownStep(int second) => second switch
         {
             >= 3 => (1f, 0.6f),
-            2 => (1.12246f, 0.72f),   // a whole tone up
-            _ => (1.25992f, 0.88f),   // a major third over the first
+            2 => (1.12246f, 0.72f),
+            _ => (1.25992f, 0.88f),
         };
 
-        /// <summary>A beat under "go": a recorded bang (25 CC0 bang SFX), else a deep synthesised boom.</summary>
+        /// <summary>Recorded bang (25 CC0 bang SFX), else a synthesised boom</summary>
         public static AudioClip GoBoom => Take("GoBoom", 0.97f, 1.03f, 1, i => Synth("GoBoom", 0.9f, GoBoomSample()));
 
-        /// <summary>Crowd cheering and a confetti pop (celebrations, goals). Never a horn: horns are the players'.</summary>
+        /// <summary>Crowd cheer and confetti pop; never a horn, horns are the players'</summary>
         public static AudioClip Celebrate => Take("Celebrate", 0.96f, 1.04f, 2, i => Synth("Celebrate", 2.6f, CheerSample(77 + i)));
 
-        /// <summary>The match over: a stadium crowd roaring and clapping.</summary>
         public static AudioClip Stadium => Take("Stadium", 1f, 1f, 1, i => Synth("Stadium", 4.5f, CheerSample(500)));
 
-        /// <summary>A round won: a short rising jingle (Kenney, CC0).</summary>
+        /// <summary>Kenney, CC0</summary>
         public static AudioClip RoundWin => Take("RoundWin", 1f, 1f, 1, i => Synth("RoundWin", 1f, ChimeRunSample(new[] { 0, 4, 7, 12 }, 0.09f)));
 
-        /// <summary>Points landing on a row: a chip clacking down, in a few takes.</summary>
         public static AudioClip PointsTick => Take("PointsTick", 0.95f, 1.06f, 3, i => Synth("PointsTick", 0.15f, ClackSample(300 + i)));
 
-        /// <summary>A level reached: a rising jingle, not the podium's fanfare.</summary>
         public static AudioClip LevelUp => Take("LevelUp", 1f, 1f, 1, i => Synth("LevelUp", 1f, ChimeRunSample(new[] { 0, 2, 4, 7, 12 }, 0.07f)));
 
-        /// <summary>A choice confirmed (back to the room): a soft two-note confirm, unlike the room's "ready".</summary>
         public static AudioClip UiConfirm => Take("UiConfirm", 1f, 1f, 1, i => Synth("UiConfirm", 0.4f, ChimeRunSample(new[] { 7, 12 }, 0.08f)));
 
-        // ================= Modes =================
-
-        /// <summary>A car falling off (sumo): a rush of air past it.</summary>
         public static AudioClip FallWhoosh => Take("FallWhoosh", 0.85f, 1.1f, 2, i => Synth("FallWhoosh", 0.9f, WhooshSample(900 + i)));
 
-        /// <summary>You knocked someone off: a hit and a little rising sting.</summary>
         public static AudioClip KnockOff => Take("KnockOff", 0.97f, 1.04f, 1, i => Synth("KnockOff", 0.6f, KnockOffSample()));
 
-        /// <summary>Sudden death: two heavy drum hits under a rising, beating drone.</summary>
         public static AudioClip SuddenDeath => Take("SuddenDeath", 1f, 1f, 1, i => Synth("SuddenDeath", 2.2f, SuddenDeathSample()));
 
-        /// <summary>A missile locked on: a short radar blip, a little different each time.</summary>
         public static AudioClip LockBeep => Take("LockBeep", 0.98f, 1.02f, 2, i => Synth("LockBeep", 0.09f, LockBeepSample(i)));
 
-        /// <summary>A relay clacking over (a good key in the dyno): a dry mechanical click, in takes.</summary>
         public static AudioClip Ratchet => Take("Ratchet", 0.94f, 1.06f, 3, i => Synth("Ratchet", 0.08f, ClackSample(700 + i)));
 
-        /// <summary>The amber light: a two-note warning chime (ding-dong).</summary>
         public static AudioClip WarningChime => Take("WarningChime", 1f, 1f, 1, i => Synth("WarningChime", 1.1f, WarningChimeSample));
 
-        /// <summary>The cops' tracker coming up: a sonar ping with its echo.</summary>
         public static AudioClip SonarPing => Take("SonarPing", 0.98f, 1.02f, 1, i => Synth("SonarPing", 1.6f, SonarPingSample()));
 
-        /// <summary>The turntable record rewinding: a tape-like rewind sweep, chattering as it speeds up.</summary>
         public static AudioClip RecordRewind => Take("RecordRewind", 0.95f, 1.05f, 1, i => Synth("RecordRewind", 1.1f, RecordRewindSample()));
 
-        /// <summary>The mode card's twist landing: a rubber stamp slammed down.</summary>
         public static AudioClip Stamp => Take("Stamp", 0.96f, 1.04f, 1, i => Synth("Stamp", 0.3f, StampSample()));
 
-        // ================= Horns =================
-
-        /// <summary>
-        /// A car's horn as a seamless loop (it plays for as long as the horn is held): a recorded horn (CC0) at the
-        /// pitch of the car's size - small cars beep higher, big ones lower. <paramref name="length"/>: the body's
-        /// length, m.
-        /// </summary>
+        /// <summary>Seamless horn loop pitched by body length in m: small cars beep higher</summary>
         public static AudioClip HornLoop(float length)
         {
             int size = length < 4.15f ? 0 : length < 4.9f ? 1 : 2;
@@ -191,14 +149,14 @@ namespace CarParty.Audio
             clip = Recorded(HornNames[size]);
             if (!clip)
             {
-                // No recording: two buzzy horn discs a minor third apart, whole cycles so it loops.
+                // no recording: two buzzy discs a minor third apart, whole cycles so it loops
                 float f = size == 0 ? 480f : size == 1 ? 400f : 300f;
                 clip = Synth(HornNames[size], 1f, HornLoopSample(f));
             }
             return clip;
         }
 
-        /// <summary>A short honk (a traffic car, a gate): one of the horn loops given a press and a release.</summary>
+        /// <summary>A short honk: a horn loop with a press and a release</summary>
         static AudioClip Honk(int size, float seconds)
         {
             var loop = HornLoopOf(size);
@@ -229,12 +187,8 @@ namespace CarParty.Audio
             static float Envelope(float t, float length) => Mathf.Clamp01(t / 0.012f) * Mathf.Clamp01((length - t) / 0.06f);
         }
 
-        /// <summary>A long, low honk of a train or a lorry.</summary>
         public static AudioClip TrainHorn => Take("TrainHorn", 0.97f, 1.03f, 1, i => Honk(2, 1.3f));
 
-        // ================= Generators =================
-
-        // A wooden knock (two damped modes and a click) and a bell an octave up - layered, never one sine.
         static Func<float, float> CountSample(int take)
         {
             var random = new System.Random(4100 + take);
@@ -245,7 +199,7 @@ namespace CarParty.Audio
                                + Mathf.Sin(2f * Mathf.PI * 1310f * t) * Mathf.Exp(-t * 80f) * 0.5f) * 0.55f;
                 low += (Noise(random) - low) * 0.5f;
                 float click = low * Mathf.Exp(-t * 400f) * 0.5f;
-                // The bell: inharmonic partials of a small bell around 1046 Hz, the upper ones dying first.
+                // small bell around 1046 Hz, upper partials die first
                 float bell = Mathf.Sin(2f * Mathf.PI * 1046.5f * t) * Mathf.Exp(-t * 7f) * 0.42f
                              + Mathf.Sin(2f * Mathf.PI * 2093f * 1.003f * t) * Mathf.Exp(-t * 11f) * 0.16f
                              + Mathf.Sin(2f * Mathf.PI * 2830f * t) * Mathf.Exp(-t * 18f) * 0.09f
@@ -269,7 +223,6 @@ namespace CarParty.Audio
             };
         }
 
-        // A crowd from noise: many clappers (random short bursts) over a breathy roar that swells and falls.
         static Func<float, float> CheerSample(int seed)
         {
             var random = new System.Random(seed);
@@ -302,7 +255,6 @@ namespace CarParty.Audio
             };
         }
 
-        // Notes (semitones over C6) one after another, each a soft bell: a little jingle.
         static Func<float, float> ChimeRunSample(int[] steps, float gap)
         {
             return t =>
@@ -321,7 +273,6 @@ namespace CarParty.Audio
             };
         }
 
-        // A hard little clack: a burst of band-passed noise and two short high modes (a chip, a relay).
         static Func<float, float> ClackSample(int seed)
         {
             var random = new System.Random(seed);
@@ -337,7 +288,6 @@ namespace CarParty.Audio
             };
         }
 
-        // Air rushing past: noise through a band that sweeps down as it fades (a car dropping away).
         static Func<float, float> WhooshSample(int seed)
         {
             var random = new System.Random(seed);
@@ -360,7 +310,6 @@ namespace CarParty.Audio
             return t => SoftClip(thud(t) * 0.8f + (t > 0.04f ? chime(t - 0.04f) * 0.7f : 0f)) * Release(t, 0.6f, 0.1f);
         }
 
-        // Two drum hits (a deep falling tone and a slap of noise) and a drone of three detuned, filtered tones rising.
         static Func<float, float> SuddenDeathSample()
         {
             var random = new System.Random(6660);
@@ -381,7 +330,7 @@ namespace CarParty.Audio
                 float raw = 0f;
                 foreach (float f in new[] { 110f, 116.5f, 164.8f })
                     raw += Mathf.Repeat(f * rise * t, 1f) * 2f - 1f;
-                drone += (raw - drone) * 0.05f; // dark: most of the buzz filtered off
+                drone += (raw - drone) * 0.05f;
                 float swell = Mathf.Clamp01((t - 0.3f) / 1.2f) * Release(t, 2.2f, 0.5f);
                 return SoftClip(drums * 0.9f + slap + drone * 0.35f * swell) * Attack(t, 0.001f) * Release(t, 2.2f, 0.2f);
             };
@@ -393,14 +342,12 @@ namespace CarParty.Audio
             return t =>
             {
                 float w = 2f * Mathf.PI * f * t;
-                // A rounded square (odd harmonics, rolled off), a quick chirp up at the start.
                 float chirp = 1f + 0.04f * Mathf.Exp(-t * 80f);
                 float tone = Mathf.Sin(w * chirp) + Mathf.Sin(3f * w * chirp) * 0.22f + Mathf.Sin(5f * w * chirp) * 0.08f;
                 return tone * 0.35f * Attack(t, 0.002f) * Release(t, 0.09f, 0.03f);
             };
         }
 
-        // Two struck chime bars (E5 then C5), each with its inharmonic overtones and a soft strike.
         static float WarningChimeSample(float t)
         {
             float v = 0f;
@@ -415,7 +362,6 @@ namespace CarParty.Audio
             return SoftClip(v * 0.8f) * Release(t, 1.1f, 0.2f);
         }
 
-        // A sonar ping: a pure-ish ping with a slow wobble, and its echoes coming back quieter and duller.
         static Func<float, float> SonarPingSample()
         {
             return t =>
@@ -435,7 +381,6 @@ namespace CarParty.Audio
             };
         }
 
-        // A rewind: a buzzing band of noise and a tone whose pitch climbs, chattering faster and faster.
         static Func<float, float> RecordRewindSample()
         {
             var random = new System.Random(1212);
@@ -468,7 +413,6 @@ namespace CarParty.Audio
             };
         }
 
-        // Two horn discs a minor third apart, each a buzzy pulse through a resonance; whole cycles per second (loops).
         static Func<float, float> HornLoopSample(float f)
         {
             float g = Mathf.Round(f * 1.1892f);

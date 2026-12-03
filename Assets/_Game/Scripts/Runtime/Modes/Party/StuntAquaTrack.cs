@@ -4,27 +4,20 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// AKROBASİ YARIŞI's "Aquapark Kaydırakları": Duvar Ustası's wall rides, hairpin, long jump and loop re-themed as a
-    /// water park and run on down a hillside of three terraced pools: rollers, a funnel round a fountain, a corkscrew, a
-    /// long slalom, a drop over the last waterfall and a jump into the lagoon. Blue road, yellow and blue tube lips along
-    /// the rails, swim rings to dodge. The road's art and colliders are the <see cref="StuntTrack"/>'s; everything else is
-    /// looks with no colliders, but for the sliding rings. Falling in a pool is <see cref="StuntAquaRig"/>'s.
-    /// Numbers in metres from the start point, x across and z along the first straight.
-    /// </summary>
+    /// <summary>"Aquapark Kaydırakları": wall rides, hairpin, long jump and loop re-themed as a water park down three terraced pools. Road art and colliders are the <see cref="StuntTrack"/>'s; the rest is looks, except the sliding rings. Metres from the start, x across, z along the first straight</summary>
     public static class StuntAquaTrack
     {
         // The pools' surfaces and the lawn, from the start's height. The road stays 10 m or more above the pool it crosses.
         const float SurfaceA = -17f, SurfaceB = -37f, SurfaceC = -60f, Lawn = -62f;
-        const float RimAbove = 1.5f;   // the wall's coping over the water
+        const float RimAbove = 1.5f;
         const float WallThick = 4f;
-        const float WallLength = 40f;  // a pool wall model's length: longer sides take more of them
+        const float WallLength = 40f;  // longer sides take more of them
 
         static readonly Color32 RoadA = new(0x33, 0x80, 0xBF, 0xFF), RoadB = new(0x58, 0xA6, 0xB8, 0xFF), RailYellow = new(0xFA, 0xD9, 0x40, 0xFF),
             Stripe = new(0xF2, 0xF2, 0xED, 0xFF), LipBlue = new(0x2A, 0x5F, 0xA8, 0xFF), PillarWhite = new(0xE6, 0xE6, 0xEA, 0xFF),
             WallBody = new(0xC8, 0xC7, 0xC0, 0xFF), Bed = new(0x2A, 0x5F, 0xA8, 0xFF), Grass = new(0x57, 0x99, 0x40, 0xFF), Foam = new(0xF2, 0xF2, 0xED, 0xFF);
 
-        // Water sheets: (minX, maxX, minZ, maxZ, surface). Sheets of one level meet on a line; the 0.2 keeps them off a wall's face.
+        // water sheets: (minX, maxX, minZ, maxZ, surface); the 0.2 keeps them off a wall's face
         static readonly (float x0, float x1, float z0, float z1, float y)[] Sheets =
         {
             (-49.8f, 129.8f, 30.2f, 289.8f, SurfaceA), (-49.8f, 57.8f, -54.8f, 30.2f, SurfaceA),
@@ -40,7 +33,6 @@ namespace CarParty.Modes
             (SurfaceC + RimAbove, new Vector2[] { new(-50f, -470f), new(-60f, -470f), new(-60f, -800f), new(300f, -800f), new(300f, -470f), new(160f, -470f) }, false),
         };
 
-        // Waterfalls down the upper pools' walls: where along the wall, its width, the way it faces, from and to.
         static readonly (float x, float z, float width, Vector3 facing, float from, float to)[] Falls =
         {
             (95f, 30f, 40f, Vector3.back, SurfaceA, SurfaceB),
@@ -54,12 +46,10 @@ namespace CarParty.Modes
         {
             var track = new StuntTrack("StuntMap_Walls", start, Vector3.forward);
 
-            // The top pool: Duvar Ustası's opening, rides on both walls and the steep hairpin, then the jump and the loop.
             track.Straight(50f).WallRide(60f, 85f, -1f).Straight(20f).WallRide(60f, 85f, 1f).Straight(20f)
                 .Turn(180f, 30f, 60f).Straight(40f, sweepers: 2).Jump(16f, 24f, 24f, 6f, 34f).Straight(24f).Loop(15f)
                 .BoostStraight(30f).Waves(84f, 3, 1.6f);
 
-            // The middle pool: the funnel round the fountain, then under its own first turn and into the giant tube.
             Vector3 funnelEntry = track.Line[^1];
             Vector3 entryHeading = Vector3.ProjectOnPlane(track.Line[^1] - track.Line[^2], Vector3.up).normalized;
             Vector3 fountain = funnelEntry - Vector3.Cross(Vector3.up, entryHeading) * 46f;
@@ -73,7 +63,6 @@ namespace CarParty.Modes
             int bumpersAEnd = track.Line.Count;
             track.Slalom(220f, 11f, 2, 35f);
 
-            // Down the last waterfall, over the jump into the lagoon, the last wall ride and home.
             int hoopsB = track.Line.Count;
             track.Hill(80f, -20f);
             int hoopsBEnd = track.Line.Count;
@@ -95,9 +84,6 @@ namespace CarParty.Modes
             return track;
         }
 
-        // ================= The road =================
-
-        /// <summary>The track's own road and pillars in the park's colours, and no cloud under it.</summary>
         static void Reskin(StuntTrack track)
         {
             var root = track.Root;
@@ -157,7 +143,6 @@ namespace CarParty.Modes
             return (f, u, Vector3.Cross(u, f));
         }
 
-        /// <summary>The fat tube along the top of each rail, in yellow and blue lengths: all one mesh for the track.</summary>
         static void Lips(StuntTrack track, Transform root)
         {
             const int Sides = 6, Stride = 3;
@@ -198,7 +183,6 @@ namespace CarParty.Modes
                         rings++;
                         if (i >= to) break;
                     }
-                    // The ends over a jump's gap, closed.
                     int last = first + (rings - 1) * Sides;
                     for (int k = 1; k + 1 < Sides; k++)
                     {
@@ -221,7 +205,6 @@ namespace CarParty.Modes
             look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        /// <summary>The flanges clamped round the rails, every so often: the joints of a slide's tube.</summary>
         static void Collars(StuntTrack track, Transform root)
         {
             const float Every = 18f;
@@ -237,7 +220,6 @@ namespace CarParty.Modes
                     var (f, u, r) = Frame(track, i);
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        // Its bolts outward: the left one turned about the road's up.
                         var turn = Quaternion.LookRotation(f * side, u);
                         ArenaKit.Box(root, "AquaCollar", line[i] + r * (side * 6.4f) + u * 0.5f, new Vector3(0.9f, 2.4f, 1f), LipBlue, turn,
                             collider: false, art: "StuntAquaRail");
@@ -254,7 +236,6 @@ namespace CarParty.Modes
                 collider: false, art: "StuntAquaHoop");
         }
 
-        /// <summary>Two swim rings sliding across a stretch of road, a quarter out of step, with always a way past them.</summary>
         static void Bumpers(StuntTrack track, Transform root, int from, int to)
         {
             for (int k = 0; k < 2; k++)
@@ -269,8 +250,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The park =================
-
         static void Park(StuntTrack track, Transform root, Vector3 start, Vector3 fountain)
         {
             Vector3 At(float x, float y, float z) => start + new Vector3(x, y, z);
@@ -284,11 +263,10 @@ namespace CarParty.Modes
                 minX = start.x - 560f, maxX = start.x + 800f, minZ = start.z - 1200f, maxZ = start.z + 600f, surface = start.y + Lawn - 1.5f,
             }, middle, reach + 300f);
 
-            // The lawn, with no collider: under it the rig puts a car back.
             var lawn = ArenaKit.Box(root, "AquaLawn", At(120f, Lawn - 0.1f, -300f), new Vector3(1360f, 0.2f, 1800f), Grass, collider: false);
             lawn.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // The water: faceted sheets, a blue bed under them so a crack between two sheets shows blue.
+            // faceted sheets over a blue bed so a crack between sheets shows blue
             foreach (var s in Sheets)
             {
                 Vector3 centre = At((s.x0 + s.x1) * 0.5f, s.y, (s.z0 + s.z1) * 0.5f);
@@ -306,7 +284,6 @@ namespace CarParty.Modes
             foreach (var (rim, points, closed) in WallChains) Walls(root, start, rim, points, closed);
             foreach (var f in Falls) Fall(rig, root, At(f.x, 0f, f.z), start.y, f.width, f.facing, f.from, f.to);
 
-            // The tower behind the start, its deck over the road; the sign over the hairpin, facing the coming cars.
             ArenaKit.Box(root, "AquaTower", At(0f, Lawn + 41f, -26f), new Vector3(31f, 82f, 27f), PillarWhite, collider: false, art: "StuntAquaTower");
             Vector3 sign = At(30f, 13f, 270f);
             ArenaKit.Box(root, "AquaSign", sign, new Vector3(48f, 18f, 3f), LipBlue, collider: false, art: "StuntAquaSign");
@@ -316,12 +293,10 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "AquaSignPost", At(30f + side * 17f, (bottom + top) * 0.5f, 270f), new Vector3(1f, top - bottom, 1f), RailYellow, collider: false);
             }
 
-            // The fountain in the funnel's eye.
             var spout = ArenaKit.Box(root, "AquaSpout", new Vector3(fountain.x, start.y + SurfaceB - 0.5f + 23f, fountain.z), new Vector3(22f, 46f, 22f), LipBlue,
                 collider: false, art: "StuntAquaSpout");
             rig.AddSpinner(spout.transform);
 
-            // Slides coiling down into the pools, clear of the road.
             foreach (var (x, y, z) in new[]
             {
                 (110f, SurfaceA, 120f), (110f, SurfaceA, 240f), (-32f, SurfaceA, 10f),
@@ -330,7 +305,7 @@ namespace CarParty.Modes
             })
                 ArenaKit.Box(root, "AquaSlide", At(x, y - 0.2f + 22f, z), new Vector3(32f, 44f, 32f), RailYellow, collider: false, art: "StuntAquaSlide");
 
-            // Islands: 1 m of their foot under the water.
+            // islands: 1 m of foot under the water
             foreach (var (x, y, z) in new[]
             {
                 (105f, SurfaceA, 180f), (-30f, SurfaceA, 145f),
@@ -371,7 +346,6 @@ namespace CarParty.Modes
                 for (int i = 0; i < count; i++)
                     ArenaKit.Box(root, "AquaWall", inner + d * (each * (i + 0.5f)) + Vector3.up * (rim - 5.6f),
                         new Vector3(WallThick, 12.8f, each), PillarWhite, rotation, collider: false, art: "StuntAquaPool");
-                // What it stands on, down into the lawn; a little in from the wall's face.
                 float top = rim - 11.8f, bottom = Lawn - 1f;
                 if (top - bottom > 0.5f)
                 {
@@ -389,7 +363,6 @@ namespace CarParty.Modes
             Vector3 centre = new(onWall.x, (top + bottom) * 0.5f, onWall.z);
             Vector3 front = centre + facing * 0.85f;
             ArenaKit.Box(root, "AquaFall", centre + facing * 0.05f, new Vector3(width, height, 1.6f), new Color32(0x79, 0xC3, 0xE8, 0xFF), rotation, collider: false, art: "StuntAquaFall");
-            // White streaks running down it, in front of it.
             Vector3 across = Vector3.Cross(Vector3.up, facing);
             var random = new System.Random(Mathf.RoundToInt(onWall.x * 7f + onWall.z * 3f));
             int count = Mathf.RoundToInt(width / 6f);
@@ -408,7 +381,6 @@ namespace CarParty.Modes
         {
             var random = new System.Random(1923);
             float Range(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            // Not under the road, where a car flying by would have nothing to see of it.
             bool Clear(Vector3 p)
             {
                 for (int i = 0; i < track.Line.Count; i += 6)
@@ -444,15 +416,14 @@ namespace CarParty.Modes
             for (int k = 0; k < 40; k++)
             {
                 float z = Range(-880f, 360f), x;
-                if (k % 2 == 0) x = Range(-180f, -72f); // the west side, all the way down
-                else x = z > -450f ? Range(172f, 300f) : Range(312f, 420f); // the east, round the lagoon
+                if (k % 2 == 0) x = Range(-180f, -72f);
+                else x = z > -450f ? Range(172f, 300f) : Range(312f, 420f);
                 float scale = Range(0.9f, 1.5f);
                 ArenaKit.Box(root, "AquaPalm", start + new Vector3(x, Lawn + 8f * scale, z), new Vector3(12f, 16f, 12.2f) * scale,
                     new Color32(0x4F, 0x8F, 0x45, 0xFF), Quaternion.Euler(0f, Range(0f, 360f), 0f), collider: false, art: "StuntAquaPalm");
             }
         }
 
-        /// <summary>A bright holiday sky over the park, in place of the high air the track's own atmosphere brought.</summary>
         static void Weather(Transform root, Vector3 middle, float reach)
         {
             var sky = root.Find("Sky");

@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The disco's beat (looks only, on every machine): the DJ bobbing with one fist pumping, the equaliser bars before
-    /// the LED wall, the neon of the seams and the rim kicking. From the reveal on the bars take the colour of the picked
-    /// number. Added by the arena builder under the arena's root, gone with it.
-    /// </summary>
+    /// <summary>The disco's beat, looks only: DJ, equaliser bars, neon seams, rim; from the reveal the bars take the picked number's colour</summary>
     public class NumberDiamondRig : MonoBehaviour
     {
         const float BeatsPerSecond = 124f / 60f;
@@ -15,7 +11,7 @@ namespace CarParty.Modes
         Vector3 djStart;
         Quaternion djTurn;
         Transform[] bars;
-        float barBase; // the bars' feet, world height
+        float barBase;
         Material[] barMaterials;
         Color[] barColours;
         Material neonA, neonB;

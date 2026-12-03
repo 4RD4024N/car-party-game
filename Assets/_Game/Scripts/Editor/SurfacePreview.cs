@@ -6,11 +6,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Pictures of the maps with their surfaces on (ArtSource/Renders/maps_&lt;scene&gt;_far/near.png): a look over each
-    /// map and one close to its ground, to check the surface textures without playing. Menu or command line:
-    /// <c>-executeMethod CarParty.EditorTools.SurfacePreview.RenderFromCommandLine</c>.
-    /// </summary>
+    /// <summary>Renders each map far and near with its surfaces on (ArtSource/Renders); also callable via -executeMethod</summary>
     public static class SurfacePreview
     {
         static readonly string[] Scenes =
@@ -22,7 +18,7 @@ namespace CarParty.EditorTools
 
         public static void RenderFromCommandLine()
         {
-            // The surface shader's own errors first (a shader that fails falls back and the maps look flat).
+            // surface shader errors first, a failing shader falls back and maps look flat
             var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Shaders/SurfaceTriplanar.shader");
             if (shader)
             {
@@ -37,7 +33,6 @@ namespace CarParty.EditorTools
             Render();
         }
 
-        /// <summary>The surface textures built again (they build by themselves when their sources change), then every map rendered.</summary>
         [MenuItem("Car Party/Art/Surfaces: Rebuild and Render Previews", priority = 22)]
         public static void RebuildAndRender()
         {
@@ -63,9 +58,9 @@ namespace CarParty.EditorTools
                     sun.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
                     sun.shadows = LightShadows.Soft;
                 }
-                // The ground near the middle: straight down from above it.
+                // ground near the middle
                 Vector3 middle = bounds.center;
-                // The lowest thing hit, not a roof on the way.
+                // lowest hit, not a roof on the way
                 var hits = Physics.RaycastAll(new Vector3(middle.x, bounds.max.y + 5f, middle.z), Vector3.down, bounds.size.y + 50f);
                 Vector3 ground = hits.Length > 0 ? hits.OrderBy(h => h.point.y).First().point : new Vector3(middle.x, bounds.min.y, middle.z);
                 string name = Path.GetFileNameWithoutExtension(path);

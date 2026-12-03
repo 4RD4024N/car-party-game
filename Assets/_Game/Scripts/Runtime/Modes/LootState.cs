@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What <see cref="CopsAndRobbersMode"/> shows everyone: which loot bags lie on the streets (a bit per loot point)
-    /// and whether the drop-off zones are lit. Written by the host, replicated; every machine shows its loot objects
-    /// to match and spins the bags.
-    /// </summary>
+    /// <summary>Which loot bags lie on the streets (a bit per loot point) and whether the drop-off zones are lit; host-written, replicated</summary>
     public class LootState : NetworkBehaviour
     {
         [SerializeField] GameObject[] loot = System.Array.Empty<GameObject>();
@@ -27,7 +23,6 @@ namespace CarParty.Modes
             if (IsServer && lootMask.Value != mask) lootMask.Value = mask;
         }
 
-        /// <summary>Host: light the drop-off zones (while the mode runs).</summary>
         public void SetZonesLit(bool lit)
         {
             if (IsServer && zonesLit.Value != lit) zonesLit.Value = lit;
@@ -50,7 +45,7 @@ namespace CarParty.Modes
                     if (zone) zone.SetActive(zones == 1);
             }
 
-            // Each bag floats and turns at its own pace (from where it lies), never all in step.
+            // each bag bobs at its own pace, never in step
             float time = Time.time;
             foreach (var bag in loot)
             {

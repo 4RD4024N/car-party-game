@@ -6,12 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// The shared HUD pieces with made-up data, to look at and tune without a mode that uses them yet (H-03): F9 in
-    /// the editor or a development build switches it on and off, anywhere a car is driven. Two slots (one cooling
-    /// down), arrows round the car (a team's, one behind), a progress strip of eight cars bunched up, chips, and an
-    /// event in the middle and the feed every couple of seconds.
-    /// </summary>
+    /// <summary>Made-up data for the shared HUD pieces; F9 toggles it in the editor or a development build.</summary>
     public static class HudDemo
     {
         public static bool Active { get; private set; }
@@ -27,7 +22,6 @@ namespace CarParty.UI.Hud
             ("hud.race.finallap.big", null),
         };
 
-        /// <summary>Every frame: F9 switches it (debug builds only).</summary>
         public static void Poll()
         {
             if (!Debug.isDebugBuild || Keyboard.current == null || !Keyboard.current.f9Key.wasPressedThisFrame) return;
@@ -59,7 +53,6 @@ namespace CarParty.UI.Hud
             }
         }
 
-        /// <summary>Eight cars on the strip, bunched in twos and threes (the hard case for telling them apart).</summary>
         public static void FillProgress(List<HudProgressStrip.Dot> into)
         {
             float t = Time.unscaledTime * 0.02f;
@@ -84,7 +77,6 @@ namespace CarParty.UI.Hud
             into.Fuse = 1f - Mathf.Repeat(Time.unscaledTime / 10f, 1f);
         }
 
-        /// <summary>An event in the middle and one in the feed every two seconds.</summary>
         public static void Tick(HudCenter center, MatchFeed feed)
         {
             if (Time.unscaledTime < nextEvent) return;

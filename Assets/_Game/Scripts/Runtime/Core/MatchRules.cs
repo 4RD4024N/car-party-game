@@ -5,11 +5,8 @@ using UnityEngine;
 namespace CarParty.Core
 {
     /// <summary>
-    /// The host's game settings, set in the room (see <see cref="GameManager.Rules"/>): how the players split into
-    /// teams in the team modes, and every car's boost. A team size of 0 means automatic (about half each); any other
-    /// value is the first team's size, held between 1 and the players less one when the round starts, so a room of
-    /// seven can play 3 against 4, or 2 robbers against 5 cops. The boost fields read 0 as the game's own setting, so
-    /// a room nobody touched plays as before.
+    /// The host's game settings, set in the room (see GameManager.Rules): team sizes and every car's boost. Team size 0 is automatic
+    /// (about half each); otherwise it is the first team's size, held between 1 and players-1 at round start. Boost fields read 0 as the game's own.
     /// </summary>
     [Serializable]
     public struct MatchRules : INetworkSerializable, IEquatable<MatchRules>
@@ -138,14 +135,10 @@ namespace CarParty.Core
         public void SetBoostDelay(int seconds) => BoostDelay = (byte)(Mathf.Clamp(seconds, 0, MaxBoostDelay) + 1);
         public void SetBoostPower(int percent) => BoostPower = (byte)Mathf.Clamp(percent, MinBoostPower, MaxBoostPower);
 
-        // ---- Presets: the match's feel in one click (the team sizes are left as they are) ----
-
-        /// <summary>A ready set of the match-wide settings the host picks from before touching any one of them.</summary>
         public enum Preset : byte { Quick, Classic, Chaos, Marathon }
 
         public static readonly Preset[] Presets = { Preset.Quick, Preset.Classic, Preset.Chaos, Preset.Marathon };
 
-        /// <summary>The preset's key in the language tables ("rules.preset.quick"; its description adds ".desc").</summary>
         public static string PresetKey(Preset preset) => preset switch
         {
             Preset.Quick => "rules.preset.quick",
@@ -154,13 +147,9 @@ namespace CarParty.Core
             _ => "rules.preset.classic",
         };
 
-        /// <summary>
-        /// Sets the match-wide settings to <paramref name="preset"/>'s: the points, the round's clock, the laps and goals,
-        /// the twists, the boost, the vote and the tie-break. Teams, the night hunt's and the traffic hunt's own are kept.
-        /// </summary>
+        /// <summary>Sets the match-wide settings to the preset's; teams, night hunt and traffic hunt sizes are kept.</summary>
         public void ApplyPreset(Preset preset)
         {
-            // Classic: the game's own everywhere (a room nobody touched).
             Points = 0;
             RoundTime = 0;
             Goals = 0;
@@ -177,7 +166,6 @@ namespace CarParty.Core
             switch (preset)
             {
                 case Preset.Quick:
-                    // A short match: few points, brisk rounds, single laps, no extras, the first to the target wins.
                     Points = 6;
                     RoundTime = 75;
                     RaceLaps = 1;
@@ -187,7 +175,6 @@ namespace CarParty.Core
                     VoteRule = (byte)RoundVoteRule.ModesOnly;
                     break;
                 case Preset.Chaos:
-                    // Every round twisted, a strong boost that is back at once, the ones behind helped.
                     Mutators = (byte)MutatorChance.Always;
                     CatchUp = true;
                     SetBoostPower(150);
@@ -195,7 +182,6 @@ namespace CarParty.Core
                     BoostRefill = (byte)BoostRefillSpeed.Fast;
                     break;
                 case Preset.Marathon:
-                    // A long evening: more points, longer rounds and races, a twist now and then.
                     Points = 21;
                     RoundTime = 125;
                     RaceLaps = 3;
@@ -207,7 +193,6 @@ namespace CarParty.Core
             }
         }
 
-        /// <summary>The match-wide settings are exactly <paramref name="preset"/>'s.</summary>
         public bool Matches(Preset preset)
         {
             var copy = this;
@@ -215,10 +200,7 @@ namespace CarParty.Core
             return copy.Equals(this);
         }
 
-        /// <summary>
-        /// The first team's size for <paramref name="players"/> players from a <paramref name="setting"/> (0 =
-        /// <paramref name="automatic"/>): never empty on either side once there are two players.
-        /// </summary>
+        /// <summary>The first team's size for a setting (0: automatic), never leaving a side empty with two or more players.</summary>
         public static int TeamSize(int setting, int players, int automatic)
         {
             if (players < 2) return players;

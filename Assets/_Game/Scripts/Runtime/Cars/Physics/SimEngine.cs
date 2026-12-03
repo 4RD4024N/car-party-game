@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Engine angular momentum and an automatic slipping clutch. No stored launch bonus:
-    /// torque taken by the clutch slows the engine, and only the tyres can accelerate the chassis.</summary>
+    /// <summary>Engine inertia with an automatic slipping clutch. No stored launch bonus: clutch torque slows the engine.</summary>
     public sealed class SimEngine
     {
         public const float Idle = .12f;
@@ -29,13 +28,13 @@ namespace CarParty.Cars
             float wheelSpeed = Mathf.Abs(treadSpeed) * ratio;
             float pedal = Mathf.Clamp01(Mathf.Abs(throttle));
             float peakTorque = maxForce / ratio;
-            // Broad torque peak; idle makes less torque, over-revving gains no extra power.
+            // broad peak; less torque at idle, no extra power over-revving
             float curve = Mathf.Lerp(.85f, 1f, Mathf.InverseLerp(Idle, .3f, Rpm));
             curve *= Mathf.Lerp(1f, .95f, Mathf.InverseLerp(.8f, 1f, Rpm));
             if (Rpm >= .995f) Limiting = true;
             else if (Rpm < .95f || pedal < .05f) Limiting = false;
             float drag = peakTorque * (.06f + .12f * Rpm);
-            // Profiles specify power at the wheels: combustion also supplies internal engine losses.
+            // profile power is at the wheels, so combustion also covers internal losses
             float combustion = Limiting ? 0f : (Mathf.Min(peakTorque * curve, power / Mathf.Max(angularSpeed, 1f)) + drag) * pedal;
             float engagement = .85f * Mathf.InverseLerp(Idle, .85f, Rpm);
             float capacity = peakTorque * engagement * Mathf.Clamp01(pedal * 2f) * Mathf.Clamp01(driveFactor);
@@ -46,8 +45,7 @@ namespace CarParty.Cars
             return clutch * ratio * Mathf.Sign(throttle);
         }
 
-        // The arcade motor resumes as soon as the brake opens. Only the flywheel's excess
-        // angular momentum can add torque, and every Nm delivered is removed from it.
+        // motor resumes as soon as the brake opens; only excess flywheel momentum adds torque, drained as delivered
         public float Release(float throttle, float treadSpeed, float gearTopSpeed, float maxForce,
             float inertia, float engagement, float dt)
         {

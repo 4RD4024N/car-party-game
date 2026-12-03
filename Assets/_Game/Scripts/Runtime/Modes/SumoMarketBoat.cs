@@ -2,14 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The floating market's long-tail boat (Map_Sumo_06_market): moored by a barge, every <see cref="cycleSeconds"/>
-    /// it casts off and runs one lap of the lagoon in <see cref="lapSeconds"/> - easing off and in, fastest at half
-    /// way (~9 m/s) - its hull skimming the barges' rims, so a car hanging over an edge gets knocked (and one that
-    /// falls onto it rides along until it drives off). Its place comes from the server's clock (the barges' clock,
-    /// <see cref="SumoMarketHeave.Clock"/>), so every machine sees it at the same spot; it moves through its kinematic
-    /// Rigidbody, so it shoves what it meets. The propeller on its long tail whirs faster under way.
-    /// </summary>
+    /// <summary>The market's long-tail boat: every <see cref="cycleSeconds"/> it laps the lagoon in <see cref="lapSeconds"/>, shoving cars hanging over barge edges. Position comes from <see cref="SumoMarketHeave.Clock"/>.</summary>
     [RequireComponent(typeof(Rigidbody))]
     public class SumoMarketBoat : MonoBehaviour
     {
@@ -48,7 +41,6 @@ namespace CarParty.Modes
             Fx.SurfaceLibrary.AttachToObject(gameObject);
         }
 
-        /// <summary>How far round its lap (0..1, eased) and how fast it goes (0..1) at <paramref name="time"/>.</summary>
         public (float turn, float speed) LapAt(double time)
         {
             if (cycleSeconds <= 0f || lapSeconds <= 0f) return (0f, 0f);

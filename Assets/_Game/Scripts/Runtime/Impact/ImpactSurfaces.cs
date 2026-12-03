@@ -5,21 +5,12 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// What a hit collider is made of (docs/IMPACT_PLAN.md section 4), in this order: an <see cref="ImpactSurfaceTag"/>
-    /// on it or above it; a car (a player's, a traffic car); a guess from its name and its material's name; else
-    /// concrete, the most neutral sound. Worked out once per collider and remembered (the same way as
-    /// <see cref="Surfaces.DriveSurfaces"/>); forgotten when a scene loads.
-    /// </summary>
+    /// <summary>What a hit collider is made of (tag, car, name guess, else concrete); cached per collider.</summary>
     public static class ImpactSurfaces
     {
         static readonly Dictionary<Collider, ImpactSurface> known = new();
 
-        /// <summary>
-        /// Name fragments and what they mean, the first match wins: the more telling words first (a "concrete
-        /// barrier" is concrete, a "steel barrier" steel, a "glass" anything is glass). From the names in the repo's
-        /// maps and props (Art/Drift/Materials, the playground and city props).
-        /// </summary>
+        // first match wins, so the more telling words come first
         static readonly (string word, ImpactSurface surface)[] Words =
         {
             ("glass", ImpactSurface.Glass), ("window", ImpactSurface.Glass), ("greenhouse", ImpactSurface.Glass),
@@ -54,10 +45,8 @@ namespace CarParty.Impact
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => known.Clear();
 
-        /// <summary>What the other side of <paramref name="collision"/> is made of.</summary>
         public static ImpactSurface Of(Collision collision) => collision != null ? Of(collision.collider) : ImpactSurface.Concrete;
 
-        /// <summary>What <paramref name="collider"/> is made of (see the class summary for the order).</summary>
         public static ImpactSurface Of(Collider collider)
         {
             if (!collider) return ImpactSurface.Concrete;
@@ -76,7 +65,6 @@ namespace CarParty.Impact
             var body = collider.attachedRigidbody;
             if (body && (body.GetComponent<CarController>() || body.GetComponent<Modes.TrafficCar>())) return ImpactSurface.MetalCar;
 
-            // Names: the collider's object, its body's, then what is drawn there.
             if (TryGuess(collider.name, out var surface)) return surface;
             if (body && body.gameObject != collider.gameObject && TryGuess(body.name, out surface)) return surface;
             var renderer = collider.GetComponent<Renderer>();
@@ -89,11 +77,7 @@ namespace CarParty.Impact
             return ImpactSurface.Concrete;
         }
 
-        /// <summary>The material a name suggests ("Guardrail_Steel" is metal, "Crate_pine" wood), if any word in it is known.</summary>
-        /// <remarks>
-        /// A word counts at the start of a part of the name only ("Street_lamp" is a lamp, not a tree; "TrafficCone" and
-        /// "Tyres" still match): parts are split at anything not a letter or digit and where a capital follows a small letter.
-        /// </remarks>
+        /// <summary>The material a name suggests ("Guardrail_Steel" is metal), if any word in it is known.</summary>
         public static bool TryGuess(string name, out ImpactSurface surface)
         {
             surface = ImpactSurface.Concrete;
@@ -130,7 +114,6 @@ namespace CarParty.Impact
             return SplitScratch;
         }
 
-        /// <summary>As <see cref="TryGuess"/>, concrete when nothing in the name is known.</summary>
         public static ImpactSurface Guess(string name) => TryGuess(name, out var surface) ? surface : ImpactSurface.Concrete;
     }
 }

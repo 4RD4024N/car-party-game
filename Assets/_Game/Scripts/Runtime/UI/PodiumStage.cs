@@ -10,22 +10,15 @@ using UnityEngine;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// Every machine, at the match's end: a podium stage in the sky, the top three players' cars on its steps (their own
-    /// model and paint, display copies), their names and points over them, confetti falling, spotlights, a horn and a
-    /// fanfare; the camera swings in to it and drifts slowly round while the results stay up. Gone again when the room
-    /// comes back. Nothing of it is networked: every machine builds it from the replicated scores.
-    /// </summary>
+    /// <summary>Match-end podium stage in the sky with the top three cars, confetti and fireworks; built on every machine from replicated scores.</summary>
     public class PodiumStage : MonoBehaviour
     {
         static readonly Vector3 StageAt = new(0f, 640f, 5200f);
         static readonly Color Gold = new(1f, 0.8f, 0.22f), Silver = new(0.78f, 0.8f, 0.86f), Bronze = new(0.8f, 0.5f, 0.28f);
-        // A graphite stage: the colour on it is the winner's, the game's yellow and white, nothing else.
         static readonly Color StageFloor = new(0.11f, 0.115f, 0.13f), StageEdge = new(0.2f, 0.21f, 0.23f), Backdrop = new(0.085f, 0.09f, 0.1f);
         static readonly Color Brand = new(1f, 0.78f, 0.17f); // #FFC72C
         static readonly Color Paper = new(0.96f, 0.96f, 0.94f);
 
-        // The steps: where on the stage (x across), how tall, their colour, which place.
         static readonly (float x, float height, Color color, int place)[] Steps =
         {
             (0f, 2.4f, Gold, 1), (-4.6f, 1.6f, Silver, 2), (4.6f, 1.0f, Bronze, 3),
@@ -35,7 +28,6 @@ namespace CarParty.UI
         float shownAt;
         readonly List<Transform> cars = new();
         ParticleSystem confetti;
-        // The winner's paint, the yellow, white: the confetti, the fireworks, the lights.
         Color[] palette = { Brand, Paper };
 
         void Update()
@@ -48,8 +40,6 @@ namespace CarParty.UI
             Animate();
         }
 
-        // ================= Building it =================
-
         void Build(GameManager gm)
         {
             shownAt = Time.time;
@@ -59,7 +49,6 @@ namespace CarParty.UI
             stage = new GameObject("PodiumStage").transform;
             stage.position = StageAt;
 
-            // The stage: a round floor with a lit rim, a curved wall of light behind, a big floor round it all.
             ArenaKit.Box(stage, "Ground", StageAt + Vector3.down * 0.5f, new Vector3(80f, 1f, 80f), new Color(0.055f, 0.06f, 0.07f));
             ArenaKit.Cylinder(stage, "StageFloor", StageAt + Vector3.up * 0.15f, 22f, 0.3f, StageFloor);
             var rim = ArenaKit.Cylinder(stage, "StageRim", StageAt + Vector3.up * 0.32f, 22.6f, 0.06f, StageEdge);
@@ -72,12 +61,10 @@ namespace CarParty.UI
                 ArenaKit.Box(stage, "Backdrop", at + Vector3.up * 4f, new Vector3(3.2f, 8f, 0.4f), Backdrop, turn, collider: false);
                 var strip = ArenaKit.Box(stage, "BackdropLight", at + Vector3.up * 4f - turn * Vector3.forward * 0.22f,
                     new Vector3(0.25f, 7.6f, 0.05f), Color.white, turn, collider: false);
-                // The middle three in the winner's colour, then white, the yellow at the ends.
                 int off = Mathf.Abs(k - 3);
                 strip.GetComponent<Renderer>().sharedMaterial = Glow(off <= 1 ? winner : off == 2 ? Paper : Brand, 1.8f);
             }
 
-            // The steps, the top three on them.
             var ranked = gm.Players.Where(p => p).OrderByDescending(p => p.Score).ThenBy(p => p.Slot).Take(3).ToList();
             var library = FindAnyObjectByType<CarVisuals>()?.Library;
             foreach (var (x, height, color, place) in Steps)
@@ -95,7 +82,6 @@ namespace CarParty.UI
                 name.richText = true;
             }
 
-            // Spotlights from above the stage onto the steps.
             foreach (float x in new[] { -7f, 7f })
             {
                 var spot = new GameObject("Spot").AddComponent<Light>();
@@ -114,11 +100,10 @@ namespace CarParty.UI
             confetti.Emit(260);
             Cannons();
             nextFirework = 0.6f;
-            // The crowd is the match audio's (match end); the fanfare is the podium's.
+            // the crowd is the match audio's, the fanfare the podium's
             SoundBank.Play2D(SoundBank.Fanfare, 0.8f);
         }
 
-        // A display copy of the player's car, its own model and paint, standing on its step facing the camera.
         Transform SpawnCar(CarModelLibrary library, NetworkPlayer player, Vector3 top)
         {
             var root = new GameObject($"PodiumCar_{player.DisplayName}").transform;
@@ -126,7 +111,6 @@ namespace CarParty.UI
             root.SetPositionAndRotation(top, Quaternion.Euler(0f, 200f, 0f));
             int model = Mathf.Clamp(player.DrivenModel, 0, library.Count - 1);
             CarVisuals.SpawnShowBody(library, model, player.Color, root, out _, out _, player.Finish);
-            // On its wheels: the lowest part of the body on the step.
             var bounds = new Bounds(root.position, Vector3.zero);
             bool any = false;
             foreach (var r in root.GetComponentsInChildren<Renderer>())
@@ -161,7 +145,6 @@ namespace CarParty.UI
             colors.mode = GradientMode.Fixed;
             colors.SetKeys(new[]
             {
-                // Half the winner's colour, the rest the yellow and white.
                 new GradientColorKey(winner, 0.5f), new GradientColorKey(Brand, 0.78f), new GradientColorKey(Paper, 1f),
             }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             main.startColor = new ParticleSystem.MinMaxGradient(colors) { mode = ParticleSystemGradientMode.RandomColor };
@@ -170,7 +153,6 @@ namespace CarParty.UI
             var shape = system.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(22f, 1f, 12f);
-            // Fluttering down: tumbling, drifting sideways.
             var spin = system.rotationOverLifetime;
             spin.enabled = true;
             spin.separateAxes = true;
@@ -185,7 +167,7 @@ namespace CarParty.UI
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.alignment = ParticleSystemRenderSpace.Local;
             renderer.sharedMaterial = ArenaKit.Fade(Color.white);
-            // With the effects library: lit paper cards that catch the light as they tumble, not flat squares.
+            // lit paper cards from the effects library, not flat squares
             var library = CarParty.Fx.FxLibrary.Instance;
             if (library && library.ConfettiMesh && library.Get(CarParty.Fx.FxKind.Blob))
             {
@@ -200,7 +182,7 @@ namespace CarParty.UI
             return system;
         }
 
-        // A see-through material bright enough (past 1) for the bloom to catch.
+        // see-through but bright enough (past 1) for the bloom to catch
         static Material Glow(Color color, float brightness)
         {
             var material = ArenaKit.Fade(color);
@@ -208,12 +190,9 @@ namespace CarParty.UI
             return material;
         }
 
-        // ================= While it is up =================
-
         void Animate()
         {
             float t = Time.time - shownAt;
-            // The camera swings in from far and high, then drifts slowly from side to side.
             float arrive = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 2.4f));
             float sway = Mathf.Sin(t * 0.35f) * 14f * arrive;
             float distance = Mathf.Lerp(34f, 15.5f, arrive);
@@ -222,9 +201,7 @@ namespace CarParty.UI
             Vector3 eye = look + Quaternion.Euler(0f, 180f + sway, 0f) * Vector3.forward * distance + Vector3.up * height;
             CameraDirector.Set(eye, Quaternion.LookRotation(look - eye), Mathf.Lerp(55f, 42f, arrive));
 
-            // The winner's car turns slowly on its step; the others sit.
             if (cars.Count > 0 && cars[0]) cars[0].rotation = Quaternion.Euler(0f, 200f + t * 25f, 0f);
-            // A fresh burst of confetti now and then, and fireworks going up behind the stage.
             if (confetti && Mathf.Repeat(t, 4f) < Time.deltaTime)
             {
                 confetti.Emit(120);
@@ -244,7 +221,6 @@ namespace CarParty.UI
 
         float nextFirework;
 
-        // Two confetti cannons, one each side of the steps, firing up and in over the cars.
         void Cannons()
         {
             for (int side = -1; side <= 1; side += 2)

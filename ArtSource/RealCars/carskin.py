@@ -1,21 +1,6 @@
-"""
-Body skins from designed surfaces (used by gen_sedan_sports.py; runs inside Blender with carparts).
+"""Body skins from designed surfaces, drawn into exact Side / Top patches joined by a rounded seam.
 
-Where carparts.loft() smooths a coarse cage, this module evaluates the car's surfaces exactly and draws the parts
-INTO them:
-
-  Guide     the body's outline in the top view (half of it, nose to tail), with its arc length u
-  Side      everything that looks sideways, forward or back: a section (inward offset a over height z) swept along
-            the guide, so bumper lines run round the corners. Domain (u, z).
-  Top       everything that looks up: bonnet, screens, roof, boot lid as a height z over (x, y)
-  Seam      the edge between the two (wing top, screen pillar, roof rail, rear pillar, boot edge), found as their
-            intersection and rounded with a conic blend strip; its stations are the shared border of both patches
-  Region    a closed outline drawn in a patch's domain: its own material, raised or sunk ('level') with a chamfer
-            ('ramp') - a wheel arch flare, a lamp lens, a window pane, a grille mouth
-  Line      a polyline drawn in a patch: a crease, or (with a level) the bottom of a panel gap
-  mesh_patch()   triangulates a domain with all its outlines as mesh edges (constrained Delaunay) and lifts it
-                 onto the surface; emit() writes it into a carparts.Geo
-
+Runs inside Blender with carparts. Domains: Side is (u, z) along the top-view guide, Top is height z over (x, y).
 Blender space as in carparts: Z up, front toward -Y, the car's left +X, metres.
 """
 import bpy, bmesh, math, bisect
@@ -26,7 +11,6 @@ import carparts as cp
 from carparts import Geo, lerp, clamp, smooth01
 
 
-# ====================================================================================================== curves
 class Pchip:
     """A smooth monotone curve through (x, y) rows (x rising). kinks {index: weight 0..1}: a corner at that row
     (the slope there taken from each side by itself). Straight beyond its ends."""
@@ -130,7 +114,6 @@ def arc_path(pts, radii, ds=0.005):
 
 
 def profile(pts, radii, ds=0.01):
-    """y = f(x) through a rounded polyline (x rising); straight beyond its ends."""
     P = np.array([(p.x, p.y) for p in arc_path(pts, radii, ds)])
     xs, ys = P[:, 0], P[:, 1]
     s0 = (ys[1] - ys[0]) / (xs[1] - xs[0])
@@ -169,7 +152,6 @@ class Guide:
         return float(np.interp(y, self.P[:, 1], self.s))
 
     def u_front(self, x):
-        """u of the point at |x| on the nose (before the widest point)."""
         k = int(np.argmax(self.P[:, 0]))
         return float(np.interp(x, self.P[:k, 0], self.s[:k]))
 
@@ -178,7 +160,6 @@ class Guide:
         return float(np.interp(x, self.P[:k:-1, 0], self.s[:k:-1]))
 
 
-# ====================================================================================================== surfaces
 class Side:
     """The swept side: P(u, z) = guide(u) - normal(u) * a(u, z) + z. sections: [(u, [(z, a), ...])] - the same
     number of rows in each, bottom to top; between the stations every number runs smoothly. kinks: {row: [(u, w)]}
@@ -260,7 +241,7 @@ class Seam:
         them of cut_mat (cut_pairs: their station indices, for the patches' gaps to end on)."""
         self.side, self.top, self.setback, self.k, self.w = side, top, setback, k, w
         self.cut_mat = cut_mat
-        self.mat = None                 # mat(i) -> the material of the strip between stations i and i + 1 (None: the skin's)
+        self.mat = None
         us = sorted(us)
         extra = []
         br = [top.branch(*self._B(u)[:2]) for u in us]
@@ -275,7 +256,6 @@ class Seam:
                         hi = mid
                 extra.append(0.5 * (lo + hi))
         self.kinks = extra
-        # a station too close to a kink would make a sliver
         us = [u for u in us if all(abs(u - e) > 0.02 for e in extra)] + extra
         for uc, wd in cuts:
             us = [u for u in us if abs(u - uc) > 0.03 or u in extra] + [uc - wd / 2, uc + wd / 2]
@@ -286,7 +266,6 @@ class Seam:
         self.B = [(r[-1].x, r[-1].y) for r in self.rows]
 
     def corner(self, u):
-        """Height at which the section, followed upward, first meets the top surface."""
         s, t = self.side, self.top
 
         def f(z):
@@ -376,14 +355,12 @@ class Seam:
         return fs
 
 
-# ====================================================================================================== 2D helpers
 def area2(P):
     x, y = P[:, 0], P[:, 1]
     return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
 
 
 def as_poly(pts):
-    """A closed outline as an (n, 2) array, counter-clockwise, without doubled points."""
     P = np.array([(p[0], p[1]) for p in pts], float)
     keep = np.linalg.norm(P - np.roll(P, 1, 0), axis=1) > 1e-7
     P = P[keep]
@@ -393,7 +370,6 @@ def as_poly(pts):
 
 
 def offset_poly(pts, d):
-    """A closed outline moved outward by d (inward when negative)."""
     P = as_poly(pts)
     e0 = P - np.roll(P, 1, 0)
     e1 = np.roll(P, -1, 0) - P
@@ -406,7 +382,6 @@ def offset_poly(pts, d):
 
 
 def offset_line(pts, d):
-    """An open polyline moved to its right (d > 0) or left."""
     P = np.array([(p[0], p[1]) for p in pts], float)
     e = np.diff(P, axis=0)
     e /= np.linalg.norm(e, axis=1)[:, None]
@@ -418,7 +393,6 @@ def offset_line(pts, d):
 
 
 def strip(pts, width):
-    """The closed outline of a band 'width' wide along an open polyline."""
     a = offset_line(pts, width / 2)
     b = offset_line(pts, -width / 2)
     return np.vstack([a, b[::-1]])
@@ -463,12 +437,10 @@ def round_poly(pts, radii, n=4, closed=True):
 
 
 def dense(pts, step, closed=True):
-    """Points added along the edges so none is longer than step."""
     return [(p.x, p.y) for p in cp.resample([(p[0], p[1]) for p in pts], step, closed)]
 
 
 def rrect(p0, q0, p1, q1, r=0.01, n=3):
-    """A rounded rectangle between two corners."""
     a0, a1 = min(p0, p1), max(p0, p1)
     b0, b1 = min(q0, q1), max(q0, q1)
     return round_poly([(a0, b0), (a1, b0), (a1, b1), (a0, b1)], r, n)
@@ -497,7 +469,6 @@ def ring(c, r, n=20, a0=0.0, a1=360.0):
 
 
 def pip(P, poly):
-    """Which of the points P (n, 2) lie inside the polygon (m, 2)."""
     res = np.zeros(len(P), bool)
     if len(P) == 0:
         return res
@@ -516,7 +487,6 @@ def pip(P, poly):
 
 
 def dist_segs(P, A, B):
-    """Distance of each point P (n, 2) to the nearest of the segments A-B (m, 2)."""
     out = np.full(len(P), 1e9)
     if len(P) == 0 or len(A) == 0:
         return out
@@ -534,7 +504,6 @@ def dist_poly(P, poly):
     return dist_segs(P, poly, np.roll(poly, -1, 0))
 
 
-# ====================================================================================================== regions
 class Region:
     """A closed outline in a patch. Inside it (inside 'inner': the outline drawn in by 'ramp', or given) the skin
     stands at 'level' (metres out of the base surface; negative: sunk) and takes 'mat'; the ring between outline
@@ -618,7 +587,7 @@ def mesh_patch(boundary, fP, regions=(), lines=(), grid=(), base_mat="CarPaint",
     (an outline crossing the car's centre line meets it a hair off; the mirrored half would not weld). Returns a
     Patch: co {vertex: Vector}, tris, mats, tags, sharp, bnd {boundary point index: vertex}."""
     bnd = np.array([(p[0], p[1]) for p in boundary], float)
-    polys = []                                   # (points, closed, kind, ref, sharp)
+    polys = []
     polys.append((bnd, True, 'bnd', None, False))
     for ri, r in enumerate(regions):
         if r.ramped:
@@ -655,7 +624,6 @@ def mesh_patch(boundary, fP, regions=(), lines=(), grid=(), base_mat="CarPaint",
     v2, e2, f2, ov, oe, _of = res
     V = np.array([(p.x, p.y) for p in v2], float)
     nv = len(V)
-    # which outlines every vertex lies on
     vl = [set() for _ in range(nv)]
     inv = {}
     for o, ivs in enumerate(ov):
@@ -684,7 +652,6 @@ def mesh_patch(boundary, fP, regions=(), lines=(), grid=(), base_mat="CarPaint",
                 on_in.setdefault(ref, []).append(v)
             elif kind == 'line' and lines[ref].level is not None:
                 on_line.setdefault(ref, []).append(v)
-    # levels, painted in order
     lvl = np.zeros(nv)
     over = np.full(nv, np.nan)
     for ri, r in enumerate(regions):
@@ -708,7 +675,6 @@ def mesh_patch(boundary, fP, regions=(), lines=(), grid=(), base_mat="CarPaint",
         for v in vs:
             over[v] = under[v] + lines[li].level if lines[li].rel else lines[li].level
     lvl = np.where(np.isnan(over), lvl, over)
-    # triangles: inside the border, their material by the innermost region
     T = []
     for f in f2:
         if len(f) == 3:
@@ -719,7 +685,7 @@ def mesh_patch(boundary, fP, regions=(), lines=(), grid=(), base_mat="CarPaint",
     T = np.array(T, int).reshape(-1, 3)
     C = (V[T[:, 0]] + V[T[:, 1]] + V[T[:, 2]]) / 3.0
     keep = pip(C, bnd)
-    # a sliver along a nearly straight stretch of the border (three border vertices in line) is not part of the patch
+    # drop slivers along a straight stretch of the border
     e1, e2 = V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]
     on_bnd = np.array([0 in s for s in vl], bool)
     keep &= ~(on_bnd[T].all(axis=1) & (np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]) < 2e-6))
@@ -745,7 +711,6 @@ def mesh_patch(boundary, fP, regions=(), lines=(), grid=(), base_mat="CarPaint",
             mat[mi] = names.index(r.mat)
         if r.name is not None:
             tag[mi] = _tag(tags, r.name)
-    # orientation: counter-clockwise in the domain
     a = V[T[:, 0]]
     b = V[T[:, 1]]
     c = V[T[:, 2]]
@@ -773,7 +738,6 @@ def _tag(tags, name):
 
 
 def emit(geo, patch):
-    """Writes a patch into a Geo. Returns {tag: [faces]}."""
     bv = {i: geo.bm.verts.new(co) for i, co in patch.co.items()}
     by_tag = {}
     for t, m, tg in zip(patch.tris, patch.mats, patch.tags):
@@ -790,7 +754,6 @@ def emit(geo, patch):
     return by_tag
 
 
-# ====================================================================================================== after the skin
 def weld(geo, dist=3e-5, tiny=1e-4):
     """Joins the patches' shared vertices, then takes out what two outlines that all but touch leave behind: edges
     under a tenth of a millimetre and faces without area."""
@@ -873,7 +836,6 @@ def lining(geo, faces, into, thickness=0.02, mat_name="Interior"):
     return out
 
 
-# ====================================================================================================== the whole shell
 def stations(G, step=0.072, corner=0.036, at=()):
     """Stations along a guide: about 'step' apart, 'corner' apart where the outline turns; 'at': u values that are
     to be stations themselves (the ends of a step in the sections)."""
@@ -943,11 +905,9 @@ class Shell:
         return float(np.interp(u, self.us, self.ZA))
 
     def xB(self, y):
-        """Half width of the top patch's border at y (along the car's side)."""
         return float(np.interp(y, self.By, self.Bx))
 
     def ycr(self, n, x):
-        """y of crease n at |x|."""
         c = self.creases[n]
         return float(np.interp(abs(x), [p[0] for p in reversed(c)], [p[1] for p in reversed(c)]))
 
@@ -964,7 +924,7 @@ class Shell:
         for left in (True, False):
             g, tags = Geo(), {}
             R, L = side_regions(left)
-            for r in R:     # nothing may reach the rounded edge above (its vertices are shared with the blend strip);
+            for r in R:     # nothing may reach the rounded edge above (shared with the blend strip)
                 tol = -0.0008 if r.level is None else 0.004        # a gap's strip may end on it, not cross it
                 for p in r.out:
                     if 0.0 < p[0] < U and p[1] > self.z_top(p[0]) - tol:
@@ -972,8 +932,8 @@ class Shell:
                         break
             def on_side(p, q, l):
                 v = self.side.P(p, q, l)
-                if p == 0.0 or p == U:      # the centre line's vertices lie in the mirror plane (lifted out of the
-                    v.x = 0.0               # skin, one stands a hair off it and the two halves would not weld)
+                if p == 0.0 or p == U:      # centre line stays in the mirror plane or the halves would not weld
+                    v.x = 0.0
                 return v
             ps = mesh_patch(self.bnd_side, on_side, R, L, self.grid_side, name="side",
                             snap=lambda p, q: (0.0 if abs(p) < 1e-4 else U if abs(p - U) < 1e-4 else p, q))

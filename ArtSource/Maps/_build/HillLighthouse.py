@@ -1,16 +1,7 @@
-# TAÇ KAPMA map 4: "Deniz Feneri Kayası" (MapPlan 3.3.4) - a whole-scene model, one ARENA_ root in the SumoArenaSet
-# format (MK_ARENA_CENTER, MK_HILL scaled to the ring radius, MK_SPAWN_1..8), exported to
-# Assets/_Game/Art/Arenas/HillLighthouse.fbx and assembled into Map_Hill_04 by PrototypeBuilder.HillLighthouse.cs.
-#
-# A rocky islet 70 x 32 m on a calm sunny morning: a red-and-white lighthouse (solid) at the west end with the keeper's
-# hut, the ring on a grassy rock plateau 2 m up in the middle, reached by two paved causeway ramps (west and east), low
-# wet rock shelves with tide pools all round it, a sand beach running into the sea at the east end. Moving parts (driven
-# in code by HillLighthouseTide.cs, every machine from the server clock): the wave strip that washes across the shelves
-# every 18 s, two rolling mooring buoys it carries, the turning lamp, two flocks of gulls, a sailboat bobbing offshore.
-#
-# Object prefixes (PrototypeBuilder.SetupPrefixedObjects): ROAD_/SOLID_ mesh colliders, DECO_/BLD_/WATER_ static looks,
-# MOV_ nothing (the builder sets them up), MK_ empties.
-#
+# Hill map 4: lighthouse rock (MapPlan 3.3.4). One ARENA_ root in the SumoArenaSet format (MK_ARENA_CENTER, MK_HILL, MK_SPAWN_1..8),
+# exported to Assets/_Game/Art/Arenas/HillLighthouse.fbx, assembled into Map_Hill_04 by PrototypeBuilder.HillLighthouse.cs.
+# Moving parts (MOV_) are driven by HillLighthouseTide.cs from the server clock.
+# Prefixes: ROAD_/SOLID_ mesh colliders, DECO_/BLD_/WATER_ static looks, MK_ empties.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/HillLighthouse.py
 import sys, os, math, random, json
 import bpy
@@ -28,7 +19,6 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "HillLighthouse
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "HillLighthouse.blend")
 REPORT = os.path.join(HERE, "HillLighthouse_report.json")
 
-# ---- palette: the nearest cell there is (never a new one: other builds share the palette)
 _orig = L.cell_of
 _snap, _pal = {}, []
 
@@ -53,14 +43,13 @@ L.new_scene()
 UP = (0, 0, 1)
 DOWN = (0, 0, -1)
 
-# ---- colours (cells that are on the palette now, chosen by their surface in Art/Surfaces/surfaces.json)
-ROCK = ["7d746a", "8d8478", "5b5146"]          # RockCliff
+ROCK = ["7d746a", "8d8478", "5b5146"]
 ROCK_DARK, ROCK_LIGHT = "5b5146", "9e9c94"
-WET, ALGAE, ALGAE2 = "585c54", "3f4d33", "2f3a27"   # Stone (dark, wet), Grass (weed)
+WET, ALGAE, ALGAE2 = "585c54", "3f4d33", "2f3a27"
 LICHEN = "b5ad98"
 SAND, SAND_WET, PEBBLE = "e6d3a8", "d9c79e", "8c7f6b"
 GRASS = ["579940", "3f7a3a", "6ead4d"]
-PAVE = ["b5ad98", "9e9e98", "d8d1be"]           # Stone
+PAVE = ["b5ad98", "9e9e98", "d8d1be"]
 PATH = "8a8a85"
 RAMP_A, RAMP_B, RAMP_SIDE, RAMP_SIDE2 = "9e9e98", "8a8a85", "7c7f76", "585c54"
 WHITE, RED = "f4ecd8", "d62828"
@@ -77,17 +66,16 @@ GOLD = "d9ad33"
 BUOY_RED, BUOY_WHITE = "e63c32", "f2f2ed"
 THRIFT = "f0b8c0"
 
-# ---- layout (metres; Blender X = the islet's long axis, Unity x; Blender Y = Unity z)
-LX, LY = 35.0, 16.0                 # islet half length / half width
-PRX, PRY, PH = 10.0, 9.6, 2.0       # plateau half sizes and height
-RHW = 3.6                           # causeway half width
-RX0, RX1 = 10.0, 19.0               # causeway from the plateau edge to its foot
-GAP = RHW + 0.25                    # straight plateau edge each side of the causeway
+LX, LY = 35.0, 16.0
+PRX, PRY, PH = 10.0, 9.6, 2.0
+RHW = 3.6
+RX0, RX1 = 10.0, 19.0
+GAP = RHW + 0.25
 TOWER = (-29.0, 0.0)
 SEA = -1.0
 HILL_R = 6.0
 BEACH_X0 = 25.0
-LANES = (-21.5, 22.0)               # where the buoys roll across (all low shelf)
+LANES = (-21.5, 22.0)
 POOLS = [(-13.0, 12.3, 2.2), (13.0, -12.3, 2.2), (-8.0, 13.3, 1.3), (8.0, -13.3, 1.3)]
 BOULDERS = [(-14.5, -12.5, 1.3), (14.5, 12.5, 1.3), (-9.0, -14.0, 1.1), (9.0, 14.0, 1.1), (-25.5, 9.5, 1.3), (28.5, 10.2, 1.2)]
 HUT = (-31.0, -27.0, -10.5, -7.0)
@@ -136,11 +124,7 @@ def build(mb, name, loc=(0, 0, 0)):
     return ob
 
 
-# =====================================================================================================================
-# Outlines
-# =====================================================================================================================
 def islet_outline(n=120):
-    """Counter-clockwise, n points evenly spaced along it (offsets of it stay clean), a little ragged on the rock."""
     dense = []
     for i in range(2400):
         t = 2 * math.pi * i / 2400
@@ -168,7 +152,6 @@ def islet_outline(n=120):
 
 
 def plateau_outline():
-    """Counter-clockwise; straight edges at x = +-PRX between y = +-GAP where the causeways come up."""
     north, south = [], []
     n = 44
     for i in range(n):
@@ -203,7 +186,6 @@ def in_ramp(x, y, m=0.0):
 
 
 def calm(x, y):
-    """Places the floor stays exactly level (under or beside built things, the buoys' lanes)."""
     if in_ramp(x, y, 1.2):
         return True
     if (x / (PRX + 1.6)) ** 2 + (y / (PRY + 1.6)) ** 2 < 1.0:
@@ -233,9 +215,6 @@ def height(x, y):
     return 0.05 * math.sin(x * 1.3 + y * 0.7) * math.cos(y * 1.1 - x * 0.4)
 
 
-# =====================================================================================================================
-# The islet: shelves, beach, skirt
-# =====================================================================================================================
 def cdt_fill(loops, points):
     verts, edges = [], []
     for lp in loops:
@@ -264,7 +243,6 @@ def build_isle():
             if any(math.hypot(x - px, y - py) < r * 1.15 + 0.6 for px, py, r in POOLS):
                 continue
             pts.append((x, y))
-    # The beach's edge, the causeways' feet and sides, so colour changes and level patches follow clean lines.
     for k in range(-15, 16):
         y = k * 1.0
         x = beach_edge(y)
@@ -299,7 +277,6 @@ def build_isle():
     INFO["isle_tris"] = ntri
     build(mb, "ROAD_HillLighthouseIsle")
 
-    # Skirt: from the lip down past the sea, out a little (a wet rim) then in under (nothing to land on below).
     n = len(ISLE)
     r0 = [(x, y, height(x, y)) for x, y in ISLE]
     o1 = S.offset_loop(ISLE, -0.55)
@@ -321,16 +298,12 @@ def build_isle():
             else:
                 col = ALGAE2
             q = [ra[i], ra[j], rb[j], rb[i]]
-            # outward: away from the islet's middle line
             mx = sum(p[0] for p in q) / 4
             my = sum(p[1] for p in q) / 4
             mb.face(q, col, away=(max(-LX + 8, min(LX - 8, mx)) * 0.8, 0.0, sum(p[2] for p in q) / 4 + 0.0))
     build(mb, "SOLID_HillLighthouseIsleSkirt")
 
 
-# =====================================================================================================================
-# Plateau (the ring's rock) and the causeways
-# =====================================================================================================================
 def build_plateau():
     circ = S.circle(40, 6.9)
     inner = S.circle(14, 3.6, a0=0.2)
@@ -362,7 +335,6 @@ def build_plateau():
         mb.face([(p.x, p.y, PH) for p in P], col, hint=UP)
     build(mb, "ROAD_HillLighthousePlateau")
 
-    # The cliff round it: strata stepping out a little, rough.
     n = len(PLAT)
     rings = [[(x, y, PH) for x, y in PLAT]]
     for k, (d, z) in enumerate(((-0.14, 1.45), (-0.3, 0.75), (-0.48, -0.3))):
@@ -384,7 +356,6 @@ def build_plateau():
             mb.face([ra[i], ra[j], rb[j], rb[i]], col, away=(0, 0, (ra[i][2] + rb[i][2]) / 2))
     build(mb, "SOLID_HillLighthousePlateauCliff")
 
-    # Ring paint (+0.015 rung) and the crown in the middle (+0.03), on the paved disc.
     mb = MB()
     N = 48
     for i in range(N):
@@ -396,7 +367,6 @@ def build_plateau():
                  ((HILL_R + 0.22) * math.cos(a1), (HILL_R + 0.22) * math.sin(a1), z),
                  ((HILL_R - 0.22) * math.cos(a1), (HILL_R - 0.22) * math.sin(a1), z)], col, hint=UP)
     S.crown(mb, 0, 0, PH + 0.03, s=1.4, color=GOLD)
-    # a compass rose round the crown (lighthouse keepers' brass), +0.03 rung, clear of the crown
     for k in range(8):
         a = math.radians(45 * k)
         ln = 3.0 if k % 2 == 0 else 2.2
@@ -406,7 +376,6 @@ def build_plateau():
                  (2.3 * ca + w * sa, 2.3 * sa - w * ca, PH + 0.03)], GOLD if k % 2 == 0 else DARK, hint=UP)
     build(mb, "DECO_HillLighthouseRingPaint")
 
-    # Sea thrift and grass tufts along the plateau's grassy rim (no bottoms, sunk into the top).
     mb = MB()
     for i in range(0, len(PLAT), 2):
         x, y = PLAT[i]
@@ -440,7 +409,6 @@ def build_causeways():
                 mb.face([(xa, yy, -0.15), (xb, yy, -0.15), (xb, yy, z_at(xb)), (xa, yy, z_at(xa))], col, hint=(0, sg, 0))
         build(mb, "ROAD_HillLighthouseRamp_" + tag)
 
-        # Curbs along both sides (on the slope, no bottoms), stopping short of the plateau.
         mb = MB()
         for sg in (1, -1):
             y0, y1 = sg * (RHW - 0.38), sg * (RHW - 0.03)
@@ -460,13 +428,11 @@ def build_causeways():
             mb.face([B0, B1, T(B1), T(B0)], RAMP_SIDE, away=c)
         build(mb, "SOLID_HillLighthouseCurbs_" + tag)
 
-    # Lifebuoy stands beside the causeways' feet.
     mb = MB()
     for sx in (1, -1):
         for sy in (1, -1):
             x, y = sx * 19.9, sy * (RHW + 1.0)
             mb.box(x - 0.09, x + 0.09, y - 0.09, y + 0.09, -0.05, 1.7, PAINT_WHITE, bottom=False)
-            # ring: an octagon band facing along x (towards the causeway foot), hung on the post's side
             cx, cz = x - sx * 0.12, 1.15
             ro, ri = 0.42, 0.26
             for k in range(8):
@@ -480,14 +446,10 @@ def build_causeways():
     build(mb, "SOLID_HillLighthouseStands")
 
 
-# =====================================================================================================================
-# The lighthouse
-# =====================================================================================================================
 def build_tower():
     tx, ty = TOWER
     mb = MB()
     n = 20
-    # plinth: granite drum r 4.0 to z 1.3 with a chamfer, block courses
     pl = [(4.0, -0.15), (4.0, 0.45), (4.0, 0.9), (3.86, 1.3)]
     rings = [S.ringz(S.circle(n, r, tx, ty, a0=0.08), z) for r, z in pl]
     for k in range(len(rings) - 1):
@@ -496,7 +458,6 @@ def build_tower():
             col = PAVE[(i + k) % 2] if k < 2 else PAVE[2]
             mb.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], col, away=(tx, ty, (rings[k][i][2] + rings[k + 1][i][2]) / 2))
     mb.face(rings[-1], PAVE[2], hint=UP)
-    # body: 6 bands red / white, tapering 3.5 -> 2.75
     zc = [1.3, 4.25, 7.2, 10.15, 13.1, 16.05, 18.6]
     rr = lambda z: 3.5 - (z - 1.3) / (18.6 - 1.3) * 0.75
     body = [S.ringz(S.circle(n, rr(z), tx, ty), z) for z in zc]
@@ -505,7 +466,6 @@ def build_tower():
         for i in range(n):
             j = (i + 1) % n
             mb.face([body[k][i], body[k][j], body[k + 1][j], body[k + 1][i]], cols[k], away=(tx, ty, zc[k]))
-    # corbel out to the gallery, the gallery deck (dark iron)
     top = [S.ringz(S.circle(n, rr(18.6), tx, ty), 18.6), S.ringz(S.circle(n, 3.65, tx, ty), 19.2),
            S.ringz(S.circle(n, 3.65, tx, ty), 19.5)]
     for k, col in enumerate((TRIM_WHITE, DARK)):
@@ -513,7 +473,6 @@ def build_tower():
             j = (i + 1) % n
             mb.face([top[k][i], top[k][j], top[k + 1][j], top[k + 1][i]], col, away=(tx, ty, 18.0 if k == 0 else 19.35))
     mb.face(top[-1], DARK, hint=UP)
-    # gallery railing: posts and a top rail (open ribbon: outer band, inner band, top)
     for k in range(16):
         a = 2 * math.pi * k / 16 + 0.1
         px, py = tx + 3.45 * math.cos(a), ty + 3.45 * math.sin(a)
@@ -525,7 +484,6 @@ def build_tower():
         mb.face([(ri_[i][0], ri_[i][1], 20.42), (ri_[j][0], ri_[j][1], 20.42), (ri_[j][0], ri_[j][1], 20.56), (ri_[i][0], ri_[i][1], 20.56)], DARK2, hint=(tx - ri_[i][0], ty - ri_[i][1], 0))
         mb.face([(ri_[i][0], ri_[i][1], 20.56), (ri_[j][0], ri_[j][1], 20.56), (ro_[j][0], ro_[j][1], 20.56), (ro_[i][0], ro_[i][1], 20.56)], DARK2, hint=UP)
         mb.face([(ri_[i][0], ri_[i][1], 20.42), (ri_[j][0], ri_[j][1], 20.42), (ro_[j][0], ro_[j][1], 20.42), (ro_[i][0], ro_[i][1], 20.42)], DARK2, hint=DOWN)
-    # watch room (red drum) to 20.6, the glazing's frame, the cap ring, the roof cone, ventilator, rod
     wr = [S.ringz(S.circle(16, 2.3, tx, ty), 19.5), S.ringz(S.circle(16, 2.3, tx, ty), 20.6)]
     for i in range(16):
         j = (i + 1) % 16
@@ -540,7 +498,6 @@ def build_tower():
         j = (i + 1) % 16
         mb.face([cap[0][i], cap[0][j], cap[1][j], cap[1][i]], DARK, away=(tx, ty, 23.1))
         mb.face([cap[2][i], cap[2][j], cap[3][j], cap[3][i]], RED, away=(tx, ty, 23.0))
-    # underside of the roof's eave (open ring between r 2.3 and 2.5) and its bottom over the glass
     for i in range(16):
         j = (i + 1) % 16
         mb.face([cap[1][i], cap[1][j], cap[2][j], cap[2][i]], DARK, hint=DOWN)
@@ -552,7 +509,6 @@ def build_tower():
             j = (i + 1) % 8
             mb.face([vr[k][i], vr[k][j], vr[k + 1][j], vr[k + 1][i]], DARK, away=(tx, ty, 25.3))
     S.obox(mb, tx, ty, 0.0, 0.03, 0.03, 25.6, 26.0, DARK2, skip=("bottom",))
-    # door (east, facing the plateau) with its steps, windows climbing round the tower
     S.obox(mb, tx + 3.42, ty, 0.0, 0.14, 0.62, 1.3, 3.35, WOOD, skip=("bottom",))
     S.obox(mb, tx + 3.46, ty, 0.0, 0.14, 0.78, 3.37, 3.6, PAINT_WHITE)
     for k, (dx, hw, z1) in enumerate(((5.6, 1.15, 0.42), (5.05, 1.05, 0.85), (4.5, 0.95, 1.28))):
@@ -569,7 +525,6 @@ def build_tower():
         S.obox(mb, tx + (r - 0.02) * math.cos(a), ty + (r - 0.02) * math.sin(a), a, 0.14, 0.42, z - 0.16, z - 0.03, PAINT_WHITE)
     ob = build(mb, "SOLID_HillLighthouseTower")
 
-    # glazing (the builder gives it a see-through glass material)
     mb = MB()
     g = S.circle(8, 2.1, tx, ty)
     for i in range(8):
@@ -577,7 +532,6 @@ def build_tower():
         mb.face([(g[i][0], g[i][1], 20.6), (g[j][0], g[j][1], 20.6), (g[j][0], g[j][1], 23.0), (g[i][0], g[i][1], 23.0)], GLASS, away=(tx, ty, 21.8))
     build(mb, "DECO_HillLighthouseGlass")
 
-    # the lamp: a lens drum with two beam panels, pivot on the tower's axis (turned in code)
     mb = MB()
     lr = [S.ringz(S.circle(10, 0.55), 0.0), S.ringz(S.circle(10, 0.62), 0.5), S.ringz(S.circle(10, 0.62), 1.3), S.ringz(S.circle(10, 0.4), 1.75)]
     for k in range(len(lr) - 1):
@@ -600,7 +554,6 @@ def build_hut():
         mb.face([(x, y0, -0.1), (x, y1, -0.1), (x, y1, zt), (x, ym, zr), (x, y0, zt)], WHITE, hint=(sg, 0, 0))
     for y, sg in ((y0, -1), (y1, 1)):
         mb.face([(x0, y, -0.1), (x1, y, -0.1), (x1, y, zt), (x0, y, zt)], WHITE, hint=(0, sg, 0))
-    # roof: two slabs 0.14 thick with eaves, ridge cap
     ox = 0.35
     for ye, sg in ((y0 - 0.4, -1), (y1 + 0.4, 1)):
         t = (ye - ym) / ((y0 if sg < 0 else y1) - ym)
@@ -614,10 +567,8 @@ def build_hut():
             idx = (0, 3) if k < 0 else (1, 2)
             mb.face([A[idx[0]], A[idx[1]], B[idx[1]], B[idx[0]]], WOOD_DARK, hint=(k, 0, 0))
     S.obox(mb, (x0 + x1) / 2, ym, 0.0, (x1 - x0) / 2 + ox + 0.05, 0.16, zr + 0.06, zr + 0.3, DARK)
-    # chimney through the north slope
     S.obox(mb, x0 + 1.0, ym + 0.8, 0.0, 0.38, 0.38, 3.0, 4.75, PAVE[0], skip=("bottom", "top"))
     S.obox(mb, x0 + 1.0, ym + 0.8, 0.0, 0.46, 0.46, 4.75, 4.95, DARK)
-    # door (east), windows (north, south), a lamp over the door
     S.obox(mb, x1 + 0.04, ym, 0.0, 0.08, 0.5, 0.0, 1.95, DOOR_BLUE, skip=("bottom",))
     for y, sg in ((y1, 1), (y0, -1)):
         for xx in (x0 + 1.1, x1 - 1.1):
@@ -627,7 +578,6 @@ def build_hut():
     S.obox(mb, x0 - 0.07, ym, 0.0, 0.06, 0.38, 1.05, 1.85, GLASS)
     build(mb, "SOLID_HillLighthouseHut")
 
-    # lobster pots and a flag mast by the hut
     mb = MB()
     for k, (px, py, z0) in enumerate(((-26.0, -11.3, -0.05), (-25.2, -11.0, -0.05), (-25.65, -11.17, 0.56))):
         S.obox(mb, px, py, 0.15 * k, 0.34, 0.26, z0, z0 + 0.6 - 0.02 * k, WOOD if k != 1 else "7a5a3c", skip=("bottom",))
@@ -638,9 +588,6 @@ def build_hut():
     build(mb, "SOLID_HillLighthouseYard")
 
 
-# =====================================================================================================================
-# Shelf dressing: boulders, tide pools, beach things
-# =====================================================================================================================
 def rock_blob(mb, cx, cy, cz, r, seed, squash=1.0, sink=0.35):
     R = random.Random(seed)
     nu, nv = 8, 5
@@ -674,7 +621,6 @@ def build_dressing():
         rock_blob(mb, x, y, height(x, y), r, 100 + k)
     build(mb, "SOLID_HillLighthouseBoulders")
 
-    # tide pool basins (drivable, 0.4 deep), their water (see-through in game), the life in them
     mb = MB()
     mw = MB()
     ml = MB()
@@ -691,7 +637,6 @@ def build_dressing():
             j = (i + 1) % n
             mw.face([(cx, cy, -0.14), wl[i], wl[j]], POOL_WATER, hint=UP)
         R = random.Random(int(cx * 10 + cy))
-        # starfish
         for s in range(2):
             sx, sy = cx + R.uniform(-0.5, 0.5) * r * 0.6, cy + R.uniform(-0.5, 0.5) * r * 0.6
             a0 = R.uniform(0, 6.28)
@@ -701,7 +646,6 @@ def build_dressing():
                 star.append((sx + rr * math.cos(a0 + k * math.pi / 5), sy + rr * math.sin(a0 + k * math.pi / 5), -0.37 + 0.01 * s))
             for k in range(10):
                 ml.face([(sx, sy, -0.37 + 0.01 * s), star[k], star[(k + 1) % 10]], "f2801a" if s == 0 else "e63c32", hint=UP)
-        # anemones and weed
         for s in range(4):
             a = R.uniform(0, 6.28)
             ax, ay = cx + math.cos(a) * r * 0.5, cy + math.sin(a) * r * 0.5
@@ -713,7 +657,6 @@ def build_dressing():
     build(mw, "WATER_HillLighthousePoolWater")
     build(ml, "DECO_HillLighthousePoolLife")
 
-    # beach: a rowboat pulled up, driftwood, a couple of rocks
     mb = MB()
     bx, by, ang = 29.0, -9.5, math.radians(-25)
     ca, sa = math.cos(ang), math.sin(ang)
@@ -732,18 +675,15 @@ def build_dressing():
             bot = bot_l if side is top_l else bot_r
             mb.face([T(side[i]), T(side[i + 1]), T(bot[i + 1]), T(bot[i])], "f2f2ed" if side is top_l else "1f47b8", away=(bx, by, gnd + 0.4))
         mb.face([T(bot_l[i]), T(bot_l[i + 1]), T(bot_r[i + 1]), T(bot_r[i])], WOOD_DARK, hint=DOWN)
-    # its open inside: a deck of planks just under the gunwale and two thwarts
     deck = [T((u, hw * 0.92, gnd + h * 0.55)) for u, hw, h in prof] + [T((u, -hw * 0.92, gnd + h * 0.55)) for u, hw, h in reversed(prof)]
     mb.face(deck, "9a5a3c", hint=UP)
     for u in (-0.7, 0.6):
         S.obox(mb, *T((u, 0, 0))[:2], ang + math.pi / 2, 0.66, 0.12, gnd + 0.5, gnd + 0.6, "c48d55")
-    # driftwood logs
     for k, (x, y, a, ln) in enumerate(((31.0, 4.0, 0.4, 2.6), (27.5, 12.0, -0.7, 1.8), (33.0, -3.0, 1.2, 1.5))):
         z = height(x, y)
         S.obox(mb, x, y, a, ln / 2, 0.16, z - 0.1, z + 0.2, "735233" if k % 2 else "8a6a2e", skip=("bottom",))
     build(mb, "SOLID_HillLighthouseBeach")
 
-    # A foam line where the beach meets the sea, and a ring of foam round the rocky lip.
     mb = MB()
     xw = BEACH_X0 + 0.97 / 1.6 * 10.0
     ylim = 12.0
@@ -754,8 +694,7 @@ def build_dressing():
         w0 = 0.6 + 0.4 * hsh(k, 0, 21)
         w1 = 0.6 + 0.4 * hsh(k + 1, 0, 21)
         mb.face([(xw + 0.05, y0, SEA + 0.03), (xw + 0.05, y1, SEA + 0.03), (xw + w1, y1, SEA + 0.03), (xw + w0, y0, SEA + 0.03)], FOAM, hint=UP)
-    # per rock-lip segment a dash of foam along its own outward normal, trimmed at the ends (no overlap at bends),
-    # neighbours alternately 5 mm apart in height so no two ever share a plane
+    # foam dashes trimmed at the ends, neighbours alternately 5 mm apart in height so no two share a plane
     n = len(ISLE)
     for i in range(n):
         j = (i + 1) % n
@@ -767,7 +706,7 @@ def build_dressing():
         bx, by = ISLE[j]
         dx, dy = bx - ax, by - ay
         ln = math.hypot(dx, dy)
-        nx, ny = dy / ln, -dx / ln            # outward for a counter-clockwise loop
+        nx, ny = dy / ln, -dx / ln
         t0, t1 = 0.1, 0.9
         w0, w1 = 0.45, 0.45 + 0.5 + 0.6 * hsh(i, 1, 22)
         z = SEA + (0.03 if i % 2 == 0 else 0.035)
@@ -778,15 +717,12 @@ def build_dressing():
     build(mb, "DECO_HillLighthouseFoam")
 
 
-# =====================================================================================================================
-# Sea and the world round it
-# =====================================================================================================================
 def build_sea():
     n = 120
-    inner = list(ISLE)                        # the lip's line (under the skirt from there in: hidden)
+    inner = list(ISLE)
     shallow = S.offset_loop(ISLE, -8.0)
 
-    # the outer rings on the same bearings as the shallow ring's points (so no quad folds over its neighbour)
+    # outer rings on the same bearings as the shallow ring's points so no quad folds over its neighbour
     def on_ellipse(p, ax, ay):
         phi = math.atan2(p[1], p[0])
         c, s_ = math.cos(phi), math.sin(phi)
@@ -809,7 +745,6 @@ def build_sea():
         mb.face([(0, 0, SEA), (c[i][0], c[i][1], SEA), (c[j][0], c[j][1], SEA)], SEA_SHALLOW, hint=UP)
     build(mb, "WATER_HillLighthouseSea")
 
-    # sea stacks with white-topped heads
     mb = MB()
     for k, (x, y, r, h) in enumerate(((-78.0, -52.0, 5.0, 14.0), (-104.0, 26.0, 7.0, 9.0), (92.0, -66.0, 6.0, 18.0), (120.0, 30.0, 4.5, 11.0), (-60.0, 70.0, 3.5, 7.0))):
         R = random.Random(300 + k)
@@ -826,7 +761,6 @@ def build_sea():
         mb.face(rings[-1], "d8d1be", hint=UP)
     build(mb, "DECO_HillLighthouseStacks")
 
-    # the far coast to the north: cliffs, downs, a white village with red roofs, a church tower
     mb = MB()
     xs = [-420 + 20 * i for i in range(43)]
     R = random.Random(77)
@@ -868,9 +802,6 @@ def build_sea():
     build(mb, "DECO_HillLighthouseClouds")
 
 
-# =====================================================================================================================
-# Moving parts (MOV_: set up by the builder, moved by HillLighthouseTide)
-# =====================================================================================================================
 def build_buoy(name, loc):
     mb = MB()
     r = 1.25
@@ -888,7 +819,6 @@ def build_buoy(name, loc):
             if v == 5 and u % 2 == 0:
                 col = "ffd933"
             mb.face([rings[v][u], rings[v][w], rings[v + 1][w], rings[v + 1][u]], col, away=(0, 0, 0))
-    # the lifting eye on top (a flat ring standing up) and a small flag stub, so the roll reads
     for k in range(8):
         a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
         for dy, sg in ((0.06, 1), (-0.06, -1)):
@@ -914,10 +844,9 @@ def build_wave(name, loc):
     for s in range(seg):
         for i in range(len(prof) - 1):
             a, b, c, d = rows[s][i], rows[s][i + 1], rows[s + 1][i + 1], rows[s + 1][i]
-            # outward of the profile: the cross product of its tangent with +X
             ty, tz = prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1]
             mb.face([a, b, c, d], cols[i], hint=(0, -tz, ty))
-    # foam flecks running ahead of the crest (lifted off the crest so nothing lies in its faces)
+    # foam flecks lifted off the crest so nothing lies in its faces
     for k in range(18):
         x = x0 + 3 + (x1 - x0 - 6) * k / 17 + rnd.uniform(-0.8, 0.8)
         y = 1.55 + rnd.uniform(0, 0.8)
@@ -928,7 +857,6 @@ def build_wave(name, loc):
 
 def build_boat(name, loc):
     mb = MB()
-    # hull: sections along X (length 11 m), deck at 1.2 above the waterline
     secs = [(-5.0, 0.0, 1.1, 0.4), (-4.6, 1.2, 1.15, -0.3), (-2.0, 1.75, 1.2, -0.8), (1.0, 1.7, 1.25, -0.8), (3.6, 1.1, 1.35, -0.4), (5.6, 0.0, 1.6, 0.6)]
     L_, R_, K = [], [], []
     for x, hw, zd, zk in secs:
@@ -944,7 +872,7 @@ def build_boat(name, loc):
             mb.face(lo, "1f47b8", hint=(0, sg, -0.4))
         mb.face([L_[i], L_[i + 1], R_[i + 1], R_[i]], "c48d55", hint=UP)
     mb.face([L_[0], R_[0], (R_[0][0], R_[0][1] * 0.92, 0.25), (L_[0][0], L_[0][1] * 0.92, 0.25)], PAINT_WHITE, hint=(-1, 0, 0))
-    # cabin, mast, boom, sails (given 4 cm thickness so their sides never share a plane)
+    # cabin, mast, boom, sails (4 cm thick so their sides never share a plane)
     S.obox(mb, -0.6, 0.0, 0.0, 1.6, 1.0, 1.15, 2.0, PAINT_WHITE, skip=("bottom",))
     S.obox(mb, -0.6, 0.0, 0.0, 1.45, 1.03, 1.45, 1.75, GLASS, skip=("bottom", "top"))
     S.obox(mb, 0.9, 0.0, 0.0, 0.08, 0.08, 1.2, 14.0, "c9cdd2", skip=("bottom",))
@@ -954,7 +882,6 @@ def build_boat(name, loc):
         mb.face([(1.05, dy, 2.3), (1.05, dy, 12.6), (5.3, dy, 1.75)], "efefea", hint=(0, dy, 0))
     mb.face([(0.75, 0.04, 13.6), (0.75, -0.04, 13.6), (-4.7, -0.04, 2.8), (-4.7, 0.04, 2.8)], "efefea", hint=(-1, 0, 1))
     mb.face([(1.05, 0.04, 12.6), (1.05, -0.04, 12.6), (5.3, -0.04, 1.75), (5.3, 0.04, 1.75)], "efefea", hint=(1, 0, 1))
-    # a red stripe along the mainsail's foot
     for dy in (0.05, -0.05):
         mb.face([(0.75, dy, 2.85), (0.75, dy, 3.35), (-3.0, dy, 2.85)], "e63c32", hint=(0, dy, 0))
     S.obox(mb, 0.9, 0.0, 0.0, 0.3, 0.02, 14.0, 14.6, "e63c32", skip=("bottom",))

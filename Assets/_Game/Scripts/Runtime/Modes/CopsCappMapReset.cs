@@ -3,13 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// On Map_Cops_Capp: <see cref="CopsAndRobbersMode"/> works out a few things from its map's markers once and keeps them
-    /// (the bots' road graph, the water, which drop-off is the hideout), which was right while it had one map. This forgets
-    /// them when this map comes and when it goes, on every machine, so they are worked out afresh for whichever map is next.
-    /// It reaches the fields by name as <see cref="Core.MapLinks"/> reaches the map's fields. Harmless once the mode keeps
-    /// them per map itself.
-    /// </summary>
+    /// <summary>Forgets CopsAndRobbersMode's per-map cached marker data when this map comes and goes</summary>
     public class CopsCappMapReset : MonoBehaviour
     {
         void Awake() => Forget();

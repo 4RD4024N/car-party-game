@@ -14,21 +14,7 @@ using AirKit = CarParty.EditorTools.DriftPortBuilder.Kit;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// DRIFT KRALI "Terk Edilmis Havalimani" (docs/MapPlan.md 3.6 #4): Map_Drift_Airfield, an abandoned airfield at sunset,
-    /// built round <see cref="DriftAirCourse"/> from the parts of ArtSource/Maps/_build/DriftAir.py (Art/Arenas/DriftAir*.fbx).
-    /// <para>
-    /// Heights: road top 0, runway and apron tiles' top -0.06, hangar floor -0.06, land -0.2. Road paint climbs a ladder
-    /// over the road: cracks 6-10.2 mm, centre dashes 11.5, edge lines 12, the crossing's hatching 13 and 14.5, tyre marks
-    /// 15.5-19, kerbs 20, the start 22; the mode's zone marks 80.
-    /// </para>
-    /// <para>
-    /// The course crosses itself: one branch's road is cut along the other's edges (the colliders stay whole, overlapping
-    /// harmlessly), the barriers and lines stop short of the other road, and a block of tyres closes each of the crossing's
-    /// four corners. Jersey barriers 1.2 m with an invisible wall to 3 m along the course; a 4 m fence round the field (its
-    /// collider 5 m) on a ground box; a KillVolume far under it, and the mode's own fall check.
-    /// </para>
-    /// </summary>
+    /// <summary>Map_Drift_Airfield: abandoned airfield at sunset, built round DriftAirCourse from the DriftAir.py parts.</summary>
     public static partial class PrototypeBuilder
     {
         const int DriftAirVersion = 1;
@@ -39,11 +25,9 @@ namespace CarParty.EditorTools
         const float DriftAirLandTop = -0.2f, DriftAirPavedTop = -0.06f;
         const float DriftAirHalf = DriftAirCourse.Width * 0.5f, DriftAirEdge = DriftAirHalf + 0.6f;
         const float DriftAirBarrierHeight = 1.2f, DriftAirWallHeight = 3f;
-        // The hangar's middle (the lanes run through it along x on z -100 and -126), the tower's, the airliner's.
         static readonly Vector2 DriftAirHangarAt = new(160f, -113f);
         static readonly Vector2 DriftAirTowerAt = new(-101f, -22.5f);
         static readonly Vector2 DriftAirPlaneAt = new(-40f, 100f);
-        // The fence.
         const float DriftAirFenceX = 330f, DriftAirFenceS = -180f, DriftAirFenceN = 240f;
 
         static readonly string[] DriftAirParts =
@@ -69,7 +53,7 @@ namespace CarParty.EditorTools
             File.Exists(DriftAirModelPath("DriftAirHangar"))
             && (!File.Exists(DriftAirScenePath) || !File.ReadAllText(DriftAirScenePath).Contains("m_Name: " + DriftAirStampPrefix + DriftAirStamp()));
 
-        // The mode must know the course (DriftCourses.All) before the scene goes on its list: it would play the port's line.
+        // mode needs the course in DriftCourses.All before the scene is listed, else it plays the port's line
         static bool DriftAirKnownToMode => DriftCourses.ForScene(DriftAirCourse.SceneName) != null;
 
         static bool DriftAirRegistered()
@@ -78,7 +62,7 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + DriftAirCourse.SceneName);
         }
 
-        /// <summary>The upkeep: the airfield built again when its parts or course changed, and put on the drift mode's map list.</summary>
+        /// <summary>Rebuilds the airfield when its parts or course changed and lists it for drift mode.</summary>
         public static void BuildDriftAirIfOutOfDate()
         {
             bool due = DriftAirOutOfDate();
@@ -134,9 +118,6 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] The drift mode plays on the airfield too.");
         }
 
-        // ================= The crossing =================
-
-        /// <summary>Where the course crosses itself: which samples run through it on which branch, and the two roads' sideways axes.</summary>
         sealed class DriftAirCross
         {
             public readonly Vector3 at, dirA, dirB, rightA, rightB;
@@ -147,8 +128,8 @@ namespace CarParty.EditorTools
             {
                 this.t = t;
                 at = new Vector3(DriftAirCourse.Crossing.x, 0f, DriftAirCourse.Crossing.y);
-                dirA = new Vector3(-1f, 0f, -1f).normalized; // the first time through: south-west
-                dirB = new Vector3(1f, 0f, -1f).normalized;  // the second: south-east
+                dirA = new Vector3(-1f, 0f, -1f).normalized;
+                dirB = new Vector3(1f, 0f, -1f).normalized;
                 rightA = new Vector3(dirA.z, 0f, -dirA.x);
                 rightB = new Vector3(dirB.z, 0f, -dirB.x);
                 a = new bool[t.Count];
@@ -163,7 +144,7 @@ namespace CarParty.EditorTools
 
             public bool IsB(int i) => b[(i % t.Count + t.Count) % t.Count];
 
-            // How far a point is out from the OTHER road's middle (a sample off both branches: as good as infinitely).
+            // distance from the other road's middle (off both branches counts as infinite)
             float OffOther(int i, Vector3 point)
             {
                 i = (i % t.Count + t.Count) % t.Count;
@@ -172,11 +153,9 @@ namespace CarParty.EditorTools
                 return float.MaxValue;
             }
 
-            /// <summary>The quad from sample i to the next, s metres out, stays at least this far out from the other road's middle.</summary>
             public bool Clear(int i, float s, float margin) =>
                 OffOther(i, t.At(i, s)) >= margin && OffOther(i, t.At(i + 1, s)) >= margin;
 
-            /// <summary>The convex polygon's parts outside the first road (beyond its edge, either side): for the second road's quads.</summary>
             public IEnumerable<List<Vector3>> OutsideA(List<Vector3> polygon, float edge)
             {
                 var plus = ClipA(polygon, 1f, edge);
@@ -198,8 +177,6 @@ namespace CarParty.EditorTools
                 return kept;
             }
         }
-
-        // ================= The build =================
 
         static bool DriftAirIsPaved(Vector3 p)
         {
@@ -245,7 +222,7 @@ namespace CarParty.EditorTools
             DriftAirCrows(root, kit);
             DriftAirSky(root, kit);
 
-            // Far under everything: the mode's fall check (10 m under the road) has already caught whatever could get there.
+            // far under everything: the mode's fall check (10 m under the road) catches anything above
             var killVolume = new GameObject("KillVolume");
             killVolume.transform.SetParent(root, false);
             killVolume.transform.localPosition = Vector3.down * 45f;
@@ -254,8 +231,7 @@ namespace CarParty.EditorTools
             killBox.isTrigger = true;
             killBox.size = new Vector3(2400f, 10f, 2400f);
 
-            // Sunset: the sun 9 degrees up in the west-south-west, long shadows across the field, a warm low haze; the sky
-            // dome is the Sky material's, the camera's clear colour only showing if anything is ever missing.
+            // sunset: sun 9 degrees up in the west-south-west, long shadows, warm low haze
             var fog = new Color(0.86f, 0.5f, 0.34f);
             var atmosphere = root.gameObject.AddComponent<DriftAtmosphere>();
             atmosphere.Configure(new Vector3(9f, 75f, 0f), new Color(1f, 0.62f, 0.36f), 1.7f, fog, 0.0004f, new Color(0.55f, 0.35f, 0.42f),
@@ -265,7 +241,7 @@ namespace CarParty.EditorTools
             DriftAirMarkStatic(root);
             kit.Save(DriftAirFolder + "/Meshes.asset");
 
-            // The scene's own lighting settings (seen while editing it alone; in play the DriftAtmosphere sets them).
+            // editor-only lighting, in play DriftAtmosphere sets it
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = fog;
@@ -289,8 +265,7 @@ namespace CarParty.EditorTools
             AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
         }
 
-        // A model at its place: turned so Blender +Y is the yaw's forward (the import has it the other way round), its
-        // bounds' middle over (x, z), its lowest point at y. The parent is not turned yet (groups turn afterwards).
+        // turned so Blender +Y is yaw forward (import flips it), bounds middle over (x, z), lowest point at y
         static GameObject DriftAirPlace(Transform parent, string key, Vector3 at, float yaw, Material palette)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(DriftAirModelPath(key));
@@ -333,8 +308,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // ================= The road =================
-
         static void DriftAirRoad(Transform root, AirTrack t, DriftAirCross cross, AirKit kit)
         {
             const float tile = 8f;
@@ -349,14 +322,14 @@ namespace CarParty.EditorTools
                     road.Quad(p0, p1, p2, p3, new Vector2(u0, v0), new Vector2(u0, v1), new Vector2(u1, v1), new Vector2(u1, v0), Vector3.up);
                     continue;
                 }
-                // The second time through the crossing: only what lies outside the first road (never two faces in one plane).
+                // second pass through the crossing: only what lies outside the first road (no coplanar faces)
                 foreach (var part in cross.OutsideA(new List<Vector3> { p0, p1, p2, p3 }, DriftAirEdge))
                     for (int k = 1; k + 1 < part.Count; k++)
                         road.Triangle(part[0], part[k], part[k + 1], Vector3.up, 1f / tile);
             }
             DriftPortBuilder.Renderer(root, "Course tarmac", kit.Mesh(road, "Road"), kit.Asphalt, ShadowCastingMode.Off);
 
-            // What the wheels stand on: the road whole, both branches (colliders may overlap; nothing shows).
+            // collider: the whole road, both branches (overlap is harmless)
             var whole = new AirMesh();
             DriftPortBuilder.Strip(whole, t, -DriftAirEdge, DriftAirEdge, 0f, 0f, tile, _ => Vector3.up);
             var ground = new GameObject("Course collider");
@@ -364,8 +337,7 @@ namespace CarParty.EditorTools
             ground.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(whole, "RoadCollider");
         }
 
-        // A worn concrete shoulder behind the barriers where the land would meet them: not on the paved ground, nor where
-        // another stretch of the road comes near.
+        // worn concrete shoulder behind barriers where land would meet them, not near other road stretches
         static void DriftAirVerges(Transform root, AirTrack t, AirKit kit)
         {
             var mat = DriftAirPaint("Verge", new Color(0.62f, 0.58f, 0.52f), 0.12f);
@@ -390,8 +362,7 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(root, "Shoulders", kit.Mesh(verge, "Shoulders"), mat, ShadowCastingMode.Off);
         }
 
-        // Concrete jersey barriers either side, red and white on the course side through the bends, skirted down into the
-        // ground; an invisible wall over them to 3 m. Both stop short of the other road at the crossing.
+        // jersey barriers either side, skirted into the ground, invisible 3 m wall over them; both stop short of the other road
         static void DriftAirBarriers(Transform root, AirTrack t, DriftAirCross cross, AirKit kit)
         {
             var parent = DriftPortBuilder.Group(root, "Barriers");
@@ -425,7 +396,6 @@ namespace CarParty.EditorTools
                             new Vector2(k * 0.15f, v0), new Vector2(k * 0.15f, v1), new Vector2((k + 1) * 0.15f, v1), new Vector2((k + 1) * 0.15f, v0), facing);
                     }
                 }
-                // The wall the cars hit.
                 float inner = side * DriftAirEdge, outer = side * (DriftAirEdge + 0.7f);
                 DriftPortBuilder.Strip(collider, t, inner, inner, 0f, DriftAirWallHeight, 1f, i => -t.right[i] * side, Keep);
                 DriftPortBuilder.Strip(collider, t, inner, outer, DriftAirWallHeight, DriftAirWallHeight, 1f, _ => Vector3.up, Keep);
@@ -437,11 +407,10 @@ namespace CarParty.EditorTools
             var walls = new GameObject("Barrier collider");
             walls.transform.SetParent(parent, false);
             walls.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(collider, "BarrierCollider");
-            walls.AddComponent<CameraPassThrough>(); // unseen over the barrier: the chase camera looks through it
+            walls.AddComponent<CameraPassThrough>(); // chase camera looks through it
         }
 
-        // A block of tyres on a concrete plinth in each of the crossing's four corners, 4.4 m square: its corner on the two
-        // roads' edges, covering the barriers' ends (they stop up to 4 m short of the other road, the samples being 3 m apart).
+        // tyre block on a plinth in each crossing corner, 4.4 m square, covering barrier ends (they stop up to 4 m short)
         static void DriftAirCrossingCorners(Transform root, DriftAirCross cross, AirKit kit)
         {
             var plinth = new AirMesh();
@@ -493,10 +462,8 @@ namespace CarParty.EditorTools
                     DriftPortBuilder.Strip(i % 2 == 0 ? red : white, t, side * (half - 0.3f), side * (DriftAirEdge - 0.05f), 0.02f, 0.02f, 1f, _ => Vector3.up, k => k == i0);
                 }
             }
-            // The centre dashes down the straights, stopping for the crossing.
             DriftPortBuilder.Strip(white, t, -0.25f, 0.25f, 0.0115f, 0.0115f, 1f, _ => Vector3.up, i => i % 5 < 2 && !t.Bend(i) && !t.Bend((i + 1) % t.Count) && cross.Clear(i, 0f, clearOf));
 
-            // The crossing's yellow hatching: lines of one road's way, then the other's over them.
             const float hatch = DriftAirEdge - 0.6f;
             for (float o = -hatch + 1f; o < hatch; o += 3.2f)
             {
@@ -504,7 +471,7 @@ namespace CarParty.EditorTools
                 DriftPortBuilder.Flat(yellow, cross.at + cross.rightB * o - cross.dirB * hatch + Vector3.up * 0.0145f, cross.rightB * 0.3f, cross.dirB * (hatch * 2f));
             }
 
-            // The start and the grid (DriftMode.GetSpawnPose).
+            // start and grid (DriftMode.GetSpawnPose)
             int start = t.SampleAt(course.StartDistance);
             Vector3 forward = t.Dir(start), across = t.right[start];
             const int columns = 14;
@@ -522,7 +489,6 @@ namespace CarParty.EditorTools
                 DriftPortBuilder.Flat(white, middle - t.right[s] * 1.3f, t.right[s] * 2.6f, t.Dir(s) * 0.3f);
             }
 
-            // Old tyre marks through every bend, and the concrete cracked across (dark, thin, off the crossing).
             var random = new System.Random(211);
             int set = 0;
             foreach (int apex in DriftAirCorners(t))
@@ -557,7 +523,7 @@ namespace CarParty.EditorTools
                     crack.Quad(p - w + Vector3.up * y, next - w + Vector3.up * y, next + w + Vector3.up * y, p + w + Vector3.up * y,
                         Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.up);
                     p = next;
-                    y += 0.0003f; // the next piece a hair over this one: where they meet at a kink they share no plane
+                    y += 0.0003f; // raised a hair so pieces meeting at a kink share no plane
                 }
             }
 
@@ -570,7 +536,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Cracks", kit.Mesh(crack, "MarksCrack"), DriftAirPaint("Crack", new Color(0.05f, 0.05f, 0.05f), 0.05f), ShadowCastingMode.Off);
         }
 
-        // The middle samples of the bends (the sharpest point of each run of bend samples).
         static List<int> DriftAirCorners(AirTrack t)
         {
             var corners = new List<int>();
@@ -594,8 +559,6 @@ namespace CarParty.EditorTools
             return corners;
         }
 
-        // ================= The field =================
-
         static void DriftAirGround(Transform root, Material palette)
         {
             var land = DriftAirPlace(root, "DriftAirLand", new Vector3(0f, DriftAirLandTop, 0f), 0f, palette);
@@ -609,7 +572,7 @@ namespace CarParty.EditorTools
         static void DriftAirRunwayTiles(Transform root, Material palette)
         {
             var parent = DriftPortBuilder.Group(root, "Runway and aprons");
-            // Tiles 40 m square, tops 6 cm under the road (their slabs' top 0.15 up from their foot).
+            // tiles 40 m square, tops 6 cm under the road
             float y = DriftAirPavedTop - 0.15f;
             var random = new System.Random(77);
             void Lay(float x, float z, string key = null, float? yaw = null)
@@ -617,7 +580,6 @@ namespace CarParty.EditorTools
                 string k = key ?? (random.Next(4) == 0 ? "DriftAirRunwayB" : "DriftAirRunway");
                 DriftAirPlace(parent, k, new Vector3(x, y, z), yaw ?? random.Next(4) * 90f, palette);
             }
-            // The runway along x: threshold tiles at its ends, their piano keys outward, the rest broken concrete.
             for (float x = -300f; x <= 300f; x += 40f)
                 foreach (float z in new[] { 150f, 190f })
                 {
@@ -625,7 +587,6 @@ namespace CarParty.EditorTools
                     else if (x > 299f) Lay(x, z, "DriftAirRunwayEnd", -90f);
                     else Lay(x, z);
                 }
-            // The airliner's apron, the tower's, and the cone park.
             foreach (float x in new[] { -100f, -60f, -20f, 20f })
                 foreach (float z in new[] { 70f, 110f })
                     Lay(x, z);
@@ -640,7 +601,7 @@ namespace CarParty.EditorTools
         static void DriftAirSetPieces(Transform root, Material palette, AirKit kit)
         {
             var parent = DriftPortBuilder.Group(root, "Set pieces");
-            // The hangar across the course: its doors face west and east (+Y of the model along x), the lanes between its walls.
+            // doors face west and east (+Y of the model along x)
             float floorFoot = DriftAirPavedTop - 0.15f;
             DriftAirPlace(parent, "DriftAirHangar", new Vector3(DriftAirHangarAt.x, floorFoot, DriftAirHangarAt.y), 90f, palette);
             foreach (float side in new[] { -1f, 1f })
@@ -650,7 +611,6 @@ namespace CarParty.EditorTools
                 wall.transform.localPosition = new Vector3(DriftAirHangarAt.x, 6f, DriftAirHangarAt.y + side * 24.8f);
                 wall.AddComponent<BoxCollider>().size = new Vector3(60f, 12f, 0.4f);
             }
-            // Its lamps hang from the frames; what daylight comes in comes through the doors and the holes.
             var lamps = new AirMesh();
             var lampLights = DriftPortBuilder.Group(parent, "Hangar lights");
             foreach (float x in new[] { 142f, 176f })
@@ -668,11 +628,9 @@ namespace CarParty.EditorTools
                     light.shadows = LightShadows.None;
                 }
             DriftPortBuilder.Renderer(parent, "Hangar lamps", kit.Mesh(lamps, "HangarLamps"), kit.Lamp, ShadowCastingMode.Off);
-            // Cones down the spine between the two lanes.
             for (float x = 134f; x <= 158f; x += 4f)
                 DriftAirPlace(parent, "DriftAirCone", new Vector3(x, DriftAirPavedTop, DriftAirHangarAt.y), 0f, palette);
 
-            // The control tower in the middle of the 8's far loop: a radar turning on its roof, a lamp on the mast.
             var towerAt = new Vector3(DriftAirTowerAt.x, DriftAirLandTop, DriftAirTowerAt.y);
             DriftAirPlace(parent, "DriftAirTower", towerAt, 20f, palette);
             var scanner = DriftPortBuilder.Group(parent, "Radar");
@@ -685,7 +643,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Tower lamp", kit.Mesh(beacon, "TowerLamp"), kit.Lamp, ShadowCastingMode.Off).transform.localPosition =
                 towerAt + mastTop + Vector3.up * 24f;
 
-            // The airliner on its apron (its nose down, on its belly), its stairs up to where the door was, a bowser by its nose.
             const float planeYaw = 205f;
             var planeTurn = Quaternion.Euler(0f, planeYaw, 0f);
             Vector3 planeAt = new(DriftAirPlaneAt.x, DriftAirPavedTop - 0.02f, DriftAirPlaneAt.y);
@@ -693,11 +650,9 @@ namespace CarParty.EditorTools
             DriftAirPlace(parent, "DriftAirStairs", planeAt + planeTurn * new Vector3(6f, 0f, -11f), planeYaw + 90f, palette);
             DriftAirPlace(parent, "DriftAirFuelTruck", planeAt + planeTurn * new Vector3(14f, 0f, -9f), planeYaw + 14f, palette);
 
-            // A forgotten bowser west of the tower, a second set of stairs in the weeds.
             DriftAirPlace(parent, "DriftAirFuelTruck", new Vector3(-226f, DriftAirLandTop, -40f), 62f, palette);
             DriftAirPlace(parent, "DriftAirStairs", new Vector3(-215f, DriftAirLandTop, 42f), 140f, palette);
 
-            // Windsocks, swinging about the wind from the west.
             foreach (var (x, z, phase) in new[] { (-225f, 95f, 0f), (150f, 100f, 1.3f) })
             {
                 DriftAirPlace(parent, "DriftAirSockPole", new Vector3(x, DriftAirLandTop, z), 0f, palette);
@@ -708,17 +663,15 @@ namespace CarParty.EditorTools
                 sock.gameObject.AddComponent<DriftWave>().Configure(Vector3.up, 16f, 3.4f, phase);
             }
 
-            // The runway's edge lights, dead on their masts, every 40 m along both its sides.
             for (float x = -300f; x <= 300f; x += 40f)
                 foreach (float z in new[] { 128f, 212f })
                 {
-                    if (Mathf.Abs(x) > 230f && z < 150f) continue; // the road sweeps through there
+                    if (Mathf.Abs(x) > 230f && z < 150f) continue; // road sweeps through there
                     if ((new Vector2(x, z) - DriftAirPlaneAt).sqrMagnitude < 30f * 30f) continue;
                     DriftAirPlace(parent, "DriftAirBeacon", new Vector3(x, DriftAirLandTop, z), z > 150f ? 0f : 180f, palette);
                 }
         }
 
-        // The old gymkhana in the 8's near loop: two rings of cones and a slalom, on their own apron.
         static void DriftAirCones(Transform root, Material palette)
         {
             var parent = DriftPortBuilder.Group(root, "Cones");
@@ -753,7 +706,6 @@ namespace CarParty.EditorTools
             }
             for (int k = 0; k < 420; k++)
                 Try(new Vector3((float)(random.NextDouble() * 650.0 - 325.0), 0f, (float)(random.NextDouble() * 410.0 - 175.0)));
-            // And thick along the barriers' feet.
             for (int k = 0; k < 110; k++)
             {
                 int i = random.Next(t.Count);
@@ -773,7 +725,7 @@ namespace CarParty.EditorTools
             for (float x = -DriftAirFenceX + 5f; x < DriftAirFenceX; x += 10f)
                 foreach (float z in new[] { DriftAirFenceS, DriftAirFenceN })
                     if (random.Next(14) != 0) DriftAirPlace(parent, "DriftAirFence", new Vector3(x, foot, z), 90f, palette);
-            // The whole line collides, gaps and all: nobody leaves the field.
+            // whole line collides, gaps included: nobody leaves the field
             void Wall(Vector3 centre, Vector3 size)
             {
                 var wall = new GameObject("Fence collider");
@@ -786,14 +738,12 @@ namespace CarParty.EditorTools
             foreach (float z in new[] { DriftAirFenceS, DriftAirFenceN }) Wall(new Vector3(0f, 2.5f, z), new Vector3(DriftAirFenceX * 2f, 5.4f, 1f));
         }
 
-        // ================= The people: the drift meet that has taken over the place =================
-
         static void DriftAirPaddock(Transform root, AirTrack t)
         {
             var course = DriftAirCourse.Course;
             int start = t.SampleAt(course.StartDistance);
             Vector3 at = t.p[start], forward = t.Dir(start);
-            Vector3 infield = Vector3.back, outfield = Vector3.forward; // the runway runs east: south is the infield
+            Vector3 infield = Vector3.back, outfield = Vector3.forward; // runway runs east, so south is the infield
             const float faceFromInfield = 0f, faceFromOutfield = 180f;
             var parent = DriftPortBuilder.Group(root, "Paddock");
             Vector3 Inside(float a, float from) => at + forward * a + infield * (DriftAirEdge + from) + Vector3.up * DriftAirPavedTop;
@@ -836,7 +786,6 @@ namespace CarParty.EditorTools
             var corners = DriftAirCorners(t);
             var random = new System.Random(23);
 
-            // Chevrons outside the sharper bends, facing the cars coming at them.
             foreach (int i in corners)
             {
                 float turn = t.turn[i];
@@ -848,7 +797,7 @@ namespace CarParty.EditorTools
                     DriftPortBuilder.Model(parent, "RaceChevron", t.At(i + k, outside, y), yaw, 1.6f, mirror: turn < 0f);
             }
 
-            // Crowds and marshals outside the bends in the open (the hangar's walls stand too close there), tyres and a drum behind.
+            // crowds and marshals out in the open bends (hangar walls too close elsewhere)
             int crowds = 0, marshals = 0;
             foreach (int i in corners.OrderByDescending(i => Mathf.Abs(t.turn[i])))
             {
@@ -884,7 +833,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // Crows wheeling over the tower and the wreck (the port's gulls' way of flying).
+        // crows wheeling over tower and wreck, same flight as the port's gulls
         static void DriftAirCrows(Transform root, AirKit kit)
         {
             var parent = DriftPortBuilder.Group(root, "Crows");
@@ -916,15 +865,13 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= The sky =================
-
         static string DriftAirSkyPath => $"{DriftAirFolder}/Sky.png";
 
-        /// <summary>The sunset dome's picture, Sky.png (the sun at <paramref name="sunAngle"/> round the horizon, radians).</summary>
+        /// <summary>sunAngle is the sun's bearing round the horizon, radians.</summary>
         internal static void DriftAirSkyTexture(float sunAngle)
         {
             string path = DriftAirSkyPath;
-            const int w = 2048, h = 1024; // the dome all round: 512 wide was a blur
+            const int w = 2048, h = 1024; // 512 wide was a blur
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             Color[] stops = { new(1f, 0.56f, 0.26f), new(0.98f, 0.46f, 0.3f), new(0.76f, 0.36f, 0.42f), new(0.36f, 0.28f, 0.52f), new(0.11f, 0.13f, 0.32f) };
             float[] at = { 0f, 0.08f, 0.2f, 0.42f, 1f };
@@ -938,7 +885,6 @@ namespace CarParty.EditorTools
                     float off = Mathf.Abs(Mathf.DeltaAngle(u * 360f, sunAngle * Mathf.Rad2Deg)) * Mathf.Deg2Rad;
                     c *= Mathf.Lerp(0.72f, 1f, Mathf.Cos(off) * 0.5f + 0.5f);
                     c += new Color(1f, 0.6f, 0.26f) * (0.65f * Mathf.Exp(-off * off / 0.45f) * Mathf.Exp(-v * v / 0.05f));
-                    // Streaks: noise drawn out along the horizon, tiling round it, thinning out overhead.
                     float noise = Mathf.PerlinNoise(Mathf.Cos(u * Mathf.PI * 2f) * 3f + 5f + v * 2f, Mathf.Sin(u * Mathf.PI * 2f) * 3f + v * 34f);
                     float cloud = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.56f, 0.74f, noise)) * Mathf.InverseLerp(0.03f, 0.09f, v) * (1f - Mathf.InverseLerp(0.3f, 0.6f, v));
                     c = Color.Lerp(c, Color.Lerp(new Color(0.42f, 0.28f, 0.42f), new Color(1f, 0.62f, 0.42f), Mathf.Cos(off) * 0.5f + 0.5f), cloud * 0.75f);
@@ -959,17 +905,12 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>The sun's bearing round the horizon (radians) the air field's sky is painted for.</summary>
         internal static float DriftAirSunAngle()
         {
             Vector3 sun = (Quaternion.Euler(9f, 75f, 0f) * Vector3.back).normalized;
             return Mathf.Atan2(sun.z, sun.x);
         }
 
-        /// <summary>
-        /// A colour's worth of noise under one step of 8 bits (±half a step), different every pixel: a smooth sky saved in
-        /// 8 bits shows its steps as bands, and this breaks them up.
-        /// </summary>
         static Color Dither(int x, int y)
         {
             uint n = (uint)(x * 73856093) ^ (uint)(y * 19349663);
@@ -978,9 +919,7 @@ namespace CarParty.EditorTools
             return new Color(r, r, r, 0f) / 255f;
         }
 
-        // A dome painted with the sunset (one texture: orange at the horizon, deepening through rose to violet overhead, the
-        // glow gathered round the sun, thin cloud streaks lit from under), the sun's disc on it. Well inside the camera's far
-        // plane (1500 m) wherever on the field the camera is, the fog only a light veil on it.
+        // dome painted with the sunset plus sun disc, well inside the 1500 m far plane
         static void DriftAirSky(Transform root, AirKit kit)
         {
             const float radius = 950f;
@@ -1015,7 +954,6 @@ namespace CarParty.EditorTools
             {
                 float u0 = k / (float)around, u1 = (k + 1) / (float)around;
                 Vector3 inward = -Point(k, 0).normalized;
-                // A skirt down past the hills' feet.
                 dome.Quad(Point(k, 0) + Vector3.down * 60f, Point(k + 1, 0) + Vector3.down * 60f, Point(k + 1, 0), Point(k, 0),
                     new Vector2(u0, 0f), new Vector2(u1, 0f), new Vector2(u1, 0f), new Vector2(u0, 0f), inward);
                 for (int e = 0; e < up; e++)
@@ -1041,7 +979,6 @@ namespace CarParty.EditorTools
             discGo.GetComponent<Renderer>().receiveShadows = false;
         }
 
-        // Everything that never moves batched together: all but the moving things and what they carry.
         static void DriftAirMarkStatic(Transform root)
         {
             var moving = new HashSet<Transform>();

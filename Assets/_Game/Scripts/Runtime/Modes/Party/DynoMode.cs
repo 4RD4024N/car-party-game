@@ -15,14 +15,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A dyno run as a quick-time event. Every car sits on its own rollers; keys to press come up one after another
-    /// on the screen, each a little quicker than the last. The right key in time raises the car's dyno power (with a
-    /// growing streak bonus); the wrong one, or none in time, costs one of three tries. Three misses and your run is
-    /// over. Most power when every run is over (or time is up) takes the round.
-    /// The keys are read on each player's own machine, which reports its power and misses to the host (the host
-    /// trusts it, like the touches of the ball); bots are played by the host.
-    /// </summary>
+    /// <summary>Dyno quick-time event: right key in time raises power, three misses end a run; clients report to the host, which trusts them.</summary>
     public class DynoMode : GameMode
     {
         [Header("Dyno hall")]
@@ -48,14 +41,14 @@ namespace CarParty.Modes
 
         float cameraIntroTime;
 
-        // ---- Maps: the map choice is theme + ThemeCount * (the workshop's baked layout, by the player count). ----
-        // The workshop is a baked scene per room size; the other three are built in code for any number of players.
+        // map choice = theme + ThemeCount * workshop layout (by player count)
+        // workshop is baked per room size, the other three are built in code
         const int ThemeCount = 4, ThemeWorkshop = 0, ThemeSanayi = 1, ThemeLab = 2, ThemeUnder = 3;
         static readonly string[] ThemeNames = { "Motorsport Atölyesi", "Mahalle Sanayisi", "Ar-Ge Laboratuvarı", "Yeraltı Tuning Garajı" };
         [Tooltip("Play on this map only (0 Motorsport Atölyesi, 1 Mahalle Sanayisi, 2 Ar-Ge Laboratuvarı, 3 Yeraltı Tuning Garajı); -1: every map, another than last round.")]
         [SerializeField] int onlyMap = -1;
         int lastTheme = -1;
-        // The hall built in code, when this round's map is one of those (the workshop's comes with its scene, through MapLinks).
+        // code-built hall for this round's map (the workshop's comes with its scene)
         DynoSanayiHall sanayi;
         DynoLabHall lab;
         DynoUnderHall under;
@@ -73,7 +66,6 @@ namespace CarParty.Modes
             int theme = onlyMap >= 0 ? onlyMap % ThemeCount : -1;
             if (theme < 0)
             {
-                // Every one but the last, alike.
                 bool skipLast = lastTheme >= 0;
                 theme = Random.Range(0, ThemeCount - (skipLast ? 1 : 0));
                 if (skipLast && theme >= lastTheme) theme++;
@@ -97,11 +89,11 @@ namespace CarParty.Modes
         const int ShiftKey = 4;
         const int MaxGear = 6;
         const int HitsPerGear = 5;
-        /// <summary>The most one key can add: a shift into top gear on the longest streak bonus (see Hit), and a margin.</summary>
+        // top-gear shift on the longest streak bonus (see Hit), plus a margin
         int MaxKeyPower => powerPerKey + MaxGear * 18 + 20 * 2 + 10;
         const float MinKeyGap = 0.05f;
 
-        /// <summary>Ergonomic WASD/Arrow drive keys (0..3) plus SPACE (4) for Redline Gear Upshift (names: <see cref="KeyLabel"/>).</summary>
+        // WASD/Arrow keys 0..3, SPACE 4 for the gear upshift
         static readonly Key[][] KeyAnswers =
         {
             new[] { Key.W, Key.UpArrow },
@@ -111,7 +103,6 @@ namespace CarParty.Modes
             new[] { Key.Space },
         };
 
-        // ---- Host ----
         class Run
         {
             public int power;
@@ -119,14 +110,12 @@ namespace CarParty.Modes
             public int misses;
             public bool done;
             public float reportedAt;
-            // Bots only:
             public float window, nextAt;
             public int streak, gear = 1;
         }
         readonly Dictionary<NetworkPlayer, Run> runs = new();
         bool playing;
 
-        // ---- Local run (this machine's player) ----
         readonly List<int> queue = new();
         System.Random localRandom;
         float localWindow, localDeadline, localStallUntil;
@@ -135,7 +124,6 @@ namespace CarParty.Modes
         float flashGood, flashBad, flashShift;
         GameState lastState = GameState.Lobby;
 
-        // ---- Hall ----
         Transform root;
         int builtBayCount;
         readonly List<Transform> rollers = new();
@@ -146,12 +134,10 @@ namespace CarParty.Modes
         Renderer qteTimerRenderer;
         float currentTimerMaxWidth = 7.6f;
         const float RollerDiameter = 0.46f;
-        /// <summary>The rollers' axles above the floor: the cars stand on them, wheels on top (they have colliders).</summary>
         const float RollerHeight = 0.38f;
-        const float RollerAxleOffset = 1.25f; // from the bay's middle, with no car in it
+        const float RollerAxleOffset = 1.25f;
         const float ColumnBarMaxHeight = 2.15f;
 
-        /// <summary>One bay's car on the rollers, as every machine shows it.</summary>
         class Bay
         {
             public ulong owner = ulong.MaxValue;
@@ -170,19 +156,14 @@ namespace CarParty.Modes
             public Renderer stripRight;
         }
         readonly List<Bay> bays = new();
-        // Cars whose wheels the hall spins (cleared when they leave it).
         readonly HashSet<CarController> onRollers = new();
         readonly HashSet<CarController> stillOnRollers = new();
-        /// <summary>Revs at idle and the most the dyno takes the engines to; how much power brings them a long way up.</summary>
         const float DynoIdleRevs = 0.06f, DynoTopRevs = 0.93f, RevsPower = 900f;
-        /// <summary>How quickly the revs follow the power (share of the range a second): slowly, a run's worth.</summary>
         const float RevsClimb = 0.12f;
-        /// <summary>Tread speed (m/s) at the top revs: the wheels and rollers a blur.</summary>
+        // m/s at top revs
         const float TopTreadSpeed = 42f;
 
-        // ---- Key strip slide ----
         float slideStart, slideTime;
-        /// <summary>How far the strip moves for one key (em): from one key's place to the next.</summary>
         const float KeySlotEm = 2.4f;
 
         public override string DisplayName => Loc.T("mode.dyno.name");
@@ -191,7 +172,6 @@ namespace CarParty.Modes
         public override string RecordName => Loc.T("mode.dyno.record");
         public override string RecordUnit => Loc.T("mode.dyno.record.unit");
 
-        // Each one's best pull of the round (its ModeValue at the end).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var pair in runs)
@@ -200,13 +180,13 @@ namespace CarParty.Modes
         public override string Instructions => Loc.T("mode.dyno.rules");
         public override bool ShowNameTags => false;
 
-        // No map of the arena for bots: the cars stay on the rollers, nowhere to drive to.
+        // cars stay on the rollers, nowhere to drive
         public override bool BotsUseGrid => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (playing && runs.Count > 0 && runs.Values.All(r => r.done));
 
-        // ShowMap may precede the additive scene load. Binding is retried until MapLinks supplies it.
+        // ShowMap may precede the additive scene load; binding retries until MapLinks supplies it
         protected override bool BuildsMap => true;
-        // The stations go into the baked workshop scene (one per room size), which still loads.
+        // stations go into the baked workshop scene, which still loads
         protected override bool BuildsOverScene => true;
         protected override void BuildMap()
         {
@@ -230,7 +210,7 @@ namespace CarParty.Modes
             var built = BuiltHall;
             if (built && hall == built) hall = null;
             if (sanayi) sanayi.Teardown();
-            // Off now, not at the frame's end: its atmosphere gives the light back before the next map's takes it over.
+            // off now, not at frame end: its atmosphere returns the light before the next map's takes over
             if (lab)
             {
                 lab.gameObject.SetActive(false);
@@ -246,7 +226,6 @@ namespace CarParty.Modes
             under = null;
         }
 
-        // What the mode has set up on the hall (the hall stays: a new bay count starts over on the same one).
         void ClearHall()
         {
             ReleaseCars(clearAll: true);
@@ -290,7 +269,7 @@ namespace CarParty.Modes
 
         void EnsureHallCount(int count)
         {
-            // The workshop's scene going away after a built hall went up clears the field (its MapLinks): the built one stays.
+            // workshop scene unloading after a built hall went up clears hall (MapLinks); keep the built one
             if (BuiltHall) hall = BuiltHall;
             if (!MapShown || !hall) return;
             count = Mathf.Clamp(count, 1, hall.Capacity);
@@ -331,8 +310,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The screen's world text in this machine's language, whatever the hall's scene was baked with (the console
-        // covers it once it is up).
+        // world text in the local language; the console covers it once up
         void WriteQteLabels()
         {
             if (qteKeysLabel) qteKeysLabel.text = Loc.T("hud.dyno.ready");
@@ -350,7 +328,6 @@ namespace CarParty.Modes
             : center + Vector3.right * ((bay - (count - 1) * 0.5f) * bayWidth);
         Vector3 BayCenter(int bay) => BayCenter(bay, Mathf.Max(1, builtBayCount));
 
-        /// <summary>The way a bay looks (its +Z ahead of the car): the same for all in the workshop's row, each its own in the built halls.</summary>
         Quaternion BayTurn(int bay, int count) => sanayi ? sanayi.BayPose(bay, count).rotation
             : lab ? lab.BayRotation(bay, count)
             : under ? under.BayFacing(bay, count)
@@ -366,7 +343,6 @@ namespace CarParty.Modes
             UpdateBays(mine, state);
             if (state != lastState)
             {
-                // A new run with every round of this mode (its countdown, or straight into play for a late look).
                 if (state == GameState.Countdown || (state == GameState.Playing && lastState != GameState.Countdown))
                 {
                     ResetLocal();
@@ -383,11 +359,6 @@ namespace CarParty.Modes
             if (mine) UpdateScreenQte(state);
         }
 
-        /// <summary>
-        /// Each bay's car on its rollers, on every machine from the replicated power: the rollers under its own axles,
-        /// the engine revving higher as the power grows (slowly, with a flick of the revs on every key), the wheels and
-        /// rollers turning with it, chassis torque rock, exhaust backfire &amp; roller sparks, and live screen columns.
-        /// </summary>
         void UpdateBays(bool mine, GameState state)
         {
             if (!mine)
@@ -453,7 +424,6 @@ namespace CarParty.Modes
                     b.revs = Mathf.MoveTowards(b.revs, target, dt * revRate);
                     revs = Mathf.Clamp01(b.revs + b.blip);
 
-                    // Heard (and turning) while running, and on the way back down after it.
                     if (running || revs > 0.01f)
                     {
                         var audio = car.GetComponent<CarAudio>();
@@ -462,7 +432,6 @@ namespace CarParty.Modes
                         tread = running ? (bayOverheated ? revs * TopTreadSpeed * 0.5f : Mathf.Max(revs, 0.05f) * TopTreadSpeed) : revs * TopTreadSpeed;
                         car.StandInTreadSpeed = tread;
 
-                        // Chassis dyno squat + continuous high-RPM engine torque rock.
                         float squatPitch = -(revs * 1.9f + b.blip * 8.5f);
                         float engineRock = Mathf.Sin(Time.time * (18f + revs * 24f) + bay * 1.3f) * (0.25f + revs * 0.95f);
                         car.StandInBodyTilt = running ? new Vector2(squatPitch, engineRock) : Vector2.zero;
@@ -486,12 +455,11 @@ namespace CarParty.Modes
                 }
                 else PlaceRollers(bay, null);
 
-                // Each drum spins on its own X axis while its axle group follows the vehicle wheelbase.
                 for (int axle = 0; axle < 2; axle++)
                     foreach (Transform drum in rollers[bay * 2 + axle])
                         drum.Rotate(Vector3.right, tread / (RollerDiameter * 0.5f) * Mathf.Rad2Deg * dt, Space.Self);
 
-                // Cooling fan rotor spins with the bay's revs, and spins at turbo speed when cooling an overheated engine.
+                // turbo speed while cooling an overheated engine
                 if (bay < fanRotors.Count && fanRotors[bay])
                 {
                     bool coolingOverheat = Time.time < b.overheatUntil;
@@ -586,7 +554,6 @@ namespace CarParty.Modes
             return Mathf.Abs(d.x) < bayWidth * 0.5f && Mathf.Abs(d.z) < 6f && Mathf.Abs(d.y) < 4f;
         }
 
-        /// <summary>The bay's rollers under the car's rear and front axles (straight across, at their own height).</summary>
         void PlaceRollers(int bay, CarController car)
         {
             Vector3 c = BayCenter(bay);
@@ -613,7 +580,6 @@ namespace CarParty.Modes
             rollers[bay * 2 + 1].position = new Vector3(front.x, y, front.z);
         }
 
-        /// <summary>Progressive tyre smoke off the rear wheels: grows thicker and faster as dyno power and revs climb.</summary>
         void Smoke(Bay b, CarController car, float revs, bool burst)
         {
             if (!burst && (revs < 0.16f || Time.time < b.nextPuff)) return;
@@ -647,7 +613,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Twin exhaust afterburn flame pop on throttle blips and high-RPM overrun.</summary>
         void EmitBackfire(Bay b, CarController car, float revs)
         {
             if (!b.glow) b.glow = CreateGlow(car);
@@ -659,7 +624,6 @@ namespace CarParty.Modes
             {
                 float side = pipes == 2 ? (p == 0 ? -0.45f : 0.45f) : 0.42f;
                 Vector3 pos = rearBase + car.transform.right * side;
-                // Hot cyan-blue inner core
                 var core = new ParticleSystem.EmitParams
                 {
                     position = pos,
@@ -669,7 +633,6 @@ namespace CarParty.Modes
                     startColor = new Color(0.35f, 0.82f, 1f, 0.95f),
                 };
                 b.glow.Emit(core, Random.Range(3, 6));
-                // Orange-gold outer flame burst
                 var flame = new ParticleSystem.EmitParams
                 {
                     position = pos + back * 0.15f,
@@ -682,7 +645,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Continuous roller friction sparks and occasional redline exhaust crackles at high dyno power.</summary>
         void EmitHighLoadFx(Bay b, CarController car, float revs)
         {
             if (revs < 0.48f || Time.time < b.nextSpark) return;
@@ -714,8 +676,7 @@ namespace CarParty.Modes
         {
             var local = NetworkPlayer.Local;
             if (!local) return -1;
-            // The bay it was given (by its id): once a player before it in the list leaves mid-round, its place in the
-            // list no longer is its bay.
+            // bay by id: a player leaving mid-round shifts list positions
             for (int i = 0; i < bayOwners.Count; i++)
                 if (bayOwners[i] == local.NetworkObjectId) return i < bays.Count ? i : -1;
             var ordered = NetworkPlayer.All;
@@ -724,7 +685,6 @@ namespace CarParty.Modes
             return -1;
         }
 
-        /// <summary>Transmission RPM dip + heavy chassis squat kick + twin-pipe afterburn on a clean SPACE gear shift.</summary>
         void TriggerLocalUpshift()
         {
             int bayIndex = LocalBayIndex();
@@ -741,7 +701,6 @@ namespace CarParty.Modes
             Smoke(b, car, Mathf.Max(0.55f, b.revs), burst: true);
         }
 
-        /// <summary>Dark soot cloud + misfire pop + chassis shudder when the player misses a key or overheats.</summary>
         void TriggerLocalMisfire(bool overheated)
         {
             int bayIndex = LocalBayIndex();
@@ -820,7 +779,7 @@ namespace CarParty.Modes
             main.gravityModifier = -0.08f;
             main.maxParticles = 180;
             var emission = ps.emission;
-            emission.enabled = false; // puffs only (Emit)
+            emission.enabled = false;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Hemisphere;
             shape.radius = 0.22f;
@@ -879,7 +838,6 @@ namespace CarParty.Modes
             return ps;
         }
 
-        /// <summary>Wheels and body tilt back to their own state for the cars no longer on the rollers (or all of them).</summary>
         void ReleaseCars(bool clearAll)
         {
             if (onRollers.Count == 0) return;
@@ -895,7 +853,6 @@ namespace CarParty.Modes
             else onRollers.IntersectWith(stillOnRollers);
         }
 
-        // ================= The local run =================
 
         int NextDriveKey()
         {
@@ -936,7 +893,6 @@ namespace CarParty.Modes
                 localDeadline = Time.time + localWindow;
             }
 
-            // Engine overheat stall recovery: wait while the front radiator fan cools the engine back down.
             if ( localStallUntil > 0f )
             {
                 if (Time.time < localStallUntil) return;
@@ -978,7 +934,7 @@ namespace CarParty.Modes
                 localPower += powerPerKey + localGear * 18 + Mathf.Min(localStreak, 20) * 2;
                 flashShift = Time.time;
                 flashGood = Time.time;
-                CameraShake.Rumble(0.3f, 0.4f); // the gear going in: a short shudder, not a knock
+                CameraShake.Rumble(0.3f, 0.4f);
                 SoundBank.Play2D(SoundBank.PowerUp, 0.45f);
                 TriggerLocalUpshift();
                 Next();
@@ -1040,15 +996,11 @@ namespace CarParty.Modes
             {
                 queue.Add(NextDriveKey());
             }
-            // The strip slides one key along: quicker as the keys come quicker.
             slideStart = Time.time;
             slideTime = Mathf.Clamp(localWindow * 0.3f, 0.06f, 0.24f);
         }
 
-        // ================= The big screen (this machine's own run, task M-09) =================
-        // The hall's one screen, drawn by each machine for its own player: the middle a console made with the HUD's
-        // UI (UI/Hud/Modes/DynoScreen) - the key strip, the key's time, the three heat tries, gear and streak, the run's
-        // power curve - put over the old text in the world; the bays' power columns round it stay everyone's.
+        // the hall's one screen, drawn per machine for its own player; bays' power columns stay shared
 
         DynoScreen screen;
         readonly List<Vector2> trace = new();
@@ -1063,7 +1015,6 @@ namespace CarParty.Modes
                 screen = DynoScreen.Create(parent, position, rotation, size);
                 if (screen)
                 {
-                    // The console takes the old world text's place.
                     foreach (var label in new[] { qteKeysLabel, qteLeftLabel, qteRightLabel })
                         if (label) label.gameObject.SetActive(false);
                     if (qteTimerFill) qteTimerFill.gameObject.SetActive(false);
@@ -1075,8 +1026,7 @@ namespace CarParty.Modes
             screen.Refresh(view);
         }
 
-        // Where the console goes: across the screen's text band, from over its top line down to under the key timer,
-        // as wide as the timer and a little more, facing the way the text faces.
+        // console sits across the screen's text band, facing the text
         bool ScreenPose(out Transform parent, out Vector3 localPosition, out Quaternion localRotation, out Vector2 size)
         {
             var keys = qteKeysLabel.transform;
@@ -1102,7 +1052,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        // The run's power a few times a second, for the curve behind the keys (x: share of the round gone).
+        // power samples for the curve (x: share of the round gone)
         void RecordTrace(GameState state)
         {
             if (state != GameState.Playing || !localActive || !localStarted || localDone || Time.time < nextTraceAt) return;
@@ -1114,18 +1064,16 @@ namespace CarParty.Modes
 
         public enum DynoPhase { Ready, Running, Cooling, Done }
 
-        /// <summary>What this machine's console shows (the local player's run, read here: never from the host).</summary>
+        /// <summary>Console state from the local run, never the host.</summary>
         public struct DynoConsole
         {
             public DynoPhase Phase;
-            /// <summary>The keys to come, the first the one to press (0..3 W A S D, 4 the shift).</summary>
+            /// <summary>Keys to come, first is the one to press (0..3 WASD, 4 shift).</summary>
             public IReadOnlyList<int> Keys;
             /// <summary>0..1 of the key's time left; while cooling, 0..1 of the cooling left.</summary>
             public float Left;
             public int HeatLeft, Heat, Streak, StreakTop, Gear, MaxGear, Power, Peak;
-            /// <summary>0..1 of the way to the next shift (the keys pressed in this gear).</summary>
             public float GearShare;
-            /// <summary>Seconds since the last right key, wrong key, shift.</summary>
             public float SinceGood, SinceBad, SinceShift;
             /// <summary>The strip's slide by one key, 0 (just moved) .. 1 (settled).</summary>
             public float Slide;
@@ -1135,10 +1083,8 @@ namespace CarParty.Modes
         public const int ShiftKeyIndex = ShiftKey;
         static readonly string[] KeyLetters = { "W", "A", "S", "D" }; // the shift (4): the language's name of the space bar
 
-        /// <summary>The key's name on the keyboard ("W", "SPACE").</summary>
         public static string KeyLabel(int key) => key == ShiftKey ? Loc.T("mode.dyno.key.space") : key >= 0 && key < KeyLetters.Length ? KeyLetters[key] : "?";
 
-        /// <summary>This machine's run as its console shows it; false outside a round of the dyno.</summary>
         public bool HudConsole(out DynoConsole view) =>
             HudConsole(out view, GameManager.Instance && GameManager.Instance.Mode == this ? GameManager.Instance.State : GameState.Lobby);
 
@@ -1175,9 +1121,7 @@ namespace CarParty.Modes
             return gm && gm.Mode == this && state is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
         }
 
-        // ================= The HUD as data (every machine; task M-09) =================
-        // Live power is each car's ModeValue; its best (the round's measure) is noted here as this machine sees it -
-        // its own run's exactly. The keys, the tries, the gear are on the big screen (above), not in the shared zones.
+        // live power is ModeValue; best is tracked here as this machine sees it
 
         readonly RaceHudKit hudKit = new();
         readonly Dictionary<ulong, int> hudPeaks = new();
@@ -1198,7 +1142,6 @@ namespace CarParty.Modes
             return p == NetworkPlayer.Local && localActive ? Mathf.Max(seen, localPeakPower) : seen;
         }
 
-        // The tower: each car's best pull, the best first.
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);
@@ -1222,7 +1165,6 @@ namespace CarParty.Modes
             into.Counters.Add(new HudCounter { Icon = HudIcon.Trophy, Key = "hud.dyno.top", Value = best, Team = -1 });
         }
 
-        // The plate: the run's best big, the power now under it.
         public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
         {
             if (!local) return;
@@ -1234,7 +1176,6 @@ namespace CarParty.Modes
         {
             int count = Mathf.Max(1, builtBayCount);
 
-            // Determine target bay: local player or target car or middle bay
             int targetBay = LocalBayIndex();
             bool spectator = targetBay < 0;
             if (targetBay < 0 && target != null)
@@ -1254,12 +1195,10 @@ namespace CarParty.Modes
 
             Vector3 targetBayCenter = BayCenter(targetBay, count);
 
-            // Focused personal camera pose (close behind and slightly left, framing car, scoreboard, and QTE)
             Vector3 focusPos = targetBayCenter + focusOffset;
             Vector3 directLookAt = targetBayCenter + focusLookAtOffset;
             Vector3 focusLookAt = Vector3.Lerp(directLookAt, ScreenCenter, screenLookAtWeight);
 
-            // Wide establishing sweep pose across cars
             int sweepBay = (targetBay < count / 2) ? (count - 1) : 0;
             Vector3 sweepBayCenter = BayCenter(sweepBay, count);
             float sideDir = sweepBay == 0 ? -1f : 1f;
@@ -1268,13 +1207,12 @@ namespace CarParty.Modes
                 : new Vector3(-4.5f, 2.6f, -9.0f));
             Vector3 sweepLookAt = center + new Vector3(0f, 1.8f, 1.5f);
 
-            // The built halls say where each bay's camera stands, and where the wide opening starts.
             float focusFovHere = focusFov;
             if (sanayi) sanayi.CameraPoses(targetBay, count, out focusPos, out focusLookAt, out sweepPos, out sweepLookAt);
             else if (under) under.CameraPoses(targetBay, count, out focusPos, out focusLookAt, out sweepPos, out sweepLookAt, out focusFovHere);
             else if (lab)
             {
-                // The lab's bays are round the screen: each looks at it from its own side, and the wide view has them all.
+                // lab bays ring the screen, each viewing it from its own side; the wide view has all
                 lab.FocusPose(targetBay, count, out focusPos, out focusLookAt);
                 lab.WidePose(out sweepPos, out sweepLookAt);
                 if (spectator)
@@ -1284,11 +1222,9 @@ namespace CarParty.Modes
                 }
             }
 
-            // Midpoint crane curve waypoint
             Vector3 midPos = Vector3.Lerp(sweepPos, focusPos, 0.45f) + new Vector3(0f, 0.8f, -1.5f);
             Vector3 midLookAt = Vector3.Lerp(sweepLookAt, focusLookAt, 0.45f);
 
-            // Calculate progress (0 during countdown start -> 1 at gameplay / round start)
             var gm = GameManager.Instance;
             float t;
             if (gm != null && gm.State == GameState.Countdown)
@@ -1308,7 +1244,6 @@ namespace CarParty.Modes
             Vector3 currentLookAt = u * u * sweepLookAt + 2f * u * ease * midLookAt + ease * ease * focusLookAt;
             fieldOfView = Mathf.Lerp(sweepFov, focusFovHere, ease);
 
-            // Engine vibration / rumble from high revs
             float maxRevs = 0f;
             for (int i = 0; i < bays.Count; i++)
                 if (bays[i] != null) maxRevs = Mathf.Max(maxRevs, Mathf.Clamp01(bays[i].revs + bays[i].blip));
@@ -1321,7 +1256,6 @@ namespace CarParty.Modes
             return true;
         }
 
-        // ================= Round (host) =================
 
         public override void PrepareRound()
         {
@@ -1338,7 +1272,7 @@ namespace CarParty.Modes
                 var p = PlayerInBay(i);
                 if (p && p.Slot == slot) index = i;
             }
-            // Dropped onto the rollers (their tops 0.43 m up), wheels on top of them, centered for the active player count.
+            // roller tops are 0.43 m up; wheels sit on them, centered for the player count
             int bay = Mathf.Clamp(index, 0, count - 1);
             Vector3 position = BayCenter(bay, count) + Vector3.up * 1.1f;
             return new Pose(position, BayTurn(bay, count));
@@ -1359,7 +1293,7 @@ namespace CarParty.Modes
         public override void OnPlayingStarted()
         {
             playing = true;
-            // On the rollers: nobody drives off (the keys are read apart from the car's controls).
+            // nobody drives off (keys are read apart from car controls)
             foreach (var p in Players) if (p) p.SetInputEnabled(false);
             float now = Time.time;
             foreach (var run in runs.Values) run.nextAt = now + firstWindow * 0.8f;
@@ -1368,10 +1302,7 @@ namespace CarParty.Modes
         public override void OnPlayerReport(NetworkPlayer player, int power, int misses)
         {
             if (!playing || !runs.TryGetValue(player, out var run) || run.done || player.IsBot) return;
-            // Live power can drop on misfires or reset to 0 on overheat; peak records the best pull of the round.
-            // A report comes with every key, and no key is worth more than a top-gear shift on a long streak.
-            // Nor do keys come faster than a hand presses them: a burst of reports adds no more than the time between
-            // them allows (power is a running total, so a report the network bunched up is made up by the next).
+            // each report adds at most MaxKeyPower, and no faster than hands press (a bunched report is made up later)
             float now = Time.time;
             int keys = Mathf.Clamp(Mathf.FloorToInt((now - run.reportedAt) / MinKeyGap), 0, 4);
             run.reportedAt = now;
@@ -1385,19 +1316,18 @@ namespace CarParty.Modes
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
-            // Off the rollers and out of the hall (shoved, a bad drop): back onto its own bay.
+            // off the rollers or out of the hall (shoved, bad drop): back to its bay
             if (Players != null)
                 foreach (var p in Players)
                     if (p && p.IsInWorld && Fell(p, center.y - 10f)) PlaceAtSpawn(p);
             if (!playing) return;
             float now = Time.time;
-            // Bots: climb gears with streaks and reset live power to 0 & Gear 1 on 3 faults while keeping peak power.
             foreach (var pair in runs)
             {
                 var bot = pair.Key;
                 var run = pair.Value;
                 if (!bot || !bot.IsBot || run.done || now < run.nextAt) continue;
-                // Each bot its own driver: the bolder ones press quicker and slip a little more often.
+                // bolder bots press quicker and slip more often
                 float temper = Aggression(bot);
                 float chance = Mathf.Lerp(0.64f, 0.96f, Mathf.InverseLerp(fastestWindow, firstWindow, run.window)) - temper * 0.05f;
                 if (Random.value < chance)
@@ -1451,7 +1381,6 @@ namespace CarParty.Modes
             return runs.Where(r => r.Key && r.Value.peak == best).Select(r => r.Key).ToList();
         }
 
-        // The places behind the winner: the best power each made.
         public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
     }
 }

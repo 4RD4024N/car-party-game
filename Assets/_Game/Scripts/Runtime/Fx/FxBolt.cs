@@ -3,8 +3,7 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// A bolt of lightning between two points for a moment (<see cref="FxBursts.Zap"/>): a jagged line of light,
-    /// struck anew every few frames, with a fainter branch, thinning and fading out over its life.
+    /// A lightning bolt between two points (<see cref="FxBursts.Zap"/>): a jagged line struck anew every few frames, with a fainter branch, fading out.
     /// </summary>
     public sealed class FxBolt : MonoBehaviour
     {
@@ -72,7 +71,6 @@ namespace CarParty.Fx
                 float swing = Mathf.Sin(t * Mathf.PI) * length * 0.05f;
                 main.SetPosition(i, from + along * t + (side * Random.Range(-1f, 1f) + side2 * Random.Range(-1f, 1f)) * swing);
             }
-            // The branch: off the bolt's upper half, a short crooked arm to one side.
             int start = Random.Range(3, Points / 2);
             Vector3 origin = main.GetPosition(start);
             Vector3 heading = (along.normalized + (side * Random.Range(-1f, 1f) + side2 * Random.Range(-1f, 1f)) * 0.8f).normalized;
@@ -87,7 +85,6 @@ namespace CarParty.Fx
 
         void Fade(float t)
         {
-            // Flickering: bright, dimmer, bright again, gone.
             float flicker = Mathf.Lerp(1f, 0.35f, t) * (0.7f + 0.3f * Mathf.Abs(Mathf.Sin(age * 60f)));
             var c = new Color(color.r, color.g, color.b, flicker);
             main.startColor = main.endColor = c;

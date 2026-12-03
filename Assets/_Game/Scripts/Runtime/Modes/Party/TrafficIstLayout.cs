@@ -3,29 +3,15 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The street plan of the traffic hunt's <b>İstanbul Mahallesi</b>, in metres from the city's centre: a warped lattice
-    /// of 7 x 7 crossings on a hill that climbs from the sea road (south) to the mosque (north-east), with some of its
-    /// streets left out, and a tram avenue up the middle. Only numbers: host and clients work out the same from the table
-    /// in TrafficIstLayout.Data.cs.
-    /// <para>
-    /// The ground is one height function: bilinear over each lattice cell, so every street runs straight from crossing to
-    /// crossing, as a ramp lying exactly in the ground. <see cref="GroundY"/> is that height; roads lie
-    /// <see cref="RoadLift"/> over it.
-    /// </para>
-    /// </summary>
+    /// <summary>Street plan of the Istanbul map, metres from the city's centre; streets are straight ramps in a bilinear ground</summary>
     public static partial class TrafficIstLayout
     {
         public const float RoadHalf = 6.5f, AvenueHalf = 11f;
-        /// <summary>A lane's middle from its street's middle line.</summary>
         public const float LaneOffset = 3.2f, AvenueLaneOffset = 7.75f;
-        /// <summary>The avenue's tramway strip (half), and the two tracks' middles from the avenue's line.</summary>
+        /// <summary>Half the tramway strip; track middles from the avenue's line</summary>
         public const float MedianHalf = 4.5f, TrackOffset = 3f;
-        /// <summary>From the kerb to the first house front.</summary>
         public const float Sidewalk = 4.2f;
-        /// <summary>Roads over the bare ground; marks over the roads.</summary>
         public const float RoadLift = 0.07f, MarkLift = 0.11f;
-        /// <summary>The perimeter wall's inner face (the ground runs on to <see cref="Border"/> under it).</summary>
         public const float WallInner = 230f;
         const float StopBackMin = 10f;
 
@@ -35,7 +21,6 @@ namespace CarParty.Modes
             public float half;
             public bool avenue;
             public Vector3 from, to;
-            /// <summary>Unit, level, a to b; and to its left.</summary>
             public Vector3 dir, left;
             public float length;
             /// <summary>Where the crossing's own paving ends, from each end.</summary>
@@ -46,7 +31,6 @@ namespace CarParty.Modes
             public Vector3 At(float s, float lateral) => from + dir * s + left * lateral;
         }
 
-        /// <summary>One lane of a street, a to b or b to a (world offsets from the city's centre).</summary>
         public struct LaneLine
         {
             public int from, to, street;
@@ -59,7 +43,6 @@ namespace CarParty.Modes
         public static readonly List<int>[] AtNode = new List<int>[NodeCount];
         static bool ready;
 
-        /// <summary>A crossing's number, from its lattice place (1..7 each way).</summary>
         public static int NodeIndex(int i, int j) => (i - 1) * 7 + j - 1;
 
         public static void NodeOf(int node, out int i, out int j)
@@ -68,7 +51,6 @@ namespace CarParty.Modes
             j = node % 7 + 1;
         }
 
-        /// <summary>A lattice point: x and z from the table, y its height.</summary>
         public static Vector3 Lattice(int i, int j)
         {
             int k = j * Lines + i;
@@ -132,10 +114,9 @@ namespace CarParty.Modes
             AtNode[b].Add(street.index);
         }
 
-        /// <summary>The level unit direction of a street, away from one of its crossings.</summary>
         public static Vector3 Away(Street s, int node) => node == s.a ? s.dir : -s.dir;
 
-        // Far enough from the crossing that the street's edges have parted from every other street's there.
+        // far enough that the street's edges have parted from every other street's
         static float Cap(Street s, int node)
         {
             float cap = s.half * 0.6f;
@@ -152,14 +133,14 @@ namespace CarParty.Modes
             return cap + 0.8f;
         }
 
-        /// <summary>The lanes, right-hand traffic, one each way (the avenue's outside the tramway).</summary>
+        /// <summary>Right-hand traffic, one lane each way (the avenue's outside the tramway)</summary>
         public static IEnumerable<LaneLine> Lanes()
         {
             Prepare();
             foreach (var s in Streets)
             {
                 float offset = s.LaneOffsetHere;
-                // Driving a to b the right is -left.
+                // driving a to b, right is -left
                 Vector3 p0 = s.At(s.StopA, -offset), p1 = s.At(s.length - s.StopB, -offset);
                 p0.y = RoadY(p0.x, p0.z);
                 p1.y = RoadY(p1.x, p1.z);
@@ -171,9 +152,7 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The ground =================
-
-        // The cell (i, j) a point lies in (its south-west line numbers) and where in it (u along x, v along z).
+        // cell (i, j) a point lies in (south-west line numbers) and where in it (u along x, v along z)
         static bool Locate(float x, float z, int i, int j, out float u, out float v)
         {
             int k = j * Lines + i;
@@ -181,7 +160,7 @@ namespace CarParty.Modes
             float z0 = LatticeZ[k], z1 = LatticeZ[k + 1], z2 = LatticeZ[k + Lines + 1], z3 = LatticeZ[k + Lines];
             u = 0.5f;
             v = 0.5f;
-            // Newton on the bilinear map: these cells are close to parallelograms, it settles in a few steps.
+            // newton on the bilinear map; cells are near parallelograms so it settles fast
             for (int step = 0; step < 6; step++)
             {
                 float a = (1 - u) * (1 - v), b = u * (1 - v), c = u * v, d = (1 - u) * v;
@@ -203,7 +182,6 @@ namespace CarParty.Modes
             return (1 - u) * (1 - v) * LatticeY[k] + u * (1 - v) * LatticeY[k + 1] + u * v * LatticeY[k + Lines + 1] + (1 - u) * v * LatticeY[k + Lines];
         }
 
-        /// <summary>A point of a cell's ground by its own (u, v), for tiling it.</summary>
         public static Vector3 CellPoint(int i, int j, float u, float v)
         {
             int k = j * Lines + i;
@@ -214,12 +192,12 @@ namespace CarParty.Modes
                 a * LatticeZ[k] + b * LatticeZ[k + 1] + c * LatticeZ[k + Lines + 1] + d * LatticeZ[k + Lines]);
         }
 
-        /// <summary>The exact ground height at (x, z) from the centre (past the border: the border's).</summary>
+        /// <summary>Exact ground height at (x, z) from the centre; past the border it is the border's</summary>
         public static float GroundY(float x, float z)
         {
             x = Mathf.Clamp(x, -Border, Border);
             z = Mathf.Clamp(z, -Border, Border);
-            // Every lattice line wanders a few metres at most: only the cells round the plain guess can hold the point.
+            // every lattice line wanders a few metres at most: only cells round the plain guess can hold the point
             int gi = GuessLine(x), gj = GuessLine(z);
             for (int ring = 0; ring <= 2; ring++)
                 for (int j = Mathf.Max(0, gj - ring); j <= Mathf.Min(Lines - 2, gj + ring); j++)
@@ -228,7 +206,7 @@ namespace CarParty.Modes
                         if (Mathf.Max(Mathf.Abs(i - gi), Mathf.Abs(j - gj)) != ring) continue;
                         if (Locate(x, z, i, j, out float u, out float v)) return Bilinear(i, j, Mathf.Clamp01(u), Mathf.Clamp01(v));
                     }
-            // On a seam, just past every cell's rounding: the guess's own cell, held to its edge.
+            // on a seam, just past every cell's rounding: the guess's cell, held to its edge
             Locate(x, z, gi, gj, out float eu, out float ev);
             return Bilinear(gi, gj, Mathf.Clamp01(eu), Mathf.Clamp01(ev));
         }
@@ -242,8 +220,6 @@ namespace CarParty.Modes
 
         public static float RoadY(float x, float z) => GroundY(x, z) + RoadLift;
 
-        // ================= A table of it, for the street cars =================
-
         const int BakeSide = 233;
         const float BakeStep = 2f;
         static float[] baked;
@@ -256,7 +232,7 @@ namespace CarParty.Modes
                     baked[b * BakeSide + a] = GroundY(-232f + a * BakeStep, -232f + b * BakeStep);
         }
 
-        /// <summary>A street car's height at (x, z): the road's, quickly (a table of 2 m squares; cheap enough for every car every step).</summary>
+        /// <summary>Street car's height at (x, z): the road's, from a table of 2 m squares (cheap per car per step)</summary>
         public static float CarY(float x, float z)
         {
             Prepare();
@@ -267,9 +243,7 @@ namespace CarParty.Modes
             return RoadLift + (1 - s) * (1 - t) * baked[k] + s * (1 - t) * baked[k + 1] + s * t * baked[k + BakeSide + 1] + (1 - s) * t * baked[k + BakeSide];
         }
 
-        // ================= Cells =================
-
-        /// <summary>What stands in a cell, by its south-west line numbers (ghost ring cells: R, the sea's row: P).</summary>
+        /// <summary>What stands in a cell (ghost ring cells: R, the sea's row: P)</summary>
         public static char CellKind(int i, int j)
         {
             if (j == 0) return 'P';
@@ -277,7 +251,7 @@ namespace CarParty.Modes
             return CellPlan[j - 1][i - 1];
         }
 
-        /// <summary>The street along one side of a cell, or null. Side 0 south, 1 east, 2 north, 3 west.</summary>
+        /// <summary>The street along one side of a cell, or null; sides 0 south, 1 east, 2 north, 3 west</summary>
         public static Street SideStreet(int i, int j, int side)
         {
             int ai, aj, bi, bj;
@@ -295,11 +269,7 @@ namespace CarParty.Modes
             return null;
         }
 
-        /// <summary>
-        /// The cell shrunk inwards (level, y left at 0), corners anticlockwise from its south-west: each side by the half
-        /// width of its street, if it has one, plus <paramref name="fromStreet"/>; a side without a street by
-        /// <paramref name="plain"/>; a side on the ground's border always to the wall's inner face and a metre more.
-        /// </summary>
+        /// <summary>Cell shrunk inwards (level, y 0), corners anticlockwise from south-west: street sides by half width + fromStreet, others by plain, border sides to the wall + 1 m</summary>
         public static Vector3[] CellInner(int i, int j, float fromStreet, float plain)
         {
             Vector3[] c = { Lattice(i, j), Lattice(i + 1, j), Lattice(i + 1, j + 1), Lattice(i, j + 1) };
@@ -309,7 +279,7 @@ namespace CarParty.Modes
             {
                 Vector2 p = new(c[side].x, c[side].z), q = new(c[(side + 1) % 4].x, c[(side + 1) % 4].z);
                 Vector2 along = (q - p).normalized;
-                Vector2 inward = new(-along.y, along.x); // anticlockwise cell: left of each side is inside
+                Vector2 inward = new(-along.y, along.x);
                 var street = SideStreet(i, j, side);
                 bool border = (side == 0 && j == 0) || (side == 1 && i == Lines - 2) || (side == 2 && j == Lines - 2) || (side == 3 && i == 0);
                 float inset = border ? Border - WallInner + 1f : street != null ? street.half + fromStreet : plain;
@@ -319,7 +289,6 @@ namespace CarParty.Modes
             var inner = new Vector3[4];
             for (int k = 0; k < 4; k++)
             {
-                // Corner k: between side k-1 and side k.
                 int prev = (k + 3) % 4;
                 float det = d[prev].x * d[k].y - d[prev].y * d[k].x;
                 Vector2 w = a[k] - a[prev];
@@ -330,9 +299,7 @@ namespace CarParty.Modes
             return inner;
         }
 
-        // ================= Clear of the streets =================
-
-        /// <summary>This point stands at least <paramref name="fromKerb"/> from the kerb of every street (their crossings' mouths too).</summary>
+        /// <summary>At least fromKerb from the kerb of every street, crossing mouths too</summary>
         public static bool ClearOfStreets(Vector3 p, float fromKerb)
         {
             foreach (var s in Streets)
@@ -346,7 +313,6 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>A rectangle (middle, half sizes, yaw from its facing) clear of the streets and inside the wall.</summary>
         public static bool RectClear(Vector3 middle, Vector3 right, Vector3 forward, float halfWidth, float halfDepth, float fromKerb)
         {
             for (int a = -2; a <= 2; a++)
@@ -360,12 +326,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        // ================= The tramway =================
-
-        /// <summary>
-        /// One track from the sea end of the avenue to its top, in level world offsets from the centre: from the first
-        /// crossing's mouth to the last's. <paramref name="side"/> -1 west of the line, +1 east.
-        /// </summary>
+        /// <summary>One track from the avenue's sea end to its top, level offsets from the centre; side -1 west, +1 east</summary>
         public static List<Vector3> TrackLine(int side, float endMargin)
         {
             Prepare();
@@ -378,7 +339,7 @@ namespace CarParty.Modes
                 if (k == 0) points.Add(s.At(s.capA + endMargin, -side * TrackOffset));
                 if (k > 0)
                 {
-                    // The bend at the crossing: the two tracks' lines meet about half way between their offsets.
+                    // bend at the crossing: the two lines meet about half way between their offsets
                     var last = chain[k - 1];
                     Vector3 mean = (last.left + s.left).normalized;
                     float stretch = 1f / Mathf.Max(0.8f, Vector3.Dot(mean, s.left));
@@ -389,13 +350,13 @@ namespace CarParty.Modes
             return points;
         }
 
-        /// <summary>The avenue's stretches that hold a tram stop, by the stretch's number from the sea (the last is the top terminus).</summary>
+        /// <summary>Avenue stretches with a tram stop, numbered from the sea (the last is the top terminus)</summary>
         public static readonly int[] StopStretches = { 1, 3, 5 };
         public const int TerminusStretch = 5;
-        /// <summary>A tram's own half length and a little: how far from a crossing's mouth a tram stands at a terminus.</summary>
+        /// <summary>How far from a crossing's mouth a tram stands at a terminus (its half length and a little)</summary>
         public const float TerminusBack = 8f;
 
-        /// <summary>Where a stop's middle stands along its stretch of the avenue, from the stretch's southern crossing.</summary>
+        /// <summary>Where a stop's middle stands along its stretch, from the southern crossing</summary>
         public static float StopAlong(int stretch)
         {
             Prepare();

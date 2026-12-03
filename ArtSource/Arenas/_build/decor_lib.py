@@ -1,22 +1,10 @@
-# Shared set dressing for the Blender-built maps: the things that make a place look used rather than generated.
-#
-#   import decor_lib as D
-#   D.soft_cloud(mb, rnd, x, y, z, size)                 a rounded cumulus of soft puffs (no boxes)
-#   D.ruts(mb, rnd, path, z, col)                        two worn wheel ruts along a path across grass
-#   D.skid_pair(mb, rnd, path, z, col)                   a car's two black tyre marks along a path
-#   D.donut(mb, rnd, x, y, z, r, col)                    the rings a car spinning on the spot leaves
-#   D.oil_stain(mb, rnd, x, y, z, r, col)                an irregular dark stain
-#   D.crack(mb, rnd, x, y, z, length, col)               a jagged branching crack
-#   D.blob(mb, rnd, x, y, z, r, col)                     an irregular flat patch (worn grass, a damp spot)
-#
-# All of them are flat faces at the height the caller gives (a floor's top plus a centimetre or two - never on the
-# floor itself) and none of a call's faces overlap each other, so they never z-fight; give marks that may cross each
-# other different heights (2.5 mm apart or more). Colours are palette hexes (arena_lib.cell_of), the caller's.
+# shared set dressing for the Blender maps (import decor_lib as D): soft_cloud, ruts, skid_pair, donut, oil_stain, crack, blob
+# flat faces at the height the caller gives (floor top + a cm or two), none overlapping, so no z-fighting;
+# marks that may cross need different heights (2.5 mm apart or more). Colours are palette hexes (arena_lib.cell_of)
 import math
 
 
 def _strip(mb, pts, widths, z, col):
-    """A flat band along a polyline (x, y), its width per point; quads joined at mitred corners."""
     n = len(pts)
     if n < 2:
         return
@@ -45,7 +33,6 @@ def _strip(mb, pts, widths, z, col):
 
 
 def resample(path, step):
-    """A polyline (x, y) cut into pieces about step long, the corners kept."""
     out = [tuple(path[0][:2])]
     for a, b in zip(path, path[1:]):
         L = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -57,7 +44,6 @@ def resample(path, step):
 
 
 def smooth(path, rounds=2):
-    """Corners rounded off (Chaikin): a path drawn as a few points becomes a curve."""
     p = [tuple(q[:2]) for q in path]
     for _ in range(rounds):
         out = [p[0]]
@@ -81,7 +67,6 @@ def _offset(path, d):
 
 
 def _broken(mb, rnd, pts, width, z, col, keep=0.85, fade=3):
-    """A band along pts with gaps in it (worn away here and there), its ends tapering."""
     n = len(pts)
     i = 0
     while i < n - 1:
@@ -100,7 +85,6 @@ def _broken(mb, rnd, pts, width, z, col, keep=0.85, fade=3):
 
 
 def ruts(mb, rnd, path, z, col, gauge=1.6, width=0.42, step=1.2, wobble=0.18):
-    """Two worn wheel ruts across grass along a path (x, y points, smoothed): a car's gauge apart, broken, wobbling."""
     p = resample(smooth(path), step)
     p = [(x + rnd.uniform(-wobble, wobble) * 0.3, y + rnd.uniform(-wobble, wobble) * 0.3) for x, y in p]
     for side in (-0.5, 0.5):
@@ -108,7 +92,6 @@ def ruts(mb, rnd, path, z, col, gauge=1.6, width=0.42, step=1.2, wobble=0.18):
 
 
 def skid_pair(mb, rnd, path, z, col, gauge=1.55, width=0.24, step=0.6):
-    """A car's two tyre marks along a path (smoothed), fading in and out."""
     p = resample(smooth(path, 3), step)
     for side in (-0.5, 0.5):
         q = _offset(p, side * gauge)
@@ -119,7 +102,6 @@ def skid_pair(mb, rnd, path, z, col, gauge=1.55, width=0.24, step=0.6):
 
 
 def donut(mb, rnd, x, y, z, r, col, width=0.26, gap=1.5, turns=0.92):
-    """Rear and front wheel rings of a car spinning on the spot (open arcs, never closing over themselves)."""
     for rr in (r, r + gap):
         a0 = rnd.uniform(0, 2 * math.pi)
         n = max(12, int(2 * math.pi * rr * turns / 0.5))
@@ -140,7 +122,6 @@ def _wobbly(rnd, x, y, r, n, rough):
 
 
 def blob(mb, rnd, x, y, z, r, col, n=14, rough=0.35):
-    """An irregular flat patch: a star-shaped polygon fanned from its middle (convex fan pieces only)."""
     ring = _wobbly(rnd, x, y, r, n, rough)
     for i in range(n):
         a, b = ring[i], ring[(i + 1) % n]
@@ -148,7 +129,6 @@ def blob(mb, rnd, x, y, z, r, col, n=14, rough=0.35):
 
 
 def oil_stain(mb, rnd, x, y, z, r, col):
-    """A dark stain: a blob and a few drips beside it (a step higher, so one that reaches the blob never z-fights)."""
     blob(mb, rnd, x, y, z, r, col, n=12, rough=0.45)
     for i in range(rnd.randint(1, 3)):
         a = rnd.uniform(0, 2 * math.pi)
@@ -157,7 +137,6 @@ def oil_stain(mb, rnd, x, y, z, r, col):
 
 
 def crack(mb, rnd, x, y, z, length, col, width=0.05, branches=2):
-    """A jagged crack in a slab or asphalt, a branch or two off it (each piece at its own height step: no overlaps)."""
     def line(x0, y0, ang, L, w, zz):
         pts = [(x0, y0)]
         n = max(3, int(L / 0.35))
@@ -179,7 +158,6 @@ def crack(mb, rnd, x, y, z, length, col, width=0.05, branches=2):
 
 
 def _puff(mb, c, rx, ry, rz_top, rz_bot, n, rings, top_col, under_col, yaw=0.0):
-    """A soft puff: an ellipsoid, rounder on top than underneath."""
     ca, sa = math.cos(yaw), math.sin(yaw)
     lat = []
     for k in range(1, rings):
@@ -208,8 +186,7 @@ def _puff(mb, c, rx, ry, rz_top, rz_bot, n, rings, top_col, under_col, yaw=0.0):
 
 
 def soft_cloud(mb, rnd, cx, cy, cz, size, cols=("f2f2ed", "ededeb"), yaw=None, puffs=None, detail=8):
-    """A cumulus about size metres long: soft overlapping puffs, the big ones in the middle, a flatter, darker
-    underside. No two puffs share a centre or a height, so their surfaces only ever cross, never lie on each other."""
+    """cumulus about size m long; no two puffs share a centre or height, so surfaces only cross, never lie on each other"""
     yaw = rnd.uniform(0, math.pi) if yaw is None else yaw
     k = puffs or rnd.randint(4, 7)
     ca, sa = math.cos(yaw), math.sin(yaw)

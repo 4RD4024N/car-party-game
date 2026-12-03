@@ -1,6 +1,4 @@
-# Geometry helpers for the "GECE AVI" (horror) models. Builder-agnostic: every helper only calls
-# mb.face(points, color_key, hint=..., away=...) so it works with arena_lib.MB (palette colours) and with the
-# creature car builder (material names).
+# geometry helpers for the "GECE AVI" (horror) models; only call mb.face(points, color_key, hint=..., away=...)
 import math
 import bpy
 from mathutils import Vector, Matrix

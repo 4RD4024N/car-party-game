@@ -29,7 +29,6 @@ namespace CarParty.Tests
             int index = manager.Modes.ToList().FindIndex(m => m is DriftMode);
             Assert.GreaterOrEqual(index, 0);
             var mode = (DriftMode)manager.Modes[index];
-            // The mode picks among its maps: this test is about the port.
             typeof(DriftMode).GetField("onlyMap", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .SetValue(mode, "Map_Drift_Port");
             Assert.AreEqual("Map_Drift_Port", mode.MapScene);

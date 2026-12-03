@@ -60,7 +60,7 @@ for row,y in enumerate([-18,-4,4,18]):
   led=box(ident+'_StatusLens',(x,fy-into*.17,3.2),(.26,.035,.09),green if n%5 else red); led['preview_only']=True; led['bay_id']=n-1
   box(ident+'_DownLens',(x,fy,3.11),(.22,.18,.02),green if n%5 else red)
   bays.append({'id':ident,'position':[x,y,0],'into':[0,into,0],'size':[3.2,6]})
-# Columns are on islands, outside all target rectangles.
+# columns sit on islands outside target rectangles
 for y in [-22,0,22]:
  for x in [-14.8,-4.8,4.8,14.8]:
   box('A_Column',(x,y,2.1),(.65,.65,4.2),concrete)
@@ -74,14 +74,13 @@ for y in [-11,11]:
   box('A_LightDiffuser',(x,y,3.765),(2.3,.24,.025),lamp)
  for x in [-10,0,10]:
   box('A_LaneDash',(x,y,.022),(2,.09,.025),amber)
- # arrows are mesh marks on floor
  for x in [-8,8]:
   for dy,direction in [(-2.1,1),(2.1,-1)]:
    xx=x; yy=y+dy
    me=bpy.data.meshes.new('Arrow'); vs=[(-.8,-.12,0),(.25,-.12,0),(.25,-.4,0),(.9,0,0),(.25,.4,0),(.25,.12,0),(-.8,.12,0)]; me.from_pydata([(xx+vx*direction,yy+vy,.037) for vx,vy,vz in vs],[],[tuple(range(7))]); me.materials.append(white); o=bpy.data.objects.new('A_DirectionArrow',me); A.objects.link(o)
 for x in [-14.8,-4.8,4.8,14.8]: box('A_CeilingBeam',(x,0,4.15),(.45,46,.4),concrete,ROOF)
 box('A_CeilingSlab',(0,0,4.55),(45,46,.4),concrete,ROOF)
-# Module B linked duplicates: shared meshes, distinct named targets and material slots.
+# module B: linked duplicates, own targets and material slots
 B=coll('MODULE_B_36')
 for o in list(A.objects):
  q=o.copy(); q.data=o.data; q.name=o.name.replace('A_','B_',1); B.objects.link(q); q.location.x+=45
@@ -90,11 +89,9 @@ for o in list(ROOF.objects):
  q=o.copy(); q.data=o.data; q.name=o.name.replace('A_','B_',1); q.location.x+=45; ROOF.objects.link(q)
 ROOF.hide_render=True; ROOF.hide_viewport=True
 for b in list(bays): bays.append(dict(b,id=b['id'].replace('A_','B_'),position=[b['position'][0]+45,b['position'][1],0]))
-# Low perimeter for readable cutaway; north side is the mall facade.
 for y in [-23.15,23.15]: box('Perimeter',(22.5,y,.65),(90.6,.3,1.3),concrete,ENV)
 for x in [-22.65,67.65]: box('EndWall',(x,0,.65),(.3,46,1.3),concrete,ENV)
 for y in [-23.32,22.98]: box('PerimeterStripe',(22.5,y,.9),(90,.025,.26),teal,ENV)
-# Entrance centered between modules, outside the circulation area.
 box('Mall_Entry_Platform',(22.5,25,.15),(16,4,.3),concrete,ENV)
 box('Mall_Entry_Back',(22.5,27,2.4),(16,.3,4.8),black,ENV)
 for x in [16.5,19.5,22.5,25.5,28.5]:
@@ -103,26 +100,21 @@ for x in [16.5,19.5,22.5,25.5,28.5]:
 box('Entry_Header',(22.5,26.5,4.25),(16,.5,.8),teal,ENV)
 text('Mall_Name','NOVA  /  AVM',(22.5,26.22,4.05),.58,white,ENV,(math.pi/2,0,0))
 text('Entry_Subtitle','GIRIS   /   ENTRANCE',(22.5,26.61,2.9),.25,white,ENV,(math.pi/2,0,0))
-# pedestrian crossing through the broad shared side aisle
 for y in range(15,24): box('ZebraCrossing',(22.5,y,.03),(4,.45,.03),white,ENV)
-# remove short facade barrier across entrance by splitting existing north perimeter
 for o in list(ENV.objects):
  if o.name.startswith('Perimeter') and o.location.y>22:
   ENV.objects.unlink(o)
 for x,w in [(-2,41),(47,41)]:
  box('NorthWall',(x,23.15,.65),(w,.3,1.3),concrete,ENV)
  box('NorthStripe',(x,22.98,.9),(w,.03,.26),teal,ENV)
-# area signs on back wall
 for x,label in [(0,'A'),(45,'B')]:
  box('ZoneSign',(x,22.7,2.6),(6,.22,1.5),teal if label=='A' else amber,ENV)
  text('ZoneLetter',label+'  /  P1',(x,22.56,2.65),.65,white,ENV,(math.pi/2,0,0))
  text('ZoneSub','36 PARK YERI',(x,22.55,2.17),.23,white,ENV,(math.pi/2,0,0))
-# prop clusters off the drive lanes
 for x,y in [(15.7,24.1),(29.3,24.1),(-17,21),(63,21)]: cone('TrafficCone',x,y)
 for x in [14,31]:
  box('Bollard',(x,24, .55),(.16,.16,1.1),steel,ENV)
  box('BollardBand',(x,24,.78),(.18,.18,.14),amber,ENV)
-# shopping carts, wire baskets and handles
 for k in range(3):
  x=33+k*.95; y=25
  for dx in [-.27,.27]:
@@ -141,11 +133,10 @@ for x in [10,39]:
  box('PaymentMachine',(x,25,.95),(.7,.55,1.9),black,ENV)
  box('PaymentScreen',(x,24.71,1.3),(.5,.025,.38),lamp,ENV)
  text('PaymentLabel','P / PAY',(x,24.7,1.68),.14,white,ENV,(math.pi/2,0,0))
-# Eight start markers: editor-only empties.
+# editor-only start empties
 SP=coll('Gameplay_Anchors')
 for i in range(8):
  o=bpy.data.objects.new(f'Spawn_{i+1:02}',None); SP.objects.link(o); o.location=(-10+(i%4)*7,-11 if i<4 else 11,.2); o['role']='player_spawn'
-# Presentation camera + lighting
 world=bpy.data.worlds.new('Mall_Preview_World'); world.use_nodes=True; scene.world=world
 bg=next(n for n in world.node_tree.nodes if n.type=='BACKGROUND'); bg.inputs['Color'].default_value=(.55,.65,.8,1); bg.inputs['Strength'].default_value=.5
 ld=bpy.data.lights.new('Preview_Sun','SUN'); ld.energy=2.2; ob=bpy.data.objects.new('Preview_Sun',ld); PRE.objects.link(ob); ob.rotation_euler=(.4,-.6,-.3)

@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
-# DEMOLITION DERBY map "Ciftlik Camuru" (docs/MapPlan.md 3.12.2): a figure-8 mud track, the barn in one loop, the silos in
-# the other, the two crossing at the middle where the repair kit drops. Parts for the code-built arena
-# (Assets/_Game/Scripts/Runtime/Modes/Party/DerbyMode.DerbyFarmEight.cs, DerbyFarmEightLayout.cs: same numbers).
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/DerbyFarmEight.py
-# Out: Assets/_Game/Art/Resources/Party/DerbyFarmEight*.fbx, ArtSource/Maps/DerbyFarmEight.blend, ArtSource/Maps/_build/DerbyFarmEight_report.json
+# DEMOLITION DERBY map "Ciftlik Camuru" (docs/MapPlan.md 3.12.2): figure-8 mud track, barn in one loop, silos in the other
+# parts for DerbyMode.DerbyFarmEight.cs and DerbyFarmEightLayout.cs (same numbers)
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/DerbyFarmEight.py
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X, Blender +Y = Unity +Z once ArenaKit.Dress has turned the model.
 # The old farm's barn, silo, fence, bale, stand, flag, light and tractor (DerbyFarm*) are reused as they are.
 import bpy, math, os, sys, json, random
@@ -18,17 +16,16 @@ A = F.A
 b2, cyl, beam, pprism, revolve = F.b2, F.cyl, F.beam, F.pprism, F.revolve
 Deck, blob, rect = T.Deck, T.blob, T.rect
 
-# ---- the track (DerbyFarmEightLayout.cs has the same numbers)
+# track numbers, same as DerbyFarmEightLayout.cs
 ROAD_W = 18.0
 LOBE_X = 38.0
 SQ = math.sqrt(0.5)
 RING = LOBE_X * SQ          # the centre line's radius round each lobe's middle (26.87)
-ARM = RING                  # middle of the crossing to where the arc begins
-WALL_OFF = 0.6              # the fence's middle stands this far off the road's edge
+ARM = RING
+WALL_OFF = 0.6
 ISLE_R = RING - ROAD_W / 2 - WALL_OFF      # 17.27
 ISLE_TIP = (ROAD_W / 2 + WALL_OFF) / SQ    # 13.58: the island's tip from the middle of the crossing
 
-# ---- palette cells
 MUD, MUD2, MUD3, MUDL, PUDDLE = "#66543D", "#5C452E", "#403326", "#8A6E48", "#4A4034"
 GRASS, GRASS_L, GRASS_D, GRASS_Y = "#4A7838", "#5B9040", "#3F7A3A", "#6FA84A"
 HAY, HAY_L, HAY_D, HAY_DD = "#DBB85C", "#E6C35A", "#B89966", "#8E7F4C"
@@ -50,7 +47,6 @@ def J(seed):
 
 
 def road_dist(x, y):
-    """Distance of a point to the figure-8's centre line."""
     x, y = abs(x), abs(y)
     a = max(0.0, min(ARM, (x + y) * SQ))
     arm = math.hypot(x - a * SQ, y - a * SQ)
@@ -61,7 +57,6 @@ def road_dist(x, y):
 
 
 def lane(sign, off, a0, step=8.0):
-    """One lobe's line, offset (+ outward), from the crossing's upper arm round to its lower arm."""
     pts = []
     for k in range(3):
         a = a0 + (ARM - a0) * k / 3.0
@@ -81,7 +76,6 @@ def diamond(half):
 
 
 def teardrop(sign, n=28):
-    """The island's outline (the fence's middle line), about the lobe's own middle; the tip points at the crossing."""
     pts = [(-sign * (LOBE_X - ISLE_TIP), 0.0)]
     for k in range(n + 1):
         th = math.radians(-135.0 + 270.0 * k / n)
@@ -89,13 +83,11 @@ def teardrop(sign, n=28):
     return pts
 
 
-# =================== floor ===================
 def floor(mb):
     # 160 x 88 x 1: grass, the figure-8 of churned mud, ruts along both loops, puddles and straw. Decals end exactly at the top.
     j = J(811)
     XH, YH = 80.0, 44.0
     IN = 2.0
-    # top grass, the bank sloping under the land round it, and a skirt down to z 0
     mb.face([(-XH + IN, -YH + IN, 0.95), (XH - IN, -YH + IN, 0.95), (XH - IN, YH - IN, 0.95), (-XH + IN, YH - IN, 0.95)], GRASS, hint=(0, 0, 1))
     rim = [(-XH, -YH), (XH, -YH), (XH, YH), (-XH, YH)]
     top = [(-XH + IN, -YH + IN), (XH - IN, -YH + IN), (XH - IN, YH - IN), (-XH + IN, YH - IN)]
@@ -105,29 +97,27 @@ def floor(mb):
         mb.face([(rim[i][0], rim[i][1], 0.55), (rim[i2][0], rim[i2][1], 0.55), (top[i2][0], top[i2][1], 0.95), (top[i][0], top[i][1], 0.95)], GRASS_D, hint=(nx * 0.2, ny * 0.2, 1))
         mb.face([(rim[i][0], rim[i][1], 0.0), (rim[i2][0], rim[i2][1], 0.0), (rim[i2][0], rim[i2][1], 0.55), (rim[i][0], rim[i][1], 0.55)], MUD3, hint=(nx, ny, 0))
     dk = Deck(0.95, top=1.0, step=0.0035)
-    for _ in range(130):  # grass tones outside the walls
+    for _ in range(130):
         r = j(2.0, 5.5)
         x, y = j(-XH + IN + r * 1.3, XH - IN - r * 1.3), j(-YH + IN + r * 1.3, YH - IN - r * 1.3)
         if road_dist(x, y) < ROAD_W / 2 + 2.0 + r * 1.3:
             continue
         dk.flat(blob(x, y, r, 7, j, rot=j(0, 1)), 0.951, GRASS_L if j(0, 1) < 0.5 else GRASS_D)
-    for _ in range(46):  # mud thrown over the fence
+    for _ in range(46):
         s = j(-1, 1)
         pts = lane(1 if s > 0 else -1, ROAD_W / 2 + 2.2, 13.0)
         x, y = pts[int(j(0, len(pts) - 0.01))]
         dk.flat(blob(x, y, j(0.7, 1.9), 6, j, rot=j(0, 6)), 0.953, MUD2)
-    # the road: two lobes and the diamond between them meet edge to edge
     for w, col, z in ((ROAD_W + 2.6, MUD2, 0.957), (ROAD_W - 0.8, MUD, 0.962)):
         for sign in (1, -1):
             dk.band(lane(sign, 0.0, w / 2), w, z, col)
         dk.flat(diamond(w / 2 / SQ), z, col)
-    for _ in range(110):  # churned patches
+    for _ in range(110):
         sign = 1 if j(0, 1) < 0.5 else -1
         pts = lane(sign, j(-5.5, 5.5), 12.0)
         x, y = pts[int(j(0, len(pts) - 0.01))]
         r = j(2.0, 3.8)
         dk.flat(blob(x, y, r, 8, j, sx=j(0.8, 1.3), rot=j(0, 3)), 0.965, [MUD2, MUD3, MUDL, MUD2][int(j(0, 3.99))])
-    # ruts: three pairs of tracks round each loop, broken here and there
     for sign in (1, -1):
         for lan, ph in ((-5.2, 0.3), (0.0, 1.4), (5.2, 2.2)):
             for off in (-0.85, 0.85):
@@ -140,7 +130,6 @@ def floor(mb):
                         run = []
                     else:
                         run.append(p)
-    # puddles with dark rims, off the racing line
     for sign in (1, -1):
         for th, off in ((20.0, 5.0), (75.0, -5.5), (-30.0, -5.0), (-85.0, 5.0), (120.0, 4.5), (-125.0, -4.5)):
             t = math.radians(th)
@@ -148,7 +137,7 @@ def floor(mb):
             r, sx, rot = j(1.8, 3.2), j(0.9, 1.6), j(0, 3)
             dk.flat(blob(x, y, r * 1.15, 9, j, sx=sx, rot=rot), 0.976, MUD3)
             dk.flat(blob(x, y, r, 9, j, sx=sx, rot=rot), 0.99, PUDDLE)
-    for _ in range(240):  # straw
+    for _ in range(240):
         sign = 1 if j(0, 1) < 0.5 else -1
         pts = lane(sign, j(-8.0, 8.0), 12.0)
         x, y = pts[int(j(0, len(pts) - 0.01))]
@@ -156,10 +145,7 @@ def floor(mb):
     dk.flush(mb)
 
 
-# =================== crossing ===================
 def crossing(mb):
-    # A diamond laid over the floor at the crossing: wet churned mud, lime lines round it, a straw ring and a lime cross for
-    # the kit, skid marks of every T-bone across it. Flat (nothing to catch a wheel).
     j = J(823)
     half = (ROAD_W - 0.4) / 2 / SQ   # 12.45
     dk = Deck(0.0, step=0.0025)
@@ -167,7 +153,6 @@ def crossing(mb):
     for _ in range(14):
         a, k = j(0, 2 * math.pi), j(0.1, 0.5)
         dk.flat(blob(half * k * math.cos(a), half * k * math.sin(a), j(1.5, 3.0), 8, j, sx=j(0.9, 1.4), rot=j(0, 3)), 0.004, MUD if j(0, 1) < 0.6 else MUD2)
-    # corner duckboards in the four points of the diamond
     for (cx, cy) in ((8.7, 0.0), (-8.7, 0.0), (0.0, 8.7), (0.0, -8.7)):
         for k in range(-2, 3):
             ln = 2.6 - abs(k) * 0.38
@@ -176,20 +161,17 @@ def crossing(mb):
                 dk.flat(rect(cx + k * 0.62, cy, 0.52, ln), 0.008, col)
             else:
                 dk.flat(rect(cx, cy + k * 0.62, ln, 0.52), 0.008, col)
-    # lime edge: four lines just inside the diamond (mitred quads that only touch at the corners)
     o, i = half - 0.35, half - 0.85
     corners = ((1, 0), (0, 1), (-1, 0), (0, -1))
     for k in range(4):
         a, b = corners[k], corners[(k + 1) % 4]
         dk.flat([(a[0] * o, a[1] * o), (b[0] * o, b[1] * o), (b[0] * i, b[1] * i), (a[0] * i, a[1] * i)], 0.012, LIME)
-    # skid marks across, along each road
     for k in range(9):
         t = j(-5.5, 5.5)
         ln = j(5.0, 8.0)
         ang = (1 if k % 2 else -1) * math.pi / 4 + j(-0.2, 0.2)
         cx, cy = t * math.cos(ang + math.pi / 2), t * math.sin(ang + math.pi / 2)
         dk.band([(cx - math.cos(ang) * ln / 2, cy - math.sin(ang) * ln / 2), (cx, cy), (cx + math.cos(ang + 0.1) * ln / 2, cy + math.sin(ang + 0.1) * ln / 2)], 0.34, 0.016, BLACK)
-    # straw ring round the kit's spots, the lime cross in its middle
     n = 28
     r0, r1 = 9.0, 9.7
     ring = []
@@ -208,9 +190,7 @@ def crossing(mb):
     dk.flush(mb)
 
 
-# =================== shared bits for the islands ===================
 def rail_fence(mb, p0, p1, z=1.15):
-    """A low paddock fence along an axis: posts and two rails on the posts' outer side."""
     (x0, y0), (x1, y1) = p0, p1
     ln = math.hypot(x1 - x0, y1 - y0)
     n = max(1, int(round(ln / 2.4)))
@@ -246,21 +226,18 @@ def veg_bed(mb, dk, x0, x1, y0, y1, col, j):
         x += 0.95
 
 
-# =================== barn island ===================
 def infield_barn(mb):
-    # The left loop's infield (tip to +X, origin the lobe's middle): the barn stands in code at x -3; a dirt yard from its
-    # door to the tip, two paddocks with a trough, hay piles, a hen house, vegetable beds, a wheelbarrow.
     j = J(827)
     dk = Deck(0.0, step=0.003)
     mb.face([(p[0], p[1], 0.0) for p in F.ccw(teardrop(-1))], GRASS_D, hint=(0, 0, 1))
     for _ in range(26):
         a, r = j(0, 2 * math.pi), j(2, 13)
         dk.flat(blob(r * math.cos(a), r * math.sin(a), j(1.2, 2.8), 7, j, rot=j(0, 1)), 0.003, GRASS if j(0, 1) < 0.6 else GRASS_L)
-    dk.flat([(3.5, -3.0), (13, -3.0), (21.5, -1.6), (21.5, 1.6), (13, 3.0), (3.5, 3.0)], 0.006, MUDL)  # the yard's lane
-    dk.flat([(5.0, 4.4), (11.6, 4.4), (11.6, 10.6), (5.0, 10.6)], 0.006, MUD2)    # paddocks trodden bare
+    dk.flat([(3.5, -3.0), (13, -3.0), (21.5, -1.6), (21.5, 1.6), (13, 3.0), (3.5, 3.0)], 0.006, MUDL)
+    dk.flat([(5.0, 4.4), (11.6, 4.4), (11.6, 10.6), (5.0, 10.6)], 0.006, MUD2)
     dk.flat([(5.0, -10.6), (11.6, -10.6), (11.6, -4.4), (5.0, -4.4)], 0.006, MUD2)
     dk.flat(blob(9.4, -8.6, 1.5, 8, j, sx=1.3), 0.012, PUDDLE)
-    dk.flat(blob(-13.6, 4.0, 2.2, 8, j), 0.006, MUDL)                              # the hens' scratch
+    dk.flat(blob(-13.6, 4.0, 2.2, 8, j), 0.006, MUDL)
     veg_bed(mb, dk, -8.0, -3.0, 11.0, 14.5, LEAF, j)
     veg_bed(mb, dk, -8.0, -3.0, -14.5, -11.0, LEAF_L, j)
     dk.flush(mb)
@@ -274,7 +251,6 @@ def infield_barn(mb):
     hay_pile(mb, 16.5, 4.6, 1.6, 2.5)
     hay_pile(mb, 18.6, -3.4, 1.3, 2.0)
     hay_pile(mb, 15.4, -5.6, 1.1, 1.7)
-    # the hen house, on legs, with a ramp
     for dx, dy in ((-15.0, 2.9), (-12.6, 2.9), (-15.0, 5.1), (-12.6, 5.1)):
         b2(mb, dx - 0.07, dx + 0.07, dy - 0.07, dy + 0.07, 0, 0.6, WOOD_D, skip=("-z",))
     b2(mb, -15.2, -12.4, 2.7, 5.3, 0.6, 1.8, WOOD_L, skip=("+z",))
@@ -284,7 +260,6 @@ def infield_barn(mb):
     for sx in (-15.2, -12.4):
         mb.face([(sx, 2.7, 1.8), (sx, 5.3, 1.8), (sx, 4.0, 2.5)], WOOD_G, away=(-13.8, 4.0, 2.0))
     beam(mb, (-13.8, 1.3, 0.05), (-13.8, 2.65, 0.75), 0.5, WOOD, h=0.05)
-    # a wheelbarrow by the barn's door
     b2(mb, 5.6, 6.8, 0.9, 1.7, 0.42, 0.74, STEEL_D, top=HAY_DD)
     beam(mb, (5.5, 1.0, 0.45), (7.4, 1.0, 0.72), 0.07, WOOD_D)
     beam(mb, (5.5, 1.6, 0.45), (7.4, 1.6, 0.72), 0.07, WOOD_D)
@@ -293,19 +268,15 @@ def infield_barn(mb):
     b2(mb, 7.0, 7.08, 1.55, 1.65, 0.0, 0.52, WOOD_D, skip=("-z",))
 
 
-# =================== silo island ===================
 def infield_silo(mb):
-    # The right loop's infield (tip to -X, origin the lobe's middle): the silos, the wind pump and a tractor stand in code; a
-    # corn field in the tip with a scarecrow, a pumpkin patch behind the silos, sacks, a cart.
     j = J(829)
     dk = Deck(0.0, step=0.003)
     mb.face([(p[0], p[1], 0.0) for p in F.ccw(teardrop(1))], GRASS_Y, hint=(0, 0, 1))
     for _ in range(18):
         a, r = j(0, 2 * math.pi), j(3, 13)
         dk.flat(blob(r * math.cos(a), r * math.sin(a), j(1.2, 2.8), 7, j, rot=j(0, 1)), 0.003, GRASS if j(0, 1) < 0.5 else GRASS_L)
-    dk.flat(F.octagon(4.2, 1.0, 9.0, 10, 0.2), 0.006, MUDL)     # the silos' yard
-    dk.flat(F.octagon(-5.8, -9.0, 3.4, 8), 0.006, MUD2)         # under the wind pump
-    # corn rows: soil stripes along Y, tufts on them
+    dk.flat(F.octagon(4.2, 1.0, 9.0, 10, 0.2), 0.006, MUDL)
+    dk.flat(F.octagon(-5.8, -9.0, 3.4, 8), 0.006, MUD2)
     x = -19.4  # the crossing sign stands in the tip, in front of the first row
     rows = []
     while x < -10.0:
@@ -314,7 +285,7 @@ def infield_silo(mb):
             dk.flat([(x - 0.42, -half), (x + 0.42, -half), (x + 0.42, half), (x - 0.42, half)], 0.006, SOIL)
             rows.append((x, half))
         x += 1.75
-    dk.flat(blob(11.5, 0.0, 3.8, 10, j, sx=0.8, sy=1.75), 0.006, SOIL)   # the pumpkin patch
+    dk.flat(blob(11.5, 0.0, 3.8, 10, j, sx=0.8, sy=1.75), 0.006, SOIL)
     dk.flush(mb)
     for x, half in rows:
         y = -half + 0.35
@@ -332,7 +303,6 @@ def infield_silo(mb):
         p = j(0.32, 0.55)
         revolve(mb, [(p * 0.7, 0.0), (p, p * 0.55), (p * 0.75, p * 1.05), (0.0, p * 1.15)], 7, [ORANGE, ORANGE, "#FF731A"], cx=x, cy=y)
         b2(mb, x - 0.05, x + 0.05, y - 0.05, y + 0.05, p * 1.13, p * 1.32, LEAF_D, skip=("-z",))
-    # scarecrow on the field's edge
     sx, sy = -6.5, 1.8
     b2(mb, sx - 0.07, sx + 0.07, sy - 0.07, sy + 0.07, 0, 1.36, WOOD_D, skip=("-z", "+z"))
     pprism(mb, [(sx - 0.42, sy - 0.2), (sx + 0.42, sy - 0.2), (sx + 0.42, sy + 0.2), (sx - 0.42, sy + 0.2)], 1.35, 2.45, RED, bottom=False)
@@ -343,7 +313,6 @@ def infield_silo(mb):
     cyl(mb, sx, sy, 3.0, 3.4, 0.27, 0.16, 8, WOOD_G, top=WOOD_L, bottom=False)
     for dx in (-1.18, 1.18):
         b2(mb, sx + dx - 0.12, sx + dx + 0.12, sy - 0.1, sy + 0.1, 2.08, 2.32, HAY)
-    # sacks, a cart with hay
     for dx, dy, lv in ((10.3, -9.8, 0), (11.5, -9.3, 0), (10.9, -9.5, 1)):
         b2(mb, dx - 0.5, dx + 0.5, dy - 0.32, dy + 0.32, lv * 0.46, lv * 0.46 + 0.45, "#C8B88C", top="#E2CFA3", skip=("-z",))
     cx, cy = -3.0, 12.2
@@ -356,7 +325,6 @@ def infield_silo(mb):
     beam(mb, (cx + 1.5, cy, 0.72), (cx + 3.1, cy, 0.34), 0.1, WOOD_D)
 
 
-# =================== wind pump ===================
 def mill(mb):
     # 3.96 x 3.96+ x 13.42: a farm wind pump: four splayed legs and bracing up to a platform and a head with a tail vane (to -Y);
     # the wheel (DerbyFarmEightMillRotor) turns in front of the head, on +Y, 13.06 m up.
@@ -380,10 +348,10 @@ def mill(mb):
             a, b = corners[k], corners[(k + 1) % 4]
             beam(mb, leg(a[0], a[1], zc0), leg(b[0], b[1], zc1), 0.05, WOOD)
     b2(mb, -0.72, 0.72, -0.72, 0.72, 12.0, 12.14, WOOD_D, top=WOOD_L)
-    cyl(mb, 0, 0, 12.14, 12.7, 0.22, 0.18, 8, STEEL_D, bottom=False)        # the pump rod
-    b2(mb, -0.3, 0.3, -0.55, 0.45, 12.7, 13.42, STEEL, top=STEEL_L)         # the head
-    F.cylY(mb, 0, 13.06, 0.45, 0.7, 0.1, 8, STEEL_DD, cap=STEEL_DD)         # the hub's shaft forward
-    beam(mb, (0, -0.55, 13.08), (0, -1.75, 13.08), 0.09, STEEL_D)           # the tail boom and its vane
+    cyl(mb, 0, 0, 12.14, 12.7, 0.22, 0.18, 8, STEEL_D, bottom=False)
+    b2(mb, -0.3, 0.3, -0.55, 0.45, 12.7, 13.42, STEEL, top=STEEL_L)
+    F.cylY(mb, 0, 13.06, 0.45, 0.7, 0.1, 8, STEEL_DD, cap=STEEL_DD)
+    beam(mb, (0, -0.55, 13.08), (0, -1.75, 13.08), 0.09, STEEL_D)
     b2(mb, -0.03, 0.03, -2.0, -1.75, 12.76, 13.4, RED)
     # the tail would make the part longer in -Y than the legs reach: dims are the true size (Y -2.0 .. +2.0)
     b2(mb, -0.03, 0.03, 1.8, 2.0, 0.0, 0.08, STONE_D, skip=("-z",))
@@ -397,7 +365,7 @@ def mill_rotor(mb):
         a = 2 * math.pi * k / n
         c, s = math.cos(a), math.sin(a)
         w0, w1 = 0.13, 0.42
-        tx, tz = -s, c  # across the blade
+        tx, tz = -s, c
         tw = 0.16
         col = RED if k % 3 == 0 else STEEL_L
         p = [(R0 * c - tx * w0, -tw, R0 * s - tz * w0), (R0 * c + tx * w0, tw, R0 * s + tz * w0),
@@ -414,7 +382,6 @@ def mill_rotor(mb):
     F.cylY(mb, 0, 0, -0.21, 0.21, 0.2, 8, STEEL_DD, cap=STEEL_D)
 
 
-# =================== animals and signs ===================
 def cow(mb):
     # 0.68 x 2.5 x 1.55: a dairy cow, head to +Y, white with black patches.
     b2(mb, -0.34, 0.34, -0.9, 0.7, 0.62, 1.32, CREAM, top=CREAM)
@@ -426,8 +393,8 @@ def cow(mb):
         x, y = sx * 0.22, (0.52 if sy > 0 else -0.72)
         b2(mb, x - 0.09, x + 0.09, y - 0.1, y + 0.1, 0.12, 0.62, CREAM, skip=("+z", "-z"))
         b2(mb, x - 0.1, x + 0.1, y - 0.11, y + 0.11, 0, 0.12, BLACK, skip=("-z",))
-    b2(mb, -0.12, 0.12, -0.5, -0.2, 0.44, 0.615, PINK, skip=("+z",))     # the udder
-    b2(mb, -0.17, 0.17, 0.7, 0.98, 1.0, 1.32, CREAM, skip=("-y", "+y"))   # neck
+    b2(mb, -0.12, 0.12, -0.5, -0.2, 0.44, 0.615, PINK, skip=("+z",))
+    b2(mb, -0.17, 0.17, 0.7, 0.98, 1.0, 1.32, CREAM, skip=("-y", "+y"))
     b2(mb, -0.22, 0.22, 0.98, 1.34, 1.08, 1.55, CREAM, top=CREAM)
     b2(mb, -0.2, 0.2, 1.34, 1.55, 1.1, 1.3, PINK, skip=("-y",))
     b2(mb, -0.34, -0.22, 1.08, 1.18, 1.38, 1.48, BLACK, skip=("+x",))
@@ -462,7 +429,6 @@ def sign(mb):
             mb.face([(dx - 0.2, yy, 1.24), (dx + 0.2, yy, 1.24), (dx, yy, 1.6)], RED, hint=(0, ny, 0))
 
 
-# =================== the land round it ===================
 def land(mb):
     # 900 x 900 x 46: a patchwork of fields, hedges and lanes, hills on the rim, a few far farmsteads. Flat at z 0 well past the
     # arena; props stand on it. No bottom, no collider (nobody gets there).
@@ -508,7 +474,6 @@ def land(mb):
     dk.flat(blob(-226, 186, 24, 12, j, sx=1.5), 0.03, WATER)
     dk.flat(blob(232, -202, 18, 12, j, sx=1.3), 0.03, WATER)
     dk.flush(mb)
-    # hedge rows, far farmsteads
     for x0, y0, x1, y1 in ((-280, 60, -180, 60), (-280, -60, -180, -60), (180, 60, 280, 60), (180, -60, 280, -60), (-90, 150, 90, 150), (-90, -150, 90, -150),
                             (-60, 200, -60, 280), (60, -200, 60, -280), (-240, -220, -240, -120), (250, 130, 250, 230)):
         if x0 == x1:

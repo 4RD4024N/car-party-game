@@ -4,7 +4,6 @@ OUT='/Users/barankoca/car-party-game/ArtSource/Parking/UnityExport'
 TEX='/Users/barankoca/car-party-game/Assets/_Game/Art/Parking/Textures'
 os.makedirs(OUT,exist_ok=True); os.makedirs(TEX,exist_ok=True)
 s=bpy.context.scene; dg=bpy.context.evaluated_depsgraph_get()
-# Evaluated visible meshes and text; comparison car and presentation objects excluded.
 objects=[o for o in s.objects if o.type in {'MESH','FONT','CURVE'} and o.visible_get() and not o.hide_render and not any(c.name=='Scale_Check_W124' for c in o.users_collection)]
 materials={}
 for o in objects:
@@ -12,7 +11,7 @@ for o in objects:
   if slot.material: materials[slot.material.name]=slot.material
 safe=lambda n:re.sub('[^A-Za-z0-9_-]','_',n)
 infos=[]
-# Bake linked base-color networks to reusable 10 m tiles via emission (no light/shadow baked in).
+# bake base-color networks to 10 m tiles via emission
 bake=bpy.data.scenes.new('TEMP_Parking_TextureBake'); bake.render.engine='CYCLES'; bake.cycles.samples=1
 bpy.context.window.scene=bake
 for name,m in materials.items():
@@ -39,7 +38,7 @@ def group(name,material,collision=False):
 for o in objects:
  name=o.name
  indicator=bool(re.match(r'[ABCD]_\d+_(StatusLens|DownLens)',name))
- # Never export tiny detail colliders. Static collision covers structure, columns, curbs and blockers.
+ # tiny details get no collider
  collision=(name.endswith('_Floor') or any(t in name for t in ['Perimeter','EndWall','NorthWall','UpperWall','Parapet','Facade_Pier','CentralPedestrianIsland','BackWalkway','Ramp_Block','Closed_Gate','Gate_Post','Lobby_Return','Entry_Back','Mall_Glass','EmergencyDoor_Back']) or bool(re.match(r'[ABCD]_Column(?:\.\d+)?$',name)))
  if indicator: cat='Indicator_'+name[:4]
  elif 'Exterior_Context_Below_Deck' in [c.name for c in o.users_collection]: cat='Exterior'
@@ -61,7 +60,7 @@ for g in groups.values():
  with open(OUT+'/'+g['name']+'.json','w') as f: json.dump(g,f,separators=(',',':'))
 anchors=sorted([o for o in s.objects if o.get('role')=='parking_target'],key=lambda o:o['bay_id'])
 bays=[{'id':o['bay_id'],'position':convert(o.matrix_world.translation),'into':[0,0,o['into_y']]} for o in anchors]
-# 8 starts spread between both modules, not at bay mouths; each row 7 m apart along travel.
+# 8 starts across both modules, 7 m apart per row
 starts=[{'position':[x,.65,z],'forward':[1,0,0]} for z in [-11,-57] for x in [-10,0,35,45]]
 manifest={'materials':infos,'groups':[{'name':g['name'],'bayId':g['bayId'],'collision':g['collision']} for g in groups.values()],'bays':bays,'starts':starts}
 with open(OUT+'/manifest.json','w') as f: json.dump(manifest,f,indent=2)

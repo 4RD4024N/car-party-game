@@ -11,28 +11,17 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Hırsız Polis's "Altına Hücum Kasabası" (MapPlan 3.20.3): its own map scene, Map_Cops_West, from the whole-scene
-    /// model Art/Arenas/CopsWest.fbx (ArtSource/Maps/_build/CopsWest.py) - a Wild West gold-rush town on a dusty afternoon.
-    /// <list type="bullet">
-    /// <item>The cops start at the sheriff's office on the main street, the robbers at the barn on the far side of the
-    /// river (the hideout). A river ford with deep pools each side and two mine-cart tunnels through the mesa are the only
-    /// ways between the halves.</item>
-    /// <item>The deep pools are WATER_ meshes, so the mode's Soaked takes them as it takes the city's water; the ford's
-    /// water is a look (DECO_).</item>
-    /// <item>Every field of the mode the map fills goes through <see cref="MapLinks"/> as on the city. The ground lies at
-    /// y = 0, at the city's place, so the mode's fall height (-5) stands: nothing here is under -2.5.</item>
-    /// <item>A dusty afternoon: <see cref="DriftAtmosphere"/>; <see cref="CopsWestRig"/> moves the carts and the small life.</item>
-    /// </list>
-    /// Built again by <see cref="BuildCopsWestIfOutOfDate"/> when the model changes (a stamp in the scene).
-    /// </summary>
+    /// <summary>Map_Cops_West (Altına Hücum Kasabası), built from ArtSource/Maps/_build/CopsWest.py (Art/Arenas/CopsWest.fbx)</summary>
+    // cops start at the sheriff's office, robbers at the barn (hideout) across the river; the ford and two mine-cart tunnels are the only ways between
+    // deep pools are WATER_ (the mode's Soaked); the ford's water is only a look (DECO_)
+    // ground at y = 0 at the city's place and nothing under -2.5, so fall height -5 stands
     public static partial class PrototypeBuilder
     {
         const int CopsWestVersion = 1;
         public const string CopsWestScene = "Map_Cops_West";
         const string CopsWestModel = Root + "/Art/Arenas/CopsWest.fbx";
         const string CopsWestStampPrefix = "CopsWest #";
-        // The city's place (only one of them is ever loaded): nothing of the Playground's is near it.
+        // the city's place (only one is loaded); nothing of the Playground's is near
         static readonly Vector3 CopsWestOrigin = new(700f, 0f, 0f);
 
         static string CopsWestScenePath => $"{MapsFolder}/{CopsWestScene}.unity";
@@ -44,7 +33,6 @@ namespace CarParty.EditorTools
             return Hash128.Compute(System.Convert.ToBase64String(md5.ComputeHash(bytes)) + "|v" + CopsWestVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another version of it.</summary>
         public static bool CopsWestMapOutOfDate()
         {
             if (!File.Exists(CopsWestModel)) return false;
@@ -52,7 +40,6 @@ namespace CarParty.EditorTools
                    || !File.ReadAllText(CopsWestScenePath).Contains("m_Name: " + CopsWestStampPrefix + CopsWestStamp());
         }
 
-        /// <summary>The upkeep: Map_Cops_West built again if its model changed, and the mode told about it (the open scenes kept).</summary>
         public static void BuildCopsWestIfOutOfDate()
         {
             bool build = CopsWestMapOutOfDate();
@@ -86,13 +73,11 @@ namespace CarParty.EditorTools
             new GameObject(CopsWestStampPrefix + CopsWestStamp());
             var top = root.transform;
 
-            // ---- the markers
             var cops = FindAllPrefixed(top, "MK_SPAWN_COP_");
             var robbers = FindAllPrefixed(top, "MK_SPAWN_ROBBER_");
             var lootPoints = FindAllPrefixed(top, "MK_LOOT_");
             var respawns = FindAllPrefixed(top, "MK_RESPAWN_");
 
-            // ---- the gold bags and the drop-off zones, as on the city (see AddCopsAndRobbers)
             var lootBeam = CreateFxMaterial("LootBeam", additive: true, SoftParticleTexture());
             lootBeam.SetColor("_BaseColor", new Color(1f, 0.75f, 0.2f, 0.35f));
             var zoneGlow = CreateFxMaterial("DropZoneGlow", additive: true, SoftParticleTexture());
@@ -114,8 +99,7 @@ namespace CarParty.EditorTools
                 bags.Add(bag);
             }
 
-            // A zone's radius is its marker's scale (CopsAndRobbersMode.DropRadius): scale * 0.5 + 1. The radii are where
-            // the model's MK_RADIUS_ empties stand, so the numbers live in one place (CopsWest.py).
+            // zone radius = marker scale * 0.5 + 1 (CopsAndRobbersMode.DropRadius), read from the model's MK_RADIUS_ empties (CopsWest.py)
             var zoneMarkers = new List<Object>();
             var zoneLooks = new List<Object>();
             void AddZone(string marker, string radiusMarker)
@@ -144,11 +128,10 @@ namespace CarParty.EditorTools
                 look.SetActive(false);
                 zoneLooks.Add(look);
             }
-            AddZone("MK_HIDEOUT", "MK_RADIUS_HIDEOUT"); // the robbers' base: the mode finds it by its nearness to their spawns
+            AddZone("MK_HIDEOUT", "MK_RADIUS_HIDEOUT"); // the mode finds it by nearness to the robbers' spawns
             foreach (var escape in FindAllPrefixed(top, "MK_ESCAPE_"))
                 AddZone(escape.name, "MK_RADIUS_ESCAPE_" + escape.name.Substring("MK_ESCAPE_".Length));
 
-            // ---- the see-through water
             var water = CopsWestSeeThrough("Water", new Color(0.82f, 1f, 0.92f, 0.72f), 0.9f);
             var fordWater = CopsWestSeeThrough("FordWater", new Color(0.9f, 1f, 0.95f, 0.45f), 0.9f);
             foreach (var r in top.GetComponentsInChildren<Renderer>(true))
@@ -170,14 +153,12 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // ---- the lamps: real lights in the dark of the tunnels, and the camp fire
             var lights = new List<Light>();
             foreach (var mark in FindAllPrefixed(top, "MK_LAMP_"))
                 lights.Add(CopsWestLight(mark, new Color(1f, 0.74f, 0.4f), 3.2f, 15f));
             var fireMark = FindPrefixed(top, "MK_LIGHT_Fire");
             if (fireMark) lights.Add(CopsWestLight(fireMark, new Color(1f, 0.55f, 0.2f), 2.2f, 11f));
 
-            // ---- what moves
             var rig = root.AddComponent<CopsWestRig>();
             var carts = new List<CopsWestRig.Cart>();
             foreach (var cart in FindAllPrefixed(top, "MOV_CopsWestCart_"))
@@ -190,7 +171,7 @@ namespace CarParty.EditorTools
                     Debug.LogError($"[CarParty] {CopsWestModel}: no run for {cart.name}.");
                     continue;
                 }
-                cart.gameObject.AddComponent<BoxCollider>(); // sized to the mesh
+                cart.gameObject.AddComponent<BoxCollider>();
                 var body = cart.gameObject.AddComponent<Rigidbody>();
                 body.isKinematic = true;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -248,7 +229,6 @@ namespace CarParty.EditorTools
             rig.Configure(carts.ToArray(), phases, spinners.ToArray(), drifts.ToArray(), lights.ToArray(), FindAllPrefixed(top, "MOV_CopsWestFlame"));
             EditorUtility.SetDirty(rig);
 
-            // ---- the street's dust, the smoke of the forge and the engine
             var dust = CreateFxMaterial("CopsWestDust", additive: false, SoftParticleTexture());
             dust.SetColor("_BaseColor", new Color(0.9f, 0.76f, 0.56f, 0.22f));
             var smoke = CreateFxMaterial("CopsWestSmoke", additive: false, SoftParticleTexture());
@@ -259,15 +239,13 @@ namespace CarParty.EditorTools
             CopsWestDust(FindPrefixed(top, "MK_DUST_North"), new Vector3(190f, 2f, 50f), dust);
             foreach (var mark in FindAllPrefixed(top, "MK_SMOKE_")) CopsWestSmoke(mark, smoke);
 
-            // ---- the invisible shell round the canyon walls, and a lid (no ramp here, but a car can be shoved)
+            // invisible shell round the canyon walls and a lid (a car can be shoved)
             CopsWestShell();
 
-            // ---- a dusty afternoon: a low warm sun from the west, tan haze, a pale gold sky
             root.AddComponent<DriftAtmosphere>().Within(600f).ClearToSky().Configure(new Vector3(29f, 118f, 0f), new Color(1f, 0.82f, 0.58f), 1.65f,
                 new Color(0.86f, 0.71f, 0.52f), 0.0031f, new Color(0.84f, 0.74f, 0.58f),
                 new Color(0.82f, 0.74f, 0.62f), new Color(0.98f, 0.8f, 0.58f), new Color(0.52f, 0.38f, 0.24f), 1.05f);
 
-            // ---- the map's links into the Playground's mode, as Map_City has them
             var mixed = new List<Object>();
             for (int i = 0; i < 4; i++)
             {
@@ -310,7 +288,6 @@ namespace CarParty.EditorTools
             return light;
         }
 
-        // Soft motes hanging in the air, drifting with the wind.
         static void CopsWestDust(Transform at, Vector3 size, Material material)
         {
             if (!at) return;
@@ -405,7 +382,6 @@ namespace CarParty.EditorTools
             Side("Lid", new Vector3(0f, 28f, 0f), new Vector3(2f * halfX, 6f, 2f * halfZ));
         }
 
-        /// <summary>The palette, see-through (URP Lit, alpha blended): the river.</summary>
         static Material CopsWestSeeThrough(string name, Color tint, float smoothness)
         {
             string path = $"{Root}/Art/Arenas/CopsWest_{name}.mat";
@@ -437,10 +413,7 @@ namespace CarParty.EditorTools
             EditorBuildSettings.scenes.Any(b => b.path == CopsWestScenePath && b.enabled)
             && (!File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + CopsWestScene));
 
-        /// <summary>
-        /// The mode plays the town too: the map goes on CopsAndRobbersMode's mapScenes (its single mapScene, the city,
-        /// first in the list) and into the build. Whatever other maps the list has stay.
-        /// </summary>
+        // adds the town to CopsAndRobbersMode.mapScenes (city first) and the build; other maps stay
         public static void RegisterCopsWest()
         {
             if (!File.Exists(CopsWestScenePath) || CopsWestRegistered()) return;

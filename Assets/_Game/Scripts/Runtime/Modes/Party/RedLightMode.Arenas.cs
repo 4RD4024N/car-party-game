@@ -4,14 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The red light's four arenas, the same rules on each: the playground (the straight strip, pink walls, hay bales),
-    /// Lale Bahçeleri (an S over a canal, a windmill for a watcher, see the .RedLightTulip part), Şantiye (a zigzag up
-    /// onto a scaffold deck under swinging loads, the .RedLightSiteDeck part) and Gece Müzesi (three parallel corridors
-    /// between checkpoint halls, the .RedLightMuseum part). Progress is measured along each arena's own route, not along
-    /// z, and on every one the quarter lines (the museum's halls) are checkpoints: a car caught on red goes back to the
-    /// last one it passed.
-    /// </summary>
+    /// <summary>Red light's four arenas, same rules: playground strip, Lale Bahçeleri (.RedLightTulip), Şantiye (.RedLightSiteDeck), Gece Müzesi (.RedLightMuseum). Progress follows each arena's route; quarter lines (museum halls) are checkpoints</summary>
     public partial class RedLightMode
     {
         const int Arenas = 4;
@@ -24,7 +17,6 @@ namespace CarParty.Modes
         [Tooltip("Always this arena (0 playground, 1 tulip gardens, 2 building site, 3 night museum), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        /// <summary>Host, before a round: another arena than last time.</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -45,16 +37,13 @@ namespace CarParty.Modes
             }
         }
 
-        // The museum's corridors want the map of the arena; the strip has always had one round its start. The S and the
-        // zigzag steer along their own route themselves (a grid round their start would pull a bot past it back to its edge,
-        // and the zigzag's deck stands over a floor the grid would take for the road).
+        // museum corridors need the arena map; the S and zigzag steer along their own route (a grid would pull bots back to the edge)
         public override bool BotsUseGrid => Arena is PlaygroundArena or MuseumArena;
 
         public override Bounds BotArea => Arena == MuseumArena ? MuseumRoute.BotArea : base.BotArea;
 
-        // ================= Progress along the arena's route =================
 
-        // Metres on from the start line: below 0 at the starts, past the mode's length over the finish.
+        // metres from the start line: below 0 at the starts, past the mode's length over the finish
         float RouteAlong(Vector3 position) => Arena switch
         {
             TulipArena => TulipAlong(position) + HalfLength,
@@ -62,7 +51,6 @@ namespace CarParty.Modes
             _ => position.z - center.z + HalfLength,
         };
 
-        // Off the road for good: fallen, or somewhere no driving can bring a car.
         bool OffRoute(Vector3 position) => Arena switch
         {
             TulipArena => TulipOut(position),
@@ -78,7 +66,6 @@ namespace CarParty.Modes
         int RouteCheckpoint(NetworkPlayer p) => Arena == MuseumArena ? MuseumCheckpoint(p)
             : Mathf.Clamp(Mathf.FloorToInt(RouteAlong(p.transform.position) / (length / 4f)), 0, 3);
 
-        // Back to checkpoint number quarter (1..3), never the start.
         void PutAtCheckpoint(NetworkPlayer p, int quarter)
         {
             switch (Arena)
@@ -101,9 +88,8 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The strip's parts =================
 
-        // The quarter lines are checkpoints: a chequered flag on a post at each wall, so they read as more than paint.
+        // quarter lines are checkpoints: a chequered flag on a post at each wall
         void Checkpoints()
         {
             for (int q = 1; q < 4; q++)

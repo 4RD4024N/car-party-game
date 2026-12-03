@@ -5,10 +5,8 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// What the track is made of at any point, without textures or extra colliders: the generator bakes each sample's frame
-    /// and band widths in here, and a query finds the nearest sample (a horizontal grid narrows the search; height picks the
-    /// right level where the road crosses itself), measures the point's sideways offset from the centre line and reads off
-    /// the band at that offset. Saved with the scene, so it works in play mode and in builds.
+    /// Band lookup for any point on the track: baked sample frames and widths, nearest-sample query through a grid.
+    /// Saved with the scene, so it works in play mode and builds.
     /// </summary>
     [DisallowMultipleComponent]
     public class TrackSurfaceMap : MonoBehaviour
@@ -47,10 +45,7 @@ namespace CarParty.TrackGen
             grid = null;
         }
 
-        /// <summary>
-        /// The band under <paramref name="worldPoint"/>, its sideways offset from the centre line (m, + right) and the nearest
-        /// sample. <see cref="BandType.None"/> (and false) off the track or past its barriers.
-        /// </summary>
+        /// <summary>Band under a world point, its offset from the centre line (m, + right) and nearest sample; false off the track or past the barriers.</summary>
         public bool TryGetBand(Vector3 worldPoint, out BandType band, out float lateral, out int sample)
         {
             band = BandType.None;
@@ -69,7 +64,7 @@ namespace CarParty.TrackGen
                 if (!grid.TryGetValue(new Vector2Int(cell.x + dx, cell.y + dz), out var list)) continue;
                 foreach (int i in list)
                 {
-                    // Horizontal distance, with height weighed in strongly so the right level of a crossing wins.
+                    // height weighs heavily so the right level of a crossing wins
                     Vector3 d = p - positions[i];
                     float score = d.x * d.x + d.z * d.z + 25f * d.y * d.y;
                     if (score < best)
@@ -86,7 +81,6 @@ namespace CarParty.TrackGen
             return band != BandType.None;
         }
 
-        /// <summary>The band at a sideways offset from the centre line at a sample.</summary>
         public BandType BandAt(int sample, float lateral)
         {
             bool right = lateral >= 0f;
@@ -118,11 +112,7 @@ namespace CarParty.TrackGen
         static Vector2Int Cell(Vector3 p) => new(Mathf.FloorToInt(p.x / CellSize), Mathf.FloorToInt(p.z / CellSize));
     }
 
-    /// <summary>
-    /// A step that runs after the generator has built the track: put one on the generator's GameObject and it is called with
-    /// the result and the road chunks. How systems outside the generator (the game's surface physics, say) hook in without
-    /// the generator knowing about them.
-    /// </summary>
+    /// <summary>Runs after each build when put on the generator's GameObject; how outside systems hook in.</summary>
     public interface ITrackBuildStep
     {
         void OnTrackBuilt(TrackGenerator generator, TrackBuildResult result, IReadOnlyList<GameObject> roadChunks);

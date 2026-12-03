@@ -3,10 +3,7 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// The ice fjord's life (Map_Football_Fjord), looks only and nothing networked (timed on the server clock, so every
-    /// machine sees much the same): snow falling over the rink, the icebreaker's funnel smoking and its searchlight
-    /// sweeping to and fro across the ice, its radar turning, smoke from the village's chimneys, penguins waddling in
-    /// a file round the outside of the boards, and the aurora's curtains slowly brightening and fading.
+    /// The ice fjord's life (Map_Football_Fjord), looks only, timed on the server clock: snow, icebreaker smoke, searchlight and radar, chimneys, penguins, aurora.
     /// </summary>
     public class FootballIceAmbience : MonoBehaviour
     {
@@ -76,8 +73,6 @@ namespace CarParty.Fx
             Aurora(t);
         }
 
-        // ================= Penguins =================
-
         float Perimeter
         {
             get
@@ -133,7 +128,6 @@ namespace CarParty.Fx
             {
                 var p = penguins[i];
                 if (!p) continue;
-                // A little stop now and then (each its own beat), then on again.
                 float pace = waddleSpeed * (0.75f + 0.25f * Mathf.Sin(t * 0.21f + i));
                 float s = penguinAt[i] + t * pace;
                 var (point, along) = PathAt(s);
@@ -145,8 +139,6 @@ namespace CarParty.Fx
             }
         }
 
-        // ================= Aurora =================
-
         void Aurora(float t)
         {
             if (aurora.Length == 0) return;
@@ -155,15 +147,12 @@ namespace CarParty.Fx
             {
                 var r = aurora[i];
                 if (!r) continue;
-                // The morning is coming: the curtains glow up and fade away again, slowly, each on its own beat.
                 float glow = 0.35f + 0.3f * Mathf.Sin(t * 0.09f + i * 2.1f) + 0.1f * Mathf.Sin(t * 0.37f + i);
                 r.GetPropertyBlock(block);
                 block.SetColor(BaseColorId, new Color(1f, 1f, 1f, Mathf.Clamp01(glow)));
                 r.SetPropertyBlock(block);
             }
         }
-
-        // ================= Smoke =================
 
         static void Smoke(Transform at, float scale, Color dark, Color light, float rate)
         {
@@ -198,7 +187,6 @@ namespace CarParty.Fx
             shape.rotation = new Vector3(-90f, 0f, 0f);
             var emission = ps.emission;
             emission.rateOverTime = rate;
-            // The morning breeze down the fjord bends the plume over.
             var velocity = ps.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;

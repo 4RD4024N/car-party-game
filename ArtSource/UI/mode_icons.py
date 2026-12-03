@@ -1,11 +1,8 @@
-"""Draws the mini games' logos (the room's mode list, the vote, the round card, the stats): one 256 px PNG per GameMode
-class. The look is the HUD's, not a phone's: a flat, slanted plate in the mode's colour (the same colours as
-ModeCard.LookOf), a flat symbol on it in white or ink (whichever reads on that colour), no gloss, no rounded app tile;
-any lettering in the project's Barlow Condensed ExtraBold Italic. Drawn four times larger and scaled down.
+"""Draws one 256 px logo per GameMode class: a flat slanted plate in the mode colour with a flat symbol on it. Drawn at 4x.
 
-    python ArtSource/UI/mode_icons.py            (from the project folder)
+    python ArtSource/UI/mode_icons.py
 
-Writes Assets/_Game/UI/Resources/ModeIcons/<ModeClass>.png (GameUI, VotePanel and ModeCard load them by class name).
+Writes Assets/_Game/UI/Resources/ModeIcons/<ModeClass>.png.
 """
 import math
 import os
@@ -13,13 +10,13 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 SIZE = 256
-SS = 4                      # supersampling
-S = SIZE * SS               # drawing canvas
+SS = 4
+S = SIZE * SS
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'Assets', '_Game', 'UI', 'Resources', 'ModeIcons')
 FONT = os.path.join(HERE, '..', '..', 'Assets', '_Game', 'UI', 'Fonts', 'BarlowCondensed-ExtraBoldItalic.ttf')
 
-# The modes' colours: keep in step with ModeCard.LookOf.
+# keep in step with ModeCard.LookOf
 ACCENTS = {
     'RaceMode': 'FFC72C', 'StuntRaceMode': 'FF8A1F', 'CombatRaceMode': 'E63B2E', 'DerbyMode': 'A65A2E',
     'SumoMode': 'D94F70', 'KingCarMode': 'B5179E', 'DriftMode': 'FF7BC5', 'BombMode': '8E5BD9',
@@ -28,7 +25,6 @@ ACCENTS = {
     'FootballMode': '3DBE5A', 'RedLightMode': 'A4DE3A', 'MineRaceMode': 'B9A44C', 'LabyrinthMode': 'C9A27E',
     'NumberFloorMode': 'FFB4A2', 'DynoMode': 'C3CBD3', 'CaptureTheFlagMode': 'F6F1E3', 'ParkingMode': '1E9BD7',
 }
-# Night themes sit on a dark plate of their colour (their symbols need the dark).
 DARK_PLATE = {'NightHuntMode', 'TronMode'}
 
 PAPER = (255, 255, 255, 255)
@@ -38,9 +34,9 @@ BLUE = (47, 123, 234, 255)
 YELLOW = (255, 199, 44, 255)
 GREEN = (61, 190, 90, 255)
 ORANGE = (255, 138, 31, 255)
-NAVY = (18, 34, 92, 255)   # the siren's blue half, dark enough to read on the blue plate
+NAVY = (18, 34, 92, 255)
 
-# Set per logo (see draw_all): the plate's colour, and the symbol's main and second colours on it.
+# set per logo in draw_all
 ACC = CHARCOAL
 WHITE = PAPER
 INK = CHARCOAL
@@ -58,7 +54,6 @@ def luminance(c):
 
 
 def u(v):
-    """Units of a 100-wide icon to canvas pixels."""
     return v * S / 100.0
 
 
@@ -66,7 +61,6 @@ def P(*xy):
     return [u(v) for v in xy]
 
 
-# The plate: a parallelogram leaning forward like the HUD's strips and the italic type.
 PLATE = (14, 4, 98, 4, 86, 96, 2, 96)
 
 
@@ -74,7 +68,7 @@ def tile(_color=None, _light=None):
     img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.polygon(P(*PLATE), fill=ACC)
-    # A thin darker foot along the bottom: weight, not gloss.
+    # darker foot: weight, not gloss
     foot = tuple(int(v * 0.72) for v in ACC[:3]) + (255,)
     d.polygon(P(3.04, 91, 86.65, 91, 86, 96, 2, 96), fill=foot)
     return img, d
@@ -87,7 +81,7 @@ def plate_mask():
 
 
 def soft(img, draw):
-    """Semi-transparent shapes, blended over the icon (ImageDraw alone would replace the pixels under them)."""
+    """Semi-transparent shapes blended over the icon (ImageDraw alone replaces pixels)."""
     layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     draw(ImageDraw.Draw(layer))
     img.alpha_composite(layer)
@@ -95,19 +89,18 @@ def soft(img, draw):
 
 def save(img, name):
     os.makedirs(OUT, exist_ok=True)
-    # Nothing outside the plate (symbols that reach past its slanted edge are cut to it).
+    # clip to the slanted plate
     alpha = Image.composite(img.split()[3], Image.new('L', (S, S), 0), plate_mask())
     img.putalpha(alpha)
     img.resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, name + '.png'))
 
 
 def car(d, cx, cy, angle, length, color=None, window=None):
-    """A car seen from above, nose toward angle (degrees, 0 = up)."""
     color = WHITE if color is None else color
     window = INK if window is None else window
     a = math.radians(angle)
-    fx, fy = math.sin(a), -math.cos(a)        # forward
-    rx, ry = -fy, fx                          # right
+    fx, fy = math.sin(a), -math.cos(a)
+    rx, ry = -fy, fx
     w = length * 0.55
 
     def at(f, r):
@@ -124,7 +117,6 @@ def text(d, xy, value, size, fill, anchor='mm'):
     d.text((u(xy[0]), u(xy[1])), value, font=ImageFont.truetype(FONT, int(u(size))), fill=fill, anchor=anchor)
 
 
-# ---------------------------------------------------------------- the logos
 
 def race():
     img, d = tile()
@@ -141,7 +133,6 @@ def race():
 
 def combat_race():
     img, d = tile()
-    # A rocket climbing to the right, its flame behind.
     d.polygon(P(18, 82, 30, 60, 40, 70), fill=YELLOW)
     d.polygon(P(22, 78, 31, 66, 36, 71), fill=ORANGE)
     body = P(34, 66, 64, 36, 76, 24, 84, 16, 80, 30, 70, 46, 40, 72)
@@ -159,7 +150,7 @@ def sumo():
     soft(img, lambda o: o.ellipse(P(22, 22, 78, 78), fill=(255, 255, 255, 60)))
     car(d, 36, 54, 90, 26, WHITE)
     car(d, 64, 46, 270, 26, INK, WHITE)
-    for k in range(3):     # the shove between them
+    for k in range(3):
         d.line(P(47 + k * 3, 40, 53 + k * 3, 60), fill=YELLOW, width=int(u(2.5)))
     save(img, 'SumoMode')
 
@@ -203,7 +194,6 @@ def football():
         x, y = cx + math.cos(a) * 29, cy + math.sin(a) * 29
         d.polygon(pent(x, y, 9, a + math.pi), fill=CHARCOAL)
         d.line(P(cx + math.cos(a) * 12, cy + math.sin(a) * 12, x - math.cos(a) * 6, y - math.sin(a) * 6), fill=CHARCOAL, width=int(u(2.5)))
-    # Cut the patches at the ball's edge.
     mask = Image.new('L', (S, S), 0)
     ImageDraw.Draw(mask).ellipse(P(16, 16, 84, 84), fill=255)
     base, _ = tile()
@@ -214,7 +204,6 @@ def football():
 
 def cops():
     img, d = tile()
-    # A siren: red and blue halves, rays out of it.
     d.pieslice(P(26, 22, 74, 70), 180, 270, fill=RED)
     d.pieslice(P(26, 22, 74, 70), 270, 360, fill=NAVY)
     d.rectangle(P(26, 46, 74, 50), fill=WHITE)
@@ -225,7 +214,6 @@ def cops():
             x0, y0 = 50 + k * math.cos(r) * 30, 46 - math.sin(r) * 30
             x1, y1 = 50 + k * math.cos(r) * 42, 46 - math.sin(r) * 42
             d.line(P(x0, y0, x1, y1), fill=color, width=int(u(4)))
-    # A money bag beside it.
     d.ellipse(P(58, 68, 82, 92), fill=YELLOW)
     d.polygon(P(64, 70, 76, 70, 72, 64, 68, 64), fill=YELLOW)
     text(d, (70, 81), '$', 16, INK)
@@ -234,7 +222,6 @@ def cops():
 
 def flags():
     img, d = tile()
-    # Two flags crossed: Kırmızı's leaning right, Mavi's left.
     soft(img, lambda o: o.ellipse(P(18, 82, 82, 94), fill=(0, 0, 0, 60)))
     d.line(P(24, 88, 64, 16), fill=WHITE, width=int(u(5)))
     d.polygon(P(63, 17, 92, 26, 57, 38), fill=RED)
@@ -274,8 +261,8 @@ def labyrinth():
         d.line(P(x0, y0, x1, y1), fill=WHITE, width=w)
         for x, y in ((x0, y0), (x1, y1)):
             d.ellipse(P(x - 2.5, y - 2.5, x + 2.5, y + 2.5), fill=WHITE)
-    d.polygon(P(74, 92, 84, 77, 94, 92), fill=GREEN)     # the way out
-    d.ellipse(P(47, 47, 53, 53), fill=YELLOW)           # you
+    d.polygon(P(74, 92, 84, 77, 94, 92), fill=GREEN)
+    d.ellipse(P(47, 47, 53, 53), fill=YELLOW)
     save(img, 'LabyrinthMode')
 
 
@@ -296,12 +283,11 @@ def spleef():
             x, y = 14 + c * 25, 14 + r * 25
             if (r, c) == (2, 1):
                 continue
-            if (r, c) == (1, 2):      # cracked
+            if (r, c) == (1, 2):
                 soft(img, lambda o, x=x, y=y: o.rounded_rectangle(P(x, y, x + 22, y + 22), radius=u(3), fill=WHITE[:3] + (120,)))
                 d.line(P(x + 4, y + 3, x + 11, y + 12, x + 8, y + 19), fill=INK, width=int(u(1.8)))
                 continue
             d.rounded_rectangle(P(x, y, x + 22, y + 22), radius=u(3), fill=WHITE)
-    # The missing tile, falling (tilted, smaller, lower).
     soft(img, lambda o: o.polygon(P(43, 80, 58, 76, 62, 90, 47, 95), fill=WHITE[:3] + (120,)))
     for k in range(3):
         d.line(P(42 + k * 8, 66, 42 + k * 8, 72), fill=WHITE, width=int(u(2)))
@@ -323,7 +309,6 @@ def stunt():
 
 def night_hunt():
     img, d = tile()
-    # A headlight cone from the lower left, fog bands across, two red eyes in the dark beyond.
     soft(img, lambda o: o.polygon(P(16, 84, 74, 30, 94, 62), fill=(255, 245, 200, 60)))
     soft(img, lambda o: o.polygon(P(16, 84, 70, 40, 86, 60), fill=(255, 245, 200, 50)))
     for y, a in ((34, 40), (52, 55), (70, 40)):
@@ -338,7 +323,6 @@ def night_hunt():
 
 def paint():
     img, d = tile()
-    # Splats of four paints and a car leaving a stripe of its own.
     for (x, y, r, c) in ((30, 30, 17, RED), (72, 28, 14, BLUE), (26, 74, 13, YELLOW), (74, 72, 18, GREEN)):
         d.ellipse(P(x - r, y - r, x + r, y + r), fill=c)
         for k in range(6):
@@ -363,7 +347,6 @@ def red_light():
 
 def drift():
     img, d = tile()
-    # Smoke behind, tyre marks curving round, the car sideways.
     for k, (x, y, r) in enumerate(((22, 70, 14), (34, 80, 11), (14, 54, 9))):
         soft(img, lambda o, x=x, y=y, r=r: o.ellipse(P(x - r, y - r, x + r, y + r), fill=(255, 255, 255, 150)))
     d.arc(P(18, 18, 98, 98), start=150, end=260, fill=INK, width=int(u(4)))
@@ -453,7 +436,7 @@ def draw_all():
         name = NAMES[draw.__name__]
         accent = rgb(ACCENTS[name])
         ACC = tuple(int(v * 0.22) for v in accent[:3]) + (255,) if name in DARK_PLATE else accent
-        # White or ink, whichever reads better on the plate (white, unless ink reads clearly better).
+        # white unless ink reads clearly better
         lum = luminance(ACC)
         on_white = 1.05 / (lum + 0.05)
         on_ink = (lum + 0.05) / (luminance(CHARCOAL) + 0.05)

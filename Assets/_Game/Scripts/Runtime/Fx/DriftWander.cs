@@ -30,7 +30,7 @@ namespace CarParty.Fx
         Vector3 Spot(int i, float t)
         {
             float seed = i * 3.7f;
-            // A slow random walk: noise in time, eased so it lingers (grazing) between ambles.
+            // slow random walk, eased so it lingers between ambles
             float u = t * pace + seed;
             float ease = Mathf.Floor(u) + Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - Mathf.Floor(u) - 0.6f) / 0.4f));
             return new Vector3((Mathf.PerlinNoise(seed, ease * 0.7f) - 0.5f) * 2f * radius, 0f, (Mathf.PerlinNoise(ease * 0.7f, seed + 11f) - 0.5f) * 2f * radius);
@@ -44,7 +44,6 @@ namespace CarParty.Fx
             {
                 Vector3 p = Spot(i, t), ahead = Spot(i, t + 0.5f);
                 Vector3 move = ahead - p;
-                // The ground under it (the terrain), once in a while.
                 if (Time.frameCount % 20 == i % 20)
                 {
                     Vector3 world = transform.TransformPoint(p + Vector3.up * 40f);

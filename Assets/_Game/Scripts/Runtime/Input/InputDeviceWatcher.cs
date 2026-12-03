@@ -3,12 +3,11 @@ using CarParty.Networking;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.DualShock;
-using UnityEngine.InputSystem.Utilities; // IObservable.Call (onAnyButtonPress)
+using UnityEngine.InputSystem.Utilities;
 
 // Not CarParty.Input: a namespace by that name would hide UnityEngine.Input from every CarParty.* file.
 namespace CarParty.Controls
 {
-    /// <summary>The set of key labels / button glyphs the HUD draws (UI_HUD_PLAN 12).</summary>
     public enum InputScheme
     {
         Keyboard,
@@ -17,16 +16,11 @@ namespace CarParty.Controls
         SteamDeck,
     }
 
-    /// <summary>
-    /// Which device the player used last: a key or a mouse button → keyboard; a pad's button or a stick pushed →
-    /// that pad's family (Steam Deck when the game runs on one). <see cref="Changed"/> fires on a switch, and every
-    /// key hint redraws itself (see InputGlyphs, GlyphText).
-    /// </summary>
+    /// <summary>Tracks which device was used last (key/mouse = keyboard, pad input = that pad's family) and raises <see cref="Changed"/>.</summary>
     public static class InputDeviceWatcher
     {
         public static InputScheme Current { get; private set; } = InputScheme.Keyboard;
 
-        /// <summary>Raised when <see cref="Current"/> changes.</summary>
         public static event Action Changed;
 
         static IDisposable anyButton;
@@ -38,7 +32,7 @@ namespace CarParty.Controls
             get
             {
                 if (onSteamDeck.HasValue) return onSteamDeck.Value;
-                if (!SteamBootstrap.IsReady) return false; // asked again once Steam is up
+                if (!SteamBootstrap.IsReady) return false;
                 try
                 {
                     onSteamDeck = Steamworks.SteamUtils.IsSteamRunningOnSteamDeck();
@@ -51,7 +45,6 @@ namespace CarParty.Controls
             }
         }
 
-        /// <summary>The scheme a device is drawn with.</summary>
         public static InputScheme SchemeOf(InputDevice device)
         {
             if (device is Gamepad)
@@ -65,7 +58,6 @@ namespace CarParty.Controls
             return InputScheme.Keyboard;
         }
 
-        /// <summary>Switches to <paramref name="scheme"/> (tests, a settings override).</summary>
         public static void Use(InputScheme scheme)
         {
             if (scheme == Current) return;
@@ -92,11 +84,10 @@ namespace CarParty.Controls
                 if (control?.device != null) Use(SchemeOf(control.device));
             });
             InputSystem.onAfterUpdate += Poll;
-            // A pad already in hand and no keyboard (the Deck): start on the pad's glyphs.
             if (Gamepad.current != null && Keyboard.current == null) Use(SchemeOf(Gamepad.current));
         }
 
-        // Sticks and the mouse are not buttons: a stick pushed well over, or the mouse moved a fair way, counts too.
+        // sticks and the mouse are not buttons: a big enough push or move counts too
         static void Poll()
         {
             var pad = Gamepad.current;

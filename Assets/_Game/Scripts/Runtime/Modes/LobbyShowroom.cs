@@ -7,17 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The lobby's showroom (Map_Lobby, Car Party Motors): drive onto the glowing pad at its door and your car is taken
-    /// in onto your own platform - the garage panel opens and the camera circles the car while you pick it and its
-    /// paint (the look changes for everyone, live, on the platform). Closing the panel, opening another tab of it or
-    /// hiding it takes you back out onto the street.
-    /// <para>
-    /// Only the local player's own car, and only in the room (not in a match): the car's owner may move it, so it all
-    /// happens on this machine; the others just see the car sitting on its platform. A match starting, or the reset
-    /// key putting the car back at its spawn, ends the visit by itself.
-    /// </para>
-    /// </summary>
+    /// <summary>Lobby showroom: drive onto the pad and your car moves onto its platform while the garage panel is open; local only, a match start or reset ends the visit</summary>
     public class LobbyShowroom : MonoBehaviour
     {
         [SerializeField] Transform entry;
@@ -26,21 +16,17 @@ namespace CarParty.Modes
         [SerializeField] Transform[] slots = Array.Empty<Transform>();
         [SerializeField] TextMesh label;
 
-        const float LeaveCooldown = 2.5f;       // out of the door: not straight back in
-        const float SlotDrift = 5f;             // the car this far off its platform: it was put somewhere else
+        const float LeaveCooldown = 2.5f;
+        const float SlotDrift = 5f;
 
-        /// <summary>The showroom of the lobby loaded now (none outside the room).</summary>
         public static LobbyShowroom Current { get; private set; }
-        /// <summary>The local player's car is on its platform, picking.</summary>
         public static bool LocalInside => Current && Current.inside;
-        /// <summary>The local car was taken in / came out (the UI opens / closes the garage).</summary>
         public static event Action Entered, Left;
 
         bool inside;
         int slotIndex;
         float enterAllowedAt;
 
-        /// <summary>The platform the local car stands on (the camera circles it).</summary>
         public Transform LocalSlot => slots.Length > 0 ? slots[slotIndex] : null;
 
         public void Configure(Transform entryPad, float radius, Transform way, Transform[] platforms, TextMesh entryLabel)
@@ -86,7 +72,7 @@ namespace CarParty.Modes
             bool inRoom = gm && gm.State == GameState.Lobby;
             if (inside)
             {
-                // A match began (the cars go to its map) or the car was put back at its spawn: the visit is over.
+                // match began or the car was put back at its spawn: visit over
                 if (!inRoom || (player.transform.position - slots[slotIndex].position).sqrMagnitude > SlotDrift * SlotDrift)
                 {
                     inside = false;
@@ -113,7 +99,6 @@ namespace CarParty.Modes
             Entered?.Invoke();
         }
 
-        /// <summary>Out of the showroom onto the street (the garage panel closed).</summary>
         public void Leave()
         {
             if (!inside) return;
@@ -122,7 +107,6 @@ namespace CarParty.Modes
             var player = NetworkPlayer.Local;
             if (player)
             {
-                // Side by side on the way out, should two come out at once.
                 var at = exit.position + exit.right * ((slotIndex % 2) * 3.2f) - exit.forward * ((slotIndex / 2) % 2 * 5.5f);
                 player.Teleport(at + Vector3.up * 0.3f, exit.rotation, freshStart: true);
                 RestoreInput(player);

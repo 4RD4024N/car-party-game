@@ -1,31 +1,8 @@
-"""
-Tail lamp units with real depth for the cars built with carskin.py (runs inside Blender with carparts / carskin /
-carheadlamps). What carheadlamps.py builds for the nose, turned round for the tail: a real opening in the skin, an
-outer lens seated on its edge, a closed housing behind it, light sources standing in it and looking rearward, the
-LampRig shells (Brake_L/R, TurnRear_L/R, Reverse_L/R) a few millimetres before the faces that light up.
+"""Tail lamp units with real depth for carskin cars (runs inside Blender).
 
-  Unit(side, outline, lens=..., ...)    a carheadlamps.Unit for the car's LEFT tail lamp (the right one is its mirror):
-                                        the outline drawn on the tail / round the corner into the flank, in the side
-                                        patch's (u, z). lens: "GlassLampTail" (red, clear: the sources show through),
-                                        "GlassLampSmoke" (dark tinted), "GlassLamp" (clear, a reverse lamp's own pane)
-    .regions()                          the skin's part (as carheadlamps.Unit)
-    .bar(path, ...)                     a red light guide along a path: the brake / tail signature (tag "Brake")
-    .ring(outline, ...)                 a light guide round a closed outline (a C, an O, a frame inside the unit)
-    .block(outline, ...)                a lit block: the red stop field, the amber turn lamp, the white reverse lamp
-    .dots(u0, z0, u1, z1, ...)          a grid of LED dots on a carrier (red unless told otherwise)
-    .bulb(u, z, ...)                    a round reflector cup with its bulb (white: the reverse lamp; amber: the turn)
-    .louvres(outline, ...)              level bars across a field: the ribbed optic in front of a red field
-  build(units, rig, extra=None)         every unit's objects (body_taillamps, body_glass_taillamp_L / _R, _L2 / _R2 ...)
-                                        and LampRig shells, one per tag and side over all the units
-  attach(objects, body)
-
-A tail lamp crossed by a shut line (the boot lid's) is two units a side: one on the wing, one on the lid, each in its
-own opening (nothing else may cross an opening's edge). Pass both to build().
-
-The housing's floor is dark red by default (LensRedDeep), so that the unit reads red behind its lens when it is off;
-the red sources are LensRed, the turn LensAmber, the reverse LensWhite / LampGuide.
-
-Every level is measured along the skin's normal, negative inward, as in carskin.Region.
+Mirror of carheadlamps for the tail: opening in the skin, outer lens, housing, sources looking rearward, and LampRig
+shells (Brake, TurnRear, Reverse) just before the lit faces. Levels are measured along the skin normal, negative inward.
+A lamp crossed by a shut line (boot lid) needs two units a side, one per opening.
 """
 import math
 import numpy as np
@@ -35,14 +12,13 @@ import carskin as sk
 import carheadlamps as hl
 import carheadlamps_classic as hc
 
-# name: (rgb, metallic, roughness, alpha) - the outer lenses. Glass in the name and alpha < 1: the game draws them
-# clear and cracks them (ARABA_MODELI_TEKNIK.md section 5).
+# name: (rgb, metallic, roughness, alpha); "Glass" with alpha < 1 is drawn clear and cracks (ARABA_MODELI_TEKNIK.md 5)
 PALETTE = {
-    "GlassLampTail":  ((0.62, 0.05, 0.05), 0.0, 0.05, 0.42),    # red, clear
-    "GlassLampSmoke": ((0.10, 0.03, 0.03), 0.0, 0.05, 0.62),    # smoked: a dark lens over red sources
-    "TailChrome":     ((0.70, 0.72, 0.74), 0.0, 0.30, 1.0),     # a reflector cup's inside
+    "GlassLampTail":  ((0.62, 0.05, 0.05), 0.0, 0.05, 0.42),
+    "GlassLampSmoke": ((0.10, 0.03, 0.03), 0.0, 0.05, 0.62),
+    "TailChrome":     ((0.70, 0.72, 0.74), 0.0, 0.30, 1.0),
 }
-BACK = Vector((0.0, 1.0, 0.0))              # the tail looks along +y (Blender: the nose is at -y)
+BACK = Vector((0.0, 1.0, 0.0))
 
 
 def materials():
@@ -62,16 +38,14 @@ class Unit(hl.Unit):
 
     def __init__(self, side, outline, lens="GlassLampTail", depth=0.045, floor="LensRedDeep", name="tail", **kw):
         materials()
-        self.LENS = lens                        # this unit's pane (carheadlamps.Unit._lens_object reads it)
+        self.LENS = lens
         super().__init__(side, outline, depth=depth, floor=floor, name=name, **kw)
 
-    # ------------------------------------------------------------------ the light sources
     def bar(self, path, width=0.014, depth=0.014, mat="LensRed", tag="Brake", taper=None, step=0.03):
         """A light guide along a path [(u, z)] (carheadlamps.Unit.guide): the red bar of a modern tail lamp."""
         return self.guide(path, width=width, depth=depth, mat=mat, tag=tag, taper=taper, step=step)
 
     def ring(self, outline, width=0.012, depth=0.014, mat="LensRed", tag="Brake", step=0.025):
-        """A light guide round the closed outline [(u, z)]: the path is closed on itself (its ends meet)."""
         P = sk.as_poly(sk.dense(sk.as_poly(outline), step))
         path = [(float(p[0]), float(p[1])) for p in P] + [(float(P[0][0]), float(P[0][1])), (float(P[1][0]), float(P[1][1]))]
         return self.guide(path, width=width, depth=depth, mat=mat, tag=tag, step=step)
@@ -131,7 +105,6 @@ class Unit(hl.Unit):
 
 
 def build(units, rig, lift=0.004, extra=None):
-    """The objects and LampRig shells of a car's tail lamp units (see carheadlamps_classic.build)."""
     return hc.build(units, rig, lift, extra)
 
 

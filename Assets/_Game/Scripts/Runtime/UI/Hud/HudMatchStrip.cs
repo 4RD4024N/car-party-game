@@ -9,12 +9,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Zone C, top right (UI_HUD_PLAN 5, 8.1): the match points, small and quiet during a round - a dot in each player's
-    /// colour and their points, the leader crowned - with the round's twist under it and a "MATCH POINT" chip once
-    /// someone is three points or less from the target. A point won pulses its dot ("+3"). The full table is
-    /// <see cref="HudScoreTable"/> (Tab held).
-    /// </summary>
+    /// <summary>Zone C: match points per player, leader crowned, "MATCH POINT" chip near the target.</summary>
     public sealed class HudMatchStrip : VisualElement
     {
         sealed class Item
@@ -41,7 +36,6 @@ namespace CarParty.UI.Hud
             Show(matchPoint, false);
         }
 
-        /// <summary>The round's twist chip (GameUI fills it) goes under the points.</summary>
         public void Hold(VisualElement twistChip) => Add(twistChip);
 
         public void Refresh(GameManager gm)
@@ -66,7 +60,7 @@ namespace CarParty.UI.Hud
                 item.Root.EnableInClassList("strip-item--local", p == NetworkPlayer.Local);
                 if (item.Shown >= 0 && p.Score > item.Shown) Pulse(item, p.Score - item.Shown);
                 item.Shown = p.Score;
-                items.Add(item.Root); // in score order (Add moves an element already in place)
+                items.Add(item.Root); // Add moves an element already in place
             }
             gone.Clear();
             foreach (var (id, item) in byPlayer)
@@ -77,7 +71,6 @@ namespace CarParty.UI.Hud
                 }
             foreach (var id in gone) byPlayer.Remove(id);
 
-            // Match point: the leader within three of the target.
             var close = players.FirstOrDefault(p => p.Score > 0 && gm.PointsToWin - p.Score <= 3 && p.Score < gm.PointsToWin);
             Show(matchPoint, close);
             if (close) Set(matchPoint, Loc.T("hud.match.point", ("player", close.DisplayName)));

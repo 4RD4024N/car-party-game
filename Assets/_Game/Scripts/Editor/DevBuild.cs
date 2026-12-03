@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Windows build of every enabled build scene: Car Party → Build Windows, or batch mode with -buildPath.</summary>
+    /// <summary>Windows build of every enabled scene; batch mode takes -buildPath.</summary>
     public static class DevBuild
     {
         const string DefaultFolder = "Builds/Windows";

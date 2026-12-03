@@ -1,7 +1,5 @@
 # fbxraw.py - lossless binary FBX read/write (Blender-written files).
-# Reads every node with its properties kept as raw bytes, so a file can be written back
-# byte-identical except for the arrays that were replaced (e.g. Geometry Vertices).
-# Writing reuses Blender's own io_scene_fbx.encode_bin (same block/footer rules as the exporter).
+# reads every node with properties kept as raw bytes, so a file writes back byte-identical except replaced arrays
 import struct, zlib, sys, os
 import numpy as np
 
@@ -96,7 +94,6 @@ def geometries(root):
     return out
 
 if __name__ == "__main__":
-    # self test: round trip must be byte identical
     for fn in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]):
         v, r = read(fn)
         tmp = fn + ".rt"

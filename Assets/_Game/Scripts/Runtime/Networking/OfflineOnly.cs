@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Deactivates this object as soon as an online session starts, e.g. the playground's offline car,
-    /// which the networked player car replaces. Leaving the room reloads the scene, which brings it back.
-    /// </summary>
+    /// <summary>Deactivates itself when an online session starts (e.g. the playground's offline car); leaving the room reloads the scene.</summary>
     public class OfflineOnly : MonoBehaviour
     {
         void Update()

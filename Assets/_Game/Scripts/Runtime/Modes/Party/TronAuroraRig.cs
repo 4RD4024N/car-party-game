@@ -4,15 +4,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves at the stone circle, on every machine: stones sinking as the edge passes them (worked out from where
-    /// the edge is, so every machine agrees and a new round puts them back), the runes' slow pulse, the aurora's curtains
-    /// waving in the sky, and a few marsh lights drifting over the moor beyond the wall.
-    /// </summary>
+    /// <summary>Sinking stones, rune pulse, aurora curtains and marsh lights at the stone circle.</summary>
     public sealed class TronAuroraRig : MonoBehaviour
     {
-        // The edge this far inside a stone's middle has left the whole stone outside (its half diagonal is 1.8 m), and
-        // this much further on the stone has gone: no living car ever sees a stone give way in front of it.
+        // an edge 1.8 m (half diagonal) inside a stone's centre clears it; further on it is gone, so no car sees it give way
         const float SinkStart = 2f;
         const float SinkSpan = 4f;
 
@@ -24,7 +19,7 @@ namespace CarParty.Modes
         {
             new(0.3f, 1f, 0.55f), new(0.25f, 1f, 0.5f), new(0.15f, 0.8f, 0.6f), new(0.5f, 0.2f, 0.9f),
         };
-        // Bearing, span (degrees), distance, bottom, height (m).
+        // degrees for bearing and span, metres otherwise
         static readonly (float bearing, float span, float radius, float bottom, float height)[] Curtains =
         {
             (20f, 70f, 380f, 70f, 170f), (110f, 60f, 340f, 90f, 150f), (190f, 80f, 420f, 60f, 190f),
@@ -85,8 +80,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ---------------- The stones ----------------
-
         void ShowStones()
         {
             if (edgeHalf == null) return;
@@ -97,7 +90,7 @@ namespace CarParty.Modes
                 if (!stone) continue;
                 float sink = Mathf.Clamp01((reach[i] - SinkStart - edge) / SinkSpan);
                 if (Mathf.Approximately(sink, shown[i])) continue;
-                // Slowly at first, then down all at once. A new round's edge puts it back.
+                // slow at first, then drops fast; a new round's edge puts it back
                 float depth = sink * sink * (stoneHeight * heights[i] + 0.3f);
                 Vector3 at = stone.position;
                 float floor = transform.position.y;
@@ -106,8 +99,6 @@ namespace CarParty.Modes
                 shown[i] = sink;
             }
         }
-
-        // ---------------- The aurora's curtains ----------------
 
         void BuildCurtains()
         {
@@ -133,7 +124,7 @@ namespace CarParty.Modes
             go.AddComponent<MeshFilter>().sharedMesh = curtainMesh;
             var renderer = go.AddComponent<MeshRenderer>();
             curtainGlow = ArenaKit.Glow(Color.white, 1.5f);
-            // Light adds to the dark behind it; seen from the arena, whichever way the wave turns a sheet.
+            // additive, and visible from both sides of a sheet
             curtainGlow.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
             curtainGlow.SetFloat("_Cull", 0f);
             renderer.sharedMaterial = curtainGlow;
@@ -141,7 +132,7 @@ namespace CarParty.Modes
             renderer.receiveShadows = false;
         }
 
-        // Each sheet folds slowly along its length; bright rays run through it. Sines only: no reason for this to cost.
+        // sheets fold slowly with rays running through; sines only, so it stays cheap
         void WaveCurtains(float t)
         {
             vertices.Clear();
@@ -156,7 +147,7 @@ namespace CarParty.Modes
                     float r = radius + 16f * Mathf.Sin(k * 0.37f + t * 0.26f + c * 2f);
                     float low = bottom + 10f * Mathf.Sin(k * 0.19f - t * 0.21f + c);
                     float rays = 0.55f + 0.45f * Mathf.Sin(k * 0.9f + t * 0.7f + c) * Mathf.Sin(k * 0.23f - t * 0.31f);
-                    float ends = Mathf.Sin(along * Mathf.PI); // a sheet dies away at either end
+                    float ends = Mathf.Sin(along * Mathf.PI);
                     float sinA = Mathf.Sin(angle), cosA = Mathf.Cos(angle);
                     for (int row = 0; row < RowHeight.Length; row++)
                     {
@@ -171,8 +162,6 @@ namespace CarParty.Modes
             curtainMesh.SetColors(colors);
         }
 
-        // ---------------- Marsh lights ----------------
-
         void BuildWisps()
         {
             wispGlow = ArenaKit.Glow(new Color(0.55f, 1f, 0.75f, 0.9f), 2.2f);
@@ -180,7 +169,7 @@ namespace CarParty.Modes
             wisps = new Wisp[12];
             for (int i = 0; i < wisps.Length; i++)
             {
-                // A ring of them out on the moor, past the wall and clear of it: high enough for its low rise.
+                // a ring out on the moor past the wall, high enough for its low rise
                 float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
                 float side = 108f + (float)rng.NextDouble() * 40f;
                 float c = Mathf.Cos(angle), s = Mathf.Sin(angle);

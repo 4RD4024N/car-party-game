@@ -10,27 +10,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The room's lobby (Map_Lobby): a test garage and a compact car-test yard in an industrial estate, where everyone in
-    /// a room free-roams between matches. Three sources:
-    /// <list type="bullet">
-    /// <item>Art/Lobby/LobbyGarage.fbx (ArtSource/Maps/_build/LobbyGarage.py): the yard - the test track (speed bumps,
-    /// slalom, table-top, a banked corner), the infield (skidpad, funbox, bowling pins, the smash zone's box walls), the
-    /// apron, the garage's outer shell, walls, grass tufts - and the markers for everything else.</item>
-    /// <item>The Dyno workshop's modules (Prefabs/Party/Workshop, <see cref="WorkshopImporter"/>): the garage itself,
-    /// four bays with the office and the store at its ends, at MK_WORKSHOP; the eight room spawns stand in its bays.</item>
-    /// <item>Art/Lobby/Textures (ArtSource/Lobby/_build/lobby_textures.py): the grounds' materials (a mesh named
-    /// <c>…__Asphalt</c> etc. gets that ground) and the decals (tyre marks, oil, cracks, patches) at MK_DECAL_ markers.</item>
-    /// </list>
-    /// The bought props stand at MK_PROP_&lt;kind&gt;_&lt;n&gt; markers (<see cref="LobbyProps"/>): traffic lights, cones,
-    /// barrels, crates and tyres loose and networked; lamps, barriers, containers fixed; trees and the industrial blocks
-    /// outside the walls looked at only.
-    /// <para>
-    /// The scene is its own (never split off the Playground); its <see cref="MapLinks"/> hands the Playground's
-    /// GameManager the room spawns. Built again by the upkeep when the model or this builder changes
-    /// (<see cref="BuildLobbyGarageIfOutOfDate"/>).
-    /// </para>
-    /// </summary>
+    /// <summary>Map_Lobby: test garage and car-test yard where a room free-roams between matches; built from LobbyGarage.fbx, the Dyno workshop modules and Art/Lobby/Textures.</summary>
     public static partial class PrototypeBuilder
     {
         const int LobbyGarageVersion = 10;
@@ -39,7 +19,7 @@ namespace CarParty.EditorTools
         const string LobbyTextures = LobbyArt + "/Textures";
         const string LobbyStampPrefix = "LobbyGarage #";
         const string WorkshopPrefabs = Root + "/Prefabs/Party/Workshop/";
-        /// <summary>Where the lobby's MK_LOBBY_CENTER goes: south of the playground, clear of the stadium and the coast track.</summary>
+        /// <summary>Where MK_LOBBY_CENTER goes: south of the playground, clear of the stadium and coast track.</summary>
         static readonly Vector3 LobbyOrigin = new(0f, 0f, -600f);
 
         static string LobbyScenePath => $"{MapsFolder}/{LobbyMapScene}.unity";
@@ -52,13 +32,13 @@ namespace CarParty.EditorTools
 
         enum PropUse { Loose, Fixed, Scenery, Tree }
 
-        /// <summary>A prop marker kind: its models (one picked per marker), its use (loose props weigh mass), its scale range.</summary>
+        /// <summary>Prop marker kind: models (one per marker), use (loose props weigh mass), scale range.</summary>
         class PropSpec
         {
             public readonly string[] paths;
             public readonly PropUse use;
             public readonly float mass, scaleMin, scaleMax;
-            /// <summary>The marker is the street line its front stands on (a building), not its middle.</summary>
+            /// <summary>Marker is the street line the front stands on (a building), not its middle.</summary>
             public bool front;
 
             public PropSpec(string[] paths, PropUse use, float mass = 0f, float scaleMin = 1f, float scaleMax = 1f)
@@ -92,7 +72,6 @@ namespace CarParty.EditorTools
 
         static readonly Dictionary<string, PropSpec> LobbyProps = new()
         {
-            // the street
             ["trafficlight"] = Loose(PartyProps + "TrafficSignal.fbx", 150f),
             ["streetlamp"] = Fixed(PartyProps + "TrafficStreetLamp.fbx"),
             ["parklamp"] = new(new[] { PartyProps + "TrafficStreetLamp.fbx" }, PropUse.Fixed, 0f, 0.7f, 0.7f),
@@ -108,7 +87,7 @@ namespace CarParty.EditorTools
             ["cone"] = Loose(DriftProps + "TrafficCone.prefab", 4f),
             ["parkedcar"] = new PropSpec(new[] { TownCars + "SK_veh_Sedan_01.FBX", TownCars + "SK_veh_SUV_01.FBX", TownCars + "SK_veh_Pickup_01.FBX",
                 TownCars + "SK_veh_PickupOld_01.FBX", TownCars + "SK_veh_SportClassic_01.FBX" }, PropUse.Loose, 380f).Yaw(90f),
-            // the neighbourhood: houses on the plot block the way, the ones beyond are looked at
+            // houses on the plot block the way, those beyond are looked at
             ["house_a"] = Fixed(PartyProps + "TrafficIstHouse.fbx").Front(),
             ["house_b"] = Fixed(PartyProps + "TrafficIstHouseB.fbx").Front(),
             ["house_c"] = Fixed(PartyProps + "TrafficIstHouseC.fbx").Front(),
@@ -118,7 +97,7 @@ namespace CarParty.EditorTools
             ["house_far_b"] = Scenery(1f, 1f, PartyProps + "TrafficIstHouseB.fbx").Front(),
             ["house_far_c"] = Scenery(1f, 1f, PartyProps + "TrafficIstHouseC.fbx").Front(),
             ["apartment_far"] = Scenery(1f, 1.15f, PartyProps + "TrafficApartment.fbx").Front(),
-            // greenery: trees stand on a trunk (a capsule), bushes and the far trees are looked at
+            // trees stand on a trunk capsule, bushes and far trees are looked at
             ["streettree"] = new(new[] { PartyProps + "TrafficTree.fbx", PartyProps + "TrafficSubTree.fbx" }, PropUse.Tree, 0f, 0.62f, 0.74f),
             ["parktree"] = new(new[] { PartyProps + "TrafficTree.fbx", PartyProps + "TrafficSubTree.fbx", Vegetation + "TeaGenerated/Vegetation/Alder0.prefab",
                 Vegetation + "TeaGenerated/Vegetation/Alder1.prefab" }, PropUse.Tree, 0f, 1f, 1.35f),
@@ -128,9 +107,7 @@ namespace CarParty.EditorTools
             ["tree_spruce"] = Scenery(9f, 14f, Vegetation + "TeaGenerated/Vegetation/Spruce0.prefab", Vegetation + "TeaGenerated/Vegetation/Spruce1.prefab"),
             ["bush"] = Scenery(1.6f, 2.6f, Vegetation + "TeaGenerated/Vegetation/Hazel.prefab"),
             ["pot_plant"] = Scenery(1.2f, 1.5f, Vegetation + "TeaGenerated/Vegetation/Hazel.prefab"),
-            // the park
             ["playground"] = Fixed(PartyProps + "TrafficSubPlayground.fbx"),
-            // the garage, the forecourt, the yard
             ["g_chest"] = Fixed(DriftProps + "ToolChest.prefab"),
             ["g_rack"] = Fixed(DriftProps + "TireRack.prefab"),
             ["g_cab"] = Fixed(PartyProps + "DynoUnderChest.fbx"),
@@ -145,8 +122,8 @@ namespace CarParty.EditorTools
             ["floodlight"] = Fixed(DriftProps + "Floodlight.prefab"),
             ["containers_row"] = Fixed(DriftPrefabs + "ContainerClusters/ContainerCluster_Row_3.prefab"),
             ["containers_block"] = Fixed(DriftPrefabs + "ContainerClusters/ContainerCluster_Block_2x2x2.prefab"),
-            // motorpark / festival hub props (arches/tents pass-through so no invisible walls; flags/barriers/chevrons loose & knockable!)
-            // over the circuit's 15.6 m: its legs stand off the tarmac (as the drift maps size it: 1.65 x width / 16.7)
+            // motorpark/festival props: arches and tents pass-through (no invisible walls), flags/barriers/chevrons loose and knockable
+            // legs stand off the tarmac: sized as the drift maps do (1.65 x width / 16.7) over the circuit's 15.6 m
             ["festivalarch"] = Scenery(1.54f, 1.54f, DriftProps + "FestivalArch.prefab"),
             ["flagbanner"] = Loose(DriftProps + "FlagBanner.prefab", 18f),
             ["grandstand"] = Fixed(DriftProps + "Grandstand.prefab"),
@@ -163,7 +140,6 @@ namespace CarParty.EditorTools
             ["spectator_seat"] = Scenery(1f, 1.05f, DriftProps + "SpectatorSeated.prefab"),
             ["tree_pine"] = Scenery(1.1f, 1.75f, Vegetation + "PassGenerated/Vegetation/Pine0.prefab", Vegetation + "PassGenerated/Vegetation/Pine1.prefab", Vegetation + "PassGenerated/Vegetation/Pine2.prefab"),
             ["boulder"] = Scenery(0.9f, 1.6f, Vegetation + "PassGenerated/Vegetation/Boulder0.prefab", Vegetation + "PassGenerated/Vegetation/Boulder1.prefab"),
-            // the building site
             ["siteoffice"] = Fixed(DriftProps + "Container.prefab"),
             ["generator"] = Fixed(DriftProps + "Generator.prefab"),
             ["barrier"] = Fixed(DriftProps + "ConcreteBarrier.prefab"),
@@ -177,20 +153,18 @@ namespace CarParty.EditorTools
             ("Asphalt", "Asphalt", 4f, 1f, Color.white), ("AsphaltWorn", "AsphaltWorn", 4f, 0.9f, Color.white),
             ("Concrete", "Concrete", 4f, 0.9f, Color.white), ("Gravel", "Gravel", 2f, 0.6f, Color.white), ("Grass", "Grass", 3.0f, 0.08f, Color.white),
             ("Paving", "Paving", 2f, 0.8f, Color.white), ("Dirt", "Dirt", 4f, 0.5f, Color.white),
-            // the showroom's floor: the pavers, pale and polished
             ("ShowroomTile", "Paving", 2.4f, 3.2f, new Color(1.55f, 1.55f, 1.6f)),
         };
-        const float LobbyMacroMeters = 46f;   // the slow shade laid over every ground: the tiling never reads
+        const float LobbyMacroMeters = 46f; // slow shade over every ground so tiling never reads
 
-        /// <summary>The decal kinds and their textures (one picked per marker), how dark they may get.</summary>
         static readonly (string kind, string[] textures, float opacity)[] LobbyDecals =
         {
             ("Skid", new[] { "Skid_a", "Skid_b" }, 0.8f), ("Oil", new[] { "Oil_a", "Oil_b" }, 1f),
             ("Crack", new[] { "Crack_a", "Crack_b" }, 1f), ("Patch", new[] { "Patch" }, 1f),
         };
 
-        const float LobbyPinMass = 18f;    // a giant pin: a car at speed sends the whole rack flying
-        const float LobbyBoxMass = 8f;     // a cardboard box: next to nothing
+        const float LobbyPinMass = 18f;
+        const float LobbyBoxMass = 8f;
         const float WorkshopBayWidth = 4.6f, WorkshopEndWidth = 4f;
         const int WorkshopBays = 4;
 
@@ -221,14 +195,14 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Map_Lobby locked: the builder leaves it alone (delete the LOBBY_LOCKED_HAND_EDITS object to unlock).");
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another model / version (never when locked).</summary>
+        /// <summary>True when the model exists and the scene is missing or built from another model or version (never when locked).</summary>
         public static bool LobbyGarageOutOfDate()
         {
             if (!File.Exists(LobbyModelPath) || LobbyLocked()) return false;
             return !File.Exists(LobbyScenePath) || !File.ReadAllText(LobbyScenePath).Contains("m_Name: " + LobbyStampPrefix + LobbyGarageStamp());
         }
 
-        /// <summary>The upkeep's hook: the scene built again if its model changed (the open scenes put back after).</summary>
+        /// <summary>Upkeep hook: rebuilds the scene if its model changed, restoring open scenes.</summary>
         public static void BuildLobbyGarageIfOutOfDate()
         {
             if (!LobbyGarageOutOfDate()) return;
@@ -254,10 +228,7 @@ namespace CarParty.EditorTools
             BuildLobbyGarageScene();
         }
 
-        /// <summary>
-        /// The lobby scene built again, and the Playground pointed at it (an old lobby still in the Playground taken
-        /// out): what "Update Playground From Models" and a rebuild from scratch do for the lobby.
-        /// </summary>
+        /// <summary>Rebuilds the lobby scene and points the Playground at it, removing any old lobby there.</summary>
         public static void AddLobbyToPlayground()
         {
             if (LobbyLocked()) Debug.Log("[CarParty] Map_Lobby is locked (hand edits): not rebuilt.");
@@ -269,7 +240,7 @@ namespace CarParty.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        /// <summary>The Playground's own lobby: none any more (the lobby is its own scene, its spawns linked in).</summary>
+        /// <summary>The lobby is its own scene now, so the Playground keeps none.</summary>
         static (Transform[] spawns, float fallY) BuildLobby() => (System.Array.Empty<Transform>(), LobbyOrigin.y - 11f);
 
         /// <summary>Room spawns (set again by the lobby's MapLinks when it loads) and the height below which a car in the room is put back.</summary>
@@ -294,7 +265,6 @@ namespace CarParty.EditorTools
             new GameObject(LobbyStampPrefix + LobbyGarageStamp());
             var random = new System.Random(2611);
 
-            // The room spawns: two cars a bay in the workshop, facing out.
             var spawnRoot = new GameObject("LobbySpawnPoints").transform;
             spawnRoot.SetParent(root, false);
             var spawns = FindAllPrefixed(root, "MK_LOBBY_SPAWN_")
@@ -302,7 +272,7 @@ namespace CarParty.EditorTools
                 .Select((m, i) => SpawnAbove(m, spawnRoot, $"LobbySpawn_{i + 1}", 0.3f)).ToArray();
             if (spawns.Length != 8) Debug.LogWarning($"[CarParty] The lobby has {spawns.Length} spawns (8 expected).");
 
-            // The loose things of the model: the giant pins roll (a capsule), the boxes weigh nothing.
+            // loose things: giant pins roll (capsule), boxes weigh nothing
             int pins = 0, boxes = 0;
             var pinBodies = new List<Rigidbody>();
             foreach (var body in root.GetComponentsInChildren<Rigidbody>(true))
@@ -310,7 +280,7 @@ namespace CarParty.EditorTools
                 if (body.name.StartsWith("BRK_pin_"))
                 {
                     Object.DestroyImmediate(body.GetComponent<BoxCollider>());
-                    // A rolling body over a flat foot: stood up it stays up (a capsule's round end would tip it over).
+                    // rolling body over a flat foot: stood up it stays up (a capsule's round end would tip)
                     var capsule = body.gameObject.AddComponent<CapsuleCollider>();
                     capsule.direction = 1;
                     capsule.height = 1.9f;
@@ -332,7 +302,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // Car bowling: the pins stood up again after every roll (MK_BOWLING, mid-deck).
             var bowlingMarker = FindPrefixed(root, "MK_BOWLING");
             if (bowlingMarker && pinBodies.Count > 0)
             {
@@ -357,10 +326,10 @@ namespace CarParty.EditorTools
                 if (split > 0 && grounds.TryGetValue(n.Substring(split + 2), out var ground))
                 {
                     renderer.sharedMaterial = ground;
-                    renderer.shadowCastingMode = ShadowCastingMode.Off; // flat: it casts on nothing
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
                     groundMeshes++;
                 }
-                // Grass tufts and the fence's wire: too thin to cast a shadow worth its cost.
+                // grass tufts and fence wire: too thin for a shadow worth its cost
                 if (n.StartsWith("DECO_LobbyTufts_") || n == "DECO_LobbyFence") renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
 
@@ -398,20 +367,14 @@ namespace CarParty.EditorTools
             });
             EditorUtility.SetDirty(links);
 
-            bool workshopReady = workshop; // (read before the save: it reopens the scene)
+            bool workshopReady = workshop; // read before the save: it reopens the scene
             SaveWithNetworkIds(scene, LobbyScenePath);
             Debug.Log($"[CarParty] {LobbyMapScene} built from {LobbyModelPath}: {spawns.Length} spawns, workshop {(workshopReady ? "ready" : "MISSING")}, showroom {(showroomReady ? "ready" : "MISSING")}, {gates} barriers, " +
                       $"{groundMeshes} ground meshes, {decals} decals, {pins} pins, {boxes} boxes, " +
                       $"props {string.Join(", ", props.OrderBy(p => p.Key).Select(p => $"{p.Key} {p.Value}"))}.");
         }
 
-        // ---------------------------------------------------------------- the garage: the Dyno workshop's modules
-
-        /// <summary>
-        /// The garage at MK_WORKSHOP: the Dyno hall's modules laid out as its builder does for four bays (structure
-        /// slices, the rear columns, the two front end columns, the office and the store), turned so its open front
-        /// faces the yard, with the colliders and the warm lamps of the hall.
-        /// </summary>
+        /// <summary>The garage at MK_WORKSHOP: the Dyno hall's modules laid out for four bays, open front facing the yard, with colliders and lamps.</summary>
         static Transform BuildLobbyWorkshop(Transform root)
         {
             var marker = FindPrefixed(root, "MK_WORKSHOP");
@@ -423,7 +386,7 @@ namespace CarParty.EditorTools
             var hall = new GameObject("Workshop").transform;
             hall.SetParent(root, false);
             var forward = Vector3.ProjectOnPlane(marker.forward, Vector3.up).normalized;
-            // The modules' open front is their local -z: it faces the marker's forward (the yard).
+            // the modules' open front is local -z, facing the marker's forward (the yard)
             hall.SetPositionAndRotation(marker.position, Quaternion.LookRotation(-forward));
 
             GameObject Module(string name, float x)
@@ -489,12 +452,7 @@ namespace CarParty.EditorTools
             return hall;
         }
 
-        // ---------------------------------------------------------------- the showroom
-
-        /// <summary>
-        /// The showroom's working parts: <see cref="Modes.LobbyShowroom"/> with its entry pad (MK_SHOWROOM_ENTRY, its
-        /// scale the pad's radius), the way out, the eight platforms; a label over the pad; a lamp over each platform.
-        /// </summary>
+        /// <summary>Showroom working parts: LobbyShowroom with entry pad (MK_SHOWROOM_ENTRY, scale = radius), exit, eight platforms, labels and lamps.</summary>
         static bool BuildLobbyShowroom(Transform root)
         {
             var entry = FindPrefixed(root, "MK_SHOWROOM_ENTRY");
@@ -543,10 +501,7 @@ namespace CarParty.EditorTools
             return true;
         }
 
-        /// <summary>
-        /// The lifting barriers (MK_BOOM_&lt;n&gt; at a pivot facing along its arm GATE_arm_&lt;n&gt;, the arm's length its
-        /// scale) and the car wash's brushes (SPIN_&lt;deg/s&gt;_…, turning to be looked at). Returns the barriers made.
-        /// </summary>
+        /// <summary>Lifting barriers (MK_BOOM_&lt;n&gt;, arm GATE_arm_&lt;n&gt;, length from scale) and car wash brushes (SPIN_&lt;deg/s&gt;_...). Returns barriers made.</summary>
         static int BuildLobbyMovingParts(Transform root)
         {
             int gates = 0;
@@ -618,8 +573,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // ---------------------------------------------------------------- props
-
         /// <summary>The bought props at the model's MK_PROP_ markers, standing on the ground there. Returns the count per kind.</summary>
         static Dictionary<string, int> PlaceLobbyProps(Transform root, System.Random random)
         {
@@ -653,18 +606,16 @@ namespace CarParty.EditorTools
                 go.name = $"{(spec.use == PropUse.Loose ? "BRK" : "PROP")}_{kind}_{counts[kind]:00}";
                 go.transform.SetParent(groups[spec.use], false);
                 var forward = Vector3.ProjectOnPlane(marker.forward, Vector3.up);
-                // The marker's heading on top of the model's own root turn (an FBX made Z-up keeps its -90 about x).
+                // marker heading on top of the model's root turn (a Z-up FBX keeps its -90 about x)
                 var heading = forward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(forward.normalized) : Quaternion.identity;
                 go.transform.SetPositionAndRotation(marker.position, heading * Quaternion.Euler(0f, spec.yaw, 0f) * asset.transform.localRotation);
                 float scale = spec.scaleMin + (spec.scaleMax - spec.scaleMin) * (float)random.NextDouble();
                 go.transform.localScale *= scale;
 
-                // A party model wears the palette (its import brings none).
                 if (path.StartsWith(PartyProps))
                     foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
                         renderer.sharedMaterials = Enumerable.Repeat(palette, renderer.sharedMaterials.Length).ToArray();
 
-                // Standing on the marker: its lowest point on the marker's height.
                 var renderers = go.GetComponentsInChildren<Renderer>(true);
                 if (renderers.Length == 0) continue;
                 var bounds = renderers[0].bounds;
@@ -672,14 +623,14 @@ namespace CarParty.EditorTools
                 go.transform.position += Vector3.up * (marker.position.y - bounds.min.y + 0.01f);
                 if (spec.front)
                 {
-                    // A building's front (its model's -z side, the door) on the street line, the rest behind it.
+                    // building front (model -z, the door) on the street line, the rest behind
                     var local = LocalBounds(go.transform, renderers);
                     go.transform.position += go.transform.forward * (-local.min.z * go.transform.lossyScale.z);
                 }
 
                 if (spec.use == PropUse.Tree)
                 {
-                    // A tree stops a car at its trunk only: a capsule at the foot, the crown passes through.
+                    // a tree stops a car at its trunk only: capsule at the foot
                     foreach (var collider in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
                     var trunk = new GameObject("Trunk");
                     trunk.transform.SetParent(go.transform, false);
@@ -692,12 +643,11 @@ namespace CarParty.EditorTools
                 }
                 if (spec.use == PropUse.Scenery)
                 {
-                    // Looked at only (outside the walls, or a bush in a planter): no colliders, no shadow from far blocks.
+                    // looked at only (outside the walls, or a planter bush): no colliders, no shadow from far blocks
                     foreach (var collider in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
                     foreach (var t in go.GetComponentsInChildren<Transform>(true)) MakeStatic(t.gameObject);
                     continue;
                 }
-                // One collider round the whole of it where the model brings none.
                 if (!go.GetComponentInChildren<Collider>())
                 {
                     var local = LocalBounds(go.transform, renderers);
@@ -737,12 +687,7 @@ namespace CarParty.EditorTools
             return b;
         }
 
-        // ---------------------------------------------------------------- decals
-
-        /// <summary>
-        /// URP decal projectors at the MK_DECAL_&lt;kind&gt;_&lt;n&gt; markers, looking straight down, their size the
-        /// marker's scale (width, length along its forward). A shallow box: the cars driving through are barely touched.
-        /// </summary>
+        /// <summary>URP decal projectors at MK_DECAL_&lt;kind&gt;_&lt;n&gt; markers, looking down, size from marker scale (width, length along forward); shallow box so cars are barely touched.</summary>
         static int PlaceLobbyDecals(Transform root, System.Random random)
         {
             var decalRoot = new GameObject("Decals").transform;
@@ -755,8 +700,7 @@ namespace CarParty.EditorTools
                 if (!materials.TryGetValue(kind, out var set)) continue;
                 var go = new GameObject($"Decal_{kind}_{++count:000}");
                 go.transform.SetParent(decalRoot, false);
-                // The decal textures run along their u: the projector's x goes along the marker's forward (its length,
-                // the empty's Blender Y scale - Unity's z), its y across (the width).
+                // decal textures run along u: projector x goes along the marker's forward (Blender Y scale = Unity z), y across
                 var right = Vector3.ProjectOnPlane(marker.right, Vector3.up).normalized;
                 go.transform.SetPositionAndRotation(marker.position + Vector3.up * 0.2f, Quaternion.LookRotation(Vector3.down, right));
                 var projector = go.AddComponent<DecalProjector>();
@@ -786,9 +730,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // ---------------------------------------------------------------- materials
-
-        /// <summary>The grounds' URP Lit materials: colour, relief and smoothness tiled by the ground's size, the slow macro shade as the detail map.</summary>
+        /// <summary>Grounds' URP Lit materials tiled by ground size, with the macro shade as detail map.</summary>
         static Dictionary<string, Material> LobbyGroundMaterials()
         {
             var macro = LobbyTexture("LobbyMacro.png", TextureImporterType.Default, true, false);
@@ -811,7 +753,6 @@ namespace CarParty.EditorTools
                 m.EnableKeyword("_NORMALMAP");
                 if (smooth > 1f)
                 {
-                    // A polished floor: one smoothness all over, not the pavers' own.
                     m.SetTexture("_MetallicGlossMap", null);
                     m.DisableKeyword("_METALLICSPECGLOSSMAP");
                     m.SetFloat("_Smoothness", 0.78f);
@@ -823,8 +764,7 @@ namespace CarParty.EditorTools
                     m.SetFloat("_Smoothness", smooth);
                 }
                 m.SetFloat("_Metallic", 0f);
-                // The detail map: the macro shade over many tiles (x2 multiply: 0.5 grey changes nothing). Its UVs
-                // are the base map's (already tiled), so its scale is a fraction of a tile.
+                // detail map: macro shade over many tiles (x2 multiply: 0.5 grey changes nothing); UVs are the base map's, so scale is a fraction of a tile
                 m.SetTexture("_DetailAlbedoMap", macro);
                 m.SetTextureScale("_DetailAlbedoMap", Vector2.one * (tile / LobbyMacroMeters));
                 m.SetFloat("_DetailAlbedoMapScale", 1f);
@@ -866,7 +806,6 @@ namespace CarParty.EditorTools
             return texture;
         }
 
-        // The sign's letters: the palette lit by itself.
         static Material LobbyGlowMaterial()
         {
             string path = $"{LobbyArt}/LobbyGarage_Glow.mat";

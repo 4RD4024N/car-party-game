@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The small life of the paint war's tiled courtyard (<see cref="PaintTileArena"/>), each machine on its own clock
-    /// since nothing of it touches a car: the lanterns sway on their chains and flicker, the taps run, the water shimmers,
-    /// pigeons wheel over the courtyard. It also owns the courtyard's meshes and materials, gone with it.
-    /// </summary>
+    /// <summary>The tiled courtyard's looks-only life (<see cref="PaintTileArena"/>): lanterns, taps, water, pigeons; it also owns the courtyard's meshes and materials.</summary>
     public sealed class PaintTileMotion : MonoBehaviour
     {
         List<Transform> lanterns, taps, pigeons;
@@ -71,7 +67,6 @@ namespace CarParty.Modes
             {
                 var bird = pigeons[i];
                 if (!bird) continue;
-                // A loose flock wheeling round the column ring, above the walls; wings beating in bursts.
                 float angle = time * 0.22f + i * 0.34f;
                 float radius = ring * (0.85f + 0.12f * Mathf.Sin(i * 2.3f)) + Mathf.Sin(time * 0.3f + i) * 3f;
                 Vector3 local = new(Mathf.Sin(angle) * radius, 19f + i * 0.7f + Mathf.Sin(time * 0.5f + i * 1.3f) * 1.2f, Mathf.Cos(angle) * radius);

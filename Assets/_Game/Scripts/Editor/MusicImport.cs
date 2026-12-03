@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The music tracks (Resources/Music) import the same way as they arrive: streamed from disk (loaded in the
-    /// background, not preloaded), Vorbis at 0.6, peak-normalised. MusicPlayer's per-track trims are measured against
-    /// that normalise, so a new track dropped in the folder needs no hand settings.
-    /// </summary>
+    /// <summary>Music import: streamed, Vorbis 0.6, normalised (MusicPlayer's trims assume the normalise).</summary>
     class MusicImport : AssetPostprocessor
     {
         void OnPreprocessAudio()
@@ -25,7 +21,7 @@ namespace CarParty.EditorTools
             importer.loadInBackground = true;
             importer.ambisonic = false;
             var so = new SerializedObject(importer);
-            var normalize = so.FindProperty("normalize") ?? so.FindProperty("m_Normalize"); // on by default
+            var normalize = so.FindProperty("normalize") ?? so.FindProperty("m_Normalize");
             if (normalize != null && !normalize.boolValue)
             {
                 normalize.boolValue = true;

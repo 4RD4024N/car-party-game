@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// One row of numbers per material (docs/IMPACT_PLAN.md section 4): how much a hit on it dents the car, the colour
-    /// of the scrape it leaves, how far its hits are heard. Loaded from Resources/ImpactSurfaceTable when there is one,
-    /// else the defaults below.
-    /// </summary>
+    /// <summary>One row per material (docs/IMPACT_PLAN.md section 4): dent amount, scrape colour, hearing range. Loaded from Resources/ImpactSurfaceTable, else defaults.</summary>
     [CreateAssetMenu(menuName = "Car Party/Impact Surface Table", fileName = "ImpactSurfaceTable")]
     public class ImpactSurfaceTable : ScriptableObject
     {
@@ -27,7 +23,7 @@ namespace CarParty.Impact
 
         static ImpactSurfaceTable current;
 
-        /// <summary>The table in use: Resources/ImpactSurfaceTable, else the defaults.</summary>
+        /// <summary>The table in use: Resources, else defaults.</summary>
         public static ImpactSurfaceTable Current
         {
             get
@@ -43,7 +39,7 @@ namespace CarParty.Impact
             }
         }
 
-        /// <summary>The row of <paramref name="surface"/> (the default row when the table has none).</summary>
+        /// <summary>Row of surface (default row when the table has none).</summary>
         public Row this[ImpactSurface surface]
         {
             get

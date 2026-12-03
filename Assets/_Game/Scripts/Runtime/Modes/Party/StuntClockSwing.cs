@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A pendulum on Saat Kulesi's road: a kinematic body swinging about its pivot from the server's clock, so it stands
-    /// alike on every machine without being synced, moved through its Rigidbody so it shoves the cars it hits (as
-    /// <see cref="Rotator"/> does for a sweeper).
-    /// </summary>
+    /// <summary>Kinematic pendulum on Saat Kulesi's road, swung from the server clock and moved through its Rigidbody so it shoves cars (like <see cref="Rotator"/>)</summary>
     [RequireComponent(typeof(Rigidbody))]
     public class StuntClockSwing : MonoBehaviour
     {
@@ -15,7 +11,6 @@ namespace CarParty.Modes
         Vector3 axis = Vector3.forward;
         float amplitude = 24f, period = 4f, phase;
 
-        /// <summary>Swings ±<paramref name="degrees"/> about <paramref name="around"/> (world), once in <paramref name="seconds"/>.</summary>
         public void Configure(Vector3 around, float degrees, float seconds, float phaseDegrees)
         {
             axis = around;
@@ -27,7 +22,7 @@ namespace CarParty.Modes
         void Awake()
         {
             body = GetComponent<Rigidbody>();
-            Fx.SurfaceLibrary.AttachToObject(gameObject); // its surfaces swing with it
+            Fx.SurfaceLibrary.AttachToObject(gameObject);  // its surfaces swing with it
             body.isKinematic = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             rest = transform.rotation;

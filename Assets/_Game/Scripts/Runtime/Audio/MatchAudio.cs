@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Audio
 {
-    /// <summary>
-    /// Announcer-style 2D sounds for the match flow: the 3-2-1 rising in pitch and loudness, "go" as a big hit, the
-    /// referee's whistle at a round's end and a stadium crowd at the match's end (horns are the players' own).
-    /// </summary>
+    /// <summary>2D announcer sounds for the match flow: countdown, go, round whistle, end crowd</summary>
     public class MatchAudio : MonoBehaviour
     {
         GameState lastState = GameState.Lobby;
@@ -21,7 +18,7 @@ namespace CarParty.Audio
             if (state == GameState.Countdown)
             {
                 int second = Mathf.CeilToInt(gm.StateTimeRemaining);
-                // Only 3-2-1: before them the mode's card is up (it has its own sound).
+                // before 3-2-1 the mode's card is up with its own sound
                 if (second != lastCountdownSecond && second > 0 && second <= Mathf.CeilToInt(gm.CountdownSeconds))
                 {
                     var (pitch, volume) = SoundBank.CountdownStep(second);

@@ -10,18 +10,9 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The drift king: a big asphalt park in the sky with a winding marked course, every car in a drift setup for the
-    /// round (<see cref="CarHandling.Drift"/>: rear-biased, more power and lock, a slide held on the throttle), the
-    /// course walled on both sides. Points come while the car slides on the course - more the faster and the wider the
-    /// angle - into a combo whose multiplier grows with every flick from one side to the other (up to x5), twice as fast
-    /// in the drift zones painted along the outside edge of the corners. A combo is kept once the car straightens up for a moment; a crash (the
-    /// walls too) or a spin loses it. A tandem - sliding within a few metres of a rival who is sliding too - makes the
-    /// combo grow half as fast again. The most points at the end wins.
-    /// <para>
-    /// The points are counted where the car is simulated (<see cref="DriftRun"/>): each player's own machine, which
-    /// reports them to the host (<see cref="NetworkPlayer.ReportToMode"/>, checked for plausible growth); the host counts
-    /// its bots.
-    /// </para>
+    /// Drift king: cars get <see cref="CarHandling.Drift"/> and score sliding on a walled course; most points wins.
+    /// Points are counted where the car is simulated (<see cref="DriftRun"/>) and reported to the host
+    /// (<see cref="NetworkPlayer.ReportToMode"/>, checked for plausible growth); the host counts its bots.
     /// </summary>
     public class DriftMode : GameMode
     {
@@ -33,7 +24,7 @@ namespace CarParty.Modes
         [Tooltip("Always this map (its scene's name, e.g. Map_Drift_Airfield), to try one out; empty: another each time.")]
         [SerializeField] string onlyMap = string.Empty;
 
-        // The course's middle line through these (a closed Catmull-Rom curve), from the park's middle; driven in order.
+        // closed Catmull-Rom control points from the park's middle, driven in order
         static readonly Vector2[] Controls =
         {
             new(-118f, -80f), new(-20f, -88f), new(70f, -84f), new(118f, -62f), new(128f, -22f), new(104f, 4f), new(66f, 0f),
@@ -42,8 +33,7 @@ namespace CarParty.Modes
             new(-126f, -22f), new(-134f, -52f),
         };
 
-        // On a drift map (the port, the canyon, the tea gardens, the airfield) the course is the one its scene was built round
-        // (DriftCourses); without a scene, the park's own (Controls).
+        // a drift map scene brings its own course (DriftCourses); without one, the park's Controls
         DriftCourse Course => HasMapSceneSet ? DriftCourses.ForScene(MapScene) ?? DriftCourses.Port : null;
         float ActiveCourseWidth => Course?.Width ?? courseWidth;
         float ActiveZoneRadius => Course?.ZoneRadius ?? zoneRadius;
@@ -57,14 +47,12 @@ namespace CarParty.Modes
         static readonly Color ZoneColor = new(1f, 0.72f, 0.1f);
         static readonly Color TyreWall = new(0.08f, 0.08f, 0.09f);
 
-        // The course (every machine alike): samples of the middle line, their distance along it, the zones.
         List<Vector3> course;
         List<float> along;
         float courseLength;
         readonly List<DriftZone> zones = new();
 
-        // A clipping zone, as on a real drift course: a long rectangle painted along the outer edge of a bend, following
-        // it. Count segments of the middle line from sample First; Side is which way (of the line's right) the outside is.
+        // clipping zone: Count segments from sample First along the outer edge; Side is which way (of the line's right) is outside
         readonly struct DriftZone
         {
             public readonly int First, Count;
@@ -81,34 +69,29 @@ namespace CarParty.Modes
             }
         }
 
-        // How far a zone reaches in from the edge of the road, and how long it runs along it.
         float ZoneDepth => Mathf.Min(ActiveZoneRadius * 0.85f, ActiveCourseWidth * 0.42f);
         float ZoneLength => ActiveZoneRadius * 3f;
-        const float ZoneEdgeInset = 0.3f;   // the paint stops short of the barrier
+        const float ZoneEdgeInset = 0.3f;
         const float ZoneLineWidth = 0.5f;
         const float ZoneHeightTolerance = 6f; // a road passing over or under is not in the zone
-        const float ZoneSegmentOverlap = 1.2f; // the wedges between straight segments on the outside of the arc
+        const float ZoneSegmentOverlap = 1.2f;
 
-        // Host
         readonly Dictionary<NetworkPlayer, DriftRun> botRuns = new();
         readonly Dictionary<NetworkPlayer, (int banked, int combo, float at)> reports = new();
         readonly Dictionary<NetworkPlayer, int> botCursor = new();
-        readonly Dictionary<NetworkPlayer, float> tandemSeconds = new(); // for the title, estimated here for every car
+        readonly Dictionary<NetworkPlayer, float> tandemSeconds = new();
         bool playing;
 
-        /// <summary>Tandem: a rival sliding within this many metres of a sliding car speeds its combo up (see <see cref="DriftRun.TandemBonus"/>).</summary>
+        // a rival sliding this close speeds the combo up (see DriftRun.TandemBonus)
         public const float TandemRange = 8f;
-        // A rival's slide is read off its visible motion (its body is moved by the network here, reporting no velocity):
-        // fast enough, and its nose this far off the way it is going (short of a spin).
+        // a rival's slide is read off its visible motion (the network moves its body, no velocity): fast enough, nose off its heading but short of a spin
         const float TandemMinSpeed = 6f, TandemMinAngle = 12f, TandemMaxAngle = 110f;
-        const float TeleportJump = 20f; // a bigger step between frames is a teleport, not motion
+        const float TeleportJump = 20f; // bigger steps are teleports
 
-        // Every machine: each car's motion from its position frame to frame (proxies alike), for the tandem check.
         readonly Dictionary<NetworkPlayer, (Vector3 lastPos, Vector3 velocity)> motion = new();
         readonly List<NetworkPlayer> staleMotion = new();
         int motionFrame = -1;
 
-        // Every machine: this player's own run.
         readonly DriftRun localRun = new();
         CarController localCar;
         float nextReport;
@@ -119,8 +102,7 @@ namespace CarParty.Modes
         public Vector3 Center => center;
 
         public override string DisplayName => Loc.T("mode.drift.name");
-        public override bool AllowsMutators => false; // its own drift setup is the game
-        // Each map scene's name on screen (an unknown scene: none).
+        public override bool AllowsMutators => false;
         static readonly Dictionary<string, string> MapNames = new()
         {
             { DriftCourses.PortScene, "Liman" },
@@ -129,7 +111,6 @@ namespace CarParty.Modes
             { DriftAirCourse.SceneName, "Terk Edilmiş Havalimanı" },
         };
 
-        /// <summary>This round's map's name (empty for an unknown one, or the park), the port's with its time of day.</summary>
         public string MapName
         {
             get
@@ -140,12 +121,10 @@ namespace CarParty.Modes
             }
         }
 
-
         public override string RecordKey => "drift";
         public override string RecordName => Loc.T("mode.drift.record");
         public override string RecordUnit => Loc.T("mode.drift.record.unit");
 
-        // Each one's points (its ModeValue at the bell).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
@@ -160,12 +139,7 @@ namespace CarParty.Modes
         protected override bool BuildsMap => true;
         protected override bool BuildsOverScene => HasMapSceneSet;
 
-        /// <summary>
-        /// Which drift map this round (the one in <see cref="onlyMap"/>, or another than last time, see
-        /// <see cref="GameMode.PickMapChoice"/>), and for the port by night or by day: the host tosses a coin each time
-        /// the port comes up and keeps it while the map stays up, so every machine - told with the map - agrees round
-        /// after round. The night rides in the number: a map's index plus the map count for its night.
-        /// </summary>
+        // night rides in the number: map index plus the map count; the host tosses a coin each time the port comes up
         public override int PickMapChoice()
         {
             if (!HasMapSceneSet) return 0;
@@ -175,7 +149,7 @@ namespace CarParty.Modes
                 for (int i = 0; i < MapSceneCount && scene < 0; i++)
                     if (MapSceneAt(i) == onlyMap) scene = i;
             if (scene < 0) scene = base.PickMapChoice();
-            // The same map staying up keeps its time of day (it is not loaded or built again to show another).
+            // a map that stays up keeps its time of day
             if (MapShown && SceneIndexFor(MapChoice) == scene) return MapChoice;
             var course = DriftCourses.ForScene(MapSceneAt(scene)) ?? DriftCourses.Port;
             bool night = course.HasNight && UnityEngine.Random.value < 0.5f;
@@ -184,7 +158,6 @@ namespace CarParty.Modes
 
         protected override int SceneIndexFor(int choice) => choice % Mathf.Max(1, MapSceneCount);
 
-        /// <summary>Every machine: this round's map is at night (only the port has a night).</summary>
         public bool Night => HasMapSceneSet && (Course?.HasNight ?? false) && MapChoice >= Mathf.Max(1, MapSceneCount);
 
         protected override void BuildMap()
@@ -202,14 +175,11 @@ namespace CarParty.Modes
             Fx.PortDaylight.Night = false;
             if (root) Destroy(root.gameObject);
             root = null;
-            // Built with the map, not shared: gone with it.
             foreach (var made in madeForMap) if (made) Destroy(made);
             madeForMap.Clear();
         }
 
-        // ================= The course (every machine) =================
-
-        // Which map the course was laid for: a round on another map lays it again.
+        // map the course was laid for; another map lays it again
         string courseFor;
 
         void EnsureCourse()
@@ -239,7 +209,7 @@ namespace CarParty.Modes
             for (int i = 1; i < course.Count; i++) along.Add(along[i - 1] + Vector3.Distance(course[i - 1], course[i]));
             courseLength = along[along.Count - 1] + Vector3.Distance(course[course.Count - 1], course[0]);
 
-            // A drift zone along the outside of each of the tightest bends (not two on one bend).
+            // zones on the tightest bends, one per bend
             float spacing = courseLength / course.Count;
             int halfSegments = Mathf.Max(2, Mathf.RoundToInt(ZoneLength * 0.5f / spacing));
             var bends = new List<(int index, float turn)>();
@@ -264,14 +234,12 @@ namespace CarParty.Modes
 
         Vector3 Direction(int i) => (course[(i + 1) % course.Count] - course[i]).normalized;
 
-        // How far the line turns over the samples either side of i (degrees).
         float Turn(int i, int span)
         {
             int n = course.Count;
             return Vector3.Angle(course[i] - course[(i - span + n) % n], course[(i + span) % n] - course[i]);
         }
 
-        // Toward the inside of the bend at sample i (sideways, flat).
         Vector3 Inward(int i)
         {
             int n = course.Count;
@@ -280,7 +248,6 @@ namespace CarParty.Modes
             return Vector3.Dot(b - a, right) >= 0f ? right : -right;
         }
 
-        /// <summary>The point <paramref name="distance"/> metres along the course and its heading.</summary>
         Pose PointAlong(float distance)
         {
             distance = Mathf.Repeat(distance, courseLength);
@@ -336,8 +303,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        // The map's road, barriers and land come with its scene (built around the same line by the editor). Only the
-        // scoring-zone markings are made here.
+        // road, barriers and land come with the scene; only the scoring-zone markings are made here
         void BuildCourseMarks()
         {
             EnsureCourse();
@@ -347,8 +313,6 @@ namespace CarParty.Modes
             marks.Build(root);
         }
 
-        // Each zone's paint on the road, in straight pieces following the bend: a solid line down its outer and inner
-        // sides, one across each end, zebra bars between them and a big 2X in the middle, reading the way the cars come.
         void AddZoneMarks(FlatMarks marks, float lift)
         {
             int n = course.Count;
@@ -370,7 +334,7 @@ namespace CarParty.Modes
                     marks.Add(ZoneColor, mid + side * (outer - depth + ZoneLineWidth * 0.5f), ZoneLineWidth, length + 0.5f, yaw);
                     if (s == 0) marks.Add(ZoneColor, a + Vector3.up * lift + side * middle, depth, ZoneLineWidth, yaw);
                     if (s == zone.Count - 1) marks.Add(ZoneColor, b + Vector3.up * lift + side * middle, depth, ZoneLineWidth, yaw);
-                    // The zebra, clear of the 2X in the middle.
+                    // zebra bars stay clear of the 2X
                     bool underText = s == zone.Count / 2 - 1 || s == zone.Count / 2;
                     if (s % 2 == 0 && !underText) marks.Add(ZoneColor, mid + side * middle, bar, length * 0.6f, yaw);
                 }
@@ -381,7 +345,7 @@ namespace CarParty.Modes
             }
         }
 
-        // "2X" in painted bars, flat on the road (world text would show through the barriers).
+        // painted bars: world text would show through the barriers
         static void AddTwoX(FlatMarks marks, Vector3 at, Vector3 forward, float yaw)
         {
             const float Height = 3f, Width = 1.5f, Stroke = 0.38f, Gap = 0.5f;
@@ -418,7 +382,6 @@ namespace CarParty.Modes
                 float length = Vector3.Distance(a, b) + 0.6f;
                 Vector3 right = Vector3.Cross(Vector3.up, (b - a).normalized);
                 marks.Add(CourseTarmac, mid + Vector3.up * 0.01f, courseWidth, length, yaw);
-                // Kerbs, red and white, on the inside of the bends; a white line along every edge.
                 bool bend = Turn(i, 5) > 14f;
                 Vector3 inward = Inward(i);
                 foreach (float side in new[] { -1f, 1f })
@@ -431,7 +394,6 @@ namespace CarParty.Modes
                         marks.Add(Line, edge + Vector3.up * 0.02f, 0.35f, length, yaw);
                 }
             }
-            // The start line across the course, chequered.
             var start = PointAlong(ActiveStartDistance);
             Vector3 startRight = start.rotation * Vector3.right;
             for (int k = 0; k < 12; k++)
@@ -439,7 +401,6 @@ namespace CarParty.Modes
                     marks.Add((k + row) % 2 == 0 ? Color.white : Color.black,
                         start.position + startRight * ((k + 0.5f) * courseWidth / 12f - half) + start.rotation * Vector3.forward * (row * 1.2f) + Vector3.up * 0.03f,
                         courseWidth / 12f, 1.2f, start.rotation.eulerAngles.y);
-            // The zones: painted along the outer edge, a glowing post beyond it.
             AddZoneMarks(marks, 0.04f);
             foreach (var zone in zones)
             {
@@ -453,7 +414,7 @@ namespace CarParty.Modes
             }
             marks.Build(root);
 
-            // Tyre walls round the park; cones in rows outside the course for colour (they stop nothing).
+            // cones are decoration only
             for (int s = 0; s < 4; s++)
             {
                 bool alongX = s % 2 == 0;
@@ -478,8 +439,7 @@ namespace CarParty.Modes
         const float BarrierHeight = 1.1f, BarrierThickness = 0.8f;
         static readonly Color BarrierRed = new(0.8f, 0.12f, 0.1f), BarrierWhite = new(0.9f, 0.9f, 0.88f);
 
-        // A low wall along both edges of the course, the whole way round, red and white in turns: nobody leaves the
-        // course. One mesh (and its collider) per colour.
+        // one mesh and collider per colour
         void Barriers()
         {
             var parts = new Dictionary<Color, (List<Vector3> vertices, List<int> triangles)>
@@ -504,8 +464,8 @@ namespace CarParty.Modes
                     Vector3 a = Edge(i, side, half), b = Edge(j, side, half);
                     Vector3 a2 = Edge(i, side, half + BarrierThickness), b2 = Edge(j, side, half + BarrierThickness);
                     Vector3 toCourse = (course[i] - a).normalized;
-                    Quad(vertices, triangles, a, b, b + up, a + up, toCourse);       // the face toward the course
-                    Quad(vertices, triangles, a2, b2, b2 + up, a2 + up, -toCourse); // the back
+                    Quad(vertices, triangles, a, b, b + up, a + up, toCourse);
+                    Quad(vertices, triangles, a2, b2, b2 + up, a2 + up, -toCourse);
                     Quad(vertices, triangles, a + up, b + up, b2 + up, a2 + up, Vector3.up);
                 }
             }
@@ -525,7 +485,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Four corners of a flat face, wound so that it faces along normal.
+        // wound so the face looks along normal
         static void Quad(List<Vector3> vertices, List<int> triangles, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
         {
             if (Vector3.Dot(Vector3.Cross(b - a, c - a), normal) < 0f) (b, d) = (d, b);
@@ -537,7 +497,6 @@ namespace CarParty.Modes
             triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
         }
 
-        /// <summary>On the course's tarmac (between the barriers), where drifting scores.</summary>
         public bool OnCourse(Vector3 position)
         {
             if (course == null) return false;
@@ -546,8 +505,6 @@ namespace CarParty.Modes
             float half = ActiveCourseWidth * 0.5f + 0.5f;
             return d.sqrMagnitude < half * half;
         }
-
-        // ================= Round (host) =================
 
         public override Pose GetSpawnPose(int slot)
         {
@@ -599,8 +556,7 @@ namespace CarParty.Modes
                     continue;
                 }
                 bool tandem = InTandem(p);
-                // The title: seconds in a tandem, read off the visible motion for every car alike (the host sees them
-                // all; the players' own machines report nothing of it).
+                // tandem seconds come from visible motion, which only the host sees for every car
                 if (tandem && SlidingVisibly(p))
                 {
                     tandemSeconds.TryGetValue(p, out float seconds);
@@ -612,10 +568,7 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Tandem (every machine) =================
-
-        // Each car in the world: how it moved since last frame, smoothed a little (a proxy is stepped by the network,
-        // its own body reporting no velocity). Once a frame, whoever asks first (the host's Tick, this machine's Update).
+        // per-car motion since last frame, smoothed (proxies are stepped by the network with no velocity); runs once a frame for whoever asks first
         void TrackMotion()
         {
             if (motionFrame == Time.frameCount) return;
@@ -635,14 +588,13 @@ namespace CarParty.Modes
                 }
                 else motion[p] = (position, Vector3.zero);
             }
-            // Gone (left, or out of the world): forgotten, so a car coming back starts from a stand.
+            // forget cars that left so a returning one starts from a stand
             staleMotion.Clear();
             foreach (var p in motion.Keys)
                 if (!p || !p.IsInWorld) staleMotion.Add(p);
             foreach (var p in staleMotion) motion.Remove(p);
         }
 
-        /// <summary>Any machine: <paramref name="player"/>'s car is sliding, as far as its visible motion tells.</summary>
         public bool SlidingVisibly(NetworkPlayer player)
         {
             if (!player || !motion.TryGetValue(player, out var m)) return false;
@@ -656,7 +608,6 @@ namespace CarParty.Modes
             return angle >= TandemMinAngle && angle < TandemMaxAngle;
         }
 
-        /// <summary>Any machine: a rival of <paramref name="player"/> is sliding within <see cref="TandemRange"/> of it.</summary>
         public bool InTandem(NetworkPlayer player)
         {
             if (!player) return false;
@@ -672,23 +623,19 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>Host: a player's machine reports its banked points and the combo going now.</summary>
         public override void OnPlayerReport(NetworkPlayer player, int banked, int combo)
         {
             if (!playing || player.IsBot) return;
             float now = Time.time;
             reports.TryGetValue(player, out var last);
-            // Nothing like a real drift scores faster than this (a zone and a tandem together at the top multiplier,
-            // see DriftRun.MaxRate): a report claiming more is held to it.
+            // reports claiming more than DriftRun.MaxRate are clamped
             float since = last.at > 0f ? now - last.at : 1f;
-            // Only the time really gone by: reports sent in a burst get nothing extra (the totals are cumulative, so a
-            // report held back by the network is made up by the next).
+            // only elapsed time counts, so bursts gain nothing; totals are cumulative so a delayed report is made up by the next
             float cap = DriftRun.MaxRate * Mathf.Clamp(since, 0f, 2f);
             int kept = Mathf.Clamp(banked, last.banked, last.banked + (int)cap + Mathf.Max(0, last.combo));
-            // The drift going now grows no faster either (a combo claimed out of nothing, then banked, is held too).
             int live = Mathf.Clamp(combo, 0, Mathf.Min(last.combo + (int)cap, (int)(DriftRun.MaxRate * 30f)));
             reports[player] = (kept, live, now);
-            player.SetModeValue(kept + live); // the drift going now shows too (and goes again if it is lost)
+            player.SetModeValue(kept + live);
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
@@ -713,7 +660,6 @@ namespace CarParty.Modes
             var totals = new Dictionary<NetworkPlayer, int>();
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
             {
-                // The drift going at the bell counts too.
                 int total = botRuns.TryGetValue(p, out var run) ? (int)(run.Banked + run.Combo)
                     : reports.TryGetValue(p, out var report) ? report.banked + report.combo : p.ModeValue;
                 totals[p] = total;
@@ -725,10 +671,7 @@ namespace CarParty.Modes
             return best > 0 ? totals.Where(t => t.Value == best).Select(t => t.Key).ToList() : new List<NetworkPlayer>();
         }
 
-        // The places behind the winner: the points drifted.
         public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
-
-        // ================= This machine's own run =================
 
         void Update()
         {
@@ -763,27 +706,18 @@ namespace CarParty.Modes
             localRun.Reset();
         }
 
-        // ================= The HUD as data (every machine; task M-08) =================
-        // Each car's points (banked and the drift going now, as the host holds them) are its ModeValue. The local car's
-        // own run (localRun) is counted here, on its own machine: the combo plate (UI/Hud/Modes/PointsHud) reads it every
-        // refresh through HudCombo, and its banking and losing come as middle events.
+        // ModeValue holds each car's points; the local run is counted on this machine and read by UI/Hud/Modes/PointsHud via HudCombo
 
-        /// <summary>The local car's drift going now, for the combo plate.</summary>
         public struct ComboView
         {
-            /// <summary>The combo's points, and its multiplier (x1 .. x5).</summary>
             public int Combo, Chain;
-            /// <summary>In a drift zone (2X), in a tandem (x1.5).</summary>
             public bool Zone, Tandem;
-            /// <summary>0..1 of the way to the combo being banked (driving straight); 0 while sliding.</summary>
             public float Bank;
-            /// <summary>The last combo banked, and how long ago; how long ago one was lost (and whether by a spin).</summary>
             public int LastBanked;
             public float SinceBanked, SinceLost;
             public bool LostBySpin;
         }
 
-        /// <summary>How long the plate stays on after a combo is banked or lost (green / red).</summary>
         public const float ComboAfter = 0.9f;
 
         readonly RaceHudKit hud = new();
@@ -793,7 +727,6 @@ namespace CarParty.Modes
 
         public override HudArchetype HudLayout => HudArchetype.Points;
 
-        /// <summary>This machine: the local car's combo now; false when there is none to show (not sliding, nothing just banked or lost).</summary>
         public bool HudCombo(out ComboView view)
         {
             view = default;
@@ -812,7 +745,7 @@ namespace CarParty.Modes
             return view.Combo > 0 || view.SinceBanked < ComboAfter || view.SinceLost < ComboAfter;
         }
 
-        // The local car's points: the host's count, or its own run if that is ahead (the reports go every 0.3 s).
+        // own run can be ahead of the host's count (reports go every 0.3 s)
         int Mine(NetworkPlayer p) => p == NetworkPlayer.Local ? Mathf.Max(p.ModeValue, (int)(localRun.Banked + localRun.Combo)) : p ? p.ModeValue : 0;
 
         List<NetworkPlayer> HudOrder()
@@ -834,7 +767,6 @@ namespace CarParty.Modes
         {
             if (!hud.Begin(this)) return;
             bool quiet = hud.FreshRound;
-            // The local combo banked or lost: once, in the middle.
             if (localRun.BankedAt > hudBankedAt)
             {
                 hudBankedAt = localRun.BankedAt;
@@ -879,7 +811,6 @@ namespace CarParty.Modes
             into.Trend = hud.Trend(place);
         }
 
-        /// <summary>Points with a dot every three digits (12.400).</summary>
         static string Points(int value)
         {
             string digits = Mathf.Abs(value).ToString();
@@ -892,16 +823,10 @@ namespace CarParty.Modes
             return (value < 0 ? "-" : string.Empty) + text;
         }
 
-        // ================= Bots (host) =================
-
-        /// <summary>Bots: metres of course for one swing of their weave down the straights (left and back right).</summary>
+        // metres of course per weave swing
         const float WeaveLength = 46f;
 
-        // Bots: round the course, slower into the bends, sliding through them. Their line is not the middle one: in a
-        // bend it keeps to the inside (the slide carries the car out toward the outer barrier), and down the straights
-        // it weaves from one side to the other, so the slide is flicked from side to side for the multiplier rather
-        // than held one way until the next bend. Each bot weaves in its own rhythm.
-        // No map of the arena for bots: the course is the route, taken sideways.
+        // bots keep inside in bends (the slide carries them out) and weave on straights so the slide flicks for the multiplier
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -916,42 +841,31 @@ namespace CarParty.Modes
             float look = HasMapSceneSet ? Mathf.Clamp(speed * 0.45f, 5f, 10f) : Mathf.Clamp(speed * 0.8f, 12f, 24f);
             var target = PointAlong(here + look);
             float turn = Turn((cursor + Mathf.RoundToInt(Mathf.Clamp(speed, 8f, 24f) / 3f)) % course.Count, 6);
-            int ahead = (cursor + Mathf.RoundToInt(look / 3f)) % course.Count; // the samples are about 3 m apart
+            int ahead = (cursor + Mathf.RoundToInt(look / 3f)) % course.Count;
             Vector3 right = target.rotation * Vector3.right;
             float weave = Mathf.Sin((here + look) * Mathf.PI * 2f / WeaveLength + bot.Slot * 1.7f) * ActiveCourseWidth * 0.2f;
             float inside = Vector3.Dot(Inward(ahead), right) * ActiveCourseWidth * 0.15f;
             float lateral = Mathf.Lerp(weave, inside, Mathf.InverseLerp(10f, 28f, turn));
             float wanted = (HasMapSceneSet ? Mathf.Lerp(18f, 9f, Mathf.InverseLerp(10f, 60f, turn))
                 : Mathf.Lerp(26f, 14f, Mathf.InverseLerp(10f, 60f, turn))) * Mathf.Lerp(0.9f, 1.1f, Aggression(bot));
-            // A bump loses the combo: round the others. The boost only to get going again (a slide can't hold it).
+            // boost only to get going again, a slide can't hold it
             var goal = BotGoal.DriveTo(target.position + right * lateral, wanted, boost: speed < 14f && turn < 8f).AvoidingCars();
-            // The port's corners are tight (down to a hairpin) and walled: enter those under control rather than kicking
-            // the rear out directly into the outside barrier. The longer straights can still be driven as drift sections.
+            // tight walled port corners: enter under control instead of kicking the rear into the barrier
             return HasMapSceneSet && turn > 10f ? goal : goal.Drifting();
         }
 
-        public override bool BotsMindTheEdge => false; // walled all round
+        public override bool BotsMindTheEdge => false;
     }
 
-    /// <summary>
-    /// One car's drift scoring for the drift king, counted where the car is simulated: while it slides on the course
-    /// (fast enough, at an angle, wheels down) points flow into the combo; the multiplier grows each time the slide is
-    /// flicked from one side to the other (right to left, left to right) without letting the combo go; straight for a
-    /// moment, the combo is banked; a crash (or a spin past sideways) loses it.
-    /// </summary>
+    /// <summary>One car's drift combo, counted where the car is simulated: flicks raise the multiplier, straight banks it, a crash or spin loses it.</summary>
     public sealed class DriftRun
     {
-        /// <summary>The highest multiplier.</summary>
         public const int MaxChain = 5;
-        /// <summary>The combo grows this much faster in a tandem (a rival sliding alongside, see <see cref="DriftMode.TandemRange"/>).</summary>
         public const float TandemBonus = 1.5f;
-        /// <summary>The most points a second any drift can make - a zone and a tandem together at the top multiplier (the host holds reports to it).</summary>
+        // most points a second: zone and tandem at the top multiplier (the host clamps reports to it)
         public const float MaxRate = 45f * 6f * MaxChain * 2f * TandemBonus;
         const float MinSpeed = 7f, MinAngle = 12f, SpinAngle = 110f, BankAfter = 1.1f;
-        /// <summary>
-        /// Seconds a slide must hold one side before a flick out of it counts: a wiggle of the wheel at the edge of a
-        /// slide is no change of direction.
-        /// </summary>
+        // seconds a slide must hold one side before a flick counts, so wheel wiggles don't
         const float MinSideTime = 0.35f;
 
         public float Banked { get; private set; }
@@ -961,15 +875,12 @@ namespace CarParty.Modes
         public float LostAt { get; private set; } = -10f;
         public bool LostBySpin { get; private set; }
         public bool InZone { get; private set; }
-        /// <summary>A rival is sliding alongside: the combo grows <see cref="TandemBonus"/> times as fast while this car slides.</summary>
         public bool InTandem { get; private set; }
-        /// <summary>The combo's multiplier: x1, and one more for every change of side in the slide, up to x5.</summary>
         public int Chain => 1 + Mathf.Min(MaxChain - 1, switches);
-        /// <summary>0..1 of the way to the combo going now being banked (straight for a moment); 0 while sliding or with none.</summary>
         public float BankProgress => Combo > 0f ? Mathf.Clamp01(gapTime / BankAfter) : 0f;
 
         float gapTime, sideTime;
-        int switches, side; // side: which way the tail is out (1 / -1), 0 before the combo's first slide
+        int switches, side; // side: tail direction 1 / -1, 0 before the first slide
         CarController attached;
 
         public void Attach(CarController car)
@@ -1017,8 +928,7 @@ namespace CarParty.Modes
             if (sliding)
             {
                 gapTime = 0f;
-                // The tail out the other way than the last slide of this combo, held a moment on that side: a flick,
-                // one more on the multiplier.
+                // tail out the other way than the last slide: a flick
                 int now = Vector3.Cross(forward, velocity).y >= 0f ? 1 : -1;
                 if (side != 0 && now != side)
                 {

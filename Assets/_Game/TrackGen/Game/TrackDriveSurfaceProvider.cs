@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Game
 {
-    /// <summary>
-    /// On a road chunk (next to its collider, where <see cref="DriveSurfaces"/> looks): the ground at a contact point is the
-    /// band the track's surface map finds there.
-    /// </summary>
+    /// <summary>Sits next to a road chunk's collider; the ground at a contact point is the band the surface map finds.</summary>
     [DisallowMultipleComponent]
     public class TrackDriveSurfaceProvider : MonoBehaviour, IDriveSurfaceProvider
     {

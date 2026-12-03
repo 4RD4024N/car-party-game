@@ -6,12 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// One car of the traffic hunt's street traffic as every machine shows it: a body from the game's own cars (the
-    /// players pick from the same ones), a kinematic body the players bump into, wheels that roll and steer, a body that
-    /// leans into bends and under braking, and an engine voice while it is near the listener. Where it goes is decided by
-    /// <see cref="TrafficSim"/> (the host's, or the host's sent to a client).
-    /// </summary>
+    /// <summary>One street car of the traffic hunt as every machine shows it: kinematic body, rolling wheels, leaning body, engine voice. Movement comes from <see cref="TrafficSim"/>.</summary>
     public sealed class TrafficCar : MonoBehaviour
     {
         const float Wheelbase = 2.6f;
@@ -45,10 +40,7 @@ namespace CarParty.Modes
         public static TrafficCar Of(Collider collider) =>
             collider && collider.attachedRigidbody ? collider.attachedRigidbody.GetComponent<TrafficCar>() : null;
 
-        /// <summary>
-        /// Puts a bare body of <paramref name="model"/> in <paramref name="color"/> under <paramref name="root"/>, its
-        /// lowest point on the root's ground; returns its box in the root's space (for a collider).
-        /// </summary>
+        /// <summary>Puts a bare body of <paramref name="model"/> in <paramref name="color"/> under <paramref name="root"/>, lowest point on the root's ground; returns its box (for a collider).</summary>
         public static Bounds Dress(Transform root, CarModelLibrary library, int model, Color color, out Transform[] wheels, out Material material)
         {
             var chassis = new GameObject("Chassis").transform;
@@ -115,7 +107,6 @@ namespace CarParty.Modes
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             var box = gameObject.AddComponent<BoxCollider>();
-            // From a little off the ground (the kerbs) to the roof.
             box.center = new Vector3(bounds.center.x, (bounds.max.y + 0.2f) * 0.5f, bounds.center.z);
             box.size = new Vector3(bounds.size.x, bounds.max.y - 0.2f, bounds.size.z);
 
@@ -147,7 +138,6 @@ namespace CarParty.Modes
         /// <summary>Where it is this physics step (moved there, so what it meets is pushed); the first time, put there.</summary>
         public void Move(Vector3 position, float yaw)
         {
-            // Nose up or down with the slope it is driving on (a level street: none).
             Vector3 moved = position - lastPosition;
             float run = Mathf.Sqrt(moved.x * moved.x + moved.z * moved.z);
             if (placed && run > 0.01f && run < 20f) grade = Mathf.Lerp(grade, -Mathf.Atan2(moved.y, run) * Mathf.Rad2Deg, 0.12f);
@@ -173,7 +163,6 @@ namespace CarParty.Modes
             lastPosition = position;
             lastYaw = yaw;
 
-            // The body leans like a sprung car: back under acceleration, forward under braking, out of a bend.
             pitch = Mathf.Lerp(pitch, Mathf.Clamp(-accel * 0.35f, -2.5f, 2.5f), 0.1f);
             roll = Mathf.Lerp(roll, Mathf.Clamp(yawRate * Mathf.Deg2Rad * Speed * 0.35f, -3f, 3f), 0.1f);
             steer = Speed > 0.5f ? Mathf.Clamp(Mathf.Atan(Wheelbase * yawRate * Mathf.Deg2Rad / Speed) * Mathf.Rad2Deg, -35f, 35f) : steer;
@@ -195,7 +184,7 @@ namespace CarParty.Modes
             }
             if (Audible)
             {
-                // A simple gearbox in the voice: the revs climb through each gear and drop at the change.
+                // simple gearbox: revs climb through each gear and drop at the change
                 float gearSpan = 7f;
                 float revs = Speed < 0.5f ? 0.08f : 0.22f + 0.6f * Mathf.Repeat(Speed, gearSpan) / gearSpan;
                 engine.Drive(revs, load, engineLevel * GameSettings.CarVolume);

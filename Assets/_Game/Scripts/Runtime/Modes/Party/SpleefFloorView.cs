@@ -8,8 +8,7 @@ namespace CarParty.Modes
     public sealed class SpleefFloorView
     {
         const float FallDuration = 1.8f;
-        // A launcher's ring: its colour (nothing like the blue floor or the orange warning), how bright it glows
-        // (HDR, for the bloom) and how much of the cell it covers.
+        // launcher ring colour (distinct from the blue floor and orange warning), HDR glow for bloom
         static readonly Color LauncherColor = new(1f, 0.5f, 0.95f);
         const float LauncherGlow = 2.5f;
         const float LauncherRingShare = 0.6f;
@@ -28,7 +27,7 @@ namespace CarParty.Modes
         readonly double[] fallingSince;
         readonly Renderer[] warnings;
         readonly Material warningMaterial;
-        readonly GameObject[] launchers; // the ring on a launcher cell, made when first needed
+        readonly GameObject[] launchers;
         readonly Renderer[] launcherRings;
         Material launcherMaterial;
         readonly Material[] materials;
@@ -38,9 +37,7 @@ namespace CarParty.Modes
         readonly int ringCells;
         readonly Material pieceMaterial;
 
-        // upperCells: how many of the cells are the (square) upper floor the closing rings are counted on; the others
-        // (Kristal Magara's lower floor) only show what the replicated list says. pieces: the broken pieces' and the
-        // launcher hole's material, when the cell's own (the palette) would not do on a plain cube.
+        // upperCells: cells of the square upper floor the closing rings count on; pieces: material for broken pieces and the launcher hole
         public SpleefFloorView(GameObject[] floor, int upperCells = -1, Material pieces = null)
         {
             cells = floor;
@@ -63,7 +60,7 @@ namespace CarParty.Modes
                 colliders[i] = floor[i].GetComponent<Collider>();
                 positions[i] = floor[i].transform.position;
                 fallingSince[i] = double.NegativeInfinity;
-                // Move only the art, in world-sized coordinates. Warning motion must never shake a car's collider.
+                // art only: warning motion must never shake a collider
                 var panel = new GameObject($"CellVisual_{i}").transform;
                 panel.SetParent(floor[i].transform.parent, false);
                 panel.position = positions[i];
@@ -101,7 +98,6 @@ namespace CarParty.Modes
                 var panel = panels[i];
                 if (state == PartyModeNet.Gone)
                 {
-                    // Disable collision first, independently of how long the visible slab takes to fall away.
                     if (colliders[i].enabled) colliders[i].enabled = false;
                     if (changed)
                     {
@@ -117,7 +113,6 @@ namespace CarParty.Modes
                     }
                     float age = (float)(now - fallingSince[i]);
                     if (cell.activeSelf) cell.SetActive(false);
-                    // The slab itself goes at once; its broken pieces take its place and fall apart.
                     if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
                     if (changed && age < FallDuration) Shatter(i);
                     if (falls.TryGetValue(i, out var fall))
@@ -176,9 +171,6 @@ namespace CarParty.Modes
 
         bool Near(int cell, Vector3 listener) => (positions[cell] - listener).sqrMagnitude < 32f * 32f;
 
-        // ================= Launchers =================
-
-        // A launcher cell wears a glowing ring that breathes; a spent one (gone) or a plain cell wears none.
         void DrawLauncher(int index, bool launcher, double now)
         {
             if (!launcher)
@@ -198,8 +190,7 @@ namespace CarParty.Modes
             launcherRings[index].SetPropertyBlock(properties);
         }
 
-        // The ring: a glowing disc under a smaller disc in the cell's own colour, both riding the art panel (so they
-        // shake with it) and casting no shadow. Two primitives a launcher; a 25x25 floor has about fifty.
+        // glowing disc under a smaller disc in the cell colour, riding the art panel; ~50 per 25x25 floor, so only two primitives each
         void EnsureLauncher(int index)
         {
             if (launchers[index]) return;
@@ -228,16 +219,12 @@ namespace CarParty.Modes
             launcherRings[index] = ringLook;
         }
 
-        // ================= Breaking apart (cosmetic) =================
-
-        // One broken piece: where it sits in the slab, how it goes, and when.
         struct Piece
         {
             public Vector3 offset, size, velocity, spin, hingeAxis;
             public float delay, hinge;
         }
 
-        // A cell breaking apart: its pieces, and the transforms (from the pool) that show them.
         sealed class Fall
         {
             const float Gravity = 26f;
@@ -252,7 +239,6 @@ namespace CarParty.Modes
                     ref var p = ref pieces[k];
                     var view = views[k];
                     if (!view) continue;
-                    // First the piece sags on its outer edge as the middle gives way, then it drops free and tumbles.
                     float sag = p.delay > 0f ? Mathf.Clamp01(age / p.delay) : 1f;
                     float t = Mathf.Max(0f, age - p.delay);
                     Vector3 at = origin + p.offset + Vector3.down * (0.08f * sag)
@@ -266,7 +252,6 @@ namespace CarParty.Modes
         readonly System.Collections.Generic.Dictionary<int, Fall> falls = new();
         readonly System.Collections.Generic.Stack<Transform> pool = new();
 
-        // The slab cracks into a 3x3 of uneven chunks (the middle first) and a few small bits flung off the break.
         void Shatter(int index)
         {
             if (falls.ContainsKey(index)) Release(index);
@@ -292,7 +277,7 @@ namespace CarParty.Modes
                     Vector3 dir = away.sqrMagnitude > 0.001f ? new Vector3(away.x, 0f, away.y).normalized
                         : Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
                     p.hingeAxis = Vector3.Cross(Vector3.up, dir);
-                    p.hinge = -R(12f, 28f); // inner edge down, the break opening in the middle
+                    p.hinge = -R(12f, 28f);
                     p.delay = away.magnitude * 0.3f + R(0f, 0.07f);
                     p.velocity = dir * R(0.3f, 1.4f) + Vector3.up * R(-0.6f, 0.4f);
                     p.spin = new Vector3(R(-140f, 140f), R(-50f, 50f), R(-140f, 140f));
@@ -311,7 +296,7 @@ namespace CarParty.Modes
                     hingeAxis = Vector3.up,
                 };
             }
-            // From where the shaking slab had sunk to, so the break carries straight on from the warning.
+            // start from where the shaking slab had sunk
             var fall = new Fall { origin = panels[index].position, pieces = pieces, views = new Transform[pieces.Length] };
             for (int k = 0; k < pieces.Length; k++)
             {

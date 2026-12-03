@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
-# BAYRAK KAPMA map "Orman Kampi": the forest camp cut in two by a river gully. Parts for the code-built arena
-# (CaptureTheFlagMode.CtfForestRiver.cs); the pines, tents, campfires, log piles, boulder and palisade stay the CtfForest* art.
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/CtfForestRiver.py
-# Out: Assets/_Game/Art/Resources/Party/CtfForestRiver*.fbx, ArtSource/Maps/CtfForestRiver.blend,
-#      ArtSource/Maps/_build/CtfForestRiver_report.json
+# BAYRAK KAPMA map "Orman Kampi": forest camp split by a river gully (CaptureTheFlagMode.CtfForestRiver.cs)
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/CtfForestRiver.py
+# out: Assets/_Game/Art/Resources/Party/CtfForestRiver*.fbx, ArtSource/Maps/CtfForestRiver.blend
 # dims (X, Y, Z) = Unity (x, z, y). World heights, field top y = 0: gully shelf -3.0, channel bed -3.3, water -3.05 (5 cm below
 # the shelf's lip, 25 cm deep), deck top +0.12.
 import bpy, math, os, sys, json, random
@@ -24,8 +22,8 @@ OUT_REPORT = os.path.join(HERE, "CtfForestRiver_report.json")
 
 ROCKS = [K["rock1"], K["rock2"], K["rock3"], K["rock1"], K["stone_d"]]
 MOSSY = (K["moss"], K["moss_l"])
-RAMP_Z0, RAMP_Z1 = 11.5, 18.5    # the ramps' notches, on either side of z = 0
-PEBBLE = "#8C806B"               # Gravel
+RAMP_Z0, RAMP_Z1 = 11.5, 18.5
+PEBBLE = "#8C806B"
 SHINGLE, SHINGLE_D = "#A89F8C", "#8C8578"
 WATER, WATER_D, WATER_L = "#79C3E8", "#58A6B8", "#BFEAFA"
 LAMP = "#FFE27A"
@@ -39,7 +37,7 @@ def in_notch(y, m=0.0):
     return RAMP_Z0 - m < abs(y) < RAMP_Z1 + m
 
 
-# ====================================================================== bank: one half of the field (x 5 .. 70), z 0 = y -1
+# bank: one half of the field (x 5 .. 70), z 0 = y -1
 def bank(mb):
     j = J(211)
     ground = K["dirt_d"]
@@ -59,7 +57,6 @@ def bank(mb):
     def zz(b, step=0.00015):
         lvl[0] += 1
         return b + step * (lvl[0] % 30)
-    # Grass patches, none reaching into a notch or past the lip.
     k = 0
     while k < 26:
         x, y = j(7, 67), j(-35, 35)
@@ -72,7 +69,6 @@ def bank(mb):
         C.stack_prism(st, mb, pts, zz(0.951), gcols[k % len(gcols)])
         k += 1
 
-    # Worn paths: from the base to each of the three bridges and to the two ramps.
     def curve(pts, step=2.6):
         out = []
         for i in range(len(pts) - 1):
@@ -91,7 +87,6 @@ def bank(mb):
         C.strip(mb, P, w, zz(0.958), K["dirt_d"], wfn=lambda i: 1.0 + 0.12 * math.sin(i * 1.7), stack=st)
     for P, w in paths:
         C.strip(mb, P, w * 0.62, zz(0.963), K["dirt"], wfn=lambda i: 1.0 + 0.18 * math.sin(i * 2.3 + 1), stack=st)
-    # The base clearing and its stone ring (the base stands at x = 56).
     cx = 56
     C.stack_prism(st, mb, octagon(cx, 0, 7.8, 28), zz(0.969), K["dirt_d"])
     C.stack_prism(st, mb, octagon(cx, 0, 7.0, 28), zz(0.972), K["dirt_p"])
@@ -103,7 +98,6 @@ def bank(mb):
         top = 1.0 if k == 0 else j(0.985, 1.0)
         col = [K["stone"], K["stone_l"], K["stone_d"], K["rock1"]][k % 4]
         C.stack_stone(st, mb, cx + r * math.cos(a), r * math.sin(a), top, rs, rs * 0.68, 6, col, topcol=F.shade(col, 1.08), rot=j(0, 1))
-    # Stones and flowers about the place.
     n = 0
     while n < 26:
         x, y = j(6.5, 68), j(-36, 36)
@@ -125,14 +119,13 @@ def bank(mb):
     st.resolve()
 
 
-# ====================================================================== gully, z 0 = y -3.30
+# gully, z 0 = y -3.30
 GZ = 3.30
 
 
 def gully(mb):
     j = J(223)
     ys = sorted(set([round(-29 + 58 * k / 36, 3) for k in range(37)] + [s * v for s in (-1, 1) for v in (RAMP_Z0, RAMP_Z1)]))
-    # The bed in strips along the river: the channel, then a shingle slope up each side, then the shelf.
     prof = [(-5.0, -3.0), (-4.5, -3.0), (-2.0, -3.3), (2.0, -3.3), (4.5, -3.0), (5.0, -3.0)]
     cols = [SHINGLE, PEBBLE, PEBBLE, PEBBLE, SHINGLE]
     alt = [SHINGLE_D, K["stone_d"], "#8C7F6B", K["stone_d"], SHINGLE_D]
@@ -158,7 +151,6 @@ def gully(mb):
                 col = strata[r] if (i + r) % 4 else strata[(r + 1) % 3]
                 mb.face([a, b, c], col, hint=(-s, 0, 0))
                 mb.face([a, c, d], col, hint=(-s, 0, 0))
-        # Masonry where the bridges land, 28 cm proud.
         for y0, y1 in ((-7.0, 7.0), (21.0, 29.0), (-29.0, -21.0)):
             cy = y0
             while cy < y1 - 1e-6:
@@ -173,7 +165,6 @@ def gully(mb):
                     b2(mb, x0, x1, a0 + 0.015, a1 - 0.015, z0 + GZ + 0.012, z1 + GZ - 0.012,
                        [K["stone"], K["stone_l"], K["stone_d"]][(int(cy) + row) % 3], skip=("+x" if s > 0 else "-x", "-z"))
                 cy += ln
-        # Lip stones above the rock.
         n = 0
         while n < 34:
             y = j(-28.6, 28.6)
@@ -182,7 +173,6 @@ def gully(mb):
             rs = j(0.12, 0.2)
             cyl(mb, s * (5.2 - rs), y, 3.1, 3.31 + 0.0025 * (n * 13 % 34), rs, rs * 0.6, 5, ROCKS[n % 5], rot=j(0, 1), bottom=False)
             n += 1
-        # Reeds and pebbles on the shelf, ankle high.
         for k in range(26):
             y = j(-28, 28)
             if in_notch(y, 0.5) or abs(y) < 7.2 or 21.5 < abs(y) < 28.5:
@@ -219,7 +209,7 @@ def water(mb):
         mb.face([(x - w, y - ln / 2, z), (x + w, y - ln / 2, z), (x + w * 0.5, y + ln / 2, z), (x - w * 0.5, y + ln / 2, z)], WATER_L, hint=(0, 0, 1))
 
 
-# ====================================================================== bridges, z 0 = y -3.30, along Blender Y
+# bridges, z 0 = y -3.30, along Blender Y
 def deck_h(y):
     return 0.12 if abs(y) <= 5 else 0.12 * (7 - abs(y)) / 2
 
@@ -228,11 +218,9 @@ def bridge(mb, W, wide):
     j = J(241 if wide else 251)
     hw = W / 2
     D = 3.3
-    # Log stringers, their ends buried in the banks.
     stringers = [-4.4, -2.2, 0.0, 2.2, 4.4] if wide else [-1.6, 0.0, 1.6]
     for x in stringers:
         C.log(mb, (x, -6.98, D - 0.28), (x, 6.98, D - 0.28), 0.22, K["bark"], n=7, rot=j(0, 1), decal=False)
-    # Bents standing in the river at Y = +-3.6: piles, a cap log, cross braces.
     piles = [-4.6, -1.55, 1.55, 4.6] if wide else [-1.9, 1.9]
     for y in (-3.6, 3.6):
         for x in piles:
@@ -243,7 +231,6 @@ def bridge(mb, W, wide):
             ofs = 0.3 if i % 2 else 0.31
             beam(mb, (x0, y + ofs, 0.7), (x1, y + ofs, 2.1), 0.09, K["bark2"])
             beam(mb, (x1, y - ofs, 0.7), (x0, y - ofs, 2.1), 0.09, K["bark2"])
-    # Planks across, on a slight hump that meets the banks at nothing.
     n = 28
     pal = [K["plank"], K["plank2"], K["plank3"], K["plank4"]]
     for i in range(n):
@@ -257,7 +244,6 @@ def bridge(mb, W, wide):
         hb = hw if i % 5 == 2 else hw - j(0.0, 0.1)
         C.slab(mb, [(-ha, y0, D + deck_h(y0) + off), (hb, y0, D + deck_h(y0) + off), (hb, y1, D + deck_h(y1) + off), (-ha, y1, D + deck_h(y1) + off)],
                0.1, pal[int(j(0, 3.99))], under=K["plank_d"], sides=K["plank_d"])
-    # Rails, inside the outer edge: posts every few metres, two log rails.
     rx = hw - 0.13
     for s in (-1, 1):
         ypost = [-6.6, -3.3, 0.0, 3.3, 6.6]
@@ -266,21 +252,18 @@ def bridge(mb, W, wide):
         for z in (0.62, 1.02):
             C.log(mb, (s * rx, -6.8, D + z), (s * rx, 6.8, D + z), 0.075, K["bark2"], n=6, decal=False)
     if wide:
-        # The gate at each end: two tall trunks, a beam, a little shingled roof, the team's pennant and two lanterns.
         for sy, team in ((-1, RED), (1, BLUE)):
             y = sy * 6.3
             for s in (-1, 1):
                 cyl(mb, s * 5.75, y, D + 0.02, D + 4.9, 0.21, 0.17, 8, K["bark"], rot=j(0, 1), bottom=False)
-                for z in (1.6, 3.1):  # rope bands
+                for z in (1.6, 3.1):
                     cyl(mb, s * 5.75, y, D + z, D + z + 0.14, 0.215, 0.205, 8, K["rope"], bottom=False)
             b2(mb, -6.0, 6.0, y - 0.22, y + 0.22, D + 4.75, D + 5.15, K["bark3"], top=K["bark"])
-            # Shingled roof over the beam: two slopes, overhanging.
             for s in (-1, 1):
                 w = 0.01 if s > 0 else 0.0  # the slabs overlap under the ridge: their end faces apart
                 C.slab(mb, [(-5.9 - w, y + s * 0.62, D + 5.13), (5.9 + w, y + s * 0.62, D + 5.13), (5.9 + w, y, D + 5.59), (-5.9 - w, y, D + 5.59)], 0.05,
                        K["plank3"] if s < 0 else K["plank2"], under=K["plank_d"])
             cyl(mb, -6.0 + 0.1, y, D + 5.3, D + 5.6, 0.04, 0.0, 5, K["log_end"])
-            # The pennant hanging from the beam, a board, painted, on both faces: well above a car.
             b2(mb, -1.6, 1.6, y - 0.05, y + 0.05, D + 4.1, D + 4.74, team, top=K["bark3"])
             pts = [(-1.6, D + 4.1), (0.0, D + 3.65), (1.6, D + 4.1)]
             for sd in (-1, 1):
@@ -293,7 +276,6 @@ def bridge(mb, W, wide):
                 b2(mb, x - 0.14, x + 0.14, y - 0.14, y + 0.14, D + 3.62, D + 3.92, LAMP)
                 b2(mb, x - 0.18, x + 0.18, y - 0.18, y + 0.18, D + 3.92, D + 3.97, K["metal_dd"])
     else:
-        # Two lantern poles, one at each end, on opposite rails; raw height 6.5 (y +3.2).
         for sy, sx in ((-1, 1), (1, -1)):
             x, y = sx * rx, sy * 5.0
             cyl(mb, x, y, D + 0.02, D + 3.2, 0.1, 0.07, 7, K["bark_h"], bottom=False)
@@ -312,7 +294,7 @@ def bridge_narrow(mb):
     bridge(mb, 5.0, False)
 
 
-# ====================================================================== ramp: low end -Y, high end +Y; z 0 = y -3.12
+# ramp: low end -Y, high end +Y; z 0 = y -3.12
 def ramp(mb):
     # 8 x 10.03 x 3.27: a plank road down the notch, between faces of rock; stones along the rim.
     j = J(257)
@@ -330,7 +312,6 @@ def ramp(mb):
         ha = 3.5 - j(0.02, 0.1)
         C.slab(mb, [(-ha, y0, z_at(y0) + off), (ha, y0, z_at(y0) + off), (ha, y1, z_at(y1) + off), (-ha, y1, z_at(y1) + off)], 0.12,
                pal[int(j(0, 3.99))], under=K["plank_d"], sides=K["plank_d"])
-    # The rock sides of the cut, just behind the collider's edge.
     ys = [-5 + 10 * k / 7 for k in range(8)]
     rows = [0.0, 0.87, 1.67, 2.47, 3.16]
     strata = [K["rock_d"], K["rock2"], K["rock1"], K["moss"]]
@@ -351,12 +332,10 @@ def ramp(mb):
             cyl(mb, s * (4.0 - rs), y, 3.02, 3.27 if k == 0 else 3.12 + j(0.05, 0.14), rs, rs * 0.6, 5, ROCKS[k % 5], rot=j(0, 1), bottom=False)
 
 
-# ====================================================================== the gully's two ends
 def boulders(mb, seed):
     C.rock(mb, 0.0, 0.0, 5.5, 4.66, 6.0, 0.0, seed, ROCKS, sub=3, p=4.0, amp=0.07, mossy=MOSSY, moss_t=0.65)
     C.rock(mb, -2.2, 1.4, 3.1, 2.8, 7.7, 0.0, seed + 2, ROCKS, sub=2, p=2.8, amp=0.14, mossy=MOSSY)
     C.rock(mb, 2.9, 1.6, 2.4, 2.5, 6.6, 0.0, seed + 4, ROCKS, sub=2, p=2.6, amp=0.14, mossy=MOSSY)
-    # A small pine on top, and foot stones that close the box.
     x, y = 1.2, 2.2
     cyl(mb, x, y, 5.6, 6.8, 0.14, 0.1, 6, K["bark_h"], bottom=False)
     for z0, z1, r, col in ((6.3, 7.5, 0.95, K["pine"]), (7.0, 8.1, 0.72, K["pine_l"]), (7.6, 8.6, 0.5, K["pine_ll"])):
@@ -377,7 +356,6 @@ def falls(mb):
             c = cols[(bi + i) % 4]
             mb.face([(x0, yf, steps[i]), (x1, yf, steps[i]), (x1, yf, steps[i + 1]), (x0, yf, steps[i + 1])], c, hint=(0, -1, 0))
     C.log(mb, (-2.2, yf + 0.1, 6.15), (2.2, yf + 0.1, 6.15), 0.2, K["bark"], n=7, rot=0.4)
-    # The closing plate at the back, hidden in the palisade.
     b2(mb, -1.0, 1.0, 4.6, 4.72, 0.0, 2.0, K["rock_d"], skip=("-z",))
 
 
@@ -391,12 +369,10 @@ def cave(mb):
         x = -2.3 + 4.6 * k / 6
         top = 2.1 + (1.0 if abs(x) < 1.5 else 1.0 - (abs(x) - 1.5) * 0.9)
         C.log(mb, (x, yf + 0.06, 0.0), (x, yf + 0.06, top), 0.06, K["bark3"], n=5, decal=False)
-    # A lintel of logs and the closing plate at the back.
     C.log(mb, (-2.95, yf + 0.04, 3.2), (2.95, yf + 0.04, 3.2), 0.1, K["bark"], n=6, rot=0.2)
     b2(mb, -1.0, 1.0, -4.84, -4.6, 0.0, 2.0, K["rock_d"], skip=("-z",))
 
 
-# ====================================================================== small things that move, and the far ridge
 def drift_log(mb):
     # 0.7 x 3.23 x 0.66: a log going down the river, a stub of a branch and a clump of moss on it.
     C.log(mb, (0, -1.6, 0.3), (0, 1.6, 0.3), 0.3, K["bark"], n=8, rot=0.2,

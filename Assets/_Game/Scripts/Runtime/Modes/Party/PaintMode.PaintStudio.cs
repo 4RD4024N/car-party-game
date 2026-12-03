@@ -2,12 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The paint war's arenas: this round's from the map choice, on every machine alike. The Ressam Atölyesi
-    /// (<see cref="PaintStudioArena"/>), the Holi Festivali (<see cref="PaintHoliArena"/>, a long floor), the Çizgi Roman
-    /// (<see cref="PaintComicArena"/>) and the Çini Avlusu (<see cref="PaintTileArena"/>, in its own place), each with its
-    /// own edge. Each masks cells out of the paint.
-    /// </summary>
+    /// <summary>The paint war's arenas: this round's comes from the map choice, the same on every machine; each masks cells out of the paint.</summary>
     public partial class PaintMode
     {
         const int Arenas = 4;
@@ -18,7 +13,6 @@ namespace CarParty.Modes
         string ArenaName => ArenaNames[Arena];
         bool Holi => Arena == HoliArena;
         int lastArena = -1;
-        // The arena the bots' grid was last made for (see PrepareRound).
         int botGridArena = -1;
         [Tooltip("Always this arena (0 Ressam Atölyesi, 1 Holi Festivali, 2 Çizgi Roman, 3 Çini Avlusu), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
@@ -33,13 +27,10 @@ namespace CarParty.Modes
             return pick;
         }
 
-        // ================= The arenas with their own cell logic =================
-
         PaintComicArena comic;
         PaintTileArena tile;
         int comicSide;
 
-        // The comic page at this floor size; null on every other arena.
         PaintComicArena Comic
         {
             get
@@ -54,7 +45,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The tiled courtyard at this floor size; null on every other arena.
         PaintTileArena Tile
         {
             get
@@ -65,15 +55,12 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The mask =================
-
-        // A cell's mask: solid (takes no paint, does not count), no bomb lands there, no bot plans to go there.
+        // cell mask bits: solid (no paint, not counted), no bomb lands, no bot target
         const byte MaskSolid = PaintStudioArena.Solid, MaskNoBomb = PaintStudioArena.NoBomb, MaskNoTarget = PaintStudioArena.NoTarget;
 
         byte[] cellMask;
         int maskArena = -1, maskX = -1, maskZ = -1, paintableCells;
 
-        // This arena's mask at this floor size, made when first asked for.
         byte[] Mask
         {
             get
@@ -131,7 +118,6 @@ namespace CarParty.Modes
         /// <summary>No bot plans a drive to this cell.</summary>
         bool NoTargetAt(int index) => (Mask[index] & MaskNoTarget) != 0;
 
-        /// <summary>The cells that count: the whole floor less the masked ones.</summary>
         int PaintableCells
         {
             get
@@ -141,7 +127,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The bare floor's colour at a cell (the courtyard draws its own texels, see DrawCell).
+        // the courtyard draws its own texels (see DrawCell)
         Color32 BareColor(int x, int z) => Arena switch
         {
             StudioArena => PaintStudioArena.BareCell(x, z, SideX),

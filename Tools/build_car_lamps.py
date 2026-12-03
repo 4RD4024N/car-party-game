@@ -1,24 +1,13 @@
-"""Bake model-specific lamp surfaces from Kenney Car Kit FBX meshes in Blender.
-
-Run from a shell (any machine, the repo root is found from this file's location):
-    blender --background --python Tools/build_car_lamps.py
-or inside Blender's Python console (set CAR_PARTY_ROOT first, or the default below is used):
-    exec(compile(open(r'<repo>/Tools/build_car_lamps.py').read(), 'build_car_lamps.py', 'exec'))
-
-Lamp layers sit LAMP_OFFSET (1.5 cm) above the lens faces they copy, and the rear indicator layer a further
-1.5 cm above the brake layer, so no two surfaces closer than 1 cm are coplanar (z-fighting).
-The lens face indices below refer to the ORIGINAL body meshes (ArtSource/CarKit_backup/Models): the shipped
-Models/*.fbx have had their hidden/overlapping faces cut out, which renumbers polygons.
-
-The original FBXs stay untouched. Each lamp rig uses the original lens face vertices,
-so the lit mesh sits directly over its painted lens instead of guessing from bounds.
-"""
+"""Bakes lamp surfaces from the Kenney Car Kit FBX meshes.
+Usage: blender --background --python Tools/build_car_lamps.py   (or exec it in Blender's console, CAR_PARTY_ROOT optional)
+Lamp layers sit 1.5 cm above the lens faces so nothing closer than 1 cm is coplanar (z-fighting).
+Face indices refer to the original body meshes in ArtSource/CarKit_backup/Models; the shipped Models/*.fbx have faces cut, which renumbers polygons."""
 
 import os
 import bpy
 
-LAMP_OFFSET = 0.015     # was 0.008
-REAR_INDICATOR_OFFSET = 0.030   # layer above the brake lamp (brake = LAMP_OFFSET)
+LAMP_OFFSET = 0.015
+REAR_INDICATOR_OFFSET = 0.030
 
 
 def _repo_root():
@@ -38,7 +27,7 @@ _BACKUP = os.path.join(REPO, "ArtSource", "CarKit_backup", "Models")
 SRC_MODELS = _BACKUP if os.path.isdir(_BACKUP) else os.path.join(ROOT, "Models")
 os.makedirs(OUT, exist_ok=True)
 
-# Front white, front amber, rear red: left/right face indices on the source body mesh.
+# (front white, front amber, rear red) as left/right face indices
 FACES = {
     "sedan": ((176, 146), (182, 152), (189, 159)),
     "sedan-sports": ((216, 164), (222, 170), (229, 177)),

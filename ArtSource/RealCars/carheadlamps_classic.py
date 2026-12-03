@@ -1,7 +1,7 @@
 """
-Period head lamps for the cars built with carskin.py: what carheadlamps.py builds (a real opening in the skin, a lens
-seated on its edge, a closed housing with the light sources in it, the LampRig shells) with the parts lamps had before
-clear plastic covers. Runs inside Blender with carparts / carskin / carheadlamps; carheadlamps.py is used as it is.
+Period head lamps for cars built with carskin.py: carheadlamps.py (real opening, seated lens, closed housing, LampRig
+shells) with the lens types lamps had before clear plastic covers. Runs inside Blender with carparts / carskin /
+carheadlamps.
 
   Unit(side, outline, flutes=..., dome=..., base=..., lens=..., lens_tag=...)      a carheadlamps.Unit whose lens is
                                 pressed glass: fluted (ridges in the mesh, not a texture), domed like a sealed beam,
@@ -12,14 +12,12 @@ clear plastic covers. Runs inside Blender with carparts / carskin / carheadlamps
                                 (four round lamps, a head lamp and a turn lamp beside it)
   attach(objects, body)
 
-Fluting: the lens's mesh follows lines one half pitch apart, alternately a ridge (at the lens's own level) and a valley
-('amp' deeper); the valleys are hard edges, the ridges smooth, so each flute reads as one convex rib. 'v' flutes stand
-upright (the wave runs along u), 'h' ribs lie level. They start 'margin' inside the opening's edge: the rim itself
-stays on the skin's vertices.
+Fluting: the lens mesh follows lines half a pitch apart, alternately a ridge (at the lens's level) and a valley ('amp'
+deeper); valleys are hard edges, ridges smooth. 'v' flutes stand upright (wave along u), 'h' ribs lie level. They start
+'margin' inside the opening's edge so the rim stays on the skin's vertices.
 
 A solid lens (lens="LensAmber", lens_tag="TurnFront") is part of body_lamps, not a pane of glass, and has no housing
-behind it; its own outer faces are what lights up, so its LampRig shell lies a few millimetres outside it
-(ARABA_MODELI_TEKNIK.md section 6).
+behind it; its own outer faces light up, so its LampRig shell lies a few mm outside it (ARABA_MODELI_TEKNIK.md section 6).
 
 Levels are measured along the skin's normal, negative inward, as in carskin.Region. 'base' is the level of the panel
 the lamp sits in (a grille band sunk 4 mm: base=-0.004); seat, crown and the bezel are measured from it.
@@ -34,8 +32,8 @@ import carskin as sk
 import carheadlamps as hl
 from carparts import Geo
 
-# Pressed glass is thicker and greyer than a modern lamp's clear cover: it has to carry its fluting (in the game the
-# glass is matt, so the ribs show by their shading on the pane alone). Defined before carheadlamps adds its own.
+# pressed glass is thicker and greyer than a modern cover so the ribs show by shading alone (glass is matt in game)
+# defined before carheadlamps adds its own
 PALETTE = {
     "GlassLamp": ((0.74, 0.80, 0.84), 0.0, 0.05, 0.26),
 }
@@ -116,7 +114,7 @@ def _flute_mesh(P, margin, flutes, step):
                 if (a[ax] <= c) != (b[ax] <= c):
                     t = (c - a[ax]) / (b[ax] - a[ax])
                     cuts[i].append((t, k, a[1 - ax] + t * (b[1 - ax] - a[1 - ax])))
-        items = []                                  # the inner loop with the flutes' ends in it: (point, flute or None, where along it)
+        items = []  # inner loop with the flute ends: (point, flute or None, where along it)
         for i in range(m):
             items.append(((float(Q[i][0]), float(Q[i][1])), None, 0.0))
             for t, k, o in sorted(cuts[i]):
@@ -124,7 +122,7 @@ def _flute_mesh(P, margin, flutes, step):
                 p[ax], p[1 - ax] = mid + k * half, o
                 items.append((tuple(p), k, o))
         keep = []
-        for j, (p, k, o) in enumerate(items):       # a corner of the loop all but on a flute's end would leave a sliver
+        for j, (p, k, o) in enumerate(items):  # a corner almost on a flute end would leave a sliver
             if k is None and any(q[1] is not None and math.hypot(q[0][0] - p[0], q[0][1] - p[1]) < 0.0012
                                  for q in (items[j - 1], items[(j + 1) % len(items)])):
                 continue
@@ -178,7 +176,7 @@ class Unit(hl.Unit):
         kw.setdefault("gap", 0.005)
         super().__init__(side, outline, seat=seat - base, crown=crown + base, **kw)
 
-    # ------------------------------------------------------------------ the lens (replaces carheadlamps.Unit._lens)
+    # replaces carheadlamps.Unit._lens
     def _lens(self):
         s, P = self.side, self.P
         V, T, ring, wave = _flute_mesh(P, self.margin, self.flutes, self.edge)
@@ -209,7 +207,7 @@ class Unit(hl.Unit):
     def _bucket(self):
         if self.clear:
             return super()._bucket()
-        self.housing = set()            # a solid lens closes its opening by itself: there is nothing to see behind it
+        self.housing = set()  # a solid lens closes the opening, nothing behind it
 
     def _crease(self, bm, verts):
         """The valleys between the flutes as hard edges (verts: the lens's vertices in the order of its mesh)."""
@@ -247,7 +245,7 @@ class Unit(hl.Unit):
         n_out = (outer[T[0][1]].co - outer[T[0][0]].co).cross(outer[T[0][2]].co - outer[T[0][0]].co)
         flip = n_in.dot(n_out) > 0
         faces += [(inner[a], inner[c], inner[b]) if flip else (inner[a], inner[b], inner[c]) for a, b, c in Ti]
-        for i in range(n):                          # the rim: looks away from the lens's middle
+        for i in range(n):
             j = (i + 1) % n
             faces.append((outer[ring[j]], outer[ring[i]], inner[ri[i]], inner[ri[j]]))
         for vs in faces:
@@ -279,7 +277,6 @@ class Unit(hl.Unit):
         if self.lens_tag:
             self._tag(self.lens_tag, fs)
 
-    # ------------------------------------------------------------------ bright trim
     def bezel(self, width=0.012, height=0.006, mat="LampSilver", foot=0.0008):
         """A trim ring standing on the skin round the opening: 'width' wide from the lens's rim outward (over the
         gasket), 'height' proud of the panel, a rounded bead whose inner side comes down to the glass."""

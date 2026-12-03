@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A crowd at the drift port's trackside: each of its people (the children) now and then gets excited and jumps up
-    /// and down, turning about a little - each in their own time.
-    /// </summary>
+    /// <summary>Trackside crowd: each child person jumps up and down now and then, in its own time.</summary>
     public class PortCheer : MonoBehaviour
     {
         Transform[] people;
@@ -32,7 +29,7 @@ namespace CarParty.Fx
             for (int i = 0; i < people.Length; i++)
             {
                 float seed = i * 1.618f;
-                // Excited in bursts, then still for a while.
+                // excited in bursts, then still
                 float mood = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sin(t * 0.35f + seed * 2.3f) * 2f));
                 float hop = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * (7f + seed % 2f) + seed)), 2f) * 0.32f * mood;
                 float turn = Mathf.Sin(t * 1.3f + seed) * 12f * mood;

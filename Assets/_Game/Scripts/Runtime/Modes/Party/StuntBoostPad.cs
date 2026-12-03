@@ -4,15 +4,11 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A speed pad on a stunt road: glowing chevrons that fling a car over them forward, up toward
-    /// <see cref="TargetSpeed"/> (never slowing one already faster), and top its boost up. Every machine pushes the cars
-    /// it simulates itself, as the arenas' gusts do, so nothing of it is networked; the chevrons pulse.
-    /// </summary>
+    /// <summary>Speed pad: pushes cars forward toward <see cref="TargetSpeed"/> (never slowing faster ones) and tops up boost. Each machine pushes its own simulated cars, nothing networked</summary>
     public class StuntBoostPad : MonoBehaviour
     {
         public const float TargetSpeed = 40f;
-        const float Push = 70f;       // m/s² while on it and slower than the target
+        const float Push = 70f;  // m/s² while on it and slower than the target
         const float BoostTopUp = 0.35f;
 
         Vector3 halfSize;
@@ -21,7 +17,6 @@ namespace CarParty.Modes
         static readonly Color Colour = new(0.15f, 0.95f, 1f);
         readonly System.Collections.Generic.HashSet<CarController> onPad = new();
 
-        /// <summary>A pad <paramref name="length"/> long, <paramref name="width"/> wide, lying on the road at its transform.</summary>
         public void Configure(float width, float length, Renderer[] chevrons, Material material)
         {
             halfSize = new Vector3(width * 0.5f, 1.6f, length * 0.5f);

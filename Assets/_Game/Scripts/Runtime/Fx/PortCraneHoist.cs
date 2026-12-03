@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A gantry crane at work over the drift course: its trolley runs across the span, the spreader lets down on its
-    /// cables onto a container standing beside the course, lifts it, carries it over the course and sets it down on the
-    /// other side, and then fetches it back again - in the crane's own space (the span along x, the course along z).
-    /// </summary>
+    /// <summary>Gantry crane over the drift course: carries a container across and back, in its own space (span along x, course along z).</summary>
     public class PortCraneHoist : MonoBehaviour
     {
         public const float Side = 14.3f, High = 18f, Low = 2.85f, CableTop = 22.4f, ContainerHeight = 2.59f;
@@ -33,7 +29,7 @@ namespace CarParty.Fx
             if (!trolley || !spreader || !container) return;
             int round = Mathf.FloorToInt(time / Half);
             float u = time - round * Half;
-            float from = round % 2 == 0 ? Side : -Side, to = -from; // the container goes over and back by turns
+            float from = round % 2 == 0 ? Side : -Side, to = -from;
 
             float x = from, y = High;
             bool carried = false;
@@ -51,7 +47,7 @@ namespace CarParty.Fx
             spreader.localPosition = new Vector3(x, y, 0f);
             foreach (var cable in cables)
                 if (cable) cable.localScale = new Vector3(1f, CableTop - y, 1f);
-            // On the ground where it was set down (where it was picked up, before), or under the spreader.
+            // on the ground where set down (or picked up), else under the spreader
             bool landed = !carried && u > Lower + Grab;
             container.localPosition = carried ? new Vector3(x, y - ContainerHeight * 0.5f, 0f)
                 : new Vector3(landed ? to : from, ContainerHeight * 0.5f, 0f);

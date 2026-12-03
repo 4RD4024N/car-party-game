@@ -1,5 +1,5 @@
 
-# open-edge counter: welded (1e-4 m grid) boundary edges = edges used by exactly one face. per object and per prefix group.
+# open-edge counter: boundary edges (used by one face) on a 1e-4 m weld grid, per object and prefix group
 import bpy, sys, json, numpy as np, os
 PREFIXES = ("ROAD_", "SOLID_", "DECO_", "COL_", "MK_", "WATER_")
 def group_of(name):

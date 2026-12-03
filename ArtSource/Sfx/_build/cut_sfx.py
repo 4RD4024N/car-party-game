@@ -53,13 +53,12 @@ def oneshot(x, maxlen, start=None, mode="onset", pre=0.008):
 
 
 def steadiest(x, length, xf):
-    """Where the take holds its level best for length + xf seconds (no dip to loop through)."""
     db, w = envelope_db(x, 0.05)
     n = int((length + xf) / w) + 1
     best, at = 1e9, 0
     for i in range(int(0.5 / w), len(db) - n - int(0.3 / w)):
         win = db[i:i + n]
-        score = win.std() - 0.3 * win.mean()  # steady, and not in a quiet stretch
+        score = win.std() - 0.3 * win.mean()
         if score < best: best, at = score, i
     return at * w
 
@@ -70,29 +69,27 @@ def loop(x, start, length, xf=0.25):
     seg = x[i0:i0 + n + f]
     out = seg[:n].copy()
     t = np.linspace(0, np.pi / 2, f)
-    out[:f] = out[:f] * np.sin(t) + seg[n:n + f] * np.cos(t)  # the tail runs on into the head: seamless
+    out[:f] = out[:f] * np.sin(t) + seg[n:n + f] * np.cos(t)
     return out
 
 
 def flatten(y, amount=0.7, win=0.12):
-    """Loop-safe leveller: the swells slower than win seconds pressed toward the median by amount (0..1), the grain kept.
-    The envelope wraps round the loop, so the gain at the end runs on into the start (no seam)."""
+    """loop-safe leveller: swells slower than win seconds pressed toward the median by amount (0..1), wraps round the loop"""
     n = int(win * SR)
     p = np.concatenate([y[-n:], y, y[:n]]) ** 2
     c = np.concatenate([[0.0], np.cumsum(p)])
-    env = np.sqrt((c[n:] - c[:-n]) / n + 1e-12)          # centred moving RMS over the padded take
+    env = np.sqrt((c[n:] - c[:-n]) / n + 1e-12)
     env = env[n // 2:n // 2 + len(y)]
     gain = np.clip((env / np.median(env)) ** -amount, 0.25, 4.0)
     return y * gain
 
 
 def dense(y, drive):
-    """Soft-clipped (tanh) toward the peak, as TireAudioSynth's Thicker: the flutter kept, the whole sat louder."""
     return np.tanh(drive * y / np.abs(y).max())
 
 
 def eq(y, lowpass_hz=None, bass_db=0.0, bass_hz=350.0):
-    """Darker and fuller: a 4-pole low-pass and a low shelf, done on the spectrum - circular, so a loop stays seamless."""
+    """darker and fuller: 4-pole low-pass plus low shelf on the spectrum (circular, so a loop stays seamless)"""
     S = np.fft.rfft(y)
     f = np.fft.rfftfreq(len(y), 1 / SR)
     g = np.ones_like(f)
@@ -102,7 +99,6 @@ def eq(y, lowpass_hz=None, bass_db=0.0, bass_hz=350.0):
 
 
 def peak_hz(y, lo=200.0, hi=4000.0):
-    """The strongest frequency (the howl of a squeal)."""
     S = np.abs(np.fft.rfft(y * np.hanning(len(y))))
     f = np.fft.rfftfreq(len(y), 1 / SR)
     band = (f >= lo) & (f <= hi)
@@ -110,7 +106,6 @@ def peak_hz(y, lo=200.0, hi=4000.0):
 
 
 def pitch(y, factor):
-    """Resampled: pitch and speed by factor (a tape-style take for a missing variant)."""
     idx = np.arange(0, len(y) - 1, factor)
     return np.interp(idx, np.arange(len(y)), y)
 
@@ -120,7 +115,7 @@ def save(y, name, peak_db=-1.0, rms_max=-14.0):
     peak = np.abs(y).max()
     gain = 10 ** (peak_db / 20) / peak
     rms = 20 * np.log10(np.sqrt((y ** 2).mean()) * gain + 1e-12)
-    if rms > rms_max: gain *= 10 ** ((rms_max - rms) / 20)  # a dense, sustained sound kept from towering over the rest
+    if rms > rms_max: gain *= 10 ** ((rms_max - rms) / 20)  # keep dense sustained sounds from towering over the rest
     y = np.clip(y * gain, -1, 1).astype(np.float32)
     path = os.path.join(DST, name + ".ogg")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
@@ -137,7 +132,6 @@ def many(name, patterns, maxlen, **kw):
 
 UI = {"peak_db": -3.0}
 
-# ---------------- The gadgets ----------------
 many("RocketLaunch", ["rocket_launch_but_mo_#1-*351904*", "rocket_launch_but_mo_#2-*", "rocket_launch_but_mo_#3-*351905*",
                       "rocket_launch_but_mo_#3-*443587*", "rocket_launch_but_mo_#4-*"], 1.3)
 many("RocketBlast", ["Small_rocket_explosi_#1-*", "Small_rocket_explosi_#2-*", "Small_rocket_explosi_#3-*"], 1.6, mode="peak")
@@ -177,14 +171,13 @@ many("Jump", ["Car_jump_booster,_he_#1-*", "Car_jump_booster,_he_#2-*", "Car_jum
 many("JumpLand", ["Car_landing_heavily__#1-*", "Car_landing_heavily__#3-*"], 0.7)
 many("PickupBox", ["Picking_up_a_mystery_#1-*", "Picking_up_a_mystery_#2-*"], 0.8)
 
-# Gunfire: two single shots and two cut out of the burst, each shorter than the gun's 0.12 s tick plus a tail.
+# gunfire: shots shorter than the gun's 0.12 s tick plus a tail
 x, _ = load("Single_punchy_shot_f_#2-*"); save(oneshot(x, 0.2), "GunShot_1")
 x, _ = load("Single_punchy_shot_f_#4-*"); save(oneshot(x, 0.2), "GunShot_2")
 x, _ = load("continous_gunshot_ma_#1-*")
 save(oneshot(x, 0.2, start=0.18), "GunShot_3")
 save(oneshot(x, 0.2, start=1.19), "GunShot_4")
 
-# ---------------- Surfaces (ImpactClip: Impact_<surface><0..2>) ----------------
 def surface(name, patterns, maxlen, extra=None, mode="onset"):
     takes = []
     for p in patterns:
@@ -200,28 +193,21 @@ surface("WoodCrack", ["Car_smashing_through_#1-*", "Car_smashing_through_#2-*", 
 surface("Concrete", ["solid_Car_impact_a_c_#1-*", "solid_Car_impact_a_c_#2-*"], 0.6, extra=(0, 0.92))
 surface("Gravel", ["Car_landing_on_grave_#1-*", "Car_landing_on_grave_#2-*", "Car_landing_on_grave_#3-*"], 0.8, mode="peak")
 surface("Metal", ["Car_slamming_into_a__#3-*", "Car_slamming_into_a__#4-*"], 0.7, extra=(1, 1.07))
-# The football: a car striking the ball (ImpactSurface.Ball).
 surface("Ball", ["football_shot_#2-*", "football_shot_#3-*", "football_shot_no_rev_#2-*"], 0.35)
 surface("Glass", ["glass_break_#1-*", "glass_break_#2-*", "glass_break_#3-*"], 1.0)
 
-# Scrape loops (ScrapeClip: Scrape_<surface>_<Slow|Fast>), quieter: they run under everything while a car slides.
-# Darkened (the takes rasp up to 8 kHz and more, too shrill along a wall): the fast metal from its fullest take,
-# lowered, every one low-passed and given more body.
+# scrape loops, quieter and darkened (the takes rasp above 8 kHz, too shrill along a wall)
 LOOP = {"peak_db": -4.0, "rms_max": -18.0}
 x, _ = load("Fast_metal_scraping__#4-*"); save(eq(pitch(loop(x, None, 2.0), 0.8), 3000, 5.0), "Scrape_Metal_Fast", **LOOP)
 x, _ = load("Slow_metal_scraping__#3-*"); save(eq(loop(x, None, 2.5), 2800, 3.0), "Scrape_Metal_Slow", **LOOP)
 x, _ = load("Car_body_fast_scrapi_#1-*"); save(eq(loop(x, None, 2.0), 2400, 4.0), "Scrape_Concrete_Fast", **LOOP)
 x, _ = load("Car_body_slowly_scra_#2-*"); save(eq(loop(x, None, 2.5), 2400, 4.0), "Scrape_Concrete_Slow", **LOOP)
-# The roof on the road: the body-on-concrete takes not used above, lowered for the heavier shell.
+# roof scrape: leftover body-on-concrete takes, pitched down for the heavier shell
 x, _ = load("Car_body_fast_scrapi_#3-*"); save(pitch(loop(x, None, 2.2), 0.82), "Scrape_Roof_Fast", **LOOP)
 x, _ = load("Car_body_slowly_scra_#1-*"); save(pitch(loop(x, None, 2.5), 0.82), "Scrape_Roof_Slow", **LOOP)
 
-# ---------------- Tyres (TireAudioSynth: TireSqueal / TireSkid loops, TireChirp_<n>; TireScrub stays synthesised) ----------------
-# The takes are bursts of squeal with gaps: each loop is cut from the steadiest stretch of one take, its swells
-# levelled (the mixer adds its own flutter and grabs) and made dense to sit near the synth loops' loudness (about
-# -11 dB RMS), which TireSoundMixer's levels were tuned to.
-# Several takes per layer (TireSoundMixer hops between them at random): each re-pitched to the first take's howl,
-# so hopping changes the grain, not the note.
+# squeal takes are bursts with gaps: each loop is cut from the steadiest stretch, swells levelled, made dense to
+# about -11 dB RMS (what TireSoundMixer was tuned to). takes per layer are re-pitched to the first one's howl
 TIRE = {"peak_db": -1.0, "rms_max": -11.0}
 
 def tire_takes(name, cuts, amount):
@@ -231,7 +217,7 @@ def tire_takes(name, cuts, amount):
         takes.append(dense(flatten(loop(x, start, length), amount), 1.6))
     note = peak_hz(takes[0])
     for k, y in enumerate(takes, 1):
-        if k > 1: y = pitch(y, note / peak_hz(y))   # its howl moved onto the first take's
+        if k > 1: y = pitch(y, note / peak_hz(y))
         save(y, f"{name}_{k}", **TIRE)
 
 tire_takes("TireSqueal", [("Close-mic_recording__#2-*189394*", 2.80, 2.8),   # the bright howl, ~1.4 kHz
@@ -241,7 +227,6 @@ tire_takes("TireSkid", [("Close-mic_recording__#2-*220263*", 1.9, 1.8),      # t
                         ("Close-mic_recording__#1-*220263*", 2.6, 1.4)], 0.8)
 many("TireChirp", ["A_single_short_car_t_#1-*", "A_single_short_car_t_#2-*", "A_single_short_car_t_#3-*"], 0.35, mode="peak")
 
-# ---------------- The rest of the game ----------------
 x, _ = load("American_police_car__#2-*"); save(loop(x, None, 2.7, 0.15), "Siren", rms_max=-16.0)
 many("UiBoostReady", ["Boost_ready_notifica_#1-*"], 0.7, level=UI)
 many("Thunder", ["Close_lightning_stri_#1-*", "Close_lightning_stri_#2-*", "Close_lightning_stri_#4-*"], 3.5)
@@ -261,11 +246,9 @@ x, _ = load("a_bomb_tick_tack_tha_#1-*")
 save(oneshot(x, 0.12, start=0.025), "BombTick_1")
 save(oneshot(x, 0.12, start=0.195), "BombTick_2")
 x, _ = load("countdown_beep_#2-*")
-save(oneshot(x, 0.3, start=0.0), "Count_1", **UI)   # the low beeps: 3, 2, 1
-save(oneshot(x, 0.6, start=1.985), "Go", **UI)       # the high one: go
+save(oneshot(x, 0.3, start=0.0), "Count_1", **UI)
+save(oneshot(x, 0.6, start=1.985), "Go", **UI)
 
-# ---------------- Horns (Horn_Small / Medium / Large, seamless loops; the short honks are cut from these) ----------------
-# The long press of the recording (1.5 - 2.6 s) is steady: a loop out of its middle, pitched for the car's size.
 def save_wav(y, name, peak_db=-1.0):
     y = y - y.mean()
     y = np.clip(y * (10 ** (peak_db / 20) / np.abs(y).max()), -1, 1).astype(np.float32)

@@ -2,14 +2,10 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A forklift working a drift port yard: it lifts a load at one end of its run, backs off, turns about, drives it
-    /// to the other end and sets it down - and then takes it back the same way, over and over. In this object's own
-    /// space the run goes along z from 0 to <see cref="length"/>.
-    /// </summary>
+    /// <summary>Forklift shuttling a load between the ends of its run (along z, 0 to length), there and back forever.</summary>
     public class PortShuttle : MonoBehaviour
     {
-        public const float Reach = 1.45f; // the forklift's load sits this far ahead of its middle (as PortBay's)
+        public const float Reach = 1.45f;
         const float Lift = 1.5f, Back = 2f, Turn = 2.5f, Lower = 1.5f, Wait = 2.5f, BackOff = 3f, Speed = 3f, Carry = 0.35f;
 
         [SerializeField] Transform forklift, carriage, load;
@@ -34,11 +30,11 @@ namespace CarParty.Fx
             if (!forklift || !load) return;
             int round = Mathf.FloorToInt(time / Half);
             float u = time - round * Half;
-            // Every other round from the far end back: d the way the load goes, p where it starts, q where it ends.
+            // every other round from the far end back: d direction of the load, p start, q end
             bool back = round % 2 == 1;
             float d = back ? -1f : 1f, p = back ? length : 0f, q = back ? 0f : length;
 
-            // The forklift starts facing the load at p (so heading -d), its middle Reach short of it.
+            // starts facing the load at p (heading -d), middle Reach short of it
             float centre = p + d * Reach, lift = 0.05f;
             bool carried = true;
             float k = u;
@@ -49,7 +45,7 @@ namespace CarParty.Fx
             else if ((k -= Lower) < 0f) { centre = q - d * Reach; lift = Mathf.Lerp(Carry, 0.05f, Ease(1f + k / Lower)); }
             else { centre = q - d * Reach; carried = false; }
 
-            // Facing the load at first (against d), turned about on the spot after backing off.
+            // faces the load first, turns about on the spot after backing off
             float facingLoad = d > 0f ? 180f : 0f;
             float yaw = facingLoad - 180f * Ease((u - Lift - Back) / Turn);
             forklift.SetLocalPositionAndRotation(new Vector3(0f, 0f, centre), Quaternion.Euler(0f, yaw, 0f));

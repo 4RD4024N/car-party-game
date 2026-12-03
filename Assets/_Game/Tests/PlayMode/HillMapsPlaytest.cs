@@ -17,16 +17,12 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Taç Kapma on each of its maps, four bots for ~22 s each: the map asked for loads, the ring is set, bots reach it
-    /// and hold the crown, falls are caught. Log only (no stills): Recordings/Wave2/hill/hill_playtest.txt.
-    /// Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Four bots play each Taç Kapma map for ~22 s; log only, Recordings/Wave2/hill/hill_playtest.txt. Explicit only.</summary>
     [Explicit, Category("Playtest")]
     public class HillMapsPlaytest
     {
         static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("HILL_OUT") is { Length: > 0 } o ? o : "Recordings/Wave2/hill");
-        // HILL_ONLY: only the maps whose names hold one of these (comma separated); HILL_TICKS: frames between position lines.
+        // HILL_ONLY: comma separated name filter; HILL_TICKS: frames between position lines
         static readonly string[] Only = (Environment.GetEnvironmentVariable("HILL_ONLY") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries);
         static readonly int TraceTicks = int.TryParse(Environment.GetEnvironmentVariable("HILL_TICKS"), out int n) && n > 0 ? n : 150;
         readonly List<string> lines = new();
@@ -60,7 +56,7 @@ namespace CarParty.Tests
                 var radiusField = typeof(KingOfTheHillMode).GetField("hillRadius", BindingFlags.Instance | BindingFlags.NonPublic);
                 var targetField = typeof(KingOfTheHillMode).GetField("targetSeconds", BindingFlags.Instance | BindingFlags.NonPublic);
                 object target = targetField.GetValue(mode);
-                targetField.SetValue(mode, 999f); // keep the round going
+                targetField.SetValue(mode, 999f);
                 Time.captureFramerate = 30;
                 foreach (string scene in all.Where(s => Only.Length == 0 || Only.Any(s.Contains)))
                 {

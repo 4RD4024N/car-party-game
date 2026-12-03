@@ -4,26 +4,18 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Dev Yapboz: the collapsing floor as a giant jigsaw on a wooden table, under a banker's lamp, its picture half done.
-    /// Four islands of (side - 3) / 2 cells a side (11 x 11 on the 25 x 25 floor), three cells apart, joined in a ring by
-    /// four bridges two cells wide and three long: the only links, so breaking them strands whoever is across. The rest of
-    /// the grid is carved away at the start of the round. ArtSource/Maps/_build/SpleefPuzzle.py makes the models.
-    /// The cell's collider stays the game's plain square; its look is a true jigsaw piece, wider than the cell by its two
-    /// knobs (they lie in the sockets of the two neighbours, every other cell turned a quarter so they meet).
-    /// </summary>
+    /// <summary>Dev Yapboz: four jigsaw islands of (side - 3) / 2 cells, joined by 2 x 3 bridges in a ring, rest of the grid carved away. Collider stays the plain square, only the look is a jigsaw piece. Models: ArtSource/Maps/_build/SpleefPuzzle.py</summary>
     public partial class SpleefMode
     {
         const int PuzzleArena = 3;
         const int PuzzleSide = 25;
 
-        // The table's top under the floor: the kill plane (fallDepth 8) and 20 m of air below it.
+        // table top: the kill plane (fallDepth 8) and 20 m of air below it
         const float PuzzleTableTop = -28f;
-        const float PuzzleSink = 0.06f; // props with no bottom face go through the plank tops (the table's top is 5 cm above them)
+        const float PuzzleSink = 0.06f;  // no-bottom-face props sink through the plank tops
         static readonly Vector3 PuzzlePieceSize = new(10.52f, 1f, 7.92f);
 
-        // A cell's look, by where it lies in the picture: the two north islands are sky and peaks, the south-west a lake,
-        // the south-east a meadow; the outer corner of each is still the bare card. Keys of SpleefPuzzle.py; colours for the shards.
+        // cell look by place in the picture: north islands sky and peaks, south-west a lake, south-east a meadow; keys of SpleefPuzzle.py
         const string PuzzleBack = "SpleefPuzzleCell", PuzzleBridge = "SpleefPuzzleCellBridge", PuzzleSky = "SpleefPuzzleCellSky",
             PuzzleCloud = "SpleefPuzzleCellCloud", PuzzleSun = "SpleefPuzzleCellSun", PuzzlePeak = "SpleefPuzzleCellPeak",
             PuzzleForest = "SpleefPuzzleCellForest", PuzzleMeadow = "SpleefPuzzleCellMeadow", PuzzleFlower = "SpleefPuzzleCellFlower",
@@ -42,15 +34,12 @@ namespace CarParty.Modes
             _ => new Color(0.71f, 0.65f, 0.52f),
         };
 
-        // ================= The shape =================
-
         int PuzzleIsland => (ArenaSide - 3) / 2;
         int PuzzleBridgeRow => PuzzleIsland * 2 / 3;
 
-        // Which side of the gap a row of cells is on: 0, 1, or -1 in the gap.
         int PuzzleBand(int i) => i < PuzzleIsland ? 0 : i >= PuzzleIsland + 3 ? 1 : -1;
 
-        // The island a cell is on, 0-3 (south-west, south-east, north-west, north-east), or -1 on a bridge or in the gap.
+        // island 0-3 (SW, SE, NW, NE), or -1 on a bridge or in the gap
         int PuzzleIslandOf(int x, int z)
         {
             int bx = PuzzleBand(x), bz = PuzzleBand(z);
@@ -71,7 +60,6 @@ namespace CarParty.Modes
             return gapX != gapZ && PuzzleOnBridgeLane(gapX ? z : x);
         }
 
-        /// <summary>The cells this floor never had: everything between the islands but the bridges.</summary>
         bool PuzzleCarved(int x, int z) => PuzzleIslandOf(x, z) < 0 && !PuzzleOnBridge(x, z);
 
         // Bridge k (0 south, 1 north, 2 west, 3 east), a step along it, a lane across it.
@@ -89,7 +77,6 @@ namespace CarParty.Modes
 
         static readonly (int a, int b)[] PuzzleBridgeJoins = { (0, 1), (2, 3), (0, 2), (1, 3) };
 
-        /// <summary>Host, after the launchers are placed: a bridge is a plain way across, never a launcher.</summary>
         void PuzzleClearBridgeLaunchers(PartyModeNet net)
         {
             if (!net.IsServer) return;
@@ -102,10 +89,9 @@ namespace CarParty.Modes
             }
         }
 
-        // Every ring but the last two: what is left is 2 x 2 at each island's inner corner, the bridges gone at rings 7 and 8.
+        // every ring but the last two: 2 x 2 at each island's inner corner, bridges gone at rings 7 and 8
         int PuzzleClosingRings => Mathf.Max(0, (ArenaSide - 7) / 2);
 
-        /// <summary>Round the islands in turn, opposite corners first, so even two cars start across the map.</summary>
         Pose PuzzleSpawnPose(int slot)
         {
             var players = new List<int>();
@@ -128,8 +114,6 @@ namespace CarParty.Modes
             new(0, 0), new(2, 2), new(-2, -2), new(2, -2), new(-2, 2), new(0, 3),
         };
 
-        // ================= A piece's look =================
-
         string PuzzlePaint(int x, int z)
         {
             if (PuzzleOnBridge(x, z)) return PuzzleBridge;
@@ -137,10 +121,8 @@ namespace CarParty.Modes
             if (bx < 0 || bz < 0) return PuzzleBack;
             int u = bx == 0 ? x : x - n - 3, v = bz == 0 ? z : z - n - 3;
             float h = Hash(x, z), up = v / (float)Mathf.Max(1, n - 1);
-            // The sun, whole, on the north-east island: two by two, inward of that island's bare corner.
             int sun = n / 2;
             if (bx == 1 && bz == 1 && (u == sun || u == sun + 1) && (v == sun || v == sun + 1)) return PuzzleSun;
-            // Not done yet: the outer corner (a different size each island) and a few gaps here and there.
             int fromOuterX = bx == 0 ? u : n - 1 - u, fromOuterZ = bz == 0 ? v : n - 1 - v;
             if (fromOuterX + fromOuterZ < 3 + (bx + bz) || h < 0.06f) return PuzzleBack;
             if (bz == 1)
@@ -155,10 +137,6 @@ namespace CarParty.Modes
             return h < 0.5f ? PuzzleFlower : PuzzleMeadow;
         }
 
-        /// <summary>
-        /// Puts the jigsaw piece on a floor cell (built with no art): a look of its own size inside the cell, so the
-        /// collider stays the plain square and the floor view carries the look with the cell's panel.
-        /// </summary>
         void PuzzleDressCell(GameObject cell, int x, int z)
         {
             string key = PuzzlePaint(x, z);
@@ -172,8 +150,6 @@ namespace CarParty.Modes
             look.transform.SetParent(cell.transform, true);
             cell.GetComponent<Renderer>().enabled = false;
         }
-
-        // ================= Bots: the chokepoints =================
 
         readonly int[] puzzleLand = new int[4];
         readonly bool[] puzzleBridgeUp = new bool[4];
@@ -201,12 +177,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// A bot's liking for ending its route on a cell here. A bridge is for crossing, not for stopping, unless a bold
-        /// bot means to break it behind a rival; more land is better than less; on an island running out of land the way
-        /// to a bridge still up is the way to go. (The route itself is the mode's: breadth-first over solid cells, so it
-        /// already goes round a broken lane and never over a broken bridge.)
-        /// </summary>
+        /// <summary>Bot liking for ending a route on a cell: bridges are for crossing, more land beats less</summary>
         float PuzzleRouteBonus(int cell, int start, PartyModeNet net, float bold, List<Vector3> others)
         {
             PuzzleCount(net);
@@ -238,8 +209,6 @@ namespace CarParty.Modes
             return bonus;
         }
 
-        // ================= Scenery (every machine) =================
-
         Vector3 PuzzleOnTable(float x, float height, float z) => center + new Vector3(x, PuzzleTableTop + height, z);
 
         void PuzzleTable()
@@ -247,7 +216,6 @@ namespace CarParty.Modes
             var s = Scenery("PuzzleTable");
             var wood = new Color(0.6f, 0.44f, 0.25f);
 
-            // The table, its legs going down into the dark room; a carpet far below that.
             Prop(s, "Table", PuzzleOnTable(0f, -120f, 0f), new Vector3(720f, 240f, 720f), wood, art: "SpleefPuzzleTable", shadows: false);
             Sheet(s, "RoomFloor", -PuzzleTableTop + 245f, 3000f, new Color(0.12f, 0.06f, 0.05f), 0.5f);
 
@@ -257,7 +225,6 @@ namespace CarParty.Modes
             PuzzleLoosePieces(s);
             PuzzleLamp(s);
 
-            // Dust in the lamplight, over each island.
             for (int i = 0; i < 4; i++)
             {
                 int n = PuzzleIsland;
@@ -268,7 +235,6 @@ namespace CarParty.Modes
                 FxEmitters.Sparkle(motes, Half * 0.4f, new Color(1f, 0.85f, 0.55f));
             }
 
-            // Evening indoors: one warm light from the lamp's side, the room's brown dark all round, the picture still readable.
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
             air.transform.position = center;
@@ -277,7 +243,7 @@ namespace CarParty.Modes
                     new Color(0.12f, 0.075f, 0.05f), new Color(0.55f, 0.42f, 0.32f), new Color(0.5f, 0.36f, 0.24f), new Color(0.3f, 0.2f, 0.13f), 1f);
         }
 
-        // Wooden pegs from the table up to the islands' undersides: thin, so a hole in the floor shows no ledge to land on.
+        // wooden pegs from table to island undersides: thin, so a hole shows no ledge to land on
         void PuzzlePegs(Transform s, Color wood)
         {
             float top = -1.25f, height = top - PuzzleTableTop + 0.5f;
@@ -296,31 +262,27 @@ namespace CarParty.Modes
             for (int k = 0; k < 4; k++) Peg(CellCenter(PuzzleBridgeCell(k, 1, 0)));
         }
 
-        // The box lid with the finished picture, leaning on its strut at the north end, facing the floor. Its origin in
-        // SpleefPuzzle.py is the front bottom edge; the report gives the box round it.
+        // box lid with the finished picture, leaning on a strut at the north end; origin is the front bottom edge
         void PuzzleLid(Transform s)
         {
             float edgeZ = Half + 70f;
             Prop(s, "BoxLid", PuzzleOnTable(0f, 56.551f, edgeZ + 37.995f), new Vector3(170f, 119.942f, 75.99f), new Color(0.78f, 0.25f, 0.23f),
                 art: "SpleefPuzzleBox");
-            // On the band at the top of the lid: 106 m up its slope, leaning back 20 degrees, 1 m off its face.
+            // 106 m up the slope, leaning back 20 degrees, 1 m off the face
             float lean = 20f * Mathf.Deg2Rad, v = 106f, off = 1f;
             Vector3 at = PuzzleOnTable(0f, Mathf.Cos(lean) * v + Mathf.Sin(lean) * off, edgeZ + Mathf.Sin(lean) * v - Mathf.Cos(lean) * off);
         }
 
         void PuzzleProps(Transform s)
         {
-            // A Turkish tea glass, steaming, on the east side.
             Vector3 glass = PuzzleOnTable(Half + 65f, 36f - PuzzleSink, -20f);
             Prop(s, "TeaGlass", glass, new Vector3(72f, 72f, 72f), new Color(0.59f, 0.19f, 0.16f), art: "SpleefPuzzleTea");
             FxEmitters.SmokeColumn(s, glass + Vector3.up * 37f, 3f);
-            // Two pencils down on the south side.
             var pencil = new Vector3(150f, 12.124f, 14f);
             Prop(s, "Pencil", PuzzleOnTable(-50f, 6.062f - PuzzleSink, -Half - 70f), pencil, new Color(0.96f, 0.8f, 0.1f), Quaternion.Euler(0f, 20f, 0f), "SpleefPuzzlePencil");
             Prop(s, "Pencil", PuzzleOnTable(96f, 6.062f - PuzzleSink, -Half - 78f), pencil, new Color(0.96f, 0.8f, 0.1f), Quaternion.Euler(0f, -35f, 0f), "SpleefPuzzlePencil");
         }
 
-        // The rest of the jigsaw on the table: a corner already put together, and pieces waiting about.
         void PuzzleLoosePieces(Transform s)
         {
             float lift = 0.52f;
@@ -341,17 +303,14 @@ namespace CarParty.Modes
             for (int i = 0; i < places.Length; i++)
             {
                 string key = keys[i % keys.Length];
-                // Far enough apart never to overlap, each a little higher all the same.
                 var turn = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
                 Prop(s, "Loose", PuzzleOnTable(places[i].x, lift + 0.02f * (i % 5), places[i].y), PuzzlePieceSize, PuzzlePaintColor(key), turn, key, false);
             }
         }
 
-        // The signature piece: a brass banker's lamp, its foot off the west side, its green shade out over the floor.
-        // Its light trembles, its pull chain sways, moths go round under it.
         void PuzzleLamp(Transform s)
         {
-            const float foot = 60f; // z
+            const float foot = 60f;
             float footX = -Half - 70f;
             Prop(s, "Lamp", PuzzleOnTable(footX + 56.8f, 78f - PuzzleSink, foot), new Vector3(165.6f, 156f, 69.2f), new Color(0.71f, 0.54f, 0.13f), art: "SpleefPuzzleLamp");
             Vector3 bulb = PuzzleOnTable(footX + 105f, 128f, foot);
@@ -368,7 +327,6 @@ namespace CarParty.Modes
             light.color = new Color(1f, 0.8f, 0.52f);
             light.shadows = LightShadows.None;
 
-            // The chain hangs from inside the shade, past its rim.
             var chain = new GameObject("PullChain").transform;
             chain.SetParent(s, false);
             chain.position = bulb + new Vector3(20f, 6f, 0f);

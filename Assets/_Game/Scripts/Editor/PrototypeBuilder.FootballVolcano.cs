@@ -10,32 +10,17 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Football's <b>Volkan Kalderası</b> (docs/MapPlan.md 3.1 #4), its own map scene <c>Map_Football_Volcano</c>: a black
-    /// basalt pitch inside an active caldera at dusk. An octagonal bowl 112 x 73 m whose whole edge is a half-pipe (4 m
-    /// up, r 6 m), a raised basalt plateau round the centre circle, two lava vents on the halfway line that glow and puff
-    /// cars and the ball up (<see cref="FootballVolcanoVent"/>), obsidian goals with glowing seams and team crystals, a
-    /// glass wall from the lip to 12 m and an invisible shell and ceiling to 20 m; outside, a lava sea, the caldera's
-    /// cliffs with lava falls, smoking cones (<see cref="FootballVolcanoAmbience"/>).
-    /// <para>
-    /// Models: ArtSource/Maps/_build/FootballVolcano.py builds the six FBX (Assets/_Game/Art/Arenas/FootballVolcano*.fbx),
-    /// set up by the prefix rules; this assembles them on their markers. The pitch's goal lines are 49 m out where the
-    /// Playground's football mode (shared by every football map) is serialized for 35 m: the pitch frame the mode works
-    /// in is stretched along its X by 49 / 35, so the mode's goal line, its bots' aim and the sliding posts land on this
-    /// pitch's goals while the mouth (14 x 6 m along Z and Y) stays the mode's.
-    /// </para>
-    /// Built again by the upkeep (<see cref="BuildFootballVolcanoIfOutOfDate"/>) when a model changes.
-    /// </summary>
+    /// <summary>Map_Football_Volcano: black basalt pitch in a caldera at dusk, assembled from the FootballVolcano.py models.</summary>
     public static partial class PrototypeBuilder
     {
         const int FootballVolcanoVersion = 1;
         const string FootballVolcanoScene = "Map_Football_Volcano";
         const string FootballVolcanoStampPrefix = "FootballVolcano #";
-        // The Playground's FootballMode settings every football map shares (its serialized goalLine / goalHalfWidth).
+        // FootballMode settings every football map shares (serialized goalLine / goalHalfWidth)
         const float FootballSharedGoalLine = 35f;
         const float FootballSharedGoalHalfWidth = 7f;
         static readonly string[] FootballVolcanoParts = { "Pitch", "Goal", "Post", "Vent", "Rim", "LavaFall" };
-        // The lava falls are drawn 6 x 20 m and stood 1.4 x wider, 1.6 x taller on the cliffs (Unity axes: x, y up, z).
+        // lava falls drawn 6 x 20 m, stood 1.4 x wider and 1.6 x taller
         static readonly Vector3 FootballVolcanoFallScale = new(1.4f, 1.6f, 1.4f);
         static readonly Color VolcanoUnderLight = new(1f, 0.42f, 0.12f);
 
@@ -60,7 +45,7 @@ namespace CarParty.EditorTools
             FootballVolcanoModelsPresent() && (!File.Exists(FootballVolcanoPath)
                                                || !File.ReadAllText(FootballVolcanoPath).Contains("m_Name: " + FootballVolcanoStampPrefix + FootballVolcanoStamp()));
 
-        /// <summary>The upkeep: the volcano pitch built again if a model changed; the scene in the build and the mode's list.</summary>
+        /// <summary>Rebuilds the volcano pitch if a model changed and lists the scene for the mode.</summary>
         public static void BuildFootballVolcanoIfOutOfDate()
         {
             bool due = FootballVolcanoOutOfDate();
@@ -97,7 +82,6 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + FootballVolcanoScene);
         }
 
-        // The scene into the build, and onto the Playground football mode's map list (added to it, the others kept).
         static void RegisterFootballVolcano()
         {
             if (!File.Exists(FootballVolcanoPath)) return;
@@ -143,15 +127,13 @@ namespace CarParty.EditorTools
             Vector3 toBlue = blue.position - c;
             toBlue.y = 0f;
 
-            // The pitch frame FootballMode works in (+X toward Mavi's goal), stretched so the mode's 35 m reach these
-            // goals (and only along X: the mouth stays 14 x 6).
+            // pitch frame FootballMode works in (+X toward Mavi's goal), stretched along X only so the mode's 35 m reaches these goals
             float stretch = toBlue.magnitude / FootballSharedGoalLine;
             var frame = new GameObject("FootballField").transform;
             frame.SetParent(root, false);
             frame.SetPositionAndRotation(c, Quaternion.LookRotation(Vector3.Cross(toBlue.normalized, Vector3.up), Vector3.up));
             frame.localScale = new Vector3(stretch, 1f, 1f);
 
-            // The balls: one on the spot over the plateau, the second parked in the sealed cavity under it.
             var ball = CreateFootballBall(ballSpawn ? ballSpawn.position : c + Vector3.up * 2.5f);
             ball.transform.SetParent(root, true);
             var ball2 = CreateFootballBall(c + Vector3.down * SecondBallParkDepth);
@@ -164,7 +146,6 @@ namespace CarParty.EditorTools
             var lava = VolcanoLavaMaterial();
             var glass = VolcanoGlassMaterial();
 
-            // The goals: an obsidian gate on each goal line, turned to open onto the pitch, its own team's crystals.
             foreach (var (marker, team) in new[] { (red, "red"), (blue, "blue") })
             {
                 var goal = InstantiatePrefixedModel(FootballVolcanoModel("Goal"), $"Goal_{team}", marker.position).transform;
@@ -173,8 +154,7 @@ namespace CarParty.EditorTools
                 KeepTeam(goal, team);
             }
 
-            // The sliding posts FootballMode moves in as the goals narrow: in the frame's space at the mouth's edges,
-            // undoing the frame's stretch so the obsidian posts keep their shape.
+            // sliding posts at the mouth's edges in frame space, undoing the stretch so posts keep their shape
             float floorLocal = red.position.y - c.y - 0.01f;
             foreach (var (name, side, z) in GoalPosts)
             {
@@ -193,7 +173,6 @@ namespace CarParty.EditorTools
                     GameObjectUtility.SetStaticEditorFlags(t.gameObject, (StaticEditorFlags)0);   // they move
             }
 
-            // The lava falls on the caldera's cliffs, facing in.
             var fallMarkers = FindAllPrefixed(rim, "MK_FALL_");
             foreach (var marker in fallMarkers)
             {
@@ -203,7 +182,7 @@ namespace CarParty.EditorTools
                 fall.localScale = FootballVolcanoFallScale;
             }
 
-            // Glow, lava and glass materials by the parts' names (before the vents look for their glow).
+            // before the vents look for their glow
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;
@@ -224,7 +203,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // The vents on the halfway line, taking turns ten seconds apart.
             var vents = FindAllPrefixed(root, "MK_VENT_").Where(t => t.name != "MK_VENT_OUT").ToArray();
             for (int i = 0; i < vents.Length; i++)
             {
@@ -250,11 +228,11 @@ namespace CarParty.EditorTools
                     vent.GetComponentsInChildren<Renderer>(true).Where(r => r.name.Contains("_glow")).ToArray(), light, fieldCenter);
             }
 
-            // Dusk in the caldera: a low red sun, red-brown haze, the ground's light orange (the lava under everything).
+            // dusk: low red sun, red-brown haze, orange ground light (lava under everything)
             root.gameObject.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(9f, -62f, 0f), new Color(1f, 0.5f, 0.28f), 0.85f,
                 new Color(0.36f, 0.16f, 0.1f), 0.0042f, new Color(0.32f, 0.13f, 0.08f),
                 new Color(0.42f, 0.22f, 0.18f), new Color(0.62f, 0.3f, 0.16f), new Color(1f, 0.42f, 0.14f), 1.05f);
-            // Orange light from below: lamps down by the lava round the bowl, shining up through it (no shadows).
+            // orange light from below: lamps by the lava shining up, no shadows
             var lightsRoot = new GameObject("UnderLights").transform;
             lightsRoot.SetParent(root, false);
             var under = new List<Light>();
@@ -271,8 +249,7 @@ namespace CarParty.EditorTools
                 under.Add(l);
             }
 
-            // The play space for the host's escape check: the shell's colliders and a margin, in the root's space.
-            // (from the meshes: a collider made this moment has no bounds yet in the editor)
+            // play space for the host's escape check: shell colliders plus margin, from the meshes (a fresh collider has no bounds in the editor)
             var shellBounds = new Bounds(c, Vector3.one);
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true).Where(k => k.name.StartsWith("COL_shell") && k.sharedMesh))
             {
@@ -308,7 +285,6 @@ namespace CarParty.EditorTools
                       $"{vents.Length} vents, {fallMarkers.Length} lava falls.");
         }
 
-        // Turns a part about the vertical so its marker (a point on its "back" or "out" side) lies along dir from it.
         static void AimVolcanoPart(Transform part, string markerName, Vector3 dir)
         {
             var marker = FindPrefixed(part, markerName);
@@ -320,7 +296,6 @@ namespace CarParty.EditorTools
             part.Rotate(Vector3.up, Vector3.SignedAngle(now, dir, Vector3.up), Space.World);
         }
 
-        // A goal's / post's other team's crystals away.
         static void KeepTeam(Transform part, string team)
         {
             string other = team == "red" ? "team_blue" : "team_red";
@@ -328,7 +303,6 @@ namespace CarParty.EditorTools
                 Object.DestroyImmediate(t.gameObject);
         }
 
-        // The palette lit by itself: lines, cracks, seams, crystals (as the street cage's neon).
         static Material VolcanoGlowMaterial()
         {
             string path = $"{Root}/Art/Arenas/Palette_Glow_Volcano.mat";
@@ -350,7 +324,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // Molten rock: a tiling texture of hot streaks over dark crust (made here, once), lit by itself.
+        // molten rock: tiling hot streaks over dark crust, made once, lit by itself
         static Material VolcanoLavaMaterial()
         {
             string texPath = $"{Root}/Art/Arenas/FootballVolcanoLava.png";
@@ -366,7 +340,7 @@ namespace CarParty.EditorTools
                     for (int x = 0; x < W; x++)
                     {
                         float u = x / (float)W, v = y / (float)H;
-                        // Integer frequencies only: the pattern tiles both ways.
+                        // integer frequencies only, so the pattern tiles both ways
                         float w = 0.5f + 0.24f * Mathf.Sin(Tau * (3f * u + 0.35f * Mathf.Sin(Tau * 2f * v)))
                                        + 0.16f * Mathf.Sin(Tau * (7f * u + 2f * v + 0.3f))
                                        + 0.1f * Mathf.Sin(Tau * (13f * u - 3f * v))
@@ -405,7 +379,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // Clear glass with a warm tint, both sides drawn.
         static Material VolcanoGlassMaterial()
         {
             string path = $"{Root}/Art/Arenas/FootballVolcanoGlass.mat";

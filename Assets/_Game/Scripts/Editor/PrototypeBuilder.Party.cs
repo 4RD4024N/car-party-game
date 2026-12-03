@@ -8,15 +8,9 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The party modes whose arenas are built in code (capture the flag, dyno, labyrinth, stunt race, collapsing
-    /// floor, number floor, the night hunt, the traffic hunt, parking, derby, the king's car, the minefield race, the
-    /// paint war, the red light, the drift king, Tron): their components and the shared <see cref="PartyModeNet"/> on
-    /// GameSystems, added to the GameManager's list. Re-running replaces them.
-    /// </summary>
+    /// <summary>Party modes whose arenas are built in code: their components and the shared <see cref="PartyModeNet"/> on GameSystems, added to the GameManager's list; re-running replaces them</summary>
     public static partial class PrototypeBuilder
     {
-        /// <summary>The party modes and their settings on GameSystems (the menu adds them all; the automatic upkeep adds missing ones).</summary>
         static readonly (System.Type type, (string name, object value)[] settings)[] PartyModes =
         {
             (typeof(CaptureTheFlagMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
@@ -71,7 +65,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] Party modes added; modes: {string.Join(", ", list.Select(m => m.GetType().Name))}");
         }
 
-        /// <summary>The GameManager's modes with <paramref name="added"/> after them (the ones gone dropped).</summary>
         static List<Object> AppendModes(GameManager gameManager, IEnumerable<GameMode> added)
         {
             var so = new SerializedObject(gameManager);
@@ -88,10 +81,6 @@ namespace CarParty.EditorTools
             return list;
         }
 
-        /// <summary>
-        /// The Playground (open now) has every party mode and the newest party art: the modes it lacks are added with
-        /// their settings (the ones there keep theirs), the models in Art/Party are wired in. True when anything changed.
-        /// </summary>
         static bool EnsurePartyModesAndArt(UnityEngine.SceneManagement.Scene scene)
         {
             var gameManager = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<GameManager>(true)).FirstOrDefault();
@@ -121,11 +110,6 @@ namespace CarParty.EditorTools
 
         const string PartyArtFolder = Root + "/Art/Resources/Party";
 
-        /// <summary>
-        /// Every FBX in Art/Resources/Party (made in Blender, see ArtSource/Party), its file name the key at runtime -
-        /// SpleefCell.fbx is the "SpleefCell" part - imported like the arenas (no materials, colliders or animation), and
-        /// the city palette they are shown on. The scene names no model: <see cref="PartyArt"/> reads each when asked.
-        /// </summary>
         static void AssignPartyArt(PartyArt art)
         {
             if (AssetDatabase.IsValidFolder(PartyArtFolder))
@@ -139,10 +123,7 @@ namespace CarParty.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>
-        /// Batch mode (and the menu): the party modes the Playground lacks added with their settings, the ones there kept
-        /// as they are - what the editor's upkeep does by itself when it is open.
-        /// </summary>
+        /// <summary>Adds the party modes the Playground lacks and keeps the ones there; what the editor's upkeep does by itself</summary>
         public static void AddMissingPartyModes()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

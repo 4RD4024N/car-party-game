@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Builds the realistic cars (and the night hunt's creature) from their generators and exports them into the game:
-#   gen_<car>.py  ->  ArtSource/RealCars/<name>.blend  ->  Assets/_Game/Art/RealCars/<name>/<name>.fbx
-# Usage (from anywhere):  ArtSource/RealCars/build_all.sh [name ...]      (no names: every car)
-# BLENDER=<path to blender> overrides the Blender to run. Each car's log goes to reports/<name>.log (not in git);
-# a car whose generator or checks fail is not exported.
+# builds the realistic cars (and the night hunt's creature) and exports them to Assets/_Game/Art/RealCars/<name>/<name>.fbx
+# usage: ArtSource/RealCars/build_all.sh [name ...]  (no names: every car)
+# BLENDER=<path> overrides blender; each car logs to reports/<name>.log, a failed car is not exported
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"

@@ -1,10 +1,5 @@
-"""The trailers' music, synthesized from nothing (no samples, nothing to license).
-
-    python Tools/trailer/music.py <out_dir>
-
-Writes party.wav (trailer 1: 128 BPM party electro, ~62 s) and cinematic.wav (trailer 2: 90 BPM, dark to epic, ~62 s).
-The edit (edit.py) cuts on these tracks' beat grids, so the tempos and section times here are the ones it uses.
-"""
+"""Synthesizes the trailer music, no samples. Usage: python Tools/trailer/music.py <out_dir>
+Writes party.wav (128 BPM) and cinematic.wav (90 BPM); edit.py cuts on their beat grids."""
 import sys
 import wave
 from pathlib import Path
@@ -16,14 +11,11 @@ SR = 48000
 rng = np.random.default_rng(7)
 
 
-# ================= Building blocks =================
-
 def t_of(seconds):
     return np.arange(int(seconds * SR)) / SR
 
 
 def note_hz(n):
-    """MIDI note number to Hz."""
     return 440.0 * 2 ** ((n - 69) / 12)
 
 
@@ -51,7 +43,7 @@ def saw(freq, t, phase=0.0):
 
 
 def poly_saw(freq, n):
-    """Band-limited-ish saw (polyBLEP) for a constant frequency."""
+    """polyBLEP saw"""
     t = np.arange(n) / SR
     dt = freq / SR
     p = (freq * t + rng.random()) % 1.0
@@ -89,7 +81,6 @@ def bandpass(x, lo, hi, order=2):
 
 
 def sweep_lowpass(x, cut_from, cut_to, block=512):
-    """A lowpass whose cutoff glides (log) from cut_from to cut_to across x - a filter sweep."""
     out = np.zeros_like(x)
     zi = None
     n = len(x)
@@ -146,7 +137,7 @@ def delay(stereo, seconds, feedback=0.35, mix=0.3, pingpong=True):
 
 
 def pan(mono, p):
-    """p -1 left .. 1 right (constant power)."""
+    """p from -1 (left) to 1 (right), constant power"""
     a = (p + 1) * np.pi / 4
     return np.stack([mono * np.cos(a), mono * np.sin(a)], axis=1)
 
@@ -174,8 +165,6 @@ class Track:
         e = min(self.n, s + len(sound))
         self.bus(name)[s:e] += sound[:e - s] * gain
 
-
-# ================= Instruments =================
 
 def kick(length=0.45, punch=1.0, low=42.0):
     t = t_of(length)
@@ -220,7 +209,6 @@ def tom(freq=90, length=0.9):
 
 
 def boom(length=4.0):
-    """A cinematic hit: a sub drop, a body and a noise crash."""
     t = t_of(length)
     f = 30 + 60 * np.exp(-t * 6)
     sub = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 0.9)
@@ -243,7 +231,6 @@ def riser(length, lo=300, hi=9000):
             zi = np.zeros(max(len(a), len(b)) - 1)
         out[s:s + block], zi = signal.lfilter(b, a, noise[s:s + block], zi=zi)
     env = np.linspace(0, 1, n) ** 2.2
-    # A rising tone under it.
     t = np.arange(n) / SR
     f = 110 * (8 ** (t / length) )
     tone = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.15
@@ -258,7 +245,6 @@ def downlifter(length=2.0):
 
 
 def braam(root, length=3.0):
-    """A low brass-ish blast: detuned saws through a lowpass that opens and closes."""
     n = int(length * SR)
     t = np.arange(n) / SR
     x = sum(supersaw(note_hz(root + iv), n, 5, 0.12) for iv in (0, 7, 12)) / 3
@@ -309,7 +295,6 @@ def bass_note(m, length, cutoff=900, sub=0.6):
 
 
 def sidechain(bus, beats, beat_len, depth=0.75, release=0.22):
-    """Ducks the bus on every kick (at the times in beats)."""
     n = len(bus)
     g = np.ones(n)
     rel = int(release * SR)
@@ -328,7 +313,6 @@ def master(track, gains, limit=0.93):
     for name, g in gains.items():
         if name in track.buses:
             mix += track.buses[name] * g
-    # Glue: gentle saturation then a peak normalise.
     mix = soft_clip(mix * 0.9, 1.15)
     peak = np.max(np.abs(mix))
     return mix / peak * limit
@@ -343,15 +327,13 @@ def write_wav(path, stereo):
         w.writeframes(data.tobytes())
 
 
-# ================= Trailer 1: party =================
-
 def party(out):
     bpm = 128
     beat = 60 / bpm
     bar = beat * 4
     total = 33 * bar + 3.0  # 32 bars and the logo's tail
     tr = Track(total)
-    # C G Am F, twice per 8 bars (2 bars each? no: one bar each, a four bar loop).
+    # C G Am F, one bar each
     prog = [(48, [60, 64, 67, 72]), (43, [59, 62, 67, 71]), (45, [60, 64, 69, 72]), (41, [60, 65, 69, 72])]
 
     def section(b):
@@ -369,7 +351,6 @@ def party(out):
         s = section(b)
         t0 = b * bar
         root, chord = prog[b % 4]
-        # Chords
         if s == "intro":
             p = pad(chord, bar + 0.4, cutoff=500 + b * 350)
             tr.add("pad", t0, pan(p, 0), 0.5)
@@ -382,7 +363,6 @@ def party(out):
                         st = stab(chord, 0.2, 3000 if s == "groove" else 5200)
                         tr.add("chords", t0 + k * beat / 2, pan(st, -0.3 if k % 2 else 0.3), 0.5)
                 tr.add("pad", t0, pan(pad(chord, bar + 0.3, cutoff=2200), 0), 0.25)
-        # Drums
         if s in ("groove", "drop", "drop2") or (s == "outro" and b == 30):
             for k in range(4):
                 tr.add("kick", t0 + k * beat, kick(), 1.0)
@@ -399,12 +379,10 @@ def party(out):
         if s == "intro" and b >= 2:
             for k in range(8):
                 tr.add("hats", t0 + k * beat / 2, hat(), 0.25)
-        # Bass: octave pumping eighths
         if s in ("groove", "drop", "drop2"):
             for k in range(8):
                 m = root - 12 + (12 if k % 2 else 0)
                 tr.add("bass", t0 + k * beat / 2, bass_note(m, beat / 2 * 0.92, 700 if s == "groove" else 1300), 0.55)
-        # Lead in the drops
         if s in ("drop", "drop2"):
             phrase = (b - (12 if s == "drop" else 22)) % 4
             for k in range(4):
@@ -412,7 +390,6 @@ def party(out):
                 tr.add("lead", t0 + k * beat, pan(pluck(m, beat * 0.9, 7000), 0.15), 0.45)
                 if k in (1, 3):
                     tr.add("lead", t0 + k * beat + beat / 2, pan(pluck(m + 12 if k == 3 else m, beat * 0.45, 8000), -0.15), 0.25)
-        # Fills, risers and hits
         if b == 3:
             tr.add("fx", t0, pan(riser(bar), 0), 0.6)
         if b in (10, 11, 20, 21, 28, 29):
@@ -427,7 +404,6 @@ def party(out):
         if b == 20:
             tr.add("fx", t0, pan(downlifter(3.0), 0), 0.5)
         if b == 31:
-            # The breath before the logo: the chords held, a swell and a roll into the last hit.
             tr.add("pad", t0, pan(pad([48, 55, 60, 64, 67], bar + 0.2, cutoff=1200), 0), 0.5)
             tr.add("fx", t0, pan(riser(bar, 500, 12000), 0), 0.7)
             for k in range(8):
@@ -452,37 +428,31 @@ def party(out):
     write_wav(out / "party.wav", mix)
 
 
-# ================= Trailer 2: cinematic =================
-
 def cinematic(out):
     bpm = 90
     beat = 60 / bpm
-    bar = beat * 4  # 2.667 s
-    total = 24 * bar  # 64 s
+    bar = beat * 4
+    total = 24 * bar
     tr = Track(total)
-    # D minor: Dm Bb F C
+    # Dm Bb F C
     prog = [(38, [62, 65, 69]), (34, [58, 62, 65]), (41, [60, 65, 69]), (36, [60, 64, 67])]
 
-    # Sections (bars): 0-3 dark, 4-9 pulse, 10-11 build, 12 silence-ish hit, 13-19 epic, 20-21 build, 22 hit/logo
+    # bars: 0-3 dark, 4-9 pulse, 10-11 build, 12 hit, 13-19 epic, 20-21 build, 22 logo
     for b in range(24):
         t0 = b * bar
         root, chord = prog[b % 4]
-        # Drone always (darker at first)
         if b < 22:
             tr.add("pad", t0, pan(pad([root, root + 7, root + 12] + ([chord[1]] if b >= 4 else []), bar + 0.8,
                                       cutoff=350 + min(b, 12) * 140), 0), 0.95 if b < 4 else 0.6)
         if b == 2:
             tr.add("fx", t0, boom(3.5), 0.5)
-        # Ticking clock, the race about to start
         if b < 10:
             for k in range(8):
                 tick = highpass(rng.standard_normal(int(0.02 * SR)), 4000) * np.exp(-t_of(0.02) * 200)
                 tr.add("perc", t0 + k * beat / 2, pan(tick, 0.4 if k % 2 else -0.4), 0.25 if k % 2 else 0.4)
-        # Sub pulses
         if 4 <= b < 12:
             for k in range(4):
                 tr.add("kick", t0 + k * beat, kick(0.6, 0.8, 38), 0.55 if k % 2 else 0.8)
-        # Ostinato 16ths from bar 4
         if 4 <= b < 22 and b != 12:
             pattern = [0, 12, 7, 12, 3, 12, 7, 12] if b % 4 != 1 else [0, 12, 5, 12, 2, 12, 5, 12]
             base = root + 24
@@ -491,13 +461,11 @@ def cinematic(out):
                 bright = 1800 + (b - 4) * 400
                 tr.add("arp", t0 + k * beat / 4, pan(pluck(m, beat / 4 * 1.6, bright), 0.35 if k % 2 else -0.35),
                        0.22 + (0.1 if b >= 13 else 0))
-        # Braams at section heads
         if b in (0, 4, 8):
             tr.add("brass", t0, pan(braam(root - 12 if b else 26, 3.5), 0), 0.7 if b else 0.9)
             tr.add("fx", t0, boom(4.0), 0.7)
         if b in (13, 17, 22):
             tr.add("brass", t0, pan(braam(root, 3.0), 0), 0.8)
-        # Build: toms and a riser
         if b in (10, 11):
             for k in range(8 if b == 10 else 16):
                 step = beat / 2 if b == 10 else beat / 4
@@ -510,7 +478,6 @@ def cinematic(out):
                 tr.add("snare", t0 + k * beat / 4, snare(), 0.1 + 0.35 * (k / 16) * (b - 19))
             if b == 20:
                 tr.add("fx", t0, pan(riser(bar * 2, 200, 11000), 0), 0.7)
-        # The drop: epic drums
         if 13 <= b < 20:
             for k in range(4):
                 tr.add("kick", t0 + k * beat, kick(0.5, 1.1, 40), 1.0)
@@ -525,7 +492,6 @@ def cinematic(out):
                 tr.add("bass", t0 + k * beat / 2, bass_note(root - 12, beat / 2 * 0.9, 900), 0.6)
             tr.add("strings", t0, pan(pad(chord + [chord[0] + 12], bar + 0.5, cutoff=3200, detune=0.15), 0), 0.45)
         if b == 12:
-            # The breath before the drop: a hit, then near silence and a reverse swell.
             tr.add("fx", t0, boom(3.0), 0.9)
             tr.add("fx", t0 + bar - 1.4, pan(riser(1.4, 800, 12000), 0), 0.7)
         if b == 13:

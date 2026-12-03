@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Car Party/Cars/Engine Sound Lab: listen to the engine voices (<see cref="EngineSynth"/>) and the impact sounds without
-    /// starting the game. Hold the revs and load by hand, or run a pull through the gears on the real gearbox logic
-    /// to hear the shifts and the limiter. Works in edit mode and in Play Mode.
-    /// </summary>
+    /// <summary>Audition engine and impact sounds without starting the game.</summary>
     public class EngineSoundLab : EditorWindow
     {
         EngineSound sound = EngineSound.Standard;
@@ -67,7 +63,6 @@ namespace CarParty.EditorTools
 
         void ApplyVoice()
         {
-            // The slider is the rev range heard; the synth takes it relative to the engine type's own.
             if (synth) synth.SetVoice(sound, revRange / EngineSynth.For(sound).revRange);
         }
 
@@ -84,7 +79,7 @@ namespace CarParty.EditorTools
             EditorGUILayout.Space();
             EditorGUI.BeginChangeCheck();
             var picked = (EngineSound)EditorGUILayout.EnumPopup("Motor", sound);
-            if (picked != sound) revRange = EngineSynth.For(picked).revRange; // start from the type's tuned value
+            if (picked != sound) revRange = EngineSynth.For(picked).revRange;
             sound = picked;
             revRange = EditorGUILayout.Slider(new GUIContent("Devir aralığı", "Kırmızı çizginin ne kadarına çıkılır (motor tipinin ayarı; araç farkı oyunda bunun üstüne eklenir)"), revRange, EngineSynth.MinRevRange, EngineSynth.MaxRevRange);
             if (EditorGUI.EndChangeCheck()) ApplyVoice();
@@ -147,7 +142,6 @@ namespace CarParty.EditorTools
             if (pull)
             {
                 gearbox.Configure(gears, shiftTime, topSpeed);
-                // Full throttle: the pull fades towards the top speed and stops with the clutch out or on the limiter.
                 float push = acceleration * gearbox.DriveFactor * (1f - 0.6f * Mathf.Clamp01(pullSpeed / (topSpeed * 1.2f)));
                 pullSpeed = Mathf.Max(0f, pullSpeed + (push - 0.8f) * dt);
                 gearbox.Step(pullSpeed, 1f, dt);

@@ -1,5 +1,5 @@
-# Preview renders of every Haunt* part: dark ground, one warm yellow spot (like a headlight).
-# Run inside Blender with Horror.blend open:  exec(open(r"...\render_horror.py", encoding="utf-8").read())
+# preview renders of every Haunt* part: dark ground, one warm yellow spot
+# run in Blender with Horror.blend open: exec(open(r"...\render_horror.py", encoding="utf-8").read())
 import bpy, math, os
 from mathutils import Vector
 
@@ -60,7 +60,7 @@ for tgt in parts:
     dims = Vector(tgt.dimensions)
     diag = dims.length
     c = Vector(tgt.location)
-    # the floor/roof/wall pieces are huge: shoot them from further and flatter
+    # floor/roof/wall pieces are huge: shoot from further and flatter
     dist = diag * (1.75 if diag < 60 else 0.95)
     az = math.radians(-38)
     el = math.radians(24 if diag < 60 else 38)

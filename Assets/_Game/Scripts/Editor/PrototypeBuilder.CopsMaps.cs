@@ -8,18 +8,14 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Hırsız Polis's maps as one list: each new map built when its model changed, then the Playground's mode told of
-    /// every built scene, always in this order. A scene not built yet stays off the list, since a missing scene fails to
-    /// load. Run by the project upkeep (PrototypeBuilder.Auto).
-    /// </summary>
+    /// <summary>Hırsız Polis maps as one list: builds each out-of-date map, then tells the Playground's mode of every built scene, in this order</summary>
+    // an unbuilt scene stays off the list, since a missing scene fails to load
     public static partial class PrototypeBuilder
     {
         static readonly string[] CopsScenes = { "Map_City", CopsCappSceneName, CopsWestScene, CopsPrisonScene };
 
         static string[] BuiltCopsScenes => CopsScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
 
-        /// <summary>The upkeep: the maps built again where their models changed, and the mode's list and the build list set.</summary>
         public static void BuildCopsMapsIfOutOfDate()
         {
             Try("cops kapadokya", BuildCopsCappIfOutOfDate);
@@ -67,7 +63,7 @@ namespace CarParty.EditorTools
         {
             var lines = File.ReadAllLines(PlaygroundScenePath);
             int mode = System.Array.FindIndex(lines, l => l.TrimEnd().EndsWith("CarParty.Modes.CopsAndRobbersMode"));
-            if (mode < 0) return true; // no such mode there: nothing to tell
+            if (mode < 0) return true;
             for (int i = mode + 1; i < lines.Length && !lines[i].StartsWith("--- "); i++)
             {
                 string line = lines[i].Trim();

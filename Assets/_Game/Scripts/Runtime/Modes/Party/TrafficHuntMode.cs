@@ -9,23 +9,10 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The traffic hunt - a prop hunt where everyone is a car: the hiders melt into a big city's street traffic, the
-    /// police (the host's number of them, <see cref="MatchRules.Chasers"/>) hunt them among dozens of computer-driven
-    /// cars that look just like theirs (the same models, the same paints, no names over anyone). A police car touching a
-    /// hider catches it; touching an innocent street car costs the police a few seconds standing still. Hiders who are
-    /// still free when the time is up score; if every hider is caught, the police do.
-    /// <para>
-    /// Traffic never stands still for long, and neither may a hider: one that stays slower than
-    /// <see cref="slowKmh"/> km/h for <see cref="slowSeconds"/> seconds, or keeps to the same spot that long, is shown
-    /// to the police through every wall until it moves on (<see cref="NetworkPlayer.RevealedFor"/>).
-    /// </para>
-    /// The city (<see cref="TrafficCity"/>) is built in code on every machine; the street traffic
-    /// (<see cref="TrafficSim"/>) is the host's, shown everywhere.
-    /// </summary>
+    /// <summary>Prop hunt where everyone is a car: hiders melt into street traffic (<see cref="TrafficSim"/>, host's, shown everywhere), police (<see cref="MatchRules.Chasers"/>) catch them by touch; a hider too slow or in one spot for too long is shown to the police (<see cref="NetworkPlayer.RevealedFor"/>). The city (<see cref="TrafficCity"/>) is built on every machine.</summary>
     public class TrafficHuntMode : GameMode
     {
-        public const string HunterBadge = CopsAndRobbersMode.CopBadge; // the police car's light bar and siren come with it
+        public const string HunterBadge = CopsAndRobbersMode.CopBadge;
         public const string HiderBadge = "KAÇAK";
 
         [Header("City")]
@@ -57,8 +44,6 @@ namespace CarParty.Modes
         [Tooltip("How long (s) each radio ping shows them.")]
         [SerializeField] float radioPingHold = 1.8f;
 
-        // ---------------------------------------------------------------- state (host)
-
         readonly HashSet<NetworkPlayer> hunters = new();
         readonly List<NetworkPlayer> hiding = new();
         readonly List<NetworkPlayer> caught = new();
@@ -67,12 +52,10 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, float> penaltyUntil = new();
         readonly Dictionary<NetworkPlayer, float> nextReveal = new();
         readonly Dictionary<NetworkPlayer, float> graceUntil = new();
-        readonly Dictionary<NetworkPlayer, int> botLane = new(); // the lane a hiding bot drives, as the traffic does
+        readonly Dictionary<NetworkPlayer, int> botLane = new();
         int roundNumber, nextPing;
         float releaseAt, pingedAt = -100f;
         bool playing, released, hadHunters;
-
-        // ---------------------------------------------------------------- every machine
 
         TrafficCity city;
         TrafficSim traffic;
@@ -83,7 +66,6 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.traffic.name");
 
-        // The maps: all built in code, on one TrafficCity (the grid, or a preset of it).
         const int Arenas = 4;
         const int IstanbulArena = 1, SuburbArena = 2, TokyoArena = 3;
         static readonly string[] ArenaNames = { "Merkez Şehir", "İstanbul Mahallesi", TrafficSubArena.DisplayName, "Neon Tokyo" };
@@ -105,7 +87,7 @@ namespace CarParty.Modes
 
         public override bool PlaysInTeams => true;
 
-        // A catch is counted on the police car (its ModeValue, zeroed by the GameManager at every round's start).
+        // a catch is counted on the police car (ModeValue, zeroed at every round's start)
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in hunters)
@@ -120,7 +102,7 @@ namespace CarParty.Modes
 
         public override BotNavGraph Navigation => city?.Navigation;
 
-        readonly Dictionary<NetworkPlayer, (Vector3 where, float at)> lastSeen = new(); // a police bot's last sight of a hider
+        readonly Dictionary<NetworkPlayer, (Vector3 where, float at)> lastSeen = new();
 
         protected override bool BuildsMap => true;
 
@@ -160,15 +142,13 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Roles =================
-
         /// <summary>Any machine: police this round (from the badge the host gave).</summary>
         public static bool IsHunter(NetworkPlayer p) => p && p.Badge == HunterBadge;
 
         /// <summary>Any machine: a hider still free this round.</summary>
         public static bool IsHider(NetworkPlayer p) => p && p.Badge == HiderBadge && p.IsInWorld;
 
-        // Host, before anyone is placed: who is police this round (the host's number, the turns going round the room).
+        // host, before anyone is placed: who is police (the turns go round the room)
         public override void PrepareRound()
         {
             hunters.Clear();
@@ -206,12 +186,12 @@ namespace CarParty.Modes
             botLane.Clear();
             lastSeen.Clear();
             pingedAt = -100f;
-            // Pings before the police are out (a short round) are skipped.
+            // pings before the police are out are skipped
             nextPing = 0;
             while (nextPing < radioPings.Length && radioPings[nextPing] > roundTimeLimit - headStart - 5f) nextPing++;
             playing = released = false;
             hadHunters = hunters.Count > 0;
-            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f); // whatever the mode before left in it
+            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f); // clear what the previous mode left
             int police = PoliceModel();
             foreach (var p in players)
             {
@@ -223,14 +203,13 @@ namespace CarParty.Modes
                 }
                 else
                 {
-                    // A paint the street cars wear too: a colour gives nobody away.
+                    // a paint the street cars wear too
                     p.SetBadge(HiderBadge);
                     p.SetTeamColor(TrafficSim.Palette[Random.Range(0, TrafficSim.Palette.Length)]);
                     hiding.Add(p);
                 }
             }
 
-            // The street traffic, away from where the players start.
             StopTraffic();
             if (city != null && PartyModeNet.Instance)
             {
@@ -253,9 +232,7 @@ namespace CarParty.Modes
         {
             playing = true;
             releaseAt = Time.time + headStart;
-            // The wait, to every machine's HUD (the party net's phase, for as long as it lasts).
             if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(ReleasePhase, headStart);
-            // The hiders are off into the traffic; the police wait at the station a little.
             foreach (var h in hunters) if (h) h.SetInputEnabled(false);
             NetworkPlayer.CarsCollided -= OnCarsCollided;
             NetworkPlayer.CarsCollided += OnCarsCollided;
@@ -280,7 +257,7 @@ namespace CarParty.Modes
             {
                 released = true;
                 foreach (var h in hunters) if (h) h.SetInputEnabled(true);
-                // Everyone starts counting from here: standing still while the police waited gives nothing away.
+                // everyone counts from here: standing still while police waited gives nothing away
                 foreach (var s in stillness.Values) s.Reset();
             }
             foreach (var h in hunters)
@@ -288,7 +265,7 @@ namespace CarParty.Modes
                 {
                     penaltyUntil.Remove(h);
                     h.SetInputEnabled(true);
-                    // A moment to back off the street car it hit: one still touching it must not stop it again at once.
+                    // time to back off the street car it hit, so it is not stopped again at once
                     graceUntil[h] = now + penaltyGrace;
                 }
 
@@ -299,7 +276,6 @@ namespace CarParty.Modes
             }
             if (!released) return;
 
-            // The police radio near the end: every hider shown for a moment, wherever it keeps.
             if (nextPing < radioPings.Length && TimeRemaining <= radioPings[nextPing])
             {
                 nextPing++;
@@ -308,12 +284,11 @@ namespace CarParty.Modes
                 foreach (var hider in hiding) if (hider && hider.IsInWorld) hider.Reveal(radioPingHold);
             }
 
-            // Too slow, or in the same spot, too long: shown to the police.
             foreach (var hider in hiding)
             {
                 if (!hider || !hider.IsInWorld) continue;
                 if (!stillness.TryGetValue(hider, out var still)) stillness[hider] = still = new Stillness();
-                // Queued behind street cars at a crossing, as the traffic is: that gives nothing away.
+                // queued behind street cars at a crossing like the traffic: gives nothing away
                 if (InJam(hider))
                 {
                     still.Reset();
@@ -326,7 +301,6 @@ namespace CarParty.Modes
                 hider.Reveal(revealHold);
             }
 
-            // A touch catches a hider; a touch on an innocent street car stops the police car for a while.
             foreach (var hunter in hunters)
             {
                 if (!hunter || !hunter.IsInWorld || penaltyUntil.ContainsKey(hunter)) continue;
@@ -342,10 +316,7 @@ namespace CarParty.Modes
 
         static readonly Collider[] JamNear = new Collider[16];
 
-        /// <summary>
-        /// Any machine: a street car that is crawling or stopped stands just ahead of <paramref name="p"/> - it is
-        /// waiting in a queue the way the traffic does, not hanging about.
-        /// </summary>
+        /// <summary>Any machine: a crawling or stopped street car just ahead of <paramref name="p"/>, i.e. a queue, not loitering.</summary>
         static bool InJam(NetworkPlayer p)
         {
             Transform t = p.transform;
@@ -356,7 +327,7 @@ namespace CarParty.Modes
             for (int i = 0; i < count; i++)
             {
                 var car = TrafficCar.Of(JamNear[i]);
-                // Facing the same way (in the queue, not a car the hider holds up nose to nose).
+                // same heading (a queue, not a car held nose to nose)
                 if (!car || car.Speed > 3f || Vector3.Dot(car.transform.forward, forward) < 0.6f) continue;
                 Vector3 to = car.transform.position - t.position;
                 to.y = 0f;
@@ -372,7 +343,6 @@ namespace CarParty.Modes
             hiders = new List<NetworkPlayer>();
             traffic = false;
             if (!hunter.Car) return;
-            // The hunter's whole body (roof and all), a little grown.
             var (middle, extents, rotation) = hunter.Car.BodyBox(catchReach);
             int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, rotation, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -384,7 +354,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A crash reported between a police car and a hider is a catch too, however soft.
+        // a reported crash between police car and hider is a catch, however soft
         void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
         {
             var gm = GameManager.Instance;
@@ -411,7 +381,7 @@ namespace CarParty.Modes
         {
             if (!playing || !player.IsInWorld) return;
             if (lastRespawn.TryGetValue(player, out float last) && Time.time - last < respawnCooldown) return;
-            // The reset key is no way out of a police car's reach.
+            // reset is no way out of a police car's reach
             if (hiding.Contains(player) && released && HunterNear(player.transform.position, resetHunterReach)) return;
             lastRespawn[player] = Time.time;
             Respawn(player);
@@ -420,7 +390,6 @@ namespace CarParty.Modes
         bool HunterNear(Vector3 position, float reach) =>
             hunters.Any(h => h && h.IsInWorld && Vector3.Distance(h.transform.position, position) < reach);
 
-        // Back onto the nearest lane, facing the way it drives (a stuck or fallen car).
         void Respawn(NetworkPlayer player)
         {
             if (city == null)
@@ -449,8 +418,7 @@ namespace CarParty.Modes
         {
             playing = false;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
-            // Free hiders at the end score; with none left, the police do - if they caught any (hiders who all left
-            // the game are no win for them).
+            // free hiders score; with none left, police do if they caught any
             var winners = hiding.Count > 0 ? hiding.Where(p => p).ToList()
                 : caught.Count > 0 ? hunters.Where(p => p).ToList() : new List<NetworkPlayer>();
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
@@ -468,12 +436,7 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // ================= Bots =================
-
-        // A hiding bot drives the lanes like the traffic does, crossing to crossing at a street car's speed, and only
-        // speeds off - by the turn leading away - once it is given away or a police car is right on it. A police bot goes
-        // for a hider it can see given away (or one acting oddly right beside it), leaving one another police bot already
-        // has to that one, steers round street cars in its way, and patrols otherwise.
+        // a hiding bot drives lanes at street-car speed and speeds off only once given away or a police car is on it; a police bot goes for a visible given-away hider, steers round street cars, else patrols
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || city == null) return BotGoal.None;
@@ -502,7 +465,6 @@ namespace CarParty.Modes
                     float d = Vector3.Distance(target.transform.position, position);
                     return BotGoal.DriveTo(AroundTraffic(bot, Intercept(bot, target, 1.5f), target), 25f, boost: d < 40f);
                 }
-                // Where the last one showed up, for a while: it cannot have gone far.
                 if (lastSeen.TryGetValue(bot, out var last) && Time.time - last.at < 7f && Vector3.Distance(last.where, position) > 8f)
                     return BotGoal.DriveTo(AroundTraffic(bot, last.where, null), 24f);
                 return BotGoal.DriveTo(AroundTraffic(bot, nodes[(bot.Slot * 11 + (int)(Time.time / 10f) * 7) % nodes.Count], null), 18f);
@@ -511,15 +473,14 @@ namespace CarParty.Modes
             var near = hunters.Where(h => h && h.IsInWorld && h.InputEnabled)
                 .OrderBy(h => Vector3.Distance(h.transform.position, position)).FirstOrDefault();
             float danger = near ? Vector3.Distance(near.transform.position, position) : float.MaxValue;
-            // Racing off gives a car away: only once the game is up anyway.
+            // racing off gives a car away: only once the game is up anyway
             bool flee = danger < 12f || (bot.RevealedFor > 0f && danger < 60f);
-            // Not running yet, but a police car about: the turns it takes lead away from it, at traffic's pace.
+            // police car about: turns lead away from it, at traffic pace
             Vector3? wary = flee || danger < 50f ? near.transform.position : (Vector3?)null;
             return DriveLanes(bot, wary, flee ? 26f : 11f, flee);
         }
 
-        // A hiding bot along its lane, a little ahead of itself; at the lane's end on to the next one out of the crossing
-        // (never straight back), the one leading away from <paramref name="threat"/> when there is one.
+        // along its lane a little ahead; at the lane end on to the next out of the crossing (never back), leading away from <paramref name="threat"/> if any
         BotGoal DriveLanes(NetworkPlayer bot, Vector3? threat, float speed, bool boost)
         {
             Vector3 position = bot.transform.position;
@@ -528,7 +489,7 @@ namespace CarParty.Modes
             bool known = botLane.TryGetValue(bot, out int index) && index >= 0 && index < lanes.Count;
             var lane = known ? lanes[index] : null;
             float along = lane != null ? Vector3.Dot(position - lane.start, lane.dir) : 0f;
-            // Off its lane (fled, pushed, put back): the nearest one. Still in the crossing before it, it may be further.
+            // off its lane (fled, pushed, put back): the nearest one; still in the crossing before it, maybe further
             if (lane == null || Vector3.Distance(position, lane.start + lane.dir * Mathf.Clamp(along, 0f, lane.length)) > (along < 0f ? 35f : 14f))
             {
                 city.NearestLanePose(position, out lane, out along);
@@ -552,17 +513,13 @@ namespace CarParty.Modes
                 }
             }
             botLane[bot] = lane.index;
-            // Through the crossing to the lane's start, then down it.
             Vector3 aim = along < 0f ? lane.start + lane.dir * 4f : lane.start + lane.dir * Mathf.Min(lane.length, along + 22f);
             return BotGoal.DriveTo(aim, speed, boost: boost);
         }
 
         static readonly RaycastHit[] AheadHits = new RaycastHit[8];
 
-        /// <summary>
-        /// Host, for police bots: <paramref name="target"/>, or a point beside the street car in the way to it (a touch on
-        /// an innocent car stops the police car); <paramref name="hider"/> itself is never in the way.
-        /// </summary>
+        /// <summary>Host, for police bots: <paramref name="target"/>, or a point beside the street car in the way (a touch on an innocent car stops police); never <paramref name="hider"/> itself.</summary>
         static Vector3 AroundTraffic(NetworkPlayer bot, Vector3 target, NetworkPlayer hider)
         {
             Vector3 position = bot.transform.position + Vector3.up * 0.8f;
@@ -585,12 +542,10 @@ namespace CarParty.Modes
             if (!nearest) return target;
             Vector3 side = Vector3.Cross(Vector3.up, dir);
             Vector3 off = nearest.transform.position - bot.transform.position;
-            // Past it on the side it leaves more room (the side the bot already is of its middle).
+            // past it on the side with more room (the side the bot is already on)
             float sign = Vector3.Dot(off, side) > 0f ? -1f : 1f;
             return nearest.transform.position + side * sign * 4.5f + dir * 3f;
         }
-
-        // ================= The street traffic (every machine) =================
 
         void StartTraffic(int seed)
         {
@@ -620,7 +575,7 @@ namespace CarParty.Modes
                 traffic?.HostStep(Time.fixedDeltaTime, NetworkPlayer.All);
                 return;
             }
-            // Clients: the host's traffic, from the seed it set (a new round's, or none after it).
+            // clients: the host's traffic from its seed (a new round's, or none after it)
             int seed = PartyModeNet.Instance ? PartyModeNet.Instance.TrafficSeed : 0;
             if (seed != trafficSeed)
             {
@@ -629,8 +584,6 @@ namespace CarParty.Modes
             }
             traffic?.ClientStep();
         }
-
-        // ================= What each machine shows =================
 
         void Update()
         {
@@ -651,7 +604,6 @@ namespace CarParty.Modes
             CarLights.TailLights = on;
         }
 
-        // A hider given away: its car through every wall and a red beam over it, on the police's screens.
         void UpdateMarks(bool hunterView)
         {
             float pulse = 0.45f + 0.25f * Mathf.Sin(Time.time * 9f);
@@ -711,12 +663,7 @@ namespace CarParty.Modes
             marks.Clear();
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-07) =================
-        // Roles are the badges; a hider caught is out of the world; a police car's catches are its ModeValue. The
-        // police's wait and the radio are the party net's phase (ReleasePhase, RadioPhase: set by the host for their
-        // length) - no longer read out of the host's status line. A hider's own stillness is counted on its machine
-        // (localStillness); a police car held for hitting a street car is its input going off. Names stay hidden: the
-        // tower lists only the local side, the other is a count up top, and nothing in the feed names a car.
+        // roles are badges, a caught hider is out of the world, catches are the police car's ModeValue; wait and radio are the party net's phase; names stay hidden
 
         /// <summary><see cref="PartyModeNet.Phase"/>: the police still wait at the station; the radio has just shown every hider.</summary>
         const int ReleasePhase = 1, RadioPhase = 2;
@@ -730,7 +677,6 @@ namespace CarParty.Modes
 
         static bool HiderBadged(NetworkPlayer p) => p && p.Badge == HiderBadge;
 
-        // Any machine: the police's wait, and the radio's moment (the party net's phase while it lasts).
         static bool PoliceWaiting => PhaseOn(ReleasePhase);
         static bool RadioPinged => PhaseOn(RadioPhase);
 
@@ -741,7 +687,6 @@ namespace CarParty.Modes
             return gm && net && gm.State == GameState.Playing && net.Phase == phase && net.PhaseRemaining > 0f;
         }
 
-        // Any machine: seconds until the next radio ping (MaxValue: none left), from the round's clock and the pings.
         float NextPingAnyMachine()
         {
             var gm = GameManager.Instance;
@@ -763,7 +708,6 @@ namespace CarParty.Modes
             bool caughtNow = HiderBadged(local) && !local.IsInWorld;
             if (caughtNow && !hudWasCaught && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.traffic.caughtyou")));
             hudWasCaught = caughtNow;
-            // A police car held after the wait: it hit an innocent street car.
             bool held = IsHunter(local) && !waiting && !local.InputEnabled;
             if (held && !hudWasHeld)
             {
@@ -773,7 +717,6 @@ namespace CarParty.Modes
             hudWasHeld = held;
         }
 
-        // The local side only (who is who stays hidden).
         public override void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
         {
             var local = NetworkPlayer.Local;
@@ -839,8 +782,7 @@ namespace CarParty.Modes
             into.Sub = new HudText("hud.traffic.rule", slowKmh, slowSeconds);
         }
 
-        // A hider: the ring filling while it is too slow or keeps to one spot (full: it shows). The police: the stop for
-        // hitting a street car, running down.
+        // hider: ring filling while too slow or in one spot (full: shown); police: the stop after hitting a street car, running down
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             if (IsHider(local) && !PoliceWaiting)
@@ -861,7 +803,6 @@ namespace CarParty.Modes
             into.Add(penalty);
         }
 
-        // The wait, being seen, too slow: the middle while it lasts.
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             if (!local) return default;
@@ -881,12 +822,7 @@ namespace CarParty.Modes
             return default;
         }
 
-        // ================= Too slow, too long =================
-
-        /// <summary>
-        /// How long a car has been too slow (under a speed, over the last second), and how long it has stayed in one
-        /// spot (everything since then within a distance), from its positions sampled as it goes.
-        /// </summary>
+        /// <summary>How long a car has been too slow (under a speed over the last second) and in one spot, from sampled positions.</summary>
         sealed class Stillness
         {
             readonly List<(float time, Vector3 position)> samples = new();
@@ -905,14 +841,13 @@ namespace CarParty.Modes
                 if (samples.Count == 0 || time - samples[samples.Count - 1].time >= 0.1f) samples.Add((time, position));
                 while (samples.Count > 2 && time - samples[1].time > window + 1f) samples.RemoveAt(0);
 
-                // Speed over the last second.
                 var second = samples.FindLast(s => time - s.time >= 1f);
                 bool known = time - samples[0].time >= 1f;
                 float speed = known ? Vector3.Distance(position, second.position) / Mathf.Max(0.1f, time - second.time) : float.MaxValue;
                 if (known && speed < slowSpeed) { if (slowSince < 0f) slowSince = time; }
                 else slowSince = -1f;
 
-                // The same spot: how far back every position stays within the distance of the one now.
+                // same spot: how far back every position stays within the distance of the one now
                 float since = time;
                 for (int i = samples.Count - 1; i >= 0; i--)
                 {

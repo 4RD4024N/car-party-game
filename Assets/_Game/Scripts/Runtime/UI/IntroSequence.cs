@@ -12,12 +12,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// The few seconds before the title screen when the game starts: a pack of show cars (every model, in everyday
-    /// paints) blasts down the Grand Prix's start straight past a low roadside camera, the logo slams in, then a fade
-    /// to the title. Any key skips it. Plays once per launch, in the scene the game started in (not in tests, not
-    /// headless). Show cars are bare painted bodies with spinning wheels, no physics.
-    /// </summary>
+    /// <summary>The intro before the title: show cars blast past a roadside camera, the logo slams in, any key skips; plays once per launch.</summary>
     public class IntroSequence : MonoBehaviour
     {
         const float FadeIn = 0.3f;
@@ -26,19 +21,16 @@ namespace CarParty.UI
         const float FadeOutAt = 3.0f;
         const float FadeTime = 0.35f;
         const float CarSpeed = 48f;
-        /// <summary>When the first car passes the camera.</summary>
         const float PassAt = 1.5f;
         const float CameraAhead = 35f;
         const float CameraSide = -9.5f;
         const float CameraHeight = 1.1f;
         const float WheelRadius = 0.35f;
-        /// <summary>Where in each model's rev range the show cars are heard (0 idle, 1 redline): mid revs, not flat out.</summary>
         const float EngineRevs = 0.3f;
         const float EngineVolume = 0.3f;
         /// <summary>Engine tone through a low-pass that opens as a car closes in: muffled far off, never shrill.</summary>
         const float FarCutoff = 700f, NearCutoff = 2600f;
 
-        // Lane (m right of the centre line) and gap behind the leader of each show car.
         static readonly (float lane, float behind)[] Pack = { (1f, 0f), (-3.5f, 6f), (4.5f, 10f), (-0.5f, 15f), (2.5f, 21f) };
 
         // Paints off a real car park, not a palette: a few classic colours and a few greys, shuffled each launch.
@@ -80,7 +72,6 @@ namespace CarParty.UI
         bool finished;
         VisualElement layer, logoBox, fade;
 
-        /// <summary>The intro still has the screen (the title waits until it's done).</summary>
         public bool IsPlaying => !finished;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -93,14 +84,12 @@ namespace CarParty.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void RememberLaunchScene() => launchScene = SceneManager.GetActiveScene().name;
 
-        /// <summary>Starts the intro on <paramref name="host"/> once per launch, in the game's first scene, with graphics.</summary>
         public static IntroSequence TryPlay(GameObject host, VisualElement uiRoot)
         {
             if (played || Application.isBatchMode || SceneManager.GetActiveScene().name != launchScene) return null;
             return Play(host, uiRoot);
         }
 
-        /// <summary>Starts the intro on <paramref name="host"/> now, if the scene has a stage for it (a race track).</summary>
         public static IntroSequence Play(GameObject host, VisualElement uiRoot)
         {
             var library = FindAnyObjectByType<CarVisuals>()?.Library;
@@ -112,7 +101,6 @@ namespace CarParty.UI
             return intro;
         }
 
-        /// <summary>The Grand Prix's start line (or the first race track's), facing the way the cars race.</summary>
         static bool FindStage(out Pose stage)
         {
             stage = default;
@@ -144,7 +132,7 @@ namespace CarParty.UI
             int paintStart = Random.Range(0, ShowPaints.Length);
             for (int i = 0; i < Pack.Length; i++)
             {
-                int model = library.Selectable((i * 3 + 1) % library.Count); // spread across the line-up
+                int model = library.Selectable((i * 3 + 1) % library.Count);
                 cars.Add(SpawnCar(library, model, ShowPaints[(paintStart + i * 2) % ShowPaints.Length], Pack[i].lane, Pack[i].behind));
             }
             BuildOverlay(uiRoot);
@@ -158,7 +146,6 @@ namespace CarParty.UI
             root.SetPositionAndRotation(start, Quaternion.LookRotation(forward));
             CarVisuals.SpawnShowBody(library, model, paint, root, out var wheels, out var material);
 
-            // Stand it on its wheels: lift the root so the lowest part of the body touches the road.
             var bounds = new Bounds(root.position, Vector3.zero);
             foreach (var r in root.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
             var car = new ShowCar
@@ -173,10 +160,10 @@ namespace CarParty.UI
             SoundBank.Configure3D(car.engine);
             var voice = root.gameObject.AddComponent<EngineSynth>();
             voice.SetVoice(tuning.engineSound, 1f, tuning.engineDepth);
-            // Mid revs, cruising: five engines near their redline at once is a shriek.
+            // mid revs: five engines near redline at once is a shriek
             voice.Drive(EngineRevs, 0.5f, 1f);
             car.volume = EngineVolume * tuning.engineVolume;
-            car.engine.volume = 0f; // faded in with the picture
+            car.engine.volume = 0f;
             car.engine.maxDistance = 140f;
             car.engine.dopplerLevel = 0f; // the pass-by is the filter opening and closing, not a pitch jump
             car.muffle = root.gameObject.AddComponent<AudioLowPassFilter>();
@@ -228,13 +215,11 @@ namespace CarParty.UI
                 if (time >= FadeOutAt + FadeTime) Finish();
             }
 
-            // Black at the start, fading in; black again at the end, then fading out over the title.
             float black = time < FadeIn ? 1f - time / FadeIn
                 : time < FadeOutAt ? 0f
                 : time < FadeOutAt + FadeTime ? (time - FadeOutAt) / FadeTime
                 : 1f - (time - FadeOutAt - FadeTime) / FadeTime;
             fade.style.opacity = Mathf.Clamp01(black);
-            // The engines fade with the picture (in from black, out into the title).
             foreach (var car in cars)
             {
                 if (!car.engine) continue;
@@ -263,15 +248,13 @@ namespace CarParty.UI
             return false;
         }
 
-        // The road under a point: cast from just above the road's height there (not from high up, which would land on the
-        // start portal or a gate banner).
+        // cast from just above the road's height, not from high up (that would hit the start portal or a gate banner)
         static float GroundY(Vector3 point, float roadY)
         {
             return Physics.Raycast(new Vector3(point.x, roadY + 3f, point.z), Vector3.down, out var hit, 10f, ~0,
                 QueryTriggerInteraction.Ignore) ? hit.point.y : roadY;
         }
 
-        // Where a car is at intro time t: the leader passes the camera at PassAt, the rest in its slipstream.
         Vector3 CarPosition(ShowCar car, float t)
         {
             float along = CameraAhead + (t - PassAt) * CarSpeed - car.behind;
@@ -292,7 +275,6 @@ namespace CarParty.UI
                 if (car.wheels[i]) car.wheels[i].localRotation = car.wheelRest[i] * Quaternion.Euler(car.wheelAngle, 0f, 0f);
         }
 
-        // Low at the roadside, creeping forward, swinging round to follow the pack as it blasts past.
         void PlaceCamera()
         {
             Vector3 position = start + forward * (CameraAhead + time * 3f) + right * CameraSide + Vector3.up * CameraHeight;
@@ -306,7 +288,6 @@ namespace CarParty.UI
 
             cam.transform.position = position;
             cam.transform.rotation = Quaternion.LookRotation(look - position);
-            // A little punch of the lens as they go by.
             float passing = Mathf.Exp(-Mathf.Pow((time - PassAt - 0.2f) / 0.35f, 2f));
             cam.fieldOfView = savedFov + 10f * passing;
         }
@@ -314,7 +295,6 @@ namespace CarParty.UI
         void PopLogo(float t)
         {
             float k = Mathf.Clamp01(t / LogoPop);
-            // Ease out with an overshoot: in big, past its size, settle.
             const float back = 2.2f;
             float eased = 1f + (back + 1f) * Mathf.Pow(k - 1f, 3f) + back * Mathf.Pow(k - 1f, 2f);
             float scale = Mathf.LerpUnclamped(2.4f, 1f, eased);

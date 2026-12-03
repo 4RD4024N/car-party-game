@@ -34,7 +34,6 @@ namespace CarParty.Fx
             {
                 float seed = i * 7.31f;
                 float mySpeed = speed * (0.75f + 0.5f * Mathf.Repeat(seed * 0.13f, 1f));
-                // Gusts: faster and slower in turns.
                 float travel = t * mySpeed + Mathf.Sin(t * 0.21f + seed) * 6f + seed * 40f;
                 float z = Mathf.Repeat(travel, span) - span * 0.5f;
                 float x = (Mathf.PerlinNoise(seed, t * 0.03f) - 0.5f) * width;

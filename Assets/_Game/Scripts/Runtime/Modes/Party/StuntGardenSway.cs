@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Small garden motion, nothing to hit: a flower leaning in the breeze about its foot, or (<see cref="Spin"/>) a
-    /// sprinkler's jets turning with its arm on the same clock as <see cref="Rotator"/>.
-    /// </summary>
+    /// <summary>A flower leaning in the breeze, or (<see cref="Spin"/>) a sprinkler arm turning on the <see cref="Rotator"/> clock.</summary>
     public class StuntGardenSway : MonoBehaviour
     {
         float amplitude, speed, phase;
@@ -22,7 +19,7 @@ namespace CarParty.Modes
             amplitude = degrees;
             speed = 2f * Mathf.PI / Mathf.Max(0.1f, period);
             phase = startPhase;
-            Fx.SurfaceLibrary.AttachToObject(gameObject); // its surfaces move with it
+            Fx.SurfaceLibrary.AttachToObject(gameObject);
             return this;
         }
 

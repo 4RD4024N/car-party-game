@@ -1,19 +1,7 @@
-# Z-fighting fix for the two sets of environment meshes that do not come from an FBX:
-#   Assets/_Game/Art/Parking/Meshes + Decals  (MallParking_144, source ArtSource/Parking/UnityExport/*.json)
-#   Assets/_Game/Art/Workshop/Meshes          (WarmWorkshop modules, source ArtSource/Workshop/UnityExport/*.json)
-#
-# Runs without Unity or Blender (python + numpy): the text Mesh assets are read, the fix is applied to their vertex and
-# index buffers, and the same edit is written to the JSON the importers build from, so re-importing keeps it.
-#
+# z-fight fix for Parking and Workshop meshes that don't come from an FBX (edits Mesh assets and their source JSON)
 # usage: python zfix_unity_meshes.py parking|workshop [--dry]
-#
-# Method: same as ArtSource/ZFix3/_build/zscan_fbx.py (2 mm plane tolerance, 0.2 cm^2 min overlap). For every pair:
-#   hidden - a triangle completely covered by faces of the same material, same facing, in the same plane is deleted
-#            (never from a Collision_* mesh, those are the MeshColliders).
-#   island - otherwise the smaller loose piece moves along its own normal so it sits EPS clear of the other plane.
-#   face   - a piece too big to move (a whole wall run): only that triangle's own corners move, neighbours tilt by mm.
-# Repeats until nothing is left. Parking materials are two-sided (_Cull Off), so there opposite-facing pairs of different
-# materials count too. Workshop opaque materials are culled, so only same-facing pairs count there.
+# same method as ArtSource/ZFix3/_build/zscan_fbx.py: 2 mm plane tolerance, 0.2 cm^2 min overlap
+# parking materials are _Cull Off, so opposite-facing pairs count there; workshop is culled, same-facing only
 import sys, os, re, json, time, types
 from collections import defaultdict
 import numpy as np
@@ -38,7 +26,6 @@ def key(p):
     return (round(float(p[0]) * 2e4), round(float(p[1]) * 2e4), round(float(p[2]) * 2e4))
 
 class MeshAsset:
-    """A Unity text Mesh asset with one submesh; only positions and indices are touched."""
     def __init__(self, path):
         self.path = path
         self.raw = open(path, "rb").read()
@@ -62,7 +49,6 @@ class MeshAsset:
         return self.idx.reshape(-1, 3).astype(np.int64)
 
     def save(self, moves, deleted):
-        """moves: {key(old position): new position}; deleted: multiset of sorted corner keys."""
         vb = self.vb.tobytes()
         buf = np.frombuffer(bytearray(vb), dtype=np.uint8)
         changed = 0
@@ -103,7 +89,6 @@ class Unit:
         for i, k in enumerate(self.K):
             groups[k].append(i)
         self.weld = groups
-        # islands over welded positions
         par = {k: k for k in groups}
         def find(a):
             while par[a] != a:
@@ -134,7 +119,6 @@ class Unit:
         return float((pts.max(0) - pts.min(0)).max())
 
 def find_pairs(units_inst, want_opp):
-    """units_inst: list of (unit, x offset, instance id). Returns list of (ua, ti, ia, ub, tj, ib, area, same_facing)."""
     Vs, Ts, UI, TI = [], [], [], []
     off = 0
     for n, (u, dx, inst) in enumerate(units_inst):
@@ -222,7 +206,6 @@ def fix_round(insts, want_opp, log):
         pairs = [p for p in pairs if p[5] or insts[p[0]][0].material != insts[p[2]][0].material]
     if not pairs:
         return 0, 0, 0
-    # hidden: covered by the same material, same facing, same instance
     cover = defaultdict(float); partners = defaultdict(list)
     for ua, ti, ub, tj, ar, same in pairs:
         A, B = insts[ua], insts[ub]
@@ -239,14 +222,13 @@ def fix_round(insts, want_opp, log):
         cov = sum(ar for r, ar in partners[q] if r not in gone)
         if area > 0 and cov >= 0.985 * area:
             gone.add(q); u.alive[q[1]] = False; deleted += 1
-    # moves
     moved_isl = set(); moved = 0; stuck = 0
     for ua, ti, ub, tj, ar, same in sorted(pairs, key=lambda r: -r[4]):
         if (ua, ti) in gone or (ub, tj) in gone:
             continue
         UA, UB = insts[ua][0], insts[ub][0]
         if UA is UB and ti == tj:
-            stuck += 1  # a slice overlapping its own next copy: moving cannot separate this
+            stuck += 1  # slice overlaps its own next copy, cannot be separated
             continue
         ca = UA.island[UA.K[UA.T[ti][0]]]; cb = UB.island[UB.K[UB.T[tj][0]]]
         def small(u, c):
@@ -273,7 +255,6 @@ def fix_round(insts, want_opp, log):
     return len(pairs), deleted, moved
 
 def verify(insts):
-    """The real scanner over the assembled meshes."""
     def collect():
         V, T, OID, PID, MAT, UV, names, mats = [], [], [], [], [], [], [], []
         off = 0
@@ -427,7 +408,7 @@ def workshop(dry):
         return L
     d1, m1 = run(sets, False)
     d2, m2 = 0, 0
-    # the hall layouts: 5 to 8 bays cover every neighbour pair of the four slice variants and the two ends
+    # 5 to 8 bays cover every neighbour pair of the slice variants and both ends
     for again in range(3):
         hs = [(f"hall{c}", hall(c)) for c in (8, 7, 6, 5)]
         dd, mm = run(hs, False)

@@ -1,17 +1,10 @@
 # -*- coding: utf-8 -*-
-# HauntShroom.py - GECE AVI: "Dev Mantar Ormani" (parts for the code-built arena, HauntShroomArena.cs).
-# A fantasy forest at night: giant glowing mushrooms, twisty trails between thickets, two cap plateaus on spiral ramps.
-#
-# Run:  blender -b --factory-startup --python ArtSource/Maps/_build/HauntShroom.py
-# Out:  Assets/_Game/Art/Resources/Party/HauntShroom<Part>.fbx, ArtSource/Maps/HauntShroom.blend,
-#       ArtSource/Maps/_build/HauntShroom_report.json
-#
-# Conventions: dims = (X, Y, Z) in Blender = (Unity x, z, height). In Unity (ArenaKit.Dress) Blender +Y is the shape's
-# local +Z and +X its +X, so a top view of the part is the same in both, angles included.
-# Trails and thickets come from the LAYOUT block of HauntShroomLayout.cs. The ramp's numbers must match the collider
-# built in HauntShroomArena.Ramp (radii, turns, RampRise).
-# *Glow parts hold only what shines; in code they get a glowing material. Each has tiny anchor triangles at its box's
-# corners, so it fits the same box as the part it belongs to.
+# HauntShroom.py - GECE AVI Dev Mantar Ormani: parts for the code-built HauntShroomArena.cs
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/HauntShroom.py
+# out: Assets/_Game/Art/Resources/Party/HauntShroom<Part>.fbx, ArtSource/Maps/HauntShroom.blend
+# dims (X, Y, Z) = Unity (x, z, height); ArenaKit.Dress turns Blender +Y to local +Z, +X stays, so top views match
+# trails and thickets mirror the LAYOUT block of HauntShroomLayout.cs; ramp numbers must match HauntShroomArena.Ramp (radii, turns, RampRise)
+# *Glow parts hold only what shines, with tiny anchor triangles at the box corners so they fit the part's box
 import bpy, math, os, sys, json, random, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +17,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "HauntShroom.blend")
 OUT_REPORT = os.path.join(HERE, "HauntShroom_report.json")
 LAYOUT = os.path.join(BASE, "Assets", "_Game", "Scripts", "Runtime", "Modes", "Party", "HauntShroomLayout.cs")
 
-# Palette cells.
 MOSS = ["#2F3A27", "#35402F", "#3F4D33"]
 MOSS_V = ["#40335A", "#24204F"]
 TRAIL = ["#403326", "#4A3A2C"]
@@ -52,7 +44,6 @@ def J(seed):
 
 
 def anchors(mb, x, y, z0, z1, col=GLOW):
-    """Tiny triangles at the box's opposite corners: the part's bounds become this box exactly."""
     a = ANCHOR
     mb.face([(-x, -y, z0), (-x + a, -y, z0), (-x, -y + a, z0)], col, hint=(0, 0, 1))
     mb.face([(x, y, z1), (x - a, y, z1), (x, y - a, z1)], col, hint=(0, 0, 1))
@@ -64,7 +55,6 @@ def disc(mb, r, z, n, col, hint=1, cx=0.0, cy=0.0, rot=0.0):
 
 
 def octa(mb, x, y, z, r, col, h=None):
-    """A small diamond (a bead of light)."""
     h = h or r
     c = (x, y, z)
     ring = [(x + r, y, z), (x, y + r, z), (x - r, y, z), (x, y - r, z)]
@@ -74,7 +64,6 @@ def octa(mb, x, y, z, r, col, h=None):
         mb.face([a, b, (x, y, z - h)], col, away=c)
 
 
-# ================================================================ layout (from the C#)
 def read_layout():
     txt = open(LAYOUT, encoding="utf-8").read()
     blk = txt.split("// LAYOUT-BEGIN")[1].split("// LAYOUT-END")[0]
@@ -141,7 +130,6 @@ def is_border(k):
     return CELLS[k] and any(not CELLS.get((k[0] + a, k[1] + b), True) for a in (-1, 0, 1) for b in (-1, 0, 1))
 
 
-# ================================================================ the ground
 def floor(mb):
     r = J(11)
     cell, n = 4.0, 61
@@ -173,7 +161,7 @@ def floor(mb):
 
 
 def wall(mb):
-    """Gnarled root wall, 20 m along Y. No end caps: pieces meet at exactly 20 m."""
+    """Gnarled root wall, 20 m along Y. No end caps: pieces meet at exactly 20 m"""
     r = J(21)
     n = 10
     ys = [-10 + i * 2.0 for i in range(n + 1)]
@@ -189,7 +177,6 @@ def wall(mb):
             mb.face([(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], tops[i + 1]), (a[0], a[1], tops[i])], BARK[i % 3], hint=(s, 0, 0))
         mb.face([(-offs[i], ys[i], tops[i]), (offs[i], ys[i], tops[i]), (offs[i + 1], ys[i + 1], tops[i + 1]), (-offs[i + 1], ys[i + 1], tops[i + 1])],
                 MOUND[i % 4], hint=(0, 0, 1))
-    # Shelf fungus on both faces, standing clear of them.
     for k in range(10):
         s = 1 if k % 2 == 0 else -1
         y = -8 + k * 1.75
@@ -201,7 +188,6 @@ def wall(mb):
         mb.face([(x0, y - 0.55, z - 0.12), (x1, y - 0.3, z + 0.02), (x1, y + 0.3, z + 0.02), (x0, y + 0.55, z - 0.12)], STEM_D, hint=(0, 0, -1))
 
 
-# ================================================================ the mushrooms
 GIANT_CAP_TOP = 14.0
 
 
@@ -209,18 +195,14 @@ def giant(mb, cols):
     n = 24
     F.revolve(mb, [(2.75, 0), (3.0, 0.5), (2.5, 1.6), (2.05, 3.5), (1.8, 7.0), (1.95, 10.0), (2.25, 10.5)], n,
               [STEM_D, STEM[2], STEM[2], STEM[0], STEM[1], STEM[1]])
-    # The ring round the stem, and the skirt under it.
     F.revolve(mb, [(1.7, 7.45), (2.75, 6.75), (2.95, 6.9), (1.7, 7.85)], n, [STEM[2], STEM[0], STEM[0]], rot=0.1)
-    # The cap: gilled under, a band, a flat top a car can stand on.
     F.revolve(mb, [(2.25, 10.5), (4.9, 12.5), (5.0, 12.75), (5.0, 13.35), (4.6, 14.0), (3.5, 14.0), (2.1, 14.0)], n,
               [GILL, cols[0], cols[1], cols[1], cols[0], cols[2]])
     disc(mb, 2.1, 14.0, n, cols[0])
-    # Gills: thin blades under the cap.
     for i in range(30):
         t = 2 * math.pi * i / 30 + 0.05
         c, s = math.cos(t), math.sin(t)
         F.beam(mb, (2.4 * c, 2.4 * s, 10.5), (4.75 * c, 4.75 * s, 12.28), 0.09, F.shade(GILL, 0.8), h=0.32)
-    # Knobbles on the bulb.
     r = J(31)
     for i in range(7):
         t = 2 * math.pi * i / 7 + r(-0.2, 0.2)
@@ -237,9 +219,7 @@ def giant_teal(mb):
 
 def giant_glow(mb):
     n = 24
-    # A glowing skirt just under the gills.
     F.revolve(mb, [(2.7, 10.6), (4.7, 12.12)], n, [GLOW])
-    # A hanging bead under every eighth of the rim, a thin ring on the flat top, veins up the stem.
     for i in range(8):
         t = 2 * math.pi * i / 8
         octa(mb, 4.7 * math.cos(t), 4.7 * math.sin(t), 12.05, 0.16, GLOW, h=0.22)
@@ -262,7 +242,6 @@ def small(mb):
     for i in range(16):
         t = 2 * math.pi * i / 16
         F.beam(mb, (0.5 * math.cos(t), 0.5 * math.sin(t), 2.18), (1.25 * math.cos(t), 1.25 * math.sin(t), 2.25), 0.04, F.shade(GILL, 0.8), h=0.1)
-    # A smaller one at its foot, leaning out of the bbox's way.
     F.cyl(mb, 0.9, 0.35, 0.0, 0.9, 0.14, 0.11, 6, STEM[0], bottom=False)
     F.cyl(mb, 0.9, 0.35, 0.8, 1.15, 0.42, 0.1, 8, PINK[1], bcol=GILL)
 
@@ -279,20 +258,17 @@ def small_glow(mb):
 
 
 def ball(mb, cx, cy, r, z0, n, ring, col, col2):
-    """A puffball, its foot sunk in the ground, a dark crater up top."""
     prof = []
     for k in range(ring + 1):
         a = -0.45 * math.pi + (0.85 * math.pi) * k / ring
         prof.append((r * math.cos(a), z0 + r + r * math.sin(a)))
     F.revolve(mb, prof, n, [col if k < ring - 1 else col2 for k in range(ring)], cx=cx, cy=cy)
-    # The crater's lip closes it: a dark disc set down inside the top ring.
     rt, zt = prof[-1]
     pts = [(cx + rt * math.cos(2 * math.pi * i / n), cy + rt * math.sin(2 * math.pi * i / n), zt) for i in range(n)]
     mb.face(pts, BARK[3], hint=(0, 0, 1))
 
 
 def spore(mb):
-    # Three puffballs and a spill of moss, 5 x 5 x 2.5.
     ball(mb, -0.2, 0.1, 1.28, 0.0, 10, 5, PUFF[1], PUFF[0])
     ball(mb, 1.42, -1.02, 0.95, 0.0, 9, 4, PUFF[0], PUFF[2])
     ball(mb, -1.42, 1.5, 1.0, 0.0, 9, 4, PUFF[2], PUFF[0])
@@ -301,7 +277,7 @@ def spore(mb):
 
 
 def puff(mb):
-    """A lump of spore cloud, 2 x 2 x 2: a jittered icosahedron split once. Only ever shown see-through."""
+    """A lump of spore cloud, 2 x 2 x 2: a jittered icosahedron split once. Only ever shown see-through"""
     r = J(41)
     t = (1 + 5 ** 0.5) / 2
     vs = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
@@ -327,7 +303,6 @@ def puff(mb):
         tris += [(A1, ab, ca), (ab, B1, bc), (ca, bc, C1), (ab, bc, ca)]
     for a, b, c in tris:
         mb.face([pt(a), pt(b), pt(c)], PUFF[1], away=(0, 0, 0))
-    # Extremes pin the size.
     for p in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
         a = 0.02
         q = (p[0], p[1], p[2])
@@ -336,7 +311,6 @@ def puff(mb):
         mb.face([q, (q[0] * 0.99 + o[0], q[1] * 0.99 + o[1], q[2] * 0.99 + o[2]), (q[0] * 0.99 + o2[0], q[1] * 0.99 + o2[1], q[2] * 0.99 + o2[2])], PUFF[1], away=(0, 0, 0))
 
 
-# ================================================================ the spiral ramp (see HauntShroomArena.Ramp)
 R_IN, R_OUT = 6.0, 13.4
 R_LAND = 4.5            # the landing runs in under the cap's flat top
 RISE = 13.95            # 5 cm under the collider's height: the cap's top (14.0) never shares a plane with the landing
@@ -367,12 +341,10 @@ def ramp(mb):
         d0, d1 = i * STEP, (i + 1) * STEP
         h0, h1 = rise(d0), rise(d1)
         k += 1
-        # The deck: two bands across its width, planks every other step.
         rm = (R_IN + R_OUT) / 2
         for (ra, rb, shift) in ((R_IN, rm, 0), (rm, R_OUT, 1)):
             col = DECK[(k + shift) % 3]
             mb.face([polar(ra, d0) + (h0,), polar(rb, d0) + (h0,), polar(rb, d1) + (h1,), polar(ra, d1) + (h1,)], col, hint=(0, 0, 1))
-        # Outer wall to the ground up to the arch, then a fascia with a soffit under it.
         q0, q1 = polar(R_OUT, d0), polar(R_OUT, d1)
         mid = math.radians((d0 + d1) / 2)
         out = (math.cos(mid), math.sin(mid), 0)
@@ -382,15 +354,12 @@ def ramp(mb):
         else:
             mb.face([q0 + (h0 - 0.5,), q1 + (h1 - 0.5,), q1 + (h1,), q0 + (h0,)], BARK[i % 3], hint=out)
             mb.face([q0 + (h0 - 0.5,), q1 + (h1 - 0.5,), polar(R_IN, d1) + (h1 - 0.5,), polar(R_IN, d0) + (h0 - 0.5,)], BARK[2], hint=(0, 0, -1))
-        # Inner wall, the whole way down.
         a0, a1 = polar(R_IN, d0), polar(R_IN, d1)
         inward = (-math.cos(mid), -math.sin(mid), 0)
         if h1 > 0.05:
             mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[(i + 1) % 3], hint=inward)
             if d0 >= ARCH_FROM:
-                # Seen from the way in, under the arch.
                 mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[(i + 1) % 3], hint=out)
-    # Roots buttress the outer wall: a ridge on a chord, inside the part's radius.
     w, inset = 0.7, 0.15
     for d in range(20, int(ARCH_FROM) - 5, 28):
         h = rise(d) - 0.1
@@ -403,12 +372,10 @@ def ramp(mb):
         rd = (R_OUT * c, R_OUT * s)
         mb.face([q0 + (0.0,), rd + (0.0,), rd + (h,), q0 + (h,)], BARK_L, away=(0, 0, h / 2))
         mb.face([rd + (0.0,), q1 + (0.0,), q1 + (h,), rd + (h,)], BARK_L, away=(0, 0, h / 2))
-    # Two root columns carry the arch's corners (solid in code, HauntShroomArena.Ramp).
     for d in COLUMNS:
         x, y = polar(COLUMN_R, d)
         F.cyl(mb, x, y, 0.0, rise(d) - 0.55, 0.42, 0.34, 8, BARK[0], bottom=False)
 
-    # The landing: flat over the first part of the turn, running in under the cap's flat top.
     z = RISE
     lsteps = int(LAND_DEG / STEP)
     for i in range(lsteps):
@@ -421,21 +388,18 @@ def ramp(mb):
             mb.face([polar(ra, d0) + (z,), polar(rb, d0) + (z,), polar(rb, d1) + (z,), polar(ra, d1) + (z,)], DECK[(i + sh) % 3], hint=(0, 0, 1))
         mb.face([polar(R_OUT, d0) + (z - 0.5,), polar(R_OUT, d1) + (z - 0.5,), polar(R_OUT, d1) + (z,), polar(R_OUT, d0) + (z,)], BARK[i % 3], hint=out)
         mb.face([polar(R_OUT, d0) + (z - 0.5,), polar(R_OUT, d1) + (z - 0.5,), polar(R_LAND, d1) + (z - 0.5,), polar(R_LAND, d0) + (z - 0.5,)], BARK[2], hint=(0, 0, -1))
-    # The landing's far edge.
     e0, e1 = polar(R_LAND, LAND_DEG), polar(R_OUT, LAND_DEG)
     a = math.radians(LAND_DEG + 90)
     mb.face([e0 + (z - 0.5,), e1 + (z - 0.5,), e1 + (z,), e0 + (z,)], BARK[0], hint=(math.cos(a), math.sin(a), 0))
-    # A root pillar under the landing's far corner.
     x, y = polar(R_OUT - 0.32, LAND_DEG - 3)
     F.cyl(mb, x, y, rise(LAND_DEG - 3) - 0.1, z - 0.45, 0.28, 0.24, 8, BARK[0], bottom=False)
 
-    # Rails, low to look at (the invisible 3.5 m wall is in code).
     def rail(rc, d_from, d_to, height_fn, col, post=15.0, wid=0.14):
         d = d_from
         n = 0
         while d < d_to - 0.01:
             d2 = min(d + STEP, d_to)
-            # Every other piece 6 mm higher: where level pieces cross at an elbow their faces never share a plane.
+            # every other piece 6 mm higher: level pieces never share a plane at an elbow
             lift = 0.006 * (n % 2)
             n += 1
             h0, h1 = height_fn(d), height_fn(d2)
@@ -451,21 +415,18 @@ def ramp(mb):
     rail(R_OUT - 0.14, 8.0, 360.0, rise, RAIL)
     rail(R_IN + 0.14, 8.0, 360.0, rise, RAIL)
     rail(R_OUT - 0.14, 0.0, LAND_DEG, lambda d: z, RAIL)
-    # Round the cap's rim, on posts from the shoulder.
     rail(5.15, LAND_DEG, 360.0, lambda d: z, RAIL, post=20.0)
-    # The landing's far edge.
     for i in range(5):
         t0, t1 = i / 5.0, (i + 1) / 5.0
         ra, rb = R_LAND + 0.7 + (R_OUT - R_LAND - 0.7) * t0, R_LAND + 0.7 + (R_OUT - R_LAND - 0.7) * t1
         F.beam(mb, polar(ra, LAND_DEG - 0.8) + (z + RAIL_H + 0.014,), polar(rb, LAND_DEG - 0.8) + (z + RAIL_H + 0.014,), 0.14, RAIL)
-        if i > 0:  # the first post would stand in the cap rail's
+        if i > 0:
             x, y = polar(ra, LAND_DEG - 0.8)
             F.cyl(mb, x, y, z - 0.08, z + RAIL_H, 0.13, 0.09, 5, RAIL, bottom=False)
     anchors(mb, R_OUT, R_OUT, 0.0, RAMP_H)
 
 
 def ramp_glow(mb):
-    # Beads along the rails' tops, and a line of them up the way in.
     for d in range(10, 360, 12):
         for rc in (R_OUT - 0.14, R_IN + 0.14):
             x, y = polar(rc, d)
@@ -477,7 +438,6 @@ def ramp_glow(mb):
     for d in range(int(LAND_DEG) + 8, 360, 20):
         x, y = polar(5.15, d)
         octa(mb, x, y, z + RAIL_H + 0.22, 0.13, GLOW)
-    # Studs on the deck's edge, marking the first stretch from the ground.
     for d in range(1, 48, 6):
         x, y = polar(R_OUT - 0.7, d)
         octa(mb, x, y, rise(d) + 0.12, 0.08, GLOW)
@@ -486,9 +446,8 @@ def ramp_glow(mb):
     anchors(mb, R_OUT, R_OUT, 0.0, RAMP_H)
 
 
-# ================================================================ the fallen hollow stem (a car drives through)
 def log(mb):
-    """A fallen hollow stem along Y. Outer 8 x 5.6, the way through 5.6 wide and 4.4 tall: walls in code."""
+    """A fallen hollow stem along Y. Outer 8 x 5.6, the way through 5.6 wide and 4.4 tall: walls in code"""
     r = J(61)
     outer = [(-4.0, 0), (-4.0, 3.0), (-2.0, 5.6), (2.0, 5.6), (4.0, 3.0), (4.0, 0)]
     inner = [(-2.8, 0), (-2.8, 2.6), (-1.6, 4.4), (1.6, 4.4), (2.8, 2.6), (2.8, 0)]
@@ -506,7 +465,6 @@ def log(mb):
         for i in range(len(outer) - 1):
             a, b, c, d = outer[i], outer[i + 1], inner[i + 1], inner[i]
             mb.face([(a[0], y, a[1]), (b[0], y, b[1]), (c[0], y, c[1]), (d[0], y, d[1])], STEM[0], hint=(0, sy, 0))
-    # Shelf fungus and moss on its back.
     for k in range(8):
         x = -2.9 if k % 2 == 0 else 2.9
         y = -7.5 + k * 2.1
@@ -518,7 +476,6 @@ def log(mb):
         F.cyl(mb, r(-1.0, 1.0), y, 5.5, 5.58, 0.9, 0.7, 7, MOUND[k % 4], bottom=False)
 
 
-# ================================================================ thicket tiles: every wall of the forest, baked per tile
 TILE = 80.0
 TILE_M = 4.6        # a clump may reach this far out of its tile
 TILE_H = 13.0
@@ -581,7 +538,6 @@ def thicket_tile(tx, tz):
     return build
 
 
-# ================================================================ assembly
 BASE_PARTS = [
     ("HauntShroomFloor", floor, (244, 244, 1), 9000),
     ("HauntShroomWall", wall, (1.2, 20, 5), 1500),

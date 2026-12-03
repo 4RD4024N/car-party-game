@@ -1,7 +1,5 @@
 
-# Z-fighting scanner.
-# Finds pairs of FACES that face the same way (normal dot >= 0.98), are closer than THR along the normal
-# and whose projections overlap. Triangles that only touch (share an edge) are ignored.
+# z-fighting scanner: same-facing faces (normal dot >= 0.98) closer than THR along the normal with overlapping projections
 # usage: blender --background <file.blend> --python zscan.py -- <out.json> [thr_m]
 import bpy, sys, json, math, os
 import numpy as np
@@ -10,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 
 SKIP = ("COL_", "MK_")
 
-MIN_OVERLAP = 1e-4      # m^2 : projected overlap area below which two polygons are only "touching" (1 cm^2)
+MIN_OVERLAP = 1e-4      # m^2, below this two polygons only touch
 
 def _clip(subject, clip):
     out = subject
@@ -33,7 +31,6 @@ def _clip(subject, clip):
     return out
 
 def tri_overlap_area(Ta, Tb, n):
-    """area of the overlap of two 3D triangles projected onto the plane with normal n"""
     n = n / (np.linalg.norm(n) + 1e-30)
     t = np.array([1.0, 0, 0]) if abs(n[0]) < 0.9 else np.array([0, 1.0, 0])
     u = np.cross(n, t); u /= np.linalg.norm(u); v = np.cross(n, u)
@@ -48,7 +45,7 @@ def tri_overlap_area(Ta, Tb, n):
         return 0.0
     ar = 0.5 * abs(sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly))))
     per = sum(math.hypot(poly[(i + 1) % len(poly)][0] - poly[i][0], poly[(i + 1) % len(poly)][1] - poly[i][1]) for i in range(len(poly)))
-    # a strip narrower than ~8 mm (2A/P < 4 mm) only touches: it is the projection shift of two edge-adjacent tilted faces
+    # strip narrower than ~8 mm only touches: projection shift of two edge-adjacent tilted faces
     if per < 1e-12 or 2.0 * ar / per < 0.004:
         return 0.0
     return ar
@@ -129,11 +126,10 @@ def scan(thr=0.03, only=None, skip=SKIP, dot_min=0.98):
     m = ok[J] & (np.einsum("ij,ij->i", N[I], N[J]) >= dot_min)
     I, J, Pp = I[m], J[m], Pp[m]
     print("STAGE facing", len(I))
-    sd = np.einsum("ij,ij->i", N[J], Pp) - D[J]          # signed distance of the sample point to plane J
+    sd = np.einsum("ij,ij->i", N[J], Pp) - D[J]
     m = np.abs(sd) < thr
     I, J, Pp, sd = I[m], J[m], Pp[m], sd[m]
     print("STAGE dist", len(I))
-    # projection of the sample point onto plane J must fall inside triangle J
     q = Pp - sd[:, None] * N[J]
     a, b, c = P0[J], P1[J], P2[J]
     v0, v1, v2 = b - a, c - a, q - a
@@ -148,7 +144,7 @@ def scan(thr=0.03, only=None, skip=SKIP, dot_min=0.98):
     m = (vv > e) & (ww > e) & (uu > e)
     I, J, Pp, sd = I[m], J[m], Pp[m], sd[m]
     print("STAGE overlap", len(I))
-    # exact projected overlap area per polygon pair; polygon pairs that only touch (< MIN_OVERLAP) are ignored
+    # polygon pairs that only touch (< MIN_OVERLAP) are ignored
     tri_area = {}
     for i, j in set((min(a, b), max(a, b)) for a, b in zip(I.tolist(), J.tolist())):
         tri_area[(i, j)] = tri_overlap_area((P0[i], P1[i], P2[i]), (P0[j], P1[j], P2[j]), N[i] + N[j])

@@ -1,22 +1,17 @@
-# The Kristal Magara hooks in the shared spleef files, as exact text edits. Every edit must find its text exactly once or
-# the script stops without writing anything.
-#   python ArtSource/Maps/_build/SpleefCrystal_integrate.py <project root>
-# SpleefMode.Arenas.cs (the arena list, CellArt, BuildScenery...) is not touched: all four new arenas change those same
-# lines, so whoever merges them edits it by hand.
+# Kristal Magara hooks in the shared spleef files, as exact text edits; each must match exactly once or nothing is written
+# usage: python ArtSource/Maps/_build/SpleefCrystal_integrate.py <project root>
+# SpleefMode.Arenas.cs is left alone: all four new arenas change the same lines, merge it by hand
 import os, sys
 
 HOOKS = {
     "Assets/_Game/Scripts/Runtime/Modes/Party/SpleefMode.cs": [
-        # Text and hint
         ('public override string Instructions => ArenaName + ": Geçtiğin',
          'public override string Instructions => TwoFloors ? CrystalInstructions : ArenaName + ": Geçtiğin'),
         ('player.IsInWorld ? "Hep hareket et:',
          'CrystalAtLowerFloor(player.transform.position) && player.IsInWorld ? CrystalLowerHint : player.IsInWorld ? "Hep hareket et:'),
-        # Both floors' cells in one array, one view
         ('cellObjects = new GameObject[CellCount];', 'cellObjects = new GameObject[TotalCells];'),
         ('floorView = new SpleefFloorView(cellObjects);',
          'floorView = new SpleefFloorView(cellObjects, CellCount, TwoFloors ? ArenaKit.Lit(CrystalA) : null);'),
-        # Index <-> place, per floor
         ('''        public Vector3 CellCenter(int index)
         {
 ''', '''        public Vector3 CellCenter(int index)
@@ -29,7 +24,6 @@ HOOKS = {
         {
             if (CrystalAtLowerFloor(position)) return CrystalLowerCellAt(position);
 '''),
-        # Clients: the floor's width from the replicated count
         ('''            if (current && net.CellCount > 0 && net.CellCount != CellCount)
             {
                 int side = Mathf.RoundToInt(Mathf.Sqrt(net.CellCount));
@@ -43,7 +37,6 @@ HOOKS = {
             }
             bool mine = current && net.CellCount == TotalCells;
 '''),
-        # Host: a round
         ('''            net.ResetCells(CellCount);
 ''', '''            CrystalBeginRound();
             net.ResetCells(TotalCells);
@@ -56,7 +49,6 @@ HOOKS = {
             expiredCells.Clear();
 '''),
         ('double deadline = now + (warning > 0f ? warning : CrumbleTimeNow);', 'double deadline = now + (warning > 0f ? warning : CrumbleTimeAt(index));'),
-        # Bots
         ('''            if (here < 0) return BotGoal.DriveTo(center, 8f);
 ''', '''            if (CrystalAtLowerFloor(bot.transform.position)) return CrystalLowerBotGoal(bot, here, net);
             if (here < 0) return BotGoal.DriveTo(center, 8f);
@@ -85,7 +77,7 @@ HOOKS = {
         ('bool preview = previewRing >= 0 && Mathf.Min(', 'bool preview = previewRing >= 0 && i < ringCells && Mathf.Min('),
     ],
     "Assets/_Game/Tests/PlayMode/SpleefModeTests.cs": [
-        # Every other arena carves cells away (these tests expect a whole square): the crystal cave's upper floor is whole.
+        # other arenas carve cells away (tests expect a whole square); the crystal cave's upper floor is whole
         ('''            gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is SpleefMode));
 ''', '''            gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is SpleefMode));
             SetField(gm.Modes.First(m => m is SpleefMode), "onlyArena", 0);

@@ -17,11 +17,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The bomb on all four arenas (factory, scrapyard, quarry, metro), six bots, ~20 s each, no stills: logs the
-    /// arena built, bomb passes, how cars went out (blown up or fell) and the errors in the log to Recordings/Wave2/bomb
-    /// (or BOMB_OUT). Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Six bots play each of the four bomb arenas for ~20 s; results go to Recordings/Wave2/bomb (or BOMB_OUT). Explicit only.</summary>
     [Explicit, Category("Playtest")]
     public class BombMapsPlaytest
     {

@@ -163,7 +163,6 @@ def obox(mb, cx, cy, ang, hl, hw, z0, z1, color, top=None, skip=()):
             continue
         mb.face([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], color, away=c)
 
-# ---------- break-away props (origin at base centre) ----------
 def mb_cone():
     mb = MB()
     mb.box(-0.35, 0.35, -0.35, 0.35, 0, 0.05, "1f1f24")
@@ -201,9 +200,8 @@ def make_brk(root, ctx, kind, loc, color="d91f1f"):
     mb = mb() if mb else mb_barrel(color)
     return mb.build(name, loc=loc, parent=root).name
 
-# ---------- environment decor ----------
 def person(mb, rnd, x, y, z, shirts, skins, dh=0.0):
-    """A spectator (the shared one, crowd_lib); dh is kept for the callers (the shared figure's own jitter does it)."""
+    """A spectator (shared crowd_lib figure); dh is unused, kept for callers."""
     import crowd_lib
     look = crowd_lib.look(rnd, shirts=shirts, skins=skins)
     crowd_lib.spectator(mb, x, y, z, rnd.uniform(0, 360), rnd, lod=1, look=look, height=rnd.uniform(1.6, 1.85) + dh)
@@ -240,8 +238,7 @@ def islet(mb, rnd, cx, cy, ztop, r, th, people=14, palms=0):
             person(mb, rnd, x, y, ztop, th["shirts"], th["skins"], dh=0.006 * k)
 
 def _clear_axis(v, others, halves, tol=0.004, step=0.01):
-    # nudge a spectator along one axis until none of its side planes (v +- half) lies within tol of a side plane of an
-    # already placed spectator on the same islet (coplanar side faces of overlapping boxes z-fight); no rnd draws
+    # nudge a spectator along one axis until no side plane lies within tol of a placed one on the same islet (coplanar z-fight); no rnd draws
     def hit(v):
         for o in others:
             for h1 in halves:
@@ -256,7 +253,6 @@ def _clear_axis(v, others, halves, tol=0.004, step=0.01):
     return v
 
 def cloud(mb, rnd, cx, cy, cz, s, cols):
-    """A soft cumulus (decor_lib.soft_cloud), about 2.4 s long."""
     import decor_lib
     decor_lib.soft_cloud(mb, rnd, cx, cy, cz, s * 2.4, tuple(cols[:2]) if len(cols) > 1 else (cols[0], cols[0]))
 
@@ -272,8 +268,7 @@ def light_frame(mb, cx, cy, z0, ang, th):
     ca, sa = math.cos(ang), math.sin(ang)
     for sgn in (-1, 1):
         obox(mb, cx - sa * 3.0 * sgn, cy + ca * 3.0 * sgn, ang, 0.25, 0.25, z0, z0 + 6.0, th["post"])
-    # cross bar spans only the gap between the posts (it used to run through them, sharing their top/front/back/end
-    # planes); its end caps sit against the posts' inner faces and are skipped
+    # cross bar spans only the gap between the posts; end caps sit against their inner faces and are skipped
     obox(mb, cx, cy, ang, 0.25, 2.75, z0 + 5.4, z0 + 6.0, th["bar"], skip=("+y", "-y"))
     obox(mb, cx, cy, ang, 0.06, 2.6, z0 + 1.0, z0 + 5.2, th["banner"])
     for t in (-2.0, 0.0, 2.0):

@@ -8,36 +8,16 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Dev Pikap, the sumo's giant turntable (Map_Sumo_01_dohyo, built by PrototypeBuilder.SumoPikap from
-    /// SumoPikap.fbx): what moves on it.
-    /// <list type="bullet">
-    /// <item><b>The platter</b> turns (the record and the rim with the strobe dots are drawn turning; the floor under
-    /// the wheels is one still collider, the platter being round) and carries round whatever stands on it: every body
-    /// simulated here is moved and turned by the step's angle, each machine its own car. It spins up as the round
-    /// starts, is pulled back for a few seconds once a cycle (the rewind: the LED ring round it turns magenta and runs
-    /// the other way) and turns half as fast again through the sumo's sudden death (33 to 45).</item>
-    /// <item><b>The tonearm</b> rests along the deck's right edge: a rail nobody is shoved through. Once a
-    /// <see cref="Cycle"/> it is cued (<see cref="Cue"/> seconds of alarm and red lights), swings in over the arm
-    /// board, drops its needle on the record, tracks in to the label - a wall across the record's flow - lifts
-    /// (<see cref="Lift"/> seconds of warning) and comes back, sweeping whatever is between it and the right edge off
-    /// the deck. A kinematic body, turned about its pivot.</item>
-    /// <item><b>The club</b> on the beat: the speaker towers pump, the equalizer jumps, the dance floor's tiles light
-    /// in turn, the dancers bob, the DJ nods (and scratches through a rewind), the laser fans and light cones
-    /// sweep.</item>
-    /// </list>
-    /// <para>
-    /// The timetable is a function of the seconds played (<see cref="GameManager.RoundElapsed"/>, the server's clock),
-    /// so every machine turns the record and swings the arm alike with nothing synced. Outside a round the record
-    /// runs down and the arm lies at rest. The platter's and the tower's colliders have no Rigidbody on purpose: the
-    /// bots and the mode's hazards take only fixed ground for floor (BotDriver.FixedGroundUnder, SumoMode.FloorAt).
-    /// </para>
+    /// Dev Pikap, the sumo's giant turntable (Map_Sumo_01_dohyo, PrototypeBuilder.SumoPikap from SumoPikap.fbx): platter, tonearm and club show.
+    /// The platter turns visually (the floor is one still collider) and carries every body simulated here by the step's angle; it spins up at round start, rewinds once a cycle and speeds up 33 to 45 in sudden death.
+    /// The tonearm cues (<see cref="Cue"/> s of alarm and red lights), swings in, drops its needle, tracks to the label (a wall across the record's flow), lifts (<see cref="Lift"/> s warning) and sweeps whatever is between it and the right edge on its way back.
+    /// The timetable follows <see cref="GameManager.RoundElapsed"/> (server clock), so nothing is synced; outside a round the record runs down and the arm rests.
+    /// Platter and tower colliders have no Rigidbody on purpose: bots and hazards only take fixed ground as floor (BotDriver.FixedGroundUnder, SumoMode.FloorAt).
     /// </summary>
     public class SumoPikapRig : MonoBehaviour
     {
-        /// <summary>Where the tonearm is in its turn.</summary>
         public enum ArmStage : byte { Rest, Cue, SwingIn, Play, Lift, Return }
 
-        /// <summary>The deck's moving parts and the lights the rig colours.</summary>
         [Serializable]
         public class Deck
         {
@@ -63,7 +43,6 @@ namespace CarParty.Modes
             public Light targetLight, stylusLight, railLight;
         }
 
-        /// <summary>The club's show: everything that only moves to be looked at.</summary>
         [Serializable]
         public class Show
         {
@@ -81,8 +60,6 @@ namespace CarParty.Modes
         [SerializeField] Deck deck = new();
         [SerializeField] Show show = new();
 
-        // ================= The timetable (the same on every machine) =================
-
         /// <summary>Seconds played before the arm's first cue.</summary>
         public const float FirstCue = 6f;
         /// <summary>Seconds from one cue to the next.</summary>
@@ -98,11 +75,11 @@ namespace CarParty.Modes
         public const float Speed33 = 9f, SpeedBack = -12f;
         /// <summary>The platter's speed through the sumo's sudden death, as a share of its own: 33 to 45.</summary>
         public const float FastScale = 1.35f;
-        const float ArmLift = 0.22f;      // m the arm's model lifts off its rest while cued
-        const float SpinDown = 6f;        // degrees a second per second the platter loses outside a round
+        const float ArmLift = 0.22f;      // m lifted off rest while cued
+        const float SpinDown = 6f;        // deg/s lost per second outside a round
         const float Bpm = 124f;
 
-        // Seconds into the cycle (negative: the first is still to come).
+        // seconds into the cycle (negative: the first is still to come)
         static float InCycle(float elapsed)
         {
             float t = elapsed - FirstCue;
@@ -115,7 +92,6 @@ namespace CarParty.Modes
             return x * x * (3f - 2f * x);
         }
 
-        /// <summary>Where the arm is <paramref name="elapsed"/> seconds into the round's play.</summary>
         public static ArmStage StageAt(float elapsed)
         {
             float t = InCycle(elapsed);
@@ -130,10 +106,7 @@ namespace CarParty.Modes
             return t - Lift < Return ? ArmStage.Return : ArmStage.Rest;
         }
 
-        /// <summary>
-        /// How far in the arm is at that moment: 0 at rest, <paramref name="dropShare"/> where the needle comes down,
-        /// 1 at the label. It swings in eased, tracks across the record at an even pace and swings back eased.
-        /// </summary>
+        /// <summary>How far in the arm is: 0 at rest, <paramref name="dropShare"/> at needle-down, 1 at the label; swings in eased, tracks evenly, swings back eased.</summary>
         public static float SwingAt(float elapsed, float dropShare)
         {
             float t = InCycle(elapsed);
@@ -148,7 +121,7 @@ namespace CarParty.Modes
             return t < Return ? 1f - Smooth(t / Return) : 0f;
         }
 
-        /// <summary>How far off its rest the arm's model is lifted at that moment (0 down .. 1 up): up while it swings.</summary>
+        /// <summary>Arm model lift off its rest (0 down .. 1 up): up while it swings.</summary>
         public static float LiftAt(float elapsed)
         {
             float t = InCycle(elapsed);
@@ -164,11 +137,7 @@ namespace CarParty.Modes
             return t < Return ? 1f - Smooth((t - (Return - 0.4f)) / 0.4f) : 0f;
         }
 
-        /// <summary>
-        /// The platter's speed (degrees a second) at that moment, before the sudden death's <see cref="FastScale"/>: up
-        /// from standing over <see cref="SpinUp"/> seconds, then <see cref="Speed33"/> - but for the rewind once a
-        /// cycle, <see cref="SpeedBack"/> for <see cref="RewindFor"/> seconds with a ramp either side.
-        /// </summary>
+        /// <summary>Platter speed (deg/s) before sudden death's <see cref="FastScale"/>: spin-up over <see cref="SpinUp"/> s, then <see cref="Speed33"/>, but <see cref="SpeedBack"/> for <see cref="RewindFor"/> s once a cycle with ramps.</summary>
         public static float RecordSpeedAt(float elapsed)
         {
             if (elapsed <= 0f) return 0f;
@@ -182,15 +151,13 @@ namespace CarParty.Modes
             return r < RewindRamp ? Mathf.Lerp(SpeedBack, Speed33, r / RewindRamp) : speed;
         }
 
-        /// <summary>The rewind is announced at that moment (the record still turns its own way).</summary>
         public static bool RewindWarningAt(float elapsed)
         {
             float t = InCycle(elapsed);
             return t >= RewindWarnAt && t < RewindWarnAt + RewindWarn;
         }
 
-        // The seconds of play now, on the round's clock, and whether it is the sumo's sudden death; false outside a
-        // sumo round's play.
+        // seconds of play on the round's clock, and whether it is sumo sudden death; false outside a sumo round's play
         static bool Playing(out float elapsed, out bool fast)
         {
             var gm = GameManager.Instance;
@@ -200,9 +167,7 @@ namespace CarParty.Modes
             return playing;
         }
 
-        // ================= Setting up =================
-
-        /// <summary>The turntable loaded now (one at most: a map scene), or null.</summary>
+        /// <summary>The turntable loaded now (one at most), or null.</summary>
         public static SumoPikapRig Instance { get; private set; }
 
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor"), BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -218,14 +183,12 @@ namespace CarParty.Modes
         float tubeLength, reach, endDegrees, dropShare, headLean;
         bool ready, hasArm;
 
-        // As of the last physics step: the platter's speed (degrees a second), how far in the arm is, how much of the
-        // sudden death's speed is on.
+        // as of the last physics step: platter speed (deg/s), arm progress, sudden-death speed share
         float speed, swing, fastBlend;
         float recordAngle, chaseAt;
         ArmStage stage;
         bool rewindWarned, rewinding;
 
-        // The show's rest poses.
         Vector3[] speakerRest = Array.Empty<Vector3>(), crowdRest = Array.Empty<Vector3>();
         (Vector3 scale, int axis)[] eqRest = Array.Empty<(Vector3, int)>();
         (Quaternion rotation, Vector3 tilt)[] laserRest = Array.Empty<(Quaternion, Vector3)>();
@@ -233,26 +196,24 @@ namespace CarParty.Modes
         Vector3 djPosition;
         Quaternion djRotation;
 
-        /// <summary>The editor's (PrototypeBuilder.SumoPikap): the deck's parts and the club's.</summary>
+        /// <summary>Editor setup (PrototypeBuilder.SumoPikap): the deck's and club's parts.</summary>
         public void Configure(Deck deck, Show show)
         {
             this.deck = deck;
             this.show = show;
         }
 
-        /// <summary>The platter's speed now (degrees a second; negative while the record is pulled back).</summary>
+        /// <summary>Platter speed now (deg/s; negative while pulled back).</summary>
         public float SpeedNow => speed;
 
-        /// <summary>How far in the arm is now (0 at rest .. 1 at the label).</summary>
         public float SwingNow => swing;
 
-        /// <summary>The arm's stage as of the last frame.</summary>
         public ArmStage StageNow => stage;
 
-        /// <summary>Degrees the platter has carried what stands on it since the scene loaded (signed).</summary>
+        /// <summary>Degrees the platter has carried riders since load (signed).</summary>
         public float Turned { get; private set; }
 
-        /// <summary>The share of the arm's whole swing at which the needle comes down (for <see cref="SwingAt"/>).</summary>
+        /// <summary>Share of the arm's whole swing at which the needle comes down (for <see cref="SwingAt"/>).</summary>
         public float DropShare => dropShare;
 
         /// <summary>The arm's whole swing, degrees about the vertical (signed: the way it swings in).</summary>
@@ -263,11 +224,10 @@ namespace CarParty.Modes
         public Vector3 RestDirection => restDir;
         public float Reach => reach;
 
-        /// <summary>The platter's middle and its radius (m): what stands within it is carried round.</summary>
+        /// <summary>Platter middle and radius (m): what stands within is carried round.</summary>
         public Vector3 Centre => deck.centre ? deck.centre.position : transform.position;
         public float PlatterRadius => deck.platterRadius;
 
-        /// <summary>Where the stylus is now (on the floor's level).</summary>
         public Vector3 StylusNow => pivot + Quaternion.AngleAxis(endDegrees * swing, Vector3.up) * stylusOff;
 
         void Awake()
@@ -295,7 +255,7 @@ namespace CarParty.Modes
                 Vector3 toHead = Flat(deck.head.position - pivot);
                 reach = toHead.magnitude + 0.7f;
                 headLean = Vector3.SignedAngle(restDir, toHead, Vector3.up);
-                // The way from the platter's middle out to the arm board: square to the arm's rest line.
+                // from the platter's middle out to the arm board: square to the arm's rest line
                 Vector3 toPivot = Flat(pivot - Centre);
                 boardSide = (toPivot - restDir * Vector3.Dot(toPivot, restDir)).normalized;
                 deck.arm.isKinematic = true;
@@ -317,7 +277,7 @@ namespace CarParty.Modes
             eqRest = Array.ConvertAll(show.equalizer, bar =>
             {
                 if (!bar) return (Vector3.one, 1);
-                // The bar grows along whichever of its own axes points up (the model's import may have turned it).
+                // the bar grows along whichever of its axes points up (the import may have turned it)
                 Vector3 up = bar.InverseTransformDirection(Vector3.up);
                 int axis = Mathf.Abs(up.x) > Mathf.Abs(up.y) ? (Mathf.Abs(up.x) > Mathf.Abs(up.z) ? 0 : 2) : (Mathf.Abs(up.y) > Mathf.Abs(up.z) ? 1 : 2);
                 return (bar.localScale, axis);
@@ -349,8 +309,6 @@ namespace CarParty.Modes
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        // ================= Moving (the physics step) =================
-
         void FixedUpdate()
         {
             if (!ready) return;
@@ -360,13 +318,12 @@ namespace CarParty.Modes
             speed = playing ? RecordSpeedAt(elapsed) * Mathf.Lerp(1f, FastScale, fastBlend) : Mathf.MoveTowards(speed, 0f, SpinDown * dt);
             Carry(speed * dt);
             if (!hasArm) return;
-            // Where the timetable has the arm; outside a round it comes home and stays there.
+            // the timetable's arm; outside a round it comes home and stays
             swing = playing ? SwingAt(elapsed, dropShare) : Mathf.MoveTowards(swing, 0f, dt / Return);
             deck.arm.MoveRotation(Quaternion.AngleAxis(endDegrees * swing, Vector3.up) * armRest);
         }
 
-        // Everything simulated here that stands on the platter goes round with it by this step's angle (the cars, the
-        // loose adapters, a tyre dropped from a drone): moved and turned, as the record under it is drawn.
+        // everything simulated here standing on the platter (cars, adapters, a drone's tyre) is moved and turned by this step's angle
         void Carry(float degrees)
         {
             Turned += degrees;
@@ -382,14 +339,12 @@ namespace CarParty.Modes
                 hits[i] = null;
                 if (!body || body.isKinematic || !carried.Add(body)) continue;
                 Vector3 offset = body.position - middle;
-                if (offset.y < -0.8f || offset.y > 2.6f) continue; // fallen off, or flying
+                if (offset.y < -0.8f || offset.y > 2.6f) continue;
                 if (offset.x * offset.x + offset.z * offset.z > radius * radius) continue;
                 body.position = middle + turn * offset;
                 body.rotation = turn * body.rotation;
             }
         }
-
-        // ================= Seen and heard (every machine) =================
 
         void Update()
         {
@@ -397,7 +352,7 @@ namespace CarParty.Modes
             bool playing = Playing(out float elapsed, out _);
             float dt = Time.deltaTime, now = Time.time;
 
-            // The record, drawn turned by what the physics step carries the cars with.
+            // the record, drawn turned as the physics step carries the cars
             recordAngle = Mathf.Repeat(recordAngle + speed * dt, 360f);
             var turned = Quaternion.AngleAxis(recordAngle, Vector3.up);
             for (int i = 0; i < deck.spinning.Length; i++)
@@ -413,7 +368,7 @@ namespace CarParty.Modes
             if (warning && !rewindWarned && deck.centre) SoundBank.PlayAt(SoundBank.Whistle, deck.centre.position + Vector3.up * 2f, 0.9f);
             rewindWarned = warning;
             bool back = speed < -0.5f;
-            if (back && !rewinding && deck.centre) SoundBank.PlayAt(SoundBank.RecordRewind, deck.centre.position + Vector3.up, 1f); // the rewind
+            if (back && !rewinding && deck.centre) SoundBank.PlayAt(SoundBank.RecordRewind, deck.centre.position + Vector3.up, 1f);
             rewinding = back;
 
             ShowDeck(warning, now, dt);
@@ -429,7 +384,6 @@ namespace CarParty.Modes
                     SoundBank.PlayAt(SoundBank.Alarm, pivot + Vector3.up, 0.85f);
                     break;
                 case ArmStage.Play:
-                    // The needle comes down.
                     SoundBank.PlayAt(SoundBank.Clank, stylus, 0.9f);
                     SoundBank.PlayAt(SoundBank.Zap, stylus, 0.5f);
                     FxBursts.Electric(stylus + Vector3.up * 0.3f, 2.2f, new Color(0.6f, 0.95f, 1f));
@@ -452,12 +406,11 @@ namespace CarParty.Modes
             lamp.SetPropertyBlock(block);
         }
 
-        // The deck's lights: the rail's and the arm board's by where the arm is, the LED ring by how the platter turns.
+        // deck lights: rail and arm board by arm position, LED ring by platter turn
         void ShowDeck(bool rewindWarning, float now, float dt)
         {
             bool slow = Mathf.Repeat(now * 5f, 1f) < 0.55f, quick = Mathf.Repeat(now * 9f, 1f) < 0.5f;
-            // The rail: green while the arm guards the edge; red and blinking as it is cued, red while it is away,
-            // blinking fast before it comes back.
+            // rail: green while the arm guards the edge; red blinking when cued, red while away, fast blinking before it returns
             (Color colour, float strength) rail = stage switch
             {
                 ArmStage.Rest => (Safe, 1.3f),
@@ -467,7 +420,7 @@ namespace CarParty.Modes
                 _ => (Danger, 2.2f),
             };
             Paint(deck.rail, rail.colour, rail.strength);
-            // The chevrons on the arm board: dark until the arm is out, red once anything there will be swept.
+            // arm board chevrons: dark until the arm is out, red once anything there will be swept
             (Color colour, float strength) wedge = stage switch
             {
                 ArmStage.Play => (Danger, 1.2f),
@@ -482,8 +435,7 @@ namespace CarParty.Modes
                 if (deck.railLight.enabled != on) deck.railLight.enabled = on;
             }
 
-            // The LED ring: one group of three lit at a time, running the way the platter turns and as fast; all of it
-            // blinking amber while a rewind is announced; dim while the platter stands.
+            // LED ring: a group of three lit at a time, running with the platter and as fast; amber blinking while a rewind is announced; dim when it stands
             chaseAt = Mathf.Repeat(chaseAt + speed / Speed33 * 7f * dt, 3f);
             int lit = Mathf.Clamp(Mathf.FloorToInt(chaseAt), 0, 2);
             bool turning = Mathf.Abs(speed) > 0.3f;
@@ -495,15 +447,14 @@ namespace CarParty.Modes
                 else Paint(deck.chase[i], ring, i == lit ? 4.5f : 0.5f);
             }
 
-            // The buttons: START green while it turns, the speed that is on, the pitch's lock while it holds 33.
+            // buttons: START green while it turns, the speed on, pitch lock while it holds 33
             Paint(deck.startLed, turning ? Safe : Danger, turning ? 2.5f : 1.5f);
             bool at45 = fastBlend > 0.5f;
             Paint(deck.led33, Amber, turning && !at45 ? 3f : 0.15f);
             Paint(deck.led45, Amber, turning && at45 ? (slow ? 4f : 1.5f) : 0.15f);
             Paint(deck.pitchLed, Safe, Mathf.Abs(speed - Speed33) < 0.2f ? 2.5f : 0.1f);
 
-            // The target light looks at where the needle comes down from the cue until it lifts; the stylus glows
-            // while it is in the groove.
+            // target light follows where the needle comes down from cue until lift; the stylus glows while in the groove
             bool aimed = stage is ArmStage.Cue or ArmStage.SwingIn or ArmStage.Play;
             Paint(deck.targetLens, Color.white, aimed ? 4f : 0.2f);
             if (deck.targetLight && deck.targetLight.enabled != aimed) deck.targetLight.enabled = aimed;
@@ -512,14 +463,13 @@ namespace CarParty.Modes
             if (deck.stylusLight && deck.stylusLight.enabled != inGroove) deck.stylusLight.enabled = inGroove;
         }
 
-        // The club on the beat (the server's clock, so every machine sees one show).
+        // club on the beat (server clock, so every machine sees one show)
         void ShowClub(bool scratching, float now)
         {
             double clock = SumoMarketHeave.Clock(false);
             double beats = clock * Bpm / 60.0;
             float phase = (float)(beats - Math.Floor(beats));
             float kick = Mathf.Exp(-phase * 7f);
-            // Louder while the needle is in the groove.
             float drive = stage == ArmStage.Play ? 1.6f : 1f;
 
             for (int i = 0; i < show.speakers.Length; i++)
@@ -535,7 +485,7 @@ namespace CarParty.Modes
                 show.equalizer[i].localScale = scale;
             }
 
-            // The dancers jump, each group a third of a beat after the last; the tiles light a group a beat.
+            // dancers jump, each group a third of a beat after the last; tiles light a group per beat
             for (int i = 0; i < show.crowd.Length; i++)
             {
                 if (!show.crowd[i]) continue;
@@ -554,7 +504,7 @@ namespace CarParty.Modes
 
             if (show.dj)
             {
-                // He nods on the beat; through a rewind he leans into the scratch.
+                // nods on the beat; leans into the scratch through a rewind
                 show.dj.localPosition = djPosition + Vector3.up * (0.18f * kick);
                 float sway = scratching ? Mathf.Sin(now * 22f) * 9f : Mathf.Sin((float)(beats * Math.PI * 0.5)) * 6f;
                 show.dj.localRotation = djRotation * Quaternion.AngleAxis(sway, show.dj.InverseTransformDirection(Vector3.up));
@@ -576,10 +526,7 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= For the bots (host) =================
-
-        // Degrees a point lies in from the arm's rest line, about its pivot (the way the arm swings in is positive),
-        // and how far from the pivot.
+        // degrees a point lies in from the arm's rest line about its pivot (positive: the way it swings in), and distance from the pivot
         float Bearing(Vector3 point, out float distance)
         {
             Vector3 off = Flat(point - pivot);
@@ -587,22 +534,17 @@ namespace CarParty.Modes
             return distance < 0.01f ? 0f : Vector3.SignedAngle(restDir, off, Vector3.up) * Mathf.Sign(endDegrees);
         }
 
-        // Between the arm (swung in by this many degrees) and its rest, within its reach: what it sweeps coming back.
+        // between the arm (swung in by this many degrees) and its rest, within reach: what it sweeps coming back
         bool InSweep(Vector3 point, float armAt)
         {
             float bearing = Bearing(point, out float distance);
             if (distance > reach + 1.5f || distance < 1.6f) return false;
-            // The head leans in past the tube's line, and a car is wider than a point.
+            // the head leans in past the tube's line, and a car is wider than a point
             float lean = distance > tubeLength - 1f ? Mathf.Abs(headLean) + 3f : 3f;
             return bearing > -4f && bearing < armAt + lean;
         }
 
-        /// <summary>
-        /// Host, for the bots: <paramref name="point"/> is off the platter and not on the arm board - on the ledge
-        /// round the platter's front, back and left, or in one of the deck's two left corners. Floor, but a car's width
-        /// from the drop and with no room to turn in: nowhere to plan a drive to (a car being shoved there is another
-        /// matter, and the mode's own).
-        /// </summary>
+        /// <summary>Host, for bots: <paramref name="point"/> is on the ledge round the platter or in a left deck corner: floor, but a car's width from the drop with no room to turn, so no drive target.</summary>
         public bool OnLedge(Vector3 point)
         {
             if (!ready) return false;
@@ -611,11 +553,7 @@ namespace CarParty.Modes
             return off.sqrMagnitude > clear * clear && Vector3.Dot(off, boardSide) < clear;
         }
 
-        /// <summary>
-        /// Host, for the bots: no floor to plan on at <paramref name="point"/> - it is on a ledge
-        /// (<see cref="OnLedge"/>), or where the arm will sweep on its way back: between the arm and the right edge
-        /// while the needle is down or the arm is coming home.
-        /// </summary>
+        /// <summary>Host, for bots: no floor to plan on at <paramref name="point"/>: on a ledge (<see cref="OnLedge"/>) or where the arm sweeps coming home.</summary>
         public bool Unsafe(Vector3 point)
         {
             if (OnLedge(point)) return true;
@@ -624,12 +562,7 @@ namespace CarParty.Modes
                    && InSweep(point, Mathf.Abs(endDegrees) * SwingAt(elapsed, dropShare));
         }
 
-        /// <summary>
-        /// Host, for a bot at <paramref name="position"/>: it stands where the arm will sweep on its way back - the
-        /// needle is down (the chevrons on the arm board are lit), the arm has lifted or is coming.
-        /// <paramref name="escape"/>: straight out from the pivot to past the head's reach - where a driver who saw
-        /// the lights would go.
-        /// </summary>
+        /// <summary>Host, for a bot at <paramref name="position"/>: it stands where the arm will sweep coming back (needle down, arm lifted or coming). <paramref name="escape"/>: straight out from the pivot past the head's reach.</summary>
         public bool SweptSoon(Vector3 position, out Vector3 escape)
         {
             escape = position;
@@ -642,10 +575,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>
-        /// Host, for a bot driving from <paramref name="from"/> to <paramref name="to"/>: the arm lies across the way
-        /// (it is out over the deck). <paramref name="round"/>: a point past its head to drive to first.
-        /// </summary>
+        /// <summary>Host, for a bot driving <paramref name="from"/> to <paramref name="to"/>: the arm lies across the way. <paramref name="round"/>: a point past its head to drive to first.</summary>
         public bool Detour(Vector3 from, Vector3 to, out Vector3 round)
         {
             round = to;
@@ -657,7 +587,6 @@ namespace CarParty.Modes
             return true;
         }
 
-        // Two stretches cross, seen from above.
         static bool Crosses(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
         {
             static float Side(Vector3 p, Vector3 q, Vector3 r) => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);

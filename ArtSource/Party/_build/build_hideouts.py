@@ -1,12 +1,6 @@
 # -*- coding: utf-8 -*-
-# build_hideouts.py - "GECE AVI" modu saklanma yerleri (12 FBX)
-# Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_hideouts.py
-# Cikti: Assets/_Game/Art/Resources/Party/<Anahtar>.fbx, ArtSource/Party/Hideouts.blend,
-#        ArtSource/Renders/hideout_<Anahtar>.png, ArtSource/Party/_build/hideouts_report.json
-# build_traffic.py'deki yardimcilari (b2, cyl, fit, export...) kullanir.
-# Sadece bazi parcalar: HIDEOUT_KEYS=HauntBus,HauntTarp (virgulle). Bu durumda Hideouts.blend yazilmaz,
-# rapor ilgili anahtarlar icin guncellenir, sadece o parcalar export/render edilir.
-# z-fighting: es-duzlemli ust uste binen yuz birakilmaz (ArtSource/ZFix3/_build/zscan_fbx.py ile 0 cikar).
+# night hunt hideouts (12 FBX): blender -b --factory-startup --python ArtSource/Party/_build/build_hideouts.py
+# HIDEOUT_KEYS=HauntBus,HauntTarp builds only those (no blend write)
 import bpy, math, os, sys, json, random
 from mathutils import Vector
 
@@ -22,7 +16,7 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Party", "Hideouts.blend")
 OUT_REPORT = os.path.join(HERE, "hideouts_report.json")
 
 
-# Palet doluysa (bos hucre kalmadiysa) en yakin MEVCUT renge dusulur; mevcut hucreler asla degistirilmez.
+# palette full: fall back to the nearest existing colour, existing cells are never changed
 SUBS = {}
 _orig_cell_of = A.cell_of
 
@@ -61,7 +55,6 @@ K2 = {
 }
 
 
-# ------------------------------------------------------------ yardimcilar
 def hexa(mb, c, col, top=None, skip=()):
     ctr = tuple(sum(p[i] for p in c) / 8 for i in range(3))
     faces = (("t", (4, 5, 6, 7)), ("b", (0, 1, 2, 3)), ("s0", (0, 1, 5, 4)), ("s1", (1, 2, 6, 5)), ("s2", (2, 3, 7, 6)), ("s3", (3, 0, 4, 7)))
@@ -105,8 +98,7 @@ def stick(mb, Pa, Pb, t, col, top=None):
 
 
 def beam_y(mb, pts, t, col):
-    # Y boyunca kesintisiz kiris: ardisik stick() parcalari kirik noktalarda yan yuzleri es-duzlemli
-    # ust uste bindiriyordu (z-fighting). Ortak kesitli tek kiris: x yanlari ve ust/alt seritler kenar paylasir.
+    # one continuous beam: chained stick() pieces overlapped coplanar side faces at the bends
     h = t / 2
     secs = [[(x + dx * h, y, z + dz * h) for dx, dz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x, y, z in pts]
     for k in range(len(pts) - 1):
@@ -141,7 +133,6 @@ def cylX(mb, cy, cz, x0, x1, r, n, col, cap=None):
     mb.face([(x0, p[0], p[1]) for p in ring], col, hint=(-1, 0, 0))
 
 
-# ------------------------------------------------------------ 1) ICINE GIRILEN YERLER
 def barn_wall(mb):
     y0, y1 = -5.0, 5.0
     b2(mb, -0.25, 0.25, y0, y1, 0, 0.8, K2["stone"], top=K2["stone_m"])
@@ -153,7 +144,7 @@ def barn_wall(mb):
             w = (0.2, 0.17, 0.23)[i % 3]
             b2(mb, -w, w, y0, y1, z, z + 0.4, K2["wood"] if i % 2 == 0 else K2["wood_d"], skip=("-z",))
     for zb in (1.75, 3.35, 4.95):
-        # kusak uclari tahta uclarindan 1 cm iceride (y=+-5'te es-duzlemli uc yuzu yok)
+        # band ends 1 cm inside the plank ends
         b2(mb, -0.25, 0.25, y0 + 0.01, y1 - 0.01, zb, zb + 0.3, K2["wood_l"], skip=("-z",))
     b2(mb, -0.25, 0.25, y0, y1, 5.6, 6.0, K2["wood_d"], top=K2["wood_l"], skip=("-z",))
 
@@ -164,7 +155,7 @@ def _zt(x, y):
 
 
 def _purlin(x):
-    # asik/mahya ekseni: ys[0]+0.01 .. ys[7]-0.01 (uc yuzleri catinin uc yuzlerinden 1 cm iceride)
+    # purlin ends 1 cm inside the roof end faces
     ys = [-10.49] + [-10.5 + 3.0 * j for j in range(1, 7)] + [10.49]
     return [(x, y, _zt(abs(x), y) - 0.32) for y in ys]
 
@@ -190,7 +181,7 @@ def barn_roof(mb):
 
 
 def big_crypt(mb):
-    # ic bosluk x +-5, y -6..6, z 0..6 tamamen bos; giris +Y'de 5 x 6
+    # interior x +-5, y -6..6, z 0..6 left empty; entrance on +Y, 5 x 6
     for s in (-1, 1):
         xa, xb = sorted((s * 5.0, s * 5.7))
         b2(mb, xa, xb, -7, 7, 0, 6, K2["stone"], skip=("-z",))
@@ -201,24 +192,21 @@ def big_crypt(mb):
         b2(mb, xa, xb, 6.0, 6.7, 0, 6, K2["stone"], skip=("-z",))
         xa, xb = sorted((s * 2.5, s * 3.3))
         b2(mb, xa, xb, 6.7, 7.0, 0, 6, K2["stone_l"], skip=("-z",))
-    # arka duvar: dis levha + nisli ic katman
     b2(mb, -5, 5, -7, -6.5, 0, 6, K2["soot"], skip=("-z",))
     for xa, xb in ((-5, -3.9), (-2.1, -0.9), (0.9, 2.1), (3.9, 5)):
         b2(mb, xa, xb, -6.5, -6.0, 0, 6, K2["stone"], skip=("-z",))
     for xc in (-3.0, 0.0, 3.0):
         b2(mb, xc - 0.9, xc + 0.9, -6.5, -6.0, 0, 1.0, K2["stone_m"], skip=("-z",))
         b2(mb, xc - 0.9, xc + 0.9, -6.5, -6.0, 3.0, 6.0, K2["stone"], skip=("-z",))
-    # tavan: beside alinlikli
     tp = [(-6, 6), (6, 6), (6, 6.4), (0, 6.8), (-6, 6.4)]
     ext_y(mb, tp, -7, 7, K2["stone_m"])
     b2(mb, -0.4, 0.4, 5.4, 6.4, 6.8, 7.0, K2["stone_l"], skip=("-z",))
-    # yikilmis kapi kanatlari (alcak, 0.3 m)
     rbox(mb, -1.35, 4.9, 0.15, 2.3, 3.4, 0.28, K2["wood"], rz=0.1, top=K2["wood_l"])
     rbox(mb, 1.35, 4.9, 0.15, 2.3, 3.4, 0.28, K2["wood"], rz=-0.1, top=K2["wood_l"])
 
 
 def culvert(mb):
-    # ic: zeminde 4.0 genis, tepe 4.1; dis 5 x 4.6; uzun eksen Y; altta toprakta
+    # inner 4.0 wide at the floor, 4.1 at the top; outer 5 x 4.6; long axis Y, sunk into the ground
     def prof(r):
         pts = [(-r, 0.0), (-r, 2.1)]
         for k in range(1, 12):
@@ -285,7 +273,7 @@ def tarp(mb):
         if x0 == x1:
             zz = z(3.5, y)
             zb = max(1.85, zz - 0.9)
-            # sarkan etek, branda kenar yuzunden 1 cm iceride (es-duzlemli degil)
+            # hanging skirt 1 cm inside the tarp edge
             b2(mb, 3.43, 3.49, y - 0.35, y + 0.35, zb, zz, K2["tarp"], skip=("+z", "-z"))
         else:
             xm = (x0 + x1) / 2
@@ -294,13 +282,12 @@ def tarp(mb):
             b2(mb, x0, x1, y - 0.04 if y > 0 else y + 0.01, y - 0.01 if y > 0 else y + 0.04, zb, zz, K2["tarp"], skip=("+z", "-z"))
 
 
-# ------------------------------------------------------------ 2) ARKASINA SAKLANILAN YERLER
 def bus(mb):
     for y in (-3.6, 3.4):
         for s in (-1, 1):
             xa, xb = sorted((s * 0.95, s * 1.3))
             cylX(mb, y, 0.5, xa, xb, 0.5, 8, K2["tire"], cap=K2["metal"])
-    # govde yanlari teker kapaklarindan (x=+-1.3) 1 cm iceride
+    # body sides 1 cm inside the wheel caps (x=+-1.3)
     b2(mb, -1.29, 1.29, -5.45, 5.45, 0.3, 1.5, K2["burnt"], top=K2["soot"], skip=("-z",))
     b2(mb, -1.2, 1.2, -5.45, 5.45, 1.5, 2.5, K2["glass"], skip=("-z", "+z"))
     for k in range(9):
@@ -318,7 +305,7 @@ def bus(mb):
 
 
 def wreck(mb):
-    # govde yanlari teker kapaklarindan (x=+-1.2) 1 cm iceride
+    # body sides 1 cm inside the wheel caps (x=+-1.2)
     b2(mb, -1.19, 1.19, -2.5, 2.5, 0.25, 1.0, K2["rust"], top=K2["rust_d"], skip=("-z",))
     b2(mb, -1.0, 1.0, -1.2, 0.9, 1.0, 1.35, K2["rust_d"], top=K2["wood_d"])
     for y in (-1.6, 1.6):
@@ -341,7 +328,7 @@ def ruin(mb):
     b2(mb, -0.75, 0.75, -2.7, -1.2, 0, 4.5, K2["brick"], skip=("-z",))
     b2(mb, -0.65, 0.65, -2.6, -1.3, 4.5, 6.7, K2["stone_m"])
     b2(mb, -0.75, 0.75, -2.7, -1.2, 6.7, 7.0, K2["soot"], top=K2["char"])
-    # ocak agzi bacanin on yuzunden (y=-1.2) 1 cm disarida
+    # hearth mouth 1 cm proud of the chimney front (y=-1.2)
     b2(mb, -0.45, 0.45, -1.25, -1.19, 0.2, 1.4, K2["char"], skip=("-y",))
     for s in (-1, 1):
         for (ya, yb, h, c) in ((-3.5, -2.5, 4.0, K2["char"]), (-2.5, -1.5, 3.2, K2["soot"]), (-1.5, -0.5, 2.0, K2["brick"])):
@@ -359,7 +346,6 @@ def hay_wall(mb):
     b2(mb, -1.3, 1.3, -5, 5, 1.0, 1.1, K2["wood_d"], skip=("-z", "+z"))
 
 
-# ------------------------------------------------------------ 3) ICINE GOMULUNEN YERLER
 def bush(mb):
     R = random.Random(11)
 
@@ -421,7 +407,6 @@ def grave_hole(mb):
     rbox(mb, 0.58, -0.08, 0.3, 0.28, 0.04, 0.34, K2["rust"], rz=0.3)
 
 
-# ------------------------------------------------------------ ANA AKIS
 PARTS = [
     ("HauntBarnWall", barn_wall, (0.5, 10, 6.0)),
     ("HauntBarnRoof", barn_roof, (15, 21, 4)),
@@ -437,7 +422,7 @@ PARTS = [
     ("HauntGraveHole", grave_hole, (2, 3.5, 0.8)),
 ]
 
-# (x, y, z) -> bosluk icinde mi?  z orijinal (alt = 0) koordinatta
+# (x, y, z) -> inside the void? z in original coordinates (bottom = 0)
 VOIDS = {
     "HauntBigCrypt": [("ic", lambda x, y, z: abs(x) < 4.99 and -5.99 < y < 5.99 and 0.45 < z < 5.99),
                       ("giris", lambda x, y, z: abs(x) < 2.49 and 6.01 < y < 6.99 and 0.45 < z < 5.99)],

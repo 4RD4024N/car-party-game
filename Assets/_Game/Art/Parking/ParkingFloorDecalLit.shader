@@ -85,12 +85,12 @@ Shader "CarParty/Parking Floor Decal Lit"
             half4 Frag(V v):SV_Target
             {
                 float3 n = normalize(v.normalWS);
-                // Blender's MaterialUV uses XY for floors and XZ for rear walls.
+                // blender MaterialUV: XY for floors, XZ for rear walls
                 float2 uv = WorkshopUV(v.positionWS,n);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv);
                 half3 albedo = lerp(_BaseColor.rgb,tex.rgb,_UseTexture);
                 float luminance = dot(tex.rgb,float3(.2126,.7152,.0722));
-                // Surface gradient relief: same albedo-derived approximation as the source material.
+                // albedo-derived relief, as in the source material
                 float3 dpdx = ddx(v.positionWS), dpdy = ddy(v.positionWS);
                 float3 r1 = cross(dpdy,n), r2 = cross(n,dpdx);
                 float det = dot(dpdx,r1);

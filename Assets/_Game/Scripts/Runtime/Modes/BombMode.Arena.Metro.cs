@@ -4,31 +4,18 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The bomb's fourth arena, built in code on every machine alike: <b>Metro İstasyonu</b>, a late-night open-cut metro
-    /// interchange under a city, 140 m across at its own spot in the sky (<see cref="MetroCenter"/>).
-    /// <list type="bullet">
-    /// <item>Two track trenches cross it along X, 2.5 m deep: on the hall side of each a car lane with a ramp up at both
-    /// ends, on the outer side the train lane, its ends walled with a tunnel mouth. Three drawbridge level crossings span
-    /// each trench.</item>
-    /// <item>The ticket hall in the middle (the start ring round the booth) between the trenches; outside them the
-    /// platforms (kiosks, columns), stair ramps and escalators up to a mezzanine 3.5 m up along the north and south walls
-    /// (railings 1.2 m, an invisible 3 m wall over them).</item>
-    /// <item>Tiled walls 4 m high, a glass roof on bowstring girders (no collider, the camera sees through), the city's
-    /// towers round the cut, fluorescent strips; an invisible shell round it and a ceiling at +20 m.</item>
-    /// <item>The twist: trains (<see cref="BombMetroRig"/>), host-timed through the arena hazard
-    /// (<see cref="BombMetroRig.TrainKind"/>): bells, red lights, gates and the crossings rising 3 s before, then a train
-    /// through the trench - a moving solid; whoever is in its lane is thrown out onto the platform, never crushed.</item>
-    /// </list>
-    /// Wired in by the mode (see the integration notes): <see cref="BuildMetro"/>, <see cref="MetroSpawnPose"/>,
-    /// <see cref="TickMetroHazards"/>, <see cref="MetroNavigation"/>.
+    /// The bomb's fourth arena, built in code on every machine: Metro Istasyonu, a late-night open-cut metro interchange
+    /// 140 m across at <see cref="MetroCenter"/>. Two track trenches (car lane plus train lane, drawbridge crossings), a ticket
+    /// hall between them, platforms and a mezzanine outside, glass roof, city towers. The twist is the trains
+    /// (<see cref="BombMetroRig"/>), host-timed as an arena hazard. Wired in by <see cref="BuildMetro"/>,
+    /// <see cref="MetroSpawnPose"/>, <see cref="TickMetroHazards"/> and <see cref="MetroNavigation"/>.
     /// </summary>
     public partial class BombMode
     {
-        /// <summary>The metro's middle: its own spot in the sky, away from the other three arenas'.</summary>
         public static readonly Vector3 MetroCenter = new(3000f, 300f, 2400f);
 
-        // Layout (local metres from the middle; ground 0): trenches z 20..30 either side (car lane 20..25 at -2.5,
-        // train lane 25..30), the hall between z -16..16, platforms to z 49, the mezzanine z 50..70 at +3.5.
+        // local metres from the middle, ground 0: trenches z 20..30 either side (car lane 20..25 at -2.5, train lane 25..30),
+        // hall z -16..16, platforms to z 49, mezzanine z 50..70 at +3.5
         const float MetroTrenchIn = 20f, MetroTrenchOut = 30f, MetroLaneSplit = 25f, MetroDepth = 2.5f, MetroBed = 3.1f;
         const float MetroMezzEdge = 50f, MetroMezzHeight = 3.5f, MetroRampLow = 35f, MetroRampX = 24f;
         const float MetroGirderY = 12f;
@@ -55,13 +42,11 @@ namespace CarParty.Modes
 
         Vector3 MAt(float x, float z, float y = 0f) => MetroCenter + new Vector3(x, y, z);
 
-        // A rotation whose local +x points along <paramref name="right"/> (flat), +y up.
         static Quaternion MetroFacing(Vector3 right) => Quaternion.LookRotation(Vector3.Cross(right.normalized, Vector3.up), Vector3.up);
 
         GameObject MBox(string name, float x, float z, float y, Vector3 size, Color color, Quaternion? turn = null, bool collider = true, string art = null) =>
             ArenaKit.Box(arenaRoot, name, MAt(x, z, y), size, color, turn, collider, art);
 
-        // A collider with nothing shown.
         GameObject MetroSolid(string name, Vector3 world, Vector3 size, Quaternion? turn = null)
         {
             var go = ArenaKit.Box(arenaRoot, name, world, size, Color.black, turn);
@@ -69,7 +54,6 @@ namespace CarParty.Modes
             return go;
         }
 
-        // A whole model at its own size, its middle offset from a holder (scale -1 on z mirrors it).
         Transform MetroPlace(string key, Vector3 world, Quaternion turn, Vector3 middle, bool mirrorZ = false, Transform parent = null)
         {
             var holder = new GameObject(key).transform;
@@ -81,7 +65,6 @@ namespace CarParty.Modes
             return model ? holder : null;
         }
 
-        // A sloped slab from low to high (its top along the line between, exactly that long).
         GameObject MetroRamp(Vector3 low, Vector3 high, float width, Color color, bool shown = true)
         {
             Vector3 along = high - low;
@@ -92,9 +75,6 @@ namespace CarParty.Modes
             return go;
         }
 
-        // ================= Building it (every machine) =================
-
-        /// <summary>Every machine: builds the metro (the mode's BuildMap calls it for the metro's arena).</summary>
         void BuildMetro()
         {
             arenaRoot = ArenaKit.Root("BombMetro");
@@ -123,12 +103,10 @@ namespace CarParty.Modes
 
         void MetroFloors(FlatMarks marks)
         {
-            // The hall between the trenches and the platforms outside them (their trench edges are the edge pieces).
             MBox("HallFloor", 0f, 0f, -0.5f, new Vector3(140f, 1f, 32f), MetroHallFloor);
             foreach (float t in new[] { -1f, 1f })
                 MBox("PlatformFloor", 0f, t * 41.5f, -0.5f, new Vector3(140f, 1f, 15f), MetroPave);
 
-            // Edge pieces both sides of both trenches, their faces to the trench.
             bool modelled = ArenaKit.HasModel("BombMetroPlatform");
             foreach (float t in new[] { -1f, 1f })
                 foreach (var (z, toward) in new[] { (t * (MetroTrenchIn - 2f), t), (t * (MetroTrenchOut + 2f), -t) })
@@ -142,18 +120,15 @@ namespace CarParty.Modes
                     }
         }
 
-        // One trench (t = +1 north, -1 south): the car lane and its end ramps, the track bed, the crossings, the
-        // portals at its ends, the train.
+        // one trench (t = +1 north, -1 south)
         void MetroTrench(int t, FlatMarks marks)
         {
-            float laneMid = t * (MetroTrenchIn + MetroLaneSplit) * 0.5f;   // 22.5
-            float trainMid = t * (MetroLaneSplit + MetroTrenchOut) * 0.5f; // 27.5
-            // The car lane (concrete) along the middle; its ramps up at both ends to the strip by the end walls.
+            float laneMid = t * (MetroTrenchIn + MetroLaneSplit) * 0.5f;
+            float trainMid = t * (MetroLaneSplit + MetroTrenchOut) * 0.5f;
             MBox("CarLane", 0f, laneMid, -MetroDepth - 0.5f, new Vector3(104f, 1f, 5f), MetroLane);
             foreach (float s in new[] { -1f, 1f })
             {
                 MetroRamp(MAt(s * 52f, laneMid, -MetroDepth), MAt(s * 64f, laneMid, 0f), 5f, MetroLane);
-                // Under the ramp, filled (from the train lane it reads as a stepped plinth).
                 for (int k = 0; k < 4; k++)
                 {
                     float x0 = 52f + k * 3f, top = -MetroDepth + MetroDepth * (k * 3f) / 12f;
@@ -164,13 +139,11 @@ namespace CarParty.Modes
                 MBox("LaneEnd", s * 67f, laneMid, -1.75f, new Vector3(6f, 3.5f, 5f), MetroPave);
                 marks.Add(MetroYellow, MAt(s * 67f, laneMid + t * 2.3f, 0.02f), 6f, 0.3f);
             }
-            // Dashed yellow line along the car lane, its edge by the trains.
             for (float x = -50f; x < 50f; x += 4f)
                 marks.Add(MetroYellow, MAt(x + 1f, t * (MetroLaneSplit - 0.25f), -MetroDepth + 0.02f), 2f, 0.2f);
             for (float x = -48f; x <= 48f; x += 24f)
                 marks.Add(Color.white, MAt(x, laneMid, -MetroDepth + 0.02f), 3f, 0.25f, 45f);
 
-            // The track bed: one collider (rails' top at the lane's level), the track pieces on it.
             var bed = MBox("TrackBed", 0f, trainMid, -MetroDepth - 0.3f, new Vector3(140f, 0.6f, 5f), MetroGravel);
             if (ArenaKit.HasModel("BombMetroTrack"))
             {
@@ -179,14 +152,13 @@ namespace CarParty.Modes
                     MetroPlace("BombMetroTrack", MAt(-65f + k * 10f, trainMid, -MetroDepth - 0.15f), Quaternion.Euler(0f, 90f, 0f), Vector3.zero);
             }
 
-            // The tunnel mouths at both ends (the train lane's end walls), a plug over each opening.
             foreach (float s in new[] { -1f, 1f })
             {
                 Vector3 face = MAt(s * 70f, t * 25f, -MetroBed);
                 var turn = MetroFacing(new Vector3(-s, 0f, 0f));
                 bool mirror = Vector3.Dot(turn * Vector3.forward, new Vector3(0f, 0f, t)) < 0f;
                 var portal = MetroPlace("BombMetroPortal", face, turn, new Vector3(-2.725f, 3.55f, 0f), mirror);
-                // Solid: the car-lane half to the top, the lintel over the opening; the opening is plugged.
+                // solid: car-lane half to the top plus the lintel; the opening is plugged
                 MetroSolid("PortalWall", MAt(s * 70.5f, laneMid, -MetroBed + 3.55f), new Vector3(1f, 7.1f, 5f));
                 MetroSolid("PortalLintel", MAt(s * 70.5f, trainMid, (2.1f + 4f) * 0.5f), new Vector3(1f, 1.9f, 5f));
                 MetroSolid("PortalPlug", MAt(s * 70.5f, trainMid, (-MetroBed + 2.1f) * 0.5f), new Vector3(1f, 2.1f + MetroBed, 5f));
@@ -199,7 +171,6 @@ namespace CarParty.Modes
                 metroRig.AddPortal(t, portal, face, turn, mirror);
             }
 
-            // The crossings: drawbridges hinged on the hall side; signals and gates either side.
             foreach (float cx in MetroCrossingX)
             {
                 var pivot = new GameObject("CrossingHinge").transform;
@@ -222,7 +193,6 @@ namespace CarParty.Modes
                     foreach (float lx in new[] { -0.45f, 0.45f })
                         foreach (float lz in new[] { -0.17f, 0.17f })
                             lampPositions.Add(MAt(sx + lx, sz + lz, 2.23f));
-                    // The gate arm: pivot by the post, over the crossing's width when down.
                     var arm = new GameObject("GateArm").transform;
                     arm.SetParent(arenaRoot, false);
                     arm.SetPositionAndRotation(MAt(sx, sz + (Mathf.Abs(sz) < 25f ? -t : t) * 0.45f, 1.05f), Quaternion.LookRotation(new Vector3(along, 0f, 0f)));
@@ -231,12 +201,10 @@ namespace CarParty.Modes
                             arm.rotation, collider: false);
                     metroRig.AddCrossingSignal(t, MAt(sx, sz, 2.2f), lampPositions, arm);
                 }
-                // Hazard paint where the decks meet the edges.
                 marks.Add(MetroYellow, MAt(cx, t * (MetroTrenchIn - 0.5f), 0.02f), 8f, 0.4f);
                 marks.Add(MetroYellow, MAt(cx, t * (MetroTrenchOut + 0.5f), 0.02f), 8f, 0.4f);
             }
 
-            // The train, parked in its tunnel until the host sends it through.
             var train = new GameObject(t > 0 ? "TrainNorth" : "TrainSouth");
             train.transform.SetParent(arenaRoot, false);
             train.transform.SetPositionAndRotation(MAt(BombMetroRig.ParkX, trainMid, -MetroDepth + 2f), Quaternion.Euler(0f, 90f, 0f));
@@ -252,12 +220,10 @@ namespace CarParty.Modes
         void MetroWalls()
         {
             bool modelled = ArenaKit.HasModel("BombMetroWall");
-            // North and south: on the mezzanine, 4 m over it.
             foreach (float t in new[] { -1f, 1f })
                 for (int k = 0; k < 14; k++)
                     MBox("Wall", -65f + k * 10f, t * 70.5f, MetroMezzHeight + 2f, new Vector3(1f, 4f, 10f), MetroTile,
                         MetroFacing(new Vector3(0f, 0f, -t)), art: "BombMetroWall");
-            // East and west: 10 m pieces, the portals at the trenches; on the mezzanine they stand on it.
             float[] middles = { -65f, -55f, -45f, -35f, -15f, -5f, 5f, 15f, 35f, 45f, 55f, 65f };
             foreach (float s in new[] { -1f, 1f })
                 foreach (float z in middles)
@@ -265,7 +231,6 @@ namespace CarParty.Modes
                     float foot = Mathf.Abs(z) > MetroMezzEdge ? MetroMezzHeight : 0f;
                     MBox("Wall", s * 70.5f, z, foot + 2f, new Vector3(1f, 4f, 10f), MetroTile, MetroFacing(new Vector3(-s, 0f, 0f)), art: "BombMetroWall");
                 }
-            // The corners over the mezzanine.
             foreach (float s in new[] { -1f, 1f })
                 foreach (float t in new[] { -1f, 1f })
                     MBox("WallCorner", s * 70.5f, t * 70.5f, MetroMezzHeight + 2.1f, new Vector3(1f, 4.2f, 1f), MetroSteel);
@@ -278,12 +243,10 @@ namespace CarParty.Modes
         {
             foreach (int t in new[] { -1, 1 })
             {
-                // The deck (a solid block to the outer walls), its tiled face to the platform.
                 MBox("Mezzanine", 0f, t * 60.5f, MetroMezzHeight * 0.5f, new Vector3(142f, MetroMezzHeight, 21f), MetroPanel);
                 for (int k = 0; k < 14; k++)
                     MBox("MezzFace", -65f + k * 10f, t * 49.5f, MetroMezzHeight * 0.5f, new Vector3(1f, MetroMezzHeight, 10f), MetroTile,
                         MetroFacing(new Vector3(0f, 0f, -t)), art: "BombMetroWall");
-                // Railings along the edge (not at the stairs' mouths), and an invisible wall 3 m over them.
                 float railZ = t * 50.15f;
                 float runStart = float.NaN;
                 for (int k = 0; k <= 28; k++)
@@ -303,10 +266,8 @@ namespace CarParty.Modes
                         runStart = float.NaN;
                     }
                 }
-                // Stair ramps with an escalator each side, up from the platform to the mezzanine.
                 foreach (float s in new[] { -1f, 1f })
                     MetroStair(s * MetroRampX, t);
-                // On the mezzanine: kiosks, benches along the back wall, the wall boards, ads.
                 foreach (float x in t > 0 ? new[] { -38f, 38f } : new[] { -8f, 52f })
                     MBox("Kiosk", x, t * 63f, MetroMezzHeight + 1.5f, new Vector3(3f, 3f, 3f), new Color(0.78f, 0.25f, 0.23f),
                         Quaternion.Euler(0f, t > 0 ? 180f : 0f, 0f), art: "BombMetroKiosk");
@@ -325,7 +286,6 @@ namespace CarParty.Modes
             var turn = Quaternion.Euler(0f, t > 0 ? 0f : 180f, 0f);
             bool modelled = MetroPlace("BombMetroStair", MAt(x, mid), turn, new Vector3(0f, 2.385f, 0f));
             MetroRamp(MAt(x, low), MAt(x, high, MetroMezzHeight), 5.2f, new Color(0.69f, 0.69f, 0.66f), shown: !modelled);
-            // The balustrades (colliders along the slope) and the space under the ramp filled.
             foreach (float s in new[] { -1f, 1f })
             {
                 var wall = MetroRamp(MAt(x + s * 2.8f, low, 1f), MAt(x + s * 2.8f, high, MetroMezzHeight + 1f), 0.4f, MetroNavy, shown: !modelled);
@@ -337,7 +297,6 @@ namespace CarParty.Modes
                 float z0 = low + t * 3.5f * k, z1 = low + t * 3.5f * (k + 1);
                 MetroSolid("StairFill", MAt(x, (z0 + z1) * 0.5f, h * 0.5f), new Vector3(6f, h, 3.5f));
             }
-            // Escalators either side: one up, one down.
             foreach (float s in new[] { -1f, 1f })
             {
                 float ex = x + s * 3.9f;
@@ -351,10 +310,8 @@ namespace CarParty.Modes
         {
             foreach (int t in new[] { -1, 1 })
             {
-                // Columns under every girder.
                 for (int k = 0; k < 9; k++)
                     MBox("Column", -64f + k * 16f, t * 42f, 6f, new Vector3(1.2f, 12f, 1.24f), MetroSteel, art: "BombMetroColumn");
-                // Kiosks for cover, windows to the trench.
                 foreach (float x in t > 0 ? new[] { -56f, -8f, 56f } : new[] { -56f, 8f, 56f })
                     MBox("Kiosk", x, t * 42f, 1.5f, new Vector3(3f, 3f, 3f), new Color(0.78f, 0.25f, 0.23f), Quaternion.Euler(0f, t > 0 ? 180f : 0f, 0f),
                         art: "BombMetroKiosk");
@@ -365,12 +322,10 @@ namespace CarParty.Modes
 
         void MetroHall(FlatMarks marks)
         {
-            // The ticket booth in the middle (an octagon: two boxes crossed), the start ring round it.
             var booth = MBox("TicketHall", 0f, 0f, 2.75f, new Vector3(8f, 5.5f, 8f), MetroNavy, collider: false, art: "BombMetroTicketHall");
             if (!ArenaKit.HasModel("BombMetroTicketHall")) booth.transform.localScale = new Vector3(5f, 3.2f, 5f);
             MetroSolid("Booth", MAt(0f, 0f, 1.6f), new Vector3(4.6f, 3.2f, 4.6f));
             MetroSolid("Booth", MAt(0f, 0f, 1.6f), new Vector3(4.6f, 3.2f, 4.6f), Quaternion.Euler(0f, 45f, 0f));
-            // The floor mosaic: rings of tiles round the booth (the start rings), compass rays, a border by the edges.
             foreach (var (rx, rz, color) in new[] { (15f, 9f, MetroYellow), (26f, 13f, MetroBlue) })
             {
                 int dashes = 48;
@@ -391,8 +346,6 @@ namespace CarParty.Modes
             for (float x = -68f; x < 68f; x += 2f)
                 foreach (float t in new[] { -1f, 1f })
                     marks.Add(((int)((x + 68f) / 2f)) % 2 == 0 ? MetroNavy : MetroTile, MAt(x + 1f, t * 15.2f, 0.02f), 2f, 0.6f);
-            // Pigeons in the hall and on the mezzanines; when a car comes they go up onto the walls, the booth's canopy,
-            // the railings and the kiosks' roofs.
             metroRig.AddPigeons(MAt(-30f, -5f), 6, arenaRoot);
             metroRig.AddPigeons(MAt(32f, 6f), 5, arenaRoot);
             metroRig.AddPigeons(MAt(8f, 60f, MetroMezzHeight), 5, arenaRoot);
@@ -404,7 +357,6 @@ namespace CarParty.Modes
                 metroRig.AddPerch(MAt(s * 2.5f, s * 2f, 3.62f));
                 metroRig.AddPerch(MAt(s * 46f, s * 6f, 3.02f));
             }
-            // Kiosks as cover, staggered, and the departure boards on posts by the trench edges.
             MBox("Kiosk", 46f, 6f, 1.5f, new Vector3(3f, 3f, 3f), new Color(0.78f, 0.25f, 0.23f), Quaternion.Euler(0f, -90f, 0f), art: "BombMetroKiosk");
             MBox("Kiosk", -46f, -6f, 1.5f, new Vector3(3f, 3f, 3f), new Color(0.78f, 0.25f, 0.23f), Quaternion.Euler(0f, 90f, 0f), art: "BombMetroKiosk");
             foreach (float sx in new[] { -1f, 1f })
@@ -417,7 +369,6 @@ namespace CarParty.Modes
                 }
         }
 
-        // A split-flap board (both faces when free-standing, the front only on a wall) at its middle.
         void MetroBoard(Vector3 middle, float yaw, bool twoFaced)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
@@ -427,7 +378,6 @@ namespace CarParty.Modes
 
         void MetroRoof()
         {
-            // Bowstring girders on the columns and the outer walls, the glass on their top chords (see-through, no collider).
             for (int k = 0; k < 9; k++)
                 MBox("Girder", -64f + k * 16f, 0f, MetroGirderY + 2.48f, new Vector3(1.2f, 4.96f, 144f), MetroSteel, collider: false, art: "BombMetroGirder");
             metroRig.BuildGlassRoof(arenaRoot, MetroGirderY);
@@ -435,7 +385,6 @@ namespace CarParty.Modes
 
         void MetroLights()
         {
-            // Fluorescent strips hung over the platforms, the hall's edges and the mezzanines.
             var tube = ArenaKit.Glow(new Color(0.85f, 0.95f, 1f), 3.2f);
             foreach (var (z, y) in new[] { (12f, 6.5f), (-12f, 6.5f), (38f, 6.5f), (-38f, 6.5f), (60f, 8.5f), (-60f, 8.5f) })
                 for (float x = -60f; x <= 60f; x += 8f)
@@ -447,7 +396,6 @@ namespace CarParty.Modes
                     foreach (float px in new[] { -1.3f, 1.3f })
                         MBox("Rod", x + px, z, (y + MetroGirderY) * 0.5f, new Vector3(0.04f, MetroGirderY - y, 0.04f), MetroSteel, collider: false);
                 }
-            // Cool white pools from under the roof (looks; the night ambient keeps the rest readable).
             foreach (float x in new[] { -48f, -16f, 16f, 48f })
                 foreach (float z in new[] { -30f, 30f })
                 {
@@ -464,7 +412,6 @@ namespace CarParty.Modes
                 }
         }
 
-        // The cut's retaining walls up to the street, the street round it, the city's towers, ads in the cut.
         void MetroCity()
         {
             foreach (float s in new[] { -1f, 1f })
@@ -473,11 +420,9 @@ namespace CarParty.Modes
                 MBox("Retaining", 0f, s * 72.5f, 9.75f, new Vector3(142f, 4.5f, 3f), MetroRetaining, collider: false);
                 MBox("Street", s * 167f, 0f, 11.5f, new Vector3(186f, 1f, 520f), MetroStreet, collider: false);
                 MBox("Street", 0f, s * 167f, 11.5f, new Vector3(148f, 1f, 186f), MetroStreet, collider: false);
-                // A kerb and a railing along the cut's edge.
                 MBox("Kerb", s * 74.2f, 0f, 12.6f, new Vector3(0.4f, 1.2f, 148f), MetroSteel, collider: false);
                 MBox("Kerb", 0f, s * 74.2f, 12.6f, new Vector3(148f, 1.2f, 0.4f), MetroSteel, collider: false);
             }
-            // Billboards on the retaining walls, lit.
             foreach (float s in new[] { -1f, 1f })
             {
                 foreach (float z in new[] { -36f, -8f, 8f, 36f })
@@ -487,7 +432,6 @@ namespace CarParty.Modes
                     MBox("Ad", x, s * 70.85f, 9.6f, new Vector3(6f, 3f, 0.3f), new Color(0.35f, 0.65f, 0.72f), Quaternion.LookRotation(new Vector3(0f, 0f, -s)),
                         collider: false, art: "BombMetroAd");
             }
-            // Towers round the cut, lit windows; nearer ones lower.
             var random = new System.Random(91);
             for (int k = 0; k < 22; k++)
             {
@@ -501,7 +445,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Nobody leaves: an invisible shell round the walls, 23 m high, and the ceiling at +20.
         void MetroShell()
         {
             foreach (float s in new[] { -1f, 1f })
@@ -517,16 +460,12 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(arenaRoot, false);
             at.transform.position = MetroCenter;
-            // Late night: a cold moon high up, a navy sky, fog thick enough to fade the far towers, ambient kept up so
-            // the yard stays readable under the strips.
+            // late night: cold moon, navy sky, fog that fades the far towers, ambient kept up under the strips
             at.AddComponent<Fx.DriftAtmosphere>().Within(500f).ClearToSky()
                 .Configure(new Vector3(58f, -35f, 0f), new Color(0.62f, 0.7f, 1f), 0.45f, new Color(0.035f, 0.045f, 0.08f), 0.0045f,
                     new Color(0.015f, 0.02f, 0.05f), new Color(0.34f, 0.38f, 0.52f), new Color(0.3f, 0.3f, 0.34f), new Color(0.12f, 0.12f, 0.14f), 1.05f);
         }
 
-        // ================= The start ring, the trains (host), the bots' roads =================
-
-        /// <summary>Two rings round the ticket booth (ellipses: the hall is wider than deep), each car along its ring.</summary>
         public Pose MetroSpawnPose(int slot)
         {
             int i = Mathf.Abs(slot);
@@ -538,24 +477,19 @@ namespace CarParty.Modes
             return new Pose(MetroCenter + p + Vector3.up * 0.6f, Quaternion.LookRotation(tangent.normalized));
         }
 
-        /// <summary>The metro's own screen grade (cold, late night) for the mode's Grade while it is played.</summary>
         static ScreenGrade MetroGrade => new()
         {
             Temperature = -14f, Tint = 2f, Saturation = 4f, Contrast = 14f, Exposure = 0.15f, Vignette = 0.12f,
             Filter = new Color(0.9f, 0.96f, 1.06f),
         };
 
-        /// <summary>Host, at the start of a round on the metro (from StartHazards): the trains' timetable starts afresh.</summary>
         void StartMetroHazards()
         {
             metroClockSet = false;
             metroLastTrench = -1;
         }
 
-        /// <summary>
-        /// Host, every Tick while the metro is played: a train through one trench, then the other, every 12-18 s (each
-        /// trench every 25-35 s); 3 s of bells first. The rig plays it on every machine from the replicated hazard.
-        /// </summary>
+        /// <summary>Host, every Tick on the metro: a train through one trench, then the other, every 12-18 s (3 s of bells first).</summary>
         void TickMetroHazards()
         {
             var net = PartyModeNet.Instance;
@@ -576,7 +510,6 @@ namespace CarParty.Modes
             });
         }
 
-        /// <summary>The bots' road graph over the metro: hall, crossings, car lanes and their ramps, platforms, stair ramps, mezzanines.</summary>
         BotNavGraph MetroNavigation()
         {
             Physics.SyncTransforms();

@@ -1,11 +1,8 @@
 # -*- coding: utf-8 -*-
-# KingToy.py - KRAL ARABASI: "Oyuncak Odasi". A child's bedroom floor in warm evening lamplight.
+# KingToy.py - KRAL ARABASI: "Oyuncak Odasi", a child's bedroom floor in warm evening lamplight
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/KingToy.py
 # Writes Assets/_Game/Art/Resources/Party/KingToy*.fbx, ArtSource/Maps/KingToy.blend, ArtSource/Maps/_build/KingToy_report.json
-#
-# Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn, so a part made at world numbers lands
-# at world numbers. Nothing here has a bottom face where it stands on something; flats climb the ladder (+0.03, ...).
-# The track's centre line is KingToyRig.Loop in C#: the same points, the same uniform closed Catmull-Rom.
+# Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn; flats climb a ladder (+0.03, ...) instead of sharing faces
 import bpy, bmesh, math, os, sys, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,7 +58,6 @@ def ellipsoid(mb, c, r, col, nlat=5, nlon=8):
             mb.face([rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]], col, away=c)
 
 
-# ---------------------------------------------------------------- the floor: parquet, boards side by side over a dark bed
 def floor(mb):
     rng = random.Random(3)
     woods = ["#B07A45", "#C48D55", "#A06A3A", "#9E7A4C", "#B07A45", "#997040"]
@@ -79,18 +75,17 @@ def floor(mb):
             y = y1
         x = x1
     flat(mb, rect(-X, X, -Y, Y), -0.03, "#38261A")
-    # the sides, down to the box's bottom (never seen, they give the model its metre of height)
+    # sides down to the box bottom, never seen, give the model its metre of height
     for s in (-1, 1):
         mb.face([(s * X, -Y, -1), (s * X, Y, -1), (s * X, Y, -0.03), (s * X, -Y, -0.03)], "#38261A", hint=(s, 0, 0))
         mb.face([(-X, s * Y, -1), (X, s * Y, -1), (X, s * Y, -0.03), (-X, s * Y, -0.03)], "#38261A", hint=(0, s, 0))
 
 
-# ---------------------------------------------------------------- the room: walls seen from inside, a ceiling, no outsides
 WX, WY, WZ = 60.6, 85.6, 44.0
 
 
 def wall_pt(axis, s, off, u, z):
-    """A point on a wall: axis 'x' is the wall at x = s * WX (u runs along y), 'y' the one at y = s * WY (u along x); off is inward."""
+    """Point on a wall: axis 'x' is the wall at x = s * WX (u along y), 'y' the one at y = s * WY; off is inward."""
     return (s * (WX - off), u, z) if axis == "x" else (u, s * (WY - off), z)
 
 
@@ -115,7 +110,7 @@ def room(mb):
     for axis, s in (("x", 1), ("x", -1), ("y", 1), ("y", -1)):
         half = WY if axis == "x" else WX
         inn = wall_n(axis, s)
-        # skirting (its face is what a car meets: 2 cm in front of the colliders), a slope to the wainscot, a rail, then paper
+        # skirting face sits 2 cm in front of the colliders
         h0, h1, h2 = half - 0.58, half - 0.3, half - 0.5
         wall_q(mb, axis, s, 0.58, -h0, h0, 0.0, 2.6, base)
         wall_band(mb, axis, s, 0.58, 2.6, 0.3, 3.0, h0, h1, base, (inn[0], inn[1], 1))
@@ -123,13 +118,11 @@ def room(mb):
         wall_band(mb, axis, s, 0.3, 13.0, 0.5, 13.0, h1, h2, WOOD_L, DOWN)
         wall_q(mb, axis, s, 0.5, -h2, h2, 13.0, 13.8, WOOD_L)
         wall_band(mb, axis, s, 0.5, 13.8, 0.0, 13.8, h2, half, WOOD_L, UP)
-        # wallpaper: broad stripes side by side
         n = int(round(half * 2 / 6.0))
         for i in range(n):
             u0 = -half + 2 * half * i / n
             wall_q(mb, axis, s, 0.0, u0, u0 + 2 * half / n, 13.8, WZ, paper if i % 2 == 0 else paper2)
     flat(mb, rect(-WX, WX, -WY, WY), WZ, "#2F4468", DOWN)
-    # glow-in-the-dark stars on the ceiling (apart: one rung is enough)
     rng = random.Random(11)
     placed = []
     while len(placed) < 40:
@@ -138,7 +131,6 @@ def room(mb):
             placed.append((x, y, r))
             flat(mb, star(x, y, r), WZ - 0.04, "#FFF2BF", DOWN)
 
-    # ---- the window, on the +X wall: dusk outside. Panes on one rung, its frame in front, sun and hills between
     z0, z1, y0, y1 = 16.0, 39.0, -18.0, 18.0
     for a, b, c in ((z0, z0 + 5, "#FF731A"), (z0 + 5, z0 + 10, "#D64C6B"), (z0 + 10, z0 + 16, "#5A4A7A"), (z0 + 16, z1, "#24204F")):
         wall_q(mb, "x", 1, 0.03, y0, y1, a, b, c)
@@ -153,12 +145,10 @@ def room(mb):
     F.b2(mb, fx + 0.15, fb, -0.35, 0.35, z0, z1, WHITE, skip=("+x", "+z", "-z"))
     F.b2(mb, fx + 0.2, fb, y0, -0.35, z0 + 11.2, z0 + 11.8, WHITE, skip=("+x", "-y", "+y"))
     F.b2(mb, fx + 0.2, fb, 0.35, y1, z0 + 11.2, z0 + 11.8, WHITE, skip=("+x", "+y", "-y"))
-    # the curtain rod over it (the curtains are their own model, they sway)
     F.b2(mb, fx - 1.5, fb, -29.0, 29.0, z1 + 2.3, z1 + 2.9, WOOD_D, skip=("+x",))
     for s in (-1, 1):
         ellipsoid(mb, (fx - 1.25, s * 29.72, z1 + 2.6), (0.72, 0.72, 0.72), GOLD)
 
-    # ---- the shelves on the -X wall, books and toys on them
     rng = random.Random(21)
     sx0, sx1 = -WX, -WX + 4.2
     for y0, y1, z in ((-52, -8, 22.0), (8, 52, 22.0), (-40, 40, 32.0)):
@@ -170,7 +160,7 @@ def room(mb):
         while y < y1 - 3:
             w = rng.uniform(0.7, 1.4)
             if abs(y + w / 2 - mid) < 3.0:
-                y = mid + 3.0  # room for the toy in the middle
+                y = mid + 3.0
                 continue
             if rng.random() < 0.72:
                 h = rng.uniform(3.0, 5.6)
@@ -179,29 +169,24 @@ def room(mb):
             else:
                 y += rng.uniform(1.0, 3.0)
         ellipsoid(mb, (sx0 + 2.2, mid, z + 1.7), (1.7, 1.7, 1.7), RED)
-    # ---- the door on the +Z wall: frame, panels, a brass knob
     dx0, dx1 = 27.0, 48.0
     F.b2(mb, dx0, dx1, WY - 0.42, WY - 0.05, 3.0, 13.0, WOOD_L, skip=("+y", "-z", "+z"))
     F.b2(mb, dx0, dx1, WY - 0.3, WY - 0.05, 13.8, 34.0, WOOD_L, skip=("+y", "-z"))
     for a, b, c, d, off in ((dx0 + 3, dx1 - 3, 5.0, 11.5, 0.45), (dx0 + 3, dx1 - 3, 16.0, 23.0, 0.33), (dx0 + 3, dx1 - 3, 25.0, 31.5, 0.33)):
         wall_q(mb, "y", 1, off, a, b, c, d, "#C48D55")
     ellipsoid(mb, (dx1 - 2.4, WY - 1.0, 18.0), (0.9, 0.9, 0.9), GOLD)
-    # ---- a paper chain of pennants along the -Z wall, over the castle
     for i in range(18):
         u = -48 + i * 5.6
         wall_poly(mb, "y", -1, 0.05, [(u - 2.2, 38.0), (u + 2.2, 38.0), (u, 33.6)], (RED, YELLOW, BLUE, GREEN, ORANGE)[i % 5])
-    # ---- a star poster on the +Z wall, over the other castle
     wall_q(mb, "y", 1, 0.05, -18, 18, 28, 41, CREAM)
     wall_poly(mb, "y", 1, 0.09, star(0, 34.5, 5.2), RED)
 
 
-# ---------------------------------------------------------------- the toy castle: the game's own footprint, in plastic
-# x as in the world, y = world z - 72: the front wall on y = -10 (world 62), the side walls on x = +-20 to y = 13 (world 85).
+# x as in the world, y = world z - 72: front wall on y = -10, side walls on x = +-20 to y = 13
 def toy_wall(mb, x0, x1, y0, y1, team, along_y, ends=()):
     F.b2(mb, x0, x1, y0, y1, 0.0, 1.3, team, skip=("+z", "-z") + ends)
     F.b2(mb, x0, x1, y0, y1, 1.3, 6.4, CREAM, skip=("+z", "-z") + ends)
     F.b2(mb, x0 - 0.08, x1 + 0.08, y0 - 0.08, y1 + 0.08, 6.4, 7.0, YELLOW, top=CREAM)
-    # crenels, alternately team and white, on the wall's top
     length = (y1 - y0) if along_y else (x1 - x0)
     n = max(1, int(length // 2.4))
     for i in range(n):
@@ -227,7 +212,6 @@ def toy_tower(mb, cx, cy, team, roof):
     for n in ((0, 1, 0), (0, -1, 0)):
         off = 0.015 * n[1]
         mb.face([(cx + 0.08, cy + off, 24.0), (cx + 2.2, cy + off, 23.2), (cx + 0.08, cy + off, 22.3)], roof, hint=n)
-    # windows on the outward sides, just proud of the facets
     for a in (-90, -60, -120):
         r = math.radians(a + 15)
         ap = R * math.cos(math.radians(15)) + 0.012
@@ -245,13 +229,10 @@ def castle(team, roof):
             xa, xb = sorted((s * 8.0, s * 17.0))
             toy_wall(mb, xa, xb, ya, yb, team, False, ends=("+x", "-x"))
             toy_tower(mb, s * 20.0, -10.0, team, roof)
-            # toy-brick marks on the front wall, away from the banners (world x +-10, 2 m wide)
             for x, z in ((12.8, 3.0), (15.2, 4.6), (13.4, 5.4), (15.6, 2.2)):
                 mb.face([(s * x - 0.8, ya - 0.012, z - 0.35), (s * x + 0.8, ya - 0.012, z - 0.35), (s * x + 0.8, ya - 0.012, z + 0.35), (s * x - 0.8, ya - 0.012, z + 0.35)], "#C8B88C", hint=(0, -1, 0))
-            # the gate posts, tall enough to carry the arch
             xa, xb = sorted((s * 7.0, s * 8.0))
             F.b2(mb, xa, xb, -11.05, -8.95, 0.0, 9.0, YELLOW, top=team, skip=("-z",))
-        # the gate's arch over the way in: a beam, a shield, the portcullis's teeth up out of reach
         F.b2(mb, -7.0, 7.0, -10.9, -9.1, 8.0, 9.8, team, skip=("+x", "-x"))
         for i in range(7):
             x = -6 + i * 2.0
@@ -259,7 +240,6 @@ def castle(team, roof):
             if i % 2 == 0:
                 F.b2(mb, x - 0.6, x + 0.6, -10.6, -9.4, 9.8, 11.0, WHITE, skip=("-z",))
         mb.face([(p[0], -10.93, p[1]) for p in disc(0, 8.9, 0.75, 10)], YELLOW, hint=(0, -1, 0))
-        # the yard's mat in the team's colour with a pale border, the drawbridge's boards before the gate
         mat = 0.04
         flat(mb, rect(-19.2, 19.2, -9.2, 13.0), mat, CREAM)
         flat(mb, rect(-17.6, 17.6, -7.6, 11.4), mat + 0.015, team)
@@ -269,11 +249,9 @@ def castle(team, roof):
     return build
 
 
-# ---------------------------------------------------------------- building blocks: 2 x 2 x 2, chamfered, a shape on each side
 def block(col, shape_col, side_shape):
     def build(mb):
         r, c, t = 0.985, 0.13, 1.985
-        # four sides, four chamfers; no bottom, it stands on something
         for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             if sx:
                 mb.face([(sx * r, -r + c, 0), (sx * r, r - c, 0), (sx * r, r - c, t - c), (sx * r, -r + c, t - c)], col, hint=(sx, 0, 0))
@@ -288,7 +266,6 @@ def block(col, shape_col, side_shape):
                 mb.face([(a[0], a[1], t - c), (b[0], b[1], t - c), (sx * (r - c), sy * (r - c), t)], shape_col, hint=(sx, sy, 1))
         flat(mb, rect(-r + c, r - c, -r + c, r - c), t, col)
         flat(mb, disc(0, 0, 0.62, 10), 2.0, shape_col)
-        # a raised shape on each side, out to the box's own face (x, y = +-1)
         pts = {"star": star(0, 0, 0.72), "disc": disc(0, 0, 0.62, 10), "tri": [(-0.66, -0.52), (0.66, -0.52), (0, 0.66)],
                "square": [(-0.55, -0.55), (0.55, -0.55), (0.55, 0.55), (-0.55, 0.55)]}[side_shape]
         for sx in (-1, 1):
@@ -299,7 +276,6 @@ def block(col, shape_col, side_shape):
 
 
 def plank(mb):
-    # a long bar for the arch, 11 x 2.4 x 1
     L, W, H = 5.5, 1.2, 1.0
     F.b2(mb, -L, L, -W, W, 0.0, H - 0.03, RED)
     flat(mb, rect(-L + 0.5, L - 0.5, -W + 0.3, W - 0.3), H, "#E63326")
@@ -308,7 +284,7 @@ def plank(mb):
             mb.face([(x + p[0], s * (W + 0.012), 0.48 + p[1]) for p in star(0, 0, 0.42)], YELLOW, hint=(0, s, 0))
 
 
-# ---------------------------------------------------------------- the train: 2 x 10 x 2, its front to +Y
+# train: 2 x 10 x 2, front to +Y
 def wheelset(mb, y, r=0.42, half=1.0):
     for s in (-1, 1):
         ring = [(y + r * math.cos(2 * math.pi * i / 10), r + r * math.sin(2 * math.pi * i / 10)) for i in range(10)]
@@ -323,25 +299,20 @@ def train(mb):
     F.b2(mb, -0.75, 0.75, -5.0, 4.2, 0.32, 0.61, "#26262E")
     for y in (-3.9, -1.6, 0.4, 2.3):
         wheelset(mb, y)
-    # the boiler along Y, its bands
     F.cylY(mb, 0.0, 1.32, -0.75, 4.2, 0.68, 12, GREEN, cap=RED)
     for y in (0.2, 1.4, 3.6):
         F.cylY(mb, 0.0, 1.32, y, y + 0.14, 0.71, 12, GOLD, cap=GOLD)
-    # the funnel (its top is the model's top) and the dome
     F.cyl(mb, 0.0, 3.0, 1.95, 2.0, 0.36, 0.42, 10, RED, bottom=False)
     F.cyl(mb, 0.0, 3.0, 1.9, 1.95, 0.22, 0.36, 10, DARK, bottom=False)
     F.cyl(mb, 0.0, 1.0, 1.9, 1.98, 0.36, 0.2, 10, GOLD, bottom=False)
     mb.face([(p[0], 4.22, p[1] + 1.32) for p in disc(0, 0, 0.3, 10)], "#FFE27A", hint=(0, 1, 0))
-    # the cow-catcher, a wedge to the very front
     mb.face([(-0.9, 4.25, 0.62), (0.9, 4.25, 0.62), (0.9, 5.0, 0.02), (-0.9, 5.0, 0.02)], RED, hint=(0, 1, 1))
     for s in (-1, 1):
         mb.face([(s * 0.9, 4.25, 0.62), (s * 0.9, 5.0, 0.02), (s * 0.9, 4.25, 0.02)], RED, hint=(s, 0, 0))
-    # the cab
     F.b2(mb, -0.97, 0.97, -3.0, -0.6, 0.62, 1.75, RED, skip=("-z", "+z"))
     F.b2(mb, -0.99, 0.99, -3.2, -0.4, 1.75, 1.95, YELLOW)
     for s in (-1, 1):
         mb.face([(s * 0.985, -2.4, 1.0), (s * 0.985, -1.2, 1.0), (s * 0.985, -1.2, 1.6), (s * 0.985, -2.4, 1.6)], NAVY, hint=(s, 0, 0))
-    # the tender behind, coal on it
     F.b2(mb, -0.93, 0.93, -5.0, -3.05, 0.62, 1.35, BLUE, skip=("-z", "+y"))
     F.pprism(mb, [(-0.8, -4.85), (0.8, -4.85), (0.8, -3.45), (-0.8, -3.45)], 1.35, 1.6, DARK, bottom=False)
 
@@ -351,7 +322,6 @@ def wagon(col, cargo):
         F.b2(mb, -0.8, 0.8, -2.9, 2.9, 0.32, 0.59, "#26262E")
         for y in (-1.9, 1.9):
             wheelset(mb, y)
-        # the sides, their top rims, the load's floor inside
         F.b2(mb, -0.97, 0.97, -2.8, 2.8, 0.6, 1.25, col, skip=("-z", "+z"))
         flat(mb, rect(-0.97, 0.97, -2.8, -2.55), 1.25, YELLOW)
         flat(mb, rect(-0.97, 0.97, 2.55, 2.8), 1.25, YELLOW)
@@ -362,10 +332,9 @@ def wagon(col, cargo):
             mb.face([(x, -2.55, 1.0), (x, 2.55, 1.0), (x, 2.55, 1.25), (x, -2.55, 1.25)], col, hint=(-x, 0, 0))
         for y in (-2.55, 2.55):
             mb.face([(-0.8, y, 1.0), (0.8, y, 1.0), (0.8, y, 1.25), (-0.8, y, 1.25)], col, hint=(0, -y, 0))
-        # the buffers, out to the box's length
         for s in (-1, 1):
             F.b2(mb, -0.3, 0.3, min(s * 2.8, s * 3.0), max(s * 2.8, s * 3.0), 0.75, 1.05, STEEL, skip=("+y" if s < 0 else "-y",))
-        # the load: toy blocks, turned, none touching; the tallest is the box's top
+        # toy blocks, turned, none touching; the tallest is the box top
         for i, (x, y, r, h, c) in enumerate(cargo):
             ang = 0.3 + i * 0.5
             pts = [(x + r * math.cos(ang + k * math.pi / 2), y + r * math.sin(ang + k * math.pi / 2)) for k in range(4)]
@@ -373,8 +342,7 @@ def wagon(col, cargo):
     return build
 
 
-# ---------------------------------------------------------------- the track: the figure of eight, one mesh
-# Each lobe: straight out of the crossing under the bed, tangent onto an ellipse round the rug (centre x 37, 17 x 22 m), straight back.
+# lobes leave the crossing under the bed, tangent onto an ellipse round the rug (centre x 37, 17 x 22 m)
 LOOP = [(0.0, 0.0), (5.84, 3.91), (11.68, 7.82), (17.51, 11.72), (23.35, 15.63), (29.19, 19.54), (35.21, 21.88), (41.62, 21.17), (47.08, 17.71), (50.98, 12.52), (53.26, 6.44), (54.0, 0.0), (53.26, -6.44), (50.98, -12.52), (47.08, -17.71), (41.62, -21.17), (35.21, -21.88), (29.19, -19.54), (23.35, -15.63), (17.51, -11.72), (11.68, -7.82), (5.84, -3.91), (0.0, 0.0), (-5.84, 3.91), (-11.68, 7.82), (-17.51, 11.72), (-23.35, 15.63), (-29.19, 19.54), (-35.21, 21.88), (-41.62, 21.17), (-47.08, 17.71), (-50.98, 12.52), (-53.26, 6.44), (-54.0, 0.0), (-53.26, -6.44), (-50.98, -12.52), (-47.08, -17.71), (-41.62, -21.17), (-35.21, -21.88), (-29.19, -19.54), (-23.35, -15.63), (-17.51, -11.72), (-11.68, -7.82), (-5.84, -3.91)]
 PER_SPAN = 8
 
@@ -393,15 +361,15 @@ def centre_line():
     return pts
 
 
-# Low: cars drive over them with no collider, the tyres must not sink out of sight. The train rides at RAIL_Z (KingToyRig).
+# low: cars drive over them with no collider, tyres must not sink out of sight
 RAIL_GAUGE, SLEEPER, SLEEP_Z, RAIL_Z = 0.75, 1.5, 0.06, 0.14
 
 
 def track(mb):
     pts = centre_line()
     n = len(pts)
-    # The eight crosses itself under the bed: the second pass through the middle lies on a rung 15 mm over the first, from
-    # far end to far end (the two strands change rung out at the far ends, where they meet nothing).
+    # the second pass through the middle lies on a rung 15 mm over the first, from
+    # far end to far end (strands change rung at the far ends where nothing meets)
     right = LOOP.index((54.0, 0.0)) * PER_SPAN
     left = LOOP.index((-54.0, 0.0)) * PER_SPAN
 
@@ -431,7 +399,6 @@ def track(mb):
             mb.face([(a[0], a[1], zt), (b[0], b[1], zt), (c[0], c[1], zt), (d[0], d[1], zt)], "#C9CDD2", hint=UP)
             mb.face([(a[0], a[1], zb), (d[0], d[1], zb), (d[0], d[1], zt), (a[0], a[1], zt)], "#6B7380", hint=(-n0[0], -n0[1], 0))
             mb.face([(b[0], b[1], zb), (c[0], c[1], zb), (c[0], c[1], zt), (b[0], b[1], zt)], "#6B7380", hint=(n0[0], n0[1], 0))
-    # sleepers every 2 m; the same rung as the rails they carry
     s, next_at = 0.0, 1.0
     for i in range(n):
         p, q = pts[i], pts[(i + 1) % n]
@@ -447,7 +414,6 @@ def track(mb):
         s += seg
 
 
-# ---------------------------------------------------------------- the rug: raised edges, a medallion
 RUG_X, RUG_Y = 10.5, 10.0
 
 
@@ -458,7 +424,7 @@ def rug(mb):
     def lerp(u, v, t):
         return (u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t, u[2] + (v[2] - u[2]) * t)
 
-    # the rim: up from the floor to 0.25 m at 0.75 in, down to the inside at 1.5 in (the colliders' capsules follow it)
+    # rim: up to 0.25 m at 0.75 in, down to the inside at 1.5 in (collider capsules follow it)
     profile = [(0.0, 0.0), (0.3, 0.17), (0.75, 0.25), (1.2, 0.17), (1.5, 0.05)]
     for k in range(4):
         for m in range(len(profile) - 1):
@@ -483,32 +449,26 @@ def rug(mb):
             flat(mb, [(cx, cy + 0.9), (cx + 0.9, cy), (cx, cy - 0.9), (cx - 0.9, cy)], 0.095, YELLOW)
 
 
-# ---------------------------------------------------------------- the bed: 24 x 30 x 8; 5.4 m to drive under
-# The head at +Y. Legs on the corners only: the field's road runs clear through under it.
+# bed 24 x 30 x 8, 5.4 m to drive under; head at +Y, legs on the corners only
 def bed(mb):
     under, frame_top = 5.6, 6.2
     for sx in (-1, 1):
         for sy in (-1, 1):
             F.revolve(mb, [(0.62, 0.0), (0.7, 0.5), (0.5, 1.4), (0.42, 3.0), (0.56, 4.2), (0.7, 5.4)], 8,
                       [WOOD_D, WOOD, WOOD, WOOD, WOOD], rot=0.39, cx=sx * 10.5, cy=sy * 13.5)
-    # the frame's rails (their underside the deck), slats under them, down to the leg tops
     fx, fy = 11.8, 14.2
     F.b2(mb, -fx, fx, -fy, fy, under, frame_top, WOOD, skip=("+z", "+y", "-y"), bot="#4B3524")
     for i in range(9):
         y = -12.0 + i * 3.0
         F.b2(mb, -fx + 0.6, fx - 0.6, y - 0.5, y + 0.5, 5.4, under - 0.004, "#6E4330", skip=("+z",))
-    # the mattress, the duvet over its foot end, hanging down the sides, stars on it
     F.b2(mb, -fx + 0.1, fx - 0.1, 3.0, fy - 0.1, frame_top, 7.0, WHITE, skip=("-z", "-y"))
     F.b2(mb, -12.0, 12.0, -14.15, 3.0, 5.2, 7.3, "#3A66C8")
     for x, y in ((-7, -9), (0, -11), (7, -8), (-3.5, -3.5), (4.5, -2.5), (-8, 0.8), (8, 1.0)):
         flat(mb, star(x, y, 1.7), 7.32, YELLOW)
-    # the sheet folded back over the duvet's head end
     F.b2(mb, -11.99, 11.99, 2.9, 4.4, 7.0, 7.4, WHITE, skip=("-z",), top=WHITE)
-    # pillows, a small plush rabbit keeping the bed
     for x, c in ((-5.4, PINK), (5.4, "#EFEFEA")):
         F.cyl(mb, x, 10.4, 7.0, 7.5, 4.2, 3.7, 10, c, bottom=False)
     ellipsoid(mb, (0.0, 6.6, 7.45), (1.0, 0.9, 0.46), "#E8E4D4", 4, 8)
-    # headboard and footboard: panels above the driving height, on the corner legs
     F.b2(mb, -fx, fx, 14.2, 14.985, 5.4, 7.75, "#6E4330", skip=("+z",))
     F.b2(mb, -12.0, 12.0, 14.1, 14.985, 7.75, 8.0, WOOD_L)
     F.b2(mb, -fx, fx, -14.985, -14.2, 5.4, 7.0, "#6E4330", skip=("+z",))
@@ -518,7 +478,6 @@ def bed(mb):
     mb.face([(p[0], -15.0, p[1]) for p in star(0, 6.2, 0.6)], RED, hint=(0, -1, 0))
 
 
-# ---------------------------------------------------------------- a tall floor lamp: warm shade, a heavy foot
 def lamp(mb):
     brass, brass2, shade, glow, bulb = "#B58A20", "#D9B226", "#F3E3A0", "#FFE27A", "#FFF2BF"
     F.revolve(mb, [(3.0, 0.0), (3.0, 0.5), (2.5, 0.9), (1.0, 1.3), (0.5, 1.8), (0.42, 3.0)], 16, [brass, brass2, brass, brass2, brass])
@@ -528,7 +487,6 @@ def lamp(mb):
     ellipsoid(mb, (0, 0, 27.0), (2.0, 2.0, 2.4), bulb, 5, 10)
 
 
-# ---------------------------------------------------------------- a sitting teddy bear, facing +Y
 def teddy(mb):
     fur, fur2, muzzle, bow = TAN, "#C8B88C", "#FADBBD", RED
     ellipsoid(mb, (0, 0, 3.4), (3.4, 3.0, 3.4), fur, 6, 12)
@@ -546,25 +504,23 @@ def teddy(mb):
     ellipsoid(mb, (0, 2.92, 5.9), (0.35, 0.16, 0.35), bow, 3, 6)
 
 
-# ---------------------------------------------------------------- picture books in a pile
 def books(mb):
     z = 0.0
     for w, l, t, c, off in ((9.8, 13.6, 1.4, RED, 0.0), (8.8, 12.4, 1.2, BLUE, 0.2), (8.8, 11.8, 1.4, YELLOW, -0.4), (7.2, 10.4, 1.0, GREEN, 0.5), (6.6, 9.2, 1.0, ORANGE, -0.3)):
         F.b2(mb, -w / 2 + off, w / 2 + off, -l / 2, l / 2, z, z + t, c, skip=("-z",))
-        # the pages, pale, on its long edge
         x = w / 2 + off + 0.012
         mb.face([(x, -l / 2 + 0.1, z + 0.14), (x, l / 2 - 0.1, z + 0.14), (x, l / 2 - 0.1, z + t - 0.14), (x, -l / 2 + 0.1, z + t - 0.14)], WHITE, hint=(1, 0, 0))
         z += t + 0.01
     flat(mb, star(-0.3, 0.0, 2.2), z - 0.01 + 0.012, WHITE)
 
 
-# ---------------------------------------------------------------- a spinning top (spins about Z)
+# spins about Z
 def top_toy(mb):
     F.revolve(mb, [(0.0, 0.0), (0.5, 0.5), (2.5, 2.0), (2.5, 2.5), (1.3, 3.1), (0.3, 3.4), (0.22, 5.0), (0.0, 5.0)], 12,
               [DARK, RED, YELLOW, BLUE, RED, GOLD, GOLD])
 
 
-# ---------------------------------------------------------------- the mobile over the bed: spins about Z, moon and stars
+# spins about Z
 def mobile(mb):
     wire = "#C9CDD2"
     F.beam(mb, (0, 0, 22.0), (0, 0, 13.9), 0.2, wire)
@@ -577,7 +533,6 @@ def mobile(mb):
             for s in (-1, 1):
                 mb.face([(x + p[0], y + s * 0.2, p[1]) for p in star(0, drop - 2.7, 2.7)], c, hint=(0, s, 0))
         elif kind == "moon":
-            # a crescent: the outer arc, the inner one between the same two tips, each quad between them
             tip = 2.7 * math.cos(math.radians(100))
             for s in (-1, 1):
                 for i in range(8):
@@ -595,19 +550,17 @@ def mobile(mb):
             mb.face([(x + p[0] * (1 if s > 0 else 1), y + s * 0.12, p[1]) for p in star(0, 7.1, 1.3)], c, hint=(0, s, 0))
 
 
-# ---------------------------------------------------------------- a curtain: pleats, seen from -X, its top at z = 26
+# top at z = 26
 def curtain(mb):
     W, H, n = 11.0, 26.0, 10
     for i in range(n):
         y0, y1 = -W / 2 + i * W / n, -W / 2 + (i + 1) * W / n
         x0, x1 = (0.0, -1.0) if i % 2 == 0 else (-1.0, 0.0)
-        # a gold band near the hem, proud of the cloth; the cloth above and below it
         col = "#A82A22" if i % 2 == 0 else "#C8403A"
         for z0, z1, c in ((0.0, 2.0, col), (2.0, 3.0, GOLD), (3.0, H, col)):
             mb.face([(x0, y0, z0), (x1, y1, z0), (x1, y1, z1), (x0, y0, z1)], c, hint=(-1, 0, 0))
 
 
-# ---------------------------------------------------------------- a puff of steam
 def puff(mb):
     ellipsoid(mb, (0, 0, 0), (0.5, 0.5, 0.5), "#EFEFEA", 4, 7)
 

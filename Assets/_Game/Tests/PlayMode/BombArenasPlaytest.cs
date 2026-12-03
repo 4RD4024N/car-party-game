@@ -18,12 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The bomb on each of its arenas (the factory, the scrapyard, the quarry), played by six bots for half a minute: the
-    /// arena asked for is the one built, the round runs, and stills of it - the game's camera, the arena from above and
-    /// from its corners - go to Recordings/BombArenas (or BOMB_OUT), with what the log complained about in errors.txt.
-    /// Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Six bots play each bomb arena for 30 s; stills go to Recordings/BombArenas (or BOMB_OUT), log errors to errors.txt. Explicit only.</summary>
     [Explicit, Category("Playtest")]
     public class BombArenasPlaytest
     {
@@ -85,7 +80,6 @@ namespace CarParty.Tests
             }
         }
 
-        // The arena from high over its south side, and from each corner a little up.
         static void Overviews(string name, Vector3 center)
         {
             var go = new GameObject("Overview camera");

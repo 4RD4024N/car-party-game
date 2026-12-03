@@ -2,13 +2,11 @@ import sys, os
 sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Lobby\_build")
 import lobby_a as A, lobby_b as Bm
 
-# Full build:   blender -b --factory-startup --python build_lobby.py
-#   -> writes ArtSource/Lobby/Lobby.blend (+ kart path / meta json).
-#   NOTE: the shipped Lobby.blend was post-processed by ArtSource/ZFix/_build (kart road cut out of the ground grid,
-#   start line / sumo edge imprinted ...). A full rebuild loses that; prefer the patch mode below.
-# Patch build:  set LOBBY_KEYS=DECO_sign_letters,SOLID_goal_red,...   (prefixes allowed, e.g. BRK_planter_)
-#   -> builds the scene in a temp file, then replaces only the listed objects (mesh + transform) inside the
-#      existing Lobby.blend and saves it. Everything else in the blend is left untouched.
+# full build: blender -b --factory-startup --python build_lobby.py (writes ArtSource/Lobby/Lobby.blend + kart path / meta json)
+# the shipped Lobby.blend was post-processed by ArtSource/ZFix/_build (kart road cut out, start line imprinted ...);
+# a full rebuild loses that, so prefer patch mode
+# patch build: set LOBBY_KEYS=DECO_sign_letters,SOLID_goal_red,... (prefixes allowed, e.g. BRK_planter_)
+#   replaces only the listed objects (mesh + transform) in the existing Lobby.blend, rest stays untouched
 LOBBY_PATCH_DEFAULT = "SOLID_field_walls,DECO_sign_letters,DECO_clouds,SOLID_goal_red,SOLID_goal_blue,DECO_ferris_wheel,BRK_planter_"
 
 def patch(keys):

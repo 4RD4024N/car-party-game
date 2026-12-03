@@ -4,23 +4,18 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The bomb's arena, built in code on every machine alike (nothing of it networked, no loose props): the bomb
-    /// factory, a walled yard 140 m across in the sky. A raised plaza in the middle with a giant bomb on it and a ramp up
-    /// each side; four avenues out from it - a fuel tanker and barrels to the north, a crane and a slalom of concrete
-    /// barriers to the south, a bridge to the east (over it, or under it across), two kickers to the west; in the
-    /// corners between them a container yard each side (lanes to weave through, some stacked two high) and two open
-    /// sheds (a depot with racks, a factory with its conveyor lines); a lane round the outside, along the walls. Bots
-    /// find their way round it on a road graph (<see cref="Navigation"/>).
+    /// The bomb's factory arena, built in code on every machine (nothing networked): a walled yard 140 m across in the sky
+    /// with a raised plaza and giant bomb in the middle, four avenues (tanker, crane and slalom, bridge, kickers), container
+    /// yards and two open sheds in the corners. Bots follow a road graph (<see cref="Navigation"/>).
     /// </summary>
     public partial class BombMode
     {
         [Header("Arena (the bomb factory)")]
         [UnityEngine.Serialization.FormerlySerializedAs("center")]
         [SerializeField] Vector3 factoryCenter = new(1800f, 300f, 2400f);
-        // The metro stands at its own spot (BombMode.Arena.Metro.cs); the yards share the factory's.
         Vector3 center => Arena == MetroArena ? MetroCenter : factoryCenter;
 
-        const float Half = 70f;            // the walls' inside, from the middle
+        const float Half = 70f;
         const float PlazaHalf = 12f, PlazaHeight = 1.2f;
 
         static readonly Color Asphalt = new(0.17f, 0.17f, 0.19f);
@@ -45,7 +40,6 @@ namespace CarParty.Modes
 
         protected override bool BuildsMap => true;
 
-        // The arenas: the factory, the scrapyard, the quarry, the metro - this round's from the map choice (every machine alike).
         const int Arenas = 4;
         const int FactoryArena = 0, ScrapyardArena = 1, QuarryArena = 2, MetroArena = 3;
         protected override int CodeMapCount => Arenas;
@@ -54,7 +48,6 @@ namespace CarParty.Modes
         [Tooltip("Always this arena (0 factory, 1 scrapyard, 2 quarry, 3 metro), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        /// <summary>Host, before a round: another arena than last time.</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -90,7 +83,6 @@ namespace CarParty.Modes
 
         Vector3 At(float x, float z, float y = 0f) => center + new Vector3(x, y, z);
 
-        // Two rings round the plaza, twelve a ring, each car facing along it (no one starts nose to nose with the bomb).
         public override Pose GetSpawnPose(int slot)
         {
             if (Arena == MetroArena) return MetroSpawnPose(slot);
@@ -102,8 +94,6 @@ namespace CarParty.Modes
             Vector3 along = Quaternion.Euler(0f, angle + 90f, 0f) * Vector3.forward;
             return new Pose(center + offset + Vector3.up * 0.6f, Quaternion.LookRotation(along));
         }
-
-        // ================= Building it (every machine) =================
 
         void BuildFactory()
         {
@@ -136,32 +126,29 @@ namespace CarParty.Modes
                 var turn = Quaternion.Euler(0f, side * 90f, 0f);
                 Vector3 outward = turn * Vector3.forward;
                 Vector3 middle = center + outward * (Half + 0.75f);
-                // Built along its own Z (the wall model's length), turned a quarter to run along the side.
                 var along = turn * Quaternion.Euler(0f, 90f, 0f);
-                // Two sides run through the corners, the other two stop at their inner faces: no shared faces there.
+                // two sides run through the corners, the others stop at their inner faces: no shared faces
                 float length = side % 2 == 0 ? Half * 2f + 3f : Half * 2f;
                 ArenaKit.Box(arenaRoot, "Wall", middle + Vector3.up * 1.6f, new Vector3(1.5f, 3.2f, length), DarkConcrete, along, art: "BombWall");
                 if (!ArenaKit.HasModel("BombWall"))
                     ArenaKit.Box(arenaRoot, "WallCap", middle + Vector3.up * 3.3f, new Vector3(1.7f, 0.2f, length), Hazard, along, collider: false);
-                // West, by the kickers: an unseen guard on top takes the wall to 4.5 m, so no boosted jump clears it.
+                // an unseen guard on top takes the west wall to 4.5 m so no boosted jump clears it
                 if (side == 3)
                 {
                     var guard = ArenaKit.Box(arenaRoot, "WallGuard", middle + Vector3.up * 3.85f, new Vector3(1.5f, 1.3f, length), DarkConcrete, along);
                     guard.GetComponent<Renderer>().enabled = false;
                 }
-                // A band of hazard stripes along the foot of the wall.
                 float yaw = side * 90f + 90f;
                 for (float s = -Half + 1f; s < Half; s += 2f)
                 {
                     Vector3 sideways = turn * Vector3.right * s;
                     marks.Add(((int)((s + Half) / 2f)) % 2 == 0 ? Hazard : HazardDark,
-                        // Two sides' bands half a centimetre over the others': where they cross at a corner one shows.
+                        // two sides' bands sit 0.5 cm higher so one shows where they cross at a corner
                         center + outward * (Half - 1f) + sideways + Vector3.up * (side % 2 == 0 ? 0.02f : 0.025f), 1.6f, 2f, yaw);
                 }
             }
         }
 
-        // The plaza in the middle: raised, a ramp up each side, the giant bomb on a pedestal.
         void Plaza(FlatMarks marks)
         {
             ArenaKit.Box(arenaRoot, "Plaza", At(0f, 0f, PlazaHeight * 0.5f), new Vector3(PlazaHalf * 2f, PlazaHeight, PlazaHalf * 2f), Concrete,
@@ -171,7 +158,6 @@ namespace CarParty.Modes
                 var turn = Quaternion.Euler(0f, side * 90f, 0f);
                 Vector3 out1 = turn * Vector3.forward;
                 Ramp(center + out1 * (PlazaHalf + 8.5f), center + out1 * PlazaHalf + Vector3.up * PlazaHeight, 8f, DarkConcrete, "BombRamp");
-                // Yellow edges where the plaza drops, either side of the ramp.
                 Vector3 right = turn * Vector3.right;
                 foreach (float s in new[] { -1f, 1f })
                     marks.Add(Hazard, center + out1 * (PlazaHalf - 0.3f) + right * s * 8f + Vector3.up * (PlazaHeight + 0.02f), 0.5f, 8f, side * 90f + 90f);
@@ -208,10 +194,9 @@ namespace CarParty.Modes
             statueGlow.range = 14f;
             statueGlow.shadows = LightShadows.None;
             if (CarParty.Fx.FxEmitters.Fuse(spark.transform, 4f)) spark.GetComponent<Renderer>().enabled = false;
-            // No lettering round it: the TextMesh's font draws over everything, walls and cars in front included.
+            // no lettering: a TextMesh font draws over everything, walls and cars included
         }
 
-        // A slab from low (on the ground) to high (its top edge there), the box's top along the line between.
         void Ramp(Vector3 low, Vector3 high, float width, Color color, string art)
         {
             Vector3 along = high - low;
@@ -222,7 +207,6 @@ namespace CarParty.Modes
 
         void Markings(FlatMarks marks)
         {
-            // The lane round the outside: a dashed middle line.
             const float lane = 65f;
             for (float s = -lane; s < lane; s += 6f)
             {
@@ -231,7 +215,6 @@ namespace CarParty.Modes
                 marks.Add(Line, At(lane, s + 1.5f, 0.02f), 0.3f, 3f);
                 marks.Add(Line, At(-lane, s + 1.5f, 0.02f), 0.3f, 3f);
             }
-            // Two rings of dashes round the plaza: the start rings.
             foreach (var (radius, color) in new[] { (22f, Hazard), (30f, Line) })
             {
                 int dashes = Mathf.RoundToInt(radius * 2f * Mathf.PI / 4f);
@@ -242,7 +225,6 @@ namespace CarParty.Modes
                     marks.Add(color, center + p + Vector3.up * 0.02f, 0.35f, 2f, a + 90f);
                 }
             }
-            // The avenues: a dashed line out along each from the rings to the outside lane.
             for (float r = 34f; r < 60f; r += 5f)
             {
                 marks.Add(Line, At(0f, r, 0.02f), 0.3f, 2.5f);
@@ -252,34 +234,27 @@ namespace CarParty.Modes
             }
         }
 
-        // ---------- The corners ----------
-
-        // Rows of containers with lanes between and gaps through, some two high: NE (side 1) and SW (side -1).
         void ContainerYard(float side)
         {
             var random = new System.Random(side > 0f ? 31 : 47);
             float[] rows = { 38f, 46f, 54f };
             float[] spots = { 39.5f, 55.5f };
-            // Which of the six are there and stacked: a full row, a row with a gap, a row stacked.
             bool[,] present = { { true, true }, { true, false }, { true, true } };
             bool[,] stacked = { { false, true }, { false, false }, { true, false } };
             for (int r = 0; r < rows.Length; r++)
             for (int c = 0; c < spots.Length; c++)
             {
                 if (!present[r, c]) continue;
-                // NE: rows across z, the containers along x; SW: the same turned a quarter.
                 float x = side > 0f ? spots[c] : -rows[r];
                 float z = side > 0f ? rows[r] : -spots[c];
                 bool alongX = side > 0f;
                 Container(x, z, alongX, 0, random);
                 if (stacked[r, c]) Container(x, z, alongX, 1, random);
             }
-            // A forklift's pallets of crates at the yard's mouth (fixed: no props here).
             float px = side * 33f, pz = side * 33f;
             ArenaKit.Box(arenaRoot, "Pallet", At(px, pz, 0.6f), new Vector3(2.2f, 1.2f, 2.2f), new Color(0.6f, 0.44f, 0.25f), art: "BombPallet");
         }
 
-        /// <summary>The container models, one a colour (as <see cref="ContainerColors"/>), doors at their +Z end.</summary>
         public static readonly string[] ContainerKeys =
         {
             "BombContainerRed", "BombContainerBlue", "BombContainerGreen", "BombContainerOrange", "BombContainerGrey", "BombContainerYellow",
@@ -293,7 +268,6 @@ namespace CarParty.Modes
             float y = 1.3f + level * 2.62f;
             ArenaKit.Box(arenaRoot, "Container", At(x, z, y), new Vector3(2.45f, 2.6f, 12.2f), color, turn, art: ContainerKeys[pick]);
             if (ArenaKit.HasModel(ContainerKeys[pick])) return;
-            // Ribs down its sides and the doors' frame at one end: darker strips just proud of the box.
             var dark = color * 0.7f;
             dark.a = 1f;
             for (int k = -2; k <= 2; k++)
@@ -304,7 +278,6 @@ namespace CarParty.Modes
             ArenaKit.Box(arenaRoot, "Doors", At(x, z, y) + turn * Vector3.forward * 6.12f, new Vector3(2.3f, 2.4f, 0.06f), dark, turn, collider: false);
         }
 
-        // An open shed on pillars (NW): its back walls along the outside lane with a door each, racks inside.
         void Depot()
         {
             Shed(-46f, 46f, "DEPO");
@@ -318,7 +291,6 @@ namespace CarParty.Modes
             Barrels(-34f, 56f, 4);
         }
 
-        // The factory (SE): the same shed, conveyor lines across it with gaps to drive through, a boiler in a corner.
         void Factory()
         {
             Shed(46f, -46f, "FABRİKA");
@@ -342,8 +314,7 @@ namespace CarParty.Modes
                 collider: false, art: "BombShedRoof");
             foreach (float px in new[] { -halfX, 0f, halfX })
             foreach (float pz in new[] { -halfZ, halfZ })
-                ArenaKit.Box(arenaRoot, "Pillar", At(x + px, z + pz, height * 0.5f + 0.1f), new Vector3(0.8f, height + 0.2f, 0.8f), Steel, art: "BombShedPillar"); // into the roof, not level with the walls' tops
-            // The outer walls: along x at the far z, along z at the far x, each with an 8 m door in the middle.
+                ArenaKit.Box(arenaRoot, "Pillar", At(x + px, z + pz, height * 0.5f + 0.1f), new Vector3(0.8f, height + 0.2f, 0.8f), Steel, art: "BombShedPillar");
             foreach (float d in new[] { -1f, 1f })
             {
                 float zWall = z + sz * halfZ, xWall = x + sx * halfX;
@@ -365,16 +336,12 @@ namespace CarParty.Modes
             }
         }
 
-        // ---------- The avenues ----------
-
-        // North: a fuel tanker parked across the avenue's middle, barrels at its ends.
         void FuelDepot()
         {
             var chassis = ArenaKit.Box(arenaRoot, "TankerChassis", At(0f, 48f, 0.9f), new Vector3(14f, 0.8f, 2.6f), HazardDark);
             var tank = ArenaKit.Cylinder(arenaRoot, "Tank", At(0f, 48f, 2.9f), 3f, 13f, new Color(0.8f, 0.8f, 0.82f), collider: true);
             tank.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
-            // The whole tanker as one model at its own size (14 x 3.1 x 4.4, its middle 2.2 m up); the plain shapes
-            // stay for their colliders, out of sight.
+            // plain shapes stay for the colliders, out of sight
             var tanker = ArenaKit.Model(arenaRoot, "BombTanker");
             if (tanker)
             {
@@ -388,27 +355,23 @@ namespace CarParty.Modes
             Barrels(20f, 38f, 3);
         }
 
-        // South: concrete barriers in a slalom, and a tower crane standing over it.
         void Crane()
         {
             bool striped = !ArenaKit.HasModel("BombJersey");
             foreach (var (x, z, yaw) in new[] { (-16f, -38f, 30f), (0f, -40f, -30f), (16f, -38f, 30f), (-8f, -50f, -30f), (8f, -50f, 30f) })
             {
-                // Along its own Z, the barrier model's length.
                 var turn = Quaternion.Euler(0f, yaw + 90f, 0f);
                 ArenaKit.Box(arenaRoot, "Barrier", At(x, z, 0.5f), new Vector3(0.8f, 1f, 6f), Concrete, turn, art: "BombJersey");
                 if (striped)
                     ArenaKit.Box(arenaRoot, "BarrierStripe", At(x, z, 0.75f), new Vector3(0.82f, 0.2f, 6.02f), new Color(0.8f, 0.15f, 0.1f), turn, collider: false);
             }
-            // The tower crane: tower at x 24, its jib reaching 25 m out over the slalom (to x -1) and 9 m back to the
-            // counterweight; 23.2 m to the top of the jib.
+            // tower at x 24, jib 25 m out over the slalom (to x -1) and 9 m back; 23.2 m to the jib top
             const float height = 22f, tower = 24f;
             var craneBase = ArenaKit.Box(arenaRoot, "CraneBase", At(tower, -58f, 0.5f), new Vector3(4f, 1f, 4f), DarkConcrete);
             var craneTower = ArenaKit.Box(arenaRoot, "CraneTower", At(tower, -58f, height * 0.5f), new Vector3(1.8f, height, 1.8f), Hazard);
             var crane = ArenaKit.Model(arenaRoot, "BombCrane");
             if (crane)
             {
-                // Its model's middle: 8 m from the tower toward the jib's end, half its height up.
                 crane.transform.position = At(tower - 8f, -58f, 11.6f);
                 craneBase.GetComponent<Renderer>().enabled = false;
                 craneTower.GetComponent<Renderer>().enabled = false;
@@ -419,18 +382,16 @@ namespace CarParty.Modes
                 ArenaKit.Box(arenaRoot, "CraneWeight", At(tower + 7.5f, -58f, height - 0.4f), new Vector3(3f, 2f, 2f), DarkConcrete, collider: false);
                 ArenaKit.Box(arenaRoot, "CraneCab", At(tower + 1.6f, -58f, height - 1.2f), new Vector3(1.6f, 1.6f, 1.6f), Steel, collider: false);
             }
-            // A load hangs over the slalom: a container on a cable, high enough to drive under.
             ArenaKit.Box(arenaRoot, "Cable", At(4f, -58f, height - 4f), new Vector3(0.08f, 8f, 0.08f), HazardDark, collider: false);
             ArenaKit.Box(arenaRoot, "HungLoad", At(4f, -58f, height - 9.3f), new Vector3(2.45f, 2.6f, 12.2f), ContainerColors[1],
                 Quaternion.Euler(0f, 90f, 0f), collider: false, art: ContainerKeys[1]);
         }
 
-        // East: a bridge along the avenue - up a ramp, over, down the other; under it the way across stays open.
         void Bridge()
         {
             const float x = 48f, deck = 4.2f, halfDeck = 10f, width = 9f;
             ArenaKit.Box(arenaRoot, "BridgeDeck", At(x, 0f, deck - 0.25f), new Vector3(width, 0.5f, halfDeck * 2f), Concrete, art: "BombBridgeDeck");
-            // A few centimetres narrower than the deck: their sides not in the deck's.
+            // slightly narrower than the deck so their sides are not in its faces
             Ramp(At(x, 26f), At(x, halfDeck, deck), width - 0.06f, DarkConcrete, "BombRamp");
             Ramp(At(x, -26f), At(x, -halfDeck, deck), width - 0.06f, DarkConcrete, "BombRamp");
             foreach (float px in new[] { -width * 0.5f + 0.5f, width * 0.5f - 0.5f })
@@ -441,13 +402,11 @@ namespace CarParty.Modes
                 ArenaKit.Box(arenaRoot, "BridgeRail", At(x + px * 1.02f, 0f, deck + 0.45f), new Vector3(0.25f, 0.9f, halfDeck * 2f), Hazard,
                     art: "BombBridgeRail");
             }
-            // The clearance under it, marked on the deck's face (the deck model has its own).
             if (!ArenaKit.HasModel("BombBridgeDeck"))
                 foreach (float s in new[] { -1f, 1f })
                     ArenaKit.Box(arenaRoot, "BridgeEdge", At(x, s * (halfDeck - 0.05f), deck - 0.25f), new Vector3(width, 0.5f, 0.12f), Hazard, collider: false);
         }
 
-        // West: two kickers, one each way, and a tyre stack between to aim past.
         void Kickers()
         {
             Ramp(At(-48f, -24f), At(-48f, -15f, 1.6f), 6f, Hazard, "BombKicker");
@@ -456,7 +415,6 @@ namespace CarParty.Modes
                 ArenaKit.Cylinder(arenaRoot, "Tyres", At(-44f, 0f, 0.3f + k * 0.6f), 2.2f, 0.6f, HazardDark, collider: true, art: "BombTyre");
         }
 
-        // A light tower in each corner of the outside lane (looks only: the sky lights the arena).
         void Floodlights()
         {
             foreach (float sx in new[] { -1f, 1f })
@@ -464,7 +422,6 @@ namespace CarParty.Modes
             {
                 var foot = At(sx * 67.5f, sz * 67.5f);
                 ArenaKit.Box(arenaRoot, "LightMast", foot + Vector3.up * 8f, new Vector3(0.7f, 16f, 0.7f), Steel, art: "BombLightMast");
-                // Its lamps (the model's +Z front) facing the middle.
                 var face = Quaternion.LookRotation(new Vector3(-sx, 0f, -sz));
                 var head = ArenaKit.Box(arenaRoot, "LightHead", foot + Vector3.up * 16.5f, new Vector3(4f, 1.6f, 0.6f), new Color(1f, 0.95f, 0.75f), face,
                     collider: false, art: "BombLightHead");
@@ -472,10 +429,8 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The crane's drops (host) =================
-
-        // Every 20-30 s the crane drops a container on an open spot - three seconds' warning, a red ring where - and
-        // there it stays, a new wall to dodge round, until the next drop takes its place. Under it when it lands: thrown.
+        // every 20-30 s a container drops on an open spot (3 s warning, red ring) and stays as a wall until the next
+        // drop; whoever is under it when it lands is thrown
         readonly HazardClock crane = new(new Vector2(20f, 30f));
         static readonly Vector2[] DropSpots =
         {
@@ -505,7 +460,6 @@ namespace CarParty.Modes
         {
             var net = PartyModeNet.Instance;
             if (!net || !MapShown) return;
-            // The trains use the hazard slot the crane's drops would.
             if (Arena == MetroArena)
             {
                 TickMetroHazards();
@@ -519,11 +473,9 @@ namespace CarParty.Modes
             if (net.ServerNow >= landsAt)
             {
                 landsAt = double.MaxValue;
-                // Whoever is under it is thrown clear, from where it hit them.
                 foreach (var p in alive)
                 {
                     if (!p || !p.IsInWorld) continue;
-                    // Any part of its body under the container (a long car's nose too).
                     Vector3 off = Blasts.HullPoint(p, landsOn) - landsOn;
                     off.y = 0f;
                     if (off.magnitude < DropRadius - 1f) Blasts.Strike(p, landsOn, 9f, 6f, 0.4f);
@@ -532,12 +484,11 @@ namespace CarParty.Modes
             if (!crane.Due) return;
             var spots = Arena == ScrapyardArena ? ScrapDropSpots : DropSpots;
             int spot = Random.Range(0, spots.Length - 1);
-            if (spot >= lastSpot && lastSpot >= 0) spot++; // never twice on the same spot
+            if (spot >= lastSpot && lastSpot >= 0) spot++;
             lastSpot = Mathf.Min(spot, spots.Length - 1);
             var local = spots[lastSpot];
             Vector3 at = At(local.x, local.y);
-            // On the outside lane it lands along the lane (a block in it, not a wall across into the yard); elsewhere
-            // any way round.
+            // on the outside lane it lands along the lane, elsewhere any way round
             float yaw = Mathf.Abs(local.x) >= 60f ? 0f : Mathf.Abs(local.y) >= 60f ? 90f : Random.Range(0, 4) * 90f;
             var hazard = crane.Start(new ArenaHazard
             {
@@ -548,7 +499,6 @@ namespace CarParty.Modes
             landsOn = at;
         }
 
-        // The giant bomb's spark, every machine.
         void AnimateStatue()
         {
             if (!statueSpark) return;
@@ -557,10 +507,6 @@ namespace CarParty.Modes
             if (statueGlow) statueGlow.intensity = Mathf.Lerp(2f, 6f, flicker);
         }
 
-        // ================= Bots: the roads round it =================
-
-        // Points on the open ground: round the plaza, along the outside lane, the avenues, the container lanes, in and
-        // out of the sheds, beside and under the bridge. Built once the arena stands.
         public override BotNavGraph Navigation
         {
             get
@@ -577,16 +523,12 @@ namespace CarParty.Modes
                 }
                 foreach (var (x, z) in new[]
                          {
-                             // The outside lane.
                              (65f, 65f), (65f, -65f), (-65f, 65f), (-65f, -65f), (65f, 0f), (-65f, 0f), (0f, 65f), (0f, -65f),
                              (65f, 30f), (65f, -30f), (-65f, 30f), (-65f, -30f), (30f, 65f), (-30f, 65f), (30f, -65f), (-30f, -65f),
-                             // The avenues.
                              (0f, 36f), (-18f, 47f), (18f, 47f), (0f, 59f), (0f, -32f), (-24f, -44f), (24f, -44f), (0f, -58f),
                              (48f, 0f), (37f, 18f), (59f, 18f), (37f, -18f), (59f, -18f), (-36f, 0f), (-56f, 0f), (-54f, 18f), (-34f, -18f),
-                             // The container yards' lanes.
                              (36f, 42f), (58f, 42f), (36f, 50f), (58f, 50f), (47.5f, 46f),
                              (-42f, -36f), (-42f, -58f), (-50f, -36f), (-50f, -58f), (-46f, -47.5f),
-                             // The sheds, inside and at their doors.
                              (-46f, 38f), (-46f, 52f), (-36f, 46f), (-59f, 46f), (-46f, 58f),
                              (46f, -36f), (38f, -46f), (46f, -46f), (59f, -46f), (46f, -58f),
                          })

@@ -4,38 +4,21 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Gece Avı's "Gece Hayvanat Bahçesi": a zoo after closing, an octagon 300 m across with a wall 3 m high and an
-    /// invisible shell above it. A ring path runs round a shallow lake (0.35 m deep, drivable, slowing, with an island
-    /// in the middle), and spokes lead off it to the houses, which are the cover: the keepers' office in the north (the
-    /// hunters' start, its door to the south, as the mode faces them), the aquarium in the east with a tunnel to drive
-    /// through (the one place that glows: a hiding place that gives you away), the aviary in the west, the savanna
-    /// paddocks in the south-west, the sleeping elephants in the north-west, the cages in the north-east, the reptile
-    /// house in the south-east and the locked main gate in the south.
-    /// <para>
-    /// Built alike on every machine (a seeded generator, no networking). All coordinates are (x, z) from the arena's
-    /// middle; the ground's top is at the centre's height. The models and their boxes come from
-    /// ArtSource/Maps/_build/HauntZoo.py (HauntZoo_report.json).
-    /// </para>
-    /// </summary>
+    /// <summary>Night hunt zoo after closing: 300 m octagon with a 3 m wall and invisible shell, a ring path round a shallow drivable lake with an island, spokes to the houses that form the cover. Built alike on every machine (seeded generator); coordinates are (x, z) from the arena middle; models and boxes come from ArtSource/Maps/_build/HauntZoo.py (HauntZoo_report.json).</summary>
     public static class HauntZooArena
     {
         public const string ArenaName = "Gece Hayvanat Bahçesi";
 
-        /// <summary>The wall's inner face stands this far from the middle (on all eight sides).</summary>
         public const float Apothem = 150f;
 
-        /// <summary>
-        /// This map's night, for the mode's <c>SetNight</c>: a cold moonlit blue, clearer than the village's so the glow
-        /// of the aquarium carries. Hunters keep their red-tinted, thinner night.
-        /// </summary>
+        /// <summary>This map's night for SetNight: cold moonlit blue, clearer than the village's so the aquarium glow carries.</summary>
         public static readonly (Color fog, float density, Color ambient, Color hunterFog, float hunterDensity, Color hunterAmbient) Night =
             (new Color(0.12f, 0.16f, 0.24f), 0.021f, new Color(0.065f, 0.08f, 0.115f),
              new Color(0.17f, 0.11f, 0.13f), 0.016f, new Color(0.12f, 0.065f, 0.08f));
 
-        // The ground: the same numbers as HauntZoo.py's height_at / rings; the mesh collider and the model match exactly.
+        // same numbers as HauntZoo.py height_at / rings, so mesh collider and model match
         internal const float Bed = -0.35f, Isle = 1f, WaterLevel = -0.06f;
-        internal const float WaterInner = 10.14f, WaterOuter = 38.3f; // where the water meets the island and the bank
+        internal const float WaterInner = 10.14f, WaterOuter = 38.3f;
         const float GroundApothem = 152f;
         const int Sectors = 64;
         static readonly float[] Rings = { 0f, 7f, 11f, 30f, 40f };
@@ -53,14 +36,12 @@ namespace CarParty.Modes
         static readonly Color ReptileGreen = new(0.35f, 1f, 0.6f);
         static readonly Color LampWarm = new(1f, 0.84f, 0.58f);
 
-        /// <summary>Everything the mode's <c>BuildMap</c> takes from this map.</summary>
         public static void Build(Transform root, Vector3 center, List<Vector3> hiderSpots, List<Vector3> hunterSpots,
             List<Vector3> hidingPlaces, List<Vector3> patrol, List<(Light light, float seed, float level)> lamps)
         {
             new Builder(root, center, hiderSpots, hunterSpots, hidingPlaces, patrol, lamps).Run();
         }
 
-        /// <summary>The ground's height at <paramref name="radius"/> from the middle (the profile of the lake and the island).</summary>
         internal static float HeightAt(float radius)
         {
             if (radius <= 7f) return Isle;
@@ -117,21 +98,17 @@ namespace CarParty.Modes
                 Hedges();
                 Trees();
                 rig.AddMoon(new Vector3(-0.65f, 0.62f, -0.44f), new Color(0.62f, 0.74f, 1f), 0.42f);
-                // Next frame: a box's collider that was taken off (collider: false) goes only at the end of this one.
+                // next frame: a collider taken off a box goes only at the end of this one
                 rig.AfterBuild(Validate);
             }
 
-            // ================= Pieces =================
 
-            /// <summary>A model's box standing at (x, z) on height y, no collider (the plain box where no model has come).</summary>
             GameObject Look(string name, float x, float z, float y, Vector3 size, Color color, string key, float turn = 0f) =>
                 ArenaKit.Box(root, name, At(x, z, y + size.y * 0.5f), size, color, Quaternion.Euler(0f, turn, 0f), false, key);
 
-            /// <summary>A model's box with its box for a collider.</summary>
             GameObject Whole(string name, float x, float z, float y, Vector3 size, Color color, string key, float turn = 0f) =>
                 ArenaKit.Box(root, name, At(x, z, y + size.y * 0.5f), size, color, Quaternion.Euler(0f, turn, 0f), true, key);
 
-            /// <summary>An invisible box that stops cars.</summary>
             void Stop(string name, Vector3 middle, Vector3 size, Quaternion? rotation = null)
             {
                 var go = new GameObject(name);
@@ -140,14 +117,13 @@ namespace CarParty.Modes
                 go.AddComponent<BoxCollider>().size = size;
             }
 
-            /// <summary>A model wider than what stops a car (a lamp's arms, a tree's crown): the model free, a small collider.</summary>
+            /// <summary>Model wider than what stops a car (lamp arms, tree crown): model free, small collider.</summary>
             void Thin(string name, float x, float z, float y, Vector3 look, Vector2 solid, Color color, string key, float turn = 0f)
             {
                 Look(name, x, z, y, look, color, key, turn);
                 Stop(name + "Solid", At(x, z, y + look.y * 0.5f), new Vector3(solid.x, look.y, solid.y), Quaternion.Euler(0f, turn, 0f));
             }
 
-            /// <summary>A flat see-through pane of light (or of glass), held out of any model's face by the caller.</summary>
             void Pane(string name, Vector3 middle, Vector3 size, Material material)
             {
                 var go = ArenaKit.Box(root, name, middle, size, Color.white, collider: false);
@@ -170,17 +146,15 @@ namespace CarParty.Modes
                 return light;
             }
 
-            /// <summary>Letters read by someone looking along <paramref name="view"/> (bright in the dark, as neon).</summary>
             void Letters(string name, Vector3 at, Vector3 view, string text, float size, Color color) =>
                 ArenaKit.Label(root, name, at, Quaternion.LookRotation(view), text, size, color);
 
-            /// <summary>A board on a post beside a way in, for someone looking along <paramref name="view"/>.</summary>
             void Sign(float x, float z, Vector3 view, string text)
             {
                 var rotation = Quaternion.LookRotation(view);
                 ArenaKit.Box(root, "SignPost", At(x, z, 1.5f), new Vector3(0.18f, 3f, 0.18f), Iron, rotation);
                 ArenaKit.Box(root, "SignBoard", At(x, z, 3.2f), new Vector3(5.2f, 1.1f, 0.12f), Wood, rotation, false);
-                // A letter is about 0.62 em wide and an em 6.4 x the size: long names come smaller, to stay on the board.
+                // letter ~0.62 em wide, em is 6.4 x the size: long names come smaller to fit the board
                 float size = Mathf.Min(0.13f, 4.8f / (0.62f * text.Length * 6.4f));
                 Letters("SignText", At(x, z, 3.2f) - view.normalized * 0.09f, view, text, size, new Color(0.96f, 0.9f, 0.7f));
                 keepRound.Add((new Vector2(x, z), 4f));
@@ -217,11 +191,10 @@ namespace CarParty.Modes
                 keepRound.Add((new Vector2(x, z), 5f));
             }
 
-            // ================= The ground, the lake =================
 
             void Ground()
             {
-                // The model shows it; a mesh of the same profile carries the cars (a box could not hold a lake).
+                // the model shows it; a mesh of the same profile carries the cars (a box cannot hold a lake)
                 var look = ArenaKit.Box(root, "Ground", At(0f, 0f, -0.25f), new Vector3(304f, 2.5f, 304f), Lawn, collider: false, art: "HauntZooGround");
                 if (!ArenaKit.HasModel("HauntZooGround"))
                 {
@@ -235,12 +208,11 @@ namespace CarParty.Modes
                 surface.AddComponent<MeshCollider>().sharedMesh = mesh;
                 rig.Own(mesh);
 
-                // The water, opaque: a car stands in it to its hubs. Its surface is 6 cm under the bank's lip.
+                // water is opaque: a car stands in it to its hubs; surface 6 cm under the bank's lip
                 Vector3 lakeSize = new(77.2f, 1.815f, 77.2f);
                 Look("Lake", 0f, 0f, WaterLevel - 0.01f, lakeSize, WaterColour, "HauntZooLake");
-                keepRound.Add((Vector2.zero, 68f)); // the lake and the ring path: no random piece here
+                keepRound.Add((Vector2.zero, 68f));
 
-                // The island: a willow to hide under, flamingos asleep in the shallows.
                 Thin("Willow", 0f, 0f, Isle - 0.01f, new Vector3(10.18f, 9f, 10.18f), new Vector2(1.3f, 1.3f), Leaf, "HauntZooWillow");
                 Hide(4.2f, -3.8f);
                 Hide(-4.4f, 3.4f);
@@ -252,7 +224,6 @@ namespace CarParty.Modes
                     rig.AddSway(go.transform, 1.6f, R(0f, 6f));
                 }
 
-                // The patrol: round the ring path, then past each house (spokes and fronts).
                 for (int i = 0; i < 12; i++)
                 {
                     float a = i * 30f * Mathf.Deg2Rad;
@@ -279,11 +250,11 @@ namespace CarParty.Modes
                     for (int r = 0; r < rings - 1; r++)
                     {
                         int inner0 = r + s * rings, outer0 = r + 1 + s * rings, inner1 = r + (s + 1) * rings, outer1 = r + 1 + (s + 1) * rings;
-                        // Wound so the faces look up (the rings go round from x towards z).
+                        // wound so faces look up (rings go from x towards z)
                         triangles.Add(inner0);
                         triangles.Add(outer1);
                         triangles.Add(outer0);
-                        if (r == 0) continue; // the first ring is a fan
+                        if (r == 0) continue;
                         triangles.Add(inner0);
                         triangles.Add(inner1);
                         triangles.Add(outer1);
@@ -310,14 +281,13 @@ namespace CarParty.Modes
                     var along = Quaternion.Euler(0f, k * 45f + 90f, 0f);
                     ArenaKit.Box(root, "ZooWall", center + normal * (Apothem + 0.6f) + Vector3.up * 1.5f, new Vector3(1.2f, 3f, 125.25f),
                         Brick, along, art: "HauntZooWall");
-                    // The shell over it, out of sight in the fog.
                     Stop("ZooShell", center + normal * (Apothem + 1.2f) + Vector3.up * 20f, new Vector3(2.4f, 40f, 128f), along);
                 }
             }
 
             void Spots()
             {
-                // Hiders round the edge, in an order that spreads the first few (the mode gives them out by index).
+                // hiders round the edge, ordered to spread the first few (the mode gives them out by index)
                 foreach (var (x, z) in new[]
                          {
                              (124.7f, 51.7f), (-124.7f, -51.7f), (-51.7f, 124.7f), (51.7f, -124.7f),
@@ -331,7 +301,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // ================= North: the keepers' office (the hunters' start) =================
 
             void Office()
             {
@@ -346,7 +315,7 @@ namespace CarParty.Modes
                 KeepOut(-13f, z0 - 10f, 13f, z0 + 10f);
                 KeepOut(-9f, 66f, 9f, z0);
 
-                // The mode faces hunters south, out of the door. Four spots, a car's length between the rows.
+                // the mode faces hunters south; four spots, a car's length between rows
                 foreach (var (x, z) in new[] { (-4.5f, -3f), (4.5f, -3f), (-4.5f, 3f), (4.5f, 3f) })
                     hunterSpots.Add(At(x0 + x, z0 + z));
 
@@ -362,7 +331,6 @@ namespace CarParty.Modes
                 patrol.Add(At(0f, z0 - 14f));
             }
 
-            // ================= East: the aquarium, a glowing tunnel to drive through =================
 
             void Aquarium()
             {
@@ -374,15 +342,14 @@ namespace CarParty.Modes
                 KeepOut(x0 - 17f, -12f, x0 + 17f, 12f);
                 KeepOut(64f, -7f, 148f, 7f);
 
-                // The tunnel's glass: each side, and overhead (a shark above you). All of it stands clear of the model's
-                // faces: the sides 6 cm behind the tunnel's edge, the ceiling 6 cm under the lintels.
+                // tunnel glass stands clear of model faces: sides 6 cm behind the tunnel's edge, ceiling 6 cm under the lintels
                 var glass = ArenaKit.Fade(new Color(0.28f, 0.62f, 0.95f, 0.2f));
                 rig.Own(glass);
                 foreach (float s in new[] { -1f, 1f })
                     Pane("TunnelGlass", At(x0, s * 4.56f, 2.6f), new Vector3(28.3f, 5.2f, 0.03f), glass);
                 Pane("TunnelGlassOver", At(x0, 0f, 5.14f), new Vector3(28.3f, 0.03f, 9f), glass);
 
-                // The windows on the two long faces: 8 cm out of the plates, between the pilasters.
+                // windows on the long faces, 8 cm out of the plates, between pilasters
                 var pane = ArenaKit.Glow(new Color(AquariumBlue.r, AquariumBlue.g, AquariumBlue.b, 0.85f), 1.2f);
                 rig.Own(pane);
                 rig.AddPulsing(pane, AquariumBlue, 1.2f, 0.85f);
@@ -390,7 +357,7 @@ namespace CarParty.Modes
                     for (int k = 0; k < 6; k++)
                         Pane("AquariumWindow", At(x0 - 14.2f + (k + 0.5f) * 4.8f, s * 9.8f, 3.9f), new Vector3(3.9f, 5.2f, 0.03f), pane);
 
-                // The blue light, inside and spilling out of both ends and both faces: the glow gives a car away.
+                // blue light inside and spilling out: the glow gives a car away
                 foreach (var (x, z, y, range, intensity) in new[]
                          {
                              (-8f, 0f, 4.4f, 15f, 11f), (8f, 0f, 4.4f, 15f, 11f),
@@ -399,7 +366,6 @@ namespace CarParty.Modes
                          })
                     rig.AddPulsing(PointLight(At(x0 + x, z, y), AquariumBlue, range, intensity), intensity);
 
-                // Fish in both side tanks, a shark over the tunnel, up and down.
                 foreach (float s in new[] { -1f, 1f })
                     for (int i = 0; i < 8; i++)
                     {
@@ -409,7 +375,7 @@ namespace CarParty.Modes
                 var shark = Look("Shark", x0, 0f, 0f, new Vector3(6f, 2f, 2.8f), new Color(0.44f, 0.52f, 0.59f), "HauntZooShark");
                 rig.AddSwimmer(shark.transform, At(x0, 0f, 6.42f), 10.5f, 0.16f, 0f, 0.3f);
 
-                Hide(x0, 2.2f);                 // in the tunnel, in the light
+                Hide(x0, 2.2f);
                 Hide(x0 + 6f, 16.5f);
                 Hide(x0 - 6f, -16.5f);
                 Hide(x0 + 20f, -4f);
@@ -417,7 +383,6 @@ namespace CarParty.Modes
                 patrol.Add(At(x0 + 22f, 0f));
             }
 
-            // ================= West: the aviary =================
 
             void Aviary()
             {
@@ -425,7 +390,7 @@ namespace CarParty.Modes
                 const int segments = 24;
                 const float radius = 11.85f;
                 Look("Aviary", x0, 0f, 0f, new Vector3(24.16f, 16f, 24.16f), Iron, "HauntZooAviary");
-                // The wall of the cage: 24 straight stops but the eight at the two doors (east and west).
+                // cage wall: 24 straight stops but the eight at the two doors
                 float chord = 2f * radius * Mathf.Tan(Mathf.PI / segments) + 0.3f;
                 for (int i = 0; i < segments; i++)
                 {
@@ -438,7 +403,6 @@ namespace CarParty.Modes
                 KeepOut(x0 - 15f, -15f, x0 + 15f, 15f);
                 KeepOut(-92f, -7f, -66f, 7f);
 
-                // White birds circling in the dome.
                 for (int i = 0; i < 7; i++)
                 {
                     var go = Look("Bird", x0, 0f, 0f, new Vector3(1f, 0.55f, 1.6f), Color.white, "HauntZooBird");
@@ -453,7 +417,6 @@ namespace CarParty.Modes
                 patrol.Add(At(x0 - 22f, 0f));
             }
 
-            // ================= South-east: the reptile house =================
 
             void Reptiles()
             {
@@ -467,7 +430,7 @@ namespace CarParty.Modes
                 foreach (float s in new[] { -1f, 1f })
                     PointLight(At(x0, z0 + s * 9.5f, 3.2f), ReptileGreen, 13f, 5f);
 
-                // Crocodiles asleep on the lawn: low, but they stop a car.
+                // low, but they stop a car
                 foreach (var (x, z, turn) in new[] { (57f, -84f, 35f), (97f, -64f, 200f), (95f, -84f, 120f) })
                 {
                     Whole("Croc", x, z, -0.01f, new Vector3(5.5f, 0.8f, 1.66f), new Color(0.3f, 0.35f, 0.23f), "HauntZooCroc", turn);
@@ -478,11 +441,9 @@ namespace CarParty.Modes
                 patrol.Add(At(x0, z0 + 12f));
             }
 
-            // ================= North-east: the cages =================
 
             void Cages()
             {
-                // An L of cages, their barred fronts to the lake.
                 foreach (var (x, z, turn, key) in new[]
                          {
                              (60f, 92f, 180f, "HauntZooCage"), (72f, 92f, 180f, "HauntZooCageBear"), (84f, 92f, 180f, "HauntZooCage"),
@@ -500,11 +461,10 @@ namespace CarParty.Modes
                 patrol.Add(At(72f, 72f));
             }
 
-            // ================= North-west: the sleeping elephants =================
 
             void Elephants()
             {
-                // The paddock (x -98 .. -66, z 66 .. 98): a way in on each of two sides and at the far end.
+                // paddock (x -98 .. -66, z 66 .. 98): a way in on two sides and at the far end
                 Vector2 nw = new(-98f, 98f), ne = new(-66f, 98f), se = new(-66f, 66f), sw = new(-98f, 66f);
                 Fence(sw, new Vector2(-88f, 66f));
                 Fence(new Vector2(-76f, 66f), se);
@@ -527,11 +487,10 @@ namespace CarParty.Modes
                 patrol.Add(At(-82f, 62f));
             }
 
-            // ================= South-west: the savanna =================
 
             void Savanna()
             {
-                // Two paddocks (a five-sided fence and a divider), each with its own gaps; dry earth underfoot.
+                // two paddocks (five-sided fence and a divider), each with its own gaps
                 Vector2 a = new(-70f, -66f), b = new(-118f, -66f), c = new(-118f, -90f), d = new(-90f, -118f), e = new(-70f, -118f);
                 Fence(a, new Vector2(-74f, -66f));
                 Fence(new Vector2(-86f, -66f), new Vector2(-100f, -66f));
@@ -541,7 +500,6 @@ namespace CarParty.Modes
                 Fence(d, e);
                 Fence(e, new Vector2(-70f, -98f));
                 Fence(new Vector2(-70f, -86f), a);
-                // The divider, with a gap in the middle.
                 Fence(new Vector2(-94f, -66f), new Vector2(-94f, -84f));
                 Fence(new Vector2(-94f, -96f), new Vector2(-94f, -114f));
                 KeepOut(-120f, -120f, -68f, -64f);
@@ -563,7 +521,6 @@ namespace CarParty.Modes
                 patrol.Add(At(-80f, -60f));
             }
 
-            // ================= South: the main gate, locked =================
 
             void MainGate()
             {
@@ -581,7 +538,6 @@ namespace CarParty.Modes
                 patrol.Add(At(0f, -90f));
             }
 
-            // ================= On the way round =================
 
             void Kiosks()
             {
@@ -596,7 +552,6 @@ namespace CarParty.Modes
                     Pane("KioskWindow", At(x, z, 1.8f) + rotation * Vector3.forward * 1.66f, new Vector3(3f, 1.2f, 0.03f), lit);
                     keepRound.Add((new Vector2(x, z), 5f));
                     PointLight(At(x, z, 1.8f) + rotation * Vector3.forward * 3f, LampWarm, 9f, 2.2f);
-                    // Behind it, from the ring.
                     Vector2 behind = new Vector2(x, z).normalized * (new Vector2(x, z).magnitude + 6f);
                     Hide(behind.x, behind.y);
                 }
@@ -614,7 +569,7 @@ namespace CarParty.Modes
                     var light = PointLight(At(x, z, 4.3f), LampWarm, 15f, 2.6f);
                     lamps.Add((light, seed++ * 3.1f, 2.6f));
                 }
-                // The outer edge of the ring every 22.5 degrees, off the spokes (at each 45); the inner edge every 45.
+                // outer ring edge every 22.5 deg off the spokes (at each 45), inner edge every 45
                 for (int k = 0; k < 16; k++) Post(67.5f, 11.25f + k * 22.5f);
                 for (int k = 0; k < 8; k++) Post(50.5f, 22.5f + k * 45f);
             }
@@ -637,7 +592,6 @@ namespace CarParty.Modes
             void Trees()
             {
                 Vector3 look = new(4.87f, 7.5f, 4.7f);
-                // A loose ring of them on the lawn between the bank and the path.
                 for (int k = 0; k < 14; k++)
                 {
                     float a = (k * 360f / 14f + 12f + R(-6f, 6f)) * Mathf.Deg2Rad, r = R(43.5f, 48f);
@@ -647,7 +601,6 @@ namespace CarParty.Modes
                 for (int i = 0; i < 400 && placed < 84; i++)
                 {
                     float x = R(-145f, 145f), z = R(-145f, 145f);
-                    // Inside the octagon, a little clear of the wall.
                     if (Mathf.Abs(x) + Mathf.Abs(z) > 202f) continue;
                     if (!Clear(x, z, 3.5f)) continue;
                     Thin("ZooTree", x, z, -0.01f, look, new Vector2(0.8f, 0.8f), Leaf, "HauntZooTree", R(0f, 360f));
@@ -656,9 +609,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // ================= A check for the logs =================
 
-            /// <summary>Every place a car is sent to stands on the ground and clear of what stops cars.</summary>
             void Validate()
             {
                 if (!root) return;
@@ -666,14 +617,14 @@ namespace CarParty.Modes
                 int bad = 0;
                 void Check(string what, Vector3 p, Vector3 half)
                 {
-                    // (The cars already standing on their starts don't count as ground.)
+                    // cars already on their starts don't count as ground
                     bool ground = false;
                     foreach (var hit in Physics.RaycastAll(p + Vector3.up * 3f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore))
                         if (!hit.collider.attachedRigidbody && Mathf.Abs(hit.point.y - p.y) < 0.6f) ground = true;
                     Vector3 middle = p + Vector3.up * (half.y + 0.45f);
                     bool free = true;
                     foreach (var other in Physics.OverlapBox(middle, half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
-                        if (!other.attachedRigidbody) free = false; // cars already standing there don't count
+                        if (!other.attachedRigidbody) free = false;
                     if (ground && free) return;
                     bad++;
                     Debug.LogWarning($"[CarParty] {ArenaName}: {what} at {p - center} is {(ground ? "blocked" : "off the ground")}.");

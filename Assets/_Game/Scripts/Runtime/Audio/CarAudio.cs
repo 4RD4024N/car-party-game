@@ -6,18 +6,11 @@ using UnityEngine.Serialization;
 
 namespace CarParty.Audio
 {
-    /// <summary>
-    /// Engine (<see cref="EngineSynth"/>, driven by the gearbox's revs and the load on it), layered tyre noise
-    /// (<see cref="TireSoundMixer"/>); the boost is heard as the engine's turbo. The engine's character, rev range and loudness follow the car
-    /// model (CarTuning). The tyres are
-    /// heard from the tyre model where the car is simulated; a proxy has no tyre model, so there they're estimated
-    /// from how the car is seen to move (its body sliding sideways, braking or pulling away harder than grip allows).
-    /// </summary>
+    /// <summary>Engine and tyre sounds of one car; a proxy's tyres are estimated from how it moves</summary>
     [RequireComponent(typeof(CarController))]
     public class CarAudio : MonoBehaviour
     {
         [SerializeField] float engineVolume = 0.35f;
-        /// <summary>The engine's share of its volume with the exhaust shut.</summary>
         const float MuffledEngine = 0.08f;
         [FormerlySerializedAs("skidVolume")]
         [SerializeField] float tireVolume = 0.35f;
@@ -29,52 +22,41 @@ namespace CarParty.Audio
         float lastYaw, trailingSpeed;
         float engineLoudness = 1f;
         float load;
-        // Held on the limiter: the voice pretends to shift up and climb again (see UpdateEngine).
+        // while held on the limiter the voice fakes shifting up and climbing again (UpdateEngine)
         bool pretending;
         float pretendRevs, pretendShift;
         const float PretendDrop = 0.62f, PretendTop = 0.96f, PretendClimb = 0.075f, PretendShiftTime = 0.3f;
-        // This machine's volume for this car: all cars, times this player's own (GameSettings), looked up now and then.
         float volumeScale = 1f, volumeCheck, settingsScale = 1f;
         NetworkPlayer player;
 
-        /// <summary>The car's sounds' share of full volume on this machine (the horn uses it too).</summary>
         public float VolumeScale => volumeScale;
 
-        // ---- Ducking (Impact.ImpactAudio): engines and tyres dip for a crash so it stands out ----
         static float duckDepth, duckStart = -10f, duckLength = 0.25f;
 
-        /// <summary>
-        /// Every car's engine and tyres on this machine dip by <paramref name="depth"/> (0..1) and come back over
-        /// <paramref name="seconds"/>: a big crash of this machine's player heard over its own engine.
-        /// </summary>
+        /// <summary>Dips every car's engine and tyres by depth (0..1), back over seconds, so a crash stands out</summary>
         public static void Duck(float depth, float seconds)
         {
             if (!float.IsFinite(depth) || !(seconds > 0f)) return;
-            if (depth < 1f - DuckFactor) return; // a deeper dip is still on
+            if (depth < 1f - DuckFactor) return;
             duckDepth = Mathf.Clamp01(depth);
             duckLength = seconds;
             duckStart = Time.unscaledTime;
         }
 
-        /// <summary>What the ducking leaves of the cars' volume now (1: none).</summary>
         public static float DuckFactor
         {
             get
             {
                 float t = (Time.unscaledTime - duckStart) / duckLength;
                 if (t < 0f || t >= 1f) return 1f;
-                // Down at once, back up smoothly.
                 return 1f - duckDepth * (1f - t * t);
             }
         }
 
-        // Revs and load held from outside (the dyno), instead of the gearbox's, until this time.
+        // dyno holds revs and load until this time
         float heldRevs, heldLoad, heldUntil = -1f;
 
-        /// <summary>
-        /// Sound these revs (0 idle .. 1 redline) and this load instead of the gearbox's - a car revving on the spot,
-        /// run up on the dyno's rollers. Holds for a moment: call it every frame, stop and the gearbox has it again.
-        /// </summary>
+        /// <summary>Sounds these revs (0..1) and load instead of the gearbox's; call every frame, it holds 0.25 s</summary>
         public void HoldEngine(float revs01, float load01)
         {
             heldRevs = Mathf.Clamp01(revs01);
@@ -89,12 +71,11 @@ namespace CarParty.Audio
             engineObject.transform.SetParent(transform, false);
             engineSource = engineObject.AddComponent<AudioSource>();
             SoundBank.Configure3D(engineSource);
-            // Engines fall off like real sound (half as loud at twice the distance), not in a straight line to 90 m:
-            // with eight cars on the grid, the linear fall-off kept every one of them about as loud as your own.
+            // logarithmic: linear fall-off kept eight cars on the grid as loud as your own
             engineSource.rolloffMode = AudioRolloffMode.Logarithmic;
             engineSource.maxDistance = 150f;
             engine = engineObject.AddComponent<EngineSynth>();
-            // After the synth, so it filters the engine's note: far engines lose their top and sit behind yours.
+            // after the synth, so far engines lose their top and sit behind yours
             distanceFilter = engineObject.AddComponent<AudioLowPassFilter>();
             distanceFilter.cutoffFrequency = 22000f;
             tires = new TireSoundMixer(transform);
@@ -106,7 +87,6 @@ namespace CarParty.Audio
 
         void Start()
         {
-            // From the centre of mass back to the rear axle, for the proxy's estimate of the tail sliding out.
             float rear = 0f;
             int count = 0;
             foreach (var wheel in car.Wheels)
@@ -118,12 +98,9 @@ namespace CarParty.Audio
             if (count > 0) rearAxleOffset = Mathf.Max(0.5f, transform.InverseTransformPoint(car.Body.worldCenterOfMass).z - rear / count);
         }
 
-        /// <summary>The tyre noise (levels for tests and tuning).</summary>
         public TireSoundMixer Tires => tires;
-        /// <summary>The ground's own noise under the tyres: gravel, grass, a kerb (levels for tests and tuning).</summary>
         public SurfaceRollMixer Roll => roll;
         SurfaceRollMixer roll;
-        /// <summary>The engine voice.</summary>
         public EngineSynth Engine => engine;
 
         void OnDestroy()
@@ -131,16 +108,12 @@ namespace CarParty.Audio
             if (car) car.TuningChanged -= ApplyTuning;
         }
 
-        // ================= The mix of all the engines (this machine) =================
-
-        // The car the camera follows is heard up front; the others make room for it. Only the few closest others are
-        // heard in full, and the more of them there are close by, the more each one is turned down, so a pack reads as
-        // a crowd behind your engine, not a wall of notes in it.
-        const float FocusMinDistance = 14f;   // the followed car: full out to past the chase camera
-        const float OtherMinDistance = 4f;    // the others: half as loud at 8 m, a quarter at 16 m...
-        const float OtherShare = 0.7f;        // the others' level beside the followed car's
-        const int AudibleOthers = 4;          // more others than this: the furthest fade out
-        const float NearFilter = 15f, FarFilter = 70f, FarCutoff = 1400f; // far engines muffled (m, m, Hz)
+        // the followed car is heard up front; only the closest few others are heard, each quieter the more there are
+        const float FocusMinDistance = 14f;
+        const float OtherMinDistance = 4f;
+        const float OtherShare = 0.7f;
+        const int AudibleOthers = 4;
+        const float NearFilter = 15f, FarFilter = 70f, FarCutoff = 1400f;
 
         static readonly System.Collections.Generic.List<CarAudio> Everyone = new();
         static readonly System.Collections.Generic.List<CarAudio> Ranked = new();
@@ -156,7 +129,6 @@ namespace CarParty.Audio
         void OnEnable() => Everyone.Add(this);
         void OnDisable() => Everyone.Remove(this);
 
-        // Once a frame, for every car: is it the one followed, and how far down the others' ranking is it.
         static void Mix()
         {
             if (mixedFrame == Time.frameCount) return;
@@ -179,7 +151,6 @@ namespace CarParty.Audio
                 if (!a.focused && a.car.IsInWorld) Ranked.Add(a);
             }
             Ranked.Sort((x, y) => (x.transform.position - ear).sqrMagnitude.CompareTo((y.transform.position - ear).sqrMagnitude));
-            // A crowd: each heard other a little quieter the more of them there are (four: each at 70%).
             int heard = Mathf.Min(Ranked.Count, AudibleOthers);
             float crowd = 1f / (1f + 0.15f * Mathf.Max(0, heard - 1));
             for (int i = 0; i < Ranked.Count; i++) Ranked[i].mixTarget = i < AudibleOthers ? OtherShare * crowd : 0f;
@@ -187,8 +158,6 @@ namespace CarParty.Audio
                 if (a && a.focused) a.mixTarget = 1f;
         }
 
-        // This car's share of the mix (eased, so a car dropping out of the closest few fades rather than cuts), and the
-        // distance filter.
         float EngineMix(float dt)
         {
             Mix();
@@ -196,7 +165,7 @@ namespace CarParty.Audio
             engineSource.minDistance = focused ? FocusMinDistance : OtherMinDistance;
             float distance = listener ? Vector3.Distance(listener.position, transform.position) : 0f;
             float far = focused ? 0f : Mathf.InverseLerp(NearFilter, FarFilter, distance);
-            // Down in equal steps of pitch (octaves), not of Hz.
+            // equal steps of pitch, not Hz
             distanceFilter.cutoffFrequency = 22000f * Mathf.Pow(FarCutoff / 22000f, far);
             return mixLevel;
         }
@@ -206,7 +175,6 @@ namespace CarParty.Audio
             var tuning = car.Tuning;
             if (tuning == null) return;
             engineLoudness = tuning.engineVolume;
-            // A model revving higher (or lower) than its engine type's usual pitch revs that much further.
             engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound), tuning.engineDepth);
         }
 
@@ -261,8 +229,7 @@ namespace CarParty.Audio
             var gearbox = car.Gearbox;
             float throttle = car.Throttle;
             float speed = car.ForwardSpeed;
-            // The engine works when it pulls the car (forward or in reverse), not when the pedal is the brake,
-            // and not while the clutch is out: a shift is heard as the note going slack as the revs drop.
+            // the engine works when pulling the car, goes slack while the clutch is out in a shift
             bool braking = throttle * speed < 0f && Mathf.Abs(speed) > 1f;
             float pull = braking ? 0f : Mathf.Abs(throttle);
             if (car.IsBoosting) pull = 1f;
@@ -270,9 +237,7 @@ namespace CarParty.Audio
             if (car.HasTireFeedback && !car.UsesDriftHandling && !braking && !car.IsBoosting) pull = car.EngineLoad;
             float drive = gearbox.DriveFactor;
 
-            // Bouncing off the limiter in the last gear is a drone nobody wants to hear for long. The car stays held
-            // there (no more speed), but the voice pretends: it shifts up, the revs drop and climb slowly again, and at
-            // the top it shifts once more - like a gearbox that never runs out of gears.
+            // drone on the limiter in top gear: the car stays held, the voice fakes shift up, drop and slow climb
             if (car.EngineLimiting && !car.BurnoutBraking && speed > 5f && gearbox.Gear == gearbox.GearCount
                 && pull > 0.5f && GameSettings.Limiter == LimiterSound.EndlessShift)
             {
@@ -286,30 +251,29 @@ namespace CarParty.Audio
                 {
                     pretendShift -= dt;
                     pretendRevs = Mathf.MoveTowards(pretendRevs, PretendDrop, dt * 2.5f);
-                    drive = 0f; // the clutch is out, as in a real shift
+                    drive = 0f;
                 }
                 else
                 {
                     pretendRevs += dt * PretendClimb;
-                    drive = 1f; // the real limiter's cuts are not heard
+                    drive = 1f;
                     if (pretendRevs >= PretendTop) pretendShift = PretendShiftTime;
                 }
                 revs = pretendRevs;
             }
             else if (pretending)
             {
-                // Off the limiter: glide back to the real revs.
                 pretendRevs = Mathf.MoveTowards(pretendRevs, revs, dt * 1.5f);
                 revs = pretendRevs;
                 if (Mathf.Abs(pretendRevs - Mathf.InverseLerp(SimEngine.Idle, 1f, car.EngineRpm)) < 0.01f) pretending = false;
             }
 
             load = Mathf.MoveTowards(load, pull * drive, dt * 6f);
-            // The limiter's own stutter, for those who chose to hear it.
+            // opt-in limiter stutter
             engine.Limiter = car.EngineLimiting && GameSettings.Limiter == LimiterSound.Limiter;
             engine.Boosting = car.IsBoosting;
 
-            // A shut exhaust (the night hunt's Alt): the engine a murmur, on every machine alike.
+            // night hunt's Alt shuts the exhaust
             float muffle = car.IsMuffled ? MuffledEngine : 1f;
             engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f * volumeScale * muffle * mix);
         }
@@ -335,7 +299,6 @@ namespace CarParty.Audio
 
             if (car.HasTireFeedback)
             {
-                // The tyre model: the wheel working hardest past its grip is the one heard, from where it is.
                 float slip = 0f, rubSpeed = 0f, load = 1f, loudest = -1f;
                 int sliding = 0;
                 Vector3 where = Vector3.zero;
@@ -364,7 +327,7 @@ namespace CarParty.Audio
                 return;
             }
 
-            // A proxy: estimated from its movement. The rear axle's sideways slide (the body's, plus the turn's).
+            // proxy: estimate from movement, the rear axle's sideways slide
             Vector3 v = car.Velocity;
             float forward = Vector3.Dot(v, transform.forward);
             float side = Vector3.Dot(v, transform.right) - yawRate * rearAxleOffset;
@@ -372,7 +335,7 @@ namespace CarParty.Audio
             float slipAngle = Mathf.Atan2(Mathf.Abs(side), Mathf.Max(Mathf.Abs(forward), 2f)) * Mathf.Rad2Deg;
             float lateralSlip = slipAngle / peakSlipAngle;
 
-            // Braking or pulling away near the grip: the speed followed 0.25 s behind (a proxy's comes in steps).
+            // speed trails 0.25 s behind since a proxy's comes in steps
             trailingSpeed = Mathf.Lerp(trailingSpeed, forward, 1f - Mathf.Exp(-dt / 0.25f));
             float longAccel = Mathf.Abs(forward - trailingSpeed) / 0.25f;
             float grip = (car.Sim != null ? car.Sim.Profile.tireFriction : 1.15f) * 9.81f;
@@ -381,7 +344,6 @@ namespace CarParty.Audio
             float estimate = Mathf.Max(lateralSlip, longSlip);
             float rub = Mathf.Abs(side) + (longSlip > 0f ? 1.5f : 0f);
             int wheelsSliding = estimate > 1f ? Mathf.Clamp(car.GroundedWheelCount / 2, 1, 4) : 0;
-            // Each wheel's ground, at the estimated slip; the squeal by the grounds the wheels are on.
             float squeal = 0f;
             int onGround = 0;
             foreach (var wheel in car.Wheels)

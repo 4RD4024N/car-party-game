@@ -15,7 +15,7 @@ def raw_pts():
     return out
 
 def zprofile(s, sa, L):
-    d = (s - sa + L / 2) % L - L / 2          # signed distance to the bridge crossing along strand A
+    d = (s - sa + L / 2) % L - L / 2
     ramp = 125.0; flat = 14.0
     ad = abs(d)
     if ad <= flat: return BRIDGE_Z
@@ -32,7 +32,7 @@ def make_track():
     sa, sb = float(ss[i]), float(ss[j])
     if sa > sb: sa, sb = sb, sa
     L = t0.L
-    # strand A = the first one met after the start (start point is on strand B side); choose the one nearer to s=0 along path
+    # strand A: the first one met after the start (start is on strand B's side)
     zc = [(k * 6.0 / L, zprofile(k * 6.0, sa, L)) for k in range(int(L // 6.0))]
     tr = TrackXY(pts, zc, [(0, W)], bank_max=12.0, bank_gain=0.0, bank_zones=[], zsig=14.0)
     # hump (jump) on the first straight after the start, hump length 28 m, height 1.0

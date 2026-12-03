@@ -6,39 +6,19 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Deniz Feneri Kayası (Taç Kapma, Map_Hill_04): the sea's own twist and the island's small life.
-    /// <list type="bullet">
-    /// <item>Every <see cref="Period"/> seconds a <b>wave</b> rises out of the sea on one long side of the islet (a
-    /// warning of <see cref="Warn"/> s), washes across the low rock shelves and runs off the other side, pushing every car
-    /// it catches on the shelves toward the sea - but not up on the ring's plateau (cars more than
-    /// <see cref="pushTop"/> above the shelves) - the next one from the other side.</item>
-    /// <item>It carries two <b>mooring buoys</b> rolling just ahead of it along their lanes over the shelves (the
-    /// map's boulders): kinematic balls that shove what they meet; between waves they bob offshore.</item>
-    /// <item>The lighthouse's lamp turns, two flocks of gulls circle, a sailboat rocks offshore.</item>
-    /// </list>
-    /// Everything comes from the server's clock (as <see cref="Rotator"/> does), so every machine sees the same wave at
-    /// the same moment without anything synced; each machine pushes the cars it simulates. Waves and buoys run only while
-    /// a round is being played, and only waves that began after the round did (none half way across at the start).
-    /// <para>
-    /// The mode's own random gust and boulder are this wave and these buoys here: <see cref="OwnsArenaHazards"/> tells
-    /// it so while this map is up.
-    /// </para>
-    /// </summary>
+    /// <summary>Lighthouse hill map: a periodic wave and buoys push cars on the shelves, run from the server clock</summary>
     public class HillLighthouseTide : MonoBehaviour
     {
-        /// <summary>Seconds from one wave to the next.</summary>
         public const float Period = 18f;
-        /// <summary>Seconds the wave shows rising out at sea before it starts across.</summary>
         public const float Warn = 2f;
-        const float SweepSpeed = 10f;      // m/s across the islet
-        const float SinkTime = 1.2f;       // s it takes to die away beyond the far side
-        const float Push = 15f;            // m/s² on a car in the wash
-        const float WashBehind = 6.5f;     // m behind the front that still pushes
-        const float WashAhead = 0.8f;      // m ahead of the front (its curl) that pushes
+        const float SweepSpeed = 10f;
+        const float SinkTime = 1.2f;
+        const float Push = 15f;
+        const float WashBehind = 6.5f;
+        const float WashAhead = 0.8f;
         const float BuoyRadius = 1.25f;
-        const float BuoyLead = 1.8f;       // m the buoys roll ahead of the front
-        const float BuoyRest = 3f;         // m beyond the sweep the buoys bob between waves
+        const float BuoyLead = 1.8f;
+        const float BuoyRest = 3f;
 
         [Header("The islet (world space)")]
         [SerializeField] Vector3 centre;
@@ -72,16 +52,9 @@ namespace CarParty.Modes
 
         static HillLighthouseTide live;
 
-        /// <summary>This map is up: the King of the Hill's own gust and boulder stay off (the wave and buoys are them).</summary>
         public static bool OwnsArenaHazards => live && live.isActiveAndEnabled;
 
-        /// <summary>
-        /// Bots: where to drive to get to <paramref name="goal"/> on the plateau from <paramref name="from"/> on the
-        /// shelves. Round to the beach end's causeway (+along): the lighthouse stands right behind the other one's foot,
-        /// no room to turn in; past the plateau's corners, then out on the beach into a funnel opening from the causeway's
-        /// foot, where a car turns round and heads for the foot's line. A car already on either causeway goes on up it.
-        /// False: no islet up, already up, not going up (drive at the goal as it is).
-        /// </summary>
+        /// <summary>Bots: where to drive to reach the plateau goal from the shelves; false: drive at the goal as is</summary>
         public static bool Route(Vector3 from, Vector3 goal, out Vector3 target, out float speed)
         {
             target = goal;
@@ -93,7 +66,7 @@ namespace CarParty.Modes
             float far = Mathf.Abs(l), wide = Mathf.Abs(x), sign = x >= 0f ? 1f : -1f;
             Vector3 At(float along, float across, float up) => t.centre + t.along * along + t.across * across + Vector3.up * up;
 
-            // On a causeway: up its middle and well over the top - it wants its speed for the slope.
+            // wants its speed for the slope
             if (far >= t.rampTop - 1f && far <= t.rampFoot + 0.5f && wide < t.rampHalfWidth)
             {
                 if (d.y > 1.6f && far < t.rampTop + 1f) return false;
@@ -101,9 +74,8 @@ namespace CarParty.Modes
                 speed = 13f;
                 return true;
             }
-            if (d.y > 1.6f) return false; // up on the plateau
+            if (d.y > 1.6f) return false;
 
-            // In the funnel: to the middle of the foot (close by, on over it).
             if (l > t.rampFoot && wide <= (l - t.rampFoot) * 1.6f + 1f)
             {
                 speed = 8f;
@@ -112,16 +84,14 @@ namespace CarParty.Modes
                     : At(t.rampFoot - 2.5f, 0f, 0.5f);
                 return true;
             }
-            // Beside the near causeway: out along the shelf to the funnel's wide part (between the boulders and the
-            // lifebuoy stands), slowing for the turn back.
+            // out along the shelf to the funnel's wide part, slowing for the turn back
             if (l > t.rampTop + 1f)
             {
                 speed = l > t.rampFoot - 2f ? 8f : 14f;
                 target = At(t.rampFoot + 5.5f, sign * Mathf.Clamp(wide * 0.75f, t.rampHalfWidth + 2f, 7f), 0f);
                 return true;
             }
-            // Short of the far corner of the plateau: wide of it; then along its long side. These points lie well ahead,
-            // none inside the circle the car turns in (it would only dither round it).
+            // points lie well ahead, none inside the car's turning circle (it would dither)
             target = l < -(t.rampTop + 1f)
                 ? At(-8.5f, sign * 11.5f, 0f)
                 : At(15f, sign * 9.5f, 0f);
@@ -137,7 +107,6 @@ namespace CarParty.Modes
         double playingSince = double.MaxValue;
         long soundedCycle = long.MinValue;
 
-        /// <summary>Editor: the islet's frame and its moving parts (PrototypeBuilder.HillLighthouse).</summary>
         public void Configure(Vector3 centre, Vector3 along, Vector3 across, float halfLength, float sweep, float seaLevel,
             Transform wave, Transform[] buoys, float[] buoyLanes, Vector2[] laneShelves, Transform lamp, Transform[] gulls, Transform boat)
         {
@@ -223,11 +192,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The wave's timetable =================
-
-        /// <summary>Where the wave is at <paramref name="now"/>: its cycle, which way it runs (+1 toward
-        /// <see cref="across"/>), its front (m across, in its own direction: -sweep at the start, +sweep at the end), how
-        /// high it stands (0..1), whether it is on (a round going since before it began) and whether it is washing.</summary>
         struct Phase
         {
             public long cycle;
@@ -268,8 +232,6 @@ namespace CarParty.Modes
             if (!Playing) playingSince = double.MaxValue;
             else if (playingSince == double.MaxValue) playingSince = now;
         }
-
-        // ================= Every frame: the looks =================
 
         void Update()
         {
@@ -315,10 +277,8 @@ namespace CarParty.Modes
             }
         }
 
-        // 1 well over the shelves, 0 out at sea (by the islet's half width at its middle).
+        // 1 well over the shelves, 0 out at sea
         float OverShelf(float acrossAbs) => 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(sweep - 9f, sweep - 4f, acrossAbs));
-
-        // ================= Every physics step: the buoys and the push =================
 
         void FixedUpdate()
         {
@@ -336,7 +296,6 @@ namespace CarParty.Modes
                 if (d.y > pushTop) continue;
                 float behind = phase.front - Vector3.Dot(d, across) * phase.sign;
                 if (behind < -WashAhead || behind > WashBehind) continue;
-                // Hardest at the front, easing off behind it.
                 float strength = Mathf.Lerp(1f, 0.45f, Mathf.Clamp01(behind / WashBehind));
                 car.Body.AddForce(push * strength, ForceMode.Acceleration);
             }
@@ -351,21 +310,19 @@ namespace CarParty.Modes
                 float lane = i < buoyLanes.Length ? buoyLanes[i] : 0f;
                 var shelf = i < laneShelves.Length ? laneShelves[i] : new Vector2(-sweep + 9f, sweep - 9f);
 
-                // Its place across, in the wave's own direction this cycle; offshore on the far side when off (where
-                // the next wave starts), so it never jumps across the islet.
+                // offshore on the far side when off, so it never jumps across the islet
                 float a;
                 float sign = phase.sign;
                 if (!phase.on)
                 {
-                    sign = -phase.sign;          // the next cycle's direction
+                    sign = -phase.sign;
                     a = -(sweep + BuoyRest);
                 }
                 else if (phase.t < Warn) a = Mathf.Lerp(-(sweep + BuoyRest), -sweep + BuoyLead, Mathf.SmoothStep(0f, 1f, phase.t / Warn));
                 else if (phase.washing) a = phase.front + BuoyLead;
                 else a = Mathf.Lerp(sweep + BuoyLead, sweep + BuoyRest, 1f - phase.rise);
 
-                float x = a * sign; // across, world sense
-                // On the shelf: rolling on it; at sea: half afloat, bobbing; eased over the lip (the wave lifts it).
+                float x = a * sign;
                 float onShelf = Mathf.Min(Mathf.InverseLerp(shelf.x - 1.5f, shelf.x + 0.5f, x), Mathf.InverseLerp(shelf.y + 1.5f, shelf.y - 0.5f, x));
                 onShelf = Mathf.SmoothStep(0f, 1f, onShelf);
                 float bob = 0.12f * Mathf.Sin(clock * 1.3f + i * 2.1f) * (1f - onShelf);
@@ -379,7 +336,7 @@ namespace CarParty.Modes
                 var body = i < buoyBodies.Length ? buoyBodies[i] : null;
                 if (body)
                 {
-                    // A long way off (a round starting or ending mid-wave): put there, not swept through what is between.
+                    // far off (round starting or ending mid-wave): put there, not swept through
                     if ((body.position - target).sqrMagnitude > 9f)
                     {
                         body.position = target;

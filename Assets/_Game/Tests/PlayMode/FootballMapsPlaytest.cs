@@ -18,12 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Football on each of its pitches (every scene in the mode's map list), played by four bots for most of a minute:
-    /// the pitch asked for is the one loaded, its balls are in play, and stills of it go to Recordings/FootballMaps (or
-    /// FOOTBALL_OUT), with what the log complained about in errors.txt; then a ball is dropped in each goal mouth (it must
-    /// score) and, where the map limits the goal depth, behind a goal (it must not). Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Four bots play each pitch; stills go to Recordings/FootballMaps (or FOOTBALL_OUT), log errors to errors.txt. A ball dropped in each goal mouth must score, behind a depth-limited goal must not. Explicit only.</summary>
     [Explicit, Category("Playtest")]
     public class FootballMapsPlaytest
     {
@@ -99,7 +94,6 @@ namespace CarParty.Tests
                         Render(Camera.main, $"{scene}_play{shot}");
                         Debug.Log($"[FootballMaps] {scene} t{shot}: ball at {field.InverseTransformPoint(ball.position)}; {football.Status}");
                     }
-                    // The goal mouths: a ball dropped just past each line must score; behind a goal with a depth limit, not.
                     string goalChecks = string.Empty;
                     if (gm.State == GameState.Playing)
                     {
@@ -108,7 +102,7 @@ namespace CarParty.Tests
                         if (depth > 0f) { probes.Add(("behind blue", line + depth + 2.5f, false)); probes.Add(("behind red", -line - depth - 2.5f, false)); }
                         foreach (var (tag, x, scores) in probes)
                         {
-                            yield return PlayFor(4.5f); // past any kick-off wait
+                            yield return PlayFor(4.5f);
                             int now = (int)redField.GetValue(football) + (int)blueField.GetValue(football);
                             if (now > lastSum) botGoals += now - lastSum;
                             int before = (int)redField.GetValue(football) + (int)blueField.GetValue(football);

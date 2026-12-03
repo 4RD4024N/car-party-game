@@ -1,12 +1,6 @@
-# Car Party - party mini-game arena visual parts (24 single meshes on the city palette).
-# Run (headless, from anywhere):
-#   blender --background --factory-startup --python ArtSource/Party/_build/build_party.py
-# Output:
-#   ArtSource/Party/Party.blend                 source (all parts laid out in a row)
-#   Assets/_Game/Art/Resources/Party/<Key>.fbx            one FBX per part, pivot at origin
-#   ArtSource/Renders/party_<Key>.png           preview renders
-#   ArtSource/Party/_build/party_report.json    measured bbox / tris / manifold / UV / FBX readback
-# Visual meshes only: no colliders, cameras, lights or armatures. Fully procedural, re-running gives the same result.
+# party mini-game arena visual parts (24 single meshes on the city palette)
+# blender --background --factory-startup --python ArtSource/Party/_build/build_party.py
+# writes Party.blend, one FBX per part, preview renders and party_report.json
 import sys, os, math, json
 import bpy, bmesh
 from mathutils import Vector
@@ -48,7 +42,6 @@ class C:
 
 TEAM = {"Red": ("#E63C32", "#A82A22"), "Blue": ("#2878F0", "#1C56AA")}
 
-# ------------------------------------------------------------------ geometry helpers
 
 def ring4(hx, z, hy=None):
     hy = hx if hy is None else hy
@@ -125,11 +118,11 @@ def _k(p):
 XY = (lambda u, v, w: (u, v, w), lambda a, b, c: (a, b, c))
 
 
-def FRONT(f):   # draw on a plane facing -Y at y=f, readable from -Y; w grows towards -Y
+def FRONT(f):   # plane at y=f facing -Y, w grows towards -Y
     return (lambda u, v, w: (u, f - w, v), lambda a, b, c: (a, -c, b))
 
 
-def BACK(f):    # draw on a plane facing +Y at y=f, readable from +Y (u mirrored)
+def BACK(f):    # plane at y=f facing +Y, u mirrored
     return (lambda u, v, w: (-u, f + w, v), lambda a, b, c: (-a, c, b))
 
 
@@ -159,8 +152,7 @@ def slab(mb, parts, zs, mapping, side, bot=None):
 
 
 def slab_steps(mb, parts, w0, mapping, side, bot):
-    """Like slab() but each part (pts, top_color, tag, top_w) has its own top level: one closed solid where a
-    higher part meets a lower neighbour gets a step wall from the neighbour's top to its own (no overlapping shells)."""
+    """Like slab() but each part (pts, top_color, tag, top_w) has its own top level; steps get a wall."""
     M, Mv = mapping
     parts = [(p if _area(p) > 0 else list(reversed(p)), c, t, h) for p, c, t, h in parts]
     owner = {}
@@ -243,8 +235,6 @@ def text_cells(glyphs, cw, ch, vtop):
         u += (len(g[0]) + 1) * cw
     return cells
 
-
-# ------------------------------------------------------------------ parts
 
 def b_SpleefCell():
     mb = MB()
@@ -381,8 +371,8 @@ def b_CtfBase(team):
 def b_Flag(team):
     col, dark = TEAM[team]
     mb = MB()
-    lathe(mb, [(0.6, 0.0, C.DGRAY), (0.6, 0.03, C.DGRAY), (0.55, 0.05, None)], 16, C.DGRAY, C.DGRAY)   # base disk
-    lathe(mb, [(0.075, 0.02, C.WHITE), (0.075, 4.0, None)], 8, C.WHITE, C.WHITE)                       # pole
+    lathe(mb, [(0.6, 0.0, C.DGRAY), (0.6, 0.03, C.DGRAY), (0.55, 0.05, None)], 16, C.DGRAY, C.DGRAY)
+    lathe(mb, [(0.075, 0.02, C.WHITE), (0.075, 4.0, None)], 8, C.WHITE, C.WHITE)
     R, zc = 0.11, 4.09
     angs = [-67.5, -22.5, 22.5, 67.5]
     lathe(mb, [(R * math.cos(math.radians(a)), zc + R * math.sin(math.radians(a)), C.GOLD) for a in angs], 8, C.GOLD, C.GOLD)
@@ -459,10 +449,7 @@ def b_DynoScreen():
         if i == 1 and j == 8:
             return (C.NAVY, "s")
         return (C.BLK, "s")
-    # zfix: panel and bezel frame are one closed solid. The frame used to be a second slab (w 0.05..0.10) that
-    # overlapped the panel (w -0.1..0.06) by 1 cm, so 1 cm strips of their outer walls were coplanar. Now the
-    # border cells of the panel grid are simply extruded to the frame's front (w=0.10, HUB) and a 4 cm step wall
-    # drops to the screen face (w=0.06) - same look, no hidden doubled faces.
+    # zfix: panel and bezel are one closed solid (frame used to overlap the panel with coplanar walls)
     def g(i, j, x, y):
         if i in (0, 2) or j in (0, len(zs) - 2):
             return (C.HUB, "f", 0.10)
@@ -598,22 +585,20 @@ def strut_3d(mb, p0, p1, r, n, col, cap=True):
 
 def b_DynoTruss():
     mb = MB()
-    # Bolted end connector frames setting exact outer bounds: 4.6 x 1.2 x 1.1
+    # bounds 4.6 x 1.2 x 1.1
     for sx in (-1, 1):
         x0, x1 = (-2.30, -2.18) if sx < 0 else (2.18, 2.30)
         for sy in (-1, 1):
             for sz in (-1, 1):
                 yc, zc = sy * 0.48, sz * 0.43
                 mb.box(x0, x1, yc - 0.12, yc + 0.12, zc - 0.12, zc + 0.12, C.YEL)
-        # zfix: plates inset 3 mm from the blocks' x faces (they ran through the blocks with coplanar x faces)
+        # zfix: plates inset 3 mm, they had coplanar faces with the blocks
         mb.box(x0 + 0.003, x1 - 0.003, -0.50, 0.50, 0.34, 0.46, C.STEEL_D)
         mb.box(x0 + 0.003, x1 - 0.003, -0.50, 0.50, -0.46, -0.34, C.STEEL_D)
-    # 4 octagonal main tubular chords along X
     for sy in (-1, 1):
         for sz in (-1, 1):
             yc, zc = sy * 0.48, sz * 0.43
             cyl_axis(mb, "X", [(0.075, -2.16, C.STEEL), (0.075, 2.16, None)], 8, C.STEEL_D, C.STEEL_D, yc, zc, 22.5)
-    # Intermediate node collars + vertical/horizontal struts
     nodes_x = (-1.62, -0.54, 0.54, 1.62)
     for x in nodes_x:
         for sy in (-1, 1):
@@ -623,7 +608,6 @@ def b_DynoTruss():
         for sz in (-1, 1):
             zc = sz * 0.43
             mb.box(x - 0.06, x + 0.06, -0.37, 0.37, zc - 0.06, zc + 0.06, C.STEEL_D)
-    # True 3D diagonal Warren X-bracing on front, back, and top truss planes
     span_pairs = ((-2.10, -1.68), (-1.56, -0.60), (-0.48, 0.48), (0.60, 1.56), (1.68, 2.10))
     for idx, (xa, xb) in enumerate(span_pairs):
         za, zb = (-0.30, 0.30) if idx % 2 == 0 else (0.30, -0.30)
@@ -632,19 +616,15 @@ def b_DynoTruss():
             strut_3d(mb, (xa, yc, za), (xb, yc, zb), 0.036, 6, C.STEEL)
         ya, yb = (-0.36, 0.36) if idx % 2 == 0 else (0.36, -0.36)
         strut_3d(mb, (xa, ya, 0.43), (xb, yb, 0.43), 0.034, 6, C.STEEL_D)
-    # Segmented cyan & gold LED light bar along the front lower chord
     for i in range(6):
         lx0 = -1.95 + i * 0.66
         lx1 = lx0 + 0.54
-        # zfix: back face 5 mm in front of the vertical struts' faces (y=-0.42), so they don't coincide
+        # zfix: back face 5 mm in front of the struts (y=-0.42) to avoid coincident faces
         mb.box(lx0, lx1, -0.58, -0.425, -0.28, -0.15, C.LED if i % 2 == 0 else C.LIGHT)
-    # 4 underslung cylindrical stage Par-Can spotlights with cooling fins & barn-door shutters
     for xc in (-1.62, -0.54, 0.54, 1.62):
-        # Yoke mounting bracket
         mb.box(xc - 0.16, xc + 0.16, -0.14, 0.14, -0.31, -0.22, C.DGRAY)
         for sx in (-1, 1):
             mb.box(xc + sx * 0.15 - 0.02, xc + sx * 0.15 + 0.02, -0.08, 0.08, -0.44, -0.23, C.DGRAY)
-        # Stepped cylindrical lamp housing + glowing Fresnel lens
         prof = [
             (0.14, -0.53, C.BLK),
             (0.22, -0.50, C.BLK),
@@ -653,8 +633,7 @@ def b_DynoTruss():
             (0.18, -0.24, None),
         ]
         cyl_axis(mb, "Z", prof, 10, C.LIGHT, C.BLK, xc, 0.0)
-        # 4 barn-door light shutter flaps around the spotlight rim
-        # zfix: flap tops at -0.495 (not -0.49): the +/-y flaps touched the bottom of the lower cross strut back to back
+        # zfix: flap tops at -0.495, the +/-y flaps touched the lower cross strut
         for s in (-1, 1):
             mb.box(xc + s * 0.21 - 0.02, xc + s * 0.21 + 0.02, -0.14, 0.14, -0.55, -0.495, C.BLK)
             mb.box(xc - 0.14, xc + 0.14, s * 0.21 - 0.02, s * 0.21 + 0.02, -0.55, -0.495, C.BLK)
@@ -663,70 +642,54 @@ def b_DynoTruss():
 
 def b_DynoCabinet():
     mb = MB()
-    # Heavy steel base frame & caster pads setting exact X/Y/bottom-Z bounds: 1.4 x 4.8 x 2.6
+    # bounds 1.4 x 4.8 x 2.6
     mb.box(-0.70, 0.70, -2.40, 2.40, -1.30, -1.16, C.DGRAY, top=C.BLK)
-    # 4 heavy-duty cylindrical caster wheels under the base
     for yc in (-2.05, -0.70, 0.65, 2.00):
         cyl_axis(mb, "X", [(0.08, -0.62, C.BLK), (0.08, -0.48, None)], 8, C.STEEL, C.STEEL, yc, -1.21)
         cyl_axis(mb, "X", [(0.08, 0.48, C.BLK), (0.08, 0.62, None)], 8, C.STEEL, C.STEEL, yc, -1.21)
-    # Main red powder-coated mechanic tool cabinet body
     mb.box(-0.64, 0.64, -2.32, 0.96, -1.15, 0.06, C.RED, top=TEAM["Red"][1])
-    # Brushed steel corner bumper guards
     for sx in (-1, 1):
         for yc in (-2.30, 0.94):
             x0, x1 = (0.65, 0.69) if sx > 0 else (-0.69, -0.65)
             mb.box(x0, x1, yc - 0.06, yc + 0.06, -1.14, 0.05, C.STEEL_D)
-    # 3 columns x 4 graduated tool drawers with chrome pull handles & gold lock cylinders on both sides
     drawer_z = ((-1.08, -0.78), (-0.74, -0.50), (-0.46, -0.24), (-0.20, 0.01))
     for sx in (-1, 1):
-        # zfix: inner face at |x|=0.655 (not 0.65) so the outer drawers don't share a plane with the corner bumpers
+        # zfix: inner face at |x|=0.655 so drawers don't share a plane with the corner bumpers
         dx0, dx1 = (0.655, 0.68) if sx > 0 else (-0.68, -0.655)
         hx0, hx1 = (0.69, 0.70) if sx > 0 else (-0.70, -0.69)
         for yc in (-1.78, -0.68, 0.42):
             for z0, z1 in drawer_z:
                 mb.box(dx0, dx1, yc - 0.48, yc + 0.48, z0, z1, TEAM["Red"][1])
                 mb.box(hx0, hx1, yc - 0.38, yc + 0.38, z1 - 0.07, z1 - 0.02, C.OFFWHITE)
-            # Top drawer key lock
             mb.box(hx0, hx1, yc + 0.40, yc + 0.45, -0.09, -0.04, C.GOLD)
-    # Stainless steel workbench counter top
     mb.box(-0.70, 0.70, -2.36, 1.04, 0.07, 0.19, C.STEEL, top=C.OFFWHITE)
-    # 3D Bench Vise + Open Diagnostic Laptop on the front end of the workbench (y in [-2.32, -1.55])
     mb.box(-0.62, -0.22, -2.26, -1.86, 0.20, 0.34, C.NAVY, top=C.STEEL)
     mb.box(-0.58, -0.26, -2.24, -2.12, 0.35, 0.48, C.STEEL)
     mb.box(-0.58, -0.26, -1.98, -1.86, 0.35, 0.48, C.STEEL)
     cyl_axis(mb, "Y", [(0.035, -2.34, C.OFFWHITE), (0.035, -1.80, None)], 8, C.GOLD, C.GOLD, -0.42, 0.28)
-    # Open Diagnostic Laptop on the counter (right side)
     mb.box(0.18, 0.58, -2.24, -1.72, 0.20, 0.24, C.BLK, top=C.STEEL_D)
     mb.box(0.18, 0.23, -2.22, -1.74, 0.25, 0.56, C.BLK)
     mb.box(0.24, 0.26, -2.18, -1.78, 0.28, 0.52, C.LED)
-    # Upper Dyno Telemetry Console Hutch (y in [-1.50, 0.92])
     mb.box(-0.48, 0.48, -1.50, 0.92, 0.20, 1.14, C.DGRAY, top=C.BLK)
-    # Overhanging sloped sun-visor canopy hood on top of the telemetry console
     mb.box(-0.62, 0.62, -1.56, 0.98, 1.15, 1.22, C.BLK, top=C.DGRAY)
-    # Twin cylindrical warning strobe beacons on top of the canopy (reaches exact top Z = 1.30)
     for yc, bcol in ((-1.10, C.ORANGE), (0.50, C.YEL)):
         cyl_axis(mb, "Z", [(0.16, 1.23, C.DGRAY), (0.14, 1.25, bcol), (0.11, 1.30, None)], 10, C.DGRAY, C.LIGHT, 0.0, yc)
-    # Dual recessed telemetry screens + 3D live horsepower bar graphs + E-stop button on both -X and +X faces
     for sx in (-1, 1):
         bx0, bx1 = (0.49, 0.53) if sx > 0 else (-0.53, -0.49)
         gx0, gx1 = (0.54, 0.57) if sx > 0 else (-0.57, -0.54)
-        # Left screen: Navy oscilloscope with 6 3D telemetry bars
         mb.box(bx0, bx1, -1.40, -0.34, 0.38, 1.06, C.NAVY)
         bar_cols = (C.LED, C.LED, C.EXIT, C.YEL, C.ORANGE, C.RED)
         bar_h = (0.52, 0.62, 0.74, 0.86, 0.96, 1.02)
         for bi in range(6):
             by0 = -1.32 + bi * 0.155
             mb.box(gx0, gx1, by0, by0 + 0.11, 0.42, bar_h[bi], bar_cols[bi])
-        # Right screen: Cyan dyno curve monitor + status LEDs
         mb.box(bx0, bx1, -0.22, 0.82, 0.38, 1.06, C.SCREEN)
         mb.box(gx0, gx1, -0.14, 0.74, 0.68, 0.75, C.LED)
         mb.box(gx0, gx1, -0.14, 0.42, 0.82, 0.96, C.YEL)
         mb.box(gx0, gx1, 0.48, 0.74, 0.82, 0.96, C.RED)
-        # Lower control shelf with red E-Stop mushroom button & rotary knobs
         mb.box(bx0, gx1, -1.40, 0.82, 0.22, 0.33, C.STEEL_D)
         for ky, kcol in ((-1.20, C.RED), (-0.85, C.YEL), (-0.50, C.EXIT), (0.20, C.OFFWHITE), (0.55, C.OFFWHITE)):
             mb.box(gx0, gx1, ky - 0.06, ky + 0.06, 0.34, 0.36, kcol)
-    # Rear Deck (y in [1.06, 2.38]): Twin 12-sided cylindrical Nitro/Air Tanks + Ribbed 55-Gallon Fuel Barrel
     for xc, tcol in ((-0.36, C.ORANGE), (0.36, C.YEL)):
         t_prof = [
             (0.22, -1.14, C.DGRAY),
@@ -739,13 +702,10 @@ def b_DynoCabinet():
             (0.04, 1.12, None),
         ]
         cyl_axis(mb, "Z", t_prof, 12, C.DGRAY, C.GOLD, xc, 1.44)
-        # Round pressure gauge on each bottle
         gx_s = -0.26 if xc < 0 else 0.26
         gx_e = -0.32 if xc < 0 else 0.32
         cyl_axis(mb, "X", [(0.07, min(gx_s, gx_e), C.WHITE), (0.07, max(gx_s, gx_e), None)], 8, C.WHITE, C.WHITE, 1.44, 0.94)
-    # Steel clamping strap across both tanks
     mb.box(-0.62, 0.62, 1.18, 1.70, 0.12, 0.22, C.STEEL_D)
-    # 12-sided ribbed 55-gallon Motorsport Racing Fuel Drum at the back (y = 2.04)
     drum_prof = [
         (0.32, -1.14, C.RED),
         (0.32, -0.86, C.YEL),
@@ -764,9 +724,8 @@ def b_DynoCabinet():
 
 def b_DynoRamp():
     mb = MB()
-    # Bevelled trapezoid pit curbs, tubular steel guide rails, and sloped wheel chocks: 4.0 x 6.6 x 0.28
+    # bounds 4.0 x 6.6 x 0.28
     for sx in (-1, 1):
-        # 5 alternating Yellow / Black bevelled trapezoid hazard curbs along Y: [-3.30, 3.30]
         lo_x = [-2.00, -1.96] if sx < 0 else [1.62, 1.66]
         hi_x = [-1.62, -1.66] if sx < 0 else [2.00, 1.96]
         for i in range(5):
@@ -775,17 +734,14 @@ def b_DynoRamp():
             col = C.YEL if i % 2 == 0 else C.BLK
             top_col = C.YEL if i % 2 == 0 else C.DGRAY
             prism(mb, [-0.14, 0.08], lo_x, hi_x, [col], [col], [col], top_col, C.DGRAY, "Y", y0, y1)
-            # Anchor bolt heads on top of curb
             bx = -1.81 if sx < 0 else 1.81
             for by in (y0 + 0.30, y1 - 0.30):
                 mb.box(bx - 0.05, bx + 0.05, by - 0.05, by + 0.05, 0.09, 0.13, C.STEEL)
-        # Raised 8-sided tubular steel inner guide rail + 6 stanchion brackets
         rx = -1.51 if sx < 0 else 1.51
         cyl_axis(mb, "Y", [(0.06, -3.20, C.STEEL), (0.06, 3.20, None)], 8, C.OFFWHITE, C.OFFWHITE, rx, 0.08, 0.0)
         for sy_i in range(6):
             by = -2.90 + sy_i * 1.16
             mb.box(rx - 0.07, rx + 0.07, by - 0.08, by + 0.08, -0.14, 0.01, C.STEEL_D)
-        # Sloped wedge wheel chocks + red tie-down anchor blocks at front & rear
         px0, px1 = (-1.40, -1.16) if sx < 0 else (1.16, 1.40)
         for sy in (-1, 1):
             yc = sy * 2.85
@@ -796,26 +752,22 @@ def b_DynoRamp():
 
 def b_DynoSideWall():
     mb = MB()
-    # Full-height repair shop side wall with H-beams, roll-up doors, torsion springs, fire extinguishers & pegboards: 1.2 x 32.0 x 14.0
+    # bounds 1.2 x 32.0 x 14.0
     mb.box(-0.36, 0.36, -16.0, 16.0, -7.0, 7.0, C.WALL, top=C.COPING)
     for sx in (-1, 1):
         fl_x0, fl_x1 = (0.48, 0.60) if sx > 0 else (-0.60, -0.48)
         wb_x0, wb_x1 = (0.38, 0.47) if sx > 0 else (-0.47, -0.38)
         det_x0, det_x1 = (0.38, 0.48) if sx > 0 else (-0.48, -0.38)
         pr_x0, pr_x1 = (0.50, 0.58) if sx > 0 else (-0.58, -0.50)
-        # 5 flanged steel H-beam columns + yellow base plates
         for yc in (-15.75, -7.88, 0.0, 7.88, 15.75):
             mb.box(wb_x0, wb_x1, yc - 0.12, yc + 0.12, -7.0, 7.0, C.BLK)
             mb.box(fl_x0, fl_x1, yc - 0.25, yc + 0.25, -7.0, 7.0, C.STEEL_D)
             mb.box(pr_x0, pr_x1, yc - 0.24, yc + 0.24, -6.98, -6.30, C.YEL)
-        # 4 workshop wall bays between the columns
         for idx, yc in enumerate((-11.82, -3.94, 3.94, 11.82)):
-            # Lower dark concrete wainscot & double yellow/orange safety dado stripes
             mb.box(det_x0, det_x1, yc - 3.45, yc + 3.45, -6.95, -4.85, C.DGRAY)
             mb.box(det_x0, det_x1, yc - 3.45, yc + 3.45, -4.80, -4.52, C.YEL)
             mb.box(det_x0, det_x1, yc - 3.45, yc + 3.45, -4.48, -4.32, C.ORANGE)
             if idx in (0, 3):
-                # Roll-up steel service door: vertical tracks, overhead torsion-spring cylinder, and 7 slats with window lites
                 for dy in (-2.92, 2.92):
                     mb.box(pr_x0, pr_x1, yc + dy - 0.10, yc + dy + 0.10, -4.25, 1.60, C.STEEL_D)
                 cyl_axis(mb, "Y", [(0.11, yc - 2.95, C.ORANGE), (0.11, yc + 2.95, None)], 10, C.STEEL_D, C.STEEL_D, sx * 0.48, 1.82)
@@ -827,20 +779,15 @@ def b_DynoSideWall():
                         for wy in (-1.65, 0.0, 1.65):
                             mb.box(pr_x0, pr_x1, yc + wy - 0.55, yc + wy + 0.55, z0 + 0.12, z0 + 0.60, C.LED)
             else:
-                # Mechanic pegboard bay: dark framed red pegboard, 3D wrench rack, air hose reel, breaker box & fire extinguisher
                 mb.box(det_x0, det_x1, yc - 2.55, yc + 1.45, -3.85, 0.75, C.RED)
                 mb.box(pr_x0, pr_x1, yc - 2.65, yc + 1.55, 0.80, 1.12, C.YEL)
-                # 6 graduated chrome wrenches & tool silhouettes on the pegboard
                 for wi in range(6):
                     wy = yc - 2.20 + wi * 0.52
                     wh = 0.35 + wi * 0.12
                     mb.box(pr_x0, pr_x1, wy - 0.08, wy + 0.08, -1.60, -1.60 + wh, C.OFFWHITE)
-                # Wall-mounted round compressed-air hose reel on the pegboard
                 cyl_axis(mb, "X", [(0.42, pr_x0, C.YEL), (0.42, pr_x1, None)], 10, C.RED, C.RED, yc + 0.90, -2.50)
-                # Orange electrical breaker box + fire extinguisher
                 mb.box(pr_x0, pr_x1, yc + 1.80, yc + 2.55, -2.60, -1.20, C.ORANGE)
                 mb.box(pr_x0, pr_x1, yc + 2.65, yc + 3.20, -3.80, -3.10, C.RED)
-            # Upper clerestory multi-pane industrial windows with steel mullions & transoms
             mb.box(det_x0, det_x1, yc - 3.30, yc + 3.30, 2.35, 2.68, C.STEEL_D)
             mb.box(det_x0, det_x1, yc - 3.30, yc + 3.30, 5.55, 5.82, C.STEEL_D)
             for dy in (-2.15, 0.0, 2.15):
@@ -851,22 +798,18 @@ def b_DynoSideWall():
 
 def b_DynoRoof():
     mb = MB()
-    # Industrial garage ceiling with flanged I-beam rafters, spiral HVAC ducts, diagonal braces & twin-tube LED fixtures: 44.0 x 32.0 x 1.2
+    # bounds 44.0 x 32.0 x 1.2
     mb.box(-22.0, 22.0, -16.0, 16.0, 0.22, 0.60, C.WALL_B)
-    # 5 heavy flanged transverse steel rafters
     for yc in (-15.70, -7.85, 0.0, 7.85, 15.70):
         mb.box(-22.0, 22.0, yc - 0.16, yc + 0.16, -0.50, 0.18, C.STEEL_D)
         mb.box(-22.0, 22.0, yc - 0.30, yc + 0.30, -0.60, -0.51, C.STEEL)
     for yc in (-11.78, -3.92, 3.92, 11.78):
-        # Twin 10-sided cylindrical spiral galvanized HVAC ventilation ducts + diffuser collars
         for xc in (-13.5, 13.5):
             cyl_axis(mb, "Y", [(0.34, yc - 3.55, C.STEEL), (0.34, yc + 3.55, None)], 10, C.STEEL_D, C.STEEL_D, xc, -0.18)
             for dy in (-2.0, 0.0, 2.0):
                 mb.box(xc - 0.42, xc + 0.42, yc + dy - 0.18, yc + dy + 0.18, -0.58, -0.54, C.YEL)
-        # Diagonal tubular roof wind-bracing struts
         for xc in (-18.0, -6.0, 6.0, 18.0):
             strut_3d(mb, (xc - 2.8, yc - 3.3, 0.02), (xc + 2.8, yc + 3.3, 0.02), 0.08, 6, C.STEEL_D)
-        # 5 industrial twin-tube LED shop-light troffer hoods per bay
         for xc in (-18.5, -8.5, 0.0, 8.5, 18.5):
             mb.box(xc - 2.30, xc + 2.30, yc - 0.85, yc + 0.85, -0.18, 0.16, C.DGRAY)
             for ty in (-0.36, 0.36):
@@ -876,38 +819,29 @@ def b_DynoRoof():
 
 def b_DynoServiceBay():
     mb = MB()
-    # High-detail 2-post hydraulic car lift + round 12-sided racing slick tire rack + oil drum: 2.2 x 5.6 x 3.8
+    # bounds 2.2 x 5.6 x 3.8
     mb.box(-1.10, 1.10, -2.80, 2.80, -1.90, -1.78, C.DGRAY, top=C.WALKWAY)
-    # Yellow/black safety toe-guards along platform edges
     for sx in (-1, 1):
         x0, x1 = (-1.08, -0.96) if sx < 0 else (0.96, 1.08)
         mb.box(x0, x1, -2.74, 2.74, -1.77, -1.71, C.YEL)
-    # 2-Post Asymmetric Hydraulic Car Lift (yc in (-2.00, 0.50))
     for yc in (-2.00, 0.50):
-        # Heavy bolted base plate + gussets
         mb.box(-0.56, 0.56, yc - 0.38, yc + 0.38, -1.77, -1.62, C.YEL)
-        # Flanged H-beam lift column (outer navy channels + inner steel guide + chrome hydraulic piston cylinder)
         mb.box(-0.30, 0.30, yc - 0.26, yc - 0.14, -1.60, 1.66, C.NAVY)
         mb.box(-0.30, 0.30, yc + 0.14, yc + 0.26, -1.60, 1.66, C.NAVY)
         mb.box(-0.14, 0.14, yc - 0.12, yc + 0.12, -1.60, 1.66, C.BLK)
         cyl_axis(mb, "Z", [(0.07, -1.58, C.STEEL), (0.05, 0.20, C.OFFWHITE), (0.05, 1.62, None)], 8, C.STEEL_D, C.STEEL_D, 0.0, yc)
-        # Yellow hydraulic carriage + 2 angled telescoping swing-arms with round rubber lift pads
         mb.box(-0.38, 0.38, yc - 0.32, yc + 0.32, -1.22, -0.68, C.YEL)
         for sx in (-1, 1):
             for dy_arm in (-0.50, 0.50):
                 p_start = (sx * 0.42, yc + dy_arm * 0.35, -1.08)
                 p_end = (sx * 0.90, yc + dy_arm, -1.08)
                 strut_3d(mb, p_start, p_end, 0.065, 6, C.YEL)
-                # Round rubber screw-pad adapter at the tip of each swing-arm
                 cyl_axis(mb, "Z", [(0.11, -1.16, C.GOLD), (0.13, -1.00, C.BLK), (0.13, -0.94, None)], 10, C.GOLD, C.BLK, sx * 0.94, yc + dy_arm)
-    # Side-mounted electric-hydraulic power unit & reservoir on the front lift column (y = -2.48)
     cyl_axis(mb, "Z", [(0.13, -0.55, C.RED), (0.13, 0.18, None)], 10, C.DGRAY, C.BLK, 0.0, -2.48)
     mb.box(-0.14, 0.14, -2.58, -2.38, 0.20, 0.82, C.OFFWHITE, top=C.BLK)
-    # Overhead equalizer cable bridge + end pulley housings (reaches exact top Z = 1.90)
     mb.box(-0.34, 0.34, -2.42, 0.86, 1.68, 1.90, C.YEL, top=C.ORANGE)
     for yc in (-2.00, 0.50):
         strut_3d(mb, (0.0, yc - (0.35 if yc > 0 else -0.35), 1.20), (0.0, yc - (0.85 if yc > 0 else -0.85), 1.64), 0.055, 6, C.STEEL_D)
-    # 2-Tier Tubular Steel Racing Slick Tire Rack (y in [1.08, 2.72]) with 6 Round 12-Sided Racing Tires!
     for yc in (1.12, 2.68):
         for sx in (-1, 1):
             ux = sx * 0.44
@@ -916,7 +850,6 @@ def b_DynoServiceBay():
     for zc in (-1.18, -0.02):
         for sx in (-1, 1):
             mb.box(sx * 0.38 - 0.05, sx * 0.38 + 0.05, 1.20, 2.60, zc - 0.05, zc + 0.05, C.YEL)
-    # 6 actual round 12-sided wide racing slick tires with deep-dish alloy rims & center-lock hubs
     for tier_idx, zc_tire in enumerate((-0.66, 0.50)):
         hub_col = C.GOLD if tier_idx == 0 else C.LED
         for yc_tire in (1.42, 1.90, 2.38):
@@ -931,7 +864,6 @@ def b_DynoServiceBay():
                 (0.16, 0.34, None),
             ]
             cyl_axis(mb, "X", tire_prof, 12, hub_col, hub_col, yc_tire, zc_tire)
-    # Mechanic Red Rolling Creeper on the floor between the lift columns
     mb.box(-0.28, 0.28, -1.35, -0.35, -1.75, -1.66, C.RED, top=C.BLK)
     mb.box(-0.22, 0.22, -1.32, -1.12, -1.65, -1.59, C.YEL)
     return mb
@@ -942,10 +874,10 @@ def b_StuntFinishPost():
     zb = [-2.72 + 0.5 * i for i in range(11)]
     rings = [ring4(0.40, -3.0), ring4(0.40, -2.8), ring4(0.33, zb[0])]
     seg = [C.DGRAY, C.DGRAY]
-    for b in range(10):   # checker bands: colour alternates per band and per side
+    for b in range(10):
         rings.append(ring4(0.33, zb[b + 1]))
         seg.append((lambda bb: (lambda i: C.BLK if (bb + i) % 2 else C.WHITE))(b))
-    for h, z, c in [(0.38, 2.34, C.DGRAY), (0.38, 2.94, C.LIGHT), (0.30, 3.0, C.DGRAY)]:   # light box
+    for h, z, c in [(0.38, 2.34, C.DGRAY), (0.38, 2.94, C.LIGHT), (0.30, 3.0, C.DGRAY)]:
         rings.append(ring4(h, z))
         seg.append(c)
     loft(mb, rings, seg, C.DGRAY, C.LIGHT)
@@ -1040,7 +972,6 @@ PARTS = [
     ("StuntHub", b_StuntHub, (1.2, 1.2, 2.0)),
 ]
 
-# ------------------------------------------------------------------ checks
 
 def check(ob, target):
     me = ob.data
@@ -1092,11 +1023,9 @@ def bbox_world(objs):
     return mn, mx
 
 
-# ------------------------------------------------------------------ main
-
 def main():
-    # PARTY_KEYS=DynoScreen,DynoTruss : every part is still built (Party.blend stays complete), but only these
-    # keys are exported / rendered / read back; their entries are merged into the existing party_report.json
+    # PARTY_KEYS=DynoScreen,DynoTruss: all parts are built, only these keys are exported/rendered
+    # and merged into the existing party_report.json
     keys = {k.strip() for k in os.environ.get("PARTY_KEYS", "").split(",") if k.strip()}
     unknown = keys - {k for k, _, _ in PARTS}
     if unknown:
@@ -1111,7 +1040,6 @@ def main():
         ob = fn().build(key)
         objs.append(ob)
         report[key] = check(ob, target)
-    # lay the parts out in a row inside the .blend (FBX export puts each one back at the origin)
     x = 0.0
     for ob in objs:
         w = ob.dimensions.x
@@ -1121,7 +1049,6 @@ def main():
     all_objs = objs
     if keys:
         objs = [o for o in objs if o.name in keys]
-    # export
     for ob in objs:
         loc = ob.location.copy()
         ob.location = (0, 0, 0)
@@ -1134,7 +1061,6 @@ def main():
                                  axis_forward="-Z", axis_up="Y", bake_space_transform=True, use_mesh_modifiers=True,
                                  mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False, path_mode="AUTO")
         ob.location = loc
-    # preview renders
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.render.resolution_x, sc.render.resolution_y = 960, 720
@@ -1161,14 +1087,13 @@ def main():
         ctr = (mn + mx) / 2
         diag = (mx - mn).length
         d = Vector((0.9, -1.3, 0.85)).normalized()
-        cam.location = ctr + d * (diag * 0.5 / math.sin(math.radians(15.0)) * 1.08)   # whole bbox sphere in the 50 mm vertical fov
+        cam.location = ctr + d * (diag * 0.5 / math.sin(math.radians(15.0)) * 1.08)
         cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
         sc.render.filepath = os.path.join(RENDER_DIR, "party_" + ob.name + ".png")
         bpy.ops.render.render(write_still=True)
     for o in all_objs:
         o.hide_render = False
     bpy.data.objects.remove(cam)
-    # FBX readback
     for ob in objs:
         before = set(bpy.data.objects)
         bpy.ops.import_scene.fbx(filepath=os.path.join(FBX_DIR, ob.name + ".fbx"))

@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves on Savana, for the eye only (nothing here touches a car, so each machine runs it on its own clock):
-    /// the herds walking up and down outside the fence, the acacias in the wind, the vultures, the dust, the sun keeping
-    /// its place in the sky.
-    /// </summary>
+    /// <summary>What moves on Savana, eye only (each machine on its own clock): herds, acacias in the wind, vultures, dust, the sun</summary>
     public sealed class MineSavannaMotion : MonoBehaviour
     {
         public sealed class Walker
@@ -59,7 +55,7 @@ namespace CarParty.Modes
             Sun.position = at;
         }
 
-        // There and back, easing at the ends, a turn at each end; the steps are a little rise and fall.
+        // there and back, easing at the ends, a turn at each; steps are a small rise and fall
         static void Walk(Walker w, float now)
         {
             if (!w.body) return;
@@ -78,7 +74,6 @@ namespace CarParty.Modes
                 w.body.rotation = Quaternion.RotateTowards(w.body.rotation, Quaternion.LookRotation(step), 45f * Time.deltaTime);
         }
 
-        // The soft smoke of the cars' own effects (as the mode's sand spray): there once a car is in.
         void MakeDust()
         {
             Material smoke = null;

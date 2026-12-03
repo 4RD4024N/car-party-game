@@ -54,7 +54,6 @@ namespace CarParty.EditorTools
         {
             var cube=AssetDatabase.LoadAssetAtPath<Cubemap>(Folder+$"/WorkshopReflection_{count:00}.exr");
             if(!cube)throw new InvalidOperationException("Missing baked room cubemap "+count);
-            // An explicit scene reference survives additive loading independently of Unity's lighting-data cache.
             hall.WorkshopReflection.customBakedTexture=cube;
             hall.WorkshopReflection.mode=ReflectionProbeMode.Custom;
         }
@@ -168,7 +167,6 @@ namespace CarParty.EditorTools
                 light.lightmapBakeType=light.type==LightType.Directional||light.name=="WarmFront" ? LightmapBakeType.Mixed:LightmapBakeType.Baked;
                 light.bounceIntensity=1.6f;
                 light.shapeRadius=.28f;
-                // Match the source's broad pendant diffusers with actual baked area emitters.
                 if(light.name=="WarmRear" || light.name=="EndWarmFill")
                 {
                     light.type=LightType.Rectangle;
@@ -179,7 +177,6 @@ namespace CarParty.EditorTools
                 else if(light.name=="WarmFront")light.intensity*=1.5f;
                 if(light.type==LightType.Spot)light.shadowCustomResolution=512;
             }
-            // Overlapping ceiling panels spread neutral fill across the aisles and end rooms.
             var fillRoot=new GameObject("BroadCeilingFill").transform;
             fillRoot.SetParent(hall.transform,false);
             int fillColumns=Mathf.CeilToInt(hall.BuildingWidth/4.6f);
@@ -214,7 +211,7 @@ namespace CarParty.EditorTools
             var settings=AssetDatabase.LoadAssetAtPath<LightingSettings>(Folder+"/WorkshopLighting.lighting");
             if(!settings){settings=new LightingSettings{name="WorkshopLighting"};AssetDatabase.CreateAsset(settings,Folder+"/WorkshopLighting.lighting");}
             settings.bakedGI=true;settings.realtimeGI=false;
-            // The native Apple Silicon editor supports the GPU backend, not Progressive CPU.
+            // Apple Silicon editor has the GPU backend only
             settings.lightmapper=LightingSettings.Lightmapper.ProgressiveGPU;
             settings.mixedBakeMode=MixedLightingMode.Shadowmask;
             settings.directionalityMode=LightmapsMode.CombinedDirectional;
@@ -248,7 +245,7 @@ namespace CarParty.EditorTools
             }
             var hall=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<DynoHallView>(true)).Single();
             var envelope=hall.GetComponentsInChildren<MeshRenderer>().Where(r=>r.shadowCastingMode==ShadowCastingMode.ShadowsOnly).ToArray();
-            // Mirrors should see the actual ceiling, although the gameplay camera looks through it.
+            // mirrors see the real ceiling though the camera looks through it
             try
             {
                 foreach(var renderer in envelope)renderer.shadowCastingMode=ShadowCastingMode.On;

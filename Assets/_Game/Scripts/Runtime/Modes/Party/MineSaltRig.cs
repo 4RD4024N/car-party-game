@@ -3,12 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The salt lake's moving things, all looks and each machine its own: flocks of flamingos standing on the crust round
-    /// the course, swaying; a flock always circling high up; heat shimmering in ribbons over the crust. A mine going off
-    /// (<see cref="Startle"/>) sends the standing flocks near it up and round and back, and a burst of birds up from just
-    /// behind the wall nearest the blast and away.
-    /// </summary>
+    /// <summary>Salt lake's moving things, cosmetic and per machine: flamingo flocks, a high circling flock, heat shimmer; Startle sends nearby flocks up</summary>
     public sealed class MineSaltRig : MonoBehaviour
     {
         const string StandKey = "MineSaltFlamingo", FlyKey = "MineSaltFlamingoFly", WingKey = "MineSaltFlamingoWing", ShimmerKey = "MineSaltShimmer";
@@ -19,7 +14,6 @@ namespace CarParty.Modes
         {
             public Transform body, right, left;
             public float seed;
-            // The flight under way.
             public bool flying, returns;
             public Vector3 from, away, last;
             public float start, duration, distance, height;
@@ -50,7 +44,6 @@ namespace CarParty.Modes
         System.Random random;
         Transform art;
 
-        /// <summary>Puts the birds and the shimmer under <paramref name="parent"/>. Without the models: nothing.</summary>
         public void Build(Transform parent)
         {
             art = parent;
@@ -63,7 +56,7 @@ namespace CarParty.Modes
 
         void Birds()
         {
-            // Local (x, z): behind the walls, in the bends' middles and outside them; each within sight of a stretch of course.
+            // local (x, z): behind the walls, in the bends' middles and outside; each in sight of the course
             (float x, float z)[] homes =
             {
                 (-25f, -58f), (18f, -60f), (25f, 60f), (-18f, 62f), (106f, 40f), (-106f, -60f), (-110f, 130f), (110f, -130f),
@@ -94,12 +87,10 @@ namespace CarParty.Modes
                 flyer.body.gameObject.SetActive(false);
                 pool.Add(flyer);
             }
-            // The ambient flock, a loose line wheeling high over the lake.
             for (int i = 0; i < 9; i++)
                 circlers.Add(new Circler { flyer = MakeFlyer(), angle = -i * 0.07f, radius = 120f + (i % 3) * 6f, height = 30f + (i % 2) * 2.5f, speed = 0.11f });
         }
 
-        // A bird in flight: the body, facing the holder's +z, and two wings hinged at the shoulders.
         Flyer MakeFlyer()
         {
             var holder = new GameObject("Flamingo").transform;
@@ -116,7 +107,7 @@ namespace CarParty.Modes
             var hinge = new GameObject(side > 0f ? "WingR" : "WingL").transform;
             hinge.SetParent(holder, false);
             hinge.localPosition = new Vector3(side * 0.2f, 0.1f, 0.0f);
-            // The part's shoulder at its -x, its tip at +x; the left wing mirrored (the renderer copes with the flipped side).
+            // part's shoulder at -x, its tip at +x; left wing mirrored
             if (side < 0f) hinge.localScale = new Vector3(-1f, 1f, 1f);
             var wing = ArenaKit.Model(hinge, WingKey);
             if (wing) wing.transform.localPosition = new Vector3(WingSpan * 0.5f, 0f, 0f);
@@ -141,7 +132,6 @@ namespace CarParty.Modes
             };
             for (int i = 0; i < near.Length; i++)
                 AddShimmer(MineSaltField.World(near[i].x, near[i].z, 2.5f), 1f, i);
-            // A wider band far out: the horizon wavering.
             for (int i = 0; i < 18; i++)
             {
                 float a = i * Mathf.PI * 2f / 18f;
@@ -152,7 +142,7 @@ namespace CarParty.Modes
         static Material ShimmerMaterial()
         {
             var material = ArenaKit.Fade(new Color(0.88f, 0.95f, 1f, 0.14f));
-            material.SetFloat("_Cull", 0f); // both sides
+            material.SetFloat("_Cull", 0f);
             return material;
         }
 
@@ -171,12 +161,10 @@ namespace CarParty.Modes
             shimmers.Add((model.transform, Range(0f, 100f), Vector3.one * scale));
         }
 
-        /// <summary>Every machine, a mine has gone off here: the flamingos near it go up.</summary>
         public void Startle(Vector3 point)
         {
             if (flocks.Count == 0) return;
             float now = Time.time;
-            // The standing flocks in reach, or at least the nearest: up and round and back to where they stood.
             int nearest = 0;
             float bestSq = float.MaxValue;
             for (int k = 0; k < flockHomes.Count; k++)
@@ -204,7 +192,7 @@ namespace CarParty.Modes
             Burst(point, now);
         }
 
-        // A small flock up from behind the wall nearest the blast, right where the player is looking, away for good.
+        // small flock up from behind the wall nearest the blast, away for good
         void Burst(Vector3 point, float now)
         {
             MineSaltField.ProjectWorld(point, out float along, out float off);
@@ -243,7 +231,6 @@ namespace CarParty.Modes
         void Update()
         {
             float now = Time.time;
-            // Standing: a slow shift of weight.
             foreach (var flock in flocks)
             {
                 foreach (var bird in flock)
@@ -252,14 +239,12 @@ namespace CarParty.Modes
                     bird.transform.rotation = bird.rest * Quaternion.Euler(Mathf.Sin(now * 0.7f + bird.seed) * 2.5f, 0f, Mathf.Sin(now * 0.5f + bird.seed * 2f) * 1.5f);
                 }
             }
-            // Flying.
             for (int i = flights.Count - 1; i >= 0; i--)
             {
                 var f = flights[i];
                 float u = (now - f.start) / f.duration;
                 if (u < 0f) continue;
                 if (!f.body.gameObject.activeSelf) f.body.gameObject.SetActive(true);
-                // The standing bird gives way to the flying one at the moment it goes.
                 if (f.bird != null && u < 1f && f.bird.transform.gameObject.activeSelf) f.bird.transform.gameObject.SetActive(false);
                 if (u >= 1f)
                 {
@@ -286,7 +271,6 @@ namespace CarParty.Modes
                 if (moved.sqrMagnitude > 1e-5f) f.body.rotation = Quaternion.LookRotation(moved.normalized);
                 Flap(f, now, u < 0.25f ? 3.6f : 2.6f);
             }
-            // The ambient flock.
             Vector3 middle = MineSaltField.Center;
             foreach (var c in circlers)
             {
@@ -296,7 +280,6 @@ namespace CarParty.Modes
                 c.flyer.body.rotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)));
                 Flap(c.flyer, now, 2.2f);
             }
-            // The heat: each ribbon set turned to the camera, breathing, fading in and out.
             if (shimmers.Count > 0)
             {
                 var cam = Camera.main;

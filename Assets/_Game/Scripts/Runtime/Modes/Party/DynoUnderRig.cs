@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The basement's small life, on each machine by itself (nothing touches a car): neon that hums and now and then
-    /// stutters, bass cones thumping, vent rotors, fog machines puffing along the floor. Owns its neon materials.
-    /// </summary>
+    /// <summary>Basement ambient life, local to each machine: neon hum and stutter, bass cones, vent rotors, fog machines. Owns its neon materials.</summary>
     public class DynoUnderRig : MonoBehaviour
     {
         class NeonEntry
@@ -22,7 +19,7 @@ namespace CarParty.Modes
         readonly List<(ParticleSystem system, Vector3 forward)> smokes = new();
         float nextPuff;
 
-        /// <summary>A glowing material (one per call, kept up here); <paramref name="stutter"/> 0..1: how given it is to flickering.</summary>
+        /// <summary>Glowing material, one per call; stutter 0..1 is how flicker-prone.</summary>
         public Material Neon(Color color, float brightness, float stutter)
         {
             var material = ArenaKit.Glow(color, brightness);
@@ -34,7 +31,6 @@ namespace CarParty.Modes
 
         public void Rotor(Transform node, float degreesPerSecond) => rotors.Add((node, degreesPerSecond));
 
-        /// <summary>A fog machine's nozzle here, blowing along <paramref name="forward"/>.</summary>
         public void Smoke(Transform parent, Vector3 at, Vector3 forward)
         {
             var go = new GameObject("Fog");
@@ -51,7 +47,7 @@ namespace CarParty.Modes
             main.gravityModifier = 0f;
             main.maxParticles = 60;
             var emission = ps.emission;
-            emission.enabled = false; // puffs only
+            emission.enabled = false;
             var size = ps.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2.6f));
@@ -74,13 +70,11 @@ namespace CarParty.Modes
             foreach (var n in neon)
             {
                 float hum = 1f + 0.05f * Mathf.Sin(t * 13f + n.seed);
-                // Now and then a tube stutters: a short dip when its slow noise goes over the top.
                 float noise = Mathf.PerlinNoise(n.seed, t * 0.55f);
                 if (n.stutter > 0f && noise > 1f - 0.16f * n.stutter && Mathf.Sin(t * 47f + n.seed) > -0.2f) hum = 0.22f;
                 ArenaKit.SetGlow(n.material, n.color, n.brightness * hum);
             }
 
-            // The bass: a thump twice a second, quick up and slow back.
             float thump = Mathf.Repeat(t * 2f, 1f);
             float bass = Mathf.Exp(-thump * 7f);
             foreach (var (node, scale) in cones)

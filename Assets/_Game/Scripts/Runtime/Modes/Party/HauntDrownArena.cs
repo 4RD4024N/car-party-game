@@ -7,33 +7,20 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// GECE AVI's <b>Sular Altındaki Kasaba</b>, built in code on every machine alike: a town half drowned by a dam lake,
-    /// in fog and moonlight. Banked cobbled streets stand over 0.3 m of shallow water anyone can drive through (slower,
-    /// and throwing up spray and noise that give a car away); narrow railed piers cross the deep canals and the town pool,
-    /// the chokepoints; flat roofs with plank ramps give lookouts and one kicker; the dam closes the north. The hunters
-    /// start on the old churchyard's island, under the church tower that sticks out of the pool.
-    /// <para>
-    /// Deep water is railed off, wall high and 3.5 m near the ramps. A car that gets over a rail anyway is put back on the
-    /// nearest street (<see cref="Soak"/>, host). The drag and the put-back run on their own here: the mode only has to
-    /// call <see cref="Build"/>.
-    /// </para>
-    /// The light rig rides on the mode's night rather than <see cref="DriftAtmosphere"/>: that one rewrites the fog every
-    /// frame (losing the hunters' red night) and keeps its own copy of the sun, which can go stale between the two. Here
-    /// only what <c>NightHuntMode.SetNight</c> restores is touched, after it has run, and only while its night is on.
-    /// </summary>
+    /// <summary>Night hunt drowned town, built in code on every machine: banked streets over 0.3 m of drivable shallow water (slows, sprays, gives a car away), railed piers over deep canals as chokepoints, roofs with plank ramps, a dam to the north. A car that gets over a rail is put back on the nearest street (Soak, host); the mode only calls Build.</summary>
+    // light rig rides on the mode's night, not DriftAtmosphere (it rewrites fog every frame and keeps its own stale sun copy): touches only what NightHuntMode.SetNight restores, after it, while its night is on
     public sealed class HauntDrownArena : MonoBehaviour
     {
         public const float Half = 140f;      // the walls' inner line; NightHuntMode's night reaches 200 m from the middle
-        const float Bed = -0.3f;             // the shallows' floor (the water's top is at 0)
-        const float Top = 0.6f;              // the streets, the piers, the island
+        const float Bed = -0.3f;
+        const float Top = 0.6f;
         const float DeepBed = -6f;           // under the deep water: below where the mode's fall check looks, above its -10
-        const float Deck = 4.6f;             // the roofs one drives on
-        const float SoakY = -1.2f;           // a car this far under the water is in the deep
+        const float Deck = 4.6f;
+        const float SoakY = -1.2f;
         const float StreetHalf = 5f;
         const float BankRun = 2.6667f;       // the banks' width: HauntDrown.py's causeway, 1 m down
         const float PierHalf = 4f;
-        const float RailIn = 3.75f;          // the pier's rails, usable width 7 m
+        const float RailIn = 3.75f;
         const float RailHeight = 2.4f, RailTallHeight = 3.5f;
         const float RailTop = 3.0f, RailTallTop = 4.1f; // the colliders' tops: wall height over a street's top
         const float LipReach = 40f;          // rails this near a ramp's lip are the tall ones
@@ -53,7 +40,7 @@ namespace CarParty.Modes
             public bool Meets(Area o, float pad) => x0 - pad < o.x1 && x1 + pad > o.x0 && z0 - pad < o.z1 && z1 + pad > o.z0;
         }
 
-        // The deep water: the lake at the dam, the town pool round the island, the two canals running off the lake.
+        // deep water: dam lake, town pool, two canals
         static readonly Area Lake = new(-Half, Half, 92f, 128f);
         static readonly Area Pool = new(-36f, 36f, -16f, 52f);
         static readonly Area EastCanal = new(70f, 92f, -Half, 92f);
@@ -61,12 +48,8 @@ namespace CarParty.Modes
         static readonly Area[] Deep = { Lake, Pool, EastCanal, WestCanal };
         static readonly Area Island = new(-13f, 13f, 0f, 30f);
 
-        // ================= Building it (every machine) =================
 
-        /// <summary>
-        /// The whole arena; fills the mode's lists (spots at street height: the mode adds its 0.6 m when it places a car).
-        /// The root stays at the world's origin; destroying it lets everything go.
-        /// </summary>
+        /// <summary>The whole arena; fills the mode's lists (spots at street height: the mode adds 0.6 m when placing a car). Destroy the root to release everything.</summary>
         public static Transform Build(Vector3 center, List<Vector3> hiderSpots, List<Vector3> hunterSpots,
             List<Vector3> hidingPlaces, List<Vector3> patrol)
         {
@@ -79,8 +62,8 @@ namespace CarParty.Modes
         Vector3 middle;
         readonly List<Area> tops = new();      // driven on at street height: a rail standing here stands on it
         readonly List<Area> taken = new();     // nothing random goes here (with room round it)
-        readonly List<Vector2> lips = new();   // where a roof or a ramp can launch a car
-        readonly List<Vector3> land = new();   // where the deep water puts a car back
+        readonly List<Vector2> lips = new();
+        readonly List<Vector3> land = new();
 
         readonly List<(Light light, float seed, float level)> lamps = new();
         readonly List<(Transform body, Vector3 rest, Quaternion turn, float phase)> boats = new();
@@ -113,10 +96,8 @@ namespace CarParty.Modes
             Spray();
         }
 
-        // ---------------------------------------------------------------- the floor
 
-        // The shallows' floor where the deep water is not, the deep floor everywhere under it. Colliders only: the water
-        // (opaque, its top at 0) hides both; wheels wade in it.
+        // shallows' floor where the deep water is not, deep floor under it; colliders only (the opaque water hides both)
         void Ground()
         {
             var xs = new[] { -Half, -92f, -70f, -36f, 36f, 70f, 92f, Half };
@@ -130,7 +111,7 @@ namespace CarParty.Modes
                     new Vector3(cell.x1 - cell.x0, 1f, cell.z1 - cell.z0));
             }
             Hidden("DeepBed", new Vector3(0f, DeepBed - 0.5f, 0f), new Vector3(Half * 2f + 6f, 1f, Half * 2f + 6f));
-            // The world round the town, far below: nothing to fall into, and the fog has it long before the camera does.
+            // world round the town, far below: nothing to fall into, fog hides it
             ArenaKit.Box(root, "Backdrop", At(0f, 0f, -25f), new Vector3(1400f, 1f, 1400f), new Color(0.05f, 0.07f, 0.09f), collider: false);
         }
 
@@ -141,11 +122,10 @@ namespace CarParty.Modes
             return false;
         }
 
-        // ---------------------------------------------------------------- the streets
 
         void Streets()
         {
-            // East-west first: they run whole, the north-south ones stop at their edges.
+            // east-west first: they run whole, north-south ones stop at their edges
             StreetEW(-100f, -121f, 121f, true, true);
             StreetEW(-40f, -121f, 48f, true, false);
             StreetEW(20f, 58f, 121f, false, true);
@@ -191,7 +171,7 @@ namespace CarParty.Modes
             if (capSouth) Cap(new Vector3(x, 0f, z0), Vector3.back);
         }
 
-        /// <summary>A banked stretch of street along an axis: x from..to at this z, or z from..to at this x (local metres).</summary>
+        /// <summary>Banked street stretch along an axis (local metres).</summary>
         void Bank(bool alongX, float across, float from, float to)
         {
             float length = to - from;
@@ -217,7 +197,7 @@ namespace CarParty.Modes
             });
         }
 
-        // A dead end's slope down into the water, going <paramref name="outward"/> from the street's end.
+        // dead end's slope down into the water, outward from the street's end
         void Cap(Vector3 end, Vector3 outward)
         {
             var edge = end + Vector3.up * Top;
@@ -228,7 +208,6 @@ namespace CarParty.Modes
                 end.z - 8f + Mathf.Min(0f, outward.z) * BankRun, end.z + 8f + Mathf.Max(0f, outward.z) * BankRun));
         }
 
-        // A narrow railed pier over the deep: the rails belong to it.
         void Pier(bool alongX, float across, float from, float to)
         {
             float mid = (from + to) * 0.5f, length = to - from;
@@ -249,17 +228,14 @@ namespace CarParty.Modes
             for (int i = 0; i < count; i++) place(from + step * i, from + step * (i + 1));
         }
 
-        // ---------------------------------------------------------------- the roofs and their ramps
 
         void Roofs()
         {
-            // Over the shortcut between the middle streets, both ways.
             RoofRun(new Vector2(5f, -60f), new Vector2(19f, -60f), new Vector2(34f, -60f), new Vector2(48f, -60f), Top, Top);
             RoofRun(new Vector2(-5f, -75f), new Vector2(-19f, -75f), new Vector2(-34f, -75f), new Vector2(-48f, -75f), Top, Top);
-            // Long blocks along the side walls, up out of the water and down again.
             RoofRun(new Vector2(131f, -50f), new Vector2(131f, -34f), new Vector2(131f, -4f), new Vector2(131f, 12f), Bed, Bed);
             RoofRun(new Vector2(-131f, 50f), new Vector2(-131f, 34f), new Vector2(-131f, 4f), new Vector2(-131f, -12f), Bed, Bed);
-            // The kicker: no way down but the jump, off the roof's end towards the east canal (its rails are the tall ones).
+            // kicker: no way down but the jump, off the roof's end towards the east canal (tall rails)
             RoofRun(new Vector2(14f, -124f), new Vector2(30f, -124f), new Vector2(45f, -124f), null, Bed, Bed);
         }
 
@@ -281,7 +257,7 @@ namespace CarParty.Modes
             taken.Add(alongX ? new Area(from, to, across - 4f, across + 4f) : new Area(across - 4f, across + 4f, from, to));
             foreach (float side in new[] { 3.85f, -3.85f })
             {
-                // The parapets stop a car sliding off the side (a low bump: the open ends are the way off).
+                // parapets stop a car sliding off the side (a low bump: the open ends are the way off)
                 var at = alongX ? new Vector3(mid, Deck + 0.4f, across + side) : new Vector3(across + side, Deck + 0.4f, mid);
                 Hidden("RoofParapet", at, alongX ? new Vector3(length, 0.8f, 0.3f) : new Vector3(0.3f, 0.8f, length));
             }
@@ -292,8 +268,7 @@ namespace CarParty.Modes
             });
         }
 
-        // A plank ramp from foot (at height y) up to the deck. HauntDrownRamp has its deck rising to Blender +Y, 5 m over 15,
-        // its legs 1.2 m below the low end: scaled so the planks meet exactly where the collider's surface does.
+        // plank ramp from foot (height y) up to the deck. HauntDrownRamp's deck rises to Blender +Y, 5 m over 15, legs 1.2 m below the low end: scaled so planks meet the collider surface
         void Ramp(Vector2 foot, Vector2 head, float y)
         {
             var low = new Vector3(foot.x, y, foot.y);
@@ -307,7 +282,7 @@ namespace CarParty.Modes
             var midpoint = (low + high) * 0.5f;
             ArenaKit.Box(root, "Ramp", W(new Vector3(midpoint.x, y - legs + tall * 0.5f, midpoint.z)), new Vector3(8f, tall, run), Planks,
                 Quaternion.LookRotation(look), collider: false, art: "HauntDrownRamp");
-            // Solid under its higher half: no driving in under the planks where a car would be caught.
+            // solid under its higher half: a car cannot drive in under the planks and get caught
             var under = midpoint + look * (run * 0.25f);
             float topY = midpoint.y - 0.5f;
             Hidden("RampUnder", new Vector3(under.x, (topY + Bed) * 0.5f, under.z),
@@ -316,11 +291,10 @@ namespace CarParty.Modes
             taken.Add(new Area(Mathf.Min(foot.x, head.x) - pad, Mathf.Max(foot.x, head.x) + pad, Mathf.Min(foot.y, head.y) - pad, Mathf.Max(foot.y, head.y) + pad));
         }
 
-        // ---------------------------------------------------------------- the rails
 
         void Rails()
         {
-            // The lake's shore, the canals' mouths left open (the canal rails run on up to it).
+            // lake shore, canal mouths left open (canal rails run on up to it)
             RailRun(true, Lake.z0, -Half, WestCanal.x0);
             RailRun(true, Lake.z0, WestCanal.x1, EastCanal.x0);
             RailRun(true, Lake.z0, EastCanal.x1, Half);
@@ -336,7 +310,6 @@ namespace CarParty.Modes
             foreach (float z in new[] { Pool.z0, Pool.z1 })
                 RailRun(true, z, Pool.x0, Pool.x1, 0f);
 
-            // The piers' own rails.
             foreach (var (z, x0, x1) in new[] { (-100f, EastCanal.x0, EastCanal.x1), (-40f, WestCanal.x0, WestCanal.x1), (20f, EastCanal.x0, EastCanal.x1),
                          (76f, WestCanal.x0, WestCanal.x1), (76f, EastCanal.x0, EastCanal.x1) })
                 foreach (float side in new[] { RailIn, -RailIn })
@@ -345,7 +318,6 @@ namespace CarParty.Modes
                 foreach (float side in new[] { RailIn, -RailIn })
                     RailRun(false, side, z0, z1);
 
-            // Round the island, on its stone.
             float inX = Island.x1 - 0.25f;
             foreach (float x in new[] { inX, -inX })
                 RailRun(false, x, Island.z0, Island.z1);
@@ -353,10 +325,7 @@ namespace CarParty.Modes
                 RailRun(true, z, -Island.x1, Island.x1, 0f);
         }
 
-        /// <summary>
-        /// A rail along an axis, with a gap of a pier's width at each of <paramref name="gaps"/>. It breaks wherever it goes
-        /// on to a street's top (the fence stands on the top there, in the water elsewhere), and it is the tall one near a lip.
-        /// </summary>
+        /// <summary>Rail along an axis with a pier-width gap at each of gaps; breaks where it meets a street top (fence on the top there, in the water elsewhere), tall near a lip.</summary>
         void RailRun(bool alongX, float across, float from, float to, params float[] gaps)
         {
             var cuts = new List<float> { from, to };
@@ -402,24 +371,22 @@ namespace CarParty.Modes
             foreach (var lip in lips) tall |= (lip - spot).sqrMagnitude < LipReach * LipReach;
 
             float height = tall ? RailTallHeight : RailHeight;
-            // The runs along X stand 2 cm higher than those along Z: where two meet at a corner their tops don't coincide.
+            // runs along X stand 2 cm higher than along Z so corner tops do not coincide
             float foot = (onTop ? Top - 0.01f : -0.35f) + (alongX ? 0.02f : 0f);
             float y = foot + height * 0.5f;
             var go = Along("Rail", alongX ? new Vector3(c, y, across) : new Vector3(across, y, c), 0.5f, height, b - a, alongX, Rusty,
                 tall ? "HauntDrownRailTall" : "HauntDrownRail", collider: true);
 
-            // The fence is the look; what stops a car goes from under the water to a wall's height over the street's top.
+            // fence is the look; the collider goes from under the water to wall height over the street top
             float solidTop = tall ? RailTallTop : RailTop, solidFoot = DeepBed - 0.5f;
             var box = go.GetComponent<BoxCollider>();
             box.size = new Vector3(0.8f, (solidTop - solidFoot) / height, 1f);
             box.center = new Vector3(0f, ((solidTop + solidFoot) * 0.5f - y) / height, 0f);
         }
 
-        // ---------------------------------------------------------------- the edge
 
         void Edge()
         {
-            // The old flood wall, 5 m over the water, on the three sides the dam leaves.
             Pieces(-Half, Half, 20f, (a, b) =>
                 Along("TownWall", new Vector3((a + b) * 0.5f, 2f, -Half - 0.6f), 1.2f, 6f, b - a, true, OldStone, "HauntDrownWall"));
             foreach (float x in new[] { -Half - 0.6f, Half + 0.6f })
@@ -430,7 +397,6 @@ namespace CarParty.Modes
             Hidden("WallW", new Vector3(-Half - 0.6f, solidY, -6.6f), new Vector3(1.2f, solidTall, 268f + 1.2f));
             Hidden("WallE", new Vector3(Half + 0.6f, solidY, -6.6f), new Vector3(1.2f, solidTall, 268f + 1.2f));
 
-            // The containment shell, invisible, and a ceiling at 25 m over the water.
             const float out0 = Half + 3f;
             Hidden("Shell", new Vector3(0f, 17f, -out0), new Vector3(out0 * 2f + 4f, 50f, 2f));
             Hidden("Shell", new Vector3(0f, 17f, out0), new Vector3(out0 * 2f + 4f, 50f, 2f));
@@ -439,42 +405,38 @@ namespace CarParty.Modes
             Hidden("Ceiling", new Vector3(0f, 26f, 0f), new Vector3(out0 * 2f, 2f, out0 * 2f));
         }
 
-        // ---------------------------------------------------------------- the island and the dam
 
         void Church()
         {
-            // The hunters' start: the churchyard's raised stone, in the deep pool, the tower in its middle.
             var cx = 0f;
             var cz = (Island.z0 + Island.z1) * 0.5f;
             Hidden("IslandTop", new Vector3(cx, Top - 3.75f, cz), new Vector3(Island.x1 - Island.x0, 7.5f, Island.z1 - Island.z0));
             ArenaKit.Box(root, "Island", W(new Vector3(cx, Top - 3.45f, cz)), new Vector3(26f, 6.9f, 30f), OldStone, collider: false, art: "HauntDrownQuay");
 
-            // Tower 8 x 8 x 30: -2 .. 28, its door south.
+            // tower 8 x 8 x 30: -2 .. 28, door south
             Hidden("TowerSolid", new Vector3(cx, 11f, cz), new Vector3(8f, 34f, 8f));
             ArenaKit.Box(root, "Tower", W(new Vector3(cx, 13f, cz)), new Vector3(8.06f, 30f, 8.09f), OldStone, collider: false, art: "HauntDrownTower");
 
-            // The bell swings from the beam under the belfry's roof (model z 24, world 22).
+            // bell swings from the beam under the belfry roof (model z 24, world 22)
             var pivot = new GameObject("BellPivot").transform;
             pivot.SetParent(root, false);
             pivot.position = W(new Vector3(cx, 22f, cz));
             ArenaKit.Box(pivot, "Bell", W(new Vector3(cx, 21f, cz)), new Vector3(1.8f, 2f, 1.71f), Rusty, collider: false, art: "HauntDrownBell");
             bell = pivot;
 
-            // A warm light up there, the only warm one in town: what one steers by across the water.
             towerLight = Point("TowerLight", new Vector3(cx, 19.5f, cz), new Color(1f, 0.78f, 0.42f), 34f, 3.2f);
             lamps.Add((towerLight, 41.5f, 3.2f));
         }
 
         void Dam()
         {
-            // HauntDrownDam's slope (+X in the model) comes out facing south; its modules are 40 m long, gate in each one's middle.
+            // HauntDrownDam's slope (+X in the model) comes out facing south; modules 40 m long, gate in each middle
             for (int i = 0; i < 7; i++)
                 Along("Dam", new Vector3(-120f + i * 40f, 8f, 134.25f), 12.5f, 18f, 40f, true, new Color(0.45f, 0.45f, 0.44f), "HauntDrownDam");
             Hidden("DamSolid", new Vector3(0f, 5.5f, 134f), new Vector3(Half * 2f + 6f, 23f, 12f));
             foreach (float x in new[] { -40f, 80f }) Spillway(x);
             foreach (float x in new[] { -100f, 0f, 100f }) lamps.Add((Point("DamLamp", new Vector3(x, 19f, 129.5f), Lamp, 26f, 2.4f), x * 0.13f + 7f, 2.4f));
 
-            // The roar of the spillways, as far as the shore.
             var source = new GameObject("SpillwaySound").AddComponent<AudioSource>();
             source.transform.SetParent(root, false);
             source.transform.position = W(new Vector3(-40f, 4f, 126f));
@@ -489,7 +451,7 @@ namespace CarParty.Modes
             source.Play();
         }
 
-        // A curtain of water out of a gate, down the dam's slope (the slope's foot is at z 128.5) and into the lake.
+        // curtain of water out of a gate, down the dam slope (foot at z 128.5) into the lake
         void Spillway(float x)
         {
             var fall = ArenaWeather.Snow(root, W(new Vector3(x, 9f, 130.2f)), new Vector3(5.4f, 1.5f, 0.4f), 140f);
@@ -526,11 +488,9 @@ namespace CarParty.Modes
             }
         }
 
-        // ---------------------------------------------------------------- where everyone goes
 
         void Spots(List<Vector3> hiderSpots, List<Vector3> hunterSpots, List<Vector3> patrol)
         {
-            // Hiders round the edge, every one on a street's top.
             foreach (var (x, z) in new[]
                      {
                          (-116f, -120f), (116f, -120f), (-116f, 60f), (116f, 60f), (0f, -125f), (-116f, -65f), (116f, -50f), (-85f, -100f),
@@ -540,11 +500,9 @@ namespace CarParty.Modes
                 hiderSpots.Add(At(x, z, Top));
                 land.Add(At(x, z, Top));
             }
-            // The hunters on the island's south side, by the head of the pier.
             foreach (var (x, z) in new[] { (-3f, 6f), (3f, 6f), (-8f, 8f), (8f, 8f) })
                 hunterSpots.Add(At(x, z, Top));
 
-            // The hunting bots walk the street crossings and the piers.
             foreach (var (x, z) in new[]
                      {
                          (0f, -100f), (0f, -40f), (0f, 76f), (-53f, -100f), (-53f, -40f), (-53f, 76f), (53f, -100f), (53f, 20f), (53f, 76f),
@@ -555,7 +513,6 @@ namespace CarParty.Modes
                 patrol.Add(At(x, z, Top));
                 land.Add(At(x, z, Top));
             }
-            // The flooded fields, away from the streets, on the same walk.
             foreach (var (x, z) in new[] { (-30f, -120f), (52f, -132f), (-80f, -125f), (-85f, -70f), (25f, 57f), (-20f, 62f), (28f, -28f), (-28f, -28f), (104f, -80f), (-128f, -38f) })
             {
                 patrol.Add(At(x, z, Bed));
@@ -578,7 +535,7 @@ namespace CarParty.Modes
             foreach (var (x, z) in posts)
             {
                 var foot = new Vector3(x, Top, z);
-                // The arm's lantern reaches towards +Z, 0.52 m off the box's middle.
+                // arm's lantern reaches towards +Z, 0.52 m off the box's middle
                 var solid = ArenaKit.Box(root, "LampPost", W(foot + Vector3.up * 2.5f), new Vector3(0.35f, 5f, 0.35f), Rusty);
                 solid.GetComponent<Renderer>().enabled = false;
                 ArenaKit.Box(root, "LampLook", W(new Vector3(x, Top - 0.6f + 2.8f, z)), new Vector3(1.4f, 5.6f, 1.76f), Rusty, collider: false, art: "HauntDrownLamp");
@@ -587,7 +544,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The town: half-sunk houses over the flooded fields, workshops to hide in, a dead tree, a sign.
         void Town(System.Random random, List<Vector3> hidingPlaces)
         {
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
@@ -617,7 +573,7 @@ namespace CarParty.Modes
                 return false;
             }
 
-            // Workshops first: their doors open towards the middle of the town (a car hides right inside).
+            // workshops first: doors open towards the town's middle (a car hides right inside)
             for (int i = 0; i < 9; i++)
             {
                 if (!Place(7f, 7f, BuildingRoom, out float x, out float z)) continue;
@@ -627,7 +583,7 @@ namespace CarParty.Modes
                 hidingPlaces.Add(At(x, z, Bed));
             }
 
-            // Houses, some leaning as the ground under them gave. The side they turn from the middle hides a car.
+            // houses, some leaning as the ground gave; the side turned from the middle hides a car
             for (int i = 0; i < 40; i++)
             {
                 bool tall = i % 3 == 2;
@@ -652,7 +608,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // Hiding behind a house: only where no other house or street came after all.
+            // hide behind a house only where no other house or street came after
             foreach (var at in behind)
             {
                 float x = at.x - middle.x, z = at.z - middle.z;
@@ -665,7 +621,6 @@ namespace CarParty.Modes
             }
             Debug.Log($"[CarParty] Sular Altındaki Kasaba: {garages} workshops, {houses} houses, {hidingPlaces.Count} hiding places.");
 
-            // Dead trees and old signs in the water.
             for (int i = 0; i < 18; i++)
             {
                 bool tree = i % 3 != 2;
@@ -684,7 +639,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A workshop: three walls and a roof, open to its +Z. Inside a car hides, at the shallows' floor.
+        // workshop: three walls and a roof, open to +Z; a car hides inside at the shallows' floor
         void Garage(Vector3 at, float yaw)
         {
             var q = Quaternion.Euler(0f, yaw, 0f);
@@ -700,7 +655,7 @@ namespace CarParty.Modes
             Part(new Vector3(0f, 4.3f, 0f), new Vector3(9.4f, 0.4f, 12.4f));
         }
 
-        // Empty rowing boats, adrift on the deep water behind the rails: looks only, nothing can reach them.
+        // empty rowing boats adrift behind the rails: looks only
         void Boats()
         {
             foreach (var (x, z, yaw) in new[] { (-22f, 34f, 40f), (24f, -4f, 200f), (81f, -50f, 8f), (-81f, 22f, 170f), (-60f, 110f, 80f), (32f, 106f, 300f), (108f, 113f, 130f) })
@@ -712,14 +667,12 @@ namespace CarParty.Modes
             }
         }
 
-        // ---------------------------------------------------------------- the water
 
         Vector3[] waterAt, waterNormals;
         Mesh waterMesh;
         float nextRipple;
 
-        // One tessellated mesh, shallow and deep each their own material, at y = 0 (5 cm and more under every lip, and every
-        // bank and wall goes on down through it). Its normals are stirred now and then: the moon runs on it.
+        // one tessellated mesh, shallow and deep each with their own material, at y = 0 (5 cm+ under every lip; banks and walls go on down through it); normals stirred now and then for the moon
         void Water()
         {
             const float pitch = 7f;
@@ -795,11 +748,10 @@ namespace CarParty.Modes
             waterMesh.normals = waterNormals;
         }
 
-        // ---------------------------------------------------------------- light and air
 
         void Air()
         {
-            // The moon (behind the viewer looking at the dam): no brighter than a moon, lying on the water.
+            // moon (behind the viewer looking at the dam): no brighter than a moon, lying on the water
             var go = new GameObject("Moon");
             go.transform.SetParent(root, false);
             go.transform.rotation = Quaternion.Euler(34f, -35f, 0f);
@@ -812,7 +764,6 @@ namespace CarParty.Modes
             moon.renderMode = LightRenderMode.ForcePixel;
             moon.enabled = false; // only inside the mode's night: SetNight must not take it for the sun
 
-            // Mist lying on the water.
             var mist = ArenaWeather.Mist(root, W(new Vector3(0f, 1.8f, -5f)), new Vector3(Half * 2f, 2.4f, 260f), 10f);
             if (mist)
             {
@@ -837,7 +788,7 @@ namespace CarParty.Modes
             return Mathf.Abs(d.x) < 200f && Mathf.Abs(d.z) < 200f && d.y > -60f && d.y < 120f;
         }
 
-        // After the mode's Update (which sets the night only as it changes, and puts everything back as it ends).
+        // after the mode's Update (sets the night only as it changes, restores at the end)
         void LateUpdate()
         {
             bool on = NightHere();
@@ -851,7 +802,6 @@ namespace CarParty.Modes
             if (cam) cam.backgroundColor = RenderSettings.fogColor;
         }
 
-        // ---------------------------------------------------------------- the water and the cars
 
         sealed class Wader
         {
@@ -955,7 +905,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // The water takes the speed: wherever the car is simulated, sideways only (a jump keeps its fall).
+            // water takes the speed wherever the car is simulated, sideways only (a jump keeps its fall)
             if (wet && !deep && p.IsOwner && p.Car.GroundedWheelCount > 0)
             {
                 Vector3 v = p.Car.Velocity;
@@ -995,7 +945,7 @@ namespace CarParty.Modes
             p.Teleport(best + Vector3.up * 0.6f, ArenaKit.Flat(middle - best));
         }
 
-        // The height of the ground under a car, not its own hull: relative to the water's top.
+        // height of the ground under a car, not its hull: relative to the water's top
         float GroundUnder(Vector3 position)
         {
             int n = Physics.RaycastNonAlloc(position + Vector3.up * 2f, Vector3.down, Under, 12f, ~0, QueryTriggerInteraction.Ignore);
@@ -1025,7 +975,6 @@ namespace CarParty.Modes
             Ripple(position, 7f * size);
         }
 
-        // A fan off the back wheels on both sides, and a ring on the water now and then.
         void Throw(Vector3 position, Vector3 heading, float speed)
         {
             var side = new Vector3(heading.z, 0f, -heading.x);
@@ -1055,7 +1004,7 @@ namespace CarParty.Modes
             spray.Emit(e, 1);
         }
 
-        // A ring opening on the water, a few cm over it, no depth written, like the mode's noise rings.
+        // ring on the water a few cm over it, no depth written, like the mode's noise rings
         void Ripple(Vector3 position, float size)
         {
             if (ripples.Count >= 18) return;
@@ -1104,18 +1053,14 @@ namespace CarParty.Modes
             owned.Clear();
         }
 
-        // ---------------------------------------------------------------- shapes
 
-        /// <summary>Local (from the middle) to world.</summary>
         Vector3 W(Vector3 local) => middle + local;
 
-        // A collider with nothing to see.
         void Hidden(string name, Vector3 local, Vector3 size)
         {
             ArenaKit.Box(root, name, W(local), size, Color.gray).GetComponent<Renderer>().enabled = false;
         }
 
-        // An invisible sloped surface from a to b (local), its top face on that line, this wide across.
         void Surface(string name, Vector3 a, Vector3 b, float width)
         {
             Vector3 along = b - a;
@@ -1125,7 +1070,7 @@ namespace CarParty.Modes
             ArenaKit.Box(root, name, W(mid), new Vector3(width, thick, along.magnitude), Color.gray, turn).GetComponent<Renderer>().enabled = false;
         }
 
-        // A long piece lying along X or Z (the models' length is their +Z, a quarter turn takes it to +X).
+        // piece lying along X or Z (model length is +Z, a quarter turn takes it to +X)
         GameObject Along(string name, Vector3 local, float width, float height, float length, bool alongX, Color color, string key, bool collider = false)
         {
             return ArenaKit.Box(root, name, W(local), new Vector3(width, height, length), color,

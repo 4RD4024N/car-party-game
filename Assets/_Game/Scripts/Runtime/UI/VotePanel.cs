@@ -9,10 +9,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// The vote at the end of a round, under the winner's banner: three modes to vote on with 1-2-3 (the gamepad's
-    /// X-Y-B) and how many votes each has; for the one furthest behind, three twists to put on the next round instead.
-    /// </summary>
+    /// <summary>End-of-round vote: three modes on 1-2-3, or three twists for the player furthest behind.</summary>
     public sealed class VotePanel : VisualElement
     {
         readonly Label title, sub, timer;
@@ -64,7 +61,6 @@ namespace CarParty.UI
             return e;
         }
 
-        /// <summary>Every frame.</summary>
         public void Refresh(GameManager gm, bool inMatch)
         {
             bool open = inMatch && gm && gm.VoteOpen;
@@ -81,7 +77,7 @@ namespace CarParty.UI
 
             var local = NetworkPlayer.Local;
             bool picking = local && vote.Picker == local.NetworkObjectId;
-            if (picking && vote.Picked > 0) myChoice = vote.Picked - 1; // the host's word on it
+            if (picking && vote.Picked > 0) myChoice = vote.Picked - 1;
             ReadKeys(gm, vote, picking);
 
             int seconds = Mathf.CeilToInt(gm.StateTimeRemaining);
@@ -91,7 +87,6 @@ namespace CarParty.UI
                 timer.text = Loc.Seconds(seconds);
             }
 
-            // The cards only when something on them changed.
             int signature = System.HashCode.Combine(vote.GetHashCode(), vote.ModeB, vote.ModeC, vote.TwistA, picking, myChoice);
             if (signature == shownSignature) return;
             shownSignature = signature;

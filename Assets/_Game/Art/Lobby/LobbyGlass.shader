@@ -83,17 +83,14 @@ Shader "CarParty/LobbyGlass"
                 half ndotv = saturate(dot(N, V));
                 half fresnel = pow(1.0h - ndotv, _FresnelPower);
 
-                // Subtle vertical sky-to-horizon reflection gradient
                 half skyGrad = saturate(IN.positionWS.y * 0.14h + 0.25h);
                 half3 reflCol = lerp(_FresnelColor.rgb * 0.85h, _FresnelColor.rgb * 1.12h, skyGrad);
 
-                // Stylized diagonal architectural reflection streaks that glide slightly with view direction
                 float diag = (IN.positionWS.x + IN.positionWS.z) * _SheenScale + IN.positionWS.y * (_SheenScale * 1.35) + (V.x - V.z) * 1.1;
                 half bandA = smoothstep(0.62h, 0.72h, frac(diag)) * (1.0h - smoothstep(0.76h, 0.84h, frac(diag)));
                 half bandB = smoothstep(0.86h, 0.90h, frac(diag)) * (1.0h - smoothstep(0.92h, 0.96h, frac(diag)));
                 half sheen = saturate(bandA + bandB * 0.65h) * (0.45h + 0.55h * fresnel);
 
-                // Main directional light specular highlight
                 Light mainLight = GetMainLight();
                 float3 L = normalize(mainLight.direction);
                 float3 H = normalize(L + V);

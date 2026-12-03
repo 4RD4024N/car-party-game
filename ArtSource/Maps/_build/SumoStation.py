@@ -1,29 +1,12 @@
-# Sumo's "Yörünge İstasyonu" (Map_Sumo_Station), drawn again from scratch: the top deck of a wheel-shaped orbital station.
-#
+# Sumo "Yörünge İstasyonu" (Map_Sumo_Station): top deck of a wheel-shaped orbital station
 #   blender -b --factory-startup --python ArtSource/Maps/_build/SumoStation.py
-#
-# writes Assets/_Game/Art/Arenas/SumoStation.fbx (its own model: the station is no longer the donut of SumoArenas.fbx),
-# ArtSource/Maps/SumoStation.blend and ArtSource/Maps/_build/SumoStation_report.json. Unity builds the scene from the
-# model by itself (PrototypeBuilder.SumoStation, on the editor's upkeep).
-#
-# The play shape (Blender XY = Unity XZ mirrored in X, floor top z = 0, metres):
-#   * the ring: the main deck, r 16.5 .. 30, a loop to joust round; open to space outside, to four pits inside;
-#   * the hub: a round deck r 10.5 in the middle, under the antenna tower's four legs;
-#   * four gangways (E, N, W, S; 8 m wide) from the ring over the pits to the hub. Each is two door leaves hinged at
-#     the deck edges (GATE_SumoStationGangway_<D>_hub / _ring, origin on the hinge line): Unity swings them down like
-#     bay doors, a pair at a time (SumoStationRig), so the hub is cut off from two sides every few seconds;
-#   * four airlock gates across the ring on the diagonals (two pillars and a lintel each, 10 m between the pillars):
-#     something to be shoved into instead of off, and the roots of the four solar wings;
-#   * four docking ports on the outer rim, one at the end of each gangway's line: a hatch housing with a parapet either
-#     side (36 degrees of rim in all). A car cannot be shoved off there - only along the wall to where it ends;
-#   * starts: 1-4 on the ring in line with the gangways, facing the hub; 5-8 just before the gates, along the ring.
-# Nothing below the deck has a collider and nothing a falling car could meet lies above z -3.2 (SumoMode takes a car
-# out 3 m under the floor).
-#
-# Prefixes as everywhere (PrototypeBuilder.SetupPrefixedObjects): ROAD_/SOLID_ collide, DECO_ is looked at, BRK_ are
-# loose props, MK_ markers. Its own: GATE_ (the leaves; Unity gives them colliders) and LAMP_ (the gangways' threshold
-# lights; Unity colours them). DECO_SumoStationGlow_* glow (the palette lit by itself). The model is flat: every object
-# right under the ARENA_ root, unrotated, its origin where Unity needs a pivot.
+# writes Assets/_Game/Art/Arenas/SumoStation.fbx, ArtSource/Maps/SumoStation.blend and SumoStation_report.json
+# Blender XY = Unity XZ mirrored in X, floor top z = 0, metres. Ring r 16.5..30, hub r 10.5, four 8 m gangways (E,N,W,S)
+# each two door leaves hinged at the deck edges (GATE_*_hub/_ring, origin on the hinge line), four airlock gates on the
+# diagonals, four docking ports on the rim. Nothing below the deck has a collider, nothing a falling car could meet
+# lies above z -3.2 (SumoMode takes a car out 3 m under the floor)
+# prefixes: ROAD_/SOLID_ collide, DECO_ looked at, BRK_ loose props, MK_ markers, GATE_ leaves, LAMP_ threshold lights;
+# the model is flat under the ARENA_ root, unrotated, origin where Unity needs a pivot
 import sys, os, math, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,8 +21,7 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "SumoStation.fb
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "SumoStation.blend")
 OUT_REPORT = os.path.join(BASE, "ArtSource", "Maps", "_build", "SumoStation_report.json")
 
-# ---------------------------------------------------------------- palette: existing cells only
-# The shared city palette is full; an unknown colour must be an error, not a cell painted over.
+# shared city palette is full: an unknown colour must error, not paint over a cell
 _orig_cell_of = L.cell_of
 def _strict_cell_of(hexstr):
     c = _orig_cell_of(hexstr)
@@ -63,37 +45,36 @@ GLASS = "3b4f60"
 
 UP, DOWN = (0, 0, 1), (0, 0, -1)
 
-# ---------------------------------------------------------------- the plan
 HUB_R = 10.5
 RING_IN, RING_OUT = 16.5, 30.0
 RING_MID = (RING_IN + RING_OUT) / 2
-GW = 4.0                                              # a gangway's half width
-HUB_FLAT = math.sqrt(HUB_R ** 2 - GW ** 2)            # the hub's straight edge at a gangway's mouth (9.71)
-RING_FLAT = math.sqrt(RING_IN ** 2 - GW ** 2)         # the ring's (16.01)
-A_HUB = math.degrees(math.asin(GW / HUB_R))           # half the angle a mouth takes of the hub's edge (22.4)
-A_RING = math.degrees(math.asin(GW / RING_IN))        # of the ring's inner edge (14.0)
-MID_R = (HUB_FLAT + RING_FLAT) / 2                    # where a gangway's two leaves meet
-LEAF_T = 0.3                                          # a leaf's thickness
-LEAF_GAP = 0.003                                      # half the gap between two leaves' free ends
-LIP = 0.6                                             # the hazard lip's width along every open edge
-DIRS = ("E", "N", "W", "S")                           # the gangways, at 0 / 90 / 180 / 270 degrees
+GW = 4.0
+HUB_FLAT = math.sqrt(HUB_R ** 2 - GW ** 2)
+RING_FLAT = math.sqrt(RING_IN ** 2 - GW ** 2)
+A_HUB = math.degrees(math.asin(GW / HUB_R))
+A_RING = math.degrees(math.asin(GW / RING_IN))
+MID_R = (HUB_FLAT + RING_FLAT) / 2
+LEAF_T = 0.3
+LEAF_GAP = 0.003
+LIP = 0.6
+DIRS = ("E", "N", "W", "S")
 GATES = (45.0, 135.0, 225.0, 315.0)
-GATE_IN, GATE_OUT = RING_IN + 0.95, RING_OUT - 0.95   # a gate's pillars' centres (radii)
-PIL_HR, PIL_HT, GATE_H, GATE_TOP = 0.7, 0.9, 4.2, 5.1 # pillar half sizes (radial, tangential), lintel underside and top
-LEG_R, LEG_H = HUB_R - 1.8, 3.0                       # the tower's legs: where they stand, how far up they are solid
-NODE_R, NODE_Z = 1.5, 9.6                             # where the legs' struts meet
-WALK = 1.35                                           # half the dark walkway down the ring's middle
-EDGE_BAND = 1.8                                       # the lighter plates along the ring's two edges
-WING_ROOT = RING_OUT + 4.0                            # where a solar wing's joint hangs, out past the rim
-PARAPET = 18.0                                        # half the angle a docking port's parapets take of the rim
-PAR_T, PAR_H = 0.5, 1.15                              # a parapet's thickness and height
-PORT_HT, PORT_D, PORT_H = 2.4, 1.3, 3.4               # a port's housing: half its width, its depth, its height
-RIM_IN = RING_OUT - 0.05                              # the parapets' and housings' outer face (just inside the deck's edge)
+GATE_IN, GATE_OUT = RING_IN + 0.95, RING_OUT - 0.95
+PIL_HR, PIL_HT, GATE_H, GATE_TOP = 0.7, 0.9, 4.2, 5.1 # half sizes (radial, tangential), lintel underside and top
+LEG_R, LEG_H = HUB_R - 1.8, 3.0
+NODE_R, NODE_Z = 1.5, 9.6
+WALK = 1.35
+EDGE_BAND = 1.8
+WING_ROOT = RING_OUT + 4.0
+PARAPET = 18.0
+PAR_T, PAR_H = 0.5, 1.15
+PORT_HT, PORT_D, PORT_H = 2.4, 1.3, 3.4
+RIM_IN = RING_OUT - 0.05
 SPAWN_R1, SPAWN_R2 = RING_OUT - 4.5, RING_MID
 
-# Earth: a sphere big and near enough to stand over the horizon on one side (Unity +Z), turning about its own axis.
+# Earth: big near sphere over the horizon on one side (Unity +Z), turning on its axis
 EARTH_C, EARTH_R = (0.0, -890.0, -647.0), 840.0
-EARTH_AXIS = (0.339, -0.064, 0.939)                   # the station looks down on its 30th parallel: a sliver of the ice cap at the limb
+EARTH_AXIS = (0.339, -0.064, 0.939)                   # 30th parallel: sliver of ice cap at the limb
 SUN_DIR = (-0.713, 0.535, 0.454)                      # towards the sun (Unity sun angles 27, -53.1, 0)
 STAR_R = 1250.0
 
@@ -135,8 +116,8 @@ def hub_outer(a_deg):
 def quad_angles(flat, n_arc, n_flat):
     return lin(-45.0, -flat, n_arc) + lin(-flat, flat, n_flat)[1:] + lin(flat, 45.0, n_arc)[1:]
 
-RING_LOCAL = quad_angles(A_RING, 7, 6)                # a quarter of the ring, about a gangway's axis (20 steps)
-HUB_LOCAL = quad_angles(A_HUB, 3, 6)                  # of the hub (12 steps)
+RING_LOCAL = quad_angles(A_RING, 7, 6)
+HUB_LOCAL = quad_angles(A_HUB, 3, 6)
 RING_ANGLES = [90.0 * k + a for k in range(4) for a in RING_LOCAL[:-1]]
 HUB_ANGLES = [90.0 * k + a for k in range(4) for a in HUB_LOCAL[:-1]]
 
@@ -144,7 +125,6 @@ def loop_pairs(angles):
     n = len(angles)
     return [(angles[i], angles[i + 1] if i + 1 < n else angles[0] + 360.0) for i in range(n)]
 
-# ---------------------------------------------------------------- small geometry helpers
 def V(p):
     return Vector(p)
 
@@ -239,7 +219,6 @@ def arc_band(mb, angles, r0, r1, z, colfn, hint=UP, every=1, phase=0):
         a0, a1 = angles[i], angles[i + 1]
         mb.face([pol(r0, a0, z), pol(r1, a0, z), pol(r1, a1, z), pol(r0, a1, z)], colfn(i), hint=hint)
 
-# ---------------------------------------------------------------- value noise (Earth, the Moon)
 class Noise:
     def __init__(self, seed):
         self.seed = seed
@@ -285,7 +264,6 @@ def icosphere(sub, r):
     bm.free()
     return tris
 
-# ================================================================ the deck
 EDGE_COLS, MID_COLS, WALK_COLS = (PANEL, PANEL2), (MID1, MID2), (WALK1, WALK2)
 
 def build_ring_floor(root, k):
@@ -301,7 +279,7 @@ def build_ring_floor(root, k):
             mb.face([pol(ra0, a0), pol(r1, a0), pol(r1, a1), pol(ra1, a1)], cols[(i + b) % 2], hint=UP)
     return mb.build("ROAD_SumoStationRing_%d" % (k + 1), parent=root)
 
-HUB_BAND = HUB_R - EDGE_BAND - 0.4                    # where the hub's lighter edge plates begin
+HUB_BAND = HUB_R - EDGE_BAND - 0.4
 
 def build_hub_floor(root):
     mb = MB()
@@ -312,13 +290,12 @@ def build_hub_floor(root):
         mb.face([pol(HUB_BAND, a0), pol(hub_outer(a0), a0), pol(hub_outer(a1), a1), pol(HUB_BAND, a1)], EDGE_COLS[i % 2], hint=UP)
     return mb.build("ROAD_SumoStationHub", parent=root)
 
-# Where the open edges run (degrees): the outer rim from a docking port's parapet to a gate's outer pillar, the pits'
-# edges between a gangway's mouth and a gate's inner pillar, the hub's edge between two mouths.
+# open edges in degrees: rim, pit edges, hub edge
 RIM_GAP, PIT_GAP = 2.1, 3.5
 def edge_runs():
     runs = []
     for k in range(4):
-        # (begun a hand's width inside the parapet's end, so the lip's own end is out of sight in it)
+        # begins inside the parapet end so the lip end hides in it
         runs.append(("rim", 90.0 * k + PARAPET - 0.3, GATES[k] - RIM_GAP, RING_OUT, RING_OUT - LIP, 13))
         runs.append(("rim", GATES[k] + RIM_GAP, 90.0 * (k + 1) - PARAPET + 0.3, RING_OUT, RING_OUT - LIP, 13))
         runs.append(("pit", 90.0 * k + A_RING, GATES[k] - PIT_GAP, RING_IN, RING_IN + LIP, 8))
@@ -361,10 +338,10 @@ def spawn_list():
     out = []
     for a in (0.0, 180.0, 90.0, 270.0):
         x, y, _ = pol(SPAWN_R1, a)
-        out.append((x, y, 0.3, -x, -y))               # in line with a gangway, facing the hub
+        out.append((x, y, 0.3, -x, -y))
     for a in (36.0, 216.0, 126.0, 306.0):
         x, y, _ = pol(SPAWN_R2, a)
-        out.append((x, y, 0.3, -y, x))                # nine degrees before a gate, along the ring (anticlockwise)
+        out.append((x, y, 0.3, -y, x))
     return out
 
 SPAWNS = spawn_list()
@@ -373,18 +350,16 @@ def build_marks(root):
     """Paint (+0.015) and decals (+0.03): never two pieces of one rung over each other."""
     paint, decal = MB(), MB()
     zp, zd = 0.015, 0.03
-    # The walkway's white edges and its dashed cyan middle (not under the gates' threshold bands).
     all_ring = RING_ANGLES + [RING_ANGLES[0] + 360.0]
     for r in (RING_MID - WALK, RING_MID + WALK):
         arc_band(paint, all_ring, r - 0.06, r + 0.06, zp, lambda i: WHITE)
     dash = lin(0.0, 360.0, 180)
     for i in range(len(dash) - 1):
         am = (dash[i] + dash[i + 1]) / 2
-        if i % 2 or abs(am % 90.0 - 45.0) < 3.0:      # every other one, none under a gate
+        if i % 2 or abs(am % 90.0 - 45.0) < 3.0:
             continue
         paint.face([pol(RING_MID - 0.1, dash[i], zp), pol(RING_MID + 0.1, dash[i], zp), pol(RING_MID + 0.1, dash[i + 1], zp),
                     pol(RING_MID - 0.1, dash[i + 1], zp)], CYAN, hint=UP)
-    # A scale of ticks round the outer plates (a longer one every 22.5 degrees; none where a gate's pillar stands).
     for i in range(80):
         a = 4.5 * i
         if abs(a % 90.0 - 45.0) < 3.5 or abs(mouth_local(a)) < 5.5:
@@ -393,15 +368,13 @@ def build_marks(root):
         r0 = RING_OUT - 1.45
         r1, hw = (r0 + 0.55, 0.05) if i % 5 == 0 else (r0 + 0.35, 0.035)
         paint.face([W(r0, -hw, zp), W(r1, -hw, zp), W(r1, hw, zp), W(r0, hw, zp)], DARK, hint=UP)
-    # Hatch covers on the inner plates, either side of each gangway: a dark plate, a yellow stud at each corner.
     for k in range(4):
         for off in (-27.0, 27.0):
             W = frame(90.0 * k + off)
-            h0 = RING_IN + EDGE_BAND + 0.9                   # on the inner plates, clear of the starts' frames
+            h0 = RING_IN + EDGE_BAND + 0.9
             decal.face([W(h0, -0.7, zd), W(h0 + 1.4, -0.7, zd), W(h0 + 1.4, 0.7, zd), W(h0, 0.7, zd)], DARK2, hint=UP)
             for (cu, cv) in ((h0 - 0.15, -0.85), (h0 + 1.55, -0.85), (h0 + 1.55, 0.85), (h0 - 0.15, 0.85)):
                 decal.face([W(cu - 0.07, cv - 0.07, zd), W(cu + 0.07, cv - 0.07, zd), W(cu + 0.07, cv + 0.07, zd), W(cu - 0.07, cv + 0.07, zd)], YEL, hint=UP)
-    # The hub's docking target: two rings, four ticks, a yellow heart.
     hub_loop = HUB_ANGLES + [HUB_ANGLES[0] + 360.0]
     arc_band(paint, hub_loop, 2.15, 2.4, zp, lambda i: WHITE)
     arc_band(paint, hub_loop, 3.95, 4.1, zp, lambda i: CYAN)
@@ -412,18 +385,15 @@ def build_marks(root):
         paint.face([W(2.55, -0.09, zp), W(3.8, -0.09, zp), W(3.8, 0.09, zp), W(2.55, 0.09, zp)], WHITE, hint=UP)
     for k in range(4):
         W = frame(90.0 * k)
-        # Chevrons on the ring towards each gangway, on the hub out to it.
-        for u in (RING_FLAT + 0.8, RING_FLAT + 1.9, RING_FLAT + 3.0):   # their arms end well short of the start's frame
+        for u in (RING_FLAT + 0.8, RING_FLAT + 1.9, RING_FLAT + 3.0):
             chevron(decal, W, u, 0.0, 1.1, 0.4, zd, ORANGE, way=-1.0)
         for u in (HUB_FLAT - 1.05, HUB_FLAT - 2.1):
             chevron(decal, W, u, 0.0, 0.9, 0.34, zd, ORANGE, way=1.0)
-        # The gates' thresholds: a hazard band across the ring between the pillars.
         Wg = frame(GATES[k])
         us = lin(GATE_IN + PIL_HR + 0.05, GATE_OUT - PIL_HR - 0.05, 14)
         for i in range(len(us) - 1):
             decal.face([Wg(us[i], -0.25, zd), Wg(us[i + 1], -0.25, zd), Wg(us[i + 1], 0.25, zd), Wg(us[i], 0.25, zd)],
                        YEL if i % 2 == 0 else HBLACK, hint=UP)
-    # The starts: a docking frame round each car, a cyan bar at its nose.
     for (x, y, _, fx, fy) in SPAWNS:
         l = math.hypot(fx, fy)
         f, r = (fx / l, fy / l), (fy / l, -fx / l)
@@ -434,11 +404,10 @@ def build_marks(root):
             decal.face([P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)], col, hint=UP)
     return [paint.build("DECO_SumoStationMarks_paint", parent=root), decal.build("DECO_SumoStationMarks_decals", parent=root)]
 
-# ================================================================ the gangways
 def build_leaf(root, k, side):
     """One door leaf of gangway k, its origin on the hinge line at deck height; u runs from the hinge to its free end."""
     a = 90.0 * k
-    # (the two free ends 6 mm apart: no shared plane, and no slit a wheel's ray could fall through for more than a step)
+    # free ends 6 mm apart: no shared plane, no slit a wheel ray could fall through
     if side == "hub":
         hinge, way = HUB_FLAT + 0.02, 1.0
         length = MID_R - LEAF_GAP - hinge
@@ -456,7 +425,7 @@ def build_leaf(root, k, side):
         for j in range(len(vs) - 1):
             side_band = j == 0 or j == len(vs) - 2
             if i == len(us) - 2:
-                col = RED if j % 2 == 0 else WHITE        # the free end: where the two leaves part
+                col = RED if j % 2 == 0 else WHITE
             elif side_band:
                 col = YEL if i % 2 == 0 else HBLACK
             else:
@@ -466,7 +435,6 @@ def build_leaf(root, k, side):
     mb.face([P(0, -GW, -LEAF_T), P(length, -GW, -LEAF_T), P(length, GW, -LEAF_T), P(0, GW, -LEAF_T)], DARK3, hint=DOWN)
     for (p, q) in (((0, -GW), (length, -GW)), ((length, -GW), (length, GW)), ((length, GW), (0, GW)), ((0, GW), (0, -GW))):
         mb.face([P(p[0], p[1], -LEAF_T), P(q[0], q[1], -LEAF_T), P(q[0], q[1], 0.0), P(p[0], p[1], 0.0)], WALK2, away=c)
-    # Ribs under it (seen when it hangs open, from the far side of the pit).
     for uu in lin(0.5, length - 0.5, 3):
         mb.face([P(uu - 0.12, -GW + 0.2, -LEAF_T - 0.02), P(uu + 0.12, -GW + 0.2, -LEAF_T - 0.02),
                  P(uu + 0.12, GW - 0.2, -LEAF_T - 0.02), P(uu - 0.12, GW - 0.2, -LEAF_T - 0.02)], MID2, hint=DOWN)
@@ -480,7 +448,6 @@ def build_lamp(root, k, side):
     mb.face([W(u0, -GW + 0.3, 0.05), W(u1, -GW + 0.3, 0.05), W(u1, GW - 0.3, 0.05), W(u0, GW - 0.3, 0.05)], WHITE, hint=UP)
     return mb.build("LAMP_SumoStationGangway_%s_%s" % (DIRS[k], side), parent=root)
 
-# ================================================================ the gates and the solar wings
 def build_gate(root, k):
     a = GATES[k]
     W = frame(a)
@@ -488,7 +455,6 @@ def build_gate(root, k):
     for rc in (GATE_IN, GATE_OUT):
         fbox(mb, W, rc - PIL_HR - 0.05, rc + PIL_HR + 0.05, -PIL_HT - 0.05, PIL_HT + 0.05, 0.0, 0.45, DARK3, skip=("bottom",))
         fbox(mb, W, rc - PIL_HR, rc + PIL_HR, -PIL_HT, PIL_HT, 0.45, GATE_TOP, WHITE, top=PANEL, skip=("bottom",))
-    # The lintel between the pillars (its ends against their faces left out).
     fbox(mb, W, GATE_IN + PIL_HR, GATE_OUT - PIL_HR, -0.75, 0.75, GATE_H, GATE_TOP, WHITE2, top=PANEL, skip=("+u", "-u"))
     solid = mb.build("SOLID_SumoStationGate_%d" % (k + 1), parent=root)
 
@@ -496,13 +462,11 @@ def build_gate(root, k):
     for rc in (GATE_IN, GATE_OUT):
         for sv in (-1.0, 1.0):
             v = sv * (PIL_HT + 0.02)
-            # Hazard blocks low on the faces the cars come at, a dark panel above them framing the light bar.
             us = lin(rc - PIL_HR + 0.08, rc + PIL_HR - 0.08, 4)
             for i in range(4):
                 deco.face([W(us[i], v, 0.55), W(us[i + 1], v, 0.55), W(us[i + 1], v, 0.95), W(us[i], v, 0.95)],
                           YEL if i % 2 == 0 else HBLACK, hint=that(a, sv))
             deco.face([W(rc - 0.42, v, 1.15), W(rc + 0.42, v, 1.15), W(rc + 0.42, v, 3.75), W(rc - 0.42, v, 3.75)], DARK2, hint=that(a, sv))
-    # The lintel's sign bands, and a vent box and the beacon's plinth on top.
     for sv in (-1.0, 1.0):
         v = sv * 0.77
         us = lin(GATE_IN + PIL_HR + 0.3, GATE_OUT - PIL_HR - 0.3, 16)
@@ -512,7 +476,6 @@ def build_gate(root, k):
     fbox(deco, W, RING_MID - 3.4, RING_MID - 2.2, -0.5, 0.5, GATE_TOP, GATE_TOP + 0.3, MID2, skip=("bottom",))
     cx, cy, _ = pol(RING_MID, a)
     vcyl(deco, cx, cy, 0.42, GATE_TOP, GATE_TOP + 0.14, 10, DARK3, top=DARK3)
-    # The wing's root: a mast on the outer pillar, a boom out over the rim to the wing's joint.
     fbox(deco, W, GATE_OUT - 0.26, GATE_OUT + 0.26, -0.26, 0.26, GATE_TOP, 6.75, MID1, skip=("bottom",))
     tube(deco, W(GATE_OUT, 0.0, 6.5), W(WING_ROOT, 0.0, 6.9), 0.22, 0.22, 8, [WHITE, PANEL2], cap0=PANEL2)
     tube(deco, W(WING_ROOT - 0.4, 0.0, 6.9), W(WING_ROOT + 0.4, 0.0, 6.9), 0.45, 0.45, 10, [DARK, MID2], cap0=DARK, cap1=DARK)
@@ -568,21 +531,19 @@ def build_wing(root, k):
             c = P((u0 + u1) / 2, (v0 + v1) / 2, 0.0)
             for (p, q) in (((u0, v0), (u1, v0)), ((u1, v0), (u1, v1)), ((u1, v1), (u0, v1)), ((u0, v1), (u0, v0))):
                 mb.face([P(p[0], p[1], -0.05), P(q[0], q[1], -0.05), P(q[0], q[1], 0.05), P(p[0], p[1], 0.05)], PANEL, away=c)
-            # A strut from the spar to the blanket's middle.
             beam(mb, P((u0 + u1) / 2, sv * 0.1, -0.02), P((u0 + u1) / 2, sv * 0.6, -0.02), 0.1, 0.06, MID2, cap0=False, cap1=False)
     return mb.build("DECO_SumoStationWing_%d" % (k + 1), loc=origin, parent=root)
 
-# ================================================================ the docking ports on the rim
 def build_port(root, k):
     """A docking port at the end of gangway k's line: the hatch's housing on the rim and a parapet either side of it."""
     a = 90.0 * k
     W = frame(a)
-    u0 = RIM_IN - PORT_D                                   # the housing's face toward the deck
+    u0 = RIM_IN - PORT_D
     mb = MB()
     fbox(mb, W, u0 - 0.04, RIM_IN + 0.02, -PORT_HT - 0.04, PORT_HT + 0.04, 0.0, 0.3, DARK3, skip=("bottom",))
     fbox(mb, W, u0, RIM_IN, -PORT_HT, PORT_HT, 0.3, PORT_H, WHITE2, top=PANEL, skip=("bottom",))
     r0, r1 = RIM_IN - PAR_T, RIM_IN
-    inner = math.degrees(math.atan((PORT_HT - 0.15) / r0))  # the parapets start inside the housing's sides
+    inner = math.degrees(math.atan((PORT_HT - 0.15) / r0))
     for sgn in (-1.0, 1.0):
         angles = lin(a + sgn * inner, a + sgn * PARAPET, 4)
         for i in range(4):
@@ -598,7 +559,6 @@ def build_port(root, k):
         mb.face([pol(r0, end, 0.0), pol(r1, end, 0.0), pol(r1, end, PAR_H), pol(r0, end, PAR_H)], HBLACK, hint=that(end, sgn))
     solid = mb.build("SOLID_SumoStationPort_%d" % (k + 1), parent=root)
 
-    # The hatch and its trim on the housing's face (each layer a little prouder than the last), an aerial on top.
     deco, glow = MB(), MB()
     inward = rhat(a, -1.0)
     def disc(u, r, z, col, target, n=8):
@@ -620,7 +580,6 @@ def build_port(root, k):
     vcyl(deco, cx, cy, 0.05, PORT_H, PORT_H + 2.2, 6, MID2, top=MID2)
     cx, cy, _ = W(RIM_IN - PORT_D / 2, -1.2, 0.0)
     vcyl(deco, cx, cy, 0.3, PORT_H, PORT_H + 0.25, 8, DARK, top=MID2)
-    # A light strip along the parapets, under their top.
     for sgn in (-1.0, 1.0):
         angles = lin(a + sgn * (inner + 1.2), a + sgn * (PARAPET - 3.4), 6)
         for i in range(6):
@@ -629,7 +588,6 @@ def build_port(root, k):
                       CYAN, hint=rhat((a0 + a1) / 2, -1.0))
     return solid, deco.build("DECO_SumoStationPortTrim_%d" % (k + 1), parent=root), glow.build("DECO_SumoStationGlow_port_%d" % (k + 1), parent=root)
 
-# ================================================================ the antenna tower over the hub
 def strut_point(k, t):
     """Along leg k's leaning strut: 0 its foot on the leg's top, 1 the node."""
     r = LEG_R + (NODE_R - LEG_R) * t
@@ -652,18 +610,16 @@ def build_tower(root):
 
     mb = MB()
     for k in range(4):
-        # The strut from the leg's top up to the node, and the three rings of ties to the next leg's.
         beam(mb, strut_point(k, 0.0), strut_point(k, 1.0), 0.42, 0.42, WHITE2, cap0=False, cap1=False)
         for t, w in ((0.0, 0.3), (0.36, 0.2), (0.7, 0.16)):
             p, q = V(strut_point(k, t)), V(strut_point((k + 1) % 4, t))
             d = (q - p).normalized()
             beam(mb, tuple(p + d * 0.2), tuple(q - d * 0.2), w, w, MID1 if t == 0.0 else MID2, cap0=False, cap1=False)
-        # A diagonal from each ring to the next, the same way round every time (a lattice, not a cage).
+        # diagonals run the same way round every time (lattice, not cage)
         for t0, t1 in ((0.0, 0.36), (0.36, 0.7)):
             p, q = V(strut_point(k, t0)), V(strut_point((k + 1) % 4, t1))
             d = (q - p).normalized()
             beam(mb, tuple(p + d * 0.3), tuple(q - d * 0.3), 0.1, 0.1, MID2, cap0=False, cap1=False)
-    # The node, the mast and its yards, two fixed dishes.
     vcyl(mb, 0, 0, 1.75, NODE_Z - 0.3, NODE_Z + 0.7, 8, WHITE, top=PANEL, bottom=DARK3, a0=math.pi / 8)
     vcyl(mb, 0, 0, 1.9, NODE_Z + 0.05, NODE_Z + 0.3, 8, YEL, top=YEL, bottom=YEL, a0=math.pi / 8)
     vcyl(mb, 0, 0, 0.26, NODE_Z + 0.7, 21.0, 8, MID1, top=MID1)
@@ -673,7 +629,6 @@ def build_tower(root):
     for (ang, z, r) in ((200.0, 13.2, 0.75), (20.0, 16.2, 0.55)):
         c, out = V(pol(0.5, ang, z)), V(rhat(ang))
         tube(mb, tuple(c), tuple(c + out * 0.5), 0.1, r, 10, [WHITE, PANEL], cap1=PANEL2)
-    # The halo: a ring hung on the struts over the hub (its underside glows: build_tower_glow).
     hr = LEG_R + (NODE_R - LEG_R) * ((6.3 - LEG_H) / (NODE_Z - LEG_H))
     n = 32
     prof = [(hr - 0.3, 6.3), (hr, 6.6), (hr + 0.3, 6.3), (hr, 6.0)]
@@ -693,7 +648,7 @@ def build_tower(root):
     g = glow.build("DECO_SumoStationGlow_tower", parent=root)
 
     top = MB()
-    vcyl(top, 0, 0, 0.3, 0.0, 0.5, 8, BEACON, top=BEACON)             # no underside: it stands on the mast's top
+    vcyl(top, 0, 0, 0.3, 0.0, 0.5, 8, BEACON, top=BEACON)             # no underside, stands on the mast top
     beacon = top.build("DECO_SumoStationGlow_topbeacon", loc=(0, 0, 21.0), parent=root)
     return legs, tower, g, beacon
 
@@ -701,11 +656,10 @@ def build_dish(root):
     """The radar dish on the mast, on an arm: it turns about the mast in Unity (origin on the mast's axis)."""
     origin = (0.0, 0.0, 11.6)
     def P(x, y, z):
-        return (x, y, z)                                  # about the origin already
+        return (x, y, z)
     mb = MB()
     vcyl(mb, 0, 0, 0.42, -0.25, 0.25, 8, DARK, top=DARK, bottom=DARK)
     beam(mb, P(0.3, 0, 0), P(2.3, 0, 0.5), 0.16, 0.16, MID2, cap0=False)
-    # A dish facing out and up: rings of a paraboloid about its axis.
     c = V((2.5, 0.0, 0.6))
     axis = V((0.82, 0.0, 0.57)).normalized()
     s = axis.cross(V((0, 1, 0))).normalized()
@@ -718,9 +672,9 @@ def build_dish(root):
         for i in range(n):
             j = (i + 1) % n
             quad = [rings[a][i], rings[a][j], rings[a + 1][j], rings[a + 1][i]]
-            mb.face(quad, WHITE if (i + a) % 2 == 0 else WHITE3, hint=tuple(axis))                # the bowl
+            mb.face(quad, WHITE if (i + a) % 2 == 0 else WHITE3, hint=tuple(axis))
             back = [tuple(V(p) - axis * 0.06) for p in quad]
-            mb.face(back, PANEL2, hint=tuple(-axis))                                              # its back
+            mb.face(back, PANEL2, hint=tuple(-axis))
     mb.face(rings[0], DARK, hint=tuple(axis))
     mb.face([tuple(V(p) - axis * 0.06) for p in rings[0]], PANEL2, hint=tuple(-axis))
     tip = c + axis * 1.5
@@ -729,7 +683,6 @@ def build_dish(root):
     tube(mb, tuple(tip - axis * 0.15), tuple(tip + axis * 0.15), 0.16, 0.1, 6, [DARK], cap0=DARK, cap1=DARK)
     return mb.build("DECO_SumoStationDish", loc=origin, parent=root)
 
-# ================================================================ the hull under the deck (no colliders)
 def build_ring_hull(root):
     mb, glow = MB(), MB()
     bottom = (RING_MID, -4.9)
@@ -738,14 +691,12 @@ def build_ring_hull(root):
         out_n, in_n = rhat(am), rhat(am, -1.0)
         dark_bay = i % 5 == 2
         wall = DARK if dark_bay else (WHITE if i % 2 == 0 else WHITE3)
-        # Outside: the deck's edge, its underside, the wall, the chamfer, the belly.
         prof = [(RING_OUT, 0.0), (RING_OUT, -0.12), (RING_OUT - 0.45, -0.12), (RING_OUT - 0.45, -2.4), (RING_OUT - 1.7, -3.9), bottom]
         cols = [WHITE, DARK3, wall, MID1, WALK2]
         hints = [out_n, DOWN, out_n, rhat(am, 1.0, -1.0), DOWN]
         for s in range(5):
             (r0, z0), (r1, z1) = prof[s], prof[s + 1]
             mb.face([pol(r0, a0, z0), pol(r0, a1, z0), pol(r1, a1, z1), pol(r1, a0, z1)], cols[s], hint=hints[s])
-        # Inside (the pits' walls; behind a gangway's mouth the wall stands back from the hinge the same way).
         i0, i1 = ring_inner(a0), ring_inner(a1)
         prof0 = [(i0, 0.0), (i0, -0.12), (i0 + 0.45, -0.12), (i0 + 0.45, -3.2), (i0 + 1.7, -4.4), bottom]
         prof1 = [(i1, 0.0), (i1, -0.12), (i1 + 0.45, -0.12), (i1 + 0.45, -3.2), (i1 + 1.7, -4.4), bottom]
@@ -753,7 +704,6 @@ def build_ring_hull(root):
         for s in range(5):
             mb.face([pol(prof0[s][0], a0, prof0[s][1]), pol(prof1[s][0], a1, prof1[s][1]),
                      pol(prof1[s + 1][0], a1, prof1[s + 1][1]), pol(prof0[s + 1][0], a0, prof0[s + 1][1])], cols[s], hint=hints[s])
-        # Lit windows on both walls (3 cm proud), none in the dark bays.
         if dark_bay:
             continue
         for (r, sg, zz) in ((RING_OUT - 0.45 + 0.03, 1.0, (-1.6, -0.95)),):
@@ -764,7 +714,6 @@ def build_ring_hull(root):
             r = RING_IN + 0.45 - 0.03
             b0, b1 = a0 + (a1 - a0) * 0.2, a0 + (a1 - a0) * 0.8
             glow.face([pol(r, b0, -1.6), pol(r, b1, -1.6), pol(r, b1, -0.95), pol(r, b0, -0.95)], WARM, hint=rhat(am, -1.0))
-    # A cyan running light under the deck's edge, outside and round the pits.
     for i, (a0, a1) in enumerate(loop_pairs(RING_ANGLES)):
         am = (a0 + a1) / 2
         r = RING_OUT - 0.45 + 0.03
@@ -792,13 +741,11 @@ def build_hub_hull(root):
             glow.face([pol(r, a0, -0.42), pol(r, a1, -0.42), pol(r, a1, -0.26), pol(r, a0, -0.26)], CYAN, hint=out_n)
             b0, b1 = a0 + (a1 - a0) * 0.2, a0 + (a1 - a0) * 0.8
             glow.face([pol(r, b0, -1.7), pol(r, b1, -1.7), pol(r, b1, -1.0), pol(r, b0, -1.0)], WARM, hint=out_n)
-    # The spindle under the hub, its collars, the engine module and its bell.
     vcyl(mb, 0, 0, 3.0, -26.0, -5.9, 16, WHITE, a0=math.pi / 16)
     for z0, z1, col in ((-9.5, -8.4, MID1), (-17.0, -15.6, DARK), (-23.6, -22.8, YEL)):
         vcyl(mb, 0, 0, 3.2, z0, z1, 16, col, top=col, bottom=col, a0=math.pi / 16)
     vcyl(mb, 0, 0, 4.4, -32.0, -26.0, 12, WHITE2, top=MID1, bottom=DARK3)
     tube(mb, (0, 0, -32.0), (0, 0, -36.5), 1.6, 3.1, 12, [DARK, WALK2])
-    # Four tubes to the ring's belly under the gangways (well below the leaves' swing), four ties on the diagonals.
     for k in range(4):
         reach = RING_IN + 2.0 - 2.6
         tube(mb, pol(2.6, 90.0 * k, -6.4), pol(2.6 + reach, 90.0 * k, -5.6), 0.9, 0.9, 10, [WHITE, PANEL2], a0=0.2)
@@ -808,7 +755,6 @@ def build_hub_hull(root):
         tube(mb, pol(4.5, GATES[k], -5.3), pol(RING_IN + 1.2, GATES[k], -3.9), 0.28, 0.28, 6, [MID2], a0=0.2)
     return mb.build("DECO_SumoStationHull_hub", parent=root), glow.build("DECO_SumoStationGlow_hubhull", parent=root)
 
-# ================================================================ loose props
 def build_canister(root, n, loc, band):
     mb = MB()
     k = 10
@@ -819,7 +765,7 @@ def build_canister(root, n, loc, band):
             a0, a1 = 360.0 * i / k, 360.0 * (i + 1) / k
             mb.face([pol(r0, a0, z0), pol(r0, a1, z0), pol(r1, a1, z1), pol(r1, a0, z1)], col, hint=rhat((a0 + a1) / 2, 1.0, 0.2))
     mb.face([pol(0.16, 360.0 * i / k, 1.38) for i in range(k)], DARK, hint=UP)
-    mb.face([pol(0.36, 360.0 * i / k, 0.02) for i in range(k)], DARK3, hint=DOWN)   # 2 cm up: never in the floor's plane
+    mb.face([pol(0.36, 360.0 * i / k, 0.02) for i in range(k)], DARK3, hint=DOWN)   # 2 cm up: never in the floor plane
     vcyl(mb, 0, 0, 0.08, 1.38, 1.6, 6, MID2, top=MID2)
     beam(mb, (-0.18, 0, 1.52), (0.18, 0, 1.52), 0.06, 0.06, RED)
     for sg in (1, -1):
@@ -844,7 +790,6 @@ def build_props(root):
     names = []
     n_ox = n_cargo = 0
     for k in range(4):
-        # By the gates' inner pillars on the ring (oxygen at two gates, cargo at the other two), off the starts' lines.
         W = frame(GATES[k])
         for sv in (-1.0, 1.0):
             x, y, _ = W(GATE_IN + PIL_HR + 0.85, sv * 2.6)
@@ -854,15 +799,12 @@ def build_props(root):
             else:
                 n_cargo += 1
                 names.append(build_cargo(root, n_cargo, (x, y, 0.0)).name)
-        # On the hub by each leg.
         x, y, _ = W(LEG_R - 1.8, 1.5)
         n_ox += 1
         names.append(build_canister(root, n_ox, (x, y, 0.0), "2f5e9e").name)
     return names
 
-# ================================================================ the world round it (no colliders, far off)
-# Where the Earth's land lies: tried in turn until the part the station looks down on (as a round starts) is a fair mix
-# of land and sea - a planet read at a glance, not one ocean or one continent.
+# land layouts tried in turn until the part under the station is a fair mix of land and sea
 EARTH_SEEDS = [(3.1, 0.0, 0.0), (0.7, 1.9, 4.2), (5.3, 2.2, 0.4), (1.5, 4.8, 2.6), (8.2, 0.9, 3.3), (2.4, 6.1, 1.2), (6.6, 3.5, 5.1)]
 EARTH_LAND = 0.53
 EARTH_STATS = {}
@@ -870,9 +812,9 @@ EARTH_STATS = {}
 def build_earth(root):
     nz, nc = Noise(7), Noise(23)
     ax = V(EARTH_AXIS).normalized()
-    tris = icosphere(6, EARTH_R)                              # 20480 faces, their edges about 28 m
+    tris = icosphere(6, EARTH_R)
     centres = [V([sum(p[i] for p in tri) / 3 for i in range(3)]).normalized() for tri in tris]
-    toward = (-V(EARTH_C)).normalized()                       # from its middle to the station
+    toward = (-V(EARTH_C)).normalized()
     seen = [c for c in centres if c.dot(toward) > math.cos(math.radians(40.0))]
     def height(c, off):
         return nz.fbm((c.x * 2.3 + off[0], c.y * 2.3 + off[1], c.z * 2.3 + off[2]), 4)
@@ -908,7 +850,6 @@ def build_earth(root):
         mb.face(tri, col, away=(0, 0, 0))
     earth = mb.build("DECO_SumoStationEarth", loc=EARTH_C, parent=root)
     smooth(earth)
-    # Clouds: small patches on a shell of their own a little higher, about a seventh of the sky.
     mb = MB()
     cloudy = shown = 0
     for tri in icosphere(6, EARTH_R + 6.0):
@@ -921,7 +862,7 @@ def build_earth(root):
     clouds = mb.build("DECO_SumoStationEarthClouds", loc=EARTH_C, parent=root)
     smooth(clouds)
     EARTH_STATS.update(land_seed=list(off), land_share_in_sight=round(share, 3), cloud_share_in_sight=round(cloudy / max(1, shown), 3))
-    # The air: a shell a little bigger, drawn from inside (Unity adds it to what is behind: a thin glow past the limb).
+    # air: a slightly bigger shell drawn from inside (Unity adds it: thin glow past the limb)
     mb = MB()
     for tri in icosphere(4, EARTH_R + 24.0):
         c = [sum(p[i] for p in tri) / 3 for i in range(3)]
@@ -949,11 +890,10 @@ def build_sky(root):
         t = rnd.uniform(0, 2 * math.pi)
         s = math.sqrt(1 - z * z)
         d = V((s * math.cos(t), s * math.sin(t), z))
-        if d.dot(to_earth) > 0.72:                          # behind the Earth
+        if d.dot(to_earth) > 0.72:
             continue
         star(d, rnd.choice((1.6, 2.0, 2.0, 2.8, 3.8, 5.2)), rnd.choice(cols))
         placed += 1
-    # The Milky Way: a band of small stars round a tilted great circle.
     pole = V((0.35, -0.55, 0.76)).normalized()
     e1 = pole.cross(V((0, 0, 1))).normalized()
     e2 = pole.cross(e1).normalized()
@@ -1012,11 +952,11 @@ def build_shuttle(root):
         bot = [(x, y, z - 0.55) for x, y, z in top]
         mb.face(top, WHITE, hint=UP)
         mb.face(bot, BLACK, hint=DOWN)
-        for i in range(3):                                    # the root edge is inside the fuselage
+        for i in range(3):
             mb.face([top[i], top[i + 1], bot[i + 1], bot[i]], DARK3 if i != 1 else BLACK, away=(sg * 4.0, -8.0, -1.6))
         mb.face([(sg * 4.0, -15.8, -1.34), (sg * 9.8, -15.8, -1.62), (sg * 9.8, -16.4, -1.62), (sg * 4.0, -16.4, -1.34)], MID1, hint=UP)
         tube(mb, (sg * 1.7, -12.5, 2.3), (sg * 1.7, -18.9, 2.3), 0.75, 0.85, 8, [WHITE], cap0=WHITE, cap1=DARK3)
-    fin = [(0.0, -9.5, 2.3), (0.0, -15.8, 7.4), (0.0, -18.45, 7.4), (0.0, -18.45, 2.0)]   # short of the tail's end plane
+    fin = [(0.0, -9.5, 2.3), (0.0, -15.8, 7.4), (0.0, -18.45, 7.4), (0.0, -18.45, 2.0)]
     for sg in (1, -1):
         mb.face([(sg * 0.22, y, z) for _, y, z in fin], WHITE, hint=(sg, 0, 0))
         mb.face([(sg * 0.24, -16.0, 6.6), (sg * 0.24, -18.3, 6.6), (sg * 0.24, -18.3, 7.1), (sg * 0.24, -16.0, 7.1)], RED, hint=(sg, 0, 0))
@@ -1027,7 +967,7 @@ def build_shuttle(root):
         tube(mb, (x, -18.4, z), (x, -20.0, z), 0.55, r, 12, [DARK, MID2])
         glow.face([(x + 0.8 * r * math.cos(2 * math.pi * i / 10), -19.7, z + 0.8 * r * math.sin(2 * math.pi * i / 10)) for i in range(10)],
                   "5cc8f2", hint=(0, -1, 0))
-    for sg in (1, -1):                                        # cabin windows, lit
+    for sg in (1, -1):
         glow.face([(sg * 0.5, 17.9, 1.25), (sg * 1.25, 17.3, 1.05), (sg * 1.3, 16.5, 1.45), (sg * 0.5, 17.0, 1.7)], WARM, hint=(sg * 0.3, 0.5, 1))
     for part in (mb, glow):
         bmesh.ops.scale(part.bm, vec=(scale, scale, scale), verts=part.bm.verts)
@@ -1053,24 +993,22 @@ def build_astronaut(root):
     x, y, _ = pol(GATE_OUT + 3.25, GATES[0])
     origin = (x, y, 8.1)
     mb = MB()
-    box(mb, -0.3, 0.3, -0.2, 0.2, 0.75, 1.5, WHITE)                    # torso
-    box(mb, -0.28, 0.28, -0.48, -0.19, 0.7, 1.6, PANEL2)               # the life-support pack (a centimetre into the back: no shared plane)
-    box(mb, -0.23, 0.23, -0.18, 0.22, 1.49, 1.92, WHITE2)              # helmet
+    box(mb, -0.3, 0.3, -0.2, 0.2, 0.75, 1.5, WHITE)
+    box(mb, -0.28, 0.28, -0.48, -0.19, 0.7, 1.6, PANEL2)               # life-support pack, a cm into the back: no shared plane
+    box(mb, -0.23, 0.23, -0.18, 0.22, 1.49, 1.92, WHITE2)
     mb.face([(-0.17, 0.225, 1.58), (0.17, 0.225, 1.58), (0.17, 0.225, 1.86), (-0.17, 0.225, 1.86)], GOLD1, hint=(0, 1, 0))
     for sg in (1, -1):
         x0, x1 = sorted((sg * 0.31, sg * 0.49))
-        box(mb, x0, x1, -0.1, 0.1, 0.82, 1.46, WHITE3)                 # arms
+        box(mb, x0, x1, -0.1, 0.1, 0.82, 1.46, WHITE3)
         x0, x1 = sorted((sg * 0.04, sg * 0.27))
-        box(mb, x0, x1, -0.12, 0.12, 0.0, 0.74, WHITE2)                # legs
+        box(mb, x0, x1, -0.12, 0.12, 0.0, 0.74, WHITE2)
         mb.face([(x0, -0.125, 0.06), (x1, -0.125, 0.06), (x1, -0.125, 0.2), (x0, -0.125, 0.2)], RED, hint=(0, -1, 0))
     astronaut = mb.build("DECO_SumoStationAstronaut", loc=origin, parent=root)
-    # The tether down to the boom (fixed).
     mb = MB()
     bx, by, _ = pol(GATE_OUT + 2.25, GATES[0])
     beam(mb, (x, y, 8.6), (bx, by, 6.75), 0.04, 0.04, ORANGE)
     return [astronaut, mb.build("DECO_SumoStationTether", parent=root)]
 
-# ================================================================ markers
 def build_markers(root):
     mk("MK_ARENA_CENTER", (0, 0, 0), parent=root)
     for i, (x, y, z, fx, fy) in enumerate(SPAWNS, 1):
@@ -1081,7 +1019,6 @@ def build_markers(root):
     mk("MK_STATION_HALO", (0, 0, 6.0), parent=root)
     mk("MK_STATION_TOP", (0, 0, 21.6), parent=root)
 
-# ================================================================ export, checks, report
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
@@ -1109,7 +1046,7 @@ def check(report):
         if solid and lo[2] < -LEAF_T - 0.05:
             problems.append("%s reaches below the deck (%.2f): a car could land on it" % (o.name, lo[2]))
         if not solid and not o.name.startswith(("BRK_", "LAMP_")):
-            # Looked at only: nothing of it where a falling car still is (above -3.2 m) outside the decks' own outline.
+            # looked at only: nothing where a falling car still is (above -3.2 m) outside the decks outline
             pass
     names = [o.name for o in bpy.data.objects]
     if len(set(names)) != len(names) or any("." in n for n in names):

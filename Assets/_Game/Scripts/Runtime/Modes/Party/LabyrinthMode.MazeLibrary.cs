@@ -7,21 +7,16 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// "Dev Kütüphane", the labyrinth's fourth look: a grand old library at night. Bookcase walls 4 m high (the camera
-    /// hangs just under their tops, so nobody sees over one), parquet, green reading lamps, rolling ladders, floating dust.
-    /// Its profile is "rotating shelves": two one-way pivot bookcases per region, the same two walls in all eight.
-    /// A pivot stands on a wall the grown maze has closed, so it only ever adds a way: the maze's own passages all stay
-    /// two-way, every cell still reaches the exit without a pivot, and no pivot can leave a region unsolvable. One is a
-    /// shortcut from the way out to further along; the other leads off the way out, to a longer way home. The push side
-    /// says so (brass, lit lamps, chevrons on the floor); the back is just another shelf. The hints and the end-of-round
-    /// distances keep to the grown maze. A pivot sits in the mode's wall pieces, so the horn can smash one like any wall.
-    /// </summary>
+    /// <summary>"Dev Kütüphane": a grand old library at night. Bookcase walls 4 m high (camera hangs just under their tops), parquet, reading lamps, ladders, dust.
+    /// Profile "rotating shelves": two one-way pivot bookcases per region, the same two walls in all eight. A pivot stands on a wall the grown maze closed,
+    /// so it only adds a way and no region becomes unsolvable. One is a shortcut from the way out; the other leads off it, to a longer way home.
+    /// The push side shows brass, lit lamps and chevrons; the back is just another shelf. Hints and end-of-round distances keep to the grown maze.
+    /// A pivot sits in the mode's wall pieces, so the horn can smash one like any wall.</summary>
     public partial class LabyrinthMode
     {
         const int LibraryArena = 3;
         const float LibraryWallHeight = 4f, LibraryCameraHeight = 3.85f, LibraryCameraFov = 118f;
-        // The maze's numbers in metres: the clear width between two walls, and a wall's face from a cell's middle.
+        // metres: clear width between two walls, a wall's face from a cell's middle
         const float LibraryFace = 3f;
         const float SlabWidth = 5.9f, SlabHeight = 3.9f, SlabThick = 0.5f, HingeInset = 2.65f;
 
@@ -40,14 +35,13 @@ namespace CarParty.Modes
 
         bool IsLibrary => Arena == LibraryArena;
 
-        /// <summary>The lines the mode's text can carry on this map (empty on the others).</summary>
         string MazeLibraryInstructions => IsLibrary ? " " + Loc.T("mode.maze.tip.library") : string.Empty;
 
         static Color MazeLibraryWallColor => new(0.3f, 0.2f, 0.13f);
         static Color MazeLibraryFloorColor => new(0.55f, 0.38f, 0.22f);
         (Color colour, float start, float end) MazeLibraryFog => (new Color(0.07f, 0.06f, 0.1f), fogStart - 1f, fogEnd - 3f);
 
-        /// <summary>The numbers that differ on this map (walls 4 m, the camera just under them): on it, or back to the mode's own.</summary>
+        /// <summary>Switches the numbers that differ on this map on, or back to the mode's own.</summary>
         void ApplyMazeLibraryProfile()
         {
             if (!libraryKept)
@@ -62,9 +56,7 @@ namespace CarParty.Modes
             cameraFieldOfView = IsLibrary ? LibraryCameraFov : keptCameraFov;
         }
 
-        // ================= Where the pivots go (every machine, from the seed) =================
-
-        /// <summary>The grown maze's own passages, both ways: never the links, which a smashed wall has joined.</summary>
+        /// <summary>The grown maze's own passages, both ways; never the links a smashed wall has joined.</summary>
         Dictionary<Vector2Int, List<Vector2Int>> LibraryLinks()
         {
             var links = new Dictionary<Vector2Int, List<Vector2Int>>();
@@ -95,11 +87,7 @@ namespace CarParty.Modes
             return distance;
         }
 
-        /// <summary>
-        /// This seed's two pivots, each a closed inner wall and a direction, chosen from what every machine grew alike
-        /// (so they are the same everywhere and after a rebuild). Taking a wall out of the closed ones and making it
-        /// one-way changes no passage: whatever a car does, the way out it had is still there.
-        /// </summary>
+        /// <summary>This seed's two pivots, each a closed inner wall and a direction, chosen from what every machine grew alike (same everywhere and after a rebuild).</summary>
         void PickLibraryDoors()
         {
             if (libraryDoorsSeed == builtSeed && libraryDoors.Count > 0) return;
@@ -123,7 +111,7 @@ namespace CarParty.Modes
             }
 
             int pathCells = templatePath.Count;
-            // A run-up: the passage straight behind the entry, so a car meets the pivot nose first.
+            // run-up: the passage straight behind the entry, so a car meets the pivot nose first
             bool RunUp(Vector2Int from, Vector2Int to) => links.TryGetValue(from, out var ways) && ways.Contains(from - (to - from));
             bool OnOrBeside(Vector2Int c) => path.Contains(c) || (links.TryGetValue(c, out var ways) && ways.Any(path.Contains));
 
@@ -153,11 +141,11 @@ namespace CarParty.Modes
                 walls.RemoveAll(o => o.index == w.index);
             }
 
-            // The shortcut: nearer the exit by about a third of the way, from the way out if it can be.
+            // shortcut: nearer the exit by about a third of the way, from the way out if it can be
             int Gain((Vector2Int from, Vector2Int to, int index) w) => toExit[w.from] - toExit[w.to];
             int shortAim = Mathf.Clamp(pathCells / 3, 5, 20);
             Add(Best(Gain, 3, shortAim, true) ?? Best(Gain, 1, shortAim, false), true);
-            // The other: off the way out, further from the exit than it began, but never hopelessly.
+            // the other: off the way out, further from the exit than it began, but never hopelessly
             int Loss((Vector2Int from, Vector2Int to, int index) w) => toExit[w.to] - toExit[w.from];
             int lossAim = Mathf.Clamp(pathCells / 3, 6, 16);
             Add(Best(Loss, 4, lossAim, true) ?? Best(Loss, 1, lossAim, false), false);
@@ -165,9 +153,7 @@ namespace CarParty.Modes
 
         static int Far(Vector2Int a, Vector2Int b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);
 
-        // ================= Building it (every machine) =================
-
-        // A point in template cell units, a direction in template axes (MapPoint is linear), into the world of a region.
+        // template cell units / template axes (MapPoint is linear) into a region's world
         Vector3 LibraryWorld(Vector2 point, int region, float y)
         {
             Vector2 p = MapPoint(point, region) * cellSize;
@@ -182,7 +168,7 @@ namespace CarParty.Modes
 
         static Vector2 CellMiddle(Vector2Int cell) => new(cell.x + 0.5f, cell.y + 0.5f);
 
-        /// <summary>The end of <see cref="BuildWalls"/> on this map: pivots in place of two walls, then the dressing, the light and the safety stops.</summary>
+        /// <summary>End of <see cref="BuildWalls"/> on this map: pivots in place of two walls, then dressing, light and safety stops.</summary>
         void BuildMazeLibrary()
         {
             PickLibraryDoors();
@@ -218,8 +204,8 @@ namespace CarParty.Modes
                     new Color(0.26f, 0.28f, 0.42f), new Color(0.38f, 0.3f, 0.22f), new Color(0.18f, 0.13f, 0.1f), 1f);
         }
 
-        // One pivot in one region: a holder at the wall's middle looking the way it opens, the hinge inside it, the slab on
-        // the hinge; the stop is the holder's, standing in the doorway while the pivot is shut (the slab swings free of it).
+        // one pivot in one region: a holder at the wall's middle facing the way it opens, hinge inside it, slab on the hinge;
+        // the stop is the holder's, in the doorway while shut (the slab swings free of it)
         GameObject BuildPivot(LibraryDoor door, int region, MazeLibraryRig rig, HashSet<Vector3Int> seenPosts)
         {
             Vector2 middle = ((Vector2)door.from + door.to) * 0.5f + Vector2.one * 0.5f;
@@ -247,7 +233,7 @@ namespace CarParty.Modes
             var blocker = stop.AddComponent<BoxCollider>();
             blocker.size = new Vector3(cellSize, LibraryWallHeight, 0.6f);
 
-            // The posts at both ends (a wall may end there or not): two regions' pivots can share one on their border.
+            // posts at both ends (a wall may end there or not); two regions' pivots can share one on their border
             foreach (float s in new[] { -1f, 1f })
             {
                 Vector3 at = mid + side * (s * cellSize * 0.5f);
@@ -255,7 +241,6 @@ namespace CarParty.Modes
                     ArenaKit.Box(holder.transform, "Post", at + Vector3.up * (1.96f - 0.01f), new Vector3(0.88f, 3.92f, 0.88f), MazeLibraryWallColor, closed, art: "MazeLibraryPost");
             }
 
-            // The chevrons before the push side, on the decal rung of the floor.
             ArenaKit.Box(holder.transform, "Mark", mid - push * 2f + Vector3.up * 0.04f, new Vector3(4.6f, 0.02f, 2.6f), new Color(0.88f, 0.69f, 0.19f), closed,
                 collider: false, art: "MazeLibraryPivotMark");
 
@@ -264,8 +249,7 @@ namespace CarParty.Modes
             return holder;
         }
 
-        // The lamps, ladders, rugs and dead-end props: chosen in the template (the same places in every region), from the
-        // grown maze and the seed only, so a rebuild after a smashed wall comes back the same.
+        // lamps, ladders, rugs and dead-end props chosen in the template from the grown maze and seed only, so a rebuild after a smashed wall comes back the same
         void BuildLibraryDressing(Dictionary<Vector2Int, List<Vector2Int>> links, MazeLibraryRig rig)
         {
             var random = new System.Random(builtSeed ^ 0x2B1E5);
@@ -288,7 +272,6 @@ namespace CarParty.Modes
                     var cell = new Vector2Int(i, j);
                     if (!links.TryGetValue(cell, out var ways)) continue;
 
-                    // The closed walls of this cell (never a pivot, never the exit's gap).
                     var closedWalls = new List<Vector2Int>();
                     foreach (var s in steps)
                     {
@@ -297,7 +280,6 @@ namespace CarParty.Modes
                         closedWalls.Add(s);
                     }
 
-                    // One thing on a wall at most.
                     if (closedWalls.Count > 0)
                     {
                         var wall = closedWalls[random.Next(closedWalls.Count)];
@@ -308,7 +290,6 @@ namespace CarParty.Modes
                         else if (roll < 0.42) PlaceLamps(cell, wall, along, rig);
                     }
 
-                    // A runner down the middle of some straight corridors.
                     bool straight = ways.Count == 2 && ways[0] - cell == -(ways[1] - cell);
                     bool rugHere = random.NextDouble() < 0.16;
                     if (straight && rugHere && !doorCells.Contains(cell) && cell != start && cell != templateExit)
@@ -318,14 +299,12 @@ namespace CarParty.Modes
                         {
                             Vector3 world = LibraryWorld(CellMiddle(cell), region, 0.025f);
                             Vector3 runWorld = LibraryDir(run, region);
-                            // The rug's long side (its X) along the corridor.
                             ArenaKit.Box(wallRoot, "Rug", world, new Vector3(5.4f, 0.02f, 3.2f), new Color(0.48f, 0.13f, 0.14f),
                                 Quaternion.LookRotation(Vector3.Cross(runWorld, Vector3.up)), collider: false, art: "MazeLibraryRug");
                         }
                     }
                 }
 
-            // Dead ends off the way out: a reading nook, a globe, a giant's pile of books, or just shelves.
             var deadEnds = links.Where(kv => kv.Value.Count == 1 && !onPath.Contains(kv.Key) && kv.Key.x >= 2 && !doorCells.Contains(kv.Key))
                 .Select(kv => kv.Key).OrderBy(c => c.x * 97 + c.y).ToList();
             for (int k = 0; k < deadEnds.Count; k++)
@@ -386,9 +365,8 @@ namespace CarParty.Modes
             }
         }
 
-        // The 5 m wall round the whole hall beyond the exits (no ramp here, nothing launches), the invisible shell outside
-        // the mode's rim, and a lid at the walls' tops: with walls this low, nothing may ever get over one into another
-        // region. The camera is not stopped by a collider, it hangs under the lid anyway.
+        // 5 m wall round the hall beyond the exits (no ramp, nothing launches), invisible shell outside the rim, and a lid at the wall tops:
+        // with walls this low nothing may get over into another region (the camera hangs under the lid anyway)
         void BuildLibraryStops()
         {
             float half = HalfSpan + cellSize * 2f;
@@ -423,12 +401,7 @@ namespace CarParty.Modes
             Stop("Lid", Vector3.up * (LibraryWallHeight + 0.15f + 0.5f), new Vector3(HalfSpan * 2f + 1f, 1f, HalfSpan * 2f + 1f));
         }
 
-        // ================= Bots =================
-
-        /// <summary>
-        /// Host: a bot at a shortcut's entry takes it, most of the time (the other pivot leads away, they leave it). Lines
-        /// up on the push side first, then drives through. Stuck there too long: it gives that pivot up for the round.
-        /// </summary>
+        /// <summary>Host: a bot at a shortcut's entry usually takes it, lining up on the push side first; stuck too long, it gives that pivot up for the round.</summary>
         bool MazeLibraryBotDoor(NetworkPlayer bot, Vector2Int cell, int region, out BotGoal goal)
         {
             goal = default;

@@ -81,7 +81,6 @@ namespace CarParty.EditorTools
                     displayName = ImportedVehicleNames[prefab.name], model = prefab, selectable = true,
                     localPosition = obj.transform.position, localRotation = obj.transform.rotation, scale = scale,
                     wheelNodes = wheels.Select(w => w.name).ToArray(), ownMaterials = true,
-                    // Keep the source materials and the authored paint while preserving lamp material assignments.
                     paintMaterial = "__NoImportedPaintOverride__", ownChassis = true,
                     hullCenter = new Vector3(bounds.center.x, (HullBottom + HullTop) * .5f, bounds.center.z),
                     hullSize = new Vector3(Mathf.Max(.5f, bounds.size.x - 2f * HullInset), HullTop - HullBottom,

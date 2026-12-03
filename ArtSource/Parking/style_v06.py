@@ -20,7 +20,6 @@ for o in s.objects:
  if o.name.startswith('Zone_') and ('WallBand' in o.name or 'Sign' in o.name):assign(o,mats[region(o)])
  # Legacy south lettering overlapped new C/D signs.
  if o.name in ['Zone_A_Large','Zone_B_Large']:o.hide_render=True;o.hide_viewport=True
-# Dedicated polished concrete retains existing dirt texture, with a restrained sheen.
 base=bpy.data.materials['Concrete | graphite'];floor=base.copy();floor.name='Floor | satin concrete'
 p=next(n for n in floor.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
 for link in list(p.inputs['Roughness'].links):floor.node_tree.links.remove(link)

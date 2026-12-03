@@ -9,7 +9,6 @@ from mathutils import Vector, kdtree
 from mathutils.bvhtree import BVHTree
 
 def gsmooth(a, sigma_m, ds):
-    """circular gaussian smoothing"""
     if sigma_m <= 0: return a.copy()
     n = len(a)
     k = int(min(n // 2 - 1, math.ceil(4 * sigma_m / ds)))
@@ -54,7 +53,6 @@ class Track:
         x = x - ex * f; y = y - ey * f
         self.x, self.y = x[:N], y[:N]
         self.s = np.arange(N) * ds
-        # tangent / normal
         tx = np.roll(self.x, -1) - np.roll(self.x, 1); ty = np.roll(self.y, -1) - np.roll(self.y, 1)
         l = np.hypot(tx, ty); self.tx, self.ty = tx / l, ty / l
         self.nx, self.ny = -self.ty, self.tx
@@ -62,7 +60,6 @@ class Track:
         dh = np.roll(h, -1) - np.roll(h, 1)
         dh = (dh + np.pi) % (2 * np.pi) - np.pi
         self.kappa = gsmooth(dh / (2 * ds), 6.0, ds)
-        # elevation, width
         self.z = gsmooth(interp_periodic(z_ctrl, self.s, tot), zsig, ds)
         self.w = gsmooth(interp_periodic(w_ctrl, self.s, tot), wsig, ds)
         gain = np.full(N, bank_gain)

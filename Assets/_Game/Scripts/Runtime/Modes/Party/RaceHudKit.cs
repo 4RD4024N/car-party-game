@@ -6,14 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The race modes' HUD helper (task M-01: the stunt race, the minefield, red light, the labyrinth): the
-    /// presentation state every machine keeps for its own HUD, worked out from replicated state only (UI_HUD_PLAN 10,
-    /// docs/HUD_CONTRACT.md). It sees each player's ModeValue and InputEnabled change between the HUD's asks (to raise
-    /// an event once: a car in, a mine hit), measures how long the local car has stood still or jumped (a reset, a
-    /// fall), keeps the ▲/▼ of a place won or lost, and when each player came in by this machine's clock.
-    /// One per mode; it starts over by itself when a new round begins.
-    /// </summary>
+    /// <summary>Per-machine HUD state for the race modes, from replicated state only: value and input change events, still and jump timers, place arrows, finish times. One per mode; resets on a new round</summary>
     public sealed class RaceHudKit
     {
         const float JumpMetres = 20f;
@@ -33,16 +26,11 @@ namespace CarParty.Modes
         /// <summary>True from the <see cref="Begin"/> that started a new round until the next one: the mode clears its own counts.</summary>
         public bool FreshRound { get; private set; }
 
-        /// <summary>Seconds the local car has stood (all but) still.</summary>
         public float StillFor { get; private set; }
 
-        /// <summary>Seconds into the round by this machine's clock (from the first ask while playing).</summary>
         public float IntoRound => Time.time - roundStart;
 
-        /// <summary>
-        /// Once per frame, before the observations: false when already done this frame or not playing (nothing to
-        /// observe). A new round (or a new mode) clears everything first.
-        /// </summary>
+        /// <summary>Once per frame, before observations: false if already done this frame or not playing. A new round clears everything first</summary>
         public bool Begin(GameMode mode)
         {
             var gm = GameManager.Instance;
@@ -71,10 +59,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>
-        /// <paramref name="player"/>'s value moved since the last ask (the first sight of a player is not a change):
-        /// what it was in <paramref name="before"/>.
-        /// </summary>
+        /// <summary>player's value moved since the last ask (first sight is not a change); before is the old value</summary>
         public bool Changed(NetworkPlayer player, int value, out int before)
         {
             ulong id = player.NetworkObjectId;
@@ -83,7 +68,6 @@ namespace CarParty.Modes
             return seen && before != value;
         }
 
-        /// <summary>The host just held <paramref name="player"/>'s car (caught on red, a mine under it): its input went off.</summary>
         public bool Stalled(NetworkPlayer player)
         {
             ulong id = player.NetworkObjectId;
@@ -93,19 +77,15 @@ namespace CarParty.Modes
             return seen && before && !now;
         }
 
-        /// <summary>Notes when <paramref name="player"/> came in (the first ask that sees it done), by this machine's clock.</summary>
         public void MarkDone(NetworkPlayer player, bool done)
         {
             if (done && !doneAt.ContainsKey(player.NetworkObjectId)) doneAt[player.NetworkObjectId] = IntoRound;
         }
 
-        /// <summary>Seconds into the round <paramref name="player"/> came in; -1: not yet (or not seen).</summary>
+        /// <summary>Seconds into the round player came in; -1 if not yet</summary>
         public float DoneAt(NetworkPlayer player) => player && doneAt.TryGetValue(player.NetworkObjectId, out float t) ? t : -1f;
 
-        /// <summary>
-        /// The local car since the last ask: true when it jumped further than driving could take it (put back at a
-        /// checkpoint, at the start). Also adds up <see cref="StillFor"/>.
-        /// </summary>
+        /// <summary>True if the local car jumped further than driving allows (reset, checkpoint, start); also accumulates StillFor</summary>
         public bool TrackLocal(NetworkPlayer local)
         {
             float dt = Mathf.Clamp(Time.time - lastTick, 0f, 0.25f);
@@ -137,10 +117,7 @@ namespace CarParty.Modes
             return Time.time < trendUntil ? trend : 0;
         }
 
-        /// <summary>
-        /// The round's leader is now <paramref name="leader"/>: true once when that is a change from another leader (not
-        /// the first one seen, not nobody).
-        /// </summary>
+        /// <summary>True once when the round's leader changes (not for the first one seen, not nobody)</summary>
         public bool LeaderChanged(NetworkPlayer leader)
         {
             ulong id = leader ? leader.NetworkObjectId : ulong.MaxValue;
@@ -149,9 +126,7 @@ namespace CarParty.Modes
             return changed;
         }
 
-        // ================= Elimination rounds (the last car standing: sumo, spleef, the number floor, tron, the bomb) =================
 
-        /// <summary>Cars in the world now (still standing).</summary>
         public static int Standing
         {
             get
@@ -162,10 +137,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// Each car's fall, once: one in the world at the last look and out of it now is out of the round (its time noted,
-        /// see <see cref="DoneAt"/>); those that just fell go into <paramref name="fellNow"/>.
-        /// </summary>
+        /// <summary>Each car's fall, once: in the world at the last look and out now is out (time noted, see DoneAt); fellNow gets those</summary>
         public void ObserveFalls(List<NetworkPlayer> fellNow)
         {
             foreach (var p in NetworkPlayer.All)
@@ -181,10 +153,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// A tower row as an elimination round has it: standing (no place yet), out - its place by when it fell, the last
-        /// to fall just under those standing - or watching (not in this round).
-        /// </summary>
+        /// <summary>Tower row in an elimination round: standing (no place), out (place by when it fell), or watching</summary>
         public void EliminationRow(ref HudRankEntry entry)
         {
             var p = entry.Player;
@@ -223,7 +192,6 @@ namespace CarParty.Modes
             into.Sub = new HudText("hud.elim.place", row.Rank);
         }
 
-        /// <summary>The usual events of a fall: the local car's "OUT" in the middle, any other's in the feed.</summary>
         public static void RaiseFalls(List<NetworkPlayer> fell, HudIcon icon = HudIcon.Skull)
         {
             var local = NetworkPlayer.Local;

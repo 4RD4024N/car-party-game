@@ -17,15 +17,13 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        // ================= Title screen =================
-
         Label titleOnlineTag;
         VisualElement titlePlayer;
 
         void BuildTitle()
         {
             titleScreen = With(new VisualElement(), "title-screen", "anim-in", "anim-swoosh", "slide-left");
-            // The wordmark (Textures/logo.png, ArtSource/UI/logo.py): its chequered strip is the band under it.
+            // wordmark from Textures/logo.png (ArtSource/UI/logo.py)
             var mark = With(new VisualElement(), "logo-mark");
             mark.pickingMode = PickingMode.Ignore;
             titleScreen.Add(mark);
@@ -39,7 +37,7 @@ namespace CarParty.UI
             titleScreen.Add(titleRejoin);
 
             titleScreen.Add(Loc.Bind(Btn("", () => SessionManager.Instance.StartSolo(), "menu-btn", "btn-primary", "anim-stagger"), "ui.title.solo"));
-            // ONLINE: a small tag on it when Steam is off (online rooms need it; Local still works).
+            // tag shown when Steam is off
             var online = Loc.Bind(Btn("", () => ShowPage(Page.Online), "menu-btn", "anim-stagger"), "ui.title.online");
             titleOnlineTag = Loc.Bind(Text("", "menu-btn-tag"), "menu.online.off");
             titleOnlineTag.pickingMode = PickingMode.Ignore;
@@ -57,14 +55,13 @@ namespace CarParty.UI
             titleScreen.Add(titleSteam);
             root.Add(titleScreen);
 
-            // Bottom right: who you are and how far along (the level and its bar), from the first screen on.
             titlePlayer = With(new VisualElement(), "title-player", "anim-in", "slide-right");
             titlePlayer.pickingMode = PickingMode.Ignore;
             titlePlayer.style.display = DisplayStyle.None;
             root.Add(titlePlayer);
         }
 
-        // The player card's contents, built again whenever the title comes up (the level may have moved meanwhile).
+        // rebuilt each time the title comes up, the level may have changed
         void BuildTitlePlayer()
         {
             titlePlayer.Clear();
@@ -78,7 +75,6 @@ namespace CarParty.UI
             foreach (var e in titlePlayer.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
         }
 
-        /// <summary>This machine's player's record (<see cref="PlayerStats"/>): matches, rounds and the modes' bests.</summary>
         VisualElement BuildStats()
         {
             var list = With(new VisualElement(), "settings");
@@ -91,7 +87,6 @@ namespace CarParty.UI
             list.Add(StatRow(Loc.T("ui.stats.rounds"), rounds.ToString()));
             list.Add(StatRow(Loc.T("ui.stats.roundwins"), rounds > 0 ? Loc.T("ui.stats.share", ("a", roundWins), ("b", Mathf.RoundToInt(roundWins * 100f / rounds))) : roundWins.ToString()));
 
-            // A card a mode: its logo and name, rounds played and won in it, its best where it keeps one.
             list.Add(Loc.Bind(Text("", "section"), "stats.modes"));
             var gm = GameManager.Instance ? GameManager.Instance : FindAnyObjectByType<GameManager>();
             var cards = With(new VisualElement(), "stat-cards");
@@ -108,7 +103,7 @@ namespace CarParty.UI
                     if (icon) logo.style.backgroundImage = icon;
                     var (_, accent) = ModeCard.LookOf(mode);
                     var title = Text(mode.DisplayName, "stat-card-name");
-                    card.style.borderLeftColor = accent; // the mode's colour as the card's edge, never its text
+                    card.style.borderLeftColor = accent; // never as text colour
                     var head = With(new VisualElement(), "stat-card-head");
                     head.Add(logo);
                     head.Add(title);
@@ -127,10 +122,6 @@ namespace CarParty.UI
             return list;
         }
 
-        /// <summary>
-        /// This machine's player's level (<see cref="Progression"/>): the number, the bar to the next, and what the next
-        /// level that opens anything opens.
-        /// </summary>
         static VisualElement LevelBlock()
         {
             int xp = Progression.Xp, level = Progression.LevelAt(xp);
@@ -160,10 +151,8 @@ namespace CarParty.UI
             return row;
         }
 
-        /// <summary>The logo's text: CAR in white, PARTY in the game's yellow.</summary>
         public const string Logo = "CAR <color=#FFC72C>PARTY</color>";
 
-        /// <summary>The title's line under the logo: how many play and how many mini games there are.</summary>
         public static string Tagline
         {
             get
@@ -185,8 +174,7 @@ namespace CarParty.UI
 #endif
         }
 
-        // The camera circles your car behind the title screen (closer in the garage); the chase camera takes over again
-        // when the menu closes.
+        // orbits the car behind the menu, closer in the garage
         void UpdateMenuCamera()
         {
             if (!chaseCamera) chaseCamera = FindAnyObjectByType<Cameras.ChaseCamera>();
@@ -212,15 +200,13 @@ namespace CarParty.UI
             bool close = page == Page.Garage;
             float distance = close ? 7.5f : 13f;
             Vector3 focus = offlineCar.transform.position + Vector3.up * (close ? 0.7f : 1.2f);
-            // On the title the car sits right of the menu: aim a little left of it.
+            // car sits right of the menu on the title
             Vector3 offset = Quaternion.Euler(0f, orbitAngle, 0f) * new Vector3(0f, close ? 2.2f : 4.5f, -distance);
             var cam = chaseCamera.transform;
             cam.position = focus + offset;
             cam.LookAt(focus);
             if (!close) cam.position -= cam.right * 4f;
         }
-
-        // ================= Online page =================
 
         void BuildMainMenu()
         {
@@ -367,14 +353,11 @@ namespace CarParty.UI
             tabPage.Add(Btn(Loc.T("ui.local.join"), () => SessionManager.Instance.JoinLocal(localAddress)));
         }
 
-        // ================= Pause =================
-
         void BuildPause()
         {
             pausePanel = With(new VisualElement(), "panel", "center-panel", "anim-in", "anim-swoosh", "pop");
             var title = Loc.Bind(Text("", "title"), "pause.title");
             pausePanel.Add(title);
-            // Online the match does not stop for anyone: said up top, plainly.
             pauseLive = Loc.Bind(Text("", "pause-live"), "pause.live");
             pausePanel.Add(pauseLive);
             pausePanel.Add(Loc.Bind(Text("", "muted"), "pause.sub"));
@@ -383,7 +366,6 @@ namespace CarParty.UI
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => menuOpen = false, "btn-primary"), "pause.resume"));
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => ShowPauseSettings(true)), "pause.settings"));
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => ShowPauseSettings(true, controls: true)), "pause.controls"));
-            // The host ends the match for everyone (back to the room); a guest can only leave.
             pauseLeaveButton = Btn(Loc.T("pause.leave"), () =>
             {
                 var session = SessionManager.Instance;
@@ -394,7 +376,6 @@ namespace CarParty.UI
             pauseButtons.Add(pauseLeaveButton);
             pausePanel.Add(pauseButtons);
 
-            // The settings tab: the volumes (each player's car too) and the limiter's sound, mid-match.
             var settings = new VisualElement();
             var scroll = With(new ScrollView(ScrollViewMode.Vertical), "pause-settings");
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -419,8 +400,6 @@ namespace CarParty.UI
             Show(pauseButtons, !open);
             Show(pauseSettings, open);
         }
-
-        // ================= Menu visibility =================
 
         void RefreshMenus()
         {
@@ -456,7 +435,6 @@ namespace CarParty.UI
                 Show(titleRejoin, session && SessionManager.CanRejoin && session.Status == SessionStatus.Offline);
             }
 
-            // The connection error belongs to the online page: not left over on the garage or the settings.
             if (errorBox != null && page != Page.Online) Show(errorBox, false);
             if (!session) return;
             if (view == View.Main && menuOpen && page == Page.Online)

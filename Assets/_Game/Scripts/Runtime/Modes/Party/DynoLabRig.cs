@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in the lab for looks only (no collider, nothing a car can touch, so nothing host-timed): each bay's robot
-    /// arm scanning along its car, the wind tunnel's rotor, the prototype on its turntable, the radar on the control
-    /// room's roof and the arms' probe lamps. The bays' rollers and fans are the mode's.
-    /// </summary>
+    /// <summary>Lab ambience, looks only (robot arms, tunnel rotor, turntable, radar, probe lamps); the bays' rollers and fans belong to the mode.</summary>
     public class DynoLabRig : MonoBehaviour
     {
         class Robot
@@ -48,9 +44,7 @@ namespace CarParty.Modes
             if (lamp) ArenaKit.SetGlow(lamp, LampColour, 1.6f + 1.2f * Mathf.Sin(t * 4.2f));
         }
 
-        // Standing at the bay's side, the turret looks across at the car (-90 about Y, the bay's -X) and sweeps along it. Reach:
-        // the arm leans 10 degrees, the forearm is level, the probe tilts down: its tip is 1.82 m out at 2.3 m up, 1.16 m
-        // from the bay's axis at the most: over the side of the car, never over its roof line.
+        // probe tip reaches 1.82 m out at 2.3 m up, at most 1.16 m from the bay's axis: over the car's side, never its roof line
         static void Pose(Robot robot, float t)
         {
             float p = robot.phase;

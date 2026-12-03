@@ -18,14 +18,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Dev Pikap (Map_Sumo_01_dohyo), the sumo's giant turntable: its timetable (the tonearm's turn, the record's
-    /// rewind), that every start stands on the record, that the platter carries a car round, the tonearm sweeps the
-    /// arm board clean and a car over the edge is out, that eight cars fit and the bots last a while - and, on request,
-    /// a round of bots traced second by second (<see cref="BotsPlayARound"/>, explicit: PIKAP_OUT / PIKAP_SECONDS /
-    /// PIKAP_ROUNDS; with PIKAP_GOALS=1 each bot's goal and input too, with PIKAP_SHOTS=1 and a graphics device five
-    /// stills of the first round).
-    /// </summary>
+    /// <summary>Dev Pikap turntable arena: timetable, starts, platter, tonearm, bots; PIKAP_* env vars drive the traced round</summary>
     public class SumoPikapTests
     {
         const string Scene = "Map_Sumo_01_dohyo";
@@ -33,8 +26,6 @@ namespace CarParty.Tests
 
         GameManager gm;
         SumoMode sumo;
-
-        // ================= The timetable (no game needed) =================
 
         [Test]
         public void Tonearm_IsCuedBeforeItSwings_AndTheRecordRewindsOnlyWhileItIsHome()
@@ -69,8 +60,7 @@ namespace CarParty.Tests
                 }
                 last = stage;
 
-                // The record: up to speed in the first seconds, never a jump, backwards only with the arm home and
-                // only after its warning.
+                // record never jumps, runs backwards only with the arm home and after its warning
                 if (t > SumoPikapRig.SpinUp && t < SumoPikapRig.FirstCue) Assert.AreEqual(SumoPikapRig.Speed33, speed, 0.001f, $"playing speed at {t:0.00}");
                 Assert.Less(Mathf.Abs(speed - lastSpeed), 0.5f, $"the record does not jerk at {t:0.00}");
                 lastSpeed = speed;
@@ -96,13 +86,10 @@ namespace CarParty.Tests
             Assert.AreEqual(0f, SumoPikapRig.RecordSpeedAt(0f), "the platter stands as the round starts");
         }
 
-        // ================= In the game =================
-
-        // A solo match of sumo on the turntable, up to the round's first moment of play. Without drones: the room's own
-        // setting, for a test that parks cars (the car that falls would fly one and drop a tyre on them).
+        // solo sumo match up to the first play moment, no drones (a falling car would drop a tyre on parked cars)
         IEnumerator StartOnTurntable(int bots, bool localIsBot, bool drones = true)
         {
-            // Without a graphics device (-nographics) the renderer logs errors of its own every frame: not this test's.
+            // -nographics: the renderer logs errors of its own every frame
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) LogAssert.ignoreFailingMessages = true;
             yield return SceneManager.LoadSceneAsync("Playground");
             yield return null;
@@ -166,8 +153,6 @@ namespace CarParty.Tests
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        // Every start stands on the record on four wheels, apart from the others, with floor ahead of it; the deck
-        // reaches its edges and stops there.
         [UnityTest]
         public IEnumerator EveryStart_StandsOnTheRecord_WithFloorAhead()
         {
@@ -204,8 +189,6 @@ namespace CarParty.Tests
                 Assert.Greater(car.transform.position.y, arena.FloorY - 0.5f, $"start {i + 1}: on the record");
             }
 
-            // The deck: floor from the middle out to every edge (19 m at least), none past its far corner; the tonearm
-            // at rest lies along an edge, its head over the deck.
             foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
             {
                 for (float d = 3f; d <= 19f; d += 4f)
@@ -220,13 +203,10 @@ namespace CarParty.Tests
                 "and along its edge: no deck 4 m out from it");
         }
 
-        // The platter carries a car parked on it round at the record's pace; a car over the edge is out; the tonearm,
-        // cued and swung in on its timetable, sweeps a car parked on the arm board off the deck on its way back.
         [UnityTest]
         public IEnumerator Platter_CarriesACar_EdgeDropsIt_TonearmSweepsTheArmBoard()
         {
-            // The mode's own surprises are other tests': no drone for the car that falls (it would drop a tyre on the
-            // parked ones), and neither riser nor bar at the record's middle (from the twelfth second otherwise).
+            // no drone (it would drop a tyre on the parked cars), no riser or bar at the record's middle
             yield return StartOnTurntable(bots: 3, localIsBot: false, drones: false);
             Assert.IsFalse(gm.ChaosOpen, "no drones in this round");
             ((HazardClock)typeof(SumoMode).GetField("hazards", Hidden).GetValue(sumo)).Reset(first: 600f);
@@ -242,19 +222,16 @@ namespace CarParty.Tests
             lane.y = centre.y;
             Assert.IsTrue(BotDriver.FixedGroundUnder(lane + Vector3.up * 0.5f), "the arm board is floor");
 
-            // The bots' map was made in the countdown: the record and the arm board are on it, the arm's tower is not.
             var grid = BotGrid.For(sumo, gm.RoundNumber);
             Assert.IsNotNull(grid, "sumo's bots drive by the arena's map");
             Assert.IsTrue(grid.IsOpen(centre + Vector3.right * 10f), "the record is on the bots' map");
             Assert.IsTrue(grid.IsOpen(lane), "the arm board is on the bots' map");
             Assert.IsFalse(grid.IsOpen(rig.Pivot), "the tonearm's tower is not");
 
-            // Everyone parked: one bot on the label (carried), one over the left edge (falls), one kept for the arm
-            // board; the player's own car by the spindle, out of everything's way.
             var bots = NetworkPlayer.All.Where(p => p.IsBot).ToList();
             foreach (var b in bots) b.GetComponent<BotDriver>().enabled = false;
             foreach (var b in bots) b.SetBotInput(default);
-            Vector3 radial = Flat(centre - rig.Pivot).normalized; // away from the tonearm
+            Vector3 radial = Flat(centre - rig.Pivot).normalized;
             Vector3 side = Vector3.Cross(Vector3.up, radial);
             bots[0].Teleport(centre + radial * 4.5f + Vector3.up * 0.6f, Quaternion.LookRotation(side));
             bots[1].Teleport(centre - radial * 3f + side * 3f + Vector3.up * 0.6f, Quaternion.LookRotation(side));
@@ -262,12 +239,10 @@ namespace CarParty.Tests
             NetworkPlayer.Local.Teleport(centre - radial * 2.6f - side * 2.6f + Vector3.up * 0.6f, Quaternion.LookRotation(-side));
             Assert.Less(gm.RoundElapsed, SumoPikapRig.FirstCue - 3f, "parked well before the first cue");
 
-            // A car past the edge is out.
             yield return WaitUntil(() => !sumo.Alive.Contains(bots[2]) || gm.State != GameState.Playing, 10f, "the car over the edge is out");
             Assert.AreEqual(GameState.Playing, gm.State, "the round goes on");
             Assert.IsFalse(sumo.Alive.Contains(bots[2]), "a car past the deck's edge falls out");
 
-            // Up to speed: from here to the cue the car on the label goes round with the record.
             yield return WaitUntil(() => gm.RoundElapsed > SumoPikapRig.SpinUp + 0.4f, 20f, "the platter up to speed");
             Assert.AreEqual(SumoPikapRig.Speed33, rig.SpeedNow, 0.3f, "the platter turns at its playing speed");
             Assert.AreEqual(0f, rig.SwingNow, "the arm rests before its cue");
@@ -282,7 +257,6 @@ namespace CarParty.Tests
             Assert.AreEqual(4.5f, to.magnitude, 1.2f, $"and stayed where it stood on it ({Parked(bots[0])})");
             Assert.AreEqual(4, bots[0].Car.GroundedWheelCount, "on its wheels");
 
-            // The arm: cued, swung in, playing. A car parked on the arm board now is between it and the edge.
             float playing = SumoPikapRig.FirstCue + SumoPikapRig.Cue + SumoPikapRig.SwingIn;
             yield return WaitUntil(() => gm.RoundElapsed > playing + 1f || gm.State != GameState.Playing, 30f, "the needle down");
             Assert.AreEqual(GameState.Playing, gm.State, "the round goes on");
@@ -307,8 +281,6 @@ namespace CarParty.Tests
             }
         }
 
-        // Eight cars: every one starts on its wheels on the record, and with the bots driving nobody is off in the
-        // first seconds and most of them are still up when the arm has come and gone.
         [UnityTest]
         public IEnumerator EightCars_Fit_AndTheBotsLastAWhile()
         {
@@ -327,16 +299,13 @@ namespace CarParty.Tests
             }
             yield return WaitUntil(() => gm.RoundElapsed > 3f || gm.State != GameState.Playing, 20f, "the first seconds");
             Assert.GreaterOrEqual(sumo.Alive.Count, 7, "nobody drives straight off the deck");
-            // (Sumo's bots shove each other off for a living: half of them up after ten seconds is a round going well.)
+            // sumo bots shove each other off: half up after ten seconds is a round going well
             yield return WaitUntil(() => gm.RoundElapsed > 10f || gm.State != GameState.Playing, 60f, "ten seconds");
             Assert.GreaterOrEqual(sumo.Alive.Count, 4, $"the bots last a while (alive {sumo.Alive.Count} at {gm.RoundElapsed:0.0} s)");
-            // The bots' own rules of the deck: the ledges and the swept arm board are no floor to plan on, the record is.
             Assert.IsTrue(rig.OnLedge(centre + Vector3.forward * (rig.PlatterRadius + 1.2f)) || rig.OnLedge(centre + Vector3.back * (rig.PlatterRadius + 1.2f)),
                 "the ledge beside the platter is no floor for the bots to plan on");
             Assert.IsFalse(rig.OnLedge(centre + Vector3.right * 9f), "the record is");
         }
-
-        // ================= A round of bots, traced (explicit) =================
 
         [UnityTest, Explicit, Category("Playtest"), Timeout(int.MaxValue)]
         public IEnumerator BotsPlayARound()
@@ -361,7 +330,7 @@ namespace CarParty.Tests
             Application.logMessageReceived += Listen;
             try
             {
-                // In real time (no capture frame rate): the rig goes by the server's clock, which a sped-up game leaves behind.
+                // real time: the rig follows the server's clock, which a sped-up game leaves behind
                 yield return StartOnTurntable(bots: 7, localIsBot: true);
                 for (int round = 1; round <= rounds; round++)
                 {
@@ -369,10 +338,9 @@ namespace CarParty.Tests
                     yield return Trace(round, seconds, Log, round == 1 ? folder : null);
                     if (gm.State == GameState.Playing || round == rounds)
                     {
-                        if (gm.State == GameState.Playing) gm.RequestEndMatch(); // a round still going at the trace's end: no next one
+                        if (gm.State == GameState.Playing) gm.RequestEndMatch();
                         break;
                     }
-                    // The match goes on by itself: sumo again (the only mode chosen), on the turntable again.
                     yield return WaitUntil(() => gm.State == GameState.Playing && gm.RoundNumber != number || gm.State is GameState.MatchEnd or GameState.Lobby, 90f, "the next round");
                     if (gm.State != GameState.Playing) break;
                 }
@@ -388,7 +356,6 @@ namespace CarParty.Tests
 
         static bool Shots => Environment.GetEnvironmentVariable("PIKAP_SHOTS") == "1" && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
 
-        // A still from a camera of its own (the main one's settings), placed and aimed about the arena's middle.
         static void Shot(string folder, string name, Vector3 centre, Vector3 from, Vector3 at)
         {
             const int Width = 640, Height = 360;
@@ -424,7 +391,6 @@ namespace CarParty.Tests
             log($"ROUND {round}: bots' map {grid?.OpenCount} cells; arm swing {rig.EndDegrees:0.0} deg (needle down at {rig.DropShare:0.00}), reach {rig.Reach:0.0} m; " +
                 $"platter r {rig.PlatterRadius:0.0} m; alive {sumo.Alive.Count}");
 
-            // Where a point is, by the plan: the record, the rest of the deck (the arm board when the arm can reach it), off it.
             string Where(Vector3 p)
             {
                 if (p.y < centre.y - 1f) return "FALLING";
@@ -482,7 +448,6 @@ namespace CarParty.Tests
                         Vector3 off = p.transform.position - centre;
                         string line = $"{p.DisplayName.Split(' ')[0]} {Where(p.transform.position)} r{new Vector2(off.x, off.z).magnitude:0} v{p.Car.Velocity.magnitude:0}";
                         if (!goals) return line;
-                        // Where the mode sends it (about the middle) and how fast, and what its driver does with that.
                         var goal = sumo.GetBotGoal(p);
                         var driver = p.GetComponent<BotDriver>();
                         string input = driver ? driver.DebugState.Substring(driver.DebugState.LastIndexOf("input", StringComparison.Ordinal) + 6) : "-";

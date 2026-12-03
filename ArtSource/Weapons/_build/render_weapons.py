@@ -1,5 +1,5 @@
 
-# Weapons previews: <Name>_front.png, <Name>_45.png (+ <Name>_side.png for directional models)
+# previews: <Name>_front.png, <Name>_45.png (+ _side.png for directional models)
 import bpy, math, sys
 from mathutils import Vector
 OUT = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\Weapons"

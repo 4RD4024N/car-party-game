@@ -202,7 +202,7 @@ namespace CarParty.EditorTools
                 bay.FrontRoller = new GameObject("FrontAxleRollers").transform;
                 bay.RearRoller.SetParent(go.transform,false);bay.RearRoller.localPosition=new Vector3(0,.38f,-1.25f);
                 bay.FrontRoller.SetParent(go.transform,false);bay.FrontRoller.localPosition=new Vector3(0,.38f,1.25f);
-                // Two independently spinning drums per axle; never orbit the pair around a shared pivot.
+                // one drum per roller, never orbit the pair around a shared pivot
                 foreach (var roller in new[] { bay.RearRoller, bay.FrontRoller })
                 {
                     foreach(float z in new[]{-.23f,.23f})
@@ -328,12 +328,12 @@ namespace CarParty.EditorTools
             reflection.boxProjection=true;reflection.hdr=true;reflection.clearFlags=ReflectionProbeClearFlags.SolidColor;
             reflection.backgroundColor=new Color(.22f,.24f,.26f);reflection.blendDistance=1;
             hall.WorkshopReflection=reflection;
-            // Branding is fixed-size and rear-mounted; it fits even a one-bay building and clears the cars.
+            // fixed-size, rear-mounted: fits a one-bay building and clears the cars
             var sign=Instantiate("Sign",root.transform,new Vector3(0,1.2f,10.8f));
             sign.name="WorkshopBranding";
             var ui=new GameObject("RoundDisplay").transform;
             ui.SetParent(root.transform,false);
-            // A fixed-size 4.2m display fits above a single bay's screen.
+            // fits above a single bay's screen
             ArenaKit.Box(ui,"RoundDisplayBacking",root.transform.position+new Vector3(0,6.25f,7.22f),new Vector3(4.2f,1.9f,.12f),new Color(.025f,.035f,.04f),collider:false);
             hall.QteLeft=ArenaKit.Label(ui,"QteLeft",root.transform.position+new Vector3(0,6.87f,7.1f),Quaternion.identity,"♥ ♥ ♥   ·   " + CarParty.Localization.Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + CarParty.Localization.Loc.T("hud.dyno.streak", ("a", 0)),.027f,new Color(.6f,.9f,.85f));
             hall.QteRight=ArenaKit.Label(ui,"QteRight",root.transform.position+new Vector3(0,5.88f,7.1f),Quaternion.identity,CarParty.Localization.Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + CarParty.Localization.Loc.T("hud.dyno.peak", ("a", 0)),.025f,new Color(1,.8f,.45f));

@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Offline driving without networking (playground / test scenes): feeds local input straight
-    /// into the car and respawns it when it falls or the reset key is pressed.
-    /// </summary>
+    /// <summary>Offline driving for playground and test scenes; respawns on fall or reset key.</summary>
     [RequireComponent(typeof(CarController), typeof(CarInput))]
     public class LocalCarDriver : MonoBehaviour
     {

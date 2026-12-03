@@ -1,12 +1,6 @@
 # -*- coding: utf-8 -*-
-# build_four_modes.py - PARK USTASI / DEMOLITION DERBY / KRAL ARABASI / MAYIN TARLASI parcalari (33 FBX)
-# Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_four_modes.py
-# Cikti: Assets/_Game/Art/Resources/Party/<Anahtar>.fbx, ArtSource/Party/FourModes.blend,
-#        ArtSource/Renders/modes_<Anahtar>.png, ArtSource/Party/_build/four_modes_report.json
-# build_traffic.py ve build_hideouts.py'deki yardimcilari kullanir (palet doluysa en yakin mevcut renge dusme dahil).
-# Sadece bazi parcalar: FM_KEYS=DerbyStand,KingWall (virgulle). Bu durumda FourModes.blend yazilmaz, renders atlanir
-# (FM_RENDERS=1 ile acilir), rapor ilgili anahtarlar icin guncellenir.
-# Z-fighting: es-duzlemli ust uste binen yuz kalmaz (ArtSource/ZFix3/_build/zscan_fbx.py ile 0 cift).
+# four modes parts (33 FBX): blender -b --factory-startup --python ArtSource/Party/_build/build_four_modes.py
+# FM_KEYS=DerbyStand,KingWall builds only those (no blend write, renders skipped unless FM_RENDERS=1)
 import bpy, math, os, sys, json, random
 from mathutils import Vector
 
@@ -40,7 +34,7 @@ def ring_pts(cx, cy, z, r, n, rot=0.0):
 
 
 def rev(mb, prof, n, cols, cx=0.0, cy=0.0, dz=0.0, rot=0.0):
-    # T.revolve gibi, ama merkez/yukseklik kaydirmali
+    # T.revolve with a centre/height offset
     for k in range(len(prof) - 1):
         a, b = prof[k], prof[k + 1]
         dr, dzz = b[0] - a[0], b[1] - a[1]
@@ -73,7 +67,6 @@ def hedge_gen(mb, w, hmax, length, col_s, col_m, col_t):
     mb.face([(p[0], ys[-1], p[1]) for p in prof(hs[-1])], col_m, hint=(0, 1, 0))
 
 
-# ------------------------------------------------------------ 1) PARK USTASI
 def park_floor(mb):
     b2(mb, -66, 66, -66, 66, 0, 0.98, K["asph"])
     for x, y, w, d, c in ((-40, 30, 10, 6, "asph_d"), (20, -45, 12, 8, "asph_l"), (50, 40, 6, 6, "oil"), (-10, -20, 5, 4, "oil"), (-55, -55, 15, 10, "asph_l")):
@@ -120,7 +113,7 @@ def park_booth(mb):
     S0 = T.Side(0, 0, -0.05, 1.05, 1.0)
     T.win(mb, S0, 0.0, 1.4, 2.3, 1.4, 1.0, 0.1, 0.1, K["white"], K["door"])
     b2(mb, -0.9, 0.9, 1.0, 1.4, 1.05, 1.15, K["wood"], top=K["wood_d"])
-    b2(mb, -1.35, -1.2, 1.2, 1.4, 0.2, 0.9, K["gray_d"], top=K["gray_m"], skip=("-z",))  # tabanin ustunde baslar
+    b2(mb, -1.35, -1.2, 1.2, 1.4, 0.2, 0.9, K["gray_d"], top=K["gray_m"], skip=("-z",))
     H.stick(mb, (-1.28, 1.3, 0.9), (0.9, 1.3, 2.45), 0.12, K["red"])
 
 
@@ -147,7 +140,6 @@ def park_target(mb):
                 (-0.04, -0.04, 0.0), (0.04, -0.04, 0.0), (0.04, 0.04, 0.0), (-0.04, 0.04, 0.0)], K["green"], top=K["green"], skip=("t",))
 
 
-# ------------------------------------------------------------ 2) DEMOLITION DERBY
 def derby_floor(mb):
     b2(mb, -65, 65, -49, 49, 0, 0.97, K["dirt"])
     for x0, x1, y0, y1, c in ((-40, 40, 30, 31.5, "dirt_d"), (-40, 40, -31.5, -30, "dirt_d"), (-48, -46, -25, 25, "dirt_d"),
@@ -188,9 +180,8 @@ def derby_stand(mb):
     b2(mb, -14, 14, -4.6, -2.2, 0, 7.6, K["conc_d"], skip=("-z", "+z"))
     px = [-13.5 + 27.0 * i / 7 for i in range(8)]
     for x in px:
-        # arka yuz duvara, ust yuz catiya yaslanir
         b2(mb, x - 0.3, x + 0.3, -5.0, -4.6, 0, 7.6, K["conc"], skip=("-z", "+y", "+z"))
-    # kiris kolonlarin arasinda parca parca: kolon yuzleriyle es-duzlemli ust uste binme olmaz
+    # beam built in pieces between the columns so no face is coplanar with a column face
     edges = [-14.0] + [v for x in px for v in (x - 0.3, x + 0.3)] + [14.0]
     for i in range(0, len(edges), 2):
         xa, xb = edges[i], edges[i + 1]
@@ -209,7 +200,7 @@ def derby_light(mb):
     zs = [0, 3, 6, 9, 12, 15]
     for z in zs[1:]:
         rr = r(z)
-        e = 0.06  # halka cubugu kose yerine bacagin icinde biter: koselerde ust uste binen ust/alt yuz kalmaz
+        e = 0.06  # ring bar ends inside the leg, no coplanar faces at corners
         for (a, b) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
             dx, dy = (b[0] - a[0]) / 2, (b[1] - a[1]) / 2
             H.stick(mb, (a[0] * rr + dx * e, a[1] * rr + dy * e, z), (b[0] * rr - dx * e, b[1] * rr - dy * e, z), 0.08, K["gray_d"])
@@ -240,7 +231,6 @@ def derby_flag(mb):
             b2(mb, x0, x0 + 0.16, yo - 0.02, yo + 0.02, z0, z0 + 0.38, c)
 
 
-# ------------------------------------------------------------ 3) KRAL ARABASI
 def king_floor(mb):
     b2(mb, -62, 62, -87, 87, 0, 0.97, K["grass"])
     b2(mb, -8, 8, -70, 70, 0.97, 1.0, K["path"], skip=("-z",))
@@ -256,7 +246,6 @@ def king_wall(mb):
     b2(mb, -0.75, 0.75, y0, y1, 0, 1.2, K["stone_d"], top=K["stone"])
     b2(mb, -0.65, 0.65, y0, y1, 1.2, 5.4, K["stone"], skip=("-z",))
     for z0 in (2.2, 3.8):
-        # bant govdeye yaslanan iki serit: uc yuzleri govdenin uc yuzuyle ust uste binmez
         b2(mb, -0.7, -0.65, y0, y1, z0, z0 + 0.3, K["stone_l"], skip=("+x",))
         b2(mb, 0.65, 0.7, y0, y1, z0, z0 + 0.3, K["stone_l"], skip=("-x",))
     b2(mb, -0.75, 0.75, y0, y1, 5.4, 6.0, K["stone_l"], top=K["stone"], skip=("-z",))
@@ -272,7 +261,7 @@ def king_tower(mb):
             b2(mb, p - 0.45, p + 0.45, q - 0.0 if q < 0 else q - 0.5, q + 0.5 if q > 0 else q + 0.0, 10.8, 12.0, K["stone_l"], top=K["stone"], skip=("-z",))
             xa, xb = (q - 0.0 if q < 0 else q - 0.5), (q + 0.5 if q > 0 else q + 0.0)
             if q > 0 and p > 0 and p + 0.45 > q - 0.5:
-                # kose: ilk dongudeki dis (p=q) merlonuyla ust ust binen kisim ayri kutu olarak, onun disinda kalir
+                # corner part overlapping the outer (p=q) merlon from the first loop is a separate box
                 b2(mb, p + 0.45, xb, p - 0.45, p + 0.45, 10.8, 12.0, K["stone_l"], top=K["stone"], skip=("-z", "-x"))
                 b2(mb, xa, p + 0.45, p - 0.45, q - 0.5, 10.8, 12.0, K["stone_l"], top=K["stone"], skip=("-z", "+x", "+y"))
                 continue
@@ -286,7 +275,7 @@ def king_tower(mb):
 def king_gate(mb):
     b2(mb, -7, 7, -0.9, 0.9, 0.9, 1.85, K["stone"], bot=K["stone_d"], skip=("+z",))
     b2(mb, -7, 7, -0.95, 0.95, 1.85, 2.0, K["stone_l"], skip=("-z",))
-    H.ext_y(mb, [(-0.55, 1.0), (0.55, 1.0), (0.55, 1.5), (0.0, 1.95), (-0.55, 1.5)], 0.9, 0.995, K["red"])  # altin 5 mm onde
+    H.ext_y(mb, [(-0.55, 1.0), (0.55, 1.0), (0.55, 1.5), (0.0, 1.95), (-0.55, 1.5)], 0.9, 0.995, K["red"])  # gold 5 mm in front
     H.ext_y(mb, [(-0.35, 1.15), (0.35, 1.15), (0.35, 1.45), (0.0, 1.75), (-0.35, 1.45)], 0.98, 1.0, K["gold"])
     b2(mb, -5.2, 5.2, -0.05, 0.05, 0.7, 0.8, K["iron"])
     for i in range(13):
@@ -368,7 +357,6 @@ def king_crown(mb):
         b2(mb, gx - 0.04, gx + 0.04, gy - 0.04, gy + 0.04, 0.1, 0.25, K["blue_f"] if k % 2 == 0 else K["red"])
 
 
-# ------------------------------------------------------------ 4) MAYIN TARLASI
 def mine_floor(mb):
     b2(mb, -26, 26, -285, 285, 0, 0.98, K["mine_d"])
     for x0, x1, y0, y1 in ((-20, -8, -200, -199.5), (5, 18, -90, -89.5), (-14, 2, 40, 40.5), (8, 22, 160, 160.5), (-10, 12, 250, 250.5),
@@ -389,7 +377,7 @@ def mine_sign(mb):
     H.stick(mb, (0, -0.04, 0.0), (0, -0.04, 2.1), 0.12, K["post"])
     H.ext_y(mb, [(-0.7, 1.5), (0.7, 1.5), (0.0, 3.0)], -0.03, 0.03, K["red"])
     H.stick(mb, (-0.32, 0.05, 1.7), (0.32, 0.05, 2.15), 0.05, K["bone"])
-    H.stick(mb, (0.32, 0.046, 1.7), (-0.32, 0.046, 2.15), 0.05, K["bone"])  # capraz kemik 4 mm geride: on yuzler ayni duzlemde degil
+    H.stick(mb, (0.32, 0.046, 1.7), (-0.32, 0.046, 2.15), 0.05, K["bone"])  # cross bone 4 mm back, front faces not coplanar
     b2(mb, -0.18, 0.18, 0.03, 0.1, 2.0, 2.4, K["bone"], skip=("-y",))
     b2(mb, -0.12, 0.12, 0.03, 0.1, 1.82, 2.0, K["bone"], skip=("-y",))
     for x in (-0.07, 0.07):
@@ -407,12 +395,12 @@ def mine_wire(mb):
         y = y0 + (y1 - y0) * k / segs
         pts.append((0.28 * math.cos(a), y, 0.72 + 0.72 * math.sin(a)))
     for k in range(segs):
-        # ayna simetrik ardisik cubuklarin yan yuzleri ayni duzleme duser: kesitleri zit yone 12 derece dondurulur
+        # mirrored neighbours share side planes, so twist them +-12 degrees
         _twist_stick(mb, pts[k], pts[k + 1], 0.05, K["wire"], math.radians(12 if k % 2 == 0 else -12))
 
 
 def _twist_stick(mb, Pa, Pb, t, col, ang):
-    # H.stick gibi, kesit cubuk ekseni etrafinda ang kadar dondurulmus
+    # H.stick with the section rotated about the bar axis
     a, b = Vector(Pa), Vector(Pb)
     d = b - a
     if d.length < 1e-6:
@@ -435,7 +423,7 @@ def mine_start_arch(mb):
     for i in range(5):
         b2(mb, -22.5, 22.5, -0.7, 0.7, 0.3 * i, 0.3 * (i + 1), K[cols[i]], skip=("-z",) if i else ())
     for sgn in (-1, 1):
-        ya, yb = sorted((sgn * 0.7, sgn * 0.745))  # cerceve 5 mm geride: krem pano onunde, ayni duzlemde degil
+        ya, yb = sorted((sgn * 0.7, sgn * 0.745))  # frame 5 mm back of the cream panel
         b2(mb, -8.2, 8.2, ya, yb, 0.15, 1.35, K["gray_d"], skip=("-y" if sgn > 0 else "+y",))
         ya, yb = sorted((sgn * 0.7, sgn * 0.75))
         b2(mb, -8.0, 8.0, ya, yb, 0.25, 1.25, K["cream"], skip=("-y" if sgn > 0 else "+y",))
@@ -454,7 +442,7 @@ def mine_finish_arch(mb):
                 mb.face([(x0, sgn * 0.75, z0), (x0 + cw, sgn * 0.75, z0), (x0 + cw, sgn * 0.75, z0 + 0.6), (x0, sgn * 0.75, z0 + 0.6)], col, hint=(0, sgn, 0))
     for sx in (-1, 1):
         H.stick(mb, (sx * 21.5, 0, 1.2), (sx * 21.5, 0, 1.5), 0.05, K["metal"])
-        xa, xb = sorted((sx * 21.475, sx * 21.0))  # bayrak direge yaslanir, icine girmez
+        xa, xb = sorted((sx * 21.475, sx * 21.0))
         b2(mb, xa, xb, -0.01, 0.01, 1.25, 1.5, K["red"] if sx > 0 else K["blue_f"], skip=("+x" if sx > 0 else "-x",))
 
 
@@ -469,7 +457,7 @@ def mine_tracks(mb):
             hw = 0.3
             H.slab(mb, (xa0 - hw, ys[i], 0.02), (xa0 + hw, ys[i], 0.02), (xb0 + hw, ys[i + 1], 0.02), (xb0 - hw, ys[i + 1], 0.02), 0.02,
                    K["mine_c"], top=K["dirt_d"] if i % 3 else K["mine_c"], skip=("b",))
-    # Topaklar iz seritlerinin 2.5 mm+ altinda; birbirine binenler ayri kademede (alt yuzler zeminde, uretilmez).
+    # clods sit 2.5 mm+ below the track strips, overlapping ones on separate levels
     placed = []
     for i in range(10):
         x = R.uniform(-0.85, 0.85)
@@ -488,7 +476,7 @@ def mine_crater(mb):
     prof = [(0.0, 0.0), (2.0, 0.0), (1.6, 0.4), (1.2, 0.4), (0.9, 0.02), (0.0, 0.02)]
     rev(mb, prof, 16, [K["mine_c"], K["mine_c"], K["dirt_l"], K["burnt"], K["burnt"]], rot=0.2)
     for x, y, s in ((1.5, 0.6, 0.25), (-1.4, -0.9, 0.3), (0.5, -1.6, 0.2), (-0.8, 1.5, 0.22)):
-        H.rbox(mb, x, y, s * 0.4, s, s * 0.8, s * 0.8, K["stone"], rz=x + y, skip=("b",))  # alt yuz krater tabaninda
+        H.rbox(mb, x, y, s * 0.4, s, s * 0.8, s * 0.8, K["stone"], rz=x + y, skip=("b",))
     for x, y in ((1.0, 1.1), (-1.0, 0.7), (0.3, -1.3)):
         H.rbox(mb, x, y, 0.05 + 0.2, 0.28, 0.12, 0.12, K["burnt"], rz=x * 2)
 

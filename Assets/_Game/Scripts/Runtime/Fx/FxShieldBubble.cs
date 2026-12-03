@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A force-field bubble (the library's CarParty/Fx Shield): popping up round a car, shimmering, flashing when
-    /// struck (<see cref="Flash"/>) and fading out when let go (<see cref="Drop"/>).
-    /// </summary>
+    /// <summary>Force-field bubble round a car: shimmers, flashes when struck, fades when dropped.</summary>
     public sealed class FxShieldBubble : MonoBehaviour
     {
         static readonly int ColorId = Shader.PropertyToID("_Color"), HitId = Shader.PropertyToID("_Hit"),
@@ -15,7 +12,7 @@ namespace CarParty.Fx
         Vector3 size;
         float age, hit, dropping = -1f;
 
-        /// <summary>A bubble <paramref name="size"/> across round <paramref name="parent"/>, or null without a library.</summary>
+        /// <summary>Bubble of the given size round parent, or null without a library.</summary>
         public static FxShieldBubble Create(Transform parent, Vector3 local, Vector3 size, Color color, float fill = 0.06f)
         {
             var library = FxLibrary.Instance;
@@ -28,7 +25,7 @@ namespace CarParty.Fx
             var bubble = go.AddComponent<FxShieldBubble>();
             bubble.size = size;
             bubble.material = new Material(library.Shield);
-            // Bright enough to read at its rim, not a neon blow-out: the bloom only just catches it.
+            // bright at the rim but not a bloom blow-out
             bubble.material.SetColor(ColorId, color * 1.5f);
             bubble.material.SetFloat(FillId, fill);
             var renderer = go.GetComponent<Renderer>();
@@ -64,7 +61,7 @@ namespace CarParty.Fx
 
         void Apply()
         {
-            // Pops up with an overshoot; swells and fades when dropped.
+            // overshoot pop-up, swells and fades when dropped
             float pop = age < 0.2f ? (1f - (1f - age / 0.2f) * (1f - age / 0.2f) * (1f - age / 0.2f)) * 1.06f
                 : Mathf.Lerp(1.06f, 1f, Mathf.SmoothStep(0f, 1f, (age - 0.2f) / 0.2f));
             float fade = 1f;

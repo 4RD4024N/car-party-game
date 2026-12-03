@@ -17,31 +17,12 @@ using Kit = CarParty.EditorTools.DriftPortBuilder.Kit;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// DRİFT KRALI's "Rize Çay Bahçeleri" (MapPlan 3.6.3): the Pass course (<see cref="DriftCourses.Pass"/>: its line,
-    /// hairpins and heights untouched, its scene Map_Drift_Pass) dressed as the Black Sea's tea terraces on a foggy
-    /// morning, in place of the old mountain meadow:
-    /// <list type="bullet">
-    /// <item>The land: a Unity terrain stepped into benches along its contour lines, soil and grass and mossy risers; row
-    /// tiles of tea (DriftTeaTerrace, near and far looks) walk those contour lines as terrain trees; alder groves and
-    /// spruce above them.</item>
-    /// <item>The road: wet tarmac, concrete-and-moss walls (DriftTeaWall, its 10 m tile bent along the road) on the
-    /// barrier collider's line, gravel verges, the paddock and crowds by the start.</item>
-    /// <item>Set pieces: tea pickers' huts on stilts, two cable carrier lines with sacks of leaf sliding along their
-    /// wires (<see cref="DriftCableway"/>), a tea stall in the paddock, the village with its mosque and minaret on the
-    /// far hills.</item>
-    /// <item>The air: <see cref="DriftAtmosphere"/> with a pale overcast sun and thick fog, fog banks drifting over the
-    /// hills, a light drizzle over the camera (<see cref="DriftTeaDrizzle"/>).</item>
-    /// </list>
-    /// Everything here is this builder's own; the models come from ArtSource/Maps/_build/DriftTea.py (Art/Arenas/DriftTea*.fbx).
-    /// Built again by <see cref="BuildIfOutOfDate"/> when the course, a model or <see cref="Version"/> changes (a stamp in
-    /// the scene's root's name).
-    /// </summary>
+    /// <summary>Dresses the Drift Pass course as Rize tea terraces on a foggy morning; rebuilt when course, models or Version change.</summary>
     public static class DriftTeaBuilder
     {
-        /// <summary>Raise when the builder makes the map differently: it is built again.</summary>
+        /// <summary>Raise to force a rebuild.</summary>
         const int Version = 1;
-        static readonly Vector3 Center = new(-1400f, 300f, -2600f); // as DriftMapBuilder's: where DriftMode has the course
+        static readonly Vector3 Center = new(-1400f, 300f, -2600f);
         const string ScenesFolder = "Assets/_Game/Scenes/Maps";
         const string Folder = "Assets/_Game/Art/Drift/TeaGenerated";
         const string Surfaces = "Assets/_Game/Art/Surfaces";
@@ -53,7 +34,7 @@ namespace CarParty.EditorTools
         static DriftCourse Course => DriftCourses.Pass;
         static string ScenePath => $"{ScenesFolder}/{Course.Scene}.unity";
 
-        // The parts: key, size as the script fits them (width X, length Z, height Y in the baked mesh's terms).
+        // key, size as the script fits them (x width, z length, y height)
         static readonly (string key, Vector3 size)[] Parts =
         {
             ("DriftTeaTerrace", new Vector3(3f, 1.2f, 10f)), ("DriftTeaTerraceLow", new Vector3(3f, 1.2f, 10f)), ("DriftTeaWall", new Vector3(0.85f, 2.25f, 10f)),
@@ -77,7 +58,6 @@ namespace CarParty.EditorTools
             Parts.All(p => File.Exists(ModelPath(p.key))) &&
             (!File.Exists(ScenePath) || !File.ReadAllText(ScenePath).Contains("m_Name: " + RootPrefix + Stamp()));
 
-        /// <summary>The upkeep: the map built again if out of date (the scenes open before put back after).</summary>
         public static void BuildIfOutOfDate()
         {
             if (!OutOfDate()) return;
@@ -102,7 +82,7 @@ namespace CarParty.EditorTools
                 Debug.LogError("[CarParty] Art/Arenas/DriftTea*.fbx are missing: run ArtSource/Maps/_build/DriftTea.py in Blender first.");
                 return;
             }
-            // The models read first, so that a broken import leaves the scene as it was.
+            // models first, so a broken import leaves the scene as it was
             EnsureFolder(Folder);
             EnsureFolder(Folder + "/Vegetation");
             var palette = Palette();
@@ -126,10 +106,9 @@ namespace CarParty.EditorTools
             Tarmac(root, track, road, kit, look);
             Walls(root, track, road, kit, look, baked);
             Markings(root, track, road, Course, kit);
-            // The paddock and the crowds' banks first: they tell the land where to stay flat.
+            // paddock and banks first: they tell the land where to stay flat
             Paddock(root, track, road, land, kit, look, baked);
             Trackside(root, track, road, land);
-            // What stands on the land tells the rows where not to go.
             Cableway(root, "Infield cable line", new Vector2(-70f, -30f), new Vector2(-30f, 75f), 3, land, kit, look, baked);
             Cableway(root, "Hill cable line", new Vector2(-215f, 190f), new Vector2(-430f, 370f), 6, land, kit, look, baked);
             Villages(root, land, look, baked);
@@ -148,7 +127,6 @@ namespace CarParty.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
 
-        // Everything that never moves batched together: all but the moving things (and what they carry), the particles and the terrain.
         static void MarkStatic(Transform root)
         {
             var moving = new HashSet<Transform>();
@@ -173,9 +151,6 @@ namespace CarParty.EditorTools
             AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
         }
 
-        // ================= The models, baked =================
-
-        // The palette's material as the game's models wear it (its surfaces' textures), here able to draw instanced: the rows are terrain trees.
         static Material Palette()
         {
             string path = Folder + "/TeaPalette.mat";
@@ -200,10 +175,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>
-        /// A model as plain lists: its faces turned as the game's models arrive (Blender's x, y, z as x, z, height: the
-        /// half turn ArenaKit gives its parts), its feet where the part's own rule puts them.
-        /// </summary>
         sealed class Part
         {
             public readonly List<Vector3> vertices = new(), normals = new();
@@ -231,9 +202,9 @@ namespace CarParty.EditorTools
             public Baked(Material palette)
             {
                 this.palette = palette;
-                terrace = Bake("DriftTeaTerrace", feet: -0.3f);       // its soil bed sunk into the bench
+                terrace = Bake("DriftTeaTerrace", feet: -0.3f);
                 terraceLow = Bake("DriftTeaTerraceLow", feet: -0.3f);
-                wall = Bake("DriftTeaWall", feet: -0.4f, courseFaceAtZero: true); // the road's level 0.4 up its foot, as the script says
+                wall = Bake("DriftTeaWall", feet: -0.4f, courseFaceAtZero: true);
                 hut = Bake("DriftTeaHut");
                 pylon = Bake("DriftTeaCable");
                 station = Bake("DriftTeaCableStation");
@@ -284,7 +255,6 @@ namespace CarParty.EditorTools
                 }
                 if (part.vertices.Count == 0) throw new InvalidOperationException($"[CarParty] {path} has no mesh.");
 
-                // Its true size, whatever the import's scale; centred on x and z, its foot (or its top) where asked.
                 var bounds = new Bounds(part.vertices[0], Vector3.zero);
                 foreach (var v in part.vertices) bounds.Encapsulate(v);
                 var want = Parts.First(p => p.key == key).size;
@@ -310,7 +280,6 @@ namespace CarParty.EditorTools
             return go;
         }
 
-        // One mesh per model in the map's mesh asset, however many times it stands.
         static readonly Dictionary<Part, Mesh> modelMeshes = new();
         static Mesh ModelMesh(Part part, string name, Kit kit)
         {
@@ -320,8 +289,6 @@ namespace CarParty.EditorTools
             modelMeshes[part] = mesh;
             return mesh;
         }
-
-        // ================= Materials =================
 
         sealed class Look
         {
@@ -338,7 +305,6 @@ namespace CarParty.EditorTools
                 Slab = Surface("Paddock", "Concrete", new Color(0.56f, 0.57f, 0.56f), 0.4f);
                 Horizon = Paint("Horizon", new Color(0.46f, 0.54f, 0.5f), 0.05f);
 
-                // The road: the port's tarmac, darker and shining with the drizzle.
                 string roadPath = Folder + "/WetAsphalt.mat";
                 Road = AssetDatabase.LoadAssetAtPath<Material>(roadPath);
                 if (!Road)
@@ -351,7 +317,6 @@ namespace CarParty.EditorTools
                 Road.SetFloat("_Smoothness", 0.58f);
                 EditorUtility.SetDirty(Road);
 
-                // The drizzle's streaks: plain see-through, coloured by the particles.
                 string rainPath = Folder + "/Drizzle.mat";
                 Rain = AssetDatabase.LoadAssetAtPath<Material>(rainPath);
                 var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
@@ -406,9 +371,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= The road =================
-
-        // Metres out from the middle line: tarmac to the wall (as the old pass's barrier, the collider's line), a verge behind it.
         sealed class Road
         {
             public readonly float half, edge, verge;
@@ -435,7 +397,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(root, "Verges", vergeMesh, look.Verge, ShadowCastingMode.Off).AddComponent<MeshCollider>().sharedMesh = vergeMesh;
         }
 
-        // The wall the cars hit: a box along each barrier line, invisible.
         static void BarrierCollider(Transform parent, Track t, Road r, Kit kit)
         {
             var collider = new MeshBuilder();
@@ -452,8 +413,7 @@ namespace CarParty.EditorTools
             walls.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(collider, "BarrierCollider");
         }
 
-        // The concrete-and-moss wall either side: its 10 m tile bent along the road, a whole number of tiles round the
-        // lap so its ends meet, its course face on the collider's line; red and white boards on it through the bends.
+        // whole number of 10 m tiles per lap so the ends meet
         static void Walls(Transform root, Track t, Road r, Kit kit, Look look, Baked baked)
         {
             var parent = DriftPortBuilder.Group(root, "Walls");
@@ -471,9 +431,8 @@ namespace CarParty.EditorTools
                         int first = mb.vertices.Count;
                         foreach (var v in baked.wall.vertices)
                         {
-                            // Right of the road: the tile as it is, on the left turned about the vertical (no mirroring, so its faces stay outward).
+                            // left side is turned about the vertical, not mirrored, so faces stay outward
                             float u = side > 0f ? (v.z + 5f) / 10f : (5f - v.z) / 10f;
-                            // Round the lap: the last tile's far end is the first sample again, so the lap closes exactly.
                             float d = Mathf.Repeat((k + Mathf.Clamp01(u)) * length, t.length);
                             int i = Sample(t, d);
                             float end = t.AlongEnd(i);
@@ -492,7 +451,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // The bends' boards: small plates a few cm clear of the wall's face.
             var red = new MeshBuilder();
             var white = new MeshBuilder();
             foreach (float side in new[] { -1f, 1f })
@@ -512,7 +470,6 @@ namespace CarParty.EditorTools
             BarrierCollider(parent, t, r, kit);
         }
 
-        // The sample whose stretch of road holds a distance along it (samples are ~3 m apart and in order).
         static int Sample(Track t, float distance)
         {
             int lo = 0, hi = t.Count - 1;
@@ -525,7 +482,6 @@ namespace CarParty.EditorTools
             return lo;
         }
 
-        // A box standing on foot (its long side along forward), sizes across, along and up.
         static void Box(MeshBuilder mb, Vector3 foot, Vector3 forward, float across, float along, float height)
         {
             forward.y = 0f;
@@ -542,7 +498,6 @@ namespace CarParty.EditorTools
             mb.Quad(c[0] + y, c[1] + y, c[2] + y, c[3] + y, Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.up);
         }
 
-        // The edge lines, kerbs on the inside of every bend, the chequered start line and the grid's slots (DriftMode.GetSpawnPose).
         static void Markings(Transform root, Track t, Road r, DriftCourse course, Kit kit)
         {
             var white = new MeshBuilder();
@@ -581,23 +536,17 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Start", kit.Mesh(black, "MarksBlack"), kit.Black, ShadowCastingMode.Off);
         }
 
-        // ================= The land =================
-
-        /// <summary>
-        /// The land as functions of a point (the map's own metres): flat under the road, the paddock and the banks;
-        /// away from them rolling hills in benches along their own contour lines, rising into forest; two hilltops levelled for the villages.
-        /// </summary>
         sealed class Land
         {
             public const float Size = 1500f, Bottom = -24f, Range = 460f;
-            public const float Step = 2.4f;              // the benches' height
-            public const float TeaReach = 530f;          // rows of tea no further out from the middle than this
+            public const float Step = 2.4f;
+            public const float TeaReach = 530f;
             readonly Track track;
             readonly Road road;
             public readonly Vector2 middle;
             public readonly List<(Vector2 centre, Vector2 half, float yaw)> flats = new();
             public readonly List<(Vector2 centre, float radius)> reserved = new();
-            public readonly List<(Vector2 a, Vector2 b)> corridors = new(); // under the cable lines: no trees
+            public readonly List<(Vector2 a, Vector2 b)> corridors = new();
             public readonly (Vector2 centre, float radius, float level)[] hilltops =
             {
                 (new Vector2(50f, 430f), 92f, 62.4f + Step * 0.3f),
@@ -625,7 +574,6 @@ namespace CarParty.EditorTools
 
             public float DistanceToRoad(Vector2 point) => DistanceToRoad(point, out _);
 
-            /// <summary>How far a point is from the middle line (capped at 150 m), and the road's height there (0 when far).</summary>
             public float DistanceToRoad(Vector2 point, out float roadHeight)
             {
                 roadHeight = 0f;
@@ -650,7 +598,6 @@ namespace CarParty.EditorTools
                 return Mathf.Sqrt(best);
             }
 
-            /// <summary>How far into the kept-flat places a point is (0 out, 1 well in).</summary>
             public float Flatness(Vector2 p)
             {
                 float best = 0f;
@@ -670,7 +617,6 @@ namespace CarParty.EditorTools
                 return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
             }
 
-            /// <summary>The hills before they are stepped, with the road's climb in them: what the benches follow.</summary>
             public float Wild(Vector2 p) => Wild(p, out _, out _);
 
             float Wild(Vector2 p, out float d, out float roadHeight)
@@ -680,7 +626,6 @@ namespace CarParty.EditorTools
                 return Hills(p) + lift;
             }
 
-            // Rolling tea country, higher and forested far out, and the two levelled hilltops.
             float Hills(Vector2 p)
             {
                 float r = (p - middle).magnitude;
@@ -696,7 +641,6 @@ namespace CarParty.EditorTools
                 return h;
             }
 
-            /// <summary>The land's height at a point (the road is at its own height there, the land 0.4 below it).</summary>
             public float Height(Vector2 p)
             {
                 float wild = Wild(p, out float d, out float roadHeight);
@@ -708,14 +652,12 @@ namespace CarParty.EditorTools
                 return Mathf.Lerp(h, bed, Flatness(p));
             }
 
-            // Benches: a level ledge most of the way, a short riser to the next one.
             public static float Terrace(float h)
             {
                 float k = h / Step, floor = Mathf.Floor(k), f = k - floor;
                 return (floor + Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((f - 0.72f) / 0.28f))) * Step;
             }
 
-            /// <summary>Stands of trees among the tea (above their line, no rows).</summary>
             public static float Grove(Vector2 p) => Fbm(p * (1f / 70f), 3, 77);
             public const float GroveLine = 0.6f;
 
@@ -790,7 +732,6 @@ namespace CarParty.EditorTools
                 }
             data.SetHeights(0, 0, heights);
 
-            // The layers: deep green grass, mossy stone on the risers and steep ground, the road's gravel, dark soil under the tea.
             var layers = new[]
             {
                 Layer("Grass", "Grass", new Color(0.5f, 0.72f, 0.4f), 9f), Layer("MossyStone", "RockCliff", new Color(0.56f, 0.64f, 0.5f), 7f),
@@ -825,7 +766,6 @@ namespace CarParty.EditorTools
                 }
             data.SetAlphamaps(0, 0, splat);
 
-            // The rows and the trees as the terrain's trees.
             var prototypes = Vegetation(look, baked);
             data.treePrototypes = prototypes.Select(p => new TreePrototype { prefab = p.prefab }).ToArray();
             var random = new Random(7);
@@ -887,8 +827,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // ================= The tea rows: tiles walking the hills' contour lines =================
-
         const int TeaPrototype = 0;
 
         static float SampleMetres(float[,] metres, Vector2 p)
@@ -900,7 +838,6 @@ namespace CarParty.EditorTools
             return Mathf.Lerp(Mathf.Lerp(metres[iz, ix], metres[iz, ix + 1], tx), Mathf.Lerp(metres[iz + 1, ix], metres[iz + 1, ix + 1], tx), tz);
         }
 
-        // The rows on a bench: mid-ledge always; two more where the ledge is wide. Fractions of a step of the hills' height.
         static List<TreeInstance> TeaRows(Land land, float[,] metres, Random random)
         {
             const int stride = 4;
@@ -926,7 +863,7 @@ namespace CarParty.EditorTools
                 return float.IsNaN(dx) || float.IsNaN(dz) ? 9f : Mathf.Sqrt(dx * dx + dz * dz);
             }
 
-            float clear = new Road(Course).verge + 4f; // the rows stay this far from the middle line: past the wall and verge
+            float clear = new Road(Course).verge + 4f;
             var placed = new List<(Vector2 c, Vector2 dir)>();
             var buckets = new Dictionary<(int, int), List<int>>();
             (int, int) Bucket(Vector2 c) => (Mathf.FloorToInt(c.x / 14f), Mathf.FloorToInt(c.y / 14f));
@@ -953,7 +890,6 @@ namespace CarParty.EditorTools
                 if (Land.Grove(c) > Land.GroveLine || Land.Grove(e0) > Land.GroveLine || Land.Grove(e1) > Land.GroveLine) return false;
                 if (land.Reserved(c) || land.Reserved(e0) || land.Reserved(e1)) return false;
                 if (land.Flatness(c) > 0.02f || land.Flatness(e0) > 0.02f || land.Flatness(e1) > 0.02f) return false;
-                // Level along its length and across its width: on one ledge, not over a riser.
                 if (Mathf.Abs(SampleMetres(metres, e0) - SampleMetres(metres, e1)) > 0.55f) return false;
                 float h = SampleMetres(metres, c);
                 if (Mathf.Abs(SampleMetres(metres, e0) - h) > 0.4f || Mathf.Abs(SampleMetres(metres, e1) - h) > 0.4f) return false;
@@ -1010,7 +946,6 @@ namespace CarParty.EditorTools
             return trees;
         }
 
-        // Two tiles' footprints (3 x 10) overlap? Separating axes.
         static bool Overlap(Vector2 ca, Vector2 da, Vector2 cb, Vector2 db)
         {
             const float halfLength = 5.02f, halfWidth = 1.52f;
@@ -1046,7 +981,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // The lines where the hills' height is level (marching squares over the grid), joined into polylines. NaN cells (out of the tea's reach) are skipped.
+        // marching squares over the grid; NaN cells are skipped
         static List<List<Vector2>> Contours(float[,] h, int res, float cell, float half, float level)
         {
             var points = new Dictionary<long, Vector2>();
@@ -1076,10 +1011,10 @@ namespace CarParty.EditorTools
                         points[key] = Vector2.Lerp(pa, pb, (level - va) / (vb - va));
                         keys[count++] = key;
                     }
-                    Edge(a, b, new Vector2(X, Z), new Vector2(X + cell, Z), EdgeKey(0, x, z));             // bottom
-                    Edge(b, c, new Vector2(X + cell, Z), new Vector2(X + cell, Z + cell), EdgeKey(1, x + 1, z)); // right
-                    Edge(c, d, new Vector2(X + cell, Z + cell), new Vector2(X, Z + cell), EdgeKey(0, x, z + 1)); // top
-                    Edge(d, a, new Vector2(X, Z + cell), new Vector2(X, Z), EdgeKey(1, x, z));             // left
+                    Edge(a, b, new Vector2(X, Z), new Vector2(X + cell, Z), EdgeKey(0, x, z));
+                    Edge(b, c, new Vector2(X + cell, Z), new Vector2(X + cell, Z + cell), EdgeKey(1, x + 1, z));
+                    Edge(c, d, new Vector2(X + cell, Z + cell), new Vector2(X, Z + cell), EdgeKey(0, x, z + 1));
+                    Edge(d, a, new Vector2(X, Z + cell), new Vector2(X, Z), EdgeKey(1, x, z));
                     if (count == 2) Link(keys[0], keys[1]);
                     else if (count == 4)
                     {
@@ -1113,12 +1048,10 @@ namespace CarParty.EditorTools
             return lines;
         }
 
-        // ================= Vegetation =================
-
         sealed class Plant
         {
             public GameObject prefab;
-            public string kind; // "tea", "round", "spruce", "hazel"
+            public string kind;
         }
 
         static List<Plant> Vegetation(Look look, Baked baked)
@@ -1126,7 +1059,7 @@ namespace CarParty.EditorTools
             string folder = Folder + "/Vegetation";
             var list = new List<Plant>
             {
-                // First: TeaPrototype. It draws its near look while it fills more than 5% of the screen's height (~180 m), then the plain ridge.
+                // TeaPrototype first: its near look draws above 5% of screen height (~180 m)
                 new() { kind = "tea", prefab = PrefabLod(folder, "TeaRow", baked.terrace.Fresh("TeaRow"), baked.terraceLow.Fresh("TeaRowLow"), 0.05f, 0.004f, baked.palette) },
             };
             for (int k = 0; k < 3; k++)
@@ -1137,7 +1070,6 @@ namespace CarParty.EditorTools
             return list;
         }
 
-        // A prefab of two looks, near and far (a LODGroup, which the terrain's trees follow).
         static GameObject PrefabLod(string folder, string name, Mesh near, Mesh far, float nearUntil, float cullBelow, params Material[] materials)
         {
             string prefabPath = $"{folder}/{name}.prefab";
@@ -1189,7 +1121,6 @@ namespace CarParty.EditorTools
             return mesh;
         }
 
-        // A round broadleaf about 1 m tall (the terrain scales it): a trunk, and lumpy crowns of faceted balls.
         static Mesh RoundTree(int seed, bool detailed)
         {
             var random = new Random(300 + seed);
@@ -1209,7 +1140,6 @@ namespace CarParty.EditorTools
             return Combine("Alder" + seed, bark, leaves);
         }
 
-        // A hazel bush about 1 m tall: thin stems and a low wide crown.
         static Mesh Shrub()
         {
             var random = new Random(411);
@@ -1220,7 +1150,6 @@ namespace CarParty.EditorTools
             return Combine("Hazel", bark, leaves);
         }
 
-        // A faceted ball, a little lumpy.
         static void Blob(MeshBuilder mb, Vector3 centre, Vector3 scale, Random random, int subdivisions)
         {
             var verts = new List<Vector3> { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
@@ -1257,7 +1186,6 @@ namespace CarParty.EditorTools
                 mb.Triangle(verts[a], verts[b], verts[c], (verts[a] + verts[b] + verts[c]) / 3f - centre, 1.4f);
         }
 
-        // A spruce far off: a trunk and one jagged cone.
         static Mesh SpruceLowMesh(int seed)
         {
             var random = new Random(100 + seed);
@@ -1268,7 +1196,6 @@ namespace CarParty.EditorTools
             return Combine("SpruceLow" + seed, bark, needles);
         }
 
-        // A spruce about 1 m tall: a slim dark tower of tiers.
         static Mesh SpruceMesh(int seed)
         {
             var random = new Random(100 + seed);
@@ -1345,7 +1272,6 @@ namespace CarParty.EditorTools
                 double roll = random.NextDouble();
                 if (r < Land.TeaReach - 6f)
                 {
-                    // Among the tea, only in the stands above their line (the rows stop there): alder and hazel.
                     if (grove < Land.GroveLine + 0.015f) continue;
                     if (d < 36f && roll > 0.3) continue;
                     if (roll < 0.86) Add(p, Index("round"), Mathf.Lerp(8f, 15f, (float)random.NextDouble()), 0.95f + (float)random.NextDouble() * 0.3f);
@@ -1353,7 +1279,6 @@ namespace CarParty.EditorTools
                 }
                 else
                 {
-                    // Above the tea, the forest: broadleaf low down, spruce higher, in clumps, thinner far off in the fog.
                     float clump = Land.Fbm(p * (1f / 60f), 3, 31);
                     float density = Mathf.InverseLerp(0.3f, 0.5f, clump) * Mathf.Lerp(0.9f, 0.3f, Mathf.InverseLerp(560f, 800f, r));
                     if (roll > density) continue;
@@ -1362,8 +1287,6 @@ namespace CarParty.EditorTools
                 }
             }
         }
-
-        // ================= Beyond the land: dim hills in the fog =================
 
         static void Horizon(Transform root, Kit kit, Look look)
         {
@@ -1387,8 +1310,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(root, "Horizon", kit.Mesh(mb, "Horizon"), look.Horizon, ShadowCastingMode.Off);
         }
 
-        // ================= The start: paddock, grandstands, arch, the tea stall =================
-
         static int StartSample(Track t, DriftCourse c) => t.SampleAt(c.StartDistance);
 
         static Vector3 Inward(Track t, int i)
@@ -1407,12 +1328,10 @@ namespace CarParty.EditorTools
             float faceCourse = DriftPortBuilder.Yaw(-inward), faceFromOut = DriftPortBuilder.Yaw(inward);
             var parent = DriftPortBuilder.Group(root, "Paddock");
 
-            // The paddock: a concrete slab inside the start straight, the land flattened round it.
             float depth = 46f, length = 110f;
             Vector3 slabCentre = at + inward * (r.verge + depth * 0.5f) + forward * 6f;
             float yaw = DriftPortBuilder.Yaw(forward);
             land.flats.Add((new Vector2(slabCentre.x, slabCentre.z), new Vector2(depth * 0.5f + 4f, length * 0.5f + 4f), -yaw));
-            // Grandstands' bank across the course.
             Vector3 bankCentre = at + outward * (r.verge + 9f);
             land.flats.Add((new Vector2(bankCentre.x, bankCentre.z), new Vector2(12f, 34f), -yaw));
             var slab = new MeshBuilder();
@@ -1425,7 +1344,6 @@ namespace CarParty.EditorTools
             Vector3 Inside(float a, float from) => at + forward * a + inward * (r.verge + from);
             Vector3 Outside(float a, float from) => at + forward * a + outward * (r.edge + from);
 
-            // Grandstands across the course facing it; the crowd at the wall both sides.
             for (int k = -2; k <= 2; k++) DriftPortBuilder.Model(parent, "Grandstand", Outside(k * 6.6f, 4.6f) + Vector3.down * 0.05f, faceFromOut);
             var random = new Random(11);
             var crowd = DriftPortBuilder.Group(parent, "Crowd at the start");
@@ -1439,7 +1357,6 @@ namespace CarParty.EditorTools
             }
             crowd.gameObject.AddComponent<PortCheer>();
 
-            // The teams' tents, racks and chests; the screen and floodlights; two tea stalls at the back of the slab.
             for (int k = 0; k < 6; k++)
             {
                 DriftPortBuilder.Model(parent, "ServiceTent", Inside(-40f + k * 15f, 14f), faceCourse);
@@ -1461,11 +1378,8 @@ namespace CarParty.EditorTools
             }
             for (int k = -3; k <= 3; k++) DriftPortBuilder.Model(parent, "SponsorBarrier", Outside(k * 3.2f + 40f, 1.3f), faceFromOut);
 
-            // The start arch over the course.
             DriftPortBuilder.Model(parent, "FestivalArch", at + forward * 6f, DriftPortBuilder.Yaw(forward) + 180f, 1.65f * course.Width / DriftPortTrack.Width);
         }
-
-        // ================= Round the course =================
 
         static void Trackside(Transform root, Track t, Road r, Land land)
         {
@@ -1473,7 +1387,6 @@ namespace CarParty.EditorTools
             var corners = Corners(t);
             var random = new Random(23);
 
-            // Chevrons outside every sharp bend, facing the cars coming at it.
             foreach (int i in corners)
             {
                 float turn = t.turn[i];
@@ -1484,7 +1397,6 @@ namespace CarParty.EditorTools
                     DriftPortBuilder.Model(parent, "ChevronBoard", t.At(i + k, outside, -0.3f), yaw, 1.6f, mirror: turn < 0f);
             }
 
-            // Crowds on banks outside the sharpest bends, a grandstand behind the sharpest of all.
             int crowds = 0;
             foreach (int i in corners.OrderByDescending(i => Mathf.Abs(t.turn[i])))
             {
@@ -1507,7 +1419,6 @@ namespace CarParty.EditorTools
                 crowds++;
             }
 
-            // Cones here and there behind the walls.
             for (int i = 0; i < t.Count; i += 9)
             {
                 if (random.NextDouble() > 0.3) continue;
@@ -1563,10 +1474,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= Set pieces =================
-
-        // A carrier line: a station at each end, pylons between, one wire up and one back (a pair 1.36 m apart, as the
-        // pylons' wheels are), sacks of leaf riding round on DriftCableway.
+        // wire pair 1.36 m apart to match the pylon wheels
         static void Cableway(Transform root, string name, Vector2 a, Vector2 b, int spans, Land land, Kit kit, Look look, Baked baked)
         {
             const float pylonWire = 8.6f, stationWire = 4.4f, wheels = 0.68f, sag = 0.022f;
@@ -1585,7 +1493,7 @@ namespace CarParty.EditorTools
             }
             land.corridors.Add((a, b));
 
-            // Tall enough that a sack (2.2 m of it) clears the rows anywhere along a span: pylons grow where the ground bulges.
+            // pylons grow where the ground bulges so a sack (2.2 m) clears the rows
             for (int pass = 0; pass < 4; pass++)
                 for (int k = 0; k < spans; k++)
                 {
@@ -1618,7 +1526,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // The wires: each span a shallow curve between the wheels. Up on the right, back on the left.
             var along = new List<Vector3>();
             for (int k = 0; k < spans; k++)
             {
@@ -1640,7 +1547,6 @@ namespace CarParty.EditorTools
                 Rod(cables, loop[k], loop[(k + 1) % loop.Count], 0.035f);
             DriftPortBuilder.Renderer(parent, "Wires", kit.Mesh(cables, name + " wires"), kit.Black, ShadowCastingMode.Off);
 
-            // The sacks hang from the wire by their pulleys; DriftCableway carries its children round.
             float length = 0f;
             for (int k = 0; k < loop.Count; k++) length += Vector3.Distance(loop[k], loop[(k + 1) % loop.Count]);
             int sacks = Mathf.Max(4, Mathf.RoundToInt(length / 16f));
@@ -1650,7 +1556,6 @@ namespace CarParty.EditorTools
             line.gameObject.AddComponent<DriftCableway>().Configure(loop.ToArray(), 3f);
         }
 
-        // A thin four-sided bar between two points.
         static void Rod(MeshBuilder mb, Vector3 a, Vector3 b, float radius)
         {
             Vector3 along = b - a;
@@ -1665,7 +1570,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // The village on each levelled hilltop, its front (the low tier) facing the course, its chimneys smoking.
         static void Villages(Transform root, Land land, Look look, Baked baked)
         {
             var parent = DriftPortBuilder.Group(root, "Villages");
@@ -1686,7 +1590,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // Huts among the rows: first outside the bends, then wherever suits: level ground, off the banks, well apart.
         static void Huts(Transform root, Track t, Road r, Land land, Look look, Baked baked)
         {
             var parent = DriftPortBuilder.Group(root, "Huts");
@@ -1712,7 +1615,7 @@ namespace CarParty.EditorTools
                 }
                 if (high - low > 0.95f) return false;
 
-                // It faces the road (the nearest sample's way); its stilts are 1.4 m: the highest ground 1 m up them.
+                // stilts are 1.4 m: the highest ground is 1 m up them
                 int nearest = 0;
                 float best = float.MaxValue;
                 for (int i = 0; i < t.Count; i++)
@@ -1796,9 +1699,6 @@ namespace CarParty.EditorTools
             go.GetComponent<ParticleSystemRenderer>().sharedMaterial = smoke;
         }
 
-        // ================= Light and air =================
-
-        // Fog banks: big pale puffs drifting slowly over the hills, clear of the road's own sight line by height.
         static void Fog(Transform root, Land land)
         {
             var smoke = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Fx/Materials/M_FxSmoke.mat");
@@ -1814,7 +1714,7 @@ namespace CarParty.EditorTools
                 var (at, size) = banks[b];
                 var go = new GameObject("Fog bank");
                 go.transform.SetParent(parent, false);
-                // Over the land, high enough that the road below stays seen (its middle one higher still: it lies inside the lap).
+                // high enough to keep the road in sight; the middle one higher, it lies inside the lap
                 float above = b == banks.Length - 1 ? 26f : 16f;
                 go.transform.localPosition = new Vector3(at.x, land.Height(at) + above, at.y);
                 var system = go.AddComponent<ParticleSystem>();
@@ -1851,7 +1751,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // The drizzle: thin streaks falling round wherever the camera is (DriftTeaDrizzle keeps the emitter over it).
         static void Drizzle(Transform root, Land land, Look look)
         {
             var go = new GameObject("Drizzle");
@@ -1889,7 +1788,6 @@ namespace CarParty.EditorTools
             go.AddComponent<DriftTeaDrizzle>().Configure(middle, 900f);
         }
 
-        // A foggy morning: a pale overcast sun, the sky the fog's colour, soft green ambient from the leaves.
         static readonly (Vector3 sun, Color sunColour, float intensity, Color fog, float density, Color sky, Color ambientSky, Color equator, Color ground, float ambient) Air =
             (new Vector3(30f, -50f, 0f), new Color(0.96f, 0.96f, 0.9f), 0.85f, new Color(0.75f, 0.8f, 0.79f), 0.0026f, new Color(0.75f, 0.8f, 0.79f),
                 new Color(0.72f, 0.8f, 0.82f), new Color(0.7f, 0.76f, 0.7f), new Color(0.34f, 0.42f, 0.3f), 1.05f);
@@ -1900,7 +1798,7 @@ namespace CarParty.EditorTools
                 .Configure(Air.sun, Air.sunColour, Air.intensity, Air.fog, Air.density, Air.sky, Air.ambientSky, Air.equator, Air.ground, Air.ambient);
         }
 
-        // The scene's own lighting settings (seen while editing it alone; in play the DriftAtmosphere sets them).
+        // DriftAtmosphere overrides these in play
         static void ApplySceneLook()
         {
             RenderSettings.fog = true;

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>Something afloat in the drift port (the ship, a buoy): it rises and falls and rolls with the swell.</summary>
+    /// <summary>Floating thing in the port (ship, buoy) that rises, falls and rolls with the swell.</summary>
     public class PortSway : MonoBehaviour
     {
         [SerializeField] float bob = 0.2f, roll = 3f, pitch = 1f, period = 4f, phase;

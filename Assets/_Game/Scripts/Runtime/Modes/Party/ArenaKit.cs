@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Building blocks for the arenas the party modes put together in code (on every machine alike, so nothing of it
-    /// is networked): coloured boxes with colliders, a see-through material for fading cells, flat labels.
-    /// The Blender models (see vehicle-spec / the art prompt) replace these shapes later; the colliders stay.
-    /// </summary>
+    /// <summary>Building blocks for arenas the party modes build in code on every machine: boxes with colliders, see-through materials, flat labels</summary>
     public static class ArenaKit
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -17,7 +13,6 @@ namespace CarParty.Modes
         static Font font;
 
 #if UNITY_EDITOR
-        /// <summary>Art source for scene builders running before PartyArt.Awake.</summary>
         public static PartyArt EditorArt { get; set; }
 #endif
 
@@ -39,10 +34,7 @@ namespace CarParty.Modes
             fadeTemplate = null;
         }
 
-        /// <summary>
-        /// An opaque lit material of this colour (shared): with its surface on it (asphalt, painted metal...) where the
-        /// colour has one (<see cref="Fx.SurfaceLibrary"/>), else plain.
-        /// </summary>
+        /// <summary>Shared opaque lit material of this colour, with its surface texture where the colour has one</summary>
         public static Material Lit(Color color)
         {
             Color32 key = color;
@@ -63,10 +55,7 @@ namespace CarParty.Modes
             return material;
         }
 
-        /// <summary>
-        /// A new see-through unlit material (one per user: its colour and alpha are animated). The same shader and
-        /// keywords as the effects' smoke, so the variant is in every build.
-        /// </summary>
+        /// <summary>New see-through unlit material per user (colour and alpha animated); same shader as the effects' smoke so the variant is in every build</summary>
         public static Material Fade(Color color)
         {
             if (!fadeTemplate)
@@ -87,10 +76,7 @@ namespace CarParty.Modes
             return material;
         }
 
-        /// <summary>
-        /// A see-through glowing material: its colour <paramref name="brightness"/> times past full (HDR), so the bloom
-        /// picks it up (neon, sparks, lamps).
-        /// </summary>
+        /// <summary>See-through glowing material: colour brightness times past full (HDR) so bloom picks it up</summary>
         public static Material Glow(Color color, float brightness)
         {
             var material = Fade(color);
@@ -98,7 +84,6 @@ namespace CarParty.Modes
             return material;
         }
 
-        /// <summary>A glowing colour on a material (HDR: <paramref name="brightness"/> times past full), its alpha kept.</summary>
         public static void SetGlow(Material material, Color color, float brightness) =>
             SetColor(material, new Color(color.r * brightness, color.g * brightness, color.b * brightness, color.a));
 
@@ -108,17 +93,13 @@ namespace CarParty.Modes
             material.SetColor(ColorId, color);
         }
 
-        /// <summary>An empty root for an arena, at the world origin.</summary>
         public static Transform Root(string name)
         {
             var root = new GameObject(name).transform;
             return root;
         }
 
-        /// <summary>
-        /// A box of <paramref name="size"/> centred at the world point <paramref name="center"/>; with an
-        /// <paramref name="art"/> key that has a model (<see cref="PartyArt"/>), the model is shown in its place.
-        /// </summary>
+        /// <summary>Box of the size centred at the point; with an art key that has a model, the model is shown in its place</summary>
         public static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, Color color,
             Quaternion? rotation = null, bool collider = true, string art = null)
         {
@@ -133,7 +114,6 @@ namespace CarParty.Modes
             return go;
         }
 
-        /// <summary>A cylinder (a pole, a disc) standing at <paramref name="center"/>, <paramref name="height"/> tall.</summary>
         public static GameObject Cylinder(Transform parent, string name, Vector3 center, float diameter, float height, Color color,
             bool collider = false, string art = null)
         {
@@ -148,10 +128,7 @@ namespace CarParty.Modes
             return go;
         }
 
-        /// <summary>
-        /// The renderer that shows <paramref name="shape"/>: its model's (see <see cref="Dress"/>) or its own.
-        /// Modes recolour this one (a crumbling cell, a fading one).
-        /// </summary>
+        /// <summary>The renderer that shows the shape: its model's or its own; modes recolour this one</summary>
         public static Renderer Look(GameObject shape)
         {
             var own = shape.GetComponent<Renderer>();
@@ -161,13 +138,7 @@ namespace CarParty.Modes
             return own;
         }
 
-        /// <summary>
-        /// Puts the model for <paramref name="key"/> inside <paramref name="shape"/>, fitted to the shape's own mesh box
-        /// (a 1 m cube, a 1×2×1 cylinder), and hides the plain shape; its collider stays. Nothing happens when there is
-        /// no model for the key. A long modular piece (a wall, a fence, a rail: <see cref="IsModular"/>) much longer than
-        /// its model is laid as a row of whole models, each keeping its own proportions - its bricks, posts and panels
-        /// their real size - instead of one model stretched along the whole run.
-        /// </summary>
+        /// <summary>Puts the model for the key inside the shape, fitted to its mesh box, and hides the plain shape (collider stays); long modular pieces become a row of whole models instead of one stretched</summary>
         public static bool Dress(GameObject shape, string key)
         {
             var source = Art;
@@ -182,7 +153,6 @@ namespace CarParty.Modes
             int axis = -1, copies = 1;
             if (IsModular(key))
             {
-                // How much the model is stretched in the world along each axis (the shape's own scale times the fit).
                 Vector3 world = Vector3.Scale(shape.transform.lossyScale, scale);
                 world = new Vector3(Mathf.Abs(world.x), Mathf.Abs(world.y), Mathf.Abs(world.z));
                 axis = world.x >= world.z ? 0 : 2;
@@ -201,8 +171,7 @@ namespace CarParty.Modes
                     s[axis] = scale[axis] / copies;
                     center[axis] = box.min[axis] + box.size[axis] * (i + 0.5f) / copies;
                 }
-                // Turned half round: the models come out of Blender facing -Z here (their front, Blender's +Y, to +Z).
-                // Fitting the box is the same either way round.
+                // models come out of Blender facing -Z here (Blender +Y front to +Z)
                 model.transform.localRotation = ModelTurn;
                 model.transform.localScale = s;
                 model.transform.localPosition = center - ModelTurn * Vector3.Scale(bounds.center, s);
@@ -211,15 +180,13 @@ namespace CarParty.Modes
             return true;
         }
 
-        // A long wall laid as at most this many models (a 150 m run of 6 m pieces).
+        // a long wall is laid as at most this many models (150 m run of 6 m pieces)
         const int MaxPieces = 32;
 
         static readonly string[] ModularWords = { "Wall", "Fence", "Rail", "Barrier", "Jersey", "Hedge", "Kerb", "Curb", "Girder", "Barricade" };
-        // Pieces whose model is one whole thing along its length (a ramp's slope, an end wall with its door, a bank of a
-        // river), however long: fitted, never repeated.
+        // pieces whose model is one whole thing along its length (ramp slope, end wall with door, river bank): fitted, never repeated
         static readonly string[] WholeWords = { "Ramp", "Floor", "Gate", "Door", "EndWall", "BackWall", "Bank", "Portal", "Arch", "Sign" };
 
-        /// <summary>A piece made to repeat along its length (a wall, a fence, a rail, a barrier).</summary>
         public static bool IsModular(string key)
         {
             if (string.IsNullOrEmpty(key)) return false;
@@ -230,10 +197,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>
-        /// A long box (a wall) built along its own Z, the length axis of the wall models: a box longer in X than in Z is
-        /// turned a quarter about the vertical, so the model is never stretched across its thickness.
-        /// </summary>
+        /// <summary>Long box built along its own Z (the wall models' length axis); one longer in X is turned a quarter so the model is never stretched across its thickness</summary>
         public static GameObject LongBox(Transform parent, string name, Vector3 center, Vector3 size, Color color, string art)
         {
             if (size.x <= size.z) return Box(parent, name, center, size, color, art: art);
@@ -244,7 +208,6 @@ namespace CarParty.Modes
 
         static float Ratio(float want, float have) => have > 1e-4f ? want / have : 1f;
 
-        /// <summary>The model's mesh bounds in its own space (all its meshes together).</summary>
         static bool ModelBounds(GameObject model, out Bounds bounds)
         {
             bounds = default;
@@ -267,17 +230,13 @@ namespace CarParty.Modes
             return any;
         }
 
-        /// <summary>
-        /// A model has come for <paramref name="key"/>: the plain shape's own trim (stripes, ribs, bands made of extra
-        /// boxes) is left out, the model has its own.
-        /// </summary>
+        /// <summary>A model exists for the key: the plain shape's own trim is left out</summary>
         public static bool HasModel(string key)
         {
             var source = Art;
             return source && source.Get(key);
         }
 
-        /// <summary>A whole modelled piece (a flag) at its own size under <paramref name="parent"/>, or null without a model.</summary>
         public static GameObject Model(Transform parent, string key)
         {
             var source = Art;
@@ -290,7 +249,7 @@ namespace CarParty.Modes
             return model;
         }
 
-        // A model is only looks: no colliders of its own, the palette on every part.
+        // a model is only looks: no colliders, palette on every part
         static void Prepare(GameObject model)
         {
             foreach (var c in model.GetComponentsInChildren<Collider>()) RemoveCollider(c);
@@ -319,17 +278,14 @@ namespace CarParty.Modes
 
         static Material worldText;
 
-        /// <summary>
-        /// The font's material for text standing in the world: hidden behind what is in front of it (CarParty/Text3D).
-        /// The font's own (GUI/Text Shader) draws over everything - a sign seen through every wall.
-        /// </summary>
+        /// <summary>World-text font material, hidden behind what stands in front (CarParty/Text3D); the font's own shader draws over everything</summary>
         static Material WorldText(Font f)
         {
             if (worldText) return worldText;
             var shader = Shader.Find("CarParty/Text3D");
             if (!shader) return f.material;
             worldText = new Material(shader) { name = "WorldText", mainTexture = f.material.mainTexture, hideFlags = HideFlags.DontSave };
-            // A dynamic font grows its atlas as new letters are asked for: follow it.
+            // a dynamic font grows its atlas as new letters are asked for: follow it
             Font.textureRebuilt += rebuilt =>
             {
                 if (rebuilt == font && worldText) worldText.mainTexture = font.material.mainTexture;
@@ -337,10 +293,7 @@ namespace CarParty.Modes
             return worldText;
         }
 
-        /// <summary>
-        /// A sign's text from the language tables: <paramref name="key"/> in the language picked in the settings, written
-        /// again when it changes (<see cref="Localization.LocTextMesh"/>).
-        /// </summary>
+        /// <summary>A sign's text from the language tables, rewritten when the language changes</summary>
         public static TextMesh LabelKey(Transform parent, string name, Vector3 position, Quaternion rotation, string key, float size, Color color)
         {
             var mesh = Label(parent, name, position, rotation, Localization.Loc.T(key), size, color);
@@ -348,7 +301,6 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        /// <summary>Big text in the world (a number on a cell, a sign), behind what stands in front of it.</summary>
         public static TextMesh Label(Transform parent, string name, Vector3 position, Quaternion rotation, string text, float size, Color color)
         {
             if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

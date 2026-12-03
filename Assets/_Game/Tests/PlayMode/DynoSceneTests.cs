@@ -13,10 +13,7 @@ namespace CarParty.Tests
 {
     public class DynoSceneTests
     {
-        /// <summary>
-        /// The workshop's baked probes are loaded and light its floor. Unity 6.3's LightmapSettings.lightProbes holds only
-        /// the active scene's probes (the Playground has none), so an additive map's are read from its own scene.
-        /// </summary>
+        /// <summary>Baked probes light the floor; Unity 6.3 LightmapSettings.lightProbes holds only the active scene's, so read them from the map's own scene.</summary>
         public static void AssertProbesLight(Scene scene,DynoHallView hall)
         {
             var probes=LightProbes.GetInstantiatedLightProbesForScene(scene);
@@ -41,7 +38,7 @@ namespace CarParty.Tests
             {
                 string name=$"Map_Dyno_{count:00}";
                 yield return SceneManager.LoadSceneAsync(name,LoadSceneMode.Additive);
-                yield return null; // Start rebuilds the additive light-probe tessellation.
+                yield return null; // Start rebuilds the additive light-probe tessellation
                 var scene=SceneManager.GetSceneByName(name);
                 var hall=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<DynoHallView>(true)).Single();
                 Assert.AreEqual(count,hall.BakedPlayerCount);
@@ -52,7 +49,7 @@ namespace CarParty.Tests
                 AssertProbesLight(scene,hall);
                 Assert.IsNotNull(hall.WorkshopReflection.texture);
                 Assert.IsTrue(hall.GetComponentsInChildren<MeshRenderer>().Any(r=>r.lightmapIndex>=0&&r.lightmapIndex<LightmapSettings.lightmaps.Length));
-                hall.Configure(8); // A baked room can never grow beyond its baked capacity.
+                hall.Configure(8); // a baked room cannot grow past its baked capacity
                 Assert.AreEqual(count,hall.ActiveCount);
                 hall.Configure(1);
                 Assert.AreEqual(count,hall.ActiveCount,"A baked room keeps every static piece at its baked position");

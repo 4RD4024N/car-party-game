@@ -17,11 +17,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// GECE AVI on each of its four maps (forced through onlyArena), six bots, no stills, the hunters let out early so a
-    /// short round shows them hunting. Logs per car how far it got, its lowest point and any jump back to a start. Writes to
-    /// Recordings/Wave2/nighthunt (or NIGHTHUNT_OUT). Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>GECE AVI on each of its four maps with six bots, hunters let out early; logs per car progress, lowest point and jumps back to a start. Recordings/Wave2/nighthunt (or NIGHTHUNT_OUT). Explicit</summary>
     [Explicit, Category("Playtest")]
     public class NightHuntMapsPlaytest
     {
@@ -129,7 +125,6 @@ namespace CarParty.Tests
                 if (!ground || hit.point.y < c.y - 5f) Log($"  SPAWN WITHOUT GROUND {p.name} at {(p.transform.position - c):F1}");
             }
 
-            // Every spot the bots are sent to: ground under it and nothing solid on it.
             Physics.SyncTransforms();
             foreach (var (what, list) in new[] { ("hiding", Get<List<Vector3>>("hidingPlaces")), ("patrol", Get<List<Vector3>>("patrol")) })
             {

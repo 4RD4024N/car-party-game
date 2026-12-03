@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The red light's fourth arena, Gece Müzesi (<see cref="RedLightMuseumArena"/>): the mode's rules as they are, with
-    /// progress, checkpoints, starts and the bots' way along its route (<see cref="RedLightMuseumLayout"/>), not along z.
-    /// </summary>
+    /// <summary>Red light's fourth arena, Gece Müzesi: progress, checkpoints, starts and bot route follow RedLightMuseumLayout, not z</summary>
     public partial class RedLightMode
     {
         const int MuseumArena = 3;
@@ -15,14 +12,13 @@ namespace CarParty.Modes
 
         RedLightMuseumLayout MuseumRoute => museumRoute ??= new RedLightMuseumLayout(center);
 
-        // The night's grade: cold, a touch of contrast; the moon does the rest.
+        // night grade: cold, a touch of contrast
         static ScreenGrade MuseumGrade => new()
         {
             Temperature = -14f, Saturation = -8f, Contrast = 10f, Exposure = 0.1f, Vignette = 0.14f, Filter = new Color(0.92f, 0.95f, 1.05f),
         };
 
-        // Instead of BuildStrip on this arena. The mode's Update colours the lamps, rails and eyes it finds here, as on the
-        // strip; its head is an empty (the guards are turned by RedLightMuseumRig).
+        // replaces BuildStrip; Update colours lamps, rails and eyes found here, head is an empty (RedLightMuseumRig turns the guards)
         void BuildMuseum()
         {
             root = ArenaKit.Root("RedLightMuseum");
@@ -41,7 +37,7 @@ namespace CarParty.Modes
 
         int MuseumCheckpoint(NetworkPlayer p) => MuseumRoute.Checkpoint(p.transform.position);
 
-        // Back to the checkpoint hall it last came to (never called with none: that is the start).
+        // back to the checkpoint hall it last reached (never called with none)
         void MuseumPutBack(NetworkPlayer p, int hall)
         {
             var pose = MuseumRoute.CheckpointPose(hall, p.Slot);

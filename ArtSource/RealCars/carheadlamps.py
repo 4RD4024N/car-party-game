@@ -1,32 +1,23 @@
 """
-Headlamp units with real depth for the cars built with carskin.py (runs inside Blender with carparts / carskin).
+Headlamp units with real depth for cars built with carskin.py (runs inside Blender with carparts / carskin).
 
-A unit is designed in the side patch's own (u, z) domain, for the car's LEFT half (the right one is its mirror image):
+A unit is designed in the side patch's (u, z) domain for the car's LEFT half; the right one is its mirror image.
 
-  Unit(side, outline, ...)      the opening: an outline drawn on the nose / round the corner into the wing
-    .regions()                  what the skin gets: a real hole with a turned-in gasket (and a bright frame, if wanted)
-    .projector(u, z, ...)       a projector: a glass lens in a bright ring on a barrel
-    .reflector(u, z, ...)       a reflector bowl (round, or squared off) with its bulb
-    .guide(path, ...)           a light guide along a path (the DRL signature), or a bright trim bar
-    .pad(outline, ...)          a block with a drawn outline: the amber turn lamp, a trim plate
+  Unit(side, outline, ...)      the opening, an outline on the nose / round the corner into the wing
+    .regions()                  what the skin gets: a real hole with a turned-in gasket (and a bright frame)
+    .projector(u, z, ...)       glass lens in a bright ring on a barrel
+    .reflector(u, z, ...)       reflector bowl (round or squared off) with its bulb
+    .guide(path, ...)           light guide along a path (DRL signature) or a bright trim bar
+    .pad(outline, ...)          block with a drawn outline: amber turn lamp, trim plate
     .build(rig, ...)            the LampRig shells (Headlight_L/R, TurnFront_L/R) and the objects
-    .attach(body)               ... hung under the body once that exists
+    .attach(body)               hang under the body once that exists
 
-What is built, from the outside in:
+The outer lens is clear "GlassLamp" (Glass in the name, alpha < 1, so the game draws and cracks it; see
+ARABA_MODELI_TEKNIK.md section 5): a 4 mm shell with UVs, one object per side so each cracks by itself. Behind it sits
+a closed housing cup (gasket, wall, floor). Light sources stand on the floor looking forward and are set back until
+they clear the lens. LampRig shells are copies of the lit faces a few mm before them, still behind the outer lens.
 
-  - the outer lens: clear glass ("GlassLamp": a material with Glass in its name and alpha < 1, so the game draws it
-    clear and cracks it, ARABA_MODELI_TEKNIK.md section 5), a solid shell 4 mm thick with UVs. Its rim stands on the
-    very vertices of the skin's opening, 'seat' below the skin; its middle is crowned to just proud of the skin. An
-    object of its own on each side (body_glass_lamp_L / _R), so each cracks by itself.
-  - the housing: a wall down from the opening's edge (a black gasket first) to a floor 'depth' behind the skin. Wall
-    and floor are one closed cup: nothing of the car's inside shows through the lens.
-  - the light sources, standing on the floor and looking forward rather than along the skin's normal. Each is set
-    back by itself until it clears the lens.
-
-The LampRig shells are copies of the faces that light up (projector lenses, bowls and bulbs, light guides, the amber
-block), a few millimetres before them and still behind the outer lens.
-
-Every level here is measured along the skin's normal, negative inward, as in carskin.Region.
+Levels are measured along the skin's normal, negative inward, as in carskin.Region.
 """
 import math
 import numpy as np
@@ -38,21 +29,19 @@ import carskin as sk
 from carparts import Geo, clamp
 from carskin import Region
 
-# name: (rgb, metallic, roughness, alpha). In the game every surface but the paint is matt, and a metallic one without
-# reflections turns dark: the bright parts of a lamp are therefore plain light tones, not metals.
+# name: (rgb, metallic, roughness, alpha). Game surfaces except paint are matt and metals go dark, so lamp brights are light tones
 PALETTE = {
-    "GlassLamp":  ((0.62, 0.70, 0.76), 0.0, 0.05, 0.16),       # the outer lens
-    "LampBlack":  ((0.014, 0.014, 0.016), 0.0, 0.60, 1.0),     # gasket, the housing's floor
-    "LampBezel":  ((0.085, 0.088, 0.095), 0.0, 0.45, 1.0),     # the housing's wall, barrels, carriers: dark satin
-    "LampSilver": ((0.74, 0.75, 0.77), 0.0, 0.30, 1.0),        # reflector bowls, projector rings, bright bezels
-    "LampGuide":  ((0.93, 0.95, 0.97), 0.0, 0.25, 1.0),        # light guides, bulbs
-    "LampLens":   ((0.36, 0.46, 0.56), 0.0, 0.10, 1.0),        # a projector's glass
+    "GlassLamp":  ((0.62, 0.70, 0.76), 0.0, 0.05, 0.16),
+    "LampBlack":  ((0.014, 0.014, 0.016), 0.0, 0.60, 1.0),
+    "LampBezel":  ((0.085, 0.088, 0.095), 0.0, 0.45, 1.0),
+    "LampSilver": ((0.74, 0.75, 0.77), 0.0, 0.30, 1.0),
+    "LampGuide":  ((0.93, 0.95, 0.97), 0.0, 0.25, 1.0),
+    "LampLens":   ((0.36, 0.46, 0.56), 0.0, 0.10, 1.0),
 }
 FORWARD = Vector((0.0, -1.0, 0.0))
 
 
 def materials():
-    """Adds the lamp materials to the palette of carparts (those not there yet)."""
     for name, v in PALETTE.items():
         if name not in cp.M:
             cp.mat(name, v[0], v[1], v[2], v[3])
@@ -117,8 +106,7 @@ class Unit:
     lies behind the skin - a number or f(u, z) (shallower toward a pointed tip). seat: how far the lens's rim sits
     below the skin, crown: how far its middle stands proud of it. gap: the gasket's width round the opening. frame:
     (material, width, level) - a bright frame on the skin round the gasket. wall / floor: the housing's materials."""
-    # What a subclass for another kind of lamp changes (cartaillamps.py): which way the light sources look, the
-    # word in the log, the objects' names (body_lamps, body_glass_lamp_L / _R) and the outer lens's material.
+    # a subclass for another lamp kind (cartaillamps.py) changes these: light direction, log word, object names, lens material
     FORWARD = FORWARD
     KIND = "HEADLAMP"
     OBJ = ("body_lamps", "body_glass_lamp")
@@ -134,14 +122,13 @@ class Unit:
         self.wall, self.floor, self.gasket, self.grid, self.thick = wall, floor, gasket, grid, thick
         dmin = seat + gasket + 0.004
         self.D = (lambda u, z: max(dmin, float(depth(u, z)))) if callable(depth) else (lambda u, z, d=max(dmin, float(depth)): d)
-        self.g = Geo()                  # the left unit: housing and what stands in it
+        self.g = Geo()
         self.tags = {}                  # LampRig name ("Headlight", "TurnFront") -> the faces of self.g that light up
-        self.inside = []                # the faces of the light sources (for the clearance check)
+        self.inside = []
         self.objects = []
         self._lens()
         self._bucket()
 
-    # ------------------------------------------------------------------ the skin's part
     def regions(self):
         """The regions for the side patch: list them after whatever they lie in (a dark band across the nose).
         Nothing else may cross the opening's edge: the lens stands on its vertices."""
@@ -154,7 +141,6 @@ class Unit:
                         name=self.name + "_opening", step=0.2))
         return R
 
-    # ------------------------------------------------------------------ lens and housing
     def _lens(self):
         s = self.side
         V, T, ring = _mesh2d(self.P, self.grid)
@@ -176,7 +162,6 @@ class Unit:
         self.centre = 0.5 * (mn + mx)
 
     def _inward(self, i):
-        """The direction into the opening from the middle of its edge i (in space)."""
         P, n = self.P, len(self.P)
         a, b = P[i], P[(i + 1) % n]
         m = 0.5 * (a + b)
@@ -209,7 +194,6 @@ class Unit:
         g.shade(40, fs)
         self.housing = set(fs)
 
-    # ------------------------------------------------------------------ placing a light source
     def _axis(self, u, z, aim):
         """(skin normal, the source's axis: between the normal and straight ahead by 'aim', across, up)."""
         n = self.side.nrm(u, z)
@@ -310,7 +294,6 @@ class Unit:
             self.KIND, self.name, u, z, 2000 * hx, 2000 * hz, 1000 * hb, 1000 * dc * cs, 1000 * self.D(u, z)))
         return fs
 
-    # ------------------------------------------------------------------ drawn parts: they follow the skin
     def guide(self, path, width=0.018, depth=0.016, thick=0.008, mat="LampGuide", base="LampBezel", tag="Headlight", step=0.04,
               taper=None):
         """A light guide along a path [(u, z)]: a bar 'width' wide whose face lies 'depth' behind the skin, bright for
@@ -396,7 +379,6 @@ class Unit:
         self._tag(tag, top)
         return top
 
-    # ------------------------------------------------------------------ objects, LampRig shells
     def check(self):
         """How near the light sources come to the lens (they must all lie behind it). Returns (clearance, in front)."""
         near, front = 1e9, 0
@@ -434,7 +416,7 @@ class Unit:
         outer = [vert(p) for p in co]
         uv = {outer[k]: (float(u - u0), float(z - z0)) for k, (u, z) in enumerate(V)}
         n = len(ring)
-        Vi, Ti, ri = _mesh2d(self.P, 0.0)           # the inner side: the rim's points only (it is never seen)
+        Vi, Ti, ri = _mesh2d(self.P, 0.0)
         inner = [vert(s.P(float(u), float(z), -(self.seat + self.thick))) for u, z in Vi]
         for k, (u, z) in enumerate(Vi):
             uv[inner[k]] = (float(u - u0), float(z - z0))
@@ -442,7 +424,7 @@ class Unit:
         a, b, c = Ti[0]
         flip = (inner[b].co - inner[a].co).cross(inner[c].co - inner[a].co).dot((outer[T[0][1]].co - outer[T[0][0]].co).cross(outer[T[0][2]].co - outer[T[0][0]].co)) > 0
         faces += [(inner[a], inner[c], inner[b]) if flip else (inner[a], inner[b], inner[c]) for a, b, c in Ti]
-        for i in range(n):                          # the rim: looks away from the lens's middle
+        for i in range(n):
             j = (i + 1) % n
             faces.append((outer[ring[j]], outer[ring[i]], inner[ri[i]], inner[ri[j]]))
         for vs in faces:

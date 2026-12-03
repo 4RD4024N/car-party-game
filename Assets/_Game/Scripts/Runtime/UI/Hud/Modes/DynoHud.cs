@@ -6,12 +6,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// The dyno's piece of the screen's own HUD (task M-09; UI_HUD_PLAN 7, row 9): bottom right, where the speed is
-    /// everywhere else (the car stands on rollers here), a rev counter and the gear - the needle climbing to the red
-    /// with the keys pressed in this gear, in the red and the gear flashing when the shift is due. The keys themselves
-    /// are on the hall's screen (<see cref="DynoScreen"/>). From this machine's own run.
-    /// </summary>
+    /// <summary>Rev counter and gear at the bottom right, where the speed is elsewhere; needle goes red when the shift is due.</summary>
     public sealed class DynoHud
     {
         readonly DynoDial dial;
@@ -19,10 +14,8 @@ namespace CarParty.UI.Hud
         float needle;
         int shownGear = -1;
 
-        /// <summary>The rev counter: goes where the speedometer is (it hides that while shown).</summary>
         public VisualElement Tach { get; }
 
-        /// <summary>Showing now (the speedometer stays hidden).</summary>
         public bool Shown { get; private set; }
 
         public DynoHud()
@@ -37,8 +30,6 @@ namespace CarParty.UI.Hud
             Show(Tach, false);
         }
 
-        /// <summary>Every frame.</summary>
-        /// <param name="mode">The mode being played (null outside a round).</param>
         public void Refresh(GameMode mode)
         {
             DynoMode.DynoConsole v = default;
@@ -52,7 +43,6 @@ namespace CarParty.UI.Hud
                 DynoMode.DynoPhase.Done => 0.1f,
                 _ => shifting ? 0.94f + 0.03f * Mathf.Sin(Time.time * 40f) : 0.12f + 0.7f * v.GearShare,
             };
-            // A flick up on every right key, a drop on a shift.
             if (v.SinceGood < 0.08f && !shifting) target += 0.04f;
             if (v.SinceShift < 0.25f) target = Mathf.Min(target, 0.25f);
             needle = Mathf.MoveTowards(needle, target, Time.deltaTime * (target < needle ? 3.5f : 1.8f));
@@ -67,13 +57,12 @@ namespace CarParty.UI.Hud
         }
     }
 
-    /// <summary>A rev counter's face drawn in code: the arc, its red end, the reading's arc and needle.</summary>
     public sealed class DynoDial : VisualElement
     {
         const float From = 160f, Sweep = 220f, Red = 0.82f;
         static readonly Color Face = new(1f, 1f, 1f, 0.14f);
         static readonly Color RedZone = new(1f, 0.29f, 0.24f, 0.85f);
-        static readonly Color Reading = new(1f, 0.78f, 0.17f, 1f); // the accent
+        static readonly Color Reading = new(1f, 0.78f, 0.17f, 1f);
         static readonly Color Needle = new(1f, 1f, 1f, 1f);
         float value;
 
@@ -84,7 +73,6 @@ namespace CarParty.UI.Hud
             generateVisualContent += Draw;
         }
 
-        /// <summary>0..1 of the way round.</summary>
         public float Value
         {
             get => value;

@@ -35,7 +35,7 @@ namespace CarParty.EditorTools
                     Quaternion.Euler(hall.IsModular ? 25f : 8f, hall.IsModular ? -12f : 0f, 0f), hall.IsModular ? 23f : 36f);
         }
 
-        // One-time migration: subsequent calls keep every authored object and material as-is.
+        // one-time migration: later calls keep authored objects and materials
         public static void CreateDynoSceneIfMissing()
         {
             var setup = EditorSceneManager.GetSceneManagerSetup();
@@ -55,7 +55,6 @@ namespace CarParty.EditorTools
                     var hall = CreateDynoHall(modeData.FindProperty("center").vector3Value,
                         modeData.FindProperty("bayWidth").floatValue, 8);
                     PersistDynoMaterials(hall);
-                    // A reusable station includes its physical pieces and its matching scoreboard column.
                     var prefab = PrefabUtility.SaveAsPrefabAsset(hall.Bays[0].gameObject, DynoBayPrefabPath);
                     for (int i = 0; i < hall.Bays.Length; i++)
                     {
@@ -67,7 +66,7 @@ namespace CarParty.EditorTools
                         hall.Bays[i] = instance.GetComponent<DynoBayView>();
                         Object.DestroyImmediate(old.gameObject);
                     }
-                    hall.Configure(4); // A useful editor preview; the loaded mode selects 1–8 stations.
+                    hall.Configure(4); // editor preview; the loaded mode picks 1-8 stations
                     var links = new GameObject("MapLinks").AddComponent<MapLinks>();
                     links.SetLinks(new List<MapLinks.Link>
                     {
@@ -144,7 +143,6 @@ namespace CarParty.EditorTools
             float enclosureWidth = hallWidth + 2.4f;
             float currentTimerMaxWidth = Mathf.Min(7.8f, screenWidth * 0.34f);
 
-            // Enclosed repair station floor, full-width back wall, side workshop walls, and industrial roof deck.
             ArenaKit.Box(root, "Floor", center + new Vector3(0f, -0.5f, -5.0f), new Vector3(enclosureWidth, 1f, 36f),
                 new Color(0.28f, 0.29f, 0.32f), art: "DynoFloor");
             DisableShadowCasting(ArenaKit.Box(root, "BackWall", center + new Vector3(0f, 7.0f, 11.5f), new Vector3(enclosureWidth, 14.0f, 1f),
@@ -158,7 +156,6 @@ namespace CarParty.EditorTools
                 DisableShadowCasting(ArenaKit.Box(root, "SideWall", center + new Vector3(side * sideWallX, 6.9f, -6.0f),
                     new Vector3(1.2f, 13.8f, 36f), new Color(0.20f, 0.21f, 0.25f), collider: true, art: "DynoSideWall"));
 
-                // Hydraulic 2-post car lifts & racing slick tire racks lining the left and right repair station walls.
                 float serviceX = side * (sideWallX - 1.85f);
                 ArenaKit.Box(root, "ServiceBayFront", center + new Vector3(serviceX, 1.9f, -4.6f), new Vector3(2.2f, 3.8f, 5.6f),
                     new Color(0.18f, 0.26f, 0.45f), collider: false, art: "DynoServiceBay");
@@ -166,7 +163,6 @@ namespace CarParty.EditorTools
                     new Color(0.18f, 0.26f, 0.45f), collider: false, art: "DynoServiceBay");
             }
 
-            // Warm indoor workshop ceiling lights so the enclosed garage stays bright and vibrant.
             for (int side = -1; side <= 1; side += 2)
             {
                 var lightGo = new GameObject($"GarageLight_{side}");
@@ -180,11 +176,10 @@ namespace CarParty.EditorTools
                 light.shadows = LightShadows.None;
             }
 
-            // Single giant stadium screen flush on the back wall, centered on the active bays.
             ArenaKit.Box(root, "Screen", center + new Vector3(0f, 6.6f, 10.9f), new Vector3(screenWidth, 8.8f, 0.2f), new Color(0.08f, 0.13f, 0.22f),
                 collider: false, art: "DynoScreen");
 
-            // Upper band: 3 strictly separated vertical rows (top status row y=10.18, middle key strip y=9.18, bottom timer bar y=8.24).
+            // upper band rows: status y=10.18, key strip 9.18, timer bar 8.24
             float sideOffset = screenWidth * 0.25f;
             hall.QteLeft = ArenaKit.Label(root, "QteLeft", center + new Vector3(-sideOffset, 10.18f, 10.72f), Quaternion.identity,
                 "♥ ♥ ♥   ·   " + CarParty.Localization.Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + CarParty.Localization.Loc.T("hud.dyno.streak", ("a", 0)), 0.076f, new Color(0.62f, 0.95f, 1f));
@@ -200,7 +195,6 @@ namespace CarParty.EditorTools
             hall.TimerFill = qteFillGo.transform;
             hall.TimerRenderer = qteFillGo.GetComponent<Renderer>();
 
-            // Vertical dividers framing and separating the active player columns on the screen.
             for (int div = 0; div <= count; div++)
             {
                 float x = (div - count * 0.5f) * bayWidth;
@@ -209,7 +203,6 @@ namespace CarParty.EditorTools
                 dividers.Add(divider.transform);
             }
 
-            // Overhead stadium light box-truss rigs spanning wall-to-wall across the workshop ceiling.
             float trussSpan = hallWidth - 1.2f;
             int trussCount = Mathf.Max(4, Mathf.RoundToInt(trussSpan / bayWidth));
             float trussWidth = trussSpan / trussCount;
@@ -223,7 +216,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // Motorsport dyno telemetry & mechanic tool cabinets flanking the left and right ends of the bay lineup.
             float cabinetX = columnsSpan * 0.5f + 1.35f;
             for (int side = -1; side <= 1; side += 2)
             {
@@ -243,15 +235,13 @@ namespace CarParty.EditorTools
                 ArenaKit.Box(station, "BayRamp", c + new Vector3(0f, 0.14f, 0f), new Vector3(bayWidth - 0.6f, 0.28f, 6.6f),
                     new Color(0.7f, 0.72f, 0.75f), collider: false, art: "DynoRamp");
 
-                // Dynamic LED floor status strips nestled inside the 3D steel guide rails of each bay.
                 float stripX = (bayWidth - 0.6f) * 0.5f - 0.64f;
                 var stripL = ArenaKit.Box(station, "BayStripL", c + new Vector3(-stripX, 0.03f, 0f), new Vector3(0.12f, 0.03f, 4.8f),
                     new Color(0.16f, 0.72f, 1f), collider: false);
                 var stripR = ArenaKit.Box(station, "BayStripR", c + new Vector3(stripX, 0.03f, 0f), new Vector3(0.12f, 0.03f, 4.8f),
                     new Color(0.16f, 0.72f, 1f), collider: false);
 
-                // A roller under each axle, rear then front. The car stands on them, and they follow its own wheelbase
-                // (UpdateBays), so every model's wheels sit right on top of them.
+                // roller under each axle, rear then front, following the car's wheelbase (UpdateBays)
                 for (int axle = -1; axle <= 1; axle += 2)
                 {
                     var roller = ArenaKit.Cylinder(station, "Roller", c + new Vector3(0f, RollerHeight, axle * RollerAxleOffset),
@@ -261,14 +251,12 @@ namespace CarParty.EditorTools
                     else view.FrontRoller = roller.transform;
                 }
 
-                // Industrial radiator cooling fan unit in front of each bay (compact so it never blocks the giant screen).
                 ArenaKit.Box(station, "FanStand", c + new Vector3(0f, 0.68f, 3.85f), new Vector3(1.5f, 1.36f, 0.85f),
                     new Color(0.23f, 0.24f, 0.27f), collider: false, art: "DynoFanStand");
                 var fanRotor = ArenaKit.Box(station, "FanRotor", c + new Vector3(0f, 0.75f, 3.85f), new Vector3(0.92f, 0.92f, 0.20f),
                     new Color(0.95f, 0.54f, 0.12f), collider: false, art: "DynoFanRotor");
                 view.FanRotor = fanRotor.transform;
 
-                // Per-bay vertical power bar track, live fill, and golden peak marker line inside the lower half of the giant screen.
                 ArenaKit.Box(station, "BayMeterBg", c + new Vector3(0f, 5.38f, 10.75f), new Vector3(1.36f, ColumnBarMaxHeight + 0.14f, 0.04f),
                     new Color(0.04f, 0.06f, 0.10f), collider: false);
                 var fillGo = ArenaKit.Box(station, "BayMeterFill", c + new Vector3(0f, 4.34f, 10.72f),

@@ -7,12 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves and what catches on the Aquapark track (see <see cref="StuntAquaTrack"/>): inflatables bobbing on the
-    /// pools, the fountain turning, streaks running down the waterfalls, and the water itself. A car that goes under a
-    /// pool's surface splashes (every machine) and goes back to its checkpoint a moment later (the host, as the reset key
-    /// does): the mode's own fall check looks further down than an upper pool is, so a car would sink through it.
-    /// </summary>
+    /// <summary>Moving parts of the Aquapark track (<see cref="StuntAquaTrack"/>): bobbing inflatables, fountain, waterfall streaks, water. A car under a pool's surface splashes and is reset to its checkpoint by the host, since the mode's fall check looks further down</summary>
     public class StuntAquaRig : MonoBehaviour
     {
         public struct Pool
@@ -48,7 +43,6 @@ namespace CarParty.Modes
         Vector3 centre;
         float reach;
 
-        /// <summary>The whole park's lawn: a car under it is put back too (the walls and the lawn have no colliders).</summary>
         public void Configure(Pool ground, Vector3 parkCentre, float parkReach)
         {
             grounds = ground;
@@ -94,7 +88,6 @@ namespace CarParty.Modes
             foreach (var s in streaks)
             {
                 if (!s.transform) continue;
-                // Down the fall and round again, just short of the pool below.
                 float span = Mathf.Max(0.1f, s.fall - StreakLength);
                 float down = Mathf.Repeat(t * StreakSpeed + s.offset, span);
                 s.transform.position = s.top + Vector3.down * (StreakLength * 0.5f + down);

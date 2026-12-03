@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>What kind of sky a map has (see <see cref="MapSky"/>). Auto: read from the map's own light.</summary>
+    /// <summary>Kind of sky a map has; Auto reads it from the map's own light.</summary>
     public enum SkyStyle { Auto, Day, GoldenHour, Dusk, Night, Overcast, Indoor, Space, Underwater }
 
-    /// <summary>The colours and amounts the procedural sky (Shaders/PartySkybox) is drawn with.</summary>
+    /// <summary>Colours and amounts the procedural sky is drawn with.</summary>
     public struct SkyLook
     {
         public Color zenith, mid, horizon, ground, sun, cloudLit, cloudShade;
@@ -27,7 +27,7 @@ namespace CarParty.Fx
             haze = Mathf.Lerp(a.haze, b.haze, t),
         };
 
-        /// <summary>How far apart two looks are (for deciding when the reflections need redoing).</summary>
+        /// <summary>How far apart two looks are, to decide when reflections need redoing.</summary>
         public static float Distance(in SkyLook a, in SkyLook b)
         {
             static float D(Color x, Color y) => Mathf.Abs(x.r - y.r) + Mathf.Abs(x.g - y.g) + Mathf.Abs(x.b - y.b);
@@ -36,7 +36,7 @@ namespace CarParty.Fx
         }
     }
 
-    /// <summary>The whole light of a map that brings no light rig of its own (sun, ambient, fog, sky).</summary>
+    /// <summary>Full light of a map with no light rig of its own.</summary>
     public struct MapLighting
     {
         public Vector3 sunAngles;
@@ -49,17 +49,11 @@ namespace CarParty.Fx
         public SkyStyle sky;
     }
 
-    /// <summary>
-    /// Every map's sky and, for the maps without their own light rig (<see cref="DriftAtmosphere"/>, ParkingLighting,
-    /// WorkshopLighting), its whole light: a table by map scene name (or the "code:Mode" key of an arena built in code).
-    /// A map with a DriftAtmosphere keeps its own sun, ambient and fog; only the kind of sky over it comes from here,
-    /// <see cref="SkyStyle.Auto"/> (read from the rig's light) unless the table names one (an indoor hall, space).
-    /// </summary>
+    /// <summary>Per-map sky, and full light for maps without a rig, keyed by scene name or "code:Mode".</summary>
     public static class MapSky
     {
-        // ---- Full light, for maps that bring none of their own --------------------------------------------------
 
-        /// <summary>The room's park: a clear, warm afternoon.</summary>
+        /// <summary>The room's park: clear, warm afternoon.</summary>
         public static readonly MapLighting Lobby = new()
         {
             sunAngles = new Vector3(40f, -35f, 0f), sunColour = new Color(1f, 0.94f, 0.83f), sunIntensity = 1.3f,
@@ -75,7 +69,7 @@ namespace CarParty.Fx
             fog = new Color(0.78f, 0.85f, 0.92f), fogDensity = 0.001f, zenith = new Color(0.24f, 0.47f, 0.82f), sky = SkyStyle.Day,
         };
 
-        /// <summary>High, thin mountain air: crisper and bluer than <see cref="Day"/>, little haze.</summary>
+        /// <summary>High thin mountain air: crisper and bluer than Day, little haze.</summary>
         public static readonly MapLighting Alpine = new()
         {
             sunAngles = new Vector3(46f, -55f, 0f), sunColour = new Color(1f, 0.97f, 0.93f), sunIntensity = 1.4f,
@@ -83,7 +77,7 @@ namespace CarParty.Fx
             fog = new Color(0.8f, 0.87f, 0.94f), fogDensity = 0.0007f, zenith = new Color(0.18f, 0.4f, 0.8f), sky = SkyStyle.Day,
         };
 
-        /// <summary>A hazy city day.</summary>
+        /// <summary>Hazy city day.</summary>
         public static readonly MapLighting CityHaze = new()
         {
             sunAngles = new Vector3(48f, 25f, 0f), sunColour = new Color(1f, 0.95f, 0.88f), sunIntensity = 1.3f,
@@ -99,7 +93,7 @@ namespace CarParty.Fx
             fog = new Color(0.92f, 0.76f, 0.6f), fogDensity = 0.0009f, zenith = new Color(0.3f, 0.42f, 0.68f), sky = SkyStyle.GoldenHour,
         };
 
-        /// <summary>Early evening (a stadium's): the sun almost down, still bright enough to play without lamps.</summary>
+        /// <summary>Early evening: sun almost down, still bright enough to play without lamps.</summary>
         public static readonly MapLighting Evening = new()
         {
             sunAngles = new Vector3(11f, -50f, 0f), sunColour = new Color(1f, 0.7f, 0.48f), sunIntensity = 1.25f,
@@ -107,7 +101,7 @@ namespace CarParty.Fx
             fog = new Color(0.84f, 0.64f, 0.54f), fogDensity = 0.001f, zenith = new Color(0.2f, 0.28f, 0.54f), sky = SkyStyle.Dusk,
         };
 
-        /// <summary>The whole light of map <paramref name="mapKey"/> when it brings none of its own.</summary>
+        /// <summary>Whole light of a map that brings none of its own.</summary>
         public static MapLighting LightingFor(string mapKey) => mapKey switch
         {
             "Map_Lobby" or "" or null => Lobby,
@@ -118,25 +112,24 @@ namespace CarParty.Fx
             _ => Day,
         };
 
-        // ---- The sky over a map with its own light rig ------------------------------------------------------------
 
-        /// <summary>The kind of sky the table names for a map with its own light (Auto: read from that light).</summary>
+        /// <summary>Sky the table names for a map with its own light (Auto: read from that light).</summary>
         public static SkyStyle StyleFor(string sceneName) => sceneName switch
         {
-            "Map_Sumo_01_dohyo" or "Map_Sumo_Pinball" or "Map_Hill_01" or "Map_Dyno" => SkyStyle.Indoor, // club, arcade, big top, workshop
+            "Map_Sumo_01_dohyo" or "Map_Sumo_Pinball" or "Map_Hill_01" or "Map_Dyno" => SkyStyle.Indoor,
             "Map_Sumo_Station" => SkyStyle.Space,
             "Map_Football_Volcano" => SkyStyle.Dusk,
             _ => SkyStyle.Auto,
         };
 
-        /// <summary>Reads what kind of sky a rig's light means (<paramref name="style"/> unless it is Auto).</summary>
+        /// <summary>Reads what kind of sky a rig's light means; style wins unless it is Auto.</summary>
         public static SkyStyle Resolve(SkyStyle style, Vector3 sunAngles, Color sun, float sunIntensity, Color fog, float fogDensity, Color sky)
         {
             if (style != SkyStyle.Auto) return style;
             float fogLum = Luma(fog), skyLum = Luma(sky);
             float elevation = Elevation(sunAngles);
             if (Mathf.Max(fogLum, skyLum) < 0.09f || elevation < -2f) return SkyStyle.Night;
-            // Dim, but not night: an evening (no white daytime clouds over a dark map).
+            // dim but not night: evening, no white daytime clouds
             if (Mathf.Max(fogLum, skyLum) < 0.2f) return sunIntensity < 0.7f ? SkyStyle.Night : SkyStyle.Dusk;
             if (fogDensity >= 0.0045f) return SkyStyle.Overcast;
             if (elevation <= 12f) return fogLum < 0.35f || sunIntensity < 1f ? SkyStyle.Dusk : SkyStyle.GoldenHour;
@@ -146,11 +139,7 @@ namespace CarParty.Fx
             return SkyStyle.Day;
         }
 
-        /// <summary>
-        /// The sky of kind <paramref name="style"/> (resolved, not Auto) whose horizon is <paramref name="horizon"/> (the
-        /// map's fog, so the two meet) and whose top is <paramref name="zenith"/> (deepened from the horizon when the
-        /// two are the same colour), lit by a sun of <paramref name="sun"/>.
-        /// </summary>
+        /// <summary>Sky of a resolved style: horizon is the map's fog, zenith deepened from it if the same colour, lit by sun.</summary>
         public static SkyLook Build(SkyStyle style, Color zenith, Color horizon, Color sun)
         {
             horizon.a = zenith.a = sun.a = 1f;
@@ -164,7 +153,7 @@ namespace CarParty.Fx
                 sun = sun,
             };
             look.ground.a = 1f;
-            // Daylight clouds are white only under a bright sky; under a dim one they take its colour.
+            // clouds are white only under a bright sky, else they take its colour
             var white = Color.Lerp(horizon * 1.1f, new Color(0.97f, 0.97f, 0.96f), Mathf.Clamp01(Luma(horizon) / 0.55f));
             switch (style)
             {
@@ -190,7 +179,7 @@ namespace CarParty.Fx
                     look.cloudShade = horizon * 0.74f;
                     break;
                 case SkyStyle.Indoor:
-                    // A hall's ceiling, a little darker than its haze: no sun, no clouds, no stars.
+                    // hall ceiling a bit darker than its haze: no sun, clouds or stars
                     look.zenith = horizon * 0.65f;
                     look.mid = horizon * 0.82f;
                     look.ground = horizon * 0.6f;
@@ -198,20 +187,20 @@ namespace CarParty.Fx
                     look.cloudLit = look.cloudShade = horizon;
                     break;
                 case SkyStyle.Space:
-                    // Stars all round; the map's own sun object is the sun (no disc drawn over it).
+                    // stars all round; the map's own sun object is the sun
                     look.zenith = look.mid = horizon;
                     look.stars = 1f; look.sunGlow = 0.12f;
                     look.cloudLit = look.cloudShade = horizon;
                     break;
                 case SkyStyle.Underwater:
-                    // Brighter toward the surface, murky below, nothing in it.
+                    // brighter toward the surface, murky below
                     look.zenith = Color.Lerp(horizon, sun, 0.25f) * 1.25f;
                     look.mid = Color.Lerp(horizon, look.zenith, 0.4f);
                     look.ground = horizon * 0.45f;
                     look.sunGlow = 0.2f; look.haze = 0.8f;
                     look.cloudLit = look.cloudShade = horizon;
                     break;
-                default: // Day
+                default:
                     look.clouds = 0.42f; look.sunGlow = 0.5f; look.sunDisc = 2.2f; look.haze = 0.45f;
                     look.cloudLit = white;
                     look.cloudShade = Color.Lerp(Color.Lerp(horizon, zenith, 0.5f), new Color(0.6f, 0.64f, 0.7f), 0.5f);
@@ -221,19 +210,19 @@ namespace CarParty.Fx
             return look;
         }
 
-        /// <summary>The sky of a full <see cref="MapLighting"/>.</summary>
+        /// <summary>Sky of a full MapLighting.</summary>
         public static SkyLook Build(in MapLighting lighting) =>
             Build(Resolve(lighting.sky, lighting.sunAngles, lighting.sunColour, lighting.sunIntensity, lighting.fog, lighting.fogDensity, lighting.zenith),
                 lighting.zenith, lighting.fog, lighting.sunColour);
 
-        // How high the sun of these Euler angles stands, in degrees (negative: under the horizon).
+        // sun height in degrees, negative under the horizon
         static float Elevation(Vector3 sunAngles) => Mathf.Asin(Mathf.Clamp(-(Quaternion.Euler(sunAngles) * Vector3.forward).y, -1f, 1f)) * Mathf.Rad2Deg;
 
         static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 
         static float Spread(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
 
-        // A top of the sky for a map whose rig gave the same colour for the sky and the fog.
+        // top of the sky for a map whose rig gave the same colour for sky and fog
         static Color Deepen(SkyStyle style, Color horizon) => style switch
         {
             SkyStyle.Day => Color.Lerp(horizon, new Color(0.24f, 0.46f, 0.82f), 0.55f),

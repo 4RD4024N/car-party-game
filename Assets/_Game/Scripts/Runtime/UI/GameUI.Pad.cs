@@ -12,14 +12,8 @@ using UnityEngine.UIElements;
 namespace CarParty.UI
 {
     /// <summary>
-    /// The menus with a gamepad (task G-03; UI_HUD_PLAN 12) and the emote wheel (G-02).
-    /// <para>Every panel is gone through with the pad without the mouse: the open panel's buttons, choices, sliders and
-    /// text boxes take a yellow focus frame; the d-pad or the left stick moves it to the nearest one that way, A
-    /// presses it (a slider: left / right move it; a text box: Steam's on-screen keyboard), B goes back (a page, the
-    /// settings, the panel), LB / RB change tabs (the room's, the online page's). The buttons stay unfocusable for
-    /// UI Toolkit itself (Space and the arrows drive the car): the frame is this file's own. The room's Kick shows on
-    /// the pad too.</para>
-    /// <para>The emote wheel: d-pad up held, the right stick points at one of the four, letting go sends it.</para>
+    /// Gamepad menu navigation (own focus frame, since UI Toolkit focus would fight Space and arrows driving the car)
+    /// and the emote wheel (d-pad up held, right stick picks, release sends).
     /// </summary>
     public partial class GameUI
     {
@@ -66,7 +60,7 @@ namespace CarParty.UI
                 return;
             }
             var pad = Gamepad.current;
-            // Typing (the on-screen keyboard is up): B leaves the box, nothing else moves.
+            // on-screen keyboard up: B leaves the box
             if (root.panel?.focusController?.focusedElement is TextField typingIn)
             {
                 if (pad.buttonEast.wasPressedThisFrame) typingIn.Blur();
@@ -95,8 +89,6 @@ namespace CarParty.UI
             if (pad.rightShoulder.wasPressedThisFrame) PadTab(1);
         }
 
-        // ---------- Which panel, what can be focused in it ----------
-
         VisualElement ActivePadScope()
         {
             foreach (var panel in new[] { resultsPanel, pausePanel, roomPanel, mainMenu, titleScreen })
@@ -118,7 +110,7 @@ namespace CarParty.UI
             {
                 if (e is not (Button or Slider or SliderInt or TextField or Toggle)) return;
                 if (!e.enabledInHierarchy || !IsShownOnScreen(e)) return;
-                // A box inside a slider or a text field is the control's own part, not a target of its own.
+                // sub-elements of a slider are not targets
                 if (e.parent != null && e.GetFirstAncestorOfType<Slider>() != null && e is not Slider) return;
                 list.Add(e);
             });
@@ -128,7 +120,6 @@ namespace CarParty.UI
         VisualElement DefaultPadFocus(VisualElement scope, List<VisualElement> items)
         {
             if (items.Count == 0) return null;
-            // The room: the host's START (or READY); elsewhere the panel's main button, else the first.
             if (scope == roomPanel)
             {
                 if (startButton != null && items.Contains(startButton)) return startButton;
@@ -147,9 +138,6 @@ namespace CarParty.UI
             padFocus.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(padFocus);
         }
 
-        // ---------- Moving ----------
-
-        // The d-pad or the left stick, once on a push and again while held (quicker after a moment).
         Vector2 PadDirection(Gamepad pad)
         {
             Vector2 raw = pad.dpad.ReadValue();
@@ -174,7 +162,7 @@ namespace CarParty.UI
             return dir;
         }
 
-        // The nearest target that way (screen space: up is -y), across the way counting double.
+        // screen space, up is -y; off-axis distance counts double
         static VisualElement NearestPadTarget(List<VisualElement> items, VisualElement from, Vector2 dir)
         {
             Vector2 at = from.worldBound.center;
@@ -213,8 +201,6 @@ namespace CarParty.UI
             }
         }
 
-        // ---------- A, B, LB / RB ----------
-
         void PadPress(VisualElement e)
         {
             switch (e)
@@ -236,13 +222,12 @@ namespace CarParty.UI
             }
         }
 
-        // Steam's own keyboard over the box (the Deck, Big Picture); without Steam the box just takes the focus.
         static void ShowOnScreenKeyboard(TextField field)
         {
             if (!SteamBootstrap.IsReady) return;
             try
             {
-                // Found by name: the call is newer than some Steamworks builds (none there: the box just has the focus).
+                // looked up by name, newer than some Steamworks builds
                 var utils = System.AppDomain.CurrentDomain.GetAssemblies()
                     .Select(a => a.GetType("Steamworks.SteamUtils", false)).FirstOrDefault(t => t != null);
                 var show = utils?.GetMethods().FirstOrDefault(m => m.Name == "ShowFloatingGamepadTextInput" && m.GetParameters().Length == 5);
@@ -257,7 +242,6 @@ namespace CarParty.UI
             }
         }
 
-        // B: one step back - the page, the settings in the panel, the panel itself.
         void PadBack()
         {
             if (padScope == pausePanel)
@@ -274,7 +258,6 @@ namespace CarParty.UI
             else if (padScope == mainMenu) ShowPage(Page.Title);
         }
 
-        // LB / RB: the room's tabs, the online page's tabs.
         void PadTab(int step)
         {
             if (padScope == roomPanel && !roomGarageOpen && !roomSettingsOpen)
@@ -291,18 +274,16 @@ namespace CarParty.UI
             }
         }
 
-        // ---------- The emote wheel ----------
-
         void RefreshEmoteWheel()
         {
             var local = NetworkPlayer.Local;
             bool can = local && !menuOpen && !ChatFocused && !IntroPlaying && view is View.Room or View.Match;
             bool open = can && PadInput.UpHeld;
-            if (open && emoteWheel.style.display == DisplayStyle.None) emotePick = -1; // a new opening
+            if (open && emoteWheel.style.display == DisplayStyle.None) emotePick = -1;
             Show(emoteWheel, open);
             if (open)
             {
-                // The last way the stick pointed holds (letting the stick go back a moment early still picks it).
+                // last direction holds, so releasing the stick early still picks it
                 int quarter = PadInput.RightStickQuarter;
                 if (quarter >= 0) emotePick = quarter;
                 for (int i = 0; i < emoteSlots.Length; i++)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Films the trailers' footage (Assets/_Game/Tests/PlayMode/TrailerCapture.cs) into Recordings/Trailer/raw.
+# Films the trailer footage (TrailerCapture.cs) into Recordings/Trailer/raw
 # Usage: Tools/trailer/capture.sh [segment,segment,...]   (default: every segment)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

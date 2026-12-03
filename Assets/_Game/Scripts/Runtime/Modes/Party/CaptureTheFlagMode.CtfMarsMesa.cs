@@ -6,33 +6,25 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Mars Üssü on two levels: each base on a mesa 4 m up (over |x| at least 44, railed along its front), reached by two
-    /// ramps on the flanks; a crater bowl 2 m deep in the middle with a lander standing in it; between the feet of the
-    /// ramps, along the long walls, two enclosed habitat tubes. The low ground's collider follows the bowl; the bots go by
-    /// a road graph (<see cref="CtfMarsMesaNav"/>): a map of one floor can't see the mesas, the bowl and the tubes at once.
-    /// All heights are from <c>center.y</c>.
-    /// </summary>
+    /// <summary>Mars Üssü on two levels: bases on 4 m mesas (|x| >= 44, front railed) reached by flank ramps, a 2 m crater bowl with a lander, two habitat tubes; bots use a road graph (CtfMarsMesaNav); heights from center.y</summary>
     public partial class CaptureTheFlagMode
     {
         const float MesaHeight = 4f, MesaEdgeX = 44f;
         const float RampFootX = 24f, RampInnerZ = 27.4f, RampCentreZ = 32.4f;
         const float CraterDepth = 2f, CraterFlatR = 13f, CraterRimR = 22f;
         const float TubeZ = 34.4f;
-        static readonly Color MesaRock = new(0.553f, 0.518f, 0.471f);   // #8D8478
-        static readonly Color MesaDust = new(0.776f, 0.416f, 0.239f);   // #C66A3D
+        static readonly Color MesaRock = new(0.553f, 0.518f, 0.471f);
+        static readonly Color MesaDust = new(0.776f, 0.416f, 0.239f);
         static readonly Color MesaMetal = new(0.56f, 0.59f, 0.62f);
         static readonly Color MesaHab = new(0.9f, 0.9f, 0.92f);
 
         BotNavGraph ctfMarsMesaNav;
 
-        /// <summary>How far above the arena's middle the bases stand on this map.</summary>
         float CtfMarsMesaBaseLift => Arena == MarsArena ? MesaHeight : 0f;
 
-        /// <summary>The bots' road graph, made the first time it is asked for after the map was built (it looks at the colliders).</summary>
+        /// <summary>Bots' road graph, built on first ask after the map is built (it reads the colliders)</summary>
         BotNavGraph CtfMarsMesaNav => ctfMarsMesaNav ??= new BotNavGraph(CtfMarsMesaRoadPoints());
 
-        /// <summary>The height of the drivable ground at a world point: the mesa, a ramp, the bowl or the low ground.</summary>
         float CtfMarsMesaGroundY(Vector3 world)
         {
             float x = Mathf.Abs(world.x - center.x), z = Mathf.Abs(world.z - center.z);
@@ -44,10 +36,7 @@ namespace CarParty.Modes
             return center.y;
         }
 
-        /// <summary>
-        /// The starts: on the mesa either side of the base, two rows of two lanes, each car turned toward its nearer ramp.
-        /// The pads' front rows are clear of the rail (6 m), the rear of the radars and domes.
-        /// </summary>
+        /// <summary>Starts on the mesa either side of the base, two rows of two lanes turned toward the nearer ramp; front rows clear of the rail (6 m), rear of radars and domes</summary>
         Pose CtfMarsMesaSpawn(int slot)
         {
             var player = NetworkPlayer.All.FirstOrDefault(p => p.Slot == slot);
@@ -66,13 +55,13 @@ namespace CarParty.Modes
             root = ArenaKit.Root("FlagArena_MarsMesa");
             ctfMarsMesaNav = null;
 
-            // The low ground with the bowl in it: the model is only looks, the collider is its height function.
+            // model is only looks, the collider is its height function
             ArenaKit.Box(root, "LowGround", center + new Vector3(0f, -0.9f, 0f), new Vector3(88.4f, 2.2f, 76.8f), MesaDust, collider: false, art: "CtfMarsMesaCrater");
             MesaLowGroundCollider();
 
             foreach (float sx in new[] { -1f, 1f })
             {
-                // The mesa (its rock runs on behind the walls). The model is built for the +X end: turned half round for -X.
+                // the model is built for +X: turned half round for -X
                 ArenaKit.Box(root, "Mesa", center + new Vector3(sx * 58f, 1.775f, 0f), new Vector3(28f, 4.55f, 80f), MesaDust,
                     sx > 0f ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f), collider: false, art: "CtfMarsMesaTop");
                 MesaSolid("MesaBody", center + new Vector3(sx * 57.25f, 1.5f, 0f), new Vector3(26.5f, 5f, 77f));
@@ -80,12 +69,10 @@ namespace CarParty.Modes
                 MesaRail(sx);
                 foreach (float sz in new[] { -1f, 1f }) MesaRamp(sx, sz);
 
-                // The upper walls stand on the rock, the back one between the side ones.
                 MesaWall(center + new Vector3(sx * 70f, 0f, 0f), 75f, false, MesaHeight);
                 foreach (float sz in new[] { -1f, 1f })
                     MesaWall(center + new Vector3(sx * 57.25f, 0f, sz * 38f), 26.5f, true, MesaHeight);
 
-                // On the mesa: a dome in each rear corner, a turning radar each side of the base, a rover behind it.
                 foreach (float sz in new[] { -1f, 1f })
                 {
                     ArenaKit.Box(root, "Dome", center + new Vector3(sx * 62.5f, MesaHeight + 3.19f, sz * 30.5f), new Vector3(12.8f, 6.4f, 12.8f), MesaHab,
@@ -100,14 +87,12 @@ namespace CarParty.Modes
                 }
                 ArenaKit.Box(root, "Rover", center + new Vector3(sx * 65f, MesaHeight + 1.09f, 0f), new Vector3(3f, 2.2f, 5f), MesaHab, art: "CtfMarsRover");
 
-                // Cover on the low ground, the module before the cliff.
                 ArenaKit.Box(root, "Middle", center + new Vector3(sx * 34f, 1.49f, 0f), new Vector3(8f, 3f, 14f), MesaHab,
                     sx > 0f ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f), art: "CtfMarsMiddle");
                 ArenaKit.Box(root, "Flank", center + new Vector3(sx * 32f, 1.49f, sx * 18f), new Vector3(14f, 3f, 4f), MesaHab, art: "CtfMarsFlankLong");
                 ArenaKit.Box(root, "Flank", center + new Vector3(-sx * 32f, 1.49f, sx * 18f), new Vector3(4f, 3f, 10f), MesaHab, art: "CtfMarsFlankShort");
             }
 
-            // The long walls of the low ground (their ends in the rock), and the tubes along them.
             foreach (float sz in new[] { -1f, 1f })
             {
                 MesaWall(center + new Vector3(0f, 0f, sz * 38f), 90f, true, 0f);
@@ -120,10 +105,9 @@ namespace CarParty.Modes
             {
                 Color c = team == RedTeam ? (Color)Red : Blue;
                 float sx = team == RedTeam ? -1f : 1f;
-                // Above the pad (top +4.02) and its hazard ring's height: flat on it would flicker.
+                // above the pad (top +4.02) and its hazard ring: flat on it would flicker
                 ArenaKit.Cylinder(root, $"Base_{team}", center + new Vector3(sx * baseDistance, MesaHeight + 0.055f, 0f), captureRadius * 2f, 0.06f, c,
                     art: team == RedTeam ? "CtfBase_Red" : "CtfBase_Blue");
-                // Team-coloured warning lamps on the rail's ends, where the ramps come up.
                 foreach (float sz in new[] { -1f, 1f })
                 {
                     var lamp = ArenaKit.Box(root, "Beacon", center + new Vector3(sx * (MesaEdgeX + 0.2f), MesaHeight + 1.42f, sz * (RampInnerZ - 0.2f)),
@@ -137,7 +121,6 @@ namespace CarParty.Modes
             MesaWorld();
         }
 
-        // A collider with nothing to show.
         void MesaSolid(string name, Vector3 at, Vector3 boxSize, Quaternion? rotation = null)
         {
             var go = new GameObject(name);
@@ -146,8 +129,7 @@ namespace CarParty.Modes
             go.AddComponent<BoxCollider>().size = boxSize;
         }
 
-        // The wall in pieces of about 10 m standing on `foot`; every other piece a little slimmer and lower, so the 2 cm
-        // the neighbours overlap shows one face.
+        // wall in ~10 m pieces on foot; every other piece slimmer and lower so the 2 cm overlap shows one face
         void MesaWall(Vector3 middle, float length, bool alongX, float foot)
         {
             const float H = 3f;
@@ -163,7 +145,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Along the mesa's front between the ramps: the 1.2 m rail, and 3.5 m of air that stops a car all the same.
+        // 1.2 m rail along the front plus 3.5 m of air that still stops a car
         void MesaRail(float sx)
         {
             float length = RampInnerZ * 2f;
@@ -175,8 +157,7 @@ namespace CarParty.Modes
             MesaSolid("RailStop", center + new Vector3(sx * (MesaEdgeX + 0.2f), MesaHeight + 1.75f, 0f), new Vector3(0.4f, 3.5f, length));
         }
 
-        // A ramp: the model on the slab that carries the cars, its sides shut to the ground by the rails' 3.5 m colliders
-        // (they run on down into the floor, so nothing gets in under the slab).
+        // ramp model on the slab that carries cars; sides shut by 3.5 m rail colliders running down into the floor so nothing gets under
         void MesaRamp(float sx, float sz)
         {
             float z = sz * RampCentreZ;
@@ -191,7 +172,7 @@ namespace CarParty.Modes
                 MesaSolid("RampSide", middle + across * (s * 4.85f) - up * 0.25f, new Vector3(0.3f, 7.5f, length), slope);
         }
 
-        // Enclosed: a wall each side and a roof, all the model's height; the mouths stay open (5 m wide, 4.4 m high).
+        // wall each side and a roof, full model height; mouths stay open (5 m wide, 4.4 m high)
         void MesaTube(float sz)
         {
             ArenaKit.Box(root, "Tube", center + new Vector3(0f, 2.49f, sz * TubeZ), new Vector3(6f, 5f, 30f), MesaHab,
@@ -201,7 +182,7 @@ namespace CarParty.Modes
             MesaSolid("TubeRoof", center + new Vector3(0f, 4.7f, sz * TubeZ), new Vector3(30f, 0.6f, 6f));
         }
 
-        // The invisible shell round the whole field and a ceiling at +25: nothing gets over the walls, whatever launches it.
+        // invisible shell round the field and a ceiling at +25: nothing gets over the walls
         void MesaShell()
         {
             const float Top = 25f, Foot = -3f;
@@ -214,7 +195,6 @@ namespace CarParty.Modes
             MesaSolid("ShellTop", center + Vector3.up * (Top + 0.5f), new Vector3(144f, 1f, 80f));
         }
 
-        // The set piece: a lander in the bowl, cover at the very middle, a thread of smoke from its engine, a lamp on top.
         void MesaLander()
         {
             float floor = -CraterDepth;
@@ -230,8 +210,7 @@ namespace CarParty.Modes
             lamp.AddComponent<CtfMarsMesaMotion>().Pulse(new Color(1f, 0.35f, 0.25f), 5f, 0f);
         }
 
-        // The low ground's collider, the same surface as the model: a flat disc, the cone of the bowl's wall, then flat out
-        // to a rectangle running in under the mesas and the walls.
+        // low ground collider matching the model: flat disc, the bowl's cone, flat out to a rectangle under the mesas and walls
         void MesaLowGroundCollider()
         {
             const float HalfX = 44.5f, HalfZ = 38.5f;
@@ -253,7 +232,6 @@ namespace CarParty.Modes
             var triangles = new List<int>();
             void Tri(int a, int b, int d)
             {
-                // Facing up, whichever way round the corners came.
                 Vector3 normal = Vector3.Cross(vertices[b] - vertices[a], vertices[d] - vertices[a]);
                 triangles.Add(a);
                 triangles.Add(normal.y >= 0f ? b : d);
@@ -280,8 +258,6 @@ namespace CarParty.Modes
             go.AddComponent<CtfMarsMesaMotion>().OwnMesh(mesh);
         }
 
-        // The planet round the field: ground outside the walls only (so nothing lies over the bowl), rocks, domes, antennas,
-        // rovers crawling round in the distance, a rusty dusk.
         void MesaWorld()
         {
             const float Far = 250f;
@@ -303,29 +279,24 @@ namespace CarParty.Modes
                 Prop("Dome", center + new Vector3(x, -0.1f, z), new Vector3(16f * k, 8f * k, 16f * k), MesaHab, x * 3f, "CtfMarsDome");
             foreach (var (x, z) in new[] { (-84f, -48f), (86f, 48f) })
                 Prop("Antenna", center + new Vector3(x, -0.1f, z), new Vector3(3f, 10f, 3f), MesaMetal, 0f, "CtfMarsAntenna");
-            // Their ellipses pass outside the field's corners and inside the domes.
             foreach (var (phase, rx, rz) in new[] { (0f, 100f, 62f), (2.6f, 108f, 64f) })
             {
                 var rover = Prop("Rover", center + new Vector3(rx, -0.1f, 0f), new Vector3(3f, 2.2f, 5f), MesaHab, 0f, "CtfMarsRover");
                 rover.AddComponent<CtfMarsMesaMotion>().Orbit(center, rx, rz, 0.05f, phase);
             }
-            // Later in the Martian day than a flat field would show: long shadows off the mesas, a heavier rust in the air.
             Air(new Vector3(26f, -35f, 0f), new Color(1f, 0.82f, 0.64f), 1.4f, new Color(0.78f, 0.5f, 0.35f), 0.0045f,
                 new Color(0.78f, 0.52f, 0.38f), new Color(0.82f, 0.58f, 0.46f), new Color(0.88f, 0.58f, 0.42f), new Color(0.5f, 0.27f, 0.18f), 1.12f);
         }
 
-        // The road points: every (x, z) with x, z > 0 stands for its four mirror images; on the centre lines, for two.
+        // road points: every (x, z) with x, z > 0 stands for its four mirror images (two on centre lines)
         IEnumerable<Vector3> CtfMarsMesaRoadPoints()
         {
             var half = new (float x, float y, float z)[]
             {
-                // The low ground, round the cover and along the lanes between bowl and tubes
                 (26f, 0f, 10f), (40f, 0f, 10f), (38f, 0f, 24f), (22f, 0f, 24f), (10f, 0f, 26f), (0f, 0f, 27f), (26f, 0f, 0f), (41f, 0f, 0f),
-                // The apron, up the ramp to the mesa (the sweep's line over the lip: top within 1 m past it)
+                // apron, up the ramp to the mesa (sweep line over the lip: top within 1 m past it)
                 (20f, 0f, 33f), (34f, 2f, RampCentreZ), (45f, MesaHeight, RampCentreZ),
-                // The tube's mouth and its middle
                 (13f, 0f, TubeZ), (0f, 0f, TubeZ),
-                // The mesa
                 (52f, MesaHeight, 26f), (50f, MesaHeight, 14f), (50f, MesaHeight, 0f), (61f, MesaHeight, 18f), (61f, MesaHeight, 0f),
             };
             var seen = new HashSet<(float, float, float)>();
@@ -333,7 +304,6 @@ namespace CarParty.Modes
                 foreach (float sx in new[] { -1f, 1f })
                     foreach (float sz in new[] { -1f, 1f })
                         if (seen.Add((sx * x + 0f, y, sz * z + 0f))) yield return center + new Vector3(sx * x, y, sz * z);
-            // The bowl: its rim, and its floor round the lander.
             for (int i = 0; i < 12; i++)
             {
                 float a = (i * 30f + 15f) * Mathf.Deg2Rad;

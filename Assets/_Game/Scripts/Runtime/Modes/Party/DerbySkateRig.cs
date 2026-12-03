@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Kaykay Parkı's small motions on every machine, looks only: the palms swaying in the sea breeze, the pier's wheel
-    /// turning, the gulls circling. It also owns the ground collider's mesh, made for this arena.
-    /// </summary>
+    /// <summary>Kaykay Parkı ambience (palms, pier wheel, gulls); also owns the ground collider's mesh.</summary>
     public sealed class DerbySkateRig : MonoBehaviour
     {
         readonly List<(Transform pivot, Quaternion rest, float degrees, float rate, float phase)> palms = new();
@@ -26,7 +23,7 @@ namespace CarParty.Modes
             wheel = hub;
             wheelRest = hub.localRotation;
             wheelSpeed = degreesPerSecond;
-            Fx.SurfaceLibrary.AttachToObject(hub.gameObject); // its surfaces turn with it
+            Fx.SurfaceLibrary.AttachToObject(hub.gameObject);
         }
 
         public void Circle(Transform gull, float radius, float height, float speed, float phase)
@@ -49,7 +46,6 @@ namespace CarParty.Modes
             {
                 if (!gull) continue;
                 float angle = t * speed + phase;
-                // A wide lazy circle, rising and sinking a little, banked into the turn.
                 var at = new Vector3(Mathf.Cos(angle) * radius, height + Mathf.Sin(angle * 2.3f + phase) * 2.5f, Mathf.Sin(angle) * radius);
                 var along = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * Mathf.Sign(speed);
                 gull.SetLocalPositionAndRotation(at, Quaternion.LookRotation(along) * Quaternion.Euler(0f, 0f, -18f * Mathf.Sign(speed)));

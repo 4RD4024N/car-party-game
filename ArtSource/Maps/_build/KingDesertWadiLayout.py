@@ -1,11 +1,9 @@
 # -*- coding: utf-8 -*-
-# KingDesertWadiLayout.py - KRAL ARABASI: Cöl Kalesi (wadi). The one source of the layout's numbers.
-#   Pure Python (no bpy): KingDesertWadi.py builds the models from it, and run on its own it
-#     1) checks the bots' road graph exactly as BotNavGraph builds it (a sphere of 1.1 m at 1.5 m over each point):
-#        every link it would make must be really drivable (not across a bank), the graph must be one piece;
-#     2) checks every spawn, prop and node is on the ground it should be on;
-#     3) writes Assets/_Game/Scripts/Runtime/Modes/Party/KingCarMode.KingDesertWadi.Data.cs.
-# Coordinates: (x, z) = Unity from the arena's centre = Blender (X, Y). y up, the field at 0, the wadi's bed at -2.
+# King desert wadi layout: the one source of the layout's numbers. Pure Python (no bpy).
+# KingDesertWadi.py builds the models from it. Run on its own it checks the bots' road graph as BotNavGraph builds it
+# (sphere of 1.1 m at 1.5 m over each point: links drivable, one piece), checks spawns/props/nodes sit on the ground,
+# and writes Assets/_Game/Scripts/Runtime/Modes/Party/KingCarMode.KingDesertWadi.Data.cs.
+# (x, z) = Unity from the arena's centre = Blender (X, Y). y up, the field at 0, the wadi's bed at -2.
 import bisect, math, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,12 +13,12 @@ OUT_CS = os.path.join(BASE, "Assets", "_Game", "Scripts", "Runtime", "Modes", "P
 HALF_X, HALF_Z = 60.0, 85.0
 FLOOR_X, FLOOR_Z = 62.0, 87.0  # the floor runs under the outer walls
 DEPTH = 2.0
-BED_HALF = 6.5     # m across the flow
-BANK = 1.0         # m across the flow: 63 degrees, a wall to a car and to the bots' look-ahead (normal.y .447: under .5, over .4)
+BED_HALF = 6.5  # m across the flow
+BANK = 1.0  # m across the flow: 63 degrees, a wall to a car and to the bots' look-ahead (normal.y .447: under .5, over .4)
 AMP, WAVE = 18.0, 40.0
-BEND_END, HEAD_END = 32.0, 44.0  # the curve eases straight for the last metres to the head of the wadi
-HEAD_FOOT = 31.0   # where the head ramp starts up
-RAMP_TOP = 36.5    # the side ramps' top edge (x)
+BEND_END, HEAD_END = 32.0, 44.0
+HEAD_FOOT = 31.0  # where the head ramp starts up
+RAMP_TOP = 36.5  # the side ramps' top edge (x)
 RAMP_Z = (14.0, 26.0)
 ROW_STEP = 2.0
 
@@ -36,7 +34,6 @@ def centre(z):
         return s * AMP * math.sin(math.pi * a / WAVE)
     if a >= HEAD_END:
         return 0.0
-    # Hermite from the sine's end to straight at the head.
     h = HEAD_END - BEND_END
     t = (a - BEND_END) / h
     p0 = AMP * math.sin(math.pi * BEND_END / WAVE)
@@ -59,7 +56,7 @@ def bed_y(z):
 
 
 def _half_row(z):
-    """For z >= 0: (x rim left, x bed left, x bed right, x rim right, bed y)."""
+    """for z >= 0: (x rim left, x bed left, x bed right, x rim right, bed y)"""
     k = math.sqrt(1 + slope(z) ** 2)
     y = bed_y(z)
     c = centre(z)
@@ -91,7 +88,6 @@ ROWS = [(z,) + row(0.0 if abs(z) < 1e-9 else (max(-HEAD_END, min(HEAD_END, z))))
 
 
 def terrain(x, z):
-    """The surface's height (the two rows' sections blended)."""
     if abs(x) > FLOOR_X or abs(z) >= FLOOR_Z:
         return 0.0
     i = max(0, min(len(ROW_Z) - 2, bisect.bisect_right(ROW_Z, z) - 1))
@@ -109,7 +105,6 @@ def terrain(x, z):
 
 
 def land_clear(x, z, r):
-    """No wadi (nothing under -5 cm) within r of this point: on the flat field."""
     if terrain(x, z) < -0.05:
         return False
     for q in range(1, 5):
@@ -121,10 +116,9 @@ def land_clear(x, z, r):
     return True
 
 
-# ---------------------------------------------------------------- the bridge
 _s0 = slope(0.0)
 _n0 = math.sqrt(1 + _s0 * _s0)
-U = (1 / _n0, -_s0 / _n0)        # across the wadi at the middle (x, z): the bridge's axis, +u to the south-east bank
+U = (1 / _n0, -_s0 / _n0)
 V = (-U[1], U[0])
 BRIDGE_YAW = math.degrees(math.atan2(U[0], U[1]))
 
@@ -134,7 +128,6 @@ def bridge_uv(x, z):
 
 
 def deck(x, z):
-    """The top of the bridge here, or None off it."""
     u, v = bridge_uv(x, z)
     if abs(v) > BRIDGE_WIDE or abs(u) > BRIDGE_FOOT:
         return None
@@ -155,7 +148,6 @@ def bridge_solid(x, y, z):
     return y <= BRIDGE_TOP * (BRIDGE_FOOT - au) / (BRIDGE_FOOT - BRIDGE_SPAN)
 
 
-# ---------------------------------------------------------------- what stands on the field
 class Solid:
     __slots__ = ("name", "x", "z", "hx", "hz", "yaw", "y0", "y1", "cos", "sin", "reach")
 
@@ -166,7 +158,7 @@ class Solid:
 
     def local(self, x, z):
         dx, dz = x - self.x, z - self.z
-        # Unity's yaw: local (lx, lz) -> world (lx cos + lz sin, -lx sin + lz cos).
+        # Unity's yaw: local (lx, lz) -> world (lx cos + lz sin, -lx sin + lz cos)
         return dx * self.cos - dz * self.sin, dx * self.sin + dz * self.cos
 
     def has(self, x, y, z, pad=0.0):
@@ -196,14 +188,14 @@ def _castle_solids():
         S(Solid("throne", 0, s * (HALF_Z - 4), 3, 2, 0, 2.5))
 
 
-# (x, z) of each prop, on the half that gets mirrored through the middle (x, z) -> (-x, -z); the field stays fair.
+# (x, z) of each prop, on the half mirrored through the middle (x, z) -> (-x, -z)
 WELLS = [(-27.0, 27.0)]
-PALMS = [(-33.0, 27.0), (-24.0, 21.5), (-21.5, 30.5), (-29.0, 34.0),  # round the well, back on the west bank
+PALMS = [(-33.0, 27.0), (-24.0, 21.5), (-21.5, 30.5), (-29.0, 34.0),
          (-25.0, 50.0), (25.0, 50.0), (-36.0, 47.0), (36.0, 47.0), (52.0, 34.0), (-52.0, 16.0), (-34.0, 2.0), (48.0, 14.0)]
 HOUSES = [(44.0, 0.0)]
-MARKERS = [(37.2, 12.6), (37.2, 27.4), (-8.5, 45.5), (8.5, 45.5)]  # the ramps' posts
-ROCK_SIZE = (2.8, 2.6, 2.2)  # x, y, z of its box
-ROCKS = [(6.0, 1), (20.0, -1), (29.0, 1)]  # (z, the side of the bed) on the northern half
+MARKERS = [(37.2, 12.6), (37.2, 27.4), (-8.5, 45.5), (8.5, 45.5)]
+ROCK_SIZE = (2.8, 2.6, 2.2)
+ROCKS = [(6.0, 1), (20.0, -1), (29.0, 1)]
 
 
 def rock_at(z, side):
@@ -216,7 +208,6 @@ def _mirror(items):
 
 
 def _along(z0, z1, spacing):
-    """Points (z) spaced by arc length along the middle line."""
     out = []
     z, run = z0, 0.0
     step = 0.1
@@ -231,14 +222,13 @@ def _along(z0, z1, spacing):
 
 
 def _stalls():
-    """Stalls on the rims: a lane of about 2 m between each and the bank, gaps to drop in by, none by a ramp or the bridge."""
     out = []
     near_props = WELLS + PALMS + [(-x, -z) for x, z in WELLS + PALMS]
     for side in (1, -1):
         for z in _along(0.5, 41.0, 1.0):
             n = math.sqrt(1 + slope(z) ** 2)
-            nx, nz = side / n, -side * slope(z) / n  # away from the bed
-            for offset in (11.1, 12.5, 14.0, 15.5):  # on an inner bend the rim comes round: further back
+            nx, nz = side / n, -side * slope(z) / n
+            for offset in (11.1, 12.5, 14.0, 15.5):
                 x, sz = centre(z) + nx * offset, z + nz * offset
                 u, v = bridge_uv(x, sz)
                 if abs(u) < BRIDGE_FOOT + 3 and abs(v) < BRIDGE_WIDE + 5:
@@ -247,7 +237,7 @@ def _stalls():
                     continue
                 if abs(sz) > 43 or abs(x) > 52:
                     continue
-                yaw = math.degrees(math.atan2(-nz, nx))  # the model's back (+X) away from the wadi, its counter to the wadi
+                yaw = math.degrees(math.atan2(-nz, nx))
                 s = Solid("stall", x, sz, 3.5, 8, 0, 4, yaw)
                 if not all(land_clear(x + a * s.cos + b * s.sin, sz - a * s.sin + b * s.cos, 1.2) for a in (-1.75, 1.75) for b in (-4, 0, 4)):
                     continue
@@ -265,7 +255,6 @@ STALLS_ALL = STALLS + [(-x, -z, round(yaw + 180.0, 1)) for x, z, yaw in STALLS]
 
 
 def _banks():
-    """The bank's rock pieces along the steep runs (not on a ramp, not at the head), local +X (the proud face) to the bed."""
     out = []
     offset = BED_HALF + BANK / 2
     for side in (1, -1):
@@ -279,7 +268,7 @@ def _banks():
                 pass
             u, v = bridge_uv(x, sz)
             if abs(v) < BRIDGE_WIDE + 0.2:
-                continue  # under the bridge's abutment
+                continue
             # local +X toward the bed: (cos yaw, -sin yaw) = (-nx, -nz)
             yaw = math.degrees(math.atan2(nz, -nx))
             out.append((round(x, 2), round(sz, 2), round(yaw, 1)))
@@ -293,7 +282,6 @@ WELLS_ALL = _mirror(WELLS)
 PALMS_ALL = _mirror(PALMS)
 HOUSES_ALL = _mirror(HOUSES)
 MARKERS_ALL = _mirror(MARKERS)
-# The dust devils' beat along the bed, each one's half of the wadi, away from the bridge.
 DEVIL_Z = [z for z in _along(7.0, 30.0, 3.0)]
 DEVIL_PATH = [(round(centre(z), 2), round(z, 2)) for z in DEVIL_Z]
 
@@ -318,12 +306,11 @@ _castle_solids()
 _prop_solids()
 
 
-# ---------------------------------------------------------------- the bots' road points
 SWEEP_R, SWEEP_H = 1.1, 1.5
 MAX_LINK = 24.0
-BED_NODE_LIFT = 0.3   # over the bed: the sweep then fits under the bridge
+BED_NODE_LIFT = 0.3  # over the bed: the sweep then fits under the bridge
 RIM_LIFT = 0.5
-RIM_CLEAR = 6.5       # m from the bank: nearer, the sweep from the bed would clear the crest
+RIM_CLEAR = 6.5  # m from the bank: nearer, the sweep from the bed would clear the crest
 
 
 def _inside_castle(x, z):
@@ -349,7 +336,6 @@ def _hand_nodes():
     for s in (-1, 1):
         for x, z in ((0, 74), (-12, 70), (12, 70), (-12, 79), (12, 79), (0, 66), (0, 56), (0, 47.5)):
             out.append((float(x), RIM_LIFT, float(s * z)))
-    # The side ramps' tops, and the bridge: its crown and both feet.
     out.append((39.0, RIM_LIFT, 20.0))
     out.append((-39.0, RIM_LIFT, -20.0))
     out.append((0.0, BRIDGE_TOP + RIM_LIFT, 0.0))
@@ -369,7 +355,7 @@ def _grid_nodes(taken):
             ok = not _inside_castle(x, z) and not solid_near(x, z, 2.7) and land_clear(x, z, RIM_CLEAR)
             u, v = bridge_uv(x, z)
             if abs(u) < BRIDGE_FOOT + 11.0 and abs(v) < BRIDGE_WIDE + 8.0:
-                ok = False  # the bridge is reached by its feet, not over its side
+                ok = False
             if min(math.hypot(x - 26.5, z - 29.0), math.hypot(x + 26.5, z + 29.0), math.hypot(x - 26.5, z - 11.0), math.hypot(x + 26.5, z + 11.0)) < 9.0:
                 ok = False  # by a side ramp's flare: from here the sweep would reach down over it
             if min(math.hypot(x - 2.0, abs(z) - 24.0), math.hypot(x + 2.0, abs(z) - 24.0)) < 8.0:
@@ -397,13 +383,12 @@ _SPHERE.append((0.0, 0.0, 0.0))
 
 
 def sweep_clear(a, b):
-    """As BotNavGraph.Sweep: a sphere of 1.1 m at 1.5 m over both points hits nothing fixed."""
+    """as BotNavGraph.Sweep: a sphere of 1.1 m at 1.5 m over both points hits nothing fixed"""
     ax, ay, az = a[0], a[1] + SWEEP_H, a[2]
     bx, by, bz = b[0], b[1] + SWEEP_H, b[2]
     d = math.dist((ax, ay, az), (bx, by, bz))
     near = []
     for s in SOLIDS:
-        # Only what the sweep's footprint can reach.
         cx, cz = s.x, s.z
         t = max(0.0, min(1.0, ((cx - ax) * (bx - ax) + (cz - az) * (bz - az)) / max((bx - ax) ** 2 + (bz - az) ** 2, 1e-6)))
         if math.hypot(ax + (bx - ax) * t - cx, az + (bz - az) * t - cz) <= s.reach + SWEEP_R + 0.1:
@@ -423,7 +408,6 @@ def sweep_clear(a, b):
 
 
 def ground_for(x, z, y):
-    """The surface a car at height y here would stand on: the bridge's deck if it is about that high, else the terrain."""
     d = deck(x, z)
     t = terrain(x, z)
     if d is not None and y > d - 1.0:
@@ -432,14 +416,13 @@ def ground_for(x, z, y):
 
 
 def drivable(a, b):
-    """A car could drive it both ways: no step or slope a car can't climb along the straight line."""
     n = max(1, int(math.hypot(b[0] - a[0], b[2] - a[2]) / 0.5))
     prev = None
     for i in range(n + 1):
         t = i / n
         x, z = a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t
         h = ground_for(x, z, a[1] + (b[1] - a[1]) * t)
-        if prev is not None and abs(h - prev) > 0.5 * 0.5:   # 0.5 m/m, 27 degrees
+        if prev is not None and abs(h - prev) > 0.5 * 0.5:  # 0.5 m/m, 27 degrees
             return False
         prev = h
     return True
@@ -474,12 +457,10 @@ def check():
     for l in lost[:30]:
         print("  LOST", l)
 
-    # Bed nodes only leave the bed by a ramp.
     bed = set(range(len(BED_NODES)))
     exits = sorted({(NODES[j][0], NODES[j][2]) for i in bed for j in links[i] if j not in bed})
     print("exits from the bed to", exits)
 
-    # What must stand on the flat, or in the bed.
     problems = []
     for s in (-1, 1):
         problems += [("king", 0, s * (HALF_Z - 12))] if not land_clear(0, s * (HALF_Z - 12), 3) else []
@@ -495,10 +476,8 @@ def check():
     for x, z in ROCKS_ALL:
         if terrain(x, z) > -1.99 or terrain(x + 1.6, z) > -1.99 or terrain(x - 1.6, z) > -1.99:
             problems.append(("rock", x, z))
-    # The stalls' lane.
     print("stalls", len(STALLS_ALL), "banks", len(BANKS_ALL), "rocks", len(ROCKS_ALL), "problems", problems)
 
-    # Clearances: the narrowest the bed gets past a rock.
     for z, side in ROCKS:
         x, _ = rock_at(z, side)
         k = math.sqrt(1 + slope(z) ** 2)
@@ -506,7 +485,6 @@ def check():
     return not bad and not lost and not problems
 
 
-# ---------------------------------------------------------------- the C# data
 def _vec2s(items, pad="            "):
     return ",\n".join(pad + ", ".join(f"new Vector2({x:.2f}f, {z:.2f}f)" for x, z in items[i:i + 4]) for i in range(0, len(items), 4))
 

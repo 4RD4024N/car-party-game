@@ -3,17 +3,12 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>
-    /// Finds the corners in the smoothed curvature: runs of samples bending tighter than <c>cornerMaxRadius</c> one way,
-    /// same-way runs with only a short gap between them joined (a double apex is one corner), and runs that turn too little
-    /// in all dropped (a kink in a straight is not a corner). Then chicanes (opposite corners close together) and hairpins
-    /// are marked and the corners numbered from the start line.
-    /// </summary>
+    /// <summary>Finds corners in the smoothed curvature, merges double apexes, drops kinks, marks chicanes and hairpins.</summary>
     public static class CornerDetector
     {
         struct Run
         {
-            public int start, end, sign; // positions in the scan order, inclusive
+            public int start, end, sign; // scan order, inclusive
         }
 
         public static List<CornerInfo> Detect(TrackLine line, float[] curvature, TrackAnalysisSettings settings)
@@ -24,7 +19,7 @@ namespace CarParty.TrackGen
 
             float threshold = 1f / Mathf.Max(1f, settings.cornerMaxRadius);
 
-            // A closed lap is scanned from its straightest sample, so no corner is cut in two by the seam.
+            // scan from the straightest sample so the seam never cuts a corner
             int origin = 0;
             if (line.closed)
             {
@@ -38,7 +33,6 @@ namespace CarParty.TrackGen
             }
             int At(int scan) => line.closed ? (origin + scan) % n : scan;
 
-            // Runs of samples bending the same way past the threshold.
             var runs = new List<Run>();
             for (int s = 0; s < n; s++)
             {
@@ -54,7 +48,7 @@ namespace CarParty.TrackGen
                 else runs.Add(new Run { start = s, end = s, sign = sign });
             }
 
-            // Same-way runs a short gap apart: one corner.
+            // same-way runs a short gap apart are one corner
             for (int i = runs.Count - 1; i > 0; i--)
             {
                 var a = runs[i - 1];
@@ -98,12 +92,10 @@ namespace CarParty.TrackGen
                 });
             }
 
-            // Driving order from the start line, then T1, T2...
             corners.Sort((a, b) => line.samples[a.entry].distance.CompareTo(line.samples[b.entry].distance));
             for (int i = 0; i < corners.Count; i++) corners[i].number = i + 1;
 
-            // Chicanes: a short corner and the next one the other way, close together. Short: a hairpin followed by a left
-            // is an S-bend, not a chicane.
+            // chicane = two short opposite corners close together (a hairpin plus a left is an S-bend)
             const float ChicaneMaxTurn = 100f;
             int count = corners.Count;
             int pairs = line.closed ? count : count - 1;

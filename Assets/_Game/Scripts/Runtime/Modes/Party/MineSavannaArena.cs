@@ -6,11 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Savana, built on every machine alike: the fence round the Y of <see cref="MineSavannaLayout"/>, the great kopje
-    /// between the lanes, acacias, giraffes and zebras outside the fence, vultures over the rocks, dust on the wind, a
-    /// low sun ahead. Everything but the sand and the tyre tracks, which stay the mode's own (they are laid on the mask).
-    /// </summary>
+    /// <summary>Savana, built on every machine alike: fence round the Y, kopje, acacias, animals, vultures, dust, low sun; not the sand and tracks (the mode's)</summary>
     public static class MineSavannaArena
     {
         const string Key = "MineSavanna";
@@ -44,7 +40,6 @@ namespace CarParty.Modes
             return center + new Vector3(x, 0f, z);
         }
 
-        /// <summary>The mode's sand, warmed for the sunset (no-op without its material).</summary>
         public static void TintSand(Material sand)
         {
             if (!sand) return;
@@ -71,8 +66,6 @@ namespace CarParty.Modes
             Sky(root, center, motion);
         }
 
-        // ================= Ground =================
-
         static void Floors(Transform root, Vector3 center)
         {
             const float mid = MineSavannaLayout.StemMiddle;
@@ -80,7 +73,6 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "StartFloor", center + new Vector3(mid, -0.5f, -end - 15f), new Vector3(44f, 1f, 30f), Earth);
             ArenaKit.Box(root, "FinishFloor", center + new Vector3(mid, -0.5f, end + 20f), new Vector3(44f, 1f, 40f), Earth);
             var flat = new FlatMarks();
-            // The packed middle of the track, then the lines on it: one rung of the ladder each.
             flat.Add(HayDry, center + new Vector3(mid, 0.015f, -end - 15f), 40f - FenceHalf * 2f, 30f - FenceHalf * 2f);
             flat.Add(HayDry, center + new Vector3(mid, 0.015f, end + 20f), 40f - FenceHalf * 2f, 40f - FenceHalf * 2f);
             flat.Add(Cream, center + new Vector3(mid, 0.03f, -end - 2.5f), 40f - FenceHalf * 2f, 1f);
@@ -91,8 +83,7 @@ namespace CarParty.Modes
             flat.Build(root);
         }
 
-        // The plain's model, with a 90 x 450 hole in the middle; in the hole, whatever the sand and the floors leave
-        // uncovered gets dry grass, in strips one metre deep so the edge follows the sand's.
+        // plain model with a 90 x 450 hole; what sand and floors leave uncovered in it gets dry grass, in 1 m strips
         static void Plain(Transform root, Vector3 center)
         {
             const float height = 60f;
@@ -106,7 +97,6 @@ namespace CarParty.Modes
                 while (x < hw)
                 {
                     int next = Mathf.Min(hw, x + block - ((x % block) + block) % block);
-                    // One run within a block: split where the sand or a floor starts or ends.
                     int run = x;
                     while (run < next)
                     {
@@ -133,8 +123,6 @@ namespace CarParty.Modes
             return !onFloor && !MineSavannaLayout.SandAt(x, z);
         }
 
-        // ================= Fences =================
-
         static void Fences(Transform root, Vector3 center)
         {
             var corners = new HashSet<(float, float)>();
@@ -155,7 +143,7 @@ namespace CarParty.Modes
             Vector3 along = to - from;
             float length = along.magnitude;
             var turn = Quaternion.LookRotation(along / length);
-            // Laid end to end at exactly their length (the pieces have no end caps).
+            // laid end to end at exactly their length (no end caps)
             int pieces = Mathf.Max(1, Mathf.RoundToInt(length / 20f));
             float each = length / pieces;
             for (int i = 0; i < pieces; i++)
@@ -173,9 +161,7 @@ namespace CarParty.Modes
             if (passCamera) go.AddComponent<CameraPassThrough>();
         }
 
-        // ================= Dressing =================
-
-        // A model standing on the ground; its parent decides where. No colliders: all of it is behind the fence.
+        // no colliders: all of it is behind the fence
         static GameObject Stand(Transform parent, string name, string part, Vector3 at, float baseY, Vector3 size, float yaw, Color color) =>
             ArenaKit.Box(parent, name, at + Vector3.up * (baseY + size.y * 0.5f), size, color, Quaternion.Euler(0f, yaw, 0f), collider: false, art: Key + part);
 
@@ -189,7 +175,6 @@ namespace CarParty.Modes
         {
             foreach (var (x, z, yaw, s) in MineSavannaLayout.Acacias)
             {
-                // Under a pivot at its foot: the wind leans it from there.
                 var pivot = new GameObject("AcaciaPivot").transform;
                 pivot.SetParent(root, false);
                 pivot.position = center + new Vector3(x, PlainY, z);
@@ -208,7 +193,7 @@ namespace CarParty.Modes
                 const float r = 3f;
                 if (MineSavannaLayout.SandAt(x, z) || MineSavannaLayout.SandAt(x - r, z - r) || MineSavannaLayout.SandAt(x + r, z - r)
                     || MineSavannaLayout.SandAt(x - r, z + r) || MineSavannaLayout.SandAt(x + r, z + r)) continue;
-                if (Mathf.Abs(x - MineSavannaLayout.StemMiddle) < 25f && Mathf.Abs(z) > MineSavannaLayout.HalfLength - 3f) continue; // The floors.
+                if (Mathf.Abs(x - MineSavannaLayout.StemMiddle) < 25f && Mathf.Abs(z) > MineSavannaLayout.HalfLength - 3f) continue;
                 float s = 0.7f + (float)random.NextDouble() * 0.6f;
                 Stand(root, "Tuft", "Tussock", center + new Vector3(x, 0f, z), PlainY - 0.01f, new Vector3(3f, 1.26f, 3f) * s, placed * 53f, Hay);
                 placed++;
@@ -222,12 +207,12 @@ namespace CarParty.Modes
             foreach (var (z, text) in new[] { (-end, "mode.mine.sign.start"), (end, "mode.mine.sign.finish") })
             {
                 Stand(root, "Gate", "Gate", center + new Vector3(mid, 0f, z), -0.02f, new Vector3(46f, 11f, 3.44f), 0f, Wood);
-                // On the side the cars come from: the board's face is 0.22 m out.
+                // side the cars come from: the board's face is 0.22 m out
                 ArenaKit.LabelKey(root, "GateText", center + new Vector3(mid, 6.72f, z - 0.3f), Quaternion.identity, text, 0.5f, Cream);
             }
         }
 
-        // At the fork: which way is which. The warning signs line the short lane.
+        // signs at the fork; warning signs line the short lane
         static void Signs(Transform root, Vector3 center)
         {
             const float x = MineSavannaLayout.RiskLeft, z = -99f;
@@ -241,13 +226,11 @@ namespace CarParty.Modes
             {
                 ArenaKit.Box(root, "MineSign", center + new Vector3(MineSavannaLayout.StemRight + 1.6f, 1.5f, at), new Vector3(1.4f, 3f, 0.2f), Color.yellow,
                     Quaternion.LookRotation(Vector3.left), collider: false, art: "MineSign");
-                if (at + 17f < 60f) // Still along the island, not out in the stem past its north tip.
+                if (at + 17f < 60f)
                     ArenaKit.Box(root, "MineSign", center + new Vector3(x - 1.6f, 1.5f, at + 17f), new Vector3(1.4f, 3f, 0.2f), Color.yellow,
                         Quaternion.LookRotation(Vector3.right), collider: false, art: "MineSign");
             }
         }
-
-        // ================= What moves =================
 
         static void Animals(Transform root, Vector3 center, MineSavannaMotion motion)
         {
@@ -287,13 +270,12 @@ namespace CarParty.Modes
             {
                 float angle = i * 1.37f, radius = 22f + i * 6f, height = 24f + (i * 7) % 11;
                 Vector3 local = new(Mathf.Cos(angle) * radius, height, Mathf.Sin(angle) * radius);
-                // Round the turn of the flock (a positive yaw takes +z towards +x), banking in.
+                // round the flock's turn (positive yaw takes +z towards +x), banking in
                 var heading = Quaternion.LookRotation(new Vector3(local.z, 0f, -local.x)) * Quaternion.Euler(0f, 0f, 16f);
                 ArenaKit.Box(flock, "Vulture", flock.position + local, new Vector3(3f, 0.24f, 1.16f) * 1.5f, Color.black, heading, collider: false, art: Key + "Bird");
             }
         }
 
-        // The light, the low sun ahead (the way the cars go), its haze, bars of cloud across it.
         static void Sky(Transform root, Vector3 center, MineSavannaMotion motion)
         {
             var air = new GameObject("SavannaAir");
@@ -304,7 +286,7 @@ namespace CarParty.Modes
                 new Color(0.93f, 0.58f, 0.33f), 0.0016f, new Color(0.93f, 0.58f, 0.33f),
                 new Color(0.72f, 0.54f, 0.5f), new Color(1f, 0.68f, 0.42f), new Color(0.44f, 0.31f, 0.2f), 1f);
 
-            // The sun goes with the camera: it keeps its place in the sky. Lower than the light comes from, to show.
+            // sun goes with the camera, lower than the light comes from, to show
             Vector3 toSun = new Vector3(-0.42f, 0.11f, 0.9f).normalized;
             var sky = new GameObject("SavannaSun").transform;
             sky.SetParent(root, false);
@@ -329,7 +311,7 @@ namespace CarParty.Modes
             var go = round ? ArenaKit.Cylinder(sky, name, sky.position, size.x, size.z, Color.white)
                            : ArenaKit.Box(sky, name, sky.position, size, Color.white, collider: false);
             go.transform.localPosition = local;
-            // The cylinder's axis is its Y: along the view.
+            // cylinder axis is its Y: along the view
             go.transform.localRotation = round ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity;
             var renderer = go.GetComponent<Renderer>();
             renderer.sharedMaterial = material;

@@ -18,12 +18,9 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        // ================= Room =================
-
-        // The room panel's three tabs (A-03; UI_HUD_PLAN 9): only the open one scrolls.
         enum RoomTab { Players, Modes, Rules }
         static readonly string[] RoomTabKeys = { "room.tab.players", "room.tab.modes", "room.tab.rules" };
-        // The mode list's filters: every mode, then by the HUD archetype (race, elimination, team, hunt, points).
+        // all, then by HUD archetype
         static readonly string[] ModeFilterKeys = { "room.filter.all", "room.filter.race", "room.filter.elim", "room.filter.team", "room.filter.hunt", "room.filter.points" };
         const int RandomModeCount = 8;
 
@@ -48,7 +45,6 @@ namespace CarParty.UI
             roomPanel = With(new VisualElement(), "panel", "room-panel", "anim-in", "anim-swoosh", "slide-right");
             roomTitle = Text("", "header");
             roomPanel.Add(roomTitle);
-            // The code on a plate, to read out to friends; the button says when it's on the clipboard.
             roomCode = Text("", "room-code");
             var copy = Loc.Bind(Btn("", null, "btn-small"), "ui.room.copy");
             copy.clicked += () =>
@@ -71,7 +67,6 @@ namespace CarParty.UI
             }
             roomPanel.Add(roomTabs);
 
-            // The middle scrolls (four players, the modes and their rules, or the garage don't always fit).
             var body = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
             body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             roomPanel.Add(body);
@@ -79,7 +74,6 @@ namespace CarParty.UI
             roomLobby = With(new VisualElement(), "page-body");
             body.Add(roomLobby);
 
-            // Players: a row each, the bots' buttons for the host.
             roomTabPlayers = With(new VisualElement(), "room-tab-page");
             roomLobby.Add(roomTabPlayers);
             roomPlayersHeader = Text("", "section");
@@ -93,7 +87,6 @@ namespace CarParty.UI
             roomBots = Row(addBotButton, removeBotButton);
             roomTabPlayers.Add(roomBots);
 
-            // Modes: how many are in, all / none / eight at random, the filters, a grid of four across.
             roomTabModes = With(new VisualElement(), "room-tab-page");
             roomLobby.Add(roomTabModes);
             roomModeLabel = Text("", "room-mode-count");
@@ -121,7 +114,6 @@ namespace CarParty.UI
             roomModeInfo = Text("", "muted", "mode-info");
             roomTabModes.Add(roomModeInfo);
 
-            // Rules: the team modes' sizes, set before the match (cops against robbers 2-5, football 3-4...).
             roomTabRules = With(new VisualElement(), "room-tab-page");
             roomLobby.Add(roomTabRules);
             roomRulesSection = new VisualElement();
@@ -180,7 +172,6 @@ namespace CarParty.UI
             root.Add(roomHint);
         }
 
-        // The garage takes the place of the players and modes (and back), so the panel never has to hold both.
         void ToggleRoomGarage()
         {
             roomGarageOpen = !roomGarageOpen;
@@ -190,7 +181,6 @@ namespace CarParty.UI
             PlayIn(roomGarageOpen ? roomGarage : roomLobby);
         }
 
-        /// <summary>The settings in place of the players and modes (each player's car volume is handy here).</summary>
         void ToggleRoomSettings()
         {
             roomSettingsOpen = !roomSettingsOpen;
@@ -233,17 +223,16 @@ namespace CarParty.UI
             SetTabText(RoomTab.Modes, Loc.T(RoomTabKeys[1], ("a", gm.EnabledModeCount), ("b", gm.Modes.Count)));
             SetTabText(RoomTab.Rules, Loc.T(RoomTabKeys[2]));
 
-            // The ping in steps of 20 ms, so the list is not rebuilt for every millisecond.
+            // ping in 20 ms steps, so the list isn't rebuilt every millisecond
             string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}:{p.Ping / 20}"))
                                + session.IsHost + session.MaxPlayers + Loc.Language;
             if (signature != playersSignature)
             {
-                // Someone just got ready (not the rows of a room just joined): their row lights up green, with a chime.
+                // newly ready players light up with a chime, not on first join
                 bool known = playersSignature != null;
                 playersSignature = signature;
                 bool newlyReady = false;
                 roomPlayers.Clear();
-                // Eight rows fit when each is a little slimmer; the free places are one line, not a row each.
                 bool crowded = gm.Players.Count > 4;
                 foreach (var player in gm.Players)
                 {
@@ -275,7 +264,6 @@ namespace CarParty.UI
             readyButton.text = Loc.T(local && local.IsReady ? "ui.room.unready" : "ui.room.ready");
             Show(startButton, session.IsHost);
             startButton.SetEnabled(gm.CanStartMatch);
-            // The host's button says what it waits for (grey) until everyone is ready (yellow, START THE MATCH).
             int waiting = gm.Players.Count(p => p && !p.IsBot && !p.IsReady && !p.IsHostPlayer);
             string start = gm.CanStartMatch ? Loc.T("room.start")
                 : gm.EnabledModeCount == 0 ? Loc.T("room.start.nomode")
@@ -292,15 +280,11 @@ namespace CarParty.UI
             Show(inviteButton, session.Mode == SessionMode.Steam);
             leaveButton.text = Loc.T(solo ? "ui.room.leave.solo" : session.IsHost ? "ui.room.leave.host" : "pause.leave");
 
-            // The mini lobby bar while the panel is closed: the code, players, how many ready, the keys.
             int ready = gm.Players.Count(p => p.IsReady);
             SetText(roomHintCode, solo ? Loc.T("room.bar.solo", ("a", session.BotCount))
                 : Loc.T("room.bar", ("code", $"<color=#FFD24D>{session.RoomCode}</color>"), ("a", gm.Players.Count), ("b", session.MaxPlayers), ("c", ready)));
-            // On the pad the panel (Start) holds the start button: no start key to name.
             roomHintKeys.Key = Controls.PadInput.Active ? "room.bar.keys.pad" : solo ? "room.bar.keys.solo" : session.IsHost ? "room.bar.keys.host" : "room.bar.keys";
         }
-
-        // ---------- The match's mini games: every mode in or out (a red cross), all or none ----------
 
         void RefreshRoomModes(SessionManager session, GameManager gm)
         {
@@ -317,12 +301,11 @@ namespace CarParty.UI
                 : chosen == 1 ? gm.Modes[Enumerable.Range(0, total).First(gm.IsModeEnabled)].Instructions
                 : Loc.T(host ? "room.modes.info.host" : "room.modes.info");
             roomModes.Clear();
-            Show(modeTip, false); // its card is gone
+            Show(modeTip, false);
             for (int i = 0; i < total; i++)
                 if (InModeFilter(gm.Modes[i], roomModeFilter)) roomModes.Add(ModeChip(gm, i, host));
         }
 
-        /// <summary>The filter's category for a mode: by its HUD archetype (0: every mode).</summary>
         static bool InModeFilter(Modes.GameMode mode, int filter) => filter switch
         {
             1 => mode.HudLayout == HudArchetype.Race,
@@ -333,10 +316,6 @@ namespace CarParty.UI
             _ => true,
         };
 
-        /// <summary>
-        /// One mini game in the list: its logo over its name, a card of fixed size (the name wraps inside it instead of
-        /// spilling out). Left out, it stays where it is, dimmed, with a red cross over the logo.
-        /// </summary>
         Button ModeChip(GameManager gm, int index, bool host)
         {
             var mode = gm.Modes[index];
@@ -355,7 +334,6 @@ namespace CarParty.UI
             if (!on) logo.Add(Cross());
             card.Add(logo);
             card.Add(With(new Label(mode.DisplayName), "mode-name"));
-            // Who it is played by: everyone for themselves, or in teams (the hunts are teams too).
             bool teams = mode.HudLayout is HudArchetype.Team or HudArchetype.Asymmetric;
             card.Add(With(new Label(Loc.T(teams ? "room.mode.teams" : "room.mode.solo")), "mode-meta"));
             foreach (var child in card.Query<VisualElement>().ToList())
@@ -365,7 +343,7 @@ namespace CarParty.UI
 
         static readonly Dictionary<Type, Texture2D> ModeIcons = new();
 
-        /// <summary>A mode's logo (Resources/ModeIcons/{its class}, drawn by ArtSource/UI/mode_icons.py), or null.</summary>
+        // Resources/ModeIcons/{class}, drawn by ArtSource/UI/mode_icons.py
         static Texture2D ModeIcon(Modes.GameMode mode)
         {
             var type = mode.GetType();
@@ -374,7 +352,6 @@ namespace CarParty.UI
             return icon;
         }
 
-        /// <summary>The box beside a mode's card: its name and its rules under a rule in its colour, left of the room panel's cards.</summary>
         void ShowModeTip(VisualElement card, Modes.GameMode mode)
         {
             modeTipTitle.text = mode.DisplayName;
@@ -384,7 +361,7 @@ namespace CarParty.UI
             var at = root.WorldToLocal(card.worldBound.position);
             modeTip.style.width = ModeTipWidth;
             modeTip.style.left = at.x - ModeTipWidth - 16f;
-            // Low on the screen it hangs up from the card's bottom instead, so it never runs off the edge.
+            // anchor to the card's bottom when low on screen
             if (at.y > root.layout.height * 0.55f)
             {
                 modeTip.style.top = StyleKeyword.Auto;
@@ -398,7 +375,7 @@ namespace CarParty.UI
             Show(modeTip, true);
         }
 
-        /// <summary>A red cross over a left-out mode, drawn (two bars) rather than a glyph the font may lack.</summary>
+        // two bars instead of a glyph the font may lack
         static VisualElement Cross()
         {
             var cross = With(new VisualElement(), "cross");
@@ -413,8 +390,6 @@ namespace CarParty.UI
             return cross;
         }
 
-        // ---------- Game settings: every car's boost, the team modes' sizes ----------
-
         void RefreshRoomRules(SessionManager session, GameManager gm)
         {
             bool host = session.IsHost;
@@ -426,7 +401,6 @@ namespace CarParty.UI
                 paint = Enabled<Modes.PaintMode>(gm), derby = Enabled<Modes.DerbyMode>(gm), hill = Enabled<Modes.KingOfTheHillMode>(gm),
                 race = EnabledExactly<Modes.RaceMode>(gm), combat = Enabled<Modes.CombatRaceMode>(gm);
             bool bots = session.BotCount > 0 || session.Mode == SessionMode.Solo;
-            // Twists and drones only where a chosen mode has them (none chosen yet: every setting shows).
             bool anyMode = gm.EnabledModeCount > 0;
             bool twistsMatter = !anyMode || AnyEnabled(gm, m => m.AllowsMutators);
             bool dronesMatter = !anyMode || AnyEnabled(gm, m => m.Chaos != Modes.ChaosKind.None);
@@ -437,9 +411,8 @@ namespace CarParty.UI
             if (signature == rulesSignature) return;
             rulesSignature = signature;
             roomRules.Clear();
-            Show(roomRulesSection, true); // the boost is in every game
+            Show(roomRulesSection, true);
 
-            // The preset: the whole match's feel in one click; the one the settings match lit (none: set by hand).
             var preset = MatchRules.Presets.Cast<MatchRules.Preset?>().FirstOrDefault(p => rules.Matches(p.Value));
             roomRules.Add(ChoiceRow(Loc.T("ui.rules.preset"),
                 MatchRules.Presets.Select(p => Loc.T(MatchRules.PresetKey(p))).ToArray(),
@@ -447,7 +420,6 @@ namespace CarParty.UI
                 i => EditRules((ref MatchRules r) => r.ApplyPreset(MatchRules.Presets[i])), Loc.T("ui.rules.preset.custom")));
             roomRules.Add(Text(preset.HasValue ? Loc.T(MatchRules.PresetKey(preset.Value) + ".desc") : Loc.T("ui.rules.preset.custom.desc"), "muted"));
 
-            // The basics: how many points it takes, how long a round runs, a race's laps.
             int points = gm.PointsToWin;
             roomRules.Add(StepRow(Loc.T("ui.rules.points"), Loc.T("ui.rules.points.value", ("a", points)), host,
                 points > MatchRules.MinPoints, points < MatchRules.MaxPoints,
@@ -465,11 +437,10 @@ namespace CarParty.UI
                 roomRules.Add(LapsRow(Loc.T("ui.rules.combatlaps"), gm.Modes.OfType<Modes.CombatRaceMode>().FirstOrDefault(),
                     rules.CombatLaps, host, v => EditRules((ref MatchRules r) => r.CombatLaps = v)));
 
-            // The rest folds away: the preset has set it, and most rooms never need to look.
             var advanced = Loc.Bind(Btn("", () =>
             {
                 rulesAdvanced = !rulesAdvanced;
-                rulesSignature = null; // drawn again with the rest shown or hidden
+                rulesSignature = null;
             }, "btn-small"), rulesAdvanced ? "ui.rules.advanced.hide" : "ui.rules.advanced.show");
             roomRules.Add(Row(advanced));
             if (!rulesAdvanced) return;
@@ -492,7 +463,6 @@ namespace CarParty.UI
                     rules.Bots switch { MatchRules.BotDifficulty.Easy => 0, MatchRules.BotDifficulty.Hard => 2, _ => 1 }, host,
                     i => EditRules((ref MatchRules r) => r.BotLevel = (byte)(i == 0 ? MatchRules.BotDifficulty.Easy : i == 2 ? MatchRules.BotDifficulty.Hard : MatchRules.BotDifficulty.Normal))));
 
-            // The boost, for every car in every game.
             roomRules.Add(StepRow(Loc.T("ui.rules.boostpower"), Loc.T("unit.percent", ("v", rules.BoostPowerPercent)), host,
                 rules.BoostPowerPercent > MatchRules.MinBoostPower, rules.BoostPowerPercent < MatchRules.MaxBoostPower,
                 step => EditRules((ref MatchRules r) => r.SetBoostPower(r.BoostPowerPercent + step * MatchRules.BoostPowerStep)),
@@ -617,10 +587,7 @@ namespace CarParty.UI
             }
         }
 
-        /// <summary>
-        /// A setting with a few named choices: chips for the host (the one in use lit), its name for a guest
-        /// (<paramref name="none"/> when no choice is in use, <paramref name="active"/> -1).
-        /// </summary>
+        // chips for the host, plain text for a guest; none is shown when active is -1
         static VisualElement ChoiceRow(string title, string[] labels, int active, bool host, Action<int> pick, string none = null)
         {
             var row = With(new VisualElement(), "rule-row");
@@ -642,7 +609,6 @@ namespace CarParty.UI
             return row;
         }
 
-        /// <summary>Host: one change to the game settings.</summary>
         delegate void RulesEdit(ref MatchRules rules);
 
         static void EditRules(RulesEdit edit)
@@ -654,10 +620,7 @@ namespace CarParty.UI
             gm.SetRules(r);
         }
 
-        /// <summary>
-        /// A setting stepped with − and +: its value in the middle; "Varsayılan" puts back the game's own (lit while it
-        /// is in use). A guest sees the value alone.
-        /// </summary>
+        // - and + steps with a reset to default; a guest sees the value only
         static VisualElement StepRow(string title, string value, bool host, bool canLess, bool canMore, Action<int> step,
             bool isDefault, Action reset)
         {
@@ -686,7 +649,6 @@ namespace CarParty.UI
             GameManager.Instance.SetRules(r);
         }
 
-        /// <summary>Some chosen mode is <paramref name="like"/> (has twists, has drones).</summary>
         static bool AnyEnabled(GameManager gm, Func<Modes.GameMode, bool> like)
         {
             for (int i = 0; i < gm.Modes.Count; i++)
@@ -701,7 +663,7 @@ namespace CarParty.UI
             return false;
         }
 
-        /// <summary>As <see cref="Enabled{T}"/>, but not a mode built on it (the race, not the combat race).</summary>
+        // exact type, so the race doesn't match the combat race
         static bool EnabledExactly<T>(GameManager gm) where T : Modes.GameMode
         {
             for (int i = 0; i < gm.Modes.Count; i++)
@@ -709,10 +671,6 @@ namespace CarParty.UI
             return false;
         }
 
-        /// <summary>
-        /// A race's laps: the host steps them (1..5) or leaves them to the mode; the round's clock grows with them
-        /// (<see cref="Modes.RaceMode.BeginRound"/>).
-        /// </summary>
         static VisualElement LapsRow(string title, Modes.RaceMode mode, byte setting, bool host, Action<byte> set)
         {
             int own = mode ? mode.OwnLaps : 1;
@@ -723,11 +681,6 @@ namespace CarParty.UI
                 setting == 0, () => set(0));
         }
 
-        /// <summary>
-        /// One team mode's split: "Polis 2 - 5 Hırsız"; the host steps the first team's size (the second is the rest)
-        /// or leaves it to the game (half each). The size counts the room as it is now and follows it as players come
-        /// and go.
-        /// </summary>
         static VisualElement TeamRow(string title, string first, string second, byte setting, int count, int players, bool host, Action<byte> set)
         {
             var row = With(new VisualElement(), "rule-row");
@@ -757,7 +710,6 @@ namespace CarParty.UI
 
         VisualElement PlayerRow(SessionManager session, NetworkPlayer player)
         {
-            // The slot: its colour with its number on it (the number reads without the colour).
             var slot = With(new Label((player.Slot + 1).ToString()), "player-slot");
             slot.style.backgroundColor = player.Color;
             slot.style.color = player.Color.grayscale > 0.45f ? new Color(0.08f, 0.08f, 0.1f) : Color.white;
@@ -771,7 +723,6 @@ namespace CarParty.UI
             if (player.IsBot) row.Add(Text(Loc.T("room.tag.bot"), "tag"));
             else if (session.Mode != SessionMode.Solo)
             {
-                // Its connection to the host (the host's own player has none).
                 if (!player.IsHostPlayer && player.Ping > 0)
                     row.Add(Text($"{player.Ping} ms", "tag", player.Ping > 150 ? "tag-bad" : "muted"));
                 row.Add(Text(Loc.T(player.IsReady ? "room.tag.ready" : "room.tag.waiting"), "tag", player.IsReady ? "tag-ready" : "muted"));

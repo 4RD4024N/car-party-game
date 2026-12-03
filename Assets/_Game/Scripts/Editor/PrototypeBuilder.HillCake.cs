@@ -10,25 +10,14 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Taç Kapma's birthday cake, "Dev Doğum Günü Pastası" (Map_Hill_02): a giant three-tier cake on a party table in a
-    /// room lit by a warm afternoon window, the ring on the top tier, a spiral icing ramp winding up to it, candles
-    /// standing on tier 2, a cherry rolling down the spiral every 20 s. The model
-    /// (ArtSource/Maps/_build/HillCake.py -> Art/Arenas/HillCake.fbx) holds one sumo-style arena (ARENA_02_cake with
-    /// MK_ARENA_CENTER, MK_SPAWN_1..8, MK_HILL scaled to the ring radius), so <see cref="KingOfTheHillMode"/> plays it
-    /// through a <see cref="SumoArenaSet"/> of one, linked in by the scene's <see cref="MapLinks"/>. The scene brings its
-    /// own light and air (<see cref="DriftAtmosphere"/>), the flames' and the window's glow, the candles' little lights and
-    /// <see cref="HillCakeShow"/> (cherry, flicker, balloons). Built again by <see cref="BuildHillCakeMapIfOutOfDate"/>
-    /// when the model changes.
-    /// </summary>
+    /// <summary>Map_Hill_02, giant three-tier birthday cake (HillCake.py -> Art/Arenas/HillCake.fbx) played through a one-arena SumoArenaSet.</summary>
     public static partial class PrototypeBuilder
     {
         const int HillCakeVersion = 1;
         const string HillCakeScene = "Map_Hill_02";
         const string HillCakeModelPath = Root + "/Art/Arenas/HillCake.fbx";
         const string HillCakeStampPrefix = "HillCake #";
-        // Where the cake's middle (tier 1's top) sits; the scene is loaded on its own, so it may share the place with
-        // the other islands' and rings' scenes.
+        // cake middle (tier 1 top); the scene loads alone, so it may share the place with other islands' scenes
         static readonly Vector3 HillCakeOrigin = new(0f, 8f, 115f);
 
         static string HillCakeStamp()
@@ -38,7 +27,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(System.Convert.ToBase64String(md5.ComputeHash(bytes)) + "|v" + HillCakeVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another model / version.</summary>
+        /// <summary>True when the model exists and the scene is missing or built from another model or version.</summary>
         public static bool HillCakeMapOutOfDate()
         {
             if (!File.Exists(HillCakeModelPath)) return false;
@@ -46,7 +35,7 @@ namespace CarParty.EditorTools
             return !File.Exists(path) || !File.ReadAllText(path).Contains("m_Name: " + HillCakeStampPrefix + HillCakeStamp());
         }
 
-        /// <summary>The upkeep: the cake's scene built again if its model changed (the open scenes kept).</summary>
+        /// <summary>Rebuilds the cake scene if its model changed, keeping open scenes.</summary>
         public static void BuildHillCakeMapIfOutOfDate()
         {
             if (!HillCakeMapOutOfDate()) return;
@@ -71,7 +60,7 @@ namespace CarParty.EditorTools
                 return;
             }
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
-            // The model's one ARENA_ node kept as a node (a lone root would be folded into the model's own).
+            // keep the model's one ARENA_ node as a node (a lone root would be folded into the model's own)
             if (AssetImporter.GetAtPath(HillCakeModelPath) is ModelImporter importer && !importer.preserveHierarchy)
             {
                 importer.preserveHierarchy = true;
@@ -83,7 +72,6 @@ namespace CarParty.EditorTools
             var root = InstantiatePrefixedModel(HillCakeModelPath, "HillArenas", HillCakeOrigin);
             var arena = root.transform.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("ARENA_")) ?? root.transform;
 
-            // The arena set of one: KingOfTheHillMode picks it, takes its ring, starts and floor.
             var set = root.AddComponent<SumoArenaSet>();
             var hill = FindPrefixed(arena, "MK_HILL");
             var spawns = FindAllPrefixed(arena, "MK_SPAWN_");
@@ -98,7 +86,7 @@ namespace CarParty.EditorTools
             element.FindPropertyRelative("hillRadius").floatValue = hill ? Mathf.Abs(hill.lossyScale.x) : 5.5f;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // What moves is not static (static batching would freeze it).
+            // what moves is not static (batching would freeze it)
             var all = root.GetComponentsInChildren<Transform>(true);
             Transform[] Named(string prefix) => all.Where(t => t.name.StartsWith(prefix)).OrderBy(t => t.name).ToArray();
             var flames = Named("DECO_HillCakeFlame_");
@@ -107,7 +95,7 @@ namespace CarParty.EditorTools
             foreach (var t in flames.Concat(balloons).Append(cherry).Where(t => t))
                 GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
 
-            // The cherry: a ball that shoves cars (kinematic, moved by HillCakeShow), its stem only for show.
+            // cherry: kinematic ball that shoves cars, moved by HillCakeShow, stem only for show
             if (cherry)
             {
                 var ball = cherry.gameObject.AddComponent<SphereCollider>();
@@ -122,7 +110,6 @@ namespace CarParty.EditorTools
             var cherryPath = FindAllPrefixed(arena, "MK_CHERRY_").Where(t => !t.name.StartsWith("MK_CHERRY_TABLE")).Select(t => t.position).ToArray();
             var table = FindPrefixed(arena, "MK_CHERRY_TABLE");
 
-            // Glow: the flames, the garden through the window.
             var flameGlow = HillCakeGlow("HillCakeFlame", 2f);
             var windowGlow = HillCakeGlow("HillCakeWindow", 1.1f);
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
@@ -133,14 +120,12 @@ namespace CarParty.EditorTools
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 else if (r.name.StartsWith("BLD_HillCakeOutside")) r.sharedMaterial = windowGlow;
-                // The room, the rug and the bunting are far off: no shadows from them (the ceiling would put the whole
-                // table in shade).
+                // room, rug and bunting are far off: no shadows from them (the ceiling would shade the table)
                 if (r.name.StartsWith("BLD_HillCake") || r.name.StartsWith("DECO_HillCakeRug") || r.name.StartsWith("DECO_HillCakeBunting")
                     || r.name.StartsWith("ROAD_HillCakeRoom"))
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // A small warm light at each flame (no shadows), flickered with it.
             var lightsRoot = new GameObject("CandleLights").transform;
             lightsRoot.SetParent(root.transform, false);
             var lights = new List<Light>();
@@ -161,15 +146,13 @@ namespace CarParty.EditorTools
             show.Configure(cherry, cherryPath, table ? table.position.y : HillCakeOrigin.y - 6.1f, flames, lights.ToArray(), balloons);
             EditorUtility.SetDirty(show);
 
-            // Warm afternoon sun low through the window (the window is on the room's -Z side), golden haze, the room's
-            // warm bounce light. Indoors: the camera clears to the room's colour, never a sky.
+            // warm afternoon sun low through the window (room's -Z side), golden haze; indoors the camera clears to room colour
             root.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(27f, -19f, 0f), new Color(1f, 0.84f, 0.62f), 1.75f,
                 new Color(0.95f, 0.86f, 0.72f), 0.0016f, new Color(0.93f, 0.86f, 0.74f),
                 new Color(0.98f, 0.9f, 0.8f), new Color(0.92f, 0.8f, 0.68f), new Color(0.62f, 0.5f, 0.42f), 1.0f);
 
             new GameObject(HillCakeStampPrefix + HillCakeStamp());
 
-            // The map's link into the Playground's King of the Hill: its arena set.
             string component = $"{typeof(KingOfTheHillMode).FullName}, {typeof(KingOfTheHillMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -182,10 +165,7 @@ namespace CarParty.EditorTools
                       $"{flames.Length} candles, {balloons.Length} balloons, cherry path {cherryPath.Length} points.");
         }
 
-        /// <summary>
-        /// For the integrator: the cake's scene in the build list and in King of the Hill's map list (added to what is
-        /// there, nothing taken out).
-        /// </summary>
+        /// <summary>Puts the cake scene in the build list and King of the Hill's map list, keeping what is there.</summary>
         public static void RegisterHillCakeMap()
         {
             string path = $"{MapsFolder}/{HillCakeScene}.unity";
@@ -213,7 +193,7 @@ namespace CarParty.EditorTools
             EditorSceneManager.SaveScene(playground);
         }
 
-        // The palette lit by itself (a plain lit material: the palette's own shader has one emission colour, not a map).
+        // plain lit material: the palette's own shader has one emission colour, not a map
         static Material HillCakeGlow(string name, float strength)
         {
             string matPath = $"{Root}/Art/Arenas/Palette_Glow_{name}.mat";

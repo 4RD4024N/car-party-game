@@ -9,7 +9,6 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Rebuilds floor paint from the original imported mesh, preserving its lettering and layout.</summary>
     public static class ParkingDecalBuilder
     {
         const string Art = "Assets/_Game/Art/Parking";
@@ -52,7 +51,7 @@ namespace CarParty.EditorTools
             for (int i = 0; i < indices.Length; i += 3)
             {
                 Vector3 a = vertices[indices[i]], b = vertices[indices[i + 1]], c = vertices[indices[i + 2]];
-                // Only paint on the main level. Preserve wall text, overhead signs and exterior markings.
+                // main level only, keep wall text, signs and exterior markings
                 if (!OnFloor(a) || !OnFloor(b) || !OnFloor(c))
                 { remaining.Add(indices[i]); remaining.Add(indices[i + 1]); remaining.Add(indices[i + 2]); continue; }
                 removed++;
@@ -82,7 +81,7 @@ namespace CarParty.EditorTools
                 string stem = "Paint_" + entry.Key.x + "_" + entry.Key.y;
                 string texturePath = Output + "/" + stem + ".png";
                 var pixels = new Color32[Resolution * Resolution];
-                // Transparent pixels retain the paint RGB to prevent dark filtered borders.
+                // transparent pixels keep paint RGB to avoid dark filtered borders
                 for (int p = 0; p < pixels.Length; p++) pixels[p] = new Color32(230, 226, 209, 0);
                 foreach (var tri in entry.Value) Rasterize(tri, entry.Key, pixels);
                 var texture = new Texture2D(Resolution, Resolution, TextureFormat.RGBA32, false);
@@ -108,7 +107,7 @@ namespace CarParty.EditorTools
                 go.transform.localRotation = Quaternion.Euler(90, 0, 0);
                 var projector = go.AddComponent<DecalProjector>();
                 projector.material = material; projector.pivot = Vector3.zero;
-                // A shallow volume crosses the floor, without reaching vehicle bodies or signs.
+                // shallow volume: reaches neither vehicle bodies nor signs
                 projector.size = new Vector3(Tile, Tile, .04f);
                 projector.drawDistance = 180; projector.fadeScale = .9f;
             }
@@ -123,7 +122,6 @@ namespace CarParty.EditorTools
                 EditorUtility.SetDirty(retained); Undo.RecordObject(retainedInfo.filter, "Replace raised floor paint");
                 retainedInfo.filter.sharedMesh = retained;
             }
-            // Keep the concrete's existing triplanar texture, lighting and surface relief.
             Undo.RecordObject(floor.sharedMaterial, "Enable floor decals"); floor.sharedMaterial.shader = floorShader;
             EditorUtility.SetDirty(floor.sharedMaterial);
             EditorSceneManager.MarkSceneDirty(root.scene); AssetDatabase.SaveAssets();
@@ -174,8 +172,8 @@ namespace CarParty.EditorTools
                 AssetDatabase.AddObjectToAsset(feature, renderer); renderer.rendererFeatures.Add(feature);
             }
             var so = new SerializedObject(feature);
-            so.FindProperty("m_Settings.technique").enumValueIndex = 1; // DBuffer, including forward-only custom floors.
-            so.FindProperty("m_Settings.dBufferSettings.surfaceData").enumValueIndex = 0; // Albedo only; retain concrete normal/roughness.
+            so.FindProperty("m_Settings.technique").enumValueIndex = 1; // DBuffer, covers forward-only custom floors
+            so.FindProperty("m_Settings.dBufferSettings.surfaceData").enumValueIndex = 0; // albedo only, keep concrete normal/roughness
             so.FindProperty("m_Settings.maxDrawDistance").floatValue = 180;
             so.ApplyModifiedPropertiesWithoutUndo(); feature.SetActive(true); feature.Create();
             EditorUtility.SetDirty(feature); EditorUtility.SetDirty(renderer); renderer.SetDirty();

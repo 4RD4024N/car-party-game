@@ -6,18 +6,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The opera house's moving parts on every machine, read only from the replicated cells: the follow spots and the
-    /// chandelier. The host marks a trapdoor cell or the chandelier's patch by a label on a warning cell
-    /// (<see cref="SpleefMode.OperaTrapLabel"/>, <see cref="SpleefMode.OperaFallLabel"/>,
-    /// <see cref="SpleefMode.OperaFallCentreLabel"/>); the cell's own deadline is when it goes. Nothing here has a collider.
-    /// <list type="bullet">
-    /// <item>Idle, one spot wanders over the stage. When cells are marked, the spots swing onto them and redden until they drop.</item>
-    /// <item>The chandelier sways over the stage. When a patch is marked it is hauled over the patch, its shadow gathering
-    /// on the floor, then its chain is cut: it hits as the cells go, carries on through the hole and lies wrecked in the stalls.
-    /// The next round's fresh cells bring it back.</item>
-    /// </list>
-    /// </summary>
+    /// <summary>Opera house moving parts (follow spots, chandelier), read only from replicated cells; the host marks trapdoor and chandelier cells by label, the cell's deadline is when it goes. No colliders</summary>
     public sealed class SpleefOperaRig : MonoBehaviour
     {
         const int Beams = 3;
@@ -69,19 +58,9 @@ namespace CarParty.Modes
         readonly System.Collections.Generic.List<Material> materials = new();
         float burstAge = float.PositiveInfinity;
 
-        /// <summary>Seconds until the chandelier hits, while it is coming; 0 otherwise. For the screen's warning.</summary>
+        /// <summary>Seconds until the chandelier hits while it is coming, else 0</summary>
         public float ChandelierLeft { get; private set; }
 
-        /// <param name="owner">The mode whose floor this is.</param>
-        /// <param name="floorCentre">The floor's middle, its top.</param>
-        /// <param name="cellSize">One cell's width.</param>
-        /// <param name="ceilingY">The ceiling, from the floor.</param>
-        /// <param name="hangY">The chandelier's middle while it hangs, from the floor.</param>
-        /// <param name="pitY">The stalls' floor, from the floor (negative).</param>
-        /// <param name="halfWidth">The floor's half width.</param>
-        /// <param name="frontZ">The stage's front edge (local z from the floor's middle).</param>
-        /// <param name="homeOffset">Where the chandelier hangs (local x, z from the floor's middle; y ignored).</param>
-        /// <param name="lamps">The follow spots, world positions.</param>
         public void Build(SpleefMode owner, Vector3 floorCentre, float cellSize, float ceilingY, float hangY, float pitY, float halfWidth,
             float frontZ, Vector3 homeOffset, Vector3[] lamps)
         {
@@ -102,8 +81,6 @@ namespace CarParty.Modes
             beams[0].aim = IdleAim(0f);
             BuildShards();
         }
-
-        // ================= Parts =================
 
         void BuildChandelier()
         {
@@ -205,7 +182,7 @@ namespace CarParty.Modes
             foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        // A cone, its point at the origin, opening along +z to radius 1 at z = 1; seen from inside and out, no end.
+        // cone, point at the origin, opening along +z to radius 1 at z = 1; seen inside and out, no end
         static Mesh ConeMesh(int sides)
         {
             var verts = new Vector3[sides + 1];
@@ -228,8 +205,6 @@ namespace CarParty.Modes
             mesh.RecalculateBounds();
             return mesh;
         }
-
-        // ================= Every frame =================
 
         void Update()
         {
@@ -257,8 +232,6 @@ namespace CarParty.Modes
             DrawShards();
         }
 
-        // ---------------- The spots ----------------
-
         Vector3 IdleAim(float t) => floor + new Vector3(Mathf.Sin(t * 0.21f) * stageHalf * 0.75f, 0f,
             stageFront + (stageHalf - stageFront) * (0.5f + 0.4f * Mathf.Sin(t * 0.34f + 1f)));
 
@@ -279,7 +252,7 @@ namespace CarParty.Modes
                 {
                     target = CellTop(marked[i]);
                     progress = 1f - Mathf.Clamp01((float)(net.CellDeadline(marked[i]) - now) / SpleefMode.OperaTrapWarning);
-                    if (!b.on) b.aim = beams[0].aim; // the others split off the wandering beam
+                    if (!b.on) b.aim = beams[0].aim;
                 }
                 else if (i == 0 && found == 0)
                 {
@@ -328,12 +301,10 @@ namespace CarParty.Modes
 
         Vector3 CellTop(int index) => mode.CellCenter(index);
 
-        // ---------------- The chandelier ----------------
-
         void DrawChandelier(PartyModeNet net, int centre, double now)
         {
             ChandelierLeft = 0f;
-            if (!net && fall != Fall.Hanging) Restore(); // the map is showing outside a round: no clock to fall by
+            if (!net && fall != Fall.Hanging) Restore();  // no clock to fall by outside a round
             switch (fall)
             {
                 case Fall.Hanging:
@@ -345,7 +316,6 @@ namespace CarParty.Modes
                     break;
                 case Fall.Wrecked:
                     DrawWreck();
-                    // A new round has fresh cells: the cell it took stands again.
                     if (net && fallCell >= 0 && PartyModeNet.StateOf(net.Cell(fallCell)) == PartyModeNet.Solid) Restore();
                     break;
             }
@@ -388,7 +358,6 @@ namespace CarParty.Modes
             Vector3 route = over - home;
             Vector3 at = home + route * eased;
             float yaw = Time.time * 5f;
-            // Swings back as it is hauled, forward as it stops.
             float swing = Mathf.Sin(haul * Mathf.PI * 2f) * Mathf.Min(16f, route.magnitude * 0.5f);
             Vector3 axis = route.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, route.normalized) : Vector3.right;
             var tilt = Quaternion.AngleAxis(swing, axis);
@@ -398,7 +367,6 @@ namespace CarParty.Modes
             {
                 at.y -= 0.5f * Gravity * sinceCut * sinceCut;
                 tilt = Quaternion.AngleAxis(sinceCut * 10f, axis);
-                // The cut chain runs back up.
                 SetChain(new Vector3(at.x, Mathf.Min(floor.y + ceiling - 0.5f, home.y + ChandelierHalfHeight + sinceCut * 30f), at.z), floor.y + ceiling);
             }
             else

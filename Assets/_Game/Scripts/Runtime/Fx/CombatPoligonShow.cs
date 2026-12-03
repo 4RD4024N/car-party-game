@@ -4,10 +4,8 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// SAVAŞ YARIŞI's "Askeri Poligon": what moves on the proving ground, none of it touching a car (nothing here has a
-    /// collider): the target dummies sliding across the start straight on their rails and dropping flat at each end of a
-    /// run, the radar, the amber beacons on the hangar, the range's flags, the patrol helicopter, the hangar's one bad lamp and
-    /// the mast's red light. All on the shared clock (<see cref="PortClock"/>), so every machine sees the same.
+    /// "Askeri Poligon" of the combat race: what moves on the proving ground (target dummies, radar, beacons, flags, helicopter, a bad lamp).
+    /// No colliders; all on the shared <see cref="PortClock"/> so every machine sees the same.
     /// </summary>
     public class CombatPoligonShow : MonoBehaviour
     {
@@ -43,7 +41,6 @@ namespace CarParty.Fx
         float lampIntensity;
 
 #if UNITY_EDITOR
-        /// <summary>Editor (the map's builder): what it moves.</summary>
         public void Setup(Dummy[] dummies, Transform radar, Transform[] beacons, Transform[] flags, Transform heli, Transform heliRotor,
             Vector3 heliCentre, float heliRadius, Light[] hangarLamps, Renderer mastLight)
         {
@@ -80,13 +77,11 @@ namespace CarParty.Fx
             if (radar) radar.rotation = Quaternion.AngleAxis(t * 48f, Vector3.up) * radarRest;
             for (int i = 0; i < beacons.Length; i++)
                 if (beacons[i]) beacons[i].rotation = Quaternion.AngleAxis(t * 210f + i * 90f, Vector3.up) * beaconRest[i];
-            // The range's flags in the steppe's gusts.
             for (int i = 0; i < flags.Length; i++)
                 if (flags[i]) flags[i].rotation = Quaternion.AngleAxis(Mathf.Sin(t * 2.3f + i * 1.7f) * 10f + Mathf.Sin(t * 5.1f + i) * 5f, Vector3.up) * flagRest[i];
 
             MoveHeli(t);
 
-            // Every lamp steady but one, which stutters.
             for (int i = 0; i < hangarLamps.Length; i++)
             {
                 if (!hangarLamps[i]) continue;
@@ -123,7 +118,6 @@ namespace CarParty.Fx
             d.board.rotation = Quaternion.AngleAxis(down * FlatAngle, rail.sqrMagnitude > 0.01f ? rail.normalized : Vector3.forward) * d.boardRest;
         }
 
-        // A wide slow round over the range, leaning into it, rising and sinking a little.
         void MoveHeli(float t)
         {
             if (!heli) return;

@@ -8,12 +8,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Game.EditorTools
 {
-    /// <summary>
-    /// Brings one of the game's modelled race tracks into the generator: reads its centre line from the scene's
-    /// RaceTrackSet (world space, in driving order, already fitted to the model when the scene was built), starts it at the
-    /// start gate, fits control points to it and makes a definition and a generator from them, at the same place in the world.
-    /// The scene file is read as text, not opened, so nothing open in the editor is touched.
-    /// </summary>
+    /// <summary>Imports a modelled race track as a generator + definition; reads the scene file as text, never opens it.</summary>
     public class RaceTrackImporter : EditorWindow
     {
         const string MapsFolder = "Assets/_Game/Scenes/Maps";
@@ -23,7 +18,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         int chosen;
         float tolerance = 1f;
         float maxSpacing = 60f;
-        float halfWidth; // 0: from the scene's gates
+        float halfWidth;
 
         [MenuItem("Car Party/Track Generator/Import Race Track...")]
         static void Open() => GetWindow<RaceTrackImporter>(true, "Import Race Track").Find();
@@ -100,10 +95,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         static readonly Regex WidthBlock = new(@"\n(\s*)gateHalfWidths:\s*\n((?:\1- [-\d.eE+]+\s*\n)+)");
         static readonly Regex NameLine = new(@"\n\s*- name: (.+)\n\s*gates:");
 
-        /// <summary>
-        /// The scene's first track: its centre line started at the start gate, a road half-width from its gates (their pillars
-        /// stand just past the road's edge: the median, less a margin), and its name.
-        /// </summary>
+        /// <summary>First track of the scene: centre line from the start gate, half-width from the gates (pillars stand just past the edge), name.</summary>
         public static bool Read(string scenePath, out List<Vector3> line, out float halfWidth, out string name)
         {
             line = new List<Vector3>();

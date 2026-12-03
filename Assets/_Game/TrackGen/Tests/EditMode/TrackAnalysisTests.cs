@@ -4,10 +4,8 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Tests
 {
-    /// <summary>Checks for the track analysis: curvature smoothing, corners, racing line, speed profile, crossings.</summary>
     public class TrackAnalysisTests
     {
-        /// <summary>Draws a centre line like a turtle: straights and arcs, a point every few metres.</summary>
         class Turtle
         {
             public readonly List<Vector3> points = new();
@@ -43,7 +41,6 @@ namespace CarParty.TrackGen.Tests
                 for (int i = 0; i < steps; i++)
                 {
                     float turn = degrees / steps;
-                    // Chord of the small arc, along the mid heading.
                     float chord = 2f * radius * Mathf.Sin(Mathf.Abs(turn) * 0.5f * Mathf.Deg2Rad);
                     heading += turn * 0.5f;
                     position += Forward * chord;
@@ -53,7 +50,6 @@ namespace CarParty.TrackGen.Tests
                 return this;
             }
 
-            /// <summary>For a closed loop: drop the last point when it lands back on the first.</summary>
             public List<Vector3> Closed()
             {
                 if (points.Count > 1 && Vector3.Distance(points[0], points[^1]) < 1f) points.RemoveAt(points.Count - 1);
@@ -86,8 +82,6 @@ namespace CarParty.TrackGen.Tests
                 .Straight(side).Arc(radius, -90f)
                 .Closed();
 
-        // ================= Curvature =================
-
         [Test]
         public void Smoothing_KeepsTheTotalTurnOfALap()
         {
@@ -101,8 +95,6 @@ namespace CarParty.TrackGen.Tests
             Assert.That(raw, Is.EqualTo(-2f * Mathf.PI).Within(0.03f));
             Assert.That(smooth, Is.EqualTo(raw).Within(0.03f));
         }
-
-        // ================= Corners =================
 
         [Test]
         public void Corners_RoundedSquareHasFourLeftNinetyDegreeCornersInOrder()
@@ -164,8 +156,6 @@ namespace CarParty.TrackGen.Tests
             Assert.That(analysis.corners, Is.Empty);
         }
 
-        // ================= Speed =================
-
         [Test]
         public void Speed_OnACircleIsTheGripLimit()
         {
@@ -182,11 +172,11 @@ namespace CarParty.TrackGen.Tests
         [Test]
         public void Speed_BankingHelpsOnlyWhenItLeansIntoTheBend()
         {
-            var points = new Turtle().Arc(80f, -360f).Closed(); // left-hand circle
+            var points = new Turtle().Arc(80f, -360f).Closed();
             var settings = Analysis();
             settings.racingLineEdgeMargin = 6f;
             float flat = Run(points, true, 6f, settings).analysis.speed[0];
-            float into = Run(points, true, 6f, settings, bank: -10f).analysis.speed[0];   // left edge lower
+            float into = Run(points, true, 6f, settings, bank: -10f).analysis.speed[0];
             float away = Run(points, true, 6f, settings, bank: 10f).analysis.speed[0];
             Assert.That(into, Is.GreaterThan(flat * 1.03f));
             Assert.That(away, Is.LessThan(flat * 0.97f));
@@ -221,18 +211,14 @@ namespace CarParty.TrackGen.Tests
                 var corner = analysis.corners[zone.corner];
                 // It ends around the corner's entry or apex, not halfway down the next straight.
                 Assert.That(line.Forward(zone.to, corner.apex), Is.LessThan(60f).Or.GreaterThan(line.length - 60f));
-                // Its length matches v0² - v1² = 2·b·d.
                 float expected = (zone.startSpeed * zone.startSpeed - zone.endSpeed * zone.endSpeed) / (2f * Analysis().braking);
                 Assert.That(zone.length, Is.EqualTo(expected).Within(expected * 0.15f + 3f));
             }
         }
 
-        // ================= Racing line =================
-
         [Test]
         public void RacingLine_GoesOutsideInsideOutside()
         {
-            // A left-hand 90° corner between long straights, 14 m road.
             var points = new Turtle().Straight(250f).Arc(40f, -90f).Straight(250f).points;
             var settings = Analysis();
             var (samples, line, analysis, _) = Run(points, false, 7f, settings);
@@ -278,8 +264,6 @@ namespace CarParty.TrackGen.Tests
             Assert.That(normal.lapTime, Is.LessThan(centre.lapTime * 0.98f));
         }
 
-        // ================= Crossings =================
-
         static List<Vector3> FigureEight(float size, float height)
         {
             // Lemniscate of Gerono; the two passes of the middle are at t = 0 and t = π, where y = ±height.
@@ -319,8 +303,6 @@ namespace CarParty.TrackGen.Tests
             Assert.That(analysis.crossings, Is.Empty);
             Assert.That(issues, Is.Empty);
         }
-
-        // ================= Whole =================
 
         [Test]
         public void Analysis_IsDeterministic()

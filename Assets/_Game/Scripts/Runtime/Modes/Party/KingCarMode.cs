@@ -8,18 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The king's car: two teams, Kırmızı and Mavi (sizes set in the room, <see cref="MatchRules.KingRed"/>), each with a
-    /// king - one of its cars, crowned, a different one every round. Any car touching the other team's king catches it
-    /// and wins the round for its team; the rest of each team guards its own king and hunts the other. Each king starts in
-    /// its castle at one end of a courtyard (four of them, see KingCarMode.Arenas.cs). When the time runs out with both kings free, nobody
-    /// scores. A king handles better than the rest (more grip, a sharper turn) to dodge with; a king who leaves hands
-    /// the crown to a team-mate, and only a team with nobody left loses that way. Everyone's line tells how far off the
-    /// other king is (the king's also the nearest enemy).
-    /// <para>
-    /// Teams and kings are badges, which every machine sees: the crowns over the kings are each machine's own.
-    /// </para>
-    /// </summary>
+    /// <summary>The king's car: Kırmızı vs Mavi, one crowned king per team each round; touching the other team's king wins the round (courtyards in KingCarMode.Arenas.cs).</summary>
     public partial class KingCarMode : GameMode
     {
         public const string RedBadge = "KIRMIZI", BlueBadge = "MAVİ", KingSuffix = " KRAL";
@@ -37,15 +26,13 @@ namespace CarParty.Modes
 
         Transform root;
 
-        // Host
         readonly HashSet<NetworkPlayer> red = new();
         NetworkPlayer redKing, blueKing;
-        NetworkPlayer catcher; // who caught the other king this round, for the match's titles
+        NetworkPlayer catcher;
         int roundNumber;
         int winner; // 0 none yet, 1 Kırmızı, 2 Mavi
         bool playing, bothKings;
 
-        // Every machine: the crowns.
         readonly Dictionary<NetworkPlayer, GameObject> crowns = new();
 
         public override string DisplayName => Loc.T("mode.king.name");
@@ -69,12 +56,9 @@ namespace CarParty.Modes
             navigation = null;
         }
 
-        // ================= Bot roads =================
-
         BotNavGraph navigation;
 
-        // Points in each castle, through its gate, round its outside and over the field (each courtyard's own: the wadi
-        // and Atlantis, with roads below the field's height, a whole graph each). Built once the courtyard stands.
+        // castle points through the gate and round the outside; the wadi and Atlantis have graphs of their own
         public override BotNavGraph Navigation
         {
             get
@@ -89,9 +73,9 @@ namespace CarParty.Modes
                 {
                     foreach (var (x, z) in new[]
                              {
-                                 (0f, 74f), (-12f, 70f), (12f, 70f), (-12f, 79f), (12f, 79f), // inside the castle
-                                 (0f, 66f), (0f, 56f), // the gate, in and out
-                                 (-30f, 56f), (30f, 56f), (-40f, 74f), (40f, 74f), (-50f, 45f), (50f, 45f), // round its outside
+                                 (0f, 74f), (-12f, 70f), (12f, 70f), (-12f, 79f), (12f, 79f),
+                                 (0f, 66f), (0f, 56f),
+                                 (-30f, 56f), (30f, 56f), (-40f, 74f), (40f, 74f), (-50f, 45f), (50f, 45f),
                              })
                         points.Add(At(x, s * z, 0.5f));
                     foreach (var (x, z) in ArenaHalfPoints()) points.Add(At(x, s * z, 0.5f));
@@ -100,18 +84,13 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Roles =================
-
         public static bool IsRed(NetworkPlayer p) => p && p.Badge.StartsWith(RedBadge);
         public static bool IsBlue(NetworkPlayer p) => p && p.Badge.StartsWith(BlueBadge);
         public static bool IsKing(NetworkPlayer p) => p && p.Badge.EndsWith(KingSuffix);
         static bool SameTeam(NetworkPlayer a, NetworkPlayer b) => (IsRed(a) && IsRed(b)) || (IsBlue(a) && IsBlue(b));
 
-        // ================= The courtyard (every machine) =================
-
         Vector3 At(float x, float z, float y = 0f) => center + new Vector3(x, y, z);
 
-        // Every machine: a crown over each king.
         void Update()
         {
             if (!root) return;
@@ -150,8 +129,6 @@ namespace CarParty.Modes
             foreach (var r in crown.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return crown;
         }
-
-        // ================= Round (host) =================
 
         public override void PrepareRound()
         {
@@ -215,7 +192,7 @@ namespace CarParty.Modes
             Touched(victim, by);
         }
 
-        // A touch between two cars of different teams: a king touched is caught (the faster of two kings is the catcher).
+        // touch between two cars of different teams: a king touched is caught (the faster king is the catcher)
         void Touched(NetworkPlayer a, NetworkPlayer b)
         {
             if (!a || !b || SameTeam(a, b) || winner != 0) return;
@@ -244,12 +221,11 @@ namespace CarParty.Modes
                 if (!p || !p.IsInWorld || p.TeleportPending) continue;
                 if (p.transform.position.y < center.y - 10f) PlaceAtSpawn(p);
             }
-            // A touch on a king, from the host's own view (the crash reports cover the hard hits).
+            // host's own view of a touch; crash reports cover the hard hits
             foreach (var king in new[] { redKing, blueKing })
             {
                 if (!king || !king.IsInWorld) continue;
                 if (!king.Car) continue;
-                // The king's whole body (roof and all), a little grown.
                 var (middle, extents, rotation) = king.Car.BodyBox(catchReach);
                 int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, rotation, ~0, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count; i++)
@@ -281,7 +257,7 @@ namespace CarParty.Modes
             if (player == blueKing) blueKing = NewKing(wasRed, player);
         }
 
-        // A king left: the crown goes to the team-mate nearest its castle (nobody left: null, and the team loses).
+        // king left: crown to the team-mate nearest its castle (null and the team loses if none)
         NetworkPlayer NewKing(bool isRed, NetworkPlayer gone)
         {
             if (Players == null || winner != 0) return null;
@@ -299,7 +275,6 @@ namespace CarParty.Modes
             playing = false;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
             var all = (Players ?? new List<NetworkPlayer>()).Where(p => p).ToList();
-            // A king who left with nobody to take the crown loses it for its team.
             if (winner == 0 && bothKings && TimeRemaining > 0f)
             {
                 if (!redKing && blueKing) winner = 2;
@@ -317,12 +292,8 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // ================= Bots =================
-
-        // A king runs from the enemies near it, where there is room and toward its guards, keeping to its own half. The
-        // rest share the work by the moment: every enemy that comes within reach of their king is met by the free
-        // team-mate nearest it (of two or more, one always keeps attacking), one of three or more waits by the king as
-        // its escort, and the others go for the enemy king.
+        // king flees near enemies toward its guards and keeps to its half; guards meet every enemy near their king,
+        // one always attacks, one of three or more escorts the king, the rest hunt the enemy king
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || winner != 0) return BotGoal.None;
@@ -348,13 +319,13 @@ namespace CarParty.Modes
                     free.Remove(guard);
                     if (guard == bot) return Guard(bot, king, threat);
                 }
-                // Nobody near yet: with three or more, the one nearest the king waits by it, on the field's side.
+                // nobody near: with three or more, the one nearest the king waits by it
                 if (guards == 0 && team.Count >= 3 && free.OrderBy(p => Flat(p.transform.position - king).sqrMagnitude).First() == bot)
                     return BotGoal.DriveTo(king + Flat(center - king).normalized * 9f, 0f);
             }
             if (enemyKing && enemyKing.IsInWorld)
             {
-                // From several sides, not in single file: spread out by slot while far, closing in together.
+                // spread out by slot while far, closing in together
                 Vector3 meet = Intercept(bot, enemyKing, 1.5f);
                 Vector3 to = Flat(meet - position);
                 if (to.magnitude > 25f)
@@ -364,10 +335,10 @@ namespace CarParty.Modes
             return BotGoal.None;
         }
 
-        // How near the king (m) an enemy is a threat to it, for the guards and the king itself.
+        // how near (m) an enemy is a threat to the king
         const float ThreatReach = 35f;
 
-        // A guard: in the threat's way, nearer the king than the threat; once it closes on the king, rammed off its line.
+        // guard stays between threat and king; once it closes on the king it is rammed off its line
         BotGoal Guard(NetworkPlayer bot, Vector3 king, NetworkPlayer threat)
         {
             float near = Flat(threat.transform.position - king).magnitude;
@@ -375,8 +346,8 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(Vector3.Lerp(king, threat.transform.position, 0.35f), 0f);
         }
 
-        // The best of twelve headings: away from the enemies near (the nearer, the more), with room to keep going, near a
-        // team-mate, not over into the enemy half. Nobody near: it sits where it is, in its castle.
+        // best of twelve headings: away from near enemies, with room, near a team-mate, not into the enemy half
+        // nobody near: it sits where it is, in its castle
         BotGoal KingRuns(NetworkPlayer bot, bool isRed, List<NetworkPlayer> enemies)
         {
             Vector3 position = bot.transform.position;
@@ -430,9 +401,7 @@ namespace CarParty.Modes
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        // ================= The HUD as data (every machine, replicated state only; task M-06) =================
-        // Teams and kings are the badges (IsRed, IsBlue, IsKing), the danger is how near an enemy is to a king: all of it
-        // every machine sees.
+        // HUD as data: replicated state only (task M-06)
 
         readonly RaceHudKit hud = new();
         bool hudWasKing;
@@ -470,7 +439,6 @@ namespace CarParty.Modes
             hudWasKing = king;
         }
 
-        // The tower: by team, the kings crowned.
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);
@@ -484,7 +452,6 @@ namespace CarParty.Modes
             return entry;
         }
 
-        // Up top: each king, free or in danger (an enemy within reach of a touch soon).
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
@@ -514,7 +481,6 @@ namespace CarParty.Modes
             if (enemyKing) into.Sub = new HudText("hud.king.enemyking", Mathf.Round(Flat(enemyKing.transform.position - local.transform.position).magnitude));
         }
 
-        // The other team's king to hunt; your own to guard (not for the king itself).
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (!local || !local.IsInWorld || HudTeam(local) < 0) return;
@@ -525,10 +491,8 @@ namespace CarParty.Modes
             if (ownKing && ownKing != local) into.Add(new HudArrow { Icon = HudIcon.Crown, Position = ownKing.transform.position, Team = team, Primary = false, OnScreen = false });
         }
 
-        // How near (m) an enemy must be for the king's own screen to shout at it.
         const float WarnReach = 15f;
 
-        // The king, with an enemy about to reach it: a warning to run.
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             if (!local || !IsKing(local) || !local.IsInWorld) return default;

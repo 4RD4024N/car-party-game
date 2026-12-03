@@ -1,6 +1,5 @@
 
-# zfix2.py - z-fighting fix WITHOUT re-triangulation.
-# allowed edits: (1) move a whole welded island by a vector, (2) delete a fully hidden polygon if boundary-edge count does not grow.
+# z-fighting fix without re-triangulation: move a whole welded island, or delete a fully hidden polygon if boundary-edge count does not grow
 # usage: blender --background <backup.blend> --python zfix2.py -- <out.blend> <report.json> [mode=world|car] [rounds]
 import bpy, bmesh, sys, os, json, math, time
 import numpy as np
@@ -26,7 +25,7 @@ def grp(name):
 MOVABLE = {"DECO", "SOLID", "OTHER"}
 
 def setup(objs):
-    """static welded ids + island ids per object (vertex indices stay stable: vertices are never removed during the rounds)"""
+    """welded ids + island ids per object (vertex indices stay stable, none removed during the rounds)"""
     S = {}
     for o in objs:
         me = o.data
@@ -171,7 +170,6 @@ def run(rounds=4):
             if gap < 1e-4:
                 cover.setdefault(up, []).append((lo, area, gap))
         dele = {n: set() for n in names}
-        # deletions
         cand = []
         for lo, lst in cover.items():
             n = names[lo[0]]
@@ -187,7 +185,6 @@ def run(rounds=4):
                 continue
             vs = pv[ln][lo[1]]
             if lo[1] in dele[ln]: continue
-            # delta
             e = ec[ln]; delta = 0; seen = set(); keys = []
             for i in range(len(vs)):
                 a, b = vs[i], vs[(i + 1) % len(vs)]
@@ -202,7 +199,6 @@ def run(rounds=4):
                 for k in keys:
                     e[k] -= 1
                 dele[ln].add(lo[1])
-        # moves
         shift = {}
         def addshift(n, p, vec):
             key = (n, int(S[n]["isl"][o_vert(n, p)]))
@@ -233,7 +229,6 @@ def run(rounds=4):
                 addshift(ln, lo[1], -d * amt)
             else:
                 remaining += 1
-        # apply moves
         tot_moved = 0
         for (n, isl), vec in shift.items():
             o = byname[n]; me = o.data
@@ -260,7 +255,6 @@ def run(rounds=4):
         print("ZFIX2 round", json.dumps(log[-1]), flush=True)
         if nd == 0 and tot_moved == 0:
             break
-    # cleanup loose geometry
     for o in objs:
         bm = bmesh.new(); bm.from_mesh(o.data)
         bmesh.ops.delete(bm, geom=[e for e in bm.edges if not e.link_faces], context="EDGES")

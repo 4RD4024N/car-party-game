@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>
-    /// Distance bookkeeping over the samples, the same for open and closed tracks: the road from a sample to the next, and
-    /// forward distance between any two (round the seam on a closed lap).
-    /// </summary>
+    /// <summary>Distance bookkeeping over the samples, same for open and closed tracks.</summary>
     public readonly struct TrackLine
     {
         public readonly TrackSample[] samples;
@@ -21,14 +18,12 @@ namespace CarParty.TrackGen
 
         public int Count => samples.Length;
 
-        /// <summary>Index <paramref name="i"/> wrapped on a closed lap, clamped on an open line.</summary>
         public int Wrap(int i)
         {
             int n = samples.Length;
             return closed ? ((i % n) + n) % n : Mathf.Clamp(i, 0, n - 1);
         }
 
-        /// <summary>Road from sample i to the next (0 after the last of an open line).</summary>
         public float Gap(int i)
         {
             int n = samples.Length;
@@ -36,24 +31,19 @@ namespace CarParty.TrackGen
             return closed ? length - samples[n - 1].distance + samples[0].distance : 0f;
         }
 
-        /// <summary>Forward distance from sample a to sample b (round the seam if b is behind a on a closed lap).</summary>
         public float Forward(int a, int b)
         {
             float d = samples[b].distance - samples[a].distance;
             return d < 0f && closed ? d + length : d;
         }
 
-        /// <summary>Shortest distance along the road between two samples, either way round on a closed lap.</summary>
         public float Separation(int a, int b)
         {
             float d = Mathf.Abs(samples[b].distance - samples[a].distance);
             return closed ? Mathf.Min(d, length - d) : d;
         }
 
-        /// <summary>
-        /// Gaussian average of a per-sample value over distance (sigma = window / 2), weighted by each sample's share of road
-        /// so the denser samples in bends do not outvote the straights.
-        /// </summary>
+        /// <summary>Gaussian average over distance (sigma = window / 2), weighted by road share so dense bend samples don't outvote straights.</summary>
         public float[] Smooth(float[] values, float window)
         {
             int n = values.Length;
@@ -67,7 +57,6 @@ namespace CarParty.TrackGen
             float reach = sigma * 2.5f;
             float inv2s2 = 1f / (2f * sigma * sigma);
 
-            // Each sample's share of road: half the gap on either side.
             var share = new float[n];
             for (int j = 0; j < n; j++)
                 share[j] = Mathf.Max(1e-3f, 0.5f * (Gap(j) + (closed || j > 0 ? Gap(Wrap(j - 1)) : 0f)));
@@ -76,7 +65,7 @@ namespace CarParty.TrackGen
             {
                 float sum = values[i] * share[i], weight = share[i];
                 float d = 0f;
-                for (int k = 1; k <= n / 2; k++) // ahead
+                for (int k = 1; k <= n / 2; k++)
                 {
                     int j = i + k;
                     if (!closed && j >= n) break;
@@ -87,7 +76,7 @@ namespace CarParty.TrackGen
                     weight += w;
                 }
                 d = 0f;
-                for (int k = 1; k <= (n - 1) / 2; k++) // behind
+                for (int k = 1; k <= (n - 1) / 2; k++)
                 {
                     int j = i - k;
                     if (!closed && j < 0) break;

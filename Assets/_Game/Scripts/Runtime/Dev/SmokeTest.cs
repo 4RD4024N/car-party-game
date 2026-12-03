@@ -10,11 +10,8 @@ using UnityEngine;
 namespace CarParty.Dev
 {
     /// <summary>
-    /// Two-process multiplayer smoke test over the local transport, for builds launched with
-    /// <c>-smoketest host</c> or <c>-smoketest client</c> (add <c>-nosteam</c>). Both sides drive, ready up and
-    /// start a match; checks are logged as "[Smoke] PASS/FAIL ..." and the process quits with exit code 0/1.
-    /// With <c>-smokemode football</c> the match is football and the client kicks the ball instead of the sumo crash.
-    /// Does nothing without the flag.
+    /// Two-process multiplayer smoke test over the local transport (<c>-smoketest host|client</c>, add <c>-nosteam</c>); logs "[Smoke] PASS/FAIL ..." and exits 0/1.
+    /// <c>-smokemode football</c> plays football and the client kicks the ball. Does nothing without the flag.
     /// </summary>
     [DefaultExecutionOrder(100)] // after NetworkPlayer, so the scripted input wins
     public class SmokeTest : MonoBehaviour
@@ -46,7 +43,7 @@ namespace CarParty.Dev
             if (role == "host") SessionManager.Instance.HostLocal();
             else
             {
-                yield return new WaitForSeconds(3f); // let the host open the port
+                yield return new WaitForSeconds(3f);
                 SessionManager.Instance.JoinLocal("127.0.0.1");
             }
 
@@ -57,7 +54,6 @@ namespace CarParty.Dev
             Check(me.Car.Simulate, "own car is simulated locally");
             Check(!other.Car.Simulate && other.Car.Body.isKinematic, "remote car is a kinematic proxy");
 
-            // Drive: own car must respond immediately, the other one must be seen moving.
             yield return new WaitForSeconds(1f);
             Vector3 myStart = me.transform.position, otherStart = other.transform.position;
             throttle = 1f;
@@ -71,14 +67,12 @@ namespace CarParty.Dev
                 $"remote car seen moving ({Vector3.Distance(other.transform.position, otherStart):0.0} m)");
             Check(other.Car.Velocity.magnitude < 30f, "proxy velocity estimate is sane");
 
-            // The client picks another car and paint in the room; everyone must see it.
             if (role == "client") me.ChangeLook(3, 5);
             var lookOf = role == "client" ? me : other;
             yield return Wait(() => lookOf.CarModel == 3 && lookOf.ColorChoice == 5, 5f, "look change");
             var body = lookOf.GetComponent<CarParty.Cars.CarVisuals>();
             Check(body.Model == 3 && body.Color == NetworkPlayer.SlotColors[5], "client's new car and paint shown");
 
-            // Ready up; the host starts and both cars must be teleported to the arena by their owners.
             me.ToggleReady();
             var gm = GameManager.Instance;
             if (role == "host" && football) gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is FootballMode));
@@ -110,7 +104,6 @@ namespace CarParty.Dev
                 yield break;
             }
 
-            // Both cars face the arena centre: drive in and collide. Each owner must feel the hit.
             float strongestHit = 0f;
             me.Car.Bumped += (by, impact) => strongestHit = Mathf.Max(strongestHit, impact);
             throttle = 1f;

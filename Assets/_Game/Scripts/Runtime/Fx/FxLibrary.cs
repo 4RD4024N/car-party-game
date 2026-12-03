@@ -18,24 +18,19 @@ namespace CarParty.Fx
         Flare,
         /// <summary>A shockwave ring laid flat on the ground (additive).</summary>
         Ring,
-        /// <summary>Bits of wreck flung out (lit, opaque, white: the particle's colour paints it; drawn as a few
-        /// irregular chunks, shards and bent scraps).</summary>
+        /// <summary>Bits of wreck flung out (lit, opaque, white: colour paints it): chunks, shards, bent scraps.</summary>
         Debris,
-        /// <summary>Drops of paint (lit, opaque, white: the particle's colour paints it; drawn as small spheres).</summary>
+        /// <summary>Drops of paint (lit, opaque, white: colour paints it), small spheres.</summary>
         Blob,
         /// <summary>A beam of light along a line (additive; for LineRenderers: V across it).</summary>
         Beam,
     }
 
-    /// <summary>
-    /// The game's particle materials: flipbooks rendered in Blender (Tools/fx/render_fx.py) into Art/Fx/Textures and
-    /// made into materials by the editor (FxLibraryBuilder) into Resources/FxLibrary. <see cref="Dress"/> puts one on
-    /// a particle system with its flipbook set up; without a library (not built yet) callers keep their old looks.
-    /// </summary>
+    /// <summary>Particle materials: flipbooks rendered in Blender (Tools/fx/render_fx.py), built into Resources/FxLibrary by FxLibraryBuilder.</summary>
     [CreateAssetMenu(menuName = "Car Party/Fx Library")]
     public class FxLibrary : ScriptableObject
     {
-        /// <summary>Raised when the builder's output changes, so an older library is built again.</summary>
+        /// <summary>Raised when the builder's output changes, so an older library is rebuilt.</summary>
         public const int CurrentVersion = 5;
 
         [SerializeField] int version;
@@ -58,7 +53,7 @@ namespace CarParty.Fx
         static FxLibrary instance;
         static bool looked;
 
-        /// <summary>The library (Resources/FxLibrary), or null while none has been built.</summary>
+        /// <summary>The library, or null while none has been built.</summary>
         public static FxLibrary Instance
         {
             get
@@ -80,7 +75,7 @@ namespace CarParty.Fx
         }
 
 #if UNITY_EDITOR
-        /// <summary>The builder's way in.</summary>
+        /// <summary>Builder entry point.</summary>
         public void Set(Material smoke, Material explosion, Material fire, Material spark, Material flare, Material ring,
             Material debris, Material tread, Mesh debrisMesh, Material blob, Material beam, Mesh blobMesh)
         {
@@ -122,7 +117,7 @@ namespace CarParty.Fx
             _ => null,
         };
 
-        /// <summary>The flipbook's tiles (columns, rows), (1, 1) for a single sprite.</summary>
+        /// <summary>Flipbook tiles (columns, rows); (1, 1) for a single sprite.</summary>
         public static Vector2Int Tiles(FxKind kind) => kind switch
         {
             FxKind.Smoke => new Vector2Int(4, 4),
@@ -137,12 +132,7 @@ namespace CarParty.Fx
             ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend,
         };
 
-        /// <summary>
-        /// Puts the library's <paramref name="kind"/> on <paramref name="system"/>: the material, the flipbook played
-        /// once over each particle's life (from a random frame in the first <paramref name="randomStart"/> of it), the
-        /// streams its frame blending reads, and for stretched sparks or debris the render mode. False (nothing done)
-        /// without a library.
-        /// </summary>
+        /// <summary>Puts the library's kind on a particle system (material, flipbook, frame-blend streams, render mode); false without a library.</summary>
         public static bool Dress(ParticleSystem system, FxKind kind, float randomStart = 0f)
         {
             var library = Instance;

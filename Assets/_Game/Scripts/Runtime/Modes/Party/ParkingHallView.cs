@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Authored mall parking geometry, deterministic target order and occupancy lamps.</summary>
+    /// <summary>Mall parking geometry, target order and occupancy lamps</summary>
     public sealed class ParkingHallView : MonoBehaviour
     {
         [Serializable] public struct Bay
@@ -38,7 +38,7 @@ namespace CarParty.Modes
             LabelSigns();
         }
 
-        // The entrance sign was baked in one language: it follows the language picked in the settings instead.
+        // entrance sign was baked in one language; follow the settings language
         void LabelSigns()
         {
             foreach (var text in GetComponentsInChildren<TextMesh>(true))
@@ -50,10 +50,8 @@ namespace CarParty.Modes
             }
         }
 
-        // The hall's ceiling is a look only (its meshes have no collider but for a few thin triangles a fast car passes
-        // through): a car thrown up in a crash left the building for the sky. An invisible slab over the whole floor
-        // (x -22.5..67.5, z -69..23, the floor's own extent) just above the lowest things hanging from the ceiling (the
-        // light diffusers and service pipes, from 5.25 m): 2 m thick, so even a fast car does not tunnel through it.
+        // ceiling meshes have no collider (bar a few thin triangles), so thrown cars left the building:
+        // invisible slab over the floor (x -22.5..67.5, z -69..23) below the lowest ceiling fixtures (5.25 m), 2 m thick vs tunnelling
         const float CeilingBottom = 5.2f, CeilingThickness = 2f;
         static readonly Vector3 CeilingMin = new(-24f, 0f, -70.5f), CeilingMax = new(69f, 0f, 24.5f);
 

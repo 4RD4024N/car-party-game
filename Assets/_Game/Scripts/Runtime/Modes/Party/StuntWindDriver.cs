@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The ambient life of <see cref="StuntWindTrack"/>, all cosmetic and none of it networked: the rotors and fans turning,
-    /// gulls wheeling, the sea's slow breath. All the maps stand in the world at once, so with the camera elsewhere the farm
-    /// is simply switched off, here on a parent that stays on.
-    /// </summary>
+    /// <summary>Cosmetic, un-networked life of <see cref="StuntWindTrack"/>: rotors, fans, gulls, the sea; switched off when the camera is far (all maps stand in the world at once).</summary>
     public class StuntWindDriver : MonoBehaviour
     {
         struct Spinner
@@ -73,7 +69,6 @@ namespace CarParty.Modes
                 if (!f.transform) continue;
                 float a = f.phase + time * f.rate;
                 Vector3 at = f.centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * f.radius + Vector3.up * (Mathf.Sin(a * 3.1f) * 1.6f);
-                // Along its circle, the way it is going; dipped a little into the turn.
                 Vector3 along = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * Mathf.Sign(f.rate);
                 float lean = -Mathf.Sign(f.rate) * 14f;
                 f.transform.SetPositionAndRotation(at, Quaternion.LookRotation(along) * Quaternion.Euler(0f, 0f, lean));

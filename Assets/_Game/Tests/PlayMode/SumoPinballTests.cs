@@ -18,14 +18,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Dev Langırt (Map_Sumo_Pinball), the sumo's giant pinball table: its flippers' timetable, that every start
-    /// stands on the field, that a pop bumper and a slingshot kick a car, the drain takes one and a flipper bats one
-    /// up the table, that eight cars fit and the bots last a while - and, on request, a round of bots traced second
-    /// by second (<see cref="BotsPlayARound"/>, explicit: PINBALL_OUT / PINBALL_SECONDS / PINBALL_ROUNDS; with
-    /// PINBALL_GOALS=1 each bot's goal and input too, with PINBALL_SHOTS=1 and a graphics device five stills of the
-    /// first round).
-    /// </summary>
+    /// <summary>Dev Langirt pinball arena: flippers, starts, bumpers, drain, bots; PINBALL_* env vars drive the traced round</summary>
     public class SumoPinballTests
     {
         const string Scene = "Map_Sumo_Pinball";
@@ -33,8 +26,6 @@ namespace CarParty.Tests
 
         GameManager gm;
         SumoMode sumo;
-
-        // ================= The timetable (no game needed) =================
 
         [Test]
         public void Flippers_WarnBeforeTheyFlick_OneAtATime_NeverInTheFirstSeconds()
@@ -59,7 +50,7 @@ namespace CarParty.Tests
                     if (t < SumoPinballRig.FirstWarn) Assert.AreEqual(SumoPinballRig.FlipStage.Rest, stage, $"flipper {flipper}: nothing in the first seconds");
                     if (stage is SumoPinballRig.FlipStage.Rest or SumoPinballRig.FlipStage.Warn) Assert.AreEqual(0f, raise, $"flipper {flipper} lies at rest while {stage} at {t:0.00}");
                     if (stage == SumoPinballRig.FlipStage.Up) Assert.AreEqual(1f, raise, $"flipper {flipper} stands up while {stage} at {t:0.00}");
-                    // A bat, not a catapult: no more than a tenth of its swing in a fiftieth of a second.
+                    // a bat, not a catapult: at most a tenth of the swing in a fiftieth of a second
                     Assert.Less(Mathf.Abs(raise - lastRaise[flipper]), 0.1f, $"flipper {flipper} does not jump at {t:0.00}");
                     if (stage != last[flipper])
                     {
@@ -77,13 +68,10 @@ namespace CarParty.Tests
             Assert.AreEqual(4, flicks[1], "the right flipper flicks once a cycle, half a cycle after the left");
         }
 
-        // ================= In the game =================
-
-        // A solo match of sumo on the pinball table, up to the round's first moment of play. Without drones: the
-        // room's own setting, for a test that parks cars (the car that falls would fly one and drop a tyre on them).
+        // solo sumo match up to the first play moment, no drones (a falling car would drop a tyre on parked cars)
         IEnumerator StartOnTable(int bots, bool localIsBot, bool drones = true)
         {
-            // Without a graphics device (-nographics) the renderer logs errors of its own every frame: not this test's.
+            // -nographics: the renderer logs errors of its own every frame
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) LogAssert.ignoreFailingMessages = true;
             yield return SceneManager.LoadSceneAsync("Playground");
             yield return null;
@@ -147,12 +135,9 @@ namespace CarParty.Tests
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        // The way a flipper moves as it flicks: square to where it lies at rest, up the table.
         static Vector3 FlickWay(SumoPinballRig rig, int flipper) =>
             Quaternion.AngleAxis(90f * Mathf.Sign(rig.FlipperSwing(flipper)), Vector3.up) * rig.FlipperRest(flipper);
 
-        // Every start stands on the field on four wheels, apart from the others, with floor ahead of it; the field
-        // reaches its edges and stops there; the drain is a hole, the tongue between the flippers' tips floor.
         [UnityTest]
         public IEnumerator EveryStart_StandsOnTheField_WithFloorAhead()
         {
@@ -194,8 +179,6 @@ namespace CarParty.Tests
                 Assert.Greater(car.transform.position.y, arena.FloorY - 0.5f, $"start {i + 1}: on the field");
             }
 
-            // The field: floor from the middle out to both sides (19 m) and none past them, up the table to the arch
-            // (29 m) and none past it, down the funnel to the drain's mouth - where the floor ends in the drain.
             Vector3 down = Flat(rig.Mouth - centre).normalized, across = Vector3.Cross(Vector3.up, down), over = Vector3.up * 0.5f;
             foreach (var side in new[] { across, -across })
             {
@@ -212,7 +195,6 @@ namespace CarParty.Tests
             Assert.IsTrue(BotDriver.FixedGroundUnder(rig.Mouth - down * 1.5f + over), "the tongue between the flippers' tips is floor");
             Assert.IsFalse(BotDriver.FixedGroundUnder(rig.Mouth + down * 3f + over), "the drain is a hole");
 
-            // The flippers: mirror images, lying from their pivots down toward the mouth, a swing to make up the table.
             Assert.Less(rig.FlipperSwing(0) * rig.FlipperSwing(1), 0f, "the flippers swing opposite ways");
             for (int f = 0; f < 2; f++)
             {
@@ -224,18 +206,13 @@ namespace CarParty.Tests
                 Assert.IsTrue(rig.Unsafe(rig.FlipperPivot(f) + rig.FlipperRest(f) * (rig.FlipperLength(f) * 0.5f)), $"flipper {f}: where it lies is no floor for the bots");
                 Assert.AreEqual(0f, rig.RaiseNow(f), $"flipper {f} lies at rest outside a round");
             }
-            // The slingshots face each other across the funnel.
             Assert.Less(Vector3.Dot(rig.SlingNormal(0), rig.SlingNormal(1)), -0.5f, "the slingshots kick toward each other");
         }
 
-        // A car against a pop bumper is kicked away from it, one against a slingshot's face across the funnel; a car
-        // in the drain is out; a flipper, warned and flicked on its timetable, bats the car that leans on it up the
-        // table - and the bots are told to keep out of its sweep meanwhile.
         [UnityTest]
         public IEnumerator Kickers_KickACar_DrainTakesOne_FlipperBatsOneUpTheTable()
         {
-            // The mode's own surprises are other tests': no drone for the car that falls (it would drop a tyre on the
-            // parked ones), and neither riser nor bar (from the twelfth second otherwise).
+            // no drone (it would drop a tyre on the parked cars), no riser or bar
             yield return StartOnTable(bots: 3, localIsBot: false, drones: false);
             Assert.IsFalse(gm.ChaosOpen, "no drones in this round");
             ((HazardClock)typeof(SumoMode).GetField("hazards", Hidden).GetValue(sumo)).Reset(first: 600f);
@@ -249,7 +226,6 @@ namespace CarParty.Tests
                 return $"{p.DisplayName} at ({off.x:0.0}, {off.y:0.0}, {off.z:0.0}) from the middle, {p.Car.GroundedWheelCount} wheels down, at {p.Car.Velocity.magnitude:0.0} m/s";
             }
 
-            // The bots' map was made in the countdown: the field is on it, a bumper and the drain are not.
             var grid = BotGrid.For(sumo, gm.RoundNumber);
             Assert.IsNotNull(grid, "sumo's bots drive by the arena's map");
             Assert.IsTrue(grid.IsOpen(centre - down * 10f), "the field is on the bots' map");
@@ -261,14 +237,12 @@ namespace CarParty.Tests
             foreach (var b in bots) b.SetBotInput(default);
             Assert.Less(gm.RoundElapsed, SumoPinballRig.FirstWarn - 3.5f, "parked well before the first warning");
 
-            // The local car: leaning on the left flipper's up-table side, its tail to it, half way along.
             Vector3 way = FlickWay(rig, 0);
             Vector3 leaning = rig.FlipperPivot(0) + rig.FlipperRest(0) * (rig.FlipperLength(0) * 0.55f) + way * 3.6f + Vector3.up * 0.5f;
             Assert.IsTrue(BotDriver.FixedGroundUnder(leaning), "the floor beside the flipper");
             NetworkPlayer.Local.Teleport(leaning, Quaternion.LookRotation(way));
             Assert.IsFalse(rig.Unsafe(leaning), "the flipper's sweep is floor while it rests");
 
-            // A bot nose to a bumper from the middle's side, a bot broadside to the left slingshot's face, a bot over the drain.
             int kicksBefore = rig.Kicks;
             Vector3 bumper = rig.BumperAt(0), fromBumper = Flat(centre - bumper).normalized;
             bots[0].Teleport(bumper + fromBumper * 3.7f + Vector3.up * 0.5f, Quaternion.LookRotation(-fromBumper));
@@ -276,7 +250,6 @@ namespace CarParty.Tests
             bots[1].Teleport(face + kick * 1.35f + Vector3.up * 0.5f, Quaternion.LookRotation(Vector3.Cross(Vector3.up, kick)));
             bots[2].Teleport(rig.Mouth + down * 3.5f + Vector3.up * 0.6f, Quaternion.LookRotation(down));
 
-            // Both kicks land at once (the host sees both cars touching); each car leaves the way its kicker kicks.
             float bestFromBumper = 0f, bestFromSling = 0f;
             float until = Time.time + 2.5f;
             while (Time.time < until)
@@ -291,12 +264,10 @@ namespace CarParty.Tests
             Assert.Greater(Flat(bots[0].transform.position - bumper).magnitude, rig.BumperRadius + 3.2f, $"and it went ({Parked(bots[0])})");
             Assert.IsTrue(sumo.Alive.Contains(bots[0]), "the car the bumper kicked toward the middle is still up");
 
-            // A car in the drain is out.
             yield return WaitUntil(() => !sumo.Alive.Contains(bots[2]) || gm.State != GameState.Playing, 10f, "the car in the drain is out");
             Assert.AreEqual(GameState.Playing, gm.State, "the round goes on");
             Assert.IsFalse(sumo.Alive.Contains(bots[2]), "a car in the drain falls out");
 
-            // The left flipper: warned, then flicked. The car leaning on it goes up the table and stays on it.
             yield return WaitUntil(() => gm.RoundElapsed > SumoPinballRig.FirstWarn + 0.3f || gm.State != GameState.Playing, 20f, "the first warning");
             Assert.AreEqual(GameState.Playing, gm.State, "the round goes on");
             Assert.AreEqual(SumoPinballRig.FlipStage.Warn, rig.StageNow(0), "the left flipper warns");
@@ -327,8 +298,6 @@ namespace CarParty.Tests
             }
         }
 
-        // Eight cars: every one starts on its wheels on the field, and with the bots driving nobody is off in the first
-        // seconds and most of them are still up when the first flipper has come and gone.
         [UnityTest]
         public IEnumerator EightCars_Fit_AndTheBotsLastAWhile()
         {
@@ -347,15 +316,12 @@ namespace CarParty.Tests
             }
             yield return WaitUntil(() => gm.RoundElapsed > 3f || gm.State != GameState.Playing, 20f, "the first seconds");
             Assert.GreaterOrEqual(sumo.Alive.Count, 7, "nobody drives straight off the table");
-            // (Sumo's bots shove each other off for a living: half of them up after ten seconds is a round going well.)
+            // sumo bots shove each other off: half up after ten seconds is a round going well
             yield return WaitUntil(() => gm.RoundElapsed > 10f || gm.State != GameState.Playing, 60f, "ten seconds");
             Assert.GreaterOrEqual(sumo.Alive.Count, 4, $"the bots last a while (alive {sumo.Alive.Count} at {gm.RoundElapsed:0.0} s)");
-            // The bots' own rules of the table: where a flipper lies is no floor to plan on, the field is.
             Assert.IsTrue(rig.Unsafe(rig.FlipperPivot(1) + rig.FlipperRest(1) * (rig.FlipperLength(1) * 0.5f)), "where a flipper lies is no floor for the bots to plan on");
             Assert.IsFalse(rig.Unsafe(centre + Vector3.Cross(Vector3.up, Flat(rig.Mouth - centre).normalized) * 9f), "the field is");
         }
-
-        // ================= A round of bots, traced (explicit) =================
 
         [UnityTest, Explicit, Category("Playtest"), Timeout(int.MaxValue)]
         public IEnumerator BotsPlayARound()
@@ -380,7 +346,7 @@ namespace CarParty.Tests
             Application.logMessageReceived += Listen;
             try
             {
-                // In real time (no capture frame rate): the rig goes by the server's clock, which a sped-up game leaves behind.
+                // real time: the rig follows the server's clock, which a sped-up game leaves behind
                 yield return StartOnTable(bots: 7, localIsBot: true);
                 for (int round = 1; round <= rounds; round++)
                 {
@@ -388,10 +354,9 @@ namespace CarParty.Tests
                     yield return Trace(round, seconds, Log, round == 1 ? folder : null);
                     if (gm.State == GameState.Playing || round == rounds)
                     {
-                        if (gm.State == GameState.Playing) gm.RequestEndMatch(); // a round still going at the trace's end: no next one
+                        if (gm.State == GameState.Playing) gm.RequestEndMatch();
                         break;
                     }
-                    // The match goes on by itself: sumo again (the only mode chosen), on the table again.
                     yield return WaitUntil(() => gm.State == GameState.Playing && gm.RoundNumber != number || gm.State is GameState.MatchEnd or GameState.Lobby, 90f, "the next round");
                     if (gm.State != GameState.Playing) break;
                 }
@@ -407,7 +372,6 @@ namespace CarParty.Tests
 
         static bool Shots => Environment.GetEnvironmentVariable("PINBALL_SHOTS") == "1" && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
 
-        // A still from a camera of its own (the main one's settings), placed and aimed about the arena's middle.
         static void Shot(string folder, string name, Vector3 centre, Vector3 from, Vector3 at)
         {
             const int Width = 640, Height = 360;
@@ -444,7 +408,6 @@ namespace CarParty.Tests
             log($"ROUND {round}: bots' map {grid?.OpenCount} cells; flippers swing {rig.FlipperSwing(0):0} / {rig.FlipperSwing(1):0} deg, {rig.FlipperLength(0):0.0} m long; " +
                 $"{rig.BumperCount} bumpers, {rig.SlingCount} slingshots; mouth {Flat(rig.Mouth - centre).magnitude:0.0} m from the middle; alive {sumo.Alive.Count}");
 
-            // Where a point is, by the plan: the field, the funnel between the slingshots, a flipper's sweep, the outlane, off it.
             string Where(Vector3 p)
             {
                 if (p.y < centre.y - 1f) return "FALLING";
@@ -479,7 +442,6 @@ namespace CarParty.Tests
                     outs++;
                     if (t < 4f) early++;
                     Vector3 off = lastPos.GetValueOrDefault(p) - centre;
-                    // Down the drain: it went out between the aprons, in front of the flippers' line.
                     bool drain = Vector3.Dot(Flat(off), down) > Flat(rig.Mouth - centre).magnitude - 6f && Mathf.Abs(Vector3.Dot(Flat(off), across)) < 10f;
                     if (drain) drained++;
                     log($"  OUT t{t:0.0} {p.DisplayName}: last on {lastWhere.GetValueOrDefault(p, "?")}{(drain ? " (DRAIN)" : string.Empty)}, flippers {rig.StageNow(0)}/{rig.StageNow(1)}, " +
@@ -506,7 +468,6 @@ namespace CarParty.Tests
                         Vector3 off = p.transform.position - centre;
                         string line = $"{p.DisplayName.Split(' ')[0]} {Where(p.transform.position)} v{p.Car.Velocity.magnitude:0}";
                         if (!goals) return line;
-                        // Where the mode sends it (across, down the table from the middle) and how fast, and what its driver does with that.
                         var goal = sumo.GetBotGoal(p);
                         var driver = p.GetComponent<BotDriver>();
                         string input = driver ? driver.DebugState.Substring(driver.DebugState.LastIndexOf("input", StringComparison.Ordinal) + 6) : "-";

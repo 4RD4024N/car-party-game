@@ -32,11 +32,7 @@ namespace CarParty.Modes.Hud
         }
     }
 
-    /// <summary>
-    /// The header's goal line (zone B, under the mode's name and the clock): counters and chips, no sentence. The
-    /// clock itself is the GameManager's and is never repeated here. Filled on every machine by
-    /// <see cref="GameMode.HudObjective"/>; the HUD clears it before asking.
-    /// </summary>
+    /// <summary>The header's goal line: counters and chips, no sentence; the clock is never repeated here</summary>
     public sealed class HudObjective
     {
         public readonly List<HudCounter> Counters = new();

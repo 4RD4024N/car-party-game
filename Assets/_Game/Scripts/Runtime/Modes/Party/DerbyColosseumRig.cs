@@ -4,21 +4,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in the derby's <b>Gladyatör Kolezyumu</b>: the four hypogeum lifts, the banners and the crowd's wave.
-    /// <para>
-    /// The lifts run off the server clock (<see cref="PartyModeNet.ServerNow"/>), the same on every machine with nothing
-    /// sent: time falls into <see cref="Cycle"/> second windows, each window's number picks two of the four
-    /// (<see cref="Picked"/>), which warn for <see cref="Warn"/> s and then stand up as ramps for <see cref="UpFor"/> s.
-    /// A lift never opens: it is a solid wedge that hinges up from the sand and lies flat again.
-    /// </para>
-    /// </summary>
+    /// <summary>Gladyatör Kolezyumu motion: four ramp lifts driven by the server clock, banners and a crowd wave.</summary>
     public sealed class DerbyColosseumRig : MonoBehaviour
     {
         public const float Cycle = 20f, Warn = 2f, UpFor = 6f, Travel = 0.9f;
-        /// <summary>The height of a lift's lip when it is up, and the run from hinge to lip.</summary>
         public const float LipHeight = 1.5f, Run = 6f;
-        const float FlatLook = 0.02f;   // m: the flat wedge's look, lying a little above the sand
+        const float FlatLook = 0.02f;   // m
 
         sealed class Lift
         {
@@ -51,7 +42,6 @@ namespace CarParty.Modes
         Material lampGlow;
         DerbyMode mode;
 
-        /// <summary>The rim lamps' glow (one for all; destroyed with the rig).</summary>
         public Material LampMaterial => lampGlow;
 
         public void Begin(DerbyMode owner, Material lamps)
@@ -77,9 +67,6 @@ namespace CarParty.Modes
         public void AddCrowd(Transform row, float phase) =>
             crowd.Add(new Bob { Row = row, Rest = row.position, Phase = phase });
 
-        // ================= The schedule (a pure function of the clock) =================
-
-        /// <summary>The two lifts of a window, out of four: the same on every machine.</summary>
         public static void Picked(long window, out int first, out int second)
         {
             unchecked
@@ -99,7 +86,6 @@ namespace CarParty.Modes
             return (float)(now - window * (double)Cycle);
         }
 
-        /// <summary>0 flat .. 1 up, for how far into its window a picked lift is.</summary>
         static float Raise(float into)
         {
             float up = Mathf.Clamp01((into - Warn) / Travel);
@@ -107,7 +93,6 @@ namespace CarParty.Modes
             return Mathf.SmoothStep(0f, 1f, up) * (1f - Mathf.SmoothStep(0f, 1f, down));
         }
 
-        /// <summary>Is the round on, and the clock there to read? Every machine: the lifts rest otherwise.</summary>
         static bool Live(DerbyMode mode, out double now)
         {
             now = 0d;
@@ -118,7 +103,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>Is a lift about to rise (0) or up (1)? -1: neither. For the screen text.</summary>
+        /// <summary>0 a lift is about to rise, 1 up, -1 neither.</summary>
         public static int Notice(DerbyMode mode)
         {
             if (!Live(mode, out double now)) return -1;
@@ -126,8 +111,6 @@ namespace CarParty.Modes
             if (into < Warn) return 0;
             return into < Warn + UpFor ? 1 : -1;
         }
-
-        // ================= Moving =================
 
         void FixedUpdate()
         {
@@ -143,7 +126,7 @@ namespace CarParty.Modes
             foreach (var lift in lifts)
             {
                 float want = live && (lift.Number == first || lift.Number == second) ? Raise(into) * LipHeight : 0f;
-                // The clock draws the movement; the limit only eases a jump (the round starting or stopping halfway).
+                // the limit only eases a jump when the round starts or stops mid-window
                 lift.Height = Mathf.MoveTowards(lift.Height, want, step);
                 float degrees = Mathf.Atan2(lift.Height, Run) * Mathf.Rad2Deg;
                 lift.Body.MoveRotation(lift.Flat * Quaternion.Euler(-degrees, 0f, 0f));
@@ -162,7 +145,7 @@ namespace CarParty.Modes
             }
             foreach (var lift in lifts)
             {
-                // The look is squashed to the collider's slope, read from the body so it moves with its interpolation.
+                // squashed to the collider's slope, read from the body to follow its interpolation
                 float degrees = Quaternion.Angle(lift.Flat, lift.Body.transform.rotation);
                 float height = Mathf.Tan(degrees * Mathf.Deg2Rad) * Run;
                 float tall = Mathf.Max(FlatLook, height);
@@ -171,7 +154,6 @@ namespace CarParty.Modes
                 var scale = lift.Look.localScale;
                 scale.y = tall;
                 lift.Look.localScale = scale;
-                // The rim's lamps: blinking in the warning, steady while it is up.
                 bool mine = lift.Number == first || lift.Number == second;
                 bool lit = live && mine && (into < Warn ? Mathf.Repeat(into * 4f, 1f) < 0.55f : into < Warn + UpFor);
                 foreach (var lamp in lift.Lamps)
@@ -185,7 +167,6 @@ namespace CarParty.Modes
                 float along = Mathf.Sin(t * 0.7f + banner.Phase * 1.7f) * 2f;
                 banner.Pivot.rotation = Quaternion.AngleAxis(across, banner.Along) * Quaternion.AngleAxis(along, banner.Across);
             }
-            // The wave goes round the bowl: a slow swell through the rows, the odd one jumping a little on its own.
             foreach (var row in crowd)
             {
                 float wave = Mathf.Max(0f, Mathf.Sin(t * 1.3f - row.Phase));

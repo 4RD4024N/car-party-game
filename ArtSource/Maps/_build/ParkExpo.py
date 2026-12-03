@@ -1,18 +1,12 @@
-# PARK USTASI map 3: "Oto Galeri Fuari" (Map_Park_03, MapPlan 3.21.3) - a bright motor show hall: glossy white floor,
-# five brand islands (carpet, a show car on a podium, four rotating turntable bays, a truss ring turning overhead),
-# banners from the roof, two rows of plain bays by the long walls, stages with more show cars.
-#
-# Blender (x, y, z) = hall-local Unity (x, z, y); the builder (PrototypeBuilder.ParkExpo.cs) turns each model half round
-# to undo the export's flip, and checks that against the hall's MK_EXPO_X marker. The numbers below are shared with it:
+# PARK USTASI map 3, motor show hall (Map_Park_03, MapPlan 3.21.3)
+# Blender (x, y, z) = hall-local Unity (x, z, y); PrototypeBuilder.ParkExpo.cs shares these numbers:
 #   interior x +-58, y +-44, roof 18; floor top z = 0
 #   islands (0,0) (+-34,+-22), tables at +-10,+-10 from the island's middle, r 3.5, top 3 cm above the floor
 #   static bays: y = +-40.6, x = -8 .. 8 step 3.2 (3.2 x 6), heads towards the wall
 #   wall columns: x = +-12, +-27, +-42 (long walls), y = +-12, +-26, +-40 (end walls): 1.2 wide, 0.7 deep
 #   free pillars: r 0.9 at (+-17,0), (+-50,0)
 #   long-wall stages: x 30..38 at y 41.2..44, both ends of both walls, 0.6 high; end-wall stages: y +-6, 2.8 deep, 0.8 high
-#
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/ParkExpo.py
-# Out: Assets/_Game/Art/Arenas/ParkExpo*.fbx, ArtSource/Maps/ParkExpo.blend, ArtSource/Maps/_build/ParkExpo_report.json
 import bpy, math, os, sys, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,11 +24,9 @@ ISLANDS = [(0.0, 0.0), (-34.0, -22.0), (34.0, -22.0), (-34.0, 22.0), (34.0, 22.0
 TABLE_OFF = 10.0
 TABLE_R = 3.5
 
-# Palette cells (models brief): smooth white steel floor, cloth carpets, painted steel trim, flat lamps.
 WHITE, WHITE2, SILVER, SILVER2, STEEL, DARK, DARK2 = "#F2F2F7", "#E6E6EA", "#C9CDD2", "#B6BDC4", "#5A5F66", "#2A2A2E", "#2B2D33"
 NAVY, LAMP, CYAN, AMBER, YELLOW, GLASS = "#172438", "#FFF2BF", "#22E6FF", "#FFA81F", "#F5CC1A", "#3B4F60"
 PLANT, PLANT2, POT = "#3A7A3A", "#4F8F45", "#5A1618"
-# The five brands, in the islands' order: (carpet, carpet edge, deep tone)
 BRANDS = [
     ("#A82A22", "#D62828", "#7A2024"),
     ("#2A5FA8", "#3A66C8", "#1E2E52"),
@@ -62,7 +54,6 @@ def sector_top(mb, cx, cy, r0, r1, a0, a1, z, col):
 
 
 def revolve_prof(mb, cx, cy, prof, cols, n, rot=0.0):
-    """Outward-facing bands of a surface of revolution; prof = [(r, z), ...] bottom up, one colour for each band."""
     for k in range(len(prof) - 1):
         (r0, z0), (r1, z1) = prof[k], prof[k + 1]
         zm = (z0 + z1) / 2
@@ -74,7 +65,6 @@ def revolve_prof(mb, cx, cy, prof, cols, n, rot=0.0):
 
 
 def annulus_slope(mb, cx, cy, r0, z0, r1, z1, n, colfn):
-    """A ring facing up from radius r0 at height z0 to radius r1 at z1."""
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
         p0, p1 = polar(cx, cy, r0, a0), polar(cx, cy, r0, a1)
@@ -82,22 +72,20 @@ def annulus_slope(mb, cx, cy, r0, z0, r1, z1, n, colfn):
         mb.face([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (q1[0], q1[1], z1), (q0[0], q0[1], z1)], colfn(i), hint=(0, 0, 1))
 
 
-# ---- the brands' emblems: polygons in a (u, v) box about -1..1
 def emblem_polys(index):
-    if index == 0:  # three chevrons
+    if index == 0:
         out = []
         for k in range(3):
             v = 0.75 - k * 0.72
             out.append([(-0.9, v - 0.45), (0.0, v + 0.1), (0.9, v - 0.45), (0.9, v - 0.05), (0.0, v + 0.5), (-0.9, v - 0.05)])
         return out
-    if index == 1:  # a four-point star
+    if index == 1:
         r, s = 1.0, 0.27
         return [[(0, r), (s, s), (r, 0), (s, -s), (0, -r), (-s, -s), (-r, 0), (-s, s)]]
-    if index == 2:  # a bolt
+    if index == 2:
         return [[(0.25, 1.0), (-0.6, -0.1), (-0.08, -0.1), (-0.3, -1.0), (0.6, 0.2), (0.08, 0.2), (0.55, 1.0)]]
-    if index == 3:  # a diamond over a bar
+    if index == 3:
         return [[(0, 1.0), (0.7, 0.2), (0, -0.6), (-0.7, 0.2)], [(-0.8, -1.0), (0.8, -1.0), (0.8, -0.75), (-0.8, -0.75)]]
-    # a ring of segments round a dot
     out = [[(0.3 * math.cos(2 * math.pi * i / 8), 0.3 * math.sin(2 * math.pi * i / 8)) for i in range(8)]]
     for i in range(8):
         a0, a1 = 2 * math.pi * (i + 0.12) / 8, 2 * math.pi * (i + 0.88) / 8
@@ -106,7 +94,6 @@ def emblem_polys(index):
     return out
 
 
-# ---- the parts ----
 def turntable(mb):
     # z -0.15 (below the floor, hidden) .. +0.15 (the painted bay's top). Disc top at 0.143.
     n, top = 40, 0.143
@@ -116,7 +103,6 @@ def turntable(mb):
         sector_top(mb, 0, 0, 3.05, TABLE_R, a0, a1, top, YELLOW if i % 2 == 0 else DARK2)
         sector_top(mb, 0, 0, 2.95, 3.05, a0, a1, top, DARK)
         sector_top(mb, 0, 0, 0.0, 2.95, a0, a1, top, SILVER if (i // 5) % 2 == 0 else SILVER2)
-    # The bay: side lines, head bar with a chevron, a tail bar, a centre mark. All raised over the disc.
     for s in (-1, 1):
         F.b2(mb, s * 1.6 - 0.06, s * 1.6 + 0.06, -3.03, 3.03, top, 0.15, WHITE, skip=("-z",))
     F.b2(mb, -1.54, 1.54, 2.72, 2.98, top, 0.15, WHITE, skip=("-z", "+x", "-x"))
@@ -152,7 +138,6 @@ def banner(index):
         for s in (-1, 1):
             F.b2(mb, s * 2.0 - 0.02, s * 2.0 + 0.02, -0.02, 0.02, 8.0, 8.92, STEEL, skip=("+z", "-z"))
             F.b2(mb, s * 2.0 - 0.1, s * 2.0 + 0.1, -0.07, 0.07, 8.92, 9.0, DARK)
-        # The same on both faces: two accent bands and the emblem, standing off the cloth.
         for side in (-1, 1):
             y0 = side * 0.045
             hint = (0, side, 0)
@@ -180,21 +165,17 @@ def ring(mb):
         F.beam(mb, P(R - 1.1, i, z1 + lift), P(R - 1.1, j, z1 + lift), wid, SILVER2)
         F.beam(mb, P(R, i, z0), P(R, j, z1), 0.1, STEEL)
         F.beam(mb, P(R, i, z0), P(R - 1.1, i, z1), 0.085, STEEL)
-    # Spot cans round the bottom chord, in amber and white.
     for i in range(0, n, 3):
         x, y, _ = P(R - 0.25, i + 0.5, 0)
         F.cyl(mb, x, y, 0.0, 0.4, 0.2, 0.15, 8, DARK, bottom=False)
         mb.face([(x + 0.2 * math.cos(2 * math.pi * k / 8), y + 0.2 * math.sin(2 * math.pi * k / 8), 0.0) for k in range(8)],
                 LAMP if i % 2 == 0 else AMBER, hint=(0, 0, -1))
-    # Spokes to the hub and the rod up to the roof.
     for i in range(0, n, 6):
         F.beam(mb, P(R - 1.1, i, z1), P(0.4, i, z1 + 0.5), 0.16, STEEL)
     F.cyl(mb, 0, 0, z1 + 0.1, z1 + 0.9, 0.5, 0.42, 10, DARK)
     F.cyl(mb, 0, 0, z1 + 0.9, 7.0, 0.14, 0.14, 8, STEEL, bottom=False)
 
 
-# ---- the hall ----
-# Walls: side + along the wall u, distance d in from the face, height z.
 def WP(side, u, d, z):
     if side == "E":
         return (HX - d, u, z)
@@ -214,7 +195,6 @@ def panel(mb, side, u0, u1, z0, z1, d, col):
 
 
 def wall_block(mb, side, u0, u1, z0, z1, d, col, top=None, cap=True, under=True):
-    """A box standing out from the wall by d: front, two ends, top (and underside when it does not reach the floor)."""
     panel(mb, side, u0, u1, z0, z1, d, col)
     for u, h in ((u0, -1), (u1, 1)):
         hint = (0, h, 0) if side in "EW" else (h, 0, 0)
@@ -243,8 +223,6 @@ FONT = {
 
 
 def wall_text(mb, side, text, centre_u, z0, px, d, col):
-    # Read from inside: the text runs towards the viewer's right. Looking at +x the right hand is -y;
-    # at -x it is +y; at +y it is +x; at -y it is -x.
     sign = {"E": -1, "W": 1, "N": 1, "S": -1}[side]
     width = 0
     for ch in text:
@@ -279,12 +257,12 @@ def shell_mesh(mb):
         L = LEN[side]
         cols = sorted(COLS[side])
         cuts = [-L] + cols + [L]
-        panel(mb, side, -L, L, 0.0, 1.2, 0.0, DARK2)     # skirt
+        panel(mb, side, -L, L, 0.0, 1.2, 0.0, DARK2)
         panel(mb, side, -L, L, 1.2, 1.4, 0.0, SILVER)
-        panel(mb, side, -L, L, 1.4, 6.0, 0.0, WHITE2)    # show wall
-        panel(mb, side, -L, L, 6.0, 14.0, 0.0, WHITE)    # upper wall
-        panel(mb, side, -L, L, 14.0, ROOF, 0.0, NAVY)    # clerestory
-        for u in cols:                                   # the columns
+        panel(mb, side, -L, L, 1.4, 6.0, 0.0, WHITE2)
+        panel(mb, side, -L, L, 6.0, 14.0, 0.0, WHITE)
+        panel(mb, side, -L, L, 14.0, ROOF, 0.0, NAVY)
+        for u in cols:
             wall_block(mb, side, u - 0.6, u + 0.6, 0.0, ROOF, 0.7, SILVER, cap=False)
         _ = cuts
     mb.face([(-HX, -HY, ROOF), (HX, -HY, ROOF), (HX, HY, ROOF), (-HX, HY, ROOF)], "#EAE6DC", hint=(0, 0, -1))
@@ -302,17 +280,14 @@ def shell_mesh(mb):
             y += step
             up = not up
         x += 14.5
-    # Purlins along the hall, tying them together.
     for y in (-30.0, -10.0, 10.0, 30.0):
         F.beam(mb, (-HX, y, 17.1), (HX, y, 17.1), 0.2, STEEL)
-    # The free pillars.
     for x, y in ((-17, 0), (17, 0), (-50, 0), (50, 0)):
         revolve_prof(mb, x, y, [(1.3, 0.0), (1.2, 0.6), (0.9, 0.9), (0.9, 5.2), (0.98, 5.3), (0.98, 6.2), (0.9, 6.3), (0.9, ROOF)],
                      [DARK, SILVER, WHITE, CYAN, CYAN, SILVER, WHITE], 16)
 
 
 def trim_mesh(mb):
-    # Carpets under each island, a brighter edge round them.
     for idx, (cx, cy) in enumerate(ISLANDS):
         cloth, accent, deep = BRANDS[idx]
         n = 8
@@ -324,7 +299,6 @@ def trim_mesh(mb):
         for i in range(n):
             a0, a1 = rot + 2 * math.pi * i / n, rot + 2 * math.pi * (i + 1) / n
             sector_top(mb, cx, cy, edge, outer, a0, a1, z, accent)
-        # Collars round the four tables: a low bevelled ring.
         for sx in (-1, 1):
             for sy in (-1, 1):
                 tx, ty = cx + sx * TABLE_OFF, cy + sy * TABLE_OFF
@@ -344,11 +318,9 @@ def trim_mesh(mb):
             top_quad(mb, x0, x1, min(h0, h1), max(h0, h1), 0.008, YELLOW)
             t0, t1 = ym - s * 2.98, ym - s * 2.86
             top_quad(mb, x0, x1, min(t0, t1), max(t0, t1), 0.008, DARK2)
-    # Guide stripes down the hall's main aisle (under the carpets).
     for y in (-6.8, 6.8):
         top_quad(mb, -HX, HX, y - 0.12, y + 0.12, 0.005, CYAN)
 
-    # Show wall: glass dealership panes between the columns, posters over them, a gallery, plants.
     for side in "EWNS":
         L = LEN[side]
         bounds = [-L] + sorted(COLS[side]) + [L]
@@ -358,12 +330,10 @@ def trim_mesh(mb):
             if b - a < 3:
                 continue
             brand = BRANDS[(k + ("EWNS".index(side))) % 5]
-            # Panes in the show wall: glass with mullions (behind the bays and stages too, they are all low).
             panes = max(1, int((b - a) / 3.2))
             w = (b - a) / panes
             for p in range(panes):
                 panel(mb, side, a + p * w + 0.08, a + (p + 1) * w - 0.08, 1.6, 5.7, 0.03, GLASS)
-            # Poster over the gallery, with a brand's emblem.
             mid = (a + b) / 2
             hw = min(5.2, (b - a) / 2 - 0.5)
             panel(mb, side, mid - hw, mid + hw, 8.4, 13.4, 0.08, brand[0])
@@ -377,7 +347,6 @@ def trim_mesh(mb):
         for u in range(-int(L) + 3, int(L) - 2, 4):
             if any(abs(u - c) < 1.0 for c in COLS[side]):
                 continue
-            # A planter on the gallery rail, every few metres.
             if (u // 4) % 3 == 0:
                 x = WP(side, u, 0.55, 0)
                 F.b2(mb, x[0] - 0.3, x[0] + 0.3, x[1] - 0.3, x[1] + 0.3, 6.5, 7.0, POT, skip=("-z",))
@@ -405,14 +374,12 @@ def trim_mesh(mb):
         wall_text(mb, side, "OTO GALERI", 0.0, 10.55, 0.34, 0.36, WHITE)
         wall_text(mb, side, "FUARI", 0.0, 7.75, 0.34, 0.36, YELLOW)
 
-    # Roller doors in the hall's far corners of the long walls (where the cars came in).
     for side in "NS":
         for u0 in (-56.0, 48.0):
             panel(mb, side, u0, u0 + 8.0, 1.5, 5.8, 0.05, STEEL)
             for k in range(8):
                 panel(mb, side, u0 + 0.1, u0 + 7.9, 1.7 + k * 0.5, 1.8 + k * 0.5, 0.07, SILVER)
 
-    # Hanging signs on the free pillars (over car height).
     for x, y in ((-17, 0), (17, 0)):
         F.b2(mb, x - 1.8, x + 1.8, y - 0.3, y + 0.3, 8.0, 10.6, NAVY)
         F.b2(mb, x - 1.84, x + 1.84, y - 0.34, y + 0.34, 8.15, 8.35, AMBER, top=AMBER)
@@ -420,7 +387,6 @@ def trim_mesh(mb):
 
 
 def lights_mesh(mb):
-    # Glowing roof panels (faces down), between the trusses; clerestory windows.
     tx = -50.75
     while tx < 37:
         x0, x1 = tx + 3.2, tx + 11.3
@@ -463,7 +429,6 @@ def main():
     A.new_scene()
     os.makedirs(OUT_ART, exist_ok=True)
     rep = []
-    # The hall: at its true place, one mesh per material, markers for the builder's check.
     hall = []
     for name, fn in (("DECO_ExpoFloor", floor_mesh), ("BLD_ExpoShell", shell_mesh), ("DECO_ExpoTrim", trim_mesh), ("DECO_ExpoLights", lights_mesh)):
         mb = A.MB()

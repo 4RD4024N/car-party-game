@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A road graph for bots, made from points on the streets (the city's markers): two points are linked when a
-    /// car-wide sweep between them hits nothing fixed (props that can be knocked over don't count). A bot drives
-    /// straight at its target when it can see it, otherwise along the shortest chain of points (A*).
-    /// </summary>
+    /// <summary>Road graph for bots from street points, linked where a car-wide sweep hits nothing fixed; A* between points.</summary>
     public class BotNavGraph
     {
         const float SweepRadius = 1.1f;
@@ -33,9 +29,8 @@ namespace CarParty.Modes
             links = new List<int>[nodes.Length];
             for (int i = 0; i < nodes.Length; i++) links[i] = new List<int>();
 
-            // Every pair in reach is swept at once on the job threads: one after another on the main thread, a map's
-            // thousands of sweeps held up a whole frame. The batched sweeps leave out what the sphere already touches
-            // where it starts, which the single ones in Clear report, so the start points are looked at first.
+            // all pairs swept in one batch on job threads: single sweeps on the main thread held up a frame
+            // batched sweeps leave out what the sphere touches at its start, so start points are checked first
             var starts = new Start[nodes.Length];
             for (int i = 0; i < nodes.Length; i++) starts[i] = StartAt(nodes[i]);
             var pairs = new List<(int a, int b)>();
@@ -64,7 +59,7 @@ namespace CarParty.Modes
                 for (int h = k * Hits.Length; h < (k + 1) * Hits.Length; h++)
                 {
                     var collider = results[h].collider;
-                    if (!collider) break; // the rest of this sweep's slots are empty
+                    if (!collider) break;
                     if (!collider.attachedRigidbody)
                     {
                         clear = false;
@@ -85,7 +80,6 @@ namespace CarParty.Modes
 
         public int Count => nodes.Length;
 
-        /// <summary>Links between points (each counted once), and how many points have none.</summary>
         public int LinkCount
         {
             get
@@ -106,21 +100,19 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Nothing fixed in the way of a car driving from a to b.</summary>
         public static bool Clear(Vector3 a, Vector3 b)
         {
             if (!Sweep(a, b, out var from, out var direction, out float distance)) return true;
             int count = Physics.SphereCastNonAlloc(from, SweepRadius, direction, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                if (!Hits[i].collider.attachedRigidbody) return false; // cars and props move out of the way
+                if (!Hits[i].collider.attachedRigidbody) return false;  // cars and props move out of the way
             return true;
         }
 
         enum Start { Free, Blocked, Unsure }
 
-        // How a sweep from this point begins: touching nothing fixed, blocked from the start (Clear's single sweep
-        // reports what it overlaps there), or touching a concave mesh - whether a sweep reports that one depends on
-        // which way it goes, so those are swept one by one as before.
+        // sweep start: touching nothing fixed, blocked from the start, or on a concave mesh (reported
+        // depending on direction, so those are swept one by one)
         static Start StartAt(Vector3 point)
         {
             int count = Physics.OverlapSphereNonAlloc(point + Vector3.up * SweepHeight, SweepRadius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
@@ -134,7 +126,6 @@ namespace CarParty.Modes
             return start;
         }
 
-        /// <summary>The car-high sweep from a to b, or false when they are too close to need one.</summary>
         static bool Sweep(Vector3 a, Vector3 b, out Vector3 from, out Vector3 direction, out float distance)
         {
             a.y += SweepHeight;
@@ -146,7 +137,6 @@ namespace CarParty.Modes
             return distance >= 0.5f;
         }
 
-        /// <summary>The points to drive through from <paramref name="from"/> to <paramref name="to"/> (ending at to).</summary>
         public List<Vector3> Path(Vector3 from, Vector3 to)
         {
             var path = new List<Vector3>();
@@ -162,7 +152,6 @@ namespace CarParty.Modes
                 return path;
             }
 
-            // A* over the links, by straight-line distance.
             var cost = new Dictionary<int, float> { [start] = 0f };
             var cameFrom = new Dictionary<int, int>();
             var open = new List<int> { start };
@@ -196,7 +185,7 @@ namespace CarParty.Modes
 
             if (!cost.ContainsKey(goal))
             {
-                path.Add(nodes[start]); // cut off: at least get onto the road network
+                path.Add(nodes[start]);  // cut off: at least get onto the road network
                 path.Add(to);
                 return path;
             }
@@ -205,8 +194,7 @@ namespace CarParty.Modes
             chain.Reverse();
             foreach (int node in chain) path.Add(nodes[node]);
             path.Add(to);
-            // Skip ahead to the furthest point already in sight: replanning never sends the car back to a point
-            // it has passed.
+            // skip to the furthest point in sight, so replanning never sends the car back
             for (int k = path.Count - 1; k > 0; k--)
             {
                 if (!Clear(from, path[k])) continue;
@@ -216,7 +204,6 @@ namespace CarParty.Modes
             return path;
         }
 
-        // The closest point that can be driven to in a straight line (of the ten closest).
         int NearestVisible(Vector3 position)
         {
             var order = new List<int>(nodes.Length);

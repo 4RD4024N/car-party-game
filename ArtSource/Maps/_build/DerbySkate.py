@@ -1,15 +1,11 @@
 # -*- coding: utf-8 -*-
-# DerbySkate.py - DEMOLITION DERBY: "Kaykay Parki" (parts and layout for DerbyMode.DerbySkate.cs).
-# A seaside concrete skate park on a sunny Californian afternoon: a big central bowl (-3 m), two kidney bowls in opposite
-# corners, a spine ramp between each kidney and the big bowl, rails and palm planters on the open deck.
-#
+# DerbySkate.py: seaside skate park, parts and layout for DerbyMode.DerbySkate.cs
 # Run:  blender -b --factory-startup --python ArtSource/Maps/_build/DerbySkate.py
 # Out:  Assets/_Game/Art/Resources/Party/DerbySkate<Part>.fbx, ArtSource/Maps/DerbySkate.blend,
 #       ArtSource/Maps/_build/DerbySkate_report.json,
 #       Assets/_Game/Scripts/Runtime/Modes/Party/DerbySkateLayout.cs (GENERATED: the ground collider, the placements)
 #
-# The ground collider is the very same rings and grids the models are made of, written out by this script, so the
-# wheels are on what is drawn. Conventions: Blender (x, y, z) = Unity local (x, z, y); a Unity yaw turns local +Z toward
+# Conventions: Blender (x, y, z) = Unity local (x, z, y); a Unity yaw turns local +Z toward
 # +X: world x = x cos + z sin, world z = -x sin + z cos.
 import bpy, math, os, sys, json, random
 from mathutils.geometry import delaunay_2d_cdt
@@ -25,27 +21,25 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "DerbySkate.blend")
 OUT_REPORT = os.path.join(HERE, "DerbySkate_report.json")
 OUT_CS = os.path.join(BASE, "Assets", "_Game", "Scripts", "Runtime", "Modes", "Party", "DerbySkateLayout.cs")
 
-# ---------------------------------------------------------------- the layout (metres, local to the arena's centre)
+# layout, metres local to the arena's centre
 HX, HZ, CHAMFER = 78.0, 54.0, 16.0          # the wall's inner face: a chamfered rectangle
-DECK_X, DECK_Z = 80.0, 56.0                 # the deck reaches under the wall
+DECK_X, DECK_Z = 80.0, 56.0
 BIG_A, BIG_B, BIG_D, BIG_FLOOR = 28.0, 25.0, 3.0, 0.53   # big bowl: rim semi-axes, depth, floor's scale of the rim
 KID_RC, KID_R, KID_L, KID_D, KID_ANG = 26.0, 11.0, 7.0, 1.8, math.radians(28.0)  # kidney: centre-line arc, half width, slope run, depth
 KID_POS = (58.0, 30.0)                      # first kidney (the other is its point mirror)
-KID_YAW = math.degrees(math.atan2(KID_POS[0], KID_POS[1]))  # its local +Z pointing away from the bowl
-SPINE_R = 39.0                              # spine's distance from the centre along the line to the kidney
+KID_YAW = math.degrees(math.atan2(KID_POS[0], KID_POS[1]))
+SPINE_R = 39.0
 SPINE_H, SPINE_LEN, SPINE_HIP = 1.93, 20.0, 4.0
 SPINE_PLATEAU, SPINE_CREST_R, SPINE_TOE_R, SPINE_THETA = 0.5, 4.0, 3.0, math.radians(31.0)
-SINK = 0.01                                 # parts standing on the deck sink this far into it
+SINK = 0.01
 COPING = 0.12
 
 SPAWNS = [(-30, 40), (30, -40), (-60, 20), (60, -20), (0, 40), (0, -40), (-45, 30), (45, -30),
           (-66, -2), (66, 2), (-16, 45), (16, -45)]
 # Rails: x, z, yaw (they run along their local Z). Planters: x, z. Both point-mirrored.
-# Each start's straight line to the middle stays clear of them (check_layout).
 RAILS = [(-30, 28, -47.0), (-50, 40, 115.0), (-54, 10, 15.0), (-6, 47, 90.0)]
 PLANTERS = [(-38, 18.4), (-68, 34), (-36, 46), (-68, 6)]
 
-# ---------------------------------------------------------------- palette cells
 CON = ["#C8C7C0", "#D0CFC8", "#C0C0C0", "#B9B8B0"]
 CON_L = "#D9D9D3"
 CON_D = "#9A9A94"
@@ -89,8 +83,6 @@ def yaw_xf(p, yaw, at):
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
     return (at[0] + p[0] * c + p[1] * s, at[1] - p[0] * s + p[1] * c)
 
-
-# ---------------------------------------------------------------- the shapes: rings of (x, y, z), rim first
 def cos_drop(u, depth):
     return -depth * (1.0 - math.cos(math.pi * max(0.0, min(1.0, u)))) / 2.0
 
@@ -124,7 +116,7 @@ def kid_ring(r, z):
 
     for i in range(KID_N1 + 1):
         pts.append(P(KID_RC + r, -a + 2 * a * i / KID_N1))
-    for j in range(1, KID_N2):  # the cap at +a: from the outer side round to the inner
+    for j in range(1, KID_N2):
         ph = math.pi * j / KID_N2
         c = P(KID_RC, a)
         rad = (math.sin(a), math.cos(a))
@@ -133,7 +125,7 @@ def kid_ring(r, z):
                     c[1] + r * (rad[1] * math.cos(ph) + tan[1] * math.sin(ph)), z))
     for i in range(KID_N1, -1, -1):
         pts.append(P(KID_RC - r, -a + 2 * a * i / KID_N1))
-    for j in range(1, KID_N2):  # the cap at -a: from the inner side round to the outer
+    for j in range(1, KID_N2):
         ph = math.pi * j / KID_N2
         c = P(KID_RC, -a)
         rad = (math.sin(-a), math.cos(-a))
@@ -241,8 +233,6 @@ def cdt(extra_loops, grid_lines):
             keep.append(f)
     return out_v, keep
 
-
-# ---------------------------------------------------------------- models
 def ring_strip(mb, r0, r1, colour):
     n = len(r0)
     for i in range(n):
@@ -252,7 +242,6 @@ def ring_strip(mb, r0, r1, colour):
 
 def bowl_big(mb):
     rings = big_rings()
-    # The coping: a steel lip over the rim, then the rim's own ring just inside it.
     e = COPING / min(BIG_A, BIG_B)
     outer = big_ring(1.0 + e, 0.0)
     top = big_ring(1.0, 0.05)
@@ -263,7 +252,6 @@ def bowl_big(mb):
     ring_strip(mb, inner, rings[1], lambda i: TILE if i % 2 == 0 else TILE_L)
 
     def paint(k, i):
-        # Graffiti sweeps across the slope, plain concrete between them, a pale floor with a sun in the middle.
         sector = (i * 8) // BIG_N
         if k < 2:
             return CON_L
@@ -324,12 +312,10 @@ def spine(mb):
             else:
                 col = CON[(r + c) % 3]
             mb.face([rows[r][c], rows[r][c + 1], rows[r + 1][c + 1], rows[r + 1][c]], col, hint=(0, 0, 1))
-    # The steel coping along the crest, on two stubs of a saddle.
     F.beam(mb, (0, -6.0, SPINE_H + 0.02), (0, 6.0, SPINE_H + 0.02), 0.12, STEEL, h=0.1)
 
 
 def rail(mb):
-    # A flat-bar grind rail: 8 m along Y, on three posts with base plates.
     F.b2(mb, -0.06, 0.06, -4.0, 4.0, 0.74, 0.85, STEEL, bot=STEEL_D)
     for y in (-3.4, 0.0, 3.4):
         F.b2(mb, -0.05, 0.05, y - 0.05, y + 0.05, 0.03, 0.74, ORANGE, skip=("+z", "-z"))
@@ -340,7 +326,7 @@ def rail(mb):
 
 
 def wall(mb):
-    # 1.2 x 10 x 3.5, no end caps (pieces butt end to end): a painted concrete wall, a dark foot, a cap, "SK8" and a wave.
+    # 1.2 x 10 x 3.5, no end caps (pieces butt end to end)
     W, H = 0.6, 5.0
     foot, cap = 0.3, 3.2
     cols, rows = 20, 7
@@ -366,12 +352,11 @@ def wall(mb):
                 col = cell(read, r) or (TEAL if r == wave and read > 17 else CON[2] if (read // 5) % 2 else CON[1])
                 mb.face([(x, y0, z0), (x, y0 + dy, z0), (x, y0 + dy, z0 + dz), (x, y0, z0 + dz)], col, hint=(side, 0, 0))
         mb.face([(x, -H, 0), (x, H, 0), (x, H, foot), (x, -H, foot)], JOINT, hint=(side, 0, 0))
-    # The cap: wider than the wall, its ends open as the wall's are.
     F.b2(mb, -0.68, 0.68, -H, H, cap, 3.5, CON_D, top=CON_L, skip=("+y", "-y"))
 
 
 def palm(mb):
-    # 10 m: a leaning ringed trunk with a crown of nine arching fronds.
+    # 10 m, nine fronds
     j = random.Random(551)
     lean = 0.6
     n = 8
@@ -388,7 +373,6 @@ def palm(mb):
             m = (k + 1) % 6
             mb.face([ra[k], ra[m], rb[m], rb[k]], BARK[i % 2], away=mid)
         top = (c1, 0, z1)
-    # The crown's boss.
     F.cyl(mb, top[0], 0, top[2] - 0.1, top[2] + 0.35, 0.3, 0.14, 6, BARK[1], bottom=False)
     for k in range(9):
         a = 2 * math.pi * k / 9 + j.uniform(-0.12, 0.12)
@@ -419,10 +403,9 @@ def palm(mb):
 
 
 def planter(mb):
-    # 4 x 4 x 1: a concrete box with a soil top, a pale cap and a tile band.
+    # 4 x 4 x 1
     F.b2(mb, -2.0, 2.0, -2.0, 2.0, 0.0, 0.6, CON[2], skip=("-z", "+z"))
     F.b2(mb, -2.0, 2.0, -2.0, 2.0, 0.6, 0.8, TILE_L, skip=("-z", "+z"))
-    # The cap round the soil, four boards, its ends meeting without overlap.
     F.b2(mb, -2.0, 2.0, 1.6, 2.0, 0.8, 1.0, CON_L, skip=("-z",))
     F.b2(mb, -2.0, 2.0, -2.0, -1.6, 0.8, 1.0, CON_L, skip=("-z",))
     F.b2(mb, 1.6, 2.0, -1.6, 1.6, 0.8, 1.0, CON_L, skip=("-z", "+y", "-y"))
@@ -431,13 +414,11 @@ def planter(mb):
 
 
 def lifeguard(mb):
-    # A California lifeguard tower: a blue-and-white hut on stilts, a ramp to the sand, a red rescue float.
     for x in (-1.7, 1.7):
         for y in (-1.5, 1.5):
             F.beam(mb, (x * 1.15, y * 1.15, 0), (x, y, 3.0), 0.22, WHITE)
     F.b2(mb, -2.6, 2.6, -2.3, 2.3, 3.0, 3.2, WOOD[0], top=WOOD[1])
     F.b2(mb, -2.1, 2.1, -1.8, 1.75, 3.2, 5.6, SKY, skip=("-z", "+y", "+z"))
-    # The front (+Y): window band over a white board.
     F.b2(mb, -2.1, 2.1, 1.75, 1.8, 3.2, 4.2, WHITE, skip=("-z", "+z"))
     F.b2(mb, -1.9, 1.9, 1.75, 1.8, 4.2, 5.3, GLASS, skip=("-z", "+z", "+x", "-x"))
     F.b2(mb, -2.1, -1.9, 1.75, 1.8, 4.2, 5.6, WHITE, skip=("-z", "+z"))
@@ -448,7 +429,6 @@ def lifeguard(mb):
     mb.face([(-2.5, -2.3, 5.6), (-2.5, 2.3, 5.6), (0.0, -0.2, 6.5)], WHITE, away=(0, 0, 5))
     mb.face([(2.5, -2.3, 5.6), (2.5, 2.3, 5.6), (0.0, -0.2, 6.5)], BLUE, away=(0, 0, 5))
     mb.face([(-2.5, -2.3, 5.6), (2.5, -2.3, 5.6), (2.5, 2.3, 5.6), (-2.5, 2.3, 5.6)], WHITE, hint=(0, 0, -1))
-    # The ramp to the sand, the mast and its flag.
     F.beam(mb, (0.0, 2.2, 3.1), (0.0, 7.2, 0.06), 1.1, WOOD[2], h=0.1)
     F.b2(mb, 2.2, 2.3, 2.0, 2.1, 3.2, 7.6, STEEL_D, skip=("-z",))
     F.b2(mb, 2.27, 3.5, 2.03, 2.07, 6.9, 7.5, RED)
@@ -456,10 +436,9 @@ def lifeguard(mb):
 
 
 def shop(mb):
-    # A surf shop on the boardwalk (18 x 8): pastel stucco, striped awning, a tiled roof.
+    # 18 x 8
     j = random.Random(83)
     F.b2(mb, -9.0, 9.0, -4.0, 4.0, 0.0, 6.5, CREAM, skip=("-z", "+z"))
-    # The roof: a low hip.
     r = [(-9.5, -4.5), (9.5, -4.5), (9.5, 4.5), (-9.5, 4.5)]
     ridge = [(-6.0, 0.0, 8.6), (6.0, 0.0, 8.6)]
     c = (0, 0, 6.5)
@@ -468,7 +447,6 @@ def shop(mb):
     mb.face([(r[0][0], r[0][1], 6.5), (r[3][0], r[3][1], 6.5), ridge[0]], ROOF, away=c)
     mb.face([(r[1][0], r[1][1], 6.5), (r[2][0], r[2][1], 6.5), ridge[1]], ROOF, away=c)
     mb.face([(r[0][0], r[0][1], 6.5), (r[1][0], r[1][1], 6.5), (r[2][0], r[2][1], 6.5), (r[3][0], r[3][1], 6.5)], JOINT, hint=(0, 0, -1))
-    # The shop front on +Y: windows and a door proud of the wall, the awning over them, surfboards by the door.
     for i in range(4):
         x = -7.0 + i * 4.6
         F.b2(mb, x - 1.7, x + 1.7, 4.0, 4.08, 1.0, 3.4, GLASS, skip=("-z", "-y"))
@@ -480,7 +458,6 @@ def shop(mb):
         x = -8.6 + j.uniform(0, 0.1) + i * 0.55
         col = [ORANGE, TEAL, PINK][i]
         F.b2(mb, x - 0.2, x + 0.2, 4.2, 4.3, 0.0, 2.6, col, skip=("-z",))
-    # Second floor windows.
     for i in range(5):
         x = -7.2 + i * 3.6
         F.b2(mb, x - 0.8, x + 0.8, 4.0, 4.06, 4.6, 5.9, SKY, skip=("-z", "-y"))
@@ -491,7 +468,7 @@ def shop(mb):
 
 
 def wheel(mb):
-    # A pier's big wheel, 28 m across, turning about Y: twin hoops, spokes, twelve gondolas.
+    # 28 m across, turning about Y
     R = 13.0
     n = 24
     h = 0.14
@@ -519,7 +496,6 @@ def wheel(mb):
 
 
 def wheel_stand(mb):
-    # The wheel's A-frames (legs from the deck to the hub 14 m up) and a pay booth.
     for y in (-1.5, 1.5):
         F.beam(mb, (-6.5, y * 1.5, 0), (0, y, 15.0), 0.5, STEEL_D)
         F.beam(mb, (6.5, y * 1.5, 0), (0, y, 15.0), 0.44, STEEL_D)
@@ -528,7 +504,7 @@ def wheel_stand(mb):
 
 
 def pier(mb):
-    # A wooden pier, 14 x 80: a planked deck on piles (6 m tall: the deck's top is the model's top), railings.
+    # 14 x 80; the deck's top is the model's top (6 m)
     z1 = 5.5
     for k in range(40):
         y0 = -40 + k * 2
@@ -546,7 +522,7 @@ def pier(mb):
 
 
 def parasol(mb):
-    # A striped beach umbrella, 3.6 m across, and a towel-coloured chair.
+    # 3.6 m umbrella
     F.cyl(mb, 0, 0, 0.0, 2.3, 0.04, 0.04, 6, WHITE, bottom=False)
     n = 8
     apex = (0, 0, 2.7)
@@ -561,7 +537,7 @@ def parasol(mb):
 
 
 def gull(mb):
-    # 1.8 m of wing: a white gull, two bent wings over a small body, its nose to +Y.
+    # 1.8 m wingspan, nose to +Y
     F.beam(mb, (0, -0.3, 0), (0, 0.35, 0.03), 0.12, GULL)
     for side in (1, -1):
         tip = (side * 0.9, -0.1, 0.24)
@@ -574,7 +550,7 @@ def gull(mb):
 
 
 def sign(mb):
-    # "KAYKAY PARKI" in blocks on a steel frame, 46 x 1 x 8, read from the arena (the viewer on +Y; his right is -X).
+    # 46 x 1 x 8, read from the arena (viewer on +Y; his right is -X)
     word = "KAYKAY PARKI"
     cell = 0.62
     step = 4 * cell
@@ -592,7 +568,7 @@ def sign(mb):
                     x1 = left - n * step - c * cell
                     z1 = z0 + (4 - r) * cell
                     F.b2(mb, x1 - cell + 0.01, x1 - 0.01, 0.0, 0.3, z1 + 0.01, z1 + cell - 0.01, col)
-    # A dark board behind the letters holds them up and makes them read; posts run up through it, rails on their backs.
+    # dark board behind the letters makes them read
     F.b2(mb, -width / 2 - 0.2, width / 2 + 0.2, -0.06, -0.01, 3.7, 7.25, BLUE)
     for x in (-18.0, -9.0, 0.0, 9.0, 18.0):
         F.b2(mb, x - 0.14, x + 0.14, -0.3, -0.03, 0.0, 7.3, STEEL_D, skip=("-z",))
@@ -604,7 +580,6 @@ DECK_STRIPE = 0.5
 
 
 def deck(mb):
-    # The deck: slabs with dark joints every 10 m, an orange warning stripe round every bowl, a skirt under its edge.
     def stripes(r0, r1):
         k0, k1 = (BIG_A + r0) / BIG_A, (BIG_A + r1) / BIG_A
         out = [[(p[0], p[1]) for p in big_ring(k0, 0.0)], [(p[0], p[1]) for p in big_ring(k1, 0.0)]]
@@ -644,7 +619,6 @@ def deck(mb):
             else:
                 col = CON[(int(math.floor(cx / 10.0)) * 3 + int(math.floor(cy / 10.0)) * 5) % 4]
         mb.face(pts, col, hint=(0, 0, 1))
-    # The skirt under the deck's edge (seen from nowhere but the corners over the wall).
     c = [(-DECK_X, -DECK_Z), (DECK_X, -DECK_Z), (DECK_X, DECK_Z), (-DECK_X, DECK_Z)]
     for i in range(4):
         a, b = c[i], c[(i + 1) % 4]
@@ -670,8 +644,6 @@ PARTS = [
     ("DerbySkateSign", sign, 1500),
 ]
 
-
-# ---------------------------------------------------------------- the collider, the placements, the checks
 def ground_mesh():
     verts, index, tris = [], {}, []
 
@@ -695,7 +667,6 @@ def ground_mesh():
         # Unity's face normal is Cross(b-a, c-a): keep it up.
         tris.extend((i, j, k) if ny > 0 else (i, k, j))
 
-    # The bowls, rim to floor (world (x, z) in the tuple's first two).
     for rings, xf in ((big_rings(), lambda p: (p[0], p[1])),
                       (kid_rings(), lambda p: yaw_xf(p, KID_YAW, KID_POS)),
                       (kid_rings(), lambda p: tuple(-v for v in yaw_xf(p, KID_YAW, KID_POS)))):
@@ -707,11 +678,9 @@ def ground_mesh():
                 q = [(*xf(p), p[2]) for p in (r0[i], r0[m], r1[m], r1[i])]
                 tri(q[0], q[1], q[2])
                 tri(q[0], q[2], q[3])
-    # The deck.
     vs, fs = cdt([], [])
     for f in fs:
         tri(*[(vs[i][0], vs[i][1], 0.0) for i in f])
-    # The spines: the model's grid.
     rows = spine_grid()
     for sign_ in (1, -1):
         at = spine_at(sign_)
@@ -735,7 +704,6 @@ def spine_at(sign_=1):
 
 
 def spine_yaw():
-    # Its length (local +Z) across the line from the bowl to the kidney.
     r = radial()
     return math.degrees(math.atan2(-r[1], r[0]))
 
@@ -781,7 +749,6 @@ def check_layout():
     report = {}
     errors = []
     report["spine_half_width"] = round(SPINE_W, 2)
-    # Bowls to walls, each to each.
     for name, h in (("big", hs[0]), ("kidney", hs[1])):
         d = min(wall_dist(p) for p in h)
         report["wall_clear_" + name] = round(d, 2)
@@ -789,15 +756,13 @@ def check_layout():
             errors.append(f"{name} {d:.1f} m from the wall")
     d = min(poly_dist(p, hs[1]) for p in hs[0])
     report["big_to_kidney"] = round(d, 2)
-    # The spine's footprint to the rims (a lane each side for a car 2 m wide).
     a = yaw_xf((0, 10.0), spine_yaw(), spine_at())
     b = yaw_xf((0, -10.0), spine_yaw(), spine_at())
     gap_big = min(seg_dist(p, a, b) for p in hs[0]) - SPINE_W
     gap_kid = min(seg_dist(p, a, b) for p in hs[1]) - SPINE_W
     report["spine_gap_big"], report["spine_gap_kidney"] = round(gap_big, 2), round(gap_kid, 2)
-    if gap_big < 5.0 or gap_kid < 3.0:  # (toward the kidney: measured from the crest's ends, where the hips are already down)
+    if gap_big < 5.0 or gap_kid < 3.0:
         errors.append("spine too close to a bowl")
-    # Spawns: on flat deck, clear of everything, apart from each other.
     obs = obstacles()
     for i, s in enumerate(SPAWNS):
         rim = min(poly_dist(s, h) for h in hs)
@@ -807,7 +772,6 @@ def check_layout():
         others = min(math.hypot(s[0] - t[0], s[1] - t[1]) for j, t in enumerate(SPAWNS) if j != i)
         if inside or rim < 4.0 or ob < 1.0 or wd < 5.0 or others < 8.0:
             errors.append(f"spawn {i} {s}: rim {rim:.1f} inside {inside} obstacle {ob:.1f} wall {wd:.1f} next {others:.1f}")
-    # Each start's straight line to the middle, clear of rails and planters (a car is 2 m wide).
     lane_obs = [o for o in obs if o[4] < SPINE_W]
     for s in SPAWNS:
         for o in lane_obs:
@@ -815,7 +779,6 @@ def check_layout():
             d = min(seg_dist((s[0] * t / 40.0, s[1] * t / 40.0), (o[0], o[1]), (o[2], o[3])) for t in range(41)) - hw
             if d < 1.2:
                 errors.append(f"start {s}: {d:.1f} m from the obstacle at {o[:2]}")
-    # Rails and planters: on the deck, leaving a lane to everything round them.
     for r in RAILS:
         ae, be = rail_ends(r)
         for p in (ae, be, (r[0], r[1])):

@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>
-    /// A loose thing on the track (a cone, a tyre): a physics body that starts asleep where it was placed and can be put
-    /// back there (the game's set-up does that at every round's countdown).
-    /// </summary>
+    /// <summary>A loose cone or tyre: a physics body that starts asleep and can be put back at its home pose.</summary>
     [RequireComponent(typeof(Rigidbody))]
     public class TrackLooseProp : MonoBehaviour
     {
@@ -24,10 +21,8 @@ namespace CarParty.TrackGen
         }
 
         /// <summary>
-        /// A 3 kg cone checked once a physics step is met by a car at 40 m/s most of a metre deep: it is dug out of the
-        /// hull a little at a time, the two shudder and the cone pops out somewhere else. Swept, it meets the bumper's
-        /// face and flies off it; interpolated, it moves as smoothly as the car does between physics steps. Set here
-        /// too, so tracks generated before this keep up without being built again.
+        /// Continuous detection: a discrete 3 kg cone met by a 40 m/s car lands a metre deep in the hull and pops out
+        /// elsewhere. Also set in Awake so older generated tracks pick it up.
         /// </summary>
         public static void MakeSwept(Rigidbody body)
         {
@@ -41,7 +36,6 @@ namespace CarParty.TrackGen
             if (TryGetComponent(out Rigidbody body)) body.Sleep();
         }
 
-        /// <summary>Back where it was placed, still and asleep.</summary>
         public void ResetToHome()
         {
             transform.SetLocalPositionAndRotation(homePosition, homeRotation);

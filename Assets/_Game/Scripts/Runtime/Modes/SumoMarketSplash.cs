@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The floating market's canal: a car that goes over the side hits the water with a splash (a burst of foam and a
-    /// ring running out over the water), seen on every machine from its own copy of the cars - the elimination's
-    /// look, a moment before the sumo takes the car out further down.
-    /// </summary>
+    /// <summary>Canal water for the market: a car going over the side makes a foam burst and ring, shown on every machine.</summary>
     public class SumoMarketSplash : MonoBehaviour
     {
         [Tooltip("The water's surface (world height).")]
@@ -20,8 +16,8 @@ namespace CarParty.Modes
 
         static readonly Color Foam = new(0.88f, 0.97f, 0.95f);
         static readonly Color Spray = new(0.66f, 0.88f, 0.84f);
-        const float Lip = 0.25f;       // the car's origin this far above the water: it touches
-        const float MaxDrop = 3f;      // further in one frame: a teleport, not a fall
+        const float Lip = 0.25f; // origin height above water at contact
+        const float MaxDrop = 3f; // a bigger one-frame drop is a teleport
 
         readonly Dictionary<NetworkPlayer, float> lastHeight = new();
 

@@ -5,17 +5,13 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What <see cref="DynoMode"/> asks a hall that does not stand its bays in one row along X facing +Z.
-    /// All points are world points; <c>count</c> is the round's bay count.
-    /// </summary>
+    /// <summary>What DynoMode asks of a hall whose bays are not one row along X facing +Z (world points).</summary>
     public interface IDynoUnderLayout
     {
         Vector3 BayCenter(int bay, int count);
         Quaternion BayFacing(int bay, int count);
-        /// <summary>The foot of the bay's power bar on the screen (its x and z; y is the hall's floor).</summary>
+        /// <summary>Foot of the bay's power bar on the screen (x, z; y is the floor).</summary>
         Vector3 ScreenColumn(int bay, int count);
-        /// <summary>The bars' foot above the hall's floor, and their full height.</summary>
         float BarBottomY { get; }
         float BarHeight { get; }
         Vector3 ScreenCenter(int count);
@@ -24,21 +20,13 @@ namespace CarParty.Modes
         void CameraPoses(int bay, int count, out Vector3 focusPos, out Vector3 focusLookAt, out Vector3 sweepPos, out Vector3 sweepLookAt, out float focusFov);
     }
 
-    /// <summary>
-    /// DYNO's <b>Yeraltı Tuning Garajı</b> (docs/MapPlan.md 3.22.4), built in code when its round's map goes up: a concrete
-    /// basement at night, two rows of bays facing each other across an aisle, nose to nose, with the megascreen on the
-    /// end wall (+Z). Even bays stand on the left wall (x &lt; 0), odd ones on the right; the hall is as long as the rows.
-    /// An odd count leaves the last right slot to a project car under a tarp on its own plate, so the gap reads as a
-    /// choice. The floor's top is the root's y (DynoMode's center), the hall is closed on every side.
-    /// Bays is a list of empty stand-ins: DynoHallView.Configure only moves and hides those, the stations stay where
-    /// this class puts them (see <see cref="Sync"/>).
-    /// </summary>
+    /// <summary>Dyno underground tuning garage (docs/MapPlan.md 3.22.4), built in code: two rows of bays nose to nose, screen on the +Z end wall. Bays are empty stand-ins that Configure only moves and hides (see Sync).</summary>
     public class DynoUnderHall : DynoHallView, IDynoUnderLayout
     {
-        // The plan of the hall (m, from the root; x across, z along the rows).
+        // hall plan (m from the root; x across, z along the rows)
         const float Spacing = 5.6f, RowX = 7f, HalfWidth = 11.2f, Height = 9.4f;
         const float ScreenGap = 7f, BackGap = 8.5f;
-        const float ScreenFront = 0.36f; // the screen's front off the end wall
+        const float ScreenFront = 0.36f;
         const float ColumnsWidth = 19.2f;
         const float BarBottom = 3.1f, BarFull = 2f;
         const float QteY = 6.6f, TimerY = 5.95f;
@@ -65,7 +53,6 @@ namespace CarParty.Modes
         static float BayZ(int bay, int count) => FrontZ(count) - bay / 2 * Spacing;
         static float ColumnWidth(int count) => Mathf.Min(4.6f, ColumnsWidth / Mathf.Clamp(count, 1, 8));
 
-        // ================= What the mode asks =================
 
         public Vector3 BayCenter(int bay, int count)
         {
@@ -85,10 +72,7 @@ namespace CarParty.Modes
         public Vector3 QtePosition(int count) => Origin + new Vector3(0f, QteY, WallZ(count) - ScreenFront - 0.14f);
         public Vector3 TimerPosition(int count) => Origin + new Vector3(0f, TimerY, WallZ(count) - ScreenFront - 0.08f);
 
-        /// <summary>
-        /// Behind the car and out towards its wall, above it: the car low in the frame, the screen across the hall above
-        /// the row's other cars (high enough to clear them from the farthest bay). Narrower and lower the farther back.
-        /// </summary>
+        /// <summary>Behind the car, out towards its wall and above: car low in frame, screen across the hall above the other cars.</summary>
         public void CameraPoses(int bay, int count, out Vector3 focusPos, out Vector3 focusLookAt, out Vector3 sweepPos, out Vector3 sweepLookAt, out float focusFov)
         {
             Vector3 car = BayCenter(bay, count);
@@ -97,14 +81,11 @@ namespace CarParty.Modes
             focusPos = car + new Vector3(side * 2f, 3.3f, -5.6f);
             focusLookAt = Vector3.Lerp(car + Vector3.up * 0.9f, ScreenCenter(count), Mathf.Lerp(0.45f, 0.3f, far));
             focusFov = Mathf.Lerp(50f, 43f, far);
-            // The opening: from the roller door, low down the aisle.
             sweepPos = Origin + new Vector3(side * 1.4f, 2.2f, BackZ(count) + 2.2f);
             sweepLookAt = Origin + new Vector3(0f, 2.4f, FrontZ(count));
         }
 
-        // ================= Building =================
 
-        /// <summary>The whole hall at <paramref name="center"/> (the floor's top); the mode destroys its GameObject after the round's map goes.</summary>
         public static DynoUnderHall Build(Vector3 center)
         {
             var go = new GameObject("DynoUnderHall");
@@ -127,8 +108,7 @@ namespace CarParty.Modes
 
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(transform, false);
-            // A basement at night: almost no sun, a violet dark for the fog and the clear colour, the ambient kept up so
-            // the cars read between the neon.
+            // basement at night: almost no sun, violet dark fog and clear colour, ambient kept up so cars read between the neon
             air.AddComponent<Fx.DriftAtmosphere>().Within(120f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(new Vector3(62f, -30f, 0f), new Color(0.55f, 0.5f, 0.9f), 0.12f,
                 new Color(0.05f, 0.035f, 0.08f), 0.012f, new Color(0.02f, 0.015f, 0.03f),
                 new Color(0.34f, 0.3f, 0.46f), new Color(0.28f, 0.24f, 0.32f), new Color(0.12f, 0.1f, 0.14f), 1f);
@@ -185,11 +165,9 @@ namespace CarParty.Modes
                 Roller(station, "RollerRear", -1.25f);
                 Roller(station, "RollerFront", 1.25f);
 
-                // The fan at the nose, blowing back at the car; its rotor's axle is the station's z.
                 ArenaKit.Box(station, "FanStand", Pt(station, 0f, 0.28f + 0.755f, 3.6f), new Vector3(1.6f, 1.51f, 0.73f), Steel, station.rotation, collider: false, art: "DynoUnderFan");
                 ArenaKit.Box(station, "FanRotor", Pt(station, 0f, 0.28f + 0.85f, 3.615f), new Vector3(0.99f, 0.996f, 0.16f), new Color(1f, 0.55f, 0.12f), station.rotation, collider: false, art: "DynoUnderFanRotor");
 
-                // At the wall behind the car: the tool chest and a stack of tyres.
                 ArenaKit.Box(station, "Chest", Pt(station, i % 4 < 2 ? 1.25f : -1.25f, 0.6f, -3.58f), new Vector3(1.7f, 1.2f, 0.73f), new Color(0.6f, 0.15f, 0.12f), station.rotation, collider: false, art: "DynoUnderChest");
                 ArenaKit.Box(station, "Tyres", Pt(station, i % 4 < 2 ? -1.7f : 1.7f, 0.675f, -3.65f), new Vector3(0.9f, 1.35f, 0.85f), new Color(0.08f, 0.08f, 0.09f), station.rotation, collider: false, art: "DynoUnderTyres");
 
@@ -209,8 +187,7 @@ namespace CarParty.Modes
         static void Plate(Transform station) =>
             ArenaKit.Box(station, "Plate", station.TransformPoint(new Vector3(0f, 0.17f, 0.6f)), new Vector3(4.6f, 0.34f, 7.6f), Steel, station.rotation, collider: false, art: "DynoUnderBay");
 
-        // An axle group (the mode moves it under the car's axle, world position): a drum along x, with the capsule the
-        // wheels stand on; the mode spins every child about its own x.
+        // axle group (the mode moves it under the car's axle): a drum along x plus the capsule the wheels stand on; the mode spins every child about x
         static void Roller(Transform station, string name, float z)
         {
             var group = new GameObject(name);
@@ -232,7 +209,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The screen and all that goes on it, built round z = 0 at the end wall's face (the group moves with the wall).
+        // screen and its contents, built round z = 0 at the end wall's face
         void BuildScreen()
         {
             screenRoot = new GameObject("Screen").transform;
@@ -263,7 +240,6 @@ namespace CarParty.Modes
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        /// <summary>The hall for this many bays: the stations and the screen's columns put in place, the room built to the rows' length.</summary>
         void Sync(int count)
         {
             if (count < 1 || count == arranged || stations.Count == 0) return;
@@ -301,7 +277,7 @@ namespace CarParty.Modes
             node.localPosition = p;
         }
 
-        // ================= The room (rebuilt when the count changes: only ever between rounds) =================
+        // rebuilt when the count changes, only between rounds
 
         void BuildShell(int count)
         {
@@ -319,7 +295,7 @@ namespace CarParty.Modes
             int tiles = rows + 2;
             float tile = length / tiles;
 
-            // Solid, unseen: floor (top at the root's y), walls, ceiling. Nobody can leave; the mode's fall check is behind this.
+            // solid, unseen: floor (top at root y), walls, ceiling; the mode's fall check is behind this
             Solid("FloorSolid", o + new Vector3(0f, -0.5f, midZ), new Vector3(HalfWidth * 2f + 2f, 1f, length + 2f));
             Solid("CeilingSolid", o + new Vector3(0f, Height + 0.5f, midZ), new Vector3(HalfWidth * 2f + 2f, 1f, length + 2f));
             foreach (float s in new[] { -1f, 1f })
@@ -327,7 +303,7 @@ namespace CarParty.Modes
             Solid("EndSolid", o + new Vector3(0f, Height * 0.5f, wallZ + 0.5f), new Vector3(HalfWidth * 2f + 2f, Height + 2f, 1f));
             Solid("BackSolid", o + new Vector3(0f, Height * 0.5f, backZ - 0.5f), new Vector3(HalfWidth * 2f + 2f, Height + 2f, 1f));
 
-            // Tiles: their models have no end caps, laid at exactly their own length.
+            // tile models have no end caps, laid at exactly their own length
             var aisle = rig.Neon(new Color(0.48f, 0.3f, 1f), 3.4f, 0.5f);
             var aisleB = rig.Neon(new Color(0.15f, 0.85f, 1f), 3.2f, 0.5f);
             for (int i = 0; i < tiles; i++)
@@ -340,7 +316,6 @@ namespace CarParty.Modes
                     ArenaKit.Box(shell, "Wall", o + new Vector3(s * (HalfWidth - 0.125f), Height * 0.5f, z), new Vector3(0.25f, Height, tile), Concrete,
                         s < 0f ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f), collider: false,
                         art: (i + (s < 0f ? 0 : 1)) % 2 == 0 ? "DynoUnderWall" : "DynoUnderWallTag");
-                // The aisle's strip light, each length its own colour, hung under the cable tray.
                 Glowing(ArenaKit.Box(shell, "AisleTube", o + new Vector3(0f, 8.52f, z), new Vector3(0.14f, 0.06f, tile * 0.86f), Color.white, collider: false), i % 2 == 0 ? aisle : aisleB);
                 Lamp(rig, o + new Vector3(0f, 8f, z), new Color(0.56f, 0.6f, 1f), 16f, 1.3f);
             }
@@ -348,12 +323,11 @@ namespace CarParty.Modes
             ArenaKit.Box(shell, "EndWall", o + new Vector3(0f, Height * 0.5f, wallZ - 0.11f), new Vector3(HalfWidth * 2f, Height, 0.22f), Concrete, Quaternion.Euler(0f, 180f, 0f), collider: false, art: "DynoUnderEndWall");
             ArenaKit.Box(shell, "BackWall", o + new Vector3(0f, Height * 0.5f, backZ + 0.09f), new Vector3(HalfWidth * 2f, Height, 0.46f), Concrete, collider: false, art: "DynoUnderBackWall");
 
-            // Pillars between the bays, against the walls (never between a camera and the screen).
+            // pillars between the bays, never between a camera and the screen
             for (int j = 0; j <= rows; j++)
                 foreach (float s in new[] { -1f, 1f })
                     ArenaKit.Box(shell, "Column", o + new Vector3(s * 10.8f, Height * 0.5f, FrontZ(count) + Spacing * 0.5f - j * Spacing), new Vector3(0.8f, Height, 0.8f), Concrete, collider: true, art: "DynoUnderColumn");
 
-            // The neon that runs the length of both walls above the bays, and along the aisle's floor lanes.
             var runL = rig.Neon(new Color(1f, 0.17f, 0.84f), 3f, 0.3f);
             var runR = rig.Neon(new Color(0.13f, 0.9f, 1f), 3f, 0.3f);
             foreach (float s in new[] { -1f, 1f })
@@ -395,7 +369,7 @@ namespace CarParty.Modes
             light.shadows = LightShadows.None;
         }
 
-        // On a wall: width along the wall, height up, depth into the room; the model's front (+Y) faces the room.
+        // width along the wall, height up, depth into the room; model front (+Y) faces the room
         GameObject OnWall(string name, float s, float z, float y, float off, Vector3 size, Color color, string art)
         {
             var at = Origin + new Vector3(s * (HalfWidth - off), y, z);
@@ -404,7 +378,6 @@ namespace CarParty.Modes
 
         static readonly string[] Posters = { "DynoUnderPoster", "DynoUnderPosterB", "DynoUnderPosterC" };
 
-        // Each slot's stretch of wall, in turn: a neon sign over a row of posters, a vent over two, or a poster wall.
         void DressWall(DynoUnderRig rig, float s, int row, float z)
         {
             int kind = (row + (s < 0f ? 0 : 1)) % 3;
@@ -435,7 +408,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Under the screen: the bass wall, the tuner's bench, the fog machines.
         void EndWallKit(DynoUnderRig rig, int count)
         {
             Vector3 o = Origin;
@@ -455,11 +427,9 @@ namespace CarParty.Modes
                 ArenaKit.Box(shell, "SmokeMachine", at, new Vector3(0.92f, 0.6f, 0.61f), new Color(0.14f, 0.14f, 0.16f), turned, collider: false, art: "DynoUnderSmoke");
                 rig.Smoke(shell, at + new Vector3(0f, 0.2f, -0.35f), Vector3.back);
             }
-            // The screen's own light, so what is on it (lit bars on a dark panel) reads in the dark.
             Lamp(rig, o + new Vector3(0f, 5.2f, wallZ - 3f), new Color(0.75f, 0.85f, 1f), 12f, 2.8f);
         }
 
-        // The roller door the cars came down, a sign over it, one more fog machine.
         void BackWallKit(DynoUnderRig rig, float backZ)
         {
             Vector3 o = Origin;
@@ -471,7 +441,7 @@ namespace CarParty.Modes
             Lamp(rig, o + new Vector3(0f, 6f, backZ + 2f), new Color(1f, 0.3f, 0.75f), 10f, 2f);
         }
 
-        // An odd count's empty slot, across from the last bay: a build in progress under a tarp, with a work lamp on it.
+        // odd count's empty slot: a project car under a tarp
         void ProjectCar(DynoUnderRig rig, int count)
         {
             var slot = new GameObject("ProjectSlot").transform;

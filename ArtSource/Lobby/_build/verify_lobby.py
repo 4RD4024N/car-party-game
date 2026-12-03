@@ -14,7 +14,6 @@ R["unprefixed"] = [o.name for o in bpy.data.objects if not o.name.startswith(PRE
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH"); R["tris"] = tris
 brk = [o.name for o in bpy.data.objects if o.name.startswith("BRK_")]
 R["brk_count"] = len(brk); R["brk_bad_types"] = [n for n in brk if not any(n.startswith("BRK_" + a + "_") for a in A.BRK_ALLOWED)]
-# ---------------- (a) mini track
 tr, F = K.make_track(); N = tr.N; HW = K.W / 2
 miss = 0; zerr = 0.0; hitname = {}
 for i in range(0, N, 2):
@@ -40,7 +39,6 @@ for i in range(1, N, 2):
         hc = cast(col, (tr.x[i], tr.y[i], z0), (side * tr.nx[i], side * tr.ny[i], 0), 20.0)
         if h is None or h[0] > HW + 3.0 or hc is None or hc[0] > HW + 3.0: bgap.append((round(i * tr.ds), side))
 R["kart_barrier_gaps_n"] = len(bgap); R["kart_barrier_gaps"] = bgap[:8]
-# openings width
 ow = []
 for o in ops:
     i = tr.idx(o); c = 0.0
@@ -49,7 +47,6 @@ for o in ops:
         if h is None: c += tr.ds
     ow.append(round(c, 1))
 R["kart_opening_widths"] = ow
-# chunk joins
 names = sorted(n for n in bpy.data.objects.keys() if n.startswith("ROAD_kart_"))
 j_ = []
 for a in range(len(names)):
@@ -57,14 +54,11 @@ for a in range(len(names)):
     va = {tuple(round(c, 5) for c in v.co) for v in oa.data.vertices}; vb = {tuple(round(c, 5) for c in v.co) for v in ob.data.vertices}
     j_.append(len(va & vb))
 R["kart_chunk_joins_min_shared_verts"] = min(j_); R["kart_chunks"] = len(names)
-# crossing clearance
-sa = meta["sa"]; ia = tr.idx(sa); 
+sa = meta["sa"]; ia = tr.idx(sa);
 under = cast(road, (tr.x[ia], tr.y[ia], 0.5), (0, 0, 1), 30.0)
 deck_under = cast(sol, (tr.x[ia], tr.y[ia], 0.5), (0, 0, 1), 30.0)
 R["bridge_deck_top_z"] = round(float(tr.z[ia]), 2); R["bridge_clearance_under"] = round(deck_under[0] + 0.5 - 0.06, 2) if deck_under else None
-# bridge approach grade
 R["bridge_approach_max_grade_pct"] = round(float(np.abs(g[np.abs(((tr.s - sa + tr.L / 2) % tr.L) - tr.L / 2) < 160]).max() * 100), 2)
-# gates
 gl = sorted([o for o in bpy.data.objects if o.name.startswith("MK_KART_GATE_")], key=lambda o: o.name)
 gs = []; bad = []
 for o in gl:
@@ -81,10 +75,8 @@ for o in gl:
 R["gate_count"] = len(gl); R["gate_order_ok"] = all(gs[k] < gs[k + 1] for k in range(len(gs) - 1))
 sp_ = [gs[k + 1] - gs[k] for k in range(len(gs) - 1)] + [tr.L - gs[-1]]
 R["gate_spacing_min_max"] = [round(min(sp_), 1), round(max(sp_), 1)]; R["gate_bad_clear"] = bad
-# landing flat after the hump
 sh = F["s_hump"] + 14.0; zz = [tr.z[tr.idx(sh + d)] for d in np.arange(0, 32, 2)]
 R["hump_landing_flat_range_m"] = round(float(max(zz) - min(zz)), 3)
-# ---------------- (b) whole-area sweep
 holes = []; n = 0
 x = -154.0
 while x <= 154.1:
@@ -103,7 +95,6 @@ for t in np.arange(-154.0, 154.1, 2.0):
             if h is None: leak += 1
 R["boundary_leaks_n"] = leak
 hc = cast(col, (0, 154.5, 5.5), (0, 0, 1), 5.0); R["boundary_col_height_ok"] = bool(col and cast(col, (0, 156.0, 6.0), (0, 0, -1), 20.0) is not None)
-# ---------------- headroom (>=5 m, >=7 m under bridge)
 low = 1e9; lowat = None
 x = -150.0
 while x <= 150.1:
@@ -116,7 +107,6 @@ while x <= 150.1:
         y += 4.0
     x += 4.0
 R["headroom_min_grid"] = round(low, 2); R["headroom_min_at"] = lowat
-# ---------------- (c) pool
 pf = bpy.data.objects["ROAD_pool_floor"]; wz = bpy.data.objects["WATER_pool"]
 R["pool_floor_z"] = round(min(v.co.z for v in pf.data.vertices), 3); R["pool_water_z"] = round(max(v.co.z for v in wz.data.vertices), 3)
 xs = [v.co.x for v in pf.data.vertices]; ys = [v.co.y for v in pf.data.vertices]
@@ -140,7 +130,6 @@ def ballistic(x0, y0, z0, ang, v, dirv):
 ang_j = math.atan2(2.0, 9.4); land = ballistic(-115.0, 85.0, 2.0 + 0.05, ang_j, 25.0, (1, 0))
 R["pool_jump_landing"] = [round(land[0], 1), round(land[1], 1), round(land[2], 2), land[3]] if land else None
 R["pool_jump_landing_inside"] = bool(land and -115 <= land[0] <= -65 and 72.5 <= land[1] <= 97.5)
-# ---------------- (d) stunt ramps at 30 m/s
 for nm, lip, hh, run in (("A", (-100.0, -65.0), 0.8, 5.7), ("B", (-100.0, -77.0), 1.6, 7.5)):
     ang = math.atan2(hh, run); ld = ballistic(lip[0], lip[1], hh + 0.05, ang, 30.0, (1, 0))
     flat = None; clear = None
@@ -154,11 +143,9 @@ for nm, lip, hh, run in (("A", (-100.0, -65.0), 0.8, 5.7), ("B", (-100.0, -77.0)
                 hh_ = cast(sol, (lip[0] + t, lip[1] + dy, 1.0), (1, 0, 0), 2.0)
                 if hh_: clear = False
     R["ramp_%s_landing" % nm] = [round(ld[0], 1), round(ld[1], 1), round(ld[2], 2), ld[3], "flat" if flat else "NOT flat", "lane clear" if clear else "lane BLOCKED"] if ld else None
-    # run-up and landing straight
     ru = 0.0
     while ru < 60 and cast(sol, (lip[0] - run - ru, lip[1], 1.0), (-1, 0, 0), 1.0) is None and cast(road, (lip[0] - run - ru - 1, lip[1], 20.0), (0, 0, -1), 40.0) is not None: ru += 1.0
     R["ramp_%s_runup_m" % nm] = ru
-# ---------------- (e) spawns
 sp = []
 for k in range(1, 9):
     o = bpy.data.objects["MK_LOBBY_SPAWN_%d" % k]; p = o.matrix_world.translation

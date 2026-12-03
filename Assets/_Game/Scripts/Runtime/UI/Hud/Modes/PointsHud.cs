@@ -7,18 +7,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// The points package's own HUD pieces (task M-08; UI_HUD_PLAN 7, rows 20 and 22). Everything else these modes show
-    /// comes through the shared zones (their HUD data).
-    /// <list type="bullet">
-    /// <item><see cref="Strip"/>: the paint war's floor as one stacked bar under the header - each paint's share in its
-    /// colour, biggest first, the bare floor left dark (<see cref="PaintMode.HudShares"/>).</item>
-    /// <item><see cref="Combo"/>: the drift king's combo plate, bottom centre over the slots where the eye is - the
-    /// combo's points big, its multiplier (x1 .. x5), a ring filling as the car straightens toward banking it, the 2X
-    /// zone and tandem chips; green for a moment when banked, red and shaking when lost
-    /// (<see cref="DriftMode.HudCombo"/>). The running total stays on the plate top left.</item>
-    /// </list>
-    /// </summary>
+    /// <summary>HUD pieces of the points modes: the paint war's stacked floor bar and the drift king's combo plate.</summary>
     public sealed class PointsHud
     {
         const int MaxShares = 8;
@@ -28,10 +17,8 @@ namespace CarParty.UI.Hud
         readonly Label comboPoints, comboChain, comboNote, zoneChip, tandemChip;
         readonly HudRing bankRing;
 
-        /// <summary>The paint strip: goes under the header (zone B).</summary>
         public VisualElement Strip { get; }
 
-        /// <summary>The combo plate: goes bottom centre, over the slots.</summary>
         public VisualElement Combo { get; }
 
         public PointsHud()
@@ -67,7 +54,6 @@ namespace CarParty.UI.Hud
             Show(Combo, false);
         }
 
-        /// <param name="mode">The mode being played (null outside a round).</param>
         public void Refresh(GameMode mode)
         {
             RefreshStrip(mode as PaintMode);
@@ -107,7 +93,6 @@ namespace CarParty.UI.Hud
             Combo.EnableInClassList("drift-combo--lost", lost);
             if (lost)
             {
-                // A shake as it goes: left and right, dying down.
                 float shake = Mathf.Sin(c.SinceLost * 60f) * 10f * (1f - c.SinceLost / DriftMode.ComboAfter);
                 Combo.style.translate = new Translate(shake, 0f);
             }

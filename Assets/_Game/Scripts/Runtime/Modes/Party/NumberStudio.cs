@@ -3,24 +3,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Sayı Kapmaca's "Yarışma Stüdyosu": a TV quiz show set. The ten by ten floor is four podiums of 5 × 5 at 0, +0.6, +1.2
-    /// and +0.6 m, going round; the rows along the seams between them slope (ramp cells), so every cell meets its
-    /// neighbours edge to edge. Round it, a closed hall with no colliders: a big screen, the host on his stage, an audience
-    /// on three sides, confetti cannons, TV cameras, a lit truss. Everything but the cells is looks only: a car that leaves
-    /// the floor falls past it to the mode's fall line (centre -6 m), and the hall's floor is at -9 m, beneath that.
-    /// </summary>
+    /// <summary>Sayı Kapmaca's quiz studio: four podiums at 0, +0.6, +1.2, +0.6 m joined by ramp cells, in a looks-only hall at -9 m.</summary>
     public static class NumberStudio
     {
-        const float SlopeRisePerLine = 0.3f; // over one cell's width, along one axis: 0.3 / 5 m is 3.4°, a car can sit on it
+        const float SlopeRisePerLine = 0.3f; // 0.3 / 5 m is 3.4°, a car can sit on it
 
-        // ---------------- The floor's shape ----------------
-        //
-        // The height of a corner of the grid is LineRise(i) + LineRise(j), i and j the grid line on each axis: 0 up to the
-        // line before the middle, half way on the middle one, the whole podium step after it. A plane through each cell's
-        // four corners exists for every cell, because the heights add up per axis. That gives 0 / +0.6 / +1.2 / +0.6 in
-        // the middles of the quadrants (low at -x -z, high at +x +z).
-
+        // corner height is LineRise(i) + LineRise(j), so each cell's four corners are coplanar: 0 / +0.6 / +1.2 / +0.6 in the quadrant middles
         static float LineRise(int line, int side)
         {
             int middle = side / 2;
@@ -31,10 +19,8 @@ namespace CarParty.Modes
 
         static bool Slopes(int column, int side) => column == side / 2 - 1 || column == side / 2;
 
-        /// <summary>The height of the middle of a cell's top over the arena's centre.</summary>
         public static float CellHeight(int index, int side) => CellRise(index % side, side) + CellRise(index / side, side);
 
-        /// <summary>The turn that lays a flat thing on the cell's top (identity on a podium). For the digit, with no yaw.</summary>
         public static Quaternion CellTilt(int index, int side, float cellSize)
         {
             float slope = SlopeRisePerLine / cellSize;
@@ -42,14 +28,12 @@ namespace CarParty.Modes
             return Quaternion.FromToRotation(Vector3.up, normal.normalized);
         }
 
-        /// <summary>The cell's box and model: tilted, its chevrons turned up the slope.</summary>
         public static Quaternion CellRotation(int index, int side, float cellSize)
         {
             bool alongX = Slopes(index % side, side) && !Slopes(index / side, side);
             return CellTilt(index, side, cellSize) * Quaternion.Euler(0f, alongX ? 90f : 0f, 0f);
         }
 
-        /// <summary>The model of a cell: its podium's colour (low, middle, high), or a ramp.</summary>
         public static string CellArt(int index, int side)
         {
             int x = index % side, z = index / side;
@@ -60,11 +44,9 @@ namespace CarParty.Modes
             return high == 0 ? "NumberStudioCell" : high == 1 ? "NumberStudioCellMid" : "NumberStudioCellTop";
         }
 
-        // ---------------- The set ----------------
+        const float FloorY = -9.01f; // a centimetre into the hall floor (-9 m)
 
-        const float FloorY = -9.01f; // what stands on the hall's floor (-9 m), a centimetre into it
-
-        /// <summary>The whole set round the floor, its light and its show. <paramref name="center"/> is the arena's.</summary>
+        /// <summary>The whole set round the floor, its light and its show.</summary>
         public static NumberStudioShow Build(Transform root, Vector3 center, GameMode mode, int cellCount)
         {
             var holder = new GameObject("NumberStudioSet");
@@ -78,12 +60,10 @@ namespace CarParty.Modes
             Prop(set, "Base", center + Vector3.up * FloorY, new Vector3(50.8f, 10.17f, 50.8f), 0f, "NumberStudioBase", new Color(0.15f, 0.28f, 0.72f));
             Prop(set, "Truss", center + Vector3.up * 26f, new Vector3(97.6f, 8f, 97.6f), 0f, "NumberStudioTruss", new Color(0.55f, 0.58f, 0.62f));
 
-            // The host's stage between the floor and the big screen; the host on it, behind the desk.
             Prop(set, "Stage", center + new Vector3(0f, FloorY, 39f), new Vector3(30f, 13f, 14f), 0f, "NumberStudioPodium", new Color(0.15f, 0.28f, 0.72f));
             var host = Prop(set, "Host", center + new Vector3(0f, -0.02f, 40f), new Vector3(2.25f, 4f, 0.79f), 0f, "NumberStudioHost", new Color(0.12f, 0.18f, 0.32f));
             show.Host(host.transform);
 
-            // The audience on the three other sides, two blocks a side with an aisle between: rows rise to the walls.
             foreach (float z in new[] { 27f, -27f })
             {
                 Audience(show, set, center + new Vector3(53.5f, FloorY, z), new Vector3(13f, 24.2f, 52f), 0f);
@@ -92,7 +72,6 @@ namespace CarParty.Modes
             foreach (float x in new[] { 23f, -23f })
                 Audience(show, set, center + new Vector3(x, FloorY, -53.5f), new Vector3(13f, 24.2f, 44f), 90f);
 
-            // The big screen on the end wall (scale 2), a smaller one over each audience; each with a sign under it.
             show.Screen(Screen(set, center + new Vector3(0f, 15f, 60.5f), 0f, 2f));
             show.Bulbs();
             foreach (var (offset, yaw) in new[] { (new Vector3(61f, 0f, 0f), 90f), (new Vector3(-61f, 0f, 0f), -90f), (new Vector3(0f, 0f, -61f), 180f) })
@@ -101,7 +80,6 @@ namespace CarParty.Modes
                 Applause(show, set, center + offset * 1.003f + Vector3.up * 16.6f, yaw);
             }
 
-            // Confetti cannons round the floor, out where a chase camera at the edge does not reach; their mouths lean in.
             foreach (var (x, z) in new[] { (-38f, -38f), (38f, -38f), (-38f, 38f), (38f, 38f), (-38f, 0f), (38f, 0f), (0f, -38f) })
             {
                 float yaw = Mathf.Atan2(x, z) * Mathf.Rad2Deg;
@@ -110,11 +88,9 @@ namespace CarParty.Modes
                 Vector3 toFloor = new Vector3(-x, 0f, -z).normalized;
                 show.Cannon(at + Vector3.up * 12.6f + toFloor, (Vector3.up + toFloor * 0.8f).normalized, 26f, 42f, 16f, 0.5f, 4f, 6.5f);
             }
-            // And drops over the floor itself, from the truss: paper coming down on the cars.
             foreach (var (x, z) in new[] { (-14f, -14f), (14f, -14f), (-14f, 14f), (14f, 14f) })
                 show.Cannon(center + new Vector3(x, 24f, z), Vector3.down, 6f, 14f, 50f, 3f, 7f, 9f);
 
-            // TV cameras on the corners, panning slowly.
             foreach (var (x, z) in new[] { (-43f, -43f), (43f, -43f), (-43f, 43f), (43f, 43f) })
             {
                 float yaw = Mathf.Atan2(x, z) * Mathf.Rad2Deg;
@@ -122,12 +98,10 @@ namespace CarParty.Modes
                 show.TvCamera(camera.transform, yaw);
             }
 
-            // Moving heads on the truss with their beams; every other one really lights the floor.
             int k = 0;
             foreach (var (x, z) in new[] { (-48f, -24f), (48f, -24f), (-48f, 24f), (48f, 24f), (-24f, -48f), (24f, -48f), (-24f, 48f), (24f, 48f) })
                 show.Lamp(Lamp(set, center + new Vector3(x, 25.3f, z)), k++);
 
-            // The light rig: a bright set under white light, the air a little blue.
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(set, false);
             air.transform.position = center;
@@ -137,7 +111,7 @@ namespace CarParty.Modes
             return show;
         }
 
-        /// <summary>A model standing with its bottom at <paramref name="at"/>; no collider, no shadow (the hall would shade the floor).</summary>
+        /// <summary>No collider, no shadow (the hall would shade the floor).</summary>
         internal static GameObject Prop(Transform parent, string name, Vector3 at, Vector3 size, float yaw, string art, Color colour)
         {
             var go = ArenaKit.Box(parent, name, at + Vector3.up * size.y * 0.5f, size, colour, Quaternion.Euler(0f, yaw, 0f), collider: false, art: art);
@@ -158,7 +132,6 @@ namespace CarParty.Modes
             show.Crowd(block.transform);
         }
 
-        // An empty the size of the model at scale 1, facing the same way: the show's lights are laid out in its numbers.
         static Transform Screen(Transform set, Vector3 middle, float yaw, float scale)
         {
             var rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -177,7 +150,7 @@ namespace CarParty.Modes
             var rotation = Quaternion.Euler(0f, yaw, 0f);
             var board = ArenaKit.Box(set, "ApplauseSign", middle, new Vector3(9f, 2.2f, 0.6f) * scale, new Color(0.1f, 0.1f, 0.1f), rotation, collider: false, art: "NumberStudioApplause");
             NoShadow(board);
-            // The word stands in the board's recess (its front at local -0.2, the frame's at -0.3).
+            // word sits in the board's recess (front at local -0.2, frame at -0.3)
             Vector3 front = middle + rotation * new Vector3(0f, 0f, -0.235f * scale);
             var word = ArenaKit.Box(set, "ApplauseWord", front, new Vector3(5.365f, 1.765f, 0.05f) * scale, Color.red, rotation, collider: false, art: "NumberStudioApplauseText");
             NoShadow(word);
@@ -185,7 +158,7 @@ namespace CarParty.Modes
             else word.SetActive(false);
         }
 
-        // The pivot turns; +Z is where it shines. The models' +Z (Blender's up) is laid along it.
+        // +Z is where it shines; the models' +Z (Blender up) lies along it
         static Transform Lamp(Transform set, Vector3 at)
         {
             var pivot = new GameObject("MovingHead").transform;

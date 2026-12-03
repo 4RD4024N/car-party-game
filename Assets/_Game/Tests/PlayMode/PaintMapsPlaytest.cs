@@ -17,11 +17,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The paint war on all four arenas with bots (PAINT_BOTS, a comma list of bot counts, "7,3,1" by default, one floor size each), ~20 s each, no stills: logs the arena
-    /// built, the paint, how far each car got, cars in solid cells or under the floor, and the errors in the log to
-    /// Recordings/Wave2/paint (or PAINT_OUT). Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>The paint war on all four arenas with bots (PAINT_BOTS: comma list of counts, default "7,3,1"), ~20 s each. Logs to Recordings/Wave2/paint (or PAINT_OUT). Explicit</summary>
     [Explicit, Category("Playtest")]
     public class PaintMapsPlaytest
     {
@@ -183,7 +179,7 @@ namespace CarParty.Tests
             only.SetValue(paint, -1);
         }
 
-        // Every cell from above (cars aside) against the mask: does what is solid in the rules stand there, and is what is open flat?
+        // every cell from above against the mask: solid where the rules say, flat where open
         void Survey(PaintMode paint, string name, Vector3 center, int cellCount, MethodInfo blocked)
         {
             int solidFlat = 0, openRaised = 0, none = 0;
@@ -210,7 +206,7 @@ namespace CarParty.Tests
             return top;
         }
 
-        // The studio's slopes: the height along the bridge's way and along each tube's up-slope way.
+        // studio slopes: height along the bridge and along each tube's up-slope
         void Profiles(Vector3 center, float half)
         {
             Vector3 d = new Vector3(1f, 0f, 1f).normalized;

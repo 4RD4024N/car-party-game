@@ -137,13 +137,13 @@ namespace CarParty.Tests
             Assert.AreEqual(Vector3.zero, motion.SwayOffset(1f));
             Assert.AreEqual(Vector3.zero, motion.SwayAngles(1f));
 
-            // Below 68% of top speed (~16.3 m/s), top-speed sway remains silent.
+            // below 68% of top speed (~16.3 m/s) the sway is silent
             for (int i = 0; i < 60; i++)
                 motion.Step(Vector3.forward * 14f, Quaternion.identity, 1f, false, 1f / 60f, carTopSpeed);
             Assert.AreEqual(0f, motion.TopSpeedRatio, 0.001f);
             Assert.AreEqual(Vector3.zero, motion.SwayOffset(1.5f));
 
-            // Near top speed (~23.5 m/s), subtle sway engages smoothly and stays bounded.
+            // near top speed (~23.5 m/s) it engages smoothly, bounded
             for (int i = 0; i < 90; i++)
                 motion.Step(Vector3.forward * 23.5f, Quaternion.identity, 1f, false, 1f / 60f, carTopSpeed);
             Assert.Greater(motion.TopSpeedRatio, 0.8f);
@@ -180,7 +180,7 @@ namespace CarParty.Tests
             Assert.Greater(launchCue.CameraSwayOffset(0.27f).sqrMagnitude, 0.000001f);
             Assert.Greater(launchCue.CameraSwayAngles(0.27f).sqrMagnitude, 0.0001f);
 
-            // Sustained wheelspin keeps minimal sway alive even after initial clutch kick decays.
+            // wheelspin keeps minimal sway alive after the clutch kick decays
             var postKickCue = new CarParty.Cars.LaunchFeedback { preload = 0f, kick = 0f, tail = 0f };
             Assert.Greater(postKickCue.CameraSwayOffset(0.55f, 0.6f).sqrMagnitude, 0.000001f);
             Assert.Less(postKickCue.CameraSwayOffset(0.55f, 0.6f).magnitude, 0.025f, "launch sway remains minimal");
@@ -228,7 +228,6 @@ namespace CarParty.Tests
                 Vector3 followPos = camObj.transform.position;
                 float followDist = Vector3.Distance(followPos, chase.LastFocus);
 
-                // Switching modes starts a smooth transition instead of snapping in a single frame.
                 chase.SetMode(CarCameraMode.Close);
                 Assert.IsTrue(chase.IsTransitioning, "switching camera modes begins a smooth transition");
                 Assert.AreEqual(followDist, Vector3.Distance(camObj.transform.position, chase.LastFocus), 0.25f, "starts from previous camera pose");
@@ -250,7 +249,6 @@ namespace CarParty.Tests
                 chase.CompleteTransition();
                 Assert.Less(Vector3.Distance(camObj.transform.position, car.HoodCameraAnchor.position), 0.15f, "Hood mode snaps to vehicle's HoodCamera anchor");
 
-                // Switching to Overview should target the followed car and transition smoothly into it.
                 chase.SetMode(CarCameraMode.Overview);
                 chase.CompleteTransition();
                 shared.StepView();

@@ -1,7 +1,4 @@
-// Procedural sky for Car Party: a zenith-to-horizon gradient, a sun disc + corona tracking the main directional light,
-// drifting clouds, and stars at night. One shader for every map: PartyAtmosphere drives its colours and amounts from
-// the map's look (day, golden hour, dusk, night, overcast, indoor, space - see MapSky), so the horizon meets the map's
-// fog. Loaded from Resources (Shaders/PartySkybox) by PartyAtmosphere.
+// procedural sky driven per map by PartyAtmosphere (loaded from Resources)
 Shader "CarParty/PartySkybox"
 {
     Properties
@@ -110,7 +107,7 @@ Shader "CarParty/PartySkybox"
                 return v;
             }
 
-            // Sparse stars of uneven size and brightness on a 3D cell grid (no seams), some warm, some cold.
+            // 3D cell grid so there are no seams
             half3 StarField(float3 dir)
             {
                 float3 p = dir * 210.0;
@@ -130,25 +127,22 @@ Shader "CarParty/PartySkybox"
                 float3 dir = normalize(input.viewDirWS);
                 float y = dir.y;
 
-                // 1. Gradient: horizon -> mid -> zenith
                 float upT = saturate(y);
                 float midBand = smoothstep(0.0, 0.32, upT);
                 float highBand = smoothstep(0.2, 0.9, upT);
                 half3 sky = lerp(_HorizonColor.rgb, _MidSkyColor.rgb, midBand);
                 sky = lerp(sky, _ZenithColor.rgb, highBand);
 
-                // Haze band at the horizon, where the fog meets the sky
                 float horizonGlow = pow(1.0 - abs(y), 6.0);
                 sky = lerp(sky, _HorizonColor.rgb, horizonGlow * _HorizonGlow);
 
-                // Below the horizon: fades to the ground colour
                 if (y < 0.0)
                 {
                     float groundT = smoothstep(0.0, -0.3, y);
                     sky = lerp(_HorizonColor.rgb, _GroundColor.rgb, groundT);
                 }
 
-                // 2. Sun corona; a low sun also warms a wide arc of the horizon around it
+                // a low sun also warms a wide arc of the horizon
                 float3 sunDir = _MainLightPosition.xyz;
                 if (dot(sunDir, sunDir) < 0.001) sunDir = float3(0.45, 0.65, 0.60);
                 sunDir = normalize(sunDir);
@@ -161,12 +155,10 @@ Shader "CarParty/PartySkybox"
                 float arc = pow(saturate(dot(flatDir, flatSun)), 3.0);
                 sky += _SunColor.rgb * (sunHalo * _SunGlow + arc * horizonGlow * lowSun * _SunGlow * 0.35) * step(0.0, y + 0.02);
 
-                // 3. Stars (behind the clouds)
                 float starMask = smoothstep(0.02, 0.3, y) * _Stars;
                 half3 stars = 0;
                 if (starMask > 0.001) stars = StarField(dir) * starMask;
 
-                // 4. Clouds
                 float cloudDensity = 0.0;
                 if (y > 0.02 && _CloudCoverage > 0.001)
                 {
@@ -186,14 +178,13 @@ Shader "CarParty/PartySkybox"
                         float sunFacing = pow(sunDot, 5.0) * 0.4;
                         half3 cloudCol = lerp(_CloudShadowColor.rgb, _CloudColor.rgb, cloudHighlight);
                         cloudCol += _SunColor.rgb * (sunFacing * _SunGlow * 0.5);
-                        // Thin edges let the sky through
                         cloudCol = lerp(sky, cloudCol, saturate(cloudDensity * 1.4));
                         sky = lerp(sky, cloudCol, cloudDensity * 0.9);
                     }
                 }
                 sky += stars * (1.0 - saturate(cloudDensity * 1.6));
 
-                // 5. Sun disc on top, dimmed by thick cloud
+                // disc dims behind thick cloud
                 sky += _SunColor.rgb * (sunInner * _SunDisc * (1.0 - cloudDensity * 0.85));
 
                 return half4(sky, 1.0);

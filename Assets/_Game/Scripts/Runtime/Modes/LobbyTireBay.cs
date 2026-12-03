@@ -6,12 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Motorpark Tire Change Bay (Map_Lobby): drive through the pit-stop tire pad to toggle the local car between
-    /// standard race tires (<see cref="CarHandling.Normal"/>) and Drift V2 tires (<see cref="CarHandling.DriftMode"/>
-    /// with <see cref="DrivingVersion.V2"/>), accompanied by a pneumatic pit-stop ratchet/impact-wrench sound sequence.
-    /// Automatically restores normal handling when a match starts or the lobby unloads.
-    /// </summary>
+    /// <summary>Tire pad in the lobby: driving through toggles the local car between normal and Drift V2 tires; restores normal handling when a match starts or the lobby unloads</summary>
     public class LobbyTireBay : MonoBehaviour
     {
         [SerializeField] Transform pad;
@@ -39,7 +34,7 @@ namespace CarParty.Modes
         void Awake()
         {
             audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.spatialBlend = 0f; // crisp local pit-stop feedback
+            audioSource.spatialBlend = 0f;
             audioSource.playOnAwake = false;
             ratchets = new[]
             {
@@ -124,7 +119,6 @@ namespace CarParty.Modes
         IEnumerator PlayTireChangeSfx(bool toDrift)
         {
             if (!audioSource) yield break;
-            // Rapid 3-lug pneumatic impact wrench burst + clank + confirmation chime
             for (int i = 0; i < 3; i++)
             {
                 var clip = ratchets != null && ratchets.Length > 0 ? ratchets[i % ratchets.Length] : null;

@@ -1,11 +1,8 @@
 # -*- coding: utf-8 -*-
-# KIRMIZI IŞIK map 4 - "Gece Müzesi" (docs/MapPlan.md 3.10.4): a natural history museum at night. Three parallel gallery
-# corridors (dinosaurs / space / Egypt) split by walls with doorways, rejoining at every checkpoint hall; marble floors,
-# moonlight through real holes in the roof, a giant night guard whose flashlight sweeps on red.
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/RedLightMuseum.py
-# Out:   Assets/_Game/Art/Resources/Party/RedLightMuseum*.fbx, ArtSource/Maps/RedLightMuseum.blend, ArtSource/Maps/_build/RedLightMuseum_report.json
-# Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z), its +X
-# stays the box's +X. RedLightMuseumArena.cs places these: keep the sizes in step with its constants.
+# red light map 4, "Gece Müzesi" (docs/MapPlan.md 3.10.4): a natural history museum at night, three gallery corridors
+# usage: blender -b --factory-startup --python ArtSource/Maps/_build/RedLightMuseum.py
+# out: Assets/_Game/Art/Resources/Party/RedLightMuseum*.fbx, ArtSource/Maps/RedLightMuseum.blend, RedLightMuseum_report.json
+# sizes are (X, Y, Z) = Unity box (x, z, y); front is Blender +Y (ArenaKit turns it to the box's +Z); keep in step with RedLightMuseumArena.cs
 import bpy, math, os, sys, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,9 +58,8 @@ def sides(mb, x0, x1, y0, y1, z0, z1, col):
     F.b2(mb, x0, x1, y0, y1, z0, z1, col, skip=("+z", "-z"))
 
 
-# ---------------------------------------------------------------- floors
 def floor(mb):
-    # 41.4 x 20 x 0.4: checker marble with a dark border strip across each end, the piece's top at 0.4.
+    # 41.4 x 20 x 0.4, top at 0.4
     X, Y, Z = 20.7, 10.0, 0.4
     sides(mb, -X, X, -Y, Y, 0, Z, INLAY)
     rects(mb, -X, X, -Y, -Y + 0.5, Z, 1, 1, lambda i, j: INLAY)
@@ -74,16 +70,14 @@ def floor(mb):
 
 
 def hall_floor(mb):
-    # 41.4 x 41.4 x 0.4: a marble rosette in a square of tiles, the mark of a checkpoint hall.
+    # 41.4 x 41.4 x 0.4
     X, Z = 20.7, 0.4
     sides(mb, -X, X, -X, X, 0, Z, INLAY)
-    S = 13.0  # half the rosette's square
-    # the tiled ring round the square, four strips
+    S = 13.0
     rects(mb, -X, X, S, X, Z, 16, 3, lambda i, j: MARBLE if (i + j) % 2 == 0 else MARBLE2)
     rects(mb, -X, X, -X, -S, Z, 16, 3, lambda i, j: MARBLE if (i + j) % 2 == 0 else MARBLE2)
     rects(mb, -X, -S, -S, S, Z, 3, 10, lambda i, j: MARBLE if (i + j) % 2 == 0 else MARBLE2)
     rects(mb, S, X, -S, S, Z, 3, 10, lambda i, j: MARBLE if (i + j) % 2 == 0 else MARBLE2)
-    # the rosette: 16 sectors from the middle out to the square's edge (rays through its corners)
     n = 16
     radii = (4.0, 7.5, 10.5)
     def ray(k, r):
@@ -102,7 +96,6 @@ def hall_floor(mb):
         mb.face([ray(k, radii[2]), edge(k), edge(k + 1), ray(k + 1, radii[2])], MARBLE3, hint=(0, 0, 1))
 
 
-# ---------------------------------------------------------------- walls
 def proud(mb, sign, y0, y1, z0, z1, d0, d1, col):
     """A panel on one face of a wall along Y. sign: which face (+1 +x, -1 -x); d0..d1: distance from the wall's middle."""
     if sign > 0:
@@ -136,7 +129,7 @@ def wall_base(mb, Y, z_top):
 
 
 def wall(mb):
-    # 1.2 x 10 x 5: the corridor dividers, the same on both faces.
+    # 1.2 x 10 x 5
     Y = 5.0
     wall_base(mb, Y, 4.7)
     F.b2(mb, -0.6, 0.6, -Y, Y, 4.7, 5.0, CORNICE)
@@ -148,7 +141,7 @@ def wall(mb):
 
 
 def wall_tall(mb):
-    # 1.2 x 20 x 14.3: the outer wall, up past the roof's top; pilasters and tall blind windows with moon glass.
+    # 1.2 x 20 x 14.3, up past the roof's top
     Y = 10.0
     wall_base(mb, Y, 13.2)
     F.b2(mb, -0.6, 0.6, -Y, Y, 13.2, 14.3, ROOF)
@@ -159,7 +152,6 @@ def wall_tall(mb):
             proud(mb, s, y, y + 0.9, 1.42, 4.9, 0.5, 0.56, PLASTER2)
             proud(mb, s, y, y + 0.9, 5.2, 12.4, 0.5, 0.56, PLASTER2)
         for yc in (-5.0, 5.0):
-            # a tall window: frame, moon glass in rows, a lit bar along the sill, a round head in steps
             proud(mb, s, yc - 2.2, yc + 2.2, 5.7, 10.9, 0.5, 0.53, CORNICE)
             proud(mb, s, yc - 1.5, yc + 1.5, 10.9, 11.4, 0.5, 0.53, CORNICE)
             proud(mb, s, yc - 1.9, yc + 1.9, 6.0, 10.7, 0.53, 0.55, GLASS)
@@ -173,7 +165,7 @@ def wall_tall(mb):
 
 
 def doorway(mb):
-    # 1.2 x 10 x 5: a piece of divider with an 8 m opening: two 1 m jambs, a lintel with a gilt keystone.
+    # 1.2 x 10 x 5, 8 m opening
     Y, O = 5.0, 4.0
     for s in (1, -1):
         y0, y1 = (O, Y) if s > 0 else (-Y, -O)
@@ -182,7 +174,6 @@ def doorway(mb):
             proud(mb, f, y0, y1, 0, 1.3, 0.5, 0.55, OAK2)
             proud(mb, f, y0, y1, 0, 0.25, 0.55, 0.6, OAK)
             proud(mb, f, y0, y1, 1.3, 1.42, 0.5, 0.6, OAK)
-        # a slanted corner bracket under the lintel, for the arch
         yi = s * O
         yo = s * (O - 1.2)
         for x, h in ((0.5, (1, 0, 0)), (-0.5, (-1, 0, 0))):
@@ -194,7 +185,6 @@ def doorway(mb):
         proud(mb, f, -0.5, 0.5, 4.0, 4.7, 0.5, 0.58, GILT)
 
 
-# ---------------------------------------------------------------- roofs
 def slab_with_holes(mb, X, Y, z0, z1, holes, ctop, cbot, cwell):
     """A slab with rectangular holes right through it (x0, x1, y0, y1): cut into cells, wells round the holes."""
     xs = sorted({-X, X} | {h[0] for h in holes} | {h[1] for h in holes})
@@ -226,7 +216,7 @@ def mullions(mb, x0, x1, y0, y1, z0, z1, nx, ny):
 
 
 def roof(mb):
-    # 41.4 x 20 x 1: one skylight over each corridor (RedLightMuseumArena.cs: SkylightHalf). Coffer beams under it.
+    # 41.4 x 20 x 1 (RedLightMuseumArena.cs: SkylightHalf)
     X, Y, zb = 20.7, 10.0, 0.25
     holes = [(c - 4.0, c + 4.0, -6.0, 6.0) for c in (-14.1, 0.0, 14.1)]
     slab_with_holes(mb, X, Y, zb, 1.0, holes, ROOF, CORNICE, OAK2)
@@ -241,7 +231,7 @@ def roof(mb):
 
 
 def hall_roof(mb):
-    # 41.4 x 41.4 x 1: a great square lantern over a checkpoint hall, small lights in the corners (SkylightHall).
+    # 41.4 x 41.4 x 1 (SkylightHall)
     X, zb = 20.7, 0.25
     c = 13.0
     holes = [(-8.0, 8.0, -8.0, 8.0), (-c - 3, -c + 3, -c - 3, -c + 3), (c - 3, c + 3, -c - 3, -c + 3),
@@ -258,9 +248,8 @@ def hall_roof(mb):
         F.b2(mb, -X + 1.0, X - 1.0, y - 0.4, y + 0.4, 0.05, zb, GILT, skip=("+z",))
 
 
-# ---------------------------------------------------------------- props
 def pillar(mb):
-    # 1.8 x 1.8 x 13.1: a marble column up into the roof (its underside at 13; the top 10 cm is inside the slab).
+    # 1.8 x 1.8 x 13.1, underside at 13, top 10 cm inside the slab
     F.b2(mb, -0.9, 0.9, -0.9, 0.9, 0, 0.5, MARBLE3, skip=("-z",))
     F.cyl(mb, 0, 0, 0.5, 0.8, 0.82, 0.72, 16, CORNICE, bottom=False)
     n = 8
@@ -274,7 +263,7 @@ def pillar(mb):
 
 
 def egypt_column(mb):
-    # 1.8 x 1.8 x 8: a lotus column in painted bands.
+    # 1.8 x 1.8 x 8
     F.cyl(mb, 0, 0, 0, 0.35, 0.9, 0.82, 12, SAND, bottom=False)
     z = 0.35
     bands = [(0.6, SAND), (0.25, TEAL), (0.9, SAND), (0.25, TERRA), (1.2, SAND), (0.25, GOLD), (1.5, SAND), (0.25, TEAL), (0.8, SAND)]
@@ -287,7 +276,7 @@ def egypt_column(mb):
 
 
 def obelisk(mb):
-    # 2.4 x 2.4 x 9: on a stepped base, gilt tip.
+    # 2.4 x 2.4 x 9
     F.b2(mb, -1.2, 1.2, -1.2, 1.2, 0, 0.5, "#8A8270", skip=("-z",))
     F.b2(mb, -0.95, 0.95, -0.95, 0.95, 0.5, 0.9, "#A89F8C", skip=("-z",))
     z, r = 0.9, 0.98
@@ -305,7 +294,7 @@ def ellipse(rx, ry, n=8):
 
 
 def sarcophagus(mb):
-    # 1.6 x 1 x 3.6: a standing mummy case, gold and blue, its face to +Y.
+    # 1.6 x 1 x 3.6, face to +Y
     F.b2(mb, -0.8, 0.8, -0.5, 0.5, 0, 0.2, INLAY, skip=("-z",))
     bands = [(0.2, 0.55, "#1F47B8"), (0.55, 0.9, GOLD), (0.9, 1.2, "#1F47B8"), (1.2, 1.6, GOLD), (1.6, 1.85, "#1F47B8"), (1.85, 2.4, GOLD)]
     for z0, z1, c in bands:
@@ -318,7 +307,7 @@ def sarcophagus(mb):
 
 
 def case(mb, exhibit):
-    # 3 x 2 x 1.5: an oak cabinet, brass frame, lit lid; the sides are open so the exhibit shows.
+    # 3 x 2 x 1.5, sides open so the exhibit shows
     X, Y = 1.5, 1.0
     F.b2(mb, -X, X, -Y, Y, 0, 0.7, OAK, skip=("-z", "+z"))
     F.b2(mb, -X, X, -Y, Y, 0.7, 0.72, INLAY2, skip=("-z",))
@@ -369,7 +358,7 @@ def case_moon(mb):
 
 
 def rope(mb):
-    # 0.5 x 8 x 1.1: brass posts, red velvet rope sagging between them. Along Y; RedLightMuseumArena.cs stretches it.
+    # 0.5 x 8 x 1.1 along Y; RedLightMuseumArena.cs stretches it
     posts = [-3.75, -1.875, 0.0, 1.875, 3.75]
     for y in posts:
         F.cyl(mb, 0, y, 0, 0.06, 0.25, 0.25, 6, GILT, bottom=False)
@@ -382,27 +371,23 @@ def rope(mb):
             ta, tb = i / seg, (i + 1) / seg
             sag = lambda t: 0.95 - 0.22 * 4 * t * (1 - t)
             F.beam(mb, (0, a + (b - a) * ta, sag(ta)), (0, a + (b - a) * tb, sag(tb)), 0.07 + 0.006 * ((k * seg + i) % 2), VELVET)
-    # the ends reach the box's ends: small end caps on the outer posts
     F.b2(mb, -0.05, 0.05, -4.0, -3.75, 0.86, 0.94, GILT)
     F.b2(mb, -0.05, 0.05, 3.75, 4.0, 0.86, 0.94, GILT)
 
 
 def skeleton(mb):
-    # 6 x 20 x 9: a T. rex on a plinth (19 x 4.6 on the floor; RedLightMuseumArena.cs: its collider), head turned to -X
-    # and tail swung to +X, both above a car's roof. Its front is +Y (the head).
+    # 6 x 20 x 9: plinth 19 x 4.6 (RedLightMuseumArena.cs collider), head to -X, tail to +X, both above a car's roof
     F.b2(mb, -2.3, 2.3, -9.0, 9.0, 0, 0.45, INLAY, skip=("-z",))
     F.b2(mb, -2.1, 2.1, -8.8, 8.8, 0.45, 0.6, "#8A8270", skip=("-z",))
-    F.b2(mb, -1.1, 1.1, 8.8, 9.0 + 0.04, 0.12, 0.42, GILT, skip=("-y",))  # the plaque on the plinth's front
-    # the spine, tail tip to neck
+    F.b2(mb, -1.1, 1.1, 8.8, 9.0 + 0.04, 0.12, 0.42, GILT, skip=("-y",))
     spine = [(3.0, -10.0, 3.1), (2.4, -8.6, 3.5), (1.2, -7.0, 4.1), (0.2, -5.2, 4.9), (-0.1, -3.2, 5.7), (0.0, -1.0, 6.4), (0.0, 1.2, 6.8),
              (0.0, 3.2, 7.0), (0.0, 4.6, 7.3), (-0.3, 5.6, 7.9), (-0.7, 6.4, 8.25)]
     for i in range(len(spine) - 1):
         w = (0.22 + 0.34 * i / (len(spine) - 1) if i < 6 else 0.46) + 0.012 * (i % 2)
         F.beam(mb, spine[i], spine[i + 1], w, BONE)
-    for i in range(1, len(spine) - 1):  # the spines on the vertebrae
+    for i in range(1, len(spine) - 1):
         p = spine[i]
         F.beam(mb, p, (p[0], p[1] - 0.15, p[2] + 0.3 + 0.05 * i), 0.12, BONE2)
-    # ribs, pairs from the back round to the belly
     for k, y in enumerate((0.0, 0.8, 1.6, 2.4, 3.2, 4.0)):
         top = 6.65 + 0.11 * k
         depth = 2.3 - 0.14 * abs(k - 2)
@@ -414,7 +399,6 @@ def skeleton(mb):
             F.beam(mb, a, b, 0.14, BONE)
             F.beam(mb, b, c, 0.13, BONE)
             F.beam(mb, c, d, 0.11, BONE2)
-    # hips and legs, on the plinth
     F.b2(mb, -0.75, 0.75, -1.9, -0.1, 5.5, 6.25, BONE, skip=())
     for s in (1, -1):
         hip = (s * 0.72, -1.0, 5.75)
@@ -426,18 +410,16 @@ def skeleton(mb):
         F.beam(mb, ankle, ball, 0.34, BONE)
         for t in (-0.32, 0.0, 0.32):
             F.beam(mb, ball, (s * 1.1 + t, 1.75, 0.68), 0.16, BONE2)
-        F.beam(mb, (s * 0.9, 3.0, 5.2), (s * 1.25, 3.6, 4.7), 0.14, BONE)  # the little arms
+        F.beam(mb, (s * 0.9, 3.0, 5.2), (s * 1.25, 3.6, 4.7), 0.14, BONE)
         F.beam(mb, (s * 1.25, 3.6, 4.7), (s * 1.3, 4.3, 4.85), 0.1, BONE2)
-    # steel props from the plinth
     for (x, y, z) in ((0.0, -4.0, 5.2), (0.0, 3.0, 4.6), (0.6, -7.0, 3.9)):
         F.cyl(mb, min(x, 1.2), y, 0.6, z, 0.07, 0.07, 6, IRON, bottom=False)
-    # the skull, turned to -X: built along u (snout), v (across), z
+    # skull turned to -X, built along u (snout), v (across), z
     O = (-0.7, 6.4, 8.25)
     ang = math.radians(30)
     def P(u, v, z):
         return (O[0] + u * -math.sin(ang) + v * math.cos(ang), O[1] + u * math.cos(ang) + v * math.sin(ang), z)
     def block(u0, u1, w0, w1, z0, z1, col):
-        # a wedge along u: width and heights given at each end by z0, z1 (tuples)
         for v in (1,):
             a = [P(u0, -w0, z0[0]), P(u0, w0, z0[0]), P(u1, w1, z1[0]), P(u1, -w1, z1[0])]
             b = [P(u0, -w0, z0[1]), P(u0, w0, z0[1]), P(u1, w1, z1[1]), P(u1, -w1, z1[1])]
@@ -447,10 +429,10 @@ def skeleton(mb):
         for i in range(4):
             j = (i + 1) % 4
             mb.face([a[i], a[j], b[j], b[i]], col, away=c)
-    block(0.0, 1.5, 0.62, 0.5, (8.0, 8.98), (8.1, 8.9), BONE)      # cranium
-    block(1.5, 3.9, 0.5, 0.34, (8.1, 8.9), (8.2, 8.55), BONE)      # snout
-    block(0.3, 3.7, 0.46, 0.28, (7.3, 7.62), (7.45, 7.72), BONE2)  # the open lower jaw
-    block(0.1, 0.5, 0.42, 0.42, (7.5, 8.05), (7.55, 8.05), BONE2)  # the hinge
+    block(0.0, 1.5, 0.62, 0.5, (8.0, 8.98), (8.1, 8.9), BONE)
+    block(1.5, 3.9, 0.5, 0.34, (8.1, 8.9), (8.2, 8.55), BONE)
+    block(0.3, 3.7, 0.46, 0.28, (7.3, 7.62), (7.45, 7.72), BONE2)
+    block(0.1, 0.5, 0.42, 0.42, (7.5, 8.05), (7.55, 8.05), BONE2)
     for s in (1, -1):
         e = P(1.05, s * 0.53, 8.55)
         F.beam(mb, (e[0], e[1], 8.42), (e[0], e[1], 8.68), 0.3, BLACK)
@@ -459,66 +441,56 @@ def skeleton(mb):
             v = s * (0.44 - 0.03 * k)
             t = P(u, v, 8.14)
             F.beam(mb, t, (t[0], t[1], 7.86), 0.08, MARBLE)
-    # neck, head to spine
     F.beam(mb, (-0.7, 6.4, 8.25), P(0.3, 0, 8.3), 0.5, BONE)
 
 
 def guard(mb):
-    # 4 x 4 x 7.7: the night guard's body on a marble block (his head and flashlight arm are their own parts, 9 m with
-    # the head). Front +Y; his right is +X. Shoulder at (+1.55, 0, 6.6): RedLightMuseumArena.cs hangs the arm there.
+    # 4 x 4 x 7.7 (9 m with head), front +Y, his right is +X; RedLightMuseumArena.cs hangs the arm at (+1.55, 0, 6.6)
     F.b2(mb, -2.0, 2.0, -2.0, 2.0, 0, 0.45, "#8A8270", skip=("-z",))
     F.b2(mb, -1.75, 1.75, -1.75, 1.75, 0.45, 0.6, MARBLE3, skip=("-z",))
-    # legs
     for s in (1, -1):
         F.b2(mb, s * 0.55 - 0.4, s * 0.55 + 0.4, -0.5, 0.8, 0.6, 1.0, BLACK, skip=("-z",))
         F.b2(mb, s * 0.55 - 0.36, s * 0.55 + 0.36, -0.4, 0.4, 1.0, 3.8, NAVY, skip=("-z", "+z"))
-    # torso
     F.b2(mb, -1.05, 1.05, -0.5, 0.5, 3.5, 3.9, BLACK, skip=("-z",))
     F.b2(mb, -1.0, 1.0, -0.46, 0.46, 3.9, 6.5, SHIRT, skip=("-z", "+z"))
     F.b2(mb, -1.25, 1.25, -0.52, 0.52, 6.5, 7.0, SHIRT, skip=("-z",))
-    F.b2(mb, -0.1, 0.1, 0.5, 0.56, 3.55, 3.85, GOLD, skip=("-y",))         # the buckle
-    F.b2(mb, -0.08, 0.08, 0.46, 0.5, 4.5, 6.4, NAVY, skip=("-y",))         # the tie
-    F.b2(mb, 0.35, 0.8, 0.46, 0.49, 5.5, 5.95, GOLD, skip=("-y",))         # the badge
-    F.b2(mb, -0.85, -0.35, 0.46, 0.49, 5.3, 5.8, NAVY, skip=("-y",))       # a pocket
-    # shoulders: epaulettes, the right shoulder cap (the arm's socket)
+    F.b2(mb, -0.1, 0.1, 0.5, 0.56, 3.55, 3.85, GOLD, skip=("-y",))
+    F.b2(mb, -0.08, 0.08, 0.46, 0.5, 4.5, 6.4, NAVY, skip=("-y",))
+    F.b2(mb, 0.35, 0.8, 0.46, 0.49, 5.5, 5.95, GOLD, skip=("-y",))
+    F.b2(mb, -0.85, -0.35, 0.46, 0.49, 5.3, 5.8, NAVY, skip=("-y",))
     for s in (1, -1):
         F.b2(mb, s * 1.0 - 0.28, s * 1.0 + 0.28, -0.3, 0.3, 7.0, 7.08, GOLD, skip=("-z",))
     F.cyl(mb, 1.5, 0, 6.2, 7.03, 0.3, 0.3, 8, SHIRT)
-    # the left arm hangs, a ring of keys at the hand
     F.beam(mb, (-1.5, 0, 6.8), (-1.65, 0.1, 5.1), 0.55, SHIRT)
     F.beam(mb, (-1.65, 0.1, 5.1), (-1.6, 0.25, 3.6), 0.48, SHIRT)
     F.beam(mb, (-1.6, 0.25, 3.6), (-1.6, 0.3, 3.15), 0.42, SKIN)
     F.cyl(mb, -1.6, 0.3, 2.65, 3.05, 0.16, 0.16, 6, GOLD)
-    # the neck
     F.cyl(mb, 0, 0, 7.0, 7.7, 0.32, 0.3, 8, SKIN, bottom=False)
 
 
 def guard_head(mb):
-    # 1.4 x 1.7 x 1.4: a face with a moustache under a peaked cap; its bottom is the neck, its front +Y.
+    # 1.4 x 1.7 x 1.4, bottom is the neck, front +Y
     F.cyl(mb, 0, 0, 0, 0.14, 0.42, 0.5, 10, SKIN, bottom=True)
     F.cyl(mb, 0, 0, 0.14, 0.72, 0.5, 0.5, 10, SKIN, bottom=False)
     F.cyl(mb, 0, 0, 0.72, 0.92, 0.5, 0.56, 10, NAVY, bottom=False)
     F.cyl(mb, 0, 0, 0.92, 1.1, 0.56, 0.7, 10, GOLD, bottom=False)
     F.cyl(mb, 0, 0, 1.1, 1.4, 0.7, 0.44, 10, NAVY, bottom=False)
-    # peak, forward
     mb.face([(-0.55, 0.3, 0.8), (0.55, 0.3, 0.8), (0.4, 0.85, 0.72), (-0.4, 0.85, 0.72)], BLACK, hint=(0, 0, -1))
     mb.face([(-0.55, 0.3, 0.86), (0.55, 0.3, 0.86), (0.4, 0.85, 0.78), (-0.4, 0.85, 0.78)], BLACK, hint=(0, 0, 1))
     mb.face([(-0.4, 0.85, 0.72), (0.4, 0.85, 0.72), (0.4, 0.85, 0.78), (-0.4, 0.85, 0.78)], BLACK, hint=(0, 1, 0))
-    F.b2(mb, -0.08, 0.08, 0.46, 0.68, 0.26, 0.52, SKIN, skip=("-y",))     # nose
-    F.b2(mb, -0.34, 0.34, 0.45, 0.56, 0.14, 0.24, "#221E19", skip=("-y",))  # moustache
-    # the back of the head, so its depth reaches the box (-0.85): a hair knot under the cap
+    F.b2(mb, -0.08, 0.08, 0.46, 0.68, 0.26, 0.52, SKIN, skip=("-y",))
+    F.b2(mb, -0.34, 0.34, 0.45, 0.56, 0.14, 0.24, "#221E19", skip=("-y",))
+    # back and sides of the head reach the box
     F.b2(mb, -0.3, 0.3, -0.85, -0.42, 0.3, 0.7, "#221E19", skip=("+y",))
-    # the sides, so its width reaches the box
     F.b2(mb, -0.7, -0.48, -0.1, 0.1, 0.3, 0.55, SKIN, skip=("+x",))
     F.b2(mb, 0.48, 0.7, -0.1, 0.1, 0.3, 0.55, SKIN, skip=("-x",))
 
 
 def guard_arm(mb):
-    # 1 x 3.4 x 1: the raised right arm and flashlight, shoulder at -Y, lens at +Y. The game turns it about the shoulder.
+    # 1 x 3.4 x 1: shoulder at -Y, lens at +Y; the game turns it about the shoulder
     F.beam(mb, (0, -1.7, 0), (0, 0.0, 0), 0.55, SHIRT)
     F.beam(mb, (0, 0.0, 0), (0, 0.45, 0), 0.42, SKIN)
     F.cylY(mb, 0, 0, 0.3, 1.1, 0.26, 8, IRON, cap=IRON)
-    # the head of the torch, flaring: rings of faces from the shaft out to the rim
     n = 12
     for i in range(n):
         a0, a1 = TAU * i / n, TAU * (i + 1) / n
@@ -530,7 +502,7 @@ def guard_arm(mb):
 
 
 def rocket(mb):
-    # 3.6 x 3.6 x 11: a stubby moon rocket standing on its fins.
+    # 3.6 x 3.6 x 11
     F.cyl(mb, 0, 0, 0, 0.2, 1.8, 1.8, 16, INLAY, bottom=False)
     z = 0.2
     stages = [(0.6, 0.55, 0.85, IRON), (2.8, 0.95, 0.95, ROCKET), (0.3, 0.95, 0.95, BLACK), (1.8, 0.95, 0.72, ROCKET), (1.6, 0.72, 0.72, ROCKET),
@@ -549,7 +521,6 @@ def rocket(mb):
         mb.face([r[0], r[2], r[1], r[3]], RED, hint=(s, -c, 0))
         mb.face([q[0], r[0], r[2], q[2]], RED, away=(0.9 * c, 0.9 * s, 0.6))
         mb.face([q[2], r[2], r[1], q[1]], RED, away=(0.9 * c, 0.9 * s, 0.6))
-    # a porthole band
     for a in range(4):
         t = a * TAU / 4 + TAU / 8
         c, s = math.cos(t), math.sin(t)
@@ -567,7 +538,7 @@ def sphere_bands(mb, r, bands, n=14):
 
 
 def planet_ring(mb):
-    # 7 x 7 x 3.2: a ringed planet: the ball and a flat ring with thickness (tilted in the game by nothing: it spins flat).
+    # 7 x 7 x 3.2, the ring is flat
     sphere_bands(mb, 1.6, ("#9C4F32", "#C66A3D", "#D9C79E", "#EBDDBE", "#D9C79E", "#C66A3D", "#9C4F32", "#C46A45"))
     n, r0, r1, h = 28, 2.2, 3.5, 0.05
     for i in range(n):
@@ -581,12 +552,12 @@ def planet_ring(mb):
 
 
 def planet_ball(mb):
-    # 4 x 4 x 4: a banded gas giant.
+    # 4 x 4 x 4
     sphere_bands(mb, 2.0, ("#7A4FC9", "#5A4A7A", "#3D5485", "#4C73B2", "#8CBFE6", "#4C73B2", "#3D5485", "#5A4A7A", "#40335A"), n=16)
 
 
 def desk(mb):
-    # 8 x 2.4 x 1.3: the ticket desk in the foyer.
+    # 8 x 2.4 x 1.3
     F.b2(mb, -4.0, 4.0, -1.1, 1.1, 0, 1.2, OAK2, skip=("-z", "+z"))
     F.b2(mb, -4.0, 4.0, -1.2, 1.2, 1.2, 1.3, MARBLE)
     for x in (-3, -1, 1, 3):

@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in Neon Tokyo, all looks and nothing networked: the rain round the camera, the signs that flicker, the
-    /// LED towers' screens running their ads, the far tower's beacon. It owns every material the map made for itself, and
-    /// they go with it (it sits on the map's root).
-    /// </summary>
+    /// <summary>Neon Tokyo's looks-only motion: rain, flickering signs, LED tower screens, the far beacon; owns the materials the map made and frees them with it</summary>
     public sealed class TrafficTokyoRig : MonoBehaviour
     {
         const float RainHeight = 26f;
@@ -28,14 +24,12 @@ namespace CarParty.Modes
             new[] { new Color(0.2f, 1f, 0.5f), new Color(0.1f, 0.6f, 1f), new Color(1f, 0.95f, 0.5f) },
         };
 
-        /// <summary>Goes when the map goes.</summary>
         public T Own<T>(T thing) where T : Object
         {
             owned.Add(thing);
             return thing;
         }
 
-        /// <summary>The city palette's colours, shining as themselves: the dark cells stay dark, the neon ones glow.</summary>
         public Material ModelGlow(float strength)
         {
             var material = NewLit("TokyoGlow");
@@ -52,7 +46,6 @@ namespace CarParty.Modes
             return material;
         }
 
-        /// <summary>The same, on and off now and then like a bad tube.</summary>
         public Material FlickerGlow(float strength, float seed)
         {
             var material = ModelGlow(strength);
@@ -60,7 +53,6 @@ namespace CarParty.Modes
             return material;
         }
 
-        /// <summary>Wet asphalt: one dark colour with a high shine.</summary>
         public Material Wet(Color color, float smoothness)
         {
             var material = NewLit("TokyoWet");
@@ -79,7 +71,6 @@ namespace CarParty.Modes
             return Own(material);
         }
 
-        /// <summary>One screen band's material (row 0 at the bottom): all the screens run the same ad.</summary>
         public Material ScreenRow(int row)
         {
             while (screenRows.Count <= row) screenRows.Add(Own(ArenaKit.Glow(Color.white, 2f)));
@@ -94,7 +85,7 @@ namespace CarParty.Modes
             return beacon;
         }
 
-        /// <summary>Rain over a box round the camera (none without the effects' library).</summary>
+        /// <summary>Rain over a box round the camera (none without the effects library)</summary>
         public void StartRain()
         {
             if (rain || !FxLibrary.Instance) return;
@@ -116,7 +107,7 @@ namespace CarParty.Modes
             main.scalingMode = ParticleSystemScalingMode.Hierarchy;
             main.startLifetime = 1.3f;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.06f); // a little thicker: as wet with fewer drops
+            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.06f); // thicker: as wet with fewer drops
             main.startColor = new Color(0.62f, 0.76f, 1f, 0.5f);
             main.gravityModifier = 0f;
             var shape = ps.shape;
@@ -137,7 +128,6 @@ namespace CarParty.Modes
             StartSplashes();
         }
 
-        // The rain landing: little rings opening on the wet road round the camera.
         void StartSplashes()
         {
             var go = new GameObject("RainSplash");
@@ -182,14 +172,12 @@ namespace CarParty.Modes
             float t = Time.time;
             var cam = Camera.main;
             if (rain && cam) rain.position = cam.transform.position + cam.transform.forward * 8f + Vector3.up * RainHeight;
-            // The splashes on whatever the camera looks down on (the road, a roof).
             if (splash && cam && Physics.Raycast(cam.transform.position + cam.transform.forward * 8f + Vector3.up * 2f, Vector3.down,
                     out var ground, 80f, ~0, QueryTriggerInteraction.Ignore))
                 splash.position = ground.point + Vector3.up * 0.03f;
 
             foreach (var (material, color, strength, seed) in flickers)
             {
-                // Mostly steady; a burst of stutter every few seconds.
                 float phase = Mathf.Repeat(t * 0.17f + seed, 1f);
                 bool stutter = phase < 0.08f && Mathf.Sin(t * 47f + seed * 19f) > -0.1f;
                 material.SetColor("_EmissionColor", color * (stutter ? strength * 0.12f : strength));
@@ -197,7 +185,7 @@ namespace CarParty.Modes
 
             if (screenRows.Count > 0)
             {
-                // A new ad every 6 s: its colours scrolling up the bands, with a white flash as it comes.
+                // a new ad every 6 s: colours scrolling up the bands, white flash as it comes
                 int ad = Mathf.FloorToInt(t / 6f);
                 var colors = Ads[Mathf.Abs(ad) % Ads.Length];
                 float since = t - ad * 6f;

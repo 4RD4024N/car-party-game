@@ -1,29 +1,19 @@
 """
-Z-fighting fix shared by the gen_<car>.py scripts (call it after every mesh is built, before the report + save):
+z-fighting fix shared by the gen_<car>.py scripts, called after every mesh is built:
 
     import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import realcar_zfix; realcar_zfix.resolve(root)
 
-Finds the same-facing coplanar faces that overlap (the method of ArtSource/ZFix3/_build/zscan_fbx.py: planes closer
-than PLANE_TOL, normals within ~6 degrees, projected overlap > 0.2 cm^2 and > 0.5 mm wide, edge neighbours ignored)
-and pulls one face of every pair GAP (2.5 mm) away from the other, along its normal:
-  - the face already in front (decal, lens, badge, window on its trim, hole on its rim...) is raised further out;
-  - for faces in the same plane, the smaller one is raised (it is the decal / the end of a strip inside a housing);
-    equal ones: the face built later;
-  - "body" (the painted shell) and the LampRig shells never move: a detail lying under the paint is sunk deeper,
-    one in the paint plane (or crossing it: a flat strip over a curved panel) is raised clear of it;
-  - a face is never raised past the car's original bounding box (the dims stay exact): the face under it sinks.
-A face moves with every face that is flat-connected to it (a split panel moves as one piece); its vertices carry the
-side faces of its box along, so boxes grow by a few mm on the overlapping side only. Repeats until nothing overlaps,
-so stacks (glass on trim on paint) end up GAP apart layer by layer, the increasing epsilon of up() in
-ArtSource/Party/_build/build_king_spleef_arenas.py.
+finds same-facing coplanar overlapping faces (method of ArtSource/ZFix3/_build/zscan_fbx.py) and pulls one face of each
+pair GAP away along its normal. "body" and the LampRig shells never move, the face in front is raised, nothing goes
+past the original bounding box. repeats until no overlaps are left.
 """
 import math
 import bpy
 import numpy as np
 from mathutils import Vector
 
-PLANE_TOL = 0.0024     # a bit wider than the scanner's 2 mm so nothing ends up just inside its tolerance
+PLANE_TOL = 0.0024
 DOT_MIN = 0.995
 MIN_AREA = 2e-5
 MIN_WIDTH = 0.0005
@@ -90,7 +80,6 @@ def _collect(objs):
 
 
 def find_pairs(objs):
-    """[(tri i, tri j, overlap area)] for same-facing coplanar overlaps, plus the arrays they index."""
     V, T, OID, PID = _collect(objs)
     P0, P1, P2 = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
     N = np.cross(P1 - P0, P2 - P0)
@@ -115,7 +104,7 @@ def find_pairs(objs):
     seen = set()
     for (a, b, c, d), L in buckets.items():
         groups = [(L, L, True)]
-        for dd in (1, -1):        # neighbour buckets on both sides (the scanner looks one way, which covers both)
+        for dd in (1, -1):
             nb = buckets.get((a, b, c, d + dd), [])
             if nb:
                 groups.append((L, nb, False))
@@ -145,7 +134,7 @@ def find_pairs(objs):
                         continue
                     if OID[i] == OID[j] and PID[i] == PID[j]:
                         continue
-                    if float(N[i] @ N[j]) < DOT_MIN:      # same-facing only (back to back is not z-fighting)
+                    if float(N[i] @ N[j]) < DOT_MIN:
                         continue
                     if max(abs(float(N[i] @ (P - P0[i]))) for P in (P0[j], P1[j], P2[j])) > PLANE_TOL:
                         continue
@@ -158,8 +147,7 @@ def find_pairs(objs):
                     if ar < MIN_AREA:
                         continue
                     seen.add(key)
-                    # j's height over i (along i's normal) at each corner of the overlap: exact even when one of
-                    # them is a long strip lying across a curved surface
+                    # j height over i at each overlap corner: exact even for a long strip across a curved surface
                     w = int(dom[i])
                     def at(t, u, v):
                         return P0[t][w] - (N[t][k0] * (u - P0[t][k0]) + N[t][k1] * (v - P0[t][k1])) / N[t][w]
@@ -192,10 +180,8 @@ def resolve(root, gap=GAP, protect=PROTECT, max_iter=12, log=print):
             log("ZFIX %s: clean after %d pass(es), %d face moves" % (root.name, it, total))
             return total
         area = lambda k: objs[k[0]].data.polygons[k[1]].area
-        # every pair becomes "upper must sit >= gap in front of lower" (+ its current height), or "sink a detail
-        # that lies under the paint / a lamp shell"
         cons, sink, dirs = {}, {}, {}
-        shows = set()       # details that stand in front of the paint somewhere: they never sink, they come out
+        shows = set()
         for i, j, ar, hs in pairs:
             ki, kj = (int(OID[i]), int(PID[i])), (int(OID[j]), int(PID[j]))
             if (ki[0] in fixed_obj) != (kj[0] in fixed_obj):
@@ -207,21 +193,21 @@ def resolve(root, gap=GAP, protect=PROTECT, max_iter=12, log=print):
         for i, j, ar, hs in pairs:
             ki, kj = (int(OID[i]), int(PID[i])), (int(OID[j]), int(PID[j]))
             n = Vector(N[i].tolist())
-            h = sum(hs) / len(hs)                         # j's height over i where they overlap
+            h = sum(hs) / len(hs)
             fi = ki[0] in fixed_obj and ki[0] != kj[0]
             fj = kj[0] in fixed_obj and ki[0] != kj[0]
             if fi and fj:
                 continue
-            if fi or fj:                                  # the paint / a lamp shell stays put
+            if fi or fj:
                 mover, hm = (kj, h) if fi else (ki, -h)
-                if hm < -1e-4 and mover not in shows:     # the detail is under it: sink it deeper (along -normal)
+                if hm < -1e-4 and mover not in shows:
                     deep = gap + (max(hs) if fi else max(-x for x in hs))
                     sink[mover] = (max(sink.get(mover, (0.0, None))[0], deep), -n)
                     continue
                 jup = fi
-            elif abs(h) > 1e-4:                           # the face in front goes further out
+            elif abs(h) > 1e-4:
                 jup = h > 0
-            else:                                         # same plane: the smaller face (decal) comes out
+            else:
                 ai, aj = area(ki), area(kj)
                 jup = aj < ai if abs(ai - aj) > 1e-7 else kj > ki
             lo, hi, rel = (ki, kj, min(hs)) if jup else (kj, ki, min(-x for x in hs))
@@ -229,13 +215,12 @@ def resolve(root, gap=GAP, protect=PROTECT, max_iter=12, log=print):
             if need <= 0:
                 continue
             if not (lo[0] in fixed_obj and lo[0] != hi[0]) and breaks_box(hi, n, need):
-                # raising it would grow the car (it is the outermost face): sink the face under it instead
+                # raising would grow the car (outermost face): sink the face under it instead
                 sink[lo] = (max(sink.get(lo, (0.0, None))[0], need), -n)
                 continue
             if cons.get((lo, hi), -1.0) < need:
                 cons[(lo, hi)] = need
-            dirs.setdefault(hi, n)                        # both face the same way: out = along the normal
-        # longest path: lift[hi] >= lift[lo] + need (stacks come out one gap per layer)
+            dirs.setdefault(hi, n)
         lift = {}
         for _ in range(64):
             changed = False
@@ -281,9 +266,9 @@ def resolve(root, gap=GAP, protect=PROTECT, max_iter=12, log=print):
                 for lk in lows:
                     if lk[0] != k:
                         continue
-                    if lk[1] in reg:                      # folded over its own neighbour: move that face alone
+                    if lk[1] in reg:
                         reg = {p}
-                    pin |= set(me.polygons[lk[1]].vertices)   # never drag the lower face's corners along
+                    pin |= set(me.polygons[lk[1]].vertices)
                 rk = min(reg)
                 if rk in done and done[rk][1] >= dist:
                     continue
@@ -324,7 +309,6 @@ def _bbox(objs):
 
 
 def _region_ef(me, pi, ef):
-    """Polygons flat-connected to polygon pi (same plane, shared edges)."""
     polys = me.polygons
     n0 = polys[pi].normal.copy()
     d0 = n0.dot(polys[pi].center)

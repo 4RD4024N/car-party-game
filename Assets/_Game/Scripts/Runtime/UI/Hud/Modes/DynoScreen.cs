@@ -8,24 +8,11 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// The dyno hall's big screen (task M-09; UI_HUD_PLAN 7, row 9): a console drawn with the HUD's own UI into a
-    /// texture and laid on the hall's one screen, where the camera already looks. Each machine draws its own player's
-    /// run there (<see cref="DynoMode.HudConsole(out DynoMode.DynoConsole)"/>, read on this machine, never sent):
-    /// <list type="bullet">
-    /// <item>the key strip - the key to press big, the next three smaller, sliding along a key at a time; green on a
-    /// right key, red and shaking on a wrong one; the shift (SPACE) wide and yellow;</item>
-    /// <item>the key's time as a bar under it (yellow for the shift, red when nearly out); overheated, the console goes
-    /// red and the bar is the cooling;</item>
-    /// <item>the three heat tries (top left), the gear and streak (top right), the power now and the best (bottom right);</item>
-    /// <item>the run's power curve faintly behind the keys, the best as a dashed line.</item>
-    /// </list>
-    /// The bays' power columns round it stay as they are (everyone's).
-    /// </summary>
+    /// <summary>The dyno hall's big screen: a console drawn with the HUD's UI into a texture, showing this machine's own run.</summary>
     public sealed class DynoScreen : MonoBehaviour
     {
         const int Tiles = 4;
-        // One key's slide (px of the texture): from the next key's place to the active one's.
+        // px of the texture, from the next key's place to the active one's
         const float SlideStep = 190f;
         static readonly Color ScreenBlack = new(0.03f, 0.045f, 0.08f, 1f);
 
@@ -40,10 +27,7 @@ namespace CarParty.UI.Hud
         Label status, big, gear, streak, power;
         DynoCurve curve;
 
-        /// <summary>
-        /// A console on the screen at this pose (in <paramref name="parent"/>'s space), <paramref name="size"/> metres
-        /// across and high; null when the game's UI is not there to borrow its look from (a test without it).
-        /// </summary>
+        /// <summary>Null when the game's UI is not there to borrow its look from (a test without it).</summary>
         public static DynoScreen Create(Transform parent, Vector3 localPosition, Quaternion localRotation, Vector2 size)
         {
             var source = GameUI.SharedPanel;
@@ -63,7 +47,7 @@ namespace CarParty.UI.Hud
 
         void Build(PanelSettings source, Vector2 size)
         {
-            // About 1536 px across at the usual shape; never so short the strip does not fit, nor so wide it costs.
+            // about 1536 px across at the usual shape, never too short for the strip
             float aspect = size.x / Mathf.Max(0.1f, size.y);
             int height = Mathf.Clamp(Mathf.RoundToInt(1536f / aspect), 440, 768);
             int width = Mathf.Clamp(Mathf.RoundToInt(height * aspect), 1100, 2048);
@@ -78,7 +62,7 @@ namespace CarParty.UI.Hud
             settings.clearColor = true;
             settings.colorClearValue = ScreenBlack;
             settings.sortingOrder = source.sortingOrder - 10f;
-            // Nothing on it to point at: no click lands on it.
+            // no click lands on it
             settings.SetScreenToPanelSpaceFunction(_ => new Vector2(float.NaN, float.NaN));
 
             var holder = new GameObject("DynoConsoleUI");
@@ -93,7 +77,7 @@ namespace CarParty.UI.Hud
             BuildConsole(root);
             foreach (var e in root.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
 
-            // Lit by itself (a screen), opaque, a touch past full so the bloom finds its brights.
+            // lit by itself, opaque, a touch past full so the bloom finds its brights
             material = ArenaKit.Fade(Color.white);
             material.SetFloat("_Surface", 0f);
             material.SetFloat("_SrcBlend", (float)BlendMode.One);
@@ -157,7 +141,6 @@ namespace CarParty.UI.Hud
             console.Add(bottom);
         }
 
-        /// <summary>Every frame, from this machine's run.</summary>
         public void Refresh(in DynoMode.DynoConsole v)
         {
             if (console == null) return;
@@ -166,7 +149,6 @@ namespace CarParty.UI.Hud
             console.EnableInClassList("dyno-console--cooling", phase == DynoMode.DynoPhase.Cooling);
             console.EnableInClassList("dyno-console--done", phase == DynoMode.DynoPhase.Done);
 
-            // The heat tries: lit while left, grey once spent.
             while (heats.Count < v.Heat)
             {
                 var icon = Make(new VisualElement(), "dyno-heat-icon", "hud-icon--heat");
@@ -223,7 +205,6 @@ namespace CarParty.UI.Hud
                 tiles[0].EnableInClassList("dyno-key--good", v.SinceGood < 0.15f);
                 bool bad = v.SinceBad < 0.3f;
                 tiles[0].EnableInClassList("dyno-key--bad", bad);
-                // The strip slides one key along as the keys come (quicker as they quicken), easing in.
                 float eased = 1f - Mathf.Pow(1f - v.Slide, 3f);
                 strip.style.translate = new Translate((1f - eased) * SlideStep, 0f);
                 float shake = bad ? Mathf.Sin(Time.time * 70f) * 10f * (1f - v.SinceBad / 0.3f) : 0f;
@@ -256,7 +237,6 @@ namespace CarParty.UI.Hud
         }
     }
 
-    /// <summary>The run's power over the round, faint behind the keys; the best so far a dashed line across.</summary>
     public sealed class DynoCurve : VisualElement
     {
         static readonly Color Line = new(1f, 1f, 1f, 0.45f);

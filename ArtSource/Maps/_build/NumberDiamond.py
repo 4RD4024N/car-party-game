@@ -84,7 +84,7 @@ def sign(mb, y, z0, pix):
                 za = z0 + (6 - r) * pix + 0.04
                 colour = N_CYAN if ch == "I" else N_PINK
                 b2(mb, xa, xa + pix - 0.08, y, y + 0.25, za, za + pix - 0.08, colour, skip=("-y",))
-        if ch == "I":  # the Turkish dot
+        if ch == "I":
             xa = x_left - (col_i + 1) * pix + 0.04
             za = z0 + 8 * pix + 0.04
             b2(mb, xa, xa + pix - 0.08, y, y + 0.25, za, za + pix - 0.08, N_CYAN, skip=("-y",))
@@ -94,7 +94,6 @@ def sign(mb, y, z0, pix):
 def booth(mb):
     """The DJ booth. Base z = 0 (Unity y = -9), deck top z = 8.4. Its front (+Y) faces the floor from the +z tip."""
     DY = 4.25
-    # Legs down into the dark, then the deck
     for x in (-9.0, 9.0):
         for y in (-3.0, 3.0):
             truss(mb, "z", x, y, 0.0, 8.05, 1.0, 3, STEEL)
@@ -103,10 +102,8 @@ def booth(mb):
     for s in (-1, 1):
         a, b = (11.5, 11.56) if s > 0 else (-11.56, -11.5)
         b2(mb, a, b, -DY, DY - 0.1, 8.1, 8.3, N_PINK, skip=("-x" if s > 0 else "+x",))
-    # The riser the DJ stands on, stepped
     b2(mb, -8.0, 8.0, -2.55, 1.0, 8.4, 9.4, PURPLE, top=INDIGO, skip=("-z",))
     b2(mb, -8.0, 8.0, 1.0, 1.04, 8.75, 8.95, N_VIOLET, skip=("-y",))
-    # The desk: a long panelled front with a neon diamond chain, the kit on top (no platters: faders, knobs, keyboards)
     b2(mb, -5.6, 5.6, 1.1, 3.2, 8.4, 10.3, GRAPHITE, top=CHARCOAL, skip=("-z", "-y"))
     b2(mb, -5.75, 5.75, 0.98, 3.35, 10.3, 10.42, ALU, top=INK)
     FY = 3.2
@@ -117,7 +114,6 @@ def booth(mb):
         d = 0.36
         mb.face([(cx + d, FY + 0.03, cz), (cx, FY + 0.03, cz + d), (cx - d, FY + 0.03, cz), (cx, FY + 0.03, cz - d)], col, hint=(0, 1, 0))
     b2(mb, -5.6, 5.6, FY, FY + 0.02, 8.45, 8.72, N_VIOLET, skip=("-y",))
-    # Mixer in the middle
     b2(mb, -1.3, 1.3, 1.45, 2.95, 10.42, 10.58, CHARCOAL, top=STEEL, skip=("-z",))
     for i in range(6):
         x = -1.0 + i * 0.4
@@ -126,7 +122,6 @@ def booth(mb):
         b2(mb, x - 0.1, x + 0.1, fy, fy + 0.14, 10.6, 10.68, LIGHTALU, top=N_CYAN if i % 2 else N_PINK, skip=("-z",))
         for j in range(2):
             cyl(mb, x, 1.65 + j * 0.2, 10.58, 10.67, 0.075, 0.06, 6, LAMP if (i + j) % 3 == 0 else WHITE, bottom=False)
-    # Keyboards to both sides
     for s in (-1, 1):
         kx0, kx1 = (1.8, 5.2) if s > 0 else (-5.2, -1.8)
         b2(mb, kx0, kx1, 1.5, 2.85, 10.42, 10.56, CHARCOAL, top=GRAPHITE, skip=("-z",))
@@ -140,11 +135,9 @@ def booth(mb):
         for k in range(5):
             xa = kx0 + 0.4 + k * 0.6
             cyl(mb, xa, 1.72, 10.56, 10.64, 0.09, 0.07, 6, N_PURPLE, bottom=False)
-    # A laptop on the corner of the desk
     b2(mb, 3.1, 4.1, 1.05, 1.45, 10.42, 10.47, LIGHTALU, skip=("-z",))
     mb.face([(3.1, 1.05, 10.47), (4.1, 1.05, 10.47), (4.1, 1.13, 11.1), (3.1, 1.13, 11.1)], N_BLUE, hint=(0, 1, 0))
     mb.face([(3.1, 1.03, 10.47), (4.1, 1.03, 10.47), (4.1, 1.11, 11.1), (3.1, 1.11, 11.1)], ALU, hint=(0, -1, 0))
-    # Monitor speakers at the ends of the deck: plain cabinets with cones
     for s in (-1, 1):
         cx = s * 9.4
         b2(mb, cx - 1.3, cx + 1.3, 0.2, 3.1, 8.4, 12.8, INK, top=GRAPHITE, skip=("-z", "+y"))
@@ -153,7 +146,6 @@ def booth(mb):
             F.cylY(mb, cx, cz, 3.13, 3.2, r, 12, GRAPHITE, cap=RUBBER)
             F.cylY(mb, cx, cz, 3.2, 3.26, r * 0.55, 10, col, cap=col)
         b2(mb, cx - 1.1, cx + 1.1, 3.13, 3.17, 12.45, 12.6, N_ROSE, skip=("-y",))
-    # The LED wall behind the DJ: a frame, then pixels in rings of diamonds
     WX, WZ0, WZ1 = 10.0, 9.0, 21.0
     b2(mb, -WX, WX, -3.2, -2.6, WZ0, WZ1, CHARCOAL, top=GRAPHITE)
     nx, nz = 16, 10
@@ -165,18 +157,15 @@ def booth(mb):
             ring = int(abs(i - (nx - 1) / 2) + abs(j - (nz - 1) / 2))
             mb.face([(x0 + 0.04, -2.57, z0 + 0.04), (x0 + px - 0.04, -2.57, z0 + 0.04), (x0 + px - 0.04, -2.57, z0 + pz - 0.04),
                      (x0 + 0.04, -2.57, z0 + pz - 0.04)], palette[ring % len(palette)], hint=(0, 1, 0))
-    # The back of the wall: ribs (the booth sits at the far tip, this side shows only from the air)
     for i in range(5):
         x = -8.0 + i * 4.0
         b2(mb, x - 0.2, x + 0.2, -3.5, -3.2, WZ0 + 0.05, WZ1 - 0.05, STEEL, skip=("+y",))
-    # The arch: two truss legs and a truss over the top, cans hanging from it
     for s in (-1, 1):
         truss(mb, "z", s * 11.0, -3.6, 8.3, 35.1, 1.0, 9, STEEL, brace=ALU)
     truss(mb, "x", -3.6, 35.9, -11.6, 11.6, 1.0, 8, STEEL, brace=ALU)
     for i in range(8):
         x = -8.75 + i * 2.5
         can(mb, x, -3.6, 35.5, 34.25, 0.38, INK, LAMP if i % 2 else CREAM)
-    # The sign, on a dark board hung from the arch
     b2(mb, -10.4, 10.4, -3.74, -3.6, 22.7, 31.4, INK, top=STEEL)
     for x in (-8.0, 8.0):
         beam(mb, (x, -3.67, 31.3), (x, -3.6, 35.5), 0.12, STEEL)
@@ -189,23 +178,18 @@ def dj(mb):
         x0, x1 = (0.08, 0.5) if s > 0 else (-0.5, -0.08)
         b2(mb, x0, x1, -0.26, 0.42, 0.0, 0.22, RUBBER, top=WHITE, skip=("-z",))
         b2(mb, x0 + 0.03, x1 - 0.03, -0.22, 0.22, 0.22, 1.35, DENIM, skip=("-z", "+z"))
-    b2(mb, -0.52, 0.52, -0.25, 0.25, 1.3, 1.5, INK, top=DENIM)  # the belt
-    # A tapered torso
+    b2(mb, -0.52, 0.52, -0.25, 0.25, 1.3, 1.5, INK, top=DENIM)
     lo, hi = [(-0.5, -0.24), (0.5, -0.24), (0.5, 0.24), (-0.5, 0.24)], [(-0.68, -0.28), (0.68, -0.28), (0.68, 0.28), (-0.68, 0.28)]
     for i in range(4):
         j = (i + 1) % 4
         mb.face([(lo[i][0], lo[i][1], 1.5), (lo[j][0], lo[j][1], 1.5), (hi[j][0], hi[j][1], 2.42), (hi[i][0], hi[i][1], 2.42)], SHIRT, away=(0, 0, 1.95))
     mb.face([(p[0], p[1], 2.42) for p in hi], SHIRT, hint=(0, 0, 1))
-    # The neon diamond on the chest
     d = 0.24
     mb.face([(d, 0.285, 2.02), (0, 0.285, 2.02 + d), (-d, 0.285, 2.02), (0, 0.285, 2.02 - d)], N_CYAN, hint=(0, 1, 0))
-    # The arm on the desk (-X): upper arm, forearm forward, hand
     beam(mb, (-0.78, 0.0, 2.32), (-0.92, 0.12, 1.72), 0.26, SHIRT)
     beam(mb, (-0.92, 0.12, 1.75), (-0.78, 0.62, 1.55), 0.2, SKIN)
     b2(mb, -0.9, -0.66, 0.58, 0.78, 1.45, 1.63, SKIN)
-    # Stump of the other shoulder
     cyl(mb, 0.72, 0.0, 2.2, 2.44, 0.2, 0.17, 6, SHIRT)
-    # Neck and head, shades, a pink mohawk, big headphones
     b2(mb, -0.14, 0.14, -0.14, 0.14, 2.42, 2.56, SKIN, skip=("-z", "+z"))
     b2(mb, -0.32, 0.32, -0.3, 0.3, 2.56, 3.02, SKIN)
     b2(mb, -0.33, 0.33, 0.1, 0.34, 2.76, 2.87, INK, skip=("-y",))
@@ -269,18 +253,15 @@ def hall_wall(mb):
         xa, xb = x0 + i * each + 0.5, x0 + (i + 1) * each - 0.5
         for za, zb, col in ((4.0, 20.0, MIDNIGHT), (22.4, 31.0, PURPLE), (33.4, 41.5, MIDNIGHT), (43.9, 50.8, PURPLE)):
             b2(mb, xa, xb, T, T + 0.03, za, zb, col, skip=("-y",))
-    # Balconies: a ledge, a rail, a line of light under it
     for z, col in ((21.0, N_CYAN), (32.0, N_PINK), (42.5, N_VIOLET)):
         b2(mb, x0, x1, T, T + 1.3, z, z + 0.5, GRAPHITE, top=STEEL, skip=("-y", "+x", "-x"))
         b2(mb, x0, x1, T + 1.25, T + 1.33, z + 0.5, z + 1.25, ALU, top=col, skip=("-y", "+x", "-x", "-z"))
         b2(mb, x0, x1, T + 1.3, T + 1.36, z + 0.08, z + 0.42, col, skip=("-y", "+x", "-x"))
-    # Fins of neon up the wall
     cols = (N_PINK, N_CYAN, N_PURPLE, N_CYAN)
     for i in range(1, n):
         xc = x0 + i * each
         b2(mb, xc - 0.22, xc + 0.22, T, T + 0.5, 22.0, 50.0, GRAPHITE, skip=("-y",))
         b2(mb, xc - 0.1, xc + 0.1, T + 0.5, T + 0.56, 22.0, 50.0, cols[i % 4], skip=("-y", "+z", "-z"))
-    # Little lamps in rows behind the balconies
     for i in range(n):
         for k in range(3):
             xc = x0 + (i + 0.25 + 0.25 * k) * each

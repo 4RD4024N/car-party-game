@@ -3,13 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Hapishane Adası (HIRSIZ POLİS, Map_Cops_Prison): the island's small life, all of it for the eye and the ear. The
-    /// tower searchlights sweep the fog, the patrol boat rounds its ellipse off the east shore, the moored boats and buoys
-    /// ride the swell, foam breathes on the seawall, gulls circle, the flag flutters - and every so often the foghorn on
-    /// the east point sounds, its red lamp lit while it does.
-    /// Nothing here touches a car (no colliders), so each machine runs it on its own clock.
-    /// </summary>
+    /// <summary>Map_Cops_Prison ambience: searchlights, patrol boat, swell, gulls, foghorn; eye and ear only, each machine on its own clock</summary>
     public class CopsPrisonRig : MonoBehaviour
     {
         const float HornPeriod = 37f, HornFirst = 9f, HornLength = 4.8f, HornVolume = 0.55f;
@@ -34,7 +28,6 @@ namespace CarParty.Modes
         float nextHorn;
 
 #if UNITY_EDITOR
-        /// <summary>Editor (the map builder): what it moves.</summary>
         public void Configure(Transform[] searchlights, Transform[] bobbers, Transform[] gulls, Transform foam, Transform flag,
             Transform patrol, Vector3 centre, Vector3 axisA, Vector3 axisB, Vector3 bowAtRest, Renderer hornLamp, Transform horn)
         {
@@ -72,7 +65,7 @@ namespace CarParty.Modes
             hornSource.clip = hornClip;
             hornSource.playOnAwake = false;
             hornSource.loop = false;
-            // Mostly from everywhere (it fills the bay), a little from the point it stands on.
+            // mostly from everywhere (fills the bay), a little from its own point
             hornSource.spatialBlend = 0.35f;
             hornSource.rolloffMode = AudioRolloffMode.Linear;
             hornSource.minDistance = 60f;
@@ -94,7 +87,6 @@ namespace CarParty.Modes
             for (int i = 0; i < searchlights.Length; i++)
             {
                 if (!searchlights[i]) continue;
-                // Each its own pace and way round, never in step.
                 float degrees = (i % 2 == 0 ? 1f : -1f) * t * (11f + 2.5f * i) + i * 83f;
                 searchlights[i].rotation = Quaternion.AngleAxis(degrees, Vector3.up) * searchRest[i];
             }
@@ -138,7 +130,7 @@ namespace CarParty.Modes
             if (hornLamp) hornLamp.enabled = hornSource && hornSource.isPlaying;
         }
 
-        // Two low tones a fifth apart, a slow swell in, a sag in pitch as the air runs out: mellow, no attack click.
+        // two low tones a fifth apart, slow swell in, pitch sag: mellow, no attack click
         static AudioClip MakeHornClip()
         {
             int count = Mathf.RoundToInt(SampleRate * HornLength);
@@ -153,7 +145,7 @@ namespace CarParty.Modes
                 phaseA = Mathf.Repeat(phaseA + 92f * sag * dt, 1f);
                 phaseB = Mathf.Repeat(phaseB + 138.5f * sag * dt, 1f);
                 float tone = Reed(phaseA) + 0.75f * Reed(phaseB);
-                filtered += (tone - filtered) * 0.11f; // the bay takes the top off it
+                filtered += (tone - filtered) * 0.11f;
                 float swell = Mathf.SmoothStep(0f, 1f, s / 0.5f) * Mathf.SmoothStep(0f, 1f, (HornLength - s) / 1.5f);
                 data[i] = Mathf.Clamp(filtered * swell * 0.55f, -1f, 1f);
             }

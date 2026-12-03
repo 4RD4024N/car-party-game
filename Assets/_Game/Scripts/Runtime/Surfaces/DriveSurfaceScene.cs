@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Surfaces
 {
-    /// <summary>
-    /// A scene's own say over the grounds (one per scene, optional): how much they change the handling here. A party
-    /// arena whose balance needs every floor to drive alike turns it down to 0; its grounds still look and sound
-    /// themselves.
-    /// </summary>
+    /// <summary>Optional per-scene override of ground handling; 0 makes every floor drive alike (sound and look stay).</summary>
     [DisallowMultipleComponent]
     public class DriveSurfaceScene : MonoBehaviour
     {
@@ -15,7 +11,6 @@ namespace CarParty.Surfaces
 
         static DriveSurfaceScene active;
 
-        /// <summary>The handling strength in force now: the scene's, else the registry's.</summary>
         public static float PhysicsStrength => active ? active.physicsStrength : DriveSurfaceRegistry.Instance.physicsStrength;
 
         void OnEnable() => active = this;

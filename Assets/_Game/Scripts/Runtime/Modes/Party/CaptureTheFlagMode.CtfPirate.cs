@@ -5,17 +5,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// "Korsan Koyu": a pirate cove at golden hour, the same 140 x 76 field with its own layout, mirrored in X. The bases
-    /// are two beached ships at the ends: the flag stands on the deck (+3 m), reached by a pair of gangplanks. In the
-    /// middle a sandy island with a two-faced skull rock and the treasure tunnel through it, round it a lagoon 0.4 m deep
-    /// (drivable, it takes the speed, see <see cref="CtfPirateRig"/>), on the flanks two sandbars joined to the beaches by
-    /// rope bridges, the dry and fast way round.
-    /// <para>
-    /// All coordinates are (x, z) from the arena's middle; the sand's top is at the centre's height. The models and their
-    /// boxes come from ArtSource/Maps/_build/CtfPirate.py (CtfPirate_report.json), the ground's height is the same function
-    /// on the same grid there. The ground's collider has holes under the hulls and the gangplanks: there the bots' map
-    /// (<see cref="BotGrid"/>) reads the deck and the planks, not the sand hidden under them.
-    /// </para>
+    /// Korsan Koyu: 140 x 76 mirrored in X; bases are beached ships (flag on the deck +3 m, gangplanks), a sandy island with a skull rock in the middle, a 0.4 m lagoon (see CtfPirateRig), two sandbars on rope bridges.
+    /// Coordinates (x, z) from the arena middle; models and boxes from ArtSource/Maps/_build/CtfPirate.py (CtfPirate_report.json). The ground collider has holes under hulls and planks, so BotGrid reads the deck there.
     /// </summary>
     public partial class CaptureTheFlagMode
     {
@@ -29,7 +20,7 @@ namespace CarParty.Modes
         const float PirateBridgeZ = 27f, PirateBridgeHalfZ = 3f;
         const int PirateGridX = 71, PirateGridZ = 39;
         const float PirateGridStep = 2f, PirateGridX0 = -71f, PirateGridZ0 = -39f;
-        // The rope bridge's top along x, from the sandbar to the beach: up a short ramp, a little sag, down again.
+        // rope bridge top along x: up a short ramp, a little sag, down again
         static readonly (float x, float y)[] PirateBridgeTop = { (11f, 0f), (15f, 0.9f), (25f, 0.72f), (35f, 0.9f), (39f, 0f) };
 
         static readonly Color PirateSand = new(0.902f, 0.827f, 0.659f);
@@ -38,12 +29,8 @@ namespace CarParty.Modes
         static readonly Color PirateRock = new(0.553f, 0.518f, 0.471f);
         static readonly Color PirateLeaf = new(0.31f, 0.56f, 0.27f);
 
-        /// <summary>This round is on the cove (from the arena's name: no index to keep in step with the others).</summary>
         bool OnPirate => ArenaName == PirateArenaName;
 
-        // ================= The ground =================
-
-        /// <summary>Metres outside the land at (x, z), negative on it: the island, the two sandbars, the beaches.</summary>
         internal static float PirateOutside(float x, float z)
         {
             float ax = Mathf.Abs(x), az = Mathf.Abs(z);
@@ -53,7 +40,6 @@ namespace CarParty.Modes
             return Mathf.Min(island, Mathf.Min(bar, beach));
         }
 
-        /// <summary>The ground's height at (x, z) from the sand's top: 0 on land, down a bank to the lagoon's bed.</summary>
         internal static float PirateHeight(float x, float z)
         {
             float d = PirateOutside(x, z);
@@ -62,22 +48,17 @@ namespace CarParty.Modes
             return PirateBed * t * t * (3f - 2f * t);
         }
 
-        // Under a hull or a gangplank there is no ground: their own colliders close it (see the class's comment).
+        // no ground under a hull or gangplank: their own colliders close it
         static bool PirateGroundHole(float x, float z)
         {
             float ax = Mathf.Abs(x), az = Mathf.Abs(z);
             return (ax > 49f && ax < 63f && az < 13f) || (ax > PiratePlankFootX && ax < PiratePlankTopX && az > 3f && az < 11f);
         }
 
-        // ================= Hooks for the mode's main file =================
-
-        /// <summary>Where a team's flag stands at home: on the ship's deck here, on the floor elsewhere.</summary>
         Vector3 FlagHomeOf(string team) => BaseOf(team) + Vector3.up * ((OnPirate ? PirateDeck : 0f) + 0.1f);
 
-        /// <summary>The flag's height where it is dropped at <paramref name="at"/>: on what is under it (a deck, a plank, the bed).</summary>
         float PirateDropY(Vector3 at) => PirateGroundY(at) + 0.1f;
 
-        /// <summary>The fixed ground right under a point (a deck, a plank, a bridge, the lagoon's bed), not any roof above it.</summary>
         float PirateGroundY(Vector3 at)
         {
             var from = new Vector3(at.x, at.y + 1.2f, at.z);
@@ -91,20 +72,17 @@ namespace CarParty.Modes
 
         static readonly RaycastHit[] PirateHits = new RaycastHit[16];
 
-        /// <summary>The height of the floor the reset key puts a car back on at <paramref name="at"/>: the arena's, here what is under the car.</summary>
         float ResetFloorY(Vector3 at) => OnPirate ? PirateGroundY(at) : center.y;
 
         /// <summary>A flag is only captured up on the deck, not from the sand against the hull.</summary>
         bool PirateCanCapture(NetworkPlayer carrier) => carrier.transform.position.y > center.y + PirateDeck - 0.8f;
 
-        // The starts on each team's beach, in front of its ship and clear of its gangplanks, facing the middle.
         static readonly Vector2[] PirateStarts =
         {
             new(45f, 15f), new(45f, -15f), new(45f, 22f), new(45f, -22f),
             new(39f, 17f), new(39f, -17f), new(42f, 0f), new(36f, 0f),
         };
 
-        /// <summary>The start of the <paramref name="index"/>th car of a team.</summary>
         Pose PirateSpawn(string team, int index)
         {
             float s = team == RedTeam ? -1f : 1f;
@@ -114,27 +92,20 @@ namespace CarParty.Modes
             return new Pose(position, ArenaKit.Flat(new Vector3(-s, 0f, 0f)));
         }
 
-        // ================= Bots =================
-
-        /// <summary>
-        /// A goal as a bot here can drive it: nothing on a ship is reached except by a gangplank, up at its foot and down
-        /// at its top; goals inside a hull or in the slot between the planks move onto the deck; every third bot takes the
-        /// dry way over the rope bridges. Everything else is the goal as it was.
-        /// </summary>
+        /// <summary>A goal as a bot can drive it: ships are reached only by gangplank (up at its foot, down at its top), goals inside a hull move onto the deck, every third bot takes the rope bridges</summary>
         BotGoal PirateRouted(NetworkPlayer bot, BotGoal goal)
         {
             if (!goal.Active) return goal;
             Vector3 from = bot.transform.position - center;
             Vector3 to = goal.Target - center;
 
-            // Asked to wait in the slot between the planks (the guard, by its flag): on the deck, by the flag.
+            // guard waiting between the planks: on the deck by the flag
             if (Mathf.Abs(to.x) > PiratePlankFootX && Mathf.Abs(to.x) < PiratePlankTopX && Mathf.Abs(to.z) < 3f && goal.Speed < 1f)
                 to = new Vector3(Mathf.Sign(to.x) * 52f, PirateDeck, 0f);
 
             int shipOfTo = PirateShipOf(to);
             if (shipOfTo != 0)
             {
-                // Anything aimed inside a hull is aimed at the deck's open part.
                 to.x = shipOfTo * Mathf.Clamp(Mathf.Abs(to.x), 50.2f, 61.8f);
                 to.z = Mathf.Clamp(to.z, -10.6f, 10.6f);
                 to.y = PirateDeck;
@@ -147,7 +118,6 @@ namespace CarParty.Modes
 
             if (here != 0 && here != shipOfTo)
             {
-                // Leaving: off the deck by the top of the nearer plank, down to its foot.
                 goal.Target = center + (onDeck
                     ? new Vector3(here * (PiratePlankTopX + 1.5f), PirateDeck, laneZ)
                     : new Vector3(here * (PiratePlankFootX - 2f), 0f, laneZ));
@@ -159,7 +129,6 @@ namespace CarParty.Modes
             }
             if (shipOfTo != 0 && here == 0)
             {
-                // Coming aboard: to the foot of the nearer plank, then straight up it.
                 bool atFoot = Mathf.Abs(from.z - laneZ) < PiratePlankHalfZ && Mathf.Abs(from.x) > PiratePlankFootX - 6f
                               && Mathf.Abs(from.x) < PiratePlankTopX && from.x * shipOfTo > 0f;
                 goal.Target = center + (atFoot
@@ -184,8 +153,7 @@ namespace CarParty.Modes
 
         static readonly float[] PirateBridgeEnds = { -39f, -11f, 11f, 39f };
 
-        // The dry way, for every third bot crossing the field along a flank: on to the next end of a rope bridge on its way
-        // to toX. A bot just beside the near end, not on the bridge yet, still goes to that end first.
+        // dry way for every third bot crossing along a flank: on to the next end of a rope bridge; one just beside the near end still goes there first
         void PirateDryWay(NetworkPlayer bot, Vector3 from, float toX, ref BotGoal goal)
         {
             if (bot.Slot % 3 != 1 || Mathf.Abs(toX - from.x) <= 25f || (Mathf.Abs(from.z) <= 20f && Mathf.Abs(from.x) <= 36f)) return;
@@ -220,9 +188,6 @@ namespace CarParty.Modes
                    && local.y > (ax - PiratePlankFootX) / 14f * PirateDeck - 0.3f;
         }
 
-        // ================= Building =================
-
-        /// <summary>The whole arena, on every machine alike.</summary>
         void BuildPirate()
         {
             root = ArenaKit.Root("FlagArena_Pirate");
@@ -243,7 +208,6 @@ namespace CarParty.Modes
             PirateDressing(rig, R);
             PirateWorld(rig, R);
 
-            // The bases: the team's ring on the deck, 5 mm over its planks, as wide as the deck.
             foreach (var team in new[] { RedTeam, BlueTeam })
             {
                 Color c = team == RedTeam ? (Color)Red : Blue;
@@ -256,7 +220,6 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
             air.transform.position = center;
-            // Golden hour: a low warm sun over the sea, a thin peach haze, warm shadows.
             air.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky()
                 .Configure(new Vector3(17f, -65f, 0f), new Color(1f, 0.71f, 0.43f), 1.7f, new Color(0.97f, 0.68f, 0.48f), 0.0022f,
                     new Color(1f, 0.72f, 0.5f), new Color(0.85f, 0.67f, 0.58f), new Color(0.98f, 0.75f, 0.56f), new Color(0.56f, 0.43f, 0.31f), 1f);
@@ -264,7 +227,6 @@ namespace CarParty.Modes
 
         Vector3 PirateAt(float x, float y, float z) => center + new Vector3(x, y, z);
 
-        /// <summary>A model's box with no collider, its middle at (x, y, z); left out when its model has not come.</summary>
         GameObject PirateLook(string name, float x, float y, float z, Vector3 boxSize, Color colour, string key, float yaw = 0f, bool keepPlain = false)
         {
             var go = ArenaKit.Box(root, name, PirateAt(x, y, z), boxSize, colour, Quaternion.Euler(0f, yaw, 0f), collider: false, art: key);
@@ -272,7 +234,6 @@ namespace CarParty.Modes
             return go;
         }
 
-        /// <summary>An invisible box that stops cars, in world space.</summary>
         void PirateStop(string name, Vector3 middle, Vector3 boxSize, Quaternion? rotation = null)
         {
             var go = new GameObject(name);
@@ -281,7 +242,6 @@ namespace CarParty.Modes
             go.AddComponent<BoxCollider>().size = boxSize;
         }
 
-        /// <summary>An invisible solid ramp from (x0, y0) to (x1, y1) along x, its sides at z0, z1, its foot under the bed.</summary>
         void PirateWedge(CtfPirateRig rig, string name, float x0, float y0, float x1, float y1, float z0, float z1)
         {
             const float Under = -1.5f;
@@ -305,10 +265,9 @@ namespace CarParty.Modes
         void PirateGround(CtfPirateRig rig)
         {
             PirateLook("Floor", 0f, PirateBed * 0.5f, 0f, new Vector3(142f, -PirateBed, 78f), PirateSand, "CtfPirateFloor", keepPlain: true);
-            // The water, opaque: a car stands in it to its hubs. 5 cm under the lip, its lip 10 cm down at the walls.
+            // water is opaque: a car stands in it to its hubs; 5 cm under the lip, 10 cm down at the walls
             PirateLook("Water", 0f, PirateWaterY - 0.05f, 0f, new Vector3(142f, 0.1f, 78f), PirateLagoon, "CtfPirateWater");
 
-            // The collider: the same grid as the model, without the quads under the hulls and planks.
             int nx = PirateGridX + 1, nz = PirateGridZ + 1;
             var vertices = new Vector3[nx * nz];
             for (int k = 0; k < nz; k++)
@@ -347,11 +306,10 @@ namespace CarParty.Modes
                 float each = length / pieces;
                 var turn = alongX ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
                 Vector3 along = alongX ? Vector3.right : Vector3.forward;
-                // The pieces have no end caps and meet exactly end to end: nothing lies double at a joint.
                 for (int i = 0; i < pieces; i++)
                     ArenaKit.Box(root, "Wall", middle + along * ((i + 0.5f) * each - length * 0.5f) + Vector3.up * H * 0.5f,
                         new Vector3(1f, H, each), PirateRock, turn, art: "CtfPirateWall");
-                // The wall stands at the sand's height: over the lagoon its foot closes the gap down to the bed, inside its faces.
+                // wall stands at the sand's height; over the lagoon its foot closes the gap down to the bed
                 ArenaKit.Box(root, "WallFoot", middle + Vector3.up * -0.2f, new Vector3(0.76f, 0.8f, length), PirateRock, turn, collider: false);
             }
             Run(center + new Vector3(0f, 0f, size.y * 0.5f), size.x + 2f, true);
@@ -359,7 +317,7 @@ namespace CarParty.Modes
             Run(center + new Vector3(size.x * 0.5f, 0f, 0f), size.y - 1f, false);
             Run(center + new Vector3(-size.x * 0.5f, 0f, 0f), size.y - 1f, false);
 
-            // The containment shell, flush with the walls' inner faces, from under the bed up to 12 m, and a lid at 25 m.
+            // containment shell flush with the walls' inner faces, bed to 12 m, lid at 25 m
             float ix = size.x * 0.5f - 0.5f, iz = size.y * 0.5f - 0.5f;
             PirateStop("Shell", PirateAt(ix + 1f, 5.5f, 0f), new Vector3(2f, 13f, size.y));
             PirateStop("Shell", PirateAt(-ix - 1f, 5.5f, 0f), new Vector3(2f, 13f, size.y));
@@ -368,20 +326,18 @@ namespace CarParty.Modes
             PirateStop("Lid", PirateAt(0f, 26f, 0f), new Vector3(size.x + 4f, 2f, size.y + 4f));
         }
 
-        // One base: the ship, its sails, its colliders, its two gangplanks. s = -1 the red one (-x), 1 the blue one (+x).
+        // one base; s = -1 the red one (-x), 1 the blue (+x)
         void PirateBaseShip(CtfPirateRig rig, float s)
         {
             float x = s * PirateShipX;
-            // The bulwark's gaps are on the model's -X: turned round on the red side, they face the middle on both. The
-            // two ships are one turned half round, the bow to +z on blue and to -z on red.
+            // bulwark gaps are on the model's -X; the two ships are one turned half round, bow to +z on blue, -z on red
             float yaw = s > 0f ? 0f : 180f;
             float bow = s > 0f ? 1f : -1f;
             PirateLook("Ship", x, 5f, 0f, new Vector3(14f, 10f, 36f), PirateWood, "CtfPirateShip", yaw);
 
-            // The hull's strakes stand 15 cm inside the hole in the sand: sand under its rim, 3 cm down, so no sea shows there.
+            // hull strakes stand 15 cm inside the sand hole: sand under the rim, 3 cm down, so no sea shows
             ArenaKit.Box(root, "HullSand", PirateAt(x, -0.28f, 0f), new Vector3(14.6f, 0.5f, 26.6f), PirateSand, collider: false);
 
-            // The hull, solid down below the sand; the deck is its top. The castles close the deck at z = +-12.
             PirateStop("Hull", PirateAt(x, 0.75f, 0f), new Vector3(14f, 4.5f, 24f));
             foreach (float e in new[] { -1f, 1f })
             {
@@ -389,17 +345,14 @@ namespace CarParty.Modes
                 PirateStop("Castle", PirateAt(x, 2.75f, e * 15.9f), new Vector3(11.5f, 8.5f, 1.8f));
                 PirateStop("Castle", PirateAt(x, 2.75f, e * 17.4f), new Vector3(7f, 8.5f, 1.2f));
             }
-            // The deck's rails: the 1.2 m bulwark of the model, an invisible wall to 3.5 m. Open for the planks.
             float railY = PirateDeck + 1.75f;
             PirateStop("DeckRail", PirateAt(x + s * 6.8f, railY, 0f), new Vector3(0.4f, 3.5f, 24f));
             foreach (var (z0, z1) in new[] { (-12f, -11f), (-3f, 3f), (11f, 12f) })
                 PirateStop("DeckRail", PirateAt(x - s * 6.8f, railY, (z0 + z1) * 0.5f), new Vector3(0.4f, 3.5f, z1 - z0));
 
-            // The two cannons on the deck's sea side, up against the rail.
             foreach (float e in new[] { -1f, 1f })
                 PirateStop("Cannon", PirateAt(x + s * 6.1f, PirateDeck + 0.45f, e * 9f), new Vector3(1.3f, 0.9f, 1f));
 
-            // The gangplanks: a solid wedge from the sand to the deck, rails on both sides.
             foreach (float e in new[] { -1f, 1f })
             {
                 float z = e * PiratePlankZ;
@@ -413,7 +366,6 @@ namespace CarParty.Modes
                         Quaternion.Euler(0f, 0f, s * slope));
             }
 
-            // Two sails in the team's colour, swaying from their yards; a smaller one on the higher stern castle.
             string sail = s > 0f ? "CtfPirateSailBlue" : "CtfPirateSailRed";
             Color colour = s > 0f ? (Color)Blue : Red;
             foreach (var (e, k) in new[] { (1f, 1f), (-1f, 0.8f) })
@@ -428,26 +380,22 @@ namespace CarParty.Modes
                 rig.AddSail(pivot, Quaternion.Euler(0f, (s > 0f ? -32f : 32f) * e, 0f), e * 1.3f + s);
             }
 
-            // Stern lanterns.
             rig.AddLamp(PirateAt(x, 7.8f, -bow * 13.3f), new Color(1f, 0.74f, 0.42f), 16f, 2.2f);
         }
 
         void PirateSkull(CtfPirateRig rig)
         {
             PirateLook("SkullRock", 0f, 6f, 0f, new Vector3(24f, 12f, 20f), PirateRock, "CtfPirateSkullRock");
-            // The rock either side of the tunnel, stepped to its plan; the roof over it, 5.5 m up.
             foreach (float e in new[] { -1f, 1f })
             {
                 PirateStop("Rock", PirateAt(0f, 5.5f, e * 5.45f), new Vector3(23.2f, 13f, 3.9f));
                 PirateStop("Rock", PirateAt(0f, 5.5f, e * 8.1f), new Vector3(21f, 13f, 1.4f));
                 PirateStop("Rock", PirateAt(0f, 5.5f, e * 9.4f), new Vector3(16f, 13f, 1.2f));
-                // The chamber's treasure, its front on the tunnel's wall.
                 PirateLook("Treasure", 0f, 0.70f, e * 4.25f, new Vector3(10f, 1.42f, 1.5f), new Color(0.88f, 0.69f, 0.19f), "CtfPirateTreasure", e > 0f ? 0f : 180f);
             }
             PirateStop("Roof", PirateAt(0f, 9f, 0f), new Vector3(23.2f, 7f, 7f));
             rig.AddLamp(PirateAt(0f, 4.2f, 0f), new Color(1f, 0.8f, 0.42f), 15f, 3.2f);
 
-            // The eyes: an ember in each socket, breathing.
             Color ember = new(1f, 0.55f, 0.16f);
             foreach (float s in new[] { -1f, 1f })
             foreach (float e in new[] { -1f, 1f })
@@ -463,7 +411,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A rope bridge between a sandbar and a beach. side = which end of the field in x; e = which flank in z.
+        // rope bridge between a sandbar and a beach; side: field end in x, e: flank in z
         void PirateBridge(float side, float e, CtfPirateRig rig)
         {
             float z = e * PirateBridgeZ;
@@ -475,7 +423,6 @@ namespace CarParty.Modes
                 float x0 = side * ax, x1 = side * bx;
                 PirateWedge(rig, "BridgeDeck", Mathf.Min(x0, x1), x0 < x1 ? ay : by, Mathf.Max(x0, x1), x0 < x1 ? by : ay,
                     z - PirateBridgeHalfZ, z + PirateBridgeHalfZ);
-                // Waist-high rails: a car slides along them rather than into the water.
                 float dx = x1 - x0, dy = by - ay;
                 float length = Mathf.Sqrt(dx * dx + dy * dy);
                 var turn = Quaternion.Euler(0f, 0f, Mathf.Atan2(dy, dx) * Mathf.Rad2Deg);
@@ -488,7 +435,7 @@ namespace CarParty.Modes
         {
             void Palm(float x, float z)
             {
-                // The trunk's foot at (x, z), its model's middle off to one side. Its pivot is the foot, so it sways from there.
+                // pivot is the trunk's foot, so it sways from there
                 var pivot = new GameObject("PalmPivot").transform;
                 pivot.SetParent(root, false);
                 pivot.position = PirateAt(x, -0.02f, z);
@@ -501,7 +448,7 @@ namespace CarParty.Modes
             }
             void Barrels(float x, float z)
             {
-                // Three on the sand and one on top, slightly off: no two tops or sides in one plane.
+                // three on the sand and one slightly off on top: no two tops or sides in one plane
                 foreach (var (dx, dz, turn) in new[] { (-0.75f, -0.45f, 10f), (0.75f, -0.4f, 50f), (0.02f, 0.8f, 95f) })
                     ArenaKit.Box(root, "Barrel", PirateAt(x + dx, 0.74f, z + dz), new Vector3(1.2f, 1.5f, 1.2f), PirateWood,
                         Quaternion.Euler(0f, turn, 0f), art: "CtfPirateBarrel");
@@ -509,28 +456,22 @@ namespace CarParty.Modes
                     Quaternion.Euler(0f, 30f, 0f), collider: false, art: "CtfPirateBarrel");
             }
 
-            // Everything mirrored: neither team has the better field.
             foreach (float s in new[] { -1f, 1f })
             foreach (float e in new[] { -1f, 1f })
             {
-                // The island: palms and barrels off the tunnel's line.
                 Palm(s * 16f, e * 9f);
                 Palm(s * 8f, e * 13f);
                 Barrels(s * 18f, e * 6.5f);
                 PirateLook("Chest", s * 13f, 0.715f, e * 12f, new Vector3(1.84f, 1.45f, 1.27f), PirateWood, "CtfPirateChest", s * 40f + e * 15f);
                 PirateStop("ChestSolid", PirateAt(s * 13f, 0.72f, e * 12f), new Vector3(1.8f, 1.44f, 1.3f), Quaternion.Euler(0f, s * 40f + e * 15f, 0f));
-                // The sandbars, off the line between the bridges.
                 Palm(s * 6f, e * 32f);
                 Barrels(s * 5f, e * 23f);
-                // Rocks standing in the lagoon: cover, between the island and the beach.
                 float turn = s * e * 25f;
                 PirateLook("Rock", s * 27f, PirateBed + 1.5f, e * 15f, new Vector3(6f, 3f, 5f), PirateRock, "CtfPirateRock", turn);
                 PirateStop("RockSolid", PirateAt(s * 27f, PirateBed + 1.5f, e * 15f), new Vector3(4.6f, 3f, 3.6f), Quaternion.Euler(0f, turn, 0f));
-                // A moored rowboat in the shallows.
                 var boat = PirateLook("Rowboat", s * 22f, PirateWaterY + 0.14f, e * 20f, new Vector3(2.2f, 0.98f, 5.5f), PirateWood, "CtfPirateRowboat", s * e * 70f);
                 rig.AddBobber(boat.transform, s + e, 0.05f);
                 PirateStop("RowboatSolid", PirateAt(s * 22f, 0.1f, e * 20f), new Vector3(1.7f, 1.4f, 5f), Quaternion.Euler(0f, s * e * 70f, 0f));
-                // The beaches, round the ships.
                 Palm(s * 44f, e * 34f);
                 Palm(s * 50f, e * 32f);
                 Palm(s * 60f, e * 30f);
@@ -543,10 +484,8 @@ namespace CarParty.Modes
 
         void PirateWorld(CtfPirateRig rig, System.Func<float, float, float> R)
         {
-            // The open sea under it all, one plane 2 m and more below everything.
             ArenaKit.Box(root, "Sea", PirateAt(0f, -3.1f, 0f), new Vector3(1600f, 1f, 1600f), new Color(0.2f, 0.62f, 0.72f), collider: false);
 
-            // The cove's bluffs round the ends, open to the sea to the north and the south.
             foreach (float degrees in new[] { 0f, 25f, 50f, 70f, 110f, 130f, 155f, 180f, 205f, 230f, 250f, 290f, 310f, 335f })
             {
                 float a = degrees * Mathf.Deg2Rad;
@@ -554,7 +493,6 @@ namespace CarParty.Modes
                 float yaw = Mathf.Atan2(x, z) * Mathf.Rad2Deg;
                 PirateLook("Bluff", x, 9f, z, new Vector3(44f, 26f, 18f), PirateRock, "CtfPirateCliff", yaw);
             }
-            // Sea stacks in the two openings, and a ship riding at anchor far out in each.
             foreach (var (x, z, k) in new[] { (-34f, 92f, 3.2f), (30f, 110f, 4f), (46f, -94f, 2.8f), (-22f, -112f, 4.2f), (0f, 128f, 5f), (6f, -130f, 5.5f) })
                 PirateLook("Stack", x, -3f + 1.5f * k, z, new Vector3(6f * k, 3f * k, 5f * k), PirateRock, "CtfPirateRock", x * 3f);
             foreach (var (x, z, yaw) in new[] { (-70f, 170f, 70f), (64f, -176f, 255f) })
@@ -563,7 +501,6 @@ namespace CarParty.Modes
                 rig.AddBobber(ship.transform, x, 0.25f);
             }
 
-            // Gulls wheeling over the lagoon.
             for (int i = 0; i < 7; i++)
             {
                 var gull = PirateLook("Gull", 0f, 20f, 0f, new Vector3(1.9f, 0.4f, 0.96f), new Color(0.95f, 0.95f, 0.93f), "CtfPirateGull");

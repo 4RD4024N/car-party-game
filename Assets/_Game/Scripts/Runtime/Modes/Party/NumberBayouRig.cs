@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in the bayou. The rafts bob on the shared clock from a phase made of whole numbers only, so they stand
-    /// at the same height on every machine; so do the frogs' hops, the moss and the fireflies. Ripples, croaks and the
-    /// flicker of the lamps are only looks and sounds, each machine its own. Everything goes with the arena's root.
-    /// </summary>
+    /// <summary>What moves in the bayou: rafts, frog hops, moss and fireflies run on the shared clock from whole-number phases; ripples, croaks and lamp flicker are per machine</summary>
     public class NumberBayouRig : MonoBehaviour
     {
         const float BobHeight = 0.08f;  // m, either way (MapPlan 3.9.2)
@@ -66,8 +62,6 @@ namespace CarParty.Modes
             this.waterY = waterY;
         }
 
-        // ================= What the arena hands over =================
-
         public void AddRaft(Transform cell, Rigidbody body, Transform label, Vector3 top, double phase) =>
             rafts.Add(new Raft { Cell = cell, Body = body, Label = label, Top = top, Phase = phase });
 
@@ -91,7 +85,6 @@ namespace CarParty.Modes
 
         public void Own(UnityEngine.Object thing) => owned.Add(thing);
 
-        /// <summary>The mist, once the arena is standing: soft puffs in four strips round the floor, clear of the numbers.</summary>
         public void Finish()
         {
             var soft = SoftPuff();
@@ -155,10 +148,7 @@ namespace CarParty.Modes
             return texture;
         }
 
-        /// <summary>
-        /// A raft's collider, in the cell's own space (a 1 m box stretched to the raft): flat on top, sloping out by
-        /// <paramref name="flare"/> (of the raft's width) over <paramref name="drop"/> m, then straight down.
-        /// </summary>
+        /// <summary>A raft's collider in the cell's space (1 m box stretched to the raft): flat top, sloping out by flare over drop m, then straight down</summary>
         public static Mesh RaftHull(float flare, float drop)
         {
             float a = 0.5f, b = 0.5f + flare, mid = 0.5f - drop;
@@ -181,7 +171,6 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        /// <summary>The look of a part in a glowing or see-through material of its own, no shadows from it.</summary>
         public static void Paint(GameObject shape, Material material)
         {
             var own = shape.GetComponent<Renderer>();
@@ -196,8 +185,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Motion =================
-
         static double Clock(bool physics)
         {
             var network = NetworkManager.Singleton;
@@ -207,7 +194,7 @@ namespace CarParty.Modes
 
         static float Bob(double time, double phase) => BobHeight * (float)Math.Sin(Tau * (time / BobPeriod + phase));
 
-        // The rafts themselves move with the physics: the cars ride them.
+        // rafts move with the physics: the cars ride them
         void FixedUpdate()
         {
             double time = Clock(true);
@@ -216,7 +203,7 @@ namespace CarParty.Modes
                 if (!raft.Cell) continue;
                 Vector3 at = raft.Top + Vector3.up * (Bob(time, raft.Phase) - 0.5f);
                 if (raft.Cell.gameObject.activeSelf) raft.Body.MovePosition(at);
-                else raft.Cell.position = at; // at the right height when it comes back
+                else raft.Cell.position = at;
             }
         }
 
@@ -239,7 +226,6 @@ namespace CarParty.Modes
                 fly.position = at + new Vector3(2.6f * Mathf.Sin(now * pace + s) + 0.7f * Mathf.Sin(now * pace * 2.7f + s * 2f),
                     0.8f * Mathf.Sin(now * pace * 1.6f + s * 3f), 2.6f * Mathf.Cos(now * pace * 0.83f + s) + 0.7f * Mathf.Cos(now * pace * 2.3f + s * 2f));
             }
-            // Mostly dim, a slow swell of light, as fireflies do.
             foreach (var (material, color, seed) in pulses)
                 ArenaKit.SetGlow(material, color, 0.5f + 3.5f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(now * 1.1f + seed)), 3f));
             foreach (var (material, color, brightness, seed) in flames)
@@ -260,7 +246,6 @@ namespace CarParty.Modes
         static float Flicker(float now, float seed) =>
             0.86f + 0.1f * Mathf.Sin(now * 9.1f + seed) + 0.07f * Mathf.Sin(now * 23.7f + seed * 2.3f) + 0.05f * Mathf.Sin(now * 3.3f + seed * 0.7f);
 
-        // Sat at home, a hop across, sat there, a hop back. A frog croaking swells a little.
         void MoveFrogs(double clock)
         {
             foreach (var frog in frogs)
@@ -302,7 +287,7 @@ namespace CarParty.Modes
             ripple.Born = Time.time;
             ripple.Grow = grow;
             ripple.Strength = strength;
-            ripple.Ring.position = new Vector3(at.x, waterY + 0.17f + 0.006f * (nextRing % ripples.Count), at.z); // over the duckweed, each its own height
+            ripple.Ring.position = new Vector3(at.x, waterY + 0.17f + 0.006f * (nextRing % ripples.Count), at.z);
             ripple.Ring.gameObject.SetActive(true);
         }
 
@@ -324,14 +309,12 @@ namespace CarParty.Modes
             }
             if (Time.time < nextRipple) return;
             nextRipple = Time.time + UnityEngine.Random.Range(0.8f, 2f);
-            // Something rising near a frog's pad, or anywhere on the water beside the floor.
             Vector3 place = UnityEngine.Random.value < 0.6f && frogs.Count > 0
                 ? frogs[UnityEngine.Random.Range(0, frogs.Count)].Home
                 : center + new Vector3(UnityEngine.Random.Range(-half - 14f, half + 14f), 0f, UnityEngine.Random.Range(half + 1f, half + 14f) * (UnityEngine.Random.value < 0.5f ? 1f : -1f));
             AddRing(place + new Vector3(UnityEngine.Random.Range(-2f, 2f), 0f, UnityEngine.Random.Range(-2f, 2f)), 1.5f, 0.3f);
         }
 
-        // A car going through the water's top: a ring and a splash, on every machine (the cars' places are replicated).
         void WatchSplashes()
         {
             foreach (var player in NetworkPlayer.All)
@@ -350,8 +333,6 @@ namespace CarParty.Modes
                 splash.PlayOneShot(BayouSounds.Splash, 0.9f * GameSettings.EffectsVolume);
             }
         }
-
-        // ================= Sound =================
 
         void Start()
         {
@@ -382,7 +363,6 @@ namespace CarParty.Modes
         void Sounds()
         {
             float volume = GameSettings.EffectsVolume;
-            // The swamp's chorus only while the camera is here.
             var view = Camera.main;
             bool here = view && (view.transform.position - center).sqrMagnitude < 400f * 400f;
             if (chorus) chorus.volume = here ? 0.16f * volume : 0f;
@@ -402,7 +382,6 @@ namespace CarParty.Modes
             owned.Clear();
         }
 
-        // Made in code once, as the port's are: no audio files.
         static class BayouSounds
         {
             const int Rate = 44100;
@@ -454,7 +433,6 @@ namespace CarParty.Modes
                 return clip;
             }
 
-            // A frog: a buzzing voice rising then falling, broken into quick pulses.
             static float Ribbit(float t, float length, float pitch, float pulses)
             {
                 float u = t / length;
@@ -478,7 +456,7 @@ namespace CarParty.Modes
                 };
             }
 
-            // The swamp at dusk: crickets chirping in slow waves over a low hum of far frogs. Whole cycles in the loop's 8 s.
+            // swamp at dusk: crickets in slow waves over a low hum of far frogs; whole cycles in the loop's 8 s
             static Func<float, float> NightSample()
             {
                 float low = 0f;

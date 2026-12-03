@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Contact sheet of clips: sheet.sh out.jpg clip1.mp4 clip2.mp4 ...  (4 frames a clip, one row each)
+# Usage: sheet.sh out.jpg clip1.mp4 clip2.mp4 ...  (contact sheet, 4 frames per clip)
 out="$1"; shift
 dir="$(mktemp -d)"; i=0; inputs=()
 for f in "$@"; do

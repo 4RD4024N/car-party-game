@@ -1,5 +1,4 @@
-# Otoparkin pisirilmis renk dokularini (Assets/_Game/Art/Parking/Textures) daha yuksek cozunurlukte yeniden pisirir.
-# export_unity.py ile ayni yontem (Base Color agi -> emission -> 10 m karo), yalniz dokular; mesh/manifest yazilmaz.
+# otopark dokularini yuksek cozunurlukte yeniden pisirir
 #   blender -b ArtSource/Parking/MallParking_144_v08_Exterior.blend --python ArtSource/Parking/rebake_textures.py -- 2048
 import bpy, os, re, sys
 

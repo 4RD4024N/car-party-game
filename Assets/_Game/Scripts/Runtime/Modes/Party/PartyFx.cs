@@ -5,18 +5,14 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The party modes' shared effects, each machine's own (sent by <see cref="PartyModeNet.Boom"/>): an explosion - a
-    /// fireball that swells and fades, its bang, and a shake for a camera close by - and the splashes
-    /// (<see cref="PartyModeNet.Splash"/>): a zap, a burst of paint, a spike strip lying on the road.
-    /// </summary>
+    /// <summary>Shared party effects, local to each machine (sent by PartyModeNet.Boom/Splash): explosion fireball, bang, camera shake; zap, paint burst, spike strip</summary>
     public sealed class PartyFx : MonoBehaviour
     {
         float age, life, size;
 
         public static void Explosion(Vector3 point, float size)
         {
-            // No library (not built yet): heard and felt, but no primitive stand-in drawn.
+            // no library yet: heard and felt, nothing drawn
             if (!CarParty.Fx.FxBursts.Explosion(point, size)) WarnNoLibrary();
             SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.45f + size * 0.08f));
             ShakeNear(point, size);
@@ -31,8 +27,7 @@ namespace CarParty.Modes
             Debug.LogWarning("[CarParty] PartyFx: no Fx library (Resources/FxLibrary) - party effects are not drawn.");
         }
 
-        // A blast near the local car: a shove away from it and a knock, both falling off with distance; a bigger blast
-        // reaches further.
+        // blast near the local car: shove and knock, falling off with distance
         static void ShakeNear(Vector3 point, float size)
         {
             var local = NetworkPlayer.Local;
@@ -46,7 +41,7 @@ namespace CarParty.Modes
             CameraShake.Hit(0.5f * k * k);
         }
 
-        /// <summary>A buried mine: a brief hot flash, then a column and low spreading ring of sand.</summary>
+        /// <summary>A buried mine: brief hot flash, then a sand column and low ring</summary>
         public static void MineExplosion(Vector3 point, float size)
         {
             CarParty.Fx.CarFx source = null;
@@ -62,7 +57,7 @@ namespace CarParty.Modes
             root.transform.position = point;
             var dust = MineParticles(root.transform, "SandDust", source.SmokeMaterial, 180, 0.35f);
             var hot = MineParticles(root.transform, "MineFlash", source.GlowMaterial ? source.GlowMaterial : source.SmokeMaterial, 96, 0f);
-            // A low, fast ring makes the impact readable even when the car hides the central plume.
+            // low fast ring reads even when the car hides the plume
             for (int i = 0; i < 36; i++)
             {
                 float angle = (i + Random.value) * Mathf.PI * 2f / 36f;
@@ -78,7 +73,6 @@ namespace CarParty.Modes
                 };
                 dust.Emit(puff, 1);
             }
-            // Loose clumps arc upward before gravity pulls them back into the dust cloud.
             for (int i = 0; i < 55; i++)
             {
                 Vector2 direction = Random.insideUnitCircle;
@@ -110,7 +104,7 @@ namespace CarParty.Modes
             var local = NetworkPlayer.Local;
             if (local)
             {
-                // A buried charge: a dull thump from below rather than a sideways blast.
+                // buried charge: dull thump from below, not a sideways blast
                 float distance = Vector3.Distance(local.transform.position, point);
                 if (distance < 26f)
                 {
@@ -154,24 +148,18 @@ namespace CarParty.Modes
             return ps;
         }
 
-        // A spike strip lying on the road is the one look drawn here (the explosion, zap and paint are FxBursts').
+        // spike strip is the only look drawn here (explosion, zap, paint are FxBursts')
         Transform strip;
 
-        /// <summary>How long a spike strip lies on the road (s), and the seconds it fades away over at the end.</summary>
+        /// <summary>Seconds a spike strip lies on the road, and the fade-out at the end</summary>
         public const float SpikeLife = 20f, SpikeFade = 1.5f;
-        // A link of the folding strip (m); each carries a staggered pair of spikes.
+        // one link of the folding strip (m), each with a staggered pair of spikes
         const float SpikeLink = 0.42f;
         static readonly Color SpikeBand = new(0.09f, 0.09f, 0.1f);
         static readonly Color SpikeHinge = new(0.32f, 0.32f, 0.33f);
         static readonly Color SpikeTooth = new(0.7f, 0.7f, 0.68f);
 
-        /// <summary>
-        /// A <see cref="PartyModeNet.Splash"/> here: a zap (a beam of light striking the car, its crackle - caught
-        /// moving on red), a burst of paint in slot colour <paramref name="color"/> (a paint bomb), or a spike strip
-        /// lying across the road for <see cref="SpikeLife"/> seconds, <paramref name="size"/> metres long and turned
-        /// by <paramref name="color"/> - reused as a yaw in degrees (0-359), not a colour, see
-        /// <see cref="PartyModeNet.SplashSpikes"/>.
-        /// </summary>
+        /// <summary>A PartyModeNet.Splash here: zap, paint burst (color is the slot colour), or spike strip (size is its length, color is reused as yaw degrees 0-359)</summary>
         public static void Splash(byte kind, Vector3 point, float size, int color)
         {
             if (kind == PartyModeNet.SplashPing) return; // a map's own rig answers it (PartyModeNet.Splashed)
@@ -183,18 +171,14 @@ namespace CarParty.Modes
             bool zap = kind == PartyModeNet.SplashZap;
             var paint = NetworkPlayer.SlotColors[Mathf.Abs(color) % NetworkPlayer.SlotColors.Length];
             if (!(zap ? CarParty.Fx.FxBursts.Zap(point, size, new Color(0.7f, 0.85f, 1f)) : CarParty.Fx.FxBursts.Paint(point, size, paint)))
-                WarnNoLibrary(); // no primitive stand-in: the sound alone
+                WarnNoLibrary();
             SoundBank.PlayAt(zap ? SoundBank.Zap : SoundBank.Splat, point, zap ? 1f : 0.9f);
             if (zap) SoundBank.PlayBig(SoundBank.Thunder, point, 0.7f, 12f, 160f);
             var near = NetworkPlayer.Local;
-            // The strike: a short, sharp jolt for the car it hit (and one right beside it).
             if (zap && near && Vector3.Distance(near.transform.position, point) < 6f) CameraShake.Hit(0.4f);
         }
 
-        // A spike strip: a flat dark band <paramref name="length"/> metres long lying on the road, turned by
-        // <paramref name="yaw"/> degrees (its long side along the turned X axis - across a car that dropped it facing
-        // that yaw), with a row of small teeth standing up along it. It lies there for SpikeLife seconds and fades
-        // away over the last SpikeFade of them; the mode's own clock decides who it catches.
+        // flat dark band along the turned X axis with a row of teeth; lies SpikeLife s, fades over the last SpikeFade
         static void SpikeStrip(Vector3 point, float length, int yaw)
         {
             var root = new GameObject("SpikeStrip");
@@ -202,14 +186,12 @@ namespace CarParty.Modes
             var fx = root.AddComponent<PartyFx>();
             fx.life = SpikeLife;
             fx.size = length;
-            // Everything on a child, so the end can sink it into the road (the root stays where the mode put it).
+            // everything on a child so the end can sink it into the road
             fx.strip = new GameObject("Strip").transform;
             fx.strip.SetParent(root.transform, false);
             fx.strip.localPosition = Vector3.up * 0.02f;
 
-            // A folding strip, as the real ones: a chain of dark links hinged end to end, each lying a hair off true (it
-            // was thrown, not laid), a steel hinge between, and on each link a staggered pair of spikes leaning a little
-            // apart. Lit, so it sits in the road's light and casts a little shadow.
+            // folding strip: hinged dark links, each slightly off true (thrown, not laid), staggered spike pairs; lit for shadow
             var band = ArenaKit.Lit(SpikeBand);
             var hinge = ArenaKit.Lit(SpikeHinge);
             var steel = ArenaKit.Lit(SpikeTooth);
@@ -228,7 +210,6 @@ namespace CarParty.Modes
                 for (int k = 0; k < 2; k++)
                 {
                     float side = k == 0 ? -1f : 1f;
-                    // A thin steel spike: a tall, narrow box tipped up on its corner, leaning out from the strip's middle.
                     var at = new Vector3(side * step * 0.22f + Random.Range(-0.02f, 0.02f), 0.13f, side * 0.06f);
                     var lean = Quaternion.Euler(side * Random.Range(8f, 16f), Random.Range(0f, 90f), Random.Range(-6f, 6f));
                     SpikePart(link, "Spike", at, lean * Quaternion.Euler(0f, 45f, 0f), new Vector3(0.035f, 0.17f, 0.035f) * Random.Range(0.9f, 1.1f), steel, false);
@@ -259,8 +240,7 @@ namespace CarParty.Modes
                 Destroy(gameObject);
                 return;
             }
-            // The strip: whole while it lies there; over the last SpikeFade seconds it folds flat and sinks away (eased,
-            // slow to start), the spikes going first.
+            // whole while it lies, then folds flat and sinks over the last SpikeFade s, spikes first
             if (!strip) return;
             float left = Mathf.Clamp01((life - age) / SpikeFade);
             float gone = 1f - left;

@@ -9,17 +9,8 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// Self-contained visual base for Car Party, without modifying any shared scene (.unity) or prefab (.prefab):
-    /// the procedural sky (Shaders/PartySkybox), each map's light, URP camera post-processing (ACES tonemapping, a
-    /// restrained bloom, colour grading, split toning, vignette) and the room park's small polish.
-    /// <para>
-    /// Light per map: map scenes are loaded additively and never made active, so their own lighting settings never
-    /// apply. A map that brings a light rig (<see cref="DriftAtmosphere"/>, ParkingLighting, WorkshopLighting,
-    /// <see cref="PortDaylight"/>) sets its own; every other map gets its light from <see cref="MapSky"/>'s table, by
-    /// scene name. The sky is drawn from the map's look either way: a DriftAtmosphere hands its own (<see cref="HoldSky"/>).
-    /// </para>
-    /// </summary>
+    /// <summary>Visual base: procedural sky, per-map light, URP post-processing and room park polish, without touching shared scenes or prefabs.
+    /// Map scenes load additively and never become active, so a map with a light rig (DriftAtmosphere, ParkingLighting, WorkshopLighting, PortDaylight) sets its own light; others get MapSky's table by scene name.</summary>
     public sealed class PartyAtmosphere : MonoBehaviour
     {
         static PartyAtmosphere instance;
@@ -40,19 +31,17 @@ namespace CarParty.Fx
         static readonly int CloudsId = Shader.PropertyToID("_CloudCoverage");
         static readonly int StarsId = Shader.PropertyToID("_Stars");
 
-        // Bloom: only what is really brighter than white (lamps, neon, the sun disc, sparks) glows, and softly.
+        // bloom: only what is brighter than white glows, softly
         public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f;
-        // The base grade (stylised low-poly: bright, clean, colourful). ModeGrading's volume starts from these too.
+        // base grade for stylised low-poly; ModeGrading's volume starts from these too
         public const float BaseExposure = 0.05f, BaseContrast = 5f, BaseSaturation = 15f, BaseVignette = 0.1f;
 
-        // The sky: the map's own look, or the one a light rig holds over it while the camera is there.
         static SkyLook mapLook = MapSky.Build(MapSky.Lobby), shownLook = mapLook, refreshedLook = mapLook;
         static object skyHolder;
         static SkyLook heldLook;
         static bool snapSky = true;
         float nextReflections;
 
-        // The map whose light is up, and a rig's restore that may have put an older map's light back.
         string litKey;
         bool relight;
 
@@ -61,7 +50,7 @@ namespace CarParty.Fx
         Camera lastMainCamera;
         bool volumeMade;
 
-        /// <summary>The procedural sky's material (null before it is made, or when its shader is missing).</summary>
+        /// <summary>The procedural sky's material; null before it is made or if its shader is missing.</summary>
         public static Material SkyMaterial => skyboxMaterial;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -91,17 +80,13 @@ namespace CarParty.Fx
             instance = go.AddComponent<PartyAtmosphere>();
         }
 
-        /// <summary>
-        /// A light rig (<paramref name="holder"/>) shows its own sky while its light is up (see DriftAtmosphere);
-        /// <see cref="ReleaseSky"/> gives the map's back.
-        /// </summary>
+        /// <summary>A light rig shows its own sky while its light is up (see DriftAtmosphere); ReleaseSky gives the map's back.</summary>
         public static void HoldSky(object holder, in SkyLook look)
         {
             skyHolder = holder;
             heldLook = look;
         }
 
-        /// <summary>The rig <paramref name="holder"/> has put the light back: the map's own sky and light return.</summary>
         public static void ReleaseSky(object holder)
         {
             if (skyHolder != holder) return;
@@ -122,13 +107,12 @@ namespace CarParty.Fx
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
-        // Before the new map's rigs first update (they save the light they find, to put it back when they go).
+        // before the new map's rigs first update (they save the light they find, to restore it)
         void OnSceneLoaded(Scene scene, LoadSceneMode mode) => ApplyAll();
 
         void LateUpdate()
         {
             if (IsVehicleShowcase()) return;
-            // Ensure Camera.main always has post-processing enabled even if cameras are recreated.
             var mainCam = Camera.main;
             if (mainCam && mainCam != lastMainCamera)
             {
@@ -136,12 +120,10 @@ namespace CarParty.Fx
                 lastMainCamera = mainCam;
             }
 
-            // An arena built in code comes and goes without a scene: its key changes all the same.
             string key = CurrentMapKey();
             if (relight || key != litKey) ApplyMapLighting(key);
             UpdateSky();
 
-            // The room park's ferris wheel turns, and its balloons drift - each at its own pace and height.
             float dt = Time.deltaTime;
             float t = Time.time;
             for (int i = ferrisWheels.Count - 1; i >= 0; i--)
@@ -167,7 +149,7 @@ namespace CarParty.Fx
             if (Application.isBatchMode || IsVehicleShowcase()) return;
             EnsureSkyMaterial();
             ApplyPipelineShadowSettings();
-            // The sky goes back up where nothing has its own (a night round takes it down, and puts it back itself).
+            // put the sky back where nothing has its own (night rounds take it down and restore it)
             bool rigLit = FindAnyObjectByType<ParkingLighting>() || FindAnyObjectByType<WorkshopLighting>();
             if (skyboxMaterial && !rigLit && !RenderSettings.skybox) RenderSettings.skybox = skyboxMaterial;
             if (instance) instance.ApplyMapLighting(CurrentMapKey());
@@ -181,9 +163,7 @@ namespace CarParty.Fx
                 EnableCameraPostProcessing(Camera.main);
         }
 
-        // ---- Light per map ---------------------------------------------------------------------------------------
-
-        // The map up now: the loaded map scene, else the arena the round's mode builds in code, else the room.
+        // map up now: loaded map scene, else the arena the mode builds in code, else the room
         static string CurrentMapKey()
         {
             string scene = null;
@@ -207,7 +187,7 @@ namespace CarParty.Fx
             litKey = key;
             relight = false;
             var lighting = MapSky.LightingFor(key);
-            // A rig that set its light once when its scene came (the parking garage, the workshop) keeps it.
+            // rigs that set light once at scene load (parking, workshop) keep it
             bool rigLit = FindAnyObjectByType<ParkingLighting>() || FindAnyObjectByType<WorkshopLighting>();
             ApplyLighting(lighting, !rigLit);
             mapLook = MapSky.Build(lighting);
@@ -227,7 +207,7 @@ namespace CarParty.Fx
             PushSky(shownLook);
         }
 
-        // The sun, ambient light, fog and sky of a map without a light rig of its own (lights: false - only the sky).
+        // sun, ambient, fog and sky of a map without its own rig (lights false: sky only)
         static void ApplyLighting(in MapLighting lighting, bool lights)
         {
             if (!lights) return;
@@ -257,7 +237,6 @@ namespace CarParty.Fx
             snapSky = true;
         }
 
-        // The Playground's sun (the active scene's directional light), else any.
         static Light FindSun()
         {
             Light any = null;
@@ -282,8 +261,7 @@ namespace CarParty.Fx
             shownLook = SkyLook.Lerp(shownLook, target, k);
             PushSky(shownLook);
 
-            // The reflections on paint and glass follow the sky (a night map must not mirror a day sky), redone
-            // when it has changed enough and not more than twice a second.
+            // reflections follow the sky (night map must not mirror a day sky), redone on enough change, max twice a second
             if (RenderSettings.skybox == skyboxMaterial && Time.unscaledTime >= nextReflections
                 && SkyLook.Distance(shownLook, refreshedLook) > 0.05f)
             {
@@ -313,7 +291,7 @@ namespace CarParty.Fx
 
         static void ApplyPipelineShadowSettings()
         {
-            // Boost URP shadow distance from 50m -> 145m so the CAR PARTY sign, distant cars, and hills cast shadows.
+            // boost URP shadow distance 50m -> 145m so the sign, distant cars and hills cast shadows
             var asset = QualitySettings.renderPipeline ? QualitySettings.renderPipeline : GraphicsSettings.currentRenderPipeline;
             if (!asset) return;
             var prop = asset.GetType().GetProperty("shadowDistance", BindingFlags.Public | BindingFlags.Instance);
@@ -332,7 +310,7 @@ namespace CarParty.Fx
 
             var data = cam.GetComponent(dataType) ?? cam.gameObject.AddComponent(dataType);
             SetMember(data, "renderPostProcessing", true);
-            // AntialiasingMode.SubpixelMorphologicalAntiAliasing = 2
+            // SMAA = 2
             var aaProp = dataType.GetProperty("antialiasing", BindingFlags.Public | BindingFlags.Instance);
             if (aaProp != null && aaProp.PropertyType.IsEnum)
                 aaProp.SetValue(data, Enum.ToObject(aaProp.PropertyType, 2));
@@ -358,16 +336,14 @@ namespace CarParty.Fx
             profile.hideFlags = HideFlags.DontSave;
             SetMember(volume, "sharedProfile", profile);
 
-            // The look is stylised low-poly: flat, bright, clean colours. ACES and a split tone crushed the midtones
-            // and greyed the palette, so the grade stays light: neutral tonemapping, a little lift, punchier colour,
-            // no extra contrast and barely any corner darkening.
+            // stays light: ACES and split toning crushed midtones and greyed the palette
 
-            // 1. Tonemapping (Neutral = 1): keeps the palette's hues and brightness, only tames what is over white.
+            // neutral tonemapping (1): keeps hues, tames only what is over white
             var tonemapping = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Tonemapping, Unity.RenderPipelines.Universal.Runtime");
             if (tonemapping != null)
                 OverrideEnumParameter(tonemapping, "mode", 1);
 
-            // 2. ColorAdjustments (ModeGrading starts from the same values).
+            // color adjustments (ModeGrading starts from the same values)
             var colorAdj = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ColorAdjustments, Unity.RenderPipelines.Universal.Runtime");
             if (colorAdj != null)
             {
@@ -376,8 +352,7 @@ namespace CarParty.Fx
                 OverrideParameter(colorAdj, "saturation", BaseSaturation);
             }
 
-            // 3. Bloom: lamps, neon, sparks and the sun disc - over the threshold only, a soft halo (ModeGrading keeps
-            // the same values over the map volumes).
+            // bloom over the threshold only (ModeGrading keeps the same values over map volumes)
             var bloom = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Bloom, Unity.RenderPipelines.Universal.Runtime");
             if (bloom != null)
             {
@@ -387,12 +362,12 @@ namespace CarParty.Fx
                 OverrideParameter(bloom, "highQualityFiltering", true);
             }
 
-            // 4. Shadows a touch lifted and cool, so shaded sides read as colour, not as black.
+            // shadows slightly lifted and cool so shaded sides read as colour
             var smh = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ShadowsMidtonesHighlights, Unity.RenderPipelines.Universal.Runtime");
             if (smh != null)
                 OverrideParameter(smh, "shadows", new Vector4(0.98f, 1.0f, 1.06f, 0.06f));
 
-            // 5. Vignette: just a hint of framing.
+            // vignette: just a hint
             var vignette = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Vignette, Unity.RenderPipelines.Universal.Runtime");
             if (vignette != null)
             {
@@ -455,8 +430,7 @@ namespace CarParty.Fx
                 field.SetValue(target, value);
         }
 
-        // The room park's props (Map_Lobby) and the open ground's lawn (Map_Ground), by name - in those scenes only:
-        // arenas elsewhere name their own floors "Ground" too (sand, dust, moss) and keep their colours.
+        // room park props (Map_Lobby) and lawn (Map_Ground), by name, those scenes only: other arenas name floors "Ground" too
         static void PolishSceneVisuals()
         {
             if (instance)
@@ -466,7 +440,7 @@ namespace CarParty.Fx
             }
 
             var signBlock = new MaterialPropertyBlock();
-            // A touch over white: the CAR PARTY letters catch the bloom faintly in the sun.
+            // slightly over white so the sign letters catch the bloom
             signBlock.SetColor(BaseColorId, new Color(1.25f, 1.25f, 1.25f, 1f));
 
             var cloudBlock = new MaterialPropertyBlock();
@@ -523,7 +497,7 @@ namespace CarParty.Fx
             if (Application.isBatchMode) return;
             UnityEditor.EditorApplication.delayCall += () =>
             {
-                // The Playground only: a map scene open on its own shows its own settings, and builders save them.
+                // Playground only: a map scene open alone shows its own settings, and builders save them
                 if (!Application.isPlaying && SceneManager.GetActiveScene().name == "Playground")
                 {
                     EnsureSkyMaterial();

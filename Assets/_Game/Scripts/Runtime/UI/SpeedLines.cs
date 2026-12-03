@@ -3,11 +3,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// Boosting, felt at the corners of the eye: a few faint streaks slip past along the left and right edges of the
-    /// screen, each its own length, speed and pause, so they never read as a pattern; the middle, top and bottom stay
-    /// clear. More of them, and a touch brighter, the faster the car goes. Eased in and out, drawn in the UI.
-    /// </summary>
+    /// <summary>Faint streaks along the left and right screen edges while boosting; more and brighter the faster the car goes.</summary>
     public sealed class SpeedLines : VisualElement
     {
         const int Count = 14;
@@ -27,7 +23,7 @@ namespace CarParty.UI
             for (int i = 0; i < Count; i++) Respawn(i, Random.Range(-1f, 1f));
         }
 
-        // A new streak; <paramref name="at"/> below 0 is a pause before it shows (a random gap between streaks).
+        // at < 0 is a pause before it shows
         void Respawn(int i, float at)
         {
             float side = Random.value < 0.5f ? 0f : Mathf.PI;
@@ -39,7 +35,6 @@ namespace CarParty.UI
             brightness[i] = Random.Range(0.4f, 1f);
         }
 
-        /// <summary>Every frame: <paramref name="target"/> 0 (none) .. 1 (flat out on the boost).</summary>
         public void Tick(float target)
         {
             float dt = Mathf.Min(0.05f, Time.unscaledTime - lastTime);
@@ -67,9 +62,9 @@ namespace CarParty.UI
             for (int i = 0; i < shown; i++)
             {
                 float t = progress[i];
-                if (t <= 0f) continue; // pausing
+                if (t <= 0f) continue;
                 Vector2 dir = new Vector2(Mathf.Cos(angle[i]), Mathf.Sin(angle[i]));
-                // Squashed to the screen's shape, so they reach every edge alike (1: the edge).
+                // squashed to the screen's shape so they reach every edge alike
                 dir = new Vector2(dir.x * box.width, dir.y * box.height) / box.size.magnitude;
                 float r0 = Mathf.Lerp(Inner, Outer, t);
                 float r1 = r0 + length[i] * (0.7f + 0.5f * strength);

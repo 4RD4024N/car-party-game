@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Tests
 {
-    /// <summary>Checks for the barriers and the race layout.</summary>
     public class TrackRaceTests
     {
         struct Built
@@ -34,13 +33,10 @@ namespace CarParty.TrackGen.Tests
             };
         }
 
-        // Start line halfway down a long straight; four right-hand corners.
         static List<TrackControlPoint> Square() =>
             new TrackSketch(Vector3.zero, 0f, 6f)
                 .Straight(150f).Arc(30f, 90f).Straight(300f).Arc(30f, 90f).Straight(300f).Arc(30f, 90f).Straight(300f).Arc(30f, 90f)
                 .Straight(150f).Build(true);
-
-        // ================= Barriers =================
 
         [Test]
         public void Barriers_ConcreteAtTheStart_TyresBehindRunoff_ArmcoElsewhere_AndClosedAllRound()
@@ -53,7 +49,6 @@ namespace CarParty.TrackGen.Tests
             {
                 var side = runs.FindAll(r => r.right == right);
                 Assert.That(side.Count, Is.GreaterThan(1));
-                // Each run ends where the next starts, and the last meets the first: no gap in the barrier.
                 for (int i = 0; i < side.Count; i++)
                     Assert.That(side[(i + 1) % side.Count].from, Is.EqualTo(side[i].to), $"{(right ? "right" : "left")} run {i}");
             }
@@ -71,7 +66,6 @@ namespace CarParty.TrackGen.Tests
 
             Assert.That(TypeAt(0, false), Is.EqualTo(BarrierType.Concrete), "at the start line");
             var corner = b.analysis.corners[1];
-            // Right-handers: the outside (left) of a corner has deep run-off, so tyres.
             Assert.That(b.sections[corner.apex].left.outer, Is.GreaterThanOrEqualTo(settings.tyreWallMinRunoff));
             Assert.That(TypeAt(corner.apex, false), Is.EqualTo(BarrierType.TyreWall), "outside of a corner");
             Assert.That(TypeAt(corner.apex, true), Is.EqualTo(BarrierType.Armco), "inside of a corner");
@@ -95,7 +89,6 @@ namespace CarParty.TrackGen.Tests
                     Assert.That(bounds.max.y - b.samples[piece.fromSample].position.y, Is.GreaterThan(settings.colliderHeight - 0.5f));
                     Assert.That(piece.visual.bounds.max.y, Is.LessThan(bounds.max.y), "the collider rises above what is seen");
 
-                    // Every collider triangle faces the way its vertices' normals say (towards the road on the road face).
                     var v = piece.collider.vertices;
                     var n = piece.collider.normals;
                     var t = piece.collider.triangles;
@@ -130,8 +123,6 @@ namespace CarParty.TrackGen.Tests
             }
         }
 
-        // ================= Race layout =================
-
         [Test]
         public void Race_GatesStartOnTheLine_FollowEveryCorner_AndAreNeverTooFarApart()
         {
@@ -149,7 +140,6 @@ namespace CarParty.TrackGen.Tests
                 Assert.That(gap, Is.LessThanOrEqualTo(settings.maxGateSpacing + 6f), $"after gate {g}");
                 Assert.That(gap, Is.GreaterThanOrEqualTo(settings.minGateSpacing * 0.5f), $"after gate {g}");
 
-                // A gate faces along the road and reaches the barriers.
                 var s = b.samples[layout.gateSamples[g]];
                 Assert.That(Vector3.Dot(layout.gates[g].rotation * Vector3.forward, s.tangent), Is.GreaterThan(0.95f));
                 var sec = b.sections[layout.gateSamples[g]];
@@ -198,7 +188,6 @@ namespace CarParty.TrackGen.Tests
         [Test]
         public void Race_GatesKeepClearOfACrossing()
         {
-            // A figure eight with a bridge: the crossing is at the middle of both legs.
             var points = new List<TrackControlPoint>();
             for (int i = 0; i < 48; i++)
             {

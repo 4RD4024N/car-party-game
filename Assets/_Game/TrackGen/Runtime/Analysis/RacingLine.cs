@@ -3,15 +3,8 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// The line a driver takes: out wide before a corner, clipping the inside at the apex, out wide on the exit. Found as the
-    /// path through the road (inside its edges less a margin) with the least bending: each point is moved to where its four
-    /// neighbours' second differences are smallest, then slid back onto its own cross-section and clamped to the road.
-    /// <para>
-    /// The relaxation is a fourth-order smoothing, and on its own it creeps: a few hundred passes over 3 m stations only
-    /// straighten a few dozen metres, while a corner's line is shaped over a hundred or more. So it runs coarse to fine:
-    /// stations 48 m apart first (fast, shapes whole corners), then each level's offsets seed one twice as fine, down to
-    /// <c>racingLineSpacing</c>. A cheap multigrid.
-    /// </para>
+    /// The least-bending path inside the road edges. Fourth-order relaxation creeps on fine stations, so it runs coarse to
+    /// fine (48 m down to <c>racingLineSpacing</c>), each level seeding the next.
     /// </summary>
     public static class RacingLine
     {
@@ -20,7 +13,7 @@ namespace CarParty.TrackGen
         struct Station
         {
             public Vector3 centre, right;
-            public float lo, hi; // allowed offsets
+            public float lo, hi;
         }
 
         /// <summary>The line's offset from the centre at every sample (m, + right).</summary>
@@ -77,7 +70,7 @@ namespace CarParty.TrackGen
             {
                 var s = SampleAt(line, distances[k], ref cursor);
                 float lo = -s.widthLeft + margin, hi = s.widthRight - margin;
-                if (lo > hi) lo = hi = 0.5f * (lo + hi); // a road narrower than two margins: the middle only
+                if (lo > hi) lo = hi = 0.5f * (lo + hi); // narrower than two margins: middle only
                 stations[k] = new Station { centre = s.position, right = s.right, lo = lo, hi = hi };
             }
             return stations;
@@ -87,7 +80,6 @@ namespace CarParty.TrackGen
         static void Relax(Station[] stations, float[] l, bool closed, int iterations)
         {
             int m = stations.Length;
-            // Points kept up to date as offsets change, so each update reads four of them instead of rebuilding them.
             var points = new Vector3[m];
             for (int k = 0; k < m; k++) points[k] = stations[k].centre + stations[k].right * l[k];
             int first = closed ? 0 : 2, last = closed ? m - 1 : m - 3;
@@ -119,7 +111,6 @@ namespace CarParty.TrackGen
             if (line.closed) d = Mathf.Repeat(d, line.length);
             else d = Mathf.Clamp(d, 0f, distances[m - 1]);
 
-            // The last station at or before d (stations are evenly spaced, but bisection keeps this independent of that).
             int lo = 0, top = m - 1;
             while (lo < top)
             {
@@ -137,7 +128,7 @@ namespace CarParty.TrackGen
             }
             else if (line.closed)
             {
-                d1 = line.length; // past the last station: towards the first, one lap on
+                d1 = line.length; // wraps to the first station
                 v1 = values[0];
             }
             else return values[m - 1];
@@ -145,7 +136,7 @@ namespace CarParty.TrackGen
             return Mathf.Lerp(values[lo], v1, f);
         }
 
-        /// <summary>The road's cross-section at a distance, between the two samples around it (cursor speeds up in-order calls).</summary>
+        /// <summary>Cross-section at a distance, interpolated; cursor speeds up in-order calls.</summary>
         internal static TrackSample SampleAt(TrackLine line, float d, ref int cursor)
         {
             var samples = line.samples;

@@ -13,20 +13,7 @@ using Random = System.Random;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Builds Map_Drift_Port around the drift course (<see cref="DriftPortTrack"/>): the course a raised road round a
-    /// harbour - tarmac, kerbs on the inside of the bends, a concrete barrier either side all the way (painted red and
-    /// white through the bends), its outside a quay wall down into the sea, which runs out to the horizon. Inside is the
-    /// harbour, land right to the course: the start's grandstands and arch, the short lanes between the right angles
-    /// walled with containers and their junctions barred off (the old port's), gantry cranes over the lanes, container
-    /// yards, loading bays where a forklift loads a truck over and over (<see cref="CarParty.Fx.PortBay"/>), stands in
-    /// the hairpin; out at sea a cargo ship and a lighthouse. Everything comes from the same line the mode scores on,
-    /// so the two always agree.
-    /// <para>
-    /// Kept up by the project's upkeep (PrototypeBuilder.Auto): the scene's root is named after the course and this
-    /// builder (<see cref="Stamp"/>); when either changes, the map is built again by itself.
-    /// </para>
-    /// </summary>
+    /// <summary>Builds Map_Drift_Port around the drift course; the root name stamps course and builder, so a change rebuilds it.</summary>
     public static class DriftPortBuilder
     {
         public const string ScenePath = "Assets/_Game/Scenes/Maps/Map_Drift_Port.unity";
@@ -34,39 +21,32 @@ namespace CarParty.EditorTools
         const string Folder = Art + "/PortGenerated";
         const string MeshesPath = Folder + "/DriftPortMeshes.asset";
         const string RootPrefix = "Drift Port #";
-        /// <summary>Raise when the builder makes the map differently: the map is built again.</summary>
+        /// <summary>Raise to force a rebuild.</summary>
         const int Version = 7;
         static readonly Vector3 DefaultCenter = new(-1400f, 300f, -2600f);
 
-        // The causeway across, metres out from the middle line.
         const float BarrierIn = 9f, BarrierHeight = 1.1f, ApronOut = 11.2f, Edge = 11.6f, CopingTop = 0.14f;
         const float Half = DriftPortTrack.Width * 0.5f;
         const float WaterLevel = -1.4f, WallBottom = -4.5f;
-        // The barrier's section (out from its foot on the course side, up): a jersey wall.
         static readonly Vector2[] BarrierProfile =
             { new(0f, 0f), new(0.06f, 0.08f), new(0.2f, 0.32f), new(0.26f, BarrierHeight), new(0.54f, BarrierHeight), new(0.6f, 0.32f), new(0.74f, 0.08f), new(0.8f, 0f) };
 
-        // The land is the inside of the course - and any bay of sea the course wraps round, closed off by a quay wall
-        // across its mouth (the hairpin's notch, the basin the right angles step round) - a little below the causeway,
-        // whose inner quay wall is a kerb there. The sea is everything outside. A lighthouse out on its own rock.
+        // land sits a little below the causeway; its inner quay wall is a kerb there
         const float LandTop = -0.15f;
         static readonly Vector2 Lighthouse = new(250f, 40f);
         const float LighthouseIsle = 9f;
 
-        // The sea's waving part (the rest, out to the horizon, is flat).
         static readonly Rect SeaNear = Rect.MinMaxRect(-340f, -280f, 360f, 300f);
         const float SeaCell = 5f, SeaFar = 2400f;
 
         public static string Stamp => Hash128.Compute(DriftPortTrack.Signature + "|v" + Version).ToString().Substring(0, 10);
 
-        /// <summary>The scene was built for another course or by another builder.</summary>
         public static bool OutOfDate()
         {
             if (!File.Exists(ScenePath)) return false;
             return !File.ReadAllText(ScenePath).Contains("m_Name: " + RootPrefix + Stamp);
         }
 
-        /// <summary>The upkeep: built again if out of date, the scenes open before put back after.</summary>
         public static void BuildIfOutOfDate()
         {
             if (!OutOfDate()) return;
@@ -93,7 +73,6 @@ namespace CarParty.EditorTools
             {
                 if (go.name == "MapLinks") continue;
                 if (go.name.StartsWith("Drift Port")) center = go.transform.position;
-                // The sun stays as it was set up.
                 var light = go.GetComponentsInChildren<Light>(true).FirstOrDefault(l => l.type == LightType.Directional);
                 if (light && !sun)
                 {
@@ -144,19 +123,15 @@ namespace CarParty.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        // ================= The course =================
-
-        /// <summary>The middle line in the map's own metres, with which way is right and how far along each sample is.</summary>
         internal sealed class Track
         {
             public readonly Vector3[] p, right;
-            public readonly float[] along, turn; // turn: degrees over the samples either side, + to the right
+            public readonly float[] along, turn; // degrees over the samples either side, + is right
             public readonly float length;
             public int Count => p.Length;
 
             public Track(List<Vector2> line) : this(line.Select(v => new Vector3(v.x, 0f, v.y)).ToList()) { }
 
-            /// <summary>A line that may climb and fall (y its height): right stays level, turns are read on the flat.</summary>
             public Track(List<Vector3> line)
             {
                 int n = line.Count;
@@ -189,7 +164,6 @@ namespace CarParty.EditorTools
                 return (p[(i + 1) % n] - p[i]).normalized;
             }
 
-            /// <summary>A point <paramref name="s"/> metres to the right of sample i (left when negative), y up.</summary>
             public Vector3 At(int i, float s, float y = 0f)
             {
                 i = (i % p.Length + p.Length) % p.Length;
@@ -198,7 +172,6 @@ namespace CarParty.EditorTools
 
             public float AlongEnd(int i) => i + 1 >= p.Length ? length : along[i + 1];
 
-            /// <summary>The sample nearest <paramref name="distance"/> metres along.</summary>
             public int SampleAt(float distance)
             {
                 distance = Mathf.Repeat(distance, length);
@@ -208,7 +181,6 @@ namespace CarParty.EditorTools
                 return best;
             }
 
-            /// <summary>How far a point (flat) is from the middle line.</summary>
             public float Distance(Vector2 point)
             {
                 float best = float.MaxValue;
@@ -226,7 +198,6 @@ namespace CarParty.EditorTools
             public bool Bend(int i) => Mathf.Abs(turn[i]) > 12f;
         }
 
-        // The tarmac (also what the cars drive on), the aprons behind the barriers, the coping and the quay wall.
         static void Causeway(Transform root, Track t, Kit kit)
         {
             var road = new MeshBuilder();
@@ -250,7 +221,6 @@ namespace CarParty.EditorTools
             Renderer(root, "Quay wall", kit.Mesh(wall, "QuayWall"), kit.Wall, ShadowCastingMode.Off);
         }
 
-        // Quads between two lines parallel to the course, s metres out (right +) at height y; uv in metres / tile.
         internal static void Strip(MeshBuilder mb, Track t, float s0, float s1, float y0, float y1, float tile, Func<int, Vector3> facing,
             Func<int, bool> keep = null)
         {
@@ -265,7 +235,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // A jersey wall either side, red and white on its course side through the bends; one simple collider for both.
         static void Barriers(Transform root, Track t, Kit kit)
         {
             var concrete = new MeshBuilder();
@@ -305,7 +274,6 @@ namespace CarParty.EditorTools
             walls.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(collider, "BarrierCollider");
         }
 
-        // The edge lines, kerbs on the inside of every bend, the chequered start line and the grid's slots.
         static void Markings(Transform root, Track t, Kit kit)
         {
             var white = new MeshBuilder();
@@ -316,7 +284,6 @@ namespace CarParty.EditorTools
                 Strip(white, t, side * (Half - 0.55f), side * (Half - 0.3f), 0.012f, 0.012f, 1f, _ => Vector3.up);
                 for (int i = 0; i < t.Count; i++)
                 {
-                    // The inside of a right-hand bend is on the right.
                     if (!t.Bend(i) || Mathf.Sign(t.turn[i]) != side) continue;
                     int i0 = i;
                     Strip(i % 2 == 0 ? red : white, t, side * (Half - 0.3f), side * (BarrierIn - 0.05f), 0.02f, 0.02f, 1f, _ => Vector3.up, k => k == i0);
@@ -333,7 +300,6 @@ namespace CarParty.EditorTools
                     Vector3 corner = t.p[start] + across * (c * cell - Half) + forward * (row * 1.2f) + Vector3.up * 0.022f;
                     Flat((c + row) % 2 == 0 ? white : black, corner, across * cell, forward * 1.2f);
                 }
-            // The grid (DriftMode.GetSpawnPose): a line before each car's nose.
             for (int slot = 0; slot < 8; slot++)
             {
                 int s = t.SampleAt(DriftPortTrack.StartDistance - (6f + slot / 2 * 9f) * 1.44f + 2.8f);
@@ -350,18 +316,11 @@ namespace CarParty.EditorTools
         internal static void Flat(MeshBuilder mb, Vector3 corner, Vector3 a, Vector3 b) =>
             mb.Quad(corner, corner + b, corner + a + b, corner + a, Vector2.zero, Vector2.up, Vector2.one, Vector2.right, Vector3.up);
 
-        // ================= Land and sea =================
-
-        /// <summary>
-        /// The land: the inside of the course, and each bay of sea it wraps round (found as the deepest stretches of
-        /// course whose outsides come back within reach of each other) closed off across its mouth by a quay wall.
-        /// </summary>
         sealed class Ground
         {
             public readonly List<Vector2> outline = new(); // counter-clockwise from above
             public readonly List<(Vector2 a, Vector2 b)> mouths = new();
             readonly Track track;
-            /// <summary>Which way the outside of the course is: +1 to its right, -1 to its left.</summary>
             public readonly float outside;
 
             public Ground(Track t)
@@ -376,8 +335,7 @@ namespace CarParty.EditorTools
                 }
                 outside = area > 0f ? 1f : -1f;
 
-                // Bays: the outsides of two stretches of course far apart along it but near each other across the sea,
-                // with no course between (the line across them stays clear of the course).
+                // bays: outsides of two stretches far apart along the course but close across the sea
                 var candidates = new List<(int i, int j, float gap)>();
                 for (int i = 0; i < n; i += 2)
                     for (int j = i + 2; j < n; j += 2)
@@ -400,7 +358,6 @@ namespace CarParty.EditorTools
                     if (bays.Count < 4 && bays.All(b => j < b.i || i > b.j)) bays.Add((i, j));
                 bays.Sort((x, y) => x.i.CompareTo(y.i));
 
-                // The outline: the course's middle line (under its tarmac), across each bay's mouth instead of round it.
                 for (int i = 0; i < n; i++)
                 {
                     var bay = bays.FirstOrDefault(b => b.i == i);
@@ -422,7 +379,6 @@ namespace CarParty.EditorTools
 
             public bool Contains(Vector2 q) => PointInPolygon(outline, q);
 
-            /// <summary>On the land, at least <paramref name="fromCourse"/> metres clear of the causeway and 2 off the bays' walls.</summary>
             public bool Holds(Vector2 q, float fromCourse) =>
                 Contains(q) && track.Distance(q) > Edge + fromCourse && mouths.All(m => SegmentDistance(q, m.a, m.b) > 2f);
 
@@ -447,7 +403,7 @@ namespace CarParty.EditorTools
             return Vector2.Distance(q, a + ab * t);
         }
 
-        // A counter-clockwise polygon in triangles (ear clipping), its straight runs merged first.
+        // ear clipping, straight runs merged first
         static List<int> Triangulate(List<Vector2> polygon)
         {
             static float Cross(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -462,7 +418,7 @@ namespace CarParty.EditorTools
                 for (int k = 0; k < left.Count && !cut; k++)
                 {
                     int a = left[(k - 1 + left.Count) % left.Count], b = left[k], c = left[(k + 1) % left.Count];
-                    if (Cross(polygon[a], polygon[b], polygon[c]) <= 0f) continue; // a reflex corner
+                    if (Cross(polygon[a], polygon[b], polygon[c]) <= 0f) continue;
                     bool empty = true;
                     foreach (int m in left)
                     {
@@ -496,7 +452,6 @@ namespace CarParty.EditorTools
                 Vector3 V(int i) => new(outline[i].x, LandTop, outline[i].y);
                 top.Triangle(V(triangles[k]), V(triangles[k + 1]), V(triangles[k + 2]), Vector3.up, 1f / 6f);
             }
-            // The bays' mouths: quay walls down into the sea, a coping along their top.
             foreach (var (a, b) in ground.mouths)
             {
                 Vector2 mid = (a + b) * 0.5f, side = Vector2.Perpendicular(b - a).normalized;
@@ -507,7 +462,6 @@ namespace CarParty.EditorTools
                 wall.Quad(p, q, q + down, p + down, new Vector2(0, 1), new Vector2(length, 1), new Vector2(length, 0), Vector2.zero, outward);
             }
 
-            // The lighthouse's rock: an octagon of quay out in the sea.
             var centre = new Vector3(Lighthouse.x, 0.8f, Lighthouse.y);
             for (int k = 0; k < 8; k++)
             {
@@ -524,7 +478,6 @@ namespace CarParty.EditorTools
             Renderer(parent, "Quay walls", kit.Mesh(wall, "QuayWalls"), kit.Wall, ShadowCastingMode.Off);
         }
 
-        // How far a point of the sea is from land (negative on it).
         static float LandDistance(Track t, Ground ground, Vector2 point)
         {
             if (ground.Contains(point)) return -1f;
@@ -532,8 +485,7 @@ namespace CarParty.EditorTools
             foreach (var (a, b) in ground.mouths) d = Mathf.Min(d, SegmentDistance(point, a, b));
             return Mathf.Min(d, Vector2.Distance(point, Lighthouse) - LighthouseIsle);
         }
-        // The sea: a grid round the course whose vertices wave (its colours tell the shader how near a wall each is and
-        // how much it waves - less by the walls, none at its rim), and big flat quads from there to the horizon.
+        // vertex colours tell the shader wall nearness and wave amount (none at the rim)
         static void Sea(Transform root, Track t, Ground ground, Kit kit)
         {
             int nx = Mathf.RoundToInt(SeaNear.width / SeaCell), nz = Mathf.RoundToInt(SeaNear.height / SeaCell);
@@ -567,7 +519,6 @@ namespace CarParty.EditorTools
             near.bounds = new Bounds(near.bounds.center, near.bounds.size + new Vector3(4f, 4f, 4f)); // the waves go a little past it
             kit.Add(near);
 
-            // Out to the horizon: eight flat quads round the grid.
             var far = new MeshBuilder();
             float[] xs = { -SeaFar, SeaNear.xMin, SeaNear.xMax, SeaFar }, zs = { -SeaFar, SeaNear.yMin, SeaNear.yMax, SeaFar };
             for (int i = 0; i < 3; i++)
@@ -584,7 +535,6 @@ namespace CarParty.EditorTools
             Renderer(parent, "Sea", near, kit.Water, ShadowCastingMode.Off);
             Renderer(parent, "Open sea", farMesh, kit.Water, ShadowCastingMode.Off);
 
-            // Buoys off the quay walls, red and green, rocking on the swell.
             var buoy = new MeshBuilder();
             Buoy(buoy, Vector3.zero);
             var buoyMesh = kit.Mesh(buoy, "Buoy");
@@ -621,28 +571,20 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= The harbour (the inside of the course) =================
-
         const float ContainerLength = 12.19f, ContainerWidth = 2.44f, ContainerHeight = 2.59f;
 
-        /// <summary>
-        /// Where things go on the land, worked out once for the containers and the models alike, each kept off the
-        /// course and off the others: the bends, the start's stands, the closed-off roads running on from the right
-        /// angles (the old port's barred junctions), the loading bays, gantry cranes over the lanes, walls of containers
-        /// along the short lanes between the right angles, and yards in what is left.
-        /// </summary>
         sealed class Plan
         {
-            public readonly List<int> corners = new();                                   // apex samples of the bends
-            public readonly List<(Vector3 from, Vector3 ahead, Vector3 across)> closed = new(); // stub roads
+            public readonly List<int> corners = new();
+            public readonly List<(Vector3 from, Vector3 ahead, Vector3 across)> closed = new();
             public readonly List<(Vector3 at, Vector3 forward)> cranes = new();
-            public readonly List<(Vector3 at, Vector3 forward)> walls = new();         // a container slot beside a lane
+            public readonly List<(Vector3 at, Vector3 forward)> walls = new();
             public readonly List<(Vector3 at, float yaw)> bays = new();
-            public readonly List<Rect> loops = new();                                  // container trucks' rounds, a yard in each
-            public readonly List<(Vector3 at, Vector3 along)> runs = new();            // forklift runs, RunLength along
-            public readonly List<Rect> yards = new();                                  // blocks of containers
+            public readonly List<Rect> loops = new();
+            public readonly List<(Vector3 at, Vector3 along)> runs = new();
+            public readonly List<Rect> yards = new();
             public int start;
-            public Vector3 inward;                                                     // from the course to the land at the start
+            public Vector3 inward;
             readonly List<Rect> taken = new();
 
             public bool Free(Rect r) => !taken.Any(t => t.Overlaps(r));
@@ -650,10 +592,8 @@ namespace CarParty.EditorTools
         }
 
         const float StubLength = 20f, StubHalfWidth = 6f, CraneHalfSpan = 17.5f, LaneWallsUnder = 95f;
-        // A loading bay's ground, in its own metres (PortBay): the shed, the truck's round, the forklift between.
         static readonly Rect BayArea = Rect.MinMaxRect(-8f, -30f, 19f, 30f);
         const int MostBays = 3;
-        // The container trucks' rounds (their road just inside the edge) and the forklifts' runs.
         const float LoopHalfX = 26f, LoopHalfZ = 13f, LoopInset = 2.6f, LoopRadius = 6.5f, RunLength = 24f;
         const int MostLoops = 2, MostRuns = 5;
 
@@ -672,12 +612,10 @@ namespace CarParty.EditorTools
             }
             plan.corners.Sort();
 
-            // The start: its stands, tents and screen on the land beside it.
             plan.start = t.SampleAt(DriftPortTrack.StartDistance);
             plan.inward = -t.right[plan.start] * ground.outside;
             plan.Take(Bounds(t.p[plan.start] + plan.inward * (Edge + 12f), t.Dir(plan.start), 42f, 12f));
 
-            // A road on from each right angle, barred off past the corner, where there is land for it.
             foreach (int i in plan.corners)
             {
                 if (Mathf.Abs(t.turn[i]) < 70f) continue;
@@ -693,7 +631,6 @@ namespace CarParty.EditorTools
                 plan.Take(area);
             }
 
-            // The loading bays, spread over the land.
             var bounds = ground.Bounds;
             for (float z = bounds.yMin + 30f; z < bounds.yMax - 30f && plan.bays.Count < MostBays; z += 8f)
                 for (float x = bounds.xMin + 30f; x < bounds.xMax - 30f && plan.bays.Count < MostBays; x += 8f)
@@ -718,7 +655,6 @@ namespace CarParty.EditorTools
                     }
                 }
 
-            // Gantry cranes straddling the two longest straights with land either side.
             var straights = new List<(int mid, float length)>();
             for (int k = 0; k < plan.corners.Count; k++)
             {
@@ -735,12 +671,9 @@ namespace CarParty.EditorTools
                 if (!legs.All(plan.Free) || !new[] { -1f, 1f }.All(side => ground.Holds(Flat(at + across * side * CraneHalfSpan), 2f))) continue;
                 plan.cranes.Add((at, forward));
                 foreach (var leg in legs) plan.Take(leg);
-                // Where its container is set down, either side of the course.
                 foreach (float side in new[] { -1f, 1f }) plan.Take(Bounds(at + across * side * PortCraneHoist.Side, forward, 7f, 1.8f));
             }
 
-            // Walls of containers along the short lanes between the right angles (the old port's canyons); the long
-            // straights stay open to the harbour.
             var lane = new bool[n];
             for (int k = 0; k < plan.corners.Count; k++)
             {
@@ -767,7 +700,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // Rounds for the container trucks (a yard in the middle of each), then the forklifts' runs.
             const float yardLength = 2f * ContainerLength + 0.7f, yardDepth = 3f * ContainerWidth + 0.7f;
             bool Fits(Rect r, float step, float clearance)
             {
@@ -800,7 +732,6 @@ namespace CarParty.EditorTools
                         break;
                     }
 
-            // Yards in what is left, aisles between them.
             for (float z = bounds.yMin + 2f; z + yardDepth < bounds.yMax - 2f; z += yardDepth + 6f)
                 for (float x = bounds.xMin + 2f; x + yardLength < bounds.xMax - 2f; x += 4f)
                 {
@@ -823,7 +754,6 @@ namespace CarParty.EditorTools
             return plan;
         }
 
-        // The corner a bend rounds off: where its straights either side would meet.
         static Vector3 SharpCorner(Track t, int i)
         {
             int n = t.Count;
@@ -852,7 +782,6 @@ namespace CarParty.EditorTools
 
         internal static float Yaw(Vector3 forward) => Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
 
-        // The closed roads' tarmac and lines, and yellow bays round the yards.
         static void InfieldGround(Transform root, Plan plan, Kit kit)
         {
             var tarmac = new MeshBuilder();
@@ -874,7 +803,6 @@ namespace CarParty.EditorTools
             Renderer(parent, "Yard bays", kit.Mesh(yellow, "YardBays"), kit.Yellow, ShadowCastingMode.Off);
         }
 
-        // A painted rectangle's outline, 0.2 m wide, flat at height y.
         static void Outline(MeshBuilder mb, Rect r, float y)
         {
             Vector3 a = new(r.xMin, y, r.yMin);
@@ -884,13 +812,11 @@ namespace CarParty.EditorTools
             Flat(mb, a + Vector3.right * (r.width - 0.2f), Vector3.right * 0.2f, Vector3.forward * r.height);
         }
 
-        // Container stacks, one mesh per paint (and one for the frames in it, the rods, the markings) over all the yards.
         static void Yards(Transform root, Kit kit, Plan plan)
         {
             var random = new Random(5);
             var containers = new Containers(kit.ContainerPaints.Length, random);
 
-            // The short lanes walled with containers one to three high (a gap here and there), yards between.
             foreach (var (at, forward) in plan.walls)
             {
                 if (random.NextDouble() < 0.12) continue;
@@ -903,7 +829,6 @@ namespace CarParty.EditorTools
             containers.Render(Group(root, "Containers"), kit);
         }
 
-        // A block of rows of 40-foot containers stacked lo..hi high, from its corner.
         static void Yard(Containers containers, Random random, Vector2 corner, int lengthwise, int rows, bool alongX, int lo, int hi, float ground)
         {
             const float gap = 0.35f;
@@ -918,12 +843,7 @@ namespace CarParty.EditorTools
                 }
         }
 
-        /// <summary>
-        /// Containers, each one 40-foot container (<see cref="ContainerPieces"/>) set down a little off square as stacked
-        /// by hand: all of them one shared mesh (its sheets, frame, rods and markings its four parts), each its own
-        /// renderer with its paint. Copying the container into one big mesh instead would make the map's mesh asset
-        /// tens of megabytes of text.
-        /// </summary>
+        // all containers share one mesh, each its own renderer; merging them would make the map asset tens of MB
         sealed class Containers
         {
             static (MeshBuilder sheets, MeshBuilder frame, MeshBuilder steel, MeshBuilder marks) template;
@@ -948,13 +868,11 @@ namespace CarParty.EditorTools
                 }
             }
 
-            /// <summary>A container, its middle at <paramref name="centre"/>, lengthwise along <paramref name="forward"/>.</summary>
             public void Add(Vector3 centre, Vector3 forward)
             {
                 int paint = random.Next(paints);
                 var turn = Quaternion.LookRotation(forward) * Quaternion.Euler(0f, (float)(random.NextDouble() - 0.5) * 1.2f, 0f);
                 centre += turn * Vector3.right * ((float)(random.NextDouble() - 0.5) * 0.25f);
-                // Turned end for end now and then: the doors not all one way.
                 if (random.NextDouble() < 0.5) turn *= Quaternion.Euler(0f, 180f, 0f);
                 placed.Add((centre, turn, paint));
             }
@@ -972,22 +890,16 @@ namespace CarParty.EditorTools
                 }
             }
         }
-        /// <summary>
-        /// One 40-foot container (about 620 triangles), its middle at the origin, lengthwise along z, the doors at +z:
-        /// sides and front pressed into trapezoid corrugations, the frame (corner posts, top and bottom rails, the end
-        /// beams) standing a little proud of them, the doors flat with their locking rods, a code painted on.
-        /// </summary>
         static void ContainerPieces(MeshBuilder sheets, MeshBuilder frame, MeshBuilder steel, MeshBuilder marks)
         {
             const float l = ContainerLength * 0.5f, w = ContainerWidth * 0.5f, h = ContainerHeight * 0.5f;
             const float post = 0.16f, topRail = 0.13f, bottomRail = 0.17f, depth = 0.05f;
 
-            // Corrugated sheet between two corners of a wall: along runs over the wall, the folds pressed in (toward -out).
             void Corrugated(Vector3 from, Vector3 along, float length, Vector3 outward, float y0, float y1, float pitch)
             {
                 int folds = Mathf.Max(1, Mathf.RoundToInt(length / pitch));
                 float p = length / folds;
-                float[] at = { 0f, 0.3f, 0.5f, 0.8f, 1f };      // outer flat, slope, inner flat, slope
+                float[] at = { 0f, 0.3f, 0.5f, 0.8f, 1f };
                 float[] inset = { 0f, 0f, depth, depth, 0f };
                 for (int f = 0; f < folds; f++)
                     for (int k = 0; k < 4; k++)
@@ -1006,25 +918,21 @@ namespace CarParty.EditorTools
             foreach (float side in new[] { -1f, 1f })
                 Corrugated(new Vector3(side * (w - 0.02f), 0f, -l + post), Vector3.forward, 2f * (l - post), Vector3.right * side, y0, y1, 0.6f);
             Corrugated(new Vector3(-w + post, 0f, -l + 0.03f), Vector3.right, 2f * (w - post), Vector3.back, y0, y1, 0.36f);
-            // The doors: two leaves, a seam between.
             foreach (float side in new[] { -1f, 1f })
             {
                 float x0 = side < 0f ? -w + post : 0.01f, x1 = side < 0f ? -0.01f : w - post;
                 sheets.Quad(new Vector3(x0, y0, l - 0.03f), new Vector3(x1, y0, l - 0.03f), new Vector3(x1, y1, l - 0.03f), new Vector3(x0, y1, l - 0.03f),
                     new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1), Vector3.forward);
-                // Two locking rods to each leaf, a handle on each.
                 foreach (float x in new[] { side * 0.32f, side * 0.88f })
                 {
                     Cube(steel, new Vector3(x - 0.025f, y0 + 0.05f, l - 0.03f), new Vector3(x + 0.025f, y1 - 0.05f, l + 0.03f));
                     Cube(steel, new Vector3(x - 0.02f, -0.15f, l - 0.03f), new Vector3(x + 0.02f + side * 0.18f, -0.1f, l + 0.06f));
                 }
             }
-            // Roof and floor, inside the frame.
             sheets.Quad(new Vector3(-w + 0.06f, h - 0.03f, -l + post), new Vector3(-w + 0.06f, h - 0.03f, l - post), new Vector3(w - 0.06f, h - 0.03f, l - post), new Vector3(w - 0.06f, h - 0.03f, -l + post),
                 Vector2.zero, new Vector2(0, l), new Vector2(w, l), new Vector2(w, 0), Vector3.up);
             sheets.Quad(new Vector3(-w, -h, -l), new Vector3(w, -h, -l), new Vector3(w, -h, l), new Vector3(-w, -h, l), Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.down);
 
-            // The frame: corner posts, side rails top and bottom, the beams across the ends.
             foreach (float sx in new[] { -1f, 1f })
                 foreach (float sz in new[] { -1f, 1f })
                     Cube(frame, new Vector3(Mathf.Min(sx * w, sx * (w - post)), -h, Mathf.Min(sz * l, sz * (l - post))),
@@ -1040,7 +948,6 @@ namespace CarParty.EditorTools
                 Cube(frame, new Vector3(-w + post, -h, Mathf.Min(sz * l, sz * (l - 0.12f))), new Vector3(w - post, -h + bottomRail, Mathf.Max(sz * l, sz * (l - 0.12f))));
             }
 
-            // Markings: the code on both sides near the doors, a plate on the right-hand door.
             foreach (float side in new[] { -1f, 1f })
             {
                 float x = side * (w - 0.015f);
@@ -1051,7 +958,6 @@ namespace CarParty.EditorTools
             marks.Quad(new Vector3(0.35f, 0.65f, l - 0.02f), new Vector3(0.95f, 0.65f, l - 0.02f), new Vector3(0.95f, 1.0f, l - 0.02f), new Vector3(0.35f, 1.0f, l - 0.02f),
                 Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.forward);
         }
-        // An axis-aligned box from min to max (in a piece's own space), flat-shaded.
         internal static void Cube(MeshBuilder mb, Vector3 min, Vector3 max)
         {
             Vector3 c = (min + max) * 0.5f, h = (max - min) * 0.5f;
@@ -1068,7 +974,6 @@ namespace CarParty.EditorTools
             Face(Vector3.back, Vector3.right, Vector3.up, h.x, h.y);
         }
 
-        // A wheel turning about x: its tread and both faces.
         static void Wheel(MeshBuilder mb, Vector3 centre, float radius, float width, int sides = 12)
         {
             Vector3 half = Vector3.right * width * 0.5f;
@@ -1083,15 +988,12 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= Loading bays (PortBay plays them) =================
-
         const float ShedHalfX = 7f, ShedHalfZ = 12f, ShedEaves = 7.5f, ShedRidge = 9.3f;
         const float DoorHalf = 2.7f, DoorHeight = 4.8f, SideDoorZ = 1.1f, SideDoorHalf = 3.9f, SideDoorHeight = 4.4f;
 
         static void Bays(Transform root, Plan plan, Kit kit)
         {
             if (plan.bays.Count == 0) return;
-            // Shared by every bay: they are laid out alike in their own space.
             var shell = new MeshBuilder();
             var inside = new MeshBuilder();
             var roof = new MeshBuilder();
@@ -1107,7 +1009,6 @@ namespace CarParty.EditorTools
                 lane.Quad(a - ra + Vector3.up * 0.03f, b - rb + Vector3.up * 0.03f, b + rb + Vector3.up * 0.03f, a + ra + Vector3.up * 0.03f,
                     new Vector2(0, s / 8f), new Vector2(0, (s + 2f) / 8f), new Vector2(0.6f, (s + 2f) / 8f), new Vector2(0.6f, s / 8f), Vector3.up);
             }
-            // The forklift's working box between the side door and the truck, in yellow.
             Outline(marks, Rect.MinMaxRect(ShedHalfX + 0.3f, SideDoorZ - SideDoorHalf, PortBay.Lane - 1.5f, SideDoorZ + SideDoorHalf), 0.05f);
 
             var truckParts = new[] { new MeshBuilder(), new MeshBuilder(), new MeshBuilder(), new MeshBuilder() }; // paint, dark, glass, deck
@@ -1175,16 +1076,13 @@ namespace CarParty.EditorTools
                 float offset = k * PortBay.Cycle / MostBays;
                 so.FindProperty("offset").floatValue = offset;
                 so.ApplyModifiedPropertiesWithoutUndo();
-                play.Show(offset); // as it starts
+                play.Show(offset);
             }
         }
 
-        // The shed: corrugated walls with a door at each end for the truck and one at the side for the forklift, dark
-        // inside (what happens in there is not seen), a pitched roof.
         static void Shed(MeshBuilder shell, MeshBuilder inside, MeshBuilder roof)
         {
             float x0 = -ShedHalfX, x1 = ShedHalfX, z0 = -ShedHalfZ, z1 = ShedHalfZ, h = ShedEaves;
-            // A wall from p to q (left to right seen from outside), up to h, with an opening from u0 to u1 along it up to oh.
             void Wall(Vector3 p, Vector3 q, Vector3 outward, float u0, float u1, float oh)
             {
                 Vector3 along = (q - p).normalized;
@@ -1206,11 +1104,10 @@ namespace CarParty.EditorTools
                     Panel(u0, u1, oh, h);
                 }
             }
-            Wall(new Vector3(x0, 0f, z1), new Vector3(x1, 0f, z1), Vector3.forward, ShedHalfX - DoorHalf, ShedHalfX + DoorHalf, DoorHeight);  // north, the way out
-            Wall(new Vector3(x1, 0f, z0), new Vector3(x0, 0f, z0), Vector3.back, ShedHalfX - DoorHalf, ShedHalfX + DoorHalf, DoorHeight);   // south, the way in
-            Wall(new Vector3(x1, 0f, z1), new Vector3(x1, 0f, z0), Vector3.right, z1 - (SideDoorZ + SideDoorHalf), z1 - (SideDoorZ - SideDoorHalf), SideDoorHeight); // the forklift's
+            Wall(new Vector3(x0, 0f, z1), new Vector3(x1, 0f, z1), Vector3.forward, ShedHalfX - DoorHalf, ShedHalfX + DoorHalf, DoorHeight);
+            Wall(new Vector3(x1, 0f, z0), new Vector3(x0, 0f, z0), Vector3.back, ShedHalfX - DoorHalf, ShedHalfX + DoorHalf, DoorHeight);
+            Wall(new Vector3(x1, 0f, z1), new Vector3(x1, 0f, z0), Vector3.right, z1 - (SideDoorZ + SideDoorHalf), z1 - (SideDoorZ - SideDoorHalf), SideDoorHeight);
             Wall(new Vector3(x0, 0f, z0), new Vector3(x0, 0f, z1), Vector3.left, 0f, 0f, 0f);
-            // Gables and the roof's two slopes.
             foreach (float z in new[] { z0, z1 })
             {
                 Vector3 facing = z > 0f ? Vector3.forward : Vector3.back;
@@ -1227,39 +1124,35 @@ namespace CarParty.EditorTools
                 inside.Quad(eave + Vector3.back * ShedHalfZ + Vector3.down * 0.1f, ridge + Vector3.back * ShedHalfZ + Vector3.down * 0.1f, ridge + Vector3.forward * ShedHalfZ + Vector3.down * 0.1f, eave + Vector3.forward * ShedHalfZ + Vector3.down * 0.1f,
                     Vector2.zero, Vector2.up, Vector2.one, Vector2.right, -up);
             }
-            // A dark floor in there.
             Flat(inside, new Vector3(x0, 0.04f, z0), Vector3.right * (x1 - x0), Vector3.forward * (z1 - z0));
         }
 
-        // A flatbed truck, its middle at the origin, facing +z: the cab ahead, the bed (top at PortBay.BedTop) behind.
         static void TruckPieces(MeshBuilder paint, MeshBuilder dark, MeshBuilder glass, MeshBuilder deck)
         {
-            Cube(dark, new Vector3(-0.55f, 0.55f, -4.6f), new Vector3(0.55f, 1.05f, 4.5f));                     // chassis
-            Cube(deck, new Vector3(-1.25f, 1.05f, -4.5f), new Vector3(1.25f, PortBay.BedTop, 2.3f));            // the bed
-            Cube(dark, new Vector3(-1.25f, PortBay.BedTop, 2.3f), new Vector3(1.25f, 2.7f, 2.45f));            // headboard
-            Cube(paint, new Vector3(-1.2f, 1.0f, 2.6f), new Vector3(1.2f, 2.95f, 4.7f));                       // cab
-            Cube(paint, new Vector3(-1.15f, 2.95f, 2.8f), new Vector3(1.15f, 3.25f, 4.2f));                    // roof spoiler
-            Cube(dark, new Vector3(-1.25f, 0.45f, 4.7f), new Vector3(1.25f, 0.9f, 4.9f));                      // bumper
-            Cube(glass, new Vector3(-1.05f, 2.05f, 4.7f), new Vector3(1.05f, 2.8f, 4.73f));                    // windscreen
+            Cube(dark, new Vector3(-0.55f, 0.55f, -4.6f), new Vector3(0.55f, 1.05f, 4.5f));
+            Cube(deck, new Vector3(-1.25f, 1.05f, -4.5f), new Vector3(1.25f, PortBay.BedTop, 2.3f));
+            Cube(dark, new Vector3(-1.25f, PortBay.BedTop, 2.3f), new Vector3(1.25f, 2.7f, 2.45f));
+            Cube(paint, new Vector3(-1.2f, 1.0f, 2.6f), new Vector3(1.2f, 2.95f, 4.7f));
+            Cube(paint, new Vector3(-1.15f, 2.95f, 2.8f), new Vector3(1.15f, 3.25f, 4.2f));
+            Cube(dark, new Vector3(-1.25f, 0.45f, 4.7f), new Vector3(1.25f, 0.9f, 4.9f));
+            Cube(glass, new Vector3(-1.05f, 2.05f, 4.7f), new Vector3(1.05f, 2.8f, 4.73f));
             foreach (float side in new[] { -1f, 1f })
             {
-                Cube(glass, new Vector3(side * 1.2f - 0.015f, 2.05f, 3.7f), new Vector3(side * 1.2f + 0.015f, 2.8f, 4.55f)); // side window
+                Cube(glass, new Vector3(side * 1.2f - 0.015f, 2.05f, 3.7f), new Vector3(side * 1.2f + 0.015f, 2.8f, 4.55f));
                 foreach (float z in new[] { 3.65f, -2.55f, -3.7f }) Wheel(dark, new Vector3(side * 1.05f, 0.5f, z), 0.5f, 0.4f);
             }
         }
 
-        // A forklift, its middle at the origin, facing +z; the carriage and forks apart (moved up and down at z 0.85),
-        // their top at the carriage's height.
         static void ForkliftPieces(MeshBuilder body, MeshBuilder dark, MeshBuilder mast, MeshBuilder carriage)
         {
             Cube(body, new Vector3(-0.6f, 0.3f, -1.25f), new Vector3(0.6f, 1.15f, 0.62f));
-            Cube(dark, new Vector3(-0.62f, 0.3f, -1.6f), new Vector3(0.62f, 1.3f, -1.05f));                   // counterweight
-            Cube(dark, new Vector3(-0.3f, 1.15f, -0.7f), new Vector3(0.3f, 1.45f, -0.2f));                    // seat
+            Cube(dark, new Vector3(-0.62f, 0.3f, -1.6f), new Vector3(0.62f, 1.3f, -1.05f));
+            Cube(dark, new Vector3(-0.3f, 1.15f, -0.7f), new Vector3(0.3f, 1.45f, -0.2f));
             Cube(dark, new Vector3(-0.3f, 1.45f, -0.75f), new Vector3(0.3f, 1.9f, -0.65f));
             foreach (float x in new[] { -0.55f, 0.55f })
                 foreach (float z in new[] { -0.9f, 0.45f })
-                    Cube(dark, new Vector3(x - 0.04f, 1.15f, z - 0.04f), new Vector3(x + 0.04f, 2.2f, z + 0.04f)); // the guard's posts
-            Cube(dark, new Vector3(-0.6f, 2.2f, -0.95f), new Vector3(0.6f, 2.27f, 0.5f));                     // its roof
+                    Cube(dark, new Vector3(x - 0.04f, 1.15f, z - 0.04f), new Vector3(x + 0.04f, 2.2f, z + 0.04f));
+            Cube(dark, new Vector3(-0.6f, 2.2f, -0.95f), new Vector3(0.6f, 2.27f, 0.5f));
             foreach (float side in new[] { -1f, 1f })
             {
                 Cube(mast, new Vector3(side * 0.42f - 0.05f, 0.15f, 0.65f), new Vector3(side * 0.42f + 0.05f, 2.5f, 0.78f));
@@ -1271,14 +1164,10 @@ namespace CarParty.EditorTools
             foreach (float x in new[] { -0.28f, 0.28f }) Cube(carriage, new Vector3(x - 0.05f, -0.05f, 0.06f), new Vector3(x + 0.05f, 0f, 1.25f));
         }
 
-        // ================= Harbour life (the moving parts) =================
-
-        // The cranes at work, container trucks on their rounds, forklifts on their runs, gulls overhead.
         static void Life(Transform root, Plan plan, Ground ground, Kit kit)
         {
             var parent = Group(root, "Harbour life");
             var random = new Random(17);
-            // A container on its own (to be lifted, carried): the yards' container, a paint at random.
             Transform Container(Transform holder)
             {
                 var box = new GameObject("Container");
@@ -1288,7 +1177,6 @@ namespace CarParty.EditorTools
                 return box.transform;
             }
 
-            // Each crane's trolley, cables, spreader and the container it moves over the course and back.
             var trolley = new MeshBuilder();
             Cube(trolley, new Vector3(-1.6f, -0.7f, -2f), new Vector3(1.6f, 0.7f, 2f));
             var spreader = new MeshBuilder();
@@ -1322,7 +1210,6 @@ namespace CarParty.EditorTools
                 work.Show(offset);
             }
 
-            // Container trucks going round the yards' roads, two to a round.
             var truck = new[] { new MeshBuilder(), new MeshBuilder(), new MeshBuilder(), new MeshBuilder() }; // paint, dark, glass, trailer
             ContainerTruckPieces(truck[0], truck[1], truck[2], truck[3]);
             var truckMeshes = truck.Select((m, k) => kit.Mesh(m, "Hauler" + k)).ToArray();
@@ -1360,7 +1247,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // Forklifts on their runs, a pallet stack at either end.
             var fork = new[] { new MeshBuilder(), new MeshBuilder(), new MeshBuilder() };
             var carriage = new MeshBuilder();
             ForkliftPieces(fork[0], fork[1], fork[2], carriage);
@@ -1401,7 +1287,6 @@ namespace CarParty.EditorTools
                 work.Show(offset);
             }
 
-            // Gulls wheeling over the harbour: a flock over its middle and two more about it.
             var body = new MeshBuilder();
             Cube(body, new Vector3(-0.1f, -0.08f, -0.3f), new Vector3(0.1f, 0.08f, 0.32f));
             Cube(body, new Vector3(-0.06f, 0f, 0.3f), new Vector3(0.06f, 0.1f, 0.45f));
@@ -1429,7 +1314,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // A lane's tarmac along z from -2 to length + 2, 5 m wide.
         static MeshBuilder Strip2(float length)
         {
             var mb = new MeshBuilder();
@@ -1438,16 +1322,15 @@ namespace CarParty.EditorTools
             return mb;
         }
 
-        // A tractor unit and its container trailer, the middle at the origin facing +z; the container (laid on by the
-        // caller) rides from z -7.3 to 4.9 on the trailer's deck, its top at PortBay.BedTop.
+        // the container rides from z -7.3 to 4.9 on the deck, its top at PortBay.BedTop
         static void ContainerTruckPieces(MeshBuilder paint, MeshBuilder dark, MeshBuilder glass, MeshBuilder trailer)
         {
-            Cube(dark, new Vector3(-0.55f, 0.55f, -7.5f), new Vector3(0.55f, 1.05f, 7.1f));                 // chassis
-            Cube(trailer, new Vector3(-1.25f, 1.05f, -7.4f), new Vector3(1.25f, PortBay.BedTop, 5f));         // trailer deck
-            Cube(paint, new Vector3(-1.2f, 1.0f, 5.2f), new Vector3(1.2f, 3.0f, 7.3f));                      // cab
+            Cube(dark, new Vector3(-0.55f, 0.55f, -7.5f), new Vector3(0.55f, 1.05f, 7.1f));
+            Cube(trailer, new Vector3(-1.25f, 1.05f, -7.4f), new Vector3(1.25f, PortBay.BedTop, 5f));
+            Cube(paint, new Vector3(-1.2f, 1.0f, 5.2f), new Vector3(1.2f, 3.0f, 7.3f));
             Cube(paint, new Vector3(-1.15f, 3.0f, 5.4f), new Vector3(1.15f, 3.35f, 6.8f));
-            Cube(dark, new Vector3(-1.25f, 0.45f, 7.3f), new Vector3(1.25f, 0.9f, 7.5f));                     // bumper
-            Cube(glass, new Vector3(-1.05f, 2.1f, 7.3f), new Vector3(1.05f, 2.85f, 7.33f));                  // windscreen
+            Cube(dark, new Vector3(-1.25f, 0.45f, 7.3f), new Vector3(1.25f, 0.9f, 7.5f));
+            Cube(glass, new Vector3(-1.05f, 2.1f, 7.3f), new Vector3(1.05f, 2.85f, 7.33f));
             foreach (float side in new[] { -1f, 1f })
             {
                 Cube(glass, new Vector3(side * 1.2f - 0.015f, 2.1f, 6.2f), new Vector3(side * 1.2f + 0.015f, 2.85f, 7.15f));
@@ -1455,12 +1338,8 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= Night (PortDaylight brings it round) =================
+        const float LighthouseLamp = 0.8f + 15f + 1.3f;
 
-        const float LighthouseLamp = 0.8f + 15f + 1.3f; // its lamp room's middle, over the rock
-
-        // The lights that come on as night falls: a lamp on every floodlight, lamp posts along the course (turns about,
-        // reaching over the barrier), the lighthouse's beam; and the daylight that dims the rest.
         static void NightLights(Transform root, Track t, Kit kit)
         {
             var parent = Group(root, "Night lights");
@@ -1489,16 +1368,14 @@ namespace CarParty.EditorTools
             var arm = new MeshBuilder();
             Cube(arm, new Vector3(-0.06f, -0.06f, 0f), new Vector3(0.06f, 0.06f, 2.5f));
 
-            // The floodlights: their heads lit, a broad lamp down over what they stand by.
             foreach (var flood in root.GetComponentsInChildren<Transform>(true).Where(x => x.name == "Floodlight"))
             {
                 float s = flood.localScale.y;
                 Vector3 top = flood.position - root.position + Vector3.up * (6.8f * s);
                 glow.Append(bar, top, flood.rotation);
-                Lamp(top - Vector3.up * 0.4f, flood.rotation * Quaternion.Euler(70f, 0f, 0f), 40f, 110f, 140f); // falling off with the square of the distance: bright up there
+                Lamp(top - Vector3.up * 0.4f, flood.rotation * Quaternion.Euler(70f, 0f, 0f), 40f, 110f, 140f);
             }
 
-            // Lamp posts along the course, turn about either side, on the apron behind the barrier.
             int k = 0;
             for (float along = 20f; along < t.length; along += 48f, k++)
             {
@@ -1516,7 +1393,6 @@ namespace CarParty.EditorTools
             var glowRenderer = Renderer(parent, "Lamp glows", kit.Mesh(glow, "LampGlows"), kit.Glow, ShadowCastingMode.Off).GetComponent<MeshRenderer>();
             Renderer(parent, "Lamp posts", kit.Mesh(posts, "LampPosts"), kit.Iron, ShadowCastingMode.On);
 
-            // The lighthouse's beam: two cones, opposite ways, turning with a narrow lamp along one.
             var beam = Group(parent, "Lighthouse beam");
             beam.localPosition = new Vector3(Lighthouse.x, LighthouseLamp, Lighthouse.y);
             var cone = new MeshBuilder();
@@ -1556,7 +1432,6 @@ namespace CarParty.EditorTools
             day.Configure(lamps.ToArray(), glows.ToArray(), beam, beams.ToArray(), sea);
         }
 
-        // The sound: the swell against the quay walls on the sea side of the course, gulls, bells, the ship's horn.
         static void Sound(Transform root, Track t, Ground ground)
         {
             var group = Group(root, "Harbour sound");
@@ -1576,9 +1451,6 @@ namespace CarParty.EditorTools
                 sways.Where(s => s.name.StartsWith("CargoShip")).Select(s => s.transform).FirstOrDefault());
         }
 
-        // ================= The models =================
-
-        // The models from Art/Drift: stands, the arch, cranes, the ship, lights, the crowd, the lighthouse.
         static void Dress(Transform root, Track t, Ground ground, Plan plan)
         {
             var parent = Group(root, "Harbour");
@@ -1587,7 +1459,6 @@ namespace CarParty.EditorTools
             float faceCourse = Yaw(-inward);
             Vector3 Inside(float along, float from) => startAt + forward * along + inward * (Edge + from);
 
-            // By the start: grandstands facing the course, tents, the screen, lights and flags along the straight.
             for (int k = -3; k <= 3; k++) Model(parent, "Grandstand", Inside(k * 6.6f, 0.6f + 1.85f) + Vector3.up * LandTop, faceCourse);
             for (int k = 0; k < 5; k++)
             {
@@ -1611,12 +1482,11 @@ namespace CarParty.EditorTools
                     faceCourse + (float)(crowd.NextDouble() - 0.5) * 40f);
             }
             startCrowd.gameObject.AddComponent<PortCheer>();
-            // And a few at the sharpest bends with land behind their barrier, watching the slides.
             int crowds = 0;
             foreach (int i in plan.corners.OrderByDescending(i => Mathf.Abs(t.turn[i])))
             {
                 if (crowds >= 5) break;
-                float bank = Mathf.Sign(t.turn[i]); // the inside of the bend first
+                float bank = Mathf.Sign(t.turn[i]);
                 if (!ground.Holds(Flat(t.At(i, bank * (Edge + 2f))), 0.5f)) bank = -bank;
                 if (!ground.Holds(Flat(t.At(i, bank * (Edge + 2f))), 0.5f)) continue;
                 var group = Group(parent, "Crowd at a bend");
@@ -1630,10 +1500,8 @@ namespace CarParty.EditorTools
                 crowds++;
             }
 
-            // The start arch over the course (its banner to the oncoming cars).
             Model(parent, "FestivalArch", startAt + forward * 6f, Yaw(forward) + 180f, 1.65f);
 
-            // The hairpin's notch: stands back to back, each facing one leg of the hairpin.
             int hairpin = plan.corners.OrderByDescending(i => Mathf.Abs(t.turn[i])).FirstOrDefault();
             Vector3 into = (t.Dir(hairpin + 9) - t.Dir(hairpin - 9)).normalized, side = new(into.z, 0f, -into.x);
             for (float d = 72f; d < 106f; d += 6.6f)
@@ -1644,11 +1512,9 @@ namespace CarParty.EditorTools
                 Model(parent, "Grandstand", at + side * 2f + Vector3.up * LandTop, Yaw(side));
             }
 
-            // A cargo ship lying off the main straight, out at sea.
             Vector3 seaward = -inward;
             var ship = Model(parent, "CargoShip", startAt + forward * 60f + seaward * (Edge + 1.5f + 7f) + Vector3.up * (WaterLevel - 4.2f), Yaw(forward) - 90f); // its length (and bow) along its x
 
-            // Bollards along the bays' quay walls (one mesh: the model is nine pieces each).
             var bollards = new MeshBuilder();
             foreach (var (a, b) in ground.mouths)
             {
@@ -1670,8 +1536,6 @@ namespace CarParty.EditorTools
             CornerBoards(Group(root, "Corner boards"), t, plan);
         }
 
-        // The closed roads barred with concrete blocks, cones and a sign; gantry cranes over the lanes; floodlights over
-        // the yards.
         static void HarbourModels(Transform parent, Plan plan)
         {
             foreach (var (from, ahead, across) in plan.closed)
@@ -1690,8 +1554,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // Chevrons on the apron outside every bend, facing the cars coming at it and pointing the way it turns (as the
-        // old port's turn boards did).
         static void CornerBoards(Transform parent, Track t, Plan plan)
         {
             foreach (int i in plan.corners)
@@ -1705,7 +1567,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // A white tower with red bands, its lamp room glowing.
         static void LighthouseTower(Transform parent)
         {
             var kit = Kit.Current;
@@ -1740,12 +1601,10 @@ namespace CarParty.EditorTools
             var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
             go.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             go.transform.localScale = new Vector3(mirror ? -scale : scale, scale, scale);
-            // Scenery behind the barriers: nothing to hit, and nothing to the bots' sweeps.
+            // nothing to hit, nothing for the bots' sweeps
             foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             return go;
         }
-
-        // ================= Pieces =================
 
         internal static Transform Group(Transform parent, string name)
         {
@@ -1765,7 +1624,6 @@ namespace CarParty.EditorTools
             return go;
         }
 
-        /// <summary>Quads and triangles with flat normals, for one mesh.</summary>
         internal sealed class MeshBuilder
         {
             public readonly List<Vector3> vertices = new();
@@ -1773,7 +1631,6 @@ namespace CarParty.EditorTools
             public readonly List<Vector2> uvs = new();
             public readonly List<int> triangles = new();
 
-            /// <summary>a, b, c, d round the face; it faces the way <paramref name="facing"/> leans.</summary>
             public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, Vector3 facing)
             {
                 Vector3 n = Vector3.Cross(b - a, c - a);
@@ -1792,7 +1649,6 @@ namespace CarParty.EditorTools
                 triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
             }
 
-            /// <summary>A copy of another builder's faces, turned and moved.</summary>
             public void Append(MeshBuilder other, Vector3 offset, Quaternion turn)
             {
                 int first = vertices.Count;
@@ -1819,7 +1675,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>The materials and textures (made once into PortGenerated, the Art/Drift ones used as they are) and the meshes made this build.</summary>
         internal sealed class Kit
         {
             public static Kit Current;
@@ -1835,7 +1690,7 @@ namespace CarParty.EditorTools
                 Asphalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Drift_Asphalt_BaseColor_2K.png"));
                 Asphalt.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Drift_Asphalt_Normal_2K.png"));
                 Asphalt.EnableKeyword("_NORMALMAP");
-                // The art's own concretes, toned down: as they are they glare white in the sun.
+                // art concretes toned down: untoned they glare white in the sun
                 Yard = Tinted("Materials/PortSurfaceRevision/Port_Yard_Concrete.mat", "Concrete_Yard", new Color(0.6f, 0.59f, 0.56f));
                 Coping = Existing("Materials/Quay___concrete_coping_33538863.mat");
                 Wall = Tinted("Materials/Quay___weathered_concrete_7143af4b.mat", "Concrete_QuayWall", new Color(0.62f, 0.6f, 0.56f));
@@ -1852,8 +1707,6 @@ namespace CarParty.EditorTools
                 Carton = Paint("Cargo_Carton", new Color(0.72f, 0.56f, 0.36f), 0.2f);
                 Tarp = Paint("Cargo_Tarp", new Color(0.15f, 0.35f, 0.6f), 0.3f);
                 Grey = Paint("Paint_Grey", new Color(0.55f, 0.57f, 0.6f), 0.3f);
-                // The lamps' faces (their glow set by PortDaylight as night comes) and the lighthouse's beam: an
-                // additive cone fading along its length.
                 Glow = Paint("Lamp_Glow", new Color(1f, 0.96f, 0.88f), 0.5f);
                 Glow.EnableKeyword("_EMISSION");
                 Glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
@@ -1882,7 +1735,6 @@ namespace CarParty.EditorTools
                 Lamp.SetColor("_EmissionColor", new Color(1f, 0.8f, 0.4f) * 4f);
                 Lamp.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
 
-                // The sheds' corrugated walls: ribs drawn by a normal map.
                 var ribs = Texture("Container_Ribs_Normal", 256, RibsNormal, normalMap: true);
                 ShedWall = Paint("Shed_Wall", new Color(0.86f, 0.86f, 0.84f), 0.32f);
                 ShedWall.SetTexture("_BumpMap", ribs);
@@ -1890,8 +1742,6 @@ namespace CarParty.EditorTools
                 ShedWall.SetFloat("_Metallic", 0.25f);
                 ShedWall.EnableKeyword("_NORMALMAP");
 
-                // The containers (their corrugation real): the art's container paints - a faded colour on the sheets,
-                // the same darker on the frame - its worn painted-metal normal map, galvanised rods, ivory markings.
                 var worn = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Container_PaintedMetal_Normal_1K.png");
                 (string name, Color color)[] paints =
                 {
@@ -1932,7 +1782,6 @@ namespace CarParty.EditorTools
                 return m;
             }
 
-            // A copy of one of the art's materials (its textures) in another colour.
             internal static Material Tinted(string path, string name, Color color)
             {
                 var source = Existing(path);
@@ -1963,7 +1812,6 @@ namespace CarParty.EditorTools
                 return m;
             }
 
-            // A tiling texture drawn by fill(u, v) once into PortGenerated (as a normal map: fill gives the height).
             static Texture2D Texture(string name, int size, Func<float, float, float> fill, bool normalMap)
             {
                 string path = $"{Folder}/{name}.png";
@@ -1997,14 +1845,12 @@ namespace CarParty.EditorTools
                 return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             }
 
-            // Eight ribs across, pressed in with rounded flanks (heights in metres-ish over the tile).
             static float RibsNormal(float u, float v)
             {
                 float x = Mathf.Repeat(u * 8f, 1f);
                 return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Mathf.Abs(x - 0.5f) - 0.12f) * 5f)) * 0.012f;
             }
 
-            // Ripples: sines whose whole numbers of waves fit the tile, in every direction.
             static float RipplesNormal(float u, float v) => Waves(u, v, 23, 2, 9, 0.004f);
 
             static float FoamNoise(float u, float v)
@@ -2046,7 +1892,6 @@ namespace CarParty.EditorTools
 
             Mesh container;
 
-            /// <summary>The container (<see cref="ContainerPieces"/>): sheets, frame, rods, markings its four parts.</summary>
             public Mesh Container
             {
                 get
@@ -2078,10 +1923,8 @@ namespace CarParty.EditorTools
                 }
             }
 
-            /// <summary>The container's materials in one of its paints, part by part.</summary>
             public Material[] ContainerLook(int paint) => new[] { ContainerPaints[paint], ContainerFrames[paint], ContainerSteel, ContainerMarks };
 
-            /// <summary>The meshes into one asset beside the materials (the scene refers to them there).</summary>
             public void Save(string path = MeshesPath)
             {
                 AssetDatabase.DeleteAsset(path);
@@ -2092,9 +1935,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= Pictures (to look at a build) =================
-
-        /// <summary>Views of the map into <paramref name="folder"/>: from above, along the main straight, at the hairpin, the water.</summary>
         public static void Capture(string folder)
         {
             Directory.CreateDirectory(folder);
@@ -2140,7 +1980,6 @@ namespace CarParty.EditorTools
             Shot("04_water", track.At(start, 0f, 3f) + seaward * (Edge + 3f) + f * 20f, track.At(start, 0f, -2f) + seaward * (Edge + 30f) + f * 60f);
             Shot("06_ship", s + seaward * 20f - f * 30f + Vector3.up * 8f, s + seaward * 20f + f * 60f);
             Shot("07_lighthouse", new Vector3(200f, 12f, -40f), new Vector3(250f, 6f, 40f));
-            // The loading bays mid-trip: the forklift lifting a load over the truck's bed.
             foreach (var bay in Object.FindObjectsByType<PortBay>()) bay.Show(16f + 13f + 6f);
             var bays = root.Find("Loading bays");
             if (bays && bays.childCount > 0)
@@ -2149,7 +1988,6 @@ namespace CarParty.EditorTools
                 Shot("05_bay", b.TransformPoint(new Vector3(9f, 6f, -17f)) - o, b.TransformPoint(new Vector3(13f, 1.2f, 2f)) - o);
                 Shot("05b_bay_round", b.TransformPoint(new Vector3(-30f, 25f, -40f)) - o, b.TransformPoint(new Vector3(6f, 0f, 0f)) - o);
             }
-            // The cranes with their containers over the course, a truck round, a forklift run.
             foreach (var hoist in Object.FindObjectsByType<PortCraneHoist>()) hoist.Show(13f);
             if (plan.cranes.Count > 0)
             {
@@ -2171,7 +2009,6 @@ namespace CarParty.EditorTools
             Vector3 come = track.Dir(lane - 9);
             Shot("09_lane_chase", track.p[(lane - 14 + track.Count) % track.Count] - come * 8f + Vector3.up * 3f, track.p[lane] + Vector3.up * 1.5f);
             Shot("10_harbour_air", new Vector3(-20f, 120f, -190f), new Vector3(-20f, 0f, 10f));
-            // At night: the daylight shown to this camera, then given back.
             var daylight = Object.FindFirstObjectByType<PortDaylight>();
             if (daylight)
             {

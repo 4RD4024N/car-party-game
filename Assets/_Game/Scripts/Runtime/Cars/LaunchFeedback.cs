@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Presentation measured on the driving machine. Tail is positive when
-    /// the rear contact patches are travelling to the car's right.</summary>
+    // driving-machine presentation; tail > 0 when the rear contact patches travel right
     public struct LaunchFeedback
     {
         public float preload, kick, tail;
@@ -18,8 +17,7 @@ namespace CarParty.Cars
             float kick = previous.kick * Mathf.Exp(-dt / .18f);
             if (previous.preload > 0f)
             {
-                // One recoil on clutch take-up. Already spinning tyres can use some
-                // of the stored energy without transferring the full force to the road.
+                // one recoil on clutch take-up; spinning tyres use part of the stored energy
                 float pull = Mathf.Clamp01(sim.ReleasedForce / Mathf.Max(1f, sim.Profile.mass * 4f));
                 kick = previous.preload * Mathf.Lerp(.45f, 1f, pull);
             }
@@ -41,17 +39,15 @@ namespace CarParty.Cars
             tail = Mathf.Lerp(from.tail, to.tail, t)
         };
 
-        // A loaded body squats, then rebounds through the existing suspension spring.
         public Vector2 BodyLean => new(-1.5f * preload - 5f * kick, 2.4f * tail);
 
         public float Shudder(float time) => (preload * .35f + kick) *
             (.7f * Mathf.Sin(time * 51f) + .3f * Mathf.Sin(time * 73f));
 
-        // Metres in the vehicle frame. The camera trails a departing car and a sliding rear axle.
+        // metres in the vehicle frame
         public Vector3 CameraTravel => new(-.12f * tail, 0f, -.16f * kick);
         public Vector3 CameraTilt => new(.18f * preload - .38f * kick, -.22f * tail, -.42f * tail);
 
-        /// <summary>Minimal burnout vibration while holding W+S (preload) and sustained wheelspin sway on launch takeoff.</summary>
         public Vector3 CameraSwayOffset(float time, float wheelspin = 0f)
         {
             float spin = Mathf.Max(kick, wheelspin);
@@ -62,7 +58,6 @@ namespace CarParty.Cars
             return new Vector3(x * 0.011f, y * 0.008f, 0f) * b;
         }
 
-        /// <summary>Minimal angular rock and engine-torque shudder (degrees) during W+S burnout and smoky launch.</summary>
         public Vector3 CameraSwayAngles(float time, float wheelspin = 0f)
         {
             float spin = Mathf.Max(kick, wheelspin);

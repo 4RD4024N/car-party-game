@@ -7,35 +7,28 @@ using UnityEngine;
 
 namespace CarParty.Core
 {
-    // The eliminated are not out of the game: in the modes that say so (GameMode.Chaos) anyone out of the round flies a
-    // drone over it and drops something on the ones still in. The host decides what lands and what it does; every
-    // machine draws it (ChaosDrone).
+    // eliminated players fly a drone and drop things on the rest (GameMode.Chaos); host decides, every machine draws (ChaosDrone)
     public partial class GameManager
     {
-        /// <summary>Seconds between one drone's drops.</summary>
         public const float ChaosCooldown = 12f;
-        /// <summary>Seconds from the drop to the landing: the ring on the ground is the warning.</summary>
+        // the ring on the ground is the warning
         public const float ChaosFallSeconds = 1.1f;
-        /// <summary>Seconds an oil slick stays on the ground.</summary>
         public const float ChaosOilSeconds = 9f;
 
-        const float ChaosCooldownSlack = 0.3f;  // a client's clock and the network's delay
-        const float ChaosCreditSeconds = 6f;    // a car hit and out within this long: the drone's doing
-        const float ChaosReach = 120f;          // a drop this far from every car is not a real one
-        const float ChaosOilRespin = 2f;        // the same car spun again by the same slick
+        const float ChaosCooldownSlack = 0.3f;  // client clock and network delay
+        const float ChaosCreditSeconds = 6f;    // hit and out within this long counts for the drone
+        const float ChaosReach = 120f;          // a drop this far from every car isn't real
+        const float ChaosOilRespin = 2f;        // before the same slick spins the same car again
         const float BotDroneSendInterval = 0.2f;
 
-        /// <summary>How far what is dropped reaches.</summary>
         public static float ChaosRadius(ChaosKind kind) => kind switch { ChaosKind.Oil => 5f, ChaosKind.Crack => 9f, _ => 5.5f };
 
-        /// <summary>A drop's reach in the mode now being played (<see cref="GameMode.ChaosRadiusScale"/>).</summary>
         public static float ChaosRadiusNow(ChaosKind kind)
         {
             var mode = Instance ? Instance.Mode : null;
             return ChaosRadius(kind) * (mode ? mode.ChaosRadiusScale : 1f);
         }
 
-        /// <summary>A drone just earned its owner a point (every machine).</summary>
         public static event Action<NetworkPlayer> ChaosScored;
 
         sealed class ChaosStrike
@@ -64,21 +57,14 @@ namespace CarParty.Core
         readonly Dictionary<ulong, (NetworkPlayer target, float nextStrike)> botDrones = new();
         float nextBotDroneSend;
 
-        /// <summary>Drones fly over this round (the host's setting, a mode that has them, while it is played).</summary>
         public bool ChaosOpen => IsSpawned && State == GameState.Playing && !Rules.NoChaos && Mode && Mode.Chaos != ChaosKind.None;
 
-        /// <summary><paramref name="player"/> is out of the round and may fly.</summary>
         public bool CanFlyDrone(NetworkPlayer player) => ChaosOpen && player && !player.IsInWorld;
 
-        // ================= From the drone's machine =================
-
-        /// <summary>Any machine: this machine's drone drops <paramref name="kind"/> at <paramref name="at"/>.</summary>
         public void RequestChaosStrike(Vector3 at, ChaosKind kind) => ChaosStrikeRpc(at, (byte)kind);
 
-        /// <summary>Any machine: this machine's drone drops the mode's own (<see cref="GameMode.Chaos"/>) at <paramref name="at"/>.</summary>
         public void RequestChaosStrike(Vector3 at) => RequestChaosStrike(at, Mode ? Mode.Chaos : ChaosKind.None);
 
-        /// <summary>Any machine: where this machine's drone is, for the others to see it.</summary>
         public void SendDronePosition(Vector3 position) => ChaosDroneRpc(position);
 
         [Rpc(SendTo.Server)]
@@ -131,8 +117,6 @@ namespace CarParty.Core
             ChaosDroneShowRpc(id, position);
         }
 
-        // ================= The host's side =================
-
         void ServerChaosStrike(NetworkPlayer by, Vector3 at, float slack, ChaosKind kind)
         {
             ulong id = by.NetworkObjectId;
@@ -143,7 +127,7 @@ namespace CarParty.Core
             ChaosDropRpc(at, (byte)kind, id);
         }
 
-        // Every frame of a round, after the mode's own tick (an elimination this frame still gives its point).
+        // after the mode's own tick, so an elimination this frame still gives its point
         void TickChaos()
         {
             if (!ChaosOpen) return;
@@ -200,8 +184,7 @@ namespace CarParty.Core
             }
         }
 
-        // A car a drone hit that went out soon after: a point for the drone, one a round at most - not against a
-        // team-mate (so not in team rounds at all), nor in a final, nor for one who only came to watch.
+        // a point for the drone when its victim goes out soon after: once a round, never team-mates, finals or spectators
         void CheckChaosCredit(float now)
         {
             chaosCreditDone.Clear();
@@ -223,7 +206,6 @@ namespace CarParty.Core
             foreach (var done in chaosCreditDone) chaosCredit.Remove(done);
         }
 
-        // The bots out of the round fly too: each over a car it picks, dropping every so often just ahead of it.
         void TickBotDrones()
         {
             float now = Time.time;
@@ -267,7 +249,6 @@ namespace CarParty.Core
             return pick;
         }
 
-        // Server: nothing of this round's drones carries over.
         void ClearChaos()
         {
             chaosReadyAt.Clear();

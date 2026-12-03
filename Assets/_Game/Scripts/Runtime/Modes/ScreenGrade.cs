@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A mode's colour grade, as changes to the game's own look (<see cref="GameMode.Grade"/>): white balance
-    /// (temperature: below 0 colder, above warmer; tint), saturation and contrast (-100..100, added), exposure (stops,
-    /// added), a colour filter (multiplied) and how much darker the corners are.
-    /// </summary>
+    /// <summary>A mode's colour grade as offsets to the game's own look (<see cref="GameMode.Grade"/>).</summary>
     public struct ScreenGrade
     {
         public float Temperature, Tint, Saturation, Contrast, Exposure, Vignette;
@@ -14,7 +10,7 @@ namespace CarParty.Modes
 
         public static ScreenGrade Neutral => new() { Filter = Color.white };
 
-        /// <summary>Part of the way from <paramref name="a"/> to <paramref name="b"/> (eases one mode's look into the next).</summary>
+        /// <summary>Part of the way from <paramref name="a"/> to <paramref name="b"/>.</summary>
         public static ScreenGrade Lerp(ScreenGrade a, ScreenGrade b, float t) => new()
         {
             Temperature = Mathf.Lerp(a.Temperature, b.Temperature, t),

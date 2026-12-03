@@ -17,11 +17,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// TRON on each of its four arenas (forced through onlyArena), six bots, no stills. Three rounds each: a plain one
-    /// (~20 s), one with the edge closing fast (its shape, and the stones sinking), and on arenas with obstacles a head-on
-    /// drive at them, which must kill. Logs to Recordings/Wave2/tron (or TRON_OUT). Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>TRON on its four arenas with six bots: plain, fast-closing edge, head-on obstacle drive; logs to Recordings/Wave2/tron (or TRON_OUT); explicit</summary>
     [Explicit, Category("Playtest")]
     public class TronMapsPlaytest
     {
@@ -66,7 +62,7 @@ namespace CarParty.Tests
                 var slow = typeof(TronMode).GetField("slowSeconds", F);
                 float normalAfter = (float)after.GetValue(tron), normalTime = (float)time.GetValue(tron), normalSlow = (float)slow.GetValue(tron);
 
-                // Real time, no captureFramerate: the edge and the trails run on the network clock, which does not follow a captured frame rate.
+                // real time: the edge and trails run on the network clock, not the captured frame rate
                 for (int a = 0; a < 4; a++)
                 {
                     onlyField.SetValue(tron, a);
@@ -85,7 +81,6 @@ namespace CarParty.Tests
 
                     if (a == 3)
                     {
-                        // The stones sinking: a very fast close, the round kept going down to the last car.
                         after.SetValue(tron, 0.5f);
                         time.SetValue(tron, 4f);
                         yield return StartRound(gm, index, a, "sink");
@@ -138,7 +133,7 @@ namespace CarParty.Tests
 
         IEnumerator EndRound(GameManager gm)
         {
-            // A round that ended by itself goes on to the match's next: end the match whatever state it is in.
+            // end the match whatever the state, a finished round goes on to the next
             if (gm.State != GameState.Lobby) gm.RequestEndMatch();
             yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 60f);
         }
@@ -198,7 +193,6 @@ namespace CarParty.Tests
             Log($"SUMMARY {label}: played {Time.time - start:0.0} s, starters {starters}, outs {outs} (early {early}; edge {byEdge}, obstacle {byObstacle}, trail/other {byOther}, fell {byFell}), alive {tron.AliveCars().Count}, minY {minY:0.0}, maxDist {maxDist:0.0}, avg speed {(samples > 0 ? speedSum / samples : 0):0.0}, past edge max {worstPast:0.0}, {Visuals()}, state {gm.State}");
         }
 
-        // What the player sees of the edge and the stones: edge lights' reach from the middle and scale, stones still up.
         string Visuals()
         {
             var root = (Transform)typeof(TronMode).GetField("root", F).GetValue(tron);
@@ -221,7 +215,6 @@ namespace CarParty.Tests
                 Vector2 p = new Vector2(Mathf.Sin(deg * Mathf.Deg2Rad), Mathf.Cos(deg * Mathf.Deg2Rad)) * ring;
                 if ((bool)Call("HitsObstacle", p, p))
                 {
-                    // The middle of this obstacle's arc.
                     int until = deg;
                     while (until < 359 && (bool)Call("HitsObstacle", P(until + 1, ring), P(until + 1, ring))) until++;
                     at.Add(P((deg + until) * 0.5f, ring));
@@ -327,7 +320,7 @@ namespace CarParty.Tests
 
     static class TronPlaytestExtensions
     {
-        // The cars still in the round, read off the mode's private list of runners.
+        // read off the mode's private list of runners
         public static List<NetworkPlayer> AliveCars(this TronMode mode)
         {
             const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;

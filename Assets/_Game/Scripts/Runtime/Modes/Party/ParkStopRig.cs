@@ -8,28 +8,13 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The moving parts of PARK USTASI's <b>Otoyol Dinlenme Tesisi</b> (Map_Park_Stop, built by
-    /// PrototypeBuilder.ParkStop), on every machine:
-    /// <list type="bullet">
-    /// <item>The trucks: one every <see cref="Period"/> seconds comes out of one underpass, drives the fixed lane through
-    /// the lot and goes into the other, as a kinematic solid. Everything is a function of the server's clock (as
-    /// <see cref="HillChessMover"/>), so every machine sees the same truck at the same place without anything synced.
-    /// Studs down the lane and red lamps on the gantries blink before it comes, the booms lift for it, its horn sounds.</item>
-    /// <item>The host throws whoever is in the lane ahead of a truck out to the side, and puts anyone still under it or
-    /// riding on it beside the lane: nobody is crushed, or carried through the gate.</item>
-    /// <item>A beam over every lit bay: the lot is open and wide, and the mode draws no beam over a hall's bays.</item>
-    /// <item>Looks only: the diner's flickering neon, the arrow chasing to its door, the spinning sign, the swaying trees,
-    /// the motorway's traffic.</item>
-    /// </list>
-    /// </summary>
+    /// <summary>PARK USTASI's rest stop (Map_Park_Stop): clock-driven trucks, gate lamps and booms, bay beams, looks-only props</summary>
     public class ParkStopRig : MonoBehaviour
     {
-        /// <summary>Seconds from one truck's start to the next's, and the trucks' speed (m/s).</summary>
+        /// <summary>Seconds between trucks, and truck speed (m/s)</summary>
         public const float Period = 26f, Speed = 14f;
         const float TruckHalf = 8f, WheelRadius = 0.52f, WarnLead = 2.6f, BoomLift = 84f, BoomTime = 1.1f;
-        // A car this far from the lane's middle (a car's half width + the truck's) touches the truck's side; closer than
-        // InsideLateral it is inside it. The spot a car is put at is SideSpot beside the lane's middle, kept to the lot.
+        // touch = car and truck half widths; inside is closer; SideSpot is where a car is put beside the lane
         const float TouchLateral = 2.7f, InsideLateral = 2f, AheadReach = 7f, SideSpot = 6.2f, SpotAlong = 70f;
 
         [Serializable]
@@ -57,7 +42,6 @@ namespace CarParty.Modes
         [SerializeField] Transform[] trafficUp = Array.Empty<Transform>(), trafficDown = Array.Empty<Transform>();
 
 #if UNITY_EDITOR
-        /// <summary>Editor (the map's builder): what it moves.</summary>
         public void Configure(ParkingHallView hall, Truck[] trucks, Vector3 laneIn, Vector3 laneOut, Vector3 gateIn, Vector3 gateOut,
             Transform boomIn, Transform boomOut, Renderer warnLamps, Light[] warnLights, Renderer neonWord, Renderer[] arrows,
             Transform spinner, Transform[] crowns, Transform[] trafficUp, Transform[] trafficDown)
@@ -112,7 +96,6 @@ namespace CarParty.Modes
             side = Vector3.Cross(Vector3.up, dir);
             middle = (laneIn + laneOut) * 0.5f;
             travel = length / Speed;
-            // When the nose reaches a gate and the tail has left it, in seconds into a run.
             noseIn = (Vector3.Dot(gateIn - laneIn, dir) - TruckHalf) / Speed;
             clearIn = (Vector3.Dot(gateIn - laneIn, dir) + TruckHalf) / Speed;
             noseOut = (Vector3.Dot(gateOut - laneIn, dir) - TruckHalf) / Speed;
@@ -235,7 +218,6 @@ namespace CarParty.Modes
                 bool moving = i == active && into < travel;
                 if (!moving)
                 {
-                    // Off (no collider, not drawn) and back to the start, deep in the underpass.
                     if (run.shown || teleport)
                     {
                         Show(run, false);
@@ -255,8 +237,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Host: anyone in the lane ahead of the truck goes out to the side; anyone still inside it or on it is put beside
-        // the lane (a car pinned against the gate would otherwise be pressed through the wall or carried out of the lot).
+        // host: throw anyone ahead of a truck aside, put anyone under or on it beside the lane
         void Shove(long trip, Vector3 truck)
         {
             if (thrownTrip != trip)
@@ -323,7 +304,6 @@ namespace CarParty.Modes
                 light.intensity = warnIntensity;
             }
             if (!warning) return;
-            // Bells at the gate before it comes, the horn as its nose comes through.
             if (into < noseIn && Time.time >= nextBeep)
             {
                 nextBeep = Time.time + 0.7f;
@@ -342,8 +322,7 @@ namespace CarParty.Modes
             Boom(boomOut, boomOutRest, into, noseOut, clearOut, running);
         }
 
-        // Up a little before the nose gets there, down after the tail has gone. The boom lies along world -Z from its pivot
-        // (Blender +Y), so a turn about world +X lifts it.
+        // boom lies along world -Z from its pivot (Blender +Y), so a turn about +X lifts it
         static void Boom(Transform boom, Quaternion rest, float into, float nose, float clear, bool running)
         {
             if (!boom) return;
@@ -389,7 +368,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Every machine: a green beam and the mode's sign over each lit bay (in open air they are what you drive for).
         void Beams()
         {
             var net = PartyModeNet.Instance;

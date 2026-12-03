@@ -4,10 +4,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>
-    /// Vertex and triangle lists that become a mesh. Triangles are wound to face along their vertices' normals, so callers
-    /// give geometry and normals and never think about winding.
-    /// </summary>
+    /// <summary>Vertex and triangle lists that become a mesh; triangles are wound to face along their normals.</summary>
     internal class MeshData
     {
         public readonly List<Vector3> vertices = new();
@@ -17,7 +14,6 @@ namespace CarParty.TrackGen
         List<int> triangles;
         public MeshData() => triangles = submeshes[0];
 
-        /// <summary>Triangles added from now on go to submesh <paramref name="index"/> (made if new).</summary>
         public MeshData Submesh(int index)
         {
             while (submeshes.Count <= index) submeshes.Add(new List<int>());
@@ -34,7 +30,7 @@ namespace CarParty.TrackGen
 
         public void Tri(int a, int b, int c)
         {
-            // Unity's front face: Cross(b - a, c - a) points along the normal.
+            // Unity front face: Cross(b - a, c - a) points along the normal
             Vector3 face = Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]);
             if (Vector3.Dot(face, normals[a] + normals[b] + normals[c]) < 0f) (b, c) = (c, b);
             triangles.Add(a);
@@ -63,7 +59,6 @@ namespace CarParty.TrackGen
             return mesh;
         }
 
-        /// <summary>A box standing on <paramref name="foot"/>, its sides along <paramref name="right"/> and <paramref name="forward"/>.</summary>
         public void Box(Vector3 foot, Vector3 right, Vector3 forward, Vector3 size, bool bottom = false)
         {
             Vector3 up = Vector3.up;

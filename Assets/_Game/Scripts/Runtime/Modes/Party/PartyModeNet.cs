@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// One point of a light trail (Tron): whose (the car's slot), where (decimetres from the arena's middle), whether a
-    /// new run of the trail starts here (not joined to that owner's point before), and when it was laid (the server's
-    /// clock): the trail fades away from its old end, the same on every machine.
-    /// </summary>
+    /// <summary>One light trail point (Tron): owner slot, position in decimetres from the arena middle, new-run flag, server-clock time laid</summary>
     public struct TrailPoint : IEquatable<TrailPoint>, INetworkSerializeByMemcpy
     {
         public byte Owner;
@@ -33,14 +29,7 @@ namespace CarParty.Modes
         public override int GetHashCode() => (Owner << 24) ^ (X << 12) ^ Z ^ (Break ? 1 << 30 : 0);
     }
 
-    /// <summary>
-    /// What the procedural party modes (labyrinth, collapsing floor, number floor, capture the flag, stunt race, the
-    /// traffic hunt, the paint war, the red light, Tron) show everyone, written by the host and replicated: the
-    /// labyrinth's seed and the stunt map, a timed phase with a picked number, one byte per floor cell, the two flags,
-    /// the light trails, and the street traffic (its seed, and where every car is, sent often and unreliably). Only one
-    /// of those modes runs at a time, so they share it. Lives on GameSystems next to the modes; each mode's client side
-    /// reads it and draws its world to match.
-    /// </summary>
+    /// <summary>Host-written, replicated state for the procedural party modes (maze seed, floor cells, flags, light trails, street traffic). One mode runs at a time so they share it; lives on GameSystems</summary>
     [GenerateSerializationForType(typeof(TrailPoint))]
     [GenerateSerializationForType(typeof(ArenaHazard))]
     public class PartyModeNet : NetworkBehaviour
@@ -61,7 +50,7 @@ namespace CarParty.Modes
         readonly NetworkVariable<ulong> redCarrier = new(Nobody);
         readonly NetworkVariable<ulong> blueCarrier = new(Nobody);
         readonly NetworkVariable<int> trafficSeed = new();
-        // The arena's live hazard (any mode with one: the bomb factory's crane, sumo's wind and boulder).
+        // the arena's live hazard (bomb factory crane, sumo wind and boulder)
         readonly NetworkVariable<ArenaHazard> hazard = new();
         NetworkList<byte> cells;
         // Parking: zero is empty; a nonzero appearance seed identifies a parked car in that bay.
@@ -71,25 +60,16 @@ namespace CarParty.Modes
         // A small count per player slot, for the HUD (a cop's spike strips, a robber's paint bombs); -1 unset.
         NetworkList<sbyte> slotItems;
 
-        /// <summary>
-        /// The kinds of <see cref="Splash"/>: a zap of light (caught at the red light), a burst of paint, a spike strip
-        /// lying on the road (cops and robbers: the size is its length, and the colour parameter is reused as its yaw
-        /// in degrees, 0-359, not a colour), and a ping: nothing drawn or heard by itself - word to a map's own rig
-        /// that something of its own went off there (the pinball table's kickers: the colour parameter is which one).
-        /// </summary>
+        /// <summary>Kinds of Splash: zap, paint burst, spike strip (size is length, colour reused as yaw degrees), ping (a map rig's own effect, colour says which)</summary>
         public const byte SplashZap = 0, SplashPaint = 1, SplashSpikes = 2, SplashPing = 3;
 
-        /// <summary>Any machine: a <see cref="Splash"/> came in (its kind, where, how big, a colour index).</summary>
         public static event Action<byte, Vector3, float, int> Splashed;
 
-        /// <summary>Any machine: the labyrinth's layout changed (a new round's maze).</summary>
         public event Action<int> MazeSeedChanged;
 
         public int MazeSeed => mazeSeed.Value;
-        /// <summary>This round's street traffic (which cars, in which paint, how many), 0 for none.</summary>
         public int TrafficSeed => trafficSeed.Value;
 
-        /// <summary>Clients: where the street cars are, as the host sent it (its clock, then the packed cars).</summary>
         public event Action<double, byte[]> TrafficReceived;
         public int Phase => phase.Value;
         public int Pick => pick.Value;
@@ -111,7 +91,6 @@ namespace CarParty.Modes
             if (!GetComponent<ArenaHazardView>()) gameObject.AddComponent<ArenaHazardView>();
         }
 
-        /// <summary>The arena's live hazard now (Kind none: none), as the host set it.</summary>
         public ArenaHazard Hazard => hazard.Value;
 
         /// <summary>Host: the arena's live hazard (see <see cref="HazardClock"/>); default for none.</summary>
@@ -154,10 +133,8 @@ namespace CarParty.Modes
         }
         public int TrailCount => trail != null ? trail.Count : 0;
 
-        /// <summary>Any machine: the item count the host set for <paramref name="slot"/> (<see cref="SetItem"/>), or -1.</summary>
         public int Item(int slot) => slotItems != null && slot >= 0 && slot < slotItems.Count ? slotItems[slot] : -1;
 
-        /// <summary>Host: a player slot's item count for every machine's HUD (a mode's own meaning; -1 clears it).</summary>
         public void SetItem(int slot, int count)
         {
             if (!IsServer || !IsSpawned || slot < 0 || slot >= MaxSlots) return;
@@ -166,7 +143,6 @@ namespace CarParty.Modes
             if (slotItems[slot] != value) slotItems[slot] = value;
         }
 
-        /// <summary>Host: every slot's item count cleared (a round's start).</summary>
         public void ClearItems()
         {
             if (!IsServer || !IsSpawned) return;
@@ -175,21 +151,19 @@ namespace CarParty.Modes
 
         const int MaxSlots = 16;
         public TrailPoint Trail(int index) => trail[index];
-        /// <summary>Server-clock deadline, 0 for cells without a timed collapse.</summary>
         public double CellDeadline(int index) => cellDeadlines != null && index >= 0 && index < cellDeadlines.Count ? cellDeadlines[index] : 0;
         public double ServerNow => IsSpawned ? NetworkManager.ServerTime.Time : 0;
         public static int StateOf(byte cell) => cell & 3;
         public static int LabelOf(byte cell) => (cell >> 2) & 7;
         public static byte MakeCell(int state, int label) => (byte)((state & 3) | ((label & 7) << 2));
 
-        // ================= Host =================
 
         public void SetMazeSeed(int seed)
         {
             if (!IsServer) return;
             if (seed == 0) seed = 1;
             mazeSeed.Value = seed;
-            // The host draws it now: the round's spawns are placed in it straight after.
+            // host draws it now: the round's spawns are placed in it right after
             if (!IsSpawned) MazeSeedChanged?.Invoke(seed);
         }
 
@@ -198,7 +172,7 @@ namespace CarParty.Modes
             if (IsServer) trafficSeed.Value = seed;
         }
 
-        /// <summary>Host: where the street cars are now, to everyone else (often; a lost one is replaced by the next).</summary>
+        /// <summary>Host: where the street cars are now (often; a lost update is replaced by the next)</summary>
         public void SendTraffic(byte[] cars)
         {
             if (IsServer && IsSpawned && NetworkManager.ConnectedClientsIds.Count > 1) TrafficRpc(NetworkManager.ServerTime.Time, cars);
@@ -210,19 +184,16 @@ namespace CarParty.Modes
             if (cars != null && cars.Length <= 4096) TrafficReceived?.Invoke(time, cars);
         }
 
-        /// <summary>Host: the light trails start over (a new round).</summary>
         public void ClearTrail()
         {
             if (IsServer) trail.Clear();
         }
 
-        /// <summary>Host: one more point of a light trail.</summary>
         public void AddTrailPoint(TrailPoint point)
         {
             if (IsServer) trail.Add(point);
         }
 
-        /// <summary>Host: an effect everyone sees and hears at <paramref name="point"/> (see <see cref="SplashZap"/>).</summary>
         public void Splash(byte kind, Vector3 point, float size, int color = 0)
         {
             if (IsServer && IsSpawned) SplashRpc(kind, point, size, color);
@@ -237,7 +208,6 @@ namespace CarParty.Modes
             Splashed?.Invoke(kind, point, size, color);
         }
 
-        /// <summary>Host: an explosion everyone sees and hears (a car wrecked in the derby, a mine going off).</summary>
         public void Boom(Vector3 point, float size)
         {
             if (IsServer && IsSpawned) BoomRpc(point, size);
@@ -250,7 +220,6 @@ namespace CarParty.Modes
             PartyFx.Explosion(point, Mathf.Clamp(size, 0.5f, 20f));
         }
 
-        /// <summary>Host: a mine explosion with a sand plume, reproduced locally for everyone.</summary>
         public void MineBoom(Vector3 point, float size)
         {
             if (IsServer && IsSpawned) MineBoomRpc(point, size);
@@ -271,7 +240,6 @@ namespace CarParty.Modes
             phaseEndsAt.Value = NetworkManager.ServerTime.Time + duration;
         }
 
-        /// <summary>Host: a fresh floor of <paramref name="count"/> cells, all solid.</summary>
         public void ResetCells(int count)
         {
             if (!IsServer) return;
@@ -284,7 +252,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Host: start a timed warning once; driving over it again cannot postpone collapse.</summary>
+        /// <summary>Host: start a timed warning once; driving over it again cannot postpone collapse</summary>
         public void WarnCell(int index, double deadline)
         {
             if (!IsServer || index < 0 || index >= cells.Count || StateOf(cells[index]) != Solid) return;

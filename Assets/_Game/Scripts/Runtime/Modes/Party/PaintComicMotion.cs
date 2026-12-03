@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The small life of the comic page's scenery ("Çizgi Roman", <see cref="PaintComicArena"/>): the POW! turning and
-    /// pulsing, the signs bobbing, clouds and the caped car going round. Looks only, nothing it moves has a collider, and
-    /// every machine runs it on its own clock.
-    /// </summary>
+    /// <summary>The scenery's looks-only motion for "Çizgi Roman" (<see cref="PaintComicArena"/>); each machine runs it on its own clock.</summary>
     public sealed class PaintComicMotion : MonoBehaviour
     {
         enum Kind { Spin, Bob, Orbit }
@@ -16,15 +12,12 @@ namespace CarParty.Modes
         Vector3 startPosition, startScale;
         Quaternion startRotation;
 
-        /// <summary>Turns about the vertical, its size beating by <paramref name="pulse"/> (a part of it).</summary>
         public static void Spin(GameObject target, float degreesPerSecond, float pulse) =>
             Add(target, Kind.Spin, degreesPerSecond, pulse, 0f);
 
-        /// <summary>Floats up and down by <paramref name="height"/> m, rocking by <paramref name="wobbleDegrees"/>.</summary>
         public static void Bob(GameObject target, float height, float wobbleDegrees, float phase) =>
             Add(target, Kind.Bob, height, wobbleDegrees, phase);
 
-        /// <summary>A pivot going round, with everything under it (clockwise from above for a positive rate).</summary>
         public static void Orbit(GameObject target, float degreesPerSecond) =>
             Add(target, Kind.Orbit, degreesPerSecond, 0f, 0f);
 

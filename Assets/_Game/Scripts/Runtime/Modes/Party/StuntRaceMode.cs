@@ -8,15 +8,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// GTA-style stunt races (Fall Guys with cars): sky tracks with wall rides, loops, banked turns and spirals, jumps
-    /// over gaps and sweeping bars, a different map each round. Drive through every checkpoint (the ends of the
-    /// pieces) to the finish; fall off or press reset and you start again at your last checkpoint (on the flat road
-    /// before it, to get up to speed). First to the finish scores; the others then get a last stretch of time, and the
-    /// round ends when everyone is through or the time is up - with nobody through, the furthest along scores.
-    /// The host picks the map (<see cref="PickMapChoice"/>); only that track is up, built in code on every machine
-    /// (<see cref="StuntTrack"/>, and the themed tracks that extend it).
-    /// </summary>
+    /// <summary>Stunt races on sky tracks: drive every checkpoint to the finish, falling or resetting puts you back at your last one. The host picks the map (<see cref="PickMapChoice"/>), built in code on every machine.</summary>
     public class StuntRaceMode : GameMode
     {
         [SerializeField] Vector3 firstMapStart = new(1500f, 300f, -500f);
@@ -33,7 +25,7 @@ namespace CarParty.Modes
 
         static readonly string[] MapNames = { "Gökyüzü Pisti", "Aquapark Kaydırakları", "Saat Kulesi", "Rüzgâr Santrali", "Mini Bahçe" };
 
-        // The track up now, this round's (each map is built only in its turn: their backdrops are far wider than mapSpacing).
+        // this round's track only: backdrops are far wider than mapSpacing
         StuntTrack shownTrack;
         int lastMap = -1;
         readonly Dictionary<NetworkPlayer, int> reached = new();
@@ -42,7 +34,7 @@ namespace CarParty.Modes
 
         protected override int CodeMapCount => MapNames.Length;
 
-        /// <summary>This round's map (every machine alike, from the map choice).</summary>
+        /// <summary>This round's map, the same on every machine.</summary>
         int MapIndex => Mathf.Abs(MapChoice) % MapNames.Length;
 
         StuntTrack Track => shownTrack;
@@ -72,29 +64,22 @@ namespace CarParty.Modes
             shownTrack.Dispose();
             if (shownTrack.Root)
             {
-                // Off now, not at the frame's end: its sky gives the light back before the next map's takes it.
+                // off now so its sky gives the light back before the next map's takes it
                 shownTrack.Root.gameObject.SetActive(false);
                 Destroy(shownTrack.Root.gameObject);
             }
             shownTrack = null;
         }
 
-        // ================= Maps (every machine) =================
-
         StuntTrack BuildTrack(int index)
         {
             Vector3 start = firstMapStart + Vector3.right * (mapSpacing * index);
             switch (index)
             {
-                // 2. Aquapark: tube-slide wall rides, a funnel, a corkscrew and a slalom down three terraced pools.
                 case 1: return StuntAquaTrack.Build(start);
-                // 3. Saat Kulesi: a spiral round a clock tower, pendulum gates, turntables, a mainspring.
                 case 2: return StuntClockTrack.Build("StuntMap_Tower", start);
-                // 4. The wind farm: sea cliffs, turbines, jumps between cliff tops, a spiral round the giant turbine.
                 case 3: return StuntWindTrack.Build("StuntMap_Flight", start);
-                // 5. Mini Bahçe: the snake, longer, in a garden.
                 case 4: return StuntGardenTrack.Build(start);
-                // 1. The basics in the open sky: a hill, a banked turn, a wall ride, a jump, a loop.
                 default:
                     return new StuntTrack("StuntMap_Sky", start, Vector3.forward)
                         .Straight(55f).Hill(60f, 10f).Turn(90f, 35f, 35f).WallRide(70f, 80f, 1f).Straight(30f)
@@ -102,8 +87,6 @@ namespace CarParty.Modes
                         .Turn(-90f, 40f, 40f).Hill(60f, -10f).Straight(40f).Finish();
             }
         }
-
-        // ================= Round (host) =================
 
         /// <summary>Host, before a round: another map than last time (or the one asked for, to try it out).</summary>
         public override int PickMapChoice()
@@ -125,7 +108,6 @@ namespace CarParty.Modes
             for (int i = 0; i < all.Count; i++) if (all[i].Slot == slot) index = i;
             Vector3 forward = start.rotation * Vector3.forward;
             Vector3 right = start.rotation * Vector3.right;
-            // A grid: four abreast, rows behind each other, all on the first straight.
             Vector3 position = start.position + forward * (24f - (index / 4) * 7f) + right * ((index % 4 - 1.5f) * 2.8f);
             return new Pose(position, start.rotation);
         }
@@ -170,8 +152,7 @@ namespace CarParty.Modes
                 finished.Add(p);
                 p.SetBadge($"{finished.Count}.");
                 if (finished.Count == 1 && GameManager.Instance) GameManager.Instance.Celebrate(position);
-                // The point is decided: the rest get a last stretch to come in, not the whole clock (a bot hung on a
-                // loop would hold everyone for minutes).
+                // the rest get a last stretch, not the whole clock (a bot hung on a loop would hold everyone for minutes)
                 if (finished.Count == 1) TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
                 p.SetInWorld(false);
             }
@@ -193,14 +174,12 @@ namespace CarParty.Modes
             var track = Track;
             int done = Mathf.Clamp(reached.GetValueOrDefault(player), 0, Goal);
             var checkpoint = track.Checkpoints[done];
-            // The start grid for those still at the start, so they don't all land on one spot.
             if (done == 0)
             {
                 PlaceAtSpawn(player);
                 return;
             }
-            // Back along the road from it, as far as the road behind runs flat and unbroken (never back over a jump's
-            // gap or up a wall ride): a car set down at a standstill right before a kicker or a loop could never make it.
+            // back along flat unbroken road, never over a jump gap or up a wall ride: a standstill start there could never make it
             var line = track.Line;
             int index = checkpoint.lineIndex;
             int floor = Mathf.Max(0, track.Checkpoints[done - 1].lineIndex + 1);
@@ -219,8 +198,7 @@ namespace CarParty.Modes
             Vector3 right = rotation * Vector3.right;
             Vector3 origin = line[index] + Vector3.up * 0.6f;
 
-            // The first free spot in a grid there (the player's own lane first), so cars put back together don't land
-            // on one another: rows from the back of the free stretch up toward the checkpoint, as far as it reaches.
+            // first free grid spot, own lane first, rows from the back of the free stretch toward the checkpoint
             int own = Mathf.Abs(player.Slot) % 4;
             int rows = Mathf.Clamp(Mathf.FloorToInt(back / 5.5f) + 1, 1, 3);
             Vector3 spawnPos = origin + right * ((own - 1.5f) * 2.4f);
@@ -232,7 +210,6 @@ namespace CarParty.Modes
                 spawnPos = spot;
                 break;
             }
-            // A fresh tank too: whatever it fell with, it sets off again with its boost.
             player.Teleport(spawnPos, rotation, freshStart: true);
         }
 
@@ -243,10 +220,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>
-        /// Any machine: the cars in race order - checkpoints reached (replicated as <see cref="NetworkPlayer.ModeValue"/>),
-        /// then how far along the road to the next one.
-        /// </summary>
+        /// <summary>Cars in race order: checkpoints reached (<see cref="NetworkPlayer.ModeValue"/>), then distance to the next.</summary>
         List<NetworkPlayer> Standings(IEnumerable<NetworkPlayer> racers)
         {
             var list = racers.Where(p => p).Select(p => (player: p, along: Progress(p))).ToList();
@@ -292,14 +266,12 @@ namespace CarParty.Modes
             roundStarted = false;
             foreach (var p in finished) if (p) p.SetBadge(string.Empty);
             if (finished.Any(p => p)) return finished.Where(p => p).Take(1).ToList();
-            // Time up with nobody through: the furthest along scores (checkpoints, then the road to the next one) - a
-            // round that was raced has a winner. Nobody scores if nobody got past the first checkpoint.
+            // time up with nobody through: furthest along scores, nobody if none passed the first checkpoint
             var leader = Players != null ? Standings(Players.Where(p => p)).FirstOrDefault() : null;
             return leader && reached.GetValueOrDefault(leader) > 0 ? new List<NetworkPlayer> { leader } : new List<NetworkPlayer>();
         }
 
-        // The places behind the winner: the ones through in the order they came in, then the rest by how far they got
-        // (past no checkpoint: nowhere).
+        // places behind the winner: finishers in order, then the rest by how far they got
         public override float Placing(NetworkPlayer player)
         {
             int through = finished.IndexOf(player);
@@ -311,9 +283,8 @@ namespace CarParty.Modes
         }
 
         // Bots drive the centre line within their active checkpoint segment, flat out.
-        public override bool BotsMindTheEdge => false; // the gaps are jumped
+        public override bool BotsMindTheEdge => false;
 
-        // No map of the arena for bots: a course of ramps and gaps, driven gate to gate.
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -323,7 +294,7 @@ namespace CarParty.Modes
             var line = track.Line;
             int done = Mathf.Clamp(reached.GetValueOrDefault(bot), 0, Goal);
             int next = Mathf.Min(Goal, done + 1);
-            // From a little behind the checkpoint reached (a bot put back stands on the runway before it).
+            // from a little behind the checkpoint reached (a put-back bot stands on the runway)
             int startIndex = Mathf.Max(done > 0 ? track.Checkpoints[done - 1].lineIndex : 0, track.Checkpoints[done].lineIndex - Mathf.CeilToInt(36f / StuntTrack.SampleStep));
             int endIndex = Mathf.Min(line.Count - 1, track.Checkpoints[next].lineIndex + Mathf.CeilToInt(6f / StuntTrack.SampleStep));
 
@@ -345,12 +316,11 @@ namespace CarParty.Modes
                     nearest = i;
                 }
             }
-            // Looking further ahead the faster it goes (a few metres at speed only weaves it into the rails).
+            // look further ahead the faster it goes; a few metres at speed only weaves into the rails
             float pace = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
             var target = line[Mathf.Min(endIndex, nearest + Mathf.CeilToInt(Mathf.Clamp(pace * 0.8f, 9f, 28f) / StuntTrack.SampleStep))];
 
-            // Flat out, but braking in time for a tight banked bend ahead (it used to take every hairpin at full speed
-            // into the rails): the slowest the road ahead allows, given the room left to slow down for it.
+            // flat out, but brake in time for a tight banked bend (it used to take hairpins at full speed into the rails)
             const float MaxSpeed = 34f, Braking = 7f;
             float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
             float wanted = MaxSpeed, distance = 0f, clear = float.MaxValue;
@@ -363,13 +333,11 @@ namespace CarParty.Modes
                 wanted = Mathf.Min(wanted, Mathf.Sqrt(limit * limit + 2f * Braking * distance));
                 clear = Mathf.Min(clear, distance);
             }
-            // The boost (its tank waits after each use) for a long clear stretch, not a tap before every bend.
+            // boost for a long clear stretch, not before every bend
             return BotGoal.DriveTo(target, wanted, boost: wanted >= MaxSpeed - 0.5f && clear >= 50f).AvoidingCars();
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-01) =================
-        // The checkpoints reached are every car's ModeValue; a car through is out of the world with all of them, its
-        // place in its badge ("2."); the track is built on every machine. Nothing of the host's is read.
+        // every car's ModeValue is its checkpoints; a car through is out of the world, its place in its badge ("2."); nothing of the host's is read
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
@@ -383,7 +351,6 @@ namespace CarParty.Modes
         /// <summary>Any machine: through the finish (out of the world with every checkpoint reached).</summary>
         bool Through(NetworkPlayer p) => p && Goal > 0 && p.ModeValue >= Goal && !p.IsInWorld;
 
-        // The race order this frame: the ones through by their places, then those racing by how far along.
         List<NetworkPlayer> HudOrder()
         {
             if (hudOrderFrame == Time.frameCount) return hudOrder;
@@ -394,11 +361,11 @@ namespace CarParty.Modes
             return hudOrder;
         }
 
-        // A car through, the local car on to its next checkpoint or put back: once, as this machine sees it.
+        // a car through, or the local car on to its next checkpoint or put back, once per machine
         void ObserveHud()
         {
             if (!hud.Begin(this)) return;
-            // The first look at a round (joined late, too) only takes note: nothing "just" happened.
+            // first look at a round (late joins too) only takes note
             bool quiet = hud.FreshRound;
             if (quiet)
             {
@@ -474,7 +441,6 @@ namespace CarParty.Modes
                     into.Counters.Add(new HudCounter { Icon = HudIcon.Skull, Key = "hud.stunt.falls", Value = hudFalls, Team = -1 });
             }
             if (Time.time < hudSavedUntil) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.stunt.saved"));
-            // The first car is in: the clock is cut short for the rest (afterFirst).
             var gm = GameManager.Instance;
             if (gm && NetworkPlayer.All.Any(Through))
                 into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.race.closing", gm.RoundTimeRemaining));

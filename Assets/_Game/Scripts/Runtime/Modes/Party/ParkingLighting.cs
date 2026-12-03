@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.Modes
 {
-    /// <summary>Applies this additive map's daylight without leaking it into other modes.</summary>
+    /// <summary>Applies this additive map's daylight without leaking it into other modes</summary>
     public sealed class ParkingLighting : MonoBehaviour
     {
         public Material Skybox;
@@ -21,11 +21,9 @@ namespace CarParty.Modes
         readonly List<(Camera camera, CameraClearFlags flags)> cameras = new();
         void Start()
         {
-            // Additive loading does not rebuild the merged probe tetrahedra automatically.
-            // The merged lightProbes object can still be null until this call.
+            // additive loading does not rebuild the merged probes; lightProbes can be null until this call
             if (!Application.isPlaying) return;
-            // Read this additive scene's baked probes without changing the session's
-            // active scene (disconnect reloads that scene).
+            // read the baked probes without changing the active scene (disconnect reloads it)
             var activeScene = SceneManager.GetActiveScene();
             SceneManager.SetActiveScene(gameObject.scene);
             var parkingProbes = LightmapSettings.lightProbes;

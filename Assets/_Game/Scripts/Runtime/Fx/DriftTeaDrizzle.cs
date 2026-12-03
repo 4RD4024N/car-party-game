@@ -3,15 +3,12 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// The light drizzle of the drift map "Rize Çay Bahçeleri" (Map_Drift_Pass, built by DriftTeaBuilder): one particle
-    /// system kept over the camera, its streaks left behind in the world as it moves, so that it rains wherever the
-    /// camera goes without raining over the whole map. Visual only, on every machine by itself; stops raining when the
-    /// camera leaves the map.
+    /// The light drizzle of "Rize Çay Bahçeleri" (Map_Drift_Pass): one particle system kept over the camera, its streaks left in the world as it moves.
+    /// Visual only; stops when the camera leaves the map.
     /// </summary>
     [RequireComponent(typeof(ParticleSystem))]
     public class DriftTeaDrizzle : MonoBehaviour
     {
-        /// <summary>The map's name on screen (the drift mode's map names).</summary>
         public const string MapName = "Rize Çay Bahçeleri";
 
         [Tooltip("The camera this near the map's middle (m): it rains over it.")]
@@ -20,7 +17,6 @@ namespace CarParty.Fx
         [SerializeField] float above = 13f, ahead = 12f;
         ParticleSystem system;
 
-        /// <summary>Where the map's middle is (world), and how far from it it rains.</summary>
         public void Configure(Vector3 middle, float reach)
         {
             this.middle = middle;

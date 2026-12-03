@@ -9,18 +9,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Red light, green light with cars: a long walled road in the sky (a straight strip or another arena's own route, see
-    /// the .Arenas part), a giant traffic light over the finish and a watcher beyond it. On green everyone races for the finish; amber warns that red is coming; on red nobody may
-    /// move. A car still moving once red has properly started (a short grace for braking and for the network) is struck
-    /// by a beam and sent back to the start, and so is one creeping on slowly over one red. Now and then an amber turns
-    /// back to green (a fake-out). Hay bales on the way make you steer. The first car over the finish scores;
-    /// the others get a little longer to come in, and if nobody makes it the one furthest along wins.
-    /// <para>
-    /// The light is the host's (<see cref="PartyModeNet.SetPhase"/>); whether a car moved is judged on the host from
-    /// the speed it sees (the owner's own for its cars, the replicated motion for the others).
-    /// </para>
-    /// </summary>
+    /// <summary>Red light, green light with cars: walled road in the sky (strip or another arena's route), giant traffic light and a watcher at the finish. Cars moving on red are struck and sent to the start; first over the finish scores. The light is the host's (PartyModeNet.SetPhase); movement is judged on the host from the speed it sees</summary>
     public partial class RedLightMode : GameMode
     {
         [Header("Strip")]
@@ -47,7 +36,7 @@ namespace CarParty.Modes
 
         public const int Idle = 0, Green = 1, Amber = 2, Red = 3;
 
-        /// <summary>The phase's pick on a green that came straight after an amber (the watcher only pretended).</summary>
+        /// <summary>The phase's pick on a green right after an amber (the watcher only pretended)</summary>
         const int FakeOut = 1;
 
         static readonly Color Asphalt = new(0.2f, 0.2f, 0.23f);
@@ -60,29 +49,26 @@ namespace CarParty.Modes
         static readonly Color RedLamp = new(1f, 0.18f, 0.12f);
 
         float HalfWidth => lanes * laneWidth * 0.5f;
-        // The last yellow quarter line each car has passed (0: none yet): where it is put back when caught.
+        // last yellow quarter line each car passed (0: none): where it returns when caught
         readonly Dictionary<NetworkPlayer, int> reachedQuarter = new();
         float HalfLength => length * 0.5f;
 
-        // Host
         readonly List<NetworkPlayer> finished = new();
         readonly Dictionary<NetworkPlayer, float> movingFor = new();
         readonly Dictionary<NetworkPlayer, float> stalledUntil = new();
         readonly Dictionary<NetworkPlayer, int> caughtCount = new();
-        // Where each car stood when the watcher started looking this red: rolling far from it is moving, however slowly.
+        // where each car stood when the watcher began this red: rolling far from it is moving, however slowly
         readonly Dictionary<NetworkPlayer, Vector3> redAnchor = new();
         float phaseEndsAt, phaseStartedAt;
         int phase;
         bool playing, lastAmberFaked;
 
-        // Every machine
         Transform root, head;
         Material[] lamps;
         Material railMaterial, eyeMaterial;
         int shownPhase = -1;
         float headYaw;
 
-        /// <summary>A point just past the finish line, in the middle.</summary>
         public Vector3 FinishPoint => Arena switch
         {
             TulipArena => TulipFinishPoint,
@@ -93,7 +79,6 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.redlight.name");
 
-        // A sunny playground: warm, a touch more colour.
         public override ScreenGrade Grade => Arena switch
         {
             SiteArena => SiteDeckGrade,
@@ -103,7 +88,7 @@ namespace CarParty.Modes
         public override string Instructions =>
             Loc.T("mode.redlight.rules");
 
-        // Who got over the line, and how far up the strip everyone stood at the end (ModeValue: 0..100 %, see Tick).
+        // who crossed the line, and how far up the strip everyone was at the end (ModeValue 0..100 %)
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in finished)
@@ -136,7 +121,6 @@ namespace CarParty.Modes
             shownPhase = -1;
         }
 
-        // ================= The strip (every machine) =================
 
         float LaneX(int lane) => (lane + 0.5f) * laneWidth - HalfWidth;
 
@@ -154,12 +138,10 @@ namespace CarParty.Modes
                 for (int row = 0; row < 2; row++)
                     marks.Add((k + row) % 2 == 0 ? Color.white : Color.black,
                         center + new Vector3((k + 0.5f) * laneWidth * 0.5f - HalfWidth, 0.03f, HalfLength + (row + 0.5f) * 1.25f), laneWidth * 0.5f, 1.25f);
-            // A painted mark every quarter of the way.
             for (int q = 1; q < 4; q++)
                 marks.Add(new Color(0.95f, 0.8f, 0.2f), center + new Vector3(0f, 0.025f, -HalfLength + q * length / 4f), HalfWidth * 2f, 0.4f);
             marks.Build(root);
 
-            // Walls the whole way, a light rail on each that shows the light from anywhere on the strip.
             railMaterial = ArenaKit.Fade(GreenLamp);
             foreach (float s in new[] { -1f, 1f })
             {
@@ -170,7 +152,6 @@ namespace CarParty.Modes
             ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), Wall, "RedLightWall");
             ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), Wall, "RedLightWall");
 
-            // Hay bales on the way: the same on every machine.
             var random = new System.Random(5309);
             for (int i = 0; i < 22; i++)
             {
@@ -180,12 +161,11 @@ namespace CarParty.Modes
                 bale.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
             }
 
-            // The light over the finish: a gantry, a housing facing the cars, three lamps.
             float gz = HalfLength + 2f;
             foreach (float s in new[] { -1f, 1f })
                 ArenaKit.Box(root, "GantryPost", center + new Vector3(s * (HalfWidth + 1.5f), 6f, gz), new Vector3(1.2f, 12f, 1.2f), Housing, art: "RedLightGantryPost");
             ArenaKit.LongBox(root, "Gantry", center + new Vector3(0f, 12.5f, gz), new Vector3(HalfWidth * 2f + 5f, 1.2f, 1.2f), Housing, "RedLightGantry");
-            // Turned round: its front (the model's +Z) toward the cars coming up the strip.
+            // turned round: its front (model +Z) faces the cars coming up the strip
             ArenaKit.Box(root, "LightHousing", center + new Vector3(0f, 19f, gz), new Vector3(5f, 13f, 2f), Housing, Quaternion.Euler(0f, 180f, 0f),
                 collider: false, art: "RedLightHousing");
             lamps = new Material[3];
@@ -204,11 +184,10 @@ namespace CarParty.Modes
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // The watcher beyond the finish: it turns its back on green and looks down the strip on red.
             Vector3 foot = center + new Vector3(0f, 0f, HalfLength + 70f);
             ArenaKit.Box(root, "WatcherStand", foot + Vector3.up * 1f, new Vector3(16f, 2f, 16f), Housing, art: "RedLightStand");
             var body = ArenaKit.Cylinder(root, "WatcherBody", foot + Vector3.up * 10f, 7f, 16f, new Color(0.95f, 0.55f, 0.15f), art: "RedLightWatcherBody");
-            body.transform.rotation = Quaternion.Euler(0f, 180f, 0f); // its front (the model's +Z) down the strip, to the cars
+            body.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             if (!ArenaKit.HasModel("RedLightWatcherBody"))
                 ArenaKit.Cylinder(root, "WatcherCollar", foot + Vector3.up * 17.6f, 8f, 1f, new Color(0.98f, 0.85f, 0.25f));
             head = new GameObject("WatcherHead").transform;
@@ -219,7 +198,7 @@ namespace CarParty.Modes
             skull.transform.SetParent(head, false);
             skull.transform.localScale = Vector3.one * 8f;
             skull.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.98f, 0.86f, 0.74f));
-            // The modelled head (face and hair, its face down the head's -Z) where there is one; the eyes stay the game's.
+            // modelled head where there is one (face down -Z); the eyes stay the game's
             bool headModelled = ArenaKit.Dress(skull, "RedLightWatcherHead");
             var hair = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             DestroyImmediate(hair.GetComponent<Collider>());
@@ -234,7 +213,6 @@ namespace CarParty.Modes
                 var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 DestroyImmediate(eye.GetComponent<Collider>());
                 eye.transform.SetParent(head, false);
-                // The face looks down -Z (at the cars) when the head is turned round to them.
                 eye.transform.localPosition = new Vector3(s * 1.6f, 0.3f, -3.7f);
                 eye.transform.localScale = new Vector3(1.4f, 1.6f, 0.6f);
                 eye.GetComponent<Renderer>().sharedMaterial = eyeMaterial;
@@ -244,7 +222,6 @@ namespace CarParty.Modes
             Checkpoints();
         }
 
-        // Every machine: the lamps, the rails and the watcher follow the host's light; a sound as it changes.
         void Update()
         {
             if (!root) return;
@@ -267,7 +244,6 @@ namespace CarParty.Modes
                 ArenaKit.SetColor(railMaterial, now == Red ? RedLamp : now == Amber ? AmberLamp : GreenLamp);
                 ArenaKit.SetColor(eyeMaterial, new Color(RedLamp.r, RedLamp.g, RedLamp.b, now == Red ? 1f : 0.15f));
             }
-            // Its back to the cars on green, its face on amber (turning) and red.
             float wantYaw = now is Amber or Red ? 0f : 180f;
             headYaw = Mathf.MoveTowards(headYaw, wantYaw, (now == Amber ? 220f : 360f) * Time.deltaTime);
             if (head) head.rotation = Quaternion.Euler(0f, headYaw, 0f);
@@ -275,7 +251,6 @@ namespace CarParty.Modes
 
         static Color Lamp(Color color, bool on) => on ? color : new Color(color.r * 0.25f, color.g * 0.25f, color.b * 0.25f, 0.9f);
 
-        // ================= Round (host) =================
 
         public override Pose GetSpawnPose(int slot)
         {
@@ -305,7 +280,7 @@ namespace CarParty.Modes
         public override void OnPlayingStarted()
         {
             playing = true;
-            SetLight(Green, Random.Range(greenSeconds.y * 0.8f, greenSeconds.y * 1.2f)); // a good long first run
+            SetLight(Green, Random.Range(greenSeconds.y * 0.8f, greenSeconds.y * 1.2f));
         }
 
         void SetLight(int value, float seconds, int picked = 0)
@@ -327,8 +302,7 @@ namespace CarParty.Modes
                 if (phase == Green) SetLight(Amber, amberSeconds);
                 else if (phase == Amber)
                 {
-                    // Now and then the watcher only pretends: the amber goes back to green. Amber itself is never judged,
-                    // so braking for it costs a little time and nothing more; whoever keeps the gas down gambles.
+                    // now and then the amber goes back to green; amber itself is never judged, so braking costs little
                     lastAmberFaked = !lastAmberFaked && Random.value < fakeOutChance;
                     if (lastAmberFaked) SetLight(Green, Random.Range(greenSeconds.x, greenSeconds.y), FakeOut);
                     else SetLight(Red, Random.Range(redSeconds.x, redSeconds.y));
@@ -347,7 +321,7 @@ namespace CarParty.Modes
                 }
                 if (p.TeleportPending || finished.Contains(p))
                 {
-                    redAnchor.Remove(p); // measured afresh from where it lands
+                    redAnchor.Remove(p);
                     continue;
                 }
                 if (OffRoute(p.transform.position))
@@ -377,8 +351,7 @@ namespace CarParty.Modes
                 float moving = movingFor.GetValueOrDefault(p);
                 moving = velocity.magnitude > stillSpeed ? moving + deltaTime : Mathf.Max(0f, moving - deltaTime * 2f);
                 movingFor[p] = moving;
-                // Creeping under the speed limit still adds up: a few metres over one red is moving. A little settling
-                // (the last of the braking, the network's smoothing) stays well inside the allowance.
+                // creeping under the speed limit still adds up: a few metres over one red is moving
                 Vector3 position = p.transform.position;
                 if (!redAnchor.TryGetValue(p, out Vector3 anchor)) redAnchor[p] = anchor = position;
                 Vector3 crept = position - anchor;
@@ -387,8 +360,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Caught moving on red (a beam strikes the car) or off the strip: back to the last checkpoint it passed (the
-        // yellow quarter lines; the start before the first), held there a moment.
+        // caught on red or off the strip: back to the last checkpoint passed (start before the first), held a moment
         void SendBack(NetworkPlayer p, bool caught)
         {
             var net = PartyModeNet.Instance;
@@ -427,16 +399,12 @@ namespace CarParty.Modes
             return best > 0 ? all.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
 
-        // The places behind the winner: the ones in, in the order they came in, then the rest by how far down the lane.
         public override float Placing(NetworkPlayer player)
         {
             int through = finished.IndexOf(player);
             return through >= 0 ? 1000f - through : player ? player.ModeValue : 0f;
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-01) =================
-        // How far along the route each car is, as a share, is its ModeValue (100: over the line); the light is the
-        // PartyModeNet's phase; a car caught is held by the host, which every machine sees as its input going off.
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
@@ -446,10 +414,7 @@ namespace CarParty.Modes
 
         public override HudArchetype HudLayout => HudArchetype.Race;
 
-        /// <summary>
-        /// Any machine: the light as the HUD shows it (its copy of the lamp up top, the screen's edge in its colour):
-        /// <see cref="Green"/>, <see cref="Amber"/>, <see cref="Red"/>, or <see cref="Idle"/> outside a round.
-        /// </summary>
+        /// <summary>Any machine: the light as the HUD shows it: Green, Amber, Red, or Idle outside a round</summary>
         public int HudLight
         {
             get
@@ -483,7 +448,6 @@ namespace CarParty.Modes
             }
             var local = NetworkPlayer.Local;
             var net = PartyModeNet.Instance;
-            // The watcher only pretended: an amber gone back to green.
             int phase = net ? net.Phase : Idle;
             if (!quiet && hudLastPhase == Amber && phase == Green && net.Pick == FakeOut && local && !Over(local))
                 HudEvents.Raise(HudEvent.Center(new HudText("hud.redlight.fakeout"), new HudText("hud.redlight.fakeout.sub")));
@@ -505,7 +469,6 @@ namespace CarParty.Modes
                     anyOver = true;
                 }
                 if (!hud.Stalled(p) || quiet || !p.IsInWorld) continue;
-                // Caught moving on red (or off the route): back to its last checkpoint, held a moment (caughtStall).
                 HudEvents.Raise(HudEvent.Feed(HudIcon.TrafficLight, p));
                 if (p != local) continue;
                 hudStalledAt = Time.time;
@@ -573,7 +536,6 @@ namespace CarParty.Modes
             into.Trend = hud.Trend(rank);
         }
 
-        // Held after being caught: the stop as a slot running down (the same seconds on every machine).
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             if (!local || local.InputEnabled || hudStalledAt < 0f) return;
@@ -584,8 +546,6 @@ namespace CarParty.Modes
             into.Add(slot);
         }
 
-        // The light itself is the lamp up top and the screen's edge (RaceHud); the middle has the moment that matters:
-        // red, with the seconds it lasts, and amber's warning. Nothing once over the line.
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             var net = PartyModeNet.Instance;
@@ -598,16 +558,13 @@ namespace CarParty.Modes
             };
         }
 
-        // ================= Bots (host) =================
 
         readonly Dictionary<NetworkPlayer, float> botReaction = new();
         readonly HashSet<NetworkPlayer> botStopping = new();
         int botReactionPhase = -1;
         float botReactionAt;
 
-        // Bots: race up their lane on green (the bolder ones faster), and stop on amber - after a reaction time that is
-        // longer for the reckless ones, or sooner where they would not stop in time - and the reckless ones now and then
-        // are still rolling when red comes.
+        // bots: race up their lane on green (bolder ones faster), stop on amber after a reaction time; the reckless sometimes still roll when red comes
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || finished.Contains(bot)) return BotGoal.None;
@@ -622,17 +579,15 @@ namespace CarParty.Modes
             if (!botReaction.TryGetValue(bot, out float reaction))
                 botReaction[bot] = reaction = (Random.Range(0.1f, 0.25f) + boldness * Random.Range(0.15f, 0.6f)) * BotDriver.ReactionScale;
             Vector3 position = bot.transform.position;
-            // On amber it keeps going only while it could still stop before the watcher looks: the careful ones keep a
-            // margin, the reckless ones cut it too fine (and now and then are caught).
+            // on amber it keeps going only while it could still stop before the watcher looks; reckless ones cut it fine
             float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
             float untilWatched = phaseEndsAt - Time.time + grace;
             bool canStillStop = untilWatched > speed / 8f * Mathf.Lerp(1.4f, 0.8f, boldness);
             bool go = phase == Green || (phase == Amber && !botStopping.Contains(bot) && Time.time - botReactionAt < reaction && canStillStop);
-            if (phase == Amber && !go) botStopping.Add(bot); // once braking, it stays braked for this amber
+            if (phase == Amber && !go) botStopping.Add(bot);
             if (!go) return BotGoal.DriveTo(position + bot.transform.forward * 0.5f, 0f);
             if (Arena == TulipArena) return TulipBotDrive(position, boldness, reaction);
-            // Flat out early in the green (amber can't come yet); after that only as fast as it can still stop from
-            // in the amber's time (the bold ones chance it a good deal faster).
+            // flat out early in green; after that only as fast as it can still stop in the amber's time
             bool early = phase == Green && Time.time - botReactionAt < greenSeconds.x - 0.6f;
             float stoppable = 8f * Mathf.Max(0.5f, amberSeconds + grace - reaction) * Mathf.Lerp(1.1f, 1.6f, boldness);
             float pace = Mathf.Lerp(15f, 27f, boldness);

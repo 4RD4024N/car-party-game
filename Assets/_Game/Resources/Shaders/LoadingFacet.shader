@@ -1,5 +1,4 @@
-// The loading screen's cars (LoadingCarPortraits): each face lit flat by a fixed light, whatever the scene's lights and
-// fog are, so any model comes out low-poly. No keywords: a single variant.
+// loading screen cars: flat faces lit by a fixed light, ignoring scene lights and fog; single variant
 Shader "CarParty/Loading Facet"
 {
     Properties
@@ -13,7 +12,7 @@ Shader "CarParty/Loading Facet"
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
-            Cull Off // a model's odd flipped face still shows
+            Cull Off // flipped faces still show
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -36,7 +35,6 @@ Shader "CarParty/Loading Facet"
             }
             half4 Frag(V v) : SV_Target
             {
-                // The face's own normal, from how the position changes across it: one per triangle, so flat faces.
                 float3 n = normalize(cross(ddy(v.positionWS), ddx(v.positionWS)));
                 if (dot(n, -GetViewForwardDir()) < 0.0) n = -n;
                 float lit = saturate(dot(n, normalize(float3(0.35, 0.85, 0.4))));

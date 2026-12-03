@@ -1,11 +1,6 @@
-// The game's flat colours with a material on them: asphalt, grass, brick, painted metal... (Art/Surfaces, built into
-// texture arrays by SurfaceSetup). Projected in metres from the three axes (triplanar) - the models' UVs only point at
-// a palette cell, so they cannot carry a texture. Which surface: the palette cell's (_SurfaceIds, for the shared palette
-// material) or the material's own (_SurfaceIndex, for a colour the code builds an arena with). A surface is drawn as
-// its own colour (use 0) or as a grey detail times the flat colour (use 1: the paint stays the paint).
-// On top of that, for every colour (textured or not): its finish - matte, gloss, metal, chrome, glass, rubber, satin -
-// from the palette cell (_SurfaceIds' blue) or the material (_Finish), and a shared weathering layer in metres: a slow
-// tone drift, dust settling on what faces up, streaks running down walls (_Weathering 0 turns it off).
+// Triplanar surface textures (built into arrays by SurfaceSetup) over the flat palette colours, in metres,
+// since the models' UVs only point at a palette cell. Surface comes from _SurfaceIds or _SurfaceIndex.
+// Every colour also gets a finish (_SurfaceIds blue or _Finish) and weathering (_Weathering 0 = off).
 Shader "CarParty/Surface Triplanar"
 {
     Properties
@@ -56,7 +51,6 @@ Shader "CarParty/Surface Triplanar"
 
         struct SurfaceResult { half3 albedo; half metallic; half smoothness; float3 normalWS; };
 
-        // A smooth value noise (0 .. 1) on a plane: which variant of a surface a spot shows, and its slow shade.
         float SurfaceHash(float2 p)
         {
             float3 q = frac(p.xyx * .1031);
@@ -71,13 +65,10 @@ Shader "CarParty/Surface Triplanar"
                         lerp(SurfaceHash(i + float2(0, 1)), SurfaceHash(i + float2(1, 1)), u.x), u.y);
         }
 
-        // One read of the maps at uv: colour (its own, or the detail times the flat colour), metallic/smoothness, and
-        // the relief (x along u, y along v). The gradients are the unshifted uv's, so a variant's offset never jumps the
-        // mip level (no seam where two variants meet).
+        // gradients are the unshifted uv's so a variant's offset never jumps the mip level (no seam)
         void TapAt(float2 uv, float2 dx, float2 dy, float index, bool asDetail, half3 flat, out half3 color, out half4 m, out half2 n)
         {
-            // The maps were made calm (a detail of ±6%): drawn stronger here, around their own average so the flat
-            // colour (or the surface's own colour) stays what it was.
+            // maps are calm (detail of ±6%): boosted around their average so the base colour holds
             if (asDetail)
             {
                 half d = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceDetail, sampler_SurfaceAlbedo, uv, index, dx, dy).r;
@@ -93,9 +84,7 @@ Shader "CarParty/Surface Triplanar"
             n = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceNormal, sampler_SurfaceAlbedo, uv, index, dx, dy).rg * 2 - 1;
         }
 
-        // One projection's taps, the tiling broken up: every few tiles the spot shows the surface shifted another way,
-        // two of those shifts blended softly where they meet, so the same crack or stain never lines up tile after tile
-        // (Quilez's "texture repetition"). Not on a surface with a pattern to keep in line (bricks, planks: vary off).
+        // breaks up tiling with shifted variants blended softly (Quilez's "texture repetition"); off for bricks, planks
         void Tap(float2 uv, float2 dx, float2 dy, float index, bool asDetail, bool vary, half3 flat, out half3 color, out half2 ms, out half3 tn)
         {
             float blend = 0;
@@ -114,7 +103,7 @@ Shader "CarParty/Surface Triplanar"
             {
                 half3 colorB; half4 mB; half2 nB;
                 TapAt(uv + offB, dx, dy, index, asDetail, flat, colorB, mB, nB);
-                // The seam follows the pictures a little (the darker one wins at the edge), not a soft straight wipe.
+                // darker one wins at the edge, not a straight wipe
                 float t = smoothstep(.2, .8, blend - .1 * dot(color - colorB, half3(1, 1, 1)));
                 color = lerp(color, colorB, t);
                 m = lerp(m, mB, t);
@@ -125,7 +114,7 @@ Shader "CarParty/Surface Triplanar"
             tn = half3(n, sqrt(saturate(1 - dot(n, n))));
         }
 
-        // A finish's metallic (x) and smoothness (y): 1 gloss paint, 2 metal, 3 chrome, 4 glass, 5 rubber, 6 satin.
+        // metallic (x), smoothness (y): 1 gloss, 2 metal, 3 chrome, 4 glass, 5 rubber, 6 satin
         float2 FinishOf(float finish)
         {
             if (finish < 1.5) return float2(0, .68);
@@ -136,14 +125,12 @@ Shader "CarParty/Surface Triplanar"
             return float2(0, .45);
         }
 
-        // What every colour gets, textured or not: its finish, then the weathering - all in metres, in the world (or
-        // along the object's axes for a moving one), so neighbouring pieces carry on without a seam.
+        // world space (object axes for moving things) so neighbouring pieces carry on without a seam
         void FinishAndWeather(inout SurfaceResult r, float finish, float3 positionWS, float3 normalWS)
         {
             if (finish > .5)
             {
                 float2 f = FinishOf(finish);
-                // The surface's own variation (scuffs in its mask) kept a little on top of the finish.
                 r.smoothness = saturate(f.y + (r.smoothness - _Smoothness) * .35);
                 r.metallic = lerp(r.metallic, f.x, .9);
             }
@@ -156,17 +143,15 @@ Shader "CarParty/Surface Triplanar"
                 p = float3(dot(d, ax), dot(d, ay), dot(d, az));
                 n = float3(dot(normalWS, ax), dot(normalWS, ay), dot(normalWS, az));
             }
-            // Glass and chrome stay clean; rubber and metal take it half.
+            // glass and chrome stay clean, rubber and metal take it half
             float k = _Weathering * (finish > 2.5 && finish < 4.5 ? .25 : (finish > 1.5 && finish < 5.5 ? .6 : 1));
-            // A slow drift of tone over a few metres and a finer one over less: no face is one even colour.
             float2 slant = float2(p.x + p.y * .31, p.z - p.y * .47);
             float tone = SurfaceNoise(slant * .29) * .62 + SurfaceNoise(slant * 1.37 + 9.1) * .38;
             half shade = 1 + (tone - .5) * .16 * k;
-            // Dust and grime settled on what faces up, in patches.
             float up = saturate(n.y * 1.4 - .3);
             float dust = smoothstep(.5, .86, SurfaceNoise(p.xz * .17 + 31.7) * .7 + SurfaceNoise(p.xz * .93) * .3);
             shade *= 1 - dust * up * .13 * k;
-            // Streaks down the walls: a noise long in the height, short along the wall, darker toward their foot.
+            // streaks: noise long in height, short along the wall
             float side = saturate(1 - abs(n.y) * 1.6);
             float along = p.x * n.z - p.z * n.x;
             float streak = smoothstep(.58, .92, SurfaceNoise(float2(along * 1.9, p.y * .09 + along * .05)));
@@ -194,10 +179,8 @@ Shader "CarParty/Surface Triplanar"
             if (index < 0 || _SurfaceStrength <= 0) return r;
             float4 set = LOAD_TEXTURE2D(_SurfaceParams, int2((int)index, 0));
             float scale = set.r;
-            bool vary = set.g > .5 && _TileBreak > .5; // the surface's pattern may shift (not bricks or planks)
+            bool vary = set.g > .5 && _TileBreak > .5;
 
-            // In the world (still things: a floor of many pieces meets without a seam), or along the object's own axes
-            // (moving things: the surface goes with them).
             float3 ax = float3(1,0,0), ay = float3(0,1,0), az = float3(0,0,1);
             float3 p = positionWS, n = normalWS;
             if (_SurfaceObjectSpace > .5)
@@ -214,8 +197,7 @@ Shader "CarParty/Surface Triplanar"
             w /= max(w.x + w.y + w.z, 1e-5);
             float3 s = float3(n.x < 0 ? -1 : 1, n.y < 0 ? -1 : 1, n.z < 0 ? -1 : 1);
 
-            // Walls read upright (v up, the bricks' rows level), mirrored on the far side so they never read backwards.
-            // The three projections' coordinates and their gradients first, out of any branch.
+            // walls upright, mirrored on the far side; gradients computed outside any branch
             float2 uvX = float2(p.z * s.x, p.y), uvY = float2(p.x * s.y, p.z), uvZ = float2(-p.x * s.z, p.y);
             float2 dxX = ddx(uvX), dyX = ddy(uvX), dxY = ddx(uvY), dyY = ddy(uvY), dxZ = ddx(uvZ), dyZ = ddy(uvZ);
             half3 color = 0, tnSum = 0; half2 ms = 0;
@@ -238,8 +220,7 @@ Shader "CarParty/Surface Triplanar"
                 color += c * w.z; ms += m * w.z;
                 tnSum += half3(-t.x * s.z, t.y, t.z * s.z) * w.z;
             }
-            // A slow shade over many tiles (a slanted plane, so walls and floors both get it): a big floor is never
-            // one even tone repeated.
+            // slanted plane so walls and floors both get a slow shade
             float macro = SurfaceNoise(float2(p.x + p.y * .37, p.z - p.y * .53) * .11);
             color *= 1 + (macro - .5) * 2 * _MacroShade;
             float3 frameNormal = normalize((float3)tnSum + n * 1e-4);
@@ -288,7 +269,6 @@ Shader "CarParty/Surface Triplanar"
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
-            // Decals (DBuffer: car scuffs, painted marks) land on this surface too.
             #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
             #pragma multi_compile_instancing
@@ -411,5 +391,5 @@ Shader "CarParty/Surface Triplanar"
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
         UsePass "Universal Render Pipeline/Lit/DepthOnly"
     }
-    // No Fallback: with the UsePass passes above, Unity 6 then drops the whole subshader (all flat).
+    // no Fallback: with UsePass above, Unity 6 would drop the whole subshader
 }

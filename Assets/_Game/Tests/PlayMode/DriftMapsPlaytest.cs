@@ -18,11 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The drift mode on each of its land maps (the pass, the canyon), played by four bots for half a minute: the round
-    /// starts, the cars stay on the course, and stills of it go to Recordings/DriftMaps (or DRIFT_OUT), with what the
-    /// log complained about in errors.txt. Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Four bots drift each land map for 30 s; stills go to Recordings/DriftMaps (or DRIFT_OUT), log errors to errors.txt. Explicit only.</summary>
     [Explicit, Category("Playtest")]
     public class DriftMapsPlaytest
     {
@@ -97,8 +93,7 @@ namespace CarParty.Tests
             if (problems.Count < 200 && !problems.Contains(line)) problems.Add(line);
         }
 
-        // The map's moving things and its off-road dressing, each seen up close by a camera of its own, twice a little
-        // apart so the motion shows.
+        // moving things and off-road dressing, shot twice a little apart to show motion
         static IEnumerator Scenery(DriftCourse course)
         {
             bool pass = course == DriftCourses.Pass;
@@ -140,8 +135,7 @@ namespace CarParty.Tests
             Object.Destroy(go);
         }
 
-        // The cost of drawing the map from a few views (the chase camera at the start and at a bend, over the paddock,
-        // high over it all): each drawn 20 times, waited for every time (a pixel read back), the mean in ms.
+        // mean ms of 20 draws per view, each waited on with a pixel readback
         static IEnumerator Perf(DriftCourse course, List<Vector3> line, Vector3 origin)
         {
             var go = new GameObject("Perf camera");
@@ -169,8 +163,7 @@ namespace CarParty.Tests
                 ("far", P(start + 2 * n / 3 - 8) + Vector3.up * 3f, P(start + 2 * n / 3 + 6) + Vector3.up),
                 ("air", origin + new Vector3(-260f, 260f, -420f), origin),
             };
-            // Every view drawn until the editor has no shaders left to compile (new variants compile in the background
-            // and would be counted otherwise), a minute at most.
+            // wait out background shader compiles or they get counted, a minute at most
             float until = Time.realtimeSinceStartup + 60f;
             int quiet = 0;
             while (quiet < 30 && Time.realtimeSinceStartup < until)
@@ -183,7 +176,7 @@ namespace CarParty.Tests
                 quiet = UnityEditor.ShaderUtil.anythingCompiling ? 0 : quiet + 1;
                 yield return null;
             }
-            // Diagnosis (DRIFT_PERF_DIAG=1): the same views without the terrain's trees, then without shadows.
+            // DRIFT_PERF_DIAG=1: same views without trees, then without shadows
             foreach (var terrain in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None)) terrain.drawTreesAndFoliage = false;
             for (int k = 0; k < 10; k++) { foreach (var v in views) { go.transform.SetPositionAndRotation(v.from, Quaternion.LookRotation(v.at - v.from)); cam.Render(); } yield return null; }
             foreach (var terrain in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None)) terrain.drawTreesAndFoliage = true;
@@ -214,7 +207,6 @@ namespace CarParty.Tests
             Object.Destroy(go);
         }
 
-        // A renderer of one of the placed models (spectators, stands, tents...): anything under a prefab instance.
         static bool PrefabUtilityIsModel(Renderer r) => UnityEditor.PrefabUtility.IsPartOfPrefabInstance(r.gameObject);
 
         static void Measure(DriftCourse course, Camera cam, RenderTexture rt, Texture2D pixel, (string name, Vector3 from, Vector3 at)[] views, string tag)
@@ -264,7 +256,6 @@ namespace CarParty.Tests
             Object.Destroy(tex);
         }
 
-        // This machine's player driven by a bot too.
         static void MakeLocalABot()
         {
             var local = NetworkPlayer.Local;

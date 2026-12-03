@@ -16,11 +16,8 @@ using Debug = UnityEngine.Debug;
 namespace CarParty.Dev
 {
     /// <summary>
-    /// Development builds only (turn off with <c>-noperflog</c>): records the main-thread time of every profiler
-    /// marker — engine systems and each script's Update/FixedUpdate/LateUpdate — and writes a report every
-    /// <see cref="WindowSeconds"/> to <c>persistentDataPath/PerfLogs</c> (next to Player.log). Frames much slower than
-    /// the recent average are written right away with the markers that cost the most in that frame.
-    /// Times are inclusive: a marker's time contains its children's (PlayerLoop contains everything).
+    /// Development builds only (<c>-noperflog</c> turns it off): records main-thread time of every profiler marker and writes a report every
+    /// <see cref="WindowSeconds"/> to persistentDataPath/PerfLogs; much slower frames are written at once with their costliest markers. Times are inclusive.
     /// </summary>
     public class PerfLog : MonoBehaviour
     {
@@ -90,7 +87,6 @@ namespace CarParty.Dev
             UnityEngine.Profiling.Profiler.enabled = true;
             AddNewMarkers();
 
-            // Recorders are read once a frame, first thing in the player loop.
             var loop = PlayerLoop.GetCurrentPlayerLoop();
             var first = loop.subSystemList[0];
             var systems = new List<PlayerLoopSystem>(first.subSystemList ?? Array.Empty<PlayerLoopSystem>());
@@ -146,7 +142,7 @@ namespace CarParty.Dev
             {
                 var m = markers[i];
                 if (m.recorder.Count == 0) continue;
-                long v = m.recorder.LastValue; // a sample per frame, 0 when the marker didn't run
+                long v = m.recorder.LastValue;
                 if (v > BrokenNs)
                 {
                     m.recorder.Dispose();

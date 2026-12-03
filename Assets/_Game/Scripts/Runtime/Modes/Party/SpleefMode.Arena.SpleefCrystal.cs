@@ -6,30 +6,19 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The collapsing floor's "Kristal Mağara": two floors stacked in an amethyst cave. Fall through the upper floor and
-    /// the lower one (smaller, 9 m down, off to one side) catches you; only falling off that is out. The lower floor
-    /// crumbles twice as fast and closes its rings twice as often.
-    /// <para>
-    /// The cells of both floors are one replicated list: the upper floor is 0 .. <c>CellCount</c> - 1 as in every arena,
-    /// the lower floor follows it up to <see cref="TotalCells"/> - 1. Launchers, the upper rings and the spawns only ever
-    /// look at the upper floor, so they are as they are elsewhere. Which floor a car counts on goes by its height
-    /// (<see cref="CrystalFloorSwitch"/>), a car in the air between the two still counts on the upper one.
-    /// </para>
-    /// </summary>
+    /// <summary>Kristal Mağara: two stacked floors in a cave; the lower one (9 m down, offset) catches falls and crumbles and closes rings twice as fast. One replicated cell list, upper floor first</summary>
     public partial class SpleefMode
     {
-        /// <summary>This arena's place in <c>ArenaNames</c>.</summary>
         const int SpleefCrystalArena = 0;
-        const float CrystalLowerDepth = 9f;      // the lower floor's top, under the upper floor's
-        const float CrystalFloorSwitch = 6.5f;   // below this (under the upper floor's top) a car is at the lower floor
-        const float CrystalLowerRate = 2f;       // how much faster everything goes down there
+        const float CrystalLowerDepth = 9f;
+        const float CrystalFloorSwitch = 6.5f;  // below this a car is on the lower floor
+        const float CrystalLowerRate = 2f;
         const int CrystalLowerSafeSide = 3;
-        const float CrystalRiverDepth = 37f;     // kill plane (9 + 8 m) and 20 m more
+        const float CrystalRiverDepth = 37f;  // kill plane (9 + 8 m) and 20 m more
         const float CrystalCaveWidthPerHalf = 4.4f;
         const float CrystalCaveHeight = 90f;
-        const float CrystalCaveCentre = 3f;      // the cave's box: 42 m below the floor to 48 m above it
-        const float CrystalStalactiteRoot = 47f; // up in the vault's rock
+        const float CrystalCaveCentre = 3f;  // 42 m below the floor to 48 m above it
+        const float CrystalStalactiteRoot = 47f;
         const float CrystalHeartHeight = 18f;
 
         static readonly Color CrystalA = new(0.478f, 0.31f, 0.788f), CrystalB = new(0.604f, 0.498f, 0.839f);
@@ -43,7 +32,6 @@ namespace CarParty.Modes
 
         bool TwoFloors => Arena == SpleefCrystalArena;
 
-        /// <summary>The cells the host replicates: both floors' here, the one floor's elsewhere.</summary>
         public int TotalCells => CellCount + CrystalLowerSide * CrystalLowerSide;
 
         // 25 -> 17, 21 -> 15, 17 -> 11, 13 -> 9: odd, so a cell lies on its middle and the two grids line up.
@@ -51,8 +39,7 @@ namespace CarParty.Modes
         static int CrystalLowerSideOf(int side) => (side * 17 / 25) | 1;
         float CrystalLowerHalf => CrystalLowerSide * cellSize * 0.5f;
 
-        // Off to one side by whole cells, the lower floor still under the upper floor's outline: from any edge of the
-        // upper floor some falls land and some do not.
+        // offset by whole cells, still under the upper outline: some falls land, some do not
         Vector3 CrystalLowerCentre
         {
             get
@@ -62,7 +49,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Falling off the lower floor is out: the kill plane hangs under that one, not under the upper floor.
+        // kill plane hangs under the lower floor, not the upper
         float KillPlaneY => center.y - (TwoFloors ? CrystalLowerDepth : 0f) - fallDepth;
 
         bool CrystalAtLowerFloor(Vector3 position) => TwoFloors && position.y < center.y - CrystalFloorSwitch;
@@ -96,7 +83,6 @@ namespace CarParty.Modes
         float CrumbleTimeAt(int index) => index >= CellCount ? CrumbleTimeNow / CrystalLowerRate : CrumbleTimeNow;
         float CampTimeAt(int index) => index >= CellCount ? campTime / CrystalLowerRate : campTime;
 
-        /// <summary>The arena's side for a replicated cell count, -1 if it is no floor of this arena.</summary>
         int SideForCells(int count)
         {
             if (!TwoFloors)
@@ -111,9 +97,6 @@ namespace CarParty.Modes
             }
             return -1;
         }
-
-
-        // ================= Round (host) =================
 
         void CrystalBeginRound()
         {
@@ -132,10 +115,7 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Bots on the lower floor =================
-
-        // As on the upper floor (GetBotGoal, PlanRoute), on the lower grid, which has no launchers. A bot under the upper
-        // floor or falling past the lower one's edge heads for the lower floor's middle.
+        // lower-grid version of GetBotGoal/PlanRoute (no launchers); bots out of bounds head for the middle
         BotGoal CrystalLowerBotGoal(NetworkPlayer bot, int here, PartyModeNet net)
         {
             if (here < CellCount) return BotGoal.DriveTo(CrystalLowerCentre, 8f);
@@ -213,11 +193,8 @@ namespace CarParty.Modes
             return route;
         }
 
-        // ================= The cave (every machine) =================
-
         static float CrystalRiverZ(float x) => 42f * Mathf.Sin(x / 70f) + 18f * Mathf.Sin(x / 31f + 1f); // as the model's river
 
-        /// <summary>The scenery, and the lower floor with it: before the floor's view is made (BuildFloor).</summary>
         void CrystalCave()
         {
             var s = Scenery("CrystalCave");
@@ -231,13 +208,11 @@ namespace CarParty.Modes
             CrystalLowerCells(lowerCells);
             for (int i = 0; i < CellCount; i++) CrystalPaint(cellObjects[i], cells);
 
-            // The cave round everything, its size going with the floor's. The river runs along its bed.
             float width = Half * CrystalCaveWidthPerHalf, scale = width / 440f;
             CrystalPaint(Prop(s, "Cave", center + Vector3.up * CrystalCaveCentre, new Vector3(width, CrystalCaveHeight, width), CrystalRock, null,
                 "SpleefCrystalCaveBackdrop", false), rock);
             var river = CrystalRiverStrip(s, scale);
 
-            // Rock pillars round the upper floor, crystal clusters on them: out of reach, no colliders.
             float ring = Half + 16f;
             for (int side = 0; side < 4; side++)
             {
@@ -245,39 +220,33 @@ namespace CarParty.Modes
                 foreach (float along in new[] { -1f, -0.45f, 0.35f })
                     CrystalPillar(s, center + turn * new Vector3(along * ring, 0f, ring), -1.5f, 1.15f, R(1.7f, 2.5f), crystals, rock, R);
             }
-            // Lower ones round the lower floor, their crystals short enough to stay under the upper floor.
             float low = CrystalLowerHalf + 13f;
             foreach (var (x, z) in new[] { (1f, 0.4f), (0.3f, 1f), (-0.55f, 1f), (-1f, -0.3f), (-0.2f, -1f), (0.7f, -1f) })
                 CrystalPillar(s, CrystalLowerCentre + new Vector3(x * low, CrystalLowerDepth, z * low), -CrystalLowerDepth - 1f, 0.9f, R(0.9f, 1.3f), crystals, rock, R);
 
-            // Stalactites hanging from the vault, high over the floor: no colliders. (The plan's part.)
             for (int i = 0; i < 46; i++)
             {
                 float x = R(-1.85f, 1.85f) * Half, z = R(-1.85f, 1.85f) * Half, k = R(1.2f, 2.9f);
-                if (Mathf.Abs(x) < 14f && Mathf.Abs(z) < 14f) continue; // the heart's place
+                if (Mathf.Abs(x) < 14f && Mathf.Abs(z) < 14f) continue;
                 float h = 10f * k;
                 CrystalPaint(Prop(s, "Stalactite", center + new Vector3(x, CrystalStalactiteRoot - h * 0.5f, z), new Vector3(2f * k, h, 2f * k), CrystalRock,
                     Quaternion.Euler(0f, R(0f, 360f), 0f), "SpleefCrystalStalactite", false), crystals);
             }
 
-            // The set piece: the Crystal Heart, floating over the upper floor's middle, turning and breathing light.
             var pivot = new GameObject("CrystalHeart").transform;
             pivot.SetParent(s, false);
             pivot.position = center + Vector3.up * CrystalHeartHeight;
             CrystalPaint(Prop(pivot, "Heart", pivot.position, new Vector3(14f, 22f, 14f), CrystalA, null, "SpleefCrystalHeart", false), crystals);
             var heartLight = CrystalLight(s, "HeartLight", pivot.position, new Color(0.7f, 0.42f, 1f), 80f, 420f);
 
-            // Under the upper floor there is no sun: its own light, from the lower floor's corners and the river.
             foreach (var (x, z, colour) in new[] { (-0.5f, -0.5f, new Color(0.55f, 0.4f, 1f)), (0.5f, -0.5f, new Color(0.25f, 0.75f, 1f)),
                          (-0.5f, 0.5f, new Color(0.25f, 0.75f, 1f)), (0.5f, 0.5f, new Color(0.55f, 0.4f, 1f)) })
                 CrystalLight(s, "LowerLight", CrystalLowerCentre + new Vector3(x * CrystalLowerHalf, 4.5f, z * CrystalLowerHalf), colour, 46f, 170f);
             CrystalLight(s, "RiverGlow", center + Vector3.down * (CrystalRiverDepth - 8f), CrystalRiver, 90f, 500f);
 
-            // Where each floor ends: thin glowing lines just outside it, for the eye only.
             CrystalRim(s, center + Vector3.down * 0.45f, Half, CrystalRimUpper, 1.5f);
             CrystalRim(s, CrystalLowerCentre + Vector3.down * 0.45f, CrystalLowerHalf, CrystalRimLower, 1.8f);
 
-            // Motes of light rising out of the chasm.
             var motes = ArenaWeather.Embers(s, center + Vector3.down * (CrystalRiverDepth - 3f), new Vector3(Half * 3f, 1f, Half * 3f), 80f);
             if (motes && motes.TryGetComponent<ParticleSystem>(out var ps))
             {
@@ -292,7 +261,6 @@ namespace CarParty.Modes
 
             pivot.gameObject.AddComponent<SpleefCrystalCave>().Configure(heartLight, crystals, river, CrystalRiver);
 
-            // Dark blue-violet: a thin cold light from cracks far above, deep violet haze, the crystals doing the rest.
             Air(new Vector3(62f, 35f, 0f), new Color(0.62f, 0.56f, 1f), 0.6f, new Color(0.1f, 0.07f, 0.22f), 0.0045f, new Color(0.03f, 0.02f, 0.08f),
                 new Color(0.3f, 0.26f, 0.55f), new Color(0.34f, 0.24f, 0.6f), new Color(0.2f, 0.3f, 0.55f), 1f);
             var air = root.GetComponentInChildren<DriftAtmosphere>();
@@ -323,13 +291,13 @@ namespace CarParty.Modes
             {
                 float k = clusterScale * (n == 0 ? 1f : 0.7f);
                 Vector3 off = n == 0 ? Vector3.zero : Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward * (3.6f * width);
-                // Its foot sunk into the pillar's top: no faces meeting.
+                // foot sunk into the pillar's top: no coplanar faces
                 CrystalPaint(Prop(parent, "Cluster", at + off + Vector3.up * (3f * k - 0.3f), new Vector3(4f * k, 6f * k, 4f * k), CrystalA,
                     Quaternion.Euler(0f, R(0f, 360f), 0f), "SpleefCrystalCluster", false), crystals);
             }
         }
 
-        // The river's faint glow along the channel in the cave's bed: overlapping strips, every other a little lower.
+        // overlapping strips, every other a little lower
         Material CrystalRiverStrip(Transform parent, float scale)
         {
             var material = ArenaKit.Glow(CrystalRiver, 0.75f);
@@ -356,7 +324,7 @@ namespace CarParty.Modes
             var material = ArenaKit.Glow(color, brightness);
             sceneryMaterials.Add(material);
             float reach = half + Out;
-            // Two run through the corners, the other two stop short of them: no two bars share a face.
+            // two run through the corners, two stop short: no shared faces
             foreach (var (at, size) in new[]
                      {
                          (new Vector3(0f, 0f, reach), new Vector3(2f * (reach + Bar * 0.5f), Bar, Bar)),
@@ -384,7 +352,6 @@ namespace CarParty.Modes
             return light;
         }
 
-        // The palette, glowing a little by its own colour: dark rock stays dark, amethyst shines in the dark cave.
         Material CrystalPalette(float glow)
         {
             var palette = PartyArt.Instance ? PartyArt.Instance.Palette : null;
@@ -403,7 +370,6 @@ namespace CarParty.Modes
             return material;
         }
 
-        // Only what is dressed in a model: a plain shape (no model) keeps its colour.
         static void CrystalPaint(GameObject shape, Material material)
         {
             if (!material || !shape) return;

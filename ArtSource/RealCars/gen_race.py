@@ -27,21 +27,18 @@ OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
 cp.reset()
 cp.materials(CarPaint=((0.72, 0.08, 0.06), 0.35, 0.30),
              Helmet=((0.82, 0.82, 0.80), 0.0, 0.35),
-             TyreBand=((0.86, 0.66, 0.06), 0.0, 0.60),                    # the tyres' marking: a plain yellow line
+             TyreBand=((0.86, 0.66, 0.06), 0.0, 0.60),
              RimCover=((0.060, 0.062, 0.068), 0.3, 0.50))
 
-# ------------------------------------------------------------------ the measures the game takes
-AXF, AXR = -1.42, 1.34          # axles
-TF, TR = 0.800, 0.760           # half tracks
-WR = 0.32                       # tyre radius (front and rear)
-WF_, WRR = 0.290, 0.370         # tyre widths
-YF, YR = -2.16, 1.84            # the nose's tip, the tail's end (the upper body)
-X_FW, X_RW = 0.930, 0.487       # the end plates' inner faces: front wing, rear wing
-Y_FW, Y_RW = -2.27, 1.92        # the front wing's leading edge, the rear end plates' trailing edge
-FLOOR = (0.085, 0.110)          # the floor's underside and top
+AXF, AXR = -1.42, 1.34
+TF, TR = 0.800, 0.760
+WR = 0.32
+WF_, WRR = 0.290, 0.370
+YF, YR = -2.16, 1.84
+X_FW, X_RW = 0.930, 0.487
+Y_FW, Y_RW = -2.27, 1.92
+FLOOR = (0.085, 0.110)
 
-# ------------------------------------------------------------------ top view of the upper body: nose, tub, the pods
-# standing out behind their swept inlets, the waist drawn in before the rear wheels, the gearbox, the tail
 PTS = [(0.0, YF), (0.060, YF), (0.150, AXF), (0.255, -0.80), (0.265, -0.44), (0.700, -0.22), (0.715, 0.30), (0.400, 1.08), (0.250, 1.50),
        (0.130, YR), (0.0, YR)]
 RAD = [0.045, 0.6, 0.5, 0.05, 0.07, 0.5, 0.6, 0.5, 0.04]
@@ -58,16 +55,13 @@ assert np.all(np.diff(G.P[:, 1]) > -1e-9), "outline folds back"
 U = G.U
 uy = G.u_of_y
 
-# ------------------------------------------------------------------ the upper surfaces, one height over (x, y): along
-# the centre line the nose, the tub's rim, the head rest, the air box and the engine cover's spine (ZCEN); beside it,
-# from X0 on, a flank FLW wide down to the deck (EZ: the pods' tops, the gearbox's shoulders)
 ZCEN = Pchip([-2.30, -2.16, -2.00, -1.70, -1.42, -1.10, -0.80, -0.68, -0.30, 0.06, 0.18, 0.34, 0.50, 0.70, 0.90, 1.10, 1.34, 1.60, 1.84, 2.00],
              [0.200, 0.235, 0.290, 0.380, 0.455, 0.525, 0.590, 0.605, 0.620, 0.640, 0.670, 0.930, 0.955, 0.900, 0.780, 0.660, 0.550, 0.460, 0.385, 0.340])
 EZ = Pchip([-0.60, -0.44, -0.22, 0.00, 0.40, 0.80, 1.08, 1.50, 1.84, 2.00], [0.500, 0.500, 0.505, 0.500, 0.470, 0.385, 0.320, 0.325, 0.335, 0.335])
 X0 = Pchip([-2.20, -0.60, -0.44, 0.05, 0.20, 0.34, 0.60, 1.10, 1.34, 1.84], [0.400, 0.400, 0.262, 0.262, 0.200, 0.085, 0.080, 0.060, 0.050, 0.040])
 FLW = Pchip([-0.60, 0.05, 0.20, 0.34, 0.60, 1.10, 1.34, 1.84], [0.060, 0.055, 0.100, 0.200, 0.200, 0.190, 0.160, 0.085])
 ZB = Pchip([-2.30, -2.16, -1.95, -1.50, -1.15, -0.95, -0.50, -0.44, -0.22, 1.08, 1.50, 1.84, 2.00],
-           [0.122, 0.122, 0.200, 0.265, 0.230, 0.135, 0.130, 0.135, 0.245, 0.235, 0.215, 0.235, 0.235])                  # the body's lower edge
+           [0.122, 0.122, 0.200, 0.265, 0.230, 0.135, 0.130, 0.135, 0.245, 0.235, 0.215, 0.235, 0.235])
 
 
 def t_top(x, y):
@@ -95,7 +89,6 @@ def section(u):
 US = sorted({0.0, 0.02, U - 0.10, U} | {round(float(u), 4) for u in np.arange(0.07, U - 0.12, 0.06)})
 side = sk.Side(G, [(u, section(u)) for u in US])
 
-# ------------------------------------------------------------------ the shell
 SETBACK = Pchip([0.0, uy(-1.80), uy(-0.80), uy(-0.44), uy(-0.20), uy(0.50), uy(1.08), uy(1.50), U],
                 [0.012, 0.016, 0.022, 0.020, 0.028, 0.030, 0.018, 0.016, 0.012])
 ZROWS = [0.16, 0.19, 0.22, 0.25, 0.28, 0.31, 0.34, 0.37, 0.40, 0.43, 0.46, 0.49, 0.52, 0.55, 0.58]
@@ -110,10 +103,8 @@ def tr(a0, z0, a1, z1, r=0.008):
 
 def side_regions(left):
     R, L = [], []
-    # ---- the pod's inlet in its swept front face
     u0, u1 = uy(-0.435), uy(-0.225)
     R.append(Region(sk.rrect(u0 + 0.045, 0.280, u1 - 0.030, 0.420, 0.04), level=-0.070, ramp=0.030, mat="GrilleDark", name="inlet"))
-    # ---- the tail: the rain light in a dark surround
     R.append(Region(tr(-0.20, 0.262, 0.062, 0.338), level=-0.002, ramp=0.002, mat="Trim", name="tail"))
     R.append(Region(tr(-0.20, 0.272, 0.050, 0.328, 0.006), level=0.002, ramp=0.002, mat="LensRed", name="Brake"))
     return R, L
@@ -125,26 +116,22 @@ def sym(half):
     return half + [(-x, y) for x, y in reversed(half) if x > 1e-6]
 
 
-# the cockpit's opening
 COCKPIT = sym([(p.x, p.y) for p in sk.round_poly([(0.0, -0.70), (0.13, -0.70), (0.185, -0.56), (0.195, -0.06), (0.15, 0.07), (0.0, 0.08)],
                                                  [0, 0.05, 0.05, 0.06, 0.05, 0], 4, closed=False)])
 
 
 def top_regions():
     R, L = [], []
-    # ---- the flanks' edges, for the mesh to follow: the tub's wall over the pod, the air box, the engine cover
     ys = np.linspace(-0.42, 1.76, 37)
     for f in (0.0, 0.5, 1.0):
         pts = [(X0(y) + f * FLW(y), y) for y in ys if X0(y) + f * FLW(y) < sh.xB(y) - 0.025]
         if len(pts) > 1:
             L.append(Line(pts, step=0.2))
-    # ---- the head rest's padding, the cockpit's opening with its raised rim, the air box's mouth
     R.append(Region(sym([(p.x, p.y) for p in sk.round_poly([(0.0, -0.02), (0.238, -0.14), (0.246, 0.10), (0.16, 0.195), (0.0, 0.200)],
                                                            [0, 0.04, 0.05, 0.05, 0], 3, closed=False)]), level=None, mat="Trim", name="pad"))
     R.append(Region(sk.offset_poly(COCKPIT, 0.028), inner=COCKPIT, level=0.014, hole=True, ramp_mat="Trim", name="cockpit"))
     R.append(Region(sym([(p.x, p.y) for p in sk.round_poly([(0.0, 0.212), (0.060, 0.212), (0.070, 0.300), (0.0, 0.305)], [0, 0.02, 0.02, 0], 3,
                                                            closed=False)]), level=-0.030, ramp=0.012, mat="GrilleDark", name="airbox"))
-    # ---- cooling gills in the pods' shoulders
     for i in range(6):
         y0 = 0.14 + i * 0.056
         R.append(Region(sk.rrect(0.37, y0, 0.61, y0 + 0.026, 0.008), level=-0.010, ramp=0.005, mat="GrilleDark", name="gill"))
@@ -154,9 +141,6 @@ def top_regions():
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
 
-# ------------------------------------------------------------------ lamps (the game wants them): a slim unit on each
-# of the front wing's end plates (white, amber over it), the rain light in the tail, a red strip with an amber end
-# down each rear end plate
 d = Geo()
 lamps = {}
 for sx, s in ((1, "L"), (-1, "R")):
@@ -171,7 +155,6 @@ body, panes = sh.finish(root, [])
 SG = cp.Surf(body)
 
 
-# ------------------------------------------------------------------ wings
 def foil(c, t, ang, camber=0.05, n=8):
     """An upside-down wing section [(u, v)] (u forward, v up): chord c, thickness t, its belly down, its trailing
     edge raised 'ang' degrees."""
@@ -198,7 +181,6 @@ def plate(outline, x0, x1, mat="CarPaint", r=0.02):
         d.prism(pts, mat, (min(sx * x0, sx * x1), 0.0, 0.0), (0, 1, 0), (0, 0, 1), abs(x1 - x0))
 
 
-# front: the main plane right across under the nose, two flaps a side, the end plates
 d.sweep([Vector((x, -2.14, 0.118 + 0.006 * abs(x) / X_FW)) for x in (-X_FW, -0.45, 0.0, 0.45, X_FW)], foil(0.26, 0.022, 4.0), "Trim", up=(0, 0, 1))
 for sx in (1, -1):
     a, b = (0.105, X_FW) if sx > 0 else (-X_FW, -0.105)
@@ -206,18 +188,14 @@ for sx in (1, -1):
     a, b = (0.130, 0.600) if sx > 0 else (-0.600, -0.130)
     d.sweep(span(a, b, -1.855, 0.226 if sx > 0 else 0.206, 0.206 if sx > 0 else 0.226), foil(0.11, 0.013, 26.0), "CarPaint", up=(0, 0, 1))
 plate([(Y_FW, 0.095), (-1.86, 0.095), (-1.86, 0.250), (-1.95, 0.290), (-2.20, 0.290), (Y_FW, 0.262)], X_FW, X_FW + 0.014)
-# rear: main plane and flap between the end plates, the beam wing low between them, the pylon on the tail
 d.sweep(span(-X_RW, X_RW, 1.66, 0.800, 0.800), foil(0.30, 0.030, 10.0), "Trim", up=(0, 0, 1))
 d.sweep(span(-X_RW, X_RW, 1.852, 0.873, 0.873), foil(0.14, 0.016, 32.0), "CarPaint", up=(0, 0, 1))
 d.sweep(span(-X_RW, X_RW, 1.80, 0.400, 0.400), foil(0.13, 0.014, 14.0), "Trim", up=(0, 0, 1))
 plate([(1.50, 0.50), (1.60, 0.27), (Y_RW, 0.27), (Y_RW, 0.92), (1.52, 0.92)], X_RW, X_RW + 0.014, r=0.03)
 d.prism([(1.46, 0.495), (1.60, 0.445), (1.74, 0.770), (1.58, 0.780)], "Trim", (-0.008, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.016)
-# the engine cover's fin
 d.prism([(0.72, 0.895), (1.50, 0.630), (1.50, ZCEN(1.50) - 0.012)] + [(y, ZCEN(y) - 0.012) for y in (1.34, 1.10, 0.90, 0.72)], "CarPaint",
         (-0.006, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.012)
 
-# ------------------------------------------------------------------ the halo: a hoop from the pillar before the driver
-# round to the tub's shoulders behind
 HOOP = [(0.0, -0.615, 0.866), (0.075, -0.598, 0.868), (0.145, -0.535, 0.868), (0.205, -0.415, 0.862), (0.246, -0.250, 0.846), (0.268, -0.050, 0.803),
         (0.274, 0.100, 0.735), (0.270, 0.190, 0.640)]
 HOOP[-1] = (HOOP[-1][0], HOOP[-1][1], SG.z(HOOP[-1][0], HOOP[-1][1]) - 0.015)
@@ -225,8 +203,6 @@ d.sweep([Vector((-x, y, z)) for x, y, z in reversed(HOOP[1:])] + [Vector(p) for 
 d.sweep([Vector((0.0, -0.770, SG.z(0.0, -0.770) - 0.015)), Vector((0.0, -0.700, 0.760)), Vector((0.0, -0.630, 0.852))], cp.rounded_rect(0.046, 0.030, 0.012, 3),
         "Trim", up=(1, 0, 0))
 
-# ------------------------------------------------------------------ suspension: wishbones, push and pull rods, track
-# rods, drive shafts - flat carbon blades from the body to where the uprights sit inside the wheels
 XO_F, XO_R = TF - 0.11, TR - 0.13
 
 
@@ -250,8 +226,6 @@ blade((0.190, 1.52, 0.290), (XO_R, 1.44, 0.310), 0.030)
 for sx in (1, -1):
     d.cyl((sx * 0.22, AXR, 0.300), (sx * XO_R, AXR, WR), 0.020, "Chassis", 8)
 
-# ------------------------------------------------------------------ mirrors, the camera on the air box, the aerial,
-# the tail pipe
 for sx in (1, -1):
     cp.side_mirror(d, (0.262, -0.50, 0.612), sx, w=0.10, h=0.055, d=0.05, arm=0.13, mat_name="Trim", stalk_drop=0.02, r=0.012)
 d.rbox((-0.045, 0.44, 0.957), (0.045, 0.49, 0.974), "Trim", 0.006, 1)
@@ -260,18 +234,16 @@ cp.antenna(d, (0.0, -1.05, SG.z(0.0, -1.05)), h=0.09, lean=(0.0, 0.0), r=0.003)
 cp.exhaust_tip(d, (0.0, YR + 0.004, 0.460), r=0.042, length=0.24, mat_name="Exhaust", N=14)
 d.to_object("body_details", body)
 
-# ------------------------------------------------------------------ the cockpit: a dark tub under the opening, the
-# driver's shoulders and helmet, the wheel
 it = Geo()
 rim = [sh.top.P(p[0], p[1], 0.006) for p in sk.offset_poly(COCKPIT, 0.010)]
 low = [Vector((p.x * 0.90, p.y, 0.24)) for p in rim]
 it.grid([rim, low], "Interior", lambda c: Vector((-c.x, -0.30 - c.y, 0.0)), closed=True)
 it.poly(low, "Interior", (0, 0, 1))
-it.rbox((-0.165, -0.27, 0.28), (0.165, 0.03, 0.605), "Interior", 0.05, 2)                      # shoulders
+it.rbox((-0.165, -0.27, 0.28), (0.165, 0.03, 0.605), "Interior", 0.05, 2)
 HC, HR = Vector((0.0, -0.105, 0.715)), 0.135
 it.ball(HC, HR, "Helmet", 16, 8)
 it.lathe([(-0.016, HR * 0.985), (-0.012, HR * 1.012), (0.052, HR * 1.012), (0.048, HR * 0.985)], "Trim", HC, (0, 0, 1), 12,
-         arc=(math.radians(-90 - 78), math.radians(-90 + 78)))                                 # the visor
+         arc=(math.radians(-90 - 78), math.radians(-90 + 78)))
 a = math.radians(28.0)
 ax = Vector((0.0, math.cos(a), math.sin(a)))
 vu = Vector((0.0, -math.sin(a), math.cos(a)))
@@ -282,8 +254,6 @@ it.bar(C - Vector((0.115, 0, 0)), C + Vector((0.115, 0, 0)), 0.075, 0.020, "Dash
 it.cyl(C - ax * 0.22, C - ax * 0.01, 0.018, "Dash", 8)
 it.to_object("body_interior", body)
 
-# ------------------------------------------------------------------ underside: the bodies' own floors, the keel under
-# the pods, the wide floor with its plank and fences, the diffuser
 ul = Geo()
 sh.underside(ul, [], 0.20, 0.24)
 u_ = Geo()
@@ -298,22 +268,20 @@ def slab(half, z0, z1, mat, r=0.0):
     u_.prism(sym(pts), mat, (0.0, 0.0, z0), (1, 0, 0), (0, 1, 0), z1 - z0)
 
 
-slab([(0.0, -1.02), (0.20, -1.02), (0.25, -0.60), (0.27, 0.90), (0.20, 1.45), (0.0, 1.45)], FZ1 - 0.010, 0.270, "CarPaint")       # the keel
+slab([(0.0, -1.02), (0.20, -1.02), (0.25, -0.60), (0.27, 0.90), (0.20, 1.45), (0.0, 1.45)], FZ1 - 0.010, 0.270, "CarPaint")
 slab([(0.0, -1.00), (0.28, -1.00), (0.36, -0.72), (0.74, -0.56), (0.76, 0.70), (0.56, 0.98), (0.53, 1.30), (0.0, 1.30)], FZ0, FZ1, "Trim", 0.03)
-slab([(0.0, -0.98), (0.15, -0.98), (0.15, 1.28), (0.0, 1.28)], FZ0 - 0.012, FZ0 + 0.002, "Underbody")                             # the plank
-DIFF = [(1.28, FZ0 + 0.012), (1.42, 0.125), (1.57, 0.170), (1.72, 0.225)]                                                         # the diffuser's roof
+slab([(0.0, -0.98), (0.15, -0.98), (0.15, 1.28), (0.0, 1.28)], FZ0 - 0.012, FZ0 + 0.002, "Underbody")
+DIFF = [(1.28, FZ0 + 0.012), (1.42, 0.125), (1.57, 0.170), (1.72, 0.225)]
 u_.sweep([Vector((0.0, y, z)) for y, z in DIFF], [(-0.53, -0.006), (0.53, -0.006), (0.53, 0.006), (-0.53, 0.006)], "Trim", up=(0, 0, 1))
 for x in (0.17, 0.35, 0.524):
     for sx in (1, -1):
         u_.prism([(1.30, FZ0), (1.72, FZ0 + 0.010), (1.72, 0.222), (1.30, FZ0 + 0.012)], "Trim", (sx * x - 0.005, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.010)
-for x in (0.40, 0.53, 0.66):                                                                    # the fences at the floor's mouth
+for x in (0.40, 0.53, 0.66):
     for sx in (1, -1):
         u_.prism([(-0.70 + 0.4 * (x - 0.40), FZ1 - 0.004), (-0.40, FZ1 - 0.004), (-0.40, 0.200), (-0.60 + 0.4 * (x - 0.40), 0.235)], "Trim",
                  (sx * x - 0.004, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.008)
 u_.to_object("body_under", body)
 
-# ------------------------------------------------------------------ wheels: slicks on covered wheels, a centre nut;
-# the rears wider
 RIM = 0.205
 
 
@@ -329,9 +297,7 @@ def wheel(Wd):
 
 cw.add_wheels(root, wheel(WF_), wheel(WRR), TF, TR, AXF, AXR)
 
-# ------------------------------------------------------------------ the onboard camera's place: over the air box, where
-# such cars carry theirs (the game takes a node of this name for its hood view; the car has no bonnet to measure one on)
+# the game takes a node of this name for the hood view (no bonnet to measure on)
 cp.empty("HoodCamera", root).location = (0.0, 0.40, 1.04)
 
-# ------------------------------------------------------------------ z-fighting, checks, report, save
 cp.finish(root, rig, NAME, OUT)

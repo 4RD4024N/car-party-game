@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// One track of the İstanbul map's tramway and where a tram is on it at any moment: a tram shuttles up and down its
-    /// own track (driving from either end, as the old ones do), slowing into every stop and waiting there. All of it
-    /// follows from the clock, so every machine shows the same tram without a word sent.
-    /// </summary>
+    /// <summary>One tram track of the Istanbul map: where a tram is on it at any clock time, shuttling and stopping at every stop</summary>
     public sealed class TrafficIstTramLine
     {
         const float Cruise = 9f, Pull = 1.2f, Dwell = 6f;
@@ -33,7 +29,7 @@ namespace CarParty.Modes
             }
             Length = along[along.Length - 1];
             stops.Add(0f);
-            // Points 1 and on are the crossings, so a stretch starts at its own number; the terminus is the line's end.
+            // points 1 and on are the crossings, so a stretch starts at its own number; the terminus is the end
             foreach (int stretch in TrafficIstLayout.StopStretches)
                 if (stretch != TrafficIstLayout.TerminusStretch) stops.Add(along[stretch] + TrafficIstLayout.StopAlong(stretch));
             stops.Add(Length);
@@ -48,7 +44,6 @@ namespace CarParty.Modes
             phase = phaseOfCycle * cycle;
         }
 
-        // How far along a leg after t seconds: pulling away, cruising, braking into the stop.
         static float LegDistance(float t, float distance, float time)
         {
             float ramp = Cruise / Pull;
@@ -58,7 +53,7 @@ namespace CarParty.Modes
             return distance - 0.5f * Pull * left * left;
         }
 
-        /// <summary>Distance along the track at this clock time, and its speed sign now (0 standing at a stop).</summary>
+        /// <summary>Distance along the track at this clock time, and its speed sign (0 standing at a stop)</summary>
         public float At(double time, out int heading)
         {
             float t = (float)((time + phase) % cycle);
@@ -98,7 +93,7 @@ namespace CarParty.Modes
             return 0f;
         }
 
-        /// <summary>The rail's point at a distance along (a little past the ends: straight on), from the city's centre.</summary>
+        /// <summary>The rail's point at a distance along (straight on a little past the ends), from the city's centre</summary>
         public Vector3 Point(float s)
         {
             int n = points.Count;

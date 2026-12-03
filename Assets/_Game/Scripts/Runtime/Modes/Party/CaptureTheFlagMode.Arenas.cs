@@ -3,14 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The flag's four fields, each built by its own file: the golf club (the reference layout: greens for bases, sunk
-    /// bunkers, carts, a clubhouse), the forest camp (a river gully across the middle, three bridges, ramps down), the base
-    /// on the red planet (bases on mesas, a crater bowl, habitat tubes) and the pirate cove (bases on the decks of two
-    /// beached ships, a skull rock island, a shallow lagoon, rope bridges). All 140 x 76 and fair to both teams.
-    /// What differs in the mode's own rules (how high a flag lies, where a reset puts a car, how bots find their way)
-    /// is asked of the field here.
-    /// </summary>
+    /// <summary>The flag's four fields (golf club, forest camp, Mars base, pirate cove), each built by its own file; all 140 x 76 and fair to both teams</summary>
     public partial class CaptureTheFlagMode
     {
         const int Arenas = 4;
@@ -23,7 +16,6 @@ namespace CarParty.Modes
         [Tooltip("Always this field (0 golf club, 1 forest camp, 2 Mars base, 3 pirate cove), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        /// <summary>Host, before a round: another field than last time.</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -44,17 +36,14 @@ namespace CarParty.Modes
             }
         }
 
-        // Bots: the Mars base has levels a one-floor grid cannot read, so it has its road graph; every mesa edge is railed
-        // and its ramp tops and crater rim would only make them brake. The others use the grid; the forest's cell lines
-        // are placed so two lanes fit each narrow bridge.
+        // Mars has levels a one-floor grid can't read, so it has a road graph; the others use the grid (forest cell lines fit two lanes per bridge)
         public override BotNavGraph Navigation => Arena == MarsArena ? CtfMarsMesaNav : null;
         public override bool BotsMindTheEdge => Arena != MarsArena;
         public override Bounds BotArea => Arena == ForestArena ? ForestRiverBotArea : base.BotArea;
 
-        // How far under the field's floor a dropped flag counts as off the arena: the gully and the crater are in play.
+        // depth under the floor where a dropped flag counts as off the arena (gully and crater are in play)
         float FlagLostBelow => Arena == ForestArena ? 6f : Arena == MarsArena ? 5f : 2f;
 
-        // The height a flag dropped at this point lies at.
         float FlagDropY(Vector3 at)
         {
             if (OnPirate) return PirateDropY(at);
@@ -62,14 +51,14 @@ namespace CarParty.Modes
             return (Arena == MarsArena ? CtfMarsMesaGroundY(at) : center.y) + 0.1f;
         }
 
-        // Where the reset key puts a car that is here: over the ground it is on, not lifted to or sunk through the field's floor.
+        // reset puts a car over the ground it is on, not lifted to or sunk through the floor
         Vector3 ResetSpotAt(Vector3 at)
         {
             if (Arena == ForestArena) return ForestRiverResetSpot(at);
             return new Vector3(at.x, (Arena == MarsArena ? CtfMarsMesaGroundY(at) : ResetFloorY(at)) + 0.8f, at.z);
         }
 
-        // A prop for looks, outside the field or out of the way: no collider.
+        // looks only: no collider
         GameObject Prop(string name, Vector3 at, Vector3 boxSize, Color colour, float yaw, string art)
         {
             var go = ArenaKit.Box(root, name, at + Vector3.up * boxSize.y * 0.5f, boxSize, colour, Quaternion.Euler(0f, yaw, 0f), collider: false, art: art);

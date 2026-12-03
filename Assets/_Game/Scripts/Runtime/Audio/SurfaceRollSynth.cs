@@ -3,19 +3,12 @@ using UnityEngine;
 
 namespace CarParty.Audio
 {
-    /// <summary>
-    /// The grounds' roll loops (<see cref="SurfaceRollSound"/>), synthesised once on first use (three seconds of mono
-    /// audio each, a few milliseconds' work) and looped seamlessly: the tail is crossfaded into the head. Nothing in a
-    /// loop is periodic (no steady swells, no identical hits), so its length is never heard; the mixer wanders its
-    /// level and pitch on top (<see cref="SurfaceRollMixer"/>). A ground
-    /// with a recorded loop (<see cref="DriveSurface.rollClip"/>) never gets here.
-    /// </summary>
+    /// <summary>Synthesised ground roll loops (3 s mono, nothing periodic, tail crossfaded into head); a recorded rollClip skips this</summary>
     public static class SurfaceRollSynth
     {
         const int Rate = 22050;
         /// <summary>The kerb's drum: about this many stripes a second at pitch 1 (each a little different).</summary>
         public const int RumbleHz = 42;
-        /// <summary>Seconds of each loop.</summary>
         public const int LoopSeconds = 3;
 
         static readonly AudioClip[] clips = new AudioClip[System.Enum.GetValues(typeof(SurfaceRollSound)).Length];
@@ -23,7 +16,6 @@ namespace CarParty.Audio
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => System.Array.Clear(clips, 0, clips.Length);
 
-        /// <summary>The loop for <paramref name="sound"/> (null for <see cref="SurfaceRollSound.None"/>).</summary>
         public static AudioClip Clip(SurfaceRollSound sound)
         {
             if (sound == SurfaceRollSound.None) return null;
@@ -35,7 +27,6 @@ namespace CarParty.Audio
             return clip;
         }
 
-        /// <summary>The loop's samples (<see cref="LoopSeconds"/>, seamless), for tests and for <see cref="Clip"/>.</summary>
         public static float[] Samples(SurfaceRollSound sound, int seed)
         {
             const int length = Rate * LoopSeconds, fade = Rate / 4;
@@ -49,7 +40,7 @@ namespace CarParty.Audio
                 case SurfaceRollSound.Dirt: Dirt(raw, Noise, random); break;
                 case SurfaceRollSound.Sand: Sand(raw, Noise); break;
                 case SurfaceRollSound.Rumble:
-                    // Whole hits up to the loop's end: no crossfade (it would smear them).
+                    // whole hits to the loop's end, a crossfade would smear them
                     var drum = new float[length];
                     Rumble(drum, Noise, random);
                     Normalize(drum, 0.8f);
@@ -65,7 +56,6 @@ namespace CarParty.Audio
             return loop;
         }
 
-        // Stones under the tread: a gritty bed of noise, a dense patter of tiny clicks and now and then a stone flicked.
         static void Gravel(float[] s, System.Func<float> noise, System.Random random)
         {
             float low = 0f, band = 0f;
@@ -80,8 +70,6 @@ namespace CarParty.Audio
             Grains(s, noise, random, 22, 0.004f, 0.012f, 0.25f, 1.6f, 0.9f);
         }
 
-        // Blades brushing the car: airy noise that swells and sinks at no steady pace, and soft swishes of thicker
-        // clumps scattered through it.
         static void Grass(float[] s, System.Func<float> noise, System.Random random)
         {
             float last = 0f, hp = 0f, lp = 0f;
@@ -97,7 +85,6 @@ namespace CarParty.Audio
             Swishes(s, noise, random, 5, 0.08f, 0.3f, 0.15f, 0.45f);
         }
 
-        // Earth: a low, gritty rumble with the odd clod knocking.
         static void Dirt(float[] s, System.Func<float> noise, System.Random random)
         {
             float lp = 0f, lp2 = 0f;
@@ -110,7 +97,6 @@ namespace CarParty.Audio
             Grains(s, noise, random, 70, 0.003f, 0.01f, 0.2f, 1.2f, 0.5f);
         }
 
-        // Sand: a dry, even hiss, a little uneven.
         static void Sand(float[] s, System.Func<float> noise)
         {
             float last = 0f, hp = 0f, lp = 0f;
@@ -125,9 +111,7 @@ namespace CarParty.Audio
             }
         }
 
-        // A kerb's stripes drumming: a short, low thump per stripe and a hard edge of grit. No two alike - each stripe's
-        // spacing, weight, note and grit differ a little, and now and then one is hit squarely - with the whole drum
-        // swelling and easing as the tyre's load comes and goes.
+        // kerb stripes: a low thump and a grit edge each, no two alike, swelling with tyre load
         static void Rumble(float[] s, System.Func<float> noise, System.Random random)
         {
             float Range(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
@@ -140,7 +124,7 @@ namespace CarParty.Audio
                 float level = Range(0.65f, 1.05f) * (random.NextDouble() < 0.12 ? 1.35f : 1f);
                 float note = Range(78f, 112f), decay = Range(55f, 90f), grit = Range(0.35f, 0.8f);
                 float edgeDecay = Range(300f, 520f);
-                // A hit ringing past the loop's end rings on at its start: the loop has no seam.
+                // hit rings on at the loop's start so there is no seam
                 for (int k = 0; k < period * 2; k++)
                 {
                     int i = (at + k) % s.Length;
@@ -154,8 +138,7 @@ namespace CarParty.Audio
             for (int i = 0; i < s.Length; i++) s[i] += noise() * 0.035f;
         }
 
-        // A slow random swell (around 1, give or take depth), smooth and never repeating within the loop: a random walk,
-        // low-passed twice. Its ends meet (eased back to its start over the last fifth), so the loop has no jump.
+        // slow random walk around 1, eased back to its start so the loop has no jump
         static float[] Wander(int length, System.Random random, float depth, float rate)
         {
             var w = new float[length];
@@ -180,7 +163,6 @@ namespace CarParty.Audio
             return w;
         }
 
-        // Soft swishes: a swell of airy noise rising and falling over a fraction of a second, at random moments.
         static void Swishes(float[] s, System.Func<float> noise, System.Random random, int perSecond, float minLength,
             float maxLength, float minLevel, float maxLevel)
         {
@@ -202,7 +184,6 @@ namespace CarParty.Audio
             }
         }
 
-        // Short decaying bursts of noise scattered at random: clicks of grit (count a second, lengths, levels, brightness).
         static void Grains(float[] s, System.Func<float> noise, System.Random random, int perSecond, float minLength,
             float maxLength, float minLevel, float maxLevel, float bright)
         {

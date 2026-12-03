@@ -18,11 +18,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The HUD data contract (H-01): a mode moved to it gives every machine the same HUD from replicated state alone.
-    /// The race is played hosted alone; then the host's own rule state (its track pick, the round's players, the
-    /// winner) is taken away for a moment - what a client has - and the HUD must come out the same.
-    /// </summary>
+    /// <summary>HUD data contract (H-01): with the host's own rule state removed, the HUD must come out the same.</summary>
     public class HudContractTests
     {
         GameManager gm;
@@ -94,7 +90,7 @@ namespace CarParty.Tests
             Assert.AreEqual(1, host.arrows.Count, "the next gate");
             Assert.AreEqual(gates[2 % gates.Count].position, host.arrows[0].Position);
 
-            // What a client has: no track pick, no round player list, no winner.
+            // what a client has: no track pick, player list or winner
             var trackField = typeof(RaceMode).GetField("track", BindingFlags.Instance | BindingFlags.NonPublic);
             var playersField = typeof(GameMode).GetField("<Players>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(trackField, "RaceMode.track");
@@ -104,7 +100,7 @@ namespace CarParty.Tests
             playersField.SetValue(race, null);
             try
             {
-                yield return null; // a new frame: nothing cached from the host's pass
+                yield return null;
                 var client = Snapshot(race);
                 CollectionAssert.AreEqual(host.ranks.Select(Row).ToList(), client.ranks.Select(Row).ToList(), "the tower");
                 Assert.AreEqual(host.personal.Main.ToString(), client.personal.Main.ToString(), "the plate");
@@ -118,22 +114,19 @@ namespace CarParty.Tests
                 playersField.SetValue(race, players);
             }
 
-            // Rendered on this machine, in its language: no host text in it.
             Loc.SetLanguage("tr", save: false);
             Assert.AreEqual($"KAPI 3/{gates.Count}", host.personal.Sub.Render());
             Loc.SetLanguage("en", save: false);
             Assert.AreEqual($"GATE 3/{gates.Count}", host.personal.Sub.Render());
         }
 
-        // M-01: the other race modes on the same contract - laid out as a race, no host text, and the same HUD with the
-        // host's round player list taken away (what a client has).
+        // M-01: other race modes on the contract
         [UnityTest] public IEnumerator StuntRace_HudComesFromReplicatedState() => RaceFamily<StuntRaceMode>();
         [UnityTest] public IEnumerator MineRace_HudComesFromReplicatedState() => RaceFamily<MineRaceMode>();
         [UnityTest] public IEnumerator RedLight_HudComesFromReplicatedState() => RaceFamily<RedLightMode>();
         [UnityTest] public IEnumerator Labyrinth_HudComesFromReplicatedState() => RaceFamily<LabyrinthMode>();
 
-        // M-02: the combat race on the race's contract, and the power-up in hand in zone F - a "?" turning over, then
-        // forward and back for one aimed at a car, one slot for one dropped behind - with its icon on the tower's row.
+        // M-02: combat race, power-up in zone F
         [UnityTest]
         public IEnumerator CombatRace_PowerUpInTheSlots()
         {
@@ -175,30 +168,29 @@ namespace CarParty.Tests
             Assert.AreEqual(0, slots.Count, "empty-handed: no slot");
         }
 
-        // M-08: the points modes on the contract (a map built in code has no name to show).
+        // M-08: points modes (code-built maps have no name to show)
         [UnityTest] public IEnumerator KingOfTheHill_HudComesFromReplicatedState() => RaceFamily<KingOfTheHillMode>(HudArchetype.Points, named: false);
         [UnityTest] public IEnumerator Parking_HudComesFromReplicatedState() => RaceFamily<ParkingMode>(HudArchetype.Points, named: false);
         [UnityTest] public IEnumerator Paint_HudComesFromReplicatedState() => RaceFamily<PaintMode>(HudArchetype.Points);
         [UnityTest] public IEnumerator Drift_HudComesFromReplicatedState() => RaceFamily<DriftMode>(HudArchetype.Points, named: false);
 
-        // M-06: the team modes on the contract (a map built in code has no name to show).
+        // M-06: team modes
         [UnityTest] public IEnumerator Football_HudComesFromReplicatedState() => RaceFamily<FootballMode>(HudArchetype.Team, named: false);
         [UnityTest] public IEnumerator CaptureTheFlag_HudComesFromReplicatedState() => RaceFamily<CaptureTheFlagMode>(HudArchetype.Team);
         [UnityTest] public IEnumerator KingCar_HudComesFromReplicatedState() => RaceFamily<KingCarMode>(HudArchetype.Team);
 
-        // M-07: the hunts on the contract: laid out asymmetric, the local side only on the tower.
+        // M-07: hunts, asymmetric, local side only on the tower
         [UnityTest] public IEnumerator CopsAndRobbers_HudComesFromReplicatedState() => RaceFamily<CopsAndRobbersMode>(HudArchetype.Asymmetric, named: false);
         [UnityTest] public IEnumerator NightHunt_HudComesFromReplicatedState() => RaceFamily<NightHuntMode>(HudArchetype.Asymmetric);
         [UnityTest] public IEnumerator TrafficHunt_HudComesFromReplicatedState() => RaceFamily<TrafficHuntMode>(HudArchetype.Asymmetric);
 
-        // M-03: the elimination rounds on the contract.
+        // M-03: elimination rounds
         [UnityTest] public IEnumerator Sumo_HudComesFromReplicatedState() => RaceFamily<SumoMode>(HudArchetype.Elimination, named: false);
         [UnityTest] public IEnumerator Spleef_HudComesFromReplicatedState() => RaceFamily<SpleefMode>(HudArchetype.Elimination);
         [UnityTest] public IEnumerator NumberFloor_HudComesFromReplicatedState() => RaceFamily<NumberFloorMode>(HudArchetype.Elimination);
         [UnityTest] public IEnumerator Tron_HudComesFromReplicatedState() => RaceFamily<TronMode>(HudArchetype.Elimination);
 
-        // M-04: the bomb on the contract as an elimination round: the fuse a bar with no number, the bomb on the
-        // carrier's row, the throw in zone F, the plate's "you have it".
+        // M-04: bomb as an elimination round
         [UnityTest]
         public IEnumerator Bomb_FuseAndThrow()
         {
@@ -224,8 +216,7 @@ namespace CarParty.Tests
             Assert.IsTrue(mode.HudCenter(player).main.IsEmpty, "no last call with a fresh fuse");
         }
 
-        // M-09: the dyno on the contract (its own middle): the best power on the tower and the plate, and this machine's
-        // console - the key strip, the three heat tries, first gear - read from its own run.
+        // M-09: dyno
         [UnityTest]
         public IEnumerator Dyno_ConsoleFromTheLocalRun()
         {
@@ -249,7 +240,7 @@ namespace CarParty.Tests
             Assert.AreEqual(240f, ranks.Single(r => r.Player == player).Value, "the best on the tower");
         }
 
-        // M-05: the derby on the contract as an elimination round, a health bar per car on the tower.
+        // M-05: derby as an elimination round
         [UnityTest]
         public IEnumerator Derby_HealthOnTheTower()
         {
@@ -282,7 +273,7 @@ namespace CarParty.Tests
             var mode = gm.Mode;
             Assert.IsInstanceOf<T>(mode);
             Assert.AreEqual(layout, mode.HudLayout);
-#pragma warning disable CS0618 // the old text path, checked gone
+#pragma warning disable CS0618 // old text path, checked gone
             Assert.IsEmpty(mode.Status ?? string.Empty, "no status line from the host");
             Assert.IsEmpty(mode.DescribeForPlayer(player) ?? string.Empty, "no personal line");
             Assert.IsEmpty(mode.CenterText(player).main ?? string.Empty, "no middle text");

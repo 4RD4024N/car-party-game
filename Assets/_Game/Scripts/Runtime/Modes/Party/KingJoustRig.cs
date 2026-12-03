@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves at the tournament, on every machine and only for the eye (nothing here touches a car, so nothing is
-    /// synced): the pennants on the wind, the bunting's sway, the crowd on its benches, the quintains turning, the clouds
-    /// going over. Goes with the map's root.
-    /// </summary>
+    /// <summary>Local-only motion at the tournament: pennants, bunting, crowd, quintains, clouds; goes with the map's root.</summary>
     public class KingJoustRig : MonoBehaviour
     {
         readonly List<(Transform hinge, Transform cloth, Quaternion rest, Vector3 scale, float seed)> flags = new();
@@ -32,14 +28,12 @@ namespace CarParty.Modes
                 if (!hinge) continue;
                 float swing = Mathf.Sin(t * 2.1f + seed) * 14f + Mathf.Sin(t * 5.3f + seed * 2f) * 5f;
                 hinge.localRotation = rest * Quaternion.Euler(0f, swing, 0f);
-                // The cloth's folds deepen and ease.
                 var s = scale;
                 s.x = scale.x * (0.62f + 0.38f * Mathf.Sin(t * 6.4f + seed));
                 cloth.localScale = s;
             }
             foreach (var (shape, rest, seed) in buntings)
                 if (shape) shape.localRotation = rest * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.5f + seed) * 4f);
-            // The benches: some spectators hop up now and then, the rest sit still.
             foreach (var (shape, rest, seed) in crowds)
                 if (shape) shape.localPosition = rest + Vector3.up * (CarParty.Fx.IdleMotion.Moves(seed, 0.55f)
                     ? CarParty.Fx.IdleMotion.Hops(t, seed, 1.6f, 0.45f) * 0.12f : 0f);

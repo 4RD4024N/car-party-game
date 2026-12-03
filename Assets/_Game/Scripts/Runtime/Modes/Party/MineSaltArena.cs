@@ -6,27 +6,15 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// <b>Tuz Gölü</b> (the minefield's fourth map), built in code on every machine alike: a white salt lake at noon, flat
-    /// cracked crust to the hazy hills, the course an S between walls of salt blocks. Heaps of salt and flamingos on the
-    /// crust round it, heat shimmering over it. Where a mine blows the crust is gone (the mud under it shows, the mode's
-    /// crater) and the flamingos nearby take off (<see cref="MineSaltRig"/>).
-    /// <para>
-    /// Layers over the floor mesh, whose top is y = 0 (the mode's height field, flat here, mud-coloured): the crust squares
-    /// +0.02..+0.05, the aprons and lines +0.06, the tyre tracks <see cref="TrailLift"/>. Outside the floor mesh: the solid
-    /// lake at -0.06, its larger crust plates -0.04..-0.01.
-    /// </para>
-    /// The layout is <see cref="MineSaltField"/>'s; the mode asks it for the rest.
-    /// </summary>
+    /// <summary>Tuz Gölü: salt lake at noon, the course an S between walls of salt blocks</summary>
+    // layers over the floor mesh top (y = 0): crust +0.02..+0.05, aprons and lines +0.06, tracks TrailLift; lake -0.06, plates -0.04..-0.01
     public sealed class MineSaltArena
     {
-        /// <summary>How far over the floor the tyre tracks lie: above the crust (the strip's 3.5 cm is under it).</summary>
+        /// <summary>Tyre tracks sit above the crust (the strip's 3.5 cm is under it)</summary>
         public const float TrailLift = 0.07f;
-        /// <summary>The mud under the crust, the mud at a crater's bottom (tints on the mode's sand material).</summary>
+        /// <summary>Mud under the crust and at a crater's bottom</summary>
         public static readonly Color Mud = new(0.62f, 0.56f, 0.52f), MudDeep = new(0.62f, 0.56f, 0.5f);
-        /// <summary>Tyre tracks on white crust: darker and stronger than on sand.</summary>
         public static readonly Color TrailColour = new(0.24f, 0.2f, 0.18f, 0.72f);
-        /// <summary>The dust wheels throw up: salt.</summary>
         public static readonly Color DustColour = new(0.96f, 0.94f, 0.9f, 1f);
 
         const float TileHeight = 0.03f, TileBase = 0.02f, LakeTop = -0.06f, PlateBase = -0.04f;
@@ -61,12 +49,7 @@ namespace CarParty.Modes
             rig.Build(root);
         }
 
-        // ================= The mode tells it =================
-
-        /// <summary>
-        /// Every machine, when squares have changed for blown or back: the crust gone round each new crater, the flamingos
-        /// up; all of it back when the squares are reset for a new round.
-        /// </summary>
+        /// <summary>Every machine, on changed squares: crust gone round new craters, flamingos up; all back on reset</summary>
         public void OnCells(byte[] shown, byte blownState, Func<int, Vector3> minePosition, Func<int, float> craterRadius)
         {
             bool cleared = false;
@@ -83,7 +66,7 @@ namespace CarParty.Modes
                 if (shown[i] != blownState || !craters.Add(i)) continue;
                 Vector3 mine = minePosition(i);
                 BreakCrust(mine, craterRadius(i));
-                // After a reset the old craters come back one by one: only a new blast startles anyone.
+                // after a reset old craters return one by one: only a new blast startles
                 if (!cleared && rig) rig.Startle(mine);
             }
         }
@@ -100,8 +83,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The ground =================
-
         GameObject Solid(string name, Vector3 world, Vector3 size)
         {
             var go = ArenaKit.Box(root, name, world, size, Color.black);
@@ -115,7 +96,7 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Lake", MineSaltField.World((x0 + x1) * 0.5f, (z0 + z1) * 0.5f, LakeTop - 0.5f), new Vector3(x1 - x0, 1f, z1 - z0), SaltWhite);
         }
 
-        // Solid salt everywhere the floor mesh has no quads: strips along the grid's rows in it, four big boxes round it.
+        // solid salt wherever the floor mesh has no quads
         void Lake()
         {
             float halfX = MineSaltField.Columns * MineSaltField.CellSize * 0.5f, halfZ = MineSaltField.Rows * MineSaltField.CellSize * 0.5f;
@@ -139,7 +120,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A crust square at scale (5 m x scale), its middle at local (x, z), its top the layer's.
         GameObject Tile(int seed, float x, float z, float baseY, float scale)
         {
             string key = (seed & 1) == 0 ? "MineSaltCell" : "MineSaltCellB";
@@ -162,7 +142,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The crust: a square on every floor cell (cracks a car can read), larger plates beyond, larger still round the grid.
         void Crust()
         {
             float halfX = MineSaltField.Columns * MineSaltField.CellSize * 0.5f, halfZ = MineSaltField.Rows * MineSaltField.CellSize * 0.5f;
@@ -170,7 +149,6 @@ namespace CarParty.Modes
                 if (Field.IsFloor(i))
                     tiles[i] = Tile(Hash(i, 3), MineSaltField.CellMiddleX(i), MineSaltField.CellMiddleZ(i), TileBase, 1f);
 
-            // 20 m plates on the grid's blocks wholly off the floor.
             for (int bz = 0; bz + 4 <= MineSaltField.Rows; bz += 4)
             {
                 for (int bx = 0; bx + 4 <= MineSaltField.Columns; bx += 4)
@@ -184,7 +162,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // 40 m plates round the grid; past them the plain lake fades into the haze.
             const float Plate = 40f;
             int nx = Mathf.CeilToInt(BeltDepth / Plate);
             int spanX = Mathf.RoundToInt(halfX * 2f / Plate), spanZ = Mathf.RoundToInt(halfZ * 2f / Plate);
@@ -194,19 +171,17 @@ namespace CarParty.Modes
                 {
                     if (ix >= 0 && ix < spanX && iz >= 0 && iz < spanZ) continue;
                     float x = -halfX + (ix + 0.5f) * Plate, z = -halfZ + (iz + 0.5f) * Plate;
-                    // Only the 160 x 280 grid is a whole number of 40 m plates: no plate crosses into it.
+                    // only the 160 x 280 grid is a whole number of 40 m plates: none crosses into it
                     Tile(Hash(ix + 1000, iz + 2000), x, z, PlateBase, 8f);
                 }
             }
         }
 
-        // ================= The walls =================
-
         void WallPiece(Vector3 world, Vector3 along, float length)
         {
             var go = ArenaKit.Box(root, "SaltWall", world + Vector3.up * ((WallTop - WallHalfDepth) * 0.5f), new Vector3(WallThick, WallTop + WallHalfDepth, length),
                 SaltWhite, Quaternion.LookRotation(along), art: "MineSaltWall");
-            // Over the blocks, unseen: a car thrown up stays in; the camera takes no notice of it.
+            // over the blocks, unseen: a thrown car stays in, the camera ignores it
             var guard = Solid("WallGuard", world + Vector3.up * (WallTop + WallGuard * 0.5f), new Vector3(WallThick, WallGuard, length));
             guard.transform.rotation = go.transform.rotation;
         }
@@ -224,7 +199,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A curved wall in straight blocks, each touching the circle of its middle; long enough that the outer corners meet.
+        // curved wall in straight blocks touching the circle; long enough that outer corners meet
         void CurvedWall(float cz, float radius, float fromAngle, float toAngle, bool signs)
         {
             float span = Mathf.Abs(toAngle - fromAngle);
@@ -238,7 +213,6 @@ namespace CarParty.Modes
                 WallPiece(MineSaltField.World(x, z), new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)), length);
                 if (signs && i % WallRibsPerSign == 2)
                 {
-                    // On the wall's top, its face to the course (the curve's middle).
                     ArenaKit.Box(root, "MineSign", MineSaltField.World(x, z, WallTop + 1.2f), new Vector3(1.4f, 3f, 0.2f), SignYellow,
                         Quaternion.LookRotation(new Vector3(-Mathf.Cos(a), 0f, -Mathf.Sin(a))), collider: false, art: "MineSign");
                 }
@@ -249,21 +223,17 @@ namespace CarParty.Modes
         {
             const float R = MineSaltField.Radius, Half = MineSaltField.HalfWidth, Mid = Half + WallThick * 0.5f, Pi = Mathf.PI;
             float startX = -MineSaltField.RunIn - MineSaltField.StartApron, endX = MineSaltField.RunIn + MineSaltField.FinishApron;
-            // The start's two sides; the first bend's inside and outside, round (0, -R), east half.
             StraightWall(startX, -2f * R + Mid, 0f, -2f * R + Mid);
             StraightWall(startX, -2f * R - Mid, 0f, -2f * R - Mid);
             CurvedWall(-R, R - Mid, -Pi * 0.5f, Pi * 0.5f, false);
             CurvedWall(-R, R + Mid, -Pi * 0.5f, Pi * 0.5f, true);
-            // The second bend's, round (0, R), west half; the finish's two sides.
             CurvedWall(R, R - Mid, Pi * 1.5f, Pi * 0.5f, false);
             CurvedWall(R, R + Mid, Pi * 1.5f, Pi * 0.5f, true);
             StraightWall(0f, 2f * R - Mid, endX, 2f * R - Mid);
             StraightWall(0f, 2f * R + Mid, endX, 2f * R + Mid);
-            // The ends.
             StraightWall(startX - WallThick * 0.5f, -2f * R - Mid - WallThick * 0.5f, startX - WallThick * 0.5f, -2f * R + Mid + WallThick * 0.5f);
             StraightWall(endX + WallThick * 0.5f, 2f * R - Mid - WallThick * 0.5f, endX + WallThick * 0.5f, 2f * R + Mid + WallThick * 0.5f);
 
-            // The invisible shell round all of it, and a lid.
             float halfX = MineSaltField.Columns * MineSaltField.CellSize * 0.5f + 8f, halfZ = MineSaltField.Rows * MineSaltField.CellSize * 0.5f + 8f;
             Solid("Shell", MineSaltField.World(-halfX - 1f, 0f, 6f), new Vector3(2f, 12f, halfZ * 2f + 4f));
             Solid("Shell", MineSaltField.World(halfX + 1f, 0f, 6f), new Vector3(2f, 12f, halfZ * 2f + 4f));
@@ -271,8 +241,6 @@ namespace CarParty.Modes
             Solid("Shell", MineSaltField.World(0f, halfZ + 1f, 6f), new Vector3(halfX * 2f + 4f, 12f, 2f));
             Solid("Lid", MineSaltField.World(0f, 0f, 26f), new Vector3(halfX * 2f + 4f, 2f, halfZ * 2f + 4f));
         }
-
-        // ================= The start and the finish =================
 
         void Gates()
         {
@@ -298,11 +266,9 @@ namespace CarParty.Modes
             flat.Build(root);
         }
 
-        // ================= What stands on the crust =================
-
         void Dressing()
         {
-            // Heaps of harvested salt, in the bends' middles and off the course: no colliders, out of reach behind the walls.
+            // salt heaps in the bends' middles, off the course: no colliders, out of reach
             (float x, float z, float size, float yaw)[] heaps =
             {
                 (12f, -72f, 1f, 30f), (-42f, -60f, 1.2f, 110f), (-12f, 72f, 1f, 200f), (44f, 58f, 1.3f, 75f),
@@ -315,7 +281,6 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "SaltHeap", MineSaltField.World(x, z, height * 0.5f - 0.1f), new Vector3(16f * size, height, 12f * size), SaltWhite,
                     Quaternion.Euler(0f, yaw, 0f), collider: false, art: "MineSaltMound");
             }
-            // The far shore, seen through the haze.
             var hills = ArenaKit.Model(root, "MineSaltFarHills");
             if (hills) hills.transform.position = MineSaltField.World(0f, 0f, 34.5f);
         }
@@ -325,7 +290,7 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = MineSaltField.Center;
-            // White-hot noon: the sun almost overhead, a pale sky, the air itself bright, little shadow side.
+            // white-hot noon: sun almost overhead, pale sky, little shadow
             at.AddComponent<DriftAtmosphere>().Within(1200f).ClearToSky().Configure(
                 new Vector3(72f, -35f, 0f), new Color(1f, 0.97f, 0.9f), 1.3f,
                 new Color(0.93f, 0.93f, 0.89f), 0.0016f, new Color(0.84f, 0.9f, 0.95f),

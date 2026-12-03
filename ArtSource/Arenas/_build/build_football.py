@@ -1,6 +1,5 @@
 
-# Football arena (v2: bigger pitch, bigger goals, z-fight free).
-# Usage: blender --background --python build_football.py
+# football arena: pitch, goals, stands (blender --background --python build_football.py)
 import sys, math, random, json
 import bpy
 from mathutils import Vector
@@ -15,18 +14,17 @@ L.new_scene()
 RED, BLUE = "d91f1f", "1f47b8"
 WHITE, GR_L, GR_D, CONC, GRAY1, GRAY2 = "f2f2ed", "6ead4d", "579940", "9e9c94", "4d4d52", "8b8f93"
 
-# ---- main dimensions (metres)
 HX, HY, R, NS = 35.0, 24.0, 10.0, 10       # pitch half sizes, corner radius, arc segments
 MH, GT, GH, GD = 7.0, 0.6, 6.0, 6.5        # goal mouth half width, post thickness, mouth height, depth
-M = MH + GT                                # straight wall piece starts here (outer edge of the post)
+M = MH + GT
 G = -0.05                                  # ground slab level (5 cm below the pitch)
-W = 0.2                                    # pitch line width
+W = 0.2
 STRIPE = 4.0
 CEIL = 18.0
 
 A = [(HX, M), (HX, HY - R)] + arc(HX - R, HY - R, R, 0, 90, NS)[1:] + [(0.0, HY)] + arc(-(HX - R), HY - R, R, 90, 180, NS) + [(-HX, M)]
 B = [(-x, -y) for (x, y) in A]
-FA, FB = offset_path(A, 1.0), offset_path(B, 1.0)   # ramp feet (1 m inside the wall)
+FA, FB = offset_path(A, 1.0), offset_path(B, 1.0)
 
 def team(x):
     return RED if x < 0 else BLUE
@@ -50,25 +48,25 @@ def ccw(p):
 
 INFO = {}
 
-# ---- ROAD_pitch: one planar mesh, grass stripes + white lines are faces of the same surface (CDT)
+# pitch: one planar mesh, grass stripes and white lines are faces of the same surface (CDT)
 outline = ccw(FA + [(-HX, M), (-HX, -M)] + FB + [(HX, -M), (HX, M)])
 yc = HY - 1.0
-shapes = []          # white polygons (convex) -> used for classification
-loops = []           # closed constraint loops (edges only, no CDT faces -> no island/hole trouble)
-shapes.append([(-W / 2, -yc), (W / 2, -yc), (W / 2, yc), (-W / 2, yc)])                       # centre line
+shapes = []  # white polygons (convex), used for classification
+loops = []  # closed constraint loops, edges only (no CDT faces, so no island/hole trouble)
+shapes.append([(-W / 2, -yc), (W / 2, -yc), (W / 2, yc), (-W / 2, yc)])
 loops.append(shapes[-1])
 RC, NR = 6.0, 72
 ri, ro = RC - W / 2, RC + W / 2
-loops.append([(ri * math.cos(2 * math.pi * i / NR), ri * math.sin(2 * math.pi * i / NR)) for i in range(NR)])   # centre circle (two loops)
+loops.append([(ri * math.cos(2 * math.pi * i / NR), ri * math.sin(2 * math.pi * i / NR)) for i in range(NR)])
 loops.append([(ro * math.cos(2 * math.pi * i / NR), ro * math.sin(2 * math.pi * i / NR)) for i in range(NR)])
 for i in range(NR):
     a0, a1 = 2 * math.pi * i / NR, 2 * math.pi * (i + 1) / NR
     shapes.append([(ri * math.cos(a0), ri * math.sin(a0)), (ro * math.cos(a0), ro * math.sin(a0)),
                    (ro * math.cos(a1), ro * math.sin(a1)), (ri * math.cos(a1), ri * math.sin(a1))])
-shapes.append([(0.5 * math.cos(2 * math.pi * i / 20), 0.5 * math.sin(2 * math.pi * i / 20)) for i in range(20)])  # centre spot
+shapes.append([(0.5 * math.cos(2 * math.pi * i / 20), 0.5 * math.sin(2 * math.pi * i / 20)) for i in range(20)])
 loops.append(shapes[-1])
-PX, PY = 15.0, 13.5                                                                          # penalty box: line at |x|=15, |y|=13.5
-XF = HX - 1.0                                                                                # foot of the end ramp
+PX, PY = 15.0, 13.5
+XF = HX - 1.0
 def add_shape(p):
     shapes.append(p)
     loops.append(p)
@@ -78,7 +76,7 @@ for s in (-1, 1):
         xa, xb = sorted((s * (PX - W / 2), s * XF))
         add_shape([(xa, sy * PY - W / 2), (xb, sy * PY - W / 2), (xb, sy * PY + W / 2), (xa, sy * PY + W / 2)])
     xa, xb = sorted((s * (HX - W), s * HX))
-    add_shape([(xa, -MH), (xb, -MH), (xb, MH), (xa, MH)])                                    # goal line between the posts
+    add_shape([(xa, -MH), (xb, -MH), (xb, MH), (xa, MH)])
 
 def pip(px, py, poly):
     inside = False
@@ -130,16 +128,15 @@ for f, orig in zip(fc, of):
 mb.build("ROAD_pitch")
 INFO["pitch"] = {"polys": nface, "white_polys": nwhite, "failed": nfail, "faces_with_repeated_verts": ndup, "area": round(area_sum, 3), "outline_area": round(abs(area2(outline)), 3)}
 
-# ---- goal floors
 for nm, s, col in (("ROAD_goal_red", -1, "f0b8c0"), ("ROAD_goal_blue", 1, "a9c9e8")):
     mb = MB()
     x0, x1 = sorted((s * HX, s * (HX + GD)))
     mb.face([(x0, -MH, 0), (x1, -MH, 0), (x1, MH, 0), (x0, MH, 0)], col, hint=(0, 0, 1))
     mb.build(nm)
 
-# ---- base curve ramps (1 m, 45 deg), closed at both ends
+# 45 deg ramps, 1 m, closed at both ends
 mb = MB()
-CAPS = []   # vertical triangles that close the ramp wedge at both ends (kept out of ROAD_ so the ramp stays 45 deg only)
+CAPS = []  # end caps of the ramp wedge, kept out of ROAD_ so the ramp stays 45 deg
 for P, foot in ((A, FA), (B, FB)):
     for i in range(len(P) - 1):
         mx = (P[i][0] + P[i + 1][0]) / 2
@@ -151,7 +148,6 @@ for P, foot in ((A, FA), (B, FB)):
         CAPS.append(([(foot[idx][0], foot[idx][1], 0), (P[idx][0], P[idx][1], 1), (P[idx][0], P[idx][1], 0)], col, (sg * d[0], sg * d[1], 0)))
 mb.build("ROAD_wall_ramp")
 
-# ---- walls
 mb = MB()
 for pts_, col_, hint_ in CAPS:
     mb.face(pts_, col_, hint=hint_)
@@ -161,7 +157,6 @@ for P in (A, B):
     wall_strip(mb, P, 1.0, ib, ob_, lambda x, y: WHITE, lambda x, y: GRAY2)
 mb.build("SOLID_walls")
 
-# ---- invisible collision
 mb = MB()
 cb = [(3, CEIL, lambda x, y: GRAY2)]
 for P in (A, B):
@@ -174,9 +169,8 @@ mb = MB()
 mb.box(-(HX + GD + 1.5), HX + GD + 1.5, -(HY + 1.5), HY + 1.5, CEIL, CEIL + 1, GRAY2)
 mb.build("COL_ceiling")
 
-# ---- goals
 def net_panel(mb, O, U, lu, V, lv, nu, nv, w, N):
-    """single non-overlapping grid: node squares + bar segments tile the panel (no crossing strips)."""
+    """grid of node squares + bar segments, no crossing strips"""
     def pt(u, v):
         return tuple(O[i] + U[i] * u + V[i] * v for i in range(3))
     us = [(max(lu * i / nu - w / 2, 0.0), min(lu * i / nu + w / 2, lu)) for i in range(nu + 1)]
@@ -192,31 +186,30 @@ def net_panel(mb, O, U, lu, V, lv, nu, nv, w, N):
                 quad(us[i][0], us[i][1], vs[j][1], vs[j + 1][0])
 
 for nm, s, col in (("red", -1, RED), ("blue", 1, BLUE)):
-    xg = s * HX                     # goal line
-    xi = s * (HX + GD)              # inner face of the back wall
-    xo = s * (HX + GD + GT)         # outer face of the back wall
-    # frame: U profile (two posts + crossbar), GT thick, GT deep, sticking GT into the field
+    xg = s * HX
+    xi = s * (HX + GD)
+    xo = s * (HX + GD + GT)
+    # frame: U profile (posts + crossbar), GT thick and deep, sticks GT into the field
     mb = MB()
     xf = s * (HX - GT)
     prof = [(-M, G), (-MH, G), (-MH, GH), (MH, GH), (MH, G), (M, G), (M, GH + GT), (-M, GH + GT)]
     n = len(prof)
-    mb.face([(xf, y, z) for (y, z) in prof], col, hint=(-s, 0, 0))                    # field-facing cap (back cap touches the box -> omitted)
+    mb.face([(xf, y, z) for (y, z) in prof], col, hint=(-s, 0, 0))  # field-facing cap (back cap touches the box, omitted)
     for i in range(n):
         (ya, za), (yb, zb) = prof[i], prof[(i + 1) % n]
         if za == G and zb == G:
-            continue                                                                  # grounded: no bottom faces
-        mb.face([(xf, ya, za), (xg, ya, za), (xg, yb, zb), (xf, yb, zb)], col, hint=(0, zb - za, -(yb - ya)))   # outward normal of a CCW (y,z) profile
+            continue
+        mb.face([(xf, ya, za), (xg, ya, za), (xg, yb, zb), (xf, yb, zb)], col, hint=(0, zb - za, -(yb - ya)))  # outward normal of a CCW (y,z) profile
     mb.build("SOLID_goal_%s_frame" % nm)
-    # box: one shell (outer faces + cavity faces), open to the field
     mb = MB()
     cen = ((xg + xo) / 2, 0, 3.0)
-    mb.face([(xo, -M, G), (xo, M, G), (xo, M, GH + GT), (xo, -M, GH + GT)], col, hint=(s, 0, 0))                    # outer back
+    mb.face([(xo, -M, G), (xo, M, G), (xo, M, GH + GT), (xo, -M, GH + GT)], col, hint=(s, 0, 0))
     for sy in (-1, 1):
-        mb.face([(xg, sy * M, G), (xo, sy * M, G), (xo, sy * M, GH + GT), (xg, sy * M, GH + GT)], col, hint=(0, sy, 0))   # outer sides
-        mb.face([(xg, sy * MH, 0), (xi, sy * MH, 0), (xi, sy * MH, GH), (xg, sy * MH, GH)], col, hint=(0, -sy, 0))       # cavity sides
-    mb.face([(xg, -M, GH + GT), (xo, -M, GH + GT), (xo, M, GH + GT), (xg, M, GH + GT)], col, hint=(0, 0, 1))        # roof top
-    mb.face([(xg, -MH, GH), (xi, -MH, GH), (xi, MH, GH), (xg, MH, GH)], col, hint=(0, 0, -1))                       # cavity ceiling
-    mb.face([(xi, -MH, 0), (xi, MH, 0), (xi, MH, GH), (xi, -MH, GH)], col, hint=(-s, 0, 0))                         # cavity back
+        mb.face([(xg, sy * M, G), (xo, sy * M, G), (xo, sy * M, GH + GT), (xg, sy * M, GH + GT)], col, hint=(0, sy, 0))
+        mb.face([(xg, sy * MH, 0), (xi, sy * MH, 0), (xi, sy * MH, GH), (xg, sy * MH, GH)], col, hint=(0, -sy, 0))
+    mb.face([(xg, -M, GH + GT), (xo, -M, GH + GT), (xo, M, GH + GT), (xg, M, GH + GT)], col, hint=(0, 0, 1))
+    mb.face([(xg, -MH, GH), (xi, -MH, GH), (xi, MH, GH), (xg, MH, GH)], col, hint=(0, 0, -1))
+    mb.face([(xi, -MH, 0), (xi, MH, 0), (xi, MH, GH), (xi, -MH, GH)], col, hint=(-s, 0, 0))
     mb.build("SOLID_goal_%s_box" % nm)
     # net: 4 non-intersecting grids, 5 cm inside the cavity
     mb = MB()
@@ -227,9 +220,8 @@ for nm, s, col in (("red", -1, RED), ("blue", 1, BLUE)):
     net_panel(mb, (xg, -(MH - o), GH - o), (s, 0, 0), GD - o, (0, 1, 0), 2 * (MH - o), 9, 18, 0.1, (0, 0, -1))
     mb.build("DECO_net_%s" % nm)
 
-# ---- stands + crowd (shifted outwards)
-SX = HX + 9.0                   # side stands run |x| <= SX ; end stands start at |x| = SX
-SY0 = HY + 3.0                  # side stands start at |y| = SY0
+SX = HX + 9.0  # side stands run |x| <= SX, end stands start there
+SY0 = HY + 3.0
 rnd = random.Random(7)
 SHIRTS = ["d91f1f", "1f47b8", "f5cc1a", "1a8c40", "f2801a", "f2f2ed", "1f66d9", "d9ad33", "5a4a7a", "f0b8c0", "58a6b8"]
 SKIN = ["f6c9a8", "c66a3d", "9a5a3c", "734d29"]
@@ -258,10 +250,9 @@ for sx in (1, -1):
             y += 0.8
 mbs.build("DECO_stands")
 mbc.build("DECO_crowd")
-SOUT = SX + 6.0                 # outer x of the end stands
-SYOUT = SY0 + 6.0               # outer y of the side stands
+SOUT = SX + 6.0
+SYOUT = SY0 + 6.0
 
-# ---- flags (behind the goals)
 mb = MB()
 FXP = HX + GD + GT + 1.3
 for sx, col in ((-1, RED), (1, BLUE)):
@@ -272,7 +263,6 @@ for sx, col in ((-1, RED), (1, BLUE)):
         bx(mb, px - 0.03, px + 0.03, ya, yb, 7.6, 9.8, col)
 mb.build("DECO_flags")
 
-# ---- floodlights (corners outside the stands)
 mb = MB()
 LX, LY = SOUT - 2.0 + 0.0, SYOUT - 3.0
 for sx in (-1, 1):
@@ -282,7 +272,6 @@ for sx in (-1, 1):
         bx(mb, px - 3.0, px + 3.0, py - 0.6, py + 0.6, 24, 25.8, "f3e3a0")
 mb.build("DECO_floodlights")
 
-# ---- scoreboard (+X end, behind the end stands)
 mb = MB()
 SB = SOUT + 1.0
 bx(mb, SB, SB + 1.0, -11, 11, 8, 15, "29292e")
@@ -290,9 +279,9 @@ bx(mb, SB - 0.06, SB, -10.1, 10.1, 8.9, 14.1, "050508", skip=("xp",))
 bx(mb, SB + 0.2, SB + 0.8, -7.4, -6.6, G, 8, GRAY1, skip=("bottom", "top"))
 bx(mb, SB + 0.2, SB + 0.8, 6.6, 7.4, G, 8, GRAY1, skip=("bottom", "top"))
 mb.build("DECO_scoreboard")
-# ^ the screen sits 6 cm in front of the board; its back face is omitted (it would touch the board)
+# screen sits 6 cm in front of the board, back face omitted (would touch it)
 
-# ---- ad boards (stand on the wall top, z=3, on the straight run of the long walls)
+# ad boards on the wall top (z=3), straight run of the long walls
 mb = MB()
 ADS = ["f5cc1a", "1f66d9", "f2801a", "f2f2ed", "1a8c40", "d91f1f"]
 NAD = int((2 * (HX - R) - 2.0) // 4)
@@ -303,7 +292,6 @@ for sy in (1, -1):
         bx(mb, xa, xa + 4, ya, yb, 3.0, 3.8, ADS[(i + (0 if sy > 0 else 3)) % 6], skip=("bottom",))
 mb.build("DECO_ad_boards")
 
-# ---- stadium base (slab + tapering island)
 BX_, BY_ = SOUT + 3.0, SYOUT + 1.5
 mb = MB()
 def rect(sx, sy, z):
@@ -313,7 +301,6 @@ mb.loft([rect(BX_, BY_, G), rect(BX_, BY_, -1.5), rect(HX + 2, HY + 1, -6.5), re
 mb.build("DECO_stadium_base")
 INFO["base_half"] = [BX_, BY_]
 
-# ---- markers
 mk("MK_FIELD_CENTER", (0, 0, 0))
 mk("MK_GOAL_RED", (-HX, 0, 0), 90.0, (2 * MH, 1, GH))
 mk("MK_GOAL_BLUE", (HX, 0, 0), -90.0, (2 * MH, 1, GH))
@@ -322,7 +309,6 @@ SPX, SPY = 19.0, 8.0
 for name, (x, y) in (("MK_SPAWN_1", (-SPX, -SPY)), ("MK_SPAWN_2", (SPX, -SPY)), ("MK_SPAWN_3", (-SPX, SPY)), ("MK_SPAWN_4", (SPX, SPY))):
     mk(name, (x, y, 0.3), face_dir_deg(-x, -y))
 
-# ---- footprint (visible geometry only) for the report
 xs, ys = [], []
 for o in bpy.data.objects:
     if o.type == "MESH" and not o.name.startswith("COL_"):

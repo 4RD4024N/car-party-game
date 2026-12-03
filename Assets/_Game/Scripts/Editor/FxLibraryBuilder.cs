@@ -6,12 +6,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Makes the particle materials from the Blender-rendered textures in Art/Fx/Textures (Tools/fx/render_fx.py) and
-    /// gathers them into Resources/FxLibrary, which the game's effects read (<see cref="FxLibrary"/>). Runs by itself
-    /// when the library is missing or older than the code's <see cref="FxLibrary.CurrentVersion"/>; by hand from the
-    /// menu, or from the command line: <c>-executeMethod CarParty.EditorTools.FxLibraryBuilder.Build</c>.
-    /// </summary>
+    /// <summary>Builds particle materials from Art/Fx/Textures into Resources/FxLibrary; reruns when outdated or via -executeMethod ...Build.</summary>
     public static class FxLibraryBuilder
     {
         const string Root = "Assets/_Game/Art/Fx";
@@ -19,7 +14,7 @@ namespace CarParty.EditorTools
         const string MaterialFolder = Root + "/Materials";
         const string LibraryPath = Root + "/Resources/FxLibrary.asset";
 
-        // Additive sprites are premultiplied onto black (alpha 1): no alpha-is-transparency dilation for them.
+        // additive sprites are premultiplied onto black (alpha 1), so no alpha dilation
         static bool IsAdditive(string name) => name is "T_Fire" or "T_Spark" or "T_Flare" or "T_Beam";
 
         [InitializeOnLoadMethod]
@@ -52,10 +47,9 @@ namespace CarParty.EditorTools
             var flare = Particle("M_FxFlare", unlit, "T_Flare", additive: true, new Color(2.6f, 2.6f, 2.6f, 1f), flipbook: false, softFar: 0.8f);
             var ring = Particle("M_FxRing", unlit, "T_Ring", additive: true, new Color(1.6f, 1.6f, 1.6f, 1f), flipbook: false, softFar: 0f);
             var tread = Particle("M_FxTread", unlit, "T_Tread", additive: false, Color.white, flipbook: false, softFar: 0f);
-            // White: each bit's particle colour paints it (scorched metal, or the wrecked car's own paint).
             var debris = Debris("M_FxDebris", lit, Color.white, 0.3f, 0.35f);
             var blob = Debris("M_FxBlob", lit, Color.white, 0.75f, 0f);
-            blob.SetFloat("_Cull", (float)CullMode.Off); // confetti cards show both faces
+            blob.SetFloat("_Cull", (float)CullMode.Off);
             var beam = Particle("M_FxBeam", unlit, "T_Beam", additive: true, new Color(3f, 3f, 3f, 1f), flipbook: false, softFar: 0f);
             var sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
             var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
@@ -99,8 +93,6 @@ namespace CarParty.EditorTools
 
         static readonly int SoftParams = Shader.PropertyToID("_SoftParticleFadeParams"), CameraParams = Shader.PropertyToID("_CameraFadeParams");
 
-        /// <summary>A URP particle material: alpha blended or additive, optionally blending flipbook frames, softened
-        /// where it meets the ground (<paramref name="softFar"/> metres; 0 for none) and fading right at the camera.</summary>
         static Material Particle(string name, Shader shader, string texture, bool additive, Color tint, bool flipbook, float softFar)
         {
             var material = LoadOrCreate(name, shader);
@@ -128,7 +120,7 @@ namespace CarParty.EditorTools
             material.SetVector(SoftParams, new Vector4(0f, 1f / Mathf.Max(softFar, 0.01f), 0f, 0f));
             Toggle(material, "_SOFTPARTICLES_ON", soft);
 
-            // Fading out right in front of the camera, so a big puff never fills the screen with a hard edge.
+            // fade near the camera so big puffs don't fill the screen with a hard edge
             material.SetFloat("_CameraFadingEnabled", 1f);
             material.SetFloat("_CameraNearFadeDistance", 0.4f);
             material.SetFloat("_CameraFarFadeDistance", 1.6f);
@@ -155,7 +147,6 @@ namespace CarParty.EditorTools
 
         const string ConfettiMeshPath = Root + "/Materials/FxConfetti.asset";
 
-        /// <summary>A confetti scrap: a card 1 × 0.55, faintly bent, its faces each way.</summary>
         static Mesh ConfettiMesh()
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ConfettiMeshPath);
@@ -195,11 +186,7 @@ namespace CarParty.EditorTools
             return mesh;
         }
 
-        /// <summary>
-        /// The wreck's bits (instead of plain cubes): an irregular chunk, a thin shard, a bent scrap of panel and a
-        /// wedge, each about 1 m at its longest (the particle's size scales it), flat shaded so they glint as they
-        /// tumble. Made from a fixed seed: the same shapes every build.
-        /// </summary>
+        // wreck bits, ~1 m longest side (particle size scales it); fixed seed so builds match
         static Mesh[] DebrisMeshes()
         {
             var rng = new System.Random(7341);
@@ -212,11 +199,7 @@ namespace CarParty.EditorTools
             };
         }
 
-        /// <summary>
-        /// A prism with an irregular outline of <paramref name="sides"/> corners, <paramref name="thickness"/> deep, its
-        /// top face shrunk by <paramref name="topScale"/> and shifted by up to <paramref name="skew"/>, stretched along X
-        /// and optionally bent (a dent along X). Saved as an asset next to the materials, or updated if there.
-        /// </summary>
+        // irregular prism; saved next to the materials or updated in place
         static Mesh DebrisMesh(string name, System.Random rng, int sides, float thickness, float topScale, float skew, float stretch, float bend)
         {
             float Next() => (float)rng.NextDouble();
@@ -247,7 +230,6 @@ namespace CarParty.EditorTools
             foreach (var v in top) centre += v;
             centre /= sides * 2;
 
-            // One flat-shaded triangle facing away from the middle (its own three vertices).
             void Tri(Vector3 a, Vector3 b, Vector3 c)
             {
                 var n = Vector3.Cross(b - a, c - a);
@@ -282,7 +264,6 @@ namespace CarParty.EditorTools
                 Tri(bottom[i], top[j], top[i]);
             }
 
-            // Centred, its longest side 1.
             var bounds = new Bounds(vertices[0], Vector3.zero);
             foreach (var v in vertices) bounds.Encapsulate(v);
             float longest = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));

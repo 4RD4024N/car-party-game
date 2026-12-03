@@ -5,30 +5,13 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The collapsing floor's <b>Opera Sahnesi</b>, built in code on every machine alike: an empty opera house at night.
-    /// <list type="bullet">
-    /// <item>The floor is a T (<see cref="OperaCarved"/>): the wide stage on +z (all columns, the upper rows; 25 x 12 on the
-    /// biggest floor), a thrust runway down the middle on -z (7 x 12), scaled down with smaller rooms. The floor's middle
-    /// (where the closing rings end) is where they meet, so the last ground is always whole and joined.</item>
-    /// <item>The edge is a drop: the stalls lie 28 m below (the kill plane at -8 is 20 m above them), under the proscenium,
-    /// the curtains and four tiers of gold balconies. Solid (invisible) walls behind the curtains stop a car before it can pass through them.</item>
-    /// <item>Trapdoors: every <see cref="OperaTrapEvery"/> s the host marks <see cref="OperaTrapCells"/> cells (near the cars
-    /// rather than far away), which drop <see cref="OperaTrapWarning"/> s later under a follow spot.</item>
-    /// <item>The chandelier: at mid-round the host marks a 3 x 3 patch where cars are; <see cref="OperaFallWarning"/> s of
-    /// gathering shadow later it hits and takes those cells.</item>
-    /// </list>
-    /// Everything that moves is in <see cref="SpleefOperaRig"/>, which reads the marks from the cells' labels.
-    /// </summary>
+    /// <summary>Opera Sahnesi: T-shaped stage and runway floor over a pit, with trapdoors and a falling chandelier; moving parts are in <see cref="SpleefOperaRig"/></summary>
     public partial class SpleefMode
     {
-        /// <summary>The opera's number in the mode's arena list.</summary>
         const int OperaArena = 2;
-        /// <summary>The screen name, for the mode's name list.</summary>
         const string OperaArenaName = "Opera Sahnesi";
-        /// <summary>A line for the mode's instructions on this arena.</summary>
 
-        // The labels the host puts on a warning cell (plain crumbling carries 0, a launcher 1 and only while solid).
+        // labels the host puts on a warning cell (plain crumbling 0, launcher 1, only while solid)
         public const int OperaTrapLabel = 2, OperaFallLabel = 3, OperaFallCentreLabel = 4;
 
         public const float OperaTrapEvery = 15f, OperaTrapWarning = 2f;
@@ -37,7 +20,7 @@ namespace CarParty.Modes
         const int OperaMinimumCells = 12;
         const float OperaFallWarning = 3f;
 
-        // The house, at the biggest floor's size (metres; OperaScale scales the plan and the heights with the floor).
+        // biggest floor's size in metres; OperaScale scales plan and heights
         const float OperaPit = -28f;
         const float OperaCeiling = 72f;
         const float OperaWing = 10f;
@@ -56,9 +39,7 @@ namespace CarParty.Modes
         static readonly Color OperaWood = new(0.2f, 0.14f, 0.09f);
         static readonly Color OperaSteel = new(0.12f, 0.12f, 0.14f);
 
-        // ================= The T =================
-
-        // The first row of the stage. A 25 floor: rows 13..24 the stage, 1..12 the runway; row 0 never was.
+        // first row of the stage; on a 25 floor rows 13..24 stage, 1..12 runway
         int OperaStageRow => (ArenaSide + 1) / 2;
         int OperaRunwayCells => Mathf.RoundToInt(ArenaSide * 7f / 25f) | 1;
         float OperaStageFront => OperaStageRow * cellSize - Half;
@@ -66,7 +47,6 @@ namespace CarParty.Modes
         float OperaRunwayHalf => OperaRunwayCells * cellSize * 0.5f;
         float OperaScale => Half / 100f;
 
-        /// <summary>Is this cell outside the T? (Host, for <see cref="CarveFloor"/>.)</summary>
         bool OperaCarved(int index)
         {
             int x = index % ArenaSide, z = index / ArenaSide;
@@ -74,7 +54,6 @@ namespace CarParty.Modes
             return z < 1 || Mathf.Abs(x - ArenaSide / 2) > OperaRunwayCells / 2;
         }
 
-        /// <summary>Starts on the stage, in an oval round its middle, facing in.</summary>
         Pose OperaSpawnPose(int slot)
         {
             var players = NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot).ToList();
@@ -93,11 +72,9 @@ namespace CarParty.Modes
             return new Pose(position, ArenaKit.Flat(toMiddle.sqrMagnitude > 0.01f ? toMiddle : Vector3.back));
         }
 
-        // Planks run the same way on every cell; half are turned end for end so the hinges and tape are no wallpaper.
+        // planks run one way; half turned end for end so hinges and tape are no wallpaper
         Quaternion OperaCellTurn(int x, int z) => Quaternion.Euler(0f, Hash(z, x) < 0.5f ? 180f : 0f, 0f);
         Color OperaCellColor(int x, int z) => (x + z) % 2 == 0 ? OperaPlank : OperaPlankB;
-
-        // ================= The twists (host) =================
 
         void OperaBeginRound()
         {
@@ -105,7 +82,7 @@ namespace CarParty.Modes
             operaChandelierDone = false;
         }
 
-        // Mid-round, or the middle of the floor's closing if that is sooner: small floors do not last the half.
+        // mid-round, or mid floor closing if sooner: small floors do not last the half
         float OperaChandelierAt => Mathf.Min(roundTimeLimit * 0.5f, firstShrinkAfter + MaximumClosingRings * 0.5f * Mathf.Max(1f, shrinkInterval));
 
         void OperaTick(PartyModeNet net, double now)
@@ -127,7 +104,6 @@ namespace CarParty.Modes
 
         void OperaMarkTrapdoors(PartyModeNet net, double now)
         {
-            // The cells near a car come first (with enough luck in it that no one spot is sure), a little apart.
             var ranked = Enumerable.Range(0, CellCount).Where(i => OperaFree(net, i))
                 .Select(i => (index: i, score: Random.value * 3f - Mathf.Min(8f, OperaCellsToNearestCar(i)) * 0.35f))
                 .OrderByDescending(c => c.score).ToList();
@@ -161,7 +137,6 @@ namespace CarParty.Modes
 
         void OperaDropChandelier(PartyModeNet net, double now)
         {
-            // The whole patch standing, cars in it, not about to go with the next ring.
             int best = -1;
             float bestScore = float.MinValue;
             for (int i = 0; i < CellCount; i++)
@@ -189,26 +164,22 @@ namespace CarParty.Modes
                 for (int dx = -1; dx <= 1; dx++)
                 {
                     int i = (bz + dz) * ArenaSide + bx + dx;
-                    if (PartyModeNet.StateOf(net.Cell(i)) != PartyModeNet.Solid) continue; // already going: it goes by its own clock
+                    if (PartyModeNet.StateOf(net.Cell(i)) != PartyModeNet.Solid) continue;
                     Crumble(i, now, OperaFallWarning);
                     net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Warning, i == best ? OperaFallCentreLabel : OperaFallLabel));
                 }
             Debug.Log($"[CarParty] Spleef Opera: chandelier coming down on cell {best} at {Elapsed:0}s");
         }
 
-        /// <summary>The chandelier's warning, while it is coming: it goes before the floor's own lines.</summary>
-        // The chandelier coming down: the seconds left to get out of its shadow (the HUD's middle says so).
         bool OperaCenterKeys(out float secondsLeft)
         {
             secondsLeft = operaRig ? operaRig.ChandelierLeft : 0f;
             return secondsLeft > 0f;
         }
 
-        // ================= The house (every machine) =================
-
         Vector3 OAt(float x, float y, float z) => center + new Vector3(x, y, z);
 
-        // For looks: no collider, no shadow (the roof and walls must not put the stage in the dark).
+        // looks only: no collider, no shadow (roof and walls must not darken the stage)
         GameObject OProp(Transform parent, string name, Vector3 world, Vector3 size, Color color, Quaternion? turn = null, string art = null)
         {
             var go = ArenaKit.Box(parent, name, world, size, color, turn, collider: false, art: art);
@@ -218,11 +189,9 @@ namespace CarParty.Modes
             return go;
         }
 
-        // A span between two corners (x0..x1, y0..y1, z0..z1).
         GameObject OSpan(Transform parent, string name, float x0, float x1, float y0, float y1, float z0, float z1, Color color) =>
             OProp(parent, name, OAt((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, y1 - y0, z1 - z0), color);
 
-        // Only a collider: what stops a car going through a curtain or a wall.
         void OSolid(Transform parent, float x0, float x1, float y0, float y1, float z0, float z1)
         {
             var go = ArenaKit.Box(parent, "Stop", OAt((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, y1 - y0, z1 - z0), Color.black);
@@ -235,10 +204,10 @@ namespace CarParty.Modes
             s.SetParent(root, false);
             float k = OperaScale;
             float top = OperaCeiling * k;
-            float wing = Half + OperaWing * k;              // the stage's side curtains
-            float wallX = Half + OperaWallOut * k;          // the auditorium's side walls
-            float backZ = Half + OperaWing * k;             // the stage's back curtain
-            float hallZ = -(Half + OperaBack * k);          // the auditorium's back wall
+            float wing = Half + OperaWing * k;
+            float wallX = Half + OperaWallOut * k;
+            float backZ = Half + OperaWing * k;
+            float hallZ = -(Half + OperaBack * k);
             float front = OperaStageFront;
             float tip = OperaRunwayTip;
             float runway = OperaRunwayHalf;
@@ -251,7 +220,6 @@ namespace CarParty.Modes
             OperaFootlights(s, front, tip, runway);
             OperaStops(s, top, wing, wallX, backZ, hallZ, front);
 
-            // The follow spots on a truss in front of the house's top tier, the rig, the air.
             float lampY = top - 8f * k;
             float lampZ = -Half * 0.55f;
             OSpan(s, "Truss", -32f * k, 32f * k, lampY + 1.2f, lampY + 2.2f, lampZ - 0.6f, lampZ + 0.6f, OperaSteel);
@@ -259,19 +227,17 @@ namespace CarParty.Modes
                 OSpan(s, "TrussHanger", x - 0.2f, x + 0.2f, lampY + 2.2f, top + 0.2f, lampZ - 0.2f, lampZ + 0.2f, OperaSteel);
             var lamps = new[] { OAt(-14f * k, lampY, lampZ), OAt(0f, lampY, lampZ), OAt(14f * k, lampY, lampZ) };
 
-            // Clear of the proscenium's header when hauled across under it, the lowest house included.
+            // clear of the proscenium header when hauled under it
             float openingTop = OperaPit + (top - OperaPit) * 0.83f;
             float hang = Mathf.Min(27f, openingTop - 3.5f);
             operaRig = new GameObject("OperaRig").AddComponent<SpleefOperaRig>();
             operaRig.transform.SetParent(s, false);
             operaRig.Build(this, center, cellSize, top, hang, OperaPit, Half, front, new Vector3(0f, 0f, front + cellSize), lamps);
 
-            // The house lights at their lowest: warm on the balconies, a red glow on the curtain. No shadows from any.
             OperaGlow(s, OAt(-wallX * 0.7f, 22f * k, hallZ * 0.45f), new Color(1f, 0.72f, 0.45f), 110f * k + 30f, 1.2f, 40f * k + 10f);
             OperaGlow(s, OAt(wallX * 0.7f, 22f * k, hallZ * 0.45f), new Color(1f, 0.72f, 0.45f), 110f * k + 30f, 1.2f, 40f * k + 10f);
             OperaGlow(s, OAt(0f, 34f * k, backZ - 26f * k), new Color(1f, 0.32f, 0.22f), 120f * k + 30f, 1f, 40f * k + 10f);
 
-            // Night in the house: a low warm key from the front of house, dim plum all round, dark haze.
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
@@ -293,15 +259,13 @@ namespace CarParty.Modes
             light.shadows = LightShadows.None;
         }
 
-        // ---------------- Walls, roof, floors ----------------
-
         void OperaShell(Transform s, float k, float top, float wing, float wallX, float backZ, float hallZ, float front)
         {
             float low = OperaPit - 2f;
             float high = top + 0.2f;
             float stageWall = wing + 5f * k;
             float stageBack = backZ + 5f * k;
-            // Past the walls' top into the roof, past their foot under the floors: no two planes the same.
+            // past the walls' top into the roof and past their foot: no coplanar faces
             OSpan(s, "WallBack", -wallX - 1f, wallX + 1f, low, high, hallZ - 1f, hallZ, OperaDarkRed);
             foreach (float side in new[] { -1f, 1f })
             {
@@ -312,7 +276,6 @@ namespace CarParty.Modes
             }
             OSpan(s, "StageBack", -stageWall - 1f, stageWall + 1f, low, high, stageBack, stageBack + 1f, OperaBlack);
             OSpan(s, "Roof", -wallX - 2f, wallX + 2f, top, top + 1f, hallZ - 2f, stageBack + 2f, OperaBlack);
-            // The carpet of the house; the floor under the stage a little lower.
             OSpan(s, "Carpet", -wallX, wallX, OperaPit - 0.5f, OperaPit, hallZ, front, OperaCarpet);
             OSpan(s, "StagePit", -stageWall, stageWall, OperaPit - 0.9f, OperaPit - 0.4f, front, stageBack, OperaBlack);
         }
@@ -321,14 +284,13 @@ namespace CarParty.Modes
         {
             float height = top - OperaPit;
             float y = (top + OperaPit) * 0.5f;
-            // The model's front is its local +z. The back curtain faces the audience (-z).
+            // model front is local +z; the back curtain faces the audience (-z)
             OProp(s, "CurtainBack", OAt(0f, y, backZ), new Vector3(2f * (wing + 3f * k), height, 6f * k), Color.red,
                 Quaternion.Euler(0f, 180f, 0f), "SpleefOperaCurtain");
             float length = backZ - front;
             foreach (float side in new[] { -1f, 1f })
                 OProp(s, "CurtainWing", OAt(side * wing, y, front + length * 0.5f), new Vector3(length, height, 6f * k), Color.red,
                     Quaternion.Euler(0f, -90f * side, 0f), "SpleefOperaCurtain");
-            // The proscenium astride the stage's front edge: its opening is 110 of its 130 half width.
             OProp(s, "Proscenium", OAt(0f, y, front), new Vector3(260f * k, height, 11.2f * k), OperaGold, null, "SpleefOperaArch");
         }
 
@@ -382,8 +344,6 @@ namespace CarParty.Modes
             Block(-runway - aisle * 0.5f, runway + aisle * 0.5f, rearZ, tip - aisle);
         }
 
-        // ---------------- Under the boards, the edge's fascia, the footlights ----------------
-
         void OperaUnderStage(Transform s, float k, float wing, float backZ, float front, float tip, float runway)
         {
             const float Foot = OperaPit - 0.4f, Head = -1.4f;
@@ -395,14 +355,12 @@ namespace CarParty.Modes
                 for (float z = tip + step * 0.5f; z < front; z += step)
                     OSpan(s, "Post", x - 0.4f, x + 0.4f, OperaPit, Head, z - 0.4f, z + 0.4f, OperaWood);
 
-            // The fascia: the walls under the stage's front edge and the runway's sides and tip.
-            const float In = 0.12f, Out = 0.4f, FasciaTop = -0.3f; // its top inside the ledge, its inside just behind the ledge's
+            const float In = 0.12f, Out = 0.4f, FasciaTop = -0.3f;
             OSpan(s, "Fascia", -Half, -runway - Out, OperaPit, FasciaTop, front - Out, front - In, OperaDarkRed);
             OSpan(s, "Fascia", runway + Out, Half, OperaPit, FasciaTop, front - Out, front - In, OperaDarkRed);
             OSpan(s, "Fascia", -runway - Out, -runway - In, OperaPit, FasciaTop, tip - In, front - In, OperaDarkRed);
             OSpan(s, "Fascia", runway + In, runway + Out, OperaPit, FasciaTop, tip - In, front - In, OperaDarkRed);
             OSpan(s, "Fascia", -runway - Out, runway + Out, OperaPit, FasciaTop, tip - Out, tip - In, OperaDarkRed);
-            // Its gold band, a little proud, a metre under the boards.
             const float BandOut = 0.46f, Band0 = -1.5f, Band1 = -0.95f;
             OSpan(s, "FasciaBand", -Half, -runway - BandOut, Band0, Band1, front - BandOut, front - Out, OperaGold);
             OSpan(s, "FasciaBand", runway + BandOut, Half, Band0, Band1, front - BandOut, front - Out, OperaGold);
@@ -414,14 +372,13 @@ namespace CarParty.Modes
         void OperaFootlights(Transform s, float front, float tip, float runway)
         {
             const float In = 0.1f, Reach = 1.1f, Low = -0.35f, Top = -0.1f;
-            // The ledge the lights stand on: along the stage's front either side, along the runway's sides and round its tip.
             OSpan(s, "Ledge", -Half, -runway - Reach - 0.05f, Low, Top, front - Reach, front - In, OperaGold);
             OSpan(s, "Ledge", runway + Reach + 0.05f, Half, Low, Top, front - Reach, front - In, OperaGold);
             OSpan(s, "Ledge", -runway - Reach, -runway - In, Low, Top, tip, front - In, OperaGold);
             OSpan(s, "Ledge", runway + In, runway + Reach, Low, Top, tip, front - In, OperaGold);
             OSpan(s, "Ledge", -runway - Reach, runway + Reach, Low, Top, tip - Reach, tip - In, OperaGold);
 
-            // Each light's front is its local +z, towards the boards; no bottom face, 5 mm over the ledge.
+            // light front is local +z, towards the boards; no bottom face, 5 mm over the ledge
             float y = Top + 0.005f + 0.35f;
             var size = new Vector3(1.6f, 0.7f, 0.7f);
             const float Set = 0.6f;
@@ -441,8 +398,6 @@ namespace CarParty.Modes
                 Lamp(x, tip - Set, 0f);
         }
 
-        // ---------------- What stops a car ----------------
-
         void OperaStops(Transform s, float top, float wing, float wallX, float backZ, float hallZ, float front)
         {
             const float Thick = 2f;
@@ -454,7 +409,6 @@ namespace CarParty.Modes
                 OSolid(s, Mathf.Min(a, b), Mathf.Max(a, b), low, top, front - 3f, backZ - 2f);
                 float c = side * wallX, d = side * (wallX + Thick);
                 OSolid(s, Mathf.Min(c, d), Mathf.Max(c, d), low, top, hallZ - Thick, front);
-                // The pier, from the side curtain to the hall's wall.
                 OSolid(s, Mathf.Min(a, d), Mathf.Max(a, d), low, top, front - 3f, front - 1f);
             }
             OSolid(s, -wallX - Thick, wallX + Thick, low, top, hallZ - Thick, hallZ);

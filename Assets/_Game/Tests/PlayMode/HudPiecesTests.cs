@@ -16,12 +16,11 @@ namespace CarParty.Tests
         {
             var strip = new HudProgressStrip();
             var dots = new List<HudProgressStrip.Dot>();
-            HudDemo.FillProgress(dots); // eight cars in bunches of two and three
+            HudDemo.FillProgress(dots);
             strip.Refresh(dots);
             var shown = strip.Query(className: "progress-dot").ToList();
             Assert.AreEqual(8, shown.Count);
 
-            // Any two closer than a dot's width along the line are on different lanes.
             var placed = shown.Select(d => (left: d.style.left.value.value, top: d.style.top.value.value)).OrderBy(d => d.left).ToList();
             for (int i = 1; i < placed.Count; i++)
                 if (placed[i].left - placed[i - 1].left < 2f) // percent of the line, about a dot
@@ -40,7 +39,6 @@ namespace CarParty.Tests
             slots.Refresh(data);
             Assert.AreEqual(DisplayStyle.Flex, slots.style.display.value);
             Assert.AreEqual(2, slots.Query(className: "hud-slot").ToList().Count(s => s.style.display.value != DisplayStyle.None));
-            // Never an icon alone: each card carries its name under the square.
             var names = slots.Query<Label>(className: "hud-slot-name").ToList().Where(l => l.style.display.value != DisplayStyle.None).ToList();
             Assert.AreEqual(2, names.Count, "a name under each slot");
             Assert.IsTrue(names.All(l => !string.IsNullOrEmpty(l.text)), "the names are filled");

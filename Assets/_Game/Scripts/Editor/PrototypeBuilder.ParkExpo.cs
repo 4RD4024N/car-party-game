@@ -12,31 +12,18 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// PARK USTASI's "Oto Galeri Fuarı" (Map_Park_03): a bright motor show hall, 116 x 88 m, 18 m to the roof
-    /// (ArtSource/Maps/_build/ParkExpo.py builds Art/Arenas/ParkExpo*.fbx; its numbers are the same as here). Five brand
-    /// islands, each with a podium and a show car in the middle and four rotating turntable bays round it; 12 plain bays
-    /// along the long walls; a truss ring turning over each island, banners from the roof, stages with more show cars.
-    /// <para>
-    /// The hall's root holds the mode's <see cref="ParkingHallView"/> (bay 0..19 the discs, 20..31 the plain ones; the
-    /// sixteen starts down the main aisle) and <see cref="ParkExpoRig"/> (the turning). No disc has a collider: they stand
-    /// 3 cm proud of the flat floor's collider and carry the cars by script, so nothing bumps and the bots can drive there.
-    /// Walls, columns, pillars, stages and podiums are simple colliders; a slab under the roof, and the mode's fall check
-    /// (center.y - 10, the hall stands at center.y) with a KillVolume trigger below catch anything else.
-    /// </para>
-    /// Built again by the upkeep when a model or this builder changes (<see cref="BuildParkExpoIfOutOfDate"/>).
-    /// </summary>
+    /// <summary>PARK USTASI's Oto Galeri Fuari (Map_Park_03): 116 x 88 m motor show hall, numbers match ParkExpo.py</summary>
     public static partial class PrototypeBuilder
     {
         public const string ParkExpoScene = "Map_Park_03";
         const int ParkExpoVersion = 1;
         const string ParkExpoPrefix = "ParkExpo #";
         const string ParkExpoArt = Root + "/Art/Arenas";
-        // Where ParkingMode's center is (its fall check goes by that height); one map scene is loaded at a time.
+        // ParkingMode.center: its fall check goes by this height
         static readonly Vector3 ParkExpoCenter = new(-1200f, 300f, 2400f);
 
         const float ParkExpoHX = 58f, ParkExpoHZ = 44f, ParkExpoRoof = 18f;
-        // On the disc's painted top / the floor's painted lines: ParkingMode's lit marks stand 1.5 cm over this.
+        // ParkingMode's lit marks stand 1.5 cm over the disc top and floor lines
         const float ParkExpoDiscTop = 0.03f, ParkExpoFloorPaint = 0.02f;
         const float ParkExpoStandTop = 0.8f;
 
@@ -45,7 +32,7 @@ namespace CarParty.EditorTools
             new(0f, 0f), new(-34f, -22f), new(34f, -22f), new(-34f, 22f), new(34f, 22f),
         };
         const float ParkExpoTableOffset = 10f;
-        // Each disc's rate (degrees a second, + clockwise from above): different and both ways, slow enough to catch.
+        // disc rates in deg/s, + clockwise from above, mixed directions
         static readonly float[] ParkExpoRates = { 12f, -15f, 9f, -12f, 15f, -9f };
         static readonly Color[] ParkExpoBrandLight =
         {
@@ -78,14 +65,13 @@ namespace CarParty.EditorTools
             return Hash128.Compute(sums + "|v" + ParkExpoVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The models are there and the scene was not built from them (or by this builder's version).</summary>
+        /// <summary>Models present, scene not built from them or by this builder version</summary>
         public static bool ParkExpoOutOfDate()
         {
             if (ParkExpoModels.Any(k => !File.Exists(ParkExpoModel(k)))) return false;
             return !File.Exists(ParkExpoScenePath) || !File.ReadAllText(ParkExpoScenePath).Contains("m_Name: " + ParkExpoPrefix + ParkExpoStamp());
         }
 
-        /// <summary>The upkeep: Map_Park_03 built again if out of date, the scenes open before put back after.</summary>
         public static void BuildParkExpoIfOutOfDate()
         {
             if (!ParkExpoOutOfDate()) return;
@@ -113,7 +99,6 @@ namespace CarParty.EditorTools
             float yaw = ParkExpoShell(root);
             ParkExpoColliders(root);
 
-            // The bays: the discs first, then the plain ones (the rig's table i is the hall's bay i).
             var palette = PaletteMaterial();
             var lampMaterial = ParkExpoLampMaterial();
             var bays = new List<ParkingHallView.Bay>();
@@ -169,7 +154,6 @@ namespace CarParty.EditorTools
 
             ParkExpoLight(root);
 
-            // The map's link into the Playground's mode: this hall.
             string component = $"{typeof(ParkingMode).FullName}, {typeof(ParkingMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -183,8 +167,8 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkExpoScene} built: the motor show, {tables.Count} turntables, {bays.Count} bays.");
         }
 
-        // Sixteen starts on the main aisle (clear of tables: they reach z +-8.5 at x +-24..48 and +-13.5 in the middle),
-        // eight each side of the middle, facing it, the first players spread over both sides. 0.6 m over the floor.
+        // sixteen starts on the main aisle, eight a side facing the middle, 0.6 m up
+        // clear of tables (they reach z +-8.5 at x +-24..48, +-13.5 in the middle)
         static ParkingHallView.StartPose[] ParkExpoStarts()
         {
             var starts = new List<ParkingHallView.StartPose>();
@@ -199,9 +183,7 @@ namespace CarParty.EditorTools
             return starts.ToArray();
         }
 
-        // The hall model, turned so Blender (x, y) lands on the root's (x, z), checked against its marker. Returns the turn
-        // (the parts come out of the same export). The floor is glossy, the lamps glow; roof and walls throw no shadow, the
-        // "sun" is the roof's light coming down.
+        // model turned so Blender (x, y) lands on the root's (x, z), checked against its marker
         static float ParkExpoShell(Transform root)
         {
             var model = InstantiatePrefixedModel(ParkExpoModel("ParkExpoHall"), "HallModel", root.position).transform;
@@ -212,7 +194,7 @@ namespace CarParty.EditorTools
             {
                 Vector3 way = mark.position - model.position;
                 way.y = 0f;
-                if (way.sqrMagnitude > 1f) yaw = Mathf.Atan2(way.z, way.x) * Mathf.Rad2Deg; // Euler y turns clockwise from above: this brings the marker onto +x
+                if (way.sqrMagnitude > 1f) yaw = Mathf.Atan2(way.z, way.x) * Mathf.Rad2Deg;  // Euler y turns clockwise from above
                 if (Mathf.Abs(way.magnitude - 10f) > 0.5f) Debug.LogWarning($"[CarParty] ParkExpoHall's scale is off: marker {way.magnitude} m out, not 10.");
             }
             else Debug.LogWarning("[CarParty] ParkExpoHall has no MK_EXPO_X marker: assuming the half turn.");
@@ -236,7 +218,7 @@ namespace CarParty.EditorTools
             return yaw;
         }
 
-        // A part under a holder: its model turned by the export's half turn, centred at the holder's local point.
+        // part's model turned by the export's half turn, centred at the holder's local point
         static GameObject ParkExpoPart(string key, Transform holder, Vector3 local, float yaw, Material material)
         {
             var model = InstantiatePrefixedModel(ParkExpoModel(key), key, holder.position);
@@ -259,30 +241,27 @@ namespace CarParty.EditorTools
             if (!seen) go.AddComponent<CameraPassThrough>();
         }
 
-        // The whole collision of the hall (the model has none): numbers as in ParkExpo.py.
+        // whole hall collision (the model has none), numbers as in ParkExpo.py
         static void ParkExpoColliders(Transform root)
         {
             const float Thick = 6f, High = ParkExpoRoof + 8f;
             var parent = new GameObject("Colliders").transform;
             parent.SetParent(root, false);
 
-            // The floor: its top exactly at the model's floor, thick so no car goes through.
             ParkExpoBox(parent, "Floor", new Vector3(0f, -2.5f, 0f), new Vector3(ParkExpoHX * 2f + Thick * 2f, 5f, ParkExpoHZ * 2f + Thick * 2f));
-            // Walls all round, to above the roof.
             float width = ParkExpoHX * 2f + Thick * 2f, depth = ParkExpoHZ * 2f + Thick * 2f;
             foreach (float s in new[] { -1f, 1f })
             {
                 ParkExpoBox(parent, "WallLong", new Vector3(0f, High * 0.5f - 2f, s * (ParkExpoHZ + Thick * 0.5f)), new Vector3(width, High, Thick));
                 ParkExpoBox(parent, "WallEnd", new Vector3(s * (ParkExpoHX + Thick * 0.5f), High * 0.5f - 2f, 0f), new Vector3(Thick, High, depth));
             }
-            // The roof: nothing leaves the top, and the camera does not pull in for it (it is above the view).
-            var ceiling = new GameObject("CeilingCollision"); // ParkingHallView makes its mall ceiling unless it finds this child
+            // roof: nothing leaves the top, camera does not pull in for it
+            var ceiling = new GameObject("CeilingCollision");  // ParkingHallView skips its mall ceiling if this child exists
             ceiling.transform.SetParent(root, false);
             ceiling.transform.localPosition = new Vector3(0f, ParkExpoRoof + 1.5f, 0f);
             ceiling.AddComponent<BoxCollider>().size = new Vector3(width, 3f, depth);
             ceiling.AddComponent<CameraPassThrough>();
 
-            // The wall columns.
             foreach (float s in new[] { -1f, 1f })
             {
                 foreach (float x in new[] { -42f, -27f, -12f, 12f, 27f, 42f })
@@ -290,17 +269,16 @@ namespace CarParty.EditorTools
                 foreach (float z in new[] { -40f, -26f, -12f, 12f, 26f, 40f })
                     ParkExpoBox(parent, "Column", new Vector3(s * (ParkExpoHX - 0.35f), ParkExpoRoof * 0.5f, z), new Vector3(0.7f, ParkExpoRoof, 1.2f));
             }
-            // The free pillars.
             foreach (var at in new[] { new Vector2(-17f, 0f), new Vector2(17f, 0f), new Vector2(-50f, 0f), new Vector2(50f, 0f) })
             {
                 var pillar = new GameObject("Pillar");
                 pillar.transform.SetParent(parent, false);
                 pillar.transform.localPosition = new Vector3(at.x, ParkExpoRoof * 0.5f, at.y);
                 var capsule = pillar.AddComponent<CapsuleCollider>();
-                capsule.radius = 1.25f; // the flared foot (1.3 at the floor)
+                capsule.radius = 1.25f;
                 capsule.height = ParkExpoRoof + 2f;
             }
-            // The stages (with the height of a car over them, so nothing drives through the show car).
+            // stages, with a car's height over them
             foreach (float s in new[] { -1f, 1f })
             {
                 foreach (float x in new[] { -34f, 34f })
@@ -308,7 +286,7 @@ namespace CarParty.EditorTools
                 ParkExpoBox(parent, "StageEnd", new Vector3(s * (ParkExpoHX - 1.4f), 1.6f, 0f), new Vector3(2.8f, 3.2f, 12f));
             }
 
-            // The floor of the world: a trigger far below, marks it (the mode's fall check puts a car back first).
+            // floor of the world: far-below trigger, the fall check puts a car back first
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root, false);
             kill.transform.localPosition = Vector3.down * 45f;
@@ -318,7 +296,6 @@ namespace CarParty.EditorTools
             box.size = new Vector3(600f, 10f, 600f);
         }
 
-        // The podiums and their show cars, the stages' cars, the rings over the islands, and a coloured light on each island.
         static (ParkExpoRig.ShowCar[] cars, Transform[] rings) ParkExpoShow(Transform root, float yaw, Material palette)
         {
             var parent = new GameObject("Show").transform;
@@ -348,13 +325,12 @@ namespace CarParty.EditorTools
                     collider.sharedMesh = mesh.sharedMesh;
                     collider.convex = true;
                 }
-                // The show car's height on it, so nothing drives through the car.
                 ParkExpoBox(holder, "ShowCarGuard", new Vector3(0f, ParkExpoStandTop + 1.2f, 0f), new Vector3(4.8f, 2.4f, 4.8f));
                 Car(new Vector3(island.x, ParkExpoStandTop - 0.01f + 0.005f, island.y), 30f + i * 40f, i % 2 == 0 ? 14f : -14f);
 
                 var ring = new GameObject($"Ring_{i}").transform;
                 ring.SetParent(parent, false);
-                ring.localPosition = new Vector3(island.x, 13.5f, island.y); // spans 10 .. 17, above the cars, under the trusses' lights
+                ring.localPosition = new Vector3(island.x, 13.5f, island.y);  // spans 10..17
                 var ringModel = ParkExpoPart("ParkExpoRing", ring, Vector3.zero, yaw, palette);
                 foreach (var r in ringModel.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.Off;
                 rings.Add(ring);
@@ -371,13 +347,13 @@ namespace CarParty.EditorTools
             foreach (float s in new[] { -1f, 1f })
             {
                 foreach (float x in new[] { -34f, 34f })
-                    Car(new Vector3(x, 0.6f, s * (ParkExpoHZ - 1.4f)), 90f, 0f); // along the wall
+                    Car(new Vector3(x, 0.6f, s * (ParkExpoHZ - 1.4f)), 90f, 0f);
                 Car(new Vector3(s * (ParkExpoHX - 1.4f), 0.8f, 0f), 0f, 0f);
             }
             return (cars.ToArray(), rings.ToArray());
         }
 
-        // Banners from the roof: over the aisles between the islands and along the walls, 8..17 m up, swaying a little.
+        // banners hang from the roof over the aisles and walls, 8..17 m up, swaying
         static ParkExpoRig.Swing[] ParkExpoBannerRow(Transform root, float yaw, Material palette)
         {
             var parent = new GameObject("Banners").transform;
@@ -392,7 +368,7 @@ namespace CarParty.EditorTools
             for (int i = 0; i < spots.Length; i++)
             {
                 var spot = spots[i];
-                // The pivot at the banner's top (17 m), the model hanging under it.
+                // pivot at the banner's top (17 m), model hanging under it
                 var pivot = new GameObject($"Banner_{i}").transform;
                 pivot.SetParent(parent, false);
                 pivot.localPosition = new Vector3(spot.x, 17f, spot.z);
@@ -431,7 +407,7 @@ namespace CarParty.EditorTools
         static Material ParkExpoGlossMaterial() => ParkExpoPaletteVariant("Palette_Gloss_ParkExpo", 0.84f, false);
         static Material ParkExpoGlowMaterial() => ParkExpoPaletteVariant("Palette_Glow_ParkExpo", 0.3f, true);
 
-        // The bay lamps: plain lit, coloured by ParkingHallView.ShowState through _BaseColor and _EmissionColor.
+        // bay lamps: plain lit, tinted by ParkingHallView.ShowState
         static Material ParkExpoLampMaterial()
         {
             string path = $"{ParkExpoArt}/ParkExpo_BayLamp.mat";
@@ -449,8 +425,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // Daylight through the roof lanterns: a high soft "sun" that passes the roof (it throws no shadow), a bright even
-        // ambient, a white haze; a realtime probe so the glossy floor reflects the hall.
+        // daylight through the lanterns: high soft sun (no shadow), bright ambient, white haze, realtime probe for the glossy floor
         static readonly (Vector3 sun, Color sunColour, float intensity, Color fog, float density, Color sky, Color ambientSky, Color equator, Color ground, float ambient)
             ParkExpoAir = (new Vector3(72f, 35f, 0f), new Color(1f, 0.98f, 0.94f), 0.58f, new Color(0.93f, 0.95f, 0.98f), 0.0009f,
                 new Color(0.93f, 0.95f, 0.98f), new Color(0.98f, 0.98f, 1f), new Color(0.9f, 0.9f, 0.92f), new Color(0.72f, 0.73f, 0.76f), 0.62f);
@@ -460,7 +435,7 @@ namespace CarParty.EditorTools
             var a = ParkExpoAir;
             root.gameObject.AddComponent<DriftAtmosphere>().ClearToSky().Within(700f)
                 .Configure(a.sun, a.sunColour, a.intensity, a.fog, a.density, a.sky, a.ambientSky, a.equator, a.ground, a.ambient);
-            // The scene's own settings, seen while editing it alone (in play the DriftAtmosphere sets the Playground's).
+            // scene's own settings for editing it alone; in play DriftAtmosphere sets them
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = a.fog;

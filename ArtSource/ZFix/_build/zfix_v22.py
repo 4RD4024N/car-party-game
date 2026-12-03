@@ -1,13 +1,8 @@
 
-# Z-fighting fixer (post-process for the arena / track / lobby / city .blend files).
-#
-# Rule set (what the project owner asked for):
-#   * two faces that face the same way, are closer than 3 cm and overlap in projection are a z-fight pair
-#   * (1) the lower, hidden part of a face is deleted                      -> "hidden"
-#   * (2) flat floating markings over ROAD_/SOLID_ are cut into that mesh  -> "imprint"
-#   * (3) otherwise (thick DECO parts over ROAD_/SOLID_) the upper part is lifted so that the gap is >= 3 cm -> "raise"
-#   ROAD_/SOLID_/WATER_ faces are never moved; they are only subdivided or (when something collidable is on top) trimmed.
-#
+# z-fighting fixer for the arena / track / lobby / city .blend files
+# same-facing faces closer than 3 cm that overlap in projection form a pair: hidden part deleted,
+# flat markings over ROAD_/SOLID_ imprinted into the mesh, else the upper part lifted to a >= 3 cm gap
+# ROAD_/SOLID_/WATER_ faces never move, only get subdivided or trimmed
 # usage: blender --background file.blend --python zfix.py -- <report.json> [--save] [--dry]
 import bpy, bmesh, sys, os, json, time, math
 import numpy as np
@@ -19,7 +14,7 @@ SKIP = ("COL_", "MK_")
 PROTECT = ("ROAD_", "SOLID_", "WATER_")
 PRIO = {"ROAD": 5, "SOLID": 4, "WATER": 3, "BRK": 2, "BLD": 2, "DECO": 1}
 
-MIN_OVERLAP = 1e-4      # m^2 : projected overlap area below which two polygons are only "touching" (1 cm^2)
+MIN_OVERLAP = 1e-4      # m^2, below this two polygons only touch
 
 def _clip(subject, clip):
     out = subject
@@ -42,7 +37,6 @@ def _clip(subject, clip):
     return out
 
 def tri_overlap_area(Ta, Tb, n):
-    """area of the overlap of two 3D triangles projected onto the plane with normal n"""
     n = n / (np.linalg.norm(n) + 1e-30)
     t = np.array([1.0, 0, 0]) if abs(n[0]) < 0.9 else np.array([0, 1.0, 0])
     u = np.cross(n, t); u /= np.linalg.norm(u); v = np.cross(n, u)
@@ -57,13 +51,13 @@ def tri_overlap_area(Ta, Tb, n):
         return 0.0
     ar = 0.5 * abs(sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly))))
     per = sum(math.hypot(poly[(i + 1) % len(poly)][0] - poly[i][0], poly[(i + 1) % len(poly)][1] - poly[i][1]) for i in range(len(poly)))
-    # a strip narrower than ~8 mm (2A/P < 4 mm) only touches: it is the projection shift of two edge-adjacent tilted faces
+    # strip narrower than ~8 mm only touches: projection shift of two edge-adjacent tilted faces
     if per < 1e-12 or 2.0 * ar / per < 0.004:
         return 0.0
     return ar
 
-THR = 0.0299            # 3 cm minus 0.1 mm (float noise of the stored coordinates)
-RAISE_TO = 0.0306       # target gap after lifting
+THR = 0.0299            # 3 cm minus 0.1 mm float noise
+RAISE_TO = 0.0306
 EPS_H = 1e-6
 
 def prefix(name):
@@ -112,7 +106,6 @@ class World:
         return self.objs[oi].name
 
     def poly_tris(self, oi, pi):
-        """Blender's own triangulation of the polygon (vertex-id triples): the surface the renderer actually draws"""
         m = self._pc.get(oi)
         if m is None:
             me = self.objs[oi].data
@@ -141,7 +134,6 @@ class World:
         return n.normalized() if n.length > 1e-12 else n
 
     def adjacency(self, oi):
-        """vertex -> polygons map of an object"""
         a = self._adj.get(oi)
         if a is None:
             a = {}
@@ -152,7 +144,7 @@ class World:
         return a
 
     def is_flat(self, oi, pi):
-        """True when every polygon touching this one (same object) is (nearly) coplanar-facing, i.e. it is a floating decal, not a box side"""
+        """True when every polygon touching this one is (nearly) coplanar-facing: a floating decal, not a box side"""
         me = self.objs[oi].data
         n0 = self.poly_normal(oi, pi)
         adj = self.adjacency(oi)
@@ -167,7 +159,6 @@ class World:
         return True
 
 def find_pairs(W, thr=THR, dot_min=0.98):
-    """returns dict key=((oa,pa),(ob,pb)) -> stats"""
     V, T, OID, PID = W.V, W.T, W.OID, W.PID
     if len(T) == 0:
         return {}
@@ -232,7 +223,6 @@ def find_pairs(W, thr=THR, dot_min=0.98):
             continue
         if poly_area.get((A, B) if A <= B else (B, A), 0.0) < MIN_OVERLAP:
             continue
-        # s_ > 0: sample on A is above plane of B
         if A <= B:
             key, sign = (A, B), 1.0
         else:
@@ -240,7 +230,7 @@ def find_pairs(W, thr=THR, dot_min=0.98):
         st = pairs.get(key)
         if st is None:
             st = pairs[key] = {"a_up": 0, "b_up": 0, "tie": 0, "a_up_min": 1e9, "b_up_min": 1e9, "dmin": 1e9, "at": p}
-        h = s_ * sign                  # > 0: first polygon of the key is above
+        h = s_ * sign
         st["dmin"] = min(st["dmin"], abs(s_))
         if h > EPS_H:
             st["a_up"] += 1; st["a_up_min"] = min(st["a_up_min"], h)
@@ -263,7 +253,6 @@ def objarea(W, oi):
     return a
 
 def tilted(W, A, B):
-    """True when the planes of the two polygons differ by more than 3 cm somewhere inside the pair"""
     PA, PB = W.poly_world(*A), W.poly_world(*B)
     nA, nB = W.poly_normal(*A), W.poly_normal(*B)
     dA, dB = nA.dot(PA[0]), nB.dot(PB[0])
@@ -273,7 +262,6 @@ def tilted(W, A, B):
 
 _comp = {}
 def comp_area(W, K):
-    """area of the connected same-facing polygon patch around a polygon"""
     c = _comp.get(K)
     if c is not None:
         return c
@@ -294,7 +282,7 @@ def comp_area(W, K):
     return a
 
 def plan(W, pairs):
-    """returns plans: sub[X] = [upper polys that hide X], imp[X] = [flat markings imprinted into X], raise_[U] = needed lift"""
+    """returns plans: sub[X] = upper polys hiding X, imp[X] = markings imprinted into X, raise_[U] = needed lift"""
     sub, imp, raise_, info = {}, {}, {}, []
     band = {}
     _comp.clear(); _objarea.clear()
@@ -313,8 +301,7 @@ def plan(W, pairs):
             dU = 0.0
         nU, nL = W.name(U[0]), W.name(L[0])
         if nU.startswith("ROAD_") and nL.startswith("ROAD_") and U[0] != L[0]:
-            # two different driven surfaces overlap: the object with the bigger total area (flat ground) gives way inside
-            # the +-3 cm band, the narrower track keeps every face
+            # two driven surfaces overlap: the bigger one (flat ground) gives way inside the +-3 cm band
             if objarea(W, U[0]) > objarea(W, L[0]):
                 lo, hi = U, L
             else:
@@ -323,12 +310,12 @@ def plan(W, pairs):
             info.append((W.name(hi[0]), W.name(lo[0]), "band"))
             continue
         if nL.startswith("ROAD_") and protected(nU) and not nU.startswith("ROAD_"):
-            # a SOLID / WATER lip over a driven surface: the lip gives way inside the +-3 cm band, the road keeps every face
+            # SOLID / WATER lip over a driven surface: the lip gives way, the road keeps every face
             sub.setdefault(U, []).append(L)
             info.append((nU, nL, "band_over_road"))
             continue
         if not protected(nL) and not protected(nU) and U[0] != L[0] + 10 ** 9 and flat(U):
-            # a flat painted sheet floating over another unprotected surface: paint it into the surface (no hole behind the sheet)
+            # flat painted sheet over another unprotected surface: paint it into the surface
             imp.setdefault(L, []).append(U); sub.setdefault(U, []).append(L); kind = "imprint"
         elif not protected(nL):
             sub.setdefault(L, []).append(U); kind = "hidden"
@@ -337,15 +324,14 @@ def plan(W, pairs):
         elif flat(U):
             imp.setdefault(L, []).append(U); sub.setdefault(U, []).append(L); kind = "imprint"
         elif objarea(W, U[0]) > 3000.0:
-            # a huge terrain-like mesh lies on a driven surface: never lift it (that buries the road), cut it open instead
+            # huge terrain-like mesh on a driven surface: never lift (buries the road), cut it open
             sub.setdefault(U, []).append(L); kind = "terrain_cut"
         else:
             need = RAISE_TO - (dU if dU < 1e8 else 0.0)
             raise_[U] = max(raise_.get(U, 0.0), need); kind = "raise"
         info.append((nU, nL, kind))
-    # Simultaneous edits would cut a lower face with the OLD footprint of an upper face that is itself being cut in this
-    # round (a sheet above it), leaving a slit through both. Defer such pairs: the upper face is edited first, the lower
-    # one is cut against what is left of it in the next round.
+    # simultaneous edits would cut a lower face with the old footprint of an upper face that is itself being cut
+    # (slit through both), so the upper face is edited first and the lower one next round
     K = set(sub) | set(imp) | set(band)
     for Lk in list(sub):
         keep = [u for u in sub[Lk] if not (u in K and Lk not in sub.get(u, []) and Lk not in imp.get(u, []) and Lk not in band.get(u, []))]
@@ -355,9 +341,8 @@ def plan(W, pairs):
             del sub[Lk]
     return sub, imp, raise_, info, band
 
-# ---------------------------------------------------------------- raise
 def apply_raise(W, raise_):
-    """lift connected same-facing polygons (per object) by the needed gap; vertices are shared with the sides, which stretch"""
+    """lift connected same-facing polygons by the needed gap; shared side vertices stretch"""
     done = {}
     moved = 0
     by_obj = {}
@@ -392,7 +377,6 @@ def apply_raise(W, raise_):
         me.update()
     return moved
 
-# ---------------------------------------------------------------- CDT edits
 def poly_color(o, pi):
     me = o.data
     p = me.polygons[pi]
@@ -423,7 +407,6 @@ def bary(p, a, b, c):
     return (1 - v - w, v, w)
 
 def clip_halfplane(poly, a, b, c):
-    """keep the part of the 2D polygon where a*x + b*y + c >= 0"""
     out = []
     n = len(poly)
     for k in range(n):
@@ -438,7 +421,7 @@ def clip_halfplane(poly, a, b, c):
     return out
 
 def process_polygon(W, X, subs, imps, stat, bands=()):
-    """returns list of new faces [(world_pts, (uv, cellcode, mat))] or None when nothing changes"""
+    """returns new faces [(world_pts, (uv, cellcode, mat))] or None when nothing changes"""
     oi, pi = X
     o = W.objs[oi]
     Pw = W.poly_world(oi, pi)
@@ -475,7 +458,7 @@ def process_polygon(W, X, subs, imps, stat, bands=()):
                 dq_ = nq_.dot(W.poly_world(*q)[0])
                 s0_ = nq_.dot(org) - dq_
                 sa_, sb_ = nq_.dot(u), nq_.dot(v)
-                T_ = THR + (0.016 if protected(o.name) else 0.003)     # wider for warped driven-surface quads
+                T_ = THR + (0.016 if protected(o.name) else 0.003)
                 Qc = clip_halfplane(Q2, -sa_, -sb_, T_ - s0_)
                 if len(Qc) >= 3:
                     Qc = clip_halfplane(Qc, sa_, sb_, T_ + s0_)
@@ -492,10 +475,10 @@ def process_polygon(W, X, subs, imps, stat, bands=()):
         Q2 = [to2(p) for p in Qw]
         if area2(Q2) < 0:
             Q2.reverse()
-        T = THR + (0.016 if protected(o.name) else 0.003)        # margin for warped (non-planar) quads
-        Q2 = clip_halfplane(Q2, -sa, -sb, T - s0)         # s <= T
+        T = THR + (0.016 if protected(o.name) else 0.003)
+        Q2 = clip_halfplane(Q2, -sa, -sb, T - s0)
         if len(Q2) >= 3:
-            Q2 = clip_halfplane(Q2, sa, sb, T + s0)       # s >= -T
+            Q2 = clip_halfplane(Q2, sa, sb, T + s0)
         if len(Q2) >= 3 and abs(area2(Q2)) > 1e-9:
             Qs.append(("sub", q, Q2))
     if not Qs:
@@ -517,7 +500,7 @@ def process_polygon(W, X, subs, imps, stat, bands=()):
         faces.append(list(range(len(verts), len(verts) + len(Q2)))); verts.extend(Vector(p) for p in Q2)
     def run(otype):
         return delaunay_2d_cdt(verts, sorted(diag), faces, otype, 1e-6)
-    vc, ed, fc, ov, oe, of = run(1)      # triangles only: no slits / duplicate vertices / overlapping n-gons
+    vc, ed, fc, ov, oe, of = run(1)
     base_col = poly_color(o, pi)
     cols = {}
     out = []
@@ -563,7 +546,7 @@ def process_polygon(W, X, subs, imps, stat, bands=()):
     return out
 
 def fix_tjunctions(bm, tol=2e-5):
-    """boundary vertices that lie on the interior of another boundary edge split that edge (no cracks / sparkles)"""
+    """split edges that have another boundary vertex on their interior (no cracks / sparkles)"""
     from mathutils.kdtree import KDTree
     total = 0
     for _ in range(3):
@@ -614,7 +597,6 @@ def fix_tjunctions(bm, tol=2e-5):
                 ne, nv = bmesh.utils.edge_split(cur, cur.verts[0], tt / L)
                 nv.co = v.co.copy()
                 total += 1
-                # continue splitting the remaining part (the edge that does not contain the first vertex)
                 cur = ne if (ne.verts[0] is nv or ne.verts[1] is nv) and len(ne.link_faces) == 1 else cur
         bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-5)
     return total
@@ -626,7 +608,7 @@ def apply_cdt(W, sub, imp, report, band):
     for X in keys:
         res = process_polygon(W, X, sub.get(X, []), imp.get(X, []), stat, band.get(X, []))
         if res is None and X in band and not sub.get(X) and not imp.get(X) and W.objs[X[0]].data.polygons[X[1]].area < 0.6:
-            res = []          # a leftover fragment on the edge of a cut band that still touches the other surface: drop it
+            res = []          # drop leftover fragment of a cut band that still touches the other surface
             stat["band_fragments_dropped"] = stat.get("band_fragments_dropped", 0) + 1
         if res is None:
             continue
@@ -646,8 +628,8 @@ def apply_cdt(W, sub, imp, report, band):
         bm.verts.ensure_lookup_table()
         kill = []
         total = len(old)
-        # warped (non-planar) n-gons: adding a vertex to such a polygon changes Blender's triangulation and with it the
-        # drawn surface. Freeze the current triangulation first (same triangles the renderer draws today).
+        # warped n-gons: adding a vertex changes Blender's triangulation and the drawn surface,
+        # so freeze the current triangulation first
         done_pi = {pi for pi, _ in items}
         for p in me.polygons:
             if len(p.vertices) > 3 and p.index not in done_pi:
@@ -702,7 +684,7 @@ def apply_cdt(W, sub, imp, report, band):
                 new_faces.append(f)
                 nadd += 1
         bmesh.ops.delete(bm, geom=kill, context="FACES")
-        # drop zero-area slivers created by the splitting (collinear triangles; area < 1 cm x 1 cm)
+        # drop zero-area slivers from splitting (area < 1 cm x 1 cm)
         sl = [f for f in new_faces if f.is_valid and f.calc_area() < 1e-4]
         if sl:
             bmesh.ops.delete(bm, geom=sl, context="FACES")

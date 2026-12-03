@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-# SumoMarket.py - SUMO "Yuzen Pazar" (Thai floating market, bright morning): the whole map as one prefixed model.
-# Retheme of Map_Sumo_06_islands: the four islets are moored market barges (same centres, radius, spawns, rmax), the
-# bridges between them are arched wooden canal bridges, the open lagoon in the middle is the canal the long-tail boat
-# laps every 30 s. Water sits 0.8 m under the decks (the splash is seen before the mode's elimination 3 m down).
+# SUMO "Yuzen Pazar" (Thai floating market, bright morning): the whole map as one prefixed model
+# retheme of Map_Sumo_06_islands: the four islets are moored market barges (same centres, radius, spawns, rmax),
+# bridges are arched canal bridges, the lagoon is the canal the long-tail boat laps every 30 s
+# water sits 0.8 m under the decks (the splash is seen before the mode's elimination 3 m down)
 #
 # Run:  blender -b --factory-startup --python ArtSource/Maps/_build/SumoMarket.py
 #       env SM_RENDER=1 also renders previews (ArtSource/Renders/sumomarket_*.png, 512 x 384, Cycles 16 spp)
@@ -27,8 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Party", "_build"))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
-import build_bomb_factory as F  # noqa: E402  (snaps every colour to an existing palette cell; the palette never changes)
-import crowd_lib as CL  # noqa: E402  (the shared spectator)
+import build_bomb_factory as F  # noqa: E402
+import crowd_lib as CL  # noqa: E402
 A = F.A
 
 OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "SumoMarket.fbx")
@@ -39,12 +39,11 @@ OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
 UP = (0, 0, 1)
 DN = (0, 0, -1)
 
-# ------------------------------------------------------------------ layout (exactly the islands arena's)
 RIS = 11.0
 DEL = math.asin(3.5 / RIS)
 OLD_RIS = 8.0
 SPAN = 30.0 - 2 * OLD_RIS * math.cos(math.asin(3.5 / OLD_RIS))   # 15.61 m
-D = SPAN + 2 * RIS * math.cos(DEL)                                   # centre to centre of neighbours
+D = SPAN + 2 * RIS * math.cos(DEL)
 RC = D / math.sqrt(2)                                                # 25.79 m
 C = {"E": (RC, 0.0), "N": (0.0, RC), "W": (-RC, 0.0), "S": (0.0, -RC)}
 PAIRS = [("E", "N"), ("N", "W"), ("W", "S"), ("S", "E")]
@@ -53,7 +52,6 @@ WATER_Z = -0.8
 RIM_W, RIM_H = 0.6, 0.08
 BOAT_R = 13.0          # the boat's lap radius round the lagoon (hull side 0.19 m off the barge rims)
 
-# ------------------------------------------------------------------ palette (real cells)
 WOOD = ["#B07A45", "#C48D55", "#B07A45", "#997040"]
 WOOD_D = "#6E4330"
 WOOD_DD = "#4B3524"
@@ -82,7 +80,7 @@ _U = [0]
 
 
 def uniq():
-    """A distinct hair of height for stacked decor blobs (no two share a plane)."""
+    """a hair of height for stacked decor blobs (no two share a plane)"""
     _U[0] += 1
     return 0.0031 * (_U[0] % 997)
 
@@ -129,7 +127,6 @@ def circ(r, a):
 
 
 def oct_ball(mb, cx, cy, cz, r, col, col2=None, n=6, squash=1.0):
-    """A low-poly fruit: a bicone with a waist ring (no bottom face: it sits on something)."""
     zt = cz + r * squash
     zb = cz - r * squash * 0.8
     ring = [(cx + r * math.cos(2 * math.pi * i / n + 0.3), cy + r * math.sin(2 * math.pi * i / n + 0.3)) for i in range(n)]
@@ -143,11 +140,9 @@ def oct_ball(mb, cx, cy, cz, r, col, col2=None, n=6, squash=1.0):
 
 
 def lantern_mesh(mb, h=0.55, r=0.17, body="#E63326"):
-    """Hanging paper lantern, hook at the origin, hanging down -z."""
     F.b2(mb, -0.012, 0.012, -0.012, 0.012, -0.16, 0.0, ROPE, skip=("-z",))
     F.cyl(mb, 0, 0, -0.2, -0.16, 0.07, 0.07, 6, GOLD, bottom=False)
     prof = [(0.07, -0.2), (r * 0.8, -0.24), (r, -0.33), (r, -0.42), (r * 0.8, -0.5), (0.07, -0.53)]
-    # revolve (r, z) going down: outward normals
     for k in range(len(prof) - 1):
         a, b = prof[k], prof[k + 1]
         for i in range(8):
@@ -161,8 +156,7 @@ def lantern_mesh(mb, h=0.55, r=0.17, body="#E63326"):
 
 
 def person(mb, x, y, z, shirt, skin, hat=True, sitting=True, face_ang=0.0):
-    """A boat vendor (the shared spectator, crowd_lib): sitting on the boat's floor facing face_ang (radians), in
-    an ngob - the wide conical straw hat - with its underside a hair below its rim."""
+    """a boat vendor (shared spectator) sitting on the floor facing face_ang, in an ngob straw hat"""
     look = dict(shirt=shirt, skin=skin, pants="#1E2E52", hair="1c1c1e", shoes="2a2a2e", hat=None, scarf=None)
     _, top = CL.spectator(mb, x, y, z, rnd=random.Random(int(abs(x) * 97 + abs(y) * 13)), look_at=(x + math.cos(face_ang), y + math.sin(face_ang)),
                           pose=("stand" if sitting else "wave"), lod=1, look=look, sit=sitting, height=1.62)
@@ -173,14 +167,12 @@ def person(mb, x, y, z, shirt, skin, hat=True, sitting=True, face_ang=0.0):
         mb.face(ring, "#B89966", hint=DN)
 
 
-# ================================================================== the barge (SumoMarketBarge)
 def barge_deck(mb, k, al, dirs):
     P = [circ(RIS, a) for a in al]
     out = math.atan2(C[k][1], C[k][0])
     ux, uy = math.cos(out), math.sin(out)
     vx, vy = -uy, ux
     Q = [(p[0] * ux + p[1] * uy, p[0] * vx + p[1] * vy) for p in P]
-    # Broader boards reduce the busy striping while keeping the deck recognizably timber.
     w = 1.0
     n0 = int(math.floor(-RIS / w)) - 1
     for i in range(n0, -n0 + 1):
@@ -190,7 +182,6 @@ def barge_deck(mb, k, al, dirs):
             band = A.clip_poly(band, 0, u1, False)
         if len(band) < 3:
             continue
-        # staggered plank joints along the band
         L = 5.5
         off = (i % 3) * (L / 3.0)
         v = -RIS - L + off
@@ -204,7 +195,6 @@ def barge_deck(mb, k, al, dirs):
                 mb.face(pts, WOOD[(i * 3 + j) % 4], hint=UP)
             v += L
             j += 1
-    # where a bridge lands the rim is open: the deck runs on out to the hull's edge
     n = len(al)
     for i in range(n):
         a0, a1 = al[i], al[(i + 1) % n]
@@ -214,7 +204,7 @@ def barge_deck(mb, k, al, dirs):
 
 
 def barge_mat(mb):
-    """The rattan market mat in the middle: a low woven dome (0.3 m), as the islands' hump."""
+    """rattan market mat: a low woven dome (0.3 m), as the islands' hump"""
     zr = lambda r: 0.3 * (1 - (r / 4.0) ** 2)
     radii = [0.0, 1.0, 1.9, 2.7, 3.4, 4.0]
     ND = 24
@@ -232,7 +222,7 @@ def barge_mat(mb):
 
 
 def barge_rim(mb, al, dirs):
-    """The gunwale lip (0.08 m, 0.6 m wide), painted red and yellow by the metre; open where the bridges land."""
+    """gunwale lip (0.08 m high, 0.6 m wide), red and yellow by the metre; open where the bridges land"""
     n = len(al)
     cnt = 0
     for i in range(n):
@@ -264,7 +254,6 @@ def barge_hull(mb, al, k):
             am = (al[i] + dd(al[j], al[i]) / 2)
             mb.face([R[s][i], R[s][j], R[s + 1][j], R[s + 1][i]], cols[s], hint=(math.cos(am), math.sin(am), 0.2))
     mb.face(R[-1], WOOD_K, hint=DN)
-    # tyre fenders hanging on the hull, every 30 deg (not where a bridge lands)
     dirs = barge_dirs(k)
     for f in range(12):
         a = 2 * math.pi * f / 12 + 0.13
@@ -281,12 +270,10 @@ def barge_hull(mb, al, k):
                   (ca * r1 + ring[j][0], sa * r1 + ring[j][1], ring[j][2]), (ca * r1 + ring[i][0], sa * r1 + ring[i][1], ring[i][2])]
             mb.face(pa, "#1A1A1C", away=(ca * (r0 + r1) / 2, sa * (r0 + r1) / 2, zc))
         mb.face([(ca * r1 + p[0], sa * r1 + p[1], p[2]) for p in ring], "#2E2C2A", hint=(ca, sa, 0))
-        # its rope up over the lip
         F.beam(mb, (ca * (r1 - 0.06), sa * (r1 - 0.06), zc + rr), (ca * (RIS + RIM_W + 0.03), sa * (RIS + RIM_W + 0.03), -0.02), 0.03, ROPE)
 
 
 def barge_paint(mb, al, dirs, k):
-    """Deck paint (+0.015): a dashed teal and white ring round the mat, a lotus at four points between."""
     for i in range(48):
         if i % 2:
             continue
@@ -321,10 +308,10 @@ def parasol_spots(k):
 
 
 def parasol_stand(mb, x, y):
-    """Its weighted planter tub and bamboo pole (the collider): pole top at 2.75."""
+    """planter tub and bamboo pole (the collider): pole top at 2.75"""
     F.cyl(mb, x, y, 0.0, 0.5, 0.42, 0.52, 10, TERRA, top="#5C452E", bottom=False)
     F.cyl(mb, x, y, 0.5, 0.56, 0.52, 0.55, 10, "#9C4F32", top="#5C452E", bottom=False)
-    for i in range(5):   # a few leafy sprigs in it
+    for i in range(5):
         a = 2 * math.pi * i / 5
         bx, by = x + 0.3 * math.cos(a), y + 0.3 * math.sin(a)
         F.cyl(mb, bx, by, 0.561, 0.95, 0.14, 0.0, 4, LEAF[i % 4], rot=a, bottom=False)
@@ -335,7 +322,7 @@ def parasol_stand(mb, x, y):
 
 
 def parasol_canopy(mb, k):
-    """3 m across, 8 panels, scalloped valance, finial; pivot at the pole top (z 0 here)."""
+    """3 m across, 8 panels, scalloped valance, finial; pivot at the pole top (z 0 here)"""
     c1, c2 = CANOPY[k]
     n = 8
     R, zr, za = 1.5, -0.22, 0.32
@@ -345,12 +332,9 @@ def parasol_canopy(mb, k):
         j = (i + 1) % n
         col = c1 if i % 2 == 0 else c2
         mb.face([(0, 0, za), P3(rim[i], zr), P3(rim[j], zr)], col, hint=UP)
-        # underside 3 cm lower, darker
         mb.face([(0, 0, za - 0.03), P3(rim[i], zr - 0.03), P3(rim[j], zr - 0.03)], F.shade(col, 0.7), hint=DN)
-        # the rim between the two skins
         mb.face([P3(rim[i], zr), P3(rim[j], zr), P3(rim[j], zr - 0.03), P3(rim[i], zr - 0.03)], col,
                 hint=(math.cos(2 * math.pi * (i + 0.5) / n), math.sin(2 * math.pi * (i + 0.5) / n), 0))
-        # valance flap: a scallop hanging off the panel's edge, 5 mm out
         a0, a1 = rim[i], rim[j]
         nx, ny = math.cos(2 * math.pi * (i + 0.5) / n), math.sin(2 * math.pi * (i + 0.5) / n)
         o = 0.005
@@ -359,16 +343,14 @@ def parasol_canopy(mb, k):
         mb.face(q, c2 if i % 2 == 0 else c1, hint=(nx, ny, 0))
         qb = [(p[0] - nx * 0.009, p[1] - ny * 0.009, p[2]) for p in q]
         mb.face(qb, F.shade(c2 if i % 2 == 0 else c1, 0.75), hint=(-nx, -ny, 0))
-        # rib under the panel seam
         F.beam(mb, (rim[i][0] * 0.06, rim[i][1] * 0.06, -0.05), (rim[i][0] * 0.95, rim[i][1] * 0.95, zr - 0.05), 0.03, "#5E4A36")
     F.cyl(mb, 0, 0, za - 0.01, za + 0.12, 0.06, 0.04, 6, GOLD, bottom=False)
     F.cyl(mb, 0, 0, za + 0.12, za + 0.3, 0.07, 0.0, 6, GOLD, bottom=False)
-    F.cyl(mb, 0, 0, -0.08, 0.04, 0.09, 0.09, 6, "#8E7F4C")   # hub on the pole top
+    F.cyl(mb, 0, 0, -0.08, 0.04, 0.09, 0.09, 6, "#8E7F4C")
 
 
-# ================================================================== the bridge
 XR = D / 2 - RIS * math.cos(DEL)          # 7.81: rim at the bridge's edges (to the arc ends)
-XN = XR + 1.45                             # nose tip, on the deck
+XN = XR + 1.45
 HW = 3.5
 
 
@@ -415,7 +397,7 @@ def bridge_deck(mb, ang):
 
 
 def bridge_under(mb, ang):
-    """Two curved beams under the arch and cross-ties: no top faces (they meet the deck's underside)."""
+    """two curved beams and cross-ties, no top faces (they meet the deck's underside)"""
     xs = [x for x in bridge_stations() if abs(x) <= XR - 0.6]
     for y in (-2.4, 2.4):
         for i in range(len(xs) - 1):
@@ -423,7 +405,6 @@ def bridge_under(mb, ang):
             za, zb = bridge_bot(a), bridge_bot(b)
             h = 0.32
             pts = [(a, y - 0.18), (b, y - 0.18), (b, y + 0.18), (a, y + 0.18)]
-            # sides and bottom only
             for (p, q) in ((pts[0], pts[1]), (pts[2], pts[3])):
                 zp = za if p[0] == a else zb
                 zq = za if q[0] == a else zb
@@ -435,7 +416,7 @@ def bridge_under(mb, ang):
             sx = -1 if x < 0 else 1
             mb.face([T(ang, x, y - 0.18, zz - 0.32), T(ang, x, y + 0.18, zz - 0.32), T(ang, x, y + 0.18, zz - 0.004), T(ang, x, y - 0.18, zz - 0.004)],
                     WOOD_DD, hint=T(ang, sx, 0, 0))
-    # decorative carved fascia boards on both faces: red with a gold rail, 1 cm proud of the sides
+    # carved fascia boards on both faces: red with a gold rail, 1 cm proud of the sides
     for s in (-1, 1):
         for i in range(len(xs) - 1):
             a, b = xs[i], xs[i + 1]
@@ -479,7 +460,6 @@ def bridge_rope(mb, ang):
         pts = rope_pts(sy)
         for i in range(len(pts) - 1):
             F.beam(mb, T(ang, *pts[i]), T(ang, *pts[i + 1]), 0.035, ROPE)
-        # little triangular pennants between the lanterns
         for i in range(len(pts) - 1):
             a, b = pts[i], pts[i + 1]
             m = ((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2 - 0.04)
@@ -491,7 +471,6 @@ def bridge_rope(mb, ang):
                     col, hint=T(ang, 0, -1, 0))
 
 
-# ================================================================== the long-tail boat (SumoMarketBoat)
 BOAT_ST = [(-4.6, 0.75, -0.55, 0.42), (-4.0, 0.92, -0.85, 0.40), (-2.5, 1.0, -1.0, 0.38), (0.0, 1.0, -1.05, 0.36),
            (2.5, 0.92, -0.95, 0.40), (3.8, 0.62, -0.6, 0.56), (4.6, 0.26, -0.05, 0.98), (5.0, 0.06, 0.55, 1.5)]
 
@@ -513,7 +492,7 @@ def boat_hull(mb, st=BOAT_ST, paint=("#2A5FA8", YEL)):
         for e in range(6):
             f = (e + 1) % 6
             q = [r0[e], r0[f], r1[f], r1[e]]
-            if e == 5:   # the deck between the gunwales
+            if e == 5:
                 mb.face(q, WOOD[k % 4] if k < len(rings) - 3 else WOOD_D, hint=UP)
             else:
                 mb.face(q, cols_side[e], away=(xm, 0, zc))
@@ -522,7 +501,7 @@ def boat_hull(mb, st=BOAT_ST, paint=("#2A5FA8", YEL)):
 
 
 def boat_gunwales(mb, st=BOAT_ST, col=RED, col2=YEL):
-    """Rails along both sides, 1 cm above the deck edge (no shared plane), and a yellow sheer stripe 1 cm proud."""
+    """rails 1 cm above the deck edge (no shared plane) and a yellow sheer stripe 1 cm proud"""
     for s in (-1, 1):
         for k in range(len(st) - 2):
             a, b = st[k], st[k + 1]
@@ -542,14 +521,12 @@ def boat_details(mb):
                 t = (x - st[k][0]) / (st[k + 1][0] - st[k][0])
                 return st[k][3] + (st[k + 1][3] - st[k][3]) * t
         return st[0][3]
-    # prow garland: coloured cloth ribbons wound round the tip and a flower bunch
     for i, col in enumerate(["#E63326", "#FAD940", "#F28C26", "#3E8A48", "#F0B8C0"]):
         x = 4.62 + i * 0.075
         hw = 0.28 - i * 0.045
         z = 0.98 + i * 0.1
         F.b2(mb, x, x + 0.06, -hw - 0.02, hw + 0.02, z - 0.06, z + 0.08, col)
     oct_ball(mb, 4.9, 0.0, 1.62, 0.12, "#F2F2ED", "#FAD940")
-    # baskets of fruit along the middle, bunches of bananas and watermelons
     spots = [(-1.6, -0.45, "mango"), (-1.6, 0.45, "dragon"), (-0.6, 0.0, "lime"), (0.5, -0.45, "rambutan"), (0.5, 0.45, "mango"),
              (1.5, 0.0, "dragon"), (2.4, -0.4, "lime"), (2.4, 0.4, "rambutan")]
     for x, y, kind in spots:
@@ -564,11 +541,10 @@ def boat_details(mb):
     for x, y in ((-2.6, -0.4), (-2.6, 0.38), (3.2, 0.0)):
         z0 = deck(x) + 0.01
         oct_ball(mb, x, y, z0 + 0.2, 0.24, "#1A8C40", "#38853D", n=8, squash=0.85)
-    for x, y in ((1.0, -0.62), (-0.1, 0.62)):   # banana bunches
+    for x, y in ((1.0, -0.62), (-0.1, 0.62)):
         z0 = deck(x) + 0.01
         for i in range(5):
             F.b2(mb, x - 0.2 + i * 0.09, x - 0.13 + i * 0.09, y - 0.1, y + 0.1, z0, z0 + 0.12 + 0.03 * (i % 2), "#FAD940", top="#E8C547", skip=("-z",))
-    # the shade canopy over the vendor amidships: 4 bamboo posts, a striped cloth roof (two skins 2 cm apart)
     x0, x1, yw = -3.5, -1.3, 0.85
     for x in (x0 + 0.05, x1 - 0.05):
         for y in (-yw, yw):
@@ -581,19 +557,16 @@ def boat_details(mb):
             q = [(a, 0, 2.12), (b, 0, 2.12), (b, s * (yw + 0.15), 1.93), (a, s * (yw + 0.15), 1.93)]
             mb.face(q, col, hint=(0, s * 0.2, 1))
             mb.face([(p[0], p[1], p[2] - 0.02) for p in q], F.shade(col, 0.7), hint=(0, -s * 0.2, -1))
-    # vendor amidships under the canopy, driver at the stern on the tiller
     person(mb, -2.4, 0.15, deck(-2.4) + 0.01, "#E63326", SKIN[0], face_ang=math.pi / 2 + 0.3)
     person(mb, -4.15, 0.0, deck(-4.15) + 0.01, "#3A66C8", SKIN[1], face_ang=0.0)
-    # long-tail engine on its swivel post at the stern
     F.cyl(mb, -4.45, 0.0, 0.42, 0.62, 0.09, 0.09, 6, "#3A3C41", bottom=False)
     F.b2(mb, -4.75, -4.2, -0.22, 0.22, 0.62, 1.0, "#8F979F", top="#B6BDC4", skip=("-z",))
     F.b2(mb, -4.65, -4.3, -0.16, 0.16, 1.0, 1.18, "#CC1F1A", top="#F23333", skip=("-z",))
-    F.beam(mb, (-4.2, 0.0, 0.85), (-3.3, 0.0, 1.0), 0.05, "#2A2A2E")   # tiller
-    F.beam(mb, (-4.75, 0.0, 0.72), (-7.55, 0.0, -0.78), 0.09, "#5A5F66")  # the long tail shaft
+    F.beam(mb, (-4.2, 0.0, 0.85), (-3.3, 0.0, 1.0), 0.05, "#2A2A2E")
+    F.beam(mb, (-4.75, 0.0, 0.72), (-7.55, 0.0, -0.78), 0.09, "#5A5F66")
 
 
 def boat_prop(mb, axis):
-    """Two blades about the pivot, square to the shaft."""
     ax = Vector(axis).normalized()
     ref = Vector((0, 0, 1)) if abs(ax.z) < 0.9 else Vector((1, 0, 0))
     u = ax.cross(ref).normalized()
@@ -610,11 +583,10 @@ def boat_prop(mb, axis):
         mb.face(pts2, "#8E949B", hint=tuple(-ax))
 
 
-# ================================================================== crates (SumoMarketCrate, 1.2 x 1.2 x 1)
 def crate_mesh(mb, kind):
     h = 0.82
     o = 0.6
-    F.b2(mb, -o + 0.05, o - 0.05, -o + 0.05, o - 0.05, 0.0, h, WOOD_DD, top=WOOD_K, skip=("-z",))  # the dark inside box
+    F.b2(mb, -o + 0.05, o - 0.05, -o + 0.05, o - 0.05, 0.0, h, WOOD_DD, top=WOOD_K, skip=("-z",))
     for s, (ax) in ((1, "x"), (-1, "x"), (1, "y"), (-1, "y")):
         for k, (z0, z1) in enumerate(((0.04, 0.24), (0.31, 0.51), (0.58, 0.78))):
             col = WOOD[(k + (1 if ax == "x" else 0)) % 4]
@@ -629,7 +601,7 @@ def crate_mesh(mb, kind):
             x0, x1 = (o - 0.08, o + 0.01) if sx > 0 else (-o - 0.01, -o + 0.08)
             y0, y1 = (o - 0.08, o + 0.01) if sy > 0 else (-o - 0.01, -o + 0.08)
             F.b2(mb, x0, x1, y0, y1, 0.0, h + 0.04, WOOD_D, skip=("-z",))
-    # a painted market tag on two faces (1 cm proud of the slats, no back face)
+    # painted market tag on two faces, 1 cm proud of the slats, no back face
     for s in (1, -1):
         x = s * (o + 0.012)
         q = [(x, -0.25, 0.36), (x, 0.25, 0.36), (x, 0.25, 0.68), (x, -0.25, 0.68)]
@@ -649,9 +621,8 @@ def crate_mesh(mb, kind):
         k += 1
 
 
-# ================================================================== backdrop: stilt houses (SumoMarketStilts)
 def thai_roof(mb, cx, cy, ang, L, W, z0, h, col, trim):
-    """Steep gable along local x with flared eaves and chofa horns at the gable tips."""
+    """steep gable along local x, flared eaves, chofa horns at the gable tips"""
     hl, hw = L / 2, W / 2
     ridge = z0 + h
     P = lambda x, y, z: T(ang, x, y, z)
@@ -660,12 +631,10 @@ def thai_roof(mb, cx, cy, ang, L, W, z0, h, col, trim):
         p = P(x, y, z)
         return (p[0] + off[0], p[1] + off[1], p[2])
     for s in (-1, 1):
-        # flared: lower kick then steep slope
         mb.face([Q(-hl, s * hw, z0), Q(hl, s * hw, z0), Q(hl, s * hw * 0.78, z0 + h * 0.18), Q(-hl, s * hw * 0.78, z0 + h * 0.18)], col,
                 hint=P(0, s, 2.5))
         mb.face([Q(-hl, s * hw * 0.78, z0 + h * 0.18), Q(hl, s * hw * 0.78, z0 + h * 0.18), Q(hl, 0, ridge), Q(-hl, 0, ridge)], col,
                 hint=P(0, s, 0.6))
-        # underside 5 cm lower, the same kinked profile
         mb.face([Q(-hl, s * hw, z0 - 0.05), Q(hl, s * hw, z0 - 0.05), Q(hl, s * hw * 0.78, z0 + h * 0.18 - 0.05), Q(-hl, s * hw * 0.78, z0 + h * 0.18 - 0.05)],
                 WOOD_D, hint=P(0, -s, -2.5))
         mb.face([Q(-hl, s * hw * 0.78, z0 + h * 0.18 - 0.05), Q(hl, s * hw * 0.78, z0 + h * 0.18 - 0.05), Q(hl, 0, ridge - 0.05), Q(-hl, 0, ridge - 0.05)],
@@ -677,7 +646,6 @@ def thai_roof(mb, cx, cy, ang, L, W, z0, h, col, trim):
         zi = [z - 0.05 for z in zo]
         for i in range(4):
             mb.face([Q(x, ys[i], zi[i]), Q(x, ys[i + 1], zi[i + 1]), Q(x, ys[i + 1], zo[i + 1]), Q(x, ys[i], zo[i])], trim, hint=P(sx, 0, 0))
-        # bargeboard + chofa horn at the top
         F.beam(mb, Q(x + sx * 0.03, 0, ridge + 0.05), Q(x + sx * 0.03, -hw, z0 - 0.02), 0.12, trim)
         F.beam(mb, Q(x + sx * 0.03, 0, ridge + 0.05), Q(x + sx * 0.03, hw, z0 - 0.02), 0.1, trim, h=0.13)
         F.beam(mb, Q(x + sx * 0.03, 0, ridge), Q(x + sx * 0.35, 0, ridge + 0.75), 0.1, trim)
@@ -694,44 +662,38 @@ def stilt_house(mb, rnd, cx, cy, ang, big=False):
     def box(x0, x1, y0, y1, z0, z1, col, top=None, skip=()):
         pts = [Q(x0, y0, 0)[:2], Q(x1, y0, 0)[:2], Q(x1, y1, 0)[:2], Q(x0, y1, 0)[:2]]
         F.pprism(mb, pts, z0, z1, col, top=top, bottom="-z" not in skip)
-    # stilts
     for i in range(4):
         for j in range(3):
             x = -L / 2 + 0.3 + (L - 0.6) * i / 3
             y = -W / 2 - 0.9 + 0.3 + (W + 1.8 - 0.6) * j / 2
             box(x - 0.12, x + 0.12, y - 0.12, y + 0.12, WATER_Z - 1.5, zf - 0.005, WOOD_K, skip=("-z",))
-    # platform with a front porch (toward the market, local -y)
     box(-L / 2, L / 2, -W / 2 - 0.9, W / 2 + 0.9, zf, zf + 0.22, WOOD_D, top=WOOD[1])
-    # walls (set back), windows and door 2 cm proud on the front
+    # walls set back, windows and door 2 cm proud on the front
     box(-L / 2 + 0.3, L / 2 - 0.3, -W / 2 + 0.3, W / 2 - 0.3, zf + 0.22, zf + 2.6, walls, skip=("-z",))
     yf = -W / 2 + 0.3 - 0.02
     for x in (-L / 4 - 0.3, L / 4 + 0.3):
         q = [Q(x - 0.5, yf, zf + 1.1), Q(x + 0.5, yf, zf + 1.1), Q(x + 0.5, yf, zf + 2.0), Q(x - 0.5, yf, zf + 2.0)]
         mb.face(q, "#3B4F60", hint=T(ang, 0, -1, 0))
-        for sx in (-1, 1):   # open shutters
+        for sx in (-1, 1):
             q = [Q(x + sx * 0.52, yf - 0.01, zf + 1.1), Q(x + sx * 0.98, yf - 0.01, zf + 1.1), Q(x + sx * 0.98, yf - 0.01, zf + 2.0), Q(x + sx * 0.52, yf - 0.01, zf + 2.0)]
             mb.face(q, TEAL if walls not in ("#9DB08A",) else RED, hint=T(ang, 0, -1, 0))
     q = [Q(-0.45, yf, zf + 0.23), Q(0.45, yf, zf + 0.23), Q(0.45, yf, zf + 2.1), Q(-0.45, yf, zf + 2.1)]
     mb.face(q, WOOD_K, hint=T(ang, 0, -1, 0))
-    # porch rail
     yr = -W / 2 - 0.8
     for i in range(7):
         x = -L / 2 + 0.15 + (L - 0.3) * i / 6
         box(x - 0.05, x + 0.05, yr - 0.05, yr + 0.05, zf + 0.22, zf + 1.05, WOOD_D, skip=("-z",))
     F.beam(mb, Q(-L / 2 + 0.15, yr, zf + 1.1), Q(L / 2 - 0.15, yr, zf + 1.1), 0.09, RED if rnd.random() < 0.5 else WOOD_D)
-    # roof: main gable and a lower porch skirt
     thai_roof(mb, cx, cy, ang, L + 1.0, W + 1.3, zf + 2.55, 2.6 if big else 2.2, roof, GOLD if big else "#7A5A3C")
-    # pots, a hanging lantern pair and laundry
     for i in range(3):
         x = -L / 2 + 0.6 + i * 0.7
         px, py, _ = Q(x, -W / 2 - 0.45, 0)
         F.cyl(mb, px, py, zf + 0.22, zf + 0.5, 0.16, 0.2, 6, TERRA, bottom=False)
         F.cyl(mb, px, py, zf + 0.5, zf + 0.95, 0.28, 0.0, 5, LEAF[i % 4], bottom=False)
-    # ladder down to the water
     for i in range(5):
         z = zf - 0.3 * i
         box(L / 2 - 1.1, L / 2 - 0.5, -W / 2 - 0.95 - 0.05, -W / 2 - 0.95 + 0.05, z - 0.04, z, WOOD_D)
-    if big:   # a signboard
+    if big:
         q = [Q(-1.2, yf - 0.03, zf + 2.15), Q(1.2, yf - 0.03, zf + 2.15), Q(1.2, yf - 0.03, zf + 2.5), Q(-1.2, yf - 0.03, zf + 2.5)]
         mb.face(q, RED, hint=T(ang, 0, -1, 0))
         q = [Q(-1.0, yf - 0.04, zf + 2.22), Q(1.0, yf - 0.04, zf + 2.22), Q(1.0, yf - 0.04, zf + 2.43), Q(-1.0, yf - 0.04, zf + 2.43)]
@@ -743,7 +705,6 @@ def small_boat(mb, rnd, cx, cy, ang, scale=0.62):
     tmp = A.MB()
     boat_hull(tmp, st, paint=(rnd.choice(["#2A5FA8", "#3E8A48", RED]), YEL))
     tmp.bm.normal_update()
-    # move into place: rebuild faces transformed (cheap: hull is small)
     bm = tmp.bm
     for f in bm.faces:
         pts = [T(ang, v.co.x, v.co.y, v.co.z) for v in f.verts]
@@ -828,7 +789,7 @@ def temple(mb, cx, cy, ang):
         box(-11 + i * 0.8, 11 - i * 0.8, -7.5 + i * 0.8, 7.5 - i * 0.8, zb - 0.6 + i * 0.6 if i else zb - 0.6, zb + 0.6 * (i + 1), "#D8D1BE" if i % 2 == 0 else "#BDB5A2")
     z = zb + 1.8
     box(-8.5, 8.5, -5.0, 5.0, z, z + 6.0, WHITE)
-    for i in range(5):   # columns along the front (2 cm proud)
+    for i in range(5):
         x = -7 + 3.5 * i
         box(x - 0.35, x + 0.35, -5.4, -5.02, z, z + 6.0, "#F0E6D0")
         box(x - 0.42, x + 0.42, -5.46, -4.98, z + 5.6, z + 6.05, GOLD)
@@ -850,7 +811,6 @@ def chedi(mb, cx, cy, z0, s=1.0):
 
 
 def cloud(mb, rnd, cx, cy, cz, s):
-    """A soft cumulus (decor_lib), about 2.4 s long."""
     import decor_lib
     decor_lib.soft_cloud(mb, rnd, cx, cy, cz, s * 2.4, ("#F2F2ED", "#EDEDEB"), detail=7)
 
@@ -863,7 +823,6 @@ def cloud_boxes_old(mb, rnd, cx, cy, cz, s):
         F.b2(mb, cx + dx - w / 2, cx + dx + w / 2, cy + dy - d / 2, cy + dy + d / 2, cz + 0.05 * k + u, cz + 0.05 * k + h + 2 * u, "#F2F2ED" if k % 2 else "#EDEDEB")
 
 
-# ================================================================== build
 def build():
     A.new_scene()
     rnd = random.Random(606)
@@ -872,7 +831,6 @@ def build():
     meta = {"barges": {}, "bridges": [], "boat": None, "parasols": [], "lanterns": 0, "crates": []}
     stats = {}
 
-    # spawns: two per barge either side of the mat (exactly the islands' starts)
     def sp_pt(k, side):
         cx, cy = C[k]
         ux, uy = cx / RC, cy / RC
@@ -907,7 +865,6 @@ def build():
         x, y, z = sp_pt(k, side)
         A.mk("MK_SPAWN_%d" % n, (x - C[k][0], y - C[k][1], z), A.face_dir_deg(-x, -y), parent=barges[k])
 
-    # bridges
     for a, b in PAIRS:
         ang = math.atan2(C[b][1] - C[a][1], C[b][0] - C[a][0])
         mx, my = (C[a][0] + C[b][0]) / 2, (C[a][1] + C[b][1]) / 2
@@ -926,7 +883,7 @@ def build():
                 meta["lanterns"] += 1
         meta["bridges"].append({"name": piv.name, "a": a, "b": b})
 
-    # the long-tail boat, moored on the S barge's lagoon side, bow toward +x (counter-clockwise lap)
+    # long-tail boat moored on the S barge's lagoon side, bow toward +x (counter-clockwise lap)
     boat = A.mk("MK_BOAT", (0, -BOAT_R, 0), parent=root, display="PLAIN_AXES", size=2.0)
     mb = A.MB(); boat_hull(mb); mb.build("SOLID_SumoMarketBoat_hull", parent=boat)
     mb = A.MB(); boat_gunwales(mb); boat_details(mb); mb.build("DECO_SumoMarketBoat_details", parent=boat)
@@ -952,13 +909,11 @@ def build():
             ob.rotation_euler = (0, 0, math.atan2(uy, ux))
             meta["crates"].append(ob.name)
 
-    # the water
     mb = A.MB()
     ring = [(190 * math.cos(2 * math.pi * i / 32), 190 * math.sin(2 * math.pi * i / 32), WATER_Z) for i in range(32)]
     mb.face(ring, WATER, hint=UP)
     mb.build("WATER_SumoMarket_water", parent=root)
 
-    # lily pads and water hyacinth by the houses, the shrine raft in the lagoon's middle (no collider: decor)
     mb = A.MB()
     for i in range(70):
         a = rnd.uniform(0, 2 * math.pi)
@@ -969,7 +924,6 @@ def build():
         mb.face(pts, LEAF[i % 4], hint=UP)
         if i % 5 == 0:
             oct_ball(mb, x, y, WATER_Z + 0.12, 0.14, "#F0B8C0", WHITE)
-    # the spirit-house shrine on its raft in the middle
     F.cyl(mb, 0, 0, WATER_Z - 0.3, WATER_Z + 0.25, 3.2, 3.2, 12, WOOD_D, top=WOOD[0], bottom=False)
     for i in range(12):
         a = 2 * math.pi * (i + 0.5) / 12
@@ -980,7 +934,6 @@ def build():
     thai_roof(mb, 0, 0, 0.0, 1.8, 1.8, WATER_Z + 3.48, 1.3, GOLD, RED)
     mb.build("DECO_SumoMarket_env_water", parent=root)
 
-    # stilt houses round the lagoon (SumoMarketStilts), piers between some
     mb = A.MB()
     nh = 22
     for i in range(nh):
@@ -988,14 +941,13 @@ def build():
         r = rnd.uniform(56, 66) if i % 2 else rnd.uniform(64, 74)
         x, y = r * math.cos(a), r * math.sin(a)
         face = math.atan2(-y, -x)
-        # the house's front (local -y) toward the lagoon
         stilt_house(mb, rnd, x, y, face + math.pi / 2, big=(i % 4 == 0))
         if i % 2 == 0:
             bx, by = (r - 7.0) * math.cos(a + 0.05), (r - 7.0) * math.sin(a + 0.05)
             small_boat(mb, rnd, bx, by, face + math.pi / 2 + rnd.uniform(-0.2, 0.2))
     mb.build("DECO_SumoMarketStilts_houses", parent=root)
 
-    # vendor boats moored off the barges' outer sides and out in the canal: each its own object (they bob in Unity)
+    # each vendor boat is its own object (they bob in Unity)
     spots = []
     for k in ("E", "N", "W", "S"):
         out = math.atan2(C[k][1], C[k][0])
@@ -1011,7 +963,6 @@ def build():
         small_boat(mb, rnd, 0.0, 0.0, ang, scale=0.62 if i % 3 else 0.75)
         mb.build("DECO_SumoMarketVendor_%d" % i, loc=(x, y, 0.0), parent=root)
 
-    # the shore: a jagged green bank all round (its inner face runs down under the water), palms, banana and trees
     mb = A.MB()
     NB = 48
     inner = []
@@ -1054,11 +1005,9 @@ def build():
     chedi(mb, 140 * math.cos(tb), 140 * math.sin(tb), 0.5, 1.3)
     tc = math.radians(38)
     chedi(mb, 138 * math.cos(tc), 138 * math.sin(tc), 0.5, 0.75)
-    # far hills
     for i in range(14):
         a = 2 * math.pi * i / 14 + rnd.uniform(-0.1, 0.1)
         r = rnd.uniform(215, 240)
-        # limestone karst towers: a green skirt, sheer grey-green cliffs, a jungle crown
         x, y = r * math.cos(a), r * math.sin(a)
         H, R = rnd.uniform(38, 62), rnd.uniform(16, 26)
         rot = rnd.uniform(0, 1)
@@ -1086,7 +1035,6 @@ def build():
             o.matrix_world = mws[o.name]
     bpy.context.view_layer.update()
 
-    # report the tris
     for o in bpy.data.objects:
         if o.type == "MESH":
             stats[o.name] = sum(len(p.vertices) - 2 for p in o.data.polygons)

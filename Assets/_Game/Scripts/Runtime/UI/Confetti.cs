@@ -4,10 +4,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// Confetti over the whole screen: a burst of little paper strips from the top, tumbling and fluttering down in a
-    /// few colours (the winner's first among them). Drawn in the UI, nothing in the world.
-    /// </summary>
+    /// <summary>Full-screen UI confetti burst.</summary>
     public sealed class Confetti : VisualElement
     {
         struct Piece
@@ -29,7 +26,6 @@ namespace CarParty.UI
 
         public bool IsPlaying => pieces.Count > 0;
 
-        /// <summary>A burst of <paramref name="count"/> strips in <paramref name="colors"/>.</summary>
         public void Burst(IReadOnlyList<Color> colors, int count = 160)
         {
             var box = contentRect;
@@ -55,7 +51,6 @@ namespace CarParty.UI
 
         public void Stop() => pieces.Clear();
 
-        /// <summary>Every frame: they fall (and are redrawn).</summary>
         public void Tick()
         {
             if (pieces.Count == 0) return;
@@ -66,7 +61,7 @@ namespace CarParty.UI
             {
                 var p = pieces[i];
                 p.life -= dt;
-                p.velocity.y = Mathf.Min(p.velocity.y + 220f * dt, 300f); // falls, held back by the air
+                p.velocity.y = Mathf.Min(p.velocity.y + 220f * dt, 300f);
                 p.velocity.x *= 1f - 0.8f * dt;
                 p.position += (p.velocity + new Vector2(Mathf.Sin(Time.unscaledTime * p.flutter + p.phase) * 60f, 0f)) * dt;
                 p.angle += p.spin * dt;
@@ -81,7 +76,7 @@ namespace CarParty.UI
             var painter = context.painter2D;
             foreach (var p in pieces)
             {
-                // Seen edge-on now and then as it turns: its height swings with the flutter.
+                // height swings so strips turn edge-on
                 float h = p.height * Mathf.Abs(Mathf.Cos(Time.unscaledTime * p.flutter * 1.3f + p.phase));
                 float a = p.angle * Mathf.Deg2Rad;
                 Vector2 x = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (p.width * 0.5f);

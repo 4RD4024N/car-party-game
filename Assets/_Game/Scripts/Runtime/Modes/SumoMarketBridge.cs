@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// An arched canal bridge between two heaving market barges (<see cref="SumoMarketHeave"/>): its ends rest on
-    /// both, so it rises by their mean and tips by their difference over its span, always meeting both decks.
-    /// Same clock as the barges, so the same on every machine.
-    /// </summary>
+    /// <summary>An arched bridge resting on two heaving barges (<see cref="SumoMarketHeave"/>): rises by their mean, tips by their difference.</summary>
     [DisallowMultipleComponent]
     public class SumoMarketBridge : MonoBehaviour
     {

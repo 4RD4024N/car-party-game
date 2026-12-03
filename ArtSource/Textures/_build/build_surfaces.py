@@ -1,5 +1,4 @@
 # Car Party - prosedurel, dikissiz PBR yuzey dokulari.
-# Kullanim:
 #   blender -b --factory-startup --python build_surfaces.py -- all
 #   blender -b --factory-startup --python build_surfaces.py -- Asphalt BrickWall [--no-preview]
 #   blender -b --factory-startup --python build_surfaces.py -- --blend      (Surfaces.blend kaydeder)
@@ -18,7 +17,6 @@ PART_DIR = os.path.join(HERE, "_report_parts")
 BLEND_PATH = os.path.join(ROOT, "ArtSource", "Textures", "Surfaces.blend")
 REPORT_PATH = os.path.join(HERE, "surfaces_report.json")
 
-# ---------------------------------------------------------------- node ifade sistemi
 NT = None
 G = None
 
@@ -29,7 +27,6 @@ def _new(t, **props):
     return n
 
 class S:
-    """Skaler soket. Aritmetik operatorler Math node'u uretir."""
     __slots__ = ("o",)
     def __init__(s, o): s.o = o
     def __add__(a, b): return op("ADD", a, b)
@@ -43,7 +40,6 @@ class S:
     def __neg__(a): return op("MULTIPLY", a, -1.0)
 
 class C:
-    """Renk soketi."""
     __slots__ = ("o",)
     def __init__(s, o): s.o = o
 
@@ -164,8 +160,7 @@ def _offs(k):
     return ((k * 17.13) % 97.0 + 3.0, (k * 31.7) % 89.0 + 5.0, (k * 11.9) % 83.0 + 7.0, (k * 7.31) % 79.0 + 11.0)
 
 def torus(fu, fv=None, off=0, warp=None):
-    """Periyodik 4D koordinat: (cos2pi u, sin2pi u, cos2pi v)*R, W = sin2pi v * R.
-    fu/fv = karo basina yaklasik ozellik sayisi."""
+    """periyodik 4D koordinat; fu/fv = karo basina yaklasik ozellik sayisi"""
     fv = fu if fv is None else fv
     ru, rv = fu / TAU, fv / TAU
     o = _offs(off)
@@ -211,7 +206,6 @@ def wn(x, y):
 def crack_mask(e, w0, w1):
     return 1.0 - smooth(w0, w1, e)
 
-# ---------------------------------------------------------------- set tanimlari
 # Her fonksiyon: c (renk), h (yukseklik ~0..1), r (roughness), m (metallic, sabit ya da maske)
 
 def s_asphalt():
@@ -520,7 +514,7 @@ SETS = {
     "Plastic":         dict(T=1.0, res=2048, m=0.0, s=0.65, depth=0.0002, dir=False, fn=s_plastic, detail_amp=0.04),
     "TronFloor":       dict(T=4.0, res=2048, m=0.3, s=0.75, depth=0.0002, dir=False, fn=s_tron_floor),
 }
-EXTRA_SETS = {}   # ek setler asagida (extra_sets.py) eklenir
+EXTRA_SETS = {}
 try:
     _ex = os.path.join(HERE, "extra_sets.py")
     if os.path.exists(_ex):
@@ -529,7 +523,6 @@ try:
 except Exception:
     traceback.print_exc()
 
-# ---------------------------------------------------------------- sahne / bake
 def setup_gpu(sc):
     sc.render.engine = "CYCLES"
     try:
@@ -631,7 +624,6 @@ def pixels(img):
     img.pixels.foreach_get(a)
     return a.reshape(h, w, 4)[::-1].copy()   # ust satir = v=1
 
-# ---------------------------------------------------------------- PNG
 def write_png(path, arr, bits=8):
     arr = np.ascontiguousarray(arr)
     h, w, c = arr.shape
@@ -641,7 +633,7 @@ def write_png(path, arr, bits=8):
     else:
         b = arr.astype(np.uint8).reshape(h, w * c)
     f = b.copy()
-    f[1:] = b[1:] - b[:-1]                      # PNG "Up" filtresi
+    f[1:] = b[1:] - b[:-1]
     raw = np.concatenate([np.full((h, 1), 2, np.uint8), f], axis=1).tobytes()
     def chunk(t, d):
         return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
@@ -679,7 +671,6 @@ def readback(path):
     bpy.data.images.remove(img)
     return a
 
-# ---------------------------------------------------------------- set uretimi
 def produce(key, preview=True):
     spec = SETS[key]
     t0 = time.time()
@@ -699,7 +690,7 @@ def produce(key, preview=True):
         met = np.clip(pixels(i_met)[..., 0], 0, 1)
     t_bake = time.time() - t0
 
-    col = np.clip(pixels(i_col)[..., :3], 0.0, 1.0)          # lineer
+    col = np.clip(pixels(i_col)[..., :3], 0.0, 1.0)
     nrm = np.clip(pixels(i_nrm)[..., :3], 0.0, 1.0)
     rgh = np.clip(pixels(i_rgh)[..., 0], 0.0, 1.0)
 
@@ -760,7 +751,6 @@ def produce(key, preview=True):
     ms = q8(np.stack([met, z, z, 1.0 - rgh], -1))
     write_png(files["MetallicSmoothness"], ms, 8)
 
-    # ---- geri okuma kontrolleri
     rb_bc = readback(files["BaseColor"])[..., :3]
     rb_d = readback(files["Detail"])[..., :3]
     rb_n = readback(files["Normal"])[..., :3]
@@ -802,7 +792,6 @@ def produce(key, preview=True):
     print("[surfaces] %s OK %s" % (key, json.dumps(rep["checks"])), flush=True)
     return rep
 
-# ---------------------------------------------------------------- onizleme
 def _look(ob, target):
     d = Vector(target) - ob.location
     ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
@@ -898,7 +887,6 @@ def render_preview(key, spec, files):
     sc.render.filepath = os.path.join(REN_DIR, "surface_%s_close.png" % key)
     bpy.ops.render.render(write_still=True)
 
-# ---------------------------------------------------------------- .blend ve rapor
 def save_blend():
     fresh_scene()
     keys = list(SETS)

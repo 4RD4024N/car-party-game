@@ -7,23 +7,13 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The modelled arenas (Assets/_Game/Art/Arenas, made in Blender, see ArtSource/Arenas): the football stadium and the
-    /// sumo arena set, set up by the same name prefixes as the city and placed in the Playground where the old
-    /// primitive pitch and platform were.
-    /// </summary>
     public static partial class PrototypeBuilder
     {
-        /// <summary>
-        /// Puts the football stadium and the sumo arenas into the existing Playground scene (keeping everything else):
-        /// replaces the old pitch and platform, keeps the networked ball, and points the modes at the new arenas.
-        /// </summary>
         public static void AddArenasToPlayground()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
 
-            // The balls are networked scene objects: kept (and their ids), the old pitch around them goes. (The second
-            // ball, the last minute's, is made by BuildFootballStadium when the scene has none.)
+            // networked balls are kept with their ids, only the old pitch goes
             var ballObject = GameObject.Find("Ball");
             if (ballObject) ballObject.transform.SetParent(null, true);
             var ball2Object = GameObject.Find(SecondBallName);
@@ -42,13 +32,11 @@ namespace CarParty.EditorTools
                 ("goalLine", football.goalLine), ("goalHalfWidth", football.goalHalfWidth), ("goalHeight", football.goalHeight));
             var sumo = Object.FindFirstObjectByType<SumoMode>();
             if (sumo) Configure(sumo, System.Array.Empty<Transform>(), ("arenas", arenas));
-            // King of the Hill's ring comes with its own maps (PrototypeBuilder.HillMaps, through their MapLinks).
 
             SaveWithNetworkIds(scene, PlaygroundScenePath);
             Debug.Log($"[CarParty] Arenas added: football goal line {football.goalLine:0.0} m, mouth {football.goalHalfWidth * 2f:0.0} × {football.goalHeight:0.0} m; {arenas.Count} sumo arenas");
         }
 
-        /// <summary>Spawn points and serialized settings on an existing mode (as AddMode does for a new one).</summary>
         static void Configure(GameMode mode, Transform[] spawns, params (string name, object value)[] settings)
         {
             var so = new SerializedObject(mode);
@@ -92,7 +80,6 @@ namespace CarParty.EditorTools
         static Transform[] FindAllPrefixed(Transform root, string prefix) =>
             root.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith(prefix)).OrderBy(t => t.name).ToArray();
 
-        /// <summary>A start spot above a marker, level, facing where the marker faces.</summary>
         static Transform SpawnAbove(Transform marker, Transform parent, string name, float lift)
         {
             var forward = Vector3.ProjectOnPlane(marker.forward, Vector3.up);
@@ -100,14 +87,10 @@ namespace CarParty.EditorTools
                 forward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(forward.normalized) : Quaternion.identity);
         }
 
-        // ================= Football =================
 
-        /// <summary>The second ball (FootballMode.ball2), parked under the pitch until the last minute.</summary>
         const string SecondBallName = "Ball2";
-        // How far under the pitch's centre the second ball waits out of play (FootballMode parks it there again).
         const float SecondBallParkDepth = 30f;
-        // The sliding goal posts FootballMode moves inward as the goals narrow: one each side of each mouth, under the
-        // pitch frame, found by these names (FootballMode.GoalPostNames).
+        // sliding goal posts FootballMode moves inward as goals narrow, found by name (FootballMode.GoalPostNames)
         static readonly (string name, float side, float z)[] GoalPosts =
         {
             ("GoalPostRedLeft", -1f, -1f), ("GoalPostRedRight", -1f, 1f),
@@ -115,11 +98,6 @@ namespace CarParty.EditorTools
         };
         const float GoalPostRadius = 0.35f;
 
-        /// <summary>
-        /// The stadium with the pitch's centre at <paramref name="center"/>. Returns the pitch frame FootballMode works in
-        /// (+X toward Mavi's goal), the goal sizes read from the goal markers, the starts (1, 3 Kırmızı; 2, 4 Mavi) and
-        /// the second ball (the scene's, or a new one), parked under the pitch.
-        /// </summary>
         static (Transform frame, Transform[] spawns, float goalLine, float goalHalfWidth, float goalHeight, Rigidbody ball2)
             BuildFootballStadium(Vector3 center, Rigidbody ball, string modelPath = FootballModelPath)
         {
@@ -149,19 +127,17 @@ namespace CarParty.EditorTools
                 ball.transform.position = ballSpawn ? ballSpawn.position : c + Vector3.up * 2f;
             }
 
-            // The second ball: the scene's (its network id kept) or a new one, parked under the pitch out of play,
-            // with the stadium so it goes into the football map's scene with it.
+            // second ball: the scene's (id kept) or a new one, parked under the pitch
             var ball2Object = GameObject.Find(SecondBallName);
             var ball2 = ball2Object ? ball2Object.GetComponent<Rigidbody>() : CreateFootballBall(c + Vector3.down * SecondBallParkDepth);
             if (ball2Object) DressBall(ball2Object);
             ball2.name = SecondBallName;
             ball2.transform.SetParent(root, true);
             ball2.transform.position = c + Vector3.down * SecondBallParkDepth;
-            ball2.useGravity = false; // waits in the air under the pitch until the mode brings it up
+            ball2.useGravity = false;
             ball2.isKinematic = true;
 
-            // The sliding goal posts (no colliders: the modelled frame keeps the ball in): thin pillars at the mouth's
-            // edges, in the pitch frame's own space, so FootballMode slides them inward along Z as the goals narrow.
+            // goal posts have no colliders (the modelled frame keeps the ball in)
             foreach (var (name, side, z) in GoalPosts)
             {
                 var material = CreateMaterial(side < 0f ? "GoalPostRed" : "GoalPostBlue",
@@ -178,10 +154,6 @@ namespace CarParty.EditorTools
             return (frame, spawns, goalLine, goalHalfWidth, goalHeight, ball2);
         }
 
-        /// <summary>
-        /// The football map's scene (or the Playground, before it was split off) lacks the last minute's second ball or
-        /// the sliding goal posts: <see cref="AddArenasToPlayground"/> builds them in (for the project upkeep to call).
-        /// </summary>
         public static bool FootballMapOutOfDate()
         {
             foreach (string path in new[] { $"{MapsFolder}/Map_Football.unity", PlaygroundScenePath })
@@ -194,7 +166,6 @@ namespace CarParty.EditorTools
             return false;
         }
 
-        /// <summary>Big, light and bouncy, simulated by the host.</summary>
         static Rigidbody CreateFootballBall(Vector3 position)
         {
             var ballMaterial = CreateMaterial("Ball", new Color(1f, 0.95f, 0.85f), 0.5f);
@@ -210,18 +181,14 @@ namespace CarParty.EditorTools
             return ball;
         }
 
-        // ================= Sumo =================
 
-        /// <summary>The sumo arenas, the first (the classic ring) at <paramref name="origin"/>, the rest along the set.</summary>
         static SumoArenaSet BuildSumoArenas(Vector3 origin)
         {
             var root = InstantiatePrefixedModel(SumoModelPath, "SumoArenas", origin);
-            // Islands that are a map of their own now (the old turntable, the old station) are no part of the set,
-            // whatever the model holds.
+            // retired islands (old turntable, old station) are maps of their own now
             foreach (var retired in root.transform.Cast<Transform>().Where(t => SumoRetiredArenas.Contains(t.name)).ToList())
                 Object.DestroyImmediate(retired.gameObject);
-            // The themed arena's own model and dressing (MapPlan 3.2, PrototypeBuilder.SumoMaps): Kıyamet Stadyumu swapped
-            // in for the tiers before the list is read; the set stamped for the upkeep.
+            // themed arena's own model swapped in before the list is read
             DressSumoRuin(root.transform);
             StampSumoSet(root.transform);
             var set = root.AddComponent<SumoArenaSet>();
@@ -248,12 +215,6 @@ namespace CarParty.EditorTools
             return set;
         }
 
-        /// <summary>
-        /// The sumo islands made again from the model (a new SumoArenas.fbx: islands redrawn, more starts, a bigger
-        /// ring): built into the Playground as at first and the modes pointed at them, then split off into their scenes
-        /// again (each island's scene made afresh). The project upkeep runs it when the model and the scenes disagree
-        /// (<see cref="SumoMapsOutOfDate"/>).
-        /// </summary>
         public static void RebuildSumoMaps()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -265,14 +226,10 @@ namespace CarParty.EditorTools
             if (sumo) Configure(sumo, System.Array.Empty<Transform>(), ("arenas", arenas));
             SaveWithNetworkIds(scene, PlaygroundScenePath);
             SplitMapsIntoScenes();
-            // The split lists only the set's parts: the sumo's own-scene maps back on its list.
+            // split lists only the set's parts, so own-scene maps go back on
             RegisterSumoMaps();
         }
 
-        /// <summary>
-        /// The model's islands differ from their scenes: an island with no scene, or one built from other models or an
-        /// older dressing than today's (its stamp).
-        /// </summary>
         static bool SumoMapsOutOfDate()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(SumoModelPath);
@@ -283,8 +240,7 @@ namespace CarParty.EditorTools
                 if (!arena.name.StartsWith("ARENA_") || SumoRetiredArenas.Contains(arena.name)) continue;
                 string path = $"{MapsFolder}/Map_Sumo_{PartName(arena.name)}.unity";
                 if (!System.IO.File.Exists(path)) return true;
-                // The stamp holds the models' hashes. Starts and ring are not compared with this model: the tiers are
-                // swapped for their own model in the build, so those would never match it and the map be rebuilt every run.
+                // starts and ring aren't compared: tiers use their own model and would always mismatch
                 if (SumoSetSceneStale(System.IO.File.ReadAllText(path))) return true;
             }
             return false;

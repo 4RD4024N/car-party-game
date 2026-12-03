@@ -4,13 +4,13 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>The kinds of mark on the track: each is one band of the decal atlas.</summary>
+    /// <summary>Each kind is one band of the decal atlas.</summary>
     public enum DecalKind : byte
     {
-        SkidMark = 0,     // braking: dark rubber streaks along the racing line
-        Marbles = 1,      // rubber crumbs swept off the line, outside it through a corner
-        GravelSpill = 2,  // stones carried onto the asphalt where cars come back from a gravel trap
-        DirtTrack = 3,    // tyre tracks across the grass where cars ran wide
+        SkidMark = 0,
+        Marbles = 1,
+        GravelSpill = 2,
+        DirtTrack = 3,
     }
 
     [Serializable]
@@ -41,17 +41,14 @@ namespace CarParty.TrackGen
         [Range(0, 200)] public int maxLoose = 40;
     }
 
-    /// <summary>One mark: a strip following the road from one sample to another, at a sideways offset per sample.</summary>
     public struct DecalStrip
     {
         public DecalKind kind;
         public int from, to;
-        /// <summary>Sideways centre (m, + right) and half width at each of the strip's samples, in order.</summary>
-        public float[] centre;
+        public float[] centre; // sideways offset per sample (m, + right)
         public float halfWidth;
         public float alpha;
-        /// <summary>Height above the band surface (m): grass and kerbs are not at road level.</summary>
-        public float extraLift;
+        public float extraLift; // above the band surface (m): grass and kerbs aren't at road level
     }
 
     public enum LooseKind : byte { Cone, Tyre }
@@ -59,16 +56,11 @@ namespace CarParty.TrackGen
     public struct LooseThing
     {
         public LooseKind kind;
-        public Pose pose; // on the surface (local)
+        public Pose pose;
         public int sample;
     }
 
-    /// <summary>
-    /// Where the track shows it has been raced on, from the analysis: skid marks in the braking zones on the racing line,
-    /// marbles outside the line from apex to exit, gravel carried onto the asphalt after a gravel trap, tyre tracks across
-    /// the grass where cars run wide; and a few loose things to knock over: cones inside chicane apexes, tyres in hairpin
-    /// run-off. Deterministic for a seed.
-    /// </summary>
+    /// <summary>Plans wear marks (skids, marbles, gravel spill, dirt tracks) and loose cones and tyres from the analysis; deterministic per seed.</summary>
     public static class DebrisPlanner
     {
         public static List<DecalStrip> PlanMarks(TrackLine line, TrackAnalysis analysis, CrossSection[] sections,
@@ -80,8 +72,7 @@ namespace CarParty.TrackGen
             var samples = line.samples;
             float Rand(float a, float b) => a + (float)random.NextDouble() * (b - a);
 
-            // Skid marks: two wheel tracks either side of the racing line, a few overlapping sets, from about a third into
-            // the braking zone to the corner's entry.
+            // skid marks: two wheel tracks per set, a few overlapping sets from a third into the braking zone
             if (settings.skidMarks)
                 foreach (var zone in analysis.brakeZones)
                 {
@@ -100,9 +91,9 @@ namespace CarParty.TrackGen
 
             foreach (var corner in analysis.corners)
             {
-                int outside = corner.direction > 0 ? -1 : 1; // the sign of offsets on the outside of the bend
+                int outside = corner.direction > 0 ? -1 : 1; // sign of offsets on the outside of the bend
 
-                // Wheelspin out of slow corners: one faint pair along the line.
+                // wheelspin out of slow corners
                 if (settings.skidMarks && corner.apexSpeed < 25f && corner.turnDegrees >= 45f)
                 {
                     int to = Advance(line, corner.exit, 18f);
@@ -110,7 +101,7 @@ namespace CarParty.TrackGen
                         strips.Add(Strip(line, DecalKind.SkidMark, corner.exit, to, i => analysis.racingLineOffset[i] + wheel, 0.12f, 0.35f));
                 }
 
-                // Marbles: from the apex to past the exit, between the racing line and the outside edge.
+                // marbles between the racing line and the outside edge
                 if (settings.marbles && corner.turnDegrees >= 45f)
                 {
                     int to = Advance(line, corner.exit, 12f);
@@ -131,7 +122,6 @@ namespace CarParty.TrackGen
 
                 var exitSide = outside > 0 ? sections[corner.exit].right : sections[corner.exit].left;
 
-                // Gravel spill: where the gravel trap ends, stones on the asphalt by the outside edge.
                 if (settings.gravelSpill && exitSide.outerType == BandType.Gravel)
                 {
                     int to = Advance(line, corner.exit, 30f);
@@ -142,7 +132,6 @@ namespace CarParty.TrackGen
                     }, 0.7f, 0.9f));
                 }
 
-                // Tyre tracks on the grass on the outside past the exit, where someone ran wide.
                 if (settings.dirtTracks && exitSide.grass > 1f && corner.turnDegrees >= 45f)
                 {
                     int from = Advance(line, corner.exit, Rand(0f, 10f));
@@ -182,7 +171,7 @@ namespace CarParty.TrackGen
                 int inside = corner.direction > 0 ? 1 : -1;
                 int outside = -inside;
 
-                // Cones: a row of five on the grass inside a chicane's apex, just past the kerb.
+                // five cones on the grass inside a chicane apex, past the kerb
                 if (settings.chicaneCones && corner.chicane)
                     for (int k = -2; k <= 2 && things.Count < settings.maxLoose; k++)
                     {
@@ -194,7 +183,7 @@ namespace CarParty.TrackGen
                         things.Add(Place(LooseKind.Cone, s, inside * (road + side.kerb + 0.7f), at));
                     }
 
-                // Tyres: three in the hairpin's run-off, near the barrier.
+                // three tyres in a hairpin's run-off, near the barrier
                 if (settings.hairpinTyres && corner.hairpin)
                     for (int k = -1; k <= 1 && things.Count < settings.maxLoose; k++)
                     {
@@ -237,7 +226,6 @@ namespace CarParty.TrackGen
             return new DecalStrip { kind = kind, from = from, to = to, centre = offsets.ToArray(), halfWidth = width, alpha = alpha, extraLift = extraLift };
         }
 
-        /// <summary>The sample <paramref name="metres"/> along the road from <paramref name="from"/> (backwards if negative).</summary>
         public static int Advance(TrackLine line, int from, float metres)
         {
             int i = from;

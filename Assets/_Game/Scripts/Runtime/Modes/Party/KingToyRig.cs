@@ -4,12 +4,8 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in the toy room. The train touches cars, so it runs off the server's clock: where it is depends on that
-    /// time alone, and every machine has it in the same place with nothing synced (each machine's own car is shoved by its
-    /// own copy of the train). The rest touches nothing and goes by each machine's own time: the mobile turning over the
-    /// bed, the spinning tops, the curtains in the draught, the engine's steam.
-    /// </summary>
+    /// <summary>The toy room's motion. The train touches cars so it runs off the server's clock (same place on every machine, nothing synced);
+    /// the rest (mobile, tops, curtains, steam) goes by each machine's own time.</summary>
     public sealed class KingToyRig : MonoBehaviour
     {
         public const int Puffs = 7;
@@ -19,9 +15,8 @@ namespace CarParty.Modes
         const float PuffLife = 2.1f, PuffRise = 3.6f;
         const float TopTilt = 5f, TopWobble = 3.1f, CurtainSway = 1.2f;
 
-        // The track's centre line, in metres from the room's middle (x, z): the same points as LOOP in
-        // ArtSource/Maps/_build/KingToy.py, the same uniform closed Catmull-Rom, PerSpan pieces a span. It goes through the
-        // middle twice, on a straight each time, and the train is far shorter than the half of the track between.
+        // track centre line in metres from the room's middle (x, z): same points as LOOP in KingToy.py, same closed Catmull-Rom, PerSpan pieces a span
+        // it passes through the middle twice on a straight, and the train is far shorter than the half track between
         static readonly Vector2[] Loop =
         {
             new(0f, 0f),
@@ -54,12 +49,10 @@ namespace CarParty.Modes
         Transform engine;
         Vector3 funnel;
 
-        // Behind the engine's middle by this far along the rails, its bogies this far either side of its own middle.
         public void AddCarriage(Rigidbody body, float behind, float bogie, float middleOverRails)
         {
             var carriage = new Carriage { body = body, behind = behind, bogie = bogie, middle = middleOverRails + RailTop };
             carriages.Add(carriage);
-            // Where it belongs from the first frame on.
             Pose(carriage, Now(), out var position, out var rotation);
             body.transform.SetPositionAndRotation(position, rotation);
             if (carriage.behind <= 0f) engine = body.transform;
@@ -99,7 +92,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Each bogie on the line: the body's middle halfway between them, its nose along the chord, as a train takes a curve.
         void Pose(in Carriage carriage, double time, out Vector3 position, out Quaternion rotation)
         {
             BuildLine();
@@ -124,7 +116,6 @@ namespace CarParty.Modes
             UpdateSteam(t);
         }
 
-        // One after another out of the funnel, each left behind where it came out, rising, swelling, then shrinking away.
         void UpdateSteam(float t)
         {
             if (!engine || steam.Count == 0) return;
@@ -148,7 +139,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The engine is a stretched cube: TransformPoint would scale a point given in metres.
+        // the engine is a stretched cube: TransformPoint would scale a point given in metres
         static Vector3 InverseScale(Transform t)
         {
             Vector3 s = t.lossyScale;

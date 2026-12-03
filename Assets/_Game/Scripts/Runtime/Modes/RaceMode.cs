@@ -10,18 +10,9 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Laps through checkpoint gates in order; the first to cross the start gate after the last lap wins.
-    /// Each round is raced on one of the <see cref="RaceTrackSet"/>'s tracks (without a set, on the gates given here).
-    /// Progress (gates passed) is replicated through <see cref="NetworkPlayer.ModeValue"/>, so every machine
-    /// highlights its own next gate; clients tell the round's track by the gates nearest their car.
-    /// Reset (Backspace) puts you back at the last gate you passed.
-    /// <para>
-    /// The race goes on past the winner: the rest race for the places until all are in or the last stretch
-    /// (<see cref="afterFirst"/>) runs out. A car that finishes leaves the road and its player flies a drone over the
-    /// ones still racing (<see cref="ChaosDrone"/>), riding along with the one they pick and sabotaging it - an oil
-    /// slick or a tyre dropped just ahead. A finisher's ModeValue is past the gates by its place
-    /// (<see cref="FinishedValue"/>), so every machine's tower has the finishers in the order they came in.
-    /// </para>
+    /// Laps through checkpoint gates in order; the first across the start gate after the last lap wins, on one of the <see cref="RaceTrackSet"/> tracks (or the gates given here).
+    /// Progress is replicated via <see cref="NetworkPlayer.ModeValue"/>; clients find the round's track by the gates nearest their car. Reset (Backspace) returns to the last gate passed.
+    /// <para>The race goes on past the winner until all are in or <see cref="afterFirst"/> runs out. Finishers leave the road and fly a <see cref="ChaosDrone"/> over the rest, sabotaging a racer; their ModeValue is past the gates by place (<see cref="FinishedValue"/>).</para>
     /// </summary>
     public class RaceMode : GameMode
     {
@@ -45,32 +36,31 @@ namespace CarParty.Modes
         [SerializeField] Color otherGateColor = new(0.35f, 0.35f, 0.4f);
 
         readonly Dictionary<NetworkPlayer, int> progress = new();
-        // Bots: where along the track's centre line each one is, and since when it hasn't got further.
+        // bots: progress along the centre line, and since when it hasn't advanced
         readonly Dictionary<NetworkPlayer, int> pathCursor = new();
         readonly Dictionary<NetworkPlayer, (int best, float since)> botHeadway = new();
-        // Bots: how much the road turns over the next couple of seconds (for the combat race's nitro).
         /// <summary>Host: how much the road ahead of each bot turns (degrees, over its next couple of seconds).</summary>
         protected readonly Dictionary<NetworkPlayer, float> botTurn = new();
         const float BotStuckReset = 8f;
-        // Back at a gate: across it from the middle out, the first free spot (several cars resetting at once).
+        // back at a gate: first free spot across it from the middle out (several cars resetting at once)
         static readonly float[] RespawnLanes = { 0f, -3.2f, 3.2f, -6.4f, 6.4f };
-        // Every machine, for its own car: the final lap's flash and the wrong-way warning.
+        // own car: final lap flash and wrong-way warning
         int cueValue = -1;
         float finalLapUntil, wrongWayFor, stillFor;
-        // Every machine, for its own plate: the place it showed last, and until when the ▲/▼ of a change stays.
+        // own plate: last place shown and until when the change arrow stays
         int hudShownRank;
         int hudTrend;
         float hudTrendUntil;
-        // Every machine: the race order worked out this frame (the tower and the plate ask in the same frame).
+        // race order computed this frame (tower and plate ask in the same frame)
         readonly List<NetworkPlayer> hudOrder = new();
         int hudOrderFrame = -1;
         RaceTrackSet.Track hudOrderTrack;
         readonly Dictionary<RaceTrackSet.Track, float> metresPerGate = new();
         RaceTrackSet.Track track;
         NetworkPlayer winner;
-        // Host: the cars in, in the order they came in (the first is the winner).
+        // host: cars in, in arrival order (first is the winner)
         readonly List<NetworkPlayer> finishers = new();
-        // Every machine: the HUD's view of the race (a car coming in, once).
+        // HUD's view of the race (a car coming in, once)
         readonly RaceHudKit hud = new();
         MaterialPropertyBlock block;
         RaceTrackSet.Track highlightedTrack;
@@ -80,40 +70,31 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.race.name");
         public override string Instructions => Loc.Plural("mode.race.rules", Laps);
-        // Over when everyone racing is in, or the clock (cut to the last stretch by the first one in) runs out.
+        // over when everyone racing is in, or the clock (cut short by the first finisher) runs out
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (finishers.Count > 0 && Players != null && Players.Where(p => p).All(p => finishers.Contains(p)));
 
-        // ================= The finishers' drones =================
-
-        // Dropped from a drone riding with a racer: an oil slick that spins it, or a tyre that knocks it.
+        // dropped from a drone riding with a racer: an oil slick that spins it, or a tyre that knocks it
         public override ChaosKind Chaos => ChaosKind.Oil;
         public override bool ChaosAllows(ChaosKind kind) => kind is ChaosKind.Oil or ChaosKind.Tyre;
         public override bool ChaosFollowsTarget => true;
-        // Little and often: small trouble for the ones behind, not their race ended.
+        // small trouble for those behind, not their race ended
         public override float ChaosCooldown => 8f;
-        // The drone aims by hand here (ChaosDrone.Follow): a smaller slick and tyre than the arenas', so it has to be
-        // laid on the racing line, not just near the car.
+        // the drone aims by hand (ChaosDrone.Follow): slick and tyre are smaller than the arenas', so lay them on the racing line
         public override float ChaosRadiusScale => 0.66f;
-        // A racer finishing is not one taken out.
         public override bool ChaosScores => false;
 
-        /// <summary>
-        /// The ModeValue of the car that came in <paramref name="place"/> (0: the winner): past every gate, the earlier
-        /// the higher, so the race order (<see cref="Standings"/>) has them as they came in.
-        /// </summary>
+        /// <summary>ModeValue of the car that came in <paramref name="place"/> (0: winner): past every gate, higher the earlier.</summary>
         int FinishedValue(int place) => TotalGates + Mathf.Max(1, FinishSlots - place);
         const int FinishSlots = 64;
 
-        // The track scenes whose names the tables have ("map." + scene): every machine knows this round's scene before
-        // the host has picked the track in it (clients never do).
+        // track scenes whose names the tables have ("map." + scene): every machine knows the scene before the host picks a track (clients never do)
         static readonly HashSet<string> TrackScenes = new()
         {
             "Map_Race_Meadow", "Map_Race_Valley", "Map_Race_Summit",
             "Map_Combat_Poligon", "Map_Combat_Travertine", "Map_Combat_Dino", "Map_Combat_Future",
         };
 
-        /// <summary>This round's track's name in this machine's language (empty for a scene without one).</summary>
         protected string TrackName => TrackScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the track set in <see cref="onlyTrack"/>, or another than last time.</summary>
@@ -127,12 +108,8 @@ namespace CarParty.Modes
 
         /// <summary>Host: this round's track (null without a track set).</summary>
         public RaceTrackSet.Track Track => track;
-        /// <summary>Host: this round's gates in driving order.</summary>
         public IReadOnlyList<Transform> Gates => GatesOf(track);
-        /// <summary>
-        /// Laps of this round: the room's setting for this mode (<see cref="RulesLaps"/>), or the mode's own. Read from the
-        /// replicated rules, so every machine counts the same.
-        /// </summary>
+        /// <summary>Laps this round: the room's setting (<see cref="RulesLaps"/>) or the mode's own, read from replicated rules.</summary>
         public int Laps
         {
             get
@@ -143,7 +120,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The mode's own laps (the room's "mode's own").</summary>
         public int OwnLaps => Mathf.Max(1, laps);
 
         /// <summary>The room's laps for this mode (0: the mode's own).</summary>
@@ -157,7 +133,7 @@ namespace CarParty.Modes
 
         int LapOf(int passed, int gateCount) => Mathf.Clamp((passed - 1) / Mathf.Max(1, gateCount) + 1, 1, Laps);
 
-        // The gates each car passed this round (progress is kept through EndRound; cleared in BeginRound).
+        // gates each car passed (kept through EndRound, cleared in BeginRound)
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, passed) in progress)
@@ -182,8 +158,7 @@ namespace CarParty.Modes
             foreach (var p in players) progress[p] = 0;
             winner = null;
             finishers.Clear();
-            // The clock was set for the mode's own laps on a lap of clockLapLength: more laps or a longer track, as
-            // much more time.
+            // clock set for the mode's own laps on a clockLapLength lap: more laps or a longer track, proportionally more time
             TimeRemaining *= Laps / (float)OwnLaps;
             if (track != null && clockLapLength > 0f && track.path.Length > 2)
             {
@@ -220,14 +195,14 @@ namespace CarParty.Modes
                     p.SetModeValue(passed);
                     continue;
                 }
-                // In: its place kept, off the road, and up in a drone over the rest.
+                // in: place kept, off the road, up in a drone over the rest
                 finishers.Add(p);
                 p.SetModeValue(FinishedValue(finishers.Count - 1));
                 if (finishers.Count == 1)
                 {
                     winner = p;
                     if (GameManager.Instance) GameManager.Instance.Celebrate(gate.position);
-                    // The point is decided: the rest get a last stretch to come in, not the whole clock.
+                    // point decided: the rest get a last stretch, not the whole clock
                     TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
                 }
                 p.SetInWorld(false);
@@ -246,7 +221,7 @@ namespace CarParty.Modes
             }
             var gates = GatesOf(track);
             var last = gates[(passed - 1) % gates.Length];
-            // A modelled track's gates face along the road; the playground's are far apart on open ground.
+            // a modelled track's gates face along the road; the playground's are far apart on open ground
             Vector3 direction = track != null ? last.forward : gates[passed % gates.Length].position - last.position;
             direction = Vector3.ProjectOnPlane(direction, Vector3.up);
             if (direction.sqrMagnitude < 0.01f) direction = last.forward;
@@ -255,10 +230,7 @@ namespace CarParty.Modes
             player.Teleport(spot + Vector3.up * 0.6f, Quaternion.LookRotation(direction, Vector3.up));
         }
 
-        /// <summary>
-        /// Where across the gate a reset car goes: the middle, or - with a car (or, in the combat race, a mine) already
-        /// there - the first free lane out to either side, on the road under it; never two cars dropped into one spot.
-        /// </summary>
+        /// <summary>Where across the gate a reset car goes: the middle, or the first free lane out to either side (on the road) if a car or mine is there.</summary>
         Vector3 RespawnSpot(NetworkPlayer player, Transform gate, Vector3 direction, int gateIndex)
         {
             Vector3 across = Vector3.Cross(Vector3.up, direction);
@@ -270,7 +242,7 @@ namespace CarParty.Modes
                 Vector3 spot = gate.position + across * offset;
                 if (offset != 0f)
                 {
-                    // Low enough to stay under the gate's banner; no road there: not a lane.
+                    // low enough to stay under the gate's banner; no road there: not a lane
                     if (!CombatRaceNet.GroundBelow(spot + Vector3.up * 1.5f, 5f, out float ground)) continue;
                     spot.y = ground;
                 }
@@ -288,10 +260,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>
-        /// Host: two cars trade places in the race (the combat race's teleport): each takes the other's gates passed, so
-        /// the one put ahead does not have gates behind it still to pass, nor the one put back gates it never drove.
-        /// </summary>
+        /// <summary>Host: two cars trade places (combat race teleport): each takes the other's gates passed.</summary>
         protected void SwapProgress(NetworkPlayer a, NetworkPlayer b)
         {
             int pa = progress.GetValueOrDefault(a), pb = progress.GetValueOrDefault(b);
@@ -306,10 +275,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// Host: how many metres along the road each car still racing is behind the first car still racing (that one 0);
-        /// cars in or out of the world are not listed. The race's own progress (gates passed, then the road to the next).
-        /// </summary>
+        /// <summary>Host: metres along the road each racing car is behind the first racing car (that one 0); cars out of the world are not listed.</summary>
         protected void GapsBehindLeader(Dictionary<NetworkPlayer, float> into)
         {
             into.Clear();
@@ -340,14 +306,12 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             if (winner) return new List<NetworkPlayer> { winner };
-            // Time is up: whoever got furthest scores - gates passed, then how far along the road to the next one, so a
-            // dead heat on gates still has one winner. Nobody scores if nobody even crossed the start.
+            // time up: furthest scores (gates, then distance to the next), so a tie on gates still has one winner; nobody scores if none crossed the start
             var leader = Players != null ? Standings(track, Players).FirstOrDefault() : null;
             return leader && progress.GetValueOrDefault(leader) > 0 ? new List<NetworkPlayer> { leader } : new List<NetworkPlayer>();
         }
 
-        // The places behind the winner: the ones in by the order they came in, then the rest by where each stood in the
-        // race when it ended (not past the start: nowhere).
+        // places behind the winner: finishers in arrival order, then the rest by standing when it ended (not past the start: nowhere)
         public override float Placing(NetworkPlayer player)
         {
             int place = finishers.IndexOf(player);
@@ -358,9 +322,7 @@ namespace CarParty.Modes
             return index < 0 ? 0f : standings.Count - index;
         }
 
-        // ================= The HUD as data (every machine, replicated state only) =================
-        // The race needs nothing of the host's: the gates passed are every car's ModeValue, the track is the one
-        // nearest this machine's car (PresentedTrack), the finish is ModeValue reaching the total.
+        // HUD data from replicated state only: gates passed are ModeValue, the track is the one nearest the local car, finish is ModeValue reaching the total
 
         public override HudArchetype HudLayout => HudArchetype.Race;
 
@@ -380,7 +342,6 @@ namespace CarParty.Modes
                 entry.ValueKey = "hud.state.finished";
                 return entry;
             }
-            // Behind the first still on the road, in metres (the leader's row shows none).
             NetworkPlayer reference = null;
             foreach (var p in order)
                 if (p.ModeValue < TotalGatesOf(shown))
@@ -407,7 +368,6 @@ namespace CarParty.Modes
             int gateCount = GatesOf(shown).Length;
             if (gateCount == 0) return;
             ObserveFinishes(local, shown);
-            // The first car is in: the clock is cut short for the rest (afterFirst).
             var gm = GameManager.Instance;
             if (gm && AnyFinished(shown))
                 into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.race.closing", gm.RoundTimeRemaining));
@@ -441,7 +401,7 @@ namespace CarParty.Modes
                 : passed == total - 1 ? new HudText("hud.race.finishline")
                 : new HudText("hud.race.gate", passed % gates.Length + 1, gates.Length);
 
-            // A place won or lost: ▲ / ▼ for a moment.
+            // place won or lost: arrow for a moment
             if (hudShownRank > 0 && rank > 0 && rank != hudShownRank)
             {
                 hudTrend = rank < hudShownRank ? 1 : -1;
@@ -450,7 +410,7 @@ namespace CarParty.Modes
             hudShownRank = rank;
             into.Trend = Time.time < hudTrendUntil ? hudTrend : 0;
 
-            // Back on track only when it helps: turned round, or stuck for a while.
+            // back on track only when it helps: turned round, or stuck a while
             if (wrongWayFor > 1.2f || stillFor > 3f) into.Hint = new HudText("hud.hint.reset");
         }
 
@@ -489,14 +449,11 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>
-        /// Every machine, once a frame: a car just in - in the feed; the first one, in the middle for those still racing
-        /// (and the seconds they have left); the local car's own finish, with what it can do now (the drone).
-        /// </summary>
+        /// <summary>Every machine, per frame: a car just in goes to the feed; the first in, in the middle with seconds left; the local car's finish and drone option.</summary>
         void ObserveFinishes(NetworkPlayer local, RaceTrackSet.Track shown)
         {
             if (!hud.Begin(this)) return;
-            // The first look at a round (joined late, too) only takes note: nothing "just" happened.
+            // first look at a round (joined late too) only takes note
             bool quiet = hud.FreshRound;
             int total = TotalGatesOf(shown);
             bool anyBefore = false;
@@ -525,7 +482,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The track as this machine sees it: the local car's (every row of one machine's tower on the same track).
+        // track as this machine sees it: the local car's, so one machine's tower rows share a track
         RaceTrackSet.Track ShownTrack(NetworkPlayer fallback) => PresentedTrack(NetworkPlayer.Local ? NetworkPlayer.Local : fallback);
 
         List<NetworkPlayer> HudOrder(IReadOnlyList<NetworkPlayer> players, RaceTrackSet.Track shown)
@@ -538,8 +495,7 @@ namespace CarParty.Modes
             return hudOrder;
         }
 
-        // Roughly how far apart the gates are, to tell a gap in gates as metres: the track's centre line (or, without
-        // one, the gates' own loop) over the number of gates.
+        // rough gate spacing, to turn a gap in gates into metres: centre line (or the gates' loop) over gate count
         float MetresPerGate(RaceTrackSet.Track t)
         {
             if (t != null && metresPerGate.TryGetValue(t, out float known)) return known;
@@ -557,10 +513,7 @@ namespace CarParty.Modes
             return per;
         }
 
-        /// <summary>
-        /// Any machine: the cars in race order - gates passed (replicated as <see cref="NetworkPlayer.ModeValue"/>), then
-        /// how far along the road to the next gate each one is.
-        /// </summary>
+        /// <summary>Any machine: cars in race order, by gates passed (ModeValue), then distance along the road to the next gate.</summary>
         protected List<NetworkPlayer> Standings(RaceTrackSet.Track t, IEnumerable<NetworkPlayer> racers)
         {
             var list = racers.Where(p => p).Select(p => (player: p, along: RaceProgress(t, p.ModeValue, p.transform.position))).ToList();
@@ -568,10 +521,7 @@ namespace CarParty.Modes
             return list.Select(e => e.player).ToList();
         }
 
-        /// <summary>
-        /// How far into the race a car is: the gates passed, plus the share (0 .. 1) of the road to the next gate already
-        /// driven - along the track's centre line, or without one by closeness to that gate.
-        /// </summary>
+        /// <summary>How far into the race a car is: gates passed plus the share (0..1) of the road to the next gate, along the centre line or by closeness.</summary>
         float RaceProgress(RaceTrackSet.Track t, int passed, Vector3 position)
         {
             var gates = GatesOf(t);
@@ -596,15 +546,11 @@ namespace CarParty.Modes
             return tracks.Nearest(player.transform.position);
         }
 
-        // ================= Bots (host) =================
-
-        // The tracks run on the ground between rails; a probe for drops would brake for every bend over a slope.
+        // tracks run on the ground between rails; a probe for drops would brake at every bend over a slope
         public override bool BotsMindTheEdge => false;
 
-        /// <summary>Host, for bots: how many degrees the road turns over the bot's next couple of seconds (0 off a track).</summary>
         protected float BotTurnAhead(NetworkPlayer bot) => botTurn.GetValueOrDefault(bot);
 
-        // No map of the arena for bots: the track's centre line is the route.
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -617,7 +563,7 @@ namespace CarParty.Modes
             return FollowPath(bot, passed);
         }
 
-        // Along the centre line: aim a little ahead (further the faster), slow for the bends coming up.
+        // aim ahead along the centre line (further when faster), slow for bends
         BotGoal FollowPath(NetworkPlayer bot, int passed)
         {
             var path = track.path;
@@ -631,16 +577,14 @@ namespace CarParty.Modes
                 cursor = (cursor + 1) % n;
             pathCursor[bot] = cursor;
 
-            // No headway along the road for a while (hung up on a rail, spun into a wall): back to the last gate, like
-            // a player pressing reset. Headway is the gates passed and the points driven since the last of them - not
-            // the raw path index, which drops back to 0 wherever the path's first point happens to lie, mid-leg.
+            // no headway for a while (hung on a rail, spun into a wall): back to the last gate like a player's reset
+            // headway = gates passed + points driven since the last, not the raw path index (it drops to 0 wherever the path's first point lies)
             int gateCount = track.gates.Length;
             int lastGate = track.gatePathIndex[(passed - 1 + gateCount) % gateCount];
             int leg = (track.gatePathIndex[passed % gateCount] - lastGate + n) % n;
-            if (leg == 0) leg = n; // one gate: the leg is the whole lap
+            if (leg == 0) leg = n;
             int sinceGate = (cursor - lastGate + n) % n;
-            // Further past the next gate than halfway round the rest of the lap: it is just short of the last gate
-            // (counted through it a little before its path point).
+            // further past the next gate than halfway round the lap means just short of the last gate (counted a little before its path point)
             if (sinceGate > leg + (n - leg) / 2) sinceGate -= n;
             int headway = passed * n + sinceGate;
             if (!botHeadway.TryGetValue(bot, out var record) || headway > record.best) botHeadway[bot] = (headway, Time.time);
@@ -650,7 +594,7 @@ namespace CarParty.Modes
                 return BotGoal.None;
             }
 
-            // Went past the next gate without it counting (shoved round it): back to the gate, as a player would.
+            // went past the next gate without it counting (shoved round it): back to the gate
             int beyond = sinceGate - leg;
             if (beyond > 3 && beyond < (n - leg) / 2)
                 return BotGoal.DriveTo(track.gates[passed % gateCount].position, 10f);
@@ -659,14 +603,13 @@ namespace CarParty.Modes
             int ahead = Mathf.Max(2, Mathf.CeilToInt(Mathf.Clamp(speed * 0.9f, 16f, 34f) / StepLength(cursor)));
             Vector3 target = path[(cursor + ahead) % n];
 
-            // How much the road turns over the next couple of seconds.
             int span = Mathf.Max(3, Mathf.CeilToInt(Mathf.Max(speed * 2.5f, 40f) / StepLength(cursor)));
             Vector3 from = Flat(path[(cursor + 1) % n] - path[cursor]);
             Vector3 to = Flat(path[(cursor + span) % n] - path[(cursor + span - 1) % n]);
             float turn = Vector3.Angle(from, to);
             botTurn[bot] = turn;
             float wanted = Mathf.Lerp(32f, 10f, Mathf.InverseLerp(15f, 120f, turn)) * Mathf.Lerp(0.95f, 1.08f, Aggression(bot));
-            // The boost (its tank waits after every use): started only with a long straight ahead, held until a real bend.
+            // boost (tank waits after each use): started only with a long straight ahead, held until a real bend
             int far = Mathf.Max(3, Mathf.CeilToInt(60f / StepLength(cursor)));
             float longTurn = Vector3.Angle(from, Flat(path[(cursor + far) % n] - path[(cursor + far - 1) % n]));
             bool boosting = botBoosting.Contains(bot);
@@ -675,22 +618,15 @@ namespace CarParty.Modes
             return Racecraft(bot, target, wanted, turn, botBoosting.Contains(bot));
         }
 
-        // The bots on the boost now (see GetBotGoal): it is held through gentle bends, not tapped.
         readonly HashSet<NetworkPlayer> botBoosting = new();
 
-        /// <summary>
-        /// Racing the others, not just the road: a car a few lengths ahead on a straight is a tow - tuck in behind it
-        /// (into its slipstream, <see cref="Cars.CarController.Draft"/>) and stay there while the tow builds; once close
-        /// with the tow up, pull out to the side with more room and go past, boosting. In the bends, or with nobody
-        /// ahead, the racing line, keeping clear of the others.
-        /// </summary>
+        /// <summary>Bots race the others: tuck into a tow behind a car ahead on a straight, then pull out to the freer side and pass boosting. In bends or with nobody ahead, the racing line.</summary>
         BotGoal Racecraft(NetworkPlayer bot, Vector3 target, float wanted, float turn, bool boostOk)
         {
             var me = bot.Car;
             bool straight = turn < 25f;
             if (!me || !straight) return BotGoal.DriveTo(target, wanted, boost: false).AvoidingCars();
 
-            // The nearest car ahead in about this lane.
             Cars.CarController ahead = null;
             Vector3 aheadLocal = Vector3.zero;
             foreach (var other in Cars.CarController.All)
@@ -705,8 +641,7 @@ namespace CarParty.Modes
             if (!ahead) return BotGoal.DriveTo(target, wanted, boost: boostOk).AvoidingCars();
 
             Vector3 right = bot.transform.right;
-            // Not a tow but a wreck: a car ahead crawling, spun round or far slower than this one gives no slipstream -
-            // tucking in behind it would only ram it. Round it on the freer side, off the boost.
+            // a wreck, not a tow (crawling, spun, far slower): no slipstream, tucking in would only ram it; pass on the freer side, off the boost
             Vector3 aheadVelocity = ahead.Velocity;
             float aheadSpeed = Vector3.Dot(aheadVelocity, Flat(bot.transform.forward).normalized);
             if (aheadSpeed < 14f || me.ForwardSpeed - aheadSpeed > 8f)
@@ -716,17 +651,15 @@ namespace CarParty.Modes
             }
             if (aheadLocal.z > Mathf.Lerp(12f, 7f, Aggression(bot)) && me.Draft < 0.7f)
             {
-                // Tuck in: onto its line (most of the way), flat out, saving the boost for the pass.
                 Vector3 tucked = target + right * (aheadLocal.x * 0.75f);
                 return BotGoal.DriveTo(tucked, wanted + 4f, boost: false);
             }
-            // Close, the tow up: out to the side with more room (the one it is not leaning to) and past.
             float side = aheadLocal.x >= 0f ? -1f : 1f;
             Vector3 pass = target + right * side * 3.8f;
             return BotGoal.DriveTo(pass, wanted + 6f, boost: boostOk).AvoidingCars();
         }
 
-        // The closest path point between the last gate passed and the next one (before the start: the grid's stretch).
+        // closest path point between the last gate passed and the next (before the start: the grid's stretch)
         static int ClosestOnLeg(RaceTrackSet.Track t, int passed, Vector3 position)
         {
             var path = t.path;
@@ -755,8 +688,6 @@ namespace CarParty.Modes
 
         static float FlatDistance(Vector3 a, Vector3 b) => Flat(a - b).magnitude;
 
-        // ================= Presentation (every machine) =================
-
         void Start()
         {
             if (checkpoints.Length > 0) RaceTrackSet.LabelStart(checkpoints[0]);
@@ -782,10 +713,7 @@ namespace CarParty.Modes
                     Paint(t.banners, t == shown ? next : -1);
         }
 
-        /// <summary>
-        /// The local car's cues (see <see cref="HudCenter"/>): "SON TUR!" for a moment as it starts the last lap, and a
-        /// warning once it has been driving against the road for a while (spun round, lost after a crash).
-        /// </summary>
+        /// <summary>Local car cues (see <see cref="HudCenter"/>): "SON TUR!" at the last lap's start, and a warning after driving against the road for a while.</summary>
         void UpdateCues(bool playing, NetworkPlayer local, RaceTrackSet.Track shown)
         {
             if (!playing)

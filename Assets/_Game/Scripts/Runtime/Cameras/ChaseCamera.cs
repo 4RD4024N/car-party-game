@@ -40,7 +40,6 @@ namespace CarParty.Cameras
         float launchSpin, launchSpinVelocity;
         float launchPullback, launchPullbackVelocity, launchTugPhase, lastRawKick;
         bool launchActive;
-        /// <summary>B or the gamepad's right stick pressed in, held: the view turned round to what is behind.</summary>
         bool lookingBack;
         CursorLockMode savedLock;
         bool savedVisible;
@@ -63,7 +62,7 @@ namespace CarParty.Cameras
         public bool InputBlocked { get; set; }
         public Vector2 LookAngles => new Vector2(mouseLook.Pitch, mouseLook.Yaw);
         public Vector3 LastFocus { get; private set; }
-        /// <summary>The current mode places the camera itself (see <see cref="Modes.GameMode.CameraPose"/>); C does nothing.</summary>
+        /// <summary>The mode places the camera itself (GameMode.CameraPose); C does nothing.</summary>
         public bool ModeOverride { get; private set; }
         public string ModeName => Mode switch
         {
@@ -96,9 +95,9 @@ namespace CarParty.Cameras
             ResolveTarget();
             ReadControls();
             if (ApplyModeCamera()) return;
-            if (!target) return; // With no survivors, hold the last view until the next round.
+            if (!target) return; // no survivors: hold the last view until the next round
             float dt = Time.deltaTime;
-            // Respawns and arena teleports must not create a huge spring or collision kick.
+            // respawns and teleports must not kick the spring
             float expectedTravel = targetCar ? targetCar.Velocity.magnitude * dt : 0f;
             if (Vector3.Distance(previousTargetPosition, target.position) > Mathf.Max(15f, expectedTravel * 3f)) Snap();
             previousTargetPosition = target.position;
@@ -169,7 +168,7 @@ namespace CarParty.Cameras
                 float launchBack = Mode == CarCameraMode.Close ? launchPullback * 0.80f : launchPullback;
                 float launchDown = Mathf.Max(0f, launchPullback) * 0.08f;
                 Vector3 launchOffset = -heading * launchBack - cameraUp * launchDown;
-                // Smooth only the car-following motion; mouse orbit and launch offset apply immediately.
+                // car-following is smoothed; mouse orbit and launch offset apply at once
                 transform.position = smoothedFocus + Unblocked(smoothedFocus, OrbitOffset(followOffset + launchOffset) + launchTravel, dt);
                 transform.LookAt(smoothedFocus, cameraUp);
             }
@@ -182,7 +181,7 @@ namespace CarParty.Cameras
             transform.position += transform.rotation * (feedback * feedbackScale) + CameraShake.Offset * (feedbackScale * 0.45f);
             transform.rotation *= Quaternion.Euler(-motion.Kick.z * 3f * feedbackScale, 0f, -motion.Kick.x * 3f * feedbackScale)
                                   * Quaternion.Euler(CameraShake.Tilt * feedbackScale);
-            // The landing dip: sunk with the car and nodding down with it (the screen-shake setting scales it).
+            // landing dip: sunk with the car, nodding down; the shake setting scales it
             float dip = DrivingCameraMotion.LandDip * feedbackScale * shakeSetting;
             if (dip != 0f)
             {
@@ -218,12 +217,12 @@ namespace CarParty.Cameras
 
         bool wasOverridden;
 
-        /// <summary>The mode's own camera (the labyrinth's fixed top-down view), while its round runs.</summary>
+        /// <summary>The mode's own camera (labyrinth's top-down view) while its round runs.</summary>
         bool ApplyModeCamera()
         {
             var gm = GameManager.Instance;
             ModeOverride = false;
-            // A staged shot (the podium) comes before anything else.
+            // a staged shot (the podium) comes first
             if (CameraDirector.Active)
             {
                 transform.SetPositionAndRotation(CameraDirector.Position + CameraShake.Offset * 0.3f, CameraDirector.Rotation * Quaternion.Euler(CameraShake.Tilt * 0.3f));
@@ -231,7 +230,6 @@ namespace CarParty.Cameras
                 wasOverridden = true;
                 return true;
             }
-            // Out of the round and flying: the drone's view.
             var drone = CarParty.Modes.ChaosDrone.Instance;
             if (drone && drone.Flying)
             {
@@ -327,14 +325,12 @@ namespace CarParty.Cameras
             }
         }
 
-        /// <summary>Finishes any active camera mode transition immediately.</summary>
         public void CompleteTransition()
         {
             transitionProgress = 1f;
             if (target) Snap(true);
         }
 
-        /// <summary>Advances the active camera mode transition by <paramref name="dt"/> seconds.</summary>
         public void StepTransition(float dt)
         {
             if (!target) return;
@@ -358,13 +354,11 @@ namespace CarParty.Cameras
                 }
                 return;
             }
-            // The keys as the player bound them (C, Q / E, B by default: Controls.KeyBindings).
             if (Controls.KeyBindings.WasPressed("Camera") && !ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
             if (Controls.KeyBindings.WasPressed("SpectatePrev")) CycleSpectator(-1);
             if (Controls.KeyBindings.WasPressed("SpectateNext")) CycleSpectator(1);
             lookingBack = Controls.KeyBindings.IsPressed("LookBack");
-            // The pad (G-02): R3 changes the camera; RB held looks back while driving; watching, LB / RB go through
-            // the cars still in.
+            // pad (G-02): R3 changes camera, RB held looks back; spectating, LB / RB cycle the cars
             var pad = Gamepad.current;
             if (pad != null)
             {
@@ -391,15 +385,14 @@ namespace CarParty.Cameras
                 looking = true;
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
-                return; // Ignore any cursor warp when entering gameplay.
+                return; // ignore the cursor warp on entering gameplay
             }
-            // The hood view looks where the car points; the mouse does not turn it (nor a mode's fixed camera).
+            // hood view follows the car, not the mouse (nor a mode's fixed camera)
             if (Mode == CarCameraMode.Hood || ModeOverride) mouseLook.Reset();
             else mouseLook.Step(mouse.delta.ReadValue(), Time.unscaledDeltaTime);
         }
 
-        // The match's results are up: the mouse is free for their buttons (back to the room, leave) without Esc; the
-        // next look after them (the room, a new match) takes it back.
+        // results are up: free the mouse for their buttons without Esc; the next look takes it back
         static bool ResultsUp
         {
             get
@@ -504,7 +497,7 @@ namespace CarParty.Cameras
         {
             float extraBack = targetCar ? targetCar.CameraDistanceOffset : 0f;
             float extraUp = targetCar ? targetCar.CameraHeightOffset : 0f;
-            // Far sits higher as well as further back; Close sits tighter and lower behind the bumper.
+            // Far sits higher and further back; Close tighter and lower
             float back = (Mode == CarCameraMode.Far ? distance * 1.8f
                 : Mode == CarCameraMode.Close ? distance * 0.62f
                 : distance) + extraBack;
@@ -520,10 +513,7 @@ namespace CarParty.Cameras
             return LastFocus - heading * (back + pushback) + cameraUp * (up + brakeLift - FocusHeight());
         }
 
-        /// <summary>
-        /// The camera offset, shortened when a wall, a building or the hillside is in the way. It moves in at once
-        /// (never a frame inside a wall) and eases back out, so passing a lamp post does not make it pump.
-        /// </summary>
+        // shortens the offset against walls and hillside: in at once, eases out so lamp posts don't pump
         Vector3 Unblocked(Vector3 focus, Vector3 offset, float dt)
         {
             float wanted = offset.magnitude;
@@ -537,7 +527,7 @@ namespace CarParty.Cameras
             else if (clearDistance < wanted)
             {
                 clearDistance = Mathf.SmoothDamp(clearDistance, clear, ref clearVelocity, 0.35f, Mathf.Infinity, dt);
-                // Back out in the open: follow the wanted distance freely again (no lag when it changes with speed).
+                // back in the open: follow the wanted distance freely, no lag as it changes with speed
                 if (clearDistance >= wanted - 0.05f) clearDistance = float.MaxValue;
             }
             else

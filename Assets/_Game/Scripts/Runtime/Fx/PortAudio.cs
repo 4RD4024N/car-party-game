@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// The drift port's sound: the swell against the quay walls from spots round the course (and a quiet wash of sea
-    /// everywhere), gulls crying from their flocks, the bell buoys now and then, and a ship's horn every so often (on
-    /// the shared clock, so everyone hears it together).
-    /// </summary>
+    /// <summary>Drift port sound: surf from spots round the course, gulls, bell buoys, a shared-clock ship horn.</summary>
     public class PortAudio : MonoBehaviour
     {
         const float HornEvery = 75f;
@@ -37,7 +33,7 @@ namespace CarParty.Fx
             {
                 if (!surfSpots[i]) continue;
                 surf[i] = Source(surfSpots[i].gameObject, PortSounds.Surf, true, 8f, 70f);
-                surf[i].time = (i * 1.37f) % PortSounds.Surf.length; // the waves not all breaking at once
+                surf[i].time = (i * 1.37f) % PortSounds.Surf.length;
                 surf[i].Play();
             }
             wash = Source(gameObject, PortSounds.Surf, true, 0f, 0f);
@@ -99,7 +95,7 @@ namespace CarParty.Fx
                     bells.PlayOneShot(PortSounds.Bell, 0.35f * volume);
                 }
             }
-            // The ship sounds its horn every so often, at the same moment for everyone.
+            // horn on the shared clock, same moment for everyone
             int blast = Mathf.FloorToInt(PortClock.Now / HornEvery);
             if (horn && blast != lastHorn)
             {

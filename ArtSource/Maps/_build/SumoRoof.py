@@ -1,26 +1,8 @@
-# Gökdelen Tepesi (SUMO, retheme of ARENA_03_cross): a skyscraper's crown at sunset, the city lights coming on far below.
-#
-# One whole-scene model, Assets/_Game/Art/Arenas/SumoRoof.fbx, root ARENA_03_roof, using the prefix rules
-# (ROAD_/SOLID_/ROT_/BRK_/DECO_/MK_) that PrototypeBuilder.SetupPrefixedObjects understands. The play shape is the
-# old cross exactly (centre 11, arms 6.5 wide to 22, flared to 8.5 at 28, floor at z 0, rim 0.6 x 0.3, the same
-# 8 starts, rmax = hypot(28, 8.5)), so SumoArenaSet / SumoMode keep working unchanged.
-#
-#   ROAD_SumoRoof_floor            roof pavers (centre), teak balcony decking (arms), glass sky-deck (flares)
-#   SOLID_SumoRoof_rim             low steel coping on every edge but the arm ends
-#   SOLID_SumoRoof_balustrade      SumoRoofBalustrade: 0.4 m glass balustrade lips at the four arm ends
-#   SOLID_SumoRoofAntenna_base     SumoRoofAntenna below 3 m (the only collider part, 2 m octagon)
-#   DECO_SumoRoofAntenna_mast      SumoRoofAntenna above 3 m (lattice mast, dishes, red/white bands) - no collider
-#   ROT_35_SumoRoofCrane           SumoRoofCrane 28 x 2 x 6: the window-washer BMU, boom overhead, two gondola cradles
-#                                  sweeping the centre at car height (reach 8.8 m, as the old sweeper)
-#   BRK_ac_n / BRK_tank_n / BRK_cone_n   SumoRoofAC 2.4x2.4x1.8, SumoRoofTank 3 dia x 3, workers' cones (their box
-#                                  colliders kept clear of the rim's 0.6 m footprint)
-#   DECO_SumoRoof_tower            the skyscraper falling away under the deck, setbacks, mullions
-#   DECO_SumoRoofCityBackdrop_*    SumoRoofCityBackdrop: the city 235 m below, a 600 m ring of skyline cards
-#   DECO_SumoRoof_env_*            sunset sky dome, clouds, neighbour supertalls
-#   DECO_SumoRoof_glow_*           everything that shines (the Unity builder gives them an emissive palette material)
-#   DECO_SumoRoof_heli (+ rotor children)  the circling helicopter (animated in Unity)
-#   MK_ARENA_CENTER, MK_SPAWN_1..8, MK_ROOF_BEACON, MK_ROOF_LAMP_1..4, MK_ROOF_HELI
-#
+# Gökdelen Tepesi (SUMO): crown of a skyscraper at sunset, retheme of ARENA_03_cross
+# whole-scene model SumoRoof.fbx, root ARENA_03_roof, prefix rules ROAD_/SOLID_/ROT_/BRK_/DECO_/MK_ (PrototypeBuilder.SetupPrefixedObjects)
+# play shape is the old cross exactly (centre 11, arms 6.5 wide to 22, flared to 8.5 at 28, rim 0.6 x 0.3, same 8 starts, rmax hypot(28, 8.5))
+# ROT_35_SumoRoofCrane 28 x 2 x 6: cradles sweep the centre at car height, reach 8.8 m like the old sweeper
+# SumoRoofAntenna collides only below 3 m (2 m octagon); BRK_ box colliders stay clear of the rim's 0.6 m footprint
 # usage: blender -b --factory-startup --python ArtSource/Maps/_build/SumoRoof.py [-- norender]
 import sys, os, math, random, json
 
@@ -39,9 +21,7 @@ OUT_REPORT = os.path.join(BASE, "ArtSource", "Maps", "_build", "SumoRoof_report.
 OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
-# ---------------------------------------------------------------- palette: existing cells only
-# arena_lib.cell_of would paint an unknown colour into a free cell of the shared city palette; this map must not
-# touch the shared palette, so an unknown colour is an error here.
+# existing palette cells only: an unknown colour is an error, the shared city palette stays untouched
 _orig_cell_of = L.cell_of
 def _strict_cell_of(hexstr):
     c = _orig_cell_of(hexstr)
@@ -54,7 +34,6 @@ UP = (0, 0, 1)
 DOWN = (0, 0, -1)
 RND = random.Random(303)
 
-# ---------------------------------------------------------------- geometry helpers
 def rot2(p, k):
     x, y = p
     for _ in range(k % 4):
@@ -179,10 +158,9 @@ def disc_v(mb, centre, normal, r, n, col, r_in=0.0):
         j = (i + 1) % n
         mb.face([ins[i], pts[i], pts[j], ins[j]], col, hint=tuple(nn))
 
-# ---------------------------------------------------------------- the play shape (= old 03 cross, unchanged)
 C_, W_, S_, E_, F_ = 11.0, 6.5, 22.0, 28.0, 8.5
-SW_R = 8.8                                          # the cradles' reach (old sweeper half length)
-DO, DC, DA = 22.0, 7.6, 1.75                        # spawns: arm distance, centre corner (clear of the 8.8 m sweep and the cones), lateral stagger
+SW_R = 8.8
+DO, DC, DA = 22.0, 7.6, 1.75  # centre corner clears the 8.8 m sweep and the cones
 RMAX = math.hypot(E_, F_)
 
 def outline():
@@ -193,9 +171,8 @@ def outline():
     return out
 
 OUT = outline()
-END_SEGS = {2 + 7 * k for k in range(4)}            # (e,-f)->(e,f) of each arm: glass balustrades
+END_SEGS = {2 + 7 * k for k in range(4)}
 
-# palette picks (all existing cells)
 PAVER_A, PAVER_B = "9A9A94", "8E8D86"
 DECK_A, DECK_B = "B07A45", "C48D55"
 GLASS_FLOOR_A, GLASS_FLOOR_B = "3B4F60", "2F4468"
@@ -205,7 +182,6 @@ WHITE_M, BLUE_M, RED_M = "E6E6EA", "1F47B8", "D91F1F"
 GLASS_BAL = "8FB4D9"
 WARM, WARM2, AMBER, RED_L, ORANGE_L = "FFE27A", "FFE9A8", "FFD933", "E61A1A", "FF591A"
 
-# ---------------------------------------------------------------- floor, rim, balustrades, decals
 def build_floor(root):
     mb = MB()
     gx = [-C_, -W_, -W_ / 2, 0.0, W_ / 2, W_, C_]
@@ -219,7 +195,6 @@ def build_floor(root):
             y0, y1 = ys[i], ys[i + 1]
             q = [rot2(p, k) for p in ((C_, y0), (S_, y0), (S_, y1), (C_, y1))]
             mb.face([(x, y, 0) for x, y in q], (DECK_A, DECK_B)[i % 2], hint=UP)
-            # the glass sky-deck: each lane in two panels (x 22-25, 25-28), the lane widening with the flare
             def fy(x, y):
                 return y * (W_ + (F_ - W_) * (x - S_) / (E_ - S_)) / W_
             for j, (xa, xb) in enumerate(((S_, 25.0), (25.0, E_))):
@@ -230,7 +205,7 @@ def build_floor(root):
 def build_rim(root):
     mb = MB()
     P, Q = OUT, offset_loop(OUT, 0.6)
-    n, h, cnt = len(P), 0.3, 0  # a raked kerb: it holds a car creeping to the edge, a real shove still goes over
+    n, h, cnt = len(P), 0.3, 0  # raked kerb holds a creeping car, a real shove still goes over
     for i in range(n):
         if i in END_SEGS:
             continue
@@ -260,14 +235,12 @@ def build_balustrades(root):
     for k in range(4):
         i = 2 + 7 * k
         P0, P1, Q0, Q1 = OUT[i], OUT[i + 1], Q[i], Q[i + 1]
-        # curb: prism over P0-P1-Q1-Q0, no bottom (on the floor)
         poly = [P0, P1, Q1, Q0]
         cp = (sum(p[0] for p in poly) / 4, sum(p[1] for p in poly) / 4)
         for a, b in zip(poly, poly[1:] + poly[:1]):
             mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
             quad_v(mb, a, b, 0.0, BAL_CURB, STEEL_DK, toward=(2 * mid[0] - cp[0], 2 * mid[1] - cp[1]))
         mb.face([(x, y, BAL_CURB) for x, y in poly], STEEL, hint=UP)
-        # the glass, posts and rail in the arm's own frame (x out along the arm)
         def R(x, y):
             return rot2((x, y), k)
         def kbox(x0, x1, y0, y1, z0, z1, col, skip=()):
@@ -280,12 +253,10 @@ def build_balustrades(root):
             y = -yl + 2 * yl * p / (npost - 1)
             kbox(E_ - 0.36, E_ - 0.20, y - 0.08, y + 0.08, BAL_CURB, 0.34, STEEL_LT, skip=("+z", "-z"))
         kbox(E_ - 0.38, E_ - 0.18, -yl - 0.1, yl + 0.1, 0.34, 0.40, "C9CDD2")
-        # warm LED strip along the curb's inner face, 2 cm proud of it
         a, b = Q0, Q1
-        nx, ny = lnorm(P0, P1)                      # inward
+        nx, ny = lnorm(P0, P1)
         a2 = (a[0] + nx * 0.02, a[1] + ny * 0.02)
         b2 = (b[0] + nx * 0.02, b[1] + ny * 0.02)
-        # shorten so the strip stays on the curb face (the curb's inner edge runs Q0-Q1)
         t = 0.04
         a3 = (a2[0] + (b2[0] - a2[0]) * t, a2[1] + (b2[1] - a2[1]) * t)
         b3 = (b2[0] + (a2[0] - b2[0]) * t, b2[1] + (a2[1] - b2[1]) * t)
@@ -297,7 +268,6 @@ def build_balustrades(root):
 def build_decals(root):
     mb = MB()
     Z1, Z2 = 0.015, 0.03
-    # glass sky-deck frames (+0.015): lane lines broken at the cross strips, cross strips whole
     def fy(x, y):
         return y * (W_ + (F_ - W_) * (x - S_) / (E_ - S_)) / W_
     hw = 0.06
@@ -310,7 +280,6 @@ def build_decals(root):
             ya = fy(xc - hw, W_) - 0.62
             q = [rot2(p, k) for p in ((xc - hw, -ya), (xc + hw, -ya), (xc + hw, ya), (xc - hw, ya))]
             mb.face([(x, yy, Z1) for x, yy in q], STEEL, hint=UP)
-    # the BMU's sweep limit: a hazard-dashed ring r 9.2-9.6 (+0.015)
     n = 64
     for i in range(n):
         a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
@@ -318,13 +287,12 @@ def build_decals(root):
         col = BMU_Y if i % 2 == 0 else "1F1F24"
         mb.face([(r0 * math.cos(a), r0 * math.sin(a), Z1), (r1 * math.cos(a), r1 * math.sin(a), Z1),
                  (r1 * math.cos(b), r1 * math.sin(b), Z1), (r0 * math.cos(b), r0 * math.sin(b), Z1)], col, hint=UP)
-    # the slewing track round the antenna (+0.015)
     for i in range(32):
         a, b = 2 * math.pi * i / 32, 2 * math.pi * (i + 1) / 32
         r0, r1 = 2.05, 2.45
         mb.face([(r0 * math.cos(a), r0 * math.sin(a), Z1), (r1 * math.cos(a), r1 * math.sin(a), Z1),
                  (r1 * math.cos(b), r1 * math.sin(b), Z1), (r0 * math.cos(b), r0 * math.sin(b), Z1)], STEEL_XDK, hint=UP)
-    # a white safety line inset 0.9-1.1 m round the edges (+0.03, above the frames it crosses)
+    # +0.03, above the frames it crosses
     Pa, Pb = offset_loop(OUT, 0.9), offset_loop(OUT, 1.1)
     for i in range(len(OUT)):
         if i in END_SEGS:
@@ -352,14 +320,12 @@ def build_deck_lights(root):
                 q = [rot2(p, k) for p in ((x - 0.14, y - 0.14), (x + 0.14, y - 0.14), (x + 0.14, y + 0.14), (x - 0.14, y + 0.14))]
                 mb.face([(a, b, 0.03) for a, b in q], WARM, hint=UP)
                 x += 2.4
-        # soffit down-lights, 3 cm under the balcony underside
         for x in (13.0, 16.0, 19.0, 22.0, 25.0):
             for y in (-4.0, 0.0, 4.0):
                 q = [rot2(p, k) for p in ((x - 0.25, y - 0.25), (x + 0.25, y - 0.25), (x + 0.25, y + 0.25), (x - 0.25, y + 0.25))]
                 mb.face([(a, b, -SLAB - 0.03) for a, b in q], WARM2, hint=DOWN)
     return mb.build("DECO_SumoRoof_glow_deck", parent=root)
 
-# ---------------------------------------------------------------- slab edge, tower, brackets
 SLAB = 0.9
 def build_slab(root):
     mb = MB()
@@ -371,13 +337,11 @@ def build_slab(root):
     for k in range(4):
         arm = [rot2(p, k) for p in ((C_, -W_), (S_, -W_), (E_, -F_), (E_, F_), (S_, W_), (C_, W_))]
         mb.face([(x, y, -SLAB) for x, y in arm], "9A9A94", hint=DOWN)
-        # steel brackets from the tower face to the balcony's underside
         for y in (-4.6, -1.6, 1.6, 4.6):
             p0 = rot2((C_ - 0.2, y), k)
             p1 = rot2((19.5, y), k)
             beam(mb, (p0[0], p0[1], -9.0), (p1[0], p1[1], -SLAB + 0.12), 0.35, STEEL_DK)
     o = mb.build("DECO_SumoRoof_slab", parent=root)
-    # the warm LED line round the deck edge, 3 cm proud of the fascia
     g = MB()
     Po = offset_loop(OUT, -0.03)
     for i in range(n):
@@ -398,14 +362,11 @@ def build_tower(root):
         prism(mb, sq, zb, zt, GLASS_FLOOR_B if si == 0 else ("3B4F60" if si == 1 else "4A5866"))
         if si > 0:
             ph = TOWER[si - 1][0]
-            # the setback terrace round the narrower block above
             for k in range(4):
                 q = [rot2(p, k) for p in ((ph, -ph), (h, -h), (h, h), (ph, ph))]
                 mb.face([(x, y, zt) for x, y in q], "8E8E88", hint=UP)
-                # a planter hedge strip on each terrace (lifted boxes, no bottom)
                 a, b = rot2(((ph + h) / 2 - 0.6, -ph + 1.0), k), rot2(((ph + h) / 2 + 0.6, ph - 1.0), k)
                 box(mb, min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1]), zt, zt + 0.9, "4E7343", skip=("-z",))
-        # mullion fins
         nf = int(round(2 * h / 2.75))
         ztop_f = zt - 0.05 if si == 0 else zt
         for k in range(4):
@@ -414,7 +375,6 @@ def build_tower(root):
                 a, b = rot2((h, y - 0.09), k), rot2((h + 0.3, y + 0.09), k)
                 box(mb, min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1]), zb, ztop_f, STEEL,
                     skip=("-z",) + (("+z",) if si == 0 else ()) + ({0: "-x", 1: "-y", 2: "+x", 3: "+y"}[k],))
-        # spandrel bands
         step = 4.0 if si < 2 else 6.0
         z = zt - (3.0 if si == 0 else 2.0)
         rows = []
@@ -425,7 +385,6 @@ def build_tower(root):
                 box(mb, min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1]), z - 0.5, z, "6F8496" if si == 0 else STEEL_DK,
                     skip=({0: "-x", 1: "-y", 2: "+x", 3: "+y"}[k],))
             z -= step
-        # lit windows: the sky lounge under the deck all lit, the rest here and there
         for k in range(4):
             for f in range(nf):
                 y0 = -h + 2 * h * f / nf + 0.2
@@ -445,15 +404,12 @@ def build_tower(root):
     l = lit.build("DECO_SumoRoof_glow_tower", parent=root)
     return t, l
 
-# ---------------------------------------------------------------- antenna (SumoRoofAntenna 2 x 2 x 18)
 def build_antenna(root):
     base = MB()
     oct_ = circle(8, 1.0, a0=math.pi / 8)
     prism(base, oct_, 0.0, 3.0, "9A9A94", top=STEEL_DK)
-    # dark plinth band and a steel band near the top, 2 cm proud
     ring_prism(base, 8, 0.999, 1.02, 0.0, 0.42, "3A3C41", top="3A3C41", a0=math.pi / 8)
     ring_prism(base, 8, 0.999, 1.02, 2.62, 2.8, STEEL, top=STEEL, bottom=STEEL, a0=math.pi / 8)
-    # a service door and a vent, proud
     box(base, 0.95, 1.0, -0.35, 0.35, 0.42, 2.1, STEEL_DK, skip=("-x",))
     box(base, -1.0, -0.95, -0.3, 0.3, 1.2, 1.8, "62666C", skip=("+x",))
     o = base.build("SOLID_SumoRoofAntenna_base", parent=root)
@@ -472,7 +428,6 @@ def build_antenna(root):
         ha, hb = half(za), half(zb)
         for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
             beam(mast, (sx * ha, sy * ha, za), (sx * hb, sy * hb, zb), 0.12, col, caps=(i == 0, i == secs - 1))
-        # one horizontal and one diagonal brace per face
         corners = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
         for f in range(4):
             (ax, ay), (bx, by) = corners[f], corners[(f + 1) % 4]
@@ -484,7 +439,6 @@ def build_antenna(root):
                 beam(mast, (ax * ha, ay * ha, za + 0.06), (bx * hb, by * hb, zb - 0.06), 0.05, col)
             else:
                 beam(mast, (bx * ha, by * ha, za + 0.06), (ax * hb, ay * hb, zb - 0.06), 0.05, col)
-    # microwave drums and sector panels
     for z, dirs in ((7.6, ((1, 0), (0, 1))), (10.8, ((-1, 0), (0, -1)))):
         hz = half(z)
         for dx, dy in dirs:
@@ -505,10 +459,8 @@ def build_antenna(root):
         hz = half(13.4)
         cx, cy = math.cos(a) * (hz + 0.2), math.sin(a) * (hz + 0.2)
         obox(mast, cx, cy, a, 0.08, 0.16, 12.8, 14.2, "D9D9D3")
-    # spire
     box(mast, -0.05, 0.05, -0.05, 0.05, z1 - 0.1, 18.0, STEEL_LT)
     m = mast.build("DECO_SumoRoofAntenna_mast", parent=root)
-    # the blinking red lights: the beacon on top, obstruction lights halfway
     box(glow, -0.17, 0.17, -0.17, 0.17, 17.62, 17.9, RED_L)
     for sx, sy in ((1, 1), (-1, -1)):
         hz = half(10.2)
@@ -517,14 +469,12 @@ def build_antenna(root):
     mk("MK_ROOF_BEACON", (0, 0, 17.8), parent=root)
     return o, m, g
 
-# ---------------------------------------------------------------- the window-washer crane (SumoRoofCrane 28 x 2 x 6)
-RING_FLAT = 1.9 * math.cos(math.pi / 8) + 0.002     # just outside the upper ring's flat face along the boom
+RING_FLAT = 1.9 * math.cos(math.pi / 8) + 0.002
 
 def build_crane(root):
     mb = MB()
     tips = MB()
     a8 = math.pi / 8
-    # lower slewing collar round the antenna plinth and the upper ring the boom hangs off (both clear the mast)
     ring_prism(mb, 8, 1.22, 1.9, 0.01, 1.1, BMU_Y, top=STEEL_XDK, a0=a8)
     ring_prism(mb, 8, 1.22, 1.9, 4.5, 5.4, BMU_Y, top=STEEL_XDK, bottom=BMU_Y, a0=a8)
     for k in range(4):
@@ -537,7 +487,6 @@ def build_crane(root):
             xa, xb = sorted((X(x0), X(x1)))
             sk = tuple({"+x": "-x", "-x": "+x"}.get(t, t) if s < 0 else t for t in skip)
             box(mb, xa, xb, y0, y1, z0, z1, col, top=top, skip=sk)
-        # boom: chords, verticals, diagonals, cross members (x 1.7 -> 13.4, ends buried in ring / head)
         for y in (-0.45, 0.45):
             sbox(RING_FLAT, 13.4, y - 0.075, y + 0.075, 4.5, 4.65, BMU_Y, skip=("-x", "+x"))
             sbox(RING_FLAT, 13.4, y - 0.075, y + 0.075, 5.25, 5.4, BMU_Y, skip=("-x", "+x"))
@@ -550,12 +499,10 @@ def build_crane(root):
             if i < len(xs) - 1:
                 for y in (-0.45, 0.45):
                     beam(mb, (X(x + 0.05), y, 4.66), (X(xs[i + 1] - 0.05), y, 5.24), 0.08, BMU_Y2)
-        # winch house on the boom (y +-1: the crane's 2 m width), its roof a little bigger
         sbox(2.3, 4.7, -0.95, 0.95, 5.4, 5.9, BMU_Y, skip=("-z", "+z"))
         sbox(2.25, 4.75, -1.0, 1.0, 5.9, 6.0, STEEL_XDK)
         sbox(3.0, 4.0, 0.95, 0.97, 5.5, 5.8, "3B4F60", skip=("-y",))
         sbox(3.0, 4.0, -0.97, -0.95, 5.5, 5.8, "3B4F60", skip=("+y",))
-        # boom head with its pulley
         sbox(13.3, 14.0, -0.6, 0.6, 4.3, 5.5, STEEL_XDK, top=BMU_Y)
         n = 10
         cx, cz = X(13.65), 4.25
@@ -565,12 +512,9 @@ def build_crane(root):
             mb.face([(ring[i][0], -0.12, ring[i][1]), (ring[j][0], -0.12, ring[j][1]), (ring[j][0], 0.12, ring[j][1]), (ring[i][0], 0.12, ring[i][1])], STEEL, away=(cx, 0, cz))
         mb.face([(p[0], 0.12, p[1]) for p in ring], STEEL_LT, hint=(0, 1, 0))
         mb.face([(p[0], -0.12, p[1]) for p in ring], STEEL_LT, hint=(0, -1, 0))
-        # orange tip lights (their own glowing child)
         xa, xb = sorted((X(13.5), X(13.8)))
         box(tips, xa, xb, -0.15, 0.15, 5.5, 5.7, ORANGE_L, skip=("-z",))
-        # hanger from the collar to the cradle
         sbox(1.7, 2.05, -0.2, 0.2, 0.5, 0.8, STEEL_XDK, skip=("-x", "+x"))
-        # the cradle (the sweeper): body, blue band, rails and posts, a worker
         sbox(2.0, SW_R, -0.6, 0.6, 0.3, 0.95, WHITE_M)
         sbox(2.1, SW_R - 0.1, 0.6, 0.62, 0.55, 0.72, BLUE_M, skip=("-y",))
         sbox(2.1, SW_R - 0.1, -0.62, -0.6, 0.55, 0.72, BLUE_M, skip=("+y",))
@@ -581,11 +525,9 @@ def build_crane(root):
                 sbox(x - 0.04, x + 0.04, y0, y1, 0.95, 1.18, STEEL_LT, skip=("+z", "-z"))
         sbox(SW_R - 0.1, SW_R, -0.5, 0.5, 1.18, 1.3, STEEL_LT, skip=("+y", "-y"))
         sbox(2.0, 2.1, -0.5, 0.5, 1.18, 1.3, STEEL_LT, skip=("+y", "-y"))
-        # cables from the boom's bottom chords to the rails
         for x in (2.9, 8.2):
             for y in (-0.5, 0.5):
                 sbox(x - 0.02, x + 0.02, y - 0.02, y + 0.02, 1.3, 4.5, "2A2A2E", skip=("+z", "-z"))
-        # the window washer, squeegee pole up
         wx = 5.9 if s > 0 else 4.4
         sbox(wx - 0.2, wx + 0.2, -0.18, 0.18, 0.95, 1.55, "FF8A1F", skip=("-z",))
         sbox(wx - 0.12, wx + 0.12, -0.12, 0.12, 1.55, 1.8, "F6C9A8", skip=("-z",))
@@ -593,14 +535,12 @@ def build_crane(root):
         sbox(wx + 0.2, wx + 0.26, 0.05, 0.11, 1.05, 2.3, STEEL_LT, skip=("-x",))
     ob = mb.build("ROT_35_SumoRoofCrane", parent=root)
     tl = tips.build("DECO_SumoRoof_glow_cranetips", parent=ob)
-    # rest on the diagonal, between the arms
     R = Matrix.Rotation(math.radians(45.0), 4, "Z")
     for o in (ob, tl):
         o.data.transform(R)
         o.data.update()
     return ob, tl
 
-# ---------------------------------------------------------------- breakables: AC units, water tanks, cones
 _brk = {}
 def brk_name(kind):
     _brk[kind] = _brk.get(kind, 0) + 1
@@ -643,7 +583,6 @@ def mb_tank():
     mb.face([(x, y, 0.5) for x, y in P], "6E4330", hint=DOWN)
     for z in (0.75, 1.3, 1.85, 2.35):
         ring_prism(mb, n, 1.4499, 1.5, z, z + 0.08, "3A3C41", top="3A3C41", bottom="3A3C41")
-    # conical roof with a little overhang and a finial
     Pr = circle(n, 1.5, a0=math.pi / n)
     apex = (0, 0, 3.0 - 0.12)
     for i in range(n):
@@ -679,7 +618,6 @@ def build_breakables(root):
         names.append(mb_cone().build(brk_name("cone"), loc=(x, y, 0.0), parent=root).name)
     return names
 
-# ---------------------------------------------------------------- the city below (SumoRoofCityBackdrop)
 CITY_R = 470.0
 CARD_R = 600.0
 FACADES = ["6F7F95", "4A5866", "7A8FA0", "8F979F", "B5553C", "C46A45", "D9C79E", "62666C", "9A9A94", "2F4468", "B5AD98"]
@@ -699,12 +637,12 @@ def build_city(root):
     lines = [pitch * i for i in range(-11, 12)]
     zl = GROUND_Z + 0.04
     lim = CITY_R + 20
-    for x in lines:                       # north-south avenues, whole
+    for x in lines:
         span = math.sqrt(max(0.0, lim * lim - x * x))
         if span < 10:
             continue
         streets.face([(x - sw / 2, -span, zl), (x + sw / 2, -span, zl), (x + sw / 2, span, zl), (x - sw / 2, span, zl)], AMBER, hint=UP)
-    for y in lines:                       # cross streets, broken at the avenues
+    for y in lines:
         span = math.sqrt(max(0.0, lim * lim - y * y))
         for i in range(len(lines) - 1):
             xa, xb = lines[i] + sw / 2 + 0.6, lines[i + 1] - sw / 2 - 0.6
@@ -712,7 +650,6 @@ def build_city(root):
                 continue
             xa, xb = max(xa, -span), min(xb, span)
             streets.face([(xa, y - sw / 2 * 0.8, zl), (xb, y - sw / 2 * 0.8, zl), (xb, y + sw / 2 * 0.8, zl), (xa, y + sw / 2 * 0.8, zl)], WARM, hint=UP)
-    # plaza round the tower: a lit ring
     for i in range(48):
         a, b = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
         r0, r1, zr = 26.0, 27.2, zl + 0.03
@@ -731,7 +668,6 @@ def build_city(root):
                 continue
             if any(math.hypot(cx - tx, cy - ty) < tr + 30 for tx, ty, tr in NEIGHBOUR_SPOTS):
                 continue
-            # 1, 2 or 4 buildings per block, 2+ m apart
             split = RND.choice((1, 2, 2, 4, 4))
             cells = []
             if split == 1:
@@ -746,7 +682,7 @@ def build_city(root):
                 ins = RND.uniform(0.5, 2.5)
                 x0, x1, y0, y1 = x0 + ins, x1 - ins, y0 + ins, y1 - ins
                 near = max(0.0, 1.0 - r / CITY_R)
-                # far below the crown: most roofs 150-210 m under the deck, a few taller ones
+                # roofs mostly 150-210 m under the deck, a few taller
                 h = RND.uniform(12, 42) + near * RND.uniform(8, 55)
                 if RND.random() < 0.05 + 0.08 * near:
                     h += RND.uniform(20, 55)
@@ -765,7 +701,6 @@ def build_city(root):
                 if h > 85:
                     cx2, cy2 = (x0 + x1) / 2, (y0 + y1) / 2
                     box(reds, cx2 - 0.8, cx2 + 0.8, cy2 - 0.8, cy2 + 0.8, zt2, zt2 + 1.2, RED_L, skip=("-z",))
-                # lit windows, 8 cm proud
                 cnt = 0
                 for side in range(4):
                     if side == 0:
@@ -793,7 +728,6 @@ def build_city(root):
                             cnt += 1
     b = blds.build("DECO_SumoRoofCityBackdrop_blocks", parent=root)
 
-    # the skyline cards: two rings of stepped silhouettes (strips side by side, never overlapping)
     cards = MB()
     for ring_r, cnt_, cols, hmin, hmax in ((CARD_R, 84, ("2F4468", "24608F", "40335A"), 70, 250), (CARD_R - 45, 70, ("4A5866", "46657D", "2F4468"), 50, 190)):
         for i in range(cnt_):
@@ -806,7 +740,6 @@ def build_city(root):
                 h = RND.uniform(hmin, hmax) * (0.6 if RND.random() < 0.3 else 1.0)
                 pa, pb = (ring_r * math.cos(aa), ring_r * math.sin(aa)), (ring_r * math.cos(ab), ring_r * math.sin(ab))
                 quad_v(cards, pa, pb, GROUND_Z, GROUND_Z + h, col, toward=(0, 0))
-                # windows on the card, 0.6 m in front of it
                 slots = [(c, r) for c in range(4) for r in range(int((h - 14) / 9))]
                 RND.shuffle(slots)
                 for (cc, rw) in slots[:max(0, int(h / 30))]:
@@ -828,8 +761,7 @@ def build_city(root):
     rd = reds.build("DECO_SumoRoof_glow_aviation", parent=root)
     return [g, s, b, c, l, rd], nb
 
-# ---------------------------------------------------------------- neighbour supertalls
-# (x, y, footprint radius): kept clear of the sun's direction and of each other
+# (x, y, footprint radius), kept clear of the sun's direction and of each other
 NEIGHBOUR_SPOTS = []
 def plan_neighbours():
     spots = [(20, 175, 16), (78, 255, 14), (205, 210, 15), (255, 330, 18), (322, 240, 13)]
@@ -848,13 +780,13 @@ def build_neighbours(root):
         facade = ("6F8496", "4A5866", "7A8FA0", "2F4468", "2F5E9E")[idx]
         zb = GROUND_Z
         rings_for_lights = []
-        if kind == 0:      # chamfered octagon prism + spire
+        if kind == 0:
             poly = circle(8, fr, cx, cy, math.pi / 8)
             prism(mb, poly, zb, zt, facade, top="47494F")
             box(mb, cx - 0.4, cx + 0.4, cy - 0.4, cy + 0.4, zt, zt + 22, STEEL_LT, skip=("-z",))
             rings_for_lights.append((poly, zb, zt))
             beacon = (cx, cy, zt + 22)
-        elif kind == 1:    # art deco setbacks with a crown
+        elif kind == 1:
             z = zb
             w = fr
             for k, frac in enumerate((0.55, 0.8, 1.0)):
@@ -869,13 +801,13 @@ def build_neighbours(root):
                 obox(mb, cx + w * 0.9 * math.cos(a), cy + w * 0.9 * math.sin(a), a, 0.4, 0.4, z, z + 9, "D9C79E", skip=("-z",))
             beacon = (cx, cy, z + 9)
             box(mb, cx - 0.5, cx + 0.5, cy - 0.5, cy + 0.5, z, z + 9, STEEL_LT, skip=("-z",))
-        elif kind == 2:    # round tower with a ring top
+        elif kind == 2:
             poly = circle(16, fr, cx, cy)
             prism(mb, poly, zb, zt, facade, top="47494F")
             ring_prism(mb, 16, fr - 2.0, fr + 0.6, zt, zt + 5.0, STEEL, top=STEEL, bottom=STEEL, cx=cx, cy=cy)
             rings_for_lights.append((poly, zb, zt))
             beacon = (cx, cy, zt + 5.0)
-        elif kind == 3:    # tapered square supertall with an antenna
+        elif kind == 3:
             rings = [(fr, zb), (fr * 0.8, zb + (zt - zb) * 0.6), (fr * 0.5, zt)]
             for (ra, za), (rb, zb2) in zip(rings, rings[1:]):
                 A = [(cx + ra * math.cos(a), cy + ra * math.sin(a)) for a in (math.pi / 4 + k * math.pi / 2 for k in range(4))]
@@ -888,7 +820,7 @@ def build_neighbours(root):
             box(mb, cx - 0.6, cx + 0.6, cy - 0.6, cy + 0.6, zt, zt + 30, "F2F2ED", skip=("-z",))
             beacon = (cx, cy, zt + 30)
             rings_for_lights.append(("taper", rings))
-        else:              # slab tower with a helipad top
+        else:
             sq = [(cx + fr * 1.6, cy - fr * 0.7), (cx + fr * 1.6, cy + fr * 0.7), (cx - fr * 1.6, cy + fr * 0.7), (cx - fr * 1.6, cy - fr * 0.7)]
             prism(mb, sq, zb, zt, facade, top="47494F")
             cylinder(mb, cx, cy, fr * 0.6, zt, zt + 1.2, 16, STEEL_DK, top="2B2B30")
@@ -897,7 +829,6 @@ def build_neighbours(root):
             box(red, beacon[0] - 0.6, beacon[0] + 0.6, cy - 0.6, cy + 0.6, zt, zt + 1.0, RED_L, skip=("-z",))
             beacon = (cx - fr * 1.4, cy, zt)
         box(red, beacon[0] - 0.7, beacon[0] + 0.7, beacon[1] - 0.7, beacon[1] + 0.7, beacon[2], beacon[2] + 1.4, RED_L, skip=("-z",))
-        # lit floor bands: horizontal strips 0.15 m proud, on some floors
         for item in rings_for_lights:
             if item[0] == "taper":
                 continue
@@ -924,9 +855,7 @@ def build_neighbours(root):
     r = red.build("DECO_SumoRoof_glow_aviation2", parent=root)
     return [t, l, r]
 
-# ---------------------------------------------------------------- sky dome, sun, clouds
-# The sun: Unity DriftAtmosphere sunAngles (SUN_EL, SUN_YAW). Blender -> Unity is (x, y, z) -> (-x, z, -y), so the sun
-# seen from the arena lies along Blender (sin yaw, cos yaw) at SUN_EL degrees up.
+# sun: Unity DriftAtmosphere SUN_EL, SUN_YAW; Blender -> Unity is (x, y, z) -> (-x, z, -y)
 SUN_EL, SUN_YAW = 9.0, -60.0
 SUN_DIR = (math.sin(math.radians(SUN_YAW)), math.cos(math.radians(SUN_YAW)))
 SKY_R = 1150.0
@@ -962,7 +891,6 @@ def build_sky(root):
     sun = MB()
     e = math.radians(SUN_EL)
     d = Vector((SUN_DIR[0] * math.cos(e), SUN_DIR[1] * math.cos(e), math.sin(e)))
-    # disc and halo face back toward the arena; the disc vertical-ish (tilted with the elevation)
     def disc(dist, r, r_in, col, n=32):
         c = d * dist
         nn = -d
@@ -999,10 +927,8 @@ def build_sky(root):
         col = ("F6C9A8" if warm > 0.6 else "F0B8C0") if RND.random() < 0.6 else ("FFD933" if warm > 0.7 else "CDB7E6")
         under = "FF8A1F" if warm > 0.5 else "FF73B3"
         ang = az + math.pi / 2
-        # A soft cumulus lit warm on top, its underside in the sunset's own colour (decor_lib: rounded puffs).
         D.soft_cloud(cl, RND, cx, cy, z, L_, (col, under), yaw=ang, detail=8)
         placed += 1
-    # wisps far below the deck, over the city, a few
     for k in range(9):
         az = RND.uniform(0, 2 * math.pi)
         r = RND.uniform(230, 440)
@@ -1014,10 +940,8 @@ def build_sky(root):
     c = cl.build("DECO_SumoRoof_env_clouds", parent=root)
     return [sky, s, c]
 
-# ---------------------------------------------------------------- helicopter (circles in Unity)
 def build_heli(root):
     body = MB()
-    # fuselage along Blender -Y (Unity +Z forward): lofted rings
     prof = [(-3.2, 0.25, 0.25, 1.55), (-2.6, 0.75, 0.15, 1.95), (-1.6, 1.0, 0.0, 2.35), (0.4, 1.05, 0.0, 2.4), (1.6, 0.8, 0.25, 2.1), (2.4, 0.35, 0.9, 1.75)]
     rings = []
     for y, hw, zb, zt in prof:
@@ -1033,16 +957,13 @@ def build_heli(root):
             body.face(q, col, away=c)
     body.face(rings[0], "3B4F60", hint=(0, -1, 0))
     body.face(rings[-1], WHITE_M, hint=(0, 1, 0))
-    # red stripe along the sides (proud)
     for sx in (1, -1):
         x0, x1 = (1.03, 1.08) if sx > 0 else (-1.08, -1.03)
         box(body, x0, x1, -1.4, 1.2, 1.05, 1.3, RED_M, skip=("-x",) if sx > 0 else ("+x",))
-    # tail boom and fins
     beam(body, (0, 2.3, 1.35), (0, 7.4, 1.75), 0.32, WHITE_M, tw=0.42)
     body.face([(0.02, 6.9, 1.6), (0.02, 7.7, 1.6), (0.02, 7.9, 3.0), (0.02, 7.4, 3.0)], RED_M, hint=(1, 0, 0))
     body.face([(-0.02, 6.9, 1.6), (-0.02, 7.7, 1.6), (-0.02, 7.9, 3.0), (-0.02, 7.4, 3.0)], RED_M, hint=(-1, 0, 0))
     box(body, -0.9, 0.9, 6.6, 7.0, 1.62, 1.7, WHITE_M)
-    # rotor mast and skids
     cylinder(body, 0, -0.2, 0.18, 2.4, 2.75, 8, STEEL_DK, top=STEEL_DK)
     for sx in (1, -1):
         beam(body, (sx * 0.95, -2.2, 0.0), (sx * 0.95, 1.9, 0.0), 0.1, STEEL_XDK)
@@ -1061,7 +982,6 @@ def build_heli(root):
     tr = MB()
     for k in range(2):
         a = k * math.pi / 2 + math.pi / 4
-        # tail rotor in the YZ plane, spinning about X
         ca, sa = math.cos(a), math.sin(a)
         for sgn in (1, -1):
             p0 = (0.0, 0.0, 0.0)
@@ -1080,11 +1000,10 @@ def build_heli(root):
     nl = nav.build("DECO_SumoRoof_glow_heli", parent=heli)
     return heli
 
-# ---------------------------------------------------------------- markers
 def build_markers(root):
     mk("MK_ARENA_CENTER", (0, 0, 0), parent=root)
     outer = [rot2((DO, DA), k) for k in range(4)]
-    inner = [rot2((DC, DC), k) for k in range(4)]  # not down the arms: two cars sharing a narrow arm rammed each other off inside 4 s
+    inner = [rot2((DC, DC), k) for k in range(4)]  # not down the arms: two cars sharing a narrow arm rammed each other off in 4 s
     order = [outer[0], outer[2], outer[1], outer[3], inner[1], inner[3], inner[2], inner[0]]
     spawns = [(x, y, 0.3) for x, y in order]
     for i, (x, y, z) in enumerate(spawns, 1):
@@ -1095,7 +1014,6 @@ def build_markers(root):
     mk("MK_ROOF_HELI", (0, 0, 30.0), parent=root)
     return spawns
 
-# ---------------------------------------------------------------- export, renders, report
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")

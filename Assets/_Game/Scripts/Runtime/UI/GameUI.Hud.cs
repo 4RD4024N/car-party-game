@@ -19,31 +19,21 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        // ================= HUD =================
-
-        // The race package's own pieces (M-01): red light's lamp under the header, the screen's edge in its colour.
         RaceHud raceHud;
-        // The combat race's (M-02): an EMP's shuffled controls, under the middle's warning.
         CombatRaceHud combatHud;
-        // Numbers popping up over the slots (the derby's damage, the points modes' gains).
         HudPopups popups;
-        // The points modes' (M-08): the paint war's stacked strip under the header, the drift combo plate over the slots.
         PointsHud pointsHud;
-        // The bomb's (M-04): a red vignette while this car holds a bomb, beating faster as the fuse burns down.
         BombHud bombHud;
-        // The dyno's (M-09): a rev counter and the gear where the speed is (the keys are on the hall's screen).
         DynoHud dynoHud;
 
-        // The go word after 3-2-1: when it came up (-1: not up), and whether it is up now.
+        // -1 when the go word is not up
         float goSince = -1f;
         bool goShowing;
         const float GoSeconds = 0.75f;
-        // The countdown's climb: 2 in the game's yellow, 1 (and nothing hotter) in red-orange.
         static readonly Color CountWarm = new(1f, 0.78f, 0.17f);
         static readonly Color CountHot = new(1f, 0.44f, 0.39f); // --red-text
 
-        // The round's twist where nobody misses it: a banner under 3-2-1 that throbs with every number and stays a
-        // moment into the round, then a chip under the clock for the rest of it.
+        // banner under 3-2-1, then a chip under the clock
         void RefreshTwist(GameManager gm, bool inMatch, GameState state, bool card)
         {
             bool playing = inMatch && state == GameState.Playing;
@@ -55,7 +45,7 @@ namespace CarParty.UI
             bool banner = twisted && !card && (state == GameState.Countdown || intoRound < TwistBannerAfterStart);
             Show(twistBanner, banner);
             Show(twistChip, twisted && playing && !banner);
-            // Once 3-2-1 is over the banner stays where it was: the countdown keeps its room, just unseen.
+            // keep the countdown's room so the banner doesn't shift
             bool holdRoom = banner && state == GameState.Playing && !goShowing;
             if (holdRoom) countdown.style.display = DisplayStyle.Flex;
             countdown.style.visibility = holdRoom ? Visibility.Hidden : Visibility.Visible;
@@ -69,7 +59,6 @@ namespace CarParty.UI
             float pulse;
             if (state == GameState.Countdown)
             {
-                // With every number of 3-2-1, a beat.
                 float left = gm.StateTimeRemaining;
                 float beat = Mathf.Clamp01((left - Mathf.Floor(left) - 0.75f) / 0.25f);
                 pulse = 1f + 0.12f * beat * beat;
@@ -77,7 +66,7 @@ namespace CarParty.UI
             }
             else
             {
-                // Still once the round runs: it only fades (a constant breathing reads as filler).
+                // only fades once the round runs
                 pulse = 1f;
                 twistBanner.style.opacity = Mathf.Clamp01((TwistBannerAfterStart - intoRound) / 0.5f);
             }
@@ -87,7 +76,6 @@ namespace CarParty.UI
         Label loadingRule;
         GlyphText loadingKeys;
 
-        // A mode's rule in one line: its instructions up to the first full stop or exclamation mark.
         static string FirstRule(string text)
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;
@@ -113,15 +101,12 @@ namespace CarParty.UI
             arrows = new HudArrows();
             hud.Add(arrows);
 
-            // Top left: zone G, the local player's own value ("4/8"), at the head of zone A, the round's standings by
-            // its own measure (the match points are zone C's) - the two read together.
             var topLeft = With(new VisualElement(), "hud-left");
             personalPlate = new HudPersonalPlate();
             topLeft.Add(personalPlate);
             tower = new HudTower();
             topLeft.Add(tower);
             hud.Add(topLeft);
-            // Zone C: the match points, the round's twist under them.
             matchStrip = new HudMatchStrip();
             hud.Add(matchStrip);
 
@@ -129,8 +114,7 @@ namespace CarParty.UI
             hudTitle = Text("", "hud-text", "hud-title");
             hudStatus = Text("", "hud-text", "hud-status");
             hudTop.Add(hudTitle);
-            // Zone B: under the clock, the goal line (counters, chips); the mode's old one-line status only for the
-            // modes not moved to the HUD data yet.
+            // hudStatus is only for modes not moved to HUD data yet
             header = new HudHeader();
             hudTop.Add(header);
             progressStrip = new HudProgressStrip();
@@ -174,7 +158,7 @@ namespace CarParty.UI
             scoreTable = new HudScoreTable();
             hud.Add(scoreTable);
 
-            // A mini game played for the first time: its full rules through the start of its first round.
+            // first-time mini game rules, shown into the round's start
             howTo = With(new VisualElement(), "how-to", "anim-in", "pop");
             howToTitle = Text("", "how-to-title");
             howToText = Text("", "how-to-text");
@@ -187,8 +171,6 @@ namespace CarParty.UI
             Modes.Hud.HudEvents.Raised -= OnHudEvent;
             Modes.Hud.HudEvents.Raised += OnHudEvent;
 
-            // Bottom centre, where the eye is while driving: zone F, the items and abilities as named cards (none: no
-            // plate), the plate's hint when it helps, the old line (a mode not moved yet, watching, the drone), the keys.
             var bottom = With(new VisualElement(), "hud-bottom");
             popups = new HudPopups();
             bottom.Add(popups);
@@ -212,7 +194,7 @@ namespace CarParty.UI
             boostText = Text("", "hud-text", "boost-text");
             speedo.Add(boostText);
 
-            // The shut exhaust's tank (the night hunt's hiders, Alt): like the boost's, under it.
+            // night hunt hiders' exhaust tank, like the boost bar
             muffleRow = With(new VisualElement(), "muffle-row");
             muffleText = Text("", "hud-text", "muffle-text");
             var muffleBar = With(new VisualElement(), "bar", "muffle-bar");
@@ -228,15 +210,12 @@ namespace CarParty.UI
             foreach (var e in hud.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
             root.Add(hud);
 
-            // The loading screen, for every wait: the next game's map loading (its logo on the grass, its name), and
-            // joining or setting up a room (what is going on, and a way out). Cars running round a dirt track instead
-            // of a spinning ring.
+            // one loading screen for map loads and room joins
             loadingPanel = With(new VisualElement(), "loading-panel");
             loadingTrack = With(new LoadingTrack(), "loading-track");
             loadingLogo = With(new VisualElement(), "loading-logo");
             loadingLogo.pickingMode = PickingMode.Ignore;
             loadingTrack.Add(loadingLogo);
-            // The logo fills most of the grass, whatever size the track comes out.
             loadingTrack.RegisterCallback<GeometryChangedEvent>(_ =>
             {
                 var box = loadingTrack.contentRect;
@@ -250,11 +229,11 @@ namespace CarParty.UI
             loadingTitle = Text("", "loading-title");
             loadingCancel = Loc.Bind(Btn("", () => SessionManager.Instance.LeaveRoom(), "loading-cancel"), "ui.loading.cancel");
             loadingPanel.Add(loadingTrack);
-            // A map change instead: every player's car on a road, as far along as their machine has loaded.
+            // map change: every car on a road, by load progress
             loadingRace = With(new LoadingRace(), "loading-race");
             loadingPanel.Add(loadingRace);
             loadingPanel.Add(loadingMode);
-            // The next game's rule in one line and the keys every game uses, for whoever misses its card (A-04).
+            // for whoever misses the mode card
             loadingRule = Text("", "loading-rule");
             loadingPanel.Add(loadingRule);
             loadingKeys = With(GlyphText.FromKey("loading.keys"), "loading-keys");
@@ -265,7 +244,7 @@ namespace CarParty.UI
             root.Add(loadingPanel);
         }
 
-        // Every player (bots too, who load with the host), in their slots' order: their own car and their machine's progress.
+        // bots load with the host
         void RefreshLoadingRace(GameManager gm)
         {
             int token = gm.MapToken;
@@ -294,7 +273,6 @@ namespace CarParty.UI
             HudDemo.Poll();
             RefreshShow(gm, inMatch, state);
 
-            // Speedometer and boost of the car this machine drives.
             if (!offlineCar && view == View.Main && Time.unscaledTime >= nextOfflineCarLook)
             {
                 nextOfflineCarLook = Time.unscaledTime + 0.5f;
@@ -321,7 +299,6 @@ namespace CarParty.UI
                     Flash(boostBar, "bar--flash", 160);
                     SoundBank.Play2D(SoundBank.UiBoostReady, 0.45f);
                 }
-                // Run dry: the tank waits before it fills again; how long, under the bar.
                 bool muffle = myCar.MuffleAllowed;
                 Show(muffleRow, muffle);
                 if (muffle)
@@ -332,7 +309,6 @@ namespace CarParty.UI
                     muffleText.EnableInClassList("muffle-text--empty", tank <= 0.01f);
                     SetText(muffleText, Loc.T(myCar.IsMuffled ? "ui.muffle.on" : tank <= 0.01f ? "ui.muffle.empty" : "ui.muffle.ready", ("a", 40)));
                 }
-                // Waiting since the last boost: grey once run dry, the seconds to the refill under the bar either way.
                 float wait = myCar.BoostEmptyFor;
                 boostFill.EnableInClassList("bar-fill--empty", wait > 0f && boost <= 0.001f);
                 int refill = wait > 0f ? Mathf.CeilToInt(wait) : 0;
@@ -387,13 +363,12 @@ namespace CarParty.UI
             Show(tower, zones);
             Show(matchStrip, zones);
             if (zones) matchStrip.Refresh(gm);
-            // The full match table while Tab is held (not while typing, nor over a menu).
+            // Tab held, not while typing or over a menu
             bool table = zones && !menuOpen && !CarInput.Blocked
                 && (Controls.KeyBindings.IsPressed("Table") || Controls.PadInput.SelectHeld);
             Show(scoreTable, table);
             if (table) scoreTable.Refresh(gm, tower.Entries);
 
-            // The mode's card first in the countdown, then 3-2-1 with the mode's line up top.
             bool card = inMatch && state == GameState.Countdown && gm.StateTimeRemaining > gm.CountdownSeconds;
             modeCard.Refresh(gm, inMatch);
             bool topInMatch = inMatch && !card && state is GameState.Playing or GameState.Countdown;
@@ -414,7 +389,6 @@ namespace CarParty.UI
                     shownClockMode = gm.Mode;
                     SetText(hudTitle, clock >= 0 ? $"{gm.Mode.DisplayName}   {t / 60}:{t % 60:00}" : gm.Mode.DisplayName);
                 }
-                // The last ten seconds: the clock goes red and ticks, a beat on every second.
                 bool hurry = state == GameState.Playing && t <= 10 && t > 0;
                 hudTitle.EnableInClassList("hud-title--hurry", hurry);
                 if (hurry && t != lastTimerSecond)
@@ -423,7 +397,6 @@ namespace CarParty.UI
                     SoundBank.Play2D(SoundBank.BombTick, t <= 3 ? 0.7f : 0.45f);
                 }
                 lastTimerSecond = hurry ? t : -1;
-                // The old one-line status: the rules in the countdown; while playing only for a mode still on text.
                 bool legacy = gm.Mode.HudLayout == HudArchetype.Legacy;
                 if (Time.unscaledTime >= nextModeLines || state != GameState.Playing)
                     SetText(hudStatus, state == GameState.Countdown ? gm.Mode.Instructions
@@ -432,7 +405,6 @@ namespace CarParty.UI
                 Show(header, state == GameState.Playing);
             }
 
-            // The go: a short word the moment the round starts, then gone.
             if (inMatch && state == GameState.Countdown) goSince = -1f;
             else if (inMatch && state == GameState.Playing && goSince < 0f && shownCountdown > 0) goSince = Time.unscaledTime;
             else if (!inMatch || state != GameState.Playing) goSince = -1f;
@@ -448,10 +420,10 @@ namespace CarParty.UI
                     shownCountdown = number;
                     SetText(countdown, number.ToString());
                     countdown.style.fontSize = StyleKeyword.Null;
-                    // 3, 2, 1 climb: each one bigger and hotter than the last (white, the game's yellow, red-orange).
+                    // white, yellow, red-orange as it counts down
                     countdown.style.color = number <= 1 ? CountHot : number == 2 ? CountWarm : Color.white;
                 }
-                // Each number punches in and settles in its first quarter second; the later ones punch harder.
+                // punches in over the first quarter second, harder for later numbers
                 float punch = Mathf.Clamp01((left - Mathf.Floor(left) - 0.75f) / 0.25f);
                 float size = number <= 1 ? 1.22f : number == 2 ? 1.1f : 1f;
                 float scale = size * (1f + (0.3f + 0.12f * (3 - Mathf.Clamp(number, 1, 3))) * punch * punch);
@@ -465,9 +437,8 @@ namespace CarParty.UI
                     shownCountdown = 0;
                     SetText(countdown, Loc.T("hud.go"));
                     countdown.style.color = CountWarm;
-                    countdown.style.fontSize = 150f; // a word, not a digit: smaller type in the same box
+                    countdown.style.fontSize = 150f;
                 }
-                // Lands big, settles, and fades in its last third.
                 float t = goAge / GoSeconds;
                 float scale = Mathf.Lerp(1.35f, 1f, Mathf.Clamp01(t / 0.18f));
                 countdown.style.scale = new Scale(new Vector3(scale, scale, 1f));
@@ -476,7 +447,6 @@ namespace CarParty.UI
             else if (shownCountdown == 0) shownCountdown = -1;
             RefreshTwist(gm, inMatch, state, card);
 
-            // The round's end is the RoundShow's (the banner, the standings).
             bool roundEnd = inMatch && state == GameState.RoundEnd;
             if (roundEnd || !(inMatch && state == GameState.Playing))
             {
@@ -485,14 +455,11 @@ namespace CarParty.UI
             }
             else if (centerEvents.Busy)
             {
-                // An event has the middle for a moment; the mode's own text waits.
                 Show(announce, false);
                 Show(subAnnounce, false);
             }
             else if (NetworkPlayer.Local && Time.unscaledTime >= nextModeLines)
             {
-                // The mode's big middle text: the number to stand on, the key to press... (keys rendered here, in
-                // this machine's language, for a mode on the HUD data).
                 string main, sub;
                 if (gm.Mode.HudLayout == HudArchetype.Legacy) (main, sub) = gm.Mode.CenterText(NetworkPlayer.Local);
                 else
@@ -520,8 +487,7 @@ namespace CarParty.UI
                 resultsAskedBack = false;
             }
 
-            // The mode's lines (its status, the middle text, this player's) a few times a second: they are new strings
-            // every time they are asked for.
+            // modes build new strings on every call, so poll at 10 Hz
             if (Time.unscaledTime >= nextModeLines)
             {
                 nextModeLines = Time.unscaledTime + 0.1f;
@@ -544,7 +510,6 @@ namespace CarParty.UI
                 var drone = Modes.ChaosDrone.Instance;
                 if (drone && drone.Flying && inMatch && gm.Mode.ChaosFollowsTarget)
                 {
-                    // Riding along with a racer: whose race it is spoiling, and when it can again.
                     string who = drone.Target ? drone.Target.DisplayName : Loc.T("ui.spectate.waiting");
                     mine = drone.ReadyIn > 0f ? Loc.T("ui.drone.follow.wait", ("player", who), ("b", Mathf.CeilToInt(drone.ReadyIn)))
                         : Loc.T("ui.drone.follow.ready", ("player", who));
@@ -558,8 +523,7 @@ namespace CarParty.UI
                 Show(personal, !string.IsNullOrEmpty(mine));
             }
 
-            // The key hints, built again only when what they list changes (the device and the bindings redraw them
-            // on their own, see GlyphText). Actions, never keys: {Boost} is Shift or the pad's button (UI_HUD_PLAN 12).
+            // rebuilt only when the inputs change; hints use action names, not keys
             bool flying = Modes.ChaosDrone.Instance && Modes.ChaosDrone.Instance.Flying;
             bool riding = flying && gm && gm.IsSpawned && gm.Mode && gm.Mode.ChaosFollowsTarget;
             var inputs = (view, menuOpen, inMatch, chaseCamera ? chaseCamera.ModeName : null, chaseCamera && chaseCamera.IsSpectating, flying, riding);
@@ -582,7 +546,7 @@ namespace CarParty.UI
 
         string helpLanguage;
 
-        // A hint row's text with its {Action}s left in place for the glyphs (Loc would write them as plain labels).
+        // keeps {Action} placeholders for the glyphs, Loc would flatten them to labels
         static string HintText(string key)
         {
             var hook = Loc.ActionText;
@@ -597,14 +561,12 @@ namespace CarParty.UI
             }
         }
 
-        // The modes' lines end on the time left ("· 262 sn"), which the title already shows: that part is dropped
-        // here (only a bare "N sn" within a second of the clock, so a mode's own countdowns stay). Until the modes
-        // hand the HUD data instead of text (H-01), this is where the repeat goes.
+        // drops a trailing "N sn" within a second of the clock, the title already shows it
         static readonly string[] StatusSeparator = { "   ·   " };
 
         static string WithoutClock(string status, int secondsLeft)
         {
-            string unit = Loc.T("unit.seconds", ("v", string.Empty)); // " sn", " s": the status is in this machine's language
+            string unit = Loc.T("unit.seconds", ("v", string.Empty));
             if (string.IsNullOrEmpty(status) || unit.Trim().Length == 0 || !status.Contains(unit)) return status;
             var parts = status.Split(StatusSeparator, StringSplitOptions.None);
             var kept = new List<string>(parts.Length);
@@ -618,7 +580,7 @@ namespace CarParty.UI
             return kept.Count == parts.Length ? status : string.Join(StatusSeparator[0], kept);
         }
 
-        // The shared pieces (H-03), a few times a second: the mode's slots, arrows and progress (or the demo's, F9).
+        // slots, arrows and progress, or the F9 demo's
         void RefreshSharedPieces(GameManager gm, bool playing, bool demo)
         {
             var local = NetworkPlayer.Local;
@@ -641,7 +603,6 @@ namespace CarParty.UI
                     gm.Mode.FillHudSlots(local, slotData);
                     gm.Mode.FillHudArrows(local, arrowTargets);
                 }
-                // The strip from the tower's rows: every car that has a place along the course.
                 foreach (var e in tower.Entries)
                     if (e.Player && e.Progress >= 0f)
                         progressDots.Add(new HudProgressStrip.Dot
@@ -657,7 +618,6 @@ namespace CarParty.UI
             progressStrip.Refresh(progressDots);
         }
 
-        // A mode's event, on this machine: the feed's line (two names, an icon) or the middle's, one at a time.
         void OnHudEvent(Modes.Hud.HudEvent e)
         {
             if (e.Place == Modes.Hud.HudEventPlace.Center) centerEvents?.Push(e.Text, e.Sub);
@@ -665,12 +625,9 @@ namespace CarParty.UI
             else feed?.Push(e);
         }
 
-        // ================= The show =================
-
         void RefreshShow(GameManager gm, bool inMatch, GameState state)
         {
             bool loadingScreen = view is View.Connecting or View.Syncing || inMatch && state == GameState.Loading;
-            // Plates in the room and in a match (not on the title, nor under a loading screen); the room shows who is ready.
             worldLabels.Refresh(!loadingScreen && (view == View.Room || inMatch && state != GameState.MatchEnd) && !(view == View.Main), view == View.Room);
             roundShow.Refresh(gm, inMatch);
             votePanel.Refresh(gm, inMatch);
@@ -678,7 +635,6 @@ namespace CarParty.UI
             centerEvents.Tick();
             if (HudDemo.Active) HudDemo.Tick(centerEvents, feed);
             popups.Tick();
-            // Every frame: the drift combo counts up as the car slides (and shakes when it is lost).
             pointsHud.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null);
             bombHud.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null, NetworkPlayer.Local);
             dynoHud.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null);
@@ -687,15 +643,14 @@ namespace CarParty.UI
                 centerEvents.Clear();
                 popups.Clear();
             }
-            // The edge arrows follow the camera every frame (their targets come a few times a second).
             var arrowCar = NetworkPlayer.Local ? NetworkPlayer.Local.Car : offlineCar;
             bool showArrows = arrowTargets.Count > 0 && !(menuOpen && view != View.Match) && !loadingScreen;
             Show(arrows, showArrows);
             if (showArrows) arrows.Refresh(arrowTargets, Camera.main, arrowCar ? arrowCar.transform.position : Vector3.zero);
             Show(feed, view == View.Room || inMatch);
-            feed.EnableInClassList("match-feed--room", view == View.Room && menuOpen); // beside the room panel, not over it
+            feed.EnableInClassList("match-feed--room", view == View.Room && menuOpen);
 
-            // A player out of the round for a moment (not a reset's blink): in the feed once.
+            // out for over 0.8 s (not a reset's blink): reported to the feed once
             if (inMatch && state == GameState.Playing)
             {
                 foreach (var p in gm.Players)
@@ -723,7 +678,7 @@ namespace CarParty.UI
                 if (view != View.Room) feed.Clear();
             }
 
-            // A new mini game's rules, through the first 14 s of its first round here.
+            // rules of a new mini game for the first 14 s
             bool playing = inMatch && state == GameState.Playing && gm.Mode;
             if (playing && playingSince < 0f) playingSince = Time.unscaledTime;
             if (!playing) playingSince = -1f;
@@ -737,7 +692,6 @@ namespace CarParty.UI
             if (inMatch && state == GameState.RoundEnd && gm.Mode) ModeIntro.MarkSeen(gm.Mode);
             Show(howTo, teach && !menuOpen);
 
-            // The car this machine drives: its hits flash the screen's edges, its boost streams lines past.
             var car = NetworkPlayer.Local ? NetworkPlayer.Local.Car : offlineCar;
             if (car != bumpedCar)
             {
@@ -752,8 +706,7 @@ namespace CarParty.UI
             speedLines.Tick(boosting);
         }
 
-        // A real hit on this machine's car: the harder, the brighter the edges. Shoves and nudges (sumo, derby
-        // trading paint) show nothing, and one flash at a time, so it keeps meaning "that one hurt".
+        // shoves and nudges (sumo, derby) show nothing
         void OnLocalBumped(CarController other, float strength)
         {
             if (strength < ImpactMinSpeed || Time.unscaledTime < nextImpactFlash) return;

@@ -4,15 +4,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Game
 {
-    /// <summary>
-    /// Ties a generated track to the game's surface physics (<see cref="DriveSurfaces"/>): which ground each band is, and a
-    /// provider on every road chunk so each tyre gets the band under it (asphalt, kerb, grass, gravel) rather than one ground
-    /// for the whole mesh. Put it on the generator's GameObject; it runs after every build.
-    /// <para>
-    /// This is the only place the generator meets the game: the generator's own assembly knows nothing of
-    /// <see cref="DriveSurface"/>, so it stays usable on its own.
-    /// </para>
-    /// </summary>
+    /// <summary>Maps track bands to the game's drive surfaces; the only place the generator meets the game.</summary>
     [DisallowMultipleComponent]
     public class TrackDriveSurfaces : MonoBehaviour, ITrackBuildStep
     {
@@ -28,12 +20,11 @@ namespace CarParty.TrackGen.Game
                     provider = chunk.AddComponent<TrackDriveSurfaceProvider>();
                 provider.Set(map, this);
             }
-            // The land past the barriers drives like grass (where its paint is rock or dirt too: it is off the track).
+            // land past the barriers drives like grass even where painted rock or dirt
             if (result.terrain) DriveSurfaceTag.Set(result.terrain.gameObject, SurfaceFor(BandType.Grass));
-            DriveSurfaces.Forget(); // the grounds learned for the old chunks' colliders are stale
+            DriveSurfaces.Forget(); // cached grounds of the old colliders are stale
         }
 
-        /// <summary>The game's ground for a band (null off the track: the caller falls back to its usual guess).</summary>
         public DriveSurface SurfaceFor(BandType band)
         {
             switch (band)

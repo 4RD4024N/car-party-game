@@ -8,9 +8,9 @@ import math, os, random
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "Assets", "_Game", "Scripts", "Runtime", "Modes", "Party", "TrafficIstLayout.Data.cs"))
 
-N = 9            # lattice lines, ghost ring included (0 and 8)
-BORDER = 232.0   # the ghost ring: the ground's edge
-AVENUE = 4       # the column of the tram avenue
+N = 9
+BORDER = 232.0
+AVENUE = 4
 ROAD, AVE = 6.5, 11.0
 ROW_Y = [1.0, 5.0, 10.5, 16.5, 22.0, 27.0, 29.5]
 
@@ -74,16 +74,13 @@ def build(seed):
             z = -205 + 70 * (j - 1) + jz[i][j]
             y = ROW_Y[j - 1] + jy[i][j]
             P[i][j] = [x, z, y]
-    # A level terrace for the station's yard.
     (si, sj) = STATION
     level = 7.0
     for (a, b) in ((si, sj), (si + 1, sj), (si, sj + 1), (si + 1, sj + 1)):
         P[a][b][2] = level + (2.0 if b > sj else 0.0)
-    # The hill top: the mosque's court nearly level, the highest ground of the map.
     (mi, mj) = MOSQUE
     for (a, b) in ((mi, mj), (mi + 1, mj), (mi, mj + 1), (mi + 1, mj + 1)):
         P[a][b][2] = 30.0 + (0.5 if a > mi else 0.0)
-    # The ghost ring: straight on the ground's edge, at the height of the node inside it.
     for k in range(1, 8):
         P[0][k] = [-BORDER, P[1][k][1], P[1][k][2]]
         P[8][k] = [BORDER, P[7][k][1], P[7][k][2]]
@@ -138,7 +135,6 @@ def check(P):
             if d < 58:
                 return bad('ang')
             worst["minang"] = min(worst["minang"], d)
-    # all nodes reached
     seen, todo = set(), [next(iter(adj))]
     while todo:
         q = todo.pop()

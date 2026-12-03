@@ -6,31 +6,24 @@ using Random = UnityEngine.Random;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// The sound of a hit (docs/IMPACT_PLAN.md section 5): what was hit says itself - its own sound, louder the faster
-    /// (<see cref="ImpactEvent.speed"/>), higher the lighter it is - and the car's body (thump, panels, crunch, glass)
-    /// comes in only as the hit carries energy (<see cref="ImpactEvent.equivalent"/>). A cone never thumps; a wall at
-    /// 25 m/s is the old crash and the wall's own crack on top. Weapon and mode hits, and other cars, sound as before.
-    /// Through the hit limiter and the voice pool (<see cref="SoundBank.BeginImpact"/>, <see cref="OneShotPool"/>).
-    /// </summary>
+    /// <summary>Sound of a hit (docs/IMPACT_PLAN.md section 5): what was hit sounds in its own voice (louder with speed, higher when lighter), the car body layers come in only as the hit carries energy. Goes through the hit limiter and voice pool.</summary>
     public static class ImpactAudio
     {
-        /// <summary>One sound of a hit: a clip, its volume, its pitch, how far it carries (m).</summary>
+        /// <summary>One layer of a hit: clip, volume, pitch, range (m).</summary>
         public struct Layer
         {
             public AudioClip clip;
             public float volume, pitch, far;
         }
 
-        /// <summary>The most layers one hit can have (material, hard, five body layers).</summary>
+        /// <summary>Most layers one hit can have (material, hard, five body layers).</summary>
         public const int MaxLayers = 7;
 
         static readonly Layer[] Scratch = new Layer[MaxLayers];
         static readonly (AudioClip, float)[] BodyScratch = new (AudioClip, float)[5];
-        // The last take played of each sound (synthesised by sound, recorded by clip set): never the same twice running.
+        // last take played per sound, so the same one never plays twice running
         static readonly Dictionary<object, int> lastTake = new();
 
-        /// <summary>Plays <paramref name="e"/>'s sound at its point.</summary>
         public static void Play(in ImpactEvent e)
         {
             int n = Layers(e, Scratch);
@@ -41,10 +34,7 @@ namespace CarParty.Impact
                 OneShotPool.Play(Scratch[i].clip, e.point, Scratch[i].volume, Scratch[i].pitch, true, group, Scratch[i].far);
         }
 
-        /// <summary>
-        /// The layers of <paramref name="e"/>'s sound, into <paramref name="into"/> (at least <see cref="MaxLayers"/>
-        /// long); returns how many. Pitches carry a little random spread; which take is picked varies.
-        /// </summary>
+        /// <summary>Fills into with e's sound layers (at least MaxLayers long) and returns the count; pitch and take vary a little.</summary>
         public static int Layers(in ImpactEvent e, Layer[] into)
         {
             int n = 0;
@@ -52,14 +42,14 @@ namespace CarParty.Impact
             float equivalent = float.IsFinite(e.equivalent) ? Mathf.Max(0f, e.equivalent) : 0f;
             var row = ImpactSoundSet.Current[e.surface];
 
-            // A weapon or a mode's knock, another car: the car's body layers by the hit's energy, as always.
+            // weapon or mode knock, another car: body layers by energy
             if (row.bodyOnly || (e.other == ImpactOther.Weapon && e.surface == ImpactSurface.MetalCar))
                 return AddBody(equivalent, 1f, into, n);
 
             float far = ImpactSurfaceTable.Current[e.surface].hearDistance * (e.Tier == ImpactTier.Wreck ? 1.3f : 1f);
             float pitch = MassPitch(e) * Random.Range(0.95f, 1.05f);
             float loud = Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(1.5f, 18f, speed));
-            // A loose rubber thing is the football (the tyre walls stand still): its own kick, not the tyre's "dup".
+            // loose rubber is the football (tyre walls stand still): its own kick, not the tyre's "dup"
             bool ball = e.surface == ImpactSurface.Rubber && e.other == ImpactOther.Prop;
             into[n++] = new Layer { clip = ball ? Take(ImpactSound.Ball, null) : Take(row.sound, row.clips), volume = row.volume * loud,
                 pitch = ball ? Random.Range(0.95f, 1.05f) : pitch, far = far };
@@ -68,16 +58,13 @@ namespace CarParty.Impact
                 float hard = Mathf.Lerp(0.35f, 0.85f, Mathf.InverseLerp(row.hardFrom, row.hardFrom + 10f, speed));
                 into[n++] = new Layer { clip = Take(row.hardSound, row.hardClips), volume = row.volume * hard, pitch = pitch, far = far };
             }
-            // The car's own body: only a hit with the energy of one (never a light prop however fast), quieter at first.
+            // car body only for a hit with real energy (never a light prop however fast), quieter at first
             if (equivalent >= ImpactEvent.HitFrom)
                 n = AddBody(equivalent, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(ImpactEvent.HitFrom, 12f, equivalent)), into, n);
             return n;
         }
 
-        /// <summary>
-        /// Pitch from how light the thing hit was: the equivalent speed over the speed says it (√(m / (m + m_car))):
-        /// a cone sings higher than a crate. Fixed things keep their pitch.
-        /// </summary>
+        /// <summary>Pitch from how light the thing hit was (equivalent over speed, sqrt(m / (m + m_car))): a cone sings higher than a crate; fixed things keep theirs.</summary>
         public static float MassPitch(in ImpactEvent e)
         {
             if (e.other != ImpactOther.Prop || !(e.speed > 0.1f)) return 1f;
@@ -99,7 +86,7 @@ namespace CarParty.Impact
             return n;
         }
 
-        /// <summary>A take of a sound: one of <paramref name="clips"/> when there are any, else a synthesised one, never the last one again.</summary>
+        /// <summary>A take of a sound: one of clips if any, else a synthesised one, never the last again.</summary>
         static AudioClip Take(ImpactSound sound, AudioClip[] clips)
         {
             bool recorded = clips != null && clips.Length > 0;
@@ -111,7 +98,7 @@ namespace CarParty.Impact
             return recorded ? clips[pick] : SoundBank.ImpactClip(sound, pick);
         }
 
-        /// <summary>The clips <paramref name="sound"/> may play (its synthesised takes), for checks and the lab.</summary>
+        /// <summary>Clips sound may play (its synthesised takes), for checks and the lab.</summary>
         public static bool IsTakeOf(AudioClip clip, ImpactSound sound)
         {
             for (int i = 0; i < SoundBank.ImpactVariants; i++)

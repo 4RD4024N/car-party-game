@@ -3,12 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The minefield's four maps, built in code on every machine alike: Cephe Hattı (the walled strip), Dev Mayın Avcısı
-    /// (a square raced corner to corner), Savana (a Y-split with a short lane of many mines and a long one of few) and
-    /// Tuz Gölü (an S-curve). Each is a cell mask on a grid of its own: the mine layout, the floor and the bots' costs
-    /// keep to the mask, and only its squares count as crossed.
-    /// </summary>
+    /// <summary>The minefield's four maps: strip, square, Savana (Y-split), Tuz Gölü (S-curve)</summary>
     public partial class MineRaceMode
     {
         const int Arenas = 4;
@@ -23,14 +18,12 @@ namespace CarParty.Modes
 
         bool Savanna => Arena == SavannaArena;
 
-        // The strip's own grid, as the scene set it: every other map replaces it while it is up.
+        // scene's strip grid, replaced by other maps while up
         (Vector3 center, int columns, int rows, float cell)? stripGrid;
-        // Tuz Gölü, the S-curve: null on every other map. It answers everything the strip's straight rows can't.
+        // Tuz Gölü S-curve, null on other maps
         MineSaltArena salt;
-        // Savana, for the bot planning now: is the short lane its choice.
         bool planPrefersRisk;
 
-        /// <summary>Host, before a round: another map than last time.</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -69,7 +62,6 @@ namespace CarParty.Modes
             BuildFieldViews();
         }
 
-        // What every sand map shares: the height field, the tyre tracks, the squares as last shown.
         void BuildFieldViews()
         {
             BuildSand();
@@ -88,7 +80,6 @@ namespace CarParty.Modes
 
         float TrailLift => salt != null ? MineSaltArena.TrailLift : 0.035f;
 
-        /// <summary>A square of this map's field (its mask), not just of the grid's box round it.</summary>
         bool InCellMask(int index) => Savanna ? MineSavannaLayout.InMask(index) : salt == null || salt.Field.IsField(index);
 
         bool PastFinish(Vector3 position) =>
@@ -101,7 +92,6 @@ namespace CarParty.Modes
             : salt != null ? MineSaltField.Percent(position)
             : Mathf.Min(99, (index / columns) * 100 / rows);
 
-        // A car put back faces on along the way, not at a wall.
         Quaternion RespawnFacing(Vector3 position) =>
             MineRetroOn ? Quaternion.Euler(0f, 45f, 0f)
             : salt != null ? MineSaltField.Facing(position)

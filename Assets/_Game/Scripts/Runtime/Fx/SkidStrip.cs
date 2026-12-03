@@ -3,17 +3,10 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A stretch of one tyre's mark on the ground, built point by point (a TrailRenderer can only vary its width along
-    /// its whole length): each point keeps the width, the tread and the darkness the tyre left there (<see cref="Add"/>,
-    /// worked out by <see cref="CarFx"/> from how the tyre met the road). Points fade with age as the old trail did,
-    /// and a finished stretch fades out on its own and goes. A long mark is a chain of stretches of at most
-    /// <see cref="MaxPoints"/> points, each joined to the last, so only the newest is rebuilt every frame; the older
-    /// ones only refresh their fade a few times a second.
-    /// </summary>
+    /// <summary>One tyre's mark built point by point (a TrailRenderer can't vary width along its length); long marks are chained stretches of at most MaxPoints, only the newest rebuilt per frame.</summary>
     public class SkidStrip : MonoBehaviour
     {
-        /// <summary>A point of the mark: where, its width (half, m), the tread's place along it, how dark.</summary>
+        /// <summary>Mark point: position, half width (m), tread position along it, darkness.</summary>
         public struct Point
         {
             public Vector3 position, normal, side;
@@ -21,8 +14,8 @@ namespace CarParty.Fx
         }
 
         public const int MaxPoints = 48;
-        const float Spacing = 0.35f;        // a point every 35 cm: still a smooth arc
-        const float FadeRefresh = 0.25f;    // a finished stretch's fade, refreshed (its ~6 s fade is slow)
+        const float Spacing = 0.35f;
+        const float FadeRefresh = 0.25f;    // finished stretch's ~6 s fade is slow, refresh sparsely
 
         float lifetime;
         Color colour;
@@ -37,7 +30,7 @@ namespace CarParty.Fx
         readonly List<int> triangles = new();
 
         public bool Full => points.Count >= MaxPoints;
-        /// <summary>The newest point (the tyre's), to start the next stretch from; false when there is none.</summary>
+        /// <summary>Newest point, to start the next stretch from; false when there is none.</summary>
         public bool TryGetLast(out Point last)
         {
             if (hasHead) last = head;
@@ -64,7 +57,7 @@ namespace CarParty.Fx
             return strip;
         }
 
-        /// <summary>Begins this stretch where the last one ended (the same point: no gap, no jump in the tread).</summary>
+        /// <summary>Begins where the last stretch ended (same point: no gap, no tread jump).</summary>
         public void Seed(Point from)
         {
             from.born = Time.time;
@@ -72,17 +65,13 @@ namespace CarParty.Fx
             dirty = true;
         }
 
-        /// <summary>
-        /// The tyre at <paramref name="position"/> now: <paramref name="half"/> the mark's half width there,
-        /// <paramref name="treadPerMetre"/> how fast the tread runs along it (fast smears it into a streak),
-        /// <paramref name="alpha"/> how dark. A point is laid every 35 cm; between, the newest end follows the tyre.
-        /// </summary>
+        /// <summary>Tyre at position now: half is the half width, treadPerMetre how fast the tread runs (fast smears a streak), alpha the darkness. Points are laid every 35 cm, the newest end follows the tyre.</summary>
         public void Add(Vector3 position, Vector3 normal, float half, float treadPerMetre, float alpha)
         {
             var point = new Point { position = position, normal = normal, half = half, alpha = alpha, born = Time.time };
             if (points.Count == 0)
             {
-                point.side = Vector3.zero; // set by the next point
+                point.side = Vector3.zero;
                 points.Add(point);
                 dirty = true;
                 return;
@@ -96,7 +85,7 @@ namespace CarParty.Fx
             if (last.side == Vector3.zero) last.side = point.side;
             if (distance >= Spacing)
             {
-                // Laid: the corner between the two segments mitred (half way between their sides).
+                // corner between the two segments mitred
                 if (points.Count > 1) last.side = (last.side + point.side).normalized;
                 points[^1] = last;
                 points.Add(point);
@@ -111,7 +100,7 @@ namespace CarParty.Fx
             dirty = true;
         }
 
-        /// <summary>The tyre has left this stretch: it fades out on its own and goes.</summary>
+        /// <summary>Tyre has left this stretch: it fades out and goes.</summary>
         public void Finish()
         {
             if (hasHead)
@@ -126,7 +115,7 @@ namespace CarParty.Fx
         void Update()
         {
             float now = Time.time;
-            // Points older than the lifetime are gone (fully faded by then).
+            // points older than the lifetime are fully faded and gone
             int expired = 0;
             while (expired < points.Count - 1 && now - points[expired + 1].born > lifetime) expired++;
             if (expired > 0)
@@ -148,7 +137,7 @@ namespace CarParty.Fx
             }
         }
 
-        // Fading as the trail's gradient did: full, to 73% at 70% of its life, to nothing at the end.
+        // fades like the old trail gradient: full, 73% at 70% of life, nothing at the end
         float Fade(float age)
         {
             float t = Mathf.Clamp01(age / lifetime);

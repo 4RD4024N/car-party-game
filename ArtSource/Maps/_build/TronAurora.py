@@ -1,10 +1,7 @@
 # -*- coding: utf-8 -*-
 # TronAurora.py - TRON: Aurora Tas Cemberi (kod arenasi parcalari, FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Maps/_build/TronAurora.py
-# Cikti:
-#   Assets/_Game/Art/Resources/Party/TronAurora{Stone,Rune,Moor,Sky}.fbx
-#   ArtSource/Maps/TronAurora.blend
-#   ArtSource/Maps/_build/TronAurora_report.json
+# Cikti: Assets/_Game/Art/Resources/Party/TronAurora{Stone,Rune,Moor,Sky}.fbx, ArtSource/Maps/TronAurora.blend, ArtSource/Maps/_build/TronAurora_report.json
 # Olculer (X, Y, Z) = Unity'de kutunun (x, z, y) boyutu. TronAuroraArena.cs bu olculeri sabit olarak kullanir:
 #   Stone: 3 x 2 x 7, taban z=0.
 #   Rune : tasin on/arka yuzune 8 cm onde parlayan isaretler; merkez z=3.6 tas yuksekliginde.
@@ -22,7 +19,6 @@ b2, cyl, pprism, beam = F.b2, F.cyl, F.pprism, F.beam
 OUT_BLEND = os.path.join(F.BASE, "ArtSource", "Maps", "TronAurora.blend")
 OUT_REPORT = os.path.join(HERE, "TronAurora_report.json")
 
-# Palette cells (see the brief): dark moor, peat, heather, granite.
 TURF = ["#2F3A27", "#35402F", "#3F4D33", "#2F3A27", "#35402F", "#4D5C2B"]
 SEDGE = ["#4C4729", "#6B5C33"]
 PEAT = ["#2B261F", "#403326"]
@@ -34,7 +30,6 @@ BASE_MOSS = "#3F4D33"
 LICHEN = ["#5E6B3C", "#8A8A4A"]
 
 
-# ---------------------------------------------------------------- noise
 def _hash(i, j, seed):
     n = (i * 374761393 + j * 668265263 + seed * 1274126177) & 0xFFFFFFFF
     n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
@@ -59,7 +54,6 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-# ---------------------------------------------------------------- the stone
 # (z, half width, half depth) of the monolith's rings: a plinth, then a taper; the top is a slanted, broken cap.
 STONE_ROWS = [(0.0, 1.5, 1.0), (0.32, 1.5, 1.0), (0.42, 1.40, 0.93), (1.4, 1.36, 0.90), (2.8, 1.30, 0.85), (4.3, 1.20, 0.77),
               (5.7, 1.04, 0.65), (6.45, 0.80, 0.48)]
@@ -81,9 +75,9 @@ def part_stone(mb):
     for k, (z, hx, hy) in enumerate(STONE_ROWS):
         a = 0.6 * hx
         b = 0.55 * hy
-        # The side corners break in by a few cm (above the plinth); the front and back panels stay true for the runes.
+        # side corners break in a few cm above the plinth; front and back panels stay true for the runes
         j = [1.0 - (rng.random() * 0.07 if k >= 2 else 0.0) for _ in range(4)]
-        tilt = 0.18 if k == len(STONE_ROWS) - 1 else 0.0  # the broken top leans
+        tilt = 0.18 if k == len(STONE_ROWS) - 1 else 0.0
         zf = lambda x: z + tilt * x / max(hx, 0.01)
         rings.append([(-a, -hy, zf(-a)), (a, -hy, zf(a)), (hx * j[0], -b, zf(hx)), (hx * j[1], b, zf(hx)),
                       (a, hy, zf(a)), (-a, hy, zf(-a)), (-hx * j[2], b, zf(-hx)), (-hx * j[3], -b, zf(-hx))])
@@ -100,14 +94,12 @@ def part_stone(mb):
                 roll = rng.random()
                 col = LICHEN[rng.randrange(2)] if roll < 0.14 else GRANITE[rng.randrange(len(GRANITE))]
             mb.face([r0[i], r0[q], r1[q], r1[i]], col, away=(0, 0, r0[i][2] + 0.5))
-    # The cap: a shallow fan up to an off-centre peak at z = 7.
     apex = (0.14, 0.05, 7.0)
     top = rings[-1]
     for i in range(8):
         mb.face([top[i], top[(i + 1) % 8], apex], GRANITE[(i * 3) % 5], hint=(0, 0, 1))
 
 
-# ---------------------------------------------------------------- the runes (a separate glowing mesh in game)
 RUNE_Z0, RUNE_Z1 = 1.6, 5.6
 RUNE_W = 0.16
 FRONT_GLYPH = [((0.0, RUNE_Z0), (0.0, RUNE_Z1)), ((0.0, 3.5), (-0.46, 4.9)), ((0.0, 3.5), (0.46, 4.9))]    # Algiz
@@ -118,7 +110,7 @@ def rune_stroke(mb, a, b, side, level):
     dx, dz = b[0] - a[0], b[1] - a[1]
     length = math.hypot(dx, dz)
     nx, nz = -dz / length * RUNE_W / 2, dx / length * RUNE_W / 2
-    # 8 cm proud of the panel, each stroke a further 1.5 cm: strokes crossing at a junction are never in one plane.
+    # 8 cm proud, each stroke a further 1.5 cm: crossing strokes never share a plane
     off = 0.08 + level * 0.015
     pieces = max(1, int(math.ceil(length / 0.5)))
     for i in range(pieces):
@@ -135,7 +127,6 @@ def part_rune(mb):
             rune_stroke(mb, a, b, side, level)
 
 
-# ---------------------------------------------------------------- the moor: the floor
 FLOOR_EDGE = 93.2      # the floor runs under the dry-stone wall (inner face at 92, the deadly edge starts at 90)
 DISC = [3.0, 4.6, 12.0, 22.0, 32.0, 36.5, 39.0, 41.0, 43.5, 48.0]
 OUT_T = [0.18, 0.38, 0.58, 0.78, 1.0]
@@ -161,7 +152,7 @@ def floor_verts():
             else:
                 t = OUT_T[row - len(DISC)]
                 r = 48.0 + (square_at(ang) - 48.0) * t
-            # In the plane only, so the patches look grown, not ruled; the rim stays on the square, the ring path stays round.
+            # in the plane only, so patches look grown, not ruled; rim stays on the square, ring path round
             wild = 0.0 if row == n_rows - 1 or row <= 1 or 5 <= row <= 8 else 1.0
             ang2 = ang + wild * (rng.random() - 0.5) * math.radians(3.2)
             r2 = r + wild * (rng.random() - 0.5) * min(3.0, r * 0.1)
@@ -174,7 +165,7 @@ def floor_verts():
 
 def moor_floor(mb):
     rows = floor_verts()
-    for i in range(SECTORS):   # the middle's flat slab
+    for i in range(SECTORS):
         q = (i + 1) % SECTORS
         mb.face([(0.0, 0.0, 0.0), rows[0][i], rows[0][q]], "#585C54" if i % 2 else "#45454A", hint=(0, 0, 1))
     rng = random.Random(19)
@@ -202,7 +193,6 @@ def moor_floor(mb):
             mb.face(p, col, hint=(0, 0, 1))
 
 
-# ---------------------------------------------------------------- the moor: the hills beyond the wall
 HILL_TOP = 26.0
 MOOR_HALF = 320.0
 MOOR_BOTTOM = -6.0
@@ -247,7 +237,6 @@ def moor_hills(mb):
             d = (x0, y1, hill(x0, y1))
             mb.face([a, b, c], col, hint=(0, 0, 1))
             mb.face([a, c, d], col, hint=(0, 0, 1))
-    # The skirt under the far edge: the box's bottom.
     for k in range(n - 1):
         for s in (-1, 1):
             v0, v1 = xs[k], xs[k + 1]
@@ -257,7 +246,6 @@ def moor_hills(mb):
                      (s * MOOR_HALF, v1, MOOR_BOTTOM), (s * MOOR_HALF, v0, MOOR_BOTTOM)], "#2B261F", hint=(s, 0, 0))
 
 
-# ---------------------------------------------------------------- the moor: the dry-stone wall
 WALL_IN, WALL_OUT = 92.0, 93.2
 WALL_COPE = 2.7
 WALL_LEN = 91.7        # each run ends inside a corner cairn (from 91.55), short of the next run's cope
@@ -307,7 +295,6 @@ def moor_wall(mb):
                 along = (P(1, 0, 0)[0] - P(0, 0, 0)[0], P(1, 0, 0)[1] - P(0, 0, 0)[1], 0)
                 sign = 1 if t > tops[i + 1] else -1
                 mb.face([P(u1, a, lo), P(u1, b, lo), P(u1, b, hi), P(u1, a, hi)], "#45454A", hint=(along[0] * sign, along[1] * sign, 0))
-    # A cairn at each corner swallows the ends of the runs.
     for sx in (-1, 1):
         for sy in (-1, 1):
             cx, cy = sx * 92.8, sy * 92.8
@@ -317,7 +304,6 @@ def moor_wall(mb):
             pprism(mb, rot, 3.3 - 0.04, 4.1, "#7C7F76", top="#585C54", bottom=False)
 
 
-# ---------------------------------------------------------------- the moor: what stands on the hills
 def block(mb, x, y, hw, hd, yaw, z0, z1, col, top=None):
     c, s = math.cos(yaw), math.sin(yaw)
     pts = [(x + c * u - s * v, y + s * u + c * v) for u, v in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd))]
@@ -332,7 +318,7 @@ def tor(mb, x, y, rng, top_at=None):
     dz = (want - z) / levels
     for i in range(levels):
         w = (levels - i) * 1.5 + rng.random()
-        # Each block a little into the next, the last ending exactly at the top wanted.
+        # each block a little into the next, the last ends exactly at the top wanted
         block(mb, x + rng.random() - 0.5, y + rng.random() - 0.5, w, w * (0.6 + rng.random() * 0.3), rng.random() * 3.0, z, z + dz + (0.05 if i < levels - 1 else 0.0),
               GRANITE[rng.randrange(len(GRANITE))])
         z += dz
@@ -421,7 +407,6 @@ def part_moor(mb):
     moor_props(mb)
 
 
-# ---------------------------------------------------------------- the sky
 SKY_R = 590.0
 SKY_BOTTOM = -50.0
 SKY_TOP = 400.0
@@ -460,7 +445,7 @@ def part_sky(mb):
             x0, y0 = r * math.cos(a0), r * math.sin(a0)
             x1, y1 = r * math.cos(a1), r * math.sin(a1)
             mb.face([(x0, y0, SKY_BOTTOM), (x1, y1, SKY_BOTTOM), (x1, y1, peaks[q]), (x0, y0, peaks[i])], cols[i % 2], away=(x0 * 2, y0 * 2, 0))
-    # Still curtains, far behind the moving ones the code draws: rows of palette green dying into the night.
+    # still curtains far behind the moving ones drawn in code
     rows = [(0.0, "#8FC35A"), (22.0, "#4AA58E"), (56.0, "#2F6A32"), (104.0, "#1A5C28"), (168.0, "#172438")]
     for start, span in ((95.0, 70.0), (178.0, 58.0), (250.0, 64.0), (322.0, 52.0)):
         cols_n = int(span / 3.4)
@@ -487,7 +472,7 @@ def part_sky(mb):
                 mb.face([(r0 * math.cos(a0), r0 * math.sin(a0), z00), (r1 * math.cos(a1), r1 * math.sin(a1), z01),
                          (r1 * math.cos(a1), r1 * math.sin(a1), z11), (r0 * math.cos(a0), r0 * math.sin(a0), z10)],
                         rows[j][1], away=(r0 * 2 * math.cos(a0), r0 * 2 * math.sin(a0), z00))
-    # The stars, on a flattened dome behind it all; the highest is the box's top.
+    # stars on a flattened dome, the highest is the box top
     for _ in range(290):
         az = rng.random() * 2 * math.pi
         el = math.asin(0.16 + rng.random() * 0.8)
@@ -496,7 +481,6 @@ def part_sky(mb):
         p = sky_point(az, el)
         inward_quad(mb, p, 1.3 + rng.random() ** 3 * 2.4, ["#FFF2BF", "#F2F2ED", "#BFF3FF", "#D2FCFF"][rng.randrange(4)], rng.random() * 3)
     inward_quad(mb, (0.0, 0.0, SKY_TOP), 2.0, "#FFF2BF", 0.4)
-    # The moon, with its seas a little in front of the disc.
     from mathutils import Vector
     m = Vector(sky_point(MOON_AZ, math.radians(38.0)))
     n = -m.normalized()
@@ -513,7 +497,6 @@ def part_sky(mb):
         disc(m + n * 0.8 + u * ox + v * oy, rad, "#CFC8B6", 9)
 
 
-# ---------------------------------------------------------------- main
 PARTS = [
     ("TronAuroraStone", part_stone, (3.0, 2.0, 7.0), 400),
     ("TronAuroraRune", part_rune, None, 200),

@@ -2,15 +2,12 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>This machine's look choices (car model and paint), remembered between sessions.</summary>
     public static class PlayerProfile
     {
         public const int AutoColor = -1;
 
-        /// <summary>How many paints there are (named color.0 ... color.15 in the tables).</summary>
         public const int ColorCount = 16;
 
-        /// <summary>The paints' names in this machine's language, by index.</summary>
         public static string[] ColorNames
         {
             get
@@ -38,7 +35,6 @@ namespace CarParty.Players
 
         const string FinishKey = "carparty.carFinish";
 
-        /// <summary>The paint's finish (<see cref="Cars.PaintFinish"/> as a number; 0 gloss).</summary>
         public static int Finish
         {
             get => Mathf.Clamp(PlayerPrefs.GetInt(FinishKey, 0), 0, Cars.CarVisuals.FinishCount - 1);
@@ -53,7 +49,7 @@ namespace CarParty.Players
 
         const string RimKey = "carparty.rimColor", HatKey = "carparty.hat";
 
-        /// <summary>The rims' paint (index into <see cref="Cars.CarVisuals.RimColors"/>), or -1 for the model's own.</summary>
+        /// <summary>Index into <see cref="Cars.CarVisuals.RimColors"/>, -1 for the model's own.</summary>
         public static int RimColor
         {
             get
@@ -68,7 +64,7 @@ namespace CarParty.Players
             }
         }
 
-        /// <summary>The hat on the roof (index into <see cref="Cars.CarVisuals.HatIds"/>), or -1 for none.</summary>
+        /// <summary>Index into <see cref="Cars.CarVisuals.HatIds"/>, -1 for none.</summary>
         public static int Hat
         {
             get
@@ -83,10 +79,8 @@ namespace CarParty.Players
             }
         }
 
-        /// <summary>A rim paint's name ("Original" for -1).</summary>
         public static string RimName(int index) => Localization.Loc.T(index < 0 ? "rim.stock" : "rim." + index);
 
-        /// <summary>A hat's name ("None" for -1).</summary>
         public static string HatName(int index) => Localization.Loc.T(index < 0 ? "hat.none" : "hat." + index);
 
         /// <summary>Index into <see cref="NetworkPlayer.PaintColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>

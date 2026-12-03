@@ -100,9 +100,6 @@ def poly_y(mb, y, pts, col):
     """A flat polygon facing +Y (pts are (x, z))."""
     mb.face([(p[0], y, p[1]) for p in pts], col, hint=(0, 1, 0))
 
-
-# ---------------------------------------------------------------- floor, walls, ceiling
-
 def floor(mb):
     """A floor tile: 22.4 wide, 5.3 long; concrete top at z = 0 with stains, tyre streaks, the aisle's yellow lanes, a curb at each wall."""
     R = random.Random(11)
@@ -111,7 +108,6 @@ def floor(mb):
     for i in range(10):
         for j in range(3):
             rf(mb, "z", 1, 0.0, xs[i], xs[i + 1], ys[j], ys[j + 1], R.choice(C["floor"]))
-    # the aisle's lanes (+12 mm) and the drain in the middle
     for s in (-1, 1):
         b2(mb, s * 2.35 - 0.07, s * 2.35 + 0.07, -2.65, 2.65, 0.0, 0.012, C["yellow"], skip=("-z", "+y", "-y"))
     b2(mb, -0.3, 0.3, -0.55, 0.55, 0.0, 0.014, C["steel_d"], skip=("-z",))
@@ -127,7 +123,6 @@ def floor(mb):
     for cx, cy, r in ((-8.8, 1.3, 0.55), (7.1, -1.4, 0.7), (-4.9, -0.2, 0.35), (4.6, 0.6, 0.3)):
         pts = F.octagon(cx, cy, r, 9, rot=0.3)
         mb.face([(p[0], p[1], 0.008) for p in pts], C["oil"], hint=(0, 0, 1))
-    # the curbs at the walls
     for s in (-1, 1):
         x0, x1 = sorted((s * 10.9, s * 11.2))
         b2(mb, x0, x1, -2.65, 2.65, 0.0, 0.06, C["steel_d"], skip=("-z", "+y", "-y"))
@@ -137,7 +132,6 @@ def wall(mb, tag):
     """A side wall tile: surface at x = 0 facing +X, 5.3 long, 9.4 high, up to 0.25 of relief (pipes)."""
     R = random.Random(23 + tag)
     Y0, Y1 = -2.65, 2.65
-    # a hazard band along the floor, its surface 2 cm out
     rows = 22
     h = (9.4 - 0.5) / rows
     for r in range(rows):
@@ -165,12 +159,10 @@ def wall(mb, tag):
     jy = -1.0 if tag == 0 else 0.9
     b2(mb, 0.0, 0.11, jy - 0.16, jy + 0.16, 1.14, 1.5, C["steel_d"], skip=("-x",))
     b2(mb, 0.0, 0.05, jy - 0.02, jy + 0.02, 1.5, 2.2, C["steel_m"], skip=("-x", "-z"))
-    # the tag on the second tile
     if tag == 1:
         ribbon_x(mb, 0.005, [(-1.9, 2.6), (-1.5, 3.3), (-1.2, 2.5), (-0.8, 3.2), (-0.4, 2.55), (0.1, 3.05)], 0.06, C["n_pink"])
         ribbon_x(mb, 0.009, [(-1.7, 2.3), (-0.6, 2.42), (0.4, 2.28)], 0.04, C["n_cyan"])
     else:
-        # damp running down from a pipe
         ribbon_x(mb, 0.005, [(1.1, 7.8), (1.15, 6.4), (1.05, 5.1)], 0.13, C["blk_d"][1])
 
 
@@ -199,7 +191,6 @@ def end_wall(mb):
         x1 = X0 + (X1 - X0) * (k + 1) / 32
         rf(mb, "y", 1, 0.02, x0, x1, 0.0, 0.5, C["yellow"] if k % 2 else C["black"])
     mb.face([(X0, 0, 0.5), (X1, 0, 0.5), (X1, 0.02, 0.5), (X0, 0.02, 0.5)], C["black"], hint=(0, 0, 1))
-    # conduit over the screen, cable trunks down the sides
     b2(mb, X0 + 0.3, X1 - 0.3, 0.0, 0.22, 8.75, 8.95, C["steel_d"], skip=("-y",))
     for s in (-1, 1):
         x0, x1 = sorted((s * 10.75, s * 10.95))
@@ -223,20 +214,17 @@ def back_wall(mb):
             if z0 >= Dz:
                 rf(mb, "y", 1, 0.0, a, b, z0, z1, col)
             else:
-                # stops at the door's opening
                 if a < -Dx:
                     rf(mb, "y", 1, 0.0, a, min(b, -Dx), z0, min(z1, Dz), col)
                 if b > Dx:
                     rf(mb, "y", 1, 0.0, max(a, Dx), b, z0, min(z1, Dz), col)
                 if z1 > Dz:
                     rf(mb, "y", 1, 0.0, max(a, -Dx), min(b, Dx), Dz, z1, col)
-    # hazard band, broken by the door
     for k in range(32):
         x0 = X0 + (X1 - X0) * k / 32
         x1 = X0 + (X1 - X0) * (k + 1) / 32
         if x1 <= -Dx or x0 >= Dx:
             rf(mb, "y", 1, 0.02, x0, x1, 0.0, 0.5, C["yellow"] if k % 2 else C["black"])
-    # the roller door, 12 cm back into a frame that stands out
     for k in range(14):
         z0 = Dz * k / 14
         rf(mb, "y", 1, -0.12, -Dx, Dx, z0, z0 + Dz / 14 - 0.03, C["steel_m"] if k % 2 else "#4A4F57")
@@ -245,13 +233,11 @@ def back_wall(mb):
         x0, x1 = sorted((s * Dx, s * (Dx + 0.4)))
         b2(mb, x0, x1, -0.14, 0.32, 0.0, Dz + 0.4, C["yellow"] if s > 0 else C["orange"], skip=("-z",))
     b2(mb, -Dx, Dx, -0.14, 0.32, Dz, Dz + 0.4, C["steel_d"], skip=("+x", "-x"))
-    # a steel side door and a vent; big painted level mark
     b2(mb, -9.0, -7.7, 0.0, 0.1, 0.0, 2.3, C["red_d"], skip=("-y", "-z"))
     b2(mb, -8.0, -7.86, 0.1, 0.16, 1.05, 1.17, C["steel_l"], skip=("-y",))
     b2(mb, 7.2, 8.8, 0.0, 0.14, 2.6, 3.4, C["steel_d"], skip=("-y",))
     for k in range(5):
         b2(mb, 7.3, 8.7, 0.14, 0.18, 2.68 + k * 0.14, 2.76 + k * 0.14, C["ink"], skip=("-y",))
-    # conduit across the top
     pipe_x = [(X0, X1)]
     for x0, x1 in pipe_x:
         n = 8
@@ -270,15 +256,12 @@ def ceiling(mb):
     for i in range(6):
         for j in (0, 2):
             rf(mb, "z", -1, 0.9, xs[i], xs[i + 1], ys[j], ys[j + 1], R.choice(C["slab"]))
-    # the cross beam
     b2(mb, -11.2, 11.2, -0.4, 0.4, 0.15, 0.9, C["slab_d"], skip=("+x", "-x", "+z"))
-    # the two long ducts over the bays, passing under the beam
     for s in (-1, 1):
         x0, x1 = sorted((s * 6.2, s * 7.4))
         b2(mb, x0, x1, -2.65, 2.65, 0.0, 0.14, C["duct"], skip=("+y", "-y"))
         for y in (-1.8, 1.8):
             b2(mb, x0 + 0.05, x1 - 0.05, y - 0.03, y + 0.03, 0.14, 0.9, C["steel_d"], skip=("+z", "-z"))
-    # the cable tray along the aisle
     b2(mb, -0.3, 0.3, -2.65, 2.65, 0.1, 0.14, C["steel_d"], skip=("+y", "-y"))
 
 
@@ -300,23 +283,17 @@ def column(mb):
     band(2.6, 3.2, lambda i: C["wine"])
     band(3.2, 9.4, lambda i: C["blk"][i % 3])
 
-
-# ---------------------------------------------------------------- the bay
-
 def bay(mb):
     """The dyno plate: 4.6 wide, 7.6 long, top at 0.28, a pit for the rollers (model y = car z - 0.6), rails either side."""
     X, Y0, Y1 = 2.3, -3.8, 3.8
     PX, PY0, PY1 = 1.5, -3.0, 1.8
     T = 0.28
-    # slopes up onto the plate on the long sides
     sl = 0.22
     for s in (-1, 1):
         x0, x1 = s * (X - sl), s * X
         mb.face([(x0, Y0, T), (x1, Y0, 0.0), (x1, Y1, 0.0), (x0, Y1, T)], C["steel_d"], hint=(s * 0.3, 0, 1))
-    # ends: closed down to the floor
     for s, y in ((-1, Y0), (1, Y1)):
         mb.face([(-X, y, 0.0), (X, y, 0.0), (X - sl, y, T), (-X + sl, y, T)], C["steel_dd"], hint=(0, s, 0))
-    # the top: diamond plate cells round the pit
     R = random.Random(3)
     tones = ["#4A4F57", "#4A5560", "#525459", "#595961"]
     xs = [-X + sl, -PX, -0.75, 0.0, 0.75, PX, X - sl]
@@ -326,13 +303,11 @@ def bay(mb):
             inside = xs[i] >= -PX and xs[i + 1] <= PX and ys[j] >= PY0 and ys[j + 1] <= PY1
             if not inside:
                 rf(mb, "z", 1, T, xs[i], xs[i + 1], ys[j], ys[j + 1], R.choice(tones))
-    # the pit: floor and walls
     rf(mb, "z", 1, 0.1, -PX, PX, PY0, PY1, C["ink"])
     rf(mb, "y", 1, PY0, -PX, PX, 0.1, T, C["steel_dd"])
     rf(mb, "y", -1, PY1, -PX, PX, 0.1, T, C["steel_dd"])
     rf(mb, "x", 1, -PX, PY0, PY1, 0.1, T, C["steel_dd"])
     rf(mb, "x", -1, PX, PY0, PY1, 0.1, T, C["steel_dd"])
-    # the guide rails, standing a little proud
     for s in (-1, 1):
         x0, x1 = sorted((s * 1.72, s * 1.86))
         b2(mb, x0, x1, PY0, PY1, T, 0.34, C["steel"], top=C["steel_l"], skip=("-z",))
@@ -340,7 +315,6 @@ def bay(mb):
     for k in range(5):
         x = -1.75 + k * 0.72
         mb.face([(x, 2.0, T + 0.006), (x + 0.3, 2.0, T + 0.006), (x + 0.48, 2.3, T + 0.006), (x + 0.18, 2.3, T + 0.006)], C["yellow"], hint=(0, 0, 1))
-    # the rear: a stop block either side
     for s in (-1, 1):
         x0, x1 = sorted((s * 0.75, s * 1.35))
         b2(mb, x0, x1, -3.5, -3.2, T, 0.34, C["red_d"], skip=("-z",))
@@ -365,7 +339,6 @@ def fan(mb):
     """The cooling fan's stand: a shroud on two legs and a foot; the rotor sits at z = 0.85."""
     W, D, Rr, Rc = 0.8, 0.35, 0.56, 0.85
     n = 16
-    # the shroud ring: outside, inside, front and back annuli
     Ro = 0.66
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
@@ -377,16 +350,13 @@ def fan(mb):
         for y, sgn in ((D, 1), (-D, -1)):
             mb.face([(Rr * c0, y, Rc + Rr * s0), (Rr * c1, y, Rc + Rr * s1), (Ro * c1, y, Rc + Ro * s1), (Ro * c0, y, Rc + Ro * s0)],
                     C["orange"] if i % 4 == 0 else C["steel_m"], hint=(0, sgn, 0))
-    # foot and legs
     b2(mb, -W, W, -0.35, 0.35, 0.0, 0.1, C["steel_dd"], skip=("-z",))
     for s in (-1, 1):
         x0, x1 = sorted((s * 0.3, s * 0.55))
         b2(mb, x0, x1, -0.16, 0.16, 0.1, 0.32, C["steel_m"], skip=("-z", "+z"))
-    # a grille of three bars at the car's side
     for z in (Rc - 0.3, Rc, Rc + 0.3):
         hw = math.sqrt(Rr * Rr - (z - Rc) ** 2) + 0.02
         b2(mb, -hw, hw, -D - 0.03, -D, z - 0.012, z + 0.012, C["steel_l"], skip=("+y",))
-    # the top lifts to Z 1.51
     b2(mb, -0.12, 0.12, -0.08, 0.08, Rc + Ro - 0.02, Rc + Ro + 0.0, C["yellow"], skip=("-z",))
 
 
@@ -411,9 +381,6 @@ def rotor(mb):
     mb.face([(p[0], -H, p[1]) for p in ring], C["steel_d"], hint=(0, -1, 0))
     # the blades' reach defines the box: tip plates at 0.5
     b2(mb, -0.5, -0.48, -0.02, 0.02, -0.03, 0.03, C["steel_l"], skip=())
-
-
-# ---------------------------------------------------------------- neon, posters
 
 def neon_board(mb):
     """The sign's dark board with its brackets and the transformer: board front y = 0.06; tubes go in front of it in code."""
@@ -455,7 +422,6 @@ def poster_base(mb, col):
     W, H = 0.6, 0.85
     rf(mb, "y", 1, 0.0, -W, W, -H, H, col)
     rf(mb, "y", -1, -0.006, -W, W, -H, H, C["slab_d"])  # (thin back, off the wall)
-    # tape at the corners (+12 mm)
     for sx in (-1, 1):
         for sz in (-1, 1):
             x, z = sx * (W - 0.11), sz * (H - 0.11)
@@ -470,7 +436,6 @@ def poster_a(mb):
     """A retro sun over a low car."""
     W, H = 0.6, 0.85
     poster_base(mb, C["plum"])
-    # the sun in bands (+4 mm)
     n = 14
     cx, cz, r = 0.0, 0.12, 0.42
     bands = [(0.0, 0.42, "#FF731A"), (-0.08, 0.0, "#F2268C"), (-0.17, -0.1, "#F2268C"), (-0.28, -0.2, "#D64C6B")]
@@ -487,7 +452,6 @@ def poster_a(mb):
         else:
             a, b = clip_chord(z0), clip_chord(z1)
             poly_y(mb, 0.004, [(cx - a, cz + z0), (cx + a, cz + z0), (cx + b, cz + z1), (cx - b, cz + z1)], col)
-    # the ground grid and the car (+8 mm)
     poly_y(mb, 0.004, [(-W, -H), (W, -H), (W, -0.34), (-W, -0.34)], "#24204F")
     car = [(-0.46, -0.5), (0.46, -0.5), (0.5, -0.36), (0.26, -0.33), (0.1, -0.16), (-0.18, -0.16), (-0.32, -0.33), (-0.5, -0.36)]
     poly_y(mb, 0.008, car, C["ink"])
@@ -527,13 +491,9 @@ def poster_c(mb):
     poly_y(mb, 0.004, [(p[0], p[1]) for p in pts], "#F2F2F7")
     poly_y(mb, 0.008, [(-0.22, -0.05), (0.26, -0.05), (0.26, -0.15), (0.0, -0.58), (-0.14, -0.58), (0.09, -0.16), (-0.22, -0.16)], C["ink"])
 
-
-# ---------------------------------------------------------------- the end wall's kit
-
 def speaker(mb):
     """A bass cabinet with two woofers' mounting rings (the cones are their own parts), a port, steel corners."""
     W, D, Hh = 1.0, 0.45, 2.0
-    # the body: open at the front's rings? one front face, the rings stand 1 cm proud
     b2(mb, -W, W, -D, D, 0.0, Hh, C["cab"], top=C["steel_dd"], skip=("-z",))
     for zc in (0.54, 1.46):
         n = 14
@@ -545,13 +505,11 @@ def speaker(mb):
             mb.face([(ro * math.cos(a0), D, zc + ro * math.sin(a0)), (ro * math.cos(a1), D, zc + ro * math.sin(a1)),
                      (ro * math.cos(a1), D + 0.01, zc + ro * math.sin(a1)), (ro * math.cos(a0), D + 0.01, zc + ro * math.sin(a0))], C["steel_d"],
                     away=(0, D + 0.005, zc))
-    # steel corners, proud of every face they sit on
     for sx in (-1, 1):
         for sz in (0, 1):
             xa, xb = sorted((sx * (W - 0.1), sx * (W + 0.0)))
             z0, z1 = (0.0, 0.1) if sz == 0 else (Hh - 0.1, Hh)
             b2(mb, xa, xb, D, D + 0.012, z0, z1, C["steel"], skip=("-y",))
-    # ports at the sides of the top woofer
     for sx in (-1, 1):
         pts = F.octagon(sx * 0.74, 1.0, 0.1, 10)
         mb.face([(p[0], D + 0.006, p[1]) for p in pts], C["ink"], hint=(0, 1, 0))
@@ -590,7 +548,6 @@ def screen(mb):
             z0 = -iz + 2 * iz * j / nz
             z1 = -iz + 2 * iz * (j + 1) / nz
             rf(mb, "y", 1, D - 0.03, x0, x1, z0, z1, R.choice(C["screen"]))
-    # the frame: four bars with a front at D
     b2(mb, -W, W, -D, D, iz, H, C["steel_d"], skip=("-y",))
     b2(mb, -W, W, -D, D, -H, -iz, C["steel_d"], skip=("-y",))
     b2(mb, -W, -ix, -D, D, -iz, iz, C["steel_d"], skip=("-y", "+z", "-z"))
@@ -665,7 +622,6 @@ def tyres(mb):
             mb.face([(hole[i][0], hole[i][1], z1), (hole[j][0], hole[j][1], z1), (ring0[j][0], ring0[j][1], z1), (ring0[i][0], ring0[i][1], z1)],
                     "#2E2C2A", hint=(0, 0, 1))
     pts = F.octagon(0.0, 0.0, 0.42, 10)
-    # the hole's dark bottom, 12 cm down inside the top tyre
     mb.face([(0.02 + 0.18 * math.cos(2 * math.pi * i / 10), 0.03 + 0.18 * math.sin(2 * math.pi * i / 10), 1.2) for i in range(10)], C["ink"], hint=(0, 0, 1))
 
 
@@ -679,7 +635,6 @@ def vent(mb):
         mb.face([(Ro * c0, 0, Ro * s0), (Ro * c1, 0, Ro * s1), (Ro * c1, D, Ro * s1), (Ro * c0, D, Ro * s0)], C["steel_d"], away=(0, D / 2, 0))
         mb.face([(Ri * c0, D, Ri * s0), (Ri * c1, D, Ri * s1), (Ro * c1, D, Ro * s1), (Ro * c0, D, Ro * s0)], C["steel_m"], hint=(0, 1, 0))
         mb.face([(Ri * c0, 0.04, Ri * s0), (Ri * c1, 0.04, Ri * s1), (Ri * c1, D, Ri * s1), (Ri * c0, D, Ri * s0)], C["steel_dd"], hint=(-c0, 0, -s0))
-    # the dark back
     mb.face([(Ri * math.cos(2 * math.pi * i / n), 0.04, Ri * math.sin(2 * math.pi * i / n)) for i in range(n)], C["ink"], hint=(0, 1, 0))
 
 
@@ -699,8 +654,6 @@ def tarp_car(mb):
             mb.face(P, tones[(s + i) % 4], away=(0, (secs[s][0][1] + secs[s + 1][0][1]) / 2, 0.75))
     mb.face(list(secs[0]), tones[0], hint=(0, -1, 0))
     mb.face(list(secs[-1]), tones[1], hint=(0, 1, 0))
-    # rope ties over it
-    # four jack stands under the sill
     for sx in (-1, 1):
         for y in (-1.3, 1.3):
             x = sx * 0.72

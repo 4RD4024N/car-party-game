@@ -5,17 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Altına Hücum Kasabası (Hırsız Polis, Map_Cops_West): what moves on the map.
-    /// <list type="bullet">
-    /// <item>The <b>mine carts</b> run up and down the rails through the two tunnels, a stop at each end: kinematic bodies
-    /// that shove what they meet (a rail lane along one wall; the rest of the tunnel is free).</item>
-    /// <item>The small life: the water wheel, the windmill, the headframe's sheave, the saloon's doors and sign, the
-    /// sheriff's flag, tumbleweeds, foam down the river, the falls' streaks, lamps and the camp fire.</item>
-    /// </list>
-    /// Everything comes from the server's clock (as <see cref="Rotator"/> does), so every machine sees the same carts at
-    /// the same moment with nothing synced. Set up by PrototypeBuilder.CopsWest.
-    /// </summary>
+    /// <summary>Map_Cops_West movers: mine carts in the tunnels and the small life (wheel, windmill, flag, tumbleweeds, falls); runs on the server clock, nothing synced</summary>
     public class CopsWestRig : MonoBehaviour
     {
         [Serializable]
@@ -70,7 +60,6 @@ namespace CarParty.Modes
         Vector3[] flameScale;
 
 #if UNITY_EDITOR
-        /// <summary>Editor (the map's builder): what it moves.</summary>
         public void Configure(Cart[] carts, float[] cartPhases, Spinner[] spinners, Drift[] drifts, Light[] lamps, Transform[] flames)
         {
             this.carts = carts;
@@ -89,10 +78,7 @@ namespace CarParty.Modes
             return fixedStep ? Time.fixedTimeAsDouble : Time.timeAsDouble;
         }
 
-        // The mode works out a few things from its map's markers once and keeps them (the bots' road graph, the water, which
-        // drop-off is the hideout). This forgets them when this map comes and when it goes, on every machine, so they are
-        // worked out afresh for whichever map is next - by name, as MapLinks reaches the mode's map fields. Harmless once
-        // the mode keeps them per map itself.
+        // the mode caches map markers; forget them as this map comes and goes (reached by name, like MapLinks)
         static void ForgetModeLookups()
         {
             var mode = FindAnyObjectByType<CopsAndRobbersMode>(FindObjectsInactive.Include);
@@ -113,7 +99,7 @@ namespace CarParty.Modes
             {
                 if (!c.cart) continue;
                 c.body = c.cart.GetComponent<Rigidbody>();
-                Fx.SurfaceLibrary.AttachToObject(c.cart.gameObject); // its surfaces go with it
+                Fx.SurfaceLibrary.AttachToObject(c.cart.gameObject);
             }
             foreach (var s in spinners) if (s.part) s.rest = s.part.rotation;
             foreach (var d in drifts)
@@ -140,7 +126,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Where a cart is along its run (0..1): rests at each end, eases off and on between them.
         static float CartAt(double time, float phase)
         {
             float period = 2f * (CartTravel + CartRest);
@@ -177,7 +162,7 @@ namespace CarParty.Modes
                     Vector3 axis = Vector3.Cross(Vector3.up, way.normalized);
                     float turned = share * way.magnitude / d.roll * Mathf.Rad2Deg;
                     d.part.rotation = Quaternion.AngleAxis(turned, axis) * d.rest;
-                    // It grows in and fades out at the ends of its way, not popping back across the map.
+                    // grows in and fades out at the ends of its way, so it never pops back across the map
                     float size = Mathf.Clamp01(Mathf.Min(share, 1f - share) * 25f);
                     d.part.localScale = d.restScale * size;
                 }

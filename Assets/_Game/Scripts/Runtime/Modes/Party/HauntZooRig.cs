@@ -5,15 +5,10 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The life of <see cref="HauntZooArena"/>, on every machine alike and all of it local looks: fish and a shark in the
-    /// aquarium, white birds in the aviary, the sleepers breathing, the blue glow pulsing, the moon. And the lake: where a
-    /// car is simulated, the water holds it back; on every machine it throws ripples. Nothing here is networked or
-    /// needs to be: a car's speed follows from its own machine's simulation.
-    /// </summary>
+    /// <summary>Local-only life of HauntZooArena: fish and shark, aviary birds, breathing sleepers, pulsing glow, moon, and the lake (water drags a simulated car, throws ripples). Nothing is networked.</summary>
     public class HauntZooRig : MonoBehaviour
     {
-        const float WaterDrag = 0.75f;     // of the speed per second, above WaterEasy
+        const float WaterDrag = 0.75f;
         const float WaterEasy = 6f;        // m/s: wading along at this speed costs nothing
         const float RippleEvery = 0.22f;   // s per car
         const int RippleCount = 16;
@@ -70,10 +65,8 @@ namespace CarParty.Modes
 
         public void Setup(Vector3 arenaCenter) => center = arenaCenter;
 
-        /// <summary>Runs once, on the next frame.</summary>
         public void AfterBuild(System.Action action) => afterBuild = action;
 
-        /// <summary>Something made for this arena alone (a mesh, a material): destroyed with it.</summary>
         public void Own(Object thing) => owned.Add(thing);
 
         public void AddSwimmer(Transform transform, Vector3 middle, float reach, float speed, float phase, float wobble) =>
@@ -82,11 +75,9 @@ namespace CarParty.Modes
         public void AddFlyer(Transform transform, Vector3 middle, float radius, float speed, float phase) =>
             flyers.Add(new Flyer { transform = transform, middle = middle, radius = radius, speed = speed, phase = phase, wing = transform.localScale.z });
 
-        /// <summary>Breathing: its height swells a little, from its own base.</summary>
         public void AddSleeper(Transform transform, float depth, float phase) =>
             sleepers.Add((transform, depth, phase, transform.localScale, transform.position));
 
-        /// <summary>A slow sway to and fro about the vertical.</summary>
         public void AddSway(Transform transform, float degrees, float phase) =>
             swayers.Add((transform, degrees, phase, transform.rotation));
 
@@ -95,10 +86,7 @@ namespace CarParty.Modes
         public void AddPulsing(Material material, Color color, float brightness, float alpha) =>
             pulses.Add(new Pulse { material = material, color = color, brightness = brightness, alpha = alpha });
 
-        /// <summary>
-        /// The moon: a directional light, and a disc that hangs in the fog. The mode's night turns off every directional
-        /// light it finds as it falls, so this one takes its level again each frame (see <see cref="LateUpdate"/>).
-        /// </summary>
+        /// <summary>Moon: a directional light plus a disc hung in the fog. The mode's night turns off every directional light, so this one retakes its level each frame (see LateUpdate).</summary>
         public void AddMoon(Vector3 direction, Color color, float intensity)
         {
             toMoon = direction.normalized;
@@ -143,7 +131,7 @@ namespace CarParty.Modes
                 Vector3 at = s.middle + new Vector3(Mathf.Sin(a) * s.reach, Mathf.Sin(a * 2.7f) * s.wobble * 0.5f, Mathf.Cos(a * 1.9f) * s.wobble);
                 Vector3 velocity = new(Mathf.Cos(a), Mathf.Cos(a * 2.7f) * s.wobble * 0.05f, -Mathf.Sin(a * 1.9f) * s.wobble * 0.1f);
                 s.transform.position = at;
-                // The models swim along their +X.
+                // models swim along +X
                 s.transform.rotation = Quaternion.LookRotation(velocity.normalized) * Quaternion.Euler(0f, -90f, 0f);
             }
 
@@ -155,7 +143,7 @@ namespace CarParty.Modes
                 Vector3 velocity = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * Mathf.Sign(f.speed);
                 f.transform.position = at;
                 f.transform.rotation = Quaternion.LookRotation(velocity) * Quaternion.Euler(0f, -90f, 0f);
-                // Flapping: the wings' span (the model's Z here) comes and goes.
+                // wing span (model Z) comes and goes
                 Vector3 scale = f.transform.localScale;
                 scale.z = f.wing * Mathf.Lerp(0.55f, 1f, 0.5f + 0.5f * Mathf.Sin(t * 9f + f.phase));
                 f.transform.localScale = scale;
@@ -189,7 +177,6 @@ namespace CarParty.Modes
             if (moonDisc && camera) moonDisc.position = camera.transform.position + toMoon * MoonDistance;
         }
 
-        // ================= The lake =================
 
         static bool InWater(Vector3 local)
         {

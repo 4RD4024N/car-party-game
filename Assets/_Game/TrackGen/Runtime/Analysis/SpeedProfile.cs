@@ -4,18 +4,8 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// A quasi-steady-state lap estimate: how fast a car could take each point, given grip, acceleration and braking.
-    /// Not a simulation of the game's car; a measure of the track, for placing things (braking boards, run-off depth) and
-    /// for the bots' target speeds.
-    /// <list type="number">
-    /// <item>Grip limit per sample: on a bend of radius R banked by θ (towards the inside),
-    /// v² = g·R·(μ + tan θ) / (1 − μ·tan θ); capped at top speed.</item>
-    /// <item>Forward pass: no faster than accelerating from the previous sample allows, v² ≤ v₀² + 2·a·ds, with a fading
-    /// towards top speed (a · (1 − (v / v_top)²), so the car does not reach top speed in an instant).</item>
-    /// <item>Backward pass: no faster than braking to the next sample allows, v² ≤ v₁² + 2·b·ds.</item>
-    /// </list>
-    /// On a closed lap both passes start at the slowest point (where the grip limit is the answer whatever came before),
-    /// so one lap of each settles it.
+    /// Quasi-steady-state lap estimate of how fast each point can be taken; a measure of the track, not of the game's car.
+    /// Grip limit v² = g·R·(μ + tan θ) / (1 − μ·tan θ), then a forward (acceleration) and a backward (braking) pass.
     /// </summary>
     public static class SpeedProfile
     {
@@ -33,7 +23,7 @@ namespace CarParty.TrackGen
                     limit[i] = settings.topSpeed;
                     continue;
                 }
-                // Positive bank lowers the right edge, which helps a right-hand bend (k > 0) and hurts a left one.
+                // positive bank lowers the right edge: helps right bends (k > 0), hurts left ones
                 float helpful = line.samples[i].bank * Mathf.Sign(k) * Mathf.Deg2Rad;
                 float tan = Mathf.Tan(helpful);
                 float mu = settings.grip;
@@ -52,12 +42,12 @@ namespace CarParty.TrackGen
             int n = line.Count;
             var v = (float[])limit.Clone();
 
+            // closed laps start at the slowest point, where the grip limit holds whatever came before
             int start = 0;
             if (line.closed)
                 for (int i = 1; i < n; i++)
                     if (limit[i] < limit[start]) start = i;
 
-            // Forward: acceleration.
             int steps = line.closed ? n : n - 1;
             for (int s = 0; s < steps; s++)
             {
@@ -68,7 +58,6 @@ namespace CarParty.TrackGen
             }
             forwardOnly = (float[])v.Clone();
 
-            // Backward: braking.
             for (int s = 0; s < steps; s++)
             {
                 int j = line.closed ? ((start - s) % n + n) % n : n - 1 - s;
@@ -78,7 +67,6 @@ namespace CarParty.TrackGen
             return v;
         }
 
-        /// <summary>Seconds for a lap (or the whole line) at the given speeds.</summary>
         public static float LapTime(TrackLine line, float[] speed)
         {
             int n = line.Count;
@@ -93,10 +81,7 @@ namespace CarParty.TrackGen
             return t;
         }
 
-        /// <summary>
-        /// Stretches where braking held the speed below what acceleration alone would reach, each tied to the corner whose
-        /// entry it ends nearest to.
-        /// </summary>
+        /// <summary>Stretches where braking held speed below the acceleration-only limit, each tied to its nearest corner.</summary>
         public static List<BrakeZone> BrakeZones(TrackLine line, float[] speed, float[] forwardOnly, List<CornerInfo> corners,
             TrackAnalysisSettings settings)
         {
@@ -104,7 +89,7 @@ namespace CarParty.TrackGen
             int n = line.Count;
             if (n < 2) return zones;
 
-            // Scan from a sample that is not braking, so a zone is never cut by the seam.
+            // start on a non-braking sample so the seam never cuts a zone
             int origin = 0;
             if (line.closed)
                 for (int i = 0; i < n; i++)
@@ -123,7 +108,7 @@ namespace CarParty.TrackGen
                 else if (!braking && zoneStart >= 0)
                 {
                     int end = line.Wrap(i - 1);
-                    // The zone's last braking step runs to the sample after it, where the speed bottoms out.
+                    // last braking step runs to the next sample, where speed bottoms out
                     int bottom = line.closed ? (end + 1) % n : Mathf.Min(end + 1, n - 1);
                     float drop = speed[zoneStart] - speed[bottom];
                     if (drop >= settings.minBrakeDrop)
@@ -143,7 +128,6 @@ namespace CarParty.TrackGen
             zones.Sort((a, b) => line.samples[a.from].distance.CompareTo(line.samples[b.from].distance));
             return zones;
 
-            // Braking: the next sample is slower and slower than acceleration alone would make it.
             bool Braking(int i)
             {
                 if (!line.closed && i >= n - 1) return false;
@@ -158,7 +142,6 @@ namespace CarParty.TrackGen
             float bestDistance = float.MaxValue;
             for (int c = 0; c < corners.Count; c++)
             {
-                // The braking ends at or just after the corner's entry, before its exit.
                 float toApex = line.Forward(sample, corners[c].apex);
                 float fromEntry = line.Forward(corners[c].entry, sample);
                 float d = Mathf.Min(toApex, fromEntry);

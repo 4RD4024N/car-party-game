@@ -4,38 +4,30 @@ using System.Collections.Generic;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Banliyö's plan, in plain numbers (x, z in metres from the map's middle; no Unity in here, so it can be checked on its
-    /// own): one big wavy loop road, an S-shaped street across it past the school and the police station, a crescent on the
-    /// south side, and twelve cul-de-sacs. A cul-de-sac is a walled stem with a one-way ring at its end (anticlockwise seen
-    /// from above: right-hand traffic keeps the island on its left), so a car that drives in comes out again and nothing stalls.
-    /// <para>
-    /// The street traffic (<see cref="TrafficSim"/>) only knows straight lanes between nodes, and slows hard at any turn of
-    /// 10 degrees or more. So a curve is many short lanes bending under 9 degrees each, through nodes of their own (one chain
-    /// each way). Where two chains meet at a real crossing the arriving lane's <see cref="Lane.from"/> is set to the first
-    /// node of the same road's chain the other way: that is what the sim and the bots read as "straight back", and leave out.
-    /// </para>
+    /// Banliyo's plan in plain numbers (metres from the map's middle, no Unity): a wavy loop road, an S-shaped street across it, a crescent, twelve cul-de-sacs.
+    /// A cul-de-sac is a walled stem with an anticlockwise one-way ring, so a car that drives in comes out again. A curve is many short lanes bending under 9 degrees, since the sim slows hard at 10 or more.
     /// </summary>
     public sealed class TrafficSubLayout
     {
         public const float RoadHalf = 6f, LaneOffset = 3f, KerbWidth = 0.3f, PaveWidth = 2.4f;
-        /// <summary>From a road's middle to its pavement's far edge.</summary>
+        /// <summary>From a road's middle to its pavement's far edge</summary>
         public const float Corridor = RoadHalf + KerbWidth + PaveWidth;
         public const float StopBack = 9.5f;
-        /// <summary>A cul-de-sac: island, lane and outer radius of its ring.</summary>
+        /// <summary>A cul-de-sac: island, lane and outer radius of its ring</summary>
         public const float RingIsland = 8f, RingLane = 14f, RingOuter = 20f;
         public const float RingCorridor = RingOuter + KerbWidth + PaveWidth;
-        /// <summary>Half the square that is played on: the wall's inner face is just outside.</summary>
+        /// <summary>Half the square that is played on; the wall's inner face is just outside</summary>
         public const float Playable = 221.5f;
         const float MaxLane = 26f, MinLane = 5.6f, MaxBend = 8.5f, MaxLead = 4.2f, Dense = 0.5f;
         const int RingSegments = 7;
         const float RingEntryTrim = 3f, RingTrim = 2f;
-        /// <summary>A cul-de-sac's house, from the ring's middle.</summary>
+        /// <summary>A cul-de-sac's house, from the ring's middle</summary>
         const float RingLotRadius = 34.7f;
         const float StemFence = 10f;
 
         // House A, B, C: width, depth, height (the models' size).
         public static readonly (float w, float d, float h)[] Houses = { (15.2f, 10.8f, 6f), (13f, 10.8f, 9.1f), (16f, 11f, 7.3f) };
-        /// <summary>Where each house's garage is, along its own right (driveway's middle).</summary>
+        /// <summary>Where each house's garage is, along its own right (driveway's middle)</summary>
         static readonly float[] Garage = { 4.3f, -3.6f, 5.1f };
         public const float YardWidth = 17f, YardDepth = 8f;
 
@@ -48,7 +40,6 @@ namespace CarParty.Modes
             public static V operator *(V a, float k) => new(a.x * k, a.z * k);
             public float Length => (float)Math.Sqrt(x * x + z * z);
             public V Unit { get { float l = Length; return l > 1e-6f ? new V(x / l, z / l) : new V(0f, 1f); } }
-            /// <summary>The right of this heading (seen from above, x to the right and z up).</summary>
             public V Right => new(z, -x);
             public float Yaw => (float)(Math.Atan2(x, z) * 180.0 / Math.PI);
             public static float Dot(V a, V b) => a.x * b.x + a.z * b.z;
@@ -80,7 +71,7 @@ namespace CarParty.Modes
             public V[] c;
             public V[] n; // the right of the way it runs
             public bool branch, stem;
-            /// <summary>Metres from each end that the asphalt, the kerb and the pavement leave free.</summary>
+            /// <summary>Metres from each end that the asphalt, the kerb and the pavement leave free</summary>
             public float asphalt0, asphalt1, kerb0, kerb1, pave0, pave1;
             public float Length => (c.Length - 1) * Dense;
             public static float Step => Dense;
@@ -124,11 +115,9 @@ namespace CarParty.Modes
         public readonly List<(V at, V dir)> HiderSpawns = new();
         public readonly List<(V at, V dir)> HunterSpawns = new();
 
-        // The places that are not houses and gardens.
         public static readonly Rect SchoolGround = new(-48f, 48f, 26.7f, 120f);
         public static readonly Rect StationGround = new(-26f, 26f, -32f, 9.3f);
         public static readonly Rect ParkGround = new(-27f, 27f, -118f, -74f);
-        /// <summary>The school's asphalt drop-off, off the street's north side.</summary>
         public static readonly Rect DropOff = new(-20f, 20f, 24f, 36f);
         public const float ConnectorZ = 18f;
 
@@ -146,8 +135,6 @@ namespace CarParty.Modes
             Street();
             Spawns();
         }
-
-        // ================= The roads =================
 
         struct W
         {
@@ -169,8 +156,7 @@ namespace CarParty.Modes
         void MakeRoads()
         {
             const float s = 10f; // every road leaves a crossing dead straight
-            // The loop's crossings, anticlockwise from the south-west corner: place, the way the loop runs through it, and
-            // what branches off (null: nothing). A branch's ring is given by its middle and the way the stem comes into it.
+            // loop crossings anticlockwise from the south-west: place, the way the loop runs through, what branches off (null: nothing)
             var loop = new (V at, V t)[]
             {
                 (new V(-97.5f, -113.4f), new V(0.773f, -0.634f).Unit), (new V(-38f, -132f), D(1f, 0f)), (new V(0f, -132f), D(1f, 0f)), (new V(38f, -132f), D(1f, 0f)),
@@ -196,7 +182,7 @@ namespace CarParty.Modes
                 Chains(road, node[i], node[j], null);
             }
 
-            // The street across the middle: straight past the school (one lane each way there, for the drop-off's loop).
+            // straight past the school, one lane each way there for the drop-off loop
             {
                 var e = D(1f, 0f);
                 var points = new List<W>
@@ -211,7 +197,6 @@ namespace CarParty.Modes
                 Chains(road, node[12], node[6], new[] { new V(-19f, ConnectorZ), new V(19f, ConnectorZ) });
             }
 
-            // The crescent over the south side, round the little park.
             {
                 var n = D(0f, 1f);
                 var points = new List<W>
@@ -225,7 +210,6 @@ namespace CarParty.Modes
                 Chains(road, node[1], node[3], null);
             }
 
-            // The twelve cul-de-sacs: from a crossing of the loop, an arm, sometimes a curve in it, into its ring.
             V E = D(1f, 0f), W_ = D(-1f, 0f), N = D(0f, 1f), S = D(0f, -1f);
             CulDeSac(node[0], loop[0].at, new V(-0.634f, -0.773f).Unit, new V(-172f, -172f), D(-1f, -0.8f));
             CulDeSac(node[2], loop[2].at, S, new V(0f, -180f), S);
@@ -255,7 +239,7 @@ namespace CarParty.Modes
             points.Add(new W(ring - u * along, u));
             var road = MakeRoad(points, true);
             road.stem = true;
-            // The asphalt reaches the ring's edge, the kerb and the pavement run into the ring's.
+            // asphalt reaches the ring's edge, kerb and pavement run into the ring's
             float asphaltEnd = (float)Math.Sqrt(RingOuter * RingOuter - RoadHalf * RoadHalf);
             road.asphalt1 = asphaltEnd - along;
             road.kerb1 = 19.5f - along;
@@ -287,7 +271,6 @@ namespace CarParty.Modes
             NavPoints.Add(points2[RingSegments]);
             Chains(road, junction, nodes[0], null, nodes[RingSegments]);
 
-            // The stem's walls: a fence each side, all along, from just past the crossing to where the ring's houses start.
             float wall = road.Length + along - 33f; // 33 m before the ring's middle
             for (int side = -1; side <= 1; side += 2)
             {
@@ -314,7 +297,7 @@ namespace CarParty.Modes
             return lane;
         }
 
-        // Dense points along the way-points (each span a cubic with the given or the neighbours' direction).
+        // dense points along the way-points, each span a cubic
         Road MakeRoad(List<W> ways, bool branch)
         {
             var raw = new List<V>();
@@ -349,7 +332,6 @@ namespace CarParty.Modes
                 }
                 over += d;
             }
-            // The last point exactly on the end.
             if ((c[c.Count - 1] - raw[raw.Count - 1]).Length > Dense * 0.5f) c.Add(raw[raw.Count - 1]);
             else c[c.Count - 1] = raw[raw.Count - 1];
 
@@ -368,10 +350,7 @@ namespace CarParty.Modes
             return road;
         }
 
-        /// <summary>
-        /// The two chains of lanes along a road, from crossing <paramref name="a"/> to crossing <paramref name="b"/>
-        /// (<paramref name="ringOut"/>: the road ends in a ring, <paramref name="b"/> its first node and this its last).
-        /// </summary>
+        /// <summary>The two lane chains of a road from crossing a to b (ringOut: the road ends in a ring, b its first node and this its last)</summary>
         void Chains(Road road, int a, int b, V[] pins, int ringOut = -1)
         {
             int n = road.c.Length;
@@ -384,7 +363,7 @@ namespace CarParty.Modes
 
             var there = LaneChain(forward, a, b);
             var back = LaneChain(backward, ring ? ringOut : b, a);
-            // "Straight back" at each crossing: see the class's note.
+            // "straight back" at each crossing: from is the first node of the other way's chain, which the sim and bots leave out
             if (!ring) there[there.Count - 1].from = back[0].to;
             back[back.Count - 1].from = there[0].to;
         }
@@ -402,7 +381,7 @@ namespace CarParty.Modes
             return result;
         }
 
-        // The points of one way's chain, right of the middle: as long as a lane may be, bending under MaxBend from the last.
+        // points of one way's chain, right of the middle: as long as a lane may be, bending under MaxBend from the last
         static List<V> Select(Road road, bool reversed, int from, int to, V[] pins)
         {
             int n = road.c.Length;
@@ -444,7 +423,7 @@ namespace CarParty.Modes
                         float length = (o[j] - o[at]).Length;
                         if (length > MaxLane) break;
                         V chord = o[j] - o[at];
-                        // Not past a bend's start: the next lane has to go on from here under the limit too.
+                        // not past a bend's start: the next lane must go on from here under the limit too
                         if (V.Angle(previous, chord) > MaxBend || V.Angle(chord, o[Math.Min(n - 1, j + 2)] - o[j]) > MaxLead) break;
                         next = j;
                     }
@@ -459,7 +438,7 @@ namespace CarParty.Modes
             return result;
         }
 
-        // The school's drop-off: cars going west along the street may pull in, stop by the door and pull out.
+        // school drop-off: cars going west may pull in, stop by the door and pull out
         void SchoolDetour()
         {
             foreach (var lane in Lanes)
@@ -476,8 +455,6 @@ namespace CarParty.Modes
             NavPoints.Add(new V(0f, 4f));
             NavPoints.Add(new V(0f, -4f));
         }
-
-        // ================= Houses =================
 
         bool RoadFree(V p, float clearance)
         {
@@ -559,7 +536,7 @@ namespace CarParty.Modes
         {
             var (w, d, h) = Houses[variant];
             var lot = new Lot { at = at, facing = f, variant = variant, w = w, d = d, h = h, lawn = random.Next(3) };
-            // The drive from the garage door out to the pavement (a metre under the pavement's edge, which lies above it).
+            // drive from the garage door to the pavement, a metre under the pavement's edge which lies above it
             V r = f.Right;
             float length = groundToRoad + 1f;
             lot.driveLength = length;
@@ -572,7 +549,7 @@ namespace CarParty.Modes
             return lot;
         }
 
-        // Six houses round each ring, their fronts to it, with fences between them: nothing leaves but by the stem.
+        // six houses round each ring, fronts to it, fences between: nothing leaves but by the stem
         void RingLots(int index)
         {
             var (ring, u) = Rings[index];
@@ -585,25 +562,23 @@ namespace CarParty.Modes
                 int variant = (index * 2 + k) % 3;
                 V at = ring + d * RingLotRadius;
                 V f = d * -1f;
-                // Where the neighbouring road leaves no room for this one, the fence runs on across its plot instead.
+                // where the neighbouring road leaves no room, the fence runs on across the plot
                 bool room = true;
                 foreach (var p in Perimeter(at, f, Houses[variant].w, Houses[variant].d, 0f))
                     if (!RoadFree(p, 0.4f) || Math.Abs(p.x) > Playable - 0.1f || Math.Abs(p.z) > Playable - 0.1f) { room = false; break; }
                 if (room) MakeLot(at, f, variant, RingLotRadius - Houses[variant].d * 0.5f - RingCorridor);
-                // Its two side middles, the lower-angle one first (facing inwards, angle grows towards the house's left).
+                // two side middles, the lower-angle one first (facing inwards, angle grows towards the house's left)
                 V r = f.Right;
                 float hw = Houses[variant].w * 0.5f;
                 edges[k] = V.Dot(d.Turned(90f), r) > 0f ? (at - r * hw, at + r * hw) : (at + r * hw, at - r * hw);
                 if (!room) Fences.Add(edges[k]);
             }
-            // Between neighbours (the first of a pair is the house at the lower angle: its higher-angle side).
             for (int k = 0; k + 1 < angles.Length; k++)
             {
-                if (k == 2) continue; // the stem's mouth
+                if (k == 2) continue;
                 Fences.Add((edges[k].outer, edges[k + 1].inner));
             }
             Fences.Add((edges[5].outer, edges[0].inner));
-            // The stem's fences run up to the two houses beside it.
             V right = u.Right;
             V stemA = ring - u * 33f + right * -StemFence, stemB = ring - u * 33f + right * StemFence;
             V a = edges[2].outer, b = edges[3].inner;
@@ -612,14 +587,13 @@ namespace CarParty.Modes
             Fences.Add((b, straight ? stemB : stemA));
         }
 
-        // Along the loop, the street and the crescent: a house wherever one fits, on either side.
         void RoadLots()
         {
             const float front = 8f, step = 19f;
             int count = 0;
             foreach (var road in Roads)
             {
-                if (road.stem) continue; // walled
+                if (road.stem) continue;
                 for (int side = -1; side <= 1; side += 2)
                     for (float a = 12f; a < road.Length - 12f; a += step)
                     {
@@ -643,11 +617,8 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Trees, lamps, signs =================
-
         void Scatter()
         {
-            // One in the front garden of most houses, on the side away from the drive; sprinklers on the rest.
             int everySprinkler = 0;
             foreach (var lot in Lots)
             {
@@ -658,7 +629,6 @@ namespace CarParty.Modes
                 if (everySprinkler++ % 4 == 0) Sprinklers.Add(lawn);
                 else if (random.NextDouble() < 0.6) Trees.Add((lawn, 6.5f + (float)random.NextDouble() * 3f));
             }
-            // Loose trees on whatever open ground is left.
             for (float x = -214f; x <= 214f; x += 15f)
                 for (float z = -214f; z <= 214f; z += 15f)
                 {
@@ -677,7 +647,6 @@ namespace CarParty.Modes
 
         void Street()
         {
-            // Lamps down one side of the through roads at a time, on the pavement's far half.
             foreach (var road in Roads)
             {
                 if (road.stem) continue;
@@ -689,7 +658,6 @@ namespace CarParty.Modes
                     Lamps.Add((road.c[i] + n * (Corridor - 0.5f), n * -1f));
                 }
             }
-            // A stop sign and a bar where each branch meets the loop.
             foreach (var lane in Lanes)
             {
                 if (lane.ring || lane.origin == lane.to) continue;
@@ -699,7 +667,6 @@ namespace CarParty.Modes
                 StopBars.Add((lane.end + dir * 0.8f - dir.Right * (LaneOffset - RoadHalf * 0.5f), dir));
                 StopSigns.Add((lane.end + dir.Right * (RoadHalf - LaneOffset + KerbWidth + 0.9f), dir));
             }
-            // A branch's mouth, for the widening of its corners.
             foreach (var road in Roads)
             {
                 if (!road.branch) continue;
@@ -708,7 +675,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Is this lane coming down a branch into a loop crossing (not along the loop itself)?
         bool IsBranchArrival(Lane lane, V dir)
         {
             var (_, along) = Junctions[lane.to];
@@ -717,10 +683,9 @@ namespace CarParty.Modes
 
         void Spawns()
         {
-            // The police in the station's yard, nose to the street.
             for (int k = 0; k < 6; k++) HunterSpawns.Add((new V(-12.5f + k * 5f, -2f), new V(0f, 1f)));
 
-            // The hiders in the traffic, as far apart and from the station as the streets allow (never in a ring).
+            // hiders in the traffic, far apart and from the station, never in a ring
             var taken2 = new List<V> { new(0f, -21f) };
             var candidates = new List<(V at, V dir)>();
             foreach (var lane in Lanes)

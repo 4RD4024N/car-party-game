@@ -23,11 +23,11 @@ namespace CarParty.Cars
 
     public sealed class DriftHandlingV2
     {
-        // The source prefab's assist curve has flat tangents at each key.
+        // flat tangents at each key, as in the source prefab
         static readonly AnimationCurve Assist = new(
             new Keyframe(0f, 0f), new Keyframe(15f, 0.3f), new Keyframe(30f, 0.8f),
             new Keyframe(45f, 1f), new Keyframe(90f, 1f));
-        // RoadGeneration scene's saved steering curve (not just the script defaults).
+        // RoadGeneration scene's saved curve, not the script defaults
         static readonly AnimationCurve SpeedSteer = new(
             new Keyframe(-0.054347992f, 1.0006676f, -0.0032175581f, -0.0032175581f),
             new Keyframe(100f, 0.4f, -0.0067316685f, -0.0067316685f));
@@ -46,7 +46,7 @@ namespace CarParty.Cars
             bool handbrake, bool supported, float dt)
         {
             float speed = new Vector2(localVelocity.x, localVelocity.z).magnitude;
-            // Project onto the car's road plane; jumping and reversing must not trigger opposite lock.
+            // road-plane projection: jumping and reversing must not trigger opposite lock
             bool forward = supported && localVelocity.z > 0.5f;
             SlipAngle = forward && speed > 1f
                 ? Mathf.Atan2(localVelocity.x, localVelocity.z) * Mathf.Rad2Deg : 0f;

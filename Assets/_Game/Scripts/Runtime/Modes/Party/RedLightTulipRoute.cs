@@ -2,13 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The road of the red light's <b>Lale Bahçeleri</b>, in the mode's coordinates: (x, z) from its centre, s in metres
-    /// along the road (0 the start line, 360 the finish; a straight run-up before it and a run-out after it). An S over a
-    /// straight canal (x = 0, 10 m wide): up the west bank, over bridge 1, up the east bank, back over bridge 2, up the
-    /// west bank to the mill. Every leg stands well clear of the others, so the nearest point of the road is always the
-    /// right one and a position alone says how far along a car is.
-    /// </summary>
+    /// <summary>S-shaped road over a canal (x = 0, 10 m wide) with two bridges; s in metres, 0 start line, 360 finish, straight run-up and run-out</summary>
     public static class RedLightTulipRoute
     {
         public const float Finish = 360f, RunUp = 34f, RunOut = 30f;
@@ -16,9 +10,7 @@ namespace CarParty.Modes
         public const float CanalHalf = 5f;
         const float Radius = 24f, Crossing = 32f;
 
-        /// <summary>The bridges' z (both span the canal along x, their middle at x = 0).</summary>
         public static readonly float[] BridgeZ = { -31f, 42f };
-        /// <summary>The bridges' middles along the road.</summary>
         public static readonly float[] BridgeS = new float[2];
 
         struct Piece
@@ -36,7 +28,6 @@ namespace CarParty.Modes
         static Piece[] Make()
         {
             float arc = Mathf.PI * 0.5f * Radius;
-            // Line, right, crossing, left, line, left, crossing, right, line: 65 + 25 + 55.2 m of straight road.
             float[] lengths = { RunUp + 65f, arc, Crossing, arc, 25f, arc, Crossing, arc, 0f };
             float[] turns = { 0f, 1f, 0f, -1f, 0f, -1f, 0f, 1f, 0f };
             float sum = -RunUp;
@@ -87,7 +78,6 @@ namespace CarParty.Modes
             position = p.Centre - RightOf(yaw) * (p.Turn * Radius);
         }
 
-        /// <summary>The road's middle at s (beyond its ends, straight on).</summary>
         public static Vector2 Position(float s)
         {
             var p = Pieces[PieceAt(s)];
@@ -95,7 +85,6 @@ namespace CarParty.Modes
             return position;
         }
 
-        /// <summary>The road's direction at s, radians clockwise from +z.</summary>
         public static float YawRadians(float s)
         {
             var p = Pieces[PieceAt(s)];
@@ -107,10 +96,8 @@ namespace CarParty.Modes
         public static Vector2 Forward(float s) => Heading(YawRadians(s));
         public static Vector2 Right(float s) => RightOf(YawRadians(s));
 
-        /// <summary>A point of the road: <paramref name="lateral"/> metres to the right of the middle at s.</summary>
         public static Vector2 Point(float s, float lateral) => Position(s) + Right(s) * lateral;
 
-        /// <summary>How far along the road a point is, and how far to the right of its middle.</summary>
         public static void Locate(Vector2 point, out float s, out float lateral)
         {
             float best = float.MaxValue;
@@ -143,7 +130,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The road's half width at s: 11 m, closing in over 9 m to the single lane of each bridge.</summary>
+        /// <summary>Half width at s: 11 m, closing to a single lane over 9 m at each bridge</summary>
         public static float HalfWidth(float s)
         {
             float d = FunnelReach;
@@ -151,7 +138,6 @@ namespace CarParty.Modes
             return d <= BridgeReach ? BridgeHalf : Mathf.Lerp(BridgeHalf, RoadHalf, (d - BridgeReach) / (FunnelReach - BridgeReach));
         }
 
-        /// <summary>On a bridge's deck (no road surface or fence of its own there).</summary>
         public static bool OnBridge(float s)
         {
             foreach (float b in BridgeS)
@@ -159,7 +145,6 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>Metres to the next bend or bridge funnel ahead (0: in one).</summary>
         public static float ToSlowZone(float s)
         {
             float best = float.MaxValue;
@@ -172,10 +157,7 @@ namespace CarParty.Modes
 
         static float Ahead(float s, float from, float to) => s < from ? from - s : s <= to ? 0f : float.MaxValue;
 
-        /// <summary>
-        /// The pieces of the side line of a fence: the s of each joint, closely on a bend's inside... and the side of the
-        /// bend it is on: +1 the bend turns right, -1 left, 0 a straight.
-        /// </summary>
+        /// <summary>Fence side-line joints: s of each, and the bend side (+1 right, -1 left, 0 straight)</summary>
         public static int PieceCount => Pieces.Length;
 
         public static void PieceSpan(int index, out float from, out float to, out float turn)

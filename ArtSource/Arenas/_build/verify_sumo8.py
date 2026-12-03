@@ -92,16 +92,13 @@ def check(m, objs, ox, road_t, bedges):
     R["count_ok"] = sorted(sp) == list(range(1, 9))
     idx = sorted(sp)
     FP = {i: footprint(sp[i]) for i in idx}
-    # pairwise
     pairs = {}
     for a in idx:
         for b in idx:
             if b > a: pairs["%d-%d" % (a, b)] = poly_poly(FP[a][0], FP[b][0])
     R["pair_min"] = round(min(pairs.values()), 3)
     R["pair_min_which"] = min(pairs, key=pairs.get)
-    # edges (base-layer boundary, world coords)
     segs = [((a[0], a[1]), (b[0], b[1])) for a, b in bedges]
-    # obstacles
     obst = []
     for o in objs:
         if o.type != "MESH": continue
@@ -146,7 +143,6 @@ def check(m, objs, ox, road_t, bedges):
     R["edge_min"] = min(v["edge"] for v in per.values())
     ov = [v["obst"] for v in per.values() if v["obst"] is not None]
     R["obst_min"] = min(ov) if ov else None
-    # order: angles / symmetry
     loc = {i: (FP[i][1][0] - ox, FP[i][1][1]) for i in idx}
     def cen(ids):
         return math.hypot(sum(loc[i][0] for i in ids) / len(ids), sum(loc[i][1] for i in ids) / len(ids))
@@ -174,7 +170,6 @@ def check(m, objs, ox, road_t, bedges):
             if _inside(n0, Q) or dd == 0.0: hits.append([o_i, i_i])
         R["nose_line_hits"] = hits
     R["all_spawns_ok"] = all(v["ok"] for v in per.values()) and R["pair_min"] >= LIM["pair"] and R["count_ok"] and R["order_ok"] and not R.get("nose_line_hits")
-    # hill
     hills = [o for o in objs if o.name.startswith("MK_HILL")]
     R["hill"] = [{"name": o.name, "scale": [round(s, 4) for s in o.scale], "world_scale_x": round(o.matrix_world.to_scale().x, 4), "rot": [round(r, 4) for r in o.rotation_euler]} for o in hills]
     if m.get("hill_r") is not None:

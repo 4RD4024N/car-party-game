@@ -13,29 +13,11 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// SAVAŞ YARIŞI "Gelecek Şehri" (docs/MapPlan.md 3.5 #4): Map_Combat_Future, a white and teal future city on a bright day,
-    /// from the whole-scene model of ArtSource/Maps/_build/CombatFuture.py (Art/Arenas/CombatFuture.fbx) and its centre line
-    /// (ArtSource/Tracks/CombatFuture.path.json).
-    /// <list type="bullet">
-    /// <item>The track: a figure-8 of about 5.4 km (v2, longer and curvier): start straight, S-bends between the south
-    /// towers, the climb over the crossing, the elevated ring round the park, the descent under the crossing, downtown with
-    /// its chicane and hairpin, sweepers back west, the split (glass tube or garden road), the far west sweeper. Gates
-    /// stand 100 m either side of each pass of the crossing, so each leg holds one pass, and about 240 m apart elsewhere
-    /// (none between the fork and the rejoin).</item>
-    /// <item>The scene carries its own <see cref="RaceTrackSet"/> of one track, handed to the Playground's
-    /// <see cref="CombatRaceMode"/> by <see cref="MapLinks"/> (its "tracks" field), as the race's own track scenes do; no change
-    /// in the mode. Gates, grid and fall height come from the model's MK_ markers.</item>
-    /// <item>The route (the bots, and so the pickup rows, which follow it) takes the garden road: nothing ever lays a box in
-    /// the glass tube. No gate stands between the fork and the rejoin, so both ways count.</item>
-    /// <item>The tube (ROAD_CombatFutureTube_, COL_CombatFutureTubeGlass_) is a <see cref="StuntSurface"/>: a car at speed rides
-    /// its wall. The glass is a see-through mesh over the invisible collider; the other invisible walls (over the rails) are on
-    /// Ignore Raycast, so shots pass them, with <see cref="CameraPassThrough"/>.</item>
-    /// <item>Nothing but the road, rails and tube has a collider: the race's own check (MK_FALL_Y, 10 m under the lowest road)
-    /// puts back anything that got out, with a KillVolume trigger 30 m down.</item>
-    /// <item><see cref="CombatFutureRig"/> moves the maglev, the hoops, the halo and the air taxis, and gives the tube's pull.</item>
-    /// </list>
-    /// </summary>
+    /// <summary>Map_Combat_Future, built from ArtSource/Maps/_build/CombatFuture.py (Art/Arenas/CombatFuture.fbx) and ArtSource/Tracks/CombatFuture.path.json</summary>
+    // own RaceTrackSet of one track, handed to CombatRaceMode by MapLinks; gates, grid and fall height come from MK_ markers
+    // route (bots, pickup rows) takes the garden road so nothing lands in the glass tube; no gate between fork and rejoin
+    // tube is a StuntSurface (a fast car rides its wall); the walls over the rails are Ignore Raycast so shots and camera pass
+    // only road, rails and tube collide; the fall check (MK_FALL_Y, 10 m under the lowest road) and a KillVolume 30 m down catch the rest
     public static partial class PrototypeBuilder
     {
         const int CombatFutureVersion = 2;
@@ -68,7 +50,6 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + CombatFutureSceneName);
         }
 
-        /// <summary>The upkeep (PrototypeBuilder.Auto): built again when its model changed, and put on the combat race's map list.</summary>
         public static void BuildCombatFutureIfOutOfDate()
         {
             bool due = CombatFutureOutOfDate();
@@ -94,7 +75,6 @@ namespace CarParty.EditorTools
             RegisterCombatFuture();
         }
 
-        /// <summary>In the build, and one of the combat race's map scenes.</summary>
         static void RegisterCombatFuture()
         {
             if (!File.Exists(CombatFutureScenePath)) return;
@@ -142,7 +122,6 @@ namespace CarParty.EditorTools
                 wall.gameObject.layer = 2; // Ignore Raycast
                 wall.gameObject.AddComponent<CameraPassThrough>();
             }
-            // The tube: a fast car rides its wall.
             foreach (var part in FindAllPrefixed(root, "ROAD_CombatFutureTube_").Concat(FindAllPrefixed(root, "COL_CombatFutureTubeGlass_")))
                 part.gameObject.AddComponent<StuntSurface>();
 
@@ -166,7 +145,6 @@ namespace CarParty.EditorTools
             killBox.isTrigger = true;
             killBox.size = new Vector3(3200f, 10f, 3200f);
 
-            // A bright clear day: a high sun, soft pale teal air, plenty of light from all round for the white city.
             var fog = new Color(0.82f, 0.94f, 0.97f);
             var ambientSky = new Color(0.66f, 0.82f, 1f);
             var ambientEquator = new Color(0.92f, 0.97f, 0.97f);
@@ -190,7 +168,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {CombatFutureSceneName} built ({CombatFutureShownName}).");
         }
 
-        /// <summary>The scene's own track set, of the one track: as <see cref="BuildRaceTrack"/> does for the race's.</summary>
         static RaceTrackSet CombatFutureTrack(Transform root)
         {
             var markers = FindAllPrefixed(root, "MK_GATE_");
@@ -238,8 +215,7 @@ namespace CarParty.EditorTools
 
         static void CombatFutureRigUp(Transform root)
         {
-            // Each moving part's long axis is along its model's local y: what the import made of it in the world, for the
-            // rig to turn it along its way whatever the import's rotation was.
+            // moving parts' long axis is local y: measured in the world so the rig turns it right whatever the import rotation
             static Quaternion TurnOf(Transform t)
             {
                 var size = t.GetComponent<Renderer>().bounds.size;
@@ -341,7 +317,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // The sky dome: the palette as it is, unlit.
         static Material CombatFutureSkyMaterial()
         {
             string path = $"{Root}/Art/Arenas/CombatFuture_Sky.mat";

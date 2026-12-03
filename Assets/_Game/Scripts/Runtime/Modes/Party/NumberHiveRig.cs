@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The hive's life, looks only, each machine on its own clock (nothing here touches a car): bees flying their rounds,
-    /// honey strands swelling, drops falling to the pool, rings on it where a drop or a car goes in, the pool's glow.
-    /// </summary>
+    /// <summary>The hive's looks-only life on each machine's own clock: bees, honey strands and drops, ripples, pool glow.</summary>
     public class NumberHiveRig : MonoBehaviour
     {
         public const int Ripples = 10;
@@ -72,7 +69,6 @@ namespace CarParty.Modes
         public void AddBee(BeeParts parts, float radius, float height, float speed, float phase, float wobble, float flap) =>
             bees.Add(new Bee { Parts = parts, Radius = radius, Height = height, Speed = speed, Phase = phase, Wobble = wobble, Flap = flap });
 
-        /// <summary><paramref name="tip"/>: where the strand hangs from, its top.</summary>
         public void AddStrand(Transform shape, Vector3 tip, float length) =>
             strands.Add(new Strand { Shape = shape, Tip = tip, Length = length, Phase = strands.Count * 1.7f });
 
@@ -109,7 +105,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A wandering loop round the middle, nose along the way it is going, wings a blur.
         void Fly(in Bee bee, float now)
         {
             var parts = bee.Parts;
@@ -143,7 +138,6 @@ namespace CarParty.Modes
             }
             drop.Fallen += deltaTime;
             Vector3 at = drop.From + Vector3.down * (0.5f * Gravity * drop.Fallen * drop.Fallen);
-            // Drawn out as it gathers speed.
             float stretch = 1f + Mathf.Clamp01(drop.Fallen * 0.9f) * 0.7f;
             drop.Shape.localScale = new Vector3(drop.Size.x, drop.Size.y * stretch, drop.Size.z);
             drop.Shape.position = at;
@@ -159,7 +153,6 @@ namespace CarParty.Modes
             if (ripples.Count == 0) return;
             var ripple = ripples[nextRipple];
             nextRipple = (nextRipple + 1) % ripples.Count;
-            // Its height is its own rung, given at the start; it only moves over the honey.
             ripple.Shape.position = new Vector3(at.x, ripple.Shape.position.y, at.z);
             ripple.Started = Time.time;
             ripple.Life = life;
@@ -182,7 +175,6 @@ namespace CarParty.Modes
             ArenaKit.SetColor(ripple.Look, new Color(1.5f, 1.25f, 0.65f, fade));
         }
 
-        // A car going into the honey: three rings; the kill plane just below hides it.
         void WatchCars()
         {
             foreach (var player in NetworkPlayer.All)

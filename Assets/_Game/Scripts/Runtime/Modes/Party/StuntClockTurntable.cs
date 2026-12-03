@@ -5,14 +5,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A turntable on Saat Kulesi's road: a flat disc (no collider) turning under the cars on it. Its surface carries a car
-    /// round with it and twists it, so one side of the disc speeds a car up and the other holds it back. Every machine
-    /// pushes the cars it simulates itself, as <see cref="StuntBoostPad"/> does, so nothing of it is networked.
-    /// </summary>
+    /// <summary>A flat disc (no collider) turning under cars on it, pushing and twisting them locally on each machine like <see cref="StuntBoostPad"/>.</summary>
     public class StuntClockTurntable : MonoBehaviour
     {
-        const float Push = 14f;  // m/s² at the rim
+        const float Push = 14f; // m/s² at the rim
         const float Twist = 4.5f; // rad/s²
 
         float radius = 4f, rate = 110f;
@@ -25,7 +21,7 @@ namespace CarParty.Modes
             radius = metres;
             rate = degreesPerSecond;
             rest = transform.rotation;
-            Fx.SurfaceLibrary.AttachToObject(gameObject); // its surfaces turn with it
+            Fx.SurfaceLibrary.AttachToObject(gameObject);
         }
 
         void Update()
@@ -49,7 +45,6 @@ namespace CarParty.Modes
                     continue;
                 }
                 if (riding.Add(car)) SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.25f);
-                // The way the surface moves under it, more toward the rim.
                 car.Body.AddForce(Vector3.Cross(Vector3.up, from) * (sign * Push / radius), ForceMode.Acceleration);
                 car.Body.AddTorque(Vector3.up * (sign * Twist), ForceMode.Acceleration);
             }

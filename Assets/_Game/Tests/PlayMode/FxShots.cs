@@ -14,11 +14,7 @@ using Random = UnityEngine.Random;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The effects by eye: in the Playground beside this machine's car, an explosion, a crash's sparks and a car
-    /// blowing up, each caught in a few stills over its life (Recordings/FxShots, or FX_OUT). Explicit: not part of a
-    /// test run.
-    /// </summary>
+    /// <summary>Stills of an explosion, crash sparks and a car blowing up (Recordings/FxShots, or FX_OUT). Explicit only.</summary>
     [Explicit, Category("Playtest")]
     public class FxShots
     {
@@ -41,12 +37,12 @@ namespace CarParty.Tests
             float wait = 0f;
             while (!NetworkPlayer.Local && wait < 20f) { wait += Time.unscaledDeltaTime; yield return null; }
             Assert.IsTrue(NetworkPlayer.Local, "No local player");
-            for (int i = 0; i < 90; i++) yield return null; // settle on the ground
+            for (int i = 0; i < 90; i++) yield return null;
 
             var car = NetworkPlayer.Local.transform;
             var main = Camera.main;
             var go = Object.Instantiate(main.gameObject);
-            // The game's camera scripts off (dependants first: keep going until none is left).
+            // dependants first, so repeat until none is left
             for (int pass = 0; pass < 4; pass++)
                 foreach (var b in go.GetComponents<MonoBehaviour>())
                     if (b && !b.GetType().Name.Contains("AdditionalCameraData")) Object.DestroyImmediate(b);
@@ -103,8 +99,6 @@ namespace CarParty.Tests
             }
         }
 
-        // The combat race's and the podium's effects: shield, rocket exhaust, nitro, EMP, tracers, a burst, fireworks
-        // and confetti.
         IEnumerator Combat(Transform car, Vector3 spot)
         {
             Vector3 right = car.right, fwd = car.forward;
@@ -161,8 +155,6 @@ namespace CarParty.Tests
             yield return Shots("fireworks", 0.1f, 0.6f, 1.6f);
         }
 
-        // A drift's tyre smoke: the car's own smoke laid along an arc for two seconds (as its rear tyres would), then
-        // watched as it hangs and thins.
         IEnumerator DriftSmoke(Transform car)
         {
             var fx = car.GetComponent<CarFx>();

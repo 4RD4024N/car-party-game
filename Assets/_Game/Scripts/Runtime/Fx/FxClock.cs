@@ -4,8 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>The effects' own timer (on <see cref="FxBursts"/>' root): runs a few things a moment later - a
-    /// tracer's sparks when it arrives, a firework shell bursting at the top of its climb.</summary>
+    /// <summary>Timer on the FxBursts root for delayed effects (tracer arrival, firework burst).</summary>
     public sealed class FxClock : MonoBehaviour
     {
         readonly List<(float at, Action action)> due = new();

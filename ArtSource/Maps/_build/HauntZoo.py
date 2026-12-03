@@ -1,11 +1,9 @@
 # -*- coding: utf-8 -*-
-# GECE AVI map "Gece Hayvanat Bahcesi" (docs/MapPlan.md 3.18.2): a zoo after closing. Parts for the code-built arena
-# (Assets/_Game/Scripts/Runtime/Modes/Party/HauntZooArena.cs): an octagon 300 m across, a ring path round a shallow lake
-# with an island, and the houses as cover.
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/HauntZoo.py
-# Out: Assets/_Game/Art/Resources/Party/HauntZoo*.fbx, ArtSource/Maps/HauntZoo.blend, ArtSource/Maps/_build/HauntZoo_report.json
-# dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit.Dress has turned the
-# model: a front on +Y faces the box's +Z. Every base is at z = 0. Colours are palette cells; nothing lies coplanar.
+# GECE AVI map Gece Hayvanat Bahcesi (docs/MapPlan.md 3.18.2): a zoo after closing; parts for HauntZooArena.cs
+# octagon 300 m across, a ring path round a shallow lake with an island, houses as cover
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/HauntZoo.py
+# out: Assets/_Game/Art/Resources/Party/HauntZoo*.fbx, ArtSource/Maps/HauntZoo.blend
+# dims (X, Y, Z) = Unity (x, z, y); Blender +Y = Unity +Z after ArenaKit.Dress (a front on +Y faces the box's +Z); bases at z = 0
 import bpy, math, os, sys, json, random
 from mathutils import Vector
 
@@ -17,7 +15,6 @@ import build_bomb_factory as F  # noqa: E402
 A = F.A
 b2, cyl, beam, pprism = F.b2, F.cyl, F.beam, F.pprism
 
-# ---- palette cells
 LAWN_A, LAWN_B, LAWN_C = "2f3a27", "35402f", "3f4d33"
 DRY_A, DRY_B = "8a6e48", "a8845a"
 PATH, PATH_B, KERB = "8a8270", "8c8578", "7c7f76"
@@ -49,7 +46,7 @@ GIR, GIR_D = "dbb85c", "6e4a2a"
 CROC, CROC_D = "4c5a3a", "3f4d33"
 OWL, OWL_L = "734c2e", "d8c68a"
 
-# ---- the ground's rings (the arena's collider mesh in HauntZooArena.cs is built from the same numbers)
+# ground rings (the collider mesh in HauntZooArena.cs uses the same numbers)
 SECTORS = 64
 OUT_APOTHEM = 152.0
 BED, ISLE = -0.35, 1.0
@@ -79,7 +76,6 @@ def out_r(a):
 
 
 def tube(mb, p0, p1, w, col):
-    """A four-sided strut with no end caps."""
     p0, p1 = Vector(p0), Vector(p1)
     d = p1 - p0
     if d.length < 1e-6:
@@ -97,7 +93,6 @@ def tube(mb, p0, p1, w, col):
 
 
 def rib(mb, pts, side, w, col):
-    """A four-sided strut along a polyline in one plane (side: the plane's normal), mitred: no overlap at the joints."""
     pts = [Vector(p) for p in pts]
     side = Vector(side).normalized()
     secs = []
@@ -114,7 +109,6 @@ def rib(mb, pts, side, w, col):
 
 
 def hoop(mb, r, z, w, n, col):
-    """A closed horizontal ring of square section, mitred."""
     h = w / 2
     for i in range(n):
         a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
@@ -126,7 +120,6 @@ def hoop(mb, r, z, w, n, col):
 
 
 def loft(mb, st, col, n=8, cap0=True, cap1=True, colfn=None):
-    """Ellipse sections along X: stations (x, cy, cz, ry, rz). col, or colfn(section, side)."""
     rings = []
     for (x, cy, cz, ry, rz) in st:
         rings.append([(x, cy + ry * math.cos(2 * math.pi * i / n), cz + rz * math.sin(2 * math.pi * i / n)) for i in range(n)])
@@ -142,7 +135,6 @@ def loft(mb, st, col, n=8, cap0=True, cap1=True, colfn=None):
 
 
 def blob(mb, cx, cy, cz, rx, ry, rz, col, n=7, lat=3, seed=0, rough=0.0):
-    """A low-poly ball: latitude rings of n sides, with a little roughness on the rings."""
     r = random.Random(seed)
     rows = []
     for k in range(1, lat + 1):
@@ -164,7 +156,6 @@ def box_at(mb, cx, cy, z0, z1, sx, sy, col, **kw):
     b2(mb, cx - sx / 2, cx + sx / 2, cy - sy / 2, cy + sy / 2, z0, z1, col, **kw)
 
 
-# ================================================================ THE GROUND
 def ground(mb):
     rings = [0.0, 7.0, 11.0, 30.0, 38.0, 40.0, 46.0, 52.0, 52.6, 65.4, 66.0, 80.0, 95.0, 110.0, 125.0, 140.0]
     n = SECTORS
@@ -189,7 +180,7 @@ def ground(mb):
         if rm < 65.4:
             return PATH if i % 2 else PATH_B
         deg = math.degrees((ang[i] + ang[i + 1]) / 2)
-        if 182.0 < deg < 268.0:  # the savanna's quarter (south-west): dry earth
+        if 182.0 < deg < 268.0:
             return DRY_A if (i // 3 + s) % 2 else DRY_B
         return LAWN_A if (i // 3 + s) % 3 == 0 else LAWN_B if (i // 3 + s) % 3 == 1 else LAWN_C
 
@@ -205,32 +196,29 @@ def ground(mb):
                 mb.face([pol(0, a, z0), pol(ra1, a, z1), pol(rb1, b, z1)], col(s, i), hint=(0, 0, 1))
             else:
                 mb.face([pol(r0, a, z0), pol(ra1, a, z1), pol(rb1, b, z1), pol(r0, b, z0)], col(s, i), hint=(0, 0, 1))
-    # The skirt under the wall.
     for i in range(n):
         a, b = ang[i], ang[i + 1]
         am = (a + b) / 2
         mb.face([pol(out_r(a), a, 0.0), pol(out_r(b), b, 0.0), pol(out_r(b), b, -1.5), pol(out_r(a), a, -1.5)], STONE_D,
                 hint=(math.cos(am), math.sin(am), 0))
 
-    # The spokes from the ring to the houses: gravel strips 3 cm over the lawn, ends on the ring's kerb.
     def strip(p, q, w):
         p, q = Vector((p[0], p[1], 0.03)), Vector((q[0], q[1], 0.03))
         d = (q - p).normalized()
         s = Vector((-d.y, d.x, 0)) * (w / 2)
         mb.face([p + s, p - s, q - s, q + s], PATH_SPOKE, hint=(0, 0, 1))
 
-    strip((0, 65.0), (0, 104.0), 11.0)       # to the keepers' office
-    strip((65.0, 0), (93.0, 0), 9.0)         # to the aquarium's tunnel
-    strip((123.0, 0), (146.0, 0), 9.0)       # out behind it
-    strip((-65.0, 0), (-92.0, 0), 9.0)       # to the aviary
-    strip((0, -65.0), (0, -146.0), 12.0)     # to the main gate
-    strip((47.0, -47.0), (68.0, -68.0), 7.0)  # to the reptiles
-    strip((-47.0, 47.0), (-66.0, 66.0), 7.0)  # to the elephants
-    strip((-47.0, -47.0), (-66.0, -66.0), 7.0)  # to the savanna
-    strip((47.0, 47.0), (70.0, 70.0), 7.0)   # to the cages
+    strip((0, 65.0), (0, 104.0), 11.0)
+    strip((65.0, 0), (93.0, 0), 9.0)
+    strip((123.0, 0), (146.0, 0), 9.0)
+    strip((-65.0, 0), (-92.0, 0), 9.0)
+    strip((0, -65.0), (0, -146.0), 12.0)
+    strip((47.0, -47.0), (68.0, -68.0), 7.0)
+    strip((-47.0, 47.0), (-66.0, 66.0), 7.0)
+    strip((-47.0, -47.0), (-66.0, -66.0), 7.0)
+    strip((47.0, 47.0), (70.0, 70.0), 7.0)
 
 
-# ================================================================ THE LAKE (its z = 0 is the water)
 def lake(mb):
     n = 64
     rr = [10.0, 14.0, 19.0, 24.0, 29.0, 34.0, 38.6]
@@ -239,14 +227,12 @@ def lake(mb):
             a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
             deg = math.degrees((a + b) / 2)
             base = WATER if (s + i // 3) % 2 else WATER_D
-            # The moon's path on the water, widening towards the moon's side (south-west).
             if abs(deg - 215.0) < 4.0 + s * 1.2:
                 base = WATER_M if (s + i) % 2 else WATER_L
             elif abs(deg - 215.0) < 8.0 + s * 1.8:
                 base = WATER_L
             mb.face([pol(rr[s], a), pol(rr[s + 1], a), pol(rr[s + 1], b), pol(rr[s], b)], base, hint=(0, 0, 1))
     r = random.Random(77)
-    # Lily pads and their flowers, 3 cm over the water.
     for k in range(34):
         a, d = r.uniform(0, 2 * math.pi), r.uniform(15.0, 36.0)
         if abs(math.degrees(a) - 215.0) < 18.0:
@@ -257,7 +243,6 @@ def lake(mb):
                 "2e5c29" if k % 2 else "335c29", hint=(0, 0, 1))
         if k % 3 == 0:
             cyl(mb, cx, cy, 0.05 + 0.002 * (k % 5), 0.25, 0.2, 0.05, 5, PINK, bottom=False)
-    # Reeds in clumps near the banks and round the island.
     for k in range(20):
         a = r.uniform(0, 2 * math.pi)
         d = r.choice((r.uniform(35.0, 37.8), r.uniform(10.6, 12.0)))
@@ -268,23 +253,21 @@ def lake(mb):
             x, y = cx + r.uniform(-0.8, 0.8), cy + r.uniform(-0.8, 0.8)
             h = r.uniform(1.0, 1.8)
             tube(mb, (x, y, 0.0), (x + r.uniform(-0.2, 0.2), y + r.uniform(-0.2, 0.2), h), 0.07, "4c5a3a" if j % 2 else "557a48")
-    # Bound it: one reed standing 1.8 m, at the south of the island's shore, so the box stays fixed.
+    # one reed 1.8 m at the south of the island's shore keeps the box fixed
     tube(mb, (0, -11.0, 0.0), (0.05, -11.1, 1.8), 0.07, "557a48")
 
 
-# ================================================================ THE AQUARIUM (30 x 20 x 8; the tunnel runs along X)
+# aquarium 30 x 20 x 8, the tunnel runs along X
 def aquarium(mb):
-    HT, TH = 4.5, 5.2     # tunnel half width, height
+    HT, TH = 4.5, 5.2
     r = random.Random(5)
     for sy in (1, -1):
         y0, y1 = (9.2, 9.7) if sy > 0 else (-9.7, -9.2)
         b2(mb, -14.8, 14.8, y0, y1, 0, 7.6, CONC, skip=("-z", "+z"))
-        # The tank's lit back wall, 10 cm proud of the wall, and its sand.
         yb0, yb1 = (9.1, 9.2) if sy > 0 else (-9.2, -9.1)
         b2(mb, -14.1, 14.1, yb0, yb1, 0.5, 7.5, BLUE, skip=("+y" if sy > 0 else "-y", "-z"))
         ys0, ys1 = (4.62, 9.1) if sy > 0 else (-9.1, -4.62)
         b2(mb, -14.15, 14.15, ys0, ys1, 0, 0.6, SAND, skip=("-z", "-y" if sy > 0 else "+y", "+x", "-x"))
-        # Rocks, coral and weed on the sand.
         for k in range(9):
             x = -13 + k * 3.25 + r.uniform(-0.6, 0.6)
             y = sy * r.uniform(6.2, 8.4)
@@ -295,7 +278,7 @@ def aquarium(mb):
             h = r.uniform(1.8, 3.6)
             tube(mb, (x, y, 0.55), (x + 0.3, y, 0.55 + h * 0.5), 0.14, GREEN_L)
             tube(mb, (x + 0.3, y, 0.55 + h * 0.5), (x - 0.1, y, 0.55 + h), 0.09, GREEN_L)
-        # The long face: pilasters, a plinth and the window plates (the arena lays its glow panes 8 cm in front).
+        # the arena lays its glow panes 8 cm in front of the window plates
         wy = 9.72 if sy > 0 else -9.72
         for k in range(6):
             xa, xb = -14.2 + k * 4.8 + 0.45, -14.2 + (k + 1) * 4.8 - 0.45
@@ -306,7 +289,6 @@ def aquarium(mb):
             b2(mb, x - 0.3, x + 0.3, y0, y1, 0, 7.6, CONC_L, skip=("-z", "+z", "-y" if sy > 0 else "+y"))
         yp0, yp1 = (9.7, 9.88) if sy > 0 else (-9.88, -9.7)
         b2(mb, -14.8, 14.8, yp0, yp1, 0, 0.9, CONC_D, skip=("-z", "-y" if sy > 0 else "+y", "+x", "-x"))
-        # The ends of the tank room, and the tunnel's portals.
         for sx in (1, -1):
             x0, x1 = (14.15, 14.8) if sx > 0 else (-14.8, -14.15)
             yy0, yy1 = (HT, 9.2) if sy > 0 else (-9.2, -HT)
@@ -319,11 +301,9 @@ def aquarium(mb):
         b2(mb, x0, x1, -HT, HT, TH, 7.6, CONC, skip=("+z", "-y", "+y"))
         xp0, xp1 = (14.8, 15.0) if sx > 0 else (-15.0, -14.8)
         b2(mb, xp0, xp1, -HT - 0.8, HT + 0.8, TH, TH + 0.6, BLUE_D, skip=("-x" if sx > 0 else "+x",))
-        # A big fish over the portal, 4 cm proud of the end wall.
         xf = 14.84 * sx
         pts = [(xf, -2.4, 6.55), (xf, -1.3, 7.1), (xf, 0.6, 7.2), (xf, 1.8, 6.6), (xf, 2.7, 7.2), (xf, 2.7, 6.1), (xf, 1.8, 6.45), (xf, 0.6, 5.95), (xf, -1.3, 6.0)]
         mb.face(pts, ORANGE, hint=(sx, 0, 0))
-    # The ribs of the tunnel (they stand through the glass), the roof over the tank and a skylight drum.
     for k in range(5):
         x = -12 + k * 6.0
         for sy in (1, -1):
@@ -332,14 +312,13 @@ def aquarium(mb):
         b2(mb, x - 0.14, x + 0.14, -4.78, 4.78, TH + 0.02, TH + 0.28, IRON)
     b2(mb, -14.8, 14.8, -9.7, 9.7, 7.6, 7.85, ROOF, top=ROOF)
     cyl(mb, 0, 0, 7.85, 8.0, 4.2, 3.6, 12, BLUE_D, top=BLUE_L, bottom=False)
-    # The tunnel's road, 4 cm over the ground, a light lane down its middle.
     mb.face([(-15.0, -HT, 0.04), (15.0, -HT, 0.04), (15.0, -0.3, 0.04), (-15.0, -0.3, 0.04)], WATER_L, hint=(0, 0, 1))
     mb.face([(-15.0, 0.3, 0.04), (15.0, 0.3, 0.04), (15.0, HT, 0.04), (-15.0, HT, 0.04)], WATER_L, hint=(0, 0, 1))
     mb.face([(-15.0, -0.3, 0.05), (15.0, -0.3, 0.05), (15.0, 0.3, 0.05), (-15.0, 0.3, 0.05)], BLUE_L, hint=(0, 0, 1))
 
 
 def fish(mb):
-    # Nose on +X. 1.4 long.
+    # nose on +X, 1.4 long
     loft(mb, [(-0.35, 0, 0.35, 0.03, 0.05), (-0.1, 0, 0.35, 0.13, 0.26), (0.35, 0, 0.35, 0.17, 0.33), (0.7, 0, 0.35, 0.03, 0.06)], ORANGE, n=6,
          colfn=lambda s, i: WHITE if s == 1 else ORANGE)
     pts = [(-0.35, 0, 0.35), (-0.7, 0, 0.7), (-0.6, 0, 0.35), (-0.7, 0, 0.0)]
@@ -348,7 +327,7 @@ def fish(mb):
 
 
 def shark(mb):
-    # Nose on +X. 6 long.
+    # nose on +X, 6 long
     loft(mb, [(-1.9, 0, 0.8, 0.06, 0.1), (-0.8, 0, 0.8, 0.32, 0.38), (0.8, 0, 0.8, 0.56, 0.62), (2.0, 0, 0.85, 0.42, 0.42), (3.0, 0, 0.92, 0.05, 0.06)],
          SHARK, n=8, colfn=lambda s, i: SHARK_L if 4 < i < 8 else SHARK)
     for (pts, hint) in (([(-1.9, 0, 0.8), (-3.0, 0, 1.6), (-2.5, 0, 0.8), (-2.9, 0, 0.1)], (0, 1, 0)),
@@ -358,18 +337,17 @@ def shark(mb):
     for sy in (1, -1):
         mb.face([(1.0, sy * 0.5, 0.65), (0.2, sy * 0.5, 0.65), (0.1, sy * 1.4, 0.3)], SHARK, hint=(0, 0, -1))
         mb.face([(1.0, sy * 0.5, 0.651), (0.2, sy * 0.5, 0.651), (0.1, sy * 1.4, 0.301)], SHARK, hint=(0, 0, 1))
-    # bounds: the height of 2 m is the dorsal fin; the belly reaches z = 0 at one point
+    # the dorsal fin sets the 2 m height; the belly reaches z = 0 at one point
     mb.face([(0.5, 0.05, 0.0), (0.2, -0.05, 0.0), (0.5, 0, 0.3)], SHARK, hint=(0, 1, 0))
 
 
-# ================================================================ THE AVIARY (24 across, 16 high; doors E and W)
+# aviary 24 across, 16 high, doors E and W
 def aviary(mb):
     R, H = 12.0, 16.0
     N = 24
     ang = lambda i: 2 * math.pi * i / N
     is_door = lambda i: (i % N) in (22, 23, 0, 1, 10, 11, 12, 13)
     P = lambda t, a, off=0.0: ((R * math.cos(t) + off) * math.cos(a), (R * math.cos(t) + off) * math.sin(a), H * math.sin(t))
-    # The low brick wall (not over the doors).
     for i in range(N):
         if is_door(i):
             continue
@@ -378,7 +356,6 @@ def aviary(mb):
         mb.face([pol(R - 0.22, a, 0), pol(R - 0.22, b, 0), pol(R - 0.22, b, 1.1), pol(R - 0.22, a, 1.1)], BRICK_D, hint=(math.cos(am), math.sin(am), 0))
         mb.face([pol(R - 0.6, a, 0), pol(R - 0.6, b, 0), pol(R - 0.6, b, 1.1), pol(R - 0.6, a, 1.1)], BRICK, hint=(-math.cos(am), -math.sin(am), 0))
         mb.face([pol(R - 0.6, a, 1.1), pol(R - 0.22, a, 1.1), pol(R - 0.22, b, 1.1), pol(R - 0.6, b, 1.1)], STONE_L, hint=(0, 0, 1))
-    # The ribs (every second meridian), the rings: the rings stand a little out of the ribs, never in one plane.
     door_t = math.asin(4.8 / H)
     ts = [math.radians(v) for v in (0, 15, 30, 45, 60, 72, 82)]
     for i in range(0, N, 2):
@@ -389,13 +366,11 @@ def aviary(mb):
         rib(mb, [P(t, a) for t in tt] + [(0.12 * math.cos(a), 0.12 * math.sin(a), H - 0.5)], (-math.sin(a), math.cos(a), 0), 0.16, IRON)
     for t in ts[2:]:
         hoop(mb, R * math.cos(t) + 0.13, H * math.sin(t), 0.08, N, IRON_D)
-    # The ring over the doors and their jambs.
     hoop(mb, R * math.cos(door_t) + 0.16, H * math.sin(door_t), 0.14, N, RUST)
     for c in (0.0, math.pi):
         for sa in (-1, 1):
             a = c + sa * ang(2)
             tube(mb, (R * 0.985 * math.cos(a), R * 0.985 * math.sin(a), 0.0), P(door_t, a, 0.01), 0.3, RUST)
-    # Bands of mesh: the dome reads solid from afar (thin slats between the first rings, 20 cm wide).
     for i in range(N):
         if is_door(i):
             continue
@@ -409,7 +384,6 @@ def aviary(mb):
     # The finial, the crown at the top (bounds z = 16).
     cyl(mb, 0, 0, H - 0.9, H - 0.25, 0.7, 0.25, 8, RUST, bottom=True)
     cyl(mb, 0, 0, H - 0.25, H, 0.22, 0.0, 6, GOLD, bottom=False)
-    # Inside: the perch tree (a dead trunk and branches with an owl), bushes, nest boxes on posts, a stone basin.
     cyl(mb, 0, 0, 0, 5.5, 0.8, 0.42, 7, BARK, bottom=False)
     r = random.Random(12)
     for k in range(6):
@@ -420,7 +394,6 @@ def aviary(mb):
         p2 = (5.2 * math.cos(a + 0.3), 5.2 * math.sin(a + 0.3), z + 1.6)
         tube(mb, p1, p2, 0.11, BARK_L)
     tube(mb, (0, 0, 5.5), (0.5, 0.2, 8.5), 0.3, BARK)
-    # The owl on the top branch, a sleeping ball with a face.
     blob(mb, 0.5, 0.2, 9.0, 0.45, 0.42, 0.62, OWL, n=7, lat=3)
     blob(mb, 0.5, 0.55, 9.2, 0.2, 0.08, 0.2, OWL_L, n=6, lat=2)
     for k in range(5):
@@ -433,7 +406,6 @@ def aviary(mb):
 
 
 def bird(mb):
-    # A pale bird, nose on +X, 1 m long, wings out along Y (the rig flaps them by squeezing Y).
     loft(mb, [(-0.5, 0, 0.3, 0.03, 0.03), (-0.2, 0, 0.3, 0.14, 0.13), (0.2, 0, 0.32, 0.14, 0.15), (0.5, 0, 0.36, 0.03, 0.03)], WHITE, n=6)
     for sy in (1, -1):
         mb.face([(0.18, sy * 0.1, 0.34), (-0.2, sy * 0.1, 0.34), (-0.1, sy * 0.8, 0.5), (0.1, sy * 0.8, 0.5)], CREAM, hint=(0, 0, 1))
@@ -442,13 +414,12 @@ def bird(mb):
     mb.face([(-0.42, 0.0, 0.3), (-0.3, 0.04, 0.55), (-0.3, -0.04, 0.55)], CREAM, hint=(0, 1, 0))
 
 
-# ================================================================ CAGES (9 x 7 x 5; the barred front on +Y)
+# cages 9 x 7 x 5, barred front on +Y
 def cage(mb, animal):
     HX, HY = 4.5, 3.5
     Z = 5.0
     b2(mb, -HX, HX, -HY, HY, 0, 0.4, CONC_D, top=CONC, skip=("-z",))
     b2(mb, -HX, HX, -HY, HY, 4.6, Z, ROOF)
-    # The back wall (on -Y) in brick, a door to the den, and the corner posts.
     b2(mb, -4.25, 4.25, -HY + 0.05, -HY + 0.45, 0.4, 4.6, BRICK, skip=("-z", "+z"))
     b2(mb, -1.0, 1.0, -HY + 0.45, -HY + 0.5, 0.4, 2.4, BLACK, skip=("-y", "-z"))
     for sx in (1, -1):
@@ -456,7 +427,6 @@ def cage(mb, animal):
             x0, x1 = (HX - 0.25, HX) if sx > 0 else (-HX, -HX + 0.25)
             y0, y1 = (HY - 0.25, HY) if sy > 0 else (-HY, -HY + 0.25)
             b2(mb, x0, x1, y0, y1, 0.4, 4.6, IRON, skip=("-z", "+z"))
-    # Bars on the two sides and the front; the rails at the top and low.
     for k in range(17):
         x = -3.95 + k * 0.49375
         tube(mb, (x, HY - 0.12, 0.4), (x, HY - 0.12, 4.6), 0.07, IRON_D)
@@ -469,15 +439,12 @@ def cage(mb, animal):
         for sx in (1, -1):
             x0, x1 = (HX - 0.19, HX - 0.05) if sx > 0 else (-HX + 0.05, -HX + 0.19)
             b2(mb, x0, x1, -HY + 0.25, HY - 0.25, z - 0.06, z + 0.06, IRON, skip=("+y", "-y"))
-    # Straw and a water trough.
     pprism(mb, [(-3.8, -2.4), (-0.2, -2.7), (2.8, -2.2), (3.6, -0.2), (2.0, 2.0), (-2.2, 2.2), (-3.9, 0.3)], 0.39, 0.46, HAY, bottom=False)
     box_at(mb, 3.3, 2.4, 0.4, 0.75, 1.5, 0.7, WOOD_D, top=WATER_L)
-    # The sleeper, curled up.
     a, ad, dark = (LION, LION_D, MANE) if animal == "lion" else (BEAR, BEAR_D, "2a231f")
     z0 = 0.44
     loft(mb, [(-1.9, -0.2, z0 + 0.4, 0.28, 0.32), (-1.4, -0.3, z0 + 0.55, 0.6, 0.55), (-0.2, -0.3, z0 + 0.6, 0.72, 0.62), (0.7, -0.15, z0 + 0.55, 0.6, 0.52), (1.3, 0, z0 + 0.45, 0.4, 0.4)], a, n=7,
          colfn=lambda s, i: ad if i in (4, 5) else a)
-    # The head lying on the paws, turned to the bars.
     blob(mb, 1.65, 0.5, z0 + 0.36, 0.42, 0.42, 0.36, a, n=7, lat=2)
     if animal == "lion":
         blob(mb, 1.35, 0.35, z0 + 0.5, 0.58, 0.62, 0.62, dark, n=7, lat=2, seed=3, rough=0.1)
@@ -485,35 +452,30 @@ def cage(mb, animal):
         blob(mb, 2.02, 0.62, z0 + 0.24, 0.18, 0.16, 0.14, "221e19", n=5, lat=2)
     for sy in (1, -1):
         blob(mb, 1.45, 0.5 + sy * 0.34, z0 + 0.74, 0.1, 0.1, 0.12, dark, n=5, lat=2)
-    # Paws and the tail.
     box_at(mb, 1.8, 0.95, z0 - 0.02, z0 + 0.14, 0.7, 0.26, ad, skip=("-z",))
     box_at(mb, 1.5, -0.5, z0 - 0.02, z0 + 0.14, 0.7, 0.26, ad, skip=("-z",))
     tube(mb, (-1.9, -0.2, z0 + 0.3), (-2.5, 0.2, z0 + 0.08), 0.1, ad)
     tube(mb, (-2.5, 0.2, z0 + 0.08), (-2.2, 0.9, z0 + 0.06), 0.08, ad)
     blob(mb, -2.15, 1.0, z0 + 0.1, 0.14, 0.14, 0.09, dark, n=5, lat=2)
-    # A sign on the front (a plate over the bars).
     b2(mb, -1.1, 1.1, HY - 0.04, HY, 4.15, 4.52, CREAM, skip=("-y",))
 
 
-# ================================================================ THE MAIN GATE (24 x 3 x 9)
+# main gate 24 x 3 x 9
 def gate(mb):
     for sx in (1, -1):
         cx = sx * 10.0
-        # Pylons in stone: plinth, shaft, cap, a lantern on top (the bounds' top at 9 m).
         box_at(mb, cx, 0, 0, 0.8, 4.0, 3.0, STONE_D, skip=("-z",))
         box_at(mb, cx, 0, 0.8, 6.0, 3.4, 2.5, STONE_L, skip=("-z", "+z"))
         box_at(mb, cx, 0, 6.0, 6.5, 3.8, 2.9, STONE_D)
         cyl(mb, cx, 0, 6.5, 7.0, 1.2, 0.7, 8, STONE_D, bottom=False)
         cyl(mb, cx, 0, 7.0, 8.2, 0.45, 0.5, 8, LAMP, bottom=False)
         cyl(mb, cx, 0, 8.2, 9.0, 0.7, 0.0, 8, RUST, bottom=False)
-        # A ticket window on each face, sunk 3 cm proud of the shaft.
         for sy in (1, -1):
             yf = sy * 1.28
             mb.face([(cx - 0.95, yf, 2.0), (cx + 0.95, yf, 2.0), (cx + 0.95, yf, 3.6), (cx - 0.95, yf, 3.6)], LAMP_W, hint=(0, sy, 0))
             y0, y1 = (1.25, 1.42) if sy > 0 else (-1.42, -1.25)
             b2(mb, cx - 1.15, cx + 1.15, y0, y1, 1.75, 2.0, WOOD_L, skip=("-y" if sy > 0 else "+y",))
             b2(mb, cx - 1.15, cx + 1.15, y0, y1, 3.6, 3.8, RED, skip=("-y" if sy > 0 else "+y",))
-    # The double door: iron bars, closed for the night, a chain at the lock.
     for k in range(29):
         x = -7.7 + k * 0.55
         tube(mb, (x, 0, 0.0), (x, 0, 5.0 + 0.8 * math.cos((x / 7.7) * math.pi / 2)), 0.1, IRON_D)
@@ -521,7 +483,6 @@ def gate(mb):
         b2(mb, -8.3, 8.3, -w / 2, w / 2, z, z + 0.14, IRON, skip=("+x", "-x"))
     b2(mb, -0.08, 0.08, -0.14, 0.14, 0.2, 5.0, RUST, skip=("-z",))
     box_at(mb, 0, -0.2, 2.2, 2.8, 0.5, 0.2, GOLD)
-    # The arch: a stepped curved band over the door, with a name board (the arena lays its letters on it).
     arc = []
     for k in range(13):
         t = k / 12.0
@@ -534,25 +495,20 @@ def gate(mb):
             mb.face([(xa, y, za), (xb, y, zb), (xb, y, zb + 1.2), (xa, y, za + 1.2)], IRON, hint=(0, y, 0))
         mb.face([(xa, -0.42, za + 1.2), (xb, -0.42, zb + 1.2), (xb, 0.42, zb + 1.2), (xa, 0.42, za + 1.2)], GOLD, hint=(0, 0, 1))
         mb.face([(xa, -0.42, za), (xb, -0.42, zb), (xb, 0.42, zb), (xa, 0.42, za)], RUST, hint=(0, 0, -1))
-    # An elephant silhouette in iron on the top of the arch.
     cyl(mb, 0, 0, 7.75, 8.15, 0.5, 0.3, 6, GOLD, bottom=False)
 
 
-# ================================================================ THE SLEEPING ELEPHANT (9 x 5 x 3.4)
+# sleeping elephant 9 x 5 x 3.4
 def elephant(mb):
-    # Lying on her right side: the body along X, trunk and head to +X.
     pprism(mb, [(-4.5, -1.8), (-1.5, -2.5), (2.0, -2.3), (4.2, -1.0), (4.5, 1.2), (2.0, 2.5), (-1.8, 2.4), (-4.2, 1.2)], 0.0, 0.08, HAY, bottom=False)
     z = 0.06
     loft(mb, [(-3.3, -0.1, z + 0.75, 0.3, 0.45), (-2.7, -0.1, z + 1.45, 1.15, 1.3), (-1.2, -0.1, z + 1.65, 1.6, 1.62), (0.4, -0.1, z + 1.65, 1.62, 1.66), (1.6, -0.05, z + 1.4, 1.2, 1.32), (2.1, 0, z + 1.2, 0.6, 0.8)],
          ELE, n=10, colfn=lambda s, i: ELE_L if i in (2, 3) else ELE_D if i in (6, 7, 8) else ELE)
-    # The head: low on the straw.
     blob(mb, 2.55, 0.25, z + 1.0, 1.0, 0.82, 0.95, ELE, n=8, lat=3)
-    # Ears: flat and hanging, grey out, pink in.
     for sy in (1, -1):
         pts = [(2.3, 0.25 + sy * 0.7, z + 1.65), (1.7, 0.25 + sy * 1.3, z + 1.35), (1.45, 0.25 + sy * 1.5, z + 0.6), (1.85, 0.25 + sy * 1.25, z + 0.25), (2.3, 0.25 + sy * 0.9, z + 0.55)]
         mb.face(pts, ELE_D, hint=(-0.3, sy, 0))
         mb.face([(p[0] + 0.03, p[1] - sy * 0.03, p[2]) for p in pts], PINK, hint=(0.3, -sy, 0))
-    # The trunk resting in a curl on the straw, tusks, a shut eye.
     pts = [(3.3, 0.25, z + 0.85), (3.85, 0.3, z + 0.5), (4.25, 0.4, z + 0.27), (4.4, 0.85, z + 0.2), (4.05, 1.25, z + 0.17), (3.55, 1.2, z + 0.15)]
     ws = [0.46, 0.38, 0.32, 0.26, 0.22, 0.18]
     for k in range(5):
@@ -560,22 +516,19 @@ def elephant(mb):
     for sy in (1, -1):
         tube(mb, (3.2, 0.25 + sy * 0.38, z + 0.75), (3.9, 0.25 + sy * 0.48, z + 0.34), 0.13, CREAM)
         box_at(mb, 3.1, 0.25 + sy * 0.78, z + 1.2, z + 1.26, 0.28, 0.06, BLACK)
-    # Legs folded along the side, toenails.
     for (x, w) in ((-1.9, 0.7), (1.2, 0.68)):
         for sy in (1, -1):
             loft(mb, [(x - 0.6, sy * 1.6, 0.42, 0.34, 0.34), (x + 0.5, sy * 1.65, 0.38, w * 0.48, 0.3), (x + 1.0, sy * 1.65, 0.33, w * 0.42, 0.25)], ELE_D, n=6)
     tube(mb, (-3.2, -0.1, z + 0.85), (-4.0, -0.4, z + 0.25), 0.1, ELE_D)
     blob(mb, -4.05, -0.45, z + 0.18, 0.12, 0.12, 0.12, "2a2a2e", n=5, lat=2)
-    # z top 3.4
     b2(mb, -0.08, 0.08, -0.14, -0.06, z + 3.26, 3.4, ELE_L)
 
 
-# ================================================================ THE KIOSK (5 x 5 x 4.5; the counter on +Y)
+# kiosk 5 x 5 x 4.5, counter on +Y
 def kiosk(mb):
     b2(mb, -1.9, 1.9, -1.6, 1.6, 0, 2.7, CREAM, skip=("-z", "+z"))
     b2(mb, -2.0, 2.0, 1.6, 1.86, 0.0, 1.05, RED, top=WOOD_L, skip=("-z", "-y"))
     mb.face([(-1.5, 1.62, 1.2), (1.5, 1.62, 1.2), (1.5, 1.62, 2.4), (-1.5, 1.62, 2.4)], LAMP, hint=(0, 1, 0))
-    # Awning, stripes running down; it overhangs to the 5 m box.
     n = 16
     for i in range(n):
         a, b = math.pi / 4 + 2 * math.pi * i / n, math.pi / 4 + 2 * math.pi * (i + 1) / n
@@ -586,17 +539,15 @@ def kiosk(mb):
         mb.face([(ra * math.cos(a), ra * math.sin(a), 2.5), (rb * math.cos(b), rb * math.sin(b), 2.5), (0.0, 0.0, 2.72)], ROOF, hint=(0, 0, -1))
     cyl(mb, 0, 0, 4.05, 4.2, 0.2, 0.1, 6, GOLD, bottom=False)
     blob(mb, 0, 0, 4.3, 0.2, 0.2, 0.2, GOLD, n=6, lat=2)
-    # A giant ice cream on the side, and a shuttered board.
     cyl(mb, 2.22, 0.0, 0.0, 1.5, 0.05, 0.28, 6, WOOD_L, bottom=False)
     blob(mb, 2.22, 0.0, 1.7, 0.27, 0.27, 0.27, PINK, n=6, lat=2)
     b2(mb, -1.3, 1.3, -1.66, -1.6, 0.7, 2.2, WOOD_D, skip=("+y",))
 
 
-# ================================================================ THE REPTILE HOUSE (24 x 14 x 6; the door on +Y)
+# reptile house 24 x 14 x 6, door on +Y
 def reptile(mb):
     HX, HY = 11.8, 6.8
     b2(mb, -HX, HX, -HY, HY, 0, 2.4, BRICK, skip=("-z", "+z"))
-    # The glass storey: green plates between iron posts (the arena's glow panes lie in front, along +Y and -Y).
     b2(mb, -HX + 0.1, HX - 0.1, -HY + 0.1, HY - 0.1, 2.4, 4.2, GREEN_D, skip=("-z", "+z"))
     for sy in (1, -1):
         y0, y1 = (HY - 0.12, HY) if sy > 0 else (-HY, -HY + 0.12)
@@ -608,7 +559,6 @@ def reptile(mb):
         for k in range(7):
             y = -6.0 + k * 2.0
             b2(mb, x0, x1, y - 0.08, y + 0.08, 2.4, 4.2, IRON, skip=("-z", "+z", "-x" if sx > 0 else "+x"))
-    # The stone band and the long lantern roof over it.
     b2(mb, -HX - 0.2, HX + 0.2, -HY - 0.2, HY + 0.2, 4.2, 4.4, STONE_L)
     b2(mb, -HX - 0.2, HX + 0.2, -HY - 0.2, HY + 0.2, 2.25, 2.4, STONE_D, skip=("+z",))
     ridge = 6.0
@@ -639,7 +589,7 @@ def reptile(mb):
 
 
 def croc(mb):
-    # Snout on +X: 5.5 long, asleep on the bank, tail curled.
+    # snout on +X, 5.5 long
     loft(mb, [(-2.75, 0.5, 0.1, 0.03, 0.04), (-1.8, 0.2, 0.2, 0.2, 0.15), (-0.8, 0, 0.34, 0.42, 0.28), (0.5, 0, 0.4, 0.55, 0.36), (1.2, 0, 0.3, 0.32, 0.25), (2.1, 0, 0.2, 0.22, 0.15), (2.75, 0, 0.17, 0.14, 0.08)],
          CROC, n=7, colfn=lambda s, i: CROC_D if i in (1, 2) else CROC)
     for k in range(12):
@@ -650,15 +600,13 @@ def croc(mb):
         loft(mb, [(sx - 0.2, sy * 0.6, 0.14, 0.12, 0.14), (sx + 0.4, sy * 0.72, 0.1, 0.12, 0.1)], CROC_D, n=5)
     for sy in (1, -1):
         blob(mb, 1.55, sy * 0.2, 0.46, 0.08, 0.07, 0.07, "4d5c2b", n=5, lat=2)
-    # bounds top
     cyl(mb, 0.5, 0, 0.72, 0.8, 0.05, 0.0, 4, CROC_D, bottom=False)
 
 
-# ================================================================ THE KEEPERS' OFFICE (22 x 16 x 6.5; the door on -Y)
+# keepers' office 22 x 16 x 6.5, door on -Y
 def office(mb):
     HX, HY, H = 10.8, 7.8, 5.3
     DOOR = 5.0
-    # Walls 0.5 thick, the south one with a door 10 m wide and 4 high.
     for sx in (1, -1):
         x0, x1 = (HX - 0.5, HX) if sx > 0 else (-HX, -HX + 0.5)
         b2(mb, x0, x1, -HY, HY, 0, H, CONC_L, skip=("-z", "+z"))
@@ -667,7 +615,6 @@ def office(mb):
         x0, x1 = (DOOR, HX - 0.5) if sx > 0 else (-HX + 0.5, -DOOR)
         b2(mb, x0, x1, -HY, -HY + 0.5, 0, H, CONC_L, skip=("-z", "+z", "+x" if sx > 0 else "-x"))
     b2(mb, -DOOR, DOOR, -HY, -HY + 0.5, 4.0, H, CONC_L, skip=("+z", "+x", "-x"))
-    # Inside: the floor, 4 cm up, a desk, lockers on the back wall, a key board.
     mb.face([(-HX + 0.5, -HY + 0.5, 0.04), (HX - 0.5, -HY + 0.5, 0.04), (HX - 0.5, HY - 0.5, 0.04), (-HX + 0.5, HY - 0.5, 0.04)], CONC_D, hint=(0, 0, 1))
     for k in range(10):
         x = -9.0 + k * 2.0
@@ -675,7 +622,6 @@ def office(mb):
     b2(mb, -7.5, -3.5, 5.6, 6.3, 0.04, 1.1, WOOD, top=WOOD_L, skip=("-z",))
     b2(mb, -6.4, -5.4, 5.7, 6.2, 1.1, 1.75, IRON_D, skip=("-z",))
     b2(mb, 3.0, 7.0, HY - 0.54, HY - 0.5, 2.6, 4.0, WOOD_L, skip=("+y",))
-    # Outside: the lit windows on the south front (the arena's glow panes lie on them), a band, corner pilasters.
     for sx in (1, -1):
         mb.face([(sx * 6.0, -HY - 0.02, 1.2), (sx * 9.7, -HY - 0.02, 1.2), (sx * 9.7, -HY - 0.02, 3.4), (sx * 6.0, -HY - 0.02, 3.4)], LAMP, hint=(0, -1, 0))
         for y0, y1 in ((-8.0, -7.8), (7.8, 8.0)):
@@ -683,23 +629,19 @@ def office(mb):
     for z0, z1 in ((0.0, 0.9),):
         b2(mb, -HX - 0.1, -DOOR - 0.0, -HY - 0.12, -HY, z0, z1, BRICK, skip=("-z", "+y"))
         b2(mb, DOOR + 0.0, HX + 0.1, -HY - 0.12, -HY, z0, z1, BRICK, skip=("-z", "+y"))
-    # The roof: a slab and a low hip; a searchlight mast (a rusty stub) on the ridge.
     b2(mb, -11.0, 11.0, -8.0, 8.0, H, H + 0.25, STONE_D, top=ROOF)
     for sy in (1, -1):
         mb.face([(-10.6, sy * 7.6, H + 0.26), (10.6, sy * 7.6, H + 0.26), (6.0, 0, 6.2), (-6.0, 0, 6.2)], ROOF, hint=(0, sy, 1))
     for sx in (1, -1):
         mb.face([(sx * 10.6, -7.6, H + 0.26), (sx * 10.6, 7.6, H + 0.26), (sx * 6.0, 0, 6.2)], "2b2b30", hint=(sx, 0, 1))
     b2(mb, 3.0, 3.3, -0.15, 0.15, 6.1, 6.5, RUST, skip=("-z",))
-    # A notice board and a brass plate over the door.
     b2(mb, -2.6, 2.6, -HY - 0.08, -HY, 4.2, 5.1, CREAM, skip=("+y",))
 
 
-# ================================================================ THE PERIMETER, FENCES, PROPS
 WALL_LEN = 124.8
 
 
 def wall(mb):
-    # One side of the octagon, along Y: brick below, iron above, posts every 6.24 m. Ends open.
     L = WALL_LEN / 2
     b2(mb, -0.42, 0.42, -L, L, 0, 1.7, BRICK, skip=("-z", "+y", "-y", "+z"))
     b2(mb, -0.5, 0.5, -L, L, 1.7, 1.86, STONE_L, skip=("-y", "+y", "-z"))
@@ -721,7 +663,6 @@ def wall(mb):
 
 
 def fence(mb):
-    # A paddock rail 12 m long along Y: posts every 3 m and two rails. Ends open.
     for k in range(4):
         y = -4.5 + k * 3.0
         b2(mb, -0.15, 0.15, y - 0.13, y + 0.13, 0, 1.6, WOOD_D, skip=("-z",))
@@ -756,7 +697,6 @@ def baobab(mb):
 
 
 def willow(mb):
-    # A weeping willow for the island: a thick crooked trunk, a crown and curtains of hanging strands to the box's edge.
     cyl(mb, 0, 0, 0, 2.8, 0.7, 0.42, 7, BARK, bottom=False)
     tube(mb, (0, 0, 2.7), (0.8, 0.3, 4.6), 0.5, BARK)
     tube(mb, (0, 0, 2.7), (-0.9, -0.4, 4.3), 0.42, BARK_L)
@@ -782,7 +722,6 @@ def giraffe(mb):
     for lx, ly in legs:
         tube(mb, (lx, ly, 0.0), (lx, ly, 2.6), 0.16, GIR)
         cyl(mb, lx, ly, 0.0, 0.1, 0.13, 0.13, 5, BLACK, bottom=False)
-    # The neck rises and bends down to +X, the head low by the knees: asleep.
     pts = [(0.8, 0, 3.0), (1.2, 0, 3.9), (1.45, 0, 4.7), (1.7, 0, 5.2), (1.95, 0, 5.0)]
     for k in range(len(pts) - 1):
         tube(mb, pts[k], pts[k + 1], 0.32 - 0.05 * k, GIR if k % 2 else GIR_D)
@@ -795,7 +734,6 @@ def giraffe(mb):
 
 
 def flamingo(mb):
-    # Asleep on one leg, the head under a wing. Body along X.
     tube(mb, (0, 0, 0), (0, 0, 1.0), 0.035, PINK_D)
     loft(mb, [(-0.34, 0, 1.15, 0.03, 0.05), (-0.12, 0, 1.15, 0.13, 0.14), (0.18, 0, 1.18, 0.14, 0.15), (0.38, 0, 1.25, 0.05, 0.06)], PINK, n=6)
     pts = [(0.38, 0, 1.25), (0.48, 0, 1.45), (0.36, 0, 1.6), (0.22, 0.06, 1.42)]
@@ -809,14 +747,12 @@ def flamingo(mb):
 
 
 def rock(mb):
-    # A pile of savanna rock (a kopje).
     pprism(mb, [(-3.0, -1.0), (-1.8, -2.5), (1.2, -2.2), (3.0, -0.6), (2.2, 1.8), (-0.8, 2.5), (-2.7, 1.3)], 0, 1.3, "8d8478", top="7d746a", bottom=False)
     pprism(mb, [(-1.8, -0.6), (-0.8, -1.7), (1.0, -1.3), (1.9, 0.0), (1.0, 1.4), (-1.2, 1.5)], 1.3, 2.4, "7d746a", top="665c52", bottom=False)
     pprism(mb, [(-0.8, -0.4), (0.3, -0.9), (0.9, 0.2), (-0.2, 0.9)], 2.4, 3.2, "665c52", top="5b5146", bottom=False)
 
 
 def hedge(mb):
-    # A clipped hedge on a stone kerb: cover, 10 m long along X.
     b2(mb, -5.0, 5.0, -0.9, 0.9, 0, 0.35, STONE_D, skip=("-z", "+z"))
     b2(mb, -4.85, 4.85, -0.8, 0.8, 0.35, 1.9, LEAF, top=LEAF_L, skip=("-z",))
     for k in range(9):

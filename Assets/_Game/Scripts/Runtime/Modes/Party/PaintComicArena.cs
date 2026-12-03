@@ -5,14 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The paint war's "Çizgi Roman" floor: a comic book page. Four panels with a gutter wall between each two; every
-    /// wall has two gaps, the only ways from panel to panel. The gutter's cells (two cells wide, down both middles of
-    /// the floor) take no paint and count for nothing. <see cref="PaintMode"/> keeps the rules; this class knows the
-    /// page: which cells are gutter, what the bare floor looks like, where cars start, how a bot gets to another panel,
-    /// and it builds the walls, the rim and shell and the world round the page. Everything here follows from the floor's
-    /// size alone, so every machine has the same page without anything being sent.
-    /// </summary>
+    /// <summary>The paint war's "Çizgi Roman" floor: four panels with gutter walls (two gaps each) and gutter cells that take no paint; it all follows from the floor size, so nothing is sent.</summary>
     public sealed class PaintComicArena
     {
         public const string DisplayName = "Çizgi Roman";
@@ -21,8 +14,7 @@ namespace CarParty.Modes
         const float WallHalf = 1.5f, PostHalf = 1.8f, HubHalf = 3.3f;
         const float WallHeight = 3.2f, PostHeight = 3.8f, RimArtHeight = 1.4f, RimColliderHeight = 3f;
         const float ModuleLength = 10f;
-        // Gap middles along each wall from the hub, as parts of the half floor: every other wall has them further out,
-        // so the page turns like a pinwheel rather than having one straight road across.
+        // gap middles along each wall as parts of the half floor; alternate walls push them out so the page turns like a pinwheel
         static readonly float[][] GapsAt = { new[] { 0.30f, 0.68f }, new[] { 0.38f, 0.76f } };
         static readonly Vector3[] ArmDirections = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
 
@@ -30,13 +22,12 @@ namespace CarParty.Modes
         static readonly Color WallPaper = new(0.95f, 0.95f, 0.93f);
         static readonly Color PostYellow = new(0.98f, 0.85f, 0.25f);
         static readonly Color32 GutterPaper = new(247, 244, 233, 255);
-        // The bare panels: pale, so every player's paint stands out on them.
         static readonly Color32[] PanelTint =
         {
-            new(250, 240, 196, 255), // yellow
-            new(205, 233, 244, 255), // blue
-            new(248, 214, 222, 255), // pink
-            new(214, 238, 208, 255), // green
+            new(250, 240, 196, 255),
+            new(205, 233, 244, 255),
+            new(248, 214, 222, 255),
+            new(214, 238, 208, 255),
         };
         static readonly Color32 OverlayInk = new(18, 18, 24, 255);
 
@@ -49,7 +40,7 @@ namespace CarParty.Modes
 
         struct Gap
         {
-            public Vector2 Middle, Normal; // on the floor, local; the normal is across the wall
+            public Vector2 Middle, Normal;
         }
 
         struct Block
@@ -57,7 +48,6 @@ namespace CarParty.Modes
             public Vector2 Min, Max;
         }
 
-        /// <summary>The cells a player can paint (the gutter's are out).</summary>
         public int PlayableCells { get; }
 
         public PaintComicArena(Vector3 center, int side, float cellSize)
@@ -80,8 +70,6 @@ namespace CarParty.Modes
             LayOutWalls();
         }
 
-        // ================= The page's cells =================
-
         /// <summary>A gutter cell: no paint, no score, no bombs.</summary>
         public bool IsGutter(int index) => index >= 0 && index < gutter.Length && gutter[index];
 
@@ -92,16 +80,13 @@ namespace CarParty.Modes
             return Mathf.Abs(x + 0.5f - side * 0.5f) >= 2.5f && Mathf.Abs(z + 0.5f - side * 0.5f) >= 2.5f;
         }
 
-        /// <summary>The bare floor's colour at this cell: its panel's tint, the gutter's paper.</summary>
         public Color32 BareColor(int x, int z)
         {
             if (gutter[z * side + x]) return GutterPaper;
             return PanelTint[(x >= side / 2 ? 1 : 0) + (z >= side / 2 ? 2 : 0)];
         }
 
-        // ================= Cars and bots =================
-
-        /// <summary>Where a car starts: the panels in turn (opposite ones first), at most two to a panel, facing the hub.</summary>
+        /// <summary>Panels in turn (opposite first), at most two a panel, facing the hub.</summary>
         public Pose SpawnPose(int rank, int count)
         {
             int panel = rank % 4, tier = rank / 4;
@@ -112,35 +97,28 @@ namespace CarParty.Modes
             return new Pose(position, ArenaKit.Flat(center - position));
         }
 
-        /// <summary>The same panel: a straight drive with no wall in the way.</summary>
         public bool SamePanel(Vector3 a, Vector3 b) => PanelOf(Local(a)) == PanelOf(Local(b));
 
-        /// <summary>What a plan to go to another panel costs against painting in this one.</summary>
         public float CrossPenalty(Vector3 from, Vector3 to)
         {
             Vector2Int a = PanelOf(Local(from)), b = PanelOf(Local(to));
             return a == b ? 0f : a.x != b.x && a.y != b.y ? 10f : 6f;
         }
 
-        /// <summary>The middle of the panel this point is in (a goal that is never a wall).</summary>
         public Vector3 PanelMiddle(Vector3 position)
         {
             Vector2Int p = PanelOf(Local(position));
             return center + new Vector3(p.x, 0f, p.y) * (half * 0.5f);
         }
 
-        /// <summary>
-        /// The next point to drive at on the way to <paramref name="target"/> (the bots drive straight lines): the target
-        /// when nothing is in the way, else the mouth of the best gap, then through it to the far side.
-        /// </summary>
+        /// <summary>Next point to drive at towards <paramref name="target"/>: the target if clear, else the best gap's mouth, then through it.</summary>
         public Vector3 Route(Vector3 position, Vector3 target)
         {
             Vector2 from = Local(position), to = Local(target);
             if (Clear(from, to)) return target;
             Vector2Int a = PanelOf(from), b = PanelOf(to);
-            if (a == b) return World(LeaveGutter(from, a), position.y); // in a gap, its way out at an angle: out first
+            if (a == b) return World(LeaveGutter(from, a), position.y);
 
-            // Which wall first: the one panel over; for the panel across the corner, whichever way is shorter.
             Vector2 near = from, far = to;
             float best = float.MaxValue;
             if (a.x != b.x) Consider(new Vector2Int(b.x, a.y), ref best, ref near, ref far, from, to, a, b);
@@ -161,7 +139,6 @@ namespace CarParty.Modes
                 }
                 else
                 {
-                    // The second wall: its best gap.
                     float rest = float.MaxValue;
                     foreach (var second in gaps)
                     {
@@ -191,18 +168,15 @@ namespace CarParty.Modes
             return best;
         }
 
-        // A gap joins two panels when they are the ones either side of it.
         static bool Joins(Gap gap, Vector2Int a, Vector2Int b)
         {
             if (a == b) return false;
             bool acrossX = gap.Normal.x != 0f;
             if (acrossX ? a.y != b.y || a.x == b.x : a.x != b.x || a.y == b.y) return false;
-            // Along the wall it is on: both panels on the gap's side of the floor.
             float along = acrossX ? gap.Middle.y : gap.Middle.x;
             return (acrossX ? a.y : a.x) == (along >= 0f ? 1 : -1);
         }
 
-        // The point off the gap's mouth on this panel's side.
         Vector2 OnSide(Gap gap, Vector2Int panel)
         {
             float sign = gap.Normal.x != 0f ? panel.x : panel.y;
@@ -240,8 +214,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        // The gaps and, for the bots' straight-line checks, what stands between them: each wall's pieces, grown along the
-        // wall by a car's half width and a bit (a gap is only clear down its middle).
+        // the gaps and, for bots' straight-line checks, the wall pieces grown by a car's half width
         void LayOutWalls()
         {
             const float carHalf = 1.6f, thick = PostHalf + 0.4f;
@@ -276,12 +249,7 @@ namespace CarParty.Modes
                 : new Block { Min = new Vector2(lo, -thick), Max = new Vector2(hi, thick) });
         }
 
-        // ================= The page (every machine) =================
-
-        /// <summary>
-        /// Everything of the page but the painted floor itself: call it after the floor's box and paint quad. It brings
-        /// its own rim (a 3 m collider behind low art), so <see cref="PaintMode"/>'s own rim and pots are left out here.
-        /// </summary>
+        /// <summary>Everything but the painted floor: call after its box and paint quad. Brings its own rim (3 m collider behind low art), so PaintMode's rim and pots are left out.</summary>
         public void Build(Transform root)
         {
             var assets = root.gameObject.AddComponent<PaintComicAssets>();
@@ -298,7 +266,7 @@ namespace CarParty.Modes
         {
             Vector3 dir = ArmDirections[arm];
             float[] at = GapsAt[arm % 2];
-            float a = WallHalf; // from inside the hub
+            float a = WallHalf;
             for (int i = 0; i < at.Length; i++)
             {
                 float mid = at[i] * half;
@@ -311,8 +279,7 @@ namespace CarParty.Modes
             WallRun(root, dir, a, half);
         }
 
-        // Modules laid end to end at exactly their length (no overlap, no end caps), running from one post's middle to
-        // the next's: the ends are hidden in the posts, the hub and the rim.
+        // modules laid end to end at exact length, ends hidden in the posts, hub and rim
         void WallRun(Transform root, Vector3 dir, float from, float to)
         {
             float length = to - from;
@@ -330,7 +297,6 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "GutterPost", center + local + Vector3.up * (PostHeight * 0.5f - 0.01f),
                 new Vector3(PostHalf * 2f, PostHeight, PostHalf * 2f), PostYellow, art: "PaintComicPost");
 
-        // The middle of the page: the walls' meeting post, and the POW! turning over it, seen from every panel.
         void Hub(Transform root)
         {
             ArenaKit.Box(root, "Hub", center + Vector3.up * (PostHeight * 0.5f - 0.01f), new Vector3(HubHalf * 2f, PostHeight, HubHalf * 2f), PostYellow,
@@ -349,17 +315,15 @@ namespace CarParty.Modes
             {
                 Vector3 normal = ArmDirections[k];
                 Vector3 along = Vector3.Cross(Vector3.up, normal);
-                // Local X outward (the model's sheets), local Z along it.
                 var turn = Quaternion.LookRotation(Vector3.Cross(normal, Vector3.up));
                 Vector3 line = center + normal * (half + 0.6f);
                 for (int i = 0; i < n; i++)
                     ArenaKit.Box(root, "Rim", line + along * (-half + (i + 0.5f) * each) + Vector3.up * (RimArtHeight * 0.5f - 0.01f),
                         new Vector3(1.2f, RimArtHeight, each), WallPaper, turn, collider: false, art: "PaintComicRim");
                 Invisible(root, "RimWall", line + Vector3.up * (RimColliderHeight * 0.5f), new Vector3(1.2f, RimColliderHeight, span + 2.4f), turn);
-                // The rim's corner.
                 Vector3 c = center + (normal + along) * (half + 0.6f) + Vector3.up * 0.89f;
                 ArenaKit.Box(root, "RimCorner", c, new Vector3(1.6f, 1.8f, 1.6f), Ink, collider: false, art: "PaintComicCorner");
-                // The shell: whoever flies over the rim stops here, and drops to the mode's fall check.
+                // shell: whoever flies over the rim stops here and drops to the fall check
                 Invisible(root, "Shell", center + normal * (half + 9f) + Vector3.up * 5f, new Vector3(2f, 14f, span + 20f), turn);
             }
             Invisible(root, "ShellLid", center + Vector3.up * 26f, new Vector3(span + 20f, 2f, span + 20f), Quaternion.identity);
@@ -372,8 +336,7 @@ namespace CarParty.Modes
             go.AddComponent<CameraPassThrough>();
         }
 
-        // Floating signs, no colliders: a speech bubble high over each panel's far corner, a burst over the middle of each
-        // rim. Each faces the middle of the page (its text reads looking along its +Z, and from behind too).
+        // floating signs, no colliders, each facing the page middle (text reads from behind too)
         void Signs(Transform root)
         {
             for (int k = 0; k < 4; k++)
@@ -393,8 +356,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The world under and round the page: the stack of sheets it is the top of, a flat yellow ground with big print
-        // dots 45 m down, two rings of inked towers rising past the page's edge, clouds and a caped car going round.
         void World(Transform root, PaintComicAssets assets)
         {
             float span = half * 2f;
@@ -406,8 +367,7 @@ namespace CarParty.Modes
 
             var rng = new System.Random(3141);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            // Blocks at least 100 m apart on their ring and 115 m between rings: 70 m squares turned by quarters never
-            // overlap, so no two pavements share a plane.
+            // 70 m squares turned by quarters never overlap at these spacings, so no pavements share a plane
             foreach (var (radius, low, high) in new[] { (half + 75f, 0.75f, 1.05f), (half + 190f, 1f, 1.35f) })
             {
                 int count = Mathf.FloorToInt(Mathf.PI * 2f * radius / 100f);
@@ -421,7 +381,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // Clouds drifting slowly round, far out; the caped car faster, nearer. Both on pivots at the page's middle.
             var clouds = Pivot(root, "CloudOrbit");
             PaintComicMotion.Orbit(clouds.gameObject, 0.9f);
             for (int i = 0; i < 7; i++)
@@ -433,7 +392,7 @@ namespace CarParty.Modes
             }
             var heroes = Pivot(root, "HeroOrbit");
             PaintComicMotion.Orbit(heroes.gameObject, 11f);
-            // The orbit turns clockwise from above: on +X the car is heading for -Z.
+            // orbit turns clockwise from above: on +X the car heads for -Z
             ArenaKit.Box(heroes, "Hero", center + Vector3.right * (half + 40f) + Vector3.up * 30f, new Vector3(8f, 4f, 12f), new Color(0.9f, 0.2f, 0.15f),
                 Quaternion.LookRotation(Vector3.back), collider: false, art: "PaintComicHero");
         }
@@ -448,7 +407,6 @@ namespace CarParty.Modes
 
         void Atmosphere(Transform root)
         {
-            // Hard noon light on flat print colours, a bright cyan sky, hardly any haze.
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
@@ -458,11 +416,7 @@ namespace CarParty.Modes
             air.Within(600f).ClearToSky();
         }
 
-        // ================= Printed on the floor =================
-
-        // Over the paint, so it looks printed whatever colour is under it: ink borders round the panels, and each panel's
-        // own screen (dots, speed lines, a sunburst, dots fading up). A see-through quad 5 cm up (the paint is at 2 cm, a
-        // bomb's target ring at 6 cm).
+        // over the paint so it reads as printed on any colour; see-through quad 5 cm up (paint 2 cm, bomb ring 6 cm)
         void Overlay(Transform root, PaintComicAssets assets)
         {
             const int size = 1024;
@@ -491,7 +445,6 @@ namespace CarParty.Modes
             assets.Add(texture);
         }
 
-        // One panel's print screen at this point: how much ink.
         float Screen(float x, float z, float ax, float az, float pixel)
         {
             int panel = (x >= 0f ? 1 : 0) + (z >= 0f ? 2 : 0);

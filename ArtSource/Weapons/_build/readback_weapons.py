@@ -1,5 +1,5 @@
 
-# Reads the exported FBX files back. Raw FBX vertex data (file axes) + re-import with the exporter's axis settings.
+# reads exported FBX back: raw vertex data (file axes) plus re-import with the exporter's axis settings
 import bpy, sys, os, json, math
 from mathutils import Vector
 from io_scene_fbx import parse_fbx
@@ -52,7 +52,6 @@ for name in ("Rocket", "HomingRocket"):
     ne2 = "max" if e2["cross_radius_at_max_end"] < e2["cross_radius_at_min_end"] else "min"
     res[name] = {"raw": raw, "reimport": {"long_axis": "XYZ"[ax2], "extent": [round(x, 4) for x in ext2], "ends": e2, "nose_axis": ("+" if ne2 == "max" else "-") + "XYZ"[ax2],
                                           "object_rot_deg": [round(math.degrees(a), 2) for a in ob.rotation_euler], "object_scale": [round(a, 4) for a in ob.scale]}}
-# bbox / triangle check of all 15 files after re-import (Blender axes)
 allb = {}
 for fn in sorted(os.listdir(D)):
     if fn.endswith(".fbx"):

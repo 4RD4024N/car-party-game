@@ -6,16 +6,12 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Numbers popping up over the slots, bottom centre (UI_HUD_PLAN 3.4, 6: the derby's damage, the points modes'
-    /// gains): each punches in, floats up and fades within a second - a gain yellow, a loss red. Several at once stand
-    /// side by side. Fed by <see cref="HudEvents"/> (<see cref="HudEventPlace.Popup"/>); labels are pooled.
-    /// </summary>
+    /// <summary>Numbers popping up over the slots, floating up and fading; labels are pooled.</summary>
     public sealed class HudPopups : VisualElement
     {
         const float Life = 1.1f, Rise = 70f;
         const int Max = 5;
-        // Where each stands across the middle (px from the centre): the first in the middle, the rest either side.
+        // px from the centre: first in the middle, the rest either side
         static readonly float[] Across = { 0f, -120f, 120f, -240f, 240f };
 
         sealed class Pop
@@ -44,7 +40,6 @@ namespace CarParty.UI.Hud
         public void Push(HudText text, HudTone tone)
         {
             if (text.IsEmpty) return;
-            // The free one, else the oldest goes.
             Pop pick = pops[0];
             foreach (var p in pops)
             {
@@ -68,7 +63,6 @@ namespace CarParty.UI.Hud
             }
         }
 
-        /// <summary>Every frame: up, and fading.</summary>
         public void Tick()
         {
             float now = Time.unscaledTime;
@@ -82,7 +76,6 @@ namespace CarParty.UI.Hud
                     Show(p.Label, false);
                     continue;
                 }
-                // A punch in its first tenth, then a steady climb; the last third fades.
                 float punch = k < 0.1f ? 1f + 0.35f * (1f - k / 0.1f) : 1f;
                 p.Label.style.scale = new Scale(new Vector3(punch, punch, 1f));
                 p.Label.style.translate = new Translate(Length.Percent(-50f), -Rise * Mathf.Sqrt(k));

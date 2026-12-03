@@ -5,14 +5,9 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The quiz show running round the number floor, on every machine from the mode's networked phase: the screens' seven
-    /// segment number and countdown, confetti as cells go, the ALKIŞ signs and the crowd, the lights. Looks only, it touches
-    /// no game state. It goes with the arena's root, with what it made.
-    /// </summary>
+    /// <summary>The quiz show round the number floor, driven by the mode's networked phase; looks only, goes with the arena root.</summary>
     public class NumberStudioShow : MonoBehaviour
     {
-        // The same colours the digits on the cells have.
         static readonly Color[] NumberColours =
         {
             Color.white,
@@ -26,7 +21,7 @@ namespace CarParty.Modes
             new(0.13f, 0.9f, 1f), new(1f, 0.15f, 0.55f), new(1f, 0.85f, 0.3f), new(0.85f, 0.9f, 1f),
         };
 
-        // Segments, a to g: top, upper right, lower right, bottom, lower left, upper left, middle.
+        // segments a to g: top, upper right, lower right, bottom, lower left, upper left, middle
         static readonly int[] DigitMasks = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
         const int QuestionMark = 83;
 
@@ -51,8 +46,6 @@ namespace CarParty.Modes
         int bigMask = -1, smallMask = -1;
         float phaseLength = 1f;
         float applauseUntil;
-
-        // ---------------- Made by NumberStudio.Build ----------------
 
         internal void Begin(GameMode ownerMode, Vector3 arenaCenter, int cells)
         {
@@ -89,7 +82,6 @@ namespace CarParty.Modes
             materials.Clear();
         }
 
-        // A plain glowing piece on the set.
         GameObject Lit(Transform parent, string name, Vector3 at, Vector3 size, Quaternion rotation, Material material)
         {
             var go = ArenaKit.Box(parent, name, at, size, Color.white, rotation, collider: false);
@@ -100,7 +92,6 @@ namespace CarParty.Modes
             return go;
         }
 
-        // A number on a screen, in the screen's own numbers (at scale 1): seven segments, just in front of the display.
         GameObject[] Digit(Transform face, float x, float y, float height, float width, float thick, Material material)
         {
             float halfW = width * 0.5f, halfH = height * 0.5f, inner = width - thick * 2f - 0.08f, side = halfH - 0.06f;
@@ -123,7 +114,7 @@ namespace CarParty.Modes
             return segments;
         }
 
-        // In front of the display (local -0.35), behind the frame's front (-0.5).
+        // between the display (local -0.35) and the frame's front (-0.5)
         const float FaceZ = -0.42f;
 
         internal void Screen(Transform face)
@@ -134,7 +125,6 @@ namespace CarParty.Modes
             bars.Add(Lit(face, "CountdownBar", face.TransformPoint(new Vector3(0f, -3.35f, FaceZ)), new Vector3(13.6f, 0.42f, 0.06f), face.rotation, barMaterial).transform);
         }
 
-        // A chase of bulbs on the main screen's frame (in the band between the display and the frame's edge).
         internal void Bulbs()
         {
             if (!mainFace) return;
@@ -154,7 +144,6 @@ namespace CarParty.Modes
             even = !even;
         }
 
-        // Light strips on the set, flashing with the applause.
         void Strips()
         {
             Transform parent = transform;
@@ -192,7 +181,7 @@ namespace CarParty.Modes
             var body = NumberStudio.Prop(pivot, "LampBody", pivot.position, new Vector3(1.4f, 1.8f, 1.3f), 0f, "NumberStudioLamp", new Color(0.12f, 0.12f, 0.14f));
             body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             body.transform.localPosition = new Vector3(0f, 0f, 0.9f);
-            // The beam, 50 m long, its narrow end at the lens. It stays inside the hall: a head on the truss aims at the floor.
+            // 50 m long, narrow end at the lens; stays inside the hall
             var beam = NumberStudio.Prop(pivot, "LampBeam", pivot.position, new Vector3(10f, 50f, 9.5f), 0f, "NumberStudioBeam", Color.white);
             beam.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             beam.transform.localPosition = new Vector3(0f, 0f, 1.7f + 25f);
@@ -232,7 +221,6 @@ namespace CarParty.Modes
             main.startLifetime = new ParticleSystem.MinMaxCurve(shortest, longest);
             main.startSpeed = new ParticleSystem.MinMaxCurve(slowest, fastest);
             main.gravityModifier = 0.2f;
-            // Flakes of paper, each its own colour.
             main.startSize3D = true;
             main.startSizeX = new ParticleSystem.MinMaxCurve(0.4f, 0.65f);
             main.startSizeY = new ParticleSystem.MinMaxCurve(0.05f, 0.07f);
@@ -262,7 +250,6 @@ namespace CarParty.Modes
             spin.x = new ParticleSystem.MinMaxCurve(-5f, 5f);
             spin.y = new ParticleSystem.MinMaxCurve(-3f, 3f);
             spin.z = new ParticleSystem.MinMaxCurve(-5f, 5f);
-            // Paper stops in the air and flutters down.
             var drag = ps.limitVelocityOverLifetime;
             drag.enabled = true;
             drag.limit = 3.5f;
@@ -270,8 +257,6 @@ namespace CarParty.Modes
             ps.Play();
             cannons.Add(ps);
         }
-
-        // ---------------- The show ----------------
 
         void LateUpdate()
         {
@@ -285,7 +270,6 @@ namespace CarParty.Modes
             if (phase != lastPhase)
             {
                 phaseLength = Mathf.Max(0.01f, remaining);
-                // A first pop as the cells start to go, the whole lot when they are gone.
                 if (phase == NumberFloorMode.Vanish) Burst(14);
                 if (lastPhase == NumberFloorMode.Vanish && phase == NumberFloorMode.Shuffle)
                 {
@@ -340,7 +324,6 @@ namespace CarParty.Modes
             foreach (var bar in bars)
             {
                 if (!bar) continue;
-                // Shrinking to the left, its left end staying put.
                 var scale = bar.localScale;
                 scale.x = 13.6f * Mathf.Max(0.001f, left);
                 bar.localScale = scale;
@@ -362,18 +345,15 @@ namespace CarParty.Modes
 
         void Chase(int phase, int pick, bool applause, float t)
         {
-            // Bulbs chase; quicker as the moment comes, and in the applause.
             float rate = applause || phase == NumberFloorMode.Vanish ? 9f : phase == NumberFloorMode.Reveal ? 4f : 1.6f;
             bool odd = Mathf.Repeat(t * rate, 1f) < 0.5f;
             var bulb = new Color(1f, 0.9f, 0.6f);
             ArenaKit.SetGlow(bulbsA, bulb, odd ? 2.4f : 0.35f);
             ArenaKit.SetGlow(bulbsB, bulb, odd ? 0.35f : 2.4f);
 
-            // The word: dark, then flashing hot as the crowd goes wild.
             float flash = applause ? (Mathf.Repeat(t * 5f, 1f) < 0.55f ? 3f : 0.5f) : 0.35f;
             ArenaKit.SetGlow(applauseMaterial, new Color(1f, 0.17f, 0.6f), flash);
 
-            // The strips take the colour of the number showing; they flash with the applause.
             Color strip = phase is NumberFloorMode.Reveal or NumberFloorMode.Vanish ? NumberColours[pick] : new Color(0.2f, 0.5f, 1f);
             float level = applause ? 1.2f + 1.6f * Mathf.Abs(Mathf.Sin(t * 11f)) : 1.5f + 0.25f * Mathf.Sin(t * 1.3f);
             ArenaKit.SetGlow(stripMaterial, strip, level);
@@ -381,8 +361,6 @@ namespace CarParty.Modes
 
         void People(bool applause, float t)
         {
-            // The studio audience: in applause all on their feet, each hopping at their own time; otherwise mostly
-            // sitting still, a few shifting now and then.
             for (int i = 0; i < crowdHomes.Count; i++)
             {
                 var (block, home) = crowdHomes[i];

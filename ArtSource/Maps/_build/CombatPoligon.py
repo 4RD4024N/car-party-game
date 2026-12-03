@@ -1,28 +1,6 @@
 # Askeri Poligon (SAVAŞ YARIŞI 1): a dusty steppe military proving ground at hard noon.
-# Whole-scene track model in the race tracks' prefix convention (ROAD_/COL_/DECO_/MK_), exported to
-# Assets/_Game/Art/Arenas/CombatPoligon.fbx; centre line to ArtSource/Tracks/CombatPoligon.path.json (the same format as the
-# race tracks', read by PrototypeBuilder.LoadTrackPath). Unity side: PrototypeBuilder.CombatPoligon.cs, CombatPoligonShow.cs.
-#
-# Layout (Blender x east, y north, z up; everything flat at z = 0): a winding 4.7 km circuit (v2; v1 was a 2.64 km rectangle),
-# 21 filleted corners (CORNERS), no straight over ~410 m, the tightest bend the NE hairpin (radius 35). In driving order:
-#   START STRAIGHT (y -190, +x, 408 m): grid and start, the target dummies sliding across the road on three rails, the firing
-#     range's berm on the outside (paper targets, flags), the firing line, trucks and range tower on the infield
-#   fast kinks right (r 250) and left (r 300) down to y -357, the long SE sweeper (r 160, 90 deg) onto the east leg
-#   S-bend (r 60 right, r 80 left), the ammunition-store straight north (312 m; igloos outside, the tumbleweeds blow across)
-#   the NE HAIRPIN (180 deg, r 35), a short drop south, right (r 110) onto
-#   the HANGAR STRAIGHT (y 190, -x): the HANGAR SPLIT - straight on through the hangar (15 m lane, S-bend, dark, no boxes,
-#     51 m shorter) or round it on the wide bypass (18 m, two 45-degree S-bends, where the pickup rows and the bots go),
-#     then the TANK CHICANE: three barricades of two tank hulls each, alternate sides, road widened to 31 m, 14 m free
-#   right out of it (r 60), the NW sweeper (r 150, 90 deg), down the west side into the ESSES (left r 70, right r 50, left r 70),
-#   the tank-park straight south (191 m), two lefts (r 70, r 40) round the SW back up onto the start straight.
-# Gates (MK_GATE_): ~265 m apart (make_gates), none on either branch of the split (that one gap is 455 m).
-#
-# Road 18 m (lane 15 m). All road faces share z = 0 and never overlap: the route is one closed strip; the lane butts on it by
-# two fan-triangulated wedges that use the strip's own edge vertices.
 # Rails 1.4 m (visible), COL_ ribbons to z = 5 m. The terrain has no collider: a car thrown out falls to MK_FALL_Y (-10) and
 # the race puts it back at its last gate.
-#
-# usage: blender -b --factory-startup --python CombatPoligon.py
 import sys, os, math, json, random
 BASE = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
@@ -36,17 +14,16 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "CombatPoligon.blend")
 OUT_REP = os.path.join(BASE, "ArtSource", "Maps", "_build", "CombatPoligon_report.json")
 OUT_PATH = os.path.join(BASE, "ArtSource", "Tracks", "CombatPoligon.path.json")
 
-# ---------------------------------------------------------------- palette: existing cells only
 # The palette's real cells (Art/City/city_palette.png, surfaces per Art/Surfaces/surfaces.json) for the colours used below.
 REMAP = {
-    "8c8c8c": "858585", "808080": "7a7f86", "6e7074": "6b6e66", "33333b": "333339",   # concrete, asphalt
-    "1a1a1c": "2e2c2a", "2b261f": "2a2826", "5c452e": "5b5146", "66543d": "5b5146", "665c52": "5b5146",   # rubber, scorched earth, rock
-    "30475c": "2f4468", "337342": "56603a", "9e2e24": "a82a22",   # drums
-    "4a4e54": "4a4f57", "8e949b": "8f979f", "e6e6e6": "e6e6ea", "cc1f1a": "d62828", "e63326": "e63c32",   # steel, signs
-    "59401f": "5f3e22", "734c2e": "734d29", "7a5a3a": "9c4f32",   # wood, rust
-    "8a6a44": "8c7f6b", "8a6e48": "8c7f6b", "b08a5a": "8c7f6b", "a8845a": "8d8770", "b89868": "b5a784", "be9c70": "b8a56a", "b89966": "b8a56a",   # the dust
-    "6b5c33": "6a6640", "8a8458": "8d8770", "4c4729": "4d5c2b",   # dry tufts
-    "b0afa8": "b9b8b0", "b8b5ad": "b8b8b2",   # pale concrete
+    "8c8c8c": "858585", "808080": "7a7f86", "6e7074": "6b6e66", "33333b": "333339",
+    "1a1a1c": "2e2c2a", "2b261f": "2a2826", "5c452e": "5b5146", "66543d": "5b5146", "665c52": "5b5146",
+    "30475c": "2f4468", "337342": "56603a", "9e2e24": "a82a22",
+    "4a4e54": "4a4f57", "8e949b": "8f979f", "e6e6e6": "e6e6ea", "cc1f1a": "d62828", "e63326": "e63c32",
+    "59401f": "5f3e22", "734c2e": "734d29", "7a5a3a": "9c4f32",
+    "8a6a44": "8c7f6b", "8a6e48": "8c7f6b", "b08a5a": "8c7f6b", "a8845a": "8d8770", "b89868": "b5a784", "be9c70": "b8a56a", "b89966": "b8a56a",
+    "6b5c33": "6a6640", "8a8458": "8d8770", "4c4729": "4d5c2b",
+    "b0afa8": "b9b8b0", "b8b5ad": "b8b8b2",
 }
 
 def _strict_cell_of(h):
@@ -90,7 +67,6 @@ GLASS = "3b4f60"
 LAMP = "ffe27a"
 GLOWRED = "ff591a"
 
-# ---------------------------------------------------------------- helpers
 class XF:
     """Everything a prop draws, moved and turned (about z) into place. Boxes skip bottoms by default (props on the ground)."""
     def __init__(self, mb, x=0.0, y=0.0, z=0.0, yaw=0.0):
@@ -160,7 +136,6 @@ def smooth(a, b, x):
     t = max(0.0, min(1.0, (x - a) / (b - a)))
     return t * t * (3 - 2 * t)
 
-# ---------------------------------------------------------------- the route
 ROAD_HW = 9.0
 LANE_HW = 7.5
 CHIC_HW = 15.5
@@ -177,7 +152,6 @@ CHIC_SIDE = (-1, 1, -1)   # the side (y) of the road's middle the barricade clos
 START_X = -440.0
 S1_X0 = -505.0     # where the start straight begins (corner 0's arc ends)
 
-# The circuit's corner polygon (x, y, fillet radius), driven in this order; the route is its fillet: arcs joined by straights.
 CORNERS = [
     (-560.0, SOUTH, 55.0),                  # 0  SW: left onto the start straight
     (-30.0, SOUTH, 250.0),                  # 1  fast kink right, out of the firing range
@@ -209,7 +183,7 @@ def fillet_route(corners, ds=8.0):
         turn = math.acos(max(-1, min(1, float(d0 @ d1))))
         t = r * math.tan(turn / 2)
         a = p1 - d0 * t; b = p1 + d1 * t
-        sign = 1.0 if d0[0] * d1[1] - d0[1] * d1[0] > 0 else -1.0   # + left turn
+        sign = 1.0 if d0[0] * d1[1] - d0[1] * d1[0] > 0 else -1.0
         nrm = np.array((-d0[1], d0[0])) * sign
         c = a + nrm * r
         arcsteps = max(3, int(math.ceil(r * turn / 5.0)))
@@ -218,7 +192,6 @@ def fillet_route(corners, ds=8.0):
             th = sign * turn * k / arcsteps
             v = a - c
             arc.append((c[0] + v[0] * math.cos(th) - v[1] * math.sin(th), c[1] + v[0] * math.sin(th) + v[1] * math.cos(th)))
-        # the straight from the previous arc's end to this arc's start is added below
         pts.append(arc)
     out = []
     for i in range(n):
@@ -262,7 +235,6 @@ HW = np.array([road_hw(p[0], p[1]) for p in R])
 LE = R + LN * HW[:, None]
 RE = R - LN * HW[:, None]
 
-# the fork's indices on the route
 north_ids = [i for i in range(N) if R[i, 1] > NORTH + 0.01 and T[i, 0] < 0.2 and R[i, 0] < XB[0] + 40 and R[i, 0] > XB[3] - 40]
 i_d = min(north_ids)            # first point off the straight
 i_m = max(north_ids)            # last
@@ -301,7 +273,6 @@ LANE_S = np.array(LANE_S); LANE_N = np.array(LANE_N); LX = np.array(LX)
 F1 = (XL1, LANE_S0)
 F2 = (XL2, LANE_S0)
 
-# ---- the three rings of rail (each with the road on the given side of its travel)
 right_ring = [tuple(p) for p in RE]                                 # road on its left
 ids = [(i_m + 1 + k) % N for k in range((i_d - 1 - (i_m + 1)) % N + 1)]
 left_ring = [tuple(LE[i]) for i in ids] + [(float(x), float(y)) for x, y in zip(LX, LANE_S)]    # road on its right
@@ -315,20 +286,18 @@ def seg_dist(px, py, poly):
     ab = b - a
     l2 = np.maximum(ab[:, 0] ** 2 + ab[:, 1] ** 2, 1e-9)
     best = np.empty(px.shape)
-    for c0 in range(0, len(px), 256):   # points x segments, in chunks
+    for c0 in range(0, len(px), 256):
         wx = px[c0:c0 + 256, None] - a[None, :, 0]; wy = py[c0:c0 + 256, None] - a[None, :, 1]
         t = np.clip((wx * ab[None, :, 0] + wy * ab[None, :, 1]) / l2[None, :], 0, 1)
         dx = wx - t * ab[None, :, 0]; dy = wy - t * ab[None, :, 1]
         best[c0:c0 + 256] = (dx * dx + dy * dy).min(axis=1)
     return np.sqrt(best)
 
-# ---------------------------------------------------------------- the bots' line
 def bot_path():
     pts = []
     for p in R:
         x, y = p
         if abs(y - NORTH) < 0.01 and -320 < x < -60:
-            # the slalom through the barricades: the free half of the road at each
             off = 0.0
             xs = [-98.0] + list(CHIC_X) + [-282.0]
             ys = [0.0] + [-s * 8.2 for s in CHIC_SIDE] + [0.0]
@@ -370,17 +339,17 @@ def make_gates():
     S = np.concatenate([[0.0], np.cumsum([seg[i] for i in order])])[:-1]
     pos = {i: q for q, i in enumerate(order)}
     bad = np.zeros(N, bool)
-    for k in range((i_m + 1 + 2 - (i_d - 1 - 2)) % N + 1):   # the fork, two points either side
+    for k in range((i_m + 1 + 2 - (i_d - 1 - 2)) % N + 1):
         bad[(i_d - 1 - 2 + k) % N] = True
     chic = [i for i in range(N) if HW[i] > ROAD_HW + 0.01]
     for i in chic:
         for d in range(-2, 3):
             bad[(i + d) % N] = True
-    qa = max(q for q in range(pos[(i_d - 1) % N]) if not bad[order[q]])           # before the split
-    qb = next(q for q in range(pos[(i_m + 1) % N], N) if not bad[order[q]])      # after it
-    qc = next(q for q in range(max(pos[i] for i in chic), N) if not bad[order[q]])   # after the chicane
+    qa = max(q for q in range(pos[(i_d - 1) % N]) if not bad[order[q]])
+    qb = next(q for q in range(pos[(i_m + 1) % N], N) if not bad[order[q]])
+    qc = next(q for q in range(max(pos[i] for i in chic), N) if not bad[order[q]])
     qs = [0, qa, qb, qc]
-    if qc - qb > 1:   # between the split and the chicane: in the middle of the free stretch there
+    if qc - qb > 1:
         free = [q for q in range(qb, qc) if not bad[order[q]]]
         qs[2] = free[len(free) // 2] if S[qc] - S[free[len(free) // 2]] <= GATE_MAX else qb
     picks = []
@@ -389,7 +358,7 @@ def make_gates():
         s0 = S[q0]; s1 = S[q1] if q1 > q0 else total
         picks.append(q0)
         if k == 1:
-            continue   # across the split
+            continue
         m = int(math.ceil((s1 - s0) / GATE_MAX)) - 1
         for j in range(1, m + 1):
             want = s0 + (s1 - s0) * j / (m + 1)
@@ -443,7 +412,6 @@ def barricade_boxes():
             out.append((x - 2.6, x + 2.6, NORTH - 1.3, NORTH + CHIC_HW + 0.5))
     return out
 
-# ---------------------------------------------------------------- road, paint, rails
 def build_road():
     road = MB()
     rnd = random.Random(11)
@@ -454,7 +422,6 @@ def build_road():
             col = ROADPATCH if patch and side == (i % 2) else ROADC[(i * 3 + side * 5 + int(rnd.random() * 1.3)) % len(ROADC)]
             road.face([(A[0], A[1], 0.0), (R[i, 0], R[i, 1], 0.0), (R[j, 0], R[j, 1], 0.0), (B[0], B[1], 0.0)], col, hint=(0, 0, 1))
     ro = road.build("ROAD_CombatPoligon_route")
-    # the lane: the wedges on the route's left edge, then the strip into, through and out of the hangar
     lane = MB()
     for k in range(i_d - 1, j1):
         lane.face([(F1[0], F1[1], 0.0), (LE[k, 0], LE[k, 1], 0.0), (LE[k + 1, 0], LE[k + 1, 1], 0.0)], ROADC[k % 3], hint=(0, 0, 1))
@@ -485,7 +452,6 @@ def build_paint():
     for i in range(N):
         j = (i + 1) % N
         A, B, nA, nB = R[i], R[j], LN[i], LN[j]
-        # right edge line: everywhere
         strip(pm, A, B, -HW[i] + 0.35, -HW[i] + 0.6, nA, nB, Z, PAINT)
         # left edge line: not across the hangar's mouths
         if not (i_d - 1 <= i < j1 or j2 <= i <= i_m):
@@ -495,7 +461,6 @@ def build_paint():
             u = 0.55
             Bm = A + (B - A) * u
             strip(pm, A, Bm, -0.15, 0.15, nA, nA, Z, PAINT)
-    # the lane: yellow lines both sides
     for k in range(1, len(LX) - 2):
         xa, xb = LX[k], LX[k + 1]
         pm.face([(xa, LANE_S[k] + 0.3, Z), (xb, LANE_S[k + 1] + 0.3, Z), (xb, LANE_S[k + 1] + 0.55, Z), (xa, LANE_S[k] + 0.55, Z)], YEL, hint=(0, 0, 1))
@@ -505,7 +470,6 @@ def build_paint():
             ym2 = (LANE_S[k + 1] + LANE_N[k + 1]) / 2
             xc = xa + (xb - xa) * 0.6
             pm.face([(xa, ym - 0.12, Z), (xc, ym + (ym2 - ym) * 0.6 - 0.12, Z), (xc, ym + (ym2 - ym) * 0.6 + 0.12, Z), (xa, ym + 0.12, Z)], YEL, hint=(0, 0, 1))
-    # the start line: two rows of checks
     cell = 1.5
     w = ROAD_HW - 0.7
     for c in range(int(2 * w / cell)):
@@ -517,7 +481,6 @@ def build_paint():
             else:
                 x0 = START_X + r_ * cell
                 dm.face([(x0, y0, Zd), (x0 + cell, y0, Zd), (x0 + cell, y0 + cell, Zd), (x0, y0 + cell, Zd)], WHITE, hint=(0, 0, 1))
-    # grid boxes behind it
     for k, (back, lat) in enumerate(GRID):
         x = START_X - back; y = SOUTH + lat
         for (a0, a1, b0, b1) in ((x - 3.2, x + 3.0, y - 1.7, y - 1.5), (x - 3.2, x + 3.0, y + 1.5, y + 1.7), (x + 2.8, x + 3.0, y - 1.5, y + 1.5)):
@@ -538,7 +501,6 @@ def build_paint():
         lat = rnd.uniform(-5.5, 5.5)
         strip(dm, R[i], R[j], lat - 0.13, lat + 0.13, LN[i], LN[j], Zd, "33333b")
         strip(dm, R[i], R[j], lat + 1.5, lat + 1.76, LN[i], LN[j], Zd, "33333b")
-    # chevrons on the road before the chicane's first barricade
     for k in range(4):
         x = -90.0 - k * 5.0
         for s in (-1, 1):
@@ -577,7 +539,7 @@ def build_rails():
             inside = HANGAR_X - HANGAR_HL < mid[0] < HANGAR_X + HANGAR_HL and abs(mid[1] - NORTH) < 15
             for s in range(len(prof) - 1):
                 c = CONC[(i // 3 + s) % 2]
-                if s == 3:   # the top
+                if s == 3:
                     c = (YEL if hz else BLK) if inside or run % 96 < 12 else "d0cfc8"
                 elif s == 1 or s == 2:
                     if inside:
@@ -597,7 +559,7 @@ def build_rails():
         for i in range(n):
             j = (i + 1) % n
             d = P[j] - P[i]
-            nrm = np.array((-d[1], d[0])) * grow   # towards the rail's growth (away from the road)
+            nrm = np.array((-d[1], d[0])) * grow
             col.face([(ca[i, 0], ca[i, 1], -2.0), (ca[j, 0], ca[j, 1], -2.0), (ca[j, 0], ca[j, 1], 5.0), (ca[i, 0], ca[i, 1], 5.0)], "808080", hint=(-nrm[0], -nrm[1], 0))
             col.face([(cb[i, 0], cb[i, 1], -2.0), (cb[j, 0], cb[j, 1], -2.0), (cb[j, 0], cb[j, 1], 5.0), (cb[i, 0], cb[i, 1], 5.0)], "808080", hint=(nrm[0], nrm[1], 0))
             col.face([(ca[i, 0], ca[i, 1], 5.0), (ca[j, 0], ca[j, 1], 5.0), (cb[j, 0], cb[j, 1], 5.0), (cb[i, 0], cb[i, 1], 5.0)], "808080", hint=(0, 0, 1))
@@ -609,11 +571,9 @@ def _hint(prof, s, P, i, j, grow):
     d = P[j] - P[i]
     away = np.array((-d[1], d[0])) * grow / max(float(np.linalg.norm(d)), 1e-9)
     dy = prof[s + 1][0] - prof[s][0]; dz = prof[s + 1][1] - prof[s][1]
-    # going up the profile on the road's side, outward = towards the road and up; down the back: away and up
     ny = -dz; nz = dy
     return (away[0] * ny, away[1] * ny, nz)
 
-# ---------------------------------------------------------------- terrain
 # fine (30 m) over the whole circuit and its dressing, so no coarse cell can lift the ground through the road; coarse out to the hills
 GX = np.array(sorted(set(list(np.arange(-2600, -1500, 200.0)) + list(np.arange(-1500, -930, 60.0)) + list(np.arange(-930, 961, 30.0)) +
                          list(np.arange(1020, 1560, 60.0)) + list(np.arange(1560, 2601, 200.0)))))
@@ -675,7 +635,6 @@ def road_clear(x, y, margin):
 def outside_or_infield_ok(x, y):
     return True
 
-# ---------------------------------------------------------------- the plan's parts
 def tank(x, wrecked=False, turret_yaw=0.0, rnd=None):
     """CombatPoligonTank 4 x 8 x 3: long axis y, gun towards +y, origin on the ground in the middle."""
     body = RUST[0] if wrecked else OLIVE[0]
@@ -708,9 +667,7 @@ def tank(x, wrecked=False, turret_yaw=0.0, rnd=None):
             for k in range(n):
                 j = (k + 1) % n
                 x.face([pts_o[k], pts_o[j], pts_i[j], pts_i[k]], SOOT[0], away=(s * 1.97, wy, 0.5))
-        # fender
         x.box(1.2 * s if s > 0 else -1.97, 1.97 if s > 0 else -1.2, -3.62, 3.62, 1.22, 1.32, body2, skip=("-z",))
-    # hull
     prof = [(-3.7, 1.0), (3.86, 1.0), (2.55, 1.86), (-3.05, 1.86)]
     for s in (-1, 1):
         x.face([(s * 1.24, a, b) for a, b in prof], body, hint=(s, 0, 0))
@@ -720,14 +677,12 @@ def tank(x, wrecked=False, turret_yaw=0.0, rnd=None):
             continue
         c = body3 if k == 2 else body
         x.face([(-1.24, a[0], a[1]), (1.24, a[0], a[1]), (1.24, b[0], b[1]), (-1.24, b[0], b[1])], c, away=(0, 0, 1.2))
-    # engine deck louvres, driver's hatch, tow hooks
     for k in range(3):
         x.box(-0.9, 0.9, -2.9 + k * 0.55, -2.55 + k * 0.55, 1.86, 1.93, dark)
     x.cyl(-0.6, 2.05, 1.5, 1.98, 0.32, 6, dark, top=body2)
     # white stripe and number block on the hull's flank, a hair off it
     for s in (-1, 1):
         x.face([(s * 1.26, -1.0, 1.25), (s * 1.26, 0.6, 1.25), (s * 1.26, 0.6, 1.62), (s * 1.26, -1.0, 1.62)], SOOT[2] if wrecked else "d0cfc8", hint=(s, 0, 0))
-    # turret
     t = x.sub(0, -0.25, 0, turret_yaw)
     t.cyl(0, 0, 1.86, 2.62, 1.24, 8, body2, top=body, r2=0.92)
     t.box(-0.72, 0.72, -1.9, -0.7, 1.95, 2.5, body3, skip=("-z",))
@@ -760,18 +715,15 @@ def bunker(x):
     def fy(z):
         return 4.0 - 0.5 * z / 2.7 + 0.015
     x.face([(-3.2, fy(1.5), 1.5), (3.2, fy(1.5), 1.5), (3.2, fy(2.0), 2.0), (-3.2, fy(2.0), 2.0)], BLK, hint=(0, 1, 0.18))
-    # a steel door at the back
     def by(z):
         return -4.0 + 0.5 * z / 2.7 - 0.015
     x.face([(-0.7, by(0.05), 0.05), (0.7, by(0.05), 0.05), (0.7, by(2.1), 2.1), (-0.7, by(2.1), 2.1)], STEEL[3], hint=(0, -1, 0.18))
-    # sandbags
     for row, (yy, hh) in enumerate(((5.2, 0.5), (5.26, 1.0), (5.32, 1.5))):
         for k in range(-3, 4):
             if row == 2 and abs(k) == 3:
                 continue
             xc = k * 1.25 + (0.3 if row % 2 else 0.0)
             x.box(xc - 0.58, xc + 0.58, yy - 0.42 - row * 0.01, yy + 0.42 - row * 0.02, hh - 0.5, hh - (k + 3) * 0.004, SAND[(k + row) % 3], skip=("-z",))
-    # aerial
     x.beam((3.0, -2.0, 3.3), (3.1, -2.0, 7.4), 0.035, STEEL[3], n=3)
 
 def target_trolley(x):
@@ -794,7 +746,6 @@ def target_board(x):
         for r_i, (rad, col) in enumerate(rings_):
             o2 = sx * (0.05 + r_i * 0.008)
             x.face([(o2, rad * math.cos(2 * math.pi * k / 10), 1.15 + rad * math.sin(2 * math.pi * k / 10)) for k in range(10)], col, hint=(sx, 0, 0))
-    # edges of the board
     for pts in (outline, head):
         for k in range(len(pts)):
             a, b = pts[k], pts[(k + 1) % len(pts)]
@@ -806,7 +757,6 @@ def hangar(x, y_dummy=None):
     HL, HW_ = HANGAR_HL, HANGAR_HW
     arch = [(-20, 0), (-20, 6), (-16.5, 10), (-9, 13.1), (0, 14), (9, 13.1), (16.5, 10), (20, 6), (20, 0)]
     def inset(p, d):
-        # towards the arch's inside, roughly
         cx, cz = 0.0, 3.0
         vx, vz = p[0] - cx, p[1] - cz
         ln = math.hypot(vx, vz)
@@ -848,7 +798,6 @@ def hangar(x, y_dummy=None):
                 pts = [(sx * 20, 0), (sx * 9, 0), (sx * 9, 13.1), (sx * 16.5, 10), (sx * 20, 6)]
                 x.face([(a, yw, b) for a, b in pts], base, hint=(0, hint_, 0))
             x.face([(-9, yw, 9), (9, yw, 9), (9, yw, 13.1), (0, yw, 14), (-9, yw, 13.1)], base if hint_ != s else STEEL[1], hint=(0, hint_, 0))
-        # door reveals
         for sx in (-1, 1):
             x.face([(sx * 9, yo, 0), (sx * 9, yi, 0), (sx * 9, yi, 9), (sx * 9, yo, 9)], BLK, hint=(-sx, 0, 0))
         x.face([(-9, yo, 9), (9, yo, 9), (9, yi, 9), (-9, yi, 9)], BLK, hint=(0, 0, -1))
@@ -870,7 +819,6 @@ def hangar(x, y_dummy=None):
             x.box(min(sx * 10.0, sx * 18.4), max(sx * 10.0, sx * 18.4), min(yo + s * 0.2, yo + s * 0.34), max(yo + s * 0.2, yo + s * 0.34), 0.0, 8.6, STEEL[1], top=STEEL[3])
             for z_ in (1.2, 3.4, 5.6, 7.8):
                 x.box(min(sx * 10.2, sx * 18.2), max(sx * 10.2, sx * 18.2), min(yo + s * 0.34, yo + s * 0.4), max(yo + s * 0.34, yo + s * 0.4), z_, z_ + 0.25, STEEL[3], skip=("-z", "-y" if s > 0 else "+y"))
-    # the floor beside the lane (the lane's road is over it)
     x.box(-19.7, 19.7, -HL + 0.42, HL - 0.42, -0.5, -0.05, "33333b", skip=("-z", "+x", "-x", "+y", "-y"))
     # roof trusses (dark), lamps under them
     for b in range(1, bays):
@@ -962,7 +910,6 @@ def truck(x, rnd, col=None):
     x.box(-1.2, 1.2, 1.5, 3.4, 0.85, 2.5, c0, top=OLIVE[2], skip=("-z",))
     x.face([(-1.05, 3.41, 1.65), (1.05, 3.41, 1.65), (1.05, 3.41, 2.35), (-1.05, 3.41, 2.35)], GLASS, hint=(0, 1, 0))
     x.box(-1.25, 1.25, -3.5, 1.3, 0.85, 1.35, c0, top=WOOD[0], skip=("-z",))
-    # canvas top
     for k in range(6):
         t0 = math.pi * k / 6; t1 = math.pi * (k + 1) / 6
         a = (1.2 * math.cos(t0), 1.35 + 1.75 * math.sin(t0)); b = (1.2 * math.cos(t1), 1.35 + 1.75 * math.sin(t1))
@@ -1048,7 +995,7 @@ def sandbag_wall(x, rnd, length, rows=3):
             x.box(xc - 0.56, xc + 0.56, -0.4 + r_ * 0.01, 0.4 - r_ * 0.01, r_ * 0.33, (r_ + 1) * 0.33 + k * 0.0035, SAND[(k + r_ * 2) % 4], skip=("-z",))
 
 def fence(mb, poly, step=24.0, off=6.0, rnd=None):
-    P = ring_offsets(poly, -1, off)   # outward on the right ring
+    P = ring_offsets(poly, -1, off)
     x = W(mb)
     run = 0.0
     last = None
@@ -1097,7 +1044,7 @@ def heli_body(x):
         x.beam((s * 0.8, 1.0, -1.9), (s * 1.3, 1.0, -2.45), 0.04, SOOT[1], n=3)
 
 def heli_rotor(x):
-    for a, zb in ((0.3, 0.0), (1.87, 0.03)):   # one blade over the other: they cross at the hub
+    for a, zb in ((0.3, 0.0), (1.87, 0.03)):
         c, s = math.cos(a), math.sin(a)
         r = 5.6
         w = 0.2
@@ -1111,35 +1058,28 @@ def heli_rotor(x):
         x.face([(-r * c - w * s, -r * s + w * c, -0.02 - a * 0.01), (r * c - w * s, r * s + w * c, -0.02 - a * 0.01), (r * c + w * s, r * s - w * c, -0.02 - a * 0.01), (-r * c + w * s, -r * s - w * c, -0.02 - a * 0.01)],
                SOOT[1], hint=(0, 0, -1))
 
-# ---------------------------------------------------------------- grid
 GRID = [(14.0 + 9.0 * r_, lat) for r_ in range(4) for lat in (-4.5, 4.5)]
 WEEDS_X, WEEDS_Y = 790.0, 280.0
 RAIL_X = (START_X + 120.0, START_X + 150.0, START_X + 180.0)   # the target dummies' rails, between the first two box rows
 BERM_X = (-470.0, -110.0)    # the firing range's bank along the start straight's outside
 PLACED = []                  # hand-placed props (name, x, y, clearance): checks() makes sure each stands clear of the rails
 
-# ---------------------------------------------------------------- assembling
 def build_hangar_set(rep):
     mb = MB()
     # local y along the road: world x = HANGAR_X + (-local y?) -> turned 90 degrees
     x = XF(mb, HANGAR_X, NORTH, 0.0, math.pi / 2)
     hangar(x)
-    # interior lamps' fittings
     lamp = MB()
     xg = XF(lamp, HANGAR_X, NORTH, 0.0, math.pi / 2)
     lamps = []
     for yy in (-30.0, -15.0, 0.0, 15.0, 30.0):
         wsh = lane_shift(HANGAR_X - yy)   # local y -> world x = HANGAR_X - y under the 90-degree turn
-        # local x -> world y: +x -> +y
         xg.box(-0.5 + wsh, 0.5 + wsh, yy - 2.6, yy + 2.6, 9.0, 9.14, LAMP, skip=())
         x.box(-0.7 + wsh, 0.7 + wsh, yy - 2.8, yy + 2.8, 9.14, 9.3, SOOT[1], skip=("-z",))
         for s in (-1, 1):
             x.beam((wsh + s * 0.55, yy, 9.3), (wsh + s * 0.55, yy, 9.42), 0.03, SOOT[1], n=3, caps=False)
         lamps.append(xg.p((wsh, yy, 8.6)))
-    # the amber spinner over each door (a separate object turns it)
-    # what stands in the bays, behind the lane's rails
     rnd = random.Random(31)
-    # north bay (local +x -> world y+... see above): the jet nose towards the door
     jet(XF(mb, HANGAR_X + 6.0, NORTH + 13.2, 0.0, math.pi * 0.5))
     jet(XF(mb, HANGAR_X - 19.0, NORTH - 13.4, 0.0, -math.pi * 0.5), col="4a5866")
     for (ox, oy) in ((HANGAR_X + 24.0, NORTH - 13.0), (HANGAR_X + 9.0, NORTH - 14.5), (HANGAR_X - 22.0, NORTH + 15.0)):
@@ -1158,12 +1098,10 @@ def build_hangar_set(rep):
             a, b = sorted((sx * 9.2, sx * (HANGAR_HW - 0.35)))
             cx.box(a, b, s * (HANGAR_HL - 0.2) - 0.1, s * (HANGAR_HL - 0.2) + 0.1, -1.0, 7.0, "808080", skip=())
     col.build("COL_CombatPoligon_hangar")
-    # the markers the show uses
     for i, q in enumerate(lamps):
         mk("MK_LAMP_%d" % (i + 1), q)
     mk("MK_HANGAR_A", (HANGAR_X - HANGAR_HL, NORTH - HANGAR_HW, 0.0))
     mk("MK_HANGAR_B", (HANGAR_X + HANGAR_HL, NORTH + HANGAR_HW, 14.0))
-    # the island round the hangar: apron, parked jets, radar, fuel, tower
     isl = MB()
     ix = W(isl)
     ix.box(HANGAR_X - 58.0, HANGAR_X + 58.0, NORTH + HANGAR_HW + 0.01, NORTH + 48.0, -0.3, -0.14, "8e8d86", top="9a9a94", skip=("-z", ))
@@ -1210,14 +1148,12 @@ def place_tanks(rep):
     names = []
     col = MB()
     for b, (x0, s) in enumerate(zip(CHIC_X, CHIC_SIDE)):
-        # two hulls end to end across the road, from the rail to just past the middle
         y_rail = NORTH + s * CHIC_HW
-        y_a = y_rail - s * 4.35        # the hull by the rail
-        y_b = y_a - s * 8.25           # the hull reaching the middle
+        y_a = y_rail - s * 4.35
+        y_b = y_a - s * 8.25
         for k, yc in enumerate((y_a, y_b)):
             yaw = (0.05 if k else -0.04) * s
             flip = math.pi if (k + b) % 2 else 0.0
-            # local y (the hull's length) across the road: world y
             xf_x = x0 + (0.5 if k else -0.5)
             mb = MB()
             X = XF(mb, 0, 0, 0, yaw + flip)
@@ -1234,7 +1170,6 @@ def place_tanks(rep):
 def place_props(rep):
     rnd = random.Random(77)
     p = MB()
-    # ---- bunkers
     bun = []
     for k, (x, y, a) in enumerate(((-250.0, -60.0, 0.3), (-120.0, 70.0, 2.9), (205.0, 62.0, 3.3), (420.0, -170.0, -0.5), (-40.0, -70.0, 1.5),
                                    (560.0, 60.0, 1.9), (-620.0, 40.0, 0.8))):
@@ -1245,26 +1180,22 @@ def place_props(rep):
         mb.build(name, loc=(x, y, gz(x, y) - 0.08))
         bun.append(name)
     rep["bunkers"] = bun
-    # ---- wrecks out on the range
     for k, (x, y, a, ty) in enumerate(((-205.0, 28.0, 0.8, 0.7), (58.0, -28.0, 2.2, -1.1), (312.0, 96.0, -0.9, 0.3), (-360.0, -20.0, 1.3, 1.8), (150.0, 120.0, 0.2, -0.8),
                                        (480.0, -60.0, 1.1, 0.4), (600.0, -230.0, -0.4, 1.2), (-640.0, 180.0, 2.6, -0.6), (-620.0, -300.0, 0.5, 0.9))):
         PLACED.append(("wreck %d" % (k + 1), x, y, 10.0))
         PLACED.append(("wreck %d crater" % (k + 1), x + 11.0, y - 8.0, 11.0))
         tank(XF(p, x, y, gz(x, y) - 0.06, a), wrecked=True, turret_yaw=ty)
         crater(XF(p, x + 11.0, y - 8.0, gz(x + 11.0, y - 8.0) - 0.02), rnd)
-    # ---- shell craters
     for k in range(34):
         x, y = rnd.uniform(-720, 720), rnd.uniform(-400, 300)
         if not road_clear(x, y, 14.0):
             continue
         crater(XF(p, x, y, gz(x, y) - 0.03), rnd)
-    # ---- the line of dragon's teeth across the range
     for k in range(26):
         y = -110.0 + k * 8.4
         for c_ in (0, 1):
             x = -8.0 + c_ * 3.4 + (0.0 if k % 2 else 1.7)
             tooth(XF(p, x, y, gz(x, y) - 0.1, 0.785), CONC[(k + c_) % 3])
-    # ---- hedgehogs along the rails, on the infield and outside
     for k in range(64):
         i = rnd.randrange(N)
         s = rnd.choice((-1, 1))
@@ -1272,11 +1203,9 @@ def place_props(rep):
         q = R[i] + LN[i] * s * (HW[i] + d)
         if road_clear(q[0], q[1], 4.0) and not (HANGAR_X - 70 < q[0] < HANGAR_X + 70 and q[1] > NORTH - 30) and not (BERM_X[0] - 20 < q[0] < BERM_X[1] + 20 and SOUTH - 60 < q[1] < SOUTH - 5):
             hedgehog(XF(p, q[0], q[1], gz(q[0], q[1]) - 0.1, rnd.uniform(0, 3)), rnd)
-    # ---- watch towers
     for (x, y) in ((712.0, -380.0), (735.0, 175.0), (-575.0, 338.0), (-785.0, -475.0), (-110.0, -150.0), (-545.0, -150.0), (845.0, -60.0)):
         PLACED.append(("tower", x, y, 10.0))
         tower(XF(p, x, y, gz(x, y) - 0.15, rnd.uniform(0, 1.5)), rnd)
-    # ---- the firing line on the infield, facing the berm over the road
     for k in range(9):
         x = BERM_X[0] + 50.0 + k * 34.0
         y = SOUTH + 42.0
@@ -1285,7 +1214,6 @@ def place_props(rep):
     for k in range(3):
         x = BERM_X[0] + 80.0 + k * 90.0; y = SOUTH + 62.0
         truck(XF(p, x, y, gz(x, y) - 0.05, 0.7 - k * 0.2), rnd)
-    # the range control tower, on legs, with a red-white roof
     x, y = (BERM_X[0] + BERM_X[1]) / 2, SOUTH + 74.0
     zz = gz(x, y) - 0.1
     ct = XF(p, x, y, zz)
@@ -1298,19 +1226,16 @@ def place_props(rep):
     ct.face([(-3.31, 2.41, 7.5), (3.31, 2.41, 7.5), (3.31, 2.41, 8.7), (-3.31, 2.41, 8.7)], GLASS, hint=(0, 1, 0))
     ct.face([(-3.31, -2.41, 7.5), (-3.31, 2.41, 7.5), (-3.31, 2.41, 8.7), (-3.31, -2.41, 8.7)], GLASS, hint=(-1, 0, 0))
     ct.box(-3.8, 3.8, -2.9, 2.9, 8.7, 9.1, RED, top="e6e6e6", skip=())
-    # ---- the ammunition stores in a row, outside the north-going east straight
     for k in range(5):
         x, y = 858.0, -20.0 + k * 58.0
         PLACED.append(("igloo %d" % (k + 1), x, y, 14.0))
         igloo(XF(p, x, y, gz(x, y) - 0.12, -math.pi / 2), rnd)
-    # ---- and a tank park outside the west side's last straight
     for k in range(5):
         x, y = -810.0, -390.0 + k * 42.0
         PLACED.append(("park tank %d" % (k + 1), x, y, 6.0))
         PLACED.append(("park truck %d" % (k + 1), x - 16.0, y + 10.0, 6.0))
         tank(XF(p, x, y, gz(x, y) - 0.03, 1.57 + 0.04 * k), wrecked=False, turret_yaw=0.0)
         truck(XF(p, x - 16.0, y + 10.0, gz(x - 16.0, y + 10.0) - 0.05, 1.5), rnd)
-    # ---- water tower, comms mast
     x, y = -345.0, 112.0
     PLACED.append(("water tower", x, y, 10.0))
     water_tower(XF(p, x, y, gz(x, y) - 0.1))
@@ -1318,7 +1243,6 @@ def place_props(rep):
     PLACED.append(("mast", x, y, 10.0))
     lattice(XF(p, x, y, gz(x, y) - 0.2), 45.0)
     mk("MK_MAST_LIGHT", (x, y, gz(x, y) + 45.0))
-    # ---- steppe: dry tufts and rocks everywhere off the road
     for k in range(1150):
         x = rnd.uniform(-1050, 1050); y = rnd.uniform(-720, 620)
         if not road_clear(x, y, 2.5) or (HANGAR_X - 62 < x < HANGAR_X + 62 and NORTH - 25 < y < NORTH + 50):
@@ -1330,16 +1254,13 @@ def place_props(rep):
             continue
         rock(XF(p, x, y, gz(x, y) - 0.2, rnd.uniform(0, 3)), rnd)
     p.build("DECO_CombatPoligon_props")
-    # ---- the outer fence
     f = MB()
     fence(f, RINGS[0][0])
     f.build("DECO_CombatPoligon_fence")
-    # ---- the berm and what is on it
     bm = MB()
     bx0, bx1 = BERM_X
     hb = berm(bm, rnd, bx0, bx1, SOUTH - ROAD_HW - 3.0, SOUTH - 26.0, SOUTH - 32.0, SOUTH - 52.0)
     bm.build("DECO_CombatPoligon_berm")
-    # paper targets standing on the bank's road-side slope, sandbags along its crest
     bo = MB()
     for k in range(9):
         x = bx0 + 80.0 + k * 24.0
@@ -1356,7 +1277,6 @@ def place_props(rep):
         h = hb(x)
         sandbag_wall(XF(bo, x, SOUTH - 28.5, TERR_Z0 + h + 0.02), rnd, 8.0, 2)
     bo.build("DECO_CombatPoligon_berm_props")
-    # ---- things that move
     flags = []
     for k, x in enumerate((bx0 + 80.0, bx0 + 180.0, bx0 + 280.0)):
         h = hb(x)
@@ -1372,7 +1292,6 @@ def place_props(rep):
         o = fl.build("DECO_CombatPoligonFlag_%d" % (k + 1), loc=(base[0], base[1], base[2] + 6.5))
         flags.append(o.name)
     rep["flags"] = flags
-    # the radar on the island: mast, then the dish that turns
     rx, ry = HANGAR_X - 40.0, NORTH + 36.0
     mast = MB()
     lattice(XF(mast, rx, ry, -0.14), 15.0, base=1.6)
@@ -1380,7 +1299,6 @@ def place_props(rep):
     dish = MB()
     d = XF(dish)
     d.cyl(0, 0, 0.0, 0.7, 0.5, 6, SOOT[1], top=STEEL[3])
-    # a curved rectangular reflector facing -y
     cols = ["b6bdc4", "9aa0a8", "c9cdd2"]
     for i in range(6):
         for j in range(3):
@@ -1392,8 +1310,6 @@ def place_props(rep):
             dish.face(q, cols[(i + j) % 3], hint=(0, -1, 0))
             dish.face([(a, b + 0.08, c) for a, b, c in q], "4a4e54", hint=(0, 1, 0))
     dish.build("DECO_CombatPoligonRadar", loc=(rx, ry, 15.0 - 0.3))
-    # the windsock on the island
-    # hazard beacons over the hangar's doors (spun)
     beacons = []
     for k, xb in enumerate((HANGAR_X + HANGAR_HL + 0.2, HANGAR_X - HANGAR_HL - 0.2)):
         b = MB()
@@ -1403,7 +1319,6 @@ def place_props(rep):
         name = "DECO_CombatPoligonBeacon_%d" % (k + 1)
         b.build(name, loc=(xb, NORTH + 11.5, 9.95))
         beacons.append(name)
-    # the helicopter, parked high over the middle (the show flies it)
     hb_ = MB()
     heli_body(XF(hb_))
     hb_.build("DECO_CombatPoligonHeli", loc=(MID[0], MID[1], 46.0))
@@ -1411,7 +1326,6 @@ def place_props(rep):
     heli_rotor(XF(hr))
     hr.build("DECO_CombatPoligonHeliRotor", loc=(MID[0], MID[1], 46.55))
     mk("MK_HELI_CENTER", (MID[0], MID[1], 46.0))
-    # tumbleweeds (DriftTumbleweeds takes them as a group's children)
     for k in range(8):
         w = MB()
         X = XF(w)
@@ -1428,7 +1342,7 @@ def build_markers():
         mk("MK_SPAWN_%d" % (k + 1), (START_X - back, SOUTH + lat, 0.3), face_dir_deg(1, 0))
     mk("MK_FALL_Y", (0, 0, -10.0))
     mk("MK_TRACK_CENTER", (0, 0, 0))
-    mk("MK_WEEDS", (WEEDS_X, WEEDS_Y, 0.05))   # on the north-going east straight: the weeds blow along x, across it
+    mk("MK_WEEDS", (WEEDS_X, WEEDS_Y, 0.05))
 
 def export():
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
@@ -1498,15 +1412,12 @@ def checks(rep):
         for (a, b, c, d) in boxes:
             if a - 1.5 < x < b + 1.5 and c - 1.5 < y < d + 1.5:
                 bad.append("path %.1f,%.1f hits a barricade" % (x, y))
-    # free width at each barricade
     rep["barricade_free_m"] = [round(float((NORTH + CHIC_HW) - (NORTH + 1.3)), 2)] * 3
-    # straights
     st, corners = corner_table()
     rep["straights_m"] = st
     rep["corners"] = corners
     if max(st) > 455.0:
         bad.append("a straight of %.0f m" % max(st))
-    # the circuit: closed, its length, its tightest radius (the bots' line), far parts of the road kept apart
     seg_r = np.linalg.norm(np.roll(R, -1, axis=0) - R, axis=1)
     rep["route_length"] = round(float(seg_r.sum()), 1)
     rep["route_closing_gap_m"] = round(float(seg_r[-1]), 2)
@@ -1529,28 +1440,23 @@ def checks(rep):
     rep["route_far_parts_min_m"] = round(far_min, 1)
     if far_min < 2 * ROAD_HW + 30.0:
         bad.append("two far parts of the road only %.1f m apart" % far_min)
-    # gates: count and spacing
     gaps = gate_gaps()
     rep["gates"] = len(GATES)
     rep["gate_gaps_m"] = gaps
-    split_gap = max(gaps)   # the one across the split
+    split_gap = max(gaps)
     if min(gaps) < 150.0 or sorted(gaps)[-2] > 300.0 or split_gap > 480.0:
         bad.append("gate gaps %.0f..%.0f m" % (min(gaps), max(gaps)))
-    # hand-placed props clear of the rails
     for name, x, y, clear in PLACED:
         d_ = min(seg_dist(np.array([x]), np.array([y]), RINGS[k][0])[0] for k in range(3))
         if d_ < clear:
             bad.append("%s at %.0f,%.0f only %.1f m from a rail" % (name, x, y, d_))
     rep["road_width_m"] = {"route": 2 * ROAD_HW, "lane": 2 * LANE_HW, "chicane": 2 * CHIC_HW}
-    # the split's lengths
     seg = np.linalg.norm(np.diff(R[i_d - 1:i_m + 2], axis=0), axis=1).sum()
     rep["split_m"] = {"round": round(float(seg), 1), "through": round(float(R[i_d - 1, 0] - R[i_m + 1, 0]), 1)}
-    # grid spots on the road
     for back, lat in GRID:
         x = START_X - back
         if x - 3.2 < S1_X0 or abs(lat) > ROAD_HW - 2:
             bad.append("grid spot off the straight")
-    # every gate on the road, off the wide stretches
     for (x, y, _, _) in GATES:
         d_ = min(seg_dist(np.array([x]), np.array([y], float), RINGS[k][0])[0] for k in range(3))
         if d_ < 8.5 or d_ > 9.5:

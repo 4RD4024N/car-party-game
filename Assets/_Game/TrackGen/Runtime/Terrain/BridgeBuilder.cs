@@ -4,9 +4,8 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// Where the road runs well above the ground (over another stretch of track, across a dip the land does not fill), it is
-    /// a bridge: a deck under it from barrier to barrier, with fascias down its sides, and piers to the ground just outside
-    /// its barriers. A pier that would land on another stretch of road is left out, so a car on the road below never meets one.
+    /// Road well above the ground becomes a bridge: deck, side fascias, and piers just outside the barriers.
+    /// A pier that would land on another stretch of road is left out.
     /// </summary>
     public static class BridgeBuilder
     {
@@ -32,7 +31,7 @@ namespace CarParty.TrackGen
                 raised[i] = p.y - terrain.GroundAt(p.x, p.z) > settings.bridgeAbove;
             }
 
-            // Runs of raised samples, with a sample of margin either end so the deck reaches into the ground.
+            // a sample of margin at either end so the deck reaches into the ground
             int start = -1;
             int origin = 0;
             if (line.closed)
@@ -81,13 +80,11 @@ namespace CarParty.TrackGen
                 right[k] = BarrierPlanner.FootAt(s, sections[indices[k]], true, gravelDepth);
             }
 
-            // Underside (facing down) and the two fascias (facing out), DeckThickness below the surface.
             Vector3 down = Vector3.down * DeckThickness;
             Strip(m, left, right, down, down, Vector3.down);
             Strip(m, left, left, Vector3.zero, down, null, outwardOf: right);
             Strip(m, right, right, Vector3.zero, down, null, outwardOf: left);
 
-            // Piers just outside the barriers, every few metres, down to the ground.
             float along = 0f, next = settings.pierSpacing * 0.5f;
             for (int k = 1; k < indices.Count; k++)
             {
@@ -109,7 +106,6 @@ namespace CarParty.TrackGen
             return m.Empty ? null : m.ToMesh(name);
         }
 
-        // A strip between two rows of points (offset by a and b), facing `normal`, or outward away from `outwardOf`.
         static void Strip(MeshData m, Vector3[] rowA, Vector3[] rowB, Vector3 offsetA, Vector3 offsetB, Vector3? normal,
             Vector3[] outwardOf = null)
         {

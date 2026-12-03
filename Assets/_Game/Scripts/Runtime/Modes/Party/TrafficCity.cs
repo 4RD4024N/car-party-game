@@ -4,13 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The traffic hunt's city, built in code on every machine alike (art keys "Traffic*", see
-    /// ArtSource/Party/TRAFFIC_BLENDER_PROMPT.md): a grid of streets crossing at right angles, with blocks of towers,
-    /// shops and flats between them, open car parks, a park and the police station. Besides the look, it is the road
-    /// network the street traffic drives (<see cref="Lanes"/>, right-hand traffic, one lane each way) and the bots'
-    /// map (<see cref="Navigation"/>).
-    /// </summary>
+    /// <summary>The traffic hunt's city, built in code on every machine (art keys "Traffic*", see ArtSource/Party/TRAFFIC_BLENDER_PROMPT.md); also the road network for street traffic (<see cref="Lanes"/>) and the bots' map (<see cref="Navigation"/>).</summary>
     public sealed class TrafficCity
     {
         public const int Blocks = 6;
@@ -26,7 +20,7 @@ namespace CarParty.Modes
         public const float Inner = Pitch * 0.5f - RoadHalf - Sidewalk;
         const int Side = Blocks + 1;
 
-        // The blocks from the south-west corner, a row a line (B buildings, L car park, K park, S the police station).
+        // blocks from the south-west corner, a row a line (B buildings, L car park, K park, S police station)
         static readonly string[] Layout =
         {
             "LBBBKB",
@@ -135,8 +129,6 @@ namespace CarParty.Modes
             navPoints.Clear();
         }
 
-        // ================= The road network =================
-
         void MakeLanes()
         {
             for (int i = 0; i < Side; i++)
@@ -194,8 +186,6 @@ namespace CarParty.Modes
             return Mathf.Abs(d.x) < Outer + margin && Mathf.Abs(d.z) < Outer + margin && d.y > -30f && d.y < 150f;
         }
 
-        // ================= Building it =================
-
         /// <summary>A preset that fills this city itself (instead of <see cref="Build"/>), given the root and a way to add bot road points.</summary>
         public void BuildWith(System.Action<TrafficCity, Transform, System.Action<Vector3>> preset)
         {
@@ -228,7 +218,6 @@ namespace CarParty.Modes
             }
             var flat = new FlatMarks();
 
-            // The ground (the pavements' concrete), the streets on it, then everything on the blocks.
             float outer = Outer + 3f;
             ArenaKit.Box(Root, "Ground", Center + Vector3.down * 0.5f, new Vector3(outer * 2f, 1f, outer * 2f), Concrete);
             float span = Half * 2f + RoadHalf * 2f;
@@ -263,13 +252,12 @@ namespace CarParty.Modes
 
         void Markings(FlatMarks flat)
         {
-            // Each stretch of street once: a dashed middle line, a stop line each way, a zebra at each end.
+            // each stretch of street once: dashed middle line, stop line each way, zebra at each end
             for (int a = 0; a < Nodes.Count; a++)
                 foreach (int l in Out[a])
                 {
                     var lane = Lanes[l];
                     float yaw = Mathf.Atan2(lane.dir.x, lane.dir.z) * Mathf.Rad2Deg;
-                    // The stop line across this lane, and a zebra over the whole street just past it.
                     flat.Add(White, lane.end + Vector3.up * 0.03f + lane.right * (RoadHalf * 0.5f - LaneOffset), 0.45f, RoadHalf - 0.4f, yaw + 90f);
                     Vector3 zebra = Nodes[lane.to] - lane.dir * (StopBack - 2.4f) + Vector3.up * 0.03f;
                     for (float x = -RoadHalf + 0.9f; x < RoadHalf - 0.5f; x += 1.3f)
@@ -292,7 +280,6 @@ namespace CarParty.Modes
             flat.Add(Curb, middle + new Vector3(-edge, 0.04f, 0f), 0.35f, length);
         }
 
-        // A street lamp at two corners of every block and a traffic light at the other two, on the pavement.
         void CornerPosts(Vector3 middle)
         {
             float c = Pitch * 0.5f - RoadHalf - 1.1f;
@@ -318,25 +305,19 @@ namespace CarParty.Modes
             else ArenaKit.Box(Root, "SignalHead", foot + Vector3.up * 3.9f, new Vector3(0.45f, 1.2f, 0.45f), new Color(0.12f, 0.12f, 0.12f), turn, collider: false);
         }
 
-        /// <summary>
-        /// A dressed thin collider (a post) whose model is wider than it: the model's box is set to its own size
-        /// (<paramref name="look"/>, centred on the post) instead of the post's.
-        /// </summary>
+        /// <summary>A dressed thin collider (a post) whose model is wider: the model's box is set to <paramref name="look"/>, centred on the post.</summary>
         static void FitArt(GameObject post, Vector3 look)
         {
             Transform model = null;
             foreach (Transform child in post.transform) model = child;
             if (!model) return;
-            // The model sits in the post's unit box: rescale it by how much bigger its own box is.
+            // the model sits in the post's unit box: rescale by how much bigger its own box is
             Vector3 size = post.transform.localScale;
             model.localScale = Vector3.Scale(model.localScale, new Vector3(look.x / size.x, look.y / size.y, look.z / size.z));
             model.localPosition = Vector3.Scale(model.localPosition, new Vector3(look.x / size.x, look.y / size.y, look.z / size.z));
         }
 
-        // ================= Blocks =================
-
-        // Four plots round two crossing alleys: a tower or an office on each, or two narrower houses (flats, shops)
-        // facing the street.
+        // four plots round two crossing alleys: a tower or office on each, or two narrower houses facing the street
         void BuildingBlock(FlatMarks flat, Vector3 middle)
         {
             flat.Add(Paving, middle + Vector3.up * 0.01f, Inner * 2f, Inner * 2f);
@@ -344,7 +325,6 @@ namespace CarParty.Modes
                 for (int sz = -1; sz <= 1; sz += 2)
                 {
                     Vector3 plot = middle + new Vector3(sx * 13f, 0f, sz * 13f);
-                    // Facing the nearer street of the two the plot is on (east-west or north-south, at random).
                     bool facesX = random.NextDouble() < 0.5;
                     Vector3 facing = facesX ? new Vector3(sx, 0f, 0f) : new Vector3(0f, 0f, sz);
                     var turn = Quaternion.LookRotation(facing);
@@ -358,7 +338,6 @@ namespace CarParty.Modes
                     }
                     else
                     {
-                        // Two in a row along the street, a 2 m gap between them, both fronts to the street.
                         Vector3 across = turn * Vector3.right;
                         for (int k = -1; k <= 1; k += 2)
                         {
@@ -373,7 +352,7 @@ namespace CarParty.Modes
                 }
         }
 
-        // A few boxes on a roof: plant rooms, water tanks (no colliders: nothing drives up there).
+        // boxes on a roof, no colliders
         void Rooftop(Vector3 roof, float spread, Quaternion turn)
         {
             int count = random.Next(1, 4);
@@ -385,18 +364,16 @@ namespace CarParty.Modes
             }
         }
 
-        // An open car park: a low fence round it, two gaps on one street (in and out), a loop of driving lane inside
-        // with parked cars along it. Cars on that street's near lane may drive in, round and out again.
+        // open car park: low fence, two gaps on one street, a driving loop inside with parked cars; street cars may drive in and out
         void CarPark(FlatMarks flat, Vector3 middle, int bi, int bj)
         {
-            // Its way in faces a street at random (one with a lane along it, i.e. any of the four).
             int side = random.Next(4);
             var turn = Quaternion.Euler(0f, side * 90f, 0f);
             Vector3 At(float x, float z, float y = 0f) => middle + turn * new Vector3(x, y, z);
             float yaw = side * 90f;
 
             flat.Add(LotAsphalt, middle + Vector3.up * 0.015f, Inner * 2f, Inner * 2f);
-            // The fence: back and both sides whole, the front with two 9 m gaps (x = ±13).
+            // fence: back and both sides whole, front with two 9 m gaps (x = ±13)
             Fence(At(0f, Inner - 0.2f, 0.5f), new Vector3(Inner * 2f, 1f, 0.3f), turn);
             Fence(At(Inner - 0.2f, 0f, 0.5f), new Vector3(0.3f, 1f, Inner * 2f), turn);
             Fence(At(-Inner + 0.2f, 0f, 0.5f), new Vector3(0.3f, 1f, Inner * 2f), turn);
@@ -405,7 +382,6 @@ namespace CarParty.Modes
             Fence(At(-21.75f, -Inner + 0.2f, 0.5f), new Vector3(8.5f, 1f, 0.3f), turn);
             ArenaKit.Box(Root, "ParkingSign", At(0f, -Inner + 0.2f, 2.2f), new Vector3(3f, 1.6f, 0.2f), new Color(0.15f, 0.3f, 0.7f), turn * Quaternion.Euler(0f, 180f, 0f), collider: false, art: "TrafficParkingSign");
 
-            // Stalls: a double row down the middle, a row along the back, one down each side.
             var stalls = new List<(Vector3 at, float yaw)>();
             for (float z = -18.5f; z <= 6.5f; z += 2.8f)
             {
@@ -421,17 +397,15 @@ namespace CarParty.Modes
             foreach (var (at, stallYaw) in stalls)
             {
                 var stallTurn = Quaternion.Euler(0f, stallYaw, 0f);
-                // The stall's two side lines.
                 flat.Add(White, at + Vector3.up * 0.03f + stallTurn * Vector3.right * 1.4f, 0.12f, 5f, stallYaw);
                 flat.Add(White, at + Vector3.up * 0.03f - stallTurn * Vector3.right * 1.4f, 0.12f, 5f, stallYaw);
                 if (random.NextDouble() < 0.2) ParkedCar(at, stallYaw + (random.NextDouble() < 0.5 ? 0f : 180f));
             }
-            // A planted strip between the middle rows, lamps on it.
             flat.Add(Grass, At(0f, -6f, 0.035f), 3f, 26f, yaw);
             Lamp(At(0f, -14f), yaw);
             Lamp(At(0f, 2f), yaw);
 
-            // The way round for the street cars: in at x = +13 from the westward (local) lane, round, out at x = -13.
+            // in at x = +13 from the westward (local) lane, round, out at x = -13
             Vector3 n = turn * Vector3.back;   // out of the front, to the street
             Vector3 t = turn * Vector3.right;
             int Node(Vector3 p)
@@ -452,12 +426,11 @@ namespace CarParty.Modes
 
         void Fence(Vector3 at, Vector3 size, Quaternion turn)
         {
-            // Built along its length (the model's Z) so the model is never stretched across its thickness.
+            // built along the model's Z so it is never stretched across its thickness
             if (size.x > size.z) ArenaKit.Box(Root, "LotFence", at, new Vector3(size.z, size.y, size.x), Metal, turn * Quaternion.Euler(0f, 90f, 0f), art: "TrafficFence");
             else ArenaKit.Box(Root, "LotFence", at, size, Metal, turn, art: "TrafficFence");
         }
 
-        // A parked car: one of the cars of the game, standing still in a stall (fixed, like a wall).
         void ParkedCar(Vector3 at, float yaw)
         {
             if (!library || library.Count == 0) return;
@@ -473,7 +446,6 @@ namespace CarParty.Modes
             box.size = bounds.size;
         }
 
-        // A little park: grass, trees, hedges with gaps, a fountain in the middle and paths to it.
         void Park(FlatMarks flat, Vector3 middle)
         {
             flat.Add(Grass, middle + Vector3.up * 0.015f, Inner * 2f, Inner * 2f);
@@ -483,7 +455,6 @@ namespace CarParty.Modes
             for (int s = 0; s < 4; s++)
             {
                 var turn = Quaternion.Euler(0f, s * 90f, 0f);
-                // Two hedges on each side, a gap for the path between them.
                 foreach (float x in new[] { -14.5f, 14.5f })
                 {
                     Vector3 at = middle + turn * new Vector3(x, 0.5f, Inner - 0.6f);
@@ -493,7 +464,7 @@ namespace CarParty.Modes
             for (int i = 0; i < 14; i++)
             {
                 float x = R(-Inner + 3f, Inner - 3f), z = R(-Inner + 3f, Inner - 3f);
-                if (Mathf.Abs(x) < 4.5f || Mathf.Abs(z) < 4.5f) continue; // off the paths and the fountain
+                if (Mathf.Abs(x) < 4.5f || Mathf.Abs(z) < 4.5f) continue;
                 Tree(middle + new Vector3(x, 0f, z));
             }
             for (int s = 0; s < 4; s++)
@@ -511,7 +482,6 @@ namespace CarParty.Modes
             else ArenaKit.Box(Root, "Crown", foot + Vector3.up * (height - 1.5f), new Vector3(4f, 3.5f, 4f), Hedge, collider: false);
         }
 
-        // The police station: the building at the back, a yard in front where the police wait, open to the street.
         void PoliceStation(FlatMarks flat, Vector3 middle)
         {
             Station = middle;
@@ -520,7 +490,6 @@ namespace CarParty.Modes
             ArenaKit.Box(Root, "PoliceStation", middle + new Vector3(0f, 6f, 16f), new Vector3(44f, 12f, 18f), StationBlue, south, art: "TrafficPoliceStation");
             ArenaKit.Box(Root, "StationWall", middle + new Vector3(Inner - 0.3f, 1f, -6f), new Vector3(0.6f, 2f, 40f), Concrete, art: "TrafficWall");
             ArenaKit.Box(Root, "StationWall", middle + new Vector3(-Inner + 0.3f, 1f, -6f), new Vector3(0.6f, 2f, 40f), Concrete, art: "TrafficWall");
-            // Parking marks for the police cars, facing out to the street (south).
             for (int k = 0; k < 6; k++)
             {
                 Vector3 at = middle + new Vector3(-12.5f + k * 5f, 0f, -2f);
@@ -529,7 +498,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The city's edge: a wall all round, and tall buildings behind it so the streets do not end in nothing.
         void Edge()
         {
             float wall = Outer + 0.5f;
@@ -545,8 +513,6 @@ namespace CarParty.Modes
                 }
             }
         }
-
-        // ================= Spots =================
 
         void NavPoints()
         {
@@ -564,7 +530,6 @@ namespace CarParty.Modes
                 if (lane.from < lane.to) Add((Nodes[lane.from] + Nodes[lane.to]) * 0.5f);
         }
 
-        // The hiders start in the traffic, spread as far from each other and from the station as the streets allow.
         void HiderStarts()
         {
             var taken = new List<Vector3> { Station };

@@ -6,10 +6,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Copies steam_appid.txt next to standalone builds so they run outside Steam during development.
-    /// Remove this once the game ships through Steam with its own App ID.
-    /// </summary>
+    // copies steam_appid.txt next to standalone builds; remove once the game ships with its own app id
     public class SteamAppIdPostBuild : IPostprocessBuildWithReport
     {
         public int callbackOrder => 0;

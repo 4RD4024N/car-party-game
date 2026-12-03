@@ -14,11 +14,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The bots' map of each arena (<see cref="BotGrid"/>): every mode that uses one gets it built, its starts are on
-    /// it, and a route between two starts goes round what is fixed in the way. And, measured on demand, how often bots
-    /// run into things with the map and without it.
-    /// </summary>
+    /// <summary>Each arena's <see cref="BotGrid"/> gets built, covers the starts and routes round fixed obstacles.</summary>
     public class BotMapTests
     {
         GameManager gm;
@@ -71,10 +67,7 @@ namespace CarParty.Tests
             Enumerable.Range(0, gm.Modes.Count).Where(i => gm.Modes[i].BotsUseGrid && gm.Modes[i].Navigation == null).ToList();
 
 
-        /// <summary>
-        /// A report, run by name: for every mode's arena, its spots with a drivable floor over another and how many of
-        /// those upper ones a car can drive up to from the starts - the arenas that would want a map of several floors.
-        /// </summary>
+        /// <summary>Report, run by name: spots with a drivable floor over another, per arena.</summary>
         [UnityTest, Explicit("a report, run by name")]
         [Timeout(900000)]
         public IEnumerator EveryArena_FloorsReport()
@@ -100,10 +93,7 @@ namespace CarParty.Tests
             Debug.Log("[BotMapTests] floors:\n" + string.Join("\n", report));
         }
 
-        /// <summary>
-        /// A measurement, run by name: three bots per mapped arena for 20 s without the map and with it, how many times
-        /// they got stuck (and backed out) in all. Logged, and the map must not make it worse overall.
-        /// </summary>
+        /// <summary>Measurement, run by name: stuck count of three bots per arena for 20 s, without and with the map.</summary>
         [UnityTest, Explicit("long: a measurement, run by name")]
         [Timeout(1800000)]
         public IEnumerator Bots_RunIntoThingsLessWithTheMap()

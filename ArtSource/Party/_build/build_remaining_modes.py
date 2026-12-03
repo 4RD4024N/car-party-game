@@ -1,13 +1,6 @@
 # -*- coding: utf-8 -*-
-# build_remaining_modes.py - kalan modlarin eksik parcalari (22 FBX):
-#   KIRMIZI ISIK YESIL ISIK, BOYA SAVASI, DRIFT KRALI, TRON, AKROBASI YARISI, MAYIN TARLASI
-# Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_remaining_modes.py
-# Cikti:
-#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
-#   ArtSource/Party/RemainingModes.blend
-#   ArtSource/Renders/remaining_<Anahtar>.png
-#   ArtSource/Party/_build/remaining_modes_report.json
-# Ortak sekil yardimcilari ve palet (en yakin mevcut hucreye oturtma) build_bomb_factory.py'den gelir.
+# kalan modlarin eksik parcalari (22 FBX)
+# blender -b --factory-startup --python ArtSource/Party/_build/build_remaining_modes.py
 import bpy, bmesh, math, os, sys, json
 from mathutils import Vector
 
@@ -43,7 +36,6 @@ K = {
 }
 
 
-# ---------------------------------------------------------------- ek yardimcilar
 def tube(mb, p0, p1, r, n, col, cap0=None, cap1=None):
     p0 = Vector(p0)
     p1 = Vector(p1)
@@ -112,7 +104,6 @@ def flat_floor(mb, hx, hy, base, patch, patches, extra=None):
         extra(mb)
 
 
-# ================================================================ 1) KIRMIZI ISIK, YESIL ISIK
 def rl_floor(mb):
     # 42 x 430 x 1.0
     flat_floor(mb, 21, 215, K["asph"], K["asph_p"],
@@ -120,7 +111,7 @@ def rl_floor(mb):
 
 
 def rl_wall(mb):
-    # 1.2 x 10 x 2.4: pembe-beyaz yuvarlak koseli beton duvar; ust yuz duz ve bos; boyuna gerilir
+    # 1.2 x 10 x 2.4: beton duvar, boyuna gerilir
     P = [(-0.6, 0.0), (0.6, 0.0), (0.6, 0.15), (0.6, 1.25)]
     for k in range(1, 5):
         a = math.radians(90.0 * k / 4)
@@ -148,13 +139,12 @@ def rl_wall(mb):
             return K["pink_s"]
         return K["white"]
     ext_y(mb, P, [-5.0, 5.0], cf, cap0=K["white"], cap1=K["white"])
-    # pembe ile beyaz arasinda ince pembe pervaz (yukseklik yonunde detay)
     for s in (-1, 1):
         bs(mb, s * 0.6, s * 0.6, -5, 5, 0, 0, K["white"])
 
 
 def rl_haybale(mb):
-    # 2.2 x 2.2 x 2.6: yuvarlak saman balyasi, ekseni Z; uclarda spiral sarim, govdede iki ip
+    # 2.2 x 2.2 x 2.6: yuvarlak saman balyasi, ekseni Z
     n = 16
     R = 1.07
     H = 2.6
@@ -181,10 +171,10 @@ def rl_haybale(mb):
 
 
 def rl_gantry_post(mb):
-    # 1.2 x 1.2 x 12: kutu profil celik ayak, taban plakasi, altta ikaz bandi
+    # 1.2 x 1.2 x 12
     b2(mb, -0.6, 0.6, -0.6, 0.6, 0, 0.1, K["steel_dd"], top=K["steel_d"])
     banded_sides(mb, 0.4, [(0.1, 0.3, K["steel_d"]), (0.3, 2.2, "stripe"), (2.2, 11.85, K["steel_d"])], 0.35)
-    # alt yuz taban plakasinin ustune oturuyor (gorunmez) ve ayak kirislerinin alt kapaklariyla cakisiyordu: cizilmez
+    # alt yuz taban plakasinin ustunde ve ayak kirislerinin alt kapaklariyla cakisiyordu: cizilmez
     mb.face([(-0.4, -0.4, 11.85), (0.4, -0.4, 11.85), (0.4, 0.4, 11.85), (-0.4, 0.4, 11.85)], K["steel_d"], hint=(0, 0, 1))
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -197,7 +187,7 @@ def rl_gantry_post(mb):
 
 
 def rl_gantry(mb):
-    # 1.2 x 10 x 1.2: kutu profil kiris, boyuna ince bantlar; boyuna gerilir: Y'de tekrar yok
+    # 1.2 x 10 x 1.2: boyuna gerilir, Y'de tekrar yok
     P = [(-0.6, 0.0), (0.6, 0.0), (0.6, 0.07), (0.54, 0.07), (0.54, 0.52), (0.54, 0.58), (0.54, 0.62), (0.54, 0.68),
          (0.54, 1.13), (0.6, 1.13), (0.6, 1.2), (-0.6, 1.2), (-0.6, 1.13), (-0.54, 1.13), (-0.54, 0.68), (-0.54, 0.62),
          (-0.54, 0.58), (-0.54, 0.52), (-0.54, 0.07), (-0.6, 0.07)]
@@ -214,7 +204,7 @@ def rl_gantry(mb):
 
 
 def ring_square(mb, cx, cz, hx, hz, R, n, y, col):
-    # duz on yuzde yuvarlak delik: kare (hx, hz) ile R yaricapli cember arasini doldurur
+    # kare ile R yaricapli cember arasini doldurur
     ca = math.atan2(hz, hx)
     corners = [(ca, (hx, hz)), (math.pi - ca, (-hx, hz)), (math.pi + ca, (-hx, -hz)), (2 * math.pi - ca, (hx, -hz))]
 
@@ -234,13 +224,13 @@ def ring_square(mb, cx, cz, hx, hz, R, n, y, col):
 
 
 def rl_housing(mb):
-    # 5 x 2 x 13: dev trafik isigi govdesi; on (+Y) yuzde Z +4/0/-4'te 3.2 m capli uc lamba yuvasi, ustlerinde siperlik
+    # 5 x 2 x 13: on (+Y) yuzde Z +4/0/-4'te 3.2 m capli uc lamba yuvasi
     X = 2.5
     YB = -1.0
     YF = 0.6
     H = 13.0
     b2(mb, -X, X, YB, YF, 0, H, K["blk"], top=K["blk2"], skip=("+y", "-y"))
-    # arka yuz: ortadaki baglanti kutusu paneli (frame) ve cevresi (blk) ayri yuzler; ust uste binmez
+    # arka yuz: frame ve blk ayri yuzler, ust uste binmez
     for x0, x1, z0, z1, col in ((-X, X, 0.0, 5.5, K["blk"]), (-X, X, 7.5, H, K["blk"]), (-X, -1.2, 5.5, 7.5, K["blk"]),
                                 (1.2, X, 5.5, 7.5, K["blk"]), (-1.2, 1.2, 5.5, 7.5, K["frame"])):
         mb.face([(x0, YB, z0), (x1, YB, z0), (x1, YB, z1), (x0, YB, z1)], col, hint=(0, -1, 0))
@@ -268,7 +258,7 @@ def rl_housing(mb):
 
 
 def rl_stand(mb):
-    # 16 x 16 x 2: iki kademeli yuvarlak koseli kaide, kenarinda kirmizi-beyaz bant
+    # 16 x 16 x 2
     p1 = densify(rsq(8.0, 2.0), 1.0)
     wall_ring(mb, p1, [(0.0, 0.75, K["cream"]), (1.05, 1.2, K["cream"])], alt=(0.75, 1.05, K["red"], K["white"]))
     mb.face([(p[0], p[1], 0.0) for p in p1], K["beige"], hint=(0, 0, -1))
@@ -279,8 +269,7 @@ def rl_stand(mb):
 
 
 def rl_watcher_body(mb):
-    # 7 x 7 x 16: dev gozcu bebegin govdesi (kafa yok), onu +Y; turuncu kolsuz kalos elbise, sari tisort,
-    # beyaz corapli bacaklar, ustte sari yuvarlak yaka (ust yuzu duz)
+    # 7 x 7 x 16: gozcu bebegin govdesi, on +Y
     n = 24
     for sx in (-1, 1):
         x = sx * 1.0
@@ -292,11 +281,9 @@ def rl_watcher_body(mb):
     cols = [K["orange"], K["orange"], K["orange"], K["orange"], K["orange"], K["orange"], K["orange"], K["yellow"],
             K["yellow"], K["yellow"], K["yellow"]]
     revolve(mb, prof, n, cols)
-    # askilar ve dugmeler (on yuz +Y)
     for sx in (-1, 1):
         bs(mb, sx * 0.6, sx * 1.0, 1.55, 1.8, 12.3, 13.4, K["orange"])
         b2(mb, sx * 0.55 - 0.14, sx * 0.55 + 0.14, 1.9, 2.02, 11.0, 11.28, K["yellow"])
-    # kollar (govdeye yapisik): kisa sari kollu, ten rengi kol, el
     for sx in (-1, 1):
         sh = (sx * 1.95, 0.0, 13.3)
         el = (sx * 2.2, 0.15, 12.4)
@@ -309,8 +296,7 @@ def rl_watcher_body(mb):
 
 
 def rl_watcher_head(mb):
-    # 8 x 8 x 8: kafa, yuzu -Y; ten rengi, siyah kut sac + kahkul, ense tamamen sac;
-    # goz yuvalari X +-1.6, Z +0.3'te hafif cukur ve koyu; kucuk burun, basit agiz
+    # 8 x 8 x 8: yuzu -Y; goz yuvalari X +-1.6, Z +0.3'te
     nseg = 32
     nlat = 24
     eyes = [(-1.6, 0.3), (1.6, 0.3)]
@@ -365,7 +351,6 @@ def rl_watcher_head(mb):
             else:
                 col = K["skin"]
             mb.face([P[k][i], P[k][j], P[k + 1][j], P[k + 1][i]], col, away=(0, 0, 0))
-    # burun: kucuk piramit, ucu y = -4.0
     base = [(-0.22, -3.62, -0.38), (0.22, -3.62, -0.38), (0.22, -3.62, -0.85), (-0.22, -3.62, -0.85)]
     tip = (0.0, -4.0, -0.72)
     for a in range(4):
@@ -374,9 +359,8 @@ def rl_watcher_head(mb):
     mb.face(base, K["skin"], hint=(0, 1, 0))
 
 
-# ================================================================ 2) BOYA SAVASI
 def paint_rim(mb):
-    # 1.2 x 10 x 1.4: beyaz pahli plastik bariyer; ustte boydan boya mor serit, yanlarda seyrek dikey boya damlalari
+    # 1.2 x 10 x 1.4
     P = [(-0.6, 0.0), (0.6, 0.0), (0.6, 0.9), (0.35, 1.3), (0.25, 1.4), (-0.25, 1.4), (-0.35, 1.3), (-0.6, 0.9)]
     n = len(P)
     W = K["white"]
@@ -438,8 +422,7 @@ def open_sector(mb, r0, r1, t0, t1, z0, z1, col, top=True, bottom=True):
 
 
 def paint_pot(mb):
-    # 4 x 4 x 4: dev boya kutusu, ekseni dik; gumus teneke, beyaz etiket bandi, tasan cok renkli kalin damlalar,
-    # acik kapak kenari ve tutma kolu
+    # 4 x 4 x 4: ekseni dik
     n = 16
     cyl(mb, 0, 0, 0.0, 0.12, 1.9, 1.9, n, K["steel"], top=K["steel"])
     cyl(mb, 0, 0, 0.12, 1.2, 1.85, 1.85, n, K["silver"], bottom=False, top=K["silver"])
@@ -453,13 +436,12 @@ def paint_pot(mb):
              (4.75, 0.3, 2.9, 2), (5.55, 0.4, 2.0, 1)]
     for t, w, ze, c in drips:
         col = pc[c]
-        # damla govdesi kenar kapaginin altinda (3.72) biter: yan yuzleri kapagin yan yuzleriyle, ust yuzu kenar ustuyle cakismaz
+        # damla govdesi kapagin altinda (3.72) biter: yuzleri kapakla cakismaz
         open_sector(mb, 1.83, 1.97, t - w / 2, t + w / 2, ze, 3.72, col, top=False)
-        # damla ucu: ic yuzu govdenin ic yuzuyle ayni duzlemde olmasin diye 3 cm iceride (teneke icinde, gorunmez)
         sector(mb, 1.8, 1.99, t - w * 0.38, t + w * 0.38, ze - 0.22, ze + 0.15, col, top=col)
         sector(mb, 1.6, 2.0, t - w / 2, t + w / 2, 3.72, 3.8, col, top=col)
     pts = [(1.95 * math.cos(math.pi * k / 10), 0.0, 3.72 + 0.26 * math.sin(math.pi * k / 10)) for k in range(11)]
-    # kol: tek parca gonyelenmis kare profil (ayri kirislerin yan yuzleri eklem yerlerinde ust uste biniyordu)
+    # tek parca profil: ayri kirislerin yan yuzleri eklemde ust uste biniyordu
     hw = 0.035
     sec = []
     for k in range(11):
@@ -484,9 +466,8 @@ def paint_pot(mb):
         b2(mb, sx * 1.86 - 0.06, sx * 1.86 + 0.06, -0.12, 0.12, 3.3, 3.62, K["steel_d"])
 
 
-# ================================================================ 3) DRIFT KRALI
 def drift_floor(mb):
-    # 304 x 236 x 1.0: koyu asfalt; birkac sig yama ve lastik izi lekesi
+    # 304 x 236 x 1.0
     def skids(mb):
         for cx, cy, r, a0, a1 in ((-90, 40, 22, 20, 150), (70, -50, 28, 200, 320), (10, 70, 18, -40, 80)):
             for off in (0.0, 1.7):
@@ -502,7 +483,7 @@ def drift_floor(mb):
 
 
 def drift_tyre_wall(mb):
-    # 1.6 x 10 x 1.4: ust uste bantli lastik sirasi, yatay bantlarla; boyuna gerilir
+    # 1.6 x 10 x 1.4: boyuna gerilir
     rows = [(0.0, 0.38), (0.45, 0.83), (0.9, 1.28)]
     bands = [(0.38, 0.45, K["white"]), (0.83, 0.9, K["red"]), (1.28, 1.4, K["white"])]
     right = []
@@ -512,7 +493,6 @@ def drift_tyre_wall(mb):
         cols += [K["tyre_l"], K["tyre"], K["tyre_l"], K["tyre_l"]]
         right += [(0.74, b0), (0.74, b1)] if b1 < 1.39 else [(0.74, b0), (0.74, 1.4)]
         cols += [bc, K["tyre_l"]] if b1 < 1.39 else [bc, K["tyre"]]
-    # sag taraf asagidan yukari, sol taraf yukaridan asagi
     pr = [(-0.72, 0.0)] + right[0:]
     P = []
     for p in right:
@@ -537,24 +517,23 @@ def drift_tyre_wall(mb):
 
 
 def drift_cone(mb):
-    # 0.5 x 0.5 x 0.8: turuncu koni, iki beyaz reflektor bandi, kare siyah taban
+    # 0.5 x 0.5 x 0.8
     b2(mb, -0.25, 0.25, -0.25, 0.25, 0.0, 0.05, K["blk"], top=K["blk2"])
     prof = [(0.0, 0.05), (0.2, 0.05), (0.17, 0.25), (0.152, 0.35), (0.125, 0.48), (0.108, 0.56), (0.04, 0.8), (0.0, 0.8)]
     revolve(mb, prof, 12, [K["cone"], K["cone"], K["white"], K["cone"], K["white"], K["cone"], K["cone"]])
 
 
 def drift_zone_post(mb):
-    # 0.7 x 0.7 x 6: koyu celik direk, taban plakasi, ustte halka; tepe duz
+    # 0.7 x 0.7 x 6
     b2(mb, -0.35, 0.35, -0.35, 0.35, 0.0, 0.06, K["steel_dd"], top=K["steel_d"])
-    # direk ve bilezik taban plakasina oturur: alt yuzleri gorunmez ve birbirleriyle cakisiyordu, cizilmez
+    # direk ve bilezik alt yuzleri taban plakasinda gorunmez ve cakisiyordu: cizilmez
     cyl(mb, 0, 0, 0.06, 6.0, 0.14, 0.14, 12, K["steel_dd"], top=K["steel_d"], bottom=False)
     cyl(mb, 0, 0, 0.06, 0.3, 0.2, 0.17, 12, K["steel_d"], bottom=False)
     revolve(mb, [(0.14, 5.5), (0.34, 5.55), (0.34, 5.65), (0.14, 5.7), (0.14, 5.5)], 16, [K["steel"], K["steel_l"], K["steel"], K["steel_d"]])
 
 
-# ================================================================ 4) TRON
 def tron_edge_wall(mb):
-    # 1 x 10 x 3: siyah-lacivert panel duvar, iki ince camgobegi isik seridi, ince ust baslik; boyuna gerilir
+    # 1 x 10 x 3: boyuna gerilir
     R = [(0.5, 0.0), (0.5, 0.22), (0.44, 0.28), (0.44, 1.0), (0.46, 1.0), (0.46, 1.07), (0.44, 1.07), (0.44, 2.0),
          (0.46, 2.0), (0.46, 2.07), (0.44, 2.07), (0.44, 2.8), (0.5, 2.85), (0.5, 3.0)]
     P = [(-0.5, 0.0)] + R + [(-p[0], p[1]) for p in reversed(R)][:-1]
@@ -577,7 +556,6 @@ def tron_edge_wall(mb):
     ext_y(mb, P, [-5.0, 5.0], cf, cap0=K["t_blk"], cap1=K["t_blk"])
 
 
-# ================================================================ 5) AKROBASI YARISI
 def banded_pole(mb, r, z0, z1, step, ca, cb, n=10):
     z = z0
     k = 0
@@ -589,7 +567,7 @@ def banded_pole(mb, r, z0, z1, step, ca, cb, n=10):
 
 
 def stunt_takeoff(mb):
-    # 0.55 x 0.55 x 4.4: turuncu isaret diregi, siyah-turuncu bantlar, ustte ok ucu
+    # 0.55 x 0.55 x 4.4
     b2(mb, -0.275, 0.275, -0.275, 0.275, 0.0, 0.06, K["blk"], top=K["blk2"])
     banded_pole(mb, 0.11, 0.06, 3.5, 0.43, K["orange"], K["blk"])
     prismY(mb, [(-0.275, 3.5), (0.275, 3.5), (0.0, 4.4)], -0.06, 0.06, K["orange"])
@@ -598,7 +576,7 @@ def stunt_takeoff(mb):
 
 
 def stunt_landing(mb):
-    # 0.55 x 0.55 x 5.2: yesil isaret diregi, beyaz bantlar, ustte halka
+    # 0.55 x 0.55 x 5.2
     b2(mb, -0.275, 0.275, -0.275, 0.275, 0.0, 0.06, K["blk"], top=K["blk2"])
     banded_pole(mb, 0.11, 0.06, 4.66, 0.46, K["green"], K["white"])
     m = 14
@@ -613,7 +591,7 @@ def stunt_landing(mb):
 
 
 def stunt_start_post(mb):
-    # 0.7 x 0.7 x 6: camgobegi ve beyaz sporcu direk, taban plakasi
+    # 0.7 x 0.7 x 6
     b2(mb, -0.35, 0.35, -0.35, 0.35, 0.0, 0.1, K["white"], top=K["silver_l"])
     oc = octagon(0, 0, 0.24, 8, math.pi / 8)
     n = 8
@@ -629,7 +607,7 @@ def stunt_start_post(mb):
 
 
 def stunt_start_banner(mb):
-    # 15.1 x 0.4 x 1.0: sari-camgobegi pankart, ortada bos levha; iki uzun yuz bitmis
+    # 15.1 x 0.4 x 1.0
     b2(mb, -7.55, 7.55, -0.15, 0.15, 0.0, 1.0, K["s_cyan"])
     for s in (-1, 1):
         bs(mb, -7.55, 7.55, s * 0.15, s * 0.2, 0.0, 0.12, K["yellow"])
@@ -643,7 +621,7 @@ def stunt_start_banner(mb):
 
 
 def stunt_checkpoint(mb):
-    # 0.45 x 0.45 x 4.8: camgobegi govde, tepede sari baslik
+    # 0.45 x 0.45 x 4.8
     b2(mb, -0.2, 0.2, -0.2, 0.2, 0.0, 0.05, K["steel_d"], top=K["steel"])
     cyl(mb, 0, 0, 0.05, 4.4, 0.12, 0.12, 10, K["s_cyan"])
     oc = octagon(0, 0, 0.225 / math.cos(math.pi / 8), 8, math.pi / 8)
@@ -651,13 +629,11 @@ def stunt_checkpoint(mb):
     pprism(mb, octagon(0, 0, 0.17, 8, math.pi / 8), 4.62, 4.8, K["yellow"], top=K["hz_y"])
 
 
-# ================================================================ 6) MAYIN TARLASI
 def sandbag(mb, cx, cy, lx, ly, z0, h, col, c=0.07):
     pts = [(cx - lx / 2 + c, cy - ly / 2), (cx + lx / 2 - c, cy - ly / 2), (cx + lx / 2, cy - ly / 2 + c), (cx + lx / 2, cy + ly / 2 - c),
            (cx + lx / 2 - c, cy + ly / 2), (cx - lx / 2 + c, cy + ly / 2), (cx - lx / 2, cy + ly / 2 - c), (cx - lx / 2, cy - ly / 2 + c)]
     inner = [(cx + (p[0] - cx) * 0.85, cy + (p[1] - cy) * 0.8) for p in pts]
-    # yalnizca yan yuzler: alt yuz (zeminde / alttaki sirada) ve omuz hizasindaki kapak (torbanin icinde) gorunmez,
-    # ic ice gecen torbalarda birbirleriyle cakisiyordu
+    # yalnizca yan yuzler: alt ve omuz kapagi gorunmez, ic ice torbalarda cakisiyordu
     for i in range(8):
         a, b = pts[i], pts[(i + 1) % 8]
         mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z0 + h * 0.7), (a[0], a[1], z0 + h * 0.7)], col, away=(cx, cy, z0))
@@ -670,7 +646,7 @@ def sandbag(mb, cx, cy, lx, ly, z0, h, col, c=0.07):
 
 
 def mine_arch_post(mb):
-    # 1.5 x 1.5 x 8: kum torbalariyla desteklenmis beton kolon; altta torba yigini, ortada ikaz bandi, ustte duz baslik
+    # 1.5 x 1.5 x 8
     banded_sides(mb, 0.45, [(0.0, 3.5, K["conc"]), (3.5, 4.5, "stripe"), (4.5, 7.55, K["conc"])], 0.3)
     mb.face([(-0.45, -0.45, 0.0), (0.45, -0.45, 0.0), (0.45, 0.45, 0.0), (-0.45, 0.45, 0.0)], K["conc_d"], hint=(0, 0, -1))
     b2(mb, -0.75, 0.75, -0.75, 0.75, 7.55, 8.0, K["conc_d"], top=K["conc"])
@@ -681,7 +657,7 @@ def mine_arch_post(mb):
             for k, u in enumerate((-0.38 + off, 0.38 + off) if off == 0 else (-0.36, 0.36)):
                 col = K["sand"] if (r + k + side) % 2 == 0 else K["khaki"]
                 d = h - 0.15
-                # yan 1/3 torbalari koselerde yan 0/2 torbalarina girer: pah ve ust yuz 5 mm farkli ki ayni duzlemde olmasinlar
+                # yan 1/3 torbalari koselerde 0/2'ye girer: pah ve ust yuz 5 mm farkli, ayni duzlemde olmasin
                 ex = {} if side % 2 == 0 else {"c": 0.08}
                 hh = 0.3 if side % 2 == 0 else 0.305
                 if side == 0:
@@ -694,7 +670,6 @@ def mine_arch_post(mb):
                     sandbag(mb, d, -u * h / 0.75, 0.3, 0.7 * h / 0.75, z0, hh, col, **ex)
 
 
-# ---------------------------------------------------------------- ANA AKIS
 PARTS = [
     ("RedLightFloor", rl_floor, (42, 430, 1.0)),
     ("RedLightWall", rl_wall, (1.2, 10, 2.4)),
@@ -724,7 +699,7 @@ CAM_DIR = {"RedLightWatcherHead": (0.55, -1.0, 0.25), "RedLightWatcherBody": (0.
            "StuntStartBanner": (0.25, 1.0, 0.3)}
 
 
-# REMAINING_KEYS="A,B": yalnizca bu anahtarlar disa aktarilir ve render edilir (hepsi yine kurulur, .blend ve rapor tam kalir)
+# REMAINING_KEYS="A,B": yalnizca bunlar disa aktarilir ve render edilir
 ONLY = set(k.strip() for k in os.environ.get("REMAINING_KEYS", "").split(",") if k.strip())
 
 
@@ -814,7 +789,7 @@ def render_all(objs):
 
 
 def color_centroid(ob, hexcol):
-    # verilen renk hucresine oturan yuzlerin agirlik merkezi (goz yuvasi denetimi icin)
+    # verilen renk hucresine oturan yuzlerin agirlik merkezi
     me = ob.data
     cx, cy = A.cell_of(hexcol)
     uvl = me.uv_layers.active.data

@@ -18,10 +18,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Walks the menus by pressing their buttons and saves each screen to Library/UiShots (the UI drawn into a texture,
-    /// over black), to look the layout over. Also checks the menu doesn't react to driving keys after a click.
-    /// </summary>
+    /// <summary>Walks the menus by pressing buttons and saves each screen to Library/UiShots; also checks the menu ignores driving keys after a click</summary>
     public class UiScreenshots
     {
         const int Width = 1920, Height = 1080;
@@ -91,8 +88,7 @@ namespace CarParty.Tests
 
         IEnumerator Shot(string name)
         {
-            // (WaitForEndOfFrame never comes in batch mode; a few frames let the panel lay out and draw.) Then a
-            // moment for panels and pages to finish sliding in (GameUI.PlayIn, the title's buttons the longest).
+            // WaitForEndOfFrame never comes in batch mode: wait a few frames for layout, then for the slide-in (GameUI.PlayIn)
             for (int i = 0; i < 3; i++) yield return null;
             float settled = Time.realtimeSinceStartup + 0.6f;
             while (Time.realtimeSinceStartup < settled) yield return null;
@@ -162,7 +158,6 @@ namespace CarParty.Tests
             yield return Shot("14_pause");
         }
 
-        // A round with a twist: the card's plate, the banner under 3-2-1 and a moment into the round, the chip after.
         [UnityTest]
         public IEnumerator MutatorScreens()
         {
@@ -187,7 +182,6 @@ namespace CarParty.Tests
             yield return Shot("33_twist_chip");
         }
 
-        // A round's end: the winner's banner, the standings, the confetti (a goal in a one-goal football round).
         [UnityTest]
         public IEnumerator RoundEndScreen()
         {
@@ -213,11 +207,9 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator GarageButtons_DontTakeTheDrivingKeys()
         {
-            // After clicking a garage button, a focused button would be "pressed" again by Space (the handbrake) and
-            // moved between by the arrow keys while driving.
+            // a focused button would be pressed again by Space (the handbrake) and moved by the arrow keys
             SessionManager.Instance.HostLocal();
             yield return WaitUntil(() => NetworkPlayer.Local && GameManager.Instance.IsSpawned, 5f, "room");
-            // The room's panel shows once its park (a scene of its own) is in.
             yield return WaitUntil(() => FindButton(Loc.T("ui.room.garage")) != null, 15f, "the room's garage button");
             yield return Press(Loc.T("ui.room.garage"));
             yield return Press("▶");

@@ -1,11 +1,6 @@
-"""Cuts the trailers from the filmed clips (Recordings/Trailer/raw) and the music (music.py).
-
-    python Tools/trailer/edit.py party|cinematic [--preview]
-
-A trailer is a timeline (timelines.py): shots (a clip, where in it, how long, a speed) laid end to end on the music's
-beat grid, and over them text (titles, mode tags, cards) and effects (flashes, punch-ins, shakes, dips to black).
-Every frame is put together here with numpy and Pillow and piped to ffmpeg with the music.
-"""
+"""Cuts the trailers from the filmed clips (Recordings/Trailer/raw) and music.py.
+Usage: python Tools/trailer/edit.py party|cinematic [--preview]
+Timelines come from timelines.py; frames are built with numpy and Pillow and piped to ffmpeg."""
 import math
 import subprocess
 import sys
@@ -30,35 +25,32 @@ HEAVY = "BarlowCondensed-ExtraBoldItalic.ttf"
 BOLD = "BarlowCondensed-Bold.ttf"
 SEMI = "Barlow-SemiBold.ttf"
 
-# The CAR PARTY sign's letters: one colour each.
 LOGO_COLOURS = [(232, 50, 46), (255, 194, 26), (46, 123, 239), None, (61, 190, 75), (255, 122, 26), (155, 77, 224),
                 (0, 190, 220), (255, 194, 26)]
 YELLOW = (255, 196, 0)
 NAVY = (16, 22, 48)
 
 
-# ================= Timeline =================
-
 @dataclass
 class Shot:
     clip: str
-    start: float = 0.0  # seconds into the clip
-    length: float = 1.0  # seconds on screen
+    start: float = 0.0
+    length: float = 1.0
     speed: float = 1.0
-    punch: bool = False  # a zoom punch-in at the cut
-    flash: float = 0.0  # a white flash at the cut (strength)
-    zoom: float = 1.0  # a slow push in over the shot (end scale)
-    black: bool = False  # no clip: black (a card's ground)
-    fadein: bool = False  # up from black over its first second and a half
-    dim: float = 0.0  # darkened by this share (a logo's ground)
-    blur: bool = False  # out of focus (a logo's ground)
+    punch: bool = False
+    flash: float = 0.0
+    zoom: float = 1.0  # end scale of a slow push in
+    black: bool = False
+    fadein: bool = False
+    dim: float = 0.0
+    blur: bool = False
 
 
 @dataclass
 class Text:
     at: float
     length: float
-    kind: str  # title, tag, card, small, logo
+    kind: str
     lines: list
     pos: str = "center"
     accent: tuple = YELLOW
@@ -68,7 +60,7 @@ class Text:
 class Effect:
     at: float
     length: float
-    kind: str  # shake, dip (to black), white
+    kind: str
     amount: float = 1.0
 
 
@@ -79,26 +71,22 @@ class Timeline:
     shots: list
     texts: list = field(default_factory=list)
     effects: list = field(default_factory=list)
-    letterbox: float = 0.0  # bar height as a share of the frame height
+    letterbox: float = 0.0
     grade: str = "party"
-    tail: float = 0.0  # seconds after the last shot (the logo over black)
+    tail: float = 0.0
 
     @property
     def length(self):
         return sum(s.length for s in self.shots) + self.tail
 
 
-# ================= Clips =================
-
 class ClipReader:
-    """Frames of a clip from a time on, at a speed (frames skipped or held)."""
-
     def __init__(self, clip, start, speed):
         self.speed = speed
         folder, _, name = clip.rpartition(":")
         path = (RAW.parent / folder / name) if folder else RAW / name
         if not path.exists() and folder:
-            path = RAW / name  # the re-filmed take not there (yet): the first one
+            path = RAW / name  # re-filmed take missing, use the first
         if not path.exists():
             raise FileNotFoundError(path)
         self.proc = subprocess.Popen(
@@ -113,7 +101,7 @@ class ClipReader:
         while self.read_index < want:
             data = self.proc.stdout.read(W * H * 3)
             if len(data) < W * H * 3:
-                break  # the clip ran out: hold its last frame
+                break  # clip ran out, hold the last frame
             self.frame = np.frombuffer(data, np.uint8).reshape(H, W, 3)
             self.read_index += 1
         self.pos += self.speed
@@ -124,19 +112,15 @@ class ClipReader:
         self.proc.kill()
 
 
-# ================= Look =================
-
 def make_grade(kind):
     x = np.arange(256) / 255.0
     if kind == "party":
-        # Bright and punchy: a gentle S-curve, a little lift in the blacks.
         curve = 1 / (1 + np.exp(-(x - 0.5) * 6.0))
         curve = (curve - curve[0]) / (curve[-1] - curve[0])
         curve = 0.75 * curve + 0.25 * x
         lut = np.stack([curve, curve, curve], 1)
         sat = 1.18
     else:
-        # Film: deeper contrast, teal in the shadows, warm highlights.
         s = 1 / (1 + np.exp(-(x - 0.48) * 7.5))
         s = (s - s[0]) / (s[-1] - s[0])
         base = 0.7 * s + 0.3 * x
@@ -155,7 +139,7 @@ def vignette(strength):
 
 
 def apply_look(frame, lut, sat, vig):
-    f = lut[frame, np.arange(3)]  # per channel LUT
+    f = lut[frame, np.arange(3)]
     f = f.astype(np.float32)
     if sat != 1.0:
         grey = f.mean(axis=2, keepdims=True)
@@ -174,14 +158,11 @@ def transform(frame, scale, dx=0.0, dy=0.0):
     return np.asarray(img.resize((W, H), Image.BILINEAR, box=box))
 
 
-# ================= Text =================
-
 def ease_out(u):
     return 1 - (1 - u) ** 3
 
 
 def text_image(lines, kind, accent):
-    """The text drawn once (RGBA), its animation done per frame."""
     if kind == "logo":
         return logo_image(lines[0] if lines else "CAR PARTY", lines[1:] if len(lines) > 1 else [])
     if kind == "tag":
@@ -192,7 +173,6 @@ def text_image(lines, kind, accent):
         pad = 26
         img = Image.new("RGBA", (tw + pad * 2 + 30, th + pad * 2 + 10), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        # A slanted yellow plate, like the game's own mode plates.
         w_, h_ = img.size
         d.polygon([(18, 0), (w_, 0), (w_ - 18, h_ - 10), (0, h_ - 10)], fill=accent + (255,))
         d.text((pad + 12 - box[0], pad - box[1]), label, font=f, fill=NAVY + (255,))
@@ -206,7 +186,6 @@ def text_image(lines, kind, accent):
             img = sub
         return img
     if kind == "small":
-        # A lower third: the words big, the second line smaller, a short accent bar between.
         f1, f2 = font(HEAVY, 96), font(SEMI, 40)
         b1 = f1.getbbox(lines[0])
         b2 = f2.getbbox(lines[1]) if len(lines) > 1 else (0, 0, 0, 0)
@@ -222,7 +201,6 @@ def text_image(lines, kind, accent):
             x2 = (tw - (b2[2] - b2[0])) / 2 - b2[0]
             d.text((x2, h1 + 36), lines[1], font=f2, fill=(255, 255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0, 170))
         return img
-    # title / card: big words, line by line, the first line the biggest.
     sizes = [190, 96, 70] if kind == "title" else [150, 76, 60]
     rows = []
     for i, l in enumerate(lines):
@@ -241,7 +219,6 @@ def text_image(lines, kind, accent):
         d.text((x + 6, y + 8), l, font=f, fill=(0, 0, 0, 110))
         d.text((x, y), l, font=f, fill=fill, stroke_width=3, stroke_fill=(10, 12, 30, 200))
         y += h_ + 30
-    # An accent bar under the first line.
     if kind == "title":
         bw = min(widths[0], 420)
         d.rectangle([(tw - bw) / 2, 20 + heights[0] + 8, (tw + bw) / 2, 20 + heights[0] + 18], fill=accent + (255,))
@@ -265,7 +242,6 @@ def logo_image(word, subs):
             continue
         colour = LOGO_COLOURS[i % len(LOGO_COLOURS)] or YELLOW
         ox = x - f.getbbox(c)[0]
-        # A chunky extrude, then the face with a navy outline.
         for k in range(14, 0, -2):
             d.text((ox + k * 0.6, 20 + k), c, font=f, fill=NAVY + (255,), stroke_width=10, stroke_fill=NAVY + (255,))
         d.text((ox, 20), c, font=f, fill=colour + (255,), stroke_width=10, stroke_fill=NAVY + (255,))
@@ -326,8 +302,6 @@ class TextLayer:
         canvas.alpha_composite(img, (int(x + dx), int(y)))
 
 
-# ================= Render =================
-
 def shot_ranges(tl):
     ranges = []
     t = 0.0
@@ -338,7 +312,6 @@ def shot_ranges(tl):
 
 
 def chunks(tl, count):
-    """Frame ranges cut at shot boundaries, about even in length (the last one takes the tail)."""
     total = int(round(tl.length * FPS))
     bounds = [r[0] for r in shot_ranges(tl)][1:]
     cuts = [0]
@@ -364,7 +337,6 @@ def render_chunk(job):
          "-i", "-", "-c:v", "libx264", "-threads", "4", "-preset", "veryfast" if preview else "medium", "-crf", "24" if preview else "15",
          "-pix_fmt", "yuv420p", str(path)], stdin=subprocess.PIPE)
     total = last
-    # Each shot's frame range.
     ranges = shot_ranges(tl)
     black = np.zeros((H, W, 3), np.uint8)
     bar = int(H * tl.letterbox)
@@ -417,7 +389,6 @@ def render_chunk(job):
             if e.at <= now < e.at + e.length:
                 k = (now - e.at) / e.length
                 if e.kind == "dip":
-                    # Down to black and back up, the middle black.
                     f *= abs(1 - 2 * k) ** 1.5
                 elif e.kind == "white":
                     flash = max(flash, e.amount * (1 - k))
@@ -469,6 +440,5 @@ def render(which, preview=False, workers=5):
 
 
 if __name__ == "__main__":
-
     which = sys.argv[1] if len(sys.argv) > 1 else "party"
     render(which, "--preview" in sys.argv)

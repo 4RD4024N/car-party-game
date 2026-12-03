@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Writes the game's grounds (<see cref="DriveSurfaceRegistry.CreateDefault"/>) as assets to tune in the inspector:
-    /// Resources/DriveSurfaces, one <see cref="DriveSurface"/> each and the registry listing them. Run again after new
-    /// defaults are added to the code: only the missing ones are written, tuned ones are left as they are.
-    /// </summary>
+    /// <summary>Writes the default grounds as assets to tune in the inspector; reruns only add missing ones.</summary>
     public static class DriveSurfaceSetup
     {
         const string Folder = "Assets/_Game/Resources/DriveSurfaces";
@@ -62,11 +58,7 @@ namespace CarParty.EditorTools
             Selection.activeObject = registry;
         }
 
-        /// <summary>
-        /// The tyres' debris (Fx.FxBursts.Clods): the atlas drawn by Tools/fx/ground_bits.py (4×4, a row a shape, white so
-        /// the ground's colour tints it) on a lit, cutout particle material, so the bits are shaded by the scene's light
-        /// and sort like solid things. Mipmaps keep the cutout's coverage: thin blades don't vanish in the distance.
-        /// </summary>
+        // mipmaps keep cutout coverage so thin blades don't vanish at distance
         [MenuItem("Car Party/Surfaces/Rebuild Ground Debris Material")]
         public static Material GroundBitsMaterial()
         {
@@ -115,10 +107,7 @@ namespace CarParty.EditorTools
 
         const string ScuffStrokes = "Assets/_Game/Resources/Impact/T_ScuffStrokes.png";
 
-        /// <summary>
-        /// The wall scuffs' stroke strip (Impact.ScuffDecals, drawn by Tools/fx/scuff_strokes.py): read by the game and
-        /// tinted per car paint, so it stays readable, linear (its channels are data) and uncompressed.
-        /// </summary>
+        // channels are data: readable, linear, uncompressed
         [MenuItem("Car Party/Surfaces/Reimport Scuff Strokes")]
         public static void ScuffStrokesImport()
         {
@@ -138,7 +127,6 @@ namespace CarParty.EditorTools
             importer.SaveAndReimport();
         }
 
-        /// <summary>The ground the selected objects' colliders are, as the tyres see it (a quick check in a map).</summary>
         [MenuItem("Car Party/Surfaces/Log Ground Of Selection")]
         static void LogSelection()
         {

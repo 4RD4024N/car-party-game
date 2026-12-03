@@ -3,24 +3,11 @@ using UnityEngine;
 
 namespace CarParty.Audio
 {
-    /// <summary>
-    /// The tyre loops for <see cref="TireSoundMixer"/>, ported from Muavin Sim's ProceduralAudio. Matched to recordings
-    /// of real tyres (spectrum, pitch wander, loudness flutter): a squeal is a noisy tone, not a hiss - nearly all of
-    /// it between 600 and 1500 Hz - with one strong howl and a weak octave, its pitch wandering slowly and jittering,
-    /// its loudness fluttering deeply. Each loop is seamless: every steady rate a whole number of cycles over it
-    /// (<see cref="Whole"/>), everything random filtered round it (<see cref="CircularLowPass"/>). The loops are of
-    /// different lengths that never line up (3.3, 4.3 and 3.7 s), so layered in a long drift their pattern does not
-    /// come round again for a minute; <see cref="TireSoundMixer"/> stirs them further as they play.
-    /// The samples are worked out on a background thread at start-up (hundreds of ms of filtering); the clips are
-    /// made from them on the main thread once ready.
-    /// <para>
-    /// A recorded take in Resources/Sfx replaces a layer's synth (<see cref="TryGetClips"/>): today the squeal, the
-    /// skid and the chirp are recorded, in a few takes each (ElevenLabs, cut by ArtSource/Sfx/_build/cut_sfx.py), the scrub synthesised.
-    /// </para>
-    /// </summary>
+    /// <summary>Tyre loops for TireSoundMixer, ported from Muavin Sim's ProceduralAudio and synthesised on a background thread</summary>
     public static class TireAudioSynth
     {
         public const int SampleRate = 44100;
+        // loop lengths that never line up, so layered they take a minute to repeat
         const float ScrubSeconds = 3.3f, SquealSeconds = 4.3f, SkidSeconds = 3.7f;
 
         static Task<float[][]> pending;
@@ -37,9 +24,7 @@ namespace CarParty.Audio
             });
         }
 
-        // Recorded takes in Resources/Sfx win over the synth, layer by layer: TireScrub, TireSqueal, TireSkid (seamless
-        // loops, cut by ArtSource/Sfx/_build/cut_sfx.py) and TireChirp - each as name, name_1, name_2... A layer with no
-        // recording keeps its synth.
+        // recorded takes (name, name_1...; cut by ArtSource/Sfx/_build/cut_sfx.py) replace a layer's synth
         const int MaxTakes = 12;
         static bool looked;
         static AudioClip[] recordedScrub, recordedSqueal, recordedSkid, recordedChirps;
@@ -56,8 +41,7 @@ namespace CarParty.Audio
             lastChirp = -1;
         }
 
-        // The recorded takes of a sound: name itself, then name_1, name_2... (none: empty). Their samples loaded now,
-        // not on the first slide (so a loop's random start can be set before it plays).
+        // samples loaded now so a loop's random start can be set before it plays
         static AudioClip[] Takes(string name)
         {
             var list = new System.Collections.Generic.List<AudioClip>();
@@ -73,10 +57,9 @@ namespace CarParty.Audio
             return list.ToArray();
         }
 
-        // Unloaded with a scene (a take gone Unity-null): looked up again.
+        // takes go Unity-null when a scene unloads
         static bool Lost(AudioClip[] takes) => takes.Length > 0 && !takes[0];
 
-        /// <summary>A chirp to play: a recorded take at random, never the last one again; else the synthesised one.</summary>
         public static AudioClip NextChirp()
         {
             FindRecorded();
@@ -88,10 +71,7 @@ namespace CarParty.Audio
             return recordedChirps[pick];
         }
 
-        /// <summary>
-        /// Every take of each loop (recorded where there are any, else the one synthesised) and a chirp, once every
-        /// layer has one - the synth ones after the background synthesis is done (false until then).
-        /// </summary>
+        /// <summary>Takes of each loop plus a chirp, once every layer has one (false until the background synthesis is done)</summary>
         public static bool TryGetTakes(out AudioClip[] scrubTakes, out AudioClip[] squealTakes, out AudioClip[] skidTakes, out AudioClip chirpClip)
         {
             Warm();
@@ -108,7 +88,7 @@ namespace CarParty.Audio
                     samples = pending.Result;
                 }
             }
-            // Unity null too: runtime clips can be unloaded with a scene; remade from the kept samples.
+            // runtime clips can unload with a scene, remade from the kept samples
             if (samples != null && !scrub)
             {
                 scrub = ToClip("TireScrub", samples[0]);
@@ -126,7 +106,6 @@ namespace CarParty.Audio
                 recorded.Length > 0 ? recorded : synth ? new[] { synth } : System.Array.Empty<AudioClip>();
         }
 
-        /// <summary>The first take of each layer (<see cref="TryGetTakes"/>), once every layer has one.</summary>
         public static bool TryGetClips(out AudioClip scrubClip, out AudioClip squealClip, out AudioClip skidClip, out AudioClip chirpClip)
         {
             bool ready = TryGetTakes(out var scrubs, out var squeals, out var skids, out chirpClip);
@@ -136,8 +115,6 @@ namespace CarParty.Audio
             return ready;
         }
 
-        // ================= Helpers (loop-safe) =================
-
         static float[] WhiteNoise(int length, System.Random random)
         {
             float[] noise = new float[length];
@@ -145,7 +122,7 @@ namespace CarParty.Audio
             return noise;
         }
 
-        // One-pole low-pass run twice around the loop, keeping the second lap: periodic, no jump at the wrap.
+        // low-pass run twice round the loop keeping the second lap: no jump at the wrap
         static void CircularLowPass(float[] data, float cutoffHz)
         {
             float alpha = 1f - Mathf.Exp(-2f * Mathf.PI * cutoffHz / SampleRate);
@@ -162,7 +139,6 @@ namespace CarParty.Audio
             System.Array.Copy(output, data, data.Length);
         }
 
-        // First-order high-pass (the input minus its circular low-pass), loop-safe.
         static void CircularHighPass(float[] data, float cutoffHz)
         {
             float[] low = (float[])data.Clone();
@@ -172,7 +148,6 @@ namespace CarParty.Audio
 
         static float Whole(float hz, float seconds) => Mathf.Max(1f, Mathf.Round(hz * seconds)) / seconds;
 
-        // Noise between lowHz and highHz with steep sides (each edge three filters deep): the band a howl spreads over.
         static float[] NarrowNoise(int length, float lowHz, float highHz, System.Random random)
         {
             float[] noise = WhiteNoise(length, random);
@@ -181,7 +156,6 @@ namespace CarParty.Audio
             return Normalized(noise);
         }
 
-        // A smooth random wander (white noise low-passed twice at 'hz'), standard deviation 1.
         static float[] Wander(int length, float hz, System.Random random)
         {
             float[] wander = WhiteNoise(length, random);
@@ -199,10 +173,6 @@ namespace CarParty.Audio
             return data;
         }
 
-        // ================= The tyre loops =================
-
-        // The squeal: a howl at 1 kHz and a second tyre's at 1.22 kHz, each wandering, a weak octave, a little band
-        // noise, fluttering.
         static float[] TireSqueal(int seed)
         {
             int length = Mathf.RoundToInt(SquealSeconds * SampleRate);
@@ -225,8 +195,6 @@ namespace CarParty.Audio
             return Finished(Thicker(samples, 1.7f), 0.95f);
         }
 
-        // Sliding outright (locked, a big drift): a lower howl at 730 Hz with a stronger octave, more band noise,
-        // chattering deeper and faster.
         static float[] TireSkid(int seed)
         {
             int length = Mathf.RoundToInt(SkidSeconds * SampleRate);
@@ -248,7 +216,6 @@ namespace CarParty.Audio
             return Finished(Thicker(samples, 1.8f), 0.95f);
         }
 
-        // At the edge of the grip: no howl yet - a grainy rush in the same band, a faint whine in it, breathing.
         static float[] TireScrub(int seed)
         {
             int length = Mathf.RoundToInt(ScrubSeconds * SampleRate);
@@ -268,7 +235,6 @@ namespace CarParty.Audio
             return Finished(Thicker(samples, 1.5f), 0.95f);
         }
 
-        // A tyre letting go all at once: a short yelp of the howl sliding down in pitch, over a scrape.
         static float[] TireChirp(int seed)
         {
             var random = new System.Random(seed);
@@ -288,7 +254,7 @@ namespace CarParty.Audio
             return Finished(Thicker(samples, 1.6f), 0.95f);
         }
 
-        // Soft clipping (tanh) toward the peak: the flutter keeps its shape but the whole sits louder - dense, not spiky.
+        // soft clip keeps the flutter's shape but sounds denser
         static float[] Thicker(float[] samples, float drive)
         {
             float peak = 1e-6f;
@@ -297,7 +263,7 @@ namespace CarParty.Audio
             return samples;
         }
 
-        // DC removed and scaled to the peak (ProceduralAudio.ToClip's maths, kept off the main thread).
+        // DC removed and scaled to the peak, off the main thread
         static float[] Finished(float[] samples, float peakLevel)
         {
             float mean = 0f;

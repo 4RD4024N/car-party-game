@@ -12,37 +12,23 @@ using UnityEngine.Rendering;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Sumo's <b>Dev Langırt</b> (Map_Sumo_Pinball), made again from scratch: a giant pinball table in a dim arcade,
-    /// from its own model (Art/Arenas/SumoPinball.fbx, ArtSource/Maps/_build/SumoPinball.py) in a scene of its own.
-    /// It takes the place of the hexagon dressed as a pinball table it used to be; the scene keeps its name, so the
-    /// mode's order, the build list and the map's name on screen stay as they were.
-    /// <list type="bullet">
-    /// <item>The playfield is the floor: a slab 42 m wide and 63 m long with an arched top, its sides and its arch
-    /// open edges. In its front is the drain, a pit between the two apron blocks; the flippers lie along the drain's
-    /// V-shaped edge as its gates, a mouth between their tips always open. Outside each slingshot runs an outlane,
-    /// a ledge along the edge.</item>
-    /// <item>The flippers flick on a timetable, the pop bumpers and the slingshots kick whatever touches them
-    /// (<see cref="SumoPinballRig"/>): the map's twist. Their bodies, colliders and lights are made here.</item>
-    /// <item>Round it: the arcade. The backbox with its lit glass 22 m behind the arch, the cabinet under the field
-    /// on four legs, the carpet 36 m below, other machines and the players at them.</item>
-    /// </list>
-    /// The scene holds the model where the old hexagon stood (<see cref="SumoPinballOrigin"/>), its
-    /// <see cref="SumoArenaSet"/> (one arena, eight starts) and the <see cref="MapLinks"/> pointing the Playground's
-    /// SumoMode at it. Built again by the upkeep when the model changes (<see cref="BuildSumoPinballIfOutOfDate"/>);
-    /// PrototypeBuilder.SumoMaps lists it for the mode.
+    /// Sumo's <b>Dev Langırt</b> (Map_Sumo_Pinball), rebuilt from scratch: a giant pinball table in a dim arcade from SumoPinball.fbx (SumoPinball.py), scene of its own.
+    /// Replaces the hexagon dressed as a pinball table and keeps the scene name, so order, build list and display name stay.
+    /// The playfield is the floor (42 x 63 m, open sides and arch) with the drain in front; flippers flick on a timetable, bumpers and slingshots kick (<see cref="SumoPinballRig"/>).
+    /// The scene holds the model at <see cref="SumoPinballOrigin"/>, its <see cref="SumoArenaSet"/> (one arena, eight starts) and the <see cref="MapLinks"/> to SumoMode;
+    /// built again by the upkeep when the model changes (<see cref="BuildSumoPinballIfOutOfDate"/>).
     /// </summary>
     public static partial class PrototypeBuilder
     {
         const int SumoPinballVersion = 3;
-        /// <summary>The scene's name, for the sumo's list of map scenes.</summary>
         public const string SumoPinballScene = "Map_Sumo_Pinball";
         const string SumoPinballModel = Root + "/Art/Arenas/SumoPinball.fbx";
         const string SumoPinballStampPrefix = "SumoPinball #";
         const float SumoPinballBumperRadius = 1.9f;       // SumoPinball.py BUMPER_R
-        const float SumoPinballLooseMass = 55f;           // a loose arcade token: a car sends it skating
+        const float SumoPinballLooseMass = 55f;
 
-        // Where the old hexagon stood: the sumo set's second island, 150 m along from the Playground's arena top.
-        // (The turntable is 150 m further on, the hill's maps 150 m the other way: none of their floors reaches here.)
+        // where the old hexagon stood: the set's second island, 150 m from the Playground's arena top
+        // turntable 150 m further, hill maps the other way: none of their floors reaches here
         static Vector3 SumoPinballOrigin => PlaygroundArenaTop + new Vector3(-150f, 0f, 0f);
 
         static string SumoPinballPath => $"{MapsFolder}/{SumoPinballScene}.unity";
@@ -54,14 +40,13 @@ namespace CarParty.EditorTools
             return Hash128.Compute(System.Convert.ToBase64String(md5.ComputeHash(bytes)) + "|v" + SumoPinballVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another model / version.</summary>
+        /// <summary>Model present, scene missing or built from another model / version</summary>
         public static bool SumoPinballOutOfDate()
         {
             if (!File.Exists(SumoPinballModel)) return false;
             return !File.Exists(SumoPinballPath) || !File.ReadAllText(SumoPinballPath).Contains("m_Name: " + SumoPinballStampPrefix + SumoPinballStamp());
         }
 
-        /// <summary>The upkeep's hook: the scene built again if its model changed (the open scenes put back after).</summary>
         public static void BuildSumoPinballIfOutOfDate()
         {
             if (!SumoPinballOutOfDate()) return;
@@ -95,7 +80,7 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = InstantiatePrefixedModel(SumoPinballModel, "SumoPinball", SumoPinballOrigin);
-            // A lone ARENA_ node is folded into the model's root on import.
+            // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoPinballStampPrefix + SumoPinballStamp());
             var centre = FindPrefixed(arena, "MK_ARENA_CENTER") ?? arena;
@@ -125,7 +110,7 @@ namespace CarParty.EditorTools
             rig.Configure(table, show);
             EditorUtility.SetDirty(rig);
 
-            // The loose tokens: light enough to be sent skating, heavy enough to lie where they stop.
+            // loose tokens: light enough to skate, heavy enough to stay put
             int loose = 0;
             foreach (var body in arena.GetComponentsInChildren<Rigidbody>(true))
             {
@@ -134,7 +119,6 @@ namespace CarParty.EditorTools
                 loose++;
             }
 
-            // The map's link into the Playground's sumo: this arena set.
             string component = $"{typeof(SumoMode).FullName}, {typeof(SumoMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -146,12 +130,11 @@ namespace CarParty.EditorTools
             string report = $"{starts.Length} starts, {table.flippers.Length} flippers, {table.bumpers.Length} bumpers, {table.slings.Length} slingshots, " +
                             $"{table.lanes.Length} top lanes, {loose} loose tokens, {show.orbit.Length}+{show.dome.Length}+{show.bonus.Length} insert groups, " +
                             $"{show.bulbs.Length} bulb groups, {show.pages.Length} display pages, {show.screens.Length} screen groups, {show.people.Length} players";
-            SaveWithNetworkIds(scene, SumoPinballPath); // (it reopens the scene: nothing of it is read after this)
+            SaveWithNetworkIds(scene, SumoPinballPath);  // it reopens the scene, nothing read after
             Debug.Log($"[CarParty] {SumoPinballScene} built from {SumoPinballModel}: {report}.");
         }
 
-        // The table's working parts: the flippers - each a kinematic body at its pivot with a convex collider, its
-        // strip of light riding it -, the bumpers and the slingshots with their flash lights, the lanes, the spinner.
+        // working parts: flippers (kinematic body at the pivot, convex collider, light strip riding it), bumpers, slingshots with flash lights, lanes, spinner
         static SumoPinballRig.Table SumoPinballTable(Transform arena, Transform centre, Transform lights)
         {
             var all = arena.GetComponentsInChildren<Transform>(true);
@@ -238,7 +221,7 @@ namespace CarParty.EditorTools
             table.lanes = lanes;
             table.laneLamps = lanes.Select(t => Lit("LIT_SumoPinballLane_" + t.name.Substring("MK_PINBALL_LANE_".Length))).ToArray();
 
-            // What is rubber bounces a car off: the posts, the lane guides, the targets, the slingshots' bands.
+            // rubber bounces a car off: posts, lane guides, targets, slingshot bands
             foreach (var t in all)
             {
                 bool bouncy = t.name is "SOLID_SumoPinballPosts" or "SOLID_SumoPinballGuides" or "SOLID_SumoPinballBank" or "SOLID_SumoPinballSpinnerPosts"
@@ -248,7 +231,6 @@ namespace CarParty.EditorTools
             return table;
         }
 
-        // The show: the lights the rig works, by their groups' names, the display's pages, the beacon, the players.
         static SumoPinballRig.Show SumoPinballShow(Transform arena)
         {
             var all = arena.GetComponentsInChildren<Transform>(true);
@@ -272,9 +254,7 @@ namespace CarParty.EditorTools
             };
         }
 
-        // What shines and what is far: the glowing parts their emissive palette, the rig's lamps a material it
-        // colours, steel and chrome a glossy palette; only the table and what stands on it casts a shadow, and only
-        // the table takes one.
+        // glowing parts get the emissive palette, rig lamps a colourable material, steel and chrome glossy; only the table and its load cast or take shadow
         static void SumoPinballLook(Transform arena)
         {
             var glow = SumoPinballGlow();
@@ -306,7 +286,6 @@ namespace CarParty.EditorTools
                 if (!onTable || lit || glows) r.shadowCastingMode = ShadowCastingMode.Off;
                 if (!onTable && !art && !lit && !glows || n.Contains("Glow_room") || n.Contains("Glow_carpet") || n.Contains("Glow_machines") || n.StartsWith("LIT_SumoPinballScreen"))
                 {
-                    // The arcade: far, dim, lit by its own lamps.
                     r.receiveShadows = false;
                     r.lightProbeUsage = LightProbeUsage.Off;
                     r.reflectionProbeUsage = ReflectionProbeUsage.Off;
@@ -314,9 +293,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // The arcade after hours: a dim blue "moon" for shape and the cars' shadows, dark haze, two warm lamps over
-        // the table, the backglass's glow down its top end, the drain's red, the screens across the aisle - and a
-        // probe so the steel has the arcade's lights to mirror.
+        // arcade after hours: dim blue moon for shapes and shadows, dark haze, warm lamps over the table, backglass glow, drain red, screens; probe so steel mirrors the lights
         static void SumoPinballLights(Transform root, Transform arena, Transform centre, Transform lights, SumoPinballRig.Show show)
         {
             root.gameObject.AddComponent<DriftAtmosphere>().Within(150f).ClearToSky().Configure(new Vector3(58f, 28f, 0f),
@@ -369,8 +346,6 @@ namespace CarParty.EditorTools
             return light;
         }
 
-        // The palette lit by itself: inserts, caps, bulbs, the backglass, screens, neon, the carpet's print. The rig
-        // sets how brightly each of its lights burns.
         static Material SumoPinballGlow()
         {
             string path = $"{Root}/Art/Arenas/Palette_Glow_Pinball.mat";
@@ -392,7 +367,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // The palette, polished: the steel ball, chrome rails and posts, the flippers' lacquer.
         static Material SumoPinballGloss()
         {
             string path = $"{Root}/Art/Arenas/Palette_Gloss_Pinball.mat";
@@ -410,7 +384,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // A lamp of the table: white, lit by itself; SumoPinballRig colours each one as it goes.
+        // table lamp: white, self-lit; SumoPinballRig colours each
         static Material SumoPinballLampMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoPinball_Lamp.mat";
@@ -429,7 +403,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // Rubber: what hits it comes off again (a car's own hull gives no bounce: the livelier of the two counts).
+        // rubber: what hits it comes off again (a car's own hull gives no bounce; the livelier counts)
         static PhysicsMaterial SumoPinballRubber()
         {
             string path = $"{Root}/Materials/PinballRubber.physicMaterial";

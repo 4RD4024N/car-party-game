@@ -7,19 +7,14 @@ using UnityEditor.SceneManagement;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// PARK USTASI's maps, all in one upkeep: each new map built again if its models changed (the mall stays as baked,
-    /// see <see cref="ParkingImporter"/>), then every built one in the build and on the mode's list, in
-    /// <see cref="ParkScenes"/>' order.
-    /// </summary>
+    /// <summary>PARK USTASI's maps in one upkeep: changed models rebuilt, then every built map into the build and mode list</summary>
     public static partial class PrototypeBuilder
     {
-        // The mall first (map number 0, the one the single mapScene was), then in the plan's order (docs/MapPlan.md 3.21).
+        // mall first (map 0), then the plan's order (docs/MapPlan.md 3.21)
         static readonly string[] ParkScenes = { "Map_Parking", ParkCinemaScene, ParkExpoScene, ParkStopScene };
 
         static string[] BuiltParkScenes => ParkScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
 
-        /// <summary>The upkeep: see the class's summary.</summary>
         public static void UpdateParkMaps()
         {
             BuildParkCinemaIfOutOfDate();
@@ -28,7 +23,6 @@ namespace CarParty.EditorTools
             RegisterParkMaps();
         }
 
-        // The Playground parking mode's map list as saved (its scene file read as text; empty if it has none).
         static List<string> PlaygroundParkScenes()
         {
             var found = new List<string>();

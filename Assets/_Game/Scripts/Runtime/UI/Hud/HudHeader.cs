@@ -8,11 +8,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Zone B under the mode's name and clock (GameUI keeps those): the map's name for the round's first seconds, the
-    /// goal line - counters and chips, an icon and a number, never a sentence and never the clock again - and the
-    /// fuse bar (<see cref="GameMode.FillHudObjective"/>). Labels are pooled; nothing is built per refresh.
-    /// </summary>
+    /// <summary>Zone B under the mode's name and clock: map name, goal line and fuse bar; labels are pooled.</summary>
     public sealed class HudHeader : VisualElement
     {
         const float MapNameSeconds = 4f;
@@ -39,7 +35,6 @@ namespace CarParty.UI.Hud
             Add(chips);
         }
 
-        /// <param name="intoRound">Seconds since the round started (the map's name only for the first few).</param>
         public void Refresh(GameMode mode, float intoRound, bool demo = false)
         {
             objective.Clear();
@@ -79,7 +74,6 @@ namespace CarParty.UI.Hud
             }
         }
 
-        // As many labels as needed in place, the rest hidden (kept for the next time).
         static void Pool(List<Label> pool, VisualElement parent, int count, string className)
         {
             while (pool.Count < count)

@@ -3,29 +3,21 @@ using UnityEngine;
 
 namespace CarParty.Audio
 {
-    /// <summary>
-    /// A fixed set of 3D audio sources made once, for every one-shot sound (<see cref="SoundBank.PlayAt"/>,
-    /// <see cref="SoundBank.PlayBig"/>, <see cref="SoundBank.PlayImpact"/>): playing a sound makes no GameObject.
-    /// When every voice is busy, the least audible one (quietest, furthest from the listener) gives way, unless the
-    /// new sound would be even less audible, then the new one is dropped. Hit sounds get at most
-    /// <see cref="ImpactVoices"/> of the voices, so a pile-up can not drown out everything else.
-    /// </summary>
+    /// <summary>Fixed pool of 3D one-shot voices; when busy the least audible gives way, hit sounds capped at ImpactVoices</summary>
     public static class OneShotPool
     {
-        /// <summary>Voices in the pool. Read when the pool is first made.</summary>
         public static int Size = 24;
 
-        /// <summary>The most voices hit sounds may hold at once.</summary>
         public static int ImpactVoices = 16;
 
         class Voice
         {
             public AudioSource source;
-            public float volume;      // as asked (before the effects volume): how loud it is meant to be
-            public float near, far;   // the distance fall-off it was played with
+            public float volume;
+            public float near, far;
             public bool logarithmic;
             public bool impact;
-            public int group;         // the hit event it belongs to (0: none)
+            public int group;
         }
 
         static GameObject root;
@@ -33,7 +25,6 @@ namespace CarParty.Audio
         static AudioListener listener;
         static float nextListenerSearch;
 
-        /// <summary>How many voices are playing now (all, and hit sounds alone).</summary>
         public static int Playing(out int impacts)
         {
             impacts = 0;
@@ -48,20 +39,14 @@ namespace CarParty.Audio
             return playing;
         }
 
-        /// <summary>
-        /// A one-shot at <paramref name="position"/> with the short, straight fall-off of
-        /// <see cref="SoundBank.Configure3D"/>, gone at <paramref name="far"/> m (90 by default). Returns the source
-        /// playing it, or null when it was dropped.
-        /// </summary>
+        /// <summary>One-shot at a position with short straight fall-off, gone at far m; null when dropped</summary>
         public static AudioSource Play(AudioClip clip, Vector3 position, float volume, float pitch, bool impact = false, int group = 0,
             float far = 90f)
             => Play(clip, position, volume, pitch, false, Mathf.Min(6f, far * 0.5f), far, impact, group);
 
-        /// <summary>A one-shot heard far: full out to <paramref name="near"/> m, then falling off like real sound.</summary>
         public static AudioSource PlayFar(AudioClip clip, Vector3 position, float volume, float pitch, float near, float far)
             => Play(clip, position, volume, pitch, true, near, far, false, 0);
 
-        /// <summary>Stops every voice still playing a sound of hit event <paramref name="group"/>.</summary>
         public static void StopGroup(int group)
         {
             if (group == 0 || !Ready()) return;
@@ -104,10 +89,6 @@ namespace CarParty.Audio
             return source;
         }
 
-        /// <summary>
-        /// A free voice, else the least audible busy one - among the hit sounds only, when they already hold all the
-        /// voices they may. Null when everything that could give way is louder than the new sound.
-        /// </summary>
         static Voice PickVoice(float audibility, bool impact, Vector3 ear)
         {
             int impacts = 0;
@@ -133,7 +114,7 @@ namespace CarParty.Audio
 
         static float Audibility(Voice v, Vector3 ear)
         {
-            // What is left of it counts too: a sound nearly over gives way before one just begun.
+            // a sound nearly over gives way before one just begun
             var s = v.source;
             float left = s.clip ? 1f - Mathf.Clamp01(s.time / Mathf.Max(0.01f, s.clip.length)) : 0f;
             float d = Vector3.Distance(s.transform.position, ear);

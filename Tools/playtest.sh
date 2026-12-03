@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Plays every mode with bots and saves stills of each round (Assets/_Game/Tests/PlayMode/PlaytestShots.cs) into
-# Recordings/Playtest, with the log's errors in errors.txt.
+# Plays every mode with bots and saves round stills (PlaytestShots.cs) to Recordings/Playtest
 # Usage: Tools/playtest.sh [ModeClass,ModeClass,...]   (default: every mode)
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

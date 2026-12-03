@@ -6,17 +6,13 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>
-    /// The room's chat on this machine: the lines said since joining (sent through <see cref="NetworkPlayer.SendChat"/>).
-    /// Kept in memory only and cleared when this machine leaves the room - or the room closes - so nothing said in a
-    /// room outlives it.
-    /// </summary>
+    /// <summary>In-memory room chat, cleared when the room is left or closed (sent via <see cref="NetworkPlayer.SendChat"/>).</summary>
     public static class RoomChat
     {
         public const int MaxLength = 120;
         const int Kept = 60;
 
-        /// <summary>A line said, or (no <see cref="Name"/>) a notice to this player only, such as being told to slow down.</summary>
+        /// <summary>A line said, or a local-only notice when <see cref="Name"/> is empty.</summary>
         public readonly struct Line
         {
             public readonly string Name;
@@ -36,7 +32,6 @@ namespace CarParty.Players
 
         public static IReadOnlyList<Line> Lines => lines;
 
-        /// <summary>A line arrived (or the chat was cleared).</summary>
         public static event Action Changed;
 
         public static void Add(string name, Color color, string text)
@@ -46,7 +41,6 @@ namespace CarParty.Players
             Changed?.Invoke();
         }
 
-        /// <summary>A notice only this player sees (from the host's <see cref="Guard"/>).</summary>
         public static void AddNotice(string text) => Add(null, new Color(0.75f, 0.77f, 0.84f), text);
 
         public static void Clear()
@@ -56,10 +50,7 @@ namespace CarParty.Players
             Changed?.Invoke();
         }
 
-        /// <summary>
-        /// A line as it may be sent: one line, without control or invisible formatting characters (zero-width spaces,
-        /// direction overrides), runs of spaces squeezed, trimmed. Not cut: the host turns down what is too long.
-        /// </summary>
+        /// <summary>Strips control and invisible format characters (zero-width, direction overrides), squeezes spaces. Never truncates.</summary>
         public static string Clean(string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return string.Empty;
@@ -81,10 +72,8 @@ namespace CarParty.Players
             return clean.ToString();
         }
 
-        /// <summary>Why the host turned a line down.</summary>
         public enum Refusal : byte { None, TooLong, TooFast, Muted, Repeated }
 
-        /// <summary>The notice for a refused line.</summary>
         public static string Explain(Refusal refusal, float seconds) => refusal switch
         {
             Refusal.TooLong => Localization.Loc.T("chat.refused.long", ("a", MaxLength)),
@@ -94,28 +83,22 @@ namespace CarParty.Players
             _ => string.Empty,
         };
 
-        /// <summary>
-        /// The host's limits on one player's chat, so nobody can flood the room: a short gap between lines, at most a few
-        /// lines in a stretch (more and the player is muted for a while), no line repeated over and over, nothing over
-        /// <see cref="MaxLength"/>. The host is the only one who relays lines, so a tampered client cannot get round it.
-        /// </summary>
+        /// <summary>Host-side flood limits per player; the host relays every line, so a tampered client can't bypass it.</summary>
         public sealed class Guard
         {
-            public const float MinGap = 0.7f;              // seconds between two lines
-            public const int Burst = 5;                    // lines allowed within...
-            public const float BurstWindow = 10f;          // ...this many seconds
-            public const float MuteTime = 15f;             // silence for going over it
-            public const int MaxRepeats = 2;               // the same line, at most this many times in a row
+            public const float MinGap = 0.7f;
+            public const int Burst = 5;
+            public const float BurstWindow = 10f;
+            public const float MuteTime = 15f;
+            public const int MaxRepeats = 2;
 
             readonly Queue<float> recent = new();
             float mutedUntil = float.NegativeInfinity;
             string lastText;
             int repeats;
 
-            /// <summary>Seconds left muted at <paramref name="now"/> (for the notice).</summary>
             public float MutedFor(float now) => Mathf.Max(0f, mutedUntil - now);
 
-            /// <summary>Whether <paramref name="text"/> (already cleaned) may go out at <paramref name="now"/>.</summary>
             public Refusal Check(string text, float now)
             {
                 if (text.Length > MaxLength) return Refusal.TooLong;

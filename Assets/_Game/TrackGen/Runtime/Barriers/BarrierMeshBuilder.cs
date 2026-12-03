@@ -5,28 +5,21 @@ using UnityEngine.Rendering;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// Meshes for a barrier run, in pieces about <c>chunkLength</c> long: what is seen (concrete wall profile, armco beam on
-    /// posts, stacked tyres) and, separately, what a car hits: a plain box strip whose road-side face is one smooth surface
-    /// (a car slides along it instead of snagging on posts or tyres) and which rises to <c>colliderHeight</c>, above what is
-    /// seen, so nothing hops it.
-    /// <para>
-    /// The barrier follows its foot line (past the bands); it stands upright (world up) whatever the road's bank.
-    /// Tyres are not individual meshes: each stack is one banded column (UV v counts tyres, so a two-colour texture paints
-    /// them alternately), a few dozen triangles a stack.
-    /// </para>
+    /// Barrier run meshes in <c>chunkLength</c> pieces: a visual, and a separate collider strip with a smooth road face
+    /// (cars slide instead of snagging) rising above the visual so nothing hops it. Barriers stand upright whatever the bank.
+    /// A tyre stack is one banded column; UV v counts tyres.
     /// </summary>
     public static class BarrierMeshBuilder
     {
         public struct Piece
         {
             public Mesh visual, collider;
-            /// <summary>Tyre walls only: the far-away stand-in (one banded strip instead of every stack), else null.</summary>
-            public Mesh distant;
+            public Mesh distant; // tyre walls only: one banded strip standing in far away
             public int fromSample, toSample;
         }
 
         const float TyreHeight = 0.26f;
-        const int TyreSides = 8; // instancing and LOD come with the optimisation pass
+        const int TyreSides = 8;
 
         public static List<Piece> Build(TrackLine line, CrossSection[] sections, BarrierRun run, TrackBarrierSettings settings,
             float gravelDepth, float chunkLength, string name)
@@ -35,7 +28,6 @@ namespace CarParty.TrackGen
             var indices = RunSamples(line, run);
             if (indices.Count < 2) return pieces;
 
-            // Foot points and the outward direction (away from the road, horizontal) at each.
             var feet = new Vector3[indices.Count];
             var outward = new Vector3[indices.Count];
             var along = new float[indices.Count];
@@ -86,7 +78,6 @@ namespace CarParty.TrackGen
             return pieces;
         }
 
-        /// <summary>The run's samples in driving order, its last being the next run's first.</summary>
         public static List<int> RunSamples(TrackLine line, BarrierRun run)
         {
             var list = new List<int>();
@@ -110,20 +101,16 @@ namespace CarParty.TrackGen
             _ => settings.tyreRadius * 2f + (settings.tyreRows - 1) * settings.tyreRadius * 1.8f,
         };
 
-        // ================= Visuals =================
-
-        // A trapezoid section: a sloped road face, a flat top, a sloped back.
         static void Concrete(MeshData m, Vector3[] feet, Vector3[] outward, int from, int to, float height)
         {
             var profile = new[] { new Vector2(0f, 0f), new Vector2(0.08f, height), new Vector2(0.33f, height), new Vector2(0.45f, 0f) };
             for (int f = 0; f < profile.Length - 1; f++) ExtrudeFace(m, feet, outward, from, to, profile[f], profile[f + 1]);
         }
 
-        // A beam (a thin box) at bumper height, and a post every few metres behind it.
         static void Armco(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, int from, int to, TrackBarrierSettings settings)
         {
             float top = settings.armcoHeight, bottom = settings.armcoHeight - 0.32f;
-            ExtrudeFace(m, feet, outward, from, to, new Vector2(0.08f, bottom), new Vector2(0.08f, top)); // road face
+            ExtrudeFace(m, feet, outward, from, to, new Vector2(0.08f, bottom), new Vector2(0.08f, top));
             ExtrudeFace(m, feet, outward, from, to, new Vector2(0.08f, top), new Vector2(0.14f, top));
             ExtrudeFace(m, feet, outward, from, to, new Vector2(0.14f, top), new Vector2(0.14f, bottom));
             ExtrudeFace(m, feet, outward, from, to, new Vector2(0.14f, bottom), new Vector2(0.08f, bottom));
@@ -134,7 +121,6 @@ namespace CarParty.TrackGen
             }
         }
 
-        // Stacks of tyres in rows, the back rows staggered by half a tyre.
         static void Tyres(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, int from, int to, TrackBarrierSettings settings)
         {
             float r = settings.tyreRadius;
@@ -153,10 +139,7 @@ namespace CarParty.TrackGen
             }
         }
 
-        /// <summary>
-        /// A tyre wall seen from afar: its front, top and back as one strip a few dozen triangles long, instead of hundreds
-        /// of stacks. Its v counts tyres up the front, like a stack's, so the same material paints the same bands.
-        /// </summary>
+        /// <summary>Far-away tyre wall: front, top and back as one strip; v counts tyres like a stack's.</summary>
         static void TyresDistant(MeshData m, Vector3[] feet, Vector3[] outward, int from, int to, TrackBarrierSettings settings)
         {
             float height = settings.tyreStack * TyreHeight;
@@ -166,12 +149,12 @@ namespace CarParty.TrackGen
             ExtrudeFace(m, feet, outward, from, to, new Vector2(depth, height), new Vector2(depth, 0f), 1f / TyreHeight);
         }
 
-        /// <summary>A face swept along the foot line: profile points are (outward, up) from the foot; v is metres × vScale.</summary>
+        /// <summary>Sweeps a profile edge (outward, up from the foot) along the foot line; v is metres × vScale.</summary>
         static void ExtrudeFace(MeshData m, Vector3[] feet, Vector3[] outward, int from, int to, Vector2 a, Vector2 b, float vScale = 1f)
         {
             int baseIndex = m.vertices.Count;
             Vector2 edge = b - a;
-            // The face's normal in the profile plane: the edge turned a quarter, towards the road for a rising edge.
+            // edge turned a quarter: towards the road for a rising edge
             Vector2 n2 = new Vector2(-edge.y, edge.x).normalized;
             float run = 0f;
             for (int k = from; k <= to; k++)
@@ -189,7 +172,6 @@ namespace CarParty.TrackGen
             }
         }
 
-        // The collider: road face, top and back, as one strip.
         static void CollisionStrip(MeshData m, Vector3[] feet, Vector3[] outward, int from, int to, float thickness, float height)
         {
             const float below = -0.5f;
@@ -198,7 +180,6 @@ namespace CarParty.TrackGen
             ExtrudeFace(m, feet, outward, from, to, new Vector2(thickness, height), new Vector2(thickness, below));
         }
 
-        // An upright cylinder with a top cap; v counts tyres up the side.
         static void Column(MeshData m, Vector3 foot, float radius, float height)
         {
             int side = m.vertices.Count;
@@ -225,7 +206,6 @@ namespace CarParty.TrackGen
             for (int i = 0; i < TyreSides; i++) m.Tri(centre, centre + 1 + i, centre + 2 + i);
         }
 
-        /// <summary>The foot point, outward and forward directions at a distance along the run's foot line.</summary>
         static void At(Vector3[] feet, Vector3[] outward, float[] along, int from, int to, float d, out Vector3 foot,
             out Vector3 o, out Vector3 forward)
         {

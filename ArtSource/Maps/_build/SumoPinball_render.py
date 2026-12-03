@@ -1,9 +1,7 @@
-# Preview stills of SumoPinball.blend (small, CPU Cycles, few samples - no GPU), for one look at the model:
+# preview stills of SumoPinball.blend (small CPU Cycles, few samples)
 #   blender -b ArtSource/Maps/SumoPinball.blend --python ArtSource/Maps/_build/SumoPinball_render.py -- <outdir> [day|night] [view ...]
-# Writes <outdir>/pinball_<mode>_<view>.png for each view (all of them without names). The stills are a check of the
-# drawing, not of the game's light. "day" lights everything evenly (shapes and colours); "night" lights it as the
-# arcade: everything named Glow / LIT_ / LAMP_ / CAP_ / BULB_ / DMD_ is lit by itself.
-# A view named "<view>+up" has both flippers flicked up.
+# writes <outdir>/pinball_<mode>_<view>.png; night lights only Glow / LIT_ / LAMP_ / CAP_ / BULB_ / DMD_ objects
+# a view named "<view>+up" has both flippers flicked up
 import bpy, sys, os, math
 from mathutils import Vector
 
@@ -13,7 +11,6 @@ MODE = ARGS[1] if len(ARGS) > 1 and ARGS[1] in ("day", "night") else "day"
 ONLY = [a for a in ARGS[1:] if a not in ("day", "night")]
 
 VIEWS = {
-    # name: (camera, target, lens mm)
     "top": ((0.0, 0.5, 56.0), (0.0, 0.5, 0.0), 19),
     "player": ((0.0, -46.0, 17.0), (0.0, 8.0, 0.0), 20),
     "chase": ((0.0, -14.0, 4.6), (0.0, 12.0, 1.0), 18),
@@ -114,7 +111,7 @@ def main():
         light("POINT", (0.0, -70.0, 10.0), (0, 0, 0), 150000.0, (0.4, 0.8, 1.0))
     else:
         light("SUN", (0, 0, 50), (-18, -26, 0), 2.2, (1.0, 0.98, 0.95))
-        # The room is a closed box: lamps inside it stand in for the open sky.
+        # closed box: lamps inside stand in for the open sky
         for at in ((0.0, 0.0, 70.0), (0.0, -90.0, 40.0), (90.0, 30.0, 40.0), (-90.0, 30.0, 40.0), (0.0, 100.0, 60.0), (0.0, 0.0, -20.0)):
             light("POINT", at, (0.0, 0.0, 0.0), 900000.0, (1.0, 1.0, 1.0))
 

@@ -5,19 +5,13 @@ using UnityEngine.Rendering;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// A player's own car as the loading screen draws it: its body seen from the side (nose to the right, a little from
-    /// above), every face lit flat by a fixed light (Resources/Shaders/LoadingFacet), so it comes out low-poly whatever
-    /// the model, the scene's lights or its fog. One picture per model and paint, made once and kept; at most one is
-    /// made a frame, so a full room does not stall the screen's first frame.
-    /// </summary>
+    /// <summary>A player's car seen from the side, flat-lit low-poly (LoadingFacet shader); one picture per model and paint, at most one made a frame.</summary>
     public static class LoadingCarPortraits
     {
         const int Width = 256, Height = 128;
         const int Layer = 31;        // nothing else uses it: the portrait camera sees only the body
         const int MaxKept = 24;
         static readonly Vector3 StageAt = new(0f, -5000f, 0f);
-        // From the car's right, a touch from above and in front.
         static readonly Vector3 ViewFrom = new Vector3(1f, 0.3f, 0.2f).normalized;
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -37,7 +31,6 @@ namespace CarParty.UI
             madeOnFrame = -1;
         }
 
-        /// <summary>The picture of <paramref name="model"/> in <paramref name="paint"/>; null until it is made (next frames).</summary>
         public static Texture Get(CarModelLibrary library, int model, Color paint)
         {
             if (!library || library.Count == 0) return null;
@@ -107,7 +100,6 @@ namespace CarParty.UI
             }
         }
 
-        // The whole body in the picture, a little room round it.
         static void Frame(Bounds bounds)
         {
             var t = camera.transform;
@@ -142,7 +134,6 @@ namespace CarParty.UI
             return true;
         }
 
-        // The look of a part (its picture and colour), on the flat-lit shader.
         static Material Facet(Material source, List<Material> made)
         {
             var material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };

@@ -4,10 +4,8 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Tests
 {
-    /// <summary>Checks for fitting control points to a dense centre line (importing a modelled track).</summary>
     public class CentreLineFitterTests
     {
-        // A modelled-track-like line: the default layout sampled every ~8 m, with up to 10 cm of wobble.
         static List<Vector3> DenseTrack(out float length)
         {
             var definition = ScriptableObject.CreateInstance<TrackDefinition>();
@@ -65,7 +63,7 @@ namespace CarParty.TrackGen.Tests
             for (int i = 0; i < fit.points.Count; i++)
             {
                 float gap = Vector3.Distance(fit.points[i], fit.points[(i + 1) % fit.points.Count]);
-                Assert.That(gap, Is.LessThanOrEqualTo(40f + 8.5f), $"gap after point {i}"); // within one original step of the limit
+                Assert.That(gap, Is.LessThanOrEqualTo(40f + 8.5f), $"gap after point {i}");
             }
         }
 

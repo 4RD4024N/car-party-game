@@ -10,38 +10,13 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Demolition derby: everyone in a walled dirt bowl, and no health bar - the damage is where the car was hit. Each
-    /// car has four zones: the front (its engine), the rear, the left and the right side. A crash damages the zone of the
-    /// car hit that faced the other car, by how hard the other car drove into it, and the car that hit a little at its
-    /// own front (a nose is stronger than a door, so the sides take more); walls cost nothing. The damage drives: a
-    /// smashed front has less power and a lower top speed, a smashed rear less power, a smashed side pulls the car
-    /// toward it (<see cref="CarController.SetWear"/>). The engine wrecked (its zone full) or the whole body worn through
-    /// (<see cref="BodyMax"/> over all four) and the car blows up and is out: ram with care, hit flanks and tails. The
-    /// last car running scores; when the time is up, the standing car that dealt the most does.
-    /// <para>
-    /// Points are the damage a car deals, and a bonus (and some of its engine mended) for each car it wrecks. A car that
-    /// deals nothing for <see cref="IdleGrace"/> seconds overheats: its engine wears, but never through, so hiding by
-    /// the wall does not win; the last <see cref="SuddenDeath"/> seconds every hit does double damage. A hit landed
-    /// with the nose (the attacker's front zone toward the victim) pays <see cref="NoseBonus"/> times the points - the
-    /// damage is the same, the risk to the engine is the reward.
-    /// </para>
-    /// <para>
-    /// From <see cref="KitAt"/> seconds in, and every <see cref="KitEvery"/> after, a repair kit drops near the middle
-    /// of the bowl for <see cref="KitLife"/> seconds: the first car to reach it mends every zone by <see cref="KitHeal"/>.
-    /// The kit is replicated as the party net's phase (<see cref="PartyModeNet.SetPhase"/>: <see cref="KitPhase"/>
-    /// while one is up, its spot in <see cref="PartyModeNet.Pick"/>), and every machine draws it from that.
-    /// </para>
-    /// <para>
-    /// The damage is the host's: by zone on every car (<see cref="NetworkPlayer.SetWear"/>), what of the car still holds
-    /// over it (its badge) and in the HUD (<see cref="NetworkPlayer.ModeValue"/>).
-    /// Each crash comes in from the machine of every car in it (<see cref="NetworkPlayer.CarsCollided"/>): each report
-    /// is only that car's own damage.
-    /// </para>
-    /// <para>
-    /// With the host's team derby (<see cref="MatchRules.DerbyTeams"/>) it is Kırmızı against Mavi: a team-mate's hit
-    /// does no harm, and the team with a car still running when the other has none wins (at the whistle the team with
-    /// more cars running, then more points).
-    /// </para>
+    /// Demolition derby: no health bar, damage is per zone (front is the engine, rear, left, right) and drives the car
+    /// (<see cref="CarController.SetWear"/>). Wrecked engine zone or <see cref="BodyMax"/> total wears a car out; last car
+    /// running scores, else the most damage dealt. Idle for <see cref="IdleGrace"/> s overheats the engine, the last
+    /// <see cref="SuddenDeath"/> s double all hits, nose hits pay <see cref="NoseBonus"/>x. Repair kits drop from
+    /// <see cref="KitAt"/> s (replicated via <see cref="PartyModeNet.SetPhase"/>). Damage lives on the host; each crash is
+    /// reported by every car in it (<see cref="NetworkPlayer.CarsCollided"/>) with only that car's own damage. Team derby
+    /// (<see cref="MatchRules.DerbyTeams"/>) is Kırmızı vs Mavi with no team damage.
     /// </summary>
     public partial class DerbyMode : GameMode
     {
@@ -57,39 +32,32 @@ namespace CarParty.Modes
         [SerializeField] float ownShare = 0.25f;
         [SerializeField] float maxHit = 45f;
 
-        const float FreeSpeed = 2f;   // m/s: a nudge does nothing
-        const float SameCrash = 0.35f; // s: a second report of the same crash is dropped
+        const float FreeSpeed = 2f;   // m/s
+        const float SameCrash = 0.35f; // s, duplicate crash reports inside this are dropped
 
-        /// <summary>Seconds a car may go without dealing damage before it overheats.</summary>
         public const float IdleGrace = 15f;
-        /// <summary>Seconds at the end of the round in which every hit counts double.</summary>
         public const float SuddenDeath = 20f;
-        const float IdleDrain = 1.5f;     // engine damage per second while overheated
-        const float IdleHit = 5f;         // the least damage dealt that counts as having hit someone
-        const float WreckBonus = 25f;     // points for wrecking a car
-        const float WreckRepair = 15f;    // engine damage mended for wrecking a car
+        const float IdleDrain = 1.5f;     // per s while overheated
+        const float IdleHit = 5f;         // least damage that counts as a hit
+        const float WreckBonus = 25f;     // points
+        const float WreckRepair = 15f;    // engine damage mended
         internal const string HotTag = " · ISINIYOR", HealthBadge = "SAĞLAM", WreckBadge = "HURDA";
-        // ModeValue carries both: what of the car holds (0 .. 100) plus points times this.
+        // ModeValue = integrity (0..100) + points * this
         const int PointsUnit = 1000;
-        // Added to the held part of ModeValue while the car's last hit was a nose hit (the flash on its own screen).
+        // added to ModeValue while the last hit was a nose hit
         const int NoseFlag = 500;
 
-        /// <summary>Points a hit landed with the nose (the attacker's front zone) is worth, times the damage.</summary>
         public const float NoseBonus = 1.5f;
-        const float NoseFlash = 1.2f;     // s the nose hit is shown to the driver
+        const float NoseFlash = 1.2f;     // s
 
-        /// <summary>Seconds into the round the first repair kit drops, and between the ones after it.</summary>
         public const float KitAt = 60f, KitEvery = 45f;
-        /// <summary>Seconds a repair kit lies there for the taking.</summary>
         public const float KitLife = 15f;
-        /// <summary>Damage mended on every zone of the car that takes a kit.</summary>
         public const float KitHeal = 45f;
-        /// <summary><see cref="PartyModeNet.Phase"/> while a kit is up (0: none).</summary>
         public const int KitPhase = 1;
-        const float KitReach = 2.5f;      // m from the kit a car's body takes it
-        const float KitHover = 1.2f;      // m over the floor the kit floats
-        const float BotWantsKit = 60f;    // a bot holding less than this goes for the kit
-        // Where a kit may drop, from the bowl's middle: within 8 m, clear of the tyre stacks and the wrecks.
+        const float KitReach = 2.5f;      // m
+        const float KitHover = 1.2f;      // m
+        const float BotWantsKit = 60f;
+        // within 8 m of the middle, clear of tyre stacks and wrecks
         static readonly Vector2[] KitSpots =
         {
             new(0f, 0f), new(6f, 4f), new(-5f, 3f), new(6f, -4f), new(-6f, -4f), new(0f, 7f), new(0f, -7f), new(8f, 0f), new(-8f, 0f),
@@ -97,12 +65,10 @@ namespace CarParty.Modes
         static readonly Color KitWhite = new(0.95f, 0.95f, 0.95f);
         static readonly Color KitRed = new(0.95f, 0.12f, 0.1f);
 
-        // The zones of a car, and how much each is worth: a full zone (ZoneMax) is wrecked; the front is the engine.
         const int Front = 0, Rear = 1, Left = 2, Right = 3;
         const float ZoneMax = 100f;
-        /// <summary>All four zones together worn this far wrecks a car too, however its engine is.</summary>
         public const float BodyMax = 260f;
-        // How hard a hit lands on each zone: the nose has its crumple zone, a door is thin.
+        // nose has a crumple zone, doors are thin
         static readonly float[] ZoneWeakness = { 0.85f, 1f, 1.2f, 1.2f };
 
         static readonly Color Dirt = new(0.36f, 0.27f, 0.18f);
@@ -113,27 +79,21 @@ namespace CarParty.Modes
         readonly List<Material> paint = new();
 
         readonly List<NetworkPlayer> alive = new();
-        // Host: each car's damage by zone (Front, Rear, Left, Right; 0 .. ZoneMax).
         readonly Dictionary<NetworkPlayer, float[]> zones = new();
         readonly Dictionary<(NetworkPlayer, NetworkPlayer), float> lastCrash = new();
-        // Host: points this round (damage dealt and wreck bonuses), when each car last dealt a real hit, and what its
-        // badge last showed.
         readonly Dictionary<NetworkPlayer, float> points = new();
         readonly Dictionary<NetworkPlayer, float> lastDealt = new();
         readonly Dictionary<NetworkPlayer, (int value, bool hot)> shown = new();
-        // Host: until when each car's last hit shows as a nose hit.
         readonly Dictionary<NetworkPlayer, float> noseUntil = new();
-        // Host: the kit up now (its spot, -1 none), when it goes, and how far into the round the next one drops.
         int kitSpot = -1;
         float kitUntil, nextKitAt;
-        // Every machine: the kit drawn (from the replicated phase), and the spot it is drawn at.
         Transform kit;
         int kitShown = -1;
         Material kitGlow;
         int starting;
         bool playing;
         string verdict;
-        // Host, in team derby: this round's Kırmızı and everyone who started (null: everyone for themselves).
+        // team derby only: Kırmızı members and everyone who started; null when free-for-all
         HashSet<NetworkPlayer> red;
         readonly List<NetworkPlayer> everyone = new();
         static readonly Color32 RedPaint = new(230, 60, 50, 255);
@@ -155,10 +115,7 @@ namespace CarParty.Modes
 
         bool Overheated(NetworkPlayer p) => playing && Time.time - lastDealt.GetValueOrDefault(p, Time.time) > IdleGrace;
 
-        /// <summary>
-        /// Host: what of the car still holds, 100 .. 0 (wrecked): the engine's zone or the whole body, whichever is
-        /// worse off. A car with no damage record (not in the round) holds nothing.
-        /// </summary>
+        // 100..0, from the engine zone or the whole body, whichever is worse
         float Integrity(NetworkPlayer p)
         {
             if (!p || !zones.TryGetValue(p, out var z)) return 0f;
@@ -166,10 +123,6 @@ namespace CarParty.Modes
             return Mathf.Clamp(ZoneMax - Mathf.Max(z[Front], body), 0f, ZoneMax);
         }
 
-        /// <summary>
-        /// The zone of <paramref name="car"/> facing <paramref name="toward"/> (world): the front or the rear when it
-        /// lies more along the car than across it (measured against the body's own length and width), else a side.
-        /// </summary>
         static int ZoneFacing(NetworkPlayer car, Vector3 toward)
         {
             Bounds body = car.Car ? car.Car.BodyBounds : new Bounds(new Vector3(0f, 0.6f, 0f), new Vector3(1.8f, 1.2f, 4.4f));
@@ -179,7 +132,7 @@ namespace CarParty.Modes
             return across >= 0f ? Right : Left;
         }
 
-        /// <summary>Host: <paramref name="amount"/> of damage on a zone of the car (capped at the zone's full); what it took.</summary>
+        // returns what the zone actually took
         float Damage(NetworkPlayer p, int zone, float amount)
         {
             if (!zones.TryGetValue(p, out var z) || amount <= 0f) return 0f;
@@ -212,13 +165,11 @@ namespace CarParty.Modes
             paint.Clear();
             if (kitGlow) Destroy(kitGlow);
             kitGlow = null;
-            kit = null; // under the root
+            kit = null;
             kitShown = -1;
             if (root) Destroy(root.gameObject);
             root = null;
         }
-
-        // ================= The bowl (every machine) =================
 
         Vector3 OnOval(float angle, float scale = 1f) =>
             center + new Vector3(Mathf.Cos(angle) * radius.x * scale, 0f, Mathf.Sin(angle) * radius.y * scale);
@@ -230,7 +181,6 @@ namespace CarParty.Modes
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
             ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(radius.x * 2f + 30f, 1f, radius.y * 2f + 30f), ThemeFloorColor, art: ThemeArt("Floor"));
 
-            // The wall: concrete blocks round the oval, a ring of tyres inside it.
             const int segments = 44;
             for (int i = 0; i < segments; i++)
             {
@@ -240,17 +190,15 @@ namespace CarParty.Modes
                 float length = Vector3.Distance(p0, p1) + 0.4f;
                 var turn = Quaternion.LookRotation(p1 - p0);
                 ArenaKit.Box(root, "DerbyWall", mid + Vector3.up * 1.1f, new Vector3(1.2f, 2.2f, length), ThemeWallColor, turn, art: ThemeArt("Barrier"));
-                // Over the wall, unseen, up to the lid: a car thrown high stays in the bowl.
                 Invisible("DerbyWallAbove", mid + Vector3.up * (WallTop + (CageHeight - WallTop) * 0.5f),
                     new Vector3(1.2f, CageHeight - WallTop, length), turn);
                 if (i % 2 == 0)
                     ArenaKit.Cylinder(root, "TyreWall", OnOval((a0 + a1) * 0.5f, 0.995f) + Vector3.up * 0.6f, 1.4f, 1.2f, ThemeTyreColor, collider: true, art: ThemeArt("Tires"));
             }
 
-            // The lid: an unseen slab over the whole bowl, thick enough that nothing tunnels through it.
+            // thick lid so nothing tunnels through
             Invisible("DerbyLid", center + Vector3.up * (CageHeight + 1f), new Vector3(radius.x * 2f + 8f, 2f, radius.y * 2f + 8f), Quaternion.identity);
 
-            // In the bowl: a few tyre stacks and two wrecks to ram each other round.
             foreach (var (x, z) in new[] { (-22f, 0f), (22f, 0f), (0f, -14f), (0f, 14f) })
                 ArenaKit.Cylinder(root, "TyreStack", center + new Vector3(x, 0.9f, z), 2.4f, 1.8f, ThemeTyreColor, collider: true, art: ThemeArt("Tires"));
             var library = Library;
@@ -265,8 +213,7 @@ namespace CarParty.Modes
                     var box = wreck.gameObject.AddComponent<BoxCollider>();
                     box.center = bounds.center;
                     box.size = bounds.size;
-                    // Smoke rising from it (a model only: nothing shows without one).
-                    // Real smoke and flames where there is the effects library; else the modelled column.
+                    // fx library smoke if present, else the modelled column
                     if (!CarParty.Fx.FxEmitters.SmokeColumn(root, wreck.position + Vector3.up * 1.2f))
                     {
                         var smoke = ArenaKit.Box(root, "WreckSmoke", wreck.position + Vector3.up * 3.5f, new Vector3(2f, 5f, 2f), Tyre, collider: false);
@@ -274,7 +221,6 @@ namespace CarParty.Modes
                     }
                 }
 
-            // Outside: stands on the long sides, floodlights at the four corners (looks only).
             foreach (float side in new[] { -1f, 1f })
                 for (int k = -1; k <= 1; k++)
                     ArenaKit.Box(root, "Stand", center + new Vector3(k * 30f, 4f, side * (radius.y + 12f)), new Vector3(28f, 8f, 10f), Concrete,
@@ -290,8 +236,6 @@ namespace CarParty.Modes
             }
             ThemeScenery();
         }
-
-        // ================= The repair kit (every machine, from the replicated phase) =================
 
         Vector3 KitPosition(int spot)
         {
@@ -314,13 +258,11 @@ namespace CarParty.Modes
                 kitShown = spot;
             }
             if (!kit) return;
-            // Bobbing and spinning, so it is seen from across the bowl.
             float t = Time.time;
             float hover = 0.22f * CarParty.Fx.IdleMotion.Drift(t, spot * 7.3f, 0.7f);
             kit.SetPositionAndRotation(KitPosition(spot) + Vector3.up * (KitHover + hover), Quaternion.Euler(0f, t * 80f, 0f));
         }
 
-        // A bright box with a red cross on its top and sides, a beam of light over it; nothing of it collides.
         Transform BuildKit(int spot)
         {
             var box = new GameObject("RepairKit").transform;
@@ -340,18 +282,16 @@ namespace CarParty.Modes
             return box;
         }
 
-        // The bowl is a cage nobody sees: the wall's own 2.2 m, then colliders only up to 16 m and a lid over it all. A
-        // hard hit used to throw cars over the wall or into the sky - out of the bowl, a wreck.
+        // invisible cage above the 2.2 m wall: hard hits used to throw cars out of the bowl
         const float WallTop = 2.2f, CageHeight = 16f;
 
-        // A collider with nothing to see.
         void Invisible(string name, Vector3 middle, Vector3 size, Quaternion turn)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
             go.transform.SetPositionAndRotation(middle, turn);
             go.AddComponent<BoxCollider>().size = size;
-            go.AddComponent<Cameras.CameraPassThrough>(); // the camera looks over the wall as before
+            go.AddComponent<Cameras.CameraPassThrough>();
         }
 
         static CarModelLibrary Library
@@ -363,13 +303,10 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Round (host) =================
-
         public override Pose GetSpawnPose(int slot)
         {
             if (Arena == FarmArena) return FarmEightSpawn(slot);
             if (IsDerbySkate) return DerbySkateSpawn(slot);
-            // Round the edge, facing the middle.
             float angle = (Mathf.Abs(slot) % 12) / 12f * Mathf.PI * 2f + 0.2f;
             Vector3 position = OnOval(angle, 0.78f) + Vector3.up * 0.6f;
             return new Pose(position, ArenaKit.Flat(center - position));
@@ -390,7 +327,7 @@ namespace CarParty.Modes
             playing = false;
             kitSpot = -1;
             nextKitAt = KitAt;
-            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f); // whatever the mode before left in it
+            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f);
             starting = alive.Count;
             everyone.Clear();
             everyone.AddRange(alive);
@@ -417,20 +354,17 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             if (!playing || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
             if (!victim || !by || !alive.Contains(victim) || !zones.ContainsKey(victim)) return;
-            if (!Opponents(victim, by)) return; // a team-mate's bump does no harm
+            if (!Opponents(victim, by)) return;
             var key = (victim, by);
             if (lastCrash.TryGetValue(key, out float at) && Time.time - at < SameCrash) return;
             lastCrash[key] = Time.time;
             float damage = Mathf.Max(0f, byInto - FreeSpeed) * damagePerSpeed + Mathf.Max(0f, victimInto - FreeSpeed) * damagePerSpeed * ownShare;
             if (damage < 1f) return;
-            // Sudden death: twice the damage, and twice the most one hit may take. It lands on the zone facing the other
-            // car - its body's nearest point to this one: a head-on hit is two engines, a T-bone a door.
+            // lands on the zone facing the other car's nearest body point: head-on hits two engines, a T-bone a door
             bool doubled = TimeRemaining <= SuddenDeath;
             Vector3 from = by.Car ? by.Car.ClosestBodyPoint(victim.transform.position) : by.transform.position;
             int zone = ZoneFacing(victim, from);
             float taken = Damage(victim, zone, Mathf.Min(damage, maxHit) * (doubled ? 2f : 1f) * ZoneWeakness[zone]);
-            // The one who did it gets the credit: the damage as points (more for a hit with the nose - its own engine
-            // in the way), a real hit cools its engine, a wreck pays more.
             bool credited = by != victim && alive.Contains(by) && zones.ContainsKey(by);
             if (credited)
             {
@@ -454,8 +388,6 @@ namespace CarParty.Modes
             if (by && damage >= 10f) by.PlayHitEverywhere(by.transform.position + Vector3.up, 2f);
         }
 
-        // The damage to every machine: by zone on the car (it drives the worse for it), what of it still holds and the
-        // points (the HUD value), what holds over the car (and whether it is overheating).
         void Show(NetworkPlayer p)
         {
             if (zones.TryGetValue(p, out var z))
@@ -490,14 +422,12 @@ namespace CarParty.Modes
                     Wreck(p);
                     continue;
                 }
-                // Overheated: the engine wears a little every second, never through (it never wrecks a car on its own).
+                // overheating never wrecks a car on its own
                 if (Overheated(p) && Integrity(p) > 2f) Damage(p, Front, IdleDrain * deltaTime);
                 Show(p);
             }
             TickKit();
         }
-
-        // ================= The repair kit (host) =================
 
         float Elapsed => roundTimeLimit - TimeRemaining;
 
@@ -505,7 +435,7 @@ namespace CarParty.Modes
         {
             if (kitSpot >= 0)
             {
-                // The first car whose body reaches it takes it (the nearest, were two to reach it in one frame).
+                // nearest wins when two reach it in one frame
                 Vector3 at = KitPosition(kitSpot);
                 var taker = alive.Where(p => p && p.IsInWorld && p.Car && p.Car.BodyDistance(at) <= KitReach)
                     .OrderBy(p => p.Car.BodyDistance(at)).FirstOrDefault();
@@ -513,7 +443,7 @@ namespace CarParty.Modes
                 else if (Time.time >= kitUntil) RemoveKit();
                 return;
             }
-            // The next kit when its time comes - not in the dying seconds, where nobody could reach it.
+            // none in the dying seconds
             if (Elapsed >= nextKitAt && TimeRemaining > KitLife) DropKit();
         }
 
@@ -547,8 +477,6 @@ namespace CarParty.Modes
 
         public override void OnRespawnRequested(NetworkPlayer player)
         {
-            // Flipped over or wedged: back on its wheels a few metres in from where it is (out of the corner it was
-            // stuck in, still inside the wall), at a price.
             if (!playing || !alive.Contains(player)) return;
             if (Integrity(player) > 11f) Damage(player, Front, 10f);
             Show(player);
@@ -590,8 +518,7 @@ namespace CarParty.Modes
             var standing = alive.Where(p => p).ToList();
             if (TeamPlay)
             {
-                // The team with more cars running (the only one left, or the stronger at the whistle), every player of
-                // it; as many each: the team that dealt more; that too level is a draw.
+                // more cars running wins, then more points dealt, else a draw
                 int redLeft = RedAlive, blueLeft = BlueAlive;
                 bool? redWins = redLeft > blueLeft ? true : blueLeft > redLeft ? false : null;
                 if (redWins == null && redLeft > 0)
@@ -610,7 +537,7 @@ namespace CarParty.Modes
                 red = null;
                 return teamWinners;
             }
-            // The last one running; at the whistle, of those still running, the most points, then the soundest.
+            // last one running; at the whistle the most points among survivors, then the soundest
             var winners = standing;
             if (standing.Count > 1)
             {
@@ -624,7 +551,6 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // The figure-8's road for the bots; the other arenas are open ground (the mode's bot grid).
         public override BotNavGraph Navigation => Arena == FarmArena ? FarmEightNavigation : null;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -635,17 +561,13 @@ namespace CarParty.Modes
             return goal;
         }
 
-        // Bots: ram the nearest car, boost in the last stretch; a wounded one picks on the weakest instead, and any of
-        // them goes for a car close by that one good hit would wreck (the wreck's bonus and repair).
         BotGoal DerbyHuntGoal(NetworkPlayer bot)
         {
             if (!playing || !alive.Contains(bot)) return BotGoal.None;
             float mine = Integrity(bot);
             Vector3 position = bot.transform.position;
-            // A kit up and the bot worn: the kit before any hunting.
             if (kitSpot >= 0 && mine < BotWantsKit) return BotGoal.DriveTo(KitPosition(kitSpot), 24f, boost: true);
-            // Wounded with a car coming at it: out of the way, toward open ground - unless hiding would overheat it
-            // (nothing dealt for a while) or it is the sudden death, when every hit counts double: then it fights.
+            // wounded bots flee unless hiding would overheat them or it is sudden death
             var hunter = NearestOpponent(bot, p => alive.Contains(p) && Opponents(bot, p));
             bool suddenDeath = TimeRemaining > 0f && TimeRemaining <= SuddenDeath;
             bool mustFight = suddenDeath || Time.time - lastDealt.GetValueOrDefault(bot, Time.time) > 10f;
@@ -664,7 +586,6 @@ namespace CarParty.Modes
                     return BotGoal.DriveTo(flee, 24f, boost: true);
                 }
             }
-            // Wounded: the weakest worth the drive (a weak one far off is not worth crossing the bowl for).
             var target = mine < 35f
                 ? alive.Where(p => Opponents(bot, p)).OrderBy(p => Vector3.Distance(p.transform.position, position) - (100f - Integrity(p)) * 0.4f).FirstOrDefault()
                 : hunter;
@@ -677,8 +598,7 @@ namespace CarParty.Modes
             float d = Vector3.Distance(meet, position);
             Vector3 toUs = position - target.transform.position;
             toUs.y = 0f;
-            // Its engine hurt (a head-on hit would cost the most there): never nose to nose. A car coming at it head on is
-            // let past to the side; any target is taken from the side or behind, never from in front of it.
+            // hurt engine: never nose to nose, approach from the side or behind
             float engine = zones.TryGetValue(bot, out var own) ? own[Front] : 0f;
             bool guardEngine = engine >= 40f;
             if (guardEngine && target.Car && toUs.magnitude < 20f && Vector3.Dot(target.transform.forward, toUs.normalized) > 0.7f
@@ -690,8 +610,7 @@ namespace CarParty.Modes
                 dodge = center + new Vector3(Mathf.Clamp(inside.x, -radius.x * 0.75f, radius.x * 0.75f), 0f, Mathf.Clamp(inside.z, -radius.y * 0.75f, radius.y * 0.75f));
                 return BotGoal.DriveTo(dodge, 22f, boost: true);
             }
-            // A nose is stronger than a door: in front of it or behind it, swing round to its side first (the bold
-            // ones go straight in, unless their own engine is hurt).
+            // a nose is stronger than a door: swing round to the side first
             if (d > 10f && (Aggression(bot) < 0.7f || guardEngine) && Mathf.Abs(Vector3.Dot(toUs.normalized, target.transform.forward)) > 0.75f)
             {
                 Vector3 flank = target.transform.right * (Vector3.Dot(toUs, target.transform.right) >= 0f ? 1f : -1f);
@@ -700,16 +619,11 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(meet, suddenDeath ? 30f : 26f, boost: d < 35f || suddenDeath);
         }
 
-        // ================= HUD (every machine, from replicated state) =================
-
         static int HealthOf(NetworkPlayer p) => p.ModeValue % PointsUnit % NoseFlag;
         static bool NoseHitOf(NetworkPlayer p) => p.ModeValue % PointsUnit >= NoseFlag;
         static int PointsOf(NetworkPlayer p) => p.ModeValue / PointsUnit;
 
-        // ================= The HUD as data (every machine, replicated state only; task M-05) =================
-        // What of each car holds, its points and a nose hit just landed are its ModeValue (HealthOf, PointsOf,
-        // NoseHitOf); overheating and a wreck are in its badge; the team is its paint; the kit is the party net's phase.
-        // The damage dealt and taken pops up as numbers over the slots (HudEvents, Popup).
+        // HUD state: integrity, points and nose hit ride in ModeValue; overheating and wreck in the badge; the kit is the net phase
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
@@ -741,7 +655,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The cars still running, soundest first.
         List<NetworkPlayer> HudOrder()
         {
             if (hudOrderFrame == Time.frameCount) return hudOrder;
@@ -751,8 +664,6 @@ namespace CarParty.Modes
             return hudOrder;
         }
 
-        // What changed since the last look, once: the local car's damage taken and dealt (popups), its engine
-        // overheating, a car wrecked, the kit, sudden death.
         void ObserveHud()
         {
             if (!hud.Begin(this)) return;
@@ -793,7 +704,6 @@ namespace CarParty.Modes
             hud.TrackLocal(local);
         }
 
-        // The tower: a health bar per car, soundest first (level ones share the place); a wreck dimmed at the bottom.
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);
@@ -865,11 +775,9 @@ namespace CarParty.Modes
             }
             into.Main = new HudText("hud.derby.health", HealthOf(local));
             into.Sub = new HudText("hud.derby.points", PointsOf(local));
-            // Flipped or wedged: the way out costs the engine a little (OnRespawnRequested).
             if (hud.StillFor > 3f) into.Hint = new HudText("hud.derby.unstuck");
         }
 
-        // The repair kit, while it lies there.
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (!local || !local.IsInWorld || !KitUp) return;
@@ -883,7 +791,6 @@ namespace CarParty.Modes
             });
         }
 
-        // The middle keeps only the colosseum's lifts (a moment of the arena's own); the rest come as events.
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             if (!local || !local.IsInWorld || Arena != ColosseumArena) return default;

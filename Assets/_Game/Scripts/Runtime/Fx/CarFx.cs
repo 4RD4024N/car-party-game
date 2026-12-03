@@ -11,9 +11,7 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// Visual feedback for a car: boost flame, skid marks and tyre smoke while sliding, sparks and a thud on
-    /// hits, and an explosion. Reads only visible state, so proxies look the same as simulated cars.
-    /// Particle systems are built in code; the builder only assigns the materials.
+    /// Visual feedback for a car: boost flame, skid marks, tyre smoke, hit sparks and thud, explosion. Reads visible state only, so proxies match.
     /// </summary>
     [RequireComponent(typeof(CarController))]
     public class CarFx : MonoBehaviour
@@ -47,10 +45,7 @@ namespace CarParty.Fx
         readonly Dictionary<CarController.Wheel, SkidMark> skidMarks = new();
         float smokeAccumulator;
 
-        /// <summary>
-        /// When true (offline cars) this component reacts to the car's own hits (Impacted). Networked cars turn it
-        /// off and let NetworkPlayer replay hits on every machine.
-        /// </summary>
+        /// <summary>True for offline cars: reacts to its own hits (Impacted). Networked cars turn it off; NetworkPlayer replays hits.</summary>
         public bool HandlesOwnBumps { get; set; } = true;
         CarVisuals visuals;
 
@@ -85,33 +80,22 @@ namespace CarParty.Fx
             if (shakeCameraOnHit) ImpactFeel.Play(e, ImpactFeel.Viewer.Driver);
         }
 
-        // ================= Public effects =================
-
-        /// <summary>
-        /// Below this (m/s, the hit's equivalent speed) a hit is a touch: its sound only - no sparks, no camera shake
-        /// (and no dent: <see cref="CarDamage"/> starts at the same speed).
-        /// </summary>
+        /// <summary>Below this hit speed (m/s) a hit is only a touch: sound, no sparks or shake (CarDamage starts at the same speed).</summary>
         public const float TouchImpact = 4f;
 
         /// <summary>A hit known only by its point and speed (weapons, modes): as a car's metal, the speed in full.</summary>
         public void PlayHit(Vector3 point, float impact) => PlayHit(ImpactEvent.Legacy(point, impact));
 
-        /// <summary>
-        /// A hit's sound, effects and dent: played on every machine with the same values. Its sound and particles say
-        /// what was hit (<see cref="ImpactAudio"/>, <see cref="FxBursts.Impact(in ImpactEvent, Color, Vector3)"/>); its
-        /// size is the equivalent speed, so a light prop hit fast is only a light knock.
-        /// </summary>
+        /// <summary>A hit's sound, effects and dent, played on every machine; its size is the equivalent speed, so a fast light prop is a light knock.</summary>
         public void PlayHit(in ImpactEvent e)
         {
             if (damage || TryGetComponent(out damage)) damage.Hit(e);
             car.KickFromImpact(e);
             ImpactAudio.Play(e);
-            // A weapon or a mode's light knock: its sound alone, as before.
             bool legacy = e.other == ImpactOther.Weapon && e.surface == ImpactSurface.MetalCar;
             if (legacy && e.equivalent < TouchImpact) return;
             if (!visuals) visuals = GetComponent<CarVisuals>();
             var paint = visuals ? visuals.Color : Color.grey;
-            // The slide's way: this car's motion along the face it hit.
             Vector3 along = e.normal.sqrMagnitude > 0.01f && e.slide > 0.5f
                 ? Vector3.ProjectOnPlane(car.Velocity, e.normal).normalized * e.slide
                 : Vector3.zero;
@@ -123,10 +107,7 @@ namespace CarParty.Fx
             sparks.Emit(emit, Mathf.RoundToInt(Mathf.Lerp(8f, 40f, strength)));
         }
 
-        /// <summary>
-        /// A hit's dent, scratches and body kick alone, without its sound or particles: the other car's report of a
-        /// crash already heard and seen on this machine (see NetworkPlayer).
-        /// </summary>
+        /// <summary>A hit's dent, scratches and body kick without sound or particles: the other car's report of a crash already seen here.</summary>
         public void PlayDent(in ImpactEvent e)
         {
             if (damage || TryGetComponent(out damage)) damage.Hit(e);
@@ -165,8 +146,6 @@ namespace CarParty.Fx
             SoundBank.PlayBig(SoundBank.BombBlast, position, 1f, 15f, 220f);
         }
 
-        // ================= Continuous effects =================
-
         void Update()
         {
             UpdateExhausts();
@@ -177,8 +156,7 @@ namespace CarParty.Fx
             float speed = car.Velocity.magnitude;
             var road = DriveSurfaces.Default;
 
-            // Each tyre on its own ground (CarController.Wheel.surface): one wheel on the grass throws grass while the
-            // others smoke on the asphalt.
+            // each tyre on its own ground: one wheel on grass throws grass while the others smoke on asphalt
             int smokingWheels = 0, wheelCount = 0;
             float vibration = 0f;
             foreach (var wheel in car.Wheels)
@@ -189,7 +167,6 @@ namespace CarParty.Fx
                 bool onGround = car.IsInWorld && wheel.grounded;
                 bool marking = onGround && (physical
                     ? wheel.slide > .12f && wheel.slipSpeed > .5f : !wheel.steers && sliding);
-                // Soft ground keeps tracks of a car just rolling over it (ruts in sand, flattened grass).
                 bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
                 float strength = physical ? Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.InverseLerp(SlideThreshold, 14f, slide);
                 UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, strength);
@@ -205,7 +182,6 @@ namespace CarParty.Fx
                 }
                 else if (smokeIsRich && onGround && speed > 4f)
                 {
-                    // Just driving over loose ground: a thin dust trail and the odd stone or clod.
                     if (ground.drivingDust > 0f) EmitDust(WheelContact(wheel), speed, ground);
                     if (ground.debrisAmount > 0f)
                         Kick(wheel, WheelContact(wheel), Mathf.Lerp(6f, 22f, Mathf.InverseLerp(4f, 25f, speed)) * ground.debrisAmount, 0f, ground);
@@ -218,8 +194,7 @@ namespace CarParty.Fx
 
         float dustAccumulator, airTime, fallSpeed, vibrationPulseAt;
 
-        // Bits of the ground off a tyre: flung back off the tread (harder the more it spins or slides, a rooster tail
-        // off a spinning wheel) and out to the side the car slides from, keeping some of the car's own speed.
+        // ground bits flung back off the tread (a rooster tail off a spinning wheel) and out to the slide side, keeping some car speed
         void Kick(CarController.Wheel wheel, Vector3 position, float rate, float rub, DriveSurface ground)
         {
             if (!kickAccumulators.TryGetValue(wheel, out float due)) due = 0f;
@@ -254,7 +229,7 @@ namespace CarParty.Fx
             smoke.Emit(emit, count);
         }
 
-        // ---- The car's camera and pad on rough ground: a kerb drums, gravel chatters (only the car being watched) ----
+        // camera and pad on rough ground (only the car being watched)
 
         static ChaseCamera chase;
         static float chaseLookedAt = -10f;
@@ -277,7 +252,6 @@ namespace CarParty.Fx
         void UpdateVibration(float vibration)
         {
             if (vibration < 0.02f || !car.IsInWorld || !Watched(out bool driver)) return;
-            // A low tremble held while it lasts (it dies away a moment after the tyres leave the kerb).
             CameraShake.Rumble(vibration * (driver ? 0.3f : 0.15f), 0.12f);
             if (driver && Time.unscaledTime >= vibrationPulseAt)
             {
@@ -286,8 +260,7 @@ namespace CarParty.Fx
             }
         }
 
-        // ---- Landing after a jump: the thump of the springs and the ground's own sound, the dust it throws up, and
-        // for the car being watched, the camera dropping with it and the pad thudding ----
+        // landing after a jump: spring thump, ground sound, dust, and for the watched car the camera drop and pad thud
 
         void UpdateLanding()
         {
@@ -314,13 +287,12 @@ namespace CarParty.Fx
         /// <summary>Falling at least this fast (m/s) when it touches down.</summary>
         const float LandingFallSpeed = 2.5f;
 
-        /// <summary>Landed, <paramref name="hard"/> 0 (a hop) .. 1 (a big drop).</summary>
+        // hard: 0 (a hop) .. 1 (a big drop)
         void Landed(float hard)
         {
             var position = transform.position;
             var ground = DriveSurfaces.At(position);
 
-            // The sound: the springs bottoming out, the ground's own (grit, a soft thud), and a hard one's clank.
             SoundBank.PlayAt(SoundBank.JumpLand, position, Mathf.Lerp(0.35f, 1f, hard));
             SoundBank.PlayAt(SoundBank.ImpactClip(ground.landingSound, Random.Range(0, SoundBank.ImpactVariants)), position,
                 Mathf.Lerp(0.15f, 0.75f, hard));
@@ -343,11 +315,9 @@ namespace CarParty.Fx
             if (driver) Rumble.Add(0.2f + 0.6f * hard, 0.1f + 0.3f * hard, 0.1f + 0.15f * hard);
         }
 
-        /// <summary>Dust rings this car has thrown up on clean landings (tests).</summary>
         public int CleanLandingRings { get; private set; }
 
-        // A clean landing (CarController.CleanLanded, on every machine): a ring of the ground's own dust bursting out
-        // flat all round the car, wider the harder and faster it came down.
+        // a clean landing (on every machine): a ring of the ground's dust bursts out flat, wider the harder it came down
         void OnCleanLanding(CarController landed, float strength)
         {
             DriveSurface ground = null;
@@ -360,7 +330,6 @@ namespace CarParty.Fx
             Vector3 position = transform.position;
             if (!ground) ground = DriveSurfaces.At(position);
             var tint = ground.smokeColor;
-            // Loose ground throws up its own colour (sand, earth), not a grey haze.
             if (ground.debrisAmount > 0f) tint = Color.Lerp(tint, ground.debrisColorA, 0.35f);
             tint.a = Mathf.Lerp(0.4f, 0.75f, strength) * Mathf.Clamp(ground.smokeAmount, 0.7f, 1.3f);
             if (FxBursts.DustRing(position + Vector3.up * 0.05f, Mathf.Lerp(1.6f, 3.6f, strength), tint)) CleanLandingRings++;
@@ -373,7 +342,6 @@ namespace CarParty.Fx
             if (count <= 0) return;
             smokeAccumulator -= count;
             var emit = new ParticleSystem.EmitParams { position = position + Vector3.up * 0.6f, applyShapeToPosition = true };
-            // The asphalt's smoke keeps the system's own colour; any other ground tints it its own.
             bool tinted = ground.smokeColor != DriveSurfaces.Default.smokeColor;
             if (tinted) emit.startColor = ground.smokeColor;
             if (!smokeIsRich)
@@ -381,8 +349,7 @@ namespace CarParty.Fx
                 smoke.Emit(emit, count);
                 return;
             }
-            // Low by the tyre, flung out flat - backwards off the spinning tread and out to the side the car slides
-            // from - keeping only a little of the car's own speed.
+            // low by the tyre, flung out flat backwards and sideways, keeping little of the car's speed
             count = Mathf.Max(1, count / 3);
             Vector3 side = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
             float sliding = Vector3.Dot(car.Velocity, side);
@@ -402,8 +369,7 @@ namespace CarParty.Fx
         Vector3 WheelContact(CarController.Wheel wheel) =>
             wheel.anchor.position - transform.up * (wheel.suspensionLength + car.WheelRadius) + Vector3.up * 0.03f;
 
-        // A mark per wheel: its ground and whether it is a slide's mark or a rolling track. Either changing (onto the
-        // grass, or the slide ending into ruts) finishes the mark and starts the next, joined at the same point.
+        // a mark per wheel; its ground or slide/roll type changing finishes it and starts the next, joined at the same point
         class SkidMark
         {
             public SkidStrip strip;
@@ -416,22 +382,19 @@ namespace CarParty.Fx
         /// <summary>The tread's repeat along a mark: once every ~0.6 m (tiles per metre).</summary>
         const float TreadPerMetre = 1.6f;
 
-        /// <param name="slide">1: a slide's mark, 0: a rolling track.</param>
-        /// <param name="strength">How hard the tyre slides, 0..1: the mark darker the harder.</param>
+        // slide: 1 a sliding mark, 0 a rolling track; strength 0..1 darkens it
         void UpdateSkidMark(CarController.Wheel wheel, bool marking, DriveSurface ground, float slide, float strength)
         {
             skidMarks.TryGetValue(wheel, out var mark);
             if (mark != null && !mark.strip)
             {
-                // Its stretch went with the scene: start afresh.
                 skidMarks.Remove(wheel);
                 mark = null;
             }
             Vector3 contact = WheelContact(wheel);
             if (mark != null && (!marking || mark.ground != ground || !Mathf.Approximately(mark.slide, slide)))
             {
-                // Finish the mark: it fades out on its own and a new one starts next slide, so separate slides are
-                // never joined by a straight line.
+                // finish the mark: it fades on its own, and separate slides are never joined by a straight line
                 bool joined = marking && mark.strip && mark.strip.TryGetLast(out _);
                 SkidStrip.Point last = default;
                 if (joined) mark.strip.TryGetLast(out last);
@@ -446,15 +409,13 @@ namespace CarParty.Fx
             mark ??= StartSkidMark(wheel, ground, slide, contact);
             if (mark.strip.Full)
             {
-                // A long mark goes on as a chain of stretches, each from where the last ended.
                 mark.strip.TryGetLast(out var last);
                 mark.strip.Finish();
                 mark.strip = SkidStrip.Create(MarkMaterial(), ground.skidColor, SkidMarkLifetime);
                 mark.strip.Seed(last);
             }
 
-            // How the tyre meets the road here: the angle between where it points and where its contact patch really
-            // goes, and whether it rolls at the ground's speed (a locked or spinning wheel does not).
+            // slip angle between where the tyre points and where its patch goes, and whether it rolls at ground speed
             Vector3 up = transform.up;
             float dt = Time.time - mark.lastTime;
             Vector3 travel = dt > 1e-4f ? Vector3.ProjectOnPlane(contact - mark.lastContact, up) / dt : Vector3.zero;
@@ -463,8 +424,8 @@ namespace CarParty.Fx
             if (travel.sqrMagnitude < 0.25f) travel = Vector3.ProjectOnPlane(car.Velocity, up);
             Vector3 heading = Quaternion.AngleAxis(wheel.steers ? car.SteerAngle : 0f, up) * transform.forward;
             float speed = travel.magnitude;
-            float along = speed > 0.5f ? Mathf.Abs(Vector3.Dot(travel / speed, heading)) : 1f;   // |cos| of the slip angle
-            float across = Mathf.Sqrt(Mathf.Max(0f, 1f - along * along));                        // |sin|
+            float along = speed > 0.5f ? Mathf.Abs(Vector3.Dot(travel / speed, heading)) : 1f;
+            float across = Mathf.Sqrt(Mathf.Max(0f, 1f - along * along));
             float slipAngle = Mathf.Acos(Mathf.Clamp01(along)) * Mathf.Rad2Deg;
             float printing = Mathf.InverseLerp(20f, 4f, slipAngle);
             if (car.HasTireFeedback && speed > 0.5f)
@@ -475,8 +436,7 @@ namespace CarParty.Fx
             }
             float smear = 1f - printing;
 
-            // The width: the patch sweeps its own width across the way it goes plus its length along it (a tyre sliding
-            // sideways draws a broader band than one rolling), the rubber smearing a little wider still.
+            // width: the patch sweeps its width across the way it goes plus its length along it, rubber smearing a bit wider
             float width = 0.28f * ground.skidWidth * (slide > 0f ? 1f : 0.85f);
             float half = 0.5f * width * (along + 0.8f * across) * (1f + 0.1f * smear);
             // The tread: printed sharp rolling straight; sliding, it runs on fast so the mipmaps smear it into a streak.
@@ -498,15 +458,13 @@ namespace CarParty.Fx
             return mark;
         }
 
-        // The tyre's tread when the library has it (repeating along the mark), else the plain skid material.
         Material MarkMaterial()
         {
             var library = FxLibrary.Instance;
             return library && library.Tread ? library.Tread : skidMaterial;
         }
 
-        // The flames, sparks and lamps glow past full brightness (HDR), so the bloom catches them: a copy of the shared
-        // material made brighter (the asset itself is left as it is).
+        // HDR glow so bloom catches flames, sparks and lamps: a brighter copy of the shared material
         static readonly int GlowBaseColorId = Shader.PropertyToID("_BaseColor"), GlowColorId = Shader.PropertyToID("_Color");
 
         static Material Brighter(Material source, float brightness)
@@ -522,8 +480,7 @@ namespace CarParty.Fx
             return copy;
         }
 
-        // Resolve named exhaust markers when a model has them; otherwise use the rear lower
-        // corner of its fitted body. Rebuild when the garage swaps the model.
+        // named exhaust markers if a model has them, else the rear lower corner of its fitted body; rebuilt on model swap
         void UpdateExhausts()
         {
             var body = transform.Find("Body");
@@ -553,8 +510,7 @@ namespace CarParty.Fx
             }
         }
 
-        // Normalized locations in each fitted model's bounds (left/right, bottom/top, rear/front).
-        // Defined separately so two-pipe cars and vertical truck stacks emit from both outlets.
+        // normalised positions in each fitted model's bounds (left/right, bottom/top, rear/front); several for twin pipes and truck stacks
         static readonly Dictionary<string, Vector3[]> ExhaustLocations = new()
         {
             ["sedan"] = new[] { new Vector3(.28f,.17f,0f) },
@@ -598,8 +554,7 @@ namespace CarParty.Fx
                 ? visuals.Library[visuals.Model].model.name : "";
             electricExhaust = visuals && visuals.Library && visuals.Library.Count > 0 && visuals.Library[visuals.Model].tuning != null
                 && visuals.Library[visuals.Model].tuning.engineSound == EngineSound.Electric;
-            // Measure the source model in its fitted pose. Live skinned-renderer bounds can be
-            // empty or stale on the first frame before Unity evaluates its bones.
+            // measure the source model in its fitted pose: skinned-renderer bounds can be empty or stale before Unity evaluates the bones
             var entry = visuals && visuals.Library && visuals.Library.Count > 0 ? visuals.Library[visuals.Model] : null;
             Transform source = entry != null && entry.model ? entry.model.transform : body;
             Matrix4x4 fit = entry != null && entry.model
@@ -695,8 +650,6 @@ namespace CarParty.Fx
             system.Play();
         }
 
-        // ================= Particle setup =================
-
         static ParticleSystem CreateSystem(string name, Material material, Transform parent, Vector3 localPosition)
         {
             var go = new GameObject(name);
@@ -740,8 +693,7 @@ namespace CarParty.Fx
             system.Play();
         }
 
-        // The boost flame's outer tongue: orange, flickering, narrow at the pipe and only a little longer than the car's
-        // bumper is deep - an anti-lag flame, not a jet engine's. Moves with the car.
+        // outer flame tongue: orange, flickering, narrow at the pipe, only a little longer than the bumper is deep (anti-lag, not a jet)
         static void RichFlame(ParticleSystem system)
         {
             var main = system.main;
@@ -767,7 +719,6 @@ namespace CarParty.Fx
             g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.8f, 0.5f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.15f), 0.45f), new GradientColorKey(new Color(0.6f, 0.15f, 0.05f), 1f) },
                 new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.6f, 0.5f), new GradientAlphaKey(0f, 1f) });
             colour.color = g;
-            // Turbulence: the tongue licks and wavers instead of streaming out straight.
             var noise = system.noise;
             noise.enabled = true;
             noise.strength = 0.35f;
@@ -775,7 +726,6 @@ namespace CarParty.Fx
             noise.scrollSpeed = 2f;
         }
 
-        // The flame's hot inner jet: thin, short and white-yellow, right out of the pipe.
         static void FlameJet(ParticleSystem system)
         {
             var main = system.main;
@@ -806,18 +756,16 @@ namespace CarParty.Fx
             system.Play();
         }
 
-        // Tyre smoke that hangs about like the real thing: thick low clouds rolling out sideways along the ground,
-        // barely rising, growing wider than tall and thinning slowly over several seconds.
+        // tyre smoke that hangs: thick low clouds rolling out sideways, barely rising, wider than tall, thinning over seconds
         void RichSmoke(ParticleSystem system)
         {
             smokeIsRich = true;
-            // The flipbook's own shading is a cloud lit from above; burnt rubber smoke reads whiter: a brighter copy.
+            // flipbook shading is a cloud lit from above; burnt rubber reads whiter: a brighter copy
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             tyreSmokeMaterial = Brighter(renderer.sharedMaterial, 1.35f);
             renderer.sharedMaterial = tyreSmokeMaterial;
             var main = system.main;
-            // Fewer clouds that live less long than they did (5.5 s, up to 1200 a car): a drifting field of eight cars
-            // stacked thousands of screen-wide see-through quads. Each one starts a little bigger to keep it as thick.
+            // fewer, shorter-lived clouds (5.5 s, up to 1200 a car): eight drifting cars stacked thousands of screen-wide quads; each starts bigger
             main.startLifetime = new ParticleSystem.MinMaxCurve(2.6f, 3.8f);
             main.startSize3D = true;
             main.startSizeX = new ParticleSystem.MinMaxCurve(1.5f, 2.1f);
@@ -830,21 +778,18 @@ namespace CarParty.Fx
             var size = system.sizeOverLifetime;
             size.enabled = true;
             size.separateAxes = true;
-            // Swelling fast as it leaves the tyre, then spreading on slowly: much wider than it gets tall.
             size.x = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 3f), new Keyframe(0.3f, 1.5f), new Keyframe(1f, 2.8f)));
             size.y = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 2.5f), new Keyframe(0.3f, 1.2f), new Keyframe(1f, 1.8f)));
             size.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 1f));
             var spin = system.rotationOverLifetime;
             spin.enabled = true;
             spin.z = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
-            // Thrown out hard by the tyre, then slowed by the air and left hanging where it was laid.
             var limit = system.limitVelocityOverLifetime;
             limit.enabled = true;
             limit.limit = 1000f;
             limit.drag = 1.05f;
             limit.multiplyDragByParticleSize = false;
             limit.multiplyDragByParticleVelocity = true;
-            // Drifting and curling a little, sideways more than up.
             var noise = system.noise;
             noise.enabled = true;
             noise.separateAxes = true;

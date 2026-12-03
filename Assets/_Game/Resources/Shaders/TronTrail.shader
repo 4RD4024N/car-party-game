@@ -1,15 +1,7 @@
-// A Tron trail's wall of light (TronMode): a band with some thickness - two sides, a top and closed ends - so it reads
-// from behind as well as from the side. UV x: metres along the trail (from its first point, ever growing); UV y: up a
-// side (0 at the floor, 1 at the top), across the top. UV1 x: 0 a side or an end, 1 the top. Vertex alpha: how much of
-// that piece is left (it fades as it sinks away).
-// - The sides: a see-through liquid of light in the player's colour - synthwave scanlines drifting up, soft moving
-//   ridges inside, a bright line along the floor and a bright meniscus under the top.
-// - The top: a neon strip with a hot line down its middle; the whole top edge rides slow waves (vertex shader).
-// - The forming front: right behind the car (_HeadPos, w = 1 once it has laid a trail) the liquid wells up out of the
-//   floor over _FormLength metres, its surface sloshing, with glowing capillaries crawling up from the floor and a
-//   digital rain over them, settling into the plain wall behind (the top joins in once it is full height).
-// Drawn in two passes: depth first (only where it is really visible), then colour on the nearest surface only - so the
-// band's far side and inner faces never show through its near side.
+// Tron trail wall of light (TronMode): two sides, top and closed ends, readable from behind too
+// UV x: metres along the trail, UV y: up a side (0 floor, 1 top). UV1 x: 0 side/end, 1 top. vertex alpha: how much of the piece is left
+// sides: see-through liquid with scanlines and ridges; top: neon strip with waves; forming front: liquid wells up over _FormLength metres
+// two passes: depth first, then colour on the nearest surface only, so far sides never show through
 Shader "CarParty/Tron Trail"
 {
     Properties
@@ -41,7 +33,7 @@ Shader "CarParty/Tron Trail"
             float3 positionWS : TEXCOORD1; float fog : TEXCOORD2; float face : TEXCOORD3;
         };
 
-        // The top's waves: a few sines running along the trail (by its metres, so they carry on across pieces), -1..1.
+        // top waves run along the trail by metres so they carry across pieces, -1..1
         float Wave(float u, float t)
         {
             return sin(u * 0.9 - t * 2.4) * 0.45 + sin(u * 2.1 + t * 1.6) * 0.25 + sin(u * 0.37 - t * 1.1) * 0.3;
@@ -50,8 +42,7 @@ Shader "CarParty/Tron Trail"
         V Vert(A v)
         {
             V o;
-            // The top of the band (the sides' upper edge, the top face) rides the waves - less on a piece that is
-            // sinking away (its vertex alpha).
+            // sinking pieces ride the waves less
             float topness = v.face.x > 0.5 ? 1.0 : v.uv.y;
             float3 positionOS = v.positionOS.xyz;
             positionOS.y += topness * Wave(v.uv.x, _Time.y * _WaveSpeed) * _WaveHeight * v.color.a;
@@ -80,13 +71,12 @@ Shader "CarParty/Tron Trail"
                         lerp(Hash(i + float2(0, 1)), Hash(i + float2(1, 1)), f.x), f.y);
         }
 
-        // Smooth noise with two octaves (no per-frame hashing: everything moves continuously).
         float Fbm(float2 p)
         {
             return Noise(p) * 0.65 + Noise(p * 2.03 + 17.1) * 0.35;
         }
 
-        // Capillaries: thin branching lines where a smooth noise crosses its middle (ridged noise), sharpened.
+        // capillaries: ridged noise lines, sharpened
         float Veins(float2 p)
         {
             float a = 1.0 - abs(Noise(p) * 2.0 - 1.0);
@@ -94,14 +84,12 @@ Shader "CarParty/Tron Trail"
             return pow(saturate(a), 14.0) + pow(saturate(b), 18.0) * 0.6;
         }
 
-        // How visible this point of the band is (alpha) and how hot (toward white).
         void Shade(V i, out float alpha, out float heat)
         {
             float u = i.uv.x, t = _Time.y;
             bool top = i.face > 0.5;
             float h = top ? 1.0 : saturate(i.uv.y);
 
-            // The forming front behind the car: the liquid wells up out of the floor and settles into a wall.
             float form = 1.0;
             if (_HeadPos.w > 0.5) form = saturate(distance(i.positionWS.xz, _HeadPos.xz) / max(_FormLength, 0.01));
             float swell = 1.0 - (1.0 - form) * (1.0 - form);
@@ -109,7 +97,6 @@ Shader "CarParty/Tron Trail"
 
             if (top)
             {
-                // The top: a neon strip, a hot line down its middle; it joins in where the wall is full height.
                 float across = abs(i.uv.y - 0.5) * 2.0;
                 float line_ = 1.0 - smoothstep(0.0, 0.45, across);
                 float edge = smoothstep(0.75, 1.0, across);
@@ -119,13 +106,11 @@ Shader "CarParty/Tron Trail"
                 return;
             }
 
-            // Synthwave sides: horizontal scanlines drifting up, and a faint liquid drift inside (no bands across).
             float scan = 0.5 + 0.5 * sin(h * 46.0 - t * 5.0);
             float2 q = float2(u * 0.35 - t * _FlowSpeed * 0.06, h * 1.4);
             float2 warp = float2(Fbm(q + float2(0.0, t * 0.35)), Fbm(q + float2(5.2, -t * 0.3)));
             float ridge = pow(1.0 - saturate(abs(Fbm(q * 1.7 + warp * 1.6) - Fbm(q * 1.3 - warp * 1.2 + 9.7)) * 3.0), 3.0);
 
-            // The surface: level with the top along the wall, sloshing while fresh.
             float slosh = (sin(u * 3.2 - t * 9.0) * 0.6 + (Fbm(float2(u * 1.8 - t * 4.0, t * 1.3)) - 0.5) * 1.4) * young;
             float surface = swell * 1.02 + slosh * 0.12 * saturate(swell * 3.0);
 
@@ -134,13 +119,11 @@ Shader "CarParty/Tron Trail"
             float meniscus = inside * (1.0 - saturate(depth / 0.12));
             float baseLine = 1.0 - smoothstep(0.0, 0.09, h);
 
-            // The fresh part's structure: glowing capillaries crawling up out of the floor, and over them a digital
-            // rain - columns of cells lighting up and dying down as a drop runs down them.
             float growth = saturate(young * 1.6);
             float2 vp = float2(u * 1.6, h * 2.2 - t * 0.6);
             vp += float2(Fbm(vp * 0.7 + t * 0.2), Fbm(vp * 0.7 - t * 0.25 + 4.3)) * 0.9;
             float veins = saturate(Veins(vp)) * growth;
-            veins *= 1.0 - smoothstep(0.35 + form * 0.9, 0.55 + form * 0.9, h); // the newest reach only partway up
+            veins *= 1.0 - smoothstep(0.35 + form * 0.9, 0.55 + form * 0.9, h);
 
             float2 cell = floor(float2(u * 9.0, h * 14.0));
             float column = Hash(float2(cell.x, 3.7));
@@ -158,7 +141,7 @@ Shader "CarParty/Tron Trail"
         }
         ENDHLSL
 
-        // 1. Depth: the nearest visible surface of the band (URP draws this pass before UniversalForward).
+        // depth pass first (URP draws it before UniversalForward)
         Pass
         {
             Name "TrailDepth"
@@ -180,7 +163,7 @@ Shader "CarParty/Tron Trail"
             ENDHLSL
         }
 
-        // 2. Colour, on that surface only (and on the faint parts no depth was written for).
+        // colour on that surface only
         Pass
         {
             Name "TrailColour"

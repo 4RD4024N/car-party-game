@@ -26,7 +26,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "MineRetro.blend")
 OUT_REPORT = os.path.join(HERE, "MineRetro_report.json")
 F.OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Resources", "Party")
 
-# ---------------------------------------------------------------- palette cells (PaintedMetal / Plaster / Plastic)
 HI = "#F2F2F7"; PALE = "#E6E6E6"; GREY = "#C9CDD2"; MID = "#B6BDC4"; LOW = "#8E949B"; DUSK = "#6B7380"; DEEP = "#4A4E54"
 INK = "#121214"; WHITE = "#F2F2ED"; RED = "#CC1F1A"; LCDRED = "#F23333"
 NAVY = "#172438"; BLUE = "#264CB2"; ROYAL = "#1F47B8"; SKY = "#3380BF"; PALEBLUE = "#4C73B2"
@@ -37,7 +36,6 @@ CELL = 4.97  # 3 cm of seam between two neighbours, so their skirts never share 
 H = CELL / 2
 
 
-# ---------------------------------------------------------------- pixel blocks
 def merged_rects(rows, key):
     """Rectangles covering the pixels marked key. (col0, row0, col1, row1), exclusive ends."""
     w = len(rows[0]); h = len(rows)
@@ -76,7 +74,7 @@ def pixels(mb, rows, layers, px, py, place, back=False):
         return (h / 2 - r) * py
 
     for key, (col, near, far) in layers.items():
-        c_out = place(0, 0, far + (far - near))  # behind everything of this layer: faces point away from it
+        c_out = place(0, 0, far + (far - near))
         for c0, r0, c1, r1 in merged_rects(rows, key):
             mb.face([place(u(c0), v(r0), near), place(u(c1), v(r0), near), place(u(c1), v(r1), near), place(u(c0), v(r1), near)],
                     col, away=c_out)
@@ -93,10 +91,8 @@ def pixels(mb, rows, layers, px, py, place, back=False):
                     other = at(c + dc, r + dr)
                     if other == key:
                         continue
-                    # The neighbour's near face hides this side up to there.
                     if other in layers:
                         n2 = layers[other][1]
-                        # Depth runs from far (behind) to near (front): show only what stands proud of the neighbour.
                         sign = 1 if near > far else -1
                         if (near - n2) * sign <= 1e-6:
                             continue
@@ -117,7 +113,6 @@ def front_place(x0=0.0, z0=0.0):
     return lambda u, v, d: (x0 + u, d, z0 + v)
 
 
-# ---------------------------------------------------------------- cells
 def part_cell(mb):
     """Raised grey key: flat top at 0, four bevels (lit from up-left, as the old desktop's), a skirt into the seam."""
     t = H - 0.42
@@ -125,10 +120,10 @@ def part_cell(mb):
     z0 = -0.25
     c = (0, 0, -1)
     mb.face([(-t, -t, 0), (t, -t, 0), (t, t, 0), (-t, t, 0)], MID, hint=(0, 0, 1))
-    mb.face([(-H, H, zb), (H, H, zb), (t, t, 0), (-t, t, 0)], HI, hint=(0, 0, 1))      # north, lit
-    mb.face([(-H, -H, zb), (-H, H, zb), (-t, t, 0), (-t, -t, 0)], PALE, hint=(0, 0, 1))  # west, lit
-    mb.face([(-H, -H, zb), (H, -H, zb), (t, -t, 0), (-t, -t, 0)], DUSK, hint=(0, 0, 1))  # south, shade
-    mb.face([(H, -H, zb), (H, H, zb), (t, t, 0), (t, -t, 0)], LOW, hint=(0, 0, 1))      # east, shade
+    mb.face([(-H, H, zb), (H, H, zb), (t, t, 0), (-t, t, 0)], HI, hint=(0, 0, 1))
+    mb.face([(-H, -H, zb), (-H, H, zb), (-t, t, 0), (-t, -t, 0)], PALE, hint=(0, 0, 1))
+    mb.face([(-H, -H, zb), (H, -H, zb), (t, -t, 0), (-t, -t, 0)], DUSK, hint=(0, 0, 1))
+    mb.face([(H, -H, zb), (H, H, zb), (t, t, 0), (t, -t, 0)], LOW, hint=(0, 0, 1))
     for a, b in (((-H, H), (H, H)), ((-H, -H), (H, -H)), ((-H, -H), (-H, H)), ((H, -H), (H, H))):
         mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], zb), (a[0], a[1], zb)], DEEP, away=c)
 
@@ -169,7 +164,7 @@ MINE_GLYPH = [
 
 def part_cell_blown(mb):
     open_plate(mb, RED)
-    # 3 cm over the red, as a number is over its cell. White on the black at the same height, side by side.
+    # 3 cm over the red, as a number is over its cell; white on the black at the same height
     pixels(mb, MINE_GLYPH, {"K": (INK, 0.02, 0.0), "W": (WHITE, 0.02, 0.0)}, 0.3, 0.3, flat_place())
 
 
@@ -188,7 +183,6 @@ def part_cell_finish(mb):
         mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z), (a[0], a[1], z)], DUSK, away=c)
 
 
-# ---------------------------------------------------------------- the numbers: pixel digits, every one touching all four sides
 DIGITS = {
     1: ["..NN..", ".NNN..", "NNNN..", "..NN..", "..NN..", "..NN..", "..NN..", "NNNNNN"],
     2: [".NNNN.", "NN..NN", "....NN", "...NN.", "..NN..", ".NN...", "NN....", "NNNNNN"],
@@ -207,7 +201,7 @@ def part_number(n):
     return build
 
 
-# ---------------------------------------------------------------- the smileys (10 x 2 x 10), pixel faces on a grey button
+# the smileys (10 x 2 x 10)
 FACE_SMILE = [
     ".....KKKKKK.....",
     "...KKYYYYYYKK...",
@@ -275,16 +269,14 @@ def bevel_ring(mb, half, inner, y_out, y_in, zc=0.0, lit=HI, lit2=PALE, shade=DU
 
 def part_smiley(face):
     def build(mb):
-        # The button: its back and sides, a bevel in to its front plate at y -0.2.
         F.b2(mb, -5, 5, 0.1, 1.0, -5, 5, GREY, skip=("-y",))
         bevel_ring(mb, 5.0, 4.45, 0.1, -0.2)
         mb.face([(-4.45, -0.2, -4.45), (4.45, -0.2, -4.45), (4.45, -0.2, 4.45), (-4.45, -0.2, 4.45)], MID, hint=(0, -1, 0))
-        # The face stands proud of it: yellow to -0.7, its black lines on to -1.0. Back at -0.2 is on the plate: no back face.
+        # face stands proud: yellow to -0.7, black lines on to -1.0; back at -0.2 is on the plate, no back face
         pixels(mb, face, {"Y": (YELLOW, -0.7, -0.2), "K": (INK, -1.0, -0.2)}, 0.54, 0.54, front_place())
     return build
 
 
-# ---------------------------------------------------------------- the giant pointer: lying down, its tip up-left (+Y, -X)
 ARROW = [
     "K...........",
     "KK..........",
@@ -311,7 +303,6 @@ ARROW = [
 def part_cursor(mb):
     # Black stands 0.2 proud of the white on both sides: the outline reads from above and below, no shared planes.
     pixels(mb, ARROW, {"W": (WHITE, 1.3, 0.2), "K": (INK, 1.5, 0.0)}, 1.0, 1.0, flat_place(), back=True)
-    # The recess under the white: its walls, where the black's underside steps up to it.
     rows = ARROW
     w = len(rows[0]); h = len(rows)
     for r in range(h):
@@ -322,23 +313,18 @@ def part_cursor(mb):
             for dc, dr, a, b in ((1, 0, (x0 + 1, y0), (x0 + 1, y0 - 1)), (-1, 0, (x0, y0), (x0, y0 - 1)),
                                  (0, -1, (x0, y0), (x0 + 1, y0)), (0, 1, (x0, y0 - 1), (x0 + 1, y0 - 1))):
                 if 0 <= r + dr < h and 0 <= c + dc < w and rows[r + dr][c + dc] == "K":
-                    # Seen from below, in the recess: facing the white pixel.
                     mb.face([(a[0], a[1], 0.0), (b[0], b[1], 0.0), (b[0], b[1], 0.2), (a[0], a[1], 0.2)], INK, hint=(-dc, dr, 0))
 
 
-# ---------------------------------------------------------------- the frame
 def part_wall(mb):
     """A window frame's run, 20 m along Y, no end caps (laid end to end). -X faces the field. Real heights: -0.5 .. 3.0."""
     y0, y1 = -10.0, 10.0
     profile = [(0.72, 3.0, 1.0, 2.6, LOW), (1.0, 2.6, 1.0, -0.5, DUSK), (-0.72, 3.0, 0.72, 3.0, GREY)]
     for xa, za, xb, zb, col in profile:
         mb.face([(xa, y0, za), (xa, y1, za), (xb, y1, zb), (xb, y0, zb)], col, away=(0, 0, 1))
-    # The lit edge toward the field, and the face of the run set back to -0.94 behind its panels' frames.
     mb.face([(-1.0, y0, 2.62), (-1.0, y1, 2.62), (-0.72, y1, 3.0), (-0.72, y0, 3.0)], HI, hint=(-1, 0, 1))
-    # Skirting and the top rail, the outermost plane (x -1): strips along the whole run.
     mb.face([(-1.0, y0, -0.5), (-1.0, y1, -0.5), (-1.0, y1, 0.34), (-1.0, y0, 0.34)], DEEP, hint=(-1, 0, 0))
     mb.face([(-1.0, y0, 2.42), (-1.0, y1, 2.42), (-1.0, y1, 2.62), (-1.0, y0, 2.62)], PALE, hint=(-1, 0, 0))
-    # Four panels between them: each a recessed grey plate at x -0.94, with a bevel frame up to x -1.
     step = 5.0
     for k in range(4):
         a = y0 + k * step
@@ -352,7 +338,6 @@ def part_wall(mb):
         mb.face([(-1.0, a, za), (-1.0, a, zb), (-0.94, pa, qb), (-0.94, pa, qa)], LOW, hint=n)
         mb.face([(-1.0, b, za), (-1.0, b, zb), (-0.94, pb, qb), (-0.94, pb, qa)], PALE, hint=n)
         mb.face([(-0.94, pa, qa), (-0.94, pb, qa), (-0.94, pb, qb), (-0.94, pa, qb)], MID, hint=n)
-        # A row of small vents on the plate, proud of it but behind the frame's plane.
         for v in range(5):
             cy = (a + b) / 2 + (v - 2) * 0.62
             F.b2(mb, -0.98, -0.94, cy - 0.2, cy + 0.2, 1.3, 1.46, DEEP, skip=("+x",))
@@ -378,7 +363,6 @@ def plate(mb, x0, x1, z0, z1, y_front, y_back, col):
 def part_title_bar(mb):
     """The giant window's title bar (80 x 1.2 x 8), a blue gradient and three buttons at its right end. Front -Y."""
     F.b2(mb, -40, 40, -0.3, 0.6, -4, 4, GREY)
-    # The gradient: dark to pale in bands, side by side in one plane.
     bands = [NAVY, ROYAL, ROYAL, BLUE, BLUE, SKY, PALEBLUE, PALEBLUE]
     w = 77.0 / len(bands)
     for i, col in enumerate(bands):
@@ -388,7 +372,6 @@ def part_title_bar(mb):
         mb.face([(x0, -0.3, z0), (x1, -0.3, z1), (x1, -0.4, z1), (x0, -0.4, z0)], DEEP, away=(0, 0, 0))
     for x in (-38.5, 38.5):
         mb.face([(x, -0.3, -3.3), (x, -0.3, 3.3), (x, -0.4, 3.3), (x, -0.4, -3.3)], DEEP, away=(0, 0, 0))
-    # The buttons, from the right: close, grow, shrink.
     for i, glyph in enumerate(("X", "O", "_")):
         cx = 34.6 - i * 5.0
         F.b2(mb, cx - 2.1, cx + 2.1, -0.5, -0.4, -2.3, 2.3, GREY, skip=("+y",))
@@ -405,7 +388,6 @@ def part_lcd(mb):
     """The red-digit counter's housing (14 x 1.5 x 6): a recessed black plate in a grey frame. Front -Y. The digits are text."""
     F.b2(mb, -7, 7, -0.5, 0.75, -3, 3, MID, skip=("-y",))  # back and sides down to the plate's plane
     mb.face([(-6.2, -0.5, -2.2), (6.2, -0.5, -2.2), (6.2, -0.5, 2.2), (-6.2, -0.5, 2.2)], INK, hint=(0, -1, 0))
-    # The frame, proud of the plate to y -0.75, a sloped face round it (not touching the box's sides).
     n = (0, -1, 0)
     mb.face([(-7, -0.5, 3), (7, -0.5, 3), (6.6, -0.75, 2.6), (-6.6, -0.75, 2.6)], HI, hint=n)
     mb.face([(-7, -0.5, -3), (-7, -0.5, 3), (-6.6, -0.75, 2.6), (-6.6, -0.75, -2.6)], PALE, hint=n)
@@ -423,7 +405,6 @@ def part_lcd(mb):
 def part_window(mb):
     """A floating text window on the desktop, far off (70 x 2 x 50). Front -Y."""
     F.b2(mb, -35, 35, -0.6, 1.0, -25, 25, GREY)
-    # Title bar, its gradient as bands.
     bands = [ROYAL, BLUE, SKY, PALEBLUE]
     w = 66.0 / len(bands)
     for i, col in enumerate(bands):
@@ -433,15 +414,12 @@ def part_window(mb):
         mb.face([(x0, -0.6, z0), (x1, -0.6, z1), (x1, -0.8, z1), (x0, -0.8, z0)], DEEP, away=(0, 0, 20.5))
     for x in (-33, 33):
         mb.face([(x, -0.6, 18), (x, -0.6, 23.5), (x, -0.8, 23.5), (x, -0.8, 18)], DEEP, away=(0, 0, 20.5))
-    # The page, recessed lines of "text" standing on it.
     plate(mb, -33, 29, -23, 15, -0.8, -0.6, WHITE)
     lines = [(52, 12), (44, 9), (56, 6), (30, 3), (48, -1), (40, -4), (54, -7), (22, -10), (46, -14), (36, -17)]
     for ln, z in lines:
         F.b2(mb, -30, -30 + ln, -1.0, -0.8, z, z + 1.1, DUSK, skip=("+y",))
-    # The scroll bar.
     plate(mb, 30, 33, -23, 15, -0.8, -0.6, MID)
     F.b2(mb, 30.3, 32.7, -1.0, -0.8, 2, 11, HI, skip=("+y",))
-    # Three small buttons.
     for i in range(3):
         cx = 30.5 - i * 4
         F.b2(mb, cx - 1.5, cx + 1.5, -1.0, -0.8, 19.2, 22.3, GREY, skip=("+y",))
@@ -451,7 +429,6 @@ def part_folder(mb):
     """A desktop folder icon (16 x 3 x 13), closed all round: it turns slowly."""
     F.b2(mb, -8, 8, -0.9, 1.5, -6.5, 4.0, AMBER)
     F.b2(mb, -8, -1.5, -0.9, 1.5, 4.0, 6.5, GOLD, skip=("-z",))
-    # The front flap, a sheet sticking out of the top.
     F.b2(mb, -7.4, 7.4, -1.5, -0.9, -6.0, 2.8, YELLOW, skip=("+y",))
     F.b2(mb, -1.0, 6.8, 0.1, 0.9, 4.0, 5.0, WHITE, skip=("-z",))
 
@@ -459,7 +436,6 @@ def part_folder(mb):
 def part_disk(mb):
     """A floppy disk icon (14 x 2 x 14), closed all round."""
     F.b2(mb, -7, 7, -0.7, 0.7, -7, 7, BLUE)
-    # The metal shutter on top, the paper label below, both faces.
     for s, y0, y1 in ((-1, -1.0, -0.7), (1, 0.7, 1.0)):
         skip = ("+y",) if s < 0 else ("-y",)
         F.b2(mb, -3.5, 3.5, y0, y1, 2.5, 6.6, "#C9CDD2", skip=skip)
@@ -495,10 +471,8 @@ def part_bin(mb):
 def part_taskbar(mb):
     """The desktop's bar along the horizon (400 x 3 x 10). A start button at its left, a clock box at its right. Front -Y."""
     F.b2(mb, -200, 200, -1.0, 1.5, -5, 5, MID)
-    # The lit edge along its top, the shade along its foot.
     F.b2(mb, -200, 200, -1.2, -1.0, 4.2, 5.0, HI, skip=("+y",))
     F.b2(mb, -200, 200, -1.2, -1.0, -5.0, -4.2, DUSK, skip=("+y",))
-    # The start button: raised, a green square in it. The clock: sunk.
     F.b2(mb, -196, -166, -1.5, -1.0, -3.6, 3.6, GREY, skip=("+y",))
     for k in range(5):
         x = -160 + k * 40
@@ -516,7 +490,6 @@ def part_disk_details(mb):
 
 def part_taskbar_details(mb):
     part_taskbar(mb)
-    # A green square on the start button, three lines for its label.
     F.b2(mb, -193, -186, -1.6, -1.5, -2.2, 2.2, GREEN, skip=("+y",))
     for k in range(3):
         F.b2(mb, -183, -169, -1.6, -1.5, -2.2 + k * 1.8, -1.2 + k * 1.8, DUSK, skip=("+y",))

@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A flock of gulls wheeling over the drift port: each child a gull (its first two children its wings) circling
-    /// round this object at its own radius and height, flapping in bursts and gliding between, banked into the turn.
-    /// </summary>
+    /// <summary>Gulls wheeling over the port: each child a gull (first two children its wings), flapping in bursts and gliding between.</summary>
     public class PortGulls : MonoBehaviour
     {
         [SerializeField] float radius = 35f, speed = 9f;
@@ -30,7 +27,7 @@ namespace CarParty.Fx
             for (int i = 0; i < gulls.Length; i++)
             {
                 var gull = gulls[i];
-                float seed = i * 2.399f; // the golden angle: spread round the circle
+                float seed = i * 2.399f; // golden angle
                 float r = radius * (0.65f + 0.35f * Mathf.Repeat(seed * 0.37f, 1f));
                 float angle = seed + t * speed / r;
                 Vector3 at = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * r

@@ -2,18 +2,12 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// The one-off effects every mode shares, drawn with the <see cref="FxLibrary"/>'s flipbooks: an explosion
-    /// (flash, fireball, sooty smoke, shockwave ring on the ground, sparks, embers, flung debris) and a hit's sparks
-    /// and dust. One set of particle systems serves every burst (each burst only emits into them). Look only, each
-    /// machine its own; sounds and camera shakes stay with the callers. Every call is false (nothing drawn) without
-    /// a library, so the caller can fall back to its old look.
-    /// </summary>
+    /// <summary>One-off effects shared by all modes, drawn with FxLibrary flipbooks: explosion and hit sparks and dust. One set of particle systems serves every burst; look only, per machine. Every call returns false without a library so callers can fall back.</summary>
     public static class FxBursts
     {
         static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti, scorch,
             motes, pluses;
-        /// <summary>Bits of the ground a tyre flings up, one system per shape (Surfaces.DebrisShape); null without the atlas.</summary>
+        /// <summary>Bits of ground a tyre flings up, one system per shape (Surfaces.DebrisShape); null without the atlas.</summary>
         static ParticleSystem[] groundBits;
         static FxFlashLights lights;
         static FxClock clock;
@@ -50,17 +44,10 @@ namespace CarParty.Fx
             return true;
         }
 
-        // ================= Bursts =================
-
-        /// <summary>
-        /// An explosion at <paramref name="point"/> about <paramref name="size"/> metres across (a car's: ~5).
-        /// </summary>
+        /// <summary>Explosion at point about size metres across (a car's is ~5).</summary>
         public static bool Explosion(Vector3 point, float size) => Explosion(point, size, null);
 
-        /// <summary>
-        /// An explosion as <see cref="Explosion(Vector3, float)"/>; a car's (<paramref name="paint"/>: its colour) throws
-        /// bits of its own paintwork among the dark metal.
-        /// </summary>
+        /// <summary>Explosion as above; a car's (paint is its colour) throws bits of its own paintwork among the dark metal.</summary>
         public static bool Explosion(Vector3 point, float size, Color? paint)
         {
             if (!Ready()) return false;
@@ -68,7 +55,7 @@ namespace CarParty.Fx
 
             Emit(flash, point, Vector3.zero, size * 1.7f, 0.24f, new Color(1f, 0.82f, 0.55f, 1f));
 
-            // The fireball: a cluster of growing puffs, pushed out and slowing.
+            // fireball: cluster of growing puffs, pushed out and slowing
             int balls = Mathf.Clamp(Mathf.RoundToInt(9 * Mathf.Sqrt(s)), 5, 14);
             for (int i = 0; i < balls; i++)
             {
@@ -78,7 +65,7 @@ namespace CarParty.Fx
                 Emit(fireball, at, dir * Random.Range(2f, 6f) * s + Vector3.up * 1.2f * s,
                     size * Random.Range(0.5f, 0.75f), Random.Range(1.5f, 2.1f), Color.white);
             }
-            // Its glow: bright licks of fire over the fireball for its first half second.
+            // glow: bright licks over the fireball for its first half second
             for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(10 * Mathf.Sqrt(s)), 6, 16); i++)
             {
                 var dir = Random.onUnitSphere;
@@ -86,7 +73,7 @@ namespace CarParty.Fx
                 Emit(fire, point + dir * Random.Range(0.1f, 0.5f) * s, dir * Random.Range(3f, 7f) * s,
                     size * Random.Range(0.45f, 0.7f), Random.Range(0.45f, 0.75f), new Color(1f, Random.Range(0.55f, 0.75f), 0.3f, 1f));
             }
-            // The smoke it leaves: slower, bigger, longer, rising.
+            // smoke left behind: slower, bigger, longer, rising
             for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(7 * s), 4, 12); i++)
             {
                 var dir = Random.insideUnitSphere;
@@ -95,11 +82,10 @@ namespace CarParty.Fx
                     size * Random.Range(0.55f, 0.85f), Random.Range(2.8f, 4.2f), new Color(0.42f, 0.4f, 0.38f, 0.6f));
             }
             lights.Flash(point, new Color(1f, 0.62f, 0.3f), 14f * Mathf.Sqrt(s), size * 3.2f, 0.5f);
-            // On the ground under the blast: the shockwave, a ring of the ground's dust rolling out, and a scorch mark
-            // left behind for a few seconds.
+            // under the blast: shockwave, ring of rolling ground dust, scorch mark for a few seconds
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f + size, ~0, QueryTriggerInteraction.Ignore))
             {
-                // The shockwave: a faint heat ring, quick (the dust rolling out under it carries the read).
+                // shockwave: faint heat ring, quick (the dust under it carries the read)
                 Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.4f, 0.38f, new Color(1f, 0.82f, 0.62f, 0.42f));
                 Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(1f, 1.25f), Random.Range(7f, 9f),
                     new Color(0.05f, 0.04f, 0.035f, 0.8f));
@@ -133,7 +119,7 @@ namespace CarParty.Fx
             {
                 var dir = Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) + 0.4f;
-                // Mostly dark, scorched metal; a car's blast throws some of its paintwork too (dulled by the fire).
+                // mostly dark scorched metal, a car's blast also throws some of its paint (dulled by fire)
                 var bit = paint.HasValue && Random.value < 0.45f
                     ? Color.Lerp(paint.Value, new Color(0.1f, 0.09f, 0.08f), Random.Range(0.15f, 0.45f))
                     : new Color(0.12f, 0.11f, 0.1f) * Random.Range(0.8f, 1.3f);
@@ -144,10 +130,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A hit at <paramref name="point"/>, <paramref name="strength"/> 0 (a scrape) to 1 (a crash): sparks thrown
-        /// out, a flash and for a hard one a puff of dust.
-        /// </summary>
+        /// <summary>Hit at point, strength 0 (scrape) to 1 (crash): thrown sparks, a flash, and dust for a hard one.</summary>
         public static bool Impact(Vector3 point, float strength)
         {
             if (!Ready()) return false;
@@ -163,8 +146,7 @@ namespace CarParty.Fx
             Emit(flash, point, Vector3.zero, Mathf.Lerp(0.9f, 2.6f, strength), 0.1f, new Color(1f, 0.9f, 0.7f, 1f));
             if (strength > 0.35f)
             {
-                // A hard one lights up what is round it for a moment, and throws a few hot bits that fall, bounce and
-                // cool down on the ground.
+                // a hard one lights its surroundings and throws a few hot bits that fall, bounce and cool
                 lights.Flash(point, new Color(1f, 0.72f, 0.42f), Mathf.Lerp(2f, 6f, strength), Mathf.Lerp(3f, 7f, strength), 0.16f);
                 for (int i = 0; i < Mathf.RoundToInt(Mathf.Lerp(3f, 10f, strength)); i++)
                 {
@@ -181,18 +163,10 @@ namespace CarParty.Fx
             return true;
         }
 
-        // ================= Material hits (docs/IMPACT_PLAN.md section 7) =================
-
         const int MaxImpactBurstsPerFrame = 3;
         static int impactBurstFrame = -1, impactBurstsThisFrame;
 
-        /// <summary>
-        /// A hit drawn as what was hit (docs/IMPACT_PLAN.md section 4, "particles"): sparks off metal (a few off
-        /// concrete), dust and grit off concrete, chips off wood, straw off hay, shards off glass, a little dust off
-        /// plastic and rubber. Thrown out round the hit's normal and swept along <paramref name="along"/> (the slide,
-        /// m/s); from a smash up, flakes of <paramref name="carPaint"/> (and the other car's paint) and a flash of light.
-        /// At most three a frame; half as much with the screen effects off. Weapon and mode hits keep the old sparks.
-        /// </summary>
+        /// <summary>Hit drawn as what was hit (docs/IMPACT_PLAN.md section 4): sparks off metal, dust and grit off concrete, chips off wood, straw off hay, shards off glass, little dust off plastic and rubber. Thrown round the normal and swept along the slide (m/s); from a smash up, flakes of carPaint (and the other car's) and a flash. At most three a frame, half with screen effects off; weapon and mode hits keep the old sparks.</summary>
         public static bool Impact(in CarParty.Impact.ImpactEvent e, Color carPaint, Vector3 along)
         {
             if (!Ready()) return false;
@@ -203,12 +177,12 @@ namespace CarParty.Fx
                 impactBurstFrame = Time.frameCount;
                 impactBurstsThisFrame = 0;
             }
-            if (impactBurstsThisFrame >= MaxImpactBurstsPerFrame) return true; // drawn enough this frame: nothing more
+            if (impactBurstsThisFrame >= MaxImpactBurstsPerFrame) return true;
             impactBurstsThisFrame++;
 
             var tier = e.Tier;
             float strength = Mathf.Clamp01(e.equivalent / 20f);
-            // How hard the stuff of the thing hit flies: its own speed counts (a cone hit fast throws dust far).
+            // its own speed counts: a cone hit fast throws dust far
             float fling = Mathf.Clamp01(e.speed / 20f);
             float budget = Core.GraphicsOptions.Effects.Value > 0f ? 1f : 0.5f;
             Vector3 normal = e.normal.sqrMagnitude > 0.01f ? e.normal.normalized : Vector3.up;
@@ -251,7 +225,7 @@ namespace CarParty.Fx
 
             if (tier >= CarParty.Impact.ImpactTier.Smash)
             {
-                // Paint off both: this car's, and the other car's when it was one.
+            // paint off both cars when the other was one
                 int flakes = Count(Mathf.Lerp(6f, 18f, strength));
                 bool two = e.other == CarParty.Impact.ImpactOther.Car && e.otherColor.a > 0f;
                 for (int i = 0; i < flakes; i++)
@@ -274,21 +248,13 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>What a scrape still owes of each of its particles (fractions carried from frame to frame).</summary>
+        /// <summary>Fractions of each particle a scrape still owes, carried frame to frame.</summary>
         public struct ScrapeDebt
         {
             public float sparks, streaks, glow, embers, flakes, bits, dust;
         }
 
-        /// <summary>
-        /// One frame of a scrape at <paramref name="point"/> (docs/IMPACT_PLAN.md section 7), all of it scaled by its
-        /// <paramref name="heat"/> (0..1: how fast and how hard it slides). Metal and the roof on the road: a stream of
-        /// sparks dragged along with the car (<paramref name="carVelocity"/>) and left behind it, bouncing on the
-        /// ground, whiter the hotter; a glowing core at the contact; drifting embers; flakes of
-        /// <paramref name="paint"/> and bare metal; friction smoke when it is really hot. Concrete: fewer, fatter
-        /// sparks, a plume of grey dust and grit. Wood: splinters. Hay: straw. Rubber: dark rubber smoke. Plastic: a
-        /// little scuff dust. Glass: glints. Half as much with the screen effects off.
-        /// </summary>
+        /// <summary>One frame of a scrape at point (docs/IMPACT_PLAN.md section 7) scaled by heat 0..1. Metal and roof on road: sparks dragged along with carVelocity and left behind, glowing core, embers, paint and metal flakes, smoke when hot. Concrete: fewer fat sparks, grey dust and grit. Wood splinters, hay straw, rubber dark smoke, plastic scuff dust, glass glints. Half with screen effects off.</summary>
         public static bool Scrape(Vector3 point, Vector3 normal, Vector3 carVelocity, CarParty.Impact.ImpactSurface surface,
             bool roof, float heat, float dt, Color paint, ref ScrapeDebt debt)
         {
@@ -307,19 +273,19 @@ namespace CarParty.Fx
                 float rate = metal ? (40f + 260f * h) * (roof ? 1.3f : 1f) : 15f + 90f * h;
                 for (int i = Take(ref debt.sparks, rate * b); i > 0; i--)
                 {
-                    // Torn off the moving car: they keep part of its speed, so they fall behind it along the face.
+                    // torn off the moving car: they keep part of its speed and fall behind it along the face
                     var v = along * Random.Range(0.15f, 0.75f) + normal * Random.Range(0.5f, 3f + 5f * h)
                             + Vector3.up * Random.Range(0.3f, 2.5f) + Random.insideUnitSphere * (1f + 3f * h);
                     var hot = Color.Lerp(new Color(1f, 0.62f, 0.22f, 1f), Color.white, h * Random.Range(0.3f, 1f));
                     float size = Random.Range(0.07f, 0.13f) * (concrete ? 1.3f : 1f) * (1f + 0.6f * h);
                     Emit(sparks, point + Random.insideUnitSphere * 0.08f, v, size, Random.Range(0.3f, 0.8f) * (0.8f + 0.6f * h), hot);
                 }
-                // Hot and fast: a few long streaks flung far (drawn stretched by their speed).
+                // hot and fast: a few long streaks flung far (stretched by speed)
                 if (metal && h > 0.45f)
                     for (int i = Take(ref debt.streaks, (h - 0.45f) * 80f * b); i > 0; i--)
                         Emit(sparks, point, along * Random.Range(0.5f, 0.9f) + normal * Random.Range(4f, 9f) + Vector3.up * Random.Range(2f, 5f),
                             Random.Range(0.08f, 0.14f), Random.Range(0.5f, 0.9f), Color.Lerp(new Color(1f, 0.8f, 0.5f, 1f), Color.white, 0.6f));
-                // The glowing core where it bites, flickering.
+                // glowing core where it bites, flickering
                 if (h > (metal ? 0.12f : 0.4f))
                     for (int i = Take(ref debt.glow, 30f * b); i > 0; i--)
                         Emit(flash, point + normal * 0.05f, Vector3.zero, (0.4f + 0.9f * h) * Random.Range(0.7f, 1.2f), 0.05f,
@@ -330,7 +296,7 @@ namespace CarParty.Fx
                             Random.Range(0.04f, 0.08f), Random.Range(0.6f, 1.4f), new Color(1f, 0.5f, 0.15f, 1f));
             }
 
-            // Flakes of the car's own paint and bare metal, from a proper scrape up.
+            // flakes of the car's paint and bare metal, from a proper scrape up
             if (h > 0.35f && surface != CarParty.Impact.ImpactSurface.Soft)
                 for (int i = Take(ref debt.flakes, (3f + 12f * h) * b); i > 0; i--)
                 {
@@ -339,7 +305,7 @@ namespace CarParty.Fx
                         Random.Range(0.02f, 0.045f), Random.Range(0.8f, 1.5f), c, true);
                 }
 
-            // What the surface itself gives off.
+            // what the surface itself gives off
             Color bitColor = default, dustColor = default;
             float bitRate = 0f, dustRate = 0f, dustSize = 0.6f;
             switch (roof ? CarParty.Impact.ImpactSurface.MetalBarrier : surface)
@@ -384,7 +350,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        // Whole particles owed now; the fraction stays for the next frame.
+        // whole particles owed now, the fraction carries to next frame
         static int Take(ref float debt, float add)
         {
             debt += add;
@@ -393,7 +359,7 @@ namespace CarParty.Fx
             return Mathf.Min(n, 40);
         }
 
-        // A direction round the normal (a cone, <paramref name="spread"/> wide), tipped up a little, swept along the slide.
+        // direction round the normal (cone of spread), tipped up a little, swept along the slide
         static Vector3 Spray(Vector3 normal, Vector3 sweep, float spread)
         {
             var dir = (normal + Random.insideUnitSphere * spread).normalized;
@@ -422,10 +388,7 @@ namespace CarParty.Fx
                     Random.Range(minSize, maxSize), Random.Range(0.8f, 1.5f), Color.Lerp(color, Color.black, Random.Range(0f, 0.25f)), true);
         }
 
-        /// <summary>
-        /// A paint bomb bursting at <paramref name="point"/>, its paint reaching <paramref name="radius"/> metres:
-        /// drops of paint flung out and falling, a cloud of it, a ring of it running over the ground.
-        /// </summary>
+        /// <summary>Paint bomb bursting at point, paint reaching radius metres: flung falling drops, a cloud, a ring over the ground.</summary>
         public static bool Paint(Vector3 point, float radius, Color color)
         {
             if (!Ready()) return false;
@@ -440,8 +403,7 @@ namespace CarParty.Fx
                 Emit(blobs, point + Vector3.up * 0.4f, dir.normalized * speed, Random.Range(0.07f, 0.22f),
                     Random.Range(1f, 1.8f), tint, true);
             }
-            // The cloud of it: a few lumpy puffs, uneven in size, the paint's own colour a shade darker (it is wet,
-            // not lit from inside).
+            // cloud: a few lumpy puffs, uneven, paint colour a shade darker (wet, not lit from inside)
             var mist = Color.Lerp(color, Color.black, 0.12f);
             int clouds = Random.Range(5, 8);
             for (int i = 0; i < clouds; i++)
@@ -452,7 +414,7 @@ namespace CarParty.Fx
                 Emit(smoke, point + dir * 0.5f + Vector3.up * 0.5f, dir * r * Random.Range(0.6f, 1f) + Vector3.up * 0.8f,
                     r * Random.Range(0.3f, 0.6f), Random.Range(0.7f, 1.2f), mist);
             }
-            // What runs over the ground: a low skirt of paint spray rolling out, ragged (uneven gaps and reach).
+            // low skirt of paint spray rolling out, ragged
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore))
             {
                 int skirt = Mathf.Clamp(Mathf.RoundToInt(r * 3f), 8, 18);
@@ -470,15 +432,14 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>A bolt of lightning from the sky striking <paramref name="point"/>: the flickering bolt, a
-        /// flash, a ring and cold sparks off the ground.</summary>
+        /// <summary>Lightning bolt from the sky striking point: flickering bolt, flash, ring, cold sparks off the ground.</summary>
         public static bool Zap(Vector3 point, float size, Color color)
         {
             if (!Ready()) return false;
             var library = FxLibrary.Instance;
             var beam = library ? library.Get(FxKind.Beam) : null;
             if (beam) FxBolt.Strike(point, point + Vector3.up * 22f, Mathf.Clamp(size, 1f, 6f) * 0.4f, color, beam, 0.45f);
-            // Brief and white at its heart; the colour is in the light it throws, not in a glow left hanging.
+            // brief and white at the heart; colour is in the light it throws, no glow left hanging
             Emit(flash, point + Vector3.up * 0.4f, Vector3.zero, size * 1.6f, 0.14f, Color.Lerp(color, Color.white, 0.6f));
             lights.Flash(point + Vector3.up * 1.5f, color, 9f, size * 4f, 0.22f);
             int count = Random.Range(18, 28);
@@ -505,23 +466,19 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A burst of a power-up's light at <paramref name="point"/> (<paramref name="size"/> metres): a flash, a ring
-        /// round it and sparks of its colour flung out. No bang: the callers' sounds.
-        /// </summary>
+        /// <summary>Burst of a power-up's light at point (size metres): flash, ring and sparks of its colour. No bang, callers add sound.</summary>
         public static bool Burst(Vector3 point, float size, Color color, int sparkCount = 30)
         {
             if (!Ready()) return false;
             color.a = 1f;
-            // A quick flash, white at its heart (a power-up's colour reads in the sparks, washed toward hot white so it
-            // is light, not paint), and sparks thrown mostly up and out that then fall: no ring, no sphere of glitter.
+            // quick white flash (colour reads in the sparks, washed toward hot white), sparks mostly up and out then falling
             Emit(flash, point, Vector3.zero, size * Random.Range(0.8f, 1f), 0.12f, Color.Lerp(color, Color.white, 0.55f));
             float reach = Mathf.Sqrt(size * 0.5f);
             for (int i = 0; i < sparkCount; i++)
             {
                 var dir = Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) * 0.9f + 0.15f;
-                // Most short and small, a few fat ones that carry further.
+            // mostly short and small, a few fat ones that carry further
                 bool big = Random.value < 0.2f;
                 Emit(tintSparks, point, dir.normalized * Random.Range(2.5f, big ? 9f : 6f) * reach,
                     big ? Random.Range(0.08f, 0.12f) : Random.Range(0.03f, 0.07f),
@@ -530,10 +487,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A short, plain pop of light (<paramref name="size"/> metres): a flash and, with <paramref name="withRing"/>,
-        /// a ring - a pinball bumper's lamp, a kicker. No sparks.
-        /// </summary>
+        /// <summary>Short plain pop of light (size metres): flash and optionally a ring (pinball bumper lamp, kicker). No sparks.</summary>
         public static bool Pop(Vector3 point, float size, Color color, bool withRing = true)
         {
             if (!Ready()) return false;
@@ -543,10 +497,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// Something glancing off a hard, bright face (a mirror, a shield) at <paramref name="point"/>: a pin-sharp
-        /// white flash and a few hot sparks skittering off and falling. No ring, no colour.
-        /// </summary>
+        /// <summary>Something glancing off a hard bright face (mirror, shield): pin-sharp flash and a few hot sparks skittering off and falling. No ring, no colour.</summary>
         public static bool Glint(Vector3 point, float size)
         {
             if (!Ready()) return false;
@@ -563,10 +514,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A dud at <paramref name="point"/> (a gadget that found nothing): a weak flicker of its
-        /// <paramref name="color"/>, a couple of sparks dropping dead and a little grey smoke. Reads as "failed".
-        /// </summary>
+        /// <summary>Dud at point (a gadget that found nothing): weak flicker of color, a couple of dead sparks, little grey smoke.</summary>
         public static bool Fizzle(Vector3 point, Color color)
         {
             if (!Ready()) return false;
@@ -584,10 +532,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A gout of liquid (oil, water) landing at <paramref name="point"/>, <paramref name="size"/> metres: drops in
-        /// <paramref name="color"/> thrown up and out low, falling back and gone into the slick, and a faint spray.
-        /// </summary>
+        /// <summary>Liquid gout (oil, water) landing at point, size metres: drops in color thrown low, falling back into the slick, faint spray.</summary>
         public static bool Splash(Vector3 point, float size, Color color)
         {
             if (!Ready()) return false;
@@ -610,11 +555,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// The ground kicked up under something that pushes off it or slams onto it (a spring, a blast of air), at
-        /// <paramref name="point"/> out to <paramref name="radius"/> metres: dust in the ground's own colour rolling out
-        /// low and settling, and a few bits of it thrown up. False with no ground under it.
-        /// </summary>
+        /// <summary>Ground kicked up under something pushing off or slamming onto it (spring, air blast) out to radius: dust in the ground's colour rolling out and settling, bits thrown up. False with no ground under it.</summary>
         public static bool Kick(Vector3 point, float radius)
         {
             if (!Ready()) return false;
@@ -637,10 +578,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// Something hitting water at <paramref name="point"/> (<paramref name="size"/> metres): a crown of drops thrown
-        /// up and falling back, a white spray hanging a moment, and a ring of foam spreading on the surface. No flash.
-        /// </summary>
+        /// <summary>Something hitting water at point (size metres): crown of drops, hanging white spray, spreading foam ring. No flash.</summary>
         public static bool Water(Vector3 point, float size)
         {
             if (!Ready()) return false;
@@ -649,7 +587,7 @@ namespace CarParty.Fx
             int drops = Mathf.Clamp(Mathf.RoundToInt(18f * s), 20, 120);
             for (int i = 0; i < drops; i++)
             {
-                // A crown: most go up and out at a steep angle, a few straight up in the middle.
+                // crown: most go up and out steeply, a few straight up in the middle
                 float a = Random.value * Mathf.PI * 2f;
                 bool centre = Random.value < 0.2f;
                 var dir = centre ? new Vector3(Random.Range(-0.15f, 0.15f), 1f, Random.Range(-0.15f, 0.15f))
@@ -666,16 +604,13 @@ namespace CarParty.Fx
                 Emit(smoke, point + Random.insideUnitSphere * 0.3f * s, dir * Random.Range(1.5f, 3.5f) * Mathf.Sqrt(s),
                     s * Random.Range(0.35f, 0.6f), Random.Range(0.6f, 1.1f), new Color(0.95f, 0.98f, 1f, 0.55f));
             }
-            // The foam: two soft rings spreading at different speeds, dim (the ring material adds light).
+            // foam: two soft rings at different speeds, dim (the ring material adds light)
             Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 2.4f, 0.9f, new Color(0.55f, 0.62f, 0.66f, 0.6f));
             Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 1.4f, 0.6f, new Color(0.45f, 0.5f, 0.55f, 0.5f));
             return true;
         }
 
-        /// <summary>
-        /// A repair kit's mend at <paramref name="point"/> round a car about <paramref name="size"/> metres long: small
-        /// green crosses drifting up off the body and a soft ring at its wheels. No sparks, no flash.
-        /// </summary>
+        /// <summary>Repair kit mend round a car about size metres long: small green crosses drifting up off the body, soft ring at the wheels. No sparks or flash.</summary>
         public static bool Repair(Vector3 point, float size)
         {
             if (!Ready()) return false;
@@ -686,7 +621,7 @@ namespace CarParty.Fx
             {
                 var around = Random.insideUnitSphere;
                 around.y *= 0.4f;
-                // Staggered over half a second, so they rise as a stream and not all at once.
+                // staggered over half a second so they rise as a stream
                 float delay = Random.Range(0f, 0.5f);
                 var at = point + around * s * 0.45f;
                 var colour = Color.Lerp(green, Color.white, Random.Range(0f, 0.3f));
@@ -701,10 +636,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A teleport at <paramref name="point"/> (<paramref name="size"/> metres): motes of its light rushing in from
-        /// round it to the middle, collapsing into a short flash there.
-        /// </summary>
+        /// <summary>Teleport at point (size metres): motes of its light rushing in to the middle and collapsing into a short flash.</summary>
         public static bool Teleport(Vector3 point, float size, Color color)
         {
             if (!Ready()) return false;
@@ -718,11 +650,11 @@ namespace CarParty.Fx
                 dir.y *= 0.6f;
                 float r = s * Random.Range(0.5f, 0.75f);
                 float life = Collapse * Random.Range(0.8f, 1f);
-                // Started out on the shell, flying in so they reach the middle as they die.
+                // start out on the shell, flying in so they reach the middle as they die
                 Emit(motes, point + dir * r, -dir * (r / life), Random.Range(0.06f, 0.11f), life,
                     Color.Lerp(color, Color.white, Random.Range(0f, 0.5f)));
             }
-            Emit(flash, point, Vector3.zero, s * 0.6f, Collapse, color * 0.35f); // a faint glow while it gathers
+            Emit(flash, point, Vector3.zero, s * 0.6f, Collapse, color * 0.35f);
             clock.After(Collapse, () =>
             {
                 Emit(flash, point, Vector3.zero, s * 1.1f, 0.14f, Color.Lerp(color, Color.white, 0.5f));
@@ -731,10 +663,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// An electric jolt at <paramref name="point"/> (<paramref name="size"/> metres): a few short arcs crackling out
-        /// to the air round it, a cold flash and quick tiny sparks.
-        /// </summary>
+        /// <summary>Electric jolt at point (size metres): a few short arcs to the air round it, cold flash, tiny quick sparks.</summary>
         public static bool Electric(Vector3 point, float size, Color color)
         {
             if (!Ready()) return false;
@@ -763,10 +692,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A gout of lava or a volcanic vent at <paramref name="point"/> (<paramref name="size"/> metres): flame licking
-        /// up, glowing embers thrown out and falling, and dark smoke rolling up after.
-        /// </summary>
+        /// <summary>Gout of lava or volcanic vent at point (size metres): flame licking up, embers thrown out and falling, dark smoke after.</summary>
         public static bool Lava(Vector3 point, float size)
         {
             if (!Ready()) return false;
@@ -795,10 +721,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A cannon firing from <paramref name="point"/> along <paramref name="direction"/>: a short muzzle flash, a cone
-        /// of grey powder smoke blown out ahead and a few hot sparks.
-        /// </summary>
+        /// <summary>Cannon firing from point along direction: short muzzle flash, cone of grey powder smoke ahead, a few hot sparks.</summary>
         public static bool Muzzle(Vector3 point, Vector3 direction, float size)
         {
             if (!Ready()) return false;
@@ -819,8 +742,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>A round from a gun: a streak of light flying from <paramref name="from"/> to <paramref name="to"/>,
-        /// a flash at the muzzle and, if it <paramref name="strikes"/>, sparks where it lands.</summary>
+        /// <summary>A round from a gun: streak of light from `from` to `to`, muzzle flash and, if it strikes, sparks where it lands.</summary>
         public static bool Tracer(Vector3 from, Vector3 to, Color color, float speed, bool strikes)
         {
             if (!Ready()) return false;
@@ -843,7 +765,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>A short lick of flame at <paramref name="point"/> (<paramref name="size"/> m): a wrecked engine burning.</summary>
+        /// <summary>Short lick of flame at point (size m): a wrecked engine burning.</summary>
         public static bool Flame(Vector3 point, float size)
         {
             if (!Ready()) return false;
@@ -856,7 +778,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>Runs <paramref name="action"/> <paramref name="seconds"/> from now (false without a library).</summary>
+        /// <summary>Runs action seconds from now (false without a library).</summary>
         public static bool After(float seconds, System.Action action)
         {
             if (!Ready()) return false;
@@ -864,11 +786,10 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>How long a firework's shell climbs before it bursts.</summary>
+        /// <summary>How long a firework shell climbs before it bursts.</summary>
         public const float FireworkClimb = 1.1f;
 
-        /// <summary>A firework: a shell climbing from <paramref name="from"/> and bursting at the top into a sphere of
-        /// trailing sparks of <paramref name="color"/>.</summary>
+        /// <summary>Firework: a shell climbing from `from` that bursts at the top into a sphere of trailing sparks of color.</summary>
         public static bool Firework(Vector3 from, float height, Color color)
         {
             if (!Ready()) return false;
@@ -886,8 +807,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>A scrap of confetti from <paramref name="point"/> (give or take <paramref name="spread"/>), tumbling
-        /// and fluttering down.</summary>
+        /// <summary>A confetti scrap from point (give or take spread), tumbling and fluttering down.</summary>
         public static bool Confetti(Vector3 point, Vector3 velocity, float spread, Color color)
         {
             if (!Ready()) return false;
@@ -896,8 +816,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>Bits a tyre throws up off loose ground (stones, earth, torn grass, sand), in the ground's own colours:
-        /// <paramref name="count"/> of them, flung along <paramref name="velocity"/> and falling.</summary>
+        /// <summary>Bits a tyre throws off loose ground (stones, earth, grass, sand) in the ground's colours: count of them along velocity, falling.</summary>
         public static bool Clods(Vector3 point, Vector3 velocity, int count, Surfaces.DriveSurface ground)
         {
             if (!Ready() || !ground) return false;
@@ -908,12 +827,12 @@ namespace CarParty.Fx
                 Vector3 fling = velocity + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f);
                 if (groundBits == null)
                 {
-                    // No atlas yet: the old paint drops.
+                    // no atlas yet: the old paint drops
                     Emit(blobs, at, fling, Random.Range(0.04f, 0.1f), Random.Range(0.6f, 1.1f), color, true);
                     continue;
                 }
                 var (minSize, maxSize, minLife, maxLife, lift) = BitLook(shape);
-                // Grains come in a spray: a few more, a little quicker.
+                // grains spray: a few more, a little quicker
                 int n = shape == Surfaces.DebrisShape.Grain && Random.value < 0.5f ? 2 : 1;
                 for (int k = 0; k < n; k++)
                     Emit(groundBits[(int)shape], at, fling * lift + Random.insideUnitSphere * 0.6f, Random.Range(minSize, maxSize),
@@ -922,24 +841,24 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>One bit into <paramref name="systems"/> (from <see cref="GroundBits"/>), as a tyre throws it.</summary>
+        /// <summary>One bit into systems (from GroundBits), as a tyre throws it.</summary>
         public static void EmitGroundBit(ParticleSystem[] systems, Surfaces.DebrisShape shape, Vector3 point, Vector3 velocity, Color color)
         {
             var (minSize, maxSize, minLife, maxLife, lift) = BitLook(shape);
             Emit(systems[(int)shape], point, velocity * lift, Random.Range(minSize, maxSize), Random.Range(minLife, maxLife), color);
         }
 
-        // Each shape's size (m), life (s) and how far it's thrown (light blades lift off less, grains spray further).
+        // per shape: size (m), life (s), throw distance (light blades lift off less, grains spray further)
         static (float minSize, float maxSize, float minLife, float maxLife, float lift) BitLook(Surfaces.DebrisShape shape) => shape switch
         {
-            // Sizes of the whole sprite cell: the bit itself fills about two thirds of it.
+            // sizes of the whole sprite cell: the bit fills about two thirds
             Surfaces.DebrisShape.Pebble => (0.15f, 0.28f, 0.9f, 1.5f, 1f),
             Surfaces.DebrisShape.Blade => (0.26f, 0.44f, 1.3f, 2.1f, 0.8f),
             Surfaces.DebrisShape.Clod => (0.14f, 0.26f, 0.8f, 1.3f, 0.9f),
             _ => (0.18f, 0.3f, 0.6f, 1f, 1.15f),
         };
 
-        /// <summary>A puff of dust where something lands (<paramref name="size"/> metres across).</summary>
+        /// <summary>Puff of dust where something lands (size metres across).</summary>
         public static bool Dust(Vector3 point, float size, Color color)
         {
             if (!Ready()) return false;
@@ -953,10 +872,7 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A ring of dust kicked up flat along the ground all round something landing (a car's clean landing):
-        /// <paramref name="radius"/> metres out from <paramref name="point"/> to start, rolling outward and settling.
-        /// </summary>
+        /// <summary>Ring of dust kicked flat along the ground all round something landing (a car's clean landing): starts radius metres out from point, rolls outward and settles.</summary>
         public static bool DustRing(Vector3 point, float radius, Color color)
         {
             if (!Ready()) return false;
@@ -970,7 +886,7 @@ namespace CarParty.Fx
                     dir * radius * Random.Range(2.2f, 3.2f) + Vector3.up * Random.Range(0.2f, 0.7f),
                     radius * Random.Range(0.45f, 0.65f), Random.Range(0.9f, 1.5f), color);
             }
-            // A low, faint shock ring on the ground under the dust.
+            // low faint shock ring under the dust
             var flat = color;
             flat.a *= 0.5f;
             Emit(ring, point + Vector3.up * 0.08f, Vector3.zero, radius * 3.2f, 0.45f, flat);
@@ -993,8 +909,6 @@ namespace CarParty.Fx
             if (tumble) p.rotation3D = new Vector3(Random.Range(0f, 360f), Random.Range(0f, 360f), Random.Range(0f, 360f));
             system.Emit(p, 1);
         }
-
-        // ================= The systems =================
 
         static ParticleSystem Create(string name, FxKind kind, int max)
         {
@@ -1048,8 +962,7 @@ namespace CarParty.Fx
             collision.enabled = true;
             collision.type = ParticleSystemCollisionType.World;
             collision.mode = ParticleSystemCollisionMode.Collision3D;
-            // Low: answers from a coarse cache of the world instead of new ray casts. Sparks, drops and confetti bounce
-            // off the ground the same; only a thin rail or a curb's edge might be missed.
+            // low: answers from a coarse cache of the world, not new ray casts; sparks, drops and confetti bounce the same, only a thin rail or curb edge might be missed
             collision.quality = ParticleSystemCollisionQuality.Low;
             collision.bounce = bounce;
             collision.dampen = dampen;
@@ -1163,13 +1076,12 @@ namespace CarParty.Fx
             return system;
         }
 
-        // A blast's scorch mark: a dark, ragged-edged stain flat on the ground, fading after a few seconds.
         static ParticleSystem Scorch()
         {
             var system = Create("Scorch", FxKind.Smoke, 24);
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
-            renderer.sortingFudge = 50f; // under the smoke and the fire drawn over it
+            renderer.sortingFudge = 50f;
             var material = CarParty.Modes.ArenaKit.Fade(Color.white);
             material.name = "Scorch";
             material.SetTexture("_BaseMap", ScorchTexture());
@@ -1182,7 +1094,6 @@ namespace CarParty.Fx
             return system;
         }
 
-        // Soft round falloff with a ragged rim (a few octaves of noise round the edge).
         static Texture2D ScorchTexture()
         {
             const int Side = 64;
@@ -1223,15 +1134,14 @@ namespace CarParty.Fx
             main.startRotation3D = true;
             Collide(system, 0.05f, 0.85f);
             var collision = system.collision;
-            collision.lifetimeLoss = 0.6f; // a drop that hits the ground is soon gone: it became the floor's paint
-            // Squashed along its flight a little, shrinking away at the end.
+            collision.lifetimeLoss = 0.6f;
+            // squashed along its flight a little, shrinking away at the end
             SizeCurve(system, new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.75f, 0.9f), new Keyframe(1f, 0f));
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return system;
         }
 
-        // Sparks in the colour they are given (fading only).
         static ParticleSystem TintSparks()
         {
             var system = Create("TintSparks", FxKind.Spark, 600);
@@ -1278,7 +1188,7 @@ namespace CarParty.Fx
             var colour = system.colorOverLifetime;
             colour.enabled = true;
             colour.color = Fade((0f, 1f), (0.7f, 0.9f), (1f, 0f));
-            // A twinkle at the end of the burst.
+            // twinkle at the end of the burst
             SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(0.85f, 1.3f), new Keyframe(1f, 0f));
             return system;
         }
@@ -1304,7 +1214,7 @@ namespace CarParty.Fx
             noise.strength = 1.2f;
             noise.frequency = 0.35f;
             noise.scrollSpeed = 0.3f;
-            noise.quality = ParticleSystemNoiseQuality.Medium; // up to 2000 pieces: 2D noise flutters them just as well
+            noise.quality = ParticleSystemNoiseQuality.Medium; // up to 2000 pieces: 2D noise flutters them as well
             SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.85f, 1f), new Keyframe(1f, 0f));
             Collide(system, 0f, 0.95f);
             var collision = system.collision;
@@ -1312,7 +1222,6 @@ namespace CarParty.Fx
             return system;
         }
 
-        // Weightless motes of light that go where they are sent, stretched along their flight: a teleport's, a jolt's.
         static ParticleSystem Motes()
         {
             var system = Create("Motes", FxKind.Spark, 400);
@@ -1326,7 +1235,6 @@ namespace CarParty.Fx
             return system;
         }
 
-        // A repair's small crosses: the flare's additive material with a plus drawn in, rising and fading.
         static ParticleSystem Pluses()
         {
             var system = Create("Pluses", FxKind.Flare, 80);
@@ -1347,7 +1255,6 @@ namespace CarParty.Fx
             return system;
         }
 
-        // A soft-edged plus sign, white on black (the additive material adds it).
         static Texture2D PlusTexture()
         {
             const int Side = 64;
@@ -1357,7 +1264,7 @@ namespace CarParty.Fx
             for (int x = 0; x < Side; x++)
             {
                 float u = Mathf.Abs((x + 0.5f) / Side * 2f - 1f), v = Mathf.Abs((y + 0.5f) / Side * 2f - 1f);
-                // How far outside the cross (arms 0.48 wide, reaching 0.8 out), softened into a faint glow.
+                // outside the cross (arms 0.48 wide, reaching 0.8 out), softened into a faint glow
                 float d = Mathf.Min(Mathf.Max(u - 0.8f, v - 0.24f), Mathf.Max(u - 0.24f, v - 0.8f));
                 float a = d <= 0f ? 1f : Mathf.Clamp01(1f - d / 0.12f) * 0.5f;
                 byte b = (byte)(a * 255f);
@@ -1368,13 +1275,11 @@ namespace CarParty.Fx
             return texture;
         }
 
-        /// <summary>Resources/DriveSurfaces/M_GroundBits: the debris atlas (4×4, a row a shape) on a lit cutout particle material.</summary>
+        /// <summary>Resources/DriveSurfaces/M_GroundBits: debris atlas (4x4, a row a shape) on a lit cutout particle material.</summary>
         public const string GroundBitsMaterial = "DriveSurfaces/M_GroundBits";
 
-        // The ground's bits as sprites from the atlas, each shape its own system with its own fall: stones heavy and
-        // bouncing, blades drifting and fluttering down, clods landing dead, grains a quick spray.
-        /// <summary>The four systems (a shape each, Surfaces.DebrisShape order) under <paramref name="parent"/>; null
-        /// without the material. Public for the editor's preview.</summary>
+        // one system per shape with its own fall: stones heavy and bouncing, blades fluttering down, clods landing dead, grains a quick spray
+        /// <summary>The four systems (one per shape, Surfaces.DebrisShape order) under parent; null without the material. Public for the editor preview.</summary>
         public static ParticleSystem[] GroundBits(Transform parent, Material material)
         {
             if (!material) return null;
@@ -1396,7 +1301,7 @@ namespace CarParty.Fx
                 var emitShape = system.shape;
                 emitShape.enabled = false;
 
-                // A random picture of this row, kept for the bit's life.
+                // random picture of this row, kept for the bit's life
                 var sheet = system.textureSheetAnimation;
                 sheet.enabled = true;
                 sheet.mode = ParticleSystemAnimationMode.Grid;
@@ -1427,7 +1332,7 @@ namespace CarParty.Fx
                     case Surfaces.DebrisShape.Blade:
                         main.gravityModifier = 0.45f;
                         spin.z = new ParticleSystem.MinMaxCurve(-8f, 8f);
-                        // Quadratic drag: flung out fast, then drifting down at ~2.7 m/s, fluttering.
+                        // quadratic drag: flung out fast, then drifting down at ~2.7 m/s, fluttering
                         Drag(system, 0.6f);
                         var flutter = system.noise;
                         flutter.enabled = true;
@@ -1452,7 +1357,7 @@ namespace CarParty.Fx
                         { var landed = system.collision; landed.lifetimeLoss = 0.6f; }
                         break;
                 }
-                // Whole until near the end, then shrinking away (no pop).
+                // whole until near the end, then shrinking away (no pop)
                 SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f));
                 system.Play();
                 systems[row] = system;
@@ -1477,10 +1382,7 @@ namespace CarParty.Fx
             return system;
         }
     }
-    /// <summary>
-    /// The bursts' moment of light (a hard hit, an explosion): a few point lights, no shadows, reused round the pool,
-    /// each fading out in a fraction of a second.
-    /// </summary>
+    /// <summary>Bursts' moment of light (hard hit, explosion): a few shadowless point lights reused round the pool, each fading in a fraction of a second.</summary>
     public sealed class FxFlashLights : MonoBehaviour
     {
         const int Count = 4;

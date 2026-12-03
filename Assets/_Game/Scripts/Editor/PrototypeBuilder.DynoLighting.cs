@@ -35,7 +35,7 @@ namespace CarParty.EditorTools
             Directory.CreateDirectory(DynoBakeReportFolder);
             if (!File.Exists(DynoBakeReportFolder + "/before.png")) CaptureDynoLighting(hall, "before");
 
-            // UV0 carries the colour palette; generate independent non-overlapping lightmap UVs in UV1.
+            // UV0 carries the palette, lightmap UVs go in UV1
             var staticRenderers = hall.GetComponentsInChildren<MeshRenderer>(true)
                 .Where(r => r.enabled && !IsDynoAnimated(r, hall)).ToArray();
             var modelPaths = staticRenderers.Select(r => r.GetComponent<MeshFilter>())
@@ -73,7 +73,7 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // Existing workshop lights remain the two realtime shadow sources. Indirect bounce is baked.
+            // existing workshop lights stay the two realtime shadow sources, indirect is baked
             foreach (var light in hall.GetComponentsInChildren<Light>(true))
             {
                 light.lightmapBakeType = LightmapBakeType.Mixed;
@@ -88,7 +88,7 @@ namespace CarParty.EditorTools
                 EditorUtility.SetDirty(light);
             }
 
-            // Broad baked ceiling fixtures keep the enclosed room readable after its roof starts casting shadows.
+            // broad baked ceiling fixtures keep the room readable once the roof casts shadows
             var rig = hall.transform.Find("BakedLighting");
             if (!rig)
             {
@@ -162,7 +162,7 @@ namespace CarParty.EditorTools
             settings.filteringMode = LightingSettings.FilterMode.Auto;
             Lightmapping.lightingSettings = settings;
             Lightmapping.giWorkflowMode = Lightmapping.GIWorkflowMode.OnDemand;
-            // Match the persistent game's ambient palette while baking this map on its own.
+            // match the persistent game's ambient palette while baking alone
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.44f, 0.72f, 1f);
             RenderSettings.ambientEquatorColor = new Color(1f, 0.91f, 0.8f);

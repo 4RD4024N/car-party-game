@@ -1,13 +1,10 @@
 # -*- coding: utf-8 -*-
-# KingJoust.py - KRAL ARABASI: "Turnuva Meydani". A medieval jousting tournament on a bright banner-day.
+# King jousting tournament field.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/KingJoust.py
 # Writes Assets/_Game/Art/Resources/Party/KingJoust*.fbx, ArtSource/Maps/KingJoust.blend, ArtSource/Maps/_build/KingJoust_report.json
-#
-# Dims (X, Y, Z) = Unity (x, z, height). Blender (x, y, z) arrives in the shape's space as (x, z, y) through ArenaKit's
-# half turn, so a part's front is +Y (door, flag's tail) or +X (the stand's seats). The numbers the code needs for parts
-# whose box is not the obvious one (crowd, land) are printed in the report and written down in KingCarMode.KingJoust.cs.
-#
-# Walls and tilt pieces are laid at exactly their length, so they have NO end faces: nothing coplanar at a joint.
+# Dims (X, Y, Z) = Unity (x, z, height). Blender (x, y, z) arrives as (x, z, y) through ArenaKit's half turn, so a part's front is +Y
+# (door, flag's tail) or +X (the stand's seats). Boxes that are not obvious (crowd, land) are in the report and KingCarMode.KingJoust.cs.
+# Walls and tilt pieces are laid at exactly their length, so they have no end faces: nothing coplanar at a joint.
 import bpy, bmesh, math, os, sys, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,9 +23,8 @@ METAL = "#9AA0A8"
 ENDS = ("+y", "-y")
 
 
-# ---------------------------------------------------------------- the tilt, the posts
 def tilt(mb):
-    # 0.9 x 10 x 1.6: skids, a painted board (four panels), three posts with feet, a rail on top, shields both sides.
+    # 0.9 x 10 x 1.6
     L = 5.0
     F.b2(mb, -0.45, 0.45, -L, L, 0, 0.1, WOOD_D, skip=ENDS + ("-z",))
     for i in range(4):
@@ -45,7 +41,7 @@ def tilt(mb):
 
 
 def tilt_post(mb):
-    # 1.4 x 1.4 x 4.4: closes a tilt section's open end; a pole above for the pennant.
+    # 1.4 x 1.4 x 4.4: closes a tilt section's open end
     F.b2(mb, -0.7, 0.7, -0.7, 0.7, 0, 0.25, WOOD_D, skip=("-z",))
     F.b2(mb, -0.45, 0.45, -0.45, 0.45, 0.25, 2.2, WOOD_L, skip=("-z", "+z"))
     F.b2(mb, -0.48, 0.48, -0.48, 0.48, 1.0, 1.25, RED, skip=("-z", "+z"))
@@ -56,10 +52,8 @@ def tilt_post(mb):
     F.cyl(mb, 0, 0, 4.2, 4.4, 0.13, 0.02, 6, GOLD)
 
 
-# ---------------------------------------------------------------- the palisade, the keep
 def palisade(mb):
-    # 1.5 x 10 x 3: the lists' outer wall, logs on both faces (it is seen from the field and from the stands), a stone
-    # footing, a rail, a painted cloth at each quarter. No end faces.
+    # 1.5 x 10 x 3: the lists' outer wall, logs on both faces (seen from field and stands). No end faces.
     L = 5.0
     F.b2(mb, -0.75, 0.75, -L, L, 0, 0.4, STONE_D, top=STONE, skip=ENDS + ("-z",))
     F.b2(mb, -0.3, 0.3, -L, L, 0.4, 2.4, WOOD_K, skip=ENDS + ("-z", "+z"))
@@ -77,7 +71,7 @@ def palisade(mb):
 
 
 def keep_wall(mb):
-    # 1.5 x 8 x 6: the castle's stone, the same on both faces, battlements. No end faces.
+    # 1.5 x 8 x 6: castle stone, same on both faces. No end faces.
     L = 4.0
     F.b2(mb, -0.75, 0.75, -L, L, 0, 0.8, STONE_D, skip=ENDS + ("-z",))
     F.b2(mb, -0.62, 0.62, -L, L, 0.8, 5.0, STONE, skip=ENDS + ("-z", "+z"))
@@ -86,7 +80,6 @@ def keep_wall(mb):
     for s in (-1, 1):
         for y in (-3.2, -1.6, 0.0, 1.6, 3.2):
             F.b2(mb, 0.47 if s > 0 else -0.75, 0.75 if s > 0 else -0.47, y - 0.42, y + 0.42, 5.2, 6.0, STONE, top=STONE_L, skip=("-z",))
-        # A few blocks standing proud of the face, on a grid so they never overlap.
         for iy in range(5):
             for iz in range(4):
                 if rnd.random() < 0.45:
@@ -98,7 +91,7 @@ def keep_wall(mb):
 
 
 def tower(mb):
-    # 6 x 6 x 19: an octagon of stone with a slate cone and a pole for the great pennant (at z 17-18.4).
+    # 6 x 6 x 19: pole for the great pennant at z 17-18.4
     R = 3.0 / math.cos(math.pi / 8)
     rot = math.pi / 8
     prof = [(R, 0.0), (2.9, 0.7), (2.9, 9.6), (R, 10.2), (R, 11.0), (2.45, 11.0)]
@@ -116,7 +109,7 @@ def tower(mb):
 
 
 def gate(mb):
-    # 18 x 2.4 x 9: the gatehouse over a mouth 14 wide (x +-7), its two jambs solid in code.
+    # 18 x 2.4 x 9: gatehouse over a mouth 14 wide (x +-7), its two jambs solid in code
     for s in (-1, 1):
         a, b = (7.0, 9.0) if s > 0 else (-9.0, -7.0)
         F.b2(mb, a, b, -1.2, 1.2, 0, 0.5, STONE_D, skip=("-z",))
@@ -129,7 +122,6 @@ def gate(mb):
     for x in (-5.1, -2.55, 0.0, 2.55, 5.1):
         for y in (-0.8, 0.8):
             F.b2(mb, x - 0.5, x + 0.5, y - 0.2, y + 0.2, 8.2, 8.8, STONE, top=STONE_L, skip=("-z",))
-    # The portcullis, drawn up: its teeth show under the lintel.
     for i in range(13):
         x = -6.0 + i
         F.b2(mb, x - 0.07, x + 0.07, -0.07, 0.07, 6.05, 6.6, "#2B2D33", skip=("+z",))
@@ -138,9 +130,8 @@ def gate(mb):
         mb.face(pts, GOLD, hint=(0, s, 0))
 
 
-# ---------------------------------------------------------------- the tent
 def tent(mb):
-    # 6 x 6 x 7: a striped pavilion, door on +Y.
+    # 6 x 6 x 7, door on +Y
     n = 16
     def ring(r):
         return [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
@@ -151,32 +142,26 @@ def tent(mb):
         a, b = wall[i], wall[j]
         mb.face([(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], 2.6), (a[0], a[1], 2.6)], WHITE, away=(0, 0, 1.3))
         ea, eb = eave[i], eave[j]
-        # The roof dips: an eave, a concave run up to the crown.
         ma, mb_ = (ea[0] * 0.52, ea[1] * 0.52, 4.2), (eb[0] * 0.52, eb[1] * 0.52, 4.2)
         ta, tb = top[i], top[j]
         mb.face([(ea[0], ea[1], 2.75), (eb[0], eb[1], 2.75), mb_, ma], c, away=(0, 0, 2.0))
         mb.face([ma, mb_, (tb[0], tb[1], 5.7), (ta[0], ta[1], 5.7)], c, away=(0, 0, 3.0))
-        # The scalloped valance: a band and a point below it, both ways round.
         em = ((ea[0] + eb[0]) / 2, (ea[1] + eb[1]) / 2)
         val = [(ea[0], ea[1], 2.75), (eb[0], eb[1], 2.75), (eb[0], eb[1], 2.42), (em[0], em[1], 2.1), (ea[0], ea[1], 2.42)]
         mb.face(val, GOLD if i % 2 else BLUE, away=(0, 0, 2.5))
-        # Under the eave.
         mb.face([(a[0], a[1], 2.6), (b[0], b[1], 2.6), (eb[0], eb[1], 2.745), (ea[0], ea[1], 2.745)], WOOD_K, hint=(0, 0, -1))
     F.cyl(mb, 0, 0, 5.7, 6.05, 0.34, 0.08, 8, GOLD, bottom=False)
     F.cyl(mb, 0, 0, 6.0, 6.62, 0.05, 0.05, 6, WOOD_D, bottom=False)
     F.cyl(mb, 0, 0, 6.58, 6.72, 0.11, 0.02, 6, GOLD, bottom=False)
-    # A small fixed pennant on the crown, to the top of the box.
     mb.face([(0.05, 0, 6.2), (0.85, 0, 6.42), (0.05, 0, 6.62)], RED, hint=(0, 1, 0))
     mb.face([(0.05, -0.02, 6.2), (0.85, -0.02, 6.42), (0.05, -0.02, 6.62)], RED, hint=(0, -1, 0))
     F.cyl(mb, 0, 0, 6.72, 7.0, 0.02, 0.02, 4, GOLD, bottom=False)
-    # The door: a dark opening between two tied-back flaps, standing proud of the wall.
     F.b2(mb, -0.72, 0.72, 2.66, 2.8, 0, 2.15, DARK, skip=("-z", "-y"))
     F.b2(mb, -1.0, -0.72, 2.66, 2.86, 0, 2.2, GOLD, skip=("-z", "-y"))
     F.b2(mb, 0.72, 1.0, 2.66, 2.86, 0, 2.2, GOLD, skip=("-z", "-y"))
     F.b2(mb, -1.0, 1.0, 2.66, 2.86, 2.2, 2.34, BLUE, skip=("-y",))
 
 
-# ---------------------------------------------------------------- the stand and its crowd
 TIERS = 5
 def tier_front(k):
     return 5.0 - 1.7 * k
@@ -187,36 +172,31 @@ def canopy_z(x):
 
 
 def stand_common(mb):
-    # 12 x 40 x 15: seats rise to -X; front +X (toward the field). Stands on the land, 2 m under the field's floor.
+    # 12 x 40 x 15: seats rise to -X, front +X (toward the field). Stands on the land, 2 m under the field's floor.
     Y = 20.0
-    # The solid dark underneath, so it does not read as a see-through scaffold.
+    # solid dark underneath, so it does not read as see-through scaffold
     F.b2(mb, -3.85, 4.9, -19.75, 19.75, 0, 3.7, WOOD_K, skip=("-z",))
-    # Tiers: a board to sit on, a riser up to the next.
     for k in range(TIERS):
         f, t = tier_front(k), tier_top(k)
         F.b2(mb, f - 1.7, f, -19.8, 19.8, t - 0.25, t, WOOD_L, skip=ENDS)
         if k < TIERS - 1:
             F.b2(mb, f - 1.82, f - 1.62, -19.8, 19.8, t, tier_top(k + 1) - 0.25, WOOD_D, skip=ENDS + ("+z", "-z"))
-    # The back wall and the side cheeks.
     z_top = canopy_z(-3.7) - 0.14
     F.b2(mb, -3.9, -3.5, -19.8, 19.8, 3.0, z_top, WOOD_M, skip=ENDS + ("+z",))
     for s in (-1, 1):
         a, b = (19.8, 20.0) if s > 0 else (-20.0, -19.8)
         F.b2(mb, -4.2, 5.2, a, b, 2.0, 9.4, WOOD_M, top=WOOD_L)
-    # Posts, front and back; a rail; a brace at each pair.
     for i in range(9):
         y = -19.8 + i * (39.6 / 8.0)
         for x in (5.4, -5.4):
             F.b2(mb, x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0, canopy_z(x) - 0.06, WOOD_D, skip=("-z", "+z"))
         F.beam(mb, (5.4, y, 0.2), (0.9, y, 3.6), 0.14, WOOD_M)
     F.b2(mb, 5.3, 5.5, -20.0, 20.0, 4.62, 4.78, WOOD_L)
-    # The hanging cloths along the front.
     for i in range(16):
         y0 = -20.0 + i * 2.5
         c = RED if i % 2 == 0 else GOLD
         pts = [(5.02, y0 + 0.08, 3.7), (5.02, y0 + 2.42, 3.7), (5.02, y0 + 2.42, 2.1), (5.02, y0 + 1.25, 1.5), (5.02, y0 + 0.08, 2.1)]
         mb.face(pts, c, hint=(1, 0, 0))
-    # The canopy: strips of red and white, a thin solid, a scalloped front.
     for i in range(16):
         y0, y1 = -Y + i * 2.5, -Y + (i + 1) * 2.5
         c = RED if i % 2 == 0 else WHITE
@@ -235,7 +215,7 @@ def stand_common(mb):
 
 def stand(mb):
     stand_common(mb)
-    # Plain stand: three short finials along the back reach the top of the box.
+    # three short finials along the back reach the top of the box
     for y in (-13.0, 0.0, 13.0):
         F.b2(mb, -5.45, -5.35, y - 0.05, y + 0.05, canopy_z(-5.4) - 0.3, 14.8, WOOD_D, skip=("-z",))
         F.cyl(mb, -5.4, y, 14.75, 15.0, 0.14, 0.02, 6, GOLD)
@@ -243,7 +223,6 @@ def stand(mb):
 
 def stand_royal(mb):
     stand_common(mb)
-    # The royal box in the middle: a gable of blue and gold over the canopy, gold cloth, two thrones.
     for s in (-1, 1):
         mb.face([(6, s * 6.0, canopy_z(6) + 0.04), (6, 0, 15.0), (-6, 0, 15.0), (-6, s * 6.0, canopy_z(-6) + 0.04)], BLUE, hint=(0, s, 1))
     mb.face([(6, -6, canopy_z(6) + 0.04), (6, 6, canopy_z(6) + 0.04), (6, 0, 15.0)], GOLD, hint=(1, 0, 0))
@@ -261,7 +240,7 @@ SKIN = ("#FADBBD", "#C46A45", "#D9C79E", "#9C4F32")
 
 
 def crowd(mb):
-    # In the stand's own coordinates, then centred by the fit: the code knows the offset (see CROWD_* in the report).
+    # in the stand's own coordinates, then centred by the fit: the code knows the offset (CROWD_* in the report)
     rnd = random.Random(1209)
     ys = [-18.5 + i * (37.0 / 21.0) for i in range(22)]
     for k in range(TIERS):
@@ -276,9 +255,8 @@ def crowd(mb):
             F.b2(mb, mid - 0.17, mid + 0.17, y - 0.17, y + 0.17, t + 0.85, t + 1.2, rnd.choice(SKIN), skip=("-z",))
 
 
-# ---------------------------------------------------------------- flags and strings
 def flag(mb, main, band):
-    # 0.5 x 3 x 1.4: cloth from the hoist (-Y) to a swallow tail (+Y), set in a wave so it reads as moving even still.
+    # 0.5 x 3 x 1.4: hoist at -Y, swallow tail at +Y
     L, H, n, t = 3.0, 0.7, 7, 0.012
     def x_at(y):
         return 0.238 * math.sin((y + L / 2) / L * 2.5 * math.pi)
@@ -308,14 +286,14 @@ def pennant_blue(mb):
 
 
 def pole(mb):
-    # 0.3 x 0.3 x 6: a pole on the palisade, for the pennant and the bunting.
+    # 0.3 x 0.3 x 6
     F.cyl(mb, 0, 0, 0, 0.25, 0.15, 0.1, 8, WOOD_D, bottom=False)
     F.cyl(mb, 0, 0, 0.25, 5.8, 0.07, 0.05, 6, WOOD_L, bottom=False)
     F.cyl(mb, 0, 0, 5.75, 6.0, 0.14, 0.02, 8, GOLD, bottom=False)
 
 
 def bunting(mb):
-    # 0.12 x 20 x 1.6: a sagging cord between two poles, sixteen little flags, both faces.
+    # 0.12 x 20 x 1.6
     cols = (RED, GOLD, BLUE, WHITE, GREEN, "#F28C26")
     def cz(y):
         return 0.55 + 1.05 * (y / 10.0) ** 2
@@ -331,9 +309,8 @@ def bunting(mb):
             mb.face([(s * 0.06, a[0], a[1]), (s * 0.06, b[0], b[1]), (0, tip[0], tip[1])], c, hint=(s, 0, 0.1))
 
 
-# ---------------------------------------------------------------- field props
 def hay(mb):
-    # 2 x 3 x 1.5: three straw bales with twine; low cover.
+    # 2 x 3 x 1.5
     for a, b in ((-1.0, -0.02), (0.02, 1.0)):
         F.b2(mb, a, b, -1.5, 1.5, 0, 0.75, "#DBB85C" if a < 0 else "#B8A56A", top="#E6C35A", skip=("-z",))
     F.b2(mb, -0.6, 0.6, -1.25, 1.0, 0.76, 1.5, "#B8A56A", top="#DBB85C", skip=("-z",))
@@ -343,7 +320,7 @@ def hay(mb):
 
 
 def lances(mb):
-    # 1.2 x 3 x 5: a rack of striped lances on end.
+    # 1.2 x 3 x 5
     F.b2(mb, -0.6, 0.6, -1.5, 1.5, 0, 0.3, WOOD_D, skip=("-z",))
     for y in (-1.35, 1.35):
         F.b2(mb, -0.09, 0.09, y - 0.09, y + 0.09, 0.3, 3.3, WOOD_M, skip=("-z",))
@@ -362,7 +339,7 @@ def lances(mb):
 
 
 def quintain_post(mb):
-    # 1.6 x 1.6 x 3.6: a practice target's stone foot and post; its arm turns on top (KingJoustQuintainArm).
+    # 1.6 x 1.6 x 3.6: its arm turns on top (KingJoustQuintainArm)
     F.cyl(mb, 0, 0, 0, 0.55, 0.8, 0.62, 8, STONE_D, top=STONE, bottom=False)
     F.cyl(mb, 0, 0, 0.5, 3.45, 0.2, 0.16, 8, WOOD_M, bottom=False)
     F.cyl(mb, 0, 0, 1.6, 1.85, 0.215, 0.205, 8, RED, bottom=False, top=RED)
@@ -370,30 +347,26 @@ def quintain_post(mb):
 
 
 def quintain_arm(mb):
-    # 0.5 x 6 x 1.4: symmetrical about its pivot: a target shield hung at one end, a sandbag at the other.
+    # 0.5 x 6 x 1.4: symmetrical about its pivot
     F.b2(mb, -0.1, 0.1, -3.0, 3.0, 0.62, 0.8, WOOD_L)
     F.b2(mb, -0.12, 0.12, -0.3, 0.3, 0.58, 1.4, METAL)
-    # Shield at +Y.
     y = 2.72
     for s in (-1, 1):
         pts = [(s * 0.06, y - 0.28, 0.62), (s * 0.06, y + 0.28, 0.62), (s * 0.06, y + 0.28, 0.28), (s * 0.06, y, 0.0), (s * 0.06, y - 0.28, 0.28)]
         mb.face(pts, RED if s > 0 else GOLD, hint=(s, 0, 0))
-    # Sandbag at -Y, on a short rope.
     F.cyl(mb, 0, -2.72, 0.36, 0.62, 0.02, 0.02, 4, WOOD_K, bottom=False, top=WOOD_K)
     F.revolve(mb, [(0.02, 0.0), (0.2, 0.08), (0.25, 0.22), (0.14, 0.38)], 8, ["#8A8458", "#8A8458", "#8A8458"], cx=0.0, cy=-2.72)
-    # Cross-bar: fills the box's width, so the arm does not read as a plank.
+    # cross-bar fills the box's width, so the arm does not read as a plank
     F.b2(mb, -0.25, 0.25, 2.62, 2.8, 0.66, 0.76, WOOD_D)
     F.b2(mb, -0.25, 0.25, -2.8, -2.62, 0.66, 0.76, WOOD_D)
 
 
-# ---------------------------------------------------------------- the floor
 FX, FY = 62.0, 87.0
 GRASS_Z, DIRT_Z, TOP_Z = 0.955, 0.98, 1.0
 
 
 def floor(mb):
-    # 124 x 174 x 1: mown meadow in stripes, the raked lists either side of the tilt, the road to each gate, gravel in each
-    # castle's yard, chalk round the lists, a churned patch at each gap of the tilt. Top of the box = chalk rung = code's y 0.
+    # 124 x 174 x 1. Top of the box = chalk rung = code's y 0.
     F.b2(mb, -FX, FX, -FY, FY, 0, GRASS_Z, "#403326", skip=("+z",))
     cols = ("#579940", "#4C7A38")
     n = 22
@@ -401,18 +374,16 @@ def floor(mb):
         y0, y1 = -FY + i * (2 * FY / n), -FY + (i + 1) * (2 * FY / n)
         mb.face([(-FX, y0, GRASS_Z), (FX, y0, GRASS_Z), (FX, y1, GRASS_Z), (-FX, y1, GRASS_Z)], cols[i % 2], hint=(0, 0, 1))
     D = "#B08A5A"
-    # The lists: one box, the two gate roads and the two yards joined to it with no inner faces at the joins.
+    # the lists are one box, the gate roads and yards joined to it with no inner faces at the joins
     F.b2(mb, -18, 18, -46, 46, GRASS_Z, DIRT_Z, D, skip=("-z", "+y", "-y"))
     for s in (-1, 1):
         a, b = (46, 62) if s > 0 else (-62, -46)
-        # The road: its sides show, its ends meet the lists and the yard. Where it meets the lists the lists' end shows.
         F.b2(mb, -7, 7, a, b, GRASS_Z, DIRT_Z, "#A8845A", skip=("-z", "+y", "-y"))
         for xa, xb in ((-18, -7), (7, 18)):
             yy = s * 46.0
             mb.face([(xa, yy, GRASS_Z), (xb, yy, GRASS_Z), (xb, yy, DIRT_Z), (xa, yy, DIRT_Z)], D, hint=(0, s, 0))
         c, d = (62, 85) if s > 0 else (-85, -62)
         F.b2(mb, -19.25, 19.25, c, d, GRASS_Z, DIRT_Z, "#8C806B", skip=("-z",))
-    # Chalk, on the top rung.
     C = "#EDEDEB"
     t = 0.14
     for x in (-17.5, 17.5):
@@ -420,19 +391,16 @@ def floor(mb):
     for y in (-45.5, 45.5):
         for xa, xb in ((-17.5 - t, -7.5), (7.5, 17.5 + t)):
             F.b2(mb, xa, xb, y - t, y + t, DIRT_Z, TOP_Z, C, skip=("-z",))
-    # Churned earth at the three gaps of the tilt, and scattered patches in the lanes.
     W = "#8A6E48"
     for y, r in ((-26.0, 8.5), (0.0, 8.5), (26.0, 8.5)):
         F.pprism(mb, F.octagon(0, y, r, n=10, rot=0.3), DIRT_Z, TOP_Z, W, bottom=False)
     rnd = random.Random(44)
     for x, y, r in ((12.5, 12.0, 1.6), (-11.0, -12.5, 1.9), (9.0, -38.5, 1.5), (-12.5, 39.0, 1.7), (-13.5, 11.0, 1.2), (13.0, -14.5, 1.4)):
         F.pprism(mb, F.octagon(x, y, r, n=7, rot=rnd.random()), DIRT_Z, TOP_Z, "#66543D", bottom=False)
-    # Clover patches on the meadow out toward the walls: darker grass on the dirt rung (nothing else there).
     for x, y, r in ((42, 8, 3.0), (-44, -10, 3.4), (28, -52, 2.8), (-30, 52, 3.1), (50, -38, 3.6), (-52, 34, 2.8), (40, 70, 3.4), (-44, -72, 3.0)):
         F.pprism(mb, F.octagon(x, y, r, n=8, rot=0.2), GRASS_Z, DIRT_Z, "#6FA84A", bottom=False)
 
 
-# ---------------------------------------------------------------- the land round it, far clouds
 LAND_R = 700.0
 FLAT_R = 130.0
 LAND_FIELDS = ("#6FA84A", "#579940", "#8FC35A", "#4C7A38", "#5B9040", "#DBB85C", "#C8D88A", "#6EAD4D")
@@ -453,8 +421,7 @@ def land_pt(r, a):
 
 
 def land(mb):
-    # 1400 wide: a flat green at the lists (the stands stand on it), fields rising to wooded hills, a far village, a windmill,
-    # a castle on a hill. Open below; no colliders in the game.
+    # 1400 wide, open below, no colliders in the game
     n = 48
     rings = [FLAT_R, 165, 210, 265, 335, 420, 510, 600, LAND_R]
     rnd = random.Random(1187)
@@ -466,7 +433,6 @@ def land(mb):
             pts = [land_pt(rings[k], a0), land_pt(rings[k], a1), land_pt(rings[k + 1], a1), land_pt(rings[k + 1], a0)]
             col = rnd.choice(LAND_FIELDS if k < 5 else LAND_FAR)
             mb.face(pts, col, hint=(0, 0, 1))
-    # Woods.
     placed = 0
     while placed < 95:
         r = rnd.uniform(190, 660)
@@ -481,7 +447,6 @@ def land(mb):
         F.cyl(mb, x, y, z + h * 0.2, z + h * 0.68, w, w * 0.5, 5, col, rot=a, bottom=True)
         F.cyl(mb, x, y, z + h * 0.6, z + h, w * 0.74, 0.02, 5, F.shade(col, 1.0), rot=a + 0.4, bottom=False)
         placed += 1
-    # The village, on the far +X side.
     for i in range(16):
         r = 300 + rnd.uniform(-34, 34)
         a = rnd.uniform(-0.55, 0.15)
@@ -493,11 +458,9 @@ def land(mb):
         mb.face([(x + w / 2 + 0.5, y - d / 2 - 0.5, z + h), (x, y - d / 2 - 0.5, z + h + w * 0.55), (x, y + d / 2 + 0.5, z + h + w * 0.55), (x + w / 2 + 0.5, y + d / 2 + 0.5, z + h)], rc, hint=(1, 0, 1))
         mb.face([(x - w / 2, y - d / 2, z + h), (x + w / 2, y - d / 2, z + h), (x, y - d / 2, z + h + w * 0.5)], "#D9C79E", hint=(0, -1, 0))
         mb.face([(x - w / 2, y + d / 2, z + h), (x + w / 2, y + d / 2, z + h), (x, y + d / 2, z + h + w * 0.5)], "#D9C79E", hint=(0, 1, 0))
-    # The church tower in the village.
     x, y, z = land_pt(305, -0.2)
     F.b2(mb, x - 4, x + 4, y - 4, y + 4, z - 2.0, z + 26, "#BDB5A2", skip=("-z", "+z"))
     F.cyl(mb, x, y, z + 25.9, z + 40, 5.6, 0.1, 4, "#30475C", rot=math.pi / 4, bottom=False)
-    # A windmill on the -X side.
     x, y, z = land_pt(350, 3.5)
     F.cyl(mb, x, y, z - 1.0, z + 22, 7.0, 4.2, 8, "#F0E6D0", bottom=False)
     F.cyl(mb, x, y, z + 21.9, z + 28, 4.6, 0.3, 8, "#6E4330", bottom=False)
@@ -506,7 +469,6 @@ def land(mb):
         p0 = (x + 5.0, y + 1.0 * math.cos(a), z + 22 + 1.0 * math.sin(a))
         p1 = (x + 5.0, y + 18 * math.cos(a), z + 22 + 18 * math.sin(a))
         F.beam(mb, p0, p1, 1.8, "#D9C79E", h=0.3)
-    # The castle on a hill on the far -Y side: the lord's seat, far and blue in the haze.
     x, y, z = land_pt(560, 4.5)
     F.cyl(mb, x, y, z - 2.0, z + 18, 62, 40, 10, "#4C7A38", bottom=False)
     z += 18
@@ -519,7 +481,7 @@ def land(mb):
 
 
 def cloud(mb):
-    # 60 x 90 x 18, flat-bottomed puffs; far away, drifting round the lists.
+    # 60 x 90 x 18
     prof = [(0.0, 0.0), (0.62, 0.05), (1.0, 0.32), (0.86, 0.72), (0.42, 1.0), (0.02, 1.06)]
     col = "#F4ECD8"
     for cx, cy, r, h in ((0, 0, 30, 18), (-14, 28, 20, 13), (12, -28, 22, 14), (8, 34, 13, 9), (-8, -36, 14, 9)):
@@ -527,7 +489,6 @@ def cloud(mb):
         F.revolve(mb, pr, 9, [col] * (len(pr) - 1), cx=cx, cy=cy)
 
 
-# ---------------------------------------------------------------- the parts
 PARTS = [
     ("KingJoustTilt", tilt, (0.9, 10.0, 1.6)),
     ("KingJoustTiltPost", tilt_post, (1.4, 1.4, 4.4)),

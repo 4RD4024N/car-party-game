@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>
-    /// Turns the spline into cross-sections: at equal distances on straights, closer together in bends, each with its frame
-    /// (tangent, right, up), width, bank, curvature and grade.
-    /// </summary>
+    /// <summary>Turns the spline into cross-sections, evenly spaced on straights and closer in bends.</summary>
     public static class TrackSampler
     {
         public static TrackSample[] Sample(TrackSpline spline, TrackSamplingSettings settings) =>
@@ -40,11 +37,7 @@ namespace CarParty.TrackGen
             return samples;
         }
 
-        /// <summary>
-        /// Walks the line: from each sample the next is <c>spacing</c> ahead, halved while the road turns more than
-        /// <c>maxAngleStep</c> between them. A closed line stops short of the end (the first sample closes it); an open one
-        /// ends exactly at it.
-        /// </summary>
+        /// <summary>Steps <c>spacing</c> ahead, halving while the turn exceeds <c>maxAngleStep</c>; a closed line stops short of the seam.</summary>
         static List<float> PickDistances(TrackSpline spline, ArcLengthTable table, TrackSamplingSettings settings)
         {
             float length = table.TotalLength;
@@ -72,7 +65,7 @@ namespace CarParty.TrackGen
 
                 if (spline.Closed)
                 {
-                    // Leave a gap of at least a quarter step before the seam, so the last section is not a sliver.
+                    // at least a quarter step before the seam, so the last section isn't a sliver
                     if (d + step > length - step * 0.25f) break;
                 }
                 else if (d + step >= length - minSpacing * 0.5f)
@@ -92,7 +85,7 @@ namespace CarParty.TrackGen
             return SafeNormalize(derivative, Vector3.forward);
         }
 
-        /// <summary>Right is horizontal: world up × tangent. Where the road runs vertically, keep the previous right.</summary>
+        /// <summary>Right is world up × tangent; on vertical road keeps the previous right.</summary>
         static void BuildLevelFrames(TrackSample[] samples)
         {
             Vector3 lastRight = Vector3.right;
@@ -107,11 +100,7 @@ namespace CarParty.TrackGen
             }
         }
 
-        /// <summary>
-        /// Double reflection (Wang, Jüttler, Zheng and Liu 2008): reflect the frame across the plane bisecting the chord to the
-        /// next sample, then across the plane that brings the reflected tangent onto the next tangent. Two reflections make a
-        /// rotation, and the result has far less drift than projecting the previous right onto the next normal plane.
-        /// </summary>
+        /// <summary>Double reflection (Wang, Jüttler, Zheng and Liu 2008); drifts far less than projecting the previous right.</summary>
         static void BuildRotationMinimizingFrames(TrackSample[] samples, bool closed)
         {
             if (samples.Length == 0) return;
@@ -126,8 +115,7 @@ namespace CarParty.TrackGen
 
             if (closed && samples.Length > 2)
             {
-                // Carry the last frame on to the first sample: the angle it is off from where the lap started is the twist
-                // the loop picked up. Unwind it evenly over the lap so the road meets itself at the seam.
+                // carry the last frame to the first sample; the leftover angle is twist, unwound evenly over the lap
                 var last = samples[^1];
                 Vector3 back = Transport(last.position, last.tangent, last.right, samples[0].position, t0);
                 float twist = Vector3.SignedAngle(back, samples[0].right, t0);
@@ -160,7 +148,6 @@ namespace CarParty.TrackGen
             return c2 < 1e-10f ? rL : rL - 2f / c2 * Vector3.Dot(v2, rL) * v2;
         }
 
-        /// <summary>Rolls right and up about the tangent. Positive bank lowers the right edge.</summary>
         static void ApplyBank(TrackSample[] samples)
         {
             for (int i = 0; i < samples.Length; i++)
@@ -172,10 +159,7 @@ namespace CarParty.TrackGen
             }
         }
 
-        /// <summary>
-        /// Curvature from the turn of the horizontal tangent between the neighbours, over the distance between them (a central
-        /// difference). It is horizontal on purpose: crests and dips are not bends for the driver.
-        /// </summary>
+        /// <summary>Central-difference curvature of the horizontal tangent; horizontal on purpose, crests and dips aren't bends.</summary>
         static void ComputeCurvatureAndGrade(TrackSample[] samples, bool closed, float length)
         {
             int n = samples.Length;
@@ -199,7 +183,7 @@ namespace CarParty.TrackGen
                 var sa = samples[(a + n) % n];
                 var sb = samples[b % n];
                 float ds = sb.distance - sa.distance;
-                if (ds <= 0f) ds += length; // across the seam
+                if (ds <= 0f) ds += length; // seam
                 Vector3 ta = Vector3.ProjectOnPlane(sa.tangent, Vector3.up);
                 Vector3 tb = Vector3.ProjectOnPlane(sb.tangent, Vector3.up);
                 samples[i].curvature = ds > 1e-5f && ta.sqrMagnitude > 1e-8f && tb.sqrMagnitude > 1e-8f

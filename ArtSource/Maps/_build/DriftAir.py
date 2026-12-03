@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# DRIFT KRALI "Terk Edilmis Havalimani" (docs/MapPlan.md 3.6 #4): an abandoned airfield at sunset.
+# DriftAir: abandoned airfield at sunset (docs/MapPlan.md 3.6 #4)
 # Parts for the scene built by Assets/_Game/Scripts/Editor/PrototypeBuilder.DriftAir.cs round DriftAirCourse.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/DriftAir.py
 # Out: Assets/_Game/Art/Arenas/DriftAir*.fbx, ArtSource/Maps/DriftAir.blend, ArtSource/Maps/_build/DriftAir_report.json
@@ -17,7 +17,6 @@ import build_bomb_factory as F  # noqa: E402
 A = F.A
 b2, cyl, pprism, beam = F.b2, F.cyl, F.pprism, F.beam
 
-# ---- palette cells
 CONC_A, CONC_B, CONC_C, CONC_D = "8e8d86", "7a7c74", "6b6e66", "9a9a94"
 SEAM, CRACK, OIL = "45423d", "232428", "2b2b30"
 PATCH_A, PATCH_B = "3d3d45", "55555e"
@@ -51,8 +50,6 @@ def disc(mb, cx, cy, z, r, n, col, up=True, rot=0.0):
     mb.face([(cx + r * math.cos(rot + 2 * math.pi * i / n), cy + r * math.sin(rot + 2 * math.pi * i / n), z) for i in range(n)],
             col, hint=(0, 0, 1 if up else -1))
 
-
-# ================= The runway's tiles =================
 TILE = 40.0
 TOP = 0.15     # the slabs' top; seams 3 cm lower, cracks and paint 8 mm over the slabs
 
@@ -114,7 +111,6 @@ def runway(mb):
     slabs(mb, rnd)
     for k in range(9):
         crack(mb, rnd, rnd.uniform(-17, 17), rnd.uniform(-17, 17), rnd.uniform(5, 16), rnd.uniform(0, 6.28), k)
-    # A faded side stripe, broken up.
     for k in range(6):
         y0 = -19 + k * 6.6
         mb.face([(-18.6, y0, TOP + 0.006), (-17.8, y0, TOP + 0.006), (-17.8, y0 + 4.6, TOP + 0.006), (-18.6, y0 + 4.6, TOP + 0.006)], PAINT_W, hint=(0, 0, 1))
@@ -177,8 +173,6 @@ def runway_end(mb, digits=("2", "7")):
     for k in range(5):
         tuft(mb, rnd, rnd.uniform(-17, 17), rnd.uniform(-5, 0), TOP, 0.4, 4)
 
-
-# ================= The hangar =================
 HW, HL, HE, HT = 25.0, 30.0, 9.0, 16.0   # half width, half length, eaves, ridge
 WIN = 24.6   # the inside face of the walls
 
@@ -191,12 +185,10 @@ def roof_z(x):
 
 def hangar(mb):
     rnd = random.Random(73)
-    # The floor: a slab, its top 15 cm up.
     b2(mb, -HW, HW, -HL, HL, 0.0, 0.15, CONC_C, top=CONC_B, skip=("-z",))
     wall_cols = (SHEET_A, SHEET_B, SHEET_B, RUST_A, RUST_B, RUST_C)
     step = 2.5
     n = int(2 * HL / step)
-    # The walls: sheets standing in two courses, inside and outside face apart, some gone in the upper course.
     for side in (-1, 1):
         for k in range(n):
             y0, y1 = -HL + k * step, -HL + (k + 1) * step
@@ -207,7 +199,6 @@ def hangar(mb):
                 xo, xi = side * 24.8, side * WIN
                 mb.face([(xo, y0, z0), (xo, y1, z0), (xo, y1, z1), (xo, y0, z1)], col, hint=(side, 0, 0))
                 mb.face([(xi, y0, z0), (xi, y1, z0), (xi, y1, z1), (xi, y0, z1)], SHEET_D, hint=(-side, 0, 0))
-    # The roof: an arch of sheets, a few holes the sunset comes through.
     seg = 12
     xs = [-HW + 2 * HW * i / seg for i in range(seg + 1)]
     for k in range(n):
@@ -221,7 +212,6 @@ def hangar(mb):
             cx = (x0 + x1) / 2
             mb.face([(x0, y0, z0 + 0.0), (x1, y0, z1 + 0.0), (x1, y1, z1 + 0.0), (x0, y1, z0 + 0.0)], col, hint=(cx * 0.1, 0, 1))
             mb.face([(x0, y0, z0 - 0.18), (x1, y0, z1 - 0.18), (x1, y1, z1 - 0.18), (x0, y1, z0 - 0.18)], SHEET_D, hint=(-cx * 0.1, 0, -1))
-    # The frames: an outside post each side, an arched rib under the roof, a tie and a brace across up high.
     for k in range(7):
         y = -HL + 0.25 + k * (2 * HL - 0.5) / 6
         for side in (-1, 1):
@@ -238,7 +228,6 @@ def hangar(mb):
             top = roof_z(x) - 0.45
             if top > 9.8:
                 beam(mb, (x + 0.03, y, 9.74), (x + 0.03, y, top), 0.14, STEEL, 0.14)
-    # The gable over each door, sheets down to 11 m; the door's lintel; the number faded on it.
     for sidey in (-1, 1):
         y = sidey * (HL - 0.01)
         for i in range(seg):
@@ -251,24 +240,19 @@ def hangar(mb):
             mb.face([(x0, y - sidey * 0.1, 11.0), (x1, y - sidey * 0.1, 11.0), (x1, y - sidey * 0.1, max(z1 - 0.2, 11.0)), (x0, y - sidey * 0.1, max(z0 - 0.2, 11.0))],
                     SHEET_D, hint=(0, -sidey, 0))
         b2(mb, -24.6, 24.6, sidey * HL - 0.5 if sidey > 0 else -HL, HL if sidey > 0 else -HL + 0.5, 10.4, 11.0, RUST_D)
-        # A huge faded "3".
         yy = sidey * (HL + 0.0) + sidey * 0.015
         for (x0, x1, z0, z1) in ((-1.6, 1.6, 14.5, 15.0), (-1.6, 1.6, 13.0, 13.45), (-1.6, 1.6, 11.5, 12.0), (1.1, 1.6, 12.0, 13.0), (1.1, 1.6, 13.45, 14.5)):
             mb.face([(x0, yy, z0), (x1, yy, z0), (x1, yy, z1), (x0, yy, z1)], PAINT_W, hint=(0, sidey, 0))
 
-
-# ================= The control tower =================
 def tower(mb):
     rnd = random.Random(19)
-    b2(mb, -5, 5, -5, 5, 0.0, 0.25, CONC_C, top=CONC_B, skip=("-z",))         # the pad
+    b2(mb, -5, 5, -5, 5, 0.0, 0.25, CONC_C, top=CONC_B, skip=("-z",))
     b2(mb, -4.4, 4.4, -4.4, 4.4, 0.25, 4.2, TOWER_B, top=TOWER_C, skip=("-z",))
-    # The base's door and ribbon windows: faces on the walls' planes pushed out 2 cm.
     for s in (-1, 1):
         y = s * 4.42
         mb.face([(-1.0, y, 0.25), (1.0, y, 0.25), (1.0, y, 2.6), (-1.0, y, 2.6)], RUST_C, hint=(0, s, 0))
         x = s * 4.42
         mb.face([(x, -3.2, 2.0), (x, 3.2, 2.0), (x, 3.2, 3.2), (x, -3.2, 3.2)], GLASS_D, hint=(s, 0, 0))
-    # The shaft, stained in bands.
     z = 4.2
     for i, z1 in enumerate((7.0, 10.0, 13.0, 16.4)):
         for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -279,7 +263,6 @@ def tower(mb):
             else:
                 y = sy * 2.9
                 mb.face([(-2.9, y, z), (2.9, y, z), (2.9, y, z1), (-2.9, y, z1)], col, hint=(0, sy, 0))
-        # A slit window on each face.
         wz0, wz1 = z + 0.8, z1 - 0.8
         for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             if sx:
@@ -289,7 +272,6 @@ def tower(mb):
                 y = sy * 2.92
                 mb.face([(-0.6, y, wz0), (0.6, y, wz0), (0.6, y, wz1), (-0.6, y, wz1)], GLASS, hint=(0, sy, 0))
         z = z1
-    # The gallery round the cab: a deck, its rail on posts.
     cyl(mb, 0, 0, 16.4, 16.8, 4.0, 5.41, 8, TOWER_C, top=TOWER_B, rot=math.radians(22.5), bottom=True)
     ring = [(5.2 * math.cos(math.radians(22.5 + 45 * i)), 5.2 * math.sin(math.radians(22.5 + 45 * i))) for i in range(8)]
     for i in range(8):
@@ -297,7 +279,6 @@ def tower(mb):
         beam(mb, (a[0], a[1], 16.74), (a[0], a[1], 18.0), 0.08, RUST_B)
         zr = 17.96 + 0.012 * (i % 2)   # each rail at its own height: their corners cross
         beam(mb, (a[0], a[1], zr), (b[0], b[1], zr), 0.07, RUST_B)
-    # The cab: leaning glass, some of it dark where a pane has gone.
     n = 8
     for i in range(n):
         a0, a1 = math.radians(22.5 + 45 * i), math.radians(22.5 + 45 * (i + 1))
@@ -306,7 +287,6 @@ def tower(mb):
         mb.face([(r0 * math.cos(a0), r0 * math.sin(a0), 16.8), (r0 * math.cos(a1), r0 * math.sin(a1), 16.8),
                  (r1 * math.cos(a1), r1 * math.sin(a1), 20.6), (r1 * math.cos(a0), r1 * math.sin(a0), 20.6)], col, away=(0, 0, 18.5))
         beam(mb, (r0 * math.cos(a0) * 1.01, r0 * math.sin(a0) * 1.01, 16.74), (r1 * math.cos(a0) * 1.01, r1 * math.sin(a0) * 1.01, 20.6), 0.14, STEEL_D)
-    # The roof, a kerb and its mast.
     cyl(mb, 0, 0, 20.6, 21.4, 4.9, 5.2, 8, TOWER_A, top=RUST_D, rot=math.radians(22.5), bottom=True)
     cyl(mb, 0, 0, 21.4, 21.9, 0.9, 0.7, 8, STEEL, top=STEEL_D, bottom=False)
     beam(mb, (2.8, 2.8, 21.34), (2.8, 2.8, 24.0), 0.12, STEEL_L)
@@ -318,7 +298,6 @@ def radar(mb):
     """The radar's scanner: a curved dish on a pedestal stub; turned by the builder."""
     fr(mb, 0, 0, 0.0, 0.5, 0.35, 0.28, 8, STEEL)
     disc(mb, 0, 0, 0.5, 0.28, 8, STEEL_D)
-    # The dish: a bent grille facing +Y, two sheets apart.
     xs = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5]
     for i in range(5):
         x0, x1 = xs[i], xs[i + 1]
@@ -331,10 +310,7 @@ def radar(mb):
     beam(mb, (0, -0.15, 0.9), (0, 1.45, 0.9), 0.08, STEEL_L)
     b2(mb, -0.14, 0.14, 1.45, 1.5, 0.76, 1.04, STEEL_D)
 
-
-# ================= The airliner, a wreck =================
 def fuselage_z(y):
-    # The nose gear gone, the nose on its belly; the tail a little up.
     return 2.75 + (y + 20) * 0.022
 
 
@@ -350,7 +326,7 @@ def plane(mb):
     def ring(y, r):
         cz = fuselage_z(y)
         if y > 8.0:
-            cz += (y - 8.0) * 0.1   # the tail sweeps up
+            cz += (y - 8.0) * 0.1
         return [(r * math.cos(2 * math.pi * k / 12), y, cz + r * math.sin(2 * math.pi * k / 12)) for k in range(12)]
     rings = [ring(*s) for s in stations]
     for i in range(len(rings) - 1):
@@ -366,15 +342,14 @@ def plane(mb):
             if s < -0.5:
                 col = AIR_G
             elif -0.5 <= s < -0.1:
-                col = AIR_B                 # the cheatline
+                col = AIR_B
             if 0.1 < s < 0.6 and -13 < ymid < 11:
                 col = GLASS_D if win else AIR_W
             if -17.5 < ymid < -15.5 and 0.1 < s < 0.8:
-                col = GLASS                 # the cockpit's windows
+                col = GLASS
             if rnd.random() < 0.13 and not col.startswith("3"):
                 col = rnd.choice((RUST_A, RUST_B, AIR_G, CONC_B))
             mb.face([a[k], a[j], b[j], b[k]], col, away=mid)
-    # The nose's and tail's points.
     for rg, tip in ((rings[0], (0, -20.0, fuselage_z(-20.0))), (rings[-1], (0, 20.0, fuselage_z(20.0) + 1.2))):
         for k in range(12):
             mb.face([rg[k], rg[(k + 1) % 12], tip], AIR_G, away=(0, 0, 3))
@@ -392,18 +367,15 @@ def plane(mb):
             mb.face([top[i], top[j], bot[j], bot[i]], RUST_B if i == 3 else AIR_G, away=c)
 
     z_w = fuselage_z(0) - 1.2
-    # The right wing whole, to its tip; the left broken off at 12 m, its outer part fallen where it broke.
     wing(1, 18.0, -3.5, 4.5, 6.0, 8.2, z_w, z_w + 1.3)
     def yle(x):
         return -3.5 + (6.0 + 3.5) * (x - 1.6) / (18.0 - 1.6)
     def yte(x):
         return 4.5 + (8.2 - 4.5) * (x - 1.6) / (18.0 - 1.6)
     wing(-1, 12.0, -3.5, 4.5, yle(12.0), yte(12.0), z_w, z_w + 0.82)
-    # The fallen part, tilted to the ground.
     fp = [(-12.6, yle(12.3) + 2.2, 0.55), (-12.6, yte(12.3) + 2.2, 0.2), (-18.0, yte(17.8) + 2.8, 0.1), (-18.0, yle(17.8) + 2.8, 0.7)]
     mb.face(fp, AIR_L, hint=(0, 0, 1))
     mb.face([(p[0], p[1], p[2] - 0.12) for p in fp], AIR_G, hint=(0, 0, -1))
-    # The right engine on its pylon; the left's bare pylon and the engine lying on the ground ahead of it.
     def nacelle(cx, cy, cz):
         F.cylY(mb, cx, cz, cy - 2.2, cy - 1.6, 0.92, 10, AIR_G, cap=STEEL_D)
         F.cylY(mb, cx, cz, cy - 1.59, cy + 1.2, 0.98, 10, AIR_L, cap=STEEL_D)
@@ -412,12 +384,10 @@ def plane(mb):
     beam(mb, (6.5, -1.6, z_w - 0.1), (6.5, 0.2, z_w + 0.12), 0.26, AIR_G)
     beam(mb, (-6.5, 0.0, z_w + 0.02), (-6.5, -1.4, z_w - 0.7), 0.26, RUST_B)
     nacelle(-9.5, -9.5, 0.98)
-    # The main gear, the tyres burst.
     for s in (-1, 1):
         beam(mb, (s * 3.2, 2.0, z_w + 0.05), (s * 3.2, 2.0, 0.7), 0.28, STEEL)
         F.cylY(mb, s * 3.2 - 0.0, 0.62, 1.4, 1.75, 0.62, 8, RUBBER, cap=STEEL_D)
         F.cylY(mb, s * 3.2 - 0.0, 0.62, 2.25, 2.6, 0.62, 8, RUBBER, cap=STEEL_D)
-    # The tail: a fin to 12 m and two stabilisers, the fin's flash in faded red.
     zf0 = fuselage_z(14) + 0.6 + 1.2
     fin = [(0, 12.5, zf0), (0, 19.2, zf0 + 1.1), (0, 19.6, 12.0), (0, 16.9, 12.0)]
     for s in (-1, 1):
@@ -460,13 +430,11 @@ def fuel_truck(mb):
     for y in (-3.4, 1.4, 3.3):
         for x in (-1.25, 1.25):
             b2(mb, x - 0.32 if x > 0 else x - 0.03, x + 0.03 if x > 0 else x + 0.32, y - 0.5, y + 0.5, 0.0, 0.9, RUBBER)
-    # The cab at -Y.
     b2(mb, -1.25, 1.25, -4.5, -2.1, 1.06, 2.2, TRUCK_R, top=RUST_C)
     b2(mb, -1.15, 1.15, -4.2, -2.3, 2.2, 3.1, TRUCK_R, top=RUST_B, skip=("-z",))
     mb.face([(-1.0, -4.22, 2.3), (1.0, -4.22, 2.3), (1.0, -4.22, 3.0), (-1.0, -4.22, 3.0)], GLASS_D, hint=(0, -1, 0))
     for s in (-1, 1):
         mb.face([(s * 1.17, -3.9, 2.3), (s * 1.17, -2.6, 2.3), (s * 1.17, -2.6, 3.0), (s * 1.17, -3.9, 3.0)], GLASS, hint=(s, 0, 0))
-    # The tank: a long lying drum in bands of faded white and rust.
     for i, (y0, y1, col) in enumerate(((-1.9, -0.7, TANK), (-0.7, 0.3, RUST_A), (0.3, 1.6, TANK), (1.6, 2.6, RUST_B), (2.6, 4.3, TANK))):
         cols = 10
         for k in range(cols):
@@ -549,12 +517,9 @@ def sock(mb):
             p = [(r0 * math.cos(a0), ys[i], z0 + r0 * math.sin(a0)), (r0 * math.cos(a1), ys[i], z0 + r0 * math.sin(a1)),
                  (r1 * math.cos(a1), ys[i + 1], z1 + r1 * math.sin(a1)), (r1 * math.cos(a0), ys[i + 1], z1 + r1 * math.sin(a0))]
             mb.face(p, cols[i], away=(0, (ys[i] + ys[i + 1]) / 2, (z0 + z1) / 2))
-    # The inside, seen down its mouth.
     mb.face([(0.55 * math.cos(2 * math.pi * k / 8), -2.0, 0.55 * math.sin(2 * math.pi * k / 8)) for k in range(8)], RUST_D, hint=(0, -1, 0))
     mb.face([(0.2 * math.cos(2 * math.pi * k / 8), 2.0, -0.35 + 0.2 * math.sin(2 * math.pi * k / 8)) for k in range(8)], RUST_D, hint=(0, 1, 0))
 
-
-# ================= The land: flat dead grass inside the fence, low hills round it =================
 LS = 1900.0
 LN = 58
 
@@ -597,8 +562,6 @@ def land(mb):
                     col = LAND_C if n < 0.28 else LAND_A if n < 0.52 else LAND_B if n < 0.76 else LAND_D if n < 0.9 else LAND_E
                 mb.face(tri, col, hint=(0, 0, 1))
 
-
-# (key, function, dims, triangle limit)
 PARTS = [
     ("DriftAirRunway", runway, (40, 40, None), 2600),
     ("DriftAirRunwayB", runway_b, (40, 40, None), 2800),

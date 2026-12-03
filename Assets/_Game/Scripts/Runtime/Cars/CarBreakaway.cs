@@ -4,26 +4,13 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Parts that come loose in crashes: a hard hit (Smash) near a bumper, a mirror, a spoiler, a door handle or any other
-    /// separate piece of the body leaves it hanging - swinging on the end that is still attached as the car moves - and
-    /// the next hard hit there, or a wreck-hard one at once, tears it off to tumble away and lie on the road for a while.
-    /// <para>
-    /// The pieces are found on the model itself, whatever model it is: the body's meshes split into their connected
-    /// shells (vertices welded by position), keeping those of a bumper's to a handle's size, not glass or lamps. A piece
-    /// comes off by taking its triangles out of the body's mesh (the dented copy CarDamage keeps, so dents go on working)
-    /// and giving them to a mesh of its own. Put back when the car is repaired or its body changes.
-    /// </para>
-    /// Only the look, from the hits every machine hears (CarDamage.HitTaken): every machine picks the same pieces (the
-    /// nearest to the hit, in the car's own space); the fallen ones tumble on each machine by itself.
-    /// </summary>
+    /// <summary>Parts that come loose in crashes: a hard hit leaves a nearby body piece hanging, the next one tears it off. Visual only, driven by CarDamage.HitTaken so every machine picks the same pieces.</summary>
     [DisallowMultipleComponent]
     public class CarBreakaway : MonoBehaviour
     {
-        // A piece's size (its largest side, m) and triangles to come off; how near a hit it must be (m, plus per m/s).
+        // piece size (largest side, m) and triangle limits; hit reach (m, plus per m/s)
         const float MinSize = 0.07f, MaxSize = 1.35f, Reach = 0.25f, ReachPerSpeed = 0.03f;
         const int MinTriangles = 4, MaxTriangles = 4000, MaxPiecesPerMesh = 80;
-        // How many pieces one car may lose (loose or off) before it is repaired.
         const int Budget = 8;
         static readonly string[] SkipMeshes = { "interior", "under", "glass", "cabin" };
         static readonly string[] SkipMaterials = { "glass", "window", "windshield", "windscreen", "lens", "lamp", "light" };
@@ -31,8 +18,8 @@ namespace CarParty.Cars
         class Piece
         {
             public int[] triangles; // packed: submesh << 22 | triangle index in that submesh
-            public Bounds bounds;   // in the mesh's space
-            public int[] vertices;  // the vertices it uses
+            public Bounds bounds;
+            public int[] vertices;
         }
 
         class Shells
@@ -45,13 +32,13 @@ namespace CarParty.Cars
             public MeshFilter filter;
             public Mesh mesh;
             public Shells shells;
-            public int[][] stock; // the mesh's triangles per submesh as they came
+            public int[][] stock;
             public readonly HashSet<int> removed = new();
-            public readonly Dictionary<int, GameObject> loose = new(); // piece index → its hanging copy
+            public readonly Dictionary<int, GameObject> loose = new();
             public readonly HashSet<int> gone = new();
         }
 
-        // Each mesh's shells, worked out once (every car of that model shares them).
+        // shells per mesh, computed once (cars of a model share them)
         static readonly Dictionary<(string, int, int), Shells> Cache = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -101,7 +88,7 @@ namespace CarParty.Cars
             bool wreck = e.equivalent >= ImpactEvent.WreckFrom;
             float reach = Reach + ReachPerSpeed * e.equivalent;
 
-            // The nearest pieces to the hit (by their boxes, in each mesh's own space scaled to metres).
+            // nearest pieces by box, in mesh space scaled to metres
             var near = new List<(float distance, Holder holder, int index)>();
             foreach (var h in holders)
             {
@@ -126,7 +113,6 @@ namespace CarParty.Cars
             }
         }
 
-        // The body's meshes and their pieces.
         void Gather()
         {
             var lampRig = body.Find("LampRig");
@@ -165,7 +151,7 @@ namespace CarParty.Cars
             if (Cache.TryGetValue(key, out var cached)) return cached;
 
             var vertices = mesh.vertices;
-            // Welded by position (1 mm): an export splits vertices along seams and hard edges.
+            // weld by position (1 mm): exports split vertices at seams and hard edges
             var weld = new int[vertices.Length];
             var at = new Dictionary<Vector3Int, int>();
             for (int i = 0; i < vertices.Length; i++)
@@ -195,7 +181,7 @@ namespace CarParty.Cars
                 }
             }
 
-            // Each shell's triangles; a shell touching glass or a lamp is left alone.
+            // a shell touching glass or a lamp is left alone
             var shells = new Dictionary<int, List<int>>();
             var spoiled = new HashSet<int>();
             for (int s = 0; s < triangles.Length; s++)
@@ -231,7 +217,7 @@ namespace CarParty.Cars
                 if (size < MinSize || size > MaxSize) continue;
                 pieces.Add(new Piece { triangles = list.ToArray(), bounds = b, vertices = new List<int>(used).ToArray() });
             }
-            // The biggest first, when a busy model has more than enough.
+            // biggest first when a busy model has more than enough
             pieces.Sort((x, y) => y.triangles.Length.CompareTo(x.triangles.Length));
             if (pieces.Count > MaxPiecesPerMesh) pieces.RemoveRange(MaxPiecesPerMesh, pieces.Count - MaxPiecesPerMesh);
             var result = new Shells { pieces = pieces.ToArray() };
@@ -245,14 +231,12 @@ namespace CarParty.Cars
             return 0;
         }
 
-        // ---------------- Loose: hanging on ----------------
-
         void Loosen(Holder h, int index, in ImpactEvent e)
         {
             var piece = h.shells.pieces[index];
             var copy = Extract(h, index, out Vector3[] verts);
             if (!copy) return;
-            // It hangs from its far end from the hit (that end still holds), dropping a little.
+            // hangs from the end far from the hit, which still holds
             Vector3 hit = h.filter.transform.InverseTransformPoint(e.point);
             Vector3 pivot = verts[piece.vertices[0]];
             float best = -1f;
@@ -300,7 +284,6 @@ namespace CarParty.Cars
             piece.AddComponent<FallenPart>().Launch(velocity, GetComponentsInChildren<Collider>());
         }
 
-        /// <summary>The piece's triangles out of the body's mesh, into a new object at the same place (under the mesh's transform).</summary>
         GameObject Extract(Holder h, int index, out Vector3[] verts)
         {
             verts = null;
@@ -311,7 +294,6 @@ namespace CarParty.Cars
             var normals = mesh.normals;
             var uv = mesh.uv;
 
-            // Its own mesh: its vertices as they are now (dented), its triangles per submesh.
             var map = new Dictionary<int, int>();
             var pv = new List<Vector3>();
             var pn = new List<Vector3>();
@@ -353,7 +335,6 @@ namespace CarParty.Cars
             }
             own.RecalculateBounds();
 
-            // Out of the body.
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
                 var keep = new List<int>(h.stock[s].Length);
@@ -378,7 +359,6 @@ namespace CarParty.Cars
             return go;
         }
 
-        /// <summary>Every piece back on the body (a repair, a new round).</summary>
         void Restore()
         {
             foreach (var h in holders)
@@ -406,15 +386,12 @@ namespace CarParty.Cars
         }
     }
 
-    /// <summary>
-    /// A body piece hanging from one end (CarBreakaway): it sags under its weight and swings about its hinge as the car
-    /// speeds up, brakes, turns and bumps, a damped spring like the hats'.
-    /// </summary>
+    /// <summary>A body piece hanging from one end: sags and swings as a damped spring, like the hats.</summary>
     public class LoosePart : MonoBehaviour
     {
         const float Frequency = 2.2f, Damping = 0.12f, Sag = 16f, MaxAngle = 55f, PerAccel = 2.2f, Step = 1f / 120f;
 
-        Vector3 axisA, axisB; // the two ways it swings, in the hinge's space
+        Vector3 axisA, axisB;
         Vector2 angle, velocity;
         float stiffness, damper, pending;
         Vector3 lastPosition, lastVelocity, smoothAccel;
@@ -427,13 +404,12 @@ namespace CarParty.Cars
             float w = 2f * Mathf.PI * Frequency;
             stiffness = w * w;
             damper = 2f * Damping * w;
-            // Swings about the axis across its length (drooping) and the one along the drop (out and in).
+            // swings about the axis across its length (droop) and the one along the drop
             Vector3 along = centre - pivot;
             Vector3 up = space.InverseTransformDirection(space.root.up);
             axisA = Vector3.Cross(up, along).normalized;
             if (axisA.sqrMagnitude < 0.5f) axisA = Vector3.right;
             axisB = up.normalized;
-            // The first droop: a kick downwards.
             velocity = new Vector2(Sag * 6f, 0f);
         }
 
@@ -456,7 +432,7 @@ namespace CarParty.Cars
             smoothAccel = Vector3.Lerp(smoothAccel, accel, 1f - Mathf.Exp(-dt / 0.035f));
             lastPosition = position;
             lastVelocity = v;
-            // Its inertia, in the hinge's space, turned into a push on each swing.
+            // its inertia in hinge space becomes a push on each swing
             Vector3 push = transform.parent ? transform.parent.InverseTransformDirection(-smoothAccel) : -smoothAccel;
             Vector3 sideA = Vector3.Cross(axisA, Vector3.down), sideB = Vector3.Cross(axisB, Vector3.forward);
             Vector2 drive = new Vector2(Vector3.Dot(push, sideA), Vector3.Dot(push, sideB)) * PerAccel;
@@ -474,7 +450,7 @@ namespace CarParty.Cars
         }
     }
 
-    /// <summary>A piece torn off a car: tumbles on its own (each machine its own), lies on the road a while, then sinks away.</summary>
+    /// <summary>A piece torn off a car: tumbles on each machine by itself, lies on the road a while, then sinks away.</summary>
     public class FallenPart : MonoBehaviour
     {
         const float Life = 22f, Sink = 1.5f, Density = 120f; // kg per m³ of its box: light panels
@@ -514,7 +490,7 @@ namespace CarParty.Cars
         void Update()
         {
             float age = Time.time - born;
-            // Its paint belongs to the car: gone with it (the player left), the piece goes too.
+            // paint belongs to the car: if it is gone (player left), the piece goes too
             if (shown && System.Array.Exists(shown.sharedMaterials, m => !m)) age = Life;
             if (age > Life - Sink)
             {

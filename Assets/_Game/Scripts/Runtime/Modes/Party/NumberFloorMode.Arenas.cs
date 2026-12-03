@@ -4,16 +4,11 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The number floor's four settings. The logic is the same ten by ten cells in each; only where a cell stands in the
-    /// world differs (<see cref="CellPosition"/>): the quiz studio (four podiums at different heights joined by ramp cells,
-    /// see <see cref="NumberStudio"/>), the disco (the grid turned 45 degrees into a diamond), the bayou (rafts offset and
-    /// sized from a table, bobbing) and the hive (honeycomb, each row half a cell along).
-    /// </summary>
+    /// <summary>The number floor's four settings: same ten by ten logic, different cell placement.</summary>
     public partial class NumberFloorMode
     {
         const int Arenas = 4;
-        const int StudioArena = 0, DiscoArena = 1, LakeArena = 2; // HiveArena = 3 is in NumberFloorMode.NumberHive.cs
+        const int StudioArena = 0, DiscoArena = 1, LakeArena = 2;
         static readonly string[] ArenaNames = { "Yarışma Stüdyosu", "Disko", "Bataklık Nilüferleri", "Arı Kovanı" };
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
@@ -38,7 +33,6 @@ namespace CarParty.Modes
 
         protected override void BuildMap() => BuildFloor();
 
-        // The model of a cell: per cell in the studio (podium colours and ramps), one for all elsewhere.
         string CellArt(int index) => Arena switch
         {
             StudioArena => NumberStudio.CellArt(index, cellsPerSide),
@@ -46,8 +40,6 @@ namespace CarParty.Modes
             LakeArena => "NumberRaftCell",
             _ => "NumberHiveCell",
         };
-
-        // ---------------- Where a cell stands (the logic stays a ten by ten grid) ----------------
 
         /// <summary>The middle of the top of cell (x, z) of the logical grid, in the world, on this arena's layout.</summary>
         Vector3 CellPosition(int x, int z)
@@ -62,7 +54,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The cell a world place is over or nearest to.</summary>
         int CellAt(Vector3 position)
         {
             switch (Arena)
@@ -85,10 +76,8 @@ namespace CarParty.Modes
             return Mathf.Abs(local.x) < Half && Mathf.Abs(local.z) < Half;
         }
 
-        // How a cell's top lies: flat, but for the studio's ramps.
         Quaternion CellTilt(int index) => Arena == StudioArena ? NumberStudio.CellTilt(index, cellsPerSide, cellSize) : Quaternion.identity;
 
-        // The turn of a cell's box and model.
         Quaternion CellTurn(int index) => Arena switch
         {
             StudioArena => NumberStudio.CellRotation(index, cellsPerSide, cellSize),
@@ -96,8 +85,7 @@ namespace CarParty.Modes
             _ => Quaternion.identity,
         };
 
-        // The turn of a cell's digit, before it is laid flat: with the diamond; on the studio's ramps with the slope, but no
-        // yaw, so every digit reads the same way.
+        // digits keep the diamond turn, or the slope on studio ramps (no yaw)
         Quaternion DigitTurn(int index) => Arena == DiscoArena ? DiamondTurn : CellTilt(index);
 
         float FallLine => center.y - (IsHive ? HiveKillDepth : fallDepth);
@@ -147,7 +135,6 @@ namespace CarParty.Modes
                 .Configure(sunAngles, sun, strength, fog, density, sky, ambientSky, ambientEquator, ambientGround, ambient);
         }
 
-        // The disco's motion: the ball turning, the spotlights sweeping the floor.
         void LateUpdate()
         {
             if (discoBall) discoBall.rotation = Quaternion.Euler(0f, Time.time * 25f, 0f);

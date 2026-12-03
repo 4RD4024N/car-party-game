@@ -5,9 +5,8 @@ using System.Text;
 namespace CarParty.Localization
 {
     /// <summary>
-    /// One language's text: a flat JSON object, key to text (<c>Resources/Loc/&lt;code&gt;.json</c>).
-    /// Keys starting with <c>@</c> are the table's own settings (<c>@font</c>, say), not text.
-    /// Only strings are allowed as values: anything else is an error with its line number.
+    /// One language's text: a flat JSON object of key to string (<c>Resources/Loc/&lt;code&gt;.json</c>). Keys starting
+    /// with <c>@</c> are table settings (<c>@font</c>), not text.
     /// </summary>
     public sealed class LocTable
     {
@@ -29,7 +28,6 @@ namespace CarParty.Localization
 
         public static LocTable Empty() => new(new Dictionary<string, string>(), new Dictionary<string, string>());
 
-        /// <summary>Reads a table; <paramref name="source"/> names it in the errors.</summary>
         public static LocTable Parse(string json, string source = "table")
         {
             var texts = new Dictionary<string, string>(StringComparer.Ordinal);

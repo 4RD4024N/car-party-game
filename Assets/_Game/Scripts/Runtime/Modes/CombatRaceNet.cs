@@ -11,30 +11,20 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The combat race on every machine: the fire buttons (sent to the host), and the show - pickups, rockets, mines,
-    /// oil, gunfire, shields and blasts - from the events the host's <see cref="CombatRaceMode"/> sends. Projectiles
-    /// are drawn by flying them here along the same rules the host uses (<see cref="Step"/>), so only their start and
-    /// their end cross the network. Models come from the builder (Art/Weapons); without them, simple shapes stand in.
-    /// This file: the buttons, the events' way out of the host, the boxes, the HUD's warnings, the flight rules and
-    /// the pieces everything is built from. What a power-up looks like when it is used is in CombatRaceNet.Show.cs,
-    /// and the kit on the car in <see cref="CombatKit"/>.
-    /// </summary>
+    /// <summary>The combat race on every machine: fire buttons and the show built from the host's events</summary>
     public partial class CombatRaceNet : NetworkBehaviour
     {
-        /// <summary>Model files (Art/Resources/Weapons) of the icons, in <see cref="WeaponType"/> order.</summary>
         public static readonly string[] IconModels =
         {
             "Icon_Rocket", "Icon_Homing", "Icon_Gun", "Icon_Mine", "Icon_Oil", "Icon_Shockwave", "Icon_Nitro", "Icon_Shield", "Icon_Emp",
-            // The later power-ups (ArtSource/Weapons/NEW_ICONS_BLENDER_PROMPT.md); a missing one is built from shapes.
+            // missing models fall back to shapes
             "Icon_Teleport", "Icon_Leader", "Icon_Hook", "Icon_Ghost", "Icon_Smoke", "Icon_FakeBox", "Icon_Jump", "Icon_BoostThief", "Icon_Mirror",
         };
 
-        /// <summary>Model files of the kit a car carries while it holds a power-up, in <see cref="WeaponType"/> order.</summary>
         public static readonly string[] MountModels =
         {
             "Mount_Rocket", "Mount_Homing", "Mount_Gun", "Mount_Mine", "Mount_Oil", "Mount_Shockwave", "Mount_Nitro", "Mount_Shield", "Mount_Emp",
-            // The later power-ups' kits (ArtSource/Weapons/_build/build_mounts_v2.py); a missing one is built from shapes.
+            // missing models fall back to shapes
             "Mount_Teleport", "Mount_Leader", "Mount_Hook", "Mount_Ghost", "Mount_Smoke", "Mount_FakeBox", "Mount_Jump", "Mount_BoostThief", "Mount_Mirror",
         };
 
@@ -51,7 +41,7 @@ namespace CarParty.Modes
         class PickupView
         {
             public GameObject root; public Transform spin; public Vector3 home; public WeaponType type; public Renderer[] shell;
-            /// <summary>A fake box thrown off a car: where from and how long ago (s); -1: it stands where it always stood.</summary>
+            /// <summary>tossed: seconds since thrown, -1 if it stands where it always stood</summary>
             public Vector3 from; public float tossed = -1f;
         }
         class NitroView { public Transform car; public GameObject[] flames; public float age; }
@@ -63,7 +53,7 @@ namespace CarParty.Modes
         class ProjectileView
         {
             public GameObject go; public WeaponType kind; public Vector3 position, velocity; public ulong target, shooter; public float age;
-            /// <summary>Drawn this far off its true path at first: it leaves the launcher on the car, not the air ahead of it.</summary>
+            // drawn off its true path at first, so it leaves the launcher on the car
             public Vector3 lead; public float roll, size = 1f;
         }
         class DropView
@@ -76,7 +66,6 @@ namespace CarParty.Modes
         class RingView
         {
             public Transform t; public Renderer[] renderers; public Color colour; public float age, life, size; public bool shuts;
-            /// <summary>Carried along by a car (the teleport's gate closing on it): where on it, and how turned.</summary>
             public Transform on; public Vector3 local; public Quaternion turn;
         }
         class TetherView
@@ -98,7 +87,6 @@ namespace CarParty.Modes
         readonly List<RingView> rings = new();
         readonly List<NitroView> nitros = new();
         readonly List<EmpView> emps = new();
-        /// <summary>The kit each car carries for the power-up in its hand, and the kits playing out after it left the hand.</summary>
         readonly Dictionary<ulong, CombatKit> kits = new();
         readonly List<(ulong car, CombatKit kit)> spent = new();
         readonly List<TetherView> tethers = new();
@@ -109,10 +97,9 @@ namespace CarParty.Modes
         readonly Dictionary<Color, Material> glowMaterials = new();
         GameObject root;
         float nextLockBeep;
-        // The local car's threats this frame, for the HUD.
         float lockDistance = -1f;
         bool lockFromBehind, lockLeader, underFire;
-        // How far the local car is in a smoke cloud's blindness (0 clear .. 1 blind), and until when it lasts.
+        // 0 clear .. 1 blind, and until when
         float smokeAmount, blindUntil;
 
         void Awake() => mode = GetComponent<CombatRaceMode>();
@@ -128,14 +115,10 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Input (every machine) -> host =================
-
-        // As bound (Controls.KeyBindings): F / left mouse / X forward, G / right mouse / LB back by default.
         static bool FirePressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("Fire");
 
         static bool FireBackPressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("FireBack");
 
-        // Q / middle mouse / Y by default: the spare power-up into the hand.
         static bool SwapPressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("SwapItem");
 
         [Rpc(SendTo.Server)]
@@ -162,8 +145,6 @@ namespace CarParty.Modes
                 }
         }
 
-        // ================= Host -> everyone =================
-
         public void ShowPickups(Vector3[] positions, WeaponType[] types)
         {
             var kinds = new byte[types.Length];
@@ -176,7 +157,7 @@ namespace CarParty.Modes
         public void Launch(int id, WeaponType kind, Vector3 position, Vector3 velocity, ulong target, ulong shooter, bool turned) =>
             LaunchRpc(id, (byte)kind, position, velocity, target, shooter, turned);
         public void Explode(int id, Vector3 point, float size) => ExplodeRpc(id, point, size);
-        // user: the car that used the power-up (its kit plays) - a mirror can make that neither end of an EMP or a theft.
+        // user: the car whose kit plays; with a mirror it is neither end of an EMP or a theft
         public void Drop(int id, WeaponType kind, Vector3 position, Quaternion rotation, ulong user) => DropRpc(id, (byte)kind, position, rotation, user);
         public void Emp(ulong shooter, ulong target, bool backward, bool struck, ulong user) => EmpRpc(shooter, target, backward, struck, user);
         public void RemoveDrop(int id) => RemoveDropRpc(id);
@@ -225,7 +206,7 @@ namespace CarParty.Modes
                 var taken = view.type == WeaponType.None ? MysteryColour : Weapons.Color(view.type);
                 CarParty.Fx.FxBursts.Burst(view.home, 2.6f, taken, 40);
             }
-            // Always redressed: a box can turn from a known power-up into a "?" one with the same kind byte twice.
+            // always redressed: a box can go from a known power-up to "?" with the same kind byte twice
             view.type = (WeaponType)kind;
             Dress(view);
             view.root.SetActive(active);
@@ -238,7 +219,6 @@ namespace CarParty.Modes
             _ => SoundBank.Launch,
         };
 
-        /// <summary>What went off: a rocket (by its kind), a mine, a fake box; else the plain explosion.</summary>
         static AudioClip BlastSound(WeaponType kind) => kind switch
         {
             WeaponType.Rocket or WeaponType.Homing => SoundBank.RocketBlast,
@@ -252,8 +232,6 @@ namespace CarParty.Modes
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ClearRpc() => Clear();
-
-        // ================= Presentation =================
 
         void Update()
         {
@@ -272,7 +250,6 @@ namespace CarParty.Modes
             float time = Time.time;
             foreach (var view in pickups)
                 if (view.root.activeSelf) Hover(view, time);
-            // A fake box looks and moves just like a real one (once it has landed: TossIn).
             foreach (var view in fakes.Values)
                 if (view.root)
                 {
@@ -284,9 +261,6 @@ namespace CarParty.Modes
             UpdateThreats(dt);
         }
 
-        // ================= HUD (every machine, for its own car) =================
-
-        /// <summary>A homing rocket after the local car, or gunfire on it: warned on screen and by a quickening beep.</summary>
         void UpdateThreats(float dt)
         {
             lockDistance = -1f;
@@ -311,25 +285,18 @@ namespace CarParty.Modes
             if (lockDistance < 0f) return;
             nextLockBeep -= dt;
             if (nextLockBeep > 0f) return;
-            // Every half second far off, ten a second when it is about to hit.
+            // 2/s far off, 10/s about to hit
             nextLockBeep = Mathf.Lerp(0.08f, 0.5f, Mathf.InverseLerp(8f, 120f, lockDistance));
             SoundBank.Play2D(SoundBank.HomingLock, 0.35f);
         }
 
-        /// <summary>This machine's car: a homing rocket (or the leader missile) after it, how far off (m); -1: none.</summary>
+        /// <summary>Distance (m) to a homing rocket after the local car; -1: none</summary>
         public float LockDistance => lockDistance;
-        /// <summary>The rocket after the local car comes from behind it.</summary>
         public bool LockFromBehind => lockFromBehind;
-        /// <summary>The rocket after the local car is the leader missile.</summary>
         public bool LockLeader => lockLeader;
-        /// <summary>The local car is under gunfire now.</summary>
         public bool UnderFire => underFire;
 
-        /// <summary>
-        /// Any machine: what guards <paramref name="player"/> right now - <see cref="WeaponType.Shield"/>,
-        /// <see cref="WeaponType.Mirror"/>, <see cref="WeaponType.Ghost"/> or None - and the share of its time still to go
-        /// (1 just up .. 0 over), from the effects every machine was sent.
-        /// </summary>
+        /// <summary>What guards the player now (Shield, Mirror, Ghost or None) and the share of its time left, 1 to 0</summary>
         public WeaponType Protection(ulong player, out float left)
         {
             left = 0f;
@@ -355,23 +322,16 @@ namespace CarParty.Modes
             return kind;
         }
 
-        // The power-up in hand, the warnings (a lock, gunfire, an EMP) and the EMP's key map are the HUD's now (zone F,
-        // the middle; CombatRaceMode's HUD data and UI/Hud/Modes/CombatRaceHud). Handed to the HUD's world labels from
-        // here every frame (UI/WorldLabels, in the HUD font): what sits on the world - the lock brackets round a car -
-        // and the smoke's grey.
+        // the HUD owns the held power-up and warnings; only world labels and the smoke grey live here
         void LateUpdate()
         {
             var local = NetworkPlayer.Local;
             if (!Active || !local || !local.IsInWorld) return;
             DrawLockMarkers(local);
-            // In a smoke cloud: the screen goes grey (the HUD over it stays readable).
             if (smokeAmount > 0.01f) CarParty.UI.WorldLabels.SetSmoke(smokeAmount);
         }
 
-        /// <summary>
-        /// Only on the shooter's screen: red brackets round the car a homing rocket would lock on to while one is in
-        /// hand (the gun's mark too), and round the car one's own homing rocket is chasing ("KİLİTLİ").
-        /// </summary>
+        // shooter's screen only
         void DrawLockMarkers(NetworkPlayer local)
         {
             var camera = Camera.main;
@@ -405,13 +365,9 @@ namespace CarParty.Modes
             if (aim) Bracket(aim, label, false);
         }
 
-        /// <summary>Four red corners round a car on screen, turning while it is only aimed at, still once locked.</summary>
         void Bracket(NetworkPlayer car, string label, bool locked) => CarParty.UI.WorldLabels.AddMark(AimPoint(car), label, locked);
 
-        /// <summary>
-        /// The closest car in a cone in front of (or behind) <paramref name="from"/> within range: what a homing rocket
-        /// or the gun goes for. The same on the host (who fires) and on the shooter's screen (who sees the mark).
-        /// </summary>
+        /// <summary>The closest car in a cone in front of (or behind) from; same rule on the host and the shooter's screen</summary>
         public static NetworkPlayer FindTarget(IEnumerable<NetworkPlayer> players, NetworkPlayer from, Vector3 direction, float range, float cone)
         {
             NetworkPlayer best = null;
@@ -448,7 +404,7 @@ namespace CarParty.Modes
             return best;
         }
 
-        /// <summary>The car's body (its "body" mesh), in the car's own space: a tilted car still has its roof on top.</summary>
+        // in the car's own space, so a tilted car keeps its roof on top
         static Bounds BodyBounds(NetworkPlayer car)
         {
             var body = car.transform.Find("Body");
@@ -470,7 +426,6 @@ namespace CarParty.Modes
             return any ? bounds : new Bounds(new Vector3(0f, 0.8f, 0f), new Vector3(1.8f, 1.4f, 4f));
         }
 
-        /// <summary>Simple shapes for a kit until its model comes (Art/Weapons/Mount_*.fbx).</summary>
         GameObject StandInKit(WeaponType type)
         {
             var kit = new GameObject("Turn");
@@ -529,7 +484,6 @@ namespace CarParty.Modes
                     Add(PrimitiveType.Sphere, c, new Vector3(0.6f, 0.15f, 0.6f), new Vector3(0f, 0.55f, 0.05f), new Vector3(-60f, 0f, 0f), glow: true);
                     break;
                 case WeaponType.Leader:
-                    // A big pod with a crown of three lights: for the one in front.
                     Add(PrimitiveType.Cube, dark, new Vector3(0.35f, 0.12f, 0.35f), new Vector3(0f, 0.06f, 0f), Vector3.zero);
                     Add(PrimitiveType.Cube, c, new Vector3(0.85f, 0.38f, 0.8f), new Vector3(0f, 0.32f, 0f), new Vector3(-10f, 0f, 0f));
                     for (int i = -1; i <= 1; i++)
@@ -557,13 +511,11 @@ namespace CarParty.Modes
                     Add(PrimitiveType.Cube, c, Vector3.one * 0.35f, new Vector3(0f, 0.3f, -0.25f), new Vector3(45f, 0f, 45f), glow: true);
                     break;
                 case WeaponType.Jump:
-                    // A spring under a plate.
                     for (int i = 0; i < 3; i++)
                         Add(PrimitiveType.Cylinder, i % 2 == 0 ? c : dark, new Vector3(0.35f, 0.04f, 0.35f), new Vector3(0f, 0.08f + i * 0.09f, -0.25f), Vector3.zero);
                     Add(PrimitiveType.Cube, dark, new Vector3(0.55f, 0.05f, 0.4f), new Vector3(0f, 0.36f, -0.25f), Vector3.zero);
                     break;
                 case WeaponType.BoostThief:
-                    // A magnet, its two prongs forward.
                     Add(PrimitiveType.Cylinder, dark, new Vector3(0.35f, 0.08f, 0.35f), new Vector3(0f, 0.08f, 0f), Vector3.zero);
                     Add(PrimitiveType.Cube, c, new Vector3(0.55f, 0.22f, 0.16f), new Vector3(0f, 0.3f, 0f), Vector3.zero);
                     for (int i = -1; i <= 1; i += 2)
@@ -580,11 +532,7 @@ namespace CarParty.Modes
             return kit;
         }
 
-        /// <summary>
-        /// One step of a projectile, the same on the host and in the show: a straight rocket keeps low over the road,
-        /// following it up and down hills; a homing one also turns toward <paramref name="aim"/>. Reports a wall,
-        /// building or hillside in the way (never a car: the host checks those itself).
-        /// </summary>
+        /// <summary>One projectile step, same on the host and in the show; reports a wall, building or hillside in the way</summary>
         public static void Step(ref Vector3 position, ref Vector3 velocity, Vector3? aim, float dt, out bool hitWorld, out Vector3 hitPoint)
         {
             float speed = velocity.magnitude;
@@ -594,7 +542,6 @@ namespace CarParty.Modes
                 if (want.sqrMagnitude > 0.01f)
                     velocity = Vector3.RotateTowards(velocity, want.normalized * speed, Weapons.HomingTurn * Mathf.Deg2Rad * dt, 0f);
             }
-            // Hug the ground: aim at the flying height over whatever is below.
             if (GroundBelow(position, 8f, out float ground))
             {
                 float climb = (ground + Weapons.FlyHeight - position.y) * 8f;
@@ -614,7 +561,7 @@ namespace CarParty.Modes
         public static bool GroundBelow(Vector3 position, float depth, out float height) =>
             GroundBelow(position, depth, out height, out _);
 
-        /// <summary>The ground under <paramref name="position"/> (never a car): its height and its slope.</summary>
+        /// <summary>Height and slope of the ground under position (never a car)</summary>
         public static bool GroundBelow(Vector3 position, float depth, out float height, out Vector3 normal)
         {
             height = 0f;
@@ -658,7 +605,6 @@ namespace CarParty.Modes
             return null;
         }
 
-        /// <summary>A car still a ghost on this machine.</summary>
         bool IsGhost(NetworkPlayer car, float time)
         {
             foreach (var g in ghosts)
@@ -682,18 +628,13 @@ namespace CarParty.Modes
                 if (mine && theirs) Physics.IgnoreCollision(mine, theirs, !collide);
         }
 
-        /// <summary>
-        /// A ghost flickers and passes through the other cars, on every machine (each simulates some of them). When it
-        /// ends it only becomes solid again with a car once the two are apart - never inside another, or the solver
-        /// would throw them across the road - or a few seconds later whatever happens.
-        /// </summary>
+        // ghosts pass through cars; solid again once apart (else the solver throws them), or after a few seconds
         void UpdateGhosts(float time)
         {
             for (int i = ghosts.Count - 1; i >= 0; i--)
             {
                 var g = ghosts[i];
                 bool over = time >= g.until;
-                // Flickering, faster in its last second (it is about to be solid).
                 float rate = g.until - time < 1f ? 16f : 8f;
                 bool hide = !over && g.car && Mathf.Repeat(time * rate, 1f) < 0.35f;
                 if (g.renderers != null)
@@ -711,7 +652,7 @@ namespace CarParty.Modes
                 {
                     if (!p || p == g.car) continue;
                     if (!over) { Collide(g.car, p, false); continue; }
-                    if (IsGhost(p, time)) continue; // the other ghost's own view sets the two right when it ends
+                    if (IsGhost(p, time)) continue;
                     bool apart = Vector3.Distance(p.transform.position, g.car.transform.position) > 6f || time > g.until + 3f;
                     if (apart) Collide(g.car, p, true);
                     else waiting = true;
@@ -720,10 +661,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// The cloud as the library's smoke: big flipbook puffs billowing out over the cloud's ground and kept coming for
-        /// its life (the dropped cloud is removed by the host; its puffs then thin away). False without a library.
-        /// </summary>
         static bool SmokeParticles(GameObject go, Vector3 centre)
         {
             if (!CarParty.Fx.FxLibrary.Instance) return false;
@@ -775,23 +712,14 @@ namespace CarParty.Modes
             if (!local) return;
             float d = Vector3.Distance(local.transform.position, point);
             if (d >= range) return;
-            // A blast: shoved away from it, and a knock that is sharp only close in.
+            // a blast shoves away, sharp only close in
             float k = 1f - d / range;
             CameraShake.Push(local.transform.position - point, strength * k);
             CameraShake.Hit(strength * 0.7f * k * k);
         }
 
-        /// <summary>
-        /// A box's look: its shell tinted with the power-up's colour and its icon inside; a "?" box (type None) has a
-        /// shell in the game's yellow (<see cref="MysteryColour"/>) and a question mark instead.
-        /// </summary>
-        /// <summary>A "?" box's colour: the game's yellow, the same on every box (no cycling rainbow).</summary>
         static readonly Color MysteryColour = new(1f, 0.78f, 0.17f);
 
-        /// <summary>
-        /// A box hovering over its spot: drifting up and down on a slow noise and turning, each box at its own pace and
-        /// phase (from where it stands), so a row of them never bobs in step.
-        /// </summary>
         static void Hover(PickupView view, float time)
         {
             Vector3 home = view.home;
@@ -829,13 +757,6 @@ namespace CarParty.Modes
             if (symbol) symbol.transform.SetParent(view.spin, false);
         }
 
-        // ---------- Icons built from shapes (a power-up with no icon model) ----------
-
-        /// <summary>
-        /// A power-up's icon made of a few glowing shapes in its colour, about the size of the modelled ones (inside a
-        /// 0.8 m box), readable from every side as the box turns: two arrows trading places, a crown, a hook, a ghost, a
-        /// cloud, a box with a "!", an arrow up, a magnet, a framed mirror. Null for a type with none.
-        /// </summary>
         GameObject BuiltIcon(WeaponType type)
         {
             Color color = Weapons.Color(type);
@@ -849,7 +770,6 @@ namespace CarParty.Modes
                 part.transform.localPosition = at;
                 part.transform.localRotation = Quaternion.Euler(turn.x, turn.y, turn.z + spin);
             }
-            // An arrow along +X (turned by spin about the view axis): a shaft and a head (a square on its corner).
             void Arrow(Vector3 at, float spin, float length)
             {
                 var q = Quaternion.Euler(0f, 0f, spin);
@@ -858,11 +778,11 @@ namespace CarParty.Modes
             }
             switch (type)
             {
-                case WeaponType.Teleport: // two arrows, each the other's way: places traded
+                case WeaponType.Teleport:
                     Arrow(new Vector3(0f, 0.15f, 0f), 0f, 0.5f);
                     Arrow(new Vector3(0f, -0.15f, 0f), 180f, 0.5f);
                     break;
-                case WeaponType.Leader: // a crown: the leader is the target
+                case WeaponType.Leader:
                     Part(PrimitiveType.Cube, color, new Vector3(0f, -0.12f, 0f), new Vector3(0.6f, 0.16f, 0.2f));
                     for (int k = -1; k <= 1; k++)
                     {
@@ -870,18 +790,18 @@ namespace CarParty.Modes
                         Part(PrimitiveType.Sphere, Color.white, new Vector3(k * 0.22f, 0.2f, 0f), Vector3.one * 0.09f);
                     }
                     break;
-                case WeaponType.Hook: // a hook on a ring
+                case WeaponType.Hook:
                     Part(PrimitiveType.Cylinder, color, new Vector3(0.14f, 0.08f, 0f), new Vector3(0.08f, 0.2f, 0.08f));
                     Part(PrimitiveType.Sphere, color, new Vector3(0.14f, 0.32f, 0f), Vector3.one * 0.14f);
                     for (int k = 0; k <= 6; k++)
                     {
-                        float a = Mathf.PI * k / 6f; // round the bottom from the shank (right) to the point (left)
+                        float a = Mathf.PI * k / 6f;
                         Part(PrimitiveType.Cube, color, new Vector3(Mathf.Cos(a) * 0.14f, -0.12f - Mathf.Sin(a) * 0.14f, 0f),
                             new Vector3(0.09f, 0.09f, 0.09f), -a * Mathf.Rad2Deg);
                     }
                     Part(PrimitiveType.Cube, color, new Vector3(-0.17f, -0.02f, 0f), new Vector3(0.07f, 0.16f, 0.07f), -25f);
                     break;
-                case WeaponType.Ghost: // a little sheet ghost with dark eyes, front and back
+                case WeaponType.Ghost:
                     Part(PrimitiveType.Sphere, color, new Vector3(0f, 0.08f, 0f), new Vector3(0.46f, 0.46f, 0.4f));
                     Part(PrimitiveType.Cylinder, color, new Vector3(0f, -0.1f, 0f), new Vector3(0.46f, 0.12f, 0.4f));
                     for (int k = -1; k <= 1; k++)
@@ -890,13 +810,13 @@ namespace CarParty.Modes
                         for (int e = -1; e <= 1; e += 2)
                             Part(PrimitiveType.Sphere, dark, new Vector3(e * 0.09f, 0.12f, side * 0.18f), new Vector3(0.08f, 0.11f, 0.06f), glow: false);
                     break;
-                case WeaponType.Smoke: // a cloud of puffs
+                case WeaponType.Smoke:
                     Part(PrimitiveType.Sphere, color, new Vector3(-0.16f, -0.06f, 0f), Vector3.one * 0.3f);
                     Part(PrimitiveType.Sphere, color, new Vector3(0.04f, 0.08f, 0f), Vector3.one * 0.38f);
                     Part(PrimitiveType.Sphere, color, new Vector3(0.2f, -0.06f, 0f), Vector3.one * 0.28f);
                     Part(PrimitiveType.Sphere, Color.Lerp(color, Color.white, 0.4f), new Vector3(0f, -0.12f, 0.06f), new Vector3(0.5f, 0.18f, 0.3f));
                     break;
-                case WeaponType.FakeBox: // a small box with a warning "!" on its faces
+                case WeaponType.FakeBox:
                     Part(PrimitiveType.Cube, color, Vector3.zero, Vector3.one * 0.42f, glow: false, turn: new Vector3(0f, 0f, 0f));
                     foreach (float side in new[] { 1f, -1f })
                     {
@@ -904,12 +824,12 @@ namespace CarParty.Modes
                         Part(PrimitiveType.Cube, Color.white, new Vector3(0f, -0.12f, side * 0.22f), new Vector3(0.07f, 0.07f, 0.02f));
                     }
                     break;
-                case WeaponType.Jump: // an arrow up off a springboard
+                case WeaponType.Jump:
                     Arrow(new Vector3(0f, 0.04f, 0f), 90f, 0.45f);
                     Part(PrimitiveType.Cube, color, new Vector3(0f, -0.28f, 0f), new Vector3(0.5f, 0.06f, 0.22f));
                     Part(PrimitiveType.Cube, Color.white, new Vector3(0f, -0.21f, 0f), new Vector3(0.3f, 0.04f, 0.16f), 8f);
                     break;
-                case WeaponType.BoostThief: // a horseshoe magnet, its poles tipped white
+                case WeaponType.BoostThief:
                     Part(PrimitiveType.Cube, color, new Vector3(0f, -0.2f, 0f), new Vector3(0.48f, 0.14f, 0.16f));
                     foreach (float x in new[] { -0.17f, 0.17f })
                     {
@@ -917,7 +837,7 @@ namespace CarParty.Modes
                         Part(PrimitiveType.Cube, Color.white, new Vector3(x, 0.23f, 0f), new Vector3(0.15f, 0.1f, 0.17f));
                     }
                     break;
-                case WeaponType.Mirror: // a round mirror in a frame, a shine across it
+                case WeaponType.Mirror:
                     Part(PrimitiveType.Cylinder, new Color(1f, 0.8f, 0.3f), Vector3.zero, new Vector3(0.62f, 0.02f, 0.62f), glow: false, turn: new Vector3(90f, 0f, 0f));
                     Part(PrimitiveType.Cylinder, color, Vector3.zero, new Vector3(0.52f, 0.03f, 0.52f), turn: new Vector3(90f, 0f, 0f));
                     foreach (float side in new[] { 1f, -1f })
@@ -930,7 +850,6 @@ namespace CarParty.Modes
             return icon;
         }
 
-        /// <summary>A stand-in "?" (until its model comes): big bold text, facing both ways.</summary>
         GameObject QuestionMark()
         {
             var mark = new GameObject("Icon");
@@ -953,8 +872,6 @@ namespace CarParty.Modes
             return mark;
         }
 
-        // ---------- Building the pieces ----------
-
         Transform Root
         {
             get
@@ -964,7 +881,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Read when first shown, so outside this mode's maps none of them is in memory (see PartyArt).
+        // read on first show so other maps never load them (PartyArt)
         static GameObject Weapon(string file) => PartyArt.Instance ? PartyArt.Instance.GetWeapon(file) : null;
 
         GameObject Model(GameObject prefab, string name)
@@ -978,7 +895,6 @@ namespace CarParty.Modes
             return go;
         }
 
-        /// <summary>A projectile gone: its exhaust's smoke left to thin out in the air, the rest away now.</summary>
         static void DestroyProjectile(GameObject go)
         {
             if (!go) return;
@@ -991,7 +907,6 @@ namespace CarParty.Modes
             Destroy(go);
         }
 
-        /// <summary>A stand-in shape (until the models come): a coloured primitive under a pivot, its base at <paramref name="lift"/>.</summary>
         GameObject Shape(PrimitiveType type, string name, Color color, Vector3 size, float lift = 0f, bool glow = false)
         {
             var pivot = new GameObject(name);
@@ -1004,14 +919,11 @@ namespace CarParty.Modes
             var material = glow ? Glow(color) : Lit(color);
             var renderer = shape.GetComponent<Renderer>();
             if (material) renderer.sharedMaterial = material;
-            else renderer.enabled = false; // no material to draw it with: better unseen than pink
+            else renderer.enabled = false;
             return pivot;
         }
 
-        /// <summary>
-        /// A glowing material in <paramref name="color"/>: a copy of the project's FxGlow (never Shader.Find, which comes
-        /// back empty in a build where nothing else uses that shader). Null if there is none to copy.
-        /// </summary>
+        // copy of the project's FxGlow, never Shader.Find (empty in a build where nothing else uses it)
         Material Glow(Color color)
         {
             if (glowMaterials.TryGetValue(color, out var m) && m) return m;
@@ -1021,7 +933,7 @@ namespace CarParty.Modes
                     if (p && p.TryGetComponent(out CarParty.Fx.CarFx fx) && fx.GlowMaterial) { source = fx.GlowMaterial; break; }
             if (!source) return null;
             m = new Material(source) { name = "CombatGlow" };
-            // FxGlow samples a soft round sprite; these shapes and trails want it solid.
+            // FxGlow samples a soft round sprite; these want it solid
             m.SetTexture("_BaseMap", Texture2D.whiteTexture);
             m.SetColor("_BaseColor", color);
             return glowMaterials[color] = m;
@@ -1029,7 +941,6 @@ namespace CarParty.Modes
 
         readonly Dictionary<Color, Material> litMaterials = new();
 
-        /// <summary>A plain lit material in <paramref name="color"/>, a copy of the project's (see <see cref="Glow"/>).</summary>
         Material Lit(Color color)
         {
             if (litMaterials.TryGetValue(color, out var m) && m) return m;

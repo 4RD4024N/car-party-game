@@ -3,10 +3,7 @@ using CarParty.Players;
 
 namespace CarParty.Modes.Hud
 {
-    /// <summary>
-    /// Where an event shows: the feed on the right (zone D), big in the middle (zone E), or a number popping up over the
-    /// slots and floating away (+24 dealt, -18 taken, +1 PARK).
-    /// </summary>
+    /// <summary>Where an event shows: the feed on the right, big in the middle, or a number popping up over the slots</summary>
     public enum HudEventPlace
     {
         Feed,
@@ -22,11 +19,7 @@ namespace CarParty.Modes.Hud
         Loss,
     }
 
-    /// <summary>
-    /// Something that just happened (a knock-off, a goal, a catch): an icon between two players for the feed
-    /// ("Vites 💥 Turbo", no sentence), or a key for the middle. Raised on every machine from replicated state (or
-    /// from a client RPC the mode already sends), never as host text: <see cref="HudEvents.Raise"/>.
-    /// </summary>
+    /// <summary>Something that just happened: an icon between two players for the feed, or a key for the middle; raised on every machine from replicated state, never as host text</summary>
     public struct HudEvent
     {
         public HudEventPlace Place;
@@ -35,9 +28,7 @@ namespace CarParty.Modes.Hud
         public NetworkPlayer To;
         /// <summary>The middle's text, or the feed's word when an icon is not enough; null: icon and names only.</summary>
         public HudText Text;
-        /// <summary>The middle's smaller line.</summary>
         public HudText Sub;
-        /// <summary>A popup's colour.</summary>
         public HudTone Tone;
 
         public static HudEvent Feed(HudIcon icon, NetworkPlayer by, NetworkPlayer to = null) =>

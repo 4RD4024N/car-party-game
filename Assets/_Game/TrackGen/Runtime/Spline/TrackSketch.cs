@@ -4,10 +4,8 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// Lays out a centre line the way a track designer describes one: "350 m straight, 90° right of radius 30, ...", turtle
-    /// style, and turns it into control points. Catmull-Rom through a few scattered points bends everywhere; a sketch puts
-    /// points along the straights (so they stay straight) and every 30° or less round the arcs (so the arcs stay round).
-    /// Heading is in degrees clockwise from +z seen from above; positive arc degrees turn right.
+    /// Turtle-style centre line builder ("350 m straight, 90° right of radius 30"). Points go along straights and every
+    /// 30° or less round arcs so straights stay straight and arcs round. Heading is degrees clockwise from +z; positive arcs turn right.
     /// </summary>
     public class TrackSketch
     {
@@ -32,7 +30,6 @@ namespace CarParty.TrackGen
 
         Vector3 Forward => Quaternion.Euler(0f, heading, 0f) * Vector3.forward;
 
-        /// <summary>Straight ahead, climbing <paramref name="rise"/> metres over its length.</summary>
         public TrackSketch Straight(float length, float rise = 0f)
         {
             int steps = Mathf.Max(1, Mathf.CeilToInt(length / MaxStraightGap));
@@ -44,10 +41,7 @@ namespace CarParty.TrackGen
             return this;
         }
 
-        /// <summary>
-        /// A circular bend: positive <paramref name="degrees"/> turn right, negative left. <paramref name="bank"/> is set on its
-        /// points (positive lowers the right edge; lean into the bend, so positive for a right-hander).
-        /// </summary>
+        /// <summary>A circular bend; positive degrees turn right. Positive bank lowers the right edge, so it leans a right-hander.</summary>
         public TrackSketch Arc(float radius, float degrees, float rise = 0f, float bank = 0f)
         {
             int steps = Mathf.Max(2, Mathf.CeilToInt(Mathf.Abs(degrees) / MaxArcStep));
@@ -55,7 +49,7 @@ namespace CarParty.TrackGen
             float chord = 2f * radius * Mathf.Sin(Mathf.Abs(turn) * 0.5f * Mathf.Deg2Rad);
             for (int i = 0; i < steps; i++)
             {
-                // Each step is the chord of its piece of arc, along the heading halfway through the piece: exactly on the circle.
+                // chord along the mid-piece heading lands exactly on the circle
                 heading += turn * 0.5f;
                 position += Forward * chord + Vector3.up * (rise / steps);
                 heading += turn * 0.5f;
@@ -64,7 +58,6 @@ namespace CarParty.TrackGen
             return this;
         }
 
-        /// <summary>The control points; for a closed lap, the last one is dropped if it lands on the first.</summary>
         public List<TrackControlPoint> Build(bool closed)
         {
             var result = new List<TrackControlPoint>(points.Count);

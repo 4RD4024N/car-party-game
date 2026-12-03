@@ -1,12 +1,6 @@
-# PARK USTASI map 2 - "Açık Hava Sineması": a drive-in cinema at night (docs/MapPlan.md 3.21.2).
-#   The screen stands at the origin looking down -Y. Four curved terraces fan out round it, each a flat band of angled
-#   bays and a flat aisle behind them (so a car stops dead and counts as parked), joined by long, gentle ramps
-#   (0.6 m in 4.5 m, 7.6 deg) over the whole arc. The bays lean by 20 deg, the lean turning over row by row (chevrons);
-#   two radial lanes cut every row. Plaza under the screen for the starts, popcorn stand + projection booth at the
-#   middle of the back wall, plank fence round everything with an invisible cage in front of it.
+# PARK USTASI map 2, drive-in cinema (docs/MapPlan.md 3.21.2). Screen at the origin looking down -Y,
+# four curved terraces of flat bays (lean 20 deg) and aisles, joined by ramps (0.6 m in 4.5 m, 7.6 deg)
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/ParkCinema.py
-# Out:   Assets/_Game/Art/Arenas/ParkCinema.fbx, ArtSource/Maps/ParkCinema.blend, ArtSource/Maps/_build/ParkCinema_report.json
-#
 # Object prefixes (PrototypeBuilder.SetupPrefixedObjects + PrototypeBuilder.ParkCinema):
 #   ROAD_/SOLID_  mesh collider, static     COL_ collider only     DECO_ static look     GLOW_ lit by itself
 #   ANIM_         moved by ParkCinemaRig    MK_  markers (bays, starts, lamps, the lens, the screen)
@@ -24,7 +18,6 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "ParkCinema.fbx
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "ParkCinema.blend")
 OUT_REPORT = os.path.join(HERE, "ParkCinema_report.json")
 
-# ---------------------------------------------------------------- palette: nearest existing cell, never a new one
 _orig = L.cell_of
 _snap, _pal = {}, []
 
@@ -47,7 +40,6 @@ def near(h):
 L.cell_of = lambda h: _orig(near(h))
 L.new_scene()
 
-# ---------------------------------------------------------------- colours
 ASPH_A, ASPH_B, ASPH_C = "2b2b30", "33333b", "3d3d45"
 WORN_A, WORN_B = "33373d", "3b3b40"
 LINE, YELLOW = "eae6dc", "e8c547"
@@ -64,29 +56,28 @@ TREE_A, TREE_B, BARK = "2f4a2b", "3b5a35", "211f14"
 POP_A, POP_B = "fad940", "fff2bf"
 POSTERS = ["3a66c8", "e63326", "4aa58e", "f28c26", "7a4fc9", "d64c6b"]
 
-# ---------------------------------------------------------------- layout (metres, Blender: Z up; the lot is -Y)
-ALPHA = 20.0                       # how far a bay leans off the line to the screen
-BAY_W, BAY_D = 3.2, 6.0            # as ParkingMode's BayWidth, BayDepth
-BAY_STEP = 3.42                    # along the row, at a bay's head (BAY_W / cos(ALPHA) and a hand's width)
+ALPHA = 20.0
+BAY_W, BAY_D = 3.2, 6.0
+BAY_STEP = 3.42
 BAND_HALF = 3.4                    # radial half depth of a band of bays: 3 cos20 + 1.6 sin20 = 3.37
 AISLE = 8.6
 RAMP = 4.5
 RISE = 0.6
 R0 = 31.0
 ROWS = 4
-RB = 104.0                         # the back fence
-THETA_B = 40.0                     # where the back arc meets the side fences
-A = (32.0, 1.0)                    # the front corners
+RB = 104.0
+THETA_B = 40.0
+A = (32.0, 1.0)
 B = (RB * math.sin(math.radians(THETA_B)), -RB * math.cos(math.radians(THETA_B)))
-LANES = [-20.0, 20.0]              # radial lanes through the rows (deg)
+LANES = [-20.0, 20.0]
 LANE_HALF = 4.4
-ROW0_LIMIT = 48.0                  # the first row stops short of the starts
+ROW0_LIMIT = 48.0
 STAND_HX = 13.4
 STAND_Y0, STAND_Y1 = -117.0, -103.4
 LENS_AT = (0.0, -107.6, 8.8)
 SCREEN_Y0, SCREEN_Y1, SCREEN_Z0, SCREEN_Z1 = 2.0, 4.0, 6.0, 26.0
 FENCE_H = 2.9
-LIFT = 0.012                       # paint over the floor
+LIFT = 0.012
 
 ROOT = mk("ARENA_ParkCinema", (0, 0, 0), display="PLAIN_AXES", size=3.0)
 INFO = {}
@@ -101,7 +92,6 @@ def row_height(k):
 
 
 def bands():
-    """(r0, r1, z0, z1, kind, level) from the plaza out."""
     out = [(0.0, R0 - BAND_HALF, 0.0, 0.0, "plaza", 0)]
     for k in range(ROWS):
         R, h = row_radius(k), row_height(k)
@@ -129,12 +119,10 @@ def polar(th_deg, r):
 
 
 def rmax(th_deg):
-    """Distance from the origin to the lot's edge along a ray (either side)."""
     t = abs(th_deg)
     if t <= THETA_B:
         return RB + 0.2
     d = polar(t, 1.0)
-    # origin + s d on the line A + u (B - A)
     ex, ey = B[0] - A[0], B[1] - A[1]
     den = d[0] * ey - d[1] * ex
     s = (A[0] * ey - A[1] * ex) / den
@@ -154,7 +142,6 @@ def thetas():
 TH = thetas()
 
 
-# ---------------------------------------------------------------- frames and primitives
 class Frame:
     def __init__(self, o=(0, 0, 0), yaw_deg=0.0, X=None, Y=None, Z=None):
         self.o = Vector(o)
@@ -195,7 +182,6 @@ def box(mb, x0, x1, y0, y1, z0, z1, col, top=None, skip=()):
 
 
 def beam(mb, a, b, w, col):
-    """A square bar from a to b."""
     a, b = Vector(a), Vector(b)
     t = (b - a).normalized()
     s = t.cross(Vector((0, 0, 1)))
@@ -215,7 +201,6 @@ def beam(mb, a, b, w, col):
 
 
 def prism(mb, c, r, z0, z1, n, col, top=None, a0=0.0, r1=None, skip_bottom=True):
-    """An n-sided upright prism / frustum."""
     r1 = r if r1 is None else r1
     P0 = [(c[0] + r * math.cos(a0 + 2 * math.pi * i / n), c[1] + r * math.sin(a0 + 2 * math.pi * i / n)) for i in range(n)]
     P1 = [(c[0] + r1 * math.cos(a0 + 2 * math.pi * i / n), c[1] + r1 * math.sin(a0 + 2 * math.pi * i / n)) for i in range(n)]
@@ -258,7 +243,6 @@ FONT = {
 
 
 def pixel_text(mb, text, x_mid, y, z_mid, px, col, reads_plus_x, facing):
-    """Text as flat squares in the plane y; reads along +X or -X (as the viewer on its face side sees it)."""
     width = (len(text) * 6 - 1) * px
     sign = 1.0 if reads_plus_x else -1.0
     gap = px * 0.1
@@ -280,7 +264,6 @@ def build(mb, name, loc=(0, 0, 0), parent=ROOT):
     return mb.build(name, loc=loc, parent=parent)
 
 
-# ---------------------------------------------------------------- the terraces (the drivable floor)
 BAND_COL = {"plaza": (WORN_A, WORN_B), "bays": (ASPH_B, ASPH_B), "aisle": (ASPH_A, ASPH_A), "ramp": (WORN_B, ASPH_C)}
 
 
@@ -295,7 +278,6 @@ def terraces():
     for level in range(ROWS):
         mb = MB()
         if level == 0:
-            # The strip in front of the plaza's fan, up to the front fence.
             mb.face([(0, 0, 0), (A[0], A[1], 0), (-A[0], A[1], 0)], WORN_A, hint=(0, 0, 1))
         for r0, r1, z0, z1, kind, lv in BANDS:
             if lv != level:
@@ -315,7 +297,6 @@ def terraces():
         build(mb, "ROAD_ParkCinemaTerrace_%d" % (level + 1))
 
 
-# ---------------------------------------------------------------- the bays
 def bay_corners(mid, into, right):
     c = []
     for sa, sb in ((1, 1), (1, -1), (-1, -1), (-1, 1)):
@@ -337,7 +318,6 @@ def polys_overlap(p, q):
 
 
 def wall_clearance(x, y):
-    """Metres from (x, y) to the side fence's line on its side, positive inside."""
     ax = abs(x)
     ex, ey = B[0] - A[0], B[1] - A[1]
     n = math.hypot(ex, ey)
@@ -349,7 +329,6 @@ def wall_clearance(x, y):
 
 
 def lamp_spots():
-    """Where the lamp posts stand: (row, theta) on the head line of a row."""
     spots = []
     for k in range(ROWS):
         R = row_radius(k) - BAND_HALF + 0.5
@@ -366,7 +345,6 @@ def make_bays():
     posts = lamp_spots()
     for k in range(ROWS):
         R, h = row_radius(k), row_height(k)
-        # The rows curve, the bays close in towards their heads: the room is measured there.
         d_th = BAY_STEP / (R - BAND_HALF) * 180.0 / math.pi
         lean = ALPHA if k % 2 == 0 else -ALPHA
         row = []
@@ -387,7 +365,6 @@ def make_bays():
                 into = (to_screen.x * math.cos(a) - to_screen.y * math.sin(a), to_screen.x * math.sin(a) + to_screen.y * math.cos(a))
                 right = (into[1], -into[0])
                 corners = bay_corners(mid, into, right)
-                # Clear of the side fence, its mouth too, and of the bay beside it.
                 if min(wall_clearance(*c) for c in corners) < 1.5:
                     break
                 mouth = (mid[0] - into[0] * 8.0, mid[1] - into[1] * 8.0)
@@ -408,7 +385,6 @@ def paint_bays(bays):
         for i, b in enumerate(row):
             z = b["z"] + LIFT
             for side in (1, -1):
-                # Each bay's own two side lines, short of the neighbour's by the small angle between them.
                 u = Vector((b["into"][0], b["into"][1], 0))
                 r = Vector((b["right"][0], b["right"][1], 0))
                 c = Vector((b["mid"][0], b["mid"][1], z)) + r * side * (BAY_W / 2 - 0.07)
@@ -418,7 +394,6 @@ def paint_bays(bays):
             yaw = math.degrees(math.atan2(b["into"][1], b["into"][0]))
             F = Frame((b["mid"][0] + b["into"][0] * 2.45, b["mid"][1] + b["into"][1] * 2.45, b["z"]), yaw)
             fbox(stops, F, -0.13, 0.13, -0.9, 0.9, 0.0, 0.13, CONC_L, top=YELLOW, skip=("-z",))
-    # A yellow line along the crest of each ramp (the head of the row above it) and two arrows per aisle.
     for k in range(1, ROWS):
         R = row_radius(k) - BAND_HALF
         z = row_height(k) + LIFT * 2
@@ -447,11 +422,9 @@ def paint_bays(bays):
 
 
 def speaker_post():
-    """The template the builder copies to every bay: base at the origin; the speaker on its -Y side (Unity +Z)."""
     mb = MB()
     box(mb, -0.13, 0.13, -0.13, 0.13, 0.0, 0.1, CONC_D, skip=("-z",))
     prism(mb, (0, 0), 0.05, 0.1, 1.62, 6, STEEL_L, top=STEEL_D)
-    # The speaker: a grey box with a dark grille, on a short arm.
     box(mb, -0.03, 0.03, -0.12, -0.04, 1.2, 1.26, STEEL)
     box(mb, -0.17, 0.17, -0.23, -0.12, 1.06, 1.42, STEEL_M)
     box(mb, -0.13, 0.13, -0.245, -0.23, 1.1, 1.38, STEEL_D, skip=("+y", "+z", "-z", "+x", "-x"))
@@ -468,7 +441,6 @@ def lamp_posts():
         c = polar(th, R)
         box(mb, c[0] - 0.36, c[0] + 0.36, c[1] - 0.36, c[1] + 0.36, h - 0.1, h + 0.5, CONC, skip=("-z",))
         prism(mb, c, 0.13, h + 0.5, h + 7.6, 6, STEEL, r1=0.08, top=STEEL_D)
-        # An arm out over the aisle side, the lamp under it.
         a = math.radians(th)
         out = Vector((math.sin(a), -math.cos(a), 0))
         tip = Vector((c[0], c[1], h + 7.5)) + out * 1.8
@@ -482,7 +454,6 @@ def lamp_posts():
     return lamps
 
 
-# ---------------------------------------------------------------- the fence, its cage
 def densify(p, q, step):
     n = max(1, int(round(math.hypot(q[0] - p[0], q[1] - p[1]) / step)))
     return [(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n) for i in range(n)]
@@ -500,7 +471,6 @@ def fence_paths():
 
 
 def outward(a, b):
-    """The unit normal of the segment pointing out of the lot."""
     dx, dy = b[0] - a[0], b[1] - a[1]
     n = math.hypot(dx, dy)
     nx, ny = dy / n, -dx / n
@@ -531,12 +501,10 @@ def fence(rnd):
             mb.face([(a[0], a[1], za0), (b[0], b[1], zb0), (b[0], b[1], zb1), (a[0], a[1], za1)], col, hint=(-nx, -ny, 0))
             mb.face([(ao[0], ao[1], za0), (bo[0], bo[1], zb0), (bo[0], bo[1], zb1), (ao[0], ao[1], za1)], PLANK_B, hint=(nx, ny, 0))
             mb.face([(a[0], a[1], za1), (b[0], b[1], zb1), (bo[0], bo[1], zb1), (ao[0], ao[1], za1)], PLANK_C, hint=(0, 0, 1))
-            # A post at every other joint.
             if i % 2 == 0:
                 d = Vector((b[0] - a[0], b[1] - a[1], 0)).normalized()
                 F = Frame((a[0] + nx * T / 2, a[1] + ny * T / 2, 0), X=d, Y=(nx, ny, 0), Z=(0, 0, 1))
                 fbox(mb, F, -0.17, 0.17, -0.22, 0.22, ha - 0.7, ha + FENCE_H + 0.35, PLANK_B, top=STEEL_D, skip=("-z",))
-            # A film poster on one panel in five.
             seg = math.hypot(b[0] - a[0], b[1] - a[1])
             if i % 5 == 2 and seg > 2.2 and abs(ha - hb) < 1e-4:
                 d = Vector((b[0] - a[0], b[1] - a[1], 0)) / seg
@@ -548,7 +516,6 @@ def fence(rnd):
                 u2, v2 = d * 0.5, Vector((0, 0, 0.4))
                 m2 = m - Vector((nx, ny, 0)) * 0.015 + Vector((0, 0, 0.25))
                 posters.face([tuple(m2 - u2 - v2), tuple(m2 + u2 - v2), tuple(m2 + u2 + v2), tuple(m2 - u2 + v2)], LENS if i % 2 else CREAM, hint=(-nx, -ny, 0))
-            # String lights on the post tops.
             if i % 2 == 0:
                 p = (a[0] + nx * T / 2, a[1] + ny * T / 2, ha + FENCE_H + 0.55)
                 octahedron(bulbs_a if bulb_n % 2 == 0 else bulbs_b, p, 0.1, LAMP if bulb_n % 4 < 2 else PINK)
@@ -559,11 +526,9 @@ def fence(rnd):
 
 
 def cage():
-    """The invisible wall, a hand in front of the fence, 15 m tall and 1.5 m thick."""
     mb = MB()
     right = densify(A, B, 5.0) + [B] + [polar(THETA_B - i * THETA_B / 16, RB) for i in range(1, 17)]
     left = [(-x, y) for x, y in reversed(right)]
-    # The whole loop: down the right side from the front corner, round the back, up the left side; the last leg closes the front.
     seen = []
     for p in right + left[1:]:
         if not seen or math.hypot(p[0] - seen[-1][0], p[1] - seen[-1][1]) > 1e-3:
@@ -583,12 +548,10 @@ def cage():
     build(mb, "COL_ParkCinemaCage")
 
 
-# ---------------------------------------------------------------- the screen
 def screen():
     mb, truss, foot, face = MB(), MB(), MB(), MB()
     Y0, Y1, Z0, Z1 = SCREEN_Y0, SCREEN_Y1, SCREEN_Z0, SCREEN_Z1
     HX, BAR, BACK = 20.0, 0.5, Y0 + 1.6
-    # The frame's four bars (the top and bottom run the whole width, the sides between them) and the back plate.
     box(mb, -HX, HX, Y0, BACK, Z1 - BAR, Z1, STEEL_D)
     box(mb, -HX, HX, Y0, BACK, Z0, Z0 + BAR, STEEL_D)
     for s in (-1, 1):
@@ -597,12 +560,10 @@ def screen():
     box(mb, -HX, HX, BACK, Y1, Z0, Z1, STEEL)
     ob = build(mb, "SOLID_ParkCinemaScreen")
     INFO["screen_dims"] = [round(v, 3) for v in ob.dimensions]
-    # The sheet: the builder puts the film in front of this, between it and the opening.
     fy = Y0 + 1.2
     face.face([(-HX + BAR, fy, Z0 + BAR), (HX - BAR, fy, Z0 + BAR), (HX - BAR, fy, Z1 - BAR), (-HX + BAR, fy, Z1 - BAR)], LENS, hint=(0, -1, 0))
     build(face, "GLOW_ParkCinemaScreenFace")
 
-    # The plinth under it (the front wall of the plaza) with its feet, footlights along the front.
     plinth = MB()
     box(plinth, -24.0, 24.0, 1.0, 6.5, -0.5, 5.6, CONC, top=CONC_D, skip=("-z",))
     box(plinth, -24.4, 24.4, 0.8, 6.7, 5.6, 5.8, CONC_L, skip=())
@@ -613,7 +574,6 @@ def screen():
         x = -22.5 + i * 3.0
         box(foot, x - 0.32, x + 0.32, 0.86, 1.0, 4.9, 5.2, LENS, skip=("+y",))
     build(foot, "GLOW_ParkCinemaFootlights")
-    # A steel truss behind it, feet on the ground.
     for x in (-18.0, -9.0, 0.0, 9.0, 18.0):
         beam(truss, (x, Y1 + 0.3, Z1 - 1.0), (x, Y1 + 8.0, -0.5), 0.45, STEEL)
         beam(truss, (x + 0.02, Y1 + 0.3, 14.0), (x + 0.02, Y1 + 4.4, 14.0 - 7.0), 0.28, STEEL_M)
@@ -623,13 +583,11 @@ def screen():
     build(truss, "DECO_ParkCinemaScreenTruss")
 
 
-# ---------------------------------------------------------------- the stand and the booth
 def stand():
     mb, deco, glow = MB(), MB(), MB()
     HX, Y0, Y1 = STAND_HX, STAND_Y0, STAND_Y1
     G = row_height(ROWS - 1)
     Zg, Zt = G - 0.5, G + 4.4
-    # The hall, its front in bands (a red skirt, the lit counter windows, a cream fascia).
     box(mb, -HX, HX, Y0, Y1, Zg, Zt, CREAM, skip=("-z", "+y"))
     zs = G + 1.0
     zw = G + 2.8
@@ -637,24 +595,20 @@ def stand():
     fy = Y1
     for z0, z1, c in ((Zg, zs, RED), (zs, zw, STEEL_D), (zw, Zt, CREAM)):
         mb.face([(-HX, fy, z0), (HX, fy, z0), (HX, fy, z1), (-HX, fy, z1)], c, hint=(0, 1, 0))
-    # Counter windows: five lit panes with dark mullions behind them, a counter shelf.
     for i in range(5):
         cx = -9.6 + i * 4.8
         x0, x1 = cx - 2.0, cx + 2.0
         glow.face([(x0, fy + 0.02, zs + 0.12), (x1, fy + 0.02, zs + 0.12), (x1, fy + 0.02, zw - 0.12), (x0, fy + 0.02, zw - 0.12)], LAMP, hint=(0, 1, 0))
     box(deco, -HX + 0.2, HX - 0.2, fy, fy + 0.45, zs - 0.08, zs + 0.02, STEEL_L, skip=("-y",))
     pixel_text(glow, "MISIR", 0.0, fy + 0.03, Zt - 0.82, 0.17, PINK, False, 1)
-    # Buckets on the counter (seen against the light).
     for i, x in enumerate((-11.6, -7.4, -2.3, 2.4, 7.3, 11.7)):
         prism(deco, (x, fy + 0.24), 0.12, zs + 0.02, zs + 0.34, 6, RED if i % 2 else CREAM, r1=0.17, top=POP_A)
-    # A striped awning over the counter: no pillars and no collider, high enough for a van to pass under.
     N = 18
     for i in range(N):
         x0, x1 = -HX + 2 * HX * i / N, -HX + 2 * HX * (i + 1) / N
         pts = [(x0, fy + 0.05, zw + 0.02), (x1, fy + 0.05, zw + 0.02), (x1, fy + 2.3, zw - 0.42), (x0, fy + 2.3, zw - 0.42)]
         deco.face(pts, RED if i % 2 else WHITE, hint=(0, 0.2, 1))
         deco.face(list(reversed(pts)), RED_D if i % 2 else CREAM, hint=(0, -0.2, -1))
-    # The projection booth on the roof, the lens on its front.
     Ro = Zt + 0.28
     bx, by0, by1, bz = 5.2, Y0 + 2.0, LENS_AT[1] - 0.5, LENS_AT[2] + 1.7
     box(mb, -bx, bx, by0, by1, Ro, bz, NAVY, top=STEEL_D, skip=("-z",))
@@ -664,14 +618,12 @@ def stand():
     N = 10
     ring = [(lx + 0.55 * math.cos(2 * math.pi * i / N), by1 + 0.32, lz + 0.55 * math.sin(2 * math.pi * i / N)) for i in range(N)]
     glow.face(ring, LENS, hint=(0, 1, 0))
-    # The roof's reel arms.
     for x in (-2.0, 2.0):
         box(deco, x - 0.12, x + 0.12, by0 + 2.3, by0 + 2.6, bz + 0.2, bz + 1.85, STEEL, skip=("-z",))
     build(mb, "SOLID_ParkCinemaStand")
     build(deco, "DECO_ParkCinemaStandDetail")
     INFO["stand_body"] = [2 * HX, Y1 - Y0, Zt + 0.28 - Zg]
 
-    # Film reels, turning (their axis along Y: the rig turns them round the way to the screen).
     for n, x in enumerate((-2.0, 2.0)):
         r = MB()
         N = 16
@@ -687,7 +639,6 @@ def stand():
                     (1.5 * math.cos(a1), 0.1, 1.5 * math.sin(a1)), (1.5 * math.cos(a0), 0.1, 1.5 * math.sin(a0))], STEEL_M, hint=(math.cos(am), 0, math.sin(am)))
         build(r, "ANIM_ParkCinemaReel_%d" % (n + 1), loc=(x, by0 + 2.75, bz + 1.85))
 
-    # A giant popcorn bucket on the roof, turning (the origin on the roof, its axis up).
     p = MB()
     N = 12
     H = 4.0
@@ -703,14 +654,12 @@ def stand():
         a, r = rnd.uniform(0, 2 * math.pi), 1.3 * math.sqrt(rnd.random())
         octahedron(p, (r * math.cos(a), r * math.sin(a), H + 0.15 + (1.3 - r) * 0.55 + rnd.uniform(0, 0.2)), rnd.uniform(0.22, 0.34), POP_B if i % 3 else POP_A, yaw=rnd.uniform(0, 1.57))
     build(p, "ANIM_ParkCinemaPopcorn", loc=(9.0, (Y0 + Y1) / 2, Ro))
-    # On the other side of the booth a neon column.
     n = MB()
     box(n, -10.2, -9.8, (Y0 + Y1) / 2 - 0.2, (Y0 + Y1) / 2 + 0.2, Ro, Ro + 4.6, MAGENTA, top=LENS, skip=("-z",))
     box(n, -10.5, -9.5, (Y0 + Y1) / 2 - 0.5, (Y0 + Y1) / 2 + 0.5, Ro + 4.6, Ro + 5.6, CYAN)
     build(n, "GLOW_ParkCinemaNeonColumn")
 
 
-# ---------------------------------------------------------------- the marquee towers beside the plaza
 def marquee(x, text, px, bulbs_a, bulbs_b):
     mb, glow = MB(), MB()
     Y, HW, Z0, Z1 = -6.0, 8.5, 10.0, 16.5
@@ -718,7 +667,6 @@ def marquee(x, text, px, bulbs_a, bulbs_b):
         prism(mb, (lx, Y), 0.32, -0.4, Z0, 8, STEEL, top=STEEL_D)
     box(mb, x - HW, x + HW, Y - 0.3, Y + 0.3, Z0, Z1, NAVY_D, top=STEEL_D, skip=())
     pixel_text(glow, text, x, Y - 0.33, (Z0 + Z1) / 2, px, LAMP, True, -1)
-    # Bulbs round the board, chasing.
     k = 0
     u = x - HW
     while u <= x + HW + 1e-3:
@@ -737,7 +685,6 @@ def marquee(x, text, px, bulbs_a, bulbs_b):
     build(glow, "GLOW_ParkCinemaMarqueeText" + name)
 
 
-# ---------------------------------------------------------------- the night round it
 def surroundings(rnd):
     g = MB()
     Rs = [0.0, 130.0, 240.0, 340.0]
@@ -755,7 +702,6 @@ def surroundings(rnd):
             g.face(pts, c, hint=(0, 0, 1))
     build(g, "DECO_ParkCinemaGround")
 
-    # Hills in silhouette.
     h = MB()
     N = 56
     tops = [rnd.uniform(14, 40) for _ in range(N)]
@@ -769,7 +715,6 @@ def surroundings(rnd):
         h.face([P(near_r, a0, -0.4), P(near_r, a1, -0.4), P(far[j], a1, tops[j]), P(far[i], a0, tops[i])], c, hint=(-math.cos((a0 + a1) / 2), -math.sin((a0 + a1) / 2), 1))
     build(h, "DECO_ParkCinemaHills")
 
-    # Poplars and pines outside the fence.
     t = MB()
     placed = 0
     tries = 0
@@ -794,7 +739,6 @@ def surroundings(rnd):
     build(t, "DECO_ParkCinemaTrees")
     INFO["trees"] = placed
 
-    # Stars on a dome, the moon, a far town's lights on the hills.
     s = MB()
     for i in range(150):
         a, el = rnd.uniform(0, 2 * math.pi), math.radians(rnd.uniform(14, 78))
@@ -805,7 +749,6 @@ def surroundings(rnd):
         v = u.cross(n).normalized()
         k = rnd.uniform(0.6, 1.5)
         s.face([tuple(c + u * k), tuple(c + v * k), tuple(c - u * k), tuple(c - v * k)], LENS if i % 3 else CREAM, hint=tuple(n))
-    # The moon, over the back-left of the lot from the screen's side, seen by drivers leaving the screen behind them.
     c = Vector((-150.0, -340.0, 170.0))
     n = (Vector((0, -45, 10)) - c).normalized()
     u = n.cross(Vector((0, 0, 1))).normalized()
@@ -824,7 +767,6 @@ def surroundings(rnd):
     return ob
 
 
-# ---------------------------------------------------------------- markers
 def markers(bays, lamps):
     for i, b in enumerate(bays):
         mk("MK_BAY_%03d" % i, (b["mid"][0], b["mid"][1], b["z"]), face_dir_deg(b["into"][0], b["into"][1]))
@@ -834,7 +776,7 @@ def markers(bays, lamps):
         mk("MK_SPAWN_%02d" % (i + 1), (x, y, 0.65), face_dir_deg(0.0, -1.0))
     for i, p in enumerate(lamps):
         mk("MK_LAMP_%02d" % i, p)
-    mk("MK_ParkCinemaPostFront", (0.0, 0.0, 0.0))   # no turn: its forward tells which way the post template's speaker looks
+    mk("MK_ParkCinemaPostFront", (0.0, 0.0, 0.0))
     mk("MK_ParkCinemaLens", (LENS_AT[0], LENS_AT[1], LENS_AT[2]))
     mk("MK_ParkCinemaScreen", (0.0, SCREEN_Y0 + 0.6, (SCREEN_Z0 + SCREEN_Z1) / 2))
     for side in (-1, 1):
@@ -844,7 +786,6 @@ def markers(bays, lamps):
 
 
 def checks(bays):
-    """The numbers a bay needs: on its flat band, inside the fence, its way in on its own aisle, none overlapping."""
     by_row = {}
     worst_radial = 0.0
     worst_wall, worst_mouth = 1e9, 1e9

@@ -1,12 +1,6 @@
-"""
-Renders the game's particle textures in Blender (headless): volumetric flipbooks (smoke puff, fireball explosion,
-boost fire) with Cycles, and the small procedural sprites (spark, flare, shockwave ring, tyre tread) with numpy.
-
-    blender -b --factory-startup --python Tools/fx/render_fx.py -- <out_dir> [work_dir] [only,names]
-
-Flipbooks are laid out the way Unity's Texture Sheet Animation reads them: frame 0 top-left, rows left to right,
-top to bottom. Alpha-blended sheets are straight RGBA; the additive ones are premultiplied onto black (alpha 1).
-"""
+"""Renders the particle textures: Cycles volume flipbooks plus numpy sprites.
+Usage: blender -b --factory-startup --python Tools/fx/render_fx.py -- <out_dir> [work_dir] [only,names]
+Flipbooks follow Unity's Texture Sheet Animation order (frame 0 top-left, row by row). Alpha sheets are straight RGBA, additive ones premultiplied on black."""
 import math
 import os
 import sys
@@ -21,8 +15,6 @@ ONLY = set(argv[2].split(",")) if len(argv) > 2 and argv[2] else None
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(WORK, exist_ok=True)
 
-
-# ============================================================ scene
 
 def setup_scene(res):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -75,7 +67,7 @@ def setup_scene(res):
     sun_data.energy = 6.0
     sun_data.angle = math.radians(12)
     sun = bpy.data.objects.new("Sun", sun_data)
-    sun.rotation_euler = (math.radians(-35), math.radians(-30), 0)  # from above, front-left
+    sun.rotation_euler = (math.radians(-35), math.radians(-30), 0)
     scene.collection.objects.link(sun)
 
     bpy.ops.mesh.primitive_cube_add(size=2.0)
@@ -119,15 +111,12 @@ class Graph:
 
 
 def build_volume(domain, fire):
-    """The volume: a noisy, domain-warped ball, eroded over time; for fire also a heat field glowing through a ramp.
-    Returns the per-frame parameter nodes."""
     mat = bpy.data.materials.new("Vol")
     domain.data.materials.append(mat)
     g = Graph(mat)
     p = {name: g.value(0.0) for name in ("R", "W", "Erode", "Amp", "Density", "HeatCut", "Emit", "Albedo", "Warp", "Scale")}
 
     coord = g.node("ShaderNodeTexCoord").outputs["Object"]
-    # Domain warp: a low-frequency colour noise pushes the lookup around, so the silhouette billows.
     warp_noise = g.node("ShaderNodeTexNoise", noise_dimensions="4D")
     warp_noise.inputs["Scale"].default_value = 1.4
     warp_noise.inputs["Detail"].default_value = 2.0
@@ -198,17 +187,13 @@ def ease_out(t, k=3):
     return 1 - (1 - t) ** k
 
 
-# Per-effect parameters over the sheet's life (t 0..1).
 EFFECTS = {
-    # A puff of tyre/engine smoke: soft, white, swelling a little and wearing away from the edges.
     "T_SmokePuff": dict(cols=4, rows=4, res=256, fire=False, additive=False, params=lambda t: dict(
         R=0.7 + 0.2 * ease_out(t, 2), W=t * 0.9, Erode=-0.05 + 0.62 * t ** 1.5, Amp=2.6, Density=3.2 * (1 - 0.4 * t),
         HeatCut=9, Emit=0, Albedo=0.95, Warp=0.6, Scale=2.6)),
-    # An explosion: a white-hot ball bursting out, cooling through orange into thick sooty smoke that thins away.
     "T_Explosion": dict(cols=6, rows=6, res=256, fire=True, additive=False, params=lambda t: dict(
         R=0.45 + 0.45 * ease_out(t, 3), W=t * 1.3, Erode=-0.05 + 0.72 * t ** 2.0, Amp=2.4, Density=8.0 * (1 - 0.5 * t),
         HeatCut=-0.3 + 2.0 * t ** 0.9, Emit=5.0 * (1 - t) ** 1.3, Albedo=0.38 + 0.35 * t, Warp=0.6, Scale=2.2)),
-    # Licks of fire for the boost flame and burning: emission only, added over the scene.
     "T_Fire": dict(cols=4, rows=4, res=256, fire=True, additive=True, params=lambda t: dict(
         R=0.55 + 0.35 * ease_out(t, 2), W=t * 1.1, Erode=0.0 + 0.6 * t ** 1.3, Amp=2.4, Density=3.0,
         HeatCut=-0.2 + 1.15 * t, Emit=2.6 * (1 - 0.4 * t), Albedo=0.0, Warp=0.7, Scale=2.8)),
@@ -218,7 +203,7 @@ EFFECTS = {
 def read_png(path):
     img = bpy.data.images.load(path)
     w, h = img.size
-    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]  # top-down
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]
     bpy.data.images.remove(img)
     return px
 
@@ -236,7 +221,7 @@ def write_png(path, rgba):
 
 
 def edge_mask(res):
-    """1 inside, fading to 0 at a frame's edge, so nothing bleeds into the next frame."""
+    """fades to 0 at the frame edge so nothing bleeds into the next frame"""
     y, x = np.mgrid[0:res, 0:res].astype(np.float32)
     r = np.hypot((x + 0.5) / res * 2 - 1, (y + 0.5) / res * 2 - 1)
     return np.clip((1.0 - r) / 0.08, 0, 1)[..., None]
@@ -262,7 +247,7 @@ def render_sheet(name, spec):
             frame = np.concatenate([rgb, np.ones_like(frame[..., :1])], -1)
             frame[..., :3] *= mask
         else:
-            # Where the volume is thin its colour is noise: lean it toward the frame's own mean colour there.
+            # thin volume colour is noise, so lean toward the frame mean
             a = frame[..., 3:4]
             mean = (frame[..., :3] * a).sum((0, 1)) / max(float(a.sum()), 1e-4)
             k = np.clip(a / 0.35, 0, 1)
@@ -274,26 +259,22 @@ def render_sheet(name, spec):
     write_png(os.path.join(OUT, name + ".png"), sheet)
 
 
-# ============================================================ procedural sprites
-
 def grid(res):
     y, x = np.mgrid[0:res, 0:res].astype(np.float32)
     return (x + 0.5) / res * 2 - 1, (y + 0.5) / res * 2 - 1
 
 
 def sprite_spark(res=128):
-    """A hot dot: a sharp white core in a soft orange-white glow. Stretched along its velocity it is a streak."""
     x, y = grid(res)
     r = np.hypot(x, y)
     core = np.exp(-(r / 0.16) ** 2)
     glow = np.clip(1 - r, 0, 1) ** 3
     v = np.clip(core + glow * 0.55, 0, 1)
     rgb = np.stack([v, v * 0.97, v * 0.9], -1)
-    return np.concatenate([rgb, np.ones_like(v)[..., None]], -1)  # additive: premultiplied on black
+    return np.concatenate([rgb, np.ones_like(v)[..., None]], -1)
 
 
 def sprite_flare(res=256):
-    """A flash: a bright soft core with a few thin rays."""
     x, y = grid(res)
     r = np.hypot(x, y)
     a = np.arctan2(y, x)
@@ -304,7 +285,6 @@ def sprite_flare(res=256):
 
 
 def sprite_ring(res=256):
-    """A shockwave ring, flat on the ground: a thin bright rim fading inwards."""
     x, y = grid(res)
     r = np.hypot(x, y)
     rim = np.exp(-((r - 0.86) / 0.05) ** 2)
@@ -314,7 +294,7 @@ def sprite_ring(res=256):
 
 
 def sprite_tread(w=128, h=64):
-    """A tyre's mark, tiled along the trail (U along it, V across): dark rubber, soft edges, faint tread grooves."""
+    """tyre mark tiled along the trail, U along it and V across"""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     v = (y + 0.5) / h * 2 - 1
     u = (x + 0.5) / w
@@ -328,7 +308,6 @@ def sprite_tread(w=128, h=64):
 
 
 def sprite_beam(w=64, h=64):
-    """A beam across a line (V across it, U along it, the same all along): a hot white core in a soft glow."""
     y = (np.mgrid[0:h, 0:w][0].astype(np.float32) + 0.5) / h * 2 - 1
     v = np.clip(np.exp(-(y / 0.12) ** 2) + 0.45 * np.clip(1 - np.abs(y), 0, 1) ** 3, 0, 1)
     return np.concatenate([np.stack([v, v, v], -1), np.ones_like(v)[..., None]], -1)

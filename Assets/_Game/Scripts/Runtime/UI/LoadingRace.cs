@@ -5,12 +5,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// The loading screen of a map change: a road with a lane for each player, their own car in it (a low-poly picture,
-    /// <see cref="LoadingCarPortraits"/>) driving to the right as far as that player's machine has come with the
-    /// loading. Every machine shows every player's progress (NetworkPlayer.LoadProgress), so whoever's computer is slow
-    /// is the car left behind, on every screen. Name on the left of the lane, percent on the right.
-    /// </summary>
+    /// <summary>Map-change loading screen: a lane per player with their car driving as far as that machine has loaded.</summary>
     public class LoadingRace : VisualElement
     {
         public struct Racer
@@ -18,7 +13,7 @@ namespace CarParty.UI
             public string name;
             public Color color;
             public Texture car;
-            public float progress; // 0 .. 1
+            public float progress;
             public bool local;
         }
 
@@ -52,7 +47,6 @@ namespace CarParty.UI
             Add(road);
         }
 
-        /// <summary>Starts every car from the line again (a new map change).</summary>
         public void Restart()
         {
             foreach (var lane in lanes) lane.shown = 0f;
@@ -91,8 +85,7 @@ namespace CarParty.UI
                 var racer = racers[i];
                 var lane = lanes[i];
                 float target = Mathf.Clamp01(racer.progress);
-                // Smooth, never backwards (a new map change starts it over: Restart).
-                // Quicker once loaded: in the half second the screen stays up, the car gets to the line.
+                // quicker once loaded: the car reaches the line in the half second the screen stays up
                 float rate = target >= 1f ? CatchUp * 2.5f : CatchUp;
                 lane.shown = Mathf.Max(lane.shown, Mathf.Lerp(lane.shown, target, 1f - Mathf.Exp(-dt * rate)));
                 if (target >= 1f && target - lane.shown < 0.004f) lane.shown = 1f;
@@ -142,12 +135,10 @@ namespace CarParty.UI
             lane.percent.AddToClassList("loading-race-percent");
             Add(lane.name);
             Add(lane.percent);
-            Add(lane.car); // over the road
+            Add(lane.car);
             return lane;
         }
 
-        // Asphalt between two strips of verge, white edge lines, dashed lines between the lanes, the start line on the
-        // left and a chequered finish on the right.
         void DrawRoad(MeshGenerationContext context)
         {
             var r = road.contentRect;

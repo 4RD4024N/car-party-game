@@ -1,20 +1,6 @@
-# The one shared spectator: every crowd in the game (the club's dancers, the stands of the football pitches, the
-# colosseum, the floating market's boat people, the old islands) is drawn by spectator() here, so they all have the
-# same build - a rounded low-poly body, legs, arms, a head with hair - in a handful of poses, at three levels of
-# detail, coloured from palette cells the caller passes (or the defaults below, all existing cells).
-#
-#   import crowd_lib as CL
-#   CL.spectator(mb, x, y, z, yaw, rnd, pose="cheer", lod=1, look=CL.look(rnd))
-#
-# mb is an arena_lib MB; yaw is the way the person faces (degrees, 0 = +Y, anticlockwise), or pass look_at=(x, y).
-# Nothing of a person lies on the ground plane (the feet are open underneath), so a crowd on a floor never z-fights
-# with it; heights and turns are jittered so neighbours never share a coplanar face.
-#
-# Detail (triangles a person, about): lod 0 ~290 (seen up close: the front rows, a figure on a stage), lod 1 ~125 (the
-# body of a crowd), lod 2 ~50 (far stands, the back of a gallery). A crowd of 400 at lod 1 is ~50k triangles.
-#
-# dj() draws the club's DJ: the same build, big, with real hands - fingers spread on the raised one, the other on the
-# mixer - headphones and a cap.
+# shared spectator for every crowd in the game: CL.spectator(mb, x, y, z, yaw, rnd, pose="cheer", lod=1, look=CL.look(rnd))
+# yaw in degrees (0 = +Y, anticlockwise) or look_at=(x, y); feet are open underneath so crowds never z-fight the floor
+# lod 0 ~290 tris, lod 1 ~125, lod 2 ~50; 400 people at lod 1 is ~50k tris. dj() is the club DJ, same build, big
 import math
 
 SKINS = ("c46a45", "f6c9a8", "9c4f32", "c66a3d")
@@ -26,14 +12,13 @@ POSES = ("stand", "cheer", "wave", "clap", "stand", "cheer")
 
 
 def look(rnd, shirts=SHIRTS, skins=SKINS, pants=PANTS, hairs=HAIRS, shoes=SHOES, hat=None, scarf=None):
-    """A person's colours, picked from the lists (palette hexes). hat / scarf: a colour or a list to pick from."""
+    """A person's colours from the lists (palette hexes); hat / scarf: a colour or a list to pick from."""
     pick = lambda v: (rnd.choice(v) if isinstance(v, (list, tuple)) else v)
     return dict(shirt=rnd.choice(shirts), skin=rnd.choice(skins), pants=rnd.choice(pants), hair=rnd.choice(hairs),
                 shoes=rnd.choice(shoes), hat=pick(hat) if hat else None, scarf=pick(scarf) if scarf else None)
 
 
 class _Frame:
-    """Local person space (x right, y front, z up) to the world."""
 
     def __init__(self, x, y, z, yaw, s):
         a = math.radians(yaw)
@@ -74,7 +59,6 @@ def _ring_at(c, d, r, n, a0=0.0, flat=1.0):
 
 
 def _limb(mb, pts, radii, n, col, cap_end=None, cap_start=None):
-    """A bent tube through pts (world), its radius per point: an arm, a leg."""
     rings = []
     for i, p in enumerate(pts):
         if i == 0:
@@ -98,7 +82,6 @@ def _limb(mb, pts, radii, n, col, cap_end=None, cap_start=None):
 
 
 def _ball(mb, c, r, nseg, nring, cols, stretch=1.0):
-    """A low-poly sphere; cols(i_ring) gives each band its colour (ring 0 at the top: hair)."""
     rings = []
     for k in range(1, nring):
         t = math.pi * k / nring
@@ -117,7 +100,6 @@ def _ball(mb, c, r, nseg, nring, cols, stretch=1.0):
 
 
 def _torso(mb, F, rings, cols, n, cap_top=None):
-    """Stacked rings (z, half width, half depth) of the body in person space, lofted."""
     W = []
     for (z, hw, hd) in rings:
         W.append([F(hw * math.cos(2 * math.pi * i / n + math.pi / n), hd * math.sin(2 * math.pi * i / n + math.pi / n), z) for i in range(n)])
@@ -130,7 +112,6 @@ def _torso(mb, F, rings, cols, n, cap_top=None):
         mb.face(W[-1], cap_top, hint=(0, 0, 1))
 
 
-# Arms by pose, in person space (shoulder, elbow, hand) for the right arm (+x); the left mirrors it unless given.
 _ARMS = {
     "stand": (((0.21, 0.0, 1.40), (0.27, 0.02, 1.12), (0.29, 0.08, 0.86)), None),
     "cheer": (((0.21, 0.0, 1.40), (0.36, 0.04, 1.66), (0.42, 0.10, 1.95)), None),
@@ -142,8 +123,7 @@ _ARMS = {
 
 def spectator(mb, x, y, z, yaw=0.0, rnd=None, pose=None, lod=1, look=None, height=None, look_at=None, glow=None,
               glow_col=None, sit=False):
-    """One person standing (or sitting, sit=True: on the surface at z, legs forward) at (x, y, z). Returns the world
-    points of the hands (right, left) and the top of the head, for a caller's props."""
+    """One person at (x, y, z), standing or sitting (sit=True). Returns world hand points (right, left) and head top."""
     import random as _r
     rnd = rnd or _r.Random(0)
     lk = look or globals()["look"](rnd)
@@ -155,11 +135,10 @@ def spectator(mb, x, y, z, yaw=0.0, rnd=None, pose=None, lod=1, look=None, heigh
     lod = max(0, min(2, lod))
     seat = 0.0
     if sit:
-        seat = -0.80                                    # everything above the hips drops by the legs' standing length
+        seat = -0.80
     F = _Frame(x, y, z, yaw, s)
     lift = lambda p: (p[0], p[1], p[2] + seat)
 
-    # Legs (or, sitting, thighs forward on the seat).
     nl = (6, 5, 4)[lod]
     if sit:
         for sx in (-0.09, 0.09):
@@ -173,28 +152,26 @@ def spectator(mb, x, y, z, yaw=0.0, rnd=None, pose=None, lod=1, look=None, heigh
             if lod == 1:
                 pts, rad, cl = [pts[0], pts[3]], [rad[0], rad[3]], lk["pants"]
             _limb(mb, pts, rad, nl, cl)
-            if lod == 0:                                 # the shoe's toe, forward of the ankle
+            if lod == 0:
                 _limb(mb, [F(sx * 0.9, -0.03, 0.05), F(sx * 0.92, 0.14, 0.04)], [0.05 * s, 0.045 * s], 4, lk["shoes"], cap_end=lk["shoes"])
-    # The body: hips, waist, chest, shoulders, neck.
     n = (8, 6, 4)[lod]
     hip = 0.92 + seat
-    H = (hip, 0.18, 0.115)                               # hips
-    W_ = (1.08 + seat, 0.16, 0.10)                       # waist
-    C_ = (1.30 + seat, 0.205, 0.12)                      # chest
-    S_ = (1.42 + seat, 0.19, 0.10)                       # shoulders
-    N_ = (1.47 + seat, 0.07, 0.06)                       # neck
+    H = (hip, 0.18, 0.115)
+    W_ = (1.08 + seat, 0.16, 0.10)
+    C_ = (1.30 + seat, 0.205, 0.12)
+    S_ = (1.42 + seat, 0.19, 0.10)
+    N_ = (1.47 + seat, 0.07, 0.06)
     if lod == 0:
         rings, cols = [H, W_, C_, S_, N_], [lk["pants"], lk["shirt"], lk["shirt"], lk["shirt"]]
     elif lod == 1:
         rings, cols = [H, C_, S_, N_], [lk["shirt"], lk["shirt"], lk["shirt"]]
     elif sit:
         rings, cols = [H, S_, N_], [lk["shirt"], lk["shirt"]]
-    else:                                                # far away: one body from the ground up, no legs
+    else:
         rings, cols = [(0.0, 0.15, 0.10), H, S_, N_], [lk["pants"], lk["shirt"], lk["shirt"]]
     if lk.get("scarf"):
         cols[-1] = lk["scarf"]
     _torso(mb, F, rings, cols, n)
-    # The head (hair on top), a hat if any.
     hc = F(0.0, 0.01, 1.61 + seat)
     hr = 0.112 * s
     if lod == 2:
@@ -211,7 +188,6 @@ def spectator(mb, x, y, z, yaw=0.0, rnd=None, pose=None, lod=1, look=None, heigh
         _limb(mb, [(hc[0], hc[1], hc[2] + hr * 0.63), (hc[0], hc[1], hc[2] + hr * 1.35)], [hr * 0.98, hr * 0.85], (8, 6, 4)[lod], lk["hat"],
               cap_end=lk["hat"])
         head_top = (hc[0], hc[1], hc[2] + hr * 1.35)
-    # Arms.
     right, left = _ARMS.get(pose, _ARMS["stand"])
     if left is None:
         left = tuple((-p[0], p[1], p[2]) for p in right)
@@ -224,7 +200,7 @@ def spectator(mb, x, y, z, yaw=0.0, rnd=None, pose=None, lod=1, look=None, heigh
             _limb(mb, pts, [0.06 * s, 0.045 * s], na, lk["shirt"], cap_end=lk["skin"])
         else:
             _limb(mb, pts, [0.06 * s, 0.05 * s, 0.04 * s], na, [lk["shirt"], lk["skin"] if lod == 1 else lk["shirt"]], cap_end=lk["skin"])
-            if lod == 0:                                 # the hand
+            if lod == 0:
                 d = _norm(_sub(pts[2], pts[1]))
                 tip = (pts[2][0] + d[0] * 0.14 * s, pts[2][1] + d[1] * 0.14 * s, pts[2][2] + d[2] * 0.14 * s)
                 _limb(mb, [pts[2], tip], [0.042 * s, 0.03 * s], 4, lk["skin"], cap_end=lk["skin"])
@@ -236,8 +212,7 @@ def spectator(mb, x, y, z, yaw=0.0, rnd=None, pose=None, lod=1, look=None, heigh
 
 
 def crowd_rows(mb, rows, rnd, lod=1, look_fn=None, pose_weights=None, glow=None, glow_cols=None, sit=False, fill=0.8):
-    """A crowd along rows: rows is [((x0, y0, z), (x1, y1, z), spacing, yaw)], one person every spacing metres (some
-    gaps) along each, all looking the yaw's way. Returns how many were drawn."""
+    """Crowd along rows [((x0, y0, z), (x1, y1, z), spacing, yaw)], some gaps. Returns how many were drawn."""
     count = 0
     for (a, b, step, yaw) in rows:
         L = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -264,19 +239,16 @@ def crowd_rows(mb, rows, rnd, lod=1, look_fn=None, pose_weights=None, glow=None,
 
 
 def dj(mb, glow, rnd, hoodie, jeans, skin, cap, cup_glow, phones="2a2a2e", trim="f2f2ed"):
-    """The club's DJ at the origin, 4 m tall, facing +Y: a hoodie with its hood down and a front pocket, jeans, a cap
-    turned back, headphones with lit cups (into glow), the right hand up with its fingers spread, the left on the
-    mixer in front of him (at y 0.9..1.7, z 2.2). Scale it with the caller's own grow()."""
+    """The club DJ at the origin, 4 m tall, facing +Y; mixer in front at y 0.9..1.7, z 2.2. Scale with the caller's grow()."""
     s = 4.0 / 1.75
     F = _Frame(0.0, 0.0, 0.0, 0.0, s)
     lk = dict(shirt=hoodie, pants=jeans, skin=skin, hair="1c1c1e", shoes="f2f2ed")
-    for sx in (-0.1, 0.1):                               # legs, trainers
+    for sx in (-0.1, 0.1):
         _limb(mb, [F(sx * 0.95, 0.0, 0.02), F(sx * 0.96, 0.0, 0.12), F(sx, 0.03, 0.46), F(sx * 1.05, 0.0, 0.92)],
               [0.075 * s, 0.07 * s, 0.085 * s, 0.11 * s], 7, [lk["shoes"], jeans, jeans])
         _limb(mb, [F(sx * 0.95, -0.05, 0.06), F(sx * 0.97, 0.17, 0.05)], [0.065 * s, 0.055 * s], 6, lk["shoes"], cap_end=lk["shoes"])
     _torso(mb, F, [(0.90, 0.19, 0.12), (0.97, 0.20, 0.125), (1.10, 0.19, 0.12), (1.30, 0.225, 0.135), (1.42, 0.215, 0.12), (1.47, 0.08, 0.07)],
            [jeans, hoodie, hoodie, hoodie, hoodie], 10)
-    # The hood fallen on the shoulders, the pocket and the drawstrings.
     _limb(mb, [F(-0.15, -0.05, 1.47), F(0.0, -0.11, 1.5), F(0.15, -0.05, 1.47)], [0.05 * s, 0.06 * s, 0.05 * s], 6, hoodie)
     mb.face([F(-0.11, 0.128, 1.02), F(0.11, 0.128, 1.02), F(0.09, 0.132, 1.16), F(-0.09, 0.132, 1.16)], "5a4a7a", hint=F(0, 1, 0))
     for sx in (-0.035, 0.035):
@@ -284,21 +256,17 @@ def dj(mb, glow, rnd, hoodie, jeans, skin, cap, cup_glow, phones="2a2a2e", trim=
     hc = F(0.0, 0.01, 1.61)
     hr = 0.118 * s
     _ball(mb, hc, hr, 10, 6, lambda k: skin, stretch=1.1)
-    # Shades and a grin on the face.
     mb.face([F(-0.075, 0.123, 1.635), F(0.075, 0.123, 1.635), F(0.07, 0.121, 1.665), F(-0.07, 0.121, 1.665)], "1c1c1e", hint=F(0, 1, 0))
     mb.face([F(-0.035, 0.114, 1.56), F(0.035, 0.114, 1.56), F(0.03, 0.114, 1.572), F(-0.03, 0.114, 1.572)], trim, hint=F(0, 1, 0))
-    # The cap, turned back: crown and the peak over the neck.
     _limb(mb, [F(0.0, 0.0, 1.66), F(0.0, -0.005, 1.75)], [0.122 * s, 0.10 * s], 10, cap, cap_end=cap)
     mb.face([F(-0.08, -0.10, 1.665), F(0.08, -0.10, 1.665), F(0.07, -0.21, 1.655), F(-0.07, -0.21, 1.655)], cap, hint=(0, 0, 1))
     mb.face([F(-0.07, -0.21, 1.65), F(0.07, -0.21, 1.65), F(0.08, -0.10, 1.66), F(-0.08, -0.10, 1.66)], cap, hint=(0, 0, -1))
-    # Headphones: the band over the cap, the cups, their lit faces.
     _limb(mb, [F(-0.135, 0.0, 1.6), F(-0.12, 0.0, 1.77), F(0.0, 0.0, 1.82), F(0.12, 0.0, 1.77), F(0.135, 0.0, 1.6)],
           [0.016 * s] * 5, 4, phones)
     for sx in (-1.0, 1.0):
         c0, c1 = F(sx * 0.115, 0.0, 1.61), F(sx * 0.165, 0.0, 1.61)
         _limb(mb, [c0, c1], [0.06 * s, 0.06 * s], 10, phones, cap_end=phones)
         _limb(glow, [F(sx * 0.166, 0.0, 1.61), F(sx * 0.169, 0.0, 1.61)], [0.042 * s, 0.042 * s], 10, cup_glow, cap_end=cup_glow)
-    # The right arm up, its hand open: palm, four fingers spread, the thumb.
     sh, el, wr = F(0.22, 0.0, 1.41), F(0.36, 0.04, 1.66), F(0.40, 0.08, 1.92)
     _limb(mb, [sh, el, wr], [0.07 * s, 0.06 * s, 0.045 * s], 8, [hoodie, hoodie], cap_end=hoodie)
     palm = [F(0.40, 0.08, 1.92), F(0.41, 0.09, 2.0)]
@@ -309,7 +277,6 @@ def dj(mb, glow, rnd, hoodie, jeans, skin, cap, cup_glow, phones="2a2a2e", trim=
         tip = F(0.41 + dx + math.sin(a) * ln, 0.09, 2.0 + dz + math.cos(a) * ln)
         _limb(mb, [root, tip], [0.011 * s, 0.009 * s], 4, skin, cap_end=skin)
     _limb(mb, [F(0.375, 0.09, 1.97), F(0.345, 0.10, 2.02)], [0.012 * s, 0.01 * s], 4, skin, cap_end=skin)
-    # The left arm down and forward to the mixer, its hand flat on it, fingers on a fader.
     sh, el, wr = F(-0.22, 0.0, 1.41), F(-0.30, 0.10, 1.17), F(-0.26, 0.34, 1.04)
     _limb(mb, [sh, el, wr], [0.07 * s, 0.06 * s, 0.045 * s], 8, [hoodie, hoodie], cap_end=hoodie)
     _limb(mb, [F(-0.26, 0.34, 1.04), F(-0.25, 0.42, 1.0)], [0.04 * s, 0.035 * s], 6, skin)

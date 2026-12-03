@@ -29,23 +29,20 @@ OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
 
 cp.reset()
 cp.materials(CarPaint=((0.70, 0.73, 0.77), 0.45, 0.28),
-             Glass=((0.010, 0.014, 0.020), 0.0, 0.05, 0.80),                             # a dark canopy: little to see inside
-             Accent=((0.03, 0.62, 0.56), 0.0, 0.35, 1.0, (0.05, 0.90, 0.80, 1.5)),       # the teal light lines glow by themselves
-             Screen=((0.02, 0.07, 0.09), 0.0, 0.30, 1.0, (0.10, 0.55, 0.60, 0.6)),       # the display on the dashboard
-             RimAero=((0.075, 0.080, 0.090), 0.5, 0.45),                                 # the wheels' covers
-             Seat=((0.20, 0.21, 0.23), 0.0, 0.65))                                       # grey seats: shapes under the dark glass
+             Glass=((0.010, 0.014, 0.020), 0.0, 0.05, 0.80),
+             Accent=((0.03, 0.62, 0.56), 0.0, 0.35, 1.0, (0.05, 0.90, 0.80, 1.5)),
+             Screen=((0.02, 0.07, 0.09), 0.0, 0.30, 1.0, (0.10, 0.55, 0.60, 0.6)),
+             RimAero=((0.075, 0.080, 0.090), 0.5, 0.45),
+             Seat=((0.20, 0.21, 0.23), 0.0, 0.65))
 
-# ------------------------------------------------------------------ the measures the game takes
-AXF, AXR = -1.32, 1.32          # axles
-TF, TR = 0.805, 0.815           # half tracks
-WR = 0.345                      # tyre radius (front and rear)
-WF_, WRR = 0.255, 0.295         # tyre widths
-RA = 0.400                      # wheel openings
-YF, YR = -2.130, 2.120          # the nose's tip, the tail's face (the bounding box's ends)
-HW = 0.985                      # half width over the rear wheels (the bounding box's width)
+AXF, AXR = -1.32, 1.32
+TF, TR = 0.805, 0.815
+WR = 0.345
+WF_, WRR = 0.255, 0.295
+RA = 0.400
+YF, YR = -2.130, 2.120  # bounding box ends
+HW = 0.985  # bounding box width
 
-# ------------------------------------------------------------------ top view: a round nose, a waist at the doors, widest
-# over the rear wheels, a cut-off tail
 WID = Pchip([-2.13, -1.90, -1.60, -1.32, -0.95, -0.40, 0.20, 0.75, 1.10, 1.32, 1.65, 1.95, 2.12],
             [0.905, 0.930, 0.950, 0.958, 0.955, 0.942, 0.940, 0.953, 0.975, 0.985, 0.983, 0.968, 0.955])
 
@@ -61,21 +58,19 @@ G.T[0], G.T[-1] = (1.0, 0.0), (-1.0, 0.0)
 assert np.all(np.diff(G.P[:, 1]) > -1e-9), "outline folds back"
 U = G.U
 uy = G.u_of_y
-UN, UT = 0.55, 0.74             # the nose's and the tail's sections are held this far from the centre line
+UN, UT = 0.55, 0.74
 
-# ------------------------------------------------------------------ the lines of the side view (functions of y)
-ZB = Pchip([-2.20, -1.85, -1.70, -0.90, 0.90, 1.75, 1.95, 2.12, 2.20], [0.130, 0.130, 0.150, 0.160, 0.160, 0.205, 0.255, 0.300, 0.300])      # lower edge
-ZW = Pchip([-1.80, -1.32, -0.80, 0.00, 0.80, 1.32, 1.95, 2.20], [0.500, 0.600, 0.615, 0.625, 0.665, 0.700, 0.665, 0.650])                    # waist crease
-ZSH = Pchip([-0.90, -0.64, -0.30, 0.25, 0.60, 0.86, 1.10], [0.802, 0.796, 0.787, 0.786, 0.796, 0.815, 0.835])                              # door top (the glass's sill)
-DEPTH = Pchip([-0.90, -0.76, -0.30, 0.25, 0.62, 0.74, 0.80, 0.86, 0.95], [0.0, 0.0, 0.022, 0.050, 0.074, 0.078, 0.042, 0.0, 0.0])           # the door's channel
-# the lower deck: the short nose, dished between the fenders that stand over the wheels. The dish is kept to the
-# middle: over the wheel houses (which reach in to x 0.50, 0.745 high) the skin is already well up the fender.
+ZB = Pchip([-2.20, -1.85, -1.70, -0.90, 0.90, 1.75, 1.95, 2.12, 2.20], [0.130, 0.130, 0.150, 0.160, 0.160, 0.205, 0.255, 0.300, 0.300])
+ZW = Pchip([-1.80, -1.32, -0.80, 0.00, 0.80, 1.32, 1.95, 2.20], [0.500, 0.600, 0.615, 0.625, 0.665, 0.700, 0.665, 0.650])
+ZSH = Pchip([-0.90, -0.64, -0.30, 0.25, 0.60, 0.86, 1.10], [0.802, 0.796, 0.787, 0.786, 0.796, 0.815, 0.835])
+DEPTH = Pchip([-0.90, -0.76, -0.30, 0.25, 0.62, 0.74, 0.80, 0.86, 0.95], [0.0, 0.0, 0.022, 0.050, 0.074, 0.078, 0.042, 0.0, 0.0])
+# lower deck dish kept to the middle: wheel houses reach x 0.50, 0.745 high
 ZC = Pchip([-2.40, -2.13, -1.95, -1.70, -1.45, -1.25, -1.05, -0.80, -0.40, 0.50, 0.90, 2.40],
-           [0.330, 0.450, 0.518, 0.595, 0.668, 0.725, 0.768, 0.783, 0.788, 0.790, 0.600, 0.400])       # on the centre line
+           [0.330, 0.450, 0.518, 0.595, 0.668, 0.725, 0.768, 0.783, 0.788, 0.790, 0.600, 0.400])
 ZE = Pchip([-2.40, -2.13, -1.95, -1.70, -1.32, -1.00, -0.70, -0.30, 0.50, 0.90, 2.40],
-           [0.330, 0.450, 0.552, 0.712, 0.845, 0.835, 0.812, 0.798, 0.792, 0.600, 0.400])              # the fenders' crests
-X_CREST = 0.78                  # the fenders' crests: a ridge over each front wheel, fading out toward nose and screen
-PROF = Pchip([0.0, 0.30, 0.50, 0.65, X_CREST, 0.95, 1.10], [0.0, 0.03, 0.45, 0.88, 1.00, 0.92, 0.86], kinks={4: 1.0})    # centre to crest and on, by |x|
+           [0.330, 0.450, 0.552, 0.712, 0.845, 0.835, 0.812, 0.798, 0.792, 0.600, 0.400])
+X_CREST = 0.78
+PROF = Pchip([0.0, 0.30, 0.50, 0.65, X_CREST, 0.95, 1.10], [0.0, 0.03, 0.45, 0.88, 1.00, 0.92, 0.86], kinks={4: 1.0})
 
 
 def t_low(x, y):
@@ -83,9 +78,7 @@ def t_low(x, y):
     return zc + (ZE(y) - zc) * PROF(abs(x))
 
 
-# the canopy: windscreen, roof and the long back in one line; behind the doors it draws in to a spine between two
-# flat shoulders (X0: where its flank starts, FL: the flank's width, ZH: the shoulders' height). The flank is kept
-# shallower than the side glass, so the edge between them comes down from the roof rail gradually.
+# canopy behind the doors draws in to a spine between two flat shoulders (X0 start, FL width, ZH height)
 ZP = sk.profile([(-2.05, 0.400), (-0.25, 1.095), (0.45, 1.105), (2.40, 0.835)], [1.2, 2.4])
 CROWN = Pchip([-1.30, -0.60, 0.20, 1.00, 1.60, 2.20], [0.040, 0.060, 0.100, 0.100, 0.080, 0.060])
 X0 = Pchip([-0.20, 0.10, 0.30, 0.45, 0.60, 0.80, 1.00, 1.32, 1.70, 2.12, 2.40], [1.60, 1.05, 0.78, 0.62, 0.53, 0.42, 0.36, 0.30, 0.25, 0.22, 0.20])
@@ -122,13 +115,12 @@ def section(y, kind):
     return rows + [(ze - 0.035, 0.022), (ze, 0.034), (ze + 0.05, 0.060), (ze + 0.16, 0.16), (ze + 0.30, 0.30), (ze + 0.46, 0.46)]
 
 
-# nose: 0-1 the splitter's edge, 2 its shelf, 3 the intake's face leaning forward to the leading edge (4), over which
-# the nose's upper surface starts; tail: an upright face over the diffuser's edge
+# nose rows: 0-1 splitter edge, 2 shelf, 3 intake face, 4 leading edge; tail: upright face over the diffuser edge
 NOSE = [(0.130, 0.000), (0.150, 0.000), (0.157, 0.050), (0.270, 0.040), (0.395, 0.000), (0.420, 0.003), (0.440, 0.010), (0.475, 0.035),
         (0.55, 0.11), (0.69, 0.32), (0.90, 0.72)]
 TAIL = [(0.300, 0.050), (0.325, 0.022), (0.360, 0.010), (0.460, 0.004), (0.600, 0.000), (0.770, 0.002), (0.805, 0.004), (0.860, 0.006),
         (0.97, 0.010), (1.11, 0.016), (1.27, 0.022)]
-Y_W, Y_C = -0.78, -0.64         # the last fender section, the first of the cabin (the screen pillar's foot between them)
+Y_W, Y_C = -0.78, -0.64
 SECT = [(-1.75, 'wing'), (-1.55, 'wing'), (-1.32, 'wing'), (-1.05, 'wing'), (-0.90, 'wing'), (Y_W, 'wing'),
         (Y_C, 'cabin'), (-0.45, 'cabin'), (-0.20, 'cabin'), (0.00, 'cabin'), (0.25, 'cabin'), (0.50, 'cabin'), (0.62, 'cabin'), (0.74, 'cabin'),
         (0.80, 'cabin'), (0.86, 'cabin'), (1.00, 'wing'), (1.15, 'wing'), (1.32, 'wing'), (1.55, 'wing'), (1.75, 'wing'), (1.92, 'wing')]
@@ -139,17 +131,14 @@ side = sk.Side(G, [(0.0, NOSE), (UN, NOSE)] + [(uy(y), section(y, k)) for y, k i
                       5: [(0.0, 0.0), (uy(Y_W), 0.0), (uy(Y_C), 1.0), (uy(0.62), 1.0), (uy(1.00), 0.0), (U, 0.0)],
                       6: [(0.0, 0.0), (uy(Y_W), 0.0), (uy(Y_C), 1.0), (uy(0.86), 1.0), (uy(1.00), 0.0), (U, 0.0)]})
 
-# ------------------------------------------------------------------ the shell: round fenders and shoulders, a crisp roof
-# rail and tail edge
 SETBACK = Pchip([0.0, UN, uy(-1.75), uy(-1.32), uy(-0.90), uy(Y_C), uy(-0.40), uy(0.50), uy(0.80), uy(1.00), uy(1.55), uy(1.92), U - UT, U],
                 [0.025, 0.028, 0.045, 0.055, 0.045, 0.022, 0.012, 0.012, 0.018, 0.035, 0.035, 0.018, 0.008, 0.008])
 ZROWS = [0.20, 0.24, 0.28, 0.33, 0.38, 0.43, 0.48, 0.53, 0.58, 0.66, 0.72, 0.77, 0.83, 0.87, 0.91, 0.95, 0.99, 1.03]
 sh = sk.Shell(side, t_low, t_can, sk.stations(G, 0.07, 0.03, at=[UN] + [uy(y) for y in (Y_W, Y_C, 0.74, 0.80, 0.86)] + [U - UT]),
               SETBACK, k=3, zrows=ZROWS, top_w=1.0)
-Y_COWL = sh.feet[0]                       # the windscreen's foot on the centre line
+Y_COWL = sh.feet[0]
 uAF, uAR = uy(AXF), uy(AXR)
-# the canopy is dark from the screen pillar's foot (iK) to where the side glass runs out against the shoulder (iB);
-# the side window's frame has room from iA on
+# canopy is dark from the screen pillar foot (iK) to where the side glass meets the shoulder (iB); frame room from iA
 iK = sh.us.index(sh.kinks[0])
 room = [sh.ZA[i] - side.zf[6](u) for i, u in enumerate(sh.us)]
 iA = next(i for i in range(iK, len(sh.us)) if room[i] > 0.008)
@@ -207,11 +196,6 @@ def tp(pts):
     return [(U - a, z) for a, z in pts]
 
 
-# ------------------------------------------------------------------ head lamps (carheadlamps.py): one long blade under glass
-# each side of the nose, wrapped over its leading edge - slim beside the centre, deepening toward the corner, then
-# swept up round it to a point in the fender. In each, in a deep dark housing: a light guide along the whole upper
-# edge (a light blade on the nose's dark visor carries the line on from one unit to the other), a row of four small
-# projector modules standing through a carrier plate, and the turn lamp as an amber guide along the foot of the tail.
 HL_U0, HL_U1 = 0.215, 1.105
 
 
@@ -242,10 +226,6 @@ for uc in (0.420, 0.525, 0.630, 0.735):
 HL.guide([(u, hl_top(u) - 0.020) for u in np.linspace(0.245, 1.072, 26)], width=0.022, taper=lambda t: lerp(1.0, 0.55, smooth01((t - 0.80) / 0.20)))
 HL.guide([(u, hl_bot(u) + 0.021) for u in np.linspace(0.808, 1.000, 8)], width=0.026, mat="LensAmber", tag="TurnFront")
 
-# ------------------------------------------------------------------ tail lamps (cartaillamps.py): a slim blade unit a side
-# in the tail's dark visor, from beside the centre out to its end: the red light guide carries the light blade across
-# the centre (a lit strip on the skin) on through the unit, the amber turn lamp fills the unit's outer end. The white
-# reverse lamp stays the centre lamp over the diffuser (on the skin).
 def tl_band(a0, a1, f0, f1, n=14, r=(0.008, 0.008, 0.008, 0.008)):
     """An outline on the tail between z = f0(a) and z = f1(a) from a0 to a1 (distance from the tail's centre line),
     corners rounded by r (inner foot, outer foot, outer top, inner top)."""
@@ -257,8 +237,7 @@ def tl_band(a0, a1, f0, f1, n=14, r=(0.008, 0.008, 0.008, 0.008)):
 
 
 def tl_lo(a):
-    return 0.662 + 0.010 * smooth01((a - 0.85) / 0.10)          # the foot rises a little at the end, clear of the visor's
-                                                                # lower edge rising to its corner
+    return 0.662 + 0.010 * smooth01((a - 0.85) / 0.10)
 
 
 def tl_hi(a):
@@ -277,24 +256,19 @@ TAIL_UNITS = [TLU]
 def side_regions(left):
     R, L = [], []
     us = sh.us
-    # ---- creases: the waist, the door's top and the foot of the glass; the splitter's edge
     L.append(Line([(u, side.zf[4](u)) for u in us if uy(-1.74) <= u <= uy(1.92)], sharp=True, step=0.3))
     for k in (5, 6):
         L.append(Line([(u, side.zf[k](u)) for u in us if uy(Y_C) <= u <= uy(0.86) and sh.z_top(u) > side.zf[k](u) + 0.03], sharp=True, step=0.3))
     L.append(Line([(u, side.zf[1](u)) for u in us if u <= UN + 0.25], sharp=True, step=0.3))
-    # ---- the dark blade round the whole car: splitter, sills, the diffuser's edge; a light line along each sill
     lo = [(u, side.zf[0](u) + 0.005) for u in us]
     hi = [(u, side.zf[2](u)) for u in us]
     R.append(Region([(-0.1, lo[0][1])] + lo + [(U + 0.1, lo[-1][1]), (U + 0.1, hi[-1][1])] + hi[::-1] + [(-0.1, hi[0][1])],
                     level=None, mat="Trim", step=0.2, name="blade"))
     ys = list(np.linspace(-0.74, 0.70, 13))
     R.append(Region(SV([(y, ZB(y) + 0.056) for y in ys] + [(y, ZB(y) + 0.070) for y in reversed(ys)]), level=0.001, mat="Accent", step=0.2, name="line"))
-    # ---- wheel openings with a slim dark lip
     for uc in (uAF, uAR):
         R.append(Region(sk.ring((uc, WR), RA + 0.014, 44, -40, 220), inner=sk.ring((uc, WR), RA, 44, -40, 220), level=-0.028, hole=True,
                         ramp_mat="Trim", step=0.2, name="arch"))
-    # ---- nose: the intake under the leading edge, an air curtain at each corner; the head lamps' openings
-    # (carheadlamps) and between them a slim dark visor with the light blade that links their light guides
     R.append(Region(sk.round_poly([(-0.30, 0.178), (0.56, 0.178), (0.47, 0.288), (-0.30, 0.288)], 0.03, 3), level=-0.035, ramp=0.012,
                     mat="GrilleDark", ramp_mat="Trim", name="mouth"))
     R.append(Region(sk.rrect(0.665, 0.200, 0.725, 0.288, 0.02), level=-0.030, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="curtain"))
@@ -303,28 +277,23 @@ def side_regions(left):
                     name="visor"))
     R += HL.regions()
     R.append(Region(sk.strip([(u, zl) for u in (-0.20, 0.0, HL_U0 - 0.030)], 0.022), level=0.0, ramp=0.002, mat="LensWhite", ramp_mat="Trim",
-                    name="Headlight"))                  # (flush with the nose: its glow shell is the car's foremost point, as the old blade's was)
-    # ---- flank: the outlet behind the front wheel, the intake at the end of the door's channel
+                    name="Headlight"))
     R.append(Region(SV(sk.rrect(-0.875, 0.34, -0.825, 0.56, 0.015)), level=-0.020, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="outlet"))
     R.append(Region(SV(sk.round_poly([(0.752, zrow(2, 0.752) + 0.03), (0.850, zrow(2, 0.850) + 0.03), (0.850, zrow(4, 0.850) - 0.035),
                                       (0.752, zrow(4, 0.752) - 0.035)], 0.02, 3)), level=None, mat="GrilleDark", name="intake"))
-    # ---- side window: the canopy's dark side from the foot of the glass up to the roof rail itself (its upper
-    # edge is the patch's border, station for station), the pane in it running out to a point behind the door
     R.append(Region([(us[i], sh.ZA[i]) for i in range(iA, iB + 1)] + [(us[i], side.zf[6](us[i]) + 0.004) for i in range(iB - 1, iA, -1)],
                     level=None, mat="Trim", step=0.3, name="dlo"))
     f = lambda m, lo_, h: (lambda y: zt(y) - m - zg(y) - lo_ > h)
     yA, yB = scan(f(0.034, 0.020, 0.05), Y_C, 0.2), scan(f(0.034, 0.020, 0.03), 0.95, 0.3)
     R.append(Region(SV(band(yA, yB, 0.020, 0.034, r=0.02)), level=-0.005, ramp=0.003, mat="Glass", ramp_mat="Rubber", name="glass_side"))
-    # ---- tail: the dark visor with the red blade and the turn lamps in its ends; the diffuser; the centre lamp
     R.append(Region(tp(sk.round_poly([(-0.20, 0.622), (0.80, 0.622), (1.00, 0.668), (1.00, 0.748), (-0.20, 0.748)], [0, 0.03, 0.01, 0.02, 0], 3)),
                     level=-0.004, ramp=0.004, mat="Trim", name="tailvisor"))
     R.append(Region(tr(-0.20, 0.670, 0.284, 0.702, 0.004), level=-0.001, ramp=0.002, mat="LensRed", name="Brake"))
-    for un in TAIL_UNITS:                   # the lamps' openings (cartaillamps)
+    for un in TAIL_UNITS:
         R += un.regions()
     R.append(Region(tp(sk.round_poly([(-0.20, 0.312), (0.70, 0.312), (0.62, 0.468), (-0.20, 0.468)], 0.03, 3)), level=-0.040, ramp=0.014,
                     mat="GrilleDark", ramp_mat="Trim", name="diffuser"))
     R.append(Region(tr(-0.20, 0.515, 0.105, 0.545, 0.006), level=0.002, ramp=0.003, mat="LensWhite", ramp_mat="Trim", name="Reverse"))
-    # ---- shut lines, over the rest: the door (its front edge raked like the screen pillar), the charging flap (left)
     ys = list(np.linspace(0.52, -0.58, 14))
     C = sk.round_poly([(-0.78, 0.270), (0.52, 0.270)] + [(y, min(zrow(5, y) - 0.012, zt(y) - 0.016)) for y in ys],
                       [0.03, 0.03, 0.03] + [0] * 12 + [0.04], 3)
@@ -358,8 +327,8 @@ def screen(e1, e2, xs_of, r=0.04, n1=7):
     return sym([(p.x, p.y) for p in sk.round_poly(pts, rr, 4, closed=False)])
 
 
-XG = Pchip([0.30, 0.60, 0.90, 1.30, 1.70, 2.00], [0.72, 0.56, 0.47, 0.38, 0.29, 0.22])       # the canopy glass's half width behind the doors
-Y_T1, Y_T2 = 0.78, 0.81                                                                     # the bow between roof pane and back pane
+XG = Pchip([0.30, 0.60, 0.90, 1.30, 1.70, 2.00], [0.72, 0.56, 0.47, 0.38, 0.29, 0.22])
+Y_T1, Y_T2 = 0.78, 0.81
 
 
 def xg(y):
@@ -375,17 +344,13 @@ def top_regions():
     R, L = [], []
     for c in sh.creases:
         L.append(Line(c, sharp=True, step=0.2))
-    L.append(Line([(X_CREST, y) for y in np.linspace(-1.80, -0.82, 15)], sharp=True, step=0.2))      # the fender's ridge
-    # ---- the outlet in the nose
+    L.append(Line([(X_CREST, y) for y in np.linspace(-1.80, -0.82, 15)], sharp=True, step=0.2))
     duct = sym([(p.x, p.y) for p in sk.round_poly([(0.0, -1.74), (0.27, -1.74), (0.34, -1.56), (0.0, -1.56)], [0, 0.03, 0.03, 0], 3, closed=False)])
     R.append(Region(duct, level=-0.022, ramp=0.012, mat="GrilleDark", ramp_mat="Trim", name="duct"))
-    # ---- the canopy's dark surround: from the roof rail (the patch's border, station for station) in to the glass,
-    # and behind the doors the flank down to the shoulder, running out in a point along the back pane
     (bx, by), (ex, ey) = sh.B[iK], sh.B[iB]
     y2 = ey + 0.34
     R.append(Region([sh.B[i] for i in range(iK, iB + 1)] + [(XG(y2) + 0.010, y2)] + [(xg(y) - 0.050, y) for y in np.linspace(y2 - 0.04, by + 0.07, 34)],
                     level=None, mat="Trim", step=0.3, name="canopy"))
-    # ---- windscreen, roof pane and the teardrop of a back pane, dark bows between them
     w1 = screen(lambda x: sh.ycr(0, x) + 0.030, head, xg, n1=11)
     w2 = screen(lambda x: head(x) + 0.030, lambda x: Y_T1, xg)
     ys = list(np.linspace(Y_T2, 1.90, 12))
@@ -395,7 +360,6 @@ def top_regions():
         R.append(Region(sk.offset_poly(g, 0.016), mat="Trim"))
     for g, nm in ((w1, "glass_front"), (w2, "glass_roof"), (w3, "glass_rear")):
         R.append(Region(g, level=-0.004, ramp=0.003, mat="Glass", ramp_mat="Rubber", name=nm))
-    # ---- a louvred vent in each shoulder over the rear wheel
     x1 = min(sh.xB(y) for y in (1.14, 1.32, 1.50)) - 0.030
     R.append(Region(sk.rrect(x1 - 0.085, 1.14, x1, 1.50, 0.02), level=-0.010, ramp=0.006, mat="GrilleDark", ramp_mat="Trim", name="vent"))
     return R, L
@@ -403,9 +367,9 @@ def top_regions():
 
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
-rig = cp.lamp_rig(root, {s_: sh.tagged(s_[-1], "Reverse") for s_ in ("Reverse_L", "Reverse_R")})     # the centre lamp (skin)
-HL.build(rig, extra={"Headlight": {s: sh.tagged(s, "Headlight") for s in "LR"}})      # (the blade on the visor lights up with them)
-TL_OBJS = tl.build(TAIL_UNITS, rig, extra={"Brake": {s: sh.tagged(s, "Brake") for s in "LR"}})     # (... and the blade across the tail with the tail lamps)
+rig = cp.lamp_rig(root, {s_: sh.tagged(s_[-1], "Reverse") for s_ in ("Reverse_L", "Reverse_R")})
+HL.build(rig, extra={"Headlight": {s: sh.tagged(s, "Headlight") for s in "LR"}})
+TL_OBJS = tl.build(TAIL_UNITS, rig, extra={"Brake": {s: sh.tagged(s, "Brake") for s in "LR"}})
 it = Geo()
 sh.lining(it, zg, Y_COWL - 0.1, 2.06)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_roof", "LR", "body_glass_roof"), ("glass_rear", "LR", "body_glass_rear"),
@@ -420,14 +384,12 @@ def both(pts):
     return [Vector((-p.x, p.y, p.z)) for p in reversed(pts[1:])] + list(pts)
 
 
-# ------------------------------------------------------------------ details
 d = Geo()
 SLAT = [(-0.006, -0.004), (0.006, -0.004), (0.006, 0.004), (-0.006, 0.004)]
-for z in (0.213, 0.257):                                                                     # two blades across the nose intake
+for z in (0.213, 0.257):
     d.sweep(both([side.P(u, z, -0.014) for u in np.linspace(0.0, 0.46, 7)]), SLAT, "Trim", up=(0, 0, 1))
-for y in (-1.700, -1.650, -1.600):                                                           # the nose outlet's slats
+for y in (-1.700, -1.650, -1.600):
     d.slab((0.0, y, SG.z(0.0, y) + 0.010), (1, 0, 0), (0, math.cos(0.6), math.sin(0.6)), (0.24, 0.016, 0.003), "Trim", 0.001, 1)
-# the diffuser's fins and the two thruster nozzles (a teal glow deep inside each)
 for x in (0.12, 0.235, 0.475, 0.59):
     for sx in (1, -1):
         y0 = SG.yr(sx * x, 0.39)
@@ -437,7 +399,6 @@ for sx in (1, -1):
     ym = side.P(U - NOZ_X, NOZ_Z).y - 0.004
     cp.exhaust_tip(d, (sx * NOZ_X, ym, NOZ_Z), r=NOZ_R, length=NOZ_L, mat_name="ChromeDark", N=16)
     d.disc((sx * NOZ_X, ym - NOZ_L * 0.8 + 0.004, NOZ_Z), (0, 1, 0), NOZ_R * 0.78 - 0.003, "Accent", 14)
-# flanks (built for the car's left, mirrored): the camera pod that stands in for a mirror, the shoulder vent's louvres
 Lg = Geo()
 xs = SG.x(-0.50, 0.790)
 Lg.rbox((xs - 0.012, -0.545, 0.782), (xs + 0.045, -0.485, 0.798), "Trim", 0.006, 1)
@@ -448,14 +409,11 @@ for y in np.linspace(1.185, 1.455, 5):
     Lg.slab((xv, y, SG.z(xv, y) + 0.006), (1, 0, 0), (0, math.cos(0.45), math.sin(0.45)), (0.034, 0.014, 0.0025), "Trim", 0.001, 1)
 d.both(Lg)
 Lg.bm.free()
-# one wiper, parked along the cowl; the aerial fin on the spine
 cp.wiper(d, SG, (0.10, Y_COWL + 0.05), (-0.34, Y_COWL + 0.15), blade=0.62)
 z0, z1 = SG.z(0.0, 1.45), SG.z(0.0, 1.68)
 d.prism([(1.45, z0 - 0.004), (1.68, z1 - 0.004), (1.686, z1 + 0.040), (1.655, z1 + 0.047)], "Trim", (-0.011, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.022)
 d.to_object("body_details", body)
 
-# ------------------------------------------------------------------ cockpit: two seats either side of a console, a yoke,
-# a display across the deep dashboard under the screen; a tray under the back pane with the drive unit's cover
 ys = list(np.arange(-0.62, 0.80, 0.2)) + [0.82]
 wall = [(side.P(uy(y), zg(y)).x - 0.03 - DEPTH(y), y, zg(y) + 0.004) for y in ys]
 ZFL = 0.20
@@ -463,7 +421,7 @@ for sx in (1, -1):
     it.grid([[(sx * w[0], w[1], ZFL) for w in wall], [(sx * w[0], w[1], w[2]) for w in wall]], "Interior", (-sx, 0, 0))
 it.grid([[(-w[0], w[1], ZFL) for w in wall], [(w[0], w[1], ZFL) for w in wall]], "Interior", (0, 0, 1))
 w0, w1 = wall[0], wall[-1]
-it.poly([(-w0[0], w0[1], ZFL), (w0[0], w0[1], ZFL), (w0[0], w0[1], 0.42), (-w0[0], w0[1], 0.42)], "Interior", (0, 1, 0))      # under the dashboard
+it.poly([(-w0[0], w0[1], ZFL), (w0[0], w0[1], ZFL), (w0[0], w0[1], 0.42), (-w0[0], w0[1], 0.42)], "Interior", (0, 1, 0))
 xb = list(np.linspace(-w1[0], w1[0], 11))
 it.grid([[(x, w1[1], ZFL) for x in xb], [(x, w1[1], min(sh.top.z(x, w1[1]) - 0.04, 0.99)) for x in xb]], "Interior", (0, -1, 0))
 yT = list(np.linspace(w1[1], 2.02, 9))
@@ -473,8 +431,7 @@ ay = Vector((0.0, 1.0, -0.139)).normalized()
 it.slab((0.0, 1.35, zc - 0.062), (1, 0, 0), ay, (0.17, 0.40, 0.010), "Dash", 0.006, 1)
 for sx in (1, -1):
     it.slab((sx * 0.10, 1.35, zc - 0.0505), (1, 0, 0), ay, (0.008, 0.36, 0.002), "Accent")
-# the dashboard's top: a tray under the windscreen from the cowl back, as wide as the glass over it
-cow = list(reversed(sh.creases[0]))                       # the cowl from the centre line outward: (x, y)
+cow = list(reversed(sh.creases[0]))
 
 
 def xdash(y):
@@ -487,11 +444,10 @@ it.grid([[(t * xdash(y), y, min(0.745, sh.top.z(t * xdash(y), y) - 0.035)) for y
 xd = list(np.linspace(-xdash(Y_D), xdash(Y_D), 9))
 it.grid([[(x, Y_D, min(0.745, sh.top.z(x, Y_D) - 0.035)) for x in xd], [(x, Y_D + 0.05, 0.56) for x in xd], [(x, Y_D - 0.04, 0.40) for x in xd]],
         "Dash", (0, 1, 0))
-it.rbox((-0.36, Y_D - 0.050, 0.752), (0.36, Y_D - 0.036, 0.862), "Dash", 0.006, 1)             # the display
+it.rbox((-0.36, Y_D - 0.050, 0.752), (0.36, Y_D - 0.036, 0.862), "Dash", 0.006, 1)
 it.poly([(-0.345, Y_D - 0.0355, 0.762), (0.345, Y_D - 0.0355, 0.762), (0.345, Y_D - 0.0355, 0.852), (-0.345, Y_D - 0.0355, 0.852)], "Screen", (0, 1, 0))
-# the yoke: two grips, a bar under the hub, its column
 a = math.radians(20.0)
-ax = Vector((0.0, math.cos(a), math.sin(a)))                 # toward the driver and up
+ax = Vector((0.0, math.cos(a), math.sin(a)))
 vu, vw = Vector((0.0, -math.sin(a), math.cos(a))), Vector((1.0, 0.0, 0.0))
 C = Vector((0.36, -0.20, 0.665))
 for s in (1, -1):
@@ -502,10 +458,9 @@ it.cyl(C - ax * 0.035, C + ax * 0.012, 0.050, "Dash", 12)
 it.cyl(C - ax * 0.26, C - ax * 0.03, 0.022, "Dash", 8)
 for sx in (1, -1):
     cp.seat(it, sx * 0.37, -0.02, 0.37, w=0.46, cushion=0.44, back_h=0.58, recline=28.0, bolster=0.05)
-it.rbox((-0.12, -0.50, 0.19), (0.12, 0.62, 0.40), "Dash", 0.03)                                # the console
+it.rbox((-0.12, -0.50, 0.19), (0.12, 0.62, 0.40), "Dash", 0.03)
 it.to_object("body_interior", body)
 
-# ------------------------------------------------------------------ underside: flat, the battery under the floor
 ul = Geo()
 wells = []
 for uc, yc in ((uAF, AXF), (uAR, AXR)):
@@ -515,15 +470,14 @@ sh.underside(ul, wells, 0.50, 0.19)
 u_ = Geo()
 u_.both(ul)
 ul.bm.free()
-u_.rbox((-0.50, -0.80, 0.118), (0.50, 0.84, 0.166), "Chassis", 0.02)                           # the battery
+u_.rbox((-0.50, -0.80, 0.118), (0.50, 0.84, 0.166), "Chassis", 0.02)
 for sx in (1, -1):
     for yc in (AXF, AXR):
-        u_.cyl((sx * 0.50, yc, 0.33), (sx * 0.66, yc, WR), 0.026, "Chassis", 8)                # half shaft
-        u_.cyl((sx * 0.50, yc - 0.17, 0.22), (sx * 0.64, yc, WR - 0.11), 0.022, "Chassis", 8)  # wishbone
+        u_.cyl((sx * 0.50, yc, 0.33), (sx * 0.66, yc, WR), 0.026, "Chassis", 8)
+        u_.cyl((sx * 0.50, yc - 0.17, 0.22), (sx * 0.64, yc, WR - 0.11), 0.022, "Chassis", 8)
         u_.cyl((sx * 0.50, yc + 0.17, 0.22), (sx * 0.64, yc, WR - 0.11), 0.022, "Chassis", 8)
 u_.to_object("body_under", body)
 
-# ------------------------------------------------------------------ wheels: covers with nine slim slots and a teal ring
 RIM = 0.262
 
 
@@ -541,5 +495,4 @@ def aero(Wd, dish):
 
 cw.add_wheels(root, aero(WF_, 0.012), aero(WRR, 0.018), TF, TR, AXF, AXR)
 
-# ------------------------------------------------------------------ z-fighting, checks, report, save
 cp.finish(root, rig, NAME, OUT)

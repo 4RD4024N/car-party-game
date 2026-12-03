@@ -9,7 +9,6 @@ from mathutils import Vector, kdtree
 from mathutils.bvhtree import BVHTree
 
 def gsmooth(a, sigma_m, ds):
-    """circular gaussian smoothing"""
     if sigma_m <= 0: return a.copy()
     n = len(a)
     k = int(min(n // 2 - 1, math.ceil(4 * sigma_m / ds)))
@@ -54,7 +53,6 @@ class Track:
         x = x - ex * f; y = y - ey * f
         self.x, self.y = x[:N], y[:N]
         self.s = np.arange(N) * ds
-        # tangent / normal
         tx = np.roll(self.x, -1) - np.roll(self.x, 1); ty = np.roll(self.y, -1) - np.roll(self.y, 1)
         l = np.hypot(tx, ty); self.tx, self.ty = tx / l, ty / l
         self.nx, self.ny = -self.ty, self.tx
@@ -62,7 +60,6 @@ class Track:
         dh = np.roll(h, -1) - np.roll(h, 1)
         dh = (dh + np.pi) % (2 * np.pi) - np.pi
         self.kappa = gsmooth(dh / (2 * ds), 6.0, ds)
-        # elevation, width
         self.z = gsmooth(interp_periodic(z_ctrl, self.s, tot), zsig, ds)
         self.w = gsmooth(interp_periodic(w_ctrl, self.s, tot), wsig, ds)
         gain = np.full(N, bank_gain)
@@ -113,7 +110,6 @@ class Track:
             if 0 <= cx < W and 0 <= cy < H: g[H - 1 - cy][cx] = ch
         return "\n".join("".join(r) for r in g) + "\n scale %.1f m/char" % sc
 
-
 def raw_end(segs):
     x = y = h = 0.0
     for sg in segs:
@@ -147,7 +143,6 @@ def solve_closure(segs, free, iters=30):
     for k, i in enumerate(free): segs[i][1] = float(p[k])
     return [tuple(s) for s in segs], raw_end(segs)
 
-
 def raw_poly(segs, step=5.0):
     x = y = h = 0.0
     P = [(0.0, 0.0)]
@@ -176,7 +171,6 @@ def poly_selfdist(P, step=5.0, min_sep=200.0):
     sd = np.abs(s[:, None] - s[None, :]); sd = np.minimum(sd, s[-1] - sd)
     d[sd < min_sep] = 1e9
     return float(d.min())
-
 
 def spline_xy(pts, ds=1.0, alpha=0.5):
     P = [np.array(p, float) for p in pts]

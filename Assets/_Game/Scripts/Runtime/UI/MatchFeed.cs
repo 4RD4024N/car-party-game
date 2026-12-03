@@ -5,12 +5,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// The feed at the top right (zone D, under the match points): short lines that slide in for what just happened
-    /// (someone out, the lead changing hands, a player ready in the room), a few at a time, the oldest leaving first.
-    /// A mode's event (<see cref="Push(HudEvent)"/>) is two names and an icon between them, never a sentence
-    /// (UI_HUD_PLAN 11: no endings to fit to a name in any language).
-    /// </summary>
+    /// <summary>Zone D feed: short lines that slide in for events, oldest leaves first. Mode events are two names and an icon, never a sentence.</summary>
     public sealed class MatchFeed : VisualElement
     {
         const int MaxLines = 4;
@@ -24,7 +19,6 @@ namespace CarParty.UI
             pickingMode = PickingMode.Ignore;
         }
 
-        /// <summary>A line in the feed: its edge (and its first word, if <paramref name="lead"/>) in <paramref name="color"/>.</summary>
         public void Push(string lead, string rest, Color color)
         {
             var line = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -51,7 +45,6 @@ namespace CarParty.UI
             }
         }
 
-        /// <summary>A mode's event: who, an icon, to whom ("Vites [boom] Turbo"); a word only when an icon is not enough.</summary>
         public void Push(HudEvent e)
         {
             var line = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -98,7 +91,6 @@ namespace CarParty.UI
             lines.Clear();
         }
 
-        /// <summary>Every frame: old lines fade out and go.</summary>
         public void Tick()
         {
             for (int i = lines.Count - 1; i >= 0; i--)

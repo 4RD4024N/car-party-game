@@ -17,14 +17,9 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        /// <summary>
-        /// The settings (this machine's only, see <see cref="GameSettings"/>): the volumes, each player's car on its own,
-        /// how a car on the rev limiter sounds, the screen; the controls on the title screen's page.
-        /// </summary>
         void BuildSettings(VisualElement into, bool withControls)
         {
-            // One column whose rows keep their height (see .settings in the style sheet): squeezed into a short panel
-            // they would otherwise shrink and run into each other.
+            // rows keep their height, a short panel would squeeze them together
             var list = With(new VisualElement(), "settings");
             into.Add(list);
             into = list;
@@ -97,13 +92,9 @@ namespace CarParty.UI
             if (withControls) BuildControls(into);
         }
 
-        /// <summary>
-        /// The window: its mode (exclusive fullscreen, borderless, a window), the resolution and, with several
-        /// monitors, which one (<see cref="DisplayOptions"/>). Vertical sync and the frame cap are in the graphics.
-        /// </summary>
         static void BuildDisplay(VisualElement into)
         {
-            // The window mode: chips, the one in use lit (read back from the screen: Alt+Enter changes it too).
+            // read back from the screen, Alt+Enter changes it too
             var modeRow = With(new VisualElement(), "graphics-row");
             modeRow.Add(Loc.Bind(Text("", "graphics-name"), "ui.display.mode"));
             var modeChips = With(new VisualElement(), "chips");
@@ -130,7 +121,6 @@ namespace CarParty.UI
             modeRow.Add(modeChips);
             into.Add(modeRow);
 
-            // The resolution: stepped through the monitor's own list (largest first).
             int shown = -1;
             var resolution = PickerRow("ui.display.resolution", out var resolutionValue, out var resolutionLess, out var resolutionMore);
             void ShowResolution()
@@ -138,7 +128,7 @@ namespace CarParty.UI
                 var list = DisplayOptions.Resolutions();
                 if (shown < 0 || shown >= list.Count) shown = DisplayOptions.CurrentIndex(list);
                 resolutionValue.text = list[shown].Label;
-                resolutionLess.SetEnabled(shown < list.Count - 1); // smaller
+                resolutionLess.SetEnabled(shown < list.Count - 1);
                 resolutionMore.SetEnabled(shown > 0);
             }
             void StepResolution(int bigger)
@@ -153,7 +143,6 @@ namespace CarParty.UI
             ShowResolution();
             into.Add(resolution);
 
-            // The monitor, when there is more than one.
             if (DisplayOptions.Monitors().Count > 1)
             {
                 var monitorRow = PickerRow("ui.display.monitor", out var monitorValue, out var monitorLess, out var monitorMore);
@@ -169,7 +158,7 @@ namespace CarParty.UI
                 {
                     var list = DisplayOptions.Monitors();
                     int at = Mathf.Clamp(DisplayOptions.MonitorIndex(list) + step, 0, list.Count - 1);
-                    shown = -1; // the new monitor's own resolutions
+                    shown = -1;
                     DisplayOptions.MoveTo(list[at]);
                 }
                 monitorLess.clicked += () => StepMonitor(-1);
@@ -179,7 +168,7 @@ namespace CarParty.UI
                 into.Add(monitorRow);
             }
 
-            // The screen may change under the page (Alt+Enter, another monitor): the values follow it.
+            // Alt+Enter or another monitor can change the screen under the page
             modeRow.schedule.Execute(() =>
             {
                 if (picked == DisplayOptions.Window) picked = null;
@@ -189,7 +178,6 @@ namespace CarParty.UI
             MarkMode();
         }
 
-        /// <summary>A setting stepped with ‹ and ›: its name, the value between the two.</summary>
         static VisualElement PickerRow(string nameKey, out Label value, out Button less, out Button more)
         {
             var row = With(new VisualElement(), "graphics-row");
@@ -203,11 +191,6 @@ namespace CarParty.UI
             return row;
         }
 
-        /// <summary>
-        /// The controls (the settings page, and the pause menu's own button): every rebindable action with its key and
-        /// its pad button. A click waits for the new key (Esc cancels); a key another action had is swapped with it.
-        /// Saved at once (<see cref="Controls.KeyBindings"/>); every key hint in the game shows the new key.
-        /// </summary>
         static void BuildControls(VisualElement into)
         {
             into.Add(Loc.Bind(Text("", "section"), "ui.controls"));
@@ -267,10 +250,9 @@ namespace CarParty.UI
             }, "btn-small"), "ui.controls.reset");
             into.Add(Row(reset));
 
-            // What cannot be rebound: the mouse look, the emotes, the chat and the menu.
             into.Add(With(GlyphText.FromKey("ui.controls.fixed"), "muted", "key-hints"));
 
-            // The page closed while waiting for a key: no rebinding left behind.
+            // page closed while waiting for a key: drop the pending rebind
             list.RegisterCallback<DetachFromPanelEvent>(_ => Controls.KeyBindings.Cancel());
         }
 
@@ -281,10 +263,6 @@ namespace CarParty.UI
             return element;
         }
 
-        /// <summary>
-        /// The language: a chip per language in its own name (never translated, so anyone finds theirs). The open
-        /// screen follows at once: its labels are bound to their keys (Loc.Bind).
-        /// </summary>
         static void BuildLanguagePicker(VisualElement into)
         {
             into.Add(Loc.Bind(Text("", "section"), "settings.language"));
@@ -309,7 +287,6 @@ namespace CarParty.UI
             into.Add(row);
         }
 
-        /// <summary>One graphics setting: its name, then a chip for each choice (the picked one lit).</summary>
         static VisualElement GraphicsRow(GraphicsOptions.Setting setting)
         {
             var row = With(new VisualElement(), "graphics-row");
@@ -336,7 +313,6 @@ namespace CarParty.UI
             return row;
         }
 
-        /// <summary>A 0-100% slider with its value beside it.</summary>
         static VisualElement VolumeSlider(Func<string> label, float value, Action<float> set)
         {
             var slider = With(new Slider(label(), 0f, 1f) { value = value, focusable = false }, "slider");

@@ -158,7 +158,6 @@ def obox(mb, cx, cy, ang, hl, hw, z0, z1, color, top=None):
     for (a, b) in ((( 1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1))):
         mb.face([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], color, away=c)
 
-# ---------- break-away props (origin at base centre) ----------
 def mb_cone():
     mb = MB()
     mb.box(-0.35, 0.35, -0.35, 0.35, 0, 0.05, "1f1f24")
@@ -196,7 +195,6 @@ def make_brk(root, ctx, kind, loc, color="d91f1f"):
     mb = mb() if mb else mb_barrel(color)
     return mb.build(name, loc=loc, parent=root).name
 
-# ---------- environment decor ----------
 def person(mb, rnd, x, y, z, shirts, skins):
     sc, sk = rnd.choice(shirts), rnd.choice(skins)
     mb.box(x - 0.28, x + 0.28, y - 0.22, y + 0.22, z, z + 0.7, sc, bottom=False)

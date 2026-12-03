@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The small looks of the Mars mesas, the same on every machine near enough and touching nothing: a dish turning, a
-    /// lamp pulsing, a far rover crawling round its ellipse. It also frees the mesh or material its object was given.
-    /// </summary>
+    /// <summary>Small looks of the Mars mesas, touching nothing: a turning dish, a pulsing lamp, a far rover crawling round an ellipse; frees the mesh or material its object was given</summary>
     public sealed class CtfMarsMesaMotion : MonoBehaviour
     {
         float spin;

@@ -5,34 +5,19 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The giant chessboard's moving pieces (Map_Hill_03, "Dev Satranç Parkı" of TAÇ KAPMA). Six big pieces each walk
-    /// their own few squares, there and back, one square a move; every <see cref="Period"/> seconds the next of them
-    /// moves. The square it is going to glows <see cref="Warn"/> seconds first (<see cref="target"/>), then it slides
-    /// there - the knight hops its L - as a kinematic body, shoving any car in its way.
-    /// <para>
-    /// Everything is a function of the server's clock (as <see cref="Rotator"/>), so every machine shows the same piece
-    /// on the same square at the same moment without anything being synced; the walks are fixed, so a piece's square at
-    /// any time is worked out directly from how many moves it has made. No walk crosses another's squares, the starts,
-    /// the dais or its ramps.
-    /// </para>
-    /// </summary>
+    /// <summary>Map_Hill_03 chess pieces: each walks its own squares, one piece moving every Period seconds, on the server clock</summary>
     public class HillChessMover : MonoBehaviour
     {
         /// <summary>Seconds between moves (one piece each time), the warning before one, and how long it takes.</summary>
         public const float Period = 10f, Warn = 2f, SlideTime = 1.5f, HopTime = 1.3f, HopHeight = 3f;
 
-        /// <summary>
-        /// The pieces, in the order they move, by the model each one is (Art/Arenas/&lt;key&gt;.fbx): the white rook on
-        /// the a-file, the black knight, the black pawn, the white bishop, the black rook on the h-file, the white pawn.
-        /// </summary>
+        // move order: white rook (a-file), black knight, black pawn, white bishop, black rook (h-file), white pawn
         public static readonly string[] PieceModels =
         {
             "HillChessRook", "HillChessKnightDark", "HillChessPawnDark", "HillChessBishop", "HillChessRookDark", "HillChessPawn",
         };
 
-        // Each piece's squares (file, rank; a1 = 0, 0), walked from the first to the last and back. The knight's are
-        // knight's moves apart and it hops; the rest slide to the next square (the bishop along a diagonal).
+        // squares per piece (file, rank; a1 = 0, 0), walked there and back; the knight's are knight's moves apart
         static readonly Vector2Int[][] Walks =
         {
             new[] { new Vector2Int(0, 4), new Vector2Int(0, 5), new Vector2Int(0, 6), new Vector2Int(0, 7) },
@@ -66,7 +51,6 @@ namespace CarParty.Modes
         bool landedSound;
 
 #if UNITY_EDITOR
-        /// <summary>Editor (the map's builder): the pieces, the board's frame and the target.</summary>
         public void Configure(Piece[] pieces, Vector3 a1, Vector3 fileStep, Vector3 rankStep, Transform target, Light glow)
         {
             this.pieces = pieces;
@@ -78,10 +62,8 @@ namespace CarParty.Modes
         }
 #endif
 
-        /// <summary>World position of a square's centre on the board's top.</summary>
         public Vector3 Square(Vector2Int s) => a1 + fileStep * s.x + rankStep * s.y;
 
-        /// <summary>Where piece <paramref name="index"/> stands before any move (for the builder's layout).</summary>
         public static Vector2Int StartSquare(int index) => Walks[index][0];
 
         void Awake()
@@ -91,7 +73,7 @@ namespace CarParty.Modes
                 if (p == null || !p.body) continue;
                 p.body.isKinematic = true;
                 p.body.interpolation = RigidbodyInterpolation.Interpolate;
-                Fx.SurfaceLibrary.AttachToObject(p.body.gameObject); // its surfaces slide with it
+                Fx.SurfaceLibrary.AttachToObject(p.body.gameObject);
             }
             if (target) targetRenderers = target.GetComponentsInChildren<Renderer>(true);
             ShowTarget(false, 0f);
@@ -102,7 +84,6 @@ namespace CarParty.Modes
 
         void Update()
         {
-            // The warning frame and its light: a cosmetic pulse, on every machine from the same clock.
             double now = Now();
             long step = (long)Math.Floor(now / Period);
             float phase = (float)(now - step * (double)Period);
@@ -155,7 +136,7 @@ namespace CarParty.Modes
             return network && network.IsListening ? network.ServerTime.FixedTime : Time.fixedTimeAsDouble;
         }
 
-        // How many moves piece i has made up to and including step k (piece i moves on the steps i, i + 6, ...).
+        // moves piece i has made through step k (it moves on steps i, i + 6, ...)
         static long Moves(int i, long step)
         {
             long since = step - i;
@@ -163,7 +144,6 @@ namespace CarParty.Modes
             return since / Walks.Length + 1;
         }
 
-        // The square after a number of moves: there and back along the walk.
         static Vector2Int At(int i, long moves)
         {
             var walk = Walks[i];
@@ -192,7 +172,6 @@ namespace CarParty.Modes
                 {
                     var from = At(i, moves - 1);
                     heading = Square(to) - Square(from);
-                    // Turning to the new way while the warning shows (from the last move's way).
                     if (i == mover && phase < Warn && before.sqrMagnitude > 1e-4f)
                     {
                         float yaw = Mathf.LerpAngle(Mathf.Atan2(before.x, before.z) * Mathf.Rad2Deg,
@@ -201,7 +180,6 @@ namespace CarParty.Modes
                     }
                     if (i == mover && from != to)
                     {
-                        // This step's move: waiting on the old square (a nervous wobble), then sliding / hopping over.
                         float travel = i == Knight ? HopTime : SlideTime;
                         float u = Mathf.Clamp01((phase - Warn) / travel);
                         float eased = u * u * (3f - 2f * u);
@@ -224,8 +202,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The knight looks along its last hop (toward the board's middle before its first); the round pieces keep
-        // still but for a little rock while the warning shows.
+        // the knight faces its last hop; round pieces rock a little during the warning
         Quaternion Facing(Piece piece, Vector3 heading, int i, int mover, float phase)
         {
             Quaternion yaw = Quaternion.identity;

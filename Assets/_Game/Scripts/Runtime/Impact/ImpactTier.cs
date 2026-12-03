@@ -1,9 +1,6 @@
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// How big a hit is, by its equivalent speed (docs/IMPACT_PLAN.md section 3). Every reaction - sound layers,
-    /// particles, dent, shake, rumble - scales with the tier, never with the raw speed alone.
-    /// </summary>
+    /// <summary>How big a hit is, by its equivalent speed.</summary>
     public enum ImpactTier : byte
     {
         /// <summary>Below 4 m/s: the material's light sound, a scrape at most. No sparks, no dent, no shake.</summary>

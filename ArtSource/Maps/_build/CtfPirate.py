@@ -1,10 +1,7 @@
 # -*- coding: utf-8 -*-
-# BAYRAK KAPMA map "Korsan Koyu" (docs/MapPlan.md 3.11.4): a pirate cove at golden hour. Parts for the code-built arena
-# (Assets/_Game/Scripts/Runtime/Modes/Party/CaptureTheFlagMode.CtfPirate.cs): two beached ships with gangplanks at the
-# ends, a sandy island with a two-faced skull rock and a treasure tunnel in the middle, a shallow lagoon, rope bridges on
-# the flanks.
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/CtfPirate.py
-# Out: Assets/_Game/Art/Resources/Party/CtfPirate*.fbx, ArtSource/Maps/CtfPirate.blend, ArtSource/Maps/_build/CtfPirate_report.json
+# BAYRAK KAPMA map "Korsan Koyu" (docs/MapPlan.md 3.11.4): pirate cove at golden hour, parts for CaptureTheFlagMode.CtfPirate.cs
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/CtfPirate.py
+# out: Assets/_Game/Art/Resources/Party/CtfPirate*.fbx, ArtSource/Maps/CtfPirate.blend
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit.Dress has turned the
 # model. Colours are palette cells; nothing lies coplanar. height_at below is the same function as PirateHeight in C#.
 import bpy, math, os, sys, json, random
@@ -18,7 +15,6 @@ import build_bomb_factory as F  # noqa: E402
 A = F.A
 b2, cyl, beam, revolve = F.b2, F.cyl, F.beam, F.revolve
 
-# ---- palette cells
 SAND, SAND_WET, SAND_BED = "e6d3a8", "d9c79e", "b89868"
 LAG, LAG_L, LAG_LL, LAG_D, LAG_DD = "5cc7f2", "8cbfe6", "bfeafa", "58a6b8", "4aa58e"
 HULL_D, HULL, HULL_L = "38261a", "5e3419", "6a3a1c"
@@ -51,7 +47,7 @@ def rope(mb, p0, p1, w, col):
         mb.face([q0[i], q0[j], q1[j], q1[i]], col, away=c)
 
 
-# ---- the ground (the arena's collider mesh in C# is built from the same numbers, on the same 2 m grid)
+# ground: the C# collider mesh is built from the same numbers, on the same 2 m grid
 GRID_X0, GRID_Z0, GRID_NX, GRID_NZ, GRID_STEP = -71.0, -39.0, 71, 39, 2.0
 BED, WATER_Y = -0.45, -0.05
 BANK = 3.5
@@ -120,12 +116,10 @@ def water(mb):
         mb.face([(s * 71, -39, 0.0), (s * 71, -37, 0.0), (s * 71, -37, -0.1), (s * 71, -39, -0.1)], LAG_D, hint=(s, 0, 0))
 
 
-# ---- the ship
 HALF_W = 6.85
 
 
 def hw(y):
-    """The hull's half width along its length (taper at both ends)."""
     table = [(0.0, 1.0), (15.0, 1.0), (16.5, 0.84), (17.4, 0.58), (18.0, 0.32)]
     a = abs(y)
     for (y0, w0), (y1, w1) in zip(table, table[1:]):
@@ -136,14 +130,12 @@ def hw(y):
 
 def ship(mb):
     st = [-18, -17.4, -16.5, -15, -12, -9, -6, -3, 0, 3, 6, 9, 12, 15, 16.5, 17.4, 18]
-    # The hull's sides in strakes.
     bands = [(0.0, 0.7, HULL_D), (0.7, 1.35, HULL), (1.35, 2.0, HULL_L), (2.35, 3.0, HULL)]
     for z0, z1, col in bands:
         for a, b in zip(st, st[1:]):
             for s in (-1, 1):
                 mb.face([(s * hw(a), a, z0), (s * hw(b), b, z0), (s * hw(b), b, z1), (s * hw(a), a, z1)], col,
                         hint=(s, 0, 0))
-    # The wale: a gold-trimmed rub strake round the hull, the part's full width.
     for a, b in zip(st, st[1:]):
         for s in (-1, 1):
             xa, xb = s * (hw(a) + 0.15), s * (hw(b) + 0.15)
@@ -151,19 +143,16 @@ def ship(mb):
             mb.face([(xa, a, 2.0), (xb, b, 2.0), (xb, b, 2.35), (xa, a, 2.35)], GOLD_D, hint=(s, 0, 0))
             mb.face([(ia, a, 2.35), (ib, b, 2.35), (xb, b, 2.35), (xa, a, 2.35)], WOOD_D, hint=(0, 0, 1))
             mb.face([(ia, a, 2.0), (ib, b, 2.0), (xb, b, 2.0), (xa, a, 2.0)], WOOD_D, hint=(0, 0, -1))
-    # The prow and the stern close on a stem post.
     for s in (-1, 1):
         ye = s * 18.0
         w = hw(18.0)
         mb.face([(-w, ye, 0.0), (w, ye, 0.0), (w, ye, 3.0), (-w, ye, 3.0)], HULL_D, hint=(0, s, 0))
-    # The deck: planks along its length, one strip each, in the part's plane +3.
     edges = [-7.0, -5.2, -3.6, -1.8, 0.0, 1.8, 3.6, 5.2, 7.0]
     cols = [DECK_A, DECK_B, DECK_C, DECK_A, DECK_B, DECK_C, DECK_A, DECK_B]
     for j in range(len(edges) - 1):
         for y0, y1 in ((-12.0, -4.0), (-4.0, 4.0), (4.0, 12.0)):
             mb.face([(edges[j], y0, 3.0), (edges[j + 1], y0, 3.0), (edges[j + 1], y1, 3.0), (edges[j], y1, 3.0)],
                     cols[(j + int(y0 / 8.0 + 2)) % 3], hint=(0, 0, 1))
-    # Hatch gratings, a hand high over the deck: driven over.
     for y0, y1 in ((-10.8, -7.8), (7.8, 10.8)):
         b2(mb, -1.4, 1.4, y0, y1, 3.0, 3.06, WOOD_D, top=WOOD, skip=("-z",))
     # Bulwarks: 1.2 m over the deck. The -X side (towards the middle of the arena) opens for the two gangplanks.
@@ -171,7 +160,6 @@ def ship(mb):
     for y0, y1 in rails:
         bulwark(mb, -6.95, -6.55, y0, y1)
     bulwark(mb, 6.55, 6.95, -12.0, 12.0)
-    # Gun ports and muzzles on the hull's flanks.
     for s, ys in ((1, (-9.0, -4.5, 0.0, 4.5, 9.0)), (-1, (-1.5, 1.5, -13.2, 13.2))):
         for y in ys:
             x0, x1 = (HALF_W, HALF_W + 0.1) if s > 0 else (-HALF_W - 0.1, -HALF_W)
@@ -183,7 +171,6 @@ def ship(mb):
         cannon(mb, 6.1, y)
     castle(mb, 1, 5.6, False)
     castle(mb, -1, 6.3, True)
-    # Masts on the castles, with yards and crow's nests: the sails are their own parts, they sway.
     for s, zc in ((1, 5.6), (-1, 6.3)):
         my = s * 14.4
         cyl(mb, 0, my, zc, 10.0, 0.26, 0.11, 8, WOOD_D, bottom=False)
@@ -191,14 +178,12 @@ def ship(mb):
         cyl(mb, 0, my, 7.75, 8.15, 0.5, 0.72, 8, WOOD, top=WOOD_D)
         for dx in (-3.8, 3.8):
             beam(mb, (dx, my, 9.2), (dx * 1.6, my, zc + 0.05), 0.05, ROPE)
-    # Bowsprit and figurehead.
     beam(mb, (0, 16.2, 5.0), (0, 17.92, 6.7), 0.18, WOOD_D)
     b2(mb, -0.2, 0.2, 17.3, 17.75, 5.6, 6.2, GOLD, skip=("-z",))
     cyl(mb, 0, 17.52, 6.2, 6.62, 0.27, 0.15, 8, GOLD_L, bottom=False)
 
 
 def bulwark(mb, x0, x1, y0, y1):
-    """A plank wall on the deck: open bottom, gold cap rail."""
     b2(mb, x0, x1, y0, y1, 3.0, 4.1, HULL_L, skip=("-z", "+z"))
     b2(mb, x0, x1, y0, y1, 4.1, 4.2, GOLD_D, skip=("-z",))
     n = max(1, int((y1 - y0) / 3.0))
@@ -218,9 +203,7 @@ def cannon(mb, x, y):
 
 
 def castle(mb, s, top, stern):
-    """A raised castle at one end of the deck: solid (its collider is the box in C#), with a door and windows."""
     st = [12.0, 15.0, 16.5, 17.4, 18.0]
-    # The front wall facing the deck.
     fy = s * 12.0
     cols = [WOOD_L, WOOD, WOOD_L, WOOD]
     zs = [3.0, top * 0.25 + 2.25, top * 0.5 + 1.5, top * 0.75 + 0.75, top]
@@ -228,12 +211,10 @@ def castle(mb, s, top, stern):
         mb.face([(-7.0, fy, zs[k]), (7.0, fy, zs[k]), (7.0, fy, zs[k + 1]), (-7.0, fy, zs[k + 1])], cols[k], hint=(0, -s, 0))
     d0, d1 = (fy, fy - 0.08) if s > 0 else (fy + 0.08, fy)
     y0, y1 = min(d0, d1), max(d0, d1)
-    # A door in the middle, two lit windows either side.
     skipf = ("+y",) if s > 0 else ("-y",)
     b2(mb, -1.0, 1.0, y0, y1, 3.0, 5.05, IRON_D, skip=skipf + ("-z",))
     for wx in (-4.2, 4.2):
         b2(mb, wx - 0.65, wx + 0.65, y0, y1, 3.75, 4.65, LAMP, skip=skipf)
-    # Side walls and ends, from the deck to the top.
     prev = None
     for y in st:
         here = (hw(y), s * y)
@@ -245,10 +226,8 @@ def castle(mb, s, top, stern):
     w = hw(18.0)
     ye = s * 18.0
     mb.face([(-w, ye, 3.0), (w, ye, 3.0), (w, ye, top), (-w, ye, top)], HULL_D, hint=(0, s, 0))
-    # The top: its plan as one face.
     plan = [(-hw(y), s * y) for y in st] + [(hw(y), s * y) for y in reversed(st)]
     mb.face([(p[0], p[1], top) for p in plan], DECK_C, hint=(0, 0, 1))
-    # A rim round the top.
     for sx in (-1, 1):
         for a, b in zip(st, st[1:]):
             xa, xb = sx * hw(a), sx * hw(b)
@@ -257,7 +236,6 @@ def castle(mb, s, top, stern):
             mb.face([(ia, s * a, top + 0.42), (ib, s * b, top + 0.42), (xb, s * b, top + 0.42), (xa, s * a, top + 0.42)], WOOD_D, hint=(0, 0, 1))
             mb.face([(ia, s * a, top), (ib, s * b, top), (ib, s * b, top + 0.42), (ia, s * a, top + 0.42)], WOOD_D, hint=(-sx, 0, 0))
     if stern:
-        # The stern gallery: lit windows and lanterns on the transom's flanks, a ship's wheel on top.
         for sx in (-1, 1):
             for yy in (15.6,):
                 a, b = s * (yy - 0.75), s * (yy + 0.75)
@@ -270,7 +248,6 @@ def castle(mb, s, top, stern):
         cyl(mb, 4.6, s * 13.3, top, top + 1.2, 0.09, 0.09, 6, IRON_D, bottom=False)
         cyl(mb, 4.6, s * 13.3, top + 1.2, top + 1.65, 0.24, 0.2, 6, LAMP, top=IRON_D)
     else:
-        # Coiled rope and a keg on the forecastle.
         cyl(mb, 3.2, s * 13.6, top, top + 0.26, 0.62, 0.55, 8, ROPE, top=ROPE_D, bottom=False)
         cyl(mb, -3.2, s * 13.6, top, top + 0.7, 0.38, 0.38, 8, WOOD_L, top=WOOD_D, bottom=False)
 
@@ -291,7 +268,6 @@ def sail(col, col_d):
                 mb.face([p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1)], c, hint=(0, 1, 0))
                 back = [Vector(q) - Vector((0, 0.03, 0)) for q in (p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1))]
                 mb.face(back, c, hint=(0, -1, 0))
-        # Skull badge, floated a little off both faces of the belly.
         for s in (1, -1):
             yb = 0.62 if s > 0 else 0.12
             pts = [(1.0 * math.cos(a), 1.0 * math.sin(a)) for a in [2 * math.pi * j / 8 for j in range(8)]]
@@ -302,7 +278,7 @@ def sail(col, col_d):
     return build
 
 
-# ---- gangplank: the high end at +Y, its top meeting the deck at +3 at y = 7. Solid-looking sides: the collider is a wedge.
+# gangplank: high end at +Y, top meets the deck at +3 at y = 7; collider is a wedge
 def plank_z(y):
     return (y + 7.0) / 14.0 * 3.0
 
@@ -315,14 +291,12 @@ def gangplank(mb):
         mb.face([(-4, y0, plank_z(y0)), (4, y0, plank_z(y0)), (4, y1, plank_z(y1)), (-4, y1, plank_z(y1))], c, hint=(0, 0, 1))
         for s in (-1, 1):
             mb.face([(s * 4, y0, 0.0), (s * 4, y1, 0.0), (s * 4, y1, plank_z(y1)), (s * 4, y0, plank_z(y0))], WOOD if i % 2 else WOOD_D, hint=(s, 0, 0))
-    # Cleats across it: lifted, so they stand off the planks.
     for y in (-5.5, -2.5, 0.5, 3.5, 5.5):
         y0, y1 = y - 0.1, y + 0.1
         lift = 0.05
         mb.face([(-3.6, y0, plank_z(y0) + lift), (3.6, y0, plank_z(y0) + lift), (3.6, y1, plank_z(y1) + lift), (-3.6, y1, plank_z(y1) + lift)], WOOD_D, hint=(0, 0, 1))
         mb.face([(-3.6, y0, plank_z(y0)), (3.6, y0, plank_z(y0)), (3.6, y0, plank_z(y0) + lift), (-3.6, y0, plank_z(y0) + lift)], HULL_D, hint=(0, -1, 0))
         mb.face([(-3.6, y1, plank_z(y1)), (3.6, y1, plank_z(y1)), (3.6, y1, plank_z(y1) + lift), (-3.6, y1, plank_z(y1) + lift)], HULL_D, hint=(0, 1, 0))
-    # Posts and ropes: 1.2 m rail on both sides.
     posts = [-6.4, -3.2, 0.0, 3.2, 6.8]
     for s in (-1, 1):
         for y in posts:
@@ -337,7 +311,6 @@ def gangplank(mb):
             rope(mb, m, b, 0.06, ROPE)
 
 
-# ---- rope bridge
 BRIDGE = [(-14.0, 0.0), (-10.0, 0.9), (0.0, 0.72), (10.0, 0.9), (14.0, 0.0)]
 
 
@@ -380,7 +353,6 @@ def rope_bridge(mb):
     # Mooring pile tops at the bed, for the part's full height of look: the skirt reaches BED already.
 
 
-# ---- the skull rock: two faces, a tunnel along X
 def skull_ring(x):
     """The rock's outline at station x: from the ground on +Y over the top to the ground on -Y."""
     table = [(0.0, 10.0, 12.0), (4.0, 10.0, 12.0), (8.0, 9.4, 11.5), (11.0, 8.0, 10.5), (11.6, 7.2, 9.7)]
@@ -403,7 +375,6 @@ def skull_ring(x):
 
 
 def tunnel_ring(half, apex):
-    """Same count as skull_ring: the tunnel's outline, walls up to 4 m and an arch to the apex."""
     pts = []
     n = 12
     for i in range(n + 1):
@@ -429,7 +400,6 @@ def rock_col(i, x):
 def skull(mb):
     st = [-11.6, -11.0, -8.0, -4.0, 0.0, 4.0, 8.0, 11.0, 11.6]
     rings = {x: skull_ring(x) for x in st}
-    # The outer rock.
     for a, b in zip(st, st[1:]):
         ra, rb = rings[a], rings[b]
         for i in range(12):
@@ -437,7 +407,6 @@ def skull(mb):
             col = MOSS if z_mid > 10.7 and (i + int(a)) % 2 == 0 else rock_col(i, a)
             mb.face([(a, ra[i][0], ra[i][1]), (a, ra[i + 1][0], ra[i + 1][1]), (b, rb[i + 1][0], rb[i + 1][1]), (b, rb[i][0], rb[i][1])], col,
                     away=(((a + b) / 2), 0, 3.0))
-    # The two faces: bone from ring to the tunnel's mouth.
     mouth = tunnel_ring(3.5, 5.5)
     for s in (-1, 1):
         x = s * 11.6
@@ -446,7 +415,6 @@ def skull(mb):
             c = BONE if i % 2 == 0 else BONE_D
             mb.face([(x, r[i][0], r[i][1]), (x, r[i + 1][0], r[i + 1][1]), (x, mouth[i + 1][0], mouth[i + 1][1]), (x, mouth[i][0], mouth[i][1])], c,
                     hint=(s, 0, 0))
-        # Eye sockets: dark plates raised off the face, a brow over each.
         for ey in (-3.65, 3.65):
             ring = [(ey + 1.75 * math.cos(2 * math.pi * j / 10), 7.8 + 1.5 * math.sin(2 * math.pi * j / 10)) for j in range(10)]
             xe = s * 11.74
@@ -461,7 +429,6 @@ def skull(mb):
             mb.face([(xo, by0, 9.2), (xo, by1, 9.2), (x, by1, 9.0), (x, by0, 9.0)], BONE_D, hint=(s, 0, -0.5))
             mb.face([(x, by0, 9.55), (xo, by0, 9.2), (x, by0, 9.0)], BONE_D, hint=(0, -1, 0))
             mb.face([(x, by1, 9.55), (xo, by1, 9.2), (x, by1, 9.0)], BONE_D, hint=(0, 1, 0))
-        # The nose: a dark upside-down heart over the mouth.
         xn = s * 11.72
         nose = [(0.0, 7.25), (0.62, 6.2), (0.0, 5.92), (-0.62, 6.2)]
         mb.face([(xn, p[0], p[1]) for p in nose], BLACK, hint=(s, 0, 0))
@@ -480,7 +447,6 @@ def skull(mb):
                 y0, y1 = (3.5, 4.4) if sy > 0 else (-4.4, -3.5)
                 x0, x1 = (x, x + 0.32) if s > 0 else (x - 0.32, x)
                 b2(mb, x0, x1, y0, y1, tz + 0.06, tz + 0.92, BONE_L if k != 1 else BONE, skip=("-x" if s > 0 else "+x",))
-    # The tunnel: straight walls, a wider chamber in the middle for the treasure.
     tst = [(-11.6, 3.5, 5.5), (-5.2, 3.5, 5.5), (-4.8, 5.0, 6.3), (4.8, 5.0, 6.3), (5.2, 3.5, 5.5), (11.6, 3.5, 5.5)]
     for (a, ha, aa), (b, hb, ab) in zip(tst, tst[1:]):
         ra, rb = tunnel_ring(ha, aa), tunnel_ring(hb, ab)
@@ -488,12 +454,10 @@ def skull(mb):
             col = ROCK_D if i % 2 == 0 else "665c52"
             mb.face([(a, ra[i][0], ra[i][1]), (a, ra[i + 1][0], ra[i + 1][1]), (b, rb[i + 1][0], rb[i + 1][1]), (b, rb[i][0], rb[i][1])], col,
                     hint=(0, -sum(p[0] for p in (ra[i], ra[i + 1])), -sum(p[1] - 2.8 for p in (ra[i], ra[i + 1]))))
-    # A few gold veins in the chamber's walls.
     for sy in (-1, 1):
         for x0, z0 in ((-3.4, 3.2), (1.1, 3.6), (3.0, 2.6)):
             y = sy * 4.96
             mb.face([(x0, y, z0), (x0 + 0.7, y, z0 + 0.15), (x0 + 0.4, y, z0 + 0.65)], GOLD_L, hint=(0, -sy, 0))
-    # Stubby bushes on the crown.
     for bx, by in ((-5.0, 3.0), (5.0, -3.0), (0.0, -6.5), (0.5, 6.0)):
         hgt = skull_top(bx, by)
         cyl(mb, bx, by, hgt - 0.5, min(hgt + 0.0, 12.0), 1.0, 0.65, 6, LEAF_D, top=LEAF, bottom=False)
@@ -510,7 +474,6 @@ def skull_top(x, y):
     return best
 
 
-# ---- palm
 def palm(mb):
     pts = [(0.0, 0.0, 0.0), (0.18, 0.05, 1.6), (0.5, 0.12, 3.2), (0.95, 0.22, 4.9), (1.35, 0.3, 6.1)]
     radii = [0.26, 0.22, 0.19, 0.16, 0.14]
@@ -540,7 +503,6 @@ def palm(mb):
             u1, w1 = stations[j + 1]
             c0 = top + d * (u0 * length) + Vector((0, 0, rise * math.sin(u0 * 2.6) - 1.7 * u0 * u0))
             c1 = top + d * (u1 * length) + Vector((0, 0, rise * math.sin(u1 * 2.6) - 1.7 * u1 * u1))
-            # A fold along the rib: two blades, one quad each.
             droop = 0.22
             for s in (-1, 1):
                 mb.face([c0, c1, c1 + side * (s * w1) + Vector((0, 0, -droop * w1)), c0 + side * (s * w0) + Vector((0, 0, -droop * w0))], col,
@@ -550,23 +512,19 @@ def palm(mb):
         cyl(mb, c.x, c.y, c.z - 0.13, c.z + 0.13, 0.15, 0.15, 6, WOOD_D, top=HULL_D, bcol=HULL_D)
 
 
-# ---- barrel
 def barrel(mb):
     prof = [(0.5, 0.0), (0.58, 0.2), (0.6, 0.75), (0.58, 1.3), (0.5, 1.5)]
     revolve(mb, prof, 8, [WOOD_L, WOOD, WOOD, WOOD_L])
     mb.face([(0.5 * math.cos(2 * math.pi * i / 8), 0.5 * math.sin(2 * math.pi * i / 8), 1.5) for i in range(8)], WOOD_D, hint=(0, 0, 1))
     for z0, z1, r0, r1 in ((0.2, 0.32, 0.585, 0.595), (1.18, 1.3, 0.595, 0.585)):
-        # Iron hoops stood off the staves.
         for i in range(8):
             t0, t1 = 2 * math.pi * i / 8, 2 * math.pi * (i + 1) / 8
             mb.face([(r0 * math.cos(t0), r0 * math.sin(t0), z0), (r0 * math.cos(t1), r0 * math.sin(t1), z0),
                      (r1 * math.cos(t1), r1 * math.sin(t1), z1), (r1 * math.cos(t0), r1 * math.sin(t0), z1)], IRON, away=(0, 0, (z0 + z1) / 2))
 
 
-# ---- chest and treasure
 def chest(mb):
     b2(mb, -0.9, 0.9, -0.6, 0.6, 0.0, 0.7, WOOD_L, skip=("-z", "+z"))
-    # The lid, open back, gold spilling out at its mouth.
     b2(mb, -0.92, 0.92, -0.64, -0.5, 0.7, 1.45, WOOD, skip=("-z",))
     b2(mb, -0.86, 0.86, -0.5, 0.56, 0.62, 0.74, GOLD, top=GOLD_L, skip=("-z",))
     for x in (-0.65, 0.65):
@@ -596,7 +554,6 @@ def treasure(mb):
         b2(mb, x - 0.7 * s, x + 0.7 * s, 0.1 - 0.42 * s, 0.1 + 0.42 * s, 0.9, 0.9 + 0.62 * s, WOOD, top=GOLD_D, skip=("-z",))
 
 
-# ---- rocks, cliffs, wall
 def rock(mb):
     rnd = random.Random(19)
     n = 8
@@ -621,7 +578,6 @@ def rock(mb):
 
 
 def wall(mb):
-    """Rock wall with a timber cap, no end caps: the pieces meet exactly end to end."""
     ys = [-5.0, -3.0, -1.0, 1.0, 3.0, 5.0]
     zs = [0.0, 1.05, 2.1, 2.72]
     rnd = random.Random(23)
@@ -639,14 +595,12 @@ def wall(mb):
                 mb.face([P(j, k), P(j + 1, k), P(j + 1, k + 1), P(j, k + 1)], col, hint=(s, 0, 0))
     for j in range(len(ys) - 1):
         mb.face([(-off[(j, 3)], ys[j], zs[3]), (off[(j, 3)], ys[j], zs[3]), (off[(j + 1, 3)], ys[j + 1], zs[3]), (-off[(j + 1, 3)], ys[j + 1], zs[3])], ROCK_D, hint=(0, 0, 1))
-    # Timber cap lashed on top, its posts through it.
     b2(mb, -0.3, 0.3, -5.0, 5.0, 2.72, 2.9, WOOD, top=WOOD_L, skip=("-z", "+y", "-y"))
     for y in (-3.4, 0.0, 3.4):
         b2(mb, -0.14, 0.14, y - 0.14, y + 0.14, 2.9, 3.0, WOOD_D, skip=("-z",))
 
 
 def cliff(mb):
-    """A backdrop bluff: a face towards the cove (-Y here, turned in code), tiers of rock, a grassy top."""
     W, D, H = 22.0, 9.0, 26.0
     nx = 14
     rnd = random.Random(61)
@@ -688,7 +642,6 @@ def rowboat(mb):
 
 
 def gull(mb):
-    """A gull with its wings in a shallow V, seen from any side."""
     for s in (-1, 1):
         mb.face([(s * 0.06, -0.24, 0.0), (s * 0.06, 0.24, 0.0), (s * 0.95, 0.06, 0.32), (s * 0.95, -0.05, 0.32)], GULL if s > 0 else GULL_D, hint=(0, 0, 1))
         mb.face([(s * 0.06, -0.24, -0.015), (s * 0.06, 0.24, -0.015), (s * 0.95, 0.06, 0.305), (s * 0.95, -0.05, 0.305)], GULL_D, hint=(0, 0, -1))

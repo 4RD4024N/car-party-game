@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Tests
 {
-    /// <summary>Checks for the scatter (trees, rocks) and the trackside things (grandstands, brake boards, marshal posts).</summary>
     public class TrackEnvironmentTests
     {
         struct Built
@@ -37,8 +36,6 @@ namespace CarParty.TrackGen.Tests
             new ScatterRule { name = "Tree", prefab = prefab, spacing = 8f, density = 0.9f, minBeyondBarrier = 12f, maxSlope = 30f, patchiness = 0.4f, keepOutOfSightlines = true },
             new ScatterRule { name = "Rock", prefab = prefab, spacing = 4f, density = 0.4f, minBeyondBarrier = 6f, maxBeyondBarrier = 40f, maxSlope = 60f, patchiness = 0f, keepOutOfSightlines = false },
         };
-
-        // ================= Scatter =================
 
         [Test]
         public void Scatter_KeepsItsRules()
@@ -109,8 +106,7 @@ namespace CarParty.TrackGen.Tests
             var b = Build();
             var sightlines = ScatterPlanner.Sightlines(b.line, b.analysis);
             Assert.That(sightlines.Count, Is.GreaterThan(3));
-            // One polygon per corner of 30° or more, in order; each corner is checked against its own (a neighbour's may
-            // well cover this one's outside: the outside of the bend after a hairpin is inside the hairpin).
+            // one polygon per corner of 30° or more, each checked against its own
             int polygon = -1;
             foreach (var corner in b.analysis.corners)
             {
@@ -119,15 +115,12 @@ namespace CarParty.TrackGen.Tests
                 if (corner.turnDegrees < 60f) continue;
                 var own = new List<Vector2[]> { sightlines[polygon] };
                 var apex = b.samples[corner.apex];
-                // A little inside the apex (towards the turn), not outside.
                 Vector3 inside = apex.PointAt(corner.direction > 0 ? apex.widthRight + 3f : -(apex.widthLeft + 3f));
                 Vector3 outside = apex.PointAt(corner.direction > 0 ? -(apex.widthLeft + 30f) : apex.widthRight + 30f);
                 Assert.That(ScatterPlanner.InAny(own, new Vector2(inside.x, inside.z)), Is.True, $"{corner.Label} inside");
                 Assert.That(ScatterPlanner.InAny(own, new Vector2(outside.x, outside.z)), Is.False, $"{corner.Label} outside");
             }
         }
-
-        // ================= Trackside =================
 
         [Test]
         public void Trackside_StandsBoardsAndPostsWhereTheyBelong()
@@ -156,7 +149,6 @@ namespace CarParty.TrackGen.Tests
                     Assert.That(Vector3.Dot(facing, s.tangent), Is.LessThan(-0.9f), "a board faces the oncoming cars");
                 else
                 {
-                    // Faces the road: towards the centre line.
                     Vector3 toRoad = Vector3.ProjectOnPlane(s.position - p.pose.position, Vector3.up).normalized;
                     Assert.That(Vector3.Dot(facing, toRoad), Is.GreaterThan(0.8f), $"{p.kind} faces the road");
                 }

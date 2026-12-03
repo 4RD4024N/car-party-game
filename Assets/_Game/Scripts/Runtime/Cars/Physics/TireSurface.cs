@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Explicit grip for raycast tyres. Put on a road collider or its parent;
-    /// chassis PhysicsMaterials do not describe tyre grip. Untagged roads use 1.</summary>
+    /// <summary>Grip for raycast tyres, on a road collider or its parent (PhysicsMaterials don't describe tyre grip). Untagged: 1.</summary>
     public sealed class TireSurface : MonoBehaviour
     {
         [Range(.05f, 2f)] public float grip = 1f;

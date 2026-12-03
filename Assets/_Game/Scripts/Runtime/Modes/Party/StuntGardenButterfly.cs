@@ -17,14 +17,13 @@ namespace CarParty.Modes
             phase = startPhase;
             left = leftWing;
             right = rightWing;
-            Fx.SurfaceLibrary.AttachToObject(gameObject); // the wings' surface moves with them
+            Fx.SurfaceLibrary.AttachToObject(gameObject);
         }
 
         void Update()
         {
             float a = Time.time * speed + phase;
             Vector3 at = centre + new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a * 2.3f) * 2.5f, Mathf.Sin(a) * radius);
-            // Going round: its nose along the circle's tangent.
             Vector3 along = new(-Mathf.Sin(a) * Mathf.Sign(speed), 0f, Mathf.Cos(a) * Mathf.Sign(speed));
             transform.SetPositionAndRotation(at, Quaternion.LookRotation(along));
             float flap = 12f + 48f * Mathf.Abs(Mathf.Sin(Time.time * 7f + phase));

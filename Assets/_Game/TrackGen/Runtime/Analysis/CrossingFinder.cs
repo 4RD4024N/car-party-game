@@ -3,18 +3,14 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>
-    /// Finds where the road comes back over or onto itself: two stretches far apart along the track whose surfaces overlap
-    /// seen from above. With enough height between them it is a crossing (a bridge over the lower road); without, the road
-    /// runs into itself, which is an error. Samples are bucketed in a horizontal grid so only nearby ones are compared.
-    /// </summary>
+    /// <summary>Finds stretches of road that overlap seen from above: a crossing if there is height between them, else an error.</summary>
     public static class CrossingFinder
     {
         public struct Overlap
         {
-            public int a, b;           // closest pair of the stretch
-            public float heightGap;    // |y_a - y_b|
-            public float distance;     // horizontal distance between their centres
+            public int a, b;
+            public float heightGap;
+            public float distance;
         }
 
         public static List<Overlap> FindOverlaps(TrackLine line)
@@ -36,7 +32,6 @@ namespace CarParty.TrackGen
                 list.Add(i);
             }
 
-            // Every close pair far apart along the road, a < b.
             var pairs = new List<(int a, int b, float d)>();
             for (int i = 0; i < n; i++)
             {
@@ -53,9 +48,7 @@ namespace CarParty.TrackGen
                         float reach = Mathf.Max(si.widthLeft, si.widthRight) + Mathf.Max(sj.widthLeft, sj.widthRight) + 0.5f;
                         float d = Horizontal(si.position - sj.position);
                         if (d > reach) continue;
-                        // Neighbours along the road are always close; far apart along it, closeness means overlap. A bend
-                        // of radius R brings the road back within 2R only after about πR, and the road is wider than R
-                        // nowhere (the validator sees to that), so π times the reach is a safe separation.
+                        // a bend of radius R returns within 2R only after ~πR, and the validator keeps width below R
                         if (line.Separation(i, j) < Mathf.PI * reach + 1f) continue;
                         pairs.Add((i, j, d));
                     }
@@ -63,8 +56,7 @@ namespace CarParty.TrackGen
             }
             if (pairs.Count == 0) return overlaps;
 
-            // Group pairs into stretches: consecutive along a, with b moving along as well (either way: crossing legs can run
-            // in opposite directions).
+            // group into stretches: consecutive along a, b moving too (legs can run opposite ways)
             pairs.Sort((p, q) => p.a != q.a ? p.a.CompareTo(q.a) : p.b.CompareTo(q.b));
             var group = new List<(int a, int b, float d)>();
             foreach (var p in pairs)
@@ -99,9 +91,7 @@ namespace CarParty.TrackGen
             };
         }
 
-        // The sort by a can split one meeting into several groups when b wanders, and a meeting on the seam of a closed lap
-        // shows up as (first samples, other leg) and (other leg, last samples): join groups describing the same place,
-        // whichever way round their pairs are.
+        // sorting by a can split one meeting when b wanders, and a seam meeting shows up twice: join same-place groups
         static List<Overlap> MergeSame(List<Overlap> overlaps, TrackLine line, float cell)
         {
             var result = new List<Overlap>();

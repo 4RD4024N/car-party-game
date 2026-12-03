@@ -6,13 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Thin wrapper over Steam matchmaking lobbies: create, browse, find by code, join, leave, invite.
-    /// While in a joinable room it publishes the "connect" rich presence, so friends get "Join Game"
-    /// in their Steam friends list.
-    /// App 480 is shared with every Steamworks developer, so all our lobbies are tagged and filtered
-    /// by <see cref="GameTag"/> and protocol version.
-    /// </summary>
+    /// <summary>Wrapper over Steam matchmaking lobbies. Publishes the "connect" rich presence so friends get "Join Game". App 480 is shared with every developer, so our lobbies are tagged and filtered by <see cref="GameTag"/> and protocol version.</summary>
     [DefaultExecutionOrder(-900)]
     public class SteamLobbyService : MonoBehaviour
     {
@@ -34,10 +28,7 @@ namespace CarParty.Networking
         public const int CodeLength = 6;
         public const int MaxNameLength = 40;
 
-        /// <summary>
-        /// Text from another player for a label: no markup (the labels read "&lt;size=...&gt;" as formatting), no control or
-        /// invisible characters, at most <paramref name="max"/> characters.
-        /// </summary>
+        /// <summary>Text from another player for a label: no markup (labels read "&lt;size=...&gt;" as formatting), no control or invisible characters, at most <paramref name="max"/> characters.</summary>
         public static string PlainText(string text, int max)
         {
             string clean = Players.RoomChat.Clean((text ?? string.Empty).Replace('<', ' ').Replace('>', ' '));
@@ -45,7 +36,7 @@ namespace CarParty.Networking
             return clean.Trim();
         }
 
-        /// <summary>A room code as it can only be: <see cref="CodeLength"/> characters of the code alphabet, else empty.</summary>
+        /// <summary>The code if it is <see cref="CodeLength"/> characters of the code alphabet, else empty.</summary>
         public static string ValidCode(string code)
         {
             code = (code ?? string.Empty).Trim().ToUpperInvariant();
@@ -57,8 +48,7 @@ namespace CarParty.Networking
 
         CallResult<LobbyCreated_t> lobbyCreated;
         CallResult<LobbyEnter_t> lobbyEntered;
-        // Browsing and looking a code up are separate calls with their own results: one must not cancel the other
-        // (a code looked up while the list loads used to swallow the list, leaving it "loading" for good).
+        // browsing and code lookup are separate calls: one must not cancel the other (a code lookup once swallowed the list, leaving it "loading")
         CallResult<LobbyMatchList_t> lobbyList;
         CallResult<LobbyMatchList_t> codeSearch;
         Callback<GameLobbyJoinRequested_t> joinRequested;
@@ -73,7 +63,6 @@ namespace CarParty.Networking
         public bool InLobby => CurrentLobby != CSteamID.Nil;
         public bool IsBusy => pendingCreate != null || pendingJoin != null;
 
-        /// <summary>Raised when the player accepts an invite / "Join Game" from the Steam overlay or friends list.</summary>
         public event Action<CSteamID> JoinRequested;
 
         void Start()
@@ -110,16 +99,13 @@ namespace CarParty.Networking
                 : CSteamID.Nil;
         }
 
-        // ---------- Create ----------
-
         public void CreateLobby(string roomName, bool isPublic, int maxPlayers, int protocolVersion,
             Action<CSteamID, string> onDone)
         {
             if (!Ready(onDone)) return;
             pendingCreate = onDone;
             createSettings = (roomName, isPublic, protocolVersion);
-            // Always a "public" Steam lobby so it can be found by code; our own visibility tag hides
-            // private rooms from the browser.
+            // always a "public" Steam lobby so a code can find it; our visibility tag hides private rooms from the browser
             lobbyCreated.Set(SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypePublic, maxPlayers));
         }
 
@@ -155,8 +141,6 @@ namespace CarParty.Networking
             return new string(chars);
         }
 
-        // ---------- Browse ----------
-
         public void RequestRoomList(int protocolVersion, Action<List<RoomInfo>> onDone)
         {
             if (!SteamBootstrap.IsReady)
@@ -168,7 +152,8 @@ namespace CarParty.Networking
             SteamMatchmaking.AddRequestLobbyListStringFilter(KeyVisibility, VisibilityPublic, ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListFilterSlotsAvailable(1);
             SteamMatchmaking.AddRequestLobbyListResultCountFilter(50);
-            Finish(ref pendingList, default, true); // a browse still waiting ends (empty) rather than never
+            // a browse still waiting ends (empty) rather than never
+            Finish(ref pendingList, default, true);
             pendingList = onDone;
             lobbyList.Set(SteamMatchmaking.RequestLobbyList());
         }
@@ -197,7 +182,6 @@ namespace CarParty.Networking
             SteamMatchmaking.AddRequestLobbyListStringFilter(KeyVersion, protocolVersion.ToString(), ELobbyComparison.k_ELobbyComparisonEqual);
         }
 
-        /// <summary>Hands a list result (empty on failure) to whoever asked for it, once.</summary>
         void Finish(ref Action<List<RoomInfo>> pending, LobbyMatchList_t result, bool ioFailure)
         {
             var callback = pending;
@@ -212,7 +196,7 @@ namespace CarParty.Networking
             callback?.Invoke(rooms);
         }
 
-        // Lobby data is written by whoever made the lobby - anyone on app 480 - so it is cleaned before it is shown.
+        // anyone on app 480 can write lobby data: clean it before showing
         public RoomInfo ReadRoom(CSteamID lobby) => new()
         {
             LobbyId = lobby.m_SteamID,
@@ -224,8 +208,6 @@ namespace CarParty.Networking
             IsPublic = SteamMatchmaking.GetLobbyData(lobby, KeyVisibility) == VisibilityPublic,
             InGame = SteamMatchmaking.GetLobbyData(lobby, KeyState) == StatePlaying,
         };
-
-        // ---------- Join / leave ----------
 
         /// <summary>Joins the Steam lobby and returns the host's SteamID to connect the transport to.</summary>
         public void JoinLobby(CSteamID lobby, Action<CSteamID, string> onDone)
@@ -281,12 +263,7 @@ namespace CarParty.Networking
             CurrentLobby = CSteamID.Nil;
         }
 
-        // ---------- Room state ----------
-
-        /// <summary>
-        /// Host only: marks the room as in a match (the browser says so). It stays open: a player who joins mid-match
-        /// watches until the next round, then plays.
-        /// </summary>
+        /// <summary>Host only: marks the room as in a match for the browser. It stays open: a player joining mid-match watches until the next round.</summary>
         public void SetInGame(bool inGame)
         {
             if (!InLobby || SteamMatchmaking.GetLobbyOwner(CurrentLobby) != SteamBootstrap.LocalSteamId) return;
@@ -295,12 +272,12 @@ namespace CarParty.Networking
             UpdatePresence(inGame);
         }
 
-        /// <summary>"Join Game" for friends (in the room or mid-match: they watch until the next round); the friends list's status.</summary>
+        /// <summary>"Join Game" for friends, plus the friends list's status.</summary>
         void UpdatePresence(bool inGame)
         {
             if (!InLobby) return;
             SteamFriends.SetRichPresence("connect", $"{ConnectLobbyArg} {CurrentLobby.m_SteamID}");
-            // Friends read it in this player's language (Steam's localized rich presence tokens are not set up).
+            // in this player's language: Steam's localized rich presence tokens are not set up
             SteamFriends.SetRichPresence("status", Loc.T(inGame ? "steam.presence.match" : "steam.presence.room"));
         }
 

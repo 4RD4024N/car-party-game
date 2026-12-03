@@ -57,7 +57,6 @@ namespace CarParty.Tests
         static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Hidden).GetValue(owner);
         static T Property<T>(object owner, string name) => (T)owner.GetType().GetProperty(name, Hidden).GetValue(owner);
 
-        // The round's clock runs out now.
         void EndTheRound() => typeof(GameMode).GetProperty(nameof(GameMode.TimeRemaining)).GetSetMethod(true).Invoke(gm.Mode, new object[] { 0f });
 
         void SetRules(Action<MatchRulesEdit> edit)

@@ -3,23 +3,16 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The route of the red light's building site, in metres from the mode's centre: a zigzag of five legs, 360 m from the
-    /// start line to the finish, with the start pen before it and the run-off after it on the same polyline. s is the
-    /// distance along it (0 the start line, <see cref="Length"/> the finish), lateral the metres to the right of it.
-    /// The Blender script (RedLightSiteDeck.py) paints the same road: keep the numbers in step.
-    /// </summary>
+    /// <summary>Zigzag haul road of five legs, 360 m start to finish; s is distance along it. Keep in step with RedLightSiteDeck.py</summary>
     public static class RedLightSiteDeckRoute
     {
         public const float Length = 360f, HalfRoad = 12f, DeckHeight = 3f, RoadTop = 0.03f;
         public const float RampUpStart = 100f, DeckStart = 120f, DeckEnd = 240f, RampDownEnd = 260f;
-        /// <summary>Further than this from the polyline a car is over or past the walls.</summary>
         public const float OffRouteDistance = 15.5f;
 
         const float Cos30 = 0.8660254f;
         static readonly float HalfZ = (320f * Cos30 + 40f) * 0.5f;
 
-        // x, z of the nodes, and s at each.
         static readonly Vector2[] Nodes =
         {
             new(-50f - 16f, -HalfZ - 32f * Cos30),
@@ -45,28 +38,25 @@ namespace CarParty.Modes
         static Vector2 Direction(int leg) => (Nodes[leg + 1] - Nodes[leg]).normalized;
         static Vector2 Right(Vector2 direction) => new(direction.y, -direction.x);
 
-        /// <summary>The unit way forward at s, level.</summary>
         public static Vector3 Forward(float s)
         {
             Vector2 d = Direction(LegAt(s));
             return new Vector3(d.x, 0f, d.y);
         }
 
-        /// <summary>The unit way to the right at s, level.</summary>
         public static Vector3 Rightward(float s)
         {
             Vector2 r = Right(Direction(LegAt(s)));
             return new Vector3(r.x, 0f, r.y);
         }
 
-        /// <summary>Compass yaw of the way forward at s (degrees, 0 is +z).</summary>
+        /// <summary>Compass yaw of forward at s, degrees, 0 is +z</summary>
         public static float Yaw(float s)
         {
             Vector2 d = Direction(LegAt(s));
             return Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
         }
 
-        /// <summary>The top of what is driven on at s: the road, the ramps, the deck.</summary>
         public static float Height(float s)
         {
             if (s <= RampUpStart || s >= RampDownEnd) return RoadTop;
@@ -75,7 +65,7 @@ namespace CarParty.Modes
             return Mathf.Max(RoadTop, DeckHeight * (RampDownEnd - s) / (RampDownEnd - DeckEnd));
         }
 
-        /// <summary>The point at s, lateral to the right, on the surface. Straight frame of s's leg (no mitre).</summary>
+        /// <summary>Point at s, lateral to the right; straight frame of s's leg (no mitre)</summary>
         public static Vector3 Point(float s, float lateral)
         {
             int leg = LegAt(s);
@@ -84,7 +74,6 @@ namespace CarParty.Modes
             return new Vector3(p.x, Height(s), p.y);
         }
 
-        /// <summary>The level point on the mitre line through node i, lateral off both legs that meet there.</summary>
         public static Vector3 Mitre(int node, float lateral)
         {
             Vector2 m;
@@ -99,10 +88,7 @@ namespace CarParty.Modes
             return new Vector3(p.x, 0f, p.y);
         }
 
-        /// <summary>
-        /// Where a local point is along the route: s (below 0 in the pen, past <see cref="Length"/> over the finish),
-        /// the metres to the right, and the distance from the polyline.
-        /// </summary>
+        /// <summary>Where a local point is along the route: s, metres to the right, distance from the polyline</summary>
         public static float Project(Vector3 local, out float lateral, out float distance)
         {
             Vector2 at = new(local.x, local.z);
@@ -123,7 +109,6 @@ namespace CarParty.Modes
             return bestS;
         }
 
-        /// <summary>Metres from s to the next bend (a large number past the last).</summary>
         public static float ToBend(float s)
         {
             for (int i = 1; i < Nodes.Length - 1; i++)
@@ -131,15 +116,11 @@ namespace CarParty.Modes
             return 1000f;
         }
 
-        /// <summary>A car's place across the road in a row of eight (spawns, checkpoints).</summary>
         public static float RowLateral(int slot) => -9.45f + 2.7f * (Mathf.Abs(slot) % 8);
 
         public enum Piece { Pipe, Pallet, Stack }
 
-        /// <summary>
-        /// What stands on the road: never on a ramp, by a checkpoint's row (s of the checkpoint -12..+4) or in a load's
-        /// sweep, and always with a gap of 8 m or more beside it.
-        /// </summary>
+        /// <summary>Road props: never on a ramp, near a checkpoint row (s -12..+4) or in a load's sweep; 8 m gaps</summary>
         public static readonly (float s, float lateral, Piece piece, float yaw)[] Obstacles =
         {
             (24f, -6f, Piece.Pipe, 20f), (30f, 7f, Piece.Pallet, 35f),
@@ -153,11 +134,7 @@ namespace CarParty.Modes
         public static float HalfWidthOf(Piece piece) => piece == Piece.Stack ? 2.5f : 1.7f;
     }
 
-    /// <summary>
-    /// Builds the site on every machine: the yard with its painted haul road, walls round the road, the ramps and the
-    /// scaffold deck (rails, and an invisible wall to 3.5 m above it), what stands on the road, the two tower cranes
-    /// with their loads, and the half-built town round it. The cranes run on <see cref="RedLightSiteDeckRig"/>.
-    /// </summary>
+    /// <summary>Builds the site on every machine: yard, walls, ramps, deck, cranes and the town round it</summary>
     public static class RedLightSiteDeckArena
     {
         static readonly Color Dirt = new(0.55f, 0.47f, 0.34f);
@@ -189,15 +166,11 @@ namespace CarParty.Modes
             return rig;
         }
 
-        // ================= Ground =================
-
         static void Ground(Transform root, Vector3 center)
         {
-            // The yard's model carries the dirt and the painted road; its top paint is at +0.07.
+            // model's top paint is at +0.07
             ArenaKit.Box(root, "SiteDeckYard", center + new Vector3(0f, -0.465f, 30f), new Vector3(520f, 1.07f, 660f), Dirt, collider: false, art: "RedLightSiteDeckYard");
-            // What the wheels run on: level with the road's paint.
             Solid(root, "SiteDeckGround", center + new Vector3(0f, RedLightSiteDeckRoute.RoadTop - 1f, 30f), new Vector3(520f, 2f, 660f), Quaternion.identity);
-            // The land below the raised yard, into the haze.
             ArenaKit.Box(root, "SiteDeckSkirt", center + new Vector3(0f, -30f, 30f), new Vector3(2600f, 1f, 2600f), new Color(0.6f, 0.52f, 0.4f), collider: false);
         }
 
@@ -208,8 +181,6 @@ namespace CarParty.Modes
             go.transform.SetPositionAndRotation(middle, rotation);
             go.AddComponent<BoxCollider>().size = size;
         }
-
-        // ================= Walls =================
 
         static void Walls(Transform root, Vector3 center)
         {
@@ -223,14 +194,12 @@ namespace CarParty.Modes
                 WallRun(root, center + RedLightSiteDeckRoute.Mitre(3, l), center + RedLightSiteDeckRoute.Mitre(4, l), side);
                 WallRun(root, center + RedLightSiteDeckRoute.Mitre(4, l), center + RedLightSiteDeckRoute.Mitre(5, l), side);
             }
-            // The two ends, across the road. Their inner faces look down the road.
             float across = WallLateral + 0.6f;
             Vector3 backOut = -RedLightSiteDeckRoute.Forward(-32f) * 0.6f;
             WallRun(root, center + RedLightSiteDeckRoute.Mitre(0, -across) + backOut, center + RedLightSiteDeckRoute.Mitre(0, across) + backOut, 1f);
             Vector3 endOut = RedLightSiteDeckRoute.Forward(402f) * 0.6f;
             WallRun(root, center + RedLightSiteDeckRoute.Mitre(5, across) + endOut, center + RedLightSiteDeckRoute.Mitre(5, -across) + endOut, 1f);
 
-            // A striped drum on each corner closes the mitre's wedge between two wall runs.
             for (int node = 1; node <= 4; node++)
                 foreach (float side in new[] { -1f, 1f })
                 {
@@ -241,7 +210,7 @@ namespace CarParty.Modes
 
         static Vector3 Level(Vector3 v) => new(v.x, 0f, v.z);
 
-        // Pieces of about 10 m laid end to end (no overlap), every other a hair thinner so no faces can meet.
+        // ~10 m pieces, every other a hair thinner so no faces meet
         static void WallRun(Transform root, Vector3 from, Vector3 to, float side)
         {
             Vector3 run = to - from;
@@ -255,8 +224,6 @@ namespace CarParty.Modes
                     SiteWall, Quaternion.Euler(0f, side > 0f ? yaw : yaw + 180f, 0f), art: "RedLightSiteWall");
         }
 
-        // ================= The deck =================
-
         static void Deck(Transform root, Vector3 center)
         {
             const float s0 = RedLightSiteDeckRoute.DeckStart, s1 = RedLightSiteDeckRoute.DeckEnd;
@@ -264,7 +231,6 @@ namespace CarParty.Modes
             Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
             Vector3 Road(float s, float lateral) => center + Level(RedLightSiteDeckRoute.Point(s, lateral));
 
-            // The boards, one collider under all the tiles, flush with their top at +3 m.
             for (float s = s0; s < s1 - 1f; s += 10f)
             {
                 ArenaKit.Box(root, "DeckTile", Road(s + 5f, 0f) + Vector3.up * 1.5f, new Vector3(24f, 3f, 10f), Timber, turn, collider: false, art: "RedLightSiteDeckScaffold");
@@ -273,7 +239,7 @@ namespace CarParty.Modes
             }
             Solid(root, "DeckSlab", Road(180f, 0f) + Vector3.up * 2.5f, new Vector3(24f, 1f, s1 - s0), turn);
 
-            // The ramps, the wedge's model over a tilted slab whose top runs exactly from the road to the deck's edge.
+            // ramp top runs exactly from the road to the deck edge
             float rampLength = Mathf.Sqrt(20f * 20f + 3f * 3f);
             Quaternion up = Quaternion.Euler(-RampTilt, yaw, 0f), down = Quaternion.Euler(RampTilt, yaw, 0f);
             Solid(root, "RampUp", Road(110f, 0f) + Vector3.up * 1.5f - up * Vector3.up * 0.5f, new Vector3(24f, 1f, rampLength), up);
@@ -285,15 +251,12 @@ namespace CarParty.Modes
             {
                 ArenaKit.Box(root, "RampRail", Road(110f, side * RailLateral) + Vector3.up * 2.1f, new Vector3(0.4f, 4.2f, 20f), SiteWall, turn, collider: false, art: "RedLightSiteDeckRampRail");
                 ArenaKit.Box(root, "RampRail", Road(250f, side * RailLateral) + Vector3.up * 2.1f, new Vector3(0.4f, 4.2f, 20f), SiteWall, back, collider: false, art: "RedLightSiteDeckRampRail");
-                // The rails' real stop: from the ground to 3.5 m above the deck, all along ramps and deck, flush with the road's edge.
+                // rails' real stop: ground to 3.5 m over the deck, flush with the road edge
                 Solid(root, "DeckStop", Road(180f, side * WallLateral) + Vector3.up * 3.25f, new Vector3(1.2f, 6.5f, RedLightSiteDeckRoute.RampDownEnd - RedLightSiteDeckRoute.RampUpStart), turn);
             }
         }
 
-        // ================= The light rail =================
-
-        // One unbroken band on top of the walls and rails, mitred at the bends, climbing with the ramps: it shows the
-        // light from anywhere on the road.
+        // one band over walls and rails, mitred, climbing with the ramps
         static void LightRails(Transform root, Vector3 center, Material material)
         {
             var vertices = new List<Vector3>();
@@ -335,7 +298,6 @@ namespace CarParty.Modes
 
         static Vector3 Up(Vector3 v, float y) => new(v.x, y, v.z);
 
-        // Its own four corners, wound to face the way asked.
         static void Quad(List<Vector3> vertices, List<int> triangles, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing)
         {
             int first = vertices.Count;
@@ -343,13 +305,11 @@ namespace CarParty.Modes
             vertices.Add(b);
             vertices.Add(c);
             vertices.Add(d);
-            // Unity's front faces wind clockwise: the cross of the first two edges is the face's outward normal.
+            // Unity front faces wind clockwise
             bool asIs = Vector3.Dot(Vector3.Cross(b - a, c - a), facing) > 0f;
             if (asIs) triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
             else triangles.AddRange(new[] { first, first + 2, first + 1, first, first + 3, first + 2 });
         }
-
-        // ================= On the road =================
 
         static void Obstacles(Transform root, Vector3 center)
         {
@@ -357,7 +317,7 @@ namespace CarParty.Modes
             {
                 Vector3 foot = center + RedLightSiteDeckRoute.Point(s, lateral);
                 Quaternion turn = Quaternion.Euler(0f, RedLightSiteDeckRoute.Yaw(s) + yaw, 0f);
-                // Each sinks 1 cm, so its base never lies on the surface's plane.
+                // sunk 1 cm so bases never share the surface plane
                 switch (piece)
                 {
                     case RedLightSiteDeckRoute.Piece.Pipe:
@@ -373,7 +333,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The quarter lines are checkpoints: a chequered flag on a post at each edge, standing at the surface's height.
         static void Checkpoints(Transform root, Vector3 center)
         {
             for (int q = 1; q < 4; q++)
@@ -396,7 +355,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The deck's own paint (the road's is in the yard's model), 2 cm over the boards.
+        // 2 cm over the boards
         static void Paint(Transform root, Vector3 center)
         {
             float yaw = RedLightSiteDeckRoute.Yaw(180f);
@@ -409,11 +368,7 @@ namespace CarParty.Modes
             marks.Build(root);
         }
 
-        // ================= The cranes =================
-
-        // A tower beside the road (along metres back up the road, lateral to the side, from where its load crosses at s),
-        // its load hung at the arm's radius and swung so it runs between lateral -6.5 and +6.5: a gap of 4 m stays beside
-        // the road's edge at either end of the swing (no car is pinned against a rail), and the load never meets a rail.
+        // along: metres back up the road from where the load crosses at s; swing keeps a 4 m gap to the road edge
         static void Crane(Transform root, Vector3 center, RedLightSiteDeckRig rig, float s, float along, float lateral, float period, float phase)
         {
             Vector3 cross = Level(RedLightSiteDeckRoute.Point(s, 0f));
@@ -437,7 +392,6 @@ namespace CarParty.Modes
             Vector3 tower = center + towerLocal;
             Prop(root, "CraneMast", tower, new Vector3(6f, 44f, 6f), CraneYellow, 0f, "RedLightSiteDeckMast");
 
-            // The turning top: arm, trolley and cable all hang from one pivot.
             var pivot = new GameObject("CranePivot").transform;
             pivot.SetParent(root, false);
             pivot.SetPositionAndRotation(tower + Vector3.up * MastTop, Quaternion.Euler(0f, middle, 0f));
@@ -446,13 +400,13 @@ namespace CarParty.Modes
             Vector3 trolley = pivot.position + turn * new Vector3(0f, 0f, radius);
             ArenaKit.Box(pivot, "CraneHook", trolley + Vector3.up * -0.7f, new Vector3(2f, 1.6f, 2.5f), Dark, turn, collider: false, art: "RedLightSiteDeckHook");
 
-            float loadMiddleY = RedLightSiteDeckRoute.Height(s) + 0.5f + 1f; // its underside 50 cm over the surface: no car goes under
+            float loadMiddleY = RedLightSiteDeckRoute.Height(s) + 0.5f + 1f;  // underside 50 cm over the surface
             float loadTop = loadMiddleY + 1f;
             float cableTop = trolley.y - 1.5f;
             float cableBottom = center.y + loadTop;
             ArenaKit.Box(pivot, "CraneCable", new Vector3(trolley.x, (cableTop + cableBottom) * 0.5f, trolley.z), new Vector3(0.14f, cableTop - cableBottom, 0.14f), Dark, turn, collider: false);
 
-            // The load is the only part a car can touch: a kinematic body moved in the physics step.
+            // kinematic body moved in the physics step
             var load = new GameObject("CraneLoad");
             load.transform.SetParent(root, false);
             load.transform.SetPositionAndRotation(tower + Quaternion.Euler(0f, middle, 0f) * Vector3.forward * radius + Vector3.up * (loadMiddleY), turn);
@@ -464,12 +418,9 @@ namespace CarParty.Modes
 
             rig.AddCrane(pivot, body, view.transform, tower, radius, center.y + loadMiddleY, middle, swing, period, phase);
 
-            // A red lamp on the arm's nose and one on the counter arm, for the skyline.
             rig.AddBeacon(ArenaKit.Box(pivot, "CraneLamp", pivot.position + turn * new Vector3(0f, 1f, 56f), Vector3.one * 0.5f, Color.red, turn, collider: false));
             rig.AddBeacon(ArenaKit.Box(pivot, "CraneLamp", pivot.position + turn * new Vector3(0f, 7.3f, 0f), Vector3.one * 0.5f, Color.red, turn, collider: false));
         }
-
-        // ================= The town round it =================
 
         static GameObject Prop(Transform root, string name, Vector3 at, Vector3 size, Color colour, float yaw, string art)
         {
@@ -481,7 +432,6 @@ namespace CarParty.Modes
         static void Town(Transform root, Vector3 center, RedLightSiteDeckRig rig)
         {
             Color concrete = new(0.65f, 0.65f, 0.62f);
-            // The half-built blocks on the skyline; the first has the goods hoist on its face to the deck.
             foreach (var (x, z, k, yaw) in new[]
                      {
                          (-78f, 30f, 1f, 0f), (-110f, -40f, 0.85f, 90f), (95f, -40f, 1.1f, 0f), (120f, 60f, 0.9f, 90f), (-80f, 130f, 1f, 180f),
@@ -496,11 +446,9 @@ namespace CarParty.Modes
             var hoist = Prop(root, "Hoist", hoistAt, new Vector3(3f, 3f, 3f), new Color(0.9f, 0.7f, 0.1f), 0f, "RedLightSiteDeckHoist");
             rig.AddHoist(hoist.transform, center.y + 1.5f, center.y + 34f);
 
-            // Far cranes standing idle, for the skyline.
             foreach (var (x, z, yaw) in new[] { (-40f, 100f, 40f), (90f, -140f, 210f), (120f, 215f, 130f) })
                 Prop(root, "FarCrane", center + new Vector3(x, 0f, z), new Vector3(24f, 60f, 24f), CraneYellow, yaw, "RedLightSiteCrane");
 
-            // Close by the road, seen over the walls: cabins, a turning mixer, gravel, diggers, more scaffold.
             RoadProp(root, center, "Cabin", 60f, 24f, new Vector3(9f, 3.2f, 3f), Color.white, 90f, "RedLightSiteDeckCabin");
             RoadProp(root, center, "Cabin", 30f, -24f, new Vector3(9f, 3.2f, 3f), Color.white, 80f, "RedLightSiteDeckCabin");
             RoadProp(root, center, "Cabin", 345f, 24f, new Vector3(9f, 3.2f, 3f), Color.white, -90f, "RedLightSiteDeckCabin");
@@ -528,10 +476,7 @@ namespace CarParty.Modes
             rig.AddSpinner(drum.transform);
         }
 
-        // ================= The shell =================
-
-        // No renderer, only stops a car launched past the walls (the mode's off-route check puts it back). The far side
-        // stops short of the watcher's stand, and a ceiling closes it under the cranes' arms.
+        // invisible catch for cars launched past the walls; far side stops short of the watcher's stand
         static void Shell(Transform root, Vector3 center)
         {
             const float halfX = 100f, z0 = -215f, z1 = 217f, height = 30f, thick = 2f;

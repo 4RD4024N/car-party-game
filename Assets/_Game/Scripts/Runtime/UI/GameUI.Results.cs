@@ -17,14 +17,11 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        // ================= Results (match end) =================
-
         void BuildResults()
         {
             resultsPanel = With(new VisualElement(), "panel", "results-panel", "anim-in", "anim-swoosh", "pop");
             resultsTitle = Text("", "title");
             resultsPanel.Add(resultsTitle);
-            // The table: place, player (their titles under the name), rounds won, match points.
             var columns = With(new VisualElement(), "result-columns");
             columns.Add(With(Loc.Bind(Text("", "result-col", "result-col--rank"), "results.col.rank"), "result-rank-col"));
             columns.Add(Loc.Bind(Text("", "result-col", "result-col--player"), "results.col.player"));
@@ -74,8 +71,6 @@ namespace CarParty.UI
             SoundBank.PlayUi(SoundBank.UiConfirm, 0.6f);
         }
 
-        // The match's XP (Progression): the bar fills from where the match began to now, a level at a time, and every
-        // level it passes says so - with a fanfare and what it opened.
         void RefreshResultsXp()
         {
             int start = Progression.MatchStartXp, now = Progression.Xp;
@@ -106,7 +101,7 @@ namespace CarParty.UI
                 }
             }
 
-            // A moment for the panel to come in (and the match's own XP to be counted), then the bar runs.
+            // let the panel animate in first
             float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Time.unscaledTime - resultsXpSince - 0.8f) / 2.4f));
             int shown = Mathf.RoundToInt(Mathf.Lerp(start, now, t));
             int level = Progression.LevelAt(shown);
@@ -135,7 +130,6 @@ namespace CarParty.UI
                 ? Loc.T("results.champion", ("player", string.Join(" & ", champions.Select(c => c.DisplayName)))) : Loc.T("results.over"));
             if (champions.Count > 0) resultsTitle.style.color = champions[0].Color;
 
-            // The buttons: back to the room (pressed: waiting for the others, the host's press ends it), leave.
             string back = resultsAskedBack
                 ? Loc.T("results.waiting", ("a", Mathf.Max(1, gm.BackToRoomVotes)), ("b", gm.BackToRoomNeeded))
                 : Loc.T("results.back");
@@ -158,7 +152,6 @@ namespace CarParty.UI
                 var name = With(new Label(p.DisplayName), "result-name");
                 name.enableRichText = false;
                 name.style.color = p.TextColor;
-                // The titles this player took (the match's awards go by name).
                 var titles = awards.Where(a => a.who == p.DisplayName).Select(a => a.title).ToList();
                 var who = With(new VisualElement(), "result-who");
                 who.Add(name);
@@ -171,7 +164,7 @@ namespace CarParty.UI
                 var row = With(Row(With(new Label(Loc.T("results.rank", ("a", place))), "result-rank"), dot, who,
                     With(new Label(gm.RoundWinsOf(p).ToString()), "result-rounds"),
                     With(new Label(p.Score.ToString()), "result-score")), "result-row");
-                if (place <= 3) row.AddToClassList($"result-row--{place}"); // gold, silver, bronze
+                if (place <= 3) row.AddToClassList($"result-row--{place}");
                 row.EnableInClassList("result-row--local", p == NetworkPlayer.Local);
                 resultsRows.Add(row);
             }

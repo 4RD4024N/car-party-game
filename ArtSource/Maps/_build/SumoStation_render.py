@@ -1,8 +1,6 @@
-# Preview stills of SumoStation.blend (small, CPU Cycles, few samples - no GPU), for one look at the model:
+# preview stills of SumoStation.blend (small CPU Cycles render), a check of the drawing, not of the game light
 #   blender -b ArtSource/Maps/SumoStation.blend --python ArtSource/Maps/_build/SumoStation_render.py -- <outdir> [view ...]
-# Writes <outdir>/station_<view>.png for each view (all four without names). The stills are a check of the drawing, not
-# of the game's light: the sun comes from the model's own bearing, everything named Glow / LAMP / Beacon is lit by
-# itself, the Earth's air shell (added to the picture in Unity) is left out.
+# writes <outdir>/station_<view>.png per view (all four without names); the Earth air shell (added in Unity) is left out
 import bpy, sys, os, math
 from mathutils import Vector
 

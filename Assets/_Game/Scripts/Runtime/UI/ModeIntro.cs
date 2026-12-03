@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// Which mini games this machine's player has played (kept in PlayerPrefs): a new one gets a "YENİ OYUN" ribbon on
-    /// its card and, through its first round, a box with its full rules.
-    /// </summary>
+    /// <summary>Which mini games this player has played (PlayerPrefs): a new one gets a ribbon and a rules box in its first round.</summary>
     public static class ModeIntro
     {
         static string Key(GameMode mode) => "CarParty.SeenMode." + mode.GetType().Name;

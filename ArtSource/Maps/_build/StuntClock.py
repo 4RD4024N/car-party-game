@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-# AKROBASI YARISI map "Saat Kulesi" (docs/MapPlan.md 3.23.3): brass and copper clockwork around a climbing spiral.
-# Parts for the code-built track (Assets/_Game/Scripts/Runtime/Modes/Party/StuntClockTrack.cs).
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/StuntClock.py
-# Out: Assets/_Game/Art/Resources/Party/StuntClock*.fbx, ArtSource/Maps/StuntClock.blend, ArtSource/Maps/_build/StuntClock_report.json
-# dims (X, Y, Z) = ArenaKit box (x, z, y). Blender +X = box +X and Blender +Y = box +Z once ArenaKit has turned the model.
-# Numbers the C# repeats (kept together there as constants): the gears' tooth count and tip radius, the pendulum's pivot
-# and frame heights, the dial's centre and the hand's pivot.
+# stunt race map "Saat Kulesi" (docs/MapPlan.md 3.23.3): brass and copper clockwork around a climbing spiral
+# parts for the code-built track (StuntClockTrack.cs)
+# usage: blender -b --factory-startup --python ArtSource/Maps/_build/StuntClock.py
+# out: Assets/_Game/Art/Resources/Party/StuntClock*.fbx, ArtSource/Maps/StuntClock.blend, StuntClock_report.json
+# dims (X, Y, Z) = ArenaKit box (x, z, y); Blender +X = box +X and Blender +Y = box +Z once ArenaKit has turned the model
+# the C# repeats these as constants: gears' tooth count and tip radius, pendulum pivot and frame heights, dial centre, hand pivot
 import bpy, math, os, sys, json
 from mathutils import Vector
 
@@ -20,7 +19,6 @@ b2, cyl, pprism, beam = F.b2, F.cyl, F.pprism, F.beam
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "StuntClock.blend")
 OUT_REPORT = os.path.join(BASE, "ArtSource", "Maps", "_build", "StuntClock_report.json")
 
-# ---- palette cells
 BRASS, BRASS_L, BRASS_D = "b58a20", "e0b030", "a38d3e"
 COPPER, COPPER_L, COPPER_D = "a65c2a", "c9661a", "8a4a24"
 BRONZE, BRONZE_D = "4c2b1a", "69391c"
@@ -63,7 +61,7 @@ def gear_ring(mb, R, N, h, inner, z0, z1, top, side, in_side=None, bottom=True, 
 
 
 def gear(mb, R, N, h, T):
-    # Rim +-0.4 T, spokes +-0.2 T, hub to +-0.5 T with a cap: the depths differ, so no face lies on another.
+    # rim +-0.4 T, spokes +-0.2 T, hub +-0.5 T with a cap: depths differ so no face lies on another
     inner = R - h - max(0.16 * R, 1.6)
     rt = T * 0.4
     gear_ring(mb, R, N, h, inner, -rt, rt, BRASS, BRASS_D, in_side=COPPER_D)
@@ -73,7 +71,7 @@ def gear(mb, R, N, h, T):
         a = 2 * math.pi * (k + 0.5) / spokes
         w = 0.1 * R
         c, s = math.cos(a), math.sin(a)
-        # Starting inside the hub, not at its middle, so the spokes never run through one another.
+        # starting inside the hub so the spokes never run through one another
         r0, r1 = hub * 0.82, inner + 0.3
         nx, ny = -s * w / 2, c * w / 2
         pts = [(r0 * c + nx, r0 * s + ny), (r1 * c + nx, r1 * s + ny), (r1 * c - nx, r1 * s - ny), (r0 * c - nx, r0 * s - ny)]
@@ -82,7 +80,6 @@ def gear(mb, R, N, h, T):
     for z0, z1 in ((T * 0.44, T * 0.5), (-T * 0.44, -T * 0.5)):
         lo, hi = min(z0, z1), max(z0, z1)
         cyl(mb, 0, 0, lo, hi, hub * 0.5, hub * 0.5, 10, BRASS_L, top=BRASS_L, bottom=True)
-    # Rivets on the rim, both faces.
     rr = (R - h + inner) / 2
     count = 12 if R > 16 else 8
     size = 0.035 * R if R > 16 else 0.05 * R
@@ -101,7 +98,7 @@ def make_gear_small(mb):
 
 
 def make_disc(mb):
-    # A turntable let into the road: 11.6 across, 6 cm tall; its layers rise 1.5 cm each.
+    # turntable let into the road: 11.6 across, 6 cm tall, layers rise 1.5 cm each
     R = 5.8
     gear_ring(mb, R, 18, 0.45, 0.0, 0.0, 0.03, COPPER, COPPER_D, fill=COPPER)
     ring = []
@@ -112,7 +109,6 @@ def make_disc(mb):
         j = (i + 1) % 36
         mb.face([(ring[i][0], ring[i][1], 0.045), (ring[j][0], ring[j][1], 0.045), (inner[j][0], inner[j][1], 0.045),
                  (inner[i][0], inner[i][1], 0.045)], BRASS_L, hint=(0, 0, 1))
-    # Swept arms, turning the way the disc turns (they show it is moving).
     for k in range(5):
         a = 2 * math.pi * k / 5
         pts = []
@@ -132,12 +128,11 @@ def cyl_y(mb, cx, cz, y0, y1, r, n, col, cap=None):
 
 
 def make_pendulum(mb):
-    # Pivot at the origin; bob's middle 16.6 below it: 3.4 x 1.0 x 18.9 (z from -18.3 to +0.6).
+    # pivot at the origin, bob's middle 16.6 below: 3.4 x 1.0 x 18.9 (z -18.3 to +0.6)
     b2(mb, -0.24, 0.24, -0.2, 0.2, -15.6, -0.2, BRONZE)
     for z in (-3.5, -7.5, -11.5):
         b2(mb, -0.36, 0.36, -0.3, 0.3, z - 0.3, z + 0.3, BRASS)
     cyl_y(mb, 0, 0, -0.5, 0.5, 0.6, 12, COPPER, cap=BRASS_L)
-    # The bob: a brass lens with a copper boss front and back.
     cyl_y(mb, 0, -16.6, -0.34, 0.34, 1.7, 20, BRASS, cap=BRASS_L)
     cyl_y(mb, 0, -16.6, -0.42, 0.42, 1.25, 16, COPPER, cap=COPPER_L)
     cyl_y(mb, 0, -16.6, -0.5, 0.5, 0.55, 10, BRONZE, cap=LAMP)
@@ -145,31 +140,27 @@ def make_pendulum(mb):
 
 
 def make_frame(mb):
-    # 23 x 3 x 22 (z from -1.6, under the road's slab, to 20.4; the road's top is z = 0; the pivot at z = 18.6).
+    # 23 x 3 x 22 (z from -1.6, under the road's slab, to 20.4; road top z = 0, pivot z = 18.6)
     for y0, y1 in ((-1.5, -0.9), (0.9, 1.5)):
         for sx in (-1, 1):
             x0, x1 = (10.5, 11.5) if sx > 0 else (-11.5, -10.5)
             b2(mb, x0, x1, y0, y1, -1.6, 20.4, COPPER, top=BRONZE)
-            # A gusset into the top beam.
             beam(mb, (sx * 10.6, (y0 + y1) / 2, 15.2), (sx * 6.8, (y0 + y1) / 2, 19.3), 0.3, BRONZE)
         b2(mb, -10.5, 10.5, y0, y1, 19.4, 20.4, BRASS, top=BRASS_L, skip=("+x", "-x"))
         b2(mb, -10.5, 10.5, y0, y1, -1.6, -0.9, BRONZE, skip=("+x", "-x"))
-    # Ties between the two arches (not in the arm's way, near the posts).
     for sx in (-1, 1):
         for z in (3.0, 8.0, 13.0):
             b2(mb, sx * 11.0 - 0.3, sx * 11.0 + 0.3, -0.9, 0.9, z, z + 0.4, BRONZE_D, skip=("+y", "-y"))
         b2(mb, sx * 8.0 - 0.3, sx * 8.0 + 0.3, -0.9, 0.9, 19.5, 20.2, BRONZE_D, skip=("+y", "-y"))
-    # The axle the arm hangs from and its bearings.
     cyl_y(mb, 0, 18.6, -1.5, 1.5, 0.35, 10, IRON, cap=BRASS_L)
     for y0, y1 in ((-1.46, -0.84), (0.84, 1.46)):
         b2(mb, -0.55, 0.55, y0, y1, 18.0, 19.6, BRONZE)
-    # Lamps at the top corners (under the beam's top).
     for sx in (-1, 1):
         b2(mb, sx * 11.0 - 0.32, sx * 11.0 + 0.32, -0.9, 0.9, 17.2, 17.9, LAMP, skip=("+y", "-y"))
 
 
 def make_rail(mb):
-    # 0.72 x 6 x 0.5 riding on the road's rail: a riveted brass cap with a toothed crest.
+    # 0.72 x 6 x 0.5, riding on the road's rail
     b2(mb, -0.36, 0.36, -3.0, 3.0, 0.0, 0.3, BRASS, top=BRASS_L)
     for i in range(5):
         y = -2.4 + i * 1.2
@@ -177,14 +168,14 @@ def make_rail(mb):
 
 
 def make_strut(mb):
-    # 3.12 x 3.12 x 60: a riveted lattice column. Long ways it stretches with the height the C# asks for.
+    # 3.12 x 3.12 x 60: stretches with the height the C# asks for
     for sx in (-1, 1):
         for sy in (-1, 1):
             b2(mb, sx * 1.3 - 0.2, sx * 1.3 + 0.2, sy * 1.3 - 0.2, sy * 1.3 + 0.2, 0, 60, BRONZE)
     for k in range(10):
         z0, z1 = k * 6.0, k * 6.0 + 6.0
         off = 0.08 if k % 2 else 0.0
-        # A zigzag on each face; every other run stands a little proud, so where they meet no face lies on another.
+        # every other run stands a little proud, so no face lies on another
         x0, x1 = (-1.25, 1.25) if k % 2 else (1.25, -1.25)
         for sy in (-1, 1):
             beam(mb, (x0, sy * (1.3 + off), z0), (x1, sy * (1.3 + off), z1), 0.16, COPPER_D)
@@ -238,39 +229,32 @@ def dial(mb, c, u, v, n_dir, R, unit):
 
 
 def make_face(mb):
-    # 270 x 60 x 360: the clock tower's great wall, the backdrop. y -30 .. 30; the wall's front y = 26; the dial's middle at
-    # z = +30 about the model's centre, radius 110; its numerals at y about 28.3; the hands go at y = 29 (the C#).
+    # 270 x 60 x 360: great wall backdrop, y -30 .. 30, front y = 26; dial middle z = +30, radius 110, numerals y about 28.3, hands y = 29 (the C#)
     H0, H1 = -180.0, 180.0
     b2(mb, -120, 120, -30, 26, H0, 140, BRICK, top=BRICK_D, skip=("+x", "-x"))
-    # Pilasters at the sides and their caps.
     for sx in (-1, 1):
         x0, x1 = (120, 135) if sx > 0 else (-135, -120)
         b2(mb, x0, x1, -30, 29, H0, 150, STONE, top=STONE_D, skip=("+z",))
         for z in (-120, -60, 0, 60, 120):
             b2(mb, x0 - 0.8 if sx > 0 else x0 - 0.8, x1 + 0.8 if sx < 0 else x1 + 0.8, -30.8 + 2.0, 30.0, z, z + 3, STONE_L,
                skip=("+x",) if sx < 0 and False else ())
-    # Stone courses across the front.
     b2(mb, -120, 120, 25, 27.5, -96, -91, STONE_L, skip=("+x", "-x", "-y"))
     b2(mb, -120, 120, 25, 27.5, 150 - 8, 150 - 3, STONE_L, skip=("+x", "-x", "-y"))
-    # Lit windows in rows under the dial, in stone reveals.
     for row, z in enumerate((-170, -135)):
         for i in range(7):
             x = -96 + i * 32
             b2(mb, x - 11, x + 11, 25.5, 26.6, z - 1.5, z + 29.5, STONE_D, skip=("-y",))
             b2(mb, x - 9, x + 9, 26.4, 26.9, z, z + 28, LAMP if (row + i) % 3 else LAMP_W, skip=("-y",))
             b2(mb, x - 0.4, x + 0.4, 26.7, 27.05, z + 0.2, z + 27.8, IRON_D, skip=("-y",))
-    # Round windows on the sides of the wall's rear half.
-    # The dial: its bezel's cap stands at y = 30.
+    # the dial's bezel cap stands at y = 30
     c = Vector((0, 26, 30))
     u, v, n = Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0))
     dial(mb, c, u, v, n, 110.0, 0.5)
-    # Spandrel cogs in the dial's four corners.
     for sx in (-1, 1):
         for sz in (-1, 1):
             cc = Vector((sx * 100, 25.5, 30 + sz * 95))
             drum(mb, cc, u, v, n, 16.0, 1.5, COPPER, BRASS, seg=16)
             drum(mb, cc + n * 1.0, u, v, n, 6.0, 1.3, BRONZE, BRASS_L, seg=12)
-    # The roof: a copper gable from z = 150 to the top, with a parapet and a finial block.
     b2(mb, -120, 120, -29, 25.5, 140, 150, STONE_D, skip=("-z", "+z", "+x", "-x"))
     gx, gy0, gy1 = 135.0, -30.0, 30.0
     apex = (0.0, 0.0)
@@ -285,7 +269,7 @@ def make_face(mb):
 
 
 def make_hand(mb):
-    # 9 x 0.6 x 100: a spade-tipped hand; z from -14 (its tail) to 86; the pivot at z = 0. Faces +Y and -Y (a thin slab).
+    # 9 x 0.6 x 100: z from -14 (tail) to 86, pivot z = 0, faces +Y and -Y (thin slab)
     pts = [(-1.6, -10), (1.6, -10), (1.6, 58), (4.5, 66), (0.8, 78), (0.0, 86), (-0.8, 78), (-4.5, 66), (-1.6, 58)]
     def prism(pts, y0, y1, col):
         n = len(pts)
@@ -300,14 +284,13 @@ def make_hand(mb):
 
 
 def make_tower(mb):
-    # 28 x 28 x 170, the column the spiral climbs around. z = 0 sits below the haze; the model's own z runs 0 .. 170.
+    # 28 x 28 x 170, the spiral's column: z = 0 below the haze, the model's z runs 0 .. 170
     R = 14.0
     rot = math.pi / 8
     H = [(0, 62, BRICK_D), (62, 64, STONE_L), (64, 112, BRICK), (112, 114, STONE_L), (114, 124.5, BRICK_L)]
     for z0, z1, col in H:
         r = R * (0.98 if col == STONE_L else 0.92)
         pprism(mb, F.octagon(0, 0, r, 8, rot), z0, z1, col, top=STONE_D, bottom=False)
-    # Brass ribs on the corners.
     for k in range(8):
         a = rot + k * math.pi / 4
         x, y = rad(R * 0.92, a)
@@ -316,7 +299,6 @@ def make_tower(mb):
                (x + s * 0.5 + c * 0.45, y - c * 0.5 + s * 0.45), (x - s * 0.5 + c * 0.45, y + c * 0.5 + s * 0.45)]
         for z0, z1 in ((0, 61.5), (64.5, 111.5)):
             pprism(mb, pts, z0, z1, COPPER, top=COPPER_D, bottom=False)
-    # Lit window slits on the eight faces.
     apothem = R * 0.92 * math.cos(math.pi / 8)
     for k in range(8):
         a = rot + math.pi / 8 + k * math.pi / 4
@@ -329,12 +311,11 @@ def make_tower(mb):
                 hgt = 4.5 if col == LAMP else 5.1
                 mb.face([tuple(q + t * (-w) + Vector((0, 0, z))), tuple(q + t * w + Vector((0, 0, z))),
                          tuple(q + t * w + Vector((0, 0, z + hgt))), tuple(q + t * (-w) + Vector((0, 0, z + hgt)))], col, hint=tuple(n))
-    # The clock chamber: square, a dial on each side.
     b2(mb, -R, R, -R, R, 124, 150, STONE, top=STONE_D)
     for vec, u in ((Vector((1, 0, 0)), Vector((0, 1, 0))), (Vector((-1, 0, 0)), Vector((0, -1, 0))),
                    (Vector((0, 1, 0)), Vector((-1, 0, 0))), (Vector((0, -1, 0)), Vector((1, 0, 0)))):
         c = vec * (R - 0.2) + Vector((0, 0, 137))
-        # Set into the wall: the drum's cap, then the numerals, stay inside the chamber's 28 m width.
+        # drum cap then numerals stay inside the chamber's 28 m width
         cc = vec * (R - 0.32) + Vector((0, 0, 137))
         drum(mb, cc, u, Vector((0, 0, 1)), vec, 10.8, 0.25, BRASS, BRASS_L, seg=24)
         p = cc + vec * 0.26
@@ -345,13 +326,11 @@ def make_tower(mb):
             s = Vector((0, 0, 1)) * math.cos(a) - u * math.sin(a)
             q = p + vec * 0.015
             mb.face([tuple(q + d * 7.4 - s * 0.32), tuple(q + d * 9.3 - s * 0.32), tuple(q + d * 9.3 + s * 0.32), tuple(q + d * 7.4 + s * 0.32)], INK, hint=tuple(vec))
-        # Fixed hands (this little dial only reads the hour).
         q = p + vec * 0.03
         s = Vector((0, 0, 1))
         mb.face([tuple(q - u * 0.3), tuple(q + u * 0.3), tuple(q + u * 0.3 + s * 7.0), tuple(q - u * 0.3 + s * 7.0)], INK, hint=tuple(vec))
         q2 = p + vec * 0.045
         mb.face([tuple(q2 - s * 0.35), tuple(q2 + s * 0.35), tuple(q2 + s * 0.35 + u * 5.0), tuple(q2 - s * 0.35 + u * 5.0)], BRONZE_D, hint=tuple(vec))
-    # The copper spire, patinated, to z = 170.
     stages = [(14.0, 150.0), (11.0, 156.0), (6.0, 162.0), (2.0, 168.0)]
     for i in range(len(stages) - 1):
         r0, z0 = stages[i]

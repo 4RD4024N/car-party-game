@@ -6,24 +6,17 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// TRON's deep sea, <b>Derin Okyanus Çukuru</b>, built in code on every machine alike: black water on an abyssal floor,
-    /// dead flat and round (the trails are judged in 2D), its deadly edge a circle that closes in as a circle. Four coral
-    /// pillars stand on it as solid obstacles, deadly to the nose like any wall of this mode (<see cref="HitsCoral"/>).
-    /// Over it a giant jellyfish (the set piece) and its small kin drift and pulse; outside the rock rim black smokers
-    /// steam and anglerfish circle with their lures, the trench's walls rising into the fog. All of that is looks,
-    /// running on each machine's own clock: nothing that moves touches a car.
-    /// The rules that differ from the square (<see cref="PastEdge"/>, <see cref="EdgeRoom"/>, <see cref="HitsCoral"/>, <see cref="FreeAlong"/>, <see cref="SpawnPose"/>) live
-    /// here for the mode's host and its bots.
+    /// TRON's deep sea, "Derin Okyanus Cukuru", built in code on every machine: a flat round abyssal floor whose deadly edge closes in as a circle, four solid coral pillars (HitsCoral), looks-only jellyfish, black smokers and anglerfish.
+    /// The rules that differ from the square (PastEdge, EdgeRoom, HitsCoral, FreeAlong, SpawnPose) live here for the mode's host and bots.
     /// </summary>
     public sealed class TronAbyssArena : MonoBehaviour
     {
-        // Local metres from the middle, 42 m out. Clear of the start ring (0.62 of the 90 m radius, 55.8 m) and behind the
-        // edge before it stops at 25 m.
+        // local metres from the middle, 42 m out; clear of the start ring (0.62 of the 90 m radius, 55.8 m) and behind the edge before it stops at 25 m
         static readonly Vector2[] Corals = { new(29.7f, 29.7f), new(-29.7f, 29.7f), new(-29.7f, -29.7f), new(29.7f, -29.7f) };
-        const float CoralSolid = 5.2f;       // the side of the two crossed collider boxes: an octagon, 2.81 m to a corner
-        const float CoralTouch = 3.4f;       // a nose this near a pillar's axis has touched it: that corner, and the bumper's lead on the nose point
-        const float SpawnTurn = 60f;         // of the turns 0-60 by 5, the clearest: for 2 to 8 cars no start line runs within 6.3 m of an axis
-        const float BotCoral = 4.5f;         // m from a pillar's axis: that corner, a car's half width, some air
+        const float CoralSolid = 5.2f; // side of the two crossed collider boxes: an octagon, 2.81 m to a corner
+        const float CoralTouch = 3.4f; // a nose this near a pillar's axis has touched it: corner plus the bumper's lead
+        const float SpawnTurn = 60f; // of turns 0-60 by 5 the clearest: for 2 to 8 cars no start line runs within 6.3 m of an axis
+        const float BotCoral = 4.5f; // m from a pillar's axis: corner, car's half width, some air
         // Where the coral model has its arm tips, up from the base's middle (ArtSource/Maps/_build/TronAbyss.py TIPS).
         static readonly Vector3[] CoralTips =
         {
@@ -31,8 +24,8 @@ namespace CarParty.Modes
             new(1.25f, 7.3f, 1.1f), new(-1.25f, 7.3f, -1.1f), new(-1.1f, 7f, 1.25f), new(1.1f, 7f, -1.25f),
         };
 
-        const float FloorRadius = 98f;       // TronAbyssFloor is this round, its top at 0
-        const float WallApothem = 92f;       // the invisible wall's inner faces, the rim's foot just behind them
+        const float FloorRadius = 98f; // TronAbyssFloor is this round, its top at 0
+        const float WallApothem = 92f; // wall's inner faces, the rim's foot just behind them
         const int WallPieces = 36;
 
         static readonly Color Silt = new(0.09f, 0.14f, 0.24f);
@@ -44,15 +37,10 @@ namespace CarParty.Modes
         static readonly Color LureGold = new(1f, 0.85f, 0.45f, 0.95f);
         static readonly Color FarCyan = new(0.3f, 0.9f, 1f, 0.95f);
 
-        // ================= The rules (host: the crash and the bots) =================
-
-        /// <summary>True when <paramref name="p"/> (from the middle) is past a circle of this radius.</summary>
         public static bool PastEdge(Vector2 p, float radius) => p.sqrMagnitude > radius * radius;
 
-        /// <summary>How far <paramref name="p"/> is inside a circle edge.</summary>
         public static float EdgeRoom(Vector2 p, float edge) => edge - p.magnitude;
 
-        /// <summary>Has this point (a car's nose) touched a coral pillar?</summary>
         public static bool HitsCoral(Vector2 p)
         {
             foreach (Vector2 coral in Corals)
@@ -60,7 +48,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>A start on the mode's usual ring, turned so that its straight run stays clear of the pillars.</summary>
+        /// <summary>A start on the usual ring, turned so its straight run clears the pillars</summary>
         public static Pose SpawnPose(Vector3 center, float half, int rank, int count)
         {
             float angle = rank / (float)Mathf.Max(1, count) * Mathf.PI * 2f;
@@ -69,11 +57,7 @@ namespace CarParty.Modes
             return new Pose(position, ArenaKit.Flat(Quaternion.Euler(0f, SpawnTurn, 0f) * -outward));
         }
 
-        /// <summary>
-        /// How far along a ray (d normalised) until the circle of <paramref name="edgeRadius"/> or a coral pillar, up to
-        /// <paramref name="best"/>. Past the edge it gives the way back in (its far crossing), or 0 heading on out; a bot
-        /// already pressed against a pillar is only stopped by heading further into it.
-        /// </summary>
+        /// <summary>How far along a ray (d normalised) to the edge circle or a coral pillar, up to best; past the edge it gives the way back in, or 0 heading out; a bot pressed against a pillar is stopped only by heading further in</summary>
         public static float FreeAlong(Vector2 p, Vector2 d, float edgeRadius, float best)
         {
             float along = Vector2.Dot(p, d);
@@ -92,11 +76,7 @@ namespace CarParty.Modes
             return best;
         }
 
-        // ================= Building it (every machine) =================
-
-        /// <summary>
-        /// The whole arena. The root stays at the world's origin; destroying it lets everything go, the edge's material too.
-        /// </summary>
+        /// <summary>The whole arena; the root stays at the world origin, destroying it frees everything, the edge's material too</summary>
         public static Transform Build(Vector3 center, float half, float wallHeight, Material edgeGlow, Func<float> edgeNow)
         {
             var root = ArenaKit.Root("TronAbyss");
@@ -137,7 +117,7 @@ namespace CarParty.Modes
             edge = edgeNow;
             edgeTall = wallHeight;
             Own(edgeGlow);
-            var random = new System.Random(1717); // the same sea on every machine
+            var random = new System.Random(1717);
 
             ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(FloorRadius * 2f, 1f, FloorRadius * 2f), Silt, art: "TronAbyssFloor");
             Marks(root, center, half);
@@ -145,7 +125,7 @@ namespace CarParty.Modes
             EdgeRing(root, center, half, edgeGlow);
             for (int i = 0; i < Corals.Length; i++) Coral(root, center, i);
 
-            // Looks only, each hidden when its model is not there (a plain box would be a block of rock over the arena).
+            // looks only, each hidden when its model is not there (a plain box would be a block of rock)
             Scenery(root, "Rim", center + Vector3.up * 1.3f, new Vector3(200f, 5.8f, 200f), Rock, "TronAbyssRim", Quaternion.identity);
             Scenery(root, "Seabed", center + Vector3.up * 43.5f, new Vector3(900f, 90f, 900f), Rock, "TronAbyssSeabed", Quaternion.identity);
             Vents(root, center);
@@ -153,14 +133,14 @@ namespace CarParty.Modes
             Anglers(root, center, random);
             FarLights(root, center, random);
 
-            var snow = ArenaWeather.Snow(root, center + Vector3.up * 30f, new Vector3(260f, 1f, 260f), 150f); // marine snow
+            var snow = ArenaWeather.Snow(root, center + Vector3.up * 30f, new Vector3(260f, 1f, 260f), 150f);
             if (snow)
             {
                 var main = snow.GetComponent<ParticleSystem>().main;
                 main.startColor = new Color(0.6f, 0.82f, 0.95f, 0.8f);
             }
 
-            // Black water: a faint cold light from far above, ambient kept up so the cars read, fog that swallows the trench.
+            // black water: faint cold light from far above, ambient up so the cars read, fog that swallows the trench
             var water = new Color(0.008f, 0.03f, 0.06f);
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
@@ -177,8 +157,7 @@ namespace CarParty.Modes
             return shape;
         }
 
-        // The wall that stops a car: straight pieces with their inner faces just outside the deadly edge's first position,
-        // 12 m tall (the rim's art shows the first 3 m). They overlap at their outer corners, so there is no gap anywhere.
+        // wall that stops a car: straight pieces, inner faces just outside the edge's first position, 12 m tall (rim art shows the first 3 m), overlapping at outer corners
         static void Shell(Transform root, Vector3 center)
         {
             bool bare = !ArenaKit.HasModel("TronAbyssRim");
@@ -194,7 +173,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The glowing, deadly edge: a wall of light round a unit circle, scaled to where the edge is.
         void EdgeRing(Transform root, Vector3 center, float half, Material edgeGlow)
         {
             const int segments = 96;
@@ -239,9 +217,7 @@ namespace CarParty.Modes
             coralLights.Add(light);
         }
 
-        // What says "round floor" from the car: glowing rings and spokes like a depth chart, a bright ring where the edge
-        // will stop, halos round the pillars, bioluminescent specks. All see-through (no depth written), each layer on its
-        // own rung above the floor.
+        // what says "round floor": glowing rings and spokes, a bright ring where the edge will stop, halos round pillars, specks; see-through, each layer on its own rung above the floor
         void Marks(Transform root, Vector3 center, float half)
         {
             ringGlow = Own(ArenaKit.Glow(Teal, 1.2f));
@@ -358,7 +334,7 @@ namespace CarParty.Modes
             for (int i = 0; i < bells.Length; i++) bells[i] = Own(ArenaKit.Glow(bellColors[i], 1.5f));
             if (!ArenaKit.HasModel("TronAbyssJelly")) return;
 
-            // The set piece: one giant over the middle, 25 m tall, its tentacles ending 12 m above the floor.
+            // giant over the middle, 25 m tall, tentacles ending 12 m above the floor
             var giant = Jelly(root, center + Vector3.up * 24.5f, 5f, 0, 2.5f, 0.09f, 0f, 0.55f);
             giantLight = new GameObject("GiantLight").AddComponent<Light>();
             giantLight.transform.SetParent(giant, false);
@@ -369,7 +345,7 @@ namespace CarParty.Modes
             giantLight.intensity = 230f;
             giantLight.shadows = LightShadows.None;
 
-            // Small kin over the floor: everything ends well above a car and its camera.
+            // small kin over the floor, all ending well above a car and its camera
             for (int i = 0; i < 14; i++)
             {
                 float a = (float)random.NextDouble() * Mathf.PI * 2f;
@@ -379,7 +355,6 @@ namespace CarParty.Modes
                 Jelly(root, center + new Vector3(Mathf.Sin(a) * r, y, Mathf.Cos(a) * r), s, i % 3, 2f + (float)random.NextDouble() * 4f,
                     0.14f + (float)random.NextDouble() * 0.12f, (float)random.NextDouble() * 6.28f, 1.5f + (float)random.NextDouble() * 0.8f);
             }
-            // More out over the rim, on into the dark.
             for (int i = 0; i < 12; i++)
             {
                 float a = (i + (float)random.NextDouble() * 0.7f) * Mathf.PI * 2f / 12f;
@@ -397,7 +372,7 @@ namespace CarParty.Modes
             var body = ArenaKit.Box(root, "Jelly", at, size, bellColors[color], collider: false, art: "TronAbyssJelly");
             ArenaKit.Look(body).sharedMaterial = bells[color];
             ArenaKit.Look(body).shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // Its heart, under the dome (the model's middle is 2.5 m up, the heart 4 m up; the box's scale takes it).
+            // heart under the dome (model's middle 2.5 m up, heart 4 m up; the box's scale takes it)
             var heart = Ball(body.transform, "Heart", at, 1f, bells[color]);
             heart.transform.localPosition = new Vector3(0f, 0.3f, 0f);
             heart.transform.localScale = new Vector3(0.34f, 0.22f, 0.34f);
@@ -414,7 +389,7 @@ namespace CarParty.Modes
             {
                 float s = 1.2f + (float)random.NextDouble() * 1.1f;
                 var body = ArenaKit.Box(root, "Angler", center, new Vector3(2.4f, 3.6f, 6f) * s, Rock, collider: false, art: "TronAbyssAngler");
-                // The lure on the model: 2.75 m ahead of its middle, 1.5 m up (the box's scale takes it).
+                // lure on the model: 2.75 m ahead of its middle, 1.5 m up (box's scale takes it)
                 var lure = Ball(body.transform, "Lure", center, 1f, i % 2 == 0 ? lureA : lureB);
                 lure.transform.localPosition = new Vector3(0f, 1.5f / 3.6f, 2.75f / 6f);
                 lure.transform.localScale = new Vector3(0.75f / 2.4f, 0.75f / 3.6f, 0.75f / 6f);
@@ -430,7 +405,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Lures far out in the dark, seen only as points that come and go.
         void FarLights(Transform root, Vector3 center, System.Random random)
         {
             farA = Own(ArenaKit.Glow(LureGold, 3f));
@@ -443,8 +417,6 @@ namespace CarParty.Modes
                 Ball(root, "FarLure", center + new Vector3(Mathf.Sin(a) * r, y, Mathf.Cos(a) * r), 1f + (float)random.NextDouble() * 1.2f, i % 2 == 0 ? farA : farB);
             }
         }
-
-        // ================= It lives (every machine, looks only) =================
 
         void Update()
         {
@@ -469,7 +441,6 @@ namespace CarParty.Modes
                 float angle = s.angle + t * s.speed / s.radius;
                 var out_ = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
                 var way = new Vector3(out_.z, 0f, -out_.x) * Mathf.Sign(s.speed);
-                // A slow wag of the whole fish, a slow rise and fall.
                 s.body.SetPositionAndRotation(middle + out_ * s.radius + Vector3.up * (s.height + Mathf.Sin(t * 0.3f + s.phase) * 2f),
                     Quaternion.LookRotation(Quaternion.Euler(0f, Mathf.Sin(t * 1.4f + s.phase) * 7f, 0f) * way));
             }
@@ -488,7 +459,6 @@ namespace CarParty.Modes
                 if (light) light.intensity = 42f * (0.8f + 0.3f * Mathf.Sin(t * 0.8f + light.transform.position.x));
         }
 
-        // A lure: mostly lit, breathing, going out now and then.
         static float Blink(float t, float rate)
         {
             float v = Mathf.PerlinNoise(t * rate, rate * 9.3f);
@@ -501,15 +471,13 @@ namespace CarParty.Modes
             owned.Clear();
         }
 
-        // ================= Small makers =================
-
         T Own<T>(T thing) where T : UnityEngine.Object
         {
             owned.Add(thing);
             return thing;
         }
 
-        // A plain mesh drawn by a see-through unlit material: no normals, no shadow.
+        // a plain mesh for a see-through unlit material: no normals, no shadow
         GameObject NewMeshObject(Transform root, string name, Vector3 at, List<Vector3> vertices, List<int> triangles, Material material)
         {
             var mesh = Own(new Mesh { name = name });
@@ -548,7 +516,7 @@ namespace CarParty.Modes
             else DestroyImmediate(thing);
         }
 
-        // Faces up: inner, outer, the next outer goes clockwise seen from above (the angle runs from +z toward +x).
+        // faces up: inner, outer, next outer goes clockwise from above (angle runs from +z toward +x)
         static void Ring(List<Vector3> v, List<int> t, Vector3 around, float radius, float width, float y, int segments)
         {
             for (int i = 0; i < segments; i++)

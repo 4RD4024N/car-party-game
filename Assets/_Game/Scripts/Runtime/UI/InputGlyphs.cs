@@ -8,18 +8,9 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// Key hints by input action, never by key (UI_HUD_PLAN 12): a text says <c>{Boost}</c>, and this draws it as the
-    /// device in use has it - a key cap ("SHIFT") on the keyboard, the button's glyph on a pad (Xbox, PlayStation,
-    /// Steam Deck; <c>Resources/Glyphs/&lt;set&gt;/&lt;control&gt;.png</c>, Kenney's CC0 Input Prompts). Actions are read
-    /// as bound now from <see cref="KeyBindings"/> (the car's and the game's maps; a rebound key shows as rebound); the
-    /// few the game still reads directly (Esc, Enter, the emotes) are only listed in <see cref="Actions"/>. <see cref="Changed"/> fires when the device or a
-    /// binding changes; <see cref="GlyphText"/> redraws on it, and plain text gets <see cref="Label"/> through
-    /// <see cref="Loc.ActionText"/>.
-    /// </summary>
+    /// <summary>Key hints by input action: draws {Boost}-style placeholders as the device in use shows them. Pad glyphs are Kenney's CC0 Input Prompts.</summary>
     public static class InputGlyphs
     {
-        /// <summary>One piece of a hint: a key cap's text or a glyph's picture; <see cref="Separator"/> goes between two.</summary>
         public readonly struct Part
         {
             public readonly string Text;
@@ -34,12 +25,10 @@ namespace CarParty.UI
             }
         }
 
-        // An action: its keys (input control paths) and the pad's buttons; the car's asset may replace both.
         readonly struct Binding
         {
             public readonly string[] Keys;
             public readonly string[] Pad;
-            /// <summary>Several actions shown as one ("Signals": left / right).</summary>
             public readonly string[] Alias;
             /// <summary>How the keys read together instead of one by one (WASD), while they are the defaults.</summary>
             public readonly string KeysAs;
@@ -58,14 +47,10 @@ namespace CarParty.UI
 
         static string[] K(params string[] paths) => paths;
 
-        /// <summary>
-        /// Every action a hint may name. Those in the car's input actions (CarControls) are only the defaults here: the
-        /// registered asset's bindings win. The others mirror where the game reads the keys itself (CarInput,
-        /// ChaseCamera, CombatRaceNet, ChaosDrone, GameManager, GameUI) - change both together.
-        /// </summary>
+        // car actions are only defaults here, the registered asset's bindings win
+        // the others mirror keys read directly in CarInput, ChaseCamera, CombatRaceNet, ChaosDrone, GameManager, GameUI: change both together
         static readonly Dictionary<string, Binding> Actions = new()
         {
-            // The car (CarControls.inputactions)
             ["Throttle"] = new(K("<Keyboard>/w", "<Keyboard>/s"), K("<Gamepad>/rightTrigger", "<Gamepad>/leftTrigger")),
             ["Steer"] = new(K("<Keyboard>/a", "<Keyboard>/d"), K("<Gamepad>/leftStick")),
             ["Handbrake"] = new(K("<Keyboard>/space"), K("<Gamepad>/buttonEast")),
@@ -76,11 +61,9 @@ namespace CarParty.UI
             ["LeftSignal"] = new(K("<Keyboard>/j"), K("<Gamepad>/dpad/left")),
             ["RightSignal"] = new(K("<Keyboard>/l"), K("<Gamepad>/dpad/right")),
             ["Hazards"] = new(K("<Keyboard>/k"), K("<Gamepad>/dpad/down")),
-            // Shown together
             ["Drive"] = new(K("<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d"), K("<Gamepad>/leftStick", "<Gamepad>/rightTrigger"), keysAs: "WASD",
                 keysFrom: new[] { "Throttle", "Steer" }),
             ["Signals"] = new(null, null, alias: new[] { "LeftSignal", "RightSignal" }),
-            // The game's own map (Controls.KeyBindings, rebindable like the car's)
             ["Reset"] = new(K("<Keyboard>/backspace"), K("<Gamepad>/select")),
             ["Muffle"] = new(K("<Keyboard>/leftCtrl"), K("<Gamepad>/leftStickPress")),
             ["Camera"] = new(K("<Keyboard>/c"), K("<Gamepad>/rightStickPress")),
@@ -94,22 +77,22 @@ namespace CarParty.UI
             ["FireBack"] = new(K("<Keyboard>/g", "<Mouse>/rightButton"), K("<Gamepad>/leftShoulder")),
             ["SwapItem"] = new(K("<Keyboard>/q", "<Mouse>/middleButton"), K("<Gamepad>/buttonNorth")),
             ["Drop"] = new(K("<Keyboard>/f", "<Mouse>/leftButton"), K("<Gamepad>/buttonWest")),
-            // A race drone's second drop (ChaosDrone.ReadFollowControls): FireBack's keys, the pad's Y (its LB picks the car).
+            // a race drone's second drop (ChaosDrone.ReadFollowControls): FireBack's keys, the pad's Y
             ["DropAlt"] = new(K("<Keyboard>/g", "<Mouse>/rightButton"), K("<Gamepad>/buttonNorth")),
             ["DroneMove"] = new(K("<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d"), K("<Gamepad>/leftStick"), keysAs: "WASD"),
             ["DroneZoom"] = new(K("<Mouse>/scroll"), K("<Gamepad>/rightTrigger", "<Gamepad>/leftTrigger")),
             ["Menu"] = new(K("<Keyboard>/escape"), K("<Gamepad>/start")),
-            ["Start"] = new(K("<Keyboard>/t"), K("<Gamepad>/buttonSouth")), // on the pad: A on the room panel's START
+            ["Start"] = new(K("<Keyboard>/t"), K("<Gamepad>/buttonSouth")),
             ["Chat"] = new(K("<Keyboard>/enter"), null),
             ["Table"] = new(K("<Keyboard>/tab"), K("<Gamepad>/select")), // held (a tap of select is the reset)
             ["Emote"] = new(null, K("<Gamepad>/dpad/up"), keysAs: "1-4"), // the pad's: d-pad up held, the right stick picks
             ["Back"] = new(K("<Keyboard>/escape"), K("<Gamepad>/buttonEast")),
-            ["Cancel"] = new(K("<Keyboard>/escape"), null), // a rebinding waiting for its key: Esc alone
+            ["Cancel"] = new(K("<Keyboard>/escape"), null),
             ["Confirm"] = new(K("<Keyboard>/enter"), K("<Gamepad>/buttonSouth")),
             ["Tabs"] = new(null, K("<Gamepad>/leftShoulder", "<Gamepad>/rightShoulder")),
         };
 
-        // Short names of a pad's controls for plain text (where no picture fits), by scheme.
+        // short pad control names for plain text, by scheme
         static readonly Dictionary<string, string[]> PadNames = new()
         {
             //                       Xbox    PlayStation  Steam Deck
@@ -152,12 +135,10 @@ namespace CarParty.UI
         static InputActionAsset asset;
         static bool dirty;
 
-        /// <summary>Raised when what a hint shows may have changed: another device, a binding changed.</summary>
         public static event Action Changed;
 
         public static InputScheme Scheme => InputDeviceWatcher.Current;
 
-        /// <summary>The local car's input actions (its own copy, as bound now): their bindings are what hints show.</summary>
         public static void Register(InputActionAsset actions)
         {
             if (actions == asset) return;
@@ -167,7 +148,6 @@ namespace CarParty.UI
 
         public static bool Knows(string action) => !string.IsNullOrEmpty(action) && Actions.ContainsKey(action);
 
-        /// <summary>What to draw for <paramref name="action"/> on the device in use: key caps, glyphs, separators.</summary>
         public static List<Part> For(string action, List<Part> into = null)
         {
             into ??= new List<Part>();
@@ -183,7 +163,7 @@ namespace CarParty.UI
             }
             bool pad = Scheme != InputScheme.Keyboard;
             var paths = PathsFor(action, binding, pad);
-            // Nothing on the pad for it (yet, G-02): its key, rather than nothing.
+            // nothing on the pad for it yet: its key rather than nothing
             if (pad && paths.Count == 0)
             {
                 pad = false;
@@ -221,8 +201,6 @@ namespace CarParty.UI
             if (string.IsNullOrEmpty(path)) return "—";
             return PartFor(path).Text;
         }
-
-        // ================= Bindings =================
 
         static bool SameKeys(List<string> paths, string[] defaults)
         {
@@ -363,8 +341,6 @@ namespace CarParty.UI
             return texture;
         }
 
-        // ================= Lifecycle =================
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -387,7 +363,6 @@ namespace CarParty.UI
             Loc.ActionText = Label;
         }
 
-        // A rebinding (or a device coming and going) re-resolves the controls: show the new keys.
         static void OnActionChange(object target, InputActionChange change)
         {
             if (change == InputActionChange.BoundControlsChanged) MarkDirty();

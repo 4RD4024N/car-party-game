@@ -8,18 +8,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The paint war: a floor of cells (see the arenas in PaintMode.PaintStudio.cs), every car painting the cells it drives over in its own colour (each
-    /// player a different one for the round, the car painted to match). Paint goes over anyone's paint. Paint bombs turn
-    /// up now and then, mostly in the leader's paint, and twice as often in the last seconds; the car that drives through
-    /// one splashes a big round patch in its colour. When the time is up the most floor in your colour wins.
-    /// With the host's team paint (<see cref="MatchRules.PaintTeams"/>) it is Kırmızı against Mavi: two paints, the
-    /// team with more floor wins, every player of it.
-    /// <para>
-    /// The floor is <see cref="PartyModeNet"/> cells, the host's (0 bare, 1-8 a paint, <see cref="BombBit"/> for a bomb
-    /// lying there); every machine draws it as one texture.
-    /// </para>
-    /// </summary>
+    /// <summary>The paint war: cars paint the cells they drive over (<see cref="PartyModeNet"/> cells: 0 bare, 1-8 a paint, <see cref="BombBit"/> for a bomb); most floor in your colour wins, or with <see cref="MatchRules.PaintTeams"/> the team with more floor (Kırmızı vs Mavi).</summary>
     public partial class PaintMode : GameMode
     {
         [Header("Floor")]
@@ -45,7 +34,6 @@ namespace CarParty.Modes
         const byte PaintMask = 0x0F;
         const int TexelsPerCell = 4;
 
-        // The floor's cells along X and Z: a square but for the Holi festival's long street.
         int activeX, activeZ;
         int SideX => activeX > 0 ? activeX : cellsPerSide;
         int SideZ => activeZ > 0 ? activeZ : cellsPerSide;
@@ -54,21 +42,18 @@ namespace CarParty.Modes
         float HalfZ => SideZ * cellSize * 0.5f;
         Vector3 center => Arena == TileArena ? PaintTileArena.Centre : floorCenter;
 
-        // Host
         readonly Dictionary<NetworkPlayer, int> paintOf = new();
         readonly int[] counts = new int[9];
         readonly List<int> bombs = new();
         float nextBombAt, countRefreshAt;
         bool playing;
-        // Host, in team paint: this round's Kırmızı (paint 1) and everyone in it; the rest are Mavi (paint 2). Null:
-        // everyone for themselves.
+        // host, team paint: this round's Kırmızı (paint 1) and its members; the rest are Mavi (paint 2); null: all for themselves
         HashSet<NetworkPlayer> red;
         const int RedPaint = 1, BluePaint = 2;
 
         bool TeamPlay => red != null;
         public override bool PlaysInTeams => TeamPlay;
 
-        // Each one's floor (in team paint the floor is the team's, so nobody's own).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             if (paintOf.Values.Distinct().Count() <= 2 && paintOf.Count > 2) yield break;
@@ -76,15 +61,12 @@ namespace CarParty.Modes
                 if (p) yield return ("feat.paint.area", "featunit.paint.area", p, Percent(counts[paint]));
         }
 
-        // Every machine: the floor as drawn.
         Transform root;
         Texture2D texture;
         Material floorMaterial;
         Color32[] texels;
         float[] grain;
         byte[] shown;
-        // A bomb on its way down and then waiting on the floor: the bomb, its parachute (gone on landing), the target
-        // ring on the floor under it, and when it came into view.
         sealed class BombView
         {
             public GameObject root, bomb, chute, target;
@@ -93,7 +75,6 @@ namespace CarParty.Modes
         }
 
         readonly Dictionary<int, BombView> bombViews = new();
-        // Host: when each bomb is down on the floor (no taking it before).
         readonly Dictionary<int, float> bombLandsAt = new();
 
         /// <summary>A bomb's drop: from this high above its spot, under a parachute, over this many seconds.</summary>
@@ -112,7 +93,6 @@ namespace CarParty.Modes
 
         public override ScreenGrade Grade => MapShown && Holi ? PaintHoliArena.Grade : base.Grade;
 
-        // The bots' map of the arena: the long street reaches past the start spots.
         public override Bounds BotArea => Holi
             ? new Bounds(center, new Vector3(HalfX * 2f + 4f, 24f, HalfZ * 2f + 4f))
             : base.BotArea;
@@ -120,7 +100,6 @@ namespace CarParty.Modes
         protected override bool BuildsMap => true;
         protected override void BuildMap() => BuildFloor();
 
-        // The floor's cells for this many players.
         void FloorCellsFor(int players, out int cellsX, out int cellsZ)
         {
             if (Holi)
@@ -136,7 +115,7 @@ namespace CarParty.Modes
             int count = NetworkPlayer.All.Count(p => p);
             FloorCellsFor(count, out int cellsX, out int cellsZ);
             SetCells(cellsX, cellsZ);
-            // The arenas share a centre and a size: the bots' grid of the last one would pass for this one's.
+            // the arenas share a centre and size: the last one's bot grid would pass for this one's
             if (botGridArena != Arena) BotGrid.Clear();
             botGridArena = Arena;
             var gm = GameManager.Instance;
@@ -154,8 +133,6 @@ namespace CarParty.Modes
             if (rebuild) BuildFloor();
         }
 
-        // ================= The floor (every machine) =================
-
         public Vector3 CellCenter(int index)
         {
             int x = index % SideX, z = index / SideX;
@@ -170,20 +147,17 @@ namespace CarParty.Modes
             return z * SideX + x;
         }
 
-        /// <summary>The colour of paint <paramref name="paint"/> (1-8).</summary>
         public static Color PaintColor(int paint) => NetworkPlayer.SlotColors[(Mathf.Max(1, paint) - 1) % NetworkPlayer.SlotColors.Length];
 
         void BuildFloor()
         {
-            // Coming from an arena of another shape (or a client without the host's cell count yet): this one's own.
             bool fits = Holi ? PaintHoliArena.IsSize(SideX, SideZ) : SideX == SideZ;
             if (!fits) FloorCellsFor(NetworkPlayer.All.Count(p => p), out activeX, out activeZ);
             root = ArenaKit.Root("PaintArena");
-            // The courtyard's octagon is the paint layer's mesh, so it goes up first.
+            // the courtyard's octagon is the paint layer's mesh, so it goes up first
             var courtyard = Tile;
             if (courtyard != null) courtyard.Build(root);
 
-            // The painted floor: one mesh, one texture, a few texels a cell.
             int sizeX = SideX * TexelsPerCell, sizeZ = SideZ * TexelsPerCell;
             texture = new Texture2D(sizeX, sizeZ, TextureFormat.RGBA32, false) { name = "PaintFloor", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             texels = new Color32[sizeX * sizeZ];
@@ -217,7 +191,7 @@ namespace CarParty.Modes
                     Comic.Build(root);
                     break;
                 case TileArena:
-                    break; // built above
+                    break;
                 default:
                     PaintStudioArena.Build(root, center, HalfX);
                     break;
@@ -240,7 +214,7 @@ namespace CarParty.Modes
             int paint = value & PaintMask;
             int x = index % SideX, z = index / SideX, size = SideX * TexelsPerCell;
             Color32 color = paint > 0 ? (Color32)PaintColor(paint) : BareColor(x, z);
-            var tiled = paint == 0 ? Tile : null; // the courtyard's bare floor is drawn texel by texel
+            var tiled = paint == 0 ? Tile : null;
             for (int ty = 0; ty < TexelsPerCell; ty++)
             for (int tx = 0; tx < TexelsPerCell; tx++)
             {
@@ -257,7 +231,7 @@ namespace CarParty.Modes
             bombViews.Clear();
             if (root)
             {
-                root.gameObject.SetActive(false); // a map's light goes back now, before a rebuild for another floor size takes it
+                root.gameObject.SetActive(false); // frees the map's light before a rebuild
                 Destroy(root.gameObject);
             }
             comic = null;
@@ -276,7 +250,6 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool current = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
-            // The host sizes the floor before the round; clients follow its cell count.
             if (current && net.CellCount > 0 && net.CellCount != CellCount)
             {
                 if (Holi)
@@ -311,7 +284,6 @@ namespace CarParty.Modes
                 texture.SetPixels32(texels);
                 texture.Apply(false);
             }
-            // The bombs drift down under their parachutes, then bob and shimmer through every paint.
             float time = Time.time;
             foreach (var (index, view) in bombViews) AnimateBomb(index, view, time);
         }
@@ -319,8 +291,7 @@ namespace CarParty.Modes
         void AnimateBomb(int index, BombView view, float time)
         {
             if (!view.root) return;
-            // Whose paint it will be is anyone's: its band steps through the paints - each held a moment, a quick blend to
-            // the next (eased) - rather than a rainbow sliding round without rest.
+            // whose paint it will be is anyone's: the band holds each paint a moment, then eases to the next
             float step = time * 1.4f + index * 0.37f;
             float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.78f, 1f, step % 1f));
             var colour = Color.Lerp(PaintColor(1 + (int)step % 8), PaintColor(1 + ((int)step + 1) % 8), blend);
@@ -330,11 +301,9 @@ namespace CarParty.Modes
             float t = (time - view.shownAt) / BombFallTime;
             if (t < 1f)
             {
-                // Falling: steady, slowing a touch near the floor, swaying under the canopy.
                 float height = BombHover + (BombFallHeight - BombHover) * Mathf.Pow(1f - t, 1.15f);
                 view.root.transform.SetPositionAndRotation(spot + Vector3.up * height,
                     Quaternion.Euler(Mathf.Sin(time * 1.7f + index) * 9f, 0f, Mathf.Cos(time * 1.3f + index) * 9f));
-                // The target on the floor: tightening and firming up as the bomb comes down.
                 if (view.target)
                 {
                     view.target.transform.localScale = Vector3.one * Mathf.Lerp(7f, 3.2f, t) * (1f + 0.06f * Mathf.Sin(time * 8f));
@@ -352,7 +321,6 @@ namespace CarParty.Modes
                 CarParty.Fx.FxBursts.Dust(spot + Vector3.up * 0.2f, 4f, new Color(0.95f, 0.95f, 0.95f, 0.5f));
                 CarParty.Audio.SoundBank.PlayAt(CarParty.Audio.SoundBank.MineDrop, spot, 0.6f);
             }
-            // Landed: the parachute sags down and away, the bob grows in from still.
             float since = time - view.landedAt;
             if (view.chute)
             {
@@ -383,9 +351,6 @@ namespace CarParty.Modes
             go.transform.SetParent(view.root.transform, false);
             go.transform.localScale = Vector3.one * 2f;
             view.bomb = go;
-            // A glossy cream shell (a paint grenade, not a ball of flat colour), a wide band round its middle in the
-            // paint it will burst into, a dark neck and a lipped cap on top, and a short collar under it: layered from a
-            // few shapes so it has a silhouette and edges that catch the light.
             var material = new Material(ArenaKit.Lit(Color.white)) { name = "PaintBomb" };
             material.SetFloat("_Smoothness", 0.7f);
             var shell = new Material(ArenaKit.Lit(new Color(0.9f, 0.88f, 0.83f))) { name = "PaintBombShell" };
@@ -402,7 +367,7 @@ namespace CarParty.Modes
                 Quaternion.Euler(0f, 0f, -18f));
             BombPart(go.transform, PrimitiveType.Cylinder, "Foot", new Vector3(0f, -0.49f, 0f), new Vector3(0.3f, 0.03f, 0.3f), dark);
             view.material = material;
-            // On the Holi street it comes down as a cloud of powder, no parachute.
+            // on the Holi street it comes down as a powder cloud, no parachute
             if (Holi) PaintHoliArena.DressBomb(go.transform, material);
             else view.chute = Parachute(view.root.transform);
             view.target = Target(CellCenter(index), out view.targetMaterial);
@@ -421,8 +386,6 @@ namespace CarParty.Modes
             part.GetComponent<Renderer>().sharedMaterial = material;
         }
 
-        // A parachute over the bomb: a canopy of alternating white and red gores (flattened balls, the coloured panels
-        // set a hair proud), a vent at its crown, a band round its skirt, and eight cords down to the bomb's cap.
         static GameObject Parachute(Transform bomb)
         {
             var chute = new GameObject("Parachute");
@@ -437,8 +400,7 @@ namespace CarParty.Modes
             canopy.transform.localPosition = Vector3.up * top;
             canopy.transform.localScale = new Vector3(radius * 2f, 1.5f, radius * 2f);
             canopy.GetComponent<Renderer>().sharedMaterial = cloth;
-            // The red gores: four slices of a slightly bigger dome, each crossing it to show as two panels about 22
-            // degrees wide (eight in all, alternating with the white).
+            // four slices of a slightly bigger dome, each showing as two ~22 degree panels (eight red gores)
             for (int i = 0; i < 4; i++)
             {
                 var gore = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -479,7 +441,6 @@ namespace CarParty.Modes
             return chute;
         }
 
-        // The ring on the floor where a bomb will land (the effects' shockwave ring, see-through, in the bomb's colour).
         GameObject Target(Vector3 spot, out Material material)
         {
             material = null;
@@ -514,8 +475,6 @@ namespace CarParty.Modes
             if (view.shell) Destroy(view.shell);
             if (view.targetMaterial) Destroy(view.targetMaterial);
         }
-
-        // ================= Round (host) =================
 
         public override Pose GetSpawnPose(int slot)
         {
@@ -572,7 +531,7 @@ namespace CarParty.Modes
                     PlaceAtSpawn(p);
                     continue;
                 }
-                if (!p.Car || p.Car.GroundedWheelCount == 0) continue; // in the air: no paint
+                if (!p.Car || p.Car.GroundedWheelCount == 0) continue;
                 Vector3 position = p.transform.position;
                 PaintDisc(net, position, brush, paint);
                 CollectBombs(net, p, position, paint);
@@ -618,8 +577,7 @@ namespace CarParty.Modes
             for (int n = bombs.Count - 1; n >= 0; n--)
             {
                 int i = bombs[n];
-                if (bombLandsAt.TryGetValue(i, out float lands) && Time.time < lands) continue; // still coming down
-                // Taken by the body driving through it (its nose, its flank), not only by its middle.
+                if (bombLandsAt.TryGetValue(i, out float lands) && Time.time < lands) continue;
                 Vector3 at = CellCenter(i) + Vector3.up * 1.6f;
                 if (player ? Blasts.BodyDistance(player, at) > 1.4f : Flat(at - position).sqrMagnitude > 3.2f * 3.2f) continue;
                 bombs.RemoveAt(n);
@@ -630,8 +588,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A bomb somewhere in the floor's inner part, away from every car - and, of a few such spots, the one deepest in
-        // the leader's paint: whoever is behind has something worth racing for, and a big lead never sits safe.
+        // a spot in the floor's inner part away from every car; of a few, the one deepest in the leader's paint, so a big lead never sits safe
         void DropBomb(PartyModeNet net)
         {
             int leader = 0, most = 0;
@@ -682,21 +639,17 @@ namespace CarParty.Modes
             foreach (var (p, paint) in scored) p.SetModeValue(counts[paint]);
             if (TeamPlay)
             {
-                // The team with more floor, every player of it (level: a draw).
                 red = null;
                 int redCells = counts[RedPaint], blueCells = counts[BluePaint];
                 if (redCells == blueCells) return new List<NetworkPlayer>();
                 int won = redCells > blueCells ? RedPaint : BluePaint;
                 return scored.Where(pair => pair.Value == won).Select(pair => pair.Key).ToList();
             }
-            // The floor stays painted through the results; the next round starts it bare.
+            // floor stays painted through the results; next round starts bare
             return best > 0 ? scored.Where(pair => counts[pair.Value] == best).Select(pair => pair.Key).ToList() : new List<NetworkPlayer>();
         }
 
-        // The places behind the winner: the floor painted.
         public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
-
-        // ================= HUD (every machine) =================
 
         int PaintOfLocal(NetworkPlayer player)
         {
@@ -705,9 +658,7 @@ namespace CarParty.Modes
             return 0;
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-08) =================
-        // Each car's floor is its ModeValue (cells of its paint; in team paint, its team's); its paint is its car's
-        // colour (PaintOfLocal); the floor every machine draws gives the shares (shownCounts) and the bombs lying there.
+        // HUD as data: replicated state only (task M-08); a car's floor is its ModeValue, its paint its car's colour (PaintOfLocal)
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
@@ -717,7 +668,6 @@ namespace CarParty.Modes
         public override HudArchetype HudLayout => HudArchetype.Points;
         public override string HudMetricKey => "hud.metric.area";
 
-        /// <summary>A team round (as every machine knows from the room's rules).</summary>
         static bool TeamRound
         {
             get
@@ -746,10 +696,7 @@ namespace CarParty.Modes
             return i + 1;
         }
 
-        /// <summary>
-        /// Any machine: the floor's shares for the stacked strip under the header, biggest first - each paint's colour
-        /// and its share of the paintable floor (0..1); the bare floor is left out.
-        /// </summary>
+        /// <summary>Floor shares for the stacked strip, biggest first: each paint's colour and share of the paintable floor (0..1).</summary>
         public void HudShares(List<(Color color, float share)> into)
         {
             into.Clear();
@@ -764,7 +711,6 @@ namespace CarParty.Modes
             if (!hud.Begin(this)) return;
             bool quiet = hud.FreshRound;
             var local = NetworkPlayer.Local;
-            // A big jump in one look: a bomb taken (a disc of paint at once).
             int mine = PercentOf(local);
             if (!quiet && hudMine >= 0 && mine - hudMine >= 3) HudEvents.Raise(HudEvent.Popup(new HudText("hud.paint.bomb", mine - hudMine), HudTone.Gain));
             hudMine = local ? mine : -1;
@@ -824,7 +770,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The bombs lying on the floor (or coming down), the nearest the one that matters.
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (!local || !local.IsInWorld || bombViews.Count == 0) return;
@@ -843,18 +788,15 @@ namespace CarParty.Modes
                 into.Add(new HudArrow { Icon = HudIcon.Paint, Position = CellCenter(cell), Team = -1, Primary = cell == nearest, OnScreen = true });
         }
 
-        // ================= Bots (host) =================
-
         readonly Dictionary<NetworkPlayer, (Vector3 target, float until)> botPlans = new();
 
-        // Bots: to a patch with the most floor not in their colour (the leader's counts a little more), a bomb when one
-        // is near enough; a new plan every second or two, or on getting there.
+        // bots: to the patch with the most floor not in their colour (leader's counts more), a bomb when near; replan every second or two
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var net = PartyModeNet.Instance;
             if (!playing || !net || net.CellCount != CellCount || !paintOf.TryGetValue(bot, out int paint)) return BotGoal.None;
             Vector3 position = bot.transform.position;
-            // The closest bomb it can get to first (further afield in the finale, when they matter most).
+            // closest bomb first; further afield in the finale
             float reach = TimeRemaining <= finaleSeconds ? 80f : 55f;
             int bomb = -1;
             float bombDistance = reach;
@@ -868,7 +810,7 @@ namespace CarParty.Modes
                 bomb = i;
                 bombDistance = d;
             }
-            var comicPage = Comic; // the page's walls: routed from gap to gap
+            var comicPage = Comic;
             if (bomb >= 0)
             {
                 Vector3 bombAt = CellCenter(bomb);
@@ -878,21 +820,19 @@ namespace CarParty.Modes
             if (!botPlans.TryGetValue(bot, out var plan) || Time.time > plan.until || Flat(plan.target - position).magnitude < 6f)
             {
                 Vector3 target = PickPatch(net, position, Flat(bot.transform.forward).normalized, paint);
-                // A crossing to another panel is not replanned halfway.
                 plan = (target, Time.time + (comicPage != null && !comicPage.SamePanel(position, target) ? 7f : Random.Range(1.2f, 2.4f)));
                 botPlans[bot] = plan;
             }
-            // The boost for the long hauls only (its tank waits after every use).
+            // boost for long hauls only (its tank waits after every use)
             Vector3 drive = comicPage != null ? comicPage.Route(position, plan.target) : plan.target;
             return BotGoal.DriveTo(drive, Mathf.Lerp(20f, 28f, Aggression(bot)), boost: Flat(drive - position).magnitude > 30f);
         }
 
-        // A patch worth driving to: the most floor round it not in this bot's colour (the leader's counting more), not
-        // too far, and ahead of it rather than behind - a car turning round on the spot paints nothing new.
+        // patch with the most floor not in this bot's colour (leader's counts more), not too far, ahead rather than behind
         Vector3 PickPatch(PartyModeNet net, Vector3 from, Vector3 heading, int paint)
         {
             int leader = Enumerable.Range(1, 8).Where(p => p != paint).OrderByDescending(p => counts[p]).FirstOrDefault();
-            // Nothing better found: a place that is never solid (the middle is, on the Holi street and the comic page).
+            // nothing better: a place that is never solid (the middle is solid on Holi and the comic page)
             Vector3 best = Arena switch
             {
                 HoliArena => from,

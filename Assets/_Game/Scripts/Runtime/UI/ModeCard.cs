@@ -8,11 +8,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// The card that comes up before every round, the cars already on the grid: the mode's icon, its colour as the card's top rule, its name,
-    /// its rule in one line, which round of the match it is and how many points win. Pops in, holds, slides away when
-    /// the 3-2-1 begins (<see cref="GameManager.IntroSeconds"/>).
-    /// </summary>
+    /// <summary>The card before every round: mode icon, name, one-line rule, round of the match and points to win; slides away when 3-2-1 begins.</summary>
     public sealed class ModeCard : VisualElement
     {
         readonly VisualElement badge;
@@ -20,7 +16,6 @@ namespace CarParty.UI
         Texture2D icon;
         Color accent = Color.white;
         int shownRound = -1;
-        // This card's twist has slammed in (with its sound) already.
         bool twistLanded;
         GameMode shownMode;
 
@@ -31,11 +26,9 @@ namespace CarParty.UI
             badge = new VisualElement { pickingMode = PickingMode.Ignore };
             badge.AddToClassList("round-card-badge");
             Add(badge);
-            // A mini game this player has not played yet: a ribbon across the card's corner.
             ribbon = Loc.Bind(new Label { pickingMode = PickingMode.Ignore }, "ui.card.new");
             ribbon.AddToClassList("round-card-ribbon");
             Add(ribbon);
-            // The final, or someone at match point (UI_HUD_PLAN 8.2): a chip over the name.
             chip = new Label { pickingMode = PickingMode.Ignore };
             chip.AddToClassList("round-card-chip");
             Add(chip);
@@ -45,7 +38,6 @@ namespace CarParty.UI
             rule = new Label { pickingMode = PickingMode.Ignore };
             rule.AddToClassList("round-card-rule");
             Add(rule);
-            // This round's twist and what it does (only when there is one).
             twist = new Label { pickingMode = PickingMode.Ignore };
             twist.AddToClassList("round-card-twist");
             Add(twist);
@@ -55,7 +47,6 @@ namespace CarParty.UI
             style.display = DisplayStyle.None;
         }
 
-        /// <summary>Every frame: up during the card's part of the countdown, its pop in and slide out timed on it.</summary>
         public void Refresh(GameManager gm, bool inMatch)
         {
             bool up = inMatch && gm && gm.State == GameState.Countdown && gm.Mode
@@ -63,7 +54,7 @@ namespace CarParty.UI
             style.display = up ? DisplayStyle.Flex : DisplayStyle.None;
             if (!up)
             {
-                // Down: the next time it is up is a new round's card (a new match's round 1 of the same mode too).
+                // down: the next time it is up is a new round's card
                 shownMode = null;
                 return;
             }
@@ -76,7 +67,6 @@ namespace CarParty.UI
                 title.text = gm.Mode.DisplayName;
                 ribbon.style.display = ModeIntro.IsNew(gm.Mode) ? DisplayStyle.Flex : DisplayStyle.None;
                 rule.text = FirstSentence(gm.Mode.Instructions);
-                // This round's twist under the rule, then the round and the target (or the final).
                 bool twisted = gm.Mutator != RoundMutator.None;
                 twist.text = twisted
                     ? Loc.T("ui.twist.chip", ("a", GameManager.MutatorTitle(gm.Mutator))) + $"\n<size=24>{TwistSource(gm)}{GameManager.MutatorHint(gm.Mutator)}</size>" : string.Empty;
@@ -94,7 +84,6 @@ namespace CarParty.UI
                 SoundBank.PlayUi(SoundBank.CardIn, 0.8f);
             }
 
-            // In: a pop with a little overshoot. Out: up and away in the last third of a second.
             float total = Mathf.Max(0.5f, gm.IntroSeconds);
             float left = gm.StateTimeRemaining - gm.CountdownSeconds;
             float age = total - left;
@@ -104,14 +93,11 @@ namespace CarParty.UI
             style.scale = new Scale(new Vector3(scale, scale, 1f));
             style.opacity = Mathf.Clamp01(age / 0.15f) * (1f - leave);
             style.translate = new Translate(Length.Percent(-50), Length.Percent(-50 - leave * 30f));
-            // The logo lands a beat after the card (one thing moving at a time), straight, no spin.
             float badgeIn = Mathf.Clamp01((age - 0.12f) / 0.2f);
             float badgeScale = Mathf.Lerp(0.85f, 1f, 1f - (1f - badgeIn) * (1f - badgeIn));
             badge.style.scale = new Scale(new Vector3(badgeScale, badgeScale, 1f));
             badge.style.opacity = badgeIn;
 
-            // The twist slams onto the card a moment after it is in: from big and tilted down onto it, with a hit; then
-            // it holds still (the slam and its sound are what make it seen).
             float slam = Mathf.Clamp01((age - TwistDelay) / 0.22f);
             float twistScale = age < TwistDelay ? 0f : Mathf.Lerp(1.8f, 1f, slam * slam);
             twist.style.scale = new Scale(new Vector3(twistScale, twistScale, 1f));
@@ -125,10 +111,9 @@ namespace CarParty.UI
             }
         }
 
-        /// <summary>Seconds into the card before the round's twist slams onto it.</summary>
         const float TwistDelay = 0.55f;
 
-        // Who put this twist on the round, before its rule (a name is typed by a player: no tags in it).
+        // a name is typed by a player: no tags in it
         static string TwistSource(GameManager gm) =>
             string.IsNullOrEmpty(gm.TwistBy) ? string.Empty : Loc.T("ui.card.twistby", ("player", gm.TwistBy.Replace("<", string.Empty))) + " ";
 
@@ -139,7 +124,6 @@ namespace CarParty.UI
             return 1f + (c + 1f) * u * u * u + c * u * u;
         }
 
-        // The rule in one line: the instructions up to their first full stop or exclamation mark.
         static string FirstSentence(string text)
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;
@@ -147,11 +131,7 @@ namespace CarParty.UI
             return end > 0 ? text.Substring(0, end + 1) : text;
         }
 
-        /// <summary>
-        /// The mode's logo (Resources/ModeIcons/{its class}, ArtSource/UI/mode_icons.py, the same picture as the room's list
-        /// and the vote) and its colour. Every mode its own colour, none a near twin of another (keep mode_icons.py's
-        /// ACCENTS in step); anything new gets the game's yellow and no logo.
-        /// </summary>
+        // keep mode_icons.py's ACCENTS in step: every mode its own colour, new ones get the game's yellow and no logo
         public static (Texture2D icon, Color color) LookOf(GameMode mode)
         {
             string name = mode.GetType().Name;

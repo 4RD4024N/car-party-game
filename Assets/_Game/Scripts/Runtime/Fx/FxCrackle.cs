@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>Little bolts jumping across a body for a while (<see cref="FxEmitters.Crackle"/>).</summary>
+    /// <summary>Little bolts jumping across a body for a while.</summary>
     public sealed class FxCrackle : MonoBehaviour
     {
         Bounds bounds;
@@ -32,7 +32,7 @@ namespace CarParty.Fx
             FxBolt.Strike(a, b, Random.Range(0.3f, 0.5f), color, beam, Random.Range(0.08f, 0.14f));
         }
 
-        // A point on the body's outside: on one of its box's faces.
+        // on one of the box's faces
         Vector3 Point()
         {
             var p = new Vector3(Random.Range(-1f, 1f), Random.Range(-0.2f, 1f), Random.Range(-1f, 1f));

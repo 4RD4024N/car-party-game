@@ -6,20 +6,11 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The red light's <b>Lale Bahçeleri</b>, built in code on every machine alike: Dutch tulip fields on a spring morning.
-    /// The road (<see cref="RedLightTulipRoute"/>) is an S of klinker brick over a straight canal, 360 m to the finish like
-    /// every strip, and each crossing closes to one single-lane white bridge (the first a drawbridge). The fences are low so
-    /// the fields and the mill stay in view: a picket fence and the canal's rail at 1.2 m, each with an unseen collider to
-    /// 2.4 m, a shell round the lot, and <see cref="TulipOut"/> brings back anything that leaves the road all the same.
-    /// The mill past the finish is the watcher: its sails race on green and stand still on red (<see cref="RedLightTulipRig"/>).
-    /// <para>All placement is arithmetic on the route, nothing random, so every machine builds the same.</para>
-    /// </summary>
+    /// <summary>Red light's Lale Bahçeleri, built in code alike on every machine: tulip fields, an S of brick road over a canal (RedLightTulipRoute), single-lane bridges. The mill past the finish is the watcher. Placement is arithmetic, nothing random</summary>
     public partial class RedLightMode
     {
-        /// <summary>This map's number in the mode's list (it takes the place of the old city avenue).</summary>
+        /// <summary>This map's number in the mode's list (replaced the old city avenue)</summary>
         const int TulipArena = 1;
-        /// <summary>The screen name, for the mode's name list.</summary>
         const string TulipArenaName = "Lale Bahçeleri";
 
         const float TulipLaneWidth = 5f;
@@ -30,7 +21,7 @@ namespace CarParty.Modes
         static readonly Color TulipGrass = TulipHex(0x579940), TulipFarGrass = TulipHex(0x4C7A38), TulipRoadColor = TulipHex(0x7A3E30),
             TulipWater = TulipHex(0x79C3E8), TulipFenceWhite = TulipHex(0xF2F2F7), TulipDark = TulipHex(0x26262E);
 
-        // Rock on the road: where (along, to the right), and which. None within reach of a checkpoint or a bridge funnel.
+        // rock on the road: along, to the right, kind; none near a checkpoint or bridge funnel
         const int TulipBike = 0, TulipCart = 1, TulipCrates = 2;
         static readonly (float s, float lateral, int kind)[] TulipObstacles =
         {
@@ -43,23 +34,20 @@ namespace CarParty.Modes
 
         static float TulipObstacleHalf(int kind) => kind == TulipBike ? 2f : kind == TulipCart ? 1.5f : 1.1f;
 
-        // Farms and far mills: nothing of the fields grows on them (x, z, yaw).
+        // farms and far mills, nothing grows on them (x, z, yaw)
         static readonly (float x, float z, float yaw)[] TulipFarms = { (-24f, 6f, 90f), (17f, 6f, -90f), (25f, -87.5f, 0f), (-17f, 92f, 90f), (75f, 60f, -90f), (-85f, -40f, 90f) };
         static readonly (float x, float z, float yaw)[] TulipFarMills = { (68f, -37f, -60f), (95f, 118f, -130f), (-110f, 40f, 75f) };
 
-        // The pockets of the S and the strips beside the road, where the big grid has no room: middle x, z, size x, z.
+        // pockets of the S and strips beside the road the big grid cannot fill: middle x, z, size x, z
         static readonly (float x, float z, float sizeX, float sizeZ)[] TulipPockets =
         {
-            // Between the west road and the canal: long and narrow.
             (-16.5f, -172f, 15f, 40f), (-16.5f, -130f, 15f, 40f), (-16.5f, -88f, 15f, 40f), (-16.5f, 123f, 15f, 40f),
-            // Between the canal and the east: south of the first crossing, north of the second (a farm's yard at z -87.5).
+            // between canal and east: south of the first crossing, north of the second (a farm yard at z -87.5)
             (25f, -162.5f, 32f, 24f), (25f, -137.5f, 32f, 24f), (25f, -112.5f, 32f, 24f), (25f, -62.5f, 32f, 24f),
             (25f, 67.5f, 32f, 15f), (25f, 87.5f, 32f, 24f), (25f, 112.5f, 32f, 24f), (25f, 137.5f, 32f, 24f), (25f, 162.5f, 32f, 24f),
-            // Inside the big bend on the west.
             (-44.5f, -7f, 21f, 24f), (-44.5f, 18f, 21f, 24f),
         };
 
-        // Beside the outer road, x either way, at each of the big grid's z, where that left a gap.
         const float TulipBandX = 70f, TulipBandWidth = 28f;
 
         RedLightTulipRig tulipRig;
@@ -69,9 +57,8 @@ namespace CarParty.Modes
         Vector3 TulipWorld(float s, float lateral, float y = 0f) => TulipWorld(RedLightTulipRoute.Point(s, lateral), y);
         static float TulipLane(int lane) => (lane + 0.5f) * TulipLaneWidth - TulipLaneWidth * TulipLanes * 0.5f;
 
-        // ================= What the mode asks of the route =================
 
-        /// <summary>A car's place along the road in the strip's terms: -HalfLength at the start line, +HalfLength at the finish.</summary>
+        /// <summary>Place along the road in strip terms: -HalfLength at the start, +HalfLength at the finish</summary>
         float TulipAlong(Vector3 world)
         {
             Vector3 local = world - center;
@@ -79,7 +66,6 @@ namespace CarParty.Modes
             return s / RedLightTulipRoute.Finish * length - HalfLength;
         }
 
-        /// <summary>Off the road altogether (over a fence, in the canal): back to its last checkpoint.</summary>
         bool TulipOut(Vector3 world)
         {
             Vector3 local = world - center;
@@ -95,7 +81,6 @@ namespace CarParty.Modes
             return new Pose(TulipWorld(s, TulipLane(i % TulipLanes), 0.6f), Quaternion.Euler(0f, RedLightTulipRoute.YawDegrees(s), 0f));
         }
 
-        /// <summary>Just short of quarter line <paramref name="quarter"/> (1..3), in the car's lane, facing on along the road.</summary>
         Pose TulipCheckpointPose(int quarter, int lane)
         {
             float s = quarter * RedLightTulipRoute.Finish * 0.25f - 4f;
@@ -103,15 +88,10 @@ namespace CarParty.Modes
             return new Pose(TulipWorld(s, lateral, 0.6f), Quaternion.Euler(0f, RedLightTulipRoute.YawDegrees(s), 0f));
         }
 
-        /// <summary>A point just past the finish line, in the middle of the road.</summary>
         Vector3 TulipFinishPoint => TulipWorld(RedLightTulipRoute.Finish + 8f, 0f);
 
-        // ================= Bots (host) =================
 
-        /// <summary>
-        /// A bot on green or racing an amber: on along the road, in the lane it is in where that is free, into the single
-        /// lane at a bridge, round what stands on the road, slowed for the bends and bridges in good time.
-        /// </summary>
+        /// <summary>Bot on green or racing an amber: on along the road, in its lane, single file at bridges, round obstacles, slowing for bends</summary>
         BotGoal TulipBotDrive(Vector3 position, float boldness, float reaction)
         {
             RedLightTulipRoute.Locate(TulipLocal2(position - center), out float s, out float lateral);
@@ -119,7 +99,6 @@ namespace CarParty.Modes
             bool bend = toSlow < 14f;
             float look = bend ? 10f : 20f;
 
-            // The narrowest the road gets from here to a little past the point it aims at.
             float narrowest = RedLightTulipRoute.HalfWidth(s);
             for (float d = 4f; d <= look + 8f; d += 4f)
                 narrowest = Mathf.Min(narrowest, RedLightTulipRoute.HalfWidth(s + d));
@@ -128,7 +107,6 @@ namespace CarParty.Modes
             float wanted = Mathf.Clamp(lateral, -keep, keep);
             float aim = s + look;
 
-            // The nearest thing standing in that line: past it on the side it can (the nearer side if both).
             float nearest = float.MaxValue;
             foreach (var (obS, obLateral, kind) in TulipObstacles)
             {
@@ -148,12 +126,11 @@ namespace CarParty.Modes
             float stoppable = 8f * Mathf.Max(0.5f, amberSeconds + grace - reaction) * Mathf.Lerp(1.1f, 1.6f, boldness);
             float pace = Mathf.Lerp(15f, 27f, boldness);
             float speed = early ? pace + 3f : Mathf.Min(pace, stoppable);
-            // A speed it can still brake from to 12 m/s, the pace of a bend and of a bridge.
+            // speed it can still brake from to 12 m/s, the pace of a bend and a bridge
             speed = Mathf.Min(speed, Mathf.Sqrt(144f + 14f * toSlow));
             return BotGoal.DriveTo(TulipWorld(aim, wanted), speed, boost: early && boldness > 0.4f && toSlow > 40f).AvoidingCars();
         }
 
-        // ================= The garden (every machine) =================
 
         void BuildTulip()
         {
@@ -177,7 +154,6 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
-            // A low spring sun from the south-east, a pale clean sky, the faintest haze over the far fields.
             at.AddComponent<DriftAtmosphere>().Within(Mathf.Max(450f, length)).ClearToSky()
                 .Configure(new Vector3(34f, -52f, 0f), new Color(1f, 0.93f, 0.78f), 1.4f, new Color(0.83f, 0.89f, 0.94f), 0.0014f,
                     new Color(0.55f, 0.77f, 0.98f), new Color(0.58f, 0.75f, 0.98f), new Color(0.93f, 0.9f, 0.8f), new Color(0.42f, 0.5f, 0.32f), 1.05f);
@@ -193,7 +169,7 @@ namespace CarParty.Modes
             return go;
         }
 
-        // Standing on the ground at foot (sunk a centimetre: its base never lies on the floor's top).
+        // at foot, sunk a centimetre so the base never lies on the floor top
         GameObject TulipProp(string art, Vector3 foot, Vector3 size, float yaw, Color plain, bool collider = false)
         {
             var go = ArenaKit.Box(root, art, foot + Vector3.up * (size.y * 0.5f - 0.01f), size, plain, Quaternion.Euler(0f, yaw, 0f), collider, art);
@@ -203,19 +179,17 @@ namespace CarParty.Modes
         void TulipGround()
         {
             float half = RedLightTulipRoute.CanalHalf;
-            // Two banks, the canal between them. The floor's top is the mode's y = 0.
+            // two banks, the canal between; the floor top is the mode's y = 0
             foreach (float side in new[] { -1f, 1f })
                 ArenaKit.Box(root, "Bank", center + new Vector3(side * (half + 300f), -5f, 0f), new Vector3(600f, 10f, 1600f), TulipGrass);
-            // The polder beyond, well under everything, out to the haze.
             ArenaKit.Box(root, "Polder", center + new Vector3(0f, -31f, 0f), new Vector3(7000f, 2f, 7000f), TulipFarGrass, collider: false);
-            // The water 85 cm under the bank's lip, its edges inside the banks; a floor under it the car never rests on (TulipOut).
+            // water 85 cm under the bank lip, a floor under it cars never rest on (TulipOut)
             ArenaKit.Box(root, "Water", center + new Vector3(0f, -0.875f, 0f), new Vector3(half * 2f + 0.2f, 0.05f, 1600f), TulipWater, collider: false);
             TulipSolid("CanalBed", center + new Vector3(0f, -3.5f, 0f), new Vector3(half * 2f + 0.2f, 1f, 1600f), 0f);
         }
 
         void TulipRoad()
         {
-            // The klinker road, one mesh, a shoulder under each fence; none on the bridges' decks.
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
             const float Step = 2f, Y = 0.03f;
@@ -254,7 +228,6 @@ namespace CarParty.Modes
             renderer.sharedMaterial = ArenaKit.Lit(TulipRoadColor);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // Paint, each kind on its own height: lane dashes, the quarter lines and the start, the finish's chequers.
             var marks = new FlatMarks();
             for (float s = 2f; s < RedLightTulipRoute.Finish; s += 10f)
             {
@@ -295,7 +268,6 @@ namespace CarParty.Modes
                 Vector2 mid = (a + b) * 0.5f;
                 TulipProp("RedLightTulipFence", TulipWorld(mid), new Vector3(0.5f, 1.2f, len), yaw, TulipFenceWhite);
                 TulipSolid("FenceWall", TulipWorld(mid, 1.2f), new Vector3(0.5f, 2.4f, len), yaw);
-                // The light's own colour along the top of the fence, a line that reads from anywhere on the road.
                 rail.Add(TulipWorld(mid, 1.27f), new Vector3(0.12f, 0.1f, len), yaw);
             }
 
@@ -306,14 +278,13 @@ namespace CarParty.Modes
                     float[] stops;
                     if (turn != 0f)
                     {
-                        // A bend: short pieces on its outside, longer on its inside (a tight curve needs few).
                         int count = turn * side > 0f ? 3 : 6;
                         stops = new float[count + 1];
                         for (int k = 0; k <= count; k++) stops[k] = Mathf.Lerp(from, to, (float)k / count);
                     }
                     else
                     {
-                        // A crossing is the two funnels and the bridge between: only the funnels have fence.
+                        // a crossing is two funnels and the bridge: only the funnels have fence
                         var bridge = -1;
                         for (int b = 0; b < RedLightTulipRoute.BridgeS.Length; b++)
                             if (RedLightTulipRoute.BridgeS[b] > from && RedLightTulipRoute.BridgeS[b] < to) bridge = b;
@@ -335,7 +306,6 @@ namespace CarParty.Modes
                             RedLightTulipRoute.Point(stops[k + 1], side * (RedLightTulipRoute.RoadHalf + Offset)));
                 }
 
-            // Across both ends of the road.
             float wide = RedLightTulipRoute.RoadHalf + Offset * 2f;
             foreach (float s in new[] { -RedLightTulipRoute.RunUp, RedLightTulipRoute.Finish + RedLightTulipRoute.RunOut })
             {
@@ -347,7 +317,7 @@ namespace CarParty.Modes
 
         void TulipCanal()
         {
-            // Quay and rail: the model's water side (-x) to the canal; its z 1.2 is the bank's level. Broken only by the bridges.
+            // quay and rail: model water side (-x) to the canal; its z 1.2 is the bank level
             float gap = 3.1f;
             float[] edges = { -170f, RedLightTulipRoute.BridgeZ[0] - gap, RedLightTulipRoute.BridgeZ[0] + gap, RedLightTulipRoute.BridgeZ[1] - gap, RedLightTulipRoute.BridgeZ[1] + gap, 170f };
             foreach (float side in new[] { -1f, 1f })
@@ -359,7 +329,7 @@ namespace CarParty.Modes
                     for (int k = 0; k < count; k++)
                     {
                         float z = edges[run] + (k + 0.5f) * each;
-                        // The quay's face 3 cm off the bank's side, so no two faces share a plane.
+                        // quay face 3 cm off the bank side so no two faces share a plane
                         Vector3 at = center + new Vector3(side * (RedLightTulipRoute.CanalHalf + 0.3f), 0f, z);
                         ArenaKit.Box(root, "CanalWall", at, new Vector3(0.74f, 2.4f, each), TulipHex(0x8F4230), Quaternion.Euler(0f, side > 0f ? 0f : 180f, 0f),
                             collider: false, art: "RedLightTulipCanalWall");
@@ -373,7 +343,7 @@ namespace CarParty.Modes
             for (int i = 0; i < RedLightTulipRoute.BridgeZ.Length; i++)
             {
                 float z = RedLightTulipRoute.BridgeZ[i];
-                // The deck's top 5 cm over the road's bricks (model z 0.3); what cars feel is the flat box at y = 0.
+                // deck top 5 cm over the bricks (model z 0.3); cars feel the flat box at y = 0
                 ArenaKit.Box(root, "Bridge", center + new Vector3(0f, -0.25f + 0.75f, z), new Vector3(6f, 1.5f, 14f), TulipFenceWhite, Quaternion.Euler(0f, 90f, 0f),
                     collider: false, art: "RedLightTulipBridge");
                 TulipSolid("BridgeDeck", center + new Vector3(0f, -0.5f, z), new Vector3(RedLightTulipRoute.BridgeReach * 2f + 1f, 1f, 6f), 0f, cameraSees: true);
@@ -384,7 +354,7 @@ namespace CarParty.Modes
                         collider: false, art: "RedLightTulipPier");
                 }
             }
-            // The first is the drawbridge: its portals and balance arms stand on the banks, outside the rails.
+            // the drawbridge: portals and balance arms stand on the banks, outside the rails
             TulipProp("RedLightTulipGantry", center + new Vector3(0f, 0f, RedLightTulipRoute.BridgeZ[0]), new Vector3(8.44f, 9f, 14f), 90f, TulipFenceWhite);
         }
 
@@ -434,7 +404,6 @@ namespace CarParty.Modes
 
         void TulipLight()
         {
-            // The same light as on every strip: over the finish, facing the cars.
             float s = RedLightTulipRoute.Finish + 2f;
             Vector3 middle = TulipWorld(s, 0f);
             float half = RedLightTulipRoute.RoadHalf;
@@ -459,7 +428,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A mill at foot, its front to yaw (0: to +z), scaled. Its hub is 19.2 m up and 4.62 m out, as modelled.
+        // mill at foot, front to yaw (0: +z); hub is 19.2 m up and 4.62 m out as modelled
         void TulipMill(Vector3 foot, float yaw, float scale)
         {
             TulipProp("RedLightTulipWindmill", foot, new Vector3(12f, 24f, 12f) * scale, yaw, TulipHex(0x2F4A2B));
@@ -471,11 +440,10 @@ namespace CarParty.Modes
 
         void TulipMills()
         {
-            // The watcher: past the finish, off the road's axis so the light does not hide its sails, its front to the cars.
+            // watcher: past the finish, off the road axis so the light does not hide its sails
             Vector2 finish = RedLightTulipRoute.Position(RedLightTulipRoute.Finish);
             Vector3 foot = center + new Vector3(finish.x + 16f, 0f, finish.y + RedLightTulipRoute.RunOut + 19f);
             TulipMill(foot, 180f, 1f);
-            // Its eyes: the two front windows, red once it looks (the mode's Update lights them).
             eyeMaterial = ArenaKit.Fade(RedLamp);
             foreach (float s in new[] { -1f, 1f })
             {
@@ -493,7 +461,6 @@ namespace CarParty.Modes
                 TulipMill(center + new Vector3(x, 0f, z), yaw, 0.7f);
         }
 
-        // Clear of the road by this much, of the canal and of the farms and mills.
         bool TulipFree(Vector2 at, float fromRoad, float fromCanal)
         {
             if (Mathf.Abs(at.x) < RedLightTulipRoute.CanalHalf + fromCanal) return false;
@@ -514,8 +481,7 @@ namespace CarParty.Modes
             string[] fields = { "RedLightTulipField", "RedLightTulipFieldYellow", "RedLightTulipFieldPink", "RedLightTulipFieldWhite", "RedLightTulipFieldPurple" };
             Color[] colours = { TulipHex(0xD62828), TulipHex(0xFAD940), TulipHex(0xF0B8C0), TulipHex(0xF2F2ED), TulipHex(0x7A4FC9) };
 
-            // A whole field, its ridges along its long side. Two never overlap (their soil is at one height), none comes
-            // nearer the road than the rows along the fences reach, and being flat none of them casts a shadow.
+            // whole field, ridges along the long side; none overlap or come nearer the road than the fence rows
             var fieldsDown = new List<Rect>();
             void Field(float x, float z, float sizeX, float sizeZ, int colour)
             {
@@ -533,7 +499,6 @@ namespace CarParty.Modes
                     shown.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // Full flowers along the fences: three rows of a colour, then the next. Long side along the road.
             int placed = 0;
             foreach (float side in new[] { -1f, 1f })
                 for (float s = -RedLightTulipRoute.RunUp + 6f; s < RedLightTulipRoute.Finish + RedLightTulipRoute.RunOut - 4f; s += 11f)
@@ -550,7 +515,6 @@ namespace CarParty.Modes
                     TulipProp(rows[colour], TulipWorld(middle), new Vector3(10f, 0.6f, 3f), yaw, colours[colour]);
                 }
 
-            // Whole fields behind them: in the pockets of the S, then a grid out past the shell, then what that left beside the road.
             for (int i = 0; i < TulipPockets.Length; i++)
                 Field(TulipPockets[i].x, TulipPockets[i].z, TulipPockets[i].sizeX, TulipPockets[i].sizeZ, (i * 2 + 1) % fields.Length);
             const float FieldX = 41f, FieldZ = 25f;
@@ -566,7 +530,7 @@ namespace CarParty.Modes
                 for (float z = -FieldZ * 7.5f; z <= FieldZ * 7.6f; z += FieldZ)
                     Field(side * TulipBandX, z, TulipBandWidth, 24f, number++ * 3 % fields.Length);
 
-            // The far polder: painted stripes of every colour to the haze, one mesh a colour, 2 cm over the grass.
+            // far polder: painted stripes to the haze, one mesh a colour, 2 cm over the grass
             var marks = new FlatMarks();
             const float CellX = 40f, CellZ = 64f;
             int cell = 0;
@@ -582,7 +546,6 @@ namespace CarParty.Modes
                 }
             marks.Build(root);
 
-            // Poplars along the canal and the farms round the bends. The trees stand clear of road and rail.
             foreach (float side in new[] { -1f, 1f })
                 for (float z = -165f; z <= 165f; z += 22f)
                 {
@@ -592,7 +555,7 @@ namespace CarParty.Modes
             foreach (var (x, z, yaw) in TulipFarms)
                 TulipProp("RedLightTulipFarm", center + new Vector3(x, 0f, z), new Vector3(10f, 9f, 12.11f), yaw, TulipHex(0xB5553C));
 
-            // Barges: one goes to and fro between the bridges, two lie moored outside them. Their hulls a quarter of a metre in the water.
+            // barges: one shuttles between the bridges, two lie moored outside; hulls 25 cm in the water
             var boat = TulipProp("RedLightTulipBarge", center + new Vector3(1.6f, -1.1f, 5.5f), new Vector3(3.6f, 2.2f, 12.07f), 0f, TulipHex(0x24579A));
             tulipRig.AddBoat(boat.transform, 15f);
             foreach (var (x, z, yaw) in new[] { (-2.5f, -72f, 180f), (2.5f, 96f, 0f) })
@@ -604,7 +567,7 @@ namespace CarParty.Modes
 
         void TulipShell()
         {
-            // Nothing is meant to reach these: 12 m of wall round the play area, a lid at 25 m. Road: x +-51, z -154..151.
+            // nothing should reach these: 12 m wall round the play area, lid at 25 m; road x +-51, z -154..151
             const float X = 80f, ZLow = -178f, ZHigh = 186f;
             float zMiddle = (ZLow + ZHigh) * 0.5f, zSpan = ZHigh - ZLow;
             foreach (float s in new[] { -1f, 1f })
@@ -614,7 +577,7 @@ namespace CarParty.Modes
             TulipSolid("ShellLid", center + new Vector3(0f, 25.5f, zMiddle), new Vector3(X * 2f, 1f, zSpan), 0f);
         }
 
-        /// <summary>Plain boxes gathered into one mesh, so a long fence rail or a set of flags is one draw.</summary>
+        /// <summary>Plain boxes merged into one mesh, so a long rail or set of flags is one draw</summary>
         sealed class TulipBoxBatch
         {
             readonly List<Vector3> vertices = new(), normals = new();
@@ -632,7 +595,7 @@ namespace CarParty.Modes
                 Face(middle, -z, -y, x);
             }
 
-            // One side: outward along n, spanned by a and b, the winding that faces out as a mesh of Unity's wants it (a x b = -n).
+            // one side: outward along n, spanned by a and b, winding that faces out for Unity (a x b = -n)
             void Face(Vector3 middle, Vector3 n, Vector3 a, Vector3 b)
             {
                 int first = vertices.Count;

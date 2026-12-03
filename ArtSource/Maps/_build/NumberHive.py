@@ -42,7 +42,6 @@ def lathe_z(mb, prof, n, cols, rot=0.0):
         for i in range(n):
             a0, a1 = rot + 2 * math.pi * i / n, rot + 2 * math.pi * (i + 1) / n
             mid = (a0 + a1) / 2
-            # Outward and, where the profile closes off, up or down: the side the solid's outside is on.
             dz = z1 - z0
             dr = r1 - r0
             hint = (math.cos(mid) * dz, math.sin(mid) * dz, -dr)
@@ -93,13 +92,11 @@ def clip_axis(poly, axis, value, keep_above):
     return out
 
 
-# ---------------- The cell: a wax cap, hexagonal, its dark plate carrying the number ----------------
 CELL_FLAT, CELL_LONG = 5.32, 5.32 * 2.0 / SQ3
 
 
 def cell(mb):
-    # From the middle out: the sunken plate, up its wall to the wax rim (the model's top, the collider's top), down the
-    # outer bevel, the side, and in to a closed bottom (seen falling away and through the holes next to it).
+    # profile from the middle out: sunken plate, up its wall to the wax rim (the model top, the collider top), down the side
     prof = [(4.20, -0.05, PLATE), (4.50, 0.0, WAX_D), (5.08, 0.0, WAX), (5.32, -0.07, WAX_D), (5.32, -0.70, HONEY_D), (4.50, -1.0, WAX_DD)]
     rings = [([(x, y, z) for x, y in hex_pts(0, 0, flat)], col) for flat, z, col in prof]
     mb.face(rings[0][0], PLATE, hint=(0, 0, 1))
@@ -116,7 +113,6 @@ def cell(mb):
     mb.face(rings[-1][0], WAX_DD, hint=(0, 0, -1))
 
 
-# ---------------- The wall: a panel of comb, looking to -X, its row ends made to meet the next panel's ----------------
 WALL_LEN, WALL_H, WALL_DEEP, WALL_BACK = 35.8, 60.0, 1.6, 1.7
 WALL_CW = WALL_LEN / 5.0
 WALL_R = WALL_CW / SQ3
@@ -135,8 +131,6 @@ def wall(seed):
                 y = -WALL_LEN / 2 + (c * WALL_CW if odd else (c + 0.5) * WALL_CW)
                 outer = [(0.0, y + px, z + pz) for px, pz in hex_pts(0, 0, WALL_CW)]
                 if odd and c in (0, count - 1):
-                    # Half a cell at the end of the panel: flat wax that meets the next panel's half (no open recess at
-                    # the seam, no end wall inside a cell).
                     poly = clip_axis(outer, 1, -WALL_LEN / 2, True)
                     poly = clip_axis(poly, 1, WALL_LEN / 2, False)
                     poly = clip_axis(poly, 2, 0.0, True)
@@ -161,7 +155,6 @@ def wall(seed):
                 back_poly = clip_axis(clip_axis(inner, 2, 0.0, True), 2, WALL_H, False)
                 if len(back_poly) >= 3:
                     mb.face(back_poly, back, hint=(-1, 0, 0))
-                # Honey over the lip of a full cell, running down the wax.
                 if deep == 1.0 and rnd.random() < 0.7 and z > 8:
                     k = trickles % 5
                     trickles += 1
@@ -176,7 +169,6 @@ def wall(seed):
                         mb.face(run, HONEY, hint=(-1, 0, 0))
             row += 1
             z += WALL_R * 1.5
-        # A back sheet behind the deepest cells: the panel's size whatever the seed gave, and nothing to see through.
         mb.face([(WALL_BACK, -WALL_LEN / 2, 0.0), (WALL_BACK, WALL_LEN / 2, 0.0), (WALL_BACK, WALL_LEN / 2, WALL_H), (WALL_BACK, -WALL_LEN / 2, WALL_H)],
                 DARKEST, hint=(-1, 0, 0))
         # A last trickle at the deepest rung, so the X size is the same in both panels.
@@ -184,7 +176,6 @@ def wall(seed):
     return build
 
 
-# ---------------- The dome over the chamber, seen from inside ----------------
 def dome(mb):
     rnd = random.Random(7)
     levels = [(63.2, 0.0), (51.0, 12.0), (34.0, 23.0), (15.0, 29.5), (0.0, 31.0)]
@@ -208,7 +199,6 @@ def dome(mb):
                 mb.face(face, rnd.choice(cols), hint=(-cx, -cy, -cz - 20.0))
 
 
-# ---------------- The comb that hangs in the chamber: the map's set piece ----------------
 COMB_W, COMB_H = 30.0, 54.0
 COMB_T, COMB_RAISE, COMB_CW = 1.2, 0.26, 5.0
 
@@ -255,10 +245,8 @@ def comb(mb):
         z += r * 1.5
 
 
-# ---------------- The rest ----------------
 def pool(mb):
-    # Hexagon flat 66 m from the middle on X, points 76.2 m on Y: a triangular lattice of flat facets in honey colours,
-    # all one plane and none overlapping. A short skirt below gives it a height.
+    # flat facets, all one plane and none overlapping; a short skirt below gives it a height
     n = 7
     s = 66.0 * 2.0 / SQ3 / n
     cols = (HONEY, HONEY, HONEY_L, HONEY_Y, HONEY_M, WAX)
@@ -298,7 +286,6 @@ def bee_body(mb):
 
 
 def bee_wing(mb):
-    # From its hinge (x = 0) out along +X: a thin leaf with a top and a bottom.
     outline = [(0.0, 0.0), (0.45, 0.28), (1.05, 0.34), (1.5, 0.12), (1.55, -0.1), (1.05, -0.3), (0.45, -0.22)]
     for side, z in ((1, 0.02), (-1, -0.02)):
         mb.face([(x, y, z) for x, y in outline], WING, hint=(0, 0, side))
@@ -321,7 +308,6 @@ def ripple(mb):
 
 
 def pillar(mb):
-    # A column of old wax rising out of the honey under the floor's edge; open at the foot (it stands below the surface).
     prof = [(5.0, 0.0), (4.3, 2.0), (3.2, 5.0), (3.0, 7.4), (3.7, 8.6), (4.5, 9.3), (3.7, 10.0), (0.0, 10.4)]
     lathe_z(mb, prof, 6, [WAX_DD, HONEY_D, WAX_D, WAX_D, WAX, WAX, WAX_CAP], rot=math.pi / 6)
 

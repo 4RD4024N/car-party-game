@@ -1,9 +1,7 @@
-# Coplanar-overlap (z-fighting) scanner for exported FBX files.
+# coplanar-overlap (z-fighting) scanner for exported FBX files
 # usage: blender -b --factory-startup --python zscan_fbx.py -- <jobs.json> <outdir>
-#   jobs.json : list of absolute FBX paths
-# For each FBX writes <outdir>/<sanitised path>.json
-# Method: world-space triangles -> bucket by (canonical normal, plane offset) -> 2D bbox sweep
-#         -> exact projected overlap area (Sutherland-Hodgman). Pairs sharing only an edge have ~0 area.
+# jobs.json: list of absolute FBX paths; writes <outdir>/<sanitised path>.json
+# method: world-space triangles bucketed by (canonical normal, plane offset), 2D bbox sweep, exact overlap area (Sutherland-Hodgman)
 import bpy, sys, json, math, os, time
 import numpy as np
 
@@ -95,7 +93,6 @@ def scan():
     ok = A2 > 1e-9
     N[ok] /= A2[ok][:, None]
     tri_area = A2 * 0.5
-    # canonical normal: dominant component positive
     dom = np.argmax(np.abs(N), axis=1)
     sgn = np.sign(N[np.arange(len(N)), dom]); sgn[sgn == 0] = 1
     C = N * sgn[:, None]
@@ -109,7 +106,6 @@ def scan():
     idx = np.nonzero(ok)[0]
     for i, a, b, c, d in zip(idx.tolist(), qn[idx, 0].tolist(), qn[idx, 1].tolist(), qn[idx, 2].tolist(), db[idx].tolist()):
         buckets.setdefault((a, b, c, d), []).append(i)
-    # projection axes per triangle: drop the dominant axis
     keep = {0: (1, 2), 1: (0, 2), 2: (0, 1)}
     found = {}
     ncand = 0
@@ -146,7 +142,6 @@ def scan():
                     continue
                 if abs(float(N[i] @ N[j])) < DOT_MIN:
                     continue
-                # B vertices within tolerance of A's plane
                 if max(abs(float(N[i] @ (P - P0[i]))) for P in (P0[j], P1[j], P2[j])) > PLANE_TOL:
                     continue
                 if len(set(TV[i].tolist()) & set(TV[j].tolist())) >= 2:

@@ -1,19 +1,11 @@
-# HIRSIZ POLİS map 4: "Hapishane Adası" (MapPlan 3.20.4) - a whole-scene model, exported to
-# Assets/_Game/Art/Arenas/CopsPrison.fbx and assembled into Map_Cops_Prison by PrototypeBuilder.CopsPrison.cs.
-#
-# A prison island in a foggy bay on a grey morning. Land top is z = 0 everywhere, the sea z = -1.4, so the mode's fall
-# height (-5) is right as it stands. The walled prison (cops' yard) in the middle of the island, a ring road round it,
-# the old boathouse (robbers' hideout, a slip running into the sea) on the south coast, a timber wharf (escape zone A) on
-# the north coast, a dog-legged causeway with parapets to a mainland strip under a cliff, and on that strip's south end
-# the second wharf (escape zone B). A seawall with an invisible top closes every coast but the gaps of the docks, slip and
-# causeway; invisible fences on the water round each dock stop the bots' straight lines across the sea.
-#
-# Prefixes (PrototypeBuilder.SetupPrefixedObjects): ROAD_/SOLID_ mesh colliders, COL_ invisible colliders, DECO_ and
-# WATER_ static looks, MOV_/GLOW_ no collider (CopsPrisonRig moves them), MK_ empties.
-# All objects are top level (no hierarchy): the builder finds them by name.
-#
-# Blender X = model x, Y = model z; marker local -Y is the Unity forward; the code uses only marker positions.
-#
+# HIRSIZ POLİS map 4: "Hapishane Adası" (MapPlan 3.20.4), whole-scene model exported to Assets/_Game/Art/Arenas/CopsPrison.fbx
+# and assembled into Map_Cops_Prison by PrototypeBuilder.CopsPrison.cs
+# land top z = 0, sea z = -1.4, so the mode's fall height (-5) stands; walled prison in the middle, ring road round it, boathouse
+# (hideout, slip into the sea) south, timber wharf A north, dog-legged causeway to a mainland strip with wharf B at its south end
+# seawall with an invisible top closes every coast but the dock, slip and causeway gaps; invisible fences on the water stop the bots' lines
+# prefixes (PrototypeBuilder.SetupPrefixedObjects): ROAD_/SOLID_ mesh colliders, COL_ invisible, DECO_/WATER_ static looks,
+# MOV_/GLOW_ no collider (CopsPrisonRig moves them), MK_ empties; all objects are top level, found by name
+# Blender X = model x, Y = model z; marker local -Y is the Unity forward; only marker positions are used
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/CopsPrison.py
 import sys, os, math, random, json
 import bpy
@@ -29,7 +21,6 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "CopsPrison.fbx
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "CopsPrison.blend")
 REPORT = os.path.join(HERE, "CopsPrison_report.json")
 
-# ---- palette: the nearest cell there is, never a new one
 _orig = L.cell_of
 _snap, _pal = {}, []
 
@@ -55,7 +46,6 @@ UP = (0, 0, 1)
 DOWN = (0, 0, -1)
 rnd = random.Random(8320)
 
-# ---- colours (palette cells by surface, see the brief)
 STONE = ["7c7f76", "8a8a85", "8c8578"]
 STONE_DARK, STONE_PALE = "585c54", "b5ad98"
 CONC = ["8e8d86", "7a7c74", "6b6e66"]
@@ -78,20 +68,19 @@ HEDGE = ["2f4a2b", "3b5a35", "4c5a3a", "335c29"]
 SEA_Z = -1.4
 SKIRT_Z = -3.0
 
-# ---- layout (metres)
 ISLAND = [(-90, 20), (-90, -24), (-82, -50), (-66, -74), (-26, -74), (30, -72), (66, -56), (90, -24), (94, 14), (84, 46),
           (58, 72), (8, 72), (-36, 68), (-72, 46)]
 STRIP = [(-262, 112), (-262, -112), (-255, -120), (-210, -120), (-204, -112), (-204, 112), (-210, 120), (-255, 120)]
 WALL_X, WALL_Y = 44.0, 32.0        # the prison wall's outer half sizes (2 m thick: inner 42, 30 on the 6 m floor grid)
 WALL_T, WALL_H = 2.0, 8.0
 TOWER_HALF = 3.5
-SOUTH_GATE, NORTH_GATE = 8.0, 7.0  # half widths
-BREACH = (-20.0, -10.0)            # the hole in the west wall
-RING = (60.0, 46.0, 12.0, 6.0)     # centreline half sizes, chamfer, half width
+SOUTH_GATE, NORTH_GATE = 8.0, 7.0
+BREACH = (-20.0, -10.0)
+RING = (60.0, 46.0, 12.0, 6.0)
 BOATHOUSE = (-56.0, -36.0, -74.0, -56.0)
-SLIP = (-52.0, -40.0, -86.0)       # x0, x1, sea end
+SLIP = (-52.0, -40.0, -86.0)
 DOOR = (-51.5, -40.5)
-WHARF_A = (16.0, 50.0, 71.0, 92.0)   # x0, x1, land y, sea y
+WHARF_A = (16.0, 50.0, 71.0, 92.0)
 WHARF_B = (-245.0, -213.0, -119.0, -140.0)
 SEA_GAPS = {                       # openings in the seawall: axis, the line's coordinate, from, to
     "island": [("x", -90.0, -6.4, 6.4), ("y", 72.0, WHARF_A[0], WHARF_A[1]), ("y", -74.0, SLIP[0], SLIP[1])],
@@ -115,9 +104,9 @@ RESPAWNS = [(60, 0, 0, 1), (60, 34, -1, 1), (48, 46, -1, 0), (0, 46, -1, 0), (-4
             (-46, -54, 0, 1), (-78, 0, 1, 0), (-96, 0, 1, 0), (-128, 10, 1, -0.3), (-168, -8, 1, 0.45), (-196, 0, -1, 0),
             (-215, 0, -1, 0), (-232, 0, 0, 1), (-232, 40, 0, 1), (-232, 80, 0, 1), (-232, 112, 0, -1), (-232, -40, 0, -1),
             (-232, -80, 0, -1), (-232, -112, 0, 1), (-229, -122, 0, 1)]
-PATROL = (150.0, 0.0, 45.0, 130.0)  # the patrol boat's ellipse east of the island (no collider, past every dock)
+PATROL = (150.0, 0.0, 45.0, 130.0)
 
-# What the bot-route check below reads: every collider a car-high sweep can hit (2D segments), and every drivable area.
+# what the bot-route check reads: car-high colliders (2D segments) and drivable areas
 SOLIDS = []   # (x0, y0, x1, y1)
 LAND_RECTS = []
 INFO = {}
@@ -131,9 +120,6 @@ def solid_seg(a, b):
     SOLIDS.append((a[0], a[1], b[0], b[1]))
 
 
-# =====================================================================================================================
-# Mesh helpers
-# =====================================================================================================================
 def box(mb, x0, x1, y0, y1, z0, z1, col, top=None, skip=("-z",)):
     x0, x1 = min(x0, x1), max(x0, x1)
     y0, y1 = min(y0, y1), max(y0, y1)
@@ -181,7 +167,6 @@ def rock(mb, x, y, z, rx, ry, h, cols, n=6):
 
 
 def clip_half(poly, a, b):
-    """Keeps the left of a->b (the inside of a counter-clockwise polygon)."""
     out = []
     n = len(poly)
     for i in range(n):
@@ -212,7 +197,6 @@ def inside(P, x, y, m=0.0):
 
 
 def inset_loop(P, d):
-    """A convex counter-clockwise loop moved inward by d (mitred)."""
     n = len(P)
     out = []
     for i in range(n):
@@ -230,11 +214,8 @@ def hsh(x, y, k=0):
     return v - math.floor(v)
 
 
-# =====================================================================================================================
-# Land, seawall, sea
-# =====================================================================================================================
 def ground_colour(x, y, poly):
-    if abs(x) < 42 and abs(y) < 30:   # the yard: concrete slabs
+    if abs(x) < 42 and abs(y) < 30:
         return CONC[int(hsh(x, y) * 3)]
     coast = inside(poly, x, y, 7.0)
     if not coast:
@@ -269,7 +250,6 @@ def build_land(name, poly, step=6.0):
                 mb.face([(p[0], p[1], 0.0) for p in cell], ground_colour(c[0], c[1], P), hint=UP)
             y += step
         x += step
-    # the skirt into the sea (the seawall stands on its top edge)
     for i in range(len(P)):
         a, b = P[i], P[(i + 1) % len(P)]
         for seg in pieces(a, b, []):
@@ -285,11 +265,10 @@ def lerp2(a, b, t):
 
 
 def pieces(a, b, gaps, step=9.0):
-    """The edge a->b cut into stretches of parameter (t0, t1), the gaps taken out and each stretch at most step long."""
     length = math.hypot(b[0] - a[0], b[1] - a[1])
     cuts = [(0.0, 1.0)]
     for axis, line, g0, g1 in gaps:
-        k = 0 if axis == "x" else 1      # the edge lies on x = line (or y = line)
+        k = 0 if axis == "x" else 1
         if abs(a[k] - line) > 1e-6 or abs(b[k] - line) > 1e-6:
             continue
         o = 1 - k
@@ -330,13 +309,11 @@ def build_seawall(tag, poly, gaps, skip_edge=None):
             mb.face([(A[0], A[1], 0), (B[0], B[1], 0), (B[0], B[1], H), (A[0], A[1], H)], shade, away=(Ai[0], Ai[1], 0.5))
             mb.face([(Ai[0], Ai[1], 0), (Bi[0], Bi[1], 0), (Bi[0], Bi[1], H), (Ai[0], Ai[1], H)], shade, away=(A[0], A[1], 0.5))
             mb.face([(A[0], A[1], H), (B[0], B[1], H), (Bi[0], Bi[1], H), (Ai[0], Ai[1], H)], STONE_PALE, hint=UP)
-            # the invisible top
             col.face([(A[0], A[1], H), (B[0], B[1], H), (B[0], B[1], HI), (A[0], A[1], HI)], STEEL, away=(Ai[0], Ai[1], 1.8))
             col.face([(Ai[0], Ai[1], H), (Bi[0], Bi[1], H), (Bi[0], Bi[1], HI), (Ai[0], Ai[1], HI)], STEEL, away=(A[0], A[1], 1.8))
             col.face([(A[0], A[1], HI), (B[0], B[1], HI), (Bi[0], Bi[1], HI), (Ai[0], Ai[1], HI)], STEEL, hint=UP)
             solid_seg(A, B)
             solid_seg(Ai, Bi)
-            # stretch ends beside a gap: closed
             for tt, T, Ti, other in ((t0, A, Ai, B), (t1, B, Bi, A)):
                 if not any(abs(tt - x) < 1e-6 for x in (0.0, 1.0)) and is_gap_end(a, b, tt, gaps):
                     c = ((T[0] + Ti[0] + other[0]) / 3, (T[1] + Ti[1] + other[1]) / 3, 0.5)
@@ -426,9 +403,7 @@ def build_foam():
     mb.build("MOV_CopsPrisonFoam", loc=(0, 0, SEA_Z + 0.09))
 
 
-# =====================================================================================================================
-# Roads and paint (flat, on the ladder: road +0.03, paint +0.05; branches butt against the ring, none overlap)
-# =====================================================================================================================
+# roads and paint (flat, on the ladder: road +0.03, paint +0.05; branches butt against the ring, none overlap)
 def strip_rect(mb, x0, x1, y0, y1, z, cols, along="y", step=6.0):
     if along == "y":
         n = max(1, int(round((y1 - y0) / step)))
@@ -450,7 +425,6 @@ def build_roads():
     mb = MB()
     Z = 0.03
     hx, hy, ch, hw = RING
-    # the chamfers keep their width: outer and inner loops are the centre loop offset along the mitres
     centre = ring_loop(hx, hy, ch)
     outer = inset_loop(centre, -hw)
     inner = inset_loop(centre, hw)
@@ -463,7 +437,6 @@ def build_roads():
             t0, t1 = j / n, (j + 1) / n
             a, b, c, d = lerp2(o0, o1, t0), lerp2(o0, o1, t1), lerp2(n0, n1, t1), lerp2(n0, n1, t0)
             mb.face([(a[0], a[1], Z), (b[0], b[1], Z), (c[0], c[1], Z), (d[0], d[1], Z)], cols[j % 2], hint=UP)
-    # centre dashes (paint rung)
     for i in range(8):
         a, b = centre[i], centre[(i + 1) % 8]
         l = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -473,25 +446,21 @@ def build_roads():
             s = (j + 0.5) * l / n
             cx, cy = a[0] + ux * s, a[1] + uy * s
             S.obox(mb, cx, cy, math.atan2(uy, ux), 1.5, 0.1, 0.05, 0.05 + 1e-4, ASPH_LINE, skip=("bottom", "+x", "-x", "+y", "-y"))
-    # branches, butted to the ring's edges
     ox, oy = hx + hw, hy + hw
     ix, iy = hx - hw, hy - hw
-    strip_rect(mb, -88.9, -ox, -5.5, 5.5, Z, cols, along="x")          # causeway to ring
+    strip_rect(mb, -88.9, -ox, -5.5, 5.5, Z, cols, along="x")
     strip_rect(mb, -14.0, 14.0, -iy, -WALL_Y, Z, ["33373d"], along="y")
     strip_rect(mb, -12.0, 12.0, WALL_Y, iy, Z, ["33373d"], along="y")
-    strip_rect(mb, 27.0, 39.0, oy, 71.0, Z, cols, along="y")           # to wharf A
-    strip_rect(mb, DOOR[0], DOOR[1], -56.0, -oy, Z, [DIRT, GRAVEL], along="y")  # boathouse door to the ring
-    strip_rect(mb, -ix, -WALL_X, BREACH[0], BREACH[1], Z, [GRAVEL, DIRT], along="x")  # the breach track
-    # the mainland road and its spur
+    strip_rect(mb, 27.0, 39.0, oy, 71.0, Z, cols, along="y")
+    strip_rect(mb, DOOR[0], DOOR[1], -56.0, -oy, Z, [DIRT, GRAVEL], along="y")
+    strip_rect(mb, -ix, -WALL_X, BREACH[0], BREACH[1], Z, [GRAVEL, DIRT], along="x")
     strip_rect(mb, -238.0, -226.0, -120.0, 120.0, Z, cols, along="y", step=8.0)
     strip_rect(mb, -226.0, -205.1, -5.5, 5.5, Z, cols, along="x")
     for y in range(-116, 118, 8):
         box(mb, -232.1, -231.9, y - 1.5, y + 1.5, 0.05, 0.05 + 1e-4, ASPH_LINE, skip=("-z", "+x", "-x", "+y", "-y"))
-    # the boathouse floor: planks
     for i in range(10):
         x0 = BOATHOUSE[0] + 2.0 * i
         box(mb, x0, x0 + 2.0, -73.1, -56.0, Z, Z + 1e-4, WOOD[i % 5], skip=("-z", "+x", "-x", "+y", "-y"))
-    # yard paint: the exercise court, cop bays
     Zp = 0.02
     def line(x0, x1, y0, y1, col=ASPH_LINE):
         mb.face([(x0, y0, Zp), (x1, y0, Zp), (x1, y1, Zp), (x0, y1, Zp)], col, hint=UP)
@@ -510,11 +479,7 @@ def build_roads():
     mb.build("DECO_CopsPrisonRoads")
 
 
-# =====================================================================================================================
-# The prison: walls, gates, towers, blocks, guard post
-# =====================================================================================================================
 def wall_run_x(mb, y_outer, y_inner, x0, x1, H=WALL_H):
-    """A wall along x; y_outer on the sea side. Bands, panels, buttresses every 8 m on both faces."""
     ym, yM = min(y_outer, y_inner), max(y_outer, y_inner)
     n = max(1, int(round((x1 - x0) / 4.0)))
     for i in range(n):
@@ -524,7 +489,6 @@ def wall_run_x(mb, y_outer, y_inner, x0, x1, H=WALL_H):
             for z0, z1, c in ((0.0, 1.3, STONE_DARK), (1.3, H - 0.7, shade)):
                 mb.face([(a, yy, z0), (b, yy, z0), (b, yy, z1), (a, yy, z1)], c, hint=(0, s, 0))
         mb.face([(a, ym, H - 0.7), (b, ym, H - 0.7), (b, yM, H - 0.7), (a, yM, H - 0.7)], STONE_DARK, hint=UP)
-        # the coping, 12 cm over each face
         box(mb, a, b, ym - 0.12, yM + 0.12, H - 0.7, H, STONE_PALE, skip=("+x", "-x"))
         if i % 2 == 0:
             xc = (a + b) / 2
@@ -560,7 +524,6 @@ def end_cap_y(mb, y, xm, xM, H, s, col):
 
 
 def wire_x(mb, x0, x1, y, z):
-    """Razor wire along x: a zigzag on brackets over the coping."""
     n = max(1, int((x1 - x0) / 0.8))
     for i in range(n):
         a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
@@ -584,8 +547,7 @@ def build_walls():
     T = TOWER_HALF
     X, Y = WALL_X, WALL_Y
     xi, yi = X - WALL_T, Y - WALL_T
-    twx, twy = X - 1.0 - T, Y - 1.0 - T  # the tower's inner faces (towers centred on the wall's line: x = 43, y = 31)
-    # south wall, either side of the gate's pylons
+    twx, twy = X - 1.0 - T, Y - 1.0 - T
     s = MB()
     GP = 2.5
     for x0, x1 in ((-twx, -SOUTH_GATE - GP), (SOUTH_GATE + GP, twx)):
@@ -603,7 +565,6 @@ def build_walls():
     wall_run_y(e, X, xi, -twy, twy)
     wire_y(e, -twy, twy, X - 1.0, WALL_H + 0.02)
     e.build("SOLID_CopsPrisonWall_E")
-    # the west wall has the breach: its ends step down towards it, the brick core showing
     w = MB()
     b0, b1 = BREACH
     wall_run_y(w, -X, -xi, -twy, b0 - 3.0)
@@ -615,7 +576,6 @@ def build_walls():
     solid_rect(-X, -xi, b0 - 3.0, b0)
     solid_rect(-X, -xi, b1, b1 + 3.0)
     w.build("SOLID_CopsPrisonWall_W")
-    # gatehouses
     for name, yo, half, s_ in (("S", -Y, SOUTH_GATE, -1), ("N", Y, NORTH_GATE, 1)):
         g = MB()
         ya, yb = min(yo, yo - s_ * WALL_T), max(yo, yo - s_ * WALL_T)
@@ -624,7 +584,6 @@ def build_walls():
             box(g, xa, xb, ya - 0.8, yb + 0.8, 0.0, 10.0, CONC[1], top=STONE_PALE)
             box(g, xa - 0.15, xb + 0.15, ya - 0.95, yb + 0.95, 8.6, 9.2, CONC_DARK, skip=())
             solid_rect(xa, xb, ya - 0.8, yb + 0.8)
-        # the lintel with a wide hazard band
         box(g, -half, half, ya - 0.5, yb + 0.5, 6.2, 9.0, CONC[0], top=STONE_PALE, skip=("+x", "-x"))
         n_stripe = int(half * 2 / 1.6)
         for k in range(n_stripe):
@@ -633,7 +592,6 @@ def build_walls():
             yf = (ya - 0.5) if s_ < 0 else (yb + 0.5)
             yy = yf + s_ * 0.03
             g.face([(x0, yy, 7.0), (x1, yy, 7.0), (x1, yy, 7.7), (x0, yy, 7.7)], YELLOW if k % 2 == 0 else STEEL_DARK, hint=(0, s_, 0))
-        # the raised portcullis
         for k in range(int(half * 2 / 1.2) + 1):
             x = -half + 0.3 + k * 1.2
             if x > half - 0.1:
@@ -641,7 +599,6 @@ def build_walls():
             box(g, x - 0.06, x + 0.06, (ya + yb) / 2 - 0.06, (ya + yb) / 2 + 0.06, 5.5, 6.2, STEEL_DARK, skip=("+z",))
         box(g, -half + 0.02, half - 0.02, (ya + yb) / 2 - 0.09, (ya + yb) / 2 + 0.09, 5.35, 5.5, STEEL_DARK, skip=("+x", "-x"))
         g.build("SOLID_CopsPrisonGate_" + name)
-    # wall lamps
     r = MB()
     for k, (x, y) in enumerate(((-24, -Y - 0.2), (24, -Y - 0.2), (-24, Y + 0.2), (24, Y + 0.2))):
         s_ = 1 if y > 0 else -1
@@ -654,11 +611,9 @@ def build_tower(i, cx, cy):
     mb = MB()
     H = 13.0
     h = TOWER_HALF
-    # the shaft: base band, body, band
     box(mb, cx - h, cx + h, cy - h, cy + h, 0.0, 1.6, STONE_DARK, skip=("-z", "+z"))
     box(mb, cx - h, cx + h, cy - h, cy + h, 1.6, H - 1.4, STONE[i % 3], skip=("-z", "+z"))
     box(mb, cx - h, cx + h, cy - h, cy + h, H - 1.4, H - 0.4, CONC[0], skip=("-z", "+z"))
-    # corbel out to the cabin
     c = 1.2
     A = [(cx - h, cy - h), (cx + h, cy - h), (cx + h, cy + h), (cx - h, cy + h)]
     B = [(cx - h - c, cy - h - c), (cx + h + c, cy - h - c), (cx + h + c, cy + h + c), (cx - h - c, cy + h + c)]
@@ -666,26 +621,22 @@ def build_tower(i, cx, cy):
         j = (k + 1) % 4
         mb.face([(A[k][0], A[k][1], H - 0.4), (A[j][0], A[j][1], H - 0.4), (B[j][0], B[j][1], H + 0.4), (B[k][0], B[k][1], H + 0.4)],
                 CONC_DARK, away=(cx, cy, H - 1.0))
-    # the cabin
     H1 = H + 0.4
     z0, z1, z2 = H1, H1 + 1.1, H1 + 2.9
     w = h + c
     box(mb, cx - w, cx + w, cy - w, cy + w, z0, z1, CONC[1], skip=("-z", "+z"))
-    # window band: dark glass, posts in front of it
     box(mb, cx - w, cx + w, cy - w, cy + w, z1, z2, GLASS, skip=("-z", "+z"))
     for sx in (-1, 1):
         for k in range(-2, 3):
             v = k * w / 2.5
             box(mb, cx + sx * w, cx + sx * (w + 0.08), cy + v - 0.1, cy + v + 0.1, z1, z2, STEEL_DARK, skip=("-z", "+z", "-x" if sx > 0 else "+x"))
             box(mb, cx + v - 0.1, cx + v + 0.1, cy + sx * w, cy + sx * (w + 0.08), z1, z2, STEEL_DARK, skip=("-z", "+z", "-y" if sx > 0 else "+y"))
-    # the eaves and a hipped roof
     e = w + 0.5
     box(mb, cx - e, cx + e, cy - e, cy + e, z2, z2 + 0.22, STEEL_DARK, skip=())
     R = [(cx - e, cy - e), (cx + e, cy - e), (cx + e, cy + e), (cx - e, cy + e)]
     for k in range(4):
         j = (k + 1) % 4
         mb.face([(R[k][0], R[k][1], z2 + 0.22), (R[j][0], R[j][1], z2 + 0.22), (cx, cy, z2 + 1.7)], ROOF2, away=(cx, cy, z2))
-    # a ladder up the yard side
     sx = -1 if cx > 0 else 1
     sy = -1 if cy > 0 else 1
     xx = cx + sx * (h + 0.1)
@@ -696,7 +647,6 @@ def build_tower(i, cx, cy):
     mb.build("SOLID_CopsPrisonTower_%d" % i)
     solid_rect(cx - h, cx + h, cy - h, cy + h)
 
-    # the searchlight on a stalk at the roof's top: turned about its origin, with its beam
     top = z2 + 1.7
     head = MB()
     cyl(head, 0, 0, 0.18, -0.05, 0.5, 6, STEEL_DARK, cap=False)
@@ -723,16 +673,13 @@ def build_block(name, x0, x1, y0, y1, tag_col):
     box(mb, x0, x1, y0, y1, 0.0, 1.0, STONE_DARK, skip=("-z", "+z"))
     for f, (z0, z1) in enumerate(((1.0, 4.4), (4.4, 7.8), (7.8, H))):
         box(mb, x0, x1, y0, y1, z0, z1, CONC[f % 2] if f < 2 else CONC[2], skip=("-z", "+z"))
-    # the parapet round a lower roof
     t = 0.45
     for a, b, c, d in ((x0, x1, y0, y0 + t), (x0, x1, y1 - t, y1), (x0, x0 + t, y0 + t, y1 - t), (x1 - t, x1, y0 + t, y1 - t)):
         box(mb, a, b, c, d, H, H + 0.8, CONC_PALE, skip=("-z",))
     mb.face([(x0 + t, y0 + t, H + 0.2), (x1 - t, y0 + t, H + 0.2), (x1 - t, y1 - t, H + 0.2), (x0 + t, y1 - t, H + 0.2)], ROOF2, hint=UP)
-    # coloured bands between the floors, proud of the wall
     for z in (4.2, 7.6):
         for yy, s in ((y0, -1), (y1, 1)):
             box(mb, x0, x1, yy, yy + s * 0.07, z, z + 0.32, tag_col, skip=("-y" if s > 0 else "+y",))
-    # barred windows on the long faces, three floors
     nx = int((x1 - x0) / 3.2)
     for yy, s in ((y0, -1), (y1, 1)):
         for k in range(nx):
@@ -744,12 +691,10 @@ def build_block(name, x0, x1, y0, y1, tag_col):
                 box(mb, xc - 0.85, xc + 0.85, yy, yy + s * 0.09, z - 0.14, z, CONC_PALE, skip=("-y" if s > 0 else "+y", "-z"))
                 for b in (-0.35, 0.0, 0.35):
                     box(mb, xc + b - 0.03, xc + b + 0.03, yy + s * 0.05, yy + s * 0.1, z, z + 1.5, STEEL_DARK, skip=("-y" if s > 0 else "+y", "-z", "+z"))
-    # end doors and a fire stair
     for xx, s in ((x0, -1), (x1, 1)):
         yc = (y0 + y1) / 2
         box(mb, xx, xx + s * 0.08, yc - 1.4, yc + 1.4, 0.0, 3.0, STEEL, skip=("-z", "-x" if s > 0 else "+x"))
         box(mb, xx, xx + s * 0.5, yc - 1.8, yc + 1.8, 3.0, 3.25, CONC_DARK, skip=("-x" if s > 0 else "+x",))
-    # roof life
     for k in range(3):
         xc = x0 + (x1 - x0) * (k + 0.5) / 3
         box(mb, xc - 1.2, xc + 1.2, (y0 + y1) / 2 - 1.0, (y0 + y1) / 2 + 1.0, H + 0.2, H + 1.3, STEEL, skip=("-z",))
@@ -768,7 +713,6 @@ def build_guard_post():
     cyl(mb, cx, cy, 4.0, 11.9, 12.6, 10, CONC[1], cap=False)
     cyl(mb, cx, cy, 4.0, 12.6, 14.2, 10, GLASS, cap=False)
     cyl(mb, cx, cy, 4.5, 14.2, 14.45, 10, STEEL_DARK, cap=False)
-    # eaves' underside and the roof cone
     cyl(mb, cx, cy, 4.5, 14.45, 16.6, 10, ROOF2, r1=0.25, cap=False)
     cyl(mb, cx, cy, 0.07, 16.6, 21.0, 5, STEEL_DARK, cap=False)
     mb.build("SOLID_CopsPrisonGuardPost")
@@ -783,7 +727,6 @@ def build_guard_post():
 
 def build_yard_props():
     mb = MB()
-    # jersey barriers round the court, leaving the spawns and the gate clear
     for (x, y, along) in ((-18, -22, "y"), (-24, -12, "x"), (18, -3, "x"), (-20, -4, "x")):
         hl = 2.0
         xa, xb, ya, yb = (x - 0.35, x + 0.35, y - hl, y + hl) if along == "y" else (x - hl, x + hl, y - 0.35, y + 0.35)
@@ -793,13 +736,10 @@ def build_yard_props():
         else:
             box(mb, xa, xb, ya + 0.15, yb - 0.15, 0.3, 1.0, CONC_PALE, skip=("-z",))
         solid_rect(xa, xb, ya, yb)
-    # basketball hoop at the court's east end
     box(mb, 38.2, 38.5, -18.3, -17.7, 0.0, 3.6, STEEL_DARK)
     box(mb, 37.7, 38.2, -18.8, -17.2, 3.0, 4.0, WHITE, skip=())
     solid_rect(38.2, 38.5, -18.3, -17.7)
-    # the prison bus, parked in the south-west corner of the court
     bus(mb, -34.0, -24.5)
-    # the mess shed at the north lane
     box(mb, -40.5, -34.0, 18.0, 28.0, 0.0, 3.4, BRICK[0], top=ROOF)
     solid_rect(-40.5, -34.0, 18.0, 28.0)
     mb.build("SOLID_CopsPrisonYardProps")
@@ -821,11 +761,7 @@ def bus(mb, cx, cy, hx=1.4, hy=5.0):
     solid_rect(x0, x1, y0, y1)
 
 
-# =====================================================================================================================
-# The rest of the island
-# =====================================================================================================================
 def gable(mb, x0, x1, y0, y1, z0, ridge, col, axis="y", over=0.35, gable_col=None):
-    """A pitched roof with its ridge along axis, two slopes and two gable ends."""
     gable_col = gable_col or col
     if axis == "y":
         xc = (x0 + x1) / 2
@@ -865,7 +801,6 @@ def build_warden():
     windows_x(mb, x0, x1, y1, 1, 1.5, 1.6, 3)
     windows_x(mb, x0, x1, y0, -1, 1.5, 1.6, 3)
     gable(mb, x0, x1, y0, y1, 5.6, 9.4, "6e2330", axis="y", gable_col=CREAM)
-    # a porch facing the ring road
     box(mb, x0 - 2.0, x0, -9.0, -3.0, 0.0, 0.35, CONC[0], skip=("-z", "+x"))
     for y in (-8.7, -3.3):
         box(mb, x0 - 1.9, x0 - 1.7, y - 0.1, y + 0.1, 0.35, 3.0, CREAM, skip=("-z",))
@@ -907,7 +842,6 @@ def build_workshop():
     box(mb, x0, x1, y0, y1, 0.0, 0.6, STONE_DARK, skip=("-z", "+z"))
     box(mb, x0, x1, y0, y1, 0.6, 4.6, BRICK[0], skip=("-z", "+z"))
     windows_x(mb, x0, x1, y0, -1, 1.4, 2.2, 7)
-    # a saw-tooth roof
     n = 4
     for k in range(n):
         a, b = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
@@ -922,11 +856,9 @@ def build_workshop():
 
 def build_outbuildings():
     mb = MB()
-    # generator shed (north-west)
     box(mb, -76.0, -68.0, 22.0, 30.0, 0.0, 3.4, CONC[2], skip=("-z", "+z"))
     gable(mb, -76.0, -68.0, 22.0, 30.0, 3.4, 5.2, ROOF, axis="x", gable_col=CONC[2])
     solid_rect(-76.0, -68.0, 22.0, 30.0)
-    # guard booth by the causeway's island end, its boom raised
     box(mb, -80.0, -76.0, 8.0, 12.0, 0.0, 1.1, CONC_PALE, skip=("-z", "+z"))
     box(mb, -80.0, -76.0, 8.0, 12.0, 1.1, 2.6, GLASS, skip=("-z", "+z"))
     box(mb, -80.3, -75.7, 7.7, 12.3, 2.6, 2.85, RED, skip=())
@@ -936,7 +868,6 @@ def build_outbuildings():
     for k in range(6):
         z0, z1 = 1.2 + k * 1.15, 1.2 + (k + 1) * 1.15
         box(mb, -82.8, -82.6, 6.6, 6.8, z0, z1, RED if k % 2 == 0 else WHITE, skip=("+z", "-z"))
-    # the foghorn station: a concrete bunker on the east point, its twin horns pointing out to sea
     box(mb, 82.0, 88.0, -18.0, -12.0, 0.0, 3.0, CONC[2], top=CONC[0])
     solid_rect(82.0, 88.0, -18.0, -12.0)
     box(mb, 84.5, 85.5, -16.5, -13.5, 3.0, 4.0, STEEL_DARK, skip=("-z",))
@@ -949,7 +880,6 @@ def build_outbuildings():
                 mb.face([(x0, y + r0 * math.cos(t0), 4.2 + r0 * math.sin(t0)), (x0, y + r0 * math.cos(t1), 4.2 + r0 * math.sin(t1)),
                          (x1, y + r1 * math.cos(t1), 4.2 + r1 * math.sin(t1)), (x1, y + r1 * math.cos(t0), 4.2 + r1 * math.sin(t0))], RED,
                         away=((x0 + x1) / 2, y, 4.2))
-    # the graveyard behind its stone wall (no way in)
     gx0, gx1, gy0, gy1 = 10.0, 32.0, -68.0, -56.0
     t = 0.5
     for a, b, c, d in ((gx0, gx1, gy0, gy0 + t), (gx0, gx1, gy1 - t, gy1), (gx0, gx0 + t, gy0 + t, gy1 - t), (gx1 - t, gx1, gy0 + t, gy1 - t)):
@@ -960,17 +890,14 @@ def build_outbuildings():
             x, y = gx0 + 2.5 + i * 4.0, gy0 + 3.2 + j * 5.0
             box(mb, x - 0.4, x + 0.4, y - 0.08, y + 0.08, 0.0, 0.8, STONE_PALE)
             box(mb, x - 0.08, x + 0.08, y - 0.1, y + 0.1, 0.8, 1.25, STONE_PALE, skip=("-z",))
-    # lamp poles round the ring (outer edge), iron on concrete foots
     for x, y in ((66.8, 26), (66.8, -26), (28, 52.8), (-28, 52.8), (-66.8, 22), (-66.8, -22), (22, -52.8), (-22, -52.8)):
         box(mb, x - 0.2, x + 0.2, y - 0.2, y + 0.2, 0.0, 0.5, CONC_PALE)
         box(mb, x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0.5, 5.2, STEEL_DARK, skip=("-z",))
         solid_rect(x - 0.2, x + 0.2, y - 0.2, y + 0.2)
     mb.build("SOLID_CopsPrisonOutbuildings")
-    # the prison bus at the causeway stop
     b = MB()
     bus(b, -80.0, -13.0)
     b.build("SOLID_CopsPrisonBus")
-    # wreck and rubble by the breach, rocks along the shores (solid, kept off the routes)
     r = MB()
     for (x, y, rx, ry, h) in ((-47.0, -24.0, 1.6, 1.1, 1.1), (-49.5, -21.6, 1.0, 0.9, 0.8), (-46.0, -6.0, 1.5, 1.2, 1.0),
                               (-48.0, -8.2, 0.9, 0.8, 0.7), (-40.0, -23.0, 1.1, 0.9, 0.8), (-40.0, -7.0, 1.2, 0.9, 0.8),
@@ -980,7 +907,6 @@ def build_outbuildings():
         rock(r, x, y, 0.0, rx, ry, h, ROCK if h > 1.2 else [BRICK[0], STONE[0], BRICK[1]])
         solid_rect(x - rx * 0.8, x + rx * 0.8, y - ry * 0.8, y + ry * 0.8)
     r.build("SOLID_CopsPrisonRocks")
-    # dead scrub and grass tufts (no collider, knee high)
     d = MB()
     for k in range(64):
         for _ in range(30):
@@ -1003,11 +929,7 @@ def on_road(x, y):
     return False
 
 
-# =====================================================================================================================
-# Boathouse (hideout)
-# =====================================================================================================================
 def plank_wall_x(mb, x0, x1, y, s, z0, z1, gaps=()):
-    """Vertical boards along x, on the plane y (facing s), with door gaps."""
     n = int((x1 - x0) / 0.8)
     for k in range(n):
         a, b = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
@@ -1027,34 +949,29 @@ def plank_wall_y(mb, y0, y1, x, s, z0, z1):
 
 def build_boathouse():
     x0, x1, y0, y1 = BOATHOUSE
-    yw = y0 + 0.9       # the walls end at the seawall's inner face
+    yw = y0 + 0.9
     t = 0.3
     H = 5.2
     w = MB()
-    # the long walls, both faces
     plank_wall_y(w, yw, y1, x0, -1, 0.0, H)
     plank_wall_y(w, yw, y1, x0 + t, 1, 0.0, H)
     plank_wall_y(w, yw, y1, x1, 1, 0.0, H)
     plank_wall_y(w, yw, y1, x1 - t, -1, 0.0, H)
     for xa, xb in ((x0, x0 + t), (x1 - t, x1)):
         box(w, xa, xb, yw, y1, H - 0.12, H, WOOD_DARK, skip=("-z", "+y", "-y", "+x", "-x"))
-    # the land wall with the door, both faces, a lintel over the door
     plank_wall_x(w, x0, x1, y1, 1, 0.0, H, gaps=(DOOR,))
     plank_wall_x(w, x0 + t, x1 - t, y1 - t, -1, 0.0, H, gaps=(DOOR,))
     box(w, -51.6, -40.4, y1 - t, y1, 4.1, H, WOOD_DARK, skip=("+z", "+x", "-x"))
-    # the door's jambs: stout posts over the boards' cut ends
     for xa, xb in ((-52.35, -51.6), (-40.4, -39.65)):
         box(w, xa, xb, y1 - t - 0.05, y1 + 0.05, 0.0, H + 0.02, WOOD_DARK, skip=("-z",))
     solid_rect(x0, x0 + t, yw, y1)
     solid_rect(x1 - t, x1, yw, y1)
     solid_rect(x0, DOOR[0], y1 - t, y1)
     solid_rect(DOOR[1], x1, y1 - t, y1)
-    # posts at the corners and along the walls
     for x in (x0 - 0.12, x1 + 0.12):
         for y in (yw + 0.3, (yw + y1) / 2, y1 - 0.3):
             box(w, x - 0.12, x + 0.12, y - 0.14, y + 0.14, 0.0, H + 0.02, WOOD_DARK, skip=("-z",))
     w.build("SOLID_CopsPrisonBoathouse")
-    # the roof: rusty corrugated, an old patch, an underside to see from inside, the sea gable half-open, and a loft beam
     r = MB()
     xc = (x0 + x1) / 2
     ridge, over = 8.6, 0.5
@@ -1065,18 +982,14 @@ def build_boathouse():
             c = (ROOF, RUST, ROOF2, ROOF)[(k * 5 + (side > 0)) % 4]
             r.face([(xe, a, H), (xc, a, ridge), (xc, b, ridge), (xe, b, H)], c, hint=UP)
             r.face([(xe, a, H - 0.06), (xc, a, ridge - 0.06), (xc, b, ridge - 0.06), (xe, b, H - 0.06)], WOOD_DARK, hint=DOWN)
-    # gables
     r.face([(x0, y1, H), (x1, y1, H), (xc, y1, ridge - 0.08)], WOOD[0], hint=(0, 1, 0))
     r.face([(x0, y1 - t, H), (x1, y1 - t, H), (xc, y1 - t, ridge - 0.08)], WOOD[1], hint=(0, -1, 0))
     r.face([(x0, y0, H), (x1, y0, H), (xc, y0, ridge - 0.08)], WOOD[2], hint=(0, -1, 0))
     r.face([(x0, y0 + t, H), (x1, y0 + t, H), (xc, y0 + t, ridge - 0.08)], WOOD[3], hint=(0, 1, 0))
-    # beams
     for y in (-71.0, -65.0, -59.0):
         box(r, x0 + t, x1 - t, y - 0.12, y + 0.12, 5.2, 5.5, WOOD_DARK, skip=("+x", "-x"))
-    # the old rowing boat hung in the rafters
     boat_mesh(r, xc, -64.0, 5.7, 5.2, 1.3, 0.75, WOOD[2], WOOD[1], None)
     r.build("DECO_CopsPrisonBoathouseRoof")
-    # the slip: planks running down into the water, two rails, and the side ledges
     s = MB()
     sx0, sx1, sy = SLIP
     n = 12
@@ -1088,32 +1001,24 @@ def build_boathouse():
     d = MB()
     for x in (-49.0, -43.0):
         d.face([(x - 0.1, y0, 0.05), (x + 0.1, y0, 0.05), (x + 0.1, sy, -2.15), (x - 0.1, sy, -2.15)], STEEL_DARK, hint=UP)
-    # tide posts along the slip
     for x in (sx0 - 0.5, sx1 + 0.5):
         for y in (-77.0, -81.0, -85.0):
             cyl(d, x, y, 0.2, SKIRT_Z, 1.4, 6, WOOD_DARK)
-    # lanterns inside
     box(d, xc - 0.15, xc + 0.15, -57.5, -57.2, 4.0, 4.4, STEEL_DARK, skip=())
     d.build("DECO_CopsPrisonSlipDressing")
     mk("MK_LAMP_B0", (xc, -62.0, 4.4))
-    # the inner barrels and rope store against the walls (solid: small and in the corners)
     c = MB()
     for x, y in ((-55.0, -58.0), (-55.0, -59.0), (-37.0, -58.0), (-37.0, -71.0), (-55.0, -71.0)):
         cyl(c, x, y, 0.42, 0.0, 1.0, 8, WOOD[1], top=WOOD_DARK)
         solid_rect(x - 0.4, x + 0.4, y - 0.4, y + 0.4)
     c.build("SOLID_CopsPrisonBoathouseStore")
-    # the sign over the door: a bright fish on a board (readable as "old fishing place")
     g = MB()
     box(g, xc - 2.2, xc + 2.2, y1, y1 + 0.08, 4.2, 5.0, WOOD_PALE, skip=("-y",))
     box(g, xc - 1.4, xc + 1.0, y1 + 0.08, y1 + 0.12, 4.4, 4.8, ORANGE, skip=("-y",))
     g.build("DECO_CopsPrisonBoathouseSign")
 
 
-# =====================================================================================================================
-# Boats and wharves
-# =====================================================================================================================
 def boat_mesh(mb, cx, cy, cz, length, beam, h, col, deck, cabin, stripe=None):
-    """A hull with its bow towards -Y; the base of the hull at cz."""
     stations = [(-0.5, 0.06, 0.45), (-0.34, 0.46, 0.1), (0.0, 0.5, 0.0), (0.34, 0.46, 0.04), (0.5, 0.36, 0.08)]
     Lp = []
     Rp = []
@@ -1153,17 +1058,14 @@ def build_boat(name, x, y, length, beam, h, col, cabin, stripe=None, deck=None, 
 
 
 def build_wharf(tag, x0, x1, yland, ysea):
-    """A timber wharf from the coast out to sea, two finger piers, a low curb with bollards, piles, a derrick and cargo."""
     s = 1 if ysea > yland else -1
     w, d = MB(), MB()
     ya, yb = min(yland, ysea), max(yland, ysea)
     Z = DECK_Z
-    # the deck: boards across
     n = int((x1 - x0) / 1.2)
     for k in range(n):
         a, b = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
         w.face([(a, ya, Z), (b, ya, Z), (b, yb, Z), (a, yb, Z)], WOOD[(k * 7) % 5], hint=UP)
-    # fingers
     fingers = (x0 + 6.0, x1 - 6.0)
     ye = ysea + s * 20.0
     for fx in fingers:
@@ -1172,11 +1074,9 @@ def build_wharf(tag, x0, x1, yland, ysea):
         for k in range(m):
             a, b = ym + (yM - ym) * k / m, ym + (yM - ym) * (k + 1) / m
             w.face([(fx - 2.5, a, Z), (fx + 2.5, a, Z), (fx + 2.5, b, Z), (fx - 2.5, b, Z)], WOOD[k % 5], hint=UP)
-    # the deck's edge faces and underside hanging down (a beam)
     Zb = -0.45
     edge = []
     fxs = sorted(fingers)
-    # sea edge between the fingers
     stops = [x0, fxs[0] - 2.5, fxs[0] + 2.5, fxs[1] - 2.5, fxs[1] + 2.5, x1]
     for i in (0, 2, 4):
         edge.append(((stops[i], ysea), (stops[i + 1], ysea)))
@@ -1192,7 +1092,7 @@ def build_wharf(tag, x0, x1, yland, ysea):
         mb_face_edge(w, a, b, Z, Zb, WOOD_DARK)
     mx = cx
     w.build("ROAD_CopsPrisonDock_" + tag)
-    # piles and a curb: timber 22 cm tall, with mooring bollards every 6 m (cars can drop off between them: the sea is Soaked)
+    # timber curb 22 cm tall with bollards every 6 m (cars can drop off between them: the sea is Soaked)
     for a, b in edge:
         l = math.hypot(b[0] - a[0], b[1] - a[1])
         ux, uy = (b[0] - a[0]) / l, (b[1] - a[1]) / l
@@ -1209,7 +1109,6 @@ def build_wharf(tag, x0, x1, yland, ysea):
             continue
         ux, uy = (b[0] - a[0]) / l, (b[1] - a[1]) / l
         px, py = -uy, ux
-        # which side is the deck's? towards the wharf's middle (or the finger's)
         dot = (cx - a[0]) * px + (cy - a[1]) * py
         off = 0.14 if dot > 0 else -0.14
         ang = math.atan2(uy, ux)
@@ -1218,15 +1117,13 @@ def build_wharf(tag, x0, x1, yland, ysea):
             t = (k + 0.5) * l / mm
             x, y = a[0] + ux * t + px * off, a[1] + uy * t + py * off
             S.obox(c, x, y, ang, l / mm * 0.5 - 0.5, 0.12, Z, Z + 0.22, WOOD_PALE, skip=("bottom",))
-            # the bollard at each end of this length of curb
             bx, by = a[0] + ux * (t + l / mm * 0.5) + px * off, a[1] + uy * (t + l / mm * 0.5) + py * off
             if t + l / mm * 0.5 < l - 0.1:
                 cyl(c, bx, by, 0.2, Z, Z + 0.72, 6, STEEL_DARK, top=YELLOW)
                 solid_rect(bx - 0.2, bx + 0.2, by - 0.2, by + 0.2)
     c.build("SOLID_CopsPrisonDockCurb_" + tag)
-    # cargo in the corners, and a derrick
     g = MB()
-    yn = yland + s * 2.0    # next to the land
+    yn = yland + s * 2.0
     for (x, y, h) in ((x0 + 1.6, ysea - s * 2.0, 1.4), (x0 + 3.5, ysea - s * 1.6, 1.0), (x1 - 2.0, ysea - s * 2.0, 1.6)):
         box(g, x - 0.75, x + 0.75, y - 0.75, y + 0.75, Z, Z + h, WOOD[0], top=WOOD[2])
         box(g, x - 0.45, x + 0.45, y - 0.45, y + 0.45, Z + h, Z + h + 0.6, WOOD[2], top=WOOD[4], skip=("-z",)) if h > 1.3 else None
@@ -1234,7 +1131,6 @@ def build_wharf(tag, x0, x1, yland, ysea):
     for (x, y) in ((x1 - 1.2, yn), (x1 - 2.2, yn + s * 0.2), (x0 + 1.2, yn)):
         cyl(g, x, y, 0.42, Z, Z + 1.0, 8, ORANGE if x > cx else STEEL, top=STEEL_DARK)
         solid_rect(x - 0.4, x + 0.4, y - 0.4, y + 0.4)
-    # the derrick: a mast at the corner, its jib out over the water
     mx, my = x1 - 2.2, ysea - s * 6.0
     cyl(g, mx, my, 0.3, Z, Z + 8.5, 6, STEEL)
     solid_rect(mx - 0.3, mx + 0.3, my - 0.3, my + 0.3)
@@ -1242,7 +1138,6 @@ def build_wharf(tag, x0, x1, yland, ysea):
     g.face([(mx, my - 0.08, Z + 5.0), (mx, my + 0.08, Z + 5.0), (jx, jy + 0.08, Z + 8.0), (jx, jy - 0.08, Z + 8.0)], YELLOW, hint=UP)
     g.face([(mx, my - 0.08, Z + 4.9), (mx, my + 0.08, Z + 4.9), (jx, jy + 0.08, Z + 7.9), (jx, jy - 0.08, Z + 7.9)], STEEL_DARK, hint=DOWN)
     g.build("SOLID_CopsPrisonDockCargo_" + tag)
-    # lamps
     lamps = MB()
     for fx in fxs:
         lx, ly = fx + 2.0, ye - s * 0.8
@@ -1250,11 +1145,9 @@ def build_wharf(tag, x0, x1, yland, ysea):
         box(lamps, lx - 0.2, lx + 0.2, ly - 0.2, ly + 0.2, Z + 4.0, Z + 4.35, LAMP, skip=())
     lamps.build("GLOW_CopsPrisonDockLamps_" + tag)
     mk("MK_LAMP_D%s" % tag, (cx, cy + 0.0, 4.6))
-    # the routes' walkable area and solids
     LAND_RECTS.append((x0, x1, ya, yb))
     for fx in fxs:
         LAND_RECTS.append((fx - 2.5, fx + 2.5, min(ysea, ye), max(ysea, ye)))
-    # moored boats beside the fingers
     return fxs, ye
 
 
@@ -1263,7 +1156,7 @@ def mb_face_edge(mb, a, b, z1, z0, col):
 
 
 def fence(tag, x0, x1, y0, y1):
-    """Invisible 12 m walls on the water, open toward the land: nobody flies off, no bot line crosses."""
+    """Invisible 12 m walls on the water, open toward the land, so no bot line crosses."""
     mb = MB()
     t = 0.25
     yl, ys = (y0, y1)
@@ -1290,7 +1183,7 @@ def build_docks():
     build_boat("MOV_CopsPrisonBoat_4", fb[1] - 5.2, -150.0, 8.0, 2.5, 0.9, WOOD[2], WOOD[0])
     fence("S", -60.0, -32.0, -73.0, -95.0)
     build_boat("MOV_CopsPrisonBoat_5", -36.0 - 1.0, -84.0, 7.0, 2.1, 0.8, WOOD[0], None)
-    # the patrol boat, its bow along its route; MK_PATROL_BOW says which way that is
+    # patrol boat, bow along its route (MK_PATROL_BOW)
     px, py, ax, ay = PATROL
     b = MB()
     boat_mesh(b, 0, 0, -0.3, 13.0, 3.8, 1.4, "e6e6ea", CONC_PALE, CONC_PALE, stripe="264cb2")
@@ -1300,7 +1193,6 @@ def build_docks():
     mk("MK_PATROL_C", (px, py, SEA_Z))
     mk("MK_PATROL_A", (px + ax, py, SEA_Z))
     mk("MK_PATROL_B", (px, py + ay, SEA_Z))
-    # marker buoys on the corners of the fences, bobbing
     for k, (x, y) in enumerate(((8, 118), (60, 118), (-252, -162), (-206, -162), (-60, -92), (-32, -92))):
         m = MB()
         cyl(m, 0, 0, 0.5, -0.4, 0.5, 8, RED, r1=0.42, cap=False)
@@ -1309,9 +1201,6 @@ def build_docks():
         m.build("MOV_CopsPrisonBuoy_%d" % k, loc=(x, y, SEA_Z))
 
 
-# =====================================================================================================================
-# The causeway
-# =====================================================================================================================
 def build_causeway():
     P = CAUSEWAY
     W = CAUSE_W
@@ -1320,9 +1209,9 @@ def build_causeway():
     deck, rail, col, deco = MB(), MB(), MB(), MB()
     Z = DECK_Z
     ZB = -0.7
-    Hp = 0.62   # the parapet (solid)
-    HI = 2.55   # the invisible top
-    Hr = 1.15   # the pipe rail
+    Hp = 0.62
+    HI = 2.55
+    Hr = 1.15
     for i in range(len(P) - 1):
         length = math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])
         n = max(1, int(length / 8.0))
@@ -1336,7 +1225,6 @@ def build_causeway():
                                    (d, c, lerp2(Ro[i], Ro[i + 1], t0), lerp2(Ro[i], Ro[i + 1], t1))):
                 shade = CONC[k % 3]
                 mid = ((pa[0] + qb[0]) / 2, (pa[1] + qb[1]) / 2, Hp / 2)
-                # the parapet's inner face, top, outer face down to the deck's underside
                 rail.face([(pa[0], pa[1], Z), (pb[0], pb[1], Z), (pb[0], pb[1], Hp), (pa[0], pa[1], Hp)], shade, away=(qa[0], qa[1], Hp / 2))
                 rail.face([(pa[0], pa[1], Hp), (pb[0], pb[1], Hp), (qb[0], qb[1], Hp), (qa[0], qa[1], Hp)], CONC_PALE, hint=UP)
                 rail.face([(qa[0], qa[1], ZB), (qb[0], qb[1], ZB), (qb[0], qb[1], Hp), (qa[0], qa[1], Hp)], STONE_DARK, away=(pa[0], pa[1], Hp / 2))
@@ -1344,28 +1232,24 @@ def build_causeway():
                 col.face([(qa[0], qa[1], Hp), (qb[0], qb[1], Hp), (qb[0], qb[1], HI), (qa[0], qa[1], HI)], STEEL, away=(pa[0], pa[1], 1.5))
                 col.face([(pa[0], pa[1], HI), (pb[0], pb[1], HI), (qb[0], qb[1], HI), (qa[0], qa[1], HI)], STEEL, hint=UP)
                 solid_seg(pa, pb)
-                # posts and the pipe rail on the parapet, the rail's posts every 2.5 m
                 seg = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
                 ux, uy = (pb[0] - pa[0]) / seg, (pb[1] - pa[1]) / seg
                 mx, my = (pa[0] + qa[0]) / 2, (pa[1] + qa[1]) / 2
                 ang = math.atan2(uy, ux)
-                pz = 0.006 * ((i + k) % 2)   # neighbouring lengths of pipe never share a plane at the bends
+                pz = 0.006 * ((i + k) % 2)   # neighbouring pipe lengths never share a plane at the bends
                 for m in range(int(seg / 2.5)):
                     s = m * 2.5 + 0.6
                     S.obox(deco, mx + ux * s, my + uy * s, ang, 0.05, 0.05, Hp, Hr, STEEL_DARK, skip=("bottom",))
                 S.obox(deco, mx + ux * seg / 2, my + uy * seg / 2, ang, seg / 2 - 0.03, 0.06, Hr + pz, Hr + 0.08 + pz, STEEL, skip=())
                 S.obox(deco, mx + ux * seg / 2, my + uy * seg / 2, ang, seg / 2 - 0.03, 0.04, Hp + 0.26 + pz, Hp + 0.3 + pz, STEEL, skip=())
-            # the underside
             e, f = lerp2(Lo[i], Lo[i + 1], t0), lerp2(Lo[i], Lo[i + 1], t1)
             g, h = lerp2(Ro[i], Ro[i + 1], t1), lerp2(Ro[i], Ro[i + 1], t0)
             deck.face([(e[0], e[1], ZB), (f[0], f[1], ZB), (g[0], g[1], ZB), (h[0], h[1], ZB)], STONE_DARK, hint=DOWN)
-        # centre line (paint rung) and lamps
         ux, uy = (P[i + 1][0] - P[i][0]) / length, (P[i + 1][1] - P[i][1]) / length
         ang = math.atan2(uy, ux)
         for k in range(int(length / 8)):
             s = (k + 0.5) * length / max(1, int(length / 8))
             S.obox(deco, P[i][0] + ux * s, P[i][1] + uy * s, ang, 1.4, 0.1, Z + 0.015, Z + 0.015 + 1e-4, ASPH_LINE, skip=("bottom", "+x", "-x", "+y", "-y"))
-    # stone piers under the deck, arches between
     for i in range(len(P) - 1):
         length = math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])
         ux, uy = (P[i + 1][0] - P[i][0]) / length, (P[i + 1][1] - P[i][1]) / length
@@ -1383,12 +1267,10 @@ def build_causeway():
     for x0, x1, y0, y1 in ((-96.0, -88.9, -5.5, 5.5),):
         LAND_RECTS.append((x0, x1, y0, y1))
 
-    # lamps on the parapets, glass in glow
     pole, glow = MB(), MB()
     lamps = [(-112.0, 5.0), (-148.0, 1.0), (-182.0, -4.0)]
     for k, (x, y) in enumerate(lamps):
         sgn = 1 if k % 2 == 0 else -1
-        # the road's axis at this point is close to the x direction: the post stands on the parapet's middle
         ax = 6.05 * sgn
         i = 1 if x > -128 else (2 if x > -168 else 3)
         d = (P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])
@@ -1403,7 +1285,6 @@ def build_causeway():
     pole.build("DECO_CopsPrisonCausewayLamps")
     glow.build("GLOW_CopsPrisonCausewayLamps")
 
-    # the portal at the island end: pylons in the water, a lintel over the road, the raised gate's teeth
     g = MB()
     px0, px1 = -100.5, -97.5
     for s in (-1, 1):
@@ -1414,7 +1295,6 @@ def build_causeway():
     for k in range(9):
         y = -5.4 + k * 1.35
         box(g, (px0 + px1) / 2 - 0.08, (px0 + px1) / 2 + 0.08, y - 0.08, y + 0.08, 5.3, 6.1, STEEL_DARK, skip=("+z",))
-    # a warning band facing the mainland
     for k in range(8):
         y0, y1 = -6.0 + k * 1.5, -6.0 + (k + 1) * 1.5
         xx = px0 + 0.3 - 0.03
@@ -1422,13 +1302,9 @@ def build_causeway():
     g.build("SOLID_CopsPrisonCausewayGate")
 
 
-# =====================================================================================================================
-# The mainland strip
-# =====================================================================================================================
 def build_mainland():
     mb = MB()
     Z = 0.0
-    # the fuel stop
     box(mb, -258.0, -250.0, 36.0, 50.0, 0.0, 3.2, CREAM, top=ROOF)
     windows_y(mb, 38.0, 48.0, -250.0, 1, 0.8, 1.8, 3, col=LAMP)
     box(mb, -258.3, -249.7, 35.7, 50.3, 3.2, 3.6, RED, skip=())
@@ -1442,7 +1318,6 @@ def build_mainland():
         box(mb, -245.8, -244.6, y - 0.4, y + 0.4, 0.0, 0.2, CONC_DARK)
         box(mb, -245.5, -244.9, y - 0.3, y + 0.3, 0.2, 1.9, RED, top=WHITE, skip=("-z",))
         solid_rect(-245.8, -244.6, y - 0.4, y + 0.4)
-    # fishermen's shacks on the cliff side, a net shed
     for (x0, x1, y0, y1, c) in ((-259.0, -247.0, 72.0, 84.0, WOOD[0]), (-259.0, -247.0, 90.0, 102.0, WOOD[2]), (-259.0, -244.0, -40.0, -24.0, WOOD[4]),
                                 (-218.0, -210.0, 60.0, 72.0, WOOD[1]), (-259.0, -248.0, -86.0, -74.0, CONC[2])):
         box(mb, x0, x1, y0, y1, 0.0, 3.2, c, skip=("-z", "+z"))
@@ -1451,16 +1326,13 @@ def build_mainland():
         yc = (y0 + y1) / 2
         if x1 < -220:
             windows_y(mb, y0, y1, x1, 1, 1.1, 1.3, 2, col=(LAMP if int(y0) % 3 == 0 else GLASS), frame=WOOD_PALE)
-    # the boat on its trailer (solid), crates, drums
     boat_mesh(mb, -214.0, -40.0, 0.7, 8.0, 2.6, 1.0, "24579a", WOOD[1], None, stripe=WHITE)
     box(mb, -216.0, -212.0, -44.5, -35.5, 0.0, 0.7, STEEL_DARK)
     solid_rect(-216.0, -212.0, -44.5, -35.5)
     for (x, y) in ((-214.0, -70.0), (-212.0, -70.5), (-214.5, -73.0), (-214.0, 28.0), (-212.5, 26.0)):
         box(mb, x - 0.9, x + 0.9, y - 0.9, y + 0.9, 0.0, 1.6, WOOD[(int(abs(x + y))) % 5], top=WOOD[3])
         solid_rect(x - 0.9, x + 0.9, y - 0.9, y + 0.9)
-    # the truck
     bus(mb, -250.0, -56.0, hx=1.2, hy=3.6)
-    # telegraph poles along the road's west side
     for y in range(-104, 112, 26):
         if 34 <= y <= 52:
             continue
@@ -1468,7 +1340,6 @@ def build_mainland():
         box(mb, -240.9, -239.3, y - 0.06, y + 0.06, 6.5, 6.62, WOOD_DARK, skip=())
         solid_rect(-240.2, -240.0, y - 0.1, y + 0.1)
     mb.build("SOLID_CopsPrisonMainland")
-    # the cliff behind it (solid; pines on top)
     c = MB()
     rows = [(-262.0, 5.6), (-264.0, 9.0), (-270.0, 14.5), (-280.0, 22.0), (-296.0, 15.0)]
     ys = list(range(-148, 149, 12))
@@ -1489,7 +1360,6 @@ def build_mainland():
         x, y = rnd.uniform(-292, -266), rnd.uniform(-140, 140)
         tall = rnd.uniform(5.5, 9.0)
         z = 0.0
-        # height of the cliff under it: linear in the rows
         for r in range(len(rows) - 1):
             x0, b0 = rows[r]
             x1, b1 = rows[r + 1]
@@ -1558,9 +1428,7 @@ def markers():
     mk("MK_MAP_CENTER", (-70.0, 0.0, 0.0))
 
 
-# =====================================================================================================================
-# The route check: bots drive straight wherever a car-wide sweep is clear (BotNavGraph); water has no collider.
-# =====================================================================================================================
+# route check: bots drive straight wherever a car-wide sweep is clear (BotNavGraph); water has no collider
 def seg_dist(a, b, c, d):
     def cross(p, q, r):
         return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
@@ -1645,7 +1513,7 @@ def route_check():
         if best < 2.2:
             inside_solid.append((n, round(best, 2)))
     off_land = [n for n, p in nodes.items() if not on_land(*p)]
-    # random drives from anywhere on land to every node: does any straight, clear one cross water?
+    # random drives from anywhere on land to every node: does a clear straight cross water?
     R = random.Random(5)
     wet_drives = []
     tries = 0

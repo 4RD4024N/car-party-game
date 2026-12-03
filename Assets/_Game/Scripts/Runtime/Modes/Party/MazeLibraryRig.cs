@@ -5,17 +5,13 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in "Dev Kütüphane": the one-way pivot bookcases, the rolling ladders, the turning globes, the lamps' light
-    /// near the camera, the floating dust. A pivot follows the cars' poses (the replicated ones), so every machine swings it
-    /// alike with nothing sent, and the machine simulating a car always has the stop right for it: the stop leaves the
-    /// doorway when a car comes at the push side nose first, and comes back once no car is in the doorway, never onto a car.
-    /// From the back there is no way to open it. Only regions' own cars can ever be this near: the regions are sealed.
-    /// </summary>
+    /// <summary>"Dev Kütüphane" motion: one-way pivot bookcases, ladders, globes, lamp light near the camera, dust.
+    /// A pivot follows the cars' replicated poses, so every machine swings it alike with nothing sent. The stop leaves the
+    /// doorway when a car comes at the push side nose first, and returns once the doorway is empty, never onto a car.</summary>
     public class MazeLibraryRig : MonoBehaviour
     {
-        // A car's middle (m from the door's plane, the push side negative): from where it opens one; where the slab starts
-        // to swing and where it is out of the way (ahead of the nose all along); how far past a car is clear of the stop.
+        // a car's middle (m from the door's plane, push side negative): from where it opens one; where the slab starts
+        // to swing and where it is out of the way; how far past a car is clear of the stop
         const float OpenFrom = 3.6f, SwingFrom = 3.4f, SwingTo = 0.9f, PassedAt = 3.2f;
         const float WithinSide = 3.3f, Facing = 0.35f;
         const float OpenAngle = 92f, OpenSpeed = 420f, CloseSpeed = 130f;
@@ -52,7 +48,6 @@ namespace CarParty.Modes
 
         public void AddLamp(Vector3 at) => lamps.Add(at);
 
-        /// <summary>The lights (a few, moved to the lamps nearest the camera) and the dust.</summary>
         public void Finish(Vector3 center)
         {
             for (int i = 0; i < LampLights; i++)
@@ -105,7 +100,7 @@ namespace CarParty.Modes
             float dt = Time.deltaTime;
             for (int i = doors.Count - 1; i >= 0; i--)
             {
-                if (!doors[i].holder) doors.RemoveAt(i); // smashed
+                if (!doors[i].holder) doors.RemoveAt(i);
                 else Step(doors[i], dt);
             }
 
@@ -180,7 +175,6 @@ namespace CarParty.Modes
             door.hinge.localRotation = Quaternion.Euler(0f, door.hingeX * door.angle, 0f);
         }
 
-        // The slab starts to give: dust off the shelves, a small jolt for the one pushing it.
         void Pushed(Door door)
         {
             if (dust)

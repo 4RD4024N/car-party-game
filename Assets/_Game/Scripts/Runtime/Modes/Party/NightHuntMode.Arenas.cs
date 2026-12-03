@@ -2,12 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The hunt's four nights, all built in code at the mode's centre and filling the same lists (the starts, the hiding
-    /// places, the patrol): the cursed village, the zoo after closing (<see cref="HauntZooArena"/>), the forest of giant
-    /// mushrooms (<see cref="HauntShroomArena"/>) and the half-drowned town (<see cref="HauntDrownArena"/>). All of them
-    /// fit inside <see cref="InVillage"/>'s reach, so the night and the fall check are the same on each.
-    /// </summary>
+    /// <summary>The hunt's four nights, built in code at the mode's centre into the same lists (starts, hiding places, patrol); all fit inside InVillage's reach</summary>
     public partial class NightHuntMode
     {
         const int Arenas = 4;
@@ -20,7 +15,6 @@ namespace CarParty.Modes
         [Tooltip("Always this map (0 cursed village, 1 zoo, 2 mushroom forest, 3 drowned town), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        /// <summary>Host, before a round: another night than last time.</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -51,11 +45,10 @@ namespace CarParty.Modes
             }
         }
 
-        // The village's night as set in the fields, kept for going back to it after the zoo.
+        // the village's night as set in the fields, to return to after the zoo
         (Color fog, float density, Color ambient, Color hunterFog, float hunterDensity, Color hunterAmbient)? fieldNight;
 
-        // Read by SetNight, whose night is off while a map is built (ClearMap turns it off). The mushrooms and the town
-        // set their own fog over this each frame, the zoo keeps to these values.
+        // read by SetNight, whose night is off while a map is built; mushrooms and town set their own fog each frame, the zoo keeps these
         void ApplyNightLook()
         {
             fieldNight ??= (fogColor, fogDensity, ambient, hunterFogColor, hunterFogDensity, hunterAmbient);

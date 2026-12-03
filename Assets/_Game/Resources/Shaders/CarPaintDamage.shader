@@ -1,13 +1,8 @@
-// A car's paint that takes damage (docs/IMPACT_PLAN.md section 6.2): URP Lit's look (base colour or map, metallic,
-// smoothness, emission) with a damage mask per vertex in UV3 - x: scratches, y: soot/grime - written by CarDamage from
-// the replayed hits alone (every machine the same). The mask is broken up by object-space noise so a low-poly body
-// does not show blotches: a little gives fine light scratches and a smear of what was hit (_ScratchColor), more takes
-// the paint off to grey primer, the most to bare, rougher metal. Soot darkens and dulls (a smoking bonnet, a smashed
-// lamp). With no mask (zeros) it is the paint as it was.
-// On top, the paint's finish (CarVisuals.PaintFinish): metallic flakes that glint (_Flake) and a pearl's colour shift
-// toward the edges (_Pearl); and road grime (_Dirt, from CarDirt) climbing from the sills and bumpers with a film of
-// dust over the rest. _DirtFrame takes a world point to car space with y up from the bottom of the body, the body's lean taken out, so the
-// grime stays stuck to the paint.
+// car paint with damage (docs/IMPACT_PLAN.md 6.2): URP Lit look plus a per-vertex damage mask in UV3 (x scratches, y soot)
+// written by CarDamage from replayed hits, so every machine matches; object-space noise breaks the mask up
+// low mask: scratches, more: grey primer, most: bare rough metal. no mask means untouched paint
+// also paint finish (CarVisuals.PaintFinish): flakes, pearl shift, and road grime (_Dirt from CarDirt)
+// _DirtFrame maps a world point to car space, y up from the body bottom with lean removed
 Shader "CarParty/Car Paint Damage"
 {
     Properties
@@ -36,8 +31,7 @@ Shader "CarParty/Car Paint Damage"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
-        // Car paint: a lacquer layer over the colour (URP's clear coat), the sharp sky and light reflection that makes
-        // it read as painted metal rather than plastic. Damage wears it off.
+        // clear coat lacquer, worn off by damage
         #define _CLEARCOAT 1
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -57,7 +51,6 @@ Shader "CarParty/Car Paint Damage"
             return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
         }
 
-        // Smooth value noise, 0..1.
         float Noise3(float3 x)
         {
             float3 i = floor(x);
@@ -75,8 +68,7 @@ Shader "CarParty/Car Paint Damage"
             return frac(sin(p) * 43758.5453);
         }
 
-        // Cracked glass: the edges of a cellular pattern (where the two nearest cells meet) in object space - no UVs
-        // needed - drawn as light, rough lines. 1 on a crack, 0 between.
+        // cracked glass: cell edges in object space, 1 on a crack
         float Cracks(float3 positionOS)
         {
             float3 p = positionOS * _CrackScale;
@@ -92,17 +84,14 @@ Shader "CarParty/Car Paint Damage"
                 else if (d < f2) f2 = d;
             }
             float edge = 1.0 - smoothstep(0.008, 0.03, f2 - f1);
-            // Spreading from where it was hit: dense there, thinning out to nothing at the radius (ragged).
             float reach = max(_CrackCenter.w, 0.05);
             float d = distance(positionOS, _CrackCenter.xyz) / reach;
             float spread = 1.0 - smoothstep(0.55, 1.0, d + (Noise3(p * 1.7) - 0.5) * 0.35);
-            // A few long rays out of the middle.
             float3 dir = positionOS - _CrackCenter.xyz;
             float ray = 1.0 - smoothstep(0.0, 0.025, abs(frac(atan2(dir.y + dir.z * 0.5, dir.x) * 1.1459 + Noise3(p * 0.8) * 0.3) - 0.5) * (0.4 + d));
             return saturate(max(edge, ray * 0.7) * spread);
         }
 
-        // The paint, damaged by the mask at an object-space point: albedo, metallic, smoothness changed in place.
         void Damage(float2 mask, float3 positionOS, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat)
         {
             float scratch = saturate(mask.x);
@@ -111,17 +100,13 @@ Shader "CarParty/Car Paint Damage"
             float3 p = positionOS * _ScratchScale;
             float broad = Noise3(p * 0.6);
             float fine = Noise3(p * 4.0 + 7.3);
-            // The mask broken up: ragged edges, patches rather than smooth blobs.
             float k = saturate(scratch + (broad - 0.5) * 0.5);
-            // Fine scratches: thin streaks along the body (stretched noise on the long axis), lighter than the paint.
             float streak = Noise3(float3(p.x * 0.35, p.y * 6.0, p.z * 6.0) + 3.1);
             float lines = smoothstep(0.62, 0.8, streak) * smoothstep(0.05, 0.3, k);
             half grey = dot(albedo, half3(0.299, 0.587, 0.114));
             albedo = lerp(albedo, lerp(albedo, grey.xxx, 0.6) * 1.35 + 0.12, lines * 0.65);
-            // A smear of what was hit (a cone's orange, another car's paint), in the middle band.
             float smear = smoothstep(0.12, 0.4, k) * (1.0 - smoothstep(0.55, 0.75, k)) * smoothstep(0.35, 0.6, fine) * _ScratchColor.a;
             albedo = lerp(albedo, _ScratchColor.rgb, smear * 0.75);
-            // Paint off: grey primer, then bare metal at the heart of it.
             float primer = smoothstep(0.62, 0.74, k + (fine - 0.5) * 0.2);
             float bare = smoothstep(0.84, 0.96, k + (fine - 0.5) * 0.25);
             albedo = lerp(albedo, half3(0.52, 0.53, 0.52), primer);
@@ -131,18 +116,14 @@ Shader "CarParty/Car Paint Damage"
             smoothness = lerp(smoothness, smoothness * 0.45, lines * 0.5);
             smoothness = lerp(smoothness, 0.22, primer);
             smoothness = lerp(smoothness, 0.5, bare);
-            // The lacquer goes first: dulled by the scratches, gone where the paint is off.
             coat *= (1.0 - lines * 0.6) * (1.0 - max(primer, bare));
-            // Soot: dark and dull, in patches.
             float s = saturate(soot * 1.3 + (broad - 0.5) * 0.4);
             albedo *= lerp(1.0, 0.12, s);
             smoothness *= lerp(1.0, 0.25, s);
             coat *= lerp(1.0, 0.1, s);
         }
 
-        // The finish. Flakes: tiny cells (about 2.4 mm) each tilting the normal its own way, so a few catch the light
-        // at any angle - faded out where a cell is smaller than a pixel (no shimmer at a distance). Pearl: the colour
-        // turns toward a lighter, hue-shifted tone at grazing angles and keeps a soft sheen face-on.
+        // flakes: ~2.4 mm cells, faded out below a pixel; pearl: hue shift at grazing angles
         void Finish(float3 positionOS, float3 view, inout float3 n, inout half3 albedo)
         {
             if (_Flake > 0.001)
@@ -160,7 +141,7 @@ Shader "CarParty/Car Paint Damage"
             if (_Pearl > 0.001)
             {
                 float f = 1.0 - saturate(dot(n, view));
-                // A hue turn in YIQ space: about 50 degrees at the edge.
+                // hue turn in YIQ, about 50 degrees at the edge
                 float3 yiq = float3(dot(albedo, float3(0.299, 0.587, 0.114)), dot(albedo, float3(0.596, -0.274, -0.322)),
                                     dot(albedo, float3(0.211, -0.523, 0.312)));
                 float a = 0.87 * smoothstep(0.25, 0.95, f) * _Pearl;
@@ -172,9 +153,7 @@ Shader "CarParty/Car Paint Damage"
             }
         }
 
-        // Road grime: thick from the bottom of the body up to a line that climbs with the amount (sills and bumpers
-        // first, then up the doors), broken up into patches and splashes; a thin film of dust everywhere, heavier on
-        // what faces up.
+        // road grime: climbs from sills and bumpers, thin dust film heavier on up-facing surfaces
         void Grime(float3 positionWS, float3 positionOS, float3 n, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat)
         {
             if (_Dirt <= 0.001) return;
@@ -182,10 +161,10 @@ Shader "CarParty/Car Paint Damage"
             float3 p = positionOS * 3.0;
             float broad = Noise3(p * 0.9 + 11.7);
             float fine = Noise3(p * 6.0 + 2.3);
-            float splash = Noise3(float3(p.x * 5.0, p.y * 1.2, p.z * 5.0) + 5.1);     // upright streaks
+            float splash = Noise3(float3(p.x * 5.0, p.y * 1.2, p.z * 5.0) + 5.1);
             float reach = lerp(0.10, 1.00, _Dirt) + (broad - 0.5) * 0.18 + (splash - 0.5) * 0.12;
             float thick = smoothstep(0.0, 0.22, reach - h) * smoothstep(0.25, 0.55, broad * 0.6 + fine * 0.4 + _Dirt * 0.35);
-            float up = normalize(mul((float3x3)_DirtFrame, n)).y;                   // faces up on the body, not the world
+            float up = normalize(mul((float3x3)_DirtFrame, n)).y; // body-space up, not world
             float film = _Dirt * (0.18 + 0.22 * saturate(up)) * (0.55 + 0.45 * broad);
             float m = saturate(max(thick, film));
             half3 mud = _DirtColor.rgb * (0.75 + 0.5 * fine);

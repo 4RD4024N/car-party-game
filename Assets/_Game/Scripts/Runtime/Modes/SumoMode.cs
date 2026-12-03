@@ -9,17 +9,9 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Push everyone off the arena; the last car standing scores. Each round is played on one of the
-    /// <see cref="SumoArenaSet"/>'s arenas (shapes, holes, levels, obstacles); falling below its floor eliminates.
-    /// With the host's team sumo (<see cref="MatchRules.SumoTeams"/>) it is Kırmızı against Mavi, in the sizes the
-    /// host set: the last team with a car standing scores, every one of its players.
-    /// <para>
-    /// A car that falls is a knock-off for whoever shoved it last (a crash in the last few seconds, or leaning on it
-    /// toward the drop), shown in everyone's HUD. When the clock runs out with several still standing, knock-offs
-    /// decide: the survivors with the most (in teams: the team with more cars standing, then more knock-offs). From the
-    /// start the floor itself moves now and then (a patch heaving up, a bar sweeping round); the last
-    /// <see cref="SuddenDeath"/> seconds are sudden death: those, the wind and the boulders come one after the other.
-    /// </para>
+    /// Push everyone off the arena; the last car standing scores. Each round uses one of the <see cref="SumoArenaSet"/> arenas; falling below its floor eliminates.
+    /// Team sumo (<see cref="MatchRules.SumoTeams"/>): Kırmızı against Mavi, the last team with a car standing scores.
+    /// <para>A fall is a knock-off for whoever shoved it last. At the clock's end the most knock-offs decide (teams: more cars standing, then knock-offs). The floor moves now and then (a patch heaving, a bar sweeping); the last <see cref="SuddenDeath"/> seconds add wind and boulders.</para>
     /// </summary>
     public class SumoMode : GameMode
     {
@@ -34,20 +26,15 @@ namespace CarParty.Modes
 
         SumoArenaSet.Arena arena;
 
-        // ================= The maps =================
-
-        // The map scenes whose names the tables have ("map." + scene; an unknown scene - an old island: no name). The
-        // editor's upkeep lists them (PrototypeBuilder.SumoMaps).
+        // map scenes whose names the tables have ("map." + scene; unknown scene: no name); the editor's upkeep lists them (PrototypeBuilder.SumoMaps)
         static readonly HashSet<string> MapScenes = new()
         {
             "Map_Sumo_01_dohyo", "Map_Sumo_Pinball", "Map_Sumo_Roof", "Map_Sumo_Station", "Map_Sumo_05_tiers", "Map_Sumo_06_market",
         };
 
-        /// <summary>This round's map's name in this machine's language (empty for an unknown one).</summary>
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
-        // A word, after the mode's own rule, on a map's twist a player would not guess before it takes the floor away
-        // (a key: "mode.sumo.tip." + scene).
+        // a word on a map's twist a player wouldn't guess before the floor goes ("mode.sumo.tip." + scene)
         static readonly HashSet<string> MapTips = new() { "Map_Sumo_01_dohyo", "Map_Sumo_Pinball", "Map_Sumo_Station" };
 
         string MapTip => MapTips.Contains(MapScene ?? string.Empty) ? " " + Loc.T("mode.sumo.tip." + MapScene) : string.Empty;
@@ -68,7 +55,7 @@ namespace CarParty.Modes
 
         readonly List<NetworkPlayer> alive = new();
         int startingPlayers;
-        // Host, in team sumo: this round's Kırmızı and everyone in it (null: everyone for themselves).
+        // host, team sumo: this round's Kırmızı and everyone in it (null: free for all)
         HashSet<NetworkPlayer> red;
         List<NetworkPlayer> everyone = new();
 
@@ -80,11 +67,11 @@ namespace CarParty.Modes
 
         /// <summary>Seconds at the end of the round that are sudden death (the hazards one after the other).</summary>
         public const float SuddenDeath = 20f;
-        // A fall counts for the last car that shoved it this recently; leaning on it this close counts as a shove.
+        // a fall counts for the last car that shoved it this recently; leaning this close counts as a shove
         const float CreditWindow = 5f;
         const float LeanReach = 4.5f;
 
-        // Host: knock-offs this round, and who last shoved each car (and when).
+        // host: knock-offs this round and who last shoved each car (and when)
         readonly Dictionary<NetworkPlayer, int> knockOffs = new();
         readonly Dictionary<NetworkPlayer, (NetworkPlayer by, float at)> lastShove = new();
         bool playing;
@@ -105,7 +92,6 @@ namespace CarParty.Modes
             ? "mode.sumo.rules.teams" : "mode.sumo.rules") + MapTip;
         public IReadOnlyList<NetworkPlayer> Alive => alive;
 
-        /// <summary>This round's arena (null without an arena set).</summary>
         public SumoArenaSet.Arena Arena => arena;
 
         float EliminationHeight => arena != null ? arena.FloorY - eliminationDepth : eliminationHeight;
@@ -115,7 +101,7 @@ namespace CarParty.Modes
             if (arenas) arena = arenas.Pick(needHill: false);
             var gm = GameManager.Instance;
             var players = NetworkPlayer.All;
-            // A tie-break final is everyone for themselves, whatever the room's sumo.
+            // a tie-break final is free for all, whatever the room's sumo
             red = gm && gm.Rules.SumoTeams && !gm.IsFinalRound && players.Count >= 2 ? Teams.FirstTeam(players, gm.Rules.SumoRedCount(players.Count)) : null;
         }
 
@@ -169,12 +155,9 @@ namespace CarParty.Modes
             lastShove.Remove(player);
         }
 
-        // ================= Knock-offs (host) =================
-
         void OnDisable() => NetworkPlayer.CarsCollided -= OnCarsCollided;
 
-        // A crash between two cars on opposite sides: the one hit was last shoved by the other (each car's own machine
-        // reports its own side of it, so both cars get the other noted).
+        // crash between two cars on opposite sides: the one hit was last shoved by the other (each machine reports its own side, so both get noted)
         void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
         {
             var gm = GameManager.Instance;
@@ -183,7 +166,7 @@ namespace CarParty.Modes
             lastShove[victim] = (by, Time.time);
         }
 
-        // A slow shove sends no crash: an opponent close against a car and driving into it counts as shoving it too.
+        // a slow shove sends no crash: an opponent close against a car and driving into it counts as shoving
         void NoteLeaning()
         {
             if (!playing) return;
@@ -200,7 +183,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The car just fell: a knock-off for whoever shoved it last, if that was recent; else it fell on its own.
+        // car just fell: knock-off for whoever shoved it last if recent, else it fell on its own
         void CreditFall(NetworkPlayer fallen)
         {
             if (!lastShove.TryGetValue(fallen, out var shove) || !shove.by || Time.time - shove.at > CreditWindow) return;
@@ -210,13 +193,8 @@ namespace CarParty.Modes
             shove.by.SetModeValue(count);
         }
 
-        // ================= The arena's hazards (host) =================
-
-        // Every 10-16 s something happens on the platform, two seconds' warning first. Before sudden death it is the
-        // floor itself, in small doses: a round patch of it heaving up somewhere (cars on it lifted and slid off), or a
-        // bar coming up at the middle and sweeping round. In sudden death those take their turn with a gust sweeping
-        // across that pushes every car the same way (into the drop, unless you fight it) and - where the floor runs
-        // flat across - a boulder dropping in at one edge and rolling over to the other. Never the same twice running.
+        // every 10-16 s something happens, two seconds' warning first; before sudden death only the floor (a patch heaving up, or a bar rising and sweeping round)
+        // sudden death adds a gust pushing every car one way and, where the floor runs flat across, a boulder rolling edge to edge; never the same twice
         readonly HazardClock hazards = new(new Vector2(10f, 16f));
         const float GustPush = 6.5f;      // m/s² at full blow
         const float BoulderSize = 3.4f;   // m across
@@ -232,7 +210,7 @@ namespace CarParty.Modes
         const float BarTurns = 1f;        // full turns before it sinks (ArenaHazardView.BarTurnSeconds each)
         byte lastKind;                    // the last one started: not again right after
 
-        // Sudden death: the next one a couple of seconds after the last, a little stronger (this clock, not the round's).
+        // sudden death: the next one a couple of seconds after the last, a bit stronger (this clock, not the round's)
         const float SuddenGustScale = 1.3f;
         static readonly Vector2 SuddenGap = new(1.5f, 3f);
         static readonly byte[] SuddenKinds = { ArenaHazard.Gust, ArenaHazard.Boulder, ArenaHazard.Riser, ArenaHazard.Bar };
@@ -254,7 +232,7 @@ namespace CarParty.Modes
             if (!net || IsRoundOver) return;
             if (!sudden && TimeRemaining <= SuddenDeath)
             {
-                // Into sudden death: the one blowing now plays out, the next comes right after it.
+                // into sudden death: the one blowing now plays out, the next follows
                 sudden = true;
                 var now = net.Hazard;
                 suddenNextAt = (now.Kind != ArenaHazard.None ? System.Math.Max(net.ServerNow, now.StartsAt + now.Duration) : net.ServerNow) + 1.0;
@@ -277,15 +255,14 @@ namespace CarParty.Modes
                 ArenaHazard.Boulder => Boulder(middle, radius, floor),
                 _ => null,
             };
-            // The floor not level where the boulder would roll: the gust instead (it blows anywhere).
+            // floor not level where the boulder would roll: the gust instead
             var started = hazards.Start(hazard ?? Gust(middle, radius, floor));
             lastKind = started.Kind;
             Debug.Log($"[CarParty] Sumo hazard: kind {started.Kind} at {started.A} for {started.Duration:0.0} s{(sudden ? " (sudden death)" : string.Empty)}");
             return started;
         }
 
-        // Before sudden death only the floor moves, riser and bar by turns; in it any of the four but the one just
-        // played.
+        // before sudden death only the floor moves; in it any of the four but the one just played
         byte NextKind()
         {
             if (!sudden)
@@ -302,7 +279,7 @@ namespace CarParty.Modes
             return kind;
         }
 
-        // Across the arena, a little off its middle: from one edge to the other - where the floor runs level all the way.
+        // across the arena a bit off its middle, edge to edge, where the floor runs level all the way
         ArenaHazard? Boulder(Vector3 middle, float radius, float floor)
         {
             Vector3 dir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
@@ -327,8 +304,7 @@ namespace CarParty.Modes
             };
         }
 
-        // A patch of the floor somewhere between the middle and the edge, level under the whole of it (no hole, step or
-        // gap); none found in a few tries: none (B.y is how high it comes up).
+        // patch of floor between the middle and edge, level under all of it (no hole, step or gap); none in a few tries: none (B.y is its rise)
         ArenaHazard? Riser(Vector3 middle, float radius, float floor)
         {
             for (int i = 0; i < RiserTries; i++)
@@ -348,7 +324,7 @@ namespace CarParty.Modes
             return null;
         }
 
-        // At the island's middle, heading any way, most of the platform's width long (B.y is how tall it stands).
+        // at the island's middle, any heading, most of the platform's width long (B.y is its height)
         ArenaHazard Bar(Vector3 middle, float radius, float floor) => new()
         {
             Kind = ArenaHazard.Bar, Warn = BarWarn, Duration = BarTurns * ArenaHazardView.BarTurnSeconds + ArenaHazardView.BarSink,
@@ -356,7 +332,6 @@ namespace CarParty.Modes
             Yaw = Random.Range(0f, 360f),
         };
 
-        // How far the arena reaches from its middle: its furthest start and a little more.
         float ArenaRadius(Vector3 middle)
         {
             var spots = arena != null ? arena.spawns : spawnPoints;
@@ -366,7 +341,7 @@ namespace CarParty.Modes
             return Mathf.Max(12f, far + 4f);
         }
 
-        // The floor runs level along the line (no hole, gap or step a ball would float over or roll through).
+        // floor runs level along the line (no hole, gap or step a ball would float over or roll through)
         internal static bool FlatAcross(Vector3 from, Vector3 to, float floor)
         {
             int steps = Mathf.Max(4, Mathf.CeilToInt(Vector3.Distance(from, to) / 2f));
@@ -388,14 +363,12 @@ namespace CarParty.Modes
             alive.RemoveAll(p => !p);
             if (!TeamPlay)
             {
-                // The last one standing; at the whistle, of those still standing, the ones with the most knock-offs
-                // (none for anyone: all of them, as before).
+                // last one standing; at the whistle the ones with most knock-offs among those standing (none for anyone: all of them)
                 if (alive.Count <= 1) return new List<NetworkPlayer>(alive);
                 int most = alive.Max(KnockOffs);
                 return alive.Where(p => KnockOffs(p) == most).ToList();
             }
-            // The team with more cars standing - the only one left, or the stronger at the whistle - wins, every
-            // player of it; as many each goes to the team with more knock-offs; that too level is a draw.
+            // team with more cars standing wins, every player of it; equal goes to more knock-offs; level again is a draw
             int redLeft = RedAlive, blueLeft = BlueAlive;
             bool? redWins = redLeft > blueLeft ? true : blueLeft > redLeft ? false : null;
             if (redWins == null && redLeft > 0)
@@ -414,24 +387,13 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // Bots ram the car easiest to knock off (near, and out by its edge), but never drive at an edge: when there's
-        // no floor ahead (an edge, the donut's hole, a gap between islands) they head back to the nearest start spot,
-        // which is always on solid ground. Out by the edge themselves with a car charging at them, they step aside
-        // inward rather than wait to be shoved off. The floor's own hazards (the riser, the bar) they keep off too; the
-        // driver dodges the rest (BotDriver). On the station they also leave a gangway whose lights turn red, and take a
-        // red-lit one for no floor (SumoStationRig). On the turntable they get out from between the tonearm and the
-        // edge while the needle is down, take that stretch and the ledges round the platter for no floor, and drive
-        // round the arm's head when it lies across their way (SumoPikapRig). On the pinball table they leave a
-        // flipper's sweep when its lights turn red, and take that sweep, where a flipper lies and the outlane for no
-        // floor (SumoPinballRig).
+        // bots ram the car easiest to knock off but never drive at an edge: with no floor ahead they head back to the nearest start spot; out by the edge with a car charging they step aside inward
+        // they avoid the floor's hazards; the driver dodges the rest (BotDriver). Map-specific no-floor rules: station gangways with red lights (SumoStationRig), turntable arm sweep and ledges (SumoPikapRig), pinball flipper sweep and outlane (SumoPinballRig)
 
-        // Sumo's floors have holes with floor past them (the station's pits, the market's canals, a ring's middle) and
-        // ledges with a drop on three sides (the turntable's deck round its platter): a bot looks at the ground all the
-        // way ahead, and backs out of a dead end.
+        // holes with floor past them (station pits, market canals, a ring's middle) and ledges with a drop on three sides (turntable deck): a bot looks at the ground all the way ahead and backs out of a dead end
         public override bool BotsMindGaps => true;
 
-        // The maps too narrow for a ram at full boost, and the bots' top speed there (m/s; no boost): the roof's arms
-        // with next to no rim, the station's decks between a pit and the drop with its square turns onto the gangways.
+        // maps too narrow for a ram at full boost, and the bots' top speed there (m/s, no boost): roof arms with little rim, station decks between a pit and the drop
         static readonly Dictionary<string, float> NarrowMapRam = new()
         {
             { "Map_Sumo_Roof", 15f },
@@ -441,35 +403,32 @@ namespace CarParty.Modes
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var goal = Plan(bot);
-            // Rams at full boost took both cars off inside seconds there.
+            // rams at full boost took both cars off within seconds there
             if (NarrowMapRam.TryGetValue(MapScene ?? string.Empty, out float ram))
             {
                 goal.Speed = Mathf.Min(goal.Speed, ram);
                 goal.Boost = false;
             }
             KeepOffFloorHazard(bot, ref goal);
-            // The station's gangways: off one whose lights have turned red, before its leaves drop.
+            // station gangways: off one whose lights turned red, before its leaves drop
             var station = SumoStationRig.Instance;
             if (station && station.LeavingSoon(bot.transform.position, out Vector3 deck)) goal = BotGoal.DriveTo(deck, 22f, boost: true);
-            // The turntable's tonearm: out from between it and the edge while the needle is down, before it sweeps
-            // back; round its head while it lies across the way to wherever the bot is going.
+            // turntable tonearm: out from between it and the edge while the needle is down, before it sweeps back; round its head while it lies across the way
             var pikap = SumoPikapRig.Instance;
             if (pikap)
             {
                 Vector3 at = bot.transform.position;
-                // (No ram's speed and no boost: where it gets clear of the arm the deck's edge is not far.)
+                // no ram speed or boost: near the arm the deck's edge is close
                 if (pikap.SweptSoon(at, out Vector3 clear)) goal = BotGoal.DriveTo(clear, 11f);
                 else if (goal.Active && pikap.Detour(at, goal.Target, out Vector3 round)) goal.Target = round;
             }
-            // The pinball table's flippers: out of the sweep of one whose lights have turned red, up the table, before
-            // it bats what is on it or - coming down - sweeps what is under it into the drain.
+            // pinball flippers: out of the sweep of one whose lights turned red, up the table, before it bats or sweeps cars into the drain
             var pinball = SumoPinballRig.Instance;
             if (pinball && pinball.LeaveSoon(bot.transform.position, out Vector3 upTable)) goal = BotGoal.DriveTo(upTable, 18f, boost: true);
             return goal;
         }
 
-        // Clear of the riser before it lifts the car, and out of the bar's reach as it comes round (within a part turn
-        // of either arm): outward where there is floor, else inward (riser) or on round ahead of it (bar).
+        // clear of the riser before it lifts the car and the bar's reach as it comes round: outward where there is floor, else inward (riser) or on ahead of the bar
         const float HazardMargin = 2.5f;  // m kept clear of the riser's edge and the bar's tips
         const float BarDodgeLead = 75f;   // degrees of turn left before the bar reaches the car: time to get clear
         void KeepOffFloorHazard(NetworkPlayer bot, ref BotGoal goal)
@@ -487,8 +446,7 @@ namespace CarParty.Modes
             Vector3 away = off.sqrMagnitude > 0.25f ? off.normalized : Flat(bot.transform.forward).normalized;
             if (hazard.Kind == ArenaHazard.Bar)
             {
-                // The turn the bar has left before an arm reaches the car (it turns the way yaw grows: clockwise from
-                // above; its two arms are alike, so a half turn at most).
+                // turn left before an arm reaches the car (bar turns the way yaw grows; arms alike, so half a turn at most)
                 Vector3 arm = Quaternion.Euler(0f, ArenaHazardView.BarYaw(hazard, t), 0f) * Vector3.forward;
                 float lead = Mathf.Repeat(Vector3.SignedAngle(arm, away, Vector3.up), 180f);
                 if (lead > BarDodgeLead) return;
@@ -498,7 +456,7 @@ namespace CarParty.Modes
                     goal = BotGoal.DriveTo(outward, 16f, boost: lead < 30f);
                     return;
                 }
-                // No floor out there: on round the way it turns, keeping ahead of it.
+                // no floor out there: on round the way it turns, ahead of it
                 Vector3 ahead = Vector3.Cross(Vector3.up, away);
                 goal = BotGoal.DriveTo(hazard.A + (away * 0.7f + ahead).normalized * Mathf.Max(off.magnitude, 4f), 16f, boost: true);
                 return;
@@ -515,22 +473,19 @@ namespace CarParty.Modes
             Vector3 middle = ArenaMiddle;
             float reach = ArenaRadius(middle);
             var target = EasiestTarget(bot, position, middle, reach);
-            // No floor ahead: back to solid ground - unless the car to push is right there in front, by the edge
-            // (going for it is the point; the driver still brakes once it is gone over).
+            // no floor ahead: back to solid ground, unless the car to push is right there by the edge (the driver still brakes after it goes over)
             Vector3 toTarget = target ? Flat(target.transform.position - position) : Vector3.zero;
             bool pushing = target && toTarget.magnitude < 9f && Vector3.Dot(forward, toTarget.normalized) > 0.8f;
             if (!pushing && !FloorAt(position + forward * 6f)) return BotGoal.DriveTo(SafeSpot(position), 10f);
             if (Dodge(bot, position, middle, reach, out Vector3 dodge)) return BotGoal.DriveTo(dodge, 18f, boost: true);
             if (!target) return BotGoal.DriveTo(SafeSpot(position), 0f);
-            // Where it will be, and the way out from the middle through it: hit it from the middle's side so the shove
-            // drives it toward the drop, not along the edge or back into the middle.
+            // where it will be, and the way out from the middle through it: hit from the middle's side so the shove drives it toward the drop
             Vector3 meet = Intercept(bot, target, 1.2f);
             Vector3 outward = Flat(meet - ArenaMiddle);
             Vector3 toMeet = Flat(meet - position);
             float distance = toMeet.magnitude;
             outward = outward.sqrMagnitude > 1f ? outward.normalized : toMeet.normalized;
-            // On the wrong side of it (between it and the drop, or level with it): round to its inside first - but
-            // the reckless ones ram straight in.
+            // on the wrong side (between it and the drop, or level): go round to its inside first; the reckless ram straight in
             if (distance > 6f && Aggression(bot) < 0.75f && Vector3.Dot(-toMeet.normalized, -outward) < 0.2f)
             {
                 Vector3 inside = meet - outward * 9f;
@@ -540,11 +495,9 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(meet + outward * 2f, 28f, boost: distance < 30f || Aggression(bot) > 0.6f);
         }
 
-        // How far out from the middle a point is, 0 the middle .. 1 the arena's reach.
         static float OutBy(Vector3 point, Vector3 middle, float reach) => Mathf.Clamp01(Flat(point - middle).magnitude / reach);
 
-        // The opponent to go for: the nearest, but one out by the drop is worth a detour of up to ~14 m (the reckless
-        // ones care less for the detour); one in the middle is not.
+        // opponent to go for: the nearest, but one out by the drop is worth a detour up to ~14 m (reckless bots mind less); one in the middle is not
         NetworkPlayer EasiestTarget(NetworkPlayer bot, Vector3 position, Vector3 middle, float reach)
         {
             NetworkPlayer best = null;
@@ -553,7 +506,7 @@ namespace CarParty.Modes
             foreach (var p in alive)
             {
                 if (!p || !p.IsInWorld || !Opponents(bot, p)) continue;
-                // Gone over already (no floor under it, or dropping below it): nothing left to push.
+                // gone over already (no floor under it, or dropping below): nothing to push
                 if (!BotDriver.FixedGroundUnder(p.transform.position) || p.transform.position.y < position.y - 1.2f) continue;
                 float edge = OutBy(p.transform.position, middle, reach);
                 float score = Flat(p.transform.position - position).magnitude - edge * edge * detour;
@@ -566,8 +519,7 @@ namespace CarParty.Modes
             return best;
         }
 
-        // Out by the edge with an opponent charging straight at it: a point to the side of its path and inward, on
-        // solid ground (the bold ones stand their ground more often).
+        // out by the edge with an opponent charging straight in: a point to the side of its path and inward, on solid ground (bold ones stand more often)
         bool Dodge(NetworkPlayer bot, Vector3 position, Vector3 middle, float reach, out Vector3 dodge)
         {
             dodge = position;
@@ -580,7 +532,7 @@ namespace CarParty.Modes
                 if (distance > 14f || distance < 1f) continue;
                 Vector3 velocity = Flat(p.Car.Velocity);
                 float closing = Vector3.Dot(velocity, toBot / distance);
-                if (closing < 6f || closing < velocity.magnitude * 0.85f) continue; // not coming straight at it
+                if (closing < 6f || closing < velocity.magnitude * 0.85f) continue;
                 Vector3 side = Vector3.Cross(Vector3.up, velocity.normalized);
                 Vector3 inward = Flat(middle - position).normalized;
                 if (Vector3.Dot(side, inward) < 0f) side = -side;
@@ -595,14 +547,13 @@ namespace CarParty.Modes
         // Solid, fixed ground under a point (props and cars don't count).
         bool FloorAt(Vector3 point)
         {
-            // A gangway of the station with its lights red is no floor to count on, level as it may still be.
+            // station gangway with red lights is no floor, however level
             var station = SumoStationRig.Instance;
             if (station && station.Unsafe(point)) return false;
-            // Nor are the turntable's ledges round its platter, or its deck between the tonearm and the edge the arm
-            // is about to sweep back to.
+            // nor the turntable's ledges round its platter, or its deck between the tonearm and the edge the arm is about to sweep
             var pikap = SumoPikapRig.Instance;
             if (pikap && pikap.Unsafe(point)) return false;
-            // Nor the pinball table's outlane, where its flippers lie, or a flipper's sweep while its lights are red.
+            // nor the pinball outlane, where flippers lie, or a flipper's sweep while its lights are red
             var pinball = SumoPinballRig.Instance;
             if (pinball && pinball.Unsafe(point)) return false;
             float floor = arena != null ? arena.FloorY : EliminationHeight + 3f;
@@ -636,11 +587,7 @@ namespace CarParty.Modes
             return v;
         }
 
-        // ================= HUD (every machine, from replicated state) =================
-
-        // ================= The HUD as data (every machine, replicated state only; task M-03) =================
-        // Standing is being in the world; a car's knock-offs are its ModeValue; the teams are the badges. When each car
-        // fell is noted here as this machine sees it (the order of the fallen on the tower).
+        // HUD data: standing is being in the world, knock-offs are ModeValue, teams are badges; when each car fell is noted here as this machine sees it
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudFell = new();
@@ -668,7 +615,7 @@ namespace CarParty.Modes
             hud.ObserveFalls(hudFell);
             if (!quiet)
             {
-                // A fall with a knock-off counted in the same look: who shoved whom, in the feed.
+                // a fall with a knock-off counted in the same look: who shoved whom, in the feed
                 NetworkPlayer by = null;
                 foreach (var p in NetworkPlayer.All)
                     if (p && hud.Changed(p, p.ModeValue, out int was) && p.ModeValue > was) by = p;
@@ -677,8 +624,7 @@ namespace CarParty.Modes
                 {
                     if (fallen == local) HudEvents.Raise(HudEvent.Center(new HudText("hud.elim.you")));
                     else HudEvents.Raise(by ? HudEvent.Feed(HudIcon.Explosion, by, fallen) : HudEvent.Feed(HudIcon.Skull, fallen));
-                    // The sound of it: air rushing past the one going over (all around you when it is you), and a hit
-                    // with a little sting for whoever shoved them off.
+                    // sound: air rushing past the one going over, and a hit sting for whoever shoved them off
                     if (fallen == local) Audio.SoundBank.Play2D(Audio.SoundBank.FallWhoosh, 0.8f);
                     else if (fallen) Audio.SoundBank.PlayAt(Audio.SoundBank.FallWhoosh, fallen.transform.position, 1f);
                     if (by && by == local && fallen != local) Audio.SoundBank.Play2D(Audio.SoundBank.KnockOff, 0.8f);
@@ -696,7 +642,7 @@ namespace CarParty.Modes
             hudSudden = sudden;
         }
 
-        // The tower: standing first, the fallen under them by when they fell; each one's knock-offs.
+        // tower: standing first, the fallen under them by when they fell; each one's knock-offs
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);

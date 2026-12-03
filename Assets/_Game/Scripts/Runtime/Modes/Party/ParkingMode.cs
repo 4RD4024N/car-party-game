@@ -9,17 +9,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The parking master: a big car park, rows of bays, parked cars and pillars. Every turn a few free bays light up -
-    /// about one for every two players - and everyone races to park in one: in the bay, straight, stopped for a moment.
-    /// The first car to do it takes the bay and its points; a neat job (straight and centred) earns one more, parking in
-    /// backwards one more again. A bay taken is lost to the rest, so the others shove, steal or race for the next one.
-    /// After a short break new bays light up; the most points at the end of the round wins.
-    /// <para>
-    /// The host replicates parked-car appearances and the targets (cells: 0 inactive, 1 available,
-    /// 2 + the slot of the player that took it). Each machine builds the same stationary obstacles locally.
-    /// </para>
-    /// </summary>
+    /// <summary>The parking master: lit bays each turn, first car to park straight and still takes one. Host replicates parked cars and targets (cells: 0 inactive, 1 available, 2 + taker's slot)</summary>
     public class ParkingMode : GameMode
     {
         [Header("Car park")]
@@ -52,32 +42,28 @@ namespace CarParty.Modes
         struct Bay
         {
             public Vector3 middle, into, right;
-            public bool blocked; // a parked car stands in it for good
+            public bool blocked;
         }
 
         readonly List<Bay> bays = new();
         readonly List<Pose> starts = new();
         Transform root;
-        ParkExpoRig expo; // the motor show's turning bays (null on other maps)
+        ParkExpoRig expo;
         readonly List<Material> paint = new();
 
-        // Host
         readonly PartyMotion motion = new();
         readonly Dictionary<NetworkPlayer, (int bay, float since)> holding = new();
         readonly HashSet<NetworkPlayer> parkedThisTurn = new();
-        // Bots that ended up crooked in their bay, backing out onto the aisle to try again (and which bay).
         readonly Dictionary<NetworkPlayer, int> backingOut = new();
         int turn;
         float phaseEnds;
         bool playing;
 
-        // Every machine: the bays' marks as shown.
         readonly Dictionary<int, (GameObject marks, Material material, byte shown)> shownBays = new();
         readonly Dictionary<int, (GameObject car, Material material, byte appearance)> parkedCars = new();
 
-        // ================= The maps =================
 
-        // Each map scene's name on screen (an unknown scene: no name). The editor's upkeep lists them (PrototypeBuilder.ParkMaps).
+        // scene name on screen (unknown: none); PrototypeBuilder.ParkMaps lists them
         static readonly Dictionary<string, string> MapNames = new()
         {
             { "Map_Parking", "AVM Otoparkı" },
@@ -86,7 +72,6 @@ namespace CarParty.Modes
             { "Map_Park_Stop", "Otoyol Dinlenme Tesisi" },
         };
 
-        /// <summary>This round's map's name (empty for an unknown one).</summary>
         public string MapName => MapNames.ContainsKey(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
@@ -98,7 +83,7 @@ namespace CarParty.Modes
             return base.PickMapChoice();
         }
 
-        /// <summary>Host, for bots: round the starts as any mode's, and always over every bay (the big open lots reach far from their starts).</summary>
+        /// <summary>Host, for bots: round start as any mode, and always over every bay (big lots reach far from starts)</summary>
         public override Bounds BotArea
         {
             get
@@ -119,7 +104,7 @@ namespace CarParty.Modes
         public override string Instructions => Loc.T("mode.park.rules") + (expo ? " " + Loc.T("mode.park.tip.expo") : string.Empty);
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
-        // A player's ModeValue is its parking points this round (see Tick).
+        // ModeValue is the round's parking points
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p && p.ModeValue > 0))
@@ -147,7 +132,6 @@ namespace CarParty.Modes
             starts.Clear();
         }
 
-        // ================= The car park (every machine) =================
 
         void BindMall()
         {
@@ -168,7 +152,6 @@ namespace CarParty.Modes
             MoveBays();
         }
 
-        // Bays on a turntable move: their middle and direction, this moment.
         void MoveBays()
         {
             if (!expo) return;
@@ -190,7 +173,6 @@ namespace CarParty.Modes
             var flat = new FlatMarks();
             ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(Half * 2f + 4f, 1f, Half * 2f + 4f), Concrete, art: "ParkFloor");
 
-            // Back-to-back double rows across the park, a row along each side wall.
             foreach (float rowMiddle in new[] { -38f, -4f, 30f })
             {
                 for (float x = -46f; x <= 46.1f; x += BayWidth)
@@ -207,7 +189,7 @@ namespace CarParty.Modes
                 AddBay(flat, new Vector3(Half - BayDepth * 0.5f - 0.6f, 0f, z), Vector3.right);
             }
 
-            // Parked cars in about a third of the bays: they never light up, they are in the way.
+            // parked cars in a third of the bays: never lit, just in the way
             var library = Library;
             for (int i = 0; i < bays.Count; i++)
             {
@@ -219,7 +201,6 @@ namespace CarParty.Modes
                 if (material) paint.Add(material);
             }
 
-            // A barrier all round, booths in the corners, lamps down the aisles.
             for (int side = 0; side < 4; side++)
             {
                 var turn = Quaternion.Euler(0f, side * 90f, 0f);
@@ -234,7 +215,6 @@ namespace CarParty.Modes
 
             flat.Build(root);
 
-            // Starts: down the middle of the two wide aisles, facing along them.
             for (int i = 0; i < 16; i++)
             {
                 float z = i % 2 == 0 ? -21f : 13f;
@@ -248,7 +228,6 @@ namespace CarParty.Modes
             var bay = new Bay { middle = center + local, into = into, right = new Vector3(into.z, 0f, -into.x) };
             bays.Add(bay);
             float yaw = Mathf.Atan2(into.x, into.z) * Mathf.Rad2Deg;
-            // The two side lines and a wheel stop at the back.
             flat.Add(Line, bay.middle + Vector3.up * 0.02f + bay.right * BayWidth * 0.5f, 0.12f, BayDepth, yaw);
             flat.Add(Line, bay.middle + Vector3.up * 0.02f - bay.right * BayWidth * 0.5f, 0.12f, BayDepth, yaw);
             var stop = ArenaKit.Box(root, "WheelStop", bay.middle + into * (BayDepth * 0.5f - 0.5f) + Vector3.up * 0.075f, new Vector3(1.8f, 0.15f, 0.25f),
@@ -280,7 +259,6 @@ namespace CarParty.Modes
             parkedCars.Clear();
         }
 
-        // Reconstruct the host's static obstacles from the replicated bay/appearance list.
         void SyncParkedCars(PartyModeNet net, bool mine)
         {
             if (!hall || !mine || net.ParkedCarCount != bays.Count)
@@ -312,7 +290,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Every machine: the lit bays glow green, a taken one in its car's colour, with a beam over a lit one.
         void Update()
         {
             var net = PartyModeNet.Instance;
@@ -322,7 +299,7 @@ namespace CarParty.Modes
             {
                 foreach (var shown in shownBays.Values) if (shown.material) Destroy(shown.material);
                 shownBays.Clear();
-                ClearParkedCars(); // the map went with its cars: the next one has other bays
+                ClearParkedCars();
                 return;
             }
             MoveBays();
@@ -333,7 +310,7 @@ namespace CarParty.Modes
             for (int i = 0; i < bays.Count; i++)
             {
                 byte cell = mine ? net.Cell(i) : (byte)0;
-                // A client can receive target and obstacle updates separately; never show a car's bay as available.
+                // client gets targets and obstacles separately; never show a parked car's bay as available
                 if (hall && mine && net.ParkedCar(i) != 0) cell = 0;
                 if (hall) hall.ShowState(i, cell);
                 shownBays.TryGetValue(i, out var shown);
@@ -377,7 +354,7 @@ namespace CarParty.Modes
                 go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             Vector3 m = bay.middle + Vector3.up * 0.04f;
-            // The side bars run past the corners, the end bar between them: no two bars share a top.
+            // side bars run past the corners, end bar between: no two bars share a top
             Bar(m + bay.right * BayWidth * 0.5f, new Vector3(0.25f, 0.05f, BayDepth + 0.25f));
             Bar(m - bay.right * BayWidth * 0.5f, new Vector3(0.25f, 0.05f, BayDepth + 0.25f));
             Bar(m + bay.into * BayDepth * 0.5f, new Vector3(BayWidth - 0.25f, 0.05f, 0.25f));
@@ -407,7 +384,6 @@ namespace CarParty.Modes
             return p ? p.Color : Color.white;
         }
 
-        // ================= Round (host) =================
 
         public override Pose GetSpawnPose(int slot)
         {
@@ -454,9 +430,8 @@ namespace CarParty.Modes
             botClaims.Clear();
             backingOut.Clear();
             for (int i = 0; i < bays.Count; i++) net.SetCell(i, 0);
-            // About one bay for every two cars, spread over the park.
             int count = Mathf.Max(1, (Players.Count(p => p) + 1) / 2);
-            // Not one a car already stands in (one left there last turn would take it for nothing).
+            // not a bay a car already stands in (a leftover would take it for free)
             var free = Enumerable.Range(0, bays.Count).Where(i => !bays[i].blocked && net.ParkedCar(i) == 0 && !Occupied(bays[i]))
                 .OrderBy(_ => Random.value).ToList();
             var picked = new List<int>();
@@ -474,10 +449,10 @@ namespace CarParty.Modes
         void PopulateParkedCars(PartyModeNet net)
         {
             if (!hall || net.ParkedCarCount != bays.Count || !Library) return;
-            // The layout is chosen once before the countdown; leave player spawn areas clear.
+            // layout chosen before the countdown; keep player spawn areas clear
             for (int i = 0; i < bays.Count; i++)
             {
-                // Nor on a turntable: it stays free to park on.
+                // not on a turntable, it stays free to park on
                 if (NearPlayer(bays[i], 7f) || (expo && expo.IsTurntable(i))) continue;
                 net.SetParkedCar(i, Random.value < .28f ? (byte)Random.Range(1, 256) : (byte)0);
             }
@@ -487,7 +462,7 @@ namespace CarParty.Modes
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
-            // Out of the car park (through a seam, over a parapet) and falling: back to its start.
+            // out of the car park and falling: back to start
             if (Players != null)
                 foreach (var p in Players)
                     if (p && p.IsInWorld && Fell(p, center.y - 10f)) PlaceAtSpawn(p);
@@ -523,7 +498,6 @@ namespace CarParty.Modes
                 }
                 if (!holding.TryGetValue(p, out var hold) || hold.bay != bay) holding[p] = hold = (bay, now);
                 if (now - hold.since < holdTime) continue;
-                // Taken.
                 net.SetCell(bay, (byte)Mathf.Min(255, TakenBase + p.Slot));
                 parkedThisTurn.Add(p);
                 holding.Remove(p);
@@ -546,10 +520,7 @@ namespace CarParty.Modes
 
         enum Fitting { Outside, Crooked, Parked }
 
-        /// <summary>
-        /// How a car stands in a bay: outside it; in it but not inside its lines or not straight; or parked (inside its
-        /// lines, straight either way round) - <paramref name="neat"/> when centred and dead straight too.
-        /// </summary>
+        /// <summary>How a car stands in a bay: outside; in but crooked or off the lines; or parked (neat: centred and dead straight)</summary>
         static Fitting Fit(Transform car, Bay bay, out bool neat, out bool backwards)
         {
             neat = backwards = false;
@@ -566,7 +537,6 @@ namespace CarParty.Modes
             return Fitting.Parked;
         }
 
-        // Host: a car stands in the bay now.
         bool Occupied(Bay bay)
         {
             foreach (var p in Players)
@@ -608,14 +578,11 @@ namespace CarParty.Modes
             return best > 0 ? scored.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
 
-        // The places behind the winner: the parking points.
         public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
 
-        // The bay each bot is going for, so two don't race for the same one.
         readonly Dictionary<NetworkPlayer, int> botClaims = new();
 
-        // Bots: to the nearest lit bay, in from the aisle in front of it, and stop in it. Parked, the bold ones block the
-        // mouth of the bay a rival is going for; one sitting crooked in theirs gets shoved out.
+        // bots: nearest lit bay, in from the aisle, stop in it; bold ones block a rival's bay mouth or shove a crooked one out
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var net = PartyModeNet.Instance;
@@ -626,7 +593,6 @@ namespace CarParty.Modes
                 botClaims.Remove(bot);
                 return Aggression(bot) > 0.6f ? BlockARival(bot, net, position) : BotGoal.None;
             }
-            // The lit bay it can get to first: near, and not one another car is a lot closer to.
             int best = -1;
             float bestCost = float.MaxValue;
             for (int i = 0; i < bays.Count; i++)
@@ -636,7 +602,6 @@ namespace CarParty.Modes
                 float rival = Players.Where(p => p && p != bot && p.IsInWorld && !parkedThisTurn.Contains(p))
                     .Select(p => Vector3.Distance(p.transform.position, bays[i].middle)).DefaultIfEmpty(float.MaxValue).Min();
                 float cost = d + (rival < d - 6f ? 40f : 0f);
-                // Another bot already on its way there and nearer: someone else's.
                 foreach (var claim in botClaims)
                     if (claim.Key && claim.Key != bot && claim.Value == i && !parkedThisTurn.Contains(claim.Key)
                         && Vector3.Distance(claim.Key.transform.position, bays[i].middle) < d)
@@ -653,7 +618,6 @@ namespace CarParty.Modes
             if (best < 0) return BotGoal.None;
             botClaims[bot] = best;
             var bay = bays[best];
-            // A rival sitting crooked in it, close by: the bold ones shove it out (slowly, nose first).
             if (Aggression(bot) > 0.6f)
             {
                 var squatter = Players.FirstOrDefault(p => p && p != bot && p.IsInWorld && !parkedThisTurn.Contains(p)
@@ -662,17 +626,16 @@ namespace CarParty.Modes
             }
             Vector3 rel = position - bay.middle;
             rel.y = 0f;
-            float outward = Vector3.Dot(rel, -bay.into); // out of the bay's middle, toward the aisle in front of it
+            float outward = Vector3.Dot(rel, -bay.into);
             float lateral = Vector3.Dot(rel, bay.right);
             Vector3 forward = bot.transform.forward;
             forward.y = 0f;
             float heading = Vector3.Angle(forward, bay.into); // 0: nose in
             float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
             Vector3 aisle = bay.middle - bay.into * 8f;
-            // Its middle, stopped on exactly (a precise goal: BotDriver eases in all the way, not a car's length short).
+            // stop exactly on its middle: BotDriver eases in all the way
             Vector3 stop = bay.middle;
 
-            // Crooked in the bay: back out onto the aisle, then line up again.
             if (backingOut.TryGetValue(bot, out int backing) && backing != best) backingOut.Remove(bot);
             if (backingOut.ContainsKey(bot))
             {
@@ -682,30 +645,25 @@ namespace CarParty.Modes
             var fit = Fit(bot.transform, bay, out _, out _);
             if (fit == Fitting.Crooked && speed < 1f)
             {
-                // Stopped short of the middle but straight: a creep further in does it. Askew: out and in again.
                 if ((heading < 15f || heading > 165f) && Mathf.Abs(lateral) <= 0.75f) return BotGoal.DriveTo(stop, 0f).Precisely();
                 backingOut[bot] = best;
                 return BotGoal.DriveTo(aisle, 4f);
             }
-            // In the bay's mouth, about straight: on in, to stop at its middle.
             if (fit != Fitting.Outside && heading < 30f) return BotGoal.DriveTo(stop, 0f).Precisely();
-            // In front of it, near its line: onto the line a few metres on and along it into the bay, slowing - it
-            // comes in straight rather than swinging in from the side.
+            // in front, near its line: onto the line a few metres on, then straight in rather than swinging from the side
             if (outward > 2.5f && Mathf.Abs(lateral) < 2.4f && heading < 110f)
             {
                 float aimOut = Mathf.Max(-1.5f, outward - 5f);
                 return BotGoal.DriveTo(bay.middle - bay.into * aimOut, Mathf.Clamp(outward * 0.7f, 3f, 7f)).AvoidingCars();
             }
-            // On the way to the bay's aisle: quick while far, slowing as it nears (no crawling across the car park).
             float toAisle = Vector3.Distance(position, aisle);
             return BotGoal.DriveTo(aisle, Mathf.Clamp(toAisle * 0.45f, 7f, 22f), boost: toAisle > 40f).AvoidingCars();
         }
 
-        // Parked already: to the mouth of the lit bay the nearest rival (still looking) is closest to, and wait there.
         BotGoal BlockARival(NetworkPlayer bot, PartyModeNet net, Vector3 position)
         {
             int target = -1;
-            float best = 40f; // further off, it would not get there in time
+            float best = 40f;
             foreach (var rival in Players)
             {
                 if (!rival || rival == bot || !rival.IsInWorld || parkedThisTurn.Contains(rival)) continue;
@@ -724,10 +682,6 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(mouth, Vector3.Distance(position, mouth) < 3f ? 0f : 16f).AvoidingCars();
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-08) =================
-        // Each car's points are its ModeValue; the bays (lit, or taken by a slot) are the party net's cells and the turn
-        // its phase. A bay the local car takes is scored here again from how it stands in it (the same Fit the host
-        // judged by), for the popups: +3 PARK, +1 DÜZ, +1 GERİ GERİ, +1 TABLA.
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
@@ -785,7 +739,6 @@ namespace CarParty.Modes
                 if (quiet || was != Lit || now < TakenBase || !local) continue;
                 if (now == TakenBase + local.Slot)
                 {
-                    // Taken by this car: what it earned, part by part.
                     Fit(local.transform, bays[i], out bool neat, out bool backwards);
                     HudEvents.Raise(HudEvent.Center(new HudText("hud.park.parked")));
                     HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.park", Points), HudTone.Gain));
@@ -832,7 +785,6 @@ namespace CarParty.Modes
             into.Trend = hud.Trend(place);
         }
 
-        // Standing still in a lit bay, inside its lines: the hold running up to the bay being taken (holdTime).
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             var net = PartyModeNet.Instance;
@@ -864,7 +816,6 @@ namespace CarParty.Modes
             into.Add(slot);
         }
 
-        // The lit bays still free, the nearest the one that matters.
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             var net = PartyModeNet.Instance;
@@ -886,7 +837,6 @@ namespace CarParty.Modes
                     into.Add(new HudArrow { Icon = HudIcon.Parking, Position = bays[i].middle, Team = -1, Primary = i == nearest, OnScreen = true });
         }
 
-        // The break's countdown to the next bays; in a lit bay but askew, one word for why it is not taken yet.
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             var net = PartyModeNet.Instance;

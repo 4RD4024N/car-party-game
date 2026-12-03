@@ -29,17 +29,15 @@ cp.materials(CarPaint=((0.80, 0.80, 0.80), 0.60, 0.20),
              Seat=((0.055, 0.055, 0.060), 0.0, 0.70),
              TrimGrey=((0.045, 0.047, 0.050), 0.0, 0.65))
 
-# ------------------------------------------------------------------ the measures the game takes (kept as they were)
-AXF, AXR = -1.36, 1.34          # axles
-TRACK = 0.76                    # half track
-WR = 0.33                       # tyre radius
-RA = 0.375                      # wheel opening radius
-YF, YR, HW = -2.185, 2.200, 0.870       # bumper line at nose and tail, half width
-KIT = 0.026                     # how far the arches, sills and bumpers stand out of the body
-X_MIRROR, Y_SPLIT, Y_PIPE = 1.04, -2.245, 2.25      # the body's bounding box: mirror tips, splitter edge, tailpipes
+AXF, AXR = -1.36, 1.34
+TRACK = 0.76
+WR = 0.33
+RA = 0.375
+YF, YR, HW = -2.185, 2.200, 0.870
+KIT = 0.026
+X_MIRROR, Y_SPLIT, Y_PIPE = 1.04, -2.245, 2.25  # bounding box: mirror tips, splitter edge, tailpipes
 
 
-# ------------------------------------------------------------------ top view: a rounded box, bowed ends, drawn-in corners
 def outline(x, y):
     f = smooth01((-1.25 - y) / 0.85)
     r = smooth01((y - 1.30) / 0.85)
@@ -54,9 +52,7 @@ assert np.all(np.diff(G.P[:, 1]) > -1e-9), "outline folds back"
 U = G.U
 uy = G.u_of_y
 
-# ------------------------------------------------------------------ sections: (z, inward offset), bottom to top.
-# rows: 0 lower edge, 3 the widest line (bumper line), 5 the shoulder crease, 6 the belt (foot of the glass), 7-9 the
-# glass leaning in (beyond the roof, so the roof can cut it)
+# section rows: 0 lower edge, 3 widest line (bumper line), 5 shoulder crease, 6 belt, 7-9 glass leaning in beyond the roof
 NOSE = [(0.155, 0.052), (0.21, 0.040), (0.33, 0.014), (0.46, 0.000), (0.57, 0.007), (0.655, 0.030), (0.74, 0.072), (0.90, 0.19), (1.10, 0.36), (1.50, 0.70)]
 WING_F = [(0.165, 0.062), (0.215, 0.032), (0.33, 0.009), (0.50, 0.000), (0.68, 0.004), (0.785, 0.011), (0.895, 0.045), (1.10, 0.135), (1.30, 0.230), (1.50, 0.335)]
 COWL = [(0.165, 0.062), (0.215, 0.032), (0.33, 0.009), (0.52, 0.000), (0.70, 0.004), (0.795, 0.011), (0.905, 0.046), (1.10, 0.130), (1.30, 0.225), (1.50, 0.330)]
@@ -72,12 +68,11 @@ side = sk.Side(G, [(0.0, NOSE), (0.45, NOSE), (uy(-1.78), WING_F), (uy(AXF), WIN
 z_belt = side.zf[6]
 z_crease = side.zf[5]
 
-# ------------------------------------------------------------------ the lower deck: bonnet, scuttle, boot lid
 ZE = Pchip([-2.25, -2.15, -1.95, -1.36, -0.90, -0.60, 0.40, 1.20, 1.60, 2.00, 2.25],
-           [0.684, 0.708, 0.765, 0.848, 0.892, 0.900, 0.912, 0.936, 0.953, 0.968, 0.972])       # at the edges
+           [0.684, 0.708, 0.765, 0.848, 0.892, 0.900, 0.912, 0.936, 0.953, 0.968, 0.972])
 ZC = Pchip([-2.25, -2.15, -1.95, -1.36, -0.90, -0.60, 0.40, 1.20, 1.60, 2.00, 2.17, 2.25],
-           [0.696, 0.728, 0.790, 0.878, 0.927, 0.936, 0.946, 0.966, 0.984, 0.996, 1.004, 1.000])  # on the centre line
-DOME = Pchip([-2.25, -2.10, -1.80, -1.00, -0.80, -0.60], [0.0, 0.003, 0.011, 0.012, 0.008, 0.0])   # the bonnet's raised middle
+           [0.696, 0.728, 0.790, 0.878, 0.927, 0.936, 0.946, 0.966, 0.984, 0.996, 1.004, 1.000])
+DOME = Pchip([-2.25, -2.10, -1.80, -1.00, -0.80, -0.60], [0.0, 0.003, 0.011, 0.012, 0.008, 0.0])
 WE = 0.84
 
 
@@ -90,7 +85,6 @@ def t_low(x, y):
     return z
 
 
-# ------------------------------------------------------------------ the canopy: windscreen, roof, rear window
 ZP = sk.profile([(-1.40, 0.632), (-0.20, 1.335), (0.32, 1.364), (0.98, 1.338), (1.90, 0.818)], [0.55, 2.5, 0.50])
 
 
@@ -103,7 +97,6 @@ def t_can(x, y):
 
 top = sk.Top(t_low, t_can)
 
-# ------------------------------------------------------------------ stations along the car, the rounded edge
 us, u = [], 0.0
 while u < U - 0.03:
     us.append(u)
@@ -114,7 +107,7 @@ while u < U - 0.03:
 us.append(U)
 SETBACK = Pchip([0.0, 0.55, uy(-1.80), uy(-1.00), uy(-0.80), uy(-0.55), uy(-0.15), uy(0.30), uy(1.00), uy(1.35), uy(1.55), uy(1.90), U - 0.45, U],
                 [0.028, 0.030, 0.045, 0.050, 0.040, 0.026, 0.030, 0.036, 0.036, 0.038, 0.045, 0.050, 0.032, 0.030])
-UR_LID = 0.70                   # where the boot lid's shut line comes over the tail's edge (from the centre line)
+UR_LID = 0.70
 seam = sk.Seam(side, top, us, SETBACK, k=4, cuts=[(U - UR_LID, 0.008)])
 us = seam.us
 ZA = seam.zA
@@ -126,7 +119,6 @@ def z_top(u):
     return float(np.interp(u, us, ZA))
 
 
-# ------------------------------------------------------------------ the side patch: border, grid
 ZROWS = [0.19, 0.225, 0.265, 0.31, 0.36, 0.42, 0.48, 0.54, 0.60, 0.66, 0.715, 0.76, 0.845, 0.885, 0.96, 1.01, 1.07, 1.13, 1.19, 1.25]
 
 
@@ -142,10 +134,10 @@ N_BOTTOM = len(us)
 grid_side = [(u, z) for i, u in enumerate(us) if 0 < i < len(us) - 1 and i not in (LID0, LID1) for z in ZROWS]
 
 uAF, uAR = uy(AXF), uy(AXR)
-FL = RA + 0.095                 # the flares reach this far fore and aft of the axle
+FL = RA + 0.095
 uf1, uf2, ur1, ur2 = uy(AXF - FL), uy(AXF + FL), uy(AXR - FL), uy(AXR + FL)
 ZF_TOP, ZR_TOP, Z_SILL, ZB0, ZB1 = 0.745, 0.775, 0.285, 0.385, 0.530
-YB = 0.27                       # the centre pillar
+YB = 0.27
 DOOR_Z0 = 0.31
 TAN = math.tan(math.radians(56.0))
 
@@ -196,11 +188,6 @@ def belt_run(y1, y0):
     return [(y, zb(y) - 0.012) for y in np.linspace(y1, y0, max(2, int((y1 - y0) / 0.08) + 1))]
 
 
-# ------------------------------------------------------------------ head lamps (carheadlamps.py): big smoked units from
-# beside the grille round the corners - the upper edge under the bonnet's, the lower one on the bumper and then swept
-# up along the arch flare to a point in the wing; the inner edge leans with the grille's side. In each, in a dark
-# housing: two projectors in bright rings, a round reflector on the corner, a light strip along the foot, and the
-# turn lamp as an amber wedge filling the tail.
 HL_U0, HL_U1, HL_LEAN, HL_Z0 = 0.285, 1.140, 0.40, 0.548
 
 
@@ -225,7 +212,7 @@ def hl_outline(n=28):
 
 
 HL = hl.Unit(side, hl_outline(), depth=lambda u, z: lerp(0.078, 0.022, smooth01((u - 0.80) / 0.32)), name=NAME)
-for uc, r in ((0.440, 0.030), (0.566, 0.033)):                                          # the rings light up with the lenses
+for uc, r in ((0.440, 0.030), (0.566, 0.033)):
     fs = HL.projector(uc, 0.627, r=r, ring=0.011, ring_mat="LampGuide")
     HL.tags["Headlight"] += [f for f in fs if f.is_valid and f.material_index == HL.g.mi("LampGuide")]
 HL.reflector(0.706, 0.619, w=0.064, flange=0.005, depth=0.034)
@@ -233,10 +220,6 @@ HL.guide([(u, hl_bot(u) + 0.016) for u in np.linspace(0.378, 0.775, 9)], width=0
 HL.pad(sk.round_poly(hl.band(0.805, 1.065, lambda u: hl_bot(u) + 0.018, lambda u: hl_top(u) - 0.018, 10), [0.012] + [0.0] * 18 + [0.012], 3),
        depth=0.018, crown=0.003)
 
-# ------------------------------------------------------------------ tail lamps (cartaillamps.py): one unit a side in the
-# dark band across the tail, on the wing beside the boot lid's shut line (which comes down between the lamp and the
-# reflector panel), round the corner into the flank. Along its foot the brake: a red light guide with a ribbed red
-# field over it; above, the white reverse lamp inside and the amber turn lamp out to the corner.
 def tp(pts):
     """Points given on the tail (distance from its centre line, z) -> the side patch's (u, z)."""
     return [(U - a, z) for a, z in pts]
@@ -248,7 +231,7 @@ def tl_box(a0, z0, a1, z1, r):
     return [(p.x, p.y) for p in sk.round_poly(pts, list(r), 3)]
 
 
-TL_A0, TL_A1, TL_Z0, TL_Z1 = 0.343, 0.865, 0.679, 0.795        # >= 12 mm (+ the gap) clear of the shut line at a 0.325
+TL_A0, TL_A1, TL_Z0, TL_Z1 = 0.343, 0.865, 0.679, 0.795  # at least 12 mm (+ gap) clear of the shut line at a 0.325
 TLU = tl.Unit(side, tl_box(TL_A0, TL_Z0, TL_A1, TL_Z1, (0.006, 0.010, 0.010, 0.006)),
               depth=lambda u, z: lerp(0.048, 0.028, smooth01((U - u - 0.66) / 0.20)), name=NAME)
 TLU.bar(tp([(a, 0.698) for a in np.linspace(TL_A0 + 0.016, TL_A1 - 0.018, 14)]), width=0.012)
@@ -262,7 +245,6 @@ def side_regions(left):
     """Everything drawn on the car's flank, nose and tail (left: the car's left side - a few parts are on one side)."""
     R, L = [], []
     L.append(Line([(u, z_crease(u)) for u in us if uy(-1.05) <= u <= uy(1.95)], sharp=True, step=0.3))
-    # ---- the band round the car: bumper, arch flare, sill, arch flare, bumper
     kit = sk.round_poly([(-0.2, ZB0), (uf1, ZB0), (uf1, 0.04), (ur2, 0.04), (ur2, ZB0 + 0.005), (U + 0.2, ZB0 + 0.005),
                          (U + 0.2, ZB1 + 0.005), (ur2, ZB1 + 0.005), (ur2, ZR_TOP), (ur1, ZR_TOP), (ur1, Z_SILL), (uf2, Z_SILL),
                          (uf2, ZF_TOP), (uy(AXF - 0.25), ZF_TOP), (uf1, 0.625), (uf1, ZB1), (-0.2, ZB1)],
@@ -273,8 +255,6 @@ def side_regions(left):
                         hole=True, step=0.2, name="arch"))
     R.append(Region(sk.rrect(-0.2, 0.446, uf1 - 0.04, 0.478, 0.008), level=KIT + 0.004, ramp=0.004, mat="Trim"))
     R.append(Region(sk.rrect(ur2 + 0.04, 0.450, U + 0.2, 0.482, 0.008), level=KIT + 0.004, ramp=0.004, mat="Trim"))
-    # ---- nose: a dark band between the head lamps (their openings: carheadlamps) holding the grille, whose sides
-    # lean with the lamps' inner edges; the air dam's mouths
     R.append(Region([(-0.20, 0.556), (hl_edge(0.556) - 0.004, 0.556), (hl_edge(0.683) - 0.004, 0.683), (-0.20, 0.683)], level=-0.004, ramp=0.004,
                     mat="Trim", ramp_mat="Trim", name="band"))
     R += HL.regions()
@@ -283,15 +263,13 @@ def side_regions(left):
     R.append(Region(sk.rrect(-0.42, 0.205, 0.42, 0.335, 0.03), level=-0.040, ramp=0.020, mat="GrilleDark"))
     R.append(Region(sk.rrect(0.52, 0.215, 0.82, 0.332, 0.03), level=-0.035, ramp=0.016, mat="GrilleDark"))
     R.append(Region(sk.ring((0.60, 0.273), 0.043, 16), level=-0.024, ramp=0.007, mat="LensWhite", ramp_mat="Chrome", step=0.2))
-    # ---- tail: the lamp band with a reflector panel between the lamps, the dark valance
     R.append(Region(tr(-0.2, 0.664, 0.895, 0.810, 0.020), level=-0.004, ramp=0.004, mat="Trim"))
     R.append(Region(tr(-0.2, 0.679, 0.311, 0.795), level=-0.002, ramp=0.002, mat="LensRedDeep"))
-    for un in TAIL_UNITS:                   # the lamps' openings (cartaillamps)
+    for un in TAIL_UNITS:
         R += un.regions()
     R.append(Region(tr(-0.2, 0.04, 0.62, 0.325, 0.03), level=-0.004, ramp=0.004, mat="TrimGrey"))
-    if left:        # the tailpipes' cut-out
+    if left:
         R.append(Region(tr(0.29, 0.04, 0.57, 0.300, 0.03), level=-0.020, ramp=0.006, hole=True, ramp_mat="TrimGrey"))
-    # ---- the windows: one dark frame along the flank, a pane in each door
     yA = scan(lambda y: dtop(y, 0.022, 0.03) - zb(y) > 0.010, -0.80, 0.0)
     yE = 1.13 - 0.010 / TAN
     R.append(Region(SV(band(yA, yE, 0.0, 0.022, 0.03)), level=-0.003, ramp=0.003, mat="Trim", name="dlo"))
@@ -299,11 +277,10 @@ def side_regions(left):
     yg1 = 1.10 - 0.107 / TAN
     R.append(Region(SV(band(yg0, YB - 0.035, 0.022, 0.048, 0.0, r=0.03)), level=-0.006, ramp=0.003, mat="Glass", ramp_mat="Rubber", name="glass_f"))
     R.append(Region(SV(band(YB + 0.035, yg1, 0.022, 0.048, 0.0, r=0.03)), level=-0.006, ramp=0.003, mat="Glass", ramp_mat="Rubber", name="glass_r"))
-    # ---- the doors' shut lines: the rear door's hind edge follows the wheel arch, across the flare
     GR, GL = [], []
     RD = RA + 0.040
     arc = [(AXR + RD * math.cos(math.radians(a)), WR + RD * math.sin(math.radians(a))) for a in np.arange(177.0, 134.0, -3.0)]
-    zc = arc[-1][1] + (1.10 - arc[-1][0])            # the arc leaves at 45 degrees and meets the upright at y 1.10
+    zc = arc[-1][1] + (1.10 - arc[-1][0])  # arc leaves at 45 degrees and meets the upright at y 1.10
     br = belt_run(1.10, -0.66)
     C = sk.round_poly([(-0.66, DOOR_Z0), (AXR - RD, DOOR_Z0)] + arc + [(1.10, zc)] + br,
                       [0.03, 0.03] + [0] * len(arc) + [0.09, 0.03] + [0] * (len(br) - 2) + [0.03], 3)
@@ -311,7 +288,6 @@ def side_regions(left):
         rg, ln = sk.groove(path, closed=closed)
         GR += rg
         GL += ln
-    # ---- the boot lid's shut line: over the tail's edge, in above the lamps, down between them to the sill
     a0, a1 = (us[LID0], ZA[LID0]), (us[LID1], ZA[LID1])
     um = 0.5 * (a0[0] + a1[0])
     path = sk.round_poly([(um, 0.5 * (a0[1] + a1[1])), (um, 0.828), (U - 0.325, 0.828), (U - 0.325, 0.575), (U + 0.2, 0.575)],
@@ -319,19 +295,19 @@ def side_regions(left):
     rg, ln = sk.groove(path, start=(a0, a1))
     GR += rg
     GL += ln
-    for y0, y1 in ((0.085, 0.215), (0.665, 0.795)):       # flush handles: a dark recess, a flap in the body's colour
+    for y0, y1 in ((0.085, 0.215), (0.665, 0.795)):
         R.append(Region(SV(sk.rrect(y0, 0.838, y1, 0.874, 0.008)), level=-0.014, ramp=0.006, mat="Trim", ramp_mat="Trim"))
         R.append(Region(SV(sk.rrect(y0 + 0.012, 0.850, y1 - 0.012, 0.869, 0.004)), level=-0.004, ramp=0.006, mat="CarPaint", ramp_mat="Trim"))
     R.append(Region(SV(sk.rrect(-0.855, 0.615, -0.785, 0.640, 0.008)), level=0.002, ramp=0.003, mat="LensAmber", ramp_mat="Trim"))
-    if not left:    # the filler flap
+    if not left:
         flap = sk.rrect(1.60, 0.830, 1.74, 0.892, 0.018)
         rg, ln = sk.gap(SV(flap), [SV(flap)], width=0.006, depth=0.004)
         R += rg
         L += ln
     R_check = list(R)
-    R += GR                 # the gaps last: they lie over whatever they cross
+    R += GR
     L += GL
-    for r in R_check:     # nothing may reach the rounded edge above (its vertices are shared with the blend strip)
+    for r in R_check:  # must not reach the rounded edge, its vertices are shared with the blend strip
         for p in r.out:
             if 0.0 < p[0] < U and p[1] > z_top(p[0]) - 0.004:
                 print("WARN region %s touches the upper border at u %.3f z %.3f" % (r.name, p[0], p[1]))
@@ -339,7 +315,6 @@ def side_regions(left):
     return R, L
 
 
-# ------------------------------------------------------------------ the top patch: border, creases, grid
 B = seam.B
 creases = []
 for uk in sorted(seam.kinks):
@@ -360,7 +335,7 @@ for uk in sorted(seam.kinks):
         pts.append((x, 0.5 * (lo + hi)))
     creases.append(pts)
 iA, iC = [us.index(k) for k in sorted(seam.kinks)]
-Y_COWL, Y_BACK = creases[0][-1][1], creases[1][-1][1]       # where the screens stand on the centre line
+Y_COWL, Y_BACK = creases[0][-1][1], creases[1][-1][1]
 print("SCREEN FEET y", round(Y_COWL, 3), round(Y_BACK, 3))
 cl = [y for y in np.arange(B[0][1] + 0.07, B[-1][1] - 0.05, 0.075) if abs(y - Y_COWL) > 0.03 and abs(y - Y_BACK) > 0.03]
 cl = sorted(cl + [Y_COWL, Y_BACK])
@@ -407,7 +382,6 @@ def top_regions():
     R, L = [], []
     for c in creases:
         L.append(Line(c, sharp=True, step=0.2))
-    # ---- bonnet: its shut line, the dark scuttle panel before the screen
     hood = [tuple(p) for p in sk.offset_line(B[:iA + 1], -0.035) if p[1] < ycr_f(p[0]) - 0.13]
     k = len(hood)
     hood += [(x, ycr_f(x) - 0.100) for x in np.linspace(hood[-1][0], 0.0, 8)]
@@ -418,25 +392,22 @@ def top_regions():
     xc = B[iA][0] - 0.06
     R.append(Region(sym([(x, ycr_f(x) - 0.085) for x in np.linspace(0, xc, 8)] + [(x, ycr_f(x) - 0.008) for x in np.linspace(xc, 0, 8)]),
                     level=-0.003, ramp=0.003, mat="Trim"))
-    # ---- screens: a rubber surround, the pane
     for name, e1, e2, m in (("glass_front", lambda x: ycr_f(x) + 0.030, lambda x: -0.235 + 0.105 * (x / 0.8) ** 2, 0.045),
                             ("glass_rear", lambda x: ycr_r(x) - 0.030, lambda x: 1.045 - 0.075 * (x / 0.8) ** 2, 0.050)):
         g = screen(e1, e2, m)
         R.append(Region(sk.offset_poly(g, 0.012), mat="Rubber"))
         R.append(Region(g, level=-0.004, ramp=0.003, mat="Glass", ramp_mat="Rubber", name=name))
-    # ---- roof: the drip mouldings, the sunroof
     R.append(Region(sk.strip([(xB(y) - 0.05, y) for y in np.linspace(-0.10, 0.90, 12)], 0.014), level=-0.002, ramp=0.002, mat="Trim"))
     sun = sk.rrect(-0.37, -0.02, 0.37, 0.50, 0.07, 4)
     rg, ln = sk.gap(sun, [sun], width=0.007, depth=0.005)
     R += rg
     L += ln
-    # ---- boot lid: its shut line runs behind the rear window and back along the wings to the deck's edge
     b0, b1 = B[LID0], B[LID1]
     xf = 0.6
     for _ in range(8):
         xf = xB(ycr_r(xf) + 0.075) - 0.045
     front = [(x, ycr_r(x) + 0.075) for x in np.linspace(xf, 0.0, 8)]
-    path = sk.round_poly([(0.5 * (b0[0] + b1[0]), 0.5 * (b0[1] + b1[1]))] + front + [(-front[-2][0], front[-2][1])],     # mirrored: square across the centre line
+    path = sk.round_poly([(0.5 * (b0[0] + b1[0]), 0.5 * (b0[1] + b1[1]))] + front + [(-front[-2][0], front[-2][1])],
                          [0, 0.06] + [0] * len(front), 4, closed=False)
     rg, ln = sk.groove(path, start=(b0, b1))
     R += rg
@@ -444,7 +415,6 @@ def top_regions():
     return R, L
 
 
-# ------------------------------------------------------------------ the skin
 def build_half(left):
     g = Geo()
     tags = {}
@@ -463,7 +433,7 @@ def build_half(left):
 
 root = cp.empty(NAME)
 skin = Geo()
-T = {}                                              # {"L:name" / "R:name": faces}
+T = {}
 for left in (True, False):
     g, tags, ps = build_half(left)
     order = {f: i for i, f in enumerate(g.bm.faces)}
@@ -481,10 +451,9 @@ def tagged(side_, *names):
 
 
 rig = cp.lamp_rig(root, {})
-HL.build(rig)                           # the head lamp units and their LampRig shells (Headlight, TurnFront)
-TL_OBJS = tl.build(TAIL_UNITS, rig)     # ... the tail lamps' (Brake, TurnRear, Reverse)
+HL.build(rig)
+TL_OBJS = tl.build(TAIL_UNITS, rig)
 
-# the cabin's inside: the shell above the belt, turned round
 it = Geo()
 skin.bm.normal_update()
 gi = skin.slots.index("Glass")
@@ -516,15 +485,12 @@ def nose(u, z, lift=0.0):
     return side.P(u, z, lift)
 
 
-# ------------------------------------------------------------------ details
 d = Geo()
-# grille slats, slats in the air dam's mouth
 for z, u1, lift, m, w in ((0.595, 0.236, -0.014, "ChromeDark", 0.007), (0.620, 0.236, -0.014, "ChromeDark", 0.007), (0.645, 0.236, -0.014, "ChromeDark", 0.007),
                           (0.248, 0.40, -0.024, "TrimGrey", 0.010), (0.292, 0.40, -0.024, "TrimGrey", 0.010)):
     half = [nose(u, z, lift) for u in np.linspace(0.0, u1, 7)]
     path = [Vector((-p.x, p.y, p.z)) for p in reversed(half[1:])] + half
     d.sweep(path, [(-0.006, -w / 2), (0.006, -w / 2), (0.006, w / 2), (-0.006, w / 2)], m, up=(0, 0, 1))
-# the splitter: a blade under the air dam, round the corners to the arches
 half = []
 for u in np.linspace(0.0, uf1 - 0.03, 26):
     x, y, tx, ty = G.at(u)
@@ -532,7 +498,6 @@ for u in np.linspace(0.0, uf1 - 0.03, 26):
 path = [Vector((-p.x, p.y, p.z)) for p in reversed(half[1:])] + half
 fs = d.sweep(path, [(-0.050, -0.007), (0.060, -0.004), (0.060, 0.003), (-0.050, 0.006)], "Trim", up=(0, 0, 1))
 d.shade(40, fs)
-# boot wing: a profiled blade on two posts, end plates
 prof = [(0.0, 0.0), (0.02, 0.015), (0.08, 0.025), (0.16, 0.023), (0.25, 0.008), (0.25, 0.001), (0.16, -0.007), (0.06, -0.011), (0.015, -0.008)]
 ca, sa = math.cos(math.radians(-8.0)), math.sin(math.radians(-8.0))
 ZW = 1.135
@@ -542,10 +507,8 @@ plate = [(p.x, p.y) for p in sk.round_poly([(1.895, ZW - 0.070), (2.195, ZW - 0.
 for m in (False, True):
     d.prism(plate, "Trim", (0.690, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.014, bevel=0.003, mirror=m)
     d.prism([(1.995, 0.955), (2.135, 0.965), (2.120, ZW - 0.012), (2.020, ZW - 0.030)], "Trim", (0.372, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.018, bevel=0.004, mirror=m)
-# tailpipes (the car's left)
 for a in (0.37, 0.49):
     cp.exhaust_tip(d, (G.at(U - a)[0], Y_PIPE, 0.252), r=0.037, length=0.22)
-# door mirrors: a rounded shell, drawn in toward its front, on a short foot at the screen pillar
 Lg = Geo()
 mg = Geo()
 x0, x1, y0, y1, z0, z1 = X_MIRROR - 0.185, X_MIRROR, -0.665, -0.550, 0.930, 1.045
@@ -569,12 +532,10 @@ sail = side.P(uy(-0.600), zb(-0.600) + 0.030)
 Lg.bar(sail + Vector((-0.015, 0, 0)), Vector((x0 + dx + 0.05, -0.605, z0 + 0.035)), 0.075, 0.045, "Trim", (0, 0, 1), 0.014)
 d.both(Lg)
 Lg.bm.free()
-# wipers, parked on the scuttle
 cp.wiper(d, SG, (0.50, Y_COWL + 0.10), (0.16, Y_COWL + 0.085), blade=0.50)
 cp.wiper(d, SG, (-0.08, Y_COWL + 0.03), (-0.42, Y_COWL + 0.075), blade=0.46)
 d.to_object("body_details", body)
 
-# ------------------------------------------------------------------ cabin: the tub's inside, two buckets, a bench
 ys = list(np.arange(-0.82, 1.33, 0.2)) + [1.33]
 wall = [(side.P(uy(y), zb(y)).x - 0.05, y, zb(y) + 0.004) for y in ys]
 ZFL = 0.22
@@ -595,7 +556,6 @@ cp.gear_lever(it, 0.0, -0.22, 0.43, h=0.13)
 cp.rearview_mirror(it, (0.0, -0.33, 1.262))
 it.to_object("body_interior", body)
 
-# ------------------------------------------------------------------ underside: wheel wells, floor, the running gear
 ul = Geo()
 for uc, yc in ((uAF, AXF), (uAR, AXR)):
     rim, back = [], []
@@ -633,7 +593,6 @@ for a in (0.37, 0.49):
     u_.tube([(x, 1.50, 0.13), (x, 1.85, 0.252), (x, Y_PIPE - 0.20, 0.252)], 0.030, "Exhaust", 8)
 u_.to_object("body_under", body)
 
-# ------------------------------------------------------------------ wheels: silver twin-spoke alloys, red calipers
 W = 0.225
 RIM = 0.226
 af = cw.flange_a(W)
@@ -646,5 +605,4 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, rim_mat="Rim", barrel_mat="RimShade", t
                    dict(kind="lugs", n=5, r=0.050, a=af - 0.048, mat="RimDark", size=0.008, h=0.010, phase=54.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, AXF, AXR)
 
-# ------------------------------------------------------------------ z-fighting, checks, report, save
 cp.finish(root, rig, NAME, OUT)

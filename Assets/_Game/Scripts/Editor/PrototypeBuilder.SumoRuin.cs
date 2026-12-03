@@ -9,13 +9,8 @@ using UnityEngine.Rendering;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Kıyamet Stadyumu, sumo arena 05 (the "tiers" layout) rethemed as a ruined stadium: its model
-    /// (Art/Arenas/SumoRuin.fbx, made by ArtSource/Maps/_build/SumoRuin.py) takes the place of SumoArenas.fbx's own
-    /// ARENA_05_tiers node, keeping the node's name, place, starts and ring, so the arena set, its scene
-    /// (Map_Sumo_05_tiers) and the modes see the same arena they always did. Then it is dressed: the four corner
-    /// terraces that can collapse grouped under pivots with colliders, the rusted wrecks made heavy, the fires, the
-    /// flickering floodlight and the scoreboard given their glow, crows round the mast and over the scoreboard, the
-    /// smoky orange afternoon (<see cref="DriftAtmosphere"/>) and <see cref="SumoRuinArena"/> for the twist and the life.
+    /// Kıyamet Stadyumu, sumo arena 05 (the "tiers" layout) as a ruined stadium: SumoRuin.fbx (SumoRuin.py) replaces SumoArenas.fbx's ARENA_05_tiers node, keeping its name, place, starts and ring.
+    /// Dressed with collapsible corner terraces under pivots, heavy wrecks, glowing fires, floodlight and scoreboard, crows, a smoky afternoon (<see cref="DriftAtmosphere"/>) and <see cref="SumoRuinArena"/>.
     /// </summary>
     public static partial class PrototypeBuilder
     {
@@ -24,18 +19,14 @@ namespace CarParty.EditorTools
         const string SumoRuinScene = "Map_Sumo_05_tiers";
         const float SumoRuinWreckMass = 650f;
 
-        /// <summary>
-        /// Swaps the ruined stadium in for the SumoArenas model's ARENA_05_tiers node under <paramref name="sumoArenas"/>
-        /// (the instantiated, set up SumoArenas root). Call right after it is instantiated, before the arena list is
-        /// read from it (<see cref="BuildSumoArenas"/>). False (and nothing changed) without the model or the node.
-        /// </summary>
+        /// <summary>Swaps the ruined stadium in for the ARENA_05_tiers node under <paramref name="sumoArenas"/>, right after instantiation; false (nothing changed) without the model or node</summary>
         public static bool DressSumoRuin(Transform sumoArenas)
         {
             if (!sumoArenas) return false;
             var old = sumoArenas.Cast<Transform>().FirstOrDefault(t => t.name == SumoRuinArena);
             if (!old || !System.IO.File.Exists(SumoRuinModelPath)) return false;
 
-            // One root node in the file: kept as a node (as SumoArenas' six are), not merged into the asset's root.
+            // one root node in the file: kept as a node like SumoArenas' six, not merged into the asset root
             if (AssetImporter.GetAtPath(SumoRuinModelPath) is ModelImporter importer && !importer.preserveHierarchy)
             {
                 importer.preserveHierarchy = true;
@@ -61,10 +52,7 @@ namespace CarParty.EditorTools
             return true;
         }
 
-        /// <summary>
-        /// The ruined stadium's scene lacks it (an older build of the arena) or the model is newer than the scene: the
-        /// sumo maps want rebuilding (for <see cref="SumoMapsOutOfDate"/> to add in).
-        /// </summary>
+        /// <summary>The scene lacks the dressing or the model is newer: the sumo maps want rebuilding</summary>
         public static bool SumoRuinOutOfDate()
         {
             string path = $"{MapsFolder}/{SumoRuinScene}.unity";
@@ -78,12 +66,11 @@ namespace CarParty.EditorTools
             var all = arena.GetComponentsInChildren<Transform>(true).ToList();
             Transform Named(string name) => all.FirstOrDefault(t => t && t.name == name);
 
-            // Materials that glow (the palette stays on everything else).
             var flameMaterial = SumoRuinGlow("SumoRuinFlame", new Color(1f, 0.45f, 0.12f), new Color(1f, 0.42f, 0.1f) * 3.2f);
             var lensMaterial = SumoRuinGlow("SumoRuinFloodLens", new Color(1f, 0.93f, 0.75f), new Color(1f, 0.86f, 0.6f) * 3.5f);
             var screenMaterial = SumoRuinGlow("SumoRuinScreen", new Color(1f, 0.35f, 0.12f), new Color(1f, 0.32f, 0.1f) * 2.5f);
 
-            // The rusted wrecks: heavy (a car shoves one, it doesn't fly).
+            // rusted wrecks are heavy: a car shoves one, it doesn't fly
             foreach (var t in all.Where(x => x.name.StartsWith("BRK_wreck")))
                 if (t.TryGetComponent(out Rigidbody body))
                 {
@@ -92,8 +79,7 @@ namespace CarParty.EditorTools
                     body.angularDamping = 0.5f;
                 }
 
-            // The four corner terraces: each under a pivot at its centre (the floor piece's origin), moved by
-            // SumoRuinArena, colliders on the floor, the corner block and the barrel (not on the litter).
+            // four corner terraces: each under a pivot at its centre (floor piece origin) moved by SumoRuinArena; colliders on floor, corner block and barrel, not litter
             var sections = new List<Transform>();
             var flameLights = new List<Light>();
             var flames = new List<Transform>();
@@ -117,9 +103,8 @@ namespace CarParty.EditorTools
                     if (n.EndsWith("_tufts") || n.EndsWith("_decals") || n.EndsWith("_deco"))
                         if (piece.TryGetComponent(out Renderer r)) r.shadowCastingMode = ShadowCastingMode.Off;
                 }
-                // No body on the pivot, kinematic or not: the bots take only body-less colliders for solid ground
-                // (BotDriver.FixedGroundUnder, SumoMode.FloorAt), and with one they saw no floor on the terraces and
-                // stood still. The slab only moves for the few seconds of its fall.
+                // no body on the pivot: bots take only body-less colliders as ground (BotDriver.FixedGroundUnder, SumoMode.FloorAt)
+                // with one they saw no floor on the terraces and stood still; the slab only moves for the seconds of its fall
                 if (flame)
                 {
                     flames.Add(flame);
@@ -129,7 +114,6 @@ namespace CarParty.EditorTools
                 sections.Add(pivot);
             }
 
-            // Every flame glows (the four on the terraces and those down on the old pitch).
             var smokeAt = new List<Vector3>();
             var smokeScale = new List<float>();
             foreach (var t in all.Where(x => x && x.name.StartsWith("FX_ruin_flame")))
@@ -149,7 +133,6 @@ namespace CarParty.EditorTools
                 smokeScale.Add(1.7f);
             }
 
-            // The leaning floodlight: its glass glows, a spot from its head onto the arena.
             var floodLights = new List<Light>();
             var floodGlows = new List<Renderer>();
             var lens = Named("FX_ruin_floodlens_1");
@@ -174,7 +157,7 @@ namespace CarParty.EditorTools
 
             SumoRuinCrows(arena, all);
 
-            // The smoky orange afternoon: a low sun through haze, the sky the colour of the smoke.
+            // smoky orange afternoon: low sun through haze, sky the colour of smoke
             var atmosphere = arena.gameObject.AddComponent<DriftAtmosphere>();
             atmosphere.Configure(new Vector3(24f, 238f, 0f), new Color(1f, 0.62f, 0.36f), 1.25f,
                 new Color(0.66f, 0.44f, 0.31f), 0.0075f, new Color(0.8f, 0.52f, 0.34f),
@@ -189,8 +172,7 @@ namespace CarParty.EditorTools
                       $"{all.Count(t => t && t.name.StartsWith("BRK_wreck"))} wrecks");
         }
 
-        // Crows: flocks wheeling round the floodlight mast and over the scoreboard (PortGulls), made from the
-        // crow template in the model (body and two wings), which then goes.
+        // crows: flocks round the floodlight mast and over the scoreboard (PortGulls), built from the model's crow template (body, two wings), which then goes
         static void SumoRuinCrows(Transform arena, List<Transform> all)
         {
             var body = all.FirstOrDefault(t => t && t.name == "FX_ruin_crow_body");
@@ -199,8 +181,7 @@ namespace CarParty.EditorTools
             var spots = all.Where(t => t && t.name.StartsWith("MK_RUIN_CROWS_")).OrderBy(t => t.name).ToList();
             if (body && wingL && wingR)
             {
-                // The model's crow looks along Blender +Y, which is the arena's back (its starts face along Blender -Y):
-                // turned round, it flies along the flock's +Z.
+                // the model's crow looks along Blender +Y (the arena's back, starts face -Y): turned round it flies along the flock's +Z
                 var turn = Quaternion.Euler(0f, 180f, 0f);
                 Quaternion inArena(Transform t) => Quaternion.Inverse(arena.rotation) * t.rotation;
                 Vector3 offset(Transform t) => arena.InverseTransformVector(t.position - body.position);
@@ -218,7 +199,7 @@ namespace CarParty.EditorTools
                     {
                         var bird = new GameObject("Crow").transform;
                         bird.SetParent(flock, false);
-                        // The first two children are the wings (PortGulls flaps them about the bird's forward axis).
+                        // first two children are the wings (PortGulls flaps them about the bird's forward axis)
                         foreach (var wing in new[] { wingL, wingR })
                         {
                             var hinge = new GameObject("Wing").transform;

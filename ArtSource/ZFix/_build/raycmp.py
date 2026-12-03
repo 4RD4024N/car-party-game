@@ -1,4 +1,4 @@
-# top-down ray comparison between two states of a .blend.  usage: blender -b file --python raycmp.py -- out.json step
+# top-down ray comparison between two states of a .blend; usage: blender -b file --python raycmp.py -- out.json step
 import bpy, sys, json, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree

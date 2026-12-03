@@ -12,15 +12,13 @@ namespace CarParty.Tests
         [Test]
         public void EquivalentSpeed_ScalesWithTheMassHit()
         {
-            // A fixed wall counts in full; no mass, or infinite, is a wall.
             Assert.AreEqual(20f, ImpactEvent.EquivalentSpeed(20f, Car, 0f), 1e-4f);
             Assert.AreEqual(20f, ImpactEvent.EquivalentSpeed(20f, Car, float.PositiveInfinity), 1e-4f);
-            // A 3 kg cone at 20 m/s is a nudge, a 25 kg crate a touch, a car of the same mass about 71 %.
+            // 3 kg cone at 20 m/s a nudge, 25 kg crate a touch, an equal-mass car about 71 %
             Assert.AreEqual(1.22f, ImpactEvent.EquivalentSpeed(20f, Car, 3f), 0.01f);
             Assert.Less(ImpactEvent.EquivalentSpeed(20f, Car, 3f), ImpactEvent.HitFrom);
             Assert.AreEqual(3.48f, ImpactEvent.EquivalentSpeed(20f, Car, 25f), 0.01f);
             Assert.AreEqual(20f / Mathf.Sqrt(2f), ImpactEvent.EquivalentSpeed(20f, Car, Car), 0.01f);
-            // Heavier is always harder, never above the full speed.
             float last = 0f;
             foreach (float mass in new[] { 1f, 10f, 100f, 1000f, 100000f })
             {
@@ -65,10 +63,8 @@ namespace CarParty.Tests
             Assert.AreEqual(ImpactZone.Right, ImpactEvent.ZoneOf(new Vector3(0.9f, 0.2f, -1f), half));
             Assert.AreEqual(ImpactZone.Roof, ImpactEvent.ZoneOf(new Vector3(0.1f, 0.7f, 0.3f), half));
             Assert.AreEqual(ImpactZone.Under, ImpactEvent.ZoneOf(new Vector3(0f, -0.7f, 0.5f), half));
-            // A low hit under the bumper with a level normal is the front, not the underside.
             Assert.AreEqual(ImpactZone.Front, ImpactEvent.ZoneOf(new Vector3(0f, -0.7f, 2.0f), half, Vector3.back));
             Assert.AreEqual(ImpactZone.Roof, ImpactEvent.ZoneOf(new Vector3(0.1f, 0.7f, 0.3f), half, Vector3.down));
-            // A front corner a little more forward than sideways (in box units) is the front.
             Assert.AreEqual(ImpactZone.Front, ImpactEvent.ZoneOf(new Vector3(0.85f, 0f, 2.15f), half));
         }
 
@@ -153,7 +149,6 @@ namespace CarParty.Tests
             Assert.AreEqual(e.surface, back.surface);
             Assert.AreEqual(e.other, back.other);
             Assert.AreEqual(e.zone, back.zone);
-            // Every direction survives two bytes.
             var random = new System.Random(3);
             for (int i = 0; i < 200; i++)
             {

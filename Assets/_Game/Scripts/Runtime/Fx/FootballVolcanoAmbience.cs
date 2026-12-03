@@ -6,15 +6,9 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// The volcano caldera's life (Map_Football_Volcano), all looks except the last item:
-    /// <list type="bullet">
-    /// <item>the lava falls pour (their texture scrolls down) and the lava sea creeps;</item>
-    /// <item>embers rise off the lava and over the pitch, ash drifts down, smoke columns stand on the cones;</item>
-    /// <item>the orange lights under the bowl breathe;</item>
-    /// <item>host: a car that got out of the glass shell anyhow (a seam, a wild launch) goes back to its start - the
-    /// football mode's own check only catches falls.</item>
-    /// </list>
-    /// Nothing is networked; every machine runs its own copy from the same scene.
+    /// The volcano caldera's life (Map_Football_Volcano): scrolling lava falls, lava sea, embers, ash, smoke, breathing lights.
+    /// Host only: a car that got out of the glass shell anyhow goes back to its start (the football mode's own check only catches falls).
+    /// Nothing is networked; every machine runs its own copy.
     /// </summary>
     public class FootballVolcanoAmbience : MonoBehaviour
     {
@@ -52,7 +46,6 @@ namespace CarParty.Fx
 
             Vector3 c = transform.position;
             Vector3 middle = transform.TransformPoint(shell.center);
-            // Embers: thick off the lava ring all round, a thin drift over the pitch itself.
             float lava = c.y - 9.6f;
             foreach (var (offset, size, rate) in new[]
                      {
@@ -61,7 +54,6 @@ namespace CarParty.Fx
                      })
                 ArenaWeather.Embers(transform, new Vector3(c.x + offset.x, lava, c.z + offset.z), size, rate);
             ArenaWeather.Embers(transform, new Vector3(middle.x, c.y + 0.5f, middle.z), new Vector3(100f, 0.5f, 60f), 14f);
-            // Ash: grey flakes drifting down over the whole caldera.
             var ash = ArenaWeather.Snow(transform, new Vector3(middle.x, c.y + 34f, middle.z), new Vector3(170f, 1f, 130f), 120f);
             if (ash && ash.TryGetComponent(out ParticleSystem ps))
             {

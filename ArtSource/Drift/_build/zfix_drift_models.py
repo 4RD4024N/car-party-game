@@ -1,20 +1,12 @@
 # zfix_drift_models.py - removes coplanar overlapping faces (z-fighting) from the Drift port props.
 #
-# The Drift/Models FBX have no build script (they were modelled in Blender and exported once; the Unity
-# side, DriftPortBuilder.cs / DriftMapBuilder.cs, only places their prefabs). So this script works on the
-# FBX itself, losslessly:
-#   1. import the FBX in Blender and find the overlapping same-facing coplanar faces with the exact
-#      method of ArtSource/ZFix3/_build/zscan_fbx.py (its code is loaded and reused, not copied);
-#   2. for every overlapping pair move ONE of the two flat face regions (the connected coplanar patch the
-#      face belongs to) along its normal until the planes are 3 mm apart (> the 2 mm scan tolerance):
-#        - the smaller patch is pushed out (a detail stays visible on top of what it sits on),
-#        - downward faces (undersides on the ground) are pulled in instead,
-#        - a move is refused if it would leave the model's original bounding box (dims stay exact) or
-#          push a face through its own part; then the next option is tried (bigger patch in, ...);
-#      repeat scan+fix until nothing is left;
-#   3. write the new vertex positions straight into the original FBX bytes (fbxraw.py): only the
-#      Geometry "Vertices" arrays change, so names, materials, UVs, normals, hierarchy and the Unity
-#      import (meta, fileIDs, prefabs) stay exactly as they were.
+# the Drift/Models FBX have no build script, so this works on the FBX itself, losslessly:
+#   1. find overlapping same-facing coplanar faces with ArtSource/ZFix3/_build/zscan_fbx.py (loaded, not copied)
+#   2. move one of the two flat patches along its normal until the planes are 3 mm apart (> 2 mm scan tolerance):
+#      the smaller patch is pushed out, downward faces are pulled in; a move that would leave the model's original
+#      bounding box or push a face through its own part is refused and the next option tried; repeat until clean
+#   3. write the new positions into the original FBX bytes (fbxraw.py): only Geometry "Vertices" arrays change,
+#      so Unity meta, fileIDs and prefabs stay valid
 #
 # usage: blender -b --factory-startup --python zfix_drift_models.py -- [outdir]
 #   env DRIFT_ZFIX_KEYS = comma separated model keys (default: all the ones the audit flagged)
@@ -35,7 +27,6 @@ DEFAULT_KEYS = ["PortCrane", "ServiceTent", "Container", "TireRack", "Pallet", "
 GAP = 0.003          # planes end up this far apart (scanner tolerance is 0.002)
 BOX_TOL = 1e-6
 
-# ---- the scanner, loaded from ZFix3 so the criteria are exactly the audit's ----
 _src = open(os.path.join(ROOT, "ArtSource", "ZFix3", "_build", "zscan_fbx.py"), encoding="utf-8").read()
 _src = _src[:_src.rindex("main()")]
 _hook = "    agg = {}\n"
@@ -44,7 +35,6 @@ _src = _src.replace(_hook, "    _OUT['found'] = found; _OUT['names'] = names\n" 
 Z = {"_OUT": {}, "__name__": "zscan_fbx"}
 exec(compile(_src, "zscan_fbx.py", "exec"), Z)
 
-
 def scan_pairs():
     Z["_OUT"].clear()
     res = Z["scan"]()
@@ -52,7 +42,6 @@ def scan_pairs():
     names = Z["_OUT"].get("names", [])
     pairs = [((names[pa[0]], pa[1]), (names[pb[0]], pb[1]), v[0]) for (pa, pb, facing), v in found.items() if facing == "same"]
     return res, pairs
-
 
 class Part:
     def __init__(self, o):
@@ -76,7 +65,7 @@ class Part:
     def poly_geo(self, W, i):
         P = W[self.polys[i]]
         n = np.zeros(3)
-        for k in range(len(P)):  # Newell normal
+        for k in range(len(P)):
             a, b = P[k], P[(k + 1) % len(P)]
             n += np.array([(a[1] - b[1]) * (a[2] + b[2]), (a[2] - b[2]) * (a[0] + b[0]), (a[0] - b[0]) * (a[1] + b[1])])
         ln = np.linalg.norm(n)
@@ -108,10 +97,8 @@ class Part:
         me.vertices.foreach_set("co", self.local.reshape(-1))
         me.update()
 
-
 def other_name(P, A, B, na, nb):
     return nb if P is A else na
-
 
 def fix_model(key, srcdir, outdir, log):
     src = os.path.join(srcdir, key + ".fbx")
@@ -163,7 +150,7 @@ def fix_model(key, srcdir, outdir, log):
                 if (newp < lo - BOX_TOL).any() or (newp > hi + BOX_TOL).any():
                     continue                       # would change the model's dims
                 if d < 0 and (n @ c) - (W @ n).min() < delta + 0.002:
-                    continue                       # no room behind the face inside its own part
+                    continue
                 P.move(verts, n * d * delta)
                 Ws[pn] = P.world()
                 # everything touching a moved vertex waits for the next scan
@@ -183,7 +170,6 @@ def fix_model(key, srcdir, outdir, log):
     rec["bbox_before"] = [lo.round(5).tolist(), hi.round(5).tolist()]
     rec["bbox_after"] = [allW2.min(0).round(5).tolist(), allW2.max(0).round(5).tolist()]
     rec["max_vertex_move_mm"] = round(max(float(np.abs(p.local - orig_local[n]).max()) for n, p in parts.items()) * 1000, 3)
-    # ---- patch the FBX: only the moved vertices of the moved geometries change ----
     version, root = fbxraw.read(src)
     geos = fbxraw.geometries(root)
     changed = 0
@@ -207,7 +193,6 @@ def fix_model(key, srcdir, outdir, log):
           "maxmm", rec["max_vertex_move_mm"], "geos", changed, "unfixed", len(rec["unfixed"]), flush=True)
     log.append(rec)
 
-
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     outdir = argv[0] if argv else MODELS
@@ -218,6 +203,5 @@ def main():
         fix_model(k, srcdir, outdir, log)
     with open(os.path.join(HERE, "zfix_drift_report.json"), "w", encoding="utf-8") as fh:
         json.dump(log, fh, indent=1)
-
 
 main()

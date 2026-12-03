@@ -18,22 +18,15 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Yörünge İstasyonu (Map_Sumo_Station): its gangways' timetable, that a shut gangway carries a car and an open one
-    /// drops it, that the bots' map of the arena has the gangways in it - and, on request, a round of bots traced
-    /// second by second (<see cref="BotsPlayARound"/>, explicit: STATION_OUT / STATION_SECONDS / STATION_ROUNDS; with
-    /// STATION_SHOTS=1 and a graphics device, four stills of the first round too).
-    /// </summary>
+    /// <summary>Map_Sumo_Station gangway tests: timetable, shut/open gangways, bots map; STATION_* env vars drive the traced round</summary>
     public class SumoStationTests
     {
         const string Scene = "Map_Sumo_Station";
-        const float RimRadius = 30f; // the ring's outer edge (SumoStation.py RING_OUT), for the trace's words only
+        const float RimRadius = 30f; // SumoStation.py RING_OUT
         const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
         GameManager gm;
         SumoMode sumo;
-
-        // ================= The timetable (no game needed) =================
 
         [Test]
         public void Gangways_OpenOnePairAtATime_NeverInTheFirstSeconds()
@@ -63,11 +56,9 @@ namespace CarParty.Tests
             Assert.That(openings[1], Is.InRange(3, 4), "the second pair half a cycle behind");
         }
 
-        // ================= In the game =================
-
         IEnumerator StartOnStation(int bots, bool localIsBot)
         {
-            // Without a graphics device (-nographics) the renderer logs errors of its own every frame: not this test's.
+            // -nographics: the renderer logs errors of its own every frame
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) LogAssert.ignoreFailingMessages = true;
             yield return SceneManager.LoadSceneAsync("Playground");
             yield return null;
@@ -123,8 +114,6 @@ namespace CarParty.Tests
             if (!local.GetComponent<BotDriver>()) local.gameObject.AddComponent<BotDriver>();
         }
 
-        // Every start stands on the deck on four wheels, apart from the others, with deck ahead of it (nobody starts
-        // facing a pit or the rim).
         [UnityTest]
         public IEnumerator EveryStart_StandsOnTheDeck_WithDeckAhead()
         {
@@ -156,8 +145,6 @@ namespace CarParty.Tests
             }
         }
 
-        // A shut gangway is floor (to a car and to the bots' map); the first pair's opening drops the car parked on it,
-        // and the leaves are level again after.
         [UnityTest]
         public IEnumerator Gangway_CarriesACarWhileShut_DropsItWhenItOpens()
         {
@@ -171,18 +158,16 @@ namespace CarParty.Tests
             var second = rig.Gangways.First(g => g.pair == 1);
             Vector3 Middle(SumoStationRig.Gangway g) => (g.hubLeaf.position + g.ringLeaf.position) * 0.5f;
             Vector3 Along(SumoStationRig.Gangway g) => Vector3.ProjectOnPlane(g.ringLeaf.position - g.hubLeaf.position, Vector3.up).normalized;
-            // A metre onto each leaf from where they meet (the middle itself is the hair's breadth between them).
+            // a metre onto each leaf from where they meet (the middle is a hair's breadth gap)
             bool FloorOnBothLeaves(SumoStationRig.Gangway g) => BotDriver.FixedGroundUnder(Middle(g) + Along(g) + Vector3.up * 0.5f)
                                                                  && BotDriver.FixedGroundUnder(Middle(g) - Along(g) + Vector3.up * 0.5f);
 
-            // The bots' map was made in the countdown, the leaves level: both gangways' middles are on it.
             var grid = BotGrid.For(sumo, gm.RoundNumber);
             Assert.IsNotNull(grid, "sumo's bots drive by the arena's map");
             Assert.IsTrue(grid.IsOpen(Middle(first)), "the first pair's gangway is on the bots' map");
             Assert.IsTrue(grid.IsOpen(Middle(second)), "the second pair's gangway is on the bots' map");
             Assert.IsTrue(FloorOnBothLeaves(first) && FloorOnBothLeaves(second), "shut gangways are floor");
 
-            // Both bots parked, one on a gangway of each pair, across it (a car's length fits its width).
             var bots = NetworkPlayer.All.Where(p => p.IsBot).ToList();
             foreach (var b in bots) b.GetComponent<BotDriver>().enabled = false;
             foreach (var b in bots) b.SetBotInput(default);
@@ -221,8 +206,6 @@ namespace CarParty.Tests
             }
         }
 
-        // ================= A round of bots, traced (explicit) =================
-
         [UnityTest, Explicit, Category("Playtest"), Timeout(int.MaxValue)]
         public IEnumerator BotsPlayARound()
         {
@@ -246,7 +229,7 @@ namespace CarParty.Tests
             Application.logMessageReceived += Listen;
             try
             {
-                // In real time (no capture frame rate): the gangways go by the server's clock, which a sped-up game leaves behind.
+                // real time: the gangways follow the server's clock, which a sped-up game leaves behind
                 yield return StartOnStation(bots: 5, localIsBot: true);
                 for (int round = 1; round <= rounds; round++)
                 {
@@ -254,10 +237,9 @@ namespace CarParty.Tests
                     yield return Trace(round, seconds, Log, round == 1 ? folder : null);
                     if (gm.State == GameState.Playing || round == rounds)
                     {
-                        if (gm.State == GameState.Playing) gm.RequestEndMatch(); // a round still going at the trace's end: no next one
+                        if (gm.State == GameState.Playing) gm.RequestEndMatch();
                         break;
                     }
-                    // The match goes on by itself: sumo again (the only mode chosen), on the station again.
                     yield return WaitUntil(() => gm.State == GameState.Playing && gm.RoundNumber != number || gm.State is GameState.MatchEnd or GameState.Lobby, 90f, "the next round");
                     if (gm.State != GameState.Playing) break;
                 }
@@ -273,7 +255,6 @@ namespace CarParty.Tests
 
         static bool Shots => Environment.GetEnvironmentVariable("STATION_SHOTS") == "1" && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
 
-        // A still from a camera of its own (the main one's settings), placed and aimed about the arena's middle.
         static void Shot(string folder, string name, Vector3 centre, Vector3 from, Vector3 at)
         {
             const int Width = 640, Height = 360;
@@ -310,7 +291,6 @@ namespace CarParty.Tests
             var grid = BotGrid.For(sumo, gm.RoundNumber);
             log($"ROUND {round}: bots' map {grid?.OpenCount} cells, gangways on it {rig.Gangways.Count(g => grid != null && grid.IsOpen((g.hubLeaf.position + g.ringLeaf.position) * 0.5f))}/4");
 
-            // Where a point is, by the plan: the hub, a gangway, a pit, the ring, past the rim.
             string Where(Vector3 p)
             {
                 Vector3 off = Vector3.ProjectOnPlane(p - centre, Vector3.up);

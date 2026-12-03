@@ -1,8 +1,7 @@
 
-# Weapons / power-up models (PickupBox, 8 icons, Rocket, HomingRocket, Mine, OilSlick, ShieldBubble, ShockRing)
-# Run: blender --background --python build_weapons.py
-# One DECO_<Name> mesh per model, scale 1, metres, Z up, palette colours only. Projectiles: nose towards Blender -Y.
-# Output: ArtSource/Weapons/Weapons.blend and Assets/_Game/Art/Resources/Weapons/<Name>.fbx (one FBX per model).
+# weapon / power-up models: run with blender --background --python build_weapons.py
+# one DECO_<Name> mesh per model, metres, Z up, palette colours; projectile noses point to -Y
+# output: Weapons.blend and Assets/_Game/Art/Resources/Weapons/<Name>.fbx
 import sys, math, json, os, random
 import bpy, bmesh
 from mathutils import Vector
@@ -22,7 +21,7 @@ SPOT, SHOCK_L, OIL_HL, SHIELD_L, FLAME = "7a4fc9", "a8d0ff", "9a7fd6", "a8ffb8",
 C_EMP, EMP_L = "b859ff", "e0c2ff"
 
 class Ax:
-    """orthonormal frame: o origin, w axis, u/v perpendicular (v = w x u)"""
+    """orthonormal frame, v = w x u"""
     def __init__(s, o=(0, 0, 0), w=(0, 0, 1), u=(1, 0, 0)):
         s.o = Vector(o); s.w = Vector(w).normalized()
         u = Vector(u); u = (u - s.w * u.dot(s.w)).normalized()
@@ -33,7 +32,7 @@ class Ax:
         return s.p(t, r * math.cos(a), r * math.sin(a))
 
 def lathe(mb, ax, prof, n, cols, rot=0.0, cap_start=None, cap_end=None):
-    """surface of revolution around ax.w. prof = [(t, r), ...] walked in +t order: outward normal = (dt, -dr)"""
+    """lathe profile [(t, r)] in +t order, outward normal = (dt, -dr)"""
     rings = [[ax.rp(t, r, rot + 2 * math.pi * i / n) for i in range(n)] for (t, r) in prof]
     for k in range(len(prof) - 1):
         (t0, r0), (t1, r1) = prof[k], prof[k + 1]
@@ -76,7 +75,7 @@ def prism_poly(mb, ax, poly, t0, t1, color, top=True, bottom=True, wall=None):
         mb.face([P0[i], P0[j], P1[j], P1[i]], wall or color, away=ax.p((t0 + t1) / 2, cx, cy))
 
 def fin(mb, ax, ang, poly, th, color):
-    """flat plate containing the axis; poly = [(radial, t)]"""
+    """poly = [(radial, t)]"""
     ur = ax.u * math.cos(ang) + ax.v * math.sin(ang)
     ut = ax.w.cross(ur)
     P = [ax.o + ax.w * t + ur * r for (r, t) in poly]
@@ -97,7 +96,6 @@ def hull_into(mb, pts, c, color):
         mb.face([tuple(v.co) for v in f.verts], color, away=c)
     bm.free()
 
-# ---------------------------------------------------------------- rockets
 def rocket_body(mb, ax, L_, R_, body, band, nose, n=8, fin_col=None, th=0.03):
     sl, sr = L_ / 1.4, R_ / 0.15
     raw = [(-0.70, 0.115), (-0.62, 0.085), (-0.55, 0.15), (-0.20, 0.15), (0.10, 0.15), (0.40, 0.15), (0.50, 0.125), (0.60, 0.075), (0.68, 0.03), (0.70, 0.0)]
@@ -119,7 +117,6 @@ def homing_body(mb, ax, L_, R_, n=8, body=C_HOMING, th=0.03):
     tail = [(r * sr, t * sl) for r, t in [(0.12, -0.40), (0.24, -0.56), (0.24, -0.66), (0.12, -0.62)]]
     for k in range(4):
         fin(mb, ax, math.pi / 4 + math.pi / 2 * k, tail, th * sr, METAL)
-    # short antenna on the +v side
     an = Ax(ax.p(0.26 * sl), ax.v, ax.u)
     lathe(mb, an, [(0.12 * sr, 0.014 * sr), (0.36 * sr, 0.014 * sr)], 4, METAL, rot=math.pi / 4, cap_end=METAL)
 
@@ -133,7 +130,6 @@ def homing_rocket():
     homing_body(mb, Ax((0, 0, 0), (0, -1, 0), (1, 0, 0)), 1.4, 0.15, n=8)
     return mb
 
-# ---------------------------------------------------------------- mine / oil / shock
 def mine():
     mb = MB()
     ax = Ax((0, 0, 0), (0, 0, 1), (1, 0, 0))
@@ -155,7 +151,7 @@ def oil_slick():
     m = max(vals)
     R = [4.5 * v / m for v in vals]
     xs = [R[i] * math.cos(2 * math.pi * i / N) for i in range(N)]; ys = [R[i] * math.sin(2 * math.pi * i / N) for i in range(N)]
-    kk = 9.0 / max(max(xs) - min(xs), max(ys) - min(ys))        # the larger bbox side is exactly 9 m
+    kk = 9.0 / max(max(xs) - min(xs), max(ys) - min(ys))  # larger bbox side is exactly 9 m
     R = [r * kk for r in R]
     fr = [(0.985, 0.03), (0.88, 0.04), (0.72, 0.04), (0.55, 0.04), (0.38, 0.04), (0.2, 0.04)]
     spots = [(-1.5, 1.0, 0.9), (1.8, -0.8, 0.7), (0.3, -2.3, 0.55), (-0.5, 2.4, 0.45), (2.5, 1.7, 0.35), (-2.6, -1.2, 0.5)]
@@ -188,7 +184,6 @@ def shock_ring():
           [C_SHOCK, C_SHOCK, C_SHOCK, SHOCK_L, SHOCK_L])
     return mb
 
-# ---------------------------------------------------------------- shield bubble (hex lattice)
 extra_info = {}
 
 def shield_bubble():
@@ -228,11 +223,11 @@ def shield_bubble():
         P_, Q_ = cen[fl[0]], cen[fl[1]]
         rods.append(((P_ + Q_) / 2, P_, Q_, fl[0], fl[1]))
     rods.sort(key=lambda r: r[0].z)
-    MAXR = 240                       # 6 tris per rod -> 1440 tris; the lowest rods (under the car) are dropped
+    MAXR = 240  # 6 tris per rod, 1440 total; lowest rods (under the car) dropped
     dropped = len(rods) - MAXR
     rods = rods[len(rods) - MAXR:]
     RAD, EXT = 0.085, 0.10
-    # edge colouring: rods that meet in a node get different radial offsets (>= 3.1 cm apart) so their inner faces are never coplanar
+    # rods meeting in a node get different radial offsets (>= 3.1 cm apart), so inner faces are never coplanar
     nodes = {}
     for ri, r in enumerate(rods):
         nodes.setdefault(r[3], []).append(ri); nodes.setdefault(r[4], []).append(ri)
@@ -292,7 +287,6 @@ def shield_bubble():
         lathe(mb, ax, [(0, RAD), (ln + 2 * EXT, RAD)], 3, lambda k, i: SHIELD_L if i == 0 else C_SHIELD)
     return mb, dropped
 
-# ---------------------------------------------------------------- pickup box (open cage)
 def pickup_box():
     mb = MB()
     h, ch, cc, hw = 0.12, 0.05, 0.58, 0.06
@@ -316,13 +310,11 @@ def pickup_box():
                 o = [0.0, 0.0, 0.0]
                 o[others[0]] = s1 * cc; o[others[1]] = s2 * cc
                 bx = Ax(o, w, u)
-                # bars end inside the corner hulls but stop short of the corner centre (|t| <= cc - hw - 5 mm): the three bars
-                # meeting at a corner used to run to cc, so their outer faces overlapped coplanar inside the hull (48 hidden pairs)
+                # bars stop 5 mm short of the corner centre: three bars used to overlap coplanar there (48 hidden pairs)
                 be = cc - hw - 0.005
                 lathe(mb, bx, [(-be, hw * math.sqrt(2)), (be, hw * math.sqrt(2))], 4, WHITE, rot=math.pi / 4)
     return mb
 
-# ---------------------------------------------------------------- icons
 def icon_rocket():
     mb = MB()
     rocket_body(mb, Ax((0, 0, 0), (0, 0, 1), (1, 0, 0)), 0.8, 0.15, C_ROCKET, WHITE, WHITE, n=10, fin_col=C_ROCKET, th=0.05)
@@ -340,7 +332,7 @@ def icon_homing():
 
 def icon_gun():
     mb = MB()
-    ax = Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))     # t grows towards -Y (muzzle)
+    ax = Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))  # t grows towards -Y (muzzle)
     lathe(mb, ax, [(-0.40, 0), (-0.40, 0.20), (-0.36, 0.22), (0.05, 0.22), (0.05, 0.0)], 10, [GRAY, C_GUN, C_GUN, C_GUN])
     for k in range(6):
         a = 2 * math.pi * k / 6
@@ -391,7 +383,7 @@ def icon_nitro():
 
 def icon_shield():
     mb = MB()
-    ax = Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))     # polygon in the XZ plane, front = -Y
+    ax = Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))  # XZ polygon, front = -Y
     poly = [(-0.34, 0.38), (0.0, 0.32), (0.34, 0.38), (0.36, 0.06), (0.24, -0.20), (0.0, -0.40), (-0.24, -0.20), (-0.36, 0.06)]
     prism_poly(mb, ax, poly, -0.06, 0.06, C_SHIELD, wall=SHIELD_L)
     emb = [(x * 0.6, y * 0.6 - 0.02) for x, y in poly]
@@ -400,9 +392,8 @@ def icon_shield():
     return mb
 
 
-# ---------------------------------------------------------------- EMP icon + mystery icon
 def ext_poly(mb, poly, y0, y1, cap_col, wall_col, chamfer=None):
-    """closed prism of a simple CCW polygon given in (x, z); extruded along Y from y0 (front, -Y side) to y1. (non-convex safe: wall normals from the 2D outline)"""
+    """closed prism of a CCW polygon in (x, z), extruded along Y from y0 (front, -Y) to y1"""
     m = len(poly)
     mb.face([(x, y0, z) for x, z in poly], cap_col, hint=(0, -1, 0))
     mb.face([(x, y1, z) for x, z in poly], cap_col, hint=(0, 1, 0))
@@ -524,13 +515,13 @@ if __name__ == "__main__":
         x = {"OilSlick": 90.0, "ShieldBubble": 110.0, "Icon_Emp": 130.0, "Icon_Mystery": 136.0}.get(name, 6.0 * idx)
         ob = mb.build("DECO_" + name, loc=(x, 0, 0))
         objs.append((ob, x))
-    # exact size for the shield (rod thickness included): non-uniform scale of the vertices, bbox centred on the origin
+    # shield gets exact size incl. rod thickness: non-uniform vertex scale, bbox centred on origin
     for ob, x in objs:
         if ob.name == "DECO_ShieldBubble":
             vs = [v.co.copy() for v in ob.data.vertices]
             lo = [min(c[i] for c in vs) for i in range(3)]; hi = [max(c[i] for c in vs) for i in range(3)]
             tgt = (4.6, 6.0, 3.0) if False else (4.6, 6.0, 3.0)
-            # X = width 4.6, Y = length 6.0, Z = height 3.0 (nodes were built with scale (2.3, 3.0, 1.5))
+            # X 4.6 wide, Y 6.0 long, Z 3.0 high (nodes were built at scale (2.3, 3.0, 1.5))
             for v in ob.data.vertices:
                 for i in range(3):
                     v.co[i] = (v.co[i] - (lo[i] + hi[i]) / 2) * (tgt[i] / (hi[i] - lo[i]))
@@ -545,7 +536,7 @@ if __name__ == "__main__":
                              "scale": [round(c, 4) for c in ob.scale], "faces": len(ob.data.polygons)}
     new = L.finish(OUT_BLEND)
     paths = {}
-    # WEAPONS_KEYS="PickupBox,Mine" -> export only these FBX (the .blend still holds every model)
+    # WEAPONS_KEYS="PickupBox,Mine" exports only these FBX (.blend keeps every model)
     only = [k.strip() for k in os.environ.get("WEAPONS_KEYS", "").split(",") if k.strip()]
     for ob, x in objs:
         if only and ob.name[5:] not in only:

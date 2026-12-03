@@ -21,7 +21,6 @@ def add(mb, name, loc=(0, 0, 0)):
     OBJS[name.split("_")[0]].append(o.name)
     return o
 
-# ---------------------------------------------------------------- brk
 def _bollard(mb):
     mb.box(-0.15, 0.15, -0.15, 0.15, 0, 0.9, "f5cc1a", top="1f1f24")
 def _planter(mb):
@@ -45,7 +44,6 @@ def brk(kind, x, y, z=0.0, rot=0.0):
     o = mb.build("BRK_%s_%02d" % (kind, BRKC[kind]), loc=(x, y, z)); o.rotation_euler = (0, 0, rot)
     BRKS.append((o.name, x, y)); OBJS["BRK"].append(o.name)
 
-# ---------------------------------------------------------------- helpers
 def ramp(road, solid, axis, a_s, z_s, a_e, z_e, l0, l1, zbase, col, scol="9e9c94", front_base=None, front_dir=1, nseg=1, cols=None):
     m = (lambda a, l, z: (a, l, z)) if axis == "x" else (lambda a, l, z: (l, a, z))
     n_up = lambda a, l: (0, 0, 1)
@@ -103,7 +101,7 @@ def wallbox(mb, x0, x1, y0, y1, z0, z1, col, top=None):
 LETTERS = {
     "C": [(0, 0, 1.2, 7), (0, 5.8, 4.4, 7), (0, 0, 4.4, 1.2)],
     "A": [(0, 0, 1.2, 7), (3.2, 0, 4.4, 7), (0, 5.8, 4.4, 7), (0, 2.9, 4.4, 4.1)],
-    "R": [(0, 0, 1.2, 7), (0, 5.8, 4.4, 7), (0, 2.9, 4.4, 4.1), (3.2, 4.1, 4.4, 5.8), (2.0, 1.5, 3.2, 2.9), (3.2, 0, 4.4, 1.5)],  # stepped leg: not an A
+    "R": [(0, 0, 1.2, 7), (0, 5.8, 4.4, 7), (0, 2.9, 4.4, 4.1), (3.2, 4.1, 4.4, 5.8), (2.0, 1.5, 3.2, 2.9), (3.2, 0, 4.4, 1.5)],
     "P": [(0, 0, 1.2, 7), (0, 5.8, 4.4, 7), (0, 2.9, 4.4, 4.1), (3.2, 4.1, 4.4, 5.8)],
     "T": [(0, 5.8, 4.4, 7), (1.6, 0, 2.8, 5.8)],
     "Y": [(0, 4.1, 1.2, 7), (3.2, 4.1, 4.4, 7), (0, 2.9, 4.4, 4.1), (1.6, 0, 2.8, 2.9)],
@@ -112,7 +110,6 @@ LETTERS = {
 def build():
     L.new_scene()
     rnd = random.Random(7)
-    # ================================================================ ground grid (ROAD_ chunks)
     X = sorted(set([-155, -125, -115, -114, -86, -65, -40, -30, -7, 7, 30, 67, 70, 120, 123, 155]))
     Y = sorted(set([-155, -140, -125, -124, -110, -96, -55, -30, -7, 7, 30, 72.5, 97.5, 155]))
     def cell_col(cx, cy, ix, iy):
@@ -132,16 +129,15 @@ def build():
             chunks.setdefault(key, MB()).face([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], cell_col(cx, cy, ix, iy), hint=UP)
     for n, key in enumerate(sorted(chunks), 1): add(chunks[key], "ROAD_%03d" % n)
 
-    # ================================================================ pool
     px0, px1, py0, py1 = POOL
     mb = MB(); mb.face([(px0, py0, -1.6), (px1, py0, -1.6), (px1, py1, -1.6), (px0, py1, -1.6)], "58a6b8", hint=UP); add(mb, "ROAD_pool_floor")
     mr, ms = MB(), MB()
-    ramp(mr, ms, "x", -74.6, -1.6, -65.0, 0.0, 79.0, 93.0, -1.6, "f3e3a0", nseg=4, cols=["f3e3a0", "e6d3a8"])       # beach entrance 1:6
-    ramp(mr, ms, "y", 82.1, -1.6, 72.5, 0.0, -101.0, -89.0, -1.6, "f3e3a0", nseg=4, cols=["f3e3a0", "e6d3a8"])      # south exit
-    ramp(mr, ms, "y", 87.9, -1.6, 97.5, 0.0, -101.0, -89.0, -1.6, "f3e3a0", nseg=4, cols=["f3e3a0", "e6d3a8"])      # north exit
-    ramp(mr, ms, "x", -124.4, 0.0, -115.0, 2.0, 79.0, 91.0, 0.0, "d91f1f", front_base=-1.6, front_dir=1, nseg=3, cols=["d91f1f", "f2f2ed"])  # jump
+    ramp(mr, ms, "x", -74.6, -1.6, -65.0, 0.0, 79.0, 93.0, -1.6, "f3e3a0", nseg=4, cols=["f3e3a0", "e6d3a8"])
+    ramp(mr, ms, "y", 82.1, -1.6, 72.5, 0.0, -101.0, -89.0, -1.6, "f3e3a0", nseg=4, cols=["f3e3a0", "e6d3a8"])
+    ramp(mr, ms, "y", 87.9, -1.6, 97.5, 0.0, -101.0, -89.0, -1.6, "f3e3a0", nseg=4, cols=["f3e3a0", "e6d3a8"])
+    ramp(mr, ms, "x", -124.4, 0.0, -115.0, 2.0, 79.0, 91.0, 0.0, "d91f1f", front_base=-1.6, front_dir=1, nseg=3, cols=["d91f1f", "f2f2ed"])
     add(mr, "ROAD_pool_ramps"); add(ms, "SOLID_pool_ramp_sides")
-    mb = MB()   # pool walls (inner faces), skipping ramp spans
+    mb = MB()
     def pw(a0, a1, axis, fixed, inward):
         if a1 - a0 < 0.01: return
         if axis == "x": mb.face([(a0, fixed, -1.6), (a1, fixed, -1.6), (a1, fixed, 0), (a0, fixed, 0)], "58a6b8", hint=(0, inward, 0))
@@ -155,7 +151,7 @@ def build():
     ck(px0 - 0.8, px0, py0 - 0.8, 79); ck(px0 - 0.8, px0, 91, py1 + 0.8); ck(px1, px1 + 0.8, py0 - 0.8, 79); ck(px1, px1 + 0.8, 93, py1 + 0.8)
     add(mb, "SOLID_pool_kerb")
     mb = MB(); mb.face([(px0, py0, -0.5), (px1, py0, -0.5), (px1, py1, -0.5), (px0, py1, -0.5)], "58a6b8", hint=UP); add(mb, "WATER_pool")
-    mb = MB()   # pool decor (not on the ramps / exits)
+    mb = MB()
     for x in list(range(-112, -104, 4)) + list(range(-86, -68, 4)):
         for y in (102.5, 107.0):
             obox(mb, x, y, 0.0, 0.5, 1.0, 0.0, 0.4, "f2f2ed", top="1f66d9")
@@ -165,7 +161,6 @@ def build():
     obox(mb, -80, 120, 0, 1.0, 4.0, 0, 7.0, "f5cc1a"); obox(mb, -80, 126, 0, 1.0, 3.0, 6.0, 7.0, "1f66d9"); obox(mb, -80, 131, 0, 1.0, 3.0, 4.5, 5.5, "d91f1f")
     add(mb, "DECO_pool_decor")
 
-    # ================================================================ plaza: podium, sign
     mb = MB()
     for (y, h) in ((16.0, 1.6), (9.5, 1.0), (22.5, 0.6)):
         cbox(mb, -25, -19, y - 3, y + 3, 0, h, "f5cc1a" if h > 1.5 else ("c0c0c0" if h > 0.8 else "c66a3d"), top_color="f2f2ed", ch=0.1)
@@ -180,7 +175,7 @@ def build():
         if ch != " ":
             col = {"C": "d91f1f", "A": "f5cc1a", "R": "1a8c40", "P": "f2801a", "T": "d91f1f", "Y": "f5cc1a"}[ch]
             # strokes overlap at the joints -> build the union on a cell grid (no coplanar duplicates, no hidden faces)
-            union_slab(mb, [(x + a, 5.9 + b, x + c_, 5.9 + d_) for (a, b, c_, d_) in LETTERS[ch]], 22.0, 23.0, col, top="f2f2ed", back=False)   # back face lies on the sign board
+            union_slab(mb, [(x + a, 5.9 + b, x + c_, 5.9 + d_) for (a, b, c_, d_) in LETTERS[ch]], 22.0, 23.0, col, top="f2f2ed", back=False)
         x += 5.6
     add(mb, "DECO_sign_letters")
     mb = MB()
@@ -188,13 +183,10 @@ def build():
         obox(mb, fx, fy, 0, 0.08, 0.08, 0, 10.0, "f2f2ed"); obox(mb, fx + 1.1, fy, 0, 1.1, 0.03, 7.5, 9.5, ["d91f1f", "1f47b8", "f5cc1a", "1a8c40", "f2801a", "5a4a7a"][int(fx + fy) % 6])
     add(mb, "DECO_plaza_flags")
 
-    # ================================================================ stunt park
     mr, ms = MB(), MB()
     ramp(mr, ms, "x", -105.7, 0.0, -100.0, 0.8, -71.0, -59.0, 0.0, "f2801a", nseg=3, cols=["f2801a", "f5cc1a"])
     ramp(mr, ms, "x", -107.5, 0.0, -100.0, 1.6, -83.0, -71.0 + 0.0, 0.0, "d91f1f", nseg=3, cols=["d91f1f", "f2f2ed"], front_base=0.0, front_dir=1)
-    # ramp A front face as well
     ms.face([(-100, -71, 0), (-100, -59, 0), (-100, -59, 0.8), (-100, -71, 0.8)], "9e9c94", hint=(1, 0, 0))
-    # quarter pipe (curved) at the south edge, deck behind it
     qx0, qx1, qy0 = -80.0, -56.0, -112.0
     Rq = 5.5; phi = math.acos(1 - 4.0 / Rq); NQ = 8
     prof = [(qy0 - Rq * math.sin(phi * k / NQ), Rq * (1 - math.cos(phi * k / NQ))) for k in range(NQ + 1)]
@@ -227,12 +219,11 @@ def build():
     add(mb, "ROAD_park_bowl")
     mb = MB()   # containers + bus blocks (jumpable)
     for (x, y, c, lvl) in ((-48, -92, "d91f1f", 1), (-48, -104, "1f47b8", 2), (-48, -116, "f5cc1a", 1)):
-        mb.box(x - 1.3, x + 1.3, y - 6.0, y + 6.0, 0, 2.6, c); 
+        mb.box(x - 1.3, x + 1.3, y - 6.0, y + 6.0, 0, 2.6, c);
         if lvl == 2: mb.box(x - 1.3, x + 1.3, y - 6.0, y + 6.0, 2.6, 5.2, "1a8c40")
     mb.box(-60, -49.5, -91.2, -88.8, 0.0, 3.2, "f5cc1a", top="f2f2ed")
     add(mb, "SOLID_park_blocks")
 
-    # ================================================================ ball field (walls, goals)
     fx0, fx1, fy0, fy1 = FIELD
     mb = MB()
     segs = [[(75, -140), (98, -140)], [(110, -140), (115, -140), (120, -135), (120, -124)], [(120, -116), (120, -115), (115, -110), (92, -110)],
@@ -264,7 +255,6 @@ def build():
         sbox(mb, ci0, ci1, yi0, yi1, 3.0, 3.4, col, skip=("+y", "-y", "+x" if sgn > 0 else "-x"))
         sbox(mb, bx0, bx1, yi0, yi1, 0, 3.4, col, skip=("+y", "-y"))
         add(mb, "SOLID_goal_%s" % nm)
-    # ================================================================ sumo ring
     sx, sy = SUMO_C
     pts = []
     chord = math.sqrt(SUMO_R ** 2 - 25.0)
@@ -279,7 +269,6 @@ def build():
         for k in range(len(arc_) - 1):
             ms.face([(arc_[k][0], arc_[k][1], 0), (arc_[k + 1][0], arc_[k + 1][1], 0), (arc_[k + 1][0], arc_[k + 1][1], SUMO_H), (arc_[k][0], arc_[k][1], SUMO_H)], "d91f1f" if k % 2 else "f2f2ed", away=(sx, sy, 0.6))
     for side in (1, -1):
-        # ramp (plateau from chord to R+0.0, slope 7 m)
         xa, xb = sx + side * chord, sx + side * (SUMO_R + 0.0)
         xc = sx + side * (SUMO_R + 7.0)
         for (xs_, xe_, zs_, ze_, cc) in ((xa, xb, SUMO_H, SUMO_H, "f2f2ed"), (xb, xc, SUMO_H, 0.0, "f5cc1a")):

@@ -10,13 +10,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Zone A (UI_HUD_PLAN 5, 8.1): the round's standings by the round's own measure (the mode's
-    /// <see cref="Modes.GameMode.HudRanks"/>), not the match points. A row per player, made once and moved: a change of
-    /// place slides it to its new spot (no rows built again). The local player's row is framed yellow; a player out is
-    /// dimmed, struck through and at the bottom; 5 to 8 players get slimmer rows; a team round groups the rows under
-    /// ▲ and ● heads.
-    /// </summary>
+    /// <summary>Zone A: the round's standings, a row per player, made once and slid to the new place.</summary>
     public sealed class HudTower : VisualElement
     {
         const float RowHeight = 46f, CompactHeight = 34f, HeadHeight = 30f, Gap = 4f;
@@ -35,7 +29,6 @@ namespace CarParty.UI.Hud
         readonly Label[] heads = new Label[2];
         readonly List<ulong> gone = new();
 
-        /// <summary>The rows as last shown, top to bottom (the match table reads this round's places from it).</summary>
         public IReadOnlyList<HudRankEntry> Entries => ordered;
 
         public HudTower()
@@ -62,7 +55,6 @@ namespace CarParty.UI.Hud
                 foreach (var p in players)
                     if (p) entries.Add(HudRankEntry.For(p));
 
-            // A team round: one group per team (red first), each in the mode's order.
             ordered.Clear();
             bool teams = entries.Any(e => e.Team >= 0);
             ordered.AddRange(teams ? entries.OrderBy(e => e.Team < 0 ? 2 : e.Team) : entries);
@@ -132,7 +124,7 @@ namespace CarParty.UI.Hud
             row.Root.Add(row.Value);
             row.Root.Add(row.Bar);
             row.Root.Add(strike);
-            // Placed before the slide is switched on: a new row appears in its place, it does not fly in.
+            // before the slide is switched on: a new row appears in place, it does not fly in
             row.Root.AddToClassList("tower-row--new");
             row.Root.schedule.Execute(() => row.Root.RemoveFromClassList("tower-row--new")).ExecuteLater(50);
             rows[id] = row;
@@ -164,7 +156,6 @@ namespace CarParty.UI.Hud
             Show(r.Bar, bar);
             if (bar) r.Fill.style.width = Length.Percent(Mathf.Clamp01(e.Value / e.Max) * 100f);
 
-            // Through: a chequered flag on the row, the cup for the first (unless the mode has its own badge for it).
             var badge = e.Badge > HudIcon.None ? e.Badge : done ? (e.Rank == 1 ? HudIcon.Trophy : HudIcon.Finish) : HudIcon.None;
             if (r.ShownBadge != badge)
             {

@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A set of triangles gathered by colour into one mesh each, laid on sloping ground (what <see cref="FlatMarks"/> is
-    /// on level ground): each triangle keeps its own normal.
-    /// </summary>
+    /// <summary>Triangles gathered by colour into one mesh each, for sloping ground</summary>
     sealed class TrafficIstMesh
     {
         sealed class Part
@@ -34,7 +31,6 @@ namespace CarParty.Modes
             part.triangles.Add(first + 2);
         }
 
-        /// <summary>A triangle seen from the side <paramref name="toward"/> points to.</summary>
         public void Tri(Color color, Vector3 a, Vector3 b, Vector3 c, Vector3 toward)
         {
             Vector3 n = Vector3.Cross(b - a, c - a);
@@ -53,7 +49,6 @@ namespace CarParty.Modes
             Tri(color, a, c, d, toward);
         }
 
-        /// <summary>A level-footed box's sides and top (no bottom).</summary>
         public void Block(Color color, Vector3 middle, Vector3 right, Vector3 forward, float halfWidth, float halfDepth, float y0, float y1)
         {
             Vector3 P(float sx, float sz, float y)
@@ -69,7 +64,6 @@ namespace CarParty.Modes
             Quad(color, P(-1, -1, y1), P(1, -1, y1), P(1, 1, y1), P(-1, 1, y1), Vector3.up);
         }
 
-        /// <summary>A thin square bar from a to b, all four sides.</summary>
         public void Bar(Color color, Vector3 a, Vector3 b, float width)
         {
             Vector3 along = (b - a).normalized;
@@ -83,7 +77,7 @@ namespace CarParty.Modes
             Quad(color, a + side - up, b + side - up, b - side - up, a - side - up, -up);
         }
 
-        /// <summary>The meshes under <paramref name="parent"/>; all of them are added to <paramref name="made"/> (to be destroyed with the map).</summary>
+        /// <summary>All meshes are added to made so they get destroyed with the map</summary>
         public void Build(Transform parent, string name, bool collider, bool shadows, List<Mesh> made)
         {
             foreach (var pair in parts)
@@ -106,19 +100,7 @@ namespace CarParty.Modes
         }
     }
 
-    /// <summary>
-    /// The traffic hunt's <b>İstanbul Mahallesi</b>, late afternoon: wooden bay-window houses packed along an organic old
-    /// town on a hill (<see cref="TrafficIstLayout"/>), a tram avenue up the middle, a promenade on the sea road with simit
-    /// carts, a mosque on the hill top, minarets on every skyline, the old land walls round it all.
-    /// <para>
-    /// A preset of <see cref="TrafficCity"/>: it replaces the city's grid (<see cref="TrafficCity.Nodes"/>,
-    /// <see cref="TrafficCity.Lanes"/>, <see cref="TrafficCity.Out"/>) with this plan's graph, lanes and starts, so the
-    /// street traffic and the bots run on it as they do on the grid. The twist is the tram: never catchable, never a wrong
-    /// car, it runs through everything, and a car keeping close to it is hard to single out.
-    /// </para>
-    /// The edge is the wall: the land walls or the sea rail, an invisible shell over them and a ceiling; the mode's own
-    /// check under it all (y &lt; centre - 10) stays.
-    /// </summary>
+    /// <summary>The traffic hunt's Istanbul map: a hilly old town with a tram avenue, replacing the city's grid graph</summary>
     public sealed class TrafficIstCity
     {
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
@@ -153,7 +135,7 @@ namespace CarParty.Modes
         readonly List<(Vector3 middle, Vector3 right, Vector3 forward, float halfWidth, float halfDepth)> taken = new();
         TrafficIstMotion motion;
 
-        /// <summary>Takes the city over: its graph is this plan's from here on (call before the city is built).</summary>
+        /// <summary>Replaces the city's graph with this plan's; call before the city is built</summary>
         public TrafficIstCity(TrafficCity city, Vector3 center, int seed, CarModelLibrary library)
         {
             this.city = city;
@@ -184,10 +166,9 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>A street car's height here (world x, z).</summary>
         public float CarY(float x, float z) => center.y + TrafficIstLayout.CarY(x - center.x, z - center.z);
 
-        /// <summary>Host: the trams, for the street cars to keep clear of.</summary>
+        /// <summary>Host: the trams as obstacles for street cars</summary>
         public void AddObstacles(List<Vector3> obstacles, List<bool> isPlayer)
         {
             if (motion) motion.AddObstacles(obstacles, isPlayer);
@@ -202,16 +183,13 @@ namespace CarParty.Modes
             taken.Clear();
         }
 
-        // ================= Building it =================
-
-        /// <summary>Builds everything under <paramref name="parent"/>; returns where the police station stands.</summary>
+        /// <summary>Returns where the police station stands</summary>
         public Vector3 Build(Transform parent, List<Transform> navPoints)
         {
             root = parent;
             var air = new GameObject("IstanbulAir");
             air.transform.SetParent(root, false);
             air.transform.position = center;
-            // Late afternoon: a low golden sun out over the sea to the south-west, warm haze down the strait.
             air.AddComponent<Fx.DriftAtmosphere>().Within(1100f).ClearToSky()
                 .Configure(new Vector3(22f, 58f, 0f), new Color(1f, 0.72f, 0.46f), 1.3f, new Color(0.93f, 0.72f, 0.58f), 0.0013f,
                     new Color(0.95f, 0.7f, 0.52f), new Color(0.7f, 0.62f, 0.66f), new Color(0.95f, 0.74f, 0.58f), new Color(0.42f, 0.36f, 0.32f), 1f);
@@ -221,7 +199,7 @@ namespace CarParty.Modes
             Crossings();
             Markings();
 
-            // The cells with one big thing first: the houses keep clear of them.
+            // big things first, houses keep clear of them
             Vector3 station = center;
             for (int j = 0; j < TrafficIstLayout.Lines - 1; j++)
                 for (int i = 0; i < TrafficIstLayout.Lines - 1; i++)
@@ -263,11 +241,8 @@ namespace CarParty.Modes
             return center + local;
         }
 
-        // A level-footed four corners on the ground, lifted (a mark on the road, a bed of grass).
         void Patch(TrafficIstMesh mesh, Color color, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float lift) =>
             mesh.Quad(color, OnGround(a, lift), OnGround(b, lift), OnGround(c, lift), OnGround(d, lift), Vector3.up);
-
-        // ================= The ground and the streets =================
 
         void GroundTiles()
         {
@@ -295,7 +270,7 @@ namespace CarParty.Modes
             return ja == 1 && jb == 1 ? SeaAsphalt : StreetAsphalt;
         }
 
-        // A strip along a street between two distances and two sideways offsets, in tiles short enough to follow the ground.
+        // strip along a street, tiled to follow the ground
         void Strip(TrafficIstMesh mesh, Color color, TrafficIstLayout.Street s, float s0, float s1, float lat0, float lat1, float lift, float tile = 6f)
         {
             int n = Mathf.Max(1, Mathf.CeilToInt((s1 - s0) / tile));
@@ -326,7 +301,6 @@ namespace CarParty.Modes
                     Strip(ground, color, s, s0, s1, -s.half, 0f, TrafficIstLayout.RoadLift);
                     Strip(ground, color, s, s0, s1, 0f, s.half, TrafficIstLayout.RoadLift);
                 }
-                // The kerbs, on the ground beside the road.
                 Strip(marks, Kerb, s, s0, s1, -s.half - 0.4f, -s.half, TrafficIstLayout.MarkLift);
                 Strip(marks, Kerb, s, s0, s1, s.half, s.half + 0.4f, TrafficIstLayout.MarkLift);
             }
@@ -347,12 +321,11 @@ namespace CarParty.Modes
                     if (s.avenue) color = AvenueAsphalt;
                     else if (color != AvenueAsphalt && StreetColor(s) == SeaAsphalt) color = SeaAsphalt;
                     Vector3 d = TrafficIstLayout.Away(s, node), e = TrafficIstLayout.Away(t, node);
-                    // Round the crossing anticlockwise: left of "away" is further round.
+                    // left of "away" is further round
                     Vector3 p = new(-d.z, 0f, d.x), q = new(-e.z, 0f, e.x);
                     float cap = node == s.a ? s.capA : s.capB;
                     rim.Add(middle + d * cap - p * s.half);
                     rim.Add(middle + d * cap + p * s.half);
-                    // The outside of a bend: on to where the two kerbs would meet.
                     float turn = Mathf.Repeat(Mathf.Atan2(e.z, e.x) - Mathf.Atan2(d.z, d.x), Mathf.PI * 2f) * Mathf.Rad2Deg;
                     if (turn >= 210f && around.Count > 1)
                     {
@@ -365,7 +338,7 @@ namespace CarParty.Modes
                         }
                     }
                 }
-                // Long rim edges in two, so the paving follows the ground.
+                // long rim edges split so the paving follows the ground
                 var fine = new List<Vector3>();
                 for (int k = 0; k < rim.Count; k++)
                 {
@@ -398,13 +371,12 @@ namespace CarParty.Modes
                         Patch(marks, Yellow, s.At(a, -0.09f), s.At(a + 3f, -0.09f), s.At(a + 3f, 0.09f), s.At(a, 0.09f), lift);
                 }
                 float inner = s.avenue ? TrafficIstLayout.MedianHalf : 0f;
-                // Each way: a stop line across its lane, a zebra over the street just past it (at real crossings).
                 for (int end = 0; end < 2; end++)
                 {
                     int node = end == 0 ? s.b : s.a;
                     float stop = end == 0 ? s.length - s.StopB : s.StopA;
-                    float sign = end == 0 ? 1f : -1f; // towards the crossing along the street
-                    float side = end == 0 ? -1f : 1f; // the lane's side
+                    float sign = end == 0 ? 1f : -1f;
+                    float side = end == 0 ? -1f : 1f;
                     float w = s.half - inner;
                     Patch(marks, White, s.At(stop - 0.22f, side * (inner + 0.2f)), s.At(stop + 0.22f, side * (inner + 0.2f)),
                         s.At(stop + 0.22f, side * (inner + 0.2f + w - 0.4f)), s.At(stop - 0.22f, side * (inner + 0.2f + w - 0.4f)), lift);
@@ -418,8 +390,6 @@ namespace CarParty.Modes
                 }
             }
         }
-
-        // ================= Buildings =================
 
         static bool Overlap((Vector3 middle, Vector3 right, Vector3 forward, float halfWidth, float halfDepth) a,
             (Vector3 middle, Vector3 right, Vector3 forward, float halfWidth, float halfDepth) b)
@@ -443,8 +413,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        // A building: its model on a stone plinth that takes up the slope (the street front stays level, the low side
-        // shows a basement). The one collider covers both. Local offsets, front to forward.
+        // stone plinth takes up the slope, low side shows a basement; one collider covers both
         GameObject Building(string key, Color plain, Vector3 middle, Vector3 forward, float width, float depth, float height, bool plinth = true)
         {
             Vector3 right = new(forward.z, 0f, -forward.x);
@@ -474,8 +443,7 @@ namespace CarParty.Modes
             return go;
         }
 
-        // Houses shoulder to shoulder along every street of the cell, fronts to the street; now and then a gap wide enough
-        // for a car, through to the yard behind them with its garden and trees.
+        // houses shoulder to shoulder, with gaps for a car through to the yard
         void HouseCell(int i, int j, bool garden)
         {
             Vector3[] inner = TrafficIstLayout.CellInner(i, j, TrafficIstLayout.Sidewalk, 2f);
@@ -505,7 +473,7 @@ namespace CarParty.Modes
                     Building(house.key, house.plain, middle, facing, house.width, HouseDepth, house.height);
                     at += house.width + 0.5f;
                     sinceGap++;
-                    // Way in to the yard (and fewer houses to draw): a car's width and a bit.
+                    // way in to the yard: a car's width and a bit
                     if (random.NextDouble() < 0.2 + 0.3 * sinceGap)
                     {
                         at += 7f;
@@ -515,7 +483,6 @@ namespace CarParty.Modes
             }
             if (!garden) return;
 
-            // The yard: a bed of grass, a few trees.
             Vector3[] bed = TrafficIstLayout.CellInner(i, j, TrafficIstLayout.Sidewalk + HouseDepth + 1.5f, 3f);
             if (!Convex(bed)) return;
             Bed(bed);
@@ -564,7 +531,7 @@ namespace CarParty.Modes
             taken.Add((foot, Vector3.right, Vector3.forward, 1.2f, 1.2f));
         }
 
-        // A thin collider whose model is wider than it: the model's box is set to its own size (as the grid city does).
+        // model is wider than its collider, so the box is set to its own size
         static void FitArt(GameObject post, Vector3 look)
         {
             Transform model = null;
@@ -583,8 +550,7 @@ namespace CarParty.Modes
             return m;
         }
 
-        // The police station on its terrace: the building at the back, a yard in front open to the street to the south
-        // where the police wait (as in the grid city).
+        // police yard open to the south, where the police wait
         Vector3 PoliceStation(int i, int j)
         {
             var street = TrafficIstLayout.SideStreet(i, j, 0);
@@ -616,7 +582,6 @@ namespace CarParty.Modes
             return world;
         }
 
-        // The mosque on the hill top, the map's landmark from everywhere, cypresses round its court.
         void Mosque(int i, int j)
         {
             var street = TrafficIstLayout.SideStreet(i, j, 0);
@@ -633,7 +598,6 @@ namespace CarParty.Modes
                 }
         }
 
-        // A square: pale paving, a fountain in the middle, trees and benches, simit carts: open ground to cut across.
         void Square(int i, int j)
         {
             Vector3 middle = CellMiddle(i, j);
@@ -668,7 +632,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A simit cart, its length across forward (solid, as carts are).
         void Cart(Vector3 foot, Vector3 forward)
         {
             forward.y = 0f;
@@ -682,7 +645,7 @@ namespace CarParty.Modes
 
         void AvenueCarts()
         {
-            // Mid pavement: past where a street car pulling over reaches, short of the house fronts.
+            // mid pavement: past where a pulling-over street car reaches, short of house fronts
             float lateral = TrafficIstLayout.AvenueHalf + 3.25f;
             int n = 0;
             foreach (var s in TrafficIstLayout.Streets)
@@ -694,8 +657,6 @@ namespace CarParty.Modes
                 n++;
             }
         }
-
-        // ================= The tramway =================
 
         void Tramway()
         {
@@ -720,7 +681,6 @@ namespace CarParty.Modes
                     }
                 }
             }
-            // The stops on the median (solid, tilted with the street).
             foreach (int stretch in TrafficIstLayout.StopStretches)
             {
                 var s = TrafficIstLayout.SideStreet(TrafficIstLayout.AvenueColumn, stretch + 1, 3);
@@ -733,7 +693,6 @@ namespace CarParty.Modes
                 Vector3 up = turn * Vector3.up;
                 ArenaKit.Box(root, "TramStop", center + m + up * 1.6f, new Vector3(3f, 3.2f, 16f), new Color(0.74f, 0.7f, 0.6f), turn, art: "TrafficIstTramStop");
             }
-            // The overhead line on poles down the median's middle, skipping the stops.
             for (int side = -1; side <= 1; side += 2)
             {
                 var line = TrafficIstLayout.TrackLine(side, 0f);
@@ -788,18 +747,14 @@ namespace CarParty.Modes
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 motion.AddTram(line, body);
             }
-            // Ferries on the strait, too far out to reach.
             var ferry1 = ArenaKit.Box(root, "Ferry", center, new Vector3(9f, 13f, 40f), Color.white, collider: false, art: "TrafficIstFerry");
             motion.AddFerry(ferry1.transform, new Vector3(center.x - 1100f, center.y + 3.9f, center.z - 430f), new Vector3(center.x + 1100f, center.y + 3.9f, center.z - 430f), 620f, 0.1f);
             var ferry2 = ArenaKit.Box(root, "Ferry", center, new Vector3(9f, 13f, 40f), Color.white, collider: false, art: "TrafficIstFerry");
             motion.AddFerry(ferry2.transform, new Vector3(center.x + 900f, center.y + 3.9f, center.z - 720f), new Vector3(center.x - 900f, center.y + 3.9f, center.z - 720f), 560f, 0.55f);
         }
 
-        // ================= The sea side =================
-
         const float SeaRailZ = -228.9f, SeaLevel = -2.5f;
 
-        // The sea road's promenade: cars parked nose to the sea, plane trees, benches facing the water, simit carts, lamps.
         void Promenade()
         {
             for (float x = -212f; x <= 212f; x += 26f)
@@ -843,8 +798,6 @@ namespace CarParty.Modes
             box.size = bounds.size;
         }
 
-        // ================= Posts =================
-
         void Lamp(Vector3 foot, Vector3 forward)
         {
             foot.y = 0f;
@@ -863,7 +816,6 @@ namespace CarParty.Modes
             if (ArenaKit.Dress(post, "TrafficSignal")) FitArt(post, new Vector3(0.6f, 4.4f, 0.6f));
         }
 
-        // A lamp and a signal on opposite corners of the real blocks, on the pavement just back from the kerbs.
         void CornerPosts()
         {
             for (int j = 1; j <= 6; j++)
@@ -873,7 +825,6 @@ namespace CarParty.Modes
                     Vector3 middle = CellMiddle(i, j);
                     for (int k = 0; k < 4; k++)
                     {
-                        // Only where both sides of this corner have a street (a crossing), and clear of everything.
                         if (TrafficIstLayout.SideStreet(i, j, k) == null || TrafficIstLayout.SideStreet(i, j, (k + 3) % 4) == null) continue;
                         Vector3 foot = corner[k];
                         foot.y = 0f;
@@ -885,8 +836,6 @@ namespace CarParty.Modes
                 }
         }
 
-        // ================= The edge =================
-
         void ColliderBox(string name, Vector3 world, Vector3 size, Quaternion rotation)
         {
             var go = new GameObject(name);
@@ -895,8 +844,7 @@ namespace CarParty.Modes
             go.AddComponent<BoxCollider>().size = size;
         }
 
-        // The old land walls on three sides, the rail on the quay on the fourth; the hard edge is an invisible shell over
-        // both, with a ceiling. Past it: the sea to the south, land and skylines everywhere else.
+        // hard edge is an invisible shell over the walls, with a ceiling
         void Edge()
         {
             float side = TrafficIstLayout.WallInner;
@@ -908,7 +856,6 @@ namespace CarParty.Modes
             ColliderBox("Shell", center + new Vector3(0f, mid, SeaRailZ - 0.1f - thick * 0.5f), new Vector3(span, tall, thick), Quaternion.identity);
             ColliderBox("Ceiling", center + new Vector3(0f, high + 1f, 0f), new Vector3(span, 2f, span), Quaternion.identity);
 
-            // The wall's pieces, stepping with the ground.
             const int pieces = 23;
             float pieceLength = TrafficIstLayout.Border * 2f / pieces;
             float wallX = side + 1.215f;
@@ -923,7 +870,6 @@ namespace CarParty.Modes
                 WallPiece(new Vector3(t, 0f, wallX), new Vector3(t, 0f, side - 1f), Quaternion.Euler(0f, 90f, 0f), pieceLength);
             }
 
-            // The rail along the quay, and the quay's face down to the water.
             const float railLength = 6f;
             for (float x = -TrafficIstLayout.Border + railLength * 0.5f; x < TrafficIstLayout.Border; x += railLength)
             {
@@ -937,7 +883,7 @@ namespace CarParty.Modes
             far.Quad(Quay, new Vector3(center.x - world, y, border), new Vector3(center.x + world, y, border), new Vector3(center.x + world, top, border), new Vector3(center.x - world, top, border), Vector3.back);
             far.Quad(Sea, new Vector3(center.x - world, y, border), new Vector3(center.x + world, y, border), new Vector3(center.x + world, y, center.z - world), new Vector3(center.x - world, y, center.z - world), Vector3.up);
 
-            // The land beyond the walls, each side at its border's heights (a metre down, the wall hides the step).
+            // each side at its border's heights, a metre down so the wall hides the step
             int last = TrafficIstLayout.Lines - 1;
             for (int k = 0; k < last; k++)
             {
@@ -954,7 +900,6 @@ namespace CarParty.Modes
             Land(new Vector3(-world, nw.y, nw.z), new Vector3(nw.x, nw.y, nw.z), new Vector3(nw.x, nw.y, world), new Vector3(-world, nw.y, world));
             Land(new Vector3(ne.x, ne.y, ne.z), new Vector3(world, ne.y, ne.z), new Vector3(world, ne.y, world), new Vector3(ne.x, ne.y, world));
 
-            // Minarets on every skyline: close behind the walls, and across the water in the haze.
             Skyline(new Vector3(-170f, 26f, 300f), Vector3.back, 1f);
             Skyline(new Vector3(170f, 28f, 305f), Vector3.back, 1.1f);
             Skyline(new Vector3(305f, 19f, 110f), Vector3.left, 1f);
@@ -986,8 +931,6 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Skyline", world, size, new Color(0.45f, 0.42f, 0.5f), Quaternion.LookRotation(facing), collider: false, art: "TrafficIstSkyline");
         }
 
-        // ================= Spots =================
-
         void NavPoints(List<Transform> navPoints)
         {
             var parent = new GameObject("NavPoints").transform;
@@ -1002,8 +945,7 @@ namespace CarParty.Modes
             for (int n = 0; n < TrafficIstLayout.NodeCount; n++) Add(TrafficIstLayout.Node(n));
             foreach (var s in TrafficIstLayout.Streets)
             {
-                // At most some 28 m apart (the graph links points within 43 m). The avenue's run down its carriageways: its
-                // middle has poles and stops on it.
+                // at most 28 m apart (graph links within 43 m); skip the avenue's median, it has poles and stops
                 int parts = Mathf.Max(2, Mathf.CeilToInt(s.length / 28f));
                 for (int k = 1; k < parts; k++)
                 {
@@ -1024,7 +966,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The hiders start in the traffic, spread as far from each other and from the station as the streets allow.
         void HiderStarts(Vector3 station)
         {
             var spots = new List<Vector3> { station };

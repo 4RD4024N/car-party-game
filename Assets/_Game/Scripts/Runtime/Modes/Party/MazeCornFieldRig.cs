@@ -3,16 +3,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Mısır Tarlası's small motions, each machine on its own clock (nothing here touches a car): the scarecrows rocking in
-    /// the wind, and the crows circling over the clearings, flapping and gliding.
-    /// </summary>
+    /// <summary>Mısır Tarlası's small motions, local only: rocking scarecrows, circling crows.</summary>
     public sealed class MazeCornFieldRig : MonoBehaviour
     {
-        /// <summary>The crow's body and its wings at rest, as boxes (see MazeCornField.py).</summary>
         public static readonly Vector3 CrowBody = new(0.44f, 0.48f, 1.7f), CrowWings = new(2.4f, 0.53f, 0.73f);
 
-        // The wings are flapped by height: their roots stay at this point of the body, the tips rise and fall.
+        // wing roots stay at this point of the body, tips rise and fall
         const float WingRoot = 0.04f, WingLow = 0.08f, WingHigh = 0.62f, FlapRate = 9f;
         const float SwayRate = 1.1f, SwayDegrees = 2.6f;
         const float BobHeight = 0.22f, BankDegrees = 14f;
@@ -20,14 +16,13 @@ namespace CarParty.Modes
         readonly List<(Transform pivot, float phase)> scarecrows = new();
         readonly List<(Transform root, Transform wings, Vector3 middle, float height, float orbit, float speed, float phase)> crows = new();
 
-        /// <summary>A scarecrow to rock about the foot of its <paramref name="pivot"/>.</summary>
         public void AddSway(Transform pivot)
         {
             Fx.SurfaceLibrary.AttachToObject(pivot.gameObject);
             scarecrows.Add((pivot, pivot.position.x * 0.13f + pivot.position.z * 0.07f));
         }
 
-        /// <summary>A crow, to circle <paramref name="middle"/> (speed in radians a second, its sign the way round).</summary>
+        /// <summary>A crow circling <paramref name="middle"/> (speed in rad/s, sign is the direction).</summary>
         public void AddCrow((Transform root, Transform wings) crow, Vector3 middle, float height, float orbit, float speed, float phase)
         {
             Fx.SurfaceLibrary.AttachToObject(crow.root.gameObject);
@@ -51,7 +46,6 @@ namespace CarParty.Modes
                 float round = Mathf.Sign(speed);
                 root.rotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(angle) * round, 0f, Mathf.Cos(angle) * round))
                                 * Quaternion.Euler(0f, 0f, -round * BankDegrees);
-                // Flaps for a while, then a glide with the wings held up a little.
                 float beat = Mathf.Sin(angle * 0.9f) > -0.2f ? 0.5f + 0.5f * Mathf.Sin(now * FlapRate + phase) : 0.45f;
                 float high = Mathf.Lerp(WingLow, WingHigh, beat);
                 wings.localScale = new Vector3(CrowWings.x, high, CrowWings.z);

@@ -1,12 +1,9 @@
 # -*- coding: utf-8 -*-
-# RED LIGHT map "Santiye" (docs/MapPlan.md 3.10.3): a zigzag haul road through a building site, up a ramp onto a +3 m
-# scaffold deck for the middle third, then down again, with tower cranes swinging loads across the route.
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/RedLightSiteDeck.py
-# Out:   Assets/_Game/Art/Resources/Party/RedLightSiteDeck*.fbx, ArtSource/Maps/RedLightSiteDeck.blend,
-#        ArtSource/Maps/_build/RedLightSiteDeck_report.json
-# Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z), so Blender
-# x, y are Unity's x, z in a dressed box. RedLightSiteDeckArena.cs places these: keep NODES, S_NODES, the deck's s range
-# and the yard's rectangle in step with RedLightSiteDeckRoute.
+# red light map "Santiye" (docs/MapPlan.md 3.10.3): zigzag haul road through a building site, over a +3 m scaffold deck, tower cranes swinging loads
+# usage: blender -b --factory-startup --python ArtSource/Maps/_build/RedLightSiteDeck.py
+# out: Assets/_Game/Art/Resources/Party/RedLightSiteDeck*.fbx, ArtSource/Maps/RedLightSiteDeck.blend, RedLightSiteDeck_report.json
+# sizes are (X, Y, Z) = Unity box (x, z, y); front is Blender +Y (ArenaKit turns it to the box's +Z)
+# RedLightSiteDeckArena.cs places these: keep NODES, S_NODES, the deck's s range and the yard rectangle in step with RedLightSiteDeckRoute
 import bpy, math, os, sys, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,17 +13,17 @@ import build_bomb_factory as F  # noqa: E402
 
 A = F.A
 
-# ------------------------------------------------------------------ the route (same numbers as the C# route)
+# the route (same numbers as the C# route)
 C30 = math.cos(math.radians(30.0))
 HALF_Z = (320.0 * C30 + 40.0) * 0.5
 HALF_ROAD = 12.0
 P0 = (-50.0, -HALF_Z)
-NODES = [(P0[0] - 32.0 * 0.5, P0[1] - 32.0 * C30),   # the start pen's back
+NODES = [(P0[0] - 32.0 * 0.5, P0[1] - 32.0 * C30),
          (-30.0, -HALF_Z + 40.0 * C30),
          (-50.0, -HALF_Z + 80.0 * C30),
          (50.0, -HALF_Z + 280.0 * C30),
          (30.0, -HALF_Z + 320.0 * C30),
-         (30.0, HALF_Z + 42.0)]                      # the run-off's end
+         (30.0, HALF_Z + 42.0)]
 S_NODES = [-32.0, 40.0, 80.0, 280.0, 320.0, 402.0]
 RAMP_UP = (100.0, 120.0)
 RAMP_DOWN = (240.0, 260.0)
@@ -35,7 +32,6 @@ YARD_Y0, YARD_Y1 = -300.0, 360.0   # local z; the model is centred, the C# box c
 YARD_YC = (YARD_Y0 + YARD_Y1) * 0.5
 Z_ROAD, Z_PAINT, Z_TOP = 0.03, 0.05, 0.07
 
-# Palette cells
 DIRT = ["#8C806B", "#8C7F6B", "#8A6E48", "#8A6A44", "#A8845A", "#8C806B"]
 ROAD = ["#55555E", "#3B3B40", "#6E7074", "#4A3A2C"]
 WHITE = "#F2F2F7"
@@ -117,7 +113,6 @@ def mark(mb, s0, s1, l0, l1, z, col):
 
 
 def yard(mb):
-    # The dirt: mottled tiles side by side (none overlaps), a slab under them.
     step = 20.0
     nx = int(round(YARD_X * 2 / step))
     ny = int(round((YARD_Y1 - YARD_Y0) / step))
@@ -129,7 +124,6 @@ def yard(mb):
     yc0, yc1 = YARD_Y0 - YARD_YC, YARD_Y1 - YARD_YC
     F.b2(mb, -YARD_X, YARD_X, yc0, yc1, -1.0, -0.001, DIRT[0], skip=("+z", "-z"))
 
-    # The haul road: a mitred ribbon over the dirt, cut away where the ramps and the deck stand over it.
     lanes = [-12.0, -4.0, 4.0, 12.0]
     for i in range(len(NODES) - 1):
         s0, s1 = S_NODES[i], S_NODES[i + 1]
@@ -145,7 +139,6 @@ def yard(mb):
                     col = ROAD[int(h01(i * 91 + k * 7 + c, 5) * 3.3)]
                     road_cell(mb, i, u0, u1, lanes[c], lanes[c + 1], col)
 
-    # Paint. Edge lines stop short of the mitres on each leg; the rest stands well clear of the bends.
     for i in range(len(NODES) - 1):
         s0, s1 = S_NODES[i], S_NODES[i + 1]
         for side in (-1, 1):
@@ -155,7 +148,6 @@ def yard(mb):
             for a, b in spans:
                 l0, l1 = sorted((side * 11.6, side * 11.9))
                 mark(mb, a, b, l0, l1, Z_PAINT, WHITE)
-    # A dashed centre line.
     s = 4.0
     while s < 358.0:
         if not (RAMP_UP[0] - 8.0 < s < RAMP_DOWN[1] + 2.0):
@@ -163,27 +155,23 @@ def yard(mb):
                 if all(abs(s + 1.5 - c) > 9.0 for c in S_NODES[1:5]):
                     mark(mb, s, s + 3.0, -0.14, 0.14, Z_PAINT, WHITE)
         s += 8.0
-    # Start line and the quarter lines off the deck (the deck's own is painted in code).
     mark(mb, -0.4, 0.4, -11.5, 11.5, Z_PAINT, WHITE)
     for q in (90.0, 270.0):
         mark(mb, q - 0.3, q + 0.3, -11.5, 11.5, Z_PAINT, AMBER)
-    # Start bays.
     for k in range(9):
         l = -12.0 + k * 3.0
         if abs(l) < 11.9:
             mark(mb, -8.5, -1.5, l - 0.06, l + 0.06, Z_PAINT, WHITE)
-    # The finish: a chequered band across the road.
     for k in range(16):
         for row in range(2):
             col = WHITE if (k + row) % 2 == 0 else BLACK
             mark(mb, 360.0 + row * 1.25, 360.0 + (row + 1) * 1.25, -11.5 + k * 23.0 / 16, -11.5 + (k + 1) * 23.0 / 16, Z_TOP, col)
-    # Warning chevrons on the outside of each bend, leaning into it.
     for s_c, side in ((40.0, 1), (80.0, -1), (280.0, 1), (320.0, -1)):
         for k in range(3):
             s_at = s_c - 19.0 + k * 5.0
             l_in, l_out = side * 4.5, side * 10.5
             yard_face(mb, [straight(s_at, l_in), straight(s_at + 1.0, l_in), straight(s_at + 3.0, l_out), straight(s_at + 2.0, l_out)], Z_PAINT, ORANGE)
-    # Tyre-worn patches out in the yard, one ladder rung up from the dirt, and clear of the road.
+    # tyre-worn patches one ladder rung up from the dirt, clear of the road
     for k in range(14):
         x = -220.0 + h01(k, 8) * 440.0
         y = -260.0 + h01(k, 9) * 580.0
@@ -194,13 +182,12 @@ def yard(mb):
 
 
 def scaffold(mb):
-    # 24 x 10 x 3: one tile of the deck, its top flush at 3 m. Neighbours touch end to end, so nothing stands on the ends.
+    # 24 x 10 x 3: top flush at 3 m, neighbours touch end to end so nothing stands on the ends
     n = 10
     for k in range(n):
         y0, y1 = -5.0 + k, -4.0 + k
         col = WOOD[int(h01(k, 2) * 4) % 4]
         F.b2(mb, -12.0, 12.0, y0, y1, 2.86, 3.0, col, skip=("-y", "+y"))
-    # Joists under the boards, ledgers across, standards down to the ground, bracing.
     for x in (-11.4, -7.6, -3.8, 0.0, 3.8, 7.6, 11.4):
         F.b2(mb, x - 0.09, x + 0.09, -5.0, 5.0, 2.62, 2.84, STEEL, skip=("+y", "-y"))
     for y in (-2.5, 2.5):
@@ -212,13 +199,12 @@ def scaffold(mb):
     for x0, x1 in ((-11.4, -5.7), (5.7, 11.4)):
         F.beam(mb, (x0, -2.5, 0.2), (x1, -2.5, 2.3), 0.07, ORANGE)
         F.beam(mb, (x0, 2.5, 2.3), (x1, 2.5, 0.2), 0.07, ORANGE)
-    # Cross braces in the Y direction, between the frames.
     for x in (-11.4, 11.4):
         F.beam(mb, (x + 0.2, -2.5, 0.25), (x + 0.2, 2.5, 2.25), 0.07, GALV)
 
 
 def ramp(mb):
-    # 24 x 20 x 3: the wedge up onto the deck, foot at -Y, a hazard band across the foot.
+    # 24 x 20 x 3: foot at -Y
     rise = lambda y: 3.0 * (y + 10.0) / 20.0
     for k in range(20):
         y0, y1 = -10.0 + k, -9.0 + k
@@ -232,12 +218,11 @@ def ramp(mb):
             mb.face([(-12, y0, rise(y0)), (12, y0, rise(y0)), (12, y1, rise(y1)), (-12, y1, rise(y1))], col, hint=(0, -0.15, 1))
     for side in (-1, 1):
         mb.face([(side * 12, -10, 0), (side * 12, 10, 0), (side * 12, 10, 3)], STEEL, hint=(side, 0, 0))
-    # The high end's face, under the deck's edge.
     mb.face([(-12, 10, 0), (12, 10, 0), (12, 10, 2.8), (-12, 10, 2.8)], DARK, hint=(0, 1, 0))
 
 
 def rail(mb):
-    # 0.4 x 10 x 1.2: toe board, posts, slats, a top tube. Its ends butt against the next piece's: no end caps there.
+    # 0.4 x 10 x 1.2: ends butt against the next piece's, no end caps
     F.b2(mb, -0.2, 0.2, -5, 5, 0.0, 0.26, ORANGE, skip=("-z", "+y", "-y"))
     F.b2(mb, -0.07, 0.07, -5, 5, 1.08, 1.2, AMBER, skip=("+y", "-y"))
     F.b2(mb, -0.05, 0.05, -5, 5, 0.66, 0.74, GALV, skip=("+y", "-y"))
@@ -252,7 +237,7 @@ def rail(mb):
 
 
 def ramp_rail(mb):
-    # 0.4 x 20 x 4.2: a hoarding panel by the ramp, its top running from the wall's 2.4 m to the deck rail's 4.2 m.
+    # 0.4 x 20 x 4.2: top runs from the wall's 2.4 m to the deck rail's 4.2 m
     top = lambda y: 2.4 + 1.8 * (y + 10.0) / 20.0
     n = 8
     for k in range(n):
@@ -266,13 +251,12 @@ def ramp_rail(mb):
 
 
 def load(mb):
-    # 3 x 3 x 2: a pallet of cement sacks in a steel cage, hazard stripes round it, lifting bar and eye on top.
+    # 3 x 3 x 2
     for x in (-1.2, 0.0, 1.2):
         F.b2(mb, x - 0.14, x + 0.14, -1.5, 1.5, 0.0, 0.12, "#6E4A2A")
     for k in range(6):
         y0 = -1.5 + k * 0.5
         F.b2(mb, -1.5, 1.5, y0 + 0.02, y0 + 0.48, 0.14, 0.24, WOOD[k % 4])
-    # The sacks: three layers, each a little in from the one below.
     for layer in range(3):
         z0 = 0.26 + layer * 0.46
         ins = layer * 0.03
@@ -281,7 +265,6 @@ def load(mb):
                 x0, y0 = -1.22 + ins + ix * 0.81, -1.22 + ins + iy * 0.81
                 col = "#D8D1BE" if (ix + iy + layer) % 2 else "#BDB5A2"
                 F.b2(mb, x0, x0 + 0.79, y0, y0 + 0.79, z0, z0 + 0.44, col, skip=("-z",))
-    # Corner posts and the hazard band.
     for sx in (-1, 1):
         for sy in (-1, 1):
             F.b2(mb, sx * 1.36 - 0.1, sx * 1.36 + 0.1, sy * 1.36 - 0.1, sy * 1.36 + 0.1, 0.26, 1.74, AMBER, skip=("-z",))
@@ -291,7 +274,6 @@ def load(mb):
             col = AMBER if k % 2 == 0 else BLACK
             mb.face([(sx * 1.32, y0, 0.74), (sx * 1.32, y1, 0.74), (sx * 1.32, y1, 1.16), (sx * 1.32, y0, 1.16)], col, hint=(sx, 0, 0))
             mb.face([(y0, sx * 1.32, 0.74), (y1, sx * 1.32, 0.74), (y1, sx * 1.32, 1.16), (y0, sx * 1.32, 1.16)], col, hint=(0, sx, 0))
-    # The cage's top ring and the lifting bar.
     for s in (-1, 1):
         F.b2(mb, -1.26, 1.26, s * 1.36 - 0.06, s * 1.36 + 0.06, 1.68, 1.76, ORANGE)
         F.b2(mb, s * 1.36 - 0.06, s * 1.36 + 0.06, -1.26, 1.26, 1.69, 1.77, ORANGE)
@@ -301,7 +283,7 @@ def load(mb):
 
 
 def mast(mb):
-    # 6 x 6 x 44: the tower: a footing, a yellow lattice, a slewing ring. The jib turns on top (RedLightSiteDeckJib).
+    # 6 x 6 x 44 (the jib turns on top: RedLightSiteDeckJib)
     F.b2(mb, -3, 3, -3, 3, 0.0, 1.2, CONC[1], skip=("-z",))
     for sx in (-1, 1):
         F.b2(mb, sx * 2.2 - 0.3, sx * 2.2 + 0.3, -2.2, 2.2, 1.2, 1.5, DARK, skip=("-z",))
@@ -311,8 +293,7 @@ def mast(mb):
 
 
 def jib(mb):
-    # 4 x 72 x 7: its pivot at x 0, y 0, z 0 of this model's own numbers; the long arm toward +Y (56 m), the counter arm
-    # toward -Y (16 m), concrete counterweights, the cab, the A-frame and its ties.
+    # 4 x 72 x 7: pivot at the model's origin, long arm toward +Y (56 m), counter arm toward -Y (16 m)
     F.b2(mb, -1.1, -0.9, -2.0, 56.0, 0.0, 0.2, YELLOW)
     F.b2(mb, 0.9, 1.1, -2.0, 56.0, 0.0, 0.2, YELLOW)
     F.b2(mb, -0.1, 0.1, 0.0, 54.0, 2.3, 2.5, YELLOW)
@@ -326,21 +307,17 @@ def jib(mb):
             F.beam(mb, (0.0, y0, 2.3), (-1.0, y1, 0.2), 0.118, ORANGE)
             F.beam(mb, (0.0, y0, 2.3), (1.0, y1, 0.2), 0.118, ORANGE)
         F.b2(mb, -0.9, 0.9, y1 - 0.05, y1 + 0.05, 0.03, 0.13, ORANGE)
-    # The nose.
     F.beam(mb, (0.0, 54.0, 2.3), (-1.0, 56.0, 0.2), 0.118, ORANGE)
     F.beam(mb, (0.0, 54.0, 2.3), (1.0, 56.0, 0.2), 0.118, ORANGE)
-    # Counter arm and weights.
     F.b2(mb, -1.4, -1.2, -16.0, -2.0, 0.0, 0.3, YELLOW)
     F.b2(mb, 1.2, 1.4, -16.0, -2.0, 0.0, 0.3, YELLOW)
     F.b2(mb, -1.2, 1.2, -6.0, -2.2, 0.06, 0.2, DARK)
     for k in range(4):
         y0 = -16.0 + k * 1.2
         F.b2(mb, -2.0, 2.0, y0 + 0.03, y0 + 1.17, 0.32, 2.3, CONC[k % 3])
-    # The cab beside the pivot.
     F.b2(mb, 1.12, 1.97, -1.2, 1.4, 0.0, 2.0, WHITE, skip=("-z",))
     mb.face([(1.985, -0.8, 0.8), (1.985, 1.0, 0.8), (1.985, 1.0, 1.8), (1.985, -0.8, 1.8)], "#3B4F60", hint=(1, 0, 0))
     mb.face([(1.2, 1.415, 0.8), (1.92, 1.415, 0.8), (1.92, 1.415, 1.8), (1.2, 1.415, 1.8)], "#3B4F60", hint=(0, 1, 0))
-    # The A-frame over the pivot and its ties to the arm.
     for s in (-1, 1):
         F.beam(mb, (s * 1.0, -0.6, 0.2), (0.0, 0.0, 6.9), 0.16 if s < 0 else 0.178, YELLOW)
     F.b2(mb, -0.2, 0.2, -0.2, 0.2, 6.75, 7.0, ORANGE)
@@ -350,7 +327,7 @@ def jib(mb):
 
 
 def hook(mb):
-    # 2 x 2.5 x 1.6: the trolley on the arm's chords and the hook block under it.
+    # 2 x 2.5 x 1.6
     F.b2(mb, -1.0, 1.0, -1.25, 1.25, 0.9, 1.1, DARK)
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -360,7 +337,7 @@ def hook(mb):
 
 
 def post(mb):
-    # 1.8 x 1.8 x 2.8: a striped safety drum on the bend's corner, with a little lamp cage on top.
+    # 1.8 x 1.8 x 2.8
     z = 0.0
     bands = 6
     h = 2.3 / bands
@@ -373,7 +350,7 @@ def post(mb):
 
 
 def stack(mb):
-    # 5 x 1.6 x 1.6: a lumber stack on bearers, banded. Layers are 2 cm apart and shift a little, so no faces meet.
+    # 5 x 1.6 x 1.6: layers 2 cm apart and shifted so no faces meet
     for y in (-0.55, 0.55):
         F.b2(mb, -2.5, 2.5, y - 0.1, y + 0.1, 0.0, 0.16, DARK, skip=("-z",))
     z = 0.18
@@ -389,7 +366,7 @@ def stack(mb):
 
 
 def block(mb):
-    # 34 x 34 x 40: the half-built concrete frame on the skyline: slabs, columns, brick infill low down, bare rebar on top.
+    # 34 x 34 x 40
     H = 4.0
     floors = 9
     for f in range(floors):
@@ -400,7 +377,6 @@ def block(mb):
             for y in (-15, -5, 5, 15):
                 F.b2(mb, x - 0.45, x + 0.45, y - 0.45, y + 0.45, z, z + 3.55, CONC[(f + 1) % 3], skip=("-z", "+z"))
         if f < 3:
-            # Brick infill on the long sides, windows left open between the bays.
             for x0, x1 in ((-14.55, -5.45), (5.45, 14.55)):
                 for sy in (-1, 1):
                     F.b2(mb, x0, x1, sy * 15 - 0.15, sy * 15 + 0.15, z, z + 1.5, BRICK, skip=("-z", "-x", "+x"))
@@ -411,7 +387,7 @@ def block(mb):
 
 
 def cabin(mb):
-    # 9 x 3 x 3.2: a site cabin on its skids.
+    # 9 x 3 x 3.2
     for x in (-3.5, 3.5):
         F.b2(mb, x - 0.2, x + 0.2, -1.5, 1.5, 0.0, 0.3, DARK, skip=("-z",))
     F.b2(mb, -4.5, 4.5, -1.45, 1.45, 0.3, 3.05, WHITE, skip=("-z",))
@@ -423,7 +399,7 @@ def cabin(mb):
 
 
 def mixer(mb):
-    # 3 x 3 x 2.6: a cement mixer's stand and wheels; the turning drum is RedLightSiteDeckDrum.
+    # 3 x 3 x 2.6, the turning drum is RedLightSiteDeckDrum
     F.b2(mb, -1.5, 1.5, -0.3, 0.3, 0.7, 0.95, ORANGE)
     F.b2(mb, -0.25, 0.25, -1.5, 1.5, 0.96, 1.2, ORANGE)
     for sx in (-1, 1):
@@ -439,7 +415,7 @@ def mixer(mb):
 
 
 def drum(mb):
-    # 2 x 2 x 2: the mixer's drum, about its own Z: spun in code.
+    # 2 x 2 x 2: spun in code about its own Z
     prof = [(0.45, 0.0), (1.0, 0.45), (1.0, 1.15), (0.5, 2.0)]
     F.revolve(mb, prof, 12, [ORANGE, ORANGE, AMBER], rot=0.0)
     ring = [(0.5 * math.cos(2 * math.pi * i / 12), 0.5 * math.sin(2 * math.pi * i / 12), 2.0) for i in range(12)]
@@ -449,7 +425,7 @@ def drum(mb):
 
 
 def hoist(mb):
-    # 3 x 3 x 3: the goods hoist's cage on the half-built block.
+    # 3 x 3 x 3
     F.b2(mb, -1.5, 1.5, -1.5, 1.5, 0.0, 0.2, DARK)
     F.b2(mb, -1.5, 1.5, -1.5, 1.5, 2.8, 3.0, ORANGE)
     for sx in (-1, 1):
@@ -460,7 +436,6 @@ def hoist(mb):
             x = -1.0 + k * 0.5
             F.b2(mb, sx * 1.4 - 0.02, sx * 1.4 + 0.02, x - 0.02, x + 0.02, 0.2, 2.8, GALV, skip=("-z", "+z"))
             F.b2(mb, x - 0.02, x + 0.02, sx * 1.4 - 0.02, sx * 1.4 + 0.02, 0.2, 2.8, GALV, skip=("-z", "+z"))
-    # Bags on the cage's floor.
     F.b2(mb, -0.9, 0.5, -0.8, 0.6, 0.2, 1.0, "#D8D1BE", skip=("-z",))
 
 

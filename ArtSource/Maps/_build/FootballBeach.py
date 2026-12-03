@@ -1,9 +1,5 @@
 # FUTBOL - "Plaj Kupası" (the Beach Cup), a new layout (docs/MapPlan.md 3.1 #2).
-# A tropical beach at noon: a sand pitch 10% wider and shorter than the stadium's, palm-log boards, four sand-dune
-# quarter-pipe banks in the corners (8 x 8 x 3.5) with a 3.5 m wall and a net to +12 m behind each, a lifeguard tower
-# behind each goal, a beach-bar stand with bleachers on one long side, the turquoise sea beyond the other (+Y here =
-# Unity -Z). Animated in Unity (FootballBeachAmbience / DriftWave): palms sway, gulls circle, beach balls bob in the
-# sea, and in the last minute the tide comes in (sea, foam line and wet sand creep toward the pitch).
+# a tropical beach at noon: sand pitch, four dune banks in the corners, sea beyond one long side (+Y here = Unity -Z)
 #
 # usage: blender -b --factory-startup --python FootballBeach.py -- build [scratch_dir]
 #        blender -b --factory-startup --python FootballBeach.py -- render [scratch_dir]
@@ -36,7 +32,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "FootballBeach.blend")
 REPORT = os.path.join(HERE, "FootballBeach_report.json")
 REN = os.path.join(BASE, "ArtSource", "Renders", "Maps")
 
-# ---- palette: the nearest cell there is (never a new one)
 _orig = L.cell_of
 _snap, _pal = {}, []
 
@@ -58,7 +53,7 @@ def near(h):
 
 L.cell_of = lambda h: _orig(near(h))
 
-# ---- measures (metres; Blender X along the pitch, Y across, Z up)
+# measures (metres; Blender X along the pitch, Y across, Z up)
 HX, HY = 31.5, 26.4          # half length (goal line) / half width: stadium 35 x 24 -> 0.9 x, 1.1 x
 RC = 8.0                     # corner arc radius = the dune's reach
 DUNE_H = 3.5
@@ -66,11 +61,11 @@ MH, GT, GH, GD = 7.0, 0.6, 6.0, 6.5
 M = MH + GT
 X7 = HX + GD + GT
 G = -0.05                    # the beach's sand top outside the boards
-WT = 1.0                     # wall thickness
+WT = 1.0
 BOARD, DUNEW, NETTOP, CEIL = 2.4, 3.5, 12.0, 18.0
-NS = 18                      # segments per corner arc (5 degrees)
-NR = 12                      # dune rings
-W = 0.25                     # rope line width
+NS = 18
+NR = 12
+W = 0.25
 SEA0, RISE, GRADE = -0.85, 0.65, 0.05   # sea level, tide rise in the last minute, shore grade
 SHORE_Y = 30.0               # the dry flat beach ends here; the shore slopes into the sea beyond
 YW0 = SHORE_Y + (G - SEA0) / GRADE      # the waterline at low tide (46)
@@ -89,8 +84,6 @@ SKIN = ["fadbbd", "c66a3d", "9a5a3c", "734c2e"]
 INFO = {"parts": {}}
 rnd = random.Random(31)
 
-
-# ================================================================ helpers
 def bx(mb, x0, x1, y0, y1, z0, z1, color, top=None, skip=(), sides=None):
     c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
     f = mb.face
@@ -233,7 +226,6 @@ def palm(mb, ox, oy, oz, h, lean, seed, fronds=8, coconuts=True, scale=1.0):
         radii.append((0.36 - 0.16 * t) * scale)
     tube(mb, pts, radii, [BARK_A, BARK_B], n=6, cap=True, rot=pr.uniform(0, 1))
     top = pts[-1]
-    # the crown: a little cone of old frond stubs
     cylz(mb, top.x, top.y, top.z - 0.35 * scale, top.z + 0.25 * scale, 0.32 * scale, 0.05 * scale, 6, "6a4a28", rot=pr.uniform(0, 1))
     for f in range(fronds):
         a = 2 * math.pi * f / fronds + pr.uniform(-0.2, 0.2) + seed
@@ -267,22 +259,18 @@ def palm(mb, ox, oy, oz, h, lean, seed, fronds=8, coconuts=True, scale=1.0):
             ellipsoid(mb, (cx, cy, top.z - 0.45 * scale), 0.2 * scale, 0.2 * scale, 0.22 * scale, "5a4332", nu=6, nv=3)
 
 
-# ================================================================ PART: gull (0.8 x 0.6 x 0.2), beak toward -Y
+# gull: 0.8 x 0.6 x 0.2, beak toward -Y
 def build_gull():
     mb = MB()
     GW, GB, GD_, YEL = "f2f2ed", "b6bdc4", "1f1f24", "f5cc1a"
-    # body: a tapered tube along Y, head at -Y
     tube(mb, [(0, -0.2, 0.0), (0, -0.12, -0.01), (0, 0.02, -0.005), (0, 0.16, 0.005), (0, 0.26, 0.02)],
          [0.035, 0.062, 0.07, 0.045, 0.01], [GW, GW, GW, GW, GW], n=6, cap=True)
     ellipsoid(mb, (0, -0.225, 0.035), 0.045, 0.055, 0.045, GW, nu=6, nv=4)
-    # beak and eyes
     beam(mb, (0, -0.27, 0.03), (0, -0.33, 0.022), 0.022, YEL)
     for sx in (-1, 1):
         bx(mb, sx * 0.036, sx * 0.046, -0.245, -0.23, 0.045, 0.06, GD_)
-    # tail fan
     mb.face([(0, 0.2, 0.02), (-0.07, 0.3, 0.02), (0.07, 0.3, 0.02)], GB, hint=(0, 0, 1))
     mb.face([(0, 0.2, 0.0), (-0.07, 0.3, 0.0), (0.07, 0.3, 0.0)], GB, hint=(0, 0, -1))
-    # little feet tucked under
     for sx in (-1, 1):
         beam(mb, (sx * 0.02, 0.08, -0.05), (sx * 0.02, 0.15, -0.06), 0.012, "f28c26")
     body = mb.build("DECO_gull_body")
@@ -302,7 +290,6 @@ def build_gull():
             mb.face(bot_q, GW, hint=(0, 0, -1))
             mb.face([top_q[0], top_q[1], bot_q[1], bot_q[0]], GW, hint=(0, -1, 0))
             mb.face([top_q[3], top_q[2], bot_q[2], bot_q[3]], GW, hint=(0, 1, 0))
-        # black tip
         tq = [(tip[0][0], tip[0][1], z_tip + th), (sx * 0.35, 0.0, z_tip + th * 0.5), (tip[1][0], tip[1][1], z_tip + th)]
         mb.face(tq, GD_, hint=(0, 0, 1))
         mb.face([(p[0], p[1], p[2] - th * 2) for p in tq], GD_, hint=(0, 0, -1))
@@ -310,7 +297,7 @@ def build_gull():
     return wings
 
 
-# ================================================================ PART: lifeguard tower (3 x 3 x 6), front toward -Y
+# lifeguard tower: 3 x 3 x 6, front toward -Y
 def build_lifeguard():
     mb = MB()
     LEG = "f2f2ed"
@@ -326,9 +313,7 @@ def build_lifeguard():
         o = 0.1 * sgn
         beam(mb, (p0[0], p0[1], 0.3), (q1[0], q1[1], 2.6), 0.08, "d9d9d3", n=6, rot=0.2)
         beam(mb, (p1[0] + nx * o, p1[1] + ny * o, 0.3), (q0[0] + nx * o, q0[1] + ny * o, 2.6), 0.08, "d9d9d3", n=6, rot=0.5)
-    # deck
     bx(mb, -1.45, 1.45, -1.45, 1.45, 3.0, 3.16, "b07a45", sides="8a6a2e")
-    # railing round the deck (gap at the front middle for the ladder)
     for (x, y) in [(-1.38, -1.38), (1.38, -1.38), (-1.38, 1.38), (1.38, 1.38), (-0.45, -1.38), (0.45, -1.38), (-1.38, 0), (1.38, 0)]:
         cylz(mb, x, y, 3.16, 3.9, 0.04, 0.04, 6, LEG)
     # top rails (round, each its own height so their ends never share a plane)
@@ -337,7 +322,6 @@ def build_lifeguard():
     beam(mb, (-1.38, -1.38, 3.97), (-1.38, 1.38, 3.97), 0.07, "e63326", n=6, rot=0.3)
     beam(mb, (1.38, -1.38, 3.97), (1.38, 1.38, 3.97), 0.07, "e63326", n=6, rot=0.3)
     beam(mb, (-1.38, 1.38, 3.95), (1.38, 1.38, 3.95), 0.07, "e63326", n=6, rot=0.5)
-    # the hut: striped walls, an open front window band, the lifeguard inside
     hx0, hx1, hy0, hy1, hz0, hz1 = -1.0, 1.0, -0.55, 1.25, 3.16, 5.15
     t = 0.08
     stripe = ["e63326", "f2f2ed"]
@@ -348,7 +332,6 @@ def build_lifeguard():
             za, zb = z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n
             sk = tuple(skip) + ("top", "bottom")
             bx(mb, x0, x1, y0, y1, za, zb, stripe[k % 2], skip=sk)
-    # back wall (full width), side walls (between front and back), front low wall + header
     striped(hx0, hx1, hy1 - t, hy1, hz0, hz1)
     striped(hx0, hx0 + t, hy0, hy1 - t, hz0, hz1, skip=("yp",))
     striped(hx1 - t, hx1, hy0, hy1 - t, hz0, hz1, skip=("yp",))
@@ -356,12 +339,10 @@ def build_lifeguard():
     bx(mb, hx0 + t, hx1 - t, hy0, hy0 + t, 4.0, 4.02, "f2f2ed", skip=("xp", "xm", "bottom"))
     striped(hx0 + t, hx1 - t, hy0, hy0 + t, 4.85, hz1, skip=("xp", "xm"))
     bx(mb, hx0 + t, hx1 - t, hy0, hy0 + t, 4.83, 4.85, "f2f2ed", skip=("xp", "xm", "top"))
-    # a sign board on the header: red cross on white
     bx(mb, -0.3, 0.3, hy0 - 0.06, hy0 - 0.01, 4.88, 5.1, "f2f2ed", skip=())
     bx(mb, -0.04, 0.04, hy0 - 0.085, hy0 - 0.065, 4.92, 5.06, "e63326", skip=("yp",))
     bx(mb, -0.1, -0.04, hy0 - 0.085, hy0 - 0.065, 4.96, 5.02, "e63326", skip=("yp", "xp"))
     bx(mb, 0.04, 0.1, hy0 - 0.085, hy0 - 0.065, 4.96, 5.02, "e63326", skip=("yp", "xm"))
-    # the lifeguard on a stool, binoculars
     bx(mb, -0.2, 0.2, 0.1, 0.5, 3.16, 3.6, "4a4034", skip=("bottom",))
     bx(mb, -0.25, 0.25, -0.05, 0.35, 3.6, 4.25, "e63326", skip=("bottom",))
     bx(mb, -0.15, 0.15, -0.02, 0.28, 4.27, 4.6, "c66a3d", skip=("bottom",))
@@ -376,14 +357,12 @@ def build_lifeguard():
     for i in range(4):
         a, b = corners[i], corners[(i + 1) % 4]
         mb.face([(a[0], a[1], rz0 + 0.12), (b[0], b[1], rz0 + 0.12), apex], "cc1f1a", away=(0, apex[1], rz0))
-    # ladder up the front
     for sx in (-0.32, 0.32):
         beam(mb, (sx, -1.62, -0.2), (sx, -1.4, 3.1), 0.08, "b07a45")
     for k in range(8):
         z = 0.3 + k * 0.38
         y = -1.62 + (z + 0.2) / 3.3 * 0.22
         beam(mb, (-0.32, y, z), (0.32, y, z), 0.05, "8a6a2e")
-    # rescue ring on the side rail, rescue tube, a board leaning on a leg
     n = 10
     rc, rr = (1.42, 0.7, 3.55), 0.28
     ring = [(rc[0], rc[1] + rr * math.cos(2 * math.pi * i / n), rc[2] + rr * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
@@ -394,7 +373,7 @@ def build_lifeguard():
     return [mb.build("DECO_lifeguard")]
 
 
-# ================================================================ PART: dune (8 x 8 x 3.5), the (+X,+Y) corner; origin at the arc's centre
+# dune: 8 x 8 x 3.5, the (+X,+Y) corner; origin at the arc's centre
 def dune_h(r, th):
     u = r / RC
     w = smooth(th / (math.pi / 6)) * smooth((math.pi / 2 - th) / (math.pi / 6))
@@ -421,7 +400,6 @@ def build_dune():
             else:
                 mb.face([P(k, j), P(k + 1, j), P(k + 1, j + 1), P(k, j + 1)], SAND, hint=(0, 0, 1))
     dune = mb.build("ROAD_dune")
-    # marram grass tufts high on the bank, a starfish and shells lower down (no colliders)
     mb = MB()
     dr = random.Random(5)
     for k in range(11):
@@ -439,7 +417,6 @@ def build_dune():
             tip = (bxp + lx, byp + ly, z + 0.06 + hgt)
             for q in range(3):
                 mb.face([tri[q], tri[(q + 1) % 3], tip], col, away=(bxp, byp, z + hgt * 0.4))
-    # starfish on the gentle foot of the bank
     r, th = 3.0, math.radians(45)
     sx_, sy_ = r * math.cos(th), r * math.sin(th)
     z = dune_h(r, th)
@@ -463,8 +440,6 @@ def build_dune():
     deco = mb.build("DECO_dune_bits")
     return [dune, deco]
 
-
-# ================================================================ SCENE
 def half_path():
     pts = [(HX, M), (HX, HY - RC)]
     kinds = ["board"]
@@ -511,7 +486,6 @@ def wall_run(mb, pts, kinds, logs):
         mb.face([(a.x, a.y, hb), (b.x, b.y, hb), (b.x, b.y, h), (a.x, a.y, h)], team, hint=inw)
         mb.face([(ao.x, ao.y, G), (bo.x, bo.y, G), (bo.x, bo.y, h), (ao.x, ao.y, h)], WOOD_DK, hint=(-inw[0], -inw[1], 0))
         mb.face([(a.x, a.y, h), (b.x, b.y, h), (bo.x, bo.y, h), (ao.x, ao.y, h)], WOOD_TOP, hint=(0, 0, 1))
-        # the palisade of palm logs along the outside
         dn = d.normalized()
         out = Vector((-inw[0], -inw[1], 0)).normalized()
         nl = max(1, int(round(Ln / 0.44)))
@@ -549,7 +523,6 @@ def ground_h(x, y):
     if d > 0:
         return G - GRADE * min(d, 30.0) - 0.25 * max(0.0, d - 30.0)
     h = G
-    # jungle hills behind the beach bar (-Y), peaking about y = -115 and falling back to the sea behind
     if y < -46:
         t = smooth((-46 - y) / 50.0) * smooth((y + 170) / 40.0) * smooth((126.0 - ax) / 40.0)
         n = 0.5 + 0.5 * math.sin(x * 0.045 + 1.3) * math.cos(x * 0.021 - y * 0.03)
@@ -559,13 +532,11 @@ def ground_h(x, y):
 
 def build_scene():
     objs = {}
-    # ---------------------------------------------------------- the pitch: sand with blue rope lines cut into it
+    # pitch: sand with blue rope lines cut into it
     outline = []
     rr = dune_rings()
     C = (HX - RC, HY - RC)
-    # cross-shaped floor (the corners are the dunes'); the dunes' ring points along their straight edges
     def corner_edge(sx, sy):
-        # from (sx*HX, sy*(HY-RC)) in to the corner centre and out to (sx*(HX-RC), sy*HY)
         cx, cy = sx * C[0], sy * C[1]
         e1 = [(cx + sx * r, cy) for r in reversed(rr)]
         e2 = [(cx, cy + sy * r) for r in rr[1:]]
@@ -577,7 +548,6 @@ def build_scene():
     pts += corner_edge(-1, -1)
     e = corner_edge(1, -1)
     pts += list(reversed(e))
-    # make it counter-clockwise and drop duplicates
     out = []
     for p in pts:
         if not out or (abs(p[0] - out[-1][0]) > 1e-6 or abs(p[1] - out[-1][1]) > 1e-6):
@@ -648,14 +618,13 @@ def build_scene():
         mb.face([(x0, -MH, 0), (x1, -MH, 0), (x1, MH, 0), (x0, MH, 0)], col, hint=(0, 0, 1))
         mb.build(nm)
 
-    # ---------------------------------------------------------- palm-log boards (2.4 m), 3.5 m behind the dunes
+    # palm-log boards (2.4 m), 3.5 m behind the dunes
     mb, logs = MB(), MB()
     wall_run(mb, A_PTS, A_K, logs)
     wall_run(mb, B_PTS, B_K, logs)
     mb.build("SOLID_walls")
     logs.build("DECO_logs")
 
-    # ---------------------------------------------------------- invisible: walls to the ceiling, the ceiling
     loop = A_PTS + B_PTS + [A_PTS[0]]
     lk = A_K + ["goal"] + B_K + ["goal"]
     z0s = {"board": BOARD, "dune": DUNEW, "goal": GH}
@@ -672,7 +641,6 @@ def build_scene():
     mb.box(-(X7 + 1.5), X7 + 1.5, -(HY + 1.5), HY + 1.5, CEIL, CEIL + 1, "4d4d52")
     mb.build("COL_ceiling")
 
-    # ---------------------------------------------------------- goals (the stadium's, team coloured, white nets)
     for nm, s, col, lite in (("red", -1, RED, "f0b8c0"), ("blue", 1, BLUE, "8fb4d9")):
         xg, xi, xo = s * HX, s * (HX + GD), s * (HX + GD + GT)
         mb = MB()
@@ -702,7 +670,6 @@ def build_scene():
         net_panel(mb, (xg, -(MH - o), 0), (s, 0, 0), GD - o, (0, 0, 1), GH - o, 9, 8, 0.1, (0, 1, 0), "efefea")
         net_panel(mb, (xg, -(MH - o), GH - o), (s, 0, 0), GD - o, (0, 1, 0), 2 * (MH - o), 9, 18, 0.1, (0, 0, -1), "efefea")
         mb.build("DECO_net_%s" % nm)
-        # a thatch fringe along the goal box roof edge, shells strung on it
         mb = MB()
         for sy in (-1, 1):
             y = sy * (M + 0.04)
@@ -720,7 +687,6 @@ def build_scene():
             mb.face([(xb_, u0, GH + GT + 0.02), (xb_, u1, GH + GT + 0.02), (xb_, (u0 + u1) / 2, GH + GT - 0.45)], THATCH_B, hint=(s, 0, 0))
         mb.build("DECO_goal_%s_fringe" % nm)
 
-    # ---------------------------------------------------------- nets behind the dunes (3.5 -> 12 m), posts, corner flags
     mb, posts = MB(), MB()
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -744,7 +710,6 @@ def build_scene():
                 p, q = coarse[i], coarse[i + 1]
                 zr = NETTOP + 0.05 + 0.03 * (i % 2)
                 beam(posts, (p[0], p[1], zr), (q[0], q[1], zr), 0.06, "e8e4d4", n=6, rot=0.15 * i)
-            # the corner flag on the wall top at the arc's middle
             am = math.radians(a0 + 45)
             fx, fy = cx + (RC + 0.55) * math.cos(am), cy + (RC + 0.55) * math.sin(am)
             cylz(posts, fx, fy, DUNEW, DUNEW + 3.0, 0.05, 0.05, 6, WHITE)
@@ -757,7 +722,6 @@ def build_scene():
     mb.build("DECO_dune_nets")
     posts.build("DECO_dune_posts")
 
-    # ---------------------------------------------------------- the beach round it (a terrain with the arena cut out)
     hole = hole_polygon()
     verts, edges = [], []
 
@@ -811,7 +775,6 @@ def build_scene():
         mb.face([(vc[i].x, vc[i].y, H[i]) for i in f], col, hint=(0, 0, 1))
     mb.build("DECO_ground")
 
-    # ---------------------------------------------------------- the sea (moves up with the tide), foam line, wet sand
     mb = MB()
     SH = (-260.0, 260.0, -1000.0, 170.0)
     mb.face([(SH[0], SH[2], 0), (SH[1], SH[2], 0), (SH[1], SH[3], 0), (SH[0], SH[3], 0)], "79c3e8", hint=(0, 0, 1))
@@ -831,7 +794,6 @@ def build_scene():
             (x0, y0), (x1, y1) = pts_[i], pts_[i + 1]
             mb.face([(x0, y0 - w0, 0.04), (x1, y1 - w1, 0.04), (x1, y1 + w1, 0.04), (x0, y0 + w0, 0.04)], "f2f2ed", hint=(0, 0, 1))
     objs["sea"] = mb.build("WATER_sea", loc=(0, 0, SEA0))
-    # foam: a scalloped white line on the water at the waterline (origin at the waterline)
     mb = MB()
     n = 62
     for i in range(n):
@@ -841,7 +803,7 @@ def build_scene():
         yb0 = 1.0 + 0.35 * math.sin(i * 0.9 + 1)
         yb1 = 1.0 + 0.35 * math.sin((i + 1) * 0.9 + 1)
         mb.face([(x0, ya0, 0), (x1, ya1, 0), (x1, yb1, 0), (x0, yb0, 0)], "f2f2ed", hint=(0, 0, 1))
-        if i % 3 == 0:  # a second, broken line further out
+        if i % 3 == 0:
             mb.face([(x0, 3.0 + ya0, 0), (x1, 3.0 + ya1, 0), (x1, 3.4 + ya1, 0), (x0, 3.4 + ya0, 0)], "e8e4d4", hint=(0, 0, 1))
     objs["foam"] = mb.build("DECO_tide_foam", loc=(0, YW0, SEA0 + 0.08))
     # wet sand: a darker band lying 2 cm over the shore slope, inland of the waterline (rides the slope with the tide)
@@ -855,14 +817,12 @@ def build_scene():
         mb.face([(x0, yi0, -GRADE * yi0), (x1, yi1, -GRADE * yi1), (x1, ye, -GRADE * ye), (x0, ye, -GRADE * ye)], "b89868", hint=(0, 0, 1))
     objs["wet"] = mb.build("DECO_tide_wet", loc=(0, YW0, SEA0 + 0.02))
 
-    # beach balls bobbing in the sea (origin at the ball's centre)
     cols6 = ["d62828", "fad940", "2a5fa8", "f2f2ed", "3e8a48", "ff731a"]
     for k, (bx_, by_) in enumerate([(-24, 56), (-6, 62), (14, 54), (33, 66), (-42, 70)]):
         mb = MB()
         ellipsoid(mb, (0, 0, 0), 0.6, 0.6, 0.6, WHITE, nu=12, nv=6,
                   cols=lambda i, j: (WHITE if j in (0, 5) else cols6[(i // 2) % 6]))
         mb.build("DECO_beachball_%d" % (k + 1), loc=(bx_, by_, SEA0 + 0.25))
-    # a line of swim-zone buoys (rides the tide)
     mb = MB()
     for i in range(16):
         x = -60 + i * 8
@@ -870,7 +830,6 @@ def build_scene():
         if i < 15:
             beam(mb, (x + 0.4, 0, 0.12), (x + 7.6, 0, 0.12), 0.05, "f2f2ed")
     mb.build("DECO_buoys", loc=(0, 96, SEA0))
-    # a sailboat out on the bay (rides the tide)
     mb = MB()
     hull = [(-1.2, -4.2), (1.2, -4.2), (1.5, 0), (1.0, 3.6), (0, 4.6), (-1.0, 3.6), (-1.5, 0)]
     hz0, hz1 = -0.5, 1.0
@@ -885,7 +844,6 @@ def build_scene():
     mb.face([(-0.05, 1.1, 2.0), (-0.05, 1.1, 11.0), (-0.05, 4.4, 1.8)], "e63326", hint=(-1, 0, 0))
     mb.build("DECO_sailboat", loc=(-78, 150, SEA0))
 
-    # ---------------------------------------------------------- islets on the horizon (static)
     mb = MB()
     for k, (ix, iy, r, hgt) in enumerate([(-170, 250, 26, 7), (150, 320, 34, 10), (40, 460, 22, 6), (-320, 420, 40, 14)]):
         rings = []
@@ -903,7 +861,7 @@ def build_scene():
             palm(mb, ix + math.cos(a) * r * 0.45, iy + math.sin(a) * r * 0.3, 1.2, 9 + p, (math.cos(a) * 1.5, math.sin(a) * 1.5), 100 + k * 7 + p, fronds=6, coconuts=False)
     mb.build("DECO_islets")
 
-    # ---------------------------------------------------------- clouds (no shadows: "cloud" in the name)
+    # clouds (no shadows: "cloud" in the name)
     mb = MB()
     cr = random.Random(4)
     for k in range(9):
@@ -914,7 +872,6 @@ def build_scene():
             ellipsoid(mb, (cx + cr.uniform(-18, 18), cy + cr.uniform(-8, 8), cz + cr.uniform(0, 5)), cr.uniform(10, 20), cr.uniform(7, 12), cr.uniform(5, 8), "f2f2f7", nu=8, nv=4)
     mb.build("DECO_clouds")
 
-    # ---------------------------------------------------------- the beach-bar stand (-Y long side): bleachers, the bar
     SY0 = HY + 3.0
     mbs, mbc = MB(), MB()
     for (xa, xb) in ((-25.0, -8.5), (8.5, 25.0)):
@@ -928,7 +885,6 @@ def build_scene():
                 if rnd.random() < 0.72:
                     person(mbc, x, -(SY0 + 0.8 + 1.6 * k), h, lod=1 if k < 2 else 2)
                 x += 0.9
-        # the striped canvas awning over them on bamboo poles
         for x in (xa + 0.3, (xa + xb) / 2, xb - 0.3):
             cylz(mbs, x, -(SY0 + 5.2), G, 5.0, 0.09, 0.09, 6, CUT)
             cylz(mbs, x, -(SY0 - 0.2), G, 4.0, 0.09, 0.09, 6, CUT)
@@ -939,7 +895,6 @@ def build_scene():
             q = [(u0, -(SY0 + 5.4), 5.1), (u1, -(SY0 + 5.4), 5.1), (u1, -(SY0 - 0.4), 4.1), (u0, -(SY0 - 0.4), 4.1)]
             mbs.face(q, col, hint=(0, 0, 1))
             mbs.face([(p[0], p[1], p[2] - 0.04) for p in q], col, hint=(0, 0, -1))
-    # the bar: a raised deck, bamboo posts, a counter with stools, shelves of bottles, a thatched hip roof, a surfboard sign
     dy0, dy1 = -(SY0 + 0.4), -(SY0 + 9.0)
     bx(mbs, -6.4, 6.4, dy1, dy0, G, 0.35, WOOD_DK, top=WOOD_A, skip=("bottom",))
     for x in (-6.0, -2.0, 2.0, 6.0):
@@ -964,9 +919,8 @@ def build_scene():
             cylz(mbs, x, dy1 + 1.18, shelf + 0.05, shelf + rnd.uniform(0.3, 0.42), 0.06, 0.03, 5,
                  rnd.choice(["337342", "b58a20", "4d99ff", "9e2e24", "f2f2ed"]))
             x += rnd.uniform(0.25, 0.4)
-    for i, x in enumerate((-2.6, 0.0, 2.6)):   # the barkeepers
+    for i, x in enumerate((-2.6, 0.0, 2.6)):
         person(mbc, x, dy1 + 2.2, 0.35, shirt=["f28c26", "f2f2ed", "f28c26"][i], look_at=(x, dy0 + 8.0), pose="stand")
-    # roof: hip roof, thatch, with a fringe
     rx0, rx1, ry0, ry1, rz0 = -7.2, 7.2, dy1 - 0.8, dy0 + 0.8, 3.35
     ridge = [(-3.2, (ry0 + ry1) / 2, 5.9), (3.2, (ry0 + ry1) / 2, 5.9)]
     rc_ = (0, (ry0 + ry1) / 2, rz0)
@@ -984,7 +938,6 @@ def build_scene():
             p0 = Vector((pa[0] + (pb[0] - pa[0]) * u0, pa[1] + (pb[1] - pa[1]) * u0, rz0 - 0.12)) + off
             p1 = Vector((pa[0] + (pb[0] - pa[0]) * u1, pa[1] + (pb[1] - pa[1]) * u1, rz0 - 0.12)) + off
             mbs.face([p0, p1, (p0 + p1) / 2 - Vector((0, 0, 0.5))], THATCH_B, hint=nrm)
-    # the surfboard sign on the ridge
     sb = [(-3.2, 0.0), (-2.6, 0.55), (2.6, 0.55), (3.2, 0.0), (2.6, -0.55), (-2.6, -0.55)]
     sy_ = (ry0 + ry1) / 2
     for side, col in ((1, "fad940"), (-1, "fad940")):
@@ -997,8 +950,6 @@ def build_scene():
     mbs.build("DECO_beachbar")
     mbc.build("DECO_crowd")
 
-    # ---------------------------------------------------------- beach life: umbrellas, towels, loungers, surfboards, a sandcastle,
-    # tiki torches, a volleyball net, a kayak
     mb = MB()
     stripes = [("d62828", "f2f2ed"), ("2a5fa8", "fad940"), ("3e8a48", "f2f2ed"), ("ff731a", "2a5fa8"), ("f0b8c0", "f2f2ed")]
     spots = [(-48, -20), (-52, -6), (-49, 22), (-56, 14), (48, -22), (53, -6), (49, 20), (57, 10),
@@ -1017,7 +968,7 @@ def build_scene():
         tcol = stripes[(k + 2) % len(stripes)]
         for i in range(4):
             bx(mb, tx - 0.7, tx + 0.7, ty - 1.0 + 0.5 * i, ty - 0.5 + 0.5 * i, G, G + 0.03, tcol[i % 2], skip=("bottom",) + (("ym",) if i > 0 else ()) + (("yp",) if i < 3 else ()))
-        if k % 3 == 0:   # a lounger
+        if k % 3 == 0:
             lx, ly = ux - 2.0, uy - 0.3
             bx(mb, lx - 0.35, lx + 0.35, ly - 0.9, ly + 0.5, 0.3, 0.38, "f2f2ed")
             for (sx_, sy2) in ((-0.3, -0.85), (0.3, -0.85), (-0.3, 0.45), (0.3, 0.45)):
@@ -1025,7 +976,6 @@ def build_scene():
             q = [(lx - 0.35, ly + 0.5, 0.38), (lx + 0.35, ly + 0.5, 0.38), (lx + 0.35, ly + 1.1, 0.95), (lx - 0.35, ly + 1.1, 0.95)]
             mb.face(q, "f2f2ed", hint=(0, -1, 1))
             mb.face([(p[0], p[1] + 0.03, p[2] - 0.03) for p in q], "8a8d92", hint=(0, 1, -1))
-    # surfboards stuck in the sand
     for k, (sx_, sy2, rot) in enumerate([(-44, 6, 0.3), (-44.8, 7.4, -0.2), (44, -6, 0.1), (44.9, -7.2, 0.5), (-12, -40.5, 0.0), (-10.8, -40.8, 0.4), (11, -40.2, -0.3)]):
         col = ["ff731a", "2a5fa8", "fad940", "d62828", "3e8a48", "f0b8c0", "58a6b8"][k]
         prof = [(0, 0), (0.28, 0.4), (0.3, 1.2), (0.2, 2.0), (0, 2.35), (-0.2, 2.0), (-0.3, 1.2), (-0.28, 0.4)]
@@ -1036,7 +986,6 @@ def build_scene():
         for i in range(len(prof)):
             (u0, v0), (u1, v1) = prof[i], prof[(i + 1) % len(prof)]
             mb.face([P3(u0, v0, -0.05), P3(u1, v1, -0.05), P3(u1, v1, 0.05), P3(u0, v0, 0.05)], "f2f2ed", away=P3(0, 1.2, 0))
-    # sandcastle
     ccx, ccy = -15.5, -50.0
     for (dx, dy) in ((-1.6, -1.6), (1.6, -1.6), (1.6, 1.6), (-1.6, 1.6)):
         cylz(mb, ccx + dx, ccy + dy, G - 0.1, 1.5, 0.6, 0.5, 8, "d8c68a", top="d8c68a")
@@ -1049,36 +998,30 @@ def build_scene():
     cylz(mb, ccx, ccy, 3.05, 3.9, 0.03, 0.03, 4, "6b4a2e")
     mb.face([(ccx, ccy, 3.85), (ccx, ccy, 3.5), (ccx + 0.6, ccy, 3.68)], "d62828", hint=(0, -1, 0))
     mb.face([(ccx, ccy + 0.01, 3.85), (ccx + 0.6, ccy + 0.01, 3.68), (ccx, ccy + 0.01, 3.5)], "d62828", hint=(0, 1, 0))
-    # bucket and spade
     cylz(mb, ccx + 3.0, ccy + 0.5, G - 0.02, 0.45, 0.22, 0.3, 8, "fad940")
-    # tiki torches along the bar's front and the stand's ends (flames as orange prisms)
     for (tx, ty) in [(-7.4, -(SY0 + 0.2)), (7.4, -(SY0 + 0.2)), (-26.0, -(SY0 + 0.4)), (26.0, -(SY0 + 0.4)), (-7.4, -(SY0 + 9.4)), (7.4, -(SY0 + 9.4))]:
         cylz(mb, tx, ty, G - 0.2, 2.2, 0.06, 0.05, 5, "6a4a28")
         cylz(mb, tx, ty, 2.2, 2.6, 0.12, 0.15, 6, "5a4332")
         cylz(mb, tx, ty, 2.6, 3.15, 0.13, 0.0, 5, "ff591a")
         cylz(mb, tx + 0.02, ty, 2.62, 2.95, 0.07, 0.0, 5, "ffcc33")
-    # string lights between the bar and the awnings
     for (p0, p1) in (((-6.0, -(SY0 + 0.05), 3.3), (-8.8, -(SY0 - 0.2), 3.9)), ((6.0, -(SY0 + 0.05), 3.3), (8.8, -(SY0 - 0.2), 3.9))):
         p0, p1 = Vector(p0), Vector(p1)
         for i in range(8):
             t = (i + 0.5) / 8
             p = p0 + (p1 - p0) * t - Vector((0, 0, 0.35 * math.sin(math.pi * t)))
             bx(mb, p.x - 0.07, p.x + 0.07, p.y - 0.07, p.y + 0.07, p.z - 0.16, p.z, ["ffe27a", "ff2bd6", "22e6ff", "ffcc33"][i % 4])
-    # volleyball net at the +X end
     vx, vy = 58.0, -26.0
     for d in (-4.5, 4.5):
         cylz(mb, vx + d, vy, G - 0.2, 2.6, 0.07, 0.07, 6, "efefea")
     net_panel(mb, (vx - 4.5, vy, 1.6), (1, 0, 0), 9.0, (0, 0, 1), 0.9, 12, 3, 0.04, (0, 1, 0), "1f1f24")
     net_panel(mb, (vx - 4.5, vy - 0.02, 1.6), (1, 0, 0), 9.0, (0, 0, 1), 0.9, 12, 3, 0.04, (0, -1, 0), "1f1f24")
     ellipsoid(mb, (vx + 2.0, vy + 3.0, 0.16), 0.2, 0.2, 0.2, "fad940", nu=8, nv=4)
-    # a kayak on the sand at the -X end
     kx, ky = -62.0, -14.0
     tube(mb, [(kx, ky - 2.4, 0.15), (kx, ky - 1.2, 0.2), (kx, ky, 0.22), (kx, ky + 1.2, 0.2), (kx, ky + 2.4, 0.15)],
          [0.02, 0.32, 0.38, 0.32, 0.02], ["ff731a"], n=6)
     beam(mb, (kx - 1.0, ky + 0.6, 0.65), (kx + 1.0, ky - 0.6, 0.5), 0.05, "1f1f24")
     mb.build("DECO_beach_things")
 
-    # ---------------------------------------------------------- swaying palms, each its own object with its origin at its foot
     palms = [(-30, -38), (-22, -45), (-6, -48), (5, -47), (24, -44), (32, -36), (-40, -31), (40, -30),
              (-46, -14), (-51, 13), (-60, -2), (48, 17), (55, -14), (61, 4),
              (-37, 30), (-45, 28), (39, 31), (47, 28)]
@@ -1087,7 +1030,6 @@ def build_scene():
         lean = Vector((px * 0.4, py, 0)).normalized() * rnd.uniform(1.6, 2.8)
         palm(mb, 0, 0, G, 9.0 + (k % 4) * 1.4, (lean.x, lean.y), k * 13 + 1)
         mb.build("DECO_palm_%02d" % (k + 1), loc=(px, py, G))
-    # the jungle on the hills behind (static)
     mb = MB()
     jr = random.Random(77)
     k = 0
@@ -1106,7 +1048,7 @@ def build_scene():
         ellipsoid(mb, (x, y, h + 0.6), jr.uniform(2.0, 4.0), jr.uniform(2.0, 4.0), jr.uniform(1.4, 2.4), jr.choice(["3a7a3a", "4f8f45", "2f6a32"]), nu=7, nv=3)
     mb.build("DECO_jungle")
 
-    # ---------------------------------------------------------- the sealed cavity under the centre spot (the second ball waits there)
+    # sealed cavity under the centre spot (the second ball waits there)
     mb = MB()
     c0, c1 = -33.0, -27.0
     for (q, nrm) in (([(-3, -3, c0), (3, -3, c0), (3, 3, c0), (-3, 3, c0)], (0, 0, 1)), ([(-3, -3, c1), (3, -3, c1), (3, 3, c1), (-3, 3, c1)], (0, 0, -1)),
@@ -1115,7 +1057,6 @@ def build_scene():
         mb.face(q, "665c52", hint=nrm)
     mb.build("DECO_cavity")
 
-    # ---------------------------------------------------------- markers
     mk("MK_FIELD_CENTER", (0, 0, 0))
     mk("MK_GOAL_RED", (-HX, 0, 0), 90.0, (2 * MH, 1, GH))
     mk("MK_GOAL_BLUE", (HX, 0, 0), -90.0, (2 * MH, 1, GH))
@@ -1129,8 +1070,6 @@ def build_scene():
     mk("MK_LIFEGUARD_2", (X7 + 5.5, -10.5, G), face_dir_deg(-1, 0.35))
     return objs
 
-
-# ================================================================ export / scan
 def export(path, objs):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -1210,8 +1149,6 @@ def build():
         json.dump(INFO, fh, indent=1)
     print("BUILD_DONE scene tris", total)
 
-
-# ================================================================ renders
 def render():
     bpy.ops.wm.open_mainfile(filepath=OUT_BLEND)
     os.makedirs(REN, exist_ok=True)
@@ -1275,7 +1212,6 @@ def render():
     if not only or "top" in only:
         shot("top", (0, 0, 160), (0, 0.001, 0), ortho=150)
     if not only or "tide" in only:
-        # the last minute: the tide in
         bpy.data.objects["WATER_sea"].location.z += RISE
         for nm in ("DECO_tide_foam", "DECO_tide_wet"):
             bpy.data.objects[nm].location.z += RISE

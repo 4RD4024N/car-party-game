@@ -3,12 +3,7 @@
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_ctf_themes.py
 #   CTF_ONLY=Key1,Key2  -> yalniz bu parcalar;  CTF_RENDERS=1 -> ArtSource/Renders/bomb_<Key>.png onizlemeleri
 #   CTF_EXPORT=Key1,Key2 -> hepsi kurulur (blend ve rapor tam kalir) ama yalniz bu parcalarin FBX'i yazilir
-# Cikti:
-#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
-#   ArtSource/Party/CtfThemes.blend
-#   ArtSource/Party/_build/ctf_themes_report.json
-# Yardimcilar ve palet build_bomb_factory.py'den: renkler sehir paletinin en yakin hucresine oturur, palet degismez.
-# Olculer (X, Y, Z) = Unity'de kutunun (x, z, y) boyutu; parca kutusuna birebir oturtulur.
+# helpers and palette from build_bomb_factory.py; sizes (X, Y, Z) = Unity box (x, z, y), fitted exactly
 # Saha: 140 (X) x 76 (Y); kirmizi us X=-56, mavi us X=+56; ortada 8x14 siper, dort yan siper, iki rampa.
 import bpy, bmesh, math, os, sys, json, random
 from mathutils import Vector, noise
@@ -24,7 +19,6 @@ shade = F.shade
 
 K = dict(F.K)
 K.update({
-    # forest
     "grass": "#579940", "grass_d": "#4A7838", "grass_l": "#6FA84A", "grass_dd": "#3F7A3A", "grass_ll": "#6EAD4D", "grass_m": "#5B9040",
     "dirt": "#8C7F6B", "dirt_d": "#66543D", "dirt_p": "#8A6A44",                                   # Dirt
     "stone": "#8A8A85", "stone_l": "#9E9E98", "stone_d": "#7C7F76",                                 # Stone
@@ -37,7 +31,6 @@ K.update({
     "rope": "#C8B88C", "sheet": "#4E5E48", "dark": "#2A2A2A",
     "flame": "#FF731A", "flame_y": "#FAD940", "ember": "#FF591A", "ash": "#3A3836", "char": "#2A231F",
     "axe": "#8F979F",
-    # mars
     "dust": "#C66A3D", "dust_l": "#C46A45", "dust_d": "#9C4F32", "dust_dd": "#4A4034",              # Plaster
     "mrock": "#8D8478", "mrock_d": "#7D746A", "mrock_dd": "#665C52",                               # RockCliff
     "pad": "#B9B8B0", "pad2": "#B0AFA8", "pad_l": "#D0CFC8",                                        # Concrete
@@ -67,7 +60,6 @@ def frame(axis):
 
 
 def cylax(mb, p0, p1, r, n, col, cap0=None, cap1=None, r1=None, rot=0.0, colfn=None):
-    """Cylinder/cone along any axis p0 -> p1."""
     p0, p1 = Vector(p0), Vector(p1)
     d, u, v = frame(p1 - p0)
     r1 = r if r1 is None else r1
@@ -84,7 +76,6 @@ def cylax(mb, p0, p1, r, n, col, cap0=None, cap1=None, r1=None, rot=0.0, colfn=N
 
 
 def log(mb, p0, p1, r, bark, end=None, ring=None, n=8, rot=0.0, barkfn=None, decal=True):
-    """A cut log: bark sides, light end faces with a darker growth ring and a pale heart."""
     end = end or K["log_end"]
     ring = ring or K["log_ring"]
     cylax(mb, p0, p1, r, n, bark, cap0=end, cap1=end, rot=rot, colfn=barkfn)
@@ -100,7 +91,7 @@ def log(mb, p0, p1, r, bark, end=None, ring=None, n=8, rot=0.0, barkfn=None, dec
 
 
 def _tri_overlap(a, b):
-    """Projected (XY) overlap area of two triangles (Sutherland-Hodgman), 0 when they only touch."""
+    """projected (XY) overlap area of two triangles, 0 when they only touch"""
     def ccw3(t):
         return t if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) >= 0 else (t[0], t[2], t[1])
     out = list(ccw3(a))
@@ -127,11 +118,7 @@ def _tri_overlap(a, b):
 
 
 class Stack:
-    """Flat floor layers (patches, paths, decals, stone tops) that never share a plane.
-    Each item is registered with its nominal top z and an emit(z) callback. resolve() walks them in nominal order
-    (ties in call order, as before) and lifts an item STEP above every earlier item it overlaps in plan that is
-    not already STEP below it: what showed on top still shows on top, but no two overlapping tops are within
-    the 2 mm the z-fight scan (and the depth buffer) would treat as coplanar."""
+    """Flat floor layers that never share a plane: resolve() lifts an item STEP above every earlier item it overlaps in plan, so no two overlapping tops sit within the 2 mm z-fight threshold"""
     STEP = 0.003
 
     def __init__(self):
@@ -172,7 +159,6 @@ class Stack:
             done.append(it)
             if it[4]:
                 it[4](z)
-        # every overlapping pair must now be STEP apart
         bad = sum(1 for i in range(len(done)) for k in range(i) if abs(done[i][0] - done[k][0]) < self.STEP - 1e-6
                   and self._hit(done[i], done[k]))
         top = max(d[0] for d in done)
@@ -181,8 +167,7 @@ class Stack:
 
 
 def strip(mb, P, w, z, col, closed=False, wfn=None, stack=None):
-    """Flat band along a polyline (top faces only, a few mm above whatever is under it).
-    With a stack every quad is a stack item, so a band crossing another (or itself) is lifted clear of it."""
+    """Flat band along a polyline, a few mm above what is under it; with a stack each quad is lifted clear of crossings"""
     if closed:
         P = list(P) + [P[0], P[1]]
     L = A.offset_path(P, w / 2) if not wfn else None
@@ -208,7 +193,6 @@ def strip(mb, P, w, z, col, closed=False, wfn=None, stack=None):
 
 
 def slab(mb, pts, t, col, under=None, sides=None):
-    """A thin plate: top polygon pts and a copy t below it, with edge faces."""
     P = [Vector(p) for p in pts]
     n = len(P)
     nrm = (P[1] - P[0]).cross(P[2] - P[0]).normalized()
@@ -224,7 +208,7 @@ def slab(mb, pts, t, col, under=None, sides=None):
 
 
 def rock(mb, cx, cy, rx, ry, rz, zc, seed, cols, sub=2, p=2.0, amp=0.18, mossy=None, moss_t=0.55, strata=None, freq=1.7):
-    """Faceted rock: superellipsoid (p>2 = boxier), inward noise only (stays in its box), flat bottom at z=0."""
+    """Faceted superellipsoid rock (p>2 = boxier), inward noise only, flat bottom at z=0"""
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
     off = Vector((seed * 1.7, seed * 3.1, seed * 0.7))
@@ -268,25 +252,21 @@ def ellipse(cx, cy, rx, ry, n, a0=0.0, a1=2 * math.pi, closed=True):
     return [(cx + rx * math.cos(a0 + (a1 - a0) * k / n), cy + ry * math.sin(a0 + (a1 - a0) * k / n)) for k in range(m)]
 
 
-# ====================================================================== ORMAN KAMPI
 def stack_prism(st, mb, pts, z, col, z0=0.95):
-    """A flat patch (prism from the ground top z0, no bottom) whose top height the stack decides."""
     st.add([pts], z, lambda zq: pprism(mb, pts, z0, zq, col, bottom=False))
 
 
 def stack_stone(st, mb, x, y, top, rs, r1, n, col, topcol=None, rot=0.0, z0=0.95):
-    """A stone stub standing on the ground: no hidden bottom face, its top joins the stack."""
     pts = [(x + r1 * math.cos(rot + 2 * math.pi * i / n), y + r1 * math.sin(rot + 2 * math.pi * i / n)) for i in range(n)]
     st.add([pts], top, lambda zq: cyl(mb, x, y, z0, zq, rs, r1, n, col, top=topcol, rot=rot, bottom=False))
 
 
 def forest_floor(mb):
-    # 140 x 76 x 1: cimen; uslerden ortaya ve siperlerin cevresine toprak yollar, uslerde tas halkali toprak acikliklar
+    # 140 x 76 x 1
     j = J(101)
     b2(mb, -70, 70, -38, 38, 0, 0.95, K["dirt_d"], top=K["grass"])
     st = Stack()
-    st.add([[(-70, -38), (70, -38), (70, 38), (-70, 38)]], 0.95, fixed=True)   # the ground top itself
-    # grass patches: lighter, darker, varied
+    st.add([[(-70, -38), (70, -38), (70, 38), (-70, 38)]], 0.95, fixed=True)
     gcols = [K["grass_d"], K["grass_l"], K["grass_dd"], K["grass_ll"], K["grass_m"]]
     lvl = [0]
 
@@ -300,7 +280,6 @@ def forest_floor(mb):
         e = 0.2 + 0.003 * k   # clamped edges of different patches never share a plane
         pts = [(min(70 - e, max(e - 70, px)), min(38 - e, max(e - 38, py))) for px, py in pts]
         stack_prism(st, mb, pts, zz(0.951), gcols[k % len(gcols)])
-    # worn dirt paths: base to base through the middle, a ring round the middle cover, two outer loops
     main_l = wiggle(-50, -11.5, 2.5, lambda x: 1.2 * math.sin(x * 0.13) + 0.6 * math.sin(x * 0.31 + 1))
     main_r = wiggle(11.5, 50, 2.5, lambda x: 1.2 * math.sin(x * 0.15 + 2) + 0.6 * math.sin(x * 0.27))
     ring = ellipse(0, 0, 10.5, 12.0, 36)
@@ -318,13 +297,11 @@ def forest_floor(mb):
         strip(mb, P, w, zz(0.958), K["dirt_d"], closed=cl, wfn=lambda i: 1.0 + 0.12 * math.sin(i * 1.7), stack=st)
     for P, w, cl in paths:
         strip(mb, P, w * 0.62, zz(0.963), K["dirt"], closed=cl, wfn=lambda i: 1.0 + 0.18 * math.sin(i * 2.3 + 1), stack=st)
-    # tufts of grass growing in the middle of the paths
     for P, w, cl in paths[:2]:
         for i in range(0, len(P) - 1, 3):
             x, y = P[i]
             pts = octagon(x + j(-0.3, 0.3), y + j(-0.3, 0.3), j(0.25, 0.45), 6, j(0, 1))
             stack_prism(st, mb, pts, zz(0.967), K["grass_d"], z0=0.963)
-    # base clearings: packed dirt ring, stone ring
     for s in (-1, 1):
         cx = s * 56
         stack_prism(st, mb, octagon(cx, 0, 7.8, 28), zz(0.969), K["dirt_d"])
@@ -337,7 +314,6 @@ def forest_floor(mb):
             top = 1.0 if k == 0 else j(0.985, 1.0)
             col = [K["stone"], K["stone_l"], K["stone_d"], K["rock1"]][k % 4]
             stack_stone(st, mb, cx + r * math.cos(a), r * math.sin(a), top, rs, rs * 0.68, 6, col, topcol=shade(col, 1.08), rot=j(0, 1))
-    # scattered stones and flower specks
     for _ in range(36):
         x, y = j(-68, 68), j(-36, 36)
         if abs(abs(x) - 56) < 9 and abs(y) < 9:
@@ -355,7 +331,7 @@ def forest_floor(mb):
 
 
 def forest_wall(mb):
-    # 1 x 10 x 3: sivri uclu dikey kutuklerden cit; iki kat yatay kusak, toprak set; Y boyunca uc uca dizilir
+    # 1 x 10 x 3, Y boyunca uc uca
     j = J(111)
     prof = [(-0.5, 0.0), (0.5, 0.0), (0.36, 0.3), (-0.36, 0.3)]
     ext_y(mb, prof, [-5.0, 5.0], lambda e, s: K["grass_d"] if e == 2 else K["dirt_d"], cap0=K["dirt_d"], cap1=K["dirt_d"])
@@ -374,24 +350,22 @@ def forest_wall(mb):
     for z in (0.95, 2.05):
         for s in (-1, 1):
             log(mb, (s * 0.3, -5.0, z), (s * 0.3, 5.0, z), 0.1, K["bark"], n=6, decal=False)
-            for y in (-3.6, -1.2, 1.2, 3.6):  # rope lashings
+            for y in (-3.6, -1.2, 1.2, 3.6):
                 b2(mb, s * 0.3 - 0.115, s * 0.3 + 0.115, y - 0.06, y + 0.06, z - 0.115, z + 0.115, K["rope"])
 
 
 def forest_middle(mb):
-    # 8 x 14 x 3: yosunlu buyuk kaya kumesi, ustunden caprazlama devrik kutuk
+    # 8 x 14 x 3
     rc = [K["rock1"], K["rock2"], K["rock3"], K["rock1"], K["stone_d"]]
     mossy = (K["moss"], K["moss_l"])
-    rock(mb, 0.0, 0.0, 4.25, 7.35, 1.9, -0.3, 3, rc, sub=3, p=4.0, amp=0.1, mossy=mossy, moss_t=0.7)   # low base shelf
+    rock(mb, 0.0, 0.0, 4.25, 7.35, 1.9, -0.3, 3, rc, sub=3, p=4.0, amp=0.1, mossy=mossy, moss_t=0.7)
     rock(mb, -1.1, -3.3, 2.9, 3.6, 3.2, -0.2, 5, rc, sub=2, p=2.8, amp=0.2, mossy=mossy)
     rock(mb, 1.3, 2.2, 2.8, 4.2, 2.9, -0.2, 7, rc, sub=2, p=2.8, amp=0.2, mossy=mossy)
     rock(mb, -1.7, 4.6, 2.3, 2.5, 2.3, -0.1, 9, rc, sub=2, p=2.6, amp=0.2, mossy=mossy)
     rock(mb, 2.0, -4.9, 2.0, 2.2, 2.1, -0.1, 13, rc, sub=2, p=2.6, amp=0.2, mossy=mossy)
-    # fallen log across the top
     barkfn = lambda i: [K["bark"], K["bark2"], K["moss"], K["bark_h"], K["bark"], K["bark3"], K["moss_l"], K["bark2"]][i % 8]
     log(mb, (-3.45, -2.1, 2.15), (3.45, 1.5, 2.45), 0.46, K["bark"], n=8, barkfn=barkfn)
-    log(mb, (1.2, 0.3, 2.5), (1.7, 0.9, 2.95), 0.12, K["bark2"], n=6)          # broken branch stub
-    # fern tufts at the foot
+    log(mb, (1.2, 0.3, 2.5), (1.7, 0.9, 2.95), 0.12, K["bark2"], n=6)
     j = J(17)
     for (x, y) in ((3.0, 2.5), (-3.0, 0.5), (2.9, -2.0), (0.5, 5.8), (-1.0, -5.9), (2.7, 5.0)):
         for k in range(5):
@@ -404,7 +378,7 @@ def forest_middle(mb):
 
 
 def forest_flank_long(mb):
-    # 14 x 4 x 3: X boyunca yatan kesilmis kutuk yigini; uclarda yil halkalari, kazik destekler, alt kizaklar
+    # 14 x 4 x 3, X boyunca
     j = J(121)
     for x in (-4.6, 0.0, 4.6):
         b2(mb, x - 0.2, x + 0.2, -1.85, 1.85, 0.0, 0.18, K["plank_d"], top=K["bark3"])
@@ -421,20 +395,19 @@ def forest_flank_long(mb):
             x1 = 7.0 if (ri == 0 and i == 2) else 7.0 - j(0.0, 0.45)
             log(mb, (x0, y, z), (x1, y, z), r, barks[k % 4], end=ends[k % 2], n=10, rot=j(0, 1))
             k += 1
-    for x in (-5.4, 0.3, 5.2):  # stakes on both long sides, pointed
+    for x in (-5.4, 0.3, 5.2):
         for s in (-1, 1):
             y = s * 1.93
             b2(mb, x - 0.08, x + 0.08, y - 0.07, y + 0.07, 0.0, 2.8, K["bark_h"])
             mb_tip = [(x - 0.08, y - 0.07, 2.8), (x + 0.08, y - 0.07, 2.8), (x + 0.08, y + 0.07, 2.8), (x - 0.08, y + 0.07, 2.8)]
             for q in range(4):
                 mb.face([mb_tip[q], mb_tip[(q + 1) % 4], (x, y, 3.0)], K["log_end2"], away=(x, y, 2.85))
-    # a rope tied round the middle
     for x in (-2.6, 2.9):
         b2(mb, x - 0.06, x + 0.06, -1.96, 1.96, 0.18, 2.78, K["rope"], skip=("-z",))
 
 
 def forest_flank_short(mb):
-    # 4 x 10 x 3: Y boyunca odun istifi (uclari disa bakan yarma odunlar), egik tahta sacak, kutukte balta
+    # 4 x 10 x 3, Y boyunca
     j = J(131)
     y0, y1 = -4.86, 2.3
     r = 0.3
@@ -455,7 +428,6 @@ def forest_flank_short(mb):
             k += 1
     for (x, y) in ((-1.85, y0 - 0.04), (1.85, y0 - 0.04), (-1.85, y1 + 0.04), (1.85, y1 + 0.04)):  # 1 cm inside the roof ends
         b2(mb, x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0.0, 2.85 if x < 0 else 2.98, K["bark_h"])
-    # lean-to plank roof (high on +X)
     n = 13
     for i in range(n):
         ya = y0 - 0.15 + (y1 - y0 + 0.3) * i / n + 0.02
@@ -463,20 +435,18 @@ def forest_flank_short(mb):
         zl = 2.86 + (0.01 if i % 2 else 0.0)
         slab(mb, [(-2.0, ya, zl), (2.0, ya, zl + 0.13), (2.0, yb, zl + 0.13), (-2.0, yb, zl)], 0.06,
              [K["plank"], K["plank2"], K["plank3"]][i % 3], under=K["plank_d"])
-    # stump with an axe in it
     sx, sy = 0.3, 4.35
     cyl(mb, sx, sy, 0.0, 0.8, 0.62, 0.55, 9, K["bark"], top=K["log_end"])
     for rr, z, col in ((0.38, 0.808, K["log_ring"]), (0.18, 0.816, K["log_end"])):
         cyl(mb, sx, sy, 0.8, z, rr, rr, 9, col, bottom=False)
-    for a in (0.3, 1.9, 3.6, 5.0):  # roots
+    for a in (0.3, 1.9, 3.6, 5.0):
         mb.face([(sx + 0.5 * math.cos(a - 0.3), sy + 0.5 * math.sin(a - 0.3), 0.0), (sx + 0.85 * math.cos(a), sy + 0.85 * math.sin(a), 0.0),
                  (sx + 0.5 * math.cos(a), sy + 0.5 * math.sin(a), 0.35)], K["bark2"], away=(sx, sy, 0.2))
         mb.face([(sx + 0.5 * math.cos(a + 0.3), sy + 0.5 * math.sin(a + 0.3), 0.0), (sx + 0.85 * math.cos(a), sy + 0.85 * math.sin(a), 0.0),
                  (sx + 0.5 * math.cos(a), sy + 0.5 * math.sin(a), 0.35)], K["bark2"], away=(sx, sy, 0.2))
-    beam(mb, (sx - 0.05, sy, 0.62), (sx - 0.05, sy, 0.98), 0.36, K["axe"], h=0.06)      # blade, half buried
-    beam(mb, (sx - 0.05, sy - 0.2, 0.96), (sx - 0.05, sy + 0.12, 1.0), 0.12, K["metal_d"], h=0.1)  # head back
-    beam(mb, (sx - 0.05, sy - 0.02, 0.97), (sx + 0.75, sy - 0.02, 1.65), 0.07, K["log_end"])        # handle
-    # split pieces lying about and a loose log out to the end
+    beam(mb, (sx - 0.05, sy, 0.62), (sx - 0.05, sy, 0.98), 0.36, K["axe"], h=0.06)
+    beam(mb, (sx - 0.05, sy - 0.2, 0.96), (sx - 0.05, sy + 0.12, 1.0), 0.12, K["metal_d"], h=0.1)
+    beam(mb, (sx - 0.05, sy - 0.02, 0.97), (sx + 0.75, sy - 0.02, 1.65), 0.07, K["log_end"])
     for (x, y, a) in ((-1.0, 3.6, 0.4), (1.3, 3.3, 2.0), (-1.2, 4.6, 1.2)):
         L = 0.45
         log(mb, (x - L * math.cos(a), y - L * math.sin(a), 0.16), (x + L * math.cos(a), y + L * math.sin(a), 0.16), 0.16, K["bark2"],
@@ -485,7 +455,7 @@ def forest_flank_short(mb):
 
 
 def forest_ramp(mb):
-    # 10 x 8 x 0.5: iki kirisin ustunde X'e dik (Y boyunca) kalin tahtalar; ust yuz duz
+    # 10 x 8 x 0.5, kirisler ustunde Y boyunca tahtalar; ust yuz duz
     j = J(141)
     for y in (-2.9, 0.0, 2.9):  # joists run between the end cleats (their ends would share the cleats' faces)
         b2(mb, -4.9, 4.9, y - 0.28, y + 0.28, 0.0, 0.26, K["bark"], top=K["bark3"], skip=("-x", "+x"))
@@ -500,12 +470,12 @@ def forest_ramp(mb):
         for y in (-2.9, 0.0, 2.9):  # nail heads, 3 mm proud of the planks (the ramp's top stays at 0.5)
             for dx in (0.12, 0.36):
                 b2(mb, x0 + dx - 0.025, x0 + dx + 0.025, y - 0.025, y + 0.025, 0.49, 0.5, K["metal_dd"], skip=("-z",))
-    for x in (-4.95, 4.95):  # end cleats (front lips), flush with the top
+    for x in (-4.95, 4.95):
         b2(mb, x - 0.05, x + 0.05, -3.9, 3.9, 0.0, 0.26, K["plank_d"])
 
 
 def forest_tree(mb):
-    # 6 x 6 x 11: uzun koknar; kabuk govde, kok cikintilari, bes kat dişli iğne yaprak konisi
+    # 6 x 6 x 11
     j = J(151)
     cyl(mb, 0, 0, 0.0, 3.6, 0.42, 0.3, 8, K["bark_hd"], top=K["bark_h"])
     for a in [2 * math.pi * k / 5 + 0.3 for k in range(5)]:
@@ -539,19 +509,16 @@ def forest_tree(mb):
 
 
 def forest_tent(mb):
-    # 4 x 4 x 3: notr kanvas sirt cadiri; cizgili kapi kanadi, gergi iplerleri ve kaziklar, direkler
+    # 4 x 4 x 3
     b2(mb, -1.75, 1.75, -1.75, 1.75, 0.0, 0.02, K["sheet"])
     W, L, H, E = 1.55, 1.5, 2.55, 0.35   # half width, half length, ridge, eave wall
     ov = 0.16                            # roof overhang past the end walls
-    # low side walls
     for s in (-1, 1):
         mb.face([(s * W, -L, 0.02), (s * W, L, 0.02), (s * W, L, E), (s * W, -L, E)], K["canvas_d"], hint=(s, 0, 0))
-    # roof slopes as thin slabs, overhanging the ends
     for s in (-1, 1):
         yo = L + ov + (0.005 if s > 0 else 0.0)   # the two slabs overlap under the ridge: keep their end faces apart
         slab(mb, [(s * (W + 0.05), -yo, E - 0.03), (0.0, -yo, H), (0.0, yo, H), (s * (W + 0.05), yo, E - 0.03)], 0.04,
              K["canvas"], under=K["canvas_d"])
-    # seams on the roof: darker strips down each slope
     for s in (-1, 1):
         for y in (-0.75, 0.0, 0.75):
             p0 = Vector((s * (W + 0.05), y, E - 0.03))
@@ -559,10 +526,8 @@ def forest_tent(mb):
             nrm = Vector((s * (H - E), 0, W)).normalized() * 0.006
             mb.face([p0 + nrm + Vector((0, -0.04, 0)), p1 + nrm + Vector((0, -0.04, 0)), p1 + nrm + Vector((0, 0.04, 0)),
                      p0 + nrm + Vector((0, 0.04, 0))], K["canvas_d"], hint=(s * (H - E), 0, W))
-    # end walls
     for y, s in ((-L, -1), (L, 1)):
         mb.face([(-W, y, 0.02), (W, y, 0.02), (W, y, E), (0, y, H - 0.02), (-W, y, E)], K["canvas"], hint=(0, s, 0))
-    # door on -Y: dark opening, the right half closed by a striped flap, the left half rolled up
     yd = -L - 0.01
     mb.face([(-0.75, yd, 0.02), (0.75, yd, 0.02), (0.0, yd, 2.15)], K["dark"], hint=(0, -1, 0))
     tri = [(0.0, 0.02), (0.75, 0.02), (0.0, 2.15)]
@@ -575,16 +540,14 @@ def forest_tent(mb):
         if len(poly) >= 3:
             mb.face([(p[0], yd - 0.01, p[1]) for p in poly], K["canvas_s"] if b % 2 == 0 else K["canvas_w"], hint=(0, -1, 0))
     log(mb, (-0.78, yd - 0.05, 0.12), (-0.08, yd - 0.05, 2.05), 0.08, K["canvas_s"], end=K["canvas_w"], ring=K["canvas_s"], n=6)
-    for t in (0.35, 0.7):  # ties
+    for t in (0.35, 0.7):
         x = -0.78 + 0.7 * t
         z = 0.12 + 1.93 * t
         b2(mb, x - 0.1, x + 0.1, yd - 0.14, yd - 0.12, z - 0.03, z + 0.03, K["rope"])
-    # poles with finials and a ridge cap
     for y in (-L - ov - 0.04, L + ov + 0.04):
         b2(mb, -0.04, 0.04, y - 0.04, y + 0.04, 0.0, 2.85, K["bark"], skip=("-z",))
         cyl(mb, 0, y, 2.85, 3.0, 0.07, 0.0, 6, K["log_end"])
     b2(mb, -0.05, 0.05, -L - ov - 0.01, L + ov + 0.01, H - 0.01, H + 0.05, K["canvas_d"])
-    # guy ropes and pegs
     ropes = [((0, -L - ov - 0.04, 2.75), (0, -2.0, 0.0)), ((0, L + ov + 0.04, 2.75), (0, 2.0, 0.0))]
     for sx in (-1, 1):
         for y in (-1.2, 0.0, 1.2):
@@ -598,7 +561,7 @@ def forest_tent(mb):
 
 
 def forest_campfire(mb):
-    # 2 x 2 x 1.2: tas halka, kul yatagi, capraz kutukler ve dal cadiri, alevler
+    # 2 x 2 x 1.2
     j = J(161)
     pprism(mb, octagon(0, 0, 0.66, 12), 0.0, 0.04, K["ash"], bottom=False)
     for k in range(12):
@@ -607,20 +570,16 @@ def forest_campfire(mb):
         rs = 0.18 if k % 3 == 0 else j(0.15, 0.18)
         col = [K["stone"], K["stone_l"], K["stone_d"], K["rock1"]][k % 4]
         cyl(mb, r * math.cos(a), r * math.sin(a), 0.0, j(0.2, 0.3), rs, rs * 0.65, 6, col, top=shade(col, 1.1), rot=j(0, 1))
-    # two crossed logs, charred ends
     for a, z in ((0.5, 0.12), (0.5 + math.pi / 2, 0.24)):
         c, s = math.cos(a) * 0.62, math.sin(a) * 0.62
         log(mb, (-c, -s, z), (c, s, z), 0.08, K["bark"], end=K["char"], ring=K["log_end2"], n=6)
-    # teepee sticks
     for k in range(4):
         a = 2 * math.pi * k / 4 + 0.3
         beam(mb, (0.5 * math.cos(a), 0.5 * math.sin(a), 0.05), (0.05 * math.cos(a), 0.05 * math.sin(a), 0.62), 0.07, K["bark2"])
-    # embers
     for k in range(7):
         a = j(0, 2 * math.pi)
         r = j(0.12, 0.45)
         cyl(mb, r * math.cos(a), r * math.sin(a), 0.04, 0.08, 0.06, 0.04, 5, K["ember"], bottom=False)
-    # flame: a faceted twisting tongue, with smaller tongues round it
     cylax(mb, (0, 0, 0.1), (0.04, 0.03, 1.2), 0.34, 7, K["flame"], r1=0.0, colfn=lambda i: K["flame"] if i % 2 else K["flame_y"])
     for k in range(4):
         a = 2 * math.pi * k / 4 + 0.8
@@ -628,13 +587,12 @@ def forest_campfire(mb):
         cylax(mb, (x, y, 0.1), (x * 1.6, y * 1.6, j(0.6, 0.85)), 0.15, 5, K["flame_y"] if k % 2 else K["flame"], r1=0.0, rot=a)
 
 
-# ====================================================================== MARS USSU
 def mars_floor(mb):
-    # 140 x 76 x 1: pas kizili toz ve kaya; kucuk kraterler (hafif kabarik kenarli), gezgin izleri, uslerde yuvarlak inis pistleri
+    # 140 x 76 x 1
     j = J(201)
     b2(mb, -70, 70, -38, 38, 0, 0.95, K["dust_d"], top=K["dust"])
     st = Stack()
-    st.add([[(-70, -38), (70, -38), (70, 38), (-70, 38)]], 0.95, fixed=True)   # the ground top itself
+    st.add([[(-70, -38), (70, -38), (70, 38), (-70, 38)]], 0.95, fixed=True)
     lvl = [0]
 
     def zz(base, step=0.00015):
@@ -648,7 +606,6 @@ def mars_floor(mb):
         e = 0.2 + 0.003 * k   # clamped edges of different patches never share a plane
         pts = [(min(70 - e, max(e - 70, px)), min(38 - e, max(e - 38, py))) for px, py in pts]
         stack_prism(st, mb, pts, zz(0.951), dcols[k % 4])
-    # rover tracks: twin dashed ruts
     tracks = [wiggle(-52, 52, 0.9, lambda x: 15 + 6 * math.sin(x / 18)),
               wiggle(-52, 52, 0.9, lambda x: -13 + 5 * math.sin(x / 15 + 1)),
               ellipse(0, 0, 17, 12.5, 120, 0.3, 2 * math.pi - 0.6, closed=False)]
@@ -656,7 +613,6 @@ def mars_floor(mb):
         for side in (-0.95, 0.95):
             Q = A.offset_path(P, side)
             strip(mb, Q, 0.42, zz(0.958), lambda i: K["dust_d"] if i % 2 == 0 else K["dust_dd"], stack=st)
-    # craters: a dark bowl inside a raised rim
     placed = []
     for _ in range(80):
         if len(placed) >= 11:
@@ -677,7 +633,6 @@ def mars_floor(mb):
         st.add([octagon(x, y, R - 0.7, 16)], zz(0.9545, 0.00002), bowl)
         st.add([octagon(x, y, R + 0.25, 16)], 0.988, fixed=True)               # the rim's flat crest
         stack_prism(st, mb, octagon(x, y, (R - 0.7) * 0.45, 9, j(0, 1)), 0.9562, K["dust_dd"])
-    # rock patches and scattered stones
     for _ in range(26):
         x, y = j(-66, 66), j(-34, 34)
         if abs(abs(x) - 56) < 9 and abs(y) < 9:
@@ -697,22 +652,21 @@ def mars_floor(mb):
         top = j(0.97, 0.995)
         col = [K["mrock"], K["mrock_d"], K["dust_d"]][int(j(0, 2.99))]
         stack_stone(st, mb, x, y, top, rs, rs * 0.55, 5, col, rot=j(0, 1))
-    # landing pads at the bases
     for s in (-1, 1):
         cx = s * 56
         revolve(mb, [(7.4, 0.95), (7.0, 0.985), (6.9, 0.985)], 32, [K["pad2"], K["pad"]], cx=cx)
         st.add([octagon(cx, 0, 7.0, 32)], 0.985, fixed=True)                   # the pad's flat lip
-        for q in range(8):  # concrete panels, two tones
+        for q in range(8):
             t0, t1 = 2 * math.pi * q / 8, 2 * math.pi * (q + 1) / 8
             pts = [(cx, 0)] + [(cx + 6.9 * math.cos(t0 + (t1 - t0) * m / 4), 6.9 * math.sin(t0 + (t1 - t0) * m / 4)) for m in range(5)]
             pprism(mb, pts, 0.95, 0.985, K["pad"] if q % 2 == 0 else K["pad2"], bottom=False)
-        for q in range(24):  # hazard ring
+        for q in range(24):
             t0, t1 = 2 * math.pi * q / 24, 2 * math.pi * (q + 1) / 24
             ro, ri = 6.3, 5.5
             pts = [(cx + ri * math.cos(t0), ri * math.sin(t0)), (cx + ro * math.cos(t0), ro * math.sin(t0)),
                    (cx + ro * math.cos(t1), ro * math.sin(t1)), (cx + ri * math.cos(t1), ri * math.sin(t1))]
             mb.face([(p[0], p[1], 0.989) for p in pts], HZ[q % 2], hint=(0, 0, 1))
-        for q in range(20):  # inner marking ring
+        for q in range(20):
             t0, t1 = 2 * math.pi * q / 20, 2 * math.pi * (q + 1) / 20
             ro, ri = 3.0, 2.6
             pts = [(cx + ri * math.cos(t0), ri * math.sin(t0)), (cx + ro * math.cos(t0), ro * math.sin(t0)),
@@ -721,14 +675,14 @@ def mars_floor(mb):
         mb.face([(cx + 2.0 * math.cos(2 * math.pi * q / 16), 2.0 * math.sin(2 * math.pi * q / 16), 0.989) for q in range(16)],
                 K["pad_l"], hint=(0, 0, 1))
         st.add([octagon(cx, 0, 6.3, 24)], 0.989, fixed=True)                   # pad markings (4 mm above the panels)
-        for q in range(8):  # rim lights
+        for q in range(8):
             a = 2 * math.pi * q / 8 + math.pi / 8
             cyl(mb, cx + 6.65 * math.cos(a), 6.65 * math.sin(a), 0.985, 1.0, 0.16, 0.12, 6, K["light"], top=K["light"], bottom=False)
     st.resolve()
 
 
 def mars_wall(mb):
-    # 1 x 10 x 3: boyali metal bariyer paneli; ikaz seridi, panel derzleri, destek kanatlari, ust kenarda isiklar
+    # 1 x 10 x 3
     b2(mb, -0.5, 0.5, -5, 5, 0.0, 0.25, K["metal_dd"], top=K["metal_d"])
     b2(mb, -0.32, 0.32, -5, 5, 0.25, 2.75, K["metal"], skip=("-z", "+z", "-y", "+y"))
     for s in (-1, 1):
@@ -737,21 +691,21 @@ def mars_wall(mb):
         stripes(mb, O, U, (0, 0, 1), -5.0, 5.0, 0.45, 0.85, 0.5, HZ, (s, 0, 0))
         # band between the end caps, no face against the panel (fins and caps would share those planes)
         b2(mb, min(s * 0.32, s * 0.345), max(s * 0.32, s * 0.345), -4.96, 4.96, 1.55, 1.65, K["metal_d"], skip=("-x" if s > 0 else "+x",))
-    for y in (-2.5, 0.0, 2.5):  # vertical seams, proud of the band
+    for y in (-2.5, 0.0, 2.5):
         b2(mb, -0.34, 0.34, y - 0.04, y + 0.04, 0.25, 2.75, K["metal_d"], skip=("-z", "+z"))
     for y0, y1 in ((-5.0, -4.96), (4.96, 5.0)):
         b2(mb, -0.34, 0.34, y0, y1, 0.25, 2.75, K["metal_d"], skip=("-z", "+z"))
     b2(mb, -0.42, 0.42, -5, 5, 2.75, 3.0, K["metal_d"], top=K["metal"])
-    for y in (-3.75, -1.25, 1.25, 3.75):  # small cyan lights on both faces of the cap
+    for y in (-3.75, -1.25, 1.25, 3.75):
         for s in (-1, 1):
             b2(mb, min(s * 0.42, s * 0.47), max(s * 0.42, s * 0.47), y - 0.14, y + 0.14, 2.82, 2.93, K["light"])
-    for y in (-3.75, 3.75):  # buttress fins
+    for y in (-3.75, 3.75):
         for s in (-1, 1):
             prof = [(s * 0.32, 0.25), (s * 0.5, 0.25), (s * 0.36, 2.2), (s * 0.32, 2.2)]
             if s < 0:
                 prof = list(reversed(prof))
             ext_y(mb, prof, [y - 0.08, y + 0.08], lambda e, k: K["metal_d"], cap0=K["metal_d"], cap1=K["metal_d"])
-    for y in (-1.25, 1.25):  # bolt plates near the foot
+    for y in (-1.25, 1.25):
         for s in (-1, 1):
             b2(mb, min(s * 0.32, s * 0.36), max(s * 0.32, s * 0.36), y - 0.25, y + 0.25, 0.25, 0.4, K["metal_dd"],
                skip=("-x" if s > 0 else "+x",))
@@ -769,7 +723,7 @@ def hull_ring(y, sx, sz, zc, n, p=3.0):
 
 
 def mars_middle(mb):
-    # 8 x 14 x 3: uzun yasam modulu; yuvarlak kapsul govde, beyaz paneller, pencere bandi, bir ucta hava kilidi
+    # 8 x 14 x 3
     n = 20
     SX, SZ, ZC = 3.85, 1.38, 1.6
     st = [(-6.95, 0.42, 0.45), (-6.65, 0.75, 0.78), (-6.15, 0.94, 0.95), (-5.6, 1.0, 1.0)]
@@ -791,10 +745,8 @@ def mars_middle(mb):
             mb.face([rings[k][i], rings[k][m], rings[k + 1][m], rings[k + 1][i]], col, away=(0, ym, ZC))
     mb.face(rings[0], K["hab2"], hint=(0, -1, 0))
     mb.face(rings[-1], K["hab2"], hint=(0, 1, 0))
-    # porthole on the -Y cap
     mb.face([(0.5 * math.cos(2 * math.pi * q / 10), -6.97, ZC + 0.1 + 0.5 * math.sin(2 * math.pi * q / 10)) for q in range(10)],
             K["win"], hint=(0, -1, 0))
-    # ribs: slightly proud rings at panel joints
     for y in [-5.6 + 1.4 * k for k in range(9)]:
         a = hull_ring(y - 0.07, SX * 1.02, SZ * 1.025, ZC, n)
         b = hull_ring(y + 0.07, SX * 1.02, SZ * 1.025, ZC, n)
@@ -805,14 +757,12 @@ def mars_middle(mb):
             mb.face([a[i], a[m], b[m], b[i]], K["metal"], away=(0, y, ZC))
             mb.face([a0[i], a0[m], a[m], a[i]], K["metal_d"], hint=(0, -1, 0))
             mb.face([b0[i], b0[m], b[m], b[i]], K["metal_d"], hint=(0, 1, 0))
-    # skids and landing feet
     for x in (-2.4, 2.4):
         b2(mb, x - 0.2, x + 0.2, -5.9, 5.9, 0.0, 0.42, K["metal_d"], top=K["metal"])
     for x in (-3.75, 3.75):
         for y in (-4.6, 0.0, 4.6):
             beam(mb, (x * 0.62, y, 0.5), (x, y, 0.12), 0.16, K["metal"])
             cyl(mb, x - math.copysign(0.0, x), y, 0.0, 0.12, 0.25, 0.22, 8, K["metal_d"])
-    # airlock vestibule at +Y
     b2(mb, -1.35, 1.35, 5.8, 6.82, 0.35, 2.6, K["hab"], top=K["hab2"])
     b2(mb, -1.42, 1.42, 5.8, 6.85, 2.6, 2.75, K["metal"])
     b2(mb, -0.85, 0.85, 6.82, 6.86, 0.4, 2.35, K["hz_y"], skip=("-y",))
@@ -820,17 +770,16 @@ def mars_middle(mb):
     b2(mb, -0.65, 0.65, 6.86, 6.9, 0.45, 2.15, K["metal_d"], skip=("-y",))
     b2(mb, -0.35, 0.35, 6.9, 6.92, 1.45, 1.95, K["win"], skip=("-y",))
     b2(mb, 0.45, 0.58, 6.9, 6.93, 1.0, 1.25, K["light"], skip=("-y",))
-    b2(mb, -0.9, 0.9, 6.3, 7.0, 0.0, 0.35, K["metal_dd"], top=K["metal_d"])   # step
+    b2(mb, -0.9, 0.9, 6.3, 7.0, 0.0, 0.35, K["metal_dd"], top=K["metal_d"])
     for x in (-0.9, 0.9):
         b2(mb, x - 0.03, x + 0.03, 6.88, 7.0, 0.35, 0.37, K["hz_y"])
-    # roof gear: vent boxes and a small antenna
     b2(mb, -0.8, 0.8, -3.6, -2.4, 2.9, 3.0, K["metal"], top=K["metal_d"])
     b2(mb, -0.5, 0.5, 1.8, 3.0, 2.92, 3.0, K["metal_d"])
     b2(mb, -1.2, -1.1, 4.0, 4.1, 2.9, 3.0, K["red_light"])
 
 
 def crate(mb, x0, x1, y0, y1, z0, z1, body, frm, label=None, ribs=True, t=0.1):
-    """Cargo crate: corner posts and edge bars proud of a ribbed body; optional label panel on the long sides."""
+    """Cargo crate: corner posts and edge bars proud of a ribbed body, optional label panel"""
     b2(mb, x0 + 0.04, x1 - 0.04, y0 + 0.04, y1 - 0.04, z0 + 0.04, z1 - 0.04, body)
     for x in (x0, x1 - t):
         for y in (y0, y1 - t):
@@ -856,21 +805,19 @@ def crate(mb, x0, x1, y0, y1, z0, z1, body, frm, label=None, ribs=True, t=0.1):
 
 
 def mars_flank_long(mb):
-    # 14 x 4 x 3: X boyunca kargo sandiklari ve tanklar; turuncu, beyaz ve gri boyali metal
+    # 14 x 4 x 3
     crate(mb, -7.0, -3.6, -2.0, 2.0, 0.0, 2.25, K["orange"], K["orange_d"], label=K["mwhite"])
     crate(mb, -6.6, -4.4, -1.4, 1.1, 2.25, 3.0, K["mwhite"], K["metal"], ribs=False, t=0.08, label=K["orange"])
-    # horizontal tank on cradles
     for x in (-2.0, 2.0):
         b2(mb, x - 0.25, x + 0.25, -1.75, 1.75, 0.0, 0.7, K["metal_d"], top=K["metal"])
         b2(mb, x - 0.2, x + 0.2, -1.5, 1.5, 0.7, 1.0, K["metal_d"])
     cylax(mb, (-2.9, 0, 1.6), (2.9, 0, 1.6), 1.35, 16, K["mwhite"], colfn=lambda i: K["mwhite"])
     for x0, x1 in ((-2.9, -3.45), (2.9, 3.45)):
         cylax(mb, (x0, 0, 1.6), (x1, 0, 1.6), 1.35, 16, K["mwhite"], r1=0.75, cap1=K["metal"])
-    for x in (-2.0, 0.0, 2.0):  # bands
+    for x in (-2.0, 0.0, 2.0):
         cylax(mb, (x - 0.12, 0, 1.6), (x + 0.12, 0, 1.6), 1.38, 16, K["orange"] if x == 0 else K["metal"], cap0=K["metal_d"], cap1=K["metal_d"])
-    cyl(mb, 1.0, 0.0, 2.9, 3.0, 0.3, 0.3, 8, K["metal_d"], top=K["metal"])     # hatch
+    cyl(mb, 1.0, 0.0, 2.9, 3.0, 0.3, 0.3, 8, K["metal_d"], top=K["metal"])
     cyl(mb, -1.0, 0.0, 2.9, 2.98, 0.12, 0.12, 6, K["red_light"])
-    # grey crate with a small white crate on top, and two upright orange tanks
     crate(mb, 3.6, 7.0, -2.0, 0.45, 0.0, 2.4, K["metal"], K["metal_d"], label=K["hz_y"])
     crate(mb, 4.0, 5.8, -1.6, 0.2, 2.4, 3.0, K["mwhite"], K["metal"], ribs=False, t=0.08)
     for x in (4.5, 6.15):
@@ -882,7 +829,7 @@ def mars_flank_long(mb):
 
 
 def mars_flank_short(mb):
-    # 4 x 10 x 3: egik gunes paneli dizisi; zemine kadar kapali etek (siper), kafes kenar, havalandirma
+    # 4 x 10 x 3
     lo, hi = 1.0, 2.93
     XS = 1.93
     prof = [(-XS, 0.0), (XS, 0.0), (XS, hi), (-XS, lo)]
@@ -915,7 +862,6 @@ def mars_flank_short(mb):
                     ya = y0 + my * q / cy + s
                     yb = y0 + my * (q + 1) / cy - s
                     mb.face([P(ua, ya, 0.07), P(ub, ya, 0.07), P(ub, yb, 0.07), P(ua, yb, 0.07)], K["solar_c"], hint=N)
-    # frame posts at the corners and the middle, diagonal braces on the tall back face
     for s in (-1, 1):
         x = XS if s > 0 else -XS
         top = hi if s > 0 else lo
@@ -925,7 +871,6 @@ def mars_flank_short(mb):
     for y0, y1 in ((-4.78, -0.06), (0.06, 4.78)):  # crossing braces 1 cm apart in X, both clear of the posts' faces
         beam(mb, (XS + 0.025, y0, 0.15), (XS + 0.025, y1, hi - 0.15), 0.04, K["metal_dd"], h=0.06)
         beam(mb, (XS + 0.035, y1, 0.15), (XS + 0.035, y0, hi - 0.15), 0.04, K["metal_dd"], h=0.06)
-    # hazard kick plate along the low front and vent slats at the ends
     stripes(mb, (-XS - 0.003, 0.0, 0.0), (0, -1, 0), (0, 0, 1), -4.9, 4.9, 0.0, 0.3, 0.4, HZ, (-1, 0, 0))
     for y in (-4.9, 4.9):
         s = 1 if y > 0 else -1
@@ -936,7 +881,7 @@ def mars_flank_short(mb):
 
 
 def mars_ramp(mb):
-    # 10 x 8 x 0.5: celik rampa; kaymaz desenli plakalar, iki yanda sari-siyah kenar seridi; ust yuz duz
+    # 10 x 8 x 0.5
     b2(mb, -5.0, 5.0, -3.6, 3.6, 0.0, 0.497, K["metal_d"], skip=("+z", "-y", "+y"))   # long sides hidden by the edge strips
     F.grid_top(mb, -5.0, 5.0, -3.6, 3.6, 0.497, (-3.0, -1.0, 1.0, 3.0, ), 0.06, K["metal"], K["metal_dd"])
     # grip studs: darker diamonds 3 mm proud of the plates (the ramp's top stays at 0.5)
@@ -953,7 +898,7 @@ def mars_ramp(mb):
 
 
 def mars_dome(mb):
-    # 16 x 16 x 8: jeodezik kubbe yasam alani; beyaz ve cam ucgen paneller, cerceve, halka taban, giris tuneli
+    # 16 x 16 x 8
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
     R, H, Z0 = 7.6, 7.35, 0.65
@@ -987,13 +932,12 @@ def mars_dome(mb):
         a = 2 * math.pi * q / 8 + math.pi / 8
         x, y = 8.0 * math.cos(a), 8.0 * math.sin(a)
         cylax(mb, (x * 0.995, y * 0.995, 0.22), (x * 1.0, y * 1.0, 0.22), 0.1, 6, K["light"], cap1=K["light"])
-    # entrance tunnel on -Y
     b2(mb, -1.3, 1.3, -7.95, -6.2, 0.0, 2.5, K["hab"], top=K["hab2"], skip=("-z",))   # its floor would lie on the base ring's
     b2(mb, -1.38, 1.38, -7.98, -6.2, 2.5, 2.66, K["metal"])
     b2(mb, -0.8, 0.8, -8.0, -7.95, 0.05, 2.15, K["hz_y"], skip=("+y",))
     b2(mb, -0.62, 0.62, -8.02, -8.0, 0.1, 2.0, K["metal_d"], skip=("+y",))
     b2(mb, -0.3, 0.3, -8.03, -8.02, 1.3, 1.8, K["win"], skip=("+y",))
-    for x in (-1.3, 1.3):  # side windows
+    for x in (-1.3, 1.3):
         s = 1 if x > 0 else -1
         b2(mb, min(x, x + s * 0.02), max(x, x + s * 0.02), -7.5, -6.6, 1.3, 1.9, K["win"])
 
@@ -1006,7 +950,7 @@ def wheelX(mb, x0, x1, y, z, r, n=10):
 
 
 def mars_rover(mb):
-    # 3 x 5 x 2.2: alti tekerlekli gezgin; kol-bogi suspansiyon, gunes paneli ust guverte, kamerali direk, anten canagi
+    # 3 x 5 x 2.2
     r = 0.42
     for s in (-1, 1):
         for y in (-1.85, 0.0, 1.85):
@@ -1017,9 +961,8 @@ def mars_rover(mb):
         cylax(mb, (s * 0.95, 0.0, 0.98), (s * 1.08, 0.0, 0.98), 0.12, 8, K["metal_d"], cap1=K["metal"])
     b2(mb, -0.85, 0.85, -1.8, 1.8, 0.72, 0.86, K["metal_d"])
     b2(mb, -0.95, 0.95, -1.95, 1.95, 0.86, 1.32, K["hab"], top=K["hab2"])
-    b2(mb, -0.96, 0.96, -1.6, -0.6, 0.95, 1.2, K["orange"])          # side cargo bay colour
+    b2(mb, -0.96, 0.96, -1.6, -0.6, 0.95, 1.2, K["orange"])
     b2(mb, -0.97, 0.97, 0.4, 1.4, 1.0, 1.15, K["metal"])
-    # solar deck with grid
     b2(mb, -1.12, 1.12, -2.1, 1.25, 1.32, 1.38, K["metal"])
     for a in range(4):
         for b in range(6):
@@ -1028,19 +971,16 @@ def mars_rover(mb):
             y0 = -2.06 + 3.27 * b / 6 + 0.025
             y1 = -2.06 + 3.27 * (b + 1) / 6 - 0.025
             mb.face([(x0, y0, 1.384), (x1, y0, 1.384), (x1, y1, 1.384), (x0, y1, 1.384)], K["solar_c"] if (a + b) % 2 else K["solar"], hint=(0, 0, 1))
-    # front arm with a tool head, rear power unit
     beam(mb, (0.45, 1.95, 1.0), (0.55, 2.3, 0.75), 0.08, K["metal"])
     b2(mb, 0.4, 0.72, 2.25, 2.5, 0.55, 0.8, K["metal_d"])
     cylax(mb, (0, -1.95, 1.1), (0, -2.45, 0.8), 0.2, 8, K["metal_l"], cap1=K["metal"])
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
         beam(mb, (0.2 * math.cos(a), -2.2 + 0.0, 0.95 + 0.2 * math.sin(a)), (0.32 * math.cos(a), -2.2, 0.95 + 0.32 * math.sin(a)), 0.04, K["metal_d"])
-    # mast with camera head
     cyl(mb, -0.6, 1.0, 1.38, 1.95, 0.06, 0.05, 6, K["metal"])
     b2(mb, -0.85, -0.35, 0.88, 1.2, 1.95, 2.2, K["hab"], top=K["hab2"])
     for x in (-0.72, -0.48):
         b2(mb, x - 0.06, x + 0.06, 1.2, 1.23, 2.02, 2.14, K["win"])
-    # dish
     cyl(mb, 0.5, -0.8, 1.38, 1.6, 0.05, 0.05, 6, K["metal_d"])
     revolve(mb, [(0.0, 1.6), (0.48, 1.78), (0.46, 1.82), (0.0, 1.66)], 12, [K["metal"], K["metal_d"], K["hab"]], cx=0.5, cy=-0.8)
     beam(mb, (0.5, -0.8, 1.66), (0.5, -0.8, 1.95), 0.03, K["metal_d"])
@@ -1048,7 +988,7 @@ def mars_rover(mb):
 
 
 def mars_rock(mb):
-    # 6 x 6 x 3: kizil kaya kumesi; katmanli renkler, kucuk taslar
+    # 6 x 6 x 3
     strata = [K["dust_d"], K["dust_l"], K["dust"], K["dust_d"], K["mrock_d"]]
     rock(mb, -0.3, 0.3, 2.1, 1.8, 3.75, -0.1, 21, None, sub=1, p=2.2, amp=0.3, strata=strata, freq=2.2)
     rock(mb, 1.0, -0.7, 1.8, 1.7, 2.8, -0.1, 33, None, sub=1, p=2.2, amp=0.3, strata=strata, freq=2.2)
@@ -1085,9 +1025,7 @@ def dish(mb, c, axis, R, depth, n, front, back, rim):
 
 
 def lattice_nz(mb, cx, cy, h, z0, z1, npan, chord, brace, col, gap=0.006):
-    """F.lattice, but the two crossing diagonals and the ties of a face sit in planes `gap` apart
-    (the first diagonal on the face plane, the second just outside it, the tie just inside; ties of neighbouring
-    faces a gap apart in height), so they never z-fight."""
+    """F.lattice, but crossing diagonals and a face's ties sit in planes gap apart (neighbouring faces' ties a gap higher): no z-fight"""
     for sx in (-1, 1):
         for sy in (-1, 1):
             b2(mb, cx + sx * h - chord / 2, cx + sx * h + chord / 2, cy + sy * h - chord / 2, cy + sy * h + chord / 2, z0, z1, col)
@@ -1114,7 +1052,7 @@ def lattice_nz(mb, cx, cy, h, z0, z1, npan, chord, brace, col, gap=0.006):
 
 
 def mars_antenna(mb):
-    # 3 x 3 x 10: kafes anten diregi; beton kaide, yan canak anten, yagi cubuklari, tepede kirmizi isik
+    # 3 x 3 x 10
     b2(mb, -1.497, 1.497, -1.5, 1.5, 0.0, 0.3, K["pad2"], top=K["pad"])   # X faces 3 mm inside the hazard stripes
     stripes(mb, (1.5, 0, 0), (0, 1, 0), (0, 0, 1), -1.5, 1.5, 0.05, 0.25, 0.3, HZ, (1, 0, 0))
     stripes(mb, (-1.5, 0, 0), (0, -1, 0), (0, 0, 1), -1.5, 1.5, 0.05, 0.25, 0.3, HZ, (-1, 0, 0))
@@ -1123,18 +1061,15 @@ def mars_antenna(mb):
     cyl(mb, 0, 0, 8.52, 9.6, 0.07, 0.05, 6, K["metal"])
     cyl(mb, 0, 0, 9.6, 9.72, 0.13, 0.13, 8, K["metal_d"])
     cyl(mb, 0, 0, 9.72, 10.0, 0.13, 0.04, 8, K["red_light"])
-    # equipment box at the foot
     b2(mb, -1.3, -0.7, 0.55, 1.25, 0.3, 1.3, K["mwhite"], top=K["metal"])
     b2(mb, -1.31, -1.3, 0.75, 1.05, 0.9, 1.05, K["light"])
-    # dish on the +X side, tilted up
     beam(mb, (0.42, 0.0, 6.6), (0.75, 0.0, 6.7), 0.12, K["metal_d"])
     dish(mb, (0.78, 0.0, 6.72), (1.0, 0.0, 0.45), 0.85, 0.18, 12, K["hab"], K["metal"], K["metal_d"])
-    # yagi rods on -X
     beam(mb, (-0.42, 0.0, 7.8), (-1.45, 0.0, 7.8), 0.05, K["metal"])
     for k in range(5):
         x = -0.65 - k * 0.2
         beam(mb, (x, -0.45 + k * 0.05, 7.8), (x, 0.45 - k * 0.05, 7.8), 0.03, K["metal_l"])
-    for z in (3.0, 5.5):  # cable boxes
+    for z in (3.0, 5.5):
         b2(mb, 0.42, 0.58, -0.15, 0.15, z, z + 0.4, K["metal_d"])
 
 

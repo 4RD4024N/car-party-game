@@ -5,18 +5,8 @@ using UnityEngine.SceneManagement;
 namespace CarParty.Surfaces
 {
     /// <summary>
-    /// Which ground (<see cref="DriveSurface"/>) a tyre is on, from what it touches. In order:
-    /// <list type="number">
-    /// <item>a <see cref="DriveSurfaceTag"/> on the collider or a parent;</item>
-    /// <item>an <see cref="IDriveSurfaceProvider"/> next to it (ground that changes from spot to spot);</item>
-    /// <item>the registry's keywords in the collider's object name, its parent's, or its material's
-    /// ("ROAD_LobbyRunoff__Gravel", "LobbyGround_Grass", "TrackCurb");</item>
-    /// <item>a guess from what is drawn there (the texture's colour at the spot, or the material's tint): green is
-    /// grass, brown is earth;</item>
-    /// <item>else asphalt.</item>
-    /// </list>
-    /// A guess only changes how the ground looks and sounds, never the handling (<see cref="Resolve"/>): a green party
-    /// arena floor stays a fair floor. Remembered per collider; forgotten when a scene loads.
+    /// Resolves the <see cref="DriveSurface"/> under a tyre: tag, provider, registry keywords by name, colour guess, else asphalt.
+    /// A colour guess affects looks and sound only, never handling. Cached per collider until a scene loads.
     /// </summary>
     public static class DriveSurfaces
     {
@@ -25,8 +15,8 @@ namespace CarParty.Surfaces
         struct Entry
         {
             public Kind kind;
-            public DriveSurface surface;   // Fixed: the ground; Provider: where it has no answer
-            public bool guessed;           // surface came from a colour guess (looks only)
+            public DriveSurface surface;
+            public bool guessed;
             public IDriveSurfaceProvider provider;
             public Texture2D texture;
             public Color tint;
@@ -46,12 +36,10 @@ namespace CarParty.Surfaces
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => known.Clear();
 
-        /// <summary>Forget what every collider was (a tag changed, a map rebuilt in place).</summary>
         public static void Forget() => known.Clear();
 
         public static DriveSurfaceRegistry Registry => DriveSurfaceRegistry.Instance;
 
-        /// <summary>Plain asphalt: the ground nothing else matched. Never null.</summary>
         public static DriveSurface Default
         {
             get
@@ -62,7 +50,6 @@ namespace CarParty.Surfaces
             }
         }
 
-        /// <summary>The ground straight below <paramref name="point"/> (looks), or asphalt over nothing.</summary>
         public static DriveSurface At(Vector3 point, int mask = ~0)
         {
             if (!Physics.Raycast(point + Vector3.up * 0.6f, Vector3.down, out var hit, 1.6f, mask, QueryTriggerInteraction.Ignore))
@@ -70,17 +57,13 @@ namespace CarParty.Surfaces
             return Of(hit);
         }
 
-        /// <summary>The ground a hit is on, as it looks and sounds (a guess included).</summary>
         public static DriveSurface Of(in RaycastHit hit)
         {
             Resolve(hit, out var looks, out _);
             return looks;
         }
 
-        /// <summary>
-        /// The ground a hit is on: <paramref name="looks"/> for its effects and sounds, <paramref name="handling"/> for
-        /// its grip and drag (asphalt where the ground is only guessed at).
-        /// </summary>
+        /// <summary><paramref name="handling"/> is asphalt where the ground is only guessed.</summary>
         public static void Resolve(in RaycastHit hit, out DriveSurface looks, out DriveSurface handling)
         {
             var collider = hit.collider;
@@ -138,7 +121,7 @@ namespace CarParty.Surfaces
             if (!material) return new Entry { kind = Kind.Fixed, surface = registry.fallback };
 
             var tint = Tint(material);
-            // A textured mesh that can say where on its texture the hit is: that colour, at each spot.
+            // readable mesh and texture: sample the colour at the hit
             var texture = (material.HasProperty(BaseMapId) ? material.GetTexture(BaseMapId)
                 : material.HasProperty(MainTexId) ? material.GetTexture(MainTexId) : null) as Texture2D;
             if (texture && texture.isReadable && collider is MeshCollider meshCollider && meshCollider.sharedMesh
@@ -150,18 +133,15 @@ namespace CarParty.Surfaces
                 : new Entry { kind = Kind.Fixed, surface = registry.fallback };
         }
 
-        /// <summary>The first registry ground whose keyword is in the collider's, its parent's or its material's name.</summary>
         static DriveSurface ByName(DriveSurfaceRegistry registry, Collider collider, Material material)
         {
             string own = collider.name.ToLowerInvariant();
             var parent = collider.transform.parent;
             string up = parent ? parent.name.ToLowerInvariant() : null;
             string mat = material ? material.name.ToLowerInvariant() : null;
-            // The object's own name is the most specific: it wins over its parent's and its material's.
             return Match(registry, own) ?? Match(registry, up) ?? Match(registry, mat);
         }
 
-        /// <summary>The first registry ground with a keyword in <paramref name="name"/> (lower case), or null.</summary>
         public static DriveSurface Match(DriveSurfaceRegistry registry, string name)
         {
             if (string.IsNullOrEmpty(name) || !registry) return null;
@@ -178,7 +158,7 @@ namespace CarParty.Surfaces
             material.HasProperty(BaseColorId) ? material.GetColor(BaseColorId)
             : material.HasProperty(ColorId) ? material.GetColor(ColorId) : Color.white;
 
-        /// <summary>A ground guessed from a colour: green grass, brown earth; grey or dark: nothing to go by (null).</summary>
+        /// <summary>Green is grass, brown is earth; grey or dark gives null.</summary>
         public static DriveSurface Guess(Color c)
         {
             Color.RGBToHSV(c, out float h, out float s, out float v);

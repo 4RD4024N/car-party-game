@@ -5,29 +5,15 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The kit a car carries while it holds a power-up (Art/Resources/Weapons/Mount_*.fbx), and how it moves: it pops
-    /// up and unfolds when picked, idles while held (a dish scanning, a spring squeezed, a ghost bobbing in its
-    /// lantern), plays its part when the power-up is used (<see cref="Use"/>: a pod kicking back, barrels spinning, a
-    /// gate swinging open, claws snapping apart) and folds away after. All of it is drawn from time alone - how long it
-    /// has been held, how long since it was used - so every machine shows the same from the events it was sent
-    /// (<see cref="CombatRaceNet"/>).
-    /// The moving pieces are the model's named parts (ArtSource/Weapons/_build/build_mounts_v2.py: "with mb.part");
-    /// a kit without them (a stand-in built from shapes) only pops, kicks and goes.
-    /// A part's own axes in Unity: +Z the way it points (the car's nose for a part that is not tilted), +Y up, +X the
-    /// car's right; a turn of +X dips its nose.
-    /// </summary>
+    /// <summary>The kit a car carries while holding a power-up (Mount_*.fbx): pops up, idles, plays its part on use, folds away; drawn from time alone so every machine shows the same.</summary>
+    // part axes in Unity: +Z where it points, +Y up, +X car's right; a turn of +X dips the nose
     public sealed class CombatKit
     {
         const float DeployTime = 0.38f, StowTime = 0.24f;
-        /// <summary>A kit whose power-up left the car's hand waits this long for the event that says it was used
-        /// (the badge and the event cross the network apart) before it folds away unused.</summary>
+        /// <summary>How long a kit whose power-up left the hand waits for the use event (they cross the network apart) before folding away.</summary>
         const float Grace = 0.15f;
 
-        /// <summary>
-        /// Parts that ride another (the barrels the gun, the missile its rail). In the file both hang on the kit; here
-        /// one is hung on the other, as the build script names them (parent=).
-        /// </summary>
+        // parts that ride another (barrels on the gun): hung on it here, as the build script's parent= names
         static readonly (string part, string on)[] Riders =
         {
             ("Barrels", "Gun"), ("Shell", "Pod"), ("MissileL", "RailL"), ("MissileR", "RailR"), ("Spike", "Emitter"), ("Missile", "Ramp"),
@@ -37,7 +23,6 @@ namespace CarParty.Modes
         static readonly string[] Stacks = { "Stack0", "Stack1", "Stack2" };
         static readonly string[] Bottles = { "BottleL", "BottleR" };
 
-        /// <summary>A moving piece of the model: it remembers how it sat when the kit was made and is posed from there.</summary>
         public sealed class Part
         {
             public readonly Transform T;
@@ -58,7 +43,6 @@ namespace CarParty.Modes
 
             public bool Away => away;
 
-            /// <summary>From its rest: slid along its own axes (m), turned about them (degrees), scaled.</summary>
             public void Pose(Vector3 slide = default, Vector3 turn = default, float size = 1f) => Pose(slide, turn, new Vector3(size, size, size));
 
             public void Pose(Vector3 slide, Vector3 turn, Vector3 size)
@@ -73,14 +57,12 @@ namespace CarParty.Modes
                 if (T && !away && T.gameObject.activeSelf != shown) T.gameObject.SetActive(shown);
             }
 
-            /// <summary>A point given in its own space, in the world (the kit's middle without the part).</summary>
             public bool Point(Vector3 local, out Vector3 world)
             {
                 world = T ? T.TransformPoint(local) : default;
                 return T;
             }
 
-            /// <summary>Off the kit, into the world (the hook's grapnel in flight): moved by whoever took it.</summary>
             public Transform Take(Transform into)
             {
                 if (!T || away) return null;
@@ -90,7 +72,6 @@ namespace CarParty.Modes
                 return T;
             }
 
-            /// <summary>Back where it sat.</summary>
             public void Seat()
             {
                 if (!T || !away) return;
@@ -113,13 +94,9 @@ namespace CarParty.Modes
         bool fresh, hit = true, retired, appeared;
         float yaw, useYaw, spin, spin2, shotKick, joltBack, joltPitch;
 
-        /// <summary>The hook's cable drum: how fast it turns (degrees a second; out, then back in), set by whoever flies the grapnel.</summary>
+        /// <summary>Hook cable drum spin (degrees a second), set by whoever flies the grapnel.</summary>
         public float DrumRate;
 
-        /// <summary>
-        /// <paramref name="holder"/> sits on the car's body where the kit goes (roof or tail) and <paramref name="model"/>
-        /// under it is the kit itself, turned as a whole to aim.
-        /// </summary>
         public CombatKit(WeaponType type, Transform holder, Transform model, bool onRoof)
         {
             Type = type;
@@ -128,7 +105,7 @@ namespace CarParty.Modes
             this.model = model;
             colour = Weapons.Color(type);
 
-            // The model's parts: "<Type>_<Part>" under it (Gun_Barrels). Riders first, so each remembers its rest on what it rides.
+            // model parts "<Type>_<Part>" (Gun_Barrels); riders first so each remembers its rest on what it rides
             var found = new Dictionary<string, Transform>();
             string key = type + "_";
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
@@ -142,46 +119,31 @@ namespace CarParty.Modes
 
         Part P(string name) => parts.TryGetValue(name, out var part) ? part : none;
 
-        // ================= Its life =================
-
-        /// <summary>Used: its part is being played (or was).</summary>
         public bool Used => use >= 0f;
-        /// <summary>Folded away: to be destroyed.</summary>
         public bool Gone { get; private set; }
-        /// <summary>Not yet shown: the kit before it on this spot is still playing out.</summary>
         public bool Waiting => wait > 0f;
 
-        /// <summary>How long (s) until it is out of the way of the next kit on its spot.</summary>
+        /// <summary>Seconds until it is out of the next kit's way on its spot.</summary>
         public float Busy => Gone || wait > 0f ? 0f : stow >= 0f ? StowTime - stow : use >= 0f ? Mathf.Max(0f, useLength - use) + StowTime
             : retired ? Mathf.Max(0f, grace) + StowTime : 0f;
 
-        /// <summary>Shown only after <paramref name="seconds"/>: the spot is still taken.</summary>
         public void Wait(float seconds) => wait = Mathf.Max(0f, seconds);
 
-        /// <summary>
-        /// The power-up left the car's hand. Used: the kit plays to the end, then folds away. Not used (swapped for the
-        /// spare, the round over): it folds away after a moment's grace, in which a late <see cref="Use"/> still takes it.
-        /// </summary>
+        /// <summary>The power-up left the hand: a used kit plays out then folds; an unused one folds after a short grace in which a late Use still takes it.</summary>
         public void Retire() => retired = true;
 
-        /// <summary>Out of the way now (the next kit on its spot is needed at once).</summary>
         public void Hurry()
         {
             if (stow < 0f) stow = 0f;
         }
 
-        /// <summary>
-        /// The power-up is used: the kit plays its part. <paramref name="face"/>: where a kit that aims is to look
-        /// (degrees off the car's nose; 180 fired backwards). <paramref name="hit"/>: it found what it was used on (a
-        /// teleport with nobody to swap with, a thief coming up empty play a fizzle). <paramref name="length"/>: how long
-        /// its part lasts, where the caller knows better (the hook's cable).
-        /// </summary>
+        /// <summary>The power-up is used. face: degrees off the nose for aiming kits (180 = backwards); hit: false plays a fizzle; length overrides the part's duration.</summary>
         public void Use(float? face = null, bool hit = true, float length = -1f)
         {
             if (use >= 0f || Gone) return;
             wait = 0f;
             Appear();
-            // Unfolded and full size at once, whatever it was doing: what it fires leaves it this very frame (Muzzle).
+            // unfolded and full size at once: what it fires leaves it this very frame (Muzzle)
             shown = Mathf.Max(shown, 1f);
             holder.localScale = Vector3.one;
             use = 0f;
@@ -193,7 +155,6 @@ namespace CarParty.Modes
             ApplyTurn();
         }
 
-        /// <summary>The gun: one round fired (the receiver kicks).</summary>
         public void Shot() => shotKick = 1f;
 
         static float Length(WeaponType type, bool hit) => type switch
@@ -209,7 +170,6 @@ namespace CarParty.Modes
             _ => 0.7f,
         };
 
-        /// <summary>Kits on a turntable: the whole model turns toward what it would hit.</summary>
         public static bool Turns(WeaponType type) => type is WeaponType.Gun or WeaponType.Rocket or WeaponType.Homing or WeaponType.Emp
             or WeaponType.Hook or WeaponType.BoostThief;
 
@@ -228,15 +188,9 @@ namespace CarParty.Modes
             if (holder) Object.Destroy(holder.gameObject);
         }
 
-        /// <summary>The car it sat on is gone (and the kit with it).</summary>
         public bool Lost => !holder;
 
-        // ================= Where things leave it =================
-
-        /// <summary>
-        /// Where what it fires or drops leaves it, in the world: a tube's mouth, the barrels' tip, the spike, the tap,
-        /// the mine at the gate, the cage. <paramref name="index"/>: the nitro's second bell, the smoke's other stacks.
-        /// </summary>
+        /// <summary>Where what it fires or drops leaves it, in the world; index picks the second bell, the other stacks.</summary>
         public Vector3 Muzzle(int index = 0)
         {
             Vector3 point;
@@ -270,27 +224,20 @@ namespace CarParty.Modes
             };
         }
 
-        /// <summary>The way the kit points (the way it was turned to aim).</summary>
         public Vector3 Aim => model.forward;
 
-        /// <summary>The hook's grapnel, let go into <paramref name="world"/> to be flown there (null: the model has none).</summary>
+        /// <summary>Lets the hook's grapnel go into world to be flown there; null if the model has none.</summary>
         public Transform TakeGrapnel(Transform world) => P("Grapnel").Take(world);
 
-        /// <summary>The grapnel back in its barrel.</summary>
         public void SeatGrapnel() => P("Grapnel").Seat();
 
-        // ================= Every frame =================
-
-        /// <summary>
-        /// A frame of its life. <paramref name="aimYaw"/>: where a kit that aims is to look now (degrees off the car's
-        /// nose) - a target in its sights; null: nothing there (it looks ahead, or stays as it was used).
-        /// </summary>
+        /// <summary>One frame of its life; aimYaw is degrees off the nose for aiming kits, null to look ahead or stay as used.</summary>
         public void Tick(float dt, float? aimYaw)
         {
             if (Gone || !holder) return;
             if (wait > 0f)
             {
-                // Out of the hand before it was ever shown: nothing to fold away (a late Use still takes it meanwhile).
+                // out of the hand before ever shown: nothing to fold (a late Use still takes it)
                 if (retired)
                 {
                     if ((grace -= dt) <= 0f) Leave();
@@ -315,14 +262,13 @@ namespace CarParty.Modes
                 return;
             }
 
-            // Pops up with an overshoot; goes with a last swell.
             float pop = OutBack(Mathf.Clamp01(shown / DeployTime));
             if (stow >= 0f)
             {
                 float k = stow / StowTime;
                 pop *= (1f + 0.2f * Mathf.Sin(k * Mathf.PI)) * (1f - k * k * k);
             }
-            // A kit with no parts to move (a stand-in) at least jumps when it is used.
+            // a kit with no parts (a stand-in) at least jumps on use
             if (use >= 0f && parts.Count == 0) pop *= 1f + 0.3f * Punch(use, 0.2f, 8f);
             holder.localScale = Vector3.one * Mathf.Max(0.001f, pop);
 
@@ -362,14 +308,13 @@ namespace CarParty.Modes
         void Pose(float dt, bool locked)
         {
             float h = shown, u = use;
-            // Unfolding: a little behind the pop, with its own overshoot.
+            // unfolding lags the pop, with its own overshoot
             float d = OutBack(Mathf.Clamp01((shown - 0.08f) / (DeployTime * 1.2f)));
             switch (Type)
             {
                 case WeaponType.Rocket:
                 {
-                    // The pod lifts its nose as it comes up. Fired: the rocket is gone from its tube, the pod slams back and
-                    // tips up, shakes itself still, then hangs its nose.
+                    // fired: pod slams back, tips up, shakes itself still, then hangs its nose
                     var pod = P("Pod");
                     float kick = u >= 0f ? Punch(u, 0.26f, 9f) : 0f;
                     float droop = u > 0.4f ? 16f * InOut((u - 0.4f) / 0.2f) : 0f;
@@ -385,8 +330,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Homing:
                 {
-                    // The dish sweeps for a target and shivers on one; the rails rise. Fired: the right-hand missile runs
-                    // off its rail, the rail whips, the dish nods after it.
+                    // dish sweeps and shivers on a target, rails rise; fired: missile runs off its rail, rail whips
                     var fired = P("MissileR");
                     float go = u >= 0f ? Mathf.Clamp01(u / 0.13f) : 0f;
                     fired.Pose(new Vector3(0f, 0f, 1.1f * go * go));
@@ -402,8 +346,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Gun:
                 {
-                    // The barrels turn over idly; firing they spin up in a quarter second, every round kicks the gun back,
-                    // and after the burst they wind down.
+                    // barrels idle-turn; firing spins them up in a quarter second, each round kicks the gun, then wind down
                     float rate = 70f;
                     if (u >= 0f)
                     {
@@ -418,8 +361,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Mine:
                 {
-                    // The gate flips open, the mine at it is away (the one on the road takes over from there), the next one
-                    // rolls down against the gate as it claps shut.
+                    // gate flips open, the mine is away, the next rolls down as it claps shut
                     float open = u < 0f ? 0f : u < 0.34f ? OutBack(Mathf.Clamp01(u / 0.12f)) : 1f - InOut((u - 0.34f) / 0.14f);
                     P("Gate").Pose(default, new Vector3(105f * open, 0f, 0f));
                     P("Mine0").Show(u < 0f);
@@ -430,9 +372,9 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Oil:
                 {
-                    // The tap's lever is thrown, the drum heaves and sloshes as it empties, the lever goes back.
+                    // tap lever thrown, drum heaves and sloshes as it empties
                     float open = u < 0f ? 0f : u < 0.58f ? OutBack(Mathf.Clamp01(u / 0.1f)) : 1f - InOut((u - 0.58f) / 0.12f);
-                    P("Lever").Pose(default, new Vector3(0f, 90f * open, 0f)); // out, away from the drum's lid
+                    P("Lever").Pose(default, new Vector3(0f, 90f * open, 0f));
                     float slosh = u >= 0f ? Punch(u, 0.3f, 5f) : 0f;
                     P("Drum").Pose(new Vector3(0f, 0.014f * slosh, 0f), new Vector3(9f * slosh, 0f, 0f));
                     Jolt(0f, -4f * slosh);
@@ -441,8 +383,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Shockwave:
                 {
-                    // The rotor turns steadily. Set off: it whirls, the arms fling out, the toroid leaps off the column and
-                    // rings down on it, arcs jumping.
+                    // rotor turns steadily; set off: arms fling out, toroid leaps off the column and rings down on it
                     float burst = u >= 0f ? Mathf.Exp(-u * 4f) : 0f;
                     spin = Mathf.Repeat(spin + (200f + 2600f * burst) * dt, 360f);
                     P("Rotor").Pose(default, new Vector3(0f, spin, 0f), 1f + (u >= 0f ? 0.3f * Mathf.Exp(-u * 7f) : 0f));
@@ -454,7 +395,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Nitro:
                 {
-                    // Lit: both bottles ram forward on their cradles and hammer there, one against the other, while they burn.
+                    // lit: both bottles ram forward on their cradles and hammer together
                     float burn = u >= 0f ? Mathf.Clamp01(1f - u / 1.4f) : 0f;
                     float slam = u >= 0f ? Mathf.Exp(-u * 7f) : 0f;
                     for (int i = 0; i < 2; i++)
@@ -467,8 +408,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Shield:
                 {
-                    // Held: the claws grip the ring, the core breathes. Raised: the claws spring apart, the ring spins up
-                    // and lifts, the core swells and is gone - it is the bubble now.
+                    // held: claws grip the ring; raised: claws spring apart, ring spins up and lifts, core swells and is gone
                     float open = u < 0f ? -0.15f * d : OutBack(Mathf.Clamp01(u / 0.16f));
                     foreach (string claw in Claws) P(claw).Pose(default, new Vector3(0f, 0f, 40f * open));
                     spin = Mathf.Repeat(spin + (u < 0f ? 50f : 50f + 1700f * Mathf.Exp(-u * 3.5f)) * dt, 360f);
@@ -476,13 +416,12 @@ namespace CarParty.Modes
                     P("Ring").Pose(new Vector3(0f, 0.14f * rise, 0f), new Vector3(0f, spin, 0f), 1f + 0.45f * rise);
                     float core = u < 0f ? 1f + 0.06f * Mathf.Sin(h * 6f) : u < 0.12f ? 1f + 1.4f * (u / 0.12f) : 2.4f * (1f - Mathf.Clamp01((u - 0.12f) / 0.2f));
                     P("Core").Pose(new Vector3(0f, u < 0f ? 0f : 0.5f * OutCubic(Mathf.Clamp01(u / 0.3f)), 0f), default, Mathf.Max(0.001f, core));
-                    // No burst of its own: the bubble swelling out round the car is the moment (CombatRaceNet.Guard).
+                    // no burst of its own: the bubble swelling round the car is the moment (CombatRaceNet.Guard)
                     break;
                 }
                 case WeaponType.Emp:
                 {
-                    // The dish lifts to aim, its spike humming. Fired: the dish is thrown back on its trunnions and the
-                    // spike lunges out, its rings flaring.
+                    // dish lifts to aim; fired: thrown back on its trunnions, spike lunges out, rings flare
                     float kick = u >= 0f ? Punch(u, 0.22f, 10f) : 0f;
                     P("Emitter").Pose(new Vector3(0f, 0f, -0.08f * kick), new Vector3(24f * (1f - d) - 10f * kick, 0f, 0f));
                     float lunge = u >= 0f ? Mathf.Exp(-u * 9f) : 0f;
@@ -494,8 +433,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Teleport:
                 {
-                    // The gate turns slowly round its crystal. Used: the ring whirls and swells, the crystal flares - or,
-                    // with nobody to swap with, the ring only judders and the crystal dims.
+                    // gate turns round its crystal; used: ring whirls and swells; with nobody to swap with it only judders
                     float burst = u >= 0f ? Mathf.Exp(-u * 3.2f) : 0f;
                     spin = Mathf.Repeat(spin + (50f + (hit ? 2400f : 500f) * burst) * dt, 360f);
                     spin2 = Mathf.Repeat(spin2 + (140f + 1500f * burst) * dt, 360f);
@@ -507,8 +445,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Leader:
                 {
-                    // The ramp swings up off the roof. Fired: the missile runs up the rails and away, and the ramp is
-                    // hammered down and springs back.
+                    // ramp swings up off the roof; fired: missile runs up the rails, ramp hammers down and springs back
                     var missile = P("Missile");
                     float go = u >= 0f ? Mathf.Clamp01(u / 0.15f) : 0f;
                     missile.Pose(new Vector3(0f, 0f, 1.4f * go * go));
@@ -525,8 +462,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Hook:
                 {
-                    // The launcher bucks as the grapnel goes (CombatRaceNet flies it); the drum pays the cable out and
-                    // winds it back.
+                    // launcher bucks as the grapnel goes (CombatRaceNet flies it); drum pays the cable out and winds it back
                     spin = Mathf.Repeat(spin + DrumRate * dt, 360f);
                     P("Drum").Pose(default, new Vector3(spin, 0f, 0f));
                     float kick = u >= 0f ? Punch(u, 0.22f, 10f) : 0f;
@@ -536,8 +472,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Ghost:
                 {
-                    // The ghost bobs in its lantern and rattles the lid now and then. Let out: the lid flies open, it
-                    // shoots up long and thin, swells and is gone into the car.
+                    // ghost bobs and rattles the lid; let out: lid flies open, it shoots up long and thin, swells, gone into the car
                     float lid = u < 0f ? 4f * Mathf.Max(0f, Mathf.Sin(h * 3.7f)) * Mathf.Max(0f, Mathf.Sin(h * 0.9f)) : 115f * OutBack(Mathf.Clamp01(u / 0.16f));
                     P("Lid").Pose(default, new Vector3(-lid, 0f, 0f));
                     var ghost = P("Ghost");
@@ -556,13 +491,12 @@ namespace CarParty.Modes
                         ghost.Pose(new Vector3(0f, 0.95f * up, 0f), new Vector3(0f, 540f * up, 0f),
                             new Vector3(swell * (1f - 0.3f * stretch), swell * (1f + 0.7f * stretch), swell * (1f - 0.3f * stretch)) * left);
                     }
-                    // A breath of cold mist off the lantern as it goes.
                     if (At(0.04f)) FxBursts.Dust(Muzzle(), 0.9f, new Color(0.82f, 0.88f, 0.95f, 0.3f));
                     break;
                 }
                 case WeaponType.Smoke:
                 {
-                    // The three stacks cough one after another, each flaring and kicking down as its puff goes.
+                    // three stacks cough one after another, each flaring and kicking down
                     float kicks = 0f;
                     for (int i = 0; i < 3; i++)
                     {
@@ -577,8 +511,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.FakeBox:
                 {
-                    // The charge ticks in its cage. Dropped: the clamp flies up, the cage is off the fork (the box on the
-                    // road takes over from there) and the fork springs.
+                    // charge ticks in its cage; dropped: clamp flies up, cage leaves the fork (the road box takes over), fork springs
                     float lift = u < 0f ? 0f : OutBack(Mathf.Clamp01(u / 0.14f));
                     P("Clamp").Pose(default, new Vector3(75f * lift, 0f, 0f));
                     var cage = P("Cage");
@@ -589,8 +522,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Jump:
                 {
-                    // Held: the spring is wound down under its cap, quivering. Used: it lets go - shoots past its length
-                    // and rings out.
+                    // held: spring wound down under its cap; used: shoots past its length and rings out
                     float s;
                     if (u < 0f) s = Mathf.Lerp(1f, 0.68f, OutBack(Mathf.Clamp01((h - 0.15f) / 0.35f))) + 0.01f * Mathf.Sin(h * 45f) * Mathf.Clamp01(h - 0.5f);
                     else s = Mathf.Lerp(0.68f, 1f + 0.42f * Mathf.Exp(-u * 4.5f) * Mathf.Cos(u * Mathf.PI * 2f / 0.2f), Mathf.Clamp01(u / 0.04f));
@@ -600,8 +532,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.BoostThief:
                 {
-                    // The magnet reaches out and buzzes while it draws, the tank swelling as it fills; coming up empty it
-                    // only twitches and sags.
+                    // magnet reaches out and buzzes, tank swelling as it fills; empty: only twitches and sags
                     var magnet = P("Magnet");
                     var tank = P("Tank");
                     if (u < 0f)
@@ -627,8 +558,7 @@ namespace CarParty.Modes
                 }
                 case WeaponType.Mirror:
                 {
-                    // The kit turns slowly, the glass catching the light. Raised: the glass spins twice over in its fork,
-                    // swelling, with a flash, and the whole kit whirls.
+                    // kit turns slowly; raised: glass spins twice in its fork, swells with a flash, whole kit whirls
                     yaw = Mathf.Repeat(yaw + (80f + (u >= 0f ? 700f * Mathf.Exp(-u * 3f) : 0f)) * dt, 360f);
                     float flip = u < 0f ? 8f * Mathf.Sin(h * 1.7f) : 720f * OutCubic(Mathf.Clamp01(u / 0.55f));
                     P("Glass").Pose(default, new Vector3(flip, 0f, 0f), u < 0f ? 1f : 1f + 0.45f * Bump(u, 0.4f));
@@ -637,8 +567,6 @@ namespace CarParty.Modes
                 }
             }
         }
-
-        // ================= Easing =================
 
         /// <summary>0..1 past the end and back to it.</summary>
         public static float OutBack(float t)

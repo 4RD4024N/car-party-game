@@ -5,31 +5,17 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The sliding stone doors of the labyrinth's temple (<see cref="LabyrinthMode"/>, "Antik Tapınak") and the small
-    /// things that move with them: the needles of the chambers' floor clocks, the braziers' flames.
-    /// <para>
-    /// Everything runs from the round's clock (the time the host set the round to end, replicated), so all eight regions
-    /// and all machines show the same door set shut at the same moment with nothing else synced. There are two sets, and
-    /// they are never shut together: a door is shut for <see cref="ShutTime"/> of every <see cref="Period"/> seconds, so
-    /// no way is ever closed for long and no region is ever cut off.
-    /// </para>
-    /// <para>
-    /// A closing slab never presses on a car: before each step it looks at the strip it is about to cover, and if a car
-    /// (its footprint, on this machine, where its owner's physics runs) is in it, the slab waits there until the car has
-    /// gone or the door's time to open comes. A slab whose pocket wall has been smashed with the horn is gone for good.
-    /// </para>
-    /// </summary>
+    /// <summary>Sliding stone doors of the temple labyrinth ("Antik Tapınak", <see cref="LabyrinthMode"/>) plus clock needles and brazier flames.
+    /// All driven by the round's clock (replicated), so every region and machine shows the same set shut at the same moment, nothing else synced.
+    /// Two sets, never shut together: a door is shut for <see cref="ShutTime"/> of every <see cref="Period"/> seconds, so no region is ever cut off.
+    /// A closing slab never presses on a car: it checks the strip it is about to cover and waits while a car's footprint is in it.
+    /// A slab whose pocket wall was smashed with the horn is gone for good.</summary>
     public class MazeTempleDoorRig : MonoBehaviour
     {
-        /// <summary>
-        /// The door cycle (s). The dial model's arcs (ArtSource/Maps/_build/MazeTempleDoor.py) are these same numbers at
-        /// 20 degrees a second: change them together.
-        /// </summary>
+        /// <summary>The door cycle (s). The dial model's arcs (ArtSource/Maps/_build/MazeTempleDoor.py) use these same numbers at 20 degrees a second: change them together.</summary>
         public const float Period = 18f, ShutTime = 6f, WarnTime = 2f, SlideTime = 1.4f, FirstShut = 10f, SetStep = 9f;
 
-        // The slab's half length, how far ahead of its edge it looks for a car, its half thickness with some air, and a
-        // generous car's half footprint (across, along).
+        // slab half length, look-ahead past its edge, half thickness with some air, generous car half footprint (across, along)
         const float SlabHalfLength = 3.6f, Guard = 0.7f, SlabHalfThickness = 0.45f, CarHalfWidth = 1.3f, CarHalfLength = 2.8f;
         const float NearCar = 12f, SoundReach = 32f, LightReach = 30f;
         const int MaxLights = 4;
@@ -76,20 +62,16 @@ namespace CarParty.Modes
             for (int i = 0; i < glowMaterials.Length; i++) glowMaterials[i] = ArenaKit.Glow(glowColours[i], 3f);
         }
 
-        /// <summary>The glow material of a door set (shared by its strips; this rig animates it).</summary>
         public Material GlowOf(int set) => glowMaterials[set];
 
-        /// <summary>
-        /// A door: <paramref name="slab"/> stands open in its pocket (the wall <paramref name="pocketWall"/>), one cell
-        /// along <paramref name="toPocket"/> from <paramref name="gate"/>, the slab's place when it has closed the doorway.
-        /// </summary>
+        /// <summary>A door: <paramref name="slab"/> open in its pocket (wall <paramref name="pocketWall"/>), one cell along <paramref name="toPocket"/> from <paramref name="gate"/>.</summary>
         public void AddDoor(GameObject slab, Vector3 gate, Vector3 toPocket, int set, int pocketWall, Renderer[] glows)
         {
             var body = slab.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            Fx.SurfaceLibrary.AttachToObject(slab); // its surfaces slide with it
+            Fx.SurfaceLibrary.AttachToObject(slab);
             foreach (var glow in glows)
             {
                 glow.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -104,22 +86,21 @@ namespace CarParty.Modes
             needles.Add(needle);
         }
 
-        /// <summary>A flame standing on <paramref name="foot"/>, its light beside it (lit only near the camera).</summary>
         public void AddFlame(Transform model, Vector3 foot, Light light)
         {
             Fx.SurfaceLibrary.AttachToObject(model.gameObject);
             flames.Add(new Flame { model = model, foot = foot, size = model.localScale, light = light, seed = flames.Count * 7.31f });
         }
 
-        /// <summary>A door set's place in its cycle (s since it began to close) at <paramref name="elapsed"/> into the round.</summary>
+        /// <summary>A door set's place in its cycle (s since it began to close).</summary>
         static float Phase(int set, float elapsed)
         {
             float first = FirstShut + set * SetStep;
-            if (elapsed < first) return Mathf.Max(Period - (first - elapsed), ShutTime + SlideTime + 0.01f); // nothing yet
+            if (elapsed < first) return Mathf.Max(Period - (first - elapsed), ShutTime + SlideTime + 0.01f);
             return Mathf.Repeat(elapsed - first, Period);
         }
 
-        /// <summary>For the bots: this door set is shut, or about to be, or not open again yet: wait, do not drive at it.</summary>
+        /// <summary>For the bots: this door set is shut, about to be, or not open again yet.</summary>
         public bool SetBlocks(int set)
         {
             if (!mode || !mode.MazeTempleDoorClock(out float elapsed)) return false;
@@ -142,7 +123,7 @@ namespace CarParty.Modes
                 }
                 if (brokenWalls != null && brokenWalls.Contains(door.pocketWall))
                 {
-                    // Its pocket smashed open: the door has nowhere to hide, so it is gone, in every region alike.
+                    // pocket smashed open: the door has nowhere to hide, so it is gone in every region alike
                     foreach (var glow in door.glows)
                         if (glow) glow.gameObject.SetActive(false);
                     door.slab.SetActive(false);
@@ -159,7 +140,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Is a car's footprint in the strip the slab's leading edge would sweep going to closed = next (and a guard ahead)?
         bool CarInTheWay(Door door, float next)
         {
             float edgeNow = (1f - door.closed) * travel - SlabHalfLength;
@@ -183,7 +163,6 @@ namespace CarParty.Modes
             return false;
         }
 
-        // Two rectangles on the floor (centre, unit axes, half sizes), by the separating axes.
         static bool BoxesOverlap(Vector2 ca, Vector2 ax, Vector2 ay, float ahx, float ahy, Vector2 cb, Vector2 bx, Vector2 by, float bhx, float bhy)
         {
             Vector2 d = cb - ca;
@@ -213,7 +192,7 @@ namespace CarParty.Modes
                     setLanded[set] = true;
                     PlayNear(set, eye, SoundBank.Bump, 0.9f);
                 }
-                // The glow: pulsing yellow in the warning, the set's own colour while it is shut, fading as it opens.
+                // glow: pulsing yellow in the warning, the set's colour while shut, fading as it opens
                 if (state == Warning)
                 {
                     float pulse = 0.5f + 0.5f * Mathf.Sin(elapsed * 16f);
@@ -226,7 +205,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // The clocks' needles: one turn is one door cycle, clockwise from north.
+            // needles: one turn per door cycle, clockwise from north
             var pose = Quaternion.Euler(0f, running ? Mathf.Repeat(elapsed, Period) / Period * 360f : 0f, 0f);
             foreach (var needle in needles)
                 if (needle) needle.rotation = pose;
@@ -249,7 +228,7 @@ namespace CarParty.Modes
             else if (state == Shutting) PlayNear(set, eye, SoundBank.Thunder, 0.3f);
         }
 
-        // One sound for a whole door set: at its door nearest the camera, if any is near enough to hear.
+        // one sound per door set, at its door nearest the camera
         void PlayNear(int set, Vector3 eye, AudioClip clip, float volume)
         {
             Door best = null;

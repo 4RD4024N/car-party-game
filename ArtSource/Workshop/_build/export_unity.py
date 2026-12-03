@@ -1,9 +1,4 @@
-"""Read-only Blender -> Unity mesh interchange. Run with Blender -b ... --python this_file.
-
-Evaluates bevels and text, retains material slots, normals, UVs and feathered wear alpha.
-All positions are in metres; (x,y,z) becomes Unity (x,z,y), with reversed winding.
-The original .blend is never saved or changed. WorkshopImporter builds native mesh assets.
-"""
+"""read-only Blender -> Unity mesh export (blender -b ... --python). (x,y,z) becomes Unity (x,z,y), reversed winding, metres"""
 import bpy
 import bmesh
 import json
@@ -17,8 +12,7 @@ OUT = ROOT / 'UnityExport'
 OUT.mkdir(exist_ok=True)
 scene = bpy.data.scenes['Workshop_04_Design']
 bpy.context.window.scene = scene
-# The design renderer displays both sides. Correct every solid before evaluating bevels
-# so Unity's backface culling and direct/specular lighting agree on the outside surface.
+# renderer shows both sides: fix solids before bevels so backface culling and lighting agree
 for obj in scene.objects:
     if obj.type == 'MESH' and not obj.data.color_attributes.get('WearOpacity'):
         bm = bmesh.new()
@@ -58,7 +52,7 @@ def export(name, objects, pivot, shadow_only=False):
         normal_matrix = matrix.to_3x3().inverted().transposed()
         layer = mesh.uv_layers.get('MaterialUV') or mesh.uv_layers.active
         alpha = mesh.color_attributes.get('WearOpacity')
-        # Split at corners: bevel normals, hard edges, UV seams and vertex opacity survive.
+        # split at corners so bevel normals, hard edges, UV seams and vertex alpha survive
         corner_indices = {}
         for tri in mesh.loop_triangles:
             material = mesh.materials[tri.material_index] if mesh.materials else None
@@ -74,7 +68,6 @@ def export(name, objects, pivot, shadow_only=False):
                     normals.extend(coords(n.normalized()))
                     uv.extend([round(float(x), 6) for x in layer.data[li].uv] if layer else [0, 0])
                     a = alpha.data[li if alpha.domain == 'CORNER' else loop.vertex_index].color[3] if alpha else 1.0
-                    # Bake the source wear's broad noise variation into exported vertex alpha.
                     if alpha:
                         from mathutils import noise
                         p = mesh.vertices[loop.vertex_index].co * 9
@@ -105,19 +98,17 @@ for i in range(1, 5):
     animated = set(visual(rotor.children_recursive))
     roller_parts = [o for o in all_station if o.name.startswith(('RearRoller', 'FrontRoller', 'Roller grooves'))]
     animated.update(roller_parts)
-    # Runtime TextMesh supplies the station number, name and live HP on the original screens.
     labels = {o for o in all_station if o.type == 'FONT' and o.name.startswith(('Bay number', 'Horsepower', 'Station front number'))}
     used.update(o.name for o in labels)
     wear_group = scene.objects[f'Bay_{i:02}_Wear']
     export(f'Station_{i:02}', [o for o in all_station if o not in animated and o not in labels] + descendants(wear_group.name), (x, 0, 0))
-    # Geometry differs only in static wear/props. Reuse one set of animated meshes for all bays.
+    # geometry differs only in static wear/props: one animated mesh set for all bays
     if i == 1:
         export('FanRotor', visual(rotor.children_recursive), tuple(rotor.matrix_world.translation))
         group = [o for o in roller_parts if abs(o.location.y + 1.48) < .03]
         export('Roller', group, (x, -1.48, .38))
     used.update(o.name for o in animated)
 
-# Move formerly hall-wide details with the appropriate end, rather than leaving floating props.
 direct = visual(hall.children)
 left, right = [], []
 for obj in direct:
@@ -139,7 +130,6 @@ for name, yy in [('BoundaryRear', 7.5), ('BoundaryFront', -3.5)]:
 used.update(o.name for o in direct if o.name.startswith(column_names))
 export('Sign', [o for o in direct if o.name.startswith(('Header sign', 'Workshop title', 'Workshop subtitle'))], (0, 0, 0))
 
-# Replace the original full-width copper conduits with a true 4.6m repeatable segment.
 pipes = [o for o in direct if o.name.startswith('Copper service pipe')]
 pipe_copies = []
 for source in pipes:
@@ -182,7 +172,7 @@ for name in sorted(names):
         'roughMax': .92 if 'concrete' in texname else .62 if 'red_paint' in texname else .98})
 
 unassigned = [o.name for o in visual(scene.objects) if o.name not in used and not o.get('preview_only')]
-# The centre floor crack is moved into its containing structural module on a future art pass.
+# centre floor crack moves into its structural module in a later art pass
 report = {'source': 'WarmWorkshop_05.blend' if scene.get('architecture_v5') else 'WarmWorkshop_04.blend', 'bayWidth': 4.6, 'endWidth': 4, 'depth': 16,
           'modules': modules, 'materials': materials, 'unassigned': unassigned}
 (OUT / 'manifest.json').write_text(json.dumps(report, indent=2))

@@ -6,19 +6,13 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Zone G, top left at the head of the tower (UI_HUD_PLAN 5): the local player's one big value ("4/8"), a line under
-    /// it ("GATE 3/9") and a short ▲/▼ when the place just changed - read together with the standings under it. Its
-    /// hint ("{Reset}: back on track", the key drawn as the device in use has it) is a separate element,
-    /// <see cref="Hint"/>, that sits bottom centre under the slots where the eye is. From
-    /// <see cref="GameMode.FillHudPersonal"/>.
-    /// </summary>
+    /// <summary>Zone G: the local player's big value, a line under it and a short place-change arrow.</summary>
     public sealed class HudPersonalPlate : VisualElement
     {
         readonly HudPersonal data = new();
         readonly Label main, trend, sub;
 
-        /// <summary>The plate's hint, placed by the HUD bottom centre; shown and hidden with the plate's data.</summary>
+        /// <summary>Hint shown bottom centre under the slots, not inside the plate.</summary>
         public GlyphText Hint { get; }
 
         public HudPersonalPlate()
@@ -37,7 +31,7 @@ namespace CarParty.UI.Hud
             Show(Hint, false);
         }
 
-        /// <summary>Fills the plate and its hint; false when the mode had nothing to show (both stay hidden).</summary>
+        /// <summary>False when the mode had nothing to show (both stay hidden).</summary>
         public bool Refresh(GameMode mode, NetworkPlayer local)
         {
             data.Clear();
@@ -60,7 +54,6 @@ namespace CarParty.UI.Hud
             return true;
         }
 
-        /// <summary>Nothing of the plate on screen (watching, the drone, a mode still on text).</summary>
         public void Hide()
         {
             Show(this, false);

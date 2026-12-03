@@ -6,9 +6,9 @@ namespace CarParty.TrackGen
 {
     public enum BarrierType : byte
     {
-        TyreWall = 0, // stacked tyres: soft, where cars arrive fast (outside of corners, behind the run-off)
-        Armco = 1,    // steel guardrail on posts: along the straights and inside the corners
-        Concrete = 2, // concrete wall: the start / finish straight
+        TyreWall = 0,
+        Armco = 1,
+        Concrete = 2,
     }
 
     [Serializable]
@@ -49,14 +49,9 @@ namespace CarParty.TrackGen
         public int from, to;
     }
 
-    /// <summary>
-    /// Where the barriers stand and what they are: one line each side, past every band by the barrier gap, cut into runs
-    /// of one type. Tyre walls behind deep run-off (where cars arrive fast), concrete along the start straight, armco
-    /// everywhere else. Short runs are absorbed by their neighbours.
-    /// </summary>
+    /// <summary>Plans barrier runs per side: tyre walls behind deep run-off, concrete at the start straight, armco elsewhere.</summary>
     public static class BarrierPlanner
     {
-        /// <summary>The barrier's foot at a sample: the outer band's edge plus the gap, on the band surface.</summary>
         public static Vector3 FootAt(TrackSample s, CrossSection section, bool right, float gravelDepth)
         {
             var side = section.Side(right);
@@ -89,7 +84,6 @@ namespace CarParty.TrackGen
             return runs;
         }
 
-        // A run shorter than the minimum takes the type of the run before it.
         static void AbsorbShortRuns(TrackLine line, BarrierType[] types, float minLength)
         {
             int n = types.Length;
@@ -133,7 +127,7 @@ namespace CarParty.TrackGen
             if (!closed) return 0;
             for (int i = 0; i < n; i++)
                 if (types[i] != types[(i - 1 + n) % n]) return i;
-            return -1; // one type all round
+            return -1;
         }
 
         static IEnumerable<BarrierRun> Runs(TrackLine line, BarrierType[] types, bool right)
@@ -142,7 +136,6 @@ namespace CarParty.TrackGen
             int start = FirstChange(types, line.closed);
             if (start < 0)
             {
-                // One type all the way round a closed lap: one run, from sample 0 back to sample 0.
                 yield return new BarrierRun { right = right, type = types[0], from = 0, to = 0 };
                 yield break;
             }
@@ -157,7 +150,7 @@ namespace CarParty.TrackGen
                     count++;
                     if (!line.closed && j >= n) break;
                 }
-                // A run ends on the next run's first sample, so neighbouring pieces meet with no gap.
+                // a run ends on the next run's first sample so pieces meet without a gap
                 int end = line.closed ? line.Wrap(j) : Mathf.Min(j, n - 1);
                 yield return new BarrierRun { right = right, type = types[runStart], from = runStart, to = end };
                 if (!line.closed && j >= n) yield break;

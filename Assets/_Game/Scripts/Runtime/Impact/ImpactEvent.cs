@@ -3,12 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// One hit on a car, with everything its sound, particles, dent and feel need (docs/IMPACT_PLAN.md section 3):
-    /// where, which way, how fast straight in and along, how much energy (by the mass of what was hit), what it was
-    /// made of, what kind of thing it was and which side of the car took it. Made once by the machine that felt the
-    /// hit and replayed with the same values everywhere; what lasts on the car comes from these values alone.
-    /// </summary>
+    /// <summary>One hit on a car with everything its sound, particles, dent and feel need (docs/IMPACT_PLAN.md section 3); made once by the machine that felt it and replayed identically everywhere.</summary>
     public struct ImpactEvent
     {
         /// <summary>Equivalent speed (m/s) at which <see cref="Weight"/> is 1. Harder hits still count, as 1.</summary>
@@ -20,7 +15,6 @@ namespace CarParty.Impact
         /// <summary>The fastest speed or slide (m/s) the network carries in a byte.</summary>
         public const float MaxSlide = 63.75f;
 
-        /// <summary>The contact point (world).</summary>
         public Vector3 point;
         /// <summary>The contact normal, pointing into the car (away from what it hit). Zero when unknown.</summary>
         public Vector3 normal;
@@ -28,7 +22,7 @@ namespace CarParty.Impact
         public float speed;
         /// <summary>Speed along the contact (m/s): a scrape or a glancing blow is high, a square hit is near 0.</summary>
         public float slide;
-        /// <summary>The speed into a fixed wall with the same energy (m/s); see <see cref="EquivalentSpeed(float,float,float)"/>.</summary>
+        /// <summary>Speed into a fixed wall with the same energy (m/s); see EquivalentSpeed.</summary>
         public float equivalent;
         public ImpactSurface surface;
         public ImpactOther other;
@@ -43,14 +37,7 @@ namespace CarParty.Impact
 
         public readonly ImpactTier Tier => TierOf(equivalent);
 
-        // ================= The numbers, in one place =================
-
-        /// <summary>
-        /// A hit at <paramref name="speed"/> m/s between a car of <paramref name="carMass"/> kg and a body of
-        /// <paramref name="otherMass"/> kg, as the speed into a fixed wall with the same energy for the car:
-        /// <c>v · √(μ / m_car)</c> with μ the reduced mass <c>m_car · m / (m_car + m)</c>. A mass of 0 or less, or
-        /// infinity, is a fixed wall (the full speed).
-        /// </summary>
+        /// <summary>Speed into a fixed wall with the same energy for the car: v * sqrt(mu / m_car), mu the reduced mass; mass of 0 or less, or infinity, is a fixed wall.</summary>
         public static float EquivalentSpeed(float speed, float carMass, float otherMass)
         {
             if (!(otherMass > 0f) || float.IsInfinity(otherMass)) return speed;
@@ -58,7 +45,7 @@ namespace CarParty.Impact
             return speed * Mathf.Sqrt(other / (other + Mathf.Max(0.01f, carMass)));
         }
 
-        /// <summary>As <see cref="EquivalentSpeed(float,float,float)"/> against a body: none, or a kinematic one, is a fixed wall.</summary>
+        /// <summary>As EquivalentSpeed against a body; none or kinematic is a fixed wall.</summary>
         public static float EquivalentSpeed(float speed, float carMass, Rigidbody body) =>
             !body || body.isKinematic ? speed : EquivalentSpeed(speed, carMass, body.mass);
 
@@ -70,12 +57,7 @@ namespace CarParty.Impact
             : equivalent >= HitFrom ? ImpactTier.Hit
             : ImpactTier.Touch;
 
-        /// <summary>
-        /// The side of a car hit at <paramref name="localOffset"/> from the middle of its body box (the car's own
-        /// frame) with half extents <paramref name="half"/>: whichever face the point is nearest, in box units. With a
-        /// level <paramref name="localNormal"/> (pointing into the car, its own frame) the roof and the underside are
-        /// out: a low cone hit under the bumper is a hit on the front.
-        /// </summary>
+        /// <summary>Side of a car hit at localOffset from its box middle (car frame): nearest face in box units; with a level localNormal roof and underside are out, so a low cone hit under the bumper is a front hit.</summary>
         public static ImpactZone ZoneOf(Vector3 localOffset, Vector3 half, Vector3 localNormal = default)
         {
             bool level = localNormal.sqrMagnitude > 1e-6f && Mathf.Abs(localNormal.normalized.y) < 0.7f;
@@ -88,10 +70,7 @@ namespace CarParty.Impact
             return z >= 0f ? ImpactZone.Front : ImpactZone.Rear;
         }
 
-        /// <summary>
-        /// The side of <paramref name="car"/> a hit at <paramref name="point"/> (world) landed on; <paramref name="normal"/>
-        /// (world, into the car) when known.
-        /// </summary>
+        /// <summary>Side of car a world-space hit landed on; normal (into the car) when known.</summary>
         public static ImpactZone ZoneOf(CarController car, Vector3 point, Vector3 normal = default)
         {
             if (!car) return ImpactZone.Front;
@@ -100,32 +79,24 @@ namespace CarParty.Impact
             return ZoneOf(inverse * (point - center), half, inverse * normal);
         }
 
-        /// <summary>
-        /// The face of <paramref name="other"/> a hit at <paramref name="point"/> met, pointing into the car. A fast hit
-        /// sinks into what it hits before the solver sees it, and the contact normal it reports is then often the car's
-        /// own face (straight back along its way): a ray along that normal onto the other collider finds the real face.
-        /// Falls back to <paramref name="contactNormal"/>.
-        /// </summary>
+        /// <summary>Face of other a hit met, pointing into the car. Fast hits sink in before the solver, so the reported normal is often the car's own face; a ray along it onto the other collider finds the real one. Falls back to contactNormal.</summary>
         public static Vector3 SurfaceNormal(Collider other, Vector3 point, Vector3 contactNormal)
         {
             if (!other || !(contactNormal.sqrMagnitude > 1e-6f)) return contactNormal;
             var ray = new Ray(point + contactNormal * 1.5f, -contactNormal);
             if (!other.Raycast(ray, out var hit, 3f)) return contactNormal;
-            // Its outward face is the normal into the car; a face turned away (hit from behind) says nothing.
+            // outward face is the normal into the car; a face turned away (hit from behind) says nothing
             return Vector3.Dot(hit.normal, contactNormal) > 0.1f ? hit.normal : contactNormal;
         }
 
-        /// <summary>The speed along the contact: what is left of <paramref name="relativeVelocity"/> off the normal.</summary>
+        /// <summary>Speed along the contact: what is left of relativeVelocity off the normal.</summary>
         public static float SlideOf(Vector3 relativeVelocity, Vector3 normal)
         {
             float slide = Vector3.ProjectOnPlane(relativeVelocity, normal).magnitude;
             return float.IsFinite(slide) ? slide : 0f;
         }
 
-        /// <summary>
-        /// A hit known only by its point and speed (the old <c>PlayHit(point, impact)</c> callers: weapons and modes).
-        /// It sounds and dents as every hit did before materials: a car's metal, its speed counted in full.
-        /// </summary>
+        /// <summary>Hit known only by point and speed (weapons and modes): sounds and dents as a car's metal at full speed.</summary>
         public static ImpactEvent Legacy(Vector3 point, float impact) => new()
         {
             point = point,
@@ -134,8 +105,6 @@ namespace CarParty.Impact
             surface = ImpactSurface.MetalCar,
             other = ImpactOther.Weapon,
         };
-
-        // ================= Over the network =================
 
         /// <summary>A unit normal in two bytes (octahedral mapping, 8 bits a component).</summary>
         public static ushort PackNormal(Vector3 n)
@@ -173,10 +142,7 @@ namespace CarParty.Impact
         /// <summary>What kind of thing was hit and which side of the car took it, in one byte.</summary>
         public static byte PackKind(ImpactOther other, ImpactZone zone) => (byte)((byte)other | (byte)zone << 4);
 
-        /// <summary>
-        /// The compact form sent with a hit (see <see cref="TryFromNetwork"/>): the equivalent speed goes as it is (the
-        /// weight follows from it), the rest in five bytes.
-        /// </summary>
+        /// <summary>Compact form sent with a hit (see TryFromNetwork): equivalent speed as is, the rest in five bytes.</summary>
         public readonly void ToNetwork(out ushort packedNormal, out byte packedSlide, out byte packedSpeed, out byte packedSurface, out byte packedKind)
         {
             packedNormal = PackNormal(normal);
@@ -186,10 +152,7 @@ namespace CarParty.Impact
             packedKind = PackKind(other, zone);
         }
 
-        /// <summary>
-        /// A hit from the network, checked: a point or an equivalent speed that is not finite, or a material or kind
-        /// this build does not know, drops it (false). The equivalent speed is bounded to <paramref name="maxSpeed"/>.
-        /// </summary>
+        /// <summary>Hit from the network, checked: non-finite point or speed, or unknown material or kind, drops it (false); equivalent speed is capped at maxSpeed.</summary>
         public static bool TryFromNetwork(Vector3 point, float equivalent, ushort packedNormal, byte packedSlide, byte packedSpeed,
             byte packedSurface, byte packedKind, float maxSpeed, out ImpactEvent e)
         {
@@ -203,7 +166,7 @@ namespace CarParty.Impact
             {
                 point = point,
                 normal = UnpackNormal(packedNormal),
-                // Never slower than its own equivalent speed (a hit carries no more energy than its speed in full).
+                // never slower than its own equivalent speed
                 speed = Mathf.Max(UnpackSpeed(packedSpeed), equivalent),
                 slide = UnpackSpeed(packedSlide),
                 equivalent = equivalent,

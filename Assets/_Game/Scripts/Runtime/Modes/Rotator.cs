@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A kinematic obstacle turning about the vertical through its origin (an arena's sweeper, ROT_&lt;deg/s&gt;_ in the
-    /// model). Its angle comes from the server's clock, so it stands the same on every machine without being synced,
-    /// and it moves through its Rigidbody so it shoves the cars it sweeps.
-    /// </summary>
+    /// <summary>A kinematic obstacle turning about the vertical through its origin (ROT_&lt;deg/s&gt;_ in the model name), angle taken from the server clock.</summary>
     [RequireComponent(typeof(Rigidbody))]
     public class Rotator : MonoBehaviour
     {
@@ -25,7 +21,7 @@ namespace CarParty.Modes
         void Awake()
         {
             body = GetComponent<Rigidbody>();
-            Fx.SurfaceLibrary.AttachToObject(gameObject); // its surfaces turn with it
+            Fx.SurfaceLibrary.AttachToObject(gameObject);
             body.isKinematic = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             rest = transform.rotation;

@@ -18,12 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Cars hopping on the stunt tracks: six bots race a few rounds while every physics step each car is watched for a
-    /// kick up off the road (its speed along its own up jumping by more than a hard landing's in one step while its
-    /// wheels were down) and for blips (all wheels off the road for under a third of a second on flat-ish road, then
-    /// down again). Each is logged with where it was; the counts per car-minute close the log. Explicit.
-    /// </summary>
+    /// <summary>Six bots race the stunt tracks; each physics step a car is watched for kicks up off the road and for blips (wheels off flat-ish road under a third of a second). Logged with position. Explicit</summary>
     [Explicit, Category("Playtest")]
     public class StuntHopPlaytest
     {

@@ -16,7 +16,7 @@ M = {k.value: next(m for m in materials if m.name.startswith('WS_'+v.args[0].val
 import json
 if scene.get('windows_lighting_v2'):
     raise RuntimeError('Window/light pass already applied; reopen the v1 blend to rebuild.')
-# Keep the first approved study available as a separate file.
+# keep the first approved study as a separate file
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'WarmWorkshop_04_before_windows.blend'),copy=True)
 M['window']=mat('Daylight glazing',(.34,.55,.64),.05,.22)
 p=next(n for n in M['window'].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
@@ -31,7 +31,6 @@ if hasattr(M['officeglass'],'surface_render_method'):
 M['sky']=mat('Window sky reflection',(.36,.58,.69),rough=.7,emission=.35)
 for k in range(4):
     M['brick'+str(k)]=next(m for m in materials if m.name.startswith('WS_Brick '+str(k)))
-# Replace painted-on glazing with actual openings in the rear wall.
 for idx in range(4):
     part=scene.objects['Structure_Slice_%02d'%(idx+1)]
     for o in list(part.children):
@@ -59,7 +58,6 @@ for idx in range(4):
     for x in [-1.2,-.4,.4,1.2]:box('Window mullion',(x,7.76,5.5),(.055,.17,1.6),'steel',part)
     for column in range(5):
         for z in [5.1,5.9]:box('Clear daylight pane',(-1.6+column*.8,7.8,z),(.74,.025,.73),'window',part,0)
-    # Four real roof apertures, one per module, in the retained rear roof strip.
     for x in [-1.75,1.75]:box('Roof side panel',(x,6.4,7.2),(1.1,3.1,.12),'steel',part)
     for y in [5.1,7.7]:box('Roof end panel',(0,y,7.2),(2.4,.5,.12),'steel',part)
     for x in [-1.2,1.2]:box('Skylight curb',(x,6.4,7.32),(.1,2.2,.24),'steel',part)
@@ -70,7 +68,6 @@ for idx in range(4):
     a=area('Window daylight %02d'%idx,(x,7.35,5.6),(x-1.5,-1,0),420,3,(.64,.80,1))
     a['unity_lighting_role']='Bake daylight contribution; use actual apertures for final Unity sun bake.'
     area('Roof daylight %02d'%idx,(x,6.4,7.05),(x,3.0,0),230,2,(.72,.86,1))
-# Replace solid office volume by a room with a visible interior.
 o=scene.objects['Office_End']
 for obj in list(o.children):
     if obj.name.startswith(('Office shell','Office front trim','Office window','Door window')):bpy.data.objects.remove(obj,do_unlink=True)
@@ -82,7 +79,7 @@ box('Office glazing header',(-.6,2.76,2.62),(2.35,.12,.32),'cream',o)
 for x in [-1.8,-.65,.5]:box('Office window frame',(x,2.68,1.8),(.06,.12,1.4),'steel',o)
 for x in [-1.22,-.075]:box('Office clear pane',(x,2.68,1.8),(1.08,.025,1.35),'officeglass',o,0)
 box('Office door clear pane',(1.02,2.58,1.65),(.7,.025,.9),'officeglass',o,0)
-# Door panel was opaque behind its window: keep lower panel and outline instead.
+# door panel was opaque behind its window: keep lower panel and outline
 door=next(obj for obj in o.children if obj.name=='Office door')
 door.scale.z=.42;door.location.z=.58
 for x in [.55,1.49]:box('Door upright',(x,2.65,1.55),(.065,.10,1.55),'wood',o)
@@ -96,20 +93,17 @@ for z in [1.0,1.65,2.3]:
     for k in range(6):box('Parts binder',(-1.3+k*.22,7.05,z+.2),(.15,.26,.34),'red' if k%2 else 'cream',o)
 box('Office warm ceiling panel',(-.5,5,2.76),(1.5,.5,.04),'lamp',o)
 area('Office interior light',(-11.7,4.8,2.68),(-11.7,4.5,.5),140,1.4,(1,.64,.32))
-# Workbench task lamps, separate from general bay lighting.
 for idx in range(4):
     st=scene.objects['Station_%02d'%(idx+1)]
     box('Task light housing',(0,7.13,2.98),(2.5,.22,.1),'steel',st)
     box('Task light diffuser',(0,7.11,2.92),(2.3,.15,.025),'lamp',st)
     area('Workbench task light %02d'%idx,(st.location.x,6.9,2.85),(st.location.x,6.4,1.2),80,1.8,(1,.87,.66))
-# Reduce broad fill to retain warm pools of light and daylight contrast.
 for light in scene.objects:
     if light.type!='LIGHT':continue
     if light.name.startswith('Warm bay light'):light.data.energy=420
     elif light.name=='Front daylight':light.data.energy=1600
     elif light.name in ('Office warm fill','Storage warm fill'):light.data.energy=320
 bg=next(n for n in scene.world.node_tree.nodes if n.type=='BACKGROUND');bg.inputs['Strength'].default_value=.22
-# Distinguish windows against a pale exterior, visible through real openings.
 backdrop=box('Exterior sky backdrop',(0,8.12,5.5),(18.4,.05,1.6),'sky',hall,0)
 backdrop['preview_only']=True
 scene['windows_lighting_v2']=True

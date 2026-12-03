@@ -8,7 +8,6 @@ namespace CarParty.TrackGen
     public readonly struct TrackIssue
     {
         public readonly TrackIssueSeverity severity;
-        /// <summary>First and last sample of the stretch it covers.</summary>
         public readonly int fromSample, toSample;
         public readonly string message;
 
@@ -36,10 +35,7 @@ namespace CarParty.TrackGen
         public float foldMargin = 1.2f;
     }
 
-    /// <summary>
-    /// Checks a sampled track for what would break it, as stretches of samples: a run of bad samples is one issue, not one
-    /// per sample.
-    /// </summary>
+    /// <summary>Checks a sampled track for what would break it; a run of bad samples is one issue</summary>
     public static class TrackValidator
     {
         public static List<TrackIssue> Validate(TrackSample[] samples, TrackValidationLimits limits)
@@ -51,7 +47,7 @@ namespace CarParty.TrackGen
                 return issues;
             }
 
-            // Inside edge folds: offset beyond the radius of the bend turns the edge back on itself.
+            // offset beyond the bend radius folds the inside edge back on itself
             Stretches(samples, s => s.InsideWidth * limits.foldMargin > s.Radius, (from, to) =>
             {
                 float radius = float.PositiveInfinity, width = 0f;

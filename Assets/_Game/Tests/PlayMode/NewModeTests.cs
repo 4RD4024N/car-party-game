@@ -49,14 +49,13 @@ namespace CarParty.Tests
             yield return new WaitForSeconds(0.4f);
         }
 
-        /// <summary>The round's clock run down (its rules then end it as at the whistle).</summary>
         static void EndSoon(GameMode mode) =>
             typeof(GameMode).GetProperty(nameof(GameMode.TimeRemaining)).SetValue(mode, 0.05f);
 
         [UnityTest]
         public IEnumerator Paint_DrivingPaintsYourColourAndTheMostWins()
         {
-            // On the first arena (the studio): the spots below are clear there (the tile courtyard has a column near one).
+            // first arena (studio): the spots below are clear there
             typeof(PaintMode).GetField("onlyArena", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .SetValue(gm.Modes.First(m => m is PaintMode), 0);
             yield return StartMode<PaintMode>();
@@ -79,7 +78,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator RedLight_MovingOnRedSendsYouBack_TheFinishWins()
         {
-            // On the first arena (the straight strip): the teleport below is along z, off the road on the others.
+            // first arena (straight strip): the teleport below is along z, off the road on the others
             typeof(RedLightMode).GetField("onlyArena", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .SetValue(gm.Modes.First(m => m is RedLightMode), 0);
             yield return StartMode<RedLightMode>();
@@ -109,8 +108,7 @@ namespace CarParty.Tests
             yield return StartMode<DriftMode>();
             var mode = (DriftMode)gm.Mode;
             Assert.AreEqual(CarHandling.Drift, player.Car.Handling, "every car in the drift setup");
-            // As a drift banks: the combo first, then the banked points (the host takes a banked jump as big as the
-            // combo it last heard of, and otherwise only as fast as any drift can score).
+            // as a drift banks: combo first, then banked points (host caps a bank at the last combo it heard)
             float until = Time.realtimeSinceStartup + 3f;
             while (player.ModeValue != 800 && Time.realtimeSinceStartup < until)
             {
@@ -143,7 +141,6 @@ namespace CarParty.Tests
             yield return StartMode<TronMode>();
             var mode = (TronMode)gm.Mode;
             typeof(TronMode).GetField("slowSeconds", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(mode, 1000f);
-            // A trail along +z, laid a few metres at a time (each step once the teleport has landed).
             Vector3 a = mode.Center + new Vector3(0f, 0.6f, -20f);
             for (int k = 0; k < 6; k++)
             {
@@ -153,7 +150,6 @@ namespace CarParty.Tests
             }
             var net = PartyModeNet.Instance;
             Assert.GreaterOrEqual(net.TrailCount, 5, "the trail's points are out");
-            // Beside its start, facing across it, then shoved over it.
             player.Teleport(a + new Vector3(5f, 0f, 2f), Quaternion.Euler(0f, -90f, 0f));
             yield return new WaitForSeconds(1.15f);
             Assert.IsTrue(player.IsInWorld, "not touching it yet");
@@ -249,7 +245,7 @@ namespace CarParty.Tests
 
     static class Wait
     {
-        // In game time, as the modes count theirs: a slow frame (a busy machine) doesn't eat into the wait.
+        // game time like the modes' own: a slow frame doesn't eat the wait
         public static IEnumerator Until(Func<bool> condition, float timeout, string what)
         {
             float end = Time.time + timeout;

@@ -4,26 +4,20 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Cam Sera's looks on every machine: the sunbeam patch (a bright window-lattice cookie laid on the cells that are
-    /// still there, clipped to each, with a shaft of light rising to the sun and a warm spot on the cars in it), a few
-    /// fixed sun shafts through the dome, and the palms and baskets swaying. Purely visual: the crumbling rule is the
-    /// host's (<see cref="SpleefMode.SunbeamCentre"/> is the same on every machine).
-    /// </summary>
+    /// <summary>Cam Sera looks on every machine: sunbeam patch on the remaining cells, fixed dome shafts, swaying palms. Visual only; <see cref="SpleefMode.SunbeamCentre"/> is the same everywhere</summary>
     public sealed class SpleefGreenhouseSun : MonoBehaviour
     {
         public static readonly Vector3 SunAngles = new(62f, -40f, 0f);
 
-        // Above everything else on a cell: warning overlay +0.015, launcher ring +0.03, launcher hub +0.055. See-through
-        // and writing no depth, so it can never fight with what is under it.
+        // above warning overlay +0.015, launcher ring +0.03, hub +0.055; see-through, no depth write
         const float CookieLift = 0.08f;
-        const float CookieFade = 1.5f;     // past the patch's edge, where the cookie fades out (half bright at the edge itself)
+        const float CookieFade = 1.5f;
         const float ShaftHeight = 34f;
         static readonly Color SunColor = new(1f, 0.93f, 0.66f, 0.62f);
         const float SunBrightness = 2.3f;
         static readonly Color32 CookieTint = new(255, 255, 255, 255);
         static readonly Color32 ShaftFoot = new(255, 250, 225, 70), ShaftTop = new(255, 250, 225, 0);
-        static readonly Vector2 PaneUv = new(0.3f, 0.3f); // the middle of a pane: pure light, for the shafts
+        static readonly Vector2 PaneUv = new(0.3f, 0.3f);
 
         readonly List<Object> owned = new();
         readonly List<Vector3> vertices = new();
@@ -85,8 +79,6 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        // A bright square, its edges soft, the shadow of the glazing bars across it (five panes a side, as the patch is
-        // five cells a side).
         static Texture2D LatticeTexture()
         {
             const int Size = 128;
@@ -147,7 +139,6 @@ namespace CarParty.Modes
                 for (int x = x0; x <= x1; x++)
                 {
                     if (!mode.GreenhouseCellThere(z * side + x)) continue;
-                    // This cell's piece of the patch; the world position, as the renderer sits at the world's origin.
                     float ax = Mathf.Max(x * cell - floorHalf + 0.04f, sun.x - reach), bx = Mathf.Min((x + 1) * cell - floorHalf - 0.04f, sun.x + reach);
                     float az = Mathf.Max(z * cell - floorHalf + 0.04f, sun.y - reach), bz = Mathf.Min((z + 1) * cell - floorHalf - 0.04f, sun.y + reach);
                     if (bx <= ax || bz <= az) continue;
@@ -180,7 +171,6 @@ namespace CarParty.Modes
             colors.Add(CookieTint);
         }
 
-        // Four sheets from a rectangle on the floor up towards the sun, fading out as they climb.
         void Shaft(Vector3 foot, float halfX, float halfZ, Color32 bottom, Color32 top)
         {
             Vector3 rise = toSun * ShaftHeight;
@@ -211,7 +201,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The mood: a handful of thin shafts falling through the dome where they please. They never move and mean nothing.
         void FixedShafts(Material material)
         {
             var mesh = NewMesh("SunShafts", material);

@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// Says what an object is made of, for the hits on it (<see cref="ImpactSurfaces"/>): beats every guess. The map
-    /// builders put it on props and special pieces; on a parent it covers every collider below.
-    /// </summary>
+    /// <summary>Says what an object is made of for hits on it (beats every guess); map builders put it on props, on a parent it covers all colliders below.</summary>
     [DisallowMultipleComponent]
     public class ImpactSurfaceTag : MonoBehaviour
     {
@@ -17,7 +14,7 @@ namespace CarParty.Impact
             set => surface = value;
         }
 
-        /// <summary>Tags <paramref name="go"/> (adding the tag if it has none) and returns the tag.</summary>
+        /// <summary>Tags go (adding the tag if none) and returns it.</summary>
         public static ImpactSurfaceTag Set(GameObject go, ImpactSurface surface)
         {
             if (!go.TryGetComponent(out ImpactSurfaceTag tag)) tag = go.AddComponent<ImpactSurfaceTag>();

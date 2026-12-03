@@ -6,11 +6,6 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        // ================= The lobby's showroom =================
-        // Driving onto its pad takes the car in (LobbyShowroom): the room panel opens on the garage and the camera
-        // circles the car on its platform. Closing the garage, another tab, hiding the panel or a match starting takes
-        // it back out.
-
         float showroomAngle;
 
         void HookShowroom()
@@ -38,10 +33,6 @@ namespace CarParty.UI
             menuOpen = false;
         }
 
-        /// <summary>
-        /// Each frame while the local car is in the showroom: out again once the garage isn't what the panel shows;
-        /// otherwise the camera circles the car (it sits left of the panel). True while it does.
-        /// </summary>
         bool UpdateShowroomCamera()
         {
             if (!LobbyShowroom.LocalInside) return false;
@@ -60,7 +51,7 @@ namespace CarParty.UI
             cam.position = wanted;
             cam.LookAt(focus);
             wanted += cam.right * 1.4f;
-            // Kept inside the showroom: pulled in front of a wall (its glass has an unseen one) when the circle meets it.
+            // keep inside the showroom, pulled in front of a wall (its glass has an unseen one)
             var toCamera = wanted - focus;
             float reach = toCamera.magnitude;
             foreach (var hit in Physics.SphereCastAll(focus, 0.3f, toCamera.normalized, reach, ~0, QueryTriggerInteraction.Ignore))

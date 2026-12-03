@@ -1,25 +1,15 @@
-"""
-Exports a realistic car for Unity from its .blend (the .blend itself is not saved):
+"""Exports a realistic car for Unity from its .blend (the .blend itself is not saved).
 
   blender -b <car>.blend --python export_realcar.py -- <root object name> <out .fbx>
 
-e.g. blender -b ArtSource/RealCars/sedan-sports.blend --python export_realcar.py --
-sedan-sports Assets/_Game/Art/RealCars/sedan-sports/sedan-sports.fbx (textures beside it). The model: a root
-empty named like the file, under it body (CarPaint for the paint), the four wheel-* nodes and a LampRig empty with
-Headlight_L/R, Brake_L/R, TurnFront_L/R, TurnRear_L/R; Z up, front toward -Y, ground at Z 0.
-Blender's FBX export does not turn meshes under an empty that is itself under an empty (root > LampRig > lamps) when
-baking the axes, so the LampRig empty becomes a mesh object with one zero-area triangle first; its lamps keep their
-place. The nodes below the root's children come with a stray quarter turn, which RealCarPostprocessor (Unity) removes;
-a node under a wheel (a brake caliper, modelled about the wheel's centre) also comes with a stray offset made of the
-wheel's own place, which it removes too.
-
-Before exporting, zfix() removes z-fighting (docs/audit/model_zfight.json, same method as
-ArtSource/ZFix3/_build/zscan_fbx.py): faces that lie in the same plane, face the same way and overlap (a grille or a
-lens flush with the trim box around it, a flare strip on the wheel arch, crossing seat bars) are separated. In each
-group of overlapping faces the largest stays and every smaller one is raised along its own normal by an increasing
-step of ZFIX_STEP (decal on top: grille over trim, lens over housing); when that would push the model past its
-original bounds the group is sunk instead (the top face stays, the others go inward), so the dimensions never change.
-Repeats until nothing overlaps. REALCAR_ZFIX=0 turns it off.
+Model: root empty named like the file, under it body (CarPaint), the four wheel-* nodes and a LampRig empty with the
+Headlight/Brake/Turn shells; Z up, front toward -Y, ground at Z 0.
+FBX export does not bake axes for meshes under an empty inside an empty, so LampRig becomes a mesh with one zero-area
+triangle first. Nodes below the root's children come with a stray quarter turn (and calipers a stray offset), which
+RealCarPostprocessor removes.
+zfix() separates same-plane, same-facing overlapping faces (same method as ArtSource/ZFix3/_build/zscan_fbx.py): the
+largest stays and smaller ones rise along their normal by growing ZFIX_STEP; if that would grow the bounds they are sunk
+instead, so dimensions never change. REALCAR_ZFIX=0 turns it off.
 """
 import bpy, bmesh, sys, os, math
 import numpy as np
@@ -27,7 +17,7 @@ from mathutils import Vector
 args = sys.argv[sys.argv.index("--") + 1:]
 root_name, out = args[0], args[1]
 
-ZFIX_STEP = 0.003   # m: above the audit's 2 mm coplanar tolerance
+ZFIX_STEP = 0.003
 PLANE_TOL, DOT_MIN, MIN_AREA, MIN_WIDTH = 0.002, 0.995, 2e-5, 0.0005   # as zscan_fbx.py
 
 def _clip(subject, clipp):
@@ -64,7 +54,6 @@ def _overlap(A, B):
     return 0.0 if per < 1e-12 or 2.0 * ar / per < MIN_WIDTH else ar
 
 def _coplanar_pairs(objs):
-    """Same-facing coplanar overlapping polygon pairs [((obj, poly), (obj, poly), area)], world space."""
     V, T, OID, PID, off = [], [], [], [], 0
     for oi, o in enumerate(objs):
         me = o.data
@@ -118,7 +107,7 @@ def _coplanar_pairs(objs):
                 for j in ib[m].tolist():
                     if OID[i] == OID[j] and PID[i] == PID[j]:
                         continue
-                    if float(N[i] @ N[j]) < DOT_MIN:   # same-facing only (back-to-back cards are not z-fighting)
+                    if float(N[i] @ N[j]) < DOT_MIN:
                         continue
                     if max(abs(float(N[i] @ (P - P0[i]))) for P in (P0[j], P1[j], P2[j])) > PLANE_TOL:
                         continue
@@ -164,7 +153,7 @@ def zfix(root, max_rounds=6):
                 for m in adj[n]:
                     if m not in seen:
                         seen.add(m); stack.append(m)
-            # world area + normal of each face; the largest stays, smaller ones stack on top of it in order
+            # largest face stays, smaller ones stack on top in order
             info = {}
             for (oi, pi) in comp:
                 o = objs[oi]; poly = o.data.polygons[pi]
@@ -191,7 +180,7 @@ def zfix(root, max_rounds=6):
             disp = plan(0)
             moved = np.array([list(objs[oi].matrix_world @ objs[oi].data.vertices[v].co + dv) for (oi, v), dv in disp.items()])
             if len(moved) and ((moved < lo - 1e-6).any() or (moved > hi + 1e-6).any()):
-                disp = plan(-top)   # sink the others under the top face instead of growing past the bounds
+                disp = plan(-top)
             for (oi, v), dv in disp.items():
                 o = objs[oi]
                 o.data.vertices[v].co += o.matrix_world.to_3x3().inverted_safe() @ dv

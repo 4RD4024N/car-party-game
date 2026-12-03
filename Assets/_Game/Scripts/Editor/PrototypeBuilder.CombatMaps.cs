@@ -7,12 +7,9 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// SAVAŞ YARIŞI's own four tracks (docs/MapPlan.md 3.5). Each builder makes its scene; this puts them on the mode's
-    /// list, in order and alone, so the race's tracks are no longer played. It runs after the builders, and after whatever
-    /// else may have touched the list: a Playground rebuilt from scratch comes through here with the mode's list empty.
-    /// To try one map out, set onlyTrack on the Playground's CombatRaceMode to its scene's name.
-    /// </summary>
+    /// <summary>SAVAŞ YARIŞI's four track maps, put alone and in order on the mode's list after the builders run</summary>
+    // a rebuilt Playground arrives here with an empty list
+    // to try one map, set onlyTrack on the Playground's CombatRaceMode to its scene name
     public static partial class PrototypeBuilder
     {
         static readonly string[] CombatMapScenes =
@@ -20,7 +17,6 @@ namespace CarParty.EditorTools
             CombatPoligonSceneName, CombatTravertineSceneName, CombatDinoSceneName, CombatFutureSceneName,
         };
 
-        /// <summary>The upkeep (PrototypeBuilder.Auto): each map built when out of date, then the mode's list made right.</summary>
         public static void BuildCombatMapsIfOutOfDate()
         {
             // One map failing does not stop the others.

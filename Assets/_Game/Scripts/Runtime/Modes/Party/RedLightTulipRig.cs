@@ -4,15 +4,11 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves at the red light's Lale Bahçeleri, on every machine from the host's light: the mills' sails race on
-    /// green, slow on amber and stand dead still on red (the big mill is the watcher); the barge between the bridges
-    /// stops with them. Only looks, so nothing here is synced or touches a car.
-    /// </summary>
+    /// <summary>Mill sails race on green, slow on amber, stop on red (big mill is the watcher); barge stops too. Visual only, not synced</summary>
     public sealed class RedLightTulipRig : MonoBehaviour
     {
-        const float GreenSpin = 62f, AmberSpin = 16f, IdleSpin = 20f;  // degrees a second
-        const float SpinUp = 70f, SpinDown = 170f;                     // degrees a second, each second
+        const float GreenSpin = 62f, AmberSpin = 16f, IdleSpin = 20f;  // degrees/s
+        const float SpinUp = 70f, SpinDown = 170f;  // degrees/s per second
 
         readonly List<(Transform sails, Quaternion rest, float rate)> mills = new();
         readonly List<(Transform boat, Vector3 home, float reach, float phase)> boats = new();
@@ -22,14 +18,13 @@ namespace CarParty.Modes
 
         public void Init(RedLightMode owner) => mode = owner;
 
-        /// <summary>A mill's sails: they turn about their own Z, through the box's middle (the hub).</summary>
+        /// <summary>Sails turn about their own Z, through the box's middle (the hub)</summary>
         public void AddSails(Transform sails, float rate = 1f)
         {
             mills.Add((sails, sails.rotation, rate));
             Fx.SurfaceLibrary.AttachToObject(sails.gameObject);
         }
 
-        /// <summary>A boat bobbing at home; with a reach, it also goes to and fro along the canal, that far either way.</summary>
         public void AddBoat(Transform boat, float reach)
         {
             boats.Add((boat, boat.position, reach, boats.Count * 1.7f));

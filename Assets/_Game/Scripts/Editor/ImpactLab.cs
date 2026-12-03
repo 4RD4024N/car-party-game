@@ -9,12 +9,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Car Party/Impact Lab: throws this machine's car into one target per material (<see cref="ImpactLabRig"/>) at a
-    /// set speed, square on or glancing, and shows what the hit came out as (speed, equivalent speed, weight, tier,
-    /// material). Opens the Playground solo when the game is not running. Below, the hit sound sets to listen to one by
-    /// one without driving (as the Engine Sound Lab does).
-    /// </summary>
+    /// <summary>Throws the car into one target per material and shows the hit result; also auditions hit sounds.</summary>
     public class ImpactLab : EditorWindow
     {
         const string PlaygroundScene = "Assets/_Game/Scenes/Playground.unity";
@@ -39,7 +34,6 @@ namespace CarParty.EditorTools
             if (preview) DestroyImmediate(preview.gameObject);
         }
 
-        // In Play Mode after "Open the Playground": starts a solo session once the game is up, then builds the lab.
         void Tick()
         {
             if (EditorApplication.isPlaying)
@@ -48,7 +42,7 @@ namespace CarParty.EditorTools
                 {
                     if (!soloRequested && !NetworkPlayer.Local && SessionManager.Instance)
                     {
-                        soloRequested = true; // StartSolo refuses a second session anyway
+                        soloRequested = true;
                         SessionManager.Instance.StartSolo(0);
                     }
                     if (NetworkPlayer.Local && NetworkPlayer.Local.Car)

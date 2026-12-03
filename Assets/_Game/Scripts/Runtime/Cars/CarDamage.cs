@@ -8,17 +8,8 @@ using UnityEngine;
 namespace CarParty.Cars
 {
     /// <summary>
-    /// Light, visual crash damage: a hit dents the body around where it landed - the bumper, a door, a wing, the roof -
-    /// pushing the panels in towards the middle of the car with a little crumple, so each corner of the car shows its
-    /// own knocks. The lamps sit in the same space and dent with the panels under them; the wheels never do.
-    /// Every machine dents its copy from the same replayed hit (CarFx.PlayHit: point and impact), and the crumple is
-    /// worked out from the vertex positions alone, so all players see the same car. Purely visual: no effect on the
-    /// handling. A battered car smokes from under the bonnet (grey, then black), and a lamp in a dent flickers and
-    /// goes out (<see cref="DentAt"/>, read by CarLights). Repaired when a new round starts (or when the body is swapped).
-    /// <para>A hit is sized by its energy (docs/IMPACT_PLAN.md section 6): the dent by the equivalent speed, round with
-    /// its crumple; a cone or hay leaves none. Every hit also scratches lightly (drawn out along the car when it slides): a mask per vertex (UV3: x scratches,
-    /// y soot) that the paint shader (CarParty/Car Paint Damage) turns into fine scratches, a smear of what was hit,
-    /// primer and bare metal; a touch scratches without denting.</para>
+    /// Visual crash damage: dents, paint scratches (UV3 mask: x scratches, y soot), cracked glass, engine smoke. Hit size comes from its energy (docs/IMPACT_PLAN.md section 6).
+    /// Every machine dents from the same replayed hit (CarFx.PlayHit), so all see the same car; no effect on handling.
     /// </summary>
     [RequireComponent(typeof(CarController))]
     public class CarDamage : MonoBehaviour
@@ -38,7 +29,6 @@ namespace CarParty.Cars
         [Tooltip("Damage (Amount) from which the engine smokes; it turns black near 1.")]
         [SerializeField, Range(0f, 1f)] float smokeFrom = 0.35f;
 
-        /// <summary>One deformable mesh of the body: its own copy, the stock shape and how far each vertex has moved.</summary>
         class Part
         {
             public Transform space;
@@ -46,8 +36,8 @@ namespace CarParty.Cars
             public Mesh mesh;
             public Vector3[] stock, moved, offsets;
             public List<Vector2> mask; // per vertex: x scratches, y soot (UV3)
-            public float scale; // world metres per local unit
-            public Bounds reach; // the box of the stock vertices (the part's own space): a hit clear of it skips the part
+            public float scale;
+            public Bounds reach; // box of the stock vertices: a hit clear of it skips the part
         }
 
         /// <summary>The size of a hit on the body (see <see cref="ShapeOf"/>).</summary>
@@ -55,7 +45,7 @@ namespace CarParty.Cars
         {
             /// <summary>Dent depth and radius (m); depth 0: no dent.</summary>
             public float depth, radius;
-            /// <summary>How far the dent is drawn out along the car (1: round - dents keep their natural crumple).</summary>
+            /// <summary>How far the dent is drawn out along the car (1: round).</summary>
             public float stretch;
             /// <summary>How far the scratch is drawn out along the car (a scrape marks a long band).</summary>
             public float scratchStretch;
@@ -76,13 +66,11 @@ namespace CarParty.Cars
         static readonly int ScratchColorId = Shader.PropertyToID("_ScratchColor");
         float scratchColorStrength;
 
-        /// <summary>Raised when the car is repaired (a new round, back in the room, a repair kit).</summary>
         public event Action Repaired;
 
         /// <summary>Raised on every machine for every hit this body takes (after its dent): the lamps check it.</summary>
         public event ImpactHandler HitTaken;
 
-        /// <summary>One glass slot of the body: where it is (the car's space), its own material, and whether it cracked.</summary>
         class Glass
         {
             public Renderer renderer;
@@ -93,15 +81,14 @@ namespace CarParty.Cars
         }
 
         readonly List<Glass> glass = new();
-        /// <summary>Dent (m, summed round a pane) from which it cracks.</summary>
+        // dent (m, summed round a pane) from which it cracks
         const float CrackFrom = 0.14f;
-        /// <summary>How near a pane (m, from its box) a wreck-hard hit cracks it and throws glass.</summary>
+        // how near a pane (m, from its box) a wreck-hard hit cracks it and throws glass
         const float WreckGlassReach = 2f;
         static readonly string[] GlassWords = { "glass", "window", "windshield", "windscreen" };
 
-        /// <summary>The panes this body has (0: a model without separate glass, see docs/IMPACT_TASKS.md CH-04).</summary>
+        /// <summary>The panes this body has (0: no separate glass, see docs/IMPACT_TASKS.md CH-04).</summary>
         public int GlassCount => glass.Count;
-        /// <summary>How many panes are cracked now.</summary>
         public int CrackedCount
         {
             get
@@ -113,20 +100,19 @@ namespace CarParty.Cars
         }
 
         readonly List<Part> parts = new();
-        // Every dent (in the car's space) and its depth, for DentAt.
         readonly List<(Vector3 point, float depth, float radius)> dents = new();
-        const int MaxDents = 64; // dents remembered for DentAt (the body keeps denting past it)
+        const int MaxDents = 64; // remembered for DentAt (the body keeps denting past it)
         Transform body;
-        Vector3 localCentre; // the body's middle, in the car's space
+        Vector3 localCentre;
         Vector3 localExtents;
         ParticleSystem smoke;
         CarController car;
         GameState lastState = (GameState)(-1);
 
-        /// <summary>How battered the car is: 0 untouched .. 1 every hit at full depth (for the UI or effects).</summary>
+        /// <summary>How battered the car is, 0..1 (every hit at full depth).</summary>
         public float Amount { get; private set; }
 
-        /// <summary>Takes the freshly built body (CarVisuals): drops the old copies and prepares the new parts.</summary>
+        /// <summary>Takes the freshly built body (CarVisuals): drops old copies, prepares new parts.</summary>
         public void Bind(Transform bodyRoot, IEnumerable<string> wheelNodes)
         {
             Release();
@@ -159,8 +145,7 @@ namespace CarParty.Cars
                 var stock = mesh.vertices;
                 parts.Add(NewPart(filter.transform, mesh, stock, null));
             }
-            // Imported vehicles use a single skinned mesh for body and wheels. Copy the mesh per car,
-            // and attenuate deformation by wheel-bone weight so rotating wheels keep their shape.
+            // imported vehicles use one skinned mesh for body and wheels: copy per car, damp by wheel-bone weight so wheels keep their shape
             foreach (var skin in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 var source = skin.sharedMesh;
@@ -195,7 +180,6 @@ namespace CarParty.Cars
             FindGlass();
         }
 
-        // The body's glass: every material slot named as glass, with where that part of the mesh sits.
         void FindGlass()
         {
             foreach (var g in glass) if (g.cracked) Destroy(g.cracked);
@@ -210,7 +194,6 @@ namespace CarParty.Cars
                 {
                     var m = materials[i];
                     if (!m || !IsGlass(m.name)) continue;
-                    // Where this pane is: its submesh's bounds if the mesh says, else the whole renderer.
                     Bounds b = renderer.bounds;
                     if (mesh && i < mesh.subMeshCount)
                     {
@@ -235,10 +218,7 @@ namespace CarParty.Cars
             return false;
         }
 
-        /// <summary>
-        /// After a dent: a pane with enough dent round it cracks (for good, until repaired); a wreck-hard hit right on a
-        /// pane (the roof, landing upside down) also throws glass and its sound from it.
-        /// </summary>
+        // a pane with enough dent round it cracks for good; a wreck-hard hit on one (roof, upside-down landing) also throws glass
         void CheckGlass(in ImpactEvent e, Vector3 localHit)
         {
             foreach (var g in glass)
@@ -246,15 +226,14 @@ namespace CarParty.Cars
                 if (!g.renderer) continue;
                 Vector3 worldCentre = transform.TransformPoint(g.localCentre);
                 float near = Mathf.Max(g.localExtents.x, Mathf.Max(g.localExtents.y, g.localExtents.z)) + 0.3f;
-                // How far the hit is from the pane itself (its box), not from its middle: one glass material often
-                // holds every window of the car.
+                // distance to the pane's box, not its middle: one glass material often holds every window
                 Vector3 offset = localHit - g.localCentre;
                 Vector3 outside = new(Mathf.Max(0f, Mathf.Abs(offset.x) - g.localExtents.x), Mathf.Max(0f, Mathf.Abs(offset.y) - g.localExtents.y),
                     Mathf.Max(0f, Mathf.Abs(offset.z) - g.localExtents.z));
                 float hitDistance = outside.magnitude;
                 if (e.Tier == ImpactTier.Wreck && hitDistance < WreckGlassReach)
                 {
-                    // A wreck right on a pane cracks it whatever the dents (a flat wall dents the bumper, not the glass).
+                    // a wreck on a pane cracks it whatever the dents (a flat wall dents the bumper, not the glass)
                     if (!g.isCracked) Crack(g, localHit);
                     Vector3 outward = (worldCentre - transform.TransformPoint(localCentre)).normalized;
                     var shards = new ImpactEvent
@@ -267,7 +246,6 @@ namespace CarParty.Cars
                         worldCentre, 0.8f, UnityEngine.Random.Range(0.9f, 1.1f), true, 0, 70f);
                 }
                 if (g.isCracked) continue;
-                // The dents round the pane, by how near they reach it.
                 float total = 0f;
                 foreach (var (point, depthAt, r) in dents)
                 {
@@ -278,7 +256,7 @@ namespace CarParty.Cars
             }
         }
 
-        // Cracks a pane, the cracks spreading from the point of it nearest the hit (<paramref name="localHit"/>, car space).
+        // cracks spread from the point of the pane nearest the hit (car space)
         void Crack(Glass g, Vector3 localHit)
         {
             if (!g.cracked) g.cracked = CrackedGlass(g);
@@ -291,7 +269,7 @@ namespace CarParty.Cars
             }
             if (!g.cracked)
             {
-                g.isCracked = true; // nothing to draw it with on this model: it counts as cracked all the same
+                g.isCracked = true; // no material to draw it with: counts as cracked anyway
                 return;
             }
             var materials = g.renderer.sharedMaterials;
@@ -323,11 +301,8 @@ namespace CarParty.Cars
             CrackCenterId = Shader.PropertyToID("_CrackCenter");
         static Shader damageShader;
 
-        /// <summary>
-        /// The cracked look of a pane: opaque glass on the damage shader with its cracks drawn in object space (no UVs
-        /// needed - most car glass has none); clear glass with UVs gets the crack texture over it; clear glass without
-        /// UVs is left as it is (null).
-        /// </summary>
+        // cracked pane: opaque glass on the damage shader, cracks drawn in object space (most car glass has no UVs);
+        // clear glass with UVs gets a crack texture; clear glass without UVs stays as is (null)
         Material CrackedGlass(Glass g)
         {
             Color tint = g.stock.HasProperty(BaseColorId) ? g.stock.GetColor(BaseColorId) : Color.white;
@@ -347,17 +322,14 @@ namespace CarParty.Cars
                 : g.renderer.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
             if (!mesh || !mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)) return null;
             var clear = new Material(g.stock) { name = g.stock.name + " (cracked)" };
-            // The crack lines show solid on clear glass: opaque where the texture says, as clear as before elsewhere.
+            // crack lines solid on clear glass, as clear as before elsewhere
             if (clear.HasProperty(BaseMapId)) clear.SetTexture(BaseMapId, CrackTexture(tint.a));
             if (clear.HasProperty(BaseColorId)) clear.SetColor(BaseColorId, new Color(tint.r, tint.g, tint.b, 1f));
             return clear;
         }
         static readonly Dictionary<int, Texture2D> CrackTextures = new();
 
-        /// <summary>
-        /// A spider-web crack (made once per pane clearness): a few impact stars of jagged lines with rings round them,
-        /// light grey and nearly opaque, on a background as clear as the pane was (<paramref name="paneAlpha"/>).
-        /// </summary>
+        // spider-web texture, made once per pane clearness: jagged star rays with rings, light grey, on a background as clear as the pane
         static Texture2D CrackTexture(float paneAlpha)
         {
             int key = Mathf.RoundToInt(paneAlpha * 100f);
@@ -393,7 +365,6 @@ namespace CarParty.Cars
                     float angle = (r + (float)random.NextDouble() * 0.6f) / rays * Mathf.PI * 2f;
                     float length = 40f + (float)random.NextDouble() * 90f;
                     float x = cx, y = cy;
-                    // A jagged ray: short segments, each turned a little.
                     for (float walked = 0f; walked < length; walked += 8f)
                     {
                         angle += ((float)random.NextDouble() - 0.5f) * 0.5f;
@@ -404,7 +375,6 @@ namespace CarParty.Cars
                     }
                     ends[r] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
                 }
-                // Rings across the rays.
                 for (int ring = 1; ring <= 3; ring++)
                 {
                     float radius = ring * (12f + (float)random.NextDouble() * 10f);
@@ -426,7 +396,7 @@ namespace CarParty.Cars
         {
             var mask = new List<Vector2>(stock.Length);
             for (int i = 0; i < stock.Length; i++) mask.Add(Vector2.zero);
-            mesh.SetUVs(3, mask); // a clean mask: whatever the model had in UV3 is not damage
+            mesh.SetUVs(3, mask); // clean mask: whatever UV3 held is not damage
             var reach = new Bounds(stock.Length > 0 ? stock[0] : Vector3.zero, Vector3.zero);
             foreach (var v in stock) reach.Encapsulate(v);
             return new Part
@@ -436,7 +406,7 @@ namespace CarParty.Cars
             };
         }
 
-        /// <summary>How deep the body is pushed in around <paramref name="worldPoint"/> (m): 0 untouched.</summary>
+        /// <summary>How deep the body is pushed in around worldPoint (m), 0 untouched.</summary>
         public float DentAt(Vector3 worldPoint)
         {
             Vector3 local = transform.InverseTransformPoint(worldPoint);
@@ -451,19 +421,16 @@ namespace CarParty.Cars
             return Mathf.Min(total, maxDent);
         }
 
-        /// <summary>A hit at <paramref name="point"/> (world) at <paramref name="impact"/> m/s closing speed.</summary>
+        /// <summary>A hit at point (world) at impact m/s closing speed.</summary>
         public void Hit(Vector3 point, float impact) => Hit(ImpactEvent.Legacy(point, impact));
 
-        /// <summary>
-        /// A hit (see <see cref="ImpactEvent"/>): a dent sized by its energy and what it hit, drawn out along the car
-        /// when it slides, and a scratch round it (a touch: the scratch alone).
-        /// </summary>
+        /// <summary>A hit: a dent sized by its energy and what it hit, drawn out along the car when it slides, plus a scratch (a touch: scratch alone).</summary>
         public void Hit(in ImpactEvent e)
         {
             Vector3 point = e.point;
             if (!float.IsFinite(e.equivalent) || !float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z)) return;
             if (parts.Count == 0) return;
-            // A hit far outside the car is not a hit on it (and keeps a flood of bogus ones from piling up dents).
+            // a hit far outside the car is not a hit on it (and bogus ones can't pile up dents)
             if ((transform.InverseTransformPoint(point) - localCentre).sqrMagnitude > 100f) return;
             try { Dent(e); }
             finally { HitTaken?.Invoke(e); }
@@ -473,19 +440,17 @@ namespace CarParty.Cars
         {
             Vector3 point = e.point;
             var shape = ShapeOf(e, Settings);
-            // Past the dent list's end the body still dents (only DentAt stops counting new ones).
+            // past the dent list's end the body still dents (only DentAt stops counting)
             bool dentIt = shape.depth > 0f;
             if (!dentIt && shape.scratch <= 0f) return;
 
-            // In towards the middle of the car, mostly level: a side hit pushes the door in, not down. A hit from
-            // above (landing on the roof) pushes down.
+            // inward, mostly level: a side hit pushes the door in, not down; a hit from above (roof) pushes down
             Vector3 centre = transform.TransformPoint(localCentre);
             Vector3 inward = centre - point;
             float above = Vector3.Dot(point - centre, transform.up);
             if (above < 0.35f) inward = Vector3.ProjectOnPlane(inward, transform.up) + transform.up * (Vector3.Dot(inward, transform.up) * 0.3f);
             if (inward.sqrMagnitude < 1e-6f) return;
             inward.Normalize();
-            // Along the car (a scrape runs along its length), flat on the face that was hit.
             Vector3 along = Vector3.ProjectOnPlane(transform.forward, inward);
             if (along.sqrMagnitude < 0.01f) along = Vector3.ProjectOnPlane(transform.right, inward);
             along.Normalize();
@@ -496,9 +461,7 @@ namespace CarParty.Cars
                 if (!part.space) continue;
                 var space = part.space;
                 Vector3 local = space.InverseTransformPoint(point);
-                // A part the hit cannot reach stays as it is, without a walk over its vertices (a detailed body is a
-                // dozen meshes): no vertex lies nearer than the part's box, and the stretch only draws a dent out
-                // along the car by that factor.
+                // skip a part the hit can't reach (a detailed body is a dozen meshes): no vertex is nearer than the part's box, and stretch only draws a dent out by that factor
                 float far = Mathf.Max(dentIt ? shape.radius * Mathf.Max(1f, shape.stretch) : 0f,
                     shape.scratch > 0f ? shape.scratchRadius * Mathf.Max(1f, shape.scratchStretch) : 0f) / part.scale;
                 if (part.reach.SqrDistance(local) >= far * far) continue;
@@ -525,12 +488,7 @@ namespace CarParty.Cars
             if (glass.Count > 0) CheckGlass(e, localHit);
         }
 
-        /// <summary>
-        /// The dent and scratch of <paramref name="e"/>: depth and radius from its equivalent speed (no dent below
-        /// <see cref="DentSettings.minImpact"/>), times the material's dent factor (ImpactSurfaceTable; under 0.2 - a
-        /// cone, hay - no dent at all); the more it slides, the longer along the car and the shallower. Every
-        /// hit scratches, harder hits more, a smash to bare metal at its middle. From the event alone: alike everywhere.
-        /// </summary>
+        /// <summary>Dent and scratch of e from its equivalent speed (no dent below minImpact), times the surface's dent factor (under 0.2, cone or hay: none). Sliding stretches and flattens it; every hit scratches, a smash to bare metal. From the event alone, alike everywhere.</summary>
         public static DentShape ShapeOf(in ImpactEvent e, DentSettings s)
         {
             var shape = new DentShape { stretch = 1f, scratchStretch = 1f };
@@ -539,16 +497,14 @@ namespace CarParty.Cars
             float slide = float.IsFinite(e.slide) ? Mathf.Max(0f, e.slide) : 0f;
             float sliding = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.9f, slide / (slide + speed + 1e-3f)));
             shape.scratchStretch = 1f + 2.5f * sliding;
-            // The dent as it always was: by the equivalent speed, round, with its crumple. Plastic and soft things
-            // (dent factor under 0.2: a cone, hay) never bend the body (docs/IMPACT_PLAN.md 6.1).
+            // plastic and soft things (dent factor under 0.2: cone, hay) never bend the body (docs/IMPACT_PLAN.md 6.1)
             if (v >= s.minImpact && ImpactSurfaceTable.Current[e.surface].dentScale >= 0.2f)
             {
                 float t = Mathf.InverseLerp(s.minImpact, s.fullImpact, v);
                 shape.depth = Mathf.Lerp(s.depth.x, s.depth.y, t);
                 shape.radius = Mathf.Lerp(s.radius.x, s.radius.y, t);
             }
-            // The scratch: light - a touch marks the paint, only a hard hit (or many) takes it off. Soft things and
-            // glass barely mark it.
+            // light scratch: a touch marks the paint, a hard hit takes it off; soft things and glass barely mark
             if (v >= 1f || slide >= 2f)
             {
                 float soft = e.surface is ImpactSurface.Soft or ImpactSurface.Glass ? 0.3f : 1f;
@@ -558,12 +514,7 @@ namespace CarParty.Cars
             return shape;
         }
 
-        /// <summary>
-        /// Pushes the vertices round <paramref name="local"/> by <paramref name="push"/> (a dent: falling off within
-        /// <paramref name="radius"/>, drawn out <paramref name="stretch"/> times along <paramref name="along"/>, with a
-        /// fixed crumple from each vertex's own position). Same arrays and same numbers: same result, on any machine.
-        /// False when no vertex moved.
-        /// </summary>
+        /// <summary>Pushes vertices round local by push (a dent, falling off within radius, drawn out stretch times along along, with a fixed per-vertex crumple). Same inputs, same result on any machine. False when nothing moved.</summary>
         public static bool Deform(Vector3[] stock, Vector3[] offsets, Vector3[] moved, float[] bodyWeight, Vector3 local, Vector3 push,
             Vector3 along, float radius, float stretch, float limit, float crumple, float scale, bool dent = true)
         {
@@ -580,8 +531,7 @@ namespace CarParty.Cars
                 falloff *= falloff;
                 if (bodyWeight != null) falloff *= bodyWeight[i];
                 if (falloff <= 0f) continue;
-                // Crumple: a fixed ripple over the panel, from the vertex's own position, so copies of a vertex on
-                // neighbouring faces (and every machine) move alike and no seams open.
+                // crumple: fixed ripple from the vertex's own position, so seam copies (and every machine) move alike and no seams open
                 float ripple = 1f + crumple * (Hash(v * (8f * scale)) * 2f - 1f);
                 Vector3 offset = offsets[i] + push * (falloff * ripple);
                 offsets[i] = Saturate(offset, limit * VertexLimit(v, crumple, scale));
@@ -591,10 +541,7 @@ namespace CarParty.Cars
             return changed;
         }
 
-        /// <summary>
-        /// Adds <paramref name="scratch"/> (x) and <paramref name="soot"/> (y) to the mask round <paramref name="local"/>,
-        /// with the dent's falloff and stretch. False when nothing changed.
-        /// </summary>
+        /// <summary>Adds scratch (x) and soot (y) to the mask round local with the dent's falloff and stretch. False when nothing changed.</summary>
         public static bool Scratch(Vector3[] stock, List<Vector2> mask, float[] bodyWeight, Vector3 local, Vector3 along, float radius,
             float stretch, float scratch, float soot)
         {
@@ -618,18 +565,11 @@ namespace CarParty.Cars
             return changed;
         }
 
-        /// <summary>
-        /// How far (times the limit) this vertex can be pushed in at most: different for every vertex (from its own
-        /// position), so a panel battered to its limit stays crumpled instead of all its vertices stopping at one
-        /// depth - which would leave a straight, merely shifted bumper that looks undamaged.
-        /// </summary>
+        // per-vertex push limit (times limit) from its own position, so a battered panel stays crumpled, not a straight shifted bumper that looks undamaged
         static float VertexLimit(Vector3 v, float crumple, float scale) =>
             1f - crumple * 0.8f + crumple * 1.6f * Hash(v * (13f * scale) + new Vector3(3.1f, 1.7f, 5.3f));
 
-        /// <summary>
-        /// The offset, its length eased towards <paramref name="limit"/> rather than cut at it: free to 60 %, then each
-        /// push counts for less and less, never past the limit.
-        /// </summary>
+        // eases the offset's length towards limit instead of cutting: free to 60 %, then each push counts less
         static Vector3 Saturate(Vector3 offset, float limit)
         {
             float length = offset.magnitude;
@@ -640,7 +580,7 @@ namespace CarParty.Cars
             return offset * (eased / length);
         }
 
-        // Squared distance with the part along the stretch axis shrunk: a stretched circle (an ellipse) round the hit.
+        // squared distance with the stretch-axis part shrunk: an ellipse round the hit
         static float Ellipse(Vector3 d, Vector3 along, float squash)
         {
             if (squash >= 0.999f) return d.sqrMagnitude;
@@ -650,10 +590,7 @@ namespace CarParty.Cars
             return across.sqrMagnitude + a * a;
         }
 
-        /// <summary>
-        /// Soot round <paramref name="worldPoint"/> (a smashed lamp's black, a smoking bonnet), <paramref name="amount"/>
-        /// at the middle, gone at <paramref name="radius"/> m.
-        /// </summary>
+        /// <summary>Soot round worldPoint (smashed lamp, smoking bonnet), amount at the middle, gone at radius m.</summary>
         public void Soot(Vector3 worldPoint, float radius, float amount)
         {
             if (!float.IsFinite(worldPoint.x + worldPoint.y + worldPoint.z) || !(radius > 0f) || !(amount > 0f)) return;
@@ -668,8 +605,7 @@ namespace CarParty.Cars
             }
         }
 
-        // The smear a scratch leaves: what was hit (a cone's orange, a tyre's black), when it scratched hard enough.
-        // Another car leaves none of its paint.
+        // the smear a scratch leaves: what was hit (cone's orange, tyre's black); another car leaves none
         void TakeScratchColour(in ImpactEvent e, float strength)
         {
             if (e.surface == ImpactSurface.MetalCar) return;
@@ -724,7 +660,7 @@ namespace CarParty.Cars
         {
             WatchRepairKit();
             UpdateSmoke();
-            // A fresh round (or back to the lobby) starts with a whole car: seen alike on every machine.
+            // a fresh round or the lobby starts with a whole car, alike on every machine
             var gm = GameManager.Instance;
             if (!gm || !gm.IsSpawned) return;
             var state = gm.State;
@@ -733,12 +669,8 @@ namespace CarParty.Cars
             lastState = state;
         }
 
-        /// <summary>
-        /// A battered engine smokes from the front of the bonnet: more and darker the worse it is. In the derby (the car
-        /// has zone wear, <see cref="CarController.Wear"/>) the game's own damage says it - the front zone's wear makes
-        /// the bonnet smoke (black near the end, now and then a lick of flame), the rear's a smoke at the back - so a car
-        /// whose engine is done smokes even with few dents, and a dented but sound one does not. Elsewhere, the dents.
-        /// </summary>
+        // a battered engine smokes from the bonnet, more and darker the worse; in the derby (zone wear) the game's own damage drives it:
+        // front wear smokes the bonnet (black near the end, a lick of flame), rear wear the back
         void UpdateSmoke()
         {
             if (!car) car = GetComponent<CarController>();
@@ -751,7 +683,6 @@ namespace CarParty.Cars
             float rear = derby ? Mathf.InverseLerp(0.5f, 1f, wear.y) : 0f;
             bool rearOn = alive && derby && wear.y >= 0.5f;
             DriveSmoke(ref rearSmoke, rearOn, rear * 0.7f, localCentre + new Vector3(0f, -localExtents.y * 0.3f, -localExtents.z * 0.95f));
-            // The engine finished: now and then a lick of flame from under the bonnet.
             if (alive && derby && wear.x >= 0.85f && Time.time >= nextFlame)
             {
                 nextFlame = Time.time + UnityEngine.Random.Range(0.35f, 1.2f);
@@ -784,8 +715,7 @@ namespace CarParty.Cars
             main.startColor = new Color(grey, grey, grey, Mathf.Lerp(0.35f, 0.7f, level));
         }
 
-        // The derby's repair kit mends every zone at once: seen on every machine as the wear falling on three zones or
-        // more together. The paint is made good with it, with a short shine.
+        // the derby repair kit mends every zone at once: seen as wear falling on 3+ zones together; paint is made good with it
         Vector4 lastWear;
         void WatchRepairKit()
         {
@@ -796,7 +726,7 @@ namespace CarParty.Cars
             for (int i = 0; i < 4; i++)
                 if (lastWear[i] - wear[i] > 0.05f) mended++;
             lastWear = wear;
-            // Only mid-round: the wear cleared at a round's end is not a kit.
+            // only mid-round: wear cleared at a round's end is not a kit
             var gm = GameManager.Instance;
             if (mended < 3 || !gm || gm.State != GameState.Playing) return;
             RepairPaint();

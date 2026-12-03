@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.EditorTools
 {
-    /// <summary>
-    /// The generator's inspector and scene tools: control points edited in the scene (move, width at the edges, insert,
-    /// delete), the road rebuilt as they change, and debug views of what the generator computed.
-    /// </summary>
+    /// <summary>Inspector and scene tools: control points edited in the scene, live rebuild, debug views</summary>
     [CustomEditor(typeof(TrackGenerator))]
     public class TrackGeneratorEditor : Editor
     {
@@ -55,8 +52,6 @@ namespace CarParty.TrackGen.EditorTools
         }
 
         void OnUndoRedo() => RequestRebuild();
-
-        // ================= Inspector =================
 
         public override void OnInspectorGUI()
         {
@@ -117,7 +112,6 @@ namespace CarParty.TrackGen.EditorTools
 
         static bool materialsFoldout;
 
-        // A generator made before bands existed, or by hand: offer the missing materials and the game hook-up.
         void DrawSetupHints()
         {
             var t = generator.transform;
@@ -150,7 +144,7 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // With the Scene view's Gizmos off, Unity draws none of this editor's scene handles: no debug views, no point handles.
+        // with Gizmos off Unity draws none of the scene handles
         static void DrawGizmosWarning()
         {
             var view = SceneView.lastActiveSceneView;
@@ -167,7 +161,6 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // One seed drives the hills, the forest and the marks: a new one is a new look for the same layout.
         void DrawSeed()
         {
             var definition = generator.Definition;
@@ -188,11 +181,8 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // ================= Performance =================
-
         static bool performanceFoldout;
 
-        /// <summary>The last full build: how long each stage took, and what each part of the track costs to draw.</summary>
         void DrawPerformance()
         {
             var result = generator.LastResult;
@@ -218,15 +208,10 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // ================= Cross-section preview =================
-
         static bool sectionFoldout;
         static float sectionDistance;
 
-        /// <summary>
-        /// The track's cross-section at a distance along it, drawn to scale: road, lines, kerbs, grass, run-off, barriers, with
-        /// the racing line and the estimated speed there. The same section is marked in the scene.
-        /// </summary>
+        /// <summary>Cross-section at a distance along the track, drawn to scale with racing line and estimated speed</summary>
         void DrawSectionPreview()
         {
             var result = generator.LastResult;
@@ -270,7 +255,6 @@ namespace CarParty.TrackGen.EditorTools
                 float wall = sign * (road + side.Beyond + side.barrierGap);
                 EditorGUI.DrawRect(new Rect(X(wall) - (right ? 2f : 0f), y - 10f, 2f, h + 10f), barrier);
             }
-            // Centre line and racing line.
             EditorGUI.DrawRect(new Rect(X(0f), y - 4f, 1f, h + 8f), new Color(1f, 1f, 1f, 0.5f));
             var a = result.analysis;
             if (a?.racingLineOffset != null)
@@ -448,8 +432,6 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // ================= Scene =================
-
         void OnSceneGUI()
         {
             var definition = generator.Definition;
@@ -461,7 +443,7 @@ namespace CarParty.TrackGen.EditorTools
                 DrawSectionMarker();
                 InsertOnShiftClick(definition);
                 DrawPointHandles(definition);
-                DrawCornerLabels(); // last, so nothing is drawn over the labels
+                DrawCornerLabels();
             }
             FlushRebuild();
         }
@@ -528,7 +510,7 @@ namespace CarParty.TrackGen.EditorTools
                     selected = i;
                     Repaint();
                 }
-                // Point numbers only close up (or the selected one): zoomed out they bury everything else.
+                // point numbers only close up or selected: zoomed out they bury everything
                 if (i == selected || HandleUtility.GetHandleSize(point.position) < PointLabelMaxHandleSize)
                     Handles.Label(point.position + Vector3.up * size * 3f, i.ToString(), EditorStyles.whiteMiniLabel);
             }
@@ -546,7 +528,6 @@ namespace CarParty.TrackGen.EditorTools
                 RequestRebuild();
             }
 
-            // Width handles at the road's edges, along the frame's right at the point (the nearest sample's).
             if (result?.samples == null || result.samples.Length == 0) return;
             var frame = NearestSample(result.samples, sel.position);
             Handles.color = new Color(1f, 0.6f, 0.1f);
@@ -567,7 +548,6 @@ namespace CarParty.TrackGen.EditorTools
             }
             Handles.DrawLine(sel.position - frame.right * sel.widthLeft, sel.position + frame.right * sel.widthRight);
 
-            // Bank: a ring around the direction of travel; turn it to roll the road (positive lowers the right edge).
             Vector3 along = Vector3.ProjectOnPlane(frame.tangent, Vector3.up).normalized;
             if (along.sqrMagnitude > 0.5f)
             {
@@ -588,7 +568,6 @@ namespace CarParty.TrackGen.EditorTools
                 Handles.Label(sel.position + Vector3.up * HandleUtility.GetHandleSize(sel.position) * 0.8f, $"bank {sel.bank:0.0}°", EditorStyles.miniLabel);
             }
 
-            // Delete key removes the selected point.
             var e = Event.current;
             if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) &&
                 points.Count > definition.MinimumPoints)
@@ -638,7 +617,6 @@ namespace CarParty.TrackGen.EditorTools
                 }
             }
 
-            // Problem stretches drawn over the road.
             foreach (var issue in result.issues)
             {
                 Handles.color = issue.severity == TrackIssueSeverity.Error ? Color.red : new Color(1f, 0.8f, 0f);
@@ -651,7 +629,6 @@ namespace CarParty.TrackGen.EditorTools
 
             DrawAnalysis(result, closed);
 
-            // Start / finish and direction.
             var start = samples[0];
             Handles.color = Color.white;
             Handles.DrawAAPolyLine(8f, start.LeftEdge + start.up * 0.1f, start.RightEdge + start.up * 0.1f);
@@ -670,7 +647,6 @@ namespace CarParty.TrackGen.EditorTools
             {
                 foreach (var zone in a.brakeZones)
                 {
-                    // A bar across the road every few metres, deepening red towards the corner.
                     float zoneLength = Mathf.Max(1f, zone.length);
                     float lastBar = float.NegativeInfinity;
                     for (int i = zone.from, guard = 0; guard < n; guard++)
@@ -717,7 +693,6 @@ namespace CarParty.TrackGen.EditorTools
                 Handles.color = new Color(1f, 1f, 1f, 0.8f);
                 foreach (var spawn in race.spawns)
                 {
-                    // A car-sized box on each grid slot.
                     var m = Matrix4x4.TRS(spawn.position + Vector3.up * 0.6f, spawn.rotation, new Vector3(2f, 1.2f, 4.2f));
                     using (new Handles.DrawingScope(Handles.matrix * m)) Handles.DrawWireCube(Vector3.zero, Vector3.one);
                 }
@@ -744,7 +719,6 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // Called inside OnSceneGUI's drawing scope (the generator's local space), after everything else.
         void DrawCornerLabels()
         {
             var result = generator.LastResult;
@@ -754,7 +728,7 @@ namespace CarParty.TrackGen.EditorTools
             var style = CornerLabelStyle();
             foreach (var c in a.corners)
             {
-                // On the outside of the bend: the inside of a hairpin is where the other leg runs.
+                // outside of the bend: the inside of a hairpin is where the other leg runs
                 var apex = samples[c.apex];
                 Vector3 outside = apex.position + apex.right * (c.direction > 0 ? -apex.widthLeft - 14f : apex.widthRight + 14f);
                 Handles.color = c.hairpin ? new Color(1f, 0.3f, 0.3f) : c.chicane ? new Color(1f, 0.8f, 0.2f) : Color.white;
@@ -764,13 +738,11 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // Handle size grows with distance from the camera; past this the point numbers are hidden.
         const float PointLabelMaxHandleSize = 40f;
 
         static GUIStyle cornerLabelStyle;
         static Texture2D cornerLabelBackground;
 
-        // White text on a dark, half-see-through box, readable over road, grass or sky.
         static GUIStyle CornerLabelStyle()
         {
             if (cornerLabelStyle != null && cornerLabelBackground) return cornerLabelStyle;
@@ -801,7 +773,6 @@ namespace CarParty.TrackGen.EditorTools
             return d < 0f ? d + result.length : d;
         }
 
-        // Slowest red, fastest green, through yellow.
         static Color SpeedColor(float v, TrackAnalysis a)
         {
             float f = Mathf.InverseLerp(a.minSpeed, a.maxSpeed, v);
@@ -816,7 +787,7 @@ namespace CarParty.TrackGen.EditorTools
                     return analysis?.speed != null ? SpeedColor(analysis.speed[index], analysis) : Color.white;
                 case DebugView.Curvature:
                     if (analysis?.smoothedCurvature != null) s.curvature = analysis.smoothedCurvature[index];
-                    // Straight green, 100 m radius yellow, 25 m and tighter red; left bends tinted blue, right ones not.
+                    // straight green, 100 m radius yellow, 25 m and tighter red; left bends tinted blue
                     float k = Mathf.Clamp01(Mathf.Abs(s.curvature) * 25f);
                     var c = k < 0.25f ? Color.Lerp(Color.green, Color.yellow, k * 4f) : Color.Lerp(Color.yellow, Color.red, (k - 0.25f) / 0.75f);
                     return s.curvature < 0f ? Color.Lerp(c, Color.cyan, 0.25f) : c;
@@ -831,8 +802,6 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // ================= Edits =================
-
         void InsertAfter(TrackDefinition definition, int index)
         {
             var points = definition.controlPoints;
@@ -841,7 +810,6 @@ namespace CarParty.TrackGen.EditorTools
             TrackControlPoint inserted;
             if (last && !definition.closed)
             {
-                // Past the end of an open line: carry on along the last chord.
                 var a = points[index];
                 var dir = index > 0 ? (a.position - points[index - 1].position) : Vector3.forward * 40f;
                 inserted = a.Clone();
@@ -849,7 +817,6 @@ namespace CarParty.TrackGen.EditorTools
             }
             else
             {
-                // Halfway along the curve to the next point, with the two points' widths and bank averaged.
                 var spline = new TrackSpline(points, definition.closed, definition.sampling.alpha);
                 var a = points[index];
                 var b = points[(index + 1) % points.Count];
@@ -875,17 +842,15 @@ namespace CarParty.TrackGen.EditorTools
             RequestRebuild();
         }
 
-        // ================= Rebuild =================
-
         void RequestRebuild() => rebuildPending = true;
 
-        // Dragging a handle analyses every event (cheap) but builds meshes only when the mouse lets go.
+        // dragging analyses every event but builds meshes only on mouse release
         void FlushRebuild()
         {
             if (!rebuildPending) return;
             var e = Event.current;
             bool dragging = GUIUtility.hotControl != 0 && e != null && e.type != EventType.MouseUp;
-            // While dragging: the road's shape only (fast). Let go: the driving analysis too, and the meshes if auto.
+            // dragging: road shape only; release: driving analysis, meshes if auto
             if (dragging) generator.Analyse(driving: false);
             else if (autoRebuild) Rebuild(full: true, withTerrain: autoTerrain);
             else generator.Analyse();
@@ -906,8 +871,6 @@ namespace CarParty.TrackGen.EditorTools
             else generator.Analyse();
             SceneView.RepaintAll();
         }
-
-        // ================= Helpers =================
 
         static TrackSample NearestSample(TrackSample[] samples, Vector3 position)
         {

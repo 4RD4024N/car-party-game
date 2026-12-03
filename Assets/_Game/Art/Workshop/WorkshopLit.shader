@@ -63,7 +63,6 @@ Shader "CarParty/Workshop Lit"
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
-            // Decals (DBuffer: car scuffs, painted marks) land on this surface too.
             #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
             struct A { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; float2 lightmapUV:TEXCOORD1; };
@@ -86,12 +85,12 @@ Shader "CarParty/Workshop Lit"
             half4 Frag(V v):SV_Target
             {
                 float3 n = normalize(v.normalWS);
-                // Blender's MaterialUV uses XY for floors and XZ for rear walls.
+                // blender MaterialUV: XY for floors, XZ for rear walls
                 float2 uv = WorkshopUV(v.positionWS,n);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv);
                 half3 albedo = lerp(_BaseColor.rgb,tex.rgb,_UseTexture);
                 float luminance = dot(tex.rgb,float3(.2126,.7152,.0722));
-                // Surface gradient relief: same albedo-derived approximation as the source material.
+                // albedo-derived relief, as in the source material
                 float3 dpdx = ddx(v.positionWS), dpdy = ddy(v.positionWS);
                 float3 r1 = cross(dpdy,n), r2 = cross(n,dpdx);
                 float det = dot(dpdx,r1);

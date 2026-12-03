@@ -3,12 +3,9 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The derby's "Kaykay Parkı" (docs/MapPlan.md 3.12.4): a seaside concrete skate park on a sunny afternoon. A big bowl
-    /// in the middle (3 m deep, the repair kit drops on its floor), a kidney bowl in two opposite corners, a spine ramp
-    /// between each kidney and the big bowl, rails and palm planters on the open deck. Every hit comes downhill.
-    /// Edge: a 3.5 m wall all round, colliders only over it up to a lid. The ground is one mesh collider, the models' own
-    /// rings and grids (<see cref="DerbySkateLayout"/>, written by ArtSource/Maps/_build/DerbySkate.py); a car below the
-    /// bowl floors is caught by the mode's fall check (centre - 10).
+    /// Kaykay Parkı (docs/MapPlan.md 3.12.4): seaside skate park, 3 m big bowl in the middle where the kit drops.
+    /// Ground is one mesh collider from <see cref="DerbySkateLayout"/> (written by ArtSource/Maps/_build/DerbySkate.py);
+    /// a car below the bowl floors is caught by the mode's fall check (centre - 10).
     /// </summary>
     public partial class DerbyMode
     {
@@ -22,7 +19,6 @@ namespace CarParty.Modes
         static readonly Color SkateSand = new(0.902f, 0.827f, 0.659f);     // #E6D3A8
         static readonly Color SkateSea = new(0.475f, 0.765f, 0.91f);       // #79C3E8
 
-        /// <summary>The kit's floor under this arena's middle, from the centre: on the big bowl's floor here.</summary>
         float DerbySkateKitFloor => IsDerbySkate ? -DerbySkateLayout.BigBowlDepth : 0f;
 
         void BuildDerbySkate()
@@ -85,12 +81,12 @@ namespace CarParty.Modes
                 for (int k = 0; k < pieces; k++)
                 {
                     Vector2 mid = a + dir * ((k + 0.5f) * each) + normal * outward;
-                    // Laid end to end at exactly their length: the model has no end caps, nothing overlaps.
+                    // exact lengths: the model has no end caps
                     ArenaKit.Box(root, "DerbySkateWall", center + new Vector3(mid.x, size.y * 0.5f - 0.01f, mid.y), new Vector3(size.x, size.y, each), SkateConcrete, turn, art: "DerbySkateWall");
                     Invisible("DerbySkateWallAbove", center + new Vector3(mid.x, size.y + (SkateCage - size.y) * 0.5f, mid.y),
                         new Vector3(size.x, SkateCage - size.y, each + 0.4f), turn);
                 }
-                // A post over each corner, turned between the two walls (no face in their planes).
+                // post turned between the two walls so no face shares their planes
                 Vector2 before = (corners[i] - corners[(i + corners.Length - 1) % corners.Length]).normalized;
                 Vector2 beforeOut = new(before.y, -before.x);
                 if (Vector2.Dot(beforeOut, corners[i]) < 0f) beforeOut = -beforeOut;
@@ -129,10 +125,9 @@ namespace CarParty.Modes
             rig.Sway(pivot, 1.6f, 0.9f + yaw % 0.5f, yaw);
         }
 
-        // Looks only, nothing of it collides, all of it outside the wall: the boardwalk, the beach, the sea, the pier.
         void SkateShore(DerbySkateRig rig)
         {
-            // Frames round the deck, never under it: the bowls go down through where a whole slab would be.
+            // frames only round the deck: the bowls go down where a slab would be
             void Frame(string name, Color colour, float top, float depth, float x0, float x1, float z0, float z1) =>
                 ArenaKit.Box(root, name, center + new Vector3((x0 + x1) * 0.5f, top - depth * 0.5f, (z0 + z1) * 0.5f),
                     new Vector3(x1 - x0, depth, z1 - z0), colour, collider: false);
@@ -155,12 +150,10 @@ namespace CarParty.Modes
                 return go;
             }
 
-            // The sign over the south wall, facing the bowl, with the surf shops either side of it.
             Scenery("DerbySkateSign", new Vector3(0f, walkTop, -62f), DerbySkateLayout.SignSize, 0f);
             foreach (float x in new[] { -75f, -53f, -31f, 31f, 53f, 75f })
                 Scenery("DerbySkateShop", new Vector3(x, walkTop, -68f), DerbySkateLayout.ShopSize, 0f);
 
-            // Palms along the wall on the boardwalk.
             var random = new System.Random(5150);
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
             for (float x = -70f; x <= 70f; x += 14f)
@@ -169,13 +162,11 @@ namespace CarParty.Modes
                 for (float z = -42f; z <= 42f; z += 14f)
                     SkatePalm(rig, center + new Vector3(side * (88f + R(-2f, 4f)), walkTop - 0.01f, z + R(-2f, 2f)), R(0.95f, 1.25f), R(0f, 360f));
 
-            // The beach: lifeguard towers and umbrellas between the boardwalk and the water.
             Scenery("DerbySkateLifeguard", new Vector3(-42f, sandTop, 102f), DerbySkateLayout.LifeguardSize, 0f);
             Scenery("DerbySkateLifeguard", new Vector3(78f, sandTop, 106f), DerbySkateLayout.LifeguardSize, 12f);
             for (int i = 0; i < 34; i++)
                 Scenery("DerbySkateParasol", new Vector3(R(-240f, 240f), sandTop, R(84f, 124f)), DerbySkateLayout.ParasolSize, R(0f, 360f));
 
-            // The pier out over the water, its big wheel turning at the far end: seen over the north wall.
             Scenery("DerbySkatePier", new Vector3(30f, seaTop - 0.5f, 165f), DerbySkateLayout.PierSize, 0f);
             float deckTop = seaTop - 0.5f + 5.5f;
             Scenery("DerbySkateWheelStand", new Vector3(30f, deckTop, 180f), DerbySkateLayout.WheelStandSize, 0f);
@@ -186,7 +177,6 @@ namespace CarParty.Modes
             if (!ArenaKit.HasModel("DerbySkateWheel")) wheel.SetActive(false);
             rig.Spin(hub, 7f);
 
-            // Gulls circling, over the park and out over the beach.
             var flock = new GameObject("Gulls").transform;
             flock.SetParent(root, false);
             flock.position = center;
@@ -202,7 +192,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Slot's start on the open deck, nose to the big bowl.</summary>
         Pose DerbySkateSpawn(int slot)
         {
             var spawns = DerbySkateLayout.Spawns;
@@ -211,10 +200,6 @@ namespace CarParty.Modes
             return new Pose(position, ArenaKit.Flat(center - position));
         }
 
-        /// <summary>
-        /// Where a stuck car goes back on its wheels: a few metres in from where it is, inside the wall, off the rails and
-        /// planters and off the spine's crest, on the ground that is really there (it may be down in a bowl).
-        /// </summary>
         Vector3 DerbySkateRespawnPoint(Vector3 position)
         {
             Vector3 offset = position - center;
@@ -238,7 +223,6 @@ namespace CarParty.Modes
             return new Vector3(center.x + local.x, y + 0.8f, center.z + local.y);
         }
 
-        // Five metres inside the wall, chamfers included.
         static Vector2 SkateInside(Vector2 p)
         {
             const float margin = 5f;

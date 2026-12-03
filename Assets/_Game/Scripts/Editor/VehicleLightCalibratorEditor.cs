@@ -67,7 +67,6 @@ namespace CarParty.EditorTools
         {
             var calibrator = (VehicleLightCalibrator)target;
 
-            // Live State Toggles
             EditorGUILayout.LabelField("Live Lamp Toggles", EditorStyles.boldLabel);
             EditorGUILayout.BeginHorizontal();
             GUI.backgroundColor = calibrator.headlightsOn ? new Color(1f, 0.9f, 0.3f) : Color.white;
@@ -98,7 +97,6 @@ namespace CarParty.EditorTools
 
             EditorGUILayout.Space(10);
 
-            // Vehicle Switcher
             if (vehicleDisplayNames != null && vehicleDisplayNames.Length > 0)
             {
                 EditorGUILayout.LabelField($"Switch Test Vehicle ({vehicleDisplayNames.Length} Vehicles Available)", EditorStyles.boldLabel);
@@ -118,7 +116,6 @@ namespace CarParty.EditorTools
 
             EditorGUILayout.Space(10);
 
-            // Camera View Shortcuts
             EditorGUILayout.LabelField("Scene View Camera Shortcuts", EditorStyles.boldLabel);
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("🎥 Perspective 3/4"))
@@ -137,12 +134,10 @@ namespace CarParty.EditorTools
 
             EditorGUILayout.Space(15);
 
-            // Standard sliders and properties
             DrawDefaultInspector();
 
             EditorGUILayout.Space(20);
 
-            // Save and Apply to All Prefabs Button
             GUI.backgroundColor = new Color(0.2f, 0.8f, 0.3f);
             if (GUILayout.Button("💾 SAVE & APPLY THESE SETTINGS TO ALL VEHICLES IN GAME", GUILayout.Height(42)))
             {
@@ -216,7 +211,6 @@ namespace CarParty.EditorTools
                     var lampMasks = root.transform.Find("LampMasks");
                     if (!lampMasks) continue;
 
-                    // Front
                     var frontDir = new Vector3(-1f, 0f, -Mathf.Tan(c.frontPitchAngle * Mathf.Deg2Rad)).normalized;
                     var frontRot = Quaternion.LookRotation(frontDir);
                     foreach (Transform child in lampMasks)
@@ -237,7 +231,6 @@ namespace CarParty.EditorTools
                         }
                     }
 
-                    // Rear
                     var rearDir = new Vector3(1f, 0f, -Mathf.Tan(c.rearPitchAngle * Mathf.Deg2Rad)).normalized;
                     var rearRot = Quaternion.LookRotation(rearDir);
                     foreach (Transform child in lampMasks)
@@ -283,7 +276,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // Also update CarLights runtime beam style
             Cars.CarLights.Beam = new Cars.CarLights.BeamStyle
             {
                 intensity = c.frontIntensity,
@@ -294,7 +286,6 @@ namespace CarParty.EditorTools
                 shadows = c.frontShadows != LightShadows.None
             };
 
-            // Update Car.prefab
             var carRoot = PrefabUtility.LoadPrefabContents(CarPrefabPath);
             try
             {
@@ -310,7 +301,6 @@ namespace CarParty.EditorTools
                 PrefabUtility.UnloadPrefabContents(carRoot);
             }
 
-            // Also update any Player in the active scene
             var activePlayer = GameObject.Find("Player");
             if (activePlayer != null)
             {

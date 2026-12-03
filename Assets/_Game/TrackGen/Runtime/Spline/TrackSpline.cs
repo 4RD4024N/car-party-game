@@ -5,9 +5,8 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// The centre line as a chain of centripetal Catmull-Rom segments through the control points, plus the per-point values
-    /// (width, bank) carried along it. Parameter <c>u</c> runs 0..SegmentCount: segment i is u in [i, i+1).
-    /// An open line gets a mirrored phantom point past each end, so it starts and ends heading along its first and last chords.
+    /// Centripetal Catmull-Rom chain through the control points, carrying width and bank. <c>u</c> runs 0..SegmentCount.
+    /// An open line gets a mirrored phantom point past each end so it heads along its end chords.
     /// </summary>
     public class TrackSpline
     {
@@ -48,7 +47,6 @@ namespace CarParty.TrackGen
 
         public Vector3 ControlPoint(int i) => points[i];
 
-        /// <summary>Position at <paramref name="u"/>, and the derivative per unit of u.</summary>
         public Vector3 Evaluate(float u, out Vector3 derivative)
         {
             Locate(u, out int seg, out float local);

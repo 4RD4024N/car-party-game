@@ -14,8 +14,7 @@ namespace CarParty.EditorTools
         const string ScenePath = "Assets/_Game/Scenes/VehicleShowcase.unity";
         const string Folder = "Assets/_Game/Art/ImportedVehicles/AssetsvilleTown/LampMasks";
 
-        // Pickup stop lens: the UV palette identifies red, while rear position and the
-        // lens's outer corners keep both back and wraparound faces. No face-normal test.
+        // pickup stop lens: red from the UV palette, rear/outer corners keep wraparound faces
         [MenuItem("Car Party/Cars/Fix Pickup Brake Mask")]
         public static void FixPickupBrakeMask()
         {
@@ -50,7 +49,6 @@ namespace CarParty.EditorTools
                         var center = (world[a] + world[b] + world[c]) / 3f;
                         if (Vector3.Dot(center, direction) >= Mathf.Lerp(min, max, .25f) || tex.x <= .755f || tex.x >= .815f || tex.y <= .51f || tex.y >= .56f) continue;
                         float across = Vector3.Dot(center, side) - midSide;
-                        // Rear face moves rearwards; side lens faces move towards the outside.
                         Vector3 outward = Mathf.Abs(across) > halfWidth * .77f ? side * Mathf.Sign(across) : -direction;
                         Vector3 offset = model.transform.InverseTransformVector(outward * .018f);
                         selected.Add(toRoot.MultiplyPoint3x4(vertices[a]) + offset);
@@ -117,14 +115,12 @@ namespace CarParty.EditorTools
                         Vector3 normal = Vector3.Cross(world[b] - world[a], world[c] - world[a]).normalized;
                         float facing = Vector3.Dot(normal, forward);
                         bool atFront = along > Mathf.Lerp(min, max, .8f) && facing > .3f;
-                        // Include the side-facing portions where a rear lamp wraps around the body.
                         bool pickup = model.name == "SK_veh_Pickup_01";
                         bool atRear = along < Mathf.Lerp(min, max, .25f) && (pickup || facing < .2f);
                         int kind = -1;
                         if (atFront && tex.x > .755f && tex.x < .875f && tex.y > .57f && tex.y < .63f) kind = 0;
                         if (atRear && tex.x > .755f && tex.x < .815f && tex.y > .51f && tex.y < .56f) kind = 1;
-                        // Palette coordinates are shared with unrelated details. Do not guess reverse lamps:
-                        // their surfaces need model-specific identification before they can be switched on.
+                        // palette coords are shared with other details, so reverse lamps need per-model ids
                         if (kind < 0) continue;
                         Vector3 offset = model.transform.InverseTransformVector(normal * (pickup && kind == 1 ? .012f : .003f));
                         selected[kind].Add(transformToRoot.MultiplyPoint3x4(vertices[a]) + offset);
@@ -136,7 +132,7 @@ namespace CarParty.EditorTools
                 var lamps = new Renderer[3];
                 for (int k = 0; k < 3; k++)
                 {
-                    // This model uses the original palette for brake emission; do not recreate its overlay.
+                    // brake emission comes from the original palette, don't recreate the overlay
                     if (selected[k].Count == 0 || (k == 1 && model.name == "SK_veh_Offroad_01")) continue;
                     string name = new[] { "Headlights", "BrakeLights", "ReverseLights" }[k];
                     var output = new Mesh { name = model.name + "_" + name };

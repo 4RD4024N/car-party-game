@@ -1,20 +1,8 @@
-# SAVAŞ YARIŞI map 2: "Pamukkale Travertenleri" (Map_Combat_Travertine) - white travertine terraces with turquoise pools
-# on a golden afternoon. One closed lap of about 4.6 km (TRACK below: straights and arcs, no straight over 440 m):
-#   bottom straight (flat, y -260, 440 m, start/finish at x -120, pools on the right) -> right kink R100 / left sweeper
-#   R120 out along the lowest terraces (y -310) -> ess R90 -> the east hairpin (left, R40, x 680) -> sweepers R120 back
-#   west, climbing -> esses R60 along the terrace (y -180..-195) -> kink -> the west hairpin (right, R35, x -150) ->
-#   contour sweepers R110 east at y -120..-133 (dipping under the split's pools) -> left R60 up the east flank (x 533,
-#   kink R70) -> left R45 onto the top (y 225, z 51, ess R80) -> left R50 south off the top (kink R70) -> right R50 onto
-#   leg 3 at y -50 with the split (the wide main road bows north round a pool, the 14 m causeway runs straight through
-#   water, no rails) -> crest under the ancient arch -> the long cliff descent (370 m straight, 105 m radius half circle,
-#   white cliff on the inside, a 50 m drop to the lake on the outside) -> back on the bottom straight.
-# Side pools stand on straights (GROUPS: element, side, u range), 10 groups; the terraces are built within 110 m of the
-# road on a hill blended from the road's own heights. Gates every ~240 m, one either side of the split, none inside it.
-# Road 16 m everywhere (causeway 14 m, the risk route). Rails 1.4 m + invisible walls 8 m (layer Ignore Raycast, set in
-# the builder). Where a rail is left out the road edge drops into a shallow pool; the pool's outer rim has the rail.
-# The pools are Soaked zones (CombatTravertineShow puts a car back at its last gate), MK_POOL_gg_kk mark their outlines.
-# Terraces, cliff and land have no colliders: nothing can reach them, and anything that did is caught by the show's
-# off-route check, the race's fall check (MK_FALL_Y, 10 m under the lowest road) and the KillVolume.
+# Map 2 of the combat race: "Pamukkale Travertenleri" (Map_Combat_Travertine), white terraces with turquoise pools
+# one closed lap of about 4.6 km (TRACK below), road 16 m (causeway 14 m), rails 1.4 m + invisible walls 8 m (Ignore Raycast)
+# leg 3 splits: the wide main road bows north round a pool, the 14 m causeway runs straight through water, no rails
+# pools are Soaked zones (the show puts a car back at its last gate), MK_POOL_gg_kk mark their outlines
+# terraces, cliff and land have no colliders: falls are caught by the off-route check, MK_FALL_Y and the KillVolume
 # Usage: blender -b --factory-startup --python CombatTravertine.py
 # Out: Assets/_Game/Art/Arenas/CombatTravertine.fbx, ArtSource/Tracks/CombatTravertine.path.json,
 #      ArtSource/Maps/CombatTravertine.blend, ArtSource/Maps/_build/CombatTravertine_report.json
@@ -34,7 +22,7 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "CombatTravertine.blend")
 OUT_REPORT = os.path.join(HERE, "CombatTravertine_report.json")
 OUT_PATH = os.path.join(BASE, "ArtSource", "Tracks", "CombatTravertine.path.json")
 
-# ---- palette: the nearest cell there is (never a new one)
+# nearest palette cell, never a new one
 _orig = L.cell_of
 _snap, _pal = {}, []
 
@@ -60,18 +48,17 @@ random.seed(2024)
 
 UP = (0, 0, 1)
 PFX = "CombatTravertine"
-W = 8.0                     # road half width
-CW_N, CW_S = -43.0, -57.0   # the causeway's edges on leg 3
-YR = (-260.0, -50.0)        # the bottom straight's and leg 3's lines (the start, the split, the arch, the cliff)
+W = 8.0
+CW_N, CW_S = -43.0, -57.0
+YR = (-260.0, -50.0)
 R_CLIFF = 105.0
 CX_CLIFF, CY_CLIFF = -460.0, -155.0
 F0, F1 = 130.0, -90.0       # the split: x where it leaves and rejoins
-BOW = 42.0                  # how far north the main road bows
+BOW = 42.0
 Z_FORK = 48.0
 RAIL_H = 1.4
 WALL_H = 8.0
 
-# colours
 ROADC, ROADC2, SHOULDER, LINE = "8c8578", "8a8270", "b5ad98", "f0ece0"
 WHITE, CREAM, CREAM2, OCHRE, STONE, STONE2 = "f4ecd8", "f0ece0", "ebddbe", "d9c79e", "d8d1be", "bdb5a2"
 WATERS = ("58a6b8", "58a6b8", "4aa58e", "79c3e8")
@@ -99,56 +86,54 @@ def noise2(x, y):
     return 0.5 * (np.sin(x / 13.0 + 1.3 * np.sin(y / 29.0)) + np.sin(y / 9.0 + x / 37.0))
 
 
-# ================================================================ the route: straights and arcs from the cliff's foot
-# ('S', length) or ('A', radius, degrees, + left). It starts at (CX_CLIFF, YR[0]) heading east; the one 'free' straight
-# is solved so the last arc ends on leg 3's line heading west; leg 3 (split, arch) and the cliff's half circle follow.
+# route: ('S', length) or ('A', radius, degrees, + left) from (CX_CLIFF, YR[0]) heading east
+# the one 'free' straight is solved so the last arc ends on leg 3's line heading west
 TRACK = [
-    ('S', 440.0),          # 0  the bottom straight, start/finish at x -120
-    ('A', 100.0, -25.0),   # 1  right kink off it
-    ('S', 70.0),           # 2
-    ('A', 120.0, 25.0),    # 3  left sweeper back east along the lowest terraces
-    ('S', 230.0),          # 4
-    ('A', 90.0, 25.0),     # 5  ess
-    ('A', 90.0, -25.0),    # 6
-    ('S', 200.0),          # 7
-    ('A', 40.0, 180.0),    # 8  the east hairpin (left), back west and up
-    ('A', 120.0, -25.0),   # 9  right sweeper
-    ('S', 30.0),           # 10
-    ('A', 120.0, 25.0),    # 11 left sweeper
-    ('S', 215.0),          # 12
-    ('A', 60.0, 30.0),     # 13 esses along the terrace
-    ('A', 60.0, -30.0),    # 14
-    ('S', 205.0),          # 15
-    ('A', 60.0, -15.0),    # 16 kink
-    ('A', 60.0, 15.0),     # 17
-    ('S', 120.0),          # 18
-    ('A', 35.0, -180.0),   # 19 the west hairpin (right), up and back east
-    ('S', 120.0),          # 20
-    ('A', 110.0, -20.0),   # 21 contour sweepers (dipping under the split's pools)
-    ('A', 110.0, 20.0),    # 22
-    ('S', 100.0),          # 23
-    ('A', 110.0, 20.0),    # 24
-    ('A', 110.0, -20.0),   # 25
-    ('S', 220.0),          # 26
-    ('A', 60.0, 90.0),     # 27 left, north up the east flank
-    ('S', 130.0),          # 28
-    ('A', 70.0, -30.0),    # 29 kink
-    ('A', 70.0, 30.0),     # 30
-    ('S', 40.0),           # 31
-    ('A', 45.0, 90.0),     # 32 left, west along the top
-    ('S', 80.0),           # 33
-    ('A', 80.0, 25.0),     # 34 ess over the top
-    ('A', 80.0, -25.0),    # 35
-    ('S', 60.0),           # 36
-    ('A', 50.0, 90.0),     # 37 left, south off the top
-    ('S', 80.0),           # 38
-    ('A', 70.0, -25.0),    # 39 kink
-    ('A', 70.0, 25.0),     # 40
-    ('S', 'free'),         # 41
-    ('A', 50.0, -90.0),    # 42 right, west onto leg 3
+    ('S', 440.0),
+    ('A', 100.0, -25.0),
+    ('S', 70.0),
+    ('A', 120.0, 25.0),
+    ('S', 230.0),
+    ('A', 90.0, 25.0),
+    ('A', 90.0, -25.0),
+    ('S', 200.0),
+    ('A', 40.0, 180.0),
+    ('A', 120.0, -25.0),
+    ('S', 30.0),
+    ('A', 120.0, 25.0),
+    ('S', 215.0),
+    ('A', 60.0, 30.0),
+    ('A', 60.0, -30.0),
+    ('S', 205.0),
+    ('A', 60.0, -15.0),
+    ('A', 60.0, 15.0),
+    ('S', 120.0),
+    ('A', 35.0, -180.0),
+    ('S', 120.0),
+    ('A', 110.0, -20.0),
+    ('A', 110.0, 20.0),
+    ('S', 100.0),
+    ('A', 110.0, 20.0),
+    ('A', 110.0, -20.0),
+    ('S', 220.0),
+    ('A', 60.0, 90.0),
+    ('S', 130.0),
+    ('A', 70.0, -30.0),
+    ('A', 70.0, 30.0),
+    ('S', 40.0),
+    ('A', 45.0, 90.0),
+    ('S', 80.0),
+    ('A', 80.0, 25.0),
+    ('A', 80.0, -25.0),
+    ('S', 60.0),
+    ('A', 50.0, 90.0),
+    ('S', 80.0),
+    ('A', 70.0, -25.0),
+    ('A', 70.0, 25.0),
+    ('S', 'free'),
+    ('A', 50.0, -90.0),
 ]
 
-# ================================================================ the side pools, on straights
 # TRACK element, side (+1 left of travel, -1 right), u0, u1 along the straight, pools in the group, depth.
 GROUPS = [
     (0, -1, 360.0, 430.0, 3, 15.0),
@@ -162,14 +147,13 @@ GROUPS = [
     (28, -1, 20.0, 110.0, 3, 17.0),
     (33, -1, 10.0, 70.0, 2, 15.0),
 ]
-RIM = 0.9                   # rim wall thickness
-LOBE = 2.2                  # how far the scallops of a pool's outer edge reach
+RIM = 0.9
+LOBE = 2.2
 BREAK = 0.45                # a rail ends this far into the rim wall
 
 
-# ================================================================ centre line
 def _turtle(free):
-    """Points of TRACK from the cliff's foot; per element (kind, first point index, last point index, origin, heading)."""
+    """Points of TRACK from the cliff's foot, plus per element (kind, first, last, origin, heading)."""
     x, y, h = CX_CLIFF, YR[0], 0.0
     pts = [(x, y)]
     elems = []
@@ -241,7 +225,7 @@ def centre_line():
     add(pts)
     xe = pts[-1][0]
     assert xe > F0 + 20.0, xe
-    # leg 3: the rail ends either side of the split are stations too
+    # the rail ends either side of the split are stations too
     k = max(1, int(round((xe - F0 - BREAK) / 4.0)))
     add([(xe + (F0 + BREAK - xe) * i / k, YR[1]) for i in range(k + 1)] + [(F0, YR[1])])
     n = 56
@@ -263,15 +247,14 @@ S = np.concatenate(([0.0], np.cumsum(SEG)[:-1]))
 LAP = float(SEG.sum())
 T = np.roll(C, -1, axis=0) - np.roll(C, 1, axis=0)
 T /= np.hypot(*T.T)[:, None]
-# Straights keep their exact direction to the last station (the pools' rims meet the rails square).
 for e in ELEMS:
     if e[0] == 'S':
         T[e[1]:e[2] + 1] = e[4]
-# The road is square across where the split leaves and rejoins: what comes before F0 and after F1 stops exactly on the
-# causeway's ends (never two faces in one plane).
+# road is square across where the split leaves and rejoins, so what comes before F0 and after F1 ends exactly on
+# the causeway's ends (never two faces in one plane)
 for _x in (F0, F1):
     T[int(np.argmin(np.hypot(C[:, 0] - _x, C[:, 1] - YR[1])))] = (-1.0, 0.0)
-NL = np.stack((-T[:, 1], T[:, 0]), axis=1)   # left of travel
+NL = np.stack((-T[:, 1], T[:, 0]), axis=1)
 
 
 def find_s(x, y):
@@ -280,15 +263,13 @@ def find_s(x, y):
 
 
 def s_end(k):
-    """s at the last station of TRACK element k."""
     return float(S[ELEMS[k][2]])
 
 
-# ---- the height along the lap
-s_fa = find_s(152, YR[1])[0]         # flat from here ...
-s_fb = find_s(-112, YR[1])[0]        # ... to here (the smoothing below stays outside the split)
+s_fa = find_s(152, YR[1])[0]
+s_fb = find_s(-112, YR[1])[0]
 s_top = find_s(-170, YR[1])[0]
-s_flat = find_s(-300, YR[0])[0]      # the descent has run out
+s_flat = find_s(-300, YR[0])[0]
 Z_TOP = 54.0
 slope_down = Z_TOP / (LAP - s_top + s_flat)
 keys = [(0.0, slope_down * s_flat), (s_flat, 0.0), (s_end(3), 0.0), (s_end(7), 5.0), (s_end(8), 7.5), (s_end(12), 12.0),
@@ -304,7 +285,6 @@ win /= win.sum()
 fine = np.convolve(np.concatenate((fine[-HALF:], fine, fine[:HALF])), win, mode="valid")
 Z = np.interp(S, fine_s, fine)
 Z = np.round(Z, 4)
-# flat exactly where it must be
 Z[(S >= s_flat + HALF + 2) & (S <= s_end(3) - HALF - 2)] = 0.0
 Z[(S >= s_fa + HALF + 2) & (S <= s_fb - HALF - 2)] = Z_FORK
 assert abs(float(np.interp(find_s(F0, YR[1])[0], S, Z)) - Z_FORK) < 1e-3 and abs(float(np.interp(find_s(F1, YR[1] + 0.0)[0], S, Z)) - Z_FORK) < 1e-3
@@ -315,7 +295,6 @@ assert abs(C[i_f0, 0] - F0) < 1e-6 and abs(C[i_f1, 0] - F1) < 1e-6 and i_f0 < i_
 
 
 class Frame:
-    """A straight's own axes: u along travel from its first station, v to the left."""
 
     def __init__(self, k):
         e = ELEMS[k]
@@ -331,7 +310,6 @@ class Frame:
         return float(np.interp(self.s0 + u, S, Z))
 
     def segs(self, u0, u1):
-        """Segment indices (i -> i+1) of this straight whose middle lies between u0 and u1."""
         out = []
         for i in range(self.i0, self.i1):
             m = (S[i] + S[i + 1]) / 2 - self.s0
@@ -340,7 +318,6 @@ class Frame:
         return out
 
 
-# ================================================================ which sides have rails
 OPEN = {+1: np.zeros(N, bool), -1: np.zeros(N, bool)}   # OPEN[side][i]: segment i -> i+1 has no rail (side +1: left)
 for k, side, u0, u1, n, d in GROUPS:
     for i in Frame(k).segs(u0 - BREAK, u1 + BREAK):
@@ -349,9 +326,8 @@ for k, side, u0, u1, n, d in GROUPS:
 OPEN[+1][i_f0 - 1:i_f1 + 1] = True
 
 
-# ================================================================ the hill: heights spread out from the road
 def core_z(X, Y, step=2):
-    """Inverse-distance blend of the road's heights (east of the massif): the hill the road was laid on."""
+    """Inverse-distance blend of the road's heights: the hill the road was laid on."""
     X = np.asarray(X, float)
     Y = np.asarray(Y, float)
     num = np.zeros_like(X)
@@ -377,7 +353,6 @@ CLAMPS = []
 for i in range(N):
     CLAMPS.append((C[i, 0], C[i, 1], Z[i] - 1.2, 14.0))
 
-# ================================================================ road
 ROAD_CHUNK = 40
 
 
@@ -391,7 +366,6 @@ def road():
             j = (i + 1) % N
             in_split = i_f0 <= i < i_f1
             for a, b, col in stops:
-                # dashes along the middle
                 c = col or (LINE if int(S[i] / 12.0) % 2 == 0 else ROADC)
                 q = [(C[i, 0] + NL[i, 0] * a, C[i, 1] + NL[i, 1] * a), (C[j, 0] + NL[j, 0] * a, C[j, 1] + NL[j, 1] * a),
                      (C[j, 0] + NL[j, 0] * b, C[j, 1] + NL[j, 1] * b), (C[i, 0] + NL[i, 0] * b, C[i, 1] + NL[i, 1] * b)]
@@ -427,12 +401,9 @@ def causeway():
         CLAMPS.append((x, YR[1], Z_FORK - 2.0, 14.0))
 
 
-# ---------------------------------------------------------------- road sides and rails
 def road_sides():
-    # The pilasters stand proud of the balustrade's face: looks only (DECO_), so a car slides along the rail instead
-    # of being stopped dead on one.
+    # pilasters stand proud of the balustrade face and are DECO_ only, so a car slides along the rail
     pilasters = MB()
-    """Banks below the road edges, rails and invisible walls along every side that is not open."""
     for k, start in enumerate(range(0, N, ROAD_CHUNK)):
         solid, wall = MB(), MB()
         for i in range(start, min(start + ROAD_CHUNK, N)):
@@ -447,7 +418,6 @@ def road_sides():
                 def at(o, p, n, z):
                     return (float(p[0] + n[0] * o), float(p[1] + n[1] * o), z)
 
-                # bank (not along the split's open side where the causeway has taken the road's place)
                 bank = True
                 if side == +1 and i_f0 <= i < i_f1:
                     bank = at(W, pa, na, 0)[1] > CW_N + 1e-3 and at(W, pb, nb, 0)[1] > CW_N + 1e-3
@@ -462,7 +432,6 @@ def road_sides():
                 solid.face([at(oi, pa, na, za + mid), at(oi, pb, nb, zb + mid), at(oi, pb, nb, zb + top), at(oi, pa, na, za + top)], CREAM, hint=hin)
                 solid.face([at(oi, pa, na, za + top), at(oi, pb, nb, zb + top), at(oo, pb, nb, zb + top), at(oo, pa, na, za + top)], WHITE, hint=UP)
                 solid.face([at(oo, pa, na, za - 0.8), at(oo, pb, nb, zb - 0.8), at(oo, pb, nb, zb + top), at(oo, pa, na, za + top)], CREAM2, hint=hout)
-                # the ends of a run
                 ih = (i - 1) % N
                 if OPEN[side][ih]:
                     d = (float(-T[i, 0]), float(-T[i, 1]), 0.0)
@@ -470,7 +439,6 @@ def road_sides():
                 if OPEN[side][j]:
                     d = (float(T[j, 0]), float(T[j, 1]), 0.0)
                     solid.face([at(oi, pb, nb, zb - 0.8), at(oo, pb, nb, zb - 0.8), at(oo, pb, nb, zb + top), at(oi, pb, nb, zb + top)], WHITE, hint=d)
-                # a pilaster now and then
                 if i % 6 == 0:
                     c = (pa + pb) / 2
                     tv = T[i]
@@ -488,7 +456,6 @@ def road_sides():
                         ctr = (float(c[0] + nn[0] * (W + 0.285)), float(c[1] + nn[1] * (W + 0.285)))
                         pilasters.face([(a[0], a[1], zbot), (b[0], b[1], zbot), (b[0], b[1], zt), (a[0], a[1], zt)], STONE,
                                    hint=((a[0] + b[0]) / 2 - ctr[0], (a[1] + b[1]) / 2 - ctr[1], 0.0))
-                # the invisible wall
                 wi, wo = W + 0.75, W + 1.15
                 zl, zh = -1.0, WALL_H
                 wall.face([at(wi, pa, na, za + zl), at(wi, pb, nb, zb + zl), at(wi, pb, nb, zb + zh), at(wi, pa, na, za + zh)], STONE, hint=hin)
@@ -499,9 +466,8 @@ def road_sides():
     build(pilasters, "DECO_%sPilasters" % PFX)
 
 
-# ================================================================ pools
 POOLS = []     # outlines for the Soaked check: (z of the water, [(x, y) ...])
-STEAM = []     # (x, y, z)
+STEAM = []
 GLINTS = []
 pool_water, pool_bed, pool_rim, pool_wall = MB(), MB(), MB(), MB()
 
@@ -511,8 +477,7 @@ def scallop(x, seed):
 
 
 def rim_run(pts, ztops, zbed, zdrop, curtain_seed=0):
-    """A rim wall along an open polyline whose outside is to its left: its inner face is on the polyline.
-    ztops[j] is segment j's top."""
+    """A rim wall along an open polyline, outside to its left, inner face on the polyline; ztops[j] is segment j's top."""
     out = L.offset_path(pts, RIM)
     m = len(pts)
     for j in range(m - 1):
@@ -520,18 +485,16 @@ def rim_run(pts, ztops, zbed, zdrop, curtain_seed=0):
         zt = ztops[j]
         dx, dy = b[0] - a[0], b[1] - a[1]
         l = math.hypot(dx, dy) or 1.0
-        nx, ny = -dy / l, dx / l      # left: out of the water
+        nx, ny = -dy / l, dx / l
         pool_rim.face([(a[0], a[1], zbed), (b[0], b[1], zbed), (b[0], b[1], zt), (a[0], a[1], zt)], CREAM, hint=(-nx, -ny, 0))
         pool_rim.face([(a[0], a[1], zt), (b[0], b[1], zt), (ob[0], ob[1], zt), (oa[0], oa[1], zt)], WHITE, hint=UP)
         col = CURTAINS[(j * 7 + curtain_seed) % len(CURTAINS)]
         pool_rim.face([(oa[0], oa[1], zdrop), (ob[0], ob[1], zdrop), (ob[0], ob[1], zt), (oa[0], oa[1], zt)], col, hint=(nx, ny, 0))
         if j > 0 and abs(ztops[j - 1] - zt) > 1e-6:
             lo, hi = sorted((ztops[j - 1], zt))
-            # the step between a low dam and a tall rim, facing along the low one
             pa = pts[j - 1] if ztops[j - 1] < zt else pts[j + 1]
             pool_rim.face([(a[0], a[1], lo), (oa[0], oa[1], lo), (oa[0], oa[1], hi), (a[0], a[1], hi)], CREAM,
                           hint=(pa[0] - a[0], pa[1] - a[1], 0))
-    # the ends
     for j, n_ in ((0, 1), (m - 1, m - 2)):
         a, oa, b = pts[j], out[j], pts[n_]
         zt = ztops[0] if j == 0 else ztops[-1]
@@ -546,7 +509,6 @@ def strip(xs, yin, yout, zw, zbed):
 
 
 def walled(pts, zlo, zhi):
-    """The invisible wall round a pool group, along an open polyline."""
     out = L.offset_path(pts, 0.4)
     for j in range(len(pts) - 1):
         a, b, oa, ob = pts[j], pts[j + 1], out[j], out[j + 1]
@@ -581,14 +543,13 @@ def side_pools():
             zbed = zw - 0.45
             zdrop = zbed - 8.0 if uphill else zbed - 24.0
             zmin, zmax = min(zmin, zbed), max(zmax, hi)
-            ztall = zw + 0.3 + (hi - lo) + RAIL_H + 0.04   # a hair over the rail that ends in it
+            ztall = zw + 0.3 + (hi - lo) + RAIL_H + 0.04
             zlow = zw + 0.35
             n = max(4, int(round(wid / 3.0)))
             us = [u0 + (u1 - u0) * i / n for i in range(n + 1)]
             seed = 3.0 * p + g
 
             def vout(u, vc=vcore, sd=seed, ws=side, a0=u0, a1=u1):
-                # the lobes fade at the ends, where the rim's corners stand
                 f = min(1.0, (u - a0) / 3.0, (a1 - u) / 3.0)
                 return vc + ws * scallop(u, sd) * max(f, 0.0)
 
@@ -600,7 +561,6 @@ def side_pools():
                 pool_bed.face([(x, y, zbed) for x, y in q], STONE, hint=UP)
             vfar = vcore + side * (LOBE + 0.2)
             POOLS.append((zw, [W2(u0, vedge), W2(u1, vedge), W2(u1, vfar), W2(u0, vfar)]))
-            # the rim: outside to the left of its own direction
             outer = [(u, vout(u)) for u in us]
             if side > 0:
                 lpts = [(u0, vedge + 0.02)] + outer + [(u1, vedge + 0.02)]
@@ -622,7 +582,6 @@ def side_pools():
                 for sv in np.linspace(vedge, vcore + side * LOBE, 4):
                     sx, sy = W2(float(su), float(sv))
                     CLAMPS.append((sx, sy, zdrop - 2.0 if uphill else zbed - 3.0, 9.0))
-        # the invisible wall round the group
         vbey = vcore + side * (LOBE + RIM + 0.3)
         m = BREAK + 0.85
         if side > 0:
@@ -638,10 +597,8 @@ def seed_int(g, p):
 
 
 def split_pools():
-    """The lens inside the main road's bow, and the long pool south of the causeway."""
     zw = Z_FORK - 0.3
     zbed = zw - 0.45
-    # south of the causeway
     n = 76
     xs = [F0 + (F1 - F0) * i / n for i in range(n + 1)]
     ycore = -74.0
@@ -656,7 +613,6 @@ def split_pools():
     ztall = zw + 0.3 + RAIL_H + 0.04
     rim_run(pts, [ztall] * (len(pts) - 1), zbed - 0.1, zbed - 10.0, 11)
     POOLS.append((zw, [(F0, causeway_south(F0)), (F0 - 15, CW_S), (F1 + 15, CW_S), (F1, causeway_south(F1)), (F1, ycore - LOBE - 0.2), (F0, ycore - LOBE - 0.2)]))
-    # banks along the causeway, both edges
     bank = pool_rim
     for a, b in zip(xs, xs[1:]):
         bank.face([(a, causeway_south(a), Z_FORK), (b, causeway_south(b), Z_FORK), (b, causeway_south(b), zbed - 0.5), (a, causeway_south(a), zbed - 0.5)], CREAM2, hint=(0, -1, 0))
@@ -668,7 +624,6 @@ def split_pools():
         for y in np.linspace(-58.0, ycore - LOBE, 5):
             CLAMPS.append((float(x), float(y), zbed - 13.0, 9.0))
 
-    # the lens: between the causeway's north edge and the bow's south edge
     edge = []
     for i in range(i_f0, i_f1 + 1):
         edge.append((float(C[i, 0] + NL[i, 0] * W), float(C[i, 1] + NL[i, 1] * W)))
@@ -692,7 +647,6 @@ def split_pools():
         CLAMPS.append((p[0], (p[1] + CW_N) / 2, zbed - 2.0, 18.0))
     INFO["lens"] = {"points": len(lens), "x": [round(lens[0][0], 1), round(lens[-1][0], 1)], "north": round(max(p[1] for p in lens), 1)}
 
-    # steam, glints
     for x in np.linspace(F0 - 25, F1 + 25, 6):
         STEAM.append((float(x), -66.0, zw + 0.5))
     # in the lens, clear of the bow's road (its south edge is north of y -34 between these) and of the island
@@ -705,9 +659,8 @@ def split_pools():
     return zw, zbed
 
 
-# ================================================================ terraces: flat steps with white rims and pools
-# Height bands of a continuous field: each triangle is cut along the field's iso lines. A band's downhill part is the
-# raised white rim, the rest holds water or lies dry; vertical curtains between the bands.
+# terraces: height bands of a continuous field, each triangle cut along the iso lines
+# a band's downhill part is the raised white rim, the rest holds water or lies dry, with vertical curtains between
 def clip_iso(poly, idx, val, keep_greater):
     out = []
     n = len(poly)
@@ -742,7 +695,6 @@ def tri_gradient(tri):
 
 
 def terrace_patch(name, xs, ys, H, M, dz, F=None, chunk=90.0, rim_t=0.18, lit=True):
-    """xs, ys: the grid; H[iy, ix] height / dz with the scallop noise; M water mask (>=0 water); F clip field (>=0 kept)."""
     RIMH, WATH = 0.22, 0.08
     land, water = {}, {}
 
@@ -795,13 +747,11 @@ def terrace_patch(name, xs, ys, H, M, dz, F=None, chunk=90.0, rim_t=0.18, lit=Tr
                             wb.face([(p[0], p[1], z_wat) for p in wet], WATERS[h % len(WATERS)], hint=UP)
                         if len(dry) >= 3:
                             mb.face([(p[0], p[1], z_wat) for p in dry], CURTAINS[h % len(CURTAINS)], hint=UP)
-                    # the rim's inside, facing the water
                     seg = iso_segment(tri, band + rim_t)
                     if seg:
                         q = [(seg[0][0], seg[0][1], z_wat), (seg[1][0], seg[1][1], z_wat), (seg[1][0], seg[1][1], z_rim), (seg[0][0], seg[0][1], z_rim)]
                         if min(p[4] for p in tri) >= 0 or (F is not None and _inside(seg, tri)):
                             mb.face(q, CREAM, hint=(gdir[0], gdir[1], 0))
-                    # the curtain up to the next band, facing downhill
                     seg = iso_segment(tri, band + 1.0)
                     if seg and min(hs) < band + 1.0 < max(hs):
                         if min(p[4] for p in tri) >= 0 or _inside(seg, tri):
@@ -850,14 +800,12 @@ def apply_clamps(X, Y, Z_, extra=0.0):
         Z_[iy0:iy1, ix0:ix1] = np.where(sub, np.minimum(Z_[iy0:iy1, ix0:ix1], zl), Z_[iy0:iy1, ix0:ix1])
 
 
-# ---------------------------------------------------------------- the hill's terraces, along the road east of the massif
 CORE_X = (-225.0, 700.0)
 CORE_Y = (-400.0, 270.0)
-TERR_R = 110.0              # terraces this far from the road's middle; the land beyond
+TERR_R = 110.0
 
 
 def core_clip(X, Y):
-    """>= 0 where the terraces are: in the box, near the road, not south of the start (the meadow with the flags)."""
     X = np.asarray(X, float)
     Y = np.asarray(Y, float)
     rect = np.minimum(np.minimum(X - CORE_X[0], CORE_X[1] - X), np.minimum(Y - CORE_Y[0], CORE_Y[1] - Y))
@@ -878,12 +826,10 @@ def core_terraces():
     terrace_patch("Terrace", [float(v) for v in xs], [float(v) for v in ys], H, M, dz, F=F)
 
 
-# ---------------------------------------------------------------- the cliff massif inside the descent
 MASSIF_E = -226.0
 
 
 def massif_f(X, Y):
-    """Signed distance to the wall behind the road's inner rail (>= 0: inside the massif)."""
     east = MASSIF_E - X
     rows = np.minimum(Y - (YR[0] + W + 1.6), (YR[1] - W - 1.6) - Y)
     rect = np.minimum(east, rows)
@@ -917,10 +863,8 @@ def massif():
     M = np.sin(X / 37.0 + Y / 21.0) + np.sin(Y / 47.0 - X / 29.0) - 0.15
     terrace_patch("Cliff", [float(v) for v in xs], [float(v) for v in ys], H, M, dz, F=F, rim_t=0.12)
 
-    # the white wall behind the rail along the descent, fluted, its top ragged
     wall = MB()
     sel = [i for i in range(N) if S[i] >= find_s(-226.0, YR[1])[0] - 1 or S[i] <= find_s(-226.0, YR[0])[0] + 1]
-    # in driving order, from the east end on leg 3 round to the east end on the bottom straight
     sel = [i for i in sel if S[i] >= s_top] + [i for i in sel if S[i] < s_top]
     rng = random.Random(7)
     prev = None
@@ -939,7 +883,6 @@ def massif():
         prev = (p, zb, zt, band)
     build(wall, "BLD_%sCliffWall" % PFX)
 
-    # the massif's east face, seen behind the west hairpin
     face = MB()
     ysf = np.arange(YR[0] + W + 1.6, YR[1] - W - 1.6, 8.0)
     Xf = np.full_like(ysf, MASSIF_E)
@@ -953,7 +896,6 @@ def massif():
     build(face, "BLD_%sCliffFace" % PFX)
 
 
-# ---------------------------------------------------------------- the land round it all
 RIDGE_Y = [-400.0, -260.0, -190.0, -120.0, -50.0, 60.0, 180.0, 400.0]
 RIDGE_Z = [-5.0, -3.0, 6.0, 30.0, 48.0, 60.0, 42.0, -5.0]
 CENTRE = (-170.0, -150.0)
@@ -971,7 +913,6 @@ def land_z(X, Y):
     fade_w = smooth(-340.0, -225.0, X)
     hill = -5.0 + (ridge + 5.0) * fade_e * fade_w
     base = np.maximum(base, hill)
-    # the far side rises to the hills
     r = np.hypot(X - CENTRE[0], Y - CENTRE[1])
     base = base + smooth(880.0, 1020.0, r) * (np.maximum(0.0, 22.0 - base) + 6.0 * n)
     return base
@@ -982,7 +923,6 @@ def land():
     ys = np.arange(-1180.0, 880.1, 20.0)
     X, Y = np.meshgrid(xs, ys)
     Zl = land_z(X, Y)
-    # the road's fill: it stands on a shelf, the slope falling away from its edge
     near_d = np.full(X.shape, 1e9)
     near_z = np.zeros_like(X)
     for i in range(0, N, 2):
@@ -998,9 +938,7 @@ def land():
     near_core = Fc > -100.0
     cz = np.where(near_core, core_z(np.where(near_core, X, 0.0), np.where(near_core, Y, 0.0)), 0.0)
     Zl = np.where(near_core, lerp(cz - 1.0 - 4.0 * smooth(0.0, 30.0, Fc), Zl, smooth(0.0, 100.0, -Fc)), Zl)
-    # below the road wherever a triangle could reach under it
     Zl = np.where(near_d < 30.0, np.minimum(Zl, near_z - 1.6), Zl)
-    # under the massif: lower still (out of sight)
     Zl = np.where(massif_f(X, Y) > 0.0, np.minimum(Zl, -12.0), Zl)
     apply_clamps(X, Y, Zl, extra=12.0)
 
@@ -1033,12 +971,10 @@ def land():
     for k, key in enumerate(sorted(chunks)):
         build(chunks[key], "BLD_%sLand_%02d" % (PFX, k))
 
-    # the lake in the gorge
     lake = MB()
     lake.face([(-1110.0, -1000.0, -26.0), (-250.0, -1000.0, -26.0), (-250.0, 700.0, -26.0), (-1110.0, 700.0, -26.0)], WATERS[0], hint=UP)
     build(lake, "WATER_%sLake" % PFX)
 
-    # the far hills, a ring round everything
     far = MB()
     ring = 64
     rng = random.Random(3)
@@ -1067,7 +1003,6 @@ def land_height(Zl, xs, ys, x, y):
     return float(lerp(lerp(Zl[iy, ix], Zl[iy, ix + 1], tx), lerp(Zl[iy + 1, ix], Zl[iy + 1, ix + 1], tx), ty))
 
 
-# ================================================================ set pieces
 def box_prism(mb, pts, z0, z1, col, top=None, skip_bottom=True):
     c = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
     n = len(pts)
@@ -1085,13 +1020,12 @@ def circle(cx, cy, r, n=10, phase=0.0):
 
 
 def arch():
-    """CombatTravertineArch: the ancient gate over the road at the crest: two round towers, one great arch."""
     ax = -132.0
     i = find_s(ax, YR[1])[1]
     z0 = float(Z[i])
     mb = MB()
     Yc = YR[1]
-    half_x = 3.0                  # along the road
+    half_x = 3.0
     r_in, r_out = 10.2, 12.2
     spring = z0 + 5.5
     top = spring + r_out + 2.0
@@ -1102,9 +1036,7 @@ def arch():
         y0, y1 = Yc + s * r_in, Yc + s * r_out
         lo, hi = min(y0, y1), max(y0, y1)
         box_prism(mb, [(ax - half_x, lo), (ax + half_x, lo), (ax + half_x, hi), (ax - half_x, hi)], z0 - 8.0, spring, STN2, top=STN2)
-        # plinth
         box_prism(mb, [(ax - half_x - 0.4, lo - 0.4), (ax + half_x + 0.4, lo - 0.4), (ax + half_x + 0.4, hi + 0.4), (ax - half_x - 0.4, hi + 0.4)], z0 - 8.0, z0 + 1.0, STN3, top=STN3)
-    # the ring: voussoirs round the arch, front and back, its soffit, and the wall above it up to the frieze
     for k in range(n):
         a0, a1 = math.pi * k / n, math.pi * (k + 1) / n
         yi0, zi0 = Yc + r_in * math.cos(a0), spring + r_in * math.sin(a0)
@@ -1116,13 +1048,11 @@ def arch():
             mb.face([(x, yi0, zi0), (x, yi1, zi1), (x, yo1, zo1), (x, yo0, zo0)], col, hint=(hx, 0, 0))
             mb.face([(x, yo0, zo0), (x, yo1, zo1), (x, yo1, top), (x, yo0, top)], STN, hint=(hx, 0, 0))
         mb.face([(ax - half_x, yi0, zi0), (ax + half_x, yi0, zi0), (ax + half_x, yi1, zi1), (ax - half_x, yi1, zi1)], STN3, hint=(0, Yc - (yi0 + yi1) / 2, spring - (zi0 + zi1) / 2))
-    # the ends and the frieze on top
     for s in (-1, +1):
         y = Yc + s * r_out
         mb.face([(ax - half_x, y, spring), (ax + half_x, y, spring), (ax + half_x, y, top), (ax - half_x, y, top)], STN2, hint=(0, s, 0))
     lo, hi = Yc - r_out - 0.5, Yc + r_out + 0.5
     box_prism(mb, [(ax - half_x - 0.5, lo), (ax + half_x + 0.5, lo), (ax + half_x + 0.5, hi), (ax - half_x - 0.5, hi)], top - 0.02, top + 1.0, STN2, top=STN, skip_bottom=False)
-    # towers
     for s in (-1, +1):
         cy = Yc + s * (r_out + 4.5)
         ct = circle(ax, cy, 4.2, 12)
@@ -1134,7 +1064,6 @@ def arch():
 
 
 def island(zbed, zw):
-    """A rock in the lens with three broken columns: the one nod to the ruins."""
     mb = MB()
     cx, cy = 20.0, -30.0
     box_prism(mb, circle(cx, cy, 7.0, 9, 0.2), zbed - 0.5, zw + 0.35, STONE2, top=CREAM2)
@@ -1147,7 +1076,7 @@ def island(zbed, zw):
 
 
 def glider(k, col, col2, c):
-    """A paraglider (flying along local -Y): the canopy arc, the lines, the pilot. Built at the origin, placed at c."""
+    """A paraglider flying along local -Y, built at the origin and placed at c."""
     mb = MB()
     span, chord, rise = 5.0, 1.6, 2.2
     n = 7
@@ -1158,10 +1087,8 @@ def glider(k, col, col2, c):
         q = [(a0 * span, -chord, z0), (a1 * span, -chord, z1), (a1 * span, chord, z1), (a0 * span, chord, z0)]
         mb.face(q, cc, hint=UP)
         mb.face(q, cc, hint=(0, 0, -1)) if False else None
-        # underside as its own slightly lower sheet
         q2 = [(a0 * span, -chord, z0 - 0.3), (a1 * span, -chord, z1 - 0.3), (a1 * span, chord, z1 - 0.3), (a0 * span, chord, z0 - 0.3)]
         mb.face(q2, cc, hint=(0, 0, -1))
-    # lines
     for s in (-1, +1):
         for yy in (-0.8, 0.8):
             mb.face([(s * 0.05, 0.0, 0.5), (s * (span * 0.75), yy, 7.0 - rise * 0.56), (s * (span * 0.75 + 0.05), yy, 7.0 - rise * 0.56)], "e6e6e6", hint=(0, -1, 0))
@@ -1218,7 +1145,6 @@ def clouds():
 
 
 def valley(Zl, xs, ys):
-    """Trees, the village south of the bottom straight, parasols and flags at the start."""
     rng = random.Random(5)
     trees = MB()
     placed = 0
@@ -1231,13 +1157,11 @@ def valley(Zl, xs, ys):
         d = math.sqrt(float(np.min((px - x) ** 2 + (py - y) ** 2)))
         if d < 30.0:
             continue
-        # not on the terraces (the land lies under them there)
         rect = min(x - CORE_X[0], CORE_X[1] - x, y - CORE_Y[0], CORE_Y[1] - y)
         if min(rect, max(x + 40.0, y + 266.0), TERR_R - d) > -6.0:
             continue
         z = land_height(Zl, xs, ys, x, y) - 0.15
         if rng.random() < 0.5:
-            # cypress
             h = rng.uniform(8.0, 13.0)
             box_prism(trees, circle(x, y, 0.3, 4), z, z + 1.2, "6a4a28")
             ring = circle(x, y, 1.15, 6, 0.3)
@@ -1246,7 +1170,6 @@ def valley(Zl, xs, ys):
                 trees.face([(a[0], a[1], z + 1.0), (b[0], b[1], z + 1.0), (x, y, z + h)], "2f6a32" if i % 2 else "335c29", away=(x, y, z + h * 0.3))
             trees.face([(p[0], p[1], z + 1.0) for p in ring], "2f4a2b", hint=(0, 0, -1))
         else:
-            # olive
             s = rng.uniform(2.2, 3.4)
             box_prism(trees, circle(x, y, 0.32, 4), z, z + 1.8, "6a4a28")
             puff_mesh(trees, (x, y, z + 2.6), s, ("6b9e5c", "9db08a", "78b35e")[placed % 3])
@@ -1265,7 +1188,6 @@ def valley(Zl, xs, ys):
         town.face([(x - w, y + d, z + h + 0.02), (x + w, y + d, z + h + 0.02), (x + w, y, ridge), (x - w, y, ridge)], "9c4f32", hint=(0, 1, 1))
         town.face([(x - w, y - d, z + h + 0.02), (x - w, y + d, z + h + 0.02), (x - w, y, ridge)], "f0e6d0", hint=(-1, 0, 0))
         town.face([(x + w, y - d, z + h + 0.02), (x + w, y + d, z + h + 0.02), (x + w, y, ridge)], "f0e6d0", hint=(1, 0, 0))
-    # the minaret
     x, y = 30.0, -520.0
     z = land_height(Zl, xs, ys, x, y) - 0.2
     box_prism(town, circle(x, y, 2.2, 10), z, z + 30.03, "f0ece0", top="d8d1be")
@@ -1278,7 +1200,6 @@ def valley(Zl, xs, ys):
     town.face([(p[0], p[1], z + 36.03) for p in tip], "4c73b2", hint=(0, 0, -1))
     build(town, "BLD_%sTown" % PFX)
 
-    # flags and parasols beside the start, behind the rails
     props = MB()
     for k, x in enumerate((-250.0, -205.0, -160.0, -115.0)):
         for s in (-1, +1):
@@ -1302,14 +1223,12 @@ def valley(Zl, xs, ys):
     build(props, "DECO_%sProps" % PFX)
 
 
-# ================================================================ build
-START_X = -120.0             # the start/finish gate on the bottom straight
-GATE_STEP = 240.0           # about this far apart along the lap
+START_X = -120.0
+GATE_STEP = 240.0
 
 
 def gate_stations():
-    """Gate 0 on the start; one either side of the split (none inside it: the causeway's drivers must pass every gate),
-    the rest evenly between them."""
+    """Gate 0 on the start, one either side of the split (none inside it), the rest evenly between."""
     s0 = find_s(START_X, YR[0])[0]
     a, b = float(S[i_f0]) - 20.0, float(S[i_f1]) + 20.0
     out = []
@@ -1320,7 +1239,6 @@ def gate_stations():
 
 
 def markers():
-    """Gates in driving order, starts, fall height, outlines, the route's second branch."""
     gate_idx = gate_stations()
     gate_list = [(float(C[i, 0]), float(C[i, 1])) for i in gate_idx]
     pts = []
@@ -1372,7 +1290,6 @@ for k, (col, col2, ang, rad, alt) in enumerate([("f28c26", "fad940", 0.0, 240.0,
     glider(k, col, col2, (60.0 + rad * math.cos(ang), -80.0 + rad * math.sin(ang), alt))
 gate_list, spawns = markers()
 
-# numbers to check
 slopes = np.abs(np.diff(Z)) / np.maximum(SEG[:-1], 1e-6)
 turn = []
 for i in range(N):
@@ -1402,7 +1319,6 @@ INFO["track"]["bow_len"] = round(float(S[i_f1] - S[i_f0]), 1)
 gaps = [((gs[(k + 1) % len(gs)] - gs[k]) % LAP) for k in range(len(gs))]
 INFO["track"]["gate_gaps"] = [round(g, 0) for g in gaps]
 assert 150.0 <= min(gaps) and max(gaps) <= 300.0, gaps
-# the longest straight (runs of stations with no turn)
 run_len, longest = 0.0, 0.0
 for i in range(N):
     a = C[(i + 1) % N] - C[i]

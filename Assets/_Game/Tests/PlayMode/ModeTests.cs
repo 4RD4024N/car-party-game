@@ -73,21 +73,20 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Football_GoalWinsRoundForScoringTeam()
         {
-            // A round of one goal (the room's setting; the mode's own takes two).
+            // one goal (room setting; the mode's own takes two)
             var rules = gm.Rules;
             rules.Goals = 1;
             gm.SetRules(rules);
             yield return StartMode<FootballMode>();
             Assert.AreEqual(FootballMode.RedTeam, player.Badge, "slot 0 plays for Kırmızı");
 
-            // Put the ball into Mavi's goal (+X of the pitch frame).
             var mode = (FootballMode)gm.Mode;
             var ball = GameObject.Find("Ball").GetComponent<Rigidbody>();
             ball.position = mode.Field.TransformPoint(new Vector3(mode.GoalLine + 2f, 1.6f, 0f));
             ball.linearVelocity = Vector3.zero;
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "goal");
             Assert.AreEqual(GameManager.WinPoints, player.Score);
-            // The score reaches every machine as the cars' value (their team's goals; a hundred per goal of their own).
+            // score reaches every machine as the cars' value (100 per goal of their team)
             Assert.AreEqual(1, player.ModeValue % 100, "Kırmızı's goal on its car");
         }
 

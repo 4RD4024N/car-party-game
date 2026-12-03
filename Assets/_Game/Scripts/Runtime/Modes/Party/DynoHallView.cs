@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Authored Map_Dyno environment. Its root is the floor's gameplay origin (unit scale, no rotation).
-    /// Fixed-size workshop slices grow the hall with its stations. Never scale textured geometry.
-    /// </summary>
+    /// <summary>Authored Map_Dyno environment; root is the floor's gameplay origin (unit scale, no rotation). Never scale textured geometry.</summary>
     public class DynoHallView : MonoBehaviour
     {
         [Min(1f)] public float BayWidth = 4.6f;
@@ -63,7 +60,7 @@ namespace CarParty.Modes
             }
             ConfigureRow(StructureSlices, count, false);
             ConfigureRow(RearColumns, count, true);
-            // A clear facade: only the two end columns, so they never hide a player's car.
+            // only the end columns, so they never hide a car
             for (int i = 0; i < FrontColumns.Length; i++)
             {
                 FrontColumns[i].gameObject.SetActive(i == 0 || i == count);
@@ -71,7 +68,7 @@ namespace CarParty.Modes
             }
             if (OfficeEnd) SetX(OfficeEnd, -(count * BayWidth + EndWidth) * .5f);
             if (StorageEnd) SetX(StorageEnd, (count * BayWidth + EndWidth) * .5f);
-            // The same metre-based projection as the Blender source, continuous across any layout.
+            // same metre-based projection as the Blender source
             if (IsModular)
             {
                 var block = new MaterialPropertyBlock();

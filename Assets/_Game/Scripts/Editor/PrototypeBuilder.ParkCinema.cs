@@ -11,32 +11,16 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// PARK USTASI's <b>Map_Park_Cinema - Açık Hava Sineması</b> (docs/MapPlan.md 3.21.2): a drive-in at night, made in Blender
-    /// (ArtSource/Maps/_build/ParkCinema.py → Art/Arenas/ParkCinema.fbx) and put together here:
-    /// <list type="bullet">
-    /// <item>the model by its prefixes (ROAD_/SOLID_ colliders, COL_ the invisible cage, GLOW_ lit by themselves, ANIM_
-    /// left free for <see cref="ParkCinemaRig"/>);</item>
-    /// <item>a <see cref="ParkingHallView"/>, the mode's map hook: the curved rows' angled bays and their way in (MK_BAY_nnn,
-    /// flat on their terraces: the car stops dead and counts as parked), the starts (MK_SPAWN_nn), each bay's lamp on its
-    /// speaker post; the scene's <see cref="MapLinks"/> hands it to the Playground's ParkingMode;</item>
-    /// <item>the film on the screen, the lights and the night air (<see cref="DriftAtmosphere"/>).</item>
-    /// </list>
-    /// Nobody falls out: the plank fence and a 15 m invisible cage go all round; a car that ever got out falls past
-    /// ParkingMode's own check (center.y - 10: the root stands at the mode's center, so it is the same here as in the
-    /// mall) and comes back at its start, with a KillVolume trigger under it all as the world's floor.
-    /// The hall adds a ceiling slab for the mall (ParkingHallView.AddCeiling) unless it has a child of that name: an empty
-    /// one here, the sky is open.
-    /// </summary>
+    /// <summary>PARK USTASI's Map_Park_Cinema (docs/MapPlan.md 3.21.2): night drive-in built from ParkCinema.fbx, with hall view, rig and map link</summary>
     public static partial class PrototypeBuilder
     {
         public const string ParkCinemaScene = "Map_Park_Cinema";
         const string ParkCinemaModelPath = Root + "/Art/Arenas/ParkCinema.fbx";
         const int ParkCinemaVersion = 1;
         const string ParkCinemaStampPrefix = "ParkCinema #";
-        // ParkingMode.center: the mode's fall check is 10 m under its height.
+        // ParkingMode.center: the fall check is 10 m under its height
         static readonly Vector3 ParkCinemaOrigin = new(-1200f, 300f, 2400f);
-        const float ParkCinemaPostAhead = 3.25f;   // from a bay's middle to its speaker post (past the wheel stop, inside the band)
+        const float ParkCinemaPostAhead = 3.25f;  // bay middle to speaker post
         const float ParkCinemaLampHeight = 1.76f;
 
         static string ParkCinemaScenePath => $"{MapsFolder}/{ParkCinemaScene}.unity";
@@ -48,7 +32,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(hash + "|v" + ParkCinemaVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another model / version.</summary>
+        /// <summary>Model present, scene missing or stale</summary>
         public static bool ParkCinemaOutOfDate()
         {
             if (!File.Exists(ParkCinemaModelPath)) return false;
@@ -56,7 +40,6 @@ namespace CarParty.EditorTools
                    || !File.ReadAllText(ParkCinemaScenePath).Contains("m_Name: " + ParkCinemaStampPrefix + ParkCinemaStamp());
         }
 
-        /// <summary>The upkeep: the drive-in built again if its model changed, and on the mode's map list (the open scenes put back after).</summary>
         public static void BuildParkCinemaIfOutOfDate()
         {
             bool due = ParkCinemaOutOfDate();
@@ -83,7 +66,7 @@ namespace CarParty.EditorTools
             RegisterParkCinema();
         }
 
-        // The scene into the build, and onto the Playground parking mode's map list (the mall first, the others kept).
+        // into the build and the parking mode's map list (mall first, others kept)
         static void RegisterParkCinema()
         {
             if (!File.Exists(ParkCinemaScenePath)) return;
@@ -99,7 +82,7 @@ namespace CarParty.EditorTools
                 {
                     var so = new SerializedObject(mode);
                     var list = so.FindProperty("mapScenes");
-                    // A list overrides the single scene: the mall (so far the single one) goes on it first.
+                    // a list overrides the single scene, so the mall goes on it first
                     string single = so.FindProperty("mapScene").stringValue;
                     if (list.arraySize == 0 && !string.IsNullOrEmpty(single))
                     {
@@ -125,11 +108,10 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // The hall's root stands unscaled at the mode's center; the model goes under it.
             var hallObject = new GameObject("ParkCinema");
             hallObject.transform.position = ParkCinemaOrigin;
             var root = hallObject.transform;
-            new GameObject("CeilingCollision").transform.SetParent(root, false); // open sky: see ParkingHallView.AddCeiling
+            new GameObject("CeilingCollision").transform.SetParent(root, false);
             var model = InstantiatePrefixedModel(ParkCinemaModelPath, "ParkCinemaModel", ParkCinemaOrigin).transform;
             model.SetParent(root, true);
             new GameObject(ParkCinemaStampPrefix + ParkCinemaStamp());
@@ -145,10 +127,8 @@ namespace CarParty.EditorTools
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("DECO_ParkCinemaGround") || r.name.StartsWith("DECO_ParkCinemaHills") || r.name.StartsWith("DECO_ParkCinemaBayLines"))
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // The cage is nothing to keep the camera clear of.
             foreach (var cage in FindAllPrefixed(model, "COL_")) cage.gameObject.AddComponent<CameraPassThrough>();
 
-            // The bays, their speaker posts and lamps.
             var markers = FindAllPrefixed(model, "MK_BAY_");
             var hall = hallObject.AddComponent<ParkingHallView>();
             hall.Bays = new ParkingHallView.Bay[markers.Length];
@@ -158,7 +138,7 @@ namespace CarParty.EditorTools
             postsParent.SetParent(root, false);
             var lampMaterial = ParkCinemaLampMaterial();
             var posts = new List<Transform>();
-            // The way the template's speaker looks (its Blender -Y), turned to look back at its bay.
+            // the template speaker faces Blender -Y, turned back to its bay
             var templateFront = postFront ? Quaternion.LookRotation(postFront.forward) : Quaternion.identity;
             for (int i = 0; i < markers.Length; i++)
             {
@@ -196,7 +176,7 @@ namespace CarParty.EditorTools
             }).ToArray();
             EditorUtility.SetDirty(hall);
 
-            // The film: on a quad before the sheet, inside the frame's opening, looking at the lot from the lens's side.
+            // film on a quad before the sheet, inside the frame opening
             var screenMark = FindPrefixed(model, "MK_ParkCinemaScreen");
             var lens = FindPrefixed(model, "MK_ParkCinemaLens");
             Vector3 toScreen = Vector3.ProjectOnPlane(screenMark.position - lens.position, Vector3.up).normalized;
@@ -216,7 +196,7 @@ namespace CarParty.EditorTools
                 FindPrefixed(model, "GLOW_ParkCinemaBulbsB")?.GetComponent<Renderer>());
             EditorUtility.SetDirty(rig);
 
-            // The floor of the world: a big trigger far under the lot (ParkingMode's own check comes first).
+            // floor of the world: big trigger under the lot
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root, false);
             kill.transform.localPosition = new Vector3(0f, -45f, -50f);
@@ -225,14 +205,12 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(800f, 10f, 800f);
 
-            // A clear night: a faint blue moon, navy air, cold ambient enough to read the lot by; the rest is the film's
-            // light and the warm lamps.
+            // clear night: faint blue moon, navy air, cold ambient; film and lamps do the rest
             hallObject.AddComponent<DriftAtmosphere>().Within(340f).ClearToSky().Configure(
                 new Vector3(38f, 200f, 0f), new Color(0.55f, 0.62f, 0.95f), 0.25f,
                 new Color(0.03f, 0.04f, 0.09f), 0.0016f, new Color(0.012f, 0.018f, 0.055f),
                 new Color(0.22f, 0.27f, 0.48f), new Color(0.22f, 0.22f, 0.34f), new Color(0.1f, 0.1f, 0.16f), 0.95f);
 
-            // The map's link into the Playground's parking mode: this hall.
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
             {
@@ -250,7 +228,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkCinemaScene} (Açık Hava Sineması) built from {ParkCinemaModelPath}: {hall.Bays.Length} bays, {hall.Starts.Length} starts.");
         }
 
-        // The numbers the round counts on: ground under every bay at its own height, level there, under every start.
+        // ground under every bay at its height, level there, under every start
         static void ParkCinemaValidate(ParkingHallView hall)
         {
             Physics.SyncTransforms();
@@ -289,7 +267,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // A bay's lamp: the hall's ShowState gives each its colour (base and emission) through a property block.
+        // bay lamp colours come from the hall's ShowState via a property block
         static Material ParkCinemaLampMaterial()
         {
             const string path = Root + "/Art/Arenas/ParkCinema_BayLamp.mat";
@@ -307,7 +285,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // The sheet: unlit, its picture drawn at runtime (ParkCinemaRig); a saved material, so the shader is in the build.
+        // unlit sheet drawn at runtime by ParkCinemaRig; saved material keeps the shader in the build
         static Material ParkCinemaFilmMaterial()
         {
             const string path = Root + "/Art/Arenas/ParkCinema_Film.mat";
@@ -322,8 +300,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // The screen's light over the lot (the rig tints it with the film), warm lamps on the posts, the stand, the
-        // marquees and the plaza. No shadows but none are missed: the lot is lit from everywhere at once.
+        // screen light tinted by the rig, warm lamps elsewhere; no shadows, the lot is lit from everywhere
         static Light ParkCinemaLights(Transform root, Transform model, Vector3 screen, Vector3 toScreen)
         {
             var parent = new GameObject("Lights").transform;

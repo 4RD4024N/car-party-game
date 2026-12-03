@@ -4,17 +4,11 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The site's moving parts on every machine. The cranes swing on green, slow to a stop through amber and hang frozen
-    /// on red. Their position is a pure function of a "swing clock", worked out only from the host's phase changes and
-    /// their end times (<see cref="PartyModeNet.Phase"/>, <see cref="PartyModeNet.PhaseRemaining"/>): each phase ran from
-    /// the last one's end to its own, so every machine adds up the same clock, and a load stands in the same place
-    /// everywhere. The clock's zero is the end of the first green, the first moment all machines agree on.
-    /// </summary>
+    /// <summary>Cranes swing on green, ease to a stop on amber, freeze on red; driven by a clock built from the host's phase ends so every machine agrees</summary>
     public sealed class RedLightSiteDeckRig : MonoBehaviour
     {
-        const float SlewLimit = 14f;   // degrees a second: catches up after a jump, well over the swing's own speed
-        const float EaseIn = 0.6f;     // seconds a green takes to get a crane up to speed
+        const float SlewLimit = 14f;  // degrees/s; catches up after a jump
+        const float EaseIn = 0.6f;
         const float TiltPerDegree = 0.8f, MaxTilt = 6f;
 
         sealed class Crane
@@ -34,7 +28,6 @@ namespace CarParty.Modes
         Material beaconOn, beaconOff;
         bool beaconLit;
 
-        // The swing clock's state.
         int shownPhase = RedLightMode.Idle;
         double shownStart, shownEnd;
         double banked;
@@ -42,7 +35,6 @@ namespace CarParty.Modes
 
         public int LoadCount => cranes.Count;
 
-        /// <summary>Where load i is now (world).</summary>
         public Vector3 LoadPosition(int i) => cranes[i].Body.position;
 
         public void AddCrane(Transform pivot, Rigidbody body, Transform view, Vector3 tower, float radius, float loadY, float middle, float swing, float period, float phase)
@@ -82,8 +74,6 @@ namespace CarParty.Modes
             if (beaconOff) Destroy(beaconOff);
         }
 
-        // ================= The clock =================
-
         static double Eased(double seconds) => seconds < EaseIn ? seconds * seconds / (2.0 * EaseIn) : seconds - EaseIn * 0.5;
 
         double SwingClock()
@@ -96,7 +86,6 @@ namespace CarParty.Modes
 
             if (phase != shownPhase)
             {
-                // The phase just over ran to its own end: bank what it swung.
                 if (shownPhase == RedLightMode.Green)
                 {
                     banked = startKnown ? banked + Eased(shownEnd - shownStart) : 0.0;
@@ -121,13 +110,11 @@ namespace CarParty.Modes
                 case RedLightMode.Amber:
                     double span = System.Math.Max(0.01, shownEnd - shownStart);
                     double t = System.Math.Clamp(now - shownStart, 0.0, span);
-                    return banked + t - t * t / (2.0 * span); // full speed at its start, stopped at its end
+                    return banked + t - t * t / (2.0 * span);
                 default:
                     return banked;
             }
         }
-
-        // ================= Moving things =================
 
         void FixedUpdate()
         {
@@ -142,7 +129,7 @@ namespace CarParty.Modes
                 Quaternion turn = Quaternion.Euler(0f, crane.Yaw, 0f);
                 crane.Body.MovePosition(new Vector3(crane.Tower.x, crane.LoadY, crane.Tower.z) + turn * Vector3.forward * crane.Radius);
                 crane.Body.MoveRotation(turn);
-                // The load hangs back a little as it moves, and settles when it stops. Only the look: its collider stays square.
+                // look only: the collider stays square
                 float rate = Mathf.DeltaAngle(crane.LastYaw, crane.Yaw) / dt;
                 crane.Tilt = Mathf.Lerp(crane.Tilt, Mathf.Clamp(rate * TiltPerDegree, -MaxTilt, MaxTilt), 3f * dt);
             }
@@ -150,7 +137,6 @@ namespace CarParty.Modes
 
         void Update()
         {
-            // The arm between physics steps, in step with the interpolated load.
             float blend = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             foreach (var crane in cranes)
             {

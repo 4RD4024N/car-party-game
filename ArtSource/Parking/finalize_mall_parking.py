@@ -15,7 +15,7 @@ anchors=[o for o in scene.objects if o.get('role')=='parking_target']
 assert len(anchors)==72 and len({o['bay_id'] for o in anchors})==72
 assert all(o['bay_width']==3.2 and o['bay_depth']==6 for o in anchors)
 assert len([o for o in scene.objects if o.get('role')=='player_spawn'])==8
-# Keep startup scene in the file as an untouched separate scene.
+# startup scene stays separate
 scene.render.image_settings.file_format='PNG'
 scene.render.filepath='/Users/barankoca/car-party-game/ArtSource/Parking/MallParking_72_overview.png'
 scene.render.resolution_x=1600; scene.render.resolution_y=1050

@@ -9,22 +9,12 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Hot potato with cars: one car carries a bomb with a fuse and passes it on by hitting another car.
-    /// When the fuse runs out the carrier explodes and is out; a new bomb goes to a random survivor.
-    /// The carrier's car handles better (more grip, a sharper turn) so it can catch someone.
-    /// The last car standing scores, or every survivor when the round's time is up: no fuse outlasts the round, so the
-    /// last bomb goes off with it (and with too little time left for a fair one, no new bomb comes).
-    /// A pass is a hit seen on the host (the two closing on each other within the carrier's hull, a little enlarged) or a
-    /// crash between the two reported by either car's own machine: a guest sees its hit first, and the host sees the
-    /// guest's car a little in the past. Leaning on a car or rolling into it does not pass; the one who just handed the
-    /// bomb over cannot be given it straight back. The carrier may also throw the bomb (the horn) to the nearest car a
-    /// short way ahead of it. The reset key puts a car back on its wheels where it is, now and then.
-    /// A big round (<see cref="TwoBombsFrom"/> cars or more at the start) plays with two bombs at once, each its own
-    /// hot potato: a car holds one at most, two carriers crashing swap nothing, and once few are left the second bomb
-    /// is not replaced when it goes off.
-    /// Played in one of four arenas built in code, a new one each time it comes up: the bomb factory
-    /// (BombMode.Arena.cs), the scrapyard and the quarry (BombMode.Yards.cs), the metro station with its trains
-    /// (BombMode.Arena.Metro.cs).
+    /// Hot potato with cars: one car carries a bomb with a fuse and passes it on by hitting another car; when the fuse runs
+    /// out the carrier explodes and is out. The carrier handles better so it can catch someone. The last car standing
+    /// scores (every survivor when time is up). A pass is a hit seen on the host or a crash reported by either car; the
+    /// previous holder cannot get it straight back. The carrier can also throw it with the horn. Big rounds
+    /// (<see cref="TwoBombsFrom"/> cars or more) play two bombs at once. Played in one of four arenas built in code
+    /// (BombMode.Arena.cs, BombMode.Yards.cs, BombMode.Arena.Metro.cs).
     /// </summary>
     public partial class BombMode : GameMode
     {
@@ -42,22 +32,20 @@ namespace CarParty.Modes
         [SerializeField] float resetCooldown = 8f;
         [SerializeField] float fallHeight = -5f;
 
-        // Less of the round left than this when a bomb goes off: no new one (a fuse that short would be a coin toss).
+        // less of the round left than this when a bomb goes off: no new one (too short a fuse is a coin toss)
         const float LastBombMinimum = 10f;
-        // This many cars (or more) at the round's start: two bombs at once...
+        // this many cars at the start: two bombs at once
         const int TwoBombsFrom = 6;
-        // ...and with fewer than this many left alive, the second bomb is not replaced once it has gone off.
+        // with fewer alive than this the second bomb is not replaced
         const int KeepExtraBombsFrom = 4;
 
-        // The throw (the horn): to the nearest car ahead within this reach and this many degrees of the carrier's
-        // heading; the thrower is kicked back a little, and cannot throw again for a few seconds.
+        // throw (the horn): nearest car ahead within this reach and cone (degrees); the thrower is kicked back and has a cooldown
         const float ThrowRange = 14f, ThrowCone = 35f, ThrowCooldown = 4f, ThrowRecoil = 4f, ThrowImpact = 8f;
 
-        /// <summary>One lit bomb on the host: who holds it and how long its fuse has left.</summary>
         sealed class Bomb
         {
             public NetworkPlayer carrier;
-            // Who handed it to the carrier (none for a fresh bomb): it cannot come straight back to them.
+            // cannot come straight back to them
             public NetworkPlayer passedBy;
             public float fuse;
             public float lastPassTime;
@@ -65,14 +53,12 @@ namespace CarParty.Modes
 
         readonly List<NetworkPlayer> alive = new();
         readonly Dictionary<NetworkPlayer, float> lastReset = new();
-        // Host: how many times each car passed the bomb on this round (for the match's titles).
+        // host: passes per car this round (match titles)
         readonly Dictionary<NetworkPlayer, int> passes = new();
-        // The bombs lit now (one, or two in a big round), each with its own carrier.
         readonly List<Bomb> bombs = new();
-        // Host: whether each car's horn was down last Tick (a throw is the horn going down, not held) and when it last threw.
+        // host: horn state last Tick (a throw is the press, not held) and time of last throw
         readonly Dictionary<NetworkPlayer, bool> hornHeld = new();
         readonly Dictionary<NetworkPlayer, float> lastThrow = new();
-        // How many bombs this round plays with (from the count at its start).
         int bombsWanted = 1;
         int startingPlayers;
         bool playing, bombsDone;
@@ -80,7 +66,6 @@ namespace CarParty.Modes
         public override string DisplayName => Loc.T("mode.bomb.name");
         public override ChaosKind Chaos => ChaosKind.Oil;
 
-        // Warm and dusty: a hot industrial afternoon.
         public override ScreenGrade Grade => MapShown && Arena == MetroArena ? MetroGrade : new()
         {
             Temperature = 24f, Tint = 4f, Saturation = 8f, Contrast = 12f, Exposure = 0.05f, Vignette = 0.06f,
@@ -123,7 +108,6 @@ namespace CarParty.Modes
 
         void OnDisable() => NetworkPlayer.CarsCollided -= OnCarsCollided;
 
-        /// <summary>The bomb <paramref name="player"/> holds, or null.</summary>
         Bomb Carrying(NetworkPlayer player)
         {
             if (!player) return null;
@@ -132,8 +116,7 @@ namespace CarParty.Modes
             return null;
         }
 
-        // A crash reported between a carrier and another car passes its bomb (a crash is only reported when the two
-        // closed fast enough to shove each other: a real hit). Two carriers crashing swap nothing.
+        // a reported crash between a carrier and another car passes the bomb; two carriers swap nothing
         void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
         {
             var gm = GameManager.Instance;
@@ -147,7 +130,6 @@ namespace CarParty.Modes
             if (alive.Contains(other) && CanPassTo(bomb, other)) Pass(bomb, other);
         }
 
-        // Not to a car holding a bomb of its own, and not straight back to the car that just handed this one over.
         bool CanPassTo(Bomb bomb, NetworkPlayer p) =>
             Carrying(p) == null && (p != bomb.passedBy || Time.time - bomb.lastPassTime >= passBackCooldown);
 
@@ -172,7 +154,6 @@ namespace CarParty.Modes
                     Eliminate(bomb.carrier, explode: true);
                     continue;
                 }
-                // The fuse left, in tenths of a second, for every machine's bomb over the car.
                 int tenths = Mathf.CeilToInt(bomb.fuse * 10f);
                 if (bomb.carrier.ModeValue != tenths) bomb.carrier.SetModeValue(tenths);
             }
@@ -187,9 +168,7 @@ namespace CarParty.Modes
             }
         }
 
-        // As many bombs lit as the round plays with (the second only while enough cars are left for it), each to a
-        // random survivor holding none; with too little of the round left for a fair fuse no new one is lit, and with
-        // none left burning the survivors have made it.
+        // light bombs up to what the round plays with, each to a random survivor holding none; none left burning means the survivors made it
         void LightBombs()
         {
             int wanted = alive.Count >= KeepExtraBombsFrom ? bombsWanted : 1;
@@ -208,13 +187,11 @@ namespace CarParty.Modes
 
         static readonly Collider[] Near = new Collider[24];
 
-        // The nearest other live car within reach of the carrier's hull that the two are closing on fast enough to call
-        // it a hit (either one driving into the other), on the host's view.
+        // the nearest other live car the carrier's hull touches with the two closing on each other fast enough to count as a hit
         NetworkPlayer Touching(Bomb bomb)
         {
             var from = bomb.carrier;
             if (!from.Car) return null;
-            // The whole body (roof and all), a little grown: a touch anywhere on it passes the bomb.
             var (middle, extents, rotation) = from.Car.BodyBox(passReach);
             int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, rotation, ~0, QueryTriggerInteraction.Ignore);
             Vector3 fromVelocity = from.Car ? from.Car.Velocity : Vector3.zero;
@@ -244,7 +221,6 @@ namespace CarParty.Modes
         {
             var bomb = new Bomb
             {
-                // Never longer than the round: the last bomb goes off as the time runs out, whoever has it then.
                 fuse = Mathf.Min(Random.Range(fuseSeconds.x, fuseSeconds.y), TimeRemaining),
                 carrier = player,
                 passedBy = null,
@@ -269,10 +245,7 @@ namespace CarParty.Modes
             bomb.lastPassTime = Time.time;
         }
 
-        // ================= The throw (host) =================
-
-        // The horn going down in a carrier's car throws its bomb; a bot carrier throws whenever it can. Every live car's
-        // horn is remembered so a car that takes the bomb with its horn already down does not throw it at once.
+        // the horn going down throws the bomb; a bot throws whenever it can; horns are remembered so taking a bomb with the horn down does not throw
         void TickThrows()
         {
             foreach (var p in alive)
@@ -288,7 +261,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A bot carrier throws at a car in its cone that is not close enough to ram anyway.
+        // a bot throws only at a car in its cone that is not close enough to ram anyway
         const float BotThrowMinGap = 5f;
 
         void BotThrow(Bomb bomb)
@@ -300,9 +273,7 @@ namespace CarParty.Modes
             if (gap.magnitude >= BotThrowMinGap) TryThrow(bomb);
         }
 
-        // Instant: the bomb goes to the nearest car in the cone ahead (none there: nothing happens), the thrower is
-        // kicked back a little and everyone sees the catch as a hit. The one who caught it cannot pass it straight
-        // back (passedBy), as after any pass.
+        // instant: the bomb goes to the nearest car in the cone ahead; the thrower is kicked back and everyone sees the catch as a hit
         bool TryThrow(Bomb bomb)
         {
             var from = bomb.carrier;
@@ -322,7 +293,6 @@ namespace CarParty.Modes
             return true;
         }
 
-        // The nearest live car the bomb may go to within the throw's reach and cone ahead of the carrier, or null.
         NetworkPlayer ThrowTarget(Bomb bomb)
         {
             var from = bomb.carrier;
@@ -356,7 +326,7 @@ namespace CarParty.Modes
             player.SetHandlingBoost(false);
             player.SetInWorld(false);
             alive.Remove(player);
-            bombs.RemoveAll(b => b.carrier == player); // the next Tick lights a fresh bomb for a survivor
+            bombs.RemoveAll(b => b.carrier == player);
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -367,13 +337,12 @@ namespace CarParty.Modes
                 if (bomb.passedBy == player) bomb.passedBy = null;
         }
 
-        // The reset key: back on its wheels where it is (no running from the bomb with it), once every few seconds.
+        // the reset key: back on its wheels where it is, with a cooldown
         public override void OnRespawnRequested(NetworkPlayer player)
         {
             if (!playing || !player || !alive.Contains(player) || !player.IsInWorld || player.TeleportPending) return;
             if (lastReset.TryGetValue(player, out float last) && Time.time - last < resetCooldown) return;
             lastReset[player] = Time.time;
-            // Its heading, read off the roof when it stands on its nose or its tail.
             var t = player.transform;
             var facing = ArenaKit.Flat(Mathf.Abs(t.forward.y) < 0.9f ? t.forward : t.forward.y > 0f ? -t.up : t.up);
             player.Teleport(ResetSpot(player, facing), facing);
@@ -381,13 +350,10 @@ namespace CarParty.Modes
 
         static readonly Collider[] ResetHits = new Collider[16];
 
-        // A little above where the car is; where that is inside the scenery (wedged under something), the first clear
-        // spot a few metres to a side, behind or ahead.
         Vector3 ResetSpot(NetworkPlayer player, Quaternion facing)
         {
             Vector3 here = player.transform.position;
             here.y = Mathf.Max(here.y, center.y) + 0.8f;
-            // Room for the whole body, roof included.
             Vector3 extents = player.Car ? player.Car.BodyBox().halfExtents : new Vector3(1f, 0.7f, 2.2f);
             Vector3 lift = Vector3.up * (extents.y + 0.2f);
             Vector3 right = facing * Vector3.right, forward = facing * Vector3.forward;
@@ -403,14 +369,11 @@ namespace CarParty.Modes
             return here + Vector3.up * 2f;
         }
 
-        // A bomb carrier hunts the easiest car to catch - near, with little room to run, not racing away, holding no
-        // bomb of its own - and dashes straight in once close; everyone else runs from the nearest carrier where there
-        // is room, sidestepping when it closes in.
+        // a carrier hunts the easiest car to catch and dashes in once close; everyone else runs from the nearest carrier
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!alive.Contains(bot) || bombs.Count == 0) return BotGoal.None;
-            // Thought over a few times a second, not every frame (the room is felt with sphere casts); a pass of the
-            // bomb is a new situation at once.
+            // thought over a few times a second (sphere casts are costly); a pass is a new situation at once
             var own = Carrying(bot);
             bool isCarrier = own != null;
             if (botPlans.TryGetValue(bot, out var plan) && Time.time < plan.until && plan.carrier == isCarrier) return plan.goal;
@@ -426,10 +389,9 @@ namespace CarParty.Modes
             Vector3 position = bot.transform.position;
             NetworkPlayer best = null;
             float bestCost = float.MaxValue;
-            bool desperate = bomb.fuse < Mathf.Lerp(6f, 14f, Aggression(bot)); // little time left (sooner for the bold): whoever is nearest
+            bool desperate = bomb.fuse < Mathf.Lerp(6f, 14f, Aggression(bot));
             foreach (var p in alive)
             {
-                // Another carrier is no catch: a hit between the two passes nothing.
                 if (!p || p == bot || !p.IsInWorld || Carrying(p) != null) continue;
                 Vector3 to = p.transform.position - position;
                 to.y = 0f;
@@ -438,13 +400,12 @@ namespace CarParty.Modes
                 if (!desperate)
                 {
                     Vector3 away = distance > 0.1f ? to / distance : Vector3.forward;
-                    // Cornered (a wall close behind it, the way it would run) is cheap; one racing off is dear.
+                    // cornered is cheap, one racing off is dear
                     cost += 0.35f * Room(p.transform.position, away, 25f);
                     Vector3 velocity = p.Car ? p.Car.Velocity : Vector3.zero;
                     velocity.y = 0f;
                     cost += 0.4f * Mathf.Max(0f, Vector3.Dot(velocity, away));
                 }
-                // The one who just handed it over cannot take it back yet: anyone else first.
                 if (!CanPassTo(bomb, p)) cost += 60f;
                 if (cost < bestCost)
                 {
@@ -454,10 +415,9 @@ namespace CarParty.Modes
             }
             if (!best) return BotGoal.None;
             float gap = Vector3.Distance(best.transform.position, position);
-            // Close: just ahead of it (enough to close on a car running off, not to overshoot one jinking aside);
-            // further: where it is going.
+            // close: just ahead, enough to close on a runner without overshooting a jink; further: where it is going
             Vector3 aim = Intercept(bot, best, gap < 10f ? 0.35f : 1.4f);
-            // Only it left, and not yet to be hit again: shadow it, ready to strike the moment it can be.
+            // only it left and not yet hittable again: shadow it
             if (!CanPassTo(bomb, best))
             {
                 Vector3 back = position - best.transform.position;
@@ -467,7 +427,6 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(aim, 30f, boost: gap < 18f || desperate);
         }
 
-        // How far a car could drive from a point along a heading before a wall (other cars and props don't count).
         static readonly RaycastHit[] RoomHits = new RaycastHit[16];
 
         static float Room(Vector3 from, Vector3 direction, float reach)
@@ -483,7 +442,6 @@ namespace CarParty.Modes
             return best;
         }
 
-        // The bomb nearest the bot (by its carrier), or null with none lit.
         Bomb NearestBomb(Vector3 position)
         {
             Bomb nearest = null;
@@ -503,9 +461,7 @@ namespace CarParty.Modes
 
         BotGoal RunFromTheBomb(NetworkPlayer bot)
         {
-            // The best of twelve headings: away from the nearest carrier, with room to keep going (no running into a
-            // corner), off the line it is driving down when it is close (a sidestep, not a straight run it will
-            // catch), and not far from the middle.
+            // best of twelve headings: away from the nearest carrier, with room, off its line when close, near the middle
             Vector3 center = this.center;
             Vector3 position = bot.transform.position;
             var bomb = NearestBomb(position);
@@ -536,7 +492,6 @@ namespace CarParty.Modes
                     best = spot;
                 }
             }
-            // The fuse nearly out and the carrier close: everything into getting away.
             bool panic = danger < 14f && bomb.fuse < 10f;
             return BotGoal.DriveTo(best, danger < 25f ? 26f : 22f, boost: danger < 12f || panic);
         }
@@ -546,8 +501,7 @@ namespace CarParty.Modes
             playing = false;
             StopHazards();
             NetworkPlayer.CarsCollided -= OnCarsCollided;
-            // The time is up with a bomb still lit (its fuse is cut to the round, so this is the same moment): it goes
-            // off, and only the others have made it. Two lit: the shorter fuse first, and never the last car standing.
+            // time is up with a bomb still lit: it goes off and only the others made it; two lit: shorter fuse first, never the last car
             if (TimeRemaining <= 0f)
                 foreach (var bomb in bombs.OrderBy(b => b.fuse).ToList())
                     if (bomb.carrier && alive.Count > 1) Eliminate(bomb.carrier, explode: true);
@@ -559,40 +513,32 @@ namespace CarParty.Modes
                 bomb.carrier.SetModeValue(0);
             }
             bombs.Clear();
-            return new List<NetworkPlayer>(alive); // the last survivor (or everyone left when time runs out)
+            return new List<NetworkPlayer>(alive);
         }
 
         /// <summary>The bomb carrier's badge: an id on the wire (<see cref="GameMode.BadgeLabel"/> shows it).</summary>
         public const string BadgeId = "BOMBA";
         const string Badge = BadgeId;
-        // The fuse left (tenths of a second) under which the carrier gets the big warning.
         const int LastCallTenths = 50;
 
-        // ================= The HUD as data (every machine, replicated state only; task M-04) =================
-        // Standing is being in the world; a carrier is a car with the bomb's badge, its fuse (tenths of a second) its
-        // ModeValue. A pass is the badge leaving one car and reaching another in the same look; a bang is a carrier
-        // falling out of the world. No seconds anywhere: the fuse is a bar that burns down.
+        // HUD as data from replicated state: a carrier has the bomb's badge with its fuse (tenths) as ModeValue; a pass is the badge moving between cars
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudFell = new();
         readonly List<NetworkPlayer> hudCarriers = new();
         readonly List<NetworkPlayer> hudCarriersNow = new();
         readonly List<NetworkPlayer> hudLost = new();
-        // The local car on this machine: when it last got a bomb, when it last threw one, when its horn last went down.
+        // local car: when it last got a bomb, threw one, and pressed the horn
         float hudGotAt = -100f, hudThrewAt = -100f, hudHornAt = -100f;
         bool hudHornHeld;
 
         public override HudArchetype HudLayout => HudArchetype.Elimination;
 
-        /// <summary>Holding a lit bomb now (any machine): the badge, in the world.</summary>
         static bool HoldsBomb(NetworkPlayer p) => p && p.IsInWorld && p.Badge == Badge;
 
         static float FuseSeconds(NetworkPlayer p) => p ? p.ModeValue / 10f : 0f;
 
-        /// <summary>
-        /// Any machine: whether <paramref name="local"/> holds a bomb now, and its fuse in seconds (the red vignette's
-        /// beat; nothing on the screen shows the number).
-        /// </summary>
+        /// <summary>Whether <paramref name="local"/> holds a bomb now, and its fuse in seconds.</summary>
         public bool HudCarrying(NetworkPlayer local, out float seconds)
         {
             var gm = GameManager.Instance;
@@ -618,12 +564,10 @@ namespace CarParty.Modes
             foreach (var p in NetworkPlayer.All)
                 if (HoldsBomb(p)) hudCarriersNow.Add(p);
 
-            // The local horn going down (a throw is the horn's press while holding the bomb).
             bool horn = local && local.InputState.Horn;
             if (horn && !hudHornHeld) hudHornAt = Time.time;
             hudHornHeld = horn;
 
-            // Passes: who lost the badge still standing, who got it.
             hudLost.Clear();
             foreach (var p in hudCarriers)
                 if (p && p.IsInWorld && !hudCarriersNow.Contains(p)) hudLost.Add(p);
@@ -635,12 +579,11 @@ namespace CarParty.Modes
                 if (p == local)
                 {
                     hudGotAt = Time.time;
-                    // Always, even in the first look of the round: the first bomb may land on this car at once.
+                    // even in the first look of the round: the first bomb may land here at once
                     HudEvents.Raise(HudEvent.Center(new HudText("hud.bomb.yours"), new HudText("hud.bomb.yours.sub")));
                 }
                 if (!quiet && from) HudEvents.Raise(HudEvent.Feed(HudIcon.Bomb, from, p));
             }
-            // The local car let it go with its horn just pressed: thrown (the throw's cooldown starts).
             if (local && hudLost.Contains(local) && Time.time - hudHornAt < 0.4f) hudThrewAt = Time.time;
 
             if (!quiet)
@@ -654,7 +597,6 @@ namespace CarParty.Modes
             hudCarriers.AddRange(hudCarriersNow);
         }
 
-        // The tower: standing first, the fallen under them by when they fell; a bomb on each carrier's row.
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);
@@ -664,8 +606,6 @@ namespace CarParty.Modes
             return entry;
         }
 
-        // The header: how many still stand, how many bombs burn (two in a big round), the last-bomb warning, and the
-        // fuse that matters to this machine - its own when it holds one, else the nearest carrier's.
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
@@ -705,8 +645,7 @@ namespace CarParty.Modes
             if (carrying) into.Hint = new HudText("hud.bomb.hint");
         }
 
-        // The throw ({Horn}), for the carrier only: its ring the second after the bomb came (no passing on at once)
-        // or the throw's own few seconds; lit with a car to catch it in the cone ahead.
+        // the carrier's throw hint, lit when a car is in the cone ahead
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             if (!HoldsBomb(local)) return;
@@ -717,7 +656,6 @@ namespace CarParty.Modes
             into.Add(slot);
         }
 
-        // A car the throw would reach from this machine's view (any standing car without a bomb in the cone ahead).
         static bool HudThrowTarget(NetworkPlayer from)
         {
             Vector3 forward = from.transform.forward;
@@ -737,14 +675,11 @@ namespace CarParty.Modes
             return false;
         }
 
-        // The fuse's last seconds, for the one holding the bomb only.
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             if (!HudCarrying(local, out _) || local.ModeValue > LastCallTenths) return default;
             return (new HudText("hud.bomb.lastcall"), new HudText("hud.bomb.lastcall.sub"));
         }
-
-        // ================= The bomb over the carrier (every machine) =================
 
         const float BombHeight = 2.7f, BombSize = 1.1f, FuseLength = 0.95f;
         static readonly Color BombBlack = new(0.07f, 0.07f, 0.08f);
@@ -765,9 +700,7 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, BombIcon> icons = new();
         MaterialPropertyBlock block;
 
-        // A bomb over whoever has the badge (one a carrier: two bombs lit, two icons), its fuse burning down as the fuse
-        // runs out (the host replicates it in tenths of a second as the carrier's ModeValue); in the last seconds it
-        // flashes red, quicker and quicker.
+        // a bomb over whoever has the badge, its fuse burning down (replicated in tenths as ModeValue), flashing red at the end
         void Update()
         {
             AnimateStatue();
@@ -795,15 +728,11 @@ namespace CarParty.Modes
             Warn(round && gm.State == GameState.Playing);
         }
 
-        // ================= The last seconds (every machine) =================
+        const float WarnSeconds = 8f;  // the ticking starts
 
-        const float WarnSeconds = 8f;    // the ticking starts (nothing on the screen: everyone reads the fuse)
-
-        // When each carrier's bomb ticks next (only those in their last seconds are in it).
         readonly Dictionary<NetworkPlayer, float> nextTicks = new();
 
-        // Every bomb's timer ticks from its carrier for the last eight seconds, faster and higher the closer the end:
-        // about once a second at first, a frantic rattle at the very end. The carrier hears it in its ears too.
+        // each bomb ticks from its carrier for the last eight seconds, faster and higher toward the end; the carrier hears it too
         void Warn(bool playing)
         {
             foreach (var gone in nextTicks.Keys.Where(p => !p || !playing || !icons.ContainsKey(p) || p.ModeValue <= 0 || p.ModeValue / 10f > WarnSeconds).ToList())
@@ -828,12 +757,10 @@ namespace CarParty.Modes
             if (!icon.root) return;
             float t = Time.time;
             float left = Mathf.Clamp01(secondsLeft / Mathf.Max(1f, fuseSeconds.y));
-            // Riding on the car: it rocks a little on its seat (two slow, unrelated swings, so it never looks like a loop)
-            // and turns slowly, not a showroom spin.
+            // rocks on its seat (two slow unrelated swings so it never looks like a loop) and turns slowly
             icon.root.transform.localPosition = Vector3.up * (BombHeight + Mathf.Sin(t * 2.3f) * 0.05f + Mathf.Sin(t * 3.7f + 1f) * 0.02f);
             icon.root.transform.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.9f) * 4f, t * 18f, Mathf.Sin(t * 1.3f + 0.6f) * 5f);
 
-            // The fuse: as long as the time left, the spark at its tip.
             float length = Mathf.Max(0.04f, FuseLength * left);
             icon.fuse.localPosition = Vector3.up * (length * 0.5f);
             icon.fuse.localScale = new Vector3(0.08f, length * 0.5f, 0.08f);
@@ -842,14 +769,12 @@ namespace CarParty.Modes
             icon.spark.localScale = Vector3.one * Mathf.Lerp(0.18f, 0.36f, flicker);
             if (icon.glow) icon.glow.intensity = Mathf.Lerp(1.5f, 4f, flicker);
 
-            // The last seconds: the bomb flashes red, faster as it nears the end.
             block ??= new MaterialPropertyBlock();
-            // A model's palette is tinted (white leaves it as it is); the plain sphere is coloured outright.
+            // a model's palette is tinted (white leaves it as is); the plain sphere is coloured outright
             Color color = icon.modelled ? Color.white : BombBlack;
             if (secondsLeft < 6f)
             {
-                // A warning lamp's beat, not an on/off square: each blink lit at once and dying away, quicker as it nears
-                // the end (the rate and the read as before).
+                // warning lamp beat: each blink lit at once and dying away, quicker toward the end
                 float rate = Mathf.Lerp(9f, 2f, secondsLeft / 6f);
                 float k = Mathf.Repeat(t * rate, 1f) / 0.6f;
                 float blink = k < 1f ? (1f - k) * (1f - k) : 0f;
@@ -874,7 +799,6 @@ namespace CarParty.Modes
             body.transform.localScale = Vector3.one * BombSize;
             icon.body = body.GetComponent<Renderer>();
             icon.body.sharedMaterial = ArenaKit.Lit(BombBlack);
-            // The modelled bomb, where there is one: its own colours, the red flash laid over them.
             if (ArenaKit.Dress(body, "BombCarried"))
             {
                 icon.body = ArenaKit.Look(body);
@@ -885,7 +809,7 @@ namespace CarParty.Modes
             var cap = ArenaKit.Cylinder(root, "BombCap", root.position + Vector3.up * (top + 0.05f), 0.36f, 0.2f, new Color(0.35f, 0.35f, 0.38f));
             cap.transform.localPosition = Vector3.up * (top + 0.05f);
 
-            // The fuse leans out of the cap; it is drawn from its base, so it shortens toward the bomb.
+            // drawn from its base, so the fuse shortens toward the bomb
             var pivot = new GameObject("FuseBase").transform;
             pivot.SetParent(root, false);
             pivot.localPosition = Vector3.up * (top + 0.12f);
@@ -896,7 +820,7 @@ namespace CarParty.Modes
             spark.name = "FuseSpark";
             Destroy(spark.GetComponent<Collider>());
             spark.transform.SetParent(pivot, false);
-            if (!sparkMaterial) sparkMaterial = ArenaKit.Glow(SparkColor, 3f); // one for every icon (never animated)
+            if (!sparkMaterial) sparkMaterial = ArenaKit.Glow(SparkColor, 3f);  // one for every icon
             spark.GetComponent<Renderer>().sharedMaterial = sparkMaterial;
             icon.spark = spark.transform;
             icon.glow = spark.AddComponent<Light>();
@@ -904,7 +828,6 @@ namespace CarParty.Modes
             icon.glow.color = SparkColor;
             icon.glow.range = 3.5f;
             icon.glow.shadows = LightShadows.None;
-            // The burning tip as sparks spitting out and a wisp of smoke (the effects library), the glowing ball hidden.
             if (CarParty.Fx.FxEmitters.Fuse(spark.transform, 1f)) spark.GetComponent<Renderer>().enabled = false;
 
             foreach (var r in icon.root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

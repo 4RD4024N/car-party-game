@@ -5,19 +5,14 @@ using UnityEngine.Rendering;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// The marks as one mesh of ribbons laid on the track, and the loose things' meshes.
-    /// <para>
-    /// A ribbon follows the road sample by sample at its own sideways offset, a hair above the surface (bank and kerb lip
-    /// included). Its UVs pick its kind's band of a four-band atlas: u runs along the road in metres over the band's tile
-    /// length (the texture repeats along u), v stays inside the band. Vertex alpha fades each ribbon in and out over its
-    /// ends, so marks start and stop softly; the material must multiply by vertex colour (URP's Particles shaders do).
-    /// </para>
+    /// Track marks as one mesh of ribbons just above the surface, plus loose-prop meshes. UVs pick a band of a four-band
+    /// atlas (u along the road, repeating); vertex alpha fades the ends, so the material must multiply by vertex colour.
     /// </summary>
     public static class DebrisMeshBuilder
     {
         public const int AtlasBands = 4;
 
-        static readonly float[] TileLength = { 6f, 3f, 3f, 6f }; // metres of road per texture repeat, per kind
+        static readonly float[] TileLength = { 6f, 3f, 3f, 6f }; // metres of road per texture repeat
 
         public static Mesh Marks(TrackLine line, IReadOnlyList<DecalStrip> strips, CrossSection[] sections, RoadMeshBuilder.BandHeights heights,
             float lift, string name)
@@ -53,7 +48,6 @@ namespace CarParty.TrackGen
                 {
                     var s = line.samples[path[k]];
                     float c = strip.centre[k];
-                    // Fade in and out over a quarter of the length at each end (at most 6 m).
                     float fade = Mathf.Min(6f, length * 0.25f);
                     float edgeFade = Mathf.Min(Mathf.SmoothStep(0f, 1f, lengths[k] / fade), Mathf.SmoothStep(0f, 1f, (length - lengths[k]) / fade));
                     var color = new Color(1f, 1f, 1f, strip.alpha * edgeFade);
@@ -70,7 +64,6 @@ namespace CarParty.TrackGen
                 for (int k = 0; k < count - 1; k++)
                 {
                     int a = start + 2 * k, b = a + 1, d = a + 2, e = a + 3;
-                    // Wound as the road's own triangles (left to right across, start to end along): facing up.
                     triangles.Add(a); triangles.Add(d); triangles.Add(b);
                     triangles.Add(b); triangles.Add(d); triangles.Add(e);
                 }
@@ -87,10 +80,7 @@ namespace CarParty.TrackGen
             return mesh;
         }
 
-        /// <summary>
-        /// How far the band surface stands above the road plane at a sideways offset: the kerb's crown, the verge level with
-        /// the road, gravel lower (matching <see cref="RoadMeshBuilder"/>'s columns).
-        /// </summary>
+        /// <summary>Height of the band surface above the road plane at an offset; matches <see cref="RoadMeshBuilder"/>'s columns.</summary>
         static float SurfaceLift(TrackSample s, CrossSection section, float lateral, RoadMeshBuilder.BandHeights heights)
         {
             bool right = lateral >= 0f;
@@ -100,13 +90,11 @@ namespace CarParty.TrackGen
             if (a <= side.kerb)
                 return side.kerb > 0f ? RoadMeshBuilder.KerbCrown(a / side.kerb, RoadMeshBuilder.CrownFor(side.kerb, heights.kerb)) : 0f;
             a -= side.kerb + side.grass;
-            if (a <= 0f) return 0f; // the verge
+            if (a <= 0f) return 0f;
             return side.outerType == BandType.Gravel && side.outer > 0f ? -heights.gravel * Mathf.Clamp01(a / side.outer) : 0f;
         }
 
-        // ================= Loose things =================
-
-        /// <summary>A traffic cone: an orange body (submesh 0) with a white band (submesh 1) on a square foot.</summary>
+        /// <summary>Orange body (submesh 0) with a white band (submesh 1) on a square foot.</summary>
         public static Mesh Cone(string name)
         {
             var m = new MeshData();
@@ -114,7 +102,6 @@ namespace CarParty.TrackGen
             const float height = 0.7f, baseRadius = 0.2f, topRadius = 0.04f;
             m.Submesh(0);
             m.Box(Vector3.zero, Vector3.right, Vector3.forward, new Vector3(0.5f, 0.04f, 0.5f), bottom: true);
-            // Body in three rings: orange, white band, orange.
             float[] ring = { 0.04f, 0.32f, 0.46f, height };
             for (int band = 0; band < 3; band++)
             {
@@ -140,13 +127,12 @@ namespace CarParty.TrackGen
             return m.ToMesh(name);
         }
 
-        /// <summary>A tyre lying flat: an octagonal ring, rubber all over (one submesh).</summary>
+        /// <summary>A tyre lying flat, one submesh.</summary>
         public static Mesh LooseTyre(string name)
         {
             var m = new MeshData();
             const int sides = 12;
             const float outer = 0.32f, inner = 0.18f, height = 0.25f;
-            // Outer wall, inner wall, top and bottom rings.
             Ring(m, outer, outer, 0f, height, true);
             Ring(m, inner, inner, 0f, height, false);
             Ring(m, inner, outer, height, height, true, up: true);

@@ -2,21 +2,16 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Judges each touchdown after real air time: clean (on the wheels, all of them down within a moment of each
-    /// other, the body not tumbling) or bad (on its side, nose first, still rolling over). Fed only what every machine
-    /// sees of a car - its grounded wheels, its up, its velocity and spin - so proxies judge the same landings.
-    /// </summary>
+    /// <summary>Judges touchdowns after real air time as clean or bad. Uses only state every machine sees, so proxies judge alike.</summary>
     public struct LandingJudge
     {
-        /// <summary>Seconds in the air (no wheel down) before a touchdown is judged at all: a kerb's hop is not a landing.</summary>
+        // seconds airborne before a touchdown counts: a kerb hop is not a landing
         public const float MinAirTime = 0.4f;
-        /// <summary>Seconds from the first wheel down by which all of them (or all but one) must be down.</summary>
+        // seconds from first wheel down by which all (or all but one) must be down
         public const float Window = 0.25f;
-        /// <summary>The car's up against the world's up, at the first touch and when judged (0.7: within about 45 degrees,
-        /// so a landing ramp's slope still counts).</summary>
+        // car up vs world up at first touch and when judged; 0.7 is ~45 degrees so ramp slopes count
         public const float MinUp = 0.7f;
-        /// <summary>The most pitch and roll rate (rad/s) a clean landing has left: a nose slapping down is no clean one.</summary>
+        // max pitch/roll rate (rad/s) left after a clean landing
         public const float MaxTiltRate = 3f;
 
         public enum Verdict { None, Clean, Bad }
@@ -26,22 +21,16 @@ namespace CarParty.Cars
         int peak;
         Vector3 airVelocity;
 
-        /// <summary>The velocity in the last moment before touching down.</summary>
         public Vector3 AirVelocity => airVelocity;
-        /// <summary>Seconds in the air so far (counted until a touchdown is judged).</summary>
         public float AirTime => airTime;
 
-        /// <summary>
-        /// One step: <paramref name="grounded"/> of <paramref name="wheels"/> wheels down, the car's world up, its
-        /// velocity and its spin in car space (x pitch, z roll). On a verdict <paramref name="strength"/> says how big a
-        /// landing it was, 0 (a hop off a ramp) .. 1 (a long drop at speed).
-        /// </summary>
+        /// <summary>localSpin: x pitch, z roll. On a verdict strength runs 0 (ramp hop) to 1 (long drop at speed).</summary>
         public Verdict Step(float dt, int grounded, int wheels, Vector3 up, Vector3 velocity, Vector3 localSpin, out float strength)
         {
             strength = 0f;
             if (grounded <= 0)
             {
-                // In the air (again: a bounce off the first wheel only puts the judging off until it is down for good).
+                // a bounce off the first wheel only postpones judging
                 touching = false;
                 airTime += dt;
                 fall = Mathf.Max(fall, -velocity.y);

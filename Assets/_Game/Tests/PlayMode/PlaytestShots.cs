@@ -21,12 +21,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// A playtest by eye: every mode played once by eight bots (this machine's player one of them), through the game's
-    /// own camera with its UI over it, and a few stills of each round saved to Recordings/Playtest (the card, 3-2-1,
-    /// moments of play, the round's end), with whatever the log complained about on the way in errors.txt.
-    /// Explicit: not part of a test run. PLAYTEST_MODES (class names, comma separated) plays only those.
-    /// </summary>
+    /// <summary>Every mode played once by eight bots through the game camera; stills go to Recordings/Playtest, log complaints to errors.txt. Explicit; PLAYTEST_MODES filters</summary>
     [Explicit, Category("Playtest")]
     public class PlaytestShots
     {
@@ -143,7 +138,6 @@ namespace CarParty.Tests
             if (problems.Count < 400 && !problems.Contains(line)) problems.Add(line);
         }
 
-        // The world through the game's camera, the UI laid over it.
         IEnumerator Shot(string name)
         {
             yield return null;

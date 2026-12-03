@@ -7,33 +7,19 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// A physics prop shared online (crates, cones, parked cars, balls): the host simulates it and
-    /// NetworkTransform replicates the result, clients get a kinematic proxy. Offline it stays a plain Rigidbody.
-    /// (NGO's NetworkRigidbody makes the body kinematic in Awake, which would freeze props offline.)
-    /// <para>
-    /// On clients the locally simulated car drives through prop proxies instead of hitting them like walls, and tells
-    /// the host when it touches one (<see cref="Players.NetworkPlayer"/>'s prop pushes), showing the touch on the proxy
-    /// at once (<see cref="PropNetworkTransform"/>). On the host a light prop (the ball, crates, cones) meets the
-    /// host's copy of a client's car physically: that copy is led to about where the car really is now
-    /// (<see cref="CarNetworkTransform"/>), so the ball bounces off it without waiting a round trip for the report,
-    /// and the report of the same touch is dropped. A heavy prop (a parked car) leaves the copies alone and takes the
-    /// reported knock, from the client's own view of the hit: the copy hits like a wall, as heavy as nothing.
-    /// </para>
-    /// </summary>
+    /// <summary>A physics prop shared online: the host simulates it, clients get a kinematic proxy; offline it stays a plain Rigidbody (NGO's NetworkRigidbody makes the body kinematic in Awake). A client's car drives through proxies and reports touches to the host. A light prop also meets the host's copy of a client car physically (the copy is led to where the car is now) and drops the report of that touch; a heavy prop takes the reported knock.</summary>
     [RequireComponent(typeof(Rigidbody), typeof(NetworkTransform))]
     public class NetworkProp : NetworkBehaviour
     {
         public const int LocalCarLayer = 8;
         public const int PropLayer = 9;
-        /// <summary>kg: up to this a prop meets the host's copies of client cars physically (see the class notes).</summary>
+        /// <summary>kg: lighter props meet the host's copies of client cars physically.</summary>
         public const float HostContactMaxMass = 200f;
 
         const float MinGhostTime = 0.15f;
         const float MaxGhostTime = 2f;
 
         static readonly List<NetworkProp> all = new();
-        /// <summary>Spawned props on this machine.</summary>
         public static IReadOnlyList<NetworkProp> All => all;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -49,8 +35,7 @@ namespace CarParty.Networking
         Vector3 lastPosition;
         Vector3 proxyVelocity;
 
-        // Host: when each client's car last touched this prop here, and the cars passing through it for now (a touch
-        // the client reported first: the host's own contact with that copy would count it again).
+        // host: when each client's car last touched this prop, and cars passing through it (reported first; the host's own contact would count it again)
         readonly Dictionary<Players.NetworkPlayer, float> lastHostContact = new();
         readonly Dictionary<Players.NetworkPlayer, float> ghosts = new();
         static readonly List<Players.NetworkPlayer> released = new();
@@ -58,15 +43,12 @@ namespace CarParty.Networking
         public Rigidbody Body => body;
         public IReadOnlyList<Collider> Colliders => colliders;
 
-        // Host: when each car (by its owner) last had a hit on this prop played for everyone.
+        // host: when each car (by owner) last had a hit here played for everyone
         readonly Dictionary<ulong, float> lastImpact = new();
-        /// <summary>Seconds within which a second hit of the same car on this prop is the same hit.</summary>
+        /// <summary>Seconds within which a second hit of the same car is the same hit.</summary>
         public const float ImpactRepeat = 0.2f;
 
-        /// <summary>
-        /// Host: notes a hit of <paramref name="carOwner"/>'s car on this prop. False when that car had one here less
-        /// than <see cref="ImpactRepeat"/> s ago (the same touch, reported twice: play it once).
-        /// </summary>
+        /// <summary>Host: false when that car had a hit here less than <see cref="ImpactRepeat"/> s ago (same touch reported twice).</summary>
         public bool NoteImpact(ulong carOwner)
         {
             float now = Time.time;
@@ -76,10 +58,10 @@ namespace CarParty.Networking
             return true;
         }
 
-        /// <summary>True when the host's copies of client cars touch this prop physically (a light prop).</summary>
+        /// <summary>Light prop: the host's copies of client cars touch it physically.</summary>
         public bool HostContacts => body && body.mass <= HostContactMaxMass && !GetComponent<CarController>();
 
-        /// <summary>World velocity: the body's on the host, estimated from the replicated movement on a proxy.</summary>
+        /// <summary>The body's on the host, estimated from the replicated movement on a proxy.</summary>
         public Vector3 Velocity => IsServer || !IsSpawned ? body.linearVelocity : proxyVelocity;
 
         void Awake()
@@ -87,16 +69,14 @@ namespace CarParty.Networking
             body = GetComponent<Rigidbody>();
             colliders = GetComponentsInChildren<Collider>(true);
             lead = GetComponent<PropNetworkTransform>();
-            Fx.SurfaceLibrary.AttachToObject(gameObject); // pushed about: its surfaces go with it
-            // A light prop (a 4 kg cone) checked only once a step: a car at 40 m/s moves most of a metre in a step and
-            // sinks right into it before the solver sees them; the cone is then dug out of the hull a little at a time,
-            // the two shudder and the cone pops out somewhere else. Swept, it meets the bumper's face and flies off it.
+            Fx.SurfaceLibrary.AttachToObject(gameObject);
+            // a light prop (a 4 kg cone) checked once a step gets a 40 m/s car sunk into it, then pops out shuddering; swept, it meets the bumper's face
             if (HostContacts && !body.isKinematic) body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
         public override void OnNetworkSpawn()
         {
-            // Scenes built before props had their own sounds get them here.
+            // scenes built before props had sounds
             if (!GetComponent<Impact.PropImpact>() && !GetComponent<CarController>()) gameObject.AddComponent<Impact.PropImpact>();
             if (!IsServer)
                 foreach (var c in colliders) c.gameObject.layer = PropLayer;
@@ -109,7 +89,7 @@ namespace CarParty.Networking
             }
             else
             {
-                // A kinematic proxy can be swept only speculatively (Unity complains of anything else).
+                // a kinematic proxy can be swept only speculatively (Unity complains otherwise)
                 if (!IsServer && body.collisionDetectionMode != CollisionDetectionMode.Discrete)
                     body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 body.isKinematic = !IsServer;
@@ -133,14 +113,11 @@ namespace CarParty.Networking
             Vector3 position = body.position;
             Vector3 step = (position - lastPosition) / Time.fixedDeltaTime;
             lastPosition = position;
-            // A jump is a reset (the ball back on the spot), not a speed.
+            // a jump is a reset (the ball back on the spot), not a speed
             proxyVelocity = step.sqrMagnitude > 80f * 80f ? Vector3.zero : Vector3.Lerp(proxyVelocity, step, 0.5f);
         }
 
-        /// <summary>
-        /// Host: a heavy prop never touches the copy of a client's car (its owner reports its hits instead); a light
-        /// one does (see the class notes).
-        /// </summary>
+        /// <summary>Host: a heavy prop never touches the copy of a client's car (its owner reports hits instead); a light one does.</summary>
         public void IgnoreRemoteCar(Players.NetworkPlayer player)
         {
             if (!IsServer || !player || !player.IsSpawned || player.IsOwner || HostContacts) return;
@@ -164,12 +141,7 @@ namespace CarParty.Networking
             if (player && !player.IsOwner) lastHostContact[player] = Time.time;
         }
 
-        /// <summary>
-        /// Host: <paramref name="by"/>'s car hit this prop (from its client's view): the knock a car of that mass
-        /// gives. A light prop the host already saw that car touch took the knock physically, and the report is
-        /// dropped; one it did not is knocked, and passes through that car's copy until they are apart (or the copy
-        /// would knock it a second time).
-        /// </summary>
+        /// <summary>Host: by's car hit this prop (client's view). A light prop the host already saw touch took the knock physically, so the report is dropped; otherwise it is knocked and passes through that car's copy until they are apart.</summary>
         public void ApplyPush(Players.NetworkPlayer by, Vector3 normal, Vector3 point, Vector3 carVelocity, float carMass, float closingSpeed)
         {
             if (!IsServer || body.isKinematic) return;
@@ -187,17 +159,14 @@ namespace CarParty.Networking
             body.WakeUp();
         }
 
-        /// <summary>
-        /// Client: this machine's car touched the prop and told the host (<see cref="ApplyPush"/>). The proxy takes the
-        /// same knock at once, until the host's answer shows (<paramref name="lag"/>: the trip there).
-        /// </summary>
+        /// <summary>Client: this car touched the prop and told the host; the proxy takes the same knock at once until the host's answer shows (lag: the trip there).</summary>
         public void PredictPush(Vector3 normal, Vector3 carVelocity, float carMass, float closingSpeed, float lag)
         {
             if (IsServer || !lead) return;
             lead.Predict(PushChange(normal, carVelocity, carMass, closingSpeed, Velocity), HostContacts ? 0f : lag);
         }
 
-        // How long after the host's own contact a client's report of it may arrive: its trip here, with a margin.
+        // how long after the host's own contact a client's report of it may arrive: its trip here plus a margin
         float ReportWindow(Players.NetworkPlayer by)
         {
             float rtt = 0.1f;
@@ -208,7 +177,6 @@ namespace CarParty.Networking
             return Mathf.Clamp(rtt + 0.2f, 0.25f, 0.8f);
         }
 
-        /// <summary>The velocity change a car of <paramref name="carMass"/> gives this prop across a touch.</summary>
         Vector3 PushChange(Vector3 normal, Vector3 carVelocity, float carMass, float closingSpeed, Vector3 propVelocity)
         {
             normal = normal.normalized;
@@ -218,19 +186,18 @@ namespace CarParty.Networking
             foreach (var c in colliders)
                 if (c && c.sharedMaterial) bounce = Mathf.Max(bounce, c.sharedMaterial.bounciness);
 
-            // A car is much heavier than a ball: the ball leaves at up to (1 + bounce) times the closing speed.
+            // the ball leaves at up to (1 + bounce) times the closing speed
             float share = carMass / (carMass + body.mass);
             Vector3 change = normal * ((1f + bounce) * closingSpeed * share);
-            // A little of the car's sideways motion carries over (a glancing touch steers the ball).
+            // a glancing touch steers the ball
             Vector3 along = carVelocity - Vector3.Dot(carVelocity, normal) * normal - (propVelocity - Vector3.Dot(propVelocity, normal) * normal);
             change += along * (0.15f * share);
-            // Struck low by a bumper: a little lift, as the real contact would give.
+            // struck low by a bumper: a little lift
             change += Vector3.up * (0.12f * closingSpeed * share);
             return change;
         }
 
-        // A car passing through after a reported touch collides with the prop again once the two are apart (never
-        // while they overlap: the solver would fling the prop out of the car), or after MaxGhostTime.
+        // a car passing through after a reported touch collides again once apart (never while overlapping: the solver would fling the prop), or after MaxGhostTime
         void ReleaseGhosts()
         {
             float now = Time.time;

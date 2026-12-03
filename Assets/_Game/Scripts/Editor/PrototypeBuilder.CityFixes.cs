@@ -6,16 +6,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Repairs for the city model, found by measuring rather than by hand:
-    /// Kerbs: every low vertical face of the road meshes (a kerb, a traffic island's edge, a step) with road at its
-    /// foot gets an invisible ramp collider in front of it, so a car at speed rolls up onto it instead of striking its
-    /// edge and being thrown into the air.
-    /// Gaps: "light from above onto a plane below" - a ray straight down every half metre over the whole city; where a
-    /// ray passes through everything and reaches the plane under the city there is a hole (like the slots beside the
-    /// tunnel's mouth). Holes next to drivable ground (not water: the stream and the sea put cars back by themselves)
-    /// are walled with invisible colliders. A light-and-plane rig can also be put in the scene to see the same thing.
-    /// </summary>
+    /// <summary>kerb ramp colliders and gap walls for the city model, found by measuring</summary>
     public static partial class PrototypeBuilder
     {
         const string KerbRootName = "CityKerbRamps";
@@ -38,7 +29,6 @@ namespace CarParty.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        /// <summary>Adds the kerb ramps and the gap walls to a built city (replacing earlier ones).</summary>
         static void FixCityGround(GameObject city)
         {
             foreach (var name in new[] { KerbRootName, GapRootName })
@@ -47,7 +37,7 @@ namespace CarParty.EditorTools
                 if (old) Object.DestroyImmediate(old.gameObject);
             }
             Physics.SyncTransforms();
-            // Loose props (lamp posts, benches...) are not ground: out of the way while measuring.
+            // loose props are not ground: moved away while measuring
             var loose = city.GetComponentsInChildren<Collider>().Where(c => c.attachedRigidbody && !c.attachedRigidbody.isKinematic && c.enabled).ToList();
             foreach (var c in loose) c.enabled = false;
             Physics.SyncTransforms();
@@ -63,7 +53,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= Kerbs =================
 
         static int AddKerbRamps(GameObject city)
         {
@@ -72,8 +61,7 @@ namespace CarParty.EditorTools
             int count = 0, faces = 0, tooTall = 0, noRoad = 0;
             var perObject = new Dictionary<string, int>();
             var done = new HashSet<Vector3Int>();
-            // Only the road surfaces' own faces (kerbs, islands, medians). Not SOLID_ things: a ramp up to a canal's
-            // rail or a parked car's sill would throw cars over it.
+            // road faces only: a ramp up to a canal rail or a parked car's sill would throw cars
             foreach (var filter in city.GetComponentsInChildren<MeshFilter>())
             {
                 string name = filter.gameObject.name;
@@ -101,7 +89,7 @@ namespace CarParty.EditorTools
                         tooTall++;
                         continue;
                     }
-                    // One ramp per stretch of kerb (both triangles of a face, and faces meshed twice, share it).
+                    // one ramp per stretch of kerb (both triangles and double-meshed faces share it)
                     Vector3 mid = (b0 + b1) * 0.5f;
                     if (!done.Add(new Vector3Int(Mathf.RoundToInt(mid.x * 4f), Mathf.RoundToInt(roadY * 4f), Mathf.RoundToInt(mid.z * 4f)))) continue;
                     b0.y = b1.y = roadY;
@@ -110,7 +98,7 @@ namespace CarParty.EditorTools
                     perObject[name] = perObject.GetValueOrDefault(name) + 1;
                 }
             }
-            // Made inactive while measuring (so the road probes never land on a ramp just made); on now.
+            // inactive while measuring, so road probes never hit a fresh ramp
             foreach (var box in root.GetComponentsInChildren<BoxCollider>(true)) box.enabled = true;
             Debug.Log($"[CarParty] Kerb faces found: {faces}; with road at the foot and a low enough step: {count} ramps " +
                       $"({noRoad} with no road at the foot, {tooTall} too tall to be a kerb). By object: " +
@@ -118,10 +106,6 @@ namespace CarParty.EditorTools
             return count;
         }
 
-        /// <summary>
-        /// A near-vertical triangle with a level foot (two corners at the bottom), no more than a metre and a half tall
-        /// (kerbs are often modelled reaching down under the road): its foot, its top's height, which way it faces (flat).
-        /// </summary>
         static bool KerbFace(Vector3 a, Vector3 b, Vector3 c, out Vector3 b0, out Vector3 b1, out float topY, out Vector3 outward)
         {
             b0 = b1 = outward = Vector3.zero;
@@ -129,9 +113,9 @@ namespace CarParty.EditorTools
             Vector3 normal = Vector3.Cross(b - a, c - a);
             if (normal.sqrMagnitude < 1e-8f) return false;
             normal.Normalize();
-            if (Mathf.Abs(normal.y) > 0.4f) return false; // a floor or a slope, not a face
+            if (Mathf.Abs(normal.y) > 0.4f) return false;
             var corners = new[] { a, b, c }.OrderBy(v => v.y).ToArray();
-            if (corners[1].y - corners[0].y > 0.03f) return false; // its foot isn't level
+            if (corners[1].y - corners[0].y > 0.03f) return false;
             topY = corners[2].y;
             float height = topY - corners[0].y;
             if (height < 0.06f || height > 1.5f) return false;
@@ -142,10 +126,6 @@ namespace CarParty.EditorTools
             return outward.sqrMagnitude > 0.5f;
         }
 
-        /// <summary>
-        /// Road in front of the face (on its own side first, then the other), lower than the face's top by a kerb's
-        /// height: which side, and the road's height there.
-        /// </summary>
         static bool RoadAtFoot(Vector3 b0, Vector3 b1, float topY, Vector3 outward, out Vector3 side, out float roadY)
         {
             Vector3 foot = (b0 + b1) * 0.5f;
@@ -154,7 +134,6 @@ namespace CarParty.EditorTools
                 Vector3 probe = new Vector3(foot.x, topY + 0.3f, foot.z) + direction * 0.6f;
                 if (!Physics.Raycast(probe, Vector3.down, out var hit, 2f, ~(1 << Networking.NetworkProp.PropLayer), QueryTriggerInteraction.Ignore))
                     continue;
-                // Flat road, between the face's foot and a few centimetres under its top.
                 if (hit.normal.y < 0.85f || hit.point.y < foot.y - 0.05f || hit.point.y > topY - 0.06f) continue;
                 side = direction;
                 roadY = hit.point.y;
@@ -170,7 +149,6 @@ namespace CarParty.EditorTools
             float run = Mathf.Clamp(height * 4f, 0.4f, 1.2f);
             Vector3 along = (b1 - b0).normalized;
             Vector3 foot = (b0 + b1) * 0.5f;
-            // The slope: from the road, run metres out, up to the kerb's top edge.
             Vector3 slope = (-outward * run + Vector3.up * height).normalized;
             Vector3 up = Vector3.Cross(slope, along);
             if (up.y < 0f) up = -up;
@@ -185,7 +163,6 @@ namespace CarParty.EditorTools
             MakeStatic(go);
         }
 
-        // ================= Gaps =================
 
         static int FillGaps(GameObject city)
         {
@@ -200,7 +177,7 @@ namespace CarParty.EditorTools
             var hit = new bool[nx, nz];
             var drivable = new bool[nx, nz];
             var height = new float[nx, nz];
-            float top = bounds.max.y + 5f, depth = bounds.size.y + 40f; // down to the "plane" under the city
+            float top = bounds.max.y + 5f, depth = bounds.size.y + 40f;
             int mask = ~(1 << Networking.NetworkProp.PropLayer);
             for (int x = 0; x < nx; x++)
             for (int z = 0; z < nz; z++)
@@ -212,7 +189,7 @@ namespace CarParty.EditorTools
                 drivable[x, z] = h.normal.y > 0.6f;
             }
 
-            // Holes beside drivable ground, not under water; each walled from below its lowest neighbour to above its highest.
+            // holes beside drivable ground, not water; walled from below the lowest neighbour to above the highest
             var root = new GameObject(GapRootName).transform;
             root.SetParent(city.transform, false);
             var holes = new List<Vector3>();
@@ -241,7 +218,6 @@ namespace CarParty.EditorTools
                 holes.Add(point);
             }
 
-            // Runs along X of equal height make one box each.
             int boxes = 0;
             for (int z = 0; z < nz; z++)
             {
@@ -269,7 +245,6 @@ namespace CarParty.EditorTools
             return boxes;
         }
 
-        /// <summary>Rough cluster centres of hole cells, for the log (cells within 3 m of a cluster join it).</summary>
         static IEnumerable<Vector3> ClusterCentres(List<Vector3> points)
         {
             var clusters = new List<(Vector3 sum, int count)>();
@@ -282,12 +257,8 @@ namespace CarParty.EditorTools
             return clusters.OrderByDescending(c => c.count).Select(c => c.sum / c.count);
         }
 
-        // ================= Light probe =================
 
-        /// <summary>
-        /// The same test by eye: a strong light straight down over the city and a white plane under it, both editor-only.
-        /// Wherever the plane is lit, light got through the city - a hole. Run again to take it away.
-        /// </summary>
+        /// <summary>editor-only light straight down over the city and a white plane under it: where the plane is lit, there is a hole</summary>
         [MenuItem("Car Party/Debug/City: Light Gap Probe (toggle)", priority = 80)]
         public static void ToggleCityGapProbe()
         {

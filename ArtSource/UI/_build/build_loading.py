@@ -1,22 +1,4 @@
-"""
-Car Party - yukleme ekrani gorselleri (Blender)
-
-Kullanim (Blender icinden):
-    import runpy; ns = runpy.run_path(r"<...>/ArtSource/UI/_build/build_loading.py", run_name="lib")
-    ns["build_all"](); ns["render_track"](); ns["render_car"]("sedan") ...
-Komut satirindan hepsini yapmak icin:
-    blender -b --python ArtSource/UI/_build/build_loading.py
-
-Uretilen:
-    Assets/_Game/UI/Resources/Loading/loading_track.png                (2048x2048)
-    Assets/_Game/UI/Resources/Loading/loading_car_<tip>_paint.png      (512x256)
-    Assets/_Game/UI/Resources/Loading/loading_car_<tip>_detail.png     (512x256)
-    ArtSource/Renders/loading_preview.png                    (1920x1080)
-    ArtSource/UI/Loading.blend
-
-Tum veri bloklari "LD_" on ekiyle olusturulur; cleanup() yalnizca bunlari siler.
-Eksenler: kamera tam tepeden, ortografik, goruntunun ustu +Y. Araba onu +X.
-"""
+"""Yukleme ekrani gorselleri: pist ust gorunumu ve araba boya/detay haritalari. blender -b --python ile calisir."""
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 
@@ -29,7 +11,6 @@ OUT_DIR = os.path.join(ROOT, "Assets", "_Game", "UI", "Resources", "Loading")
 PREV_PATH = os.path.join(ROOT, "ArtSource", "Renders", "loading_preview.png")
 BLEND_PATH = os.path.join(ROOT, "ArtSource", "UI", "Loading.blend")
 
-# ---------------------------------------------------------------- ayarlar
 TRACK_ORTHO = 24.6
 TRACK_PX = 2048
 CAR_ORTHO = 5.0
@@ -38,13 +19,13 @@ TRACK_SAMPLES = 96
 CAR_SAMPLES = 128
 
 SUN_ENERGY = 2.6
-SUN_TILT_DEG = 28.0          # tepeden sapma
-SUN_AZIMUTH_DEG = -135.0     # isik sol ustten gelir, golge sag alta duser
+SUN_TILT_DEG = 28.0
+SUN_AZIMUTH_DEG = -135.0  # isik sol ustten gelir
 SKY_COLOR = (176, 196, 228)
 SKY_STRENGTH = 0.55
 
-PAINT_BASE = (190, 190, 190)  # sRGB
-PAINT_EMIT = 0.18             # golgede boya cok kararmasin
+PAINT_BASE = (190, 190, 190)
+PAINT_EMIT = 0.18
 
 CAR_TYPES = ("sedan", "hatch", "pickup")
 
@@ -61,7 +42,6 @@ def srgb(r, g, b, a=1.0):
     return (c(r), c(g), c(b), a)
 
 
-# ---------------------------------------------------------------- dugum yardimcisi
 class NB:
     def __init__(s, tree):
         s.t, s.n, s.l = tree, tree.nodes, tree.links
@@ -128,7 +108,6 @@ class NB:
         return nd.outputs[0], nd.outputs[1], nd.outputs[2]
 
 
-# ---------------------------------------------------------------- malzemeler
 MATS = {}
 
 
@@ -174,13 +153,12 @@ def make_materials():
     MATS["rib"] = principled("rib", srgb(58, 58, 64), 0.9, spec=0.2)
 
 
-KEYS = {  # anahtar -> katman
+KEYS = {
     "paint": "paint", "glass": "detail", "tire": "detail", "headlight": "detail",
     "taillight": "detail", "plastic": "detail", "bedliner": "detail", "rib": "detail",
 }
 
 
-# ---------------------------------------------------------------- sahne yardimcilari
 def cleanup():
     for sc in list(bpy.data.scenes):
         if sc.name.startswith("LD_"):
@@ -224,7 +202,7 @@ def make_camera(name, ortho, z=40.0):
     cd.clip_end = 200.0
     ob = bpy.data.objects.new("LD_" + name, cd)
     ob.location = (0, 0, z)
-    ob.rotation_euler = (0, 0, 0)  # -Z'ye bakar, goruntunun ustu +Y
+    ob.rotation_euler = (0, 0, 0)
     return ob
 
 
@@ -274,7 +252,6 @@ def new_scene(name, world, ortho_cam=None):
     return sc
 
 
-# ---------------------------------------------------------------- PIST
 def track_material():
     mat = bpy.data.materials.new("LD_track")
     mat.use_nodes = True
@@ -308,7 +285,6 @@ def track_material():
     bd2 = n01(off(5, 41, 2), 14.0, 3)
     crumb = n01(off(9, 33, 17), 28.0, 3)
 
-    # ---- toprak
     soil = mix(mid, srgb(122, 86, 56), srgb(160, 116, 76))
     soil = mix(mul(big, 0.55), soil, srgb(182, 140, 98))
     dA, cA = b.voronoi(off(2, 5, 8), 9.0)
@@ -333,13 +309,12 @@ def track_material():
     H_soil = add(add(mul(mid, 0.6), mul(hi, 0.15)),
                  add(sub(mul(ridge, 0.9), mul(rut, 0.8)), add(mul(blobA, 0.9), mul(blobB, 0.3))))
 
-    # ---- cimen
     rb = add(8.3, add(mul(sub(bd, 0.5), 0.5), mul(sub(bd2, 0.5), 0.22)))
     gm = mr(r, sub(rb, 0.08), add(rb, 0.08), 1.0, 0.0, "SMOOTHSTEP")
     spill = mul(gt(hi, 0.62), mr(r, rb, add(rb, 0.5), 1.0, 0.0))
     gmask = mx(gm, mul(spill, 0.9))
 
-    calm = mr(r, 4.2, 5.0, 0.0, 1.0, "SMOOTHSTEP")      # merkez 4.5 m sade
+    calm = mr(r, 4.2, 5.0, 0.0, 1.0, "SMOOTHSTEP")
     inner = mr(r, 0.0, 8.3, 1.0, 0.0)
     gcol = mix(mul(inner, 0.5), srgb(92, 156, 50), srgb(138, 196, 74))
     gcol = mix(lerp(calm, 0.45, mul(mid, 0.9)), gcol, srgb(64, 124, 40))
@@ -364,11 +339,10 @@ def track_material():
     H_grass = add(mul(calm, mul(mid, 0.2)), mul(tuft, 0.3))
 
     col = mix(gmask, soil, gcol)
-    gfr = mul(mul(gt(hi, 0.7), mr(r, 11.75, 12.0, 0.0, 1.0)), 0.85)   # dis kenarda cim kirintilari
+    gfr = mul(mul(gt(hi, 0.7), mr(r, 11.75, 12.0, 0.0, 1.0)), 0.85)
     col = mix(gfr, col, srgb(80, 140, 44))
     H = lerp(gmask, H_soil, H_grass)
 
-    # ---- dis kenar: 11.7 -> 12.1 yumusak kirinti, sonrasi seffaf
     t = mr(r, 11.7, 12.1, 0.0, 1.0)
     alpha = mr(sub(add(0.12, mul(crumb, 0.8)), t), 0.0, 0.06, 0.0, 1.0)
 
@@ -403,7 +377,6 @@ def build_track(sun, world):
     return sc
 
 
-# ---------------------------------------------------------------- ARABALAR
 def interp(x, pts, ease=True):
     if x <= pts[0][0]:
         return pts[0][1]
@@ -525,8 +498,8 @@ class Car:
 
 def pillars(c, gx, gz, z0g, b_x, roof_hw, side_hw):
     zc = lambda x: (z0g + interp(x, gz, False)) / 2
-    xa0, xa1 = gx[-1][0], gx[-2][0]       # on baz -> on tavan kenari
-    xc0, xc1 = gx[0][0], gx[1][0]         # arka baz -> arka tavan kenari
+    xa0, xa1 = gx[-1][0], gx[-2][0]
+    xc0, xc1 = gx[0][0], gx[1][0]
     for sgn in (1, -1):
         c.strut("paint", (xa0, sgn * gx[-1][1], zc(xa0)), (xa1, sgn * gx[-2][1], zc(xa1)), 0.07, 0.045)
         c.strut("paint", (xc1, sgn * gx[1][1], zc(xc1)), (xc0, sgn * gx[0][1], zc(xc0)), 0.07, 0.045)
@@ -632,7 +605,6 @@ def build_car(name, sun, world):
     return sc
 
 
-# ---------------------------------------------------------------- render
 def _render(sc, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     sc.render.filepath = path
@@ -663,7 +635,6 @@ def render_car(name):
 
 
 def stats(path):
-    """PNG'yi ham (sRGB kodlu) degerlerle okuyup ozet verir."""
     import numpy as np
     img = bpy.data.images.load(path, check_existing=False)
     img.colorspace_settings.name = "Non-Color"
@@ -688,12 +659,11 @@ def stats(path):
     return res
 
 
-# ---------------------------------------------------------------- pist: 4 parca render (makineyi yormaz)
 TILE_DIR = os.path.join(ROOT, "ArtSource", "Renders", "_tiles")
 
 
 def render_track_tile(ix, iy, samples=64, threads=8):
-    """Pisti 4 ceyrege boler: her biri 1024x1024, ayni piksel yogunlugu (83 px/m)."""
+    """4 ceyrek render, her biri 1024x1024, ayni yogunluk (83 px/m)."""
     sc = bpy.data.scenes["LD_Track"]
     cam = sc.camera
     half = TRACK_ORTHO / 2
@@ -751,7 +721,6 @@ def render_track_tiled():
     return stitch_track()
 
 
-# ---------------------------------------------------------------- onizleme
 def sprite_material(name, img, tint=None):
     m = bpy.data.materials.new("LD_" + name)
     m.use_nodes = True
@@ -815,7 +784,7 @@ def car_angles(n=10, k=0.30):
 
 def build_preview():
     world = make_world("black", (0, 0, 0, 1), 0.0)
-    cam = make_camera("preview_cam", 1920 / 32.3)    # pist yuksekligin ~%70'i
+    cam = make_camera("preview_cam", 1920 / 32.3)
     sc = new_scene("Preview", world, cam)
     setup_render(sc, 1920, 1080, 16, denoise=False, transparent=False)
     load = lambda n: bpy.data.images.load(n, check_existing=False)
@@ -834,7 +803,7 @@ def build_preview():
         t = order[i]
         R = 10.0
         loc = (R * math.cos(th), R * math.sin(th))
-        rz = th - math.pi / 2          # saat yonu: onu teget yone
+        rz = th - math.pi / 2  # saat yonu
         r, g, b_ = PLAYER_COLORS[i]
         tint = srgb(r, g, b_)
         sc.collection.objects.link(sprite_plane("p%d" % i, CAR_ORTHO, CAR_ORTHO / 2,
@@ -852,7 +821,6 @@ def render_preview():
     return PREV_PATH
 
 
-# ---------------------------------------------------------------- toplu
 def build_all():
     cleanup()
     make_materials()

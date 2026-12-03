@@ -40,23 +40,16 @@ namespace CarParty.TrackGen
     public class RaceLayout
     {
         public Pose[] gates = Array.Empty<Pose>();
-        /// <summary>Per gate: how far either side of its centre it counts (to the barriers, the wider side).</summary>
-        public float[] gateHalfWidths = Array.Empty<float>();
+        public float[] gateHalfWidths = Array.Empty<float>(); // out to the barriers, the wider side
         public int[] gateSamples = Array.Empty<int>();
         public Pose[] spawns = Array.Empty<Pose>();
         public float fallY;
-        /// <summary>The racing line, closed for a closed track, and per point the estimated speed (m/s).</summary>
-        public Vector3[] path = Array.Empty<Vector3>();
+        public Vector3[] path = Array.Empty<Vector3>(); // racing line, with estimated speed per point (m/s)
         public float[] pathSpeed = Array.Empty<float>();
         public int[] gatePathIndex = Array.Empty<int>();
     }
 
-    /// <summary>
-    /// Lays the race out on an analysed track: the start gate on the start line (sample 0), one after every corner's exit,
-    /// more on long straights until no two are further apart than <c>maxGateSpacing</c>, none nearer a crossing than
-    /// <c>crossingClearance</c>; a staggered two-column grid behind the start line; the fall height under the lowest
-    /// point; and the racing line, resampled, as the bots' path.
-    /// </summary>
+    /// <summary>Lays out gates (start line, corner exits, long straights, clear of crossings), a two-column grid, the fall height and the bots' path.</summary>
     public static class RaceLayoutPlanner
     {
         public static RaceLayout Plan(TrackLine line, TrackAnalysis analysis, CrossSection[] sections, RaceLayoutSettings settings,
@@ -67,7 +60,6 @@ namespace CarParty.TrackGen
             if (n < 3 || analysis == null) return layout;
             var samples = line.samples;
 
-            // ---- Gates ----
             var wanted = new List<float> { 0f };
             foreach (var corner in analysis.corners)
                 wanted.Add(Mathf.Repeat(samples[corner.exit].distance + 10f, line.length));
@@ -77,7 +69,6 @@ namespace CarParty.TrackGen
                 if (distances.Count == 0 || d - distances[^1] >= settings.minGateSpacing) distances.Add(d);
             if (line.closed && distances.Count > 1 && line.length - distances[^1] < settings.minGateSpacing) distances.RemoveAt(distances.Count - 1);
 
-            // Fill long gaps evenly.
             var filled = new List<float>();
             for (int g = 0; g < distances.Count; g++)
             {
@@ -88,7 +79,7 @@ namespace CarParty.TrackGen
                 for (int k = 1; k <= extra; k++) filled.Add(a + (b - a) * k / (extra + 1));
             }
 
-            // Keep clear of crossings: slide a gate along the road until it is far enough from every crossing (never the start).
+            // slide gates along the road away from crossings (never the start)
             var crossingPoints = new List<int>();
             foreach (var c in analysis.crossings)
             {
@@ -118,7 +109,7 @@ namespace CarParty.TrackGen
             {
                 var s = samples[gateSamples[g]];
                 layout.gates[g] = new Pose(s.position, Facing(s));
-                // Anything between the barriers counts: a car in the gravel has still gone through.
+                // anything between the barriers counts: a car in the gravel still went through
                 var sec = sections != null ? sections[gateSamples[g]] : default;
                 float left = s.widthLeft + sec.left.Beyond + sec.left.barrierGap;
                 float right = s.widthRight + sec.right.Beyond + sec.right.barrierGap;
@@ -127,7 +118,6 @@ namespace CarParty.TrackGen
             if (layout.gates.Length < 3)
                 issues?.Add(new TrackIssue(TrackIssueSeverity.Error, 0, 0, "The race needs at least 3 gates: make the track longer."));
 
-            // ---- Grid ----
             float back = line.closed ? line.length : 0f;
             layout.spawns = new Pose[settings.gridSlots];
             int bentSlots = 0;
@@ -136,7 +126,7 @@ namespace CarParty.TrackGen
                 int column = slot % 2;
                 int rowIndex = slot / 2;
                 float behind = settings.gridFirstSlot + rowIndex * settings.gridSpacing + column * settings.gridSpacing * 0.5f;
-                float d = line.closed ? back - behind : Mathf.Max(0f, behind); // an open line starts its grid ahead of sample 0
+                float d = line.closed ? back - behind : Mathf.Max(0f, behind); // an open line's grid starts ahead of sample 0
                 var s = SampleAt(line, d);
                 float lateral = column == 0 ? -settings.gridColumnOffset : settings.gridColumnOffset;
                 layout.spawns[slot] = new Pose(s.PointAt(lateral), Facing(s));
@@ -146,12 +136,10 @@ namespace CarParty.TrackGen
                 issues?.Add(new TrackIssue(TrackIssueSeverity.Warning, 0, 0,
                     $"{bentSlots} grid slot(s) are in a bend: give the start line a straight behind it."));
 
-            // ---- Fall height ----
             float lowest = float.MaxValue;
             foreach (var s in samples) lowest = Mathf.Min(lowest, s.position.y);
             layout.fallY = lowest - settings.fallBelow;
 
-            // ---- Bots' path: the racing line, resampled ----
             var points = analysis.racingLinePoints ?? Array.ConvertAll(samples, s => s.position);
             int count = Mathf.Max(3, Mathf.RoundToInt(line.length / settings.pathSpacing));
             layout.path = new Vector3[count];
@@ -197,7 +185,6 @@ namespace CarParty.TrackGen
                 if (samples[mid].distance <= distance) lo = mid;
                 else hi = mid - 1;
             }
-            // The nearer of this sample and the next.
             int next = lo + 1 < samples.Length ? lo + 1 : (line.closed ? 0 : lo);
             float dNext = next == 0 && line.closed ? line.length : samples[next].distance;
             return dNext - distance < distance - samples[lo].distance ? next : lo;

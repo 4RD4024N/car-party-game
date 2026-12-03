@@ -18,8 +18,7 @@ namespace CarParty.Modes
 
         void Start()
         {
-            // The merged lightProbes object can still be null after an additive load.
-            // Tetrahedralize the newly loaded scene data rather than guarding on that old merged object.
+            // merged lightProbes can still be null after an additive load, so tetrahedralize the new scene data instead
             var hall=GetComponent<DynoHallView>();
             if(Application.isPlaying && hall && hall.BakedPlayerCount>0)
                 LightProbes.Tetrahedralize();

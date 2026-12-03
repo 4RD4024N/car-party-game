@@ -3,23 +3,18 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Spinning rims blur: over each wheel's outer face a disc (CarParty/Wheel Blur) of the rim's own colour - as it
-    /// looks, painted or stock, a little faded, never a grey veil over it - that fades in as the wheel spins up. At speed the spokes stop
-    /// strobing backwards and read as a turning wheel. Only the look: from the wheel's tread speed and the car's own
-    /// movement, on every machine.
-    /// </summary>
+    /// <summary>Spinning rims blur: a disc (CarParty/Wheel Blur) in the rim's own faded colour over each wheel's outer face, fading in with spin. Visual only.</summary>
     [DisallowMultipleComponent]
     public class WheelBlur : MonoBehaviour
     {
-        // Wheel spin (rad/s) where the blur starts showing and where it is full (a 0.33 m wheel: about 20 and 95 km/h).
+        // spin (rad/s) where the blur starts and is full (0.33 m wheel: ~20 and 95 km/h)
         const float StartSpin = 17f, FullSpin = 80f;
         const float MaxAlpha = 0.42f;
-        // The blur's colour: the rim's, this much toward its own grey and toward white (a smeared wheel reads paler).
+        // rim colour moved this much toward its grey and toward white (a smeared wheel reads paler)
         const float Fade = 0.18f, Lift = 0.06f;
-        // When the rim cannot be measured from the mesh: the disc's radius over the tyre's.
+        // disc radius over tyre radius when the rim can't be measured
         const float RimShare = 0.66f;
-        // How far in front of the spokes' face the disc sits (metres): just enough not to fight with them.
+        // metres in front of the spokes, just enough to avoid z-fighting
         const float FaceGap = 0.002f;
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -95,7 +90,6 @@ namespace CarParty.Cars
             }
         }
 
-        // Still on the wheels the car has now (a new body brings new ones).
         bool Bound()
         {
             var wheels = car.Wheels;
@@ -118,8 +112,7 @@ namespace CarParty.Cars
                 var filter = wheel.visual.GetComponentInChildren<MeshFilter>();
                 if (!filter || !filter.sharedMesh) continue;
                 Bounds b = filter.sharedMesh.bounds;
-                // The axle is along the mesh's X (ARABA_MODELI_TEKNIK.md section 4): the outer face is on the side away
-                // from the car's middle.
+                // axle is along mesh X (ARABA_MODELI_TEKNIK.md section 4); the outer face points away from the car's middle
                 float outward = Mathf.Sign(filter.transform.InverseTransformDirection(transform.right).x
                                            * transform.InverseTransformPoint(filter.transform.TransformPoint(b.center)).x);
                 if (outward == 0f) outward = 1f;
@@ -150,9 +143,8 @@ namespace CarParty.Cars
             }
         }
 
-        // The rim from the mesh itself: its radius (the furthest rim vertex from the axle) and the depth of its spokes'
-        // face (how far out of the wheel's centre, along the axle, the spokes and hub stand). The disc goes on that face,
-        // inside the lip and the tyre's sidewall, so no gap shows between the blur and the wheel.
+        // rim radius (furthest rim vertex from the axle) and spoke-face depth along the axle; the disc sits on
+        // that face inside the lip so no gap shows
         static readonly List<Vector3> Vertices = new();
         static readonly List<int> Indices = new();
         static readonly List<float> Depths = new();
@@ -167,8 +159,7 @@ namespace CarParty.Cars
             foreach (var v in Vertices) tyreRadius = Mathf.Max(tyreRadius, Radial(v, centre));
             if (tyreRadius <= 0f) return false;
 
-            // The rim's vertices: those of the submeshes that are not the tyre's rubber; with one material, those well
-            // inside the tread.
+            // rim vertices: non-rubber submeshes, or with one material those well inside the tread
             var rim = new List<Vector3>();
             bool split = materials != null && materials.Length == mesh.subMeshCount && mesh.subMeshCount > 1;
             if (split)
@@ -191,8 +182,7 @@ namespace CarParty.Cars
 
             foreach (var v in rim) radius = Mathf.Max(radius, Radial(v, centre));
             radius = Mathf.Min(radius, tyreRadius * 0.9f);
-            // The spokes' face: the outer side of what lies between the hub and the lip (most of it, not the odd cap
-            // or nut standing proud).
+            // spoke face: outer side of most of what lies between hub and lip, ignoring caps and nuts
             Depths.Clear();
             foreach (var v in rim)
             {
@@ -211,8 +201,7 @@ namespace CarParty.Cars
             return Mathf.Sqrt(y * y + z * z);
         }
 
-        // The blur's tone: the rim face's colour as it looks (CarVisuals.RimSlot, ApparentColor: painted or stock), a
-        // touch faded - a little of its saturation gone and lifted slightly toward white.
+        // rim face colour (CarVisuals.RimSlot, ApparentColor), slightly desaturated and lifted toward white
         static Color RimTone(Renderer renderer)
         {
             var materials = renderer ? renderer.sharedMaterials : null;
@@ -225,7 +214,6 @@ namespace CarParty.Cars
             return c;
         }
 
-        // A unit disc in the YZ plane facing +X, its UVs over the ring texture.
         static Mesh DiscMesh()
         {
             if (discMesh) return discMesh;
@@ -252,9 +240,7 @@ namespace CarParty.Cars
             return discMesh;
         }
 
-        // The blur, white (tinted by the rim's tone): what a camera sees of a turning rim - the spokes smeared into a
-        // thin, even veil that lets the wheel show through, a little denser over the hub where the nuts sweep, clear at
-        // the round cap (it looks the same turning), fading softly out at the lip. No hard rings.
+        // white veil tinted by the rim tone: thin and even, denser where the nuts sweep, clear at the cap, soft at the lip
         static Texture2D RingTexture()
         {
             if (ringTexture) return ringTexture;
@@ -266,11 +252,11 @@ namespace CarParty.Cars
             {
                 float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
                 float r = Mathf.Sqrt(dx * dx + dy * dy);
-                float cap = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.06f, 0.14f, r));          // the cap stays clear
-                float nuts = Mathf.Exp(-Mathf.Pow((r - 0.2f) / 0.06f, 2f)) * 0.2f;                  // the nuts' smear
-                float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 0.82f, r));            // soft into the lip
+                float cap = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.06f, 0.14f, r));
+                float nuts = Mathf.Exp(-Mathf.Pow((r - 0.2f) / 0.06f, 2f)) * 0.2f;
+                float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 0.82f, r));
                 float alpha = Mathf.Clamp01((0.78f + nuts) * cap * edge);
-                // Near white: the tint carries the rim's colour; a grey here greyed every rim.
+                // near white: the tint carries the colour, grey here greyed every rim
                 float tone = Mathf.Lerp(0.94f, 1f, Mathf.InverseLerp(0.15f, 0.9f, r)) - nuts * 0.3f;
                 pixels[y * size + x] = new Color(tone, tone, tone, alpha);
             }

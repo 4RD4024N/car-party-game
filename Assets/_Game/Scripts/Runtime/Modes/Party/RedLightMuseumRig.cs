@@ -4,12 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Gece Müzesi's moving things, on every machine from the host's light: the night guards (their back to the cars and
-    /// the flashlight down on green, turning on amber, the beam sweeping the room on red) and the planets turning on their
-    /// wires. Only looks: being caught is judged by the mode as on every map. The materials and meshes made for the
-    /// museum go with it.
-    /// </summary>
+    /// <summary>Gece Müzesi's moving things from the host's light: night guards (back turned and flashlight down on green, turning on amber, beam sweeping on red) and planets on wires. Looks only; the mode judges being caught</summary>
     public sealed class RedLightMuseumRig : MonoBehaviour
     {
         const float SweepDegrees = 42f, SweepSpeed = 1.5f, BeamPitch = 13f, DownPitch = 58f, AwayYaw = 165f, TurnSpeed = 240f;
@@ -37,7 +32,6 @@ namespace CarParty.Modes
             return thing;
         }
 
-        /// <summary>The material of every guard's beam.</summary>
         public void UseBeam(Material material) => beam = material;
 
         public void AddGuard(Transform head, Transform arm, Light lamp, Renderer cone) =>
@@ -76,7 +70,6 @@ namespace CarParty.Modes
             foreach (var (part, speed) in spinners)
                 part.Rotate(0f, speed * Time.deltaTime, 0f, Space.World);
 
-            // The old lamps are not quite steady.
             for (int i = 0; i < flickers.Count; i++)
             {
                 var (light, full) = flickers[i];

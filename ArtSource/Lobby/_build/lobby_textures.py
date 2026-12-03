@@ -13,8 +13,7 @@
 #     Dirt        4 m: packed soil with pebbles (the building site)
 #   LobbyMacro.png        a slow grey (0.5 = no change) laid over every ground at ~40 m: the tiling never reads
 #   LobbyDecal_<name>.png decals with alpha: Skid_a/b (tyre marks), Oil_a/b (stains), Crack_a/b, Patch (a repair)
-# Everything tiles: the noise is shaped in frequency space (an FFT), so it wraps by construction, and stones are drawn
-# with their wrap-round copies.
+# everything tiles: noise is shaped in frequency space (FFT) and stones are drawn with their wrap-round copies
 import os, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -61,7 +60,6 @@ def wrap_draw(draw, n, box_fn, x, y, r, **kw):
                 box_fn(draw, x + dx, y + dy, r, **kw)
 
 def ellipse(draw, x, y, r, fill, aspect=1.0, angle=0.0):
-    # an irregular stone: a polygon round an ellipse with a little noise
     k = 7
     pts = []
     for i in range(k):
@@ -103,7 +101,6 @@ def save_rgba(name, rgba):
 
 def save_set(kind, albedo, height, smooth, nstrength):
     save_rgb("Lobby%s_Albedo.png" % kind, albedo)
-    # the relief and the smoothness at half size: what the eye reads is the colour
     nrm = Image.fromarray(np.clip(normal_from_height(height, nstrength) * 255, 0, 255).astype(np.uint8), "RGB")
     nrm.resize((N // 2, N // 2), Image.LANCZOS).save(os.path.join(OUT, "Lobby%s_Normal.png" % kind), optimize=True)
     mask = np.dstack([np.zeros_like(smooth), np.ones_like(smooth), np.zeros_like(smooth), smooth])  # R metal, G occlusion, A smoothness
@@ -114,7 +111,6 @@ def save_set(kind, albedo, height, smooth, nstrength):
 def tint(gray, rgb):
     return np.dstack([gray * rgb[0], gray * rgb[1], gray * rgb[2]])
 
-# ---------------------------------------------------------------- asphalt
 def asphalt(kind, seed, base, stone_lo, stone_hi, count, bleach, cracks):
     grain = band_noise(N, 300, 900, seed + 1)
     mottle = fbm(N, seed + 2)
@@ -152,11 +148,10 @@ def crack_map(n, seed, count, width):
                 for dy in (-n, 0, n):
                     d.line([(x + dx, y + dy), (nx + dx, ny + dy)], fill=255, width=w)
             x, y = nx % n, ny % n
-            if r.random() < 0.08:   # a branch
+            if r.random() < 0.08:
                 a += r.choice([-1, 1]) * r.uniform(0.6, 1.2)
     return blur(np.asarray(im, dtype=np.float64) / 255.0, 0.7)
 
-# ---------------------------------------------------------------- concrete slab
 def concrete():
     seed = 300
     grain = band_noise(N, 250, 1000, seed)
@@ -169,7 +164,6 @@ def concrete():
     pores = blur(pores, 1.1)
     pores = np.clip(pores * 6, 0, 1)
     val = 0.6 * (0.93 + 0.1 * grain) * (0.94 + 0.1 * mottle) * (0.97 + 0.05 * swirl) - pores * 0.12
-    # stains: a few soft dark patches
     stains = np.clip(band_noise(N, 3, 9, seed + 4) - 0.62, 0, 1) * 1.8
     val = val * (1 - 0.1 * stains)
     # the joint round the slab's edge (half a groove on each side, so neighbours meet in one)
@@ -182,7 +176,6 @@ def concrete():
     smooth = 0.22 + 0.1 * swirl - 0.1 * pores
     save_set("Concrete", tint(val, (1.0, 0.985, 0.955)), hgt, smooth, 4.0)
 
-# ---------------------------------------------------------------- gravel
 def gravel():
     seed = 500
     bed = 0.46 * (0.85 + 0.3 * band_noise(N, 100, 600, seed))
@@ -194,11 +187,9 @@ def gravel():
     smooth = np.where(st > 0, 0.22, 0.08)
     save_set("Gravel", albedo, sh, smooth, 5.0)
 
-# ---------------------------------------------------------------- grass
 def grass():
     seed = 700
     r = rng(seed)
-    # Sunlit, clean stylized motorpark meadow grass (no muddy dark brown soil showing through)
     patch = fbm(N, seed + 1, ((1, 4, 0.55), (4, 12, 0.30), (12, 32, 0.15)))
     grain = band_noise(N, 80, 320, seed + 2)
     base_r = 0.27 + 0.09 * patch + 0.025 * (grain - 0.5)
@@ -227,8 +218,6 @@ def grass():
     lum = albedo.mean(axis=2)
     save_set("Grass", albedo, blur(lum, 1.0), np.full((N, N), 0.06), 2.0)
 
-
-# ---------------------------------------------------------------- paving (sidewalks) and dirt (the building site)
 def paving():
     """2 m a tile: 5 x 5 square pavers of 40 cm in a grid, each its own tone, sand in the joints."""
     seed = 1500
@@ -264,7 +253,6 @@ def dirt():
     hgt = soil * 0.6 + sh * 0.5 + grain * 0.1
     save_set("Dirt", albedo, hgt, np.full((N, N), 0.08) + 0.05 * (1 - soil), 5.0)
 
-# ---------------------------------------------------------------- macro and decals
 def macro():
     n = 512
     m = fbm(n, 900, ((1, 3, 0.55), (3, 9, 0.3), (9, 30, 0.15)))
@@ -323,7 +311,6 @@ def decal_crack(name, seed):
 def decal_patch():
     n = 1024
     y, x = np.mgrid[0:n, 0:n]
-    # a rectangle of fresher asphalt, its edges ragged and sealed with a darker bead
     ex = np.minimum(x, n - 1 - x)
     ey = np.minimum(y, n - 1 - y)
     e = np.minimum(ex, ey).astype(np.float64) + (band_noise(n, 4, 30, 1201) - 0.5) * 30

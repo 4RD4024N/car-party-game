@@ -11,8 +11,7 @@ namespace CarParty.Cameras
         const float Radius = 0.4f;
         static readonly RaycastHit[] Hits = new RaycastHit[16];
 
-        /// <summary>How far from <paramref name="from"/> along <paramref name="direction"/> the camera can sit, up to
-        /// <paramref name="wanted"/>. Cars never block (they pass in front all the time); triggers neither.</summary>
+        /// <summary>How far along direction the camera can sit, up to wanted. Cars and triggers never block.</summary>
         public static float ClearDistance(Vector3 from, Vector3 direction, float wanted, float minimum = 1.5f)
         {
             int count = Physics.SphereCastNonAlloc(from, Radius, direction, Hits, wanted, ~0, QueryTriggerInteraction.Ignore);
@@ -20,10 +19,10 @@ namespace CarParty.Cameras
             for (int i = 0; i < count; i++)
             {
                 var hit = Hits[i];
-                if (hit.distance <= 0f) continue; // Started inside it (the car's own body): not a wall.
+                if (hit.distance <= 0f) continue; // started inside it (own body)
                 var body = hit.collider.attachedRigidbody;
                 if (body && body.GetComponent<CarController>()) continue;
-                if (hit.collider.GetComponent<CameraPassThrough>()) continue; // unseen: nothing to keep the view clear of
+                if (hit.collider.GetComponent<CameraPassThrough>()) continue;
                 clear = Mathf.Min(clear, hit.distance - Radius);
             }
             return Mathf.Clamp(clear, Mathf.Min(minimum, wanted), wanted);
@@ -47,7 +46,6 @@ namespace CarParty.Cameras
             if (delta.sqrMagnitude > 0.01f)
             {
                 idleTime = yawVelocity = pitchVelocity = 0f;
-                // The player's sensitivity and up-down choice (the settings page).
                 float turn = sensitivity * GraphicsOptions.LookSensitivity.Value;
                 float vertical = GraphicsOptions.InvertLook.Value > 0f ? -1f : 1f;
                 Yaw = Mathf.DeltaAngle(0f, Yaw + delta.x * turn);
@@ -62,7 +60,7 @@ namespace CarParty.Cameras
         }
     }
 
-    /// <summary>Bounded, frame-rate independent driving feedback. Samples owner and proxy velocities alike.</summary>
+    /// <summary>Bounded, frame-rate independent driving feedback; samples owner and proxy velocities alike.</summary>
     [Serializable]
     public class DrivingCameraMotion
     {
@@ -81,13 +79,10 @@ namespace CarParty.Cameras
 
         public float Fov { get; private set; } = 60f;
 
-        // ---- The hit pulse (Impact.ImpactFeel): a quick widening of the lens, shared by every car camera ----
+        // hit pulse (Impact.ImpactFeel), shared by every car camera
         static float pulseDegrees, pulseStart = -10f, pulseLength = 0.1f;
 
-        /// <summary>
-        /// Widens the lens by <paramref name="degrees"/> for <paramref name="seconds"/> (in at once, out smoothly): the
-        /// "moment" of a big crash. A stronger pulse replaces a weaker one still running.
-        /// </summary>
+        /// <summary>Widens the lens by degrees for seconds; a stronger pulse replaces a weaker one still running.</summary>
         public static void Pulse(float degrees, float seconds)
         {
             if (!float.IsFinite(degrees) || !float.IsFinite(seconds) || seconds <= 0f) return;
@@ -97,7 +92,6 @@ namespace CarParty.Cameras
             pulseStart = Time.unscaledTime;
         }
 
-        /// <summary>Degrees the hit pulse adds to the lens now (0 when none).</summary>
         public static float PulseFov
         {
             get
@@ -107,14 +101,11 @@ namespace CarParty.Cameras
                 return pulseDegrees * (1f - t) * (1f - t);
             }
         }
-        // ---- The landing dip (Fx.CarFx): the camera drops with the car as it lands, springs back with a small overshoot ----
+        // landing dip (Fx.CarFx): camera drops with the car, springs back with a small overshoot
         static float landDepth, landStart = -10f;
         const float LandDropTime = 0.08f, LandSettleTime = 0.38f;
 
-        /// <summary>
-        /// The watched car landed, <paramref name="hard"/> 0 (a hop) .. 1 (a big drop): the camera sinks with it and
-        /// nods, then springs back. A harder landing still playing is not cut short by a softer one.
-        /// </summary>
+        /// <summary>The watched car landed, hard 0 (hop) to 1 (big drop): camera sinks, nods, springs back.</summary>
         public static void Land(float hard)
         {
             if (!float.IsFinite(hard) || hard <= 0f) return;
@@ -137,7 +128,7 @@ namespace CarParty.Cameras
             }
         }
 
-        /// <summary>The player's chosen field of view at rest (the settings page; 60 is the game's own).</summary>
+        /// <summary>The player's chosen resting FOV; 60 is the game's own.</summary>
         public float RestFov => baseFov + (GraphicsOptions.FieldOfView.Value - 60f);
         public float Pushback { get; private set; }
         public Vector3 Kick { get; private set; }
@@ -174,7 +165,6 @@ namespace CarParty.Cameras
             float measuredAcceleration = Mathf.Clamp((speed - previousSpeed) / dt, -40f, 25f);
             acceleration = Mathf.Lerp(acceleration, measuredAcceleration, 1f - Mathf.Exp(-dt / 0.4f));
             bool braking = speed > 2f && (handbrake || throttle * forwardSpeed < -0.5f);
-            // Reverse motion never widens the lens or pushes the camera away.
             bool reversing = forwardSpeed < -0.4f || (throttle < -0.05f && forwardSpeed < 0.5f);
             float desiredSpeedRatio = Mathf.InverseLerp(10f, Mathf.Max(11f, fullFovSpeed), Mathf.Max(0f, forwardSpeed));
             SpeedRatio = Mathf.SmoothDamp(SpeedRatio, desiredSpeedRatio, ref speedRatioVelocity, 0.45f, Mathf.Infinity, dt);
@@ -217,7 +207,7 @@ namespace CarParty.Cameras
                 Mathf.PerlinNoise(0.8f, t) - 0.5f, Mathf.PerlinNoise(t, 0.9f) - 0.5f) * (2f * strength);
         }
 
-        /// <summary>Progressive, non-repeating aerodynamic weave that builds as the car approaches its top speed.</summary>
+        /// <summary>Non-repeating aero weave that builds toward top speed.</summary>
         public Vector3 SwayOffset(float time)
         {
             float r = Mathf.Clamp01(TopSpeedRatio);
@@ -236,7 +226,7 @@ namespace CarParty.Cameras
             return new Vector3(x * highSpeedSway, y * (highSpeedSway * 0.60f), z * (highSpeedSway * 0.38f)) * blend;
         }
 
-        /// <summary>Progressive, non-repeating angular weave (degrees) that builds as the car approaches its top speed.</summary>
+        /// <summary>Angular version of the weave (degrees).</summary>
         public Vector3 SwayAngles(float time)
         {
             float r = Mathf.Clamp01(TopSpeedRatio);
@@ -254,7 +244,7 @@ namespace CarParty.Cameras
             return new Vector3(pitch * (highSpeedSwayRoll * 0.38f), roll * (highSpeedSwayRoll * 0.42f), -roll * highSpeedSwayRoll) * blend;
         }
 
-        /// <summary>Continuous camera shudder and weight-transfer weave while actively braking from road speed.</summary>
+        /// <summary>Shudder and weight-transfer weave while braking from road speed.</summary>
         public Vector3 BrakeSwayOffset(float time)
         {
             float b = Mathf.Clamp01(BrakeRatio);
@@ -265,7 +255,7 @@ namespace CarParty.Cameras
             return new Vector3(x * 0.011f, y * 0.008f, z * 0.006f) * b;
         }
 
-        /// <summary>Continuous forward nose-dive lean and subtle braking wobble (degrees) while braking continues.</summary>
+        /// <summary>Nose-dive lean and braking wobble (degrees).</summary>
         public Vector3 BrakeSwayAngles(float time)
         {
             float b = Mathf.Clamp01(BrakeRatio);

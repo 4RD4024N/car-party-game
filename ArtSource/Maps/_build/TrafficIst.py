@@ -2,7 +2,6 @@
 # TRAFIKTE SAKLAMBAC map 2 - "Istanbul Mahallesi" (docs/MapPlan.md 3.19.2). Parts for the code arena TrafficIstCity.cs.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/TrafficIst.py
 # Out:   Assets/_Game/Art/Resources/Party/TrafficIst*.fbx, ArtSource/Maps/TrafficIst.blend, ArtSource/Maps/_build/TrafficIst_report.json
-#
 # Facing: Blender +X = the part's local +x in Unity, Blender +Y = its local +z (ArenaKit.Dress), fronts look along +Y.
 # Long parts (tram, wall, rail, ferry) run along Y. Nothing has a bottom face where it stands on the ground.
 import bpy, math, os, sys, json
@@ -16,7 +15,6 @@ A = F.A
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "TrafficIst.blend")
 OUT_REPORT = os.path.join(HERE, "TrafficIst_report.json")
 
-# ---------------------------------------------------------------- palette cells
 STONE, STONE_D, MARBLE, MARBLE_D = "#A89F8C", "#7C7F76", "#D8D1BE", "#BDB5A2"
 BRICK, BRICK_D = "#B5553C", "#7A3E30"
 WOOD_DK, WOOD_MD, WOOD_LT, WOOD_RED = "#4B3524", "#6E4A2A", "#9E7A4C", "#9E402E"
@@ -79,20 +77,16 @@ def house(w, d, h, floors, wall, trim, roof, base, bay_w, shop=False, sides=True
     def make(mb):
         xw = w / 2 - 0.35
         y0, y1 = -d / 2 + 0.2, d / 2 - 1.0
-        g = 3.0                     # ground floor's height
+        g = 3.0
         eave = h - min(2.0, w * 0.17)
         fh = (eave - g) / floors
-        # Ground floor in stone, the wood above it standing a little over it.
         box(mb, -xw, xw, y0, y1, 0, g, base)
         box(mb, -xw - 0.08, xw + 0.08, y0 - 0.08, y1 + 0.08, g, eave, wall, skip=("+z",))
-        # The floor bands round the house (planks over the joists).
         for k in range(floors):
             z = g + k * fh
             box(mb, -xw - 0.14, xw + 0.14, y0 - 0.14, y1 + 0.14, z + 0.02, z + 0.2, trim, skip=())
-        # Corner posts.
         for sx in (-1, 1):
             box(mb, sx * xw - 0.2, sx * xw + 0.2, y1 - 0.06, y1 + 0.17, g + 0.2, eave, trim, skip=("-z", "+z", "-y"))
-        # The bay: a box over the street on sloped brackets, windows all along it.
         bx = bay_w / 2
         by1 = d / 2 - 0.04
         z0 = g + 0.75
@@ -112,7 +106,6 @@ def house(w, d, h, floors, wall, trim, roof, base, bay_w, shop=False, sides=True
                 win_front(mb, x, by1, zb, 0.85, wh, trim)
             win_side(mb, bx, (wallf + by1) / 2, zb, 0.5, wh, 1, trim, out=0.03)
             win_side(mb, -bx, (wallf + by1) / 2, zb, 0.5, wh, -1, trim, out=0.03)
-            # Beside the bay.
             for sx in (-1, 1):
                 x = sx * (bx + (xw - bx) / 2)
                 if xw - bx > 1.1:
@@ -121,14 +114,12 @@ def house(w, d, h, floors, wall, trim, roof, base, bay_w, shop=False, sides=True
                 for sx in (-1, 1):
                     win_side(mb, sx * (xw + 0.08), y1 - 2.2, zb, 1.0, wh, sx, trim)
                     win_side(mb, sx * (xw + 0.08), y0 + 2.6, zb, 1.0, wh, sx, trim)
-        # The street front of the ground floor.
         yf = y1
         if shop:
             box(mb, -xw + 0.5, xw - 0.5, yf, yf + 0.1, 0.5, 2.4, trim, skip=("-y", "-z"))
             box(mb, -xw + 0.65, -0.75, yf + 0.1, yf + 0.13, 0.65, 2.25, GLASS, skip=("-y", "-z"))
             box(mb, 0.75, xw - 0.65, yf + 0.1, yf + 0.13, 0.65, 2.25, GLASS, skip=("-y", "-z"))
             box(mb, -0.6, 0.6, yf + 0.1, yf + 0.14, 0.02, 2.25, WOOD_DK, skip=("-y", "-z"))
-            # A striped awning.
             n = int((2 * xw - 0.6) / 0.8)
             ax = (2 * xw - 0.6) / n
             for k in range(n):
@@ -141,19 +132,15 @@ def house(w, d, h, floors, wall, trim, roof, base, bay_w, shop=False, sides=True
             for sx in (-1, 1):
                 x = sx * (xw * 0.6 + 0.3)
                 win_front(mb, x, yf, 1.0, 1.0, 1.4, trim)
-        # Eaves and tile roof to the part's full size.
         hip_roof(mb, -w / 2, w / 2, -d / 2, d / 2, eave, h - 0.0, roof, WOOD_DK)
-        # A chimney through the slope.
         box(mb, xw * 0.45, xw * 0.45 + 0.7, -d * 0.2, -d * 0.2 + 0.7, eave + 0.2, h - 0.15, BRICK_D, skip=("-z",))
         box(mb, xw * 0.45 - 0.08, xw * 0.45 + 0.78, -d * 0.2 - 0.08, -d * 0.2 + 0.78, h - 0.15, h, STONE_D, skip=("-z",))
 
     return make
 
 
-# ---------------------------------------------------------------- the tram
 def tram(mb):
     hw, hl = 1.25, 6.3
-    # Under frame and bogies.
     box(mb, -1.05, 1.05, -hl + 0.2, hl - 0.2, 0.42, 0.62, IRON, skip=())
     for by in (-3.9, 3.9):
         box(mb, -1.0, 1.0, by - 1.0, by + 1.0, 0.16, 0.42, IRON_L, skip=("+z", "-z"))
@@ -168,18 +155,14 @@ def tram(mb):
                     xi = x0 if sx > 0 else x1
                     mb.face([(xo, a[0], a[1]), (xo, b[0], b[1]), (xi, b[0], b[1]), (xi, a[0], a[1])], RUBBER, away=(sx * 0.82, by + wy, 0.36))
                 mb.face([(xo, p[0], p[1]) for p in pts], IRON_L, hint=(sx, 0, 0))
-    # Lower body red, the upper cream, a gold line between.
     box(mb, -hw, hw, -hl, hl, 0.62, 1.58, RED, skip=("-z", "+z"))
     box(mb, -hw - 0.02, hw + 0.02, -hl - 0.02, hl + 0.02, 1.58, 1.68, GOLD, skip=("-z", "+z"))
     box(mb, -hw, hw, -hl, hl, 1.68, 2.78, CREAM_L, skip=("-z", "+z"))
-    # Floor closes the underside of the body.
     mb.face([(-hw, -hl, 0.62), (hw, -hl, 0.62), (hw, hl, 0.62), (-hw, hl, 0.62)], RED_D, hint=(0, 0, -1))
-    # Windows along each side, doors at the quarter points.
     for sx in (-1, 1):
         for k in range(-4, 5):
             y = k * 1.28
             if abs(k) == 3:
-                # A door: dark with a tall pane.
                 if sx > 0:
                     box(mb, hw, hw + 0.03, y - 0.5, y + 0.5, 0.72, 2.6, WOOD_DK, skip=("-x", "-z"))
                     box(mb, hw + 0.03, hw + 0.05, y - 0.38, y + 0.38, 1.2, 2.5, GLASS, skip=("-x", "-z"))
@@ -191,7 +174,6 @@ def tram(mb):
                 box(mb, hw, hw + 0.04, y - 0.5, y + 0.5, 1.82, 2.6, GLASS, skip=("-x", "-z"))
             else:
                 box(mb, -hw - 0.04, -hw, y - 0.5, y + 0.5, 1.82, 2.6, GLASS, skip=("+x", "-z"))
-    # Both ends alike: a windscreen, a lamp, a number board, a bumper.
     for sy in (-1, 1):
         y = sy * hl
         y0, y1 = (y, y + 0.04) if sy > 0 else (y - 0.04, y)
@@ -201,7 +183,6 @@ def tram(mb):
         box(mb, -0.28, 0.28, y0, y1, 1.0, 1.4, LAMP, skip=(out, "-z"))
         by0, by1 = (hl, hl + 0.2) if sy > 0 else (-hl - 0.2, -hl)
         box(mb, -1.1, 1.1, by0, by1, 0.42, 0.62, IRON, skip=(out,))
-    # The roof, its overhang the part's full width and length, a lantern on it, the trolley pole.
     rx, ry = 1.3, 6.5
     mb.face([(-rx, -ry, 2.78), (rx, -ry, 2.78), (rx, ry, 2.78), (-rx, ry, 2.78)], WOOD_DK, hint=(0, 0, -1))
     c = (0, 0, 2.2)
@@ -214,12 +195,10 @@ def tram(mb):
     box(mb, -0.2, 0.2, -0.3, 0.3, 3.3, 3.44, IRON, skip=("-z",))
     F.beam(mb, (0, 0, 3.4), (0, 2.8, 3.86), 0.07, IRON)
     F.beam(mb, (-0.22, 2.8, 3.86), (0.22, 2.8, 3.86), 0.06, IRON_L)
-    # The bottom of the part: track guards reach the rail.
     box(mb, -0.9, 0.9, -5.6, -5.4, 0.0, 0.42, IRON, skip=("+z",))
     box(mb, -0.9, 0.9, 5.4, 5.6, 0.0, 0.42, IRON, skip=("+z",))
 
 
-# ---------------------------------------------------------------- the simit cart
 def ring(mb, cx, cy, z, r=0.13, t=0.04):
     n = 6
     prof = [(r - t, z), (r, z - t), (r + t, z), (r, z + t), (r - t, z)]
@@ -230,7 +209,6 @@ def simit(mb):
     # 2.06 long (X), 1.48 wide with its parasol, 2.4 high. Two wheels at +X end, a handle at -X.
     box(mb, -0.75, 0.55, -0.42, 0.42, 0.55, 0.95, RED, skip=())
     box(mb, -0.8, 0.6, -0.46, 0.46, 0.95, 1.0, CREAM, skip=())
-    # Glass case with rings on two shelves, four posts.
     for sx, sy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
         x = -0.1 + sx * 0.62
         y = sy * 0.4
@@ -240,21 +218,16 @@ def simit(mb):
     for k, (x, y, z) in enumerate(((-0.42, -0.14, 1.06), (-0.42, 0.14, 1.06), (-0.1, -0.14, 1.06), (-0.1, 0.14, 1.06), (0.22, -0.14, 1.06), (0.22, 0.14, 1.06),
                                    (-0.32, 0.0, 1.38), (0.0, 0.0, 1.38), (0.28, 0.0, 1.38))):
         ring(mb, x, y, z)
-    # Glass panes (front and back), slightly set in.
     mb.face([(-0.62, 0.38, 1.0), (0.42, 0.38, 1.0), (0.42, 0.38, 1.68), (-0.62, 0.38, 1.68)], GLASS, hint=(0, 1, 0))
     mb.face([(0.42, -0.38, 1.0), (-0.62, -0.38, 1.0), (-0.62, -0.38, 1.68), (0.42, -0.38, 1.68)], GLASS, hint=(0, -1, 0))
-    # Wheels along Y.
     for sy, (a, b) in ((1, (0.46, 0.56)), (-1, (-0.56, -0.46))):
         F.cylY(mb, 0.3, 0.32, a, b, 0.32, 10, RUBBER, cap=IRON_L)
     F.beam(mb, (0.3, -0.5, 0.32), (0.3, 0.5, 0.32), 0.05, IRON)
-    # Legs at the handle's end.
     for sy in (-1, 1):
         F.beam(mb, (-0.65, sy * 0.36, 0.55), (-0.68, sy * 0.36, 0.0), 0.05, IRON)
-    # The handle.
     F.beam(mb, (-0.75, -0.36, 0.86), (-1.05, -0.36, 0.95), 0.05, IRON_L)
     F.beam(mb, (-0.75, 0.36, 0.86), (-1.05, 0.36, 0.95), 0.05, IRON_L)
     F.beam(mb, (-1.05, -0.38, 0.95), (-1.05, 0.38, 0.95), 0.05, IRON)
-    # The parasol: to the part's top and full width.
     F.beam(mb, (0.45, 0.0, 1.0), (0.45, 0.0, 2.38), 0.05, IRON_L)
     n = 8
     rim = [(0.25 + 0.8 * math.cos(2 * math.pi * i / n + math.pi / 8), 0.8 * math.sin(2 * math.pi * i / n + math.pi / 8)) for i in range(n)]
@@ -264,7 +237,6 @@ def simit(mb):
     mb.face([(p[0], p[1], 2.0) for p in rim], IRON_L, hint=(0, 0, -1))
 
 
-# ---------------------------------------------------------------- domes and minarets
 def dome(mb, cx, cy, z, r, col, n=12, finial=True):
     prof = [(r, z)]
     for k in range(1, 5):
@@ -280,7 +252,6 @@ def minaret(mb, cx, cy, h, r, col, cap, n=8, tiers=2):
     z = h * 0.12
     F.cyl(mb, cx, cy, z, h * 0.72, r * 1.05, r * 0.82, n, col, bottom=False)
     for t in range(tiers):
-        # Balconies: a ring wider than the shaft.
         zb = h * (0.46 + 0.26 * t + (0.0 if tiers > 1 else 0.26))
         F.cyl(mb, cx, cy, zb - h * 0.012, zb + h * 0.012, r * 1.35, r * 1.35, n, col)
     F.cyl(mb, cx, cy, h * 0.72, h * 0.82, r * 0.82, r * 0.68, n, col, bottom=False)
@@ -288,11 +259,10 @@ def minaret(mb, cx, cy, h, r, col, cap, n=8, tiers=2):
 
 
 def mosque(mb):
-    # 36 x 36 x 44: a stepped mass of domes, four minarets on the corners of a stone court.
+    # 36 x 36 x 44: stepped mass of domes, four minarets round a stone court
     box(mb, -18, 18, -18, 18, 0, 0.55, MARBLE_D)
     b = 11.0
     box(mb, -b, b, -b, b, 0.55, 12.0, MARBLE, skip=("-z",))
-    # Arched window panels on all four sides.
     for s in (-1, 1):
         for k in (-2, -1, 0, 1, 2):
             if s > 0 and k == 0:
@@ -303,10 +273,8 @@ def mosque(mb):
             y = k * 3.8
             box(mb, (b if s > 0 else -b - 0.06), (b + 0.06 if s > 0 else -b), y - 0.8, y + 0.8, 3.0, 8.2, STONE, skip=("-x" if s > 0 else "+x", "-z"))
             box(mb, (b + 0.06 if s > 0 else -b - 0.09), (b + 0.09 if s > 0 else -b - 0.06), y - 0.5, y + 0.5, 3.3, 7.6, GLASS, skip=("-x" if s > 0 else "+x", "-z"))
-    # The portal.
     box(mb, -2.8, 2.8, b, b + 0.8, 0.55, 10.5, MARBLE_D, skip=("-y", "-z"))
     box(mb, -1.8, 1.8, b + 0.8, b + 0.86, 0.55, 8.0, WOOD_DK, skip=("-y", "-z"))
-    # Four half domes on drums and small corner domes, the great dome over a drum of windows.
     for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         dome(mb, sx * 6.8, sy * 6.8, 12.0, 4.2, LEAD, n=10, finial=False)
     for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
@@ -318,16 +286,14 @@ def mosque(mb):
         x, y = math.cos(a), math.sin(a)
         F.beam(mb, (x * 8.42, y * 8.42, 13.2), (x * 8.42, y * 8.42, 16.4), 0.9, GLASS, 0.06)
     dome(mb, 0, 0, 17.4, 8.2, LEAD, n=16)
-    # Minarets to the part's corners and top.
     for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
         px, py = sx * 16.6, sy * 16.6
-        # Stands from the court up; the shaft's base is drawn from z 0 inside the court slab.
+        # shaft base drawn from z 0 inside the court slab
         minaret(mb, px, py, 44.0, 1.1, MARBLE, LEAD_D, n=10)
 
 
-# ---------------------------------------------------------------- the far skyline
 def skyline(mb):
-    # 320 x 37.3 x 90: hills of houses in three hazy layers with mosques and minarets on them.
+    # 320 x 37.3 x 90: hills of houses in three hazy layers
     def hill(y, col, base, heights):
         n = len(heights) - 1
         for k in range(n):
@@ -338,7 +304,6 @@ def skyline(mb):
     hill(-14, HAZE_D, 6, back)
     mid = [6, 10, 12, 18, 16, 12, 10, 16, 22, 24, 20, 15, 12, 16, 20, 14, 8]
     hill(-2, HAZE_A, 3, mid)
-    # A row of roofs in front.
     x = -158.0
     k = 0
     while x < 156.0:
@@ -366,42 +331,35 @@ def skyline(mb):
     great_mosque(-22, -6, 26, 1.8, (-14, 14, -21, 21))
     great_mosque(78, -2, 24, 1.5, (-13, 13))
     great_mosque(136, -6, 14, 1.0, (-12, 12))
-    # A round stone tower on the crest (for the Galata feel).
     F.cyl(mb, 32, -4, 20, 52, 4.8, 4.3, 10, HAZE_C, bottom=False)
     F.cyl(mb, 32, -4, 52, 55, 5.0, 5.0, 10, HAZE_B)
     F.cyl(mb, 32, -4, 55, 66, 4.9, 0.0, 10, HAZE_D, bottom=False)
-    # Lone minarets and cypresses over the roofs, the tallest setting the part's height.
     for x, y, z, h in ((-150, 2, 10, 34), (-60, 6, 16, 30), (8, 7, 12, 30), (118, 7, 14, 38), (-136, 7, 5, 30)):
         F.cyl(mb, x, y, z, z + h * 0.8, 0.9, 0.65, 6, HAZE_C, bottom=False)
         F.cyl(mb, x, y, z + h * 0.55, z + h * 0.58, 1.3, 1.3, 6, HAZE_C)
         F.cyl(mb, x, y, z + h * 0.8, z + h, 0.65, 0.0, 6, HAZE_B, bottom=False)
     F.cyl(mb, -22 + 21 * 1.8, -6 + 9 * 1.8, 26 + 31 * 1.8, 90.0, 0.2, 0.0, 4, HAZE_D, bottom=False)
-    # The part's full depth: a low sea wall along the front, the back hill's back edge.
     box(mb, -160, 160, 16.2, 16.9, 0, 1.2, HAZE_D, skip=("-z",))
     box(mb, -160, -150, -15, -13, 0, 8, HAZE_D, skip=("-z",))
 
 
-# ---------------------------------------------------------------- street furniture
 def tram_stop(mb):
-    # 3 x 16 x 3.2: a low platform on the tramway, a canopy on two rows of posts, a bench, a sign.
+    # 3 x 16 x 3.2: low platform with canopy, bench, sign
     box(mb, -1.5, 1.5, -8, 8, 0, 0.3, MARBLE_D)
     box(mb, -1.5, 1.5, -8.0, -7.7, 0.3, 0.32, STONE_D, skip=("-z",))
     box(mb, -1.5, 1.5, 7.7, 8.0, 0.3, 0.32, STONE_D, skip=("-z",))
     for y in (-4.5, -1.5, 1.5, 4.5):
         box(mb, -0.1, 0.1, y - 0.1, y + 0.1, 0.3, 2.9, RED_D, skip=("-z",))
-    # The canopy: two slopes to a ridge.
     c = (0, 0, 2.5)
     mb.face([(-1.4, -6, 2.9), (0, -6, 3.2), (0, 6, 3.2), (-1.4, 6, 2.9)], WOOD_LT, away=c)
     mb.face([(0, -6, 3.2), (1.4, -6, 2.9), (1.4, 6, 2.9), (0, 6, 3.2)], WOOD_LT, away=c)
     mb.face([(-1.4, -6, 2.9), (0, -6, 3.2), (1.4, -6, 2.9)], RED_D, away=c)
     mb.face([(1.4, 6, 2.9), (0, 6, 3.2), (-1.4, 6, 2.9)], RED_D, away=c)
     mb.face([(-1.4, -6, 2.9), (1.4, -6, 2.9), (1.4, 6, 2.9), (-1.4, 6, 2.9)], WOOD_DK, hint=(0, 0, -1))
-    # Benches.
     for y in (-3, 3):
         box(mb, -0.28, 0.28, y - 1.2, y + 1.2, 0.72, 0.8, WOOD_MD, skip=())
         for yy in (y - 1, y + 1):
             box(mb, -0.2, 0.2, yy - 0.05, yy + 0.05, 0.3, 0.72, IRON, skip=("-z", "+z"))
-    # The sign at one end, a lamp at the other.
     box(mb, -0.05, 0.05, -7.4, -7.3, 0.3, 2.5, IRON, skip=("-z",))
     box(mb, -0.55, 0.55, -7.42, -7.28, 2.2, 2.8, TEAL, skip=())
     box(mb, -0.05, 0.05, 7.3, 7.4, 0.3, 2.6, IRON, skip=("-z",))
@@ -409,7 +367,7 @@ def tram_stop(mb):
 
 
 def wall(mb):
-    # 2.43 x 20 x 9: the old land walls, stone with brick courses, merlons on top, a square tower in the middle.
+    # 2.43 x 20 x 9: old land walls, brick courses, merlons, square tower in the middle
     hw = 0.95
     z = 0.0
     k = 0
@@ -427,7 +385,6 @@ def wall(mb):
         for sx in (-1, 1):
             x0, x1 = (hw - 0.4, hw) if sx > 0 else (-hw, -hw + 0.4)
             box(mb, x0, x1, y - 0.42, y + 0.42, 7.2, 8.05, STONE, skip=("-z",))
-    # The tower: wider than the wall, to the part's full thickness and height.
     box(mb, -1.2, 1.2, -3.0, 3.0, 0.0, 8.5, "#8C8578", skip=("-z", "+z"))
     mb.face([(-1.2, -3, 8.5), (1.2, -3, 8.5), (1.2, 3, 8.5), (-1.2, 3, 8.5)], STONE_D, hint=(0, 0, 1))
     for sx in (-1, 1):
@@ -442,7 +399,7 @@ def wall(mb):
 
 
 def sea_rail(mb):
-    # 0.25 x 6 x 1.1: an iron promenade rail, three posts, two bars.
+    # 0.25 x 6 x 1.1: iron promenade rail
     for y in (-2.9, 0.0, 2.9):
         box(mb, -0.05, 0.05, y - 0.05, y + 0.05, 0.0, 1.02, IRON, skip=("-z", "+z"))
         box(mb, -0.125, 0.125, y - 0.1, y + 0.1, 1.02, 1.1, IRON_L, skip=())
@@ -451,7 +408,7 @@ def sea_rail(mb):
 
 
 def ferry(mb):
-    # 9 x 40 x 13: a white city ferry, dark hull, a yellow funnel with a black top. Pointed both ways, like the real ones.
+    # 9 x 40 x 13: white city ferry, dark hull, yellow funnel; pointed both ways
     hw, hl = 4.5, 20.0
     hull = [(-hw * 0.3, -hl), (hw * 0.3, -hl), (hw, -hl * 0.55), (hw, hl * 0.55), (hw * 0.3, hl), (-hw * 0.3, hl), (-hw, hl * 0.55), (-hw, -hl * 0.55)]
     F.pprism(mb, hull, 0.0, 3.0, NAVY, top=CREAM, bottom=False)
@@ -468,7 +425,6 @@ def ferry(mb):
             y = k * 2.2
             x0, x1 = (hw * 0.6, hw * 0.6 + 0.04) if s > 0 else (-hw * 0.6 - 0.04, -hw * 0.6)
             box(mb, x0, x1, y - 0.8, y + 0.8, 6.2, 7.2, GLASS, skip=("-x" if s > 0 else "+x", "-z"))
-    # Funnel and bridges.
     F.cyl(mb, 0, 0, 7.6, 11.4, 1.5, 1.4, 10, FUNNEL, bottom=False, top=RUBBER)
     F.cyl(mb, 0, 0, 11.4, 12.2, 1.4, 1.4, 10, RUBBER, bottom=False)
     F.beam(mb, (0, 5.5, 7.6), (0, 5.5, 13.0), 0.2, IRON)

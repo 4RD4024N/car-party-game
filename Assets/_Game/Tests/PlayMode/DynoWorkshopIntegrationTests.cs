@@ -52,7 +52,7 @@ namespace CarParty.Tests
             yield return WaitFor(()=>NetworkPlayer.All.Count==count,8,"bot spawn");
             var gm=GameManager.Instance;
             var mode=gm.Modes.OfType<DynoMode>().Single();
-            // The baked workshop only: the mode's other three maps are built in code, with no scene to assert on.
+            // other three maps are built in code, no scene to assert on
             typeof(DynoMode).GetField("onlyMap",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(mode,0);
             gm.SelectMode(gm.Modes.ToList().IndexOf(mode));
             NetworkPlayer.Local.ToggleReady();

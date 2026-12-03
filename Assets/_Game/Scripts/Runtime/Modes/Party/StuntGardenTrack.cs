@@ -5,17 +5,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// "Mini Bahçe" (the retheme of Yılan Yolu, longer than it): a tiny car in a garden. Rides on a giant hose, climbs
-    /// round a flower pot, a corkscrew in the hose, a narrow leaf bridge, a slalom through the stalks, snails crossing
-    /// the road. Builds a <see cref="StuntTrack"/> the mode runs like any other: it fills in the track's public lists
-    /// (checkpoints, centre line, up, speed hints, lowest point) and puts its own road, with the same cross-section and
-    /// collider treatment, under the track's root. New pieces over StuntTrack's: <see cref="Bumps"/>,
-    /// <see cref="Slalom"/>, <see cref="Corkscrew"/>, <see cref="LeafBridge"/>, the sprinkler and snail straights.
-    /// </summary>
+    /// <summary>"Mini Bahçe": a tiny car in a garden, built as a <see cref="StuntTrack"/> the mode runs like any other, with its own road under the track's root.</summary>
     public sealed partial class StuntGardenTrack
     {
-        /// <summary>The map, starting at <paramref name="start"/> heading +Z. It runs off to +X (the side with no other map), the road 57 m at most to -X.</summary>
+        /// <summary>The map from <paramref name="start"/> heading +Z; runs off to +X, the road at most 57 m to -X.</summary>
         public static StuntTrack Build(Vector3 start) => new StuntGardenTrack(start).Compose();
 
         const float HalfWidth = 6f;
@@ -37,7 +30,7 @@ namespace CarParty.Modes
 
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
-        // Palette cells, so each carries its surface: plank boards, hose plastic, flower-pot clay, a leaf's green.
+        // palette cells, each carrying its surface
         static readonly Look Plank = new() { road = Hex(0xC48D55), rail = Hex(0x3E8A48), band = Hex(0xFAD940), stripe = Hex(0xF2F2ED) };
         static readonly Look Hose = new() { road = Hex(0x3E8A48), rail = Hex(0xFAD940), band = Hex(0xF28C26), stripe = Hex(0xF2F2ED) };
         static readonly Look Clay = new() { road = Hex(0xC66A3D), rail = Hex(0x9C4F32), band = Hex(0xF0E6D0), stripe = Hex(0xF0E6D0) };
@@ -77,7 +70,6 @@ namespace CarParty.Modes
 
         StuntTrack Compose()
         {
-            // The snake's opening: from one hose wall to the other.
             Use(Plank).Straight(60f).Turn(45f, 30f, 35f);
             Use(Hose).WallRide(60f, 80f, -1f);
             var rideA = lastFrames;
@@ -86,27 +78,23 @@ namespace CarParty.Modes
             var rideB = lastFrames;
             Use(Plank).Turn(45f, 30f, 35f).Sprinkler(30f).Bumps(112f, 1.2f, 4).Straight(24f);
 
-            // Up round the flower pot (its middle is the turn's centre), out heading +X.
             potCentre = position - Right * 28f;
             Use(Clay).Turn(-270f, 28f, 35f, 20f);
 
-            // Speed pads into the double loop, then the corkscrew in the hose.
             Use(Plank).Straight(24f).BoostStraight(36f).Loop(14f, 18f).Straight(16f).BoostStraight(30f).Loop(15f, -18f).Straight(26f).Straight(40f);
             Use(Hose).Corkscrew(150f, 9f, 1f);
             var coil = lastFrames;
             Use(Plank).Straight(34f);
 
-            // The leaf bridge; its checkpoint at the end of the wide road after it (a car is never put back on the narrow part).
+            // checkpoint at the end of the wide road after it, so a car is never put back on the narrow part
             int leafFrom = line.Count;
             Use(LeafGreen).LeafBridge(90f, 3.8f).Straight(36f);
 
-            // Back along the other side, through the stalks, down a hill, over the first jump.
             Use(Plank).Turn(-180f, 36f, 30f);
             int slalomFrom = line.Count;
             Slalom(280f, 10f, 2, 22f);
             Hill(50f, -18f).Straight(32f).Jump(18f, 20f, 24f, 5f, 34f).Straight(50f).Turn(90f, 34f, 45f);
 
-            // Two snails crossing, the banked bend on the hose, the last jump down to the finish.
             int snailsFrom = line.Count;
             SnailStraight(90f);
             Use(Hose).Turn(90f, 36f, 68f);
@@ -144,8 +132,6 @@ namespace CarParty.Modes
             return s * s;
         }
 
-        // ================= The pieces StuntTrack has too (the same shapes and numbers) =================
-
         StuntGardenTrack Straight(float length)
         {
             Vector3 p0 = position, f = heading;
@@ -171,7 +157,7 @@ namespace CarParty.Modes
                 float z = -padLength * 0.5f + (k + 0.5f) * padLength / rows;
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    // The two arms of a chevron touch at the middle: one a little above the other.
+                    // chevron arms touch at the middle: one a little above the other
                     var arm = ArenaKit.Box(pad.transform, "Chevron", pad.transform.TransformPoint(new Vector3(side * 1.6f, side > 0 ? 0.006f : 0f, z)),
                         new Vector3(3.8f, 0.04f, 0.7f), Color.white, rotation * Quaternion.Euler(0f, side * -32f, 0f), collider: false);
                     var r = arm.GetComponent<Renderer>();
@@ -248,10 +234,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// A kicker, a gap, a landing. Unlike StuntTrack's the landing makes no checkpoint: a car flying fast passes high
-        /// over its end. The straight after it makes it, long enough that everything comes down before.
-        /// </summary>
+        /// <summary>A kicker, a gap, a landing. Unlike StuntTrack's the landing makes no checkpoint (fast cars pass high over it); the straight after does.</summary>
         StuntGardenTrack Jump(float rampLength, float angle, float gap, float drop, float landingLength)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -285,8 +268,6 @@ namespace CarParty.Modes
             return this;
         }
 
-        // ================= New pieces =================
-
         /// <summary>A rolling road, <paramref name="count"/> bumps <paramref name="height"/> tall (a car lifts a little off each at speed).</summary>
         StuntGardenTrack Bumps(float length, float height, int count)
         {
@@ -301,16 +282,13 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// Swinging left and right of a straight line, <paramref name="waves"/> times, out to <paramref name="swing"/>
-        /// metres, banked into each bend: leaves on the line it came in on, on the same heading.
-        /// </summary>
+        /// <summary>Swings left and right of a straight line <paramref name="waves"/> times out to <paramref name="swing"/> m, banked into each bend, ending on the same line and heading.</summary>
         StuntGardenTrack Slalom(float length, float swing, int waves, float bank)
         {
             Vector3 p0 = position, f = heading, right = Right;
             float Off(float t) => swing * Mathf.Sin(2f * Mathf.PI * waves * t) * Smooth(Mathf.Min(t, 1f - t) * 5f);
             float step = 1f / length;
-            // Its tightest bend comes out about this (see the plan's numbers): the lean is full there.
+            // tightest bend comes out about this, where the lean is full
             const float TightestRadius = 25f;
             float Curve(float t) => (Off(t + step) - 2f * Off(t) + Off(t - step)) * TightestRadius;
             (float lean, float sign) Lean(float t)
@@ -332,10 +310,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// One roll all the way round the inside of a tube of <paramref name="radius"/> over <paramref name="length"/>
-        /// metres (first toward <paramref name="side"/>: +1 right): up the wall, across the ceiling, down the other wall.
-        /// </summary>
+        /// <summary>One roll round the inside of a tube of <paramref name="radius"/> over <paramref name="length"/> m, first toward <paramref name="side"/> (+1 right).</summary>
         StuntGardenTrack Corkscrew(float length, float radius, float side)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -351,10 +326,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// The road narrows from its full half width to <paramref name="narrowest"/> and back. Makes no checkpoint and runs
-        /// straight into the next piece: put a straight of 30 m or more after it, whose end is the checkpoint.
-        /// </summary>
+        /// <summary>Narrows to <paramref name="narrowest"/> and back. No checkpoint and runs into the next piece: follow with a straight of 30 m or more.</summary>
         StuntGardenTrack LeafBridge(float length, float narrowest)
         {
             Vector3 p0 = position, f = heading;
@@ -378,7 +350,6 @@ namespace CarParty.Modes
             bar.AddComponent<Rotator>().DegreesPerSecond = Speed;
             ArenaKit.Cylinder(root, "SprinklerHub", at + Vector3.up * 1f, 1.2f, 2f, Hex(0xFAD940), art: "StuntGardenSprinklerHub");
 
-            // Two jets of water off the arm's ends, turning with it (nothing to hit).
             var jets = new GameObject("Jets").transform;
             jets.SetParent(root, false);
             jets.position = at + Vector3.up * 1.5f;
@@ -386,7 +357,7 @@ namespace CarParty.Modes
             cleanup.Add(water);
             for (int side = -1; side <= 1; side += 2)
             {
-                var rotation = Quaternion.Euler(0f, 0f, side * -66f); // the top leaning outward
+                var rotation = Quaternion.Euler(0f, 0f, side * -66f);
                 var jet = ArenaKit.Box(jets, "Jet", jets.position + new Vector3(side * 6.2f, 2.8f, 0f), new Vector3(0.28f, 6.6f, 0.28f), Color.white, rotation, collider: false);
                 var renderer = jet.GetComponent<Renderer>();
                 renderer.sharedMaterial = water;
@@ -405,7 +376,7 @@ namespace CarParty.Modes
             cleanup.Add(slime);
             for (int k = 1; k <= 2; k++)
             {
-                // Not within a car put back at the checkpoint's runway (the last 26 m).
+                // keep clear of the checkpoint runway (last 26 m)
                 Vector3 at = p0 + f * (length * (k == 1 ? 0.3f : 0.6f));
                 var trail = ArenaKit.Box(root, "SnailTrail", at + Vector3.up * (0.03f + k * 0.004f), new Vector3(HalfWidth * 2f - 0.8f, 0.02f, 1.6f), Color.white,
                     Quaternion.LookRotation(f), collider: false);
@@ -416,8 +387,6 @@ namespace CarParty.Modes
             }
             return this;
         }
-
-        // ================= Building =================
 
         void Sweep(float length, Func<float, (Vector3 point, Vector3 up)> path, bool checkpoint, Func<float, Vector3> lift = null, bool joinNext = false)
         {
@@ -509,7 +478,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The cross-section at half width w, closed, in (right, up): the road's edges first, then the rails, the slab under.
+        // closed cross-section at half width w, in (right, up): road edges, rails, slab under
         static Vector2 ProfilePoint(int index, float w) => index switch
         {
             0 => new Vector2(-w, 0f),
@@ -540,7 +509,7 @@ namespace CarParty.Modes
             var bandTriangles = new List<int>();
             int count = frames.Length;
 
-            // The road top in seven narrow strips, as StuntTrack's: all but flat on a twist; scaled with the width.
+            // road top in seven narrow strips like StuntTrack's, scaled with the width
             float lane = (HalfWidth - StripeHalfWidth) / 3f;
             (float x0, float x1, bool center)[] roadStrips =
             {
@@ -568,7 +537,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // The rest of the section: the rails striped like a hose, the sides and bottom in the road's colour.
             for (int edge = 1; edge < ProfileCount; edge++)
             {
                 int baseIndex = vertices.Count;

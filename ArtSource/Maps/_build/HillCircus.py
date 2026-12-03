@@ -1,19 +1,8 @@
-# TAÇ KAPMA map 1 - "Sirk Çadırı": inside a big top at night (docs/MapPlan.md 3.3.1).
-#   A round sawdust floor 46 m across with a 0.4 m curb; the circus ring in the middle is a drum 14 m across and 1.2 m
-#   high with four ramps (the King-of-the-Hill ring is on top of it); four elephant pedestals halfway out at 45 deg as
-#   cover; a clown cannon at the edge (+X) that fires a big ball across the ring; a trapeze bar hanging from a swivel
-#   under the lighting truss that swings low over the ring; follow spots and colour washes on the truss; bunting from
-#   the truss to the canvas; a safety-net pit round the floor, padded pit wall, the audience in silhouette on seven
-#   tiers, four king poles and the striped tent (120 m dome, no collider).
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/HillCircus.py
-# Out:   Assets/_Game/Art/Arenas/HillCircus.fbx, ArtSource/Maps/HillCircus.blend, ArtSource/Maps/_build/HillCircus_report.json
-#
-# Object prefixes (PrototypeBuilder.SetupPrefixedObjects + HillCircusMapBuilder):
-#   ROAD_/SOLID_  mesh collider, static        COL_   collider only (no renderer)
-#   DECO_/BLD_    static look                  ANIM_  moved by HillCircusRig at runtime (not static)
-#   GLOW_         lit by itself (emissive palette); children of ANIM_ objects move with them
-#   MK_           markers (empties)
-# Colours snap to the nearest cell already on the city palette (the palette is never added to).
+# Hill map 1: circus big top at night (docs/MapPlan.md 3.3.1).
+# Run: blender -b --factory-startup --python ArtSource/Maps/_build/HillCircus.py
+# Out: Assets/_Game/Art/Arenas/HillCircus.fbx, ArtSource/Maps/HillCircus.blend, ArtSource/Maps/_build/HillCircus_report.json
+# Prefixes: ROAD_/SOLID_ collider, COL_ collider only, DECO_/BLD_ static look, ANIM_ moved by HillCircusRig, GLOW_ emissive, MK_ markers
+# Colours snap to the nearest existing city palette cell.
 import sys, os, math, random, json
 import bpy
 from mathutils import Vector
@@ -28,7 +17,6 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "HillCircus.fbx
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "HillCircus.blend")
 OUT_REPORT = os.path.join(HERE, "HillCircus_report.json")
 
-# ---------------------------------------------------------------- palette: nearest existing cell, never a new one
 _orig = L.cell_of
 _snap, _pal = {}, []
 
@@ -51,8 +39,7 @@ def near(h):
 L.cell_of = lambda h: _orig(near(h))
 L.new_scene()
 
-# ---------------------------------------------------------------- colours (cells of the palette)
-SAW_A, SAW_B = "e6d3a8", "d8c68a"           # sawdust
+SAW_A, SAW_B = "e6d3a8", "d8c68a"
 RED, RED_D, RED_DD = "d62828", "a82a22", "7a2024"
 CREAM, WHITE = "efefea", "f2f2ed"
 GOLD, GOLD_M = "fad940", "e0b030"
@@ -65,10 +52,9 @@ ROPE = "c8b88c"
 LAMP, LENS = "ffe27a", "fff2bf"
 GREEN, ORANGE = "3e8a48", "f28c26"
 
-# ---------------------------------------------------------------- layout (metres, Blender: Z up, floor top z = 0)
 R_FLOOR, R_CURB = 23.0, 23.5
-DRUM_R, DRUM_H, CHORD = 7.0, 1.2, 6.55            # drum circle clipped to |x|,|y| <= CHORD: flat ramp seats
-CHORD_HW = math.sqrt(DRUM_R ** 2 - CHORD ** 2)     # 2.47: half the ramp width
+DRUM_R, DRUM_H, CHORD = 7.0, 1.2, 6.55  # drum circle clipped to |x|,|y| <= CHORD: flat ramp seats
+CHORD_HW = math.sqrt(DRUM_R ** 2 - CHORD ** 2)
 RAMP_LEN = 6.0
 HILL_R = 6.0
 PED_R, PED_DIST = 1.5, 15.0
@@ -76,12 +62,12 @@ PIT_WALL_R, PIT_TOP, PIT_FLOOR, NET_Z = 36.0, 2.0, -9.0, -6.0
 SHELL_R, SHELL_TOP = 35.8, 26.0
 CANNON_PIVOT = (20.0, 0.0, 0.5)
 TRAPEZE_PIVOT = (0.0, 0.0, 21.0)
-TRAPEZE_PARK = 9.0                                  # rope length (m) while parked high
+TRAPEZE_PARK = 9.0
 TRUSS_R, TRUSS_Z = 20.0, 21.4
 TENT_R = 60.0
 TIERS, TIER_D, TIER_H, TIER_R0 = 7, 2.4, 1.6, 37.0
 GAP_A0, GAP_A1 = 170.0, 190.0
-LIFT0 = 0.02                                        # the first step / runway over the pit wall's ledge                      # artists' entrance in the stands (degrees)
+LIFT0 = 0.02
 
 ROOT = mk("ARENA_01_circus", (0, 0, 0), display="PLAIN_AXES", size=3.0)
 INFO = {"objects": {}}
@@ -97,9 +83,7 @@ def build(mb, name, loc=(0, 0, 0), parent=None):
     return ob
 
 
-# ---------------------------------------------------------------- frames and primitives
 class Frame:
-    """A local frame: origin and axes X (forward), Y (left), Z (up), in world space."""
 
     def __init__(self, o=(0, 0, 0), yaw_deg=0.0, X=None, Y=None, Z=None):
         self.o = Vector(o)
@@ -144,7 +128,6 @@ def octa(hy, z0, z1, k=0.3):
 
 
 def xloft(mb, F, secs, col, cap0=True, cap1=True, colfn=None, k=0.3):
-    """Octagonal sections (x, half width, z0, z1) lofted along the frame's X axis."""
     rings = [[F.p(x, y, z) for (y, z) in octa(hy, z0, z1, k)] for (x, hy, z0, z1) in secs]
     for s in range(len(rings) - 1):
         a, b = rings[s], rings[s + 1]
@@ -160,8 +143,7 @@ def xloft(mb, F, secs, col, cap0=True, cap1=True, colfn=None, k=0.3):
 
 
 def lathe(mb, F, prof, n, colfn, a0=0.0):
-    """Revolve a (t, r) profile about the frame's Z axis (t along Z). Profile order: from the axis at the start,
-    out, along and back in at the end - the outward normal of each segment is (-dr, dt)."""
+    """profile (t, r) runs axis -> out -> back in; outward normal of each segment is (-dr, dt)"""
     for s in range(len(prof) - 1):
         (t0, r0), (t1, r1) = prof[s], prof[s + 1]
         nt, nr = -(r1 - r0), (t1 - t0)
@@ -177,7 +159,6 @@ def lathe(mb, F, prof, n, colfn, a0=0.0):
 
 
 def axis_frame(o, d):
-    """A frame whose Z axis runs along d (for lathes along any direction)."""
     d = Vector(d).normalized()
     ref = Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))
     x = ref.cross(d).normalized()
@@ -186,8 +167,6 @@ def axis_frame(o, d):
 
 
 def tube(mb, pts, w, col, side=None, cap0=False, cap1=False, colfn=None):
-    """A square-section tube along a polyline (continuous: no overlapping segments). side: a fixed side axis
-    (for curves in one plane), else from the tangent and up."""
     pts = [Vector(p) for p in pts]
     n = len(pts)
     secs = []
@@ -260,7 +239,6 @@ def wall(mb, r, z0, z1, angles, colfn, inward=False):
 
 
 def ring_tube(mb, R, z, w, h, n, col, a0=0.0):
-    """A closed rope / pipe ring: a rectangular section swept round a circle (continuous)."""
     A = [a0 + 2 * math.pi * i / n for i in range(n + 1)]
     band(mb, R - w / 2, R + w / 2, z + h, A, lambda i: col)
     band(mb, R - w / 2, R + w / 2, z, A, lambda i: col, down=True)
@@ -272,7 +250,6 @@ def uniform(n, a0=0.0, a1=2 * math.pi):
     return [a0 + (a1 - a0) * i / n for i in range(n + 1)]
 
 
-# ================================================================ FLOOR, CURB, PIT
 def floor():
     A = uniform(64)
     mb = MB()
@@ -284,7 +261,6 @@ def floor():
     band(mb, 21.6, R_FLOOR, 0.0, A, lambda i: NAVY)
     build(mb, "ROAD_HillCircusFloor")
 
-    # Gold stars on the navy band (decals, +3 cm).
     mb = MB()
     for k in range(24):
         a = 2 * math.pi * (k + 0.5) / 24
@@ -292,7 +268,6 @@ def floor():
         star(mb, c, (math.cos(a), math.sin(a), 0), (-math.sin(a), math.cos(a), 0), (0, 0, 1), 0.55, 0.23, GOLD, rot=-math.pi / 2)
     build(mb, "DECO_HillCircusFloorStars")
 
-    # The curb: 0.4 m, red / white blocks, gold top; its outer face runs down into the slab skirt.
     mb = MB()
     prof_rz = [(R_CURB, -1.2), (R_CURB, 0.3), (R_CURB - 0.1, 0.4), (R_FLOOR + 0.1, 0.4), (R_FLOOR, 0.3), (R_FLOOR, 0.0)]
     A = uniform(96)
@@ -308,7 +283,6 @@ def floor():
                     hint=(nr * math.cos(am), nr * math.sin(am), nz))
     build(mb, "SOLID_HillCircusCurb")
 
-    # Under the floor: the slab's skirt and the ring's support down to the pit floor (seen from the pit).
     mb = MB()
     A = uniform(48)
     for (r0, z0), (r1, z1), col in (((R_CURB, -1.2), (21.0, -2.2), RED_DD), ((21.0, -2.2), (21.0, PIT_FLOOR), DARK4)):
@@ -316,14 +290,14 @@ def floor():
             a, b = A[i], A[i + 1]
             am = (a + b) / 2
             nr, nz = (z1 - z0), -(r1 - r0)
-            # this profile runs outer -> inner going down: the visible side faces down / out
+            # profile runs outer -> inner going down, so the visible side faces down / out
             mb.face([(r0 * math.cos(a), r0 * math.sin(a), z0), (r0 * math.cos(b), r0 * math.sin(b), z0),
                      (r1 * math.cos(b), r1 * math.sin(b), z1), (r1 * math.cos(a), r1 * math.sin(a), z1)], col,
                     hint=(-nr * math.cos(am), -nr * math.sin(am), -nz))
     band(mb, 21.0, PIT_WALL_R, PIT_FLOOR, A, lambda i: DARK2 if i % 2 else DARK)
     build(mb, "DECO_HillCircusPit")
 
-    # The safety net: radial ropes over ring ropes (different heights: never a shared plane).
+    # ring ropes at other heights than the radial ones, never a shared plane
     mb = MB()
     for k in range(72):
         a = 2 * math.pi * k / 72
@@ -336,23 +310,20 @@ def floor():
     band(mb, 21.0, SHELL_R - 0.05, NET_Z - 0.15, uniform(48), lambda i: DARK)
     build(mb, "COL_HillCircusNet")
 
-    # Padded pit wall: navy / blue cushions, gold top band, the top ledge meeting the first tier.
     mb = MB()
     A = uniform(96)
     wall(mb, PIT_WALL_R, PIT_FLOOR, -0.4, A, lambda i: DARK3, inward=True)
     wall(mb, PIT_WALL_R, -0.4, 1.6, A, lambda i: NAVY if i % 2 else BLUE, inward=True)
     wall(mb, PIT_WALL_R, 1.6, PIT_TOP, A, lambda i: GOLD_M, inward=True)
-    band(mb, PIT_WALL_R, TIER_R0 + 0.1, PIT_TOP, A, lambda i: RED_DD)   # runs 10 cm under the stands' first step
+    band(mb, PIT_WALL_R, TIER_R0 + 0.1, PIT_TOP, A, lambda i: RED_DD)
     build(mb, "SOLID_HillCircusPitWall")
 
-    # Containment shell: invisible, in front of the pit wall up to a lid over the whole tent's play space.
     mb = MB()
     A = uniform(64)
     wall(mb, SHELL_R, PIT_FLOOR - 1.0, SHELL_TOP, A, lambda i: DARK, inward=True)
     band(mb, 0.0, SHELL_R, SHELL_TOP, A, lambda i: DARK, down=True)
     build(mb, "COL_HillCircusShell")
 
-    # Little bulbs along the pit wall's top (glow).
     mb = MB()
     for k in range(150):
         a = 2 * math.pi * (k + 0.5) / 150
@@ -360,7 +331,6 @@ def floor():
     build(mb, "GLOW_HillCircusWallBulbs")
 
 
-# ================================================================ THE RING (drum + ramps)
 def drum_angles():
     base = uniform(64)[:-1]
     e = math.atan2(CHORD_HW, CHORD)
@@ -403,7 +373,6 @@ def ring():
             else:
                 mb.face([P(r0, a), P(r1, a), P(r1, b), P(r0, b)], col, hint=UP)
         mb.face([P(6.25, a), P(ra, a), P(rb, b), P(6.25, b)], CREAM if (i // 2) % 2 == 0 else "e8e4d4", hint=UP)
-        # walls (not on the ramp seats: hidden inside the ramps)
         mid = (a + b) / 2
         if drum_r(mid) < DRUM_R - 1e-6:
             continue
@@ -414,7 +383,6 @@ def ring():
             mb.face([(pa0[0], pa0[1], z0), (pb0[0], pb0[1], z0), (pb0[0], pb0[1], z1), (pa0[0], pa0[1], z1)], col, hint=nrm)
     build(mb, "ROAD_HillCircusRing")
 
-    # Decals: the gold star in the middle of the ring (+3 cm) and stars on the drum's red panels (+3 cm out).
     mb = MB()
     star(mb, (0, 0, H + 0.03), (1, 0, 0), (0, 1, 0), (0, 0, 1), 2.1, 0.85, GOLD)
     star(mb, (0, 0, H + 0.06), (1, 0, 0), (0, 1, 0), (0, 0, 1), 0.9, 0.36, WHITE)
@@ -430,7 +398,6 @@ def ring():
         star(mb, c + nrm * 0.03, u, (0, 0, 1), nrm, 0.3, 0.13, GOLD)
     build(mb, "DECO_HillCircusRingStars")
 
-    # Four ramps, from the floor up onto the flat seats of the drum; plank stripes, red sides, yellow chevrons.
     mb = MB()
     mbd = MB()
     for k in range(4):
@@ -445,9 +412,8 @@ def ring():
         for sy in (-1, 1):
             mb.face([tuple(F.p(u0, sy * hw, 0)), tuple(F.p(u1, sy * hw, 0)), tuple(F.p(u0, sy * hw, DRUM_H))], RED_D,
                     hint=tuple(F.Y * sy))
-        # chevrons pointing up the ramp, on its slope (+3 cm along the slope's normal)
         slope_n = (F.X * (DRUM_H / RAMP_LEN) + F.Z).normalized()
-        along = (F.X * -RAMP_LEN + F.Z * DRUM_H).normalized()   # up the ramp
+        along = (F.X * -RAMP_LEN + F.Z * DRUM_H).normalized()
         side = F.Y
         for uc in (CHORD + 1.8, CHORD + 4.0):
             zc = DRUM_H * (1 - (uc - CHORD) / RAMP_LEN)
@@ -462,24 +428,18 @@ def ring():
     build(mbd, "DECO_HillCircusRampMarks")
 
 
-# ================================================================ ELEPHANT PEDESTALS
 def elephant(mb, F):
     G = GREY_E
-    # legs (no bottom faces: they stand on the tub), inset from the body's sides
     for lx in (0.72, -0.72):
         for ly in (0.4, -0.4):
             fbox(mb, F, lx - 0.21, lx + 0.21, ly - 0.21, ly + 0.21, 0.0, 1.15, G, skip=("-z",))
             fbox(mb, F, lx + 0.12, lx + 0.24, ly - 0.14, ly + 0.14, 0.0, 0.12, WHITE, skip=("-z",))
     xloft(mb, F, [(-1.25, 0.55, 1.1, 2.1), (-0.9, 0.72, 0.95, 2.35), (0.6, 0.74, 0.95, 2.4), (1.05, 0.6, 1.1, 2.3)], G)
-    # blanket and its gold fringe
     xloft(mb, F, [(-0.7, 0.8, 1.75, 2.47), (0.7, 0.8, 1.75, 2.47)], RED)
     xloft(mb, F, [(-0.72, 0.82, 1.62, 1.78), (0.72, 0.82, 1.62, 1.78)], GOLD)
-    # head
     xloft(mb, F, [(1.0, 0.5, 1.6, 2.65), (1.6, 0.45, 1.55, 2.55), (1.85, 0.3, 1.6, 2.3)], G)
-    # headdress: a gold band and a red plume
     xloft(mb, F, [(1.15, 0.36, 2.58, 2.78), (1.55, 0.3, 2.5, 2.7)], GOLD)
     tube(mb, [F.p(1.35, 0, 2.7), F.p(1.25, 0, 3.15), F.p(1.05, 0, 3.4)], lambda i: [0.2, 0.16, 0.08][i], RED, side=F.Y, cap1=True)
-    # ears: grey outside, pink inside (two faces 6 cm apart)
     for sy in (1, -1):
         base = [F.p(0.95, sy * 0.48, 2.55), F.p(1.35, sy * 0.48, 2.6), F.p(1.25, sy * 1.0, 1.65), F.p(0.75, sy * 0.95, 1.85),
                 F.p(0.62, sy * 0.85, 2.3)]
@@ -487,7 +447,6 @@ def elephant(mb, F):
         nrm = (F.Y * sy + F.X * -0.25).normalized()
         mb.face([tuple(p + nrm * 0.03) for p in out], G, hint=tuple(nrm))
         mb.face([tuple(p - nrm * 0.03) for p in out], PINK, hint=tuple(-nrm))
-    # trunk raised (trumpeting), tusks, eyes, tail
     tube(mb, [F.p(1.8, 0, 2.05), F.p(2.15, 0, 1.75), F.p(2.45, 0, 1.8), F.p(2.65, 0, 2.2), F.p(2.72, 0, 2.7), F.p(2.65, 0, 3.0)],
          lambda i: [0.42, 0.36, 0.3, 0.26, 0.22, 0.2][i], G, side=F.Y, cap1=True)
     for sy in (1, -1):
@@ -515,7 +474,6 @@ def pedestals():
                 return GOLD_M
             return RED
         lathe(mb, F, prof, 16, col)
-        # stars on the body facets between the blue stripes (+3 cm out of the facet)
         for i in range(16):
             if i % 4:
                 continue
@@ -526,34 +484,29 @@ def pedestals():
             nrm = Vector((math.cos(am), math.sin(am), 0))
             u = Vector((-math.sin(am), math.cos(am), 0))
             star(mb, c + nrm * 0.03, u, (0, 0, 1), nrm, 0.24, 0.1, RED)
-        # the elephant on top, walking round the ring (counter-clockwise)
         elephant(mb, Frame((0, 0, 1.5), math.degrees(ang) + 90.0))
         ob = build(mb, "SOLID_HillCircusPedestal_%d" % (k + 1), loc=(cx, cy, 0.0))
         INFO["objects"]["pedestal_%d" % (k + 1)] = [cx, cy]
 
 
-# ================================================================ CLOWN CANNON
 BALL_R = 1.12
 BARREL_ELEV = 8.0
-BARREL_BREECH = (-2.65, 0.0, 1.0)   # gun-local (x toward the ring)
+BARREL_BREECH = (-2.65, 0.0, 1.0)
 
 
 def cannon():
     px, py, pz = CANNON_PIVOT
-    # the turntable plinth (static)
     mb = MB()
     F = Frame((0, 0, 0), 0.0)
     lathe(mb, F, [(0.0, 1.62), (0.38, 1.62), (0.44, 1.52), (0.5, 1.52), (0.5, 0.0)], 8,
           lambda s, i: (RED if i % 2 == 0 else GOLD) if s == 0 else GOLD_M if s == 1 else METAL, a0=math.pi / 8)
     build(mb, "SOLID_HillCircusCannonBase", loc=(px, py, 0.0))
 
-    # the gun (turns on the plinth): origin at the pivot, firing toward -X world (the ring)
+    # gun origin at the pivot, fires toward -X (the ring)
     mb = MB()
-    G = Frame((0, 0, 0), 180.0)          # gun-local X points at the ring
-    # carriage: a red trail box with gold trim
+    G = Frame((0, 0, 0), 180.0)
     xloft(mb, G, [(-2.5, 0.75, 0.03, 0.75), (-1.2, 0.95, 0.03, 1.15), (0.6, 0.95, 0.03, 1.15), (1.3, 0.7, 0.03, 0.8)], RED,
           colfn=lambda s, i: GOLD if i in (2, 3) else RED)
-    # wheels: yellow spoke sectors, red hub, dark rims; on both sides
     for sy in (1, -1):
         W = axis_frame(G.p(-0.55, sy * 1.35, 1.0), G.Y * sy)
         prof = [(-0.11, 0.0), (-0.11, 0.22), (-0.11, 0.78), (-0.11, 0.98), (0.11, 0.98), (0.11, 0.78), (0.11, 0.22), (0.11, 0.0)]
@@ -566,7 +519,6 @@ def cannon():
         lathe(mb, W, prof, 16, wc)
         lathe(mb, axis_frame(G.p(-0.55, sy * 1.46, 1.0), G.Y * sy), [(0.0, 0.2), (0.18, 0.2), (0.18, 0.0)], 8,
               lambda s, i: GOLD)
-    # barrel: blue with light stripes, gold rings, a flared bell (the ball sits in it)
     d = (G.X * math.cos(math.radians(BARREL_ELEV)) + G.Z * math.sin(math.radians(BARREL_ELEV))).normalized()
     B = G.p(*BARREL_BREECH)
     BF = axis_frame(B, d)
@@ -584,11 +536,9 @@ def cannon():
             return BLUE if i % 2 == 0 else BLUE_L
         return BLUE
     lathe(mb, BF, prof, 16, bc, a0=math.pi / 16)
-    # red stars on the barrel's side (+3 cm out of the facet)
     for sy in (1, -1):
         c = B + d * 1.7 + G.Y * (sy * 0.87)
         star(mb, c, d, G.Z, G.Y * sy, 0.32, 0.13, RED)
-    # fuse on the breech: its tip glows (child object)
     tube(mb, [B + d * -0.3 + G.Z * 0.2, B + d * -0.35 + G.Z * 0.75, B + d * -0.5 + G.Z * 1.0], 0.07, "2e2c2a", cap1=True)
     gun = build(mb, "ANIM_HillCircusCannon", loc=(px, py, pz))
     mbg = MB()
@@ -600,7 +550,6 @@ def cannon():
     mk("MK_CANNON_FUSE", tuple(tip), parent=gun)
     mk("MK_CANNON", (px, py, pz), face_dir_deg(-1.0, 0.0))
 
-    # the ball (moved by the rig; at rest it sits in the bell, loaded): six gores, gold caps
     ball_c_local = B + d * 5.25
     ball_c = Vector((px, py, pz)) + ball_c_local
     mb = MB()
@@ -617,10 +566,8 @@ def cannon():
     INFO["cannon"] = {"pivot": CANNON_PIVOT, "muzzle": list(Vector((px, py, pz)) + muzzle), "ball_rest": list(ball_c), "ball_r": BALL_R}
 
 
-# ================================================================ TRUSS, TRAPEZE, SPOTS
 def truss_and_trapeze():
     mb = MB()
-    # a box truss ring: two pipe rings and zig-zag braces (ends buried in the pipes)
     ring_tube(mb, TRUSS_R, TRUSS_Z, 0.16, 0.16, 64, METAL)
     ring_tube(mb, TRUSS_R, TRUSS_Z + 0.75, 0.16, 0.16, 64, METAL)
     for k in range(64):
@@ -628,26 +575,22 @@ def truss_and_trapeze():
         p0 = Vector((TRUSS_R * math.cos(a), TRUSS_R * math.sin(a), TRUSS_Z + 0.1))
         p1 = Vector((TRUSS_R * math.cos(b), TRUSS_R * math.sin(b), TRUSS_Z + 0.81))
         tube(mb, [p0, p1], 0.07, METAL_L)
-    # four spokes to the hub (45 deg), the hub drum
     for k in range(4):
         a = math.radians(45 + 90 * k)
         tube(mb, [(1.1 * math.cos(a), 1.1 * math.sin(a), TRUSS_Z + 0.42), (TRUSS_R * math.cos(a), TRUSS_R * math.sin(a), TRUSS_Z + 0.42)],
              0.26, METAL)
     lathe(mb, Frame((0, 0, TRUSS_Z + 0.05)), [(0.0, 0.0), (0.0, 1.25), (0.85, 1.25), (0.85, 0.0)], 12,
           lambda s, i: GOLD_M if s == 1 else METAL)
-    # clamps for the eight spot cans (their lower ends sit inside the cans' tops)
     for k in range(8):
         a = math.radians(22.5 + 45 * k)
         F = Frame((TRUSS_R * math.cos(a), TRUSS_R * math.sin(a), 0), math.degrees(a))
         fbox(mb, F, -0.09, 0.09, -0.09, 0.09, TRUSS_Z - 0.35, TRUSS_Z + 0.05, METAL_L, skip=("+z",))
-    # the king poles' rigging cables from the truss up to the canvas
     for k in range(4):
         a = math.radians(45 + 90 * k)
         tube(mb, [(TRUSS_R * math.cos(a), TRUSS_R * math.sin(a), TRUSS_Z + 0.85), (38.5 * math.cos(a), 38.5 * math.sin(a), 23.0)], 0.06, METAL_L)
         tube(mb, [(0.4 * math.cos(a), 0.4 * math.sin(a), TRUSS_Z + 0.9), (0.4 * math.cos(a) * 3, 0.4 * math.sin(a) * 3, 36.0)], 0.08, METAL_L)
     build(mb, "DECO_HillCircusTruss")
 
-    # The swivel under the hub (turns the trapeze's swing plane): a beam with the rope eyes, a spindle into the hub.
     px, py, pz = TRAPEZE_PIVOT
     mb = MB()
     F = Frame((0, 0, 0))
@@ -659,7 +602,6 @@ def truss_and_trapeze():
     build(mb, "ANIM_HillCircusTrapezeSwivel", loc=(px, py, pz))
     mk("MK_TRAPEZE", (px, py, pz))
 
-    # The bar: 16 x 1 x 1, red / white stripes, gold ends, rope hooks on top. Parked high at rest.
     mb = MB()
     BF = axis_frame((0, -8.0, 0), (0, 1, 0))
     prof = [(0.0, 0.0), (0.0, 0.4), (0.1, 0.5), (0.45, 0.5)]
@@ -674,13 +616,12 @@ def truss_and_trapeze():
     for sy in (-1, 1):
         fbox(mb, Frame((0, sy * 7.0, 0)), -0.1, 0.1, -0.2, 0.2, 0.3, 0.65, GOLD_M, skip=("-z",))
     build(mb, "ANIM_HillCircusTrapeze", loc=(px, py, pz - TRAPEZE_PARK))
-    # Ropes: unit length (1 m) hanging down from their tops; the rig stretches them.
+    # ropes are 1 m long, the rig stretches them
     for k, sy in enumerate((-1, 1)):
         mb = MB()
         fbox(mb, Frame((0, 0, 0)), -0.06, 0.06, -0.06, 0.06, -1.0, 0.0, ROPE)
         build(mb, "ANIM_HillCircusTrapezeRope_%d" % (k + 1), loc=(px, py + sy * 7.0, pz - 0.2))
 
-    # Spot cans: 4 follow spots (warm white) and 4 colour washes, hanging on the truss.
     for k in range(8):
         a = math.radians(22.5 + 45 * k)
         follow = k % 2 == 0
@@ -692,7 +633,6 @@ def truss_and_trapeze():
         prof = [(0.0, 0.0), (0.0, 0.26), (0.16, 0.42), (1.0, 0.45), (1.05, 0.5), (1.25, 0.5), (1.25, 0.41), (1.15, 0.41),
                 (1.15, 0.0)]
         lathe(mb, CF, prof, 12, lambda s, i: GOLD_M if s in (3, 4) else (DARK if s >= 5 else body))
-        # yoke: two side plates and a top bar
         for sy in (-1, 1):
             fbox(mb, F, -0.08, 0.08, sy * 0.52, sy * 0.6, -0.65, 0.12, METAL_L)
         fbox(mb, F, -0.08, 0.08, -0.52, 0.52, 0.04, 0.12, METAL_L, skip=("+y", "-y"))
@@ -703,7 +643,6 @@ def truss_and_trapeze():
         mk("MK_LENS_" + name[5:], (0, 0, -1.3), parent=can)
 
 
-# ================================================================ STANDS, AUDIENCE, ENTRANCE
 def in_gap(a_deg):
     a = a_deg % 360
     return GAP_A0 <= a <= GAP_A1
@@ -713,18 +652,16 @@ def stands(rnd):
     a0, a1 = math.radians(GAP_A1), math.radians(GAP_A0 + 360)
     A = uniform(88, a0, a1)
     mb = MB()
-    # the first step stands 2 cm proud of the pit wall's ledge (which runs on under it): a 2 cm front riser
+    # first step stands 2 cm proud of the pit wall ledge, which runs on under it
     wall(mb, TIER_R0, PIT_TOP, PIT_TOP + LIFT0, A, lambda k: GOLD_M, inward=True)
     for i in range(TIERS):
         r0, r1 = TIER_R0 + TIER_D * i, TIER_R0 + TIER_D * (i + 1)
         z = PIT_TOP + TIER_H * i + (LIFT0 if i == 0 else 0.0)
         band(mb, r0, r1, z, A, lambda k, i=i: WOOD_DD if (k + i) % 6 else WOOD_D)
-        # riser at r1 up to the next tier (inward); the last one a parapet
         ztop = z + TIER_H if i < TIERS - 1 else z + 1.4
         wall(mb, r1, z, ztop, A, lambda k: RED_DD if k % 2 else "5a1618", inward=True)
         if i == TIERS - 1:
             band(mb, r1, r1 + 0.5, ztop, A, lambda k: GOLD_M)
-    # the stand ends at the entrance gap (stepped sides facing into the gap)
     for ang, sgn in ((a0, 1), (a1, -1)):
         nrm = (-math.sin(ang) * -sgn, math.cos(ang) * -sgn, 0)
         for i in range(1, TIERS + 1):
@@ -736,7 +673,6 @@ def stands(rnd):
             mb.face([(r0 * c, r0 * s, zb), (r1 * c, r1 * s, zb), (r1 * c, r1 * s, ztop), (r0 * c, r0 * s, ztop)], RED_DD, hint=nrm)
     build(mb, "DECO_HillCircusStands")
 
-    # The audience in silhouette: three groups that bob out of step; some seats empty.
     groups = [MB(), MB(), MB()]
     heads = []
     count = 0
@@ -753,10 +689,9 @@ def stands(rnd):
             dh = rnd.uniform(-0.08, 0.12) + 0.004 * (k % 5)
             sh = rnd.choice(shades)
             g = groups[(k + i) % 3]
-            # facing the ring (-X); back (+X) and bottom unseen
             fbox(g, F, -0.2, 0.2, -0.27, 0.27, -0.1, 0.72 + dh, sh, skip=("-z", "+x"))
             fbox(g, F, -0.15, 0.13, -0.15, 0.15, 0.76 + dh, 1.05 + dh, sh, skip=("-z", "+x"))
-            if rnd.random() < 0.12:   # an arm up, cheering
+            if rnd.random() < 0.12:
                 sy = rnd.choice((-1, 1))
                 fbox(g, F, -0.07, 0.07, sy * 0.3 - 0.06, sy * 0.3 + 0.06, 0.5 + dh, 1.45 + dh, sh, skip=("-z",))
             heads.append((F, dh))
@@ -765,7 +700,6 @@ def stands(rnd):
         build(g, "ANIM_HillCircusCrowd_%d" % (gi + 1))
     INFO["audience"] = count
 
-    # Camera flashes: tiny white squares in front of faces, three sets the rig flickers.
     fl = [MB(), MB(), MB()]
     for k, h in enumerate(rnd.sample(range(len(heads)), 75)):
         F, dh = heads[h]
@@ -777,7 +711,6 @@ def stands(rnd):
     for k in range(3):
         build(fl[k], "GLOW_HillCircusFlash_%d" % (k + 1))
 
-    # The artists' entrance: runway, pillars, header with a glowing star, velvet curtains, the band's balcony above.
     mb = MB()
     g0, g1 = math.radians(GAP_A0), math.radians(GAP_A1)
     AG = uniform(8, g0, g1)
@@ -793,7 +726,6 @@ def stands(rnd):
     half = 47.5 * math.sin((g1 - g0) / 2) + 0.4
     fbox(mb, F, -0.7, 0.7, -half, half, PIT_TOP + 10.2, PIT_TOP + 11.6, RED, top=GOLD_M)
     fbox(mb, F, -0.75, 0.75, -half - 0.05, half + 0.05, PIT_TOP + 9.9, PIT_TOP + 10.25, GOLD, skip=())
-    # curtains: zig-zag folds, drawn aside to both sides
     for sy in (-1, 1):
         pts = []
         for f in range(9):
@@ -805,7 +737,6 @@ def stands(rnd):
             pa, pb = F.p(xa, ya, PIT_TOP), F.p(xb, yb, PIT_TOP)
             qa, qb = F.p(xa, ya, PIT_TOP + 9.9), F.p(xb, yb, PIT_TOP + 9.9)
             mb.face([tuple(pa), tuple(pb), tuple(qb), tuple(qa)], RED_DD if f % 2 else "5a1618", hint=tuple(-F.X))
-    # band balcony on top of the header: a rail, a big drum, four musicians
     fbox(mb, F, -1.8, 1.2, -half + 1.0, half - 1.0, PIT_TOP + 11.6, PIT_TOP + 11.9, GOLD_M, skip=("-z",))
     lathe(mb, axis_frame(F.p(-0.4, 0.0, PIT_TOP + 12.75), F.Y), [(-0.45, 0.0), (-0.45, 0.85), (0.45, 0.85), (0.45, 0.0)], 12,
           lambda s, i: WHITE if s != 1 else (RED if i % 2 else GOLD))
@@ -826,7 +757,6 @@ def stands(rnd):
     mk("MK_LAMP_2", tuple(F.p(-3.0, 0.0, PIT_TOP + 14.0)))
 
 
-# ================================================================ KING POLES, TENT, BUNTING
 def tent_z(r):
     prof = [(0.0, 37.0), (3.0, 37.0), (14.0, 33.5), (30.0, 27.5), (44.0, 21.5), (56.0, 16.8), (60.0, 14.5)]
     for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
@@ -836,7 +766,6 @@ def tent_z(r):
 
 
 def tent_and_poles():
-    # King poles: red / white bands, through the first tier up into the canvas.
     mb = MB()
     for k in range(4):
         a = math.radians(45 + 90 * k)
@@ -849,14 +778,12 @@ def tent_and_poles():
             prof.append((z, 0.55))
         prof.append((ztop, 0.55))
         lathe(mb, Frame(c), prof, 8, lambda s, i: RED if s % 2 else WHITE, a0=math.pi / 8)
-        # an aerialist's platform on each pole
         F = Frame((c[0], c[1], 0), math.degrees(a))
         fbox(mb, F, -1.3, 1.3, -1.3, 1.3, 16.8, 17.0, WOOD_A, skip=())
         for sx, sy in ((1.25, 1.25), (1.25, -1.25), (-1.25, 1.25), (-1.25, -1.25)):
             fbox(mb, F, sx - 0.05, sx + 0.05, sy - 0.05, sy + 0.05, 17.0, 18.0, METAL_L, skip=("-z",))
         for sx in (-1.25, 1.25):
             fbox(mb, F, sx - 0.04, sx + 0.04, -1.32, 1.32, 17.94, 18.04, GOLD_M)
-        # rope ladder down to the first tier (two rails and rungs)
         L0 = F.p(-1.1, 0.0, 16.8)
         for sy in (-0.35, 0.35):
             tube(mb, [F.p(-1.1, sy, 16.8), F.p(-1.3, sy, PIT_TOP + 0.1)], 0.05, ROPE)
@@ -865,8 +792,7 @@ def tent_and_poles():
                  0.05, WOOD_B)
     build(mb, "DECO_HillCircusPoles")
 
-    # The canvas, seen from inside: 32 gores of red and cream from the cupola down to the eave, the side wall,
-    # a scalloped valance inside the eave. Single sided, facing in. No collider.
+    # canvas seen from inside: single sided, facing in, no collider
     mb = MB()
     N = 64
     A = uniform(N)
@@ -879,7 +805,6 @@ def tent_and_poles():
             col = RED_D if (i // 2) % 2 == 0 else CREAM
             pts = [(r0 * math.cos(a), r0 * math.sin(a), z0), (r0 * math.cos(b), r0 * math.sin(b), z0),
                    (r1 * math.cos(b), r1 * math.sin(b), z1), (r1 * math.cos(a), r1 * math.sin(a), z1)]
-            # inward: toward the axis and down
             nr, nz = (z1 - z0), -(r1 - r0)
             mb.face(pts, col, hint=(nr * math.cos(am), nr * math.sin(am), nz))
     band(mb, 0.0, 3.0, 37.0, uniform(16), lambda i: GOLD_M, down=True)
@@ -932,11 +857,10 @@ def bunting(rnd):
         mk("MK_BUNT_END_%d" % (k + 1), tuple(B_ - loc), parent=ob)
 
 
-# ================================================================ MARKERS
 def markers():
     mk("MK_ARENA_CENTER", (0, 0, 0))
     mk("MK_HILL", (0, 0, DRUM_H), 0.0, (HILL_R, 1, 1))
-    TAB = [0, 180, 90, 270, 45, 225, 135, 315]   # 1-2, 1-4 and 1-8 symmetric (sumo_lib.SPAWN_TAB)
+    TAB = [0, 180, 90, 270, 45, 225, 135, 315]  # 1-2, 1-4 and 1-8 symmetric (sumo_lib.SPAWN_TAB)
     spawns = []
     for i, d in enumerate(TAB):
         a = math.radians(22.5 + d)
@@ -967,7 +891,6 @@ def main():
     INFO["tris_total"] = total
     INFO["tris"] = per
     INFO["snapped"] = {k: v for k, v in _snap.items() if k != v}
-    # raw sizes of the plan's parts
     def dims(name):
         ob = bpy.data.objects.get(name)
         if not ob:

@@ -1,4 +1,4 @@
-# Preview renders of HillLighthouse.blend (small, CPU, few samples): ArtSource/Renders/Maps/HillLighthouse_*.png
+# preview renders of HillLighthouse.blend: ArtSource/Renders/Maps/HillLighthouse_*.png
 # Run: blender -b --factory-startup ArtSource/Maps/HillLighthouse.blend --python ArtSource/Maps/_build/HillLighthouse_render.py
 import bpy, math, os
 from mathutils import Vector
@@ -74,7 +74,6 @@ shot("beach_low", (44, 7, 3.5), (-29, 0, 9), 30)
 shot("ring", (-23, -15, 7), (0, 0, 2), 30)
 shot("lighthouse", (-12, -20, 10), (-29, 0, 13), 32)
 shot("pool_hut", (-20, 2, 6), (-31, -10, 1), 30)
-# the wave mid-sweep with the buoys on the shelves
 wv = bpy.data.objects["MOV_HillLighthouseWave"]
 b1 = bpy.data.objects["MOV_HillLighthouseBuoy_1"]
 b2 = bpy.data.objects["MOV_HillLighthouseBuoy_2"]

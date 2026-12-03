@@ -23,10 +23,7 @@ namespace CarParty.Cars
         public bool Horn => (flags & 4) != 0;
         public bool Headlights => (flags & 8) != 0;
         public CarTurnSignal Signal => (CarTurnSignal)((flags >> 4) & 3);
-        /// <summary>
-        /// The exhaust shut (the Muffle key held, see <see cref="CarController.IsMuffled"/>). Read from the keys, the driver's
-        /// wish; the owner sends whether the car really is muffled now (<see cref="WithMuffle"/>), which every machine hears.
-        /// </summary>
+        /// <summary>Exhaust shut (the Muffle key held, CarController.IsMuffled). The owner sends whether the car really is muffled (WithMuffle), which every machine hears.</summary>
         public bool Muffle => (flags & 64) != 0;
         public bool Burnout => (flags & 128) != 0;
         public CarInputState WithBurnout(bool burnout)
@@ -36,7 +33,6 @@ namespace CarParty.Cars
             return state;
         }
 
-        /// <summary>The same input with the exhaust shut or open.</summary>
         public CarInputState WithMuffle(bool muffle)
         {
             var state = this;
@@ -63,17 +59,13 @@ namespace CarParty.Cars
         public override int GetHashCode() => HashCode.Combine(throttle, steer, flags);
     }
 
-    /// <summary>
-    /// Reads the local machine's controls (keyboard WASD/arrows and any gamepad all work at once), as the player bound
-    /// them (<see cref="Controls.KeyBindings"/>: one shared copy of the actions, overrides applied, always enabled).
-    /// Only enabled on the car owned by this client.
-    /// </summary>
+    /// <summary>Reads the local controls as the player bound them (Controls.KeyBindings). Only enabled on the car this client owns.</summary>
     public class CarInput : MonoBehaviour
     {
         [SerializeField] InputActionAsset actions;
 
         InputActionAsset instance;
-        bool ownInstance; // the shared bindings missing: this car's own copy of its asset, as authored
+        bool ownInstance; // shared bindings missing: this car's own copy of the asset
         InputAction throttle;
         InputAction steer;
         InputAction handbrake;
@@ -87,15 +79,12 @@ namespace CarParty.Cars
         bool headlightsOn;
         CarTurnSignal signal;
 
-        /// <summary>Set while a menu has the keyboard (typing a room name must not drive the car).</summary>
+        /// <summary>Set while a menu has the keyboard (typing a room name must not drive).</summary>
         public static bool Blocked { get; set; }
 
         public bool ReadyPressedThisFrame => !Blocked && ready != null && ready.WasPressedThisFrame();
 
-        /// <summary>
-        /// Back to start / last checkpoint: the Reset key (Backspace by default), or a tap of the gamepad's select button (held, select shows the
-        /// match table instead: <see cref="Controls.PadInput"/>).
-        /// </summary>
+        /// <summary>Back to start / last checkpoint: the Reset key, or a tap of the pad's select (held, select shows the match table).</summary>
         public static bool ResetPressedThisFrame =>
             !Blocked && (Controls.KeyBindings.WasPressed("Reset") || Controls.PadInput.SelectTapped);
 
@@ -121,7 +110,7 @@ namespace CarParty.Cars
 
         void OnEnable()
         {
-            if (!ownInstance) return; // the shared bindings stay enabled; the hints read them already
+            if (!ownInstance) return; // shared bindings stay enabled
             instance.Enable();
             UI.InputGlyphs.Register(instance);
         }
@@ -140,7 +129,7 @@ namespace CarParty.Cars
         {
             if (!Blocked)
             {
-                // The keys' press switches the lights; on the pad it is a tap of d-pad up (held, it opens the emote wheel).
+                // keys: a press toggles the lights; pad: a tap of d-pad up (held, it opens the emote wheel)
                 bool keyLights = headlightsAction.WasPressedThisFrame() && !(headlightsAction.activeControl?.device is Gamepad);
                 if (keyLights || Controls.PadInput.UpTapped) headlightsOn = !headlightsOn;
                 if (leftSignal.WasPressedThisFrame())
@@ -161,10 +150,7 @@ namespace CarParty.Cars
                 !Blocked && horn.IsPressed(), headlightsOn, signal).WithMuffle(MuffleHeld).WithBurnout(both);
         }
 
-        /// <summary>
-        /// The Muffle key (left Ctrl by default; not Alt, which Windows keeps for Alt+Tab) or the gamepad's left stick
-        /// pressed in: shut the exhaust while held (where a mode allows).
-        /// </summary>
+        // the Muffle key (left Ctrl, not Alt: Windows keeps it for Alt+Tab) or the pad's left stick pressed in
         static bool MuffleHeld => !Blocked && Controls.KeyBindings.IsPressed("Muffle");
     }
 }

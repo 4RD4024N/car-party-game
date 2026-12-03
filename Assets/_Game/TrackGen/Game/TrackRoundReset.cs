@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Game
 {
-    /// <summary>
-    /// Puts the track's loose things (cones, tyres) back where they were placed at every round's countdown, on every
-    /// machine. The same track can be raced round after round without its scene being loaded again, so a cone knocked
-    /// into the gravel would otherwise stay there.
-    /// </summary>
+    /// <summary>Puts loose props (cones, tyres) back at each round's countdown; the scene isn't reloaded between rounds.</summary>
     [DisallowMultipleComponent]
     public class TrackRoundReset : MonoBehaviour
     {
@@ -15,14 +11,13 @@ namespace CarParty.TrackGen.Game
 
         void OnEnable()
         {
-            // Cars knock the loose things flying instead of meeting them in the physics (see LightProp). Added here
-            // so tracks built before that work too, without being built again.
+            // added here so tracks built before LightProp existed still work
             foreach (var prop in GetComponentsInChildren<TrackLooseProp>(true))
                 if (!prop.GetComponent<CarParty.Impact.LightProp>()) prop.gameObject.AddComponent<CarParty.Impact.LightProp>();
             Subscribe();
         }
 
-        // The game's manager lives in the always-loaded Playground; should this scene ever wake first, try again.
+        // manager lives in the Playground; retry if this scene woke first
         void Update()
         {
             if (!subscribed) Subscribe();

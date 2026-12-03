@@ -11,19 +11,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The football's street pitch, its own map scene beside Map_Football - the same pitch, walls and goals
-    /// (ArtSource/Arenas/_build/build_football_themes.py builds it to build_football.py's measures, so the mode's goal
-    /// line and mouth hold), dressed differently (the beach, volcano and fjord have their own builders, see
-    /// <see cref="FootballScenes"/>):
-    /// <list type="bullet">
-    /// <item><b>Map_Football_Street</b> - a rooftop cage in the city at night: an asphalt court, chain-link round it,
-    /// floodlights at its corners, neon, the towers' lit windows all round.</item>
-    /// </list>
-    /// Each scene has its stadium, its two networked balls (the second parked under the pitch), its starts, and its
-    /// <see cref="MapLinks"/> pointing the Playground's football mode at them; the mode plays a different one of its
-    /// pitches each time it comes up. Built again by the upkeep when a model changes.
-    /// </summary>
+    /// <summary>Map_Football_Street: rooftop cage pitch at night, built from build_football_themes.py to build_football.py's measures.</summary>
     public static partial class PrototypeBuilder
     {
         const int FootballThemesVersion = 2;
@@ -51,7 +39,7 @@ namespace CarParty.EditorTools
             return !File.Exists(path) || !File.ReadAllText(path).Contains("m_Name: " + FootballThemePrefix + theme + " #" + FootballThemeStamp(theme));
         }
 
-        /// <summary>The upkeep: the street pitch built again if its model changed; the mode told of every built pitch.</summary>
+        /// <summary>Rebuilds the street pitch if its model changed and tells the mode of every built pitch.</summary>
         public static void BuildFootballThemesIfOutOfDate()
         {
             var due = FootballThemes.Where(t => FootballThemeOutOfDate(t.theme, t.scene)).ToList();
@@ -77,12 +65,7 @@ namespace CarParty.EditorTools
             RegisterFootballThemes();
         }
 
-        /// <summary>
-        /// Every football pitch, in the order of the mode's map list (FootballMode.onlyMap names one of them): the
-        /// stadium, the beach cup (PrototypeBuilder.FootballBeach), the street cage, the volcano caldera
-        /// (PrototypeBuilder.FootballVolcano) and the ice fjord (PrototypeBuilder.FootballIce). Only those built are
-        /// listed.
-        /// </summary>
+        /// <summary>Every built football pitch in the mode's map list order (FootballMode.onlyMap names one).</summary>
         static string[] FootballScenes => new[] { "Map_Football", FootballBeachSceneName }
             .Concat(FootballThemes.Select(t => t.scene))
             .Append(FootballVolcanoScene).Append(FootballIceSceneName).ToArray();
@@ -97,7 +80,6 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || PlaygroundFootballScenes().SequenceEqual(scenes);
         }
 
-        // The Playground football mode's map list as saved (its scene file read as text; empty if it has none).
         static List<string> PlaygroundFootballScenes()
         {
             var found = new List<string>();
@@ -112,10 +94,7 @@ namespace CarParty.EditorTools
             return found;
         }
 
-        /// <summary>
-        /// The football maps' upkeep, all in one: each pitch built again if its models changed (the stadium by
-        /// UpdatePlayground), then every built one in the build and on the mode's list in <see cref="FootballScenes"/>' order.
-        /// </summary>
+        /// <summary>Football maps' upkeep: rebuilds stale pitches, then lists every built one in FootballScenes order.</summary>
         public static void BuildFootballMapsIfOutOfDate()
         {
             BuildFootballBeachIfOutOfDate();
@@ -166,7 +145,6 @@ namespace CarParty.EditorTools
                     new Color(0.62f, 0.66f, 0.9f), new Color(1f, 0.78f, 0.6f), new Color(0.75f, 0.62f, 0.48f), 1.05f);
             else NightCage(stadium, football.frame);
 
-            // The map's links into the Playground's football mode: the pitch frame, the balls, the starts.
             string component = $"{typeof(FootballMode).FullName}, {typeof(FootballMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -181,8 +159,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {sceneName} built from {FootballThemeModel(theme)}.");
         }
 
-        // The street cage by night: a moonlit dark city, floodlights at the cage's corners aimed into the middle, neon
-        // glowing pink and cyan along the long sides, the towers' windows lit.
         static void NightCage(Transform stadium, Transform frame)
         {
             stadium.gameObject.AddComponent<DriftAtmosphere>().Configure(new Vector3(38f, 55f, 0f), new Color(0.55f, 0.65f, 0.95f), 0.4f,
@@ -217,8 +193,7 @@ namespace CarParty.EditorTools
                     neon.shadows = LightShadows.None;
                 }
 
-            // The neon and the city's windows glow: the palette lit by itself on them (a plain lit material: the
-            // palette's own shader has one emission colour, not a map).
+            // plain lit material: the palette's own shader has one emission colour, not a map
             var paletteTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
             Material Glowing(string name, float strength)
             {

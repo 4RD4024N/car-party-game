@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Compile the game's C# without opening Unity (Unity can run only once per project at a time; this can run any number
-# of times at once). Uses the compiler arguments Unity last wrote (Library/Bee/.../*.rsp) with today's source files:
-# Runtime, then Editor and the PlayMode tests against the fresh Runtime. Prints the errors; exit 1 if there are any.
+# Compiles the game's C# without Unity, using the .rsp args Unity last wrote in Library/Bee. Exit 1 on errors.
 # Usage: Tools/compile_check.sh            (from the project root)
 set -u
 cd "$(dirname "$0")/.."
@@ -12,10 +10,10 @@ OUT=$(cygpath -m "$(mktemp -d)")
 mkdir -p "$OUT"
 status=0
 
-build() { # name, source folder(s)...
+build() {
   local name=$1; shift
   local rsp="$OUT/$name.rsp"
-  # The arguments without the old sources, outputs, analyzers and additional files; Runtime from this run.
+  # drop old sources, outputs and analyzers; point Runtime at this run's dll
   grep -v '\.cs"$' "$DAG/$name.rsp" | grep -v '^-out:\|^-refout:\|^-analyzer:\|^/additionalfile:' \
     | sed "s#-r:\"$DAG/CarParty.Runtime.ref.dll\"#-r:\"$OUT/CarParty.Runtime.dll\"#" > "$rsp"
   echo "-out:\"$OUT/$name.dll\"" >> "$rsp"

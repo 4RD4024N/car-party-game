@@ -8,7 +8,7 @@ PARTS = os.path.join(HERE, "_report_parts")
 RUNTIME = os.path.join(ROOT, "Assets", "_Game", "Scripts", "Runtime")
 
 NULL = "__null__"
-# (desen, anahtar ya da NULL, neden) - sirasi onemli, ilk eslesen kazanir
+# ilk eslesen kazanir
 RULES = [
     (r"(fade|ribbon|trail|^fx$|smoke|spark|blood)", NULL, "saydam/efekt malzemesi"),
     (r"(neon|lamp|led$|^led|glow|light|beacon|flame|fire|^lit|lit$|litcolor|exit|screen|cyan|emiss|signalhead)", NULL, "isik/neon/ekran"),
@@ -42,7 +42,7 @@ RULES = [
     (r"(plastic|toy|cone|barrel|bucket|ball|flag|ring|cushion|duck|balloon|pad|button|velvet|tarp|fabric|cloth|khaki|olive|canvas|tent|seat|watcher|skull|collar|card|tape|bone)", "Plastic", ""),
 ]
 LINE_RULES = [(r"\bTEAM\b", NULL, "oyuncu takim rengi"), (r"\bCONT\b\s*=", "PaintedMetal", ""), (r"ArenaKit\.Fade", NULL, "saydam/efekt malzemesi")]
-FILE_RULES = {  # dosyaya ozgu duzeltmeler: (dosya parcasi, ad deseni) -> anahtar
+FILE_RULES = {
     ("TrafficCity.cs", r"^(white|yellow)$"): (NULL, "yol boyasi (oyun ciziyor)"),
     ("TronMode.cs", r"^floor$"): ("TronFloor", ""),
     ("LabyrinthMode.cs", r"^wallcolor$"): ("Hedge", ""),
@@ -73,7 +73,7 @@ def classify(name, line, path):
     return None, ""
 
 def collect():
-    occ = []  # (hex, source, name, line, path)
+    occ = []
     key_re = re.compile(r"""["']?([A-Za-z_][A-Za-z0-9_]*)["']?\s*[:=]\s*\(?\s*["'](#[0-9A-Fa-f]{6})["']""")
     hex_re = re.compile(r"""["'](#[0-9A-Fa-f]{6})["']""")
     for p in sorted(glob.glob(os.path.join(ROOT, "ArtSource", "*", "_build", "*.py"))):

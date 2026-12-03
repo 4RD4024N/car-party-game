@@ -4,16 +4,8 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// The surface textures (asphalt, grass, brick...) laid over the game's flat colours: built by the editor from
-    /// Art/Surfaces (SurfaceSetup) into texture arrays, drawn by the "CarParty/Surface Triplanar" shader. The palette
-    /// material the models share knows each palette cell's surface from <see cref="CellSurfaces"/>; a colour the code
-    /// builds an arena with finds its own here (<see cref="TryCreate"/>, used by ArenaKit.Lit).
-    /// <para>
-    /// A surface is drawn in metres, projected along the object's own axes (it moves with a moving object), either as
-    /// itself ("base": the asphalt's own grey) or as a grey detail over the flat colour (painted metal keeps its paint).
-    /// </para>
-    /// </summary>
+    /// <summary>Surface textures (asphalt, grass, brick...) over the flat colours: built from Art/Surfaces (SurfaceSetup) into texture arrays, drawn by the "CarParty/Surface Triplanar" shader.
+    /// Projected in metres along the object's own axes, as "base" (its own colour) or a grey detail over the flat colour.</summary>
     [CreateAssetMenu(menuName = "Car Party/Surface Library")]
     public class SurfaceLibrary : ScriptableObject
     {
@@ -21,11 +13,11 @@ namespace CarParty.Fx
         public struct ColorSurface
         {
             public Color32 color;
-            /// <summary>Into the arrays (-1: none: the colour stays flat).</summary>
+            /// <summary>Index into the arrays; -1 keeps the colour flat.</summary>
             public int index;
-            /// <summary>Drawn as a detail over the colour (else as its own colour).</summary>
+            /// <summary>Drawn as a detail over the colour, else as its own colour.</summary>
             public bool detail;
-            /// <summary>Its finish (the shader's _Finish): 0 matte, 1 gloss, 2 metal, 3 chrome, 4 glass, 5 rubber, 6 satin.</summary>
+            /// <summary>Shader _Finish: 0 matte, 1 gloss, 2 metal, 3 chrome, 4 glass, 5 rubber, 6 satin.</summary>
             public byte finish;
         }
 
@@ -45,7 +37,7 @@ namespace CarParty.Fx
         static SurfaceLibrary instance;
         static bool looked;
 
-        /// <summary>The library (Resources/SurfaceLibrary), or null while none has been built.</summary>
+        /// <summary>The library, or null while none has been built.</summary>
         public static SurfaceLibrary Instance
         {
             get
@@ -72,7 +64,7 @@ namespace CarParty.Fx
             IndexId = Shader.PropertyToID("_SurfaceIndex"), UseId = Shader.PropertyToID("_SurfaceUse"),
             ObjectSpaceId = Shader.PropertyToID("_SurfaceObjectSpace"), FinishId = Shader.PropertyToID("_Finish");
 
-        /// <summary>The textures on <paramref name="material"/> (one of this shader's).</summary>
+        /// <summary>The textures on material (one of this shader's).</summary>
         public void Bind(Material material)
         {
             material.SetTexture(AlbedoId, albedo);
@@ -83,10 +75,10 @@ namespace CarParty.Fx
             material.SetTexture(ScalesId, surfaceScales);
         }
 
-        /// <summary>The surface a colour the code paints with stands for (within a step of rounding), if any.</summary>
+        /// <summary>The surface a code-painted colour stands for (within rounding), if any.</summary>
         public bool TryFind(Color color, out int index, out bool asDetail) => TryFind(color, out index, out asDetail, out _);
 
-        /// <summary>As <see cref="TryFind(Color, out int, out bool)"/>, with the colour's finish (0 matte).</summary>
+        /// <summary>As TryFind(Color, out int, out bool), with the colour's finish (0 matte).</summary>
         public bool TryFind(Color color, out int index, out bool asDetail, out int finish)
         {
             Color32 c = color;
@@ -105,10 +97,7 @@ namespace CarParty.Fx
             return false;
         }
 
-        /// <summary>
-        /// A material of <paramref name="color"/> with its surface on it (a code-built arena's wall, floor...), or null
-        /// when the colour has none (it stays a plain lit colour).
-        /// </summary>
+        /// <summary>Material of color with its surface on it (code-built arena wall, floor...), or null when the colour has none.</summary>
         public Material TryCreate(Color color, float smoothness)
         {
             if (!shader || !TryFind(color, out int index, out bool asDetail, out int finish)) return null;
@@ -125,11 +114,7 @@ namespace CarParty.Fx
 
         static MaterialPropertyBlock attachBlock;
 
-        /// <summary>
-        /// Surfaces on <paramref name="root"/>'s renderers follow it as it moves (a turning wheel, a pushed crate) instead
-        /// of staying put in the world while it slides past them. The still world keeps world-aligned surfaces, so
-        /// neighbouring pieces of a floor or a wall meet without a seam.
-        /// </summary>
+        /// <summary>Makes surfaces on root's renderers follow it as it moves (turning wheel, pushed crate); the still world stays world-aligned so floor and wall pieces meet seamlessly.</summary>
         public static void AttachToObject(GameObject root)
         {
             if (!root) return;

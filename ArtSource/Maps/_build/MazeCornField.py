@@ -53,10 +53,8 @@ def ellipsoid(mb, c, r, col, nlat=4, nlon=8, yaw=0.0, pitch=0.0, colfn=None):
             mb.face([rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]], fc, away=c)
 
 
-# ---------------------------------------------------------------- the crop circle: 19.6 x 19.6 x 0.12, laid corn seen from above
-# Bands of straw pressed flat in a swirl: each wedge a shallow ramp, a little step down to the next one, so the swirl reads
-# in the low sun. Between the bands a ring of cut stubble. Discs stand on all four diagonals at 4.95 m (the scarecrow stands on
-# one). Nothing lies flat on another face: ramps pass through the rings, discs stand above the ramps' highest point.
+# the crop circle: 19.6 x 19.6 x 0.12, laid corn seen from above
+# bands of straw pressed flat in a swirl: each wedge a shallow ramp stepping down to the next, so it reads in low sun
 HALF = 9.8
 Z_SWIRL = 0.07
 
@@ -93,7 +91,6 @@ def spot(mb, x, y, r, col, eye=None, sides=12):
 
 
 def corner_straw(mb, seed):
-    """Stalks blown flat over the corners outside the circle, each on its own height and slope."""
     rng = random.Random(seed)
     k = 0
     for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
@@ -116,7 +113,6 @@ def corner_straw(mb, seed):
 
 
 def circle_a(mb):
-    # one wide swirl and one narrow one the other way: the "eye"
     swirl(mb, 0.02, 1.5, 10, 0.5, STRAW)
     stubble(mb, 1.65, 0.4, 16, 1)
     swirl(mb, 1.8, 6.1, 32, 0.55, STRAW)
@@ -129,7 +125,6 @@ def circle_a(mb):
 
 
 def circle_b(mb):
-    # three narrow bands and a sun of spots on the axes: another clearing, known at a glance
     swirl(mb, 0.02, 0.9, 8, -0.6, STRAW)
     stubble(mb, 1.05, 0.3, 12, 3)
     swirl(mb, 1.2, 2.3, 20, -0.5, [STRAW[1], STRAW_D[0]])
@@ -144,21 +139,17 @@ def circle_b(mb):
     corner_straw(mb, 9)
 
 
-# ---------------------------------------------------------------- the scarecrow: 5.4 x 2 x 6.2, looking to +Y
-# Seen from straight above it is a broad hat and the cross of its arms, in colours that stand out of the corn.
+# the scarecrow: 5.4 x 2 x 6.2, looking to +Y
 def scarecrow(hat, band, scarf, coat, coat2, trousers, rag, crow_on_arm):
     def build(mb):
-        # a heap of straw round the foot, the pole through everything
         F.revolve(mb, [(1.0, 0.0), (0.82, 0.32), (0.46, 0.64), (0.14, 0.8)], 10, [STRAW[0], STRAW[1], STRAW_D[1]])
         F.cyl(mb, 0, 0, 0.0, 5.0, 0.15, 0.11, 6, WOOD, bottom=False)
         F.beam(mb, (-2.45, 0, 4.36), (2.45, 0, 4.36), 0.14, WOOD_D)
-        # stuffed trousers hanging from the coat, straw from their ends
         for s in (-1, 1):
             F.cyl(mb, s * 0.31, 0.02, 1.15, 2.5, 0.17, 0.22, 6, trousers, bottom=False, rot=0.2 * s)
             for k in range(4):
                 a = 2 * math.pi * k / 4 + 0.4
                 F.beam(mb, (s * 0.31, 0.02, 1.2), (s * 0.31 + 0.14 * math.cos(a), 0.02 + 0.14 * math.sin(a), 0.86), 0.05, STRAW[k % 3])
-        # the coat: skirt, chest, shoulders; patches proud of its sides; straw from the hem
         F.cyl(mb, 0, 0, 2.15, 3.3, 0.68, 0.54, 8, coat, bottom=False, rot=0.39)
         F.cyl(mb, 0, 0, 3.3, 4.42, 0.54, 0.56, 8, coat, top=None, bottom=False, rot=0.39)
         F.cyl(mb, 0, 0, 4.42, 4.72, 0.56, 0.2, 8, coat2, bottom=False, rot=0.39)
@@ -167,7 +158,6 @@ def scarecrow(hat, band, scarf, coat, coat2, trousers, rag, crow_on_arm):
         for k in range(10):
             a = 2 * math.pi * (k + 0.5) / 10
             F.beam(mb, (0.6 * math.cos(a), 0.6 * math.sin(a), 2.22), (0.72 * math.cos(a), 0.72 * math.sin(a), 1.82), 0.06, STRAW[k % 3])
-        # the sleeves along the bar, drooping, the cuffs a shade off, straw hands, rags hanging under them
         for s in (-1, 1):
             F.beam(mb, (s * 0.42, 0, 4.48), (s * 1.95, 0, 4.34), 0.42, coat2 if s > 0 else coat, 0.38)
             F.beam(mb, (s * 1.95, 0, 4.34), (s * 2.1, 0, 4.33), 0.5, coat2, 0.46)
@@ -175,7 +165,6 @@ def scarecrow(hat, band, scarf, coat, coat2, trousers, rag, crow_on_arm):
                 F.beam(mb, (s * 2.05, dy * 0.4, 4.33 + dz * 0.4), (s * 2.7, dy * 1.5, 4.26 + dz * 1.7), 0.05, STRAW[k % 3])
             for k, (x0, x1, z0, y) in enumerate(((0.75, 0.98, 3.66, 0.05), (1.08, 1.27, 3.42, -0.05), (1.4, 1.62, 3.72, 0.0))):
                 F.b2(mb, s * x0 if s > 0 else s * x1, s * x1 if s > 0 else s * x0, y - 0.015, y + 0.015, z0, 4.2, rag if k != 1 else coat2)
-        # the scarf, the head of sack, its stitched face
         F.cyl(mb, 0, 0, 4.58, 4.82, 0.38, 0.33, 8, scarf, bottom=False)
         F.b2(mb, 0.1, 0.34, 0.33, 0.37, 3.92, 4.62, scarf)
         ellipsoid(mb, (0, 0, 5.12), (0.44, 0.42, 0.5), SACK, 5, 10)
@@ -183,12 +172,10 @@ def scarecrow(hat, band, scarf, coat, coat2, trousers, rag, crow_on_arm):
             ellipsoid(mb, (s * 0.16, 0.37, 5.22), (0.075, 0.05, 0.075), DARK, 3, 6)
             F.beam(mb, (s * 0.02, 0.405, 4.96), (s * 0.2, 0.37, 5.01), 0.03, DARK)
         ellipsoid(mb, (0, 0.42, 5.1), (0.06, 0.05, 0.05), "#C66A3D", 3, 6)
-        # the hat: a wide brim (a top-down mark), crown, band
         F.cyl(mb, 0, 0, 5.46, 5.56, 1.0, 0.96, 12, hat, top=hat, bcol="#6B5C33")
         F.cyl(mb, 0, 0, 5.56, 6.2, 0.5, 0.36, 10, hat, top=band if crow_on_arm else hat, bottom=False)
         F.cyl(mb, 0, 0, 5.56, 5.72, 0.53, 0.5, 10, band, bottom=False, top=band)
         if crow_on_arm:
-            # a bold crow on its left arm
             ellipsoid(mb, (-1.25, 0.0, 4.74), (0.14, 0.26, 0.15), BLACK, 3, 7)
             ellipsoid(mb, (-1.25, 0.2, 4.9), (0.09, 0.1, 0.09), BLACK2, 3, 6)
             F.cyl(mb, -1.25, 0.32, 4.9, 4.92, 0.02, 0.0, 3, BEAK, bottom=False)
@@ -196,11 +183,10 @@ def scarecrow(hat, band, scarf, coat, coat2, trousers, rag, crow_on_arm):
     return build
 
 
-# ---------------------------------------------------------------- crows: 0.44 x 1.7 x 0.48 body, its wings apart (they flap by scale)
+# crows: 0.44 x 1.7 x 0.48 body, its wings apart (they flap by scale)
 def crow(mb):
     ellipsoid(mb, (0, -0.05, 0), (0.25, 0.52, 0.23), BLACK, 3, 8)
     ellipsoid(mb, (0, 0.46, 0.09), (0.16, 0.2, 0.16), BLACK2, 3, 7)
-    # beak to the front, tail to the back: both wedges
     tip, z = 0.85, 0.07
     for s in (-1, 1):
         mb.face([(s * 0.07, 0.6, z + 0.05), (0, tip, z), (s * 0.07, 0.6, z - 0.05)], BEAK, hint=(s, 0.3, 0))
@@ -213,7 +199,6 @@ def crow(mb):
 
 
 def wing(mb):
-    # both wings in one: roots low at x = +-0.15, tips up at +-1.2; a thin slab, feathers on the trailing edge
     T = 0.03
     sec = [(0.15, 0.0, 0.3, -0.26), (0.55, 0.14, 0.35, -0.3), (0.9, 0.32, 0.26, -0.35), (1.2, 0.5, 0.05, -0.2)]
     for s in (-1, 1):
@@ -228,17 +213,15 @@ def wing(mb):
             mb.face(low, BLACK, hint=(s * (z1 - z0), 0, -(x1 - x0)))
             mb.face([top[0], top[1], low[1], low[0]], BLACK, hint=(0, 1, 0))
             mb.face([low[3], low[2], top[2], top[3]], BLACK, hint=(0, -1, 0))
-        # a feather notch hanging behind
         x, z, _, b = sec[1]
         mb.face([(s * (x - 0.16), b, z - 0.05 + T), (s * (x + 0.16), b - 0.02, z + 0.05 + T), (s * x, b - 0.08, z + T)], BLACK2, hint=UP)
 
 
-# ---------------------------------------------------------------- a crate of corn cobs: 2.4 x 2.4 x 1.64, left in a dead end
+# a crate of corn cobs: 2.4 x 2.4 x 1.64, left in a dead end
 def crate(mb):
     R, r_in = 1.17, 1.12
     # the dark inside (2 cm clear of the slats), the heap lies on it
     F.b2(mb, -1.1, 1.1, -1.1, 1.1, 0.0, 1.08, WOOD_D, skip=("-z",))
-    # slats with gaps, each side's slats on its own face; the end of a slat stops at the corner post
     for z0, z1 in ((0.05, 0.33), (0.41, 0.69), (0.77, 1.05)):
         for s in (-1, 1):
             xa, xb = sorted((s * r_in, s * R))
@@ -259,7 +242,6 @@ def crate(mb):
         ellipsoid(mb, (x, y, z), (0.13, 0.4, 0.13), cols[i % 4], 3, 6, yaw, pitch)
         if i % 3 == 0:
             ellipsoid(mb, (x + 0.2 * math.sin(yaw), y - 0.2 * math.cos(yaw), z), (0.17, 0.28, 0.1), "#8FC35A", 2, 5, yaw, pitch)
-    # the heap's crown: the model's top
     ellipsoid(mb, (0.05, -0.05, 1.5), (0.14, 0.42, 0.14), "#FAD940", 3, 6, 0.6, 0.1)
     ellipsoid(mb, (-0.25, 0.2, 1.46), (0.14, 0.4, 0.14), "#E6C35A", 3, 6, 2.2, -0.1)
 

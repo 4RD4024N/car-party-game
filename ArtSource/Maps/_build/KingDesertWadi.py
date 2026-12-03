@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
-# KingDesertWadi.py - KRAL ARABASI: Cöl Kalesi, the wadi layout's parts. All numbers from KingDesertWadiLayout.py.
+# King desert wadi: the layout's parts, all numbers from KingDesertWadiLayout.py.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/KingDesertWadi.py
 # Out: Assets/_Game/Art/Resources/Party/KingDesertWadi*.fbx, ArtSource/Maps/KingDesertWadi.blend, _build/KingDesertWadi_report.json
-# Sizes (X, Y, Z) = Unity box (x, z, y); Blender +X = Unity +x, Blender +Y = Unity +z (ArenaKit.Dress turns them so).
-#   Floor : 124 x 174 x 2.07, z -2 .. .07: exactly the collider's surface (the same rows), overlays a few cm over it.
-#   Bank  : 1.9 x 6.4 x 1.97: rock on the bank's face, +X to the bed; no back, no bottom.
-#   Bridge: 8.7 x 31 x 3.1, z -.7 .. 2.4; Y along its axis; deck top 1.5, the feet at Y +-15.5 meet the field.
-#   Rock  : 2.8 x 2.2 x 2.6. Marker: 1 x 1 x 3. Dunes: 1100 x 1100 x 120, z -30 .. 90 (the world round the courtyard).
-#   Vulture: 3.4 x 1.4 x .54 (+Y its head). Devil: 3 x 3 x 8. Flag*: .312 x 1.748 x 2.7 (the pole at X 0, Y 0; box centre .006, .826, 1.35).
+# Sizes (X, Y, Z) = Unity box (x, z, y); Blender +X = Unity +x, +Y = Unity +z (ArenaKit.Dress turns them so).
+#   Floor 124 x 174 x 2.07, z -2 .. .07: exactly the collider's surface, overlays a few cm over it.
+#   Bank 1.9 x 6.4 x 1.97, +X to the bed. Bridge 8.7 x 31 x 3.1, z -.7 .. 2.4, Y along its axis, deck top 1.5, feet at Y +-15.5.
+#   Rock 2.8 x 2.2 x 2.6. Marker 1 x 1 x 3. Dunes 1100 x 1100 x 120, z -30 .. 90. Vulture 3.4 x 1.4 x .54 (+Y its head). Devil 3 x 3 x 8.
+#   Flag* .312 x 1.748 x 2.7 (pole at X 0, Y 0; box centre .006, .826, 1.35).
 import bpy, math, os, sys, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,13 +62,12 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-# ---------------------------------------------------------------- the floor
 LAND_COLS = 14
 OUTER_ROWS = 12
 
 
 def land_colour(x, z):
-    if abs(x) < 19.25 and abs(z) > 62.75:  # the castle's yard: cobbles
+    if abs(x) < 19.25 and abs(z) > 62.75:
         return COBBLE[(int(math.floor(x / 3.0)) + int(math.floor(z / 3.0))) % 3]
     if abs(x) < 7.0 and 62.0 >= abs(z) > 60.5:
         return COBBLE[2]
@@ -83,13 +81,12 @@ def land_colour(x, z):
 
 
 def tri2(mb, a, b, c, d, col):
-    """The quad a b c d (counter-clockwise from above), split a-c as the collider is."""
+    """the quad a b c d (counter-clockwise from above), split a-c as the collider is"""
     mb.face([a, b, c], col, hint=(0, 0, 1))
     mb.face([a, c, d], col, hint=(0, 0, 1))
 
 
 def strip(mb, x0a, x0b, y0a, y0b, z0, x1a, x1b, y1a, y1b, z1, n, colour):
-    """A band across the rows: from (x0a, y0a) to (x0b, y0b) on row z0, the same on row z1; n columns, colour(i, cx, cz)."""
     for i in range(n):
         t0, t1 = i / n, (i + 1) / n
         p = [(x0a + (x0b - x0a) * t0, z0, y0a + (y0b - y0a) * t0), (x0a + (x0b - x0a) * t1, z0, y0a + (y0b - y0a) * t1),
@@ -121,7 +118,7 @@ def floor_ground(mb):
         land = lambda i, cx, cz: land_colour(cx, cz)
         strip(mb, -fx, a1, 0, 0, z0, -fx, b1, 0, 0, z1, LAND_COLS, land)
         strip(mb, a4, fx, 0, 0, z0, b4, fx, 0, 0, z1, LAND_COLS, land)
-        if ay > -1e-6 and by > -1e-6:  # past the head: only field
+        if ay > -1e-6 and by > -1e-6:
             strip(mb, a1, a4, 0, 0, z0, b1, b4, 0, 0, z1, 6, land)
             continue
         zm = (z0 + z1) / 2
@@ -146,7 +143,6 @@ def floor_ground(mb):
 
 
 def lay(mb, points, y, col):
-    """A flat convex patch at y over the ground."""
     mid = (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points), y)
     for i in range(len(points)):
         p, q = points[i], points[(i + 1) % len(points)]
@@ -159,7 +155,6 @@ def blob(cx, cy, r, seed, n=12):
 
 
 def ribbon(mb, pts, width, y, col, rut):
-    """A road along the points, its middle a rut colour. Checked to lie on the flat field."""
     left, right = [], []
     for i, p in enumerate(pts):
         a = pts[max(i - 1, 0)]
@@ -187,7 +182,7 @@ def ribbon(mb, pts, width, y, col, rut):
 def floor_overlays(mb):
     for s in (1, -1):
         m = lambda pts: [(s * x, s * z) for x, z in pts]
-        # Ladder: roads .02 / .032 / .044 (each with its rut 8 mm up), oasis .055 / .0625, pool .07, bed puddles a little over the bed.
+        # ladder: roads .02 / .032 / .044 (rut 8 mm up), oasis .055 / .0625, pool .07, bed puddles a little over the bed
         ribbon(mb, m([(0.0, 62.0), (0.0, 55.0), (0.0, 48.5)]), 7.0, 0.02, ROAD, ROAD_RUT)
         foot = (-L.U[0] * 15.6, -L.U[1] * 15.6)
         ribbon(mb, m([foot, (-14.0, 19.0), (-15.0, 28.0), (-12.5, 42.0), (-5.0, 52.0)]), 5.5, 0.032, ROAD, ROAD_RUT)
@@ -207,13 +202,12 @@ def part_floor(mb):
     floor_overlays(mb)
 
 
-# ---------------------------------------------------------------- a piece of the bank
 def part_bank(mb):
     rng = random.Random(14)
     HX = 3.2
     ys = [-HX, -2.2, -1.1, 0.0, 1.1, 2.2, HX]
     zs = [0.0, 0.62, 1.28, 1.97]
-    prof = [0.86, 0.46, 0.0, -0.58]  # x of the face at each z: the bank's slope, a little proud of it
+    prof = [0.86, 0.46, 0.0, -0.58]
     cols = [ROCK[0], STRATA[0], ROCK[1], ROCK[2], STRATA[3]]
     grid = []
     for j, z in enumerate(zs):
@@ -224,7 +218,7 @@ def part_bank(mb):
             jy = (rng.random() - 0.5) * (0.25 if 0 < i < len(ys) - 1 else 0.0)
             line.append((prof[j] + jx if j else prof[j] + abs(jx) * 0.2, y + jy, z + jz))
         grid.append(line)
-    # The widest points pin the box (X -.95 .. .95).
+    # the widest points pin the box (X -.95 .. .95)
     grid[0][3] = (0.95, grid[0][3][1], 0.0)
     for j in range(len(zs) - 1):
         for i in range(len(ys) - 1):
@@ -232,7 +226,6 @@ def part_bank(mb):
             col = cols[(j * 2 + i + (i * j) % 3) % len(cols)]
             mb.face([a, b, c], col, hint=(1, 0, 0.3))
             mb.face([a, c, d], col, hint=(1, 0, 0.3))
-    # The ledge on top, back into the ground; the ends back to the rear.
     back = -0.95
     for i in range(len(ys) - 1):
         p, q = grid[-1][i], grid[-1][i + 1]
@@ -244,7 +237,6 @@ def part_bank(mb):
             mb.face([p, q, (back, q[1], q[2]), (back, p[1], p[2])], col, hint=(0, sign, 0))
 
 
-# ---------------------------------------------------------------- the bridge
 def arch_z(y):
     t = min(1.0, abs(y) / 7.7)
     return -0.7 + 1.8 * (1 - t * t)
@@ -253,14 +245,12 @@ def arch_z(y):
 def part_bridge(mb):
     wide, par, top = L.BRIDGE_WIDE, L.PARAPET, L.BRIDGE_TOP
     span, foot = L.BRIDGE_SPAN, L.BRIDGE_FOOT
-    # The deck: cobble rows, a worn middle.
     n = 14
     for i in range(n):
         y0, y1 = -span + 2 * span * i / n, -span + 2 * span * (i + 1) / n
         for k, (x0, x1) in enumerate(((-wide, -1.6), (-1.6, 1.6), (1.6, wide))):
             col = COBBLE[(i + k) % 3] if k != 1 else (COBBLE[2] if i % 2 else "#8C8578")
             mb.face([(x0, y0, top), (x1, y0, top), (x1, y1, top), (x0, y1, top)], col, hint=(0, 0, 1))
-    # The approaches: the same, falling to the field at the foot; their sides down into the ground.
     for s in (-1, 1):
         steps = 5
         for i in range(steps):
@@ -272,9 +262,8 @@ def part_bridge(mb):
                 mb.face([(x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1)], col, hint=(0, 0, 1))
             for xs in (-1, 1):
                 col = ADOBE if i % 2 else ADOBE_D
-                # Each side down past the ground (.02 under, so no sliver of it shows at the foot).
+                # each side down past the ground (.02 under, so no sliver shows at the foot)
                 mb.face([(xs * wide, y0, z0), (xs * wide, y1, z1), (xs * wide, y1, -0.05), (xs * wide, y0, -0.05)], col, hint=(xs, 0, 0))
-    # The arch: both faces, the vault between.
     steps = 14
     for i in range(steps):
         y0, y1 = -span + 2 * span * i / steps, -span + 2 * span * (i + 1) / steps
@@ -283,15 +272,12 @@ def part_bridge(mb):
             col = ADOBE if (i // 2) % 2 else "#CFC8B6"
             mb.face([(xs * wide, y0, z0), (xs * wide, y1, z1), (xs * wide, y1, top), (xs * wide, y0, top)], col, hint=(xs, 0, 0))
         mb.face([(-wide, y0, z0), (wide, y0, z0), (wide, y1, z1), (-wide, y1, z1)], ADOBE_D if i % 2 else "#A38D3E" if i == 7 else "#8D8770", hint=(0, 0, -1))
-        # Voussoirs: a band proud of each face, following the arch.
         for xs in (-1, 1):
             xx = xs * (wide + 0.04)
             col = "#BDB5A2" if i % 2 else "#A89F8C"
             band = 0.42
             mb.face([(xx, y0, z0), (xx, y1, z1), (xx, y1, min(z1 + band, top - 0.02)), (xx, y0, min(z0 + band, top - 0.02))], col, hint=(xs, 0, 0))
-            # Its underside, so the band has thickness from below.
             mb.face([(xs * wide, y0, z0), (xx, y0, z0), (xx, y1, z1), (xs * wide, y1, z1)], col, hint=(0, 0, -1))
-    # Parapets along the span, merlons on them (their faces in from the wall's, bottoms in the wall).
     for xs in (-1, 1):
         x0, x1 = (wide, wide + par) if xs > 0 else (-wide - par, -wide)
         b2(mb, x0, x1, -span, span, top, L.PARAPET_TOP, ADOBE, top="#CFC8B6", skip=("-z",))
@@ -300,10 +286,9 @@ def part_bridge(mb):
             b2(mb, x0 + 0.03, x1 - 0.03, y - 0.42, y + 0.42, L.PARAPET_TOP - 0.03, 2.4, ADOBE, top="#CFC8B6", skip=("-z",))
 
 
-# ---------------------------------------------------------------- small things
 def part_rock(mb):
     rng = random.Random(9)
-    # A boulder: an irregular base, a rough shoulder, a slanted top. The widest ring pins the box.
+    # the widest ring pins the box
     rings = [(0.0, 1.0), (0.9, 1.0), (1.75, 0.72), (2.6, 0.3)]
     sides = 8
     jit = [0.9 + rng.random() * 0.1 for _ in range(sides)]
@@ -334,7 +319,6 @@ def part_rock(mb):
 
 
 def part_marker(mb):
-    # A tall adobe waymark with a red cloth band and a lantern, to read a ramp from afar.
     b2(mb, -0.5, 0.5, -0.5, 0.5, 0.0, 0.5, ADOBE_D, top=ADOBE, skip=("-z",))
     b2(mb, -0.34, 0.34, -0.34, 0.34, 0.48, 2.3, ADOBE, skip=("-z", "+z"))
     b2(mb, -0.37, 0.37, -0.37, 0.37, 1.35, 1.8, "#C8403A", top="#963028", bot="#963028")
@@ -364,7 +348,6 @@ def part_dunes(mb):
             b = (x1, y0, dune_height(x1, y0))
             c = (x1, y1, dune_height(x1, y1))
             d = (x0, y1, dune_height(x0, y1))
-            # Slip faces: shade by the slope toward the low sun.
             lean = (c[2] + b[2]) - (a[2] + d[2])
             if abs(cx) < 72 and abs(cy) < 96:
                 col = "#B89868"
@@ -388,14 +371,13 @@ def part_dunes(mb):
             pprism(mb, pts, z, z1, ROCK[k % 2] if k < 2 else STRATA[0], top=STRATA[0], bottom=False)
             z = z1 - 0.3
 
-    # A ring of mesas; the far one's top is the box's: 90.
+    # the far mesa's top is the box's: 90
     mesa(-430.0, 330.0, 42.0, 90.0)
     mesa(420.0, -380.0, 36.0, 82.0)
     mesa(-300.0, -470.0, 50.0, 74.0)
     mesa(470.0, 240.0, 38.0, 70.0)
     mesa(180.0, 480.0, 30.0, 58.0)
     mesa(-490.0, -80.0, 40.0, 66.0)
-    # A far kasbah on the dunes: blocks and towers.
     for (x, y) in ((-260.0, 300.0), (300.0, 180.0), (-210.0, -330.0), (250.0, -280.0)):
         base = dune_height(x, y) - 1.0
         for _ in range(7):
@@ -409,7 +391,6 @@ def part_dunes(mb):
 
 def part_vulture(mb):
     dark, light = "#221E19", "#4B3524"
-    # Body along Y, head to +Y; wings out along X, tips up. Seen from below mostly: both sides.
     body = [(0.0, 0.7, 0.05), (0.18, 0.1, 0.0), (0.0, -0.7, 0.04), (-0.18, 0.1, 0.0)]
     mb.face(body, dark, hint=(0, 0, 1))
     mb.face([(x, y, z - 0.12) for x, y, z in body], light, hint=(0, 0, -1))
@@ -421,7 +402,6 @@ def part_vulture(mb):
 
 
 def part_devil(mb):
-    # Sand spun up: rings widening with height, each its own, turned from the last. Shown see-through in game.
     n = 7
     for k in range(n):
         t0, t1 = k / n, (k + 1) / n
@@ -457,7 +437,6 @@ def flag(colour, dark):
     return build
 
 
-# ---------------------------------------------------------------- main
 PARTS = [
     ("KingDesertWadiFloor", part_floor, (124.0, 174.0, 2.07), 9000),
     ("KingDesertWadiBank", part_bank, (1.9, 6.4, 1.97), 300),

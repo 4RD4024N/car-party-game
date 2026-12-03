@@ -5,19 +5,14 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The life of the golf course (<see cref="CaptureTheFlagMode"/>'s Golf Kulübü), on every machine alike: the ball and
-    /// sprinklers turning, flags swaying, birds and carts going round. And the bunkers: where a car is simulated the sand
-    /// holds it back; on every machine it throws up a puff. Local looks; a car's speed follows from its own machine's
-    /// simulation, so nothing here is networked.
-    /// </summary>
+    /// <summary>Golf course life, local looks on every machine: spinning ball and sprinklers, swaying flags, birds, carts; bunker sand holds a simulated car back and puffs, nothing networked</summary>
     public class CtfGolfRig : MonoBehaviour
     {
-        const float SandDrag = 2.4f;        // of the speed per second, above SandEasy
-        const float SandEasy = 7f;          // m/s: crawling through at this speed costs nothing
-        const float SandTop = 0.75f;        // m over the floor: a car in the air above a bunker is not in it
-        const float PuffEvery = 0.09f;      // s per car
-        const float PuffSpeed = 3f;         // m/s
+        const float SandDrag = 2.4f;
+        const float SandEasy = 7f;
+        const float SandTop = 0.75f;
+        const float PuffEvery = 0.09f;
+        const float PuffSpeed = 3f;
 
         struct Flyer
         {
@@ -55,7 +50,6 @@ namespace CarParty.Modes
             sand = MakeSand();
         }
 
-        /// <summary>Something made for this arena alone (a mesh, a material): destroyed with it.</summary>
         public void Own(Object thing) => owned.Add(thing);
 
         public void AddSpin(Transform transform, float degreesPerSecond) => spinners.Add((transform, degreesPerSecond, Vector3.up));
@@ -65,7 +59,6 @@ namespace CarParty.Modes
         public void AddFlyer(Transform transform, Vector3 middle, float radius, float radiansPerSecond, float phase) =>
             flyers.Add(new Flyer { transform = transform, middle = middle, radius = radius, speed = radiansPerSecond, phase = phase, wing = transform.localScale.x });
 
-        /// <summary>A cart going round a rectangle with cut corners, its nose along the way; phase: the share of a lap.</summary>
         public void AddPathCart(Transform transform, Vector3 middle, float halfX, float halfZ, float speed, float phase) =>
             carts.Add(new PathCart { transform = transform, middle = middle, halfX = halfX, halfZ = halfZ, speed = speed, phase = phase });
 
@@ -83,7 +76,6 @@ namespace CarParty.Modes
                 float a = t * f.speed + f.phase;
                 f.transform.position = f.middle + new Vector3(Mathf.Cos(a) * f.radius, Mathf.Sin(a * 1.3f) * 1.5f, Mathf.Sin(a) * f.radius);
                 f.transform.rotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * Mathf.Sign(f.speed));
-                // Flapping now and then: the span comes and goes.
                 Vector3 scale = f.transform.localScale;
                 float beat = Mathf.Max(0f, Mathf.Sin(t * 0.7f + f.phase));
                 scale.x = f.wing * Mathf.Lerp(1f, Mathf.Lerp(0.6f, 1f, 0.5f + 0.5f * Mathf.Sin(t * 10f + f.phase)), beat);
@@ -101,7 +93,6 @@ namespace CarParty.Modes
             Puffs(t);
         }
 
-        // The lap as eight straight legs: the four sides, the four cut corners.
         static void PathPose(PathCart c, float t, out Vector3 at, out Vector3 along)
         {
             const float cut = 5f;
@@ -135,8 +126,6 @@ namespace CarParty.Modes
             at = c.middle;
             along = Vector3.forward;
         }
-
-        // ================= The sand =================
 
         bool InSand(Vector3 world)
         {
@@ -185,7 +174,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A soft puff of the sand's colour, the effects' own smoke sprite, in the world. None without the effects' library.
+        // soft puff of the sand's colour from the effects' smoke sprite; none without the effects library
         ParticleSystem MakeSand()
         {
             if (!FxLibrary.Instance) return null;

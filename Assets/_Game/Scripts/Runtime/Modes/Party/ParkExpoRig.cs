@@ -6,22 +6,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// PARK USTASI's "Oto Galeri Fuarı" (Map_Park_03) in motion. Everything turns off the server's clock
-    /// (<see cref="SumoMarketHeave.Clock"/>), so every machine shows the same angle without syncing it.
-    /// <list type="bullet">
-    /// <item>The turntable bays: each disc turns at its own constant rate. The discs have no collider (they stand 3 cm
-    /// proud of the hall's floor collider, which is flat, so nothing bumps), and as on the sumo's giant record
-    /// (<see cref="SumoPikapRig"/>) every car on one is carried round with it, moved and turned by the same angle each
-    /// physics step. Only bodies simulated here (not kinematic) are carried: each machine carries its own car.</item>
-    /// <item>The bay on a disc turns with it: <see cref="ParkingMode"/> asks <see cref="TryPose"/> for its middle and
-    /// direction now, <see cref="CarrySpeed"/> for what the disc itself adds to a parked car's speed, and hands its lit
-    /// marks to <see cref="Attach"/> so they ride along.</item>
-    /// <item>The show: the cars on the podiums (dressed from the library once there is one), turning; the truss rings
-    /// over the islands; the banners' sway; a beam and a sign over each lit bay, as the code-built car park has.</item>
-    /// </list>
-    /// Set up by the editor (PrototypeBuilder.BuildParkExpo). Stays out of the mode's scoring and turns.
-    /// </summary>
+    /// <summary>PARK USTASI's car fair (Map_Park_03) in motion: turntable bays that carry cars, show cars, truss rings, banners, bay beams. All driven by the server clock</summary>
     [DisallowMultipleComponent]
     public sealed class ParkExpoRig : MonoBehaviour
     {
@@ -53,10 +38,9 @@ namespace CarParty.Modes
             public float degrees, period, phase;
         }
 
-        /// <summary>A disc's radius; a car's centre within it is carried.</summary>
         public const float TableRadius = 3.5f;
 
-        // The car's centre is at about 0.5 m above the floor; higher than this it is in the air.
+        // car centre sits ~0.5 m above the floor; higher means airborne
         const float CarryAbove = -0.8f, CarryBelow = 2.6f;
         const float BeamHeight = 8.4f;
         static readonly Color LitBeam = new(0.3f, 1f, 0.45f, 0.25f);
@@ -77,7 +61,6 @@ namespace CarParty.Modes
         Quaternion[] bannerRest = Array.Empty<Quaternion>();
         Quaternion[] tableRest = Array.Empty<Quaternion>();
 
-        // Every machine: the beam over each lit bay (made when first lit), and their shared material.
         GameObject[] beams = Array.Empty<GameObject>();
         Material beamMaterial;
         Material[] showPaint = Array.Empty<Material>();
@@ -85,7 +68,6 @@ namespace CarParty.Modes
         float nextLibraryLook;
 
 #if UNITY_EDITOR
-        /// <summary>Editor (the map's builder): the hall, what turns and sways.</summary>
         public void Configure(ParkingHallView hall, Table[] tables, ShowCar[] showCars, Transform[] rings, Swing[] banners)
         {
             this.hall = hall;
@@ -96,10 +78,10 @@ namespace CarParty.Modes
         }
 #endif
 
-        /// <summary>This bay is on a turntable (it scores the turning bonus, and no car is ever left parked on it).</summary>
+        /// <summary>True if this bay is on a turntable</summary>
         public bool IsTurntable(int bay) => bay >= 0 && bay < tables.Length && tables[bay].spin;
 
-        /// <summary>A turning bay's middle (on the disc's top) and way in, this moment; false for a plain bay.</summary>
+        /// <summary>A turning bay's middle and way in right now; false for a plain bay</summary>
         public bool TryPose(int bay, out Vector3 middle, out Vector3 into)
         {
             middle = into = default;
@@ -111,10 +93,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>
-        /// The speed (m/s) a car standing still on this bay's disc has anyway, from the disc alone: the speed check allows
-        /// this much on top of its own. 0 off a disc.
-        /// </summary>
+        /// <summary>Speed (m/s) a car at rest on this bay's disc has from the disc alone; 0 off a disc</summary>
         public float CarrySpeed(int bay, Vector3 position)
         {
             if (!IsTurntable(bay)) return 0f;
@@ -123,7 +102,6 @@ namespace CarParty.Modes
             return Mathf.Abs(tables[bay].degreesPerSecond) * Mathf.Deg2Rad * Mathf.Min(offset.magnitude, TableRadius);
         }
 
-        /// <summary>The mode's marks of a turning bay ride on its disc (they keep where they are now).</summary>
         public void Attach(int bay, Transform marks)
         {
             if (marks && IsTurntable(bay)) marks.SetParent(tables[bay].spin, true);
@@ -144,7 +122,7 @@ namespace CarParty.Modes
             {
                 if (!tables[i].spin) continue;
                 tableRest[i] = tables[i].spin.rotation;
-                Fx.SurfaceLibrary.AttachToObject(tables[i].spin.gameObject); // its surfaces turn with it
+                Fx.SurfaceLibrary.AttachToObject(tables[i].spin.gameObject);
             }
             ringRest = new Quaternion[rings.Length];
             for (int i = 0; i < rings.Length; i++)
@@ -170,7 +148,6 @@ namespace CarParty.Modes
 
         void FixedUpdate() => CarryCars();
 
-        // Everything simulated here that stands on a disc goes round with it by this step's angle.
         void CarryCars()
         {
             carried.Clear();
@@ -187,7 +164,7 @@ namespace CarParty.Modes
                     hits[i] = null;
                     if (!body || body.isKinematic || carried.Contains(body)) continue;
                     Vector3 offset = body.position - middle;
-                    if (offset.y < CarryAbove || offset.y > CarryBelow) continue; // fallen off, or flying
+                    if (offset.y < CarryAbove || offset.y > CarryBelow) continue;
                     if (offset.x * offset.x + offset.z * offset.z > TableRadius * TableRadius) continue;
                     carried.Add(body);
                     body.position = middle + turn * offset;
@@ -230,7 +207,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The show cars come from the car library, as the mode's parked cars do (the same on every machine: by number).
         void DressShowCars()
         {
             if (dressed || Time.time < nextLibraryLook) return;
@@ -249,7 +225,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A beam of light and the sign over each lit bay, so it shows across the whole hall.
         void ShowBeams(double time)
         {
             if (!hall || beams.Length != hall.Bays.Length) return;

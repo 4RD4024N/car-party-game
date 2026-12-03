@@ -102,7 +102,7 @@ namespace CarParty.EditorTools
                 if(group.bayId>=0)indicators[group.bayId].Add(r);
                 if(group.collision)go.AddComponent<MeshCollider>().sharedMesh=mesh;
             }
-            // A closed visual gate is also a solid gameplay barrier. The decorative ramp is inaccessible.
+            // a closed visual gate is a solid barrier too; the decorative ramp is inaccessible
             Box(root.transform,"RampEntryCollision",new Vector3(67.8f,2,-11),new Vector3(.45f,4,8));
             foreach(var b in manifest.bays)
             {
@@ -132,7 +132,7 @@ namespace CarParty.EditorTools
             lighting.Apply();
             var links=new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>{new(){target=Hierarchy(mode.transform),component=$"{typeof(ParkingMode).FullName}, {typeof(ParkingMode).Assembly.GetName().Name}",field="hall",values=new Object[]{hall}}});
-            data.FindProperty("mapScene").stringValue="Map_Parking"; /* mapScenes kept: the mall is one of several (PrototypeBuilder.ParkMaps) */ data.FindProperty("hall").objectReferenceValue=null;data.ApplyModifiedPropertiesWithoutUndo();
+            data.FindProperty("mapScene").stringValue="Map_Parking"; data.FindProperty("hall").objectReferenceValue=null;data.ApplyModifiedPropertiesWithoutUndo();
             var camera=new GameObject("EditorPreviewCamera").AddComponent<Camera>();camera.gameObject.tag="EditorOnly";camera.enabled=false;
             camera.transform.position=origin+new Vector3(-17,2.7f,-8);camera.transform.LookAt(origin+new Vector3(12,2.5f,-20));camera.fieldOfView=74;camera.farClipPlane=400;camera.clearFlags=CameraClearFlags.Skybox;
             Validate(hall,origin);

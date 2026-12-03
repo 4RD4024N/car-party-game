@@ -1,14 +1,12 @@
-# Otoyol Dinlenme Tesisi (PARK USTASI, 4th map): a highway rest stop at dusk. Open air, full perimeter wall, fuel islands
-# under a canopy, a chrome diner with neon, parked trucks. Trucks drive through the lot on one fixed lane (Blender x + to
-# x -, from underpass to underpass, timed in Unity by ParkStopRig on the server clock).
-#
-# Exports (all with the prefix rules PrototypeBuilder.SetupPrefixedObjects understands):
+# Otoyol Dinlenme Tesisi (PARK USTASI, 4th map): highway rest stop at dusk.
+# Trucks cross the lot on one lane (Blender x + to -), timed in Unity by ParkStopRig
+# Exports:
 #   Assets/_Game/Art/Arenas/ParkStop.fbx        the whole scene: floor, walls, canopy, diner, world, markers
 #   Assets/_Game/Art/Arenas/ParkStopTruck.fbx   ParkStopTruck 3 x 16 x 4 (box trailer), nose at Unity +Z (Blender -Y)
 #   Assets/_Game/Art/Arenas/ParkStopTanker.fbx  the same tractor with a tank, 3 x 16 x 4
 #
-# Blender (x, y, z) is Unity (-x, z, -y) about the model's origin; the origin is the lot's middle at floor height.
-# Everything Unity must know is a marker, so no code repeats the numbers:
+# Blender (x, y, z) is Unity (-x, z, -y) about the origin (lot middle, floor height)
+# Unity reads everything from markers:
 #   MK_BAY_nnn      a bay's middle on the floor, local -Y (Unity forward) pointing into it
 #   MK_SPAWN_nn     a start, local -Y its heading
 #   MK_LANE_IN/OUT  the truck's middle where it starts / ends its run (inside the underpasses)
@@ -51,19 +49,18 @@ L.cell_of = _snap_cell_of
 UP, DOWN = (0, 0, 1), (0, 0, -1)
 RND = random.Random(2121)
 
-# ---------------------------------------------------------------- layout (metres; floor top z = 0)
-XW, YW, CH = 84.0, 54.0, 12.0       # the wall's inner face and its corner chamfer
+XW, YW, CH = 84.0, 54.0, 12.0
 WALL_H, WALL_T = 3.0, 0.7
-LANE_Y, LANE_HALF = 8.0, 3.5        # the truck lane's middle and half width (painted band)
+LANE_Y, LANE_HALF = 8.0, 3.5
 LANE_LO, LANE_HI = LANE_Y - LANE_HALF, LANE_Y + LANE_HALF
 TRUCK_RUN = 142.0                   # the truck's middle runs x +142 -> -142 (tail/nose in the underpass at each end)
 PORTAL_X, TUNNEL_END = 118.0, 150.0
-BAY_W, BAY_D = 3.2, 6.0             # ParkingMode.BayWidth / BayDepth
+BAY_W, BAY_D = 3.2, 6.0
 LINE_Z, DECAL2_Z = 0.02, 0.03
 
 POLY = [(-XW, -YW + CH), (-XW + CH, -YW), (XW - CH, -YW), (XW, -YW + CH), (XW, LANE_LO), (XW, LANE_HI), (XW, YW - CH),
         (XW - CH, YW), (-XW + CH, YW), (-XW, YW - CH), (-XW, LANE_HI), (-XW, LANE_LO)]
-GAP_EDGES = {4, 10}                 # (XW, lo)-(XW, hi) and (-XW, hi)-(-XW, lo): the truck's gates
+GAP_EDGES = {4, 10}
 
 C_ASPHALT = ["2B2B30", "2D2B29", "33333B", "29292E"]
 C_LANE, C_FORE_A, C_FORE_B = "3D3D45", "8E8D86", "9A9A94"
@@ -73,14 +70,12 @@ CONC, CONC_D, PANEL_A, PANEL_B = "9A9A94", "6B6B70", "62666C", "8A8D92"
 GLASS, GRASS, CURB = "3B4F60", "4A7838", "B0AFA8"
 WARM, WARM2, COLD, MAGENTA, CYAN, PINK, ORANGE = "FFE27A", "FFF2BF", "A8D0FF", "FF2BD6", "22E6FF", "F2268C", "FF591A"
 
-# ---------------------------------------------------------------- geometry helpers
 def lnorm(a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]
     l = math.hypot(dx, dy)
     return (-dy / l, dx / l)
 
 def offset_loop(P, d):
-    """CCW loop: d > 0 inward."""
     n, out = len(P), []
     for i in range(n):
         a, b, c = P[i - 1], P[i], P[(i + 1) % n]
@@ -112,7 +107,6 @@ def obox(mb, cx, cy, ang, hl, hw, z0, z1, col, top=None, skip=()):
         mb.face([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], col, away=c)
 
 def prism(mb, poly, z0, z1, col, top=None, bottom=None):
-    """Upright prism over a CCW polygon."""
     n = len(poly)
     for i in range(n):
         a, b = poly[i], poly[(i + 1) % n]
@@ -141,7 +135,6 @@ def beam(mb, p0, p1, t, col):
     mb.face(B, col, hint=tuple(d))
 
 def strip(mb, a, b, w, z, col):
-    """A flat painted strip from a to b on the ground."""
     nx, ny = lnorm(a, b)
     h = w / 2
     mb.face([(a[0] + nx * h, a[1] + ny * h, z), (b[0] + nx * h, b[1] + ny * h, z), (b[0] - nx * h, b[1] - ny * h, z), (a[0] - nx * h, a[1] - ny * h, z)], col, hint=UP)
@@ -172,7 +165,6 @@ def point_in_convex(p, poly, margin=0.0):
             return False
     return True
 
-# ---------------------------------------------------------------- a 5 x 7 block font (flat quads)
 FONT = {
     "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"], "C": ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
     "Ç": ["01111", "10000", "10000", "10000", "01111", "00100", "01000"], "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
@@ -194,7 +186,6 @@ def text_w(s, px):
     return (6 * len(s) - 1) * px
 
 def text(mb, s, origin, u, v, px, normal, col):
-    """Runs of pixels as flat quads; origin = bottom-left of the first letter; u = reading direction, v = up."""
     o, u, v = Vector(origin), Vector(u), Vector(v)
     for li, ch in enumerate(s):
         rows = FONT[ch]
@@ -211,8 +202,7 @@ def text(mb, s, origin, u, v, px, normal, col):
                 mb.face([o + u * x0 + v * y0, o + u * x1 + v * y0, o + u * x1 + v * y1, o + u * x0 + v * y1], col, hint=normal)
                 c = e
 
-# ---------------------------------------------------------------- bays, starts
-BAYS = []   # (x, y, ix, iy)
+BAYS = []
 
 def add_row(x0, y0, dx, dy, n, into):
     l = math.hypot(*into)
@@ -227,10 +217,8 @@ def plan_bays():
     # The double row, back to back on y = -26.
     add_row(-50.0, -29.0, BAY_W, 0, 18, (0, 1))
     add_row(-50.0, -23.0, BAY_W, 0, 18, (0, -1))
-    # The west and east walls, south of the lane.
     add_row(-80.0, -36.0, 0, BAY_W, 12, (-1, 0))
     add_row(80.0, -36.0, 0, BAY_W, 12, (1, 0))
-    # The diner's front.
     add_row(-19.2, 31.0, BAY_W, 0, 13, (0, 1))
     # North-east: herringbone rows at 45 degrees, leaning opposite ways.
     add_row(34.0, 24.0, BAY_W / math.sin(math.radians(45)), 0, 9, (1, 1))
@@ -246,7 +234,6 @@ def plan_spawns():
         SPAWNS.append((x, -11.0, 1.0, 0.0))
         SPAWNS.append((x + 5.0, -4.0, -1.0, 0.0))
 
-# ---------------------------------------------------------------- solids in the lot, checked against bays / starts / the lane
 FUEL_ISLANDS = [(44.0, -34.0), (44.0, -22.0), (44.0, -10.0)]   # middles; 16 x 2.4
 FUEL_HL, FUEL_HW = 8.0, 1.2
 CANOPY = (27.0, 61.0, -41.0, -3.0, 6.0, 7.0)                   # x0, x1, y0, y1, z0, z1 (above car height, no collider)
@@ -275,7 +262,6 @@ def solid_rects():
     return r
 
 def verify_plan():
-    """The layout's promises, from the numbers. Any failure stops the build."""
     errors = []
     solids = solid_rects()
     def hits(x, y, m=0.0):
@@ -292,14 +278,13 @@ def verify_plan():
         for p in pts:
             if not point_in_convex(p, POLY, 0.3): errors.append("bay %d outside the wall %s" % (i + 1, p))
             if LANE_LO - 1.5 <= p[1] <= LANE_HI + 1.5: errors.append("bay %d on the lane %s" % (i + 1, p))
-        # its body (the sampled rectangle, a little inset) free of anything solid
         for a in (-0.9, -0.45, 0, 0.45, 0.9):
             for c in (-0.8, -0.4, 0, 0.4, 0.8):
                 x = b[0] + b[2] * a * BAY_D / 2 + right_of(b[2], b[3])[0] * c * BAY_W / 2
                 y = b[1] + b[3] * a * BAY_D / 2 + right_of(b[2], b[3])[1] * c * BAY_W / 2
                 h = hits(x, y)
                 if h: errors.append("bay %d hits %s" % (i + 1, h))
-        ax, ay = b[0] - b[2] * 8, b[1] - b[3] * 8     # the aisle point bots go for
+        ax, ay = b[0] - b[2] * 8, b[1] - b[3] * 8
         if not point_in_convex((ax, ay), POLY, 1.5): errors.append("bay %d aisle outside" % (i + 1))
         if hits(ax, ay, 1.0): errors.append("bay %d aisle blocked %s" % (i + 1, hits(ax, ay, 1.0)))
         if LANE_LO - 1.0 <= ay <= LANE_HI + 1.0: errors.append("bay %d aisle on the lane" % (i + 1))
@@ -316,7 +301,6 @@ def verify_plan():
                 errors.append("spawn %d in a bay" % i)
         for t in SPAWNS[i + 1:]:
             if math.hypot(s[0] - t[0], s[1] - t[1]) < 6.5: errors.append("spawns too close %s %s" % (s, t))
-    # the truck's sweep and a car's width beside it
     for s in solids:
         if s[3] >= LANE_LO - 1.0 and s[2] <= LANE_HI + 1.0 and s[1] >= -XW and s[0] <= XW:
             errors.append("solid %s on the lane" % (s,))
@@ -324,7 +308,6 @@ def verify_plan():
         raise RuntimeError("layout: " + "; ".join(errors[:12]) + " (%d)" % len(errors))
     return dict(bays=len(BAYS), spawns=len(SPAWNS))
 
-# ---------------------------------------------------------------- floor and paint
 def build_floor(root):
     mb = MB()
     outer = offset_loop(POLY, -1.0)
@@ -338,7 +321,6 @@ def build_floor(root):
             elif xs[i] >= 24.0 and xs[i + 1] <= 64.0 and ys[j] == -42.0: col = (C_FORE_A, C_FORE_B)[i % 2]
             else: col = RND.choice(C_ASPHALT)
             mb.face([(x, y, 0.0) for x, y in cell], col, hint=UP)
-    # the outer edge, down to the ground outside
     n = len(outer)
     for i in range(n):
         a, b = outer[i], outer[(i + 1) % n]
@@ -349,7 +331,6 @@ def build_floor(root):
 def build_paint(root):
     mb = MB()
     Z = LINE_Z
-    # bay lines: per straight line the union of what the bays on it want (a herringbone's neighbours share lines, staggered)
     lines = {}
     for x, y, ix, iy in BAYS:
         rx, ry = right_of(ix, iy)
@@ -372,9 +353,7 @@ def build_paint(root):
         out.append(tuple(cur))
         for a, b in out:
             strip(mb, (rx * c + ix * a, ry * c + iy * a), (rx * c + ix * b, ry * c + iy * b), 0.12, Z, WHITE)
-    # the double row's middle line
     strip(mb, (-51.6, -26.0), (5.6, -26.0), 0.14, Z, YELLOW)
-    # the lane's edges and chevrons (pointing where the trucks go: -x), two zebra crossings over it
     for y in (LANE_LO + 0.12, LANE_HI - 0.12):
         strip(mb, (-XW, y), (XW, y), 0.2, Z, YELLOW)
     ZEBRAS = (-20.0, 20.0)
@@ -388,16 +367,13 @@ def build_paint(root):
         for k in range(5):
             y0 = LANE_LO + 0.5 + k * 1.3
             mb.face([(zx - 2.0, y0, Z), (zx + 2.0, y0, Z), (zx + 2.0, y0 + 0.7, Z), (zx - 2.0, y0 + 0.7, Z)], WHITE, hint=UP)
-    # the warning painted on the asphalt south of the lane, and P marks
     px = 0.34
     s = "DİKKAT TIR"
     text(mb, s, (-text_w(s, px) / 2, 0.6, Z), (1, 0, 0), (0, 1, 0), px, UP, YELLOW)
-    # the parked trucks' stands
     for x0, y0, _ in PARKED:
         for side in (1, -1):
             sx, sy = PARK_DIR[1] * side * 2.2, -PARK_DIR[0] * side * 2.2
             strip(mb, (x0 + sx - PARK_DIR[0] * 8.5, y0 + sy - PARK_DIR[1] * 8.5), (x0 + sx + PARK_DIR[0] * 8.5, y0 + sy + PARK_DIR[1] * 8.5), 0.16, Z, WHITE)
-    # fuel forecourt: arrows between the islands
     for ax in (32.0, 56.0):
         for ay in (-28.0, -16.0):
             strip(mb, (ax - 2.0, ay), (ax + 1.0, ay), 0.3, Z, WHITE)
@@ -405,7 +381,6 @@ def build_paint(root):
     return mb.build("DECO_ParkStop_paint", parent=root)
 
 def build_bay_parts(root):
-    """Wheel stops and poles (one mesh), one lamp object per bay (ParkingHallView shows each bay's state on it)."""
     mb = MB()
     for i, (x, y, ix, iy) in enumerate(BAYS):
         rx, ry = right_of(ix, iy)
@@ -421,7 +396,6 @@ def build_bay_parts(root):
         lamp.build("DECO_ParkStopBayLamp_%03d" % (i + 1), loc=(px, py, 2.14), parent=root)
     return mb.build("DECO_ParkStop_bayparts", parent=root)
 
-# ---------------------------------------------------------------- the perimeter wall with its truck gates
 def build_walls(root):
     mb = MB()
     outer = offset_loop(POLY, -WALL_T)
@@ -433,7 +407,7 @@ def build_walls(root):
         a, b, oa, ob = POLY[i], POLY[j], outer[i], outer[j]
         ln = math.hypot(b[0] - a[0], b[1] - a[1])
         m = max(1, int(round(ln / 6.0)))
-        nx, ny = lnorm(a, b)  # inward
+        nx, ny = lnorm(a, b)
         for s in range(m):
             t0, t1 = s / m, (s + 1) / m
             p0 = (a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0)
@@ -441,12 +415,10 @@ def build_walls(root):
             q0 = (oa[0] + (ob[0] - oa[0]) * t0, oa[1] + (ob[1] - oa[1]) * t0)
             q1 = (oa[0] + (ob[0] - oa[0]) * t1, oa[1] + (ob[1] - oa[1]) * t1)
             hint_in, hint_out = (nx, ny, 0), (-nx, -ny, 0)
-            # inner face: a concrete foot, a painted steel noise panel over it
             mb.face([(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0], p1[1], 1.0), (p0[0], p0[1], 1.0)], (CONC, "8E8D86")[cnt % 2], hint=hint_in)
             mb.face([(p0[0], p0[1], 1.0), (p1[0], p1[1], 1.0), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], (PANEL_A, PANEL_B)[cnt % 2], hint=hint_in)
             mb.face([(q0[0], q0[1], 0), (q1[0], q1[1], 0), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], PANEL_A, hint=hint_out)
             mb.face([(p0[0], p0[1], WALL_H), (p1[0], p1[1], WALL_H), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], STEEL_DK, hint=UP)
-            # the post at the joint
             if s > 0:
                 ang = math.atan2(b[1] - a[1], b[0] - a[0])
                 cx, cy = p0[0] + nx * 0.05, p0[1] + ny * 0.05
@@ -466,7 +438,6 @@ def build_gates(root):
             for k in range(3):
                 z = 0.3 + k * 1.4
                 deco.face([(fx, y0, z), (fx, y1, z), (fx, y1, z + 0.6), (fx, y0, z + 0.6)], DARK, hint=(-sign, 0, 0))
-        # the gantry over the lane
         x0, x1 = sorted((x - sign * 0.3, x + sign * 0.7))
         box(deco, x0, x1, LANE_LO + 0.1, LANE_HI - 0.1, 5.3, 6.2, DARK, skip=())
         # its sign, facing into the lot, and the red warning lamps over it (blink in Unity)
@@ -474,13 +445,11 @@ def build_gates(root):
         s = "TIR YOLU"
         px = 0.085
         w = text_w(s, px)
-        if sign > 0:   # faces -x: reading direction (viewer looks +x): -y ... right hand of a viewer looking +x is -y
+        if sign > 0:
             text(glow, s, (fx, LANE_Y + w / 2, 5.45), (0, -1, 0), (0, 0, 1), px, (-1, 0, 0), WARM)
-        else:          # faces +x
+        else:
             text(glow, s, (fx, LANE_Y - w / 2, 5.45), (0, 1, 0), (0, 0, 1), px, (1, 0, 0), WARM)
-        # the boom's housing, on the lane's low side
         box(solid, x - 0.3, x + 0.3, LANE_LO - 1.6, LANE_LO - 0.85, 0.0, 1.2, RED, top=STEEL_DK, skip=("-z",))
-        # the boom: local +y out from the pivot, red and white
         boom = MB()
         seg = (LANE_HI - LANE_LO - 0.2) / 6
         for k in range(6):
@@ -491,7 +460,6 @@ def build_gates(root):
     return solid.build("SOLID_ParkStop_gates", parent=root), deco.build("DECO_ParkStop_gates", parent=root), glow.build("DECO_ParkStop_glow_gatesign", parent=root)
 
 def build_warn_lamps(root):
-    """Studs down both edges of the lane (dark housing) and what blinks on them while a truck is due."""
     base, glow = MB(), MB()
     x = -78.0
     while x <= 78.0:
@@ -508,16 +476,13 @@ def build_warn_lamps(root):
                 box(glow, cx - 0.18, cx + 0.18, cy - 0.18, cy + 0.18, z - 0.2, z + 0.15, "F23333")
     return base.build("DECO_ParkStop_lanestuds", parent=root), glow.build("DECO_ParkStop_glow_warn", parent=root)
 
-# ---------------------------------------------------------------- fuel: islands, canopy, price sign
 def build_fuel(root):
     glow = MB()
     for i, (cx, cy) in enumerate(FUEL_ISLANDS):
         mb = MB()
-        # the raised island, a yellow curb course and a concrete top
         box(mb, cx - FUEL_HL, cx + FUEL_HL, cy - FUEL_HW, cy + FUEL_HW, 0.0, 0.22, YELLOW, top="B9B8B0", skip=("-z",))
         for px in (cx - 5.5 + 2.75, cx, cx + 5.5 - 2.75):
             if abs(px - cx) < 0.01: px = cx
-            # a pump: plinth, body, head, a red band, hose loops on both sides
             box(mb, px - 0.55, px + 0.55, cy - 0.42, cy + 0.42, 0.22, 0.38, CONC_D, skip=("-z",))
             box(mb, px - 0.45, px + 0.45, cy - 0.32, cy + 0.32, 0.38, 2.0, "E6E6EA", skip=("-z", "+z"))
             box(mb, px - 0.5, px + 0.5, cy - 0.36, cy + 0.36, 2.0, 2.45, RED, top=STEEL_LT, skip=("-z",))
@@ -531,13 +496,11 @@ def build_fuel(root):
                 beam(mb, (px + 0.46, cy + side * 0.2, 1.8), (px + 0.62, cy + side * 0.5, 0.9), 0.04, DARK)
                 beam(mb, (px + 0.62, cy + side * 0.5, 0.9), (px + 0.5, cy + side * 0.34, 0.5), 0.04, DARK)
                 box(mb, px + 0.46, px + 0.52, cy + side * 0.2 - 0.05, cy + side * 0.2 + 0.05, 1.4, 1.62, YELLOW)
-        # bollards at the ends, a bin, a squeegee bucket
         for bx in (cx - FUEL_HL + 0.4, cx + FUEL_HL - 0.4):
             for by in (cy - 0.7, cy + 0.7):
                 cylinder(mb, bx, by, 0.1, 0.22, 1.1, 8, YELLOW, top=DARK)
         cylinder(mb, cx - 6.9, cy, 0.24, 0.22, 0.95, 10, "337342", top=DARK)
         mb.build("SOLID_ParkStopFuelIsland_%d" % (i + 1), parent=root)
-    # the canopy's posts stand on the islands
     posts = MB()
     for x, y in CANOPY_POSTS:
         cylinder(posts, x, y, 0.28, 0.22, CANOPY[4], 12, STEEL_LT)
@@ -555,17 +518,14 @@ def build_fuel(root):
         roof.face([(fx, a, z0), (fx, b, z0), (fx, b, z1 - 0.5), (fx, a, z1 - 0.5)], WHITE, hint=(-1 if fx < x0 else 1, 0, 0))
     for fy in (y0 - F * 0.5, y1 + F * 0.5):
         roof.face([(x0, fy, z0), (x1, fy, z0), (x1, fy, z1 - 0.5), (x0, fy, z1 - 0.5)], WHITE, hint=(0, -1 if fy < y0 else 1, 0))
-    # roof gear
     for rx in (35.0, 53.0):
         box(roof, rx - 1.2, rx + 1.2, -24.0, -20.0, z1, z1 + 0.5, STEEL, skip=("-z",))
-    # the lit soffit panels, the name on the long sides
     sign_roof = roof
     gl2 = MB()
     gx = [31.0, 44.0, 57.0]
     for x in gx:
         for y in (-37.0, -28.0, -16.0, -7.0):
             gl2.face([(x - 3.0, y - 0.7, z0 - 0.08), (x + 3.0, y - 0.7, z0 - 0.08), (x + 3.0, y + 0.7, z0 - 0.08), (x - 3.0, y + 0.7, z0 - 0.08)], COLD, hint=DOWN)
-    # the name on a panel on the roof, each long side
     s = "YAKIT"
     px = 0.2
     w = text_w(s, px)
@@ -577,7 +537,6 @@ def build_fuel(root):
     c = roof.build("DECO_ParkStopCanopy", parent=root)
     g2 = gl2.build("DECO_ParkStop_glow_canopy", parent=root)
 
-    # the price totem
     tot = MB()
     sx, sy = PRICE_SIGN
     box(tot, sx - 0.8, sx + 0.8, sy - 0.4, sy + 0.4, 0.0, 7.2, BLUE, top=STEEL_DK, skip=("-z",))
@@ -598,16 +557,15 @@ def build_fuel(root):
             k += 1
     return p, c, g2, t, g
 
-# ---------------------------------------------------------------- the diner (ParkStopDiner)
 def diner_outline():
     x0, x1, y0, y1 = DINER
     ym, r = (y0 + y1) / 2, (y1 - y0) / 2
     pts = []
     n = 6
-    for i in range(n + 1):   # the east end, a half round
+    for i in range(n + 1):
         a = -math.pi / 2 + math.pi * i / n
         pts.append((x1 - r + r * math.cos(a), ym + r * math.sin(a)))
-    for i in range(n + 1):   # the west end
+    for i in range(n + 1):
         a = math.pi / 2 + math.pi * i / n
         pts.append((x0 + r + r * math.cos(a), ym + r * math.sin(a)))
     return pts
@@ -615,7 +573,6 @@ def diner_outline():
 def build_diner(root):
     mb, glow, word, under = MB(), MB(), MB(), MB()
     P = diner_outline()
-    # bands round the whole building: red skirt, chrome, dark windows, chrome top with a neon line above
     prism(mb, P, 0.0, 0.8, "A82A22")
     prism(mb, P, 0.8, 3.1, "3B4F60")
     prism(mb, P, 3.1, 4.3, STEEL_LT)
@@ -630,7 +587,7 @@ def build_diner(root):
     fy = y0 - 0.03
     for i in range(len(xs) - 1):
         a, b = xs[i] + 0.15, xs[i + 1] - 0.15
-        if i == door - 1:   # the door bay: a double door instead
+        if i == door - 1:
             continue
         glow.face([(a, fy, 1.0), (b, fy, 1.0), (b, fy, 2.95), (a, fy, 2.95)], WARM, hint=(0, -1, 0))
         # people's silhouettes / booths inside: dark blocks on the pane, a little proud
@@ -640,7 +597,6 @@ def build_diner(root):
     m = (a + b) / 2
     for u, v in ((a, m - 0.04), (m + 0.04, b)):
         glow.face([(u, fy, 0.05), (v, fy, 0.05), (v, fy, 2.9), (u, fy, 2.9)], WARM2, hint=(0, -1, 0))
-    # the entrance's little marquee on two thin columns
     mz = (m - 2.4, m + 2.4, y0 - 3.0, y0 - 0.02, 3.2, 3.5)
     box(mb, mz[0], mz[1], mz[2], mz[3], mz[4], mz[5], RED, top=STEEL_DK)
     for cx in (mz[0] + 0.2, mz[1] - 0.2):
@@ -672,7 +628,6 @@ def build_diner(root):
     under.face([(ax0, fz2, zt - t), (ax1, fz2, zt - t), (ax1, fz2, zt), (ax0, fz2, zt)], CYAN, hint=(0, -1, 0))
     under.face([(ax0, fz2, zb + t), (ax0 + t, fz2, zb + t), (ax0 + t, fz2, zt - t), (ax0, fz2, zt - t)], CYAN, hint=(0, -1, 0))
     under.face([(ax1 - t, fz2, zb + t), (ax1, fz2, zb + t), (ax1, fz2, zt - t), (ax1 - t, fz2, zt - t)], CYAN, hint=(0, -1, 0))
-    # roof gear: fans and a chimney
     for x in (-17.0, 17.0):
         box(mb, x - 1.2, x + 1.2, 44.0, 47.0, 4.65, 5.5, STEEL, top=STEEL_DK, skip=("-z",))
     cylinder(mb, 0.0, 47.0, 0.4, 4.65, 7.0, 10, STEEL_DK, top=DARK)
@@ -681,7 +636,6 @@ def build_diner(root):
     u_ = under.build("DECO_ParkStop_glow_neonsteady", parent=root)
     g_ = glow.build("DECO_ParkStop_glow_windows", parent=root)
 
-    # the sidewalk with its sloped lip, benches, planters; an arrow that chases towards the door on a post
     wk = MB()
     wx0, wx1, wy0, wy1 = WALK
     h, lip = 0.14, 0.3
@@ -713,7 +667,6 @@ def build_diner(root):
     a2 = ap.build("DECO_ParkStop_arrowpost", parent=root)
     return d, w_, u_, g_, s_, dd, a2
 
-# ---------------------------------------------------------------- lamp masts (inside: solid; on the wall's outside: arm over it)
 def mast_top(mb, glow, x, y, h, dirs):
     for dx, dy in dirs:
         beam(mb, (x + dx * 0.1, y + dy * 0.1, h - 0.15), (x + dx * 1.8, y + dy * 1.8, h), 0.1, STEEL_DK)
@@ -748,7 +701,6 @@ def build_masts(root):
         out_mast(-XW - 1.3, y, 1, 0)
     return inner.build("SOLID_ParkStop_masts", parent=root), outer.build("DECO_ParkStop_outmasts", parent=root), glow.build("DECO_ParkStop_glow_masts", parent=root)
 
-# ---------------------------------------------------------------- planted islands and trees
 def tree_crown(mb, cx, cy, z, h, r, cols):
     n = 8
     rings = [(z, r * 0.55), (z + h * 0.28, r), (z + h * 0.6, r * 0.75)]
@@ -785,7 +737,6 @@ def build_islands(root):
             idx += 1
     return mb.build("SOLID_ParkStop_islands", parent=root), trunks.build("SOLID_ParkStop_trunks", parent=root)
 
-# ---------------------------------------------------------------- the world outside
 def build_lane_road(root):
     mb = MB()
     for sign in (1, -1):
@@ -807,7 +758,6 @@ def build_portals(root):
     SIDE_LEN = 100.0
     for sign in (1, -1):
         p, e = sign * PORTAL_X, sign * (TUNNEL_END + 26.0)
-        # the embankment: blocks either side of the mouth and over it, the crest falling away to the ground behind
         for ya, yb, z0 in ((y0 - SIDE_LEN, y0, -0.25), (y1, y1 + SIDE_LEN, -0.25), (y0, y1, FR_H)):
             mb.face([(p, ya, z0), (p, yb, z0), (p, yb, TOP), (p, ya, TOP)], "4C7A38", hint=(-sign, 0, 0))
             mb.face([(p, ya, TOP), (p, yb, TOP), (e, yb, -0.25), (e, ya, -0.25)], "3F7A3A", hint=UP)
@@ -818,7 +768,6 @@ def build_portals(root):
         box(mb, fx0, fx1, y0 - 0.7, y0, -0.25, FR_H + 0.7, CONC, skip=("-z", "+x" if sign < 0 else "-x"))
         box(mb, fx0, fx1, y1, y1 + 0.7, -0.25, FR_H + 0.7, CONC, skip=("-z", "+x" if sign < 0 else "-x"))
         box(mb, fx0, fx1, y0, y1, FR_H, FR_H + 0.7, CONC, top=CONC_D, skip=("+x" if sign < 0 else "-x",))
-        # inside: dark walls, roof and back, seen from the lot
         a, b = sorted((p, sign * TUNNEL_END))
         mb.face([(a, y0, 0), (b, y0, 0), (b, y0, FR_H), (a, y0, FR_H)], DARK, hint=(0, 1, 0))
         mb.face([(a, y1, 0), (b, y1, 0), (b, y1, FR_H), (a, y1, FR_H)], DARK, hint=(0, -1, 0))
@@ -833,9 +782,7 @@ def build_terrain(root):
     return mb.build("DECO_ParkStop_env_terrain", parent=root)
 
 def build_outside(root):
-    """Hedges, poplars, a field fence and telegraph poles round the wall."""
     mb = MB()
-    # poplars along the south and north
     for i in range(34):
         x = -170.0 + i * 10.3 + RND.uniform(-1.5, 1.5)
         for y, keep in ((-66.0 + RND.uniform(-3, 3), True), (69.0 + RND.uniform(-3, 3), abs(x) > 8)):
@@ -843,7 +790,6 @@ def build_outside(root):
             h = RND.uniform(8.0, 13.0)
             cylinder(mb, x, y, 0.25, -0.25, 2.5, 6, "5E4A36")
             tree_crown(mb, x, y, 2.0, h, RND.uniform(1.6, 2.3), ("2E5C29", "3A7A3A", "335C29"))
-    # hedge blocks just outside the long walls
     x = -80.0
     while x < 80.0:
         l = RND.uniform(5.0, 9.0)
@@ -852,7 +798,6 @@ def build_outside(root):
         if abs(x - 44) > 7:
             box(mb, x, x + l - 0.4, 57.5, 60.5, -0.25, h, "2F4A2B", top="3B5A35", skip=("-z",))
         x += l
-    # telegraph poles on the far south field
     for i in range(14):
         x = -300.0 + i * 46.0
         beam(mb, (x, -130.0, -0.25), (x, -130.0, 9.0), 0.22, "5E4A36")
@@ -868,14 +813,12 @@ def build_outside(root):
 HW_Y0, HW_Y1, HW_Z = 118.0, 134.0, 4.5
 
 def build_highway(root):
-    """The motorway the stop serves, along the north: an embankment, guard rails, light masts, cars going by (each its own object)."""
     mb, glow = MB(), MB()
     X = 1000.0
     a, b = HW_Y0, HW_Y1
     mb.face([(-X, a, HW_Z), (X, a, HW_Z), (X, b, HW_Z), (-X, b, HW_Z)], "33333B", hint=UP)
     mb.face([(-X, a - 7.0, -0.25), (X, a - 7.0, -0.25), (X, a, HW_Z), (-X, a, HW_Z)], "4C7A38", hint=UP)
     mb.face([(-X, b, HW_Z), (X, b, HW_Z), (X, b + 7.0, -0.25), (-X, b + 7.0, -0.25)], "4C7A38", hint=UP)
-    # the median and rails
     box(mb, -X, X, (a + b) / 2 - 0.3, (a + b) / 2 + 0.3, HW_Z, HW_Z + 0.8, CONC, skip=("-z", "+x", "-x"))
     box(mb, -X, X, a - 0.1, a + 0.1, HW_Z + 0.5, HW_Z + 0.8, STEEL, skip=("+x", "-x"))
     x = -480.0
@@ -888,7 +831,6 @@ def build_highway(root):
         x += 60.0
     o = mb.build("DECO_ParkStop_highway", parent=root)
     g = glow.build("DECO_ParkStop_glow_highway", parent=root)
-    # the cars and trucks: body plus lamps (the glow material leaves dark colours dark)
     cols = ["7A8FA0", "CC1F1A", "E6E6EA", "24579A", "2A2A2E", "D9B226"]
     n = 0
     for lane, (y, d) in enumerate(((a + 3.0, -1), (a + 6.4, -1), (b - 6.4, 1), (b - 3.0, 1))):
@@ -909,7 +851,6 @@ def build_highway(root):
     return o, g
 
 def build_pylon(root):
-    """The tall sign just outside the north wall: DİNLENME TESİSİ, a spinning P on top."""
     mb, glow = MB(), MB()
     x, y = 44.0, 62.0
     for dx in (-4.5, 4.5):
@@ -927,7 +868,6 @@ def build_pylon(root):
     text(glow, s, (x - w / 2, fy, 13.0), (1, 0, 0), (0, 0, 1), 0.14, (0, -1, 0), MAGENTA)
     o = mb.build("DECO_ParkStop_pylon", parent=root)
     g = glow.build("DECO_ParkStop_glow_pylon", parent=root)
-    # the spinning box, its own object, turned about its origin
     sp = MB()
     box(sp, -1.8, 1.8, -1.8, 1.8, 0.0, 3.6, "1F47B8", top=STEEL_DK, skip=())
     for k, (nx, ny, u) in enumerate(((0, -1, (1, 0, 0)), (1, 0, (0, 1, 0)), (0, 1, (-1, 0, 0)), (-1, 0, (0, -1, 0)))):
@@ -937,7 +877,6 @@ def build_pylon(root):
     sp.build("DECO_ParkStop_glow_spin", loc=(x, y, 22.0), parent=root)
     return o, g
 
-# ---------------------------------------------------------------- hills and the dusk sky (a dome, as Gökdelen Tepesi's)
 SUN_EL, SUN_YAW = 9.0, -30.0        # Unity sun Euler (9, -30, 0)
 SUN_DIR = (math.sin(math.radians(SUN_YAW)), math.cos(math.radians(SUN_YAW)))
 SKY_R = 1150.0
@@ -987,7 +926,6 @@ def build_sky(root):
     sun.face(pts, "FFE9A8", hint=tuple(-d))
     return sky, sun.build("DECO_ParkStop_glow_sun", parent=root)
 
-# ---------------------------------------------------------------- markers
 def build_markers(root):
     mk("MK_ARENA_CENTER", (0, 0, 0), parent=root)
     for i, (x, y, ix, iy) in enumerate(BAYS):
@@ -1007,7 +945,6 @@ def build_markers(root):
         mk("MK_NEON_%d" % k, (x, 35.4, 3.4), parent=root)
         k += 1
 
-# ---------------------------------------------------------------- the truck: tractor + box trailer or tank (3 x 16 x 4)
 WHEEL_R = 0.52
 
 def build_wheels(root, name):
@@ -1035,14 +972,12 @@ def build_wheels(root, name):
         w.build("DECO_%s_wheel_%d" % (name, i + 1), loc=(0, y, WHEEL_R), parent=root)
 
 def build_tractor(mb, glow, paint, paint2):
-    # frame rails from nose to tail (both sides), crossmembers
     for x in (-0.55, 0.55):
         box(mb, x - 0.08, x + 0.08, -7.7, 7.6, 0.72, 0.98, "2A2A2E")
     # cab: x +-1.28, y -7.85..-4.1, z 1.0..3.75, a raked windscreen
     cx = 1.28
     y0, y1, z0, zb, zt = -7.85, -4.1, 1.0, 2.35, 3.72
     rake = 0.35
-    # sides
     for s in (1, -1):
         x = s * cx
         mb.face([(x, y0, z0), (x, y1, z0), (x, y1, zt), (x, y0 + rake, zt), (x, y0, zb)], paint, hint=(s, 0, 0))
@@ -1053,7 +988,6 @@ def build_tractor(mb, glow, paint, paint2):
     mb.face([(-cx, y0, z0), (cx, y0, z0), (cx, y1, z0), (-cx, y1, z0)], DARK, hint=DOWN)
     # roof fairing up to z 3.97
     box(mb, -1.15, 1.15, y0 + 1.1, y1 - 0.2, zt, 3.97, paint2, top=paint2, skip=("-z",))
-    # grille, slats, bumper, step, mirrors, sun visor
     fy = y0 - 0.02
     mb.face([(-0.9, fy, 1.2), (0.9, fy, 1.2), (0.9, fy, 2.2), (-0.9, fy, 2.2)], "2A2A2E", hint=(0, -1, 0))
     for z in (1.35, 1.6, 1.85, 2.1):
@@ -1071,19 +1005,14 @@ def build_tractor(mb, glow, paint, paint2):
         beam(mb, (ax, -7.0, 3.2), (s * 1.44, -7.0, 3.1), 0.04, DARK)
         mx0, mx1 = sorted((s * 1.4, s * 1.5))
         box(mb, mx0, mx1, -7.1, -6.92, 2.65, 3.2, DARK)
-        # fuel tank and side step
         tx0, tx1 = sorted((s * 0.7, s * 1.25))
         box(mb, tx0, tx1, -4.05, -3.2, 0.5, 1.1, STEEL_LT)
-        # front fenders
         fx0, fx1 = sorted((s * 0.92, s * 1.45))
         box(mb, fx0, fx1, -6.95, -5.65, 1.1, 1.18, paint2, skip=())
-    # sleeping cab's marker lights over the windscreen
     for x in (-0.7, -0.35, 0.0, 0.35, 0.7):
         box(glow, x - 0.08, x + 0.08, y0 + 0.28, y0 + 0.36, zt + 0.0, zt + 0.08, "FFA81F", skip=("-z",))
-    # exhaust stacks behind the cab
     for s in (1, -1):
         cylinder(mb, s * 1.05, -3.95, 0.09, 1.0, 3.96, 8, STEEL_LT, top=DARK)
-    # the fifth wheel and rear fenders
     box(mb, -0.7, 0.7, -3.3, -2.3, 0.98, 1.22, "3A3C41", skip=("-z",))
     for s in (1, -1):
         fx0, fx1 = sorted((s * 0.9, s * 1.45))
@@ -1095,7 +1024,6 @@ def finish_truck(root, mb, glow, name):
     build_wheels(root, name)
 
 def truck_tail(mb, glow, y):
-    """Under-run bar, tail lamps."""
     box(mb, -1.3, 1.3, y - 0.12, y - 0.02, 0.5, 0.72, RED)
     for s in (1, -1):
         gx0, gx1 = sorted((s * 1.28, s * 0.75))
@@ -1120,7 +1048,6 @@ def build_box_truck():
         s_txt = "TIR"
         px = 0.2
         w = text_w(s_txt, px)
-        # the reading direction seen from that side
         u = (0, s, 0)
         o = (xt, 2.5 - s * w / 2, 2.0)
         text(mb, s_txt, o, u, (0, 0, 1), px, (s, 0, 0), "24579A")
@@ -1128,7 +1055,6 @@ def build_box_truck():
     mb.face([(-1.4, fy, 1.32), (-0.03, fy, 1.32), (-0.03, fy, 3.93), (-1.4, fy, 3.93)], "D9D9D3", hint=(0, 1, 0))
     mb.face([(0.03, fy, 1.32), (1.4, fy, 1.32), (1.4, fy, 3.93), (0.03, fy, 3.93)], "D0CFC8", hint=(0, 1, 0))
     truck_tail(mb, glow, Y1 + 0.03)
-    # landing gear
     for s in (1, -1):
         box(mb, s * 1.0 - 0.06, s * 1.0 + 0.06, 0.9, 1.02, 0.25, 1.25, STEEL_DK, skip=("+z",))
     finish_truck(root, mb, glow, "ParkStopTruck")
@@ -1139,7 +1065,6 @@ def build_tanker():
     root = mk("ParkStopTanker_root", (0, 0, 0), display="PLAIN_AXES", size=1.0)
     mb, glow = MB(), MB()
     build_tractor(mb, glow, "24579A", "2F4468")
-    # the tank: elliptical section, dished ends, along y
     n = 16
     rx, rz, cz = 1.45, 1.22, 2.5
     Y0, Y1 = -2.7, 7.6
@@ -1162,7 +1087,6 @@ def build_tanker():
     for s in (1, -1):
         for y in (Y0 + 0.5, Y1 - 0.5):
             box(mb, s * 0.3 - 0.02, s * 0.3 + 0.02, y - 0.02, y + 0.02, 3.8, 4.0, STEEL_LT)
-    # the saddle, cradle, hazard plate, under-run
     box(mb, -0.8, 0.8, 2.3, 7.6, 1.0, 1.32, "3A3C41", skip=("-z",))
     box(mb, -0.8, 0.8, -2.6, -1.8, 1.22, 1.45, "3A3C41", skip=("-z",))
     truck_tail(mb, glow, 7.97)
@@ -1174,7 +1098,6 @@ def build_tanker():
     finish_truck(root, mb, glow, "ParkStopTanker")
     return root
 
-# ---------------------------------------------------------------- export, checks
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")

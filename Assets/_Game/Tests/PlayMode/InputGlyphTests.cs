@@ -50,7 +50,6 @@ namespace CarParty.Tests
             InputDeviceWatcher.Use(InputScheme.SteamDeck);
             Assert.IsNotNull(InputGlyphs.For("Reset").Single().Image, "Glyphs/steamdeck/select");
 
-            // Nothing on the pad for it yet: the key, rather than nothing.
             Assert.AreEqual("B", InputGlyphs.Label("LookBack"));
         }
 
@@ -84,7 +83,7 @@ namespace CarParty.Tests
             Assert.AreEqual("Boost", text.Query<Label>(className: "glyph-label").First().text);
 
             InputDeviceWatcher.Use(InputScheme.Xbox);
-            yield return null; // redrawn once per input update
+            yield return null;
             yield return null;
             Assert.AreEqual(2, text.Query(className: "glyph").ToList().Count, "two glyphs");
             Assert.AreEqual(0, text.Query<Label>(className: "key-cap").ToList().Count);

@@ -3,10 +3,7 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// Kapadokya's life (Map_Cops_Capp), looks only and nothing networked (timed on the server clock, so every machine sees
-    /// much the same): hot-air balloons drifting and bobbing in the sunrise, turning slowly, their burners firing in bursts;
-    /// the tethered balloon on the launch field swaying on its ropes; pigeons wheeling; the police post's beacon turning;
-    /// the church's candles flickering; smoke from the cave houses' vents.
+    /// Kapadokya's life (Map_Cops_Capp), looks only: balloons, the tethered balloon, pigeons, beacon, candles, vent smoke. Timed on the server clock.
     /// </summary>
     public class CopsCappAmbience : MonoBehaviour
     {
@@ -84,7 +81,6 @@ namespace CarParty.Fx
             {
                 var b = balloons[i];
                 if (!b) continue;
-                // Each its own slow circle on the morning air, a gentle rise and fall, a slow turn.
                 float speed = 0.012f + 0.003f * (i % 5);
                 float a = t * speed + i * 2.4f;
                 float reach = 16f + 3f * (i % 4);
@@ -94,7 +90,6 @@ namespace CarParty.Fx
             }
             if (tether)
             {
-                // Pulling at its ropes from the basket's foot.
                 tether.rotation = Quaternion.Euler(Mathf.Sin(t * 0.43f) * 1.1f, 0f, Mathf.Sin(t * 0.31f + 1f) * 1.3f) * tetherBase;
                 Burner(tetherFlame, tetherFlameScale, t, 37);
             }
@@ -113,7 +108,6 @@ namespace CarParty.Fx
             }
         }
 
-        // A short roar now and then: the flame leaps, then a pilot flame between.
         static void Burner(Transform flame, Vector3 full, float t, int i)
         {
             if (!flame) return;
@@ -124,7 +118,6 @@ namespace CarParty.Fx
             flame.localScale = Vector3.Scale(full, new Vector3(on ? 1f : 0.5f, size, on ? 1f : 0.5f));
         }
 
-        // A thin wood-smoke thread from a cave house's vent.
         static void Smoke(Transform at)
         {
             if (!FxLibrary.Instance) return;

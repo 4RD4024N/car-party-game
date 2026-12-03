@@ -17,11 +17,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// MAYIN TARLASI on each of its four maps (forced through onlyArena), six bots, no stills. Plays each round until it
-    /// ends or the watch runs out, logging progress, mines blown, respawns, the lowest car and the squares marked off the
-    /// map's mask. Logs to Recordings/Wave2/mine (or MINE_OUT). Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>MAYIN TARLASI on each of its four maps with six bots, logged to Recordings/Wave2/mine (or MINE_OUT). Explicit</summary>
     [Explicit, Category("Playtest")]
     public class MineMapsPlaytest
     {
@@ -174,7 +170,7 @@ namespace CarParty.Tests
             Log($"SUMMARY map {arena} [{Get("ArenaName")}]: played {played:0.0} s, state {gm.State}, finished {firstDone.Count}/{last.Count} ({done}), booms {booms}, put back {jumps}, best {progress}, minY {minY:0.0} ({lowestWho}), x {minX:0}..{maxX:0} z {minZ:0}..{maxZ:0}, {cellsNote}, worst off mask {worstOffMask}, stuck car-seconds {stuckSeconds:0}, frames {frames} avg {(frames > 0 ? dtSum / frames * 1000f : 0f):0} ms max {dtMax * 1000f:0} ms");
         }
 
-        // How the squares stand when the watch ends, and how many are marked off the map's mask (must be none).
+        // squares standing when the watch ends, and how many are marked off the map's mask (must be none)
         string CellSummary(out int offMask)
         {
             offMask = 0;

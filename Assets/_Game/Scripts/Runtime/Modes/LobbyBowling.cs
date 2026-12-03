@@ -6,22 +6,17 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The lobby's car bowling: ten giant pins (networked props) on a lane. A roll is over once a pin is down and they
-    /// have all come to rest: every machine hears how it went from what it sees (a strike: the stand cheers; else a
-    /// pin-count chime), and a few seconds later the host stands the pins up on their spots again - once no car is on
-    /// the pin deck, so none is stood up inside one. Nothing else is synced: the pins' own poses are.
-    /// </summary>
+    /// <summary>Lobby car bowling: networked pins on a lane; every machine judges a roll from what it sees, the host stands the pins up again once no car is on the deck</summary>
     public class LobbyBowling : MonoBehaviour
     {
         [SerializeField] Rigidbody[] pins = new Rigidbody[0];
-        [SerializeField] float deckRadius = 7f;   // round this (the marker, mid-deck) a car keeps the pins from being stood up
+        [SerializeField] float deckRadius = 7f;
 
-        const float DownTilt = 0.75f;         // the pin's up · world up under this: lying down
-        const float DownMoved = 1.2f;         // m from its spot: knocked away
-        const float StillSpeed = 0.25f;       // m/s: a pin slower than this is at rest
-        const float SettleTime = 1.2f;        // s all at rest before the roll is called
-        const float ResetAfter = 3.5f;        // s after the call before they are stood up again
+        const float DownTilt = 0.75f;
+        const float DownMoved = 1.2f;
+        const float StillSpeed = 0.25f;
+        const float SettleTime = 1.2f;
+        const float ResetAfter = 3.5f;
 
         Vector3[] homePosition;
         Quaternion[] homeRotation;
@@ -71,7 +66,7 @@ namespace CarParty.Modes
             {
                 if (!pins[i]) continue;
                 var p = pins[i].transform.position;
-                // From its motion, not its body: a client's pins are proxies that only follow the host.
+                // from its motion, not its body: client pins are proxies following the host
                 if ((p - lastPosition[i]).sqrMagnitude > StillSpeed * StillSpeed * dt * dt) moving = true;
                 lastPosition[i] = p;
                 if (Down(i)) down++;
@@ -97,7 +92,7 @@ namespace CarParty.Modes
 
             if (down == 0)
             {
-                rolling = false;   // stood up again (here by the host, or its poses arrived)
+                rolling = false;
                 SoundBank.PlayAt(SoundBank.Ratchet, transform.position, 0.7f);
                 return;
             }
@@ -124,7 +119,6 @@ namespace CarParty.Modes
             return false;
         }
 
-        // Host: every pin back on its spot, still.
         void StandUp()
         {
             for (int i = 0; i < pins.Length; i++)

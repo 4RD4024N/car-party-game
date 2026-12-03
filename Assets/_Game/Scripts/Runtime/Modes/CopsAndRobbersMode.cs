@@ -8,23 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Cops and robbers, on one of four maps (the coast city, Kapadokya, the gold-rush town, the prison island: see
-    /// <see cref="MapNames"/>; another each round). The host sets how many are cops in police cars (<see cref="MatchRules.Cops"/>;
-    /// half the players, rounded down, by default), the rest are robbers; who's who rotates each round. Everyone starts at their base (police station / hideout) and everyone goes when the
-    /// countdown ends.
-    /// Robbers pick up gold bags lying around the city (a few at a time; a new one turns up elsewhere when one is
-    /// taken) and bank them at the hideout or an escape zone. A cop ramming a robber - a real hit, driven into them,
-    /// not a brush or a car parked alongside - arrests them: the robber loses what they carry and sits out a few
-    /// seconds before starting again at the hideout. A car that ends up in the stream, the canal or the sea is put
-    /// back on the street. No names over the cars: the colours and the police cars tell the teams apart.
-    /// Robbers win the round by banking enough; the cops win by enough arrests or when the time runs out.
-    /// Each side has an item on the horn key (H / LB): a cop drops a spike strip behind its car (a few per round, one
-    /// more per arrest) that blows a robber's tyres - a hard brake and a crawl for a few seconds; a robber drops a
-    /// paint bomb (one per round, one more per bag banked, two at most) that blinds every cop close by: their controls
-    /// go backwards and their tracker arrows stay off for those seconds (there is no per-screen blind overlay, so the
-    /// blind is the EMP scramble).
-    /// </summary>
+    /// <summary>Cops and robbers on four rotating maps: cops ram robbers for arrests, robbers bank gold bags; each side has a horn-key item (spike strips, paint bombs)</summary>
     public class CopsAndRobbersMode : GameMode
     {
         public const string CopBadge = "POLİS";
@@ -32,7 +16,6 @@ namespace CarParty.Modes
         public static readonly Color32 PoliceBlue = new(25, 55, 150, 255);
         static readonly Color32 RobberRed = new(215, 60, 35, 255);
 
-        // ----- The horn items (host rules; see the class summary) -----
         /// <summary>Spike strips a cop starts the round with, one more per arrest, and the most it holds.</summary>
         public const int SpikeCharges = 2, SpikeChargesMax = 4;
         /// <summary>Paint bombs a robber starts the round with, one more per bag banked, and the most it holds.</summary>
@@ -49,10 +32,9 @@ namespace CarParty.Modes
         public const float FlatShedInterval = 0.2f;
         /// <summary>A paint bomb's reach (m) and how long (s) a cop in it is blind (its controls reversed).</summary>
         public const float PaintRadius = 9f, PaintBlind = 3f;
-        // A robber put somewhere else (jail, the water) moved further than this since last tick: not a drive over a strip.
+        // moved further than this since last tick: put elsewhere (jail, water), not a drive over a strip
         const float SpikeTeleportJump = 15f;
-        // Bots: a cop bot lays a strip with a robber this close behind it; a robber bot with bags throws paint with a
-        // cop this close; and each bot waits this long between items.
+        // bots: how close the target must be to lay a strip or throw paint, and the wait between items
         const float BotSpikeBehind = 12f, BotPaintReach = 8f, BotItemCooldown = 6f;
 
         [Header("Map")]
@@ -103,14 +85,9 @@ namespace CarParty.Modes
         [Tooltip("How long the arrows stay up each time.")]
         [SerializeField] float trackerDuration = 3f;
 
-        /// <summary>
-        /// Any machine: the cops' tracker is showing now (on the server's clock, the same for every cop) - unless this
-        /// machine's own cop is blinded by a paint bomb (its controls scrambled, see <see cref="PaintBlind"/>): then
-        /// its arrows stay off.
-        /// </summary>
+        /// <summary>The cops' tracker is showing (server clock), unless this machine's cop is blinded by a paint bomb</summary>
         public bool TrackerShowing => TrackerPhase < trackerDuration && !LocalBlinded;
 
-        /// <summary>Any machine: this machine's player is a cop blinded by a paint bomb right now (its scramble is the blind).</summary>
         public static bool LocalBlinded
         {
             get
@@ -141,14 +118,13 @@ namespace CarParty.Modes
             public float jailedUntil = -1f;
             public float protectedUntil;
             public float lastRespawn = -100f;
-            public int paint;             // paint bombs in hand
+            public int paint;
             public float flatUntil = -1f; // tyres blown until (-1: fine)
-            public float nextShed;        // flat: when the host next sheds its speed
-            public Vector3 lastPosition;  // where it was last tick (for driving over a strip between ticks)
-            public bool moved;            // lastPosition is set
+            public float nextShed;
+            public Vector3 lastPosition;
+            public bool moved;
         }
 
-        // A spike strip lying on the road: its line (a to b), whose it is, and when it is gone.
         class Strip
         {
             public Vector3 a, b;
@@ -172,18 +148,13 @@ namespace CarParty.Modes
         List<Bounds> water;
 
         BotNavGraph navigation;
-        // The map the bots' graph was made for (it is kept while the same map comes round again).
+        // map the bots' graph was built for, kept when it comes round again
         string navigationMap;
 
-        // ================= The maps =================
-
-        // The map scenes whose names the tables have ("map." + scene; an unknown scene: none).
         static readonly HashSet<string> MapScenes = new() { "Map_City", "Map_Cops_Capp", "Map_Cops_West", "Map_Cops_Prison" };
 
-        /// <summary>This round's map's name in this machine's language (empty for an unknown one).</summary>
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
-        /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()
         {
             if (!string.IsNullOrEmpty(onlyMap))
@@ -195,7 +166,6 @@ namespace CarParty.Modes
         public override string DisplayName => Loc.T("mode.cops.name");
         public override bool PlaysInTeams => true;
 
-        // A cop's arrests (its replicated ModeValue, zeroed at the round's start) and a robber's bags banked.
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var cop in cops)
@@ -204,13 +174,9 @@ namespace CarParty.Modes
                 if (robber.player && robber.banked > 0) yield return ("feat.cops.loot", "featunit.cops.loot", robber.player, robber.banked);
         }
 
-        /// <summary>The streets for bots: this map's respawn, loot, drop-off and spawn markers, linked where clear.</summary>
         public override BotNavGraph Navigation => navigation ??= new BotNavGraph(
             respawnPoints.Concat(lootPoints).Concat(dropZones).Concat(copSpawns).Concat(robberSpawns));
 
-        // Robber bots go for the cheapest bag until full (or none is left), then the cheapest drop-off, and jink aside
-        // from a cop bearing down on them. Cop bots share the robbers out between them: the closest cop drives at its
-        // robber, a second one on the same robber cuts it off at the drop-off it is heading for.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var robber = robbers.FirstOrDefault(r => r.player == bot);
@@ -218,8 +184,7 @@ namespace CarParty.Modes
             if (robber != null)
             {
                 if (robber.jailedUntil >= 0f) return BotGoal.None;
-                // Every place is weighed by how close it is and how close the nearest cop is to it: a bag or a hideout
-                // beside a cop is worth a detour. With bags on board and a cop close, home first.
+                // weigh distance against the nearest cop; with bags on board and a cop close, home first
                 var threat = cops.Where(c => c && c.IsInWorld).OrderBy(c => Horizontal(c.transform.position, position)).FirstOrDefault();
                 float danger = threat ? Horizontal(threat.transform.position, position) : float.MaxValue;
                 if (threat && danger < 16f && !InHideout(position) && Juke(bot, threat, out var juke)) return juke;
@@ -238,7 +203,7 @@ namespace CarParty.Modes
                 }
                 if (threat && danger < 30f && dropZones.Length > 0)
                     return BotGoal.DriveTo(dropZones.OrderByDescending(z => Horizontal(z.position, threat.transform.position)).First().position, 20f, boost: true);
-                // Nothing to pick up this moment: on to where a bag will turn up, not parked in the open.
+                // nothing to pick up: head for where a bag will turn up
                 if (lootPoints.Length > 0)
                     return BotGoal.DriveTo(lootPoints[Mathf.Abs(bot.Slot * 5 + (int)(Time.time / 8f)) % lootPoints.Length].position, 18f);
                 return BotGoal.None;
@@ -248,8 +213,7 @@ namespace CarParty.Modes
             var catchable = robbers.Where(r => Catchable(r, now)).ToList();
             if (catchable.Count == 0) return Guard(bot);
 
-            // Each robber is worth chasing by how near it is and the loot on board, less where another cop is already
-            // nearer to it (that one has it): the cops spread over the robbers instead of trailing each other.
+            // worth by nearness and loot, less where another cop is nearer: cops spread over the robbers
             Robber target = null;
             float best = float.MaxValue;
             bool second = false;
@@ -265,10 +229,8 @@ namespace CarParty.Modes
             }
             Vector3 at = target.player.transform.position;
             float distance = Horizontal(at, position);
-            // Close in: straight at it, fast enough for the hit to count.
             if (distance < 22f || !second) return BotGoal.DriveTo(Intercept(bot, target.player, distance < 22f ? 0.8f : 1.5f), 30f, boost: true);
-            // The second cop on it: to the drop-off it is making for, on its side and outside the zone - while it can
-            // still get there first; otherwise wide round it, well ahead of where it is going.
+            // second cop: cut off at the drop-off it heads for while it can get there first, else wide round it
             if (target.carried > 0 && dropZones.Length > 0)
             {
                 var zone = dropZones.OrderBy(z => Horizontal(z.position, at)).First();
@@ -280,12 +242,10 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(Intercept(bot, target.player, 3f), 30f, boost: true);
         }
 
-        /// <summary>Host: a robber a cop can arrest now - free, not just out of jail, not in the hideout.</summary>
         bool Catchable(Robber r, float now) =>
             r.jailedUntil < 0f && now >= r.protectedUntil && r.player && r.player.IsInWorld && !InHideout(r.player.transform.position);
 
-        // A cop bot with no robber to chase: it waits outside a drop-off where robbers will come (each cop its own),
-        // on the side the bags lie; at a bag lying about where there are none.
+        // cop bot with no robber waits outside a drop-off where robbers will come
         BotGoal Guard(NetworkPlayer bot)
         {
             int index = Mathf.Max(0, cops.IndexOf(bot));
@@ -306,8 +266,7 @@ namespace CarParty.Modes
             return BotGoal.None;
         }
 
-        // A robber bot with a cop coming at it fast and close: a sharp turn to one side (the side it is already moving
-        // to, else the other where that is walled) and the cop goes past. False: no cop closing in, or no way out sideways.
+        // robber bot with a cop closing fast: sharp turn to one side so the cop goes past; false if none closing or walled
         static bool Juke(NetworkPlayer bot, NetworkPlayer cop, out BotGoal goal)
         {
             goal = BotGoal.None;
@@ -346,8 +305,6 @@ namespace CarParty.Modes
             TimeRemaining <= 0f || banked >= LootTarget || (cops.Count > 0 && arrests >= ArrestTarget)
             || (playing && (CopsGone || RobbersGone));
 
-        // ================= Round =================
-
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
@@ -362,7 +319,6 @@ namespace CarParty.Modes
             botNextItem.Clear();
             playing = false;
             banked = arrests = 0;
-            // Worked out from this round's map, which is loaded and linked by now.
             water = FindWater();
             if (navigationMap != MapScene || navigation is { Count: 0 })
             {
@@ -370,7 +326,6 @@ namespace CarParty.Modes
                 navigationMap = MapScene;
             }
 
-            // The host's number of cops (half by default), the rest robbers; who's who rotates every round.
             int count = players.Count;
             var gm = GameManager.Instance;
             int copCount = count < 2 ? 0 : gm ? gm.Rules.CopCount(count) : count / 2;
@@ -384,7 +339,7 @@ namespace CarParty.Modes
             roundNumber++;
             hadCops = cops.Count > 0;
             hadRobbers = robbers.Count > 0;
-            if (PartyModeNet.Instance) PartyModeNet.Instance.ClearItems(); // last round's counts off every HUD
+            if (PartyModeNet.Instance) PartyModeNet.Instance.ClearItems();
 
             for (int i = 0; i < cops.Count; i++)
             {
@@ -418,7 +373,7 @@ namespace CarParty.Modes
 
         public override void OnPlayingStarted()
         {
-            // No head start: cops and robbers go together. Arrests come from real hits from here on.
+            // no head start; arrests count from here
             playing = true;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
             NetworkPlayer.CarsCollided += OnCarsCollided;
@@ -443,7 +398,6 @@ namespace CarParty.Modes
 
             if (playing)
             {
-                // The horn key is the item key: a press (the replicated horn flag going up since last tick) uses it.
                 foreach (var cop in cops) if (HornPressed(cop)) UseSpikes(cop);
                 foreach (var robber in robbers) if (HornPressed(robber.player)) UsePaint(robber);
                 TickBotItems(now);
@@ -459,8 +413,7 @@ namespace CarParty.Modes
             if (lootState) lootState.SetLoot(lootMask);
         }
 
-        // Host: the player's horn went down since last tick (the replicated input's flag: a rising edge per player).
-        // A bot's input never carries the horn (its BotDriver sends no flag), so bots use their items in TickBotItems.
+        // the horn went down since last tick; bots send no horn flag, so TickBotItems handles theirs
         bool HornPressed(NetworkPlayer player)
         {
             bool horn = player.InputState.Horn;
@@ -469,8 +422,6 @@ namespace CarParty.Modes
             return horn && !held && player.InputEnabled && player.IsInWorld;
         }
 
-        // Host: the bots' items. A cop bot lays a strip with a robber close behind it (where the robber is heading over
-        // where it just drove); a robber bot with bags throws paint with a cop close.
         void TickBotItems(float now)
         {
             foreach (var cop in cops)
@@ -499,9 +450,6 @@ namespace CarParty.Modes
 
         bool ChargesOf(NetworkPlayer cop, out int charges) => spikeCharges.TryGetValue(cop, out charges);
 
-        // ================= Items =================
-
-        /// <summary>Host: the cop lays a spike strip behind its car, across its heading (one of its charges).</summary>
         public void UseSpikes(NetworkPlayer cop)
         {
             if (!playing || !cop || !cop.IsInWorld || !cops.Contains(cop)) return;
@@ -513,7 +461,7 @@ namespace CarParty.Modes
             if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
             forward.Normalize();
             Vector3 centre = cop.transform.position - forward * SpikeBehind;
-            Vector3 across = Vector3.Cross(Vector3.up, forward); // the car's right
+            Vector3 across = Vector3.Cross(Vector3.up, forward);
             int yaw = Mathf.RoundToInt(Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg);
             yaw = ((yaw % 360) + 360) % 360;
             strips.Add(new Strip
@@ -523,13 +471,12 @@ namespace CarParty.Modes
                 owner = cop,
                 until = Time.time + SpikeLife,
             });
-            // Everyone sees it lie there: the length as the size, the yaw in the colour (see PartyModeNet.SplashSpikes).
+            // length as size, yaw in the colour (PartyModeNet.SplashSpikes)
             var net = PartyModeNet.Instance;
             if (net) net.Splash(PartyModeNet.SplashSpikes, centre, SpikeLength, yaw);
             Debug.Log($"[CarParty] {cop.DisplayName} laid a spike strip ({charges - 1} left)");
         }
 
-        // Host: the robber throws a paint bomb where it is: every cop in reach is blinded (one of its charges).
         void UsePaint(Robber robber)
         {
             var player = robber.player;
@@ -543,14 +490,12 @@ namespace CarParty.Modes
             foreach (var cop in cops)
             {
                 if (!cop || !cop.IsInWorld || Horizontal(cop.transform.position, position) > PaintRadius) continue;
-                // "Blind": the controls go backwards (the EMP scramble) and the local tracker stays off (LocalBlinded).
                 cop.Scramble(PaintBlind);
                 blinded++;
             }
             Debug.Log($"[CarParty] {player.DisplayName} threw a paint bomb: {blinded} cop(s) blinded ({robber.paint} left)");
         }
 
-        // Host: the strips a robber drove over since last tick - the first one catches it: tyres blown.
         void TickStrips(Robber robber, Vector3 position, float now)
         {
             var player = robber.player;
@@ -564,7 +509,7 @@ namespace CarParty.Modes
                     strips.RemoveAt(i);
                     robber.flatUntil = now + FlatSeconds;
                     robber.nextShed = now + FlatShedInterval;
-                    // A hard brake and a twitch of the tail; then the crawl is held below (no handling hook for it).
+                    // hard brake and a twitch of the tail; the crawl is held below (no handling hook)
                     player.Knock(Vector3.zero, Random.Range(-0.8f, 0.8f), SpikeKeepSpeed);
                     player.PlayHitEverywhere(position, 12f);
                     var net = PartyModeNet.Instance;
@@ -573,7 +518,6 @@ namespace CarParty.Modes
                     break;
                 }
             }
-            // Flat: whatever speed it gathers over the crawl is shed again, a few times a second.
             if (robber.flatUntil >= 0f)
             {
                 if (now >= robber.flatUntil) robber.flatUntil = -1f;
@@ -590,8 +534,6 @@ namespace CarParty.Modes
             robber.moved = true;
         }
 
-        // The robber's drive from one tick to the next went over the strip: its body is within reach of the strip's
-        // line at either end, or the two lines cross (a fast car steps right over it between ticks).
         static bool Crosses(Strip strip, Vector3 from, Vector3 to)
         {
             if (SegmentDistance(to, strip.a, strip.b) <= SpikeReach) return true;
@@ -600,7 +542,6 @@ namespace CarParty.Modes
             return SegmentsCross(from, to, strip.a, strip.b);
         }
 
-        // Horizontal distance from a point to a line segment.
         static float SegmentDistance(Vector3 point, Vector3 a, Vector3 b)
         {
             Vector2 p = new(point.x, point.z), s = new(a.x, a.z), e = new(b.x, b.z);
@@ -610,7 +551,6 @@ namespace CarParty.Modes
             return Vector2.Distance(p, s + line * t);
         }
 
-        // Two horizontal segments cross (strictly, each straddling the other's line).
         static bool SegmentsCross(Vector3 p1, Vector3 p2, Vector3 q1, Vector3 q2)
         {
             static float Side(Vector3 a, Vector3 b, Vector3 c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
@@ -618,14 +558,12 @@ namespace CarParty.Modes
             return ((d1 > 0f && d2 < 0f) || (d1 < 0f && d2 > 0f)) && ((d3 > 0f && d4 < 0f) || (d3 < 0f && d4 > 0f));
         }
 
-        // Host: a player's item count to every machine (its own HUD shows it), by its slot (PartyModeNet.SetItem).
         static void SendCharges(NetworkPlayer player, int charges)
         {
             var net = PartyModeNet.Instance;
             if (net) net.SetItem(player.Slot, charges);
         }
 
-        // Any machine: the item count the host set for this player, or -1 before any.
         static int ChargesShown(NetworkPlayer player)
         {
             var net = PartyModeNet.Instance;
@@ -638,7 +576,6 @@ namespace CarParty.Modes
             if (robber.jailedUntil >= 0f)
             {
                 if (now < robber.jailedUntil) return;
-                // Out of jail: back at the hideout, untouchable for a moment.
                 robber.jailedUntil = -1f;
                 robber.protectedUntil = now + protectTime;
                 player.SetInWorld(true);
@@ -657,7 +594,6 @@ namespace CarParty.Modes
 
             if (playing && player.IsInWorld && !player.TeleportPending) TickStrips(robber, position, now);
 
-            // Picking up the bags it drives through.
             for (int i = 0; i < lootPoints.Length && robber.carried < maxCarried; i++)
             {
                 if ((lootMask & (1 << i)) == 0) continue;
@@ -668,7 +604,6 @@ namespace CarParty.Modes
                 UpdateRobber(robber);
             }
 
-            // Banking them at the hideout or an escape zone.
             if (robber.carried > 0)
             {
                 foreach (var zone in dropZones)
@@ -678,7 +613,6 @@ namespace CarParty.Modes
                     robber.banked += robber.carried;
                     robber.carried = 0;
                     UpdateRobber(robber);
-                    // A bag banked earns a paint bomb (up to the most it holds).
                     if (robber.paint < PaintChargesMax)
                     {
                         robber.paint++;
@@ -690,8 +624,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Host: a crash between two cars, reported by one of them (usually both). An arrest when a cop drove into a
-        // robber hard enough - the cop's own speed into the robber, so a robber reversing into a parked cop is no arrest.
+        // a crash reported by one car: an arrest when a cop drove into a robber hard; a robber reversing into a parked cop is none
         void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
         {
             var gm = GameManager.Instance;
@@ -714,12 +647,11 @@ namespace CarParty.Modes
             float now = Time.time;
             if (copSpeed < arrestRamSpeed || !cop.IsInWorld) return;
             if (robber.jailedUntil >= 0f || now < robber.protectedUntil || !robber.player.IsInWorld) return;
-            // The hideout is home ground: no camping the robbers' way out of jail.
+            // the hideout is home ground: no camping the robbers' way out of jail
             if (InHideout(robber.player.transform.position)) return;
 
             arrests++;
             cop.SetModeValue(cop.ModeValue + 1);
-            // An arrest earns the cop a spike strip (up to the most it holds).
             if (ChargesOf(cop, out int charges) && charges < SpikeChargesMax)
             {
                 spikeCharges[cop] = charges + 1;
@@ -732,9 +664,7 @@ namespace CarParty.Modes
             gm.Celebrate(robber.player.transform.position);
         }
 
-        // ================= Water =================
-
-        /// <summary>This map's water (WATER_ meshes: the city's stream, canal, pond and sea, the town's pools, the bay); the city's fountain is too shallow to matter.</summary>
+        /// <summary>This map's water (WATER_ meshes); the city's fountain is too shallow to matter</summary>
         static List<Bounds> FindWater()
         {
             var found = new List<Bounds>();
@@ -745,10 +675,7 @@ namespace CarParty.Modes
 
         static readonly RaycastHit[] GroundHits = new RaycastHit[8];
 
-        /// <summary>
-        /// In the water for a moment now: inside a water mesh's area, below its surface, and not standing on dry
-        /// ground at or above the surface (the road beside the stream, a bridge over it).
-        /// </summary>
+        // below a water mesh's surface, but not on dry ground at or above it (bridge, road by the stream)
         bool Soaked(NetworkPlayer player, float now)
         {
             if (!InWater(player))
@@ -800,8 +727,7 @@ namespace CarParty.Modes
             var robber = robbers.FirstOrDefault(r => r.player == player);
             if (robber != null)
             {
-                // Not out of a corner for free: a robber who resets drops what they carry, and none with a cop on
-                // their bumper (the reset key is no escape from an arrest).
+                // a robber who resets drops their bags, and none with a cop on their bumper (reset is no escape)
                 if (robber.jailedUntil >= 0f || Time.time - robber.lastRespawn < respawnCooldown) return;
                 if (Time.time >= robber.protectedUntil && CopNear(player.transform.position, resetCopReach)) return;
                 robber.lastRespawn = Time.time;
@@ -829,7 +755,6 @@ namespace CarParty.Modes
             strips.Clear();
             hornHeld.Clear();
             botNextItem.Clear();
-            // The cops all gone with robbers still out: theirs; the robbers all gone: the cops'.
             bool robbersWin = banked >= LootTarget || (CopsGone && !RobbersGone);
             var winners = robbersWin ? robbers.Select(r => r.player).ToList()
                 : cops.Count > 0 ? new List<NetworkPlayer>(cops) : new List<NetworkPlayer>();
@@ -849,11 +774,7 @@ namespace CarParty.Modes
             return winners.Where(p => p).ToList();
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-07) =================
-        // Roles are the badges. A cop's arrests are its ModeValue; a robber's is the bags it carries, plus a hundred for
-        // each it has banked (UpdateRobber) - the vault is the sum of those. The tower lists only the local player's
-        // own side (names stay hidden in this mode: no row, no feed line names the other side's cars); the other side
-        // is a count up top. Item counts are the party net's.
+        // HUD data from replicated state only; names stay hidden: the tower lists only the local side, the other is a count
 
         const int BankedUnit = 100;
 
@@ -887,7 +808,6 @@ namespace CarParty.Modes
             hudWasJailed = jailed;
         }
 
-        // The local side only, in slot order (the other side is a count up top: who is who stays hidden).
         public override void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
         {
             var local = NetworkPlayer.Local;
@@ -930,7 +850,6 @@ namespace CarParty.Modes
             return entry;
         }
 
-        // Up top: both sides' goals, whichever fills first wins; a cop's tracker.
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
@@ -965,7 +884,6 @@ namespace CarParty.Modes
                 : carried > 0 ? new HudText("hud.cops.carry", carried, maxCarried) : new HudText("hud.cops.collect");
         }
 
-        // A cop's spike strips, a robber's paint bombs ({Horn}).
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             if (!local || !local.IsInWorld) return;
@@ -978,7 +896,6 @@ namespace CarParty.Modes
             into.Add(slot);
         }
 
-        // A robber: the nearest bag lying in the city while there is room, the nearest drop zone while carrying.
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (!IsRobber(local) || !local.IsInWorld) return;
@@ -1004,12 +921,9 @@ namespace CarParty.Modes
             if (nearest) into.Add(new HudArrow { Icon = HudIcon.Money, Position = nearest.position, Team = -1, Primary = carried == 0, OnScreen = true });
         }
 
-        // ================= Helpers =================
-
         void UpdateRobber(Robber robber)
         {
-            // The badge shows the loot carried (everyone sees whom to chase); the mode value the same, plus a hundred
-            // for each bag banked (every machine's vault, see the HUD).
+            // badge shows loot carried; the mode value adds a hundred per bag banked (the HUD vault)
             robber.player.SetBadge(robber.carried > 0 ? $"{RobberBadge} ${robber.carried}" : RobberBadge);
             robber.player.SetModeValue(robber.carried + BankedUnit * robber.banked);
         }
@@ -1034,11 +948,7 @@ namespace CarParty.Modes
 
         Transform hideout;
 
-        /// <summary>
-        /// Any machine: the hideout - the drop-off at the robbers' base (where they start and come out of jail), or
-        /// null where none stands there. Kept while its map is loaded: the marker goes with the map, and the next map's is
-        /// found then.
-        /// </summary>
+        /// <summary>The hideout: the robbers' base drop-off, null where none; kept while its map is loaded</summary>
         Transform Hideout
         {
             get
@@ -1088,12 +998,10 @@ namespace CarParty.Modes
                 PlaceAtSpawn(player);
                 return;
             }
-            // More cars than the base has marks: the rest on the street beside them (see SpawnSpots).
             var pose = SpawnSpots.Among(points, index, spawnLift);
             player.Teleport(pose.position, pose.rotation);
         }
 
-        // Back onto the nearest street marker, facing along the street.
         void PutBack(NetworkPlayer player, Vector3 from)
         {
             if (respawnPoints.Length == 0)

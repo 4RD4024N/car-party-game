@@ -4,14 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// PARK USTASI's drive-in (Map_Park_Cinema, built by PrototypeBuilder.ParkCinema from ParkCinema.fbx): the film loop on
-    /// the big screen (drawn by hand into a small texture: a countdown leader, a road movie, a saucer over a town, a
-    /// romance, the end card, with scratches and flicker), the projector's beam and the screen's light following the
-    /// picture, the reels and the popcorn bucket turning, the marquee bulbs chasing, the speaker posts whipping aside when
-    /// a car brushes them (they have no collider: a row of them must not stop anybody), and a tall green column over each
-    /// lit bay, since the lot is too big and too dark to find one by its floor marks alone. Every machine, looks only.
-    /// </summary>
+    /// <summary>PARK USTASI's drive-in: film loop, projector beam, speaker posts, bay columns. Looks only</summary>
     public sealed class ParkCinemaRig : MonoBehaviour
     {
         const int FilmWidth = 128, FilmHeight = 64;
@@ -33,7 +26,6 @@ namespace CarParty.Modes
         [SerializeField] Transform popcorn;
         [SerializeField] Renderer bulbsA, bulbsB;
 
-        /// <summary>Editor (the map's builder): what it moves.</summary>
         public void Setup(ParkingHallView hall, Renderer film, Light filmLight, Transform lens, Transform[] posts, Transform[] reels,
             Transform popcorn, Renderer bulbsA, Renderer bulbsB)
         {
@@ -59,7 +51,6 @@ namespace CarParty.Modes
         float filmLevel = 0.5f;
         System.Random grain;
 
-        // The posts' spring: how far each leans, how fast, which way.
         Quaternion[] postRest;
         float[] postTilt, postSpeed;
         Vector3[] postAxis;
@@ -126,9 +117,8 @@ namespace CarParty.Modes
             UpdateBeacons(now);
         }
 
-        // ================= The projector's beam =================
 
-        // Three frustums from the lens to the sheet, one inside the other (a brighter core), both ways round.
+        // three nested frustums, lens to sheet, brighter core
         void BuildBeam()
         {
             if (!film || !lens) return;
@@ -175,7 +165,6 @@ namespace CarParty.Modes
             renderer.receiveShadows = false;
         }
 
-        // ================= The speaker posts =================
 
         void UpdatePosts(float dt)
         {
@@ -206,7 +195,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The columns over the lit bays =================
 
         void UpdateBeacons(float now)
         {
@@ -246,7 +234,6 @@ namespace CarParty.Modes
             return beacons[index];
         }
 
-        // ================= The film =================
 
         void DrawFilm(float t)
         {
@@ -260,7 +247,7 @@ namespace CarParty.Modes
             Finish(fade);
         }
 
-        // What a real print adds: a flicker over the whole frame, dust, a scratch; then the frame goes up.
+        // flicker, dust, a scratch, then the frame goes up
         void Finish(float fade)
         {
             float flicker = fade * (0.9f + 0.1f * (float)grain.NextDouble());
@@ -285,12 +272,11 @@ namespace CarParty.Modes
             float scale = 1f / (pixels.Length * 255f);
             Color average = new(r * scale, g * scale, b * scale);
             filmLevel = Mathf.Clamp01((average.r + average.g + average.b) / 1.5f);
-            // The light's colour alone (its strength is the level): pale, the film's tint over white.
+            // colour only, strength is the level
             float top = Mathf.Max(average.r, Mathf.Max(average.g, average.b), 0.05f);
             filmAverage = Color.Lerp(Color.white, new Color(average.r / top, average.g / top, average.b / top), 0.65f);
         }
 
-        // ----- Countdown leader: a sweep round a ring, the number in it.
         void Leader(float t)
         {
             Sky(new Color32(60, 60, 58, 255), new Color32(95, 95, 90, 255));
@@ -309,7 +295,6 @@ namespace CarParty.Modes
             Text(Mathf.Clamp(3 - Mathf.FloorToInt(t), 1, 3).ToString(), cx - 9, cy - 15, 6, new Color32(20, 20, 20, 255));
         }
 
-        // ----- Road movie: a sunset, the hills sliding by, a little car on the road.
         void RoadMovie(float t)
         {
             Sky(new Color32(255, 160, 70, 255), new Color32(90, 40, 120, 255));
@@ -331,7 +316,6 @@ namespace CarParty.Modes
             Set(car + 23 - spoke, 11, new Color32(190, 190, 190, 255));
         }
 
-        // ----- A saucer over a town at night, its beam lifting a cow.
         void Saucer(float t)
         {
             Sky(new Color32(30, 45, 95, 255), new Color32(6, 8, 28, 255));
@@ -368,7 +352,6 @@ namespace CarParty.Modes
                 Set(sx - 12 + i * 6, sy + 1, (Mathf.FloorToInt(t * 8f) + i) % 2 == 0 ? new Color32(255, 80, 60, 255) : new Color32(255, 230, 90, 255));
         }
 
-        // ----- Romance: two heads in the dusk, closing in, then a heart.
         void Romance(float t)
         {
             Sky(new Color32(255, 170, 170, 255), new Color32(150, 60, 120, 255));
@@ -383,7 +366,7 @@ namespace CarParty.Modes
             Disc(right, 34, 10, dark);
             Rect(right - 5, 0, right + 6, 26, dark);
             Rect(right - 15, 0, right + 15, 11, dark);
-            for (int i = -10; i <= -1; i++) Rect(right + i, 38 + (i + 10) / 3, right + 11, 44, dark); // her hair
+            for (int i = -10; i <= -1; i++) Rect(right + i, 38 + (i + 10) / 3, right + 11, 44, dark);
             if (t < 6f) return;
             int size = Mathf.Min(7, (int)((t - 6f) * 7f));
             var red = new Color32(240, 40, 70, 255);
@@ -402,7 +385,6 @@ namespace CarParty.Modes
             Rect(26, 58, 102, 60, new Color32(200, 40, 40, 255));
         }
 
-        // ----- Drawing
 
         static bool In(int x, int y) => x >= 0 && y >= 0 && x < FilmWidth && y < FilmHeight;
 
@@ -448,7 +430,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A 3 x 5 font: just what the film says (the end card's word in each language, "sign.cinema.end").
+        // 3 x 5 font: just what the film says (end word per language)
         static readonly Dictionary<char, string[]> Glyphs = new()
         {
             { '1', new[] { ".#.", "##.", ".#.", ".#.", "###" } },

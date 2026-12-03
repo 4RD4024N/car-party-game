@@ -3,23 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The paint war's <b>Ressam Atölyesi</b>, built in code on every machine alike: an artist's loft on a bright morning,
-    /// the floor a canvas stretched on a work table, its size following the round's paint floor.
-    /// <list type="bullet">
-    /// <item>Two paint-tube ramps, turned as a pinwheel (their lips run along X, half a floor off the middle, so no lip
-    /// is ever within 15 m of a wall), and an easel bridge across one diagonal, its deck high enough to drive under.</item>
-    /// <item>Set piece: a giant easel straddling the bridge, its picture over the deck and a giant brush swaying in front
-    /// of it; a ceiling fan turns far overhead (<see cref="PaintStudioRig"/>).</item>
-    /// <item>The cells under the tubes and the bridge's slopes are solid: they cannot be painted and do not count
-    /// (<see cref="Mask"/>). A bomb lands under neither the deck nor the easel's feet.</item>
-    /// <item>The rim: low stretcher bars to look at, a 2.4 m collider, above it the 14 m shell flush with the rim's inner
-    /// face (so nothing can land on top of a rim), an invisible ceiling at +25 m. That wall is well over the 3.5 m asked
-    /// for next to a ramp, all the way round.</item>
-    /// </list>
-    /// Everything but the paint layer: the mode draws that, and asks here for the rest
-    /// (see <see cref="PaintMode"/>'s PaintStudio partial).
-    /// </summary>
+    /// <summary>The paint war's Ressam Atölyesi, built in code on every machine: paint-tube ramps, an easel bridge with a giant easel and brush, a canvas floor on a work table. Everything but the paint layer (see <see cref="PaintMode"/>'s PaintStudio partial).</summary>
     public static class PaintStudioArena
     {
         /// <summary>A cell's <see cref="Mask"/> bits: under something solid (no paint, not counted) / no bomb lands here.</summary>
@@ -28,8 +12,7 @@ namespace CarParty.Modes
         const float RimThick = 1.2f, RimArtHeight = 1.4f, RimCollider = 2.4f, ShellTop = 14f, CeilingAt = 25f;
         const float BoardBelow = 0.2f, RoomFloor = -8f;
         const float TubeWidth = 3f, TubeLength = 10f, TubeHeight = 2f;
-        // The bridge in its own terms (see PaintStudio.py): slopes |along| 6..15 rising to the deck's top at 2.85, the
-        // deck's underside 2.55 (the bots' map asks 2.4 m of room for a car).
+        // bridge terms (see PaintStudio.py): slopes |along| 6..15 rising to the deck top at 2.85, underside 2.55 (bots ask 2.4 m for a car)
         const float BridgeWidth = 6f, BridgeLength = 30f, BridgeModelHeight = 3f, DeckTop = 2.85f, DeckUnder = 2.55f, DeckHalf = 6f, SlopeRun = 9f;
         const float EaselFootSide = 9f, EaselWidth = 19.2f, EaselDepth = 6f, EaselHeight = 26f;
 
@@ -40,22 +23,17 @@ namespace CarParty.Modes
         static readonly Color RuleLine = new(0.83f, 0.78f, 0.67f);
         static readonly Color SketchLine = new(0.72f, 0.68f, 0.6f);
 
-        // The bridge's way, one diagonal; the easel's feet out sideways from it.
         static readonly Quaternion BridgeTurn = Quaternion.LookRotation(new Vector3(1f, 0f, 1f).normalized);
 
-        // Half way out, on a cell's middle (the mode's 3 m cells): a tube then lies along exactly one row of the paint.
+        // half way out, on a cell's middle (3 m cells): a tube lies along exactly one row of paint
         static Vector3 TubeSpot(float half, int k)
         {
             float out_ = Mathf.Floor(half * 0.5f / 3f) * 3f + 1.5f;
             return new Vector3(k == 0 ? -out_ : out_, 0f, k == 0 ? out_ : -out_);
         }
 
-        // Each tube's up-slope way (toward its lip): along X, one each way, into the open floor.
         static Quaternion TubeTurn(int k) => Quaternion.Euler(0f, k == 0 ? 90f : -90f, 0f);
 
-        // ================= The arena (every machine) =================
-
-        /// <summary>Every machine: all of the arena but the paint layer, under <paramref name="root"/>.</summary>
         public static void Build(Transform root, Vector3 center, float half)
         {
             var rig = root.gameObject.AddComponent<PaintStudioRig>();
@@ -82,23 +60,19 @@ namespace CarParty.Modes
             {
                 Quaternion turn = Quaternion.Euler(0f, side * 90f, 0f);
                 Vector3 normal = turn * Vector3.forward, along = turn * Vector3.right;
-                // The bars run along their own Z (the models do), laid end to end at exactly their length.
+                // bars run along their own Z, laid end to end at exact length
                 for (int i = 0; i < pieces; i++)
                 {
                     Vector3 mid = center + normal * (half + RimThick * 0.5f) + along * (-half + each * (i + 0.5f)) + Vector3.up * (RimArtHeight * 0.5f - 0.01f);
                     ArenaKit.Box(root, "RimBar", mid, new Vector3(RimThick, RimArtHeight, each), Wood, turn * Quaternion.Euler(0f, 90f, 0f), collider: false, art: "PaintStudioRim");
                 }
-                // A corner post closes the ends, a touch wider and taller than the bars.
                 Vector3 corner = center + (normal + along) * (half + RimThick * 0.5f) + Vector3.up * 0.8f;
                 ArenaKit.Box(root, "RimPost", corner, new Vector3(RimThick + 0.06f, 1.6f, RimThick + 0.06f), Wood, collider: false);
             }
             RaiseRim(root, center, half);
         }
 
-        /// <summary>
-        /// The rim the rulebook asks for: invisible, 2.4 m high on the
-        /// floor's edge, the shell above it to +14 m flush with its inner face, and a ceiling at +25 m.
-        /// </summary>
+        /// <summary>The invisible rim: 2.4 m collider on the floor's edge, shell to +14 m flush with its inner face, ceiling at +25 m.</summary>
         public static void RaiseRim(Transform root, Vector3 center, float half)
         {
             float outer = half * 2f + RimThick * 2f;
@@ -132,14 +106,12 @@ namespace CarParty.Modes
         {
             bool plain = !ArenaKit.HasModel("PaintStudioEasel");
             Vector3 along = BridgeTurn * Vector3.forward, side = BridgeTurn * Vector3.right;
-            // The slopes: solid wedges up to the deck, high ends facing each other across the way under it.
             foreach (int s in new[] { -1, 1 })
                 Wedge(root, "BridgeSlope", center + along * (s * (DeckHalf + SlopeRun * 0.5f)), BridgeTurn * Quaternion.Euler(0f, s > 0 ? 180f : 0f, 0f),
                     BridgeWidth, SlopeRun, DeckTop, Wood, plain);
             Vector3 deck = center + Vector3.up * ((DeckTop + DeckUnder) * 0.5f);
             var slab = ArenaKit.Box(root, "BridgeDeck", deck, new Vector3(BridgeWidth, DeckTop - DeckUnder, DeckHalf * 2f), Wood, BridgeTurn);
             slab.GetComponent<Renderer>().enabled = plain;
-            // The trestles' feet, the only solid thing in the way under the deck.
             foreach (int sa in new[] { -1, 1 })
                 foreach (int ss in new[] { -1, 1 })
                 {
@@ -147,7 +119,6 @@ namespace CarParty.Modes
                         new Vector3(0.4f, DeckUnder, 1f), Under, BridgeTurn);
                     leg.GetComponent<Renderer>().enabled = plain;
                 }
-            // Low kerbs, to hold a wheel on the deck; a fall off it is only onto the floor.
             foreach (int ss in new[] { -1, 1 })
             {
                 var kerb = ArenaKit.Box(root, "BridgeKerb", center + side * (ss * 2.85f) + Vector3.up * (DeckTop + 0.075f),
@@ -167,13 +138,11 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "BigEasel", center + Vector3.up * (EaselHeight * 0.5f - 0.01f), new Vector3(EaselWidth, EaselHeight, EaselDepth),
                     Wood, BridgeTurn, false, "PaintStudioCanvas");
             }
-            // Its feet, solid on the floor either side of the bridge.
             foreach (int ss in new[] { -1, 1 })
             {
                 var foot = ArenaKit.Box(root, "EaselFoot", center + side * (ss * EaselFootSide) + Vector3.up * 1.2f, new Vector3(1.2f, 2.4f, 6f), Under, BridgeTurn);
                 foot.GetComponent<Renderer>().enabled = !ArenaKit.HasModel("PaintStudioCanvas");
             }
-            // The giant brush, hung from the pin in front of the picture, one way along the bridge.
             var pivot = new GameObject("BrushPivot").transform;
             pivot.SetParent(root, false);
             pivot.SetPositionAndRotation(center + Vector3.up * 25.2f + along * 1.1f, BridgeTurn);
@@ -184,7 +153,6 @@ namespace CarParty.Modes
 
         static void Dressing(Transform root, Vector3 center, float half, PaintStudioRig rig)
         {
-            // The work table the canvas lies on, and its legs.
             float table = half * 2f + 40f;
             ArenaKit.Box(root, "Table", center + Vector3.up * (-BoardBelow - 1f), new Vector3(table, 2f, table), Table, collider: false);
             for (int k = 0; k < 4; k++)
@@ -193,14 +161,13 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "TableLeg", new Vector3(corner.x, center.y + (RoomFloor - BoardBelow - 2f) * 0.5f, corner.z),
                     new Vector3(6f, -RoomFloor - BoardBelow - 2f, 6f), Under, collider: false);
             }
-            // Jars of brushes on the table's corners.
             for (int k = 0; k < 4; k++)
             {
                 Vector3 spot = center + Quaternion.Euler(0f, 45f + k * 90f, 0f) * Vector3.forward * ((half + 9f) * 1.414f);
                 ArenaKit.Box(root, "Jar", new Vector3(spot.x, center.y - BoardBelow - 0.01f + 5f, spot.z), new Vector3(6f, 10f, 6f), Color.white,
                     Quaternion.Euler(0f, k * 67f, 0f), false, "PaintStudioJar");
             }
-            // The room round it all, and the fan. Neither casts a shadow: the morning comes in through the roof.
+            // neither room nor fan casts a shadow: the morning comes in through the roof
             var loft = ArenaKit.Box(root, "Loft", center + Vector3.up * (RoomFloor + 52f), new Vector3(260f, 104f, 260f), new Color(0.94f, 0.92f, 0.86f), collider: false, art: "PaintStudioLoft");
             if (!ArenaKit.HasModel("PaintStudioLoft")) loft.SetActive(false);
             foreach (var r in loft.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -213,8 +180,7 @@ namespace CarParty.Modes
             foreach (var r in fan.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             rig.Fan(hub);
 
-            // Shafts of the sun from the windows of the wall on its side (+X; a window's middle every 50.4 m), onto the table's edge: along the sun's own way (see
-            // Atmosphere), see-through, no collider.
+            // sun shafts from the +X wall's windows (a middle every 50.4 m) onto the table's edge, along the sun's own way; see-through, no collider
             Vector3 down = Quaternion.Euler(SunAngles) * Vector3.forward;
             foreach (float windowAt in new[] { -100.8f, -50.4f, 0f, 50.4f })
             {
@@ -236,14 +202,12 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
-            // A bright morning through tall windows: a low warm sun, pale fog the colour of the plaster, a high ambient.
             at.AddComponent<Fx.DriftAtmosphere>().Within(500f).ClearToSky()
                 .Configure(SunAngles, new Color(1f, 0.93f, 0.8f), 1.55f, new Color(0.95f, 0.92f, 0.85f), 0.0009f, new Color(0.82f, 0.9f, 0.98f),
                     new Color(0.72f, 0.78f, 0.86f), new Color(0.9f, 0.84f, 0.74f), new Color(0.5f, 0.42f, 0.33f), 1.1f);
         }
 
-        // A solid wedge with a mesh collider: its toe at -Z on the floor, rising to its high end at +Z, its underside
-        // sunk into the floor so nothing catches under it.
+        // solid wedge with a mesh collider: toe at -Z on the floor rising to +Z, underside sunk so nothing catches under it
         static void Wedge(Transform root, string name, Vector3 at, Quaternion turn, float width, float length, float height, Color color, bool shown)
         {
             var go = new GameObject(name);
@@ -291,20 +255,13 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        // ================= The floor's data (any machine, the same for a side) =================
-
-        /// <summary>An offset from the arena's centre: inside a footprint (at, turned, half sizes), grown by a margin?</summary>
         static bool In(Vector3 offset, Vector3 at, Quaternion turn, float halfX, float halfZ, float margin = 0f)
         {
             Vector3 local = Quaternion.Inverse(turn) * (offset - at);
             return Mathf.Abs(local.x) <= halfX + margin && Mathf.Abs(local.z) <= halfZ + margin;
         }
 
-        /// <summary>
-        /// The cells of a <paramref name="side"/> × <paramref name="side"/> floor of <paramref name="cellSize"/> m cells:
-        /// <see cref="Solid"/> under the tubes and the bridge's slopes, <see cref="NoBomb"/> there as well as under the
-        /// deck and at the easel's feet.
-        /// </summary>
+        /// <summary>The cells of a <paramref name="side"/> × <paramref name="side"/> floor: <see cref="Solid"/> under tubes and bridge slopes, <see cref="NoBomb"/> there plus under the deck and at the easel's feet.</summary>
         public static byte[] Mask(int side, float cellSize)
         {
             var mask = new byte[side * side];
@@ -320,10 +277,10 @@ namespace CarParty.Modes
                 foreach (int s in new[] { -1, 1 })
                     if (In(offset, along * (s * (DeckHalf + SlopeRun * 0.5f)), BridgeTurn, BridgeWidth * 0.5f, SlopeRun * 0.5f)) value |= Solid;
                 if (value != 0) value |= NoBomb;
-                // A bomb hangs at 1.6 m: never under the deck, nor where a car reaching for it meets a leg or a slope.
+                // a bomb hangs at 1.6 m: never under the deck, nor where a car meets a leg or slope
                 if (In(offset, Vector3.zero, BridgeTurn, BridgeWidth * 0.5f, BridgeLength * 0.5f, 2f)) value |= NoBomb;
                 if (In(offset, Vector3.zero, BridgeTurn, EaselWidth * 0.5f, EaselDepth * 0.5f, 2f)) value |= NoBomb;
-                // The easel's feet: the brush reaches past them, but no bot plans a drive into one.
+                // the brush reaches past the easel's feet, but no bot plans a drive into one
                 foreach (int s in new[] { -1, 1 })
                     if (In(offset, across * (s * EaselFootSide), BridgeTurn, 0.6f, 3f)) value |= NoTarget;
                 for (int k = 0; k < 2; k++)
@@ -333,7 +290,7 @@ namespace CarParty.Modes
             return mask;
         }
 
-        /// <summary>The bare canvas at a cell: a warm weave, a painter's squaring-up grid, a charcoal sketch of a sun over a line of hills.</summary>
+        /// <summary>The bare canvas: warm weave, squaring-up grid, a charcoal sun over hills.</summary>
         public static Color32 BareCell(int x, int z, int side)
         {
             if (x % 8 == 0 || z % 8 == 0) return RuleLine;
@@ -344,10 +301,7 @@ namespace CarParty.Modes
             return (x + z) % 2 == 0 ? BareA : BareB;
         }
 
-        /// <summary>
-        /// A start on a ring round the middle, between the two diagonals; turned on along the ring until clear of the
-        /// tubes, the bridge and the easel, each car facing the middle.
-        /// </summary>
+        /// <summary>A start on a ring between the two diagonals, turned along the ring until clear of tubes, bridge and easel; each car faces the middle.</summary>
         public static Pose SpawnPose(Vector3 center, float half, int rank, int count)
         {
             float radius = half * 0.62f;

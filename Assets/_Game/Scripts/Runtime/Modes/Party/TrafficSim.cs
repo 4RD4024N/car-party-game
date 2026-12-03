@@ -6,21 +6,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The traffic hunt's street traffic. The host drives every car along the city's lanes: on through the crossings
-    /// (straight on mostly, sometimes round a corner, never back), one car in a crossing at a time, keeping its distance
-    /// behind whatever is ahead - a street car or a player - and hooting at a player in the way. Now and then a car
-    /// leaves the road and comes back to it: it pulls onto the pavement for a stretch, or turns into a car park, drives
-    /// round it and out again.
-    /// <para>
-    /// Which cars there are (their models, from the game's own, and their paint) follows from one seed every machine has
-    /// (<see cref="PartyModeNet.TrafficSeed"/>); where they are is sent by the host ten times a second
-    /// (<see cref="PartyModeNet.SendTraffic"/>) and shown a moment in the past, smoothly, on the clients.
-    /// </para>
-    /// </summary>
+    /// <summary>Host-driven street traffic: cars follow lanes through crossings, keep their distance, hoot, and now and then pull onto the pavement or into a car park. Looks come from a shared seed, positions from the host 10 times a second</summary>
     public sealed class TrafficSim
     {
-        /// <summary>Street car paints, the hiders' too (so a colour gives nobody away).</summary>
+        /// <summary>Street car paints, the hiders' too (so a colour gives nobody away)</summary>
         public static readonly Color[] Palette =
         {
             new(0.92f, 0.92f, 0.9f), new(0.12f, 0.12f, 0.13f), new(0.62f, 0.64f, 0.67f), new(0.38f, 0.4f, 0.43f),
@@ -33,7 +22,7 @@ namespace CarParty.Modes
         const float TurnRight = 5.5f, TurnLeft = 7f, OffRoad = 6f, InLot = 5.5f;
         const float SendInterval = 0.1f, Delay = 0.15f;
         const float ParkChance = 0.4f, PullOverChance = 0.15f;
-        const float Open = 99f; // a straight's "limit": none, the car's own cruise is what holds it
+        const float Open = 99f; // no limit on straights, the car's own cruise holds it
         const int AudibleCars = 6;
         const float AudibleRange = 80f;
         const int BytesPerCar = 10;
@@ -44,8 +33,8 @@ namespace CarParty.Modes
         {
             public Vector3 p;
             public float limit;
-            public int stop;   // the stop line of this crossing (-1 none)
-            public int leave;  // past this crossing (-1 none)
+            public int stop; // stop line of this crossing, -1 none
+            public int leave; // past this crossing, -1 none
         }
 
         sealed class Agent
@@ -56,7 +45,7 @@ namespace CarParty.Modes
             public int next;
             public Vector3 pos, fwd;
             public float speed, cruise, yaw;
-            public float pace, nextPace; // its own pace (cruise wanders around it), and when it next changes its mind
+            public float pace, nextPace; // own pace (cruise wanders around it), and when it next changes
             public int lane;
             public float waiting, blocked, nextHorn;
             public bool horn;
@@ -75,14 +64,13 @@ namespace CarParty.Modes
         readonly List<Vector3> samples = new();
         readonly List<float> sampleDistance = new();
 
-        // Clients: the host's last reports (its clock, and per car x, z, yaw, speed, flags, height).
+        // clients: the host's last reports (clock, then per car x, z, yaw, speed, flags, height)
         readonly List<(double time, float[] x, float[] z, float[] yaw, float[] speed, byte[] flags, float[] y)> reports = new();
         double lastHornReport;
 
-        /// <summary>The number of cars a seed stands for (its low byte).</summary>
+        /// <summary>The number of cars a seed stands for (its low byte)</summary>
         public static int CountOf(int seed) => seed & 0xFF;
 
-        /// <summary>A new seed for <paramref name="count"/> cars.</summary>
         public static int NewSeed(int count) => (Random.Range(1, 1 << 22) << 8) | Mathf.Clamp(count, 0, 255);
 
         public int Count => agents.Count;
@@ -98,7 +86,6 @@ namespace CarParty.Modes
             root = new GameObject("TrafficCars").transform;
             if (city.Root) root.SetParent(city.Root, false);
 
-            // The looks first, from the seed alone: the same on every machine.
             var selectable = new List<int>();
             if (library)
                 for (int i = 0; i < library.Count; i++)
@@ -115,15 +102,11 @@ namespace CarParty.Modes
                 float pace = Pace(random);
                 var agent = new Agent { id = i, view = view, pace = pace, cruise = pace };
                 agents.Add(agent);
-                // Clients show nothing until the host says where it is.
                 if (!host) go.SetActive(false);
             }
         }
 
-        /// <summary>
-        /// A driver's own pace (m/s): a few dawdle (22-32 km/h), most keep to the limit (36-50), some are in a hurry
-        /// (54-68). Not every car the same speed: a hider can't just match the stream.
-        /// </summary>
+        /// <summary>A driver's own pace in m/s: dawdlers 22-32 km/h, most 36-50, hurried 54-68, so a hider can't just match the stream</summary>
         static float Pace(System.Random random)
         {
             double kind = random.NextDouble();
@@ -138,9 +121,7 @@ namespace CarParty.Modes
             reports.Clear();
         }
 
-        // ================= Host =================
-
-        /// <summary>Host: every car somewhere on a lane, away from <paramref name="keepClear"/> and from each other.</summary>
+        /// <summary>Host: every car somewhere on a lane, away from keepClear and from each other</summary>
         public void Place(IReadOnlyList<Vector3> keepClear)
         {
             if (!host) return;
@@ -171,7 +152,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Host, every physics step: drive every car, and now and then tell the clients where they are.</summary>
+        /// <summary>Host, every physics step: drive every car, now and then send positions</summary>
         public void HostStep(float dt, IReadOnlyList<NetworkPlayer> players)
         {
             if (!host) return;
@@ -208,7 +189,6 @@ namespace CarParty.Modes
 
         void Drive(Agent a, float dt, float now)
         {
-            // Now and then a driver speeds up or eases off a little (around its own pace).
             if (now >= a.nextPace)
             {
                 a.nextPace = now + 6f + (float)random.NextDouble() * 12f;
@@ -216,8 +196,6 @@ namespace CarParty.Modes
             }
             while (Remaining(a) < Look + 40f) Extend(a);
 
-            // How fast it may go: the speed limits ahead (corners, car parks), a crossing it may not enter yet, the car
-            // or player in its way.
             float target = a.cruise;
             float s = 0f;
             Vector3 previous = a.pos;
@@ -230,12 +208,11 @@ namespace CarParty.Modes
                 previous = w.p;
                 target = Mathf.Min(target, Mathf.Sqrt(w.limit * w.limit + 2f * Brake * s));
                 if (w.stop < 0 || crossing) continue;
-                crossing = true; // only the next crossing is asked for
+                crossing = true;
                 if (!MayEnter(a, w.stop, s, gap >= s, dt, now)) target = Mathf.Min(target, Mathf.Sqrt(2f * Brake * Mathf.Max(0f, s - 0.5f)));
             }
             if (gap < Look) target = Mathf.Min(target, Mathf.Sqrt(2f * Brake * Mathf.Max(0f, gap - Gap)));
 
-            // A player standing in its way: a hoot now and then.
             if (player && gap < 8f && a.speed < 0.5f)
             {
                 a.blocked += dt;
@@ -250,7 +227,6 @@ namespace CarParty.Modes
 
             a.speed = Mathf.MoveTowards(a.speed, target, (target > a.speed ? Accel : Brake * 1.5f) * dt);
 
-            // Along the path, exactly.
             float travel = a.speed * dt;
             while (travel > 0f && a.next < a.path.Count)
             {
@@ -267,7 +243,7 @@ namespace CarParty.Modes
                 }
                 else
                 {
-                    // Up or down to the waypoint's height along the way (a ramp); level maps stay level.
+                    // follow the waypoint's height (a ramp); level maps stay level
                     float rise = (w.p.y - a.pos.y) * (travel / d);
                     a.pos += delta / d * travel;
                     a.pos.y += rise;
@@ -281,7 +257,7 @@ namespace CarParty.Modes
                 a.next = 0;
             }
 
-            // Facing a little ahead along the path: it turns into a bend smoothly.
+            // face a little ahead along the path so it turns into a bend smoothly
             Vector3 look = PointAhead(a, 3f) - a.pos;
             look.y = 0f;
             if (look.sqrMagnitude > 0.01f)
@@ -319,7 +295,7 @@ namespace CarParty.Modes
             return previous + a.fwd * distance;
         }
 
-        // The nearest car or player on the path ahead (the gap to it, bumper to bumper).
+        // nearest car or player ahead on the path (bumper-to-bumper gap)
         float Ahead(Agent a, out bool player)
         {
             player = false;
@@ -345,7 +321,7 @@ namespace CarParty.Modes
             {
                 if (o == a.id) continue;
                 Vector3 other = obstacles[o];
-                // On another level (under or over the expressway): not in the way. More than a slope's rise over Look.
+                // on another level (under or over the expressway) is not in the way
                 if (Mathf.Abs(other.y - a.pos.y) > LevelApart) continue;
                 Vector3 rel = other - a.pos;
                 rel.y = 0f;
@@ -368,7 +344,7 @@ namespace CarParty.Modes
             return best;
         }
 
-        // One car in a crossing at a time: the first car at its stop line takes it, the others wait (not for ever).
+        // one car in a crossing at a time: the first at its stop line takes it, others wait (not for ever)
         bool MayEnter(Agent a, int node, float distance, bool front, float dt, float now)
         {
             if (locks[node] == a.id) return true;
@@ -390,7 +366,6 @@ namespace CarParty.Modes
             if (w.stop >= 0) a.waiting = 0f;
         }
 
-        // The next lane after the crossing ahead, and the way through the crossing to it.
         void Extend(Agent a)
         {
             var last = city.Lanes[a.lane];
@@ -418,10 +393,8 @@ namespace CarParty.Modes
             if (Mathf.Abs(turn) < 10f) Add(a, next.start, Open, leave: last.to);
             else
             {
-                // A curve from this lane's end to the next one's start, round the corner of the two lane lines.
                 Vector3 corner = last.end + last.dir * Vector3.Dot(next.start - last.end, last.dir);
                 corner.y = (last.end.y + next.start.y) * 0.5f;
-                // A street of the old town that only bends is taken at a good pace.
                 bool bend = city.Istanbul != null && Mathf.Abs(turn) < 35f;
                 float limit = Mathf.Abs(turn) > 135f ? 4f : bend ? 11f : turn > 0f ? TurnRight : TurnLeft;
                 for (int k = 1; k <= 6; k++)
@@ -432,7 +405,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // Along the lane - straight, or off the road for a while and back.
             double choice = random.NextDouble();
             if (next.detour != null && choice < ParkChance)
                 foreach (var p in next.detour) Add(a, p, InLot);
@@ -480,9 +452,7 @@ namespace CarParty.Modes
 
         static int Read16(byte[] data, int o) => data[o] | (data[o + 1] << 8);
 
-        // ================= Clients =================
-
-        /// <summary>Client: the host's report of where the cars are.</summary>
+        /// <summary>Client: the host's report of where the cars are</summary>
         public void Receive(double time, byte[] data)
         {
             if (host || data == null || data.Length != agents.Count * BytesPerCar) return;
@@ -502,7 +472,7 @@ namespace CarParty.Modes
             while (reports.Count > 12) reports.RemoveAt(0);
         }
 
-        /// <summary>Client, every physics step: the cars where the host had them a moment ago, in between its reports.</summary>
+        /// <summary>Client, every physics step: cars where the host had them a moment ago</summary>
         public void ClientStep()
         {
             if (host || reports.Count == 0 || !NetworkManager.Singleton) return;
@@ -529,7 +499,6 @@ namespace CarParty.Modes
                 }
                 else
                 {
-                    // Past the newest report: carry on a little at its speed.
                     float ahead = Mathf.Min((float)(at - newest.time), 0.4f);
                     var forward = Quaternion.Euler(0f, newest.yaw[i], 0f) * Vector3.forward;
                     p = new Vector3(newest.x[i], newest.y[i], newest.z[i]) + forward * newest.speed[i] * ahead;
@@ -542,7 +511,6 @@ namespace CarParty.Modes
                 if (city.Istanbul != null) world.y = city.Istanbul.CarY(world.x, world.z);
                 view.Move(world, yaw);
             }
-            // A hoot reported since the last one heard.
             foreach (var r in reports)
             {
                 if (r.time <= lastHornReport || r.time > at) continue;
@@ -553,7 +521,7 @@ namespace CarParty.Modes
             UpdateAudio(Time.time);
         }
 
-        // Only the nearest few engines sound (each one is a voice synthesised on the audio thread).
+        // only the nearest few engines sound (each is a voice synthesised on the audio thread)
         void UpdateAudio(float now)
         {
             if (now < nextAudio) return;

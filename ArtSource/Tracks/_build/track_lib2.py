@@ -24,7 +24,6 @@ class Builder:
             self.kd.insert((tr.x[i], tr.y[i], 0), i)
         self.kd.balance()
 
-    # ---- geometry helpers
     def P(self, i, lat, dz=0.0):
         t = self.tr; i %= t.N
         return (t.x[i] + t.nx[i] * lat, t.y[i] + t.ny[i] * lat, t.z[i] + math.tan(t.bank[i]) * lat + dz)
@@ -38,7 +37,6 @@ class Builder:
         self.objs.append(o.name)
         return o
 
-    # ---- road
     def road(self, kerb_zones=(), shoulder_fn=None, chunk_m=150.0, step=2, extra_col=None):
         t = self.tr
         rows = list(range(0, t.N, step)) + [t.N]
@@ -82,7 +80,6 @@ class Builder:
         if c == 3: return C["center"] if (a // 3) % 2 == 0 else C["asphalt"]
         return C["asphalt"] if (a // 8) % 2 == 0 else C["asphalt2"]
 
-    # ---- walls (box strips along a side)
     def walls(self, prefix, side, lat_in, thick, height, base_drop=1.0, colors=("9e9c94", "d9c79e", "8b8f93"), ranges=None, chunk_m=150.0, step=2, hfn=None, name_fmt="%s_%03d", zfn=None):
         t = self.tr
         ranges = ranges or [(0.0, t.L)]
@@ -117,7 +114,6 @@ class Builder:
                 s0 = s1
         return n
 
-    # ---- markers
     def gate(self, s):
         t = self.tr; i = t.idx(s)
         x, y, z = self.P(i, 0.0)
@@ -141,7 +137,6 @@ class Builder:
         mk("MK_FALL_Y", (0, 0, float(self.tr.z.min()) - depth))
         mk("MK_TRACK_CENTER", (0, 0, 0))
 
-    # ---- props
     def brk_add(self, kind, s, lat, rot_extra=0.0, n_extra=None):
         assert kind in BRK_TYPES
         t = self.tr; i = t.idx(s)
@@ -194,7 +189,6 @@ def _lamp(mb):
     mb.box(-0.07, 0.07, -0.07, 0.07, 0, 4.5, "4d4d52"); mb.box(-0.5, 0.15, -0.12, 0.12, 4.4, 4.6, "4d4d52"); mb.box(-0.55, -0.2, -0.15, 0.15, 4.25, 4.4, "f3e3a0")
 BRK_BUILD = dict(cone=_cone, barrier=_barrier, crate=_crate, fence=_fence, sign=_sign, bench=_bench, trash=_trash, lamp=_lamp)
 
-# ------------------------------------------------------------ deco helpers
 def ground_fn_factory(b, extra_depth=None, k_slope=0.1, margin=1.6, reach=70.0, far_z=None):
     t = b.tr
     kd = b.kd
@@ -249,7 +243,6 @@ def auto_gates(req, Ltot, avoid=(), lo=125.0, hi=244.0):
         cand = [a + d for d in np.arange(lo, hi + 0.1, 5.0) if ok(a + d) and (b - (a + d)) >= lo]
         mid = min(cand, key=lambda c: abs(c - 0.5 * (a + b))) if cand else nearest_ok(0.5 * (a + b))
         g.append(mid); g = sorted(g)
-    # drop optional gates that crowd their neighbours
     for gg in list(g):
         if gg == 0.0 or gg in reqs: continue
         k = g.index(gg); prev = g[k - 1]; nxt = g[k + 1] if k + 1 < len(g) else Ltot
@@ -257,7 +250,6 @@ def auto_gates(req, Ltot, avoid=(), lo=125.0, hi=244.0):
             g.remove(gg)
     return [round(x, 1) for x in g]
 
-# ------------------------------------------------------------ verification
 def build_trees(prefixes):
     bpy.context.view_layer.update()
     out = {}
@@ -282,13 +274,11 @@ def verify(tr, b_sh=1.5, spec=None):
     R = {}
     road = build_trees(("ROAD_",)); col = build_trees(("COL_",)); sol = build_trees(("SOLID_",)); cs = build_trees(("COL_", "SOLID_"))
     N = tr.N
-    # unprefixed / counts
     R["unprefixed"] = [o.name for o in bpy.data.objects if not o.name.startswith(PREFIX)]
     per, total = L.stats(); R["tris"] = total
     brk = [o.name for o in bpy.data.objects if o.name.startswith("BRK_")]
     R["brk_count"] = len(brk)
     R["brk_bad_names"] = [n for n in brk if n.split("_")[1] not in BRK_TYPES]
-    # 1 road under centreline + edges
     miss, zerr, wmiss = [], 0.0, []
     zs = []
     for i in range(0, N, 2):
@@ -313,7 +303,6 @@ def verify(tr, b_sh=1.5, spec=None):
     R["z_range"] = [round(float(zs.min()), 2), round(float(zs.max()), 2)]
     R["max_bank_deg"] = round(float(np.degrees(np.abs(tr.bank)).max()), 2)
     R["min_turn_radius"] = round(float(1.0 / np.abs(tr.kappa).max()), 1)
-    # 4 chunk joins
     names = sorted(n for n in bpy.data.objects.keys() if n.startswith("ROAD_") and n[5:].isdigit())
     joins = []
     for a in range(len(names)):
@@ -322,7 +311,6 @@ def verify(tr, b_sh=1.5, spec=None):
         vb = {tuple(round(c, 5) for c in (ob.matrix_world @ v.co)) for v in ob.data.vertices}
         joins.append(len(va & vb))
     R["road_chunks"] = len(names); R["road_joins_shared_verts_min"] = min(joins)
-    # 5 walls both sides
     wf = {"COL": [], "COLorSOLID": []}
     for i in range(1, N, 2):
         for side in (1, -1):
@@ -332,7 +320,6 @@ def verify(tr, b_sh=1.5, spec=None):
             lim = tr.w[i] / 2 + b_sh + 2.5 + (spec['ro'][side][i] if spec.get('ro') else 0.0)
             if hc is None or hc[0] > lim + 0.01 or hc[0] < tr.w[i] / 2: wf["COL"].append((round(i * tr.ds), side, None if hc is None else (round(hc[0], 2), hc[1])))
     R["col_wall_gaps_n"] = len(wf["COL"]); R["col_wall_gaps"] = wf["COL"][:12]
-    # 6 shortcuts: compare nearby non-adjacent centreline points
     kd = kdtree.KDTree(N // 4 + 1)
     for k, i in enumerate(range(0, N, 4)): kd.insert((tr.x[i], tr.y[i], 0), i)
     kd.balance()
@@ -347,7 +334,6 @@ def verify(tr, b_sh=1.5, spec=None):
             h = cast(cs, o, d, dd)
             if h is None: sc.append((round(i * tr.ds), round(j * tr.ds), round(dd)))
     R["shortcut_pairs_checked"] = npair; R["shortcut_open_n"] = len(sc); R["shortcut_open"] = sc[:10]
-    # 7 headroom
     head = 1e9; headfail = []; tmin = 1e9
     tun = spec.get("tunnel")
     for i in range(0, N, 2):
@@ -360,7 +346,6 @@ def verify(tr, b_sh=1.5, spec=None):
                 if cl < 6.0: headfail.append(round(i * tr.ds))
                 if tun and tun[0] <= i * tr.ds <= tun[1]: tmin = min(tmin, cl)
     R["headroom_min"] = round(head, 2) if head < 1e8 else None; R["headroom_fail_n"] = len(headfail); R["tunnel_ceiling_min"] = round(tmin, 2) if tmin < 1e8 else None
-    # 8 gates
     gates = sorted([o for o in bpy.data.objects if o.name.startswith("MK_GATE_")], key=lambda o: o.name)
     gs_ = []; gerr = []
     for o in gates:
@@ -385,7 +370,6 @@ def verify(tr, b_sh=1.5, spec=None):
     sp = [ss[k + 1] - ss[k] for k in range(len(ss) - 1)] + [tr.L - ss[-1] + ss[0]]
     R["gate_spacing_min_max"] = [round(min(sp), 1), round(max(sp), 1)]
     R["gate_bad_clear"] = [g["name"] for g in gs_ if g["clear_hits"] or abs(g["lat"]) > 0.3 or g["dir_dot"] < 0.99]
-    # 9 spawns
     spw = []
     for k in range(1, 5):
         o = bpy.data.objects["MK_SPAWN_%d" % k]; p = o.matrix_world.translation
@@ -398,12 +382,10 @@ def verify(tr, b_sh=1.5, spec=None):
     R["spawns"] = spw
     P4 = [bpy.data.objects["MK_SPAWN_%d" % k].matrix_world.translation for k in range(1, 5)]
     R["spawn_min_dist"] = round(min((P4[a] - P4[c]).length for a in range(4) for c in range(a + 1, 4)), 2)
-    # 10 markers
     fy = bpy.data.objects["MK_FALL_Y"].matrix_world.translation.z
     R["fall_y"] = round(fy, 2); R["fall_y_expected"] = round(float(zs.min()) - 15, 2)
     R["track_center"] = [round(c, 3) for c in bpy.data.objects["MK_TRACK_CENTER"].matrix_world.translation]
     R["start_z"] = round(float(zs[0]), 3)
-    # 11 start straight (flat & straight around s = 0)
     flat = 0.0
     for sgn in (1, -1):
         d = 0.0
@@ -414,7 +396,6 @@ def verify(tr, b_sh=1.5, spec=None):
         flat += d
     R["start_flat_straight_len"] = flat
     R["self_min_dist"] = round(tr.self_distance(150, 4)[0], 1)
-    # 12 brk not on racing line
     onl = []
     for o in bpy.data.objects:
         if o.name.startswith("BRK_"):

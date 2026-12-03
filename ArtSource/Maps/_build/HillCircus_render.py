@@ -1,5 +1,5 @@
-# Small workbench previews of HillCircus.blend (keeps the GPU light: 480 x 270).
-# Usage: blender -b ArtSource/Maps/HillCircus.blend --python ArtSource/Maps/_build/HillCircus_render.py -- <outdir>
+# small workbench previews of HillCircus.blend (480 x 270)
+# Run: blender -b ArtSource/Maps/HillCircus.blend --python ArtSource/Maps/_build/HillCircus_render.py -- <outdir>
 import sys, os, math, bpy
 from mathutils import Vector
 
@@ -21,7 +21,6 @@ for o in bpy.data.objects:
     if o.name.startswith("COL_") or o.name.startswith("MK_"):
         o.hide_render = True
 
-# One view with the trapeze let down over the ring (the rig's low point), the ropes stretched to it.
 def lower_trapeze(on):
     bar = bpy.data.objects["ANIM_HillCircusTrapeze"]
     bar.location.z = 2.0 if on else 12.0

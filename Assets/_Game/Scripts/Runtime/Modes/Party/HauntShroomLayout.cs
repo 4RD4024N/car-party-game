@@ -3,17 +3,13 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// GECE AVI "Dev Mantar Ormanı": where everything stands, in metres from the arena's middle (x, z). The block between
-    /// the LAYOUT marks is also read by ArtSource/Maps/_build/HauntShroom.py (the floor model paints these trails) and by
-    /// its checker: change it and run that script again.
-    /// </summary>
+    /// <summary>Layout in metres from the arena middle (x, z). The LAYOUT block is also read by ArtSource/Maps/_build/HauntShroom.py and its checker: rerun it after changes.</summary>
     public static class HauntShroomLayout
     {
-        public const float Half = 120f;             // the walls' inner line
-        public const float RoadHalf = 4f;           // half a trail's width
-        public const float BlockPitch = 4f;         // the thicket's grid
-        public const float BlockRadius = 3f;        // the round solid of one thicket cell
+        public const float Half = 120f;
+        public const float RoadHalf = 4f;
+        public const float BlockPitch = 4f;
+        public const float BlockRadius = 3f;
         public const float BlockClear = 3.4f;       // a cell stands this far from the trail's edge at least
 
         // LAYOUT-BEGIN
@@ -46,7 +42,6 @@ namespace CarParty.Modes
         };
         // LAYOUT-END
 
-        /// <summary>The trails' centre lines, each rounded off twice (corners cut, as the floor model has them).</summary>
         public static readonly List<Vector2[]> Lines = BuildLines();
 
         static List<Vector2[]> BuildLines()
@@ -105,7 +100,6 @@ namespace CarParty.Modes
             return Vector2.Distance(p, a + ab * t);
         }
 
-        /// <summary>The nearest point on a trail's centre line to (x, z), and the way the trail runs there.</summary>
         public static (Vector2 point, Vector2 along) NearestOnRoad(float x, float z)
         {
             var at = new Vector2(x, z);

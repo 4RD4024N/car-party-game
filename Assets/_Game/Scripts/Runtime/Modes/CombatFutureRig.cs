@@ -3,16 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// SAVAŞ YARIŞI "Gelecek Şehri" (Map_Combat_Future): what moves. The maglev trains glide round their line in the west
-    /// infield, behind the glass gallery alongside the tube; light hoops run down the tube; the halo over the park's spire
-    /// turns; air taxis circle the city. None of it touches a car and each machine runs its own clock.
-    /// <para>
-    /// And the tube's reward: a car driving through it on its own machine (the host's for bots) gets the magnetic pull
-    /// along it, a little over its top speed. The tube has no boxes and nowhere to dodge; the garden road round it is
-    /// longer and has the boxes.
-    /// </para>
-    /// </summary>
+    /// <summary>Combat race "Gelecek Şehri": maglev trains, light hoops, halo and air taxis on local clocks (no car contact), plus the tube's magnetic pull on a car driving through it.</summary>
     public class CombatFutureRig : MonoBehaviour
     {
         [SerializeField] Vector3 tubeA, tubeB;
@@ -31,8 +22,7 @@ namespace CarParty.Modes
         const float HoopSpeed = 58f;
         const float HaloDegrees = 9f;
         const float PodSpeed = 30f;
-        // The pull (m/s2) against the car's own limiter, which brakes up to 8 m/s2 past top speed at 3 per m/s over it:
-        // about 2 m/s over the top in the tube.
+        // pull (m/s2) against the limiter braking 3 per m/s over top speed (max 8): about 2 m/s over top in the tube
         const float TubePull = 6.5f;
         const float TubeHalfWidth = 8.5f, TubeHeight = 16f, TubeMinSpeed = 6f;
 
@@ -41,7 +31,6 @@ namespace CarParty.Modes
         Vector3 tubeDir;
         float tubeLength;
 
-        /// <summary>Editor (the map's builder): the parts and where they run.</summary>
         public void Configure(Vector3 tubeA, Vector3 tubeB, Transform[] hoops, Vector3[] maglevLine, Transform[] carriages, Quaternion[] carriageTurn, int carriagesPerTrain,
             Transform halo, Transform[] pods, Quaternion[] podTurn, Vector3 podCentre, float[] podRadius)
         {

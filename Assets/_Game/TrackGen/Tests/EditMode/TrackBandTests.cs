@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Tests
 {
-    /// <summary>Checks for the cross-section bands, the banded road mesh and the surface map.</summary>
     public class TrackBandTests
     {
         struct Built
@@ -31,18 +30,15 @@ namespace CarParty.TrackGen.Tests
             };
         }
 
-        /// <summary>A 90° corner (right when degrees > 0) between two long straights.</summary>
         static List<TrackControlPoint> Corner(float radius, float degrees, float halfWidth = 6f) =>
             new TrackSketch(Vector3.zero, 0f, halfWidth).Straight(300f).Arc(radius, degrees).Straight(300f).Build(false);
 
         static float Beyond(SideBands side) => side.Beyond;
 
-        // ================= Assignment =================
-
         [Test]
         public void Kerbs_InsideAtTheApex_OutsideOnTheExit_NoneOnTheStraight()
         {
-            var b = Build(Corner(40f, 90f), false); // right-hander: inside is right
+            var b = Build(Corner(40f, 90f), false);
             var corner = b.analysis.corners[0];
             Assert.That(b.sections[corner.apex].right.kerb, Is.GreaterThan(1f), "inside kerb at the apex");
 
@@ -58,7 +54,7 @@ namespace CarParty.TrackGen.Tests
         [Test]
         public void Runoff_OnTheOutside_GravelWhenSlow_AsphaltWhenFast()
         {
-            var slow = Build(Corner(25f, -90f), false); // left-hander: outside is right
+            var slow = Build(Corner(25f, -90f), false);
             var c = slow.analysis.corners[0];
             var apex = slow.sections[c.apex];
             Assert.That(apex.right.outer, Is.GreaterThan(5f), "run-off on the outside");
@@ -92,8 +88,7 @@ namespace CarParty.TrackGen.Tests
         [Test]
         public void BandsBetweenTwoCloseStretches_MeetHalfway()
         {
-            // A stadium: two straights 30 m apart (centre to centre), roads 12 m wide, so 18 m of ground between them,
-            // but each side asks for 20 m of grass. Mid-straight, each must keep to its half of the gap.
+            // two straights 30 m apart, 12 m roads: 18 m of ground, but each side asks for 20 m of grass
             var bands = new TrackBandSettings { grassWidth = 20f };
             var points = new TrackSketch(Vector3.zero, 0f, 6f).Straight(300f).Arc(15f, 180f).Straight(300f).Arc(15f, 180f).Build(true);
             var b = Build(points, true, bands);
@@ -104,8 +99,6 @@ namespace CarParty.TrackGen.Tests
             Assert.That(right.Beyond + right.barrierGap, Is.LessThanOrEqualTo(gapBetweenRoads * 0.5f + 0.6f));
             Assert.That(b.sections[mid].left.grass, Is.EqualTo(20f), "the open side keeps its grass");
         }
-
-        // ================= Mesh =================
 
         [Test]
         public void BandedMesh_HasASubmeshPerBand_AndColumnsInOrder()
@@ -130,7 +123,6 @@ namespace CarParty.TrackGen.Tests
             for (int c = 1; c < columns; c++)
                 Assert.That(uv[r * columns + c].x, Is.GreaterThanOrEqualTo(uv[r * columns + c - 1].x - 1e-4f), $"row {r} column {c}");
 
-            // The asphalt's inner columns span the road less the two lines.
             int row = b.analysis.corners[0].apex;
             var sec = b.sections[row];
             float asphaltLeft = uv[row * columns + side].x, asphaltRight = uv[row * columns + side + lateral].x;
@@ -142,7 +134,7 @@ namespace CarParty.TrackGen.Tests
         [Test]
         public void Kerb_HasARoundedCrown_FlatAtBothEdges()
         {
-            var b = Build(Corner(40f, 90f), false); // right-hander: the inside kerb is on the right
+            var b = Build(Corner(40f, 90f), false);
             const int lateral = 4;
             const float crown = 0.06f;
             var heights = new RoadMeshBuilder.BandHeights { kerb = crown, gravel = 0.06f };
@@ -156,7 +148,6 @@ namespace CarParty.TrackGen.Tests
 
             var v = mesh.vertices;
             var n = mesh.normals;
-            // Right side columns: road edge, then the kerb's columns out to its outer edge.
             int edge = row * columns + side + lateral + 1;
             float Lift(int c) => Vector3.Dot(v[c] - s.PointAt(Vector3.Dot(v[c] - s.position, s.right)), s.up);
             Assert.That(Lift(edge), Is.EqualTo(0f).Within(1e-3f), "level with the road at its edge");
@@ -175,12 +166,10 @@ namespace CarParty.TrackGen.Tests
             Object.DestroyImmediate(mesh);
         }
 
-        // ================= Surface map =================
-
         [Test]
         public void SurfaceMap_FindsTheBandUnderAPoint()
         {
-            var b = Build(Corner(30f, -90f), false); // left-hander: inside left, outside right
+            var b = Build(Corner(30f, -90f), false);
             var go = new GameObject("map");
             try
             {

@@ -4,20 +4,13 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The Car Party menu: a few whole jobs, each running its steps in the order they need. The steps themselves stay
-    /// public for batch mode (-executeMethod CarParty.EditorTools.PrototypeBuilder.&lt;Step&gt;).
-    /// Build Windows (DevBuild) and the Engine Sound Lab sit in the same menu.
-    /// </summary>
+    /// <summary>The Car Party menu: whole jobs, each running its steps in order; steps stay public for batch mode</summary>
     public static partial class PrototypeBuilder
     {
         const string GetReadyToPlayMenu = "Car Party/Get Ready To Play";
-        const string GetReadyToPlayPending = "CarParty.GetReadyToPlayPending"; // survives the domain reload of a pending compile
+        const string GetReadyToPlayPending = "CarParty.GetReadyToPlayPending";
 
-        /// <summary>
-        /// One click before pressing Play: pending code compiled, the Playground (where the game starts) open and the
-        /// whole upkeep done now instead of when the editor next gets to it. Unsaved scenes are offered for saving first.
-        /// </summary>
+        /// <summary>Compiles pending code, opens the Playground and does the upkeep now; unsaved scenes are offered for saving</summary>
         [MenuItem(GetReadyToPlayMenu, priority = -10)]
         public static void GetReadyToPlay()
         {
@@ -49,7 +42,7 @@ namespace CarParty.EditorTools
             SessionState.EraseBool(GetReadyToPlayPending);
             if (EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer) return;
 
-            // Opened first: the upkeep puts back whatever was open, and it waits under a scene with unsaved changes.
+            // opened first: the upkeep puts back whatever was open
             EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
             upkeepFailed = false;
             carsDue = playgroundDue = driftPortDue = true;
@@ -63,15 +56,11 @@ namespace CarParty.EditorTools
             else Debug.Log($"[CarParty] {result}.");
         }
 
-        /// <summary>
-        /// After new art (ArtSource → FBX): rebuilds every modelled place in the Playground from its FBX (arenas, race
-        /// tracks and the combat race's power-ups, city, lobby), dresses the props (ball, loot bags, gate pillars, crates, cones, trees) and re-bakes
-        /// the car bodies the editor shows.
-        /// </summary>
+        /// <summary>After new art (ArtSource to FBX): rebuilds every modelled place, dresses the props, re-bakes the car bodies</summary>
         [MenuItem("Car Party/Update Playground From Models", priority = 0)]
         public static void ApplyNewArt()
         {
-            // These open and save the scenes: unsaved changes in the open one are offered for saving first.
+            // these open and save scenes: unsaved changes in the open one are offered for saving first
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             AddArenasToPlayground();
             AddCombatRaceToPlayground();
@@ -82,10 +71,7 @@ namespace CarParty.EditorTools
             RebakeCarBodies();
         }
 
-        /// <summary>
-        /// After the car models changed: re-fits the models into the library, then writes back what re-fitting drops,
-        /// in this order (the tunings from <see cref="TuningFor"/>, the lamp rigs), and re-bakes the bodies.
-        /// </summary>
+        /// <summary>After car models changed: re-fits them, writes back tunings and lamp rigs, re-bakes bodies</summary>
         [MenuItem("Car Party/Cars/Rebuild Cars", priority = 1)]
         public static void RebuildCars()
         {
@@ -107,10 +93,7 @@ namespace CarParty.EditorTools
             RenderCarModelPreviews();
         }
 
-        /// <summary>
-        /// Everything from nothing: the car prefab, the network root, both scenes and the build settings, then every
-        /// modelled place on top. Replaces the scenes, so it asks first (not in batch mode).
-        /// </summary>
+        /// <summary>Everything from nothing: car prefab, network root, scenes, build settings, then every modelled place</summary>
         [MenuItem("Car Party/Rebuild Everything From Scratch", priority = 40)]
         public static void RebuildEverything()
         {

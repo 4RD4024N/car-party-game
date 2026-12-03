@@ -1,9 +1,6 @@
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// What a car hit is made of (docs/IMPACT_PLAN.md section 4): picks the sound, the particles, how much the body
-    /// dents and the colour of the scrape. Sent over the network as one byte: keep the values, add new ones at the end.
-    /// </summary>
+    /// <summary>What a car hit is made of (docs/IMPACT_PLAN.md section 4): picks sound, particles, dent and scrape colour. Sent as one byte: keep values, add new ones at the end.</summary>
     public enum ImpactSurface : byte
     {
         /// <summary>Another car: a player's, a traffic car, a parked one.</summary>

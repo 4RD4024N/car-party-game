@@ -3,25 +3,16 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Road grime building up on the paint as the car drives (CarParty/Car Paint Damage's _Dirt): slowly on clean
-    /// tarmac, fast on loose ground (a surface that throws dust or clods, see Surfaces.DriveSurface), faster still when
-    /// the tyres slide. It climbs from the sills and bumpers up the doors and takes the colour of what was driven
-    /// through. Kept for the whole match; back in the room the car is clean again.
-    /// <para>
-    /// Only the look, worked out on every machine from the car's own movement and wheels (no network traffic): two
-    /// machines may show a little more or less of it.
-    /// </para>
-    /// </summary>
+    /// <summary>Road grime on the paint (Car Paint Damage's _Dirt): slow on tarmac, fast on loose ground, faster when sliding. Kept for the match, clean back in the room. Visual only, worked out per machine.</summary>
     [DisallowMultipleComponent]
     public class CarDirt : MonoBehaviour
     {
-        // How much one metre adds (1 = as dirty as it gets): about 15 km of clean road, 1.2 km of dirt track.
+        // per metre, 1 = as dirty as it gets: ~15 km of clean road, 1.2 km of dirt track
         const float CleanPerMetre = 1f / 15000f;
         const float LoosePerMetre = 1f / 1200f;
-        // A sliding tyre throws up more (at full slide, this many times the rate).
+        // a sliding tyre throws up more (times the rate at full slide)
         const float SlideBoost = 2.5f;
-        // A jump further than this in one frame is a respawn or a teleport, not driving.
+        // a bigger jump in one frame is a respawn or teleport, not driving
         const float TeleportDistance = 6f;
 
         static readonly int DirtId = Shader.PropertyToID("_Dirt"), DirtColorId = Shader.PropertyToID("_DirtColor"),
@@ -32,15 +23,13 @@ namespace CarParty.Cars
         CarVisuals visuals;
         Material bound;
         Vector3 lastPosition;
-        float ground;               // car space y of the bottom of the tyres, the car standing
+        float ground;
         float amount;
         Color mud = RoadGrime;
         GameManager subscribed;
 
-        /// <summary>How dirty the car is, 0 clean .. 1.</summary>
         public float Amount => amount;
 
-        /// <summary>Washed clean.</summary>
         public void Clean() => amount = 0f;
 
         void Awake()
@@ -101,7 +90,7 @@ namespace CarParty.Cars
                     slide /= touching;
                     float rate = Mathf.Lerp(CleanPerMetre, LoosePerMetre, loose) * (1f + slide * SlideBoost);
                     amount = Mathf.Min(1f, amount + moved * rate);
-                    // The grime takes the colour of the loose ground it picks up, a little at a time.
+                    // takes the colour of the loose ground, a little at a time
                     var target = Color.Lerp(RoadGrime, under / touching, loose);
                     mud = Color.Lerp(mud, target, Mathf.Clamp01(moved * rate * 4f));
                 }
@@ -113,7 +102,7 @@ namespace CarParty.Cars
             paint.SetMatrix(DirtFrameId, Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * car.UnleanedBodyFrame());
         }
 
-        // The bottom of the tyres in car space, the car standing: where the grime is measured up from.
+        // bottom of the tyres in car space, car standing: where the grime is measured up from
         float MeasureGround()
         {
             float lowest = float.PositiveInfinity;

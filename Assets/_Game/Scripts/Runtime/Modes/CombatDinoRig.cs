@@ -4,19 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// SAVAŞ YARIŞI "Dinozor Vadisi" (Map_Combat_Dino): the animatronic long-neck that walks across the north straight, and
-    /// the valley's small life.
-    /// <para>
-    /// The Brachio is a moving SOLID. It walks a stadium loop round the road, crossing it at two places (a0 to a1, then
-    /// b0 to b1) with a half circle between them: where it stands is a function of the server's clock alone, so every machine
-    /// sees it in the same spot at the same moment with nothing synced. It is a kinematic body and shoves whatever is in
-    /// its way. A warning goes before it on every machine: its shadow reaches out ahead of it across the road and darkens, and
-    /// the lamps on the crossing posts flash, while it is near a crossing.
-    /// </para>
-    /// <para>The waterfalls' sheets scroll, logs float down the river, pterosaurs circle, and the fall's spray breathes; all of
-    /// that is only a look, also off the server's clock.</para>
-    /// </summary>
+    /// <summary>Combat race "Dinozor Vadisi": a kinematic long-neck on a stadium loop across the road, placed from the server clock alone (nothing synced), with a warning shadow and flashing lamps; plus clock-driven looks.</summary>
     public class CombatDinoRig : MonoBehaviour
     {
         /// <summary>Metres a second on its loop; a leg swing's length along the ground; where the warning starts (m from a crossing).</summary>
@@ -54,7 +42,6 @@ namespace CarParty.Modes
         float[] riverAt;
 
 #if UNITY_EDITOR
-        /// <summary>Editor (the map's builder): the walker, its path and warning.</summary>
         public void ConfigureWalker(Rigidbody body, Transform[] legs, Transform neck, Transform tail, Vector3 a0, Vector3 a1, Vector3 b0, Vector3 b1, Vector3 restForward,
             Transform shadow, Renderer shadowRenderer, Renderer[] beacons)
         {
@@ -72,7 +59,6 @@ namespace CarParty.Modes
             this.beacons = beacons;
         }
 
-        /// <summary>Editor: the looks that only run on the clock.</summary>
         public void ConfigureLife(Renderer[] curtains, Transform[] logs, Vector3[] river, Transform[] pteros, Vector3 pteroCentre, Transform[] spray)
         {
             this.curtains = curtains;
@@ -91,7 +77,7 @@ namespace CarParty.Modes
             loop = 2f * straight + 2f * Mathf.PI * radius;
             Vector3 flat = Vector3.ProjectOnPlane(restForward, Vector3.up);
             restInverse = Quaternion.Inverse(Quaternion.LookRotation(flat.sqrMagnitude > 0.01f ? flat.normalized : Vector3.back));
-            // In the walker's own space (it stands unturned as built): across the way its head points.
+            // walker's own space: across the way its head points
             hipAxis = flat.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, flat.normalized) : Vector3.right;
             neckAxis = Vector3.up;
 
@@ -145,9 +131,6 @@ namespace CarParty.Modes
                 if (spray[i]) spray[i].localScale = sprayScale[i] * (1f + 0.14f * Mathf.Sin(t * 1.3f + i * 1.9f));
         }
 
-        // ================= The walker =================
-
-        /// <summary>Where on its loop the walker is <paramref name="along"/> metres in, and its heading.</summary>
         void OnLoop(float along, out Vector3 point, out Vector3 heading)
         {
             float d = Mathf.Repeat(along, loop);
@@ -175,7 +158,7 @@ namespace CarParty.Modes
             OnTurn(b1, a0, b1 - b0, d / half, out point, out heading);
         }
 
-        // A half circle from one crossing's end to the other's start, bulging on along the way it was going.
+        // half circle between crossings, bulging the way it was going
         void OnTurn(Vector3 from, Vector3 to, Vector3 going, float share, out Vector3 point, out Vector3 heading)
         {
             Vector3 centre = (from + to) * 0.5f;
@@ -209,14 +192,13 @@ namespace CarParty.Modes
             float along = (float)((now * Speed) % loop);
             OnLoop(along, out Vector3 point, out Vector3 heading);
 
-            // Legs in a walker's order (front left with back right), the neck and tail swaying over them.
+            // legs in walker order (front left with back right), neck and tail swaying over them
             float phase = along / Stride * Mathf.PI * 2f;
             for (int i = 0; i < legs.Length; i++)
                 if (legs[i]) legs[i].localRotation = Quaternion.AngleAxis(17f * Mathf.Sin(phase + (i == 0 || i == 3 ? 0f : Mathf.PI)), hipAxis) * legRest[i];
             if (neck) neck.localRotation = Quaternion.AngleAxis(7f * Mathf.Sin(phase * 0.5f), neckAxis) * neckRest;
             if (tail) tail.localRotation = Quaternion.AngleAxis(12f * Mathf.Sin(phase * 0.5f + 1.2f), neckAxis) * tailRest;
 
-            // How near a crossing, on the road's level: the warning.
             Vector3 ca = (a0 + a1) * 0.5f, cb = (b0 + b1) * 0.5f;
             float near = Mathf.Min(Flat(point - ca), Flat(point - cb));
             float warn = 1f - Mathf.Clamp01((near - 14f) / (WarnReach - 14f));
@@ -224,7 +206,7 @@ namespace CarParty.Modes
 
             if (shadow)
             {
-                // Over the ground, just above the road: stretched out ahead, the more the nearer the road.
+                // stretched ahead over the ground, more the nearer the road
                 float reach = Mathf.Lerp(3f, 16f, warn);
                 shadow.position = new Vector3(point.x, a0.y + 0.06f, point.z) + heading * reach;
                 shadow.rotation = Quaternion.LookRotation(heading, Vector3.up);
@@ -248,8 +230,6 @@ namespace CarParty.Modes
         }
 
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
-
-        // ================= The looks =================
 
         void DriftLogs(double now)
         {

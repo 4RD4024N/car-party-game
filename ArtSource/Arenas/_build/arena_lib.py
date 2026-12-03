@@ -8,7 +8,7 @@ BUILD_DIR = os.path.join(BASE, "ArtSource", "Arenas", "_build")
 SZ = 256
 CP = 16
 _P = {"img": None, "px": None, "new": {}, "cache": {}}
-BOX_BEVEL = 0.02   # MB.box's "auto" chamfer (metres); 0 turns it off for a whole build
+BOX_BEVEL = 0.02   # chamfer for MB.box "auto" (m); 0 disables
 
 def new_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -149,7 +149,7 @@ def clip_poly(poly, axis, val, keep_greater):
     return dedupe(out)
 
 def offset_path(P, d):
-    """Offset an open polyline to the LEFT of travel by d (miter joins)."""
+    """Offset an open polyline to the left of travel by d (miter joins)."""
     n = len(P)
     out = []
     def sn(a, b):
@@ -223,9 +223,8 @@ class MB:
         return f
 
     def box(self, x0, x1, y0, y1, z0, z1, color, top=None, bottom=True, bevel="auto"):
-        """An axis-aligned box. Its edges are chamfered by bevel metres (a real edge catches the light; a primitive's
-        knife edge reads as code-made): "auto" gives 2 cm to a box big enough to be seen as an object (every side at
-        least 0.3 m, one at least 1.5 m), 0 none. Without a bottom (it stands on something) the foot is left square."""
+        # bevel: "auto" = 2 cm chamfer on boxes that read as objects (all sides >= 0.3 m, one >= 1.5 m), 0 = none
+        # no bottom: foot stays square
         x0, x1 = min(x0, x1), max(x0, x1)
         y0, y1 = min(y0, y1), max(y0, y1)
         z0, z1 = min(z0, z1), max(z0, z1)
@@ -247,13 +246,12 @@ class MB:
     def _chamfered_box(self, x0, x1, y0, y1, z0, z1, color, top, bottom, e):
         c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
         f = lambda pts, col: self.face(pts, col, away=c)
-        zb = z0 + e if bottom else z0                       # where the upright faces start
-        X0, X1, Y0, Y1 = x0 + e, x1 - e, y0 + e, y1 - e      # the faces' inner rectangle
+        zb = z0 + e if bottom else z0
+        X0, X1, Y0, Y1 = x0 + e, x1 - e, y0 + e, y1 - e
         f([(X0, Y0, z1), (X1, Y0, z1), (X1, Y1, z1), (X0, Y1, z1)], top or color)
         if bottom:
             f([(X0, Y0, z0), (X1, Y0, z0), (X1, Y1, z0), (X0, Y1, z0)], color)
         zt = z1 - e
-        # the four sides, the upright edges between them, the top edges and corners (and the bottom ones)
         f([(x1, Y0, zb), (x1, Y1, zb), (x1, Y1, zt), (x1, Y0, zt)], color)
         f([(x0, Y0, zb), (x0, Y1, zb), (x0, Y1, zt), (x0, Y0, zt)], color)
         f([(X0, y1, zb), (X1, y1, zb), (X1, y1, zt), (X0, y1, zt)], color)
@@ -348,7 +346,7 @@ def mk(name, loc=(0, 0, 0), rotz_deg=0.0, scale=(1, 1, 1), parent=None, display=
     return o
 
 def face_dir_deg(dx, dy):
-    """Z rotation (deg) so that the empty's local -Y axis points along (dx, dy)."""
+    """Z rotation (deg) so the empty's local -Y points along (dx, dy)."""
     return math.degrees(math.atan2(dx, -dy))
 
 def wall_strip(mb, P, T, bands, outer_bands, top_color, cap_color):

@@ -3,23 +3,16 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// The drift port by day or by night: the drift mode tosses a coin each time the port comes up (every machine told
-    /// the same, see DriftMode.PickMapChoice) and it stays so until the port goes. At night the sun is a dim blue moon,
-    /// the sky, fog and ambient light are dark, and the harbour's lights are on - the floodlights, the lamps along the
-    /// course, the lighthouse's beam sweeping round (on the shared clock, <see cref="PortClock"/>). Only while the camera
-    /// is at the port; everything it changed goes back as it was when the camera leaves or the map goes (as the night
-    /// hunt's darkness does).
-    /// </summary>
+    /// <summary>Drift port by day or night (picked by DriftMode.PickMapChoice, same on every machine): at night a dim moon, dark sky and the harbour lights, only while the camera is at the port.</summary>
     public class PortDaylight : MonoBehaviour
     {
-        /// <summary>Every machine: the port is at night this time (set by the drift mode as its map comes up).</summary>
+        /// <summary>Port is at night this time (set by the drift mode).</summary>
         public static bool Night { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetNight() => Night = false;
 
-        const float Reach = 600f; // the camera this near: the port's night shows
+        const float Reach = 600f;
 
         static readonly Color DuskSun = new(1f, 0.55f, 0.3f), MoonSun = new(0.55f, 0.65f, 0.95f);
         static readonly Color NightFog = new(0.035f, 0.05f, 0.09f), DuskFog = new(0.85f, 0.55f, 0.42f);
@@ -50,7 +43,7 @@ namespace CarParty.Fx
         Material glow, beamMaterial;
         MaterialPropertyBlock seaBlock;
 
-        // What the day changes, as it was.
+        // saved state to restore
         bool applied;
         readonly List<(Light light, float intensity, Color color)> suns = new();
         Color fogColor, ambientSky, ambientEquator, ambientGround, background;
@@ -65,7 +58,7 @@ namespace CarParty.Fx
         {
             lampIntensity = new float[lamps.Length];
             for (int i = 0; i < lamps.Length; i++) lampIntensity[i] = lamps[i] ? lamps[i].intensity : 0f;
-            // Instances: the shared materials (assets) are left as they are.
+            // instances, so the shared material assets stay untouched
             if (glows.Length > 0 && glows[0])
             {
                 glow = new Material(glows[0].sharedMaterial);
@@ -87,7 +80,7 @@ namespace CarParty.Fx
             Show(Night && here, cam);
         }
 
-        /// <summary>The port by night (<paramref name="night"/>) or by day, seen by <paramref name="cam"/>.</summary>
+        /// <summary>Port by night or day, seen by cam.</summary>
         public void Show(bool night, Camera cam)
         {
             if (lampIntensity == null) Awake();
@@ -95,7 +88,7 @@ namespace CarParty.Fx
             float dark = night && cam ? 1f : 0f;
             Apply(dark, cam);
 
-            // The harbour's lights: on at night, off by day.
+            // lights on at night, off by day
             float on = dark;
             for (int i = 0; i < lamps.Length; i++)
             {
@@ -107,7 +100,7 @@ namespace CarParty.Fx
             if (glow) glow.SetColor(EmissionId, glowColour * (glowBrightness * on));
             if (beam)
             {
-                beam.localRotation = Quaternion.Euler(0f, now * 24f, 0f); // once round every 15 s, the same on every machine
+                beam.localRotation = Quaternion.Euler(0f, now * 24f, 0f);
                 beam.gameObject.SetActive(on > 0.01f);
                 if (beamMaterial) beamMaterial.SetColor(BaseColorId, beamColour * (0.35f * on));
             }
@@ -145,7 +138,7 @@ namespace CarParty.Fx
             }
             if (!applied) Save(cam);
 
-            // Warm through dusk and dawn, a dim moon at night.
+            // warm through dusk and dawn, dim moon at night
             float warm = 4f * dark * (1f - dark);
             foreach (var (light, intensity, color) in suns)
             {
@@ -195,7 +188,7 @@ namespace CarParty.Fx
             skyExposure.Clear();
             if (skybox)
             {
-                // A copy darkened in its stead: every colour of the sky's shader, and its exposure if it has one.
+                // darkened copy: every colour of the sky shader, and its exposure if any
                 skyboxCopy = new Material(skybox);
                 var shader = skybox.shader;
                 for (int i = 0; i < shader.GetPropertyCount(); i++)

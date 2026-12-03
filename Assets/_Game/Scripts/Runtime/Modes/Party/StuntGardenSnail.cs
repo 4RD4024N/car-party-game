@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A snail crawling to and fro between two points, turning round slowly at each end, its body stretching as it goes.
-    /// Its place comes from the server's clock (the same on every machine, nothing synced). On the road it has a round
-    /// shell to bump into (a car glances off it) and moves through its Rigidbody.
-    /// </summary>
+    /// <summary>A snail crawling between two points on the server clock (nothing synced), with a round shell cars glance off.</summary>
     public class StuntGardenSnail : MonoBehaviour
     {
         const float TurnSeconds = 2.5f;
@@ -19,10 +15,7 @@ namespace CarParty.Modes
         Vector3 visualScale;
         Rigidbody body;
 
-        /// <summary>
-        /// Between <paramref name="a"/> and <paramref name="b"/> at <paramref name="speed"/> m/s. The object's
-        /// <paramref name="look"/> child is the model, its foot at this object's origin.
-        /// </summary>
+        /// <summary>Crawls between <paramref name="a"/> and <paramref name="b"/> at <paramref name="speed"/> m/s; <paramref name="look"/> is the model, foot at the origin.</summary>
         public void Configure(Vector3 a, Vector3 b, float speed, float phase, Transform look, bool solid, float shellRadius)
         {
             from = a;
@@ -37,7 +30,7 @@ namespace CarParty.Modes
             headingOut = Quaternion.LookRotation(along.normalized);
             headingBack = Quaternion.LookRotation(-along.normalized);
             transform.SetPositionAndRotation(a, headingOut);
-            Fx.SurfaceLibrary.AttachToObject(gameObject); // the shell's surface moves with it
+            Fx.SurfaceLibrary.AttachToObject(gameObject);
             if (!solid) return;
             var shell = gameObject.AddComponent<SphereCollider>();
             shell.center = new Vector3(0f, shellRadius, -0.1f * shellRadius);
@@ -71,7 +64,6 @@ namespace CarParty.Modes
 
         void Place(double time, out Vector3 position, out Quaternion rotation)
         {
-            // A round trip: crawl out, turn, crawl back, turn.
             double cycle = 2.0 * (journey + TurnSeconds);
             float t = (float)((time / cycle + startPhase) % 1.0) * (float)cycle;
             if (t < journey)

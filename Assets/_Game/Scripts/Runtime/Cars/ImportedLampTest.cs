@@ -41,7 +41,7 @@ namespace CarParty.Cars
             BindExtraWheels();
         }
 
-        // The six-wheel truck shares the rear axle's animation with its additional wheel pair.
+        // the six-wheel truck's extra pair shares the rear axle animation
         void BindExtraWheels()
         {
             var skin = GetComponentInChildren<SkinnedMeshRenderer>();
@@ -112,18 +112,16 @@ namespace CarParty.Cars
         public Light[] FrontBeams => beams;
         public Light[] BackBeams => rearBeams;
 
-        // Which lamps still work (CarLights: smashed in a crash, or flickering in a dent): front left, front right, rear
-        // left, rear right. One lens covers both sides on these models: it goes dark only when both its lamps are out;
-        // each side's light goes with its own lamp.
+        // working lamps (smashed or dent-flickering per CarLights): FL, FR, RL, RR
+        // one lens covers both sides: dark only when both lamps are out
         readonly bool[] working = { true, true, true, true };
 
-        /// <summary>Whether lamp <paramref name="index"/> (0 front left, 1 front right, 2 rear left, 3 rear right) lights.</summary>
         public void SetWorking(int index, bool on)
         {
             if (index >= 0 && index < working.Length) working[index] = on;
         }
 
-        // A light's side: 0 the car's left, 1 its right (by where it is on the body, not by its name).
+        // 0 left, 1 right, by position not name
         int SideOf(Transform t) => transform.InverseTransformPoint(t.position).x < 0f ? 0 : 1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -131,7 +129,7 @@ namespace CarParty.Cars
 
         void Update()
         {
-            // A playable car supplies the networked input via CarLights, not the local showroom keys.
+            // a playable car gets input via CarLights, not showroom keys
             if (GetComponentInParent<CarController>()) return;
             var keys = Keyboard.current;
             if (keys == null) return;
@@ -155,7 +153,6 @@ namespace CarParty.Cars
             float warmUp = customHalogenWarmUp ?? halogenWarmUp;
             float coolDown = customHalogenCoolDown ?? halogenCoolDown;
 
-            // 1. Headlight halogen thermal response (warm-up / cool-down)
             float targetHeadlight = headlightsOn ? 1f : 0f;
             if (Application.isPlaying)
             {
@@ -187,7 +184,6 @@ namespace CarParty.Cars
             float frontEm = customFrontEmission ?? frontEmission;
             Set(front, headlightsActive && (working[0] || working[1]), new Color(1f, .9f, .72f), frontEm * currentHeadlightGlow);
 
-            // 2. Brake halogen thermal response (warm-up / cool-down)
             float targetBrake = braking ? 1f : 0f;
             if (Application.isPlaying)
             {
@@ -226,8 +222,7 @@ namespace CarParty.Cars
 
             if (paletteIndex >= 0 && paletteBody)
             {
-                // Illuminate the red texels on the original material, including the wrapped side lens.
-                // Keep the copied rear-lens overlay off for this model.
+                // lights the red texels on the original material, wrapped side lens included
                 if (rear) rear.enabled = false;
                 properties ??= new MaterialPropertyBlock();
                 paletteBody.GetPropertyBlock(properties, paletteIndex);

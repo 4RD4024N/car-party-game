@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A container truck going round a drift port yard: round a rounded rectangle of road (this object's parent's
-    /// space, centred on it), slowing to a stop each time round at the middle of its first side as if to be loaded,
-    /// then pulling away again.
-    /// </summary>
+    /// <summary>Container truck circling a rounded-rectangle road in the yard, stopping each lap mid first side as if loading.</summary>
     public class PortHaul : MonoBehaviour
     {
         [SerializeField] float halfX = 24f, halfZ = 12f, radius = 7f, speed = 5f, offset;
@@ -25,9 +21,9 @@ namespace CarParty.Fx
         public void Show(float time)
         {
             float length = Length(halfX, halfZ, radius);
-            float lap = length / speed * 1.25f + 3f; // eased away from the stop and into it, three seconds stood there
+            float lap = length / speed * 1.25f + 3f; // 3 s standing at the stop
             float u = Mathf.Repeat(time, lap);
-            float stop = halfX - radius; // the middle of the first side
+            float stop = halfX - radius;
             float s = stop + Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 3f) / (lap - 3f))) * length;
             Along(halfX, halfZ, radius, s, out Vector3 at, out Vector3 heading);
             transform.SetLocalPositionAndRotation(at, Quaternion.LookRotation(heading));
@@ -36,15 +32,12 @@ namespace CarParty.Fx
         public static float Length(float halfX, float halfZ, float radius) =>
             4f * (halfX - radius) + 4f * (halfZ - radius) + 2f * Mathf.PI * radius;
 
-        /// <summary>
-        /// The point <paramref name="s"/> metres round the rounded rectangle (anticlockwise from above, from the start of
-        /// the side at -z), and the way along it.
-        /// </summary>
+        /// <summary>Point s metres round the rectangle (anticlockwise from above, from the start of the -z side), and its direction.</summary>
         public static void Along(float halfX, float halfZ, float radius, float s, out Vector3 at, out Vector3 heading)
         {
             s = Mathf.Repeat(s, Length(halfX, halfZ, radius));
             float sx = 2f * (halfX - radius), sz = 2f * (halfZ - radius), arc = Mathf.PI * 0.5f * radius;
-            // Four sides, each followed by a quarter turn: (start, direction, corner centre, start angle).
+            // four sides, each followed by a quarter turn: (start, direction, corner centre, start angle)
             var sides = new[]
             {
                 (new Vector3(-halfX + radius, 0f, -halfZ), Vector3.right, new Vector3(halfX - radius, 0f, -halfZ + radius), -90f, sx),

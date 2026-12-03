@@ -4,12 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// What each material sounds like when hit (docs/IMPACT_PLAN.md section 5): its own sound (synthesised, or clips
-    /// when any are given), a harder layer for a hard hit (wood splitting, grit), and how much of the car's own body
-    /// (<see cref="SoundBank.ImpactLayers"/>) comes with it. Loaded from Resources/ImpactSoundSet when there is one,
-    /// else the defaults below.
-    /// </summary>
+    /// <summary>What each material sounds like when hit (docs/IMPACT_PLAN.md section 5): own sound (synthesised or clips), a harder layer for hard hits, and how much car body comes with it. Loaded from Resources/ImpactSoundSet, else defaults.</summary>
     [CreateAssetMenu(menuName = "Car Party/Impact Sound Set", fileName = "ImpactSoundSet")]
     public class ImpactSoundSet : ScriptableObject
     {

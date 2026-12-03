@@ -1,12 +1,7 @@
 # -*- coding: utf-8 -*-
 # build_bomb_factory.py - BOMBA modu: Bomba Fabrikasi parcalari, tasinan bomba ve arena tehlikeleri (34 FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_bomb_factory.py
-# Cikti:
-#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
-#   ArtSource/Party/BombFactory.blend
-#   ArtSource/Renders/bomb_<Anahtar>.png
-#   ArtSource/Party/_build/bomb_factory_report.json
-# Not: sehir paleti dolu (bos hucre yok). Her renk paletteki en yakin mevcut renge oturtulur; palet degismez.
+# sehir paleti dolu: her renk en yakin mevcut renge oturtulur, palet degismez
 import bpy, bmesh, math, os, sys, json, random
 from mathutils import Vector, noise
 
@@ -20,7 +15,6 @@ OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Party", "BombFactory.blend")
 OUT_REPORT = os.path.join(HERE, "bomb_factory_report.json")
 
-# ---------------------------------------------------------------- palet: en yakin mevcut renk
 _ORIG_CELL = A.cell_of
 _SNAP = {}
 _PAL = []
@@ -68,7 +62,6 @@ def shade(h, f):
     return "#%02x%02x%02x" % tuple(max(0, min(255, int(int(h[i:i + 2], 16) * f))) for i in (0, 2, 4))
 
 
-# ---------------------------------------------------------------- temel sekiller
 def b2(mb, x0, x1, y0, y1, z0, z1, col, top=None, skip=(), bot=None):
     if x1 - x0 < 1e-5 or y1 - y0 < 1e-5 or z1 - z0 < 1e-5:
         return
@@ -156,7 +149,7 @@ def loftX(mb, st, cy, cz, n, colfn, rot=None, cap0=None, cap1=None):
 
 
 def revolve(mb, prof, n, cols, rot=0.0, cx=0.0, cy=0.0):
-    # prof: (r, z) noktalari; kati cismin disi sagda kalacak sekilde (CCW) dolasilir
+    # prof: (r, z) noktalari, CCW (kati cismin disi sagda)
     for k in range(len(prof) - 1):
         a = prof[k]
         b = prof[k + 1]
@@ -172,7 +165,6 @@ def revolve(mb, prof, n, cols, rot=0.0, cx=0.0, cy=0.0):
 
 
 def ext_y(mb, prof, ys, colfn, cap0=None, cap1=None):
-    # prof: (x, z) CCW kesit; ys istasyonlari boyunca cekilir
     n = len(prof)
     for s in range(len(ys) - 1):
         ya, yb = ys[s], ys[s + 1]
@@ -209,7 +201,6 @@ def beam(mb, p0, p1, w, col, h=None):
 
 
 def stripes(mb, O, U, V, u0, u1, v0, v1, w, cols, hint, slant=1.0):
-    # sari-siyah capraz ikaz seridi: (u, v) duzleminde paralelkenarlar, u0..u1 arasina kirpilir
     h = (v1 - v0) * slant
     k = int(math.floor((u0 - h) / w)) - 1
     while k * w < u1:
@@ -256,10 +247,7 @@ def grid_top(mb, x0, x1, y0, y1, z, cuts, seam, cplate, cseam):
 
 
 def lattice(mb, cx, cy, h, z0, z1, npan, chord, brace, col, zsafe=False):
-    # kare kafes kule: 4 kosebent, her panelde her yuzde kesisen caprazlar, panel aralarinda yatay bagi
-    # zsafe: iki capraz ve yatay bag ayni duzlemde kesisiyor (z-fighting); kalinliklarini 8 mm farkla ayir,
-    #        koselerde ust uste binen komsu yatay baglarin yuksekligini de 8 mm farkla ayir
-    #        (dik caprazlarda beam() w/h eksenleri yer degistirir: ikinci caprazin iki olcusu de kalin)
+    # zsafe: kesisen capraz ve yatay baglar z-fighting yapar, kalinliklar 8 mm farkli (dik caprazlarda beam() w/h yer degistirir)
     dw = 0.008 if zsafe else 0.0
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -290,9 +278,8 @@ def octagon(cx, cy, r, n=8, rot=0.0):
     return [(cx + r * math.cos(rot + 2 * math.pi * i / n), cy + r * math.sin(rot + 2 * math.pi * i / n)) for i in range(n)]
 
 
-# ================================================================ 1) zemin, duvar, meydan
 def floor(mb):
-    # 144 x 144 x 1.0: koyu asfalt; ust yuz duz, yer yer 2 cm yama, rogar kapagi, yag lekesi
+    # 144 x 144 x 1.0
     b2(mb, -72, 72, -72, 72, 0, 0.98, K["asph"])
     for x, y, w, h in ((-40, -22, 9, 5), (28, 36, 6, 10), (-12, 50, 11, 4), (50, -44, 7, 7), (-56, 12, 5, 13), (18, -26, 4, 6)):
         b2(mb, x - w / 2, x + w / 2, y - h / 2, y + h / 2, 0.98, 1.0, K["asph_p"], skip=("-z",))
@@ -305,7 +292,7 @@ def floor(mb):
 
 
 def wall(mb):
-    # 1.5 x 10 x 3.2: prekast beton duvar; arena tarafi +X, iki uzun yuz bitmis; boyuna gerilir: Y'de tekrar yok
+    # 1.5 x 10 x 3.2, arena tarafi +X, boyuna gerilir
     L = 5.0
     b2(mb, -0.75, 0.75, -L, L, 0, 0.3, K["conc_dk"], top=K["conc_d"])
     b2(mb, -0.62, 0.62, -L, L, 0.3, 0.42, K["conc_dk"], top=K["conc_d"])
@@ -316,7 +303,7 @@ def wall(mb):
 
 
 def plaza(mb):
-    # 24 x 24 x 1.2: yukseltilmis beton meydan, pahli ust kenar, yanlarda capraz ikaz seridi, sig plaka derzleri
+    # 24 x 24 x 1.2
     S = 12.0
     banded_sides(mb, S, [(0.0, 0.25, K["conc_d"]), (0.25, 0.85, "stripe"), (0.85, 1.05, K["conc_d"])], 1.2)
     c = 11.85
@@ -328,14 +315,14 @@ def plaza(mb):
 
 
 def ramp(mb):
-    # 8 x 10 x 0.5: beton rampa plakasi; iki yanda sari kenar bandi, ust yuz duz; boyuna gerilir
+    # 8 x 10 x 0.5
     b2(mb, -3.6, 3.6, -5, 5, 0, 0.5, K["conc_d"], top=K["conc_d"])
     for s in (-1, 1):
         bs(mb, s * 3.6, s * 4.0, -5, 5, 0, 0.5, K["hz_k"], top=K["hz_y"])
 
 
 def kicker(mb):
-    # 6 x 10 x 0.5: celik atlama rampasi; ust yuzde sari-siyah chevron (ucu +Y), yanlarda kalin celik kenar profili
+    # 6 x 10 x 0.5, chevron ucu +Y
     xw = 2.7
     b2(mb, -xw, xw, -5, 5, 0, 0.44, K["steel_d"], skip=("+z",))
     k = 0.55
@@ -357,7 +344,7 @@ def kicker(mb):
 
 
 def pedestal(mb):
-    # 6 x 6 x 1.5: dev bombanin kaidesi; ust kenara yakin ikaz bandi, dort yuzde bos levha
+    # 6 x 6 x 1.5
     b2(mb, -3, 3, -3, 3, 0, 0.1, K["conc_dd"])
     banded_sides(mb, 2.95, [(0.1, 1.1, K["conc_dk"]), (1.1, 1.3, "stripe"), (1.3, 1.4, K["conc_dk"])], 0.3)
     b2(mb, -3, 3, -3, 3, 1.4, 1.5, K["conc_dd"], top=K["conc_d"])
@@ -371,12 +358,10 @@ def pedestal(mb):
         b2(mb, min(xs), max(xs), min(ys), max(ys), 0.32, 0.98, K["conc_d"], top=K["conc_d"])
         xs2 = [a[0] + ua[0] * 0.95, a[0] + ub[0] * 0.95, b[0] * 1.0006 + ua[0] * 0.95, b[0] * 1.0006 + ub[0] * 0.95]
         quad_uv(mb, (n[0] * 3.0, n[1] * 3.0, 0), t, (0, 0, 1), -1.4, 1.4, 0.38, 0.92, K["plate"], n)
-    # ust yuz ve alt yuz (kapali govde)
     mb.face([(-2.95, -2.95, 0.1), (2.95, -2.95, 0.1), (2.95, 2.95, 0.1), (-2.95, 2.95, 0.1)], K["conc_dk"], hint=(0, 0, -1))
 
 
 def bomb(mb, nseg, nlat, rivet_rows, nriv, big):
-    # cizgi film bombasi: koseli kure, perincli celik kusak, parlama lekesi; fitil ve tepe kapagi yok
     R = 2.9
     RZ = 3.0
     cz = 3.0
@@ -414,13 +399,12 @@ def giant(mb):
 
 
 def carried(mb):
-    # 1.1 x 1.1 x 1.1: kucuk, sade, koyu; acik renk yuz az
+    # 1.1 x 1.1 x 1.1
     bomb(mb, 16, 10, (0.0,), 8, False)
 
 
-# ================================================================ 2) konteyner sahalari ve hangarlar
 def container(mb, body):
-    # 2.45 x 12.2 x 2.6: 40'lik konteyner. +Y ucunda cift kapi, -Y ucu duz panel, alt yuz bitmis
+    # 2.45 x 12.2 x 2.6, cift kapi +Y ucunda
     X = 1.225
     Y = 6.1
     H = 2.6
@@ -440,35 +424,29 @@ def container(mb, body):
     for sx in (-1, 1):
         bs(mb, sx * (X - 0.12), sx * X, -yi, yi, 0, 0.18, c)
         bs(mb, sx * (X - 0.12), sx * X, -yi, yi, H - 0.15, H, c)
-    # govde cekirdegi ve dikey sac oluklari
     b2(mb, -1.15, 1.15, -yi, yi, 0.18, H - 0.15, cd, top=c, bot=dk)
     yy = -yi + 0.08
     while yy + 0.15 <= yi - 0.05:
         for sx in (-1, 1):
-            bs(mb, sx * 1.14, sx * 1.2, yy, yy + 0.15, 0.18, H - 0.15, c, skip=("+z", "-z"))  # uclari raylarin icinde
+            bs(mb, sx * 1.14, sx * 1.2, yy, yy + 0.15, 0.18, H - 0.15, c, skip=("+z", "-z"))
         yy += 0.3
-    # tavan: hafif oluk
     b2(mb, -(X - 0.12), X - 0.12, -yi, yi, H - 0.15, H - 0.08, c)
     yy = -yi + 0.2
     while yy + 0.22 <= yi - 0.1:
         b2(mb, -1.08, 1.08, yy, yy + 0.22, H - 0.08, H - 0.05, cd, top=c, skip=("-z",))
         yy += 0.6
-    # alt yuz: enine kirisler (vincten duserken gorunur)
     yy = -yi + 0.3
     while yy + 0.12 <= yi - 0.2:
         b2(mb, -(X - 0.12), X - 0.12, yy, yy + 0.12, 0.03, 0.18, dk, skip=("+z",))
         yy += 1.0
     for s in (-1, 1):
         bs(mb, -(X - 0.12), X - 0.12, s * 0.95, s * 1.35, 0.0, 0.18, dk, skip=("+z",))
-    # uc cerceveleri
     for sy in (-1, 1):
         bs(mb, -(X - P), X - P, sy * yi, sy * Y, H - 0.2, H, c)
         bs(mb, -(X - P), X - P, sy * yi, sy * Y, 0, 0.2, c)
-    # -Y: duz panel
     bs(mb, -(X - P), X - P, -(Y - 0.06), -yi, 0.2, H - 0.2, cd)
-    # +Y: cift kapi
     b2(mb, -(X - P), X - P, yi, Y - 0.06, 0.2, H - 0.2, c)
-    # kapi donanimi kapi yuzune (Y - 0.06) yaslanir: arka yuzleri gizli, cizilmez
+    # kapi donanimi kapi yuzune yaslanir, arka yuzleri cizilmez
     b2(mb, -0.012, 0.012, Y - 0.06, Y - 0.05, 0.2, H - 0.2, dk, skip=("-y",))
     for x in (-0.78, -0.3, 0.3, 0.78):
         b2(mb, x - 0.025, x + 0.025, Y - 0.06, Y - 0.015, 0.3, H - 0.3, st, skip=("-y",))
@@ -482,7 +460,7 @@ def container(mb, body):
 
 
 def pallet(mb):
-    # 2.2 x 2.2 x 1.2: ahsap palet, ustunde kayisla bagli koli ve sandik yigini
+    # 2.2 x 2.2 x 1.2
     W = 1.1
     for y in (-0.95, 0.0, 0.95):
         b2(mb, -W, W, y - 0.15, y + 0.15, 0, 0.03, K["wood_d"])
@@ -506,7 +484,6 @@ def pallet(mb):
     for x0, x1 in ((0.02, 0.1), (0.97, 1.05)):
         for y0, y1 in ((-1.05, -0.97), (0.97, 1.05)):
             b2(mb, x0, x1, y0, y1, 0.68, 1.17, K["wood_d"], skip=("+z", "-z"))
-    # gerdirme kayislari
     for z in (0.34, 0.86):
         b2(mb, -1.08, 1.08, 1.05, 1.08, z, z + 0.05, K["blue"])
         b2(mb, -1.08, 1.08, -1.08, -1.05, z, z + 0.05, K["blue"])
@@ -515,7 +492,7 @@ def pallet(mb):
 
 
 def rack(mb):
-    # 1.6 x 12 x 3.5: depo raf sistemi; turuncu-kirmizi dikmeler, mavi kirisler, 3 kat, kartonlar ve kasalar
+    # 1.6 x 12 x 3.5
     ys = [-5.95, -3.57, -1.19, 1.19, 3.57, 5.95]
     up = K["upright"]
     for y in ys:
@@ -556,7 +533,7 @@ def rack(mb):
 
 
 def conveyor(mb):
-    # 1.8 x 8 x 1.0: celik sase, koyu bant, iki yanda korkuluk; bacaklar yalniz uclarda, boyuna makara sirasi yok
+    # 1.8 x 8 x 1.0, bacaklar yalniz uclarda
     for sx in (-1, 1):
         bs(mb, sx * 0.76, sx * 0.9, -4, 4, 0.5, 0.78, K["steel_d"], top=K["steel"])
     b2(mb, -0.76, 0.76, -3.86, 3.86, 0.6, 0.76, K["steel_dd"], top=K["belt"])
@@ -575,18 +552,16 @@ def conveyor(mb):
 
 
 def boiler(mb):
-    # 4 x 4 x 6: paslı turuncu-celik kazan; kusaklar, manometre ve vana (-Y), dikey boru (+X), merdiven (-X)
+    # 4 x 4 x 6
     cyl(mb, 0, 0, 0, 0.3, 1.75, 1.75, 16, K["conc_dk"], top=K["conc_d"])
     cyl(mb, 0, 0, 0.3, 5.2, 1.6, 1.6, 16, K["rust"])
     for z in (1.4, 2.9, 4.4):
         cyl(mb, 0, 0, z, z + 0.15, 1.66, 1.66, 16, K["steel_d"], top=K["steel"])
     cyl(mb, 0, 0, 5.2, 5.85, 1.6, 0.55, 16, K["rust_d"], bottom=False)
     cyl(mb, 0, 0, 5.85, 6.0, 0.55, 0.55, 16, K["steel"], top=K["steel_l"])
-    # dikey boru
     cyl(mb, 1.85, 0, 0.3, 5.5, 0.15, 0.15, 10, K["steel"], top=K["steel_l"])
     for z in (0.8, 5.3):
-        b2(mb, 1.55, 1.85, -0.1, 0.1, z, z + 0.18, K["steel"])  # ust kelepce boru agzindan 2 cm asagida
-    # merdiven
+        b2(mb, 1.55, 1.85, -0.1, 0.1, z, z + 0.18, K["steel"])
     for y0, y1 in ((-0.26, -0.21), (0.21, 0.26)):
         b2(mb, -2.0, -1.94, y0, y1, 0.3, 5.6, K["hz_y"])
         for z in (1.0, 3.0, 5.0):
@@ -595,22 +570,19 @@ def boiler(mb):
     while z < 5.5:
         b2(mb, -1.99, -1.95, -0.21, 0.21, z, z + 0.04, K["hz_y"])
         z += 0.35
-    # manometre
     b2(mb, -0.54, -0.46, -1.8, -1.58, 2.36, 2.44, K["steel"])
     cylY(mb, -0.5, 2.62, -1.84, -1.74, 0.22, 12, K["steel_dd"])
     cylY(mb, -0.5, 2.62, -1.88, -1.84, 0.18, 12, K["white"])
     b2(mb, -0.52, -0.38, -1.9, -1.88, 2.6, 2.64, K["red_d"])
-    # vana
     cylY(mb, 0.6, 1.2, -1.92, -1.58, 0.07, 8, K["steel"])
     cylY(mb, 0.6, 1.2, -2.0, -1.92, 0.3, 8, K["tail"])
-    # +Y: muayene kapagi ve flansli boru agzi
     cylY(mb, -0.6, 3.4, 1.55, 1.72, 0.42, 12, K["steel"], cap=K["steel_d"])
     cylY(mb, 0.6, 0.9, 1.55, 1.92, 0.12, 8, K["steel"])
     cylY(mb, 0.6, 0.9, 1.92, 2.0, 0.2, 8, K["steel_d"], cap=K["steel_d"])
 
 
 def chimney(mb):
-    # 1 x 1 x 6: celik baca; kusaklar, tepede halka, agzi is karasi
+    # 1 x 1 x 6
     cyl(mb, 0, 0, 0, 0.15, 0.5, 0.5, 16, K["steel_d"], top=K["steel"])
     cyl(mb, 0, 0, 0.15, 5.7, 0.42, 0.42, 16, K["steel"], top=K["oil"])
     for z in (1.8, 3.6):
@@ -620,7 +592,7 @@ def chimney(mb):
 
 
 def shed_roof(mb):
-    # 27 x 25 x 0.4: duz oluklu sac cati; iki yuz bitmis, kenar profili, saydam isiklik panelleri
+    # 27 x 25 x 0.4
     b2(mb, -13.5, 13.5, 12.25, 12.5, 0, 0.4, K["steel_dd"], top=K["steel_d"])
     b2(mb, -13.5, 13.5, -12.5, -12.25, 0, 0.4, K["steel_dd"], top=K["steel_d"])
     b2(mb, 13.25, 13.5, -12.25, 12.25, 0, 0.4, K["steel_dd"], top=K["steel_d"])
@@ -637,7 +609,7 @@ def shed_roof(mb):
 
 
 def shed_pillar(mb):
-    # 0.8 x 0.8 x 7: celik I-profil kolon, taban plakasi, alt 1 m'de sari-siyah ikaz bandi
+    # 0.8 x 0.8 x 7
     b2(mb, -0.4, 0.4, -0.4, 0.4, 0, 0.06, K["steel_dd"], top=K["steel_d"])
     b2(mb, -0.3, 0.3, -0.3, 0.3, 6.94, 7.0, K["steel_dd"], top=K["steel_d"])
     zs = [0.06 + k * 0.188 for k in range(6)]
@@ -649,15 +621,15 @@ def shed_pillar(mb):
     for k in range(5):
         b2(mb, -0.03, 0.03, -0.24, 0.24, zs[k], zs[k + 1], K["hz_y"] if k % 2 == 0 else K["hz_k"], skip=("-z",) if k == 0 else ())
     b2(mb, -0.03, 0.03, -0.24, 0.24, 1.0, 6.94, K["steel_d"])
-    # taban berkitmeleri: ust uste binen iki levha yerine ayni yeri kaplayan tek levha (x -0.14..0.14)
+    # taban berkitmeleri tek levha (x -0.14..0.14), ust uste binmez
     for sy in (-1, 1):
         beam(mb, (0.0, sy * 0.15, 0.06), (0.0, sy * 0.15, 0.4), 0.03, K["steel_dd"], h=0.28)
 
 
 def shed_wall(mb):
-    # 0.6 x 10 x 7: oluklu sac dis duvar; altta 1 m beton etek, ustte kenar profili; iki yuz bitmis
+    # 0.6 x 10 x 7
     b2(mb, -0.3, 0.3, -5, 5, 0, 1.0, K["conc_dk"], top=K["conc_d"])
-    b2(mb, -0.2, 0.2, -5, 5, 1.0, 6.8, K["steel_d"], skip=("+z", "-z"))  # alt: beton etek, ust: kenar profili
+    b2(mb, -0.2, 0.2, -5, 5, 1.0, 6.8, K["steel_d"], skip=("+z", "-z"))
     y = -4.85
     while y + 0.2 <= 4.95:
         for sx in (-1, 1):
@@ -666,9 +638,8 @@ def shed_wall(mb):
     b2(mb, -0.3, 0.3, -5, 5, 6.8, 7.0, K["steel_dd"], top=K["steel"])
 
 
-# ================================================================ 3) caddeler
 def barrel(mb, body, band):
-    # 1.1 x 1.1 x 1.6: 200 litrelik celik varil, iki kaburga, kapakta tipa
+    # 1.1 x 1.1 x 1.6
     prof = [(0, 0), (0.53, 0), (0.55, 0.03), (0.55, 0.08), (0.52, 0.1), (0.52, 0.5), (0.55, 0.53), (0.55, 0.58), (0.52, 0.61),
             (0.52, 1.0), (0.55, 1.03), (0.55, 1.08), (0.52, 1.11), (0.52, 1.5), (0.55, 1.53), (0.55, 1.6), (0.49, 1.6),
             (0.49, 1.56), (0, 1.56)]
@@ -682,7 +653,6 @@ def barrel(mb, body, band):
 
 def barrel_red(mb):
     barrel(mb, K["red"], False)
-    # beyaz eskenar dortgen ikaz levhasi (-Y yuzu)
     zc = 0.805
     d = [(0, zc + 0.17), (-0.17, zc), (0, zc - 0.17), (0.17, zc)]
     y0, y1 = -0.535, -0.49
@@ -716,13 +686,11 @@ def tanker(mb):
     loftX(mb, [(-6.8, 1.12), (-6.55, 1.5), (3.75, 1.5), (4.0, 1.12)], 0, cz, n, tc, cap0=K["silver"], cap1=K["silver"])
     for x in (-4.3, -1.4, 1.5):
         loftX(mb, [(x - 0.06, 1.525), (x + 0.06, 1.525)], 0, cz, n, lambda i, k: K["steel"], cap0=K["steel"], cap1=K["steel"])
-    # ust yurume yolu ve yatik korkuluk
     b2(mb, -6.2, 3.4, -0.29, 0.29, 4.355, 4.4, K["steel_d"], top=K["steel"])
     for s in (-1, 1):
-        bs(mb, -6.0, 3.2, s * 0.31, s * 0.37, 4.3, 4.37, K["hz_y"], skip=("-z",))  # alt yuzler tankin icinde
+        bs(mb, -6.0, 3.2, s * 0.31, s * 0.37, 4.3, 4.37, K["hz_y"], skip=("-z",))
         for x in (-5.8, -3.0, -0.2, 2.6):
             bs(mb, x - 0.03, x + 0.03, s * 0.29, s * 0.34, 4.3, 4.39, K["hz_y"], skip=("-z",))
-    # yanda merdiven (+Y, arka uca yakin)
     for x0 in (-6.05, -5.5):
         b2(mb, x0, x0 + 0.06, 1.48, 1.55, 1.2, 4.3, K["steel_l"])
     z = 1.45
@@ -733,12 +701,10 @@ def tanker(mb):
     b2(mb, -2.6, 0.6, -1.54, -1.2, 1.15, 1.75, K["steel_d"], top=K["steel"])
     b2(mb, -1.02, -0.98, -1.55, -1.54, 1.2, 1.7, K["steel_dd"])
     b2(mb, -1.9, 1.9, -1.5, -1.3, 2.8, 3.4, K["red_d"])
-    # uclarda ikaz levhalari
     b2(mb, -6.84, -6.8, -0.45, 0.45, 2.6, 3.0, K["orange"])
     b2(mb, 4.0, 4.04, -0.45, 0.45, 3.4, 3.8, K["orange"])
-    # sase
     for s in (-1, 1):
-        bs(mb, -6.9, 6.9, s * 0.42, s * 0.6, 0.75, 1.05, K["steel_dd"], skip=("+x",))  # +X ucu tamponun icinde
+        bs(mb, -6.9, 6.9, s * 0.42, s * 0.6, 0.75, 1.05, K["steel_dd"], skip=("+x",))
         bs(mb, -2.6, 3.0, s * 1.22, s * 1.3, 0.6, 0.9, K["steel_l"])
         bs(mb, -6.2, -2.8, s * 0.82, s * 1.32, 1.02, 1.1, K["steel_dd"])
     b2(mb, -6.9, 6.9, -0.42, 0.42, 0.85, 0.95, K["steel_dd"], skip=("+x",))
@@ -748,13 +714,11 @@ def tanker(mb):
     for s in (-1, 1):
         bs(mb, -7.0, -6.95, s * 0.9, s * 1.2, 0.82, 0.95, K["tail"])
         bs(mb, -6.95, -6.85, s * 0.9, s * 1.2, 0.8, 0.82, K["hz_k"])
-    # tekerlekler
     for x in (-5.6, -4.5, -3.4, 4.3, 6.2):
         cylY(mb, x, 0.5, -1.28, -0.85, 0.5, 12, K["tyre"])
         cylY(mb, x, 0.5, 0.85, 1.28, 0.5, 12, K["tyre"])
         cylY(mb, x, 0.5, -1.32, -1.28, 0.25, 8, K["steel_l"])
         cylY(mb, x, 0.5, 1.28, 1.32, 0.25, 8, K["steel_l"], cap=K["steel_l"])
-    # cekici
     b2(mb, 3.9, 4.9, -0.7, 0.7, 1.05, 1.2, K["steel_dd"])
     b2(mb, 5.0, 6.9, -1.2, 1.2, 1.0, 3.4, K["orange"])
     b2(mb, 6.9, 6.93, -1.05, 1.05, 2.3, 3.2, K["glass"])
@@ -770,7 +734,7 @@ def tanker(mb):
 
 
 def jersey(mb):
-    # 0.8 x 6 x 1.0: New Jersey bariyeri; kademeli profil, tek kirmizi-beyaz reflektor bandi, alt uclarda forklift yuvalari
+    # 0.8 x 6 x 1.0
     P = [(-0.4, 0), (0.4, 0), (0.4, 0.15), (0.26, 0.35), (0.18, 0.55), (0.16, 0.65), (0.12, 1.0), (-0.12, 1.0), (-0.16, 0.65),
          (-0.18, 0.55), (-0.26, 0.35), (-0.4, 0.15)]
     ys = [-3.0, -2.7, -2.2, -2.0, -1.0, 0.0, 1.0, 2.0, 2.2, 2.7, 3.0]
@@ -797,7 +761,6 @@ def crane(mb):
             bs(mb, sx * 0.6, sx * 1.05, sy * 0.6, sy * 1.05, 1.0, 1.1, K["steel_dd"])
     lattice(mb, 0, 0, 0.825, 1.1, 21.6, 7, 0.15, 0.07, C, zsafe=True)
     b2(mb, -1.1, 1.1, -1.1, 1.1, 21.6, 22.0, K["steel_d"], top=K["steel"])
-    # bom (jib): ucgen kafes, -9..+25
     for y in (-0.55, 0.55):
         b2(mb, -9.0, 25.0, y - 0.075, y + 0.075, 22.0, 22.15, C)
     b2(mb, -9.0, 25.0, -0.075, 0.075, 23.05, 23.2, C)
@@ -805,7 +768,7 @@ def crane(mb):
     for i in range(len(xs) - 1):
         xa, xb = xs[i], xs[i + 1]
         for y in (-0.55, 0.55):
-            # tepede bulusan zikzak caprazlar ayni duzlemde: kalinliklar 8 mm farkli
+            # tepede bulusan zikzaklar: kalinliklar 8 mm farkli
             if i % 2 == 0:
                 beam(mb, (xa, y, 22.075), (xb, 0, 23.125), 0.06, C)
             else:
@@ -816,17 +779,14 @@ def crane(mb):
         ew = 0.06 if y < 0 else 0.068  # iki uc dikmesi tepede ayni duzlemde bulusuyor
         beam(mb, (-8.95, y, 22.1), (-8.95, 0, 23.1), ew, C, h=0.06)
         beam(mb, (24.95, y, 22.1), (24.95, 0, 23.1), ew, C, h=0.06)
-    # karsi agirlik bloklari (karsi kolun altinda)
     for x0 in (-8.6, -7.6, -6.6):
         b2(mb, x0, x0 + 0.9, -0.85, 0.85, 20.3, 21.95, K["conc"], top=K["conc_d"])
     b2(mb, -8.7, -5.6, -0.65, 0.65, 21.95, 22.0, K["steel_dd"])
-    # operator kabini
-    b2(mb, 1.1, 1.25, -0.3, 0.3, 21.6, 22.0, K["steel_dd"], skip=("-x",))  # tablanin +X yuzune yaslanir
+    b2(mb, 1.1, 1.25, -0.3, 0.3, 21.6, 22.0, K["steel_dd"], skip=("-x",))
     b2(mb, 0.95, 2.45, -0.75, 0.75, 20.3, 21.6, K["white"], top=K["steel"])
     b2(mb, 2.45, 2.48, -0.62, 0.62, 20.7, 21.45, K["glass"])
     for s in (-1, 1):
         bs(mb, 1.2, 2.3, s * 0.75, s * 0.78, 20.7, 21.45, K["glass"])
-    # araba (trolley): kuleden +20 m
     b2(mb, 19.4, 20.6, -0.7, 0.7, 21.55, 21.98, K["steel_dd"], top=K["steel_d"])
     for x in (19.6, 20.4):
         for s in (-1, 1):
@@ -834,7 +794,7 @@ def crane(mb):
 
 
 def bridge_deck(mb):
-    # 9 x 20 x 0.5: beton tabla; yanlarda damlalik, iki kisa uc yuzunde (+-Y) capraz ikaz seridi
+    # 9 x 20 x 0.5
     b2(mb, -4.5, 4.5, -10, 10, 0.15, 0.5, K["conc_d"], top=K["conc"], skip=("+y", "-y"))
     b2(mb, -4.38, 4.38, -10, 10, 0, 0.15, K["conc_dd"], skip=("+z",), bot=K["conc_dd"])
     for s in (-1, 1):
@@ -842,7 +802,7 @@ def bridge_deck(mb):
 
 
 def bridge_pillar(mb):
-    # 0.9 x 0.9 x 3.7: celik kolon, taban ve baslik plakasi
+    # 0.9 x 0.9 x 3.7
     b2(mb, -0.45, 0.45, -0.45, 0.45, 0, 0.08, K["steel_dd"], top=K["steel_d"])
     pprism(mb, octagon(0, 0, 0.3, 8, math.pi / 8), 0.08, 3.62, K["steel"])
     b2(mb, -0.45, 0.45, -0.45, 0.45, 3.62, 3.7, K["steel_dd"], top=K["steel_d"])
@@ -855,7 +815,7 @@ def bridge_pillar(mb):
 
 
 def bridge_rail(mb):
-    # 0.25 x 20 x 0.9: sari celik bariyer; dikmeler ve iki yatay boru
+    # 0.25 x 20 x 0.9
     y = -9.85
     while y <= 9.86:
         b2(mb, -0.06, 0.06, y - 0.06, y + 0.06, 0.02, 0.9, K["hz_y"])
@@ -866,7 +826,7 @@ def bridge_rail(mb):
 
 
 def tyre(mb):
-    # 2.2 x 2.2 x 0.6: yatirilmis kamyon lastigi; radyal dis bloklari, ortasi koyu bos jant deligi
+    # 2.2 x 2.2 x 0.6
     prof = [(0.55, 0.1), (0.68, 0.0), (0.96, 0.0), (1.03, 0.08), (1.03, 0.52), (0.96, 0.6), (0.68, 0.6), (0.55, 0.5), (0.55, 0.1)]
     revolve(mb, prof, 20, [K["tyre_t"], K["tyre"], K["tyre_t"], K["tyre"], K["tyre_t"], K["tyre"], K["tyre_t"], K["rim"]])
     for i in range(0, 20, 2):
@@ -874,7 +834,7 @@ def tyre(mb):
 
 
 def light_mast(mb):
-    # 0.7 x 0.7 x 16: kafes direk, +X yuzunde tirmanma merdiveni, taban plakasi
+    # 0.7 x 0.7 x 16
     b2(mb, -0.35, 0.35, -0.35, 0.35, 0, 0.08, K["steel_dd"], top=K["steel_d"])
     lattice(mb, 0, 0, 0.2, 0.08, 15.9, 8, 0.08, 0.035, K["steel"], zsafe=True)
     b2(mb, -0.35, 0.35, -0.35, 0.35, 15.9, 16.0, K["steel_dd"], top=K["steel_d"])
@@ -886,11 +846,11 @@ def light_mast(mb):
         z += 0.45
     for z in (2.0, 6.0, 10.0, 14.0):
         for y in (-0.18, 0.18):
-            b2(mb, 0.24, 0.29, y - 0.018, y + 0.018, z, z + 0.05, K["steel_d"], skip=("-x",))  # kosebentten merdivene
+            b2(mb, 0.24, 0.29, y - 0.018, y + 0.018, z, z + 0.05, K["steel_d"], skip=("-x",))
 
 
 def light_head(mb):
-    # 4 x 0.6 x 1.6: 2 x 4 projektor; lamba yuzleri acik sari ve +Y'ye bakiyor
+    # 4 x 0.6 x 1.6, lamba yuzleri +Y'ye bakiyor
     F = K["steel_dd"]
     for x0, x1 in ((-2.0, -1.94), (1.94, 2.0)):
         b2(mb, x0, x1, -0.3, -0.2, 0, 1.6, F)
@@ -904,9 +864,8 @@ def light_head(mb):
                 b2(mb, xc + a, xc + b, 0.24, 0.3, zc + c, zc + d, K["steel_dd"])
 
 
-# ================================================================ 4) tehlike
 def boulder(mb):
-    # 3.4 x 3.4 x 3.4: koseli, catlakli gri-kahve kaya, birkac yosun lekesi; her yonden iyi gorunur
+    # 3.4 x 3.4 x 3.4
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.7)
     for v in bm.verts:
@@ -929,7 +888,6 @@ def boulder(mb):
     bm.free()
 
 
-# ---------------------------------------------------------------- ANA AKIS
 PARTS = [
     ("BombFloor", floor, (144, 144, 1.0)),
     ("BombWall", wall, (1.5, 10, 3.2)),

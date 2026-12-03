@@ -3,19 +3,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// "Bataklık Nilüferleri": rafts afloat on a misty bayou at dusk. The logic stays a 10 x 10 grid, only each raft's
-    /// place and size change: a fixed table (ArtSource/Maps/_build/NumberBayouLayout.py works it out and checks it) puts
-    /// each within 0.8 m of its grid point at 85-107 % of a cell, never overlapping a neighbour, never more than 1.4 m
-    /// from one and never past the floor's square, so <see cref="Half"/> still bounds the floor. The rafts bob ±8 cm on
-    /// the shared clock (<see cref="NumberBayouRig"/>), the same on every machine.
-    /// The water lies across the rafts' logs and has no collider: a car through a hole sinks to the fall line (fallDepth).
-    /// Round about: cypresses standing in the water, moss, the giant cypress with its tree house (north), a stilt shack
-    /// and dock (east), lilies and frogs, fireflies, mist, and a low sun in the haze.
-    /// </summary>
+    /// <summary>"Bataklık Nilüferleri": rafts bobbing on a misty bayou; the water has no collider, so a car through a hole sinks to the fall line.</summary>
     public partial class NumberFloorMode
     {
-        // dx, dz (cm off the grid point), size (cm), yaw (tenths of a degree off its quarter turn), row by row.
+        // dx, dz (cm), size (cm), yaw (tenths of a degree); made and checked by ArtSource/Maps/_build/NumberBayouLayout.py
         static readonly short[] BayouRaftTable =
         {
             -33,-33,425,1, -45,-5,475,-9, -77,-28,425,14, -17,1,492,2, -32,-19,442,15, 25,74,426,-21, -8,-8,474,3, -42,-26,425,19, -45,-27,437,0, 22,-33,425,-1,
@@ -30,11 +21,11 @@ namespace CarParty.Modes
             -1,-1,489,0, -36,-29,425,0, -55,29,425,12, -38,-32,425,12, -42,-41,450,18, -50,-6,497,8, -53,11,469,0, 11,-2,496,0, 8,5,480,-2, -26,-24,432,0,
         };
 
-        const float BayouWater = -0.72f;      // the water's top, off the rafts' tops: across their logs
-        const float BayouFlare = 0.3f;        // m the raft's collider slopes out below its edge
+        const float BayouWater = -0.72f;
+        const float BayouFlare = 0.3f;
         const float BayouFlareDrop = 0.18f;
 
-        // Moss hooks on the tree models, off the middle of their box's bottom (x, height, z; NumberBayou_report.json).
+        // moss hooks on the tree models, off the middle of the box bottom (x, y, z; NumberBayou_report.json)
         static readonly Vector3[] BayouCypressHooks = { new(3.22f, 11.74f, 0.45f), new(-2.3f, 13.07f, 3.03f), new(-3.25f, 12.42f, -2.86f), new(1.43f, 14.91f, -3.7f) };
         static readonly Vector3[] BayouLeanHooks = { new(-3.42f, 9.57f, 2.1f), new(3.99f, 10.98f, 0.83f), new(0.05f, 12.16f, -3.2f), new(1.4f, 13.74f, 3.53f) };
         static readonly Vector3[] BayouGiantHooks =
@@ -57,10 +48,8 @@ namespace CarParty.Modes
 
         float BayouCellSize(int index) => BayouGridFits ? BayouRaftTable[index * 4 + 2] * 0.01f : cellSize - 0.08f;
 
-        // Off its quarter turn (the planks run either way), a touch askew.
         float BayouCellYaw(int index) => (BayouGridFits ? BayouRaftTable[index * 4 + 3] * 0.1f : 0f) + (((uint)index * 2654435761u) >> 30) * 90f;
 
-        /// <summary>The raft under (or nearest) a place: the raft's own square, not the grid's.</summary>
         int BayouCellAt(Vector3 position)
         {
             Vector3 local = position - center;
@@ -85,7 +74,6 @@ namespace CarParty.Modes
             return best;
         }
 
-        /// <summary>The whole setting, called in the lake's place: takes the cells as BuildFloor made them and sets them adrift.</summary>
         void BayouScenery()
         {
             var rigObject = new GameObject("BayouRig");
@@ -95,7 +83,6 @@ namespace CarParty.Modes
             rig.Init(center, Half, center.y + BayouWater);
             var random = new System.Random(61);
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            // A place on a square ring round the floor, this far from the middle along the nearer axis.
             Vector3 Ring(float near, float far)
             {
                 float a = R(0f, Mathf.PI * 2f);
@@ -106,14 +93,13 @@ namespace CarParty.Modes
             BayouRafts(rig);
             BayouWaterBody();
 
-            // The set pieces: the giant to the north, the shack and dock to the east, both turned to the floor.
             Vector3 giantFoot = center + new Vector3(-8f, BayouWater - 1f, Half + 24f);
             float giantYaw = Mathf.Atan2(center.x - giantFoot.x, center.z - giantFoot.z) * Mathf.Rad2Deg;
             Prop("GiantCypress", giantFoot, new Vector3(31.4f, 48f, 29.7f), new Color(0.35f, 0.27f, 0.17f), giantYaw, "NumberBayouGiant");
             var giantTurn = Quaternion.Euler(0f, giantYaw, 0f);
             foreach (var hook in BayouGiantHooks) BayouMoss(rig, giantFoot + giantTurn * hook, R(1f, 1.5f), R(0f, 360f));
             BayouLamp(rig, giantFoot + giantTurn * new Vector3(-0.71f, 19.4f, 8.6f), 30f, 110f);
-            // Lanterns standing on the tree house's rail posts (the deck's corners in the model, at z = 17.15).
+            // lanterns on the tree house rail posts (deck corners at z = 17.15 in the model)
             foreach (var (x, z) in new[] { (7.68f, 4.43f), (4.43f, 7.68f), (-4.43f, 7.68f), (-7.68f, 4.43f) })
                 BayouLantern(rig, giantFoot + giantTurn * new Vector3(x - 0.71f, 17.16f, z - 0.14f), 0f);
 
@@ -123,12 +109,12 @@ namespace CarParty.Modes
             Prop("Shack", shackFoot, new Vector3(10.1f, 9.4f, 27.4f), new Color(0.37f, 0.29f, 0.21f), -90f, "NumberBayouShack");
             BayouLamp(rig, shackFoot + shackTurn * new Vector3(0f, 4.9f, -4.3f), 22f, 55f);
             foreach (float side in new[] { -1.4f, 1.4f })
-                BayouLantern(rig, shackFoot + shackTurn * new Vector3(side, 3.06f, 10.53f), 0f); // on the dock's last tall posts
+                BayouLantern(rig, shackFoot + shackTurn * new Vector3(side, 3.06f, 10.53f), 0f);
             var boat = Prop("Pirogue", shackFoot + shackTurn * new Vector3(4.2f, 0.27f, 6.5f), new Vector3(1.44f, 0.85f, 6.2f), new Color(0.37f, 0.29f, 0.21f), -82f,
                 "NumberBayouPirogue");
             rig.AddBobber(boat.transform, 0.05f, 4f, 7f);
 
-            // Mooring poles round the floor: its edge can be read at dusk. Each arm reaches in over the water; four light it.
+            // mooring poles mark the floor edge at dusk; four are lit
             for (int k = 0; k < 8; k++)
             {
                 Vector3 dir = Quaternion.Euler(0f, 45f + k * 45f, 0f) * Vector3.forward;
@@ -136,14 +122,13 @@ namespace CarParty.Modes
                 Vector3 inward = center - foot;
                 inward.y = 0f;
                 inward.Normalize();
-                float yaw = Mathf.Atan2(-inward.z, inward.x) * Mathf.Rad2Deg; // the arm is the model's +X
+                float yaw = Mathf.Atan2(-inward.z, inward.x) * Mathf.Rad2Deg;
                 Prop("Mooring", foot, new Vector3(2f, 6.66f, 0.58f), new Color(0.37f, 0.29f, 0.21f), yaw, "NumberBayouPost");
                 Vector3 hook = foot + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0.92f, 6.16f, 0f);
                 BayouLantern(rig, hook, 1f);
                 if (k % 2 == 0) BayouLamp(rig, hook + Vector3.down * 0.9f, 15f, 16f);
             }
 
-            // Low islands far out.
             for (int i = 0; i < 8; i++)
             {
                 float k = R(0.9f, 1.5f);
@@ -152,8 +137,7 @@ namespace CarParty.Modes
                 Prop("Bank", at, new Vector3(46.3f, 4.9f, 30.5f) * k, new Color(0.22f, 0.25f, 0.18f), R(0f, 360f), "NumberBayouBank");
             }
 
-            // The cypresses: a close ring with swaying moss, a thicker wood behind, silhouettes in the haze. None within
-            // reach of a camera behind a car at the floor's edge, none on the set pieces.
+            // none within reach of a camera behind a car at the edge, none on the set pieces
             bool Clear(Vector3 at, float needed)
             {
                 Vector3 toGiant = at - giantFoot, toShack = at - shackMiddle;
@@ -173,7 +157,6 @@ namespace CarParty.Modes
             Trees(26, Half + 28f, Half + 72f, 1f, 1.4f, false, true);
             Trees(26, Half + 74f, Half + 165f, 1.2f, 1.7f, false, false);
 
-            // In the shallows: knees, reeds, sunk logs.
             for (int i = 0; i < 16; i++)
             {
                 Vector3 at = Ring(Half + 3.5f, Half + 13f);
@@ -196,7 +179,7 @@ namespace CarParty.Modes
                 Prop("SunkLog", at, new Vector3(14.3f, 2.24f, 3.7f), new Color(0.35f, 0.27f, 0.17f), R(0f, 360f), "NumberBayouLog");
             }
 
-            // What lies flat on the water never overlaps another such thing: lily pads and duckweed all lie within a few cm.
+            // flat things on the water never overlap (pads, duckweed)
             var flats = new List<(Vector3 at, float radius)>();
             bool Free(Vector3 at, float radius)
             {
@@ -215,7 +198,6 @@ namespace CarParty.Modes
                 Prop("Duckweed", at, new Vector3(12f * k, 0.12f, 9f * k), new Color(0.34f, 0.6f, 0.25f), R(0f, 360f), "NumberBayouWeed");
             }
 
-            // Fireflies, some over the floor, most round it, in four groups that pulse apart.
             var flyColours = new[] { new Color(0.75f, 1f, 0.3f), new Color(1f, 0.92f, 0.35f), new Color(0.6f, 1f, 0.45f), new Color(0.85f, 1f, 0.3f) };
             var flyMaterials = new Material[4];
             for (int g = 0; g < 4; g++)
@@ -233,7 +215,6 @@ namespace CarParty.Modes
                 rig.AddFly(fly.transform, fly.transform.position, i);
             }
 
-            // Ripples, and the low sun far off in the haze with its path on the water.
             for (int i = 0; i < 8; i++)
             {
                 var ring = Prop("Ripple", center + Vector3.up * BayouWater, new Vector3(2f, 0.02f, 2f), Color.white, 0f, "NumberBayouRipple");
@@ -259,14 +240,11 @@ namespace CarParty.Modes
 
             rig.Finish();
 
-            // Dusk: a low orange sun, a mauve haze thick enough to swallow the far trees, still enough light to read by.
             Air(sunAngles, new Color(1f, 0.64f, 0.4f), 1.15f, new Color(0.5f, 0.4f, 0.37f), 0.0095f,
                 new Color(0.46f, 0.35f, 0.36f), new Color(0.42f, 0.36f, 0.47f), new Color(0.64f, 0.48f, 0.4f), new Color(0.18f, 0.19f, 0.13f), 1f);
         }
 
-        // The cells as rafts: moved, sized and turned to the table, each with a kinematic body (they bob under the cars) and
-        // a collider that slopes out a little under its edge, so a slow front wheel over a gap is carried onto the next raft
-        // and does not catch on its side. Only a little: the hole a missing raft leaves still swallows a car.
+        // kinematic rafts; the collider slopes out under the edge so a slow wheel crosses a gap, but a missing raft still swallows a car
         void BayouRafts(NumberBayouRig rig)
         {
             for (int i = 0; i < CellCount; i++)
@@ -289,7 +267,7 @@ namespace CarParty.Modes
                 var label = cellLabels[i];
                 label.transform.position = top + Vector3.up * 0.06f;
                 label.characterSize = 0.19f * size / 5f;
-                // A long swell across the floor (neighbours close in height), each raft a little off it. Whole numbers only.
+                // long swell across the floor, each raft a little off it (whole numbers only)
                 int x = i % cellsPerSide, z = i / cellsPerSide;
                 double phase = x * 0.11 + z * 0.17 + (((uint)i * 2654435761u) >> 24) / 255.0 * 0.12;
                 rig.AddRaft(cell.transform, body, label.transform, top, phase);
@@ -301,7 +279,7 @@ namespace CarParty.Modes
             float width = Half * 2f + 460f;
             var water = ArenaKit.Box(root, "Water", center + Vector3.up * (BayouWater - 0.1f), new Vector3(width, 0.2f, width), Color.white, collider: false);
             var material = Glow(new Color(0.2f, 0.22f, 0.17f, 0.95f), 1f);
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 10; // under every other see-through thing
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 10;
             var renderer = water.GetComponent<Renderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -310,7 +288,7 @@ namespace CarParty.Modes
 
         void BayouTree(NumberBayouRig rig, Vector3 flat, float k, float yaw, int seed, bool moss, bool shadows)
         {
-            int kind = seed % 10; // 6 straight, 3 leaning, 1 dead
+            int kind = seed % 10;
             string key = kind < 6 ? "NumberBayouCypress" : kind < 9 ? "NumberBayouCypressLean" : "NumberBayouSnag";
             Vector3 size = (kind < 6 ? new Vector3(12.7f, 23.7f, 12.9f) : kind < 9 ? new Vector3(13.7f, 20.3f, 12.7f) : new Vector3(7f, 15.5f, 6.4f)) * k;
             Vector3 foot = new(flat.x, center.y + BayouWater - 0.6f * k, flat.z);
@@ -324,7 +302,6 @@ namespace CarParty.Modes
                 BayouMoss(rig, foot + turn * (hooks[h] * k), 0.7f + 0.1f * (seed % 5), yaw + 40f * h);
         }
 
-        // A curtain of moss hanging from a hook, swaying about it.
         void BayouMoss(NumberBayouRig rig, Vector3 hook, float k, float yaw)
         {
             var pivot = new GameObject("MossHook").transform;
@@ -335,7 +312,6 @@ namespace CarParty.Modes
             rig.AddSway(pivot, 3.5f, 0.55f, hook.x * 0.37f + hook.z * 0.21f);
         }
 
-        // A lit lantern hung from a hook (swing > 0) or standing on a post (swing 0: its bottom at the place).
         void BayouLantern(NumberBayouRig rig, Vector3 at, float swing)
         {
             bool hung = swing > 0f;
@@ -370,16 +346,15 @@ namespace CarParty.Modes
             rig.AddLamp(lamp, intensity, at.x + at.z);
         }
 
-        // Lily pads round the floor, frogs on some; four frogs hop to a pad of their own and back.
         void BayouLilies(NumberBayouRig rig, System.Func<float, float, float> R, System.Func<float, float, Vector3> Ring, System.Func<Vector3, float, bool> clear,
             System.Func<Vector3, float, bool> free)
         {
-            float padBase = center.y + BayouWater - 0.01f; // the pads' tops a few cm clear of the water's plane
+            float padBase = center.y + BayouWater - 0.01f;
             Vector3 Lily(Vector3 flat, float k, float yaw)
             {
                 flat.y = padBase;
                 Prop("Lily", flat, new Vector3(3f * k, 0.6f, 3f * k), new Color(0.3f, 0.55f, 0.25f), yaw, "NumberPondLily");
-                // The model's second pad (at 0.82, -0.3 in it, 0.68 across): where a frog sits, just on its top.
+                // the model's second pad (0.82, -0.3, 0.68 across): where a frog sits
                 return flat + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0.82f * k, 0f, -0.3f * k) + Vector3.up * 0.06f;
             }
             for (int i = 0; i < 4; i++)
@@ -387,7 +362,6 @@ namespace CarParty.Modes
                 Vector3 flat = Ring(Half + 2.5f, Half + 9f);
                 float a = R(0f, 360f), yaw = R(0f, 360f), other = R(0f, 360f);
                 Vector3 away = flat + Quaternion.Euler(0f, a, 0f) * Vector3.forward * R(4.8f, 6f);
-                // Never out over the rafts.
                 if (Mathf.Max(Mathf.Abs(away.x - center.x), Mathf.Abs(away.z - center.z)) < Half + 2.5f) away = flat + (flat - away);
                 if (!clear(flat, 0f) || !clear(away, 0f) || !free(flat, 2.5f) || !free(away, 2.3f)) continue;
                 Vector3 seat = Lily(flat, 1.2f, yaw), seat2 = Lily(away, 1.1f, other);

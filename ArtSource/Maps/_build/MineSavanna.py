@@ -27,7 +27,6 @@ A = F.A
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "MineSavanna.blend")
 OUT_REPORT = os.path.join(HERE, "mine_savanna_report.json")
 
-# palette cells by surface
 ROCK = ["#9E9C94", "#8D8478", "#7D746A", "#665C52"]
 ROCK_WARM = ["#A89F8C", "#8C8578", "#8A8270"]
 BARK, BARK_D = "#6A4A28", "#211F14"
@@ -45,7 +44,6 @@ RIDGE = ["#5B5146", "#665C52", "#4C4729"]
 DIRT = ["#8C806B", "#B08A5A"]
 
 
-# ---------------------------------------------------------------- shapes
 def ico(subdiv=1):
     t = (1 + 5 ** 0.5) / 2
     v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
@@ -133,7 +131,6 @@ def lens(mb, rnd, cx, cy, z, r, h, cols, n=9, under="#3B5A35"):
         mb.face((a, b, bot), under, hint=(0, 0, -1))
 
 
-# ---------------------------------------------------------------- parts
 def kopje(mb):
     rnd = random.Random(1501)
     SX, SY = 0.875, 0.93  # brings the pile to the box's true size
@@ -145,15 +142,12 @@ def kopje(mb):
         rock_(x, y, 0.5, rx, ry, rz, ROCK, rough=0.12)
     for y, x, r in ((-19, 3, 2.2), (19, -3, 2.3), (-16, -7, 2.2), (17, 6, 2.2), (6, 8.6, 1.6), (-7, -9, 1.6)):
         rock_(x, y, 0.6, r, r * 1.1, r * 0.8, ROCK_WARM)
-    # the second tier
     for x, y, z, rx, ry, rz in ((-3.4, -10, 3.2, 4.4, 5.4, 2.0), (3.2, -3, 3.6, 4.2, 5.2, 2.2), (-3, 5, 3.6, 4.2, 5.2, 2.2), (3, 11, 3.0, 4.0, 4.6, 1.8)):
         rock_(x, y, z, rx, ry, rz, ROCK)
-    # the crown, and the balancing rock on its small seat
     rock_(0.4, 1.2, 5.3, 2.8, 3.8, 1.4, ROCK_WARM)
     rock_(-0.6, -6.2, 5.0, 2.4, 2.9, 1.1, ROCK_WARM)
     rock_(0.8, 1.6, 6.5, 0.8, 0.9, 0.42, ROCK, subdiv=0)
     rock_(0.9, 1.7, 7.2, 1.5, 1.8, 0.82, ROCK_WARM, subdiv=0, rough=0.08)
-    # bushes in the cracks
     for x, y, z, r in ((-6.2, -3, 2.8, 1.5), (6.2, 4.6, 2.5, 1.5), (-1, 13.8, 3.8, 1.2), (5.8, -11, 2.3, 1.2), (-6.4, 11, 2.2, 1.3)):
         rock_(x, y, z, r, r, r * 0.7, LEAF, subdiv=0, rough=0.2)
 
@@ -188,26 +182,19 @@ def giraffe(mb):
             spots[key] = PATCH if rnd.random() < 0.46 else SKIN
         return spots[key]
     _legs(mb, (-0.27, 0.27), ((-0.82, -0.1), (0.72, 0.06)), 1.25, 2.35, 0.1, lambda i, k: skin(i, k, "l" + str(rnd.randint(0, 1))))
-    # body, sloping up to the shoulder
     tube(mb, [(0, -1.08, 2.36, 0.12, 0.14), (0, -0.92, 2.42, 0.36, 0.42), (0, -0.4, 2.5, 0.44, 0.52), (0, 0.25, 2.64, 0.46, 0.58), (0, 0.84, 2.8, 0.42, 0.56), (0, 1.08, 2.92, 0.2, 0.3)],
          lambda i, k: skin(i, k), n=7)
-    # neck: from the shoulder up, forward
     tube(mb, [(0, 0.68, 2.78, 0.32, 0.36), (0, 0.9, 3.3, 0.24, 0.27), (0, 1.1, 3.85, 0.19, 0.2), (0, 1.28, 4.4, 0.15, 0.16), (0, 1.42, 4.92, 0.13, 0.13)],
          lambda i, k: skin(i, k, "n"), n=6)
-    # mane
     F.b2(mb, -0.035, 0.035, 0.84, 0.98, 3.1, 3.6, PATCH)
     F.b2(mb, -0.035, 0.035, 1.07, 1.21, 3.72, 4.34, PATCH, skip=())
-    # head, long, to the muzzle
     tube(mb, [(0, 1.32, 4.96, 0.11, 0.13), (0, 1.5, 5.0, 0.15, 0.17), (0, 1.74, 4.9, 0.12, 0.13), (0, 2.02, 4.78, 0.085, 0.09)],
          lambda i, k: SKIN if i < 2 else "#C99A12", n=6)
-    # ears and ossicones
     for s in (-1, 1):
         F.beam(mb, (s * 0.09, 1.4, 5.15), (s * 0.34, 1.32, 5.22), 0.05, SKIN, h=0.1)
         F.beam(mb, (s * 0.07, 1.46, 5.12), (s * 0.09, 1.42, 5.36), 0.045, BARK)
         F.b2(mb, s * 0.09 - 0.04, s * 0.09 + 0.04, 1.38, 1.46, 5.36, 5.42, BARK_D)
-        # the eye, a dark stud through the head's flank
         F.b2(mb, min(s * 0.12, s * 0.16), max(s * 0.12, s * 0.16), 1.56, 1.61, 4.99, 5.03, BARK_D)
-    # tail
     F.beam(mb, (0, -1.0, 2.5), (0, -1.15, 1.45), 0.035, SKIN)
     F.b2(mb, -0.06, 0.06, -1.24, -1.08, 1.0, 1.46, BARK_D)
 
@@ -226,7 +213,6 @@ def zebra(mb):
     tube(mb, [(0, 0.58, 1.1, 0.18, 0.2), (0, 0.72, 1.28, 0.14, 0.15), (0, 0.84, 1.42, 0.11, 0.12), (0, 0.94, 1.54, 0.09, 0.09)], striped, n=6)
     tube(mb, [(0, 0.88, 1.56, 0.08, 0.1), (0, 1.0, 1.56, 0.1, 0.12), (0, 1.16, 1.46, 0.075, 0.08), (0, 1.31, 1.38, 0.05, 0.055)],
          lambda i, k: Z_BLACK if i == 2 else Z_WHITE, n=6)
-    # bristle mane
     F.b2(mb, -0.022, 0.022, 0.74, 0.97, 1.4, 1.7, Z_BLACK)
     for s in (-1, 1):
         F.beam(mb, (s * 0.06, 0.92, 1.63), (s * 0.11, 0.86, 1.7), 0.03, Z_WHITE, h=0.06)
@@ -237,7 +223,6 @@ def zebra(mb):
 def fence(mb):
     rnd = random.Random(5400)
     L = 10.0
-    # The plinth: a stepped trapezoid of field stones, from 3 m down to 0.6 m up. No end caps, no bottom.
     n = 8
     for i in range(n):
         y0, y1 = -L + 2 * L * i / n, -L + 2 * L * (i + 1) / n
@@ -247,19 +232,15 @@ def fence(mb):
             mb.face([(s * 0.8, y0, -3), (s * 0.8, y1, -3), (s * 0.8, y1, 0.1), (s * 0.8, y0, 0.1)], col, hint=(s, 0, 0))
             mb.face([(s * 0.8, y0, 0.1), (s * 0.8, y1, 0.1), (s * 0.5, y1, 0.6), (s * 0.5, y0, 0.6)], col2, hint=(s, 0, 0.5))
         mb.face([(-0.5, y0, 0.6), (0.5, y0, 0.6), (0.5, y1, 0.6), (-0.5, y1, 0.6)], col, hint=(0, 0, 1))
-    # Posts every 4 m, weathered, one in three taller and capped.
     for i, y in enumerate((-8, -4, 0, 4, 8)):
         top = 2.4 if i % 2 == 0 else 2.28
         F.cyl(mb, 0, y, 0.55, top, 0.14, 0.11, 6, LOG, top=LOG_L, bottom=False)
-    # Rails full length: their ends meet the next piece's, without caps. Different heights, off centre from the posts.
     for z, x, h in ((1.0, 0.115, 0.14), (1.55, 0.115, 0.14), (2.08, 0.115, 0.14)):
         F.b2(mb, x, x + 0.05, -L, L, z, z + h, LOG_L, skip=("+y", "-y"))
-    # dry grass along the plinth
     for k in range(6):
         y = -9 + 3.6 * k + rnd.uniform(-0.6, 0.6)
         s = 1 if k % 2 else -1
         for j in range(3):
-            # a three-sided spike rooted in the plinth's slope
             x = s * 0.5 + rnd.uniform(-0.05, 0.05)
             yy = y + rnd.uniform(-0.35, 0.35)
             tip = (x + rnd.uniform(-0.12, 0.12), yy + rnd.uniform(-0.2, 0.2), 0.95 + rnd.uniform(0, 0.3))
@@ -277,13 +258,11 @@ def boulder(mb):
 
 def gate(mb):
     rnd = random.Random(4466)
-    # Two pairs of logs at x = +-21.4, outside the 40 m lane and its fence (x = +-20.8 is the plinth's edge).
     for s in (-1, 1):
         for y in (-0.8, 0.8):
             F.cyl(mb, s * 21.8, y, 0, 8.3, 0.52, 0.42, 8, LOG, top=LOG_D, bottom=False)
         F.beam(mb, (s * 21.8, -0.8, 2.3), (s * 21.8, 0.8, 5.3), 0.15, LOG_D)
         F.beam(mb, (s * 21.85, 0.8, 2.5), (s * 21.85, -0.8, 5.5), 0.13, LOG_D)
-        # stones heaped at the foot
         for k in range(3):
             rock(mb, rnd, s * 21.8 + rnd.uniform(-0.5, 0.5), -1.05 + 1.05 * k, 0.2, 0.9, 0.7, 0.8, ROCK_WARM, subdiv=0, floor=0.0)
     # The great beam, lashed; the board under it (the code writes on it); a low thatch roof over it all.
@@ -300,7 +279,6 @@ def gate(mb):
     F.b2(mb, -9.9, 9.9, -0.3, 0.3, 7.6, 7.72, LOG_D, skip=("-z",))
     for x in (-6.5, 6.5):
         F.beam(mb, (x, 0, 7.66), (x, 0, 8.05), 0.14, LOG_D)
-    # thatch: two slopes meeting at the ridge, hanging past the beam, in tufted strips
     n = 12
     w = 46.0 / n
     for i in range(n):
@@ -309,7 +287,6 @@ def gate(mb):
         for s in (-1, 1):
             mb.face([(x0, s * 1.2, 8.75), (x1, s * 1.2, 8.75), (x1, 0, 11.0), (x0, 0, 11.0)], c, hint=(0, s, 0.5))
             mb.face([(x0, s * 1.2, 8.75), (x1, s * 1.2, 8.75), (x1, 0, 8.6), (x0, 0, 8.6)], THATCH_D, hint=(0, 0, -1))
-    # a skull over the board: for those who didn't read it
     rock(mb, rnd, 0, -0.42, 8.6, 0.75, 0.32, 0.85, [BONE], subdiv=0, rough=0.03, floor=8.0)
     for s in (-1, 1):
         F.beam(mb, (s * 0.55, -0.42, 9.05), (s * 1.5, -0.42, 9.5), 0.14, BONE)
@@ -345,7 +322,6 @@ def bird(mb):
     tube(mb, [(0, -0.56, 0.16, 0.02, 0.02), (0, -0.3, 0.17, 0.08, 0.05), (0, 0.15, 0.19, 0.11, 0.08), (0, 0.42, 0.2, 0.05, 0.05), (0, 0.6, 0.18, 0.015, 0.015)],
          lambda i, k: BIRD, n=5)
     for s in (-1, 1):
-        # A thin double-sided wing: raked, tips up.
         pts = [(s * 0.05, -0.05, 0.19), (s * 0.05, 0.28, 0.2), (s * 0.85, 0.32, 0.26), (s * 1.5, 0.08, 0.35), (s * 1.3, -0.2, 0.31), (s * 0.7, -0.3, 0.22)]
         low = [(p[0], p[1], p[2] - 0.05) for p in pts]
         mb.face(pts, BIRD_L, hint=(0, 0, 1))
@@ -355,7 +331,6 @@ def bird(mb):
             mb.face([pts[k], pts[j], low[j], low[k]], BIRD, away=(s * 0.7, 0, 0.2))
 
 
-# ---------------------------------------------------------------- the plain
 HX, HY = 45.0, 225.0
 
 
@@ -370,7 +345,6 @@ def height(x, y):
     t = min(1.0, (d - 45) / 300)
     t = t * t * (3 - 2 * t)
     h = t * (1.8 + 1.5 * (_ridge_noise(x, y) + 2.3))
-    # the far ridge, rising past 400 m out, its crest cut by the noise
     u = min(1.0, max(0.0, (d - 400) / 200))
     u = u * u * (3 - 2 * u)
     h += u * (25 + 11 * _ridge_noise(x * 2.3, y * 2.3))
@@ -426,19 +400,16 @@ def ground(mb):
             if lo <= d <= hi:
                 return x, y, height(x, y)
         return 300.0, 300.0, height(300.0, 300.0)
-    # far trees: a trunk and two crowns, big enough to read through the haze
     for k in range(46):
         x, y, z = spot(70, 460)
         s = rnd.uniform(1.0, 1.8)
         F.cyl(mb, x, y, z, z + 5.6 * s, 0.7 * s, 0.4 * s, 3, BARK, bottom=False, rot=rnd.uniform(0, 3))
         r = 6.5 * s
         lens(mb, rnd, x, y, z + 7.2 * s + k * 0.003, r, 1.4 * s, LEAF, n=5, under="#2F4A2B")
-    # termite mounds
     for k in range(26):
         x, y, z = spot(50, 330)
         s = rnd.uniform(1.2, 2.4)
         F.cyl(mb, x, y, z, z + 2.6 * s, 1.3 * s, 0.3 * s, 5, DIRT[k % 2], bottom=False, rot=k)
-    # rock outcrops
     for k in range(9):
         x, y, z = spot(90, 400)
         s = rnd.uniform(5, 13)

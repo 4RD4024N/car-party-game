@@ -1,15 +1,11 @@
 # -*- coding: utf-8 -*-
-# SpleefPuzzle.py - COKEN ZEMIN: "Dev Yapboz". A giant jigsaw on a wooden table under a banker's lamp.
-# Run: blender -b --factory-startup --python ArtSource/Maps/_build/SpleefPuzzle.py
-# Writes Assets/_Game/Art/Resources/Party/SpleefPuzzle*.fbx, ArtSource/Maps/SpleefPuzzle.blend, ArtSource/Maps/_build/SpleefPuzzle_report.json
-#
-# The pieces truly interlock. One model has knobs on +-X and sockets on +-Y (bbox symmetric, so its pivot is the cell's
-# centre); the code gives every other cell a quarter turn, so each knob sits in its neighbour's socket with a 4.5 cm gap.
-# A knob never lies on or against a neighbour's face, so there is nothing coplanar to skip: where a neighbour has gone,
-# the knob and the socket simply show in the hole's edge.
-#
-# Dims (X, Y, Z) = Unity (x, z, height). Blender (x, y, z) arrives in Unity as (x, z, y) through ArenaKit's half turn.
-# The top of a piece is the collider's top (z = +0.5); body 0.47, picture decals on rungs 0.485 and 0.5.
+# spleef map "Dev Yapboz": a giant jigsaw on a wooden table under a banker's lamp
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/SpleefPuzzle.py
+# out: Assets/_Game/Art/Resources/Party/SpleefPuzzle*.fbx, ArtSource/Maps/SpleefPuzzle.blend, SpleefPuzzle_report.json
+# the pieces interlock: knobs on +-X, sockets on +-Y (bbox symmetric, pivot at the cell's centre); the code gives every other cell
+# a quarter turn so each knob sits in its neighbour's socket with a 4.5 cm gap, never on or against a neighbour's face
+# dims (X, Y, Z) = Unity (x, z, height); Blender (x, y, z) arrives as (x, z, y) through ArenaKit's half turn
+# top of a piece is the collider's top (z = +0.5); body 0.47, picture decals on rungs 0.485 and 0.5
 import bpy, bmesh, math, os, sys, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,9 +19,8 @@ OUT_REPORT = os.path.join(HERE, "SpleefPuzzle_report.json")
 
 UP = (0, 0, 1)
 
-# ---------------------------------------------------------------- the piece
 H = 3.96       # half the body (a cell is 8 m, 7.92 m of it body: the game's own cell gap)
-GAP = 0.045    # socket larger than knob, all round
+GAP = 0.045
 ROOT_K, ROOT_S = 0.62, 0.60
 PROF = [(0.12, 0.52), (0.40, 0.78), (0.85, 0.92), (1.18, 0.50)]
 TIP = 1.26
@@ -35,28 +30,24 @@ REACH = 4.0 + TIP
 def outline():
     c = 0.14
     p = [(-H + c, -H)]
-    # south edge, going +x: socket, inward
     p.append((-ROOT_S, -H))
     p += [(-(w + GAP), -4 + d + GAP) for d, w in PROF]
     p.append((0.0, -4 + TIP + GAP))
     p += [(w + GAP, -4 + d + GAP) for d, w in reversed(PROF)]
     p.append((ROOT_S, -H))
     p += [(H - c, -H), (H, -H + c)]
-    # east edge, going +y: knob, outward
     p.append((H, -ROOT_K))
     p += [(4 + d, -w) for d, w in PROF]
     p.append((REACH, 0.0))
     p += [(4 + d, w) for d, w in reversed(PROF)]
     p.append((H, ROOT_K))
     p += [(H, H - c), (H - c, H)]
-    # north edge, going -x: socket
     p.append((ROOT_S, H))
     p += [(w + GAP, 4 - d - GAP) for d, w in PROF]
     p.append((0.0, 4 - TIP - GAP))
     p += [(-(w + GAP), 4 - d - GAP) for d, w in reversed(PROF)]
     p.append((-ROOT_S, H))
     p += [(-H + c, H), (-H, H - c)]
-    # west edge, going -y: knob
     p.append((-H, ROOT_K))
     p += [(-4 - d, w) for d, w in PROF]
     p.append((-REACH, 0.0))
@@ -111,7 +102,6 @@ CARD_UNDER = "#8D8770"
 
 # name -> (picture colour, decals on rung 1, decals on rung 2)
 PAINTS = {
-    # the bare back of a piece: the picture is not done here yet
     "": ("#B5A784", [(disc(0, 0, 1.0, 8), "#8D8770")], [(disc(0, 0, 0.45, 8), "#CFC8B6")]),
     "Sky": ("#8CBFE6", [(blob(-1.5, 1.2, 0.95), "#F0ECE0"), (blob(1.6, -1.4, 0.75, rot=1.1), "#F0ECE0")], []),
     "Cloud": ("#A8D0FF", [(blob(0, 0, 2.2, 6, 0.2, 18), "#F4ECD8")], [(blob(0.3, 0.2, 1.1, 5, 0.2), "#F2F2F7")]),
@@ -127,7 +117,6 @@ PAINTS = {
                                                           (-1.7, 2.2, "#F0B8C0"), (0.6, 2.1, "#D62828"))], []),
     "Lake": ("#3380BF", [(lens(-1.4, 1.4, 1.5, 0.16), "#8CBFE6"), (lens(1.3, 0.2, 1.7, 0.18), "#8CBFE6"), (lens(-1.1, -1.5, 1.6, 0.16), "#4F7FB0"),
                          (lens(1.7, -2.2, 0.9, 0.12), "#8CBFE6"), (lens(1.6, 2.2, 1.0, 0.12), "#4F7FB0")], []),
-    # a bridge piece, red and white: it must read from far off as the way across
     "Bridge": ("#C8403A", [(diamond(2.45), "#F2F2ED")], [(diamond(1.55), "#F28C26")]),
 }
 
@@ -151,13 +140,12 @@ def piece(paint):
             mb.face([(p[0], p[1], 0.485) for p in pts], col, hint=UP)
         for pts, col in rung2:
             mb.face([(p[0], p[1], 0.5) for p in pts], col, hint=UP)
-        # Every piece reaches z = 0.5 exactly, so all fit alike: a rung-2 fleck where the paint has none, in its own colour.
+        # every piece reaches z = 0.5 exactly: a rung-2 fleck where the paint has none, in its own colour
         if not rung2:
             mb.face([(p[0], p[1], 0.5) for p in disc(-3.0, 3.0, 0.3, 6)], base, hint=UP)
     return build
 
 
-# ---------------------------------------------------------------- the table
 def table(mb):
     rng = random.Random(5)
     woods = ["#997040", "#9E7A4C", "#A06A3A", "#8A6A2E", "#997040", "#9E7A4C"]
@@ -168,7 +156,7 @@ def table(mb):
         F.b2(mb, x0 + 0.25, x0 + w - 0.25, -360, 360, -12, -0.05, col, skip=("-z",))
         if i < 17:
             mb.face([(x0 + w - 0.25, -360, -0.7), (x0 + w + 0.25, -360, -0.7), (x0 + w + 0.25, 360, -0.7), (x0 + w - 0.25, 360, -0.7)], "#38261A", hint=UP)
-        # grain and knots, on this plank only (well inside its edges, in a line along it: never overlapping)
+        # grain and knots well inside the plank's edges, never overlapping
         y = -350.0
         while y < 280:
             cx = x0 + rng.uniform(8, w - 8)
@@ -176,7 +164,6 @@ def table(mb):
             mb.face([(p[1] + cx, p[0] + y + length, 0.0) for p in lens(0, 0, length, rng.uniform(0.5, 1.1))], "#6E4A2A", hint=UP)
             y += 2 * length + rng.uniform(16, 60)
     mb.face([(-360, -360, -12), (360, -360, -12), (360, 360, -12), (-360, 360, -12)], "#5E4A36", hint=(0, 0, -1))
-    # apron, legs and stretchers, going down into the dark
     for s in (-1, 1):
         F.b2(mb, min(s * 322, s * 338), max(s * 322, s * 338), -301, 301, -36, -12.5, "#6E4A2A", skip=("+z", ))
         F.b2(mb, -301, 301, min(s * 322, s * 338), max(s * 322, s * 338), -36, -12.5, "#6E4A2A", skip=("+z", ))
@@ -186,7 +173,6 @@ def table(mb):
             F.b2(mb, min(s * 300, s * 346), max(s * 300, s * 346), min(t * 300, t * 346), max(t * 300, t * 346), -240, -12.5, "#734C2E", skip=("+z", ))
 
 
-# ---------------------------------------------------------------- the box lid, leaning on its strut, facing -Y
 LEAN = math.radians(20)
 LW, LH, LT = 170.0, 124.0, 10.0
 
@@ -210,7 +196,6 @@ def lid_rect(mb, u0, u1, v0, v1, n, col):
 
 def puzzle_box(mb):
     hw = LW / 2
-    # the card: frame on n=0, the rim back to -LT, a plain back
     red, gold, card = "#C8403A", "#E0B030", "#C8B88C"
     corners = [(-hw, 0), (hw, 0), (hw, LH), (-hw, LH)]
     for i in range(4):
@@ -220,7 +205,6 @@ def puzzle_box(mb):
         mb.face(q, red if i != 0 else "#A82A22", away=cx)
     back = [lid_at(u, v, -LT) for u, v in corners]
     mb.face(back, card, hint=(0, math.cos(LEAN), -math.sin(LEAN)))
-    # the front's four frame strips, all on n=0, none overlapping (the picture and the title band sit in the opening)
     m, title = 7.0, 22.0
     lid_rect(mb, -hw, hw, 0, m, 0, red)
     lid_rect(mb, -hw, hw, LH - m, LH, 0, red)
@@ -239,16 +223,13 @@ def puzzle_box(mb):
     lid_rect(mb, u0, u1, shore, sky0, 0.1, "#3E8A48")
     lid_rect(mb, u0, u1, lake0, shore, 0.1, "#3380BF")
     lid_rect(mb, u0, u1, v0, lake0, 0.1, "#8FC35A")
-    # mountains, standing on the treeline, snow on them
     for cu, wid, hei in ((-46, 40, 30), (2, 54, 40), (48, 36, 26)):
         lid_poly(mb, [(cu - wid / 2, sky0), (cu + wid / 2, sky0), (cu, sky0 + hei)], 0.4, "#3D5485")
         k = 0.32
         lid_poly(mb, [(cu - wid / 2 * k, sky0 + hei * (1 - k)), (cu + wid / 2 * k, sky0 + hei * (1 - k)), (cu, sky0 + hei)], 0.7, "#F4ECD8")
-    # sun and clouds up in the corners, clear of the peaks
     for u, v, r, c in ((-66, v1 - 8, 5.0, "#F0ECE0"), (24, v1 - 6, 4.2, "#F0ECE0")):
         lid_poly(mb, blob(u, v, r), 0.4, c)
     lid_poly(mb, disc(62, v1 - 9, 6.5, 14), 0.4, "#FAD940")
-    # lake glints, flowers, trees
     for u, v, l in ((-52, lake0 + 6, 9), (-14, lake0 + 9, 12), (30, lake0 + 4, 8), (58, lake0 + 8, 10)):
         lid_poly(mb, lens(u, v, l, 0.5), 0.4, "#8CBFE6")
     rng = random.Random(9)
@@ -263,16 +244,13 @@ def puzzle_box(mb):
     for k in range(1, 5):
         v = v0 + span * k / 5
         lid_rect(mb, u0, u1, v - 0.3, v + 0.3, 1.0, "#40335A")
-    # the strut, from the lid's back to the table, a triangle of two beams
     for u in (-44, 44):
         top = lid_at(u, 74, -LT)
         foot = (u, top[1] + 40.0, 0.0)
         F.beam(mb, top, foot, 6, card, 3)
 
 
-# ---------------------------------------------------------------- the banker's lamp (the head toward +X)
 def lamp(mb):
-    # the foot at x 0, the shade and the bulb at x 105, the arm between; open below, green outside, glowing inside
     brass, brass_l, green, glow, bulb = "#B58A20", "#D9B226", "#337342", "#FFE27A", "#FFF2BF"
     F.revolve(mb, [(26, 0), (26, 5), (22, 8), (10, 11), (5, 14), (0, 14)], 20, [brass, brass_l, brass, brass_l, brass])
     F.cyl(mb, 15, 12, 7, 10.5, 3, 2.4, 8, "#1F1F24", bottom=False)
@@ -285,18 +263,15 @@ def lamp(mb):
     F.revolve(mb, [(0, 120), (6, 122), (9, 128), (6, 134), (2, 137), (2, 146.5)], 12, [bulb, bulb, bulb, bulb, "#8F979F"], cx=105.0)
 
 
-# ---------------------------------------------------------------- a steaming Turkish tea glass on its saucer
 def tea(mb):
     red, gold, teac, glass, rim = "#C8403A", "#E0B030", "#963028", "#79C3E8", "#E8E4D4"
     F.revolve(mb, [(20, 0), (36, 4.2), (34, 5.2), (15, 2.8), (0, 2.8)], 16, [red, gold, red, red])
     F.revolve(mb, [(13, 2.9), (16, 6), (19, 16), (15, 34), (14, 42), (18, 60), (22, 72), (20.5, 72), (19, 66), (0, 66)], 14,
               [teac, teac, teac, teac, teac, glass, rim, glass, "#6A3A1C"])
-    # the spoon, on the saucer
     F.beam(mb, (24, -6, 6.5), (20, -26, 8.5), 1.6, "#C9CDD2", 0.6)
     F.cyl(mb, 26, -3, 5.6, 6.8, 2.6, 2.2, 8, "#C9CDD2", bottom=False)
 
 
-# ---------------------------------------------------------------- a pencil, lying along X with a flat side down
 def pencil(mb):
     r = 7.0
     n = 6
@@ -317,7 +292,6 @@ def pencil(mb):
     mb.face([(-75, p[0], p[1]) for p in ring], "#F0B8C0", hint=(-1, 0, 0))
 
 
-# ---------------------------------------------------------------- the parts
 CELL = (2 * REACH, 2 * H, 1.0)
 PARTS = [("SpleefPuzzleCell" + name, piece(name), CELL) for name in PAINTS]
 PARTS += [

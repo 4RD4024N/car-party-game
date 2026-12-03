@@ -6,46 +6,30 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Imports the Kenney Car Kit bodies (CC0, Assets/_Game/Art/CarKit) and fits each one onto the shared car
-    /// physics: faces +Z, about as long as the collider, wheel bottoms where the suspension rests, and the
-    /// colormap strips that make up the paintable body.
-    /// </summary>
     public static partial class PrototypeBuilder
     {
         const string CarKitPath = Root + "/Art/CarKit";
         const string CarLibraryPath = CarKitPath + "/CarModelLibrary.asset";
-        /// <summary>
-        /// Realistic replacements: RealCars/{file}/{file}.fbx stands in for the Kenney model of the same name, with its
-        /// own PBR materials (CarPaint is painted) and its lamps under its own LampRig node.
-        /// </summary>
         const string RealCarsPath = Root + "/Art/RealCars";
         const float MaxBodyLength = 3.8f;
-        const float MaxBodyWidth = 2.0f; // the collider is 1.8 wide
-        /// <summary>
-        /// Wheel bottom in car space with the car at rest on the ground: anchor 0.45 - the wheel centre's rest drop
-        /// 0.29 (SimCarProfile.wheelCenterBelowAnchor) - radius 0.35. The model sits as modelled with the car standing;
-        /// the suspension moves the wheels from there.
-        /// </summary>
+        const float MaxBodyWidth = 2.0f; // collider is 1.8 wide
+        // wheel bottom at rest: anchor 0.45 - centre drop 0.29 (SimCarProfile.wheelCenterBelowAnchor) - radius 0.35
         const float WheelRestBottom = -0.19f;
-        /// <summary>Wheel anchors' height (WheelSetup) and the wheel centre's rest drop below them (SimCarProfile).</summary>
+        // from WheelSetup and SimCarProfile
         const float AnchorHeight = 0.45f;
         const float WheelCenterBelowAnchor = 0.29f;
-        /// <summary>A realistic model keeps its size, unless it is longer than this (then it is scaled down to it).</summary>
         const float MaxRealCarLength = 6f;
-        /// <summary>The shared car's hull (CreateCarObject): a slab between these heights, 0.1 m inside the body all round.</summary>
+        // shared car hull (CreateCarObject): a slab between these heights, inset from the body
         const float HullBottom = 0.3f, HullTop = 1.0f, HullInset = 0.1f;
 
         static readonly (string file, string name)[] CarModels =
         {
             ("sedan", "Sedan"), ("sedan-sports", "Spor Sedan"), ("hatchback-sports", "Hatchback"), ("race", "Formula"),
             ("race-future", "Fütüristik"), ("suv", "SUV"), ("truck", "Kamyonet"), ("van", "Van"),
-            // Realistic models of their own (no Kenney model of the name): new slots, after the others so the saved
-            // choices of the slots before them stay as they were.
+            // own realistic models take new slots after the others, so saved choices stay
             ("fiat-126p-mavi", "Serçe Mavi"),
-            // The night hunt's creature: only that mode hands it out (not in the garage).
+            // only the night hunt hands it out
             ("creature", "Yaratık"),
-            // The muscle car.
             ("dodge-charger-1969", "Charger"),
             ("mercedes-w124", "Mercedes W124"),
             ("lada-niva", "Niva"),
@@ -54,12 +38,6 @@ namespace CarParty.EditorTools
             ("mitsubishi-l300", "L300"),
         };
 
-        /// <summary>
-        /// Every car in the library: the list above, then any realistic model dropped in Art/RealCars/{name}/{name}.fbx
-        /// that the list does not name - in by itself, named after its folder ("fiat-126p-mavi" → "Fiat 126p Mavi"),
-        /// driving as <see cref="TuningFor"/> says for its name (the base car's handling when it says nothing).
-        /// Found ones follow in their folders' order.
-        /// </summary>
         static List<(string file, string name)> AllCarModels()
         {
             var all = CarModels.ToList();
@@ -76,7 +54,6 @@ namespace CarParty.EditorTools
         static string DisplayNameOf(string file) => string.Join(" ", file.Split('-', '_')
             .Where(w => w.Length > 0).Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)));
 
-        /// <summary>The library no longer matches Art/RealCars: a model in a folder that it lacks, or one it holds gone.</summary>
         static bool CarLibraryOutOfDate()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -88,14 +65,8 @@ namespace CarParty.EditorTools
                 && (AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx") || AssetImporter.GetAtPath($"{CarKitPath}/Models/{m.file}.fbx")));
         }
 
-        /// <summary>Models players can't pick: a mode gives them out (see CarModelLibrary.Entry.selectable).</summary>
         static readonly HashSet<string> ModeOnlyModels = new() { "creature" };
 
-        /// <summary>
-        /// A realistic model not drawn to the game's naming (RealCars' export_realcar.py): its wheel nodes (any order:
-        /// they are sorted by where they are), its paint material, and where its lamps are - whole nodes, or the
-        /// triangles of a lens material - from which a LampRig is built beside it (see <see cref="BuildLampRig"/>).
-        /// </summary>
         class ForeignCar
         {
             public string[] wheels;
@@ -103,14 +74,10 @@ namespace CarParty.EditorTools
             public (string lamp, string node, string material)[] lamps;
         }
 
-        // None at the moment: every realistic car is drawn to the spec. An entry looks like
-        //   ["<file>"] = new ForeignCar { wheels = new[] { "<4 wheel nodes>" }, paint = "<paint material>",
-        //       lamps = new (string, string, string)[] { ("Headlight", "<node>", null), ("Brake", null, "<lens material>"), ... } },
-        // Lamp names: the side (_L / _R) is added by where each half sits. A lamp with no rear indicator of its own
-        // blinks in its tail lamp (CarLights).
+        // no entries now: every realistic car follows the spec
+        // lamp side (_L/_R) is added by position; no rear indicator blinks in the tail lamp (CarLights)
         static readonly Dictionary<string, ForeignCar> ForeignCars = new();
 
-        /// <summary>How each model drives and sounds, relative to the base car (CarController's SimCarProfile).</summary>
         static CarTuning TuningFor(string file) => file switch
         {
             "sedan" => new CarTuning
@@ -177,8 +144,6 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 0.95f,
             },
-            // fiat-126p-mavi: the blue 126p drawn to the RealCars spec (own names, CarPaint, LampRig). The little
-            // rear-engined two-cylinder: light, slow and willing; it leans in bends and its tail steps out.
             "fiat-126p-mavi" => new CarTuning
             {
                 summary = "Mavi Serçe: minicik, arkadan motorlu; hafif ve çevik. İtilince uçar.",
@@ -188,8 +153,6 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.7f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
                 engineSound = EngineSound.Buzzy, idlePitch = 1.1f, maxPitch = 2.4f, engineVolume = 0.9f,
             },
-            // The night hunt's creature: a heavy van-sized hunter with a quick start and a growling V8, made to catch
-            // up with a hider who runs and to shove one aside that hides.
             "creature" => new CarTuning
             {
                 summary = "Gece Avı'nın yaratığı: ağır, hızlı kalkışlı, homurdanan bir avcı.",
@@ -199,8 +162,6 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.8f, bodyRollPerG = 3f, bodyPitchPerG = 1.6f,
                 engineSound = EngineSound.V8, idlePitch = 0.55f, maxPitch = 1.7f, engineVolume = 1.2f,
             },
-            // lamborghini-countach: the wedge with the rear wing, drawn to the RealCars spec. Mid-engined V12, rear
-            // drive: very fast and grippy at speed, but wide and heavy-steering, and its tail bites under power.
             "lamborghini-countach" => new CarTuning
             {
                 summary = "Ortadan motorlu V12, arkadan itişli; çok hızlı ve yere yapışık, ama gazda kuyruk kayar.",
@@ -210,8 +171,6 @@ namespace CarParty.EditorTools
                 antiRollScale = 1.8f, bodyRollPerG = 1f, bodyPitchPerG = 0.7f,
                 engineSound = EngineSound.V10, idlePitch = 0.8f, maxPitch = 2.7f, engineVolume = 1.1f,
             },
-            // lancia-delta-integrale: the flared rally hatch, drawn to the RealCars spec. Turbo four with permanent
-            // four-wheel drive: light, grippy and quick off the line, short in the wheelbase so it turns in eagerly.
             "lancia-delta-integrale" => new CarTuning
             {
                 summary = "Dört çeker ralli hatchback; hafif, yapışkan ve çevik. Virajda burnunu hemen kıvırır.",
@@ -221,8 +180,6 @@ namespace CarParty.EditorTools
                 antiRollScale = 1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1.1f,
                 engineSound = EngineSound.Standard, idlePitch = 0.75f, maxPitch = 2.3f, engineVolume = 1f,
             },
-            // dodge-charger-1969: the muscle car, a slot of its own. Big-block V8 on the rear wheels: heavy and brutal in
-            // a straight line, soft and lazy in bends, it lights up its tyres off the line and slides at a touch.
             "dodge-charger-1969" => new CarTuning
             {
                 summary = "Muscle car: büyük V8, arkadan itişli. Düzlükte canavar, virajda yüzer; gaza basınca lastik yakar.",
@@ -232,8 +189,6 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.75f, bodyRollPerG = 4f, bodyPitchPerG = 2.2f,
                 engineSound = EngineSound.V8, idlePitch = 0.5f, maxPitch = 1.8f, engineVolume = 1.25f, engineDepth = 0.78f,
             },
-            // mercedes-w124 (sedan's slot): the solid 80s saloon. Rear drive, a smooth six, heavy and planted; it
-            // won't win a sprint but it shrugs off a shove.
             "mercedes-w124" => new CarTuning
             {
                 summary = "Sağlam Alman sedanı: arkadan itişli, ağır ve oturaklı. İtilince kıpırdamaz.",
@@ -243,8 +198,6 @@ namespace CarParty.EditorTools
                 antiRollScale = 1f, bodyRollPerG = 2.8f, bodyPitchPerG = 1.4f,
                 engineSound = EngineSound.Sport, idlePitch = 0.7f, maxPitch = 2.1f, engineVolume = 1f,
             },
-            // lada-niva (suv's slot): the small 4x4. Light for an off-roader, a weak four and short gearing, permanent
-            // four-wheel drive on long soft springs: slow, tippy, but it pulls itself out of anything.
             "lada-niva" => new CarTuning
             {
                 summary = "Küçük dört çeker arazi aracı: güçsüz ama inatçı; yumuşak, yüksek ve kolay yatar.",
@@ -254,8 +207,6 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.3f,
                 engineSound = EngineSound.Standard, idlePitch = 0.7f, maxPitch = 2f, engineVolume = 1f,
             },
-            // mitsubishi-l300 (van's slot): the high-roof minibus. Tall, boxy and heavy with a diesel on the rear
-            // wheels: the slowest to turn and the easiest to tip, but a wall to push against.
             "mitsubishi-l300" => new CarTuning
             {
                 summary = "Yüksek tavanlı minibüs: ağır, dizel, arkadan itişli. Yavaş döner, virajda yatar, itilmez.",
@@ -277,7 +228,6 @@ namespace CarParty.EditorTools
             _ => new CarTuning(),
         };
 
-        /// <summary>Re-applies <see cref="TuningFor"/> to the existing library without re-fitting the models.</summary>
         public static void ApplyCarTunings()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -297,7 +247,6 @@ namespace CarParty.EditorTools
 
         static readonly string[] WheelNodes = { "wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right" };
 
-        /// <summary>True while the library is being built (its own re-imports of the models are expected, not stale).</summary>
         public static bool BuildingCarLibrary { get; private set; }
 
         public static CarModelLibrary BuildCarModelLibrary()
@@ -317,7 +266,6 @@ namespace CarParty.EditorTools
             var entries = new List<CarModelLibrary.Entry>();
             foreach (var (file, name) in AllCarModels())
             {
-                // A realistic replacement with its own materials takes the slot when present (same index, same tuning).
                 string realPath = $"{RealCarsPath}/{file}/{file}.fbx";
                 bool real = AssetImporter.GetAtPath(realPath);
                 string path = real ? realPath : $"{CarKitPath}/Models/{file}.fbx";
@@ -349,10 +297,6 @@ namespace CarParty.EditorTools
             return library;
         }
 
-        /// <summary>
-        /// Re-bakes the car bodies saved in the car prefab and the scenes from the current library (after the models or
-        /// their fit changed), so the editor shows them right. At runtime CarVisuals builds them fresh anyway.
-        /// </summary>
         public static void RebakeCarBodies()
         {
             RebakeCarPrefab();
@@ -364,7 +308,7 @@ namespace CarParty.EditorTools
                 foreach (var root in scene.GetRootGameObjects())
                 foreach (var visuals in root.GetComponentsInChildren<CarVisuals>(true))
                 {
-                    if (PrefabUtility.IsPartOfPrefabInstance(visuals)) continue; // follows the prefab
+                    if (PrefabUtility.IsPartOfPrefabInstance(visuals)) continue;
                     visuals.Build();
                     count++;
                 }
@@ -377,7 +321,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>The car prefab's baked body from the current library (no scene opened).</summary>
         static void RebakeCarPrefab()
         {
             var prefab = PrefabUtility.LoadPrefabContents(CarPrefabPath);
@@ -392,7 +335,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>Logs each car model's hierarchy, pivots and bounds (in the model's own space, unscaled).</summary>
         public static void ReportCarModels()
         {
             foreach (var (file, _) in CarModels)
@@ -421,7 +363,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>Renders each car model (side, front three-quarter, front) to PNGs in Library/CarPreviews.</summary>
         public static void RenderCarModelPreviews()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -479,12 +420,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] Car previews in {folder}");
         }
 
-        /// <summary>
-        /// One picture of every car in the library that comes from Art/RealCars, as its model imports: placed and
-        /// scaled as on a car, its own materials, the paint in a body colour, the lamp shells hidden. A row per car,
-        /// front and rear three-quarter views, in Library/CarPreviews/library.png. Also from the command line (not with
-        /// -nographics): <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RenderCarLibrarySheet</c>.
-        /// </summary>
+        /// <summary>sheet of every RealCars model in Library/CarPreviews/library.png; also -executeMethod CarParty.EditorTools.PrototypeBuilder.RenderCarLibrarySheet (not with -nographics)</summary>
         public static void RenderCarLibrarySheet()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -504,8 +440,8 @@ namespace CarParty.EditorTools
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.2f;
-            lightGo.transform.rotation = Quaternion.Euler(48f, 150f, 0f);     // over the front left shoulder
-            var fill = new GameObject("PreviewFill").AddComponent<Light>();   // a weaker one over the rear right
+            lightGo.transform.rotation = Quaternion.Euler(48f, 150f, 0f);
+            var fill = new GameObject("PreviewFill").AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.intensity = 0.7f;
             fill.transform.SetParent(lightGo.transform, false);
@@ -522,13 +458,12 @@ namespace CarParty.EditorTools
             var cell = new Texture2D(W, H, TextureFormat.RGB24, false);
             var paint = new Color(0.16f, 0.36f, 0.72f);
             var made = new List<Object>();
-            // Every shader ready before its first picture (compiled in the background, the first car comes out with
-            // stand-in materials).
+            // compile every shader up front, or the first car gets stand-in materials
             bool wasAsync = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false;
             try
             {
-                cam.Render(); // one frame for nothing: the first has no ambient light yet
+                cam.Render(); // first frame has no ambient light
                 for (int row = 0; row < entries.Count; row++)
                 {
                     var entry = entries[row];
@@ -558,8 +493,8 @@ namespace CarParty.EditorTools
                     {
                         camGo.transform.position = bounds.center + views[v].normalized * bounds.size.magnitude * 1.55f;
                         camGo.transform.LookAt(bounds.center);
-                        cam.Render(); // twice: a material's first frame can come out black (its shader variant is
-                        cam.Render(); // prepared by drawing it once)
+                        cam.Render(); // twice: a material's first frame can come out black
+                        cam.Render();
                         RenderTexture.active = target;
                         cell.ReadPixels(new Rect(0, 0, W, H), 0, 0);
                         cell.Apply();
@@ -606,8 +541,8 @@ namespace CarParty.EditorTools
             {
                 importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
                 importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
-                importer.materialSearch = ModelImporterMaterialSearch.Local; // textures beside the model
-                importer.bakeAxisConversion = true; // RealCarPostprocessor's fix needs it (and sets it itself too)
+                importer.materialSearch = ModelImporterMaterialSearch.Local;
+                importer.bakeAxisConversion = true; // RealCarPostprocessor's fix needs it
             }
             else importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.importAnimation = false;
@@ -615,10 +550,9 @@ namespace CarParty.EditorTools
             importer.importLights = false;
             importer.animationType = ModelImporterAnimationType.None;
             importer.isReadable = true; // CarDamage dents a copy of the body mesh at runtime
-            // The Kenney originals are in metres; a Blender re-export (ArtSource/CarFix2) is in centimetres, like the lamp
-            // rigs, and comes in a hundred times too small unless scaled back. Told apart by the file's own unit.
+            // Kenney is in metres, Blender re-exports (ArtSource/CarFix2) in cm and come in 100x too small
             importer.globalScale = importer.fileScale < 0.05f ? 100f : 1f;
-            SelfImports.Add(path); // the automatic upkeep's own import, not a new model
+            SelfImports.Add(path);
             importer.SaveAndReimport();
         }
 
@@ -632,8 +566,7 @@ namespace CarParty.EditorTools
                 ForeignCars.TryGetValue(file, out var foreign);
                 var wheels = (foreign != null ? foreign.wheels : WheelNodes).Select(n => FindChild(temp.transform, n)).ToArray();
                 if (wheels.Any(w => !w)) Debug.LogError($"[CarParty] {asset.name}: wheel nodes missing");
-                // Named its own way: front-left, front-right, back-left, back-right by where they are (the model faces
-                // +Z; Unity's left is -X), whatever the names say (a mirrored export calls its right wheel "left").
+                // wheels sorted by position (model faces +Z, Unity's left is -X): mirrored exports swap the names
                 else if (foreign != null)
                     wheels = wheels.OrderByDescending(w => w.position.z).Take(2).OrderBy(w => w.position.x)
                         .Concat(wheels.OrderBy(w => w.position.z).Take(2).OrderBy(w => w.position.x)).ToArray();
@@ -647,14 +580,13 @@ namespace CarParty.EditorTools
 
                 var bounds = new Bounds(Center(wheels[0]), Vector3.zero);
                 foreach (var r in temp.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
-                // A Kenney model is fitted onto the shared car; a realistic one keeps its own size (and brings its chassis).
+                // realistic models keep their own size and bring their chassis
                 float scale = ownMaterials ? Mathf.Min(1f, MaxRealCarLength / bounds.size.z)
                     : Mathf.Min(MaxBodyLength / bounds.size.z, MaxBodyWidth / bounds.size.x);
 
                 var wheelBounds = wheels[0].GetComponentInChildren<Renderer>().bounds;
                 float wheelBottom = wheelBounds.center.y - wheelBounds.extents.y;
                 float wheelRadius = wheels.Average(w => w.GetComponentInChildren<Renderer>().bounds.extents.y) * scale;
-                // Its tyres on the ground with the car standing: the wheel centre at rest, less the tyre's own radius.
                 float restBottom = ownMaterials ? AnchorHeight - WheelCenterBelowAnchor - wheelRadius : WheelRestBottom;
                 float wheelbaseMid = (frontZ + backZ) * 0.5f;
                 Vector3 pivot = new(bounds.center.x, wheelBottom, wheelbaseMid);
@@ -664,8 +596,7 @@ namespace CarParty.EditorTools
                 Debug.Log($"[CarParty] {asset.name}: size {bounds.size}, scale {scale:0.00}, facesBack {facesBack}, " +
                           $"wheel r {wheelBounds.extents.y * scale:0.00}, strips [{string.Join(",", strips)}]");
 
-                // Its own chassis, measured on the model where the car puts it: the hull a slab inside the body (as the
-                // shared car's), each wheel anchor straight over its wheel.
+                // own chassis measured on the model: hull slab inside the body, anchors over each wheel
                 Vector3 hullCenter = Vector3.zero, hullSize = Vector3.zero;
                 var anchors = System.Array.Empty<Vector3>();
                 if (ownMaterials)
@@ -675,7 +606,7 @@ namespace CarParty.EditorTools
                     Bounds? body = null;
                     foreach (var r in temp.GetComponentsInChildren<Renderer>())
                     {
-                        if (wheels.Any(w => r.transform.IsChildOf(w))) continue; // the body: everything but the wheels
+                        if (wheels.Any(w => r.transform.IsChildOf(w))) continue;
                         if (body is Bounds b) { b.Encapsulate(r.bounds); body = b; }
                         else body = r.bounds;
                     }
@@ -691,8 +622,7 @@ namespace CarParty.EditorTools
                               $"anchors {string.Join(" ", anchors.Select(a => a.ToString("F2")))}");
                 }
 
-                // A model with its own materials carries its LampRig inside (Body/LampRig, as CarLights looks for it);
-                // one named its own way gets one built from its lenses.
+                // own-material models carry Body/LampRig (CarLights looks for it); others get one built from lenses
                 var lampRig = ownMaterials
                     ? foreign != null ? BuildLampRig(asset, file, foreign) : null
                     : AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx");
@@ -726,12 +656,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>
-        /// A LampRig for a realistic model that has none: for each lamp, a glow shell over its lens (a copy of the
-        /// lens triangles a few millimetres out along their normals, in the model's own space, as the rig sits inside
-        /// the body), split into the car's left and right half. Lenses of a material shared front and back (an indicator)
-        /// go to the front or the rear lamp by where they are. Saved beside the model as {file}-lamps (prefab and meshes).
-        /// </summary>
+        /// <summary>builds glow shells over the lens triangles of a model without a LampRig; saved beside it as {file}-lamps</summary>
         static GameObject BuildLampRig(GameObject asset, string file, ForeignCar car)
         {
             const float Lift = 0.004f;
@@ -743,7 +668,6 @@ namespace CarParty.EditorTools
                 model.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 model.transform.localScale = Vector3.one;
                 var space = model.transform.worldToLocalMatrix;
-                // lamp + side -> its triangles' corners and normals, in the model's space
                 var parts = new Dictionary<string, (List<Vector3> v, List<Vector3> n)>();
                 foreach (var (lamp, node, materialName) in car.lamps)
                 {
@@ -828,12 +752,12 @@ namespace CarParty.EditorTools
             for (int i = 0; i < library.Count; i++)
             {
                 var entry = library[i];
-                if (entry.ownMaterials) continue; // its lamps are inside the model
+                if (entry.ownMaterials) continue;
                 string path = $"{CarKitPath}/Lamps/{entry.model.name}-lamps.fbx";
                 var importer = AssetImporter.GetAtPath(path) as ModelImporter;
                 if (importer && (!Mathf.Approximately(importer.globalScale, 100f) || !importer.isReadable))
                 {
-                    // Blender's FBX export carries centimeter units; Unity otherwise shrinks these meshes.
+                    // Blender FBX export is in centimetres
                     importer.globalScale = 100f;
                     importer.isReadable = true; // dented with the body (CarDamage)
                     importer.SaveAndReimport();
@@ -883,10 +807,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>
-        /// The paintable body: the coloured (saturated) colormap strip covering the most surface of the body mesh.
-        /// Grey chassis, dark trim, glass and lights stay as designed.
-        /// </summary>
         static int[] BodyStrips(Transform body, Texture2D colormap, string modelName)
         {
             var mesh = body ? body.GetComponentInChildren<MeshFilter>().sharedMesh : null;
@@ -943,10 +863,6 @@ namespace CarParty.EditorTools
             return null;
         }
 
-        /// <summary>
-        /// Finds the car-space hood camera anchor for a fitted model: uses an authored "HoodCamera" child on the model
-        /// prefab when present, or measures the windshield/hood profile along the centreline.
-        /// </summary>
         static Vector3 FindHoodCamera(GameObject temp, Vector3 position, Quaternion rotation, float scale)
         {
             temp.transform.SetPositionAndRotation(position, rotation);

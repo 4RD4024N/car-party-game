@@ -1,12 +1,5 @@
 # -*- coding: utf-8 -*-
-# BombMetro.py - BOMBA: Metro Istasyonu (kod arenasi parcalari, FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Maps/_build/BombMetro.py
-# Cikti:
-#   Assets/_Game/Art/Resources/Party/BombMetro*.fbx
-#   ArtSource/Maps/BombMetro.blend
-#   ArtSource/Maps/_build/bomb_metro_report.json
-#   ArtSource/Renders/bomb_BombMetro*.png   (METRO_RENDERS=1, kucuk ve az ornekli)
-# Yardimcilar ve palet ArtSource/Party/_build/build_bomb_factory.py'den: renkler sehir paletinin en yakin hucresine oturur.
 # Olculer (X, Y, Z) = Unity'de kutunun (x, z, y) boyutu; parca kutusuna birebir oturtulur (F.fit).
 # Kurallar: ayni duzlemde ust uste binen yuz yok (bitisik parcalarin uclari kapaksiz; yuzeye konan seyler en az 5 mm onde).
 import bpy, math, os, sys, json, random
@@ -20,18 +13,14 @@ b2, cyl, pprism, revolve, beam, octagon, cylY = F.b2, F.cyl, F.pprism, F.revolve
 stripes = F.stripes
 
 C = {
-    # tiles and plaster
     "tile": "#F0ECE0", "tile2": "#EBDDBE", "tile3": "#F4ECD8", "navy": "#2F4468", "navy2": "#3D5485", "blue": "#3380BF",
     "red": "#A82A22", "cream": "#F0E6D0",
-    # concrete / stone
     "pave": "#A6ADB8", "conc": "#7A7C74", "conc_d": "#62626A", "conc_l": "#9A9A94", "coping": "#D8D1BE", "stone": "#BDB5A2",
     "stone_d": "#45454A", "ramp": "#B0AFA8",
-    # metal
     "steel": "#8E949B", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41", "black": "#18181A", "ink": "#121214",
     "girder": "#30475C", "girder_d": "#2A3A47", "silver": "#C9CDD2", "silver_l": "#E6E6EA",
     "yellow": "#F5CC1A", "amber": "#FFA81F", "orange": "#F28C26", "sig_red": "#CC1F1A", "sig_green": "#337342",
     "tblue": "#264CB2", "tred": "#CC1F1A",
-    # misc
     "glass": "#3B4F60", "lit": "#FFF2BF", "lamp": "#FFE27A", "rubber": "#2E2C2A", "rubber_d": "#1A1A1C", "gravel": "#8C806B",
     "sleeper": "#9E9E98", "rust": "#5C452E", "white": "#F2F2ED", "kiosk": "#C8403A", "kiosk_d": "#963028", "wood": "#8A4A22",
     "pigeon": "#8E949B", "pigeon_d": "#6B7380", "pigeon_n": "#4AA58E", "pink": "#F0B8C0", "beak": "#2A2A2E", "eye": "#FF731A",
@@ -115,7 +104,6 @@ def side_poly(mb, x, pts_yz, col, s):
     mb.face([(x, y, z) for (y, z) in pts_yz], col, hint=(s, 0, 0))
 
 
-# ====================================================================== WALL: 10 m tiled, 4 m high
 def wall(mb):
     T = 0.5
     for s in (1, -1):
@@ -129,7 +117,6 @@ def wall(mb):
         # a light strip under the coping
         xa, xb = sorted((x, x + s * 0.07))
         b2(mb, xa, xb, -4.6, 4.6, 3.72, 3.81, C["lamp"], skip=("-x" if s > 0 else "+x",))
-        # a poster frame and its poster (side +: an ad, side -: the line map)
         fa, fb = sorted((x, x + s * 0.05))
         for (y0, y1, z0, z1) in ((-1.7, 1.7, 1.75, 1.83), (-1.7, 1.7, 3.27, 3.35), (-1.7, -1.62, 1.83, 3.27), (1.62, 1.7, 1.83, 3.27)):
             b2(mb, fa, fb, y0, y1, z0, z1, C["steel_d"], skip=("-x" if s > 0 else "+x",))
@@ -150,17 +137,14 @@ def wall(mb):
     b2(mb, -0.58, 0.58, -5, 5, 3.85, 4.0, C["steel_d"], top=C["steel"], skip=("+y", "-y"))
 
 
-# ====================================================================== PLATFORM EDGE: 4 x 10, 3.1 deep (trench at +X)
 def platform(mb):
     H = 3.1
-    # the top: paving, tactile strip, paving, yellow line; the coping slab carries the edge
     grid(mb, "z", 1, H, [-2, 0.9, 1.3, 1.45, 1.6], [-5, 5], lambda i, j: (C["pave"], C["yellow"], C["pave"], C["white"])[i])
     b2(mb, 1.6, 2.15, -5, 5, 2.82, H, C["coping"], skip=("-x", "+y", "-y"))
     # under the coping a dark shadow recess, then the face down to the trench floor
     rf(mb, "x", 1, 1.6, -5, 5, 2.62, 2.82, C["ink"])
     rf(mb, "z", 1, 2.62, 1.6, 2.0, -5, 5, C["steel_dd"])
     grid(mb, "x", 1, 2.0, [-5, 5], [0, 0.6, 2.2, 2.62], lambda i, j: (C["conc_d"], C["conc"], C["conc_l"])[j])
-    # cable trays and their brackets, and a numbered refuge panel
     for z in (1.55, 1.95):
         b2(mb, 2.0, 2.13, -5, 5, z, z + 0.09, C["steel_d"], skip=("-x", "+y", "-y"))
     for y in (-3.75, -1.25, 1.25, 3.75):
@@ -169,7 +153,6 @@ def platform(mb):
     rf(mb, "x", 1, 2.045, -0.4, 0.4, 0.8, 1.15, C["tred"])
 
 
-# ====================================================================== TRACK: 5 x 10 x 0.6 (ballast, sleepers, rails, third rail)
 def track(mb):
     rf(mb, "z", 1, 0.3, -2.5, 2.5, -5, 5, C["gravel"])
     for k in range(15):
@@ -178,7 +161,6 @@ def track(mb):
     for x in (-0.72, 0.72):
         b2(mb, x - 0.035, x + 0.035, -5, 5, 0.42, 0.53, C["steel_d"], skip=("-z", "+y", "-y"))
         b2(mb, x - 0.06, x + 0.06, -5, 5, 0.53, 0.6, C["steel_l"], top=C["silver_l"], skip=("+y", "-y"))
-    # third rail on insulators, its yellow cover board
     for k in range(5):
         y = -4 + k * 2
         b2(mb, 1.85, 1.97, y - 0.08, y + 0.08, 0.3, 0.44, C["white"], skip=("-z",))
@@ -186,10 +168,8 @@ def track(mb):
     b2(mb, 1.76, 2.06, -5, 5, 0.5, 0.55, C["yellow"], skip=("+y", "-y", "-z"))
 
 
-# ====================================================================== CROSSING: drawbridge deck 8 x 10 x 0.45 (hinge at -Y)
 def crossing(mb):
     T = 0.45
-    # the top: hazard ends, rubber panels with yellow edges
     O = (0, 0, T)
     stripes(mb, O, (1, 0, 0), (0, 1, 0), -4, 4, -5, -4.4, 0.55, (C["yellow"], C["black"]), (0, 0, 1))
     stripes(mb, O, (1, 0, 0), (0, 1, 0), -4, 4, 4.4, 5, 0.55, (C["yellow"], C["black"]), (0, 0, 1))
@@ -203,31 +183,26 @@ def crossing(mb):
         b2(mb, x - 0.12, x + 0.12, -4.9, 4.9, 0.0, 0.25, C["steel_dd"], skip=("+z",))
     for y in (-4.55, 4.55):
         b2(mb, -3.9, 3.9, y - 0.1, y + 0.1, 0.04, 0.25, C["steel_dd"], skip=("+z",))
-    # hinge knuckles along the -Y end
     for x in (-3.4, -1.2, 1.2, 3.4):
         beam(mb, (x - 0.45, -4.84, 0.16), (x + 0.45, -4.84, 0.16), 0.3, C["steel"])
 
 
-# ====================================================================== STAIR: ramp with steps each side, 6 x 14, rises 3.5
 def stair(mb):
     L, H = 7.0, 3.5
 
     def h(y):
         return H * (y + L) / (2 * L)
-    # the car lane: yellow edges, alternate bands
     nb = 7
     for k in range(nb):
         ya, yb = -L + 2 * L * k / nb, -L + 2 * L * (k + 1) / nb
         for (x0, x1, col) in ((-1.6, -1.45, C["yellow"]), (-1.45, 1.45, (C["ramp"], C["conc_l"])[k % 2]), (1.45, 1.6, C["yellow"])):
             slope_quad(mb, x0, x1, ya, h(ya), yb, h(yb), col)
     for s in (1, -1):
-        # the kerb between lane and steps
         xa, xb = sorted((s * 1.6, s * 1.75))
         slope_quad(mb, xa, xb, -L, h(-L) + 0.2, L, h(L) + 0.2, C["steel"])
         for xx, ss in ((xa, -1), (xb, 1)):
             side_poly(mb, xx, [(-L, h(-L)), (L, h(L)), (L, h(L) + 0.2), (-L, h(-L) + 0.2)], C["steel_d"], ss)
         mb.face([(xa, -L, 0), (xb, -L, 0), (xb, -L, 0.2), (xa, -L, 0.2)], C["steel_d"], hint=(0, -1, 0))
-        # the steps
         n = 20
         run = 2 * L / n
         prev = 0.0
@@ -239,7 +214,6 @@ def stair(mb):
             rf(mb, "z", 1, top, x0, x1, y0 + 0.08, y1, C["coping"])
             rf(mb, "y", -1, y0, x0, x1, prev, top, C["conc_l"])
             prev = top
-        # the balustrade wall and its handrail
         w0, w1 = sorted((s * 2.6, s * 3.0))
         slope_quad(mb, w0, w1, -L, h(-L) + 0.95, L, h(L) + 0.95, C["coping"])
         side_poly(mb, s * 2.6, [(-L, h(-L) - 0.1), (L, h(L) - 0.1), (L, h(L) + 0.95), (-L, h(-L) + 0.95)], C["navy2"], -s)
@@ -254,7 +228,6 @@ def stair(mb):
         beam(mb, (s * 2.8, -L, h(-L) + 1.12), (s * 2.8, L, h(L) + 1.12), 0.1, C["steel_l"])
 
 
-# ====================================================================== ESCALATOR: 1.8 x 14 (steps move in code)
 def escalator(mb):
     L = 7.0
     br = [(-L, 0.1), (-5.6, 0.1), (5.6, 3.6), (L, 3.6)]
@@ -266,7 +239,6 @@ def escalator(mb):
             slope_quad(mb, xa, xb, ya, za + 0.15, yb, zb + 0.15, C["steel_l"])
             side_poly(mb, s * 0.55, [(ya, za), (yb, zb), (yb, zb + 0.15), (ya, za + 0.15)], C["steel"], -s)
             side_poly(mb, s * 0.9, [(ya, 0), (yb, 0), (yb, zb + 0.15), (ya, za + 0.15)], C["steel_d"] if k == 1 else C["steel_dd"], s)
-            # glass balustrade (a thin double-faced panel) and the black handrail on it
             for xx, ss in ((s * 0.70, -s), (s * 0.74, s)):
                 if k == 1:
                     side_poly(mb, xx, [(ya + 0.2, za + 0.15), (yb - 0.2, zb + 0.15), (yb - 0.2, zb + 1.0), (ya + 0.2, za + 1.0)], C["glass"], ss)
@@ -274,7 +246,6 @@ def escalator(mb):
     for s in (1, -1):
         xa, xb = sorted((s * 0.55, s * 0.9))
         mb.face([(xa, -L, 0), (xb, -L, 0), (xb, -L, 0.25), (xa, -L, 0.25)], C["steel_dd"], hint=(0, -1, 0))
-        # newel posts at the ends of the glass
         for (yy, zz) in ((-5.4, 0.1), (5.4, 3.6)):
             b2(mb, s * 0.72 - 0.05, s * 0.72 + 0.05, yy - 0.05, yy + 0.05, zz + 0.15, zz + 1.0, C["steel_l"], skip=("-z",))
     # comb plates' yellow edges at both landings (just proud of the landing plates)
@@ -282,13 +253,10 @@ def escalator(mb):
         rf(mb, "z", 1, z, -0.5, 0.5, ya, yb, C["yellow"])
 
 
-# ====================================================================== KIOSK: 3 x 3 x 3 (bufe)
 def kiosk(mb):
     X, Y0, Y1, H = 1.4, -1.5, 1.0, 2.3
-    # body: plinth, red sides with a white band; front with the serving window
     for s in (1, -1):
         grid(mb, "x", s, s * X, [Y0, Y1], [0, 0.15, 1.6, 1.8, H], lambda i, j: (C["steel_dd"], C["kiosk"], C["white"], C["kiosk"])[j])
-        # magazines on the side: a rack of covers
         for r, z in enumerate((0.45, 0.95)):
             for k in range(4):
                 y = Y0 + 0.35 + k * 0.55
@@ -299,16 +267,14 @@ def kiosk(mb):
     us = [-X, -1.1, 1.1, X]
     vs = [0, 0.15, 0.95, 2.0, H]
     grid(mb, "y", 1, Y1, us, vs, lambda i, j: None if (i == 1 and j == 2) else (C["steel_dd"], C["kiosk"], C["kiosk"], C["white"])[j])
-    # the window's recess: lit inside, a counter shelf
     rf(mb, "y", 1, 0.55, -1.1, 1.1, 0.95, 2.0, C["lit"])
     rf(mb, "x", 1, -1.1, 0.55, Y1, 0.95, 2.0, C["kiosk_d"])
     rf(mb, "x", -1, 1.1, 0.55, Y1, 0.95, 2.0, C["kiosk_d"])
     rf(mb, "z", -1, 2.0, -1.1, 1.1, 0.55, Y1, C["kiosk_d"])
     rf(mb, "z", 1, 0.95, -1.1, 1.1, 0.55, Y1, C["white"])
     b2(mb, -1.2, 1.2, Y1, 1.3, 0.88, 0.96, C["white"], skip=("-y",))
-    for k, x in enumerate((-0.8, -0.35, 0.1, 0.55)):  # jars and snacks on the counter inside
+    for k, x in enumerate((-0.8, -0.35, 0.1, 0.55)):
         b2(mb, x, x + 0.3, 0.62, 0.82, 0.951, 1.25, (C["amber"], C["ad_o"], C["yellow"], C["tred"])[k], skip=("-z",))
-    # the roof slab, the awning over the window, the sign on top
     b2(mb, -1.5, 1.5, -1.5, 1.1, H, 2.42, C["white"], bot=C["steel"])
     n = 8
     for k in range(n):
@@ -324,7 +290,6 @@ def kiosk(mb):
         grid(mb, "y", s, yy, [-1.3, -1.2, 1.2, 1.3], [2.42, 2.5, 2.92, 3.0], lambda i, j: C["lamp"] if (i == 1 and j == 1) else C["kiosk"])
 
 
-# ====================================================================== GIRDER: bowstring roof truss 1.2 x 144 x 5
 def girder(mb):
     Lh = 72.0
     col, cold = C["girder"], C["girder_d"]
@@ -351,7 +316,6 @@ def girder(mb):
             beam(mb, (0, ya, 0.45), (0, yb, zt(yb)), 0.37, cold, h=0.2)
 
 
-# ====================================================================== COLUMN: 1.2 x 1.2 x 12 (cast-iron look)
 def column(mb):
     b2(mb, -0.6, 0.6, -0.6, 0.6, 0, 0.6, C["stone_d"], top=C["stone"], skip=("-z",))
     cyl(mb, 0, 0, 0.6, 1.0, 0.45, 0.4, 8, C["girder_d"], bottom=False, rot=math.pi / 8)
@@ -366,7 +330,6 @@ def column(mb):
     cyl(mb, 0, 0, 4.2, 4.5, 0.42, 0.42, 8, C["lamp"], rot=math.pi / 8)
 
 
-# ====================================================================== BOARD: split-flap departures 6 x 0.4 x 1.5 (both faces)
 def board(mb):
     b2(mb, -3, 3, -0.2, 0.2, 0, 1.5, C["black"], skip=("+y", "-y"))
     for s in (1, -1):
@@ -384,7 +347,6 @@ def board(mb):
                      lambda i, j: C["ink"] if j == 1 else C["steel_dd"])
 
 
-# ====================================================================== TRAIN: 2 cars, 3 x 40 x 4
 def train(mb, stripe):
     W = 1.5
     for car, (y0, y1, cab) in enumerate(((-19.75, -0.2, -1), (0.2, 19.75, 1))):
@@ -397,7 +359,6 @@ def train(mb, stripe):
                 for dy in (-0.85, 0.85):
                     xa, xb = sorted((s * 1.22, s * 1.36))
                     cylX(mb, yb + dy, 0.42, xa, xb, 0.42, 10, C["steel_d"], cap=C["steel_dd"])
-        # the shell's sides: bands, doors, windows
         doors = [yc - 5.6, yc, yc + 5.6]
         segs = []
         a = y0
@@ -452,7 +413,6 @@ def train(mb, stripe):
                             return C["lit"]
                         return C["silver"]
                     grid(mb, "x", s, x, us, vs, cw)
-        # roof: chamfers and top, AC units
         for s in (1, -1):
             mb.face([(s * W, y0, 3.45), (s * W, y1, 3.45), (s * 1.2, y1, 3.75), (s * 1.2, y0, 3.75)], C["silver_l"], hint=(s * 0.3, 0, 0.3))
         rf(mb, "z", 1, 3.75, -1.2, 1.2, y0, y1, C["steel"])
@@ -460,13 +420,11 @@ def train(mb, stripe):
             b2(mb, -0.85, 0.85, yy - 1.0, yy + 1.0, 3.75, 4.0, C["steel_l"], top=C["silver_l"], skip=("-z",))
             for k in range(3):
                 rf(mb, "z", 1, 4.006, -0.6, 0.6, yy - 0.75 + k * 0.55, yy - 0.5 + k * 0.55, C["steel_dd"])
-        # the inner end: wall and the gangway between the cars
         ye = y1 if cab < 0 else y0
         se = 1 if cab < 0 else -1
         rf(mb, "y", se, ye, -W, W, 0.95, 3.45, C["silver"])
         mb.face([(-W, ye, 3.45), (W, ye, 3.45), (1.2, ye, 3.75), (-1.2, ye, 3.75)], C["silver"], hint=(0, se, 0))
         rf(mb, "y", se, ye, -1.3, 1.3, 0.55, 0.95, C["steel_dd"])
-        # the cab end: windscreen, headlights, destination display
         yf = y0 if cab < 0 else y1
         sf = cab
         grid(mb, "y", sf, yf, [-W, -1.3, -0.95, -0.9, 0.9, 0.95, 1.3, W], [0.95, 1.25, 1.55, 1.9, 3.1, 3.45],
@@ -481,11 +439,9 @@ def train(mb, stripe):
         yv = yf + sf * 0.12
         ya_, yb_ = sorted((yf, yv))
         b2(mb, -1.4, 1.4, ya_, yb_, 3.1, 3.18, C["ink"], skip=("+y" if sf < 0 else "-y",))
-        # wipers
         for x in (-0.6, 0.6):
             yw = yf + sf * 0.01
             beam(mb, (x, yw, 1.98), (x + 0.45, yw, 2.6), 0.04, C["ink"])
-    # the gangway bellows
     b2(mb, -1.1, 1.1, -0.2, 0.2, 1.0, 3.3, C["rubber_d"], skip=("+y", "-y"))
     for z in (1.4, 2.0, 2.6):
         rf(mb, "x", 1, 1.106, -0.2, 0.2, z, z + 0.12, C["rubber"])
@@ -500,7 +456,6 @@ def train_red(mb):
     train(mb, C["tred"])
 
 
-# ====================================================================== PORTAL: tunnel mouth 6.4 x 10 x 7.1 (arena face at +X)
 def portal(mb):
     H = 7.1
     oy0, oy1, oz0, oz1 = 0.4, 4.6, 0.6, 5.2
@@ -522,30 +477,25 @@ def portal(mb):
     rf(mb, "x", 1, 0, oy0, oy1, 6.6, 6.75, C["red"])
     rf(mb, "x", 1, 0, oy0, oy1, 6.75, 6.95, C["tile"])
     b2(mb, -1.0, 0.08, -5, 5, 6.95, H, C["steel_d"], top=C["steel"], skip=("+y", "-y"))
-    # the tunnel sleeve: a concrete reveal, then black
     for (x0, x1, col) in ((-1.0, 0.0, C["conc_d"]), (-6.0, -1.0, C["ink"])):
         rf(mb, "z", -1, oz1, x0, x1, oy0, oy1, col)
         rf(mb, "y", 1, oy0, x0, x1, oz0, oz1, col)
         rf(mb, "y", -1, oy1, x0, x1, oz0, oz1, col)
         rf(mb, "z", 1, oz0, x0, x1, oy0, oy1, C["gravel"] if x0 > -2 else C["ink"])
     rf(mb, "x", 1, -6.0, oy0, oy1, oz0, oz1, C["black"])
-    # the frame: jambs and a striped lintel
     b2(mb, 0, 0.4, 0.1, oy0, oz0, oz1, C["steel_dd"], skip=("-x", "+z", "-z"))
     b2(mb, 0, 0.4, oy1, 4.9, oz0, oz1, C["steel_dd"], skip=("-x", "+z", "-z"))
     b2(mb, 0, 0.4, 0.1, 4.9, oz1, 5.85, C["steel_dd"], skip=("-x", "+x"))
     stripes(mb, (0.4, 0, 0), (0, 1, 0), (0, 0, 1), 0.1, 4.9, oz1, 5.85, 0.5, (C["yellow"], C["black"]), (1, 0, 0))
-    # the signal: red over green
     b2(mb, 0, 0.3, -1.25, -0.45, 4.6, 6.2, C["black"], skip=("-x",))
     for z, col in ((5.75, C["sig_red"]), (5.05, C["sig_green"])):
         mb.face([(0.306, -0.85 + 0.25 * math.cos(2 * math.pi * k / 10), z + 0.25 * math.sin(2 * math.pi * k / 10)) for k in range(10)], col,
                 hint=(1, 0, 0))
         b2(mb, 0.3, 0.55, -1.12, -0.58, z + 0.24, z + 0.3, C["black"], skip=("-x",))
-    # the station's name plate on the car-lane side
     b2(mb, 0, 0.06, -4.4, -1.6, 4.3, 5.0, C["navy"], skip=("-x",))
     rf(mb, "x", 1, 0.066, -4.25, -1.75, 4.42, 4.88, C["white"])
 
 
-# ====================================================================== SIGNAL: crossing post 1.4 x 0.5 x 3.6 (lamps both faces)
 def signal(mb):
     b2(mb, -0.3, 0.3, -0.25, 0.25, 0, 0.12, C["steel_dd"], skip=("-z",))
     cyl(mb, 0, 0, 0.12, 3.25, 0.07, 0.07, 8, C["white"], bottom=False)
@@ -559,15 +509,12 @@ def signal(mb):
             mb.face(pts, C["sig_red"], hint=(0, s, 0))
             ya, yb = sorted((s * 0.12, s * 0.24))
             b2(mb, x - 0.18, x + 0.18, ya, yb, 2.38, 2.43, C["black"])
-    # the crossbuck
     beam(mb, (-0.66, 0.0, 2.72), (0.66, 0.0, 3.38), 0.08, C["white"], h=0.2)
     beam(mb, (-0.66, 0.05, 3.38), (0.66, 0.05, 2.72), 0.08, C["white"], h=0.2)
-    # the bell on top
     cyl(mb, 0, 0, 3.25, 3.45, 0.2, 0.13, 8, C["amber"])
     cyl(mb, 0, 0, 3.45, 3.6, 0.05, 0.05, 6, C["steel_dd"])
 
 
-# ====================================================================== GATE ARM: 0.3 x 7.5 x 0.4 (pivot at y=0)
 def gate_arm(mb):
     n = 10
     for k in range(n):
@@ -579,7 +526,6 @@ def gate_arm(mb):
         b2(mb, -0.075, 0.075, y - 0.08, y + 0.08, 0.035, 0.13, C["sig_red"], skip=("+z",))
 
 
-# ====================================================================== RAILING: mezzanine edge 0.3 x 5 x 1.2
 def railing(mb):
     b2(mb, -0.15, 0.15, -2.5, 2.5, 0, 0.14, C["steel_d"], skip=("-z", "+y", "-y"))
     for y in (-1.875, -0.625, 0.625, 1.875):
@@ -589,7 +535,6 @@ def railing(mb):
     b2(mb, -0.08, 0.08, -2.5, 2.5, 1.1, 1.2, C["steel_l"], top=C["silver_l"], skip=("+y", "-y"))
 
 
-# ====================================================================== PIGEON: 0.22 x 0.42 x 0.3
 def pigeon(mb):
     ellip(mb, (0, -0.01, 0.13), (0.085, 0.15, 0.08), 5, 8, C["pigeon"],
           colfn=lambda i, k: C["pigeon_d"] if i <= 1 else C["pigeon"])
@@ -600,13 +545,11 @@ def pigeon(mb):
     mb.face([(0.012, 0.19, 0.245), (0, 0.19, 0.228), (0, 0.215, 0.235)], C["beak"], hint=(1, 0.3, 0))
     for s in (1, -1):
         b2(mb, s * 0.042 - 0.007, s * 0.042 + 0.007, 0.155, 0.17, 0.255, 0.27, C["eye"])
-        # wing bars
         mb.face([(s * 0.085, -0.06, 0.15), (s * 0.085, 0.02, 0.15), (s * 0.084, 0.02, 0.17), (s * 0.083, -0.07, 0.17)], C["ink"], hint=(s, 0, 0))
         beam(mb, (s * 0.03, 0.0, 0.07), (s * 0.03, 0.01, 0.0), 0.018, C["pink"])
     pprism(mb, [(-0.05, -0.12), (0.05, -0.12), (0.035, -0.21), (-0.035, -0.21)], 0.1, 0.12, C["pigeon_d"])
 
 
-# ====================================================================== BENCH: 0.7 x 3 x 0.9
 def bench(mb):
     for y in (-1.3, 1.3):
         b2(mb, -0.3, 0.3, y - 0.04, y + 0.04, 0, 0.42, C["steel_dd"], skip=("-z",))
@@ -619,7 +562,6 @@ def bench(mb):
         b2(mb, 0.3, 0.35, -1.5, 1.5, z, z + 0.09, C["steel_l"], skip=("-x",))
 
 
-# ====================================================================== TICKET HALL: round booth 8 x 8 x 5.5
 def ticket_hall(mb):
     n = 8
     R = 2.5
@@ -675,7 +617,6 @@ def ticket_hall(mb):
     for k in range(n):
         mb.face([(ring[k][0], ring[k][1], 3.2), (inner[k][0], inner[k][1], 3.2), (inner[(k - 1) % n][0], inner[(k - 1) % n][1], 3.2)],
                 C["cream"], hint=(0, 0, -1))
-    # the clock drum and its faces, the spire
     cyl(mb, 0, 0, 3.6, 4.9, 0.8, 0.8, 8, C["girder_d"], bottom=False, rot=rot)
     for k in range(4):
         a = rot + 2 * math.pi * (2 * k + 0.5) / 8
@@ -695,7 +636,6 @@ def ticket_hall(mb):
     cyl(mb, 0, 0, 4.85, 5.5, 1.0, 0.0, 8, C["girder"], bottom=True, rot=rot, bcol=C["girder_d"])
 
 
-# ====================================================================== AD: lit billboard 6 x 0.4 x 3 (face at +Y)
 def ad(mb):
     b2(mb, -3, 3, -0.2, 0.1, 0, 3, C["steel_dd"], skip=("+y",))
     grid(mb, "y", 1, 0.1, [-3, -2.85, 2.85, 3], [0, 0.15, 2.85, 3], lambda i, j: C["steel_d"] if (i != 1 or j != 1) else None)
@@ -704,14 +644,12 @@ def ad(mb):
     rf(mb, "y", 1, 0.056, 0.2, 2.5, 2.1, 2.45, C["tred"])
     rf(mb, "y", 1, 0.056, 0.2, 2.0, 1.55, 1.85, C["navy"])
     rf(mb, "y", 1, 0.056, -2.5, 2.5, 0.4, 0.75, C["white"])
-    # the recess sides between the frame and the panel
     rf(mb, "x", 1, -2.85, 0.05, 0.1, 0.15, 2.85, C["steel_d"])
     rf(mb, "x", -1, 2.85, 0.05, 0.1, 0.15, 2.85, C["steel_d"])
     rf(mb, "z", 1, 0.15, -2.85, 2.85, 0.05, 0.1, C["steel_d"])
     rf(mb, "z", -1, 2.85, -2.85, 2.85, 0.05, 0.1, C["steel_d"])
 
 
-# ====================================================================== CITY TOWERS (backdrop): lit window grids
 def tower_block(mb, x0, x1, y0, y1, z0, z1, bay, floor_h, seed, wall_col, lit_p=0.45):
     r = random.Random(seed)
     for ax, s, c, u0, u1 in (("x", 1, x1, y0, y1), ("x", -1, x0, y0, y1), ("y", 1, y1, x0, x1), ("y", -1, y0, x0, x1)):

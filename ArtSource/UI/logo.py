@@ -1,10 +1,8 @@
-"""The CAR PARTY wordmark (title screen, intro): the name in Barlow Condensed ExtraBold Italic, leaned a little further
-like a livery decal, CAR in white and PARTY in the game's yellow, a chequered strip under it that runs out into three
-speed cuts. A hard ink shadow keeps it readable over the 3D lobby. Drawn twice as large and scaled down.
+"""CAR PARTY wordmark: Barlow Condensed ExtraBold Italic with a chequered strip and speed cuts, drawn at 2x.
 
-    python ArtSource/UI/logo.py            (from the project folder)
+    python ArtSource/UI/logo.py
 
-Writes Assets/_Game/UI/Textures/logo.png (CarParty.uss .logo-mark) with its .meta (made only when missing).
+Writes Assets/_Game/UI/Textures/logo.png (and its .meta when missing).
 """
 import os
 import sys
@@ -19,16 +17,15 @@ from ui_textures import META  # noqa: E402  (the same texture import settings as
 FONT = os.path.join(HERE, '..', '..', 'Assets', '_Game', 'UI', 'Fonts', 'BarlowCondensed-ExtraBoldItalic.ttf')
 OUT = os.path.join(HERE, '..', '..', 'Assets', '_Game', 'UI', 'Textures', 'logo.png')
 
-W, H = 1400, 380            # final size (px)
+W, H = 1400, 380
 SS = 2
 YELLOW = (255, 199, 44, 255)
 WHITE = (255, 255, 255, 255)
 INK = (12, 13, 18, 255)
-SHEAR = 0.12                # extra lean on top of the italic
+SHEAR = 0.12
 
 
 def draw_word(size):
-    """The two words on their own layer, at SS scale; returns the layer and the baseline."""
     font = ImageFont.truetype(FONT, size * SS)
     layer = Image.new('RGBA', (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -45,13 +42,12 @@ def draw_word(size):
 
 
 def shear(img):
-    # x' = x + SHEAR * (y - h/2): leans the tops right without moving the middle.
+    # x += SHEAR * (y - h/2): leans the tops, keeps the middle
     w, h = img.size
     return img.transform((w, h), Image.AFFINE, (1, SHEAR, -SHEAR * h / 2, 0, 1, 0), resample=Image.BICUBIC)
 
 
 def strip(d, x0, x1, y, cell):
-    """Two rows of chequers between x0 and x1 (top edge at y), then three speed cuts trailing right."""
     cols = int((x1 - x0) // cell)
     for c in range(cols):
         for row in range(2):
@@ -59,9 +55,7 @@ def strip(d, x0, x1, y, cell):
             px = x0 + c * cell
             py = y + row * cell
             d.polygon([(px, py), (px + cell, py), (px + cell, py + cell), (px, py + cell)], fill=fill)
-    # A yellow rule along the top of the chequers.
     d.rectangle([x0, y - cell * 0.45, x0 + cols * cell, y - cell * 0.15], fill=YELLOW)
-    # Speed cuts: thinning bars after the strip.
     x = x0 + cols * cell + cell * 0.8
     for k, length in enumerate((5.0, 3.4, 2.0)):
         d.rectangle([x, y + cell * (0.25 + 0.55 * k), x + cell * length, y + cell * (0.25 + 0.55 * k) + cell * 0.32], fill=YELLOW)
@@ -74,7 +68,7 @@ def main():
     strip(d, left + 10 * SS, left + (right - left) * 0.62, base + 26 * SS, cell)
     word = shear(word)
 
-    # The hard shadow: the whole mark in ink, a little down and right.
+    # hard shadow, down and right
     alpha = word.split()[3]
     shadow = Image.new('RGBA', word.size, INK[:3] + (0,))
     shadow.putalpha(alpha.point(lambda a: int(a * 0.85)))
@@ -83,7 +77,6 @@ def main():
     out.alpha_composite(word)
     out = out.resize((W, H), Image.LANCZOS)
 
-    # Trim the empty margins (a few pixels kept), so the USS box is the mark.
     box = out.getbbox()
     pad = 8
     out = out.crop((max(0, box[0] - pad), max(0, box[1] - pad), min(W, box[2] + pad), min(H, box[3] + pad)))

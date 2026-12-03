@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 # BAYRAK KAPMA map "Golf Kulubu" (docs/MapPlan.md 3.11.1): the reference 140 x 76 field as a golf course on a sunny afternoon.
-# Parts for the code-built arena (Assets/_Game/Scripts/Runtime/Modes/Party/CaptureTheFlagMode.CtfGolf.cs).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/CtfGolf.py
 # Out: Assets/_Game/Art/Resources/Party/CtfGolf*.fbx, ArtSource/Maps/CtfGolf.blend, ArtSource/Maps/_build/CtfGolf_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit has turned the model.
@@ -16,7 +15,6 @@ import build_bomb_factory as F  # noqa: E402
 A = F.A
 b2, cyl, pprism = F.b2, F.cyl, F.pprism
 
-# ---- palette cells
 FAIR_A, FAIR_B, ROUGH_A, ROUGH_B = "6fa84a", "579940", "4c7a38", "3f7a3a"
 PUTT_A, PUTT_B, FRINGE = "c8d88a", "8fc35a", "6ead4d"
 SOD_A, SOD_B, TUFT = "38853d", "4a7838", "b8a56a"
@@ -35,7 +33,7 @@ STRIPE_R, STRIPE_W = "c8403a", "efefea"
 WATER, WATER_D, SPRAY = "3380bf", "4f7fb0", "79c3e8"
 CONC, DIRT, LAMP = "c8c7c0", "5c452e", "fff2bf"
 
-# ---- the field's bunkers (x, z), point-symmetric. Each is 8 x 6, its bed 0.3 down and 5.6 x 3.6.
+# the field's bunkers (x, z), point-symmetric: each 8 x 6, bed 0.3 down and 5.6 x 3.6
 BUNKERS = [(-56.0, 20.0), (-56.0, -20.0), (56.0, 20.0), (56.0, -20.0),
            (-36.0, 0.0), (36.0, 0.0),
            (-34.0, 28.0), (34.0, -28.0),
@@ -90,7 +88,6 @@ def wheel_x(mb, x0, x1, cy, cz, r, col, cap):
 
 
 def clip_y(poly, y0, y1):
-    """The polygon (x, y) between two lines y = const."""
     def cut(ps, keep):
         out = []
         for i in range(len(ps)):
@@ -108,8 +105,6 @@ def clip_y(poly, y0, y1):
 def chamfered(hx, hy, c):
     return [(-hx + c, -hy), (hx - c, -hy), (hx, -hy + c), (hx, hy - c), (hx - c, hy), (-hx + c, hy), (-hx, hy - c), (-hx, -hy + c)]
 
-
-# ================= The field =================
 
 def in_bunker(x, y):
     return any(abs(x - bx) < BX and abs(y - by) < BY for bx, by in BUNKERS)
@@ -139,7 +134,6 @@ def floor(mb):
             else:
                 col = FAIR_A if band % 2 else FAIR_B
             mb.face([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], col, hint=(0, 0, 1))
-    # the skirt, for the bounds: under the walls
     for a, b in (((-70, -38), (70, -38)), ((70, -38), (70, 38)), ((70, 38), (-70, 38)), ((-70, 38), (-70, -38))):
         mb.face([(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], -1), (a[0], a[1], -1)], DIRT, away=(0, 0, -0.5))
     # the half-way line: white dashes 1.5 cm up, not over the kiosk or the two middle bunkers
@@ -157,7 +151,6 @@ def bunker(mb):
     for i in range(8):
         j = (i + 1) % 8
         mb.face([(*rim[i], 0.0), (*rim[j], 0.0), (*bed[j], -BDEPTH), (*bed[i], -BDEPTH)], SAND if i % 2 == 0 else RAKE_B, hint=(0, 0, 1))
-    # the corners outside the rim: turf
     for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
         mb.face([(sx * BX, sy * BY, 0.0), (sx * BX, sy * (BY - 1.0), 0.0), (sx * (BX - 1.0), sy * BY, 0.0)], FAIR_B, hint=(0, 0, 1))
     n = 6
@@ -186,15 +179,12 @@ def green(team):
                 mb.face([(r1 * math.cos(2 * math.pi * k / n), r1 * math.sin(2 * math.pi * k / n), 0.05) for k in range(n)], col, hint=(0, 0, 1))
             else:
                 ring(r, 0.05, r1, 0.05, col)
-        # the team ring: a band 1 cm proud of the green and its fringe, its edges closed
         t = TEAM_RED if team == "Red" else TEAM_BLUE
         ring(7.7, 0.06, 8.3, 0.06, lambda i: t if i % 2 == 0 else (STRIPE_R if team == "Red" else "2f5e9e"))
         ring(7.7, 0.05, 7.7, 0.06, t)
         ring(8.3, 0.05, 8.3, 0.06, t)
-        # the fringe, down into the fairway
         ring(8.3, 0.05, 11.8, -0.01, FRINGE)
         ring(11.8, -0.01, 12.0, -0.06, FAIR_B)
-        # the cup
         cyl(mb, 0, 0, 0.05, 0.07, 0.4, 0.4, 10, IRON, top=RUBBER, bottom=False)
     return f
 
@@ -204,7 +194,6 @@ def flag(col, col2):
     def f(mb):
         cyl(mb, 0, 0, 0.0, 5.0, 0.08, 0.06, 8, CART_W, bottom=False, top=CART_W)
         cyl(mb, 0, 0, 5.0, 5.14, 0.06, 0.14, 8, YELLOW, top=YELLOW, bottom=False)
-        # the pennant, a thin wedge
         t = 0.04
         y0, y1, z0, z1 = 0.07, 2.2, 3.7, 5.0
         pts = [(y0, z0), (y1, (z0 + z1) / 2), (y0, z1)]
@@ -214,7 +203,6 @@ def flag(col, col2):
         for i in range(3):
             a, b = pts[i], pts[(i + 1) % 3]
             mb.face([(t, *a), (t, *b), (-t, *b), (-t, *a)], col2, away=c)
-        # a white band low on the pole
         cyl(mb, 0, 0, 1.2, 1.5, 0.095, 0.095, 8, col2, top=col2, bottom=True)
     return f
 
@@ -222,7 +210,6 @@ def flag(col, col2):
 def wall(mb):
     """10 m, along Y, no end caps (laid end to end at exactly its length): a stone wall with a clipped hedge on it."""
     r = random.Random(5)
-    # stone: three courses of blocks on both faces
     rows = [(0.0, 0.42), (0.42, 0.8), (0.8, 1.12)]
     for k, (z0, z1) in enumerate(rows):
         n = 8
@@ -232,7 +219,6 @@ def wall(mb):
             col = r.choice((STONE_A, STONE_B, STONE_A, STONE_D))
             for s in (-1, 1):
                 mb.face([(s * 0.46, cuts[i], z0), (s * 0.46, cuts[i + 1], z0), (s * 0.46, cuts[i + 1], z1), (s * 0.46, cuts[i], z1)], col, hint=(s, 0, 0))
-    # coping, proud of the stone
     b2(mb, -0.5, 0.5, -5, 5, 1.12, 1.25, COPING, skip=("+y", "-y", "-z"))
     # the hedge: a loft along Y, its end sections the same so the pieces meet. Its top touches 3.0 at the middle.
     tops = [2.86, 2.94, 2.82, 2.97, 3.0, 2.84, 2.95, 2.88, 2.86]
@@ -268,9 +254,7 @@ def middle(mb):
             mb.face([(x + s * 0.03, y0, 1.15), (x + s * 0.03, y1, 1.15), (x + s * 0.03, y1, 1.95), (x + s * 0.03, y0, 1.95)], GLASS, hint=(s, 0, 0))
             for a, b in (((y0, 1.15), (y1, 1.15)), ((y1, 1.15), (y1, 1.95)), ((y1, 1.95), (y0, 1.95)), ((y0, 1.95), (y0, 1.15))):
                 mb.face([(x, a[0], a[1]), (x, b[0], b[1]), (x + s * 0.03, b[0], b[1]), (x + s * 0.03, a[0], a[1])], WOOD_D, away=(x - s, 0, 1.5))
-        # the counter under the middle hatch
         b2(mb, min(x, x + s * 0.34), max(x, x + s * 0.34), -2.4, 2.4, 0.95, 1.08, WOOD, skip=("+x" if s < 0 else "-x",))
-        # the striped awning over it, from the wall out to the eaves' line
         for i in range(8):
             y0, y1 = -2.6 + i * 5.2 / 8, -2.6 + (i + 1) * 5.2 / 8
             mb.face([(x, y0, 2.14), (x, y1, 2.14), (x + s * 0.46, y1, 1.86), (x + s * 0.46, y0, 1.86)], STRIPE_R if i % 2 else STRIPE_W, hint=(s, 0, 1))
@@ -279,7 +263,6 @@ def middle(mb):
         mb.face([(-1.0, y + s * 0.03, 0.36), (1.0, y + s * 0.03, 0.36), (1.0, y + s * 0.03, 2.0), (-1.0, y + s * 0.03, 2.0)], GREEN_P, hint=(0, s, 0))
         for a, b in (((-1.0, 0.36), (-1.0, 2.0)), ((-1.0, 2.0), (1.0, 2.0)), ((1.0, 2.0), (1.0, 0.36))):
             mb.face([(a[0], y, a[1]), (b[0], y, b[1]), (b[0], y + s * 0.03, b[1]), (a[0], y + s * 0.03, a[1])], WOOD_D, away=(0, y - s, 1.0))
-    # the hip roof, overhanging to the box's edge
     e = (-4.0, 4.0, -7.0, 7.0, 2.1)
     ridge = 3.0
     rx, ry = 0.0, 3.6
@@ -290,12 +273,10 @@ def middle(mb):
     mb.face([p[2], p[3], b], ROOF_L, away=c)
     mb.face([p[1], p[2], b, a], ROOF, away=c)
     mb.face([p[3], p[0], a, b], ROOF, away=c)
-    # the eaves' soffit
     mb.face([(e[0], e[2], e[4]), (e[1], e[2], e[4]), (e[1], e[3], e[4]), (e[0], e[3], e[4])], WOOD_D, hint=(0, 0, -1))
 
 
 def flank_long(mb):
-    """A sod-wall bunker face: turf courses stepping back, reeds along the top."""
     n = 9
     h = 2.7 / n
     for k in range(n):
@@ -362,7 +343,6 @@ def cart(mb):
         for y in (-1.05, 1.08):
             wheel_x(mb, x0, x1, y, 0.26, 0.26, RUBBER, HUB)
     b2(mb, -0.72, 0.72, -1.6, 1.6, 0.26, 0.48, IRON, skip=("-z",))
-    # the tub and its hood, a wedge to the front
     prof = [(-1.45, 0.48), (1.55, 0.48), (1.55, 0.76), (1.05, 1.02), (0.55, 1.02), (0.55, 0.72), (-0.9, 0.72), (-0.9, 1.0), (-1.45, 1.0)]
     xs = (-0.76, 0.76)
     for s, x in ((-1, xs[0]), (1, xs[1])):
@@ -374,30 +354,23 @@ def cart(mb):
         a, b = prof[i], prof[(i + 1) % len(prof)]
         col = GREEN_P if i in (1, 2) else CART_W
         mb.face([(xs[0], *a), (xs[1], *a), (xs[1], *b), (xs[0], *b)], col, away=(0, 0.1, 0.3))
-    # the seat and back
     b2(mb, -0.66, 0.66, -0.75, -0.1, 0.72, 0.94, SEAT, skip=("-z",))
     b2(mb, -0.66, 0.66, -0.88, -0.72, 0.94, 1.45, SEAT, skip=("-z",))
-    # steering wheel
     tube(mb, (0.35, 0.55, 1.02), (0.35, 0.28, 1.3), 0.05, IRON)
     cyl(mb, 0.35, 0.25, 1.3, 1.34, 0.17, 0.17, 8, IRON, bottom=True, top=IRON)
-    # the bag at the back, clubs sticking out
     cyl(mb, 0.28, -1.2, 1.0, 1.75, 0.17, 0.2, 8, STRIPE_R, bottom=False, top=IRON)
     cyl(mb, -0.28, -1.2, 1.0, 1.75, 0.17, 0.2, 8, TEAM_BLUE, bottom=False, top=IRON)
     for x, y in ((0.2, -1.25), (0.34, -1.14), (-0.22, -1.15), (-0.34, -1.25)):
         tube(mb, (x, y, 1.75), (x, y, 1.9), 0.035, IRON_L)
-    # posts and canopy
     for x, y0, y1 in ((-0.66, 0.7, 0.72), (0.66, 0.7, 0.72), (-0.66, -0.95, -0.95), (0.66, -0.95, -0.95)):
         tube(mb, (x, y0, 0.99), (x, y1, 1.99), 0.05, IRON)
     b2(mb, -0.78, 0.78, -1.15, 0.95, 1.99, 2.1, CANOPY, top=CANOPY, bot=CREAM_D)
 
 
-# ================= The backdrop =================
-
 def clubhouse(mb):
     """The club's house, 48 x 18 x 14, its veranda toward the field (-Y)."""
     b2(mb, -24, 24, -9, 9, 0.0, 1.0, STONE_D, skip=("-z",), top=PLANK_A)
     b2(mb, -22, 22, -7.5, 7.5, 1.0, 6.5, CREAM, skip=("-z", "+z"))
-    # windows: raised panes, each with a sill
     for x in (-19, -15, -11, 11, 15, 19):
         b2(mb, x - 1.1, x + 1.1, -7.56, -7.5, 1.8, 4.3, GLASS, skip=("+y", "-z"))
         b2(mb, x - 1.3, x + 1.3, -7.68, -7.5, 1.66, 1.8, COPING, skip=("+y", "-z"))
@@ -406,7 +379,6 @@ def clubhouse(mb):
         b2(mb, x - 1.0, x + 1.0, -7.56, -7.5, 1.8, 4.3, GLASS, skip=("+y", "-z"))
     b2(mb, -2.2, 2.2, -7.58, -7.5, 1.0, 4.4, WOOD_D, skip=("+y", "-z"))
     b2(mb, -1.9, 1.9, -7.62, -7.58, 1.0, 4.1, GLASS, skip=("+y", "-z"))
-    # the veranda: columns, a beam, a striped awning from the wall
     xcol = [-22.5 + 45.0 * i / 10 for i in range(11)]
     for x in xcol:
         cyl(mb, x, -8.5, 1.0, 3.95, 0.24, 0.2, 8, WHITE, top=WHITE, bottom=False)
@@ -414,9 +386,7 @@ def clubhouse(mb):
     for i in range(24):
         x0, x1 = -22.0 + 44.0 * i / 24, -22.0 + 44.0 * (i + 1) / 24
         mb.face([(x0, -7.5, 5.1), (x1, -7.5, 5.1), (x1, -8.75, 4.16), (x0, -8.75, 4.16)], GREEN_P if i % 2 else STRIPE_W, hint=(0, -1, 1))
-    # the name board (the mode writes on it): above the awning
     b2(mb, -7, 7, -7.62, -7.5, 5.2, 6.35, GREEN_D, skip=("+y", "-z"))
-    # the hip roof
     e = (-23.4, 23.4, -8.7, 8.7, 6.5)
     p = [(e[0], e[2], e[4]), (e[1], e[2], e[4]), (e[1], e[3], e[4]), (e[0], e[3], e[4])]
     a, b = (-15.0, 0.0, 10.2), (15.0, 0.0, 10.2)
@@ -426,20 +396,17 @@ def clubhouse(mb):
     mb.face([p[1], p[2], b], ROOF_L, away=c)
     mb.face([p[3], p[0], a], ROOF_L, away=c)
     mb.face(p, WOOD_D, hint=(0, 0, -1))
-    # dormers on the front slope
     for x in (-14, -7.5, 7.5, 14):
         y0, y1 = -5.6, -3.1
         z_low = 6.5 + (y0 + 8.7) / 8.7 * 3.7
         z_h = z_low + 1.6
         b2(mb, x - 1.2, x + 1.2, y0, y1, z_low - 1.2, z_h - 0.5, WHITE, skip=("-z", "+z", "+y"))
         b2(mb, x - 0.8, x + 0.8, y0 - 0.04, y0, z_low - 0.3, z_h - 0.8, GLASS, skip=("+y", "-z"))
-        # its gable
         g = [(x - 1.45, y0 - 0.15, z_h - 0.55), (x + 1.45, y0 - 0.15, z_h - 0.55), (x, y0 - 0.15, z_h + 0.2)]
         g2 = [(x - 1.45, y1, z_h - 0.55), (x + 1.45, y1, z_h - 0.55), (x, y1, z_h + 0.2)]
         mb.face(g, WHITE, hint=(0, -1, 0))
         mb.face([g[0], g2[0], g2[2], g[2]], ROOF_D, hint=(-1, 0, 1))
         mb.face([g[1], g2[1], g2[2], g[2]], ROOF_D, hint=(1, 0, 1))
-    # the clock tower through the ridge
     b2(mb, -3.2, 3.2, -3.2, 3.2, 8.0, 11.4, WHITE, skip=("-z", "+z"))
     n = 12
     clock = [(1.35 * math.cos(2 * math.pi * i / n), -3.25, 9.7 + 1.35 * math.sin(2 * math.pi * i / n)) for i in range(n)]
@@ -453,7 +420,6 @@ def clubhouse(mb):
         mb.face([p[i], p[(i + 1) % 4], t], ROOF_D if i % 2 else ROOF, away=(0, 0, 11))
     mb.face(p, WOOD_D, hint=(0, 0, -1))
     tube(mb, (0, 0, 13.5), (0, 0, 14.0), 0.1, IRON)
-    # chimneys
     for x, y in ((-18.0, 2.2), (18.0, 2.2)):
         z = 6.5 + (8.7 - abs(y)) / 8.7 * 3.7 - 1.0
         b2(mb, x - 0.7, x + 0.7, y - 0.7, y + 0.7, z, 11.0, "b5553c", skip=("-z",), top=IRON)
@@ -505,12 +471,10 @@ def course(mb):
             p = [(x0, y0, H(x0, y0)), (x1, y0, H(x1, y0)), (x1, y1, H(x1, y1)), (x0, y1, H(x0, y1))]
             mb.face([p[0], p[1], p[2]], col, hint=(0, 0, 1))
             mb.face([p[0], p[2], p[3]], col, hint=(0, 0, 1))
-    # the ponds: flat water, the ground dipping below it inside its shore
     for px, py, r in PONDS:
         n = 18
         R = r * 1.45
         mb.face([(px + R * math.cos(2 * math.pi * k / n), py + R * math.sin(2 * math.pi * k / n), -0.4) for k in range(n)], WATER, hint=(0, 0, 1))
-    # the skirt at the outer edge, for looks from nowhere and for the bounds
     for a, b in (((-450, -430), (450, -430)), ((450, -430), (450, 430)), ((450, 430), (-450, 430)), ((-450, 430), (-450, -430))):
         mb.face([(a[0], a[1], H(*a)), (b[0], b[1], H(*b)), (b[0], b[1], -6), (a[0], a[1], -6)], DIRT, away=(0, 0, 0))
 
@@ -524,7 +488,6 @@ def smooth(a, b, x):
 
 
 def H(x, y):
-    """The course's height, in metres above the field's floor."""
     dx, dy = max(abs(x) - 70.0, 0.0), max(abs(y) - 38.0, 0.0)
     d = math.hypot(dx, dy)
     if d <= 0.0:
@@ -608,7 +571,6 @@ def big_tee(mb):
 
 
 def pin(mb):
-    """A hole's flag out on the course."""
     cyl(mb, 0, 0, 0.0, 3.6, 0.06, 0.05, 6, CART_W, bottom=False, top=CART_W)
     t = 0.03
     pts = [(0.05, 2.5), (1.5, 3.05), (0.05, 3.6)]
@@ -645,7 +607,6 @@ def sprinkler(mb):
             if last is not None:
                 tube(mb, last, p, 0.16 + 0.1 * t, SPRAY)
             last = p
-        # the drops at its end
         for off, h in ((-0.25, 0.5), (0.25, 0.35)):
             tube(mb, (s * 9.2, off, 0.2 + h), (s * 9.5, off, h - 0.1), 0.1, SPRAY)
 

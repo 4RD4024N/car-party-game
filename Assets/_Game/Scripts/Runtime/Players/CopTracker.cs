@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>
-    /// The cops' tracker in <see cref="CopsAndRobbersMode"/> (as in Need for Speed Underground 2): every few seconds,
-    /// for a few seconds, red arrows over your own police car point at each robber still in play, with how far they
-    /// are. Only on the local cop's screen; the timing comes from the mode, on the server's clock.
-    /// </summary>
+    /// <summary>Cop tracker in <see cref="CopsAndRobbersMode"/>: periodically, red arrows over your own police car point at each robber still in play, with the distance. Local cop's screen only; timing comes from the mode on the server's clock.</summary>
     [RequireComponent(typeof(NetworkPlayer))]
     public class CopTracker : MonoBehaviour
     {
@@ -19,10 +15,10 @@ namespace CarParty.Players
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly Color ArrowColor = new(1f, 0.15f, 0.12f);
 
-        const float Height = 3.2f;     // over the car's origin, above the light bar
-        const float Spacing = 1.25f;   // between stacked arrows (one per robber)
+        const float Height = 3.2f;
+        const float Spacing = 1.25f;
         const float ArrowScale = 0.7f;
-        const float LabelGap = 1.2f;   // from the arrow's middle to its text, clear of the arrow's reach
+        const float LabelGap = 1.2f;
         const float PopTime = 0.2f;
         const int LabelSize = 48;
 
@@ -50,8 +46,7 @@ namespace CarParty.Players
         void LateUpdate()
         {
             var gm = GameManager.Instance;
-            // The label's glyphs at its size are drawn the first time they're used (40 ms and more): in the
-            // countdown, not when the first arrows pop up mid-chase.
+            // label glyphs are drawn the first time they're used (40 ms and more): do it in the countdown, not mid-chase
             bool countdownCop = gm && gm.State == GameState.Countdown && gm.Mode is CopsAndRobbersMode
                                 && player.IsSpawned && player == NetworkPlayer.Local && player.Badge == CopsAndRobbersMode.CopBadge;
             if (countdownCop && !wasCountdownCop) WarmLabelFont();
@@ -84,7 +79,6 @@ namespace CarParty.Players
             }
         }
 
-        /// <summary>How many arrows are up now (for tests).</summary>
         public int ShownArrows
         {
             get
@@ -104,13 +98,12 @@ namespace CarParty.Players
             float pop = Mathf.SmoothStep(0f, 1f, shownFor / PopTime);
             float bob = Mathf.Sin(Time.time * 4f) * 0.08f;
 
-            // Stacked along the camera's own up: the rows stay apart on screen however steeply it looks down.
+            // stacked along the camera's up so the rows stay apart however steeply it looks down
             var cam = Camera.main;
             Vector3 stackUp = cam ? cam.transform.up : Vector3.up;
             Vector3 position = from + Vector3.up * Height + stackUp * (index * Spacing + bob);
             arrow.root.SetPositionAndRotation(position, Quaternion.identity);
-            // Pointing at the robber (level, whatever the car is doing under it), and turned about that direction so
-            // its flat face is toward the camera: from a chase camera behind the car it would otherwise be seen edge-on.
+            // level pointing at the robber, turned about that direction so the flat face is toward the camera (edge-on from a chase camera otherwise)
             if (flat.sqrMagnitude > 0.01f)
             {
                 Vector3 direction = flat.normalized;
@@ -121,12 +114,12 @@ namespace CarParty.Players
             arrow.root.localScale = Vector3.one * pop;
 
             arrow.label.text = $"{target.DisplayName}  {Localization.Loc.Distance(Mathf.RoundToInt(to.magnitude))}";
-            // Beside its arrow, not over it: the arrow can point anywhere and would cross the text.
+            // beside the arrow, not over it: it can point anywhere and would cross the text
             arrow.label.transform.position = position + (cam ? cam.transform.right : Vector3.right) * (LabelGap * pop);
             if (cam) arrow.label.transform.rotation = cam.transform.rotation;
         }
 
-        // A chunky red arrow: a shaft and a diamond head (its back corners are the barbs), plus a distance label.
+        // chunky red arrow: a shaft and a diamond head, plus a distance label
         Arrow CreateArrow()
         {
             var root = new GameObject("CopTrackerArrow").transform;
@@ -161,7 +154,6 @@ namespace CarParty.Players
             return new Arrow { root = root, pivot = pivot, label = label };
         }
 
-        // Everything a label can show: the distances and everyone's names.
         static void WarmLabelFont()
         {
             var text = new System.Text.StringBuilder(" 0123456789m");

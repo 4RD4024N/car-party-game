@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves on the Holi street, on every machine and only for the eye (nothing here touches a car): the drums'
-    /// beat, the garlands swinging, kites on the wind, puffs of powder from the stalls and the drums, and the tall cloud
-    /// of colour of a bomb going off (<see cref="PartyModeNet.Splashed"/>). Goes with the map's root.
-    /// </summary>
+    /// <summary>Looks-only motion on the Holi street, every machine: drums, garlands, kites, stall powder, bomb bursts (<see cref="PartyModeNet.Splashed"/>); goes with the map root.</summary>
     public class PaintHoliRig : MonoBehaviour
     {
         const float BeatsPerMinute = 104f;
@@ -74,7 +70,6 @@ namespace CarParty.Modes
             for (int i = 0; i < garlands.Count; i++)
             {
                 if (!garlands[i]) continue;
-                // Each one about the line through its ends (its own Z), slowly, out of step with its neighbours.
                 float swing = Mathf.Sin(time * 0.9f + i * 0.8f) * 5f + Mathf.Sin(time * 2.1f + i * 1.9f) * 1.5f;
                 garlands[i].localRotation = garlandTurns[i] * Quaternion.Euler(0f, 0f, swing);
             }
@@ -88,7 +83,7 @@ namespace CarParty.Modes
             AmbientPuffs(time);
         }
 
-        // The dhol's pattern on eighth notes, some beats heavy, the rest light: the drums swell to it.
+        // dhol pattern on eighth notes, heavy and light beats; the drums swell to it
         void Beat(float time)
         {
             if (drums.Count == 0) return;
@@ -100,7 +95,7 @@ namespace CarParty.Modes
             {
                 if (!shape) continue;
                 float pulse = 0.055f * strength * decay;
-                // Wider only, its height kept, so its foot stays on the stage.
+                // wider only, height kept, so its foot stays on the stage
                 shape.localScale = new Vector3(scale.x * (1f + pulse), scale.y, scale.z * (1f + pulse));
             }
             if (beat == lastBeat) return;
@@ -114,7 +109,7 @@ namespace CarParty.Modes
                     Random.Range(1.4f, 2.6f), Random.Range(1.1f, 1.7f), new Color(c.r, c.g, c.b, 0.55f));
         }
 
-        // Now and then a stall's powder lifts on the wind, low enough not to hide the floor from anyone.
+        // stall powder lifts now and then, low enough not to hide the floor
         void AmbientPuffs(float time)
         {
             if (!powder || puffSpots.Count == 0 || time < nextPuffAt) return;
@@ -126,12 +121,7 @@ namespace CarParty.Modes
                     Random.Range(1.2f, 2.4f), Random.Range(1.4f, 2.4f), new Color(c.r, c.g, c.b, 0.42f));
         }
 
-        // ================= The powder =================
-
-        /// <summary>
-        /// A world-space system of soft puffs in the game's smoke flipbook, swelling and fading; null while no effects
-        /// library has been built (the arena then does without).
-        /// </summary>
+        /// <summary>World-space soft puffs in the smoke flipbook; null while no effects library is built.</summary>
         public static ParticleSystem PowderSystem(Transform parent, string name, int max)
         {
             if (!FxLibrary.Instance) return null;
@@ -188,13 +178,10 @@ namespace CarParty.Modes
         }
     }
 
-    /// <summary>
-    /// A paint bomb on the Holi street: a cloud of soft lumps in the bomb's shifting colour, breathing, with powder
-    /// streaming off it. Lives under the bomb (see <see cref="PaintHoliArena.DressBomb"/>), and goes with it.
-    /// </summary>
+    /// <summary>A paint bomb on the Holi street: a breathing cloud of lumps in the bomb's colour, powder streaming; goes with the bomb.</summary>
     public class PaintHoliCloud : MonoBehaviour
     {
-        // Lumps round the bomb's middle, in the bomb's own units (a 2 m ball: one unit is 2 m).
+        // round the bomb's middle in its own units (a 2 m ball: one unit is 2 m)
         static readonly (Vector3 at, float size)[] Lumps =
         {
             (new(0f, 0.05f, 0f), 1.15f), (new(0.5f, 0.05f, 0.1f), 0.75f), (new(-0.45f, 0.1f, 0.25f), 0.8f), (new(0.1f, -0.1f, -0.5f), 0.7f),

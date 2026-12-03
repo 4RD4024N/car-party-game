@@ -4,12 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Core
 {
-    /// <summary>
-    /// The window: exclusive fullscreen, borderless fullscreen or a window; the resolution (the monitor's own list,
-    /// one entry per size and refresh rate); and, with more than one monitor, which one the game is on. Kept in
-    /// PlayerPrefs like the rest of <see cref="GameSettings"/> and put back at start-up (only what the player chose:
-    /// untouched, the player's own defaults stand). Vertical sync and the frame cap are <see cref="GraphicsOptions"/>'.
-    /// </summary>
+    /// <summary>Window mode, resolution and monitor, kept in PlayerPrefs and restored at start-up (only what the player chose). Vsync and frame cap live in <see cref="GraphicsOptions"/>.</summary>
     public static class DisplayOptions
     {
         const string Prefix = "carparty.display.";
@@ -22,7 +17,6 @@ namespace CarParty.Core
 
         public enum WindowMode { Fullscreen = 0, Borderless = 1, Windowed = 2 }
 
-        /// <summary>One resolution of the monitor: its size and refresh rate.</summary>
         public readonly struct Size
         {
             public readonly int Width, Height;
@@ -39,10 +33,8 @@ namespace CarParty.Core
             public string Label => Localization.Loc.T("ui.display.res.value", ("w", Width), ("h", Height), ("hz", Hz));
         }
 
-        /// <summary>Raised when the window changed (mode, size, monitor): the settings page redraws its values.</summary>
         public static event Action Changed;
 
-        /// <summary>How the game fills the screen now.</summary>
         public static WindowMode Window
         {
             get => Screen.fullScreenMode switch
@@ -60,7 +52,7 @@ namespace CarParty.Core
             }
         }
 
-        /// <summary>The monitor's resolutions, largest first: one per size and (rounded) refresh rate.</summary>
+        // largest first, one per size and rounded refresh rate
         public static List<Size> Resolutions()
         {
             var list = new List<Size>();
@@ -77,7 +69,6 @@ namespace CarParty.Core
             return list;
         }
 
-        /// <summary>The entry of <paramref name="list"/> in use: the one chosen, else the window's size now.</summary>
         public static int CurrentIndex(List<Size> list)
         {
             int width = PlayerPrefs.GetInt(WidthKey, Screen.width), height = PlayerPrefs.GetInt(HeightKey, Screen.height);
@@ -95,7 +86,6 @@ namespace CarParty.Core
 
         static Size Current(List<Size> list) => list[Mathf.Clamp(CurrentIndex(list), 0, list.Count - 1)];
 
-        /// <summary>Switches to <paramref name="size"/> in the window mode in use, and keeps it.</summary>
         public static void SetResolution(Size size)
         {
             PlayerPrefs.SetInt(WidthKey, size.Width);
@@ -106,11 +96,8 @@ namespace CarParty.Core
             Apply(Window, size.Width, size.Height, size.Rate);
         }
 
-        // ---- Monitors ----
-
         static readonly List<DisplayInfo> monitors = new();
 
-        /// <summary>The monitors connected now (one: nothing to choose).</summary>
         public static List<DisplayInfo> Monitors()
         {
             monitors.Clear();
@@ -120,12 +107,11 @@ namespace CarParty.Core
             }
             catch (Exception)
             {
-                // not on this platform: the one the game is on
+                // unsupported platform: stay on the current one
             }
             return monitors;
         }
 
-        /// <summary>The index in <paramref name="list"/> of the monitor the game is on.</summary>
         public static int MonitorIndex(List<DisplayInfo> list)
         {
             var main = Screen.mainWindowDisplayInfo;
@@ -136,15 +122,13 @@ namespace CarParty.Core
             return 0;
         }
 
-        /// <summary>A monitor's name for the list ("1: DELL U2720Q").</summary>
         public static string MonitorLabel(List<DisplayInfo> list, int index) =>
             Localization.Loc.T("ui.display.monitor.value", ("n", index + 1), ("name", string.IsNullOrEmpty(list[index].name) ? "—" : list[index].name));
 
-        /// <summary>Moves the game to another monitor (kept by name for the next start).</summary>
         public static void MoveTo(DisplayInfo display)
         {
             PlayerPrefs.SetString(MonitorKey, display.name ?? string.Empty);
-            // The new monitor's own resolutions: the size chosen on the old one may not be there.
+            // the size chosen on the old monitor may not exist on the new one
             PlayerPrefs.DeleteKey(WidthKey);
             PlayerPrefs.DeleteKey(HeightKey);
             PlayerPrefs.DeleteKey(RateNumKey);
@@ -158,13 +142,11 @@ namespace CarParty.Core
             else Changed?.Invoke();
         }
 
-        // ---- Applying ----
-
         static void Apply(WindowMode mode, int width, int height, RefreshRate rate)
         {
             if (mode == WindowMode.Windowed)
             {
-                // A window as big as the monitor would hide its own title bar: the largest size that fits.
+                // a monitor-sized window would hide its title bar: use the largest that fits
                 var monitor = Screen.mainWindowDisplayInfo;
                 int maxW = monitor.width > 0 ? monitor.width : Screen.currentResolution.width;
                 int maxH = monitor.height > 0 ? Mathf.RoundToInt(monitor.height * 0.92f) : Screen.currentResolution.height;
@@ -189,11 +171,10 @@ namespace CarParty.Core
             Changed?.Invoke();
         }
 
-        /// <summary>At start-up: the monitor, mode and size the player chose (none chosen: as the player starts).</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void ApplySaved()
         {
-            if (Application.isEditor) return; // the game view is not a window to resize
+            if (Application.isEditor) return;
             string monitor = PlayerPrefs.GetString(MonitorKey, string.Empty);
             if (!string.IsNullOrEmpty(monitor) && Screen.mainWindowDisplayInfo.name != monitor)
             {

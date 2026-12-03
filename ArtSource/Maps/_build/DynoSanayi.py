@@ -17,7 +17,6 @@ import build_bomb_factory as F  # noqa: E402
 A = F.A
 b2, cyl, pprism = F.b2, F.cyl, F.pprism
 
-# ---- palette cells
 ASPH_A, ASPH_B, ASPH_C, ASPH_W = "2f2c2a", "33333b", "2b2b30", "3b3b40"
 CONC_A, CONC_B, CONC_C, CONC_D = "8c8c8c", "808080", "7a7c74", "55555b"
 SHOP_A, SHOP_B, SHOP_C = "5a5a60", "62626a", "6b6b70"
@@ -85,7 +84,7 @@ def window(mb, cx, z0, z1, w, y, frame, glass, nx=2):
         b2(mb, cx - 0.025, cx + 0.025, y + 0.06, y + 0.075, z0 + 0.07, z1 - 0.07, frame, skip=("-y",))
 
 
-# ---- a shop: 4.96 wide, door plane at y = 3.5 (street side), the housing out to 3.72
+# shop: 4.96 wide, door plane at y = 3.5 (street side), housing out to 3.72
 HW, YF, YB = 2.48, 3.5, -3.5
 DOOR_HW, DOOR_H = 2.2, 3.4
 
@@ -100,19 +99,16 @@ def shop(variant):
             wall, wall2, trim, H = CORR, CORR_L, BLUE_D, 4.8
         T = 0.3
         yi = YF - T
-        # Front: piers and the band above the door.
         for s in (-1, 1):
             x0, x1 = (-HW, -DOOR_HW) if s < 0 else (DOOR_HW, HW)
             b2(mb, x0, x1, yi, YF, 0.0, DOOR_H, wall2 if variant != "B" else wall, skip=("-z", "+z"))
         b2(mb, -HW, HW, yi, YF, DOOR_H, H, wall, skip=("-y",), bot=IRON_M)
-        # Sides, back, ceiling, roof: open at the bottom.
         for s in (-1, 1):
             x0, x1 = (-HW, -HW + 0.14) if s < 0 else (HW - 0.14, HW)
             b2(mb, x0, x1, YB, yi, 0.0, H, wall, skip=("-z", "+y"))
         b2(mb, -HW + 0.14, HW - 0.14, YB, YB + 0.2, 0.0, H, wall2, skip=("-z", "+x", "-x"))
         b2(mb, -HW + 0.14, HW - 0.14, YB + 0.2, yi, 3.9, 4.0, CEIL, skip=("+z", "+x", "-x", "+y", "-y"))
         flat(mb, -HW + 0.14, HW - 0.14, YB + 0.2, yi, H - 0.12, ROOF_T)
-        # The shutter's housing and a trim line above the sign.
         b2(mb, -DOOR_HW - 0.08, DOOR_HW + 0.08, YF, YF + 0.22, DOOR_H + 0.02, DOOR_H + 0.42, CORR_D, skip=("-y",))
         for s in (-1, 1):
             b2(mb, s * DOOR_HW - 0.03, s * DOOR_HW + 0.03, YF, YF + 0.05, 0.0, DOOR_H, IRON_M, skip=("-y", "-z"))
@@ -122,25 +118,22 @@ def shop(variant):
                 for k in range(2):
                     x = s * (DOOR_HW + 0.09 + k * 0.1)
                     b2(mb, x - 0.015, x + 0.015, YF, YF + 0.03, 0.0, DOOR_H, CORR_L, skip=("-y", "-z"))
-        # Upper-floor windows, the small office over the shop.
         if variant == "A":
             window(mb, -1.25, 4.8, 5.25, 1.2, YF, TRIM_L, LIT)
             window(mb, 1.25, 4.8, 5.25, 1.2, YF, TRIM_L, GLASS)
         elif variant == "B":
             window(mb, -1.25, 4.9, 5.85, 1.3, YF, TRIM_C, GLASS)
             window(mb, 1.25, 4.9, 5.85, 1.3, YF, TRIM_C, LIT)
-            b2(mb, 0.65, 1.85, YF, YF + 0.2, 4.78, 4.86, IRON_M, skip=("-y",))        # a little balcony sill
-            b2(mb, 0.25, 0.65, YF, YF + 0.2, 4.95, 5.35, TRIM_L, skip=("-y",))        # the AC box
+            b2(mb, 0.65, 1.85, YF, YF + 0.2, 4.78, 4.86, IRON_M, skip=("-y",))
+            b2(mb, 0.25, 0.65, YF, YF + 0.2, 4.95, 5.35, TRIM_L, skip=("-y",))
 
-        # ---- inside
         yb = YB + 0.2
-        b2(mb, -1.6, 1.3, yb, yb + 0.03, 1.15, 2.7, "e6c35a" if variant == "A" else WOOD_L, skip=("-y",))        # pegboard
+        b2(mb, -1.6, 1.3, yb, yb + 0.03, 1.15, 2.7, "e6c35a" if variant == "A" else WOOD_L, skip=("-y",))
         r = random.Random(11 if variant == "A" else 23 if variant == "B" else 37)
         for i in range(9):
             x = -1.42 + i * 0.3
             h0, h = r.uniform(1.3, 1.9), r.uniform(0.35, 0.7)
             b2(mb, x, x + r.uniform(0.05, 0.12), yb + 0.03, yb + 0.07, h0, h0 + h, r.choice([RED, STEEL, IRON_M, BLUE, ORANGE]), skip=("-y",))
-        # Workbench on the left, with a vice and an engine block on it.
         bx0, bx1 = -HW + 0.14, -HW + 0.84
         by0, by1 = yb + 0.02, yb + 2.4
         b2(mb, bx0, bx1, by0, by1, 0.86, 0.96, WOOD, skip=("-x",))
@@ -149,7 +142,6 @@ def shop(variant):
         b2(mb, bx0 + 0.1, bx1 - 0.08, by0 + 0.3, by0 + 1.05, 0.96, 1.42, IRON_M, skip=("-z",))
         b2(mb, bx0 + 0.18, bx1 - 0.16, by0 + 0.4, by0 + 0.95, 1.42, 1.62, IRON, skip=("-z",))
         b2(mb, bx0 + 0.15, bx1 - 0.15, by1 - 0.55, by1 - 0.25, 0.96, 1.16, BLUE_D, skip=("-z",))
-        # The red tool chest.
         tx0, tx1, ty0, ty1 = HW - 1.04, HW - 0.2, yb + 0.02, yb + 0.72
         b2(mb, tx0, tx1, ty0, ty1, 0.0, 1.12, RED, skip=("-z",))
         for k in range(4):
@@ -158,13 +150,10 @@ def shop(variant):
             b2(mb, tx0 + 0.25, tx1 - 0.25, ty1 + 0.02, ty1 + 0.04, z + 0.07, z + 0.1, STEEL_L, skip=("-y",))
         tyres(mb, HW - 0.55, yb + 1.45, 5)
         tyres(mb, HW - 0.55, yb + 2.25, 3)
-        # A tube lamp under the ceiling.
         b2(mb, -0.7, 0.7, yb + 2.3, yb + 2.45, 3.82, 3.9, LAMP, skip=("+z",))
 
-        # ---- on the roof
         rz = H - 0.12
         if variant in ("A", "B"):
-            # The rooftop solar water heater of every Turkish neighbourhood: a tilted panel, a white tank.
             px0, px1, py0, py1 = -1.6, -0.2, -2.3, -1.2
             mb.face([(px0, py0, rz + 0.06), (px1, py0, rz + 0.06), (px1, py1, rz + 0.7), (px0, py1, rz + 0.7)], SOLAR, hint=(0, 0.5, 1))
             for x in (px0 + 0.05, px1 - 0.05):
@@ -193,11 +182,9 @@ def shutter(mb):
         c0, c1 = (CORR_L, CORR) if i % 2 == 0 else (STEEL, CORR)
         if i in (4, 5, 6):
             c0, c1 = (BLUE, BLUE_D)
-        # The ridged face: two faces per slat, either side.
         for sgn, y_out, y_mid in ((1, 0.04, 0.02), (-1, -0.04, -0.02)):
             mb.face([(-W, y_mid, z0), (W, y_mid, z0), (W, y_out, zm), (-W, y_out, zm)], c0, hint=(0, sgn, 0.5))
             mb.face([(-W, y_out, zm), (W, y_out, zm), (W, y_mid, z1), (-W, y_mid, z1)], c1, hint=(0, sgn, -0.5))
-    # The heavy bottom bar and a padlock, on the street side.
     b2(mb, -W, W, 0.042, 0.06, 0.0, 0.14, CORR_D, skip=("-y",))
     b2(mb, -0.12, 0.12, 0.06, 0.08, 0.02, 0.12, YELLOW, skip=("-y",))
     for s in (-1, 1):
@@ -210,14 +197,12 @@ def sign(mb):
     """The fascia board: 4.6 x 0.14 x 0.8, open at the back (it sits on the wall). Text from the C#, on the panel."""
     W, H, D = 2.3, 0.8, 0.14
     b2(mb, -W, W, 0, D, 0, H, IRON_M, skip=("-y", "+y"))
-    # Frame and panel: the panel set back from the frame's lip.
     lip = 0.05
     b2(mb, -W, W, D - 0.02, D, H - lip, H, RED_D, skip=("-y", "+z", "-x", "+x", "-z"))
     b2(mb, -W, W, D - 0.02, D, 0, lip, RED_D, skip=("-y", "+z", "-x", "+x", "-z"))
     b2(mb, -W, -W + lip, D - 0.02, D, lip, H - lip, RED_D, skip=("-y", "+z", "-x", "+x", "-z"))
     b2(mb, W - lip, W, D - 0.02, D, lip, H - lip, RED_D, skip=("-y", "+z", "-x", "+x", "-z"))
     mb.face([(-W + lip, D - 0.02, lip), (W - lip, D - 0.02, lip), (W - lip, D - 0.02, H - lip), (-W + lip, D - 0.02, H - lip)], "f4ecd8", hint=(0, 1, 0))
-    # The inner lip of the frame.
     for a, b in (((-W + lip, lip), (W - lip, lip)), ((W - lip, lip), (W - lip, H - lip)), ((W - lip, H - lip), (-W + lip, H - lip)), ((-W + lip, H - lip), (-W + lip, lip))):
         mb.face([(a[0], D - 0.02, a[1]), (b[0], D - 0.02, b[1]), (b[0], D, b[1]), (a[0], D, a[1])], IRON_M, away=(0, D + 1, H / 2))
 
@@ -253,39 +238,32 @@ def canopy(mb):
 
 def tea(mb):
     """The tea corner (2.6 x 1.8 x 2.5): a table with a semaver and double pots, stools, a crate, a striped awning."""
-    # Table, its top at 0.82.
     tx0, tx1, ty0, ty1 = -1.15, 0.45, -0.1, 0.72
     b2(mb, tx0, tx1, ty0, ty1, 0.76, 0.82, WOOD_L)
     for x in (tx0 + 0.06, tx1 - 0.12):
         for y in (ty0 + 0.06, ty1 - 0.12):
             b2(mb, x, x + 0.06, y, y + 0.06, 0.0, 0.76, WOOD_D, skip=("-z", "+z"))
-    # The stove (semaver): stainless, tapered, a chimney, on the table.
     sx, sy = -0.6, 0.3
     cyl(mb, sx, sy, 0.82, 0.92, 0.22, 0.2, 10, IRON_M, bottom=False, top=IRON)
     cyl(mb, sx, sy, 0.92, 1.3, 0.19, 0.23, 10, STEEL_L, bottom=False, top=STEEL)
     cyl(mb, sx, sy, 1.3, 1.42, 0.23, 0.14, 10, STEEL, bottom=False, top=STEEL_L)
     cyl(mb, sx, sy, 1.42, 1.62, 0.07, 0.05, 8, IRON_L, bottom=False, top=IRON)
-    b2(mb, sx - 0.03, sx + 0.03, sy + 0.2, sy + 0.32, 1.02, 1.08, YELLOW, skip=("-y",))              # the tap
-    # The red double teapot on a gas ring, beside it.
+    b2(mb, sx - 0.03, sx + 0.03, sy + 0.2, sy + 0.32, 1.02, 1.08, YELLOW, skip=("-y",))
     px, py = 0.0, 0.32
     cyl(mb, px, py, 0.82, 0.86, 0.17, 0.17, 8, IRON, bottom=False, top=IRON_M)
     cyl(mb, px, py, 0.88, 1.08, 0.16, 0.14, 8, RED, bottom=False, top=RED_D)
     cyl(mb, px, py, 1.1, 1.26, 0.1, 0.07, 8, FLAG_R, bottom=False, top=RED_D)
-    # A tray of tulip glasses.
     b2(mb, 0.02, 0.4, ty0 + 0.02, ty0 + 0.26, 0.82, 0.835, STEEL, skip=("-z",))
     for i, x in enumerate((0.1, 0.21, 0.32)):
         cyl(mb, x, ty0 + 0.14, 0.835, 0.92, 0.025, 0.035, 6, NEON_O if i != 1 else "c9661a", bottom=False, top=RED_D)
-    # A gas bottle under the table, stools in front.
     cyl(mb, -0.75, 0.42, 0.0, 0.5, 0.15, 0.15, 8, ORANGE, bottom=False, top=IRON_M)
     for (x, y) in ((-0.7, -0.62), (0.2, -0.62), (0.95, 0.1)):
         b2(mb, x - 0.17, x + 0.17, y - 0.17, y + 0.17, 0.38, 0.43, "b89966" if x < 0.9 else WOOD_L)
         for dx in (-0.12, 0.09):
             for dy in (-0.12, 0.09):
                 b2(mb, x + dx, x + dx + 0.03, y + dy, y + dy + 0.03, 0.0, 0.38, WOOD_D, skip=("-z", "+z"))
-    # Crates of bottled water on the right.
     b2(mb, 0.72, 1.28, 0.42, 0.88, 0.0, 0.34, RED_D, skip=("-z",))
     b2(mb, 0.76, 1.24, 0.46, 0.84, 0.34, 0.66, BLUE, skip=("-z",))
-    # The awning on four poles, striped along X, at 2.2 sloping up to 2.5 at the back.
     for x in (-1.3 + 0.03, 1.3 - 0.03):
         for y, top in ((-0.87, 2.2), (0.87, 2.47)):
             beam(mb, (x, y, 0.0), (x, y, top), 0.05, IRON_M)
@@ -321,14 +299,12 @@ def street(mb):
                     col = GRAVEL
                 x0, x1 = (b0, b1) if s > 0 else (-b1, -b0)
                 flat(mb, x0, x1, y0, y1, 0.0, col)
-    # The skirt round it.
     H = 0.3
     Wd = 22.0
     for s in (-1, 1):
         mb.face([(s * Wd, z0, -H), (s * Wd, z1, -H), (s * Wd, z1, 0), (s * Wd, z0, 0)], DUSK_C, hint=(s, 0, 0))
     for y, sgn in ((z0, -1), (z1, 1)):
         mb.face([(-Wd, y, -H), (Wd, y, -H), (Wd, y, 0), (-Wd, y, 0)], DUSK_C, hint=(0, sgn, 0))
-    # Paint +0.015: the road's dashes; the yellow bay edges on the apron, in front of each of the eight doors.
     PZ = 0.015
     y = -27.0
     while y < 15.0:
@@ -372,7 +348,6 @@ def end_block(mb):
     b2(mb, -W, W, -D, D, 3.5, 6.0, CREAM_D, skip=("-z", "+z"))
     b2(mb, -W, W, -D, D, 6.0, H, CREAM, skip=("-z", "+z"))
     flat(mb, -W, W, -D, D, H, ROOF_T)
-    # Cornice and floor bands.
     b2(mb, -W - 0.0, W + 0.0, D, D + 0.14, 3.42, 3.62, TRIM_C, skip=("-y",))
     b2(mb, -W, W, D, D + 0.14, 9.55, 9.8, TRIM_C, skip=("-y",))
     r = random.Random(9)
@@ -423,7 +398,6 @@ def skyline(mb):
                     wx0, wz0 = x + 0.7 + wx * 2.4, 1.2 + wy * 3.2
                     mb.face([(wx0, D + 0.02, wz0), (wx0 + 1.1, D + 0.02, wz0), (wx0 + 1.1, D + 0.02, wz0 + 1.5), (wx0, D + 0.02, wz0 + 1.5)], LIT, hint=(0, 1, 0))
         x += w
-    # A minaret left of the middle, a factory chimney right, in front of the blocks.
     mx, my = -16.0, 1.6
     cyl(mb, mx, my, 0.0, 30.0, 1.1, 0.95, 8, "b5ad98", bottom=False, top=DUSK_A)
     cyl(mb, mx, my, 30.0, 31.0, 0.95, 1.5, 8, "9e9e98", bottom=False, top=DUSK_A)
@@ -432,7 +406,6 @@ def skyline(mb):
     cx, cy = 28.0, 1.6
     cyl(mb, cx, cy, 0.0, 36.0, 1.5, 1.0, 8, BRICK_D, bottom=False, top=IRON_D)
     cyl(mb, cx, cy, 36.0, 37.0, 1.0, 1.18, 8, IRON_M, bottom=False, top=IRON_D)
-    # A tower crane.
     kx, ky = 46.0, 1.6
     beam(mb, (kx, ky, 0.0), (kx, ky, 40.0), 0.9, ORANGE)
     beam(mb, (kx - 8.0, ky, 39.0), (kx + 18.0, ky, 39.0), 0.6, ORANGE)
@@ -444,7 +417,6 @@ def rig(mb):
     """The dyno deck: 2.9 x 5.8 x 0.32, tread plate over the rollers, hazard edges, wheel-stop rails. No bottom."""
     W, L, H = 1.45, 2.9, 0.32
     b2(mb, -W, W, -L, L, 0.0, H - 0.08, IRON, skip=("-z", "+z"))
-    # Deck top in strips of tread plate, a hazard band at each end, a sunken slot where each axle's rollers show.
     k = 0
     ys = [-L, -L + 0.3, -2.3, -0.25, 0.25, 2.3, L - 0.3, L]
     # (the deck is off-centre on the car by -0.15 in the C#: the slots still clear every wheelbase's rollers)
@@ -466,7 +438,6 @@ def rig(mb):
                 mb.face([(-W + 0.22, y, H - 0.22), (W - 0.22, y, H - 0.22), (W - 0.22, y, H - 0.08), (-W + 0.22, y, H - 0.08)], IRON, hint=(0, sgn, 0))
         else:
             flat(mb, -W, W, a, b, H - 0.08, IRON_M)
-    # Two rails, raised.
     for s in (-1, 1):
         b2(mb, s * W - (0.1 if s > 0 else 0), s * W + (0.1 if s < 0 else 0), -L, L, H - 0.08, H, STEEL if s > 0 else STEEL, skip=("-z",))
 
@@ -495,7 +466,6 @@ def roller(mb):
 def fan_stand(mb):
     """A neighbourhood pedestal fan as the dyno's cooling fan: 1.1 x 0.6 x 1.75, its cage ring centred at z = 1.2."""
     cz, R = 1.2, 0.55
-    # Foot: a cross on the ground. Column. Motor behind the rotor.
     b2(mb, -0.5, 0.5, -0.06, 0.06, 0.0, 0.05, IRON_D, skip=("-z",))
     b2(mb, -0.06, 0.06, -0.3, -0.06, 0.0, 0.05, IRON_D, skip=("-z", "+y"))
     b2(mb, -0.06, 0.06, 0.06, 0.3, 0.0, 0.05, IRON_D, skip=("-z", "-y"))
@@ -508,7 +478,6 @@ def fan_stand(mb):
             p = lambda r, a: (r * math.cos(a), y, cz + r * math.sin(a))
             mb.face([p(r0, a0), p(r0, a1), p(r1, a1), p(r1, a0)], col, hint=(0, 1, 0))
             mb.face([p(r1, a0), p(r1, a1), p(r0, a1), p(r0, a0)], col, hint=(0, -1, 0))
-    # The cage's outer band (the fan's rotor turns inside it, between y = -0.05 and 0.05).
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
         p = lambda r, a, y: (r * math.cos(a), y, cz + r * math.sin(a))
@@ -516,7 +485,6 @@ def fan_stand(mb):
         mb.face([p(R - 0.04, a0, 0.1), p(R - 0.04, a1, 0.1), p(R - 0.04, a1, -0.1), p(R - 0.04, a0, -0.1)], IRON_M, hint=(-math.cos(a0 + math.pi / n), 0, -math.sin(a0 + math.pi / n)))
     ring(0.1, R - 0.04, R, STEEL)
     ring(-0.1, R - 0.04, R, STEEL)
-    # Grille bars on the street and car sides.
     for k in range(12):
         a = k * math.pi / 6 + 0.26
         ca, sa = math.cos(a), math.sin(a)
@@ -584,7 +552,6 @@ def bunting(mb):
 def screen(mb):
     """The dyno board on scaffolding: x +-9, its dark face (17 x 8) along +Y at y = 0.35, bottom at 4.2, top 12.2; lamps over."""
     SW, SB, ST, YFC = 8.5, 4.2, 12.2, 0.35
-    # Back plate and bezel.
     b2(mb, -SW - 0.25, SW + 0.25, -0.05, 0.25, SB - 0.25, ST + 0.25, IRON, skip=())
     mb.face([(-SW, YFC, SB), (SW, YFC, SB), (SW, YFC, ST), (-SW, YFC, ST)], SCREEN, hint=(0, 1, 0))
     for (x0, x1, z0, z1) in ((-SW - 0.25, SW + 0.25, SB - 0.25, SB), (-SW - 0.25, SW + 0.25, ST, ST + 0.25), (-SW - 0.25, -SW, SB, ST), (SW, SW + 0.25, SB, ST)):
@@ -594,7 +561,6 @@ def screen(mb):
         mb.face([(x0, 0.25, z0), (x1, 0.25, z1), (x1, 0.4, z1), (x0, 0.4, z0)], IRON_M, away=(0, 0.3, (SB + ST) / 2))
     for (x0, z0, x1, z1) in ((-SW, SB, SW, SB), (SW, SB, SW, ST), (SW, ST, -SW, ST), (-SW, ST, -SW, SB)):
         mb.face([(x0, YFC, z0), (x1, YFC, z1), (x1, 0.4, z1), (x0, 0.4, z0)], IRON, hint=(-(x0 + x1) / 2 / max(abs((x0 + x1) / 2), 1e-3) if abs(x0 + x1) > 1 else 0, 0, -((z0 + z1) / 2 - (SB + ST) / 2) / max(abs((z0 + z1) / 2 - (SB + ST) / 2), 1e-3) if abs(x0 + x1) <= 1 else 0))
-    # Scaffold: six legs behind it, braces, a walkway under it.
     for x in (-8.8, -3.0, 3.0, 8.8):
         for y in (-0.55, 0.12):
             beam(mb, (x, y, 0.0), (x, y, ST + 0.2), 0.12, RUST if x in (-3.0, 8.8) else IRON_M)
@@ -607,7 +573,6 @@ def screen(mb):
     for x in (-8.9, 8.9):
         b2(mb, x - 0.1, x + 0.1, 0.42, 0.58, 3.68, 3.94, STEEL_L, skip=("-z",))
     b2(mb, -8.95, 8.95, 0.47, 0.53, 3.92, 3.95, STEEL_L, skip=())
-    # Four lamps on arms over the top.
     for x in (-6.0, -2.0, 2.0, 6.0):
         beam(mb, (x, 0.0, ST + 0.25), (x, 0.42, ST + 0.72), 0.05, IRON_M)
         b2(mb, x - 0.32, x + 0.32, 0.25, 0.6, ST + 0.62, ST + 0.8, IRON_L)

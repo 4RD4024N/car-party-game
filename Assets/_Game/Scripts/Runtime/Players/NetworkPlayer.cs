@@ -15,20 +15,14 @@ using UnityEngine;
 namespace CarParty.Players
 {
     /// <summary>
-    /// The networked player (one per connected client), living on its car.
-    /// Each machine simulates its own car (instant response, no input lag) and NetworkTransform
-    /// replicates it with owner authority; everyone else sees a kinematic proxy. The host still runs
-    /// the rules: name, slot, ready, score, input lock and in-world state are server-written, and
-    /// teleports are requested from the owner by RPC.
+    /// Networked player on its car. Each machine simulates its own car (owner-authoritative NetworkTransform), others
+    /// see a kinematic proxy. Name, slot, ready, score, input lock and in-world state are server-written.
     /// </summary>
     [RequireComponent(typeof(CarController), typeof(NetworkTransform))]
     public class NetworkPlayer : NetworkBehaviour
     {
-        /// <summary>
-        /// The room's eight car paints, one per slot: racing red, Gulf blue, signal yellow, green, plum, orange, petrol
-        /// teal, pearl white. Picked to stay apart for colour-blind players too (CIELAB distance of every pair at least
-        /// 15 under simulated protanopia, 19 under deuteranopia), with red and blue first for the two-team modes.
-        /// </summary>
+        // one per slot, red and blue first for the two-team modes; CIELAB distance of every pair is at least
+        // 15 under simulated protanopia and 19 under deuteranopia
         public static readonly Color[] SlotColors =
         {
             new(0.84f, 0.12f, 0.10f),
@@ -41,10 +35,7 @@ namespace CarParty.Players
             new(0.93f, 0.92f, 0.88f),
         };
 
-        /// <summary>
-        /// The paints a player may pick in the garage (<see cref="ColorChoice"/>): the room's colours, then the ones a level
-        /// opens (<see cref="Progression.Unlocks"/>). Named in <see cref="PlayerProfile.ColorNames"/>.
-        /// </summary>
+        // garage paints: room colours first, then level unlocks (<see cref="Progression.Unlocks"/>); named in PlayerProfile.ColorNames
         public static readonly Color[] PaintColors =
         {
             SlotColors[0], SlotColors[1], SlotColors[2], SlotColors[3], SlotColors[4], SlotColors[5], SlotColors[6], SlotColors[7],
@@ -62,18 +53,13 @@ namespace CarParty.Players
         const float TeleportRetryDelay = 1f;
         static readonly List<NetworkPlayer> all = new();
 
-        /// <summary>All spawned players, ordered by slot.</summary>
         public static IReadOnlyList<NetworkPlayer> All => all;
         public static NetworkPlayer Local { get; private set; }
 
         public static event Action<NetworkPlayer> Spawned;
         public static event Action<NetworkPlayer> Despawned;
 
-        /// <summary>
-        /// Server: two cars crashed into each other, as the machine simulating <c>victim</c> felt it: how fast
-        /// <c>by</c> drove into the victim and the victim into <c>by</c> (m/s). Each side reports its own crash, so
-        /// one collision usually arrives twice, once from each car's owner.
-        /// </summary>
+        /// <summary>Server: (victim, by, speed of by into victim, victim into by) in m/s. Each owner reports, so a collision usually arrives twice.</summary>
         public static event Action<NetworkPlayer, NetworkPlayer, float, float> CarsCollided;
 
         readonly NetworkVariable<FixedString64Bytes> displayName = new();
@@ -85,28 +71,27 @@ namespace CarParty.Players
         readonly NetworkVariable<bool> inputEnabled = new(true);
         readonly NetworkVariable<FixedString32Bytes> badge = new();
         readonly NetworkVariable<int> modeValue = new();
-        /// <summary>The mode's catch-up for this car within the round, 0 .. 255 for 0 .. 1 (the combat race's: far behind the lead).</summary>
+        // 0..255 for 0..1, the combat race's catch-up
         readonly NetworkVariable<byte> modeHelp = new();
         readonly NetworkVariable<byte> carModel = new();
         readonly NetworkVariable<sbyte> colorIndex = new(PlayerProfile.AutoColor);
         readonly NetworkVariable<byte> paintFinish = new();
-        /// <summary>The rims' paint (CarVisuals.RimColors) and the hat (CarVisuals.HatIds); -1 the model's rims, no hat.</summary>
+        // -1: model's rims, no hat
         readonly NetworkVariable<sbyte> rimColor = new(-1);
         readonly NetworkVariable<sbyte> hat = new(-1);
-        /// <summary>Mode override (football team colour); alpha 0 means none.</summary>
+        // alpha 0 means none
         readonly NetworkVariable<Color32> teamColor = new();
-        /// <summary>Mode override of the car model (the police car); -1 means the player's own.</summary>
+        // -1 means the player's own
         readonly NetworkVariable<sbyte> modelOverride = new(-1);
         readonly NetworkVariable<bool> isBot = new();
-        /// <summary>Mode's handling setup for this car (the bomb carrier's help, the drift king's setup); applied where the car is simulated.</summary>
         readonly NetworkVariable<CarHandling> handling = new();
-        // Host: the car's crash damage by zone (front, rear, left, right; a byte each, 0 .. 255 = whole), the derby's.
+        // derby crash damage per zone (front, rear, left, right), 0..255 = whole
         readonly NetworkVariable<uint> wear = new();
-        // Host: this player's round trip to it in ms (0: the host itself, or a bot), for the room's player list.
+        // round trip in ms, 0 for the host or a bot
         readonly NetworkVariable<ushort> ping = new();
-        // Its own machine's progress with the map change in hand (the loading screen's race): bots go with the host's.
+        // map load progress for the loading screen; bots follow the host
         readonly NetworkVariable<LoadMark> loadMark = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
-        // The car's scrape (Impact.CarScrape.Packed): worked out by its owner, drawn by every machine.
+        // Impact.CarScrape.Packed
         readonly NetworkVariable<byte> scrapeState = new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         float pingRefreshAt;
         readonly NetworkVariable<byte> boostLevel =
@@ -127,7 +112,6 @@ namespace CarParty.Players
         float lastTeleportRequest = float.NegativeInfinity;
         float scrambledUntil = float.NegativeInfinity;
 
-        /// <summary>Server: set before spawning a bot (its slot, name and look), read in OnNetworkSpawn.</summary>
         public class BotSetup
         {
             public int Slot;
@@ -137,7 +121,6 @@ namespace CarParty.Players
         }
 
         BotSetup pendingBot;
-        // Owner: this round's twist turns the steering the wrong way round.
         bool mirrored;
 
         public CarController Car => car;
@@ -149,34 +132,28 @@ namespace CarParty.Players
             : colorIndex.Value >= 0 ? PaintColors[colorIndex.Value % PaintColors.Length]
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
-        /// <summary>The paint's finish the player picked (gloss, metallic, matte, pearl).</summary>
         public PaintFinish Finish => (PaintFinish)Mathf.Min(paintFinish.Value, CarVisuals.FinishCount - 1);
-        /// <summary>The rims' paint the player picked (CarVisuals.RimColors), -1 for the model's own.</summary>
         public int RimColor => rimColor.Value;
-        /// <summary>The hat the player picked (CarVisuals.HatIds), -1 for none.</summary>
         public int Hat => hat.Value;
 
-        /// <summary>How far this player's machine is with the map change <paramref name="token"/> (0 .. 1; 0 before it starts on it).</summary>
         public float LoadProgress(int token) => loadMark.Value.Token == token ? loadMark.Value.Percent / 100f : 0f;
 
-        /// <summary>Owner (the host for a bot): how far its machine is with the map change <paramref name="token"/>; sent only as the percent changes.</summary>
+        /// <summary>Owner (the host for a bot); sent only when the percent changes.</summary>
         public void ReportLoad(int token, float progress)
         {
             if (!IsSpawned || !IsOwner) return;
             var mark = new LoadMark { Token = token, Percent = (byte)Mathf.RoundToInt(Mathf.Clamp01(progress) * 100f) };
             if (!mark.Equals(loadMark.Value)) loadMark.Value = mark;
         }
-        /// <summary>The round trip from this player's machine to the host, in ms (0: the host's own player or a bot).</summary>
         public int Ping => ping.Value;
 
-        /// <summary>The mode painted this car <paramref name="color"/> for the round (a team's colour).</summary>
         public bool TeamColorIs(Color32 color)
         {
             var c = teamColor.Value;
             return c.a > 0 && c.r == color.r && c.g == color.g && c.b == color.b;
         }
 
-        /// <summary>The player's colour lifted toward white where it's too dark to read on the dark UI (the police blue).</summary>
+        /// <summary>Lifted toward white where too dark to read on the dark UI.</summary>
         public Color TextColor
         {
             get
@@ -186,48 +163,33 @@ namespace CarParty.Players
                 return luminance < 0.35f ? Color.Lerp(c, Color.white, Mathf.InverseLerp(0.35f, 0f, luminance) * 0.55f + 0.2f) : c;
             }
         }
-        /// <summary>The model actually driven: the mode's override (e.g. the police car) or the player's own.</summary>
         public int DrivenModel => modelOverride.Value >= 0 ? modelOverride.Value : carModel.Value;
-        /// <summary>The paint the player picked, or <see cref="PlayerProfile.AutoColor"/> for the slot colour.</summary>
         public int ColorChoice => colorIndex.Value;
         public bool IsReady => ready.Value;
         public int Score => score.Value;
         public bool IsInWorld => inWorld.Value;
         public bool InputEnabled => inputEnabled.Value;
-        /// <summary>Short mode-specific label shown over the car, e.g. "BOMBA" or "KRAL".</summary>
         public string Badge => badge.Value.ToString();
-        /// <summary>Per-player number the current mode replicates (race progress, hill time...).</summary>
         public int ModeValue => modeValue.Value;
-        /// <summary>
-        /// The mode's catch-up on this car this round, 0 (none: the leader, every other mode) .. 1 (full): a stronger boost
-        /// that fills sooner and faster where the car is driven (<see cref="HelpBoostPower"/>), and what the mode does with it.
-        /// </summary>
+        /// <summary>Catch-up 0 (none) to 1 (full): a stronger, faster-refilling boost (<see cref="HelpBoostPower"/>).</summary>
         public float ModeHelp => modeHelp.Value / 255f;
-        /// <summary>At full <see cref="ModeHelp"/>: the boost's extra push, its extra refill rate and the share of the empty tank's wait taken off.</summary>
+        /// <summary>At full <see cref="ModeHelp"/>: extra push, extra refill rate, share of the empty-tank wait cut.</summary>
         public const float HelpBoostPower = 0.2f, HelpBoostRefill = 1f, HelpBoostDelayCut = 0.5f;
         public float BoostNormalized => boostLevel.Value / (float)BoostSteps;
         public bool IsBoosting => input.Value.Boost && boostLevel.Value > 0;
         public bool IsHostPlayer => OwnerClientId == NetworkManager.ServerClientId && !IsBot;
-        /// <summary>A computer-driven player (owned and driven by the host, see <see cref="BotDriver"/>).</summary>
         public bool IsBot => isBot.Value || pendingBot != null;
 
-        /// <summary>Server: makes this (not yet spawned) player a bot.</summary>
         public void PrepareBot(BotSetup setup) => pendingBot = setup;
 
-        /// <summary>
-        /// Who this is for this machine's per-player settings (their car's volume): the Steam id, else the name; a bot
-        /// by its name. The same person keeps their setting from room to room.
-        /// </summary>
+        /// <summary>Key for per-player local settings: Steam id, else name, so it persists across rooms.</summary>
         public string SettingsKey => IsBot ? "bot." + DisplayName : SteamId != 0 ? SteamId.ToString() : "name." + DisplayName;
 
-        /// <summary>Owner: seconds left with the controls scrambled (an EMP, a paint bomb), 0 when they are fine.</summary>
         public float ScrambledFor => Mathf.Max(0f, scrambledUntil - Time.time);
 
-        // Owner, while scrambled: which way each of W, A, S, D drives now (see KeyWays), or null for all of them
-        // backwards.
+        // owner: which way each of W, A, S, D drives while scrambled, null for all backwards
         int[] keyMap;
 
-        /// <summary>The ways a car is driven, in the order of their keys: W ahead, A left, S back, D right.</summary>
         public static readonly string[] KeyNames = { "W", "A", "S", "D" };
         public static string[] KeyWays => new[]
         {
@@ -235,10 +197,7 @@ namespace CarParty.Players
             Localization.Loc.T("player.way.back"), Localization.Loc.T("player.way.right"),
         };
 
-        /// <summary>
-        /// Every way to shuffle the four keys where none keeps its own way - but the plain reverse (W and S, A and D
-        /// swapped), which is what the other scrambles are.
-        /// </summary>
+        // derangements of the four keys, minus the plain reverse (W/S and A/D swapped)
         static readonly int[][] KeyShuffles = AllKeyShuffles();
 
         static int[][] AllKeyShuffles()
@@ -257,10 +216,7 @@ namespace CarParty.Players
             return all.ToArray();
         }
 
-        /// <summary>
-        /// Owner, while the keys are shuffled: what each key does now ("W: SAĞ   A: GERİ ..."), or null when they are
-        /// not (fine, or plainly backwards).
-        /// </summary>
+        /// <summary>Null when the keys are fine or plainly backwards.</summary>
         public string KeyMapText
         {
             get
@@ -272,8 +228,6 @@ namespace CarParty.Players
             }
         }
 
-        // Throttle and steering as the shuffled keys drive the car: each key's share of the input goes to the way it
-        // is mapped to (an analogue stick's too, a direction at a time).
         static readonly float[] remapped = new float[4];
 
         public static (float throttle, float steer) RemapKeys(float throttle, float steer, int[] map)
@@ -286,7 +240,6 @@ namespace CarParty.Players
             return (Mathf.Clamp(remapped[0] - remapped[2], -1f, 1f), Mathf.Clamp(remapped[3] - remapped[1], -1f, 1f));
         }
 
-        /// <summary>Server: true right after a teleport was requested, while the owner has not applied it yet.</summary>
         public bool TeleportPending => Time.time - lastTeleportRequest < TeleportRetryDelay;
 
         void Awake()
@@ -347,22 +300,18 @@ namespace CarParty.Players
             car.SetHandling(handling.Value);
             OnWearChanged(0, wear.Value);
             if (IsOwner && !bot) Local = this;
-            // Clients: pass through host-simulated prop proxies (see NetworkProp) - every collider of the car, the bump
-            // stops under the wheels too: left on the default layer they struck the ball's kinematic proxy and flipped
-            // the car. The touches are sent to the host instead (PushPropRpc).
+            // clients pass through host-simulated prop proxies (touches go via PushPropRpc); bump stops left on
+            // the default layer struck the ball's kinematic proxy and flipped the car
             if (IsOwner && !IsServer && !bot)
             {
                 gameObject.layer = NetworkProp.LocalCarLayer;
                 foreach (var c in GetComponentsInChildren<Collider>(true)) c.gameObject.layer = NetworkProp.LocalCarLayer;
             }
-            // Host: its copy of a client's car leaves the heavy props alone (that client reports its own touches);
-            // light ones (the ball) meet it physically, see NetworkProp.
+            // heavy props ignore the host's copy of a client car (the client reports its touches), light ones don't
             if (IsServer && !IsOwner)
                 foreach (var prop in NetworkProp.All) prop.IgnoreRemoteCar(this);
-            // Hits are felt by the owner and replayed on every machine (see OnImpacted).
             if (fx) fx.HandlesOwnBumps = false;
             if (IsOwner) car.Impacted += OnImpacted;
-            // ...and a hit this car gave another player's proxy is sent to that car's owner (see CarHitRpc).
             if (IsOwner) car.RemoteBumped += OnRemoteBumped;
             if (IsOwner) car.RemotePushed += OnRemotePushed;
             if (IsOwner) car.Backfired += OnBackfired;
@@ -431,7 +380,6 @@ namespace CarParty.Players
                 byte scraping = car.Scrape ? car.Scrape.Packed : (byte)0;
                 if (scraping != scrapeState.Value) scrapeState.Value = scraping;
                 UpdateHitEchoWindow();
-                // The room's boost settings, on the car this machine drives (bots too: the host drives them).
                 var gm = GameManager.Instance;
                 mirrored = false;
                 if (gm && gm.IsSpawned)
@@ -440,19 +388,16 @@ namespace CarParty.Players
                     float power = rules.BoostPowerScale, refill = rules.BoostRefillScale;
                     float delay = rules.BoostDelaySeconds;
                     bool inRound = gm.State is GameState.Countdown or GameState.Playing;
-                    // The round's twist: a tank that is never empty for long.
                     if (inRound && gm.Mutator == RoundMutator.EndlessBoost)
                     {
                         refill *= 6f;
                         delay = 0;
                     }
-                    // The host's catch-up: well behind the leader, a stronger boost that fills faster.
                     if (inRound && gm.IsTrailing(this))
                     {
                         power *= 1.25f;
                         refill *= 1.5f;
                     }
-                    // The mode's catch-up within the round (the combat race's, far behind the lead): the same, by how much.
                     float help = inRound ? ModeHelp : 0f;
                     if (help > 0f)
                     {
@@ -461,30 +406,26 @@ namespace CarParty.Players
                         delay *= 1f - HelpBoostDelayCut * help;
                     }
                     car.SetBoostRules(power, refill, delay);
-                    // The round's twists on the car's physics: the moon's gravity, ice, the turbo engine.
                     var twist = inRound ? gm.Mutator : RoundMutator.None;
                     car.SetRoundTwist(twist == RoundMutator.LowGravity ? 0.4f : 1f, twist == RoundMutator.Ice ? 0.45f : 1f,
                         twist == RoundMutator.Turbo ? 1.5f : 1f);
                     mirrored = inRound && twist == RoundMutator.MirrorSteer && !IsBot;
-                    // The shut exhaust, where this round's mode allows it for this player (the night hunt's hiders).
                     bool muffle = gm.Mode && gm.State is GameState.Countdown or GameState.Playing && gm.Mode.AllowsMuffle(this);
                     car.SetMuffleRules(muffle, rules.MuffleSecondsValue, rules.MuffleRefillValue);
                 }
             }
 
-            // The owner drives its physics with it; proxies use it only to animate the steering wheels.
+            // proxies use it only to animate the steering wheels
             var current = input.Value;
-            // Hit by an EMP: the car obeys backwards (W brakes, A steers right) until it wears off. The owner drives the
-            // physics, so only there; a bot is owned by the host and gets it too.
+            // EMP: controls reversed; bots are owned by the host and get it too
             bool scrambled = IsOwner && Time.time < scrambledUntil;
             float throttle = current.Throttle, steer = current.Steer;
-            if (scrambled && keyMap != null) (throttle, steer) = RemapKeys(throttle, steer, keyMap); // the EMP's shuffle
+            if (scrambled && keyMap != null) (throttle, steer) = RemapKeys(throttle, steer, keyMap);
             else if (scrambled)
             {
                 throttle = -throttle;
                 steer = -steer;
             }
-            // The round's mirrored steering, on a player's own car (a bot would not know).
             if (IsOwner && mirrored) steer = -steer;
             car.SetInput(throttle, steer, current.Handbrake, current.Boost, current.Burnout);
             if (!lights) lights = GetComponent<CarLights>();
@@ -502,31 +443,25 @@ namespace CarParty.Players
             if (!state.Equals(drivetrain.Value)) drivetrain.Value = state;
         }
 
-        /// <summary>The input as it is sent: the exhaust held shut by the keys becomes shut only when the car really is.</summary>
         CarInputState Muffled(CarInputState state)
         {
             car.SetMuffleInput(state.Muffle);
             return state.WithMuffle(car.IsMuffled);
         }
 
-        /// <summary>This player's input as everyone has it (throttle, boost, lights, the shut exhaust...).</summary>
         public CarInputState InputState => input.Value;
 
-        // ================= The shut exhaust's bang, a catch =================
-
-        /// <summary>Seconds the cars of a player whose exhaust banged stay shown to the hunters (see <see cref="RevealedFor"/>).</summary>
         public const float RevealSeconds = 6f;
         float revealedUntil = float.NegativeInfinity;
 
-        /// <summary>Any machine: seconds this car is still given away by its exhaust's bang (0: hidden).</summary>
+        /// <summary>Seconds this car stays given away by an exhaust bang, 0 when hidden.</summary>
         public float RevealedFor => Mathf.Max(0f, revealedUntil - Time.time);
 
-        /// <summary>Any machine: a car's exhaust banged (the sound plays where it is; modes may show it).</summary>
         public static event Action<NetworkPlayer> ExhaustBanged;
 
         void OnBackfired() => BackfireRpc(transform.position);
 
-        // From the car's own machine: its tank ran dry with the exhaust held shut.
+        // tank ran dry with the exhaust held shut
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Owner)]
         void BackfireRpc(Vector3 position)
         {
@@ -536,10 +471,7 @@ namespace CarParty.Players
             ExhaustBanged?.Invoke(this);
         }
 
-        /// <summary>
-        /// Server: give this car away for <paramref name="seconds"/> on every machine (<see cref="RevealedFor"/>) without
-        /// a sound - the traffic hunt's hider who slowed down too long.
-        /// </summary>
+        /// <summary>Server: silently reveals this car for a while (traffic hunt hider who slowed too long).</summary>
         public void Reveal(float seconds)
         {
             if (IsServer) RevealRpc(seconds);
@@ -552,7 +484,6 @@ namespace CarParty.Players
             revealedUntil = Mathf.Max(revealedUntil, Time.time + Mathf.Clamp(seconds, 0f, 30f));
         }
 
-        /// <summary>Server: this player was caught (the night hunt): a shriek where it happened, the scare for them.</summary>
         public void PlayCaught()
         {
             if (IsServer) CaughtRpc(transform.position);
@@ -570,11 +501,9 @@ namespace CarParty.Players
             else Audio.SoundBank.PlayAt(Audio.SoundBank.Scare, position, 0.8f);
         }
 
-        // ================= Effects (replayed everywhere) =================
-
-        const float MaxImpact = 60f;      // m/s: no real crash closes faster
-        const float MaxKnock = 40f;       // m/s of velocity change from one weapon hit
-        const float MaxSpin = 12f;        // rad/s of yaw from one weapon hit
+        const float MaxImpact = 60f;      // m/s
+        const float MaxKnock = 40f;       // m/s of velocity change per weapon hit
+        const float MaxSpin = 12f;        // rad/s of yaw per weapon hit
 
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
 
@@ -586,13 +515,11 @@ namespace CarParty.Players
                 by ? car.LastHitTheirSpeed : 0f, by ? car.LastHitMySpeed : 0f, normal, slide, speed, surface, kind);
         }
 
-        // ================= Car-on-car hits across machines =================
-
-        const float MaxCarHitDistance = 20f;   // m between the two cars on the host: a generous margin for lag
-        const float MinHitRelayInterval = 0.15f; // s: the host relays one crash per pair of cars at most this often
+        const float MaxCarHitDistance = 20f;   // m between the two cars on the host, margin for lag
+        const float MinHitRelayInterval = 0.15f; // s per pair of cars
         const float MinPushRelayInterval = 0.05f;
 
-        // Host: when this car's last crash and push into each other car were relayed (a flood of reports is dropped).
+        // host: last relay times per other car, floods are dropped
         readonly Dictionary<NetworkPlayer, float> lastHitRelay = new();
         readonly Dictionary<NetworkPlayer, float> lastPushRelay = new();
         float nextEchoWindowUpdate;
@@ -605,10 +532,7 @@ namespace CarParty.Players
             return false;
         }
 
-        /// <summary>
-        /// Owner: how long the same crash may take to come back from another machine (see
-        /// <see cref="CarController.HitEchoWindow"/>): the slowest reply among the other cars, with a margin.
-        /// </summary>
+        // sets CarController.HitEchoWindow from the slowest reply among the other cars
         void UpdateHitEchoWindow()
         {
             if (Time.unscaledTime < nextEchoWindowUpdate) return;
@@ -620,15 +544,12 @@ namespace CarParty.Players
             car.HitEchoWindow = Mathf.Clamp(slowest + 0.2f, 0.4f, 1.2f);
         }
 
-        /// <summary>
-        /// This (owned) car crashed into another player's proxy. That player's machine shows this car a little in the
-        /// past and may never see the crash, so the shove its car gets, as seen here, goes through the host to it.
-        /// </summary>
+        // the victim's machine shows this car in the past and may never see the crash, so the shove goes via the host
         void OnRemoteBumped(CarController other, CarController.Shove shove, Vector3 point)
         {
             var victim = other ? other.GetComponent<NetworkPlayer>() : null;
             if (!victim || victim == this || !victim.IsSpawned) return;
-            // Here at once: the car slides away instead of standing like a wall until its owner's movement arrives.
+            // predict at once so the proxy doesn't stand like a wall
             if (victim.networkTransform is CarNetworkTransform prediction) prediction.Predict(shove.Push);
             CarHitServerRpc(victim.NetworkObject, shove.Push, shove.Yaw, point, shove.Impact, shove.IntoMe, shove.IntoThem);
         }
@@ -642,7 +563,6 @@ namespace CarParty.Players
             if (!Finite(push) || !Finite(point) || !float.IsFinite(yaw) || !float.IsFinite(impact)
                 || !float.IsFinite(intoVictim) || !float.IsFinite(victimInto)) return;
             if (!IsInWorld || !victim.IsInWorld) return;
-            // Only a crash that could have happened: the two cars near each other where the host last saw them.
             if (Vector3.Distance(transform.position, victim.transform.position) > MaxCarHitDistance) return;
             if (Throttled(lastHitRelay, victim, MinHitRelayInterval)) return;
 
@@ -666,17 +586,13 @@ namespace CarParty.Players
             ApplyCarHit(by, new CarController.Shove { Push = push, Yaw = yaw, Impact = impact, IntoMe = intoMe, IntoThem = intoThem }, point);
         }
 
-        const float PushSendInterval = 0.1f;   // s: a lasting push is gathered and sent this often
-        const float MaxPushPerMessage = 10f;   // m/s of velocity change in one message
+        const float PushSendInterval = 0.1f;   // s
+        const float MaxPushPerMessage = 10f;   // m/s of velocity change
 
-        // Pushes this (owned) car gave other players' proxies since the last send, by victim.
         readonly Dictionary<NetworkPlayer, Vector3> pushesOut = new();
         float nextPushSend;
 
-        /// <summary>
-        /// This (owned) car leans on another player's proxy: that car's share of the push. Shown on its proxy at once,
-        /// gathered and sent to its owner every <see cref="PushSendInterval"/> (see <see cref="SendPushes"/>).
-        /// </summary>
+        // shown on the proxy at once, summed and sent every PushSendInterval (SendPushes)
         void OnRemotePushed(CarController other, Vector3 velocityChange)
         {
             var victim = other ? other.GetComponent<NetworkPlayer>() : null;
@@ -716,16 +632,13 @@ namespace CarParty.Players
             if (by && by.car && Finite(velocityChange)) car.ApplyRemotePush(by.car, velocityChange);
         }
 
-        // Felt like a crash on this machine: the shove, then Bumped (sparks, sound, camera, the host's crash credit).
         void ApplyCarHit(NetworkPlayer by, CarController.Shove shove, Vector3 point)
         {
             if (!by || !by.car || !Finite(point) || !Finite(shove.Push)) return;
             car.ApplyRemoteShove(by.car, shove, point);
         }
 
-        // Sent by the car's own machine (its crashes) or the host (weapons) - nobody else - and bounded on arrival:
-        // a NaN or a huge impact would break the dents and the camera shake for good; a material or kind this build
-        // does not know drops the hit. impact is the hit's equivalent speed (see ImpactEvent), the rest is packed.
+        // only the owner or host may send; bounded on arrival since a NaN or huge impact would break dents and shake for good
         [Rpc(SendTo.Everyone)]
         void HitFxRpc(Vector3 point, float impact, ulong byObjectId, float theirSpeed, float mySpeed,
             ushort normal, byte slide, byte speed, byte surface, byte kind, RpcParams rpcParams = default)
@@ -740,7 +653,6 @@ namespace CarParty.Players
             PlayImpactHere(e, by);
         }
 
-        // A hit replayed on this machine: the other car's paint (as this machine knows it), the effects, the feel.
         void PlayImpactHere(ImpactEvent e, NetworkPlayer by)
         {
             if (by && by.car)
@@ -758,12 +670,11 @@ namespace CarParty.Players
             ImpactFeel.Play(e, ImpactFeel.ViewerOf(this, by));
         }
 
-        // A crash between two cars comes in twice, once from each car's owner (each car's own side of it). Both cars
-        // dent, but the sound, the sparks, the shake and the rumble play once, for whichever side came first: played
-        // twice, a ping apart, the trauma adds up (and shakes as its square) and the crash thumps twice.
+        // each owner reports the same crash, so it arrives twice; both cars dent but sound, sparks and shake play once
+        // (twice would stack trauma, which shakes as its square)
         static readonly Dictionary<(ulong, ulong), (float time, float equivalent)> lastCarCrash = new();
         const float CarCrashEchoMin = 0.5f, CarCrashEchoMax = 1.2f;
-        /// <summary>A second report inside the window still plays in full when it is this much harder (a new crash).</summary>
+        // a repeat this much harder counts as a new crash
         const float CarCrashEchoHarder = 1.5f;
 
         bool IsCarCrashEcho(NetworkPlayer by, float equivalent)
@@ -771,7 +682,7 @@ namespace CarParty.Players
             ulong a = NetworkObjectId, b = by.NetworkObjectId;
             var key = a < b ? (a, b) : (b, a);
             float now = Time.time;
-            // The other side's report takes about a round trip: the owners' echo windows follow their lag.
+            // the other side's report takes about a round trip
             float window = Mathf.Clamp(Mathf.Max(car.HitEchoWindow, by.car.HitEchoWindow), CarCrashEchoMin, CarCrashEchoMax);
             if (lastCarCrash.TryGetValue(key, out var last) && now - last.time < window
                 && equivalent <= last.equivalent * CarCrashEchoHarder)
@@ -791,10 +702,7 @@ namespace CarParty.Players
             foreach (var key in staleCarCrashes) lastCarCrash.Remove(key);
         }
 
-        /// <summary>
-        /// Server: a hit's sparks, sound and dent on every machine (weapons, as a crash would). By default it sounds as
-        /// every hit did before materials (a car's metal); a mode may say what hit the car.
-        /// </summary>
+        /// <summary>Server: sparks, sound and dent on every machine for a weapon hit.</summary>
         public void PlayHitEverywhere(Vector3 point, float impact, ImpactSurface surface = ImpactSurface.MetalCar)
         {
             if (!IsServer) return;
@@ -805,10 +713,7 @@ namespace CarParty.Players
             HitFxRpc(point, impact, ulong.MaxValue, 0f, 0f, normal, slide, speed, packedSurface, kind);
         }
 
-        /// <summary>
-        /// Server: knock this car (a weapon). The owner simulates it, so the owner applies it: what is left of the
-        /// speed, a velocity change, a yaw spin; <paramref name="refillBoost"/> fills the boost tank (nitro).
-        /// </summary>
+        /// <summary>Server: weapon knock, applied by the owner; <paramref name="refillBoost"/> fills the tank (nitro).</summary>
         public void Knock(Vector3 velocityChange, float yawChange, float keepSpeed = 1f, bool refillBoost = false)
         {
             if (!IsServer) return;
@@ -816,12 +721,7 @@ namespace CarParty.Players
             else KnockRpc(velocityChange, yawChange, keepSpeed, refillBoost);
         }
 
-        /// <summary>
-        /// Server: a blast striking this car's hull at the world <paramref name="point"/> (a rocket, a mine): the owner
-        /// pushes it by <paramref name="velocityChange"/> and spins it by where it was struck
-        /// (<see cref="CarController.ApplyBlast"/>). The point goes in the car's own space, so it strikes the same spot
-        /// of the hull on the owner's machine, where the car is a little elsewhere.
-        /// </summary>
+        /// <summary>Server: rocket or mine blast at a world point; sent in car space so it hits the same hull spot on the owner's machine.</summary>
         public void Blast(Vector3 point, Vector3 velocityChange, float keepSpeed = 1f)
         {
             if (!IsServer) return;
@@ -830,7 +730,6 @@ namespace CarParty.Players
             else BlastRpc(local, velocityChange, keepSpeed);
         }
 
-        /// <summary>Server: soften repeated bouncing once the mine-blasted car lands on its owning machine.</summary>
         public void SettleAfterMine()
         {
             if (!IsServer) return;
@@ -841,7 +740,7 @@ namespace CarParty.Players
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void SettleAfterMineRpc() => car.SettleAfterMine();
 
-        /// <summary>Server: boost into (or, below 0, out of) this car's tank - a share of a full one - where it is driven.</summary>
+        /// <summary>Server: adds (or with a negative share, drains) a share of a full tank.</summary>
         public void AddBoost(float share)
         {
             if (!IsServer) return;
@@ -855,11 +754,7 @@ namespace CarParty.Players
             if (float.IsFinite(share)) car.AddBoost(Mathf.Clamp(share, -1f, 1f));
         }
 
-        /// <summary>
-        /// Server: scramble this car's controls for <paramref name="seconds"/>, where it is driven: all of them backwards
-        /// (a paint bomb), or with <paramref name="shuffleKeys"/> W, A, S and D each doing another one's job, at random (an
-        /// EMP; another hit while scrambled shuffles them again).
-        /// </summary>
+        /// <summary>Server: reverses the controls (paint bomb), or with <paramref name="shuffleKeys"/> shuffles W, A, S, D (EMP).</summary>
         public void Scramble(float seconds, bool shuffleKeys = false)
         {
             if (!IsServer) return;
@@ -867,7 +762,6 @@ namespace CarParty.Players
             else ScrambleRpc(seconds, shuffleKeys);
         }
 
-        // Host only: these move or blind another player's car.
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void ScrambleRpc(float seconds, bool shuffleKeys) => ApplyScramble(seconds, shuffleKeys);
 
@@ -880,7 +774,7 @@ namespace CarParty.Players
                 keyMap = null;
                 return;
             }
-            // A new shuffle, never the one it may still be under.
+            // never the shuffle it is already under
             int[] next;
             do next = KeyShuffles[UnityEngine.Random.Range(0, KeyShuffles.Length)];
             while (KeyShuffles.Length > 1 && keyMap != null && next.SequenceEqual(keyMap));
@@ -908,7 +802,6 @@ namespace CarParty.Players
             if (refillBoost) car.RefillBoost();
         }
 
-        /// <summary>Server: blow this car up on every machine (bomb mode).</summary>
         public void PlayExplosion()
         {
             if (IsServer) ExplosionFxRpc();
@@ -943,13 +836,9 @@ namespace CarParty.Players
         static Vector4 WearOf(uint packed) => new((packed & 0xFF) / 255f, ((packed >> 8) & 0xFF) / 255f,
             ((packed >> 16) & 0xFF) / 255f, ((packed >> 24) & 0xFF) / 255f);
 
-        /// <summary>The car's crash damage by zone, 0 .. 1: front (the engine), rear, left, right (the derby's; 0 elsewhere).</summary>
+        /// <summary>Crash damage 0..1 as front (engine), rear, left, right.</summary>
         public Vector4 Wear => WearOf(wear.Value);
 
-        /// <summary>
-        /// Server: the car's crash damage by zone, 0 .. 1 each (none: repaired). The car that took it drives the worse
-        /// for it on its own machine (<see cref="CarController.SetWear"/>).
-        /// </summary>
         public void SetWear(float front = 0f, float rear = 0f, float left = 0f, float right = 0f)
         {
             if (!IsServer) return;
@@ -958,7 +847,7 @@ namespace CarParty.Players
             if (packed != wear.Value) wear.Value = packed;
         }
 
-        // A new model's chassis brings new bump stops: the host's copy of a client's car leaves the props alone with them too.
+        // new chassis, new bump stops
         void OnChassisChanged()
         {
             if (IsServer && !IsOwner)
@@ -978,11 +867,7 @@ namespace CarParty.Players
             visuals.SetHat(Hat);
         }
 
-        /// <summary>
-        /// A player name as everyone will see it: no markup (a name like "&lt;size=900&gt;" would take over every label it
-        /// is shown in), no invisible or control characters, at most 24 characters and 60 UTF-8 bytes - whole characters,
-        /// never half of one - so it always fits the FixedString64Bytes it travels in.
-        /// </summary>
+        /// <summary>No markup, invisible or control characters; at most 24 characters and 60 UTF-8 bytes (fits FixedString64Bytes).</summary>
         public static FixedString64Bytes Truncate(string name) => new(SafeName(name));
 
         public static string SafeName(string name)
@@ -1005,8 +890,6 @@ namespace CarParty.Players
             return safe.Length > 0 ? safe : "Oyuncu";
         }
 
-        // ================= Owner -> server requests =================
-
         public void ToggleReady()
         {
             if (IsOwner) ToggleReadyRpc();
@@ -1019,10 +902,8 @@ namespace CarParty.Players
                 ready.Value = !ready.Value;
         }
 
-        /// <summary>Owner, in the room: change car model and paint (remembered for next time); the finish stays.</summary>
         public void ChangeLook(int model, int color) => ChangeLook(model, color, (int)Finish);
 
-        /// <summary>Owner, in the room: change car model, paint and its finish (remembered for next time).</summary>
         public void ChangeLook(int model, int color, int finish)
         {
             if (!IsOwner) return;
@@ -1032,7 +913,6 @@ namespace CarParty.Players
             ChangeLookRpc(model, color, finish);
         }
 
-        /// <summary>Owner, in the room: change the rims' paint and the hat (remembered for next time).</summary>
         public void ChangeExtras(int rim, int hatIndex)
         {
             if (!IsOwner) return;
@@ -1055,9 +935,7 @@ namespace CarParty.Players
             hat.Value = (sbyte)(hatIndex >= 0 && hatIndex < CarVisuals.HatIds.Length ? hatIndex : -1);
         }
 
-        // Host: how many look changes this player may still send now. Each one costs one, one comes back every second, at
-        // most LookChangesPerMinute are kept: a player can click through the garage freely, but a client spamming the
-        // request (every change rebuilds the car on every machine) is held to one a second.
+        // host-side token bucket: each look change rebuilds the car on every machine, so spamming is held to one a second
         const float LookChangesPerMinute = 60f;
         float lookTokens = LookChangesPerMinute;
         float lookTokensAt;
@@ -1086,28 +964,24 @@ namespace CarParty.Players
             var library = visuals ? visuals.Library : null;
             int models = library ? library.Count : 1;
             model = Mathf.Clamp(model, 0, models - 1);
-            // A model only a mode hands out (the night hunt's creature) is nobody's own car.
+            // mode-only models (the night hunt's creature) can't be picked
             if (library) model = library.Selectable(model);
             carModel.Value = (byte)model;
             colorIndex.Value = (sbyte)(color >= 0 && color < PaintColors.Length ? color : PlayerProfile.AutoColor);
         }
 
-        // ================= Emotes =================
-
-        /// <summary>The emotes, in key order (1-4): their icon's name in Resources/Emotes. Icons only, no words.</summary>
+        // key order 1-4, icon names in Resources/Emotes
         public static readonly string[] Emotes = { "Laugh", "ThumbsUp", "Angry", "Cool" };
 
         const float EmoteInterval = 1f;
         float nextEmote;
 
-        /// <summary>Any machine: the emote this car shows (-1 none) and when it went up.</summary>
+        // -1 for none
         public int Emote { get; private set; } = -1;
         public float EmoteTime { get; private set; } = float.NegativeInfinity;
 
-        /// <summary>Any machine: a car's emote went up.</summary>
         public static event Action<NetworkPlayer> Emoted;
 
-        /// <summary>Owner (or the host for a bot): show emote <paramref name="index"/> over this car to everyone.</summary>
         public void SendEmote(int index)
         {
             if (index < 0 || index >= Emotes.Length) return;
@@ -1120,7 +994,6 @@ namespace CarParty.Players
         [Rpc(SendTo.Server)]
         void EmoteToServerRpc(byte index, RpcParams rpcParams = default)
         {
-            // From this player's machine (a bot's from the host), at most one a second, a real one.
             bool fromOwner = IsBot ? rpcParams.Receive.SenderClientId == NetworkManager.ServerClientId
                 : rpcParams.Receive.SenderClientId == OwnerClientId;
             if (!fromOwner || index >= Emotes.Length || Time.unscaledTime < serverNextEmote) return;
@@ -1139,10 +1012,8 @@ namespace CarParty.Players
             Emoted?.Invoke(this);
         }
 
-        /// <summary>Host: this player's chat limits (see <see cref="RoomChat.Guard"/>).</summary>
         readonly RoomChat.Guard chatGuard = new();
 
-        /// <summary>Owner, in the room: say <paramref name="text"/> to everyone in it (see <see cref="RoomChat"/>).</summary>
         public void SendChat(string text)
         {
             if (!IsOwner || IsBot) return;
@@ -1159,7 +1030,6 @@ namespace CarParty.Players
         [Rpc(SendTo.Server)]
         void ChatToServerRpc(FixedString512Bytes text, RpcParams rpcParams = default)
         {
-            // Only from this player's own machine, and only while the room is the lobby.
             if (rpcParams.Receive.SenderClientId != OwnerClientId || IsBot) return;
             if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
             string clean = RoomChat.Clean(text.ToString());
@@ -1173,11 +1043,10 @@ namespace CarParty.Players
             ChatRpc(new FixedString512Bytes(clean));
         }
 
-        /// <summary>The host turned this player's line down: tell them why (only them).</summary>
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void ChatRefusedRpc(byte refusal, float seconds) => RoomChat.AddNotice(RoomChat.Explain((RoomChat.Refusal)refusal, seconds));
 
-        // Only the host relays a line (after its Guard), and every machine cleans it again on arrival.
+        // relayed by the host after its Guard; cleaned again on arrival
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ChatRpc(FixedString512Bytes text)
         {
@@ -1191,7 +1060,6 @@ namespace CarParty.Players
             if (GameManager.Instance) GameManager.Instance.OnRespawnRequested(this);
         }
 
-        /// <summary>Host: a bot's driving input (its BotDriver), sent like a player's keys.</summary>
         public void SetBotInput(CarInputState state)
         {
             if (!IsOwner || !IsBot) return;
@@ -1199,24 +1067,17 @@ namespace CarParty.Players
             if (!state.Equals(input.Value)) input.Value = state;
         }
 
-        // ================= Prop touches (clients) =================
-
         const float PropProbeMargin = 0.25f;
         static readonly Collider[] PropHits = new Collider[16];
         readonly Dictionary<NetworkProp, float> propCooldown = new();
-        /// <summary>
-        /// A client's own car drives through the host's props (see <see cref="NetworkProp"/>). Here it notices the
-        /// ones it touches - the ball above all - and tells the host how it hit them, from its own up-to-date view, so
-        /// a touch that looked like a touch counts as one. After a push it waits about a round trip before pushing
-        /// the same prop again: until then the proxy has not moved, and it would be counted twice.
-        /// </summary>
+        // client car detects touches on the host's props (the ball above all) from its own view and reports them;
+        // waits about a round trip per prop, since the proxy hasn't moved yet and it would count twice
         void FixedUpdate()
         {
             if (IsSpawned && IsOwner) SendPushes();
             if (!IsSpawned || !IsOwner || IsServer || IsBot || !car.IsInWorld || NetworkProp.All.Count == 0) return;
 
-            // The whole body - the hull box and the shape round the model, roof and all: the ball meets the bonnet of a
-            // low car and the windscreen of a van.
+            // whole body incl. roof, so the ball meets a low bonnet and a van's windscreen
             var (center, half, rotation) = car.BodyBox(PropProbeMargin);
             int count = Physics.OverlapBoxNonAlloc(center, half, PropHits, rotation, 1 << NetworkProp.PropLayer, QueryTriggerInteraction.Ignore);
             if (count == 0) return;
@@ -1231,7 +1092,7 @@ namespace CarParty.Players
                 if (!prop || !prop.IsSpawned) continue;
                 if (propCooldown.TryGetValue(prop, out float until) && now < until) continue;
 
-                // Which way the prop leaves the car: out of the body where they overlap deepest, else from its nearest point.
+                // leave direction: deepest penetration, else from the nearest body point
                 Vector3 propCenter = hit.bounds.center;
                 Vector3 normal = Vector3.zero;
                 float deepest = 0f;
@@ -1255,17 +1116,12 @@ namespace CarParty.Players
                 propCooldown[prop] = now + wait;
                 Vector3 point = car.ClosestBodyPoint(propCenter);
                 PushPropRpc(prop.NetworkObject, normal, point, carVelocity, closing);
-                // Shown at once on this machine; the host's answer replaces it a trip later.
                 prop.PredictPush(normal, carVelocity, car.Body.mass, closing, RoundTrip() * 0.5f);
                 if (closing >= ImpactEvent.MinSpeed) PropImpact(prop, hit, -normal, point, carVelocity, closing);
             }
         }
 
-        /// <summary>
-        /// Client: its car touched one of the host's props (which its own physics never meets). The hit is played here at
-        /// once and sent through the host, which drops a second one for the same prop and car (see
-        /// <see cref="NetworkProp.NoteImpact"/>) and replays it for everyone else.
-        /// </summary>
+        // played here at once; the host drops a duplicate (NetworkProp.NoteImpact) and replays it for the rest
         void PropImpact(NetworkProp prop, Collider hit, Vector3 intoCar, Vector3 point, Vector3 carVelocity, float closing)
         {
             float closingSpeed = Mathf.Min(closing, MaxImpact);
@@ -1275,7 +1131,7 @@ namespace CarParty.Players
                 normal = intoCar,
                 speed = closingSpeed,
                 slide = ImpactEvent.SlideOf(carVelocity - prop.Velocity, intoCar),
-                // The proxy's body is kinematic here: its mass still says how hard the touch was.
+                // proxy is kinematic here, its mass still scales the touch
                 equivalent = ImpactEvent.EquivalentSpeed(closingSpeed, car.Body.mass, prop.Body ? prop.Body.mass : 0f),
                 surface = ImpactSurfaces.Of(hit),
                 other = ImpactOther.Prop,
@@ -1296,7 +1152,6 @@ namespace CarParty.Players
             PropHitFxRpc(point, impact, normal, slide, speed, surface, kind);
         }
 
-        // The host's replay of a client's prop touch, for everyone but that client (who played it already).
         [Rpc(SendTo.NotOwner)]
         void PropHitFxRpc(Vector3 point, float impact, ushort normal, byte slide, byte speed, byte surface, byte kind, RpcParams rpcParams = default)
         {
@@ -1304,7 +1159,6 @@ namespace CarParty.Players
             if (ImpactEvent.TryFromNetwork(point, impact, normal, slide, speed, surface, kind, MaxImpact, out var e)) PlayImpactHere(e, null);
         }
 
-        // Host: the round trip to this player's machine in ms (0 for its own player and the bots, which it drives).
         float OwnerRoundTripMs()
         {
             var network = NetworkManager;
@@ -1327,14 +1181,10 @@ namespace CarParty.Players
             if (!propReference.TryGet(out NetworkObject propObject) || !propObject.TryGetComponent(out NetworkProp prop)) return;
             if (!Finite(normal) || !Finite(point) || !Finite(carVelocity) || !float.IsFinite(closing)) return;
             if (!IsInWorld || normal.sqrMagnitude < 0.01f) return;
-            // Only the client's own touches, near where the host last saw both (a generous margin for lag).
             if (Vector3.Distance(transform.position, prop.Body.position) > 25f) return;
             prop.ApplyPush(this, normal, point, Vector3.ClampMagnitude(carVelocity, 80f), car.Body.mass, Mathf.Min(closing, 60f));
         }
 
-        // ================= Mode input (owner -> server) =================
-
-        /// <summary>Owner: a mode-specific report to the host (the dyno's score and misses); see <see cref="Modes.GameMode.OnPlayerReport"/>.</summary>
         public void ReportToMode(int a, int b)
         {
             if (IsOwner) ModeReportRpc(a, b);
@@ -1346,8 +1196,6 @@ namespace CarParty.Players
             var gm = GameManager.Instance;
             if (gm && gm.State == GameState.Playing && gm.Mode) gm.Mode.OnPlayerReport(this, a, b);
         }
-
-        // ================= Server API =================
 
         public void SetReady(bool value)
         {
@@ -1363,7 +1211,7 @@ namespace CarParty.Players
         {
             if (!IsServer) return;
             inWorld.Value = value;
-            car.SetInWorld(value); // Apply now so server-side checks this frame see it.
+            car.SetInWorld(value);
         }
 
         public void SetBadge(string value)
@@ -1371,13 +1219,11 @@ namespace CarParty.Players
             if (IsServer) badge.Value = new FixedString32Bytes(value ?? string.Empty);
         }
 
-        /// <summary>Server: paint the car in a team colour for this round (default = back to the player's own).</summary>
         public void SetTeamColor(Color32 color = default)
         {
             if (IsServer) teamColor.Value = color;
         }
 
-        /// <summary>Server: drive another model for this round (default = back to the player's own).</summary>
         public void SetModelOverride(int model = -1)
         {
             if (IsServer) modelOverride.Value = (sbyte)Mathf.Clamp(model, -1, sbyte.MaxValue);
@@ -1388,21 +1234,17 @@ namespace CarParty.Players
             if (IsServer && modeValue.Value != value) modeValue.Value = value;
         }
 
-        /// <summary>Server: the mode's catch-up on this car, 0 .. 1 (<see cref="ModeHelp"/>); 0 to end it.</summary>
         public void SetModeHelp(float value)
         {
             var packed = (byte)Mathf.RoundToInt(Mathf.Clamp01(float.IsFinite(value) ? value : 0f) * 255f);
             if (IsServer && modeHelp.Value != packed) modeHelp.Value = packed;
         }
 
-        /// <summary>Server: the mode's handling help on this car (easier to drive and turn), or back to normal.</summary>
         public void SetHandlingBoost(bool value) => SetHandling(value ? CarHandling.Agile : RoundHandling);
 
-        /// <summary>The handling every car has this round: normal, or the round's twist (drift physics).</summary>
         public static CarHandling RoundHandling =>
             GameManager.Instance && GameManager.Instance.Mutator == RoundMutator.DriftPhysics ? CarHandling.Drift : CarHandling.Normal;
 
-        /// <summary>Server: the mode's handling setup on this car for the round (<see cref="CarHandling"/>).</summary>
         public void SetHandling(CarHandling value)
         {
             if (!IsServer) return;
@@ -1420,10 +1262,7 @@ namespace CarParty.Players
             car.InputEnabled = value;
         }
 
-        /// <summary>
-        /// Server: moves the car. The owner simulates it, so the owner applies the teleport. A
-        /// <paramref name="freshStart"/> (a new round, back in the room) also fills an empty boost tank at once.
-        /// </summary>
+        /// <summary>Server: the owner applies it. <paramref name="freshStart"/> also fills an empty boost tank.</summary>
         public void Teleport(Vector3 position, Quaternion rotation, bool freshStart = false)
         {
             if (!IsServer) return;
@@ -1445,7 +1284,7 @@ namespace CarParty.Players
         }
     }
 
-    /// <summary>A machine's progress with a map change: the change's token (GameManager.MapToken) and the percent done.</summary>
+    /// <summary>Map change token (GameManager.MapToken) and percent done.</summary>
     public struct LoadMark : INetworkSerializeByMemcpy, IEquatable<LoadMark>
     {
         public int Token;

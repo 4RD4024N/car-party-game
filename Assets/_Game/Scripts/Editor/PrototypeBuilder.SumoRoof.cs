@@ -12,24 +12,10 @@ using UnityEngine.Rendering;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Sumo's <b>Gökdelen Tepesi</b> (Map_Sumo_Roof, the retheme of the old cross, Map_Sumo_03_cross): a skyscraper's
-    /// crown at sunset, the city's lights coming on 235 m below. The play shape is the cross exactly (same floor, rim,
-    /// starts and reach - ArtSource/Maps/_build/SumoRoof.py builds Art/Arenas/SumoRoof.fbx to the old measures), so
-    /// SumoMode plays it as before:
-    /// <list type="bullet">
-    /// <item>the centre is the roof, the four arms teak balconies ending in glass sky-decks with 0.4 m glass
-    /// balustrades;</item>
-    /// <item>the sweeper is the window washers' crane (ROT_35_SumoRoofCrane): its boom turns overhead round the
-    /// antenna, its two gondola cradles sweep the centre at car height;</item>
-    /// <item>the breakables are AC units and wooden water tanks (and the washers' cones);</item>
-    /// <item>the antenna mast at the centre blinks red; a news helicopter circles the tower; the drop is to the city
-    /// (SumoMode eliminates at the floor - 8 m as on every sumo arena).</item>
-    /// </list>
-    /// The scene holds the model at the old cross's place, its <see cref="SumoArenaSet"/> (one arena) and the
-    /// <see cref="MapLinks"/> pointing the Playground's SumoMode at it, its own light (<see cref="DriftAtmosphere"/>:
-    /// a low orange sun, warm haze, violet sky) and lamps. Built again when the model changes
-    /// (<see cref="BuildSumoRoofIfOutOfDate"/>); <see cref="RegisterSumoRoof"/> puts it in place of the cross in the
-    /// mode's map list and the build.
+    /// Sumo's <b>Gökdelen Tepesi</b> (Map_Sumo_Roof, retheme of the old cross Map_Sumo_03_cross): a skyscraper crown at sunset, SumoRoof.fbx (SumoRoof.py) built to the cross's measures so SumoMode plays it as before.
+    /// Arms are teak balconies ending in glass sky-decks; the sweeper is the window washers' crane (ROT_35_SumoRoofCrane); breakables are AC units and water tanks; the drop is to the city (SumoMode eliminates at 8 m).
+    /// The scene holds the model at the old cross's place, its <see cref="SumoArenaSet"/> (one arena), the <see cref="MapLinks"/> to SumoMode, its light (<see cref="DriftAtmosphere"/>) and lamps.
+    /// Built again when the model changes (<see cref="BuildSumoRoofIfOutOfDate"/>); <see cref="RegisterSumoRoof"/> puts it in the cross's place in the map list and the build.
     /// </summary>
     public static partial class PrototypeBuilder
     {
@@ -39,10 +25,10 @@ namespace CarParty.EditorTools
         const string SumoRoofModelPath = Root + "/Art/Arenas/SumoRoof.fbx";
         const string SumoRoofStampPrefix = "SumoRoof #";
 
-        // Where the old cross stood (ARENA_03 of SumoArenas: the arena top + 150 m per arena).
+        // where the old cross stood (ARENA_03 of SumoArenas: arena top + 150 m per arena)
         static Vector3 SumoRoofOrigin => PlaygroundArenaTop + new Vector3(300f, 0f, 0f);
 
-        // The light: a sun 9 degrees up (the model's sun disc sits on this bearing - SumoRoof.py SUN_EL / SUN_YAW).
+        // sun 9 degrees up, on the bearing of the model's sun disc (SumoRoof.py SUN_EL / SUN_YAW)
         static readonly Vector3 SumoRoofSun = new(9f, -60f, 0f);
 
         static string SumoRoofPath => $"{MapsFolder}/{SumoRoofScene}.unity";
@@ -54,14 +40,13 @@ namespace CarParty.EditorTools
                 .ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another model / version.</summary>
+        /// <summary>Model present, scene missing or built from another model / version</summary>
         public static bool SumoRoofOutOfDate()
         {
             if (!File.Exists(SumoRoofModelPath)) return false;
             return !File.Exists(SumoRoofPath) || !File.ReadAllText(SumoRoofPath).Contains("m_Name: " + SumoRoofStampPrefix + SumoRoofStamp());
         }
 
-        /// <summary>The upkeep's hook: the scene built again if its model changed (the open scenes put back after).</summary>
         public static void BuildSumoRoofIfOutOfDate()
         {
             if (!SumoRoofOutOfDate()) return;
@@ -91,7 +76,7 @@ namespace CarParty.EditorTools
             var arena = root.transform.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("ARENA_")) ?? root.transform;
             new GameObject(SumoRoofStampPrefix + SumoRoofStamp());
 
-            // The arena set: one arena, no King of the Hill ring (as the cross had none).
+            // one arena, no King of the Hill ring (the cross had none)
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -111,7 +96,6 @@ namespace CarParty.EditorTools
             SumoRoofLights(root.transform, arena, centre);
             SumoRoofHelicopterRig(arena);
 
-            // The map's link into the Playground's sumo (KotH keeps away: no ring here).
             string component = $"{typeof(SumoMode).FullName}, {typeof(SumoMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -121,13 +105,12 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(links);
 
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
-            int breakables = root.GetComponentsInChildren<Rigidbody>().Count(b => !b.isKinematic); // counted before the save (it reopens the scene)
+            int breakables = root.GetComponentsInChildren<Rigidbody>().Count(b => !b.isKinematic);  // counted before the save, which reopens the scene
             SaveWithNetworkIds(scene, SumoRoofPath);
             Debug.Log($"[CarParty] {SumoRoofScene} built from {SumoRoofModelPath}: {starts.Length} starts, {breakables} breakables.");
         }
 
-        // The breakables' weight (heavier than the city's crates: an AC unit and a full water tank) and the moving
-        // parts' children kept out of static batching (they turn with the crane / fly with the helicopter).
+        // breakables' weight (heavier than the city's crates); moving parts' children kept out of static batching
         static void SumoRoofProps(Transform root)
         {
             foreach (var body in root.GetComponentsInChildren<Rigidbody>(true))
@@ -145,8 +128,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // What shines: the lit windows, streets, lamps and beacons with an emissive palette; the sky dome and the
-        // clouds unlit (they are the sky); nothing far away casts a shadow.
+        // lit windows, streets, lamps and beacons emissive; sky dome and clouds unlit; nothing far casts a shadow
         static void SumoRoofLook(Transform root)
         {
             var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
@@ -196,14 +178,12 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // Sunset: a low orange sun, warm haze thin enough to see the city 600 m out, violet-pink sky light.
+            // sunset: low orange sun, haze thin enough to see the city 600 m out
             root.gameObject.AddComponent<DriftAtmosphere>().Within(1100f).ClearToSky().Configure(SumoRoofSun, new Color(1f, 0.62f, 0.36f), 1.55f,
                 new Color(0.93f, 0.56f, 0.45f), 0.0006f, new Color(0.55f, 0.36f, 0.6f),
                 new Color(0.56f, 0.46f, 0.78f), new Color(1f, 0.6f, 0.42f), new Color(0.26f, 0.22f, 0.36f), 1.0f);
         }
 
-        // The lamps: the antenna's beacon blinking red, the arm ends' warm sky-deck glow, the crane's tip lights and
-        // the city's aviation lights blinking out of step.
         static void SumoRoofLights(Transform root, Transform arena, Transform centre)
         {
             var lights = new GameObject("Lights").transform;
@@ -239,7 +219,7 @@ namespace CarParty.EditorTools
             if (cityRed) cityRed.gameObject.AddComponent<SumoRoofBlink>().Configure(2.6f, 1.4f, 1.3f, null);
         }
 
-        // The helicopter: the model's body (rotors under it) moved under a pivot at MK_ROOF_HELI that flies it round.
+        // helicopter body (rotors under it) goes under a pivot at MK_ROOF_HELI that flies it round
         static void SumoRoofHelicopterRig(Transform arena)
         {
             var body = arena.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "DECO_SumoRoof_heli");
@@ -254,10 +234,7 @@ namespace CarParty.EditorTools
             pivot.gameObject.AddComponent<SumoRoofHelicopter>().Configure(body, main, tail, 85f, 7f);
         }
 
-        /// <summary>
-        /// Gökdelen Tepesi takes the cross's place: SumoMode's map list gets Map_Sumo_Roof where Map_Sumo_03_cross was
-        /// (or at the end), and the scene goes into the build. For the integrator to call once the scene exists.
-        /// </summary>
+        /// <summary>Puts Map_Sumo_Roof in the map list where Map_Sumo_03_cross was (or at the end) and the scene in the build; call once the scene exists</summary>
         public static void RegisterSumoRoof()
         {
             if (!File.Exists(SumoRoofPath)) return;

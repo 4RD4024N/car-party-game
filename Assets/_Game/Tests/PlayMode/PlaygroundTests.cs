@@ -15,7 +15,6 @@ namespace CarParty.Tests
         public IEnumerator Playground_SettlesWithPlayerReadyToDrive()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
-            // The menu's ground is a scene of its own (Map_Ground), loaded by the session manager while offline.
             float end = Time.realtimeSinceStartup + 15f;
             while (!SceneManager.GetSceneByName("Map_Ground").isLoaded)
             {
@@ -33,7 +32,6 @@ namespace CarParty.Tests
             Assert.Less(Vector3.Angle(car.transform.up, Vector3.up), 2f, "level");
             Assert.IsTrue(car.GetComponent<CarInput>().enabled, "player input is live");
 
-            // Whatever loose props the ground has stay where they settled.
             var props = Object.FindObjectsByType<Rigidbody>()
                 .Where(r => !r.isKinematic && !r.GetComponent<CarController>()).ToArray();
             var before = props.Select(r => r.position).ToArray();

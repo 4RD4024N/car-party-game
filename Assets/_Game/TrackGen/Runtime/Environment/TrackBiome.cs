@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>One kind of thing scattered over the land, and where it may stand.</summary>
     [Serializable]
     public class ScatterRule
     {
@@ -51,10 +50,7 @@ namespace CarParty.TrackGen
         [Range(1f, 3f)] public float heightVariation = 1f;
     }
 
-    /// <summary>
-    /// A track's look beyond the barriers: what grows where, the land's paint, the grass. Swap the biome, regenerate, and
-    /// the same layout becomes a pine valley or a dry hillside.
-    /// </summary>
+    /// <summary>A track's look beyond the barriers: what grows where, the land's paint, the grass.</summary>
     [CreateAssetMenu(menuName = "Car Party/Track Generator/Biome", fileName = "Biome")]
     public class TrackBiome : ScriptableObject
     {

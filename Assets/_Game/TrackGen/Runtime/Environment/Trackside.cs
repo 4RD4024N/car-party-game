@@ -6,15 +6,14 @@ namespace CarParty.TrackGen
 {
     public enum TracksideKind : byte { Grandstand, BrakeBoard, MarshalPost }
 
-    /// <summary>A thing beside the track: its foot (local), facing the road, and its size where that varies.</summary>
     public struct TracksideProp
     {
         public TracksideKind kind;
-        public Pose pose;      // foot on the ground at the front; forward faces the road (boards: face the oncoming cars)
-        public float length;   // grandstands: along the track (m)
-        public int count;      // grandstands: rows; brake boards: stripes (3, 2, 1)
+        public Pose pose;      // foot at the front; forward faces the road (boards face oncoming cars)
+        public float length;   // grandstands only (m)
+        public int count;      // grandstand rows; brake board stripes
         public int sample;
-        public int corner;     // brake boards and corner grandstands: the corner (index into the analysis' corners), else -1
+        public int corner;     // index into the analysis' corners, else -1
     }
 
     [Serializable]
@@ -40,10 +39,8 @@ namespace CarParty.TrackGen
     }
 
     /// <summary>
-    /// Where the grandstands, brake boards and marshal posts go: a stand along the start straight and outside the slow
-    /// corners (the outside of a bend curves away from a straight stand, so it never cuts the barrier), three-two-one boards
-    /// before every real braking zone on the outside of the corner, a marshal post every few hundred metres. Nothing goes
-    /// where another stretch of road runs, and each claims its ground in the occupancy so the trees keep off it.
+    /// Places grandstands (start straight, outside slow corners), three-two-one brake boards and marshal posts.
+    /// Each claims its ground in the occupancy so trees keep off.
     /// </summary>
     public static class TracksidePlanner
     {
@@ -56,7 +53,6 @@ namespace CarParty.TrackGen
             if (!settings.enabled || analysis == null || sections == null) return props;
             var samples = line.samples;
 
-            // ---- Grandstands ----
             float standDepth = settings.grandstandRows * StandDepthPerRow;
             TryStand(0, true, settings.startGrandstandLength, -1);
             TryStand(0, false, settings.startGrandstandLength, -1);
@@ -64,14 +60,14 @@ namespace CarParty.TrackGen
             {
                 var corner = analysis.corners[c];
                 if (corner.apexSpeed < settings.grandstandBelowSpeed && corner.turnDegrees >= 45f)
-                    TryStand(corner.apex, corner.direction < 0, settings.cornerGrandstandLength, c); // outside of the bend
+                    TryStand(corner.apex, corner.direction < 0, settings.cornerGrandstandLength, c);
             }
 
             void TryStand(int sample, bool right, float length, int corner)
             {
                 var pose = Beside(line, sections, sample, right, settings.grandstandGap, gravelDepth, faceRoad: true);
                 Vector3 along = pose.rotation * Vector3.right, back = pose.rotation * Vector3.back;
-                // Its footprint: points along the front and the back must be free ground of this stretch.
+                // every footprint point must be free ground
                 var footprint = new List<Vector2>();
                 for (float a = -length * 0.5f; a <= length * 0.5f; a += 4f)
                 for (float d = 0f; d <= standDepth; d += standDepth * 0.5f)
@@ -86,12 +82,11 @@ namespace CarParty.TrackGen
                     count = settings.grandstandRows, sample = sample, corner = corner });
             }
 
-            // ---- Brake boards ----
             foreach (var zone in analysis.brakeZones)
             {
                 if (zone.corner < 0 || zone.startSpeed - zone.endSpeed < settings.brakeBoardMinDrop) continue;
                 var corner = analysis.corners[zone.corner];
-                bool right = corner.direction < 0; // the outside of the corner
+                bool right = corner.direction < 0; // outside of the corner
                 float spacing = Mathf.Clamp(zone.length / 3f, 20f, 80f);
                 for (int k = 1; k <= 3; k++)
                 {
@@ -105,7 +100,6 @@ namespace CarParty.TrackGen
                 }
             }
 
-            // ---- Marshal posts ----
             bool side = false;
             for (float d = settings.marshalSpacing * 0.5f; d < line.length - 40f; d += settings.marshalSpacing)
             {
@@ -124,10 +118,6 @@ namespace CarParty.TrackGen
             return props;
         }
 
-        /// <summary>
-        /// A pose past a side's barrier by <paramref name="gap"/>: facing the road (stands, posts) or facing the oncoming
-        /// cars (boards).
-        /// </summary>
         static Pose Beside(TrackLine line, CrossSection[] sections, int sample, bool right, float gap, float gravelDepth, bool faceRoad)
         {
             var s = line.samples[sample];
@@ -145,7 +135,7 @@ namespace CarParty.TrackGen
             return new Pose(p, pose.rotation);
         }
 
-        // Ground past the barriers of this stretch, not inside another stretch's barriers.
+        // past this stretch's barriers, not inside another stretch's
         static bool FreeGround(TrackLine line, TrackDistanceField field, int self, Vector2 p, float clearance)
         {
             int res = field.resolution;
@@ -179,22 +169,17 @@ namespace CarParty.TrackGen
         }
     }
 
-    /// <summary>
-    /// The trackside things' meshes, in local space around their foot: +z is the way they face (the road for stands and
-    /// posts, the oncoming cars for boards), y up.
-    /// </summary>
+    /// <summary>Trackside meshes around their foot, +z facing the road (boards: oncoming cars). Submesh 0 structure, 1 colour.</summary>
     public static class TracksideMeshBuilder
     {
-        // Submeshes: 0 concrete / structure, 1 colour (seats, board face, booth).
         public static Mesh Grandstand(float length, int rows, string name)
         {
             const float depth = 0.85f, rise = 0.45f, below = 4f, roofGap = 3.2f;
             var m = new MeshData();
             float half = length * 0.5f;
-            Vector3 x = Vector3.right, forward = Vector3.forward; // +z faces the road; the stand climbs towards -z
+            Vector3 x = Vector3.right, forward = Vector3.forward; // the stand climbs towards -z
             float back = rows * depth, top = 0.6f + rows * rise;
 
-            // Steps: a tread (seats) and a riser (concrete) per row.
             for (int r = 0; r < rows; r++)
             {
                 float y = 0.6f + (r + 1) * rise;
@@ -205,17 +190,15 @@ namespace CarParty.TrackGen
                 Quad(m, new Vector3(-half, y - rise, z0), new Vector3(half, y - rise, z0), new Vector3(half, y, z0), new Vector3(-half, y, z0), forward);
             }
             m.Submesh(0);
-            // Front wall into the ground, back wall up to the roof, the two ends, the roof.
             Quad(m, new Vector3(-half, -below, 0f), new Vector3(half, -below, 0f), new Vector3(half, 0.6f, 0f), new Vector3(-half, 0.6f, 0f), forward);
             Quad(m, new Vector3(-half, -below, -back), new Vector3(half, -below, -back), new Vector3(half, top + roofGap, -back), new Vector3(-half, top + roofGap, -back), -forward);
             foreach (float side in new[] { -1f, 1f })
                 Quad(m, new Vector3(side * half, -below, 0f), new Vector3(side * half, -below, -back), new Vector3(side * half, top + roofGap, -back),
-                    new Vector3(side * half, 0.6f + rise, 0f), x * side); // the end wall follows the rake of the steps
+                    new Vector3(side * half, 0.6f + rise, 0f), x * side); // end wall follows the rake
             m.Box(new Vector3(0f, top + roofGap, -back * 0.5f + 0.5f), x, forward, new Vector3(length + 1f, 0.25f, back + 2f), bottom: true);
             return m.ToMesh(name);
         }
 
-        /// <summary>A board on a post facing +z (the oncoming cars), with <paramref name="stripes"/> dark bars: three, two, one.</summary>
         public static Mesh BrakeBoard(int stripes, string name)
         {
             var m = new MeshData();

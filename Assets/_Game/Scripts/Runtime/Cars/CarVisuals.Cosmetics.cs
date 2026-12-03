@@ -3,23 +3,12 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// The car's extras picked in the garage: the rims' paint and a hat on the roof.
-    /// <para>
-    /// Rims: on a model with its own materials, the face of each wheel's rim (its "Rim..." or "Steel" material; failing
-    /// that the lightest one that is not the tyre's rubber) gets a per-car copy in the chosen colour, with less metal so
-    /// the colour reads under the import's toned-down reflections. -1 puts the model's own rims back.
-    /// </para>
-    /// <para>
-    /// Hats: Resources/Hats/&lt;id&gt;.fbx (ArtSource/Hats/gen_hats.py), base at the origin, front +Z. Set on the roof's
-    /// highest middle point, measured once per model from its own meshes, and scaled to the roof's width. Inside the
-    /// body, so it leans with it. A "HatPaint" material on the hat takes the car's colour; a child named "propeller"
-    /// spins with the car's speed.
-    /// </para>
-    /// </summary>
+    // rims: per-car copy of the rim material in the chosen colour (-1 restores the model's own)
+    // hats: Resources/Hats/<id>.fbx from ArtSource/Hats/gen_hats.py, base at origin, front +Z;
+    // "HatPaint" material takes the car colour, a child named "propeller" spins with speed
     public partial class CarVisuals
     {
-        /// <summary>The rim paints (named rim.0 ... in the tables): silver, black, gunmetal, white, gold, bronze, red, blue, yellow, green, orange, pink.</summary>
+        // rim.0 ...: silver, black, gunmetal, white, gold, bronze, red, blue, yellow, green, orange, pink
         public static readonly Color[] RimColors =
         {
             new(0.80f, 0.81f, 0.83f),
@@ -36,23 +25,23 @@ namespace CarParty.Cars
             new(0.95f, 0.40f, 0.70f),
         };
 
-        /// <summary>The hats, in garage order: their file names in Resources/Hats (named hat.0 ... in the tables).</summary>
+        // garage order; file names in Resources/Hats
         public static readonly string[] HatIds = { "tophat", "cowboy", "cap", "party", "crown", "viking", "chef", "wizard", "beanie", "propeller" };
 
         const string HatName = "Hat", HatPaintName = "HatPaint", PropellerName = "propeller";
-        // A painted rim's metal at most: the import turns the rims' reflections off, and metal without them is dark.
+        // the import turns rim reflections off, and metal without them reads dark
         const float PaintedRimMetallic = 0.2f;
-        // The roof width a hat is modelled for (m); a wider or narrower roof scales it, within limits.
+        // roof width (m) hats are modelled for; scaled within limits
         const float HatRoofWidth = 1.1f, HatMinScale = 0.75f, HatMaxScale = 1.3f;
 
         readonly List<(Renderer renderer, Material[] stock)> rimStock = new();
         readonly Dictionary<Material, Material> rimCopies = new();
         Material hatPaint;
-        // The hat knocked off: when it comes back (-1: on the roof), and how long after that it stays put whatever hits.
+        // hatBackAt -1: on the roof; hatSafeUntil: grace after it returns
         float hatBackAt = -1f, hatSafeUntil;
         bool hatHooked;
 
-        /// <summary>A hit at least this hard (equivalent m/s) knocks the hat off; it is back on the roof this long after.</summary>
+        // hit strength (equivalent m/s) that knocks the hat off, seconds away, grace seconds
         const float HatKnockFrom = Impact.ImpactEvent.SmashFrom, HatAway = 3.6f, HatGrace = 1.2f;
 
         static readonly Dictionary<string, GameObject> HatPrefabs = new();
@@ -73,10 +62,7 @@ namespace CarParty.Cars
             return name.Contains("tyre") || name.Contains("tire") || name.Contains("rubber");
         }
 
-        /// <summary>
-        /// The slot of a wheel's materials that is its rim's face: the one named "Rim..." (not the barrel's RimShade or
-        /// RimDark) or "Steel"; otherwise the lightest that is not the tyre or a caliper. -1 when there is none.
-        /// </summary>
+        // rim face slot: "Rim..." (not RimShade/RimDark) or "Steel", else the lightest non-tyre non-caliper; -1 if none
         public static int RimSlot(Material[] materials)
         {
             if (materials == null) return -1;
@@ -104,10 +90,7 @@ namespace CarParty.Cars
             return best;
         }
 
-        /// <summary>
-        /// How light a material looks rather than its base colour: metal shows little of its colour as diffuse light,
-        /// and with its reflections turned off (the import does that to the rims) little else either.
-        /// </summary>
+        // metal shows little diffuse colour, and less with reflections off (as on imported rims)
         public static Color ApparentColor(Material m)
         {
             Color c = m && m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : new Color(0.62f, 0.63f, 0.65f);
@@ -116,8 +99,6 @@ namespace CarParty.Cars
             float k = 1f - metal * (reflects ? 0.5f : 0.85f);
             return new Color(c.r * k, c.g * k, c.b * k, 1f);
         }
-
-        // ---------------- Rims ----------------
 
         void PaintRims()
         {
@@ -128,7 +109,7 @@ namespace CarParty.Cars
             RimVersion++;
             if (rimColor < 0 || !library || library.Count == 0 || !body) return;
             var entry = library[model];
-            // The kit's cars share one colormap material over the whole car: their rims cannot be painted alone.
+            // kit cars share one colormap material, so their rims can't be painted alone
             if (!entry.ownMaterials) return;
             Color paint = RimColors[rimColor];
             foreach (string node in entry.wheelNodes)
@@ -167,8 +148,6 @@ namespace CarParty.Cars
             rimCopies.Clear();
         }
 
-        // ---------------- Hat ----------------
-
         void Dress()
         {
             if (!Application.isPlaying) return;
@@ -187,7 +166,7 @@ namespace CarParty.Cars
                 hatPaint = null;
             }
             if (hat < 0 || !body || !library || library.Count == 0) return;
-            // A model only a mode hands out (the night hunt's creature) wears none.
+            // mode-only models (night hunt creature) wear none
             if (library.Selectable(model) != model) return;
             var worn = PutHat(body, library[model], hat);
             if (!worn) return;
@@ -195,7 +174,7 @@ namespace CarParty.Cars
             HookHat();
         }
 
-        // Every machine hears every hit (CarDamage.HitTaken), so the hat flies off everywhere at once.
+        // every machine sees every hit, so the hat flies off everywhere at once
         void HookHat()
         {
             if (hatHooked || !TryGetComponent(out CarDamage damage)) return;
@@ -220,11 +199,9 @@ namespace CarParty.Cars
                 if (body && body.Find(HatName) is { } back && back.TryGetComponent(out HatJiggle jiggle)) jiggle.Pop();
                 return;
             }
-            // Upside down, it falls off.
             if (transform.up.y < -0.3f) KnockHat(transform.position + transform.up * 0.6f, 5f);
         }
 
-        /// <summary>The hat off the roof, flying from a hit at <paramref name="from"/> of <paramref name="strength"/> (equivalent m/s); back on in a few seconds.</summary>
         void KnockHat(Vector3 from, float strength)
         {
             if (hatBackAt >= 0f || Time.time < hatSafeUntil || !body) return;
@@ -239,7 +216,7 @@ namespace CarParty.Cars
             Vector3 velocity = (car ? car.Velocity * 0.85f : Vector3.zero) + away * (2f + strength * 0.25f)
                                + Vector3.up * (3f + strength * 0.2f);
             worn.gameObject.AddComponent<HatFlight>().Launch(velocity, hatPaint, GetComponentsInChildren<Collider>());
-            hatPaint = null; // the flying hat owns its paint now
+            hatPaint = null;
             hatBackAt = Time.time + HatAway;
         }
 
@@ -274,7 +251,6 @@ namespace CarParty.Cars
             return prefab;
         }
 
-        /// <summary>Hat <paramref name="index"/> on the roof of <paramref name="body"/> (a model of <paramref name="entry"/>), or null.</summary>
         static GameObject PutHat(Transform body, CarModelLibrary.Entry entry, int index)
         {
             var prefab = HatPrefab(index);
@@ -285,11 +261,11 @@ namespace CarParty.Cars
             float bodyScale = Mathf.Max(1e-4f, entry.scale);
             float scale = Mathf.Clamp(width * bodyScale / HatRoofWidth, HatMinScale, HatMaxScale);
             go.transform.localPosition = top;
-            // Facing the car's front: the body may be turned inside the car (a model authored facing back).
+            // body may be turned inside the car (model authored facing back)
             go.transform.localRotation = Quaternion.Inverse(entry.localRotation) * prefab.transform.localRotation;
             go.transform.localScale = prefab.transform.localScale * (scale / bodyScale);
             go.AddComponent<HatJiggle>().Setup(HatIds[index]);
-            // Below the root only: the propeller hat's own file (and so its root) is named "propeller" too.
+            // skip the root: the propeller hat's root is named "propeller" too
             foreach (Transform child in go.GetComponentsInChildren<Transform>(true))
                 if (child != go.transform && child.name.StartsWith(PropellerName) && child.GetComponent<Renderer>())
                 {
@@ -299,10 +275,7 @@ namespace CarParty.Cars
             return go;
         }
 
-        /// <summary>
-        /// The roof in the body's own space: the highest point of a strip down the car's middle (an aerial or the odd
-        /// stray vertex left out), at the middle of the roof lengthwise; and the roof's width there. Once per model.
-        /// </summary>
+        // roof top in body space: highest point of a middle strip (percentile skips aerials and stray vertices) plus roof width; cached per model
         static bool RoofOf(Transform body, CarModelLibrary.Entry entry, out Vector3 top, out float width)
         {
             top = Vector3.zero;
@@ -335,7 +308,7 @@ namespace CarParty.Cars
 
             if (points.Count < 16)
             {
-                // A skinned model: its renderers' bounds.
+                // skinned model: use renderer bounds
                 bool any = false;
                 Bounds b = default;
                 foreach (var r in body.GetComponentsInChildren<Renderer>(true))
@@ -390,7 +363,7 @@ namespace CarParty.Cars
         }
     }
 
-    /// <summary>A hat knocked off a car: tumbles away on its own (every machine its own copy), then shrinks away.</summary>
+    // tumbles away locally on every machine, then shrinks
     public class HatFlight : MonoBehaviour
     {
         const float Life = 3.3f, Shrink = 0.35f;
@@ -434,10 +407,9 @@ namespace CarParty.Cars
         }
     }
 
-    /// <summary>The propeller hat's propeller: spins about its hat's up axis, faster as the car goes faster.</summary>
     public class HatPropeller : MonoBehaviour
     {
-        const float IdleSpin = 240f, SpinPerMetre = 160f, MaxSpin = 2400f; // degrees a second; per m/s of speed
+        const float IdleSpin = 240f, SpinPerMetre = 160f, MaxSpin = 2400f; // deg/s, deg/s per m/s, deg/s
 
         CarController car;
 

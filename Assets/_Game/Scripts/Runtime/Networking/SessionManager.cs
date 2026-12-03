@@ -17,13 +17,7 @@ namespace CarParty.Networking
 
     public enum SessionMode { Steam, LocalTest, Solo }
 
-    /// <summary>
-    /// Owns the room lifecycle on top of Netcode for GameObjects:
-    /// create / browse / join (Steam lobby + P2P transport, or direct IP for local testing),
-    /// connection approval (capacity, version, match in progress), kicking and leaving; single player (a host nobody
-    /// can join) and bots filling empty slots.
-    /// Lives on the persistent NetworkRoot prefab together with NetworkManager.
-    /// </summary>
+    /// <summary>Room lifecycle on top of NGO: create, browse, join (Steam lobby + P2P transport, or direct IP for local tests), connection approval, kick, leave; single player and bots. Lives on the NetworkRoot prefab with NetworkManager.</summary>
     [RequireComponent(typeof(NetworkManager))]
     public class SessionManager : MonoBehaviour
     {
@@ -49,17 +43,14 @@ namespace CarParty.Networking
 
         static bool commandLineHandled;
 
-        // The room this machine last joined as a client, kept over the scene reload after a lost connection: the menu
-        // offers to go back to it (a few minutes, then it is let go). Cleared on leaving it, on a kick or a refusal.
+        // the room last joined as a client, kept over the scene reload after a lost connection so the menu can offer it for a while; cleared on leaving, a kick or a refusal
         static ulong rejoinLobby;
         static string rejoinAddress;
         static float rejoinUntil;
         const float RejoinSeconds = 600f;
 
-        /// <summary>A lost room to go back to (<see cref="Rejoin"/>).</summary>
         public static bool CanRejoin => (rejoinLobby != 0 || !string.IsNullOrEmpty(rejoinAddress)) && Time.realtimeSinceStartup < rejoinUntil;
 
-        /// <summary>Back into the room the connection to was lost (the car and paint picked go along as ever).</summary>
         public void Rejoin()
         {
             if (!CanRejoin) return;
@@ -86,8 +77,9 @@ namespace CarParty.Networking
         readonly List<(NetworkPlayer player, int slot)> bots = new();
         int pendingBots;
         NetworkManager network;
-        int attempt; // bumped on cancel so late Steam callbacks are ignored
-        ulong joiningLobby;     // the room being joined (kept as the one to come back to once in)
+        // bumped on cancel so late Steam callbacks are ignored
+        int attempt;
+        ulong joiningLobby;
         string joiningAddress;
         bool leavingVoluntarily;
 
@@ -96,7 +88,7 @@ namespace CarParty.Networking
             get => status;
             private set
             {
-                // Out of a room (left, kicked, closed) or off to another: what was said in the last one goes with it.
+                // chat goes when leaving a room or starting another
                 if (value != status && value is SessionStatus.Offline or SessionStatus.Connecting) RoomChat.Clear();
                 status = value;
             }
@@ -125,9 +117,7 @@ namespace CarParty.Networking
             _ => $"127.0.0.1:{localPort}",
         };
 
-        /// <summary>Host: bots in the room.</summary>
         public int BotCount => bots.Count;
-        /// <summary>Host, in the room: there's a free slot for another bot.</summary>
         public bool CanAddBot => network && network.IsServer && GameManager.Instance && GameManager.Instance.State == GameState.Lobby
                                  && approvedPlayers.Count + bots.Count < maxPlayers;
         public bool RoomIsPublic => Mode == SessionMode.Steam && (lobbies.CurrentRoom?.IsPublic ?? false);
@@ -160,7 +150,7 @@ namespace CarParty.Networking
 
         void Start()
         {
-            // Launched from a Steam invite while the game was closed: "+connect_lobby <id>".
+            // launched from a Steam invite: "+connect_lobby <id>"
             if (commandLineHandled) return;
             commandLineHandled = true;
             var lobby = SteamLobbyService.ParseConnectString(string.Join(" ", Environment.GetCommandLineArgs()));
@@ -175,15 +165,13 @@ namespace CarParty.Networking
         void Update()
         {
             UpdateOfflineScene();
-            // Single player: the bots come in once the host's own car is there.
+            // solo: bots come in once the host's own car is there
             if (pendingBots > 0 && network.IsServer && GameManager.Instance && GameManager.Instance.IsSpawned && NetworkPlayer.Local)
             {
                 pendingBots--;
                 AddBot();
             }
         }
-
-        // ================= Public API (used by the menu UI) =================
 
         public void CreateRoom(string roomName, bool isPublic)
         {
@@ -241,7 +229,7 @@ namespace CarParty.Networking
                 }
                 if (error != null)
                 {
-                    if (lobbyId == rejoinLobby) ForgetRejoin(); // the room is gone (or shut to us): nothing to go back to
+                    if (lobbyId == rejoinLobby) ForgetRejoin();
                     Fail(error);
                     return;
                 }
@@ -274,7 +262,7 @@ namespace CarParty.Networking
             });
         }
 
-        /// <summary>Single player: a host on this machine that nobody can join, with bots in the other slots.</summary>
+        /// <summary>Single player: a closed local host with bots in the other slots.</summary>
         public void StartSolo(int botCount = 3)
         {
             if (!CanStartNewSession()) return;
@@ -286,7 +274,6 @@ namespace CarParty.Networking
             StartNetwork(network.StartHost, Loc.T("net.error.port", ("a", soloPort.ToString())));
         }
 
-        /// <summary>Host, in the room: a bot takes the first free slot.</summary>
         public void AddBot()
         {
             if (!CanAddBot) return;
@@ -343,26 +330,20 @@ namespace CarParty.Networking
             StartNetwork(network.StartClient, Loc.T("net.error.clientstart"));
         }
 
-        // ================= The main menu's ground (offline only) =================
-
-        // Offline (no session, none starting): the ground under the main menu is there. A session takes it away first
-        // (StartNetwork); leaving one reloads the scene, and it comes back here.
+        // offline, the ground under the main menu is there; a session takes it away first (StartNetwork), leaving reloads the scene and it returns here
         void UpdateOfflineScene()
         {
             if (string.IsNullOrEmpty(offlineScene) || Status != SessionStatus.Offline || network.IsListening || network.ShutdownInProgress) return;
-            if (Time.frameCount - offlineSceneAsked < 3) return; // asked: it comes in at the next frame
+            if (Time.frameCount - offlineSceneAsked < 3) return;
             if (SceneManager.GetSceneByName(offlineScene).IsValid() || !Application.CanStreamedLevelBeLoaded(offlineScene)) return;
-            // At once (next frame), not async: the menu's car stands on it.
+            // at once (next frame), not async: the menu's car stands on it
             SceneManager.LoadScene(offlineScene, LoadSceneMode.Additive);
             offlineSceneAsked = Time.frameCount;
         }
 
         int offlineSceneAsked = -10;
 
-        /// <summary>
-        /// Starts the session once the main menu's ground has gone: it is no part of a session (NGO would hand it to
-        /// everyone joining), and a mode playing on it loads it through the session. Not started if left meanwhile.
-        /// </summary>
+        /// <summary>Starts the session once the main menu's ground has gone (NGO would hand it to everyone joining; modes load their own). Not started if left meanwhile.</summary>
         void StartNetwork(Func<bool> start, string failure, Action onFailure = null)
         {
             int token = attempt;
@@ -392,7 +373,8 @@ namespace CarParty.Networking
             {
                 leavingVoluntarily = true;
                 network.Shutdown();
-                return; // OnSessionStopped finishes the cleanup.
+                // OnSessionStopped finishes the cleanup
+                return;
             }
             lobbies.LeaveLobby();
             SetStatus(SessionStatus.Offline, null);
@@ -401,7 +383,8 @@ namespace CarParty.Networking
         public void Kick(ulong clientId)
         {
             if (!network.IsServer || clientId == NetworkManager.ServerClientId) return;
-            network.DisconnectClient(clientId, "net.kicked"); // a key: the player reads it in their own language
+            // a key: the player reads it in their own language
+            network.DisconnectClient(clientId, "net.kicked");
         }
 
         public void InviteFriends()
@@ -420,8 +403,6 @@ namespace CarParty.Networking
 
         public static string LocalPlayerName =>
             SteamBootstrap.LocalName ?? $"Oyuncu-{(SystemInfo.deviceUniqueIdentifier.GetHashCode() & 0xFFFF):X4}";
-
-        // ================= Connection flow =================
 
         bool CanStartNewSession()
         {
@@ -456,8 +437,7 @@ namespace CarParty.Networking
                 rejection = "net.reject.version";
             else if (!isHostItself && Mode == SessionMode.Solo)
                 rejection = "net.reject.solo";
-            // Mid-match a player still gets in (watching until the next round, see GameManager.OnPlayerSpawned), but a
-            // bot in a round is not taken out to make room.
+            // mid-match a player still gets in (watching until the next round), but a bot in a round is not taken out to make room
             else if (!isHostItself && approvedPlayers.Count + bots.Count >= maxPlayers && (bots.Count == 0 || GameManager.Instance?.State != GameState.Lobby))
                 rejection = GameManager.Instance && GameManager.Instance.State != GameState.Lobby
                     ? "net.reject.fullmatch" : "net.reject.full";
@@ -469,7 +449,7 @@ namespace CarParty.Networking
                 return;
             }
 
-            // A full room with bots: a bot makes way for the real player.
+            // a bot makes way for the real player
             if (!isHostItself && approvedPlayers.Count + bots.Count >= maxPlayers) RemoveBot();
             int slot = FreeSlot();
             approvedPlayers[request.ClientNetworkId] = new PendingPlayer { Payload = payload, Slot = slot };
@@ -485,7 +465,7 @@ namespace CarParty.Networking
         {
             if (clientId != network.LocalClientId) return;
             SetStatus(SessionStatus.InRoom, null);
-            // In as a client: the room to come back to if the connection drops.
+            // as a client, remember the room in case the connection drops
             if (!network.IsServer)
             {
                 rejoinLobby = joiningLobby;
@@ -503,19 +483,18 @@ namespace CarParty.Networking
                 if (clientId != network.LocalClientId) return;
             }
 
-            // Our own connection ended (rejected, kicked, host left or timed out).
+            // our own connection ended (rejected, kicked, host left or timed out)
             if (leavingVoluntarily) return;
             string reason = network.DisconnectReason;
-            // Lost while in the room (no reason given): it can be gone back to for a while. Kicked or turned away: not.
+            // lost in the room (no reason): can be rejoined for a while; kicked or refused: not
             bool lost = Status == SessionStatus.InRoom && (string.IsNullOrEmpty(reason) || reason.StartsWith("["));
             if (lost && (rejoinLobby != 0 || !string.IsNullOrEmpty(rejoinAddress))) rejoinUntil = Time.realtimeSinceStartup + RejoinSeconds;
             else ForgetRejoin();
-            // Reasons we send (approval / kick) are keys of the tables ("net.reject.full"), read in this player's
-            // language; NGO's internal ones start with '['.
+            // reasons we send (approval, kick) are table keys read in this player's language; NGO's own start with '['
             if (string.IsNullOrEmpty(reason) || reason.StartsWith("["))
                 reason = Loc.T(Status == SessionStatus.InRoom ? "net.error.lost.room" : "net.error.noconnect");
             else if (reason.StartsWith("net.") && Loc.Has(reason)) reason = Loc.T(reason);
-            // The host writes the reason: shown as plain text, kept short.
+            // the host writes it: plain text, short
             reason = SteamLobbyService.PlainText(reason, 120);
             LastError ??= reason.Length > 0 ? reason : Loc.T("net.error.lost");
         }
@@ -528,7 +507,7 @@ namespace CarParty.Networking
             bots.Clear();
             pendingBots = 0;
             SetStatus(SessionStatus.Offline, null);
-            // Reload so in-scene network objects and the arena start fresh.
+            // reload so in-scene network objects and the arena start fresh
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

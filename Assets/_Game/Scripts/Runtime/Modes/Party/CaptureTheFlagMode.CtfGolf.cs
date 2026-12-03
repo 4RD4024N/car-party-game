@@ -2,32 +2,24 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The flag's golf course (Golf Kulübü, the map plan's 3.11.1): the reference field of 140 x 76 where it always was,
-    /// bases on putting greens, the cover a half-way house, sod walls and clipped hedges, the jumps timber cart bridges,
-    /// and ten real sand bunkers sunk 0.3 m into the floor (<see cref="CtfGolfRig"/> holds cars back in them). Point
-    /// symmetric, so neither team is the worse for it. Round it, the course: a clubhouse to the north, a giant ball on
-    /// its tee to the south, ponds, trees, sprinklers, carts on their path. Bots go by <see cref="BotGrid"/>, which reads
-    /// the colliders here (the bunkers are drivable, the cover and carts are not), so there is no road data to keep.
-    /// Bunkers and <see cref="GolfCourseHeight"/> are the same numbers as ArtSource/Maps/_build/CtfGolf.py.
-    /// </summary>
+    /// <summary>Golf Kulübü: the reference 140 x 76 field, point symmetric, bases on greens, ten sand bunkers sunk 0.3 m; bots use BotGrid (reads the colliders); bunkers and GolfCourseHeight match ArtSource/Maps/_build/CtfGolf.py</summary>
     public partial class CaptureTheFlagMode
     {
         static readonly Vector2[] GolfBunkers =
         {
-            new(-56f, 20f), new(-56f, -20f), new(56f, 20f), new(56f, -20f), // guarding each green
-            new(-36f, 0f), new(36f, 0f),                                    // in front of it, on the straight way in
-            new(-34f, 28f), new(34f, -28f),                                 // where the cart bridges land
-            new(0f, 17f), new(0f, -17f),                                    // in the lanes either side of the half-way house
+            new(-56f, 20f), new(-56f, -20f), new(56f, 20f), new(56f, -20f),
+            new(-36f, 0f), new(36f, 0f),
+            new(-34f, 28f), new(34f, -28f),
+            new(0f, 17f), new(0f, -17f),
         };
 
         const float GolfBunkerX = 4f, GolfBunkerZ = 3f, GolfBunkerDepth = 0.3f, GolfBunkerLip = 1.2f;
 
-        // The course's model: its size, and its middle's height over the field's floor (CtfGolf_report.json).
+        // course model size and its middle's height over the floor (CtfGolf_report.json)
         const float GolfCourseTall = 41.861f, GolfCourseMiddle = 14.931f;
         const float GolfLawn = -0.12f;
 
-        // x, z, radius; the same as PONDS in the model's script.
+        // x, z, radius; same as PONDS in the model's script
         static readonly Vector3[] GolfPonds =
         {
             new(-128f, 74f, 22f), new(136f, -86f, 26f), new(150f, 92f, 18f), new(-140f, -96f, 20f),
@@ -49,8 +41,7 @@ namespace CarParty.Modes
 
             foreach (var team in new[] { RedTeam, BlueTeam })
             {
-                // The green's rim runs down under the fairway (6 cm), its surface stands 5 cm proud; the cars' wheels
-                // run on the collider at the fairway's level, as on every other base of the mode.
+                // green rim runs 6 cm under the fairway, surface 5 cm proud; wheels run on the collider at fairway level
                 string art = team == RedTeam ? "CtfGolfGreenRed" : "CtfGolfGreenBlue";
                 Color c = team == RedTeam ? (Color)Red : Blue;
                 ArenaKit.Box(root, $"Base_{team}", BaseOf(team) + Vector3.up * 0.005f, new Vector3(24f, 0.13f, 24f), c, collider: false, art: art);
@@ -62,17 +53,14 @@ namespace CarParty.Modes
             GolfAir();
         }
 
-        // ================= The field =================
-
         void GolfFloor(CtfGolfRig rig)
         {
-            // The look: the model's top at the floor's level, its white dashes 1.5 cm over it, a hole for each bunker.
+            // model top at floor level, white dashes 1.5 cm over it, a hole per bunker
             var look = ArenaKit.Box(root, "Floor", center + Vector3.up * (0.015f - 1.015f * 0.5f), new Vector3(size.x, 1.015f, size.y), GolfTurf,
                 collider: false, art: "CtfGolfFloor");
             bool modelled = ArenaKit.HasModel("CtfGolfFloor");
             if (!modelled) look.transform.position = center + Vector3.up * (-GolfBunkerDepth - 0.05f - 0.5075f);
 
-            // The solid: one mesh, the bunkers dished into it.
             var solid = new GameObject("FloorCollider");
             solid.transform.SetParent(root, false);
             solid.transform.position = center;
@@ -88,7 +76,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A grid on just the lines it needs, under the walls too, wound to face up.
         Mesh GolfFloorMesh()
         {
             var xs = new System.Collections.Generic.SortedSet<float> { -size.x * 0.5f - 1.5f, size.x * 0.5f + 1.5f };
@@ -131,7 +118,6 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        // The floor's height: 0, but in a bunker, down its lip to the bed.
         static float GolfFloorHeight(float x, float z)
         {
             float h = 0f;
@@ -147,8 +133,7 @@ namespace CarParty.Modes
         void GolfWalls()
         {
             const float h = 3f;
-            // Stone and hedge in pieces of about 10 m, built along their local Z and laid at exactly their length: the
-            // models have no end caps, so no faces meet. The end walls run to the side walls' outer faces.
+            // pieces of ~10 m along local Z at exactly their length; models have no end caps, end walls run to the side walls' outer faces
             void Run(Vector3 middle, float length, bool alongX)
             {
                 int pieces = Mathf.Max(1, Mathf.RoundToInt(length / 10f));
@@ -163,14 +148,13 @@ namespace CarParty.Modes
             Run(center + new Vector3(0f, 0f, -size.y * 0.5f), size.x + 1f, true);
             Run(center + new Vector3(size.x * 0.5f, 0f, 0f), size.y - 1f, false);
             Run(center + new Vector3(-size.x * 0.5f, 0f, 0f), size.y - 1f, false);
-            // A stone post with a lamp on every corner, over the runs' open ends.
             foreach (float sx in new[] { -1f, 1f })
             foreach (float sz in new[] { -1f, 1f })
                 GolfProp("Post", center + new Vector3(sx * size.x * 0.5f, -0.01f, sz * size.y * 0.5f), new Vector3(1.6f, 3.7f, 1.6f), GolfStone, 0f, "CtfGolfPost");
             GolfShell();
         }
 
-        // No renderer: 12 m and more of nothing round the walls, and a lid, for what a jump might throw over them.
+        // no renderer: 12 m+ of nothing round the walls, and a lid, for what a jump might throw over
         void GolfShell()
         {
             const float thick = 2f, tall = 30f, bottom = -2f, lid = 25f;
@@ -193,7 +177,6 @@ namespace CarParty.Modes
 
         void GolfCover(CtfGolfRig rig)
         {
-            // The boxes where the reference field has them.
             var wood = new Color(0.6f, 0.44f, 0.25f);
             ArenaKit.Box(root, "Middle", center + new Vector3(0f, 1.5f, 0f), new Vector3(8f, 3f, 14f), wood, art: "CtfGolfMiddle");
             for (int side = -1; side <= 1; side += 2)
@@ -205,8 +188,7 @@ namespace CarParty.Modes
                 GolfRampBase(rig, side);
             }
 
-            // Carts parked along the wall, and one at each end of the half-way house (kept from their walls by less than
-            // a car's width, so nothing wedges in behind them).
+            // carts kept from their walls by less than a car's width so nothing wedges behind
             foreach (var (x, z, yaw) in new[]
                      {
                          (-20f, 36f, 90f), (20f, -36f, 270f), (-46f, 36f, 90f), (46f, -36f, 270f), (0f, 8.6f, 90f), (0f, -8.6f, 270f),
@@ -215,9 +197,7 @@ namespace CarParty.Modes
                     Quaternion.Euler(0f, yaw, 0f), art: "CtfGolfCart");
         }
 
-        // The slab of a ramp stands free at its high end: a car would get wedged under it. So a stone abutment fills the
-        // space under it, solid. The ramp's high end is outward (side -1: toward -x, side +1: toward +x); these numbers
-        // are the slab's lower face at its 12 degrees: from (14.94, 1.396) at the high end down to the floor at 8.37.
+        // a ramp slab stands free at its high end (outward) and would wedge a car, so a solid stone abutment fills under it; numbers are the slab's lower face at 12 degrees
         void GolfRampBase(CtfGolfRig rig, int side)
         {
             const float high = 14.94f, foot = 8.37f, top = 1.396f, halfWide = 3.95f;
@@ -247,15 +227,12 @@ namespace CarParty.Modes
             solid.sharedMesh = mesh;
         }
 
-        // ================= The course round it =================
-
         void GolfGrounds(CtfGolfRig rig)
         {
             var ground = GolfProp("Course", center + Vector3.up * (GolfCourseMiddle - GolfCourseTall * 0.5f), new Vector3(900f, GolfCourseTall, 860f), GolfTurf, 0f, "CtfGolfCourse");
             if (!ground.activeSelf)
                 ArenaKit.Box(root, "Ground", center - Vector3.up * 2.5f, new Vector3(900f, 1f, 860f), GolfTurf, collider: false);
 
-            // The clubhouse to the north, its veranda and name board toward the field.
             Vector3 house = center + new Vector3(0f, GolfLawn - 0.01f, 62f);
             GolfProp("Clubhouse", house, new Vector3(48f, 14f, 18f), new Color(0.92f, 0.88f, 0.78f), 0f, "CtfGolfClubhouse");
             foreach (float s in new[] { -1f, 1f })
@@ -264,13 +241,11 @@ namespace CarParty.Modes
                 rig.AddSway(mast.transform, 18f, s);
             }
 
-            // The giant ball on its tee to the south, turning slowly.
             Vector3 tee = center + new Vector3(0f, GolfLawn - 0.01f, -62f);
             GolfProp("BigTee", tee, new Vector3(6f, 6f, 6f), new Color(0.8f, 0.25f, 0.23f), 0f, "CtfGolfBigTee");
             var ball = GolfProp("BigBall", tee + Vector3.up * 5.6f, new Vector3(14f, 14f, 14f), Color.white, 0f, "CtfGolfBigBall");
             rig.AddSpin(ball.transform, 9f);
 
-            // Holes out on the course, on the flat near the walls.
             var holes = new[] { new Vector2(-100f, -20f), new Vector2(105f, 25f), new Vector2(40f, -82f), new Vector2(-40f, 82f) };
             for (int i = 0; i < holes.Length; i++)
             {
@@ -280,21 +255,18 @@ namespace CarParty.Modes
                 rig.AddSway(flag.transform, 25f, i);
             }
 
-            // Sprinklers, their arcs turning, high enough to be seen over the hedge.
             foreach (var (x, z) in new[] { (-92f, 46f), (92f, -46f), (46f, 68f), (-46f, -68f) })
             {
                 var spray = GolfProp("Sprinkler", center + new Vector3(x, GolfCourseHeight(x, z) - 0.02f, z), new Vector3(20.2f, 4.6f, 0.6f), new Color(0.47f, 0.76f, 0.91f), x, "CtfGolfSprinkler");
                 rig.AddSpin(spray.transform, 45f);
             }
 
-            // Carts on the path round the wall.
             for (int i = 0; i < 2; i++)
             {
                 var cart = GolfProp("PathCart", center + Vector3.up * GolfLawn, new Vector3(1.6f, 2.09f, 3.2f), Color.white, 0f, "CtfGolfCart");
                 rig.AddPathCart(cart.transform, center + Vector3.up * (GolfLawn + 2.09f * 0.5f), 82f, 50f, 5f, i * 0.5f);
             }
 
-            // Birds wheeling over the course.
             for (int i = 0; i < 6; i++)
             {
                 var bird = GolfProp("Bird", center, new Vector3(2.2f, 0.28f, 1f), Color.white, 0f, "CtfGolfBird");
@@ -312,7 +284,6 @@ namespace CarParty.Modes
             int placed = 0;
             for (int i = 0; i < 400 && placed < 90; i++)
             {
-                // A third of them close by the wall, framing it; the rest on the rolling ground out to the hills.
                 bool near = placed < 30;
                 float a = R(0f, Mathf.PI * 2f);
                 float reach = near ? R(20f, 55f) : R(55f, 340f);
@@ -328,7 +299,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Off the path, the clubhouse, the ball, the holes, the sprinklers and the water.
         static bool GolfTreeRoom(float x, float z)
         {
             if (Mathf.Abs(x) < 92f && Mathf.Abs(z) < 60f) return false;
@@ -347,7 +317,7 @@ namespace CarParty.Modes
             return t * t * (3f - 2f * t);
         }
 
-        // The course's height above the field's floor: H in the model's script.
+        // H in the model's script
         static float GolfCourseHeight(float x, float z)
         {
             float dx = Mathf.Max(Mathf.Abs(x) - 70f, 0f), dz = Mathf.Max(Mathf.Abs(z) - 38f, 0f);
@@ -363,7 +333,7 @@ namespace CarParty.Modes
             return h;
         }
 
-        // For looks, standing at the point given: no collider. Without its model it is left out.
+        // looks only: no collider, left out without its model
         GameObject GolfProp(string name, Vector3 at, Vector3 box, Color colour, float yaw, string art)
         {
             var go = ArenaKit.Box(root, name, at + Vector3.up * box.y * 0.5f, box, colour, Quaternion.Euler(0f, yaw, 0f), collider: false, art: art);
@@ -371,7 +341,6 @@ namespace CarParty.Modes
             return go;
         }
 
-        // A sunny afternoon: a warm, high sun, a clean pale-blue haze.
         void GolfAir()
         {
             var at = new GameObject("Atmosphere");

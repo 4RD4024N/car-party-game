@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
-# TRAFIKTE SAKLAMBAC map 4 - "Neon Tokyo" (docs/MapPlan.md 3.19.4): a Tokyo-style city at rainy night. Towers and pencil
-# buildings hung with neon, izakaya fronts, lantern strings, vending machines, four LED towers round a scramble crossing,
-# and the elevated ring expressway (20 m pieces, a curved corner, portal frames over the streets, ramps).
+# TRAFIKTE SAKLAMBAC map 4 - "Neon Tokyo" (docs/MapPlan.md 3.19.4): rainy-night Tokyo with neon towers, a scramble crossing
+# and the elevated ring expressway (20 m pieces, a curved corner, portal frames, ramps).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/TrafficTokyo.py
 # Out:   Assets/_Game/Art/Resources/Party/TrafficTokyo*.fbx, ArtSource/Maps/TrafficTokyo.blend, ArtSource/Maps/_build/TrafficTokyo_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z), its +X stays
@@ -67,8 +66,6 @@ def hash01(i, salt=0):
 def pick(cols, i, salt=0):
     return cols[int(hash01(i, salt) * len(cols)) % len(cols)]
 
-
-# ---------------- On a wall ----------------
 
 def quad(mb, side, d, a0, a1, z0, z1, col):
     """A single face on the wall plane at +-d of an axis: side "+x", "-x", "+y", "-y"; a runs along the wall."""
@@ -143,14 +140,11 @@ def lantern(mb, x, y, z, r, col, band=BLACK):
     F.cyl(mb, x, y, z + h * 0.55, z + h, r, r * 0.55, 6, col, bottom=False, top=band)
 
 
-# ---------------- The expressway ----------------
-
 def rail_run(mb, side, y0, y1, posts=True):
     """The parapet and steel rail on the side (+1 / -1), straight from y0 to y1, without end caps."""
     x0, x1 = (HALF - 0.45, HALF) if side > 0 else (-HALF, -HALF + 0.45)
     F.b2(mb, x0, x1, y0, y1, DECK, DECK + 0.9, CONC, top=CONC_L, skip=("-z", "+y", "-y"))
     inner = x0 if side > 0 else x1
-    # A hazard line low on the road side, a strip of colour above it.
     quad(mb, "-x" if side > 0 else "+x", abs(inner) - 0.01, y0, y1, DECK + 0.05, DECK + 0.22, YEL)
     quad(mb, "-x" if side > 0 else "+x", abs(inner) - 0.01, y0, y1, DECK + 0.5, DECK + 0.6, CYAN)
     mid = (x0 + x1) / 2
@@ -177,7 +171,6 @@ def expressway(mb, gap=False):
                 F.b2(mb, x - 0.07, x + 0.07, y0, y1, DECK, lift, WHITE, skip=("-z", "+y", "-y"))
         else:
             F.b2(mb, x - 0.07, x + 0.07, -10, 10, DECK, lift, WHITE, skip=("-z", "+y", "-y"))
-    # A steel joint across the road at the piece's start.
     F.b2(mb, -5.7, 5.7, -9.85, -9.55, DECK, lift + 0.012, STEEL, skip=("-z", ))
     if gap:
         rail_run(mb, -1, -10, 10)
@@ -229,12 +222,10 @@ def part_express_curve(mb):
             sector(mb, rc - 1.1, rc + 1.1, t0, t1, 0, STEEL_D, up=False)
             curved_wall(mb, rc + 1.1, t0, t1, 0, GIRDER, STEEL_D, 1)
             curved_wall(mb, rc - 1.1, t0, t1, 0, GIRDER, STEEL_D, -1)
-        # Road paint: the dashed middle, both edge lines.
         if i % 2 == 0:
             sector(mb, ARC_R - 0.1, ARC_R + 0.1, t0, t1, lift, YEL)
         sector(mb, ARC_IN + 1.03, ARC_IN + 1.17, t0, t1, lift, WHITE)
         sector(mb, ARC_OUT - 1.17, ARC_OUT - 1.03, t0, t1, lift, WHITE)
-        # Parapets, rails.
         for r0, r1 in ((ARC_IN, ARC_IN + 0.45), (ARC_OUT - 0.45, ARC_OUT)):
             sector(mb, r0, r1, t0, t1, DECK + 0.9, CONC_L)
             curved_wall(mb, r0, t0, t1, DECK, DECK + 0.9, CONC, -1)
@@ -259,7 +250,6 @@ def part_portal(mb):
     for sx in (-1, 1):
         x = sx * 10.6
         F.b2(mb, x - 0.6, x + 0.6, -0.6, 0.6, 0, 4.75, CONC, skip=("-z", "+z"))
-        # Hazard bands round the foot, a poster band, the knee brace.
         for k in range(3):
             z = 0.25 + k * 0.5
             F.b2(mb, x - 0.62, x + 0.62, -0.62, 0.62, z, z + 0.25, YEL if k % 2 == 0 else BLACK, skip=("+z", "-z"))
@@ -270,7 +260,6 @@ def part_portal(mb):
         for y in (-0.5, 0.5):
             mb.face([(inner, y, 3.4), (inner - sx * 1.5, y, 4.75), (inner, y, 4.75)], CONC_D, hint=(0, y, 0))
     F.b2(mb, -11.2, 11.2, -0.8, 0.8, 4.75, 5.6, CONC_D, top=CONC_D)
-    # A strip of lamps under the beam.
     for x in (-6.0, -2.0, 2.0, 6.0):
         F.b2(mb, x - 0.8, x + 0.8, -0.2, 0.2, 4.68, 4.75, LIT2, skip=("+z", ))
 
@@ -298,30 +287,26 @@ def ramp_surface(y):
 def part_ramp(mb):
     # 14 x 58.5 x 8.0: solid under the slope (walled in, nothing drives under it), a short flat pad past the abutment.
     low, crest, high = -29.25, 29.25 - RAMP_PAD, 29.25
-    # The road.
     mb.face([(-HALF, low, 0), (HALF, low, 0), (HALF, crest, H), (-HALF, crest, H)], ASPH, hint=(0, -0.1, 1))
     mb.face([(-HALF, crest, H), (HALF, crest, H), (HALF, high, H), (-HALF, high, H)], ASPH, hint=(0, 0, 1))
-    # The pad's slab under it, the abutment's face.
     mb.face([(-HALF, crest, H - 1), (HALF, crest, H - 1), (HALF, high, H - 1), (-HALF, high, H - 1)], CONC_D, hint=(0, 0, -1))
     mb.face([(-HALF, crest, 0), (HALF, crest, 0), (HALF, crest, H - 1), (-HALF, crest, H - 1)], CONC, hint=(0, 1, 0))
     for sx in (-1, 1):
         x = sx * HALF
         wall = x - sx * 0.04
-        # The retaining wall in six panels (colour bands low down), under the slope.
         for k in range(6):
             y0 = low + (crest - low) * k / 6
             y1 = low + (crest - low) * (k + 1) / 6
             z0, z1 = ramp_surface(y0), ramp_surface(y1 - 0.001)
             col = CONC if k % 2 == 0 else CONC_D
             mb.face([(wall, y0, 0), (wall, y1, 0), (wall, y1, z1), (wall, y0, z0)], col, hint=(sx, 0, 0))
-        # A neon line along the wall, parallel to the road, 1.1 m under it.
+        # neon line along the wall, 1.1 m under the road
         y0 = low + 14.0
         y1 = crest - 0.2
         z0, z1 = ramp_surface(y0) - 1.1, ramp_surface(y1) - 1.1
         xs = x - sx * 0.01
         mb.face([(xs, y0, z0), (xs, y1, z1), (xs, y1, z1 + 0.14), (xs, y0, z0 + 0.14)], CYAN if sx > 0 else PINK, hint=(sx, 0, 0))
         mb.face([(x - sx * 0.02, crest, H - 1), (x - sx * 0.02, high, H - 1), (x - sx * 0.02, high, H), (x - sx * 0.02, crest, H)], CONC_D, hint=(sx, 0, 0))
-        # The parapet and rail along the slope and the pad.
         x0, x1 = (x - 0.45, x) if sx > 0 else (x, x + 0.45)
         rail_x = (x0 + x1) / 2
         for ya, yb in ((low, crest), (crest, high)):
@@ -333,18 +318,15 @@ def part_ramp(mb):
             mb.face([(road_x, ya, za + 0.05), (road_x, yb, zb + 0.05), (road_x, yb, zb + 0.22), (road_x, ya, za + 0.22)], YEL, hint=(-sx, 0, 0))
             mb.face([(road_x, ya, za + 0.5), (road_x, yb, zb + 0.5), (road_x, yb, zb + 0.6), (road_x, ya, za + 0.6)], CYAN, hint=(-sx, 0, 0))
             F.beam(mb, (rail_x, ya, za + RAIL - 0.075), (rail_x, yb, zb + RAIL - 0.075), 0.18 if ya == low else 0.168, STEEL, h=0.15)
-        # Its blunt end at the foot.
         mb.face([(x0, low, 0), (x1, low, 0), (x1, low, 0.9), (x0, low, 0.9)], YEL, hint=(0, -1, 0))
         for k in range(14):
             y = low + 2 + k * 4
             z = ramp_surface(y)
             F.b2(mb, rail_x - 0.05, rail_x + 0.05, y - 0.05, y + 0.05, z + 0.9, z + RAIL - 0.15, STEEL_D, skip=("+z", "-z"))
-        # Edge lines.
         ex = sx * 5.9
         z0 = 0.015
         z1 = H + 0.015
         mb.face([(ex - 0.07, low + 0.2, z0 + ramp_surface(low + 0.2)), (ex + 0.07, low + 0.2, z0 + ramp_surface(low + 0.2)), (ex + 0.07, crest, z1), (ex - 0.07, crest, z1)], WHITE, hint=(0, -0.1, 1))
-    # The dashed middle.
     for k in range(5):
         y0 = low + 3 + k * 10
         y1 = y0 + 5
@@ -363,7 +345,6 @@ def part_gantry(mb):
         quad(mb, side, 0.16, -5.3, 5.3, 5.95, 6.05, WHITE)
         for i, name in enumerate(("ka", "n", "to")):
             glyph(mb, side, 0.17, -3.6 + i * 1.8, 5.05, 1.3, name, WHITE)
-        # An arrow towards +X on both faces: the side the ramp leaves by.
         quad(mb, side, 0.17, 2.5, 4.3, 4.92, 5.18, YEL)
         y = s * 0.172
         mb.face([(4.3, y, 4.45), (5.1, y, 5.05), (4.3, y, 5.65)], YEL, hint=(0, s, 0))
@@ -392,7 +373,6 @@ def part_tower(mb):
             col = CYAN if sx * sy > 0 else PINK
             quad(mb, "+x" if sx > 0 else "-x", 10.62, min(sy * 10.0, sy * 10.6), max(sy * 10.0, sy * 10.6), 6, 43, col)
             quad(mb, "+y" if sy > 0 else "-y", 10.62, min(sx * 10.0, sx * 10.6), max(sx * 10.0, sx * 10.6), 6, 43, col)
-    # The front's tall sign: a board with a column of bar characters.
     F.b2(mb, 3.0, 8.0, 10.63, 10.95, 8, 40, BLACK, skip=("-y", ))
     for i in range(6):
         glyph(mb, "+y", 10.96, 5.5, 11 + i * 5.2, 3.8, GLYPH_KEYS[i], (PINK, CYAN, YEL, PINK, ORNG, CYAN)[i])
@@ -418,7 +398,6 @@ def part_tower_b(mb):
         for k in range(4):
             glyph(mb, "+y", 11.27, -3.2 + k * 2.15, z + 1.3, 1.7, GLYPH_KEYS[(i * 3 + k) % len(GLYPH_KEYS)], colors[i])
         z += 3.0
-    # Roof: the steel frame, a water tank.
     for x in (-3.5, 3.5):
         F.b2(mb, x - 0.1, x + 0.1, 8.6, 8.8, 25, 28, STEEL_D, skip=("-z", ))
     F.b2(mb, -4.6, 4.6, 8.8, 9.05, 25.6, 28, BLACK, skip=())
@@ -438,14 +417,11 @@ def part_shop(mb):
     for a in (-3.1, -1.5, 1.5, 3.1):
         quad(mb, "+y", 4.02, a - 0.06, a + 0.06, 0.3, 2.8, WOOD)
     quad(mb, "+y", 4.03, -4.6, 4.6, 1.0, 1.1, WOOD)
-    # The door's noren.
     for k in range(4):
         a = -1.2 + k * 0.62
         F.b2(mb, a, a + 0.55, 4.05, 4.1, 1.8, 2.8, (RED, RED_D)[k % 2], skip=("-y", ))
-    # Awning.
     mb.face([(-5, 4.0, 3.5), (5, 4.0, 3.5), (5, 5, 3.0), (-5, 5, 3.0)], RED_D, hint=(0, 0.5, 1))
     mb.face([(-5, 5, 3.0), (5, 5, 3.0), (5, 4.0, 3.0), (-5, 4.0, 3.0)], DARK3, hint=(0, 0, -1))
-    # Sign board with characters over the awning.
     F.b2(mb, -4.6, 4.6, 4.0, 4.2, 3.7, 5.2, BLACK, skip=("-y", ))
     for k in range(4):
         glyph(mb, "+y", 4.21, -3.3 + k * 2.2, 4.45, 1.15, ("ra", "me", "n", "ko")[k], (ORNG, LIT, ORNG, LIT)[k])
@@ -542,7 +518,6 @@ def part_screen_tower(mb):
     F.b2(mb, -8, 8, -8, 8, 48, 52, DARK3, top=STEEL_D, skip=("-z", ))
     mb.face([(-10.6, -10.6, 48), (10.6, -10.6, 48), (10.6, 10.6, 48), (-10.6, 10.6, 48)], DARK2, hint=(0, 0, 1))
     for i, side in enumerate(("+y", "+x")):
-        # The recess's panel, a frame standing out of the wall round it.
         quad(mb, side, 10.65, -9, 9, 18, 46, BLACK)
         for a0, a1, z0, z1 in ((-9.6, -9, 17.4, 46.6), (9, 9.6, 17.4, 46.6), (-9, 9, 17.4, 18), (-9, 9, 46, 46.6)):
             if side == "+y":
@@ -612,7 +587,6 @@ def part_shrine(mb):
         quad(mb, "+y", 3.22, a - 0.07, a + 0.07, 1.0, 3.6, WOOD)
     quad(mb, "+y", 3.23, -4.2, 4.2, 2.25, 2.33, WOOD)
     rx, ry = 6.0, 5.0
-    # Low wide eaves, then a steep ridge.
     mb.face([(-rx, -ry, 4.2), (rx, -ry, 4.2), (rx, ry, 4.2), (-rx, ry, 4.2)], DARK3, hint=(0, 0, -1))
     mb.face([(-rx, ry, 4.2), (rx, ry, 4.2), (3.4, 2.2, 5.6), (-3.4, 2.2, 5.6)], DARK2, hint=(0, 1, 1))
     mb.face([(-rx, -ry, 4.2), (rx, -ry, 4.2), (3.4, -2.2, 5.6), (-3.4, -2.2, 5.6)], DARK2, hint=(0, -1, 1))

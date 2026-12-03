@@ -5,10 +5,8 @@ using UnityEngine;
 namespace CarParty.Surfaces
 {
     /// <summary>
-    /// Every ground the game knows (Resources/DriveSurfaces/DriveSurfaceRegistry): tried in order by their keywords, then
-    /// a colour guess, then <see cref="fallback"/> (asphalt). A new kind of ground: a <see cref="DriveSurface"/> asset
-    /// added to <see cref="surfaces"/> (before any whose keywords would also match it). Without the asset (a fresh
-    /// checkout before "Car Party/Surfaces/Create Drive Surface Assets" ran) the same defaults are built in memory.
+    /// Lookup order is keywords, colour guess, then <see cref="fallback"/>. With no asset (fresh checkout) the
+    /// defaults are built in memory.
     /// </summary>
     [CreateAssetMenu(menuName = "Car Party/Drive Surface Registry", order = 41)]
     public class DriveSurfaceRegistry : ScriptableObject
@@ -29,7 +27,6 @@ namespace CarParty.Surfaces
         static DriveSurfaceRegistry instance;
         static bool looked;
 
-        /// <summary>The registry asset, or the built-in defaults when there is none. Never null.</summary>
         public static DriveSurfaceRegistry Instance
         {
             get
@@ -52,7 +49,6 @@ namespace CarParty.Surfaces
             looked = false;
         }
 
-        /// <summary>The ground called <paramref name="name"/> (an asset's name), or null.</summary>
         public DriveSurface Find(string name)
         {
             foreach (var s in surfaces)
@@ -60,12 +56,7 @@ namespace CarParty.Surfaces
             return fallback && fallback.name == name ? fallback : null;
         }
 
-        // ================= The defaults =================
-
-        /// <summary>
-        /// The game's grounds, in priority order: a racing kerb, gravel, sand, dirt, a pitch, grass, concrete, and asphalt as the
-        /// fallback. <paramref name="runtimeOnly"/>: kept out of the scene and never saved (the in-memory stand-in).
-        /// </summary>
+        /// <summary><paramref name="runtimeOnly"/> keeps the objects out of the scene and never saved.</summary>
         public static DriveSurfaceRegistry CreateDefault(bool runtimeOnly)
         {
             var registry = CreateInstance<DriveSurfaceRegistry>();
@@ -82,7 +73,7 @@ namespace CarParty.Surfaces
                 return s;
             }
 
-            // Only the racing kerbs (striped, on a circuit's edge): a city's kerb ramps are plain concrete.
+            // racing kerbs only, a city's kerb ramps are plain concrete
             var kerb = Make("Kerb", s =>
             {
                 s.keywords = new[] { "circuitkerb", "trackcurb", "trackkerb", "racekerb", "rumblestrip", "rumble_strip" };
@@ -174,7 +165,7 @@ namespace CarParty.Surfaces
                 s.landingSound = ImpactSound.Soft;
                 s.vibration = 0.1f;
             });
-            // A football pitch: grass to look at and hear, but it drives like the arena it is (the mode's balance).
+            // looks and sounds like grass but drives like the arena (mode balance)
             var pitch = Make("Pitch", s =>
             {
                 s.keywords = new[] { "grasspitch", "footballpitch" };

@@ -2,22 +2,11 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// A hat's own motion on the roof, like jelly, from the g-force it feels: the car's acceleration together with
-    /// gravity, in the hat's own space. It sways back as the car speeds up, forward under braking, out in bends, leans
-    /// downhill when the car tilts and trails back in the wind; its top follows its base a moment late, so it whips round
-    /// and wobbles on after the car has settled. A bump, a landing or a crest squashes it (wider as it gets lower, its
-    /// volume kept) and stretches it (thinner and taller), and it bounces a few times back to shape. Every hat does it,
-    /// the soft ones (the wizard's, the party cone, the toque, the beanie) the most. Only the look, worked out on every
-    /// machine from the hat's own movement (no network traffic).
-    /// </summary>
+    /// <summary>Jelly motion of a hat from the g-force it feels (acceleration plus gravity, in hat space). Visual only, computed per machine.</summary>
     [DisallowMultipleComponent]
     public class HatJiggle : MonoBehaviour
     {
-        /// <summary>
-        /// How a hat moves: its sway's frequency (Hz) and damping ratio; how far its top bends past its base (flex) and how
-        /// much it leans on its base (tilt); how much it squashes; where the bend starts (share of its height); the wind.
-        /// </summary>
+        // sway frequency (Hz) and damping, top flex, tilt, squash, bend start (share of height), wind drag
         struct Profile
         {
             public float frequency, damping, flex, tilt, squash, bendFrom, drag;
@@ -46,9 +35,9 @@ namespace CarParty.Cars
             _ => new Profile(3.4f, 0.17f, 0.25f, 0.40f, 0.35f, 0.10f, 0.0015f), // crown, viking, propeller
         };
 
-        // The sway at the top per g felt sideways (m), and the squash per g felt up or down beyond the usual one.
+        // sway at the top per sideways g (m); squash per g beyond the usual 1
         const float SwayPerG = 0.07f, SquashPerG = 0.055f;
-        // The top follows the base this much slower (its own spring, driven by the base): the whip.
+        // top follows the base through its own slower spring: the whip
         const float LagFrequency = 0.65f, LagDamping = 0.11f, SquashDamping = 0.13f;
         const float MaxSway = 0.2f, MaxSquash = 0.14f, MaxG = 6f, Step = 1f / 120f, AccelSmoothing = 0.03f;
         const float Gravity = 9.81f;
@@ -62,9 +51,9 @@ namespace CarParty.Cars
         Mesh mesh;
         Vector3[] stock, bent;
 
-        Vector2 sway, swayVelocity; // the base's sway at the top (x across, z along the hat), m
-        Vector2 whip, whipVelocity; // where the top itself is (follows sway)
-        float squash, squashVelocity; // -: squashed, +: stretched
+        Vector2 sway, swayVelocity; // x across, z along the hat, m
+        Vector2 whip, whipVelocity; // the top, follows sway
+        float squash, squashVelocity; // negative squashed, positive stretched
         Vector3 lastPosition, lastVelocity, smoothAccel;
         bool primed;
         float pending;
@@ -72,12 +61,11 @@ namespace CarParty.Cars
         float popAge = -1f;
         const float PopTime = 0.35f;
 
-        /// <summary>Grows onto the roof from nothing with a little overshoot (a hat back after it was knocked off).</summary>
         public void Pop()
         {
             popAge = 0f;
             transform.localScale = Vector3.zero;
-            squashVelocity = 6f; // lands with a wobble
+            squashVelocity = 6f;
         }
 
         public void Setup(string id)
@@ -120,7 +108,6 @@ namespace CarParty.Cars
             {
                 popAge += dt;
                 float t = Mathf.Clamp01(popAge / PopTime);
-                // Ease out with an overshoot: 0 .. ~1.1 .. 1.
                 float k = 1f + 2.2f * Mathf.Pow(t - 1f, 3f) + 1.2f * Mathf.Pow(t - 1f, 2f);
                 transform.localScale = restScale * k;
                 if (t >= 1f)
@@ -131,8 +118,7 @@ namespace CarParty.Cars
             }
             Vector3 position = transform.position;
             Vector3 velocity = (position - lastPosition) / dt;
-            // The first frames, a teleport (a respawn) and anything not a number start it at rest: a NaN vertex draws
-            // NaN pixels, which the bloom spreads into a flare over the screen.
+            // start at rest on first frames, teleports and NaN: a NaN vertex makes bloom flare over the screen
             if (!primed || (position - lastPosition).sqrMagnitude > 25f || !Finite(velocity) || !Finite(lastVelocity))
             {
                 lastPosition = position;
@@ -142,17 +128,16 @@ namespace CarParty.Cars
                 squash = squashVelocity = 0f;
                 return;
             }
-            // Smoothed a little: another player's car moves by network snapshots, and their steps would shake the hat.
+            // smoothed: remote cars move in network snapshot steps that would shake the hat
             Vector3 accel = Vector3.ClampMagnitude((velocity - lastVelocity) / dt, MaxG * Gravity);
             smoothAccel = Vector3.Lerp(smoothAccel, accel, 1f - Mathf.Exp(-dt / AccelSmoothing));
             lastPosition = position;
             lastVelocity = velocity;
 
-            // The g-force the hat feels, in its own space: gravity less the acceleration (at rest on level ground, 1 g
-            // straight down), and the wind against the movement.
+            // g felt in hat space: gravity less acceleration, plus wind against the movement
             Vector3 felt = transform.InverseTransformDirection(Physics.gravity - smoothAccel - velocity * velocity.magnitude * profile.drag) / Gravity;
             Vector2 sideways = new Vector2(felt.x, felt.z) * SwayPerG;
-            // Squashed by more than the usual 1 g down, stretched by less (a crest, the air): its own up is +y.
+            // squashed above 1 g down, stretched below (crest, air)
             float vertical = Mathf.Clamp(-felt.y - 1f, -MaxG, MaxG) * -SquashPerG * profile.squash;
 
             pending = Mathf.Min(pending + dt, 0.1f);
@@ -183,9 +168,7 @@ namespace CarParty.Cars
 
         void Apply()
         {
-            // The base stays stuck to the roof: nothing turns the whole hat (a turn about its middle dipped one side of the
-            // brim into the roof). The lean is a shear growing with the height, the bend starts above the brim, and no
-            // point ever goes below where it was modelled from the floor up.
+            // no whole-hat rotation (it dipped the brim into the roof); lean is a shear growing with height
             transform.localRotation = restRotation;
             if (mesh == null) return;
             Vector3 lean = new(sway.x, 0f, sway.y);
@@ -194,7 +177,7 @@ namespace CarParty.Cars
             Vector3 baseBend = lean * profile.flex;
             Vector3 topBend = new Vector3(whip.x - sway.x, 0f, whip.y - sway.y) * profile.flex;
             float stretch = squash;
-            // The brim's band (the lowest few centimetres) is held where it is; above it the jelly takes over.
+            // lowest few cm (brim) stay put
             float hold = Mathf.Min(0.04f, height * 0.08f);
             for (int i = 0; i < stock.Length; i++)
             {
@@ -203,7 +186,6 @@ namespace CarParty.Cars
                 float h = Mathf.Clamp01(v.y / height);
                 float free = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(v.y / hold));
                 float t = Mathf.Clamp01((v.y - from) / span);
-                // Squash and stretch from the floor up: taller and thinner, or lower and wider (the floor itself fixed).
                 v.y *= 1f + stretch * h;
                 float bulge = 1f - stretch * 0.5f * Mathf.Sin(h * Mathf.PI) * free;
                 v.x *= bulge;
@@ -218,7 +200,6 @@ namespace CarParty.Cars
                     v.z += d.z;
                     v.y -= d.sqrMagnitude / (2f * span) * t;
                 }
-                // Held at the floor, and never below its own height there.
                 v = Vector3.Lerp(s0, v, free);
                 if (s0.y >= 0f && v.y < Mathf.Min(s0.y, hold)) v.y = Mathf.Min(s0.y, hold);
                 bent[i] = v;

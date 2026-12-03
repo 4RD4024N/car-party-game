@@ -8,30 +8,20 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// "Cam Sera", the collapsing floor's Victorian glass greenhouse on a bright day. The floor is a round donut of glass
-    /// cells round a solid planter (no cell: a low mound with a palm), cut into four quadrants by four aisles one cell wide
-    /// that are gone from the start. The planter's rim overlaps the inner corners of the quadrants, so it is the hub a
-    /// driver can cross by; bots never do (their routes run over solid cells only, and the aisles are none).
-    /// Twist: a sunbeam patch, 5 x 5 cells, moves round the ring. Its place is a function of the round clock the host
-    /// replicates, so every machine sees it at the same spot, and only the host's <see cref="Crumble"/> acts on it: cells
-    /// under it crumble in half the time. <see cref="SpleefGreenhouseSun"/> draws it.
-    /// Edge: a drop. The kill plane is the mode's own (8 m); 20 m under it lies the garden the greenhouse stands in.
-    /// </summary>
+    /// <summary>Cam Sera: glass donut round a solid planter with four aisles gone. A 5 x 5 sunbeam patch circles on the replicated round clock; only the host's <see cref="Crumble"/> acts on it (cells crumble in half the time), <see cref="SpleefGreenhouseSun"/> draws it</summary>
     public partial class SpleefMode
     {
         const string GreenhouseName = "Cam Sera";
         const string GreenhouseCellArt = "SpleefGreenhouseCell";
-        /// <summary>Add to the round's instructions on this map (empty on the others).</summary>
         string GreenhouseHint => IsGreenhouse ? " " + Loc.T("mode.spleef.tip.greenhouse") : string.Empty;
 
         const float PlanterRadius = 7f;
-        const float SunbeamCells = 5f;      // the patch's side
-        const float SunbeamLap = 70f;       // seconds round the ring
+        const float SunbeamCells = 5f;
+        const float SunbeamLap = 70f;
         const float SunbeamShareOfTime = 0.5f;
-        const float PlanterCampTime = 3f;   // the planter is no cell and never falls: nobody may sit it out
+        const float PlanterCampTime = 3f;  // planter is no cell and never falls: nobody may sit it out
         const float PlanterShove = 15f;
-        const float GardenDepth = 28f;      // kill plane (8) + 20
+        const float GardenDepth = 28f;  // kill plane (8) + 20
 
         // The dome model's numbers (ArtSource/Maps/_build/SpleefGreenhouse.py): built at r 135, 100 high.
         const float DomeModelRadius = 135f, DomeModelHeight = 100f, DomeModelEave = 36f, DomeModelCrown = 92f, DomeModelRing = 14f;
@@ -47,9 +37,6 @@ namespace CarParty.Modes
         Color GreenhouseCellColor(int x, int z) =>
             (x + z) % 2 == 0 ? new Color(0.71f, 0.875f, 0.71f) : new Color(0.62f, 0.8f, 0.62f);
 
-        // ================= The floor's shape =================
-
-        /// <summary>A round floor (its corners gone), the middle cell and the four aisles out from it gone too.</summary>
         bool GreenhouseCarved(int index)
         {
             int x = index % ArenaSide, z = index / ArenaSide;
@@ -59,7 +46,6 @@ namespace CarParty.Modes
             return dx * dx + dz * dz > r * r;
         }
 
-        /// <summary>Host and clients: this cell's art and collider are there to light (no round: its shape alone).</summary>
         internal bool GreenhouseCellThere(int index)
         {
             var net = PartyModeNet.Instance;
@@ -69,10 +55,7 @@ namespace CarParty.Modes
             return !GreenhouseCarved(index);
         }
 
-        /// <summary>
-        /// Starts spread evenly by angle over the cells half way out: never on an aisle, never on the planter, and no
-        /// two cars on one cell (there are always more cells in this band than cars).
-        /// </summary>
+        /// <summary>Starts spread by angle half way out: never on an aisle or the planter, one car per cell</summary>
         Pose GreenhouseSpawn(int slot)
         {
             var players = NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot).ToList();
@@ -92,19 +75,15 @@ namespace CarParty.Modes
             return new Pose(position, ArenaKit.Flat(center - position));
         }
 
-        // ================= The sunbeam =================
-
-        /// <summary>Seconds into the round by the host's replicated round end: the same on every machine.</summary>
         float SunClock()
         {
             var gm = GameManager.Instance;
-            if (!gm || !gm.IsSpawned || gm.Mode != this) return Time.time * 0.35f; // the lobby's look at the map
+            if (!gm || !gm.IsSpawned || gm.Mode != this) return Time.time * 0.35f;  // lobby preview
             if (gm.State == GameState.Countdown) return lastSunClock = 0f;
             if (gm.State == GameState.Playing) return lastSunClock = Mathf.Max(0f, roundTimeLimit - gm.RoundTimeRemaining);
             return lastSunClock;
         }
 
-        /// <summary>The patch's middle, relative to the floor's: half way between the planter and what is left of the edge.</summary>
         internal Vector2 SunbeamCentre()
         {
             float clock = SunClock();
@@ -112,13 +91,12 @@ namespace CarParty.Modes
                 : Mathf.Clamp((clock - firstShrinkAfter) / Mathf.Max(1f, shrinkInterval), 0f, MaximumClosingRings);
             float outer = (ArenaSide * 0.5f - closed) * cellSize;
             float orbit = (PlanterRadius + outer) * 0.5f;
-            float angle = Mathf.PI * 0.25f + clock / SunbeamLap * Mathf.PI * 2f; // starts over a quadrant
+            float angle = Mathf.PI * 0.25f + clock / SunbeamLap * Mathf.PI * 2f;
             return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * orbit;
         }
 
         internal float SunbeamHalf => SunbeamCells * cellSize * 0.5f;
 
-        /// <summary>Host: how much of the crumble time this cell gets now (1 everywhere but under the sun on this map).</summary>
         float SunbeamShare(int index)
         {
             if (!IsGreenhouse) return 1f;
@@ -127,8 +105,6 @@ namespace CarParty.Modes
             return Mathf.Abs(at.x - sun.x) < SunbeamHalf && Mathf.Abs(at.z - sun.y) < SunbeamHalf ? SunbeamShareOfTime : 1f;
         }
 
-        // ================= The planter (host) =================
-
         bool GreenhouseOnPlanter(NetworkPlayer player)
         {
             if (!IsGreenhouse || !player) return false;
@@ -136,7 +112,6 @@ namespace CarParty.Modes
             return p.y > -0.3f && p.x * p.x + p.z * p.z < PlanterRadius * PlanterRadius;
         }
 
-        /// <summary>Host, each tick: a car that stays on the planter is thrown off it towards the nearest quadrant.</summary>
         void GreenhouseTick(PartyModeNet net, double now)
         {
             if (!IsGreenhouse) return;
@@ -157,7 +132,6 @@ namespace CarParty.Modes
                 if (now - since < PlanterCampTime) continue;
                 onPlanterSince[p] = now;
                 Vector3 off = p.transform.position - center;
-                // Along a diagonal: towards the middle of a quadrant, never down an aisle.
                 Vector3 way = new Vector3(Mathf.Sign(off.x), 0f, Mathf.Sign(off.z)).normalized;
                 p.Knock(way * PlanterShove + Vector3.up * 5f, 0f, 0.3f);
                 p.PlayHitEverywhere(p.transform.position, LauncherHitImpact);
@@ -165,12 +139,9 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Scenery (every machine) =================
-
         float DomeRadius => Half * 1.35f;
         float DomeHeight => GardenDepth + DomeRadius * 0.53f;
 
-        // Where the dome's ribs are at this distance from the axis, in the game.
         float DomeY(float radius)
         {
             float modelR = radius / DomeRadius * DomeModelRadius;
@@ -186,12 +157,9 @@ namespace CarParty.Modes
             float scale = DomeRadius / DomeModelRadius;
             Color pale = new(0.71f, 0.875f, 0.71f), whiteIron = new(0.95f, 0.95f, 0.97f), leaf = new(0.31f, 0.56f, 0.27f);
 
-            // The world outside: the lawn (one skirt, below everything but the feet that stand in it), the hills, the garden.
             Sheet(s, "Lawn", 32f, 1400f, new Color(0.3f, 0.52f, 0.24f), 1f);
             Prop(s, "Hills", center + Vector3.up * (-33.75f + 31f), new Vector3(1070f, 62f, 1065f), leaf, null, "SpleefGreenhouseHills", false);
-            // The garden's gravel (6 m up the 16 m model) is the floor of the fall.
             Prop(s, "Garden", center + Vector3.up * (-GardenDepth - 6f + 8f), new Vector3(272f * scale, 16f, 272f * scale), pale, null, "SpleefGreenhouseGarden", false);
-            // The dome: ribs only, no collider, its shadow striping the floor.
             Prop(s, "DomeRibs", center + Vector3.up * (DomeHeight * 0.5f - GardenDepth), new Vector3(270f * scale, DomeHeight, 270f * scale), whiteIron, null, "SpleefGreenhouseFrame");
 
             var sun = s.gameObject.AddComponent<SpleefGreenhouseSun>();
@@ -199,7 +167,6 @@ namespace CarParty.Modes
 
             BuildPlanter(s, sun, leaf);
 
-            // Tall palms out past the edge, from the garden up to the floor's height: their crowns ring the drop.
             for (int k = 0; k < 8; k++)
             {
                 float a = (k + 0.5f) * Mathf.PI * 0.25f;
@@ -209,7 +176,7 @@ namespace CarParty.Modes
                 sun.Sway(pivot, 0.45f, 0.17f + k * 0.011f, k * 1.3f);
             }
 
-            // Ferns in baskets on long chains from the ribs (every other rib: 30 degrees apart), well over the cars' heads.
+            // every other rib (30 degrees apart), well over the cars' heads
             float[] reach = { 0.42f, 0.66f, 0.86f };
             for (int k = 0; k < 12; k++)
             {
@@ -225,7 +192,6 @@ namespace CarParty.Modes
                 sun.Sway(pivot, 1.3f, 0.21f + k * 0.013f, k * 0.9f);
             }
 
-            // Pollen drifting in the light.
             var motes = ArenaWeather.Snow(s, center + Vector3.up * 22f, new Vector3(Half * 2f, 1f, Half * 2f), 45f);
             if (motes)
             {
@@ -233,7 +199,6 @@ namespace CarParty.Modes
                 main.startColor = new Color(1f, 0.95f, 0.72f, 0.75f);
             }
 
-            // A bright high sun, a pale blue sky, a light hazy green at the horizon, soft green-gold bounce.
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
@@ -244,9 +209,9 @@ namespace CarParty.Modes
 
         void BuildPlanter(Transform s, SpleefGreenhouseSun sun, Color leaf)
         {
-            // The iron column under it, from the garden up to the bowl under the planter (2 cm clear of the floor's top).
+            // 2 cm clear of the floor's top
             Prop(s, "PlanterPedestal", center + Vector3.up * (-14f - 0.02f), new Vector3(13.8f, 28f, 13.8f), Iron, null, "SpleefGreenhousePedestal");
-            // The planter's rim is an edge on the floor's top, sunk a centimetre; it has no bottom face.
+            // sunk a centimetre; no bottom face
             Prop(s, "Planter", center + Vector3.up * (0.75f - 0.01f), new Vector3(14f, 1.5f, 14f), new Color(0.77f, 0.42f, 0.27f), null, "SpleefGreenhousePlanter");
 
             var bump = new GameObject("PlanterBump");
@@ -258,7 +223,6 @@ namespace CarParty.Modes
             solid.sharedMesh = mesh;
             solid.convex = true;
 
-            // The palm in the middle: a trunk that stops a car, a crown over everything.
             Vector3 foot = center + Vector3.up * 1.44f;
             var pivot = Pivot(s, "CentrePalm", foot);
             Prop(pivot, "Palm", foot + Vector3.up * 7.3f, new Vector3(11f, 14.6f, 11f), leaf, null, "SpleefGreenhousePalm");
@@ -269,7 +233,7 @@ namespace CarParty.Modes
             trunk.radius = 1f;
             trunk.height = 8f;
 
-            // Ferns round it in the earth (no collider: a car drives through them).
+            // no collider: a car drives through them
             for (int k = 0; k < 6; k++)
             {
                 float a = (k + 0.5f) * Mathf.PI / 3f, r = 3.9f;
@@ -279,7 +243,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The planter's solid shape, the model's profile: a bump a car can ride, a convex hull for the physics.
         static Mesh PlanterMesh()
         {
             (float r, float y)[] profile = { (PlanterRadius, -1.2f), (PlanterRadius, -0.01f), (5f, 0.69f), (2f, 1.49f) };

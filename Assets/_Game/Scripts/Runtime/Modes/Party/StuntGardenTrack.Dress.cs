@@ -3,10 +3,9 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    // Everything around the road: gates, canes that hold it up, the giant hose, the lawn, flowers, fence, house, air.
     public sealed partial class StuntGardenTrack
     {
-        const float LawnBelowLowest = 20f; // below where the mode's kill plane can reach (at most 18.6 under the lowest road)
+        const float LawnBelowLowest = 20f; // below the kill plane's reach (18.6 under the lowest road at most)
         const float HoseRadius = 7f;
         const float LawnMargin = 230f;
 
@@ -38,8 +37,6 @@ namespace CarParty.Modes
             Air();
         }
 
-        // ================= On the road =================
-
         void Gates()
         {
             var checkpoints = track.Checkpoints;
@@ -68,7 +65,6 @@ namespace CarParty.Modes
                     Hex(0xFAD940), cp.rotation, collider: false);
             }
 
-            // The finish, as on the other tracks.
             var colour = new Color(0.1f, 0.1f, 0.12f);
             Vector3 p = position;
             var turn = Quaternion.LookRotation(heading);
@@ -79,10 +75,7 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "Chequer", p + Right * (i * 1.1f) + Vector3.up * 0.03f, new Vector3(1.096f, 0.04f, 1.1f), i % 2 == 0 ? Color.white : colour, turn, collider: false);
         }
 
-        /// <summary>
-        /// What holds the road up: bamboo canes from under the flat road down into the lawn, none where other road is
-        /// underneath, none under loops and wall rides.
-        /// </summary>
+        /// <summary>Bamboo canes from under the flat road into the lawn, skipped where other road is below and under loops and wall rides.</summary>
         void Canes()
         {
             var bamboo = Hex(0xB8A56A);
@@ -99,7 +92,7 @@ namespace CarParty.Modes
                 since = 0f;
                 Vector3 under = p - Vector3.up * (Thickness + 0.05f);
                 float height = under.y - groundY + 0.5f;
-                var cane = ArenaKit.Cylinder(root, "Cane", under + Vector3.down * (height * 0.5f + 0.1f), 1.5f, height - 0.2f, bamboo); // its top inside the cap
+                var cane = ArenaKit.Cylinder(root, "Cane", under + Vector3.down * (height * 0.5f + 0.1f), 1.5f, height - 0.2f, bamboo);
                 cane.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 ArenaKit.Box(root, "CaneCap", under + Vector3.down * 0.4f, new Vector3(3.2f, 0.8f, 2.2f), joint,
                     Quaternion.LookRotation(Flat(line[i] - line[i - 1])), collider: false);
@@ -122,14 +115,11 @@ namespace CarParty.Modes
             return false;
         }
 
-        // ================= The giant hose =================
-
         void Hoses(Vector3 tap, Frame[] rideA, Frame[] rideB, Frame[] coil, Frame[] bend)
         {
             float groundCentre = lawnY + HoseRadius * 0.72f;
 
-            // One hose from the tap on the house, along the lawn, up under the first wall, on under the second, down to
-            // the lawn and away.
+            // one hose: tap on the house, along the lawn, up under the first wall, under the second, down and away
             var main = new List<Vector3>();
             Vector3 tapDir = Vector3.back;
             main.Add(tap - tapDir * 3f);
@@ -152,7 +142,6 @@ namespace CarParty.Modes
             Tube("HoseMain", main, flaredStart: true);
             Coupling(lawnB, (lawnB - main[^3]).normalized);
 
-            // The coil's and the bend's own lengths, each rising from the lawn and back down to it.
             RisingHose("HoseCoil", coil, groundCentre, -1f);
             RisingHose("HoseBend", bend, groundCentre, -1f);
         }
@@ -173,7 +162,7 @@ namespace CarParty.Modes
             Coupling(to, d1);
         }
 
-        Vector3 RideCentre(Frame frame) => frame.p - frame.u * (HoseRadius + 0.3f); // its top inside the road's slab
+        Vector3 RideCentre(Frame frame) => frame.p - frame.u * (HoseRadius + 0.3f); // top inside the road's slab
 
         void AddRide(List<Vector3> points, Frame[] ride)
         {
@@ -192,7 +181,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>A ribbed round tube along the points, with a yellow tracer band every so often. Nothing to hit.</summary>
+        /// <summary>A ribbed tube along the points with a yellow tracer band, no collider.</summary>
         void Tube(string name, List<Vector3> points, bool flaredStart)
         {
             const int Sides = 16;
@@ -210,7 +199,7 @@ namespace CarParty.Modes
                 tangent = t;
                 Vector3 v = Vector3.Cross(t, u);
                 float radius = HoseRadius + (i % 3 == 0 ? 0.22f : 0f);
-                if (flaredStart && i < 2) radius = 6.4f; // its first rings go inside the tap's pipe
+                if (flaredStart && i < 2) radius = 6.4f; // first rings go inside the tap's pipe
                 for (int k = 0; k < Sides; k++)
                 {
                     float a = 2f * Mathf.PI * k / Sides;
@@ -224,7 +213,7 @@ namespace CarParty.Modes
                 {
                     int j = (k + 1) % Sides;
                     int a = i * Sides + k, b = i * Sides + j, c = (i + 1) * Sides + j, d = (i + 1) * Sides + k;
-                    // A triangle's normal is (b - a) x (c - a) here: round the ring, then on along the tube, faces outward.
+                    // normal is (b - a) x (c - a): round the ring, then along the tube, faces outward
                     list.Add(a); list.Add(b); list.Add(c);
                     list.Add(a); list.Add(c); list.Add(d);
                 }
@@ -242,19 +231,17 @@ namespace CarParty.Modes
             go.AddComponent<MeshRenderer>().sharedMaterials = new[] { ArenaKit.Lit(Hex(0x3E8A48)), ArenaKit.Lit(Hex(0xFAD940)) };
         }
 
-        /// <summary>The brass end on a hose lying on the lawn: <paramref name="outward"/> is the way the hose ends.</summary>
+        /// <summary>Brass end on a hose lying on the lawn, <paramref name="outward"/> being where the hose ends.</summary>
         void Coupling(Vector3 at, Vector3 outward)
         {
             outward = Flat(outward);
-            // The model's closed end is its -Y (-Z in the box): that end outward; the hose enters at the other.
+            // the model's closed end is -Y (-Z in the box): outward; the hose enters at the other
             ArenaKit.Box(root, "HoseCoupling", at + outward * 3f, new Vector3(15.6f, 16f, 12f), Hex(0xB58A20), Quaternion.LookRotation(-outward), collider: false, art: "StuntGardenHose");
         }
 
-        // ================= The garden =================
-
         void Lawn()
         {
-            // Mown stripes side by side, one box each: same height, not one over another.
+            // one box each at the same height, none over another
             float x0 = boundsMin.x - LawnMargin, x1 = boundsMax.x + LawnMargin;
             float z0 = boundsMin.z - LawnMargin, z1 = boundsMax.z + LawnMargin + 40f;
             const float Width = 60f;
@@ -265,7 +252,7 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "LawnStripe", new Vector3(x0 + (i + 0.5f) * Width, lawnY - 2f, (z0 + z1) * 0.5f), new Vector3(Width, 4f, z1 - z0), i % 2 == 0 ? light : dark);
         }
 
-        /// <summary>Fences on three sides, the house on the fourth. Gives back the tap's outlet, where the hose starts.</summary>
+        /// <summary>Fences on three sides and the house on the fourth; returns the tap's outlet where the hose starts.</summary>
         Vector3 FenceAndHouse()
         {
             const float Bay = 60f, Tall = 110f;
@@ -278,7 +265,6 @@ namespace CarParty.Modes
             for (float x = x0 + Bay * 0.5f; x < x1; x += Bay)
             {
                 Fence(new Vector3(x, lawnY, z0), 180f);
-                // Along the far side only beside the house.
                 if (Mathf.Abs(x - houseX) > HouseWidth * 0.5f + Bay * 0.5f) Fence(new Vector3(x, lawnY, z1 + 26f), 0f);
             }
             for (float z = z0 + Bay * 0.5f; z < z1 + 26f; z += Bay)
@@ -286,7 +272,7 @@ namespace CarParty.Modes
                 Fence(new Vector3(x0, lawnY, z), -90f);
                 Fence(new Vector3(x1, lawnY, z), 90f);
             }
-            // The model's Y runs from -30 (the tap's outlet) to 5, its middle at -12.5: the outlet is at the box's z - 17.5.
+            // model Y runs -30 (tap outlet) to 5, middle at -12.5: outlet is at box z - 17.5
             var house = new Vector3(houseX, lawnY + 159f, z1 + 17.5f);
             ArenaKit.Box(root, "House", house, new Vector3(HouseWidth, 322f, 35f), Hex(0x8F4230), collider: false, art: "StuntGardenHouse");
             return new Vector3(houseX + 240f, lawnY + 34f, z1);
@@ -294,7 +280,6 @@ namespace CarParty.Modes
 
         void LeafDress(int from)
         {
-            // The big leaf the bridge lies on, its point along the road, under the slab; two more beside it.
             Vector3 middle = line[from + 45];
             Vector3 f = Flat(line[from + 46] - line[from + 44]);
             Vector3 side = Vector3.Cross(Vector3.up, f);
@@ -305,7 +290,6 @@ namespace CarParty.Modes
                 var skew = Quaternion.LookRotation(f + side * (s * 0.8f));
                 ArenaKit.Box(root, "BridgeLeaf", middle + side * (s * 22f) + f * (s * 12f) + Vector3.up * -7f, new Vector3(20f, 4f, 52f), Hex(0x4F8F45), skew, collider: false, art: "StuntGardenLeaf");
             }
-            // Its stalk down to the lawn, behind the bridge's start.
             Vector3 stalk = line[from];
             float h = stalk.y - 4f - lawnY;
             ArenaKit.Cylinder(root, "BridgeStalk", new Vector3(middle.x, lawnY + h * 0.5f - 0.5f, middle.z), 3.2f, h, Hex(0x4F8F45));
@@ -314,10 +298,10 @@ namespace CarParty.Modes
 
         void Pot()
         {
-            // Round the spiral's middle: the road's inside edge is 21 m from it there, the rim 19.
+            // round the spiral's middle: road inside edge 21 m from it, rim 19
             Vector3 foot = new(potCentre.x, lawnY, potCentre.z);
             Prop("StuntGardenPot", foot, new Vector3(38f, 48f, 38f), 0f, Hex(0xC66A3D), 0.5f, Vector3.zero, 0f);
-            // The stalk stands at the model's (0, 0): the model's bounds run 3.37 further to -Y (box -Z). Facing the start.
+            // stalk stands at the model's (0, 0); bounds run 3.37 further to -Y (box -Z)
             Vector3 soil = foot + Vector3.up * 44.5f;
             Prop("StuntGardenSunflower", soil, new Vector3(55.6f, 122.2f, 54.5f), 0f, Hex(0xF5CC1A), 0f, new Vector3(0f, 0f, -3.37f), 0.7f);
             Take(foot, 40f);
@@ -325,10 +309,9 @@ namespace CarParty.Modes
 
         void SlalomFlowers(int from)
         {
-            // A stalk on the inside of each swing, about 10 m from the middle of the road there, its head well over the road.
             const float Length = 280f;
             Vector3 entry = line[from];
-            Vector3 f = Flat(line[from + Mathf.RoundToInt(Length)] - line[from]); // its end is back on the axis
+            Vector3 f = Flat(line[from + Mathf.RoundToInt(Length)] - line[from]);
             Vector3 right = Vector3.Cross(Vector3.up, f);
             float[] apex = { 1f / 8f, 3f / 8f, 5f / 8f, 7f / 8f };
             float[] swing = { 7.25f, -10f, 10f, -7.25f };
@@ -348,7 +331,7 @@ namespace CarParty.Modes
 
         void SetPieces(int snailsFrom)
         {
-            // Big things to look at, standing clear of the road: checked, and moved further out if a track comes near.
+            // checked and moved further out if a track comes near
             Vector3 start = track.Checkpoints[0].position;
             StandClear("StuntGardenCan", new Vector3(start.x - 85f, lawnY, start.z + 30f), new Vector3(55f, 80f, 137f), 120f, Hex(0x337342), Vector3.left, 72f);
             Vector3 end = position;
@@ -357,7 +340,6 @@ namespace CarParty.Modes
             Vector3 row = line[snailsFrom + 40];
             StandClear("StuntGardenMushroom", new Vector3(row.x - 70f, lawnY, row.z), new Vector3(24f, 32f, 24f), 10f, Hex(0xD62828), Vector3.left, 24f);
 
-            // A big snail going along the lawn beside the first straight (seen from the road, no collider).
             Vector3 big = new(start.x + 60f, lawnY + 0.05f, start.z + 20f);
             SnailOn(big, big + Vector3.forward * 70f, 0.7f, 3.2f, 0.2f, false);
             Take(big + Vector3.forward * 35f, 50f);
@@ -378,7 +360,6 @@ namespace CarParty.Modes
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
             Vector3 Spot() => new(R(x0, x1), lawnY, R(z0, z1));
 
-            // Flower beds: dark soil a little over the lawn, each clear of the others, the plants on them.
             var beds = new List<Vector3>();
             for (int tries = 0; tries < 120 && beds.Count < 9; tries++)
             {
@@ -388,7 +369,7 @@ namespace CarParty.Modes
                 foreach (var b in beds) apart &= (b - at).sqrMagnitude > 90f * 90f;
                 if (!apart) continue;
                 beds.Add(at);
-                ArenaKit.Cylinder(root, "FlowerBed", at + Vector3.down * 0.9f, 72f, 3f, Hex(0x403326)); // its top 0.6 m over the lawn
+                ArenaKit.Cylinder(root, "FlowerBed", at + Vector3.down * 0.9f, 72f, 3f, Hex(0x403326)); // top 0.6 m over the lawn
             }
             foreach (var bed in beds)
                 for (int k = 0; k < 6; k++)
@@ -399,7 +380,6 @@ namespace CarParty.Modes
                 }
             Take(beds);
 
-            // Loose flowers and grass over the rest of the lawn, near the road to brush the view, never on it.
             for (int k = 0; k < 16; k++)
             {
                 Vector3 at = Spot();
@@ -445,7 +425,6 @@ namespace CarParty.Modes
                 var go = new GameObject("Butterfly");
                 go.transform.SetParent(root, false);
                 go.transform.position = over;
-                // A little dark body, a pivot on each side of it holding a wing out along the pivot's +X.
                 ArenaKit.Box(go.transform, "Body", over, new Vector3(0.5f, 0.5f, 3.4f), Hex(0x2A2A2A), collider: false);
                 Transform Wing(string name)
                 {
@@ -471,8 +450,7 @@ namespace CarParty.Modes
             air.transform.position = middle;
             float radius = 0f;
             foreach (var q in line) radius = Mathf.Max(radius, Vector3.Distance(new Vector3(q.x, middle.y, q.z), middle));
-            // A warm clear summer's morning. Reaches past the fence, not as far as the next map (900 m away on X, and all
-            // of this track is on the far side of its start).
+            // reaches past the fence but not to the next map (900 m away on X)
             air.AddComponent<CarParty.Fx.DriftAtmosphere>()
                 .Within(Mathf.Min(radius + 240f, 660f))
                 .ClearToSky()
@@ -480,13 +458,7 @@ namespace CarParty.Modes
                     new Color(0.55f, 0.8f, 0.98f), new Color(0.62f, 0.8f, 1f), new Color(0.95f, 0.95f, 0.8f), new Color(0.55f, 0.72f, 0.42f), 1.1f);
         }
 
-        // ================= Placing =================
-
-        /// <summary>
-        /// A model standing at <paramref name="foot"/> on a pivot of its own (which leans if <paramref name="sway"/> &gt; 0).
-        /// <paramref name="size"/> is (width, height, depth); <paramref name="sink"/> how far it goes into the ground;
-        /// <paramref name="offset"/> moves the box from the pivot (a model whose stalk is not at its bounds' middle).
-        /// </summary>
+        /// <summary>A model on its own pivot at <paramref name="foot"/>, leaning if <paramref name="sway"/> &gt; 0; <paramref name="size"/> is (w, h, d), <paramref name="offset"/> shifts the box off the pivot.</summary>
         void Prop(string key, Vector3 foot, Vector3 size, float yaw, Color color, float sink, Vector3 offset, float sway, float period = 4f)
         {
             var pivot = new GameObject(key).transform;
@@ -501,7 +473,7 @@ namespace CarParty.Modes
         {
             var go = new GameObject("Snail");
             go.transform.SetParent(root, false);
-            // The model at (5 x 6.5 x 11) times scale, its foot at the object's origin, 2 cm over the ground.
+            // model is 5 x 6.5 x 11 times scale, foot at the origin, 2 cm over the ground
             var size = new Vector3(5f, 6.5f, 11f) * scale;
             var look = ArenaKit.Box(go.transform, "SnailLook", a + Vector3.up * (size.y * 0.5f + 0.02f), size, Hex(0x9A5A3C), collider: false, art: "StuntGardenSnail");
             look.transform.localPosition = new Vector3(0f, size.y * 0.5f + 0.02f, 0f);
@@ -532,7 +504,6 @@ namespace CarParty.Modes
 
         void Take(Vector3 at, float radius)
         {
-            // Marks a round piece of ground as used, by a few points around it (the checks add their own distance).
             groundTaken.Add(new Vector2(at.x, at.z));
             for (int i = 0; i < 8; i++)
             {

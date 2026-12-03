@@ -4,37 +4,26 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What <see cref="DynoMode"/> asks a hall whose bays are not one straight row along X (docs/MapPlan.md 3.22). The mode
-    /// keeps its rules, rollers and telemetry; only where things stand comes from here.
-    /// </summary>
+    /// <summary>What DynoMode asks of a hall whose bays are not one row along X (docs/MapPlan.md 3.22).</summary>
     public interface IDynoSanayiLayout
     {
-        /// <summary>Puts the bays and screen columns for this many players, after <see cref="DynoHallView.Configure"/>.</summary>
+        /// <summary>Places bays and screen columns for this many players, after Configure.</summary>
         void ApplyLayout(int count);
-        /// <summary>World pose of a bay: at its middle, on the floor, looking the way its car looks.</summary>
+        /// <summary>World pose of a bay: its middle, on the floor, facing as its car does.</summary>
         Pose BayPose(int bay, int count);
-        /// <summary>World point at the foot of the bay's power bar on the screen.</summary>
         Vector3 ColumnBase(int bay, int count);
         float ColumnBarHeight { get; }
         float TimerHeight { get; }
-        /// <summary>World camera poses: the player's own view of its bay and the screen, and the wide start of the intro.</summary>
         void CameraPoses(int bay, int count, out Vector3 focusPos, out Vector3 focusLook, out Vector3 sweepPos, out Vector3 sweepLook);
     }
 
-    /// <summary>
-    /// DYNO "Mahalle Sanayisi", built at runtime for 1-8 players (no scenes per player count): a street of small shops at
-    /// evening, four a side and facing each other across the road, each car half out of its usta's door with its nose to
-    /// its rival across the street. The board stands on scaffolding at the street's +Z end, so every camera looks up the
-    /// street at it. Shops without a player keep their shutters down; the players' roll up as the countdown starts.
-    /// Models: ArtSource/Maps/_build/DynoSanayi.py.
-    /// </summary>
+    /// <summary>Dyno "Mahalle Sanayisi": runtime street of shops for 1-8 players, board on scaffolding at the +Z end (models: ArtSource/Maps/_build/DynoSanayi.py).</summary>
     public class DynoSanayiHall : DynoHallView, IDynoSanayiLayout
     {
-        // The street (metres from the hall's root, which is on the road's top, in the middle of the eight shops).
+        // metres from the hall root (road top, middle of the eight shops)
         const float DoorX = 6.6f, RowFirstZ = 7.5f, RowStep = 5f;
         const float DoorHeight = 3.4f, ShutterZ = -0.12f;
-        // The board: its face at z = 16.85, x +-8.5, y 4.2 .. 12.2 (the model's numbers); things on it stand off in front.
+        // board face at z = 16.85, x +-8.5, y 4.2 .. 12.2 (model's numbers); things on it stand off in front
         const float ScreenFaceZ = 16.85f, ScreenTop = 12.2f, ScreenBottom = 4.2f, ScreenHalf = 8.5f;
         const float BarFootY = 5.25f, BarHeight = 2.4f, BarZ = 16.74f, LabelZ = 16.66f;
         const float ColumnSpan = 16f, ColumnMax = 3.2f;
@@ -60,7 +49,6 @@ namespace CarParty.Modes
         Material paint;
         Font paintFont;
 
-        // ---- where things are
 
         static int Side(int bay) => bay % 2 == 0 ? -1 : 1;
         static float RowZ(int row) => RowFirstZ - row * RowStep;
@@ -70,7 +58,7 @@ namespace CarParty.Modes
         public Pose BayPose(int bay, int count) =>
             new(transform.position + BayLocal(bay), Facing(Side(bay)));
 
-        // Left shops' columns on the board's left, right shops' on its right, nearest shop first on each side.
+        // left shops' columns on the board's left, right on its right, nearest first
         float ColumnX(int bay, int count)
         {
             int left = (count + 1) / 2;
@@ -92,12 +80,11 @@ namespace CarParty.Modes
             int side = Side(bay);
             int row = bay / 2;
             float z = RowZ(row);
-            // From the middle of the road, back along the street: the near shops further back, or the board would not fit.
+            // middle of the road looking back: near shops sit further back or the board would not fit
             float back = row == 0 ? 9.5f : row == 1 ? 8f : row == 2 ? 7.5f : 7f;
             Vector3 eye = o + new Vector3(side * 1f, 3f, z - back);
             focusPos = eye;
 
-            // Aimed at the middle of what must show: the car, nose to tail, and the whole board.
             float yawMin = float.MaxValue, yawMax = float.MinValue, pitchMin = float.MaxValue, pitchMax = float.MinValue;
             void See(Vector3 local)
             {
@@ -117,14 +104,11 @@ namespace CarParty.Modes
             See(new Vector3(ScreenHalf, ScreenTop, ScreenFaceZ));
             focusLook = eye + Quaternion.Euler(-(pitchMin + pitchMax) * 0.5f, (yawMin + yawMax) * 0.5f, 0f) * Vector3.forward * 12f;
 
-            // Up high at the street's far end: all eight shops and the board.
             sweepPos = o + new Vector3(0f, 6.5f, -17f);
             sweepLook = o + new Vector3(0f, 3.4f, 8f);
         }
 
-        // ---- building
 
-        /// <summary>Builds the street at <paramref name="center"/>; give the hall's own <see cref="DynoHallView.Configure"/> to the mode as usual.</summary>
         public static DynoSanayiHall Build(Vector3 center)
         {
             var go = new GameObject("DynoSanayiHall");
@@ -134,10 +118,9 @@ namespace CarParty.Modes
             return hall;
         }
 
-        /// <summary>Takes everything down (the hall and the street art beside it).</summary>
         public void Teardown()
         {
-            // Off now, not at the frame's end: its atmosphere gives the light back before the next map's takes it over.
+            // off now, not at frame end: its atmosphere returns the light first
             if (art)
             {
                 art.gameObject.SetActive(false);
@@ -150,7 +133,7 @@ namespace CarParty.Modes
 
         void Construct(Vector3 center)
         {
-            // The art beside the hall, not under it: DynoHallView.Configure walks everything under it.
+            // beside the hall, not under it: Configure walks everything under it
             art = ArenaKit.Root("DynoSanayiStreet");
             art.position = center;
 
@@ -158,7 +141,7 @@ namespace CarParty.Modes
             EndWidth = 0f;
             QteKeyPosition = new Vector3(0f, 9.65f, LabelZ);
             TimerPosition = new Vector3(0f, 8.85f, 16.74f);
-            // IsModular: the mode then takes the board's key and timer places from the two fields above.
+            // IsModular: the mode takes key and timer places from the two fields above
             var flag = new GameObject("ModularFlag").transform;
             flag.SetParent(transform, false);
             StructureSlices = new[] { flag };
@@ -182,7 +165,6 @@ namespace CarParty.Modes
                 lampPhase[bay] = bay * 1.7f;
             }
             Bays = views;
-            // Eight playable shops and six more up the street behind the cameras' backs.
             for (int row = 0; row < 7; row++)
                 for (int s = 0; s < 2; s++)
                     Shop(row * 2 + s, row, s == 0 ? -1 : 1, center, glows);
@@ -198,7 +180,6 @@ namespace CarParty.Modes
             Props(center);
         }
 
-        // Evening: a low orange sun from behind the cameras, mauve air and sky, warm ground bounce.
         void Air(Vector3 center)
         {
             var at = new GameObject("Atmosphere");
@@ -209,8 +190,7 @@ namespace CarParty.Modes
                     new Color(0.56f, 0.4f, 0.5f), new Color(0.42f, 0.4f, 0.6f), new Color(0.62f, 0.46f, 0.42f), new Color(0.22f, 0.2f, 0.24f), 1f);
         }
 
-        // Text painted on the street's things. ArenaKit's labels draw over everything (the name-tag font shader): right for
-        // the board, wrong for fourteen shop signs seen through each other, so these go behind what stands in front of them.
+        // ArenaKit labels draw over everything (name-tag shader): fine for the board, wrong for shop signs, so these sit behind what stands in front
         TextMesh Painted(string name, Vector3 at, Quaternion rotation, string text, float size, Color colour)
         {
             var label = ArenaKit.Label(art, name, at, rotation, text, size, colour);
@@ -230,15 +210,14 @@ namespace CarParty.Modes
 
         void Ground(Vector3 center)
         {
-            // Under the model; the collider's top is the road's top (y = 0), the marks a little above it.
+            // collider top is the road top (y = 0), marks a little above
             Dress(art, "Street", center + new Vector3(0f, -0.132f, -3f), new Vector3(44f, 0.336f, 50f), new Color(0.2f, 0.2f, 0.22f), key: "DynoSanayiStreet");
             var floor = new GameObject("FloorCollider");
             floor.transform.SetParent(art, false);
             floor.transform.position = center + new Vector3(0f, -0.5f, -3f);
             floor.AddComponent<BoxCollider>().size = new Vector3(60f, 1f, 60f);
-            // Far below: the land round it (nothing else there, 2 m under anything).
             ArenaKit.Box(art, "Land", center + new Vector3(0f, -6.5f, 0f), new Vector3(420f, 1f, 420f), new Color(0.14f, 0.12f, 0.14f), collider: false);
-            // Nobody leaves: the cars stay on their rollers, but a bad drop never reaches an edge.
+            // bad drop never reaches an edge
             void Shell(string name, Vector3 local, Vector3 size)
             {
                 var wall = new GameObject(name);
@@ -250,7 +229,6 @@ namespace CarParty.Modes
             Shell("ShellRight", new Vector3(14.5f, 6f, -3.5f), new Vector3(1f, 12f, 46f));
             Shell("ShellFar", new Vector3(0f, 6f, 18.4f), new Vector3(30f, 12f, 0.8f));
             Shell("ShellNear", new Vector3(0f, 6f, -25.9f), new Vector3(30f, 12f, 1f));
-            // The two end blocks and the town beyond them (no colliders, the shell holds).
             var flip = Quaternion.Euler(0f, 180f, 0f);
             Dress(art, "EndBlock", center + new Vector3(0f, 4.99f, 19.6f), new Vector3(44f, 10f, 3.14f), new Color(0.6f, 0.56f, 0.5f), flip, "DynoSanayiEnd");
             Dress(art, "EndBlockNear", center + new Vector3(0f, 4.99f, -26.97f), new Vector3(44f, 10f, 3.14f), new Color(0.6f, 0.56f, 0.5f), null, "DynoSanayiEnd");
@@ -264,7 +242,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The signature piece: the dyno board up on its scaffold. QTE strip above, one column per player below.
         void Board(Vector3 center)
         {
             Dress(art, "Screen", center + new Vector3(0f, 6.49f, 17.205f), new Vector3(18f, 13f, 1.21f), new Color(0.06f, 0.06f, 0.08f), Quaternion.Euler(0f, 180f, 0f), "DynoSanayiScreen");
@@ -277,7 +254,6 @@ namespace CarParty.Modes
             var fill = ArenaKit.Box(transform, "QteTimerFill", O(0f, 8.85f, 16.74f), new Vector3(TimerWidth, TimerHeight, 0.025f), new Color(0.3f, 0.95f, 0.48f), collider: false);
             TimerFill = fill.transform;
             TimerRenderer = fill.GetComponent<Renderer>();
-            // The board's light on the street, cool against the evening.
             var glow = new GameObject("BoardGlow").AddComponent<Light>();
             glow.transform.SetParent(art, false);
             glow.transform.position = O(0f, 7.5f, 13.5f);
@@ -308,7 +284,7 @@ namespace CarParty.Modes
             view.PeakRenderer = peak.GetComponent<Renderer>();
         }
 
-        // What belongs to a player's bay, in the bay's own frame: +Z is out of the door, towards the road.
+        // bay frame: +Z is out of the door, towards the road
         DynoBayView BuildBay(int bay, Vector3 center)
         {
             var station = new GameObject($"Station_{bay + 1:00}").transform;
@@ -319,7 +295,7 @@ namespace CarParty.Modes
             Vector3 At(float x, float y, float z) => station.TransformPoint(new Vector3(x, y, z));
             Quaternion turn = station.rotation;
 
-            // The deck keeps its collider (the workshop's numbers, the car's belly clears it on the rollers).
+            // deck keeps its collider; the car's belly clears it on the rollers
             ArenaKit.Box(station, "Deck", At(0f, 0.15f, -0.15f), new Vector3(2.9f, 0.32f, 5.8f), new Color(0.3f, 0.31f, 0.33f), turn, collider: true, art: "DynoSanayiRig");
             var rear = new GameObject("RearAxleRollers").transform;
             var front = new GameObject("FrontAxleRollers").transform;
@@ -330,7 +306,6 @@ namespace CarParty.Modes
             foreach (var axle in new[] { rear, front })
                 foreach (float z in new[] { -0.23f, 0.23f })
                 {
-                    // Each drum turns on its own X (the mode spins the group's children).
                     var drum = new GameObject("Drum").transform;
                     drum.SetParent(axle, false);
                     drum.localPosition = new Vector3(0f, 0f, z);
@@ -343,18 +318,15 @@ namespace CarParty.Modes
             view.RearRoller = rear;
             view.FrontRoller = front;
 
-            // The pedestal fan in front of the nose, on the pavement.
             Dress(station, "Fan", At(0f, 0.865f, 3.65f), new Vector3(1.1f, 1.75f, 0.6f), new Color(0.4f, 0.42f, 0.45f), turn, "DynoSanayiFan");
             var rotor = Dress(station, "FanRotor", At(0f, 1.2f, 3.65f), new Vector3(0.905f, 0.905f, 0.1f), new Color(0.95f, 0.54f, 0.12f), turn, "DynoSanayiFanBlade");
             view.FanRotor = rotor.transform;
 
-            // Status strips either side of the deck, clear of the floor.
             var left = ArenaKit.Box(station, "StatusLeft", At(-1.56f, 0.03f, -0.15f), new Vector3(0.1f, 0.04f, 4.8f), new Color(0.16f, 0.72f, 1f), turn, collider: false);
             var right = ArenaKit.Box(station, "StatusRight", At(1.56f, 0.03f, -0.15f), new Vector3(0.1f, 0.04f, 4.8f), new Color(0.16f, 0.72f, 1f), turn, collider: false);
             view.StripLeft = left.GetComponent<Renderer>();
             view.StripRight = right.GetComponent<Renderer>();
 
-            // A bulb on a cord over the car's back, swaying; the shop's own light goes with it.
             var pivot = new GameObject("LampPivot").transform;
             pivot.SetParent(station, false);
             pivot.localPosition = new Vector3(0f, 3.88f, -2.1f);
@@ -373,7 +345,6 @@ namespace CarParty.Modes
             return view;
         }
 
-        // A shop's building, sign and shutter; its index runs along the street, the first eight are the bays.
         void Shop(int index, int row, int side, Vector3 center, System.Collections.Generic.List<(Material, Color)> glows)
         {
             Quaternion turn = Facing(side);
@@ -387,7 +358,6 @@ namespace CarParty.Modes
             Color wall = kind == 0 ? new Color(0.85f, 0.8f, 0.68f) : kind == 1 ? new Color(0.56f, 0.26f, 0.19f) : new Color(0.38f, 0.4f, 0.42f);
             Dress(art, "Shop", At(0f, height * 0.5f - 0.01f, -3.39f), new Vector3(4.96f, height, 7.22f), wall, turn, key);
 
-            // The fascia board with the usta's name; a neon tube under it unless an awning has the place.
             Dress(art, "Sign", At(0f, 4.3f, 0.07f), new Vector3(4.6f, 0.8f, 0.14f), new Color(0.95f, 0.92f, 0.85f), turn, "DynoSanayiSign");
             var inward = Quaternion.LookRotation(-fwd);
             var ink = index % 3 == 0 ? new Color(0.62f, 0.12f, 0.1f) : index % 3 == 1 ? new Color(0.1f, 0.2f, 0.45f) : new Color(0.12f, 0.12f, 0.14f);
@@ -402,7 +372,7 @@ namespace CarParty.Modes
                 neon.GetComponent<Renderer>().sharedMaterial = material;
                 glows.Add((material, tube));
             }
-            // A lit box sticking out over the pavement, read along the street (not on the front row: it would cross the board).
+            // not on the front row: it would cross the board
             if (row >= 1)
             {
                 float z = RowZ(row) - 2.3f;
@@ -410,9 +380,9 @@ namespace CarParty.Modes
                 Dress(art, "SignBlade", blade, new Vector3(1.4f, 1.1f, 0.25f), new Color(1f, 0.95f, 0.75f), side < 0 ? (Quaternion?)null : Quaternion.Euler(0f, 180f, 0f), "DynoSanayiSignBlade");
             }
 
-            // The rolling shutter, in the door's reveal. Down for good on the six shops past the bays.
+            // down for good on the six shops past the bays
             var shutter = Dress(art, "Shutter", At(0f, DoorHeight * 0.5f + 0.01f, ShutterZ), new Vector3(4.38f, DoorHeight, 0.12f), new Color(0.5f, 0.52f, 0.55f), turn, "DynoSanayiShutter");
-            // (No "closed" lettering on the shutter: an empty marker keeps its place in the bay logic.)
+            // empty marker keeps its place in the bay logic
             var closed = new GameObject("Closed");
             closed.transform.SetParent(art, false);
             if (index < 8)
@@ -426,7 +396,7 @@ namespace CarParty.Modes
         void Props(Vector3 center)
         {
             var flip = Quaternion.Euler(0f, 180f, 0f);
-            // The tea corner at the top of the right-hand row: under every line of sight to the board.
+            // tea corner under every line of sight to the board
             Vector3 tea = center + new Vector3(5f, 1.24f, 12.8f);
             Dress(art, "TeaCorner", tea, new Vector3(2.6f, 2.5f, 1.8f), new Color(0.6f, 0.42f, 0.25f), flip, "DynoSanayiTea");
             steamFrom = center + new Vector3(5.6f, 1.66f, 12.5f);
@@ -440,17 +410,14 @@ namespace CarParty.Modes
                 puff.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 steam[i] = puff.transform;
             }
-            // Yard clutter, away from the cars.
             Color scrap = new(0.3f, 0.3f, 0.32f);
             Dress(art, "Junk", center + new Vector3(-5.2f, 0.59f, 12.6f), new Vector3(2.218f, 1.2f, 1.64f), scrap, flip, "DynoSanayiJunk");
             Dress(art, "Junk", center + new Vector3(5.4f, 0.59f, -11.2f), new Vector3(2.218f, 1.2f, 1.64f), scrap, null, "DynoSanayiJunk");
             Dress(art, "Junk", center + new Vector3(-5.4f, 0.59f, -16f), new Vector3(2.218f, 1.2f, 1.64f), scrap, flip, "DynoSanayiJunk");
-            // Street lamps between the shops (never across the board), the arm over the road.
             foreach (float z in new[] { -5f, -15f })
                 foreach (int s in new[] { -1, 1 })
                     Lamp(center, s * 4.4f, z, s, true);
             foreach (int s in new[] { -1, 1 }) Lamp(center, s * 10.5f, 13f, s, false);
-            // Strings of little flags along the shopfronts up the street.
             foreach (int s in new[] { -1, 1 })
                 foreach (float z in new[] { -4.6f, -18f })
                     Dress(art, "Bunting", center + new Vector3(s * 6.42f, 4.93f, z), new Vector3(0.02f, 0.849f, 13.4f), new Color(0.84f, 0.16f, 0.16f), null, "DynoSanayiBunting");
@@ -458,7 +425,7 @@ namespace CarParty.Modes
 
         void Lamp(Vector3 center, float x, float z, int side, bool lit)
         {
-            // The model's x runs -0.2 .. 1.9 from its pole, along +X; on the right-hand side it is turned round.
+            // model x runs -0.2 .. 1.9 from its pole; turned round on the right side
             float mid = side < 0 ? 0.85f : -0.85f;
             Dress(art, "Lamp", center + new Vector3(x + mid, 3.29f, z), new Vector3(2.1f, 6.6f, 0.4f), new Color(0.3f, 0.32f, 0.35f), side < 0 ? (Quaternion?)null : Quaternion.Euler(0f, 180f, 0f), "DynoSanayiLamp");
             if (!lit) return;
@@ -472,12 +439,11 @@ namespace CarParty.Modes
             light.shadows = LightShadows.None;
         }
 
-        // ---- for this many players
 
         public void ApplyLayout(int count)
         {
             count = Mathf.Clamp(count, 1, 8);
-            // DynoHallView.Configure has just lined the bays up along X: back to their shops (rotation untouched).
+            // Configure lined the bays up along X: back to their shops
             for (int bay = 0; bay < 8; bay++)
             {
                 views[bay].transform.localPosition = BayLocal(bay);
@@ -491,7 +457,6 @@ namespace CarParty.Modes
             }
             if (!laidOut)
             {
-                // Before anyone sees it: the players' shutters a car's height up, the rest down.
                 for (int bay = 0; bay < 8; bay++)
                 {
                     open[bay] = bay < count ? ShutterHalfOpen : 0f;
@@ -501,7 +466,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ---- the small life of the street
 
         void SetShutter(int bay, float amount)
         {
@@ -521,10 +485,9 @@ namespace CarParty.Modes
         {
             if (!laidOut) return;
             float now = Time.time, dt = Time.deltaTime;
-            // A dynamic font may swap its atlas when it grows.
+            // dynamic font may swap its atlas when it grows
             if (paint && paintFont && paint.mainTexture != paintFont.material.mainTexture) paint.mainTexture = paintFont.material.mainTexture;
 
-            // Shutters: down without a player; for a player a car's height up, and all the way as the round begins.
             var gm = GameManager.Instance;
             bool rolling = gm && gm.IsSpawned && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
             if (rolling && rollStartedAt < 0f) rollStartedAt = now;
@@ -542,7 +505,6 @@ namespace CarParty.Modes
                     lampPivots[bay].localRotation = Quaternion.Euler(Mathf.Sin(now * 1.3f + lampPhase[bay]) * 5f, 0f, Mathf.Sin(now * 0.9f + lampPhase[bay] * 2f) * 4f);
             }
 
-            // Neon that has seen better days: steady, then a stutter.
             for (int i = 0; i < flickers.Length; i++)
             {
                 float t = now * 0.5f + flickerSeed[i];
@@ -550,7 +512,6 @@ namespace CarParty.Modes
                 ArenaKit.SetGlow(flickers[i], flickerColor[i], stutter ? 0.5f : 2.6f);
             }
 
-            // Steam off the tea stove.
             for (int i = 0; i < steam.Length; i++)
             {
                 float age = Mathf.Repeat(now * 0.42f + i * 0.25f, 1f);

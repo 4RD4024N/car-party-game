@@ -3,11 +3,7 @@ using CarParty.Players;
 
 namespace CarParty.Modes.Hud
 {
-    /// <summary>
-    /// A text on the HUD as data: a key of the language tables (UI_HUD_PLAN 11) and what fills it - up to two numbers
-    /// (<c>{a}</c>, <c>{b}</c>) and a player (<c>{player}</c>). Never a sentence: every machine renders it in its own
-    /// language. Empty (<see cref="IsEmpty"/>) shows nothing.
-    /// </summary>
+    /// <summary>A text on the HUD as data: a language-table key plus up to two numbers and a player; never a sentence</summary>
     public readonly struct HudText
     {
         public readonly string Key;
@@ -24,7 +20,6 @@ namespace CarParty.Modes.Hud
 
         public bool IsEmpty => string.IsNullOrEmpty(Key);
 
-        /// <summary>The text in this machine's language.</summary>
         public string Render() => IsEmpty ? string.Empty
             : Loc.T(Key, ("a", A), ("b", B), ("player", Player ? Player.DisplayName : string.Empty));
 

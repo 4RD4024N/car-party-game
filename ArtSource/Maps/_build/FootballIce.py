@@ -1,17 +1,10 @@
 # -*- coding: utf-8 -*-
-# FootballIce.py - FUTBOL "Buz Fiyordu": a hockey-style rink on a frozen fjord at the blue hour of an arctic morning.
-# One whole-scene model (prefixes as the other football pitches: ROAD_/SOLID_ collide and show, COL_ collide only,
-# DECO_/WATER_ show only, MK_ markers), read by PrototypeBuilder.FootballIce.cs into Map_Football_Fjord.
-#   blender -b --factory-startup --python ArtSource/Maps/_build/FootballIce.py [-- render]
-# Out: Assets/_Game/Art/Arenas/FootballIce.fbx, ArtSource/Maps/FootballIce.blend, ArtSource/Maps/_build/FootballIce_report.json,
-#      ArtSource/Renders/FootballIce_<view>.png (with "render")
-#
-# Blender X = the rink's long axis (Unity: the pitch frame's X, toward Mavi's goal at +X), Y = across, Z = up; ice top z = 0.
-# Rink: 120 x 70 rounded rectangle (corner radius 18), a banked kick ramp round its foot (1.4 m wide, 0.55 m up), boards to
-# 1.2 m, glass to 4 m, an invisible wall to 16 m and a ceiling there. Goals stand 10 m in from the ends (goal line x = +-50),
-# mouth 14 x 6 m (the mode's), 3.5 m deep, shut at the sides, back and top so play goes round behind them.
-# Parts (object names carry the plan's keys): FootballIceRink, FootballIceBank, FootballIceBoards, FootballIceGlass,
-# FootballIceGoal_*, FootballIceShip, FootballIceHut(s), FootballIcePenguin_*.
+# FootballIce.py - hockey-style rink on a frozen fjord at the blue hour
+# prefixes as the other football pitches: ROAD_/SOLID_ collide and show, COL_ collide only, DECO_/WATER_ show only, MK_ markers
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/FootballIce.py [-- render]
+# out: Assets/_Game/Art/Arenas/FootballIce.fbx, ArtSource/Maps/FootballIce.blend, renders in ArtSource/Renders
+# X = rink long axis (Unity pitch X, Mavi's goal at +X), Y across, Z up, ice top z = 0
+# rink 120 x 70, corner radius 18; goals 10 m in from the ends (goal line x = +-50), mouth 14 x 6 m, 3.5 m deep
 import bpy, math, os, sys, json, random
 from mathutils import Vector, noise
 from mathutils.geometry import delaunay_2d_cdt
@@ -20,10 +13,10 @@ import mathutils.geometry as MG
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Party", "_build"))
-import build_bomb_factory as F  # noqa: E402  (palette snapping to existing cells, helpers)
+import build_bomb_factory as F  # noqa: E402
 A = F.A
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
-import crowd_lib as CL  # noqa: E402  (the shared spectator)
+import crowd_lib as CL  # noqa: E402
 
 OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "FootballIce.fbx")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "FootballIce.blend")
@@ -32,16 +25,15 @@ OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
 PARTY = os.path.join(BASE, "Assets", "_Game", "Art", "Resources", "Party")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
-# ---------------------------------------------------------------- measures
 HX, HY, R = 60.0, 35.0, 18.0        # rink half length / half width / corner radius (board face)
 BW, BH = 1.4, 0.55                  # bank width, bank height
 BOARD, GLASS = 1.2, 4.0             # board top, glass top
-BT = 0.30                           # board thickness
+BT = 0.30
 CEIL = 16.0
 GL, GD, MHW, GH = 50.0, 3.5, 7.0, 6.0   # goal line, goal depth, mouth half width, mouth height
-FJ = -0.6                           # the fjord's ice top round the rink
-SEA = -0.9                          # open water level
-NE, NL, NC = 6, 16, 10              # loop pieces: each end, each long side, each corner
+FJ = -0.6
+SEA = -0.9
+NE, NL, NC = 6, 16, 10
 
 RED, BLUE = "d91f1f", "1f47b8"
 C = {
@@ -68,9 +60,7 @@ def ss(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-# ---------------------------------------------------------------- a mesh builder in a local frame
 class TMB:
-    """Faces drawn in a local frame (rotated about Z by rot degrees, scaled, moved to o) into mb."""
 
     def __init__(self, mb, o=(0, 0, 0), rot=0.0, scale=(1, 1, 1)):
         self.mb, self.o, self.s = mb, Vector(o), Vector(scale)
@@ -98,9 +88,8 @@ def built(mb, name, loc=(0, 0, 0), parent=None):
     return ob
 
 
-# ---------------------------------------------------------------- the rink's loop
 def rr(off):
-    """The rink's rounded rectangle moved outward by -off (off > 0: inward), counter-clockwise from (hx, -sy)."""
+    """The rink's rounded rectangle moved outward by -off (off > 0: inward), counter-clockwise from (hx, -sy)"""
     hx, hy, r = HX - off, HY - off, R - off
     sx, sy = HX - R, HY - R
     pts = []
@@ -139,7 +128,6 @@ def inside_rr(x, y, off):
 
 
 def seg_side(i, n):
-    """Which run the loop piece i belongs to: 'end', 'corner' or 'long'."""
     b = [NE, NE + NC, NE + NC + NL, NE + 2 * NC + NL, 2 * NE + 2 * NC + NL, 2 * NE + 3 * NC + NL, 2 * NE + 3 * NC + 2 * NL, n]
     kinds = ["end", "corner", "long", "corner", "end", "corner", "long", "corner"]
     for lim, k in zip(b, kinds):
@@ -163,7 +151,6 @@ def circle(cx, cy, r, n=48):
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-# ================================================================ the ice: one sheet, the markings cut into it
 def marking(x, y):
     ax, ay = abs(x), abs(y)
     d0 = math.hypot(x, y)
@@ -186,7 +173,6 @@ def marking(x, y):
             return C["line_red"]
         if math.hypot(ax - 12.0, y - fy) < 0.5:
             return C["line_red"]
-    # the centre emblem: a six-armed snowflake in the circle (pale blue on the ice)
     if d0 < 7.6 and d0 > 1.2:
         a = math.atan2(y, x) % (math.pi / 3)
         a = min(a, math.pi / 3 - a)
@@ -222,7 +208,6 @@ def rink():
                 loop(circle(s * 35, fy, r, 40))
             loop(circle(s * 35, fy, 0.7, 12))
             loop(circle(s * 12, fy, 0.5, 10))
-    # the emblem's arms: radial edges and rings so its triangles fall inside or outside it
     for k in range(6):
         a = k * math.pi / 3
         ca, sa = math.cos(a), math.sin(a)
@@ -252,7 +237,6 @@ def rink():
         mb.face([(p.x, p.y, 0.0) for p in pts], marking(rx, ry), hint=(0, 0, 1))
     built(mb, "ROAD_FootballIceRink")
 
-    # The bank: the rink's foot curls up 0.55 m to the boards over 1.4 m (a soft kick for car and ball).
     foot, mid, top = rr(BW), rr(BW * 0.45), rr(0.0)
     mb = A.MB()
     n = len(foot)
@@ -265,7 +249,6 @@ def rink():
     built(mb, "ROAD_FootballIceBank")
 
 
-# ================================================================ boards, glass, the invisible wall and the ceiling
 ADS = ["d62828", "264cb2", "f28c26", "337342", "e6e6ea", "7a4fc9", "f5cc1a", "e6e6ea"]
 
 
@@ -280,7 +263,6 @@ def boards():
         inw = (-mx, -my)
         kind = seg_side(i, n)
         ad = ADS[i % len(ADS)] if kind == "long" else C["board"]
-        # inner face: the kick plate over the bank, the white board (adverts along the long sides) - one band each
         for (za, zb, col) in ((BH, 0.82, C["kick"]), (0.82, 1.12, ad), (1.12, BOARD, C["board"])):
             mb.face([(a[0], a[1], za), (b[0], b[1], za), (b[0], b[1], zb), (a[0], a[1], zb)], col, hint=(inw[0], inw[1], 0))
         mb.face([(a[0], a[1], BOARD), (b[0], b[1], BOARD), (bo[0], bo[1], BOARD), (ao[0], ao[1], BOARD)], C["cap"], hint=(0, 0, 1))
@@ -288,7 +270,6 @@ def boards():
                 hint=(-inw[0], -inw[1], 0))
     built(mb, "SOLID_FootballIceBoards")
 
-    # The glass: one pane per piece, 1.2 - 4 m, between aluminium stanchions at every joint (no pane touches another).
     G0, G1 = rr(-0.10), rr(-0.16)
     gm, pm = A.MB(), A.MB()
     for i in range(n):
@@ -304,7 +285,6 @@ def boards():
         gm.face([(p[0].x, p[0].y, z0), (p[1].x, p[1].y, z0), (p[1].x, p[1].y, z1), (p[0].x, p[0].y, z1)], C["glass"], hint=(-mx, -my, 0))
         gm.face([(p[3].x, p[3].y, z0), (p[2].x, p[2].y, z0), (p[2].x, p[2].y, z1), (p[3].x, p[3].y, z1)], C["glass"], hint=(mx, my, 0))
         gm.face([(p[0].x, p[0].y, z1), (p[1].x, p[1].y, z1), (p[2].x, p[2].y, z1), (p[3].x, p[3].y, z1)], C["glass"], hint=(0, 0, 1))
-        # the stanchion at the start of this piece (a square post round the joint, past the pane ends)
         c = (Vector(P[i]) + Vector(Po[i])) / 2
         q = Vector((c.x, c.y, 0))
         nn = Vector(P[i]) - Vector(Po[i])
@@ -317,7 +297,7 @@ def boards():
     built(gm, "SOLID_FootballIceGlass")
     built(pm, "DECO_FootballIceGlassPosts")
 
-    # The invisible wall behind the glass from the board top to the ceiling (its face inside the glass's thickness, never on a pane).
+    # face inside the glass's thickness, never on a pane
     I, O = rr(-0.13), rr(-1.0)
     mb = A.MB()
     for i in range(n):
@@ -334,9 +314,7 @@ def boards():
     built(mb, "COL_FootballIceCeiling")
 
 
-# ================================================================ the goals
 def net_quad(mb, P00, P10, P01, P11, nu, nv, w, col, col2, N):
-    """A net over a (planar) quad: strands along both ways, knots and strand pieces never overlapping."""
     P00, P10, P01, P11 = Vector(P00), Vector(P10), Vector(P01), Vector(P11)
     lu = (P10 - P00).length
     lv = (P01 - P00).length
@@ -362,7 +340,6 @@ def net_quad(mb, P00, P10, P01, P11, nu, nv, w, col, col2, N):
 
 
 def goal(s, col):
-    # plan polygon of the net (u: depth from the goal line, y), open at the mouth
     poly = [(0.0, -MHW - 0.5), (2.3, -MHW - 0.5), (GD, -MHW + 1.5), (GD, MHW - 1.5), (2.3, MHW + 0.5), (0.0, MHW + 0.5)]
 
     def top(u):
@@ -380,40 +357,34 @@ def goal(s, col):
         d = b - a
         L = d.length
         out = Vector((d.y, -d.x, 0)).normalized()
-        # outward: away from the goal's middle
         mid = Vector((X(GD * 0.5), 0, 0))
         if out.dot((a + b) / 2 - mid) < 0:
             out = -out
         nu = max(2, int(round(L / 0.75)))
         for side, off in ((1, 0.0), (-1, 0.025)):
             o = out * off
-            # inner copy faces in, outer copy (2.5 cm out) faces out: seen from inside the goal and from behind it
+            # inner copy faces in, outer copy 2.5 cm out: seen from inside and from behind
             N = tuple(-out) if side > 0 else tuple(out)
             net_quad(net, a + o, b + o, Vector((a.x, a.y, top(ua) - 0.05)) + o, Vector((b.x, b.y, top(ub) - 0.05)) + o,
                      nu, 7, 0.07, C["white"], C["snowb"], N)
-        # the shell (invisible): a slab 0.12-0.2 out from the net, from under the ice to over the net's top
         i0, i1, o0, o1 = a + out * 0.12, b + out * 0.12, a + out * 0.20, b + out * 0.20
         ta, tb = top(ua) + 0.16, top(ub) + 0.16
         pts = [(i0.x, i0.y), (i1.x, i1.y), (o1.x, o1.y), (o0.x, o0.y)]
         zs = [ta, tb, tb, ta]
         z0 = -0.05
-        # sides
         cen = (sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4, (ta + tb) / 4)
         for m in range(4):
             p, q_ = pts[m], pts[(m + 1) % 4]
             shell.face([(p[0], p[1], z0), (q_[0], q_[1], z0), (q_[0], q_[1], zs[(m + 1) % 4]), (p[0], p[1], zs[m])], "4d4d52", away=cen)
         shell.face([(p[0], p[1], zz) for p, zz in zip(pts, zs)], "4d4d52", hint=(0, 0, 1))
         shell.face([(p[0], p[1], z0) for p in pts], "4d4d52", hint=(0, 0, -1))
-    # the net's roof (sloping back), both ways
     rpoly = [(X(u), y, top(u) - 0.05) for (u, y) in poly]
     for side, dz in ((1, 0.0), (-1, 0.025)):
         Nr = (0, 0, -1) if side > 0 else (0, 0, 1)
         o = Vector((0, 0, dz))
-        # the roof as two quads (front rectangle to u=2.3, back trapezoid)
         p = [Vector(v) + o for v in rpoly]
         net_quad(net, p[0], p[5], p[1], p[4], 20, 3, 0.07, C["white"], C["white"], Nr)
         net_quad(net, p[1], p[4], p[2], p[3], 15, 2, 0.07, C["white"], C["white"], Nr)
-    # the shell's lid, sloping with the roof, over the walls' tops
     lid = [(u, y) for (u, y) in [(-0.02, -MHW - 0.72), (2.4, -MHW - 0.72), (GD + 0.22, -MHW + 1.42), (GD + 0.22, MHW - 1.42), (2.4, MHW + 0.72), (-0.02, MHW + 0.72)]]
     lo = [(X(u), y, top(u) + 0.12) for (u, y) in lid]
     hi = [(X(u), y, top(u) + 0.22) for (u, y) in lid]
@@ -422,16 +393,13 @@ def goal(s, col):
     for m in range(len(lid)):
         k = (m + 1) % len(lid)
         shell.face([lo[m], lo[k], hi[k], hi[m]], "4d4d52", away=(X(GD / 2), 0, top(GD / 2) + 0.17))
-    # the header over the mouth: nothing gets in above the crossbar
     b2(shell, *sorted((X(-0.05), X(0.1))), -MHW - 0.66, MHW + 0.66, GH, top(0) + 0.15, "4d4d52")
     built(shell, "COL_FootballIceGoalShell_%s" % nm)
     built(net, "DECO_FootballIceGoalNet_%s" % nm)
 
-    # the frame: a crossbar over the mouth, rails along the roof's edges, a base tube on the ice round the net's foot
     T = TMB(frame)
     yb = MHW + 0.5
     xa = X(0.0)
-    # crossbar (an octagonal tube along Y) and the two top rails back from its ends
     ring = [(0.24 * math.cos(2 * math.pi * k / 8), 0.24 * math.sin(2 * math.pi * k / 8)) for k in range(8)]
     zc = top(0) + 0.02
     for k in range(8):
@@ -446,10 +414,8 @@ def goal(s, col):
             beam(frame, (X(ua) + (s * 0.24 if k == 0 else 0), ya, top(ua) - 0.02), (X(ub), yb_, top(ub) - 0.02), 0.16, col)
         zt = 0.10 + 0.012 * (k % 2)
         beam(frame, (X(ua), ya, zt), (X(ub), yb_, zt), 0.2, col if k != 2 else C["white"], h=0.24)
-    # the back corners' uprights
     for (u, y) in poly[1:5]:
         beam(frame, (X(u), y, -0.05), (X(u), y, top(u) - 0.02), 0.12, C["white"])
-    # frost: icicles under the crossbar and rime heaped at the net's foot
     fr = random.Random(11 if s < 0 else 13)
     y = -yb + 0.3
     while y < yb - 0.3:
@@ -468,7 +434,6 @@ def goal(s, col):
     built(frame, "DECO_FootballIceGoalFrame_%s" % nm)
 
 
-# ================================================================ the fjord: ice sheet, open lead, sea, cliffs
 def shore(x, side):
     if side > 0:
         s = 100 + 8 * math.sin(x / 70) + 5 * math.sin(x / 23 + 1.0)
@@ -502,7 +467,7 @@ def H(x, y):
     return z
 
 
-LEAD = (-820.0, 46.0, -112.0, -80.0)   # the icebreaker's channel: x0, x1 (its round end), y0, y1
+LEAD = (-820.0, 46.0, -112.0, -80.0)   # x0, x1 (round end), y0, y1
 
 
 def lead_outline():
@@ -518,10 +483,8 @@ def lead_outline():
 
 
 def fjord():
-    # The ice sheet: a big rectangle with the lead cut into its south side and the rink cut out of its middle.
     XA, XB, YA, YB = -820.0, 560.0, -165.0, 150.0
     lead = lead_outline()
-    # walk: south-west corner, east, north, west, then down the west edge into the lead's mouth and round it
     outline = [(XA, YA), (XB, YA), (XB, YB), (XA, YB)] + [lead[0]] + lead[1:-1] + [lead[-1]]
     outline = F.ccw(outline)
     rink_hole = rr(-BT)
@@ -551,7 +514,6 @@ def fjord():
             return FJ
         if any((p - Vector(q)).length < 0.05 for q in lead):
             return FJ
-        # snow drifts: a little up, never down
         return FJ + max(0.0, noise.noise(Vector((x / 40, y / 40, 7.0)))) * 0.5
     mb = A.MB()
     for f, orig in zip(fc, of):
@@ -571,29 +533,25 @@ def fjord():
         else:
             for t in MG.tessellate_polygon([[Vector(q) for q in tri]]):
                 mb.face([tri[k] for k in t], col, hint=(0, 0, 1))
-    # the sheet's edges: a skirt down under the water along the outline (the lead, the open sea west and the shores)
     o = outline
     for i in range(len(o)):
         a, b = o[i], o[(i + 1) % len(o)]
         mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-        # outward normal of a ccw outline is to the right of travel
         nx, ny = (b[1] - a[1]), -(b[0] - a[0])
         mb.face([(a[0], a[1], FJ), (b[0], b[1], FJ), (b[0], b[1], -1.6), (a[0], a[1], -1.6)], C["ice2"], hint=(nx, ny, 0))
     built(mb, "DECO_FootballIceFjord")
 
-    # The sea: one plane well under everything, out to the horizon.
     mb = A.MB()
     mb.face([(-3000, -3000, SEA), (3000, -3000, SEA), (3000, 3000, SEA), (-3000, 3000, SEA)], "1a2e4d", hint=(0, 0, 1))
     built(mb, "WATER_FootballIceSea")
 
-    # Broken floes in the lead, tilted a little, their bottoms under the water.
     mb = A.MB()
     placed = []
     for k in range(70):
         x = fr.uniform(-700, 30)
         y = fr.uniform(LEAD[2] + 2, LEAD[3] - 2)
         if -50 < x < 45 and -106 < y < -86:
-            continue  # the ship lies there
+            continue
         r = fr.uniform(1.0, 4.5)
         if any(math.hypot(x - px, y - py) < r + pr + 0.5 for (px, py, pr) in placed):
             continue
@@ -604,7 +562,6 @@ def fjord():
         pprism(mb, pts, SEA - 0.3, SEA + fr.uniform(0.12, 0.3), C["ice2"], top=fr.choice([C["snow"], C["ice"], C["snowb"]]), bottom=False)
     built(mb, "DECO_FootballIceFloes")
 
-    # The cliffs and mountains on both sides and the fjord's head: one terrain, snow on the flat, rock on the steep.
     xs = [-900 + 20 * i for i in range(91)]
     ys = sorted(set([-360 + 18 * k for k in range(11)] + [-170 + 3.5 * k for k in range(19)] + [-105 + 19 * k for k in range(10)]
                     + [85 + 3.5 * k for k in range(23)] + [165 + 18 * k for k in range(12)]))
@@ -631,7 +588,7 @@ def fjord():
                 if zc < -0.2:
                     col = C["rock4"]
                 elif xc > 470 and zc < 70 and nz > 0.5:
-                    col = C["ice"] if rn > -0.1 else C["ice2"]      # the glacier at the fjord's head
+                    col = C["ice"] if rn > -0.1 else C["ice2"]
                 elif nz > 0.62 or zc > 165:
                     col = C["snow"] if rn > -0.25 else C["snowb"]
                 elif nz > 0.45:
@@ -642,7 +599,6 @@ def fjord():
                 mb.face([tuple(v) for v in q], col, hint=(0, 0, 1))
     built(mb, "DECO_FootballIceCliffs")
 
-    # Pressure ridges: jumbled slabs pushed up across the ice, and long snow drifts.
     mb = A.MB()
     for (x0, y0, x1, y1) in ((-260, -70, -235, 70), (300, -60, 280, 75), (-470, -120, -455, 40), (170, 70, 210, 95)):
         n = 26
@@ -653,7 +609,6 @@ def fjord():
                 continue
             w, l, h = fr.uniform(0.8, 2.0), fr.uniform(2, 5), fr.uniform(1.0, 3.2)
             T = TMB(mb, (x, y, FJ - 0.3), fr.uniform(0, 180))
-            # a slab leaning over: its top edge pushed sideways
             lean = fr.uniform(-0.8, 0.8)
             bot = [(-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2)]
             topp = [(px * 0.85, py * 0.6 + lean) for (px, py) in bot]
@@ -666,7 +621,6 @@ def fjord():
     built(mb, "DECO_FootballIceRidges")
 
 
-# ================================================================ the icebreaker (80 x 18 x 25 over the water)
 SHIP_O = (-6.0, -96.0, SEA)
 
 
@@ -687,30 +641,25 @@ def ship(lamps):
     for k in range(len(rings) - 1):
         r0, r1 = rings[k], rings[k + 1]
         for i in range(len(r0) - 1):
-            # the white sheer strake turns red at the bow's ice knife: a stripe of white run diagonally up the bow
             col = cols[i]
             if k >= 6 and i in (1, 8):
                 col = C["white"]
             T.face([r0[i], r0[i + 1], r1[i + 1], r1[i]], col, away=(st[k][0], 0, 1.0))
     T.face(rings[0], C["hull"], hint=(-1, 0, 0))
     T.face(rings[-1], C["hull"], hint=(1, 0, 0))
-    # the deck between the deck edges
     for k in range(len(st) - 1):
         (xa, ba, za, _), (xb, bb, zb, _) = st[k], st[k + 1]
         T.face([(xa, -ba, za), (xb, -bb, zb), (xb, bb, zb), (xa, ba, za)], C["deck"], hint=(0, 0, 1))
-    # rails along the deck edges
     for k in range(len(st) - 1):
         (xa, ba, za, _), (xb, bb, zb, _) = st[k], st[k + 1]
         for sy in (-1, 1):
             beam(T, (xa, sy * (ba - 0.15), za + 1.0), (xb, sy * (bb - 0.15), zb + 1.0), 0.09, C["white"])
             if k % 1 == 0:
                 beam(T, (xa, sy * (ba - 0.15), za - 0.02), (xa, sy * (ba - 0.15), za + 1.0), 0.07, C["white"])
-    # superstructure: three white decks, the bridge with wings on top
     b2(T, -12, 12, -7.6, 7.6, 6.6, 10.0, C["super"], top=C["super_top"], skip=("-z",))
     b2(T, -8, 11, -6.8, 6.8, 10.0, 13.0, C["super"], top=C["super_top"], skip=("-z",))
     b2(T, 1, 10.5, -6.2, 6.2, 13.0, 16.0, C["super"], top=C["super_top"], skip=("-z",))
     b2(T, 6.2, 9.6, -9.4, 9.4, 14.0, 15.4, C["super"], top=C["super_top"])
-    # dark glass all round the bridge, windows down the decks (some lit)
     wr = random.Random(3)
     for (x0, x1, yb, z0, z1, step) in ((-11.4, 11.4, 7.6, 8.2, 9.2, 1.6), (-7.4, 10.4, 6.8, 11.2, 12.2, 1.6)):
         x = x0
@@ -725,22 +674,19 @@ def ship(lamps):
         T.face([(1.4, sy * 6.23, 14.3), (10.2, sy * 6.23, 14.3), (10.2, sy * 6.23, 15.5), (1.4, sy * 6.23, 15.5)], C["glassd"], hint=(0, sy, 0))
     T.face([(10.53, -6.0, 14.2), (10.53, 6.0, 14.2), (10.53, 6.0, 15.6), (10.53, -6.0, 15.6)], C["glassd"], hint=(1, 0, 0))
     L.face([(11.03, -6.6, 11.6), (11.03, 6.6, 11.6), (11.03, 6.6, 12.4), (11.03, -6.6, 12.4)], C["window"], hint=(1, 0, 0))
-    # navigation lights on the wing ends: red to port (+Y here is port: the bow points +X), green to starboard
+    # +Y is port (the bow points +X)
     b2(L, 7.6, 8.2, 9.42, 9.6, 14.6, 15.0, "e63326")
     b2(L, 7.6, 8.2, -9.6, -9.42, 14.6, 15.0, "3e8a48")
-    # the funnel: an oval stack, red with a yellow band and a black top, hollow at the top
     FT = TMB(mb, (SHIP_O[0] - 4.0, SHIP_O[1], SHIP_O[2]), 0, (1.35, 1.0, 1.0))
     prof = [(2.1, 12.9), (2.1, 19.4), (2.05, 20.8), (2.0, 21.6), (1.95, 24.0), (1.75, 24.0), (1.75, 23.4)]
     revolve(FT, prof, 14, [C["hull"], C["funnel_band"], C["white"], C["black"], C["black"], C["black"]])
     ring_ = [(1.75 * math.cos(2 * math.pi * i / 14), 1.75 * math.sin(2 * math.pi * i / 14), 23.4) for i in range(14)]
     FT.face(ring_, "121214", hint=(0, 0, 1))
-    # the mast: a tripod on the bridge roof, a yard, the radar platform
     for (dx, dy) in ((0.9, 0), (-0.6, 1.0), (-0.6, -1.0)):
         beam(T, (6.0 + dx, dy, 15.98), (6.0, 0, 23.5), 0.22, C["super"])
     beam(T, (6.0, -2.6, 21.6), (6.0, 2.6, 21.6), 0.14, C["super"])
     b2(T, 5.0, 7.0, -1.0, 1.0, 19.0, 19.2, C["steel"])
     b2(L, 5.85, 6.15, -0.15, 0.15, 23.5, 23.8, C["lamp"])
-    # cranes: one forward, one aft, yellow
     for (cx, dirx) in ((22.0, 1), (-17.0, -1)):
         zdeck = 7.6 if cx > 0 else 7.1
         cyl(T, cx, 0, zdeck - 0.2, zdeck + 2.6, 0.8, 0.7, 10, C["yellow"])
@@ -748,7 +694,6 @@ def ship(lamps):
         beam(T, (cx + dirx * 0.6, 0.6, zdeck + 3.4), (cx + dirx * 10.5, 3.2, zdeck + 9.0), 0.45, C["yellow"])
         beam(T, (cx + dirx * 10.5, 3.2, zdeck + 9.0), (cx + dirx * 10.5, 3.2, zdeck + 5.6), 0.05, C["black"])
         b2(T, cx + dirx * 10.5 - 0.3, cx + dirx * 10.5 + 0.3, 2.9, 3.5, zdeck + 5.1, zdeck + 5.6, C["black"])
-    # the helideck over the stern: a platform on legs, H in a yellow ring
     hz = 10.2
     b2(T, -39.5, -25.0, -8.4, 8.4, hz, hz + 0.3, C["steel_d"], top="3a444f")
     for (x, y) in ((-38.5, -7.4), (-38.5, 7.4), (-26.0, -7.4), (-26.0, 7.4)):
@@ -760,7 +705,6 @@ def ship(lamps):
         a0, a1 = 2 * math.pi * i / 24, 2 * math.pi * (i + 1) / 24
         p = [(hx0 + r * math.cos(a), hy0 + r * math.sin(a), hz + 0.33) for (r, a) in ((5.4, a0), (5.4, a1), (5.9, a1), (5.9, a0))]
         T.face(p, C["yellow"], hint=(0, 0, 1))
-    # lifeboats: orange covered boats in davits on each side of the first deck
     for sy in (-1, 1):
         y = sy * 8.6
         for x0 in (-10.5, -4.0):
@@ -768,7 +712,6 @@ def ship(lamps):
                     [C["orange"], C["orange"], C["white"], C["white"]])
             for dx in (0.4, 4.8):
                 beam(T, (x0 + dx, sy * 7.5, 10.0), (x0 + dx, y, 12.6), 0.14, C["steel"])
-    # the gangway down to the ice (toward the rink) and mooring lines to bollards on the ice
     beam(T, (-1.0, 9.2, 7.0), (-7.0, 17.6, 0.62), 0.9, C["steel"], h=0.12)
     lines = [((33.0, 6.0, 8.6), (42.0, 18.5)), ((24.0, 8.4, 7.8), (24.0, 19.0)), ((-34.0, 8.0, 7.6), (-42.0, 18.5)), ((-26.0, 8.8, 7.2), (-24.0, 19.0))]
     for (p0, (bx_, by_)) in lines:
@@ -777,7 +720,6 @@ def ship(lamps):
         cyl(T, bx_, by_, FJ - SEA + 0.75, FJ - SEA + 0.85, 0.42, 0.42, 8, C["black"])
     built(mb, "DECO_FootballIceShip")
 
-    # The radar bar (turns) and the searchlight (sweeps the rink), each its own object turning about its own origin.
     rp = T.p((6.0, 0.0, 19.2))
     rb = A.MB()
     b2(rb, -0.25, 0.25, -0.25, 0.25, 0.0, 0.5, C["steel"], skip=("-z",))
@@ -786,10 +728,8 @@ def ship(lamps):
     sp = T.p((9.6, 0.0, 16.0))
     sb = A.MB()
     cyl(sb, 0, 0, 0.0, 0.7, 0.38, 0.32, 10, C["steel_d"], bottom=False)
-    # the yoke: a plate each side of the drum
     b2(sb, 0.6, 0.7, -0.12, 0.12, 0.6, 1.6, C["steel_d"])
     b2(sb, -0.7, -0.6, -0.12, 0.12, 0.6, 1.6, C["steel_d"])
-    # the drum along +Y (toward the rink) with its lens at the front
     n = 12
     yb0, yb1 = -0.55, 0.6
     rr_ = 0.55
@@ -807,28 +747,22 @@ def ship(lamps):
     INFO["ship"] = {"origin": SHIP_O, "radar": list(rp), "searchlight": list(sp)}
 
 
-# ================================================================ the fishing village, huts on the ice
 def hut(mb, win, o, rot, wall, stilts=0.0, scale=(1, 1, 1)):
-    """A rorbu: 4 x 4 m, walls to 2.6 m, a gable roof to 4 m under snow, a chimney, lit windows (into win).
-    Scaled up it is a sea house (warehouse) on the waterline."""
+    """A rorbu"""
     T, W = TMB(mb, o, rot, scale), TMB(win, o, rot, scale)
     stilts /= scale[2]
     trim = "f0e6d0" if wall != "f0e6d0" else "9e402e"
-    # plinth / stilts down to the ground
     if stilts > 0:
         for (x, y) in ((-1.7, -1.7), (1.7, -1.7), (-1.7, 1.7), (1.7, 1.7), (0, -1.7), (0, 1.7)):
             b2(T, x - 0.12, x + 0.12, y - 0.12, y + 0.12, -stilts, 0.02, C["wood_d"], skip=("-z", "+z"))
         b2(T, -1.95, 1.95, -1.95, 1.95, -0.18, 0.02, C["wood_d"], skip=())
     else:
         b2(T, -1.95, 1.95, -1.95, 1.95, -1.6, 0.02, C["plinth"], skip=("-z",))
-    # walls (the box), the gables
     b2(T, -1.8, 1.8, -1.8, 1.8, 0.02, 2.6, wall, skip=("-z", "+z"))
     for sx in (-1, 1):
         T.face([(sx * 1.8, -1.8, 2.6), (sx * 1.8, 1.8, 2.6), (sx * 1.8, 0, 3.75)], wall, hint=(sx, 0, 0))
-    # corner boards (trim) proud of the walls
     for (x, y) in ((-1.8, -1.8), (1.8, -1.8), (-1.8, 1.8), (1.8, 1.8)):
         b2(T, x - 0.09, x + 0.09, y - 0.09, y + 0.09, 0.02, 2.62, trim, skip=("-z",))
-    # roof: two slabs from the ridge to past the eaves, snow on top, dark under
     for sy in (-1, 1):
         a = (-2.15, 0.0, 3.95)
         p = [(-2.15, 0.0, 3.95), (2.15, 0.0, 3.95), (2.15, sy * 2.25, 2.35), (-2.15, sy * 2.25, 2.35)]
@@ -840,33 +774,27 @@ def hut(mb, win, o, rot, wall, stilts=0.0, scale=(1, 1, 1)):
             pa, pb = (p[0], p[3]) if m == 0 else (p[1], p[2])
             qa, qb = (q[0], q[3]) if m == 0 else (q[1], q[2])
             T.face([pa, pb, qb, qa], trim, hint=(-1 if m == 0 else 1, 0, 0))
-    # icicles along the eaves
     for sy in (-1, 1):
         x = -1.9
         while x < 1.9:
             L = 0.15 + 0.3 * abs(math.sin(x * 7.3 + sy))
             T.face([(x, sy * 2.2, 2.2), (x + 0.16, sy * 2.2, 2.2), (x + 0.08, sy * 2.15, 2.2 - L)], C["ice"], hint=(0, sy, 0))
             x += 0.38
-    # chimney, snow-capped
     b2(T, 0.8, 1.3, 0.5, 1.0, 2.9, 4.55, "8f4230", skip=("-z",))
     b2(T, 0.74, 1.36, 0.44, 1.06, 4.55, 4.7, C["snow"])
     chimney = T.p((1.05, 0.75, 4.75))
-    # door and windows on the front (-Y), windows on the sides
     b2(T, -0.45, 0.45, -1.86, -1.8, 0.02, 2.0, "38261a", skip=("+y",))
     W.face([(0.8, -1.83, 1.1), (1.5, -1.83, 1.1), (1.5, -1.83, 1.9), (0.8, -1.83, 1.9)], C["window"], hint=(0, -1, 0))
     W.face([(-1.5, -1.83, 1.1), (-0.8, -1.83, 1.1), (-0.8, -1.83, 1.9), (-1.5, -1.83, 1.9)], C["window"], hint=(0, -1, 0))
     for sx in (-1, 1):
         W.face([(sx * 1.83, -0.5, 1.1), (sx * 1.83, 0.5, 1.1), (sx * 1.83, 0.5, 1.9), (sx * 1.83, -0.5, 1.9)], C["window"], hint=(sx, 0, 0))
-    # window frames (white, proud of the wall, behind the glass)
     for (x0, x1) in ((0.72, 1.58), (-1.58, -0.72)):
         b2(T, x0, x1, -1.82, -1.81, 1.02, 1.98, trim, skip=("+y",))
-    # the step and a snow drift at the door
     b2(T, -0.7, 0.7, -2.4, -1.8, 0.02, 0.22, C["wood_l"], skip=("-z", "+y"))
     return chimney
 
 
 def ice_hut(mb, o, rot, wall):
-    """A small ice-fishing shed on skids with its hole, a stool and a bucket."""
     T = TMB(mb, o, rot)
     for y in (-0.7, 0.7):
         b2(T, -1.3, 1.3, y - 0.08, y + 0.08, -0.01, 0.12, C["wood_d"], skip=("-z",))
@@ -884,15 +812,12 @@ def ice_hut(mb, o, rot, wall):
     for sx in (-1, 1):
         T.face([(sx * 1.3, -1.0, 2.1), (sx * 1.3, 1.0, 1.7), (sx * 1.3, 1.0, 1.85), (sx * 1.3, -1.0, 2.25)], "f0e6d0", hint=(sx, 0, 0))
     b2(T, -0.35, 0.35, -0.9, -0.85, 0.15, 1.7, "38261a", skip=("+y",))
-    # the hole in the ice (dark water, 3 cm up), a stool and a bucket beside it
     T.face([(1.9 + 0.45 * math.cos(2 * math.pi * k / 10), -1.5 + 0.45 * math.sin(2 * math.pi * k / 10), 0.03) for k in range(10)], "1a2e4d", hint=(0, 0, 1))
     cyl(T, 2.7, -0.7, -0.01, 0.45, 0.2, 0.2, 6, C["wood_l"], bottom=False)
     cyl(T, 1.2, -1.9, -0.01, 0.4, 0.2, 0.24, 8, "264cb2", bottom=False)
 
 
 def person(mb, x, y, z, facing, lod=1):
-    """A fan on the stand (the shared spectator, crowd_lib): a winter jacket, a bobble hat for most, the scarf in the
-    colour of the end they back, turned to the rink."""
     look = CL.look(rnd, shirts=JACKETS, skins=(C["skin"], "c66a3d", "9c4f32"), pants=("16223a", "2a2a2e", "4a4d55"),
                    shoes=("2a2a2e", "38261a"), hat=(HATS if rnd.random() < 0.7 else None), scarf=(RED if x < 0 else BLUE))
     CL.spectator(mb, x, y, z, rnd=rnd, look_at=(x * 0.6, 0.0), lod=lod, look=look,
@@ -912,7 +837,6 @@ def stands():
                 if abs(x) > 1.2 and rnd.random() < 0.62:
                     person(mbc, x + rnd.uniform(-0.1, 0.1), sy * (HY + BT + 2.6 + 1.5 * k), top, -sy, lod=1 if k == 0 else 2)
                 x += 1.1
-        # a roof of corrugated sheet over them on posts, snow along its top
         yb = sy * (HY + BT + 6.7)
         for x in range(-36, 37, 8):
             b2(mbs, x - 0.12, x + 0.12, yb - 0.32, yb - 0.08, FJ - 0.02, 5.2, C["steel_d"], skip=("-z",))
@@ -924,7 +848,6 @@ def stands():
         mbs.face([p[3], p[2], (37, yb + sy * 0.4, 5.48), (-37, yb + sy * 0.4, 5.48)], "424c5c", hint=(0, sy, 0))
         for sx in (-1, 1):
             mbs.face([(sx * 37, yf, 4.58), (sx * 37, yf, 4.7), (sx * 37, yb + sy * 0.4, 5.6), (sx * 37, yb + sy * 0.4, 5.48)], "424c5c", hint=(sx, 0, 0))
-        # the back wall of the stand (wind shelter)
         b2(mbs, -36, 36, *sorted((yb + sy * 0.05, yb + sy * 0.2)), FJ - 0.02, 5.4, "30475c", skip=("-z",))
     built(mbs, "DECO_FootballIceStands")
     built(mbc, "DECO_FootballIceCrowd")
@@ -939,7 +862,6 @@ def masts(lamps):
             b2(mb, x - 0.35, x + 0.35, y - 0.35, y + 0.35, FJ - 0.02, 19.6, C["steel_d"], skip=("-z",))
             for z in range(1, 19, 3):
                 b2(mb, x - 0.42, x + 0.42, y - 0.42, y + 0.42, z, z + 0.12, C["steel"])
-            # the lamp head: a frame tilted toward the rink, six lamps
             b2(mb, x - 2.6, x + 2.6, y - 0.3, y + 0.3, 19.6, 21.8, C["steel_d"])
             for k in range(6):
                 lx = x - 2.0 + 0.8 * k
@@ -947,10 +869,8 @@ def masts(lamps):
                     lamps.face([(lx - 0.32, y - sy * 0.32, lz - 0.32), (lx + 0.32, y - sy * 0.32, lz - 0.32), (lx + 0.32, y - sy * 0.32, lz + 0.32),
                                 (lx - 0.32, y - sy * 0.32, lz + 0.32)], C["lamp"], hint=(0, -sy, 0))
             pts.append((x, y - sy * 0.6, 20.7))
-            # the ceiling net's cables run from this mast's top across to its partner
             if sy > 0:
                 beam(mb, (x, -y, 17.3), (x, y, 17.3), 0.06, C["rope"])
-    # the ceiling net: ropes along the rink between the cross cables, a sparse grid at 17.4 m
     for yy in (-28, -14, 0, 14, 28):
         beam(mb, (-HX + 4, yy, 17.42), (HX - 4, yy, 17.42), 0.05, C["rope"])
     for xx in (-56, -20, 20, 56):
@@ -960,7 +880,7 @@ def masts(lamps):
 
 
 def penguin(mb):
-    """About 0.95 m tall, standing at the origin, its white front toward -Y."""
+    """About 0.95 m tall, standing at the origin, its white front toward -Y"""
     n = 10
     prof = [(0.0, 0.03), (0.2, 0.06), (0.29, 0.22), (0.31, 0.42), (0.27, 0.6), (0.19, 0.72), (0.2, 0.8), (0.17, 0.9), (0.08, 0.96), (0.0, 0.97)]
     for k in range(len(prof) - 1):
@@ -978,7 +898,6 @@ def penguin(mb):
             pts = [(ra * math.cos(t0), ra * math.sin(t0) * 0.85, za), (ra * math.cos(t1), ra * math.sin(t1) * 0.85, za),
                    (rb * math.cos(t1), rb * math.sin(t1) * 0.85, zb), (rb * math.cos(t0), rb * math.sin(t0) * 0.85, zb)]
             mb.face(pts, col, hint=(math.cos(tm) * (zb - za), math.sin(tm) * (zb - za), -(rb - ra)))
-    # beak, flippers, feet
     mb.face([(-0.05, -0.12, 0.86), (0.05, -0.12, 0.86), (0.0, -0.3, 0.82)], C["orange"], hint=(0, 0, 1))
     mb.face([(0.05, -0.12, 0.86), (-0.05, -0.12, 0.86), (0.0, -0.12, 0.8)], C["orange"], hint=(0, -1, 0))
     mb.face([(0.05, -0.12, 0.86), (0.0, -0.12, 0.8), (0.0, -0.3, 0.82)], C["orange"], hint=(1, 0, -0.3))
@@ -992,8 +911,6 @@ def village(lamps):
     mb, win = A.MB(), A.MB()
     huts = []
     hr = random.Random(17)
-    # rorbu along the north shore: a row on stilts at the water's edge, others up on the shelf
-    # rorbu on stilts at the water, sea houses among them, more up on the shelf in two rows
     spots = []
     for k, x in enumerate([-128, -116, -104, -92, -79, -66, -53, -38, -22, -8, 6, 20, 33, 46, 58, 70]):
         if k % 4 == 2:
@@ -1012,7 +929,6 @@ def village(lamps):
         wall = HUT_WALLS[(k * 5) % len(HUT_WALLS)] if sc[0] < 1.5 else "9e402e"
         huts.append(hut(mb, win, (x, y, base), 180 + hr.uniform(-5, 5), wall,
                         stilts=(base - min(min(g), FJ) + 0.3) if on_stilts else 0.0, scale=sc))
-    # a jetty out onto the ice from the middle of the row
     jx = -30.0
     s = shore(jx, 1)
     for k in range(9):
@@ -1020,7 +936,6 @@ def village(lamps):
         for sx in (-1.4, 1.4):
             b2(mb, jx + sx - 0.15, jx + sx + 0.15, y - 0.15, y + 0.15, FJ - 0.4, 1.0, C["wood_d"], skip=("-z",))
     b2(mb, jx - 1.7, jx + 1.7, s - 21, s + 7, 1.0, 1.2, C["wood"], top=C["snow2"])
-    # fish-drying racks (A-frames with cod hung on the poles) on the shelf
     for (x, off) in ((-82, 26), (-60, 30), (8, 27), (26, 31)):
         y = shore(x, 1) + off
         g = H(x, y)
@@ -1035,7 +950,6 @@ def village(lamps):
                 mb.face([(fx, fy, g + zz - 0.05), (fx + 0.12, fy, g + zz - 0.6), (fx, fy, g + zz - 1.05), (fx - 0.12, fy, g + zz - 0.6)], C["fish"], hint=(0, -1, 0))
                 mb.face([(fx, fy + 0.02, g + zz - 0.05), (fx - 0.12, fy + 0.02, g + zz - 0.6), (fx, fy + 0.02, g + zz - 1.05), (fx + 0.12, fy + 0.02, g + zz - 0.6)], C["fish"], hint=(0, 1, 0))
                 fx += 0.45
-    # upturned rowing boats on the shore, a few lamp posts with warm lamps
     for (x, off, rot) in ((-112, 9, 20), (-66, 8, -15), (-12, 9, 35), (44, 10, -25), (60, 9, 10)):
         y = shore(x, 1) + off
         g = H(x, y)
@@ -1047,7 +961,6 @@ def village(lamps):
         b2(mb, x - 0.1, x + 0.1, y - 0.1, y + 0.1, g - 0.3, g + 4.2, C["black"], skip=("-z",))
         b2(mb, x - 0.1, x + 0.1, y - 0.1, y + 0.7, g + 4.2, g + 4.35, C["black"])
         b2(lamps, x - 0.22, x + 0.22, y + 0.3, y + 0.74, g + 3.75, g + 4.2, C["window"])
-    # a little church with a steeple at the village's west end
     cx, cy = -140.0, shore(-140, 1) + 22
     g = max(H(cx + dx, cy + dy) for dx in (-4, 4) for dy in (-6, 6))
     T = TMB(mb, (cx, cy, g), 180)
@@ -1077,15 +990,12 @@ def village(lamps):
 
 def rinkside(lamps):
     mb = A.MB()
-    # ice-fishing sheds out on the fjord, both ends
     for (x, y, rot, wall) in ((-118, -38, 20, "9e402e"), (-126, -52, -10, "2f4468"), (-136, -30, 60, "f3e3a0"),
                               (128, 44, -30, "5f7a6b"), (140, 58, 15, "9e402e"), (150, 40, 80, "f0e6d0"), (-96, 58, 5, "c66a3d")):
         ice_hut(mb, (x, y, FJ), rot, wall)
-    # snow heaps from the ice resurfacer by the corners (well clear of the penguins' path)
     for (x, y, r, h) in ((66, 30, 3.2, 2.0), (-66, -30, 3.6, 2.4), (-68, 27, 2.6, 1.6), (64, -32, 2.4, 1.4), (72, -8, 2.0, 1.2)):
         prof = [(r, FJ - 0.05), (r * 0.8, FJ + h * 0.45), (r * 0.45, FJ + h * 0.85), (0.0, FJ + h)]
         revolve(TMB(mb, (x, y, 0), 0, (1.0, 0.8, 1.0)), [(rr_, z) for (rr_, z) in prof], 9, [C["snow"], C["snow2"], C["snowb"]])
-    # the ice resurfacer parked behind the blue end
     T = TMB(mb, (69.0, 12.0, FJ), 90)
     b2(T, -1.1, 1.1, -2.2, 2.2, 0.5, 1.9, C["white"], top="264cb2", skip=("-z",))
     b2(T, -1.15, 1.15, -2.25, -1.0, 1.9, 2.5, "264cb2")
@@ -1094,7 +1004,6 @@ def rinkside(lamps):
     b2(T, -1.2, 1.2, 2.2, 2.9, 0.25, 1.0, C["steel"])
     for (wx, wy) in ((-1.1, -1.4), (1.1, -1.4), (-1.1, 1.4), (1.1, 1.4)):
         b2(T, wx - 0.24 if wx < 0 else wx + 0.03, wx - 0.03 if wx < 0 else wx + 0.24, wy - 0.5, wy + 0.5, -0.01, 0.9, "141417", skip=("-z",))
-    # the scoreboard on a tower behind the red end: red and blue panels lit (into the lamps)
     sx, sy = -71.0, 0.0
     for dy in (-3.0, 3.0):
         b2(mb, sx - 0.3, sx + 0.3, dy - 0.3, dy + 0.3, FJ - 0.02, 9.0, C["steel_d"], skip=("-z",))
@@ -1102,7 +1011,6 @@ def rinkside(lamps):
     for (y0, y1, col) in ((-6.0, -0.4, RED), (0.4, 6.0, BLUE)):
         lamps.face([(sx + 0.33, y0, 9.6), (sx + 0.33, y1, 9.6), (sx + 0.33, y1, 12.9), (sx + 0.33, y0, 12.9)], col, hint=(1, 0, 0))
     b2(mb, sx - 0.9, sx + 0.4, -6.6, 6.6, 13.5, 13.75, C["snow"])
-    # team flags on poles at the rink's ends
     for s, col in ((-1, RED), (1, BLUE)):
         for yy in (-24.0, 24.0):
             px = s * (HX + 4.5)
@@ -1113,7 +1021,6 @@ def rinkside(lamps):
 
 
 def aurora():
-    """Fading curtains of the aurora: over the fjord's mouth to the west and over the northern cliffs."""
     bands = [(0.0, "b5dfb5"), (0.3, "4aa58e"), (0.65, "22e6ff"), (1.0, "7a3cff")]
     curtains = [((-430, -260), (-470, 240), 70, 230, 40), ((-200, 300), (380, 330), 170, 360, 46), ((330, -200), (520, 220), 150, 300, 36)]
     for ci, (p0, p1, zb, zt, n) in enumerate(curtains):
@@ -1135,7 +1042,6 @@ def aurora():
                 za0, zb0 = h0 + (zt - zb) * fa, h0 + (zt - zb) * fb
                 za1, zb1 = h1 + (zt - zb) * fa, h1 + (zt - zb) * fb
                 mb.face([(a.x, a.y, za0), (b.x, b.y, za1), (b.x, b.y, zb1), (a.x, a.y, zb0)], ca, hint=(-nrm.x, -nrm.y, 0))
-        # its UVs: along the curtain (repeating) and up it, for the game's gradient texture
         ob = built(mb, "DECO_FootballIceAurora_%d" % (ci + 1))
         me = ob.data
         uv = me.uv_layers.active.data
@@ -1148,7 +1054,6 @@ def aurora():
                 uv[li].uv = (t * 5.0, max(0.0, min(1.0, (v.z - h) / (zt - zb))))
 
 
-# ================================================================ main
 def main():
     A.new_scene()
     lamps = A.MB()
@@ -1165,7 +1070,6 @@ def main():
     aurora()
     built(lamps, "DECO_FootballIceLamps")
 
-    # the penguins: each its own object standing at its origin on the path round the boards
     pr = random.Random(23)
     hx, hy, r = HX + BT + 0.75, HY + BT + 0.75, R + BT + 0.75
     loop = rr(-(BT + 0.75))
@@ -1178,7 +1082,6 @@ def main():
         ob.rotation_euler = (0, 0, pr.uniform(0, 6.28))
     INFO["penguin_path"] = {"hx": hx, "hy": hy, "r": r, "z": FJ}
 
-    # ---- markers
     A.mk("MK_FIELD_CENTER", (0, 0, 0))
     A.mk("MK_GOAL_RED", (-GL, 0, 0), 90.0, (2 * MHW, 1, GH))
     A.mk("MK_GOAL_BLUE", (GL, 0, 0), -90.0, (2 * MHW, 1, GH))
@@ -1190,7 +1093,6 @@ def main():
         A.mk("MK_LIGHT_%d" % (k + 1), p)
     for k, c in enumerate(huts[1::3]):
         A.mk("MK_HUT_SMOKE_%d" % (k + 1), c)
-    # reused backdrop pieces (the builder puts the King / Spleef models there): igloos, snowmen, pines, icebergs
     props = {
         "IGLOO": [(-92, 22, 30), (-98, -14, 200), (94, -22, 140), (-150, 34, 80), (-45, shore(-45, 1) + 24, 170)],
         "SNOWMAN": [(-72, 14, 0), (74, -18, 90), (-70, -26, 200), (-26, shore(-26, 1) + 14, 180), (30, shore(30, 1) + 20, 160)],
@@ -1226,7 +1128,6 @@ def main():
         render()
 
 
-# ================================================================ preview renders (small, few samples)
 def import_party(key, marker):
     path = os.path.join(PARTY, key + ".fbx")
     if not os.path.exists(path):
@@ -1254,14 +1155,12 @@ def render():
         for kind, key in (("MK_IGLOO", "KingIceIgloo"), ("MK_SNOWMAN", "KingIceSnowman"), ("MK_PINE", "KingIcePine"), ("MK_BERG", "SpleefIceberg")):
             if o.name.startswith(kind):
                 import_party(key, o)
-    # glass: see-through
     gm = bpy.data.materials.new("Glass")
     gm.use_nodes = True
     bs = gm.node_tree.nodes["Principled BSDF"]
     bs.inputs["Base Color"].default_value = (0.75, 0.9, 1.0, 1)
     bs.inputs["Alpha"].default_value = 0.18
     bpy.data.objects["SOLID_FootballIceGlass"].data.materials[0] = gm
-    # glowing bits
     em = bpy.data.materials.new("Glow")
     em.use_nodes = True
     nt = em.node_tree

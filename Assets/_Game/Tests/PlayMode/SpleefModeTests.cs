@@ -127,7 +127,6 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator LastOutBeforeTheWinner_ScoresSecondPlace()
         {
-            // Two fall together first, a third a moment later; the fourth stays on the floor and wins.
             foreach (var p in new[] { players[1], players[2] })
                 p.Teleport(mode.CellCenter(mode.CellAt(p.transform.position)) - Vector3.up * 20f, Quaternion.identity);
             yield return new WaitForSeconds(1.1f);

@@ -8,13 +8,8 @@ using V = CarParty.Modes.TrafficSubLayout.V;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Banliyö, the traffic hunt's American suburb on a sunny weekend, built on every machine alike from
-    /// <see cref="TrafficSubLayout"/>: curving loop roads and walled cul-de-sacs (dead ends a hider can be trapped in), lawns
-    /// with sprinklers, picket fences, a brick school with its bus and sports field, a little park, the sheriff's station.
-    /// It fills an empty <see cref="TrafficCity"/> with its own road network: the street traffic and the bots then drive
-    /// it as they do any other. Everything stands on one flat plane at the map's height, as the traffic sim requires.
-    /// Height ladder of the flat layers (m): lawn 0, garden patches .004-.008, wet grass .01, drives and paths .012,
-    /// pavement .016-.018, kerb .024-.026, asphalt .03-.033, paint .04.
+    /// Banliyo, the traffic hunt's American suburb: loop roads, walled cul-de-sacs, school, park, sheriff's station, filling an empty TrafficCity.
+    /// All flat layers sit on one plane at the map's height; layer heights (m): lawn 0, garden .004-.008, wet grass .01, drives and paths .012, pavement .016-.018, kerb .024-.026, asphalt .03-.033, paint .04.
     /// </summary>
     public static class TrafficSubArena
     {
@@ -42,10 +37,7 @@ namespace CarParty.Modes
         static readonly Color FlagBlue = new Color32(0x24, 0x57, 0x9A, 255);
         static readonly Color[] HouseColor = { new Color32(0x8C, 0xBF, 0xE6, 255), new Color32(0xF4, 0xEC, 0xD8, 255), new Color32(0xC4, 0x6A, 0x45, 255) };
 
-        /// <summary>
-        /// Fills the city (its generated grid is thrown away). <paramref name="root"/> is the city's Root;
-        /// <paramref name="addNav"/> takes a point of the bots' road map, a world position.
-        /// </summary>
+        /// <summary>Fills the city, throwing away its generated grid; addNav takes a world point of the bots' road map</summary>
         public static void Build(TrafficCity city, Transform root, Action<Vector3> addNav, CarModelLibrary library)
         {
             var layout = new TrafficSubLayout();
@@ -62,14 +54,14 @@ namespace CarParty.Modes
             var motion = new GameObject("BanliyoMotion").AddComponent<TrafficSubMotion>();
             motion.transform.SetParent(root, false);
 
-            // The flat things are relative to the map's middle: the surfaces and the depth stay exact.
+            // flat things are relative to the map's middle: surfaces and depth stay exact
             var groundRoot = new GameObject("BanliyoGround").transform;
             groundRoot.SetParent(root, false);
             groundRoot.position = center;
             var flat = new FlatMarks();
             var strips = new Strips();
 
-            // One lawn out to the hills: nobody reaches its edge, the sound wall is far inside it.
+            // one lawn out to the hills: nobody reaches its edge
             ArenaKit.Box(root, "Ground", center + Vector3.down * 0.5f, new Vector3(1640f, 1f, 1640f), Grass);
 
             Roads(layout, flat, strips);
@@ -91,8 +83,6 @@ namespace CarParty.Modes
         static Vector3 World(Vector3 center, V p, float y = 0f) => center + new Vector3(p.x, y, p.z);
         static Vector3 Local(V p, float y) => new(p.x, y, p.z);
         static Quaternion Facing(V f) => Quaternion.LookRotation(new Vector3(f.x, 0f, f.z));
-
-        // ================= The road network =================
 
         static void Network(TrafficCity city, TrafficSubLayout layout, Vector3 center)
         {
@@ -143,7 +133,6 @@ namespace CarParty.Modes
                     strips.Along(road, s * half, s * kerb, road.kerb0, road.kerb1, Kerb, yK);
                     strips.Along(road, s * kerb, s * pave, road.pave0, road.pave1, Pavement, yP);
                 }
-                // The dashed middle line, clear of the crossings.
                 float length = road.Length;
                 for (float a = TrafficSubLayout.StopBack + 2f; a < length - TrafficSubLayout.StopBack - 2f; a += 6f)
                 {
@@ -152,7 +141,6 @@ namespace CarParty.Modes
                     flat.Add(Line, Local(road.c[i] + t * 0.5f, 0.04f), 0.18f, 3f, t.Yaw);
                 }
             }
-            // The widened corners where a branch leaves a through road.
             foreach (var (at, arm) in layout.Mouths)
             {
                 V m = at + arm * half;
@@ -172,7 +160,7 @@ namespace CarParty.Modes
                 strips.Annulus(at, TrafficSubLayout.RingOuter, TrafficSubLayout.RingOuter + TrafficSubLayout.KerbWidth, Kerb, 0.024f);
                 strips.Annulus(at, TrafficSubLayout.RingOuter + TrafficSubLayout.KerbWidth, TrafficSubLayout.RingCorridor, Pavement, 0.016f);
 
-                // The island: a kerb, grass, a big tree; solid and higher than it looks, so nobody cuts across.
+                // solid and higher than it looks, so nobody cuts across
                 Vector3 c = World(center, at);
                 ArenaKit.Cylinder(root, "IslandKerb", c + Vector3.up * 0.2f, TrafficSubLayout.RingIsland * 2f - 0.2f, 0.4f, Kerb);
                 ArenaKit.Cylinder(root, "IslandGrass", c + Vector3.up * 0.23f, TrafficSubLayout.RingIsland * 2f - 1f, 0.46f, Lawns[0]);
@@ -182,8 +170,6 @@ namespace CarParty.Modes
                 TreeAt(root, c, 9.5f, Quaternion.Euler(0f, at.x * 7f + at.z * 3f, 0f));
             }
         }
-
-        // ================= Lots =================
 
         static void Houses(Transform root, Vector3 center, TrafficSubLayout layout, FlatMarks flat, TrafficSubMotion motion, CarModelLibrary library)
         {
@@ -195,7 +181,6 @@ namespace CarParty.Modes
                 float yaw = lot.facing.Yaw;
                 ArenaKit.Box(root, keys[lot.variant], World(center, lot.at, lot.h * 0.5f - 0.01f), new Vector3(lot.w, lot.h, lot.d), HouseColor[lot.variant], turn, art: keys[lot.variant]);
 
-                // Its front lawn, a shade of its own; the drive across it.
                 float lawnDepth = lot.driveLength - 1f;
                 V lawn = lot.at + lot.facing * (lot.d * 0.5f + lawnDepth * 0.5f);
                 flat.Add(Lawns[lot.lawn], Local(lawn, LawnY[lot.lawn]), lot.w + 3f, lawnDepth, yaw);
@@ -213,7 +198,7 @@ namespace CarParty.Modes
                     V at = lot.at - lot.facing * (lot.d * 0.5f + d * 0.5f);
                     ArenaKit.Box(root, Key + "Yard", World(center, at, 0.565f), new Vector3(w, 1.15f, d), White, turn, collider: false, art: Key + "Yard");
                     V r = lot.facing.Right;
-                    // A garden's fence: solid higher than it looks, nobody jumps it.
+                    // solid higher than it looks, nobody jumps it
                     Hidden(root, "YardFence", World(center, at + r * (w * 0.5f - 0.1f), 1.2f), new Vector3(0.4f, 2.4f, d), turn);
                     Hidden(root, "YardFence", World(center, at - r * (w * 0.5f - 0.1f), 1.2f), new Vector3(0.4f, 2.4f, d), turn);
                     Hidden(root, "YardFence", World(center, at - lot.facing * (d * 0.5f - 0.1f), 1.2f), new Vector3(w, 2.4f, 0.4f), turn);
@@ -223,7 +208,7 @@ namespace CarParty.Modes
             foreach (var (a, b) in layout.Fences) FenceRun(root, center, a, b);
         }
 
-        // Pickets from a to b: pieces a touch stretched to fill it exactly, end to end (no end caps, no overlap).
+        // pickets a touch stretched to fill a to b exactly, no end caps, no overlap
         static void FenceRun(Transform root, Vector3 center, V a, V b)
         {
             V span = b - a;
@@ -239,7 +224,7 @@ namespace CarParty.Modes
             {
                 V at = a + dir * ((k + 0.5f) * each);
                 var piece = ArenaKit.Box(root, art, World(center, at, height * 0.5f - 0.01f), new Vector3(0.16f, height, each), White, Facing(dir), art: art);
-                // Thicker and higher than the pickets: a car stops at it and never climbs over.
+                // thicker and higher than the pickets: a car stops at it, never climbs over
                 var collider = piece.GetComponent<BoxCollider>();
                 if (collider)
                 {
@@ -250,7 +235,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A parked car of the game's own on a drive, fixed as a wall is.
         static void ParkedCar(Transform root, Vector3 at, float yaw, CarModelLibrary library, System.Random random, TrafficSubMotion motion)
         {
             if (!library || library.Count == 0) return;
@@ -265,8 +249,6 @@ namespace CarParty.Modes
             box.center = bounds.center;
             box.size = bounds.size;
         }
-
-        // ================= Trees, lamps, signs =================
 
         static void Greenery(Transform root, Vector3 center, TrafficSubLayout layout, Strips strips, TrafficSubMotion motion)
         {
@@ -287,7 +269,7 @@ namespace CarParty.Modes
             if (ArenaKit.Dress(trunk, Key + "Tree")) FitArt(trunk, new Vector3(5.85f * k, height, 5.35f * k));
         }
 
-        // A dressed thin collider whose model is wider than it (as TrafficCity's posts and trees).
+        // model is wider than its collider (as TrafficCity's posts and trees)
         static void FitArt(GameObject post, Vector3 look)
         {
             Transform model = null;
@@ -303,7 +285,6 @@ namespace CarParty.Modes
         {
             foreach (var (at, facing) in layout.Lamps)
             {
-                // The arm (the model's width) across the road's edge.
                 var turn = Facing(facing.Right);
                 var post = ArenaKit.Box(root, "StreetLamp", World(center, at, 3.5f), new Vector3(0.3f, 7f, 0.3f), Metal, turn);
                 if (ArenaKit.Dress(post, "TrafficStreetLamp")) FitArt(post, new Vector3(1.6f, 7f, 0.4f));
@@ -315,18 +296,14 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The school, the station, the park =================
-
         static void School(Transform root, Vector3 center, FlatMarks flat, TrafficSubMotion motion)
         {
             Vector3 At(float x, float y, float z) => center + new Vector3(x, y, z);
             var south = Quaternion.LookRotation(Vector3.back);
             var west = Quaternion.LookRotation(Vector3.left);
 
-            // The building, its front to the street across the drop-off.
             ArenaKit.Box(root, Key + "School", At(0f, 6.24f, 52f), new Vector3(46.26f, 12.5f, 22.13f), Brick, south, art: Key + "School");
 
-            // The drop-off's asphalt and its kerb line, a walk to the door, the bus on its pad.
             flat.Add(Asphalt, new Vector3(0f, 0.033f, 30f), 40f, 12f);
             flat.Add(Kerb, new Vector3(0f, 0.012f, 37f), 42f, 2f);
             flat.Add(Line, new Vector3(0f, 0.04f, 35.6f), 40f, 0.3f);
@@ -336,7 +313,6 @@ namespace CarParty.Modes
             flat.Add(Drive, new Vector3(33f, 0.012f, 31f), 15f, 6f);
             ArenaKit.Box(root, Key + "Bus", At(33f, 1.53f, 31f), new Vector3(2.76f, 3.08f, 10.55f), new Color32(0xF5, 0xCC, 0x1A, 255), west, art: Key + "Bus");
 
-            // The flagpole by the door, its flag moving in the breeze.
             ArenaKit.Box(root, "Flagpole", At(-28f, 6f, 38f), new Vector3(0.2f, 12f, 0.2f), White);
             var flag = new GameObject("Flag").transform;
             flag.SetParent(root, false);
@@ -345,7 +321,6 @@ namespace CarParty.Modes
             ArenaKit.Box(flag, "FlagBand", At(-26.7f, 11f, 38f), new Vector3(2.5f, 0.3f, 0.08f), White, collider: false);
             motion.Flag = flag;
 
-            // The sports field behind: a lighter pitch, mown stripes, white lines, a stand along it; the swings at the side.
             flat.Add(Lawns[0], new Vector3(0f, 0.005f, 91f), 80f, 46f);
             for (int k = 0; k < 8; k += 2)
                 flat.Add(FieldDark, new Vector3(-35f + k * 10f, 0.008f, 91f), 10f, 46f);
@@ -398,12 +373,9 @@ namespace CarParty.Modes
                 TreeAt(root, center + new Vector3(x, 0f, z), 8f + Mathf.Abs(x) % 3f, Quaternion.Euler(0f, x * 11f, 0f));
         }
 
-        // ================= The edge and the world round it =================
-
         static void Edge(Transform root, Vector3 center)
         {
-            // The wooden sound wall on all four sides (its inner face at 222 m), the corners not overlapping: two sides reach
-            // past the other two's ends.
+            // wooden sound wall on all four sides, inner face at 222 m; two sides reach past the other two's ends so corners don't overlap
             const int pieces = 18;
             const float thick = 0.52f, height = 3.2f, inner = 222f;
             for (int side = 0; side < 4; side++)
@@ -418,13 +390,11 @@ namespace CarParty.Modes
                     Vector3 at = turn * new Vector3(along, height * 0.5f - 0.01f, inner + thick * 0.5f);
                     ArenaKit.Box(root, Key + "Wall", center + at, new Vector3(thick, height, each), new Color32(0x6E, 0x4A, 0x2A, 255), turn * Quaternion.Euler(0f, 90f, 0f), art: Key + "Wall");
                 }
-                // The shell above it, unseen.
                 Hidden(root, "Shell", center + turn * new Vector3(0f, 9f, inner + thick + 0.5f), new Vector3(span + 4f, 18f, 1f), turn);
             }
             Hidden(root, "Ceiling", center + Vector3.up * 26f, new Vector3(460f, 1f, 460f), Quaternion.identity);
         }
 
-        // Beyond the wall: more of the same roofs and trees (nothing to touch), the water tower over them, far hills.
         static void Neighbours(Transform root, Vector3 center, TrafficSubLayout layout)
         {
             string[] keys = { Key + "HouseA", Key + "HouseB", Key + "HouseC" };
@@ -456,7 +426,6 @@ namespace CarParty.Modes
             var air = new GameObject("BanliyoAir");
             air.transform.SetParent(root, false);
             air.transform.position = center;
-            // A high bright midday: a warm white sun, a clean blue sky, the air just hazy at the hills.
             air.AddComponent<DriftAtmosphere>().Within(650f).ClearToSky().Configure(new Vector3(58f, -32f, 0f), new Color(1f, 0.96f, 0.86f), 1.55f,
                 new Color(0.66f, 0.82f, 0.96f), 0.0007f, new Color(0.46f, 0.72f, 0.97f),
                 new Color(0.62f, 0.78f, 0.98f), new Color(0.92f, 0.92f, 0.82f), new Color(0.45f, 0.52f, 0.36f), 1f);
@@ -471,9 +440,6 @@ namespace CarParty.Modes
             motion.Center = center;
         }
 
-        // ================= Helpers =================
-
-        // A collider nobody sees.
         static void Hidden(Transform root, string name, Vector3 at, Vector3 size, Quaternion turn)
         {
             var box = ArenaKit.Box(root, name, at, size, Color.gray, turn);
@@ -481,7 +447,6 @@ namespace CarParty.Modes
             if (renderer) renderer.enabled = false;
         }
 
-        // Flat strips and discs, one mesh per colour, as FlatMarks is for rectangles.
         sealed class Strips
         {
             readonly Dictionary<Color32, (List<Vector3> vertices, List<int> triangles)> byColor = new();
@@ -500,7 +465,7 @@ namespace CarParty.Modes
                 mesh.vertices.Add(Local(b, y));
                 mesh.vertices.Add(Local(c, y));
                 mesh.vertices.Add(Local(d, y));
-                // Clockwise from above, the way a face looks up in Unity (whichever way round the corners came).
+                // clockwise from above so the face looks up in Unity, whichever way the corners came
                 float area = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
                 if (area <= 0f) mesh.triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
                 else mesh.triangles.AddRange(new[] { first, first + 2, first + 1, first, first + 3, first + 2 });
@@ -508,7 +473,7 @@ namespace CarParty.Modes
 
             public void Triangle(Color color, float y, V a, V b, V c) => Quad(color, y, a, b, c, c);
 
-            /// <summary>A band along a road, between two distances right of its middle, leaving metres free at each end.</summary>
+            /// <summary>A band along a road, between two distances right of its middle, leaving metres free at each end</summary>
             public void Along(TrafficSubLayout.Road road, float from, float to, float skip0, float skip1, Color color, float y)
             {
                 float step = TrafficSubLayout.Road.Step;

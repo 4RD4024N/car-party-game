@@ -9,35 +9,22 @@ using Random = UnityEngine.Random;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// A car scraping along something (docs/IMPACT_PLAN.md sections 5 and 7): a lasting contact sliding at 3 m/s or more.
-    /// A state, not an event: where the car is simulated it is worked out from its contacts (<see cref="Report"/>) and
-    /// sent as one byte (<see cref="Packed"/>); every machine then draws it itself, all of it scaled by the scrape's
-    /// <see cref="Heat"/> (how fast it slides and how hard it presses):
-    /// <list type="bullet">
-    /// <item>the spray (<see cref="FxBursts.Scrape"/>): sparks dragged along and left behind, a glowing core, embers,
-    /// paint flakes, dust and grit by the material;</item>
-    /// <item>a flickering light at the contact, and a scuff projected onto the wall (in the car's paint, a decal: see
-    /// <see cref="ScuffDecals"/>) that fades;</item>
-    /// <item>the sound: two loops (a slow, chattering band and a fast, dense one) crossfaded by the speed, with a
-    /// random flutter and little ticks of burrs catching; the four nearest scrapes heard at most;</item>
-    /// <item>a fine rumble in the driver's hands.</item>
-    /// </list>
-    /// </summary>
+    /// <summary>A car scraping along something (docs/IMPACT_PLAN.md sections 5 and 7): lasting contact sliding at 3 m/s or more.
+    /// A state, not an event: worked out from contacts where simulated (Report), sent as one byte (Packed), drawn by every machine scaled by Heat: spark spray (FxBursts.Scrape), flickering light and fading wall scuff (ScuffDecals), two crossfaded sound loops, driver rumble.</summary>
     [DisallowMultipleComponent]
     public class CarScrape : MonoBehaviour
     {
-        /// <summary>Speed along the contact (m/s) at which a contact becomes a scrape, and below which it stops being one.</summary>
+        /// <summary>Speed along the contact (m/s) at which a contact becomes a scrape, and below which it stops.</summary>
         public const float StartSpeed = 3f, KeepSpeed = 2f;
-        /// <summary>Slide speed (m/s) at which a scrape is as hot as it gets (pressed normally).</summary>
+        /// <summary>Slide speed (m/s) at which a scrape is as hot as it gets.</summary>
         public const float FullSpeed = 26f;
-        /// <summary>Seconds without a scraping contact before the scrape is over.</summary>
+        /// <summary>Seconds without a scraping contact before the scrape ends.</summary>
         public const float Linger = 0.1f;
         /// <summary>Scrapes heard at once, across all cars.</summary>
         public const int MaxVoices = 4;
-        /// <summary>The most scratch hits a second a scrape gives the body (CarDamage; drawn once scratches are, CH-02).</summary>
+        /// <summary>Most scratch hits a second a scrape gives the body (CarDamage; CH-02).</summary>
         public const float ScratchesPerSecond = 4f;
-        /// <summary>Metres between the scuff's stamps along the wall (<see cref="ScuffDecals"/>).</summary>
+        /// <summary>Metres between scuff stamps along the wall.</summary>
         public const float ScuffSpacing = 0.3f;
 
         CarController car;
@@ -45,19 +32,17 @@ namespace CarParty.Impact
         CarVisuals visuals;
         bool remote;
 
-        // The state: level 0 (none) .. 3, what is scraped, on which side.
         public int Level { get; private set; }
         public ImpactSurface Surface { get; private set; }
         public ImpactZone Zone { get; private set; }
         public bool Active => Level > 0;
-        /// <summary>0..1: how hot the scrape is (speed along the contact, and how hard it presses where that is known).</summary>
+        /// <summary>0..1: how hot the scrape is (slide speed, and press where known).</summary>
         public float Heat { get; private set; }
 
-        // Where simulated: the contact (in the car's space), its speed along, how hard it presses (in g).
         Vector3 localPoint, localNormal;
         float slide, press;
         float lastContact = -10f;
-        // This step's strongest scraping contact (OnCollisionStay may report several).
+        // strongest scraping contact this step (OnCollisionStay may report several)
         bool candidate;
         Vector3 candidatePoint, candidateNormal;
         float candidateSlide, candidatePress;
@@ -65,11 +50,10 @@ namespace CarParty.Impact
 
         FxBursts.ScrapeDebt debt;
         float nextScratch, nextTick, heatSmooth;
-        // The sound, the light and the scuff live on their own object (never on the car's transform).
         GameObject rig;
         AudioSource slowLoop, fastLoop;
         Light glow;
-        // The scuff being laid: the last stamp's place on the wall (a chain of stamps; broken by a gap or a corner).
+        // last scuff stamp on the wall (chain broken by a gap or corner)
         bool scuffChain;
         Vector3 scuffPoint, scuffNormal;
         Collider scuffCollider;
@@ -77,15 +61,15 @@ namespace CarParty.Impact
         static readonly RaycastHit[] WallHits = new RaycastHit[8];
         float loopVolume;
         bool audible;
-        float flutterSeed; // each car's own flutter
+        float flutterSeed;
 
         static readonly List<CarScrape> all = new();
         static int rankedFrame = -1;
 
-        /// <summary>Raised on every machine up to <see cref="ScratchesPerSecond"/> times a second while scraping.</summary>
+        /// <summary>Raised on every machine up to ScratchesPerSecond times a second while scraping.</summary>
         public event ImpactHandler Scratched;
 
-        /// <summary><paramref name="car"/>'s scrape (added the first time).</summary>
+        /// <summary>The car's scrape (added the first time).</summary>
         public static CarScrape On(CarController car)
         {
             if (!car) return null;
@@ -115,16 +99,13 @@ namespace CarParty.Impact
             if (rig) Destroy(rig);
         }
 
-        // ================= Where simulated =================
-
         /// <summary>A lasting contact of the simulated car (its OnCollisionStay).</summary>
         public void Report(Collision collision)
         {
             remote = false;
             int count = collision.contactCount;
             if (count == 0) return;
-            // The deepest contact: a real point on the surface (an average of several, on two faces of a corner, would
-            // lie in the air between them).
+            // deepest contact: a real point on the surface (an average of two corner faces would lie in the air)
             Vector3 point = Vector3.zero, normal = Vector3.zero;
             float deepest = float.MaxValue;
             for (int i = 0; i < count; i++)
@@ -137,9 +118,9 @@ namespace CarParty.Impact
             }
             if (normal.sqrMagnitude < 1e-6f) return;
             normal.Normalize();
-            // The road under an upright car is the ground, not a scrape (the wheels hold it).
+            // the road under an upright car is the ground, not a scrape
             if (Vector3.Dot(normal, Vector3.up) > 0.7f && Vector3.Dot(transform.up, Vector3.up) > 0.3f) return;
-            // The face really touched (a deep contact reports the car's own face; see ImpactEvent.SurfaceNormal).
+            // face really touched (a deep contact reports the car's own face; see ImpactEvent.SurfaceNormal)
             normal = ImpactEvent.SurfaceNormal(collision.collider, point, normal);
             float along = ImpactEvent.SlideOf(collision.relativeVelocity, normal);
             if (!float.IsFinite(along) || along < KeepSpeed || along <= candidateSlide) return;
@@ -147,7 +128,7 @@ namespace CarParty.Impact
             candidatePoint = point;
             candidateNormal = normal;
             candidateSlide = along;
-            // How hard it presses: the contact's push this step, in g of the car's weight.
+            // press: the contact's push this step, in g of the car's weight
             float mass = car && car.Body ? Mathf.Max(1f, car.Body.mass) : 1000f;
             float g = collision.impulse.magnitude / (Mathf.Max(1e-4f, Time.fixedDeltaTime) * mass * 9.81f);
             candidatePress = float.IsFinite(g) ? g : 0f;
@@ -158,7 +139,7 @@ namespace CarParty.Impact
         {
             if (remote || !car || !car.Simulate) return;
             float now = Time.time;
-            // A still car never scrapes (pressed against a wall it is only leaning).
+            // a still car never scrapes (pressed to a wall it only leans)
             bool moving = car.Velocity.sqrMagnitude > KeepSpeed * KeepSpeed;
             if (candidate && moving && candidateSlide >= (Active ? KeepSpeed : StartSpeed))
             {
@@ -182,10 +163,7 @@ namespace CarParty.Impact
             candidateSlide = 0f;
         }
 
-        /// <summary>
-        /// 0..1: a scrape at <paramref name="speed"/> m/s along, pressed with <paramref name="pressG"/> g (0 for not
-        /// known: as if leaning normally). Mostly the speed; a hard press makes it hotter, a light brush cooler.
-        /// </summary>
+        /// <summary>0..1 heat of a scrape at speed m/s along, pressed with pressG g (0 unknown: leaning normally); mostly speed, a hard press hotter, a light brush cooler.</summary>
         public static float HeatOf(float speed, float pressG = 0f)
         {
             float s = Mathf.InverseLerp(StartSpeed * 0.7f, FullSpeed, speed);
@@ -193,18 +171,16 @@ namespace CarParty.Impact
             return Mathf.Clamp01(s * p);
         }
 
-        /// <summary>The level (1..3) a scrape of <paramref name="heat"/> is sent as.</summary>
+        /// <summary>Level (1..3) a scrape of heat is sent as.</summary>
         public static int LevelOf(float heat) => heat < 0.33f ? 1 : heat < 0.66f ? 2 : 3;
 
-        // ================= Over the network =================
-
-        /// <summary>The state in one byte: level (2 bits), material (3 bits), side (3 bits). 0: not scraping.</summary>
+        /// <summary>State in one byte: level (2 bits), material (3 bits), side (3 bits); 0 is not scraping.</summary>
         public byte Packed => Level <= 0 ? (byte)0 : Pack(Level, Surface, Zone);
 
         public static byte Pack(int level, ImpactSurface surface, ImpactZone zone) =>
             (byte)(Mathf.Clamp(level, 0, 3) | ((int)surface & 7) << 2 | ((int)zone & 7) << 5);
 
-        /// <summary>Unpacks a state byte; false (not scraping) for 0 or a side this build does not know.</summary>
+        /// <summary>Unpacks a state byte; false for 0 or an unknown side.</summary>
         public static bool Unpack(byte packed, out int level, out ImpactSurface surface, out ImpactZone zone)
         {
             level = packed & 3;
@@ -227,8 +203,6 @@ namespace CarParty.Impact
             else Level = 0;
         }
 
-        // ================= Every machine: what it looks, sounds and feels like =================
-
         void Update()
         {
             RankVoices();
@@ -239,7 +213,7 @@ namespace CarParty.Impact
             if (on)
             {
                 GetContact(out point, out normal, out speed);
-                // A proxy knows its level and its speed, not how hard it presses: the hotter of the two.
+                // a proxy knows its level and speed, not the press: the hotter of the two
                 if (remote) Heat = Mathf.Max(HeatOf(speed), (Level - 1) / 3f + 0.1f);
             }
             heatSmooth = Mathf.MoveTowards(heatSmooth, on ? Heat : 0f, dt * 6f);
@@ -267,7 +241,7 @@ namespace CarParty.Impact
             UpdateRig(on, point, normal, speed, dt);
         }
 
-        /// <summary>Spark-like particles a second at <paramref name="heat"/> (0: none for this material): for checks and tuning.</summary>
+        /// <summary>Spark-like particles a second at heat (0: none for this material), for checks and tuning.</summary>
         public static float EmitRate(ImpactSurface surface, ImpactZone zone, float heat)
         {
             if (heat <= 0f) return 0f;
@@ -281,7 +255,7 @@ namespace CarParty.Impact
             };
         }
 
-        /// <summary>The scrape's loops (metal, stone or the roof); none for the soft things.</summary>
+        /// <summary>The scrape's loops (metal, stone or roof); none for soft things.</summary>
         public static bool SoundOf(ImpactSurface surface, ImpactZone zone, out ScrapeSound sound)
         {
             sound = ScrapeSound.Concrete;
@@ -296,7 +270,7 @@ namespace CarParty.Impact
             }
         }
 
-        /// <summary>The scrape's slow-band clip (null: silent material).</summary>
+        /// <summary>Slow-band clip (null: silent material).</summary>
         public static AudioClip ClipOf(ImpactSurface surface, ImpactZone zone) =>
             SoundOf(surface, zone, out var sound) ? SoundBank.ScrapeClip(sound, false) : null;
 
@@ -309,7 +283,7 @@ namespace CarParty.Impact
                 speed = slide;
                 return;
             }
-            // A proxy knows only the side: the middle of that face of the body, low on the sides; the speed from the car's.
+            // a proxy knows only the side: middle of that body face, low on the sides; speed from the car's
             var (center, half, rotation) = car.BodyBox();
             Vector3 local = Zone switch
             {
@@ -340,15 +314,13 @@ namespace CarParty.Impact
             return local ? local.Car == car : car.Simulate;
         }
 
-        // ---- The sound, the light and the scuff ----
-
         void UpdateRig(bool on, Vector3 point, Vector3 normal, float speed, float dt)
         {
             bool sounding = on && SoundOf(Surface, Zone, out var sound) && audible;
             float target = 0f;
             float t = Mathf.InverseLerp(StartSpeed, FullSpeed, speed);
             if (sounding) target = Mathf.Lerp(0.3f, 0.95f, heatSmooth) * (Surface == ImpactSurface.Wood && Zone != ImpactZone.Roof ? 0.6f : 1f);
-            // In fast (80 ms), out a little slower (150 ms): no clicks.
+            // in fast (80 ms), out a little slower (150 ms): no clicks
             loopVolume = Mathf.MoveTowards(loopVolume, target, (target > loopVolume ? 1f / 0.08f : 1f / 0.15f) * dt);
             bool scuffing = on && Zone != ImpactZone.Roof && Surface != ImpactSurface.MetalCar && Surface != ImpactSurface.Soft
                             && Surface != ImpactSurface.Glass;
@@ -360,17 +332,17 @@ namespace CarParty.Impact
             if (normal.sqrMagnitude < 0.01f) normal = Vector3.up;
             if (on) rig.transform.SetPositionAndRotation(point + normal * 0.03f, Quaternion.LookRotation(normal, Vector3.up));
 
-            // Two bands: the slow, chattering one under the fast, dense one that comes in with speed.
+            // slow chattering band under the fast dense one that comes in with speed
             if (loopVolume > 0.001f && SoundOf(Surface, Zone, out sound))
             {
                 float fast = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 18f, speed));
                 float flutter = 0.8f + 0.2f * Mathf.PerlinNoise(Time.time * 11f, flutterSeed);
-                // Kept low (a heavy body grinding, not a rasp): rising only a little with speed.
+                // kept low (heavy body grinding, not a rasp), rising a little with speed
                 float pitch = Mathf.Lerp(0.75f, 0.95f, t) * (1f + 0.04f * (Mathf.PerlinNoise(Time.time * 3f, 0.5f) - 0.5f));
                 float master = loopVolume * flutter * GameSettings.EffectsVolume;
                 Drive(slowLoop, SoundBank.ScrapeClip(sound, false), master * (1f - 0.85f * fast), pitch);
                 Drive(fastLoop, SoundBank.ScrapeClip(sound, true), master * fast, pitch);
-                // Burrs catching: little ticks, more of them the faster (metal and stone).
+                // burrs catching: little ticks, more with speed (metal and stone)
                 if (sounding && sound != ScrapeSound.Roof && Time.time >= nextTick)
                 {
                     nextTick = Time.time + 1f / (2f + 12f * heatSmooth) * Random.Range(0.5f, 1.5f);
@@ -384,7 +356,7 @@ namespace CarParty.Impact
                 if (fastLoop.isPlaying) fastLoop.Stop();
             }
 
-            // The light at the contact: the sparks' glow on the car and the wall, flickering.
+            // light at the contact: spark glow on car and wall, flickering
             glow.enabled = glowing;
             if (glowing)
             {
@@ -392,16 +364,12 @@ namespace CarParty.Impact
                 glow.range = 2.5f + 3f * heatSmooth;
             }
 
-            // The scuff: a mark along the wall in the car's paint, wider the harder, projected onto the wall itself.
+            // scuff: mark along the wall in the car's paint, wider the harder
             if (scuffing) LayScuff(point, normal);
             else scuffChain = false;
         }
 
-        /// <summary>
-        /// Finds the wall at the contact (a ray from the car's side into it: never the car itself, nor another car) and,
-        /// every <see cref="ScuffSpacing"/> along it, stamps a streak from the last stamp to here. A gap, a corner or
-        /// another object starts a new chain; a wall no longer touching (the car pulling away) ends it.
-        /// </summary>
+        /// <summary>Finds the wall at the contact (ray from the car's side, never the car itself or another car) and stamps a streak every ScuffSpacing from the last stamp; a gap, corner or other object starts a new chain, a wall no longer touching ends it.</summary>
         void LayScuff(Vector3 point, Vector3 normal)
         {
             if (!FindWall(point, normal, out var hit))
@@ -424,7 +392,6 @@ namespace CarParty.Impact
             if ((hit.point - scuffPoint).sqrMagnitude < ScuffSpacing * ScuffSpacing) return;
             if (!visuals) visuals = GetComponent<CarVisuals>();
             var paint = visuals ? visuals.Color : Color.grey;
-            // The decal's breadth: the stroke inside it swells and thins on its own.
             float width = 0.14f + 0.3f * heatSmooth;
             ScuffDecals.Stamp(ref scuffStroke, scuffPoint, hit.point, (scuffNormal + hit.normal).normalized, width, paint,
                 AttachOf(hit.collider));
@@ -432,12 +399,11 @@ namespace CarParty.Impact
             scuffNormal = hit.normal;
         }
 
-        /// <summary>The wall behind <paramref name="point"/> (on the car's side, <paramref name="normal"/> out of the
-        /// wall), if it is really there: within reach of the contact and facing the car.</summary>
+        /// <summary>The wall behind point (on the car's side, normal out of the wall) if really there: within reach and facing the car.</summary>
         bool FindWall(Vector3 point, Vector3 normal, out RaycastHit wall)
         {
             const float back = 0.6f;
-            // A proxy's contact is a guess at its body's side: the wall may be a little further off.
+            // a proxy's contact is a guess at its body's side: the wall may be a little further off
             float reach = remote ? 0.4f : 0.2f;
             wall = default;
             int count = Physics.RaycastNonAlloc(point + normal * back, -normal, WallHits, back + reach,
@@ -456,7 +422,7 @@ namespace CarParty.Impact
             return best < float.MaxValue;
         }
 
-        // What a mark sticks to: a moving body or an animated part carries it along; the still world keeps it.
+        // moving bodies and animated parts carry the mark along; the still world keeps it
         static Transform AttachOf(Collider collider)
         {
             if (collider.attachedRigidbody) return collider.attachedRigidbody.transform;
@@ -473,7 +439,7 @@ namespace CarParty.Impact
             if (source.clip != clip)
             {
                 source.clip = clip;
-                source.time = Random.Range(0f, clip.length * 0.9f); // two cars never in step
+                source.time = Random.Range(0f, clip.length * 0.9f);
             }
             if (!source.isPlaying) source.Play();
             source.volume = volume;
@@ -488,7 +454,7 @@ namespace CarParty.Impact
             fastLoop = MakeLoop();
             var lightObject = new GameObject("Glow");
             lightObject.transform.SetParent(rig.transform, false);
-            lightObject.transform.localPosition = Vector3.forward * 0.3f; // a little off the wall, towards the car
+            lightObject.transform.localPosition = Vector3.forward * 0.3f;
             glow = lightObject.AddComponent<Light>();
             glow.type = LightType.Point;
             glow.shadows = LightShadows.None;
@@ -505,10 +471,7 @@ namespace CarParty.Impact
             }
         }
 
-        /// <summary>
-        /// Once a frame for all cars: the <see cref="MaxVoices"/> nearest scrapes are heard (and glow). Two cars scraping
-        /// each other make one sound (the nearer).
-        /// </summary>
+        /// <summary>Once a frame for all cars: the MaxVoices nearest scrapes are heard and glow; two cars scraping each other make one sound.</summary>
         static void RankVoices()
         {
             if (rankedFrame == Time.frameCount) return;
@@ -534,7 +497,7 @@ namespace CarParty.Impact
 
         static readonly List<CarScrape> Ranked = new();
 
-        // A car scraping another car that is already heard (nearer, so ranked before it): one sound for the two.
+        // car scraping another already heard (nearer): one sound for the two
         static bool PairedWithNearer(CarScrape s, int index)
         {
             for (int j = 0; j < index; j++)
@@ -545,7 +508,7 @@ namespace CarParty.Impact
             return false;
         }
 
-        /// <summary>Cars whose scrape is sounding now (for checks: at most <see cref="MaxVoices"/>).</summary>
+        /// <summary>Cars whose scrape is sounding now (for checks: at most MaxVoices).</summary>
         public static int VoicesPlaying()
         {
             int n = 0;

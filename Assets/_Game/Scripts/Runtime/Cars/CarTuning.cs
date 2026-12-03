@@ -6,27 +6,22 @@ namespace CarParty.Cars
     /// <summary>Synthesised engine character (see Audio.EngineSynth).</summary>
     public enum EngineSound
     {
-        Standard, // four-cylinder
+        Standard,
         Sport,    // smoother, higher straight-six
         Buzzy,    // small rasping four
-        V10,      // high-revving race engine
-        Electric, // motor whine
-        V8,       // deep, burbling
-        Diesel,   // low clatter
+        V10,
+        Electric,
+        V8,
+        Diesel,
     }
 
-    /// <summary>
-    /// How one car model differs from the base car (<see cref="SimCarProfile"/> on the CarController): its handling
-    /// as scales and offsets on the base profile, and its engine sound. Stored per model in the
-    /// <see cref="CarModelLibrary"/>, applied when the body is chosen (CarVisuals).
-    /// </summary>
+    /// <summary>Per-model scales and offsets on the base <see cref="SimCarProfile"/>, plus engine sound.</summary>
     [Serializable]
     public class CarTuning
     {
         [Tooltip("A note for the editor. The garage shows the language tables' \"car.<slug>.summary\", never this.")]
         public string summary = "";
 
-        /// <summary>Nothing filled in: the base car's numbers, as a fresh entry has them.</summary>
         public bool IsUnset => string.IsNullOrWhiteSpace(summary) && massScale == 1f && powerScale == 1f && gripScale == 1f
                                && steerScale == 1f && topSpeedScale == 1f;
 
@@ -34,7 +29,7 @@ namespace CarParty.Cars
         public float massScale = 1f;
         [Tooltip("Peak power at the wheels.")]
         public float powerScale = 1f;
-        // Retained so older CarModelLibrary assets still deserialize; launch force now follows power-to-mass.
+        // kept so older CarModelLibrary assets still deserialize; launch force follows power-to-mass now
         [HideInInspector]
         public float launchScale = 1f;
         public float gripScale = 1f;
@@ -75,13 +70,12 @@ namespace CarParty.Cars
         [Tooltip("How deep this car's engine sounds against its type: below 1 bigger and lower (more thump), above 1 higher.")]
         public float engineDepth = 1f;
 
-        /// <summary>The base profile with this car's differences applied (a copy; the base stays as it is).</summary>
         public SimCarProfile Apply(SimCarProfile baseProfile)
         {
             var p = baseProfile.Clone();
             p.mass *= massScale;
             p.power *= powerScale;
-            // Launch pull follows the model's power per unit mass; power takes over fully as speed rises.
+            // launch pull follows power per mass; power takes over as speed rises
             p.maxDrivePerKg *= powerScale / Mathf.Max(0.1f, massScale);
             p.tireFriction *= gripScale;
             p.steerLateralAccel *= steerScale;
@@ -96,7 +90,6 @@ namespace CarParty.Cars
             return p;
         }
 
-        // ---- Garage stats, 1..5 ----
         public int SpeedRating => Rate(topSpeedScale, 0.85f, 1.15f);
         public int AccelerationRating => Rate(powerScale / Mathf.Max(0.1f, massScale), 0.65f, 1.55f);
         public int HandlingRating => Rate((gripScale + steerScale) * 0.5f + downforceScale * 0.02f - centerOfMassOffset, 0.85f, 1.2f);

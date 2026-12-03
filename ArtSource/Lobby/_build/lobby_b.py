@@ -22,7 +22,6 @@ def build_rest(rnd):
     b = Builder(tr, "Kart", sh=1.5)
     HW = K.W / 2
     def add_(mb, nm): return A.add(mb, nm)
-    # ---------------------------------------------------------------- kart road
     kerb = np.abs(tr.kappa) > 1 / 48.0
     rows = list(range(0, N, 2)) + [N]
     per = 60; start = 0; n_ch = 0
@@ -41,7 +40,6 @@ def build_rest(rnd):
                 pts = [b.P(i, lat[c], dzs[c]), b.P(i, lat[c + 1], dzs[c + 1]), b.P(j, lat[c + 1], dzs[c + 1]), b.P(j, lat[c], dzs[c])]
                 mb.face(pts, col, hint=UP)
         n_ch += 1; add_(mb, "ROAD_kart_%02d" % n_ch); start = end
-    # ---------------------------------------------------------------- openings, barriers, collision
     def s_near(x, y): return float(tr.s[int(np.argmin(np.hypot(tr.x - x, tr.y - y)))])
     o1 = s_near(K.CX + (60 - 97) * K.SX, K.CY + (85 - 35) * K.SY); o2 = s_near(K.CX + (74 - 97) * K.SX, K.CY + (58 - 35) * K.SY)
     os_ = sorted([o1, o2]); gap = 8.0
@@ -50,9 +48,8 @@ def build_rest(rnd):
     for side, nm in ((1, "L"), (-1, "R")):
         b.walls("SOLID_kart_barrier_%s" % nm, side, c0, 0.7, 1.2, base_drop=0.4, colors=("29292e", "4d4d52", "1f1f24"), ranges=ranges, name_fmt="%s_%02d")
         b.walls("COL_kart_%s" % nm, side, c0, 0.5, 3.2, base_drop=3.0, colors=("2f4468",) * 3, ranges=ranges, name_fmt="%s_%02d")
-    for oo in os_:   # barrier end caps are implicit; add small bollards at the opening mouths
+    for oo in os_:
         pass
-    # ---------------------------------------------------------------- bridge body (embankments + soffit)
     sa = F["sa"]; mb = MB()
     lat_e = HW + 1.5
     def zedge(i, side): return tr.z[i % N] + math.tan(tr.bank[i % N]) * side * lat_e - 0.06
@@ -74,14 +71,13 @@ def build_rest(rnd):
         if abs(sm) <= SPAN:
             Pa, Pb, Pc, Pd = b.P(i, -lat_e, -1.06), b.P(i, lat_e, -1.06), b.P(j, lat_e, -1.06), b.P(j, -lat_e, -1.06)
             mb.face([Pa, Pb, Pc, Pd], "6f7f95", hint=(0, 0, -1))
-    for sgn, ss in ((1, sa - SPAN), (-1, sa + SPAN)):   # end caps of the embankment towards the opening
+    for sgn, ss in ((1, sa - SPAN), (-1, sa + SPAN)):
         i = tr.idx(ss)
         pa, pb = b.P(i, -lat_e), b.P(i, lat_e)
         zi_a, zi_b = zedge(i, -1), zedge(i, 1)
         mb.face([(pa[0], pa[1], 0), (pb[0], pb[1], 0), (pb[0], pb[1], zi_b - 1.0), (pa[0], pa[1], zi_a - 1.0)], "8b8f93", hint=(-sgn * tr.tx[i] * -1 if False else (sgn * tr.tx[i]) * -1, (sgn * tr.ty[i]) * -1, 0)) if False else None
         mb.face([(pa[0], pa[1], 0), (pb[0], pb[1], 0), (pb[0], pb[1], zi_b - 1.0), (pa[0], pa[1], zi_a - 1.0)], "8b8f93", hint=(sgn * tr.tx[i], sgn * tr.ty[i], 0))
     add_(mb, "SOLID_kart_bridge")
-    # ---------------------------------------------------------------- start line + portal
     mb = MB()
     for lane in range(-7, 7):
         for rk in range(2):
@@ -95,7 +91,6 @@ def build_rest(rnd):
     x, y, z = b.P(i0_, 0.0)
     obox(mb, x, y, ang, 0.7, c0 + 2.3, z + 6.6, z + 7.8, "f2f2ed", top="d91f1f")
     add_(mb, "SOLID_kart_portal")
-    # ---------------------------------------------------------------- gates
     apex = auto_apex(tr, 1 / 48.0, sep=70.0)
     gates = auto_gates(apex, Lk, avoid=[(sa - 20, sa + 20)], lo=60.0, hi=110.0)
     k_ = 1
@@ -113,14 +108,12 @@ def build_rest(rnd):
     for k, s in enumerate(gates):
         i = tr.idx(s); x, y, z = b.P(i, 0.0, 0.3)
         mk("MK_KART_GATE_%02d" % k, (x, y, z), face_dir_deg(tr.tx[i], tr.ty[i]))
-    # ---------------------------------------------------------------- boundary
     mb = MB(); mc = MB()
     for (x0, x1, y0, y1) in ((-157, 157, 155, 155.6), (-157, 157, -155.6, -155), (155, 155.6, -155, 155), (-155.6, -155, -155, 155)):
         mb.box(x0, x1, y0, y1, -0.5, 3.0, "8d8478", top="d9c79e")
     for (x0, x1, y0, y1) in ((-158, 158, 155.6, 156.6), (-158, 158, -156.6, -155.6), (155.6, 156.6, -156, 156), (-156.6, -155.6, -156, 156)):
         mc.box(x0, x1, y0, y1, -1.0, 6.5, "2f4468")
     A.add(mb, "SOLID_fence"); A.add(mc, "COL_boundary")
-    # ---------------------------------------------------------------- inside trees (SOLID trunks, DECO crowns), kerb-side only
     kdk = b.kd
     def ok_tree(x, y):
         if abs(x) < 11 or abs(y) < 11: return False
@@ -142,7 +135,6 @@ def build_rest(rnd):
         loft_out(mt, rings, ["734d29"]); mt.face(rings[-1], "5f3e22", hint=UP)
         pine(mcr, x, y, 1.6, rnd.uniform(6, 9), rnd); n += 1
     A.add(mt, "SOLID_tree_trunks"); A.add(mcr, "DECO_tree_crowns")
-    # ---------------------------------------------------------------- scenery outside the fence
     mb = MB()
     for t in range(70):
         a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(1.0, 1.0)
@@ -167,7 +159,7 @@ def build_rest(rnd):
             obox(mb, -40 + 24 * math.cos(a0), wy, 0, 1.2, 1.0, 28 + 24 * math.sin(a0) - 1.2, 28 + 24 * math.sin(a0) + 0.2, ["f5cc1a", "1f66d9", "1a8c40", "f2801a"][k % 4])
         s0 = (-40 + 1.25 * math.cos(a0), 28 + 1.25 * math.sin(a0))   # spokes start at the hub: they used to overlap each other at the axle
         mb.face([(s0[0], wy - 0.15, s0[1]), (p0[0], wy - 0.15, p0[1]), (p0[0] + 0.3, wy - 0.15, p0[1]), (s0[0] + 0.3, wy - 0.15, s0[1])], "9e9c94", hint=(0, -1, 0))
-    obox(mb, -40, wy, 0, 1.25, 0.35, 26.75, 29.25, "7a7f86")   # hub
+    obox(mb, -40, wy, 0, 1.25, 0.35, 26.75, 29.25, "7a7f86")
     obox(mb, -52, wy, 0, 0.4, 1.4, 0, 28, "7a7f86"); obox(mb, -28, wy, 0, 0.4, 1.4, 0, 28, "7a7f86"); obox(mb, -40, wy, 0, 12.0, 0.4, 26, 28.4, "7a7f86")
     A.add(mb, "DECO_ferris_wheel")
     mb = MB()
@@ -176,12 +168,11 @@ def build_rest(rnd):
         rings = [ringz(circle(6, 0.2, x, y), z - 2.2), ringz(circle(6, 1.6, x, y), z), ringz(circle(6, 0.2, x, y), z + 2.4)]
         loft_out(mb, rings, [col, col]); obox(mb, x, y, 0, 0.02, 0.02, z - 8.0, z - 2.2, "f2f2ed")
     A.add(mb, "DECO_balloons")
-    # A few soft cumulus over the park, drifting high (the sky itself draws the far clouds): rounded puffs, no boxes.
+    # a few soft cumulus drifting high over the park (the sky draws the far clouds)
     mb = MB(); r4 = random.Random(3)
     for k in range(9):
         D.soft_cloud(mb, r4, r4.uniform(-220, 220), r4.uniform(-220, 220), r4.uniform(100, 140) + 0.4 * k, r4.uniform(40, 70), ("f2f2ed", "ededeb"))
     A.add(mb, "DECO_clouds")
-    # ---------------------------------------------------------------- breakables
     for x in range(-24, 25, 6): brk("cone", x, -29.0)
     for oo in os_:
         i = tr.idx(oo)
@@ -201,7 +192,6 @@ def build_rest(rnd):
     for (x, y) in ((16, -62), (-16, -62), (16, -88), (-16, -88)): brk("tree_small", x, y)
     for (x, y) in ((85, -120), (100, -118), (92, -128), (104, -126)): brk("piece", x, y)
     for (x, y) in ((-130, 75), (-130, 95), (-30, 60)): brk("fence", x, y)
-    # ---------------------------------------------------------------- markers
     mk("MK_LOBBY_CENTER", (0, 0, 0))
     for k, (x, y) in enumerate(SPAWNS, 1): mk("MK_LOBBY_SPAWN_%d" % k, (x, y, 0.3), face_dir_deg(0, -1))
     for k, (y, h) in enumerate(((16.0, 1.6), (9.5, 1.0), (22.5, 0.6)), 1): mk("MK_PODIUM_%d" % k, (-22.0, y, h + 0.3), face_dir_deg(1, 0))
@@ -210,7 +200,6 @@ def build_rest(rnd):
     mk("MK_FALL_Y", (0.0, 0.0, -BOWL_D - 8.0))
     new = L.finish(OUT)
     per, total = L.stats()
-    # kart path json
     step = max(1, int(round(8.0 / tr.ds)))
     gp = []
     for o in sorted((o for o in bpy.data.objects if o.name.startswith("MK_KART_GATE_")), key=lambda o: o.name): gp += [round(float(c), 3) for c in o.matrix_world.translation]

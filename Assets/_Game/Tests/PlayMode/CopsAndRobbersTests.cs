@@ -60,7 +60,7 @@ namespace CarParty.Tests
         {
             int index = gm.Modes.ToList().FindIndex(m => m is CopsAndRobbersMode);
             Assert.GreaterOrEqual(index, 0, "the mode is in the Playground");
-            // These tests read the city's objects: the mode has other maps, so hold it to this one.
+            // the mode has other maps; pin it to the city
             typeof(CopsAndRobbersMode).GetField("onlyMap", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(gm.Modes[index], "Map_City");
             gm.SelectMode(index);
             foreach (var p in players)
@@ -71,7 +71,6 @@ namespace CarParty.Tests
             yield return new WaitForSeconds(0.5f);
         }
 
-        // The HUD's goal line, as every machine works it out (the vault, the arrests).
         static HudCounter Counter(string key)
         {
             var objective = new HudObjective();
@@ -93,7 +92,7 @@ namespace CarParty.Tests
             Assert.AreEqual(0f, vault.Value, "the vault is empty");
             Assert.AreEqual(3f, vault.Max, "one robber: three bags to win");
 
-            // Three bags (the most a robber carries), then the hideout.
+            // three bags is the most a robber carries
             for (int i = 0; i < 3; i++)
             {
                 var bag = ActiveLoot();
@@ -112,7 +111,6 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Cop_ArrestsRobberByRamming()
         {
-            // A bot as the other player.
             SessionManager.Instance.AddBot();
             yield return WaitUntil(() => NetworkPlayer.All.Count == 2, 2f, "second player");
             var other = NetworkPlayer.All.First(p => p.IsBot);
@@ -121,7 +119,7 @@ namespace CarParty.Tests
             var cop = NetworkPlayer.All.First(p => p.Badge == CopsAndRobbersMode.CopBadge);
             var robber = NetworkPlayer.All.First(p => p.Badge.StartsWith(CopsAndRobbersMode.RobberBadge));
 
-            // Names are hidden in this mode: the tower shows only the local player's own side.
+            // names are hidden in this mode
             var rows = new List<HudRankEntry>();
             gm.Mode.HudRanks(gm.Players, rows);
             bool hostIsCop = host.Badge == CopsAndRobbersMode.CopBadge;
@@ -137,12 +135,11 @@ namespace CarParty.Tests
             Assert.IsNotNull(bar, "the police car has a light bar");
             Assert.IsTrue(bar.gameObject.activeInHierarchy);
 
-            // Alongside is not an arrest any more...
             robber.Teleport(cop.transform.position + cop.transform.right * 3f, cop.transform.rotation);
             yield return new WaitForSeconds(1f);
             Assert.IsTrue(robber.IsInWorld, "a cop parked alongside arrests nobody");
 
-            // ...a hit is: the cop driven into the robber.
+            // a hit arrests, driving alongside does not
             Vector3 ahead = cop.transform.forward;
             robber.Teleport(cop.transform.position + ahead * 9f, cop.transform.rotation);
             yield return new WaitForSeconds(0.2f);
@@ -158,7 +155,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator PoliceCar_Pictures()
         {
-            // Not a check: renders the police car and the city to Library/CarPreviews for a look.
+            // not a check: renders to Library/CarPreviews
             yield return StartCopsAndRobbers(host);
             host.SetModelOverride(0);
             host.SetTeamColor(new Color32(25, 55, 150, 255));
@@ -217,7 +214,7 @@ namespace CarParty.Tests
             toRobber.y = 0f;
             Assert.Greater(Vector3.Dot(arrow.forward, toRobber.normalized), 0.97f, "the arrow points at the robber");
 
-            // A picture to look at once the arrow has popped up: Library/CarPreviews/cop_tracker.png.
+            // Library/CarPreviews/cop_tracker.png
             yield return new WaitForSeconds(0.5f);
             string folder = System.IO.Path.GetFullPath("Library/CarPreviews");
             System.IO.Directory.CreateDirectory(folder);
@@ -230,7 +227,7 @@ namespace CarParty.Tests
             var car = host.transform;
             cameraObject.transform.position = car.position + car.rotation * new Vector3(0f, 4f, -9f);
             cameraObject.transform.LookAt(car.position + Vector3.up * 2f);
-            yield return null; // the arrow turns to face the camera where it is now
+            yield return null;
             camera.Render();
             RenderTexture.active = target;
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);

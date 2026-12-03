@@ -3,16 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A moored barge of the sumo's floating market (Map_Sumo_06_market): it rises and falls on the canal's swell,
-    /// <see cref="amplitude"/> up and down over <see cref="period"/> seconds, each barge out of step with the next
-    /// (<see cref="phase"/>, in turns). Its height comes from the server's clock, so every machine shows it the same
-    /// without syncing, as the sumo sweeper does (<see cref="Rotator"/>).
-    /// <para>
-    /// The deck's colliders have no Rigidbody on purpose: the bots and the hazards take only fixed ground (no
-    /// Rigidbody) for floor, and a swell of 0.2 m over 6.5 s carries the cars resting on it well enough.
-    /// </para>
-    /// </summary>
+    /// <summary>A moored sumo-market barge heaving on the canal swell, timed by the server clock like <see cref="Rotator"/>. Deck colliders have no Rigidbody on purpose: bots and hazards only treat static ground as floor.</summary>
     [DisallowMultipleComponent]
     public class SumoMarketHeave : MonoBehaviour
     {
@@ -31,10 +22,8 @@ namespace CarParty.Modes
             this.phase = phase;
         }
 
-        /// <summary>Where it rests (the swell's middle), in the world.</summary>
         public Vector3 RestPosition => ready ? rest : transform.position;
 
-        /// <summary>How far above its rest the barge rides at <paramref name="time"/> (the server's seconds).</summary>
         public float OffsetAt(double time)
         {
             if (period <= 0f) return 0f;
@@ -42,10 +31,7 @@ namespace CarParty.Modes
             return amplitude * Mathf.Sin((float)(turns - System.Math.Floor(turns)) * Mathf.PI * 2f);
         }
 
-        /// <summary>
-        /// The clock the market's moving parts share: the server's in a session (its physics step's time in
-        /// FixedUpdate), this machine's own otherwise.
-        /// </summary>
+        /// <summary>Shared clock for the market's moving parts: server time in a session, local otherwise.</summary>
         public static double Clock(bool physicsStep)
         {
             var network = NetworkManager.Singleton;
@@ -57,7 +43,7 @@ namespace CarParty.Modes
         {
             rest = transform.position;
             ready = true;
-            Fx.SurfaceLibrary.AttachToObject(gameObject); // its planks ride with it
+            Fx.SurfaceLibrary.AttachToObject(gameObject);
         }
 
         void FixedUpdate()
@@ -66,8 +52,7 @@ namespace CarParty.Modes
             WakeRiders();
         }
 
-        // A deck moved without a Rigidbody does not wake what sleeps on it: a fruit crate left lying would hang in the
-        // air as the deck sinks, or sink into it as it rises. Everything loose on the deck is kept awake.
+        // a deck moved without a Rigidbody doesn't wake sleepers (crates would hang in air), so keep loose bodies awake
         const float RiderReach = 12.5f;
         static readonly Collider[] Riders = new Collider[32];
 

@@ -3,12 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in the king's Batık Atlantis, each machine on its own clock (none of it touches a car, so none of it is
-    /// networked): the kelp swaying about its feet, fish schools circling, the caustics crawling over the floors and the
-    /// water's surface overhead, the sun's shafts breathing, the temples' team beacons turning. It owns the meshes,
-    /// materials and textures it makes for these, and lets them go with the arena.
-    /// </summary>
+    /// <summary>Atlantis ambience (kelp, fish, caustics, sun shafts, beacons); local only, owns its meshes and materials.</summary>
     public sealed class KingAtlantisRig : MonoBehaviour
     {
         struct Kelp
@@ -43,21 +38,17 @@ namespace CarParty.Modes
         Material causticsA, causticsB, surface, shaftsA, shaftsB;
         Color shaftColour;
 
-        // ================= Parts =================
-
         public void AddKelp(Transform pivot, float phase, float amount) =>
             kelp.Add(new Kelp { pivot = pivot, phase = phase, amount = amount });
 
         public void AddBeacon(Transform beacon) => beacons.Add(beacon);
 
-        /// <summary>A material this rig lets go with the arena.</summary>
         public T Own<T>(T thing) where T : Object
         {
             owned.Add(thing);
             return thing;
         }
 
-        /// <summary>A school of <paramref name="count"/> circling an ellipse about <paramref name="middle"/> (no colliders).</summary>
         public void AddSchool(Transform root, Vector3 middle, float reachX, float reachZ, float speed, string art, Vector3 size, int count, System.Random random)
         {
             if (!ArenaKit.HasModel(art)) return;
@@ -70,7 +61,6 @@ namespace CarParty.Modes
                 var fish = ArenaKit.Box(school, "Fish", middle, size * scale, Color.white, collider: false, art: art);
                 foreach (var r in fish.GetComponentsInChildren<Renderer>())
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                // A loose school: rows behind the leader, wider toward the back.
                 float row = i / 3 * 1.9f, side = (i % 3 - 1) * (1.5f + row * 0.18f);
                 var rest = new Vector3(side + (float)random.NextDouble() * 0.5f, (float)random.NextDouble() * 1.8f - 0.9f, -row);
                 fish.transform.localPosition = rest;
@@ -90,12 +80,7 @@ namespace CarParty.Modes
             });
         }
 
-        // ================= Water and light =================
-
-        /// <summary>
-        /// The caustics on the given floors (x0, x1, z0, z1, y) and on sloping quads (world corners), two layers crawling
-        /// across each other, each a few cm over the floor. Flat, see-through, no colliders, no shadows.
-        /// </summary>
+        /// <summary>Two crawling caustic layers a few cm over the floors and sloping quads; no colliders.</summary>
         public void Caustics(IEnumerable<(float x0, float x1, float z0, float z1, float y)> floors, IEnumerable<(Vector3 a, Vector3 b, Vector3 c, Vector3 d)> slopes)
         {
             var pattern = Own(MakeCausticTexture());
@@ -110,7 +95,6 @@ namespace CarParty.Modes
             causticsA = Layer("CausticsA", mesh, pattern, 0.06f, new Color(0.62f, 1f, 0.92f, 0.5f), new Vector2(1f / 15f, 1f / 15f));
             causticsB = Layer("CausticsB", mesh, pattern, 0.09f, new Color(0.45f, 0.9f, 1f, 0.34f), new Vector2(1f / 23f, 1f / 23f));
 
-            // The sea's surface overhead, seen from below: the same pattern, wider, on a sheet facing down.
             v.Clear();
             uv.Clear();
             t.Clear();
@@ -126,10 +110,8 @@ namespace CarParty.Modes
         Transform surfaceBody;
         Vector3 surfaceAt;
 
-        /// <summary>Where the surface sheet hangs (the arena's middle, <see cref="SurfaceY"/> up).</summary>
         public void SetMiddle(Vector3 middle) => surfaceAt = middle + Vector3.up * SurfaceY;
 
-        // One additive layer of the pattern over a mesh in world space.
         Material Layer(string name, Mesh mesh, Texture2D pattern, float lift, Color colour, Vector2 scale)
         {
             var go = new GameObject(name);
@@ -155,7 +137,6 @@ namespace CarParty.Modes
             return material;
         }
 
-        /// <summary>The sun's shafts: soft crossed sheets leaning along the light, fading out above the floor.</summary>
         public void Shafts(Vector3 middle, Vector3 sunAngles, float halfX, float halfZ, int count, System.Random random)
         {
             shaftColour = new Color(0.72f, 1f, 0.95f, 1f);
@@ -188,8 +169,6 @@ namespace CarParty.Modes
                 renderer.receiveShadows = false;
             }
         }
-
-        // ================= Animation =================
 
         void Update()
         {
@@ -235,9 +214,7 @@ namespace CarParty.Modes
             owned.Clear();
         }
 
-        // ================= Meshes and textures =================
-
-        // World-space tiling: the pattern runs on across neighbouring floors. Faces up from the order a, b, c, d.
+        // world-space tiling so the pattern runs on across neighbouring floors
         static void AddQuad(List<Vector3> v, List<Vector2> uv, List<int> t, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
         {
             int n = v.Count;
@@ -263,7 +240,7 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        // Two crossed sheets, 1 x 1 x 1 about the middle, v = 1 at the top.
+        // two crossed sheets, 1 x 1 x 1 about the middle, v = 1 at the top
         static Mesh MakeShaftMesh()
         {
             var v = new List<Vector3>();
@@ -285,7 +262,7 @@ namespace CarParty.Modes
             return MakeMesh("KingAtlantisShaft", v, uv, t);
         }
 
-        // Soft across, strongest high up, gone before the foot (it never shows a cut against the floor).
+        // gone before the foot so it never cuts against the floor
         static Texture2D MakeShaftTexture()
         {
             const int size = 64;
@@ -304,7 +281,6 @@ namespace CarParty.Modes
             return texture;
         }
 
-        // A tiling web of bright lines: the white of the texture, its alpha the light.
         static Texture2D MakeCausticTexture()
         {
             const int size = 192;

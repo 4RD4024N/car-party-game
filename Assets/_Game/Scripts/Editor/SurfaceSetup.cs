@@ -8,16 +8,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Art/Surfaces (the tileable surface textures and surfaces.json, made in Blender) into the game: each map's import
-    /// settings set (the sizes and formats the arrays need), the four kinds packed into texture arrays, the palette's cells
-    /// told their surface (a 16×16 map), every palette colour and code colour listed for ArenaKit, and the shared palette
-    /// material and the old flat materials put on the "CarParty/Surface Triplanar" shader.
-    /// <para>
-    /// Runs by itself whenever the editor is idle after Art/Surfaces changed (or nothing was built yet), and from the
-    /// command line: <c>-executeMethod CarParty.EditorTools.SurfaceSetup.BuildFromCommandLine</c>.
-    /// </para>
-    /// </summary>
+    // Art/Surfaces into the game: map import settings, texture arrays, palette cells, library and materials (also via -executeMethod BuildFromCommandLine)
     public static class SurfaceSetup
     {
         const string Folder = "Assets/_Game/Art/Surfaces";
@@ -30,9 +21,7 @@ namespace CarParty.EditorTools
         const string PaletteMaterialPath = "Assets/_Game/Materials/CityPalette.mat";
         const int Size = 2048, Cells = 16;
 
-        // What each kind is drawn at (the maps are made at 2048²): the colour, what the eye reads up close, at the full
-        // 2048²; the relief and the detail at 1024²; the metallic/smoothness, slow changes only, at 512² (the memory a
-        // full set would cost is not worth it there).
+        // map sizes: colour at full, relief/detail at half, metallic/smoothness at a quarter to save memory
         static int SizeOf(Kind kind) => kind switch
         {
             Kind.BaseColor => Size,
@@ -40,7 +29,6 @@ namespace CarParty.EditorTools
             _ => Size / 2,
         };
 
-        // The old flat materials (the Playground's own shapes) and the surface each is.
         static readonly (string material, string surface, bool detail)[] FlatMaterials =
         {
             ("Asphalt", "Asphalt", false), ("Grass", "Grass", false), ("Pitch", "GrassPitch", false),
@@ -87,8 +75,7 @@ namespace CarParty.EditorTools
             nextTry = EditorApplication.timeSinceStartup + 2.0;
             due = false;
             if (!File.Exists(JsonPath)) return;
-            // Already built, the palette material on the surface shader (a rebuilt Playground makes it again as plain
-            // Lit), and nothing newer since: nothing to do (a start-up of the editor).
+            // nothing to do when already built and nothing newer (editor start-up)
             var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
             bool paletteOnShader = !palette || palette.shader == AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
             if (paletteOnShader && File.Exists(LibraryPath) && Directory.GetFiles(Folder, "*.*", SearchOption.AllDirectories)
@@ -115,7 +102,6 @@ namespace CarParty.EditorTools
             var sets = json.sets.Where(s => !string.IsNullOrEmpty(s.key)).ToList();
             if (sets.Count == 0 || sets.Count > 255) return;
 
-            // 1. Import settings for every map (a reimport only where something changed).
             AssetDatabase.StartAssetEditing();
             try
             {
@@ -125,7 +111,6 @@ namespace CarParty.EditorTools
             }
             finally { AssetDatabase.StopAssetEditing(); }
 
-            // 2. The arrays.
             Directory.CreateDirectory(BuiltFolder);
             Directory.CreateDirectory(LibraryFolder);
             var albedo = BuildArray(sets, Kind.BaseColor, linear: false);
@@ -134,7 +119,6 @@ namespace CarParty.EditorTools
             var mask = BuildArray(sets, Kind.MetallicSmoothness, linear: true);
             if (!albedo || !detail || !normal || !mask) return;
 
-            // 3. The palette's cells and every colour's surface.
             var index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < sets.Count; i++) index[sets[i].key] = i;
             var byHex = new Dictionary<string, (int index, bool detail, int finish)>(StringComparer.OrdinalIgnoreCase);
@@ -151,7 +135,6 @@ namespace CarParty.EditorTools
             var cells = SaveTexture(BuiltFolder + "/SurfaceCells.asset", PaletteCells(byHex));
             var scales = SaveTexture(BuiltFolder + "/SurfaceScales.asset", Scales(sets));
 
-            // 4. The library (for the code's arenas at run time).
             var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
             var library = AssetDatabase.LoadAssetAtPath<SurfaceLibrary>(LibraryPath);
             if (!library)
@@ -183,7 +166,6 @@ namespace CarParty.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(library);
 
-            // 5. The materials.
             if (shader)
             {
                 Convert(PaletteMaterialPath, shader, library, surface: -1, asDetail: true);
@@ -198,7 +180,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] Surfaces built: {sets.Count} surfaces, {mapped} of {colors.Count} colours textured.");
         }
 
-        // A colour's finish as the shader numbers it (SurfaceTriplanar FinishOf): matte unless surfaces.json says.
+        // finish numbering matches SurfaceTriplanar FinishOf
         static readonly string[] Finishes = { "matte", "gloss", "metal", "chrome", "glass", "rubber", "satin" };
         static int FinishCode(string finish) => string.IsNullOrEmpty(finish) ? 0 : Math.Max(0, Array.IndexOf(Finishes, finish.ToLowerInvariant()));
 
@@ -206,9 +188,7 @@ namespace CarParty.EditorTools
 
         static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
 
-        // Every map at its kind's size (SizeOf) with mips, tiling, and the format its array needs: colour BC1 (sRGB), detail BC4, relief BC5
-        // (its two channels, decoded in the shader), metallic/smoothness BC3 (R and A). Readable, to be copied into the
-        // arrays; the maps themselves are never in a build (nothing points at them).
+        // BC1 colour, BC4 detail, BC5 relief, BC3 metallic/smoothness; readable so they can be copied into the arrays
         static void Configure(string path, Kind kind)
         {
             if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
@@ -245,7 +225,6 @@ namespace CarParty.EditorTools
                 var settings = importer.GetPlatformTextureSettings(platform);
                 if (platform == "DefaultTexturePlatform")
                 {
-                    // The default platform takes a format kind only; the overrides below are exact.
                     Set(settings.maxTextureSize, SizeOf(kind), v => settings.maxTextureSize = v);
                     Set(settings.textureCompression, TextureImporterCompression.CompressedHQ, v => settings.textureCompression = v);
                 }
@@ -260,7 +239,6 @@ namespace CarParty.EditorTools
             if (changed) importer.SaveAndReimport();
         }
 
-        // One kind's maps, in the sets' order, copied mip by mip into an array (every map the same size and format).
         static Texture2DArray BuildArray(List<SetJson> sets, Kind kind, bool linear)
         {
             var maps = sets.Select(s => AssetDatabase.LoadAssetAtPath<Texture2D>(MapPath(s.key, kind))).ToList();
@@ -287,7 +265,6 @@ namespace CarParty.EditorTools
             return SaveTexture($"{BuiltFolder}/Surface{kind}.asset", array);
         }
 
-        // The palette's cells (16×16, the cell's middle pixel its colour), the surface each colour stands for and its finish.
         static Texture2D PaletteCells(Dictionary<string, (int index, bool detail, int finish)> byHex)
         {
             var palette = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -307,13 +284,11 @@ namespace CarParty.EditorTools
             return cells;
         }
 
-        // A surface whose pattern must stay in line from tile to tile: one that reads one way up (bricks, planks), or a
-        // grid of joints or studs (panels, the tread plate).
+        // patterns that must line up from tile to tile (one-way or grid of joints)
         static readonly HashSet<string> GridPatterns = new(StringComparer.OrdinalIgnoreCase) { "ConcretePanels", "MetalTread" };
         static bool Patterned(SetJson set) => set.directional || GridPatterns.Contains(set.key);
 
-        // Each surface's scale: 1 / the metres a tile of it covers (R); whether its tiling may be broken up by shifted
-        // variants (G: not a surface with a pattern to keep in line, bricks or planks).
+        // R: 1 / metres per tile; G: whether shifted tiling variants are allowed
         static Texture2D Scales(List<SetJson> sets)
         {
             var scales = new Texture2D(Mathf.Max(1, sets.Count), 1, TextureFormat.RGBAFloat, false, true)
@@ -324,7 +299,7 @@ namespace CarParty.EditorTools
             return scales;
         }
 
-        // Into an asset at path: the one there takes the new contents (its GUID kept, so materials keep pointing at it).
+        // overwrites in place so the GUID stays and materials keep pointing at it
         static T SaveTexture<T>(string path, T texture) where T : Texture
         {
             var existing = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -340,7 +315,7 @@ namespace CarParty.EditorTools
             return texture;
         }
 
-        // A material onto the surface shader, its colour, palette and smoothness kept; surface -1: the palette cell's.
+        // surface -1 uses the palette cell's
         static void Convert(string path, Shader shader, SurfaceLibrary library, int surface, bool asDetail)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);

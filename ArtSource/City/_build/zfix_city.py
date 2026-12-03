@@ -1,39 +1,28 @@
-# Z-fighting fix pass for ArtSource/City/City.blend (the hand/gen city scene; no generator script).
+# z-fight fix for ArtSource/City/City.blend (hand/gen scene, no generator script)
 #
 # usage (standalone, fixes and saves the .blend in place):
 #   blender -b ArtSource/City/City.blend --python ArtSource/City/_build/zfix_city.py -- --save
-# usage (in the export chain, in memory only; see ArtSource/ZFix/_build/export_city.py):
+# usage (export chain, in memory only; see ArtSource/ZFix/_build/export_city.py):
 #   blender -b City.blend --python zfix_city.py --python ../../Lobby/_build/export_fbx.py -- <out.fbx>
 #
-# Finds same-facing coplanar overlapping polygons with exactly the method of
-# ArtSource/ZFix3/_build/zscan_fbx.py (2 mm plane tolerance, 0.2 cm^2 min overlap), on the visible
-# meshes (COL_/MK_ have no renderer in game), and resolves each pair at the source:
-#   R0 underground  - downward faces entirely below the ground (z < -0.5, e.g. DECO_skyline box
-#                     bottoms at z=-2 that overlap where skyline boxes intersect) are deleted.
-#   R1 hidden       - a face whose whole area is covered by other faces of the same mesh in its plane,
-#                     either same-facing with the same palette colour (looks identical without it)
-#                     or opposite-facing (sits flat on/against another surface: never visible),
-#                     is deleted (column feet under a slab, rooftop units' bottoms on the roof,
-#                     duplicated crosswalk stripes).
-#   R2 decal/island - otherwise, if the smaller (else the other) face belongs to a small loose island (road marking
-#                     quad, awning cone, ...), the whole island is moved along the face normal so it
-#                     sits EPS outside the other face's plane (the up() rule: decals stack by an
-#                     increasing epsilon; a second round lifts anything that now meets the next one).
-#   R3 lift face    - both faces are part of one big connected surface (a marking strip whose end
-#                     folds over its start, a sliver skirt): only the smaller face's own vertices (not
-#                     those shared with the partner) move EPS in front; neighbours tilt by a few mm.
-# Repeats scan+fix until no pair remains. Idempotent: on an already fixed scene it changes nothing.
+# pairs found like ArtSource/ZFix3/_build/zscan_fbx.py (2 mm plane tolerance, 0.2 cm^2 min overlap), on visible
+# meshes only (COL_/MK_ have no renderer). per pair:
+#   R0 delete downward faces below the ground (z < -0.5)
+#   R1 delete faces fully covered in their plane (same facing + palette colour, or opposite facing)
+#   R2 move a small loose island (decal, awning cone) EPS out of the other face's plane
+#   R3 big connected surface: move only the smaller face's own vertices EPS in front
+# repeats scan+fix until no pair remains; idempotent
 import bpy, bmesh, sys, os, math
 import numpy as np
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCANNER = os.path.normpath(os.path.join(HERE, "..", "..", "ZFix3", "_build", "zscan_fbx.py"))
-EPS = 0.004            # final plane gap (> 2 mm scanner tolerance, invisible at city scale)
+EPS = 0.004
 ISLAND_MAX_FACES = 200
 ISLAND_MAX_SIZE = 30.0
 INVIS = ("COL_", "MK_")
-ON_TOP = ("DECO_lines_cw",)   # decals that must end up above the marking they overlap
+ON_TOP = ("DECO_lines_cw",)
 
 def load_scanner():
     src = open(SCANNER, encoding="utf-8").read()
@@ -57,7 +46,6 @@ def scan_pairs(g):
     return out, res
 
 class MeshInfo:
-    """numpy view of one mesh (identity transforms are asserted, so local == world)."""
     def __init__(self, o):
         me = o.data
         self.o = o
@@ -104,7 +92,6 @@ def inside(P, T, k0, k1, tol=1e-5):
     def cr(p, q, r):
         return (q[k0] - p[k0]) * (r[:, k1] - p[k1]) - (q[k1] - p[k1]) * (r[:, k0] - p[k0])
     d1, d2, d3 = cr(a, b, P), cr(b, c, P), cr(c, a, P)
-    # scale tolerance by edge length so it is a distance
     def L(p, q):
         return max(math.hypot(q[k0] - p[k0], q[k1] - p[k1]), 1e-9)
     e1, e2, e3 = d1 / L(a, b), d2 / L(b, c), d3 / L(c, a)
@@ -113,8 +100,7 @@ def inside(P, T, k0, k1, tol=1e-5):
     return pos | neg
 
 def covered(mi, p, dead):
-    """True when polygon p is entirely covered by other live polygons of the same mesh lying in its plane
-    that are either same-facing with the same palette cell, or opposite-facing (face pressed on a surface)."""
+    """True when polygon p is covered by other live polygons of its mesh in its plane (same facing + palette cell, or opposite facing)."""
     n0 = mi.normal[p]
     pts = np.vstack([samples(T) for T in mi.poly_tris(p)])
     dots = mi.normal @ n0
@@ -169,17 +155,15 @@ def fix_round(pairs, log):
                 raise SystemExit("zfix_city: %s has a non-identity transform; MeshInfo assumes local == world" % name)
             infos[name] = MeshInfo(bpy.data.objects[name])
         return infos[name]
-    dead = defaultdict(set)            # obj -> polygon indices to delete
+    dead = defaultdict(set)
     moves = defaultdict(dict)          # obj -> {vert index: offset vector}
     moved_islands = defaultdict(set)
     for a, pa, b, pb, ar in sorted(pairs, key=lambda r: (r[0], r[1], r[2], r[3])):
         ma, mb = info(a), info(b)
         if pa in dead[a] or pb in dead[b]:
             continue
-        # order: (small face first)
         cand = sorted([(ma.area[pa], a, pa, b, pb), (mb.area[pb], b, pb, a, pa)], key=lambda r: (r[0], -r[2]))
         done = False
-        # R0 underground bottoms
         for _, o, p, o2, p2 in cand:
             mi = info(o)
             zs = np.vstack(mi.poly_tris(p))[:, 2]
@@ -187,17 +171,11 @@ def fix_round(pairs, log):
                 dead[o].add(p); log.append("R0 delete underground %s:%d" % (o, p)); done = True; break
         if done:
             continue
-        # R1 hidden (covered) faces
         for _, o, p, o2, p2 in cand:
             if covered(info(o), p, dead[o]):
                 dead[o].add(p); log.append("R1 delete covered %s:%d (by its plane mates; pair %s:%d)" % (o, p, o2, p2)); done = True; break
         if done:
             continue
-        # R2: move a small loose island (prefer the smaller face's, else the partner's) so the moved face
-        #     sits EPS in front of the other face's plane (decals stack upwards by an increasing epsilon).
-        # R3: both faces belong to one big connected surface (a marking strip folding over its own start,
-        #     a sliver skirt): move only the smaller face's own vertices (not the ones it shares with the
-        #     partner) EPS in front; the neighbouring triangles tilt by a few mm.
         acted = False
         order = cand
         if (a.startswith(ON_TOP) or b.startswith(ON_TOP)) and not (a.startswith(ON_TOP) and b.startswith(ON_TOP)):
@@ -205,7 +183,7 @@ def fix_round(pairs, log):
         for _, o, p, o2, p2 in order:
             mi, mo = info(o), info(o2)
             n = mi.normal[p]
-            s = float(((np.vstack(mi.poly_tris(p)) - mo.center[p2]) @ n).mean())   # signed offset from partner plane
+            s = float(((np.vstack(mi.poly_tris(p)) - mo.center[p2]) @ n).mean())
             obj = bpy.data.objects[o]
             bm = bmesh.new(); bm.from_mesh(obj.data); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
             isl = island_of(bm, bm.faces[p])
@@ -239,7 +217,6 @@ def fix_round(pairs, log):
                 moves[o][i] = n * d
             log.append("R3 lift face %s:%d (%d own verts) by %.1f mm along n=(%.2f,%.2f,%.2f); pair %s:%d gap was %.2f mm"
                        % (o, p, len(vs), d * 1000, n[0], n[1], n[2], o2, p2, s * 1000))
-    # apply
     for o in set(list(dead) + list(moves)):
         obj = bpy.data.objects[o]
         bm = bmesh.new(); bm.from_mesh(obj.data)

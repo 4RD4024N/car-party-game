@@ -3,22 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The ice fjord's rink (Map_Football_Fjord) has its goals 10 m in from the ends, shut at the sides, back and top, so
-    /// play goes round behind them. <see cref="FootballMode"/> counts a goal for a ball past the goal line inside the
-    /// mouth's width and height, however far past - so a ball rolling round behind a goal would score. This keeps that
-    /// from happening while the map is loaded:
-    /// <list type="bullet">
-    /// <item>when the mode has a <c>goalDepth</c> field (the integration's limit: no goal further than that past the
-    /// line, in the pitch frame's units), it is set to this rink's goal depth, and put back to what it was when the map
-    /// goes;</item>
-    /// <item>without it, while any ball is behind a goal (further out than the goal's back can hold a ball) the mode's
-    /// goal height is put out of reach and given back as soon as no ball is there. A ball cannot get from behind a goal
-    /// into it, nor from inside it out behind, without passing round the shut box, so a check per physics step and per
-    /// frame is never late.</item>
-    /// </list>
-    /// Built by PrototypeBuilder.FootballIce; nothing networked (the host's mode is the one that scores).
-    /// </summary>
+    /// <summary>Keeps a ball behind the fjord rink's shut goals from scoring: limits goalDepth, or lifts goal height while one is there</summary>
     public class FootballIceRink : MonoBehaviour
     {
         [Tooltip("The pitch frame the mode works in (+X toward Mavi's goal; stretched along X so the mode's goal line lands on these goals).")]
@@ -61,7 +46,7 @@ namespace CarParty.Modes
         {
             var m = Mode;
             if (!m || GoalDepthField == null || GoalDepthField.FieldType != typeof(float) || !field) return;
-            // The mode's limit is in the frame's units (its X is stretched by the frame's scale).
+            // the mode's limit is in frame units (X stretched by the frame scale)
             float stretch = Mathf.Max(0.001f, Mathf.Abs(field.lossyScale.x / Mathf.Max(0.001f, transform.lossyScale.x)));
             savedDepth = (float)GoalDepthField.GetValue(m);
             GoalDepthField.SetValue(m, goalDepth / stretch);
@@ -72,7 +57,6 @@ namespace CarParty.Modes
 
         void Update() => Guard();
 
-        // Without the mode's own depth limit: the goal height out of reach while a ball is behind a goal.
         void Guard()
         {
             if (depthSet || GoalHeightField == null || !field) return;
@@ -82,7 +66,6 @@ namespace CarParty.Modes
             foreach (var b in balls)
             {
                 if (!b) continue;
-                // the ball's distance along the frame's X in metres (the frame is stretched along X)
                 Vector3 local = field.InverseTransformPoint(b.position);
                 float metres = Mathf.Abs(local.x * field.lossyScale.x);
                 if (metres > behindFrom && local.y > -5f) behind = true;

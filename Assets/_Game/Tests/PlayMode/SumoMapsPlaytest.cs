@@ -17,11 +17,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Sumo on each of its maps (forced through onlyMap), six bots, ~20 s each, no stills: logs the map and arena,
-    /// how cars went out (and where), the lowest car and the errors to Recordings/Wave2/sumo (or SUMO_OUT).
-    /// Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Sumo on each of its maps with six bots, ~20 s each: logs how cars went out and where, lowest car and errors to Recordings/Wave2/sumo (or SUMO_OUT). Explicit</summary>
     [Explicit, Category("Playtest")]
     public class SumoMapsPlaytest
     {

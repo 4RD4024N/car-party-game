@@ -5,17 +5,11 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The wind in a gap of <see cref="StuntWindTrack"/>: a box of air that pushes the cars flying through it (never one on
-    /// its wheels). A crosswind comes in gusts on the server's clock, this way and then that, windsocks and streaks showing
-    /// it; an updraft blows steadily, and only up to a speed, so a slow car (longer in it) gains more than a fast one.
-    /// Every machine pushes the cars it simulates itself, as <see cref="StuntBoostPad"/> does, so nothing of it is networked.
-    /// </summary>
+    /// <summary>Wind box in a gap of <see cref="StuntWindTrack"/> pushing flying cars (never ones on wheels): a gusting crosswind on the server clock, or a steady updraft capped by speed. Each machine pushes its own cars like <see cref="StuntBoostPad"/>.</summary>
     public class StuntWindGust : MonoBehaviour
     {
-        // A full swing of the crosswind: a gust one way in the first half, the other way in the second.
         const float GustPeriod = 9f;
-        const float CrossPush = 1.8f;  // m/s²: over a 30 m gap, at the gust's peak, about 5 m of drift by the landing: to the road's edge from its middle, no further
+        const float CrossPush = 1.8f; // m/s²; over a 30 m gap about 5 m of drift, road edge from middle at most
         const float CrossCap = 5f;     // sideways speed it stops adding to
 
         Vector3 halfSize;
@@ -74,7 +68,6 @@ namespace CarParty.Modes
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
                 streaks[i] = streak.transform;
-                // The offset across the wind only: the wind runs it along itself.
                 Vector3 local = new(R() * halfSize.x, R() * halfSize.y, R() * halfSize.z);
                 local -= localWind * Vector3.Dot(local, localWind);
                 streakFrom[i] = local;
@@ -95,7 +88,6 @@ namespace CarParty.Modes
             }
         }
 
-        // How hard it blows now (0 .. 1), and which way along its axis.
         void Wind(double time, out float strength, out float sign)
         {
             sign = 1f;
@@ -151,7 +143,7 @@ namespace CarParty.Modes
             {
                 var sock = socks[i];
                 if (!sock) continue;
-                // Hanging limp in the lull, standing out with the gust, and never quite still.
+                // limp in the lull, out with the gust, never quite still
                 float flutter = Mathf.Sin((float)(time * 7.0) + i * 2f) * 0.1f * strength + Mathf.Sin((float)(time * 1.3) + i) * 0.06f;
                 Vector3 pointing = wind * (0.2f + strength) + Vector3.down * (1f - strength) * 1.4f
                     + Vector3.Cross(Vector3.up, wind) * flutter;

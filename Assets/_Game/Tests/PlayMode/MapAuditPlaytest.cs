@@ -20,14 +20,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Every map of every mode, played by six bots and checked for two things: faces of different objects (or of one)
-    /// lying in the same plane, facing the same way and overlapping (z-fighting), and places a car leaves the world
-    /// without the mode noticing (holes in the floor colliders, open edges, no fall check). Needs no GPU (run it with
-    /// -nographics): the "stills" are top-down height maps drawn on the CPU with the findings marked. Results go to
-    /// Recordings/MapAudit (or MAPAUDIT_OUT): audit.txt (one line a map), a detail file and a PNG per map.
-    /// MAPAUDIT_ONLY: comma-separated substrings of the map labels (Mode/Map) to run. Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Every map of every mode with six bots: z-fighting faces and ways a car leaves the world unnoticed. Explicit; MAPAUDIT_ONLY filters by map label, output in Recordings/MapAudit (or MAPAUDIT_OUT)</summary>
     [Explicit, Category("Playtest")]
     [PrebuildSetup(typeof(MapAuditNoStaticBatching)), PostBuildCleanup(typeof(MapAuditNoStaticBatching))]
     public class MapAuditPlaytest
@@ -106,7 +99,7 @@ namespace CarParty.Tests
             string name = type.Name;
             var onlyArena = FindField(type, "onlyArena");
             var onlyMap = FindField(type, "onlyMap");
-            // A scene mode's onlyMap is a scene name (football): its maps go through mapScenes below.
+            // a scene mode's onlyMap is a scene name (football), handled through mapScenes below
             if (onlyMap != null && onlyMap.FieldType != typeof(int)) onlyMap = null;
             if (onlyArena != null || onlyMap != null)
             {
@@ -122,7 +115,7 @@ namespace CarParty.Tests
                 yield break;
             }
             var scenes = (string[])scenesField.GetValue(mode);
-            // The dyno's halls are one per player count: with six cars only the six-bay one is ever played.
+            // one dyno hall per player count; six cars only play the six-bay one
             if (scenes != null && scenes.Length > 1 && FindField(type, "bakedPlayerLayouts")?.GetValue(mode) is true)
             {
                 string hall = scenes[Mathf.Clamp(NetworkPlayer.All.Count - 1, 0, scenes.Length - 1)];
@@ -163,15 +156,12 @@ namespace CarParty.Tests
 
         static string Safe(string s) => new string(s.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_').ToArray());
 
-        // ================= One map =================
-
         IEnumerator AuditMap(string label, string file, GameMode mode, GameManager gm)
         {
             yield return PlayFor(2f);
             var detail = new StringBuilder();
             detail.AppendLine($"# {label}");
 
-            // --- z-fighting ---
             var fights = ZScan(out int triangleCount, out int rendererCount);
             var visible = fights.Where(f => f.VisibleArea >= MinOverlap).OrderByDescending(f => f.VisibleArea).ToList();
             var covered = fights.Where(f => f.VisibleArea < MinOverlap).OrderByDescending(f => f.Area).ToList();
@@ -181,7 +171,6 @@ namespace CarParty.Tests
             foreach (var f in covered.Take(20))
                 detail.AppendLine($"  zf-covered {f.Area * 1e4f:0}cm2 x{f.Count} at {V(f.Where)} n{V(f.Normal)}: {f.A}  <>  {f.B}");
 
-            // --- floor grid ---
             var heights = NetworkPlayer.All.Where(p => p && p.IsInWorld).Select(p => p.transform.position.y).OrderBy(y => y).ToList();
             if (heights.Count == 0) heights = Enumerable.Range(0, 6).Select(s => mode.GetSpawnPose(s).position.y).OrderBy(y => y).ToList();
             float refY = heights[heights.Count / 2];
@@ -191,7 +180,7 @@ namespace CarParty.Tests
                 detail.AppendLine($"  HOLE {h.Cells * grid.Step * grid.Step:0.0}m2 ({h.SizeX:0.0}x{h.SizeZ:0.0} m) at {V(h.Center)} floor around {h.FloorY:0.0}");
             detail.AppendLine($"  open edge (no wall, world ends): {grid.OpenEdge.Count * grid.Step:0} m");
 
-            // --- drop test: a car put under the map; the mode has to take it back or out ---
+            // car put under the map: the mode must take it back or out
             string drop = "skipped (round over)";
             if (gm.State == GameState.Playing)
             {
@@ -202,7 +191,7 @@ namespace CarParty.Tests
                     var below = new Vector3((grid.Min.x + grid.Max.x) * 0.5f, grid.Lowest - 25f, (grid.Min.z + grid.Max.z) * 0.5f);
                     car.Teleport(below, Quaternion.identity);
                     float t0 = Time.time;
-                    // Wait until it is there (the teleport goes through its owner), then give the mode 5 s.
+                    // wait for the teleport, then give the mode 5 s
                     while (Time.time - t0 < 2f && car && car.transform.position.y > grid.Lowest - 20f) yield return null;
                     bool arrived = car && car.transform.position.y <= grid.Lowest - 20f;
                     t0 = Time.time;
@@ -222,7 +211,7 @@ namespace CarParty.Tests
             }
             detail.AppendLine($"drop test: {drop}");
 
-            // --- bots drive; any car far below the floor and left there is a fall the mode does not catch ---
+            // bots drive; a car far below the floor and left there is an uncaught fall
             float killY = grid.Lowest - 20f;
             var falls = new List<(string who, Vector3 from, Vector3 at)>();
             var lastGood = new Dictionary<NetworkPlayer, Vector3>();
@@ -258,8 +247,6 @@ namespace CarParty.Tests
         }
 
         static string V(Vector3 v) => $"({v.x:0.0},{v.y:0.00},{v.z:0.0})";
-
-        // ================= Z-fighting =================
 
         struct Tri
         {
@@ -357,8 +344,7 @@ namespace CarParty.Tests
             return data;
         }
 
-        // Imported models are not readable while playing: ScanScenesInEditMode / DumpMeshCache write the ones a play
-        // run missed (listed in missing.txt) here, keyed by their asset, and the next play run reads them back.
+        // imported models are unreadable in play: edit-mode scans write the missed ones here keyed by asset (missing.txt)
         static readonly string CacheFolder = Path.GetFullPath("Recordings/MapAudit/meshcache");
 
         static string CacheKey(Mesh mesh) =>
@@ -387,12 +373,11 @@ namespace CarParty.Tests
             return (v, sub);
         }
 
-        /// <summary>Edit mode: the meshes play runs could not read (missing.txt), written to the cache. -executeMethod</summary>
+        /// <summary>Edit mode: caches the meshes play runs could not read (missing.txt). -executeMethod</summary>
         public static void DumpMeshCache()
         {
             Directory.CreateDirectory(CacheFolder);
             string list = Path.Combine(CacheFolder, "missing.txt");
-            // No list yet: every imported mesh of the game's art that is not readable.
             var keys = File.Exists(list)
                 ? File.ReadAllLines(list).Where(l => l.Contains('_')).Distinct().ToList()
                 : UnityEditor.AssetDatabase.FindAssets("t:Mesh", new[] { "Assets/_Game/Art" })
@@ -430,8 +415,7 @@ namespace CarParty.Tests
         bool skipAnimated;
         int AnimatedSkipped;
 
-        // Moved by a script or an animation while played (cable cars, birds, cranes): where the editor has it is not
-        // where it is seen.
+        // moved by script or animation in play: the editor position is not where it is seen
         static readonly System.Text.RegularExpressions.Regex Movers = new("Cableway|Wander|Spin|Pumpjack|Tumbleweed|Orbit|Wave|Sway|Gull|Cheer|Rotator|Motion|Flock|Bob|Swing|Rotate|Fan|Flag|Mover|Animat|Crowd|Traffic");
 
         static bool Animated(Transform t)
@@ -450,7 +434,7 @@ namespace CarParty.Tests
             var names = new List<string>();
             var poses = new List<Matrix4x4>();
             var tris = new List<Tri>();
-            // LOD groups: only the nearest level is drawn with the others.
+            // LOD groups: only the nearest level is drawn
             var lodOthers = new HashSet<Renderer>();
             foreach (var lod in Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None))
             {
@@ -497,7 +481,7 @@ namespace CarParty.Tests
             rendererCount = names.Count;
 
             var fights = new Dictionary<(int, int), Fight>();
-            // Same facing: grouped by the normal, rounded.
+            // same facing: grouped by rounded normal
             foreach (var group in tris.GroupBy(t => (Mathf.RoundToInt(t.N.x * 40f), Mathf.RoundToInt(t.N.y * 40f), Mathf.RoundToInt(t.N.z * 40f))))
             {
                 var list = group.ToList();
@@ -515,7 +499,6 @@ namespace CarParty.Tests
                     t.MinV = Mathf.Min(t.P0.y, Mathf.Min(t.P1.y, t.P2.y)); t.MaxV = Mathf.Max(t.P0.y, Mathf.Max(t.P1.y, t.P2.y));
                     list[i] = t;
                 }
-                // Planes: runs of triangles whose distances lie within the tolerance of the next.
                 list.Sort((a, b) => a.D.CompareTo(b.D));
                 int start = 0;
                 for (int i = 1; i <= list.Count; i++)
@@ -548,7 +531,7 @@ namespace CarParty.Tests
                     float area = Overlap(ti, tj, poly, next, out var centroid);
                     if (area < 1e-5f) continue;
                     var at = u * centroid.x + v * centroid.y + n * ti.D;
-                    // Hidden: the spot is inside some other solid just in front of the faces.
+                    // hidden: inside another solid just in front of the faces
                     bool hidden = Physics.CheckSphere(at + ti.N * 0.012f, 0.006f, ~0, QueryTriggerInteraction.Ignore);
                     var key = ti.Renderer < tj.Renderer ? (ti.Renderer, tj.Renderer) : (tj.Renderer, ti.Renderer);
                     if (!fights.TryGetValue(key, out var f)) fights[key] = f = new Fight { A = names[key.Item1], B = names[key.Item2], Same = key.Item1 == key.Item2, SameMaterial = ti.Material == tj.Material,
@@ -559,7 +542,6 @@ namespace CarParty.Tests
             }
         }
 
-        // The area two triangles of one plane share (the first clipped by the second's edges).
         static float Overlap(in Tri a, in Tri b, List<Vector2> poly, List<Vector2> next, out Vector2 centroid)
         {
             centroid = default;
@@ -596,8 +578,6 @@ namespace CarParty.Tests
         }
 
         static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
-
-        // ================= Floor =================
 
         class Hole
         {
@@ -653,8 +633,7 @@ namespace CarParty.Tests
                 var from = new Vector3(g.Min.x + (x + 0.5f) * g.Step, top, g.Min.z + (z + 0.5f) * g.Step);
                 int count = Physics.RaycastNonAlloc(from, Vector3.down, hits, length, ~0, QueryTriggerInteraction.Ignore);
                 Array.Sort(hits, 0, count, ByDistance);
-                // The floor a car is on: an upward face with room for a car above it, the highest not far over the
-                // cars (not a stadium's lid); none of those: the highest such face at all.
+                // floor a car is on: upward face with car room above, highest not far over the cars (not a stadium lid)
                 float best = float.NaN, fallback = float.NaN, above = float.PositiveInfinity;
                 for (int k = 0; k < count; k++)
                 {
@@ -673,7 +652,6 @@ namespace CarParty.Tests
             }
             if (float.IsInfinity(g.Lowest)) g.Lowest = b.min.y;
 
-            // Where a car can get: from the cars' cells over steps a wheel climbs (or a short drop).
             g.Reach = new bool[g.H.Length];
             var frontier = new Queue<int>();
             foreach (var car in cars)
@@ -711,7 +689,7 @@ namespace CarParty.Tests
                 return false;
             }
 
-            // Holes: no floor in a cell with floor on all four sides close by (a gap, not the world's end).
+            // holes: no floor in a cell with floor on all four sides nearby
             int reach = Mathf.Max(2, Mathf.CeilToInt(6f / g.Step));
             bool Enclosed(int x, int z)
             {
@@ -760,7 +738,7 @@ namespace CarParty.Tests
                 g.Holes.Add(hole);
             }
 
-            // Open edges: floor whose neighbour is nothing at all, with nothing standing in the way at a car's height.
+            // open edges: floor beside nothing, with nothing in the way at car height
             for (int z = 0; z < g.Nz; z++)
             for (int x = 0; x < g.Nx; x++)
             {
@@ -820,12 +798,7 @@ namespace CarParty.Tests
             Object.Destroy(tex);
         }
 
-        // ================= Scene maps in edit mode =================
-
-        /// <summary>
-        /// The z-fighting scan over every map scene opened in the editor (not playing): imported models are not readable
-        /// in play mode, and static batching merges them there. -executeMethod CarParty.Tests.MapAuditPlaytest.ScanScenesInEditMode
-        /// </summary>
+        /// <summary>Z-fighting scan over every map scene opened in the editor (models are unreadable and batched in play). -executeMethod CarParty.Tests.MapAuditPlaytest.ScanScenesInEditMode</summary>
         public static void ScanScenesInEditMode()
         {
             System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
@@ -867,8 +840,6 @@ namespace CarParty.Tests
             lines.Add($"unreadable meshes skipped: {audit.unreadableMeshes}");
             File.WriteAllLines(Path.Combine(Folder, "scenes.txt"), lines);
         }
-
-        // ================= Harness =================
 
         void Listen(string message, string stack, LogType type)
         {
@@ -915,10 +886,7 @@ namespace CarParty.Tests
         }
     }
 
-    /// <summary>
-    /// Static batching off for the audit's play run (put back after): batched renderers draw a "Combined Mesh" that a
-    /// play run cannot read, so without this most of a scene's static art is never checked for z-fighting.
-    /// </summary>
+    /// <summary>Static batching off for the audit play run: batched renderers draw an unreadable "Combined Mesh"</summary>
     public class MapAuditNoStaticBatching : IPrebuildSetup, IPostBuildCleanup
     {
         const string Key = "MapAudit.StaticBatchingWas";

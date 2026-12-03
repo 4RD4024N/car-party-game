@@ -1,24 +1,16 @@
-# Combat race power-up ICONS, second generation: all 19 (Rocket ... Mirror, plus the "?" of the mystery box).
-#   build + export : blender -b --factory-startup --python build_icons_v2.py
-#   dry run        : blender -b --factory-startup --python build_icons_v2.py -- --dry      (stats only, writes nothing)
-#   read-back      : blender -b --factory-startup --python build_icons_v2.py -- --check    (re-imports every FBX)
-#   contact sheet  : blender -b --factory-startup --python build_icons_v2.py -- --sheet <png>
-# Same rules as build_weapons.py / build_icons_new.py: one DECO_<Key> mesh, metres, Z up, scale 1, palette cells only,
-# longest side <= 0.8 m, bbox centred on the origin, flat icons in the XZ plane with the same drawing on both faces.
-# The family's language:
-#   - every hard edge that is seen carries a BEV wide chamfer in the colour's light tint; walls and recesses take its
-#     dark shade, so an icon reads lit even under flat light
-#   - marks ("!", chevrons, glints, eyes) are plates raised PL_H with a PL_B chamfer, white unless they are a pupil
-#   - hardware (collars, straps, grooves, spikes' collars) is METAL / GRAY, rivets are low hex studs
-# The palette is full and is NOT touched: every colour below is an existing cell (cell_of raises on an unknown one).
+# Combat race power-up icons, second generation: all 19 plus the mystery box '?'
+# blender -b --factory-startup --python build_icons_v2.py [-- --dry | --check | --sheet <png>]
+# rules as build_weapons.py / build_icons_new.py: DECO_<Key> mesh, metres, Z up, scale 1, palette cells only, longest side <= 0.8 m
+# chamfers use the colour's light tint, walls and recesses its dark shade; marks are plates raised PL_H with a PL_B chamfer
+# the palette is not touched: cell_of raises on an unknown colour
 import sys, os, math, json
 import bpy, bmesh
 from mathutils import Vector, Matrix
 BASE = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
 sys.path.insert(0, BASE + r"\ArtSource\Weapons\_build")
 sys.path.insert(0, BASE + r"\ArtSource\Arenas\_build")
-import build_weapons as W                      # guarded by __main__: importing builds nothing
-import build_icons_new as N                    # the same
+import build_weapons as W
+import build_icons_new as N
 from build_weapons import Ax, lathe, _stroke, export_one, METAL, GRAY, WHITE, BLACK, LIGHT, GLASS
 import arena_lib as L
 from arena_lib import MB
@@ -27,15 +19,13 @@ OUT_BLEND = BASE + r"\ArtSource\Weapons\Icons_v2.blend"
 OUT_DIR = W.OUT_DIR
 INFO_PATH = BASE + r"\ArtSource\Weapons\_build\icons_v2_info.json"
 
-BEV = 0.012                 # the family's chamfer
-PL_H, PL_B = 0.012, 0.008   # raised marks: height, edge chamfer
+BEV = 0.012
+PL_H, PL_B = 0.012, 0.008
 
-# main colours (Weapons.Color, or its stand-in cell chosen for the first nine new icons)
 C_ROCKET, C_HOMING, C_GUN, C_MINE = W.C_ROCKET, W.C_HOMING, W.C_GUN, W.C_MINE
 C_OIL, C_SHOCK, C_NITRO, C_SHIELD, C_EMP = W.C_OIL, W.C_SHOCK, W.C_NITRO, W.C_SHIELD, W.C_EMP
 C_TELE, C_LEADER, C_HOOK, C_GHOST, C_SMOKE = N.C_TELE, N.C_LEADER, N.C_HOOK, N.C_GHOST, N.C_SMOKE
 C_FAKE, C_JUMP, C_THIEF, C_MIRROR = N.C_FAKE, N.C_JUMP, N.C_THIEF, N.C_MIRROR
-# light tint (chamfers) and dark shade (walls, recesses): existing cells
 ROCKET_L, ROCKET_D = "ff8a1f", "c9661a"
 HOMING_L, HOMING_D = "ff73b3", "6e2330"
 GUN_L, GUN_D = "ffe27a", "d9ad33"
@@ -57,7 +47,6 @@ GOLD, GOLD_L, GOLD_D, GOLD_DD = "a38d3e", "d9ad33", "8a6a2e", "7d6a2c"
 STEEL, RUBY, RUBY_L, SAPPHIRE, VELVET, VELVET_L = "4a4f57", "e61a1a", "e63c32", "4d99ff", "a82a22", "d62828"
 CUR = [""]
 
-# ---------------------------------------------------------------- 2D helpers (polygons are (x, z))
 def area2(p):
     return sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p)))
 
@@ -110,7 +99,6 @@ def is_simple(p):
     return True
 
 def vstroke(cen, hw):
-    """outline of a centre line drawn with a half width per point (flat ends)"""
     n = len(cen)
     if not isinstance(hw, (list, tuple)):
         hw = [hw] * n
@@ -134,9 +122,8 @@ def vstroke(cen, hw):
         Rt.append((cen[i][0] - nx * hw[i] * sc, cen[i][1] - nz * hw[i] * sc))
     return ccw(Lf + Rt[::-1])
 
-# ---------------------------------------------------------------- 3D helpers
 class XF:
-    """an MB seen through a frame: local (x, y, z) -> o + ex x + ey y + ez z. Every helper below only calls face()."""
+    """an MB seen through a frame: local (x, y, z) -> o + ex x + ey y + ez z."""
     def __init__(s, mb, o=(0, 0, 0), ex=(1, 0, 0), ey=(0, 1, 0), ez=(0, 0, 1)):
         s.mb, s.o, s.ex, s.ey, s.ez = mb, Vector(o), Vector(ex), Vector(ey), Vector(ez)
     def P(s, p):
@@ -149,7 +136,6 @@ class XF:
     _chamfered_box = MB._chamfered_box
 
 def spin_y(mb, deg):
-    """frame turned about Y: the XZ drawing rotated by deg"""
     a = math.radians(deg)
     return XF(mb, (0, 0, 0), (math.cos(a), 0, math.sin(a)), (0, 1, 0), (-math.sin(a), 0, math.cos(a)))
 
@@ -189,11 +175,9 @@ def relief(mb, poly, steps, cap, wall=None, sides=(-1, 1), tag=""):
             mb.face([(a[i][0], -y0, a[i][1]), (a[j][0], -y0, a[j][1]), (a[j][0], y0, a[j][1]), (a[i][0], y0, a[i][1])], wall, hint=(E[i][0], 0, E[i][1]))
 
 def slab(mb, poly, T, col, light, wall, bev=BEV, tag=""):
-    """a plate of half thickness T with chamfered rims on both faces"""
     relief(mb, poly, [(0, T - bev, None), (bev, T, light)], col, wall, tag=tag)
 
 def plate(mb, poly, y, col, edge=None, h=PL_H, b=PL_B, sides=(-1, 1), tag=""):
-    """a mark raised h from the faces at depth y (both faces), chamfered edge"""
     relief(mb, poly, [(0, y, None), (b, y + h, edge or col)], col, None, sides=sides, tag=tag)
 
 def sweep(mb, path, cross, cols):
@@ -234,13 +218,11 @@ def perp(w):
     return (u - w * u.dot(w)).normalized()
 
 def stud(mb, c, w, r=0.015, h=0.008, col=GRAY, top=None, n=6, sink=0.004):
-    """rivet: a low hex frustum standing on a surface point c with normal w"""
     w = Vector(w).normalized()
     ax = Ax(Vector(c) - w * sink, w, perp(w))
     lathe(mb, ax, [(0, r), (h + sink, r * 0.62)], n, col, cap_end=top or col)
 
 def rivets(mb, pts, T, r=0.015, h=0.008, col=GRAY, top=None):
-    """studs on both faces of a flat icon"""
     for x, z in pts:
         for sy in (-1, 1):
             stud(mb, (x, sy * T, z), (0, sy, 0), r, h, col, top)
@@ -280,10 +262,7 @@ def facet_plate(mb, quad, so, si, h, col, edge=None):
 def box6(mb, x0, x1, y0, y1, z0, z1, col, skip=()):
     N.box6(mb, x0, x1, y0, y1, z0, z1, col, skip)
 
-# ---------------------------------------------------------------- the first ten
 def icon_rocket():
-    """upright rocket: bell nozzle, grooved body with a white band, collar, white nose with a coloured tip, 4 knife fins,
-    a porthole on two sides, rivets under the collar"""
     mb = MB()
     ax = Ax((0, 0, 0), (0, 0, 1), (1, 0, 0))
     R, n, rot = 0.142, 12, math.pi / 12
@@ -306,7 +285,6 @@ def icon_rocket():
     return mb
 
 def icon_homing():
-    """lock-on reticle (chamfered ring, four wedge ticks) with a seeker rocket flying through it on the diagonal"""
     mb = MB()
     sweep(mb, circ(0, 0, 0.355, 24), ring8(0.04, 0.05), [HOMING_L, C_HOMING, HOMING_L, C_HOMING, HOMING_L, C_HOMING, HOMING_L, WHITE])
     tick = [(-0.03, 0.335), (-0.011, 0.20), (0.011, 0.20), (0.03, 0.335)]
@@ -325,9 +303,8 @@ def icon_homing():
     return mb
 
 def icon_gun():
-    """rotary gun, muzzle towards -Y: banded housing, six bored barrels through a clamp, ammo box, grip on a foot"""
     mb = MB()
-    ax = Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))     # t grows towards the muzzle, v = +Z
+    ax = Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))
     n, rot, Rh = 12, math.pi / 12, 0.2
     prc = [(-0.385, 0.10, None), (-0.372, 0.165, GUN_D), (-0.335, Rh, GUN_L), (-0.215, Rh, C_GUN), (-0.209, Rh - 0.012, METAL),
            (-0.181, Rh - 0.012, METAL), (-0.175, Rh, METAL), (-0.03, Rh, C_GUN), (-0.03, Rh + 0.016, GUN_D), (-0.018, Rh + 0.028, GUN_L),
@@ -351,7 +328,6 @@ def icon_gun():
     return mb
 
 def icon_mine():
-    """contact mine: banded disc on a dark foot, grooved top, plunger with a white button, eight collared prongs, rivets"""
     mb = MB()
     ax = Ax((0, 0, 0), (0, 0, 1), (1, 0, 0))
     n, rot = 16, math.pi / 16
@@ -370,7 +346,6 @@ def icon_mine():
     return mb
 
 def icon_oil():
-    """a fat drop with a two-tone shine and a glint on two sides, falling into a rippled puddle with three splashes"""
     mb = MB()
     ax = Ax((0, 0, 0), (0, 0, 1), (1, 0, 0))
     n = 14
@@ -397,7 +372,6 @@ def icon_oil():
     return mb
 
 def icon_shock():
-    """three chamfered rings swelling towards a faceted core: a lens seen from the side, a target from the front"""
     mb = MB()
     for (R, a, b, n) in ((0.17, 0.035, 0.07, 18), (0.268, 0.032, 0.05, 22), (0.364, 0.03, 0.032, 26)):
         sweep(mb, circ(0, 0, R, n), ring8(a, b), [SHOCK_L, C_SHOCK, SHOCK_L, C_SHOCK, SHOCK_L, C_SHOCK, SHOCK_L, SHOCK_D])
@@ -406,7 +380,6 @@ def icon_shock():
     return mb
 
 def icon_nitro():
-    """gas bottle: two straps, a white label with boost chevrons on two sides, valve with a T handle, a twisting flame"""
     mb = MB()
     ax = Ax((0, 0, 0), (0, 0, 1), (1, 0, 0))
     n, rot = 12, math.pi / 12
@@ -416,7 +389,6 @@ def icon_nitro():
            (0.020, 0.166, METAL), (0.040, 0.166, C_NITRO), (0.072, 0.150, NITRO_M), (0.104, 0.118, C_NITRO), (0.126, 0.072, C_NITRO),
            (0.126, 0.052, METAL), (0.160, 0.052, METAL), (0.160, 0.076, GRAY), (0.168, 0.084, LIGHT), (0.196, 0.084, GRAY), (0.204, 0.076, LIGHT)]
     lat(mb, ax, prc, n, rot=rot, cap_start=NITRO_D, cap_end=METAL)
-    # flame: an eight-point star section that twists as it rises
     lv = [(0.198, 0.045), (0.235, 0.10), (0.275, 0.112), (0.318, 0.082), (0.36, 0.045)]
     fc = [WHITE, NITRO_L, NITRO_M, C_NITRO]
     rings = []
@@ -442,7 +414,6 @@ def icon_nitro():
     return mb
 
 def icon_shield():
-    """heater shield: chamfered rim with rivets, sunk field, white inner shield carrying a faceted boss"""
     mb = MB()
     T = 0.07
     poly = [(0, -0.40), (0.13, -0.315), (0.24, -0.195), (0.315, -0.055), (0.352, 0.10), (0.36, 0.25), (0.355, 0.39), (0.18, 0.345), (0, 0.335),
@@ -455,7 +426,6 @@ def icon_shield():
     return mb
 
 def icon_emp():
-    """microchip (rimmed, sunk field, corner studs, sixteen chamfered pins) struck through by a white bolt"""
     mb = MB()
     T = 0.06
     chip = [(-0.19, -0.25), (0.19, -0.25), (0.25, -0.19), (0.25, 0.19), (0.19, 0.25), (-0.19, 0.25), (-0.25, 0.19), (-0.25, -0.19)]
@@ -470,7 +440,6 @@ def icon_emp():
     return mb
 
 def icon_mystery():
-    """the '?': chamfered stroke with an embossed inner stroke, the dot a stepped round stud"""
     mb = MB()
     s = 0.843
     cen = [(0.20 * s * math.cos(math.radians(a)), (0.17 + 0.20 * math.sin(math.radians(a))) * s) for a in range(195, -46, -12)]
@@ -484,14 +453,12 @@ def icon_mystery():
                  (T, 0.042, WHITE), (T + 0.012, 0.030, LIGHT)], 12, cap_start=WHITE, cap_end=WHITE)
     return mb
 
-# ---------------------------------------------------------------- the later nine
 def icon_teleport():
-    """two arrows passing each other, each trailing three fading dashes: here and there trade places"""
     mb = MB()
     T = 0.07
     arrow = [(-0.12, -0.062), (0.15, -0.062), (0.12, -0.165), (0.39, 0.0), (0.12, 0.165), (0.15, 0.062), (-0.12, 0.062)]
     for zc, d in ((0.19, 1), (-0.19, -1)):
-        f = lambda q: [(x * d, zc + z * d) for x, z in q]      # the second arrow is the first turned half a turn
+        f = lambda q: [(x * d, zc + z * d) for x, z in q]
         slab(mb, f(arrow), T, C_TELE, TELE_L, TELE_D, tag="arrow")
         plate(mb, f([(0.175, -0.08), (0.315, 0.0), (0.175, 0.08)]), T, WHITE, LIGHT, tag="head")
         plate(mb, f(rectp(-0.09, 0.13, -0.018, 0.018)), T, TELE_L, TELE_L, h=0.008, b=0.005, tag="stripe")
@@ -500,8 +467,6 @@ def icon_teleport():
     return mb
 
 def icon_leader():
-    """crown: stepped base ring with a bead, five flaring points with pearls, rubies in bezels under the points,
-    sapphire studs between them, a velvet cap inside"""
     mb = MB()
     ax = Ax((0, 0, 0), (0, 0, 1), (1, 0, 0))
     n, R, th, zb, rot = 20, 0.285, 0.04, -0.09, math.pi / 2
@@ -534,7 +499,6 @@ def icon_leader():
     return mb
 
 def icon_hook():
-    """grappling hook: eye ring with a chain link through it, collar, taped shank, a bend that swells and tapers, barbed head"""
     mb = MB()
     T, sx = 0.055, -0.10
     cx, cz, r = 0.05, -0.14, 0.15
@@ -556,7 +520,6 @@ def icon_hook():
     return mb
 
 def icon_ghost():
-    """sheet ghost: round head, stubby arms, four scallops, cloth folds, eyes with a glint and a small mouth on both faces"""
     mb = MB()
     T = 0.085
     poly = arc(0, 0.10, 0.28, 0, 180, 15)
@@ -599,7 +562,6 @@ def _puff(mb, c, r, sub, zb, seed, others):
     bm.free()
 
 def icon_smoke():
-    """billowing cloud of faceted puffs on a flat underside, lit from above, two wisps drifting off"""
     mb = MB()
     puffs = [((0.0, 0.0, 0.04), 0.245, 2), ((-0.21, 0.03, -0.045), 0.175, 2), ((0.20, -0.03, -0.035), 0.185, 2), ((-0.07, -0.03, 0.19), 0.155, 2),
              ((0.02, 0.165, -0.05), 0.155, 2), ((0.03, -0.17, -0.06), 0.145, 2), ((0.325, 0.05, 0.17), 0.058, 1), ((-0.30, -0.08, 0.215), 0.046, 1)]
@@ -609,7 +571,6 @@ def icon_smoke():
     return mb
 
 def icon_fakebox():
-    """a small '?' box gone wrong: pillowed panels in a dark cage, a white '!' on five faces, a prong out of every corner"""
     mb = MB()
     S, e, h = 0.21, 0.02, 0.04
     panel = rectp(-(S - e), S - e, -(S - e), S - e)
@@ -626,7 +587,7 @@ def icon_fakebox():
             plate(f, dot, 0.012, WHITE, LIGHT, h=0.014, sides=(-1,), tag="dot")
     for sx in (-1, 1):
         for sy in (-1, 1):
-            # the cage bars stop 5 mm short of each other inside the corner blocks: no coplanar faces where three meet
+            # cage bars stop 5 mm short inside the corner blocks (no coplanar faces)
             be = S - e - 0.005
             box6(mb, sx * S - e, sx * S + e, sy * S - e, sy * S + e, -be, be, STEEL, skip=("z0", "z1"))
             box6(mb, -be, be, sy * S - e, sy * S + e, sx * S - e, sx * S + e, STEEL, skip=("x0", "x1"))
@@ -639,7 +600,6 @@ def icon_fakebox():
     return mb
 
 def icon_jump():
-    """a launch pad: bolted base, coil spring on a guide rod, top plate, and a fat arrow leaping off it"""
     mb = MB()
     T = 0.07
     arrow = [(-0.085, -0.085), (0.085, -0.085), (0.085, 0.135), (0.25, 0.115), (0.0, 0.40), (-0.25, 0.115), (-0.085, 0.135)]
@@ -652,7 +612,6 @@ def icon_jump():
         for sy in (-1, 1):
             stud(mb, (sx * 0.165, sy * 0.105, -0.36), (0, 0, 1), 0.016, 0.008, GRAY, LIGHT)
     lathe(mb, Ax((0, 0, 0), (0, 0, 1), (1, 0, 0)), [(-0.365, 0.022), (-0.10, 0.022)], 6, METAL)
-    # coil: a diamond wire on a helix
     Rc, w, seg, turns, z0, z1 = 0.10, 0.022, 10, 3, -0.35, -0.115
     cols = [LIGHT, GRAY, METAL, GRAY]
     pts = []
@@ -669,7 +628,6 @@ def icon_jump():
     return mb
 
 def icon_thief():
-    """horseshoe magnet with an embossed channel and banded white poles, drawing a spark and two boost shards in"""
     mb = MB()
     T, HW, X, zc = 0.07, 0.085, 0.19, -0.115
     bend = [(X * math.cos(math.radians(a)), zc + X * math.sin(math.radians(a))) for a in range(200, 341, 20)]
@@ -687,7 +645,6 @@ def icon_thief():
     return mb
 
 def icon_mirror():
-    """hand mirror: chamfered oval frame with a crest and two leaves, cut glass with two glints on both faces, turned handle"""
     mb = MB()
     cz, RX, RZ, a, b = 0.115, 0.196, 0.228, 0.028, 0.06
     sweep(mb, ell(0, cz, RX, RZ, 24), ring8(a, b), [GOLD_L, GOLD, GOLD_L, GOLD_D, GOLD_L, GOLD, GOLD_L, GOLD_DD])
@@ -714,7 +671,7 @@ TRIS_BEFORE = {"Icon_Rocket": 226, "Icon_Homing": 430, "Icon_Gun": 220, "Icon_Mi
                "Icon_Smoke": 372, "Icon_FakeBox": 276, "Icon_Jump": 98, "Icon_BoostThief": 192, "Icon_Mirror": 272}
 
 def triangulate(ob):
-    """concave caps are cut here (Blender's polyfill), not left to the importer; flat shading keeps coplanar triangles one facet"""
+    """concave caps are cut here, not left to the importer; flat shading keeps coplanar triangles one facet"""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method='BEAUTY', ngon_method='BEAUTY')
@@ -723,7 +680,7 @@ def triangulate(ob):
     ob.data.update()
 
 def flipped(ob):
-    """faces whose side a consistent-normals pass would turn (0 expected for the closed shells; marks may differ)"""
+    """faces a consistent-normals pass would flip (0 expected for closed shells)"""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bm.normal_update()
@@ -754,7 +711,7 @@ def build(dry=False):
         raise RuntimeError("the build asked for palette colours that do not exist: %r (nothing written)" % L._P["new"])
     if dry:
         return
-    new = L.finish(OUT_BLEND)        # no new cells -> save_palette() returns before it writes: the palette file is not touched
+    new = L.finish(OUT_BLEND)        # no new cells: save_palette() returns before writing
     assert not new
     for ob in objs:
         if not keys or ob.name[5:] in keys:
@@ -762,7 +719,6 @@ def build(dry=False):
     json.dump({"palette_new_cells": new, "built": INFO}, open(INFO_PATH + ".build", "w"), indent=1)
     print("[v2] built, palette new cells:", json.dumps(new), flush=True)
 
-# ---------------------------------------------------------------- read-back
 def check():
     px = None
     build_info = json.load(open(INFO_PATH + ".build")) if os.path.exists(INFO_PATH + ".build") else {}
@@ -775,7 +731,6 @@ def check():
         meshes = [o for o in bpy.data.objects if o.type == "MESH"]
         info = N.mesh_info(ob)
         bad, ncell = N.uv_check(ob)
-        # the colours the UVs land on, read from the palette file as it is now
         if px is None:
             img = bpy.data.images.load(L.PAL_PATH, check_existing=False)
             px = [int(round(v * 255)) for v in img.pixels[:]]
@@ -801,7 +756,7 @@ def check():
     print("[v2-check] done, failed:", bad_any, flush=True)
 
 def sheet(out):
-    """one contact sheet: every icon as the box shows it at two turns (25 and 115 degrees), back faces culled"""
+    """contact sheet: every icon at 25 and 115 degrees, back faces culled"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     step, cols = 0.95, 10

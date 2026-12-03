@@ -4,13 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Start spots for more cars than an arena or a track has marks (an eight-player room on arenas drawn for four).
-    /// The marks come first; every further spot is found near one of them: turned about the arena's middle onto the
-    /// same ring (half-way to the next mark) when there is a middle, else behind the mark (a grid's next row), in
-    /// front of it or beside it. A spot counts only with solid ground under all four wheels, nothing built in the way,
-    /// and room from every mark and spot before it; failing that, the first with ground under it (crowded or not).
-    /// </summary>
+    /// <summary>Start spots for more cars than a map has marks: found near a mark (ring, grid row or beside), on level ground with room from earlier spots.</summary>
     public static class SpawnSpots
     {
         const float MinGap = 3.6f;                 // m between two cars' starts
@@ -22,10 +16,7 @@ namespace CarParty.Modes
         static readonly Collider[] Overlaps = new Collider[16];
         static readonly RaycastHit[] Hits = new RaycastHit[8];
 
-        /// <summary>
-        /// Start spot <paramref name="index"/> among <paramref name="marks"/>, <paramref name="lift"/> over the ground,
-        /// facing along its mark (flat). <paramref name="middle"/>: the arena's middle the marks are around, if any.
-        /// </summary>
+        /// <summary>Start spot <paramref name="index"/> among <paramref name="marks"/>, facing along its mark; <paramref name="middle"/> is the arena's middle, if any.</summary>
         public static Pose Among(IReadOnlyList<Transform> marks, int index, float lift, Vector3? middle = null)
         {
             index = Mathf.Abs(index);
@@ -77,9 +68,7 @@ namespace CarParty.Modes
         {
             if (middle.HasValue)
             {
-                // On the marks' ring, half-way to the next mark, else a little to either side of that (half-way may be
-                // just where a ramp or a wall is: an island's features often lie between its marks); then the same a
-                // little nearer the middle.
+                // ring half-way to the next mark, else a bit to either side (ramps and walls often sit half-way), then nearer the middle
                 Vector3 centre = middle.Value;
                 float halfWay = 180f / marks * layer;
                 foreach (float pull in new[] { 1f, 0.9f, 0.8f, 0.7f, 0.6f })
@@ -115,8 +104,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        // Solid ground under all four wheels, level enough (not a wheel over an edge, a hole or a kerb); ground: the
-        // middle's.
+        // solid, level ground under all four wheels (no wheel over an edge, hole or kerb)
         static bool Grounded(Vector3 position, Quaternion rotation, float markY, out float ground)
         {
             if (!GroundAt(position, markY, out ground)) return false;
@@ -129,7 +117,6 @@ namespace CarParty.Modes
             return true;
         }
 
-        // Solid ground (nothing with a body) under a point, near the mark's height.
         static bool GroundAt(Vector3 position, float markY, out float ground)
         {
             ground = markY;
@@ -149,8 +136,7 @@ namespace CarParty.Modes
             return best < float.MaxValue;
         }
 
-        // Anything where the car would stand: walls, buildings, a lamp post, and loose props too (a car set down on a
-        // crate or a barrel stays on it); only another car moves away (and the starts keep apart anyway).
+        // anything where the car stands, loose props too (a car set on a crate stays on it); only cars move away
         static bool Blocked(Vector3 position, Quaternion rotation, float ground)
         {
             Vector3 centre = new(position.x, ground + CarHalfSize.y + 0.35f, position.z);

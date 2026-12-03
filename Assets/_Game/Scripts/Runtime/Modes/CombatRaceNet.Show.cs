@@ -9,18 +9,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What a power-up looks like when it is used, on every machine, from the events the host sends: the kit on the
-    /// car plays its part (<see cref="CombatKit"/>), what it fires or drops leaves the kit and not thin air, flies or
-    /// lies with a motion of its own, and lands with a moment that reads at a glance. All of it runs on time since the
-    /// event, so every machine shows the same; none of it decides anything (the host's CombatRaceMode does).
-    /// </summary>
+    /// <summary>What a used power-up looks like on every machine, from host events: the kit plays its part, projectiles and drops leave it; all time-driven, none of it decides anything (CombatRaceMode does).</summary>
     public partial class CombatRaceNet
     {
         static readonly Color DustColour = new(0.86f, 0.84f, 0.8f, 0.55f);
         static readonly Color OilColour = new(0.1f, 0.09f, 0.14f, 0.85f);
-        /// <summary>What electricity looks like (the EMP's bolt and crackle): a brief blue-white, whatever the HUD's
-        /// colour for the power-up.</summary>
+        /// <summary>The EMP's bolt and crackle colour: brief blue-white, whatever the HUD's colour for the power-up.</summary>
         internal static readonly Color ElectricColour = new(0.62f, 0.8f, 1f);
         /// <summary>The nitro jets' flame: a hot pale blue, not the HUD's cyan.</summary>
         static readonly Color NitroFlame = new(0.5f, 0.68f, 1f);
@@ -29,7 +23,7 @@ namespace CarParty.Modes
 
         void UpdateShow(float dt, float time)
         {
-            UpdateKits(dt); // first: what follows this frame leaves the kits where they now are
+            UpdateKits(dt);  // first: what follows leaves the kits where they now are
             UpdateProjectiles(dt);
             UpdateDrops(dt);
             UpdateGuns(dt);
@@ -43,17 +37,11 @@ namespace CarParty.Modes
             UpdateJumps(dt);
         }
 
-        // ================= The kit on the car =================
-
         static bool OnRoof(WeaponType type) => type is WeaponType.Gun or WeaponType.Rocket or WeaponType.Homing
             or WeaponType.Shield or WeaponType.Shockwave or WeaponType.Emp or WeaponType.Teleport or WeaponType.Leader
             or WeaponType.Hook or WeaponType.Ghost or WeaponType.BoostThief or WeaponType.Mirror;
 
-        /// <summary>
-        /// Every car shows what it holds: a kit on its roof or its tail, there as long as the power-up is in its hand
-        /// (its badge). Out of the hand the kit is not gone at once: used, it plays its part to the end; and the event
-        /// that says so may come a moment after the badge, so it is given that moment (<see cref="CombatKit.Retire"/>).
-        /// </summary>
+        /// <summary>Every car shows what it holds: a kit on roof or tail while the badge says so; once out of the hand it plays on to the end (the event may trail the badge, hence the grace, CombatKit.Retire).</summary>
         void UpdateKits(float dt)
         {
             bool active = Active;
@@ -80,8 +68,7 @@ namespace CarParty.Modes
                     if (kit != null) kits[id] = kit;
                 }
                 if (kit == null) continue;
-                // Not yet shown: it waits as long as the kit before it on its spot still needs (a late event can
-                // have set that one playing after this one was made).
+                // not yet shown: waits as long as the kit before it needs (a late event can set that one playing after this was made)
                 if (kit.Waiting) kit.Wait(BusyOn(id, kit.OnRoof));
                 kit.Tick(dt, AimYaw(p, kit));
             }
@@ -99,7 +86,6 @@ namespace CarParty.Modes
                 spent.RemoveAt(i);
             }
 
-            // Cars that left.
             List<ulong> left = null;
             foreach (var pair in kits)
                 if (pair.Value.Lost || !Find(pair.Key)) (left ??= new List<ulong>()).Add(pair.Key);
@@ -111,11 +97,7 @@ namespace CarParty.Modes
                 }
         }
 
-        /// <summary>
-        /// The kit for <paramref name="type"/> on <paramref name="car"/>'s body (so it leans with it): a holder at the
-        /// roof's top centre or the tail's top, and inside it the model, which turns to aim. If the kit before it on
-        /// that spot is still playing out, this one shows once that is out of the way.
-        /// </summary>
+        /// <summary>The kit for type on car's body (leans with it): holder at the roof's top centre or tail top, the model inside turns to aim; shows once the previous kit on that spot is out of the way.</summary>
         CombatKit KitOn(NetworkPlayer car, WeaponType type)
         {
             var body = car.transform.Find("Body");
@@ -149,16 +131,12 @@ namespace CarParty.Modes
             return busy;
         }
 
-        /// <summary>
-        /// The kit <paramref name="car"/> used for <paramref name="type"/>: the one in its hand, or the one that just
-        /// left it (the badge came before the event). Null: none to play (a stand-in for a car this machine never saw
-        /// holding it) - the rest of the show goes on without.
-        /// </summary>
+        /// <summary>The kit car used for type: the one in hand or that just left it (badge before event); null if none (a stand-in).</summary>
         CombatKit KitFor(ulong car, WeaponType type)
         {
             if (kits.TryGetValue(car, out var kit) && kit.Type == type && !kit.Used && !kit.Gone && !kit.Lost)
             {
-                // Still waiting for its spot: needed now, so the one before it makes way.
+                // still waiting for its spot: needed now, so the one before it makes way
                 if (kit.Waiting)
                     foreach (var (id, old) in spent)
                         if (id == car && old.OnRoof == kit.OnRoof) old.Hurry();
@@ -171,10 +149,7 @@ namespace CarParty.Modes
 
         static bool Alive(CombatKit kit) => kit != null && !kit.Gone && !kit.Lost;
 
-        /// <summary>
-        /// Where a kit that turns is to look now (degrees off the car's nose): held, at the car it would be used on;
-        /// the gun, for its whole burst, at the car it is firing at. Null: nothing to look at.
-        /// </summary>
+        /// <summary>Where an aiming kit looks now (degrees off the nose): held, at the car it would hit; the gun, its whole burst, at its target; null: nothing.</summary>
         float? AimYaw(NetworkPlayer car, CombatKit kit)
         {
             if (!CombatKit.Turns(kit.Type)) return null;
@@ -189,7 +164,7 @@ namespace CarParty.Modes
                 }
                 return null;
             }
-            // A straight rocket goes where the car points: its pod does not pretend otherwise.
+            // a straight rocket goes where the car points; its pod does not pretend otherwise
             if (!Weapons.NeedsTarget(kit.Type, out float range, out float cone)) return null;
             var aim = FindTarget(NetworkPlayer.All, car, Vector3.ProjectOnPlane(car.transform.forward, Vector3.up), range, cone);
             return aim ? Mathf.Clamp(YawTo(car, aim.transform.position), -60f, 60f) : null;
@@ -207,8 +182,6 @@ namespace CarParty.Modes
             return Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
         }
 
-        // ================= Rockets =================
-
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void LaunchRpc(int id, byte kind, Vector3 position, Vector3 velocity, ulong target, ulong shooter, bool turned)
         {
@@ -219,7 +192,7 @@ namespace CarParty.Modes
             var go = Model(Weapon(type == WeaponType.Homing || leader ? "HomingRocket" : "Rocket"), $"Projectile_{id}");
             if (go)
             {
-                // Bigger than life, so it reads at speed and at a distance (the leader missile bigger still).
+                // bigger than life to read at speed and distance (leader missile bigger still)
                 view.size = RocketScale * (leader ? 1.35f : 1f);
             }
             else
@@ -228,7 +201,6 @@ namespace CarParty.Modes
                 go.transform.GetChild(0).localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
             view.go = go;
-            // The exhaust: fire, a hot core and a smoke trail left hanging in the air, and a light.
             var exhaust = FxEmitters.RocketExhaust(go.transform, Vector3.back * 0.55f, colour, leader ? 1.3f : 1f);
             if (exhaust)
             {
@@ -240,7 +212,7 @@ namespace CarParty.Modes
                 light.shadows = LightShadows.None;
             }
 
-            // Out of the launcher on the car: drawn from its muzzle, it joins its true path in a blink (Fly).
+            // out of the launcher on the car: drawn from its muzzle, joins its true path in a blink (Fly)
             Vector3 from = position;
             var car = Find(shooter);
             var kit = car && !turned ? KitFor(shooter, type) : null;
@@ -256,12 +228,11 @@ namespace CarParty.Modes
             SoundBank.PlayAt(LaunchSound(type), from, 0.9f);
             if (turned)
             {
-                // Thrown back off a mirror: a glint off its glass.
                 FxBursts.Glint(position, 2.4f);
                 FlashGuard(shooter);
                 return;
             }
-            // The kit fires its own muzzle flash and smoke (CombatKit); without one, the rocket still leaves with a bang.
+            // the kit fires its own muzzle flash and smoke; without one, the rocket leaves with a bang
             if (kit == null) FxBursts.Muzzle(from, velocity, 0.8f);
             if (car && car == NetworkPlayer.Local) CameraShake.Push(-velocity, leader ? 0.16f : 0.1f);
         }
@@ -278,7 +249,6 @@ namespace CarParty.Modes
                 var target = p.kind == WeaponType.Homing || leader ? Find(p.target) : null;
                 Vector3 before = p.position, was = p.velocity;
                 Step(ref p.position, ref p.velocity, target ? AimPoint(target) : (Vector3?)null, dt, out bool hitWorld, out _);
-                // The leader missile flies on through what is in its way (as on the host).
                 if (leader && hitWorld) p.position = before + p.velocity * dt;
                 Fly(p, was, dt);
                 if (p.age > (leader ? Weapons.LeaderLife : Weapons.HomingLife) + 1f)
@@ -291,11 +261,7 @@ namespace CarParty.Modes
                 foreach (int id in finished) projectiles.Remove(id);
         }
 
-        /// <summary>
-        /// How a rocket is drawn on its path: popping out of the launcher to its size and sliding over to where it truly
-        /// is; a straight rocket spinning like a shell, a homing one corkscrewing and banking into its turns, the leader
-        /// missile rolling slowly and throbbing. <paramref name="was"/>: its velocity before this frame's turn.
-        /// </summary>
+        /// <summary>How a rocket is drawn on its path: slides from the launcher to its true spot; straight spins like a shell, homing corkscrews and banks, leader rolls and throbs. was: velocity before this frame's turn.</summary>
         void Fly(ProjectileView p, Vector3 was, float dt)
         {
             if (p.velocity.sqrMagnitude < 0.01f) return;
@@ -346,29 +312,22 @@ namespace CarParty.Modes
             Blast(point, size, kind);
         }
 
-        /// <summary>
-        /// Something went off: the fireball, a ring of its light racing out over the ground, what is its own (the
-        /// leader missile's second ring, the fake box's burst of "?" yellow, a mine's dirt) - and every shield or
-        /// mirror close by flashes as it shrugs it off.
-        /// </summary>
+        /// <summary>Something went off: fireball, a ring of light, what is its own (leader's second ring, fake box's "?" yellow burst, mine's dirt); shields and mirrors nearby flash.</summary>
         void Blast(Vector3 point, float size, WeaponType kind)
         {
-            // The explosion brings its own shockwave, ground dust and scorch: no extra ring of glow in the power-up's
-            // colour. What tells them apart is what each is made of.
+            // the explosion brings its own shockwave, dust and scorch: no extra glow ring; what tells them apart is what each is made of
             switch (kind)
             {
                 case WeaponType.Leader:
-                    // The big one: the blast, and a second, smaller one a beat later off to the side (the rest of its charge).
+                    // the big one: blast, then a smaller one a beat later off to the side
                     FxBursts.Explosion(point, size * 1.15f);
                     Vector3 second = point + Vector3.ProjectOnPlane(Random.onUnitSphere, Vector3.up).normalized * size * 0.35f;
                     FxBursts.After(Random.Range(0.12f, 0.18f), () => FxBursts.Explosion(second, size * 0.55f));
                     break;
                 case WeaponType.FakeBox:
-                    // A trap box: the blast throws bits of its "?" paintwork.
                     FxBursts.Explosion(point, size, MysteryColour);
                     break;
                 case WeaponType.Mine:
-                    // Out of the road: the ground itself thrown up.
                     FxBursts.Explosion(point, size);
                     FxBursts.Kick(point, size * 0.8f);
                     break;
@@ -384,7 +343,7 @@ namespace CarParty.Modes
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void RemoveShotRpc(int id)
         {
-            // Turned back by a mirror: gone in a flash of silver against its bubble (its way back is a new rocket).
+            // turned back by a mirror: gone in a silver flash against its bubble (the way back is a new rocket)
             if (!projectiles.Remove(id, out var view)) return;
             FxBursts.Glint(view.position, 3f);
             FlashGuardsNear(view.position, 8f);
@@ -398,8 +357,6 @@ namespace CarParty.Modes
             if (projectiles.TryGetValue(id, out var view)) view.target = target;
         }
 
-        // ================= What is laid on the road =================
-
         const float MineToss = 0.32f, BoxToss = 0.45f, LeaveTime = 0.25f;
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -408,7 +365,6 @@ namespace CarParty.Modes
             var type = (WeaponType)kind;
             var kit = Find(user) ? KitFor(user, type) : null;
             kit?.Use();
-            // Out of the kit: the rack's gate, the drum's tap, the stacks, the fork.
             Vector3 from = kit != null ? kit.Muzzle() : position + Vector3.up * 0.8f;
             switch (type)
             {
@@ -436,7 +392,6 @@ namespace CarParty.Modes
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void RemoveDropRpc(int id)
         {
-            // Its time over: a mine or a slick shrinks away, a cloud thins out, a fake box goes with a blink.
             if (drops.Remove(id, out var drop))
             {
                 drop.leaving = 0f;
@@ -467,12 +422,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// A frame of a mine or a slick. The mine is tossed out of the rack in an arc, tumbling and growing, thuds down
-        /// flat in a puff of dirt, and when it arms (as on the host) hops with a red blink; after that it ticks. The oil
-        /// gushes from the tap to its spot and spreads there from a blot, lapping past its edge; it shivers when a car
-        /// spins on it (<see cref="OilSpinRpc"/>).
-        /// </summary>
+        /// <summary>A frame of a mine or slick: the mine tosses from the rack, thuds down, arms (as on the host) with a red blink, then ticks; oil gushes from the tap, spreads from a blot, shivers when a car spins (OilSpinRpc).</summary>
         void Lie(DropView d, float dt)
         {
             if (!d.go) return;
@@ -494,7 +444,6 @@ namespace CarParty.Modes
                     d.landed = true;
                     if (!FxBursts.Kick(d.to, 1.2f)) FxBursts.Dust(d.to, 1.8f, DustColour);
                 }
-                // The thud: flat and wide, ringing out.
                 float squash = 0.3f * CombatKit.Punch(d.age - MineToss, 0.22f, 9f);
                 float hop = 0f, swell = 1f;
                 float since = d.age - Weapons.MineArm;
@@ -510,7 +459,6 @@ namespace CarParty.Modes
                         }
                     }
                     hop = 0.22f * CombatKit.Bump(since, 0.24f);
-                    // Armed: a tick every second or so.
                     swell = 1f + 0.22f * CombatKit.Punch(since, 0.2f, 10f) + 0.07f * CombatKit.Bump(Mathf.Repeat(since, 1.1f), 0.14f);
                 }
                 t.SetPositionAndRotation(d.to + d.rotation * Vector3.up * hop, d.rotation);
@@ -518,7 +466,7 @@ namespace CarParty.Modes
                 return;
             }
 
-            // Oil: three gouts on the way from the tap, then the slick.
+            // oil: three gouts from the tap, then the slick
             const float Pour = 0.1f;
             while (d.gushes < 3 && d.age >= 0.03f * (d.gushes + 1))
             {
@@ -545,7 +493,6 @@ namespace CarParty.Modes
             var car = Find(player);
             if (!car) return;
             SoundBank.PlayAt(SoundBank.OilSpin, car.transform.position, 0.9f);
-            // Oil thrown up off the wheels, and the slick it is on shivers.
             FxBursts.Splash(car.transform.position + Vector3.up * 0.3f, 1.8f, OilColour);
             DropView slick = null;
             float nearest = Weapons.OilRadius + 3f;
@@ -560,10 +507,7 @@ namespace CarParty.Modes
             if (slick != null) slick.rippled = slick.age;
         }
 
-        /// <summary>
-        /// A grey cloud on the road behind the car that laid it: coughed out of the kit's stacks, rolling back in three
-        /// growing puffs to where it then stands and billows (the library's smoke) until the host takes it away.
-        /// </summary>
+        /// <summary>A grey cloud behind the car that laid it: three growing puffs from the kit's stacks, then billowing until the host takes it away.</summary>
         void SmokeCloud(int id, Vector3 centre, Vector3 from)
         {
             var go = new GameObject($"Drop_{id}");
@@ -580,10 +524,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// The clouds billow up and thin out at the end; a car in one sees grey for a moment after it comes out
-        /// (<see cref="smokeAmount"/>, drawn by the HUD).
-        /// </summary>
+        /// <summary>Clouds billow and thin at the end; a car in one sees grey a moment after leaving (smokeAmount, drawn by the HUD).</summary>
         void UpdateSmoke(float dt)
         {
             float time = Time.time;
@@ -593,7 +534,7 @@ namespace CarParty.Modes
             {
                 var v = pair.Value;
                 v.age += dt;
-                // The host takes a cloud away when its life is up; one it never did (it left) thins out by itself.
+                // the host removes a cloud when its life is up; one it never did (it left) thins out itself
                 if (!v.go || v.age > Weapons.SmokeLife + 3f)
                 {
                     (over ??= new List<int>()).Add(pair.Key);
@@ -613,14 +554,11 @@ namespace CarParty.Modes
                     smokes.Remove(id);
                 }
             float want = time < blindUntil ? 1f : 0f;
-            // Into the grey quickly, out of it slowly.
+            // into the grey quickly, out of it slowly
             smokeAmount = Mathf.MoveTowards(smokeAmount, want, dt * (want > smokeAmount ? 4f : 0.9f));
         }
 
-        /// <summary>
-        /// A trap laid as a "?" box: tossed off the kit's fork to its spot (<see cref="TossIn"/>), and from then on it
-        /// bobs, spins and shimmers just like a real one - and goes off like a mine.
-        /// </summary>
+        /// <summary>A trap laid as a "?" box: tossed off the kit's fork (TossIn), then bobs, spins and shimmers like a real one and goes off like a mine.</summary>
         void FakeBox(int id, Vector3 position, Vector3 from)
         {
             var view = new PickupView { home = position, type = WeaponType.None, from = from, tossed = 0f };
@@ -635,10 +573,7 @@ namespace CarParty.Modes
             SoundBank.PlayAt(SoundBank.FakeBoxDrop, from, 0.7f);
         }
 
-        /// <summary>
-        /// A fake box on its way from the car to its spot (after <see cref="Hover"/> put it there): lobbed in an arc,
-        /// whirling, from the size of the charge in the cage up to a box's, and landing with a swell and a blink.
-        /// </summary>
+        /// <summary>A fake box on its way from the car to its spot (after Hover put it there): lobbed in an arc, whirling, growing to a box's size, landing with a swell and a blink.</summary>
         void TossIn(PickupView view, float dt)
         {
             if (view.tossed < 0f) return;
@@ -665,8 +600,6 @@ namespace CarParty.Modes
             view.tossed = -1f;
         }
 
-        // ================= The gun =================
-
         const float BulletSpeed = 170f;
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -675,7 +608,6 @@ namespace CarParty.Modes
             var car = Find(shooter);
             var kit = car ? KitFor(shooter, WeaponType.Gun) : null;
             kit?.Use(backward ? 180f : 0f);
-            // The first round once the barrels are up to speed.
             guns.Add(new GunView { shooter = shooter, target = target, backward = backward, left = Weapons.GunTime, kit = kit, nextShot = 0.15f });
             if (car) SoundBank.PlayAt(SoundBank.GunSpinUp, car.transform.position, 0.7f);
         }
@@ -695,11 +627,10 @@ namespace CarParty.Modes
                 g.nextShot -= dt;
                 if (g.nextShot > 0f) continue;
                 g.nextShot = Weapons.GunTick;
-                // One round: a tracer from the barrels' tip to the target, or down the road; the gun kicks.
                 var target = Find(g.target);
                 Vector3 along = shooter.transform.forward * (g.backward ? -1f : 1f);
                 Vector3 muzzle = Alive(g.kit) ? g.kit.Muzzle() : shooter.transform.position + Vector3.up * 1.6f + along * 1.5f;
-                // A rocket in the line of fire takes the rounds first (as the host has it: CombatRaceMode.ShotInSights).
+                // a rocket in the line of fire takes the rounds first (as on the host: CombatRaceMode.ShotInSights)
                 var rocket = RocketInSights(shooter, g.backward);
                 Vector3 to = rocket != null ? rocket.position + Random.insideUnitSphere * 0.3f
                     : target ? AimPoint(target) + Random.insideUnitSphere * 0.7f
@@ -710,18 +641,13 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Shield and mirror =================
-
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ShieldRpc(ulong player, float seconds) => Guard(player, seconds, WeaponType.Shield);
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void MirrorRpc(ulong player, float seconds) => Guard(player, seconds, WeaponType.Mirror);
 
-        /// <summary>
-        /// A bubble round the car - the shield's, or the mirror's fuller silver one: the kit lets it go (its core, its
-        /// glass), it swells out round the car with a flash, and a ring runs out over the road under it.
-        /// </summary>
+        /// <summary>A bubble round the car, the shield's or the mirror's fuller silver one: the kit lets it go, it swells with a flash, a ring runs out under it.</summary>
         void Guard(ulong player, float seconds, WeaponType kind)
         {
             var car = Find(player);
@@ -732,8 +658,7 @@ namespace CarParty.Modes
             var bubble = FxShieldBubble.Create(car.transform, Vector3.up * 0.7f, new Vector3(4.6f, 3f, 6f),
                 mirror ? Color.Lerp(colour, Color.white, 0.5f) : colour, mirror ? 0.14f : 0.06f);
             shields.Add(new ShieldView { go = bubble ? bubble.gameObject : null, player = player, until = Time.time + seconds, seconds = seconds, kind = kind });
-            // The bubble itself is the read (it swells out with a flash, FxShieldBubble); under it, the air it shoves
-            // aside kicks the road's dust out round the car.
+            // the bubble is the read; the air it shoves aside kicks the road's dust out round the car
             FxBursts.Kick(car.transform.position, 2.2f);
             SoundBank.PlayAt(mirror ? SoundBank.MirrorOn : SoundBank.ShieldUp, car.transform.position, 0.9f);
         }
@@ -747,7 +672,6 @@ namespace CarParty.Modes
                 float left = s.until - time;
                 if (owner && left > 0f)
                 {
-                    // About to drop: it flickers twice.
                     if (s.warned < 2 && left < 0.7f - 0.3f * s.warned)
                     {
                         s.warned++;
@@ -792,15 +716,12 @@ namespace CarParty.Modes
             return any;
         }
 
-        // ================= Shockwave, nitro, jump =================
-
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ShockRpc(Vector3 position, ulong user)
         {
             var colour = Weapons.Color(WeaponType.Shockwave);
             if (Find(user)) KitFor(user, WeaponType.Shockwave)?.Use();
-            // One ring over the road, out to the reach it shoves cars from (that is worth seeing), pale; and the road's
-            // dust blown out flat under it - the push made visible by what it moves.
+            // one pale ring over the road out to the push reach, and the road's dust blown flat under it
             Vector3 low = position + Vector3.up * 0.4f;
             Ring(low, Quaternion.identity, Weapons.ShockRadius * 2f, 0.4f, Color.Lerp(colour, Color.white, 0.35f) * 0.8f);
             if (!FxBursts.Kick(position, Weapons.ShockRadius * 0.45f))
@@ -819,9 +740,7 @@ namespace CarParty.Modes
             var kit = KitFor(player, WeaponType.Nitro);
             kit?.Use();
             SoundBank.PlayAt(SoundBank.Nitro, car.transform.position, 0.9f);
-            // Nitro: a long low rumble of the engine at full burn, not a knock.
             if (car == NetworkPlayer.Local) CameraShake.Rumble(0.4f, 1.2f);
-            // Two blue-white jets out of the bottles' bells (the tail, without the kit), each lit with a pop.
             var bounds = BodyBounds(car);
             var colour = NitroFlame;
             var flames = new GameObject[2];
@@ -832,7 +751,7 @@ namespace CarParty.Modes
                 flames[i] = FxEmitters.Jet(car.transform, at, colour);
             }
             nitros.Add(new NitroView { car = car.transform, flames = flames });
-            // The jets read on their own; the shove shows in the road's dust blown back off the tail.
+            // jets read on their own; the shove shows as road dust blown back off the tail
             FxBursts.Kick(car.transform.TransformPoint(new Vector3(0f, 0f, bounds.min.z - 0.8f)), 1.6f);
         }
 
@@ -848,7 +767,6 @@ namespace CarParty.Modes
                     nitros.RemoveAt(i);
                     continue;
                 }
-                // Lit with a bang, roaring at full for most of it, dying down over the last half second.
                 float strength = Mathf.Clamp01(n.age / 0.08f) * (1f - CombatKit.InOut((n.age - 0.85f) / (NitroTime - 0.85f)));
                 foreach (var f in n.flames) FxEmitters.SetStrength(f, strength);
             }
@@ -860,11 +778,9 @@ namespace CarParty.Modes
             var car = Find(player);
             if (!car) return;
             KitFor(player, WeaponType.Jump)?.Use();
-            // The spring lets go: the road's dust and grit blown out from under where it left.
             Vector3 ground = car.transform.position + Vector3.up * 0.2f;
             if (!FxBursts.Kick(ground, 2.6f)) FxBursts.Dust(ground, 4f, DustColour);
             SoundBank.PlayAt(SoundBank.Jump, car.transform.position, 0.9f);
-            // Its landing once the wheels are down again (UpdateJumps).
             if (car.TryGetComponent(out CarController controller)) jumps.Add(new JumpView { car = controller });
             if (car == NetworkPlayer.Local) CameraShake.Hit(0.15f);
         }
@@ -876,7 +792,7 @@ namespace CarParty.Modes
                 var j = jumps[i];
                 j.age += dt;
                 if (!j.car || j.age > 5f) { jumps.RemoveAt(i); continue; }
-                // Off the ground first (a moment's grace), then the first wheel touching down: dust and a ring.
+                // off the ground first (a moment's grace), then the first wheel touching down: dust and a ring
                 if (j.age < 0.35f || j.car.GroundedWheelCount == 0) continue;
                 Vector3 ground = j.car.transform.position + Vector3.up * 0.2f;
                 SoundBank.PlayAt(SoundBank.JumpLand, ground, 0.9f);
@@ -884,8 +800,6 @@ namespace CarParty.Modes
                 jumps.RemoveAt(i);
             }
         }
-
-        // ================= EMP =================
 
         const float EmpArcTime = 0.45f;
 
@@ -897,14 +811,14 @@ namespace CarParty.Modes
             var colour = ElectricColour;
             var victim = Find(target);
             var caster = Find(user);
-            // Off a mirror the bolt starts at the mirrored car (shooter); the kit that fired is still the user's.
+            // off a mirror the bolt starts at the mirrored car (shooter); the kit that fired is still the user's
             bool mirrored = user != shooter;
             var kit = caster ? KitFor(user, WeaponType.Emp) : null;
             var aimedAt = mirrored ? from : victim;
             kit?.Use(aimedAt ? YawTo(caster, aimedAt.transform.position) : backward ? 180f : 0f);
             if (mirrored && caster)
             {
-                // Out to the mirror, which flashes and sends it straight back (the arc below).
+                // out to the mirror, which flashes and sends it straight back
                 var library = FxLibrary.Instance;
                 var beam = library ? library.Get(FxKind.Beam) : null;
                 if (beam) FxBolt.Strike(AimPoint(from), kit != null ? kit.Muzzle() : AimPoint(caster), 0.6f, colour, beam, 0.2f);
@@ -921,15 +835,12 @@ namespace CarParty.Modes
             if (!victim) return;
             if (!struck)
             {
-                // Broken on a shield.
                 if (FlashGuard(target)) SoundBank.PlayAt(SoundBank.ShieldBlock, victim.transform.position, 0.8f);
                 return;
             }
-            // Sparks crackling round the zapped car while its controls are scrambled.
             FxBursts.Electric(AimPoint(victim), 3f, colour);
             FxEmitters.Crackle(victim.transform, BodyBounds(victim), colour, Weapons.EmpTime);
             SoundBank.PlayAt(SoundBank.EmpHit, victim.transform.position, 1f);
-            // Zapped: a short jolt, then the controls buzz for the EMP's time.
             if (victim != NetworkPlayer.Local) return;
             CameraShake.Hit(0.3f);
             CameraShake.Rumble(0.18f, Weapons.EmpTime);
@@ -954,7 +865,7 @@ namespace CarParty.Modes
                 var to = Find(e.target);
                 Vector3 a = Alive(e.kit) ? e.kit.Muzzle() : AimPoint(from);
                 Vector3 b = to ? AimPoint(to) : a + from.transform.forward * ((e.backward ? -1f : 1f) * Weapons.EmpRange * 0.5f);
-                // A new jagged shape thirty times a second: it crackles without smearing.
+                // a new jagged shape 30 times a second: crackles without smearing
                 e.reshape -= dt;
                 if (e.reshape <= 0f)
                 {
@@ -976,8 +887,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= Teleport =================
-
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void TeleportRpc(ulong user, ulong target, bool swapped)
         {
@@ -988,14 +897,12 @@ namespace CarParty.Modes
             KitFor(user, WeaponType.Teleport)?.Use(hit: done);
             if (done)
             {
-                // Both spots light up (each car leaves one and comes out of the other).
                 Gate(from);
                 Gate(to);
-                // Swapped: a light, quick knock (a jump cut more than a blow).
                 if (from == NetworkPlayer.Local || to == NetworkPlayer.Local) CameraShake.Hit(0.22f);
                 return;
             }
-            // Nobody to swap with, or a shield in the way: the gate sputters out.
+            // nobody to swap with, or a shield in the way: the gate sputters out
             var colour = Weapons.Color(WeaponType.Teleport);
             Vector3 a = from.transform.position + Vector3.up;
             FxBursts.Teleport(a, 1.4f, colour);
@@ -1004,22 +911,17 @@ namespace CarParty.Modes
             SoundBank.PlayAt(SoundBank.TeleportFail, a, 0.7f);
         }
 
-        /// <summary>
-        /// Where a car comes out of a swap: motes of the teleport's light rush in on it, a gate standing across it
-        /// snaps shut round it, and a ring runs out over the road from under it.
-        /// </summary>
+        /// <summary>Where a car comes out of a swap: motes rush in, the gate across it snaps shut, a ring runs out under it.</summary>
         void Gate(NetworkPlayer car)
         {
             var colour = Weapons.Color(WeaponType.Teleport);
             var t = car.transform;
             Vector3 middle = t.position + Vector3.up;
             FxBursts.Teleport(middle, 3.5f, colour);
-            // The gate standing across it snaps shut round it (the one ring that is a shape of its own: a door closing).
+            // the gate snaps shut round it (the one ring with a shape of its own: a door closing)
             Ring(middle, t.rotation * Quaternion.Euler(90f, 0f, 0f), 6.5f, 0.3f, Color.Lerp(colour, Color.white, 0.3f), shuts: true, on: t);
             SoundBank.PlayAt(SoundBank.Teleport, middle, 0.9f);
         }
-
-        // ================= Hook and thief: a line between two cars =================
 
         const float HookOut = 0.14f, HookIn = 0.22f;
 
@@ -1030,7 +932,6 @@ namespace CarParty.Modes
             if (!from) return;
             var aimedAt = Find(target);
             var victim = caught ? aimedAt : null;
-            // Out in a blink; caught, the cable hums taut for a moment; then it is wound back in.
             float life = victim ? 0.95f : 0.6f;
             var kit = KitFor(user, WeaponType.Hook);
             kit?.Use(aimedAt ? YawTo(from, aimedAt.transform.position) : backward ? 180f : 0f, hit: victim, length: life + 0.05f);
@@ -1039,13 +940,12 @@ namespace CarParty.Modes
                 line = Line("Tether_Hook", 14, Weapons.Color(WeaponType.Hook), beam: false), kind = WeaponType.Hook, from = user, to = target,
                 backward = backward, caught = victim, life = life, range = Weapons.HookRange, width = 0.13f, kit = kit,
             };
-            // The grapnel itself flies on the cable's end.
             view.head = kit?.TakeGrapnel(Root);
             if (view.head) view.headSize = view.head.localScale;
             tethers.Add(view);
             SoundBank.PlayAt(SoundBank.HookThrow, from.transform.position, 0.8f);
             if (!victim) return;
-            // Caught: yanked towards the one who threw it. Throwing it: a small tug back.
+            // caught: yanked towards the thrower; throwing: a small tug back
             if (victim == NetworkPlayer.Local) CameraShake.Push(from.transform.position - victim.transform.position, 0.55f);
             if (from == NetworkPlayer.Local && !backward) CameraShake.Hit(0.15f);
         }
@@ -1061,7 +961,7 @@ namespace CarParty.Modes
             var kit = caster ? KitFor(user, WeaponType.BoostThief) : null;
             if (!victim)
             {
-                // Nobody in reach, or a shield: the magnet twitches, hums and comes up empty.
+                // nobody in reach, or a shield: the magnet twitches, hums, comes up empty
                 var aimedAt = Find(from);
                 kit?.Use(aimedAt ? YawTo(caster, aimedAt.transform.position) : (float?)null, hit: false);
                 FxBursts.Fizzle(kit != null ? kit.Muzzle() : AimPoint(thief), colour);
@@ -1069,8 +969,7 @@ namespace CarParty.Modes
                 SoundBank.PlayAt(SoundBank.BoostStealFail, thief.transform.position, 0.7f);
                 return;
             }
-            // The boost drawn across, from the one robbed to the one who got it: into the user's magnet - or, turned
-            // round by a mirror, out of the user's own tank.
+            // the boost drawn from the robbed to the user's magnet, or out of the user's own tank when a mirror turns it round
             bool mine = user == into;
             var other = mine ? victim : thief;
             kit?.Use(YawTo(caster, other.transform.position), hit: mine);
@@ -1104,11 +1003,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// The hook's cable this frame: shot out to the car it was thrown at (or its reach down the road), the grapnel
-        /// on its end; a catch bites with sparks and the cable twangs taut, a miss goes slack and drops; then all of it
-        /// is wound back onto the drum. False: nothing left to draw it from.
-        /// </summary>
+        /// <summary>The hook's cable this frame: out to the thrown-at car (or its reach), a catch bites with sparks and twangs taut, a miss goes slack; then wound back on the drum. False: nothing left to draw it from.</summary>
         bool Reel(TetherView t)
         {
             var from = Find(t.from);
@@ -1129,17 +1024,15 @@ namespace CarParty.Modes
                 if (t.caught && aimedAt)
                 {
                     SoundBank.PlayAt(SoundBank.HookCatch, b, 1f);
-                    // Steel biting into a body: metal sparks.
                     FxBursts.Impact(b, 0.55f);
                 }
                 else
                 {
                     SoundBank.PlayAt(SoundBank.HookMiss, aimedAt ? b : from.transform.position, 0.6f);
-                    // Off a shield or a mirror it clangs.
                     if (aimedAt && FlashGuard(t.to)) FxBursts.Glint(b, 2f);
                 }
             }
-            // Caught: taut, plucked sideways as it bites. Missed: it sags and its end falls.
+            // caught: taut, plucked sideways as it bites; missed: sags and its end falls
             float twang = t.caught && since > 0f ? 0.45f * CombatKit.Punch(since, 0.11f, 8f) : 0f;
             float slack = t.caught || since <= 0f ? 0f : 2.2f * CombatKit.OutCubic(since / 0.3f);
             Vector3 side = Vector3.Cross(Vector3.up, b - a).normalized;
@@ -1154,16 +1047,13 @@ namespace CarParty.Modes
             {
                 Vector3 tip = Along(reach), heading = tip - Along(Mathf.Max(0f, reach - 0.05f));
                 t.head.SetPositionAndRotation(tip, heading.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(heading) : Quaternion.LookRotation(along));
-                // Bigger out there than in its barrel: it has to read from the other end of the cable.
+                // bigger out there than in its barrel: has to read from the other end of the cable
                 t.head.localScale = t.headSize * Mathf.Lerp(1f, 2.4f, reach);
             }
             return true;
         }
 
-        /// <summary>
-        /// The thief's draw this frame: a wavering beam from the car robbed to the one that gets its boost (the user's
-        /// magnet), and lumps of the boost's light running along it, swelling in the middle of their way.
-        /// </summary>
+        /// <summary>The thief's draw this frame: a wavering beam from the robbed car to the user's magnet, lumps of boost light running along it.</summary>
         bool Siphon(TetherView t)
         {
             var source = Find(t.from);
@@ -1194,7 +1084,6 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>A line done: the grapnel back in its barrel, the boost arrived with a burst of its light.</summary>
         void EndTether(TetherView t)
         {
             if (t.line) Destroy(t.line.gameObject);
@@ -1214,8 +1103,6 @@ namespace CarParty.Modes
             if (sink) FxBursts.Burst(Alive(t.kit) ? t.kit.Muzzle() : AimPoint(sink), 1.2f, Weapons.Color(WeaponType.Nitro), 10);
         }
 
-        // ================= Ghost =================
-
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void GhostRpc(ulong player, float seconds)
         {
@@ -1223,22 +1110,16 @@ namespace CarParty.Modes
             if (!car) return;
             KitFor(player, WeaponType.Ghost)?.Use();
             float until = Time.time + Mathf.Clamp(seconds, 0f, 30f);
-            // A ghost again while still one (or still waiting to be solid): the one view goes on, longer - two would fight.
+            // a ghost again while still one (or waiting to be solid): the one view goes on longer, two would fight
             var view = ghosts.Find(g => g.car == car);
             if (view != null) { view.until = Mathf.Max(view.until, until); view.ended = false; }
             else ghosts.Add(new GhostView { car = car, until = until, renderers = car.GetComponentsInChildren<Renderer>() });
-            // Out of its lantern and into the car (the kit); the car flickers (UpdateGhosts) in a cold mist shed off it.
+            // out of its lantern into the car; the car flickers (UpdateGhosts) in cold mist
             FxBursts.Dust(AimPoint(car), 3.2f, new Color(0.82f, 0.88f, 0.95f, 0.32f));
             SoundBank.PlayAt(SoundBank.GhostOn, car.transform.position, 0.9f);
         }
 
-        // ================= Rings and lines =================
-
-        /// <summary>
-        /// A ring of light (the ShockRing model, a metre across, its axis up): from nothing out to <paramref name="size"/>
-        /// metres, fast and then slowing, dimming as it goes - or, if it <paramref name="shuts"/>, from that size in to
-        /// nothing. <paramref name="on"/>: carried along by that car; else left where it was made.
-        /// </summary>
+        /// <summary>A ring of light (ShockRing model, 1 m across, axis up): grows from nothing to size metres, fast then slowing, dimming; with shuts, shrinks from size to nothing. on: carried by that car, else left where made.</summary>
         void Ring(Vector3 point, Quaternion rotation, float size, float life, Color colour, bool shuts = false, Transform on = null, float delay = 0f)
         {
             var go = Model(Weapon("ShockRing"), "Ring");
@@ -1278,10 +1159,10 @@ namespace CarParty.Modes
                     continue;
                 }
                 if (r.on) r.t.SetPositionAndRotation(r.on.TransformPoint(r.local), r.on.rotation * r.turn);
-                if (r.age < 0f) continue; // not yet: it follows another
+                if (r.age < 0f) continue;
                 float k = r.age / r.life;
                 float across = Mathf.Max(0.01f, r.size * (r.shuts ? 1f - k * k : CombatKit.OutCubic(k)));
-                // Thicker than the model's 3 cm as it grows, or it is a hair at twenty metres.
+                // thicker than the model's 3 cm as it grows, or it is a hair at twenty metres
                 r.t.localScale = new Vector3(across, Mathf.Max(1f, Mathf.Sqrt(across) * 2f), across);
                 float dim = r.shuts ? Mathf.Clamp01(k * 4f) : 1f - k * k;
                 ringTint.SetColor(BaseColorId, r.colour * dim);
@@ -1290,10 +1171,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// A line drawn between two points that move (a bolt, a cable, a beam): as the library's soft beam facing the
-        /// camera, or solid in <paramref name="colour"/>. Off until it is first given its points.
-        /// </summary>
+        /// <summary>A line between two moving points (bolt, cable, beam): the library's soft beam facing the camera, or solid in colour; off until first given its points.</summary>
         LineRenderer Line(string name, int points, Color colour, bool beam)
         {
             var go = new GameObject(name);
@@ -1318,8 +1196,6 @@ namespace CarParty.Modes
             return line;
         }
 
-        // ================= The round over =================
-
         void ClearShow()
         {
             foreach (var p in projectiles.Values) DestroyProjectile(p.go);
@@ -1334,7 +1210,7 @@ namespace CarParty.Modes
             smokes.Clear();
             guns.Clear();
             jumps.Clear();
-            // Lines first: a grapnel still out goes back to its kit, and away with it.
+            // lines first: a grapnel still out goes back to its kit, and away with it
             foreach (var t in tethers)
             {
                 t.age = 0f;
@@ -1355,7 +1231,6 @@ namespace CarParty.Modes
             shields.Clear();
             foreach (var r in rings) if (r.t) Destroy(r.t.gameObject);
             rings.Clear();
-            // Ghosts are seen again and solid with everyone.
             foreach (var g in ghosts)
             {
                 if (g.renderers != null)

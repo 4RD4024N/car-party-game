@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>
-    /// Works out what the road means for driving, in this order (each step needs the ones before):
-    /// smoothed curvature → corners → racing line → its curvature → speed (grip limit, acceleration, braking) → brake
-    /// zones → crossings. Adds what it finds wrong to <paramref name="issues"/>.
-    /// </summary>
+    /// <summary>Works out what the road means for driving (curvature, corners, racing line, speed, brake zones, crossings); problems go to the issue list.</summary>
     public static class TrackAnalyzer
     {
         public static TrackAnalysis Analyse(TrackSample[] samples, bool closed, float length, TrackAnalysisSettings settings,
@@ -43,7 +39,7 @@ namespace CarParty.TrackGen
             foreach (var corner in analysis.corners)
             {
                 corner.apexSpeed = analysis.speed[corner.apex];
-                // The fastest point in the 250 m before the entry: what the driver brakes from.
+                // fastest point in the 250 m before the entry
                 float best = analysis.speed[corner.entry];
                 float d = 0f;
                 for (int i = corner.entry, guard = 0; guard < n && d < 250f; guard++)
@@ -82,7 +78,6 @@ namespace CarParty.TrackGen
             return analysis;
         }
 
-        /// <summary>Signed horizontal curvature of a polyline, by central differences over its own arc length.</summary>
         static float[] LineCurvature(Vector3[] points, bool closed)
         {
             int n = points.Length;

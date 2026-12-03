@@ -2,14 +2,11 @@ using UnityEngine;
 
 namespace CarParty.Localization
 {
-    /// <summary>
-    /// A TextMesh in the world (a sign) written from the language tables: <see cref="Key"/> in the language picked in the
-    /// settings, written again whenever it changes (<see cref="Loc.Changed"/>).
-    /// </summary>
+    /// <summary>A world TextMesh (a sign) rewritten from <see cref="Key"/> whenever the language changes.</summary>
     [RequireComponent(typeof(TextMesh))]
     public class LocTextMesh : MonoBehaviour
     {
-        [SerializeField] string key; // kept in a scene when a builder adds it
+        [SerializeField] string key;
         TextMesh mesh;
 
         public string Key

@@ -8,10 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.TrackGen.Game.EditorTools
 {
-    /// <summary>
-    /// The race set-up's inspector: where the track stands with the game (scene saved, in the build, on the race's map list)
-    /// and a button that puts it on the list.
-    /// </summary>
+    /// <summary>Inspector for the race set-up: registration status and a button to register the scene.</summary>
     [CustomEditor(typeof(TrackRaceSetup))]
     public class TrackRaceSetupEditor : Editor
     {
@@ -50,7 +47,6 @@ namespace CarParty.TrackGen.Game.EditorTools
         static bool OnRaceList(string sceneName) =>
             File.Exists(PlaygroundPath) && File.ReadAllText(PlaygroundPath).Contains("- " + sceneName + "\n");
 
-        /// <summary>Into the build list, and onto the race's (not the combat race's) map list in the Playground.</summary>
         static void Register(Scene scene)
         {
             if (!EditorUtility.DisplayDialog("Register for Race Mode",

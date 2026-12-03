@@ -12,26 +12,11 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// SAVAŞ YARIŞI "Dinozor Vadisi" (docs/MapPlan.md 3.5 #3): Map_Combat_Dino, a prehistoric jungle river valley in morning
-    /// haze, from the prefixed model of ArtSource/Maps/_build/CombatDino.py (Art/Arenas/CombatDino.fbx) and its centre line
-    /// (ArtSource/Tracks/CombatDino.path.json).
-    /// <para>
-    /// The scene holds its own <see cref="RaceTrackSet"/> with this one track; <see cref="MapLinks"/> hands it to the
-    /// Playground's combat race when the scene loads (every machine), so CombatRaceMode's "tracks" is this track for the round.
-    /// </para>
-    /// <para>
-    /// The lap (v2) is about 4.8 km with 20 gates about 240 m apart: the start straight, the south jungle's sweepers, esses and
-    /// hairpin, the tunnel behind the fall, fast kinks along the escarpment, the NE hairpin, the Brachio straight, the north
-    /// jungle up to the crest, the far-west loop and the log-bridge split; no straight much over 250 m, corners r 35 and up.
-    /// </para>
-    /// <para>
-    /// Heights in the model: road 0 at the start, south crest 7, south hairpin 1.5, tunnel 3, NE hairpin 12, Brachio straight 5,
-    /// north crest 18, split 4; water -5. Paint on the road
-    /// 3 cm up; the Brachio's shadow 6 cm. Rails 1.4 m, invisible walls 8 m (Ignore Raycast, the camera looks through them);
-    /// the fall check 10 m under the lowest road, a KillVolume under that.
-    /// </para>
-    /// </summary>
+    /// <summary>Map_Combat_Dino, built from ArtSource/Maps/_build/CombatDino.py (Art/Arenas/CombatDino.fbx) and ArtSource/Tracks/CombatDino.path.json</summary>
+    // own RaceTrackSet with one track; MapLinks hands it to the combat race on load, on every machine
+    // lap ~4.8 km, 20 gates ~240 m apart; model heights: road 0 at start, crest 18 max, water -5
+    // road paint 3 cm up, Brachio shadow 6 cm, rails 1.4 m, invisible walls 8 m (Ignore Raycast, camera looks through)
+    // fall check 10 m under the lowest road, a KillVolume under that
     public static partial class PrototypeBuilder
     {
         const int CombatDinoVersion = 2;
@@ -39,8 +24,8 @@ namespace CarParty.EditorTools
         const string CombatDinoStampPrefix = "Dinozor Vadisi #";
         const string CombatDinoShown = "Dinozor Vadisi";
         const string CombatDinoGenerated = "Assets/_Game/Art/Arenas/CombatDinoGenerated";
-        // Far from every other map's place (only one combat map is loaded at a time; the Playground's own race tracks stay
-        // within about 2.7 km of the middle), and high enough for the fall check to be well above any y=0 ground.
+        // far from every other map (one combat map loaded at a time; race tracks stay within ~2.7 km of the middle)
+        // high enough that the fall check sits well above any y=0 ground
         static readonly Vector3 CombatDinoCenter = new(4200f, 300f, 4200f);
 
         static string CombatDinoModelPath => $"{Root}/Art/Arenas/CombatDino.fbx";
@@ -66,7 +51,6 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + CombatDinoSceneName);
         }
 
-        /// <summary>The upkeep: the valley built again when its model changed, and put on the combat race's map list.</summary>
         public static void BuildCombatDinoIfOutOfDate()
         {
             bool due = CombatDinoOutOfDate();
@@ -131,7 +115,7 @@ namespace CarParty.EditorTools
             var root = InstantiatePrefixedModel(CombatDinoModelPath, "CombatDino", CombatDinoCenter).transform;
             root.SetParent(holder, true);
 
-            // Nothing sees or rests on the invisible walls; the camera looks through them.
+            // nothing sees or rests on the invisible walls
             foreach (var t in FindAllPrefixed(root, "COL_"))
             {
                 t.gameObject.layer = 2; // Ignore Raycast
@@ -144,7 +128,7 @@ namespace CarParty.EditorTools
             var rig = CombatDinoLife(root, holder);
             CombatDinoTorches(root);
 
-            // Far under everything: the race's fall check (10 m under the lowest road) has already caught whatever could get there.
+            // far under everything: the fall check (10 m under the lowest road) catches whatever gets there first
             var killVolume = new GameObject("KillVolume");
             killVolume.transform.SetParent(holder, false);
             killVolume.transform.position = CombatDinoCenter + Vector3.down * 60f;
@@ -153,9 +137,8 @@ namespace CarParty.EditorTools
             killBox.isTrigger = true;
             killBox.size = new Vector3(5000f, 10f, 5000f);
 
-            // A humid morning: the sun low in the east, pale green haze thick enough to swallow the far side of the valley.
             var fog = new Color(0.71f, 0.81f, 0.72f);
-            // Its own object in the middle of the valley: it measures its reach from where it stands (the holder is at the origin).
+            // measures its reach from where it stands (the holder is at the origin)
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(holder, false);
             air.transform.position = CombatDinoCenter;
@@ -188,9 +171,7 @@ namespace CarParty.EditorTools
             AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
         }
 
-        // ================= The track =================
 
-        /// <summary>This map's <see cref="RaceTrackSet"/>: gates on the markers, the starting grid, the fall height, the bots' line.</summary>
         static RaceTrackSet CombatDinoTrack(Transform root, Transform holder)
         {
             var markers = FindAllPrefixed(root, "MK_GATE_");
@@ -237,7 +218,6 @@ namespace CarParty.EditorTools
             return set;
         }
 
-        /// <summary>The scene's set becomes the combat race's "tracks" while the map is loaded, on every machine.</summary>
         static void CombatDinoLinks(RaceTrackSet set, Transform holder)
         {
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
@@ -253,7 +233,6 @@ namespace CarParty.EditorTools
             });
         }
 
-        // ================= The life =================
 
         static void CombatDinoFree(Transform t)
         {
@@ -274,7 +253,6 @@ namespace CarParty.EditorTools
 
             var rig = holder.gameObject.AddComponent<CombatDinoRig>();
 
-            // The walker: its pieces under one body at its feet, turned as the markers say the model faces.
             var walker = new GameObject("Brachio");
             walker.transform.SetParent(holder, false);
             walker.transform.SetPositionAndRotation(baseMark.position, Quaternion.identity);
@@ -299,7 +277,7 @@ namespace CarParty.EditorTools
             var neck = Piece("Neck");
             var tail = Piece("Tail");
             var legs = new[] { Piece("LegFL"), Piece("LegFR"), Piece("LegBL"), Piece("LegBR") };
-            // Solid: the legs (static boxes, wider than they swing), the belly from 4.6 m up. A car can get between the legs.
+            // solid: legs (static boxes, wider than they swing) and belly from 4.6 m up; a car fits between the legs
             Vector3 forward = Vector3.ProjectOnPlane(head.position - baseMark.position, Vector3.up).normalized;
             Vector3 sideways = Vector3.Cross(Vector3.up, forward);
             void Box(string name, Vector3 centre, Vector3 size)
@@ -318,7 +296,6 @@ namespace CarParty.EditorTools
             Box("Neck collider", forward * 6f + Vector3.up * 10.2f, new Vector3(2f, 7f, 5f));
             Box("Tail collider", forward * -7f + Vector3.up * 5.9f, new Vector3(1.6f, 1.8f, 8f));
 
-            // Its shadow: a soft dark oval on the ground, reaching ahead when it nears the road.
             var quad = CombatDinoAsset("Quad.asset", () =>
             {
                 var m = new Mesh { name = "CombatDinoQuad" };
@@ -338,7 +315,6 @@ namespace CarParty.EditorTools
             shadowRenderer.shadowCastingMode = ShadowCastingMode.Off;
             shadowRenderer.receiveShadows = false;
 
-            // The lamps on the crossing posts.
             var lamp = CombatDinoLampMaterial();
             var beacons = new List<Renderer>();
             foreach (var m in FindAllPrefixed(root, "MK_BEACON_"))
@@ -356,7 +332,6 @@ namespace CarParty.EditorTools
             }
             rig.ConfigureWalker(body, legs, neck, tail, a0.position, a1.position, b0.position, b1.position, forward, shadow.transform, shadowRenderer, beacons.ToArray());
 
-            // The falls' sheets, between the marker pairs (top corner, bottom corner).
             var curtains = new List<Renderer>();
             var sheet = CombatDinoSeeThrough("Waterfall", CombatDinoStreaks(), new Color(0.84f, 0.97f, 0.95f, 0.86f));
             for (int k = 0; ; k++)
@@ -374,7 +349,6 @@ namespace CarParty.EditorTools
             var river = FindAllPrefixed(root, "MK_RIVER_").Select(t => t.position).ToArray();
             rig.ConfigureLife(curtains.ToArray(), logs, river, pteros, new Vector3(CombatDinoCenter.x, baseMark.position.y, CombatDinoCenter.z), spray);
 
-            // Big ferns nodding in the air off the river.
             int fern = 0;
             foreach (var t in FindAllPrefixed(root, "DECO_CombatDinoFernSway_"))
             {
@@ -401,7 +375,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= Assets it makes =================
 
         delegate T Make<T>() where T : Object;
 
@@ -415,7 +388,6 @@ namespace CarParty.EditorTools
             return asset;
         }
 
-        // A sheet of falling water from the top corner to the bottom corner, its texture repeating down it.
         static Renderer CombatDinoCurtain(int k, Vector3 top, Vector3 bottom, Material material, Transform holder)
         {
             float height = top.y - bottom.y;
@@ -426,7 +398,7 @@ namespace CarParty.EditorTools
             mesh.Clear();
             mesh.vertices = new[] { top - origin, topEnd - origin, bottom - origin, bottomStart - origin };
             mesh.uv = new[] { new Vector2(0f, height / 22f), new Vector2(width / 22f, height / 22f), new Vector2(width / 22f, 0f), Vector2.zero };
-            // One sheet: its material draws both faces, for the river and for the tunnel behind it.
+            // one sheet: its material draws both faces (river and tunnel behind it)
             mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
@@ -442,7 +414,6 @@ namespace CarParty.EditorTools
             return renderer;
         }
 
-        // See-through and unlit (the fall lights itself), both sides, no depth written.
         static Material CombatDinoSeeThrough(string name, Texture2D texture, Color color)
         {
             string path = $"{CombatDinoGenerated}/{name}.mat";
@@ -506,7 +477,6 @@ namespace CarParty.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        // Streaks of foam down darker, half-clear water; repeats both ways.
         static Texture2D CombatDinoStreaks()
         {
             const int w = 128, h = 256;
@@ -529,7 +499,6 @@ namespace CarParty.EditorTools
             }, TextureWrapMode.Repeat);
         }
 
-        // A soft oval: dark in the middle, nothing at its edge. Its colour comes from the material.
         static Texture2D CombatDinoBlob() =>
             CombatDinoTexture("Blob.png", 64, 64, (x, y) =>
             {

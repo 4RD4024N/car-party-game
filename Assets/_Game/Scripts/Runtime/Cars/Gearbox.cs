@@ -3,12 +3,8 @@ using UnityEngine;
 namespace CarParty.Cars
 {
     /// <summary>
-    /// A simple automatic gearbox, for feel and sound rather than simulation: the gear and engine revs follow from
-    /// the car's speed and throttle, so a proxy works out the same gear as the car's owner. Each gear covers a band
-    /// of the top speed; it shifts up near the top of a band (earlier off the throttle) and down near the bottom.
-    /// A shift takes <c>shiftTime</c>: the revs swing to the new gear while the clutch is out, so no drive reaches the
-    /// wheels for most of it. The cut and the take-up are eased (snapping the drive off or on would bob the body).
-    /// At the redline the limiter cuts the drive in short bursts and the revs bounce under it.
+    /// Automatic gearbox for feel and sound. Gear and revs derive from speed and throttle alone, so a proxy
+    /// matches its owner. Drive cut and take-up are eased: snapping them would bob the body.
     /// </summary>
     public class Gearbox
     {
@@ -16,7 +12,7 @@ namespace CarParty.Cars
         const float ClutchOut = 0.2f, ClutchIn = 0.7f;            // of the shift: drive gone by the first, back from the second
         const float UpOnThrottle = 0.94f, UpCoasting = 0.65f;     // of the gear's band
         const float DownOnThrottle = 0.6f, DownCoasting = 0.45f;  // of the next gear down's band
-        // The top gear's redline is this far over the car's top speed: the limiter is for pushing past it, not a cap.
+        // top gear's redline sits this far over top speed: the limiter is for pushing past it, not a cap
         const float TopGearHeadroom = 1.72f;
         const float LimiterPeriod = 0.1f, LimiterCut = 0.45f;     // seconds a cut-and-catch takes, the share cut
         const float LimiterIn = 0.995f, LimiterOut = 0.975f;      // revs it engages at, and drops out under
@@ -29,19 +25,15 @@ namespace CarParty.Cars
         float rpmFrom;
         float limiterTime = -1f;                                   // < 0: off
 
-        /// <summary>-1 reverse, 1..GearCount forward.</summary>
         public int Gear { get; private set; } = 1;
         public int GearCount => gearCount;
-        /// <summary>Engine revs, 0..1 of the redline.</summary>
         public float Rpm { get; private set; } = IdleRpm;
         public bool Shifting => shiftTimer > 0f;
-        /// <summary>On the rev limiter (bouncing off the redline).</summary>
         public bool Limiting => limiterTime >= 0f;
-        /// <summary>Share of the motor's drive getting through right now (dips during a shift).</summary>
         public float DriveFactor { get; private set; } = 1f;
         public float CurrentGearTopSpeed => GearTop(Mathf.Max(1, Gear));
 
-        /// <summary>Presentation on a remote car follows its owner's drivetrain, not inferred road speed.</summary>
+        // remote cars follow the owner's drivetrain instead of inferring from road speed
         public void ApplyRemote(int gear, float rpm, float drive, bool limiting)
         {
             Gear = Mathf.Clamp(gear == 0 ? 1 : gear, -1, gearCount);
@@ -69,7 +61,7 @@ namespace CarParty.Cars
             DriveFactor = 1f;
         }
 
-        // Top of gear g's band: the low gears short, the high ones long.
+        // low gears short, high ones long
         float GearTop(int g)
         {
             int clamped = Mathf.Clamp(g, 1, gearCount);
@@ -103,7 +95,7 @@ namespace CarParty.Cars
             }
 
             float target = Mathf.Clamp01(speed / GearTop(Mathf.Max(1, Gear)));
-            // Standing on the throttle (or spinning the wheels) the engine revs up on its own.
+            // on the throttle (or wheelspin) the engine revs up on its own
             if (onThrottle && Mathf.Abs(Gear) == 1) target = Mathf.Max(target, 0.4f * Mathf.Abs(throttle));
             target = Mathf.Max(IdleRpm, target);
 
@@ -128,7 +120,7 @@ namespace CarParty.Cars
             if (!pulling || target < LimiterOut) limiterTime = -1f;
             else if (limiterTime < 0f && target >= LimiterIn) limiterTime = 0f;
             if (limiterTime < 0f) return;
-            // Fuel cut for the first part of each cycle (the revs sag), then it fires again and catches the redline.
+            // fuel cut first (revs sag), then it fires again and catches the redline
             limiterTime = Mathf.Repeat(limiterTime + dt, LimiterPeriod);
             float phase = limiterTime / LimiterPeriod;
             bool cut = phase < LimiterCut;

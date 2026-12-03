@@ -10,10 +10,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// The full match table while Tab is held (UI_HUD_PLAN 8.1): each player's match points, what they still need to
-    /// the target, and their place in this round (the tower's). Built again only when something on it changes.
-    /// </summary>
+    /// <summary>The full match table while Tab is held; rebuilt only when something changes.</summary>
     public sealed class HudScoreTable : VisualElement
     {
         readonly VisualElement rows;

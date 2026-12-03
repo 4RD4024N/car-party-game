@@ -12,10 +12,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Room flow over the local (direct IP) transport so it runs without Steam:
-    /// host a room, player spawns, ready up, start the match, leave.
-    /// </summary>
+    /// <summary>Room flow over the local (direct IP) transport, no Steam: host, spawn, ready up, start, leave</summary>
     public class SessionFlowTests
     {
         [UnitySetUp]

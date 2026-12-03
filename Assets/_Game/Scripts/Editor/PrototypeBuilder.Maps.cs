@@ -9,27 +9,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Splits the Playground's big fixed maps off into scenes of their own (Scenes/Maps), each loaded only while it is
-    /// used (GameManager loads it through NGO and unloads it after). The Playground keeps what is always there: the
-    /// game systems, the camera, the menu's own car.
-    /// <list type="bullet">
-    /// <item>The match maps: the city, the football stadium, and the sumo islands and race tracks - one scene each,
-    /// the host picking a round's island or track before loading only that one (<see cref="GameMode.PickMapChoice"/>).</item>
-    /// <item>The room's lobby (Map_Lobby, built as its own scene by PrototypeBuilder.Lobby): loaded while everyone is in the room (<c>GameManager.lobbyScene</c>).</item>
-    /// <item>The main menu's ground (Map_Ground): loaded while offline (<c>SessionManager.offlineScene</c>), and as
-    /// the bomb's map in a match.</item>
-    /// </list>
-    /// <para>
-    /// Unity keeps no references across scenes: every field in the Playground that pointed into a map (a mode's arena
-    /// set, its spawn points, the ball, the loot) is recorded in that map's <see cref="MapLinks"/>, which sets it again
-    /// when the map loads, and cleared here. Each mode played on a map gets its scene's name
-    /// (<see cref="GameMode.MapScene"/>), or the names of its several. The scenes go into the build list.
-    /// </para>
-    /// Run again after anything rebuilds a map into the Playground (Rebuild Everything From Scratch, the city, arena and
-    /// lobby updates): the map's scene is made afresh from what the Playground holds. The project upkeep does it by
-    /// itself (PrototypeBuilder.Auto).
-    /// </summary>
+    /// <summary>Splits the Playground's big fixed maps into scenes of their own (Scenes/Maps), loaded only while used; cross-scene references go through each map's MapLinks. Re-run after anything rebuilds a map into the Playground.</summary>
     public static partial class PrototypeBuilder
     {
         const string MapsFolder = Root + "/Scenes/Maps";
@@ -39,22 +19,17 @@ namespace CarParty.EditorTools
         static readonly (string scene, string[] roots, System.Type[] modes)[] MapScenes =
         {
             ("Map_City", new[] { "City" }, new[] { typeof(CopsAndRobbersMode) }),
-            // King of the Hill has its own maps (PrototypeBuilder.HillMaps), not the islands.
+            // King of the Hill has its own maps (HillMaps)
             ("Map_Sumo", new[] { "SumoArenas" }, new[] { typeof(SumoMode) }),
-            // The combat race has its own tracks (PrototypeBuilder.CombatMaps), not the race's.
+            // the combat race has its own tracks (CombatMaps)
             ("Map_Race", new[] { "RaceTracks" }, new[] { typeof(RaceMode) }),
             ("Map_Football", new[] { "FootballStadium", "FootballSpawnPoints" }, new[] { typeof(FootballMode) }),
-            // The room's lobby is a scene of its own from the start (PrototypeBuilder.Lobby), never in the Playground.
-            // The bomb builds its own arena in code (BombMode.Arena), so no mode plays on the menu's ground.
+            // the bomb builds its arena in code (BombMode.Arena)
             ("Map_Ground", new[] { "Environment", "Walls", "Ramps", "Crates", "Cones", "Trees", "ParkedCar_Yellow", "ParkedCar_Blue", "BombSpawnPoints" },
                 System.Array.Empty<System.Type>()),
         };
 
-        /// <summary>
-        /// Maps of several (sumo's islands, the race tracks), each one its own scene "{scene}_{part}": the root's set
-        /// component and its list (an entry per island / track), and the modes that pick one per round - those marked
-        /// needing a hill only from the islands with a King of the Hill ring.
-        /// </summary>
+        /// <summary>Maps of several (sumo islands, race tracks), one scene each named {scene}_{part}, with the modes that pick one per round.</summary>
         static readonly (string scene, string root, System.Type set, string list, (System.Type mode, bool needsHill)[] modes)[] SplitMaps =
         {
             ("Map_Sumo", "SumoArenas", typeof(SumoArenaSet), "arenas", new[] { (typeof(SumoMode), false) }),
@@ -77,7 +52,7 @@ namespace CarParty.EditorTools
                 string path = $"{MapsFolder}/{sceneName}.unity";
                 if (roots.Count == 0)
                 {
-                    // Split before: the Playground no longer holds it (and a map of several is split further below).
+                    // split before: the Playground no longer holds it
                     report.Add($"{sceneName}: already its own scene");
                     continue;
                 }
@@ -100,7 +75,6 @@ namespace CarParty.EditorTools
 
             foreach (var split in SplitMaps) SplitIntoParts(split, report);
 
-            // Every map scene and the Playground again, with the in-scene network objects' ids of their scene.
             foreach (string path in MapScenePaths())
                 SaveWithNetworkIds(EditorSceneManager.OpenScene(path, OpenSceneMode.Single), path);
             SaveWithNetworkIds(EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single), PlaygroundScenePath);
@@ -108,18 +82,14 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Maps split into scenes:\n" + string.Join("\n", report));
         }
 
-        /// <summary>
-        /// A map of several, one scene a part: a copy of the whole map's scene keeping one island / track (its entry in
-        /// the set's list and its own node under the root, everything else of the root that is no part kept too),
-        /// with the same links. The modes on it get the parts' names; the whole map's scene goes.
-        /// </summary>
+        /// <summary>Splits a map of several into one scene per part: a copy keeping one island/track, same links; modes on it get the parts' names.</summary>
         static void SplitIntoParts((string scene, string root, System.Type set, string list, (System.Type mode, bool needsHill)[] modes) split,
             List<string> report)
         {
             string wholePath = $"{MapsFolder}/{split.scene}.unity";
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(wholePath)) return;
 
-            // Each entry's own node under the root (its first reference's ancestor there), and whether it has a hill.
+            // each entry's own node under the root, and whether it has a hill
             var scene = EditorSceneManager.OpenScene(wholePath, OpenSceneMode.Single);
             var parts = new List<(string node, bool hill)>();
             var setComponent = FindSet(scene, split.root, split.set);
@@ -207,7 +177,6 @@ namespace CarParty.EditorTools
 
         static string TypeName(string assemblyQualified) => assemblyQualified.Split(',')[0].Split('.').Last();
 
-        // The modes on this map are told its scene's name.
         static void SetMapScene(Scene playground, System.Type[] modeTypes, string sceneName)
         {
             foreach (var root in playground.GetRootGameObjects())
@@ -221,7 +190,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // A mode playing on one of several maps is told all their scenes (and no single one).
+        // a mode on one of several maps is told all their scenes
         static void SetMapScenes(Scene playground, System.Type modeType, string[] scenes)
         {
             foreach (var root in playground.GetRootGameObjects())
@@ -237,7 +206,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // The GameManager loads the room's park while everyone is in the room.
         static void SetLobbyScene(Scene playground, string sceneName)
         {
             foreach (var root in playground.GetRootGameObjects())
@@ -249,10 +217,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>
-        /// Every serialized reference from the Playground into <paramref name="map"/>: recorded (the field whole, an
-        /// array in its order) and cleared, so the Playground saves without references across scenes.
-        /// </summary>
+        /// <summary>Records and clears every serialized reference from the Playground into the map, so it saves with none across scenes.</summary>
         static List<MapLinks.Link> RecordAndClearLinks(Scene playground, Scene map)
         {
             var links = new List<MapLinks.Link>();

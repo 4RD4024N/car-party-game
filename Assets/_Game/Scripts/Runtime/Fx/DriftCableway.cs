@@ -39,7 +39,6 @@ namespace CarParty.Fx
                 Vector3 p = Vector3.Lerp(a, b, (d - along[i]) / span);
                 Vector3 heading = b - a;
                 heading.y = 0f;
-                // A little swing as it goes.
                 var swing = Quaternion.Euler(Mathf.Sin(t * 1.3f + c) * 2.5f, 0f, Mathf.Sin(t * 0.9f + c * 2f) * 1.5f);
                 cabins[c].SetLocalPositionAndRotation(p, Quaternion.LookRotation(heading.sqrMagnitude > 0.01f ? heading : Vector3.forward) * swing);
             }

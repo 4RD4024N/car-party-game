@@ -5,22 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The life of the birthday cake map (Taç Kapma, Map_Hill_02 - "Dev Doğum Günü Pastası"), on every machine:
-    /// <list type="bullet">
-    /// <item><b>The rolling cherry</b>: every <see cref="CherryEvery"/> seconds of play (the first
-    /// <see cref="CherryFirst"/> s in) a 3 m cherry drops onto the top of the spiral icing ramp, wobbles there a moment
-    /// (the warning: an alarm and the drop itself), then rolls down the spiral, across tier 2, down to tier 1 and off the
-    /// cake's edge onto the table, shoving whatever is in its way. Its path is the model's MK_CHERRY_### markers.
-    /// Every machine plays it from the round's own clock (the round's end on the server clock, which every machine
-    /// shares), so all see it in the same place, and it shoves the cars each machine simulates - as
-    /// <see cref="ArenaHazardView"/> does for the mode's own hazards.</item>
-    /// <item><b>The candles</b> flicker (flame scale and their small lights); during the mode's gust - the
-    /// "birthday blow" across the top - they lean away from the wind and all but go out, and come back after.</item>
-    /// <item><b>The balloons</b> tied to the gift box sway on their strings.</item>
-    /// </list>
-    /// Set up by the editor's map builder (PrototypeBuilder.HillCake) through <see cref="Configure"/>.
-    /// </summary>
+    /// <summary>Map_Hill_02 birthday cake life: the rolling cherry, flickering candles (blown out by the gust) and swaying balloons</summary>
     public class HillCakeShow : MonoBehaviour
     {
         public const float CherryEvery = 20f;     // s between two cherries
@@ -45,7 +30,6 @@ namespace CarParty.Modes
         [SerializeField] Light[] flameLights = Array.Empty<Light>();
         [SerializeField] Transform[] balloons = Array.Empty<Transform>();
 
-        /// <summary>Editor: the pieces it moves.</summary>
         public void Configure(Transform cherry, Vector3[] path, float tableY, Transform[] flames, Light[] flameLights, Transform[] balloons)
         {
             this.cherry = cherry;
@@ -56,7 +40,6 @@ namespace CarParty.Modes
             this.balloons = balloons ?? Array.Empty<Transform>();
         }
 
-        // Path lengths, the cherry's parts, the decorations' rest poses.
         float[] along = Array.Empty<float>();
         float length;
         Rigidbody body;
@@ -69,7 +52,6 @@ namespace CarParty.Modes
         float[] lightIntensity = Array.Empty<float>();
         Quaternion[] balloonRotation = Array.Empty<Quaternion>();
 
-        // The round's clock (see RoundTime), the cherry's run on show, where it is to go.
         double roundStart = double.NaN, seenAt;
         int warnedRun = -1, landedRun = -1, tableRun = -1;
         Vector3 goalPosition, lastPosition;
@@ -81,23 +63,16 @@ namespace CarParty.Modes
         void OnEnable() => live = this;
         void OnDisable() { if (live == this) live = null; }
 
-        // The cake as HillCake.py builds it, from the middle of the ring. Angles as there, a = atan2(y, x) in the model;
-        // the export turns it half way round (model x, y are the world's -x, -z). The spiral climbs toward smaller angles.
+        // as HillCake.py builds it: a = atan2(y, x) in the model; the export turns it half round (model x, y = world -x, -z)
+        // the spiral climbs toward smaller angles
         const float Tier2Height = 2.5f, Tier3Height = 5f;   // above tier 1's top
         const float Tier2Radius = 16f, Tier3Radius = 8f, RampWidth = 3.6f;
         const float Ramp1Foot = 60f, Ramp1Rise = 120f, Ramp1Landing = 135f;  // foot's angle; degrees round from the foot
         const float Ramp2Foot = -99f, Ramp2Rise = 130f, Ramp2Landing = 165f;
-        // The line down each ramp's clear lane (inner wall to the piped lip); the way round tier 1 and past the candles.
         const float Ramp1Line = 17.5f, Ramp2Line = 9.5f, Tier1Line = 21f, Tier2Line = 14.1f;
         const float Tier1Speed = 15f, Ramp1Speed = 12f, Tier2Speed = 11f, Ramp2Speed = 9f;
 
-        /// <summary>
-        /// Bots: the way up to a goal on the top tier. The spiral can only be entered at its foot, going clockwise (a
-        /// wall and a piped lip run along its outer side, the tiers' sides along its inner), so a car goes clockwise
-        /// round tier 1 to ramp 1's foot, up it, in through the gap in tier 2's rim at its landing, clockwise to ramp 2's
-        /// foot, up that and in over its landing. False once the car is on the top tier (or the goal isn't up there):
-        /// drive at the goal as it is. Otherwise the point to drive at, and the speed the ramp's bend takes.
-        /// </summary>
+        /// <summary>Bots: the point and speed to drive at to reach a goal on the top tier; false if already up or no goal there</summary>
         public static bool Route(Vector3 from, Vector3 ring, Vector3 goal, out Vector3 target, out float speed)
         {
             target = goal;
@@ -115,20 +90,16 @@ namespace CarParty.Modes
             }
 
             if (r < 5.5f && height > Tier3Height - 0.8f) return false;
-            // On the top tier, not in the ring yet: slow enough to turn in (a car's turning circle is about tier 3's size).
             if (r < Tier3Radius + 0.4f && height > Tier3Height - 0.8f)
             {
                 speed = 6f;
                 return true;
             }
 
-            // How far round (clockwise) from each foot: on its ramp if within the ramp's lane at the ramp's height.
             float round2 = Mathf.Repeat(Ramp2Foot - angle, 360f);
             if (r < Tier3Radius + RampWidth + 0.2f && height > Tier2Height - 0.7f && round2 < Ramp2Landing + 3f)
             {
                 speed = round2 >= Ramp2Rise - 40f ? 5.5f : Ramp2Speed;
-                // Near the top: slow, and from where the ramp is all but level with tier 3, on full lock for a point
-                // inside it. Short of that: on up the lane.
                 target = round2 >= Ramp2Rise - 12f
                     ? At(3.5f, Ramp2Foot - round2 - 50f, Tier3Height)
                         : At(Ramp2Line, Ramp2Foot - (round2 + 28f), Tier2Height + (Tier3Height - Tier2Height) * Mathf.Clamp01((round2 + 28f) / Ramp2Rise));
@@ -138,7 +109,6 @@ namespace CarParty.Modes
             bool inRamp1Lane = r > Tier2Radius - 0.5f && r < Tier2Radius + RampWidth + 0.2f && round1 < Ramp1Landing + 3f;
             if (height > Tier2Height - 0.7f && r < Tier2Radius + RampWidth + 0.5f)
             {
-                // On tier 2 (or ramp 1's landing): clockwise to ramp 2's foot, outside the candles until they are past.
                 float ahead = 360f - round2 - 24f;
                 speed = Tier2Speed;
                 target = ahead < 0f
@@ -149,13 +119,11 @@ namespace CarParty.Modes
             if (inRamp1Lane)
             {
                 speed = Ramp1Speed;
-                // Near the top the line bends in through the gap in tier 2's rim (the landing's far end is shut).
                 target = round1 >= Ramp1Rise - 15f
                     ? At(12.8f, Ramp1Foot - Ramp1Landing - 3f, Tier2Height)
                     : At(Ramp1Line, Ramp1Foot - (round1 + 20f), Tier2Height * Mathf.Clamp01((round1 + 20f) / Ramp1Rise));
                 return true;
             }
-            // On tier 1: clockwise round the outside of the ramp to its foot.
             float next = 360f - round1 - 20f;
             target = next < 0f
                 ? At(Ramp1Line, Ramp1Foot + next, 0.2f)
@@ -190,7 +158,6 @@ namespace CarParty.Modes
             for (int i = 0; i < balloons.Length; i++)
             {
                 if (!balloons[i]) continue;
-                // Swinging about the knot on the gift box (each balloon's origin), out of step with the others.
                 balloons[i].localRotation = balloonRotation[i] * Quaternion.Euler(Mathf.Sin(time * 0.37f + i * 1.3f) * 3.5f,
                     Mathf.Sin(time * 0.21f + i * 0.7f) * 6f, Mathf.Sin(time * 0.29f + i * 2.1f) * 3.5f);
             }
@@ -205,11 +172,7 @@ namespace CarParty.Modes
             body.MoveRotation(goalRotation);
         }
 
-        // ================= The round's clock =================
-
-        // Seconds since this round's play began, the same on every machine: the round's end is replicated on the server
-        // clock, and its length is whole seconds, so the start is the end less the length rounded from when play was
-        // first seen here (a client sees it a moment late).
+        // seconds since play began, same on every machine: the replicated round end less the whole-seconds length
         bool RoundTime(out float t)
         {
             t = 0f;
@@ -233,8 +196,6 @@ namespace CarParty.Modes
             return true;
         }
 
-        // ================= The cherry =================
-
         void Cherry(float t)
         {
             float since = t - CherryFirst;
@@ -253,19 +214,17 @@ namespace CarParty.Modes
             if (warnedRun != run)
             {
                 warnedRun = run;
-                // (not for a run already under way when first seen here)
+                // not for a run already under way when first seen
                 if (u < DropTime) SoundBank.PlayAt(SoundBank.Alarm, start, 0.8f);
             }
             if (u < DropTime)
             {
-                // Falling in onto the top of the spiral.
                 float k = u / DropTime;
                 position = start + Vector3.up * (DropHeight * (1f - k * k));
                 lastPosition = position;
             }
             else if (u < SettleTime)
             {
-                // Landed: a squash, then a wobble on the spot - it is about to go.
                 if (landedRun != run)
                 {
                     landedRun = run;
@@ -289,7 +248,6 @@ namespace CarParty.Modes
                 if (s <= length) position = At(s);
                 else
                 {
-                    // Off the cake's edge: flying on, falling onto the table, rolling out on it and gone.
                     float rollEnd = (-RollStart + Mathf.Sqrt(RollStart * RollStart + 2f * RollGain * length)) / RollGain;
                     float speed = RollStart + RollGain * rollEnd;
                     Vector3 dir = Direction(length);
@@ -318,7 +276,6 @@ namespace CarParty.Modes
                         scale = cherryScale * Mathf.Clamp01((TableTime - g) / 0.5f);
                     }
                 }
-                // Rolled: turned by the distance over its radius, about the axis across its way.
                 Vector3 moved = position - lastPosition;
                 moved.y = 0f;
                 if (moved.sqrMagnitude > 1e-6f)
@@ -330,7 +287,6 @@ namespace CarParty.Modes
             Place(position, rotation, scale);
         }
 
-        // Upright, its stem up, as it lands.
         Quaternion Rest() => cherryRest;
 
         void Place(Vector3 position, Quaternion rotation, Vector3 scale)
@@ -340,7 +296,7 @@ namespace CarParty.Modes
             goalPosition = position;
             hasGoal = true;
             cherry.localScale = scale;
-            // Just come into view (from under the cake), or no body: straight there, not swept through what is between.
+            // just came into view or no body: go straight there, not swept through what lies between
             if (!body || appearing)
             {
                 if (body)
@@ -361,7 +317,6 @@ namespace CarParty.Modes
             foreach (var r in cherryRenderers) if (r) r.enabled = on;
             if (cherryCollider) cherryCollider.enabled = on;
             if (on) return;
-            // Out of the way under the start, waiting for the next one.
             hasGoal = false;
             Vector3 park = (path.Length > 0 ? path[0] : transform.position) + Vector3.down * ParkDepth;
             if (body) body.position = park;
@@ -398,11 +353,8 @@ namespace CarParty.Modes
             return Mathf.Clamp(lo, 0, Mathf.Max(0, path.Length - 2));
         }
 
-        // ================= The candles =================
-
         void Flicker(float time)
         {
-            // The mode's gust is the birthday blow: the flames lean away from it and all but go out while it blows.
             float blow = 0f;
             Vector3 wind = Vector3.forward;
             var net = PartyModeNet.Instance;

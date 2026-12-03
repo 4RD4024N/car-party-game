@@ -5,19 +5,8 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Çöl Kalesi, the wadi layout: the kasbah's castles in their usual place, and between them a dry river bed 2 m deep
-    /// winding from one castle's gate to the other's, the same turned half round for both teams. Four ramps lead out of it
-    /// (one up each head, toward the gates, and one up each outer bend), bazaar stalls line its rims, and a humped bridge
-    /// crosses it at the middle, high enough to drive under. The banks are too steep to climb: into the bed anywhere, out
-    /// by a ramp. A car on top races the one below for the head of the wadi.
-    /// <para>
-    /// All the numbers come from ArtSource/Maps/_build/KingDesertWadiLayout.py (<see cref="KingDesertWadiData"/>), which
-    /// builds the models from them too and checks the bots' road graph: a road point on the field stays far enough from
-    /// a bank that the bots' sweep cannot reach down over it, and points across the wadi lie further apart than
-    /// <see cref="KingDesertWadiData.NavReach"/>, so the only links out of the bed are the ramps.
-    /// </para>
-    /// </summary>
+    /// <summary>Çöl Kalesi: a 2 m deep dry river bed between the castles, four ramps out, a humped bridge over the middle.
+    /// Numbers come from ArtSource/Maps/_build/KingDesertWadiLayout.py (<see cref="KingDesertWadiData"/>).</summary>
     public partial class KingCarMode
     {
         void BuildKingDesertWadi()
@@ -35,7 +24,6 @@ namespace CarParty.Modes
             WadiField(rig);
             WadiSky(rig);
 
-            // Late afternoon: a low gold sun that puts the bed's near bank in shade, warm dust in the air.
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
             air.transform.position = center;
@@ -44,10 +32,7 @@ namespace CarParty.Modes
                 new Color(0.72f, 0.58f, 0.42f), 1.05f);
         }
 
-        // ================= The ground =================
-
-        // One surface from the same rows as the model's: the field, the banks, the bed and the ramps. Under it, a slab that
-        // only something falling through would ever meet; the mode's own check is further down still.
+        // one surface from the model's rows (field, banks, bed, ramps); a slab under it for anything falling through
         void WadiGround(KingDesertWadiRig rig)
         {
             var rows = KingDesertWadiData.Rows;
@@ -70,7 +55,7 @@ namespace CarParty.Modes
                 for (int j = 0; j < Columns - 1; j++)
                 {
                     int a = i * Columns + j, b = a + 1, d = a + Columns, c = d + 1;
-                    triangles.AddRange(new[] { a, d, c, a, c, b }); // facing up
+                    triangles.AddRange(new[] { a, d, c, a, c, b });
                 }
             var mesh = new Mesh { name = "KingDesertWadiGround" };
             mesh.SetVertices(vertices);
@@ -83,7 +68,7 @@ namespace CarParty.Modes
             ground.transform.SetParent(root, false);
             ground.transform.position = center;
             ground.AddComponent<MeshFilter>().sharedMesh = mesh;
-            // The same plain sand as the courtyards' floors, which is what the tyres read; shown only if the model is missing.
+            // plain sand like the courtyards' floors (what the tyres read); shown only if the model is missing
             var plain = ground.AddComponent<MeshRenderer>();
             plain.sharedMaterial = ArenaKit.Lit(Sand);
             ground.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -104,8 +89,7 @@ namespace CarParty.Modes
             return box;
         }
 
-        // The outer wall, laid piece to piece and not stretched over its neighbour, the cross walls between the long ones
-        // (so no two tops share a corner), and the shell over it.
+        // outer wall laid piece to piece, cross walls so no two tops share a corner, then the shell
         void WadiWalls()
         {
             WadiWallRun(At(-HalfX - 0.75f, 0f), HalfZ * 2f + 3f, true);
@@ -136,8 +120,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The castles: where they always stand =================
-
         void WadiCastles(KingDesertWadiRig rig)
         {
             foreach (float s in new[] { -1f, 1f })
@@ -162,7 +144,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A flag on a pole, turning with the wind about the pole (its model's own place: see the script).
         void WadiFlag(KingDesertWadiRig rig, string key, Vector3 foot, float yaw, float phase)
         {
             if (!ArenaKit.HasModel(key)) return;
@@ -173,8 +154,6 @@ namespace CarParty.Modes
             rig.AddFlag(pole, phase);
         }
 
-        // ================= The bridge: the signature, over the wadi at the middle =================
-
         void WadiBridge(KingDesertWadiRig rig)
         {
             var yaw = Quaternion.Euler(0f, KingDesertWadiData.BridgeYaw, 0f);
@@ -184,8 +163,7 @@ namespace CarParty.Modes
                 parapetTop = KingDesertWadiData.BridgeParapetTop;
             bool modelled = ArenaKit.HasModel("KingDesertWadiBridge");
 
-            // Its solids, plain boxes only if the model is missing: the span (room to drive under it), its parapets, and a
-            // wedge up from the field at each foot, thick enough to run from the deck down into the ground.
+            // plain boxes only if the model is missing: span, parapets, a wedge at each foot into the ground
             void Solid(string name, Vector3 at, Vector3 size, Quaternion turn)
             {
                 ArenaKit.Box(root, name, at, size, Adobe, turn).GetComponent<Renderer>().enabled = !modelled;
@@ -213,14 +191,11 @@ namespace CarParty.Modes
                         70f, sx * 3f + sz * 5f);
         }
 
-        // ================= The field and the bed =================
-
         void WadiField(KingDesertWadiRig rig)
         {
             foreach (var stall in KingDesertWadiData.Stalls)
                 ArenaKit.Box(root, "Stall", At(stall.x, stall.y, 1.99f), new Vector3(3.5f, 4f, 8f), Adobe, Quaternion.Euler(0f, stall.z, 0f), art: "KingDesertStall");
 
-            // The rock on the banks, looks only: the ground's own surface is what a car meets.
             if (ArenaKit.HasModel("KingDesertWadiBank"))
                 foreach (var bank in KingDesertWadiData.Banks)
                     ArenaKit.Box(root, "Bank", At(bank.x, bank.y, -1.025f), new Vector3(1.9f, 1.97f, 6.4f), Adobe, Quaternion.Euler(0f, bank.z, 0f), collider: false,
@@ -240,7 +215,7 @@ namespace CarParty.Modes
                     new Color(0.49f, 0.45f, 0.42f), Quaternion.Euler(0f, Mathf.Abs(rock.x * 41f + rock.y * 17f) % 360f, 0f), art: "KingDesertWadiRock");
         }
 
-        // A palm: a trunk to hit, and the whole tree over it on a foot of its own, so the wind can lean it.
+        // trunk to hit; the tree on a foot of its own so the wind can lean it
         void WadiPalm(KingDesertWadiRig rig, float x, float z)
         {
             ArenaKit.Box(root, "Trunk", At(x, z, 3.49f), new Vector3(0.8f, 7f, 0.8f), Bark).GetComponent<Renderer>().enabled = false;
@@ -252,18 +227,14 @@ namespace CarParty.Modes
             rig.AddPalm(foot, x + z);
         }
 
-        // ================= Round the courtyard =================
-
         void WadiSky(KingDesertWadiRig rig)
         {
-            // The dune sea far below and round it, mesas and a far kasbah on the skyline: looks only, no shadows.
             if (ArenaKit.HasModel("KingDesertWadiDunes"))
             {
                 var dunes = ArenaKit.Box(root, "Dunes", At(0f, 0f, 30f), new Vector3(1100f, 120f, 1100f), Sand, collider: false, art: "KingDesertWadiDunes");
                 foreach (var r in dunes.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // Vultures wheeling high over the middle, their shadows crossing the field.
             if (ArenaKit.HasModel("KingDesertWadiVulture"))
                 foreach (var (radius, height, start, rate) in new[] { (46f, 22.5f, 0f, -11f), (30f, 19f, 130f, -15f), (58f, 24f, 250f, -9f) })
                 {
@@ -275,7 +246,6 @@ namespace CarParty.Modes
                     rig.AddWheel(wheel, rate);
                 }
 
-            // A dust devil walking each half of the bed, away from the bridge: see-through, no solid.
             if (ArenaKit.HasModel("KingDesertWadiDevil"))
                 foreach (float s in new[] { 1f, -1f })
                 {
@@ -293,9 +263,7 @@ namespace CarParty.Modes
                 }
         }
 
-        // ================= The bots' roads and the reset key =================
-
-        /// <summary>The road graph for this layout: its own points, all of them, at their own heights and reach.</summary>
+        /// <summary>Road graph: points across the wadi lie further apart than NavReach, so only the ramps link out of the bed.</summary>
         BotNavGraph KingDesertWadiNavigation()
         {
             Physics.SyncTransforms();
@@ -304,10 +272,7 @@ namespace CarParty.Modes
             return new BotNavGraph(points, KingDesertWadiData.NavReach);
         }
 
-        /// <summary>
-        /// The reset key here: back on its wheels on the level it is on (the bed under the bridge, the bridge's deck, the
-        /// field), not at the field's height, which under the bridge is inside the deck. Over a bank: above the bank's top.
-        /// </summary>
+        /// <summary>Reset key: back on its wheels at the level it is on (bed, bridge deck, field), above the bank's top over a bank.</summary>
         void KingDesertWadiRespawn(NetworkPlayer player)
         {
             Vector3 position = player.transform.position;

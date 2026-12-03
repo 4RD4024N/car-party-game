@@ -1,21 +1,14 @@
 # -*- coding: utf-8 -*-
-# FootballVolcano.py - FUTBOL "Volkan Kalderasi" (docs/MapPlan.md 3.1 #4): a black basalt pitch in an active caldera at dusk.
-# Run:  blender -b --factory-startup --python ArtSource/Maps/_build/FootballVolcano.py
-#       env FV_RENDERS=1 also renders previews (small, low samples) to ArtSource/Renders/FootballVolcano_*.png
-# Out:  Assets/_Game/Art/Arenas/FootballVolcano<Part>.fbx  (Pitch, Goal, Post, Vent, Rim, LavaFall)
-#       ArtSource/Maps/FootballVolcano.blend, ArtSource/Maps/_build/football_volcano_report.json
-#
-# Whole-scene parts with the prefix rules (PrototypeBuilder.SetupPrefixedObjects): ROAD_/SOLID_ visible + mesh collider,
-# COL_ invisible collider, DECO_/BLD_/WATER_ visual only, MK_ markers. Names that the map builder
-# (PrototypeBuilder.FootballVolcano.cs) dresses specially:
+# FootballVolcano.py - black basalt pitch in an active caldera at dusk (docs/MapPlan.md 3.1 #4)
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/FootballVolcano.py (env FV_RENDERS=1 also renders previews)
+# out: Assets/_Game/Art/Arenas/FootballVolcano<Part>.fbx, ArtSource/Maps/FootballVolcano.blend
+# prefix rules as PrototypeBuilder.SetupPrefixedObjects: ROAD_/SOLID_ visible + collider, COL_ collider only, DECO_/BLD_/WATER_ visual, MK_ markers
+# names PrototypeBuilder.FootballVolcano.cs dresses specially:
 #   "*_glow*"     -> the palette lit by itself (emissive): pitch lines, cracks, magma seams, team crystals
 #   "*lavaflow*"  -> the scrolling lava material; these meshes carry their own 0..1 UVs (not palette cells)
 #   "DECO_glass"  -> clear glass
 #   "*team_red*" / "*team_blue*" -> the builder keeps the one of the goal's / post's side
-#
-# Blender axes: X along the pitch (Mavi's goal at +X), Y across, Z up; the flat floor is z = 0, the centre plateau's top
-# z = 0.6 (MK_FIELD_CENTER sits there, so the ball's spawn clears it). Colours snap to the nearest existing palette cell
-# (build_bomb_factory's snap; the palette is never added to).
+# X along the pitch (Mavi's goal at +X), Y across, Z up; floor z = 0, centre plateau top z = 0.6 (MK_FIELD_CENTER)
 import bpy, bmesh, math, os, sys, json, random
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt, tessellate_polygon
@@ -23,7 +16,7 @@ from mathutils.geometry import delaunay_2d_cdt, tessellate_polygon
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Party", "_build"))
-import build_bomb_factory as F  # noqa: E402  (patches arena_lib's cell_of to snap to existing cells)
+import build_bomb_factory as F  # noqa: E402
 
 A = F.A
 OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas")
@@ -31,14 +24,13 @@ OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "FootballVolcano.blend")
 OUT_REPORT = os.path.join(HERE, "football_volcano_report.json")
 
-# ------------------------------------------------------------------ colours (palette cells by surface)
 C = {
-    "pitch_a": "#2B2B30", "pitch_b": "#1F1D1C",            # Asphalt: the basalt pitch's two stripes
-    "plateau": "#3D3D45", "plateau_s": "#33333B",           # Asphalt: the raised centre
-    "line": "#FFA81F", "crack": "#FF591A", "hot": "#FFE27A", # glow
-    "ramp_a": "#45454A", "ramp_b": "#3A3A40", "ramp_t": "#4A4D55",  # Stone / Concrete: basalt slabs of the bowl
-    "obs": "#1F1F24", "obs2": "#26262E", "obs3": "#2A2A2E", "obs4": "#121214",  # PaintedMetal: obsidian
-    "rock_d": "#1F1A17", "rock_d2": "#2B261F", "rock_m": "#403326",          # Dirt
+    "pitch_a": "#2B2B30", "pitch_b": "#1F1D1C",
+    "plateau": "#3D3D45", "plateau_s": "#33333B",
+    "line": "#FFA81F", "crack": "#FF591A", "hot": "#FFE27A",
+    "ramp_a": "#45454A", "ramp_b": "#3A3A40", "ramp_t": "#4A4D55",
+    "obs": "#1F1F24", "obs2": "#26262E", "obs3": "#2A2A2E", "obs4": "#121214",
+    "rock_d": "#1F1A17", "rock_d2": "#2B261F", "rock_m": "#403326",
     "cliff_a": "#5B5146", "cliff_b": "#665C52", "cliff_c": "#7D746A", "cliff_d": "#8D8478", "ash": "#9E9C94",
     "stone": "#45454A", "stone2": "#585C54",
     "red": "#F23333", "blue": "#4D99FF",
@@ -49,23 +41,22 @@ R_PIPE = 6.0                       # half-pipe radius
 TH_MAX = math.acos(1.0 / 3.0)      # angle where the pipe reaches 4 m
 NSEG = 7
 PROFILE = [(R_PIPE * math.sin(TH_MAX * k / NSEG), R_PIPE * (1 - math.cos(TH_MAX * k / NSEG))) for k in range(NSEG + 1)]
-LIP_D = PROFILE[-1][0]             # 5.657: horizontal run of the pipe
-LIP_Z = PROFILE[-1][1]             # 4.0
+LIP_D = PROFILE[-1][0]
+LIP_Z = PROFILE[-1][1]
 IX, IY, CH = 49.0, 29.35, 12.0     # flat floor octagon: half length, half width, corner cut
 GW = 8.4                           # the pipe stops this far either side of a goal's middle (the goal fills the gap)
-COPE_D = 6.9                       # coping's outer edge (from the floor's edge)
+COPE_D = 6.9
 GLASS_D = 6.4                      # glass plane
 COL_D = 6.3                        # collision shell's inner face
 CEIL = 20.0
 GLASS_TOP = 12.0
 PLAT_TOP, PLAT_R0 = 0.6, 8.0
 PLAT_R1 = PLAT_R0 + PLAT_TOP / math.tan(math.radians(15))   # 10.24: 15 degree slope
-GOAL_D = 6.35                      # goal box depth to the back wall's outside
+GOAL_D = 6.35
 GOAL_ROOF = 6.65
-LW = 0.3                           # pitch line width
+LW = 0.3
 
 
-# ------------------------------------------------------------------ small geometry helpers
 def octo(ix, iy, c):
     return [(ix, -(iy - c)), (ix, iy - c), (ix - c, iy), (-(ix - c), iy), (-ix, iy - c), (-ix, -(iy - c)), (-(ix - c), -iy), (ix - c, -iy)]
 
@@ -133,7 +124,6 @@ def circle(r, n, cx=0.0, cy=0.0, rot=0.0):
 
 
 def ray_octo(theta, d):
-    """Where a ray from the centre at angle theta meets the flat-floor octagon offset outward by d."""
     P = offset_closed(octo(IX, IY, CH), d)
     dx, dy = math.cos(theta), math.sin(theta)
     best = None
@@ -152,7 +142,6 @@ def ray_octo(theta, d):
 
 
 def rock(mb, cx, cy, z0, h, r, n, rnd, col, top=None, taper=0.7, apex=False, skip_bottom=True, lean=(0.0, 0.0)):
-    """An irregular rock: a jittered polygon extruded up, its top shrunk (and leaning), or drawn to a point."""
     base = [(cx + r * (0.75 + 0.5 * rnd.random()) * math.cos(2 * math.pi * (i + 0.3 * rnd.random()) / n),
              cy + r * (0.75 + 0.5 * rnd.random()) * math.sin(2 * math.pi * (i + 0.3 * rnd.random()) / n)) for i in range(n)]
     base = F.ccw(base)
@@ -176,7 +165,6 @@ def rock(mb, cx, cy, z0, h, r, n, rnd, col, top=None, taper=0.7, apex=False, ski
 
 
 def crystal(mb, base, axis, length, radius, col, sides=6, rot=0.0):
-    """A long crystal: a ring a quarter of the way up, drawn to a point at the tip and below the base (embedded)."""
     u = Vector(axis).normalized()
     ref = Vector((0, 0, 1)) if abs(u.z) < 0.9 else Vector((1, 0, 0))
     a = u.cross(ref).normalized()
@@ -193,7 +181,7 @@ def crystal(mb, base, axis, length, radius, col, sides=6, rot=0.0):
 
 
 def ribbon(mb, P, d0, d1, z0, z1, col, closed=False, faces=("top", "bottom", "in", "out"), caps=False, top=None):
-    """A rectangular rail following the run P (outward offsets d0 < d1), z0..z1."""
+    """A rectangular rail following the run P (outward offsets d0 < d1), z0..z1"""
     Pin = offset_closed(P, d0) if closed else offset_open(P, d0)
     Pout = offset_closed(P, d1) if closed else offset_open(P, d1)
     n = len(P)
@@ -218,7 +206,7 @@ def ribbon(mb, P, d0, d1, z0, z1, col, closed=False, faces=("top", "bottom", "in
 
 
 def set_uv(ob, fn):
-    """Own 0..1+ UVs (the lava's scrolling texture), per loop from the vertex position."""
+    """Own 0..1+ UVs (the lava's scrolling texture), per loop from the vertex position"""
     me = ob.data
     uvl = me.uv_layers.active.data
     for poly in me.polygons:
@@ -227,7 +215,6 @@ def set_uv(ob, fn):
             uvl[li].uv = fn(co)
 
 
-# ------------------------------------------------------------------ the runs of the bowl (the pipe, coping, glass)
 RUN_A = [(IX, GW), (IX, IY - CH), (IX - CH, IY), (-(IX - CH), IY), (-IX, IY - CH), (-IX, GW)]
 RUN_B = [(-IX, -GW), (-IX, -(IY - CH)), (-(IX - CH), -IY), (IX - CH, -IY), (IX, -(IY - CH)), (IX, -GW)]
 RUNS = [resample(RUN_A, 4.0), resample(RUN_B, 4.0)]
@@ -237,16 +224,14 @@ def team_col(x):
     return C["red"] if x < 0 else C["blue"]
 
 
-# ================================================================== PITCH (floor, plateau, bowl, coping, glass, shell)
 def build_pitch():
     objs = []
     rnd = random.Random(41)
-    # ---- the floor: one constrained triangulation of the flat octagon; lines and cracks are faces of it (never laid on
-    # top), the plateau's rims are constraint circles and each vertex gets its height from its radius.
+    # one constrained triangulation: lines and cracks are faces of the floor, plateau rims are constraint circles
     outline = octo(IX, IY, CH)
     inner = offset_closed(outline, -0.35)
-    lines = []      # glowing shapes (lava-yellow)
-    cracks = []     # glowing shapes (lava-orange)
+    lines = []
+    cracks = []
 
     def rect(x0, x1, y0, y1):
         lines.append([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
@@ -259,7 +244,6 @@ def build_pitch():
             rect(xa, xb, half - LW / 2, half + LW / 2)
             xi = s * (IX - depth)
             rect(min(xi, xi + s * LW), max(xi, xi + s * LW), -half - LW / 2, half + LW / 2)
-        # the penalty spot
         lines.append(circle(0.4, 12, s * (IX - 11.0), 0.0))
     ring_in, ring_out = circle(6.0 - LW / 2, 72), circle(6.0 + LW / 2, 72)
     NR = 72
@@ -268,7 +252,6 @@ def build_pitch():
         lines.append([ring_in[i], ring_out[i], ring_out[j], ring_in[j]])
     lines.append(circle(0.5, 16))
 
-    # cracks: from the vents' feet, from the plateau's toe, from the goal boxes' corners
     def crack(x, y, ang, length, w0):
         pts = [(x, y)]
         a = ang
@@ -296,7 +279,6 @@ def build_pitch():
             left.append((pts[i][0] + nx * w / 2, pts[i][1] + ny * w / 2))
             right.append((pts[i][0] - nx * w / 2, pts[i][1] - ny * w / 2))
         poly = left + list(reversed(right))
-        # keep it on the floor and off the plateau
         if all(pip(p[0], p[1], inner) and math.hypot(p[0], p[1]) > PLAT_R1 + 0.4 for p in poly):
             cracks.append(poly)
 
@@ -366,7 +348,6 @@ def build_pitch():
     objs.append(mb_floor.build("ROAD_pitch"))
     objs.append(mb_glow.build("ROAD_pitch_glow"))
 
-    # ---- the bowl: a half-pipe (r 6 m, up 4 m) round every edge but the goal mouths; basalt slabs in a checker
     mb = A.MB()
     for run in RUNS:
         rings = [offset_open(run, d) for (d, z) in PROFILE]
@@ -383,13 +364,11 @@ def build_pitch():
                         hint=(-nr[0] * (z1 - z0), -nr[1] * (z1 - z0), d1 - d0))
     objs.append(mb.build("ROAD_bowl"))
 
-    # ---- the coping on the lip (obsidian) and its fascia down the outside
     mb = A.MB()
     for run in RUNS:
         ribbon(mb, run, LIP_D, COPE_D, -1.0, LIP_Z, C["obs2"], faces=("top", "out"), top=C["obs3"])
     objs.append(mb.build("SOLID_lip"))
 
-    # ---- the glass to 12 m: sill and top rail (continuous ribbons), mullions every 8 m, clear panes
     mb = A.MB()
     for run in RUNS:
         ribbon(mb, run, GLASS_D - 0.15, GLASS_D + 0.15, LIP_Z, LIP_Z + 0.25, C["obs"], faces=("top", "in", "out"))
@@ -405,7 +384,6 @@ def build_pitch():
                 b = (a + 1) % 4
                 mb.face([(q[a].x, q[a].y, LIP_Z + 0.25), (q[b].x, q[b].y, LIP_Z + 0.25), (q[b].x, q[b].y, GLASS_TOP - 0.15),
                          (q[a].x, q[a].y, GLASS_TOP - 0.15)], C["obs3"], away=(c.x, c.y, 8.0))
-    # over the goals: the rail across, mullions at the mouth's sides (the goal roof is the sill there)
     for s in (-1, 1):
         x = s * (IX + GLASS_D)
         F.b2(mb, x - 0.15, x + 0.15, -GW, GW, GLASS_TOP - 0.15, GLASS_TOP + 0.15, C["obs"], skip=("+y", "-y"))
@@ -424,7 +402,6 @@ def build_pitch():
         mb.face([(x, -GW, GOAL_ROOF + 0.05), (x, GW, GOAL_ROOF + 0.05), (x, GW, GLASS_TOP - 0.15), (x, -GW, GLASS_TOP - 0.15)], C["glass"], hint=(-s, 0, 0))
     objs.append(mb.build("DECO_glass"))
 
-    # ---- team crystals outside the glass on the coping, at every other mullion (red half / blue half)
     mbr, mbb = A.MB(), A.MB()
     for run in RUNS:
         P = offset_open(run, (GLASS_D + COPE_D) / 2 + 0.03)
@@ -439,7 +416,7 @@ def build_pitch():
     objs.append(mbr.build("DECO_glow_lip_red"))
     objs.append(mbb.build("DECO_glow_lip_blue"))
 
-    # ---- invisible shell: walls 1 m thick from the lip to the ceiling (over the goals from their roof), the ceiling
+    # invisible shell: walls 1 m thick from the lip to the ceiling
     mb = A.MB()
     for run in RUNS:
         ribbon(mb, run, COL_D, COL_D + 1.0, LIP_Z - 0.5, CEIL, "#808080", faces=("in", "out", "bottom"), caps=True)
@@ -454,7 +431,7 @@ def build_pitch():
         mb.face([(a[0], a[1], CEIL), (b[0], b[1], CEIL), (b[0], b[1], CEIL + 1), (a[0], a[1], CEIL + 1)], "#808080", away=(0, 0, CEIL + 0.5))
     objs.append(mb.build("COL_shell"))
 
-    # ---- the second ball's sealed cavity under the centre spot (ball2 waits 30 m under the field frame)
+    # second ball's sealed cavity under the centre spot (ball2 waits 30 m under the field frame)
     cz = PLAT_TOP - 30.0
     mb = A.MB()
     x0, x1, y0, y1, z0, z1 = -3.5, 3.5, -3.5, 3.5, cz - 3.5, cz + 3.5
@@ -463,13 +440,12 @@ def build_pitch():
                    ([(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)], C["rock_m"]), ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], C["rock_m"]),
                    ([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], C["rock_d2"]), ([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], C["rock_d2"])):
         c = sum((Vector(p) for p in q), Vector()) / 4
-        mb.face(q, col, hint=tuple(Vector(cc) - c))     # facing in
+        mb.face(q, col, hint=tuple(Vector(cc) - c))
     objs.append(mb.build("DECO_cavity"))
     mb = A.MB()
     mb.box(-4.0, 4.0, -4.0, 4.0, cz - 4.0, cz + 4.0, "#808080")
     objs.append(mb.build("COL_cavity"))
 
-    # ---- markers
     A.mk("MK_FIELD_CENTER", (0, 0, PLAT_TOP))
     A.mk("MK_GOAL_RED", (-IX, 0, 0), 90.0, (14.0, 1, 6.0))
     A.mk("MK_GOAL_BLUE", (IX, 0, 0), -90.0, (14.0, 1, 6.0))
@@ -487,11 +463,9 @@ def build_pitch():
     return objs
 
 
-# ================================================================== GOAL (obsidian gate, rock box; local +X into the box)
 def build_goal():
     objs = []
     rnd = random.Random(7)
-    # floor of the box: obsidian tiles
     mb = A.MB()
     xs = [0.0, 1.25, 2.6, 3.95, 5.3, 6.0]
     ys = [-7.0 + 14.0 * k / 6 for k in range(7)]
@@ -501,10 +475,9 @@ def build_goal():
                     C["obs"] if (i + j) % 2 == 0 else C["obs3"], hint=(0, 0, 1))
     objs.append(mb.build("ROAD_goal_floor"))
 
-    mb = A.MB()          # the gate (collider)
-    mbg = A.MB()         # magma seams of the gate and the box
+    mb = A.MB()
+    mbg = A.MB()
     for s in (-1, 1):
-        # two stacked chunks per pillar, a glowing seam between them
         fp = [(-0.45, 7.12), (0.3, 7.0), (1.25, 7.28), (1.3, 8.2), (0.7, 8.9), (-0.35, 8.75), (-0.55, 7.9)]
         fp = [(x, s * y) for (x, y) in fp]
         fp = F.ccw(fp)
@@ -513,7 +486,7 @@ def build_goal():
 
         def shrink(poly, f, dx=0.0, dy=0.0):
             return [(cx + dx + (p[0] - cx) * f, cy + dy + (p[1] - cy) * f) for p in poly]
-        # chunk 1: 0 .. 2.6, chunk 2: 2.75 .. 6.4 (into the lintel); seam band 2.6 .. 2.75 (inset)
+        # chunk 1: 0 .. 2.6, chunk 2: 2.75 .. 6.4, seam band 2.6 .. 2.75
         c1b, c1t = fp, shrink(fp, 0.93)
         c2b, c2t = shrink(fp, 0.9, 0.02, 0.0), shrink(fp, 0.82, -0.03, 0.0)
         band = shrink(fp, 0.8)
@@ -535,7 +508,6 @@ def build_goal():
             j = (i + 1) % n
             mbg.face([(band[i][0], band[i][1], 2.6), (band[j][0], band[j][1], 2.6), (band[j][0], band[j][1], 2.75), (band[i][0], band[i][1], 2.75)],
                      C["crack"], away=(cx, cy, 2.67))
-    # the lintel: a jagged gable slab across the mouth
     prof = [(-8.95, 6.0), (8.95, 6.0), (8.95, 7.4), (6.2, 7.75), (4.6, 7.6), (2.4, 8.4), (0.0, 8.95), (-2.1, 8.3), (-4.4, 7.7), (-6.4, 7.85), (-8.95, 7.35)]
     x0, x1 = -0.5, 1.3
     n = len(prof)
@@ -544,20 +516,17 @@ def build_goal():
         mb.face([(x0, ya, za), (x0, yb, zb), (x1, yb, zb), (x1, ya, za)], C["obs2"], away=(0.4, 0.0, 7.0))
     mb.face([(x0, y, z) for (y, z) in prof], C["obs3"], hint=(-1, 0, 0))
     mb.face([(x1, y, z) for (y, z) in prof], C["obs2"], hint=(1, 0, 0))
-    # the box: side walls (to y 8.5, overlapping the bowl's cut), back wall, roof
     for s in (-1, 1):
         ya, yb = sorted((s * 7.0, s * 8.5))
         F.b2(mb, 0.7, GOAL_D, ya, yb, 0.0, 6.05, C["stone"], skip=("-x", "-z", "+z"))
     F.b2(mb, 6.0, GOAL_D, -7.0, 7.0, 0.0, 6.05, C["stone"], skip=("+y", "-y", "-z", "+z"))
     F.b2(mb, 1.0, GOAL_D, -8.5, 8.5, 6.05, GOAL_ROOF, C["obs2"], skip=("-x",), top=C["obs3"])
-    # the back wall's inside: basalt columns (hex-ish ribs) standing on the floor
     for k in range(9):
         y = -6.3 + 12.6 * k / 8
         h = 5.95 if k % 2 == 0 else 5.6
         F.b2(mb, 5.55, 6.0, y - 0.38, y + 0.38, 0.0, h, C["stone2"] if k % 2 else C["stone"], skip=("+x", "-z"), top=C["obs3"])
     objs.append(mb.build("SOLID_goal_gate"))
 
-    # magma seams: on the lintel's face, between the back wall's columns, along the side walls
     def seam(pts, x, hint):
         for i in range(len(pts) - 1):
             (ya, za), (yb, zb) = pts[i], pts[i + 1]
@@ -576,7 +545,6 @@ def build_goal():
             mbg.face([(xa, y, za - 0.07), (xb, y, zb - 0.07), (xb, y, zb + 0.07), (xa, y, za + 0.07)], C["crack"], hint=(0, -s, 0))
     objs.append(mbg.build("DECO_goal_glow"))
 
-    # team crystals on the lintel's crest and at the pillars' feet (the builder keeps one colour per goal)
     for team, col in (("red", C["red"]), ("blue", C["blue"])):
         mb = A.MB()
         r2 = random.Random(3)
@@ -592,7 +560,6 @@ def build_goal():
     return objs
 
 
-# ================================================================== POST (sliding goal post, 1 x 1 x 5.9)
 def build_post():
     objs = []
     mb = A.MB()
@@ -606,11 +573,10 @@ def build_post():
     objs.append(mb.build("DECO_post"))
     for team, col in (("red", C["red"]), ("blue", C["blue"])):
         mb = A.MB()
-        # glowing bands in the gaps between the chunks (the chunk below's top is a ledge; no shared faces)
         for (z0, z1, r) in ((0.45, 0.6, 0.66), (2.4, 2.55, 0.62), (4.3, 4.45, 0.6)):
             F.cyl(mb, 0, 0, z0, z1, r_flat * r, r_flat * r, 8, col, rot=math.pi / 8, bottom=False, top=None)
         objs.append(mb.build("DECO_glow_post_team_" + team))
-    # the band's top face would sit on the next chunk's (open) bottom: cyl() adds it; drop horizontal faces of bands
+    # cyl() adds the band's top face; drop horizontal faces of bands
     for ob in objs[1:]:
         me = ob.data
         bm = bmesh.new()
@@ -623,12 +589,10 @@ def build_post():
     return objs
 
 
-# ================================================================== VENT (5 x 5 x 1.2; local +Y = out toward the sideline)
 def build_vent():
     objs = []
     rnd = random.Random(19)
     mb = A.MB()
-    # the crater ring: a low drivable lip, the crater falling to the glowing pool
     prof = [(2.5, 0.0), (2.05, 0.18), (1.75, 0.3), (1.5, 0.28), (1.28, 0.1)]
     cols = [C["obs2"], C["obs3"], C["obs"], C["obs4"]]
     N = 20
@@ -642,17 +606,14 @@ def build_vent():
                    (rb * j1 * math.cos(t1), rb * j1 * math.sin(t1), zb), (rb * j0 * math.cos(t0), rb * j0 * math.sin(t0), zb)]
             tm = (t0 + t1) / 2
             mb.face(pts, cols[k] if i % 3 else C["stone"], hint=(math.cos(tm) * (zb - za), math.sin(tm) * (zb - za), -(rb - ra)))
-    # spires of rock on the outer side (+Y), leaning out
     for k, (ang, r, h) in enumerate(((60, 2.1, 1.2), (85, 2.25, 0.95), (110, 2.05, 1.1), (35, 2.2, 0.7), (140, 2.15, 0.75), (95, 1.75, 0.55))):
         a = math.radians(ang)
         rock(mb, r * math.cos(a), r * math.sin(a), -0.05, h, 0.42 if h > 0.9 else 0.32, 6, rnd, C["stone"] if k % 2 else C["stone2"],
              apex=True, lean=(0.12 * math.cos(a), 0.12 * math.sin(a)))
     objs.append(mb.build("SOLID_vent"))
-    # the pool: a glowing disc (6 cm over the floor), hot core, spokes of glow on the crater's walls
     mbg = A.MB()
     pool = [(1.3 * (1 + 0.05 * math.sin(i * 2.7)) * math.cos(2 * math.pi * i / N), 1.3 * (1 + 0.05 * math.sin(i * 2.7)) * math.sin(2 * math.pi * i / N)) for i in range(N)]
     core = [(0.55 * math.cos(2 * math.pi * i / 10 + 0.2), 0.55 * math.sin(2 * math.pi * i / 10 + 0.2)) for i in range(10)]
-    # ring between pool edge and core (no overlap with the core)
     vc, ed, fc, ov, oe, of = delaunay_2d_cdt([Vector(p) for p in pool + core],
                                             [(i, (i + 1) % N) for i in range(N)] + [(N + i, N + (i + 1) % 10) for i in range(10)],
                                             [list(range(N))], 5, 1e-6)
@@ -665,7 +626,6 @@ def build_vent():
         col = C["hot"] if pip(cx, cy, core) else C["crack"]
         mbg.face([(p.x, p.y, 0.06) for p in pts], col, hint=(0, 0, 1))
     objs.append(mbg.build("DECO_vent_glow"))
-    # a grate of obsidian bars over the pool
     mb = A.MB()
     for k in range(-2, 3):
         y = k * 0.45
@@ -676,10 +636,8 @@ def build_vent():
     return objs
 
 
-# ================================================================== LAVA FALL (6 x ~1.5 x 20; local +Y = back into the cliff)
 def build_lavafall():
     objs = []
-    # the sheet: a curl over the lip at the top, then a slight belly on the way down
     path = [(1.0, 10.0), (0.55, 9.7), (0.05, 9.0), (-0.3, 7.6), (-0.45, 4.5), (-0.5, 0.5), (-0.45, -4.0), (-0.32, -7.5), (-0.2, -10.3)]
     cols = 5
     mb = A.MB()
@@ -694,7 +652,6 @@ def build_lavafall():
     ob = mb.build("DECO_lavaflow_fall")
     set_uv(ob, lambda co: (co.x / 6.0 + 0.5, (10.0 - co.z) / 6.5 + co.y * 0.1))
     objs.append(ob)
-    # the spout: rocks over the curl at the top, a glowing splash crust at the foot
     rnd = random.Random(5)
     mb = A.MB()
     for k in range(6):
@@ -712,7 +669,6 @@ def build_lavafall():
     return objs
 
 
-# ================================================================== RIM (skirt, lava sea, crust, caldera cliffs, cones)
 FALL_ANGLES = [math.radians(a) for a in (12, 50, 88, 128, 160, 196, 232, 270, 306, 342)]
 FALL_R = 120.9
 FALL_Z = 6.0                       # the fall's middle: placed at FALL_SCALE it runs from the notch (+22) into the lava (-10.5)
@@ -724,7 +680,6 @@ def build_rim():
     rnd = random.Random(1234)
     NA = 96
     thetas = [2 * math.pi * i / NA for i in range(NA)]
-    # ---- the skirt: from under the coping down into the lava, jagged
     rings = []
     spec = [(COPE_D - 0.05, 3.6, 0.0, 0.0), (8.6, 1.4, 0.6, 0.5), (11.2, -2.6, 0.9, 0.6), (14.2, -6.6, 1.0, 0.5), (17.5, -11.0, 0.8, 0.3)]
     for (d, z, jr, jz) in spec:
@@ -741,12 +696,10 @@ def build_rim():
             j = (i + 1) % NA
             q = [rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]]
             col = bandcols[k][i % 2]
-            # outward and up
             mid = sum((Vector(p) for p in q), Vector()) / 4
             mb.face(q, col, hint=(mid.x, mid.y, mid.length * 0.4))
     objs.append(mb.build("BLD_skirt"))
 
-    # ---- the lava sea: an annulus from under the skirt's foot to behind the cliffs' base, its own UVs
     mb = A.MB()
     LZ = -10.0
     r_in = [ray_octo(th, 15.6) for th in thetas]
@@ -767,7 +720,6 @@ def build_rim():
     set_uv(ob, lambda co: (co.x / 22.0, co.y / 22.0))
     objs.append(ob)
 
-    # ---- crust: floating plates of cooled rock (distinct heights, none overlapping)
     mb = A.MB()
     placed = []
     tries = 0
@@ -786,7 +738,6 @@ def build_rim():
              top=rnd.choice((C["rock_d"], C["rock_d2"], C["obs2"])), taper=0.92)
     objs.append(mb.build("DECO_crust"))
 
-    # ---- the caldera's cliffs: a ring 240-340 m across, a sheer inner wall from the lava, a jagged crest
     def near_fall(th):
         return min(abs((th - fa + math.pi) % (2 * math.pi) - math.pi) for fa in FALL_ANGLES)
     NC = 120
@@ -795,7 +746,7 @@ def build_rim():
     for i, th in enumerate(cth):
         h = 34 + 14 * math.sin(th * 3 + 0.7) + 9 * math.sin(th * 7 + 2.1) + rnd.uniform(-5, 5)
         if near_fall(th) < math.radians(4):
-            h = 31.0          # a notch the lava pours from
+            h = 31.0
         crest.append(max(24.0, h))
     cr = []
     spec = [(118.6, -12.0, 0.6), (120.6, -3.0, 1.2), (121.6, 7.0, 1.5), (124.5, 14.0, 2.0), (130.0, None, 3.0), (137.0, None, 3.0), (152.0, None, 4.0), (172.0, None, 3.0)]
@@ -805,7 +756,7 @@ def build_rim():
             nf = near_fall(th) < math.radians(4)
             rr = r0 + (0.0 if (nf and k <= 3) else rnd.uniform(-jr, jr))
             if nf and k in (2, 3, 4):
-                # at a fall the inner wall goes up sheer to the notch: the fall runs down it into the lava
+                # at a fall the inner wall goes up sheer to the notch
                 rr, z = {2: (121.6, 18.0), 3: (122.8, 26.5), 4: (126.0, 29.5)}[k]
             elif k == 4:
                 z = max(crest[i] * 0.72, 18.0)
@@ -829,14 +780,12 @@ def build_rim():
             col = bc[k][(i // 2) % 2]
             if k == 5 and crest[i] > 44:
                 col = C["ash"]
-            # the cliff faces the caldera (inward) and up
             mid = sum((Vector(p) for p in q), Vector()) / 4
             out = Vector((mid.x, mid.y, 0)).normalized()
             hint = (-out.x, -out.y, 0.4) if k < 5 else (out.x * 0.5, out.y * 0.5, 1.0)
             mb.face(q, col, hint=hint)
     objs.append(mb.build("BLD_cliffs"))
 
-    # magma veins on the inner wall (15 cm proud of it), between ring 1 and ring 3
     mbg = A.MB()
     for v in range(26):
         i = rnd.randrange(NC)
@@ -853,7 +802,6 @@ def build_rim():
             tang = Vector((-a.y, a.x, 0)).normalized() * (0.35 - 0.12 * k)
             mbg.face([tuple(a - tang), tuple(a + tang), tuple(b + tang * 0.6), tuple(b - tang * 0.6)], C["crack"],
                      hint=tuple(-Vector((a.x, a.y, 0)).normalized()))
-    # ---- volcanic cones behind the crest, glowing craters, rivulets of lava down their flanks
     mbc = A.MB()
     cones = [(math.radians(30), 176, 92), (math.radians(105), 184, 78), (math.radians(175), 172, 98), (math.radians(250), 180, 84), (math.radians(320), 174, 72)]
     for ci, (th, r, h) in enumerate(cones):
@@ -872,11 +820,9 @@ def build_rim():
                 o = Vector((mid.x - cx, mid.y - cy, 0)).normalized()
                 hint = (o.x, o.y, 0.6) if k < 3 else (-o.x, -o.y, 0.6)
                 mbc.face(q, cc[k][i % 2], hint=hint)
-        # the crater's lava: a disc under the rim
         zc = h - 2.6
         rc = 5.2 + (7.5 - 5.2) * (0.6 / 3.2)
         mbg.face([(cx + rc * 0.82 * math.cos(2 * math.pi * i / N), cy + rc * 0.82 * math.sin(2 * math.pi * i / N), zc) for i in range(N)], C["hot"], hint=(0, 0, 1))
-        # rivulets: thin glowing strips down two flanks facing the caldera
         to_c = math.atan2(-cy, -cx)
         for s in (-0.35, 0.3):
             a = to_c + s
@@ -896,7 +842,6 @@ def build_rim():
     return objs
 
 
-# ================================================================== build, report, export, render
 PARTS = [
     ("FootballVolcanoPitch", build_pitch, (111.8, 72.6, 54.0), 9000),
     ("FootballVolcanoGoal", build_goal, (7.0, 17.9, 10.9), 3000),
@@ -976,7 +921,6 @@ def main():
         render(groups)
 
 
-# ------------------------------------------------------------------ previews (small, Cycles CPU, few samples)
 def preview_materials(groups):
     pal = A.get_material()
     img = None
@@ -1033,7 +977,6 @@ def preview_materials(groups):
 
 
 def place_instance(src_objs, name, loc, rotz, scale=(1, 1, 1)):
-    """A linked copy of a part's meshes placed in the preview scene."""
     out = []
     for o in src_objs:
         if o.type != "MESH" or o.name.startswith("COL_"):
@@ -1073,7 +1016,6 @@ def render(groups):
     sun = bpy.data.objects.new("Sun", ld)
     sc.collection.objects.link(sun)
     sun.rotation_euler = (math.radians(70), 0, math.radians(-40))
-    # the scene as the builder assembles it: goals, posts, vents and falls on the markers
     tmp = []
     tmp += place_instance(groups["FootballVolcanoGoal"], "GB", (IX, 0, 0), 0.0)
     tmp += place_instance(groups["FootballVolcanoGoal"], "GR", (-IX, 0, 0), math.pi)
@@ -1084,7 +1026,6 @@ def render(groups):
     tmp += place_instance(groups["FootballVolcanoVent"], "V2", (0, -24, 0), math.pi)
     for k, th in enumerate(FALL_ANGLES):
         tmp += place_instance(groups["FootballVolcanoLavaFall"], "F%d" % k, (math.cos(th) * FALL_R, math.sin(th) * FALL_R, FALL_Z), th - math.pi / 2, FALL_SCALE)
-    # hide team parts that do not belong (blue goal at +X keeps blue)
     for o in tmp:
         if (o.name.startswith("GB_") and "team_red" in o.name) or (o.name.startswith("GR_") and "team_blue" in o.name):
             o.hide_render = True
@@ -1114,7 +1055,6 @@ def render(groups):
     shot("vent", (-9, 15, 4.0), (0, 24, 0.3), 26)
     shot("rim", (0, 0, 9), (100, 60, 20), 18)
     shot("top", (0, 0, 190), (0, 0.01, 0), 20)
-    # the parts on their own
     for o in sc.objects:
         o.hide_render = True
     for key, loc, target, lens in (("FootballVolcanoGoal", (-16, -20, 10), (2.8, 0, 4.5), 30), ("FootballVolcanoVent", (6, -8, 5), (0, 0, 0.3), 35),

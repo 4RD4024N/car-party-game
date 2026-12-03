@@ -3,18 +3,12 @@ using UnityEngine;
 
 namespace CarParty.Cameras
 {
-    /// <summary>
-    /// The slipstream, seen: while the followed car is in another's tow (<see cref="CarController.Draft"/>), faint
-    /// streaks of air come out of the road ahead and rush past the camera - starting near the middle of the view and
-    /// sweeping out to its edges as they come close, the deeper in the tow the more of them. Particles on the camera
-    /// in its own space, stretched along their flight; nothing on the screen otherwise. Added by the
-    /// <see cref="ChaseCamera"/>.
-    /// </summary>
+    /// <summary>Faint streaks of air rushing past the camera while the followed car is in another's tow (<see cref="CarController.Draft"/>). Added by ChaseCamera.</summary>
     [RequireComponent(typeof(ChaseCamera))]
     public class SlipstreamStreaks : MonoBehaviour
     {
-        const float StartDistance = 30f;           // m ahead of the camera they come from
-        const float InnerRadius = 3.5f, OuterRadius = 13f; // m off the view's middle there: a ring, the middle kept clear
+        const float StartDistance = 30f;           // m ahead of the camera
+        const float InnerRadius = 3.5f, OuterRadius = 13f; // m off the view's middle: a ring, middle kept clear
         const float MinSpeed = 38f, MaxSpeed = 55f; // m/s toward the camera
         const float MaxRate = 70f;                  // streaks a second, deep in the tow
         const float MaxAlpha = 0.22f;
@@ -39,7 +33,6 @@ namespace CarParty.Cameras
                 car = followed ? followed.GetComponent<CarController>() : null;
             }
             float draft = car && car.IsInWorld ? car.Draft : 0f;
-            // Fade in from a light tow, full well inside it.
             float strength = Mathf.InverseLerp(0.15f, 0.8f, draft);
             if (strength <= 0f)
             {
@@ -52,9 +45,8 @@ namespace CarParty.Cameras
             {
                 owed -= 1f;
                 float angle = Random.value * Mathf.PI * 2f;
-                // Even over the ring's area, not bunched at its inside.
                 float radius = Mathf.Sqrt(Mathf.Lerp(InnerRadius * InnerRadius, OuterRadius * OuterRadius, Random.value));
-                // A little lower than the middle: the road's air, not the sky's.
+                // a little lower than the middle: the road's air, not the sky's
                 emit.position = new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius * 0.7f - 1f, StartDistance);
                 float speed = Random.Range(MinSpeed, MaxSpeed);
                 emit.velocity = new Vector3(0f, 0f, -speed);
@@ -72,7 +64,7 @@ namespace CarParty.Cameras
             var system = go.AddComponent<ParticleSystem>();
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = system.main;
-            main.simulationSpace = ParticleSystemSimulationSpace.Local; // they fly with the camera, toward it
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.playOnAwake = false;
             main.maxParticles = 300;
             main.startSpeed = 0f;
@@ -80,7 +72,6 @@ namespace CarParty.Cameras
             emission.enabled = false;
             var shape = system.shape;
             shape.enabled = false;
-            // Faint as they appear, clearest halfway, gone before they reach the lens.
             var fade = system.colorOverLifetime;
             fade.enabled = true;
             var gradient = new Gradient();
@@ -90,7 +81,7 @@ namespace CarParty.Cameras
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.velocityScale = 0.09f; // long lines at their speed
+            renderer.velocityScale = 0.09f;
             renderer.lengthScale = 2f;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
@@ -99,8 +90,7 @@ namespace CarParty.Cameras
             return system;
         }
 
-        // A soft white dot on the particles' see-through shader (the one the smoke uses): stretched along its flight
-        // it is a line with soft sides and soft ends, whichever way the stretch takes the texture.
+        // soft white dot on the smoke's see-through shader; stretched, it gives soft-sided, soft-ended lines
         internal static Material StreakMaterial()
         {
             var material = Modes.ArenaKit.Fade(Color.white);

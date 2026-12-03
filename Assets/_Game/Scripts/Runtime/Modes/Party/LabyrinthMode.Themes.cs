@@ -5,13 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The labyrinth's four looks, each with its own kind of maze (grown from the round's seed): the hedge garden in grey
-    /// fog (the classic generator), the giant corn field at golden hour (long corridors, crop-circle clearings,
-    /// LabyrinthMode.MazeCornField.cs), the sandstone temple underground (rooms and sliding stone doors,
-    /// LabyrinthMode.MazeTempleDoor.cs) and the grand library at night (one-way pivot bookcases, low walls,
-    /// LabyrinthMode.MazeLibrary.cs). Props stand in the same template cells of all eight regions, so the race stays fair.
-    /// </summary>
+    /// <summary>The labyrinth's four looks, each with its own maze kind grown from the round's seed: hedge garden, corn field (MazeCornField.cs), sandstone temple (MazeTempleDoor.cs), night library (MazeLibrary.cs). Props sit in the same cells of all eight regions, so the race stays fair.</summary>
     public partial class LabyrinthMode
     {
         const int Arenas = 4;
@@ -24,7 +18,6 @@ namespace CarParty.Modes
         [Tooltip("Always this look (0 garden, 1 corn field, 2 temple, 3 library), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        /// <summary>Host, before a round: another look than last time.</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -62,22 +55,20 @@ namespace CarParty.Modes
             _ => (fogColor, fogStart, fogEnd),
         };
 
-        // Props in some of the template's dead ends (not on the way out), the same cells in every region; and the
-        // look's light.
+        // props in some dead ends (not on the way out), same cells in every region; and the look's light
         void ThemeDecor()
         {
             if (Arena == LibraryArena && templateLinks != null) { BuildMazeLibrary(); return; }
             if (Arena == CornArena && templateLinks != null) { CornFieldDecor(); return; }
             if (Arena == GardenArena || templateLinks == null) return;
             if (MazeTempleDoorDecor()) return;
-            // The old temple's dressing: only for a maze size the chambers do not fit.
+            // old temple dressing: only for a maze size the chambers do not fit
             var onPath = new HashSet<Vector2Int>(templatePath ?? new List<Vector2Int>());
             var deadEnds = templateLinks.Where(kv => kv.Value.Count == 1 && !onPath.Contains(kv.Key) && kv.Key.x >= 2)
                 .Select(kv => kv.Key).OrderBy(c => c.x * 97 + c.y).ToList();
             for (int k = 0; k < deadEnds.Count; k += 2)
             {
                 var cell = deadEnds[k];
-                // Pushed toward the closed end, away from the cell it opens to.
                 var open = templateLinks[cell][0] - cell;
                 for (int region = 0; region < Regions; region++)
                 {

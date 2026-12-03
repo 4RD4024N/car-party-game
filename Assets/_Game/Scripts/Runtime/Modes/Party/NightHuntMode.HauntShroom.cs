@@ -8,7 +8,7 @@ namespace CarParty.Modes
     {
         HauntShroomRig shroomRig;
 
-        // Every machine. In place of the village: the same lists the village fills.
+        // in place of the village, filling the same lists
         void BuildShroomForest()
         {
             var forest = HauntShroomArena.Build(center);

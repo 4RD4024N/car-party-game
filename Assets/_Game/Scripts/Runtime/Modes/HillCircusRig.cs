@@ -8,48 +8,29 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// TAÇ KAPMA's big top (Map_Hill_01, "Sirk Çadırı", built by PrototypeBuilder.HillCircus from HillCircus.fbx): the
-    /// map's own hazards and life, every machine playing them from the server clock alone so all see them at once
-    /// (as <see cref="Rotator"/> does) - nothing is sent.
-    /// <list type="bullet">
-    /// <item><b>The clown cannon</b> at the floor's edge fires its big ball every <see cref="CannonEvery"/> s: it turns
-    /// to its aim over the warning (fuse fizzing, the ringmaster's whistle), the ball flies in a low arc onto the ring,
-    /// rolls across it, drops off, rolls over the floor and into the safety net. A kinematic body: it shoves the cars
-    /// simulated on each machine. Reloaded a few seconds later.</item>
-    /// <item><b>The trapeze</b> parks high under the truss and, every <see cref="CannonEvery"/> s between the shots, is
-    /// let down at one side and swings once, low, across the ring - a 16 m bar sweeping whoever sits on it - then is
-    /// hauled up at the other side while its swivel turns the next swing's plane.</item>
-    /// <item>Cosmetic, local: the follow spots on the king (or roving over the ring), colour washes sweeping, bunting
-    /// swaying, the audience bobbing (cheering at a shot), camera flashes.</item>
-    /// </list>
-    /// The hazards only strike while a round is being played; the mode's own random gust / boulder should stand down
-    /// on this map (<see cref="OwnsHazards"/>), and its bots can be routed up the ramps (<see cref="Route"/>).
-    /// </summary>
+    /// <summary>Big top of the Circus hill map: cannon and trapeze hazards, run from the server clock so nothing is sent</summary>
     public class HillCircusRig : MonoBehaviour
     {
-        /// <summary>The cannon's period (s); the trapeze swings halfway between two shots.</summary>
         public const float CannonEvery = 15f;
         const float CannonWarn = 2.5f;
         const float FlightTime = 1.0f;
         const float BallGravity = 15.5f;
-        const float AimSpread = 12f;          // degrees either side of the ring's middle
+        const float AimSpread = 12f;
         const float ReloadAfter = 6f;
 
-        const float TrapezeOffset = 5f;       // s after a shot the trapeze starts down
+        const float TrapezeOffset = 5f;
         const float TrapezeLower = 2f, TrapezeRaise = 2f;
-        const float TrapezeAmplitude = 26f;   // degrees from the vertical at the ends of its swing
-        const float TrapezeParked = 9f;       // rope (m) parked
-        const float TrapezeClearance = 0.8f;  // bar centre over the ring's top at the bottom of the swing (m)
-        const float TrapezeYawStep = 47f;     // the swing plane turns this much between swings
+        const float TrapezeAmplitude = 26f;
+        const float TrapezeParked = 9f;
+        const float TrapezeClearance = 0.8f;
+        const float TrapezeYawStep = 47f;
 
-        // The arena's measures (HillCircus.py): the drum, its ramp seats, the ramps, the floor, the net.
+        // measures from HillCircus.py
         const float DrumRadius = 7f, DrumChord = 6.55f, RampLength = 6f, RampHalfWidth = 2.47f;
         const float FloorRadius = 23.5f, NetDepth = 6f;
 
         static readonly List<HillCircusRig> live = new();
 
-        /// <summary>The big top is loaded: its cannon and trapeze are the arena's hazards.</summary>
         public static bool OwnsHazards => live.Count > 0;
 
         public static HillCircusRig Current => live.Count > 0 ? live[0] : null;
@@ -64,9 +45,6 @@ namespace CarParty.Modes
         [SerializeField] Transform[] crowds = new Transform[0];
         [SerializeField] Renderer[] flashes = new Renderer[0];
 
-        // ================= Finding the parts (the builder calls it; Awake again if anything is missing) =================
-
-        /// <summary>Finds the model's parts under this object by their names (HillCircus.py).</summary>
         public void Collect()
         {
             var all = GetComponentsInChildren<Transform>(true);
@@ -112,17 +90,15 @@ namespace CarParty.Modes
 
         bool Complete => center && hill && cannon && cannonPivot && ball && trapeze && swivel && trapezePivot && ramps.Length == 4;
 
-        // ================= Rest poses =================
-
         Rigidbody ballBody, barBody, cannonBody;
         Collider ballCollider;
         Renderer[] ballRenderers;
         Quaternion cannonRest, swivelRest, barRest;
-        Vector3 cannonRestPosition, ballOffsetRest;   // the gun's origin (its pivot); the loaded ball from it, unturned
-        Vector3 aimRest;                         // horizontal: from the cannon at the ring, unturned
-        Vector3 barAxisRest;                     // the bar's length, world, unturned
-        Vector3[] hookLocal, ropeTopLocal;       // rope ends: on the bar, on the swivel
-        Vector3[] ropeAxisLocal;                 // each rope's length axis (local, pointing down it)
+        Vector3 cannonRestPosition, ballOffsetRest;
+        Vector3 aimRest;
+        Vector3 barAxisRest;
+        Vector3[] hookLocal, ropeTopLocal;
+        Vector3[] ropeAxisLocal;
         Vector3[] ropeScaleRest;
         Quaternion[] ropeRotRest;
         Vector3[] ropeDirRest;
@@ -169,7 +145,6 @@ namespace CarParty.Modes
             {
                 var rope = ropes[i];
                 ropeTopLocal[i] = swivel.InverseTransformPoint(rope.position);
-                // The hook on the bar under this rope: along the bar to the rope's side, on the bar's top (toward the pivot).
                 float along = Vector3.Dot(Flat(rope.position - trapeze.position), barAxisRest);
                 Vector3 hook = trapeze.position + barAxisRest * along + Vector3.up * 0.5f;
                 hookLocal[i] = trapeze.InverseTransformPoint(hook);
@@ -222,7 +197,6 @@ namespace CarParty.Modes
             return body;
         }
 
-        // The mesh's longest local axis (pointing from the origin toward the mesh), and its length.
         static Vector3 LongAxis(Transform t, out float length, out int index)
         {
             length = 1f;
@@ -245,7 +219,6 @@ namespace CarParty.Modes
 
         static readonly Dictionary<Color32, Material> beamMaterials = new();
 
-        // A faint cone of light along a spot's beam (seen in the tent's haze): a child of the light, no shadows.
         static void Beam(Light light, Color color)
         {
             if (!light || light.type != LightType.Spot) return;
@@ -281,8 +254,6 @@ namespace CarParty.Modes
             renderer.receiveShadows = false;
         }
 
-        // ================= Clock =================
-
         static double Now(bool physics)
         {
             var network = NetworkManager.Singleton;
@@ -290,7 +261,6 @@ namespace CarParty.Modes
             return physics ? Time.fixedTimeAsDouble : Time.timeAsDouble;
         }
 
-        // A round of King of the Hill is being played: the hazards strike (eased in and out over a second or so).
         static bool Live
         {
             get
@@ -302,8 +272,6 @@ namespace CarParty.Modes
 
         float liveWeight;
 
-        // ================= Physics step: the cannon, its ball, the trapeze =================
-
         void FixedUpdate()
         {
             double now = Now(physics: true);
@@ -312,13 +280,11 @@ namespace CarParty.Modes
             TickTrapeze(now);
         }
 
-        // ---------- The cannon ----------
-
-        long shotFired = long.MinValue;      // the shot whose ball is out (by its number)
+        long shotFired = long.MinValue;
         long warned = long.MinValue;
         float gunYaw, gunRecoil;
         readonly List<Vector3> path = new();
-        int landedAt = -1;                   // the path step where the ball first comes down on the ring
+        int landedAt = -1;
         bool landingSounded;
         bool ballOut;
 
@@ -336,7 +302,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Degrees the cannon is turned off the ring's middle for shot <paramref name="k"/>.</summary>
         static float AimOf(long k) => (Hash01(k) * 2f - 1f) * AimSpread;
 
         void TickCannon(double now)
@@ -347,13 +312,12 @@ namespace CarParty.Modes
             float toNext = (float)(next * (double)CannonEvery - now);
             bool live = liveWeight > 0.99f;
 
-            // Fire: the moment of a shot passed while the round is on (missed by more than a moment: not shown).
+            // shots missed by more than a moment are not shown
             if (live && shotFired != last && sinceLast < 0.5f)
             {
                 shotFired = last;
                 Fire(last);
             }
-            // The warning before the next one.
             if (live && toNext < CannonWarn && warned != next)
             {
                 warned = next;
@@ -368,7 +332,6 @@ namespace CarParty.Modes
             cannonBody.MovePosition(gunPosition);
             cannonBody.MoveRotation(turn * cannonRest);
 
-            // The ball: out on its path, or gone, or loaded again.
             if (shotFired == last && path.Count > 0 && sinceLast <= (path.Count - 1) * PathStep)
             {
                 int i = Mathf.Clamp(Mathf.FloorToInt(sinceLast / PathStep), 0, path.Count - 2);
@@ -376,7 +339,6 @@ namespace CarParty.Modes
                 Vector3 p = Vector3.Lerp(path[i], path[i + 1], f);
                 Vector3 step = path[i + 1] - path[i];
                 step.y = 0f;
-                // Rolled: turned by the distance over its radius, about the axis across its way.
                 var spin = ball.rotation;
                 if (step.sqrMagnitude > 1e-6f)
                     spin = Quaternion.AngleAxis(step.magnitude / ballRadius * Mathf.Rad2Deg, Vector3.Cross(Vector3.up, step.normalized)) * ball.rotation;
@@ -399,7 +361,6 @@ namespace CarParty.Modes
             }
             else
             {
-                // Loaded, in the bell, turning with the gun.
                 if (ballOut || !IsShown) ShowBall(loaded: true);
                 ballBody.MovePosition(gunPosition + turn * ballOffsetRest);
             }
@@ -424,8 +385,7 @@ namespace CarParty.Modes
             if (ballCollider) ballCollider.enabled = false;
         }
 
-        // The shot's path, the same on every machine: from the muzzle (the gun turned to the shot's aim) in a low arc
-        // onto the ring short of its middle, then rolling straight on over the ring, the ramps, the floor, into the net.
+        // same path on every machine: low arc onto the ring, then rolling on into the net
         void Fire(long k)
         {
             float yaw = AimOf(k);
@@ -450,7 +410,6 @@ namespace CarParty.Modes
                 path.Add(new Vector3(flat.x, y0 + vy * t - 0.5f * BallGravity * t * t, flat.z) + dir * (speed * t));
             }
             landedAt = path.Count;
-            // Rolling: straight on at the same speed, held up by what is under it, falling where nothing is.
             Vector3 p = flat + dir * land;
             float y = y1;
             vy = 0f;
@@ -485,7 +444,6 @@ namespace CarParty.Modes
             Cheer();
         }
 
-        // What holds the ball up at p: the ring's top, a ramp's slope, the floor, or the net far below.
         float Surface(Vector3 p, float floorY, float drumTop)
         {
             Vector3 c = center.position;
@@ -507,16 +465,10 @@ namespace CarParty.Modes
             return onDrum ? drumTop : best;
         }
 
-        // ---------- The trapeze ----------
-
-        /// <summary>
-        /// The trapeze at time <paramref name="t"/>: rope length, swing angle (degrees from the vertical, + toward the
-        /// swing's side) and the swing plane's turn (degrees) - for the live schedule.
-        /// </summary>
         void TrapezePose(double t, out float rope, out float swing, out float yaw)
         {
             float low = Mathf.Max(TrapezeParked + 1f, trapezePivot.position.y - (hill.position.y + TrapezeClearance));
-            float half = Mathf.PI * Mathf.Sqrt(low / 9.81f);            // one pass across: half a pendulum's period
+            float half = Mathf.PI * Mathf.Sqrt(low / 9.81f);  // half a pendulum period
             double shifted = t - TrapezeOffset;
             long j = (long)System.Math.Floor(shifted / CannonEvery);
             float q = (float)(shifted - j * (double)CannonEvery);
@@ -558,13 +510,11 @@ namespace CarParty.Modes
         void TickTrapeze(double now)
         {
             TrapezePose(now, out float rope, out float swing, out float yaw);
-            // Out of a round: parked, swaying a little.
             float w = liveWeight;
             float idle = 4f * Mathf.Sin((float)(now * 2.0 * System.Math.PI / 6.5));
             rope = Mathf.Lerp(TrapezeParked, rope, w);
             swing = Mathf.Lerp(idle, swing, w);
 
-            // The call as it comes down: the ringmaster's whistle and a whoosh.
             long j = (long)System.Math.Floor((now - TrapezeOffset) / CannonEvery);
             if (w > 0.99f && trapezeCalled != j)
             {
@@ -586,8 +536,6 @@ namespace CarParty.Modes
 
         float swivelYaw;
 
-        // ================= Every frame: the swivel and ropes follow the bar; spots, bunting, crowd =================
-
         float flashClock, cheerUntil;
 
         void Cheer() => cheerUntil = Time.time + 2.5f;
@@ -605,7 +553,6 @@ namespace CarParty.Modes
                 buntings[i].rotation = Quaternion.AngleAxis(angle, buntingAxis[i]) * buntingRest[i];
             }
             bool cheering = Time.time < cheerUntil;
-            // The audience: still between acts but for the odd fidget; on a cheer, everyone up, each at their own time.
             for (int i = 0; i < crowds.Length; i++)
             {
                 float seed = CarParty.Fx.IdleMotion.Seed(i);
@@ -621,7 +568,6 @@ namespace CarParty.Modes
                 foreach (var flash in flashes)
                     if (flash) flash.enabled = Random.value < (cheering ? 0.45f : 0.16f);
             }
-            // The fuse fizzes over the warning.
             if (fuse && liveWeight > 0.99f)
             {
                 double now = Now(physics: false);
@@ -645,8 +591,6 @@ namespace CarParty.Modes
             scale[k] = ropeScaleRest[i][k] * (length / ropeLengthRest[i]);
             rope.localScale = scale;
         }
-
-        // ---------- Spots ----------
 
         NetworkPlayer KingNow()
         {
@@ -700,23 +644,14 @@ namespace CarParty.Modes
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        // ================= For the mode's bots =================
-
-        /// <summary>
-        /// Where a bot at <paramref name="from"/> heading for <paramref name="to"/> should drive: on the floor and
-        /// bound for the ring, to the foot of the best ramp first (the drum's 1.2 m wall stops a car), then up it.
-        /// Anything else: <paramref name="to"/> itself. With no big top loaded: <paramref name="to"/>.
-        /// </summary>
+        /// <summary>Where a bot should drive: foot of the best ramp first (the 1.2 m drum wall stops a car), then up it</summary>
         public static Vector3 Route(Vector3 from, Vector3 to)
         {
             var rig = Current;
             return rig && rig.enabled && rig.Complete ? rig.RouteVia(from, to) : to;
         }
 
-        /// <summary>
-        /// A bot's goal routed by <see cref="Route"/> (unchanged with no big top loaded): sent to a ramp's foot it keeps
-        /// some speed there instead of stopping, so it rolls on up the ramp.
-        /// </summary>
+        /// <summary>Routed goal: sent to a ramp's foot a bot keeps some speed instead of stopping</summary>
         public static BotGoal RouteGoal(NetworkPlayer bot, BotGoal goal)
         {
             if (!goal.Active || !bot || !OwnsHazards) return goal;
@@ -742,7 +677,6 @@ namespace CarParty.Modes
                 Vector3 axis = Flat(ramp.position - c).normalized;
                 float u = Vector3.Dot(fromOff, axis);
                 float w = Mathf.Abs(Vector3.Dot(fromOff, Vector3.Cross(Vector3.up, axis)));
-                // Already in this ramp's lane, outside the drum: straight up it.
                 if (w < RampHalfWidth - 0.4f && u > DrumChord - 0.5f && u < DrumChord + RampLength + 6f) return to;
                 Vector3 foot = c + axis * (DrumChord + RampLength + 2.5f);
                 float cost = Vector3.Distance(Flat(from), Flat(foot)) + (DrumChord + RampLength);

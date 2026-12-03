@@ -8,16 +8,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Spleef with cars: a configurable floor hanging in the sky, each cell two car lengths
-    /// across. A cell a car has driven off crumbles (it flashes) and is gone two seconds later (sooner with every ring
-    /// the floor has lost); one a car sits on too
-    /// long goes the same way. Fall through and you are out; the last car on the floor scores.
-    /// A few inner cells are launchers (<see cref="LauncherLabel"/>): drive onto one and the car is dropped in from
-    /// above some other solid cell, the launcher gone behind it.
-    /// The host decides the cells (<see cref="PartyModeNet"/>), every machine draws them and takes the gone ones out
-    /// of its physics.
-    /// </summary>
+    /// <summary>Collapsing-floor mode: driven-over cells crumble and go two seconds later (sooner per lost ring), launchers drop a car onto another cell, last car on the floor scores. Host decides the cells (<see cref="PartyModeNet"/>)</summary>
     public partial class SpleefMode : GameMode
     {
         [Header("Floor")]
@@ -47,9 +38,7 @@ namespace CarParty.Modes
         [SerializeField, Min(1f)] float shrinkWarning = 4f;
         [SerializeField, Min(3)] int minimumSafeSide = 5;
 
-        // Launchers: the cell label that marks one (plain cells carry 0), the share of the inner floor they take,
-        // how far at least the car goes (in cells), how high above the landing cell it is dropped, the time a car
-        // cannot be flung again, and the fling's hit effect.
+        // launcher label (plain cells carry 0), share of the inner floor, minimum hop in cells, drop height, fling cooldown, hit effect
         public const int LauncherLabel = 1;
         const float LauncherShare = 0.08f;
         const int LauncherMinimumHop = 3;
@@ -59,7 +48,7 @@ namespace CarParty.Modes
         const float LauncherZapSize = 3f;
         const float ChaosCrackWarning = 1f;
 
-        // Bots by a hole: the speed they keep beside one, and the look at where the car is really going.
+        // bots by a hole: speed kept beside one, and the look at the real heading
         const float BotNearHoleSpeed = 7f;
         const float BotSlideMinimumSpeed = 4f;
         const float BotSlideLook = 0.7f;
@@ -70,8 +59,8 @@ namespace CarParty.Modes
         readonly Dictionary<int, double> crumbleAt = new();
         readonly List<int> expiredCells = new();
         readonly Dictionary<NetworkPlayer, float> botRethink = new();
-        readonly Dictionary<NetworkPlayer, float> aliveFor = new(); // seconds each car stayed on the floor (for the match's titles)
-        readonly Dictionary<NetworkPlayer, double> flungAt = new(); // server time each car was last flung by a launcher
+        readonly Dictionary<NetworkPlayer, float> aliveFor = new();
+        readonly Dictionary<NetworkPlayer, double> flungAt = new();
         readonly List<int> landingCells = new();
         int startingPlayers;
         int closingRings;
@@ -83,7 +72,7 @@ namespace CarParty.Modes
         public override string DisplayName => Loc.T("mode.spleef.name");
         public override ChaosKind Chaos => ChaosKind.Crack;
 
-        // The floor's top: through a hole a drone would aim at the cells that fell (or the crystal cave's lower floor).
+        // floor's top: through a hole a drone aims at the cells that fell (or the crystal lower floor)
         public override bool ChaosAimHeight(out float y)
         {
             y = center.y;
@@ -106,11 +95,11 @@ namespace CarParty.Modes
         float Elapsed => roundTimeLimit - TimeRemaining;
         float NextShrinkAt => firstShrinkAfter + closingRings * Mathf.Max(1f, shrinkInterval);
 
-        // A driven-over cell goes quicker with every ring that has closed: the end game is not a slow tiptoe to the bell.
+        // a driven-over cell goes quicker with each closed ring, so the end game is no tiptoe
         float CrumbleTimeNow => crumbleTime * Mathf.Lerp(1f, finalCrumbleShare,
             MaximumClosingRings > 0 ? closingRings / (float)MaximumClosingRings : 0f);
 
-        // Do not award a falling last car a win while another falling car has just crossed the kill plane.
+        // no win for a falling last car while another has just crossed the kill plane
         bool Supported(NetworkPlayer player)
         {
             if (!player || !player.IsInWorld || player.TeleportPending || !player.Car || player.Car.GroundedWheelCount == 0) return false;
@@ -126,7 +115,6 @@ namespace CarParty.Modes
         {
             int count = NetworkPlayer.All.Count(p => p);
             int desired = Arena == PuzzleArena ? PuzzleSide : count <= 4 ? 13 : count <= 8 ? 17 : count <= 12 ? 21 : 25;
-            // Keep the centre on a tile, including when an inspector override is even.
             SetArenaSide(Mathf.Min(desired, (Mathf.Max(9, cellsPerSide) - 1) | 1));
         }
 
@@ -166,10 +154,8 @@ namespace CarParty.Modes
                 Destroy(root.gameObject);
             }
             root = null;
-            cellObjects = null; // Update waits for a floor again
+            cellObjects = null;
         }
-
-        // ================= Floor (every machine) =================
 
         void BuildFloor()
         {
@@ -195,11 +181,9 @@ namespace CarParty.Modes
             return center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
         }
 
-        /// <summary>A replicated cell that is a launcher: still solid, and carrying the launcher label.</summary>
         public static bool IsLauncher(byte cell) =>
             PartyModeNet.StateOf(cell) == PartyModeNet.Solid && PartyModeNet.LabelOf(cell) == LauncherLabel;
 
-        /// <summary>The floor cell under a point (-1 off the floor).</summary>
         public int CellAt(Vector3 position)
         {
             if (CrystalAtLowerFloor(position)) return CrystalLowerCellAt(position);
@@ -217,8 +201,7 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             bool current = net && gm && gm.IsSpawned && gm.Mode == this &&
                 (gm.State == GameState.Countdown || gm.State == GameState.Playing || gm.State == GameState.RoundEnd || gm.State == GameState.MatchEnd);
-            // The host fixes the width before spawning. Clients follow its replicated cell count,
-            // never their changing local roster (disconnects must not resize a live arena).
+            // host fixes the width before spawning; clients follow the replicated count (disconnects must not resize a live arena)
             if (current && net.CellCount > 0 && net.CellCount != TotalCells)
             {
                 int side = SideForCells(net.CellCount);
@@ -231,14 +214,12 @@ namespace CarParty.Modes
                 mine && gm.State == GameState.Playing ? PreviewRing(roundTimeLimit - gm.RoundTimeRemaining) : -1);
         }
 
-        // ================= Round (host) =================
-
         public override Pose GetSpawnPose(int slot)
         {
             if (IsGreenhouse) return GreenhouseSpawn(slot);
             if (Arena == OperaArena) return OperaSpawnPose(slot);
             if (Arena == PuzzleArena) return PuzzleSpawnPose(slot);
-            // Rank participants rather than dividing slot IDs: disconnected slots must not leave a gap in the ring.
+            // rank participants, not slot IDs: disconnected slots must not leave a gap
             var players = NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot).ToList();
             int count = Mathf.Max(1, players.Count);
             int rank = players.FindIndex(p => p.Slot == slot);
@@ -276,8 +257,7 @@ namespace CarParty.Modes
             if (Arena == PuzzleArena) PuzzleClearBridgeLaunchers(net);
         }
 
-        // Host: scatter the launchers over the inner floor, clear of the edge ring and of every car's start cell
-        // and its neighbours (nobody is flung before the countdown is over).
+        // scatter launchers over the inner floor, clear of the edge ring and every start cell and its neighbours
         void PlaceLaunchers(PartyModeNet net, IReadOnlyList<NetworkPlayer> players)
         {
             if (!net.IsServer) return;
@@ -335,17 +315,15 @@ namespace CarParty.Modes
                 bool known = standingOn.ContainsKey(p);
                 if (!known || cell != previous)
                 {
-                    // Off a cell: it starts to go.
                     if (known && previous >= 0) Crumble(previous, now);
                     standingOn[p] = cell;
-                    standingSince[p] = now; // a launcher counts as moving too: the camp clock starts over
+                    standingSince[p] = now;  // launcher counts as moving too
                     if (cell >= 0 && IsLauncher(net.Cell(cell))
                         && (!flungAt.TryGetValue(p, out double lastFling) || now - lastFling >= LauncherCooldown))
                         Fling(p, cell, net, now);
                 }
                 else if (cell >= 0 && now - standingSince[p] > CampTimeAt(cell) * SunbeamShare(cell))
                 {
-                    // Parked: the cell under it goes too.
                     Crumble(cell, now);
                     standingSince[p] = now;
                 }
@@ -369,20 +347,17 @@ namespace CarParty.Modes
             foreach (int i in expiredCells) Collapse(i, net);
         }
 
-        // The cell is gone, now: collision off everywhere, its warning (if any) over.
         void Collapse(int index, PartyModeNet net)
         {
             crumbleAt.Remove(index);
             net.SetCell(index, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
         }
 
-        // A car onto a launcher: a zap and a knock at the launcher, the car dropped in from above a solid cell
-        // elsewhere on the floor (a blast upward lands anywhere; a teleport lands where it should), the launcher
-        // spent - gone at once, no warning.
+        // car onto a launcher: zap and knock, car dropped in above another solid cell, launcher spent at once
         void Fling(NetworkPlayer p, int launcher, PartyModeNet net, double now)
         {
             int target = PickLandingCell(launcher, net);
-            if (target < 0) return; // nowhere to land: an ordinary cell for now
+            if (target < 0) return;
             flungAt[p] = now;
             p.PlayHitEverywhere(p.transform.position, LauncherHitImpact);
             net.Splash(PartyModeNet.SplashZap, CellCenter(launcher), LauncherZapSize);
@@ -391,7 +366,6 @@ namespace CarParty.Modes
             Debug.Log($"[CarParty] Spleef: launcher {launcher} flung {p.DisplayName} to cell {target}");
         }
 
-        // A random solid cell (never another launcher) at least LauncherMinimumHop cells away, -1 if there is none.
         int PickLandingCell(int launcher, PartyModeNet net)
         {
             landingCells.Clear();
@@ -412,7 +386,7 @@ namespace CarParty.Modes
             return Mathf.Min(Mathf.Min(x, z), Mathf.Min(ArenaSide - 1 - x, ArenaSide - 1 - z));
         }
 
-        // A drone's charge: the cell under it and the four beside it, on a short warning.
+        // drone charge: the cell under it and the four beside
         public override void ChaosCrack(Vector3 at)
         {
             var net = PartyModeNet.Instance;
@@ -420,7 +394,7 @@ namespace CarParty.Modes
             if (!net || cell < 0) return;
             double now = net.ServerNow;
             Crumble(cell, now, ChaosCrackWarning);
-            if (cell >= CellCount) return; // the lower floor of the crystal cave: that cell alone
+            if (cell >= CellCount) return;  // crystal cave lower floor: that cell alone
             int x = cell % ArenaSide, z = cell / ArenaSide;
             foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
             {
@@ -450,14 +424,12 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             crumbleAt.Clear();
-            // Preserve the final board during results. BeginRound restores it before play resumes.
-            // Multiple survivors at the hard deadline draw; an unsupported last car is still falling, not a winner.
+            // keep the final board during results; BeginRound restores it
+            // several survivors at the hard deadline draw; an unsupported last car still falling is no winner
             return alive.Count == 1 && Supported(alive[0]) ? new List<NetworkPlayer> { alive[0] } : new List<NetworkPlayer>();
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-03) =================
-        // Standing is being in the world; when each car fell is noted here. The rings' closing follows the round's
-        // clock alike on every machine (the host's own count while no round runs, as the tests drive it).
+        // HUD data from replicated state only (task M-03); rings follow the round clock, the host's own count when no round runs
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudFell = new();
@@ -465,7 +437,6 @@ namespace CarParty.Modes
 
         public override HudArchetype HudLayout => HudArchetype.Elimination;
 
-        // Seconds into the round: the host's own count (it runs the rings), a client's from the shared clock.
         float HudElapsed
         {
             get
@@ -483,7 +454,6 @@ namespace CarParty.Modes
             hudFell.Clear();
             hud.ObserveFalls(hudFell);
             if (!quiet) RaceHudKit.RaiseFalls(hudFell);
-            // The next ring marked: once, in the middle.
             int preview = MaximumClosingRings > 0 ? PreviewRing(HudElapsed) : -1;
             if (preview >= 0 && preview != hudPreview && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.spleef.shrink.big"), new HudText("hud.spleef.shrink.sub")));
             hudPreview = preview;
@@ -496,7 +466,6 @@ namespace CarParty.Modes
             return entry;
         }
 
-        // Up top: how many still stand, and the floor's next squeeze - the ring collapsing now, or the next one's countdown.
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
@@ -514,7 +483,6 @@ namespace CarParty.Modes
 
         public override void FillHudPersonal(NetworkPlayer local, HudPersonal into) => hud.EliminationPlate(local, into);
 
-        // The opera's chandelier while it falls; the ring collapsing under the cars.
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             if (Arena == OperaArena && OperaCenterKeys(out float chandelier)) return (new HudText("hud.spleef.chandelier"), new HudText("hud.spleef.chandelier.sub", Mathf.Ceil(chandelier)));
@@ -523,11 +491,7 @@ namespace CarParty.Modes
             return left > 0f ? (new HudText("hud.spleef.collapse.big"), new HudText("hud.spleef.collapse.sub", Mathf.Ceil(left))) : default;
         }
 
-        // Bots: a route over solid ground - breadth-first over the cells, never through a warning or gone one, and
-        // round the launchers unless there is no other way - to a
-        // solid cell a few cells away, the middle preferred and the other cars and the next ring to close avoided; the next cells of it are the
-        // way. Replanned every second or so, and at once when the way ahead starts to crumble.
-        // No map of the arena for bots: the floor falls away as it goes.
+        // bot route: breadth-first over solid cells, never through a warning or gone cell, round launchers if possible, to a solid cell a few away (middle preferred, other cars and next ring avoided); replanned every second or when the way crumbles
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -538,7 +502,6 @@ namespace CarParty.Modes
             if (CrystalAtLowerFloor(bot.transform.position)) return CrystalLowerBotGoal(bot, here, net);
             if (here < 0) return BotGoal.DriveTo(center, 8f);
             if (BotSlidingOff(bot, here, net, out var back)) return back;
-            // The cells already driven over are crumbling behind it: off the route first, then is the rest still good?
             botRoutes.TryGetValue(bot, out var route);
             int at = route != null ? route.IndexOf(here) : -1;
             if (at >= 0) route.RemoveRange(0, at + 1);
@@ -550,24 +513,21 @@ namespace CarParty.Modes
                 botRoutes[bot] = route;
                 botRethink[bot] = Time.time + Random.Range(0.8f, 1.4f);
             }
-            if (route.Count == 0) return BotGoal.DriveTo(CellCenter(here), 4f); // boxed in: keep rolling on the spot
-            // Two cells ahead only where the way runs straight on: across a bend the line to it cuts the corner cell,
-            // which may already be gone.
+            if (route.Count == 0) return BotGoal.DriveTo(CellCenter(here), 4f);
+            // two cells ahead only where the way runs straight on: across a bend the line cuts the corner cell, maybe gone
             bool straight = route.Count > 1 && route[1] - route[0] == route[0] - here;
             Vector3 next = CellCenter(route[straight ? 1 : 0]);
             return BotGoal.DriveTo(next, BotRouteSpeed(here, route, straight, net));
         }
 
-        // How fast along the route: slower with a hole beside the cell it is on or the next one, where the car has to
-        // be able to turn without sliding off.
+        // slower with a hole beside the current or next cell so the car can turn without sliding off
         float BotRouteSpeed(int here, List<int> route, bool straight, PartyModeNet net)
         {
             float speed = straight && route.Count > 2 ? 12f : 9f;
             return NearHole(here, net) || NearHole(route[0], net) ? Mathf.Min(speed, BotNearHoleSpeed) : speed;
         }
 
-        // Where the car is really going (a car sliding through a bend is not going where it points, which is all the
-        // driver's look ahead sees): about to go into a hole, it comes back to the middle of its cell, slowly.
+        // a car sliding through a bend is not going where it points: about to enter a hole, it returns slowly to its cell middle
         bool BotSlidingOff(NetworkPlayer bot, int here, PartyModeNet net, out BotGoal goal)
         {
             goal = BotGoal.None;
@@ -581,7 +541,6 @@ namespace CarParty.Modes
             return true;
         }
 
-        // A hole (or the floor's end) right beside this cell, on whichever floor it is.
         bool NearHole(int cell, PartyModeNet net)
         {
             int first = TwoFloors && cell >= CellCount ? CellCount : 0;
@@ -599,7 +558,6 @@ namespace CarParty.Modes
         // Launchers are no part of a bot's way (a fling is a gamble); only a bot cornered by them takes one.
         List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot)
         {
-            // A worthwhile way that keeps a cell clear of every hole first; along the holes only when there is none.
             var route = PlanRoute(start, net, bot, avoidLaunchers: true, avoidHoles: true);
             if (route.Count >= 3) return route;
             route = PlanRoute(start, net, bot, avoidLaunchers: true, avoidHoles: false);
@@ -619,19 +577,17 @@ namespace CarParty.Modes
             int goal = -1;
             float bestScore = float.MinValue;
             var others = alive.Where(p => p && p != bot).Select(p => p.transform.position).ToList();
-            // The bold ones play to cut: a crumbling trail across the nearest rival's way to the middle (where it will
-            // want to go) leaves it less floor.
+            // bold bots cut a crumbling trail across the nearest rival's way to the middle
             float bold = Aggression(bot);
             Vector3 me = bot.transform.position;
             Vector3? prey = bold > 0.5f ? others.Where(o => Vector3.Distance(Flat(o), Flat(me)) < 20f)
                 .OrderBy(o => Vector3.Distance(Flat(o), Flat(me))).Select(o => (Vector3?)o).FirstOrDefault() : null;
-            // The next ring to close, once it is close to going: its cells are no place to head for.
+            // next ring to close: its cells are no place to head for
             int closingSoon = closingRings < MaximumClosingRings && NextShrinkAt - Elapsed < 6f ? closingRings : -1;
             while (queue.Count > 0)
             {
                 int c = queue.Dequeue();
-                // Any reachable cell will do (a bot hemmed in by holes must still leave the cell it is on, or it is
-                // camping and that cell goes), but one a few cells away is far better.
+                // any reachable cell will do (a hemmed-in bot must leave its cell or it camps), a few cells away is better
                 if (depth[c] >= 1)
                 {
                     Vector3 middle = CellCenter(c);
@@ -657,7 +613,6 @@ namespace CarParty.Modes
                     byte state = net.Cell(next);
                     if (depth[next] >= 0 || PartyModeNet.StateOf(state) != PartyModeNet.Solid) continue;
                     if (avoidLaunchers && IsLauncher(state)) continue;
-                    // A bridge has holes beside it by nature, and is the only way across.
                     if (avoidHoles && NearHole(next, net) && !(Arena == PuzzleArena && PuzzleOnBridge(nx, nz))) continue;
                     depth[next] = depth[c] + 1;
                     from[next] = c;

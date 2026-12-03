@@ -6,17 +6,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// "Antik Tapınak" as a temple of chambers (docs/MapPlan.md 3.14), the eight symmetric regions kept. The template's
-    /// octant is cut into blocks two cells wide: square 2 x 2 rooms, and along the diagonal the three-cell alcoves (the
-    /// start is one). The blocks join in a maze of their own: one doorway between two joined blocks, a cell wide, the
-    /// other cell of that wall solid. On about every other doorway stands a sliding stone door, shut on the round's clock
-    /// (<see cref="MazeTempleDoorRig"/>): two sets, never shut together, so a way is only ever closed for a few seconds,
-    /// and the few doorways that close loops have no door at all. Doors do not change the maze's links: the hints and
-    /// the distances are the way through the doors, as every player has the same doors at the same moment.
-    /// In the rooms: floor clocks whose needle shows when each door set shuts, braziers in the room's middle (clear of
-    /// the lines between cell centres the bots drive), and pools. All flat pieces lie on the plan's height ladder.
-    /// </summary>
+    /// <summary>"Antik Tapınak" as a temple of chambers (docs/MapPlan.md 3.14): the octant is cut into 2 x 2 rooms and three-cell alcoves along the diagonal (the start is one),
+    /// joined by single-cell doorways. About every other doorway has a sliding stone door shut on the round's clock (<see cref="MazeTempleDoorRig"/>), two sets never shut together;
+    /// loop-closing doorways have none. Doors do not change the maze's links: hints and distances are the way through the doors, same doors at the same moment for everyone.
+    /// Rooms hold floor clocks (the needle shows when each door set shuts), braziers clear of the bots' lines, and pools; flat pieces lie on the height ladder.</summary>
     public partial class LabyrinthMode
     {
         struct MazeTempleGate
@@ -31,7 +24,6 @@ namespace CarParty.Modes
 
         const int MazeTempleLoops = 3;
         const float MazeTempleSlabHeight = 13.5f, MazeTempleSlabThickness = 0.4f, MazeTemplePostWidth = 1.3f, MazeTemplePostHeight = 14.4f;
-        // The flat pieces' feet, on the ladder above the floor's top (y = 0).
         const float MazeTempleFlatFoot = 0.015f;
 
         readonly List<MazeTempleGate> mazeTempleGates = new();
@@ -42,10 +34,7 @@ namespace CarParty.Modes
 
         static readonly Vector2Int[] MazeTempleSteps = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
-        /// <summary>
-        /// Called first in <see cref="GenerateTemplate"/>. The temple grows its chambers here (every template field filled,
-        /// true: nothing else to do); for the other arenas it only notes which arena the template is for (false).
-        /// </summary>
+        /// <summary>First in <see cref="GenerateTemplate"/>: the temple grows its chambers here (true: nothing else to do); other arenas only note which arena the template is for (false).</summary>
         bool MazeTempleDoorGenerate(int seed)
         {
             mazeGrownForArena = Arena;
@@ -64,7 +53,7 @@ namespace CarParty.Modes
                 Link(links, b, a);
             }
 
-            // Inside the blocks: every wall gone. Block (u, v), u >= v, holds the cells x = 2u + 1, 2u + 2 and y = 2v, 2v + 1
+            // inside the blocks every wall is gone; block (u, v), u >= v, holds cells x = 2u + 1, 2u + 2 and y = 2v, 2v + 1 in the region
             // that are in the region (four in a room, u > v; three in an alcove, u == v).
             int blocks = (Q - 1) / 2;
             for (int u = 0; u < blocks; u++)
@@ -80,12 +69,11 @@ namespace CarParty.Modes
 
             bool IsBlock(Vector2Int b) => b.x >= 0 && b.x < blocks && b.y >= 0 && b.y <= b.x;
 
-            // A doorway between two neighbouring blocks: one of the two cells of the wall between them, the other its pocket.
+            // doorway between neighbouring blocks: one cell of the wall between them, the other its pocket
             void Gate(Vector2Int from, Vector2Int to, bool door, int set)
             {
                 var low = from.x < to.x || from.y < to.y ? from : to;
                 var east = from.x != to.x;
-                // Both cell pairs of the wall, the lower block's cell first.
                 var pairs = new (Vector2Int a, Vector2Int b)[2];
                 for (int k = 0; k < 2; k++)
                     pairs[k] = east
@@ -98,7 +86,6 @@ namespace CarParty.Modes
                 mazeTempleGates.Add(new MazeTempleGate { a = a, b = b, pocketA = pa, pocketB = pb, door = door, set = set });
             }
 
-            // The blocks' maze: one walk from the start's alcove that backs up at dead ends (long ways round).
             var start = new Vector2Int(1, 0);
             var seen = new HashSet<Vector2Int> { Vector2Int.zero };
             var joined = new HashSet<(Vector2Int, Vector2Int)>();
@@ -117,14 +104,13 @@ namespace CarParty.Modes
                 seen.Add(next);
                 joined.Add((block, next));
                 joined.Add((next, block));
-                // A door on every other doorway along any way in, and now and then one more; the sets take turns.
                 int d = depth + 1;
                 bool door = d % 2 == 1 || random.NextDouble() < 0.25;
                 Gate(block, next, door, d / 2 % 2);
                 stack.Push((next, d));
             }
 
-            // A few more doorways, without doors: loops, so a shut door can sometimes be gone round.
+            // a few doorways without doors: loops, so a shut door can be gone round
             var spare = new List<(Vector2Int a, Vector2Int b)>();
             for (int u = 0; u < blocks; u++)
                 for (int v = 0; v <= u; v++)
@@ -140,7 +126,6 @@ namespace CarParty.Modes
                 spare.RemoveAt(k);
             }
 
-            // What stands in the rooms: the same room the same in all eight regions, shuffled from the seed.
             var rooms = new List<Vector2>();
             for (int u = 1; u < blocks; u++)
                 for (int v = 0; v < u; v++)
@@ -156,12 +141,10 @@ namespace CarParty.Modes
                 mazeTempleRooms.Add((rooms[i], share < 9 ? MazeTempleRoomKind.Clock : share < 15 ? MazeTempleRoomKind.Brazier : MazeTempleRoomKind.Pool));
             }
 
-            // For the status line.
             Style = MazeStyle.Winding;
             LoopShare = 0.15f;
             RoomCount = rooms.Count;
 
-            // The exit, as in the other mazes: the cell on the outer side furthest from the start along the maze.
             var distance = Distances(start);
             templateExit = Enumerable.Range(0, Q - 1).Select(j => new Vector2Int(Q - 1, j))
                 .OrderByDescending(c => distance.GetValueOrDefault(c, -1)).First();
@@ -177,10 +160,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>
-        /// Called in <see cref="BuildMap"/> before the walls. The seed and the map's change reach a client separately: grown
-        /// from the seed while the old arena still stood, the template is another profile than the host's. Grown again here.
-        /// </summary>
+        /// <summary>Called in <see cref="BuildMap"/> before the walls: the seed and the map's change reach a client separately, so the template may be another profile than the host's; grown again here.</summary>
         void MazeTempleDoorEnsureGrown()
         {
             if (builtSeed == 0 || mazeGrownForArena == Arena) return;
@@ -188,10 +168,7 @@ namespace CarParty.Modes
             brokenWalls.Clear();
         }
 
-        /// <summary>
-        /// Called in <see cref="ThemeDecor"/>: the temple's chambers dressed, its doors and light built; false (nothing done)
-        /// when this is not a template of chambers.
-        /// </summary>
+        /// <summary>Called in <see cref="ThemeDecor"/>: dresses the chambers, builds doors and light; false (nothing done) when this is not a template of chambers.</summary>
         bool MazeTempleDoorDecor()
         {
             if (Arena != TempleArena || mazeTempleGates.Count == 0) return false;
@@ -217,14 +194,12 @@ namespace CarParty.Modes
             air.transform.SetParent(wallRoot, false);
             air.transform.position = center;
             var fog = ThemeFog.colour;
-            // Underground by firelight: a high, warm shaft of sun down the chambers, deep brown shadow.
             air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky()
                 .Configure(new Vector3(66f, 32f, 0f), new Color(1f, 0.74f, 0.46f), 0.72f, fog, 0.002f, fog,
                     new Color(0.34f, 0.25f, 0.18f), new Color(0.6f, 0.4f, 0.22f), new Color(0.22f, 0.15f, 0.1f), 1f);
             return true;
         }
 
-        /// <summary>A point in template units (a cell's corner at whole numbers) in the world, in <paramref name="region"/>.</summary>
         Vector3 MazeTemplePoint(Vector2 template, int region)
         {
             Vector2 p = MapPoint(template, region) * cellSize;
@@ -233,8 +208,7 @@ namespace CarParty.Modes
 
         static Vector2 MazeTempleEdgeMiddle(Vector2Int a, Vector2Int b) => ((Vector2)a + b) * 0.5f + Vector2.one * 0.5f;
 
-        // One doorway in one region: the two posts (one to a corner of the grid: the regions and doorways share some), the
-        // threshold; with a door, its slab and two warning strips.
+        // one doorway in one region: two posts (shared across regions and doorways), the threshold; with a door, its slab and two warning strips
         void MazeTempleGateParts(in MazeTempleGate gate, int region, HashSet<Vector2Int> posts)
         {
             Vector3 middle = MazeTemplePoint(MazeTempleEdgeMiddle(gate.a, gate.b), region);
@@ -252,7 +226,7 @@ namespace CarParty.Modes
                     new Vector3(MazeTemplePostWidth, MazeTemplePostHeight, MazeTemplePostWidth), new Color(0.74f, 0.71f, 0.64f), art: "MazeTempleDoorPost");
             }
 
-            // Two doorways square to each other at one corner overlap their thresholds' corners: one direction a little higher.
+            // two doorways square to each other at one corner overlap thresholds' corners: one direction a little higher
             float lift = Mathf.Abs(toPocket.x) > 0.5f ? 0.012f : 0f;
             ArenaKit.Box(wallRoot, "DoorSill", middle + Vector3.up * (MazeTempleFlatFoot + lift + 0.025f), new Vector3(1.8f, 0.05f, 5.7f),
                 new Color(0.66f, 0.62f, 0.55f), turn, collider: false, art: "MazeTempleDoorSill");
@@ -266,7 +240,7 @@ namespace CarParty.Modes
             var glows = new Renderer[2];
             for (int side = 0; side < 2; side++)
             {
-                // Over the threshold's bronze strips (its top at +0.065 + lift), each a glow of the door's set.
+                // over the threshold's bronze strips (top at +0.065 + lift), each a glow of the door's set
                 Vector3 at = middle + across * (side == 0 ? 0.675f : -0.675f) + Vector3.up * (0.077f + lift);
                 var strip = ArenaKit.Box(wallRoot, "DoorGlow", at, new Vector3(0.15f, 0.02f, 5.4f), Color.white, turn, collider: false);
                 var renderer = strip.GetComponent<Renderer>();
@@ -282,7 +256,6 @@ namespace CarParty.Modes
             switch (kind)
             {
                 case MazeTempleRoomKind.Clock:
-                    // Flat on the floor, no collider: the needle above the plate, turning with the door cycle.
                     ArenaKit.Box(wallRoot, "DoorClock", at + Vector3.up * (MazeTempleFlatFoot + 0.03f), new Vector3(6.4f, 0.06f, 6.4f),
                         new Color(0.27f, 0.27f, 0.29f), collider: false, art: "MazeTempleDoorDial");
                     var needle = ArenaKit.Box(wallRoot, "DoorClockNeedle", at + Vector3.up * (MazeTempleFlatFoot + 0.08f), new Vector3(0.7f, 0.03f, 5.6f),
@@ -290,7 +263,7 @@ namespace CarParty.Modes
                     mazeTempleRig.AddNeedle(needle.transform);
                     break;
                 case MazeTempleRoomKind.Brazier:
-                    // In the room's very middle: 2 m wide, the bots' lines between cell centres pass 3.5 m from it.
+                    // room's very middle: 2 m wide, bots' lines between cell centres pass 3.5 m from it
                     ArenaKit.Box(wallRoot, "Brazier", at + Vector3.up * 1.19f, new Vector3(2f, 2.4f, 2f), new Color(0.54f, 0.42f, 0.18f), art: "MazeTempleDoorBrazier");
                     Vector3 foot = at + Vector3.up * 2.3f;
                     var flame = ArenaKit.Box(wallRoot, "BrazierFlame", foot + Vector3.up * 0.7f, new Vector3(1f, 1.4f, 1f), new Color(1f, 0.45f, 0.1f),
@@ -313,11 +286,10 @@ namespace CarParty.Modes
             }
         }
 
-        // The blind ends of the alcoves (off the way out): treasure, urns and cat statues, the same cells in every region.
         void MazeTempleDeadEnds()
         {
             var onPath = new HashSet<Vector2Int>(templatePath ?? new List<Vector2Int>());
-            var count = new Dictionary<Vector2Int, Vector2Int>(); // a cell with one way out: that way
+            var count = new Dictionary<Vector2Int, Vector2Int>();
             var ways = new Dictionary<Vector2Int, int>();
             foreach (var (a, b) in templatePassages)
             {
@@ -357,7 +329,7 @@ namespace CarParty.Modes
             }
         }
 
-        // An invisible shell behind the low rim: nobody leaves the floor (the mode's fall check catches the rest).
+        // invisible shell behind the low rim (the mode's fall check catches the rest)
         void MazeTempleShell()
         {
             float rim = HalfSpan + cellSize * 4f;
@@ -372,7 +344,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The round's clock for the doors (the same on every machine); false when no round is running: all open.</summary>
+        /// <summary>The round's clock for the doors (same on every machine); false when no round runs: all open.</summary>
         internal bool MazeTempleDoorClock(out float elapsed)
         {
             elapsed = 0f;
@@ -384,10 +356,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>
-        /// For the bots (<see cref="GetBotGoal"/>): the way from cell <paramref name="a"/> to its neighbour <paramref name="b"/>
-        /// is through a door that is shut or about to be: wait in this cell a moment rather than drive at it.
-        /// </summary>
+        /// <summary>For the bots (<see cref="GetBotGoal"/>): the way from <paramref name="a"/> to neighbour <paramref name="b"/> goes through a shut or closing door: wait rather than drive at it.</summary>
         bool MazeTempleDoorShut(Vector2Int a, Vector2Int b)
         {
             if (Arena != TempleArena || !mazeTempleRig) return false;

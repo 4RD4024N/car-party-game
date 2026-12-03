@@ -7,20 +7,13 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// What floats over the cars, drawn on the screen: each other player's plate (the mode's badge, their name in their
-    /// colour, a green HAZIR in the room once they are ready), smaller the further away, faded behind walls and in the
-    /// distance; and anyone's emote (the local car's too) in a speech bubble that pops up over the plate with a jelly
-    /// wobble for a few seconds - two players sending the same one at the same moment get a heart over both: a combo. Also a mode's
-    /// target marks on the cars (<see cref="AddMark"/>: the combat race's lock brackets) and the grey of a smoke cloud
-    /// over the view (<see cref="SetSmoke"/>), in the HUD's own font.
-    /// </summary>
+    /// <summary>Screen-space plates, emote bubbles, target marks and smoke tint over the cars.</summary>
     public sealed class WorldLabels : VisualElement
     {
         const float EmoteSeconds = 2.6f;
-        const float NearDistance = 12f;   // m: full size up to here
-        const float FarScale = 0.42f;     // the smallest a plate gets
-        const float FadeFrom = 80f;       // m: fading out from here to NameTag.MaxDistance
+        const float NearDistance = 12f;
+        const float FarScale = 0.42f;
+        const float FadeFrom = 80f;
 
         sealed class Plate
         {
@@ -28,14 +21,14 @@ namespace CarParty.UI
             public Label badge, name, ready;
             public string shownName, shownBadge;
             public int shownEmote = -2;
-            public float hidden; // eased 0 (seen) .. 1 (behind something)
+            public float hidden;
         }
 
         readonly Dictionary<NetworkPlayer, Plate> plates = new();
         readonly List<NetworkPlayer> gone = new();
         static readonly Texture2D[] EmoteIcons = new Texture2D[NetworkPlayer.Emotes.Length];
 
-        // The combo: two players' same emote within this many seconds of each other; the heart shows this long.
+        // same emote from two players within ComboWindow seconds gives a heart
         const float ComboWindow = 1.5f, HeartSeconds = 1.8f;
         static readonly Dictionary<NetworkPlayer, float> comboAt = new();
         static Texture2D heartTexture;
@@ -49,12 +42,11 @@ namespace CarParty.UI
             smoke.style.position = Position.Absolute;
             smoke.style.left = smoke.style.top = smoke.style.right = smoke.style.bottom = 0f;
             smoke.style.display = DisplayStyle.None;
-            Add(smoke); // first: under the plates and marks
+            Add(smoke);
             RegisterCallback<AttachToPanelEvent>(_ => NetworkPlayer.Emoted += OnEmoted);
             RegisterCallback<DetachFromPanelEvent>(_ => NetworkPlayer.Emoted -= OnEmoted);
         }
 
-        // Every machine hears every emote (NetworkPlayer.EmoteRpc): the combo is found on each by itself.
         static void OnEmoted(NetworkPlayer who)
         {
             if (!who) return;
@@ -66,8 +58,6 @@ namespace CarParty.UI
                 comboAt[other] = now;
             }
         }
-
-        // ---------- Target marks and smoke (set by a mode every frame) ----------
 
         struct Mark
         {
@@ -90,11 +80,7 @@ namespace CarParty.UI
         readonly List<MarkView> markViews = new();
         readonly VisualElement smoke;
 
-        /// <summary>
-        /// This frame (call every frame it shows): brackets round the car at <paramref name="world"/> with
-        /// <paramref name="label"/> under them - turning while it is only aimed at, still and closed in once
-        /// <paramref name="locked"/>.
-        /// </summary>
+        /// <summary>Brackets round a car for this frame only, so call it every frame.</summary>
         public static void AddMark(Vector3 world, string label, bool locked)
         {
             if (marksFrame != Time.frameCount)
@@ -105,14 +91,14 @@ namespace CarParty.UI
             marks.Add(new Mark { world = world, label = label, locked = locked });
         }
 
-        /// <summary>This frame: the view greyed by a smoke cloud, <paramref name="amount"/> 0 (clear) .. 1.</summary>
+        /// <summary>Smoke tint for this frame, 0 (clear) to 1.</summary>
         public static void SetSmoke(float amount)
         {
             smokeAmount = Mathf.Clamp01(amount);
             smokeFrame = Time.frameCount;
         }
 
-        // Marks set this frame or the last (a mode's Update may run before or after the UI's).
+        // a mode's Update may run before or after the UI's
         static bool Fresh(int frame) => frame >= Time.frameCount - 1;
 
         void ShowMarks(Camera cam)
@@ -161,7 +147,7 @@ namespace CarParty.UI
             view.dot.style.rotate = new Rotate(45f);
             view.root.Add(view.dot);
             view.label = new Label { pickingMode = PickingMode.Ignore, enableRichText = false };
-            view.label.AddToClassList("plate-name"); // the plates' condensed HUD font and shadow
+            view.label.AddToClassList("plate-name");
             view.label.style.position = Position.Absolute;
             view.label.style.color = MarkRed;
             view.label.style.width = 300f;
@@ -179,7 +165,6 @@ namespace CarParty.UI
             view.root.style.top = at.y;
 
             float size = Mathf.Clamp(2600f / depth, 46f, 220f) * k;
-            // Aimed: a looser frame, slowly turning. Locked: drawn in tight, still, with a dot in the middle.
             float half = size * (mark.locked ? 0.44f : 0.5f);
             float arm = size * 0.28f, thick = Mathf.Max(2.5f, 4f * k);
             view.frame.style.left = view.frame.style.top = -half;
@@ -205,7 +190,6 @@ namespace CarParty.UI
             view.label.style.fontSize = Mathf.Max(14f, 26f * k);
         }
 
-        /// <summary>Every frame: <paramref name="inRoom"/> shows who is ready.</summary>
         public void Refresh(bool show, bool inRoom)
         {
             var cam = Camera.main;
@@ -234,7 +218,6 @@ namespace CarParty.UI
             var plate = new Plate { root = Make<VisualElement>("plate") };
             plate.emote = Make<VisualElement>("plate-emote");
             plate.emoteIcon = Make<VisualElement>("plate-emote-icon");
-            // A speech bubble round the icon, its tail pointing down at the car; the combo's heart over it.
             var bubble = Make<VisualElement>("plate-emote-bubble");
             bubble.Add(plate.emoteIcon);
             plate.emote.Add(bubble);
@@ -247,8 +230,8 @@ namespace CarParty.UI
             plate.name = Make<Label>("plate-name");
             plate.ready = Make<Label>("plate-ready");
             plate.ready.text = Loc.T("room.tag.ready");
-            plate.name.enableRichText = false; // names as typed
-            plate.emote.style.display = DisplayStyle.None; // until an emote goes up
+            plate.name.enableRichText = false;
+            plate.emote.style.display = DisplayStyle.None;
             plate.root.Add(plate.emote);
             plate.root.Add(plate.badge);
             plate.root.Add(plate.name);
@@ -257,11 +240,7 @@ namespace CarParty.UI
             return plate;
         }
 
-        /// <summary>
-        /// Where <paramref name="world"/> is on the panel: true and its point while it is on screen; otherwise false
-        /// and the point on the screen's edge (<paramref name="margin"/> in from it) towards it, with the angle an
-        /// arrow pointing up must turn to point at it (behind the camera counts as the other way round).
-        /// </summary>
+        /// <summary>True with the panel point when on screen; else false with the nearest edge point and an arrow angle.</summary>
         public static bool ScreenPoint(IPanel panel, Camera cam, Vector3 world, float margin, out Vector2 at, out float angle)
         {
             angle = 0f;
@@ -273,7 +252,7 @@ namespace CarParty.UI
                 at = RuntimePanelUtils.CameraTransformWorldToPanel(panel, world, cam);
                 return true;
             }
-            // From the screen's middle towards it (panel y grows down), flipped when it is behind.
+            // panel y grows down; flipped when behind the camera
             var dir = new Vector2((view.x - 0.5f) * size.x, (0.5f - view.y) * size.y);
             if (behind) dir = -dir;
             if (dir.sqrMagnitude < 0.0001f) dir = new Vector2(0f, size.y);
@@ -307,7 +286,7 @@ namespace CarParty.UI
             }
             plate.root.style.display = DisplayStyle.Flex;
 
-            // Behind a wall or a building (not behind its own car): faded, eased so it doesn't flicker.
+            // eased so it doesn't flicker
             bool blocked = Physics.Linecast(cam.transform.position, anchor, out var hit, ~0, QueryTriggerInteraction.Ignore)
                            && !hit.transform.IsChildOf(player.transform) && hit.distance < distance - 1f;
             plate.hidden = Mathf.MoveTowards(plate.hidden, blocked ? 1f : 0f, Time.unscaledDeltaTime * 6f);
@@ -320,7 +299,6 @@ namespace CarParty.UI
             plate.root.style.scale = new Scale(new Vector3(scale, scale, 1f));
             plate.root.style.opacity = fade * Mathf.Lerp(1f, 0.3f, plate.hidden);
 
-            // The name and badge (a mode's role: the bomb, a power-up, police).
             plate.name.style.display = named ? DisplayStyle.Flex : DisplayStyle.None;
             if (named)
             {
@@ -332,7 +310,6 @@ namespace CarParty.UI
             plate.badge.style.display = named && !string.IsNullOrEmpty(player.Badge) ? DisplayStyle.Flex : DisplayStyle.None;
             plate.ready.style.display = named && inRoom && player.IsReady ? DisplayStyle.Flex : DisplayStyle.None;
 
-            // The emote: pops up, bobs, floats off at the end.
             plate.emote.style.display = emoting ? DisplayStyle.Flex : DisplayStyle.None;
             if (!emoting) return;
             int index = player.Emote;
@@ -345,10 +322,9 @@ namespace CarParty.UI
             float pop = age < 0.25f ? EaseOutBack(age / 0.25f) : 1f;
             float leave = Mathf.Clamp01((age - (EmoteSeconds - 0.4f)) / 0.4f);
             float bob = Mathf.Sin(age * 6f) * 3f * (1f - leave);
-            // Jelly: wider as it gets shorter and back, a few times, dying away.
+            // jelly: wider as it gets shorter
             float wobble = 0.16f * Mathf.Sin(age * 19f) * Mathf.Exp(-age * 5f);
             plate.emote.style.scale = new Scale(new Vector3(pop * (1f + wobble), pop * (1f - wobble), 1f));
-            // The combo's heart: pops up over the bubble, beats twice and floats off.
             bool combo = comboAt.TryGetValue(player, out float comboTime) && Time.unscaledTime - comboTime < HeartSeconds;
             plate.heart.style.display = combo ? DisplayStyle.Flex : DisplayStyle.None;
             if (combo)
@@ -371,7 +347,6 @@ namespace CarParty.UI
             return EmoteIcons[index];
         }
 
-        // A heart, drawn once: red with a soft dark rim and a white glint.
         static Texture2D HeartTexture()
         {
             if (heartTexture) return heartTexture;
@@ -380,7 +355,7 @@ namespace CarParty.UI
             var pixels = new Color32[size * size];
             float Inside(float px, float py)
             {
-                // (x² + y² - 1)³ - x² y³ <= 0, the classic heart, filling the square.
+                // (x² + y² - 1)³ - x² y³ <= 0
                 float x = (px / size - 0.5f) * 2.6f, y = (py / size - 0.45f) * 2.6f;
                 float a = x * x + y * y - 1f;
                 return a * a * a - x * x * y * y * y;
@@ -388,7 +363,7 @@ namespace CarParty.UI
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
-                // 4 samples a pixel for a smooth edge; the rim where it is nearly outside.
+                // 4 samples a pixel for a smooth edge
                 int hits = 0, rim = 0;
                 for (int k = 0; k < 4; k++)
                 {

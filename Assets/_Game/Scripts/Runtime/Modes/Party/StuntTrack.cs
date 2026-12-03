@@ -4,12 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A stunt track built in code from pieces (straights, hills, banked turns, spirals, wall rides, loops, kickers
-    /// over gaps), each a road with rails swept along a path. The same on every machine. The surfaces are
-    /// <see cref="StuntSurface"/>s, so a car at speed sticks to walls and loops. Gives back the checkpoints (the end of
-    /// every piece that ends on flat road) and the road's centre line for the bots.
-    /// </summary>
+    /// <summary>A stunt track built in code from road pieces swept along a path, the same on every machine; yields checkpoints (ends of pieces on flat road) and the centre line for bots.</summary>
     public class StuntTrack
     {
         public struct Checkpoint
@@ -37,7 +32,7 @@ namespace CarParty.Modes
         /// <summary>About how far apart (m) the road's centre-line points are (<see cref="Line"/>).</summary>
         public const float SampleStep = 1f;
 
-        // The road's cross-section, closed, in (right, up) around its centre line: the road top first, then the rails.
+        // closed cross-section in (right, up) round the centre line: road top first, then the rails
         static readonly Vector2[] Profile =
         {
             new(-HalfWidth, 0f), new(HalfWidth, 0f), new(HalfWidth, RailHeight), new(HalfWidth + RailWidth, RailHeight),
@@ -45,7 +40,7 @@ namespace CarParty.Modes
             new(-HalfWidth - RailWidth, RailHeight), new(-HalfWidth, RailHeight),
         };
 
-        // Three convex quads (left rail, bottom slab, right rail) so end caps never span across the road bed.
+        // three convex quads so end caps never span the road bed
         static readonly int[] CapTriangles =
         {
             7, 0, 5, 7, 5, 6,
@@ -60,17 +55,15 @@ namespace CarParty.Modes
 
         static readonly Color StripeColor = new(0.98f, 0.98f, 0.95f);
 
-        // Where the next piece starts: a point, a flat heading (pieces start and end on level road, except the kicker).
+        // next piece start: a point and a flat heading (pieces start and end level, except the kicker)
         Vector3 position;
         Vector3 heading;
         (Vector3 p, Vector3 f, Vector3 u) lastEndFrame;
         bool hasLastFrame;
         float segmentMinY;
         int pieceCount;
-        // The speed hint the piece being swept gives its points (see LineSpeed).
         float pieceSpeed = float.MaxValue;
-        // The road's runs: pieces joined end to end (no gap between them), their meshes made one collider each (see
-        // BuildColliders).
+        // runs of pieces joined end to end, one collider each (see BuildColliders)
         readonly List<List<Mesh>> runs = new();
         bool collidersBuilt;
 
@@ -109,8 +102,6 @@ namespace CarParty.Modes
             return s * s;
         }
 
-        // ================= Pieces =================
-
         public StuntTrack Straight(float length, int sweepers = 0)
         {
             Vector3 p0 = position, f = heading;
@@ -120,10 +111,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// A straight with a speed pad (<see cref="StuntBoostPad"/>) on its middle third: glowing chevrons that fling a car
-        /// on toward the next stunt.
-        /// </summary>
+        /// <summary>A straight with a speed pad (<see cref="StuntBoostPad"/>) on its middle third.</summary>
         public StuntTrack BoostStraight(float length)
         {
             Vector3 p0 = position, f = heading;
@@ -141,7 +129,6 @@ namespace CarParty.Modes
                 float z = -padLength * 0.5f + (k + 0.5f) * padLength / rows;
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    // One arm of a chevron pointing down the road.
                     var arm = ArenaKit.Box(pad.transform, "Chevron", pad.transform.TransformPoint(new Vector3(side * 1.6f, 0f, z)),
                         new Vector3(3.8f, 0.04f, 0.7f), Color.white, rotation * Quaternion.Euler(0f, side * -32f, 0f), collider: false);
                     var r = arm.GetComponent<Renderer>();
@@ -162,23 +149,19 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// A turn of <paramref name="degrees"/> (positive right) on a <paramref name="radius"/>, banked toward its inside
-        /// up to <paramref name="bank"/> degrees at the middle, climbing <paramref name="rise"/> (a spiral when it goes round).
-        /// </summary>
+        /// <summary>A turn of <paramref name="degrees"/> (positive right) on <paramref name="radius"/>, banked inward up to <paramref name="bank"/> at the middle, climbing <paramref name="rise"/>.</summary>
         public StuntTrack Turn(float degrees, float radius, float bank = 30f, float rise = 0f)
         {
             float side = Mathf.Sign(degrees);
             Vector3 p0 = position;
             Vector3 centre = p0 + Right * (radius * side);
             float length = Mathf.Abs(degrees) * Mathf.Deg2Rad * radius;
-            // Round a banked bend about as fast as the grip and the bank hold a car on it (generous: the rails catch it).
+            // about as fast as grip and bank hold a car (generous: the rails catch it)
             pieceSpeed = Mathf.Sqrt(radius * 9.81f * (1.5f + Mathf.Tan(Mathf.Clamp(bank, 0f, 70f) * Mathf.Deg2Rad)));
             Sweep(length, t =>
             {
                 var turn = Quaternion.AngleAxis(degrees * t, Vector3.up);
                 Vector3 p = centre + turn * (p0 - centre) + Vector3.up * (rise * Smooth(t));
-                // Leaning toward the centre: the up tips to the inside of the bend.
                 Vector3 inward = Flat(centre - p);
                 float lean = bank * SmoothArch(t) * Mathf.Deg2Rad;
                 return (p, Vector3.up * Mathf.Cos(lean) + inward * Mathf.Sin(lean));
@@ -188,7 +171,7 @@ namespace CarParty.Modes
                 Vector3 p = centre + turn * (p0 - centre);
                 Vector3 inward = Flat(centre - p);
                 float lean = bank * SmoothArch(t) * Mathf.Deg2Rad;
-                // Pivot about the inside edge so the inner lane stays at road height rather than dipping into a hole.
+                // pivot about the inside edge so the inner lane stays at road height
                 return Vector3.up * (HalfWidth * Mathf.Sin(lean)) + inward * (HalfWidth * (1f - Mathf.Cos(lean)));
             });
             pieceSpeed = float.MaxValue;
@@ -207,7 +190,7 @@ namespace CarParty.Modes
             }, true, t =>
             {
                 float angle = roll * SmoothArch(t) * Mathf.Deg2Rad;
-                // The road turns about its far edge, so it climbs onto the wall rather than spinning in place.
+                // turns about the far edge so it climbs onto the wall rather than spinning in place
                 return Vector3.up * (HalfWidth * Mathf.Sin(angle)) + right * (side * HalfWidth * (1f - Mathf.Cos(angle)));
             });
             return this;
@@ -249,7 +232,6 @@ namespace CarParty.Modes
                 ArenaKit.Box(Root, "TakeoffBeacon", lip + right * (side * (HalfWidth + 1.05f)) + Vector3.up * 2.2f,
                     new Vector3(0.55f, 4.4f, 0.55f), launchColor, rot, collider: false, art: "StuntTakeoffBeacon");
 
-            // Over the gap: nothing to drive on.
             Vector3 l0 = position + f * gap - Vector3.up * drop;
             var landColor = new Color(0.2f, 0.95f, 0.55f);
             for (int side = -1; side <= 1; side += 2)
@@ -273,11 +255,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// One banked S after another: the road sways <paramref name="sway"/> metres to each side, <paramref name="waves"/>
-        /// times over <paramref name="length"/>, and leans up to <paramref name="bank"/> degrees into each bend. It ends on
-        /// the line it set out on.
-        /// </summary>
+        /// <summary>Banked S bends: sways <paramref name="sway"/> m each side, <paramref name="waves"/> times over <paramref name="length"/>, leaning up to <paramref name="bank"/>; ends on its line.</summary>
         public StuntTrack Slalom(float length, float sway, int waves, float bank)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -285,13 +263,13 @@ namespace CarParty.Modes
             float k = phase / length;
             pieceSpeed = Mathf.Sqrt(9.81f * (1.5f + Mathf.Tan(Mathf.Clamp(bank, 0f, 70f) * Mathf.Deg2Rad)) / Mathf.Max(0.001f, sway * k * k));
             float Window(float t) => Smooth(Mathf.Min(t, 1f - t) * 5f);
-            Vector3 Across(float t) // square to the road where it is
+            Vector3 Across(float t)
             {
                 const float e = 1e-3f;
                 float slope = sway * (Mathf.Sin(phase * (t + e)) * Window(t + e) - Mathf.Sin(phase * (t - e)) * Window(t - e)) / (2f * e * length);
                 return Vector3.Cross(Vector3.up, f + right * slope).normalized;
             }
-            // Squared, so the lean passes through level gently and the road's edge never kinks where the bends change hands.
+            // squared so the lean passes through level gently and the edge never kinks
             float Lean(float t)
             {
                 float s = -Mathf.Sin(phase * t) * Window(t);
@@ -310,11 +288,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// A funnel: a banked turn of <paramref name="degrees"/> (positive right) that winds in from
-        /// <paramref name="outerRadius"/> to <paramref name="innerRadius"/> about a fixed centre while it climbs
-        /// <paramref name="rise"/> (negative: down). Leaves on the inner radius, level.
-        /// </summary>
+        /// <summary>A funnel: a banked turn of <paramref name="degrees"/> winding from <paramref name="outerRadius"/> to <paramref name="innerRadius"/> while climbing <paramref name="rise"/>; leaves level.</summary>
         public StuntTrack Funnel(float degrees, float outerRadius, float innerRadius, float bank, float rise)
         {
             float side = Mathf.Sign(degrees);
@@ -339,11 +313,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>
-        /// A corkscrew: over <paramref name="length"/> the road rolls once round an axis <paramref name="radius"/> above it,
-        /// going up the <paramref name="side"/> wall (+1 right) first, over the top and back down onto its line: the inside
-        /// of a giant tube. Level at both ends.
-        /// </summary>
+        /// <summary>A corkscrew: over <paramref name="length"/> the road rolls once round an axis <paramref name="radius"/> above it, up the <paramref name="side"/> wall first, level at both ends.</summary>
         public StuntTrack Corkscrew(float length, float radius, float side)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -403,20 +373,14 @@ namespace CarParty.Modes
                     Quaternion.LookRotation(heading), art: "StuntFinishPost");
             ArenaKit.Box(Root, "FinishBanner", p + Vector3.up * 6.2f, new Vector3(HalfWidth * 2f + 3.2f, 1.2f, 0.4f), Color.white,
                 Quaternion.LookRotation(heading), collider: false, art: "StuntFinishBanner");
-            // A chequered line on the road (tiles a hair narrower than their spacing, so neighbours' tops never overlap).
+            // chequered tiles a hair narrower than their spacing so tops never overlap
             for (int i = -5; i <= 5; i++)
                 ArenaKit.Box(Root, "Chequer", p + Right * (i * 1.1f) + Vector3.up * 0.02f, new Vector3(1.096f, 0.04f, 1.1f),
                     i % 2 == 0 ? Color.white : colour, Quaternion.LookRotation(heading), collider: false);
             return this;
         }
 
-        // ================= Building =================
-
-        /// <summary>
-        /// Sweeps the road along <paramref name="path"/> (t 0..1 → centre point, an up hint) over about
-        /// <paramref name="length"/> metres; the piece's end becomes the next one's start, and (if
-        /// <paramref name="checkpoint"/>) a checkpoint.
-        /// </summary>
+        /// <summary>Sweeps the road along <paramref name="path"/> (t 0..1 to centre point and up hint) over about <paramref name="length"/> m; the end starts the next piece, and is a checkpoint if <paramref name="checkpoint"/>.</summary>
         void Sweep(float length, System.Func<float, (Vector3 point, Vector3 up)> path, bool checkpoint, System.Func<float, Vector3> lift = null)
         {
             int segments = Mathf.Max(2, Mathf.CeilToInt(length / SampleStep));
@@ -485,11 +449,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// The road's colliders: one for each unbroken run of pieces, their meshes joined and the shared vertices welded.
-        /// Piece against piece, a car crossing the seam caught the edge of the next one and hopped (two colliders know
-        /// nothing of each other); in one mesh the physics knows the edge for an inner one, flat road, and lets it be.
-        /// </summary>
+        /// <summary>One collider per unbroken run of pieces, meshes joined and vertices welded; separate colliders made cars hop at the seam.</summary>
         public void BuildColliders()
         {
             if (collidersBuilt) return;
@@ -512,10 +472,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// What holds the track up, for looks: steel pillars from under the flat road down into a sea of cloud below
-        /// the lowest of it (none where other road is underneath, none under loops and wall rides).
-        /// </summary>
+        /// <summary>Steel pillars from under the flat road into the cloud sea, none where other road is below or under loops and wall rides.</summary>
         void Supports()
         {
             Physics.SyncTransforms();
@@ -532,11 +489,11 @@ namespace CarParty.Modes
                 since += Vector3.Distance(p, Line[i - 1]);
                 if (since < 26f || LineUp[i].y < 0.97f) continue;
                 Vector3 under = p - Vector3.up * (Thickness + 0.05f);
-                // Another stretch of road underneath (a spiral's lower turn): no pillar through it.
+                // other road underneath (a spiral's lower turn): no pillar through it
                 if (Physics.Raycast(under, Vector3.down, under.y - cloud, ~0, QueryTriggerInteraction.Ignore)) continue;
                 since = 0f;
                 float height = under.y - cloud;
-                // Its top inside the cap, not level with the cap's top.
+                // top inside the cap, not level with it
                 var pillar = ArenaKit.Box(Root, "Pillar", under + Vector3.down * ((height + 0.4f) * 0.5f), new Vector3(1.4f, height - 0.4f, 1.4f), steel, collider: false);
                 pillar.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 ArenaKit.Box(Root, "PillarCap", under + Vector3.down * 0.4f, new Vector3(3.2f, 0.8f, 2.2f), steel,
@@ -545,7 +502,6 @@ namespace CarParty.Modes
                     .GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             if (min.x > max.x) return;
-            // The cloud sea: a soft white layer, wider than the track all round.
             Vector3 middle = (min + max) * 0.5f;
             Vector3 size = max - min + new Vector3(400f, 0f, 400f);
             var sea = ArenaKit.Box(Root, "CloudSea", new Vector3(middle.x, cloud, middle.z), new Vector3(size.x, 0.2f, size.z), Color.white, collider: false);
@@ -554,7 +510,7 @@ namespace CarParty.Modes
             r.sharedMaterial = cloudMaterial;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
-            // A clear high sky over this track (and only this one: the others are near), its haze hiding the cloud's edge.
+            // clear high sky over this track only, haze hiding the cloud's edge
             float radius = 0f;
             foreach (var q in Line) radius = Mathf.Max(radius, Vector3.Distance(new Vector3(q.x, middle.y, q.z), middle));
             var air = new GameObject("Sky");
@@ -565,7 +521,6 @@ namespace CarParty.Modes
                 .ClearToSky()
                 .Configure(new Vector3(42f, -30f, 0f), new Color(1f, 0.96f, 0.88f), 1.5f, new Color(0.78f, 0.87f, 0.98f), 0.0022f,
                     new Color(0.5f, 0.72f, 0.96f), new Color(0.55f, 0.72f, 1f), new Color(0.9f, 0.9f, 0.95f), new Color(0.8f, 0.84f, 0.9f), 1.1f);
-            // Puffs of cloud on it here and there.
             var random = new System.Random(Line.Count);
             for (int k = 0; k < 40; k++)
             {
@@ -595,9 +550,7 @@ namespace CarParty.Modes
             var stripeTriangles = new List<int>();
             int count = frames.Length;
 
-            // Road top surface split into 3 coplanar strips (left lane, center dashed stripe, right lane) so there is zero Z-fighting or collider step.
-            // Each lane in three: on a twisting road (a bank, a wall ride) a wide quad folds along its diagonal into a
-            // ridge a wheel feels; narrow ones stay all but flat.
+            // road top in three coplanar strips (no z-fighting or collider step), each lane in three so a twisting road does not fold a wide quad into a ridge
             float lane = (HalfWidth - StripeHalfWidth) / 3f;
             (float x0, float x1, bool center)[] roadStrips =
             {
@@ -624,7 +577,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // Remaining edges of the profile: barriers (edges 1, 2, 6, 7) use railTriangles; outer sides & bottom (3, 4, 5) use roadTriangles.
+            // barriers (edges 1, 2, 6, 7) use railTriangles; sides and bottom (3, 4, 5) use roadTriangles
             for (int edge = 1; edge < Profile.Length; edge++)
             {
                 Vector2 a = Profile[edge], b = Profile[(edge + 1) % Profile.Length];
@@ -645,7 +598,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // Caps at open ends only, decomposed into three convex quads so no triangle crosses the road surface.
+            // caps at open ends only, three convex quads so no triangle crosses the road surface
             for (int endIndex = 0; endIndex < 2; endIndex++)
             {
                 if (endIndex == 0 ? !capStart : !capEnd) continue;

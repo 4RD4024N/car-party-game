@@ -5,14 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The paint war's "Çini Avlusu": an Ottoman han's courtyard at dusk (docs/MapPlan.md 3.16.4). The floor is an octagon
-    /// inside the paint grid's square, İznik tile where it is still bare, with a solid şadırvan in the middle and a ring
-    /// of eight lantern columns round it. It knows the map's shape (which cells can take paint, where bombs and bots may
-    /// go, the starts) and builds the courtyard; <see cref="PaintMode"/> keeps the rules. Everything scales with the
-    /// floor: the 32-cell floor (apothem 48 m) is the size the models are made at, k = apothem / 48.
-    /// Edge: a low tiled rim, its collider 2.4 m high, a 26 m shell at the arcade's face and a ceiling at 25 m.
-    /// </summary>
+    /// <summary>The paint war's "Çini Avlusu": an Ottoman han courtyard at dusk (docs/MapPlan.md 3.16.4), an octagon in the paint grid's square. Scales with the floor: the 32-cell floor (apothem 48 m) is the model size, k = apothem / 48.</summary>
     public sealed class PaintTileArena
     {
         /// <summary>The courtyard's own place in the sky (its own, so the bots' cached grid is never another map's).</summary>
@@ -21,7 +14,7 @@ namespace CarParty.Modes
 
         const float Sqrt1_2 = 0.70710678f, Tan225 = 0.41421356f, Cos225 = 0.92387953f;
 
-        // The layout at k = 1 (metres, see ArtSource/Maps/_build/PaintTile.py).
+        // layout at k = 1 (metres, see ArtSource/Maps/_build/PaintTile.py)
         const float BaseApothem = 48f, RimThick = 1.2f, RimArtHeight = 1.4f, RimColliderHeight = 2.4f, ShellHeight = 26f, CeilingAt = 25f;
         const float FountainApothem = 5f, FountainHeight = 4f, WaterAt = 0.88f, TapRadius = 1.92f, TapAt = 1.32f;
         const float ColumnRing = 0.62f, ColumnApothem = 1.2f, ColumnHeight = 9.5f, ColumnWide = 3.2f, ArmReach = 1.5f, ArmAt = 5.32f;
@@ -33,14 +26,13 @@ namespace CarParty.Modes
 
         static readonly Vector3 SunAngles = new(18f, 235f, 0f);
 
-        static readonly Color Cream = new(0.941f, 0.902f, 0.816f);       // #F0E6D0
-        static readonly Color Marble = new(0.847f, 0.82f, 0.745f);       // #D8D1BE
-        static readonly Color Cobalt = new(0.122f, 0.278f, 0.722f);      // #1F47B8
-        static readonly Color Lead = new(0.486f, 0.51f, 0.541f);         // #7C828A
-        static readonly Color Plum = new(0.141f, 0.125f, 0.31f);         // #24204F
+        static readonly Color Cream = new(0.941f, 0.902f, 0.816f);
+        static readonly Color Marble = new(0.847f, 0.82f, 0.745f);
+        static readonly Color Cobalt = new(0.122f, 0.278f, 0.722f);
+        static readonly Color Lead = new(0.486f, 0.51f, 0.541f);
+        static readonly Color Plum = new(0.141f, 0.125f, 0.31f);
         static readonly Color LampLight = new(1f, 0.74f, 0.42f);
 
-        // The bare floor's tile: pale, so that every car's paint stands out on it.
         static readonly Color32 TileA = new(232, 224, 205, 255), TileB = new(222, 214, 196, 255);
         static readonly Color32 TileTeal = new(142, 182, 180, 255), TileBlue = new(132, 155, 198, 255), TileCoral = new(208, 158, 140, 255);
         static readonly Color32 BandTeal = new(166, 198, 192, 255), BandBlue = new(160, 176, 208, 255);
@@ -53,7 +45,6 @@ namespace CarParty.Modes
 
         public int Side => side;
         public int PaintableCount { get; }
-        /// <summary>The octagon floor with the paint on it, once <see cref="Build"/> has run.</summary>
         public Mesh FloorMesh { get; private set; }
 
         public PaintTileArena(Vector3 centre, int side, float cellSize)
@@ -83,13 +74,10 @@ namespace CarParty.Modes
             PaintableCount = count;
         }
 
-        // ================= The shape =================
-
         static Vector3 Bearing(float degrees) => Quaternion.Euler(0f, degrees, 0f) * Vector3.forward;
 
         Vector3 CellLocal(int index) => new((index % side + 0.5f) * cell - half, 0f, (index / side + 0.5f) * cell - half);
 
-        // How far inside the octagon (its walls at the apothem; negative: outside).
         float OctagonEdgeDistance(Vector3 local)
         {
             float x = Mathf.Abs(local.x), z = Mathf.Abs(local.z);
@@ -102,7 +90,6 @@ namespace CarParty.Modes
         /// <summary>Open floor a car can drive through: fit for a bomb or a bot's next patch.</summary>
         public bool GoodSpot(int index) => index >= 0 && index < goodSpot.Length && goodSpot[index];
 
-        /// <summary>The starts: a ring between the şadırvan and the columns, nose to the middle.</summary>
         public Pose SpawnPose(int rank, int count)
         {
             float angle = rank / (float)Mathf.Max(1, count) * Mathf.PI * 2f + Mathf.PI * 0.25f;
@@ -119,10 +106,7 @@ namespace CarParty.Modes
             return centre + Quaternion.Euler(0f, 40f, 0f) * away.normalized * (half * SpawnRing);
         }
 
-        /// <summary>
-        /// A texel (<paramref name="tx"/>, <paramref name="ty"/> of 0-3) of a bare cell: İznik tile, four-petalled on
-        /// every other cell, with a teal medallion round the şadırvan and blue bands round the columns and along the rim.
-        /// </summary>
+        /// <summary>A texel (<paramref name="tx"/>, <paramref name="ty"/> of 0-3) of a bare cell: İznik tile with a medallion round the şadırvan and bands round the columns and rim.</summary>
         public Color32 BareTexel(int x, int z, int tx, int ty)
         {
             Vector3 local = CellLocal(z * side + x);
@@ -138,9 +122,7 @@ namespace CarParty.Modes
             return corner ? TileCoral : middle ? TileBlue : TileB;
         }
 
-        // ================= The courtyard (every machine) =================
-
-        /// <summary>Everything but the paint layer, under <paramref name="root"/>; <see cref="FloorMesh"/> is ready after it.</summary>
+        /// <summary>Everything but the paint layer; <see cref="FloorMesh"/> is ready after it.</summary>
         public void Build(Transform root)
         {
             var owned = new List<Object>();
@@ -165,7 +147,6 @@ namespace CarParty.Modes
             BuildColumns(root, prism, lampGlow, lanterns, lights);
             for (int i = 0; i < 8; i++)
             {
-                // One lantern under the middle arch of every side.
                 Lantern(root, centre + Bearing(i * 45f) * (ArchLampApothem * k) + Vector3.up * (ArchLampAt * k), lampGlow, lanterns);
             }
             BuildWorld(root, owned);
@@ -178,13 +159,13 @@ namespace CarParty.Modes
         void BuildEdge(Transform root)
         {
             float outer = FrontApothem * k;
-            // The ground: a collider only, the floor one sees is the paint layer.
+            // collider only; the floor one sees is the paint layer
             Solid(root, "Floor", centre + Vector3.down * 0.5f, new Vector3((outer + 3f) * 2f, 1f, (outer + 3f) * 2f), Quaternion.identity, false);
             for (int i = 0; i < 8; i++)
             {
                 float bearing = i * 45f;
                 Vector3 normal = Bearing(bearing);
-                // Local +x (the models' finished face, Blender's +X) to the courtyard, length along local z.
+                // local +x (Blender's +X, the models' finished face) to the courtyard, length along local z
                 var facing = Quaternion.Euler(0f, bearing + 90f, 0f);
                 Vector3 rimAt = centre + normal * (half + RimThick * 0.5f * k);
                 ArenaKit.Box(root, "Rim", rimAt + Vector3.up * (RimArtHeight * 0.5f - 0.01f), new Vector3(RimThick * k, RimArtHeight, RimLength * k),
@@ -192,7 +173,7 @@ namespace CarParty.Modes
                 Solid(root, "RimCollider", rimAt + Vector3.up * (RimColliderHeight * 0.5f), new Vector3(RimThick * k, RimColliderHeight, RimLength * k), facing, true);
                 ArenaKit.Box(root, "Arcade", centre + normal * ((FrontApothem + ArcadeDepth * 0.5f) * k) + Vector3.up * (ArcadeHeight * k * 0.5f - 0.01f),
                     new Vector3(ArcadeDepth, ArcadeHeight, ArcadeLength) * k, Cream, facing, collider: false, art: "PaintTileArcade");
-                // The shell stands at the arcade's face: the chase camera stays in the courtyard rather than in a wall.
+                // shell at the arcade's face so the chase camera stays in the courtyard
                 Solid(root, "Shell", centre + normal * (outer + 1f) + Vector3.up * (ShellHeight * 0.5f),
                     new Vector3(2f, ShellHeight, (outer + 2f) * 2f * Tan225 + 0.2f), facing, false);
             }
@@ -205,7 +186,6 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Fountain", centre + Vector3.up * (height * 0.5f - 0.01f), new Vector3(width, height, width), Marble, collider: false, art: "PaintTileFountain");
             Prism(root, "FountainCollider", centre, FountainApothem * k, height, prism);
 
-            // The water's shimmer, a hair over the model's water, and the eight taps running into it.
             var water = ArenaKit.Fade(new Color(0.75f, 0.92f, 1f, 0.3f));
             owned.Add(water);
             var sheet = ArenaKit.Cylinder(root, "WaterShimmer", centre + Vector3.up * (WaterAt * k), 8.3f * k, 0.02f, Color.white);
@@ -235,14 +215,12 @@ namespace CarParty.Modes
                 float bearing = 22.5f + i * 45f;
                 Vector3 at = centre + columns[i];
                 Prism(root, "ColumnCollider", at, ColumnApothem * k, ColumnHeight * k, prism);
-                // One iron arm points at the şadırvan, the lantern on its end.
                 ArenaKit.Box(root, "Column", at + Vector3.up * (ColumnHeight * k * 0.5f - 0.01f), new Vector3(ColumnWide, ColumnHeight, ColumnWide) * k, Marble,
                     Quaternion.Euler(0f, bearing + 90f, 0f), collider: false, art: "PaintTileColumn");
                 Vector3 hang = at - Bearing(bearing) * (ArmReach * k) + Vector3.up * (ArmAt * k);
                 Lantern(root, hang, glow, lanterns);
                 lights.Add(Lamp(root, hang + Vector3.down * (1.05f * LanternSize * k), 25f * k));
 
-                // A string of lamps across to the next column, high over the cars.
                 Vector3 next = centre + columns[(i + 1) % 8];
                 Vector3 mid = (at + next) * 0.5f + Vector3.up * ((GarlandTopAt - GarlandHeight * 0.5f) * k);
                 var garland = ArenaKit.Box(root, "Garland", mid, new Vector3(GarlandWidth, GarlandHeight, GarlandLength) * k, Cream,
@@ -279,7 +257,6 @@ namespace CarParty.Modes
             return lamp;
         }
 
-        // Far props, no colliders: a dark city floor under the han, mosques round it, the low sun and the dusk's colours.
         void BuildWorld(Transform root, List<Object> owned)
         {
             ArenaKit.Box(root, "Ground", centre + Vector3.down * (GroundBelow + 0.5f), new Vector3(1800f, 1f, 1800f), Plum, collider: false);
@@ -291,7 +268,6 @@ namespace CarParty.Modes
                 if (!ArenaKit.HasModel("PaintTileSkyline")) mosque.SetActive(false);
             }
 
-            // The sun's disc where the light comes from.
             var sunDisc = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Object.DestroyImmediate(sunDisc.GetComponent<Collider>());
             sunDisc.name = "DuskSun";
@@ -304,7 +280,6 @@ namespace CarParty.Modes
             sunLook.sharedMaterial = sunMaterial;
             sunLook.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // The sky's own gradient, a tube round everything, fading out into the clear colour at the top.
             var tube = new GameObject("DuskSky");
             tube.transform.SetParent(root, false);
             tube.transform.position = centre;
@@ -337,15 +312,12 @@ namespace CarParty.Modes
             at.transform.SetParent(root, false);
             at.transform.position = centre;
             var air = at.AddComponent<DriftAtmosphere>();
-            // Dusk: a low orange sun, violet shade, rose haze; the ambient kept up so the paint still reads.
             air.Configure(SunAngles, new Color(1f, 0.62f, 0.38f), 1.15f, new Color(0.5f, 0.36f, 0.44f), 0.0011f, new Color(0.2f, 0.19f, 0.38f),
                 new Color(0.42f, 0.42f, 0.72f), new Color(0.85f, 0.56f, 0.5f), new Color(0.28f, 0.22f, 0.34f), 1.05f);
             air.Within(600f).ClearToSky();
         }
 
-        // ================= Pieces =================
-
-        // A collider nobody sees; passThrough: the chase camera does not pull in for it.
+        // invisible collider; passThrough: the chase camera does not pull in for it
         static void Solid(Transform root, string name, Vector3 at, Vector3 size, Quaternion rotation, bool passThrough)
         {
             var go = new GameObject(name);
@@ -355,7 +327,7 @@ namespace CarParty.Modes
             if (passThrough) go.AddComponent<CameraPassThrough>();
         }
 
-        // An upright octagon collider on the floor; the Cylinder primitive's capsule would be a ball on anything this wide.
+        // upright octagon collider on the floor (a Cylinder primitive's capsule would be a ball this wide)
         static void Prism(Transform root, string name, Vector3 at, float apothem, float height, Mesh prism)
         {
             var go = new GameObject(name);
@@ -367,7 +339,7 @@ namespace CarParty.Modes
             shape.sharedMesh = prism;
         }
 
-        // Radius 1 at the corners, y 0 to 1, the corners at 22.5 + 45 i degrees: flats on the axes and the diagonals.
+        // radius 1 at the corners, y 0 to 1, corners at 22.5 + 45 i degrees: flats on axes and diagonals
         static Mesh OctagonPrism()
         {
             var vertices = new Vector3[16];
@@ -391,7 +363,7 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        // The paint layer: an octagon whose UVs are the paint grid's own, so the cells land where CellAt says.
+        // octagon whose UVs are the paint grid's own, so cells land where CellAt says
         Mesh OctagonFloor(float apothem)
         {
             var vertices = new Vector3[9];
@@ -413,7 +385,6 @@ namespace CarParty.Modes
             }
             for (int i = 0; i < 8; i++)
             {
-                // Clockwise seen from above.
                 triangles[i * 3] = 8;
                 triangles[i * 3 + 1] = (i + 1) % 8;
                 triangles[i * 3 + 2] = i;
@@ -427,7 +398,6 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        // Seen from inside only.
         static Mesh SkyTube(float radius, float bottom, float top)
         {
             const int Sides = 24;
@@ -446,7 +416,6 @@ namespace CarParty.Modes
             for (int i = 0; i < Sides; i++)
             {
                 int t = i * 6, v = i * 2;
-                // Wound to face the axis.
                 triangles[t] = v;
                 triangles[t + 1] = v + 2;
                 triangles[t + 2] = v + 1;

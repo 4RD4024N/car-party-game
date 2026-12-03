@@ -8,11 +8,6 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The combat race (Blur-style): a <see cref="CombatRaceMode"/> (its own tracks: PrototypeBuilder.CombatMaps), and its show
-    /// (<see cref="CombatRaceNet"/>) with the power-up models from Art/Weapons where they exist (ArtSource/Weapons);
-    /// without them the show uses simple shapes.
-    /// </summary>
     public static partial class PrototypeBuilder
     {
         const string WeaponsFolder = Root + "/Art/Resources/Weapons";
@@ -21,7 +16,6 @@ namespace CarParty.EditorTools
 
         static readonly string[] OtherWeaponModels = { "Icon_Mystery", "PickupBox", "Rocket", "HomingRocket", "Mine", "OilSlick", "ShieldBubble", "ShockRing" };
 
-        /// <summary>Adds (or rebuilds) the combat race in the Playground, on the same tracks and laps as the race.</summary>
         public static void AddCombatRaceToPlayground()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
@@ -76,13 +70,9 @@ namespace CarParty.EditorTools
             WeaponIconModels.Concat(WeaponMountModels).Concat(OtherWeaponModels)
                 .Count(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{WeaponsFolder}/{n}.fbx"));
 
-        /// <summary>
-        /// The Playground still names the combat race's models in the scene, which would load them all with it (they are
-        /// read by name now, see <see cref="CombatRaceNet"/>).
-        /// </summary>
+        // scene still names the combat models, which would load with it (read by name now)
         static bool WeaponModelsOutOfDate(string sceneText) => sceneText.Contains("\n  pickupModel:");
 
-        /// <summary>The open Playground's combat race set up again, the mode itself left as it is.</summary>
         static void RewireCombatRace()
         {
             var net = Object.FindFirstObjectByType<CombatRaceNet>();
@@ -94,10 +84,10 @@ namespace CarParty.EditorTools
 
         static void AssignWeaponModels(CombatRaceNet net)
         {
-            foreach (string model in WeaponIconModels.Concat(WeaponMountModels).Concat(OtherWeaponModels)) WeaponModel(model); // their import
+            foreach (string model in WeaponIconModels.Concat(WeaponMountModels).Concat(OtherWeaponModels)) WeaponModel(model);
             var so = new SerializedObject(net);
             so.FindProperty("modelMaterial").objectReferenceValue = PaletteMaterial();
-            // Materials the show copies at runtime: from the project, so a build keeps their shaders.
+            // materials the show copies at runtime, from the project so a build keeps their shaders
             so.FindProperty("glowBase").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/FxGlow.mat");
             so.FindProperty("shapeBase").objectReferenceValue = CreateMaterial("CombatShape", Color.white, 0.35f);
             so.ApplyModifiedPropertiesWithoutUndo();

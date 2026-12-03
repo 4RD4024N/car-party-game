@@ -1,18 +1,14 @@
 # -*- coding: utf-8 -*-
-# CopsCapp.py - HIRSIZ POLIS "Kapadokya": twisting valleys between fairy chimneys at sunrise, hot-air balloons in the sky.
-# One whole-scene model (prefixes as the city: ROAD_/SOLID_ collide and show, COL_ collide only, DECO_ show only, BRK_ props,
-# MK_ markers), read by PrototypeBuilder.CopsCapp.cs into Map_Cops_Capp.
+# CopsCapp.py - HIRSIZ POLIS "Kapadokya": twisting valleys between fairy chimneys at sunrise, hot-air balloons in the sky
+# one whole-scene model read by PrototypeBuilder.CopsCapp.cs into Map_Cops_Capp; ROAD_/SOLID_ collide and show,
+# COL_ collide only, DECO_ show only, BRK_ props, MK_ markers
 #   blender -b --factory-startup --python ArtSource/Maps/_build/CopsCapp.py
-# Out: Assets/_Game/Art/Arenas/CopsCapp.fbx, ArtSource/Maps/_build/CopsCapp_report.json (with the layout's checks).
-#
-# Blender (x, y, z) lands in Unity as (-x, z, -y); an empty's -Y is Unity's forward. Floors are all at z >= 0 (the mode's
-# fallHeight is -5). Layout (Blender coordinates):
-#   police post SW (-114,-80), cave church = hideout NE (112,86), escapes: balloon field NW (-105,82), caravanserai SE (110,-86),
-#   dovecotes S (5,-91). Eleven valleys join them round a central basin with the great chimney island at (0,0). Gold in the niches
-#   of 16 chimneys. The tunnel runs along X at y=-24 from x=66 to x=99, through the rock between the SE valley and the E valley:
-#   inside 3.6 m wide (a car is 2.2 m, two do not fit), against ~150 m round by the caravanserai.
-# All car containment is one COL_ wall: the zero contour of the "open" field, a vertical ribbon 32 m tall, with a ceiling on top.
-# Parts (object names carry the plan's keys): CopsCappChimneyA/B/C, CopsCappCaveHouse, CopsCappBalloon, CopsCappTunnel.
+# Out: Assets/_Game/Art/Arenas/CopsCapp.fbx, ArtSource/Maps/_build/CopsCapp_report.json
+# Blender (x, y, z) lands in Unity as (-x, z, -y); an empty's -Y is Unity's forward; floors at z >= 0 (fallHeight -5)
+# layout (Blender coords): police post SW (-114,-80), cave church = hideout NE (112,86), escapes: balloon field NW (-105,82),
+# caravanserai SE (110,-86), dovecotes S (5,-91); eleven valleys join them round a basin with the great chimney island at (0,0)
+# tunnel along X at y=-24 from x=66 to x=99: 3.6 m wide inside (a car is 2.2 m, two do not fit), ~150 m round by the caravanserai
+# all car containment is one COL_ wall: the zero contour of the "open" field, a ribbon 32 m tall with a ceiling
 import bpy, math, os, sys, json, random
 import numpy as np
 from collections import deque
@@ -29,7 +25,6 @@ OUT_REPORT = os.path.join(HERE, "CopsCapp_report.json")
 rnd = random.Random(1071)
 INFO = {"parts": {}}
 
-# ---------------------------------------------------------------- palette (real cells only)
 ROCK_LOW = ["ebddbe", "d9c79e", "d8d1be"]
 ROCK_MID = ["d8d1be", "b5ad98", "d9c79e", "b5ad98"]
 ROCK_ROSE = ["c46a45", "c66a3d", "9c4f32"]
@@ -60,7 +55,7 @@ def ssf(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-# ---------------------------------------------------------------- layout: valley centre lines (x, y, half width)
+# valley centre lines (x, y, half width)
 VALLEYS = {
     "A": [(-114, -70, 11), (-130, -46, 9), (-104, -22, 9), (-128, 10, 9), (-112, 42, 9.5), (-104, 68, 11)],
     "B": [(-96, -82, 10), (-72, -84, 9), (-52, -56, 9), (-24, -34, 9.5), (0, 0, 12)],
@@ -72,18 +67,18 @@ VALLEYS = {
     "H": [(-72, -84, 9), (-40, -102, 9), (-12, -94, 10), (5, -91, 12), (32, -78, 9), (60, -100, 9), (84, -104, 9), (100, -94, 10)],
     "I": [(-104, -22, 9), (-70, -6, 9), (-30, -4, 10), (0, 0, 12)],
 }
-# Plazas and forecourts (x0, x1, y0, y1): their walls are straight.
-PLAZA_P = (-138, -90, -100, -60)     # police post: its building behind the wall at y = -100
-PLAZA_E1 = (-140, -88, 64, 104)      # balloon field
-PLAZA_H = (92, 132, 48, 78)          # the church's forecourt: the facade at y = 78
-PLAZA_E2 = (92, 130, -104, -68)      # caravanserai: its gate behind the wall at y = -104
-FORE_W = (46, 66, -36, -12)          # the tunnel's west forecourt: the portal at x = 66
-FORE_E = (99, 116, -36, -12)         # the tunnel's east forecourt: the portal at x = 99
+# plazas and forecourts (x0, x1, y0, y1), walls straight
+PLAZA_P = (-138, -90, -100, -60)
+PLAZA_E1 = (-140, -88, 64, 104)
+PLAZA_H = (92, 132, 48, 78)
+PLAZA_E2 = (92, 130, -104, -68)
+FORE_W = (46, 66, -36, -12)
+FORE_E = (99, 116, -36, -12)
 BOXES = [PLAZA_P, PLAZA_E1, PLAZA_H, PLAZA_E2, FORE_W, FORE_E]
-CIRCLES = [(0, 0, 34), (5, -91, 19)]  # central basin, dovecote square
-# Terrain-only notches: flat ground behind the wall for a building to stand on.
+CIRCLES = [(0, 0, 34), (5, -91, 19)]
+# terrain-only notches: flat ground for a building to stand on
 NOTCHES = [(-136, -106, -117, -100), (96, 126, -119, -104)]
-# Free-standing chimneys in valleys: (x, y, R, widen radius)
+# free-standing chimneys: (x, y, R, widen radius)
 ISLANDS = [(-104, -22, 4.0, 18), (-52, -56, 3.5, 16), (-46, 54, 3.5, 16), (-24, 102, 3.5, 16), (50, 24, 3.5, 16), (64, -58, 3.5, 16),
            (128, 8, 3.5, 16), (-40, -102, 3.5, 16), (-128, 10, 4.0, 16)]
 # Gold chimneys in bays: (valley, fraction along it, side: +1 left of the way it runs, -1 right)
@@ -91,14 +86,13 @@ BAYS = [("A", 0.17, 1), ("A", 0.62, 1), ("B", 0.42, -1), ("B", 0.80, -1), ("C", 
         ("E", 0.20, -1), ("E", 0.73, 1), ("F", 0.17, -1), ("F", 0.74, -1), ("H", 0.30, -1), ("H", 0.72, -1)]
 NICHE_R = 6.5
 BAY_R = 10.0
-# Tunnel
 TY, TX0, TX1 = -24.0, 66.0, 99.0
 THW = 1.8
-TF0, TF1 = 70.0, 95.0                # the throats narrow from THF at the portals to THW here
+TF0, TF1 = 70.0, 95.0
 THF = 5.0
 # Church
 ROOM = (99, 125, 82, 106)
-DOOR = (106, 118, 72, 88)   # overlaps the forecourt and the nave, so the opening has no seam in the field
+DOOR = (106, 118, 72, 88)
 CX = 112.0
 
 
@@ -144,7 +138,6 @@ def f_box(X, Y, b):
 
 
 def f_valleys(X, Y):
-    """Valleys alone, with an organic wiggle that dies out near the portals, the church and the plazas (straight walls there)."""
     f = np.full(X.shape, 1e9)
     for pts in VALLEYS.values():
         f = np.minimum(f, f_poly(X, Y, pts))
@@ -156,7 +149,6 @@ def f_valleys(X, Y):
 
 
 def f_open(X, Y):
-    """Where the terrain is floor (not counting the tunnel and the church's inside)."""
     f = f_valleys(X, Y)
     for b in BOXES:
         f = np.minimum(f, f_box(X, Y, b))
@@ -176,12 +168,10 @@ def f_tunnel(X, Y):
 
 
 def f_walls(X, Y):
-    """Where a car can be: the contour of this is the wall."""
     f = np.minimum(f_open(X, Y), f_tunnel(X, Y))
     return np.minimum(np.minimum(f, f_box(X, Y, ROOM)), f_box(X, Y, DOOR))
 
 
-# ---------------------------------------------------------------- terrain height
 GX = np.arange(-180.0, 180.1, 3.0)
 GY = np.arange(-141.0, 141.1, 3.0)
 FLATS = [(60, -24, 14, 26), (105, -24, 14, 26), (-114, -80, 26, 40), (-112, 84, 30, 44), (112, 64, 26, 40), (110, -86, 24, 36), (5, -91, 18, 28)]
@@ -204,27 +194,24 @@ for b in NOTCHES:
 _jit = np.random.RandomState(7).uniform(-0.55, 0.55, FH.shape)
 _top = 11 + 3.6 * np.sin(GMX * 0.07 + 1.1 * np.sin(GMY * 0.05)) + 2.6 * np.sin(GMY * 0.11 + GMX * 0.03) + 7 * ss(8, 34, FH) + 6 * ss(30, 90, FH)
 GF = floor_height(GMX, GMY)
-# The rock starts a metre behind the wall line, so no slope (which a 3 m grid smears) reaches where a car can be.
+# rock starts a metre behind the wall line, so no slope (a 3 m grid smears it) reaches where a car can be
 GH = GF + _top * ss(1.0, 6.0, FH) + _jit * ss(1.2, 3.2, FH)
-# Rock over the tunnel: never lower than 6 m (the tube's roof is at 3.75), and under the portals' tops at the portals.
-_mask = (GMX >= 69) & (GMX <= 96) & (np.abs(GMY - TY) <= 9)   # columns 66 and 99 are the walls' feet: floor
+# rock over the tunnel: at least 6 m (roof is at 3.75), under the portals' tops at the portals
+_mask = (GMX >= 69) & (GMX <= 96) & (np.abs(GMY - TY) <= 9)
 GH[_mask] = np.maximum(GH[_mask], 6.0)
 _mask2 = ((GMX >= 69) & (GMX <= 75) | (GMX >= 90) & (GMX <= 96)) & (np.abs(GMY - TY) <= 8.5)
 GH[_mask2] = np.minimum(GH[_mask2], 8.8)
-# Rock over the church: above its vault; level under the facade block's top.
 _mask = (GMX >= 96) & (GMX <= 128) & (GMY >= 81) & (GMY <= 118)
 GH[_mask] = np.maximum(GH[_mask], 12.5)
 _mask = (GMX >= 96) & (GMX <= 128) & (GMY >= 81) & (GMY <= 90)
 GH[_mask] = 12.5
-# The grid's outer edge stands above the far skirt.
 _edge = (np.abs(GMX) > 170) | (np.abs(GMY) > 131)
 GH[_edge] = np.maximum(GH[_edge], 8.0)
-# Terrain removed where a portal's hole goes (hidden under the portals' tops): cells (x0, x1, y0, y1), all on grid lines.
+# terrain removed where a portal's hole goes: cells (x0, x1, y0, y1) on grid lines
 HOLES = [(63, 75, -30, -18), (90, 102, -30, -18), (102, 123, 75, 84)]
 
 
 def ground(x, y):
-    """Terrain height (bilinear; on floors, where it is smooth, within millimetres of the mesh)."""
     i = int(np.clip((x - GX[0]) // 3, 0, len(GX) - 2))
     j = int(np.clip((y - GY[0]) // 3, 0, len(GY) - 2))
     s, t = (x - GX[i]) / 3, (y - GY[j]) / 3
@@ -264,7 +251,7 @@ def terrain():
             fmin = float(min(FH[i, j], FH[i + 1, j], FH[i + 1, j + 1], FH[i, j + 1]))
             fc = float((FH[i, j] + FH[i + 1, j] + FH[i + 1, j + 1] + FH[i, j + 1]) / 4)
             if fmax > 1.0 and fmin <= 1.5:
-                # the wall's foot: shown as rock, driven on as plain floor (1.5 cm under, nothing shows it)
+                # wall's foot: shown as rock, driven on as floor (1.5 cm under)
                 edge.face([(x0, y0, GF[i, j] - 0.015), (x1, y0, GF[i + 1, j] - 0.015), (x1, y1, GF[i + 1, j + 1] - 0.015), (x0, y1, GF[i, j + 1] - 0.015)], "8e8e88", hint=(0, 0, 1))
             tris = [(p[0], p[1], p[2]), (p[0], p[2], p[3])] if (i + j) % 2 else [(p[0], p[1], p[3]), (p[1], p[2], p[3])]
             for t in tris:
@@ -291,7 +278,6 @@ def built(mb, name, loc=(0, 0, 0)):
     return ob
 
 
-# ---------------------------------------------------------------- the wall: the contour of f_walls, simplified
 def contour():
     xs = np.arange(-179.5, 180.0, 1.0)
     ys = np.arange(-140.5, 141.0, 1.0)
@@ -334,7 +320,6 @@ def contour():
         if len(es) == 2:
             link(es[0], es[1])
         else:
-            # a saddle: the middle's sign decides
             mid = (f[i, j] + f[i + 1, j] + f[i + 1, j + 1] + f[i, j + 1]) / 4 <= 0
             if mid == bool(a):
                 link(es[0], es[1])
@@ -399,9 +384,7 @@ def walls(loops):
     built(mb, "COL_CopsCappCeiling")
 
 
-# ---------------------------------------------------------------- helpers
 class T:
-    """Faces drawn in a local frame: rotated about Z by rot degrees, moved to o."""
 
     def __init__(self, mb, o=(0, 0, 0), rot=0.0, s=1.0):
         self.mb, self.o, self.sc = mb, o, s
@@ -420,7 +403,6 @@ class T:
 
 
 def box(m, x0, x1, y0, y1, z0, z1, col, top=None, skip=("-z",)):
-    """A closed box in frame m, without the faces named in skip."""
     c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
     if "+z" not in skip:
         m.face([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], top or col, away=c)
@@ -465,7 +447,6 @@ def revolve_z(m, cx, cy, prof, n, colfn, rot=0.0, cap=None, bottom=None):
 
 
 def beam3(m, p0, p1, w, col):
-    """A thin square beam from p0 to p1 (ropes, poles leaning)."""
     d = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
     l = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) or 1e-6
     ax = (1, 0, 0) if abs(d[2]) / l > 0.7 else (0, 0, 1)
@@ -482,7 +463,6 @@ def beam3(m, p0, p1, w, col):
         m.face([c0[i], c0[j], c1[j], c1[i]], col, away=mid)
 
 
-# ---------------------------------------------------------------- fairy chimneys
 def strata(rng):
     off = rng.uniform(0, 6)
 
@@ -493,7 +473,6 @@ def strata(rng):
 
 
 def hat(m, cx, cy, z, r, n, rng):
-    """The basalt cap a fairy chimney wears."""
     h = r * rng.uniform(0.55, 0.8)
     prof = [(z - 0.25, r * 0.55), (z, r * 1.32), (z + h * 0.35, r * 1.4), (z + h * 0.8, r * 0.95), (z + h, r * 0.42), (z + h * 1.28, r * 0.08)]
     rs = [ring(cx, cy, a, b, n, rng.uniform(0, 1) * 0.0, 0.05, rng) for (a, b) in prof]
@@ -501,7 +480,6 @@ def hat(m, cx, cy, z, r, n, rng):
 
 
 def windows_on(m_dark, m_glow, rings, rng, cx, cy, count, zmin, zmax):
-    """Little cave windows: an inset quad 4 cm proud of a ring face."""
     faces = []
     for k in range(len(rings) - 1):
         for i in range(len(rings[k])):
@@ -530,7 +508,6 @@ def windows_on(m_dark, m_glow, rings, rng, cx, cy, count, zmin, zmax):
 
 
 def chimney(m, cx, cy, z0, R, H, seed, m_dark=None, m_glow=None, n=None):
-    """Kind A: a slender cone with its cap."""
     rng = random.Random(seed)
     n = n or rng.choice((8, 9, 10))
     prof = [(z0, R), (z0 + H * 0.12, R * 0.9), (z0 + H * 0.3, R * 0.72), (z0 + H * 0.55, R * 0.56), (z0 + H * 0.8, R * 0.44), (z0 + H, R * 0.34)]
@@ -542,7 +519,6 @@ def chimney(m, cx, cy, z0, R, H, seed, m_dark=None, m_glow=None, n=None):
 
 
 def chimney_b(m, cx, cy, z0, R, H, seed):
-    """Kind B: a fat drum with three spires of different heights (the 'three graces')."""
     rng = random.Random(seed)
     n = 10
     drum = [(z0, R), (z0 + 3, R * 0.95), (z0 + H * 0.28, R * 0.82), (z0 + H * 0.38, R * 0.58)]
@@ -561,16 +537,14 @@ def chimney_b(m, cx, cy, z0, R, H, seed):
 
 
 def chimney_c(m, cx, cy, z0, seed, dirv, m_dark, m_glow, m_gold):
-    """Kind C: the gold chimney. A fat cone with a niche big enough to nose a car into, its gold on the niche's floor, opening along dirv."""
     rng = random.Random(seed)
     R = NICHE_R
     n = 14
     rot = math.atan2(dirv[1], dirv[0])
-    z1 = z0 + 5.0                                   # niche ceiling
+    z1 = z0 + 5.0
     profile = [(z0, R), (z1, R * 0.97), (z1 + 3.2, R * 0.74), (z1 + 8, R * 0.56), (z1 + 14, R * 0.42), (z1 + 19, R * 0.34)]
     rs = [ring(cx, cy, a, b, n, rot, 0.0 if k < 2 else 0.04, rng) for k, (a, b) in enumerate(profile)]
     col = strata(rng)
-    # the ring's vertices nearest +dirv are 0, +-1, +-2: the niche takes the sectors between -2 and +2
     gap = {n - 2, n - 1, 0, 1}
     for i in range(n):
         if i in gap:
@@ -579,7 +553,6 @@ def chimney_c(m, cx, cy, z0, seed, dirv, m_dark, m_glow, m_gold):
         m.face([rs[0][i], rs[0][j], rs[1][j], rs[1][i]], col(0, i, (z0 + z1) / 2), away=(cx, cy, (z0 + z1) / 2))
     rings_loft(m, rs[1:], lambda k, i, zc: col(k, i, zc), cx, cy)
     hat(m, cx, cy, profile[-1][0], R * 0.34 * 1.15, n, rng)
-    # the niche: side walls, back wall, ceiling (inside faces, seen from the bay)
     ux, uy = dirv
     vx, vy = -uy, ux
     BK, BW = 2.4, 2.8
@@ -595,13 +568,11 @@ def chimney_c(m, cx, cy, z0, seed, dirv, m_dark, m_glow, m_gold):
     ceil = [rs[1][2], rs[1][1], rs[1][0], rs[1][n - 1], rs[1][n - 2], (bR[0], bR[1], z1), (bL[0], bL[1], z1)]
     m.face(ceil, "9e9c94", hint=(0, 0, -1))
     _ = inner
-    # a carved frame round the opening: stepped haunches under the lintel, 3 cm in from the mouth's ring
     for g, sign in ((rs[1][2], 1), (rs[1][n - 2], -1)):
         tx, ty = -vx * sign, -vy * sign
         for s, (w, dz) in enumerate(((2.0, 0.55), (1.2, 1.1), (0.55, 1.7))):
             gx, gy = g[0] - ux * (0.25 + 0.04 * s), g[1] - uy * (0.25 + 0.04 * s)
             m.face([(gx, gy, z1 - dz), (gx + tx * w, gy + ty * w, z1 - 0.01), (gx, gy, z1 - 0.01)], "d8d1be", hint=(ux, uy, 0))
-    # the gold on the niche's floor, against the back wall; a lamp over it
     gx, gy = cx + ux * (BK + 0.75), cy + uy * (BK + 0.75)
     rngz = z0 + 0.42
     for k in range(5):
@@ -618,10 +589,8 @@ def chimney_c(m, cx, cy, z0, seed, dirv, m_dark, m_glow, m_gold):
 
 
 def chimneys_all():
-    """Niches, islands and the skyline. Returns the obstacles for the layout's check."""
     dark, glow, gold = A.MB(), A.MB(), A.MB()
     obstacles = []
-    # the gold chimneys in their bays
     for k, b in enumerate(BAY):
         m = A.MB()
         cx, cy = b["c"]
@@ -629,7 +598,6 @@ def chimneys_all():
         chimney_c(m, cx, cy, z0, 100 + k, b["dir"], dark, glow, gold)
         built(m, "SOLID_CopsCappChimneyC_%02d" % (k + 1))
         obstacles.append(("niche", cx, cy, NICHE_R, b["dir"]))
-    # the great island in the central basin: two gold chimneys back to back, the three graces between
     for k, (y, d) in enumerate(((12.5, (0, 1)), (-12.5, (0, -1)))):
         m = A.MB()
         chimney_c(m, 0, y, ground(0, y) - 0.4, 200 + k, d, dark, glow, gold)
@@ -640,7 +608,6 @@ def chimneys_all():
     chimney_b(m, 0, 0, ground(0, 0) - 0.4, 7.5, 34, 300)
     built(m, "SOLID_CopsCappChimneyB_01")
     obstacles.append(("circle", 0, 0, 7.5, None))
-    # free-standing chimneys in the valleys' wide spots
     for k, (x, y, R, _w) in enumerate(ISLANDS):
         m = A.MB()
         z0 = ground(x, y) - 0.4
@@ -652,7 +619,6 @@ def chimneys_all():
             chimney(m, x, y, z0, R, rnd.uniform(15, 24), 320 + k, dark, glow)
             built(m, "SOLID_CopsCappChimneyA_%02d" % (k + 1))
             obstacles.append(("circle", x, y, R, None))
-    # the skyline: on the rock, all behind the wall
     sky = A.MB()
     tries, placed = 0, 0
     fgrid = FH
@@ -677,9 +643,7 @@ def chimneys_all():
     return dark, glow, gold, obstacles
 
 
-# ---------------------------------------------------------------- the tunnel
 def arch_pts(hw, spring, crown, n=7):
-    """From the left foot over the top to the right foot, in (across, z)."""
     pts = [(-hw, 0.0), (-hw, spring)]
     rise = crown - spring
     for k in range(1, n):
@@ -690,7 +654,6 @@ def arch_pts(hw, spring, crown, n=7):
 
 
 def portal_wall(m, plane, across, top, hw_outer, pts, col, normal, axis="x"):
-    """A wall in a vertical plane with an arch cut out: strips from the arch up to z = top(a), and side panels."""
     def P(a, z):
         return (plane, across + a, z) if axis == "x" else (across + a, plane, z)
     for k in range(1, len(pts) - 2):
@@ -721,7 +684,6 @@ def tunnel(glow):
         return [(x, TY + a, z) for (a, z) in pts]
 
     stone = ["b5ad98", "b5ad98", "9e9c94"]
-    # (inside) the throats and the tube: inside faces, the middle of the tunnel as the side to face
     stations = [(TX0 - 0.1, mouth)]
     for t in (0.33, 0.66):
         x = TX0 - 0.1 + t * (TF0 - TX0 + 0.1)
@@ -746,20 +708,17 @@ def tunnel(glow):
             col = stone[(s + i) % 3] if (s + i) % 5 else "8a8270"
             m.face([ra[i], ra[i + 1], rb[i + 1], rb[i]], col, away=(mx, TY + (ra[i][1] + rb[i][1] - 2 * TY) * 3, 0) if False else None,
                    hint=(0, -(ra[i][1] + ra[i + 1][1] - 2 * TY) or 0.0001, -(mz - 1.2)))
-    # the portals: their fronts, sides, tops and backs (rock-coloured blocks the terrain runs into)
     for side, plane, x_back in ((-1, TX0 - 0.1, 76.0), (1, TX1 + 0.1, 89.0)):
         top = lambda a: TOP - 1.2 * (abs(a) / OUT) ** 2
         portal_wall(m, plane, TY, top, OUT, mouth, "d9c79e", (side, 0, 0))
         x0, x1 = min(plane, x_back), max(plane, x_back)
         m.face([(plane, TY - OUT, -0.5), (x_back, TY - OUT, -0.5), (x_back, TY - OUT, top(OUT) - 0.4), (plane, TY - OUT, top(OUT))], "d8d1be", hint=(0, -1, 0))
         m.face([(plane, TY + OUT, -0.5), (x_back, TY + OUT, -0.5), (x_back, TY + OUT, top(OUT) - 0.4), (plane, TY + OUT, top(OUT))], "d8d1be", hint=(0, 1, 0))
-        # the top, in strips across, sinking towards the back
         cuts = [-OUT, -OUT * 0.6, -OUT * 0.2, OUT * 0.2, OUT * 0.6, OUT]
         for a, b in zip(cuts[:-1], cuts[1:]):
             m.face([(plane, TY + a, top(a)), (plane, TY + b, top(b)), (x_back, TY + b, top(b) - 0.4), (x_back, TY + a, top(a) - 0.4)], "b5ad98", hint=(0, 0, 1))
         m.face([(x_back, TY - OUT, -0.5), (x_back, TY + OUT, -0.5), (x_back, TY + OUT, top(OUT) - 0.4), (x_back, TY, TOP - 0.4), (x_back, TY - OUT, top(OUT) - 0.4)], "9e9c94", hint=(-side, 0, 0))
         _ = (x0, x1)
-        # a frame round the mouth: voussoir blocks 25 cm proud, a keystone, and the warning band telling it is one car wide
         fr = T(m)
         pts = mouth
         for i in range(1, len(pts) - 2):
@@ -774,9 +733,7 @@ def tunnel(glow):
             px = plane + side * 0.25
             q = [(px, TY + a0, z0), (px, TY + a1, z1), (px, TY + oa1, oz1), (px, TY + oa0, oz0)]
             fr.face(q, "8c7f6b" if i % 2 else "c46a45", hint=(side, 0, 0))
-            # its inner and outer edges back to the wall
             fr.face([(plane, TY + oa0, oz0), (plane, TY + oa1, oz1), (px, TY + oa1, oz1), (px, TY + oa0, oz0)], "5c452e", hint=(0, 0, 1))
-        # red and yellow boards each side: the shortcut's sign
         for s in (-1, 1):
             a = s * (THF + 1.15)
             box(T(m, (plane + side * 0.13, TY + a, 0)), -0.14, 0.14, -0.14, 0.14, -0.4, 2.7, "5e3419", top=WOOD_D)
@@ -784,7 +741,6 @@ def tunnel(glow):
             for b in (-0.33, 0.33):
                 m.face([(plane + side * 0.36, TY + a + b - 0.14, 1.78), (plane + side * 0.36, TY + a + b + 0.14, 1.78),
                         (plane + side * 0.36, TY + a + b + 0.14, 2.37), (plane + side * 0.36, TY + a + b - 0.14, 2.37)], "cc1f1a", hint=(side, 0, 0))
-    # lamps along the crown: little lit panes just under the roof
     z = 3.68
     x = TF0 + 2.5
     n = 0
@@ -795,26 +751,22 @@ def tunnel(glow):
         x += 5
         n += 1
     built(m, "SOLID_CopsCappTunnel")
-    # the floor: whole rectangles filling the terrain's holes, and the strip between them
     for (x0, x1) in ((63, 75), (90, 102)):
         floor.face([(x0, -30, 0), (x1, -30, 0), (x1, -18, 0), (x0, -18, 0)], "8c7f6b", hint=(0, 0, 1))
     floor.face([(75, TY - 3, 0), (90, TY - 3, 0), (90, TY + 3, 0), (75, TY + 3, 0)], "5c452e", hint=(0, 0, 1))
     built(floor, "ROAD_CopsCappTunnelFloor")
 
 
-# ---------------------------------------------------------------- the cave church
 def church(glow):
     m, nave, floor = A.MB(), A.MB(), A.MB()
-    F_Y = 77.9        # the facade's front
-    IN_Y = 81.6       # the inner face of the wall the door goes through
+    F_Y = 77.9
+    IN_Y = 81.6
     TOP = 14.0
     X0, X1 = 98.6, 125.4
     Y1 = 106.4
     SPRING, CROWN = 8.0, 11.0
     door = arch_pts(6.05, 3.0, 9.0, n=9)
-    # the facade block (collides: its front is the wall)
     portal_wall(m, F_Y, CX, lambda a: TOP - 0.8 * (abs(a) / 16) ** 2, 16.0, door, "d9c79e", (0, -1, 0), axis="y")
-    # its sides and top
     for s in (-1, 1):
         x = CX + s * 16
         m.face([(x, F_Y, -0.5), (x, 92, -0.5), (x, 92, TOP - 0.8), (x, F_Y, TOP - 0.8)], "d8d1be", hint=(s, 0, 0))
@@ -822,14 +774,12 @@ def church(glow):
     for a, b in zip(cuts[:-1], cuts[1:]):
         za, zb = TOP - 0.8 * (abs(a) / 16) ** 2, TOP - 0.8 * (abs(b) / 16) ** 2
         m.face([(CX + a, F_Y, za), (CX + b, F_Y, zb), (CX + b, 92, zb), (CX + a, 92, za)], "b5ad98", hint=(0, 0, 1))
-    # the door's passage through the wall
     for i in range(len(door) - 1):
         a0, z0 = door[i]
         a1, z1 = door[i + 1]
         mz = (z0 + z1) / 2
         m.face([(CX + a0, F_Y, z0), (CX + a1, F_Y, z1), (CX + a1, IN_Y, z1), (CX + a0, IN_Y, z0)], "b5ad98" if i % 2 else "b5ad98",
                hint=(-(a0 + a1) or 0.0001, 0, -(mz - 2)))
-    # rock-cut columns and a pediment either side of the door, a horseshoe of voussoirs, a row of blind arcades above
     fr = T(m)
     for s in (-1, 1):
         for a in (7.6, 10.8, 14.0):
@@ -849,7 +799,6 @@ def church(glow):
         y = F_Y - 0.14
         fr.face([(CX + a0, y, z0), (CX + a1, y, z1), (CX + oa1, y, oz1), (CX + oa0, y, oz0)], "c46a45" if i % 2 else "ebddbe", hint=(0, -1, 0))
         fr.face([(CX + oa0, F_Y, oz0), (CX + oa1, F_Y, oz1), (CX + oa1, y, oz1), (CX + oa0, y, oz0)], "9c4f32", hint=(0, 0, 1) if i >= 0 else None)
-    # the blind arcade over the cornice: dark pointed niches; a plain cross in the middle one
     for k in range(-3, 4):
         xc = CX + k * 3.9
         y = F_Y - 0.03
@@ -862,7 +811,6 @@ def church(glow):
         fr.face(q, "e8c547", hint=(0, -1, 0))
     built(m, "SOLID_CopsCappChurchFacade")
 
-    # ---- the nave: a barrel vault across X (inside faces), frescoes, an apse behind the wall the cars stop at
     def vault(a):
         h = (X1 - X0) / 2
         return SPRING + (CROWN - SPRING) * math.sqrt(max(0.0, 1 - (a / h) ** 2))
@@ -877,12 +825,10 @@ def church(glow):
     for x, n in ((X0, 1), (X1, -1)):
         for j in range(len(ys) - 1):
             nave.face([(x, ys[j], -0.2), (x, ys[j + 1], -0.2), (x, ys[j + 1], SPRING), (x, ys[j], SPRING)], "d8d1be", hint=(n, 0, 0))
-    # the inner door wall and the back wall, with the apse's opening
     portal_wall(nave, IN_Y, CX, lambda a: vault(a), (X1 - X0) / 2, door, "d8d1be", (0, 1, 0), axis="y")
     APSE_R = 7.0
     apse = arch_pts(APSE_R, 5.5, 9.4, n=9)
     portal_wall(nave, Y1, CX, lambda a: vault(a), (X1 - X0) / 2, apse, "d8d1be", (0, -1, 0), axis="y")
-    # the apse: a half-round wall and a half dome, gold above
     n = 10
     prev = None
     for k in range(n + 1):
@@ -897,10 +843,8 @@ def church(glow):
                 q3 = (CX + (prev[0] - CX) * r1, Y1 + (prev[1] - Y1) * r1, z1)
                 nave.face([q0, q1, q2, q3], col, hint=(CX - px, Y1 - py, -1))
         prev = (px, py)
-    # the half dome's top lid
     lid = [(CX + APSE_R * 0.28 * math.cos(math.pi * k / n), Y1 + APSE_R * 0.9 * 0.28 * math.sin(math.pi * k / n), 9.4) for k in range(n + 1)]
     nave.face(lid, "d9ad33", hint=(0, 0, -1))
-    # frescoes on the side walls: panels of saints in a row (haloes in gold), bands of red and ochre, all 4 cm off the wall
     for x, n_ in ((X0, 1), (X1, -1)):
         px = x + n_ * 0.04
         nave.face([(px, IN_Y + 1.5, 1.2), (px, Y1 - 1.5, 1.2), (px, Y1 - 1.5, 1.5), (px, IN_Y + 1.5, 1.5)], "9e2e24", hint=(n_, 0, 0))
@@ -915,7 +859,6 @@ def church(glow):
             ph = x + n_ * 0.1
             face_ = [(ph, yc + 0.32 * math.cos(t * 0.785), 5.1 + 0.36 * math.sin(t * 0.785)) for t in range(8)]
             nave.face(face_, "fadbbd", hint=(n_, 0, 0))
-    # the altar and its candles in the apse
     at = T(nave, (CX, Y1 + 3.6, 0))
     box(at, -2.4, 2.4, -0.9, 0.9, -0.2, 1.3, "ebddbe", top="f0e6d0", skip=("-z",))
     built(nave, "DECO_CopsCappChurchNave")
@@ -931,14 +874,12 @@ def church(glow):
     A.mk("MK_LIGHT_CHURCH_1", (CX, Y1 + 3.4, 3.2))
     A.mk("MK_LIGHT_CHURCH_2", (CX, 92.0, 7.2))
     A.mk("MK_LIGHT_CHURCH_3", (CX, 79.5, 7.2))
-    # pillars (they stand in the side aisles, the middle stays open for the robbers' starts and the way out)
+    # pillars stand in the side aisles, the middle stays open for the starts and the way out
     pil = A.MB()
     for (x, y) in ((102, 88), (122, 88), (102, 98), (122, 98)):
         revolve_z(pil, x, y, [(-0.2, 1.2), (0.7, 1.2), (0.9, 0.85), (6.3, 0.75), (7.0, 1.2), (7.4, 1.25)], 8, lambda k, i, z: "d8d1be" if k % 3 else "b5ad98")
-        # a capital into the vault
         revolve_z(pil, x, y, [(7.4, 0.8), (vault(x - CX) + 0.3, 0.8)], 8, lambda k, i, z: "b5ad98")
     built(pil, "SOLID_CopsCappChurchPillars")
-    # the floor: under the door, the nave, the bits beside the door
     floor.face([(102, 75, 0), (123, 75, 0), (123, 84, 0), (102, 84, 0)], "8a8270", hint=(0, 0, 1))
     floor.face([(X0, 84, 0), (X1, 84, 0), (X1, Y1 + 6.5, 0), (X0, Y1 + 6.5, 0)], "9e9c94", hint=(0, 0, 1))
     floor.face([(X0, IN_Y, 0), (102, IN_Y, 0), (102, 84, 0), (X0, 84, 0)], "9e9c94", hint=(0, 0, 1))
@@ -946,9 +887,8 @@ def church(glow):
     built(floor, "ROAD_CopsCappChurchFloor")
 
 
-# ---------------------------------------------------------------- cave houses
 def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
-    """A rock front with arched doors and lit windows, balconies and ladders. Local: x along the front, -y out towards the valley, front plane y = 0."""
+    """A rock front with arched doors, windows, balconies and ladders; x along the front, -y out, front plane y = 0."""
     rng = random.Random(seed)
     m = T(m_, o, rot)
     g = T(glow, o, rot)
@@ -966,7 +906,6 @@ def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
         ii = 0 if s < 0 else n
         m.face([(x, 0, -0.4), (x, 3.0, -0.4), (x, 3.0, tops[ii] + 1.4), (x, 0, tops[ii])], ROCK_MID[1], hint=(s, 0, 0))
     if dovecote:
-        # rows of little pigeon holes and painted bands (the white front is the dovecotes' own)
         for f in range(floors * 2):
             z = 1.2 + f * 1.45
             for k in range(int(w / 1.5) - 1):
@@ -984,7 +923,6 @@ def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
             if z + 2.3 > top_here - 0.3:
                 continue
             if f == 0 and b % 2 == 0:
-                # an arched door
                 pts = [(x - 0.75, -0.03, 0.02), (x + 0.75, -0.03, 0.02), (x + 0.75, -0.03, 1.55), (x + 0.4, -0.03, 2.05), (x, -0.03, 2.2), (x - 0.4, -0.03, 2.05), (x - 0.75, -0.03, 1.55)]
                 m.face(pts, WOOD_D, hint=(0, -1, 0))
                 m.face([(x - 0.6, -0.07, 0.02), (x + 0.6, -0.07, 0.02), (x + 0.6, -0.07, 1.6), (x - 0.6, -0.07, 1.6)], WOOD, hint=(0, -1, 0))
@@ -997,7 +935,6 @@ def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
                     m.face(pts, DARK, hint=(0, -1, 0))
                 m.face([(x - 0.68, -0.08, z + 0.78), (x + 0.68, -0.08, z + 0.78), (x + 0.68, -0.08, z + 0.9), (x - 0.68, -0.08, z + 0.9)], WOOD_L, hint=(0, -1, 0))
         if f > 0:
-            # a wooden balcony on brackets, a rail, a hanging carpet or strings of red peppers
             bx = -w / 2 + rng.uniform(0.2, 0.4) * w
             bw = rng.uniform(2.0, 3.0)
             yo = -0.015 * f
@@ -1013,7 +950,6 @@ def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
                 for k in range(4):
                     px = bx + bw * 0.6 + k * 0.22
                     box(m, px, px + 0.09, -0.45, -0.36, z - 0.5 - k * 0.12, z + 0.45, "cc1f1a", top="cc1f1a", skip=())
-            # a ladder from this floor down
             lx = bx - 0.9
             for s in (0.0, 0.5):
                 box(m, lx + s, lx + s + 0.08, -0.32 + yo, -0.24 + yo, z - FH_ + 0.3 if f > 1 else -0.2, z + 0.9, WOOD_D, top=WOOD_D, skip=("-z",))
@@ -1022,7 +958,6 @@ def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
                 box(m, lx + 0.02, lx + 0.56, -0.34 + yo, -0.22 + yo, rz, rz + 0.06, WOOD, top=WOOD, skip=())
                 rz += 0.42
     if smoke:
-        # a stone vent on the top, with the smoke's marker over it
         cx, cy = m.p((w * 0.15, 2.0, 0))[:2]
         h = ground(cx, cy)
         top = max(tops[3] + 1.0, h) + 1.3
@@ -1030,7 +965,7 @@ def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
         A.mk(smoke, m.p((w * 0.15, 2.0, top + 0.2)))
 
 
-# Cave houses: (valley, fraction, side, width, floors)
+# cave houses: (valley, fraction, side, width, floors)
 HOUSES = [("A", 0.08, -1, 12, 3), ("A", 0.40, -1, 14, 2), ("A", 0.85, -1, 11, 3), ("B", 0.15, 1, 13, 2), ("B", 0.60, 1, 11, 3), ("C", 0.18, -1, 13, 3),
           ("C", 0.62, -1, 12, 2), ("D", 0.55, -1, 12, 3), ("D", 0.82, -1, 14, 2), ("E", 0.45, 1, 10, 2), ("E", 0.90, -1, 12, 3), ("F", 0.44, 1, 12, 2),
           ("F", 0.90, 1, 11, 3), ("G", 0.48, -1, 13, 2), ("G", 0.86, 1, 10, 3), ("H", 0.14, 1, 12, 2), ("H", 0.55, 1, 13, 3), ("I", 0.30, 1, 12, 2), ("I", 0.72, -1, 11, 3)]
@@ -1042,7 +977,7 @@ def houses(glow):
     for k, (v, frac, side, w, floors) in enumerate(HOUSES):
         p, d, hw = poly_pt(VALLEYS[v], frac)
         n = (-d[1] * side, d[0] * side)
-        # along the normal, the first place far enough behind the wall; both ends of the front must be behind it too
+        # first place along the normal far enough behind the wall, both ends of the front too
         for off in np.arange(hw - 2, hw + 8, 0.5):
             cx, cy = p[0] + n[0] * off, p[1] + n[1] * off
             e1 = (cx + d[0] * w / 2, cy + d[1] * w / 2)
@@ -1052,7 +987,6 @@ def houses(glow):
                 cave_house(m, glow, (cx, cy, ground(cx, cy) if fw(cx, cy) < 0.5 else floor_at(cx, cy)), rot, w, floors, 500 + k, smoke="MK_SMOKE_%02d" % (made + 1))
                 made += 1
                 break
-    # the dovecotes: a long white rock front behind the south of the square
     ox, oy = 5.0, -91.0 - 19 - 1.3
     cave_house(m, glow, (ox, oy, 0.0), 0.0, 20, 3, 590, dovecote=True)
     INFO["cave_houses"] = made
@@ -1063,9 +997,7 @@ def floor_at(x, y):
     return float(floor_height(np.array([[x]], float), np.array([[y]], float))[0, 0])
 
 
-# ---------------------------------------------------------------- balloons
 def balloon(m, cols, R=9.0, seed=0, stripes=12):
-    """Basket at the origin's foot: the envelope above it. Local origin at the basket's floor."""
     rng = random.Random(seed)
     B0 = 5.2
     prof = [(B0, R * 0.2), (B0 + R * 0.35, R * 0.34), (B0 + R * 0.8, R * 0.72), (B0 + R * 1.25, R * 0.96), (B0 + R * 1.7, R), (B0 + R * 2.15, R * 0.86), (B0 + R * 2.5, R * 0.5), (B0 + R * 2.68, R * 0.12)]
@@ -1079,7 +1011,6 @@ def balloon(m, cols, R=9.0, seed=0, stripes=12):
         return c0 if i % 2 else c1
     rings_loft(m, rs, col, 0, 0)
     m.face(rs[-1], c0, hint=(0, 0, 1))
-    # the basket, ropes, the burner's frame
     box(T(m), -0.75, 0.75, -0.75, 0.75, 0.0, 1.1, "8a6a2e", top="6b4a2e", skip=())
     box(T(m), -0.82, 0.82, -0.82, 0.82, 1.0, 1.16, "b07a45", top="c48d55", skip=())
     for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
@@ -1089,11 +1020,10 @@ def balloon(m, cols, R=9.0, seed=0, stripes=12):
 
 
 def balloon_flame(m):
-    """A burner's flame as its own small object (the flicker scales it): origin at its foot."""
     revolve_z(m, 0, 0, [(0.0, 0.14), (0.4, 0.34), (1.1, 0.24), (1.9, 0.02)], 6, lambda k, i, z: "ff591a" if k == 0 else WINDOW, bottom="ff591a")
 
 
-# Sailing balloons: x, y, height. All well inside the far dome. Some over the valleys, more towards the sunrise.
+# sailing balloons: x, y, height, all well inside the far dome
 FREE_BALLOONS = [(-60, 40, 58), (40, 60, 74), (150, 90, 66), (220, 20, 96), (190, 170, 120), (90, -120, 84), (-70, -130, 92), (-200, 40, 70), (20, -30, 110),
                  (260, 120, 76), (130, 230, 140), (-130, 150, 104)]
 
@@ -1106,7 +1036,6 @@ def balloons():
         f = A.MB()
         balloon_flame(f)
         built(f, "DECO_CopsCappFlame_%02d" % (k + 1), loc=(x, y, z + 2.91))
-    # the tethered one on the balloon field: its basket a small obstacle, its ropes to stakes
     tx, ty = -128.0, 94.0
     m = A.MB()
     balloon(m, ("d62828", "fad940"), R=8.5, seed=90)
@@ -1125,7 +1054,6 @@ def balloons():
     return (tx, ty, 2.0)
 
 
-# ---------------------------------------------------------------- places
 def police_post(glow):
     m = A.MB()
     t = T(m)
@@ -1133,19 +1061,16 @@ def police_post(glow):
     box(t, X0, X1, Y0, Y1, -0.3, 6.6, "d9d9d3", top="8e8d86", skip=("-z", "+z"))
     box(t, X0 - 0.3, X1 + 0.3, Y1 - 0.14, Y1 - 0.02, 3.1, 3.7, "264cb2", top="264cb2", skip=("-z", "+y"))
     box(t, X0 - 0.5, X1 + 0.5, Y0 - 0.5, Y1 + 0.02, 6.6, 7.0, "e6e6ea", top="b6bdc4", skip=())
-    # doors and windows on the front (y = Y1 faces +y, the plaza)
     for x in (-130.0, -126.0, -116.0, -112.0):
         for z in (1.0, 4.2):
             glow.face([(x - 0.8, Y1 + 0.03, z), (x + 0.8, Y1 + 0.03, z), (x + 0.8, Y1 + 0.03, z + 1.5), (x - 0.8, Y1 + 0.03, z + 1.5)], WINDOW if (int(x) + int(z)) % 3 else LAMP, hint=(0, 1, 0))
     m.face([(-123.5, Y1 + 0.03, 0.02), (-118.5, Y1 + 0.03, 0.02), (-118.5, Y1 + 0.03, 2.8), (-123.5, Y1 + 0.03, 2.8)], "172438", hint=(0, 1, 0))
     box(t, -124.5, -117.5, Y1 + 0.02, Y1 + 0.34, 4.0, 5.3, "f2f2f7", top="e6e6e6", skip=("-y",))
     m.face([(-124.2, Y1 + 0.36, 4.2), (-117.8, Y1 + 0.36, 4.2), (-117.8, Y1 + 0.36, 5.1), (-124.2, Y1 + 0.36, 5.1)], "264cb2", hint=(0, 1, 0))
-    # flag pole and a red flag; a radio mast
     box(t, -136.2, -136.0, -101.5, -101.3, -0.2, 11.0, "c9cdd2", top="c9cdd2")
     m.face([(-136.0, -101.4, 8.8), (-133.2, -101.4, 8.8), (-133.2, -101.4, 10.8), (-136.0, -101.4, 10.8)], "cc1f1a", hint=(0, 1, 0))
     m.face([(-136.0, -101.41, 8.8), (-133.2, -101.41, 8.8), (-133.2, -101.41, 10.8), (-136.0, -101.41, 10.8)], "cc1f1a", hint=(0, -1, 0))
     built(m, "DECO_CopsCappPolicePost")
-    # the beacon on the roof turns
     b = A.MB()
     box(T(b), -0.55, 0.55, -0.2, 0.2, 0.0, 0.35, "264cb2", top="4d99ff", skip=())
     built(b, "DECO_CopsCappBeacon", loc=(-121.0, -104.0, 7.02))
@@ -1153,20 +1078,17 @@ def police_post(glow):
 
 
 def caravanserai(glow):
-    """A Seljuk gate on the south wall of the SE plaza: the pointed portal is only a front, its door shut."""
     m = A.MB()
     t = T(m)
     X0, X1, Yf = 97.0, 125.0, -105.2
     cx = (X0 + X1) / 2
     box(t, X0, X1, Yf - 14, Yf, -0.3, 8.0, "b5ad98", top="9e9c94", skip=("-z",))
-    # crenels along the front's top
     x = X0 + 0.8
     while x < X1 - 1:
         box(t, x, x + 1.1, Yf - 0.9, Yf + 0.02, 8.0, 9.2, "b5ad98", top="9e9c94", skip=("-z",))
         x += 2.2
     box(t, cx - 6.5, cx + 6.5, Yf - 2, Yf + 0.5, -0.3, 13.5, "d8d1be", top="b5ad98", skip=("-z",))
     y = Yf + 0.53
-    # the pointed recess and its bands
     m.face([(cx - 4, y, 0.02), (cx + 4, y, 0.02), (cx + 4, y, 7.0), (cx, y, 11.4), (cx - 4, y, 7.0)], "8c7f6b", hint=(0, 1, 0))
     y2 = y + 0.03
     m.face([(cx - 3, y2, 0.02), (cx + 3, y2, 0.02), (cx + 3, y2, 6.2), (cx, y2, 9.4), (cx - 3, y2, 6.2)], "45331f", hint=(0, 1, 0))
@@ -1180,7 +1102,6 @@ def caravanserai(glow):
         box(t, px - 0.45, px + 0.45, Yf + 0.5, Yf + 0.9, -0.3, 11.5, "b5ad98", top="ebddbe", skip=("-z", "-y"))
     for k, x in enumerate((X0 + 3, X0 + 7, X1 - 7, X1 - 3)):
         glow.face([(x - 0.6, Yf + 0.03, 3.4), (x + 0.6, Yf + 0.03, 3.4), (x + 0.6, Yf + 0.03, 4.8), (x, Yf + 0.03, 5.6), (x - 0.6, Yf + 0.03, 4.8)], WINDOW, hint=(0, 1, 0))
-    # carpets on lines each side of the gate: behind the wall line
     for k, x in enumerate((X0 + 1.5, X0 + 4.6, X1 - 6, X1 - 3)):
         m.face([(x, Yf + 0.02, 0.5), (x + 2.2, Yf + 0.02, 0.5), (x + 2.2, Yf + 0.02, 2.9), (x, Yf + 0.02, 2.9)], CLOTH[k], hint=(0, 1, 0))
         m.face([(x + 0.25, Yf + 0.04, 0.8), (x + 1.95, Yf + 0.04, 0.8), (x + 1.95, Yf + 0.04, 2.6), (x + 0.25, Yf + 0.04, 2.6)], CLOTH[(k + 3) % 8], hint=(0, 1, 0))
@@ -1193,7 +1114,7 @@ def jar(m, r, h, col, band):
 
 
 def props(glow):
-    """Things a car can knock over (networked rigid props) and a few fixed stalls. Never in a tunnel, a niche or a spawn."""
+    """Things a car can knock over (networked rigid props) and a few fixed stalls, never in a tunnel, niche or spawn."""
     count = {"planter": 0, "crate": 0, "fence": 0}
     CLAY = ["c46a45", "9c4f32", "b5553c", "ad5233"]
 
@@ -1219,29 +1140,24 @@ def props(glow):
             box(t, s - 0.07, s + 0.07, -0.09, 0.09, 0.0, 1.0, WOOD_D, top=WOOD_D, skip=())
         built(m, "BRK_fence_%03d" % count["fence"], loc=(x, y, ground(x, y) + 0.03))
 
-    # Avanos pots stacked along the SE plaza's sides
     for k in range(7):
         jar_at(127.5 - (k % 2) * 1.4, -100 + k * 3.2)
     for x in (98.5, 101.5, 120.0, 123.0):
         jar_at(x, -101.5)
-    # by the dovecote square
     for a in (200, 215, 325, 340):
         jar_at(5 + 16.5 * math.cos(math.radians(a)), -91 + 16.5 * math.sin(math.radians(a)))
-    # the balloon field's crates, its fence
     for (x, y) in ((-136, 76), (-136, 79), (-136, 82), (-133, 77)):
         crate_at(x, y)
     for k in range(5):
         fence_at(-92.0, 65 + k * 2.9, 90)
-    # the police post's fence and crates; never across its way out
+    # never across the police post's way out
     for (x, y) in ((-136, -66), (-136, -63), (-132, -63)):
         crate_at(x, y)
-    # along the church's forecourt
     for k in range(4):
         fence_at(98 + k * 2.9, 50.5, 0)
     for (x, y) in ((129, 52), (129, 55), (126, 51)):
         jar_at(x, y)
 
-    # fixed: a carpet stall against the SE plaza's east side, a van and a burner trailer on the balloon field (they collide)
     s = A.MB()
     st = T(s, (128.2, -76.0, 0))
     box(st, -1.5, 1.5, -2.5, 2.5, 2.5, 2.7, "d62828", top="f2f2ed", skip=())
@@ -1255,7 +1171,6 @@ def props(glow):
         box(van, x - 0.1, x + 0.1, y - 0.45, y + 0.45, -0.1, 0.8, "1a1a1c", top="1a1a1c", skip=("-z",))
     built(s, "SOLID_CopsCappStalls")
     INFO["props"] = dict(count)
-    # the deflated envelope spread out on the ground ready for filling, in stripes (on the field's edge, drive over it)
     e = A.MB()
     z = 0.04
     for k in range(8):
@@ -1265,7 +1180,6 @@ def props(glow):
 
 
 def greenery():
-    """Poplars, apricot trees, vines and scrub on the rock's foot behind the wall."""
     m = A.MB()
     n = 0
     tries = 0
@@ -1278,17 +1192,14 @@ def greenery():
         z = ground(x, y) - 0.15
         kind = rnd.random()
         if kind < 0.3:
-            # a poplar
             revolve_z(m, x, y, [(z, 0.25), (z + 1.8, 0.18)], 5, lambda k, i, zc: "6a4a28")
             hh = rnd.uniform(7.5, 11)
             revolve_z(m, x, y, [(z + 1.6, 0.5), (z + 3.2, 1.05), (z + hh * 0.7, 0.85), (z + hh, 0.08)], 6, lambda k, i, zc: ("5c9e4d", "78b35e", "6fae59")[(k + i) % 3] if y > 0 else ("c99a12", "dbb85c", "e6c35a")[(k + i) % 3])
         elif kind < 0.6:
-            # an apricot tree
             revolve_z(m, x, y, [(z, 0.2), (z + 1.3, 0.16)], 5, lambda k, i, zc: "6a4a28")
             r = rnd.uniform(1.2, 1.9)
             revolve_z(m, x, y, [(z + 1.1, r * 0.4), (z + 1.7, r), (z + 2.9, r * 0.82), (z + 3.6, r * 0.14)], 7, lambda k, i, zc: ("4f8f45", "5e9b4f", "4a8442")[(k + i) % 3])
         else:
-            # scrub
             r = rnd.uniform(0.45, 0.95)
             revolve_z(m, x, y, [(z, r * 0.7), (z + r * 0.7, r), (z + r * 1.3, r * 0.2)], 5, lambda k, i, zc: ("8e7f4c", "6b9e5c", "b8a56a", "4e7343")[(k + i) % 4])
         n += 1
@@ -1297,14 +1208,12 @@ def greenery():
 
 
 def pigeons():
-    """Flocks wheeling over the dovecotes and the church: each flock its own object, turning about its origin."""
     for k, (x, y, z, R, count) in enumerate(((5, -116, 24, 22, 16), (112, 112, 34, 28, 14), (-30, 20, 40, 34, 16))):
         m = A.MB()
         for i in range(count):
             a = 2 * math.pi * i / count + rnd.uniform(-0.1, 0.1)
             r = R * rnd.uniform(0.75, 1.15)
             t = T(m, (r * math.cos(a), r * math.sin(a), rnd.uniform(-2.5, 2.5)), math.degrees(a))
-            # a bird flying tangentially: a thin wedge with raised wings
             b, w = "e8e4d4", "9aa1a9"
             t.face([(0, -0.5, 0), (0.1, 0.1, 0), (-0.1, 0.1, 0)], b, hint=(0, 0, 1))
             t.face([(0, -0.5, 0), (0.1, 0.1, 0), (0, 0.1, -0.12)], b, hint=(1, 0, -1))
@@ -1315,10 +1224,8 @@ def pigeons():
         built(m, "DECO_CopsCappPigeons_%d" % (k + 1), loc=(x, y, z))
 
 
-# ---------------------------------------------------------------- the far world
 def far_world():
     m = A.MB()
-    # a skirt from the grid's edge to the dome
     ins = [(-177, -138), (177, -138), (177, 138), (-177, 138)]
     N = 32
     outer = [(432 * math.cos(2 * math.pi * k / N), 432 * math.sin(2 * math.pi * k / N)) for k in range(N)]
@@ -1333,8 +1240,7 @@ def far_world():
         o0, o1 = outer[k], outer[(k + 1) % N]
         m.face([(i0[0], i0[1], 5), (i1[0], i1[1], 5), (o1[0], o1[1], 5), (o0[0], o0[1], 5)], "e6d3a8" if k % 2 else "d9c79e", hint=(0, 0, 1))
     _ = ins
-    # the corners of the rectangle fall between the rays: the rock grid's edge stands over it, and the skirt's inner edge is inside it
-    # mesas and castle rocks in a ring, hazy
+    # corners of the rectangle fall between the rays: the rock grid's edge covers it, the skirt's inner edge is inside it
     rng = random.Random(55)
     for k in range(46):
         a = rng.uniform(0, 6.283)
@@ -1346,7 +1252,6 @@ def far_world():
         rs = [ring(x, y, z, r, n, 0.0, 0.08, rng) for (z, r) in ((4.5, R), (4.5 + H * 0.55, R * 0.8), (4.5 + H * 0.9, R * 0.64), (4.5 + H, R * 0.34))]
         rings_loft(m, rs, lambda k2, i, z: rock_col(z * 0.5, rng.random()), x, y)
         m.face(rs[-1], ROCK_TOP[0], hint=(0, 0, 1))
-    # Mount Erciyes, snow-capped, against the sun
     ex, ey = 230.0, 270.0
     rs = [ring(ex, ey, z, r, 14, 0.0, 0.03, rng) for (z, r) in ((4.5, 165), (34, 118), (66, 74), (92, 46), (116, 22), (132, 3))]
 
@@ -1355,7 +1260,7 @@ def far_world():
     rings_loft(m, rs, e_col, ex, ey)
     built(m, "DECO_CopsCappHorizon")
 
-    # the sky: a dome from the horizon up, lit by nothing (the builder gives it an unlit material)
+    # sky dome, lit by nothing (the builder gives it an unlit material)
     s = A.MB()
     R = 430.0
     NN = 28
@@ -1365,7 +1270,6 @@ def far_world():
             r0, r1 = R * math.cos(math.radians(e0)), R * math.cos(math.radians(e1))
             z0, z1 = R * math.sin(math.radians(e0)), R * math.sin(math.radians(e1))
             s.face([(r0 * math.cos(a0), r0 * math.sin(a0), z0), (r0 * math.cos(a1), r0 * math.sin(a1), z0), (r1 * math.cos(a1), r1 * math.sin(a1), z1), (r1 * math.cos(a0), r1 * math.sin(a0), z1)], col, away=(0, 0, 0) if False else None, hint=(-math.cos(a0), -math.sin(a0), -0.1))
-    # the sun, just clear of the dome, in the mountain's direction
     az = math.atan2(ey, ex)
     el = math.radians(26)
     c = (418 * math.cos(el) * math.cos(az), 418 * math.cos(el) * math.sin(az), 418 * math.sin(el))
@@ -1379,7 +1283,6 @@ def far_world():
             py = rad * math.sin(a)
             pts.append((c[0] + ux * px + vx * py - math.cos(el) * math.cos(az) * push, c[1] + uy * px + vy * py - math.cos(el) * math.sin(az) * push, c[2] + vz * py - math.sin(el) * push))
         s.face(pts, col, hint=(-c[0], -c[1], -c[2]))
-    # thin bands of pink cloud low over the horizon, each 3 m nearer than the dome's skin
     rng2 = random.Random(9)
     for k in range(18):
         a = rng2.uniform(0, 6.283)
@@ -1399,7 +1302,6 @@ def far_world():
     built(s, "DECO_CopsCappSky")
 
 
-# ---------------------------------------------------------------- markers and the bots' graph, with the layout's checks
 def nodes_and_markers(obstacles, tether):
     obs = list(obstacles) + [("circle", x, y, 1.3, None) for (x, y) in ((102, 88), (122, 88), (102, 98), (122, 98))]
     obs.append(("circle", tether[0], tether[1], 1.4, None))
@@ -1417,7 +1319,6 @@ def nodes_and_markers(obstacles, tether):
                 ux, uy = o[4]
                 al = rx * ux + ry * uy
                 ac = abs(-rx * uy + ry * ux)
-                # the niche (a wedge open to dirv)
                 if not (al > 2.4 + c and ac < 2.8 + (al - 2.4) * 0.55 - c):
                     return True
         return False
@@ -1456,16 +1357,14 @@ def nodes_and_markers(obstacles, tether):
     for name, (x, y, dx, dy) in spawns.items():
         A.mk(name, (x, y, 0.0), A.face_dir_deg(dx, dy))
         all_nodes.append((x, y))
-    # The hideout: radius = scale / 2 + 1 (CopsAndRobbersMode.DropRadius). Scale 26 -> 14 m, every robber's start inside.
+    # hideout: radius = scale / 2 + 1 (CopsAndRobbersMode.DropRadius), scale 26 -> 14 m
     A.mk("MK_HIDEOUT", (CX, 86.0, 0.0), 0.0, (26, 26, 26))
     A.mk("MK_POLICE_STATION", (-121, -100, 0.0))
-    # Escapes: scale 20 -> 11 m
     escapes = {"MK_ESCAPE_1": (-104.0, 84.0), "MK_ESCAPE_2": (110.0, -86.0), "MK_ESCAPE_3": (5.0, -91.0)}
     for name, (x, y) in escapes.items():
         A.mk(name, (x, y, 0.0), 0.0, (20, 20, 20))
         all_nodes.append((x, y))
     all_nodes.append((CX, 86.0))
-    # Gold: in each niche, 1.9 m inside the mouth
     loot = []
     for k, b in enumerate(BAY):
         ux, uy = b["dir"]
@@ -1475,7 +1374,6 @@ def nodes_and_markers(obstacles, tether):
         loot.append((x, y))
         all_nodes.append((x, y))
 
-    # ---- checks, from the numbers
     xs = np.arange(-179.5, 180.0, 1.0)
     ys = np.arange(-140.5, 141.0, 1.0)
     X, Y = np.meshgrid(xs, ys, indexing="ij")
@@ -1487,7 +1385,7 @@ def nodes_and_markers(obstacles, tether):
         s, t = x + 179.5 - i, y + 140.5 - j
         return (f[i, j] * (1 - s) + f[i + 1, j] * s) * (1 - t) + (f[i, j + 1] * (1 - s) + f[i + 1, j + 1] * s) * t
 
-    # the bots' links: the mode's BotNavGraph sweep (radius 1.1 at 1.5 up, 75 m at most)
+    # bots' links: the mode's BotNavGraph sweep (radius 1.1 at 1.5 up, 75 m at most)
     N = len(all_nodes)
     links = [[] for _ in range(N)]
     for a in range(N):
@@ -1522,7 +1420,6 @@ def nodes_and_markers(obstacles, tether):
     INFO["nav"] = {"nodes": N, "links": sum(len(l) for l in links) // 2, "reached": len(seen), "cut_off": [all_nodes[i] for i in range(N) if i not in seen][:12],
                    "isolated": sum(1 for l in links if not l)}
 
-    # flood fills: which starts reach everything for a car of half-width c
     def flood(c, sx, sy):
         free = np.zeros(f.shape, bool)
         fine = f < -c
@@ -1556,7 +1453,6 @@ def nodes_and_markers(obstacles, tether):
     INFO["flood_two_cars_2.5"] = {"unreached_loot": reached(vis25, loot), "tunnel_open": bool(vis25[int(82 + 179.5), int(-24 + 140.5)]),
                                   "unreached_all": len(reached(vis25, [n for n in all_nodes]))}
 
-    # distances (by flood) from the two ends of the tunnel with and without it
     def path_len(c, a, b, tunnel_open=True):
         free = np.zeros(f.shape, bool)
         for (i, j) in np.argwhere(f < -c):
@@ -1576,7 +1472,6 @@ def nodes_and_markers(obstacles, tether):
                     dq3.append((p, q))
         return -1
     INFO["shortcut"] = {"through_tunnel_manhattan": path_len(1.2, (56, -24), (108, -24), True), "round_manhattan": path_len(1.2, (56, -24), (108, -24), False)}
-    # thickness of the rock between a gold chimney's niche-back and any other valley; loot's own clearance
     INFO["loot_f_walls"] = [round(float(f_at(x, y)), 1) for (x, y) in loot]
     INFO["bay_rock_before_bay"] = []
     for b in BAY:
@@ -1588,7 +1483,6 @@ def nodes_and_markers(obstacles, tether):
     INFO["spawn_f"] = {name: round(float(f_at(v[0], v[1])), 1) for name, v in spawns.items()}
 
 
-# ---------------------------------------------------------------- main
 def main():
     A.new_scene()
     terrain()

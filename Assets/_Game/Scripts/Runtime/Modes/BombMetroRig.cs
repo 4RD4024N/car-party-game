@@ -8,32 +8,21 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The metro arena's moving parts (BombMode.Arena.Metro.cs builds them and hands them over), on every machine:
-    /// <list type="bullet">
-    /// <item>The trains: the host books one through a trench as the arena hazard (<see cref="TrainKind"/>: A = trench
-    /// sign, direction, speed); every machine reads it off <see cref="PartyModeNet.Hazard"/> and runs the same timetable
-    /// on the server clock - 3 s of bells, flashing lights, gates down and the drawbridges up, then the train (a
-    /// kinematic solid) from one tunnel to the other, then the bridges down. Each trench remembers its own train, so
-    /// one still finishing is not cut off when the next is booked for the other.</item>
-    /// <item>The host throws whoever is in the train's lane out onto the platform ahead of it (and puts anyone still in
-    /// its way, or riding it, there outright): nobody is crushed.</item>
-    /// <item>Looks only: split-flap boards flipping, escalator steps, pigeons that take off when a car comes close.</item>
-    /// </list>
+    /// The metro arena's moving parts on every machine (BombMode.Arena.Metro.cs builds and hands them over): trains booked
+    /// by the host as an arena hazard (A = trench sign, direction, speed) and run on the server clock (3 s of warning, then
+    /// the train, then the bridges down), the host's shove that throws anyone in the train's lane onto the platform, and
+    /// looks only (split-flap boards, escalators, pigeons).
     /// </summary>
     public class BombMetroRig : MonoBehaviour
     {
-        /// <summary>The arena hazard's kind for a train (a value the shared hazard view does not draw).</summary>
         public const byte TrainKind = 183;
         public const float WarnSeconds = 3f;
         const float TrainHalf = 20f;
-        /// <summary>From the middle to a train's middle when it is just inside its tunnel.</summary>
         public const float Run = 92f;
-        /// <summary>Where a train waits (far inside a tunnel), from the middle along X.</summary>
         public const float ParkX = 130f;
         const float LaneHalf = 2.5f, LaneMid = 27.5f, DeckUp = 84f, ArmUp = 82f;
         const float RaiseFrom = -2.2f, RaiseFor = 1.2f, LowerFor = 1.4f;
 
-        /// <summary>Seconds a train takes from one tunnel to the other.</summary>
         public static float PassSeconds(float speed) => 2f * Run / Mathf.Max(1f, speed);
 
         sealed class Trench
@@ -48,14 +37,12 @@ namespace CarParty.Modes
             public readonly List<Vector3> bells = new();
             public readonly List<(Renderer red, Renderer green, Vector3 at)> portals = new();
             public readonly List<Light> glows = new();
-            // The train booked for it.
             public ushort id;
             public bool booked;
             public double startsAt;
             public float duration, speed;
             public int dir;
             public float lastT = float.NegativeInfinity, nextBell, nextClank;
-            // Host: who was thrown out by this train already.
             public readonly HashSet<NetworkPlayer> thrown = new();
         }
 
@@ -72,8 +59,6 @@ namespace CarParty.Modes
             lampOff = ArenaKit.Lit(new Color(0.25f, 0.05f, 0.04f));
             greenOn = ArenaKit.Glow(new Color(0.2f, 1f, 0.35f), 3f);
         }
-
-        // ================= Built by the arena =================
 
         public void AddTrain(int sign, Rigidbody body, float laneZ, float y)
         {
@@ -137,8 +122,6 @@ namespace CarParty.Modes
             return r;
         }
 
-        // ---------- Escalators ----------
-
         sealed class Escalator
         {
             public Vector3 a, b;
@@ -161,11 +144,9 @@ namespace CarParty.Modes
             escalators.Add(e);
         }
 
-        // ---------- Boards ----------
-
         sealed class Board
         {
-            public readonly List<TextMesh[]> rows = new(); // per face: four rows
+            public readonly List<TextMesh[]> rows = new();
             public readonly List<TextMesh> clocks = new();
             public readonly List<Transform[]> flaps = new();
             public readonly string[] shown = new string[4];
@@ -176,7 +157,6 @@ namespace CarParty.Modes
         }
 
         readonly List<Board> boards = new();
-        // The stops on the board: "sign.metro.stop.0" ... in the language tables.
         const int StopCount = 16;
         static readonly Color Amber = new(1f, 0.7f, 0.15f);
 
@@ -185,7 +165,6 @@ namespace CarParty.Modes
             var board = new Board { next = Random.Range(1f, 5f), offset = Random.Range(0, StopCount) };
             foreach (float side in twoFaced ? new[] { 1f, -1f } : new[] { 1f })
             {
-                // The face toward local +z (side 1) or -z: a viewer there looks back across it.
                 var face = turn * Quaternion.Euler(0f, side > 0 ? 180f : 0f, 0f);
                 Vector3 Local(float x, float y) => middle + turn * new Vector3(side > 0 ? -x : x, y, side * 0.222f);
                 var rows = new TextMesh[4];
@@ -212,11 +191,9 @@ namespace CarParty.Modes
             boards.Add(board);
         }
 
-        // ---------- The glass roof ----------
-
         public void BuildGlassRoof(Transform parent, float girderY)
         {
-            // Over the girders' top chords (the girder model's: 0.45 + 4.1 (1 - (z/72)^2) + 0.41 over its foot).
+            // top chords of the girder model: 0.45 + 4.1 (1 - (z/72)^2) + 0.41 over its foot
             const int nz = 24;
             float[] xs = { -72f, -64f, -48f, -32f, -16f, 0f, 16f, 32f, 48f, 64f, 72f };
             float Top(float z) => girderY + 0.45f + 4.1f * (1f - (z / 72f) * (z / 72f)) + 0.45f;
@@ -231,7 +208,6 @@ namespace CarParty.Modes
                     vertices.Add(center + new Vector3(xs[i + 1], Top(z0), z0));
                     vertices.Add(center + new Vector3(xs[i + 1], Top(z1), z1));
                     vertices.Add(center + new Vector3(xs[i], Top(z1), z1));
-                    // Both ways round: seen from under it and from over it.
                     triangles.AddRange(new[] { f, f + 2, f + 1, f, f + 3, f + 2, f, f + 1, f + 2, f, f + 2, f + 3 });
                 }
             var mesh = new Mesh { name = "MetroGlass" };
@@ -245,7 +221,6 @@ namespace CarParty.Modes
             var r = glass.AddComponent<MeshRenderer>();
             r.sharedMaterial = ArenaKit.Fade(new Color(0.55f, 0.75f, 0.95f, 0.13f));
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // Glazing bars across the bays.
             var steel = new Color(0.19f, 0.28f, 0.36f);
             for (int k = 0; k <= nz; k++)
             {
@@ -255,14 +230,12 @@ namespace CarParty.Modes
             }
         }
 
-        // ---------- Pigeons ----------
-
         sealed class Pigeon
         {
             public Transform body;
             public Vector3 home, at, from, to;
             public float yaw, flyStart, flyTime, until, nextHop, peck;
-            public int state; // 0 on the ground, 1 flying, 2 perched
+            public int state;  // 0 ground, 1 flying, 2 perched
         }
 
         readonly List<Pigeon> pigeons = new();
@@ -293,8 +266,6 @@ namespace CarParty.Modes
         }
 
         public void AddPerch(Vector3 at) => perches.Add(at);
-
-        // ================= Every frame =================
 
         void Update()
         {
@@ -330,7 +301,7 @@ namespace CarParty.Modes
             Pigeons();
         }
 
-        // Seconds since this trench's train left its tunnel (negative in the warning), or a long way off with none.
+        // seconds since the trench's train left its tunnel (negative in the warning); far off with none
         static float Clock(Trench t, double now) => t.booked ? (float)(now - t.startsAt) : -1000f;
 
         void Signals(Trench t, float s)
@@ -354,7 +325,6 @@ namespace CarParty.Modes
                 if (red) red.sharedMaterial = stop ? lampOn : lampOff;
                 if (green) green.enabled = !stop;
             }
-            // Gates: down over the first 0.8 s of the warning, up once the bridges are down again.
             float down;
             if (s < -WarnSeconds) down = 0f;
             else if (s < -WarnSeconds + 0.8f) down = (s + WarnSeconds) / 0.8f;
@@ -363,8 +333,7 @@ namespace CarParty.Modes
             foreach (var (arm, rest) in t.arms)
                 if (arm) arm.rotation = rest * Quaternion.Euler(-ArmUp * (1f - Smooth(down)), 0f, 0f);
 
-            // Bells through the warning, from the crossing nearest the listener; the horn as it leaves the tunnel; the
-            // wheels' clatter on the way through.
+            // bells through the warning from the nearest crossing; horn at the tunnel exit; clatter on the way through
             var cam = Camera.main;
             Vector3 ear = cam ? cam.transform.position : center;
             if (warn && s < 0.6f && Time.time >= t.nextBell && t.bells.Count > 0)
@@ -392,7 +361,6 @@ namespace CarParty.Modes
             return u * u * (3f - 2f * u);
         }
 
-        // The train's middle along X (from the arena's middle) at this time.
         static float TrainX(Trench t, float s)
         {
             if (!t.booked || s < 0f || s > t.duration) return ParkX;
@@ -408,8 +376,6 @@ namespace CarParty.Modes
             if (s < t.duration + LowerFor) return DeckUp * (1f - Smooth((s - t.duration) / LowerFor));
             return 0f;
         }
-
-        // ================= Physics: trains, bridges, the host's shove =================
 
         void FixedUpdate()
         {
@@ -441,14 +407,12 @@ namespace CarParty.Modes
             foreach (var r in t.looks)
             {
                 if (!r) continue;
-                // The plain box shows only where no model dressed it.
                 bool want = shown && (r.name != "TrainBody" || r.transform.childCount == 0);
                 if (r.enabled != want) r.enabled = want;
             }
         }
 
-        // Host: anyone in the train's lane (or on it) ahead of it is thrown out onto the platform beside the lane; anyone
-        // still in its way when it arrives, or riding it, is put there outright.
+        // host: anyone in the train's lane or on it is thrown onto the platform beside it, or put there outright
         void Shove(Trench t, float trainX)
         {
             Vector3 outward = new(0f, 0f, t.sign);
@@ -457,16 +421,14 @@ namespace CarParty.Modes
                 if (!p || !p.IsInWorld || p.TeleportPending) continue;
                 Vector3 local = p.transform.position - center;
                 float dz = Mathf.Abs(local.z - t.sign * LaneMid);
-                // Down in the lane (a car in the car lane beside it is clear of it), or up on the train's roof.
                 bool inTrench = local.y < -1.2f && local.y > -6f && dz < 2.8f;
                 bool onRoof = local.y > 0.8f && local.y < 3.2f && dz < 1.7f;
                 if (!inTrench && !onRoof) continue;
-                float rel = (local.x - trainX) * t.dir;  // + ahead of the train's middle
+                float rel = (local.x - trainX) * t.dir;
                 float ahead = rel - TrainHalf;
                 if (inTrench && ahead > 0f && ahead < 10f && !t.thrown.Contains(p))
                 {
                     t.thrown.Add(p);
-                    // From the hall side of the lane and a little behind: up and out over the outer edge.
                     Vector3 blast = p.transform.position - outward * 3f - new Vector3(t.dir, 0f, 0f) * 1.5f;
                     blast.y = p.transform.position.y - 0.5f;
                     Blasts.Strike(p, blast, 7.5f, 10f, 0.15f);
@@ -484,8 +446,6 @@ namespace CarParty.Modes
                 }
             }
         }
-
-        // ================= Looks =================
 
         void Escalators()
         {
@@ -508,7 +468,6 @@ namespace CarParty.Modes
             string clock = $"{(minutes / 60) % 24:00}:{minutes % 60:00}";
             foreach (var b in boards)
             {
-                // Row 0 is the next train: a warning while one is coming, else the north and south lines' next stops.
                 string first = null;
                 foreach (var t in trenches)
                 {

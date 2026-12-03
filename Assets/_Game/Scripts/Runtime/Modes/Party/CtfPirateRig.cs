@@ -7,15 +7,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves in "Korsan Koyu": palms and sails swaying, boats riding, gulls wheeling, the skull's eyes and the lanterns
-    /// breathing, rings on the lagoon; and the lagoon on the cars: on any machine the shallows take the speed of the car
-    /// simulated there, and throw up spray round every car in them. Only looks and each machine's own car, so nothing is
-    /// networked.
-    /// </summary>
+    /// <summary>Ambient motion in "Korsan Koyu", plus shallow-water drag and spray for cars (looks only, not networked).</summary>
     public sealed class CtfPirateRig : MonoBehaviour
     {
-        // The share of the speed over WadeFree the water takes per second.
+        // share of speed over WadeFree lost per second
         const float WadeDrag = 0.8f;
         const float WadeFree = 8f;
         const int MaxRipples = 14;
@@ -99,7 +94,6 @@ namespace CarParty.Modes
             spray.Play();
         }
 
-        /// <summary>Something made for this arena alone (a mesh, a material): destroyed with it.</summary>
         public void Own(Object thing) => owned.Add(thing);
 
         public void AddPalm(Transform pivot, Quaternion rest, float phase)
@@ -155,7 +149,6 @@ namespace CarParty.Modes
                 {
                     float a = t * g.speed + g.phase;
                     g.transform.position = g.middle + new Vector3(Mathf.Cos(a) * g.radius, Mathf.Sin(a * 2.3f) * 1.4f, Mathf.Sin(a) * g.radius * 0.65f);
-                    // Along its circle, banked into it, its wings beating now and then.
                     Vector3 heading = new(-Mathf.Sin(a) * g.speed, 0f, Mathf.Cos(a) * g.speed * 0.65f);
                     float bank = g.speed > 0f ? -14f : 14f;
                     float beat = Mathf.Max(0f, Mathf.Sin(a * 3.1f)) * Mathf.Sin(t * 11f + g.phase) * 8f;
@@ -198,7 +191,7 @@ namespace CarParty.Modes
             w.last = position;
 
             float ground = CaptureTheFlagMode.PirateHeight(position.x - middle.x, position.z - middle.z);
-            // In the water, on its bed: a car on a rope bridge over the same spot stands well above this.
+            // bridge cars stand well above the bed
             bool wet = ground < -0.12f && position.y - middle.y < 0.55f && Mathf.Abs(position.x - middle.x) < 72f;
 
             if (wet && !w.wet && speed > 4f)
@@ -220,7 +213,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // The water takes the speed: wherever the car is simulated, sideways only (a jump keeps its fall).
+            // sideways only, a jump keeps its fall
             if (p.IsOwner && p.Car.GroundedWheelCount > 0)
             {
                 Vector3 v = p.Car.Velocity;
@@ -254,7 +247,6 @@ namespace CarParty.Modes
             if (Random.value < 0.12f) Ring(position, Mathf.Lerp(3f, 6f, k), 0.26f);
         }
 
-        // A ring opening on the water, 3 cm over it, no depth written.
         void Ring(Vector3 position, float size, float alpha)
         {
             if (ripples.Count >= MaxRipples) return;

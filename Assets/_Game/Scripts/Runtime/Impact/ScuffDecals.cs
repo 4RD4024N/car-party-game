@@ -6,34 +6,20 @@ using UnityEngine.SceneManagement;
 namespace CarParty.Impact
 {
     /// <summary>
-    /// The marks a scraping car leaves on what it scrapes (<see cref="CarScrape"/>), as URP decals projected onto the
-    /// surface itself: they wrap a curved wall or a corner, never hang in the air, ride along on a moving gate or
-    /// pushed crate (each is parented to what it was stamped on), and an invisible wall gets none (there is nothing
-    /// drawn there to project onto). The surface's shader must take decals (URP Lit, CarParty/Surface Triplanar...).
-    /// <para>
-    /// A scrape is one stroke (<see cref="Chain"/>) laid in short segments (<see cref="Stamp"/>), each picking up the
-    /// stroke texture (Resources/Impact/T_ScuffStrokes, drawn by Tools/fx/scuff_strokes.py) where the last left off: a
-    /// mark that wanders, swells and thins, breaks off and takes again, patchy, never a ruled line. The texture is data
-    /// (r paint rubbed on, g scratches and grit, a coverage), tinted per car paint: the stock decal shader takes no
-    /// colour, so each paint gets its own small copy.
-    /// </para>
-    /// At most <see cref="Max"/> segments live at once (the oldest is reused); each fades out over its last seconds.
+    /// URP decal projectors stamped along a scrape (<see cref="CarScrape"/>), parented to what they hit so they ride
+    /// moving props. Strokes come from Resources/Impact/T_ScuffStrokes (Tools/fx/scuff_strokes.py), tinted per car paint
+    /// since the stock decal shader takes no colour. At most <see cref="Max"/> segments live; the oldest is reused.
     /// </summary>
     public static class ScuffDecals
     {
-        /// <summary>Segments alive at once, across all cars.</summary>
         public const int Max = 200;
-        /// <summary>Seconds a mark stays, the last <see cref="FadeTime"/> of them fading.</summary>
         public const float Lifetime = 12f, FadeTime = 3f;
-        /// <summary>How deep (m) the projection reaches either side of the surface.</summary>
         public const float Depth = 0.2f;
-        /// <summary>Metres of scrape one length of the stroke texture covers (it tiles on).</summary>
         public const float StripMeters = 4f;
 
         const string StripPath = "Impact/T_ScuffStrokes";
         const int Rows = 4;
 
-        /// <summary>One scrape's stroke: which of the texture's strokes, mirrored or not, how far along it, how strong.</summary>
         public struct Chain
         {
             public int row;
@@ -42,7 +28,6 @@ namespace CarParty.Impact
             public float strength;
         }
 
-        /// <summary>A new stroke: a random one of the four, from a random point along it, at its own strength.</summary>
         public static Chain NewChain() => new()
         {
             row = Random.Range(0, Rows),
@@ -81,20 +66,13 @@ namespace CarParty.Impact
 
         static void OnUnloaded(Scene scene)
         {
-            // The marks on that scene's walls went with it; forget the dead ones.
             live.RemoveAll(m => !m.projector);
             while (spare.Count > 0 && !spare.Peek()) spare.Pop();
         }
 
-        /// <summary>Segments alive now (for tests).</summary>
         public static int Count => live.Count;
 
-        /// <summary>
-        /// The next piece of <paramref name="chain"/>'s stroke, from <paramref name="from"/> to <paramref name="to"/> on
-        /// the surface facing <paramref name="normal"/> (out of it), <paramref name="width"/> m across, in
-        /// <paramref name="paint"/>; stuck to <paramref name="attach"/> (null: the still world). The chain moves on by
-        /// the piece's length.
-        /// </summary>
+        /// <summary>Lays the next piece of <paramref name="chain"/>'s stroke from <paramref name="from"/> to <paramref name="to"/>; attach null sticks it to the world.</summary>
         public static void Stamp(ref Chain chain, Vector3 from, Vector3 to, Vector3 normal, float width, Color paint, Transform attach)
         {
             if (!Application.isPlaying) return;
@@ -117,17 +95,12 @@ namespace CarParty.Impact
             chain.u = Mathf.Repeat(chain.u + length, StripMeters);
         }
 
-        /// <summary>
-        /// Sets a projector up as a piece of <paramref name="chain"/>'s stroke (public for the editor's preview): projecting
-        /// into the surface (its z), along the scrape (its x, the texture's u, picking up where the last piece left
-        /// off), across it (its y, the stroke's row).
-        /// </summary>
+        /// <summary>Sets a projector up as one piece of the stroke (public for the editor preview).</summary>
         public static void Place(DecalProjector projector, Vector3 from, Vector3 to, Vector3 normal, Vector3 along, float length,
             float width, Chain chain)
         {
             Vector3 forward = -normal;
             projector.transform.SetPositionAndRotation((from + to) * 0.5f, Quaternion.LookRotation(forward, Vector3.Cross(forward, along)));
-            // Exactly end to end: the stroke runs on across the joins (an overlap would draw a darker seam).
             float span = length;
             projector.size = new Vector3(span, width, Depth);
             projector.pivot = Vector3.zero;
@@ -153,7 +126,6 @@ namespace CarParty.Impact
             }
             if (live.Count >= Max)
             {
-                // The oldest piece goes to the new one.
                 var oldest = live[0];
                 live.RemoveAt(0);
                 if (oldest.projector) return oldest.projector;
@@ -166,7 +138,7 @@ namespace CarParty.Impact
             return projector;
         }
 
-        // Once a frame (on the marks' root): each piece fades over its last seconds, then goes back to the spares.
+        // fades each piece over its last seconds, then returns it to the spares
         sealed class Fader : MonoBehaviour
         {
             void Update()
@@ -177,7 +149,7 @@ namespace CarParty.Impact
                     var mark = live[i];
                     if (!mark.projector)
                     {
-                        live.RemoveAt(i); // what it was stuck to is gone
+                        live.RemoveAt(i);
                         continue;
                     }
                     float age = now - mark.born;
@@ -200,10 +172,7 @@ namespace CarParty.Impact
             }
         }
 
-        // ================= The look =================
-
-        /// <summary>The decal material in <paramref name="paint"/> (shared by every car of about that colour); null
-        /// without the stroke texture.</summary>
+        /// <summary>The decal material for <paramref name="paint"/>, shared by similar colours; null without the stroke texture.</summary>
         public static Material MaterialFor(Color paint)
         {
             Color32 c = paint;
@@ -219,8 +188,7 @@ namespace CarParty.Impact
             return material;
         }
 
-        // The stroke in a paint: where paint is rubbed on, the paint itself (a touch darker); scratches and grit, the
-        // paint gone dark and dirty.
+        // rubbed-on paint is the paint a touch darker; scratches and grit are dark and dirty
         static Texture2D Tinted(Color paint)
         {
             if (!LoadStrip()) return null;
@@ -239,7 +207,6 @@ namespace CarParty.Impact
             var texture = new Texture2D(stripWidth, stripHeight, TextureFormat.RGBA32, true)
             {
                 name = "ScuffStrokes", filterMode = FilterMode.Trilinear, anisoLevel = 4, hideFlags = HideFlags.DontSave,
-                // Along the scrape it tiles on; across, each stroke keeps to its own row.
                 wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp,
             };
             texture.SetPixels32(pixels);

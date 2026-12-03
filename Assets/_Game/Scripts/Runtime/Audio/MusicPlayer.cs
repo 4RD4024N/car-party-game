@@ -5,24 +5,17 @@ using Random = UnityEngine.Random;
 
 namespace CarParty.Audio
 {
-    /// <summary>
-    /// The music (Resources/Music, CC0 - see Resources/Sfx/CREDITS.txt): a track for the menus and the room, a quiet
-    /// one under each round picked from the pool that fits its mode (races, arena brawls, party games, the night and
-    /// maze hunts), and the results track at the match's end (a moment after the crowd and the fanfare). Never the same
-    /// track twice in a row. Two sources cross-fade between tracks; the level follows the music slider
-    /// (<see cref="GameSettings.MusicVolume"/>). Silent during the start-up intro and headless.
-    /// </summary>
+    /// <summary>Music (Resources/Music, CC0, see Resources/Sfx/CREDITS.txt): menu, per-mode round pools, results; cross-fades two sources</summary>
     public class MusicPlayer : MonoBehaviour
     {
         readonly struct Song
         {
             public readonly string Path;
-            public readonly float Gain; // under the slider: the base level times the file's own trim
+            public readonly float Gain;
             public Song(string file, float level, float trim = 1f) { Path = "Music/" + file; Gain = level * trim; }
         }
 
-        // Base levels: the match's stays under the engines. The trims even the files out (measured after the
-        // importer's peak normalise, see MusicImport in the editor scripts) against Music_Match / Music_Menu.
+        // match level stays under the engines; trims even the files out after the importer's peak normalise
         const float MenuLevel = 0.5f, MatchLevel = 0.22f, ResultsLevel = 0.45f;
 
         static readonly Song[] Menu = { new("Music_Menu", MenuLevel), new("Music_Menu_2", MenuLevel, 0.92f) };
@@ -53,7 +46,7 @@ namespace CarParty.Audio
             new("Music_Brawl_2", MatchLevel, 1.13f),
         };
 
-        // A mode (its class name) -> its pool; a mode not listed here plays the brawl pool.
+        // mode class name to pool; unlisted modes play the brawl pool
         static readonly Dictionary<string, Song[]> PoolOf = new()
         {
             ["RaceMode"] = Race, ["CombatRaceMode"] = Race, ["StuntRaceMode"] = Race, ["MineRaceMode"] = Race,
@@ -64,7 +57,6 @@ namespace CarParty.Audio
         };
 
         const float Fade = 1.6f, ResultsDelay = 3f;
-        // What is wanted now: silence, the menus, the results, or round n (0 and up).
         const int Silence = -1, MenuSlot = -2, ResultsSlot = -3;
 
         readonly AudioSource[] sources = new AudioSource[2];
@@ -107,13 +99,12 @@ namespace CarParty.Audio
                 slot = want;
                 var song = pool == null ? Fallback : Pick(pool);
                 var clip = pool == null ? null : Load(ref song);
-                // The same file already playing (a one-track pool): it carries on.
+                // same file already playing (a one-track pool) carries on
                 if (!clip || clip != sources[current].clip)
                 {
-                    // The other source takes the new track; the old one fades out.
                     current = 1 - current;
                     sources[current].Stop();
-                    sources[current].clip = clip; // none (no track, or every file missing): silent
+                    sources[current].clip = clip;
                     levels[current] = 0f;
                     if (clip) sources[current].Play();
                 }
@@ -138,7 +129,6 @@ namespace CarParty.Audio
             }
         }
 
-        // A random song of the pool, not the one just played (while the pool has another).
         Song Pick(Song[] pool)
         {
             int count = 0;
@@ -150,7 +140,7 @@ namespace CarParty.Audio
             return pool[0];
         }
 
-        // The song's clip; a missing file falls back to Music_Match.
+        // a missing file falls back to Music_Match
         static AudioClip Load(ref Song song)
         {
             var clip = Resources.Load<AudioClip>(song.Path);
@@ -185,7 +175,7 @@ namespace CarParty.Audio
                     pool = Results;
                     return ResultsSlot;
                 case GameState.Loading:
-                    return slot; // what was playing carries on behind the loading screen
+                    return slot;
                 default:
                     matchEndAt = -1f;
                     var mode = gm.Mode;

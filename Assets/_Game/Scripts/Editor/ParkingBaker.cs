@@ -78,13 +78,11 @@ namespace CarParty.EditorTools
             var hall = Object.FindFirstObjectByType<ParkingHallView>();
             if (!hall) throw new InvalidOperationException("ParkingHallView not found in " + MapScenePath);
 
-            // Clean previous lighting rig if any
             var oldRig = hall.transform.Find("ParkingLightingRig");
             if (oldRig) Object.DestroyImmediate(oldRig.gameObject);
             var rig = new GameObject("ParkingLightingRig");
             rig.transform.SetParent(hall.transform, false);
 
-            // 1. Generate / verify secondary UVs and static GI flags on renderers
             foreach (var r in hall.GetComponentsInChildren<MeshRenderer>())
             {
                 if (r.name.StartsWith("Indicator_"))
@@ -100,7 +98,6 @@ namespace CarParty.EditorTools
                 if (!filter || !filter.sharedMesh) continue;
                 var mesh = filter.sharedMesh;
 
-                // Ensure secondary UVs are generated
                 UnwrapParam.SetDefaults(out var uv);
                 uv.packMargin = 0.015f;
                 Unwrapping.GenerateSecondaryUVSet(mesh, uv);
@@ -112,7 +109,6 @@ namespace CarParty.EditorTools
                 r.stitchLightmapSeams = true;
             }
 
-            // 2. Configure Directional Sun for warm exterior punch & indirect bounce
             var sun = hall.transform.Find("LateAfternoonSun")?.GetComponent<Light>();
             if (!sun)
             {
@@ -125,7 +121,7 @@ namespace CarParty.EditorTools
             sun.intensity = 2.0f;
             sun.lightmapBakeType = LightmapBakeType.Mixed;
             sun.shadows = LightShadows.Soft;
-            // The roof should fully block direct sun; indirect light keeps the hall visible.
+            // roof fully blocks direct sun, indirect keeps the hall visible
             sun.shadowStrength = 1f;
             sun.shadowBias = 0.025f;
             sun.bounceIntensity = 1.4f;
@@ -134,7 +130,6 @@ namespace CarParty.EditorTools
             var parkingLighting = hall.GetComponent<ParkingLighting>();
             if (parkingLighting) parkingLighting.Sun = sun;
 
-            // 3. Configure Ceiling lights & rectangular area fills for realistic light pools
             var ceilingFillsNode = new GameObject("CeilingAreaFills");
             ceilingFillsNode.transform.SetParent(rig.transform, false);
 
@@ -155,7 +150,6 @@ namespace CarParty.EditorTools
                 ceiling.shadowNormalBias = 0.2f;
                 ceiling.shadowResolution = LightShadowResolution.Medium;
 
-                // Baked rectangular luminaire area light
                 var fillGo = new GameObject("LuminaireAreaFill");
                 fillGo.transform.SetParent(ceilingFillsNode.transform, false);
                 fillGo.transform.localPosition = ceiling.transform.localPosition;
@@ -172,7 +166,6 @@ namespace CarParty.EditorTools
                 fill.bounceIntensity = 1.2f;
             }
 
-            // 4. Lobby warm light
             var lobby = hall.transform.Find("LobbyWarmLight")?.GetComponent<Light>();
             if (lobby)
             {
@@ -185,7 +178,6 @@ namespace CarParty.EditorTools
                 lobby.bounceIntensity = 1.2f;
             }
 
-            // 5. Reflection Probes across aisles with box projection
             var reflectionNode = new GameObject("ReflectionProbes");
             reflectionNode.transform.SetParent(rig.transform, false);
 
@@ -199,8 +191,7 @@ namespace CarParty.EditorTools
                 var p = pGo.AddComponent<ReflectionProbe>();
                 p.mode = ReflectionProbeMode.Baked;
                 p.resolution = 256;
-                // Cover the southern bays down to z=-69, including a full blend margin.
-                // Keep the baked capture position; extend only its influence/projection box.
+                // southern bays reach z=-69 incl. blend margin; only the influence box grows, capture stays
                 p.size = new Vector3(46f, 7f, z < 0 ? 64f : 48f);
                 p.center = new Vector3(0f, 0f, z < 0 ? -8f : 0f);
                 p.boxProjection = true;
@@ -210,7 +201,6 @@ namespace CarParty.EditorTools
                 p.clearFlags = ReflectionProbeClearFlags.Skybox;
             }
 
-            // 6. Comprehensive Light Probe Grid for dynamic cars
             var probeGo = new GameObject("LightProbeGrid");
             probeGo.transform.SetParent(rig.transform, false);
             var probeGroup = probeGo.AddComponent<LightProbeGroup>();
@@ -222,7 +212,6 @@ namespace CarParty.EditorTools
                 points.Add(new Vector3(x, y, z));
             probeGroup.probePositions = points.ToArray();
 
-            // 7. Global Volume for Post-Processing
             var volGo = new GameObject("ParkingGlobalVolume");
             volGo.transform.SetParent(rig.transform, false);
             var vol = volGo.AddComponent<Volume>();
@@ -241,7 +230,6 @@ namespace CarParty.EditorTools
             }
             if (profile) vol.sharedProfile = profile;
 
-            // 8. High Quality Lighting Settings
             var settings = AssetDatabase.LoadAssetAtPath<LightingSettings>(ProductionSettingsPath);
             if (!settings)
             {
@@ -299,7 +287,7 @@ namespace CarParty.EditorTools
             {
                 if(r.name.StartsWith("Indicator_"))continue;
                 var filter=r.GetComponent<MeshFilter>();
-                // Keep draft UVs separate from the game's imported mesh assets.
+                // draft UVs stay off the imported mesh assets
                 var mesh=Object.Instantiate(filter.sharedMesh);mesh.name=filter.sharedMesh.name+"_DraftUV";
                 UnwrapParam.SetDefaults(out var uv);uv.packMargin=.015f;Unwrapping.GenerateSecondaryUVSet(mesh,uv);
                 string path=Folder+"/"+mesh.name+".asset";

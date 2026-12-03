@@ -6,7 +6,6 @@ import sumo_lib as S
 from sumo_lib import *
 from sumo_arenas_a import new_meta, HILL_R
 
-# ------------------------------------------------------------ 04 DONUT
 def a04(nn, root, ctx):
     tag = "donut"
     N, RO, RI = 64, 23.9, 8.0
@@ -21,8 +20,7 @@ def a04(nn, root, ctx):
         a = math.radians(22.5 + 45 * k)
         ux, uy = math.cos(a), math.sin(a)
         nx, ny, w = -uy, ux, 0.15
-        # spoke is split where it crosses the 15 m ring line (14.85-15.15) so the two decals never stack (z-fight).
-        # The ring is a 64-gon with a vertex on each spoke axis, so the cut follows its chords (u = R - |l| tan(d/2)).
+        # spoke split at the 15 m ring line (14.85-15.15) so the two decals never stack; ring is a 64-gon, cut follows its chords
         tq = math.tan(math.pi / N)
         def P(u, l):
             return (u * ux + l * nx, u * uy + l * ny, 0.01)
@@ -79,8 +77,7 @@ def a04(nn, root, ctx):
     meta.update(spawns=spawns, hill=None, hill_r=None, rmax=RO, top=1.0, layout="ring", theta=TH, ring_r=RS, shifts=SH)
     return meta
 
-# ------------------------------------------------------------ 05 TIERS
-TIERS_H = 23.0   # floor half size (was 20); ramps, deck and slopes keep their size
+TIERS_H = 23.0
 
 def a05(nn, root, ctx):
     tag = "tiers"
@@ -174,28 +171,26 @@ def a05(nn, root, ctx):
                columns=["eae6dc", "d9c79e"], shirts=["a6402f", "d9ad33", "eae6dc", "1f66d9", "4aa58e", "f2f2ed"])
     meta["env"] += add_env(root, tag, H * math.sqrt(2), th, ctx["rnd"])
 
-    # props flank each ramp foot (beyond the ramp end, either side of the rim gap)
     for k in range(4):
         x, y = rot2((21.5, 6.0), k)
         meta["brk"].append(make_brk(root, ctx, "cone", (x, y, 0.0)))
     for k, c in enumerate(("d91f1f", "1f47b8", "f5cc1a", "1a8c40")):
         x, y = rot2((21.5, -6.0), k)
         meta["brk"].append(make_brk(root, ctx, "barrel", (x, y, 0.0), c))
-    # ring r=19 on the lower floor; theta 22.5 keeps every spawn off the ramp axes and each one is
-    # pushed 10 deg further toward its diagonal so the ramp foot stays >= 3.5 m away
+    # ring r=19 on the lower floor; theta 22.5 keeps spawns off the ramp axes, each pushed 10 deg toward its diagonal
+    # so the ramp foot stays >= 3.5 m away
     TH, RS, SH = 22.5, 19.0, [10, 10, 10, 10, -10, -10, -10, -10]
     spawns = ring_spawns(RS, TH, 0.3, SH)
     markers(root, nn, spawns, hill=(0, 0, 2.5), hill_r=HILL_R)
     meta.update(spawns=spawns, hill=(0, 0, 2.5), hill_r=HILL_R, rmax=H * math.sqrt(2), top=2.5, layout="ring", theta=TH, ring_r=RS, shifts=SH, half=H)
     return meta
 
-# ------------------------------------------------------------ 06 ISLANDS
-# 3 islets cannot hold point-symmetric spawn pairs (opposite of an islet is always a bridge), so the set
-# is now 4 islets on the axes joined by 4 bridges. Bridge span (rim to rim) is kept at the old value.
+# 3 islets cannot hold point-symmetric spawn pairs (opposite of an islet is always a bridge): 4 islets on the axes,
+# 4 bridges, bridge span (rim to rim) as before
 RIS = 11.0
 DEL = math.asin(3.5 / RIS)
 OLD_RIS = 8.0
-SPAN = 30.0 - 2 * OLD_RIS * math.cos(math.asin(3.5 / OLD_RIS))   # 15.62 m, unchanged
+SPAN = 30.0 - 2 * OLD_RIS * math.cos(math.asin(3.5 / OLD_RIS))
 
 def _dd(a, phi):
     return (a - phi + math.pi) % (2 * math.pi) - math.pi
@@ -329,7 +324,6 @@ def a06(nn, root, ctx):
                cloud=["f2f2ed", "ededeb"])
     meta["env"] += add_env(root, tag, RMAX, th, ctx["rnd"])
 
-    # one prop on the outer side of every islet, a cone on the inner side
     for k, (kind, col) in zip(("E", "N", "W", "S"), (("crate", None), ("barrel", "1f66d9"), ("barrier", None), ("barrel", "d91f1f"))):
         cx, cy = C[k]
         ux, uy = cx / Rc, cy / Rc
@@ -337,7 +331,6 @@ def a06(nn, root, ctx):
         meta["brk"].append(make_brk(root, ctx, kind, loc, col) if col else make_brk(root, ctx, kind, loc))
         meta["brk"].append(make_brk(root, ctx, "cone", (cx - ux * 7.0, cy - uy * 7.0, 0.0)))
 
-    # two cars per islet, either side of the dome (lateral +-6 m, 1 m toward the centre)
     def sp_pt(k, side):
         cx, cy = C[k]
         ux, uy = cx / Rc, cy / Rc

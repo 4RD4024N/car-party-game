@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Host: how fast each car is really going, from where it has been (a client's car is only a proxy on the host, so
-    /// its own speed there says little). Sample every tick; read <see cref="Speed"/>.
-    /// </summary>
+    /// <summary>Host: each car's real speed from where it has been (a client's car is only a proxy there). Sample every tick, read <see cref="Speed"/></summary>
     public sealed class PartyMotion
     {
         readonly Dictionary<NetworkPlayer, (Vector3 position, float time, float speed)> cars = new();
@@ -33,13 +30,13 @@ namespace CarParty.Modes
                 Vector3 moved = position - last.position;
                 moved.y = 0f;
                 float speed = moved.magnitude / dt;
-                // A jump of many metres is a teleport, not speed.
+                // a jump of many metres is a teleport, not speed
                 if (speed > 80f) speed = 0f;
                 cars[p] = (position, now, Mathf.Lerp(last.speed, speed, 0.6f));
             }
         }
 
-        /// <summary>m/s over the last tenth of a second or so (0 for a car not sampled yet).</summary>
+        /// <summary>m/s over the last ~0.1 s (0 if not sampled yet)</summary>
         public float Speed(NetworkPlayer player) => player && cars.TryGetValue(player, out var c) ? c.speed : 0f;
     }
 }

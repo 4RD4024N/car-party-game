@@ -10,32 +10,14 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// FUTBOL "Plaj Kupası" (docs/MapPlan.md 3.1 #2): Map_Football_Beach, rebuilt on its own layout from
-    /// ArtSource/Maps/_build/FootballBeach.py's models (Art/Arenas/FootballBeach*.fbx):
-    /// <list type="bullet">
-    /// <item>a sand pitch 10% wider and shorter than the stadium's (goal line 31.5 m, the same 14 x 6 m mouths and
-    /// 6.5 m boxes), palm-log boards 2.4 m high, invisible walls to the 18 m ceiling all round;</item>
-    /// <item>four sand-dune quarter-pipe banks in the corners (FootballBeachDune at MK_DUNE_1..4), a 3.5 m wall and a
-    /// net to 12 m behind each; a lifeguard tower behind each goal (FootballBeachLifeguard at MK_LIFEGUARD_1..2);</item>
-    /// <item>a beach-bar stand with bleachers on one long side, the turquoise sea beyond the other (Unity -Z), jungle
-    /// hills behind, islets and a sailboat on the bay;</item>
-    /// <item>life (<see cref="FootballBeachAmbience"/>, <see cref="DriftWave"/>): palms sway, gulls circle, beach balls
-    /// bob in the sea, and in the last minute, as the goals narrow, the tide comes in up the shore.</item>
-    /// </list>
-    /// The mode's goal line is the Playground's (the stadium's 35 m): the pitch frame here is scaled along X by
-    /// 31.5 / that, so FootballMode's goal and bot checks (all in the frame's space) land on this pitch's lines, and the
-    /// sliding posts are put back on the mouths at their true size. The second ball waits in a sealed cavity 30 m under
-    /// the spot. Cars that ever get out fall to FootballMode's own check (frame y below 2 x ballOutHeight: back to their
-    /// kick-off spot); a KillVolume trigger 45 m down marks the floor of the world for the shared fall guard.
-    /// </summary>
+    /// <summary>Map_Football_Beach, rebuilt on its own layout from the FootballBeach.py models (Art/Arenas/FootballBeach*.fbx).</summary>
     public static partial class PrototypeBuilder
     {
         const int FootballBeachVersion = 1;
         const string FootballBeachSceneName = "Map_Football_Beach";
         const string FootballBeachStampPrefix = "FootballBeach #";
         static readonly string[] FootballBeachModels = { "FootballBeach", "FootballBeachDune", "FootballBeachLifeguard", "FootballBeachGull" };
-        // Must match FootballBeach.py: the tide's rise (m) and the shore's grade (the foam line runs rise / grade inland).
+        // must match FootballBeach.py: tide rise (m) and shore grade (foam line runs rise / grade inland)
         const float FootballBeachTideRise = 0.65f, FootballBeachShoreGrade = 0.05f;
 
         static string FootballBeachModel(string key) => $"{Root}/Art/Arenas/{key}.fbx";
@@ -51,7 +33,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(sums + "|v" + FootballBeachVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The beach map's scene is missing or older than its models (or this builder).</summary>
+        /// <summary>True when the beach scene is missing or older than its models or builder.</summary>
         public static bool FootballBeachOutOfDate()
         {
             if (FootballBeachModels.Any(k => !File.Exists(FootballBeachModel(k)))) return false;
@@ -59,7 +41,7 @@ namespace CarParty.EditorTools
             return !File.Exists(path) || !File.ReadAllText(path).Contains("m_Name: " + FootballBeachStampPrefix + FootballBeachStamp());
         }
 
-        /// <summary>The upkeep: the beach rebuilt when its models changed; the open scenes put back.</summary>
+        /// <summary>Rebuilds the beach when its models changed and restores the open scenes.</summary>
         public static void BuildFootballBeachIfOutOfDate()
         {
             if (!FootballBeachOutOfDate()) return;
@@ -90,7 +72,7 @@ namespace CarParty.EditorTools
             FootballBeachParts(root);
             FootballBeachLife(root, football.frame);
 
-            // The floor of the world: a big trigger far under the beach (the second ball's cavity is at -30).
+            // world floor: big trigger far under the beach (second ball's cavity is at -30)
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root, false);
             kill.transform.position = football.frame.position + Vector3.down * 45f;
@@ -99,12 +81,11 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(600f, 10f, 600f);
 
-            // A tropical noon: a high warm sun (not so strong the pale sand turns white), a pale turquoise haze, sand-bounced warm ambient.
+            // tropical noon: high warm sun (not so strong the sand turns white), pale turquoise haze, warm ambient
             root.gameObject.AddComponent<DriftAtmosphere>().Configure(new Vector3(62f, -150f, 0f), new Color(1f, 0.94f, 0.82f), 1.35f,
                 new Color(0.74f, 0.9f, 0.97f), 0.0011f, new Color(0.45f, 0.76f, 1f),
                 new Color(0.5f, 0.7f, 0.95f), new Color(0.9f, 0.84f, 0.72f), new Color(0.7f, 0.6f, 0.42f), 0.9f);
 
-            // The map's links into the Playground's football mode: the pitch frame, the balls, the starts.
             string component = $"{typeof(FootballMode).FullName}, {typeof(FootballMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -115,7 +96,7 @@ namespace CarParty.EditorTools
                 new() { target = "GameSystems", component = component, field = "ball2", values = new Object[] { football.ball2 } },
             });
             EditorUtility.SetDirty(links);
-            float frameScaleX = football.frame.localScale.x; // the scene is reopened by the save: read it first
+            float frameScaleX = football.frame.localScale.x; // read before the save reopens the scene
             SaveWithNetworkIds(scene, path);
 
             var builds = EditorBuildSettings.scenes.ToList();
@@ -126,7 +107,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {FootballBeachSceneName} built (Plaj Kupası): goal line {football.goalLine:0.0} m, frame X x{frameScaleX:0.000}.");
         }
 
-        // The mode's goal line, as the Playground's football mode has it (the stadium's), or 35.
         static float FootballBeachModeGoalLine()
         {
             if (File.Exists(PlaygroundScenePath))
@@ -140,8 +120,7 @@ namespace CarParty.EditorTools
             return 35f;
         }
 
-        // This pitch's goal line is shorter than the mode's: the frame is stretched so the mode's numbers land on it,
-        // and the posts (under the frame) put back on the mouths at their own size.
+        // goal line is shorter than the mode's: frame stretched so the mode's numbers land on it, posts put back at true size
         static void FootballBeachFitFrame(Transform frame, float goalLine)
         {
             float modeLine = FootballBeachModeGoalLine();
@@ -160,7 +139,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // The dunes in the corners and the lifeguard towers behind the goals, at the model's markers.
         static void FootballBeachParts(Transform root)
         {
             void Place(string key, Transform marker)
@@ -179,7 +157,6 @@ namespace CarParty.EditorTools
                 GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
         }
 
-        // Palms sway, gulls circle, balls and buoys bob, the tide's sea, foam line and wet sand.
         static void FootballBeachLife(Transform root, Transform frame)
         {
             var life = root.gameObject.AddComponent<FootballBeachAmbience>();
@@ -209,7 +186,6 @@ namespace CarParty.EditorTools
                 life.AddFloater(t, name == "DECO_buoys" ? 0.07f : 0.12f, 0f, name == "DECO_buoys" ? 0f : 2.5f, name.Length);
             }
 
-            // The sea rises; the foam and the wet sand ride up the shore with it, toward the pitch.
             var sea = FindPrefixed(root, "WATER_sea");
             if (sea)
             {
@@ -222,12 +198,11 @@ namespace CarParty.EditorTools
                 if (!t) continue;
                 FootballBeachMoving(t.gameObject);
                 Vector3 inland = Vector3.ProjectOnPlane(frame.position - t.position, Vector3.up);
-                // Straight up the shore: across the pitch's long axis, not toward its centre.
+                // straight up the shore: across the pitch's long axis, not toward its centre
                 inland = Vector3.Project(inland, Vector3.Cross(frame.right, Vector3.up)).normalized;
                 life.AddTideMover(t, inland * (FootballBeachTideRise / FootballBeachShoreGrade));
             }
 
-            // Gulls: four circling over the bay, two over the pitch.
             var gullRoot = new GameObject("Gulls").transform;
             gullRoot.SetParent(root, false);
             gullRoot.position = frame.position;

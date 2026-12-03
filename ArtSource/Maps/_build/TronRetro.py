@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# TronRetro.py - TRON: Retrowave Gun Batimi (code arena parts, FBX). An abstract 80s vector world: striped sun, purple
-# wireframe mountains, neon-banded pillars, palm silhouettes, a low neon wall for the hexagon's sides.
+# TronRetro.py - TRON: Retrowave Gun Batimi (code arena parts, FBX): abstract 80s vector world, striped sun, purple wireframe mountains,
+# neon-banded pillars, palm silhouettes, a low neon wall for the hexagon sides.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/TronRetro.py
 # Out: Assets/_Game/Art/Resources/Party/TronRetro*.fbx, ArtSource/Maps/TronRetro.blend, ArtSource/Maps/_build/tron_retro_report.json
 # dims (X, Y, Z) = the Unity box's (x, z, y). The sun and the mountains are closed both ways on purpose: they read the
@@ -74,8 +74,8 @@ def mountains(mb):
     heights = []
     for i in range(nx + 1):
         x = -W / 2 + W * i / nx
-        env = 0.28 + 0.72 * smooth((abs(x) - 45.0) / 110.0)        # the valley
-        env *= 1.0 - 0.55 * smooth((abs(x) - 230.0) / 70.0)        # the ends come down
+        env = 0.28 + 0.72 * smooth((abs(x) - 45.0) / 110.0)
+        env *= 1.0 - 0.55 * smooth((abs(x) - 230.0) / 70.0)
         row = []
         for j in range(ny + 1):
             across = 1.0 - abs(2.0 * j / ny - 1.0)
@@ -91,7 +91,7 @@ def mountains(mb):
     def key(a, b):
         return (a, b) if a < b else (b, a)
 
-    # The facets, the shading baked into palette cells (the slopes facing the same way share one colour).
+    # facets: shading baked into palette cells (slopes facing the same way share a colour)
     for i in range(nx):
         for j in range(ny):
             a, b, c, d = (i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)
@@ -110,7 +110,7 @@ def mountains(mb):
                 for m in range(3):
                     edges.add(key(t[m], t[(m + 1) % 3]))
 
-    # The wires: a little roof (two faces) along every edge above ground, proud of the facets.
+    # wires: a little roof (two faces) along every edge above ground, proud of the facets
     w = 1.3
     for ea, eb in sorted(edges):
         p0, p1 = P[ea[0]][ea[1]], P[eb[0]][eb[1]]
@@ -134,7 +134,6 @@ def pillar(mb):
     bottom face."""
     cyl(mb, 0, 0, 0.0, 0.9, 2.5, 2.3, 12, LILAC, top=PURPLE, bottom=False)
     cyl(mb, 0, 0, 0.9, 11.8, 2.05, 1.72, 6, INDIGO, top=GRAPHITE, bottom=False)
-    # Panel ribs up the corners of the column
     for k in range(6):
         t = k * math.pi / 3
         p0 = (2.08 * math.cos(t), 2.08 * math.sin(t), 0.9)
@@ -143,7 +142,6 @@ def pillar(mb):
     for z, col, h in ((2.2, N_PINK, 0.34), (4.6, N_CYAN, 0.22), (6.6, N_PINK, 0.34), (8.6, N_CYAN, 0.22), (10.6, N_PINK, 0.34)):
         r = 2.05 + (1.72 - 2.05) * (z - 0.9) / 10.9 + 0.22
         cyl(mb, 0, 0, z, z + h, r, r, 12, col)
-    # The crown: a collar, then an open diamond of light
     cyl(mb, 0, 0, 11.8, 12.2, 2.05, 2.05, 12, LILAC, top=PURPLE)
     cyl(mb, 0, 0, 12.2, 13.1, 0.3, 1.05, 6, N_CYAN, top=None, bottom=False)
     cyl(mb, 0, 0, 13.1, 14.0, 1.05, 0.0, 6, N_CYAN, bottom=False)
@@ -170,7 +168,6 @@ def palm(mb):
             mb.face(q, col, away=((c0 + c1) / 2, 0, (z0 + z1) / 2))
     hx, hz = rings[-1][0], rings[-1][1]
     cyl(mb, hx, 0, hz - 0.1, hz + 0.28, 0.26, 0.12, 6, NAVY, top=NAVY, bottom=False)
-    # The fronds: a spine dropping away from the head; a width that swells then tapers; a diamond section.
     nf = 9
     for f in range(nf):
         az = f * 2 * math.pi / nf + (0.18 if f % 2 else -0.1)
@@ -209,18 +206,15 @@ def wall(mb):
         a, b = (T, T + 0.03) if s > 0 else (-T - 0.03, -T)
         c, d = (T, T + 0.05) if s > 0 else (-T - 0.05, -T)
         skip_in = "-x" if s > 0 else "+x"
-        # Dark panels between the ribs (their faces 3 cm proud of the body)
         n = 12
         each = L / n
         for i in range(n):
             ya, yb = y0 + i * each + 0.32, y0 + (i + 1) * each - 0.32
             b2(mb, a, b, ya, yb, 0.9, 2.1, PURPLE, skip=(skip_in,))
-        # Ribs, 5 cm proud
         for i in range(n + 1):
             ya, yb = y0 + i * each - 0.18, y0 + i * each + 0.18
             ya, yb = max(ya, y0), min(yb, y1)
             b2(mb, c, d, ya, yb, 0.0, H - 0.1, LILAC, skip=(skip_in, "-z", "+z"))
-        # The neon lines, 8 cm proud, over ribs and panels alike
         e, f = (T, T + 0.08) if s > 0 else (-T - 0.08, -T)
         b2(mb, e, f, y0, y1, 0.3, 0.46, N_CYAN, skip=(skip_in, "+y", "-y"))
         b2(mb, e, f, y0, y1, 2.45, 2.7, N_PINK, skip=(skip_in, "+y", "-y"))

@@ -1,7 +1,6 @@
 # SUPERSEDED: the creature in the game is built by ArtSource/RealCars/gen_creature.py (build_all.sh creature). This is the
 # first, low-detail model, kept for reference; running it would write the old model over the new one.
-# GECE AVI creature car (half van / half hearse, fused with flesh) -> Assets/_Game/Art/RealCars/creature/creature.fbx
-# Follows ArtSource/RealCars/ARABA_MODELI_TEKNIK.md: Blender Z up, front -Y, ground Z=0, metres.
+# GECE AVI creature car (van/hearse fused with flesh) -> Assets/_Game/Art/RealCars/creature/creature.fbx; Blender Z up, front -Y, Z=0 ground, metres (ARABA_MODELI_TEKNIK.md)
 # Run inside Blender:  exec(open(r"...\build_creature.py", encoding="utf-8").read())
 import sys, os, math, random, importlib
 import bpy, bmesh
@@ -150,7 +149,6 @@ def new_scene():
     sc.unit_settings.scale_length = 1.0
 
 
-# ------------------------------------------------------------------ body shape
 # (y, half width, z bottom, z top): front is -Y
 KEYS = [(-2.40, 0.84, 0.46, 1.08), (-2.30, 0.92, 0.40, 1.10), (-2.00, 0.99, 0.34, 1.12), (-1.40, 1.00, 0.32, 1.14),
         (-0.90, 1.00, 0.31, 1.16), (-0.55, 0.99, 0.30, 1.58), (-0.20, 0.99, 0.30, 1.84), (1.60, 0.99, 0.30, 1.90),
@@ -213,7 +211,7 @@ def build_shell(cb):
             if zf > 0.05 and 0 < si < len(sts) - 1:
                 nx = G._h(si, idx, 1, 5) * 0.035
                 if abs(xf) >= 0.99:
-                    x -= math.copysign(abs(nx), xf)       # flank vertices only dent inwards (keeps the hull width honest)
+                    x -= math.copysign(abs(nx), xf)
                 else:
                     x += nx
                 z += G._h(si, idx, 2, 5) * 0.045
@@ -232,11 +230,8 @@ def build_shell(cb):
     cb.face(rings[-1], 'CarPaint', hint=(0, 1, 0))
 
 
-# ------------------------------------------------------------------ swept tube (z-fight free polylines)
 def tube(cb, pts, w, color, lift=0.0):
-    """Square-section sweep along a polyline: ONE continuous mesh with mitred joints, so consecutive segments
-    never overlap coplanar (separate beam() boxes overlap in a wedge at every bend -> z-fighting).
-    w = (width, height); lift moves every point along the section's up axis (stacks crossing tubes apart)."""
+    """Square-section sweep along a polyline as ONE mesh with mitred joints (separate beam() boxes z-fight at bends). w = (width, height); lift moves points along the section's up axis"""
     P = [Vector(p) for p in pts]
     n = len(P)
     if n < 2:
@@ -258,9 +253,7 @@ def tube(cb, pts, w, color, lift=0.0):
     frame_loft(cb, rings, lambda k, i: color, cap_first=color, cap_last=color)
 
 
-# ------------------------------------------------------------------ face, mouth, eyes
 def eye_profile(sx, grow=0.0):
-    # slanted slit, inner end low, outer end high; sx=+1 car-left (+X)
     a = [(0.14, 0.89), (0.62, 0.97), (0.62, 1.04), (0.14, 0.96)]
     cx, cz = 0.38, 0.965
     pts = [(cx + (x - cx) * (1 + grow), cz + (z - cz) * (1 + grow * 1.8)) for (x, z) in a]
@@ -269,13 +262,11 @@ def eye_profile(sx, grow=0.0):
 
 def build_face(cb, teeth, eyes):
     fy = FRONT_Y
-    # mouth cavity + lips (the "grille" torn open into a toothed mouth)
     obox(cb, (0, fy - 0.006, 0.665), (1.26, 0.02, 0.34), 'FleshDark')
     obox(cb, (0, fy - 0.012, 0.855), (1.34, 0.045, 0.07), 'Flesh')
     obox(cb, (0, fy - 0.012, 0.485), (1.34, 0.045, 0.07), 'Flesh')
     for sx in (-1, 1):
-        obox(cb, (sx * 0.65, fy - 0.012, 0.67), (0.06, 0.039, 0.43), 'Flesh')      # 3 mm thinner than the lips: no shared front/back planes
-    # teeth: upper row down, lower row up
+        obox(cb, (sx * 0.65, fy - 0.012, 0.67), (0.06, 0.039, 0.43), 'Flesh')
     rnd = random.Random(21)
     n = 12
     for k in range(n):
@@ -286,31 +277,26 @@ def build_face(cb, teeth, eyes):
         x = -0.54 + 1.08 * k / (n - 2)
         ln = 0.09 + 0.07 * (k % 2) + 0.03 * rnd.random()
         beam(teeth, (x, fy - 0.02, 0.50), (x * 1.04, fy - 0.045, 0.50 + ln), 0.07, 0.0, 'Teeth')
-    # two big fangs at the corners
     for sx in (-1, 1):
         beam(teeth, (sx * 0.5, fy - 0.02, 0.83), (sx * 0.52, fy - 0.08, 0.50), 0.11, 0.0, 'Teeth')
     # eyes: dark socket plate, lens plate (body part) -- the lamp shells are added separately (LampRig)
     for sx in (-1, 1):
         prof_prism(eyes, eye_profile(sx, 0.35), 'y', fy - 0.0075, fy - 0.0005, 'FleshDark', cap_color='FleshDark')
         prof_prism(eyes, eye_profile(sx), 'y', fy - 0.010, fy + 0.002, 'EyeLens', cap_color='EyeLens')
-        # heavy brow bone above each eye
         beam(teeth, (sx * 0.1, fy - 0.025, 1.07), (sx * 0.72, fy - 0.025, 1.16), 0.07, 0.05, 'Bone')
 
 
 def build_hood_detail(bones, flesh):
     rnd = random.Random(5)
-    # roof spines on the centre line
     for k in range(11):
         y = -0.1 + k * 0.2
         zt = top_z(y)
         hgt = 0.22 + 0.2 * (0.5 + 0.5 * math.sin(k * 1.3)) + 0.05 * rnd.random()
         beam(bones, (0, y, zt - 0.04), (0, y + 0.1, zt + hgt), 0.11, 0.0, 'Bone')
-    # ribs across the roof
     for y in (0.0, 0.5, 1.0, 1.5, 2.0):
         zt = top_z(y)
         pts = [(-0.45, zt + 0.02), (-0.2, zt + 0.07), (0.2, zt + 0.07), (0.45, zt + 0.02)]
         tube(bones, [(x, y, z) for (x, z) in pts], (0.075, 0.075), 'Bone')
-    # thorns along both flanks, swept backwards
     for sx in (-1, 1):
         for k in range(10):
             y = -1.3 + k * 0.33
@@ -319,10 +305,8 @@ def build_hood_detail(bones, flesh):
             h = top_z(y) - zb
             z = zb + 0.52 * h
             beam(bones, (sx * (w - 0.01), y, z), (sx * (w + 0.025), y + 0.26, z + 0.03), 0.075, 0.0, 'Bone')
-    # fan of bones at the rear roof edge
     for k in range(-2, 3):
         beam(bones, (k * 0.2, 2.2, 1.78), (k * 0.26, 2.52, 1.92 + 0.06 * abs(k)), 0.09, 0.0, 'Bone')
-    # fused flesh lumps
     lumps = [(-1.95, 0.32, 0.17, 'Flesh'), (-1.6, -0.3, 0.2, 'FleshDark'), (-1.25, 0.1, 0.14, 'Vein'),
              (0.25, -0.28, 0.16, 'Flesh'), (0.95, 0.3, 0.2, 'FleshDark'), (1.5, -0.2, 0.15, 'Flesh'),
              (1.95, 0.25, 0.17, 'Vein'), (-0.7, 0.28, 0.13, 'Flesh')]
@@ -331,7 +315,6 @@ def build_hood_detail(bones, flesh):
         rings = [ring_pts(x, y, zt, r, 6, rot=y * 20), ring_pts(x, y, zt + r * 0.5, r * 0.9, 6, rot=y * 20 + 10),
                  ring_pts(x, y, zt + r * 0.95, r * 0.45, 6, rot=y * 20 + 20)]
         frame_loft(flesh, rings, lambda k, i, m=m: m, cap_last=m)
-    # veins crawling over hood and roof
     paths = []
     for seed in range(7):
         r = random.Random(seed + 40)
@@ -343,8 +326,7 @@ def build_hood_detail(bones, flesh):
             y += 0.28
             x = max(-0.42, min(0.42, x + (r.random() - 0.5) * 0.25))
         paths.append(xs)
-    # keep veins >= GAP apart at every sample: two veins then never run (or cross) almost parallel, which would
-    # leave their side walls nearly coplanar and overlapping -> z-fighting (they still cross at steep angles)
+    # keep veins >= GAP apart at every sample: no near-parallel coplanar walls (z-fighting)
     GAP = 0.045
     for i in range(len(paths[0])):
         for s in range(1, len(paths)):
@@ -362,7 +344,6 @@ def build_hood_detail(bones, flesh):
         tube(flesh, pts, (0.036, 0.036), 'Vein', lift=0.003 * seed)
 
 
-# ------------------------------------------------------------------ chains, exhausts
 def chain(cb, pts, w=0.05):
     for k, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
         wd = (w, w * 0.45) if k % 2 == 0 else (w * 0.45, w)
@@ -379,7 +360,6 @@ def build_chains(cb):
         pts = [(sx * 1.015, -0.75, 0.95), (sx * 1.02, -0.4, 0.78), (sx * 1.02, 0.0, 0.66), (sx * 1.02, 0.5, 0.7),
                (sx * 1.02, 1.0, 0.82), (sx * 1.015, 1.4, 0.96)]
         chain(cb, pts, 0.045)
-    # a few chains dangling from the front lip
     for x in (-0.45, 0.45):
         y = FRONT_Y - 0.03
         pts = [(x, y, 0.46), (x * 1.02, y - 0.02, 0.36), (x * 1.04, y - 0.03, 0.27), (x * 1.06, y - 0.02, 0.18)]
@@ -389,11 +369,10 @@ def build_chains(cb):
 def build_exhaust(cb):
     ex = Xf(cb, G.euler_m(rx=-90))
     for x in (-0.46, 0.46):
-        cyl(ex, x, -0.44, 0.075, 2.15, 2.5, 8, 'Rust', top='FleshDark', cap_bottom=False)   # inner end is closed by the collar cap
+        cyl(ex, x, -0.44, 0.075, 2.15, 2.5, 8, 'Rust', top='FleshDark', cap_bottom=False)
         cyl(ex, x, -0.44, 0.095, 2.15, 2.2, 8, 'Chain')
 
 
-# ------------------------------------------------------------------ wheels
 def build_wheel(sx):
     # tyre + rim are ONE mesh (a child node under a moved wheel node would get a wrong stray offset from the FBX exporter)
     tire = CB()
@@ -414,7 +393,6 @@ def build_wheel(sx):
             tm = (t0 + t1) / 2
             T.face([P(a0, r0, t0), P(a0, r0, t1), P(a1, r1, t1), P(a1, r1, t0)], 'Tire',
                    hint=(-dr, da * math.cos(tm), da * math.sin(tm)))
-    # rim: dish disc, wall, back disc, spokes, nuts, spike
     rr = 0.2
     m = 12
     face_pts = [P(0.12, rr, 2 * math.pi * j / m) for j in range(m)]
@@ -431,11 +409,10 @@ def build_wheel(sx):
     for j in range(5):
         t = 2 * math.pi * j / 5
         beam(R, (0.125, 0.1 * math.cos(t), 0.1 * math.sin(t)), (0.14, 0.1 * math.cos(t), 0.1 * math.sin(t)), 0.035, 0.03, 'Chain')
-    beam(R, (0.12, 0, 0), (0.14, 0, 0), 0.08, 0.0, 'Bone', cap0=False)     # base sits on the rim disc: no hidden back cap
+    beam(R, (0.12, 0, 0), (0.14, 0, 0), 0.08, 0.0, 'Bone', cap0=False)     # base sits on the rim disc, no back cap
     return tire
 
 
-# ------------------------------------------------------------------ lamp shells (LampRig)
 def lamp_shell(cb, name, prof, axis, a0, a1):
     prof_prism(cb, prof, axis, a0, a1, 'LampShell', cap_color='LampShell')
 
@@ -453,7 +430,6 @@ def main():
     build_chains(chains)
     build_exhaust(exh)
 
-    # ---- lamps: shells (LampRig) a few mm outside the real lens plates that stay in the body
     fy = FRONT_Y
     ry = REAR_Y
     lamps = {}

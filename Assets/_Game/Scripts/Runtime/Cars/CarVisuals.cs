@@ -3,26 +3,17 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// The car's body: one model from the <see cref="CarModelLibrary"/>, painted in the player's colour.
-    /// Only the colormap strips that form the body are recoloured (keeping their shading), so windows, lights
-    /// and tyres stay as designed. Each model also brings its own handling and engine sound
-    /// (<see cref="CarTuning"/>), handed to the CarController when the body is chosen.
-    /// Works in edit mode too, which is how the builder bakes the default body into prefabs and scenes.
-    /// </summary>
-    /// <summary>The paint's finish, picked in the garage with the colour (<see cref="CarVisuals.SetFinish"/>).</summary>
     public enum PaintFinish : byte { Gloss, Metallic, Matte, Pearl }
 
+    /// <summary>The car's body model from <see cref="CarModelLibrary"/>, painted in the player's colour. Also runs in edit mode (the builder bakes the default body).</summary>
     [RequireComponent(typeof(CarController))]
     public partial class CarVisuals : MonoBehaviour
     {
-        /// <summary>How many finishes there are (named finish.0 ... in the tables).</summary>
         public const int FinishCount = 4;
 
         const string BodyName = "Body";
         const string LampRigName = "LampRig";
         public const string HoodCameraName = "HoodCamera";
-        /// <summary>A realistic model's paint material, unless its library entry names another (CarModelLibrary.Entry.paintMaterial).</summary>
         public const string DefaultPaintMaterial = "CarPaint";
 
         [SerializeField] CarModelLibrary library;
@@ -38,28 +29,24 @@ namespace CarParty.Cars
 
         Transform body;
         Material material;
-        Material materialSource; // what material is a copy of: the library's, or a model's own CarPaint
+        Material materialSource;
 
         public int Model => model;
         public Color Color => color;
         public PaintFinish Finish => finish;
-        /// <summary>The rims' paint (index into <see cref="RimColors"/>), or -1 for the model's own.</summary>
         public int RimColor => rimColor;
-        /// <summary>The hat on the roof (index into <see cref="HatIds"/>), or -1 for none.</summary>
         public int Hat => hat;
-        /// <summary>Goes up every time the rims are repainted (WheelBlur takes their new tone).</summary>
+        // bumps on every rim repaint so WheelBlur re-tones
         public int RimVersion { get; private set; }
-        /// <summary>This car's own paint material (the damage-taking paint, see CarDamage), null before it is built.</summary>
         public Material PaintMaterial => material;
         public CarModelLibrary Library => library;
 
         void Awake()
         {
-            // Before the body is built, so it takes the first one (see BindWheels).
+            // before Build so BindWheels finds it
             if (Application.isPlaying && !TryGetComponent<CarDamage>(out _)) gameObject.AddComponent<CarDamage>();
             body = transform.Find(BodyName);
-            // In play the body is always made fresh from the library: a copy baked into a prefab or scene keeps the
-            // transforms of whatever model was there when it was baked, and a replaced model's parts land wrong in it.
+            // in play always rebuild: a baked body keeps the transforms of the model it was baked with
             if (Application.isPlaying || !body) Build();
             else BindWheels();
             Paint();
@@ -122,16 +109,15 @@ namespace CarParty.Cars
             Paint();
         }
 
-        /// <summary>Replaces the body with a fresh instance of the current model and hooks up its wheels.</summary>
         public void Build()
         {
-            // Every old body, not just the one this knows of: called in the editor (no Awake), it may not know any.
+            // every old body: in the editor (no Awake) this may not know any
             var old = new List<GameObject>();
             foreach (Transform child in transform)
                 if (child.name == BodyName || child.name == LampRigName) old.Add(child.gameObject);
             foreach (var o in old)
             {
-                o.name = BodyName + " (old)"; // Destroy waits for the frame's end; don't let Find pick it up meanwhile
+                o.name = BodyName + " (old)"; // Destroy is deferred; keep Find from picking it up
                 DestroySafe(o);
             }
             body = null;
@@ -146,8 +132,7 @@ namespace CarParty.Cars
             body.localScale = Vector3.one * entry.scale;
             if (entry.lampRig)
             {
-                // Inside the body (authored in the same space as the model): it leans with the body in bends and
-                // under braking instead of staying put while the body rolls away from it.
+                // inside the body so it leans with it
                 var lampRig = Instantiate(entry.lampRig, body);
                 lampRig.name = LampRigName;
                 lampRig.transform.localPosition = Vector3.zero;
@@ -157,31 +142,24 @@ namespace CarParty.Cars
             foreach (var c in instance.GetComponentsInChildren<Collider>()) DestroySafe(c);
             if (!entry.ownMaterials)
                 foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
-            // A realistic model drives at its own size: its hull and wheel spots (in play only: the prefab keeps the
-            // shared chassis it was built with).
+            // own hull and wheel spots; play only, prefab keeps the shared chassis
             if (Application.isPlaying) GetComponent<CarController>().SetChassis(ChassisOf(entry));
             BindWheels();
-            // Its shape to collide with: the roof and the lines of this very model, whatever model it is.
             if (Application.isPlaying) GetComponent<CarController>().SetHullShape(OutlineOf(entry));
         }
 
-        // Each model's outline, worked out once (every car with that model shares it).
+        // per-model outline, shared by every car of that model
         static readonly Dictionary<(Object model, float scale, Vector3 position), Vector3[]> Outlines = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetOutlines() => Outlines.Clear();
 
-        /// <summary>
-        /// The body's rough outline in car space, for its collider (<see cref="CarController.SetHullShape"/>): the
-        /// outermost points of its meshes - wheels and lamp shells left out - in a hundred-odd directions all round, after
-        /// a thin protrusion (a mirror, an aerial) is trimmed back to the body and the whole pulled in a few centimetres.
-        /// Measured on the model itself, so a new model fits by itself.
-        /// </summary>
+        // collider outline in car space: outermost mesh points (no wheels or lamp shells) in ~120 directions,
+        // mirrors and aerials trimmed back, pulled in a few cm
         Vector3[] OutlineOf(CarModelLibrary.Entry entry)
         {
             if (!body || !entry.model) return null;
-            // These vehicles use a skinned mesh; their MeshFilters contain lamp overlays only.
-            // Use the fitted chassis box rather than building a collider around the lamps.
+            // skinned: MeshFilters hold only lamp overlays, use the chassis box
             if (body.GetComponent<ImportedLampTest>()) return null;
             var key = ((Object)entry.model, entry.scale, entry.localPosition);
             if (Outlines.TryGetValue(key, out var cached)) return cached;
@@ -220,7 +198,7 @@ namespace CarParty.Cars
                 max = Vector3.Max(max, p);
             }
             Vector3 middle = (min + max) * 0.5f;
-            // How far the body reaches each way, a thin sticking-out part left out (it holds few of the points).
+            // reach by percentile, so thin protrusions (holding few points) drop out
             float Reach(System.Func<Vector3, float> along, float share)
             {
                 var values = new List<float>(points.Count);
@@ -239,7 +217,7 @@ namespace CarParty.Cars
                     Mathf.Clamp(p.z, back, front));
             }
 
-            // The outermost point toward each of a set of directions spread over a sphere: the corners of the shape.
+            // outermost point along each of a golden-spiral set of directions
             const int Directions = 120;
             var picked = new HashSet<int>();
             float golden = Mathf.PI * (3f - Mathf.Sqrt(5f));
@@ -287,7 +265,6 @@ namespace CarParty.Cars
             foreach (string node in entry.wheelNodes) visuals.Add(FindDeep(body, node));
             var car = GetComponent<CarController>();
             car.BindBody(body);
-            // A new body starts undented (and the old body's dented copies go with it).
             if (Application.isPlaying && TryGetComponent(out CarDamage damage)) damage.Bind(body, entry.wheelNodes);
             if (visuals.TrueForAll(v => v)) car.BindWheelVisuals(visuals);
             if (Application.isPlaying) car.ApplyTuning(entry.tuning);
@@ -321,7 +298,6 @@ namespace CarParty.Cars
             return new Vector3(0f, Mathf.Clamp(localMax.y * 0.78f, 0.52f, 2.2f), Mathf.Clamp(localMax.z * 0.58f, 0.85f, 2.85f));
         }
 
-        /// <summary>Runtime only: a per-car material with the painted colormap (edit mode shows the stock colours).</summary>
         void Paint()
         {
             if (!Application.isPlaying || !library || !body) return;
@@ -334,8 +310,7 @@ namespace CarParty.Cars
                 material = DamagePaint(source);
                 materialSource = source;
             }
-            // Car paint: the lacquer's shine (the shader's clear coat). The kit's one colormap material also covers the
-            // tyres, glass and trim, so it gets only a light coat.
+            // the kit's colormap material also covers tyres, glass and trim, so only a light coat
             material.SetFloat(ClearCoatId, entry.ownMaterials ? 1f : 0.4f);
             if (entry.ownMaterials)
             {
@@ -350,11 +325,6 @@ namespace CarParty.Cars
 
         static readonly int FlakeId = Shader.PropertyToID("_Flake"), PearlId = Shader.PropertyToID("_Pearl");
 
-        /// <summary>
-        /// The finish on a realistic model's paint (<paramref name="paint"/>, a copy of <paramref name="source"/>):
-        /// gloss is the model's own paint under its lacquer; metallic adds metal and glinting flakes; matte takes the
-        /// lacquer and the shine away; pearl shifts the colour toward the edges under a deep coat, with a few flakes.
-        /// </summary>
         public static void ApplyFinish(Material paint, Material source, PaintFinish finish)
         {
             float metal = source && source.HasProperty(MetallicId) ? source.GetFloat(MetallicId) : 0.3f;
@@ -378,11 +348,7 @@ namespace CarParty.Cars
             EmissionColorId = Shader.PropertyToID("_EmissionColor"), EmissionMapId = Shader.PropertyToID("_EmissionMap"),
             CullId = Shader.PropertyToID("_Cull"), ClearCoatId = Shader.PropertyToID("_ClearCoat");
 
-        /// <summary>
-        /// This car's paint: a copy of <paramref name="source"/> on the damage-taking paint shader (CarParty/Car Paint
-        /// Damage), looking the same while undamaged - its colour or map, metallic, smoothness, emission (only if the
-        /// source glows), culling. A source on another shader than URP Lit, or no damage shader, stays as it is.
-        /// </summary>
+        // copy of source on the damage paint shader; sources not on URP Lit stay as they are
         static Material DamagePaint(Material source)
         {
             if (!damageShader) damageShader = Shader.Find("CarParty/Car Paint Damage");
@@ -409,7 +375,6 @@ namespace CarParty.Cars
         static string PaintName(CarModelLibrary.Entry entry) =>
             string.IsNullOrEmpty(entry.paintMaterial) ? DefaultPaintMaterial : entry.paintMaterial;
 
-        /// <summary>The stock paint material of a model with its own materials (the first one named as its paint).</summary>
         static Material PaintSource(CarModelLibrary.Entry entry)
         {
             if (!entry.model) return null;
@@ -420,7 +385,6 @@ namespace CarParty.Cars
             return null;
         }
 
-        /// <summary>Swaps every stock paint slot (named <paramref name="paintName"/>) under <paramref name="root"/> for <paramref name="paint"/>.</summary>
         static void ReplacePaint(Transform root, Material paint, string paintName)
         {
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
@@ -437,17 +401,12 @@ namespace CarParty.Cars
             }
         }
 
-        /// <summary>
-        /// A bare body of <paramref name="modelIndex"/> in <paramref name="paint"/> under <paramref name="parent"/>, placed
-        /// as on a car but with no physics or colliders, for show (the intro). Returns its wheels (front-left,
-        /// front-right, back-left, back-right) and its material, which the caller destroys with it.
-        /// </summary>
+        /// <summary>A physics-free body for show (the intro). Returns its wheels (FL, FR, BL, BR); the caller destroys the material.</summary>
         public static Transform SpawnShowBody(CarModelLibrary library, int modelIndex, Color paint, Transform parent,
             out Transform[] wheels, out Material material, PaintFinish finish = PaintFinish.Gloss)
         {
             var entry = library[modelIndex];
             var instance = Instantiate(entry.model, parent);
-            // Show-only bodies must not react to the showroom's keyboard lamp controls.
             var previewLamps = instance.GetComponent<ImportedLampTest>();
             if (previewLamps) previewLamps.enabled = false;
             instance.name = BodyName;
@@ -458,7 +417,7 @@ namespace CarParty.Cars
             foreach (var c in instance.GetComponentsInChildren<Collider>()) Destroy(c);
             if (entry.ownMaterials)
             {
-                // No CarLights here to drive the lamps: their glow shells stay hidden.
+                // no CarLights to drive them
                 var lampRig = body.Find(LampRigName);
                 if (lampRig) lampRig.gameObject.SetActive(false);
                 var source = PaintSource(entry);
@@ -500,7 +459,6 @@ namespace CarParty.Cars
                     Color.RGBToHSV(pixels[y * source.width + x], out _, out _, out float v);
                     brightest = Mathf.Max(brightest, v);
                 }
-                // Keep the strip's light-to-dark gradient, swap its hue and saturation for the paint.
                 for (int y = y0; y < y0 + stripHeight; y++)
                 for (int x = x0; x < x0 + stripWidth; x++)
                 {

@@ -18,13 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The king's car on its courtyards (the garden, the desert kasbah, the ice castle) and the collapsing floor on its
-    /// arenas (the sky platform, the lava lake, the glacier), played by six bots: the arena asked for is the one built,
-    /// the round runs, and stills of it - the game's camera, the arena from above and from its corners - go to
-    /// Recordings/KingSpleefArenas (or KS_OUT), with what the log complained about in errors.txt. Explicit: not part of
-    /// a test run.
-    /// </summary>
+    /// <summary>Six bots play the king's car courtyards and the collapsing floor arenas; stills go to Recordings/KingSpleefArenas (or KS_OUT), log errors to errors.txt. Explicit only.</summary>
     [Explicit, Category("Playtest")]
     public class KingSpleefArenasPlaytest
     {
@@ -94,7 +88,6 @@ namespace CarParty.Tests
             }
         }
 
-        // The arena from high over its south side, and from its corners a little up.
         static void Overviews(string name, Vector3 center, bool floor)
         {
             var go = new GameObject("Overview camera");

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Tests
 {
-    /// <summary>Pure math checks for the track generator's spline, sampling, frames, validation and road mesh.</summary>
     public class TrackGenMathTests
     {
         const float Eps = 1e-3f;
@@ -12,7 +11,6 @@ namespace CarParty.TrackGen.Tests
         static List<Vector3> Circle(float radius, int points, float height = 0f)
         {
             var list = new List<Vector3>();
-            // Anticlockwise seen from above (x right, z up): a left-hand loop.
             for (int i = 0; i < points; i++)
             {
                 float a = i * Mathf.PI * 2f / points;
@@ -23,8 +21,6 @@ namespace CarParty.TrackGen.Tests
 
         static TrackSamplingSettings Settings(float spacing = 2f, FrameMode mode = FrameMode.Level) =>
             new() { spacing = spacing, maxAngleStep = 3f, minSpacing = 0.25f, frameMode = mode, alpha = 0.5f };
-
-        // ================= Catmull-Rom =================
 
         [Test]
         public void Spline_PassesThroughEveryControlPoint([Values(0f, 0.5f, 1f)] float alpha)
@@ -93,8 +89,6 @@ namespace CarParty.TrackGen.Tests
             return d1 * d2 < 0f && d3 * d4 < 0f;
         }
 
-        // ================= Arc length and sampling =================
-
         [Test]
         public void ArcLength_OfACircleIsItsCircumference()
         {
@@ -108,7 +102,6 @@ namespace CarParty.TrackGen.Tests
         {
             var spline = new TrackSpline(new List<Vector3> { new(0, 0, 0), new(5, 0, 60), new(80, 4, 70), new(60, 0, -10) }, true);
             var table = new ArcLengthTable(spline, 128);
-            // Walking the curve by the table's parameters in equal distance steps gives equal chord lengths.
             const int steps = 200;
             float step = table.TotalLength / steps;
             Vector3 prev = spline.Evaluate(table.ParameterAt(0f));
@@ -123,7 +116,6 @@ namespace CarParty.TrackGen.Tests
         [Test]
         public void Sampler_StraightsUseTheFullSpacingAndBendsGetCloser()
         {
-            // A long straight into a tight hairpin.
             var points = new List<Vector3> { new(0, 0, 0), new(0, 0, 200), new(10, 0, 215), new(20, 0, 200), new(20, 0, 0) };
             var spline = new TrackSpline(points, false);
             var samples = TrackSampler.Sample(spline, Settings(spacing: 4f));
@@ -134,8 +126,7 @@ namespace CarParty.TrackGen.Tests
             for (int i = 1; i < samples.Length; i++) minGap = Mathf.Min(minGap, samples[i].distance - samples[i - 1].distance);
             Assert.That(minGap, Is.LessThan(2f), "the hairpin is sampled closer than the straight");
 
-            // The angle limit holds wherever the spacing could still shrink; at the hairpin's apex (radius ~2.6 m) the minimum
-            // spacing wins, as it should.
+            // at the hairpin apex (radius ~2.6 m) the minimum spacing wins over the angle limit
             for (int i = 1; i < samples.Length; i++)
                 if (samples[i].distance - samples[i - 1].distance > 0.25f + Eps)
                     Assert.That(Vector3.Angle(samples[i - 1].tangent, samples[i].tangent), Is.LessThan(3.5f), $"sample {i}");
@@ -178,8 +169,6 @@ namespace CarParty.TrackGen.Tests
             }
         }
 
-        // ================= Frames, bank, curvature =================
-
         [Test]
         public void LevelFrame_IsOrthonormalAndRightIsHorizontal()
         {
@@ -212,9 +201,8 @@ namespace CarParty.TrackGen.Tests
         [Test]
         public void Curvature_OfACircleIsAboutOneOverRadius_SignedByDirection()
         {
-            // Catmull-Rom is only C1: through points on a circle its curvature swings about ±10% around 1/R (and jumps at the
-            // control points), though the radius is off by well under 0.1%. So: every sample within 15% of 1/R with the
-            // right sign, and the curvature summed over the lap is exactly one full turn.
+            // Catmull-Rom is only C1: curvature swings ~±10% around 1/R though the radius is off by <0.1%
+            // so every sample is within 15% of 1/R with the right sign, and the lap sums to one full turn
             const float radius = 60f;
             var leftSpline = new TrackSpline(Circle(radius, 16), true);
             var leftTable = new ArcLengthTable(leftSpline);
@@ -263,8 +251,6 @@ namespace CarParty.TrackGen.Tests
             }
         }
 
-        // ================= Validation =================
-
         [Test]
         public void Validator_FlagsAFoldingInsideEdge()
         {
@@ -288,8 +274,6 @@ namespace CarParty.TrackGen.Tests
             var issues = TrackValidator.Validate(TrackSampler.Sample(new TrackSpline(points, false), Settings()), new TrackValidationLimits());
             Assert.That(issues.FindAll(i => i.message.StartsWith("Steep")).Count, Is.EqualTo(1));
         }
-
-        // ================= Road mesh =================
 
         [Test]
         public void RoadMesh_TrianglesFaceUpAlongTheSurfaceNormals()
@@ -323,10 +307,8 @@ namespace CarParty.TrackGen.Tests
             var v = mesh.vertices;
             var uv = mesh.uv;
             var uv2 = mesh.uv2;
-            // Across: U spans exactly the road's width in metres.
             Assert.That(uv[columns - 1].x - uv[0].x, Is.EqualTo(samples[0].widthLeft + samples[0].widthRight).Within(Eps));
             Assert.That(Vector3.Distance(v[0], v[columns - 1]), Is.EqualTo(uv[columns - 1].x - uv[0].x).Within(0.01f));
-            // Last row sits on the first row, one lap further in V.
             int lastRow = samples.Length * columns;
             for (int c = 0; c < columns; c++)
             {

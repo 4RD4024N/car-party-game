@@ -10,37 +10,16 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// FUTBOL "Buz Fiyordu" (docs/MapPlan.md 3.1 #5): Map_Football_Fjord, from ArtSource/Maps/_build/FootballIce.py's
-    /// whole-scene model (Art/Arenas/FootballIce.fbx):
-    /// <list type="bullet">
-    /// <item>a hockey-style rink 120 x 70 m with round corners (FootballIceRink) on a frozen fjord, a banked kick ramp round
-    /// its foot (FootballIceBank), boards to 1.2 m (FootballIceBoards) and clear glass to 4 m (FootballIceGlass), an
-    /// invisible wall from there to the 16 m ceiling;</item>
-    /// <item>the goals 10 m in from the ends (goal line 50 m, the mode's 14 x 6 m mouth, 3.5 m deep), shut at the sides,
-    /// back and top so play goes round behind them; frosted nets, icicles under the crossbars;</item>
-    /// <item>the blue hour of an arctic morning: a moored red icebreaker (FootballIceShip) in its channel through the ice,
-    /// a fishing village of rorbu on stilts (FootballIceHut) under snowy cliffs, sheds out on the ice, bleachers, light
-    /// masts; the King's ice igloos, snowmen and pines and the Spleef icebergs round about;</item>
-    /// <item>life (<see cref="FootballIceAmbience"/>): snow falls, the funnel smokes, the searchlight sweeps the rink, the
-    /// radar turns, chimneys smoke, penguins waddle round the boards, the aurora fades in and out.</item>
-    /// </list>
-    /// The mode's goal line is the Playground's (the stadium's 35 m): the pitch frame is stretched along X by 50 / that,
-    /// so FootballMode's checks land on these goals, and the sliding posts are put back on the mouths at their true size.
-    /// <see cref="FootballIceRink"/> keeps a ball behind a goal from counting. The second ball waits 30 m under the spot
-    /// (nothing is modelled there); a car that ever got out falls to FootballMode's own check, and a KillVolume trigger
-    /// 45 m down marks the world's floor for the shared fall guard.
-    /// </summary>
+    /// <summary>Map_Football_Fjord, built from the whole-scene model FootballIce.py (Art/Arenas/FootballIce.fbx).</summary>
     public static partial class PrototypeBuilder
     {
         const int FootballIceVersion = 1;
         const string FootballIceSceneName = "Map_Football_Fjord";
         const string FootballIceStampPrefix = "FootballIce #";
-        // The goal's inside depth, and how far out along X a ball's centre is behind a goal (the box's back is at 53.7 m,
-        // a ball there has its centre past 55; inside the goal it cannot get past 52).
+        // ball centre behind a goal is past 55 on X (box back at 53.7); inside the goal it cannot pass 52
         const float FootballIceGoalDepth = 3.5f;
         const float FootballIceBehindFrom = 53.4f;
-        // The penguins' path round the boards in the model's space: half length, half width, corner radius, height.
+        // penguin path in model space: half length, half width, corner radius, height
         static readonly Vector4 FootballIcePenguinPath = new(61.05f, 36.05f, 19.05f, -0.61f);
 
         static string FootballIceModelPath => $"{Root}/Art/Arenas/FootballIce.fbx";
@@ -63,7 +42,7 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + FootballIceSceneName);
         }
 
-        /// <summary>The upkeep: the fjord built again when its model changed, and put on the football mode's map list.</summary>
+        /// <summary>Rebuilds the fjord when its model changed and lists it for football mode.</summary>
         public static void BuildFootballIceIfOutOfDate()
         {
             bool due = FootballIceOutOfDate();
@@ -89,7 +68,6 @@ namespace CarParty.EditorTools
             RegisterFootballIce();
         }
 
-        // The scene into the build, and onto the Playground football mode's map list (added to it, the others kept).
         static void RegisterFootballIce()
         {
             if (!File.Exists(FootballIceScenePath)) return;
@@ -141,7 +119,7 @@ namespace CarParty.EditorTools
             root.gameObject.AddComponent<FootballIceRink>().Configure(football.frame, new[] { ball, football.ball2 },
                 football.goalLine, FootballIceGoalDepth, FootballIceBehindFrom);
 
-            // The floor of the world: a big trigger far under the fjord (the second ball's cavity is at -30).
+            // world floor: big trigger far under the fjord (second ball's cavity is at -30)
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root, false);
             kill.transform.position = football.frame.position + Vector3.down * 45f;
@@ -150,13 +128,11 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(700f, 10f, 700f);
 
-            // The blue hour of an arctic morning: the sun just under the horizon (a low, cold, faint light), a blue-grey
-            // haze, a pink-lilac glow low in the sky, snow-bounced ambient; the floodlights, windows and lamps warm.
+            // blue hour of an arctic morning: sun just under the horizon (low cold faint light), blue-grey haze, snow-bounced ambient
             root.gameObject.AddComponent<DriftAtmosphere>().Configure(new Vector3(9f, -58f, 0f), new Color(0.6f, 0.7f, 1f), 0.6f,
                 new Color(0.42f, 0.5f, 0.68f), 0.0011f, new Color(0.3f, 0.4f, 0.62f),
                 new Color(0.44f, 0.54f, 0.84f), new Color(0.66f, 0.58f, 0.74f), new Color(0.56f, 0.64f, 0.8f), 1.1f);
 
-            // The map's links into the Playground's football mode: the pitch frame, the balls, the starts.
             string component = $"{typeof(FootballMode).FullName}, {typeof(FootballMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -167,12 +143,11 @@ namespace CarParty.EditorTools
                 new() { target = "GameSystems", component = component, field = "ball2", values = new Object[] { football.ball2 } },
             });
             EditorUtility.SetDirty(links);
-            float frameScaleX = football.frame.localScale.x; // the scene is reopened by the save: read it first
+            float frameScaleX = football.frame.localScale.x; // read before the save reopens the scene
             SaveWithNetworkIds(scene, FootballIceScenePath);
             Debug.Log($"[CarParty] {FootballIceSceneName} built (Buz Fiyordu): goal line {football.goalLine:0.0} m, frame X x{frameScaleX:0.000}.");
         }
 
-        // The mode's goal line, as the Playground's football mode has it (the stadium's), or 35.
         static float FootballIceModeGoalLine()
         {
             if (File.Exists(PlaygroundScenePath))
@@ -186,8 +161,7 @@ namespace CarParty.EditorTools
             return 35f;
         }
 
-        // The rink's goal line is further out than the mode's: the frame is stretched so the mode's numbers land on it,
-        // and the sliding posts (under the frame) put back on the mouths at their own size.
+        // rink goal line is further out than the mode's: frame stretched so the mode's numbers land on it, posts put back at true size
         static void FootballIceFitFrame(Transform frame, float goalLine)
         {
             float modeLine = FootballIceModeGoalLine();
@@ -205,8 +179,6 @@ namespace CarParty.EditorTools
                 post.localScale = s;
             }
         }
-
-        // ================= Materials =================
 
         static void FootballIceMaterials(Transform root)
         {
@@ -237,7 +209,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // The rink's glass: clear, a faint ice-blue tint and a sheen.
         static Material FootballIceGlassMaterial()
         {
             string path = $"{Root}/Art/Arenas/FootballIce_Glass.mat";
@@ -263,7 +234,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // Lamps, lit windows, the searchlight's lens, the scoreboard: the palette lit by itself.
         static Material FootballIceGlowMaterial()
         {
             string path = $"{Root}/Art/Arenas/FootballIce_Glow.mat";
@@ -285,8 +255,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // The aurora: the model's curtains carry UVs along (repeating) and up them; this texture is green low down
-        // turning violet up high, soft at the foot and gone at the top, in rays along.
+        // aurora: curtains carry UVs along and up; texture is green low turning violet high, soft at the foot, gone at the top
         static Material FootballIceAuroraMaterial()
         {
             string texPath = $"{Root}/Art/Arenas/FootballIce_Aurora.png";
@@ -347,10 +316,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // ================= Reused backdrop pieces =================
-
-        // The King's ice igloos, snowmen and pines and the Spleef icebergs (Art/Party, the parts those modes gave up) at
-        // the model's markers: turned and scaled as the marker, standing on it (a few centimetres sunk).
+        // reused King/Spleef pieces (Art/Party) at model markers, turned and scaled as the marker, a few cm sunk
         static void FootballIceProps(Transform root)
         {
             var palette = PaletteMaterial();
@@ -389,13 +355,10 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= Lights =================
-
         static void FootballIceLights(Transform root, Transform frame)
         {
             var lights = new GameObject("Lights").transform;
             lights.SetParent(root, false);
-            // Floodlights on the masts, aimed into the rink.
             foreach (var marker in FindAllPrefixed(root, "MK_LIGHT_"))
             {
                 var spot = new GameObject("Floodlight").AddComponent<Light>();
@@ -411,7 +374,6 @@ namespace CarParty.EditorTools
                 spot.color = new Color(1f, 0.95f, 0.86f);
                 spot.shadows = LightShadows.None;
             }
-            // The icebreaker's searchlight: a narrow warm beam from its lens across the ice, turning with the lamp.
             var lamp = FindPrefixed(root, "DECO_FootballIceSearchlight");
             var lens = FindPrefixed(root, "DECO_FootballIceSearchlightLens");
             if (lamp)
@@ -429,7 +391,6 @@ namespace CarParty.EditorTools
                 beam.color = new Color(1f, 0.97f, 0.88f);
                 beam.shadows = LightShadows.None;
             }
-            // Warm glows in the village and on the ship's deck.
             foreach (var marker in FindAllPrefixed(root, "MK_HUT_SMOKE_"))
             {
                 var glow = new GameObject("Village glow").AddComponent<Light>();
@@ -456,8 +417,6 @@ namespace CarParty.EditorTools
                 }
         }
 
-        // ================= Life =================
-
         static void FootballIceLife(Transform root)
         {
             void Moving(Transform t)
@@ -466,8 +425,7 @@ namespace CarParty.EditorTools
                 foreach (var c in t.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(c.gameObject, 0);
             }
             var searchlight = FindPrefixed(root, "DECO_FootballIceSearchlight");
-            // (the lens is a child of the lamp; FindPrefixed finds the lamp first by its shorter name only when it comes
-            // first, so look it up exactly)
+            // the lens is a child of the lamp and FindPrefixed may find the lamp first, so look it up exactly
             searchlight = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "DECO_FootballIceSearchlight") ?? searchlight;
             var radar = FindPrefixed(root, "DECO_FootballIceRadar");
             var penguins = FindAllPrefixed(root, "DECO_FootballIcePenguin_");

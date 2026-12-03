@@ -17,8 +17,6 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        // ================= Garage (car model + paint) =================
-
         static CarModelLibrary Library
         {
             get
@@ -38,22 +36,21 @@ namespace CarParty.UI
             var buttons = new List<Button>();
             var finishButtons = new List<Button>();
             Button auto = null;
-            Button rimStock = null; // the rims' and hat's pickers, made below the finishes (Refresh reaches them earlier)
+            Button rimStock = null; // assigned below, Refresh reaches it earlier
             var rimButtons = new List<Button>();
             Label hatName = null;
-            // A locked car being looked at (-1: none, the car driven is shown): its name and stats, not driven.
+            // locked car being previewed, -1 for none
             int browsed = -1;
 
             var levelBlock = LevelBlock();
             garage.Add(levelBlock);
-            // TEST ONLY: straight to the last level, every car and paint open. Remove before release.
-            var devMax = Btn(Loc.T("ui.garage.devmax"), () => { }, "btn-small"); // its click is wired below, after Refresh
+            // test only: max level, everything unlocked. remove before release
+            var devMax = Btn(Loc.T("ui.garage.devmax"), () => { }, "btn-small");
             garage.Add(devMax);
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.car"));
             var modelName = Text("", "picker-name");
             var modelSummary = Text("", "muted");
             var modelLock = Text("", "garage-lock");
-            // Speed, acceleration, grip and weight as bars of five, each in its own colour.
             var modelStats = With(new VisualElement(), "stat-grid");
             var statPips = new List<VisualElement[]>();
             foreach (var (statName, kind) in new[] { ("ui.garage.speed", "stat--speed"), ("ui.garage.accel", "stat--accel"), ("ui.garage.grip", "stat--grip"), ("ui.garage.weight", "stat--weight") })
@@ -89,7 +86,6 @@ namespace CarParty.UI
             }
             garage.Add(swatches);
 
-            // The paint's finish: gloss from the start, the others opened by levels (Progression.Unlocks).
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.finish"));
             var finishes = With(new VisualElement(), "chips");
             for (int i = 0; i < CarVisuals.FinishCount; i++)
@@ -104,7 +100,6 @@ namespace CarParty.UI
             }
             garage.Add(finishes);
 
-            // The rims' paint (the model's own first) and the hat on the roof: open to everyone.
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.rims"));
             var rimChips = With(new VisualElement(), "chips");
             rimStock = Loc.Bind(Btn("", () => ApplyExtras(-1, CurrentHat()), "swatch", "swatch-auto"), "rim.stock");
@@ -125,7 +120,6 @@ namespace CarParty.UI
 
             void StepHat(int step)
             {
-                // -1 (no hat), then every hat, round and round.
                 int count = CarVisuals.HatIds.Length + 1;
                 int next = ((CurrentHat() + 1 + step) % count + count) % count - 1;
                 ApplyExtras(CurrentRim(), next);
@@ -191,7 +185,6 @@ namespace CarParty.UI
                 }
             }
 
-            // Every car is shown, the locked ones too (what a level will open), but only an open one is driven.
             void ChangeModel(int step)
             {
                 int from = browsed >= 0 ? browsed : CurrentModel();
@@ -244,7 +237,6 @@ namespace CarParty.UI
         static int CurrentRim() => NetworkPlayer.Local ? NetworkPlayer.Local.RimColor : PlayerProfile.RimColor;
         static int CurrentHat() => NetworkPlayer.Local ? NetworkPlayer.Local.Hat : PlayerProfile.Hat;
 
-        /// <summary>Offline: show the saved look on the drivable car (OfflineOnly) right away.</summary>
         static void ApplyOfflineLook()
         {
             var offline = FindAnyObjectByType<OfflineOnly>();

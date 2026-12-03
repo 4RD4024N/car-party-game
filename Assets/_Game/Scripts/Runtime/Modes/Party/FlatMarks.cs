@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Flat rectangles on the ground (streets, lines, zebras, parking bays) gathered into one mesh per colour: thousands
-    /// of marks, few draws. Add them, then <see cref="Build"/> once.
-    /// </summary>
+    /// <summary>Flat ground rectangles (streets, lines, zebras) merged into one mesh per colour; add them, then Build once.</summary>
     public sealed class FlatMarks
     {
         readonly Dictionary<Color32, (List<Vector3> vertices, List<int> triangles)> byColor = new();

@@ -7,11 +7,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Where to look (UI_HUD_PLAN 3.3): each target the mode gives (<see cref="Modes.GameMode.FillHudArrows"/>) pinned to
-    /// the screen's edge with its distance while it is off screen, or as a marker over it while on screen (when the
-    /// mode asks). The one that matters now is yellow and bigger; a team's is in its colour. Placed every frame.
-    /// </summary>
+    /// <summary>Edge arrows (or on-screen markers) for the mode's targets, placed every frame.</summary>
     public sealed class HudArrows : VisualElement
     {
         const float Margin = 70f;
@@ -33,7 +29,6 @@ namespace CarParty.UI.Hud
             pickingMode = PickingMode.Ignore;
         }
 
-        /// <param name="from">Where distances are measured from (the local car).</param>
         public void Refresh(List<HudArrow> targets, Camera cam, Vector3 from)
         {
             int count = cam && panel != null && targets != null ? targets.Count : 0;

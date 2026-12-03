@@ -17,22 +17,7 @@ using Kit = CarParty.EditorTools.DriftPortBuilder.Kit;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Builds the drift mode's canyon (its Pass theme is no longer listed: Map_Drift_Pass is now DriftTeaBuilder's) round its course (<see cref="DriftCourses"/>), as the port's builder
-    /// does its harbour:
-    /// <list type="bullet">
-    /// <item><b>Map_Drift_Pass</b> - a mountain pass at golden hour: the road on a high meadow, steel guardrails either
-    /// side, pines up the slopes, rock and snow on the peaks round it, an alpine lake with a jetty and cabins, the
-    /// paddock and grandstands by the start.</item>
-    /// <item><b>Map_Drift_Canyon</b> - a red canyon in the afternoon heat: the course on a dry lakebed walled in by
-    /// terraced red cliffs and buttes, jersey barriers with tyre walls at the corners, scrub, cacti and boulders, dust
-    /// devils turning out on the flats, a water tower and the event's camp.</item>
-    /// </list>
-    /// The land is a Unity terrain (its height, its painted layers - grass, rock, gravel, snow; sand, red rock, dirt -
-    /// and its trees and boulders) shaped round the same line the mode scores on, so the two always agree. Kept up by the
-    /// project's upkeep: each scene's root is named after its course and this builder (<see cref="Stamp"/>); when
-    /// either changes, that map is built again by itself, and the drift mode is told of both maps.
-    /// </summary>
+    /// <summary>Builds the drift canyon map round its course; rebuilt by the upkeep when the course or <see cref="Stamp"/> changes.</summary>
     public static class DriftMapBuilder
     {
         /// <summary>Raise when the builder makes the maps differently: they are built again.</summary>
@@ -58,16 +43,14 @@ namespace CarParty.EditorTools
 
         static readonly Spec[] Specs =
         {
-            // Map_Drift_Pass is DriftTeaBuilder's now (Rize's tea gardens): listed here, this one would build over it.
+            // Map_Drift_Pass is DriftTeaBuilder's now; listing it here would build over it
             new() { course = DriftCourses.Canyon, theme = Theme.Canyon, title = "Drift Canyon" },
         };
-
-        // ================= Upkeep =================
 
         static bool OutOfDate(Spec spec) =>
             !File.Exists(spec.ScenePath) || !File.ReadAllText(spec.ScenePath).Contains("m_Name: " + spec.RootPrefix + spec.Stamp);
 
-        /// <summary>The upkeep: each map built again if out of date (the scenes open before put back after), both registered.</summary>
+        /// <summary>Rebuilds each map if out of date (open scenes restored afterwards) and registers both.</summary>
         public static void BuildIfOutOfDate()
         {
             var due = Specs.Where(OutOfDate).ToList();
@@ -97,7 +80,7 @@ namespace CarParty.EditorTools
             Register();
         }
 
-        /// <summary>From the command line: both maps built and pictured into DRIFT_SHOTS (or Recordings/DriftMaps).</summary>
+        /// <summary>Command line: builds both maps and captures views into DRIFT_SHOTS (or Recordings/DriftMaps).</summary>
         public static void BuildAndCapture()
         {
             BuildAll();
@@ -121,7 +104,6 @@ namespace CarParty.EditorTools
             return Specs.All(s => text.Contains("- " + s.course.Scene));
         }
 
-        /// <summary>The maps in the build, and in the Playground's drift mode (its map one of the three).</summary>
         static void Register()
         {
             var builds = EditorBuildSettings.scenes.ToList();
@@ -149,9 +131,7 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] The drift mode now plays on the port, the pass and the canyon.");
         }
 
-        // ================= The build =================
-
-        // The road across, metres out from the middle line: tarmac to the barrier, a verge behind it.
+        // metres out from the middle line: tarmac to the barrier, then a verge
         sealed class Road
         {
             public readonly float half, edge, verge;
@@ -198,7 +178,6 @@ namespace CarParty.EditorTools
             if (spec.theme == Theme.Pass) Guardrails(root, track, road, kit, look);
             else JerseyWalls(root, track, road, kit);
             Markings(root, track, road, spec.course, kit);
-            // The paddock and the crowds' banks first: they tell the land where to stay flat.
             Paddock(root, spec, track, road, land, kit, look);
             Trackside(root, spec, track, road, land, kit, look);
             BuildTerrain(root, spec, land, look);
@@ -219,8 +198,7 @@ namespace CarParty.EditorTools
             EditorSceneManager.SaveScene(scene, spec.ScenePath);
         }
 
-        // Everything that never moves batched together (static batching): all but the moving things (and what they
-        // carry), the particles and the terrain.
+        // static batching: everything but moving things (and what they carry), particles and terrain
         static void MarkStatic(Transform root)
         {
             var moving = new HashSet<Transform>();
@@ -250,9 +228,6 @@ namespace CarParty.EditorTools
             AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
         }
 
-        // ================= Materials =================
-
-        /// <summary>The map's own materials (into its Generated folder): verge, steel, the vegetation's, the rocks', water.</summary>
         sealed class Look
         {
             readonly string folder;
@@ -280,7 +255,6 @@ namespace CarParty.EditorTools
                 Tank = Paint("Tank", new Color(0.78f, 0.78f, 0.74f), 0.4f, 0.4f);
                 if (pass)
                 {
-                    // The port's sea, still and clear: an alpine lake.
                     var sea = AssetDatabase.LoadAssetAtPath<Material>($"{Art}/PortGenerated/DriftWater.mat");
                     string path = $"{folder}/LakeWater.mat";
                     Water = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -320,7 +294,7 @@ namespace CarParty.EditorTools
                 return m;
             }
 
-            // A lit material with one of Art/Surfaces' textures (its colour and normal), tinted, tiling every 1/scale m.
+            // tiles every 1/scale m
             Material Surface(string name, string surface, Color tint, float smoothness, float scale = 0.33f)
             {
                 var m = Paint(name, tint, smoothness);
@@ -338,8 +312,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= The road =================
-
         static void Tarmac(Transform root, Track t, Road r, Kit kit, Look look)
         {
             var tarmac = new MeshBuilder();
@@ -348,7 +320,6 @@ namespace CarParty.EditorTools
             var go = DriftPortBuilder.Renderer(root, "Course tarmac", mesh, kit.Asphalt, ShadowCastingMode.Off);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
 
-            // Behind each barrier a verge, sloping down to the land a little below the road.
             var verge = new MeshBuilder();
             foreach (float side in new[] { -1f, 1f })
                 DriftPortBuilder.Strip(verge, t, side * r.edge, side * r.verge, -0.02f, -0.32f, 3f, _ => Vector3.up);
@@ -356,7 +327,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(root, "Verges", vergeMesh, look.Verge, ShadowCastingMode.Off).AddComponent<MeshCollider>().sharedMesh = vergeMesh;
         }
 
-        // The wall the cars hit (both maps): a box along each barrier line, invisible.
         static void BarrierCollider(Transform parent, Track t, Road r, Kit kit)
         {
             var collider = new MeshBuilder();
@@ -373,7 +343,6 @@ namespace CarParty.EditorTools
             walls.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(collider, "BarrierCollider");
         }
 
-        // The pass: a steel W-beam guardrail on posts either side, its reflectors red and white through the bends.
         static void Guardrails(Transform root, Track t, Road r, Kit kit, Look look)
         {
             var parent = DriftPortBuilder.Group(root, "Guardrails");
@@ -381,7 +350,6 @@ namespace CarParty.EditorTools
             var posts = new MeshBuilder();
             var red = new MeshBuilder();
             var white = new MeshBuilder();
-            // The beam's section (out from the course side, up): two ridges and a groove.
             Vector2[] beam = { new(0f, 0.46f), new(0.07f, 0.52f), new(0.03f, 0.6f), new(0.07f, 0.68f), new(0f, 0.74f) };
             foreach (float side in new[] { -1f, 1f })
             {
@@ -397,12 +365,11 @@ namespace CarParty.EditorTools
                             new Vector2(0f, t.along[i]), new Vector2(0f, t.AlongEnd(i)), new Vector2(1f, t.AlongEnd(i)), new Vector2(1f, t.along[i]),
                             -t.right[i] * side + Vector3.up * (k < 2 ? -0.3f : 0.3f));
                     }
-                    // Its back, flat.
                     float back = s0 + side * 0.1f;
                     rail.Quad(t.At(i, back, 0.46f), t.At(j, back, 0.46f), t.At(j, back, 0.74f), t.At(i, back, 0.74f),
                         Vector2.zero, Vector2.up, Vector2.one, Vector2.right, t.right[i] * side);
                 }
-                // A post every four metres, a reflector on every other post through the bends.
+                // post every 4 m, reflector on every other post through the bends
                 float next = 0f;
                 for (int i = 0; i < t.Count; i++)
                 {
@@ -426,8 +393,6 @@ namespace CarParty.EditorTools
             BarrierCollider(parent, t, r, kit);
         }
 
-        // The canyon: concrete jersey walls either side, red and white on their course side through the bends, and walls
-        // of stacked tyres in front of them on the outside of every tight bend.
         static void JerseyWalls(Transform root, Track t, Road r, Kit kit)
         {
             var parent = DriftPortBuilder.Group(root, "Barriers");
@@ -457,8 +422,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Barrier red", kit.Mesh(red, "BarrierRed"), kit.Red, ShadowCastingMode.On);
             DriftPortBuilder.Renderer(parent, "Barrier white", kit.Mesh(white, "BarrierWhite"), kit.White, ShadowCastingMode.On);
 
-            // Tyre walls: stacks of three, two rows deep, along the outside of the tight bends, a painted tyre on top
-            // of every other stack.
             var tyres = new MeshBuilder();
             var tops = new MeshBuilder();
             for (int i = 0; i < t.Count; i++)
@@ -468,7 +431,7 @@ namespace CarParty.EditorTools
                 for (int row = 0; row < 2; row++)
                 {
                     Vector3 at = t.At(i, outside * (r.edge - 0.38f - row * 0.62f));
-                    // A stack every ~0.7 m along the samples (3 m apart): four per sample.
+                    // stack every ~0.7 m, samples are 3 m apart
                     for (int k = 0; k < 4; k++)
                     {
                         Vector3 p = at + t.Dir(i) * (k * 0.74f + row * 0.37f);
@@ -487,7 +450,7 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Cylinder(mb, bottom, 0.34f, 0.34f, 0.23f, 10);
         }
 
-        // A box standing on foot (its long side along forward), sizes across, along and up.
+        // box on its foot, long side along forward; sizes across, along, up
         static void Box(MeshBuilder mb, Vector3 foot, Vector3 forward, float across, float along, float height)
         {
             forward.y = 0f;
@@ -504,8 +467,7 @@ namespace CarParty.EditorTools
             mb.Quad(c[0] + y, c[1] + y, c[2] + y, c[3] + y, Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.up);
         }
 
-        // The edge lines, kerbs on the inside of every bend, the chequered start line and the grid's slots
-        // (DriftMode.GetSpawnPose).
+        // grid slots follow DriftMode.GetSpawnPose
         static void Markings(Transform root, Track t, Road r, DriftCourse course, Kit kit)
         {
             var white = new MeshBuilder();
@@ -544,25 +506,19 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Start", kit.Mesh(black, "MarksBlack"), kit.Black, ShadowCastingMode.Off);
         }
 
-        // ================= The land =================
-
-        /// <summary>
-        /// The land's shape and what grows on it, as functions of a point (the map's own metres): flat under the road,
-        /// the paddock and the crowds' banks, rising into the theme's country away from it.
-        /// </summary>
+        /// <summary>The land's shape as functions of a point: flat under the road and kept-flat places, rising away from them.</summary>
         sealed class Land
         {
-            public readonly float size, bottom, range; // the terrain: its side, its lowest height, its height range
+            public readonly float size, bottom, range;
             public readonly Theme theme;
             readonly Track track;
             readonly Road road;
             readonly Vector2 middle;
-            // Places kept flat (the paddock, the crowds' banks): centre, half sizes, turn.
+            // kept-flat places: centre, half sizes, turn
             public readonly List<(Vector2 centre, Vector2 half, float yaw)> flats = new();
             public Vector2 lake = new(300f, 40f);
             public const float LakeRadius = 78f, LakeLevel = -2.2f;
             public readonly List<(Vector2 centre, float radius, float height)> buttes = new();
-            // The road's samples in cells, for quick distances.
             readonly Dictionary<(int, int), List<int>> cells = new();
             const float Cell = 30f;
             public readonly List<Vector2> TrackPoints = new();
@@ -587,7 +543,6 @@ namespace CarParty.EditorTools
                 }
                 if (theme == Theme.Canyon)
                 {
-                    // Buttes out on the flats, where they clear the course.
                     var candidates = new (Vector2, float, float)[]
                     {
                         (new Vector2(20f, 25f), 26f, 58f), (new Vector2(-95f, 60f), 18f, 40f), (new Vector2(95f, -55f), 16f, 34f),
@@ -601,10 +556,10 @@ namespace CarParty.EditorTools
 
             static (int, int) Key(Vector2 p) => (Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.y / Cell));
 
-            /// <summary>How far a point is from the middle line (capped at 150 m: further is far).</summary>
+            /// <summary>Distance from the middle line, capped at 150 m (further is far).</summary>
             public float DistanceToRoad(Vector2 point) => DistanceToRoad(point, out _);
 
-            /// <summary>How far a point is from the middle line, and the road's height there (0 when far).</summary>
+            /// <summary>Distance from the middle line and the road's height there (0 when far).</summary>
             public float DistanceToRoad(Vector2 point, out float roadHeight)
             {
                 roadHeight = 0f;
@@ -649,21 +604,18 @@ namespace CarParty.EditorTools
                 return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
             }
 
-            /// <summary>The land's height at a point (the road is at 0).</summary>
             public float Height(Vector2 p)
             {
                 float d = DistanceToRoad(p, out float roadHeight);
-                // Where the road climbs the land climbs with it, the lift fading out away from the road.
                 float lift = roadHeight * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(25f, 150f, d)));
                 float wild = (theme == Theme.Pass ? PassHeight(p) : CanyonHeight(p)) + lift;
-                // Under the road and its verges a little below it; easing out to the country beyond.
                 float bed = roadHeight - 0.4f;
                 float rise = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(road.verge + 1f, road.verge + (theme == Theme.Pass ? 46f : 30f), d));
                 float h = Mathf.Lerp(bed, wild, rise);
                 h = Mathf.Lerp(h, bed, Flatness(p));
                 if (theme == Theme.Pass)
                 {
-                    // The lake last, so nothing lifts its bed over its water.
+                    // lake last, so nothing lifts its bed over its water
                     float toLake = (p - lake).magnitude;
                     float bowl = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LakeRadius * 0.55f, LakeRadius * 1.25f, toLake));
                     h = Mathf.Lerp(h, -9f, bowl);
@@ -674,7 +626,6 @@ namespace CarParty.EditorTools
             float PassHeight(Vector2 p)
             {
                 float r = (p - middle).magnitude;
-                // The meadow: low rolling ground; the hills; the mountains round it all, ridged, highest far out.
                 float meadow = (Fbm(p * (1f / 110f), 3, 11) - 0.5f) * 9f;
                 float hills = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(220f, 360f, r)) * (18f + Fbm(p * (1f / 140f), 4, 23) * 40f);
                 float ridges = Ridged(p * (1f / 380f), 4, 37);
@@ -685,9 +636,7 @@ namespace CarParty.EditorTools
             float CanyonHeight(Vector2 p)
             {
                 float r = (p - middle).magnitude;
-                // The lakebed: dead flat but for low dunes and a few hummocks.
                 float dunes = Mathf.Max(0f, Fbm(p * (1f / 70f), 3, 5) - 0.45f) * 6f;
-                // The canyon wall all round, its foot wandering in and out, its face terraced into red strata.
                 float angle = Mathf.Atan2(p.y - middle.y, p.x - middle.x);
                 float reach = 370f + (Fbm(new Vector2(angle * 3f, 0.5f), 3, 71) - 0.5f) * 140f;
                 float wall = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(reach, reach + 70f, r));
@@ -697,14 +646,12 @@ namespace CarParty.EditorTools
                 {
                     float d = (p - c).magnitude + (Fbm(p * (1f / 20f), 2, 3) - 0.5f) * radius * 0.5f;
                     float mesa = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(radius * 0.8f, radius * 1.35f, d));
-                    // A scree skirt round its foot.
                     float skirt = (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(radius, radius * 2f, d))) * 6f;
                     h = Mathf.Max(h, Terrace(mesa * height, 7f) + skirt);
                 }
                 return h;
             }
 
-            // Steps of a height: flat ledges and steep risers.
             static float Terrace(float h, float step)
             {
                 float k = h / step, floor = Mathf.Floor(k), f = k - floor;
@@ -747,13 +694,12 @@ namespace CarParty.EditorTools
         {
             string dataPath = spec.Folder + "/Terrain.asset";
             AssetDatabase.DeleteAsset(dataPath);
-            // The asset first: its splat maps are sub-assets, kept only when made on a saved terrain.
+            // asset first: splat maps are sub-assets, kept only when made on a saved terrain
             var data = new TerrainData { heightmapResolution = HeightRes };
             data.size = new Vector3(land.size, land.range, land.size);
             AssetDatabase.CreateAsset(data, dataPath);
             float half = land.size * 0.5f;
 
-            // Heights, sampled at the heightmap's points (z rows, x columns).
             var heights = new float[HeightRes, HeightRes];
             var metres = new float[HeightRes, HeightRes];
             for (int z = 0; z < HeightRes; z++)
@@ -766,7 +712,6 @@ namespace CarParty.EditorTools
                 }
             data.SetHeights(0, 0, heights);
 
-            // The layers, painted by height, slope and nearness to the road.
             bool pass = spec.theme == Theme.Pass;
             var layers = pass
                 ? new[] { Layer(spec, "Grass", "Grass", new Color(0.62f, 0.78f, 0.42f), 9f), Layer(spec, "Rock", "RockCliff", new Color(0.82f, 0.82f, 0.84f), 14f),
@@ -794,7 +739,6 @@ namespace CarParty.EditorTools
                         float rock = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(26f, 38f, slope));
                         float snow = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(150f + patch * 40f, 200f + patch * 40f, h)) * (1f - rock * 0.6f);
                         float gravel = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 14f + patch * 6f, road - 8f));
-                        // The lake's shore: gravel.
                         float shore = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Land.LakeRadius * 0.8f, Land.LakeRadius * 1.05f, (p - land.lake).magnitude));
                         gravel = Mathf.Max(gravel, shore);
                         w[1] = rock;
@@ -818,7 +762,6 @@ namespace CarParty.EditorTools
                 }
             data.SetAlphamaps(0, 0, splat);
 
-            // Trees and boulders as the terrain's trees.
             var prototypes = Vegetation(spec, look);
             data.treePrototypes = prototypes.Select(p => new TreePrototype { prefab = p.prefab }).ToArray();
             data.SetTreeInstances(PlantTrees(spec, land, metres, prototypes).ToArray(), true);
@@ -838,7 +781,7 @@ namespace CarParty.EditorTools
             terrain.treeMaximumFullLODCount = 100000;
             terrain.drawInstanced = true;
             terrain.shadowCastingMode = ShadowCastingMode.On;
-            // The trees and boulders are scenery: their prefabs carry no colliders, so the terrain makes none for them.
+            // tree prefabs carry no colliders, so the terrain makes none
         }
 
         static TerrainLayer Layer(Spec spec, string name, string surface, Color tint, float tile)
@@ -876,8 +819,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // ================= Vegetation and boulders =================
-
         sealed class Plant
         {
             public GameObject prefab;
@@ -910,7 +851,6 @@ namespace CarParty.EditorTools
             return list;
         }
 
-        // A prefab of one mesh (one material per submesh), its mesh an asset beside it.
         static GameObject Prefab(string folder, string name, Mesh mesh, params Material[] materials)
         {
             string meshPath = $"{folder}/{name}_Mesh.asset", prefabPath = $"{folder}/{name}.prefab";
@@ -926,11 +866,7 @@ namespace CarParty.EditorTools
             return prefab;
         }
 
-        /// <summary>
-        /// A prefab of two looks, near and far (a LODGroup, which the terrain's trees follow): <paramref name="near"/>
-        /// while it fills more than <paramref name="nearUntil"/> of the screen's height, <paramref name="far"/> (casting
-        /// no shadow) until <paramref name="cullBelow"/>, nothing smaller.
-        /// </summary>
+        /// <summary>Prefab with near and far looks (LODGroup): far casts no shadow, culled below <paramref name="cullBelow"/>.</summary>
         static GameObject PrefabLod(string folder, string name, Mesh near, Mesh far, float nearUntil, float cullBelow, params Material[] materials)
         {
             string prefabPath = $"{folder}/{name}.prefab";
@@ -959,7 +895,6 @@ namespace CarParty.EditorTools
             return prefab;
         }
 
-        // A pine far off: a trunk and one jagged cone.
         static Mesh PineLowMesh(int seed)
         {
             var random = new Random(100 + seed);
@@ -994,7 +929,7 @@ namespace CarParty.EditorTools
             return mesh;
         }
 
-        // A pine about 1 m tall (the terrain scales it): a trunk and tiers of drooping, jagged cones.
+        // ~1 m tall, the terrain scales it
         static Mesh PineMesh(int seed)
         {
             var random = new Random(100 + seed);
@@ -1013,7 +948,6 @@ namespace CarParty.EditorTools
             return Combine("Pine" + seed, bark, needles);
         }
 
-        // A cone whose rim zigzags up and down (branch tips), drooping a little.
         static void JaggedCone(MeshBuilder mb, Vector3 bottom, float radius, float height, int sides, Random random)
         {
             Vector3 tip = bottom + Vector3.up * height;
@@ -1034,7 +968,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // A boulder about 1 m across: a lumpy, faceted ball, squashed.
+        // ~1 m across
         static Mesh RockMesh(int seed, Vector3 scale, int subdivisions = 2)
         {
             var random = new Random(seed);
@@ -1074,7 +1008,7 @@ namespace CarParty.EditorTools
                 float bump = 0.75f + 0.45f * Mathf.PerlinNoise(v.x * 1.7f + ox, v.z * 1.7f + v.y * 1.3f + oz);
                 v *= bump * 0.5f;
                 v = Vector3.Scale(v, scale);
-                if (v.y < -0.1f) v.y = -0.1f - (v.y + 0.1f) * 0.3f; // flattened underneath, sunk into the ground
+                if (v.y < -0.1f) v.y = -0.1f - (v.y + 0.1f) * 0.3f;
                 verts[i] = v + Vector3.up * 0.18f * scale.y;
             }
             var mb = new MeshBuilder();
@@ -1086,7 +1020,7 @@ namespace CarParty.EditorTools
             return Combine("Boulder" + seed, mb);
         }
 
-        // A dry desert bush about 1 m across: twigs fanning up and out from its foot, a few dry clumps.
+        // ~1 m across
         static Mesh ScrubMesh(int seed)
         {
             var random = new Random(200 + seed);
@@ -1107,7 +1041,7 @@ namespace CarParty.EditorTools
             return Combine("Scrub" + seed, mb);
         }
 
-        // A columnar cactus about 1 m tall: a ribbed trunk and one or two arms turning up.
+        // ~1 m tall
         static Mesh CactusMesh(int seed)
         {
             var mb = new MeshBuilder();
@@ -1119,7 +1053,6 @@ namespace CarParty.EditorTools
                 float side = k == 0 ? 1f : -1f;
                 float y = 0.35f + k * 0.12f;
                 Vector3 elbow = new(side * 0.2f, y, 0f);
-                // Out, then up.
                 var outFrom = new Vector3(side * 0.06f, y, 0f);
                 mb.Quad(outFrom + Vector3.forward * 0.05f, elbow + Vector3.forward * 0.05f, elbow + Vector3.forward * 0.05f + Vector3.up * 0.1f,
                     outFrom + Vector3.forward * 0.05f + Vector3.up * 0.1f, Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.forward);
@@ -1175,10 +1108,9 @@ namespace CarParty.EditorTools
                 if (spec.theme == Theme.Pass)
                 {
                     if ((p - land.lake).magnitude < Land.LakeRadius * 1.05f) continue;
-                    // Forest in clumps up the slopes, thinning out toward the tree line; none on the steep rock.
+                    // forest in clumps, thinning toward the tree line, none on steep rock
                     float clump = Land.Fbm(p * (1f / 60f), 3, 77);
                     float density = Mathf.InverseLerp(0.42f, 0.62f, clump) * (1f - Mathf.InverseLerp(110f, 170f, h)) * (slope < 34f ? 1f : 0f);
-                    // Thinner on the far slopes, where the haze softens them anyway.
                     density *= Mathf.Lerp(1f, 0.4f, Mathf.InverseLerp(330f, 650f, (p - middle).magnitude));
                     if (d < 40f) density *= 0.35f;
                     if (random.NextDouble() < density * 0.9f)
@@ -1188,7 +1120,7 @@ namespace CarParty.EditorTools
                 }
                 else
                 {
-                    if (h > 12f) continue; // the flats and the scree only
+                    if (h > 12f) continue;
                     float clump = Land.Fbm(p * (1f / 45f), 2, 41);
                     double roll = random.NextDouble();
                     if (roll < 0.02 * clump) Add(p, Index("scrub"), Mathf.Lerp(0.8f, 1.8f, (float)random.NextDouble()));
@@ -1200,8 +1132,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {spec.course.Scene}: {trees.Count} trees and boulders planted ({string.Join(", ", plants.Select((p, i) => p.kind + " " + trees.Count(x => x.prototypeIndex == i)))}).");
             return trees;
         }
-
-        // ================= Beyond the land: far mountains or canyon rims on the horizon =================
 
         static void Horizon(Transform root, Spec spec, Kit kit, Look look)
         {
@@ -1215,7 +1145,7 @@ namespace CarParty.EditorTools
                 float a = k / (float)segments;
                 tops[k] = spec.theme == Theme.Pass
                     ? 180f + Land.Fbm(new Vector2(a * 9f, 0.3f), 4, 5) * 380f
-                    : 110f + Mathf.Round(Land.Fbm(new Vector2(a * 7f, 0.7f), 3, 9) * 4f) * 30f; // flat-topped rims
+                    : 110f + Mathf.Round(Land.Fbm(new Vector2(a * 7f, 0.7f), 3, 9) * 4f) * 30f;
             }
             for (int k = 0; k < segments; k++)
             {
@@ -1231,11 +1161,8 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(root, "Horizon", kit.Mesh(mb, "Horizon"), look.Horizon, ShadowCastingMode.Off);
         }
 
-        // ================= The start: paddock, grandstands, arch =================
-
         static int StartSample(Track t, DriftCourse c) => t.SampleAt(c.StartDistance);
 
-        // Toward the inside of the course at a sample (the side the middle of the course is on).
         static Vector3 Inward(Track t, int i)
         {
             Vector3 middle = Vector3.zero;
@@ -1252,12 +1179,10 @@ namespace CarParty.EditorTools
             float faceCourse = DriftPortBuilder.Yaw(-inward), faceFromOut = DriftPortBuilder.Yaw(inward);
             var parent = DriftPortBuilder.Group(root, "Paddock");
 
-            // The paddock: a concrete slab inside the start straight, the land flattened round it.
             float depth = 46f, length = 110f;
             Vector3 slabCentre = at + inward * (r.verge + depth * 0.5f) + forward * 6f;
             float yaw = DriftPortBuilder.Yaw(forward);
             land.flats.Add((new Vector2(slabCentre.x, slabCentre.z), new Vector2(depth * 0.5f + 4f, length * 0.5f + 4f), -yaw));
-            // Grandstands' bank across the course.
             Vector3 bankCentre = at + outward * (r.verge + 9f);
             land.flats.Add((new Vector2(bankCentre.x, bankCentre.z), new Vector2(12f, 34f), -yaw));
             var slab = new MeshBuilder();
@@ -1270,7 +1195,6 @@ namespace CarParty.EditorTools
             Vector3 Inside(float a, float from) => at + forward * a + inward * (r.verge + from);
             Vector3 Outside(float a, float from) => at + forward * a + outward * (r.edge + from);
 
-            // Grandstands across the course facing it; the crowd at the barrier both sides.
             for (int k = -2; k <= 2; k++) DriftPortBuilder.Model(parent, "Grandstand", Outside(k * 6.6f, 4.6f) + Vector3.down * 0.05f, faceFromOut);
             var random = new Random(11);
             var crowd = DriftPortBuilder.Group(parent, "Crowd at the start");
@@ -1284,7 +1208,6 @@ namespace CarParty.EditorTools
             }
             crowd.gameObject.AddComponent<PortCheer>();
 
-            // The teams' paddock: tents, racks, chests, a generator, flight cases; the screen and floodlights.
             for (int k = 0; k < 6; k++)
             {
                 DriftPortBuilder.Model(parent, "ServiceTent", Inside(-40f + k * 15f, 14f), faceCourse);
@@ -1304,11 +1227,8 @@ namespace CarParty.EditorTools
             }
             for (int k = -3; k <= 3; k++) DriftPortBuilder.Model(parent, "SponsorBarrier", Outside(k * 3.2f + 40f, 1.3f), faceFromOut);
 
-            // The start arch over the course.
             DriftPortBuilder.Model(parent, "FestivalArch", at + forward * 6f, DriftPortBuilder.Yaw(forward) + 180f, 1.65f * course.Width / DriftPortTrack.Width);
         }
-
-        // ================= Round the course =================
 
         static void Trackside(Transform root, Spec spec, Track t, Road r, Land land, Kit kit, Look look)
         {
@@ -1316,7 +1236,6 @@ namespace CarParty.EditorTools
             var corners = Corners(t);
             var random = new Random(23);
 
-            // Chevrons outside every sharp bend, facing the cars coming at it.
             foreach (int i in corners)
             {
                 float turn = t.turn[i];
@@ -1327,7 +1246,6 @@ namespace CarParty.EditorTools
                     DriftPortBuilder.Model(parent, spec.theme == Theme.Pass ? "ChevronBoard" : "RaceChevron", t.At(i + k, outside, -0.3f), yaw, 1.6f, mirror: turn < 0f);
             }
 
-            // Crowds on banks outside the sharpest bends, a grandstand behind the sharpest of all.
             int crowds = 0;
             foreach (int i in corners.OrderByDescending(i => Mathf.Abs(t.turn[i])))
             {
@@ -1350,7 +1268,6 @@ namespace CarParty.EditorTools
                 crowds++;
             }
 
-            // Cones and boards here and there behind the barriers; on the pass, rocks fallen by the verges.
             for (int i = 0; i < t.Count; i += 9)
             {
                 if (random.NextDouble() > 0.35) continue;
@@ -1371,7 +1288,6 @@ namespace CarParty.EditorTools
                 }
         }
 
-        // The middle samples of the bends (the sharpest point of each run of bend samples).
         static List<int> Corners(Track t)
         {
             var corners = new List<int>();
@@ -1395,12 +1311,10 @@ namespace CarParty.EditorTools
             return corners;
         }
 
-        // ================= The pass: the lake, its jetty and cabins =================
-
         static void Lakeside(Transform root, Land land, Kit kit, Look look)
         {
             var parent = DriftPortBuilder.Group(root, "Lake");
-            // The water: a grid disc (the shader's ripples want vertices to move).
+            // grid disc: the shader's ripples want vertices to move
             var water = new MeshBuilder();
             int rings = 24, spokes = 64;
             float radius = Land.LakeRadius * 1.1f;
@@ -1414,7 +1328,6 @@ namespace CarParty.EditorTools
                 }
             if (look.Water) DriftPortBuilder.Renderer(parent, "Water", kit.Mesh(water, "Lake"), look.Water, ShadowCastingMode.Off);
 
-            // A wooden jetty out from the shore nearest the course, and cabins along the shore.
             Vector2 toCourse = -land.lake.normalized;
             Vector2 shore = land.lake + toCourse * Land.LakeRadius * 0.82f;
             var jetty = new MeshBuilder();
@@ -1435,13 +1348,11 @@ namespace CarParty.EditorTools
                 float ground = land.Height(c);
                 Vector3 front = new Vector3(land.lake.x - c.x, 0f, land.lake.y - c.y).normalized;
                 Cabin(walls, roofs, new Vector3(c.x, ground - 0.3f, c.y), front, 6f + k % 2 * 2f, 5f);
-                // A stone chimney through the roof, smoking.
                 Vector3 side = new(front.z, 0f, -front.x);
                 Vector3 chimney = new Vector3(c.x, ground - 0.3f, c.y) + side * 1.4f - front * 0.8f;
                 DriftPortBuilder.Cube(walls, chimney + new Vector3(-0.35f, 3.5f, -0.35f), chimney + new Vector3(0.35f, 5.9f, 0.35f));
                 ChimneySmoke(parent, chimney + Vector3.up * 6f);
             }
-            // A rowing boat out on the water, rocking.
             var hull = new MeshBuilder();
             DriftPortBuilder.Cube(hull, new Vector3(-0.7f, -0.2f, -2f), new Vector3(0.7f, 0.35f, 2f));
             DriftPortBuilder.Cube(hull, new Vector3(-0.45f, -0.1f, 2f), new Vector3(0.45f, 0.35f, 2.6f));
@@ -1453,13 +1364,11 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Cabin roofs", kit.Mesh(roofs, "CabinRoofs"), look.Roof, ShadowCastingMode.On);
         }
 
-        // A log cabin: walls, a steep gable roof overhanging them.
         static void Cabin(MeshBuilder walls, MeshBuilder roofs, Vector3 foot, Vector3 front, float width, float depth)
         {
             Vector3 right = new(front.z, 0f, -front.x);
             const float wallHeight = 2.8f, ridge = 2.4f;
             Box(walls, foot, front, width, depth, wallHeight);
-            // The gables.
             foreach (float s in new[] { -1f, 1f })
             {
                 Vector3 baseCentre = foot + front * (s * depth * 0.5f) + Vector3.up * wallHeight;
@@ -1476,14 +1385,11 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ================= The canyon: the camp, the water tower, dust devils =================
-
         static void CanyonLife(Transform root, Spec spec, Land land, Kit kit, Look look)
         {
             var parent = DriftPortBuilder.Group(root, "Canyon");
             var random = new Random(31);
 
-            // A water tower on legs out on the flats, where it shows from the course.
             Vector2 towerAt = FindOpen(land, new Vector2(-60f, -40f), 22f, random);
             var tank = new MeshBuilder();
             var legs = new MeshBuilder();
@@ -1499,7 +1405,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Water tower", kit.Mesh(tank, "WaterTower"), look.Tank, ShadowCastingMode.On);
             DriftPortBuilder.Renderer(parent, "Water tower legs", kit.Mesh(legs, "WaterTowerLegs"), look.Post, ShadowCastingMode.On);
 
-            // Containers stacked by the paddock's far side (the event's stores).
             int start = 0;
             var track = new Track(spec.course.Line3(3f));
             start = track.SampleAt(spec.course.StartDistance);
@@ -1514,7 +1419,6 @@ namespace CarParty.EditorTools
                 go.AddComponent<MeshRenderer>().sharedMaterials = kit.ContainerLook(k % kit.ContainerPaints.Length);
             }
 
-            // Dust devils turning slowly out on the flats.
             var smoke = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Fx/Materials/M_FxSmoke.mat");
             if (smoke)
                 for (int k = 0; k < 3; k++)
@@ -1526,7 +1430,6 @@ namespace CarParty.EditorTools
             CanyonExtras(root, spec, track, land, kit, look, towerAt);
         }
 
-        // Somewhere near hint that is flat lakebed well off the course.
         static Vector2 FindOpen(Land land, Vector2 hint, float clearance, Random random)
         {
             for (int k = 0; k < 200; k++)
@@ -1537,7 +1440,6 @@ namespace CarParty.EditorTools
             return hint;
         }
 
-        // A whirl of dust: puffs carried round and up a tall cone, drifting slowly (a particle system on the effects' smoke).
         static void DustDevil(Transform parent, Vector3 at, Material smoke, int seed)
         {
             var go = new GameObject("Dust devil");
@@ -1579,7 +1481,7 @@ namespace CarParty.EditorTools
             renderer.sharedMaterial = smoke;
             FxLibrary.Dress(system, FxKind.Smoke, 0.3f);
             renderer.sharedMaterial = smoke;
-            // It wanders: a slow drift across the flats (PortSway-like motion would need a script; a wide noise does).
+            // wide noise drift, since PortSway-like motion would need a script
             var noise = system.noise;
             noise.enabled = true;
             noise.strength = 1.2f;
@@ -1587,9 +1489,6 @@ namespace CarParty.EditorTools
             noise.scrollSpeed = 0.2f + seed * 0.05f;
         }
 
-        // ================= Life: the little moving things and what lies off the road =================
-
-        // A material made once for the map (into its Generated folder).
         static Material Mat(Spec spec, string name, Color color, float smoothness = 0.2f, float metallic = 0f, Color? emission = null)
         {
             string path = $"{spec.Folder}/{name}.mat";
@@ -1618,8 +1517,6 @@ namespace CarParty.EditorTools
             return go;
         }
 
-        // Birds circling high (the port's gulls' way of flying, bigger and darker): eagles over the pass, vultures over
-        // the canyon.
         static void Raptors(Transform root, Spec spec, Kit kit, Vector2[] centres, float height, Color colour)
         {
             var parent = DriftPortBuilder.Group(root, spec.theme == Theme.Pass ? "Eagles" : "Vultures");
@@ -1627,10 +1524,9 @@ namespace CarParty.EditorTools
             var body = new MeshBuilder();
             DriftPortBuilder.Cube(body, new Vector3(-0.12f, -0.1f, -0.42f), new Vector3(0.12f, 0.1f, 0.38f));
             DriftPortBuilder.Cube(body, new Vector3(-0.07f, -0.02f, 0.36f), new Vector3(0.07f, 0.1f, 0.52f));
-            DriftPortBuilder.Cube(body, new Vector3(-0.2f, -0.02f, -0.62f), new Vector3(0.2f, 0.02f, -0.4f)); // the tail fanned
+            DriftPortBuilder.Cube(body, new Vector3(-0.2f, -0.02f, -0.62f), new Vector3(0.2f, 0.02f, -0.4f));
             var left = new MeshBuilder();
             var right = new MeshBuilder();
-            // Long broad wings, the primaries spread at the tips.
             foreach (var (mb, s) in new[] { (left, -1f), (right, 1f) })
             {
                 DriftPortBuilder.Cube(mb, new Vector3(Mathf.Min(0f, s * 1.1f), -0.015f, -0.2f), new Vector3(Mathf.Max(0f, s * 1.1f), 0.015f, 0.2f));
@@ -1656,12 +1552,11 @@ namespace CarParty.EditorTools
                     r.localPosition = new Vector3(0.1f, 0.03f, 0f);
                     DriftPortBuilder.Renderer(bird, "Body", meshes.body, feathers, ShadowCastingMode.Off);
                 }
-                // Slow, wide soaring (the radius in the flock's own, scaled, metres).
+                // radius in the flock's scaled metres
                 flock.gameObject.AddComponent<PortGulls>().Configure(26f + (float)random.NextDouble() * 14f, 3.2f);
             }
         }
 
-        // Marshals at the sharpest bends, behind the barrier on the outside, waving their flags now and then.
         static void Marshals(Transform root, Spec spec, Track t, Road r)
         {
             var parent = DriftPortBuilder.Group(root, "Marshals");
@@ -1684,8 +1579,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // ---------- The pass ----------
-
         static void PassLife(Transform root, Spec spec, Track t, Road r, Land land, Kit kit, Look look)
         {
             Vector2 middle = Vector2.zero;
@@ -1697,15 +1590,12 @@ namespace CarParty.EditorTools
             Pasture(root, spec, land, kit, look);
         }
 
-        // A cableway from the meadow's edge up the mountainside: two stations, lattice towers between them, two cables
-        // and red cabins riding round (DriftCableway).
         static void Cableway(Transform root, Spec spec, Land land, Kit kit, Vector2 middle)
         {
             var parent = DriftPortBuilder.Group(root, "Cableway");
             var red = Mat(spec, "Cabin_Red", new Color(0.72f, 0.1f, 0.08f), 0.45f, 0.2f);
             var steel = Mat(spec, "Lift_Steel", new Color(0.55f, 0.57f, 0.6f), 0.4f, 0.6f);
             var station = Mat(spec, "Lift_Station", new Color(0.86f, 0.84f, 0.8f), 0.2f);
-            // Up the north-west flank, away from the lake.
             Vector2 dir = new Vector2(-0.8f, 0.6f).normalized, side = new(dir.y, -dir.x);
             Vector2 a = middle + dir * 300f, b = middle + dir * 620f;
             float ha = land.Height(a), hb = land.Height(b);
@@ -1726,7 +1616,6 @@ namespace CarParty.EditorTools
                 bool end = k == 0 || k == towers.Count - 1;
                 if (end)
                 {
-                    // A station: a hall with the bullwheel under its roof.
                     Vector3 o = foot + Vector3.up * -1f;
                     Box(houses, o, new Vector3(dir.x, 0f, dir.y), 12f, 14f, 7f + 1f);
                     Box(roofs, o + Vector3.up * 8f, new Vector3(dir.x, 0f, dir.y), 13f, 15f, 0.6f);
@@ -1744,7 +1633,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Stations", kit.Mesh(houses, "LiftStations"), station, ShadowCastingMode.On);
             DriftPortBuilder.Renderer(parent, "Station roofs", kit.Mesh(roofs, "LiftRoofs"), red, ShadowCastingMode.On);
 
-            // The cables: up one side, back down the other.
             var loop = new List<Vector3>();
             Vector3 off = new Vector3(side.x, 0f, side.y) * gap;
             foreach (var p in towers) loop.Add(p + off);
@@ -1756,14 +1644,12 @@ namespace CarParty.EditorTools
                 if (Vector3.Distance(p0, p1) < 0.5f) continue;
                 Vector3 along = (p1 - p0).normalized;
                 Box(cables, p0 - Vector3.up * 0.04f, along, 0.08f, 0.08f, 0.08f);
-                // A thin bar from p0 to p1.
                 Vector3 across = Vector3.Cross(along, Vector3.up).normalized * 0.05f;
                 cables.Quad(p0 - across, p1 - across, p1 + across, p0 + across, Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.up);
                 cables.Quad(p0 + across, p1 + across, p1 - across, p0 - across, Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.down);
             }
             DriftPortBuilder.Renderer(parent, "Cables", kit.Mesh(cables, "LiftCables"), kit.Black, ShadowCastingMode.Off);
 
-            // The cabins: a red box with dark windows, hung from an arm and a grip on the cable.
             var body = new MeshBuilder();
             var glass = new MeshBuilder();
             var hanger = new MeshBuilder();
@@ -1785,11 +1671,9 @@ namespace CarParty.EditorTools
             line.gameObject.AddComponent<DriftCableway>().Configure(loop.ToArray(), 3.5f);
         }
 
-        // A sheep pasture on the meadow by the lake: a wooden fence round it, sheep grazing (DriftWander), hay bales.
         static void Pasture(Transform root, Spec spec, Land land, Kit kit, Look look)
         {
             var parent = DriftPortBuilder.Group(root, "Pasture");
-            // Between the lake and the course, on open grass.
             Vector2 toCourse = (-land.lake).normalized;
             Vector2 centre = land.lake + new Vector2(toCourse.y, -toCourse.x) * (Land.LakeRadius + 55f);
             for (int k = 0; k < 40 && land.DistanceToRoad(centre) < 70f; k++) centre += (centre - land.lake).normalized * 5f;
@@ -1816,7 +1700,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Fence posts", kit.Mesh(posts, "FencePosts"), look.Timber, ShadowCastingMode.On);
             DriftPortBuilder.Renderer(parent, "Fence rails", kit.Mesh(rails, "FenceRails"), look.Timber, ShadowCastingMode.On);
 
-            // Hay bales by the gate.
             var hay = Mat(spec, "Hay", new Color(0.78f, 0.66f, 0.36f), 0.05f);
             var bales = new MeshBuilder();
             for (int k = 0; k < 5; k++)
@@ -1824,14 +1707,12 @@ namespace CarParty.EditorTools
                 float a = 0.4f + k * 0.09f;
                 Vector2 p = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (fence + 4f + (k % 2) * 2.2f);
                 Vector3 foot = new(p.x, land.Height(p) - 0.1f, p.y);
-                // A round bale on its side: a cylinder lying along x.
                 var bale = new MeshBuilder();
                 DriftPortBuilder.Cylinder(bale, Vector3.zero, 0.75f, 0.75f, 1.2f, 12);
                 bales.Append(bale, foot + Vector3.up * 0.75f + Vector3.right * -0.6f, Quaternion.Euler(0f, k * 37f, 90f));
             }
             DriftPortBuilder.Renderer(parent, "Hay bales", kit.Mesh(bales, "HayBales"), hay, ShadowCastingMode.On);
 
-            // The sheep: a woolly body, dark legs and head (its first child, which dips to graze).
             var wool = Mat(spec, "Wool", new Color(0.92f, 0.9f, 0.84f), 0.05f);
             var face = Mat(spec, "SheepFace", new Color(0.12f, 0.11f, 0.1f), 0.1f);
             var body = new MeshBuilder();
@@ -1843,7 +1724,7 @@ namespace CarParty.EditorTools
                     DriftPortBuilder.Cube(legs, new Vector3(x - 0.07f, 0f, z - 0.07f), new Vector3(x + 0.07f, 0.5f, z + 0.07f));
             var head = new MeshBuilder();
             DriftPortBuilder.Cube(head, new Vector3(-0.17f, -0.2f, 0f), new Vector3(0.17f, 0.18f, 0.42f));
-            DriftPortBuilder.Cube(head, new Vector3(-0.3f, 0.02f, 0.06f), new Vector3(0.3f, 0.1f, 0.16f)); // ears
+            DriftPortBuilder.Cube(head, new Vector3(-0.3f, 0.02f, 0.06f), new Vector3(0.3f, 0.1f, 0.16f));
             var sheepMeshes = (kit.Mesh(body, "SheepBody"), kit.Mesh(legs, "SheepLegs"), kit.Mesh(head, "SheepHead"));
             var flock = DriftPortBuilder.Group(parent, "Sheep");
             float ground = land.Height(centre);
@@ -1860,8 +1741,6 @@ namespace CarParty.EditorTools
             }
             flock.gameObject.AddComponent<DriftWander>().Configure(fence - 6f, 0.012f);
         }
-
-        // ---------- The canyon ----------
 
         static void CanyonExtras(Transform root, Spec spec, Track t, Land land, Kit kit, Look look, Vector2 towerAt)
         {
@@ -1883,7 +1762,6 @@ namespace CarParty.EditorTools
             PowerLine(root, spec, kit, look, land, t, middle);
         }
 
-        // A farm wind pump by the water tower: a lattice tower, its many-bladed wheel turning, a tail vane behind it.
         static void WindPump(Transform root, Spec spec, Kit kit, Look look, Vector2 at)
         {
             var parent = DriftPortBuilder.Group(root, "Wind pump");
@@ -1905,7 +1783,7 @@ namespace CarParty.EditorTools
                 DriftPortBuilder.Cube(lattice, new Vector3(-r, y, -r), new Vector3(r, y + 0.08f, -r + 0.08f));
                 DriftPortBuilder.Cube(lattice, new Vector3(-r, y, r - 0.08f), new Vector3(r, y + 0.08f, r));
             }
-            DriftPortBuilder.Cube(lattice, new Vector3(-0.2f, height, -0.4f), new Vector3(0.2f, height + 0.4f, 0.6f)); // the head
+            DriftPortBuilder.Cube(lattice, new Vector3(-0.2f, height, -0.4f), new Vector3(0.2f, height + 0.4f, 0.6f));
             var vane = new MeshBuilder();
             DriftPortBuilder.Cube(vane, new Vector3(-0.04f, height + 0.1f, -3.2f), new Vector3(0.04f, height + 0.2f, -0.3f));
             DriftPortBuilder.Cube(vane, new Vector3(-0.03f, height - 0.4f, -4.4f), new Vector3(0.03f, height + 0.9f, -3f));
@@ -1919,7 +1797,6 @@ namespace CarParty.EditorTools
                 float a = k * Mathf.PI * 2f / blades;
                 Vector3 d = new(Mathf.Cos(a), Mathf.Sin(a), 0f), w = new(-Mathf.Sin(a), Mathf.Cos(a), 0f);
                 Vector3 i0 = d * 0.5f, o0 = d * 2.1f;
-                // Each blade twisted a little (its trailing edge set back).
                 wheel.Quad(i0 - w * 0.09f, o0 - w * 0.2f, o0 + w * 0.2f + Vector3.forward * 0.12f, i0 + w * 0.09f + Vector3.forward * 0.05f,
                     Vector2.zero, Vector2.up, Vector2.one, Vector2.right, Vector3.forward);
                 wheel.Quad(i0 + w * 0.09f + Vector3.forward * 0.05f, o0 + w * 0.2f + Vector3.forward * 0.12f, o0 - w * 0.2f, i0 - w * 0.09f,
@@ -1929,8 +1806,6 @@ namespace CarParty.EditorTools
             hub.AddComponent<DriftSpin>().Configure(Vector3.forward, 70f, 0f);
         }
 
-        // An oil pumpjack: its samson post and frame, the walking beam rocking on top with the horse's head at its front,
-        // the crank and counterweights turning at its back, the rod riding up and down into the well.
         static void Pumpjack(Transform root, Spec spec, Kit kit, Vector3 at, float yaw, float phase)
         {
             var parent = DriftPortBuilder.Group(root, "Pumpjack");
@@ -1938,10 +1813,9 @@ namespace CarParty.EditorTools
             var yellow = Mat(spec, "Pumpjack_Yellow", new Color(0.86f, 0.62f, 0.1f), 0.35f, 0.3f);
             var dark = Mat(spec, "Pumpjack_Dark", new Color(0.18f, 0.18f, 0.2f), 0.3f, 0.4f);
             var frame = new MeshBuilder();
-            DriftPortBuilder.Cube(frame, new Vector3(-1f, 0f, -3.5f), new Vector3(1f, 0.4f, 3.2f)); // skid
+            DriftPortBuilder.Cube(frame, new Vector3(-1f, 0f, -3.5f), new Vector3(1f, 0.4f, 3.2f));
             foreach (float x in new[] { -0.6f, 0.6f })
             {
-                // The samson post's legs, leaning in.
                 Vector3 foot0 = new(x, 0.4f, -1.4f), foot1 = new(x, 0.4f, 1.2f), top = new(x * 0.4f, 4.4f, 0f);
                 foreach (var foot in new[] { foot0, foot1 })
                 {
@@ -1952,15 +1826,14 @@ namespace CarParty.EditorTools
                         Vector2.zero, Vector2.up, Vector2.one, Vector2.right, -across);
                 }
             }
-            DriftPortBuilder.Cube(frame, new Vector3(-0.5f, 0.4f, -3.4f), new Vector3(0.5f, 1.6f, -2.4f)); // the gearbox
-            DriftPortBuilder.Cube(frame, new Vector3(-0.25f, 0f, 3.4f), new Vector3(0.25f, 0.9f, 3.9f)); // the wellhead
+            DriftPortBuilder.Cube(frame, new Vector3(-0.5f, 0.4f, -3.4f), new Vector3(0.5f, 1.6f, -2.4f));
+            DriftPortBuilder.Cube(frame, new Vector3(-0.25f, 0f, 3.4f), new Vector3(0.25f, 0.9f, 3.9f));
             DriftPortBuilder.Renderer(parent, "Frame", kit.Mesh(frame, "PumpjackFrame"), dark, ShadowCastingMode.On);
 
             var beamPivot = DriftPortBuilder.Group(parent, "Beam");
             beamPivot.localPosition = new Vector3(0f, 4.5f, 0f);
             var beam = new MeshBuilder();
             DriftPortBuilder.Cube(beam, new Vector3(-0.22f, -0.3f, -3.2f), new Vector3(0.22f, 0.3f, 3f));
-            // The horse's head: a curved plate at the front, here a stack of boxes stepping down.
             for (int k = 0; k < 5; k++)
             {
                 float z = 3f + k * 0.18f, y0 = -1.1f + k * 0.12f, y1 = 0.45f - k * 0.08f;
@@ -1974,7 +1847,7 @@ namespace CarParty.EditorTools
             foreach (float x in new[] { -0.7f, 0.7f })
             {
                 DriftPortBuilder.Cube(crank, new Vector3(x - 0.08f, -0.2f, -0.2f), new Vector3(x + 0.08f, 0.2f, 1.6f));
-                DriftPortBuilder.Cube(crank, new Vector3(x - 0.15f, -0.6f, 1.2f), new Vector3(x + 0.15f, 0.6f, 2.1f)); // counterweight
+                DriftPortBuilder.Cube(crank, new Vector3(x - 0.15f, -0.6f, 1.2f), new Vector3(x + 0.15f, 0.6f, 2.1f));
             }
             DriftPortBuilder.Renderer(crankPivot, "Crank", kit.Mesh(crank, "PumpjackCrank"), dark, ShadowCastingMode.On);
 
@@ -1986,7 +1859,7 @@ namespace CarParty.EditorTools
             parent.gameObject.AddComponent<DriftPumpjack>().Configure(beamPivot, crankPivot, rod, 5.5f + phase * 0.3f, phase, 3.4f);
         }
 
-        // Tumbleweeds bowling across the flats (DriftTumbleweeds), downwind along x.
+        // bowling downwind along x
         static void Tumbleweeds(Transform root, Spec spec, Kit kit, Vector3 centre, float yaw, int count)
         {
             var parent = DriftPortBuilder.Group(root, "Tumbleweeds");
@@ -1994,7 +1867,6 @@ namespace CarParty.EditorTools
             var dry = Mat(spec, "Tumbleweed", new Color(0.62f, 0.5f, 0.32f), 0.05f);
             var random = new Random(55);
             var ball = new MeshBuilder();
-            // A tangle: thin twigs every way through a ball.
             for (int k = 0; k < 40; k++)
             {
                 var d = new Vector3((float)random.NextDouble() - 0.5f, (float)random.NextDouble() - 0.5f, (float)random.NextDouble() - 0.5f).normalized;
@@ -2014,7 +1886,6 @@ namespace CarParty.EditorTools
 
         static Vector3 Random3(Random random) => new((float)random.NextDouble() - 0.5f, (float)random.NextDouble() - 0.5f, (float)random.NextDouble() - 0.5f);
 
-        // Hot-air balloons drifting round high over the canyon (DriftOrbit): a striped envelope, a basket under it.
         static void Balloons(Transform root, Spec spec, Kit kit, Vector2 middle)
         {
             var parent = DriftPortBuilder.Group(root, "Balloons");
@@ -2025,7 +1896,6 @@ namespace CarParty.EditorTools
                 (Mat(spec, "Balloon_Blue", new Color(0.16f, 0.36f, 0.8f), 0.3f), Mat(spec, "Balloon_White", new Color(0.92f, 0.92f, 0.9f), 0.3f)),
                 (Mat(spec, "Balloon_Green", new Color(0.2f, 0.6f, 0.36f), 0.3f), Mat(spec, "Balloon_Orange", new Color(0.95f, 0.5f, 0.12f), 0.3f)),
             };
-            // The envelope's profile (radius at height), turned round in gores.
             (float y, float r)[] profile = { (0f, 0.7f), (1.5f, 1.4f), (4f, 4.4f), (7f, 6.4f), (10f, 7f), (13f, 6.4f), (15.5f, 4.6f), (17f, 2.2f), (17.6f, 0f) };
             const int gores = 16;
             var stripeA = new MeshBuilder();
@@ -2064,14 +1934,12 @@ namespace CarParty.EditorTools
             parent.gameObject.AddComponent<DriftOrbit>().Configure(330f, 2.2f, 12f);
         }
 
-        // A line of wooden telephone poles from the paddock out across the flats to the canyon wall, wires sagging between.
         static void PowerLine(Transform root, Spec spec, Kit kit, Look look, Land land, Track t, Vector2 middle)
         {
             var parent = DriftPortBuilder.Group(root, "Power line");
             int start = StartSample(t, spec.course);
             Vector3 inward = Inward(t, start);
             Vector2 from = new Vector2(t.p[start].x, t.p[start].z) + new Vector2(inward.x, inward.z) * 60f;
-            // Out toward the far wall, avoiding the course: the way from the middle through the paddock, turned a little.
             Vector2 dir = (from - middle).normalized;
             if (dir.sqrMagnitude < 0.5f) dir = Vector2.right;
             dir = new Vector2(dir.x * 0.94f - dir.y * 0.34f, dir.x * 0.34f + dir.y * 0.94f);
@@ -2083,7 +1951,7 @@ namespace CarParty.EditorTools
                 Vector2 p = from + dir * d;
                 if (land.DistanceToRoad(p) < 14f) continue;
                 float h = land.Height(p);
-                if (h > 40f) break; // up against the cliff
+                if (h > 40f) break;
                 Vector3 foot = new(p.x, h - 0.3f, p.y);
                 Box(poles, foot, new Vector3(dir.x, 0f, dir.y), 0.26f, 0.26f, 8.5f);
                 Vector3 across = new Vector3(-dir.y, 0f, dir.x);
@@ -2110,7 +1978,6 @@ namespace CarParty.EditorTools
             DriftPortBuilder.Renderer(parent, "Wires", kit.Mesh(wires, "Wires"), kit.Black, ShadowCastingMode.Off);
         }
 
-        // A thin plume of wood smoke from a chimney (the effects' smoke on a particle system), drifting off on the wind.
         static void ChimneySmoke(Transform parent, Vector3 at)
         {
             var smoke = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Fx/Materials/M_FxSmoke.mat");
@@ -2156,8 +2023,6 @@ namespace CarParty.EditorTools
             go.GetComponent<ParticleSystemRenderer>().sharedMaterial = smoke;
         }
 
-        // ================= Light and air =================
-
         static (Vector3 sun, Color sunColour, float intensity, Color fog, float density, Color sky, Color ambientSky, Color equator, Color ground, float ambient) Air(Theme theme) =>
             theme == Theme.Pass
                 ? (new Vector3(17f, -62f, 0f), new Color(1f, 0.8f, 0.58f), 1.75f, new Color(0.8f, 0.76f, 0.74f), 0.0009f, new Color(0.52f, 0.64f, 0.84f),
@@ -2171,8 +2036,7 @@ namespace CarParty.EditorTools
             root.gameObject.AddComponent<DriftAtmosphere>().Configure(a.sun, a.sunColour, a.intensity, a.fog, a.density, a.sky, a.ambientSky, a.equator, a.ground, a.ambient);
         }
 
-        // The scene's own lighting settings (seen while editing it alone; in play the Playground's are used, and the
-        // DriftAtmosphere sets them).
+        // editor-only look: in play the Playground's lighting and DriftAtmosphere take over
         static void ApplySceneLook(Spec spec)
         {
             var a = Air(spec.theme);
@@ -2187,9 +2051,6 @@ namespace CarParty.EditorTools
             RenderSettings.skybox = null;
         }
 
-        // ================= Pictures =================
-
-        /// <summary>Views of the open map into <paramref name="folder"/>: from above, the start, the bends, the land.</summary>
         static void Capture(Spec spec, string folder)
         {
             Directory.CreateDirectory(folder);

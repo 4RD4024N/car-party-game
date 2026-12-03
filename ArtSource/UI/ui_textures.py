@@ -11,8 +11,7 @@ burst    sun rays behind the countdown and the champion's title
 vignette white screen edges: a hit's flash
 strip    a HUD strip with a straight left end and a slanted right one (9-sliced; the score tower, the tables)
 
-Each PNG gets its own .meta (no mipmaps, uncompressed, clamped unless tiled), written only when missing so Unity's
-GUIDs stay put.
+Each PNG gets a .meta only when missing, so Unity GUIDs stay put.
 """
 import math
 import os
@@ -78,7 +77,6 @@ def burst(size=512, rays=18):
             if r >= 1:
                 px[x, y] = (255, 255, 255, 0)
                 continue
-            # Rays with soft edges, bright in the middle, gone at the rim.
             wave = 0.5 + 0.5 * math.cos(math.atan2(dy, dx) * rays)
             k = min(1, max(0, (wave - 0.35) / 0.3))
             ray = 0.3 + 0.7 * k * k * (3 - 2 * k)
@@ -94,7 +92,7 @@ def vignette(size=256):
     c = (size - 1) / 2
     for y in range(size):
         for x in range(size):
-            # Distance to the edge as the screen sees it (a rounded rectangle), 0 in the middle, 1 at the edge.
+            # rounded-rectangle distance: 0 in the middle, 1 at the edge
             dx, dy = abs(x - c) / c, abs(y - c) / c
             d = (dx ** 4 + dy ** 4) ** 0.25
             k = min(1.0, max(0.0, (d - 0.55) / 0.45))
@@ -103,7 +101,7 @@ def vignette(size=256):
 
 
 def strip(width=64, height=40, slant=18):
-    """White, its right end cut at an angle; drawn 4x and scaled down for a clean edge."""
+    """White, right end slanted; drawn 4x and scaled down."""
     from PIL import ImageDraw
     k = 4
     img = Image.new("RGBA", (width * k, height * k), (255, 255, 255, 0))

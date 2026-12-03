@@ -4,18 +4,11 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The derby's four arenas, each with its own layout: the dirt oval (<see cref="BuildBowl"/>: concrete walls, tyre
-    /// walls, stands), the farm's figure-8 of mud (<see cref="BuildFarmEight"/>), the Roman colosseum with its spina and
-    /// lifts (<see cref="BuildColosseum"/>) and the seaside skate park (<see cref="BuildDerbySkate"/>).
-    /// The bowl's old farm and harbour dressing below (<see cref="Farm"/>, <see cref="Dock"/> and the theme colours and
-    /// art) no longer runs: only the dirt oval is built by <see cref="BuildBowl"/>, and the harbour is retired from the
-    /// derby (the drift port owns it).
-    /// </summary>
+    /// <summary>Derby arena list (dirt oval, farm figure-8, colosseum, skate park); the bowl's old Farm/Dock dressing is unused.</summary>
     public partial class DerbyMode
     {
         const int Arenas = 4;
-        const int DirtArena = 0, FarmArena = 1, DockArena = 2; // DockArena: retired, its index is the colosseum's now
+        const int DirtArena = 0, FarmArena = 1, DockArena = 2; // DockArena retired, index reused by the colosseum
         static readonly string[] ArenaNames = { "Toprak Arena", "Çiftlik Çamuru", ColosseumArenaName, "Kaykay Parkı" };
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
@@ -24,7 +17,6 @@ namespace CarParty.Modes
         [Tooltip("Always this arena (0 dirt, 1 farm, 2 colosseum, 3 skate park), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        /// <summary>Host, before a round: another bowl than last time.</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -45,8 +37,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The bowl's part of this kind: the dirt arena's own models, or the theme's (DerbyFarm..., DerbyDock...), the
-        // dock keeping the dirt arena's tyres.
         string ThemeArt(string part) => Arena switch
         {
             FarmArena => part switch { "Barrier" => "DerbyFarmFence", "Tires" => "DerbyFarmBale", _ => "DerbyFarm" + part },
@@ -73,7 +63,6 @@ namespace CarParty.Modes
 
         void Farm()
         {
-            // Grass beyond the floor, the farm round about.
             ArenaKit.Box(root, "Ground", center + Vector3.down * 0.55f, new Vector3(radius.x * 2f + 260f, 1f, radius.y * 2f + 260f), new Color(0.38f, 0.56f, 0.26f),
                 collider: false);
             Prop("Barn", center + new Vector3(-radius.x - 34f, 0f, 18f), new Vector3(20f, 12f, 14f), new Color(0.56f, 0.26f, 0.19f), 90f, "DerbyFarmBarn");
@@ -86,7 +75,7 @@ namespace CarParty.Modes
             {
                 float a = (float)random.NextDouble() * Mathf.PI * 2f;
                 Vector3 at = OnOval(a, 1.55f + (float)random.NextDouble() * 0.6f);
-                if (Mathf.Abs(at.x - center.x) > radius.x + 15f && at.x < center.x) continue; // the barn's side
+                if (Mathf.Abs(at.x - center.x) > radius.x + 15f && at.x < center.x) continue;
                 float k = 0.8f + (float)random.NextDouble() * 0.5f;
                 Prop("Tree", at, new Vector3(6f, 11f, 6f) * k, new Color(0.25f, 0.42f, 0.2f), a * 50f, "CtfForestTree");
             }
@@ -96,7 +85,6 @@ namespace CarParty.Modes
 
         void Dock()
         {
-            // The quay goes on past the floor; water beyond the far side with the ship on it.
             ArenaKit.Box(root, "Quay", center + new Vector3(0f, -0.55f, -40f), new Vector3(radius.x * 2f + 200f, 1f, radius.y * 2f + 150f), new Color(0.22f, 0.21f, 0.2f),
                 collider: false);
             var water = ArenaKit.Box(root, "Water", center + new Vector3(0f, -3f, radius.y + 100f), new Vector3(800f, 0.2f, 120f), Color.white, collider: false);
@@ -106,12 +94,11 @@ namespace CarParty.Modes
             Prop("Ship", center + new Vector3(10f, -6f, radius.y + 62f), new Vector3(60f, 18f, 14f), new Color(0.1f, 0.14f, 0.23f), 90f, "DerbyDockShip");
             Prop("Crane", center + new Vector3(-30f, 0f, radius.y + 32f), new Vector3(20f, 30f, 10f), new Color(0.96f, 0.8f, 0.1f), 0f, "DerbyDockCrane");
             Prop("Crane", center + new Vector3(32f, 0f, radius.y + 32f), new Vector3(20f, 30f, 10f), new Color(0.96f, 0.8f, 0.1f), 0f, "DerbyDockCrane");
-            // More container stacks along the far ends, end to end (28 m long each: closer, their sides would lie in one plane).
+            // 28 m stacks, any closer and their sides would lie in one plane
             foreach (float sx in new[] { -1f, 1f })
                 for (int k = -1; k <= 1; k++)
                     Prop("Containers", center + new Vector3(sx * (radius.x + 18f), 0f, k * 28.5f), new Vector3(28f, 8f, 10f), new Color(0.6f, 0.2f, 0.15f),
                         sx > 0 ? 90f : -90f, "DerbyDockStand");
-            // The floodlights light the bowl: a spot from each mast's head down into the middle.
             foreach (float sx in new[] { -1f, 1f })
                 foreach (float sz in new[] { -1f, 1f })
                 {

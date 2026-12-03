@@ -7,11 +7,8 @@ using UnityEngine.InputSystem;
 namespace CarParty.Controls
 {
     /// <summary>
-    /// The gamepad's rumble, one service for everything that shakes the hands (docs/IMPACT_PLAN.md section 8; the HUD
-    /// plan's hook, UI_HUD_PLAN 12): short pulses (a hit: the low motor for weight, the high one for bite) and a
-    /// continuous channel (a scrape: the high motor, held while it lasts). Scaled by the player's setting
-    /// (<see cref="GraphicsOptions.Rumble"/>); silent while paused, in a menu, with the window out of focus, or with no
-    /// pad. Does nothing at all without a gamepad.
+    /// Gamepad rumble: short pulses (low motor for weight, high for bite) and a continuous channel for scrapes. Scaled by the
+    /// rumble setting; silent while paused, in menus, unfocused or without a pad.
     /// </summary>
     public static class Rumble
     {
@@ -23,10 +20,7 @@ namespace CarParty.Controls
         static Gamepad driven;
         static bool motorsOn;
 
-        /// <summary>
-        /// A pulse of <paramref name="seconds"/>: <paramref name="low"/> (0..1) on the heavy motor, <paramref name="high"/>
-        /// on the light one. Pulses running together take the strongest of each.
-        /// </summary>
+        /// <summary>A pulse of <paramref name="seconds"/>; overlapping pulses take the strongest of each motor.</summary>
         public static void Add(float low, float high, float seconds)
         {
             if (!Application.isPlaying || !float.IsFinite(low) || !float.IsFinite(high) || !(seconds > 0f)) return;
@@ -36,10 +30,7 @@ namespace CarParty.Controls
             pulses.Add(new Pulse { low = Mathf.Clamp01(low), high = Mathf.Clamp01(high), until = Time.unscaledTime + Mathf.Min(seconds, 2f) });
         }
 
-        /// <summary>
-        /// The continuous channel: holds <paramref name="high"/> (and <paramref name="low"/>) while called every frame;
-        /// falls silent a moment after the calls stop (a scrape ending).
-        /// </summary>
+        /// <summary>Holds the continuous channel while called every frame; falls silent shortly after calls stop.</summary>
         public static void Hold(float high, float low = 0f)
         {
             if (!Application.isPlaying || !float.IsFinite(high) || !float.IsFinite(low)) return;
@@ -50,7 +41,6 @@ namespace CarParty.Controls
             continuousUntil = Time.unscaledTime + 0.1f;
         }
 
-        /// <summary>Everything off at once (a round ending, the car gone).</summary>
         public static void Stop()
         {
             pulses.Clear();
@@ -95,7 +85,7 @@ namespace CarParty.Controls
         static void Apply(float low, float high)
         {
             var pad = Gamepad.current;
-            if (driven != null && driven != pad && motorsOn) driven.SetMotorSpeeds(0f, 0f); // the player picked up another pad
+            if (driven != null && driven != pad && motorsOn) driven.SetMotorSpeeds(0f, 0f);
             driven = pad;
             if (pad == null) return;
             bool on = low > 0.001f || high > 0.001f;

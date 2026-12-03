@@ -4,8 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Bounded owner feedback for the four chassis wheels (FL, FR, RL, RR).
-    /// Presentation only: remote feedback never applies forces to a car.</summary>
+    /// <summary>Bounded owner feedback for the four chassis wheels (FL, FR, RL, RR); presentation only, never forces on a remote car.</summary>
     public struct CarDrivetrainState : INetworkSerializeByMemcpy, IEquatable<CarDrivetrainState>
     {
         public struct Tire : IEquatable<Tire>

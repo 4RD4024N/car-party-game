@@ -4,17 +4,9 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// AKROBASİ YARIŞI's "Rüzgâr Santrali" (docs/MapPlan.md 3.23.4): a wind farm on a cold sea, the road running out over
-    /// cliff tops and piers past turning turbines, the jumps crossing from one cliff top to the next. About 2500 m in three
-    /// legs (the old Uçuş Hattı was 860), built on <see cref="StuntTrack"/>'s pieces plus its own modules: sea-swell whoops,
-    /// a rocking road, a spiral down round a giant turbine, blade gates, a sheer cliff drop, jumps with a crosswind or an
-    /// updraft in the gap. Models: ArtSource/Maps/_build/StuntWind.py.
-    /// Local x runs 0 .. 271 from the start, z 0 .. 858; the road 268 .. 304 high for a start at 300.
-    /// </summary>
+    /// <summary>"Rüzgâr Santrali": a wind farm on a cold sea, about 2500 m in three legs of jumps between cliff tops, swell, rocking road, a spiral round a giant turbine and wind jumps. Local x 0..271, z 0..858, road 268..304 high for a start at 300. Models: ArtSource/Maps/_build/StuntWind.py.</summary>
     public static class StuntWindTrack
     {
-        // StuntTrack's road cross-section, for what sits on it.
         const float RoadHalfWidth = 6f, RailHeight = 1f, RoadThickness = 0.7f, RailCentre = 6.3f;
 
         // Numbers from StuntWind.py.
@@ -24,29 +16,22 @@ namespace CarParty.Modes
         const float SockLength = 4.4f;
         const float RailModelHeight = 0.62f;
 
-        // The sea lies this far under the lowest road: under the mode's kill height (30 below it), so a falling car goes
-        // back to its checkpoint in the air and never reaches the water.
+        // under the mode's kill height (30 below the lowest road) so a falling car never reaches the water
         const float SeaBelowRoad = 38f;
-        // How near any road a turbine's rotor may turn (m past its blade tips), and the jump arcs count as road.
+        // how near any road (jump arcs included) a rotor may turn, m past its blade tips
         const float RotorClearance = 6f;
         const float TakeoffSpeed = 42f;
 
-        // Palette cells.
         static readonly Color RoadColour = Hex(0x3D3D45), RailColour = Hex(0xC8C7C0), StripeColour = Hex(0xF2F2ED);
         static readonly Color RockColour = Hex(0x7D746A), ConcreteColour = Hex(0xB0AFA8), SteelColour = Hex(0x5A5F66), WhiteColour = Hex(0xE6E6EA);
         static readonly Color SeaColour = Hex(0x3380BF), BladeColour = Hex(0xF2F2F7);
 
-        // The way all the rotors face, into the wind off the sea: across the legs of the road, so they read as discs.
+        // rotors face into the wind off the sea, across the legs of the road so they read as discs
         static readonly Vector3 Facing = new Vector3(0.64f, 0f, -0.77f).normalized;
 
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
-        // ================= Modules =================
-
-        /// <summary>
-        /// Rolling swell: <paramref name="humps"/> humps, each two hills of <paramref name="halfLength"/> up and down by
-        /// <paramref name="height"/>, one checkpoint at the end (at speed a car flies over the crests and any gate on them).
-        /// </summary>
+        /// <summary>Rolling swell of <paramref name="humps"/> humps, two hills of <paramref name="halfLength"/> each, one checkpoint at the end (a fast car flies over crests and gates on them).</summary>
         public static StuntTrack WindWhoops(this StuntTrack track, int humps, float halfLength, float height)
         {
             int from = track.Checkpoints.Count;
@@ -62,11 +47,7 @@ namespace CarParty.Modes
             return Merge(track, from);
         }
 
-        /// <summary>
-        /// A jump from cliff top to cliff top with the road running straight on past its landing for
-        /// <paramref name="catchRun"/> metres, and its checkpoint only at the end of that: off a speed pad a car flies far
-        /// past the landing, and at the landing's end it would pass high over a gate there and miss it.
-        /// </summary>
+        /// <summary>A jump between cliff tops, the road running on <paramref name="catchRun"/> m past the landing with the checkpoint only at the end: off a pad a car passes high over a gate at the landing.</summary>
         public static StuntTrack WindCliffJump(this StuntTrack track, float ramp, float angle, float gap, float drop, float landing, float catchRun)
         {
             int from = track.Checkpoints.Count;
@@ -74,10 +55,7 @@ namespace CarParty.Modes
             return Merge(track, from);
         }
 
-        /// <summary>
-        /// The road just stops at a cliff edge and carries on far below: nearly flat off the lip, so how far a car goes
-        /// depends only on its speed, and the landing is long enough for any of them.
-        /// </summary>
+        /// <summary>The road stops at a cliff edge and carries on far below; nearly flat off the lip so distance depends only on speed.</summary>
         public static StuntTrack WindCliffDrop(this StuntTrack track, float runUp, float gap, float drop, float landing, float catchRun) =>
             track.WindCliffJump(runUp, 3f, gap, drop, landing, catchRun);
 
@@ -99,7 +77,6 @@ namespace CarParty.Modes
             return track;
         }
 
-        // Makes the checkpoints since from one: the last, knowing the lowest road of them all.
         static StuntTrack Merge(StuntTrack track, int from)
         {
             var list = track.Checkpoints;
@@ -111,13 +88,10 @@ namespace CarParty.Modes
             return track;
         }
 
-        // ================= The map =================
-
-        /// <summary>The whole map, for <see cref="StuntRaceMode"/>'s list, heading +Z from <paramref name="start"/>.</summary>
+        /// <summary>The whole map, heading +Z from <paramref name="start"/>.</summary>
         public static StuntTrack Build(string name, Vector3 start)
         {
             var track = new StuntTrack(name, start, Vector3.forward);
-            // What stands on piers over open water; the rest of the road lies on cliffs.
             var piers = new List<(int from, int to)>();
             void OnPiers(System.Action pieces)
             {
@@ -126,13 +100,11 @@ namespace CarParty.Modes
                 piers.Add((from, track.Line.Count));
             }
 
-            // Leg one, north: the start headland, two pad-fed jumps between cliffs, the swell, a banked chicane, a climbing U-turn.
             track.Straight(60f).BoostStraight(36f).WindCliffJump(16f, 18f, 20f, 3f, 32f, 34f)
                 .BoostStraight(34f).WindCliffJump(18f, 22f, 28f, 6f, 36f, 44f);
             OnPiers(() => track.WindWhoops(2, 34f, 2.6f)
                 .Turn(60f, 32f, 35f).Turn(-120f, 32f, 40f).Turn(60f, 32f, 35f)
                 .Straight(14f).Turn(180f, 70f, 35f, 14f));
-            // Leg two, south: the rocking road, the spiral down round the giant turbine, the great updraft jump, blades, a loop.
             track.Straight(24f);
             OnPiers(() => track.WindRocker(50f, 50f));
             track.Straight(24f);
@@ -142,7 +114,6 @@ namespace CarParty.Modes
             track.Straight(20f).BoostStraight(36f).WindCliffJump(20f, 24f, 40f, 8f, 44f, 40f)
                 .WindBladeGates(36f, 0.5f).BoostStraight(30f).Loop(15f).Straight(26f);
             OnPiers(() => track.Turn(-180f, 62f, 38f, 18f));
-            // Leg three, north: a crosswind jump, the sheer drop, an S, the climb to the last and longest jump, the finish.
             track.Straight(20f).BoostStraight(34f).WindCliffJump(18f, 22f, 30f, 6f, 36f, 40f)
                 .Straight(24f).WindCliffDrop(14f, 20f, 14f, 34f, 24f);
             OnPiers(() => track.Turn(45f, 40f, 30f).Turn(-90f, 40f, 35f).Turn(45f, 40f, 30f));
@@ -155,7 +126,7 @@ namespace CarParty.Modes
 
         const float SpiralRadius = 36f;
 
-        /// <summary>Everything round the road, once it is built. All of it looks only, but for the gusts.</summary>
+        /// <summary>Everything round the road; looks only, except the gusts.</summary>
         sealed class Dressing
         {
             readonly StuntTrack track;
@@ -163,7 +134,7 @@ namespace CarParty.Modes
             readonly List<(int from, int to)> piers;
             readonly Transform decor;
             readonly StuntWindDriver driver;
-            readonly List<Vector3> flown = new(); // the arcs over the gaps
+            readonly List<Vector3> flown = new();
             readonly List<int> gaps = new(); // the line index of each jump's lip
             float[] toGap;
             float seaY;
@@ -209,7 +180,7 @@ namespace CarParty.Modes
                 return (min + max) * 0.5f;
             }
 
-            // The gaps (the only places the line jumps), the way a fast car flies them, and how far each line point is from one.
+            // the gaps (the only places the line jumps), how a fast car flies them, and each point's distance from one
             void FindGaps()
             {
                 var line = track.Line;
@@ -256,11 +227,9 @@ namespace CarParty.Modes
                 }
             }
 
-            // ----------------- Light and air -----------------
-
             void Air()
             {
-                // The track's cloud sea and pillars are another map's look: rock and sea here.
+                // the track's cloud sea and pillars are another map's look
                 var root = track.Root;
                 for (int i = root.childCount - 1; i >= 0; i--)
                 {
@@ -277,14 +246,11 @@ namespace CarParty.Modes
                 float radius = 0f;
                 foreach (var p in track.Line)
                     radius = Mathf.Max(radius, Vector3.Distance(new Vector3(p.x, sky.position.y, p.z), sky.position));
-                // Low cold sun through salt haze: the air thicker than the other tracks' and the sky a grey blue. Reach:
-                // the neighbouring maps' roads start 900 m away on x, and this one runs only 271 m wide of its start.
+                // low cold sun through salt haze; reach stops short of the neighbouring maps 900 m away on x
                 air.Within(Mathf.Min(radius + 70f, 540f)).ClearToSky()
                     .Configure(new Vector3(27f, 152f, 0f), new Color(1f, 0.88f, 0.72f), 1.35f, new Color(0.72f, 0.81f, 0.85f), 0.0028f,
                         new Color(0.64f, 0.78f, 0.87f), new Color(0.58f, 0.74f, 0.92f), new Color(0.82f, 0.84f, 0.82f), new Color(0.4f, 0.5f, 0.55f), 1.05f);
             }
-
-            // ----------------- Road and rails -----------------
 
             void Road()
             {
@@ -297,7 +263,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // Guard beams on the road's own rails, a marker every ten metres, all along it (round the loop too).
             void Rails()
             {
                 var line = track.Line;
@@ -319,24 +284,20 @@ namespace CarParty.Modes
                     {
                         var rail = ArenaKit.Model(decor, "StuntWindRail");
                         if (!rail) return;
-                        // A centimetre above the road's rail, so its feet lie on nothing.
+                        // a centimetre above the rail so the feet lie on nothing
                         rail.transform.SetPositionAndRotation(line[i] + r * (side * RailCentre) + u * (RailHeight + 0.01f + RailModelHeight * 0.5f), rotation);
                     }
                 }
             }
 
-            // ----------------- Sea -----------------
-
             void Sea()
             {
-                // Under the whole farm, the far coast's foot included; a horizon on every side (the haze takes its edge).
+                // under the whole farm and the far coast's foot, horizon on every side
                 var sea = ArenaKit.Box(decor, "Sea", Local(110f, seaY, 400f), new Vector3(1020f, 1.2f, 1400f), SeaColour, collider: false, art: "StuntWindSea");
                 foreach (var r in sea.GetComponentsInChildren<Renderer>())
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 driver.Bob(sea.transform, 0.22f, 0.5f);
             }
-
-            // ----------------- What holds the road up -----------------
 
             void Supports()
             {
@@ -346,7 +307,6 @@ namespace CarParty.Modes
                 foreach (var (from, to) in piers)
                     for (int i = from; i < to && i < line.Count; i++) onPier[i] = true;
 
-                // The start headland runs on behind the grid.
                 Vector3 back = track.Checkpoints[0].rotation * Vector3.forward;
                 Cliff(line[0] - back * 14f, Quaternion.LookRotation(back), line[0].y, 0);
 
@@ -371,7 +331,7 @@ namespace CarParty.Modes
                         sincePier = 0f;
                         continue;
                     }
-                    // A stack's near edge stops at the gap, and it never stands in one. One right at each edge, others between.
+                    // a stack's near edge stops at the gap; one right at each edge, others between
                     if (toGap[i] < CliffHalfLength) continue;
                     bool atEdge = toGap[i] < CliffHalfLength + 1f && sinceCliff >= 8f;
                     if (sinceCliff < 24f && !atEdge) continue;
@@ -384,7 +344,7 @@ namespace CarParty.Modes
 
             const float CliffHalfLength = 17f;
 
-            // The lowest the road's surface gets within a stack's length of here (a bank's low edge included).
+            // lowest road surface within a stack's length (a bank's low edge included)
             float RoadFloor(int index)
             {
                 var line = track.Line;
@@ -406,7 +366,7 @@ namespace CarParty.Modes
                 return lowest;
             }
 
-            // Another stretch of road lower down, within this reach of here: nothing of ours can stand on this spot.
+            // other road lower down within reach: nothing can stand here
             bool RoadBelow(Vector3 at, float y, int index, float reach)
             {
                 var line = track.Line;
@@ -421,8 +381,7 @@ namespace CarParty.Modes
                 return false;
             }
 
-            // A sea stack with its turf a little below the road's top, the road's slab let into it. Every one differs a
-            // little in size, height and turn, so no side or top of it lies in the plane of its neighbour's.
+            // every stack differs in size, height and turn so no faces share a plane
             void Cliff(Vector3 at, Quaternion rotation, float roadY, int n)
             {
                 float top = roadY - (0.25f + 0.12f * (n % 4));
@@ -444,15 +403,13 @@ namespace CarParty.Modes
             void Pier(Vector3 at, Vector3 up, Quaternion rotation)
             {
                 float tilt = Mathf.Sqrt(Mathf.Max(0f, 1f - up.y * up.y));
-                // Its head just inside the slab, and below a bank's low side.
+                // head just inside the slab, below a bank's low side
                 float top = at.y - RoadThickness / Mathf.Max(0.5f, up.y) + 0.05f - 4.5f * tilt;
                 float foot = seaY - 1f;
                 ArenaKit.Box(decor, "Pier", new Vector3(at.x, (top + foot) * 0.5f, at.z), new Vector3(9f, top - foot, 4f), ConcreteColour, rotation, collider: false, art: "StuntWindPier");
             }
 
-            // ----------------- Turbines -----------------
-
-            // The set piece: the turbine the road spirals round, its hub so high that the blades' lowest sweep clears the spiral's top.
+            // the turbine the road spirals round, hub high enough that the blades clear the spiral's top
             void Giant(Vector3 eye, float spiralTop)
             {
                 float rockTop = seaY + 14f;
@@ -463,7 +420,6 @@ namespace CarParty.Modes
 
             void Farm()
             {
-                // At sea: between the legs and off both sides.
                 (float x, float z)[] offshore =
                 {
                     (70f, 110f), (70f, 250f), (70f, 360f), (70f, 590f),
@@ -475,7 +431,6 @@ namespace CarParty.Modes
                 for (int i = 0; i < offshore.Length; i++)
                     Turbine(Local(offshore[i].x, seaY - 0.5f, offshore[i].z), 1f, i * 47f);
 
-                // Islets with a smaller machine each, the sea stacks' big brothers.
                 (float x, float z, float top)[] islets = { (-140f, 260f, 48f), (-140f, 560f, 56f), (400f, 480f, 50f), (190f, 770f, 44f), (405f, 180f, 42f) };
                 for (int i = 0; i < islets.Length; i++)
                 {
@@ -485,7 +440,6 @@ namespace CarParty.Modes
                     Turbine(at - Vector3.up * 0.2f, 0.72f, 100f + i * 71f);
                 }
 
-                // The far coast on every side, turbines along its top.
                 (float x, float z, float yaw)[] coast =
                 {
                     (-300f, 100f, 2f), (-305f, 430f, 178f), (-300f, 760f, -3f),
@@ -506,15 +460,13 @@ namespace CarParty.Modes
                     }
                 }
 
-                // Two offshore substations.
                 (float x, float z)[] platforms = { (-125f, 420f), (345f, 195f) };
                 for (int i = 0; i < platforms.Length; i++)
                     ArenaKit.Box(decor, "Substation", Local(platforms[i].x, seaY - 0.8f + 14f, platforms[i].z), new Vector3(26f, 28f, 26f), SteelColour,
                         Quaternion.Euler(0f, 18f + i * 53f, 0f), collider: false, art: "StuntWindPlatform");
             }
 
-            // A turbine at its foot: the blades never near the road or a jump's arc, nor the tower in the way; a spot that
-            // fails is simply left empty. Nothing of it has a collider. Rotors keep their own phase and pace.
+            // a spot where blades would near the road, a jump arc or the tower stays empty; no colliders
             void Turbine(Vector3 foot, float scale, float phase)
             {
                 var facing = Quaternion.LookRotation(Facing);
@@ -530,7 +482,6 @@ namespace CarParty.Modes
                 ArenaKit.Box(pivot, "Blades", hub + Vector3.up * (RotorBoxAboveHub * scale),
                     new Vector3(RotorWidth, RotorHeight, RotorDepth) * scale, WhiteColour, facing, collider: false, art: "StuntWindRotor");
                 SurfaceLibrary.AttachToObject(pivot.gameObject);
-                // The bigger, the slower, as the real ones.
                 driver.Spin(pivot, Vector3.forward, -(46f - 12f * scale), phase);
             }
 
@@ -549,8 +500,6 @@ namespace CarParty.Modes
                 return true;
             }
 
-            // ----------------- Life -----------------
-
             void Birds()
             {
                 var middle = Middle();
@@ -564,11 +513,9 @@ namespace CarParty.Modes
                 }
             }
 
-            // ----------------- The jumps' wind -----------------
-
             void Winds()
             {
-                // Jump by jump, as StuntWindTrack.Build lays them: 1 and 3 have a crosswind, 2 the updraft.
+                // as Build lays them: jumps 1 and 3 have a crosswind, 2 the updraft
                 if (gaps.Count < 6) return;
                 CrossWind(gaps[1], 0f);
                 Updraft(gaps[2]);
@@ -591,7 +538,6 @@ namespace CarParty.Modes
                 wind.Crosswind(new Vector3(RoadHalfWidth + 4f, 26f, gap * 0.5f), Vector3.right, phase);
                 wind.Streaks(14, new Color(0.95f, 0.98f, 1f, 0.5f));
 
-                // A windsock each side of the run-up, on the cliff: which way it will blow and when.
                 int stand = Mathf.Max(0, lip - 22);
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -617,7 +563,7 @@ namespace CarParty.Modes
                 Vector3 middle = (from + to) * 0.5f;
                 float fanTop = from.y - 24f;
                 var rotation = Quaternion.LookRotation(f);
-                // A vent on a stack of its own in the gap, far under where any car flies.
+                // a vent on a stack in the gap, far under where any car flies
                 Stack(new Vector3(middle.x, fanTop, middle.z), 40f, 42f, rotation * Quaternion.Euler(0f, 20f, 0f), "StuntWindCliff");
                 ArenaKit.Box(decor, "Fan", new Vector3(middle.x, fanTop + 2.02f, middle.z), new Vector3(22f, 4f, 22f), SteelColour, rotation, collider: false, art: "StuntWindFan");
                 var pivot = new GameObject("FanBlades").transform;

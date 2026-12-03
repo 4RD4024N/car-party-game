@@ -4,14 +4,9 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// A drift map's own light and air (the mountain pass's golden hour, the canyon's hot haze): while the camera is at
-    /// the map the sun takes its angle, colour and strength, and the fog, the sky behind it and the ambient light take
-    /// the map's colours. Everything it changed goes back as it was when the camera leaves or the map goes (as the
-    /// port's night does, see <see cref="PortDaylight"/>).
+    /// A drift map's own light and air: while the camera is at the map, sun, fog, sky and ambient take its colours, and are put back when it leaves.
     /// <para>
-    /// The sky is PartyAtmosphere's procedural one, drawn in this map's colours: the sky colour at the top, the fog's at
-    /// the horizon, this sun's in the corona, and a kind of sky (<see cref="SkyStyle"/>: stars at night, a dark ceiling
-    /// in a hall) that is read from the light unless set (<see cref="Sky"/>, or <see cref="MapSky.StyleFor"/> by scene).
+    /// The sky is PartyAtmosphere's procedural one in this map's colours; its kind (<see cref="SkyStyle"/>) is read from the light unless set.
     /// </para>
     /// </summary>
     public class DriftAtmosphere : MonoBehaviour
@@ -78,14 +73,13 @@ namespace CarParty.Fx
             this.ambientIntensity = ambientIntensity;
         }
 
-        // What it changed, as it was.
         bool applied;
         readonly List<(Light light, float intensity, Color color, Quaternion rotation)> suns = new();
         Color savedFog, savedSky, savedEquator, savedGround, savedBackground;
         CameraClearFlags savedClear;
         float savedDensity, savedAmbient;
         Material savedSkybox;
-        bool ownSky; // the procedural sky put up by this map
+        bool ownSky;
         Camera camera;
         SkyLook look;
 
@@ -100,7 +94,7 @@ namespace CarParty.Fx
                 Apply();
             }
             else if (!here && applied) Restore();
-            else if (here) Apply(); // kept up against anything else that sets the light while the map is up
+            else if (here) Apply();
         }
 
         void OnDisable()
@@ -128,7 +122,6 @@ namespace CarParty.Fx
                 savedClear = camera.clearFlags;
             }
 
-            // The procedural sky, unless another rig has a skybox of its own up.
             savedSkybox = RenderSettings.skybox;
             var partySky = PartyAtmosphere.SkyMaterial;
             ownSky = partySky && (!savedSkybox || savedSkybox == partySky);
@@ -153,7 +146,6 @@ namespace CarParty.Fx
                 if (!light) continue;
                 light.transform.rotation = rotation;
                 light.color = sunColour;
-                // One sun's worth of light, however many directional lights the scenes bring.
                 light.intensity = lit ? 0f : sunIntensity;
                 lit = true;
             }

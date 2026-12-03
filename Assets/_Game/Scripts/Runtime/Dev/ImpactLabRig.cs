@@ -8,14 +8,10 @@ using Object = UnityEngine.Object;
 namespace CarParty.Dev
 {
     /// <summary>
-    /// The crash lab (Car Party/Impact Lab): a strip of one target per material on a flat pad of its own, and a
-    /// launcher that throws this machine's car into any of them, square on or glancing, at a set speed and holds that
-    /// speed until it hits. The last hit's numbers are shown on screen. For tuning the impact sounds, effects and
-    /// damage by ear and eye, and for <c>ImpactShots</c>. Development only: built at runtime, nothing in the scenes.
+    /// The crash lab (Car Party/Impact Lab): a strip of one target per material and a launcher that throws the car at them at a set speed. Dev only, built at runtime.
     /// </summary>
     public class ImpactLabRig : MonoBehaviour
     {
-        /// <summary>One target of the strip.</summary>
         public readonly struct Target
         {
             public readonly string name;
@@ -36,7 +32,7 @@ namespace CarParty.Dev
             }
         }
 
-        /// <summary>The strip, left to right: one of each material (docs/IMPACT_TASKS.md CK-04).</summary>
+        /// <summary>The strip, left to right: one target per material.</summary>
         public static readonly Target[] Targets =
         {
             new("Cone", ImpactSurface.Plastic, PrimitiveType.Cylinder, new Vector3(0.5f, 0.4f, 0.5f), 3f, new Color(1f, 0.45f, 0.08f)),
@@ -49,7 +45,7 @@ namespace CarParty.Dev
             new("ParkedCar", ImpactSurface.MetalCar, PrimitiveType.Cube, new Vector3(4.2f, 1.4f, 1.9f), 0f, new Color(0.85f, 0.15f, 0.15f)),
         };
 
-        const float Spacing = 20f;     // m between targets (the long ones are 16 m: room to scrape along)
+        const float Spacing = 20f;     // m between targets (long ones are 16 m)
         const float RunUp = 12f;       // m from the launch point to the target
         const float HoldTime = 3f;     // s the launcher holds the speed at most
 
@@ -58,7 +54,6 @@ namespace CarParty.Dev
         /// <summary>The last hit on the lab car, and when (Time.time; negative before any).</summary>
         public ImpactEvent LastHit { get; private set; }
         public float LastHitTime { get; private set; } = -1f;
-        /// <summary>Raised for every hit on the lab car.</summary>
         public event Action<ImpactEvent> Hit;
 
         GameObject[] targets;
@@ -71,10 +66,7 @@ namespace CarParty.Dev
         bool glancing;
         const float LeanSpeed = 1.5f;   // m/s a glancing shot presses into the face
 
-        /// <summary>
-        /// Builds the lab (or returns the one built) on a pad well away from the map, on the same layer as the ground
-        /// under <paramref name="car"/>, so the car drives on it.
-        /// </summary>
+        /// <summary>Builds the lab (or returns the one built) on a pad away from the map, on the car's ground layer.</summary>
         public static ImpactLabRig Build(CarController car)
         {
             if (Instance) return Instance;
@@ -92,7 +84,7 @@ namespace CarParty.Dev
             pad.name = "Pad";
             pad.layer = groundLayer;
             pad.transform.SetParent(root.transform, false);
-            // Long past the targets: a car that knocks a light one aside runs on before it stops (see FixedUpdate).
+            // long past the targets: a car that knocks a light one aside runs on before it stops
             pad.transform.position = rig.origin + new Vector3((Targets.Length - 1) * Spacing * 0.5f, -0.5f, 60f);
             pad.transform.localScale = new Vector3(Targets.Length * Spacing + 40f, 1f, 200f);
             Paint(pad, new Color(0.32f, 0.33f, 0.35f));
@@ -104,7 +96,6 @@ namespace CarParty.Dev
             return rig;
         }
 
-        /// <summary>Follows <paramref name="next"/>'s hits (the local car, which may be replaced).</summary>
         public void Bind(CarController next)
         {
             if (car == next) return;
@@ -113,10 +104,8 @@ namespace CarParty.Dev
             if (car) car.Impacted += OnImpacted;
         }
 
-        /// <summary>Where target <paramref name="index"/> stands (the middle of its foot).</summary>
         public Vector3 TargetPosition(int index) => origin + facing * new Vector3(index * Spacing, 0f, RunUp);
 
-        /// <summary>Puts every target back as built (the loose ones are knocked about).</summary>
         public void ResetTargets()
         {
             for (int i = 0; i < Targets.Length; i++)
@@ -126,10 +115,7 @@ namespace CarParty.Dev
             }
         }
 
-        /// <summary>
-        /// Throws the lab car at target <paramref name="index"/> at <paramref name="speed"/> m/s: square on, or
-        /// <paramref name="glancing"/>: side-on along its face, leaning on it (a car riding a barrier). The target is reset first.
-        /// </summary>
+        /// <summary>Throws the lab car at a target at speed m/s, square on or glancing (side-on along its face).</summary>
         public void Fire(int index, float speed, bool glancing)
         {
             if (!car) Bind(FindCar());
@@ -146,9 +132,7 @@ namespace CarParty.Dev
             stopAt = -1f;
             if (glancing)
             {
-                // Leaning on it and driving along it: the car side-on to the target's face, already alongside its near
-                // end (never into the end), its left side a hand off it, then driven along the face and pressed into it
-                // (a car riding a barrier).
+                // glancing: car side-on, alongside the target's near end, left side a hand off it, then driven along the face
                 var size = Targets[index].size;
                 var (_, half, _) = car.BodyBox();
                 Vector3 right = facing * Vector3.right;
@@ -177,7 +161,6 @@ namespace CarParty.Dev
             if (!car) return;
             if (stopAt > 0f && Time.time >= stopAt)
             {
-                // A moment after the hit (the sound and the sparks are out): stop, so the next shot starts clean.
                 stopAt = -1f;
                 var b = car.Body;
                 b.linearVelocity = new Vector3(0f, b.linearVelocity.y, 0f);
@@ -187,15 +170,14 @@ namespace CarParty.Dev
             Vector3 v = body.linearVelocity;
             if (Time.time < scrapeUntil)
             {
-                // A glancing shot: sliding along the face at its speed, leaning on it, the car held straight (a hit's
-                // spin would turn it off the face at once).
+                // glancing: slide along the face leaning on it, car held straight (a hit's spin would turn it off)
                 body.linearVelocity = new Vector3(holdVelocity.x, v.y, holdVelocity.z);
                 body.angularVelocity = Vector3.zero;
                 if (scrapeHeading != Quaternion.identity) body.MoveRotation(scrapeHeading);
                 return;
             }
             if (Time.time > holdUntil) return;
-            // Hold the run-up speed (the engine is idle) until the first hit.
+            // hold the run-up speed (engine idle) until the first hit
             body.linearVelocity = new Vector3(holdVelocity.x, v.y, holdVelocity.z);
         }
 
@@ -214,7 +196,6 @@ namespace CarParty.Dev
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>The last hit, in one line per number (for the lab window and the screen).</summary>
         public static string Describe(in ImpactEvent e) =>
             $"speed {e.speed:0.0} m/s   v_eq {e.equivalent:0.0} m/s   weight {e.Weight:0.00}\n" +
             $"tier {e.Tier}   surface {e.surface}   other {e.other}   zone {e.zone}\n" +
@@ -275,7 +256,6 @@ namespace CarParty.Dev
             return null;
         }
 
-        /// <summary>The lab built round this machine's car (built on first use).</summary>
         public static ImpactLabRig Ensure() => Instance ? Instance : Build(FindCar());
     }
 }

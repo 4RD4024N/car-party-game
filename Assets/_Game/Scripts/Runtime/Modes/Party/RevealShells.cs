@@ -3,17 +3,13 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A car shown through everything (the hunters' view of a hider given away): a see-through shell over every
-    /// visible part of its body, in the Reveal shader (Resources/Shaders/Reveal). Each machine's own, never networked.
-    /// </summary>
+    /// <summary>Car shown through everything (hunters' view of a given-away hider): see-through shell per visible body part. Local, never networked</summary>
     public static class RevealShells
     {
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int OutlineId = Shader.PropertyToID("_Outline");
         static Material template;
 
-        /// <summary>A new Reveal material (one per user: its colour is animated), or null without the shader.</summary>
         public static Material Material(Color color, float outline)
         {
             if (!template)
@@ -33,10 +29,7 @@ namespace CarParty.Modes
             if (material) material.SetColor(ColorId, color);
         }
 
-        /// <summary>
-        /// A shell over every visible part of <paramref name="car"/>'s body (a body swapped later keeps none: build it
-        /// again), all in one new material that <see cref="Destroy"/> takes away with them.
-        /// </summary>
+        /// <summary>Shells over the car's visible body parts; a body swapped later needs a rebuild</summary>
         public static (List<GameObject> shells, Material material) Build(Transform car, Color color, float outline = 0.07f)
         {
             var shells = new List<GameObject>();

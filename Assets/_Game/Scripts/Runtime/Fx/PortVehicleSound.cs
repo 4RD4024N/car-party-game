@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A drift port machine's sound (a truck, a forklift, a crane's trolley): its engine or motor looping, louder and
-    /// higher the faster it goes (read off how it moves, whatever moves it), and - for the vehicles - the reversing
-    /// beeper while it backs up.
-    /// </summary>
+    /// <summary>Port machine sound: engine or motor loop that gets louder and higher with speed (read from movement), plus reversing beeper for vehicles.</summary>
     public class PortVehicleSound : MonoBehaviour
     {
         public enum Kind { Diesel, Motor }

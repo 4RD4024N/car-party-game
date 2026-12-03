@@ -19,9 +19,8 @@ root['purpose']='1:1 game asset scale check; Mercedes W124 library scale=1'; roo
 bpy.context.view_layer.update()
 lo,hi=bounds(c.objects)
 report={'car':'Mercedes W124','asset_scale':1,'width':size.x,'length':size.y,'height':size.z,'bay_width':3.2,'bay_depth':6,'side_clearance_each':(3.2-size.x)/2,'front_rear_clearance_each':(6-size.y)/2,'aisle_clear_width':8,'two_cars_remaining_width':8-size.x*2,'ceiling_underside':5.85,'beam_underside':5.45,'bay_indicator_underside':3.1,'car_to_indicator_vertical_gap':3.1-size.z,'parked_world_bounds':[list(lo),list(hi)],'limitations':'Static mesh envelope only. Door opening, turning circle, physics colliders and gameplay chase-camera collision are not tested.'}
-# Bay outer row runs -21 to -15. Verify car remains inside, at floor elevation.
+# bay outer row spans -21 to -15
 assert lo.x>-1.6 and hi.x<1.6 and lo.y>-21 and hi.y<-15 and abs(lo.z)<.001
-# Parked tires should remain in front of the rear wheel stop.
 wheelbounds={}
 for o in c.objects:
  if o.name.startswith('wheel-'):

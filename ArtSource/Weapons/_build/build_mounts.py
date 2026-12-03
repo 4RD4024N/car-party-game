@@ -1,7 +1,6 @@
 
-# Vehicle-mounted power-up devices (8 models): Mount_Gun, Mount_Rocket, Mount_Homing, Mount_Shield, Mount_Shockwave (roof, origin = base centre)
-# and Mount_Oil, Mount_Mine, Mount_Nitro (rear, origin = middle of the front-bottom edge, they extend towards +Y).
-# Vehicle front = Blender -Y. Run: blender --background --python build_mounts.py
+# 8 vehicle-mounted power-up devices: roof (origin = base centre) and rear (origin = front-bottom edge middle, extend to +Y)
+# vehicle front = Blender -Y; blender --background --python build_mounts.py
 import sys, math, json, os
 import bpy
 from mathutils import Vector
@@ -26,21 +25,18 @@ def sphere_lathe(mb, c, r, nlat, nseg, cols):
     prof = []
     for k in range(nlat + 1):
         a = math.pi * k / nlat
-        prof.append((-r * math.cos(a), r * math.sin(a)))      # bottom -> top
+        prof.append((-r * math.cos(a), r * math.sin(a)))
     lathe(mb, Ax(c, (0, 0, 1), (1, 0, 0)), prof, nseg, cols)
 
-# ------------------------------------------------------------------ roof mounts
 def mount_gun():
     mb = MB()
     pedestal(mb, 0.32, 0.10)
     lathe(mb, Z, [(0.10, 0.27), (0.38, 0.27), (0.44, 0.20), (0.44, 0.0)], 8, [C_GUN, C_GUN, GRAY], cap_end=GRAY)
-    # barrel shroud + three barrels (muzzle towards -Y)
     fr = Ax((0, 0, 0.30), (0, -1, 0), (1, 0, 0))
     lathe(mb, fr, [(0.12, 0.0), (0.12, 0.17), (0.30, 0.17), (0.30, 0.0)], 12, [C_GUN, C_GUN, C_GUN])
     for dx in (-0.095, 0.0, 0.095):
         b = Ax((dx, 0, 0.30 + (0.05 if dx == 0 else -0.035)), (0, -1, 0), (1, 0, 0))
         lathe(mb, b, [(0.05, 0.05), (0.56, 0.05)], 6, GRAY, cap_end=METAL)
-    # ammo boxes on both sides
     for sx in (-1, 1):
         x0, x1 = (0.20, 0.44) if sx > 0 else (-0.44, -0.20)
         mb.box(x0, x1, -0.12, 0.20, 0.12, 0.31, METAL, top=C_GUN)
@@ -49,7 +45,7 @@ def mount_gun():
 def launcher(mb, col, r, xs, zs, y_front=-0.46, y_back=0.30, cradle_y=(-0.16, 0.25), rk=0.66):
     pedestal(mb, 0.30, 0.10)
     mb.box(-0.30, 0.30, cradle_y[0], cradle_y[1], 0.10, zs[0] - r * 0.4, METAL, top=GRAY)
-    ax = Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))                     # t grows towards the front (-Y)
+    ax = Ax((0, 0, 0), (0, -1, 0), (1, 0, 0))
     tf, tb = -y_front, -y_back
     for x in xs:
         for z in zs:
@@ -66,7 +62,6 @@ def mount_rocket():
 def mount_homing():
     mb = MB()
     launcher(mb, C_HOMING, 0.085, (-0.11, 0.11), (0.30, 0.47), y_back=0.28, cradle_y=(-0.16, 0.40), rk=0.56)
-    # radar mast + dish (concave side facing forward/up) + whip antenna
     lathe(mb, Ax((0, 0.33, 0.28), (0, 0, 1), (1, 0, 0)), [(0.0, 0.03), (0.30, 0.03)], 6, METAL, cap_end=METAL)
     d = Ax((0, 0.33, 0.60), (0, -0.55, 0.83), (1, 0, 0))
     lathe(mb, d, [(0, 0), (0.035, 0.10), (0.060, 0.15), (0.070, 0.17), (0.070, 0.145), (0.045, 0.085), (0.015, 0)], 10, [C_HOMING, C_HOMING, C_HOMING, WHITE, WHITE, WHITE])
@@ -93,7 +88,6 @@ def mount_shock():
     lathe(mb, Z, [(0.30, 0.06), (0.46, 0.06)], 8, GRAY)
     sphere_lathe(mb, (0, 0, 0.56), 0.14, 8, 12, lambda k, i: SHOCK_L if k >= 4 else C_SHOCK)
     for sx in (-1, 1):
-        # forked electrode: arm out of the body, two tines
         x0, x1 = (0.27, 0.46) if sx > 0 else (-0.46, -0.27)
         mb.box(x0, x1, -0.045, 0.045, 0.17, 0.25, METAL)
         for sy in (-1, 1):
@@ -105,30 +99,28 @@ def mount_shock():
             lathe(mb, tip, [(0.0, 0.04), (0.10, 0.0)], 4, C_SHOCK, rot=math.pi / 4)
     return mb
 
-# ------------------------------------------------------------------ rear mounts (origin on the front-bottom edge, extend towards +Y)
 def mount_oil():
     mb = MB()
     n = 12
     ax = Ax((0, 0.29, 0.33), (1, 0, 0), (0, 1, 0))
-    rot = math.pi / 2 - math.pi / n          # a flat facet looks straight to +Y
+    rot = math.pi / 2 - math.pi / n  # a flat facet looks straight to +Y
     lathe(mb, ax, [(-0.45, 0.0), (-0.45, 0.22), (-0.42, 0.26), (0.42, 0.26), (0.45, 0.22), (0.45, 0.0)], n, [BLACK, C_OIL, C_OIL, C_OIL, BLACK], rot=rot)
     for x in (-0.22, 0.22):
         annulus(mb, ax, 0.285, 0.245, x - 0.035, x + 0.035, n, METAL, METAL) if False else None
         lathe(mb, Ax((x, 0.29, 0.33), (1, 0, 0), (0, 1, 0)), [(-0.035, 0.245), (-0.035, 0.30), (0.035, 0.30), (0.035, 0.245), (-0.035, 0.245)], n,
               [METAL, METAL, METAL, METAL], rot=rot)
-    # drop emblem on the +Y facet (back face omitted, it is sunk 2 cm into the barrel)
+    # emblem back face omitted: sunk 2 cm into the barrel
     ap = 0.26 * math.cos(math.pi / n)
     dr = [(0.0, 0.17), (0.045, 0.085), (0.085, 0.015), (0.085, -0.045), (0.05, -0.095), (0.0, -0.11), (-0.05, -0.095), (-0.085, -0.045), (-0.085, 0.015), (-0.045, 0.085)]
     dax = Ax((0, 0.29 + ap, 0.33), (0, 1, 0), (-1, 0, 0))
     prism_poly(mb, dax, dr, -0.02, 0.04, OIL_HL, top=True, bottom=False)
-    # tap pointing down
     lathe(mb, Ax((0.30, 0.29, 0.00), (0, 0, 1), (1, 0, 0)), [(0.0, 0.028), (0.04, 0.028), (0.04, 0.045), (0.14, 0.045), (0.14, 0.0)], 8, [GRAY, METAL, METAL, METAL], cap_start=BLACK)
     mb.box(0.275, 0.325, 0.20, 0.34, 0.145, 0.175, GRAY) if False else None
     return mb
 
 def mount_mine():
     mb = MB()
-    ax = Ax((0, 0, 0), (1, 0, 0), (0, 1, 0))          # poly in (y, z), extrusion along +X
+    ax = Ax((0, 0, 0), (1, 0, 0), (0, 1, 0))  # poly in (y, z), extrusion along +X
     deck = [(0.0, 0.0), (0.80, 0.0), (0.80, 0.07), (0.0, 0.30)]
     rail = [(0.0, 0.0), (0.80, 0.0), (0.80, 0.14), (0.0, 0.37)]
     prism_poly(mb, ax, deck, -0.20, 0.20, METAL)
@@ -156,7 +148,6 @@ def mount_nitro():
                 (0.57, 0.15), (0.61, 0.08), (0.63, 0.08), (0.75, 0.14), (0.75, 0.115), (0.65, 0.06), (0.65, 0.0)]
         cols = [C_NITRO, C_NITRO, C_NITRO, C_NITRO, WHITE, WHITE, WHITE, C_NITRO, C_NITRO, METAL, METAL, GRAY, BLACK, BLACK, BLACK]
         lathe(mb, a, prof, 12, cols)
-        # front valve cap
         lathe(mb, Ax((sx * 0.22, 0.03, 0.21), (0, 1, 0), (1, 0, 0)), [(-0.03, 0.0), (-0.03, 0.045), (0.0, 0.045)], 8, [METAL], cap_start=METAL)
     lathe(mb, Ax((-0.22, 0.23, 0.21), (1, 0, 0), (0, 1, 0)), [(0.0, 0.04), (0.44, 0.04)], 8, GRAY)
     return mb
@@ -166,18 +157,18 @@ def mount_emp():
     C_EMP, EMP_L = W.C_EMP, W.EMP_L
     pedestal(mb, 0.30, 0.10)
     lathe(mb, Z, [(0.10, 0.07), (0.30, 0.07), (0.30, 0.0)], 8, [GRAY], cap_start=GRAY, cap_end=METAL)
-    mb.box(-0.09, 0.09, -0.02, 0.16, 0.30, 0.38, METAL)                     # swivel head
+    mb.box(-0.09, 0.09, -0.02, 0.16, 0.30, 0.38, METAL)
     tilt = math.radians(25)
     a = (0.0, -math.cos(tilt), math.sin(tilt))
     cpt = Vector((0, 0.0, 0.40))
     dish = Ax(cpt, a, (1, 0, 0))
     prof = [(-0.12, 0.06), (-0.10, 0.14), (-0.05, 0.23), (0.02, 0.30), (0.06, 0.31), (0.07, 0.285), (0.02, 0.235), (-0.03, 0.17), (-0.06, 0.09), (-0.07, 0.045)]
     lathe(mb, dish, prof, 16, [GRAY, GRAY, C_EMP, METAL, EMP_L, EMP_L, EMP_L, EMP_L, EMP_L], cap_start=GRAY, cap_end=EMP_L)
-    lathe(mb, dish, [(-0.05, 0.028), (0.10, 0.028)], 8, METAL, cap_start=METAL, cap_end=METAL)          # feed arm
+    lathe(mb, dish, [(-0.05, 0.028), (0.10, 0.028)], 8, METAL, cap_start=METAL, cap_end=METAL)
     sphere_lathe(mb, tuple(cpt + Vector(a) * 0.10), 0.085, 8, 12, lambda k, i: EMP_L if k >= 4 else C_EMP)
     for t0, ro, ri in ((0.035, 0.145, 0.12), (0.10, 0.16, 0.135), (0.165, 0.145, 0.12)):
         annulus(mb, dish, ro, ri, t0 - 0.01, t0 + 0.01, 16, C_EMP, EMP_L)
-    mb.box(-0.18, 0.18, 0.17, 0.40, 0.10, 0.27, METAL)                      # power box at the back
+    mb.box(-0.18, 0.18, 0.17, 0.40, 0.10, 0.27, METAL)
     mb.box(-0.12, 0.12, 0.40, 0.43, 0.15, 0.22, GRAY)
     mb.box(-0.05, 0.05, 0.29 - 0.0, 0.34, 0.27, 0.30, C_EMP)
     return mb

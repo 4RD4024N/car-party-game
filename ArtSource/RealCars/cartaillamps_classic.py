@@ -1,25 +1,6 @@
-"""
-Period tail lamps for the cars built with carskin.py (runs inside Blender with carparts / carskin / carheadlamps /
-carheadlamps_classic / cartaillamps). Before one-piece clear covers a tail lamp was a cluster of solid pressed lenses,
-red, amber and white, each in its own cell of a chromed or black housing, ribbed so that it shone from any angle.
+"""Period tail lamps for carskin cars (runs inside Blender): clusters of solid pressed lenses, one per cell.
 
-  Unit(side, outline, lens="LensRed", lens_tag="Brake", flutes=RIBS, ...)
-                                a carheadlamps_classic.Unit turned round for the tail: one cell of the cluster, a solid
-                                lens (lighting up itself: its LampRig shell lies a few millimetres outside it) with its
-                                ribs or flutes in the mesh. lens="GlassLampTail" (or "GlassLamp", a clear reverse cell)
-                                gives a clear pane with a housing behind it, filled as cartaillamps.Unit is
-  cluster(side, cells, ...)     the units of one cluster: cells [(outline, lens, tag[, flutes])], their dividers the
-                                gaskets between neighbouring openings (gap_mat: "Chrome" for bright ones)
-  frame(outline, ...)           a Region: a bright (or black) surround on the skin round a whole cluster; list it
-                                before the cells' regions
-  build(units, rig, extra=None) every unit's objects (body_taillamps, body_glass_taillamp_L / _R for clear cells) and
-                                LampRig shells (Brake_L/R, TurnRear_L/R, Reverse_L/R) - cartaillamps.build
-  attach(objects, body)
-
-Neighbouring cells must stand 2 x gap apart (or more): each cell's opening has its own gasket ring, and nothing may
-cross an opening's edge.
-
-Levels are measured along the skin's normal, negative inward, as in carskin.Region.
+Neighbouring cells must stand 2 x gap apart, since each opening has its own gasket ring.
 """
 import carparts as cp
 import carskin as sk
@@ -27,8 +8,8 @@ import carheadlamps_classic as hc
 import cartaillamps as tl
 from carskin import Region
 
-RIBS = dict(dir="h", pitch=0.010, amp=0.0016)       # level ribs: a red or amber lens of the time
-FLUTES = dict(dir="v", pitch=0.012, amp=0.0014)     # upright flutes: a white reverse lens
+RIBS = dict(dir="h", pitch=0.010, amp=0.0016)
+FLUTES = dict(dir="v", pitch=0.012, amp=0.0014)
 
 
 def materials():
@@ -68,7 +49,6 @@ def cluster(side, cells, gap=0.005, gap_mat="Trim", base=0.0, name="tail", **kw)
 
 
 def frame(outline, width=0.012, level=0.003, mat="Chrome", gap=0.005):
-    """A surround on the skin round a whole cluster (outline: the cluster's outer edge, the cells inside it)."""
     return Region(sk.offset_poly(sk.as_poly(outline), gap + width), level=level, ramp=min(0.4 * width, 0.004), mat=mat,
                   ramp_mat=mat, name="tail_frame", step=0.2)
 

@@ -99,7 +99,6 @@ namespace CarParty.Tests
             Assert.AreEqual(0f, right.LaunchMotion.kick);
             Assert.AreEqual(0f, right.LaunchMotion.tail, "straight wheelspin is not a sideways slide");
 
-            // Opposite rear velocities at brake release, with identical throttle and steering.
             right.Body.angularVelocity = Vector3.down * 2f;
             left.Body.angularVelocity = Vector3.up * 2f;
             Input(left, 1f); Input(right, 1f); Input(ordinary, 1f);
@@ -150,7 +149,6 @@ namespace CarParty.Tests
             int old = GraphicsOptions.Shake.Index;
             try
             {
-                // Same target, mode, tick and CG pose. Only the screen-shake setting differs.
                 Vector3 Pose(int shake)
                 {
                     PlayerPrefs.SetInt(key, shake);
@@ -312,7 +310,7 @@ namespace CarParty.Tests
             yield return Wait(1.5f);
             float revs = car.EngineRpm;
             Vector3 held = car.Body.position;
-            Input(car, -1f); // gas released first, brake remains (S)
+            Input(car, -1f);
             yield return Wait(.8f);
             Assert.Less(Mathf.Abs(car.ForwardSpeed), .15f, "brake remains a brake after releasing gas");
             Assert.Less((car.Body.position - held).magnitude, .15f, "no forward or reverse launch");
@@ -368,7 +366,6 @@ namespace CarParty.Tests
                 proxy.SetProxyDrivetrain(RoundTrip(CarDrivetrainState.Capture(owner)));
                 yield return new WaitForFixedUpdate();
             }
-            // A delivered snapshot converges even when the owner is bouncing on its limiter.
             var delivered = RoundTrip(CarDrivetrainState.Capture(owner));
             proxy.SetProxyDrivetrain(delivered);
             yield return Wait(.35f);

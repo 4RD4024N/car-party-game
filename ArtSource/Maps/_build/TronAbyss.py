@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
-# TRON map 2 - "Derin Okyanus Cukuru" (docs/MapPlan.md 3.17.2): the abyssal sea floor. A round floor 196 m across (dead
-# flat: the trails are judged in 2D), a rock rim round it, four coral pillars as obstacles, jellyfish, black-smoker
-# vents outside the rim, anglerfish in the dark and the trench's walls rising far off into the black water.
+# TRON map 2 - "Derin Okyanus Cukuru" (docs/MapPlan.md 3.17.2): abyssal sea floor, a 196 m round floor (dead flat: trails are judged in 2D)
+# with a rock rim, coral pillars, jellyfish, black smokers outside the rim, anglerfish and far trench walls.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/TronAbyss.py
 # Out:   Assets/_Game/Art/Resources/Party/TronAbyss*.fbx, ArtSource/Maps/TronAbyss.blend, ArtSource/Maps/_build/TronAbyss_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z).
@@ -75,7 +74,6 @@ def lumpy_tube(mb, cx, cy, stations, n, colfn, salt=0.0, lump=0.12):
     return rings
 
 
-# ------------------------------------------------------------------ floor
 SILT = ["#16223A", "#1A2E4D", "#1E2E52", "#2F4468", "#172438", "#2A3A47"]
 
 
@@ -106,7 +104,6 @@ def floor(mb):
         mb.face([polar(R, t0, 0), polar(R, t1, 0), polar(R, t1, -1), polar(R, t0, -1)], "#172438", hint=(math.cos(tm), math.sin(tm), 0))
 
 
-# ------------------------------------------------------------------ coral pillar
 CORAL_A = ["#5A1618", "#7A2024", "#963028", "#D64C6B", "#D64C6B", "#F0B8C0"]
 CORAL_B = ["#40335A", "#5A4A7A", "#7A4FC9", "#9A7FD6", "#CDB7E6", "#E0C2FF"]
 # The arm tips (x, y, z from the base's middle): TronAbyssArena.CoralTips glows on these.
@@ -130,7 +127,6 @@ def coral(mb):
     for (x, y, z) in TIPS[4:]:
         limb(mb, (x * 0.35, y * 0.35, z - 1.7), (x, y, z), 0.3, 0.14, 5, "#9A7FD6", cap=False)
         knob(mb, x, y, z, 0.2, "#E0C2FF", n=6, top="#B859FF")
-    # Polyps round the trunk, above the bumper line.
     pal = ["#F28C26", "#FAD940", "#B859FF", "#FF2BD6", "#22E6FF"]
     for i in range(15):
         z = 1.6 + hash01(i, 1) * 4.8
@@ -139,7 +135,6 @@ def coral(mb):
         knob(mb, r * math.cos(t), r * math.sin(t), z, 0.15 + hash01(i, 3) * 0.1, pal[i % len(pal)], n=5)
 
 
-# ------------------------------------------------------------------ jellyfish
 def jelly(mb):
     """3.2 x 3.2 x 5: a bell over trailing tentacles. In game it wears one see-through glow, so the shape is everything."""
     prof = [(0.01, 4.1), (0.5, 3.9), (1.2, 3.25), (1.6, 3.0), (1.55, 3.45), (1.25, 4.2), (0.7, 4.8), (0.01, 5.0)]
@@ -154,7 +149,6 @@ def jelly(mb):
             pts.append((r * math.cos(t) + sway * -math.sin(t), r * math.sin(t) + sway * math.cos(t), 3.15 - f * (3.15 if i % 3 == 0 else 2.55)))
         for s in range(4):
             limb(mb, pts[s], pts[s + 1], 0.07 - s * 0.012, 0.055 - s * 0.012, 3, "#BFF3FF", cap=s == 3)
-    # The frilly arms under the middle.
     for i in range(4):
         t = TAU * i / 4 + 0.6
         p0 = (0.28 * math.cos(t), 0.28 * math.sin(t), 3.8)
@@ -164,7 +158,6 @@ def jelly(mb):
         limb(mb, p1, p2, 0.13, 0.05, 5, "#F2268C")
 
 
-# ------------------------------------------------------------------ black smoker
 ROCK = ["#1F1F24", "#26262E", "#2A2A2E", "#3A3C41", "#45454A", "#4A4E54"]
 
 
@@ -181,7 +174,6 @@ def vent(mb):
             return ROCK[5] if i % 3 else "#E8502A"
         return ROCK[(k * 2 + i) % 4]
     rings = lumpy_tube(mb, 0, 0, main, 10, band, salt=2.1, lump=0.1)
-    # The mouth: a glowing throat going down from the lip.
     lip = rings[-1]
     throat = [(0.42 * math.cos(TAU * i / 10), 0.42 * math.sin(TAU * i / 10), 11.2) for i in range(10)]
     for i in range(10):
@@ -202,7 +194,6 @@ def vent(mb):
         knob(mb, x * 1.04, y * 1.04, z0 + h + 0.12, 0.17, "#E63326", n=5, top="#D62828")
 
 
-# ------------------------------------------------------------------ the rim
 def rim(mb):
     """200 x 200 x 5.8 (z -1.6 .. 4.2 here): the floor's rock lip. Its crest is 3 m above the floor, teeth up to 4.2."""
     n = 72
@@ -222,7 +213,6 @@ def rim(mb):
             q = [polar(pa[k][0], t0, pa[k][1]), polar(pa[k + 1][0], t0, pa[k + 1][1]), polar(pb[k + 1][0], t1, pb[k + 1][1]), polar(pb[k][0], t1, pb[k][1])]
             hint = (-math.cos(tm), -math.sin(tm), 0.0) if k < 2 else (0.0, 0.0, 1.0) if k == 2 else (math.cos(tm), math.sin(tm), 0.6)
             mb.face(q, cols[(k + (i // 3)) % 4], hint=hint)
-    # Teeth of rock, tube sponges, the odd bright anemone along the crest.
     for i in range(46):
         t = TAU * (i + hash01(i, 11) * 0.7) / 46
         r = 93.6 + hash01(i, 12) * 2.4
@@ -242,7 +232,6 @@ def rim(mb):
     F.cyl(mb, 94.5, 0.0, 2.2, 4.2, 0.9, 0.12, 5, cols[1], bottom=False, rot=0.4)
 
 
-# ------------------------------------------------------------------ the trench round it
 def seabed_h(r, t):
     """Height over the lowest point: flat under the rim, then the trench's walls rising far off."""
     if r <= 125:
@@ -261,13 +250,11 @@ def seabed(mb):
         for i in range(n):
             j = (i + 1) % n
             t0, t1 = TAU * i / n, TAU * j / n if j else TAU
-            # Vertices come from i and j so that the seam closes; the outermost and the innermost keep exact radii.
+            # vertices come from i and j so the seam closes; outermost and innermost keep exact radii
             q = [polar(edges[k], t0, seabed_h(edges[k], TAU * i / n)), polar(edges[k + 1], t0, seabed_h(edges[k + 1], TAU * i / n)),
                  polar(edges[k + 1], t1, seabed_h(edges[k + 1], TAU * j / n)), polar(edges[k], t1, seabed_h(edges[k], TAU * j / n))]
             mb.face(q, cols[(k + i // 5) % len(cols)], hint=(0, 0, 1))
-    # The lowest point, under everything.
     F.cyl(mb, 0.0, 0.0, 0.0, 0.05, 94.0, 93.9, 24, "#172438", bottom=False, top="#172438")
-    # Rock spires breaking the skyline.
     for i in range(30):
         t = TAU * (i + hash01(i, 21)) / 30
         r = 150.0 + hash01(i, 22) * 240.0
@@ -280,7 +267,6 @@ def seabed(mb):
     F.cyl(mb, 0.0, 430.0, seabed_h(430.0, TAU * 0.25) - 2.0, 90.0, 14.0, 1.5, 6, "#26262E", bottom=False)
 
 
-# ------------------------------------------------------------------ anglerfish
 def angler(mb):
     """2.4 x 6 x 3.6, its front +Y: a dark body, a gaping toothed mouth, the lure on its stalk (lit by the code's bulb)."""
     dark, mid, belly = "#1F1F24", "#26262E", "#2A3A47"
@@ -295,7 +281,6 @@ def angler(mb):
             low = math.sin(TAU * (i + 0.5) / n) < -0.3
             mb.face([ring(st[k], i), ring(st[k], j), ring(st[k + 1], j), ring(st[k + 1], i)], belly if low else (dark if (i + k) % 2 else mid),
                     away=(0, cy, st[k][3]))
-    # The mouth: a dark red throat closing the head's end.
     mb.face([ring(st[0], i) for i in range(n)], dark, hint=(0, -1, 0))
     m = st[-1]
     inner = (1.55, m[1] * 0.62, m[2] * 0.62, m[3])
@@ -303,7 +288,6 @@ def angler(mb):
         j = (i + 1) % n
         mb.face([ring(m, i), ring(m, j), ring(inner, j), ring(inner, i)], "#6E2330", away=(0, 2.6, m[3]))
     mb.face([ring(inner, i) for i in range(n)], "#5A1618", hint=(0, 1, 0))
-    # Teeth round the mouth's rim.
     for i in range(n * 2):
         a = TAU * i / (n * 2)
         if abs(math.cos(a)) > 0.86:
@@ -312,10 +296,8 @@ def angler(mb):
         back = 2.0
         toward = (x * 0.55, back + 0.34, m[3] + (z - m[3]) * 0.55)
         limb(mb, (x, back, z), toward, 0.09, 0.012, 3, "#F2F2ED", cap=False)
-    # Eyes.
     for sx in (-1, 1):
         knob(mb, sx * 0.88, 1.28, 0.5, 0.17, "#E8E4D4", n=6, top="#121214")
-    # Tail fin, side fins, dorsal spines.
     fin = [(-2.1, 0.12), (-3.0, 1.0), (-2.75, 0.0), (-3.0, -1.0), (-2.1, -0.12)]
     for sx in (-1, 1):
         mb.face([(sx * 0.03, y, z) for y, z in fin], mid, hint=(sx, 0, 0))
@@ -332,7 +314,7 @@ def angler(mb):
     limb(mb, a, b, 0.07, 0.05, 4, mid, cap=False)
     limb(mb, b, c, 0.05, 0.035, 4, mid, cap=False)
     knob(mb, 0, 2.75, 1.85, 0.25, "#FFE27A", n=8, top="#FFF2BF")
-    # The chin barbel takes the body to its lowest point.
+    # chin barbel sets the lowest point of the body
     limb(mb, (0, 1.2, -1.3), (0, 1.0, -1.5), 0.06, 0.02, 3, dark, cap=False)
 
 

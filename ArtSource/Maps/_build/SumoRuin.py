@@ -1,17 +1,8 @@
-# Kıyamet Stadyumu (Sumo 05, retheme of "tiers"): a post-apocalyptic ruined stadium under a smoky orange afternoon.
-# Whole-scene model in the sumo prefix convention (ROAD_/SOLID_/DECO_/BRK_/MK_), one root ARENA_05_tiers at the origin,
-# exported to Assets/_Game/Art/Arenas/SumoRuin.fbx. The Unity side (PrototypeBuilder.SumoRuin.cs) swaps it in for the
-# ARENA_05_tiers node of SumoArenas.fbx, so the arena keeps its name, scene, spawns and rmax.
-#
-# Gameplay geometry is the tiers layout unchanged: 46 x 46 floor at z 0, 16 x 16 deck at z 2.5, four ramps (same
-# profile), the same rims and corner blocks, the same 8 spawns (r 19). New: the floor's four corner squares
-# [10,23]^2 are separate SECT_ruin_k objects (floor + rim + corner block + burning barrel), one of which collapses in
-# sudden death (SumoRuinArena.cs). They are not static (no ROAD_/SOLID_ prefix); Unity gives them mesh colliders.
-#
-# Parts (keys): SumoRuinTerrace (SECT_ruin_k + ROAD floor), SumoRuinWreck (BRK_wreck_k, 4.4 x 2 x 1.5),
-# SumoRuinFloodlight (DECO_ruin_flood_1, 3 x 3 x 30, no collider), SumoRuinScoreboard (DECO_ruin_scoreboard, 14 x 2 x 7),
-# SumoRuinBarrel (1 dia x 1.2). FX_ objects get emissive materials in Unity (flames, flood lenses, scoreboard digits).
-#
+# Kıyamet Stadyumu (Sumo 05): ruined stadium, retheme of "tiers"
+# whole-scene model, root ARENA_05_tiers; Unity (PrototypeBuilder.SumoRuin.cs) swaps it in for the tiers node of SumoArenas.fbx
+# gameplay geometry is the tiers layout unchanged: 46 x 46 floor, 16 x 16 deck at z 2.5, four ramps, 8 spawns at r 19
+# the four floor corner squares [10,23]^2 are separate SECT_ruin_k objects (no static prefix); one collapses in sudden death (SumoRuinArena.cs)
+# parts: SumoRuinTerrace, Wreck 4.4 x 2 x 1.5, Floodlight 3 x 3 x 30, Scoreboard 14 x 2 x 7, Barrel 1 dia x 1.2; FX_ objects get emissive materials
 # usage: blender -b --factory-startup --python SumoRuin.py [-- render]
 import sys, os, math, json, random
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +19,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "SumoRuin.blend")
 OUT_REP = os.path.join(BASE, "ArtSource", "Maps", "_build", "SumoRuin_report.json")
 OUT_REN = os.path.join(BASE, "ArtSource", "Renders", "Maps")
 
-# ---------------------------------------------------------------- palette: existing cells only (never add a cell)
 def _strict_cell_of(h):
     h2 = h.lower().lstrip("#")
     c = L._P["cache"].get(h2)
@@ -43,7 +33,6 @@ def _strict_cell_of(h):
     raise RuntimeError("colour not in the palette: " + h2)
 L.cell_of = _strict_cell_of
 
-# palette cells by role
 CONC = ["8e8d86", "9a9a94", "7a7c74", "8d8770", "b9b8b0"]
 CONC_D = ["6b6e66", "62626a", "55555b", "7a7c74"]
 STONE = ["8d8770", "7c7f76", "b5ad98"]
@@ -63,21 +52,20 @@ GLASS = "3b4f60"
 BLACK = "1c1c1e"
 
 UP = (0, 0, 1)
-H = 23.0           # floor half size (tiers TIERS_H)
+H = 23.0
 DECK = 8.0
 TOP = 2.5
-RW = 4.0           # ramp half width
-SEC0 = 10.0        # corner sections start here (main floor ends at SEC0, sections begin SEC0 + GAP)
+RW = 4.0
+SEC0 = 10.0
 GAP = 0.02
 HILL_R = 6.0
 NN = 5
 SUF = ".%03d" % (NN - 1)
 ENV_LIM = 72.0
-MASTS = [(40.0, 52.0), (200.0, 50.0)]     # (deg, r) of the floodlight masts on the stands
+MASTS = [(40.0, 52.0), (200.0, 50.0)]
 MAST_XY = [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a, r in MASTS]
 PITCH_Z = -22.0
 
-# ---------------------------------------------------------------- transforms
 class XMB:
     """Writes faces into mb through a linear map + offset (placing, rotating, tilting parts)."""
     def __init__(self, mb, M=None, t=(0, 0, 0)):
@@ -93,7 +81,6 @@ def xf(mb, t=(0, 0, 0), rz=0.0, rx=0.0, ry=0.0, s=1.0):
     M = Matrix.Rotation(rz, 3, "Z") @ Matrix.Rotation(ry, 3, "Y") @ Matrix.Rotation(rx, 3, "X")
     return XMB(mb, M * s, t)
 
-# ---------------------------------------------------------------- primitives (all through mb.face)
 def lnorm(a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]
     l = math.hypot(dx, dy)
@@ -301,7 +288,6 @@ def inset(mb, quad, frac, off, col):
     pts = [c + (q - c) * (1 - frac) + n * off for q in Q]
     mb.face([tuple(p) for p in pts], col, hint=tuple(n))
 
-# ================================================================ parts
 def wreck(mb, rnd, body="9c4f32", variant=0):
     """SumoRuinWreck: a rusted car carcass, 4.4 long (X) x 2.0 wide x 1.5 tall, base centre at the origin."""
     W = 0.94
@@ -316,7 +302,6 @@ def wreck(mb, rnd, body="9c4f32", variant=0):
         col = "5e3419" if i == 0 else body
         nx, nz = (zb - za), -(xb - xa)
         mb.face([(xa, -W, za), (xb, -W, zb), (xb, W, zb), (xa, W, za)], col, hint=(nx, 0, nz))
-    # cabin (no bottom: it stands on the body's top)
     zb_, zt = 0.9, 1.38
     lo = [(0.75, -0.86), (0.75, 0.86), (-1.65, 0.86), (-1.65, -0.86)]
     hi = [(0.2, -0.7), (0.2, 0.7), (-0.95, 0.7), (-0.95, -0.7)]
@@ -328,10 +313,9 @@ def wreck(mb, rnd, body="9c4f32", variant=0):
         mb.face(q, body, away=c)
         quads.append(q)
     mb.face([(x, y, zt) for x, y in hi], rusts[0] if variant % 2 else body, hint=UP)
-    # windows: glass or dark holes (smashed), lifted 1 cm off the cabin
     for i, q in enumerate(quads):
         col = GLASS if (i + variant) % 3 == 0 else "1f1f24"
-        # quads: 0 front windshield, 1 right side, 2 rear, 3 left side (orientation of lo/hi)
+        # quads: 0 front, 1 right, 2 rear, 3 left
         P = [Vector(p) for p in q]
         cq = sum(P, Vector()) / 4
         nrm = (P[1] - P[0]).cross(P[2] - P[0]).normalized()
@@ -339,7 +323,6 @@ def wreck(mb, rnd, body="9c4f32", variant=0):
             nrm = -nrm
         pts = [cq + (p - cq) * 0.78 + Vector((0, 0, 0.02)) + nrm * 0.01 for p in P]
         mb.face([tuple(p) for p in pts], col, hint=tuple(nrm))
-    # wheel arches (dark) and rust patches on the sides
     for sgn in (-1, 1):
         y = sgn * (W + 0.01)
         for wx in (-1.35, 1.35):
@@ -353,7 +336,6 @@ def wreck(mb, rnd, body="9c4f32", variant=0):
             r = rnd.uniform(0.12, 0.2)
             poly = [(px + r * rnd.uniform(0.7, 1.2) * math.cos(a), y2, pz + r * rnd.uniform(0.6, 1.0) * math.sin(a)) for a in [2 * math.pi * q / 6 for q in range(6)]]
             mb.face(poly, rusts[(k + variant) % len(rusts)], hint=(0, sgn, 0))
-    # tyres (flat, one gone on some), bumpers, lamps, mirrors, a bent roof rack
     for i, (wx, sgn) in enumerate(((-1.35, -1), (-1.35, 1), (1.35, -1), (1.35, 1))):
         if (i + variant) % 4 == 3 and variant % 2 == 1:
             tube(mb, (wx, sgn * 0.62, 0.3), (wx, sgn * 0.9, 0.3), 0.24, 8, "4a4f57", capcol="2b2d33")
@@ -379,14 +361,12 @@ def barrel(mb, rnd, variant=0):
     cols = [body, "5e3419", "5e3419", "5e3419", body, "5e3419", "5e3419", "5e3419", "2a2a2e", "1f1f24", "1f1f24"]
     rings = [ringz(circle(n, r), z) for r, z in prof]
     loft_out(mb, rings, cols)
-    # lip top and the inside down to the coals
     inner_top = ringz(circle(n, 0.42), 1.2)
     for i in range(n):
         j = (i + 1) % n
         mb.face([rings[-1][i], rings[-1][j], inner_top[j], inner_top[i]], "2a2a2e", hint=UP)
     inner_bot = ringz(circle(n, 0.42), 0.95)
     loft_out(mb, [inner_top, inner_bot], ["1c1c1e"], inward=True)
-    # air holes and rust streaks on the facets of the middle band
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
         am = (a0 + a1) / 2
@@ -450,7 +430,6 @@ def flood_mast(mb, lens, rnd, broken=False):
         k += 1
     if broken:
         return
-    # platform, railing and the lamp head
     box(mb, -1.5, 1.5, -0.8, 0.8, 26.0, 26.15, "3a3c41")
     for x in (-1.45, 1.45):
         beam(mb, (x, -0.75, 26.15), (x, -0.75, 27.0), 0.06, steel2)
@@ -464,11 +443,10 @@ def flood_mast(mb, lens, rnd, broken=False):
         for col, xc in enumerate((-0.95, 0.0, 0.95)):
             idx = row * 3 + col
             if idx == 4:
-                continue      # one lamp gone
+                continue
             hang = idx == 2
             m = xf(mb, t=(xc, -0.1, zc), rx=(-0.9 if hang else 0.0), rz=(0.25 if hang else 0.0)) if True else mb
             box(m, -0.4, 0.4, 0.0, 0.42, -0.3, 0.3, "2a2a2e", side="3a3c41")
-            # visor over the glass
             box(m, -0.42, 0.42, 0.42, 0.62, 0.3, 0.36, "2a2a2e")
             if idx == 5:
                 mb_l = xf(mb, t=(xc, -0.1, zc))
@@ -476,7 +454,6 @@ def flood_mast(mb, lens, rnd, broken=False):
             else:
                 ml = xf(lens, t=(xc, -0.1, zc), rx=(-0.9 if hang else 0.0), rz=(0.25 if hang else 0.0))
                 ml.face([(-0.32, 0.43, -0.22), (0.32, 0.43, -0.22), (0.32, 0.43, 0.22), (-0.32, 0.43, 0.22)], "ffe9a8", hint=(0, 1, 0))
-    # cable hanging from the gone lamp
     beam(mb, (0.95, -0.05, 28.7), (0.8, 0.1, 27.2), 0.04, "1c1c1e")
 
 def seg_digit(mb, x0, z0, w, h, t, segs, y, col):
@@ -498,26 +475,21 @@ def seg_digit(mb, x0, z0, w, h, t, segs, y, col):
 def scoreboard(mb, glow, rnd):
     """SumoRuinScoreboard: 14 wide x 2 deep x 7 tall, base centre at the origin, face toward +y."""
     frame_c, back = "2a2a2e", "1f1f24"
-    # legs and struts (the lattice columns it stood on continue below as separate legs)
     for x in (-4.5, 4.5):
         box(mb, x - 0.4, x + 0.4, -0.4, 0.4, 0.0, 2.2, "4a4f57", skip=("-z", "+z"))
         beam(mb, (x, -0.35, 0.2), (x, -0.95, 2.0), 0.18, "3a3c41")
-    # catwalk in front, railing
     box(mb, -6.8, 6.8, 0.4, 1.0, 2.05, 2.2, "3a3c41", skip=("-y",))
     for x in [-6.6 + 1.65 * k for k in range(9)]:
         if abs(x - 1.65) < 0.1:
             continue
         beam(mb, (x, 0.95, 2.2), (x, 0.95, 3.0), 0.05, "4a4f57")
     beam(mb, (-6.66, 0.95, 3.0), (0.9, 0.95, 3.0), 0.065, "4a4f57", caps=True)
-    beam(mb, (2.4, 0.95, 3.0), (6.66, 0.95, 2.6), 0.065, "4a4f57", caps=True)   # bent
-    # the board
+    beam(mb, (2.4, 0.95, 3.0), (6.66, 0.95, 2.6), 0.065, "4a4f57", caps=True)
     box(mb, -7.0, 7.0, -0.4, 0.4, 2.2, 7.0, frame_c, top="3a3c41", side=frame_c, skip=("+y",))
     mb.face([(-7.0, 0.4, 2.2), (7.0, 0.4, 2.2), (7.0, 0.4, 7.0), (-7.0, 0.4, 7.0)], back, hint=(0, 1, 0))
-    # header band, faded club colours and rust streaks (on the front, 3 cm out)
     y = 0.43
     for i, (xa, xb) in enumerate(((-6.8, -2.4), (-2.4, 2.4), (2.4, 6.8))):
         mb.face([(xa, y, 6.25), (xb, y, 6.25), (xb, y, 6.85), (xa, y, 6.85)], ("9e402e", "c8b88c", "2f5e9e")[i], hint=(0, 1, 0))
-    # screen panels 8 x 3 with gaps; some missing
     missing = {(1, 0), (6, 2), (7, 2), (3, 1)}
     pw, ph = 1.6, 1.25
     for cx in range(8):
@@ -527,16 +499,13 @@ def scoreboard(mb, glow, rnd):
             xa = -6.6 + cx * 1.65
             za = 2.45 + cz * 1.27
             mb.face([(xa, y, za), (xa + pw, y, za), (xa + pw, y, za + ph), (xa, y, za + ph)], "2a2a2e" if (cx + cz) % 3 else "29292e", hint=(0, 1, 0))
-    # one panel hanging off its corner
     hp = xf(mb, t=(-6.6 + 6 * 1.65, 0.55, 2.45 + 3 * 1.27 - 0.05), ry=0.7)
     hp.face([(0, 0, -ph), (pw, 0, -ph), (pw, 0, 0), (0, 0, 0)], "2a2a2e", hint=(0, 1, 0))
     hp.face([(0, -0.02, -ph), (pw, -0.02, -ph), (pw, -0.02, 0), (0, -0.02, 0)], "1f1f24", hint=(0, -1, 0))
-    # rust streaks down the frame
     for x in (-6.95, 6.6):
         mb.face([(x, 0.42, 2.25), (x + 0.32, 0.42, 2.25), (x + 0.3, 0.42, 4.0), (x + 0.05, 0.42, 4.6)], "8a4a24", hint=(0, 1, 0))
-    # the digits that still light: "0 0 : 4 ?" with dead segments (FX glow, 2 cm in front of the panels)
     yd = 0.46
-    glow = XMB(glow, Matrix.Diagonal((-1.0, 1.0, 1.0)))     # read from the front (the viewer's right is -x)
+    glow = XMB(glow, Matrix.Diagonal((-1.0, 1.0, 1.0)))  # x flipped so it reads from the front
     seg_digit(glow, -6.2, 2.75, 2.2, 3.1, 0.3, "abcdef", yd, "ff591a")
     seg_digit(glow, -3.4, 2.75, 2.2, 3.1, 0.3, "abdef", yd, "ff591a")
     glow.face([(-0.25, yd, 3.5), (0.25, yd, 3.5), (0.25, yd, 4.0), (-0.25, yd, 4.0)], "ff591a", hint=(0, 1, 0))
@@ -584,7 +553,6 @@ def crow_parts(rnd):
         out[name] = w
     return out
 
-# ================================================================ arena
 def ramp_profile():
     prof = [(DECK, TOP)]
     for rise, ang in ((0.17, 8), (1.08, 13), (1.08, 13), (0.17, 8)):
@@ -603,7 +571,6 @@ SECT_SIGNS = {1: (1, 1), 2: (-1, 1), 3: (-1, -1), 4: (1, -1)}
 
 def under_ramp(x, y, uend, pad=0.3):
     for k in range(4):
-        # rotate (x, y) back by k quarter turns
         u, v = rot2((x, y), -k % 4 if False else (4 - k) % 4)
         if DECK - pad < u < uend + pad and abs(v) < RW + pad:
             return True
@@ -616,7 +583,6 @@ def build_arena(root, rnd):
     prof = ramp_profile()
     uend = prof[-1][0]
 
-    # ---------------------------------------------- lower floor (main cross), section floors
     floor = MB()
     sect_mb = {k: MB() for k in SECT_SIGNS}
     sect_x = {}
@@ -643,7 +609,6 @@ def build_arena(root, rnd):
                 sx, sy = SECT_SIGNS[k]
                 xa, xb = (x0, x1)
                 ya, yb = (y0, y1)
-                # the section starts GAP beyond SEC0
                 if abs(xa) == SEC0: xa = sx * (SEC0 + GAP)
                 if abs(xb) == SEC0: xb = sx * (SEC0 + GAP)
                 if abs(ya) == SEC0: ya = sy * (SEC0 + GAP)
@@ -655,7 +620,6 @@ def build_arena(root, rnd):
                 tiles.append((0, x0, x1, y0, y1))
     names["road"].append(floor.build("ROAD_tiers_floor", parent=root).name)
 
-    # ---------------------------------------------- deck: the old pitch, raised
     deck = MB()
     for ix in range(8):
         for iy in range(4):
@@ -669,7 +633,6 @@ def build_arena(root, rnd):
             deck.face([(x0, y0, TOP), (x0 + 2, y0, TOP), (x0 + 2, y0 + 4, TOP), (x0, y0 + 4, TOP)], col, hint=UP)
     names["road"].append(deck.build("ROAD_tiers_deck", parent=root).name)
 
-    # ---------------------------------------------- ramps: fallen stand sections (seat rows across)
     ramps = MB()
     seat_cols = ["9e402e", "6f7f95", "c8b88c", "8d8770"]
     for k in range(4):
@@ -709,14 +672,12 @@ def build_arena(root, rnd):
                 mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], col, hint=(hn[0], hn[1], 0))
     names["solid"].append(mb.build("SOLID_tiers_deck_sides", parent=root).name)
 
-    # ---------------------------------------------- rims (shape unchanged); the parts on sections go with them
     rim = MB()
     for k in range(4):
         for (v0, v1) in ((-8.0, -4.0), (4.0, 8.0)):
             P = [rot2((8.0, v0), k), rot2((8.0, v1), k)]
             rim_from(rim, P, offset_path(P, 0.6), z0=TOP, cols=("8d8770", "6b6e66"))
         for (v0, v1) in ((-H, -4.5), (4.5, H)):
-            # split at the section boundary: |v| <= SEC0 main, beyond on the section
             if v0 < 0:
                 parts = [(-H, -(SEC0 + GAP), True), (-SEC0, -4.5, False)]
             else:
@@ -732,7 +693,6 @@ def build_arena(root, rnd):
                     rim_from(rim, P, Q)
     names["solid"].append(rim.build("SOLID_tiers_rim", parent=root).name)
 
-    # ---------------------------------------------- the main slab under the floor and the stadium core under it
     slab = MB()
     regions = [(-SEC0, SEC0, -H, H), (-H, -SEC0, -SEC0, SEC0), (SEC0, H, -SEC0, SEC0)]
     outline = [(H, -SEC0), (H, SEC0), (SEC0, SEC0), (SEC0, H), (-SEC0, H), (-SEC0, SEC0), (-H, SEC0), (-H, -SEC0),
@@ -741,41 +701,36 @@ def build_arena(root, rnd):
     for i in range(n):
         a, b = outline[i], outline[(i + 1) % n]
         nx, ny = lnorm(a, b)
-        hint = (-nx, -ny, 0)       # outline runs counter-clockwise: outward is the right-hand normal
+        hint = (-nx, -ny, 0)  # ccw outline: outward is the right-hand normal
         slab.face([(a[0], a[1], 0.0), (b[0], b[1], 0.0), (b[0], b[1], -0.5), (a[0], a[1], -0.5)], "7a7c74", hint=hint)
         slab.face([(a[0], a[1], -0.5), (b[0], b[1], -0.5), (b[0], b[1], -1.6), (a[0], a[1], -1.6)], "6b6e66", hint=hint)
     for (x0, x1, y0, y1) in regions:
         slab.face([(x0, y0, -1.6), (x1, y0, -1.6), (x1, y1, -1.6), (x0, y1, -1.6)], "55555b", hint=(0, 0, -1))
-    # rebar sticking out of the broken edges toward the sections, and out of the outer faces
     for k, (sx, sy) in SECT_SIGNS.items():
         for t in (11.5, 14.0, 16.8, 19.5, 21.6):
             for (px, py, dx, dy) in ((sx * SEC0, sy * t, sx, 0), (sx * t, sy * SEC0, 0, sy)):
                 z = rnd.uniform(-1.2, -0.4)
                 beam(slab, (px - dx * 0.3, py - dy * 0.3, z), (px + dx * rnd.uniform(0.5, 1.1), py + dy * rnd.uniform(0.5, 1.1), z + rnd.uniform(-0.25, 0.1)), 0.05, "8a4a24")
-    # core: four columns, the lift shaft, cross beams
     for (cx, cy) in ((-6, -6), (6, -6), (6, 6), (-6, 6)):
         box(slab, cx - 1.3, cx + 1.3, cy - 1.3, cy + 1.3, PITCH_Z, -1.6, "8d8770", side="7c7f76", skip=("+z", "-z"))
     box(slab, -3.0, 3.0, -3.0, 3.0, PITCH_Z, -1.6, "7a7c74", side="6b6e66", skip=("+z", "-z"))
     for zz in (-8.0, -15.0):
         for (a, b) in (((-6, -6), (6, -6)), ((6, -6), (6, 6)), ((6, 6), (-6, 6)), ((-6, 6), (-6, -6))):
             beam_t(slab, (a[0], a[1], zz), (b[0], b[1], zz), 0.9, "7c7f76", 1.2, h=1.1)
-    # struts out to the arms
     for k in range(4):
         a = rot2((6.0, 0.0), k)
         b = rot2((17.0, 0.0), k)
         beam(slab, (a[0], a[1], -12.0), (b[0], b[1], -1.7), 1.1, "7a7c74", caps=True)
     names["deco"].append(slab.build("DECO_ruin_slab", parent=root).name)
 
-    # ---------------------------------------------- decals on the main floor, deck and ramps
     dec = MB()
     dec_sect = {k: XMB(MB(), None, (-sect_x[k][0][0], -sect_x[k][0][1], 0.0)) for k in SECT_SIGNS}
     def target(x, y):
         return dec_sect[section_of(x, y)] if in_section(x, y) else dec
-    # cracks (+0.015), patches (+0.03), stains (+0.07): one of each kind per tile at most, inside the tile
+    # lifts: cracks +0.015, patches +0.03, stains +0.07
     for (k, x0, x1, y0, y1) in tiles:
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         if under_ramp(cx, cy, uend, pad=0.0) and max(abs(cx), abs(cy)) < uend + 0.5:
-            # skip the floor hidden under ramps and deck
             pass
         tgt = dec_sect[k] if k else dec
         xa, xb, ya, yb = min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1)
@@ -796,7 +751,6 @@ def build_arena(root, rnd):
             pc = (rnd.uniform(xa + 1.2, xb - 1.2), rnd.uniform(ya + 1.2, yb - 1.2))
             if free(*pc):
                 flat_poly(tgt, blobpoly(pc[0], pc[1], rnd.uniform(0.4, 0.8), rnd, n=7, sx=1.4), 0.07, "1f1d1c")
-    # worn yellow step nosings round the terraces (+0.02), dashed; none under the ramps or across the section gap
     for m in (14.25, 18.5):
         for k in range(4):
             v = -m + 0.2
@@ -812,12 +766,11 @@ def build_arena(root, rnd):
                     q = [(a[0] - hn[0] * w, a[1] - hn[1] * w), (b[0] - hn[0] * w, b[1] - hn[1] * w), (b[0] + hn[0] * w, b[1] + hn[1] * w), (a[0] + hn[0] * w, a[1] + hn[1] * w)]
                     flat_poly(target(cxm, cym), q, 0.02, "a38d3e")
                 v = v1 + 0.55
-    # the fault lines round each corner section (main side and section side, +0.015)
     for k, (sx, sy) in SECT_SIGNS.items():
         for side_main in (True, False):
             tgt = dec if side_main else dec_sect[k]
             off0, off1 = ((SEC0 - 0.35, SEC0 - 0.05) if side_main else (SEC0 + GAP + 0.05, SEC0 + GAP + 0.35))
-            # along x = sx*SEC0 for |y| in [SEC0, H]  (main side: the main floor runs to SEC0 only, so its strip is on the arm)
+            # main floor runs to SEC0 only, so its strip sits on the arm
             ys = [SEC0 + 0.4 + i * (H - SEC0 - 0.8) / 6 for i in range(7)]
             if side_main:
                 ys = [SEC0 + 0.05 + i * (H - SEC0 - 0.5) / 6 for i in range(7)]
@@ -832,10 +785,8 @@ def build_arena(root, rnd):
             for i in range(6):
                 tgt.face([(pts_a[i][0], pts_a[i][1], 0.015), (pts_a[i + 1][0], pts_a[i + 1][1], 0.015),
                           (pts_b[i + 1][0], pts_b[i + 1][1], 0.015), (pts_b[i][0], pts_b[i][1], 0.015)], "2d2b29", hint=UP)
-    # deck: faded pitch lines (+0.015), bald patches (+0.03)
     z = TOP + 0.015
     w = 0.07
-    # touchline frame 0.5 m inside the deck edge, four non-overlapping strips with gaps (worn)
     e = 7.4
     for (xa, xb, ya, yb) in ((-e, e, e - w, e + w), (-e, e, -e - w, -e + w)):
         x = xa
@@ -849,10 +800,8 @@ def build_arena(root, rnd):
             y1 = min(e - w - 0.02, y + rnd.uniform(1.5, 3.5))
             dec.face([(xa, y, z), (xb, y, z), (xb, y1, z), (xa, y1, z)], PAINT_LINE, hint=UP)
             y = y1 + rnd.uniform(0.3, 0.9)
-    # halfway line (stops short of the circle and the frame)
     for (ya, yb) in ((-e + w + 0.02, -HILL_R - 0.12), (HILL_R + 0.12, e - w - 0.02)):
         dec.face([(-w, ya, z), (w, ya, z), (w, yb, z), (-w, yb, z)], PAINT_LINE, hint=UP)
-    # centre circle, broken arcs
     N = 48
     for i in range(N):
         if i % 9 in (4, 5) or i in (11, 12, 35, 36):
@@ -864,7 +813,6 @@ def build_arena(root, rnd):
     flat_poly(dec, circle(8, 0.22), z, PAINT_LINE)
     for (px, py, r) in ((-3.5, 4.2, 1.3), (4.6, -2.8, 1.0), (2.2, 3.5, 0.8), (-4.8, -4.5, 1.1)):
         flat_poly(dec, blobpoly(px, py, r, rnd, n=8), TOP + 0.03, rnd.choice(["6e5640", "5e4a36", "6b5f48"]))
-    # ramps: moss and soot on the slabs (+0.03 along the slab normal, inside one profile segment)
     for k in range(4):
         for i in (1, 2):
             (ua, za), (ub, zb) = prof[i], prof[i + 1]
@@ -883,7 +831,6 @@ def build_arena(root, rnd):
                     pts.append((x, y, zz + nz * 0.03))
                 d = rot2((nu, 0), k)
                 dec.face(pts, rnd.choice(MOSS + ["2a2a2e"]), hint=(d[0], d[1], nz))
-    # hanging vines on the deck walls (3 cm out), tufts all over
     for k in range(4):
         hn = rot2((1, 0), k)
         for (v0, v1) in ((-7.7, -4.3), (4.3, 7.7)):
@@ -899,7 +846,6 @@ def build_arena(root, rnd):
     tufts_main = MB()
     tufts_sect = {k: XMB(MB(), None, (-sect_x[k][0][0], -sect_x[k][0][1], 0.0)) for k in SECT_SIGNS}
     for _ in range(170):
-        # along the tile seams and the edges
         if rnd.random() < 0.5:
             gx = rnd.choice(GRID[1:-1])
             x, y = gx + rnd.uniform(-0.25, 0.25), rnd.uniform(-H + 0.8, H - 0.8)
@@ -923,34 +869,28 @@ def build_arena(root, rnd):
     names["deco"].append(dec.build("DECO_ruin_decals", parent=root).name)
     names["deco"].append(tufts_main.build("DECO_ruin_tufts", parent=root).name)
 
-    # ---------------------------------------------- the four corner sections: slab, block, burning barrel
     for k, (sx, sy) in SECT_SIGNS.items():
         piv, X = sect_x[k]
         x0, x1 = sorted((sx * (SEC0 + GAP), sx * H))
         y0, y1 = sorted((sy * (SEC0 + GAP), sy * H))
-        # slab sides and broken underside
         c = ((x0 + x1) / 2, (y0 + y1) / 2, -0.6)
         for (a, b) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
             X.face([(a[0], a[1], 0.0), (b[0], b[1], 0.0), (b[0], b[1], -0.5), (a[0], a[1], -0.5)], "7a7c74", away=c)
             X.face([(a[0], a[1], -0.5), (b[0], b[1], -0.5), (b[0], b[1], -1.2), (a[0], a[1], -1.2)], "6b6e66", away=c)
         X.face([(x0, y0, -1.2), (x1, y0, -1.2), (x1, y1, -1.2), (x0, y1, -1.2)], "55555b", hint=(0, 0, -1))
-        # hanging lumps under it (they go down with it)
         for _ in range(5):
             px, py = rnd.uniform(x0 + 2, x1 - 2), rnd.uniform(y0 + 2, y1 - 2)
             chunk(X, (px, py, -2.2), rnd.uniform(1.0, 2.0), rnd.uniform(1.0, 2.0), 1.05, rnd.uniform(0, 3), "6b6e66", rnd, tilt=0.15)
-        # flat hierarchy (meshes straight under the arena root, as in SumoArenas.fbx); every SECT_ruin_k_* mesh has
-        # its origin at the section's centre, and Unity groups them under a pivot of its own
+        # flat hierarchy as in SumoArenas.fbx; each SECT_ruin_k_* mesh has its origin at the section centre
         sect = root
         sect_mb[k].build("SECT_ruin_%d_floor" % k, loc=piv, parent=root)
         names["sect"].append("SECT_ruin_%d" % k)
-        # the corner block (SOLID_tiers_block footprint and height) - now part of the section
         bmb = MB()
         BX = XMB(bmb, None, (-piv[0], -piv[1], 0.0))
         xa, xb = sorted((sx * (H - 3.0), sx * H))
         ya, yb = sorted((sy * (H - 3.0), sy * H))
         cbox(BX, xa, xb, ya, yb, 0, 1.2, "8d8770", top_color="7c7f76", ch=0.2)
         bmb.build("SECT_ruin_%d_block" % k, loc=piv, parent=root)
-        # soot and graffiti-ish paint on the block's inner faces (1 cm off), rubble round it, the barrel on top
         dmb = MB()
         D = XMB(dmb, None, (-piv[0], -piv[1], 0.0))
         fx_ = xa if sx > 0 else xb
@@ -968,7 +908,6 @@ def build_arena(root, rnd):
         for (kk2, xa2, xb2, ya2, yb2) in []:
             pass
         dmb2 = dec_sect[k].mb
-        # decals and tufts of this section go in its deco child as well
         dmb_obj = dmb.build("SECT_ruin_%d_deco" % k, loc=piv, parent=root)
         dmb2.build("SECT_ruin_%d_decals" % k, loc=piv, parent=root)
         tufts_sect[k].mb.build("SECT_ruin_%d_tufts" % k, loc=piv, parent=root)
@@ -982,16 +921,14 @@ def build_arena(root, rnd):
         names["fx"].append(ob.name)
     return names, prof, uend
 
-# ================================================================ environment: the ruined bowl round it
 def bowl_env(root, rnd):
     names = []
     NS = 48
     R0, DR, NSTEP = 40.0, 2.25, 12
-    rs = [R0 + DR * k for k in range(NSTEP + 1)]          # 40 .. 67
-    zt = [-20.0 + 2.0 * k for k in range(NSTEP)]          # tread tops -20 .. +2
-    RB, ZB = rs[-1], 9.0                                   # back wall
+    rs = [R0 + DR * k for k in range(NSTEP + 1)]
+    zt = [-20.0 + 2.0 * k for k in range(NSTEP)]
+    RB, ZB = rs[-1], 9.0
     collapsed = {9, 10, 20, 41, 42}
-    # Fewer, larger blocks of weathered paint make the bowl read as one ruined stadium.
     sector_seat = ["9e402e", "9e402e", "8d8770", "6f7f95"]
     bowl = MB()
     seats = MB()
@@ -1003,7 +940,6 @@ def bowl_env(root, rnd):
         inward = (-math.cos(am), -math.sin(am), 0)
         scol = sector_seat[(s // 8) % len(sector_seat)]
         if s in collapsed:
-            # a landslide of the stand: slope + lumps; the wall above is broken low
             zr = -2.0 + rnd.uniform(-2, 2)
             bowl.face([P(R0, a0, PITCH_Z), P(R0, a1, PITCH_Z), P(RB - 3, a1, zr), P(RB - 3, a0, zr)], rnd.choice(["6e5640", "8d8770", "5e4a36"]), hint=(-math.cos(am), -math.sin(am), 1))
             bowl.face([P(RB - 3, a0, zr), P(RB - 3, a1, zr), P(RB, a1, zr + 1.0), P(RB, a0, zr + 1.0)], "7c7f76", hint=(-math.cos(am), -math.sin(am), 1))
@@ -1017,10 +953,8 @@ def bowl_env(root, rnd):
             r0, r1 = rs[k], rs[k + 1]
             zb = PITCH_Z if k == 0 else zt[k - 1]
             ztop = zt[k]
-            # riser
             rc = "6b6e66" if k % 2 else "7a7c74"
             bowl.face([P(r0, a0, zb), P(r0, a1, zb), P(r0, a1, ztop), P(r0, a0, ztop)], rc, hint=inward)
-            # tread: front seat strip + walkway, or overgrown
             roll = rnd.random()
             near_mast = any(math.hypot(0.5 * (r0 + r1) * math.cos(am) - mx, 0.5 * (r0 + r1) * math.sin(am) - my) < 4.0 for (mx, my) in MAST_XY)
             if roll < 0.3:
@@ -1035,21 +969,17 @@ def bowl_env(root, rnd):
                 bowl.face([P(r0, a0, ztop), P(r0, a1, ztop), P(rm, a1, ztop), P(rm, a0, ztop)], scol if roll > 0.6 else rnd.choice(CONC + CONC_D), hint=UP)
                 bowl.face([P(rm, a0, ztop), P(rm, a1, ztop), P(r1, a1, ztop), P(r1, a0, ztop)], rnd.choice(CONC), hint=UP)
                 if roll > 0.86 and not near_mast:
-                    # seat backs: a bar along the row (some knocked out)
                     ra = r0 + 0.75
                     bb = 0.02 if rnd.random() < 0.5 else 0.25
                     pa, pb = P(ra, a0 + 0.012, ztop), P(ra, a1 - bb * (a1 - a0), ztop)
                     beam(seats, (pa[0], pa[1], ztop + 0.26), (pb[0], pb[1], ztop + 0.26), 0.08, scol, h=0.5)
-        # vomitory mouth on step 6 of every 4th sector (2 cm off the riser)
         if s % 4 == 2:
             r = rs[6] - 0.02
             aa0, aa1 = am - 0.03, am + 0.03
             bowl.face([P(r, aa0, zt[5]), P(r, aa1, zt[5]), P(r, aa1, zt[6] - 0.15), P(r, aa0, zt[6] - 0.15)], "1c1c1e", hint=inward)
-        # back wall with a jagged top, cap
         zw = ZB - (rnd.uniform(0, 3.5) if rnd.random() < 0.35 else 0.0)
         bowl.face([P(RB, a0, zt[-1]), P(RB, a1, zt[-1]), P(RB, a1, zw), P(RB, a0, zw)], "8d8770", hint=inward)
         bowl.face([P(RB, a0, zw), P(RB, a1, zw), P(RB + 2.5, a1, zw), P(RB + 2.5, a0, zw)], "7c7f76", hint=UP)
-    # the cut ends next to each landslide: the stepped profile of the intact neighbour, facing into the gap
     for s_ in collapsed:
         for (edge, nb, sgn) in ((2 * math.pi * s_ / NS, s_ - 1, 1), (2 * math.pi * (s_ + 1) / NS, s_ + 1, -1)):
             if nb % NS in collapsed:
@@ -1062,7 +992,6 @@ def bowl_env(root, rnd):
     names.append(bowl.build("DECO_ruin_env_bowl", parent=root).name)
     names.append(seats.build("DECO_ruin_env_seats", parent=root).name)
 
-    # ---------------------------------------------- the old pitch at the bottom
     pitch = MB()
     rings_r = [0.0, 8.0, 16.0, 24.0, 32.0, R0]
     NP = 32
@@ -1105,7 +1034,6 @@ def bowl_env(root, rnd):
         flat_poly(pitch, blobpoly(r * math.cos(a), r * math.sin(a), rnd.uniform(1.0, 2.6), rnd, n=9, sx=1.3), PITCH_Z + 0.07, rnd.choice([GLASS, "2b2b30"]))
     names.append(pitch.build("DECO_ruin_env_pitch", parent=root).name)
 
-    # ---------------------------------------------- props down there: wrecks, barrels, debris piles, trees
     props = MB()
     fxs = []
     smokes = []
@@ -1131,7 +1059,6 @@ def bowl_env(root, rnd):
 
     trees = MB()
     tree_spots = [(-36, -14, PITCH_Z), (12, -37, PITCH_Z), (37, 16, PITCH_Z), (-15, 36, PITCH_Z)]
-    # and a few on the stands (tread heights)
     for (r_, a_deg) in ((47.0, 100.0), (55.0, 175.0), (60.0, 300.0), (51.0, 270.0), (58.0, 20.0)):
         k = int((r_ - R0) / DR)
         tree_spots.append((r_ * math.cos(math.radians(a_deg)), r_ * math.sin(math.radians(a_deg)), zt[k]))
@@ -1142,7 +1069,6 @@ def bowl_env(root, rnd):
             blob(trees, (tx + rnd.uniform(-1.0, 1.0), ty + rnd.uniform(-1.0, 1.0), tz + h * rnd.uniform(0.65, 0.95)), rnd.uniform(1.2, 2.0), rnd.uniform(1.2, 2.0), rnd.uniform(1.0, 1.5), rnd.choice(FOLI), rnd, col2=rnd.choice(FOLI))
     names.append(trees.build("DECO_ruin_env_trees", parent=root).name)
 
-    # ---------------------------------------------- what is left of the roof over the south stand
     roof = MB()
     tops = []
     for i, a_deg in enumerate(range(236, 306, 10)):
@@ -1163,7 +1089,6 @@ def bowl_env(root, rnd):
             m0 = Vector(c0) + (Vector(t0) - Vector(c0)) * 0.6
             m1 = Vector(c1) + (Vector(t1) - Vector(c1)) * 0.6
             beam(roof, tuple(m0), tuple(m1), 0.2, "8a4a24", caps=False)
-    # a few roof sheets still hanging on (corrugated, tilted)
     for i in (0, 3, 5):
         (c0, t0, r0), (c1, t1, r1) = tops[i], tops[i + 1]
         A = Vector(c0) + (Vector(t0) - Vector(c0)) * 0.1 + Vector((0, 0, 0.45))
@@ -1175,14 +1100,12 @@ def bowl_env(root, rnd):
     names.append(roof.build("DECO_ruin_env_roof", parent=root).name)
     return names, fxs, smokes
 
-# ================================================================ main
 def main():
     L.new_scene()
     rnd = random.Random(505)
     root = mk("ARENA_05_tiers", (0, 0, 0), display="PLAIN_AXES", size=3.0)
     names, prof, uend = build_arena(root, rnd)
 
-    # breakables: rusted wrecks beside each ramp foot, along the edge
     brk = []
     for k in range(4):
         x, y = rot2((21.0, 6.9), k)
@@ -1192,7 +1115,6 @@ def main():
 
     env, fx_env, smokes = bowl_env(root, rnd)
 
-    # floodlight masts: one leaning toward the arena (it flickers), one snapped
     fx = list(names["fx"]) + fx_env
     mast = MB()
     lens = MB()
@@ -1201,7 +1123,7 @@ def main():
     k = int((r - 40.0) / 2.25)
     base = (r * math.cos(a), r * math.sin(a), -20.0 + 2.0 * k)
     lean = math.radians(9.0)
-    face = a + math.pi / 2          # local +Y toward the centre
+    face = a + math.pi / 2
     M = Matrix.Rotation(face, 3, "Z") @ Matrix.Rotation(-lean, 3, "X")
     flood_mast(XMB(mast, M, (0, 0, 0)), XMB(lens, M, (0, 0, 0)), rnd)
     ob = mast.build("DECO_ruin_flood_1", loc=base, parent=root)
@@ -1214,7 +1136,6 @@ def main():
     base2 = (50.0 * math.cos(a2), 50.0 * math.sin(a2), -20.0 + 2.0 * k2)
     M2 = Matrix.Rotation(a2 + math.pi / 2, 3, "Z")
     flood_mast(XMB(mast2, M2, (0, 0, 0)), None, rnd, broken=True)
-    # its top half lying down the stand
     top_half = MB()
     th = XMB(top_half, Matrix.Rotation(a2 + math.pi / 2, 3, "Z") @ Matrix.Rotation(math.radians(-150), 3, "X"), (0, 0, 0))
     for i in range(4):
@@ -1231,7 +1152,6 @@ def main():
     ob = top_half.build("DECO_ruin_flood_2_top", loc=(base2[0] + 0.8 * math.cos(a2), base2[1] + 0.8 * math.sin(a2), base2[2] + 12.2), parent=root)
     env.append(ob.name)
 
-    # the scoreboard over the north edge, on tall legs from the pitch, tipped a little
     sb = MB()
     glow = MB()
     sbz = 3.0
@@ -1245,13 +1165,12 @@ def main():
     ob = legs.build("DECO_ruin_scoreboard_legs", loc=(0.0, 39.0, sbz), parent=root)
     env.append(ob.name)
 
-    # crow templates (cloned into flocks by the Unity builder, then removed) - parked under the pitch
     cp = crow_parts(rnd)
     cp["body"].build("FX_ruin_crow_body", loc=(0.0, 0.0, -40.0), parent=root)
     cp["wingL"].build("FX_ruin_crow_wingL", loc=(-0.09, 0.0, -39.96), parent=root)
     cp["wingR"].build("FX_ruin_crow_wingR", loc=(0.09, 0.0, -39.96), parent=root)
 
-    # markers: centre, spawns (tiers: ring 19, theta 22.5, shifted 10 deg toward the diagonals), hill, smoke, crows
+    # spawns: tiers ring 19, theta 22.5, shifted 10 deg toward the diagonals
     SPAWN_TAB = [0, 180, 90, 270, 45, 225, 135, 315]
     TH, RS, SH = 22.5, 19.0, [10, 10, 10, 10, -10, -10, -10, -10]
     spawns = []
@@ -1268,7 +1187,6 @@ def main():
     mk("MK_RUIN_CROWS_2", (0.0, 44.0, 16.0), parent=root)
     mk("MK_RUIN_CROWS_3", (-30.0, -38.0, 14.0), parent=root)
 
-    # ------------------------------------------------ checks: everything inside +-72 m of the root
     worst = 0.0
     for o in bpy.data.objects:
         if o.type != "MESH":
@@ -1281,7 +1199,7 @@ def main():
     if L._P["new"]:
         raise RuntimeError("new palette cells: %s" % L._P["new"])
 
-    # save blend (palette untouched), export FBX the way export_fbx.py does
+    # save blend (palette untouched), export FBX like export_fbx.py
     bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND, compress=False)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
@@ -1318,7 +1236,6 @@ def main():
     if "render" in ARGS:
         render()
 
-# ================================================================ previews (small, few samples)
 def render():
     os.makedirs(OUT_REN, exist_ok=True)
     sc = bpy.context.scene
@@ -1346,7 +1263,6 @@ def render():
     sun = bpy.data.objects.new("Sun", ld)
     sc.collection.objects.link(sun)
     sun.rotation_euler = (math.radians(62), 0, math.radians(-35))
-    # emissive look for the FX meshes in the preview
     em = bpy.data.materials.new("Glow")
     em.use_nodes = True
     nt = em.node_tree

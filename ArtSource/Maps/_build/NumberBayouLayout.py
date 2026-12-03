@@ -22,7 +22,7 @@ def outer(c):  # half width of the turned raft's bounding square
     return c[2] / 2 * (math.cos(a) + math.sin(a))
 
 
-def inner(c):  # half width of the square sure to be inside the turned raft
+def inner(c):
     a = math.radians(abs(c[3]))
     return c[2] / 2 * (math.cos(a) - math.sin(a))
 
@@ -60,10 +60,8 @@ def ok(i, c, cells, CLEAR=CLEAR, MAXGAP=MAXGAP, MINSPAN=MINSPAN, RIM=RIM):
     return True
 
 
-# A start that holds (small, square on the grid), then a walk towards a target of its own for each raft.
 cells = [[0.0, 0.0, 4.5, 0.0] for _ in range(N * N)]
 assert all(ok(i, cells[i], cells) for i in range(N * N))
-# Mostly small rafts, one in seven a big one: the small ones leave the room the offsets need.
 target = [[rng.choice((-1, 1)) * rng.uniform(0.35, JIT), rng.choice((-1, 1)) * rng.uniform(0.35, JIT),
            rng.uniform(5.05, S1) if rng.random() < 0.14 else rng.uniform(S0, 4.6), rng.uniform(-YAW, YAW)] for _ in range(N * N)]
 

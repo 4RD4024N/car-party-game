@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Keeps the terrain's add pass out of builds: it only draws layers past the fourth, the drift maps' terrains have
-    /// four, and it costs about as long to compile as a whole shader. While any terrain has more than four layers the
-    /// pass is built as usual (without it that terrain would turn pink).
-    /// </summary>
+    // the add pass only draws layers past the fourth and costs a whole shader to compile; kept if any terrain needs it
     class TerrainAddPassStripper : IPreprocessBuildWithReport, IPreprocessShaders
     {
         const string AddPassShader = "Hidden/Universal Render Pipeline/Terrain/Lit (Add Pass)";

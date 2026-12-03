@@ -5,27 +5,20 @@ using UnityEngine;
 namespace CarParty.Impact
 {
     /// <summary>
-    /// A light loose thing a car knocks flying (a track's cones and tyres): it never meets a car in the physics at all.
-    /// Met by the solver, a 3 kg cone against an 800 kg car at 40 m/s is sunk deep in the hull before the step sees it,
-    /// is dug out a little at a time, shudders and pops out anywhere, and the car drives on through the cones behind.
-    /// Here every car (simulated or a proxy) sweeps its body over the props each physics step and knocks the ones it
-    /// meets the way a car that heavy would: away from the face that struck them, a little along with the car, and up.
-    /// The car keeps its speed, less the little a cone takes. The prop still meets the ground, the walls and the
-    /// other props as any body does. The car's machine plays the hit (its sound, its sparks) as any other.
+    /// Light loose thing a car knocks flying (cones, tyres). Cars sweep their body over props each physics step instead of
+    /// meeting them in the solver, where a 3 kg cone sinks into an 800 kg hull and shudders out.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody))]
     public class LightProp : MonoBehaviour
     {
-        /// <summary>Seconds before the same car knocks the same prop again (it is still leaving the car).</summary>
-        const float Repeat = 0.25f;
-        /// <summary>Closing speed (m/s) below which a car only nudges a prop: no knock, the prop is just pushed aside.</summary>
-        const float MinClosing = 0.3f;
-        const float MaxKnock = 45f;      // m/s a prop may be sent off at
-        const float Lift = 0.28f;        // upward share of the closing speed: struck low by a bumper, it flies
-        const float Carry = 0.25f;       // share of the car's speed along the face that drags the prop with it
-        const float Spin = 0.9f;         // tumble from where it was struck (rad/s per m/s per metre)
-        const float BodyMargin = 0.05f;  // m round the body box the sweep reaches
+        const float Repeat = 0.25f;  // s before the same car can knock the same prop again
+        const float MinClosing = 0.3f;  // m/s closing speed below which a prop is only nudged
+        const float MaxKnock = 45f;  // m/s cap on the knock
+        const float Lift = 0.28f;  // upward share of closing speed
+        const float Carry = 0.25f;  // share of the car's speed that drags the prop along
+        const float Spin = 0.9f;  // tumble from the strike point
+        const float BodyMargin = 0.05f;
 
         static readonly List<LightProp> all = new();
         static readonly Collider[] Hits = new Collider[32];
@@ -66,16 +59,12 @@ namespace CarParty.Impact
                 if (mine && theirs) Physics.IgnoreCollision(mine, theirs, ignore);
         }
 
-        /// <summary>A car's colliders changed (it woke, a new shape, new bump stops): every light prop leaves them alone.</summary>
         public static void IgnoreAll(CarController car)
         {
             foreach (var prop in all) prop.IgnoreCar(car, true);
         }
 
-        /// <summary>
-        /// Every physics step, for every car in the world: the props its body sweeps over this step are knocked. The
-        /// sweep covers the way the car went in the step, so a fast car misses nothing between two steps.
-        /// </summary>
+        /// <summary>Knocks the props a car's body sweeps over this step, stretched along its travel.</summary>
         public static void Sweep(CarController car, float dt)
         {
             if (all.Count == 0 || !car || !car.IsInWorld) return;
@@ -83,7 +72,6 @@ namespace CarParty.Impact
             if (!float.IsFinite(velocity.x + velocity.y + velocity.z)) return;
 
             var (center, half, rotation) = car.BodyBox(BodyMargin);
-            // Stretched back over the way it came this step (in its own frame), so nothing slips between two steps.
             Vector3 travel = Quaternion.Inverse(rotation) * (velocity * dt);
             Vector3 stretch = new(Mathf.Abs(travel.x), Mathf.Abs(travel.y), Mathf.Abs(travel.z));
             center -= rotation * (travel * 0.5f);
@@ -108,7 +96,6 @@ namespace CarParty.Impact
             if (body.isKinematic) return;
             Vector3 propCenter = hit.bounds.center;
             Vector3 point = car.ClosestBodyPoint(propCenter);
-            // Away from the face that struck it; inside the body already (the sweep's stretch), away from its middle.
             Vector3 normal = propCenter - point;
             normal.y = 0f;
             if (normal.sqrMagnitude < 1e-4f)
@@ -145,7 +132,6 @@ namespace CarParty.Impact
             body.angularVelocity += Vector3.ClampMagnitude(Vector3.Cross(lever, change) * Spin
                                                            + Random.insideUnitSphere * (0.15f * closing), body.maxAngularVelocity);
 
-            // The car's machine: the car gives up the cone's momentum (hardly anything), and plays the hit.
             if (!car.Simulate || !car.Body || car.Body.isKinematic) return;
             float taken = (1f + bounce) * closing * (1f - share);
             car.Body.AddForce(-normal * taken, ForceMode.VelocityChange);

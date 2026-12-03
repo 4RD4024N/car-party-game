@@ -2,16 +2,10 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// Effects that keep going on something that moves - a rocket's exhaust, a nitro jet, EMP crackle, a pickup's
-    /// sparkle - built from the <see cref="FxLibrary"/> under a parent. Each returns its root (null without a library,
-    /// so the caller keeps its old look); <see cref="Release"/> lets one go: it stops, is left where it is, and is
-    /// gone once its last particles are.
-    /// </summary>
+    /// <summary>Long-running effects on moving things (rocket exhaust, nitro jet, crackle, sparkle); Release lets one go.</summary>
     public static class FxEmitters
     {
-        /// <summary>A rocket's exhaust at <paramref name="local"/> on <paramref name="parent"/> (pointing back along
-        /// its -Z): licks of fire, a hot core, and a trail of smoke left in the air behind it.</summary>
+        /// <summary>Rocket exhaust at local on parent, pointing back along -Z.</summary>
         public static GameObject RocketExhaust(Transform parent, Vector3 local, Color color, float scale = 1f)
         {
             if (!FxLibrary.Instance) return null;
@@ -23,8 +17,7 @@ namespace CarParty.Fx
             main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 7f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.55f * scale, 0.9f * scale);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            // Burning propellant is hot white-yellow cooling to orange whatever the rocket: the power-up's colour only
-            // leans it a touch (a homing rocket's flame is not pink).
+            // burning propellant stays white-yellow to orange; the power-up colour only leans it
             main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(new Color(1f, 0.92f, 0.72f), color, 0.12f),
                 Color.Lerp(new Color(1f, 0.52f, 0.16f), color, 0.15f));
             Cone(fire, 6f, 0.08f);
@@ -57,8 +50,7 @@ namespace CarParty.Fx
             return root.gameObject;
         }
 
-        /// <summary>A jet of fire out of a car's tail (nitro): local to the car, so it keeps its shape at speed.
-        /// Its strength (0..1) is set with <see cref="SetStrength"/>.</summary>
+        /// <summary>Nitro fire jet out of a car's tail, strength 0..1 via SetStrength.</summary>
         public static GameObject Jet(Transform parent, Vector3 local, Color color)
         {
             if (!FxLibrary.Instance) return null;
@@ -69,7 +61,7 @@ namespace CarParty.Fx
             main.startSpeed = new ParticleSystem.MinMaxCurve(14f, 18f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            // White-hot at the bell, the gas's own colour further out (two ends, so no two licks are the same shade).
+            // white-hot at the bell, gas colour further out
             main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(color, Color.white, 0.7f), Color.Lerp(color, new Color(0.35f, 0.4f, 0.9f), 0.3f));
             Cone(fire, 4f, 0.06f);
             Rate(fire, 160f);
@@ -88,7 +80,7 @@ namespace CarParty.Fx
             return root.gameObject;
         }
 
-        /// <summary>A jet's strength: how fast and how far its flame reaches (1 full, 0 out).</summary>
+        /// <summary>Jet strength: 1 full, 0 out.</summary>
         public static void SetStrength(GameObject jet, float strength)
         {
             if (!jet) return;
@@ -100,8 +92,7 @@ namespace CarParty.Fx
             }
         }
 
-        /// <summary>Electricity crackling over a car for <paramref name="seconds"/>: little bolts jumping across its
-        /// body (<paramref name="bounds"/>, in its own space) and sparks off it.</summary>
+        /// <summary>Electricity crackling over a car's bounds for a while.</summary>
         public static GameObject Crackle(Transform parent, Bounds bounds, Color color, float seconds)
         {
             var library = FxLibrary.Instance;
@@ -127,8 +118,7 @@ namespace CarParty.Fx
             return root.gameObject;
         }
 
-        /// <summary>A burning fuse's tip: a hot core spitting sparks every way, and a thin wisp of smoke
-        /// (<paramref name="scale"/> 1: a carried bomb's; the giant statue's is bigger).</summary>
+        /// <summary>Burning fuse tip (scale 1 is a carried bomb).</summary>
         public static GameObject Fuse(Transform parent, float scale)
         {
             if (!FxLibrary.Instance) return null;
@@ -170,7 +160,7 @@ namespace CarParty.Fx
             return root.gameObject;
         }
 
-        /// <summary>A wreck burning: low flames and a column of dark smoke rising high over it.</summary>
+        /// <summary>Wreck burning: low flames and a column of dark smoke.</summary>
         public static GameObject SmokeColumn(Transform parent, Vector3 position, float scale = 1f)
         {
             if (!FxLibrary.Instance) return null;
@@ -220,7 +210,7 @@ namespace CarParty.Fx
             return root.gameObject;
         }
 
-        /// <summary>A pickup's sparkle: motes of its colour rising round it.</summary>
+        /// <summary>Pickup sparkle: motes of its colour rising around it.</summary>
         public static GameObject Sparkle(Transform parent, float radius, Color color)
         {
             if (!FxLibrary.Instance) return null;
@@ -247,7 +237,7 @@ namespace CarParty.Fx
             return root.gameObject;
         }
 
-        /// <summary>Lets an effect go: unparented where it is, no more emitting, gone after its last particles.</summary>
+        /// <summary>Unparents an effect, stops emitting, gone after its last particles.</summary>
         public static void Release(GameObject fx, float linger = 2f)
         {
             if (!fx) return;
@@ -258,7 +248,6 @@ namespace CarParty.Fx
             Object.Destroy(fx, linger);
         }
 
-        // ================= Building blocks =================
 
         static Transform Root(string name, Transform parent, Vector3 local, Quaternion rotation)
         {

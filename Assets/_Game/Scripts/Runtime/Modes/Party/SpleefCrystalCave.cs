@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Kristal Mağara's ambient motion, for the eye only (nothing here touches a car, so each machine runs it on its own
-    /// clock): the Crystal Heart turns and bobs, the crystals and the heart's light breathe, the river shimmers.
-    /// </summary>
+    /// <summary>Ambient motion for the eye only: Crystal Heart turns and bobs, crystals and light breathe, river shimmers. Each machine runs its own clock</summary>
     public sealed class SpleefCrystalCave : MonoBehaviour
     {
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");

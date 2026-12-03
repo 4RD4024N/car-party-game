@@ -3,33 +3,24 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A bot's map of an arena, made by looking at it: a grid of cells over the area, each one drivable when there is
-    /// ground under it (near the arena's floor, not too steep) and room for a car above it - nothing fixed there, the
-    /// cars and the props that get knocked about don't count. Neighbours are linked unless the ground steps too far
-    /// between them (a drop, a ledge). Bots route over it (A*, kept off the walls where they can be) and drive
-    /// straight between the furthest points they can see along the way.
-    /// Built once per round on the host (<see cref="For"/>); the modes whose floor changes as they go leave it out
-    /// (<see cref="GameMode.BotsUseGrid"/>).
-    /// </summary>
+    /// <summary>A bot's map of an arena: a grid of drivable cells, routed with A* and string-pulled into straight drives.</summary>
     public sealed class BotGrid
     {
-        const int MaxSide = 200;          // cells along a side at most (the cells grow on a bigger area)
-        const float CarRadius = 0.95f;     // the room a car needs, sideways
-        const float StepUp = 1.1f;         // m the ground may rise or fall between two neighbouring cells
-        const float FloorBand = 6f;        // m above or below the arena's floor that still counts as its floor
+        const int MaxSide = 200;
+        const float CarRadius = 0.95f;
+        const float StepUp = 1.1f;
+        const float FloorBand = 6f;
         static readonly RaycastHit[] Hits = new RaycastHit[24];
         static readonly Collider[] Overlaps = new Collider[16];
 
-        readonly Vector3 origin;           // the corner cell's centre (its height unused)
+        readonly Vector3 origin;
         readonly float cell;
         readonly int width, depth;
         readonly bool[] open;
         readonly float[] height;
-        readonly byte[] clearance;         // cells to the nearest blocked one (capped)
-        readonly byte[] walls;             // per cell, a bit for each neighbour with a wall in between (Neighbours order)
+        readonly byte[] clearance;
+        readonly byte[] walls;
 
-        // The eight neighbours, in the order of the walls' bits.
         static readonly (int dx, int dz)[] Neighbours = { (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1) };
 
         public int Width => width;
@@ -37,22 +28,17 @@ namespace CarParty.Modes
         public float CellSize => cell;
         public int OpenCount { get; }
 
-        // ================= Per round =================
-
         static GameMode cachedMode;
         static int cachedRound = -1;
         static Bounds cachedArea;
         static string cachedMapKey;
         static BotGrid cached;
 
-        /// <summary>
-        /// The grid of <paramref name="mode"/>'s arena for round <paramref name="round"/> (built the first time asked, and
-        /// again for another arena - this round's starts elsewhere), or null where the mode does without one.
-        /// </summary>
+        /// <summary>The grid of the mode's arena for the round, built on first ask; null where the mode does without one.</summary>
         public static BotGrid For(GameMode mode, int round)
         {
             if (!mode || !mode.BotsUseGrid || mode.Navigation != null) return null;
-            // Several maps of a mode can share one area: another map is another grid, whatever its bounds.
+            // several maps of a mode can share one area: another map is another grid
             string mapKey = mode.MapKey;
             if (mode == cachedMode && round == cachedRound && mapKey == cachedMapKey) return cached;
             var area = mode.BotArea;
@@ -71,17 +57,9 @@ namespace CarParty.Modes
             return cached;
         }
 
-        /// <summary>Forget the built grid (a test changing the arena).</summary>
         public static void Clear() => cachedMode = null;
 
-        // ================= Floors on floors =================
-
-        /// <summary>
-        /// How many floors an arena has, for choosing its map: every spot's drivable surfaces (flat enough, room for a car
-        /// above), linked where a car can drive from one to the next; <c>stacked</c> counts the spots with one drivable
-        /// surface over another (more than <see cref="LevelGap"/> apart), <c>reachable</c> those upper ones a car can
-        /// drive up to from <paramref name="starts"/>. A flat roof nobody can reach is stacked, not reachable.
-        /// </summary>
+        /// <summary>Counts stacked and reachable upper floors for choosing a map; a flat roof nobody can reach is stacked only.</summary>
         public static (int cells, int stacked, int reachable) Levels(Bounds area, IEnumerable<Vector3> starts)
         {
             const int MaxFloors = 4;
@@ -112,7 +90,6 @@ namespace CarParty.Modes
                 if (here.Count > 1) stacked++;
             }
 
-            // Driven over from the starts: floor to floor between neighbouring spots, a step at most StepUp.
             var seen = new HashSet<(int cell, int floor)>();
             var queue = new Queue<(int cell, int floor)>();
             foreach (var s in starts)
@@ -129,7 +106,7 @@ namespace CarParty.Modes
             while (queue.Count > 0)
             {
                 var (c, f) = queue.Dequeue();
-                if (f > 0) reachable++; // an upper floor, driven to
+                if (f > 0) reachable++;
                 int cx = c % w, cz = c / w;
                 float y = floors[c][f];
                 foreach (var (dx, dz) in Neighbours)
@@ -145,10 +122,7 @@ namespace CarParty.Modes
             return (cells, stacked, reachable);
         }
 
-        /// <summary>Metres between two surfaces for them to be two floors (not one floor's bump).</summary>
         const float LevelGap = 2.5f;
-
-        // ================= Building =================
 
         public BotGrid(Bounds area)
         {
@@ -182,7 +156,6 @@ namespace CarParty.Modes
             ComputeClearance();
         }
 
-        // The arena's floor under a point: of the surfaces a ray down meets, the flat enough one nearest the floor's height.
         static bool FindFloor(Vector3 from, float length, float floor, out float ground)
         {
             ground = 0f;
@@ -200,28 +173,24 @@ namespace CarParty.Modes
             return best < float.MaxValue;
         }
 
-        // Something fixed where a car would be (a wall, a post, a building), above a kerb's height.
         static bool Fixed(Vector3 ground)
         {
             Vector3 low = ground + Vector3.up * (0.35f + CarRadius);
-            Vector3 high = ground + Vector3.up * 1.45f; // the capsule's top 2.4 m up: a car is 1.5 m tall
+            Vector3 high = ground + Vector3.up * 1.45f;  // car is 1.5 m tall
             int n = Physics.OverlapCapsuleNonAlloc(low, high, CarRadius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int k = 0; k < n; k++)
                 if (!Overlaps[k].attachedRigidbody) return true;
             return false;
         }
 
-        /// <summary>
-        /// A thin wall between two open cells (a maze's, a fence) that their own checks miss, each standing clear of it:
-        /// a ray at bumper and at roof height from one middle to the other. The link between them is cut.
-        /// </summary>
+        // cuts links across thin walls (mazes, fences) the cell checks miss, with rays at bumper and roof height
         void MarkWalls()
         {
             for (int i = 0; i < open.Length; i++)
             {
                 if (!open[i]) continue;
                 int x = i % width, z = i / width;
-                for (int d = 0; d < 4; d++) // the other four are the same walls seen from the far side
+                for (int d = 0; d < 4; d++)
                 {
                     var (dx, dz) = Neighbours[d];
                     int nx = x + dx, nz = z + dz;
@@ -253,7 +222,6 @@ namespace CarParty.Modes
             var queue = new Queue<int>();
             for (int i = 0; i < open.Length; i++)
             {
-                // Blocked: none. Open with a thin wall at a side: one, the same as next to a blocked cell.
                 clearance[i] = !open[i] ? (byte)0 : walls[i] != 0 ? (byte)1 : Far;
                 if (clearance[i] < Far) queue.Enqueue(i);
             }
@@ -286,10 +254,8 @@ namespace CarParty.Modes
             return x >= 0 && z >= 0 && x < width && z < depth;
         }
 
-        /// <summary>The point is on a drivable cell.</summary>
         public bool IsOpen(Vector3 p) => Cell(p, out int x, out int z) && open[x + z * width];
 
-        // The drivable cell nearest a point (within a few cells), or -1.
         int Nearest(Vector3 p, int reach = 5)
         {
             if (!Cell(p, out int cx, out int cz))
@@ -323,18 +289,12 @@ namespace CarParty.Modes
             return false;
         }
 
-        // ================= Routing =================
-
-        // Work arrays, reused (the host routes one bot at a time).
         float[] cost;
         int[] cameFrom, stamp;
         int search;
-        readonly List<(int cell, float priority)> heap = new(); // a cell may be in it twice: the stale one is skipped
+        readonly List<(int cell, float priority)> heap = new();  // a cell may be queued twice, the stale one is skipped
 
-        /// <summary>
-        /// The points to drive through from <paramref name="from"/> to <paramref name="to"/>, ending at <paramref name="to"/>
-        /// (just <paramref name="to"/> when it is in plain sight, or off the map). With no way there: as close as it gets.
-        /// </summary>
+        /// <summary>Points to drive through from a to b, ending at b; with no way there, as close as it gets.</summary>
         public List<Vector3> Path(Vector3 from, Vector3 to)
         {
             var path = new List<Vector3>();
@@ -361,7 +321,7 @@ namespace CarParty.Modes
             while (heap.Count > 0)
             {
                 var (current, priority) = Pop();
-                if (priority > cost[current] + Heuristic(current, goal) + 0.01f) continue; // found cheaper since
+                if (priority > cost[current] + Heuristic(current, goal) + 0.01f) continue;  // found cheaper since
                 if (current == goal)
                 {
                     reached = goal;
@@ -382,10 +342,10 @@ namespace CarParty.Modes
                     if (nx < 0 || nz < 0 || nx >= width || nz >= depth) continue;
                     int next = nx + nz * width;
                     if (!Linked(current, next)) continue;
-                    // Diagonally only past two open sides (no squeezing through a wall's corner).
+                    // diagonals only past two open sides
                     if (dx != 0 && dz != 0 && (!Linked(current, x + dx + z * width) || !Linked(current, x + (z + dz) * width))) continue;
                     float step = (dx != 0 && dz != 0 ? 1.414f : 1f) * cell;
-                    // Close to a wall costs more: the route keeps to the middle where there is room.
+                    // near walls costs more, so routes keep to the middle
                     step *= clearance[next] switch { 1 => 3.5f, 2 => 1.6f, _ => 1f };
                     float g = cost[current] + step;
                     if (stamp[next] == search && cost[next] <= g) continue;
@@ -397,7 +357,7 @@ namespace CarParty.Modes
             var chain = new List<int>();
             for (int c = reached; c >= 0; c = cameFrom[c]) chain.Add(c);
             chain.Reverse();
-            // Straight on to the furthest cell in sight, every time (corners cut where nothing is in the way).
+            // string-pull: straight to the furthest visible cell
             int at = 0;
             Vector3 here = from;
             while (at < chain.Count - 1)
@@ -431,7 +391,6 @@ namespace CarParty.Modes
             return (Mathf.Max(dx, dz) + 0.414f * Mathf.Min(dx, dz)) * cell;
         }
 
-        // A straight drive from cell a to cell b crosses only open, linked cells, none right against a wall.
         bool Sight(int a, int b, Vector3 from, Vector3 to)
         {
             int ax = a % width, az = a / width, bx = b % width, bz = b / width;

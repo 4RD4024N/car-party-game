@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
-# DriftTea.py - DRIFT KRALI: "Rize Cay Bahceleri" (MapPlan 3.6.3): the Pass course re-dressed as foggy Black Sea tea terraces.
+# DriftTea.py: Rize tea terraces, the Pass course re-dressed as foggy Black Sea hills (MapPlan 3.6.3)
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/DriftTea.py
 # Writes Assets/_Game/Art/Arenas/DriftTea*.fbx, ArtSource/Maps/DriftTea.blend, ArtSource/Maps/_build/DriftTea_report.json
-#
 # Blender (x, y, z) arrives through DriftTeaBuilder's half turn as Unity (x, height z, y): model +Y is the part's forward.
 # Parts (DriftTeaBuilder.cs bakes each into a mesh with its foot at y = 0, or the foot named there):
 #   DriftTeaTerrace      3 x 10 x 1.2   one row tile of tea bushes on its soil bed (terrain tree, near look)
@@ -28,7 +27,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "DriftTea.blend")
 OUT_REPORT = os.path.join(HERE, "DriftTea_report.json")
 
 UP = (0, 0, 1)
-# Hedge cells: the bright tea greens, the darker flanks; a Grass cell for the new flush.
 TEA_TOP = ["#78B35E", "#6FAE59", "#6B9E5C", "#78B35E"]
 TEA_SIDE = ["#5C9E4D", "#4F8F45", "#4A8A42", "#5E9B4F"]
 FLUSH = "#8FC35A"
@@ -67,11 +65,8 @@ def tri_ellipsoid(mb, c, r, col, nlat=3, nlon=6, colfn=None):
         for i in range(len(rings) - 1):
             mb.face([rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]], fc, away=c)
 
-
-# ---------------------------------------------------------------- the row tile: 3 x 10 x 1.2
 def terrace(mb):
     rng = random.Random(4)
-    # The soil bed, its sloping sides and ends: open underneath; the bushes rise through its top.
     bx, tx, bz = 1.5, 1.34, 0.26
     mb.face([(-tx, -5, bz), (tx, -5, bz), (tx, 5, bz), (-tx, 5, bz)], SOIL_D, hint=UP)
     for s in (-1, 1):
@@ -102,7 +97,6 @@ def terrace(mb):
                 mb.face([rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]], col, away=centre)
         mb.face(rings[0], side, hint=(0, -1, 0))
         mb.face(rings[-1], side, hint=(0, 1, 0))
-        # The new flush: a few bright tips on its shoulders.
         for t in range(3):
             sx = (-1, 1, -1)[t] * (0.32 + 0.1 * t)
             ty = yc + (-0.5, 0.05, 0.55)[t]
@@ -115,7 +109,6 @@ def terrace(mb):
 
 
 def terrace_low(mb):
-    # A plain ridge: what the row is from afar. The top faces the bright green.
     prof = [(-1.5, 0.0), (-1.15, 0.64), (0.0, 1.2), (1.15, 0.64), (1.5, 0.0)]
     c = (0, 0, 0.2)
     for j in range(4):
@@ -124,8 +117,6 @@ def terrace_low(mb):
     for s in (-1, 1):
         mb.face([(p[0], s * 5, p[1]) for p in prof], TEA_SIDE[2], hint=(0, s, 0))
 
-
-# ---------------------------------------------------------------- the wall: 0.85 x 10 x 2.25 (z -0.4 to 1.85, road level at 0)
 def wall(mb):
     rng = random.Random(9)
     # (x, z): the course face leaning back a little, a chamfered top, the back. Open at its ends: the next tile runs on.
@@ -150,7 +141,6 @@ def wall(mb):
             else:
                 col = CONC_D[rng.randrange(2)]
             mb.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], col, away=(centre_x, (y0 + y1) / 2, 0.5))
-    # Moss on the coping: low cushions over its top and its back edge, none on the course side.
     for k in range(7):
         yc = -4.3 + k * 1.45 + rng.uniform(-0.2, 0.2)
         ln = rng.uniform(0.42, 0.62)
@@ -165,7 +155,6 @@ def wall(mb):
         for i in range(n):
             a, b = pts[i], pts[(i + 1) % n]
             mb.face([(a[0], a[1], low), (b[0], b[1], low), (b[0], b[1], zt), (a[0], a[1], zt)], MOSS[(k + 1) % 4], away=(sum(p[0] for p in pts) / n, yc, 1.5))
-    # Ferns out of the cracks, behind the course face: three crossed blades each, leaning out over the back.
     for k in range(4):
         yc = -3.6 + k * 2.4 + rng.uniform(-0.3, 0.3)
         xc = 0.5
@@ -177,8 +166,6 @@ def wall(mb):
             mb.face([(xc - dx, yc - dy, 1.5), (xc + dx, yc + dy, 1.5), tip], col, hint=(dy, -dx, 0.1))
             mb.face([(xc + dx, yc + dy, 1.5), (xc - dx, yc - dy, 1.5), tip], col, hint=(-dy, dx, 0.1))
 
-
-# ---------------------------------------------------------------- the hut: 6.4 x 5.4 x 5.4 (x +-3.2, y -2.4..3)
 def roof_slope(mb, y0, z0, y1, z1, x0, x1, strips, seed):
     rng = random.Random(seed)
     dx = (x1 - x0) / strips
@@ -188,12 +175,10 @@ def roof_slope(mb, y0, z0, y1, z1, x0, x1, strips, seed):
         if rng.random() < 0.18:
             col = RUST
         mb.face([(xa, y0, z0), (xb, y0, z0), (xb, y1, z1), (xa, y1, z1)], col, hint=(0, 0, 1))
-    # The underside, 6 cm lower.
     mb.face([(x0, y0, z0 - 0.06), (x1, y0, z0 - 0.06), (x1, y1, z1 - 0.06), (x0, y1, z1 - 0.06)], PLANK_D, hint=(0, 0, -1))
 
 
 def hut(mb):
-    # Stilts and braces.
     fx, y0, y1 = 2.6, -1.9, 3.0
     for x in (-2.4, 0.0, 2.4):
         for y in (-1.7, 0.6, 2.8):
@@ -201,9 +186,7 @@ def hut(mb):
     for y in (-1.7, 2.8):
         F.beam(mb, (-2.4, y + 0.14, 0.2), (0.0, y + 0.14, 1.3), 0.08, PLANK_D)
         F.beam(mb, (2.4, y + 0.24, 0.2), (0.0, y + 0.24, 1.3), 0.08, PLANK_D)
-    # The floor.
     b2(mb, -fx, fx, y0, y1, 1.4, 1.55, PLANK_L, bot=PLANK_D)
-    # The cabin: wall boxes with battens on them.
     wx, wy0, wy1, wz = 2.2, -1.6, 1.4, 4.0
     b2(mb, -wx, wx, wy0, wy1, 1.55, wz, PLANK, skip=("-z", "+z"))
     for side in (-1, 1):
@@ -225,14 +208,12 @@ def hut(mb):
             if not win:
                 b2(mb, xa, xb, y, y + 0.09, 1.55, wz, BATTEN, skip=("-z", "+z", "-x" if side > 0 else "+x"))
             y += 0.52
-    # Front: the door and a window; a window on the right side.
     b2(mb, -0.6, 0.45, wy1, wy1 + 0.05, 1.55, 3.4, "#6E4A2A", skip=("-z", "-y"))
     b2(mb, 0.25, 0.35, wy1 + 0.05, wy1 + 0.09, 2.4, 2.5, IRON, skip=("-y",))
     b2(mb, 1.05, 1.95, wy1, wy1 + 0.03, 2.5, 3.4, BATTEN, skip=("-y",))
     b2(mb, 1.13, 1.87, wy1 + 0.03, wy1 + 0.05, 2.58, 3.32, GLASS, skip=("-y",))
     b2(mb, wx, wx + 0.03, -0.55, 0.45, 2.5, 3.4, BATTEN, skip=("-x",))
     b2(mb, wx + 0.03, wx + 0.05, -0.47, 0.37, 2.58, 3.32, GLASS, skip=("-x",))
-    # Gables above the wall boxes, and the roof.
     for s in (-1, 1):
         pts = [(s * wx, wy0, wz), (s * wx, wy1, wz), (s * wx, wy1, 4.075), (s * wx, -0.1, 5.2), (s * wx, wy0, 4.22)]
         mb.face(pts, PLANK, hint=(s, 0, 0))
@@ -241,7 +222,6 @@ def hut(mb):
     # Gaps under the eaves, closing the wall box top against the slopes.
     mb.face([(-wx, wy0, wz), (wx, wy0, wz), (wx, wy0, 4.22), (-wx, wy0, 4.22)], PLANK, hint=(0, -1, 0))
     mb.face([(-wx, wy1, wz), (wx, wy1, wz), (wx, wy1, 4.075), (-wx, wy1, 4.075)], PLANK, hint=(0, 1, 0))
-    # The porch: lean-to on posts, rail, steps down the left.
     for x in (-2.45, 2.45):
         b2(mb, x - 0.07, x + 0.07, 2.8, 2.94, 1.55, 3.32, PLANK_L, skip=("-z", "+z"))
     roof_slope(mb, 3.0, 3.3, 1.86, 3.655, -2.6, 2.6, 10, 5)
@@ -250,18 +230,13 @@ def hut(mb):
     for z, x in ((1.12, -2.86), (0.72, -3.08)):
         b2(mb, x - 0.13, x + 0.13, 1.7, 2.7, z - 0.05, z, PLANK_L)
     b2(mb, -3.2, -2.98, 1.65, 2.75, 0.3, 0.36, PLANK_L)
-    # Sacks of leaf on the porch, a basket by the door, the stove's pipe.
     tri_ellipsoid(mb, (1.5, 2.35, 1.97), (0.42, 0.34, 0.42), SACK, colfn=lambda j: SACK if j % 2 else SACK2)
     tri_ellipsoid(mb, (0.8, 2.3, 1.93), (0.38, 0.32, 0.38), SACK2, colfn=lambda j: SACK2 if j % 2 else SACK)
     tri_ellipsoid(mb, (1.17, 2.25, 2.56), (0.38, 0.3, 0.3), SACK, colfn=lambda j: SACK if j % 2 else SACK2)
     F.cyl(mb, -1.5, 2.2, 1.55, 2.05, 0.27, 0.36, 8, "#8A6A38", top=TEA_TOP[1], bottom=False)
-    # (The pipe comes out through the rear slope.)
     F.cyl(mb, 1.4, -1.0, 4.2, 5.4, 0.09, 0.09, 8, IRON, bottom=False)
 
-
-# ---------------------------------------------------------------- the carrier's parts
 def pylon(mb):
-    # A timber A-frame: wire wheels at x +-0.7, the wire over them at 8.6.
     for s in (-1, 1):
         F.beam(mb, (s * 0.85, 0, 0), (s * 0.28, 0, 8.05), 0.22, PLANK_D)
         b2(mb, s * 0.85 - 0.28, s * 0.85 + 0.28, -0.45, 0.45, 0, 0.3, STONE_D, skip=("-z",))
@@ -273,7 +248,6 @@ def pylon(mb):
     for x in (-0.7, 0.7):
         b2(mb, x - 0.03, x + 0.03, -0.09, 0.09, 8.18, 8.42, IRON, skip=("-z",))
         F.loftX(mb, [(x - 0.05, 0.18), (x + 0.05, 0.18)], 0.0, 8.42, 8, lambda i, k: IRON, cap0=TIN_D, cap1=TIN_D)
-    # A tin hat keeps the rain off the head; the top of the part.
     mb.face([(-0.42, -0.2, 8.72), (0.42, -0.2, 8.72), (0.0, -0.2, 9.0)], TIN_D, hint=(0, -1, 0))
     mb.face([(-0.42, 0.2, 8.72), (0.42, 0.2, 8.72), (0.0, 0.2, 9.0)], TIN_D, hint=(0, 1, 0))
     mb.face([(-0.42, -0.2, 8.72), (0.0, -0.2, 9.0), (0.0, 0.2, 9.0), (-0.42, 0.2, 8.72)], TIN, hint=(-1, 0, 1))
@@ -283,7 +257,6 @@ def pylon(mb):
 
 
 def station(mb):
-    # A stone plinth and a timber deck, four posts, a tin roof; the bullwheel the wire turns round at 4.4 m.
     b2(mb, -3.5, 3.5, -3.5, 3.5, 0, 0.5, STONE, top=PLANK_L, skip=("-z",))
     for x in (-3.1, 3.1):
         for y in (-3.1, 3.1):
@@ -293,14 +266,12 @@ def station(mb):
     b2(mb, -0.14, 0.14, -0.14, 0.14, 4.6, 5.0, PLANK_D, skip=("-z",))
     F.cyl(mb, 0, 0, 4.42, 4.6, 0.12, 0.12, 8, IRON, bottom=False)
     F.cyl(mb, 0, 0, 4.26, 4.42, 0.82, 0.82, 14, TIN_D, top=IRON, bcol=IRON)
-    # The motor on its bench, a crate rack, stacked sacks.
     b2(mb, -2.9, -1.5, -2.9, -1.3, 0.5, 1.1, PLANK, skip=("-z",))
     b2(mb, -2.75, -1.7, -2.7, -1.5, 1.1, 1.75, "#337342", skip=("-z",))
     F.loftX(mb, [(-1.7, 0.18), (-1.45, 0.18)], -2.1, 1.42, 8, lambda i, k: IRON, cap0=IRON, cap1=TIN_D)
     F.beam(mb, (-1.5, -2.1, 1.42), (-0.2, -0.3, 4.5), 0.05, DARK)
     for i, (x, y, z) in enumerate(((1.6, -2.4, 0.86), (2.45, -2.4, 0.86), (2.03, -2.42, 1.42), (2.4, -1.5, 0.86))):
         tri_ellipsoid(mb, (x, y, z), (0.44, 0.38, 0.36), SACK, colfn=lambda j: SACK if (j + i) % 2 else SACK2)
-    # Roof: a low gable along Y, its ridge the top of the part.
     slope = [(-3.5, 4.98), (0.0, 6.0), (3.5, 4.98)]
     for a, b, hx in ((slope[0], slope[1], -1), (slope[1], slope[2], 1)):
         strips = 10
@@ -316,7 +287,6 @@ def station(mb):
 
 
 def sack(mb):
-    # 0.9 x 0.9 x 2.2: pulley on top, its bar, the bulging sack with leaf showing at the neck.
     F.loftX(mb, [(-0.05, 0.1), (0.05, 0.1)], 0.0, 2.1, 8, lambda i, k: IRON, cap0=TIN_D, cap1=TIN_D)
     b2(mb, -0.02, 0.02, -0.02, 0.02, 1.35, 2.0, DARK, skip=("-z",))
     F.beam(mb, (0, 0, 2.02), (0, 0.07, 2.12), 0.03, DARK)
@@ -325,13 +295,9 @@ def sack(mb):
     prof = [(0.26, 0.0), (0.42, 0.2), (0.45, 0.55), (0.38, 0.92), (0.26, 1.08)]
     F.revolve(mb, prof, 8, [SACK, SACK2, SACK, SACK2], rot=0.2)
     mb.face([(0.26 * math.cos(0.2 + i * math.pi / 4), 0.26 * math.sin(0.2 + i * math.pi / 4), 0.0) for i in range(8)], SACK2, hint=(0, 0, -1))
-    # The leaf: a low green cone rising from the neck.
     F.cyl(mb, 0, 0, 1.08, 1.27, 0.26, 0.05, 8, TEA_SIDE[0], top=TEA_TOP[0], rot=0.2, bottom=False)
 
-
-# ---------------------------------------------------------------- the village: 150 x 90 x 46
 def roof_hip(mb, x0, x1, y0, y1, z0, h, col, col2):
-    # A hipped roof with its eaves out from the walls: a ridge along the long side; a low soffit underneath.
     o = 0.45
     x0, x1, y0, y1 = x0 - o, x1 + o, y0 - o, y1 + o
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -354,7 +320,6 @@ def roof_hip(mb, x0, x1, y0, y1, z0, h, col, col2):
 
 
 def house(mb, cx, cy, zb, w, d, floors, rng):
-    # A Black Sea house: a stone ground floor, one or two plaster or timber floors out over it, a tile roof.
     x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2
     g = 2.8
     b2(mb, x0, x1, y0, y1, zb, zb + g, rng.choice((STONE, STONE_D, STONE_L)), skip=("-z", "+z"))
@@ -364,7 +329,6 @@ def house(mb, cx, cy, zb, w, d, floors, rng):
     for f in range(floors):
         fh = 2.9
         b2(mb, x0 - over, x1 + over, y0 - over, y1 + over, z, z + fh, wallc, top=PLANK_D, bot=PLANK_D)
-        # The front's windows, each a little proud of the wall.
         n = max(2, int(w / 2.6))
         for i in range(n):
             wx = x0 + (i + 0.5) * w / n
@@ -372,21 +336,16 @@ def house(mb, cx, cy, zb, w, d, floors, rng):
             b2(mb, wx - 0.36, wx + 0.36, y1 + over + 0.04, y1 + over + 0.07, z + 1.02, z + 2.08, GLASS, skip=("-y",))
         z += fh
     roof_hip(mb, x0 - over, x1 + over, y0 - over, y1 + over, z + 0.02, min(w, d) * 0.3, rng.choice((TILE, TILE2, TILE3)), TILE2)
-    # A door in the stone.
     b2(mb, cx - 0.6, cx + 0.6, y1, y1 + 0.05, zb, zb + 2.2, PLANK_D, skip=("-z", "-y"))
-    # A chimney through the roof.
     F.cyl(mb, cx + w * 0.22, cy, z, z + min(w, d) * 0.3 + 0.9, 0.4, 0.34, 6, STONE, bottom=False)
 
 
 def mosque(mb, cx, cy, zb):
-    # The hall, its dome on a drum, semi-domes, a portico; the minaret to its left (the part's top, 46 m).
     hw, hd = 11.0, 11.0
     b2(mb, cx - hw, cx + hw, cy - hd, cy + hd, zb, zb + 9, PLASTER, skip=("-z", "+z"))
     F.pprism(mb, F.octagon(cx, cy, 13.0, 16), zb + 9, zb + 9.5, STONE_L, top=LEAD_D, bottom=True)
-    # The roof deck between the walls' top and the drum.
     F.revolve(mb, [(9.4, zb + 9.5), (9.4, zb + 12.4), (8.8, zb + 13.3), (7.2, zb + 15.3), (4.8, zb + 17.2), (2.2, zb + 18.3), (0.0, zb + 18.6)], 16,
               [PLASTER2, LEAD, LEAD, LEAD_D, LEAD, LEAD_D])
-    # Arched windows round the drum: slim bars of dark, proud.
     for i in range(12):
         a = (i + 0.5) * math.pi / 6
         ca, sa = math.cos(a), math.sin(a)
@@ -395,7 +354,6 @@ def mosque(mb, cx, cy, zb):
         tx, ty = -sa * hw2, ca * hw2
         mb.face([(cx + ca * r1 - tx, cy + sa * r1 - ty, zb + 10.1), (cx + ca * r1 + tx, cy + sa * r1 + ty, zb + 10.1), (cx + ca * r1 + tx, cy + sa * r1 + ty, zb + 11.9), (cx + ca * r1 - tx, cy + sa * r1 - ty, zb + 11.9)],
                 GLASS, hint=(ca, sa, 0))
-    # Wall windows, front and sides.
     for i in range(4):
         wx = cx - 7.5 + i * 5.0
         b2(mb, wx - 0.8, wx + 0.8, cy + hd, cy + hd + 0.05, zb + 3.2, zb + 7.2, GLASS, skip=("-y",))
@@ -404,17 +362,14 @@ def mosque(mb, cx, cy, zb):
             wy = cy - 7.5 + i * 5.0
             xa, xb = (cx + hw, cx + hw + 0.05) if s > 0 else (cx - hw - 0.05, cx - hw)
             b2(mb, xa, xb, wy - 0.8, wy + 0.8, zb + 3.2, zb + 7.2, GLASS, skip=("-x" if s > 0 else "+x",))
-    # The portico: columns, a low lead roof.
     py0, py1 = cy + hd + 0.05, cy + hd + 6.0
     for i in range(5):
         F.cyl(mb, cx - 8 + i * 4, py1 - 0.5, zb, zb + 5, 0.36, 0.3, 8, STONE_L, bottom=False)
     b2(mb, cx - 9.5, cx + 9.5, py0, py1, zb + 5, zb + 5.5, PLASTER2, top=LEAD)
-    # The minaret.
     mx, my = cx - hw - 2.6, cy + hd - 2.0
     b2(mb, mx - 1.9, mx + 1.9, my - 1.9, my + 1.9, zb, zb + 5, PLASTER3, top=STONE, skip=("-z",))
     z2 = 46.0 - 8.4
     F.cyl(mb, mx, my, zb + 5, z2 - 7.2, 1.5, 1.28, 12, PLASTER, bottom=False)
-    # The balcony (the şerefe): a corbel out, a railing ring.
     F.cyl(mb, mx, my, z2 - 7.2, z2 - 6.2, 1.28, 2.25, 12, STONE_L, top=STONE, bottom=False)
     F.cyl(mb, mx, my, z2 - 6.2, z2 - 5.3, 2.25, 2.25, 12, PLASTER3, top=STONE_D, bottom=False)
     F.cyl(mb, mx, my, z2 - 5.3, z2 + 2.2, 1.1, 1.0, 12, PLASTER, bottom=False)
@@ -424,14 +379,12 @@ def mosque(mb, cx, cy, zb):
 
 def village(mb):
     rng = random.Random(21)
-    # Three stepped stone terraces, front (+Y) low, back high; no faces between them.
     tiers = [(15.0, 45.0, 3.0), (-10.0, 15.0, 9.0), (-45.0, -10.0, 15.0)]
     for i, (y0, y1, z) in enumerate(tiers):
         skip = ["-z"]
         if i < 2:
             skip.append("-y")   # hidden behind the next tier's front
         b2(mb, -75, 75, y0, y1, 0, z, STONE_D, top="#4A7838", skip=tuple(skip))
-    # Houses on each tier, leaving the middle of the top tier to the mosque and its forecourt.
     for i, (y0, y1, z) in enumerate(tiers):
         rows = 2 if y1 - y0 >= 30 else 1
         for r in range(rows):
@@ -446,7 +399,6 @@ def village(mb):
                     continue
                 house(mb, cx, cy + rng.uniform(-1.2, 1.2), z, w, d, rng.choice((1, 1, 2)), rng)
     mosque(mb, -2.0, -28.0, 15.0)
-    # Dark cypresses and round hazels between the houses, along the terraces' edges.
     for i, (y0, y1, z) in enumerate(tiers):
         for k in range(14):
             x = -72 + k * 11.0 + rng.uniform(-1.5, 1.5)
@@ -458,17 +410,13 @@ def village(mb):
             h = rng.uniform(5, 9)
             F.cyl(mb, x, y, z, z + h, 1.25, 0.0, 6, rng.choice(CYPRESS), bottom=False, rot=rng.uniform(0, 1))
 
-
-# ---------------------------------------------------------------- the tea stall: 6 x 4 x 4.2
 def stall(mb):
-    # The counter and back wall (timber), striped awning over the front (+Y), a samovar and glasses on the counter, a sign with a giant tulip glass.
     b2(mb, -2.6, 2.6, -1.9, -0.2, 0, 2.7, PLANK, skip=("-z",), top=PLANK_D)
     b2(mb, -2.6, 2.6, 0.6, 1.0, 0, 1.05, PLANK_L, skip=("-z",), top=TEA_SIDE[3])
     for x in (-2.5, 2.5):
         b2(mb, x - 0.08, x + 0.08, 1.75, 1.91, 0, 2.6, PLANK_D, skip=("-z", "+z"))
     for s in (-1, 1):
         b2(mb, s * 2.5 - 0.1, s * 2.5 + 0.1, -0.2, 0.6, 0, 1.05, PLANK, skip=("-z", "-y", "+y"))
-    # The awning: bands of red and white from the back wall's top out over the posts.
     n = 12
     x0, x1 = -3.0, 3.0
     for i in range(n):
@@ -477,15 +425,12 @@ def stall(mb):
         mb.face([(xa, -0.15, 3.0), (xb, -0.15, 3.0), (xb, 2.0, 2.45), (xa, 2.0, 2.45)], col, hint=UP)
         mb.face([(xa, 2.0, 2.45), (xb, 2.0, 2.45), (xb, 2.0, 2.2), (xa, 2.0, 2.2)], col, hint=(0, 1, 0))
     mb.face([(x0, -0.15, 2.96), (x1, -0.15, 2.96), (x1, 2.0, 2.41), (x0, 2.0, 2.41)], PLANK_D, hint=(0, 0, -1))
-    # The samovar: a stepped metal urn with a dark tap.
     F.revolve(mb, [(0.2, 1.05), (0.13, 1.1), (0.24, 1.25), (0.26, 1.65), (0.15, 1.74), (0.05, 1.86), (0.0, 1.9)], 10,
               ["#9AA0A8", "#C9CDD2", "#CCCCD1", "#B6BDC4", "#9AA0A8", "#7C828A"], cx=-1.2, cy=0.8)
     b2(mb, -1.24, -1.16, 1.04, 1.12, 1.33, 1.41, DARK, skip=("-y",))
-    # Tulip glasses of tea on a tray, in the counter's green.
     b2(mb, 0.1, 1.5, 0.66, 0.94, 1.05, 1.07, "#B6BDC4", skip=("-z",))
     for i in range(4):
         F.revolve(mb, [(0.05, 1.07), (0.035, 1.13), (0.05, 1.21), (0.0, 1.21)], 6, ["#8A4A22", "#9E402E", "#8A4A22"], cx=0.3 + i * 0.33, cy=0.8)
-    # The sign on the roof line: a board on two posts and a giant glass of tea on it.
     for x in (-1.4, 1.4):
         b2(mb, x - 0.05, x + 0.05, -1.1, -1.0, 2.7, 3.45, PLANK_D, skip=("-z",))
     b2(mb, -1.7, 1.7, -1.13, -0.97, 3.25, 3.85, "#337342")

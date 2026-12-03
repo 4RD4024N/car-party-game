@@ -1,9 +1,8 @@
-# Preview stills of SumoPikap.blend (small, CPU Cycles, few samples - no GPU), for one look at the model:
+# preview stills of SumoPikap.blend (small, CPU Cycles, few samples), for one look at the model:
 #   blender -b ArtSource/Maps/SumoPikap.blend --python ArtSource/Maps/_build/SumoPikap_render.py -- <outdir> [day|night] [view ...]
-# Writes <outdir>/pikap_<mode>_<view>.png for each view (all of them without names). The stills are a check of the
-# drawing, not of the game's light. "day" lights everything evenly (shapes and colours); "night" lights it as a club:
-# everything named Glow / LAMP_ / TILE_ / EQ_ / ...GLOW_ is lit by itself, lasers and beams are light in the air.
-# A view named "<view>+in" has the tonearm swung in to the label.
+# writes <outdir>/pikap_<mode>_<view>.png per view (all without names); "day" lights evenly, "night" as a club
+# night: everything named Glow / LAMP_ / TILE_ / EQ_ / ...GLOW_ is lit by itself, lasers and beams are light in the air
+# a view named "<view>+in" has the tonearm swung in to the label
 import bpy, sys, os, math
 from mathutils import Vector
 
@@ -13,7 +12,6 @@ MODE = ARGS[1] if len(ARGS) > 1 and ARGS[1] in ("day", "night") else "day"
 ONLY = [a for a in ARGS[1:] if a not in ("day", "night")]
 
 VIEWS = {
-    # name: (camera, target, lens mm)
     "top": ((5.0, -0.5, 27.5), (5.0, 0.0, 0.0), 13),
     "deck": ((-7.0, -11.0, 3.4), (22.0, 9.0, 0.8), 22),
     "arm": ((19.5, -15.5, 2.4), (26.0, -8.5, 0.8), 28),
@@ -117,7 +115,7 @@ def main():
             light("POINT", at, (5.0, 0.0, -40.0), 150000.0, colour)
     else:
         light("SUN", (0, 0, 50), (-18, -26, 0), 1.2, (1.0, 0.98, 0.95))
-        # The hall is a closed box: lamps inside it stand in for the open sky.
+        # the hall is a closed box: lamps inside it stand in for the open sky
         for at in ((5.0, 0.0, 26.0), (5.0, -45.0, 10.0), (45.0, 20.0, 10.0), (-35.0, 20.0, 10.0), (5.0, 0.0, -25.0)):
             light("POINT", at, (5.0, 0.0, 0.0), 26000.0, (1.0, 1.0, 1.0))
 

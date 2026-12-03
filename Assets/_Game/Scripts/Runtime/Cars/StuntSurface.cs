@@ -2,13 +2,10 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Marks a stunt track's surface (loops, wall rides, half-pipes, banked turns): a car on it is pulled toward it
-    /// instead of straight down, so it rides walls and loops at speed (see <see cref="CarController"/>).
-    /// </summary>
+    /// <summary>Marks stunt track surfaces (loops, wall rides): a car on it is pulled toward it instead of down (see <see cref="CarController"/>).</summary>
     public class StuntSurface : MonoBehaviour
     {
-        /// <summary>How many are enabled: the cars skip their probe while there are none.</summary>
+        // cars skip their probe while none are enabled
         public static int Count { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

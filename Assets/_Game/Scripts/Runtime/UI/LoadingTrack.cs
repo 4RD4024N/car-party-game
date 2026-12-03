@@ -4,37 +4,22 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// The loading screen's spinner, in place of a ring: a round dirt track seen from above, grass in its middle, and
-    /// ten cars running round it clockwise, kicking up a little dust. They go as the dots of an old Windows loader do:
-    /// slowing as they climb to the top, speeding up on the way down - all by the same rule, each a fixed time behind
-    /// the one ahead, so they bunch up at the top and spread out at the bottom without ever touching. Each breathes a
-    /// little faster or slower around that rule (evening out over a lap), kept off the car ahead by a minimum gap.
-    /// The track and the cars are pictures rendered from above (Resources/Loading, made by
-    /// ArtSource/UI/_build/build_loading.py): each car a white paint layer tinted to its colour, its glass, tyres and
-    /// lamps over it. No scene, camera or models, so it shows over anything, loading or not.
-    /// Layers, bottom up: the track (this element), the dust, the cars (with their shadows).
-    /// </summary>
+    /// <summary>The loading spinner: ten cars running round a dirt track seen from above, each a fixed time behind the one ahead. Pictures come from ArtSource/UI/_build/build_loading.py.</summary>
     public class LoadingTrack : VisualElement
     {
         const int CarCount = 10;
-        /// <summary>Angular speed (rad/s) at the top and at the bottom of the track.</summary>
         const float TopSpeed = 1.2f, BottomSpeed = 3.2f;
-        /// <summary>Closest a car's centre comes to the one ahead's (rad along the track; a car is ~0.3 long).</summary>
         const float MinGap = 0.36f;
 
-        // The pictures' measures, in metres (see the art brief, ArtSource/UI/LOADING_SCREEN_BLENDER_PROMPT.md).
-        /// <summary>The track picture's side, and the radius of the line the cars run on.</summary>
+        // picture measures in metres (ArtSource/UI/LOADING_SCREEN_BLENDER_PROMPT.md)
         const float TrackImageMetres = 24.6f, TrackRadiusMetres = 10f;
-        /// <summary>A car picture's long side (its short side is half that).</summary>
         const float CarImageMetres = 5f;
-        /// <summary>The cars a little under the track's scale, so ten of them have room to bunch up at the top.</summary>
         const float CarScale = 0.7f;
 
         struct CarType
         {
             public string name;
-            public float length, width; // metres
+            public float length, width;
         }
 
         static readonly CarType[] Types =
@@ -43,12 +28,11 @@ namespace CarParty.UI
             new() { name = "hatch", length = 3.9f, width = 1.75f },
             new() { name = "pickup", length = 4.6f, width = 1.85f },
         };
-        /// <summary>Which type each car is: a mix, no two alike side by side.</summary>
         static readonly int[] CarTypes = { 0, 1, 2, 1, 0, 2, 0, 1, 2, 0 };
 
         static readonly Color DustColor = new(0.78f, 0.66f, 0.48f);
         static readonly Color ShadowColor = new(0f, 0f, 0f, 0.38f);
-        /// <summary>Cast down-right (the light comes from the top left), in track radii.</summary>
+        // down-right, the light comes from the top left
         static readonly Vector2 ShadowOffset = new(0.016f, 0.022f);
         static readonly Color[] Paints =
         {
@@ -124,13 +108,10 @@ namespace CarParty.UI
 
         static float SpeedAt(float angle) => TopSpeed + (BottomSpeed - TopSpeed) * (1f - Mathf.Cos(angle)) * 0.5f;
 
-        /// <summary>A car's length along the track, in track radii.</summary>
         static float Length(in Car car) => Types[car.type].length / TrackRadiusMetres * CarScale;
 
-        /// <summary>The cars a lap's tenth apart in time: car 0 at the top, each one behind it where it was then.</summary>
         void Place()
         {
-            // One lap's time by the speed rule, then each car stepped back along it by its share.
             const int Steps = 2000;
             float lap = 0f, step = Mathf.PI * 2f / Steps;
             for (int i = 0; i < Steps; i++) lap += step / SpeedAt((i + 0.5f) * step);
@@ -162,11 +143,9 @@ namespace CarParty.UI
             for (int c = 0; c < CarCount; c++)
             {
                 ref var car = ref cars[c];
-                // A touch quicker or slower now and then; it evens out over a lap (a sine's mean is nothing).
                 float breath = 1f + 0.06f * Mathf.Sin(clock * car.breathRate + car.breathPhase);
                 float speed = SpeedAt(car.angle) * breath;
                 float next = car.angle + speed * dt;
-                // Never into the car ahead (car c - 1, or the last one a lap on for the first).
                 float ahead = c > 0 ? cars[c - 1].angle : cars[CarCount - 1].angle + Mathf.PI * 2f;
                 car.angle = Mathf.Min(next, ahead - MinGap);
                 EmitDust(ref car, speed, dt);
@@ -188,7 +167,6 @@ namespace CarParty.UI
             carLayer.MarkDirtyRepaint();
         }
 
-        /// <summary>A little dust off the rear tyres: more the faster the car goes.</summary>
         void EmitDust(ref Car car, float speed, float dt)
         {
             car.dustDue += dt * (2f + speed * 5f);
@@ -210,15 +188,12 @@ namespace CarParty.UI
             }
         }
 
-        /// <summary>A point on the track's centre line and its directions (clockwise on screen; y down), in radii.</summary>
         static void Frame(float angle, out Vector2 at, out Vector2 forward, out Vector2 right)
         {
             at = new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle));
             forward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             right = new Vector2(-forward.y, forward.x);
         }
-
-        // ================= Drawing =================
 
         /// <summary>The track picture as big as the box allows, centred; its centre line's radius in pixels.</summary>
         float Scale(out Vector2 centre)
@@ -241,7 +216,6 @@ namespace CarParty.UI
             float r = Scale(out Vector2 centre);
             if (r < 1f) return;
             var p = context.painter2D;
-            // Puffs growing and fading.
             foreach (var d in dust)
             {
                 float k = d.age / d.life;
@@ -254,31 +228,23 @@ namespace CarParty.UI
         {
             float r = Scale(out Vector2 centre);
             if (r < 1f) return;
-            // Every shadow first, so none falls on a car.
+            // every shadow first, so none falls on a car
             for (int c = CarCount - 1; c >= 0; c--) DrawCar(context, cars[c], centre, r, -1, ShadowOffset * r);
             for (int c = CarCount - 1; c >= 0; c--) DrawCar(context, cars[c], centre, r, c, Vector2.zero);
         }
 
-        /// <summary>
-        /// A car's two pictures on the track, its nose (the pictures' right) along the way it goes. Its shadow when
-        /// <paramref name="paint"/> is negative: both pictures in see-through black, shifted by <paramref name="offset"/>.
-        /// </summary>
+        // a negative paint draws the shadow: both pictures in see-through black, shifted by offset
         static void DrawCar(MeshGenerationContext context, in Car car, Vector2 centre, float r, int paint, Vector2 offset)
         {
             Frame(car.angle, out Vector2 at, out Vector2 forward, out Vector2 right);
             float halfLength = CarImageMetres / TrackRadiusMetres * CarScale * 0.5f * r;
             Vector2 middle = centre + at * r + offset;
-            // The picture's top is the car's left.
             Vector2 across = right * (halfLength * 0.5f), along = forward * halfLength;
             Color tint = paint < 0 ? ShadowColor : Paints[paint % Paints.Length];
             Quad(context, paintImages[car.type], tint, middle, along, across);
             Quad(context, detailImages[car.type], paint < 0 ? ShadowColor : Color.white, middle, along, across);
         }
 
-        /// <summary>
-        /// A picture drawn as a quad round <paramref name="middle"/>: its right edge <paramref name="halfRight"/> out,
-        /// its bottom edge <paramref name="halfDown"/> out, tinted (multiplied) by <paramref name="tint"/>.
-        /// </summary>
         static void Quad(MeshGenerationContext context, Texture2D image, Color tint, Vector2 middle, Vector2 halfRight, Vector2 halfDown)
         {
             if (!image) return;
@@ -290,7 +256,7 @@ namespace CarParty.UI
                 tint = tint32,
                 uv = new Vector2((x + 1f) * 0.5f, (1f - y) * 0.5f),
             });
-            // Top left, top right, bottom right, bottom left: clockwise on screen.
+            // clockwise on screen
             Corner(-1f, -1f); Corner(1f, -1f); Corner(1f, 1f); Corner(-1f, 1f);
             mesh.SetAllIndices(new ushort[] { 0, 1, 2, 0, 2, 3 });
         }

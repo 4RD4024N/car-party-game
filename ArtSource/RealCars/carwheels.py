@@ -1,14 +1,8 @@
-"""
-Wheels of the realistic cars (ArtSource/RealCars/gen_*.py). Runs inside Blender (bpy), with carparts.
+"""Wheels of the realistic cars, built inside Blender with carparts.
 
-A wheel is ONE mesh on its node (the game measures the tyre's radius on the first renderer of the node): tyre with
-a real section and tread grooves, rim with flange, barrel and back plate, a face built from parts (a dished disc with
-holes cut through it, spokes, trim rings, a cap, wheel nuts) and a brake disc behind. The pivot is the wheel's
-centre and the axle runs along X. A brake caliper, when asked for, is a child object ("caliper...") of the wheel:
-the game keeps it from spinning with the wheel (CarController).
-
-Wheel space: a = along the axle, + toward the outside of the car; r = radius. The wheel is built for the car's left
-(+X is outboard) and mirrored for the right.
+A wheel is one mesh on its node (the game measures the tyre radius on the first renderer), pivot at the centre, axle
+along X. A brake caliper is a child object "caliper..." so it does not spin (CarController). Wheel space: a along the
+axle, + outboard; r radius. Built for the left side and mirrored.
 """
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
@@ -21,7 +15,6 @@ Z = Vector((0, 0, 1))
 
 
 def flange_a(W):
-    """Where the rim's outer flange stands (a) for a tyre W wide."""
     return 0.80 * W / 2
 
 
@@ -44,7 +37,7 @@ def tyre_profile(R, W, Rr, lip=0.014, grooves=3, groove_w=0.011, groove_d=0.007,
     n0 = len(side)
     for rib in range(grooves + 1):
         a0, a1 = edges[2 * rib], edges[2 * rib + 1]
-        pts = [a0] + ([0.0] if a0 < -1e-6 and a1 > 1e-6 else []) + [a1]      # the crown's top when a land spans it
+        pts = [a0] + ([0.0] if a0 < -1e-6 and a1 > 1e-6 else []) + [a1]
         for a in pts:
             ribs[n0 + len(tread)] = rib
             tread.append((a, top(a)))
@@ -66,10 +59,10 @@ def _tyre(g, s):
         last = max(ribs.values())
         first_i, last_i = min(ribs), max(ribs)
         def radial(i, k, a, r):
-            # notches at odd steps only, so the tyre keeps its full radius straight up, down, fore and aft
+            # odd steps only, keeps full radius straight up, down, fore and aft
             if i not in ribs or abs(a) < 1e-6:
                 return r
-            if i in (first_i, last_i):                 # the shoulder lugs
+            if i in (first_i, last_i):
                 return r - blocks * 1.6 if k % 2 == 1 else r
             return r - blocks if k % 4 == (1 if ribs[i] % 2 == 0 else 3) else r
     return g.lathe(prof, "Tire", (0, 0, 0), X, s.get("N", 40), u=Y, w=Z, radial=radial)
@@ -88,7 +81,6 @@ def _rim(g, s):
     names = [rim, rim, rim, rim, shade, shade, shade, shade, shade, shade, shade, shade]
     N = s.get("N", 40)
     g.lathe(prof, names, (0, 0, 0), X, N, u=Y, w=Z)
-    # back plate (keeps the eye from going through the wheel)
     ab = s.get("back_a", -af * 0.55)
     rb = Rr - drop + 0.002
     g.lathe([(ab - 0.004, 0.0), (ab - 0.004, rb), (ab, rb), (ab, 0.0)], "RimDark", (0, 0, 0), X, max(16, N // 2), u=Y, w=Z)
@@ -119,7 +111,6 @@ def geo_boolean(g, cutter, op='DIFFERENCE'):
 
 
 def _hole_outlines(h):
-    """Outlines [(y, z), ...] of one ring of holes."""
     n = h["n"]
     shape = h.get("shape", "round")
     phase = math.radians(h.get("phase", 0.0))
@@ -131,7 +122,7 @@ def _hole_outlines(h):
         if shape == "round":
             d = h["d"]
             pts = [(h["r"] + d / 2 * math.cos(t), d / 2 * math.sin(t)) for t in [2 * math.pi * i / h.get("seg", 12) for i in range(h.get("seg", 12))]]
-        elif shape == "slot":            # a stadium: 'len' along the radius (or the tangent with tang=True), 'wid' across
+        elif shape == "slot":
             L, wd = h["len"], h["wid"]
             st = max(0.0, L - wd) / 2
             pts = []
@@ -144,7 +135,7 @@ def _hole_outlines(h):
             if h.get("tang"):
                 pts = [(-q, p) for p, q in pts]
             pts = [(h["r"] + p, q) for p, q in pts]
-        else:                             # "trap": between radii r0..r1, half widths w0 (at r0) and w1 (at r1)
+        else:
             r0, r1, w0, w1 = h["r0"], h["r1"], h["w0"], h["w1"]
             raw = [(r0, -w0), (r1, -w1), (r1, w1), (r0, w0)]
             pts = [tuple(p) for p in cp.fillet(raw, h.get("fillet", 0.008), 3, closed=True)]
@@ -159,7 +150,7 @@ def _disc(g, el):
     m = el.get("mat", "Rim")
     back = [(a - th, r) for a, r in prof]
     closed = back + [(prof[-1][0], prof[-1][1])] + list(reversed(prof[:-1]))
-    if prof[0][1] > 1e-6:                # an annulus: close the inner edge
+    if prof[0][1] > 1e-6:
         closed.append(back[0])
     names = [el.get("back_mat", m)] * (len(back) - 1) + [m] * (len(closed) - len(back))
     d = Geo()
@@ -205,7 +196,7 @@ def _spokes(g, el):
             w, th = lerp(w0, w1, s), lerp(th0, th1, s)
             ring = [(-w / 2, -th), (-w / 2, -0.30 * th), (-0.32 * w, 0.0), (0.32 * w, 0.0), (w / 2, -0.30 * th), (w / 2, -th)]
             rings.append([(ac + da, r, off + tau) for tau, da in ring])
-        vr = [[part.bm.verts.new((a, tau, r)) for a, r, tau in ring] for ring in rings]     # spoke along +Z, tangent along Y
+        vr = [[part.bm.verts.new((a, tau, r)) for a, r, tau in ring] for ring in rings]
         fs = []
         names = [side, m, m, m, side, el.get("back_mat", side)]
         for i in range(K):
@@ -229,7 +220,7 @@ def _cap(g, el):
     if kind == "dome":
         g.dome((a, 0, 0), X, r, h, m, N, 3)
         g.lathe([(a - el.get("skirt", 0.02), r), (a, r)], m, (0, 0, 0), X, N, u=Y, w=Z)
-    else:                                   # flat cap with a chamfered rim
+    else:
         g.lathe([(a - el.get("skirt", 0.02), r), (a + h * 0.6, r), (a + h, r * 0.88), (a + h, 0.0)], m, (0, 0, 0), X, N, u=Y, w=Z)
     b = el.get("badge")
     if b:
@@ -285,7 +276,7 @@ def caliper(s, front=True):
         return None
     g = Geo()
     r, a, th = d.get("r", 0.13), d.get("a", 0.0), d.get("th", 0.022)
-    mid = math.radians(c.get("angle", 38.0 if front else 142.0))        # from +Y (the rear) toward +Z (up)
+    mid = math.radians(c.get("angle", 38.0 if front else 142.0))
     half = math.radians(c.get("span", 30.0))
     m = c.get("mat", "Caliper")
     r_out = r + c.get("over", 0.014)
@@ -298,7 +289,6 @@ def caliper(s, front=True):
         ring = [(aa, rr * math.cos(t), rr * math.sin(t)) for aa, rr in prof[:-1]]
         fs += g.poly(ring, m, (0, -math.sin(t) * sgn, math.cos(t) * sgn))
     g.shade(40)
-    # the two pad bolts as small bosses on the outer face
     for dt in (-half * 0.55, half * 0.55):
         t = mid + dt
         rr = (r_in + r_out) / 2

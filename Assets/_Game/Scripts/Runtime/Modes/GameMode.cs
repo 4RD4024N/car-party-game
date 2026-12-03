@@ -6,18 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Base class for a party mini-game. Rules run on the host only: the GameManager calls BeginRound when
-    /// the countdown starts, Tick every frame while playing, and EndRound once IsRoundOver is true.
-    /// Change what clients see through NetworkPlayer's server API (SetInWorld, Teleport, SetBadge,
-    /// SetModeValue, ...) and <see cref="Status"/>, which the GameManager replicates for the HUD.
-    /// Client-side presentation can read <see cref="DescribeForPlayer"/> and the replicated player state.
-    /// <para>The HUD (UI_HUD_PLAN 10, task H-01): a mode hands the HUD <b>data</b>, not text - <see cref="HudLayout"/>,
-    /// <see cref="HudRank"/>, <see cref="FillHudObjective"/>, <see cref="FillHudPersonal"/>, <see cref="FillHudSlots"/>,
-    /// <see cref="FillHudArrows"/>, <see cref="HudCenter"/> - worked out on every machine from replicated state, so each
-    /// draws it in its own language and nothing of it is sent. The text members (Status, DescribeForPlayer,
-    /// CenterText) stay as the fallback of modes not moved yet (<see cref="HudArchetype.Legacy"/>).</para>
-    /// </summary>
+    /// <summary>Base class for a party mini-game; rules run on the host only, the HUD gets data (HudLayout, FillHud*), not text</summary>
     public abstract class GameMode : MonoBehaviour
     {
         [SerializeField] protected float roundTimeLimit = 90f;
@@ -31,17 +20,13 @@ namespace CarParty.Modes
                  "Empty: mapScene.")]
         [SerializeField] string[] mapScenes = Array.Empty<string>();
 
-        // Which of mapScenes this round is on (every machine, from the GameManager's map state), and the host's last.
+        // map choice this round (every machine) and the host's last
         int mapChoice, lastMapChoice = -1;
 
         /// <summary>The scene holding this mode's map (this round's, of several), or empty (see <see cref="MapKey"/>).</summary>
         public string MapScene => SceneFor(mapChoice);
 
-        /// <summary>
-        /// Which map this mode plays on, for loading it only when needed: its scene's name (modes on the same scene
-        /// share it: sumo and the crown on an island, the two races on a track), "code:Type" for an arena built in
-        /// code, empty for none.
-        /// </summary>
+        /// <summary>The map's key: its scene name (shared by modes on the same scene), "code:Type" for an arena built in code, empty for none</summary>
         public string MapKey => MapKeyFor(mapChoice);
 
         /// <summary>The <see cref="MapKey"/> this mode would have on its map number <paramref name="choice"/>.</summary>
@@ -50,25 +35,19 @@ namespace CarParty.Modes
             string scene = SceneFor(choice);
             if (!string.IsNullOrEmpty(scene)) return scene;
             if (!BuildsMap) return string.Empty;
-            // A mode with several arenas built in code: each its own key, so another one is loaded (built) in its turn.
+            // several code-built arenas: each its own key, so another is built in turn
             int layout = CodeMapCount > 1 ? Mathf.Abs(choice) % CodeMapCount : 0;
             return "code:" + GetType().Name + (layout > 0 ? "#" + layout : string.Empty);
         }
 
-        /// <summary>
-        /// How many arenas this mode builds in code (its <see cref="MapChoice"/> picks one, see the bomb's): 1 for one.
-        /// </summary>
+        /// <summary>How many arenas this mode builds in code; MapChoice picks one</summary>
         protected virtual int CodeMapCount => 1;
 
-        // A mode building its own arena loads no scene, whatever an older build of the Playground left in its fields -
-        // unless it builds onto one (the dyno's stations in its baked workshop).
+        // a mode building its own arena loads no scene (whatever an older Playground build left in its fields) unless it builds onto one
         string SceneFor(int choice) => BuildsMap && !BuildsOverSceneFor(choice) ? string.Empty
             : mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(SceneIndexFor(choice), 0, mapScenes.Length - 1)] : mapScene;
 
-        /// <summary>
-        /// Which of mapScenes a map choice is on: the choice itself, unless a mode packs more into its number (the drift
-        /// mode's night, see DriftMode.PickMapChoice).
-        /// </summary>
+        /// <summary>Which of mapScenes a map choice is on: the choice itself unless a mode packs more into its number (drift's night)</summary>
         protected virtual int SceneIndexFor(int choice) => choice;
 
         /// <summary>How many scenes this mode's map is one of (mapScenes; 0 for a single mapScene).</summary>
@@ -83,7 +62,7 @@ namespace CarParty.Modes
             if (mapScenes.Length <= 1) return 0;
             bool skipLast = lastMapChoice >= 0 && lastMapChoice < mapScenes.Length;
             int pick = UnityEngine.Random.Range(0, mapScenes.Length - (skipLast ? 1 : 0));
-            if (skipLast && pick >= lastMapChoice) pick++; // every one but the last, alike
+            if (skipLast && pick >= lastMapChoice) pick++;
             lastMapChoice = pick;
             return pick;
         }
@@ -97,22 +76,13 @@ namespace CarParty.Modes
         /// <summary>This mode builds its own arena in code when its map is shown (<see cref="BuildMap"/>).</summary>
         protected virtual bool BuildsMap => false;
 
-        /// <summary>
-        /// What <see cref="BuildMap"/> builds goes into this mode's map scene (loaded first), not instead of it: the scene
-        /// is still loaded although the mode builds in code.
-        /// </summary>
+        /// <summary>BuildMap's arena goes into the mode's map scene (loaded first), not instead of it</summary>
         protected virtual bool BuildsOverScene => false;
 
-        /// <summary>
-        /// <see cref="BuildsOverScene"/> for map number <paramref name="choice"/>, for a mode where some of its maps have a
-        /// scene and some do not (asked before the round's choice is set, so it must go by the number it is given).
-        /// </summary>
+        /// <summary>BuildsOverScene for a map choice; asked before the round's choice is set, so it goes by the number given</summary>
         protected virtual bool BuildsOverSceneFor(int choice) => BuildsOverScene;
 
-        /// <summary>
-        /// A map scene is set in the fields (mapScene / mapScenes), whatever <see cref="BuildsMap"/> says - for a mode that
-        /// builds its arena only when it has no scene (asking <see cref="MapScene"/> from BuildsMap would go round forever).
-        /// </summary>
+        /// <summary>A map scene is set in the fields whatever BuildsMap says (asking MapScene from BuildsMap would loop forever)</summary>
         protected bool HasMapSceneSet => !string.IsNullOrEmpty(mapScene) || mapScenes.Length > 0;
 
         /// <summary>Any machine: the arena built in code is up now.</summary>
@@ -122,7 +92,7 @@ namespace CarParty.Modes
         public void ShowMap()
         {
             if (!BuildsMap) return;
-            // Up already: the same arena stays; another of this mode's arenas (a new map choice) is built in its place.
+            // same arena stays; another map choice is built in its place
             if (MapShown && shownKey == MapKey) return;
             if (MapShown) HideMap();
             MapShown = true;
@@ -130,7 +100,6 @@ namespace CarParty.Modes
             BuildMap();
         }
 
-        // The key of the arena built now (see ShowMap).
         string shownKey;
 
         /// <summary>Any machine, when another map (or the room) takes over: takes the arena down again.</summary>
@@ -144,7 +113,6 @@ namespace CarParty.Modes
         /// <summary>Builds the arena (every machine alike; nothing of it networked).</summary>
         protected virtual void BuildMap() { }
 
-        /// <summary>Destroys what <see cref="BuildMap"/> built.</summary>
         protected virtual void ClearMap() { }
 
         public abstract string DisplayName { get; }
@@ -161,7 +129,6 @@ namespace CarParty.Modes
         public virtual Pose GetSpawnPose(int slot)
         {
             if (spawnPoints.Length == 0) return new Pose(transform.position + Vector3.up * 2f, Quaternion.identity);
-            // More cars than start marks: the rest around the arena's middle between them (see SpawnSpots).
             if (Mathf.Abs(slot) >= spawnPoints.Length) return SpawnSpots.Among(spawnPoints, slot, 0f, SpawnCenter);
             var spawn = spawnPoints[Mathf.Abs(slot)];
             return new Pose(spawn.position, spawn.rotation);
@@ -190,16 +157,10 @@ namespace CarParty.Modes
             if (scale > 0f && float.IsFinite(scale)) TimeRemaining *= scale;
         }
 
-        /// <summary>
-        /// Host, during the round: it is played in two teams, so its winners reaching the match's target together are
-        /// one team's shared win (no final between them).
-        /// </summary>
+        /// <summary>Host: played in two teams, so winners reaching the match target together are one team's shared win</summary>
         public virtual bool PlaysInTeams => false;
 
-        /// <summary>
-        /// Every machine: the best score this mode keeps for its player between sessions (<see cref="PlayerStats"/>):
-        /// its key and name, or null for none; <see cref="RecordValue"/> reads it at the round's end.
-        /// </summary>
+        /// <summary>Any machine: key and name of the best score kept for the player between sessions, or null; RecordValue reads it at round end</summary>
         public virtual string RecordKey => null;
         public virtual string RecordName => null;
         public virtual string RecordUnit => string.Empty;
@@ -207,31 +168,19 @@ namespace CarParty.Modes
         /// <summary>Every machine, at the round's end: <paramref name="player"/>'s score for the record (replicated state).</summary>
         public virtual int RecordValue(NetworkPlayer player) => player ? player.ModeValue : 0;
 
-        /// <summary>
-        /// Host, just after <see cref="EndRound"/>: what each player did this round that counts toward a title at the
-        /// match's end ("most knock-offs"); the GameManager adds them up over the match.
-        /// </summary>
+        /// <summary>Host, after EndRound: what each player did that counts toward a match-end title ("most knock-offs")</summary>
         public virtual IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats() { yield break; }
 
         /// <summary>Host: a round twist (<see cref="Core.RoundMutator"/>) may be played on this mode.</summary>
         public virtual bool AllowsMutators => true;
 
-        /// <summary>
-        /// What the eliminated drop on this mode's rounds from their drones (see <see cref="ChaosDrone"/>): none for a
-        /// mode that nobody is out of for long.
-        /// </summary>
+        /// <summary>What the eliminated drop from their drones; none where nobody is out for long</summary>
         public virtual ChaosKind Chaos => ChaosKind.None;
 
-        /// <summary>
-        /// Every machine: a drone may drop <paramref name="kind"/> here - the mode's own (<see cref="Chaos"/>), or for a
-        /// mode with a choice (the race's sabotages) another it allows.
-        /// </summary>
+        /// <summary>Any machine: a drone may drop kind here (the mode's own, or another it allows)</summary>
         public virtual bool ChaosAllows(ChaosKind kind) => kind != ChaosKind.None && kind == Chaos;
 
-        /// <summary>
-        /// Every machine: the drone rides along with the car it watches (Q / E pick it) and drops just ahead of it,
-        /// instead of flying free - the race, whose cars outrun any drone.
-        /// </summary>
+        /// <summary>Any machine: the drone rides along with the watched car and drops just ahead of it (the race, whose cars outrun any drone)</summary>
         public virtual bool ChaosFollowsTarget => false;
 
         /// <summary>Every machine: seconds between one drone's drops.</summary>
@@ -239,26 +188,19 @@ namespace CarParty.Modes
         /// <summary>The drops' reach in this mode, times their usual one (GameManager.ChaosRadius).</summary>
         public virtual float ChaosRadiusScale => 1f;
 
-        /// <summary>
-        /// Host: a car a drone hit going out of the round soon after is the drone's point. Not where going out is the
-        /// goal (a race's finishers leave the road).
-        /// </summary>
+        /// <summary>Host: a car a drone hit leaving the round soon after is the drone's point, unless leaving is the goal (race finishers)</summary>
         public virtual bool ChaosScores => true;
 
         /// <summary>Host: a drone's charge lands at <paramref name="at"/> (<see cref="ChaosKind.Crack"/>): the floor there goes.</summary>
         public virtual void ChaosCrack(Vector3 at) { }
 
-        /// <summary>
-        /// The height a drone aims at in this mode whatever is under it (a floor whose cells fall away: the cells still
-        /// up, not the ones lying below), or false to aim at the ground.
-        /// </summary>
+        /// <summary>Height a drone aims at whatever is under it (floor cells still up, not those below), or false to aim at the ground</summary>
         public virtual bool ChaosAimHeight(out float y)
         {
             y = 0f;
             return false;
         }
 
-        /// <summary>A player disconnected mid-round.</summary>
         public virtual void OnPlayerLeft(NetworkPlayer player) { }
 
         /// <summary>Host: the player asked to be put back on track (reset key). Ignored by default.</summary>
@@ -267,11 +209,9 @@ namespace CarParty.Modes
         /// <summary>Returns the players who win this round (may be empty for a draw).</summary>
         public abstract List<NetworkPlayer> EndRound();
 
-        // Host: when each player of the round went out of the world (seconds into the round), while it is still out.
         readonly Dictionary<NetworkPlayer, float> outAt = new();
         float roundClock;
 
-        /// <summary>Host: <paramref name="player"/> was put in this round (not one watching it, nor joined since).</summary>
         public bool PlayedRound(NetworkPlayer player)
         {
             if (Players == null || !player) return false;
@@ -279,17 +219,13 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>Host, as a round begins (the GameManager): nobody out yet.</summary>
         public void ResetPlacings()
         {
             outAt.Clear();
             roundClock = 0f;
         }
 
-        /// <summary>
-        /// Host, every frame of the round and once more just before <see cref="EndRound"/> (the GameManager): who is out
-        /// of the world and since when - one back in (the crown's respawn) is in again.
-        /// </summary>
+        /// <summary>Host, every frame and once more before EndRound: who is out of the world and since when</summary>
         public void TrackPlacings(float deltaTime)
         {
             roundClock += deltaTime;
@@ -302,12 +238,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// Host, just after <see cref="EndRound"/>: how far <paramref name="player"/> got this round, higher better - for
-        /// the match points of second and third place (a tie shares the place; 0 or less: got nowhere, no points). By
-        /// default how long it lasted (<see cref="Lasted"/>): the last-one-standing modes. A mode that keeps a score, or
-        /// a race, says so.
-        /// </summary>
+        /// <summary>Host, after EndRound: how far the player got, higher better, for second and third place points (0 or less: no points); default is time lasted</summary>
         public virtual float Placing(NetworkPlayer player) => Lasted(player);
 
         /// <summary>Host: seconds <paramref name="player"/> stayed in this round (in to its end: a little more than all of it).</summary>
@@ -319,18 +250,10 @@ namespace CarParty.Modes
         /// <summary>Host: road graph for bots in an arena with buildings in the way; null = drive straight at targets.</summary>
         public virtual BotNavGraph Navigation => null;
 
-        /// <summary>
-        /// Host, for bots: they route over a map of the arena made by looking at it (<see cref="BotGrid"/>) - round the
-        /// walls, buildings and holes to where the mode sends them. False where the floor changes during the round (it
-        /// would go stale), on the race tracks (their centre line is the route) and where <see cref="Navigation"/> is
-        /// given.
-        /// </summary>
+        /// <summary>Host, for bots: route over a map of the arena made by looking at it (BotGrid); false where the floor changes, on race tracks, or where Navigation is given</summary>
         public virtual bool BotsUseGrid => true;
 
-        /// <summary>
-        /// Host, for bots: the area <see cref="BotGrid"/> maps, its centre's height the arena's floor. By default round
-        /// this round's starts, with room around them (a mode whose arena reaches further says so).
-        /// </summary>
+        /// <summary>Host, for bots: the area BotGrid maps, centred at the arena floor height; default round the starts with room</summary>
         public virtual Bounds BotArea
         {
             get
@@ -350,25 +273,13 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>
-        /// Host, for bots: the arena has drops a bot must not drive off (a floor in the sky, the holes in it), so
-        /// <see cref="BotDriver"/> looks at the ground ahead; false where the gaps are there to be jumped (the stunt race).
-        /// </summary>
+        /// <summary>Host, for bots: the arena has drops a bot must not drive off, so BotDriver looks ahead; false where gaps are jumped (stunt race)</summary>
         public virtual bool BotsMindTheEdge => true;
 
-        /// <summary>
-        /// Host, for bots: the arena has holes narrower than a bot looks ahead at speed, with more floor past them (the
-        /// station's pits between its ring and its hub), so <see cref="BotDriver"/> looks at the ground all the way to
-        /// where it looks, not only there - and ledges and corners with a drop on three sides (the turntable's deck
-        /// round its platter), which it backs out of instead of creeping on round. False by default: a floor's far
-        /// end is what counts.
-        /// </summary>
+        /// <summary>Host, for bots: holes narrower than the look-ahead with floor past them, or ledges with a drop on three sides; BotDriver then looks all the way. False by default</summary>
         public virtual bool BotsMindGaps => false;
 
-        /// <summary>
-        /// Host, for bots: where to drive to meet <paramref name="target"/> - ahead of it by its speed and the time to
-        /// get there (at most <paramref name="maxLead"/> seconds) - not where it is now, which it will have left.
-        /// </summary>
+        /// <summary>Host, for bots: where to drive to meet target, ahead of it by its speed (at most maxLead seconds)</summary>
         protected static Vector3 Intercept(NetworkPlayer bot, NetworkPlayer target, float maxLead = 1.6f)
         {
             Vector3 to = target.transform.position - bot.transform.position;
@@ -422,10 +333,7 @@ namespace CarParty.Modes
         [Obsolete("Use FillHudPersonal (data, rendered in each machine's language; UI_HUD_PLAN 10). Kept for modes not moved yet.")]
         public virtual string DescribeForPlayer(NetworkPlayer player) => string.Empty;
 
-        /// <summary>
-        /// Any machine: a car's badge (a mode's id on the wire: "KIRMIZI", "BOMBA", "KRAL 4/10", a power-up's name) as
-        /// this machine's language shows it over the car. An unknown badge is shown as it is.
-        /// </summary>
+        /// <summary>Any machine: a car's badge id ("KIRMIZI", "BOMBA", ...) as this machine's language shows it; unknown badges show as they are</summary>
         public static string BadgeLabel(string badge)
         {
             if (string.IsNullOrEmpty(badge)) return string.Empty;
@@ -437,7 +345,6 @@ namespace CarParty.Modes
                 return Localization.Loc.T("hud.cops.role.robber") + badge.Substring(CopsAndRobbersMode.RobberBadge.Length);
             if (badge.StartsWith(KingOfTheHillMode.KingBadgeId + " "))
                 return Localization.Loc.T("badge.king") + badge.Substring(KingOfTheHillMode.KingBadgeId.Length);
-            // The party modes' badges (ids on the wire, compared by their modes).
             if (badge == CaptureTheFlagMode.CarrierBadge) return Localization.Loc.T("badge.flag");
             if (badge == NightHuntMode.HunterBadge) return Localization.Loc.T("hud.night.role.hunter");
             if (badge == NightHuntMode.HiderBadge) return Localization.Loc.T("hud.night.role.hider");
@@ -459,41 +366,26 @@ namespace CarParty.Modes
             return badge;
         }
 
-        /// <summary>
-        /// Any machine: the look this mode's rounds are graded to on top of the game's own (see Fx.ModeGrading) - the
-        /// neon arena cold, the bomb factory warm, the night hunt dark. Neutral by default.
-        /// </summary>
+        /// <summary>Any machine: the look this mode's rounds are graded to (Fx.ModeGrading); neutral by default</summary>
         public virtual ScreenGrade Grade => ScreenGrade.Neutral;
 
         /// <summary>Any machine: names (and badges) float over the other cars during this mode's rounds.</summary>
         public virtual bool ShowNameTags => true;
 
-        /// <summary>
-        /// Any machine, while playing: big text in the middle of the screen (a number to find, a key to press) and a
-        /// smaller line under it; empty leaves the middle clear.
-        /// </summary>
+        /// <summary>Any machine, while playing: big text in the middle of the screen and a smaller line under it; empty leaves it clear</summary>
         [Obsolete("Use HudCenter (keys, rendered in each machine's language; UI_HUD_PLAN 10). Kept for modes not moved yet.")]
         public virtual (string main, string sub) CenterText(NetworkPlayer local) => (string.Empty, string.Empty);
 
-        // ================= The HUD as data (H-01) =================
-        // Every member below runs on EVERY machine and may read only what every machine has: the replicated player
-        // state (ModeValue, IsInWorld, Badge, Slot...), the map, this machine's own presentation state. Never the host's
-        // rule state (the Players list, a winner field, scores kept in a dictionary): a client has none of it. The HUD
-        // asks about ten times a second; the containers come in cleared.
+        // HUD data members run on every machine and may read only replicated state, never the host's rule state;
+        // the HUD asks about ten times a second, containers come in cleared
 
         /// <summary>Which layout the HUD draws this mode with; <see cref="HudArchetype.Legacy"/>: the text members.</summary>
         public virtual HudArchetype HudLayout => HudArchetype.Legacy;
 
-        /// <summary>
-        /// What the number on the tower is, as a column header in the tables (a key: "hud.metric.knocks"); null: named
-        /// by its kind (points, time, gap, %...).
-        /// </summary>
+        /// <summary>Column header of the tower number (a key like "hud.metric.knocks"); null: named by its kind</summary>
         public virtual string HudMetricKey => null;
 
-        /// <summary>
-        /// Any machine: <paramref name="player"/>'s row in the tower, its place among <paramref name="players"/> (the
-        /// GameManager's list, the same on every machine) by this round's measure.
-        /// </summary>
+        /// <summary>Any machine: the player's row in the tower, its place among players by this round's measure</summary>
         public virtual HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);
@@ -501,10 +393,7 @@ namespace CarParty.Modes
             return entry;
         }
 
-        /// <summary>
-        /// Any machine: the tower, top to bottom - every player's <see cref="HudRank"/>, those still playing first by
-        /// place, then the finished, then those out. A mode may fill it at once instead (one pass over the standings).
-        /// </summary>
+        /// <summary>Any machine: the tower, top to bottom: playing by place, then finished, then out; a mode may fill it in one pass</summary>
         public virtual void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
         {
             if (players == null) return;
@@ -525,7 +414,7 @@ namespace CarParty.Modes
             static int Order(HudRankState s) => s switch
             {
                 HudRankState.Playing => 0,
-                HudRankState.Finished => 0, // a race's finishers keep their places above those still on the road
+                HudRankState.Finished => 0,
                 HudRankState.Out => 1,
                 _ => 2,
             };
@@ -546,10 +435,7 @@ namespace CarParty.Modes
         /// <summary>Any machine, while playing: the middle's big text and the line under it; empty leaves it clear.</summary>
         public virtual (HudText main, HudText sub) HudCenter(NetworkPlayer local) => default;
 
-        /// <summary>
-        /// Any machine, in the countdown and while playing: the mode's own camera (the labyrinth's top-down view) for
-        /// the car followed; false keeps the player's chosen camera.
-        /// </summary>
+        /// <summary>Any machine: the mode's own camera for the followed car (the labyrinth's top-down view); false keeps the player's camera</summary>
         public virtual bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
         {
             position = default;
@@ -558,10 +444,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>
-        /// Any machine, for the car it drives: the player may shut the exhaust (the Muffle key: quiet, held to 40 km/h, see
-        /// <see cref="Cars.CarController.IsMuffled"/>) in this mode, from replicated state.
-        /// </summary>
+        /// <summary>Any machine: the player may shut the exhaust in this mode (Muffle key: quiet, held to 40 km/h)</summary>
         public virtual bool AllowsMuffle(NetworkPlayer player) => false;
 
         /// <summary>Host: a report from a player's own machine (see <see cref="NetworkPlayer.ReportToMode"/>).</summary>

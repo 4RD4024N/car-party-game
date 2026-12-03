@@ -3,15 +3,11 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Tuning for <see cref="SimCarPhysics"/> (ported from Muavin Sim's car profile, scaled to a party car:
-    /// lighter, slower, sharper steering). Forces are given per kilo where it matters, so changing
-    /// <see cref="mass"/> keeps the handling.
-    /// </summary>
+    /// <summary>Tuning for <see cref="SimCarPhysics"/>, ported from Muavin Sim and scaled to a party car. Forces are per kilo so mass changes keep the handling.</summary>
     [Serializable]
     public class SimCarProfile
     {
-        // Set by CarController on its runtime copy; V1 serialized tuning stays untouched.
+        // set on the runtime copy by CarController
         [NonSerialized] public DrivingVersion drivingVersion;
         [NonSerialized] public DriftV2Settings driftV2 = new();
 

@@ -7,18 +7,13 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The rules of "Dev Mayın Avcısı" (MAYIN TARLASI) with no arena in them: a 16 x 16 square of 5 m cells (the strip's
-    /// width twice over), start in the (0, 0) corner, finish in the opposite one. <see cref="Band"/> is a cell's distance
-    /// along the diagonal; the corners' triangles hold no mines. A crossed cell's network byte carries the count of mines
-    /// round it (<see cref="Opened"/>), so every machine shows the same number without knowing where the mines are.
-    /// </summary>
+    /// <summary>Rules of "Dev Mayın Avcısı": 16 x 16 cells of 5 m, start in the (0, 0) corner, finish opposite</summary>
     public static class MineRetroGrid
     {
         public const int Side = 16, Count = Side * Side;
         public const float Cell = 5f;
         public const int StartBand = 5, FinishBand = 25;
-        /// <summary>Always this many, so every machine's counter knows what is left from the blown cells alone.</summary>
+        /// <summary>Always this many, so counters know what is left from blown cells alone</summary>
         public const int Mines = 56;
         public const byte Crossed = 1, Blown = 2;
 
@@ -29,19 +24,15 @@ namespace CarParty.Modes
         public static int StateOf(byte cell) => cell & 3;
         public static int CountOf(byte cell) => cell >> 2;
 
-        /// <summary>Half way along the field, from its middle.</summary>
         public static Vector3 Middle(int index) =>
             new((index % Side + 0.5f) * Cell - Side * Cell * 0.5f, 0f, (index / Side + 0.5f) * Cell - Side * Cell * 0.5f);
 
-        /// <summary>The field's progress on this cell, 0..99.</summary>
         public static int Progress(int index) =>
             Mathf.Clamp((Band(index) - StartBand) * 100 / (FinishBand - StartBand), 0, 99);
 
-        // Sixteen starts in the start corner's triangle, in rows across the diagonal: 7, 5, 3 and 1. (distance along the
-        // diagonal, the number in the row): 4.6 m apart across it.
+        // 16 starts in the start corner's triangle, rows of 7, 5, 3, 1 (distance along the diagonal, count), 4.6 m apart
         static readonly (float along, int count)[] StartRows = { (19f, 7), (13.5f, 5), (8.2f, 3), (3.4f, 1) };
 
-        /// <summary>Where a slot starts, from the field's middle (facing the far corner, a yaw of 45).</summary>
         public static Vector3 StartOffset(int slot)
         {
             int i = Mathf.Abs(slot) % 16;
@@ -56,7 +47,6 @@ namespace CarParty.Modes
             return Vector3.zero;
         }
 
-        /// <summary>Host: where the mines are. Two safe ways from corner to corner, the rest shared out at random.</summary>
         public static bool[] Lay()
         {
             var safe = new bool[Count];
@@ -75,8 +65,7 @@ namespace CarParty.Modes
             return mines;
         }
 
-        // A staircase from corner to corner, cell to side-by-side cell, so a car can always drive it square by square. It
-        // leans to one side and now and then swaps, so the two ways wander apart.
+        // staircase corner to corner so a car can drive it square by square; leans to one side and swaps now and then
         static void SafeWay(bool[] safe, float eastLean)
         {
             int c = 0, r = 0;
@@ -91,7 +80,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The count of mines round every cell (a mine's neighbours), the classic eight.</summary>
         public static byte[] Counts(bool[] mines)
         {
             var counts = new byte[Count];
@@ -106,7 +94,7 @@ namespace CarParty.Modes
             return counts;
         }
 
-        /// <summary>Host: opens a cell; a cell with no mines round it opens its neighbours too (they cannot hold one).</summary>
+        /// <summary>Host: opens a cell; a cell with no mines round it opens its neighbours too</summary>
         public static void Open(PartyModeNet net, byte[] counts, int index)
         {
             if (!net || counts == null || net.Cell(index) != 0) return;
@@ -130,11 +118,7 @@ namespace CarParty.Modes
         }
     }
 
-    /// <summary>
-    /// Bots on the square: they read the numbers as a player would. Round an open number the unopened cells share its
-    /// mines (less those already blown): none left means those cells are safe, as many left as cells means certain mines,
-    /// else a share each. Each bot has a cost-to-finish over the whole grid from that, and takes the cheapest next cell.
-    /// </summary>
+    /// <summary>Bots on the square: read the numbers as a player would, cost-to-finish over the grid, cheapest next cell</summary>
     public sealed class MineRetroBots
     {
         const float ReplanSeconds = 0.35f;
@@ -201,8 +185,7 @@ namespace CarParty.Modes
                 }
         }
 
-        // Going to n from a side or a corner: its length, what n costs, and past a corner a share of the safer of the two
-        // cells it clips.
+        // cost of going to n from a side or corner; past a corner a share of the safer clipped cell
         static float Step(float[] cost, int from, int to)
         {
             int dc = to % MineRetroGrid.Side - from % MineRetroGrid.Side, dr = to / MineRetroGrid.Side - from / MineRetroGrid.Side;
@@ -219,7 +202,6 @@ namespace CarParty.Modes
                 plan.cost[i] = danger <= 0f ? 0f : danger >= 0.999f ? 60f : bold * (0.15f + danger * 2.2f);
                 plan.togo[i] = MineRetroGrid.IsFinish(i) ? 0f : float.MaxValue;
             }
-            // Sweeps both ways over the grid: settled after a few, as the costs run corner to corner.
             for (int pass = 0; pass < 6; pass++)
             {
                 bool changed = false;
@@ -267,10 +249,7 @@ namespace CarParty.Modes
             return pick;
         }
 
-        /// <summary>
-        /// Host: this bot's way on from <paramref name="local"/> (from the field's middle). <paramref name="bold"/> is what an unknown
-        /// cell is worth to it, as the strip's bots have (the bolder ones break new ground).
-        /// </summary>
+        /// <summary>Host: this bot's way on from local (from the field's middle); bold is what an unknown cell is worth to it</summary>
         public BotGoal Goal(PartyModeNet net, NetworkPlayer bot, Vector3 centre, Vector3 local, float bold)
         {
             float now = Time.time;
@@ -296,19 +275,12 @@ namespace CarParty.Modes
             bool safe = IsSafeGround(net, next);
             int after = Next(plan, next);
             bool straight = after - next == next - here && !MineRetroGrid.IsFinish(after) && IsSafeGround(net, after);
-            // Cells are short: a straight known way may run, a turn or the unknown is taken in hand.
             if (safe && straight) return BotGoal.DriveTo(centre + MineRetroGrid.Middle(after), 16f, boost: true).AvoidingCars();
             return BotGoal.DriveTo(centre + MineRetroGrid.Middle(next), safe ? 12f : 9f).AvoidingCars();
         }
     }
 
-    /// <summary>
-    /// The arena of "Dev Mayın Avcısı", a retro 90s desktop: a grey bevelled giant grid in a window frame, a title bar, red
-    /// counters, a pixel smiley at the finish, a giant cursor drifting over it all, far windows and icons in a teal void.
-    /// The view of the square lives here too: on every machine it reads the cells from <see cref="PartyModeNet"/> and swaps a raised
-    /// key for an open one with its number, or the red one with its mine. Its only link back to the mode is the mode's
-    /// own (this object is destroyed with the map).
-    /// </summary>
+    /// <summary>Arena of "Dev Mayın Avcısı", a retro 90s desktop, plus the cells' view: reads PartyModeNet, swaps keys for numbers or mines</summary>
     public sealed class MineRetroArena : MonoBehaviour
     {
         static readonly Color Grey = new(0.788f, 0.804f, 0.824f);     // #C9CDD2
@@ -317,7 +289,7 @@ namespace CarParty.Modes
         static readonly Color Red = new(0.8f, 0.122f, 0.102f);        // #CC1F1A
         static readonly Color Ink = new(0.071f, 0.071f, 0.078f);      // #121214
         static readonly Color Lcd = new(0.949f, 0.2f, 0.2f);          // #F23333
-        static readonly Color Teal = new(0f, 0.502f, 0.502f);         // the old desktop's own
+        static readonly Color Teal = new(0f, 0.502f, 0.502f);
         static readonly Color Blue = new(0.122f, 0.278f, 0.722f);     // #1F47B8
         static readonly Color Yellow = new(1f, 0.8f, 0.2f);           // #FFCC33
         static readonly Color[] NumberColours =
@@ -347,7 +319,6 @@ namespace CarParty.Modes
         float nextFinishCheck;
         bool someoneFinished;
 
-        /// <summary>Every machine: the whole arena under <paramref name="root"/>, its centre at <paramref name="centre"/>.</summary>
         public static MineRetroArena Build(Transform root, Vector3 centre, GameMode mode)
         {
             var view = root.gameObject.AddComponent<MineRetroArena>();
@@ -361,7 +332,7 @@ namespace CarParty.Modes
             return view;
         }
 
-        // Invisible: stops cars, shows nothing.
+        // invisible: stops cars, shows nothing
         static GameObject Solid(Transform root, string name, Vector3 at, Vector3 size)
         {
             var go = ArenaKit.Box(root, name, at, size, Color.gray);
@@ -372,8 +343,7 @@ namespace CarParty.Modes
         void BuildFloor(Transform root)
         {
             float span = MineRetroGrid.Side * MineRetroGrid.Cell;
-            // The floor the cars drive on: a flat top at 0, whatever the cells above and below it show. The plate in
-            // the seams below it is the dark line between two keys.
+            // flat top at 0 whatever the cells show; the plate in the seams is the dark line between keys
             Solid(root, "RetroFloor", centre + new Vector3(0f, -0.5f, 0f), new Vector3(span + 4f, 1f, span + 4f));
             ArenaKit.Box(root, "RetroPlate", centre + new Vector3(0f, -0.8f, 0f), new Vector3(span + 3.6f, 1f, span + 3.6f), Seam, collider: false);
             for (int i = 0; i < MineRetroGrid.Count; i++)
@@ -394,7 +364,7 @@ namespace CarParty.Modes
         void BuildFrame(Transform root)
         {
             float half = MineRetroGrid.Side * MineRetroGrid.Cell * 0.5f;
-            // Each wall's -X (its field side) to the field: east is unturned, the others a quarter on each.
+            // each wall's -X (field side) to the field: east unturned, the rest a quarter turn each
             for (int k = 0; k < 4; k++)
             {
                 float along = -half + 10f + k * 20f;
@@ -407,7 +377,7 @@ namespace CarParty.Modes
                 foreach (float sz in new[] { -1f, 1f })
                     ArenaKit.Box(root, "RetroCorner", centre + new Vector3(sx * (half + 1f), 1.3f, sz * (half + 1f)), new Vector3(2.3f, 3.6f, 2.3f), Grey,
                         art: "MineRetroCorner");
-            // The shell over the frame: taller than any throw, closed by a roof.
+            // shell over the frame, taller than any throw, closed by a roof
             float reach = half + 4.2f;
             Solid(root, "RetroShell", centre + new Vector3(reach, 12.5f, 0f), new Vector3(2f, 26f, reach * 2f + 2f));
             Solid(root, "RetroShell", centre + new Vector3(-reach, 12.5f, 0f), new Vector3(2f, 26f, reach * 2f + 2f));
@@ -423,18 +393,16 @@ namespace CarParty.Modes
         void BuildSetPieces(Transform root)
         {
             float half = MineRetroGrid.Side * MineRetroGrid.Cell * 0.5f;
-            // The title bar over the north wall. Its front (the model's -Y, the box's -Z) to the field; left of the smiley.
+            // title bar over the north wall, front (model -Y, box -Z) to the field; left of the smiley
             Vector3 bar = centre + new Vector3(-2f, 7.05f, half + 3.4f);
             ArenaKit.Box(root, "RetroTitle", bar, new Vector3(80f, 8f, 1.2f), Blue, collider: false, art: "MineRetroTitleBar");
-            // 5 cm before the bar's blue plane, 0.4 off the box's middle.
+            // 5 cm before the bar's blue plane, 0.4 off the box's middle
             ArenaKit.LabelKey(root, "RetroTitleText", bar + new Vector3(-22f, 0f, -0.45f), Quaternion.identity, "map.mine.1", 0.55f, Color.white);
 
-            // The two red counters on the east wall, facing the field.
             Quaternion toWest = Quaternion.Euler(0f, 90f, 0f);
             minesLabel = Counter(root, new Vector3(half + 3f, 6.4f, -18f), toWest);
             timeLabel = Counter(root, new Vector3(half + 3f, 6.4f, 18f), toWest);
 
-            // The smiley above the finish corner, turned to the start corner: three faces, one shown.
             smileyRest = centre + new Vector3(half + 4f, 9.2f, half + 4f);
             var holder = new GameObject("RetroSmiley");
             holder.transform.SetParent(root, false);
@@ -446,7 +414,7 @@ namespace CarParty.Modes
             dead.SetActive(false);
             cool.SetActive(false);
 
-            // The cursor, tip up, tilted toward the start corner. It flies free of the cars' cameras (see Update).
+            // cursor flies free of the cars' cameras (see Update)
             cursorTarget = centre + new Vector3(0f, 16f, 0f);
             cursor = ArenaKit.Box(root, "RetroCursor", cursorTarget, new Vector3(12f, 1.5f, 19f), Pale,
                 Quaternion.Euler(-38f, 45f, 0f), collider: false, art: "MineRetroCursor").transform;
@@ -458,20 +426,16 @@ namespace CarParty.Modes
         TextMesh Counter(Transform root, Vector3 at, Quaternion facing)
         {
             ArenaKit.Box(root, "RetroLcd", centre + at, new Vector3(14f, 6f, 1.5f), Ink, facing, collider: false, art: "MineRetroLcd");
-            // 5 cm before the housing's black plate, which is 0.5 off the box's middle.
+            // 5 cm before the housing's black plate, 0.5 off the box's middle
             return ArenaKit.Label(root, "RetroLcdText", centre + at + facing * new Vector3(0f, 0f, -0.55f), facing, "000", 0.6f, Lcd);
         }
 
         void BuildDesktop(Transform root)
         {
-            // The void: a desktop 40 m below, the fog and the sky its colour.
             ArenaKit.Box(root, "RetroDesktop", centre + new Vector3(0f, -40.5f, 0f), new Vector3(1600f, 1f, 1600f), Teal, collider: false);
-            // Far windows, facing the field, above the frame from any place on the floor.
             foreach (var at in new[] { new Vector3(-70f, 58f, 190f), new Vector3(200f, 32f, -60f), new Vector3(-190f, 28f, 40f), new Vector3(30f, 28f, -200f) })
                 Far(root, "MineRetroWindow", at, new Vector3(70f, 50f, 2f), Grey);
-            // The bar along the eastern horizon.
             Far(root, "MineRetroTaskbar", new Vector3(250f, 4f, 0f), new Vector3(400f, 10f, 3.1f), Grey);
-            // The icons, turning slowly.
             var icons = new (string key, Vector3 at, Vector3 size)[]
             {
                 ("MineRetroIconFolder", new Vector3(118f, 26f, 118f), new Vector3(16f, 13f, 3f)),
@@ -499,13 +463,10 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
             air.transform.position = centre;
-            // A flat office light from up-left, teal air and no real sky: the screen's own colours.
             air.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky()
                 .Configure(new Vector3(52f, -35f, 0f), new Color(1f, 0.98f, 0.95f), 1.15f, Teal, 0.0016f, Teal,
                     new Color(0.62f, 0.72f, 0.72f), new Color(0.62f, 0.66f, 0.66f), new Color(0.4f, 0.5f, 0.5f), 1.1f);
         }
-
-        // ================= The view, every machine =================
 
         void Update()
         {
@@ -547,7 +508,6 @@ namespace CarParty.Modes
             SetActiveIfChanged(smile, !isDead && !someoneFinished);
             smileyHolder.position = smileyRest + new Vector3(0f, Mathf.Sin(now * 1.4f) * 0.35f, 0f);
 
-            // The cursor: a slow drift across the screen, off to a cell that just blew and back.
             Vector3 drift = centre + new Vector3(Mathf.Sin(now * 0.21f) * 30f, 16f + Mathf.Sin(now * 1.1f) * 1.5f, Mathf.Sin(now * 0.13f + 1f) * 30f);
             Vector3 goal = now < clickUntil ? cursorTarget + new Vector3(0f, Mathf.Sin(now * 9f) * 0.8f, 0f) : drift;
             cursor.position = Vector3.Lerp(cursor.position, goal, 1f - Mathf.Exp(-Time.deltaTime * (now < clickUntil ? 3f : 0.8f)));
@@ -596,7 +556,7 @@ namespace CarParty.Modes
             overlay[i] = Plate(parent, "RetroOpen", at, 0.22f, -0.14f, Pale, "MineRetroCellOpen");
             int count = MineRetroGrid.CountOf(cell);
             if (count < 1 || count > 8) return;
-            // The decal rung: 3 cm over the open cell's top (-0.03), 2 cm thick. Its "up" along the grid's +Z.
+            // decal rung 3 cm over the open cell's top, 2 cm thick, its up along grid +Z
             number[i] = ArenaKit.Box(parent, "RetroNumber", at + new Vector3(0f, 0.01f, 0f), new Vector3(3f, 0.02f, 3.8f), NumberColours[count - 1],
                 collider: false, art: "MineRetroNumber" + count);
         }

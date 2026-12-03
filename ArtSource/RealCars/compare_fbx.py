@@ -47,7 +47,6 @@ def load(p):
                 res["lamps"][o.name] = np.round(c, 3).tolist()
             continue
         tris += t
-        # Unity's vertices: split by normal (and material)
         me.calc_loop_triangles() if hasattr(me, "calc_loop_triangles") else None
         nrm = np.empty(len(me.loops) * 3, dtype=np.float32)
         me.corner_normals.foreach_get("vector", nrm)
@@ -67,7 +66,6 @@ def load(p):
     def reach(v, share):
         v = np.sort(v)
         return float(v[int(round(share * (len(v) - 1)))])
-    # Blender: x = across, y = along (front -y), z = up
     res["outline"] = dict(half_width=round(reach(np.abs(P[:, 0] - mid[0]), 0.985), 3), front=round(reach(-P[:, 1], 0.998), 3),
                           back=round(reach(P[:, 1], 0.998), 3), top=round(reach(P[:, 2], 0.995), 3))
     return res

@@ -21,7 +21,6 @@ def desc(objs):
     return d
 res = Z.scan(0.0299)
 res["model_objs"] = desc(m); res["lamp_objs"] = desc(l)
-# bounding box of the model
 import mathutils
 vs = [o.matrix_world @ v.co for o in m if o.type == "MESH" for v in o.data.vertices]
 res["bbox"] = [[round(min(v[i] for v in vs), 4), round(max(v[i] for v in vs), 4)] for i in range(3)]

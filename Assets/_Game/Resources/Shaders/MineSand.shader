@@ -63,7 +63,7 @@ Shader "CarParty/Mine Sand"
             }
             half4 Frag(Varyings v) : SV_Target
             {
-                // World-space projection stays continuous where the terrain chunks meet.
+                // world-space projection keeps terrain chunk seams continuous
                 float2 p = v.positionWS.xz;
                 float broad = Noise(p * 0.055);
                 float mid = Noise(p * 0.31);
@@ -74,7 +74,7 @@ Shader "CarParty/Mine Sand"
                 {
                     float2 uv = p / 3.0;
                     float2 dx = ddx(uv), dy = ddy(uv);
-                    // Two shifted copies blend on a large scale to hide repeating tiles.
+                    // two shifted copies blended at large scale hide tiling
                     float blend = smoothstep(0.25, 0.75, Noise(p * 0.075 + 7.3));
                     float2 uvB = uv + float2(0.37, 0.61);
                     half3 albedoA = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceAlbedo, sampler_SurfaceAlbedo, uv, _SurfaceIndex, dx, dy).rgb;

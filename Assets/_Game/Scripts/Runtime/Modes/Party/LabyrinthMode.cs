@@ -8,19 +8,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Get out of the labyrinth. A new maze every round, in fog, seen from a fixed-height top-down camera that hangs
-    /// lower than the walls: you see your own corridor and nothing over the walls, even hugging one.
-    /// Fair by construction: the maze is eight sealed regions meeting in the middle, every one the same randomly
-    /// grown maze turned and mirrored (the eight symmetries of a square), each with its own start beside the centre
-    /// and its own exit on the outside (eight exits). Every player gets a region of their own, so nobody can follow
-    /// anyone, and every way out is exactly as long. First out scores; the round ends when all are out or time is up
-    /// (then the car nearest its exit along the maze scores). As time goes on the HUD helps: first which way the exit
-    /// lies, later the right way at every turn.
-    /// The host picks the seed (<see cref="PartyModeNet.MazeSeed"/>); every machine grows the same maze from it.
-    /// Once a round, a player may smash the inner wall ahead with the horn: the same wall opens in all eight regions
-    /// (the maze stays fair), replicated through <see cref="PartyModeNet"/>'s cells.
-    /// </summary>
+    /// <summary>Get out of the labyrinth: eight sealed regions, each the same random maze turned and mirrored, each with its own start by the centre and exit outside, so the race is fair.
+    /// A fixed-height top-down camera hangs lower than the walls. First out scores; at time up the car nearest its exit along the maze scores. The HUD hints the exit's direction first, the right way at every turn later.
+    /// The host picks the seed (<see cref="PartyModeNet.MazeSeed"/>) and every machine grows the same maze. Once a round a player may smash the inner wall ahead with the horn:
+    /// the same wall opens in all eight regions, replicated through <see cref="PartyModeNet"/>'s cells.</summary>
     public partial class LabyrinthMode : GameMode
     {
         [Header("Maze")]
@@ -55,8 +46,7 @@ namespace CarParty.Modes
         static readonly int[] RegionOrder = { 0, 2, 4, 6, 1, 3, 5, 7 };
         const int Regions = 8;
 
-        // The one-use wall break (the horn): how far ahead of the car's nose a wall may be, where the nose is, and the
-        // recoil of the smash (a push back, most of the speed gone).
+        // one-use wall break (horn): how far ahead of the nose a wall may be, where the nose is, and the smash recoil (a push back, most speed gone)
         const float BreakReach = 4f;
         const float NoseAhead = 2f;
         const float BreakRecoil = 5f;
@@ -70,8 +60,8 @@ namespace CarParty.Modes
 
         int Q => quadrantCells;
         int N => quadrantCells * 2;
-        // The replicated cells: one per inner wall of the template (east walls, then north walls, index
-        // (x * Q + z) [+ Q*Q for north]; see WallIndex), then one per region (its player's break used or not).
+        // replicated cells: one per inner wall of the template (east walls, then north; index (x * Q + z) [+ Q*Q for north], see WallIndex),
+        // then one per region (its player's break used or not)
         int WallCellCount => 2 * Q * Q;
         int CellCount => WallCellCount + Regions;
         /// <summary>The maze's middle and half its width: out past that is out of the maze.</summary>
@@ -80,18 +70,17 @@ namespace CarParty.Modes
 
         // The template: one region's maze in quadrant-local cells (i, j), 0 <= j < i < Q.
         List<(Vector2Int a, Vector2Int b)> templatePassages;
-        List<Vector2Int> templatePath; // start .. exit
+        List<Vector2Int> templatePath;
         Vector2Int templateExit;
-        Dictionary<Vector2Int, List<Vector2Int>> templateLinks; // the passages, both ways
-        Dictionary<Vector2Int, int> templateToExit; // every cell's distance along the maze to the exit
+        Dictionary<Vector2Int, List<Vector2Int>> templateLinks;
+        Dictionary<Vector2Int, int> templateToExit;
         int builtSeed;
 
         Transform floorRoot, wallRoot;
-        // Every machine: the pieces of every inner wall by its template index (one piece per region), and the walls
-        // smashed so far this round (the replicated cells applied).
+        // every machine: pieces of every inner wall by template index (one per region), and the walls smashed so far
         readonly Dictionary<int, List<GameObject>> wallPieces = new();
         readonly HashSet<int> brokenWalls = new();
-        // Host: the horn as last seen (its rising edge smashes), and who has used the break.
+        // host: the horn as last seen (rising edge smashes), and who has used the break
         readonly Dictionary<NetworkPlayer, bool> hornHeld = new();
         readonly HashSet<NetworkPlayer> breakUsed = new();
         readonly Dictionary<NetworkPlayer, int> regionOf = new();
@@ -123,7 +112,7 @@ namespace CarParty.Modes
         {
             ApplyMazeLibraryProfile();
             BuildFloor();
-            // The maze's shape depends on the look: a seed heard before the map's change was grown for the old one.
+            // maze shape depends on the look: a seed heard before the map's change was grown for the old one
             MazeTempleDoorEnsureGrown();
             if (templatePassages != null) BuildWalls();
         }
@@ -154,14 +143,12 @@ namespace CarParty.Modes
             SetFog(false);
         }
 
-        // ================= Maze (every machine) =================
-
         void BuildFloor()
         {
             floorRoot = ArenaKit.Root("LabyrinthArena");
             float span = HalfSpan * 2f + cellSize * 8f;
             ArenaKit.Box(floorRoot, "Floor", center - Vector3.up * 0.5f, new Vector3(span, 1f, span), ThemeFloorColor, art: FloorArt);
-            // A 5 m rim far outside: out of the maze is out of the round, but nobody drops off the world meanwhile.
+            // 5 m rim far outside: out of the maze is out of the round, but nobody drops off the world
             float rim = span * 0.5f;
             for (int side = 0; side < 4; side++)
             {
@@ -179,28 +166,21 @@ namespace CarParty.Modes
             if (seed == 0 || seed == builtSeed) return;
             builtSeed = seed;
             GenerateTemplate(seed);
-            brokenWalls.Clear(); // a new maze: whole again (the host's cells say which of its walls are down)
+            brokenWalls.Clear();
             if (MapShown) BuildWalls();
         }
 
         /// <summary>How this round's maze is grown (from its seed, the same on every machine; see <see cref="GenerateTemplate"/>).</summary>
         public enum MazeStyle { Winding, Straight, Branching }
 
-        /// <summary>This round's maze: how it was grown, how many loops were opened in it, how many open rooms it has.</summary>
         public MazeStyle Style { get; private set; }
         public float LoopShare { get; private set; }
         public int RoomCount { get; private set; }
 
-        /// <summary>
-        /// One region's maze from <paramref name="seed"/>. Not only the corridors differ from round to round but the kind
-        /// of maze: grown <see cref="MazeStyle.Winding"/> (long single corridors curling about), <see cref="MazeStyle.Straight"/>
-        /// (long straight runs and sharp turns) or <see cref="MazeStyle.Branching"/> (short dead ends and forks
-        /// everywhere); then none, some or many of its dead ends opened into loops (more than one way out), and up to two
-        /// open rooms where corridors meet. The eight regions stay alike, so it stays fair.
-        /// </summary>
+        /// <summary>One region's maze from <paramref name="seed"/>; the kind varies per round (Winding, Straight, Branching), with none to many dead ends opened into loops and up to two open rooms. The eight regions stay alike.</summary>
         void GenerateTemplate(int seed)
         {
-            // The looks with a profile of their own. The temple's call comes first: it notes the look the template is for, on every look.
+            // looks with a profile of their own; the temple's call comes first: it notes the look the template is for, on every look
             if (MazeTempleDoorGenerate(seed)) return;
             if (CornFieldTemplate(seed)) return;
             var random = new System.Random(seed);
@@ -223,7 +203,6 @@ namespace CarParty.Modes
             var visited = new HashSet<Vector2Int> { start };
             if (Style == MazeStyle.Branching)
             {
-                // Grown from everywhere at once (a random open edge each time): many short side passages.
                 var frontier = new List<(Vector2Int from, Vector2Int to)>();
                 void AddFrontier(Vector2Int c)
                 {
@@ -245,8 +224,7 @@ namespace CarParty.Modes
             }
             else
             {
-                // Grown as one walk that backs up at dead ends; the straight kind keeps on in the same direction when
-                // it can, most of the time.
+                // one walk that backs up at dead ends; the straight kind keeps its direction most of the time
                 var stack = new Stack<(Vector2Int cell, Vector2Int heading)>();
                 stack.Push((start, Vector2Int.right));
                 while (stack.Count > 0)
@@ -267,7 +245,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // Open rooms: a block of 2x2 or 3x3 cells with every wall inside it gone.
             for (int r = 0; r < RoomCount; r++)
             {
                 int size = 2 + random.Next(2);
@@ -290,7 +267,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // Loops: some dead ends opened into a neighbour, so there is more than one way through.
             if (LoopShare > 0f)
                 foreach (var cell in links.Keys.ToList())
                 {
@@ -299,7 +275,6 @@ namespace CarParty.Modes
                     if (others.Count > 0) Connect(cell, others[random.Next(others.Count)]);
                 }
 
-            // The exit: the cell on the outer side that is furthest from the start along the maze.
             var parent = new Dictionary<Vector2Int, Vector2Int>();
             var distance = new Dictionary<Vector2Int, int> { [start] = 0 };
             var queue = new Queue<Vector2Int>();
@@ -328,7 +303,6 @@ namespace CarParty.Modes
             templateToExit = Distances(templateExit);
         }
 
-        /// <summary>Every template cell's distance along the maze to <paramref name="from"/> (in cells).</summary>
         Dictionary<Vector2Int, int> Distances(Vector2Int from)
         {
             var distance = new Dictionary<Vector2Int, int> { [from] = 0 };
@@ -351,10 +325,7 @@ namespace CarParty.Modes
         /// <summary>A template cell: in the region (the octant between the +x axis and the diagonal, the diagonal itself out).</summary>
         bool InRegion(Vector2Int c) => c.y >= 0 && c.x > c.y && c.x < Q;
 
-        /// <summary>
-        /// Any machine: the template cell a point is in, and whose region that is (every region is the template turned
-        /// and mirrored, so the same cell means the same place on the way out); false outside every region.
-        /// </summary>
+        /// <summary>Any machine: the template cell a point is in and whose region that is (regions are the template turned and mirrored); false outside every region.</summary>
         bool TemplateCell(Vector3 position, out Vector2Int cell, out int region) => TemplateCell(position, out cell, out region, out _);
 
         /// <summary>As above, with the point itself in template cell units (<paramref name="local"/>, the cell's corner at whole numbers).</summary>
@@ -381,7 +352,6 @@ namespace CarParty.Modes
             return p;
         }
 
-        /// <summary>The neighbour of <paramref name="cell"/> one step closer by <paramref name="distance"/> (itself at the end).</summary>
         Vector2Int StepDown(Vector2Int cell, Dictionary<Vector2Int, int> distance)
         {
             var best = cell;
@@ -405,7 +375,6 @@ namespace CarParty.Modes
             list.Add(b);
         }
 
-        /// <summary>A template cell (or a point in cell units, centre-relative) in region <paramref name="region"/>.</summary>
         static Vector2 MapPoint(Vector2 p, int region)
         {
             if (region % 2 == 1) p = new Vector2(p.y, p.x);
@@ -428,7 +397,6 @@ namespace CarParty.Modes
             if (wallRoot) Destroy(wallRoot.gameObject);
             wallRoot = ArenaKit.Root("LabyrinthWalls");
 
-            // Open edges of the whole grid: east[x, z] between (x,z) and (x+1,z); north[x, z] between (x,z) and (x,z+1).
             var east = new bool[N + 1, N];
             var north = new bool[N, N + 1];
             void Open(Vector2Int a, Vector2Int b)
@@ -439,20 +407,17 @@ namespace CarParty.Modes
             for (int region = 0; region < 8; region++)
             {
                 foreach (var (a, b) in templatePassages) Open(MapCell(a, region), MapCell(b, region));
-                // The way out: through the outer wall beside the exit cell.
                 var exit = MapCell(templateExit, region);
                 Vector2 outward = MapPoint(Vector2.right, region);
                 if (Mathf.Abs(outward.x) > 0.5f) east[outward.x > 0f ? exit.x + 1 : exit.x, exit.y] = true;
                 else north[exit.x, outward.y > 0f ? exit.y + 1 : exit.y] = true;
                 var mark = CellWorld(exit) + new Vector3(outward.x, 0f, outward.y) * (cellSize * 0.5f);
-                // The mark's arrow (its +Z) points out of the maze.
                 ArenaKit.Box(wallRoot, "ExitMark", mark + Vector3.up * 0.03f, new Vector3(cellSize * 0.9f, 0.06f, cellSize * 0.9f), ExitColor,
                     Quaternion.LookRotation(new Vector3(outward.x, 0f, outward.y)), collider: false, art: "MazeExit");
             }
 
-            // The inner walls (between two cells of a region) are one piece per cell, so one can be smashed: the same
-            // template wall is one piece in every region, kept by its index (see WallIndex). The grid edges they are on:
-            // east[x, z] as (true, x, z), north[x, z] as (false, x, z).
+            // inner walls (between two cells of a region) are one piece per cell so one can be smashed; the same template wall is one piece in every region, kept by its index (see WallIndex);
+            // grid edges: east[x, z] as (true, x, z), north[x, z] as (false, x, z)
             wallPieces.Clear();
             brokenWalls.Clear();
             var innerEdges = new Dictionary<(bool east, int x, int z), int>();
@@ -467,9 +432,8 @@ namespace CarParty.Modes
             {
                 var edge = kv.Key;
                 int index = kv.Value;
-                // Where walls cross or meet end to end their faces must not lie in one plane (they would flicker): the
-                // breakable inner walls a little slimmer than the runs, and each direction's tops a little apart.
-                // Inner walls in a line meet end to end: every other one a hair slimmer and lower again.
+                // walls that cross or meet end to end must not share a plane (they would flicker): breakable inner walls a little slimmer than the runs,
+                // each direction's tops a little apart, and every other inner wall in a line a hair slimmer and lower again
                 float odd = ((edge.east ? edge.z : edge.x) & 1) * 0.01f;
                 var piece = edge.east
                     ? Wall(new Vector3((edge.x - Q) * cellSize, 0f, (edge.z + 0.5f - Q) * cellSize), new Vector3(wallThickness - Slim - odd * 2f, wallHeight + TopStep * 0.5f - odd, cellSize + wallThickness))
@@ -478,8 +442,7 @@ namespace CarParty.Modes
                 pieces.Add(piece);
             }
 
-            // The other walls (the outer boundary, between the regions) on every closed edge, in long runs (each grown
-            // by half a thickness at both ends: no gaps at corners).
+            // other walls (outer boundary, between regions) on every closed edge in long runs, grown half a thickness at both ends: no gaps at corners
             for (int x = 0; x <= N; x++)
                 Runs(z => !east[x, z] && !innerEdges.ContainsKey((true, x, z)), N, (from, to) => Wall(new Vector3((x - Q) * cellSize, 0f, ((from + to) * 0.5f - Q) * cellSize),
                     new Vector3(wallThickness, wallHeight + TopStep, (to - from) * cellSize + wallThickness)));
@@ -487,7 +450,6 @@ namespace CarParty.Modes
                 Runs(x => !north[x, z] && !innerEdges.ContainsKey((false, x, z)), N, (from, to) => Wall(new Vector3(((from + to) * 0.5f - Q) * cellSize, 0f, (z - Q) * cellSize),
                     new Vector3((to - from) * cellSize + wallThickness, wallHeight, wallThickness)));
 
-            // The diagonals between the regions are solid.
             for (int region = 0; region < 8; region += 2)
                 for (int i = 0; i < Q; i++)
                 {
@@ -500,7 +462,6 @@ namespace CarParty.Modes
             if (Arena is GardenArena or CornArena) MazeTempleShell();
         }
 
-        // How much slimmer the inner walls are than the runs, and how far apart the tops of crossing walls lie.
         const float Slim = 0.04f, TopStep = 0.03f;
 
         static void Runs(System.Func<int, bool> closed, int count, System.Action<int, int> run)
@@ -518,9 +479,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A wall: one piece in the garden maze (its model stretched to the run), pieces a cell long in the themed ones
-        // (their models are a cell's length, and would smear across a long run). The first piece is the one returned
-        // (an inner wall is a cell long: one piece).
+        // a wall: one piece in the garden maze (model stretched to the run), pieces a cell long in the themed ones (their models would smear on a long run); returns the first piece
         GameObject Wall(Vector3 offset, Vector3 size)
         {
             float longSide = Mathf.Max(size.x, size.z);
@@ -534,8 +493,7 @@ namespace CarParty.Modes
             for (int i = 0; i < pieces; i++)
             {
                 Vector3 at = offset + along * ((i + 0.5f) * each - longSide * 0.5f);
-                // Neighbours overlap by a centimetre: every other piece a hair slimmer and lower, so the overlap shows
-                // one face, not two fighting.
+                // neighbours overlap by a centimetre: every other piece a hair slimmer and lower, so the overlap shows one face, not two fighting
                 float slim = i % 2 == 1 ? 0.02f : 0f;
                 Vector3 one = size.x > size.z ? new Vector3(each + 0.01f, size.y - slim, size.z - slim) : new Vector3(size.x - slim, size.y - slim, each + 0.01f);
                 var go = ArenaKit.LongBox(wallRoot, "Wall", center + at + Vector3.up * one.y * 0.5f, one, ThemeWallColor, WallArt);
@@ -544,12 +502,7 @@ namespace CarParty.Modes
             return first;
         }
 
-        // ================= Wall break (every machine) =================
-
-        /// <summary>
-        /// The replicated index of the template's inner wall between <paramref name="a"/> and its right or upper
-        /// neighbour <paramref name="b"/> (both in the region): east walls first, then north walls (see WallCellCount).
-        /// </summary>
+        /// <summary>The replicated index of the inner wall between <paramref name="a"/> and its right or upper neighbour <paramref name="b"/>: east walls first, then north (see WallCellCount).</summary>
         int WallIndex(Vector2Int a, Vector2Int b) => (a.x != b.x ? 0 : Q * Q) + a.x * Q + a.y;
 
         /// <summary>The two template cells an index stands between (see <see cref="WallIndex"/>).</summary>
@@ -561,10 +514,7 @@ namespace CarParty.Modes
             return (a, a + (east ? Vector2Int.right : Vector2Int.up));
         }
 
-        /// <summary>
-        /// The template's inner walls as grown (never the boundary, never the exit wall), each with its index - from the
-        /// passages, not the links, which a smashed wall has joined: rebuilt walls must come back the same, to fall again.
-        /// </summary>
+        /// <summary>The template's inner walls as grown (not the boundary or exit wall), each with its index; from the passages, not the links a smashed wall has joined, so rebuilt walls come back the same.</summary>
         IEnumerable<(Vector2Int a, Vector2Int b, int index)> InnerWalls()
         {
             var passages = new HashSet<(Vector2Int, Vector2Int)>();
@@ -584,10 +534,7 @@ namespace CarParty.Modes
 
         bool Linked(Vector2Int a, Vector2Int b) => templateLinks != null && templateLinks.TryGetValue(a, out var ways) && ways.Contains(b);
 
-        /// <summary>
-        /// Every machine: the inner wall <paramref name="index"/> is smashed - its piece goes in every region, and the
-        /// maze now has a passage there (the hints, the bots and the end-of-round distances all follow the new maze).
-        /// </summary>
+        /// <summary>Every machine: inner wall <paramref name="index"/> is smashed; its piece goes in every region and the maze gains a passage (hints, bots and distances follow).</summary>
         void ApplyBreak(int index)
         {
             if (index < 0 || index >= WallCellCount || templateLinks == null || !brokenWalls.Add(index)) return;
@@ -624,10 +571,7 @@ namespace CarParty.Modes
             return net && region >= 0 && net.CellCount == CellCount && net.Cell(WallCellCount + region) == Broken;
         }
 
-        /// <summary>
-        /// The closed inner wall straight ahead of <paramref name="player"/> within reach of its nose: the template cells
-        /// either side of it and its region; false with nothing to smash there (open ahead, a boundary, too far).
-        /// </summary>
+        /// <summary>The closed inner wall straight ahead of <paramref name="player"/> within reach of its nose (cells either side, region); false if there is nothing to smash.</summary>
         bool WallAhead(NetworkPlayer player, out Vector2Int cell, out Vector2Int across, out int region)
         {
             across = default;
@@ -650,12 +594,7 @@ namespace CarParty.Modes
         Vector3 WallWorld(Vector2Int a, Vector2Int b, int region) =>
             (CellWorld(MapCell(a, region)) + CellWorld(MapCell(b, region))) * 0.5f + Vector3.up * wallHeight * 0.25f;
 
-        // ================= Wall break (host) =================
-
-        /// <summary>
-        /// Host: <paramref name="player"/> smashes the wall ahead if it has its break left and there is one: marked
-        /// in the cells (every machine takes the wall down, this one right away), a zap at the wall, a recoil.
-        /// </summary>
+        /// <summary>Host: <paramref name="player"/> smashes the wall ahead if it has its break left: marked in the cells, a zap at the wall, a recoil.</summary>
         bool TryBreakWall(NetworkPlayer player)
         {
             if (!player || breakUsed.Contains(player) || !racing.Contains(player) || !player.IsInWorld) return false;
@@ -687,10 +626,7 @@ namespace CarParty.Modes
             return Mathf.Abs(local.x) < reach && Mathf.Abs(local.z) < reach && local.y > -20f && local.y < wallHeight + 20f;
         }
 
-        /// <summary>
-        /// Cells along the maze to its exit from <paramref name="position"/>: -1 in an exit's mouth (past the grid's edge
-        /// but not yet out - only a gate leads there, so it is further on than the exit cell), int.MaxValue off the maze.
-        /// </summary>
+        /// <summary>Cells along the maze to its exit from <paramref name="position"/>: -1 in an exit's mouth (only a gate leads there, so it is further on than the exit cell), int.MaxValue off the maze.</summary>
         int ToExit(Vector3 position)
         {
             if (TemplateCell(position, out var cell, out _)) return templateToExit.GetValueOrDefault(cell, int.MaxValue);
@@ -703,8 +639,6 @@ namespace CarParty.Modes
             Vector3 local = position - center;
             return Mathf.Abs(local.x) > HalfSpan + 1.5f || Mathf.Abs(local.z) > HalfSpan + 1.5f;
         }
-
-        // ================= View (every machine) =================
 
         void Update()
         {
@@ -744,8 +678,7 @@ namespace CarParty.Modes
             }
         }
 
-        // One camera only: from a fixed height right over the car (moved back it would end up inside a wall), tipped a
-        // little off straight down, north up.
+        // one camera only: fixed height right over the car (moved back it would end up inside a wall), tipped a little off straight down, north up
         public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
         {
             if (!target || !InMazeArea(target.position)) return base.CameraPose(target, out position, out rotation, out fieldOfView);
@@ -755,18 +688,15 @@ namespace CarParty.Modes
             return true;
         }
 
-        // ================= Round (host) =================
-
         public override void PrepareRound()
         {
             var net = PartyModeNet.Instance;
-            // A new maze every round: never the one just played.
             int seed;
             do seed = Random.Range(1, int.MaxValue);
             while (seed == builtSeed);
             if (net) net.SetMazeSeed(seed);
             Grow(seed);
-            // The walls' cells go out with the seed: no wall of the new maze falls to a break of the old one.
+            // walls' cells go out with the seed: no wall of the new maze falls to a break of the old one
             if (net) net.ResetCells(CellCount);
         }
 
@@ -828,7 +758,6 @@ namespace CarParty.Modes
                     PlaceAtSpawn(p);
                     continue;
                 }
-                // The horn pressed (its rising edge): the one-use wall break.
                 bool horn = p.InputState.Horn;
                 if (horn && !hornHeld.GetValueOrDefault(p) && roundStarted && !p.IsBot) TryBreakWall(p);
                 hornHeld[p] = horn;
@@ -867,8 +796,7 @@ namespace CarParty.Modes
             foreach (var p in finished.Concat(racing))
                 if (p) p.SetBadge(string.Empty);
             var winners = finished.Where(p => p).Take(1).ToList();
-            // Nobody out when the time is up: every way out is as long, so the car nearest its exit along the maze
-            // scores (all of them on a tie) - but only one that got anywhere at all.
+            // nobody out at time up: every way out is equally long, so the car nearest its exit along the maze scores (all on a tie), if it got anywhere
             if (winners.Count == 0 && templateToExit != null && templatePath != null)
             {
                 int startDistance = templateToExit.GetValueOrDefault(templatePath[0]);
@@ -885,8 +813,7 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // The places behind the winner: the ones out in the order they came out, then the rest by how much nearer
-        // their exit they got than they started (no nearer: nowhere).
+        // places behind the winner: those out in order, then the rest by how much nearer their exit they got than they started (no nearer: nowhere)
         public override float Placing(NetworkPlayer player)
         {
             int through = finished.IndexOf(player);
@@ -905,9 +832,7 @@ namespace CarParty.Modes
         // Host, for bots: when it came into the cell it is in (long in one: stuck, maybe worth a wall).
         readonly Dictionary<NetworkPlayer, float> botCellSince = new();
 
-        // Bots find the way out from the cell they are in, along the maze (never at a cell across a wall, which is
-        // where a bot knocked off the way used to drive into the wall). They are not all-knowing: at a fork, now and
-        // then (the reckless ones more often), one tries a wrong turn a few cells deep, finds nothing and comes back.
+        // bots find the way out from the cell they are in, along the maze (never a cell across a wall); at a fork they now and then try a wrong turn a few cells deep and come back
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!racing.Contains(bot) || templatePath == null || templateToExit == null) return BotGoal.None;
@@ -921,11 +846,9 @@ namespace CarParty.Modes
             }
 
             if (!botForks.TryGetValue(bot, out var forks)) botForks[bot] = forks = new HashSet<Vector2Int>();
-            // The cell it was in last time asked: on its first moment in a fork, the one it came from (never taken for a
-            // wrong turn to try).
+            // the cell it was in last time asked: on its first moment in a fork, the one it came from (never taken for a wrong turn)
             if (!botLastCell.TryGetValue(bot, out var cameFrom)) cameFrom = cell;
             botLastCell[bot] = cell;
-            // Stuck in one cell a while, nose to a wall with the exit nearer beyond it: a bot uses its break too.
             botDetour.TryGetValue(bot, out var detour);
             if (cameFrom != cell || !botCellSince.ContainsKey(bot)) botCellSince[bot] = Time.time;
             else if (roundStarted && Time.time - botCellSince[bot] >= BotStuckTime && !breakUsed.Contains(bot)
@@ -933,15 +856,13 @@ namespace CarParty.Modes
                      && templateToExit.GetValueOrDefault(beyond, int.MaxValue) < templateToExit.GetValueOrDefault(cell, int.MaxValue)
                      && TryBreakWall(bot))
             {
-                // Through the new gap, no wrong turn being tried any more.
                 botCellSince[bot] = Time.time;
                 detour = null;
             }
-            if (detour == cell) detour = null; // a dead end: back the way it came
+            if (detour == cell) detour = null;
             if (detour == null && forks.Add(cell) && templateLinks.TryGetValue(cell, out var ways) && ways.Count >= 3
                 && Random.value < WrongTurnChance(bot))
             {
-                // Down a branch that leads away from the exit (not back the way it came), a few cells in.
                 int here = templateToExit[cell];
                 var wrong = ways.Where(n => templateToExit.GetValueOrDefault(n) > here && n != cameFrom).ToList();
                 if (wrong.Count > 0)
@@ -965,11 +886,9 @@ namespace CarParty.Modes
             var next = StepDown(cell, way);
             if (next == cell) return BotGoal.DriveTo(CellWorld(MapCell(cell, region)), 4f);
             if (MazeTempleDoorShut(cell, next)) return BotGoal.DriveTo(CellWorld(MapCell(cell, region)), 4f);
-            // Straight on through the next cell: aim past it and keep the pace; a bend coming: aim at it, slower.
             var after = StepDown(next, way);
             bool straight = after != next && after - next == next - cell;
             var aim = straight ? after : next;
-            // Down a long corridor it picks up speed; the bold ones a little more.
             int run = 0;
             for (Vector2Int c = next, prev = cell; run < 4; run++)
             {
@@ -982,8 +901,7 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(CellWorld(MapCell(aim, region)), pace + (Aggression(bot) > 0.6f ? 2f : 0f));
         }
 
-        // How likely a bot takes a wrong branch at a fork: less once the hints show the way (the players get them too),
-        // and boldness is pace here, not getting lost.
+        // how likely a bot takes a wrong branch at a fork: less once the hints show the way; boldness is pace, not getting lost
         float WrongTurnChance(NetworkPlayer bot)
         {
             int level = HintLevel(out _);
@@ -992,8 +910,7 @@ namespace CarParty.Modes
             return level == 1 ? chance * 0.4f : chance;
         }
 
-        // Off the maze's grid (in an exit's doorway, or on a diagonal's edge): the old way, to the nearest cell of the
-        // way out or through the exit.
+        // off the grid (in an exit's doorway or on a diagonal's edge): the old way, to the nearest cell of the way out or through the exit
         BotGoal GuessGoal(int region, Vector3 position)
         {
             int nearest = 0;
@@ -1015,10 +932,7 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(CellWorld(MapCell(templatePath[nearest + 1], region)), 7f);
         }
 
-        // ================= Hints (every machine) =================
-
-        // How much help the HUD gives now: none, then the direction of your exit, then the right way at every turn - so
-        // a lost car is never lost for the whole round. From the round's clock and the maze every machine grows alike.
+        // how much help the HUD gives now: none, then the direction of your exit, then the right way at every turn (from the round's clock and the maze)
         int HintLevel(out float sinceUnlocked)
         {
             sinceUnlocked = float.MaxValue;
@@ -1036,10 +950,8 @@ namespace CarParty.Modes
             return 1;
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-01) =================
-        // A car out is out of the world with its place as its ModeValue (1, 2...); the maze, the walls smashed and
-        // each region's break are grown and replicated on every machine. How far into the maze a car is stays hidden
-        // (it would give the way away): no progress strip, only in / out. The hints are arrows, not words.
+        // HUD as data, replicated state only (task M-01); a car out has its place as ModeValue (1, 2...)
+        // how far into the maze a car is stays hidden (it would give the way away): no progress strip, only in / out
 
         readonly RaceHudKit hud = new();
         int hudHintLevel;
@@ -1139,7 +1051,6 @@ namespace CarParty.Modes
             into.Add(slot);
         }
 
-        // The hints as arrows: the way your exit lies, then the next cell of the right way at every turn.
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (!local || Out(local) || hudHintLevel == 0 || templateToExit == null) return;

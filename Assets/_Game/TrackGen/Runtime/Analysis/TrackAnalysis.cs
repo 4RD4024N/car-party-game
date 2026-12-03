@@ -32,7 +32,7 @@ namespace CarParty.TrackGen
         [Range(0.3f, 2.5f)] public float grip = 1.0f;
 
         [Range(10f, 120f)] public float topSpeed = 60f;      // m/s
-        [Range(1f, 20f)] public float acceleration = 5f;     // m/s², from standstill (it fades to 0 at top speed)
+        [Range(1f, 20f)] public float acceleration = 5f;     // m/s², fades to 0 at top speed
         [Range(2f, 30f)] public float braking = 9f;          // m/s²
 
         [Tooltip("Braking that takes off less than this is not a braking zone (m/s).")]
@@ -57,7 +57,6 @@ namespace CarParty.TrackGen
     public class CornerInfo
     {
         public int number;
-        /// <summary>Samples where it starts bending, bends most and stops bending.</summary>
         public int entry, apex, exit;
         /// <summary>+1 right, -1 left.</summary>
         public int direction;
@@ -65,14 +64,13 @@ namespace CarParty.TrackGen
         public float minRadius;
         public float length;
         public bool chicane, hairpin;
-        /// <summary>Estimated speed at the apex, and the highest speed on the way in (m/s).</summary>
         public float apexSpeed, approachSpeed;
 
         public string Label => $"T{number}";
         public string Kind => hairpin ? "hairpin" : chicane ? "chicane" : turnDegrees >= 60f ? "corner" : "kink";
     }
 
-    /// <summary>A stretch where the estimated driver brakes: from <c>from</c> to <c>to</c> (sample indices).</summary>
+    /// <summary>A stretch where the estimated driver brakes, sample indices <c>from</c> to <c>to</c>.</summary>
     public struct BrakeZone
     {
         public int from, to;
@@ -96,13 +94,11 @@ namespace CarParty.TrackGen
         public float[] smoothedCurvature;
         public List<CornerInfo> corners = new();
 
-        /// <summary>Racing line: sideways offset from the centre (m, + right), its points, its smoothed curvature.</summary>
-        public float[] racingLineOffset;
+        public float[] racingLineOffset; // m, + right
         public Vector3[] racingLinePoints;
         public float[] racingLineCurvature;
 
-        /// <summary>Speed limit from grip alone, and the estimated speed with acceleration and braking (m/s).</summary>
-        public float[] speedLimit;
+        public float[] speedLimit; // grip only, m/s
         public float[] speed;
         public List<BrakeZone> brakeZones = new();
 

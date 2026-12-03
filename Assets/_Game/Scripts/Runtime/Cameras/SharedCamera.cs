@@ -67,7 +67,7 @@ namespace CarParty.Cameras
         {
             if (!cam) cam = GetComponent<Camera>();
             if (!chase) chase = GetComponent<ChaseCamera>();
-            // The same camera has both drivers; only the chosen view writes its transform.
+            // both drivers share this camera; only the chosen view writes the transform
             if (chase && (chase.ModeOverride || !chase.enabled || (chase.IsSpectating && !chase.Target)
                 || (chase.Mode != CarCameraMode.Overview && (chase.Target || chase.IsSpectating))))
             {
@@ -97,7 +97,7 @@ namespace CarParty.Cameras
             distance = Mathf.SmoothDamp(distance, targetDistance, ref distanceVelocity, followed ? 0.25f : smoothTime);
 
             Vector3 back = rotation * Vector3.back;
-            // Cast from just above the cars so the road under them never counts as a wall.
+            // cast from above the cars so the road under them isn't a wall
             float clear = CameraOcclusion.ClearDistance(focus + Vector3.up * 1.5f, back, distance, 2f);
             transform.SetPositionAndRotation(focus + back * clear + CameraShake.Offset, rotation * Quaternion.Euler(CameraShake.Tilt));
             if (chase) chase.ApplyModeTransition(Time.deltaTime);
@@ -123,7 +123,7 @@ namespace CarParty.Cameras
                     offset.y = 0f;
                     if (offset.magnitude <= reach) near.Encapsulate(car.transform.position);
                 }
-                // Keep focus anchored on the followed car so distant cars never pull it off-centre.
+                // anchored on the followed car so distant cars don't pull it off-centre
                 Vector3 pull = near.center - centre;
                 pull.y = 0f;
                 targetFocus = centre + Vector3.ClampMagnitude(pull * 0.25f, 3.5f);

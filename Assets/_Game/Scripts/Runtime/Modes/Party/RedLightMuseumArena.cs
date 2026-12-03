@@ -5,20 +5,15 @@ using L = CarParty.Modes.RedLightMuseumLayout;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Builds Gece Müzesi on every machine alike: a closed building (walls up to a roof, one floor and one ceiling
-    /// collider, so there is no way out of it) with marble floors, moon through real holes in the roof, three themed
-    /// corridors per gallery with doorways between them, checkpoint halls with a giant night guard each and a lit
-    /// atrium past the finish. Floor heights: rugs +0.02, lines +0.03, stars +0.035, yellow lines +0.04.
-    /// </summary>
+    /// <summary>Builds Gece Müzesi alike on every machine: closed building (one floor and ceiling collider), moonlit skylights, three corridors per gallery, checkpoint halls with a night guard, lit atrium. Floor heights: rugs +0.02, lines +0.03, stars +0.035, yellow lines +0.04</summary>
     public sealed class RedLightMuseumArena
     {
-        /// <summary>The moon: its angles light the floor through the skylights, and the shafts lean the same way.</summary>
+        /// <summary>The moon: its angles light the floor through the skylights, shafts lean the same way</summary>
         static readonly Vector3 MoonAngles = new(64f, -32f, 0f);
 
         const float WallHeight = 14.3f, DividerHeight = 5f, RoofUnder = 13f, RoofDepth = 1f;
         const float FloorDepth = 0.4f, PillarHeight = 13.1f;
-        // Free-standing pillars keep to the walls of a three-corridor room: inside this they would stand under a skylight.
+        // free-standing pillars keep to the walls of a three-corridor room: inside this they would stand under a skylight
         const float PillarSide = 19.2f;
 
         const string Prefix = "RedLightMuseum";
@@ -39,7 +34,7 @@ namespace CarParty.Modes
 
         enum Theme { Dinosaur, Space, Egypt }
 
-        // The corridors of each gallery, from its left to its right: never the same way round twice in a row.
+        // corridors of each gallery left to right, never the same order twice in a row
         static readonly Theme[][] Order =
         {
             new[] { Theme.Dinosaur, Theme.Space, Theme.Egypt },
@@ -56,7 +51,6 @@ namespace CarParty.Modes
         readonly List<Color> shaftColours = new();
         readonly List<int> shaftTriangles = new();
 
-        /// <summary>The materials the mode's own light code colours (its lamps, rails and watcher's eyes).</summary>
         public Material[] Lamps { get; }
         public Material Rail { get; }
         public Material Eye { get; }
@@ -75,7 +69,6 @@ namespace CarParty.Modes
             Build();
         }
 
-        // ================= The building =================
 
         void Build()
         {
@@ -91,7 +84,7 @@ namespace CarParty.Modes
             Atmosphere();
         }
 
-        // One floor and one ceiling collider over the whole plan (no seams to catch a wheel on), and the ground far under.
+        // one floor and ceiling collider over the plan (no seams to catch a wheel), ground far under
         void Shell()
         {
             Vector3 middle = route.Middle;
@@ -108,8 +101,7 @@ namespace CarParty.Modes
                 Vector2 a = line[i], b = line[(i + 1) % line.Length], next = line[(i + 2) % line.Length];
                 Vector2 d = (b - a).normalized, turn = (next - b).normalized;
                 float cross = d.x * turn.y - d.y * turn.x;
-                // A right turn is an outer corner: this wall runs on across the next one's end. A left turn is an inner
-                // corner: it stops at the next wall's back. Either way no two walls share a face.
+                // right turn is an outer corner (wall runs across the next one's end), left an inner one (stops at its back): no shared faces
                 float length = (b - a).magnitude + (cross < 0f ? 1.2f : -1.2f);
                 Vector2 outward = new(-d.y, d.x);
                 float yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
@@ -121,7 +113,6 @@ namespace CarParty.Modes
                     ArenaKit.Box(root, "Wall", route.Plan(middle, WallHeight * 0.5f), new Vector3(1.2f, WallHeight, each), Plaster,
                         Quaternion.Euler(0f, yaw, 0f), art: Prefix + "WallTall");
                 }
-                // The light rail along the inside, showing the light from anywhere.
                 Vector2 railMiddle = (a + b) * 0.5f + outward * (-0.04f + 0f);
                 var rail = ArenaKit.Box(root, "LightRail", route.Plan(railMiddle, 4.45f), new Vector3(0.24f, 0.12f, (b - a).magnitude), Color.white,
                     Quaternion.Euler(0f, yaw, 0f), collider: false);
@@ -129,7 +120,6 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= A gallery =================
 
         void Gallery(int g)
         {
@@ -138,7 +128,7 @@ namespace CarParty.Modes
             for (int k = 0; k < 3; k++)
                 Slabs(route.At(g, 10f + k * 20f, 0f), 20f, yaw);
 
-            // The two dividing walls, a doorway in each: not opposite each other, the other way round on the next gallery.
+            // two dividing walls, a doorway in each: not opposite, swapped on the next gallery
             for (int side = -1; side <= 1; side += 2)
             {
                 float t = side * L.DividerAxis;
@@ -164,8 +154,7 @@ namespace CarParty.Modes
             for (int c = 0; c < 3; c++)
                 Corridor(g, L.CorridorSide(c), Order[g][c]);
 
-            // The next hall's signal, on its far wall over the dividers: seen from every corridor of this gallery. After
-            // the last gallery, hung over the finish line.
+            // next hall's signal on its far wall over the dividers, seen from every corridor; after the last gallery, over the finish line
             if (g < L.Galleries - 1)
                 Signal(route.Hall(g + 1) + route.Heading(g) * (L.InnerHalf - 1f) + Vector3.up * 8.6f, yaw + 180f);
             else
@@ -216,8 +205,7 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "BannerRod", route.At(g, 1.5f, axis, 7.7f + (RoofUnder - 7.7f) * 0.5f), new Vector3(0.1f, RoofUnder - 7.7f, 0.1f), Brass, facing, collider: false);
         }
 
-        // A label hidden behind what stands before it: the kit's own draws on top of everything, and in here it would show
-        // every room's name through the walls.
+        // hidden label: the kit draws on top of everything, which would show room names through walls
         void Text(string name, Vector3 at, Quaternion facing, string text, float size, Color colour)
         {
             var label = ArenaKit.Label(root, name, at, facing, text, size, colour);
@@ -229,11 +217,9 @@ namespace CarParty.Modes
             if (textMaterial) label.GetComponent<MeshRenderer>().sharedMaterial = textMaterial;
         }
 
-        // A marble column on its foot, up into the roof.
         void Pillar(Vector3 foot) =>
             ArenaKit.Box(root, "Pillar", foot + Vector3.up * (PillarHeight * 0.5f), new Vector3(1.8f, PillarHeight, 1.8f), Marble, art: Prefix + "Pillar");
 
-        // The great skeleton down the middle: quick lanes either side; a fossil case at each end to steer round.
         void Dinosaurs(int g, float axis)
         {
             var facing = route.Facing(g);
@@ -250,11 +236,10 @@ namespace CarParty.Modes
         {
             var rotation = Quaternion.Euler(0f, yaw, 0f);
             Decor("Skeleton", route.At(g, along, side, 4.5f * scale), new Vector3(6f, 9f, 20f) * scale, Bone, rotation, Prefix + "Skeleton");
-            // Its collider: the plinth with the rope round it (the head and tail hang out over the lanes, above a car).
+            // collider: the plinth with the rope round it (head and tail hang above a car)
             Hidden("SkeletonPlinth", route.At(g, along, side, 1.5f), new Vector3(5.8f * scale, 3f, 19f * scale), Prefix + "Skeleton", Bone, rotation);
         }
 
-        // Rope pens on the sides, by turns: a rocket, moon rock, moon rock, the lane weaving between; planets overhead.
         void SpaceRoom(int g, float axis)
         {
             float first = g % 2 == 0 ? 1f : -1f;
@@ -294,7 +279,6 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "PlanetWire", new Vector3(at.x, route.Origin.y + (top + RoofUnder) * 0.5f, at.z), new Vector3(0.06f, RoofUnder - top, 0.06f), Oak, collider: false);
         }
 
-        // Lotus columns along the walls and show cases down the middle, by turns: the tight, twisting way. An obelisk at the end.
         void EgyptRoom(int g, float axis)
         {
             var facing = route.Facing(g);
@@ -316,7 +300,6 @@ namespace CarParty.Modes
             Lamp(route.At(g, 30f, axis, 9f), new Color(1f, 0.72f, 0.36f), 34f, 100f, true);
         }
 
-        // ================= A checkpoint hall =================
 
         void Hall(int hall)
         {
@@ -324,19 +307,16 @@ namespace CarParty.Modes
             Decor("HallFloor", middle + Vector3.down * (FloorDepth * 0.5f), new Vector3(L.HallSide, FloorDepth, L.HallSide), Marble, Quaternion.identity, Prefix + "HallFloor");
             Vector3 roofAt = middle + Vector3.up * (RoofUnder + RoofDepth * 0.5f);
             Decor("HallRoof", roofAt, new Vector3(L.HallSide, RoofDepth, L.HallSide), Oak, Quaternion.identity, Prefix + "HallRoof");
-            // The lantern's moon, and the four small ones in its corners (see the model).
             Shaft(middle, 8f, 8f, 0f);
             foreach (float a in new[] { -13f, 13f })
                 foreach (float b in new[] { -13f, 13f })
                     Shaft(middle + new Vector3(a, 0f, b), 3f, 3f, 0f);
 
-            // The yellow line across the hall's door: passing it is the checkpoint. A chequered flag at each wall.
             int g = hall - 1;
             marks.Add(CheckpointLine, route.At(g, L.GalleryLength, 0f, 0.04f), L.InnerHalf * 2f, 0.6f, route.Yaw(g));
             foreach (float side in new[] { -1f, 1f })
                 CheckpointFlag(g, side);
 
-            // The guard in the corner the route turns round, seeing down both galleries; a rope round him, columns by him.
             Vector3 outer = route.HallOuter(hall);
             Vector3 corner = middle + new Vector3(outer.x * (L.InnerHalf - 4.2f), 0f, outer.z * (L.InnerHalf - 4.2f));
             Guard(corner, Quaternion.LookRotation(-outer), 1f, 46f);
@@ -369,7 +349,6 @@ namespace CarParty.Modes
                         (k + r) % 2 == 0 ? Color.white : new Color(0.1f, 0.1f, 0.1f), facing, collider: false);
         }
 
-        // ================= The foyer and the atrium =================
 
         void Foyer()
         {
@@ -380,7 +359,6 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Desk", route.At(G, -26.5f, 0f, 0.65f), new Vector3(8f, 1.3f, 2.4f), Oak, art: Prefix + "Desk");
             foreach (float t in new[] { -PillarSide, PillarSide })
                 Pillar(route.At(G, -25f, t));
-            // The museum's name, over the three corridors.
             Vector3 sign = route.At(G, -0.8f, 0f, 9.6f);
             ArenaKit.Box(root, "Sign", sign, new Vector3(24f, 2.6f, 0.2f), new Color(0.48f, 0.13f, 0.14f), collider: false);
             foreach (float t in new[] { -10f, 10f })
@@ -396,7 +374,6 @@ namespace CarParty.Modes
             for (int k = 0; k < 4; k++)
                 Slabs(route.At(G, start + (k + 0.5f) * each, 0f), each, route.Yaw(G));
 
-            // The finish line: a chequered band across, the first thing past the last gallery.
             int squares = 16;
             float width = L.InnerHalf * 2f / squares;
             for (int k = 0; k < squares; k++)
@@ -404,7 +381,6 @@ namespace CarParty.Modes
                     marks.Add((k + row) % 2 == 0 ? Color.white : Color.black,
                         route.At(G, start + (row + 0.5f) * 1.25f, -L.InnerHalf + (k + 0.5f) * width, 0.03f), 1.25f, width);
 
-            // The great guard at the far end, the great skeleton (head to the cars) and a rocket either side of the way.
             Guard(route.At(G, start + 75f, 0f), route.Facing(G) * Quaternion.Euler(0f, 180f, 0f), 1.3f, 74f);
             HallRope(route.At(G, start + 66f, -6f), route.At(G, start + 66f, 6f));
             Skeleton(G, start + 36f, -13f, 1.25f, route.Yaw(G) + 180f);
@@ -419,7 +395,6 @@ namespace CarParty.Modes
             Lamp(route.At(G, start + 36f, 0f, 11f), new Color(1f, 0.86f, 0.66f), 48f, 300f, true);
         }
 
-        // ================= The guard =================
 
         void Guard(Vector3 foot, Quaternion facing, float scale, float beamLength)
         {
@@ -474,10 +449,9 @@ namespace CarParty.Modes
             lamp.intensity = 0f;
             lamp.enabled = false;
 
-            // Start away from the cars, the flashlight down (the rig eases from here).
             head.localRotation = Quaternion.Euler(0f, 165f, 0f) * Quaternion.identity;
             arm.localRotation = Quaternion.Euler(58f, 0f, 0f);
-            // The rig works in the local frames, so the facing has to be on a parent: both pivots hang off one.
+            // the rig works in local frames, so the facing sits on a parent: both pivots hang off one
             var body = new GameObject("GuardFrame").transform;
             body.SetParent(root, false);
             body.SetPositionAndRotation(foot, facing);
@@ -496,7 +470,6 @@ namespace CarParty.Modes
             beamMaterial.SetFloat("_Cull", 0f); // seen from inside too
             rig.UseBeam(beamMaterial);
 
-            // A cone along +Z from the origin, one unit long, bright at the lens and gone at its far end.
             const int Sides = 18;
             float radius = Mathf.Tan(15f * Mathf.Deg2Rad);
             var vertices = new Vector3[Sides * 2];
@@ -521,9 +494,7 @@ namespace CarParty.Modes
             coneMesh.RecalculateBounds();
         }
 
-        // ================= Pieces =================
 
-        // A floor piece and the roof piece over it, with the moon coming down through its three skylights.
         void Slabs(Vector3 at, float length, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
@@ -535,7 +506,6 @@ namespace CarParty.Modes
                 Shaft(at + right * L.CorridorSide(c), yaw == 0f ? 4f : halfLength, yaw == 0f ? halfLength : 4f, 0f);
         }
 
-        // A faint leaning shaft of moon from a skylight (halves in x and z around the point on the floor below it) to the floor.
         void Shaft(Vector3 under, float halfX, float halfZ, float y)
         {
             Vector3 moon = Quaternion.Euler(MoonAngles) * Vector3.forward;
@@ -577,7 +547,6 @@ namespace CarParty.Modes
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        // The mode's three lamps on a small housing, facing the cars.
         void Signal(Vector3 at, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
@@ -589,7 +558,6 @@ namespace CarParty.Modes
                 Object.Destroy(lamp.GetComponent<Collider>());
                 lamp.name = "Lamp";
                 lamp.transform.SetParent(root, false);
-                // +Z of the turned housing is toward the cars: the lamps stand out on that side.
                 lamp.transform.SetPositionAndRotation(at + turn * new Vector3(0f, 2.4f - k * 2.4f, 0.66f), turn);
                 lamp.transform.localScale = new Vector3(1.9f, 1.9f, 0.7f);
                 var renderer = lamp.GetComponent<Renderer>();
@@ -598,7 +566,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A model that takes no part in the physics; left out altogether where its model is missing.
+        // a model with no part in the physics; omitted where its model is missing
         GameObject Decor(string name, Vector3 at, Vector3 size, Color colour, Quaternion rotation, string art)
         {
             var go = ArenaKit.Box(root, name, at, size, colour, rotation, collider: false, art: art);
@@ -606,7 +574,7 @@ namespace CarParty.Modes
             return go;
         }
 
-        // A collider with no looks of its own where the model that shows it has come; a plain box where it has not.
+        // a collider with no looks where the model shows it; a plain box where it has not
         GameObject Hidden(string name, Vector3 at, Vector3 size, string art, Color colour, Quaternion? rotation = null)
         {
             var go = ArenaKit.Box(root, name, at, size, colour, rotation);
@@ -628,7 +596,6 @@ namespace CarParty.Modes
             if (flicker) rig.AddFlicker(light);
         }
 
-        // Night: a thin blue moon, dim blue air, the dark of a building at night in the shadows.
         void Atmosphere()
         {
             var go = new GameObject("Atmosphere");

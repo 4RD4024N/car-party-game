@@ -12,23 +12,10 @@ using UnityEngine.Rendering;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Sumo's <b>Yörünge İstasyonu</b> (Map_Sumo_Station), made again from scratch: the top deck of a wheel-shaped
-    /// orbital station, from its own model (Art/Arenas/SumoStation.fbx, ArtSource/Maps/_build/SumoStation.py) in a
-    /// scene of its own. It takes the place of the donut it used to be a retheme of (ARENA_04 of SumoArenas.fbx,
-    /// Map_Sumo_04_donut - retired, see <see cref="SumoRetiredScenes"/>).
-    /// <list type="bullet">
-    /// <item>The ring (r 16.5 .. 30 m) is the main deck, a loop to joust round; the hub (r 10.5 m) sits in the middle under
-    /// the antenna tower; four gangways cross the pits between them. Each gangway is two door leaves that swing down
-    /// like bay doors, an opposite pair at a time (<see cref="SumoStationRig"/>): the map's twist.</item>
-    /// <item>Four airlock gates stand across the ring on the diagonals (something to be shoved into instead of off),
-    /// each the root of a solar wing reaching out over the rim. Oxygen canisters and cargo pods are the breakables.</item>
-    /// <item>Round it: the Earth standing over the horizon on one side and turning, its clouds a little faster, its
-    /// air a thin glow past the limb; a hard white sun in a black sky; stars and the Milky Way; the Moon; a shuttle
-    /// keeping station; a satellite; someone out on a wing's boom.</item>
-    /// </list>
-    /// The scene holds the model where the donut stood, its <see cref="SumoArenaSet"/> (one arena, eight starts) and
-    /// the <see cref="MapLinks"/> pointing the Playground's SumoMode at it. Built again by the upkeep when the model
-    /// changes (<see cref="BuildSumoStationIfOutOfDate"/>); PrototypeBuilder.SumoMaps lists it for the mode.
+    /// Sumo's <b>Yörünge İstasyonu</b> (Map_Sumo_Station), rebuilt from scratch: top deck of a wheel-shaped orbital station from SumoStation.fbx (SumoStation.py), scene of its own.
+    /// Replaces the donut retheme (ARENA_04, Map_Sumo_04_donut, retired: <see cref="SumoRetiredScenes"/>). The ring (r 16.5 .. 30 m) is the main deck, the hub (r 10.5 m) sits under the antenna tower;
+    /// four gangways cross the pits, each two door leaves swinging down in opposite pairs (<see cref="SumoStationRig"/>). Airlock gates on the diagonals carry solar wings; canisters and pods are the breakables.
+    /// The scene holds the model where the donut stood, its <see cref="SumoArenaSet"/> (one arena, eight starts) and the <see cref="MapLinks"/> to SumoMode; built again by the upkeep when the model changes (<see cref="BuildSumoStationIfOutOfDate"/>).
     /// </summary>
     public static partial class PrototypeBuilder
     {
@@ -36,13 +23,13 @@ namespace CarParty.EditorTools
         public const string SumoStationScene = "Map_Sumo_Station";
         const string SumoStationModelPath = Root + "/Art/Arenas/SumoStation.fbx";
         const string SumoStationStampPrefix = "SumoStation #";
-        const float SumoStationGangwayHalfWidth = 4f;     // SumoStation.py GW
+        const float SumoStationGangwayHalfWidth = 4f;
         static readonly string[] SumoStationGangways = { "E", "N", "W", "S" };
 
-        // Where the donut stood (ARENA_04 of SumoArenas: 450 m along the set from the Playground's arena top).
+        // where the donut stood (ARENA_04 of SumoArenas: 450 m along the set from the Playground's arena top)
         static Vector3 SumoStationOrigin => PlaygroundArenaTop + new Vector3(-450f, 0f, 0f);
 
-        // The sun: 27 degrees up, on the bearing the model's Earth is lit from (SumoStation.py SUN_DIR).
+        // sun 27 degrees up, on the bearing the model's Earth is lit from (SumoStation.py SUN_DIR)
         static readonly Vector3 SumoStationSun = new(27f, -53.1f, 0f);
 
         static string SumoStationPath => $"{MapsFolder}/{SumoStationScene}.unity";
@@ -54,14 +41,13 @@ namespace CarParty.EditorTools
             return Hash128.Compute(System.Convert.ToBase64String(md5.ComputeHash(bytes)) + "|v" + SumoStationVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another model / version.</summary>
+        /// <summary>Model present, scene missing or built from another model / version</summary>
         public static bool SumoStationOutOfDate()
         {
             if (!File.Exists(SumoStationModelPath)) return false;
             return !File.Exists(SumoStationPath) || !File.ReadAllText(SumoStationPath).Contains("m_Name: " + SumoStationStampPrefix + SumoStationStamp());
         }
 
-        /// <summary>The upkeep's hook: the scene built again if its model changed (the open scenes put back after).</summary>
         public static void BuildSumoStationIfOutOfDate()
         {
             if (!SumoStationOutOfDate()) return;
@@ -95,12 +81,12 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = InstantiatePrefixedModel(SumoStationModelPath, "SumoStation", SumoStationOrigin);
-            // A lone ARENA_ node is folded into the model's root on import (as with the pinball table).
+            // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoStationStampPrefix + SumoStationStamp());
             var centre = FindPrefixed(arena, "MK_ARENA_CENTER") ?? arena;
 
-            // The sumo's arena: one, eight starts, no King of the Hill ring.
+            // one arena, eight starts, no King of the Hill ring
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -123,7 +109,6 @@ namespace CarParty.EditorTools
             SumoStationLife(arena);
             SumoStationLights(arena, centre, lights);
 
-            // The map's link into the Playground's sumo: this arena set.
             string component = $"{typeof(SumoMode).FullName}, {typeof(SumoMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -132,13 +117,12 @@ namespace CarParty.EditorTools
             });
             EditorUtility.SetDirty(links);
 
-            int breakables = root.GetComponentsInChildren<Rigidbody>().Count(b => !b.isKinematic); // counted before the save (it reopens the scene)
+            int breakables = root.GetComponentsInChildren<Rigidbody>().Count(b => !b.isKinematic);  // counted before the save, which reopens the scene
             SaveWithNetworkIds(scene, SumoStationPath);
             Debug.Log($"[CarParty] {SumoStationScene} built from {SumoStationModelPath}: {starts.Length} starts, {gangways} gangways, {breakables} breakables.");
         }
 
-        // The gangways: each one's two leaves given colliders (no Rigidbody: the bots take only fixed ground for
-        // floor), its threshold lights their own material, a warning light over its middle; opposite ones a pair.
+        // gangways: each leaf gets a collider (no Rigidbody: bots take only fixed ground), threshold lights their own material, a warning light over the middle
         static int SumoStationGangwayRig(GameObject root, Transform arena, Transform lights)
         {
             var lamp = SumoStationLampMaterial();
@@ -184,7 +168,7 @@ namespace CarParty.EditorTools
             return gangways.Count;
         }
 
-        // The breakables' weight: a full oxygen canister shoves aside, a cargo pod takes a proper hit.
+        // breakables' weight: a full oxygen canister shoves aside, a cargo pod takes a proper hit
         static void SumoStationProps(Transform arena)
         {
             foreach (var body in arena.GetComponentsInChildren<Rigidbody>(true))
@@ -195,9 +179,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // What shines and what is far: the glowing parts their emissive palette, the Earth's air added to what is
-        // behind it, a sun disc where the light comes from; nothing far away casts or takes a shadow, and whatever
-        // moves is kept out of static batching.
+        // glowing parts emissive, the Earth's air added to what is behind it, a sun disc; nothing far casts or takes a shadow; movers kept out of static batching
         static void SumoStationLook(Transform root, Transform arena)
         {
             var glow = StationGlow();
@@ -226,7 +208,6 @@ namespace CarParty.EditorTools
                 if (moves) GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
             }
 
-            // The sun's disc, far off where the light comes from (no collider, no shadow).
             var sun = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             sun.name = "Station sun";
             Object.DestroyImmediate(sun.GetComponent<Collider>());
@@ -238,15 +219,12 @@ namespace CarParty.EditorTools
             sunRenderer.shadowCastingMode = ShadowCastingMode.Off;
             sunRenderer.receiveShadows = false;
 
-            // Black space and a hard white sun while the camera is here; earthshine from below.
+            // black space and a hard white sun while the camera is here; earthshine from below
             root.gameObject.AddComponent<DriftAtmosphere>().Within(260f).ClearToSky().Configure(SumoStationSun, new Color(1f, 0.97f, 0.92f), 2f,
                 new Color(0.01f, 0.012f, 0.02f), 0.0002f, new Color(0.004f, 0.005f, 0.012f),
                 new Color(0.2f, 0.24f, 0.34f), new Color(0.14f, 0.17f, 0.24f), new Color(0.14f, 0.26f, 0.46f), 1f);
         }
 
-        // What moves by itself: the Earth and its clouds turning about its axis, the radar dish about the mast, the
-        // beacons on the gates, the wings tracking the sun a little, the shuttle and the spacewalker drifting, the
-        // satellite tumbling slowly.
         static void SumoStationLife(Transform arena)
         {
             var all = arena.GetComponentsInChildren<Transform>(true);
@@ -269,7 +247,7 @@ namespace CarParty.EditorTools
 
             foreach (var (wing, i) in FindAllPrefixed(arena, "DECO_SumoStationWing_").Select((w, i) => (w, i)))
             {
-                // About its own spar (the radius it lies along): a few degrees to and fro, each out of step with the next.
+                // about its own spar: a few degrees to and fro, each out of step
                 Vector3 spar = Vector3.ProjectOnPlane(wing.position - centre, Vector3.up).normalized;
                 wing.gameObject.AddComponent<DriftWave>().Configure(wing.InverseTransformDirection(spar), 7f, 46f, i * 11f);
             }
@@ -285,8 +263,6 @@ namespace CarParty.EditorTools
             if (astronaut) astronaut.gameObject.AddComponent<PortSway>().Configure(0.25f, 7f, 5f, 9.5f, 1f);
         }
 
-        // The lamps: a cool pool of light under the tower's halo, a glow under each gate, the gates' amber beacons
-        // sweeping round, the mast's red light blinking.
         static void SumoStationLights(Transform arena, Transform centre, Transform lights)
         {
             Light Add(string name, LightType type, Vector3 position, Color colour, float intensity, float range)
@@ -347,7 +323,6 @@ namespace CarParty.EditorTools
             spin.Configure(axis, degreesPerSecond, phase);
         }
 
-        // The palette lit by itself: stars, windows, edge lights, the gates' bars, the halo, the beacons' lenses.
         static Material StationGlow()
         {
             string path = $"{Root}/Art/Arenas/Palette_Glow_Station.mat";
@@ -387,8 +362,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // The Earth and its clouds: the palette a little dimmed and cooled (far off, seen through its own air) so the
-        // white of its clouds does not glare under the station's hard sun; a soft glint off the sea.
+        // Earth and clouds: palette dimmed and cooled (far, seen through its air) so the clouds do not glare under the hard sun; soft glint off the sea
         static Material SumoStationEarthMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoStation_Earth.mat";
@@ -405,7 +379,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // A gangway's threshold light: white, lit by itself; SumoStationRig colours each bar (green, red) as it goes.
+        // gangway threshold light: white, self-lit; SumoStationRig colours each bar
         static Material SumoStationLampMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoStation_Lamp.mat";
@@ -424,8 +398,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // The Earth's air: the shell round it is drawn from inside (its faces look inward), unlit and added to what
-        // is behind it - so the near half is not drawn at all and the far half shows only past the limb: a thin glow.
+        // Earth's air: shell drawn from inside (faces inward), unlit and added to what is behind, so only a thin glow shows past the limb
         static Material SumoStationAirMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoStation_Air.mat";

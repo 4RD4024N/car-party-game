@@ -12,28 +12,10 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// A round's end as a short sequence (task A-01; UI_HUD_PLAN 8.2), before the vote opens
-    /// (<see cref="GameManager.RoundShowSeconds"/>):
-    /// <list type="number">
-    /// <item>the banner - ROUND OVER and the winners' names, or DRAW · NO POINTS - with confetti when this machine won, the
-    /// camera circling the winning car;</item>
-    /// <item>the round's standings dropping in row by row, each with the mode's own measure (as the tower showed it at
-    /// the end: a time, health, points, %);</item>
-    /// <item>the points: +3 / +2 / +1 on the rows that scored, a separate +1 DRONE for a hit from the drone;</item>
-    /// <item>the match table: the board turns into the match points, the bars growing from before the round to now,
-    /// the rows sliding into their new order, the leader crowned; one within three of the target pulses yellow;</item>
-    /// <item>the round's feats and this machine's new best, as one-line cards (when there are any).</item>
-    /// </list>
-    /// All of it from replicated state: the scores, the round's winners, the match log's feats, the tower as this
-    /// machine last saw it.
-    /// </summary>
+    /// <summary>A round's end as a short sequence before the vote: banner, standings, points, match table, feats; all from replicated state.</summary>
     public sealed class RoundShow : VisualElement
     {
-        // The beats, in seconds into the round's end.
         const float BoardAt = 1.4f, PointsAt = 3.4f, MatchAt = 5f, FeatsAt = 7.6f;
-        // Inside the match table's step: the round's badges fly to the match points, the points count up as they land
-        // (the bar's new part growing in a lighter shade, a +N staying beside them), then the rows take their new order.
         const float FlyAt = 0.15f, FlyTime = 0.4f, CountAt = 0.55f, CountTime = 1f, ReorderAt = 1.7f;
         const float CutAfter = 0.35f;   // s into the round's end before the camera cuts to the winner
         const float RowHeight = 48f, RowStagger = 0.09f, ReorderTime = 0.5f, BarGrowTime = 0.8f;
@@ -45,7 +27,6 @@ namespace CarParty.UI
             public VisualElement root, badges, bar, fill, gain, crown;
             public Label rank, name, metric, score, gained;
             public int roundIndex, matchIndex, before, drone, after, shown = -1;
-            // How far each badge flies to land on the match points (px, measured once the table is laid out).
             public readonly List<float> flights = new();
             public float from, to;
             public bool point, outOfIt, crownWanted;
@@ -55,20 +36,17 @@ namespace CarParty.UI
         readonly Label bannerTag, bannerNames, bannerSub, boardTitle, leaderRibbon, colPlayer, colMetric, colPoints, colMatch;
         readonly Confetti confetti;
         readonly List<Row> rows = new();
-        // Every machine: each player's match points as the round began, their drone hits in it, and the tower as it last
-        // stood while the round was on (who, place, the mode's value).
         readonly Dictionary<ulong, int> before = new();
         readonly Dictionary<ulong, int> droneHits = new();
         readonly List<(ulong id, int rank, string value, bool outOfIt)> tower = new();
         readonly List<HudRankEntry> towerRows = new();
-        // The measure's name for the column header (the mode's own, else by the kind of number); null: no numbers.
+        // column header name: the mode's own, else by kind of number; null means no numbers
         string metricKey;
         float nextTowerLook;
         bool showing, boardBuilt, pointsShown, matchShown, featsShown, leaderChanged;
         float shownAt;
         NetworkPlayer winner;
 
-        /// <summary>Up now (GameUI leaves its own round-end line out meanwhile).</summary>
         public bool IsShowing => showing;
 
         public RoundShow()
@@ -95,8 +73,6 @@ namespace CarParty.UI
             head.Add(boardTitle);
             head.Add(leaderRibbon);
             board.Add(head);
-            // The column headers: what the number beside each name is (the mode's measure), then the points, then the
-            // match points.
             columns = Make<VisualElement>("rs-columns");
             columns.Add(Make<VisualElement>("rs-col-rank"));
             colPlayer = Make<Label>("rs-col");
@@ -135,12 +111,10 @@ namespace CarParty.UI
             if (by) droneHits[by.NetworkObjectId] = droneHits.GetValueOrDefault(by.NetworkObjectId) + 1;
         }
 
-        /// <summary>Every frame.</summary>
         public void Refresh(GameManager gm, bool inMatch)
         {
             confetti.Tick();
             var state = inMatch && gm ? gm.State : GameState.Lobby;
-            // The round's start: the match points the bars grow from, no drone hits yet.
             if (state == GameState.Countdown)
             {
                 droneHits.Clear();
@@ -156,14 +130,12 @@ namespace CarParty.UI
                 LookAtTower(gm);
             }
 
-            // Up for the round's end, until the vote takes the screen.
             bool up = state == GameState.RoundEnd && !gm.VoteOpen;
             if (up && !showing) Begin(gm);
             if (!up && showing) End();
             if (!showing) return;
 
             float age = Time.unscaledTime - shownAt;
-            // The banner: in with a punch and a little overshoot, then it holds still.
             float pop = EaseOutBack(Mathf.Clamp01(age / 0.3f));
             float s = Mathf.Lerp(0.8f, 1f, pop);
             banner.style.scale = new Scale(new Vector3(s, s, 1f));
@@ -177,7 +149,6 @@ namespace CarParty.UI
             StageWinnerShot(age);
         }
 
-        // A few times a second while the round is on: the tower's rows as the HUD would show them.
         void LookAtTower(GameManager gm)
         {
             if (Time.unscaledTime < nextTowerLook || !gm.Mode) return;
@@ -235,14 +206,13 @@ namespace CarParty.UI
 
             if (!draw)
             {
-                // Confetti only for the round this machine won: on every round's end it stops meaning anything.
+                // confetti only on a round this machine won
                 if (mine) confetti.Burst(new List<Color> { accent, Color.white, new(1f, 0.78f, 0.17f), accent }, 160);
                 SoundBank.Play2D(SoundBank.RoundWin, mine ? 0.85f : 0.55f);
             }
             if (mine) CameraShake.Add(0.25f);
         }
 
-        // Step 2: the round's standings in the tower's order (those it did not show, after), the mode's value on each.
         void BuildBoard(GameManager gm)
         {
             boardBuilt = true;
@@ -289,7 +259,6 @@ namespace CarParty.UI
                 row.fill = Make<VisualElement>("rs-fill");
                 row.fill.style.backgroundColor = p.Color;
                 row.bar.Add(row.fill);
-                // This round's part of the bar, in a lighter shade of the colour.
                 row.gain = Make<VisualElement>("rs-gain");
                 row.gain.style.backgroundColor = Color.Lerp(p.Color, Color.white, 0.55f);
                 row.bar.Add(row.gain);
@@ -314,7 +283,6 @@ namespace CarParty.UI
             rowsBox.style.height = order.Count * RowHeight;
         }
 
-        // Step 3: what each one scored this round - the round's places, and the drone's +1 apart.
         void ShowPoints()
         {
             pointsShown = true;
@@ -343,7 +311,6 @@ namespace CarParty.UI
             row.badges.Add(badge);
         }
 
-        // Step 4: the board becomes the match table - match points, the bars, the new order, the crown.
         void ShowMatch(GameManager gm)
         {
             matchShown = true;
@@ -382,7 +349,6 @@ namespace CarParty.UI
             leaderChanged = LeaderChanged(ranked.Select(r => r.player).ToList());
         }
 
-        // Step 5: the round's feats (from the match log) and this machine's new best, one line each.
         void ShowFeats(GameManager gm)
         {
             featsShown = true;
@@ -411,19 +377,15 @@ namespace CarParty.UI
             float intoMatch = age - MatchAt;
             foreach (var row in rows)
             {
-                // Dropping in, one after another.
                 float drop = Mathf.Clamp01((age - BoardAt - row.roundIndex * RowStagger) / 0.25f);
                 float slot = row.roundIndex;
                 if (matchShown)
                 {
-                    // The points count up as the badges land, the bar's new part growing with them.
                     float count = Mathf.Clamp01((intoMatch - CountAt) / CountTime);
                     float eased = 1f - (1f - count) * (1f - count);
                     int now = row.before + Mathf.RoundToInt((row.after - row.before) * eased);
                     if (now != row.shown) SetScore(row, now);
                     float landed = Mathf.Clamp01((intoMatch - CountAt) / 0.18f);
-                    // One punch per gaining row when its count lands, down the board one after another (not all
-                    // at once, and no shaking while it counts).
                     float punchAt = CountAt + CountTime + row.roundIndex * 0.12f;
                     float punch = row.after > row.before ? Mathf.Sin(Mathf.Clamp01((intoMatch - punchAt) / 0.28f) * Mathf.PI) : 0f;
                     float pop = 1f + 0.18f * punch;
@@ -437,7 +399,6 @@ namespace CarParty.UI
                     row.gained.style.scale = new Scale(new Vector3(g, g, 1f));
                     row.root.EnableInClassList("rs-row--counting", count > 0f && count < 1f && row.after > row.before);
 
-                    // Then everyone to the new order.
                     float move = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((intoMatch - ReorderAt) / ReorderTime));
                     slot = Mathf.Lerp(row.roundIndex, row.matchIndex, move);
                     row.crown.style.display = row.crownWanted && move >= 1f ? DisplayStyle.Flex : DisplayStyle.None;
@@ -446,7 +407,6 @@ namespace CarParty.UI
                 row.root.style.top = slot * RowHeight - (1f - drop) * 22f;
                 row.root.style.opacity = drop * (row.outOfIt ? 0.55f : 1f);
 
-                // The badges pop in down the board; with the match table they fly across to the match points and land.
                 int k = 0;
                 foreach (var badge in row.badges.Children())
                 {
@@ -475,7 +435,7 @@ namespace CarParty.UI
             if (featsShown) featsBox.style.opacity = Mathf.Clamp01((age - FeatsAt) / 0.25f);
         }
 
-        // The way from a badge to the match points beside it; NaN until both are laid out.
+        // NaN until both are laid out
         static float Flight(VisualElement badge, VisualElement score)
         {
             var from = badge.worldBound;
@@ -491,7 +451,6 @@ namespace CarParty.UI
             row.score.text = $"{value}/{target}";
         }
 
-        // The one in front before the round is not (alone) in front now.
         bool LeaderChanged(List<NetworkPlayer> ranked)
         {
             if (ranked.Count < 2) return false;
@@ -512,7 +471,7 @@ namespace CarParty.UI
             confetti.MarkDirtyRepaint();
         }
 
-        // The camera on the winning car, circling slowly, a little low; not through a wall.
+        // circles the winning car slowly, a little low, kept out of walls
         void StageWinnerShot(float age)
         {
             if (age < CutAfter || !winner || !winner.IsInWorld) return;

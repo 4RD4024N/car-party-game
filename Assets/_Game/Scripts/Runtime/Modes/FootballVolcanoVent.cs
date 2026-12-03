@@ -8,18 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A lava vent on the volcano pitch's halfway line (Map_Football_Volcano): every <see cref="Period"/> seconds it
-    /// glows hotter for <see cref="Warn"/> seconds (a rumble, the pool and its light swelling), then puffs, flinging
-    /// whatever is over it - a car or the ball - about <see cref="launchHeight"/> metres up and a little toward the
-    /// middle of the pitch.
-    /// <para>
-    /// Timed on the server clock (the network's, or the local one offline), so every machine sees the glow and the puff
-    /// at the same moment with nothing networked; as the arenas' gusts and the stunt boost pads do, each machine launches
-    /// the cars it simulates itself, and the host launches the balls (it simulates them). Puffs only while a round is
-    /// being played.
-    /// </para>
-    /// </summary>
+    /// <summary>Lava vent on the volcano pitch's halfway line: glows, then puffs and flings cars and the ball up and toward the middle</summary>
     public class FootballVolcanoVent : MonoBehaviour
     {
         /// <summary>Seconds between two puffs of one vent.</summary>
@@ -49,7 +38,6 @@ namespace CarParty.Modes
         MaterialPropertyBlock block;
         GameObject wisps;
 
-        /// <summary>Editor (the map builder): the vent's timing, what it can launch besides cars, and its glow.</summary>
         public void Configure(float phaseSeconds, Rigidbody[] launchBalls, Renderer[] glowRenderers, Light light, Transform pitchMiddle)
         {
             phase = phaseSeconds;
@@ -68,7 +56,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A round is being played (no GameManager: a preview of the map on its own, always live).
+        // no GameManager: a map preview on its own, always live
         static bool Live
         {
             get
@@ -87,7 +75,6 @@ namespace CarParty.Modes
             }
         }
 
-        // The cycle the clock is in and how far into it (s); a puff opens each cycle.
         void Clock(out long cycle, out float t)
         {
             double s = Now + phase;
@@ -97,7 +84,6 @@ namespace CarParty.Modes
 
         void Start()
         {
-            // A few embers always rising off the pool.
             wisps = ArenaWeather.Embers(transform, transform.position + Vector3.up * 0.3f, new Vector3(2f, 0.2f, 2f), 6f);
         }
 
@@ -125,7 +111,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Over the vent: within its radius (flat) and not far above it.
         bool Over(Vector3 point, float extra)
         {
             Vector3 off = point - transform.position;
@@ -164,7 +149,6 @@ namespace CarParty.Modes
 
             if (!live) return;
             Vector3 at = transform.position;
-            // The rumble as it starts to glow; the puff itself: a burst of fire and ash, a whoomph.
             long warnCycle = cycle + 1;
             if (t >= Period - Warn && warnShown != warnCycle)
             {

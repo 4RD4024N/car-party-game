@@ -10,12 +10,11 @@ HILL_R = 6.0    # King-of-the-hill ring radius (was 4.5); Unity reads it from MK
 def new_meta(nn, tag):
     return dict(nn=nn, name=tag, road=[], solid=[], deco=[], rot=[], brk=[], env=[], island=[], obstacles=[], flush_ok=[])
 
-# ------------------------------------------------------------ 01 DOHYO
 def a01(nn, root, ctx):
     tag = "dohyo"
-    N, R = 64, 20.5          # was 18
+    N, R = 64, 20.5
     q = R / 18.0
-    RB = 16.0 * q            # sand / outer-band boundary
+    RB = 16.0 * q
     meta = new_meta(nn, tag)
     mb = MB()
     band_faces(mb, 0, HILL_R, N, lambda i: "9a5a3c")
@@ -48,9 +47,8 @@ def a01(nn, root, ctx):
     meta.update(spawns=spawns, hill=(0, 0, 0.0), hill_r=HILL_R, rmax=R, top=0.08, layout="ring", theta=TH, ring_r=RS, shifts=None)
     return meta
 
-# ------------------------------------------------------------ 02 HEXAGON
-# 8 spawns at 45 deg cannot clear 6 bumpers at 60 deg on one ring, so the bumpers move out to the rim:
-# one per side, flush against the rim at the side midpoints (30 + 60k), and the spawn ring sits between hill and rim.
+# 8 spawns at 45 deg cannot clear 6 bumpers at 60 deg on one ring: bumpers go to the rim, one per side at the
+# side midpoints (30 + 60k), and the spawn ring sits between hill and rim
 HX = dict(R=26.0, RS=17.0, TH=52.5, SH=[10, 10, -10, -10, 10, 10, 5, 5], BPHI=30.0)
 HX["BR"] = HX["R"] * math.cos(math.radians(30)) - 1.0
 
@@ -69,7 +67,7 @@ def a02(nn, root, ctx):
         mb.face([(ia[0], ia[1], 0), (a[0], a[1], 0), (b[0], b[1], 0), (ib[0], ib[1], 0)], cols[(k + 1) % 2], hint=UP)
     meta["road"].append(mb.build("ROAD_hexagon_floor", parent=root).name)
 
-    # low hill: flat top grows with the ring (r = HILL_R + 0.5), same 3 ramp rings (13.8 / 10 / 6 deg), 0.6 m high
+    # low hill: flat top grows with the ring (r = HILL_R + 0.5), 3 ramp rings (13.8 / 10 / 6 deg), 0.6 m high
     top_r = HILL_R + 0.5
     prof = [(top_r, 0.6)]
     r = top_r
@@ -134,10 +132,9 @@ def a02(nn, root, ctx):
                 shifts=HX["SH"], bumper_r=HX["BR"], bumper_phi=HX["BPHI"])
     return meta
 
-# ------------------------------------------------------------ 03 CROSS
-CR_C, CR_W, CR_S, CR_E, CR_F = 11.0, 6.5, 22.0, 28.0, 8.5   # was 10 / 5 / 20 / 26 / 7
-CR_SW = 8.8                                                  # sweeper half length (was 8)
-CR_DO, CR_DI, CR_A = 22.0, 13.3, 1.75                        # outer / inner spawn distance, lateral stagger
+CR_C, CR_W, CR_S, CR_E, CR_F = 11.0, 6.5, 22.0, 28.0, 8.5
+CR_SW = 8.8
+CR_DO, CR_DI, CR_A = 22.0, 13.3, 1.75
 
 def cross_outline(c=CR_C, w=CR_W, s=CR_S, e=CR_E, f=CR_F):
     base = [(c, -w), (s, -w), (e, -f), (e, f), (s, w), (c, w), (c, c)]
@@ -153,7 +150,7 @@ def a03(nn, root, ctx):
     outline = cross_outline()
     mb = MB()
     ck = ["6f7f95", "4d4d52"]
-    gx = [-c, -w, 0.0, w, c]     # grid lines meet the arm edges (no T-junctions)
+    gx = [-c, -w, 0.0, w, c]
     for ix in range(4):
         for iy in range(4):
             x0, x1, y0, y1 = gx[ix], gx[ix + 1], gx[iy], gx[iy + 1]
@@ -174,8 +171,8 @@ def a03(nn, root, ctx):
     rim_from(mb, outline, offset_loop(outline, 0.6), True)
     meta["solid"].append(mb.build("SOLID_cross_rim", parent=root).name)
 
-    # sweeper: 8 bar segments over the new length; exported resting on the diagonal (between the arms)
     mb = MB()
+    # exported resting on the diagonal, between the arms
     seg = 2 * CR_SW / 8
     for k in range(8):
         bar_seg(mb, -CR_SW + seg * k, -CR_SW + seg * (k + 1), 0.6, 0.3, 1.3, 0.12, "f2c726" if k % 2 == 0 else "1f1f24", cap0=(k == 0), cap1=(k == 7))
@@ -203,8 +200,8 @@ def a03(nn, root, ctx):
     for k in range(4):
         x, y = rot2((25.5, -6.0), k)
         meta["brk"].append(make_brk(root, ctx, "crate", (x, y, 0.0)))
-    # 2 per arm, staggered either side of the arm axis, pattern 90-deg rotationally symmetric
-    outer = [rot2((CR_DO, CR_A), k) for k in range(4)]     # +X, +Y, -X, -Y
+    # 2 per arm, staggered either side of the axis, 90-deg rotationally symmetric
+    outer = [rot2((CR_DO, CR_A), k) for k in range(4)]
     inner = [rot2((CR_DI, -CR_A), k) for k in range(4)]
     order = [outer[0], outer[2], outer[1], outer[3], inner[1], inner[3], inner[2], inner[0]]
     spawns = [(x, y, 0.3) for x, y in order]

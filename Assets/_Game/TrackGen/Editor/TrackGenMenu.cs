@@ -6,10 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.TrackGen.EditorTools
 {
-    /// <summary>
-    /// Menu entries and setup: a new generator in the scene with its own definition asset, placeholder materials for every
-    /// band, and the game's surface physics hooked on when that assembly is there.
-    /// </summary>
+    /// <summary>Menu entries and setup: new generator, placeholder materials, game surface physics hook</summary>
     public static class TrackGenMenu
     {
         const string TracksFolder = "Assets/_Game/TrackGen/Tracks";
@@ -18,7 +15,7 @@ namespace CarParty.TrackGen.EditorTools
         const string BiomesFolder = "Assets/_Game/TrackGen/Biomes";
         static readonly string[] PropSlots = { "Seat", "Board", "Stripe", "Marshal", "Decal", "Cone" };
 
-        /// <summary>The bridges to the game (surface physics, race set-up), found by name so this editor assembly does not depend on them.</summary>
+        /// <summary>Bridges to the game, found by name so this assembly does not depend on it</summary>
         const string GameSurfacesType = "CarParty.TrackGen.Game.TrackDriveSurfaces, CarParty.TrackGen.Game";
         const string RaceSetupType = "CarParty.TrackGen.Game.TrackRaceSetup, CarParty.TrackGen.Game";
 
@@ -34,7 +31,7 @@ namespace CarParty.TrackGen.EditorTools
             Selection.activeObject = go;
         }
 
-        /// <summary>A fresh definition (the default layout) saved next to the other tracks, set on the generator, then built.</summary>
+        /// <summary>A fresh definition saved next to the other tracks, set on the generator, then built</summary>
         public static void CreateDefinitionFor(TrackGenerator generator)
         {
             EnsureFolder(TracksFolder);
@@ -53,7 +50,6 @@ namespace CarParty.TrackGen.EditorTools
 
         static Type[] GameBridges => new[] { Type.GetType(GameSurfacesType), Type.GetType(RaceSetupType) };
 
-        /// <summary>True when every bridge to the game that exists is on the generator.</summary>
         public static bool HasGameSurfaces(TrackGenerator generator)
         {
             foreach (var type in GameBridges)
@@ -67,7 +63,6 @@ namespace CarParty.TrackGen.EditorTools
                 if (type != null && !generator.GetComponent(type)) Undo.AddComponent(generator.gameObject, type);
         }
 
-        /// <summary>True when some band has no material of its own.</summary>
         public static bool MissingMaterials(TrackGenerator generator)
         {
             foreach (BandType band in BandTypes)
@@ -88,7 +83,7 @@ namespace CarParty.TrackGen.EditorTools
         static readonly BandType[] BandTypes =
             { BandType.Asphalt, BandType.EdgeLine, BandType.Kerb, BandType.Grass, BandType.Gravel, BandType.Runoff };
 
-        /// <summary>Placeholder materials (made once, shared) for every band that has none.</summary>
+        /// <summary>Placeholder materials, made once and shared, for bands that have none</summary>
         public static void FillMissingMaterials(TrackGenerator generator)
         {
             Undo.RecordObject(generator, "Fill Track Materials");
@@ -109,7 +104,6 @@ namespace CarParty.TrackGen.EditorTools
                 EditorUtility.SetDirty(generator.Definition);
             }
 
-            // The land's paint: grass, dirt, rock (kept on the definition, with the rest of the track's look).
             var definition = generator.Definition;
             if (definition)
             {
@@ -126,19 +120,17 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
-        // ================= Placeholder materials =================
-
         static Material PlaceholderMaterial(BandType band)
         {
             switch (band)
             {
                 case BandType.Asphalt:
-                    // UVs are metres; the grid texture is 4 m: squares that stay square mean the UVs are right everywhere.
+                    // UVs are metres; the grid texture is 4 m, so square squares mean the UVs are right
                     return Lit("M_TrackGen_Grid", Color.white, GridTexture(), new Vector2(0.25f, 0.25f), 0.2f);
                 case BandType.EdgeLine:
                     return Lit("M_TrackGen_EdgeLine", new Color(0.92f, 0.92f, 0.9f), null, Vector2.one, 0.3f);
                 case BandType.Kerb:
-                    // Red and white blocks 1.5 m long: the texture is two blocks and repeats every 3 m along the road.
+                    // blocks 1.5 m long: the texture is two blocks, repeating every 3 m
                     return Lit("M_TrackGen_Kerb", Color.white, KerbTexture(), new Vector2(1f, 1f / 3f), 0.35f);
                 case BandType.Grass:
                     return Lit("M_TrackGen_Grass", Color.white,
@@ -160,7 +152,7 @@ namespace CarParty.TrackGen.EditorTools
             switch (type)
             {
                 case BarrierType.TyreWall:
-                    // UV v counts tyres up a stack; the texture is a black tyre over a white one, so they alternate.
+                    // UV v counts tyres up a stack; the texture is a black tyre over a white one, so they alternate
                     return Lit("M_TrackGen_TyreWall", Color.white, SaveTexture($"{MaterialsFolder}/T_TrackGen_Tyres.png", 32,
                         (x, y, size) => y < size / 2 ? new Color32(28, 28, 30, 255) : new Color32(230, 230, 230, 255), FilterMode.Point),
                         new Vector2(1f, 0.5f), 0.15f);
@@ -181,10 +173,7 @@ namespace CarParty.TrackGen.EditorTools
             _ => Lit("M_TrackGen_Marshal", new Color(0.95f, 0.5f, 0.1f), null, Vector2.one, 0.3f),
         };
 
-        /// <summary>
-        /// The marks' material: URP Particles/Unlit (it multiplies by vertex colour, so ribbons fade at their ends),
-        /// transparent, over a four-band atlas: skid streaks, marbles, gravel, dirt tracks.
-        /// </summary>
+        /// <summary>URP Particles/Unlit (multiplies by vertex colour so ribbons fade at their ends) over a four-band marks atlas</summary>
         static Material DecalMaterial()
         {
             const string path = MaterialsFolder + "/M_TrackGen_Marks.mat";
@@ -208,11 +197,10 @@ namespace CarParty.TrackGen.EditorTools
             return material;
         }
 
-        /// <summary>Draws the marks atlas again over the old file (after its look changed).</summary>
         [MenuItem("Car Party/Track Generator/Redraw Marks Atlas")]
         public static void RedrawMarksAtlas() => MarksAtlas(rewrite: true);
 
-        /// <summary>Four bands bottom to top (v): skid streaks, marbles, gravel, dirt tracks; u repeats along the road.</summary>
+        /// <summary>Four bands bottom to top (v): skid streaks, marbles, gravel, dirt tracks; u repeats along the road</summary>
         static Texture2D MarksAtlas(bool rewrite = false)
         {
             string path = $"{MaterialsFolder}/T_TrackGen_Marks.png";
@@ -228,11 +216,11 @@ namespace CarParty.TrackGen.EditorTools
             for (int x = 0; x < size; x++)
             {
                 int kind = y / band;
-                float across = (y % band + 0.5f) / band;          // 0..1 across the strip
-                float edge = Mathf.SmoothStep(0f, 1f, Mathf.Min(across, 1f - across) * 4f); // soft sides
+                float across = (y % band + 0.5f) / band;
+                float edge = Mathf.SmoothStep(0f, 1f, Mathf.Min(across, 1f - across) * 4f);
                 float n = values[y * size + x];
-                float along = Mathf.PerlinNoise(x * 0.05f + kind * 31f, kind * 7f);    // streaks vary along the road
-                // Clumps a few centimetres across (the tile is about 3 m), so crumbs and stones read from a car's height.
+                float along = Mathf.PerlinNoise(x * 0.05f + kind * 31f, kind * 7f);
+                // clumps a few cm across (tile ~3 m) so crumbs and stones read from car height
                 float clump = Mathf.PerlinNoise(x * 0.22f + kind * 13f, y * 0.22f);
                 Color c;
                 switch (kind)
@@ -247,7 +235,7 @@ namespace CarParty.TrackGen.EditorTools
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
             texture.SetPixels32(pixels);
             texture.Apply();
-            File.WriteAllBytes(path, texture.EncodeToPNG()); // over the old file keeps its id, and the material's link to it
+            File.WriteAllBytes(path, texture.EncodeToPNG()); // overwriting keeps the file id and the material link
             Object.DestroyImmediate(texture);
             AssetDatabase.ImportAsset(path);
             if (AssetImporter.GetAtPath(path) is TextureImporter importer)
@@ -260,12 +248,7 @@ namespace CarParty.TrackGen.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        // ================= Default biome =================
-
-        /// <summary>
-        /// A pine-hills biome made from the project's own vegetation (the drift maps' pines, spruces and boulders), whichever
-        /// of them exist; made once and shared.
-        /// </summary>
+        /// <summary>Pine-hills biome from the drift maps' own vegetation, whichever exists; made once and shared</summary>
         public static TrackBiome DefaultBiome()
         {
             string path = $"{BiomesFolder}/Biome_PineHills.asset";
@@ -293,9 +276,7 @@ namespace CarParty.TrackGen.EditorTools
             const string pass = "Assets/_Game/Art/Drift/PassGenerated/Vegetation/";
             const string tea = "Assets/_Game/Art/Drift/TeaGenerated/Vegetation/";
             const string canyon = "Assets/_Game/Art/Drift/CanyonGenerated/Vegetation/";
-            // Forest in patches with clearings between (the noise threshold), spruces in their own smaller patches.
-            // Trees come to within a few metres of the barrier (the barrier keeps cars off them; the sightlines keep the
-            // inside of corners open). Rocks keep further out, in small clusters, mostly on hillsides, a third buried.
+            // forest in patches with clearings, spruces in smaller patches; trees up to a few m from the barrier, rocks further out in clusters, a third buried
             Rule("Pine", new[] { pass + "Pine0.prefab", pass + "Pine1.prefab", pass + "Pine2.prefab" },
                 new Vector2(9f, 15f), 8f, 0.9f, 5f, 32f, 0.5f, true);
             Rule("Spruce", new[] { tea + "Spruce0.prefab", tea + "Spruce1.prefab" }, new Vector2(7f, 12f), 7f, 0.8f, 6f, 32f, 0.58f, true);
@@ -308,10 +289,9 @@ namespace CarParty.TrackGen.EditorTools
             return biome;
         }
 
-        // The terrain's tree system needs a renderer on the prefab's root, or a LOD group.
+        // terrain tree system needs a renderer on the prefab root, or a LOD group
         static bool UsableAsTree(GameObject prefab) => prefab.GetComponent<LODGroup>() || prefab.GetComponent<MeshRenderer>();
 
-        /// <summary>Blades of grass on a transparent background, for the terrain's grass billboards.</summary>
         static Texture2D GrassTexture()
         {
             string path = $"{MaterialsFolder}/T_TrackGen_GrassBlades.png";
@@ -396,7 +376,6 @@ namespace CarParty.TrackGen.EditorTools
 
         static Texture2D GridTexture() => SaveTexture(GridTexturePath, 256, (x, y, size) =>
         {
-            // A faint line every metre, a light one on the tile edge.
             bool major = x < 3 || y < 3;
             bool minor = x % (size / 4) < 2 || y % (size / 4) < 2;
             return major ? new Color32(220, 220, 220, 255) : minor ? new Color32(95, 98, 104, 255) : new Color32(70, 72, 76, 255);
@@ -413,7 +392,6 @@ namespace CarParty.TrackGen.EditorTools
             for (int i = 0; i < values.Length; i++) values[i] = (float)random.NextDouble();
             return SaveTexture($"{MaterialsFolder}/{name}.png", size, (x, y, s) =>
             {
-                // Two octaves of value noise: blotches and grain.
                 float coarse = Mathf.PerlinNoise(x * 0.06f + seed, y * 0.06f);
                 float t = Mathf.Clamp01(coarse * 0.7f + values[y * s + x] * 0.3f);
                 return (Color32)Color.Lerp(a, b, t);

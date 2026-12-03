@@ -6,33 +6,23 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// "Mısır Tarlası": the field's own kind of maze. Grown as one walk that nearly always keeps straight on (long corridors
-    /// between walls of corn), with two 3 x 3 clearings per region where the corn lies pressed into a crop circle. In each a
-    /// scarecrow stands by the door that leads on toward the exit and looks at it: learn that and a clearing is a place to
-    /// get your bearings. Everything comes from the template, so the eight regions stay alike (the race stays fair) and
-    /// every cell stays connected (clearings and loops only ever open walls).
-    /// </summary>
+    /// <summary>"Mısır Tarlası": long corridors between corn walls from one walk that mostly keeps straight, with two 3 x 3 crop-circle clearings per region.
+    /// A scarecrow in each clearing stands by the door toward the exit. Everything comes from the template so the eight regions stay alike,
+    /// and clearings and loops only ever open walls, so every cell stays connected.</summary>
     public partial class LabyrinthMode
     {
-        // How often the walk keeps its heading before a corridor's end (the other maps' "straight" kind: 0.75), a
-        // corridor's length in cells, how many dead ends open into loops, and what a maze must have to be kept.
+        // chance the walk keeps its heading (other maps' "straight" kind: 0.75), corridor length in cells, dead ends opened into loops, what a maze must have to be kept
         const double CornFieldKeepStraight = 0.95;
         const int CornFieldRunMin = 4, CornFieldRunMax = 8;
         const float CornFieldLoopShare = 0.1f;
         const int CornFieldAttempts = 12, CornFieldMinPath = 32, CornFieldMinTurns = 6;
         const int ClearingCells = 3;
 
-        // The lower corners of this maze's clearings (template cells), the one nearer the middle first.
         readonly List<Vector2Int> cornFieldClearings = new();
 
-        /// <summary>A line for the mode's instructions on this map.</summary>
         string CornFieldTip => Arena == CornArena ? " " + Loc.T("mode.maze.tip.corn") : string.Empty;
 
-        /// <summary>
-        /// In <see cref="GenerateTemplate"/>: on this map grows the field's maze (true: nothing more to do). A maze grown for
-        /// another look is grown again in <see cref="BuildMap"/>, see <see cref="MazeTempleDoorEnsureGrown"/>.
-        /// </summary>
+        /// <summary>In <see cref="GenerateTemplate"/>: true when this map grew the field's maze. Another look's maze is regrown in <see cref="BuildMap"/>, see <see cref="MazeTempleDoorEnsureGrown"/>.</summary>
         bool CornFieldTemplate(int seed)
         {
             if (Arena != CornArena) return false;
@@ -42,8 +32,7 @@ namespace CarParty.Modes
 
         void GrowCornField(int seed)
         {
-            // A dull one (the odd walk that goes straight along two sides to the exit) is grown again, from the same random
-            // numbers going on, so every machine ends on the same maze.
+            // a dull maze (walk going straight along two sides to the exit) is regrown from the same random numbers, so every machine ends on the same one
             var random = new System.Random(seed);
             for (int attempt = 0; attempt < CornFieldAttempts; attempt++)
             {
@@ -85,10 +74,8 @@ namespace CarParty.Modes
                     clearingOf[c] = corner;
             int NewRun() => CornFieldRunMin + random.Next(CornFieldRunMax - CornFieldRunMin + 1);
 
-            // The long corridors: one walk over every cell of the region, backing up at dead ends; a corridor runs on for
-            // some cells (it would otherwise run along two sides to the exit), then turns where it can. A clearing the walk
-            // walks into is one step of it: opened whole, and the walk goes on from any side of it. That way a clearing joins
-            // the maze's branches like any fork and never makes a short cut past the long way round.
+            // long corridors: one walk over every cell, backing up at dead ends, running some cells straight then turning;
+            // a clearing the walk enters is opened whole and the walk goes on from any side, so it never makes a short cut
             var visited = new HashSet<Vector2Int> { start };
             var stack = new Stack<(Vector2Int cell, Vector2Int heading, int run, int runEnd)>();
             stack.Push((start, Vector2Int.right, 1, NewRun()));
@@ -116,7 +103,6 @@ namespace CarParty.Modes
                         if (cells.Contains(c + Vector2Int.right)) Connect(c, c + Vector2Int.right);
                         if (cells.Contains(c + Vector2Int.up)) Connect(c, c + Vector2Int.up);
                     }
-                    // The walk goes on from where it came in, then backs up through the others in a random order.
                     cells.Remove(next);
                     for (int i = cells.Count - 1; i > 0; i--)
                     {
@@ -131,7 +117,6 @@ namespace CarParty.Modes
                 stack.Push(step == heading ? (next, step, run + 1, runEnd) : (next, step, 1, NewRun()));
             }
 
-            // A few loops.
             foreach (var cell in links.Keys.ToList())
             {
                 if (links[cell].Count != 1 || random.NextDouble() >= LoopShare) continue;
@@ -139,7 +124,6 @@ namespace CarParty.Modes
                 if (others.Count > 0) Connect(cell, others[random.Next(others.Count)]);
             }
 
-            // The exit, as on every map: the cell on the outer side furthest from the start along the maze.
             var fromStart = Distances(start);
             templateExit = Enumerable.Range(0, Q - 1).Select(j => new Vector2Int(Q - 1, j))
                 .OrderByDescending(c => fromStart.GetValueOrDefault(c, -1)).First();
@@ -160,8 +144,7 @@ namespace CarParty.Modes
                     yield return corner + new Vector2Int(dx, dy);
         }
 
-        // One clearing in the inner half of the region, one in the outer, at least two cells between them. Never in the
-        // outermost column (the exit's cell and its mark stay out of them), nor at the start.
+        // one clearing in the inner half, one in the outer, at least two cells apart; never in the outermost column (exit cell and mark) nor at the start
         void PickClearings(System.Random random)
         {
             cornFieldClearings.Clear();
@@ -170,7 +153,7 @@ namespace CarParty.Modes
                 int x = fromX + random.Next(toX - fromX + 1);
                 return new Vector2Int(x, random.Next(x - ClearingCells + 1)); // y + 2 < x: all three rows in the region
             }
-            int spareCells = Q - 15; // larger mazes spread them further
+            int spareCells = Q - 15;
             for (int attempt = 0; attempt < 24; attempt++)
             {
                 var inner = Pick(3, 6);
@@ -184,14 +167,12 @@ namespace CarParty.Modes
             cornFieldClearings.Add(new Vector2Int(9 + spareCells, 4));
         }
 
-        // A point of the template (in cell units, as MapPoint takes it) in the world, on the floor.
         Vector3 TemplateWorld(Vector2 point, int region)
         {
             Vector2 p = MapPoint(point, region);
             return center + new Vector3(p.x, 0f, p.y) * cellSize;
         }
 
-        // The cell of a clearing nearest the exit along the maze, and the point of the door out of it (template units).
         Vector2 ClearingDoor(Vector2Int corner)
         {
             var best = corner;
@@ -209,7 +190,6 @@ namespace CarParty.Modes
             return new Vector2(best.x + next.x + 1f, best.y + next.y + 1f) * 0.5f;
         }
 
-        /// <summary>This map's dressing (<see cref="ThemeDecor"/>): bales and crates in dead ends, the clearings, its light.</summary>
         void CornFieldDecor()
         {
             var onPath = new HashSet<Vector2Int>(templatePath ?? new List<Vector2Int>());
@@ -248,14 +228,12 @@ namespace CarParty.Modes
                     new Color(0.62f, 0.66f, 0.82f), new Color(1f, 0.82f, 0.62f), new Color(0.6f, 0.5f, 0.36f), 1.05f);
         }
 
-        // The crop circle's size, its height over the floor; the scarecrow's; the post a car can hit (the model has no
-        // collider: its arms and hat are overhead). The post stands where four cells meet, off every line between cell
-        // centres, so a bot crossing the clearing passes it.
+        // crop circle size and height; scarecrow's; the post a car can hit (the model has no collider: arms and hat are overhead)
+        // the post stands where four cells meet, off every line between cell centres, so a bot crossing the clearing passes it
         static readonly Vector3 CircleSize = new(19.6f, 0.12f, 19.6f);
         const float CircleLift = 0.03f;
         static readonly Vector3 ScarecrowSize = new(5.4f, 6.2f, 2f);
         static readonly Vector3 ScarecrowPost = new(0.7f, 5f, 0.7f);
-        // Crows: over the head of the scarecrow, under the camera, and inside the clearing's walls.
         const float CrowHeight = 6.6f, CrowOrbit = 7.4f, CrowSpeed = 0.55f;
         const int CrowsPerClearing = 3;
 
@@ -266,7 +244,6 @@ namespace CarParty.Modes
             Vector2 middle = new(corner.x + ClearingCells * 0.5f, corner.y + ClearingCells * 0.5f);
             Vector2 door = ClearingDoor(corner);
             Vector2 toDoor = door - middle;
-            // On the door's side of the middle: half a cell off both ways.
             Vector2 stand = middle + new Vector2(toDoor.x >= 0f ? 0.5f : -0.5f, toDoor.y >= 0f ? 0.5f : -0.5f);
 
             for (int region = 0; region < Regions; region++)
@@ -289,14 +266,12 @@ namespace CarParty.Modes
                 post.transform.position = foot + Vector3.up * ScarecrowPost.y * 0.5f;
                 post.size = ScarecrowPost;
 
-                // The flock: each region's own direction is only looks, nothing touches them.
                 float direction = region % 2 == 0 ? 1f : -1f;
                 for (int i = 0; i < CrowsPerClearing; i++)
                     rig.AddCrow(BuildCrow(mid), mid, CrowHeight + i * 0.2f, CrowOrbit - i * 0.5f, direction * CrowSpeed, i * 2.1f + region);
             }
         }
 
-        // A crow: the body and the wings under one root, the root turned as it flies.
         (Transform root, Transform wings) BuildCrow(Vector3 at)
         {
             var root = new GameObject("Crow").transform;

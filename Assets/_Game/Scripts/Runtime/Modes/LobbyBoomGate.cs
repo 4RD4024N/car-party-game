@@ -4,24 +4,16 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A lifting barrier in the lobby (the car park's and the test yard's gates): it rises for a car that comes up to it
-    /// at a sensible speed and drops again once nobody is there; a car that comes at it fast snaps the arm off, which
-    /// tumbles away and stays broken until the lobby loads again.
-    /// <para>
-    /// Every machine runs it from the cars it sees (their positions and speeds), so no state is synced: the arm has no
-    /// collider while it is on its post (it never stops a car), only once it has broken off.
-    /// </para>
-    /// </summary>
+    /// <summary>Lobby barrier: rises for a car approaching at a sensible speed, snaps off for a fast one and stays broken until reload; run per machine from visible cars, nothing synced</summary>
     public class LobbyBoomGate : MonoBehaviour
     {
         [SerializeField] Transform arm;
-        [SerializeField] Vector3 along = Vector3.forward;   // from the pivot to the arm's tip
+        [SerializeField] Vector3 along = Vector3.forward;
         [SerializeField] float length = 6f;
-        [SerializeField] float openReach = 9f;              // how far in front of / behind the arm a car opens it
-        [SerializeField] float breakSpeed = 8f;             // m/s: faster than this into a closed arm, and it snaps
+        [SerializeField] float openReach = 9f;
+        [SerializeField] float breakSpeed = 8f;
         [SerializeField] float liftAngle = 82f;
-        [SerializeField] float liftSpeed = 120f;            // degrees a second
+        [SerializeField] float liftSpeed = 120f;
 
         Quaternion rest;
         float angle;
@@ -58,8 +50,8 @@ namespace CarParty.Modes
                 if (!car || !car.isActiveAndEnabled) continue;
                 var offset = car.transform.position - middle;
                 if (Mathf.Abs(offset.y) > 2.5f) continue;
-                float acrossGap = Vector3.Dot(offset, along);       // along the arm: is it in the gateway?
-                float ahead = Vector3.Dot(offset, side);            // through the gateway: how far off the line?
+                float acrossGap = Vector3.Dot(offset, along);
+                float ahead = Vector3.Dot(offset, side);
                 if (Mathf.Abs(acrossGap) > length * 0.5f + 0.6f) continue;
                 float speed = car.Velocity.magnitude;
                 if (Mathf.Abs(ahead) < 1.6f && angle < 35f && speed > breakSpeed)
@@ -77,7 +69,7 @@ namespace CarParty.Modes
         {
             broken = true;
             var go = arm.gameObject;
-            if (!go.GetComponent<Collider>()) go.AddComponent<BoxCollider>();   // sized to the arm's mesh
+            if (!go.GetComponent<Collider>()) go.AddComponent<BoxCollider>();
             var body = go.AddComponent<Rigidbody>();
             body.mass = 12f;
             body.interpolation = RigidbodyInterpolation.Interpolate;

@@ -92,7 +92,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator FallingThroughTheUpperFloor_LandsOnTheLowerAndStaysIn()
         {
-            int lower = UpperCells + 40; // the lower floor's middle
+            int lower = UpperCells + 40;
             Vector3 c = mode.CellCenter(lower);
             int above = mode.CellAt(new Vector3(c.x, mode.CellCenter(0).y + 0.5f, c.z));
             Net.SetCell(above, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
@@ -143,7 +143,7 @@ namespace CarParty.Tests
             int side = 9;
             Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(corner)));
             Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(corner + side + 1)));
-            mode.Tick(4f); // half the upper floor's 8 s
+            mode.Tick(4f);
             Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(corner + side + 1)));
             Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(mode.ArenaSide + 1)), "the upper floor's next ring waits");
         }

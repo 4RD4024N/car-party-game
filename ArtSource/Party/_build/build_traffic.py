@@ -1,13 +1,7 @@
 # -*- coding: utf-8 -*-
-# build_traffic.py - "TRAFIKTE SAKLAMBAC" modu sehir parcalari (16 FBX)
+# "TRAFIKTE SAKLAMBAC" modu sehir parcalari (16 FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_traffic.py
-# Cikti:
-#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
-#   ArtSource/Party/Traffic.blend
-#   ArtSource/Renders/traffic_<Anahtar>.png
-#   ArtSource/Party/_build/traffic_report.json
-# Sadece bazi parcalar: TRAFFIC_KEYS=TrafficTowerA,TrafficShop (virgulle). Bu durumda Traffic.blend yazilmaz,
-# rapor ilgili anahtarlar icin guncellenir.
+# TRAFFIC_KEYS=TrafficTowerA,TrafficShop: yalniz bu parcalar, Traffic.blend yazilmaz, rapor guncellenir
 import bpy, bmesh, math, os, sys, json
 from mathutils import Vector
 
@@ -38,11 +32,8 @@ K = {
 }
 
 
-# ---------------------------------------------------------------- z-fighting korumasi
 class TMB(A.MB):
-    # hide_down: bu z duzlemlerinde asagi bakan yatay yuzler uretilmez. Zemine (z=0) oturan kutularin
-    # ve bir kademenin catisina oturan ust kademenin alt yuzleri hep gizlidir; ust uste binen bu
-    # es-duzlemli alt yuzler z-fighting sayilir. Yan yuzler z0'a indigi icin olculer degismez.
+    # hide_down: bu z duzlemlerinde asagi bakan yuzler uretilmez (es-duzlemli alt yuzler z-fighting yapar)
     def __init__(self, hide_down=(0.0,)):
         super().__init__()
         self.hide_down = tuple(hide_down)
@@ -56,7 +47,6 @@ class TMB(A.MB):
         return super().face(pts, color, hint, away)
 
 
-# ---------------------------------------------------------------- temel sekiller
 def b2(mb, x0, x1, y0, y1, z0, z1, col, top=None, skip=(), bot=None):
     if x1 - x0 < 1e-5 or y1 - y0 < 1e-5 or z1 - z0 < 1e-5:
         return
@@ -125,7 +115,7 @@ def cylY(mb, cx, cz, y0, y1, r, n, col, cap=None):
 
 
 def revolve(mb, prof, n, cols, rot=0.0):
-    # prof: (r, z) noktalari, kati cismin disi sagda kalacak sekilde (CCW) dolasilir
+    # prof: (r, z), kati cismin disi sagda (CCW)
     for k in range(len(prof) - 1):
         a = prof[k]
         b = prof[k + 1]
@@ -157,9 +147,8 @@ def blob(mb, cx, cy, cz, rx, ry, rz, n, angs, cols, rot=0.0):
     mb.face(rings[-1], cols[-1], hint=(0, 0, 1))
 
 
-# ---------------------------------------------------------------- cephe yardimcilari
 class Side:
-    # k: 0 = +Y (on), 1 = -X, 2 = -Y, 3 = +X.  u: cephe boyunca, w: merkezden disa mesafe
+    # k: 0 = +Y (on), 1 = -X, 2 = -Y, 3 = +X. u: cephe boyunca, w: merkezden disa
     def __init__(s, k, cx, cy, hx, hy):
         a = math.radians(90 + 90 * k)
         s.n = (int(round(math.cos(a))), int(round(math.sin(a))))
@@ -202,7 +191,7 @@ def win(mb, S, uc, z0, z1, ww, w_wall, depth, fr, kframe, kglass, mull=0.0):
 
 
 def lextrude(mb, S, prof, u0, u1, col, capl=True, capr=True):
-    # prof: (w, z) noktalari, cephe duzleminde kesit; u0..u1 arasi cekilir
+    # prof: (w, z) kesit; u0..u1 arasi cekilir
     prof = ccw(prof)
     n = len(prof)
     for i in range(n):
@@ -264,8 +253,7 @@ def parapet(mb, cx, cy, hx, hy, c, z0, h, t, col, topcol=None, incol=None):
 def tier(mb, cx, cy, hx, hy, z0, z1, nfl, p, c=0.0, band_h=1.0, gap=3.5, rib_w=0.5,
          kcore="#3F5566", kband="#CFC8B6", krib="#CFC8B6", kcorner="#CFC8B6", kroof="#8A8D92",
          cw=0.7, top_h=None, ktop=None, kfirst=None, bottom=True, gap_fb=None):
-    # cam cekirdek + cikintili bant (spandrel) + dikey nervur: oyma pencere gorunumu verir.
-    # hx, hy cekirdegin yari olculeri; dis yuz = hx + p. c > 0 ise koseler pahli.
+    # cam cekirdek + cikintili bant (spandrel) + dikey nervur; hx, hy yari olcu, dis yuz = hx + p, c > 0 ise pahli
     top_h = band_h * 0.6 if top_h is None else top_h
     ktop = ktop or kband
     kfirst = kfirst or kband
@@ -301,9 +289,8 @@ def tier(mb, cx, cy, hx, hy, z0, z1, nfl, p, c=0.0, band_h=1.0, gap=3.5, rib_w=0
             b2(mb, xa, xb, yc, yd, z0, z1, kcorner, skip=sk)
 
 
-# ---------------------------------------------------------------- 1) BINALAR
 def tower_a(mb):
-    # 22 x 22 x 42: lobi + saçak, 3 kademe cam kule, taç (helikopter pisti + anten)
+    # 22 x 22 x 42
     tier(mb, 0, 0, 10.2, 10.2, 0, 4.4, 1, 0.8, 0, band_h=1.0, gap=3.4, rib_w=0.55,
          kcore=K["lobby"], kband=K["stone"], krib=K["stone_d"], kcorner=K["stone_d"], kroof=K["stone"], cw=0.9, top_h=0.5)
     b2(mb, -11, 11, -11, 11, 4.4, 4.85, K["stone"], top=K["roof"], bot=K["stone_d"])
@@ -321,7 +308,6 @@ def tower_a(mb):
          kcore=K["glassb"], kband=K["white"], krib=K["stone_d"], kcorner=K["stone_d"], kroof=K["roof"], cw=0.7, top_h=0.7, bottom=False)
     tier(mb, 0, 0, 5.4, 5.4, 36.0, 40.2, 1, 0.6, 0, band_h=1.0, gap=3.2, rib_w=0.45,
          kcore=K["glassb"], kband=K["white"], krib=K["stone_d"], kcorner=K["stone_d"], kroof=K["roof"], cw=0.7, top_h=0.7, bottom=False)
-    # taç
     parapet(mb, 0, 0, 6.0, 6.0, 0, 40.2, 0.6, 0.4, K["stone_d"], K["white"])
     cyl(mb, 0, 0, 40.2, 40.35, 3.9, 3.9, 16, K["roof_d"], top=K["roof_d"], bottom=False)
     cyl(mb, 0, 0, 40.35, 40.42, 3.3, 3.3, 16, K["white"], top=K["white"], bottom=False)
@@ -336,7 +322,7 @@ def tower_a(mb):
 
 
 def tower_b(mb):
-    # 22 x 22 x 30: tas cerceveli pencere izgarasi, pahli koseler, catida korkuluk
+    # 22 x 22 x 30
     tier(mb, 0, 0, 10.2, 10.2, 0, 29.2, 8, 0.6, 1.8, band_h=1.1, gap=3.4, rib_w=0.75,
          kcore=K["glass"], kband=K["stone"], krib=K["stone"], kcorner=K["stone_d"], kroof=K["roof"], top_h=0.7, kfirst=K["stone_d"])
     parapet(mb, 0, 0, 11.0, 11.0, 2.4, 29.2, 0.8, 0.5, K["stone_d"], K["stone"])
@@ -346,14 +332,13 @@ def tower_b(mb):
     lb(mb, S0, -3.0, 3.0, 10.2, 11.0, 3.6, 3.95, K["stone_d"], top=K["stone"])
     for sgn in (-1, 1):
         lb(mb, S0, sgn * 1.2, sgn * 1.55, 10.2, 10.9, 1.1, 3.4, K["white"])
-    # cati: merdiven kulesi ve havalandirma
     b2(mb, -6, -2.5, -5, -1.5, 29.2, 30.0, K["gray_l"], top=K["roof_d"], skip=("-z",))
     b2(mb, 3, 6, 2, 5, 29.2, 29.9, K["gray_m"], top=K["roof_d"], skip=("-z",))
     b2(mb, 3.5, 5.5, -6, -4.5, 29.2, 29.8, K["gray_l"], top=K["roof_d"], skip=("-z",))
 
 
 def office(mb):
-    # 22 x 22 x 20: yatay serit pencereler, tugla, girişte kolonlu saçak
+    # 22 x 22 x 20
     cy = -1.0
     hx = 10.6
     hy = 9.6
@@ -370,14 +355,13 @@ def office(mb):
     for x in (-6.2, -3.7, -1.2, 1.2, 3.7, 6.2):
         cyl(mb, x, 10.4, 0.35, 3.7, 0.28, 0.28, 8, K["cream"], top=K["cream"], bottom=False)
     b2(mb, -6.8, 6.8, 9.0, 11.0, 0, 0.35, K["conc"], top=K["conc_l"])
-    # cati
     b2(mb, -7, -3.5, -7, -3.5, 19.2, 20.0, K["gray_l"], top=K["roof_d"], skip=("-z",))
     b2(mb, 3, 5.5, -2, 1, 19.2, 19.9, K["gray_m"], top=K["roof_d"], skip=("-z",))
     b2(mb, 5, 8, -8, -6, 19.2, 19.8, K["gray_l"], top=K["roof_d"], skip=("-z",))
 
 
 def apartment(mb):
-    # 10 x 22 x 16: dar on cephe +Y'de, balkonlar, giris, saçak
+    # 10 x 22 x 16: dar on cephe +Y
     cy = -0.35
     hx = 4.3
     hy = 10.35
@@ -403,7 +387,7 @@ def apartment(mb):
 
 
 def shop(mb):
-    # 10 x 10 x 7: vitrin, renkli tente, bos tabela bandi, ust katta iki pencere
+    # 10 x 10 x 7
     cy = -0.6
     hx = 4.8
     hy = 4.2
@@ -422,7 +406,6 @@ def shop(mb):
         b2(mb, xa, xb, yc, yd, 0, 6.6, K["cream_l"], skip=("-z",))
     parapet(mb, 0, cy, 5.0, 4.4, 0, 6.6, 0.4, 0.3, K["cream_l"], K["stone_d"])
     s0, s1, s2, s3 = S
-    # on cephe
     win(mb, s0, 0.0, 0.8, 3.0, 7.6, hy, 0.18, 0.25, K["white"], K["glass"])
     for m in (-1.27, 1.27):
         lb(mb, s0, m - 0.06, m + 0.06, hy, hy + 0.18, 0.8, 3.0, K["white"])
@@ -434,7 +417,6 @@ def shop(mb):
     for i in range(8):
         lextrude(mb, s0, prof, -4.4 + i * 1.1, -4.4 + (i + 1) * 1.1, K["terra"] if i % 2 == 0 else K["cream_l"],
                  capl=(i == 0), capr=(i == 7))
-    # yan ve arka cepheler
     for s in (s1, s3):
         for uc in (-1.8, 1.8):
             win(mb, s, uc, 1.2, 2.6, 1.3, hx, 0.18, 0.12, K["white"], K["glass"])
@@ -448,7 +430,7 @@ def shop(mb):
 
 
 def police(mb):
-    # 44 x 18 x 12: mavi-beyaz karakol, cikintili giris + merdiven, tabela bandi, mavi tepe lambasi
+    # 44 x 18 x 12
     cy = -2.0
     hx = 21.5
     hy = 6.5
@@ -456,7 +438,6 @@ def police(mb):
          kcore=K["glass"], kband=K["white"], krib=K["white"], kcorner=K["white"], kroof=K["roof"], cw=0.8,
          top_h=0.9, ktop=K["blue"], kfirst=K["blue"])
     parapet(mb, 0, cy, 22.0, 7.0, 0, 8.6, 0.6, 0.35, K["white"], K["blue"])
-    # giris blogu
     b2(mb, -6.5, 6.5, 4.5, 8.0, 0, 8.4, K["white"], top=K["roof"], skip=("-z",))
     SE = Side(0, 0, 6.25, 6.5, 1.75)
     win(mb, SE, 0.0, 1.3, 4.0, 4.2, 1.75, 0.25, 0.35, K["white"], K["door"], mull=0.15)
@@ -470,7 +451,6 @@ def police(mb):
     b2(mb, -4.0, 4.0, 8.0, 9.0, 0, 0.3, K["conc_l"], top=K["conc_l"], skip=("-y",))
     b2(mb, -4.0, 4.0, 8.0, 8.67, 0.3, 0.6, K["conc_l"], top=K["conc_l"], skip=("-y",))
     b2(mb, -4.0, 4.0, 8.0, 8.33, 0.6, 0.9, K["conc_l"], top=K["conc_l"], skip=("-y",))
-    # tepe: alin + mavi lamba
     b2(mb, -4.2, 4.2, 4.5, 7.6, 8.4, 10.8, K["white"], top=K["roof"], skip=("-z",))
     SP = Side(0, 0, 6.05, 4.2, 1.55)
     win(mb, SP, 0.0, 9.0, 10.1, 3.0, 1.55, 0.15, 0.2, K["blue"], K["glass"])
@@ -478,19 +458,16 @@ def police(mb):
     cyl(mb, 0, 6.0, 10.8, 11.1, 0.8, 0.8, 12, K["gray_d"], top=K["gray_d"], bottom=False)
     cyl(mb, 0, 6.0, 11.1, 11.7, 0.55, 0.55, 12, K["beacon"], top=K["beacon"], bottom=False)
     cyl(mb, 0, 6.0, 11.7, 12.0, 0.45, 0.45, 12, K["gray_d"], top=K["gray_d"], bottom=False)
-    # bayrak diregi
     b2(mb, -18.1, -17.9, -2.1, -1.9, 8.6, 12.0, K["gray_m"], top=K["gray_l"], skip=("-z",))
     b2(mb, -17.9, -16.5, -2.04, -1.96, 10.9, 11.9, K["blue"])
-    # cati makineleri
     b2(mb, -12, -9, -6, -3, 8.6, 9.5, K["gray_l"], top=K["roof_d"], skip=("-z",))
     b2(mb, 9, 12, -6, -3, 8.6, 9.4, K["gray_m"], top=K["roof_d"], skip=("-z",))
     b2(mb, 14, 16.5, 0, 2, 8.6, 9.3, K["gray_l"], top=K["roof_d"], skip=("-z",))
     b2(mb, -16.5, -14, 0, 2, 8.6, 9.3, K["gray_l"], top=K["roof_d"], skip=("-z",))
 
 
-# ---------------------------------------------------------------- 2) SOKAK DONANIMI
 def roof_unit(mb):
-    # 3 x 3 x 2: havalandirma kutusu, fan izgarasi, borular
+    # 3 x 3 x 2
     b2(mb, -1.5, 1.5, -1.5, 1.5, 0, 0.2, K["gray_m"])
     b2(mb, -1.3, 1.3, -1.3, 1.3, 0.2, 1.3, K["gray_l"], top=K["gray_m"], skip=("-z",))
     cyl(mb, 0, 0, 1.3, 1.42, 0.95, 0.95, 12, K["gray_d"], top=K["gray_d"], bottom=False)
@@ -507,7 +484,7 @@ def roof_unit(mb):
 
 
 def street_lamp(mb):
-    # 1.6 x 0.4 x 7.0: direk bbox ortasinda, 0.3 m'yi gecmez; iki yana simetrik kol ve armatur
+    # 1.6 x 0.4 x 7.0: direk bbox ortasinda, 0.3 m'yi gecmez
     b2(mb, -0.14, 0.14, -0.14, 0.14, 0, 0.5, K["gray_m"], top=K["gray_l"])
     cyl(mb, 0, 0, 0.5, 6.7, 0.11, 0.11, 8, K["gray_d"], top=K["gray_d"], bottom=False)
     cyl(mb, 0, 0, 6.7, 7.0, 0.14, 0.05, 8, K["gray_d"], top=K["gray_m"], bottom=False)
@@ -518,7 +495,7 @@ def street_lamp(mb):
 
 
 def signal(mb):
-    # 0.6 x 0.6 x 4.4: ince direk, ustte uc lambali kutu; lamba yuzleri +Y
+    # 0.6 x 0.6 x 4.4: lamba yuzleri +Y
     b2(mb, -0.3, 0.3, -0.3, 0.3, 0, 0.12, K["gray_m"], top=K["gray_l"])
     cyl(mb, 0, 0, 0.12, 3.1, 0.125, 0.125, 8, K["gray_d"], top=K["gray_d"], bottom=False)
     b2(mb, -0.24, 0.24, -0.2, 0.26, 3.05, 4.4, K["gray_dd"], top=K["gray_d"])
@@ -528,7 +505,7 @@ def signal(mb):
 
 
 def fence(mb):
-    # 0.3 x 10 x 1.0: beton bordur + sari-siyah ikaz bandi + tek yatay metal lama; boyuna tekrar yok
+    # 0.3 x 10 x 1.0: boyuna tekrar yok
     y0, y1 = -5.0, 5.0
     b2(mb, -0.15, 0.15, y0, y1, 0, 0.25, K["conc"], top=K["conc_l"])
     b2(mb, -0.1, 0.1, y0, y1, 0.25, 0.43, K["hz_y"], skip=("-z",))
@@ -539,7 +516,7 @@ def fence(mb):
 
 
 def parking_sign(mb):
-    # 3 x 0.2 x 1.6: mavi zemin, beyaz kabartma "P", ince cerceve; yazili yuz +Y
+    # 3 x 0.2 x 1.6: yazili yuz +Y
     b2(mb, -1.2, -1.05, -0.1, 0.1, 0, 0.5, K["gray_d"], top=K["gray_m"])
     b2(mb, 1.05, 1.2, -0.1, 0.1, 0, 0.5, K["gray_d"], top=K["gray_m"])
     b2(mb, -1.5, 1.5, -0.1, 0.0, 0.5, 1.6, K["park_blue"])
@@ -555,7 +532,7 @@ def parking_sign(mb):
 
 
 def wall(mb):
-    # 1.0 x 10 x 3: koyu bordur + beton govde + acik baslik bandi; boyuna tekrar yok
+    # 1.0 x 10 x 3: boyuna tekrar yok
     y0, y1 = -5.0, 5.0
     b2(mb, -0.5, 0.5, y0, y1, 0, 0.4, K["curb"], top=K["gray_d"])
     b2(mb, -0.42, 0.42, y0, y1, 0.4, 1.45, K["conc"], skip=("-z",))
@@ -564,9 +541,8 @@ def wall(mb):
     b2(mb, -0.5, 0.5, y0, y1, 2.55, 3.0, K["conc_l"], top=K["white"])
 
 
-# ---------------------------------------------------------------- 3) PARK
 def tree(mb):
-    # 5 x 5 x 8: govde ortada 0.56 m, ustte katmanli low-poly yaprak kumesi
+    # 5 x 5 x 8: govde ortada 0.56 m
     cyl(mb, 0, 0, 0, 3.4, 0.28, 0.24, 8, K["trunk"], top=K["trunk"])
     la = [-62, -22, 22, 62]
     g = [K["leaf3"], K["leaf1"], K["leaf2"]]
@@ -579,7 +555,7 @@ def tree(mb):
 
 
 def hedge(mb):
-    # 1.0 x 21 x 1.0: budanmis cit, hafif dalgali ust yuz
+    # 1.0 x 21 x 1.0
     hs = [0.93, 0.98, 0.91, 1.0, 0.94, 0.99, 0.92, 0.97]
     ys = [-10.5 + 21.0 * i / (len(hs) - 1) for i in range(len(hs))]
     ec = [K["hedge"], K["hedge_m"], K["hedge_m"], K["hedge_t"], K["hedge_m"], K["hedge_m"]]
@@ -603,7 +579,7 @@ def hedge(mb):
 
 
 def fountain(mb):
-    # 7 x 7 x 1.0: 20 kenarli tas havuz, kalin bordur, mavi su, alcak kaide
+    # 7 x 7 x 1.0
     prof = [(0, 0), (3.5, 0), (3.5, 0.8), (3.5, 1.0), (2.75, 1.0), (2.75, 0.72), (0.9, 0.72), (0.9, 0.88),
             (0.5, 0.88), (0.5, 1.0), (0, 1.0)]
     cols = [K["conc_d"], K["stone_d"], K["stone"], K["conc_l"], K["stone_d"], K["water"], K["stone"], K["stone_d"],
@@ -612,7 +588,7 @@ def fountain(mb):
 
 
 def bench(mb):
-    # 2.0 x 0.7 x 0.9: metal ayaklar, tahta oturak ve arkalik; oturak onu +Y
+    # 2.0 x 0.7 x 0.9: oturak onu +Y
     for sx in (-1, 1):
         xa, xb = sorted((sx * 0.88, sx * 1.0))
         b2(mb, xa, xb, -0.35, -0.25, 0, 0.9, K["gray_dd"], top=K["gray_d"], skip=("-z",))
@@ -625,7 +601,6 @@ def bench(mb):
         b2(mb, -0.88, 0.88, -0.34, -0.28, z0, z1, K["wood"], top=K["wood_l"])
 
 
-# ---------------------------------------------------------------- ANA AKIS
 PARTS = [
     ("TrafficTowerA", tower_a, (22, 22, 42), (0.0, 4.85, 26.0, 36.0)),
     ("TrafficTowerB", tower_b, (22, 22, 30), (0.0,)),
@@ -647,7 +622,6 @@ PARTS = [
 
 
 def fit(ob, dims):
-    # sinir kutusunu eksen eksen istenen olcuye oturtur, pivotu kutu merkezine alir
     me = ob.data
     mn = [min(v.co[i] for v in me.vertices) for i in range(3)]
     mx = [max(v.co[i] for v in me.vertices) for i in range(3)]
@@ -673,7 +647,6 @@ def check_mesh(ob):
                 uv_ok = False
         if len(cells) != 1:
             uv_ok = False
-    # normal yonu sagligi: yuz normali, mesh merkezinden yuz merkezine bakan vektorle ayni yonde mi
     out = 0
     for p in me.polygons:
         if p.normal.dot(p.center) >= 0:

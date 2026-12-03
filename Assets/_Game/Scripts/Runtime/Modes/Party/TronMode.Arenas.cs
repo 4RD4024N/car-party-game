@@ -2,12 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// TRON's four arenas, built in code on every machine alike, and what differs between them: the shape the deadly edge
-    /// closes in as (square, circle, hexagon, square) and the solid obstacles on the floor. The trails, the clock and the
-    /// bots' way of choosing stay the mode's own; here are only the questions those ask of the arena in play.
-    /// All positions are (x, z) from the arena's middle.
-    /// </summary>
+    /// <summary>TRON's four arenas, built in code: edge shape (square, circle, hexagon, square) and floor obstacles. Positions are (x, z) from the middle.</summary>
     public partial class TronMode
     {
         const int Arenas = 4;
@@ -23,7 +18,6 @@ namespace CarParty.Modes
         [Tooltip("Always this arena (0 neon grid, 1 deep sea, 2 retrowave, 3 aurora stones), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        // The hexagon's rig, which moves its own six edge walls.
         TronRetroArena retro;
 
         /// <summary>Host, before a round: another arena than last time.</summary>
@@ -36,7 +30,6 @@ namespace CarParty.Modes
             return pick;
         }
 
-        /// <summary>Is this point past the deadly edge at this distance from the middle?</summary>
         bool PastEdge(Vector2 p, float edge) => Arena switch
         {
             AbyssArena => TronAbyssArena.PastEdge(p, edge),
@@ -44,7 +37,6 @@ namespace CarParty.Modes
             _ => Mathf.Abs(p.x) > edge || Mathf.Abs(p.y) > edge,
         };
 
-        /// <summary>Has the car touched one of the arena's obstacles? A crash, like any other wall.</summary>
         bool HitsObstacle(Vector2 nose, Vector2 middle) => Arena switch
         {
             AbyssArena => TronAbyssArena.HitsCoral(nose),
@@ -61,7 +53,7 @@ namespace CarParty.Modes
             _ => edge - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)),
         };
 
-        /// <summary>Bots: how far along a ray (d normalised) until the edge or an obstacle, up to <paramref name="best"/>.</summary>
+        /// <summary>Bots: free distance along a ray (d normalised) to the edge or an obstacle, up to <paramref name="best"/>.</summary>
         float RayFree(Vector2 p, Vector2 d, float edge, float best)
         {
             switch (Arena)

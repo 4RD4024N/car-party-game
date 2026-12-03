@@ -11,10 +11,8 @@ namespace CarParty.UI.Hud
         public static readonly Color TeamRed = new(0.894f, 0.259f, 0.290f);  // #E4424A ▲
         public static readonly Color TeamBlue = new(0.239f, 0.545f, 1f);     // #3D8BFF ●
 
-        /// <summary>A tower row's value as this machine writes it ("+38 m", "1,2 sn", "%45", "DONE").</summary>
         public static string Value(in HudRankEntry e)
         {
-            // Through first: not just done, the winner.
             if (e.ValueKey == "hud.state.finished" && e.Rank == 1 && e.State == HudRankState.Finished) return Loc.T("hud.state.winner");
             if (!string.IsNullOrEmpty(e.ValueKey)) return Loc.T(e.ValueKey);
             switch (e.Kind)

@@ -11,24 +11,15 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// HIRSIZ POLİS "Kapadokya" (docs/MapPlan.md 3.20 #2): Map_Cops_Capp, from ArtSource/Maps/_build/CopsCapp.py's whole-scene
-    /// model (Art/Arenas/CopsCapp.fbx). Twisting valleys between fairy chimneys at sunrise, a central basin, cave houses,
-    /// hot-air balloons overhead. The robbers' hideout is a cave church you drive into; the police post stands at the opposite
-    /// corner; the escapes are the balloon field, the caravanserai and the dovecotes. Gold lies in the niches of 16 chimneys.
-    /// A tunnel 3.6 m wide (one car) cuts ~150 m off the way round.
-    /// <para>
-    /// Floors are all at y >= 0, so the mode's world-space fallHeight (-5, the city's) suits; every edge is the COL_ wall (32 m,
-    /// with an invisible ceiling); a KillVolume trigger 45 m down marks the world's floor as on the other scene maps.
-    /// The mode's markers come through this scene's <see cref="MapLinks"/>, like the city's.
-    /// </para>
-    /// </summary>
+    /// <summary>Map_Cops_Capp (Kapadokya), built from ArtSource/Maps/_build/CopsCapp.py (Art/Arenas/CopsCapp.fbx)</summary>
+    // floors all at y >= 0 so the mode's world fallHeight (-5) suits; COL_ wall 32 m with an invisible ceiling; KillVolume 45 m down
+    // the mode's markers come through this scene's MapLinks, like the city's
     public static partial class PrototypeBuilder
     {
         const int CopsCappVersion = 1;
         const string CopsCappSceneName = "Map_Cops_Capp";
         const string CopsCappStampPrefix = "CopsCapp #";
-        // Where the city sits too: well clear of what the Playground keeps at its origin (the two never load together).
+        // clear of what the Playground keeps at its origin (never loaded together)
         static readonly Vector3 CopsCappOrigin = new(700f, 0f, 0f);
 
         static string CopsCappModelPath => $"{Root}/Art/Arenas/CopsCapp.fbx";
@@ -51,7 +42,6 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + CopsCappSceneName);
         }
 
-        /// <summary>The upkeep: Kapadokya built again when its model changed, and put on the cops mode's map list.</summary>
         public static void BuildCopsCappIfOutOfDate()
         {
             bool due = CopsCappOutOfDate();
@@ -77,7 +67,6 @@ namespace CarParty.EditorTools
             RegisterCopsCapp();
         }
 
-        // The scene into the build, and onto the Playground cops mode's map list (the single map it had kept as the first).
         static void RegisterCopsCapp()
         {
             if (!File.Exists(CopsCappScenePath)) return;
@@ -132,11 +121,10 @@ namespace CarParty.EditorTools
             var (candles, beaconLight) = CopsCappLights(root);
             CopsCappLife(root, candles, beaconLight);
 
-            // Nobody sees the ceiling: it stops cars, not the chase camera.
+            // nobody sees the ceiling: it stops cars, not the chase camera
             var ceiling = FindPrefixed(root, "COL_CopsCappCeiling");
             if (ceiling) ceiling.gameObject.AddComponent<CameraPassThrough>();
 
-            // The floor of the world: a big trigger far under the valleys, as on the other scene maps.
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root, false);
             kill.transform.position = root.position + Vector3.down * 45f;
@@ -145,14 +133,11 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(700f, 10f, 700f);
 
-            // A clear sunrise: a low warm sun in the mountain's direction (the model's sun disc is there too), the rock's own
-            // pink in the haze, and enough soft sky light that the valleys' shade stays readable.
             root.gameObject.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(26f, 40.4f, 0f), new Color(1f, 0.8f, 0.6f), 1.55f,
                 new Color(0.96f, 0.79f, 0.66f), 0.0012f, new Color(0.96f, 0.79f, 0.66f),
                 new Color(0.66f, 0.72f, 0.9f), new Color(1f, 0.82f, 0.68f), new Color(0.72f, 0.56f, 0.44f), 1.2f);
             root.gameObject.AddComponent<CopsCappMapReset>();
 
-            // The mode's parts, as the city has them.
             var all = root.GetComponentsInChildren<Transform>(true);
             Transform[] Markers(string prefix) => all.Where(t => t.name.StartsWith(prefix)).OrderBy(t => t.name).ToArray();
             var copMarks = Markers("MK_SPAWN_COP_");
@@ -201,7 +186,7 @@ namespace CarParty.EditorTools
                 zoneObjects[i] = zone;
             }
 
-            // Round spawns by slot (before the mode sorts the teams): alternately a cop and a robber spot, as the city's.
+            // spawns alternate cop and robber by slot, as the city's
             var mixed = new List<Object>();
             for (int i = 0; i < 4; i++)
             {
@@ -209,7 +194,6 @@ namespace CarParty.EditorTools
                 if (i < robberMarks.Length) mixed.Add(robberMarks[i]);
             }
 
-            // The map's links into the Playground's mode and its loot state.
             string modeType = $"{typeof(CopsAndRobbersMode).FullName}, {typeof(CopsAndRobbersMode).Assembly.GetName().Name}";
             string lootType = $"{typeof(LootState).FullName}, {typeof(LootState).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
@@ -230,7 +214,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {CopsCappSceneName} built (Kapadokya): {report}.");
         }
 
-        // ================= Materials =================
 
         static void CopsCappMaterials(Transform root)
         {
@@ -256,7 +239,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // Lamps, lit windows, candles, burners: the palette lit by itself.
         static Material CopsCappGlowMaterial()
         {
             string path = $"{Root}/Art/Arenas/CopsCapp_Glow.mat";
@@ -278,7 +260,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // The dome's bands, the sun's disc, the far clouds: the palette as it is, whatever the light does.
         static Material CopsCappSkyMaterial()
         {
             string path = $"{Root}/Art/Arenas/CopsCapp_Sky.mat";
@@ -296,7 +277,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // ================= Lights =================
 
         static (Light[] candles, Light beacon) CopsCappLights(Transform root)
         {
@@ -314,7 +294,7 @@ namespace CarParty.EditorTools
                 light.shadows = LightShadows.None;
                 return light;
             }
-            // The tunnel's lamps: enough to see the walls coming; the ones nearest the portals don't reach out over the valley.
+            // tunnel lamps are dim; those at the portals don't reach out over the valley
             foreach (var marker in FindAllPrefixed(root, "MK_LIGHT_TUNNEL_"))
                 Point(marker.position, 16f, 40f, new Color(1f, 0.78f, 0.5f));
             var candles = FindAllPrefixed(root, "MK_LIGHT_CHURCH_").Select((m, i) => Point(m.position, i == 0 ? 14f : 26f, i == 0 ? 60f : 110f, new Color(1f, 0.74f, 0.42f))).ToArray();
@@ -323,7 +303,6 @@ namespace CarParty.EditorTools
             return (candles, beacon);
         }
 
-        // ================= Life =================
 
         static void CopsCappLife(Transform root, Light[] candles, Light beaconLight)
         {
@@ -338,7 +317,6 @@ namespace CarParty.EditorTools
             var tetherFlame = FindPrefixed(root, "DECO_CopsCappFlameTether");
             var beacon = FindPrefixed(root, "DECO_CopsCappBeacon");
             var pigeons = FindAllPrefixed(root, "DECO_CopsCappPigeons_");
-            // Each flame rides its balloon.
             for (int i = 0; i < flames.Length && i < balloons.Length; i++) flames[i].SetParent(balloons[i], true);
             if (tetherFlame && tether) tetherFlame.SetParent(tether, true);
             foreach (var t in balloons) Moving(t);

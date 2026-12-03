@@ -4,25 +4,13 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Kıyamet Stadyumu (sumo arena 05, the ruined stadium): its life and its twist. Built by
-    /// <c>PrototypeBuilder.DressSumoRuin</c> from SumoRuin.fbx.
-    /// <list type="bullet">
-    /// <item>The twist: the floor's four corner terraces (<see cref="sections"/>) are loose slabs. When sumo's sudden death
-    /// starts one of them (picked from the round number, so every machine picks the same) shudders and sheds dust for
-    /// <see cref="WarnSeconds"/>, then breaks away and falls into the bowl with whoever is on it. Timed on the round's
-    /// networked clock (<see cref="GameManager.RoundTimeRemaining"/>), so it happens at the same moment everywhere.</item>
-    /// <item>Atmosphere: the leaning floodlight sputters, the burning barrels' flames lick and their light flickers,
-    /// smoke columns rise from the barrels and the burning heaps on the old pitch, the broken scoreboard's digits blink.</item>
-    /// </list>
-    /// Everything it moves is put back when the round is not in sudden death any more (a new round, the lobby).
-    /// </summary>
+    /// <summary>Kıyamet Stadyumu (sumo arena 05): a corner terrace breaks away in sudden death, picked from the round number and timed on the networked clock so every machine agrees; plus fire, floodlight and scoreboard flicker.</summary>
     public class SumoRuinArena : MonoBehaviour
     {
         public const float WarnSeconds = 2.5f;
         const float FallSeconds = 4f;
         const float Gravity = 9.81f;
-        const float MaxTilt = 38f; // degrees, tipping outward as it goes
+        const float MaxTilt = 38f;
 
         [Tooltip("The four corner terraces (pivot at each one's centre, colliders below), in SECT_ruin_1..4 order.")]
         [SerializeField] Transform[] sections = System.Array.Empty<Transform>();
@@ -57,7 +45,8 @@ namespace CarParty.Modes
         Vector3[] flameScale;
         float[] floodIntensity, flameIntensity;
         Material floodMaterial, screenMaterial;
-        int collapsing = -1;   // the section on its way down (or gone) this round, -1 none
+        // section on its way down this round, -1 none
+        int collapsing = -1;
         float nextDust;
 
         void Awake()
@@ -67,7 +56,7 @@ namespace CarParty.Modes
             for (int i = 0; i < sections.Length; i++)
             {
                 if (!sections[i]) continue;
-                // World space: the arena node may carry the model's axis turn, the slab falls straight down regardless.
+                // world space: the arena node may carry the model's axis turn
                 homePosition[i] = sections[i].position;
                 homeRotation[i] = sections[i].rotation;
             }
@@ -77,7 +66,7 @@ namespace CarParty.Modes
             for (int i = 0; i < floodLights.Length; i++) floodIntensity[i] = floodLights[i] ? floodLights[i].intensity : 0f;
             flameIntensity = new float[flameLights.Length];
             for (int i = 0; i < flameLights.Length; i++) flameIntensity[i] = flameLights[i] ? flameLights[i].intensity : 0f;
-            // Instances: the assets stay as they are.
+            // instance copies, the shared assets stay untouched
             if (floodGlows.Length > 0 && floodGlows[0])
             {
                 floodMaterial = new Material(floodGlows[0].sharedMaterial);
@@ -92,7 +81,6 @@ namespace CarParty.Modes
 
         void Start()
         {
-            // Smoke over the fires (nothing without the effects library: the flames still burn).
             for (int i = 0; i < smokeAt.Length; i++)
             {
                 float scale = i < smokeScale.Length ? smokeScale[i] : 1f;
@@ -101,7 +89,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Smoke from a barrel on a terrace rides with the terrace.
+        // smoke from a terrace's barrel rides with the terrace
         Transform ParentFor(Vector3 world)
         {
             foreach (var s in sections)
@@ -133,11 +121,8 @@ namespace CarParty.Modes
             Collapse();
         }
 
-        // ================= Atmosphere =================
-
         void Flicker(float now)
         {
-            // The floodlight: on, with sputters - a few short dropouts in a row now and then.
             float sputter = Mathf.PerlinNoise(now * 0.7f, 3.1f);
             float level = sputter > 0.66f ? (Mathf.PerlinNoise(now * 22f, 7.3f) > 0.5f ? 1f : 0.08f) : 0.92f + 0.08f * Mathf.PerlinNoise(now * 5f, 1.7f);
             for (int i = 0; i < floodLights.Length; i++)
@@ -155,7 +140,6 @@ namespace CarParty.Modes
             for (int i = 0; i < flameLights.Length; i++)
                 if (flameLights[i]) flameLights[i].intensity = flameIntensity[i] * (0.75f + 0.5f * Mathf.PerlinNoise(now * 6f, i * 2.3f));
 
-            // The scoreboard: its digits flash off for a moment every few seconds.
             if (screenMaterial)
             {
                 bool off = Mathf.Repeat(now, 5.3f) > 4.9f || Mathf.PerlinNoise(now * 4f, 9.1f) > 0.82f;
@@ -163,9 +147,7 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The terrace that goes =================
-
-        /// <summary>Which terrace collapses in round <paramref name="round"/> (the same on every machine).</summary>
+        /// <summary>Same terrace on every machine for a given round.</summary>
         public static int SectionFor(int round, int count) => count > 0 ? Mathf.Abs(round * 7 + 3) % count : -1;
 
         void Collapse()
@@ -191,7 +173,7 @@ namespace CarParty.Modes
                     return;
                 case GameState.RoundEnd:
                 case GameState.MatchEnd:
-                    return; // stays as it ended
+                    return;
                 default:
                     Restore();
                     return;
@@ -203,11 +185,10 @@ namespace CarParty.Modes
             var section = sections[index];
             if (!section) return;
             Vector3 home = homePosition[index];
-            // Outward: from the arena's middle toward the terrace's corner (the slab tips over its far edge).
+            // outward: from the arena's middle toward the terrace's corner
             Vector3 outward = Vector3.ProjectOnPlane(home - transform.position, Vector3.up).normalized;
             if (elapsed < WarnSeconds)
             {
-                // The warning: it shudders and settles a little, dust puffing from the cracks round it.
                 float shake = Mathf.Lerp(0.015f, 0.05f, elapsed / WarnSeconds);
                 section.SetPositionAndRotation(home + new Vector3(Random.Range(-shake, shake), -0.04f * elapsed / WarnSeconds, Random.Range(-shake, shake)),
                     homeRotation[index]);
@@ -229,7 +210,6 @@ namespace CarParty.Modes
             if (!section.gameObject.activeSelf) section.gameObject.SetActive(true);
             SetSolid(section, false);
             if (t < Time.deltaTime * 1.5f) FxBursts.Impact(home, 1f);
-            // Falls like a stone, tipping outward about its inner edge's direction.
             Vector3 axis = Vector3.Cross(Vector3.up, outward);
             float tilt = Mathf.Min(MaxTilt, 22f * t * t);
             section.SetPositionAndRotation(home + Vector3.down * (0.5f * Gravity * t * t) + outward * (0.8f * t),

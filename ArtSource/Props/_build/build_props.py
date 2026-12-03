@@ -1,8 +1,6 @@
 
-# Props (LootBag, RaceGatePillar, RaceGateBanner, TrafficCone, Crate, Tree_A, Tree_B)
-# Run: blender --background --python build_props.py
-# Every prop: single DECO_ object, origin at the centre of its base, Z up, scale 1, metres, palette colours only.
-# Output: ArtSource/Props/Props.blend and Assets/_Game/Art/Props/<Name>.fbx (one FBX per prop).
+# props: one DECO_ object each, origin at base centre, Z up, scale 1, metres, palette colours only
+# blender --background --python build_props.py -> Props.blend and Assets/_Game/Art/Props/<Name>.fbx
 import sys, math, json, os
 import bpy
 from mathutils import Vector
@@ -59,7 +57,7 @@ def sphere(mb, c, r, nseg, nlat, colfn):
             mb.face(q, colfn(k, i), away=c)
 
 def extrude_poly(mb, poly_xz, y_back, y_front, color, front_dir):
-    """vertical glyph prism: poly in the XZ plane, front face at y_front (front_dir = -1 faces -Y). No back face (it sits on a surface)."""
+    """vertical glyph prism in the XZ plane, front face at y_front (front_dir = -1 faces -Y), no back face"""
     P_f = [(x, y_front, z) for (x, z) in poly_xz]
     mb.face(P_f, color, hint=(0, front_dir, 0))
     m = len(poly_xz)
@@ -69,16 +67,14 @@ def extrude_poly(mb, poly_xz, y_back, y_front, color, front_dir):
         a, b = poly_xz[i], poly_xz[j]
         mb.face([(a[0], y_back, a[1]), (b[0], y_back, b[1]), (b[0], y_front, b[1]), (a[0], y_front, a[1])], color, away=cen)
 
-# ------------------------------------------------------------------ props
 def loot_bag():
     GOLD, SHADE, ROPE = "f5cc1a", "c99a12", "734d29"
     mb = MB()
     N = 8
-    rot = math.radians(22.5)                  # flat facets face +-X/+-Y
-    R = 0.55 / math.cos(math.radians(22.5))   # apothem 0.55 -> 1.10 m wide
+    rot = math.radians(22.5)
+    R = 0.55 / math.cos(math.radians(22.5))
     profile = [(0.00, 0.80, SHADE), (0.28, 1.00, SHADE), (0.34, 1.00, GOLD), (0.80, 1.00, GOLD), (0.98, 0.55, GOLD), (1.08, 0.40, SHADE)]
     rings = [ring(N, R * s * (1.0), z, rot) for (z, s, _) in profile]
-    # fix the neck: the rope sits on the narrow part
     for k in range(len(rings) - 1):
         band(mb, rings[k], rings[k + 1], profile[k][2] if k < 2 else profile[k][2])
     cap(mb, rings[0], SHADE, up=False)
@@ -87,17 +83,14 @@ def loot_bag():
     neck = R * 0.40
     rope_r = neck + 0.035
     n_in0 = ring(N, neck, zr0, rot); n_in1 = ring(N, neck * 0.92, zr1, rot)
-    # neck continues from the last profile ring up to the top of the rope
     band(mb, rings[-1], n_in1, SHADE)
     r_out0 = ring(N, rope_r, zr0 + 0.0, rot); r_out1 = ring(N, rope_r, zr1, rot)
     band(mb, r_out0, r_out1, ROPE)
     mb.face_ring = None
-    # annulus bottom (down) and top (up) of the rope
     for i in range(N):
         j = (i + 1) % N
         mb.face([n_in0[i], n_in0[j], r_out0[j], r_out0[i]], ROPE, hint=(0, 0, -1))
         mb.face([n_in1[i], n_in1[j], ring(N, rope_r, zr1, rot)[j], ring(N, rope_r, zr1, rot)[i]], ROPE, hint=(0, 0, 1))
-    # gathered, flaring top
     t0 = ring(N, neck * 0.92, zr1 + 0.02, rot)
     t1 = ring(N, R * 0.62, 1.40, rot)
     band(mb, ring(N, neck * 0.92, zr1, rot), t0, SHADE)
@@ -107,7 +100,7 @@ def loot_bag():
         j = (i + 1) % N
         mb.face([t1[i], t1[j], inner[j], inner[i]], SHADE, hint=(0, 0, 1))
     cap(mb, inner, "6e4a10", up=True)
-    # embossed "$" on the -Y facet (vertical wall z 0.28..0.80, flat plane y = -0.55)
+    # embossed "$" on the -Y facet (wall z 0.28..0.80, plane y = -0.55)
     w, h, t = 0.26, 0.40, 0.058
     a, b = -w / 2, w / 2
     m0, m1 = h / 2 - t / 2, h / 2 + t / 2
@@ -164,7 +157,6 @@ def crate():
             x0, x1 = (0.38, 0.5) if sx > 0 else (-0.5, -0.38)
             y0, y1 = (0.38, 0.5) if sy > 0 else (-0.5, -0.38)
             mb.box(x0, x1, y0, y1, 0.0, 1.0, FR)
-    # rim bars between the posts (top and bottom), along X and along Y
     for (z0, z1) in ((0.0, 0.12), (0.88, 1.0)):
         for sy in (-1, 1):
             y0, y1 = (0.38, 0.5) if sy > 0 else (-0.5, -0.38)

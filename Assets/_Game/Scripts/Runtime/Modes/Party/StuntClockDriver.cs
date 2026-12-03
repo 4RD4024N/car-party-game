@@ -4,14 +4,9 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Saat Kulesi's clockwork (<see cref="StuntClockTrack"/>): turns the gears and the clock's hands from the server's
-    /// clock, so they stand alike on every machine, and hides the whole set while the camera is at another map (all the
-    /// stunt tracks stand in the sky at once, and the clock wall would show over the neighbours).
-    /// </summary>
+    /// <summary>Saat Kulesi's clockwork (<see cref="StuntClockTrack"/>): gears and hands turn from the server clock, and the set hides while the camera is at another map (all stunt tracks stand in the sky at once)</summary>
     public class StuntClockDriver : MonoBehaviour
     {
-        /// <summary>The time the clock's moving parts go by: the server's, or the local one offline.</summary>
         public static double Now
         {
             get
@@ -42,14 +37,12 @@ namespace CarParty.Modes
         Transform decor;
         float reach;
 
-        /// <summary><paramref name="set"/> shows while the camera is within <paramref name="metres"/> of here.</summary>
         public void Configure(Transform set, float metres)
         {
             decor = set;
             reach = metres;
         }
 
-        /// <summary>Turns <paramref name="part"/> about <paramref name="axis"/> (world), from where it stands now, by <paramref name="rate"/> degrees a second.</summary>
         public void Spin(Transform part, Vector3 axis, float rate, float phase) => spinning.Add(new Spinning(part, axis, rate, phase));
 
         void Update()

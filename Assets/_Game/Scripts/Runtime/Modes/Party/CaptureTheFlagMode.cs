@@ -8,17 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Capture the flag on a walled field (four of them, see the Arenas file): two teams of the host's chosen sizes (<see cref="MatchRules.FlagRed"/>),
-    /// a flag at each base.
-    /// Drive over the other team's flag to take it, bring it to your base while your own flag is home to score.
-    /// A carrier rammed by an opponent (or falling off) drops the flag where it is; the owners drive over their dropped
-    /// flag to send it home, and a flag left lying goes home by itself after a while. The reset key puts a car back on
-    /// its wheels where it is, now and then (a carrier drops the flag there): no free ride home. A carrier has no
-    /// boost (the host keeps its tank empty) but can pass the flag to a teammate by touching it. First to
-    /// <see cref="capturesToWin"/> captures, or the most when time runs out, takes the round.
-    /// The host runs it and replicates the flags through <see cref="PartyModeNet"/>; every machine draws them.
-    /// </summary>
+    /// <summary>Capture the flag on a walled field: two teams, a flag per base; take the other flag home while yours is home to score; first to capturesToWin or most at the clock wins; the host runs it and replicates flags via PartyModeNet</summary>
     public partial class CaptureTheFlagMode : GameMode
     {
         public const string RedTeam = "KIRMIZI";
@@ -26,10 +16,9 @@ namespace CarParty.Modes
         public const string CarrierBadge = "BAYRAK";
         static readonly Color32 Red = new(230, 60, 50, 255);
         static readonly Color32 Blue = new(40, 120, 240, 255);
-        // Seconds after a pass before the same flag can be passed again: two cars scraping along each other (and
-        // the second report of one touch, from the other car's machine) must not hand it back and forth.
+        // seconds before the same flag can be passed again: two cars scraping (and a second report of one touch) must not hand it back and forth
         const float PassCooldown = 1.5f;
-        // The share of a full tank taken from the carrier every tick its tank holds anything: all of it.
+        // share of a full tank taken from the carrier each tick: all of it
         const float CarrierBoostDrain = 1f;
 
         [Header("Arena")]
@@ -64,14 +53,12 @@ namespace CarParty.Modes
         }
 
         Flag redFlag, blueFlag;
-        // Host: this round's Kırmızı (everyone else plays for Mavi).
         HashSet<NetworkPlayer> red = new();
         int redCaptures, blueCaptures;
         bool playing;
         readonly Dictionary<NetworkPlayer, float> lastReset = new();
-        // Host, for the match's titles: captures, carriers knocked loose and flags passed on, per player this round.
+        // host, for match titles: captures, carriers knocked loose, flags passed per player
         readonly Dictionary<NetworkPlayer, int> captures = new(), tackles = new(), passes = new();
-
 
         Transform root;
         Transform redVisual, blueVisual;
@@ -92,7 +79,6 @@ namespace CarParty.Modes
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin;
 
-        /// <summary>Host: the player's team this round; any machine during a round, from the badge.</summary>
         public string TeamOf(NetworkPlayer player)
         {
             if (red.Count > 0) return red.Contains(player) ? RedTeam : BlueTeam;
@@ -101,7 +87,6 @@ namespace CarParty.Modes
             return player.TeamColorIs(Blue) ? BlueTeam : player.TeamColorIs(Red) ? RedTeam : player.Slot % 2 == 0 ? RedTeam : BlueTeam;
         }
 
-        // Host, before anyone is placed: the teams, by the host's settings.
         public override void PrepareRound()
         {
             var players = NetworkPlayer.All;
@@ -121,14 +106,11 @@ namespace CarParty.Modes
             redVisual = blueVisual = null;
         }
 
-        // ================= Arena (every machine) =================
-
         Transform FlagVisual(Color color, string art)
         {
             var flag = new GameObject("Flag").transform;
             flag.SetParent(root, false);
             flag.position = center;
-            // The modelled flag (origin at the foot of its pole), or a pole and a cloth.
             if (ArenaKit.Model(flag, art)) return flag;
             var pole = ArenaKit.Cylinder(flag, "Pole", Vector3.zero, 0.15f, 4f, new Color(0.9f, 0.9f, 0.9f));
             pole.transform.localPosition = new Vector3(0f, 2f, 0f);
@@ -165,8 +147,6 @@ namespace CarParty.Modes
                 visual.localScale = Vector3.one;
             }
         }
-
-        // ================= Round (host) =================
 
         public override Pose GetSpawnPose(int slot)
         {
@@ -234,7 +214,7 @@ namespace CarParty.Modes
                 if (flag.carrier)
                 {
                     flag.position = flag.carrier.transform.position;
-                    // No boost with the flag: whatever the tank holds (it refills by itself) is taken each tick.
+                    // no boost with the flag: the tank (it refills itself) is emptied each tick
                     if (flag.carrier.BoostNormalized > 0f) flag.carrier.AddBoost(-CarrierBoostDrain);
                     continue;
                 }
@@ -245,7 +225,7 @@ namespace CarParty.Modes
                 }
                 foreach (var p in Players)
                 {
-                    // Its body reaching the flag (the nose of a long car, the side of a wide one), not its middle.
+                    // its body reaching the flag, not its middle
                     if (!p || !p.IsInWorld || Flat(Blasts.HullPoint(p, flag.position) - flag.position).magnitude > grabRadius - 1.5f) continue;
                     if (TeamOf(p) == flag.team)
                     {
@@ -259,7 +239,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // Captures: an enemy flag brought to your base while your own flag is home.
             foreach (var flag in Flags())
             {
                 var carrier = flag.carrier;
@@ -290,7 +269,6 @@ namespace CarParty.Modes
             if (!playing || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
             if (TeamOf(victim) == TeamOf(by))
             {
-                // Teammates touching, at any speed: the one carrying hands the flag to the other.
                 foreach (var flag in Flags())
                 {
                     if (flag.carrier == victim) Pass(flag, by);
@@ -298,7 +276,7 @@ namespace CarParty.Modes
                 }
                 return;
             }
-            // Whichever report this is, the one carrying is knocked loose by the other one driving into them.
+            // either report: the carrier is knocked loose by the other driving into them
             foreach (var flag in Flags())
             {
                 if (flag.carrier == victim && byInto >= dropRamSpeed) Tackle(flag, by);
@@ -306,8 +284,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The flag changes hands within the team: as a pickup, the badges following it; at most once per PassCooldown
-        // for this flag, and only to a teammate in play who carries nothing.
+        // at most once per PassCooldown per flag, only to a teammate in play carrying nothing
         void Pass(Flag flag, NetworkPlayer to)
         {
             var from = flag.carrier;
@@ -321,8 +298,6 @@ namespace CarParty.Modes
             Publish();
         }
 
-        // The flag taken up by a player (off the ground, or from a teammate): the badges say who carries it; the
-        // replicated carriers follow at the next Publish.
         void GiveTo(Flag flag, NetworkPlayer player)
         {
             var previous = flag.carrier;
@@ -332,7 +307,6 @@ namespace CarParty.Modes
             player.SetBadge(CarrierBadge);
         }
 
-        // A carrier knocked loose by an opponent: the flag drops where it is, and the tackle counts toward a title.
         void Tackle(Flag flag, NetworkPlayer by)
         {
             Drop(flag, Time.time);
@@ -347,7 +321,6 @@ namespace CarParty.Modes
                 flag.position = carrier.transform.position;
                 if (carrier.IsSpawned) carrier.SetBadge(TeamOf(carrier));
             }
-            // Dropped off the arena: straight home.
             if (flag.position.y < center.y - FlagLostBelow)
             {
                 ReturnHome(flag);
@@ -379,8 +352,7 @@ namespace CarParty.Modes
 
         static readonly Collider[] ResetHits = new Collider[16];
 
-        // The reset key: back on its wheels where it is (a carrier drops the flag there), at most every few seconds;
-        // only a car wedged in the scenery goes back to its start.
+        // reset key: back on its wheels where it is (a carrier drops the flag), at most every few seconds; only a wedged car goes to its start
         public override void OnRespawnRequested(NetworkPlayer player)
         {
             if (!playing || !player || !player.IsInWorld || player.TeleportPending) return;
@@ -390,7 +362,6 @@ namespace CarParty.Modes
             var t = player.transform;
             var facing = ArenaKit.Flat(Mathf.Abs(t.forward.y) < 0.9f ? t.forward : t.forward.y > 0f ? -t.up : t.up);
             Vector3 spot = ResetSpotAt(t.position);
-            // Room for the whole body, roof included.
             Vector3 extents = player.Car ? player.Car.BodyBox().halfExtents : new Vector3(1f, 0.7f, 2.2f);
             int count = Physics.OverlapBoxNonAlloc(spot + Vector3.up * (extents.y + 0.2f), extents, ResetHits, facing, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -430,10 +401,7 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // Bots: a carrier heads home (and waits on its base while its own flag is away); if our flag is taken, the nearest
-        // of us chases its carrier and the next cuts it off at its base; a dropped flag of ours is fetched by the two
-        // nearest; with two or more of us one bot (always the same) stays back and guards ours; while one of us carries
-        // theirs the rest ride with it, between it and its nearest chaser; everyone else goes for their flag.
+        // bots: carrier heads home; flag taken: nearest chases, next cuts it off; dropped flag fetched by the two nearest; one bot guards; the rest escort a carrier
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var goal = FlagBotGoal(bot);
@@ -450,8 +418,7 @@ namespace CarParty.Modes
             if (enemy.carrier == bot)
             {
                 if (own.atHome) return BotGoal.DriveTo(BaseOf(team), 20f, boost: true);
-                // Home but our flag is away: keep moving round inside the base (a parked car is easy to ram), and
-                // away across it from anyone coming at it.
+                // home but our flag is away: keep moving (a parked car is easy to ram), away from anyone coming
                 Vector3 home = BaseOf(team);
                 var threat = Players.Where(p => p && p.IsInWorld && TeamOf(p) == enemyTeam)
                     .OrderBy(p => Flat(p.transform.position - home).sqrMagnitude).FirstOrDefault();
@@ -466,10 +433,8 @@ namespace CarParty.Modes
             var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team && p != enemy.carrier).ToList();
             if (own.carrier)
             {
-                // The nearest runs the carrier down where it is going; the next cuts it off at its base.
                 var chasers = mates.OrderBy(p => Vector3.Distance(p.transform.position, own.carrier.transform.position)).ToList();
                 if (chasers.FirstOrDefault() == bot) return BotGoal.DriveTo(Intercept(bot, own.carrier, 1.5f), 30f, boost: true);
-                // The second cuts it off: on its way home until it is nearly there, then at the base.
                 if (chasers.Count > 1 && chasers[1] == bot)
                 {
                     Vector3 carrierAt = own.carrier.transform.position;
@@ -483,11 +448,9 @@ namespace CarParty.Modes
                 if (fetchers.Contains(bot)) return BotGoal.DriveTo(own.position, 26f, boost: true);
             }
             var enemies = Players.Where(p => p && p.IsInWorld && TeamOf(p) == enemyTeam).ToList();
-            // The guard: the team's first bot by slot, with two or more of us in play.
             var guard = mates.Count >= 2 ? mates.Where(p => p.IsBot).OrderBy(p => p.Slot).FirstOrDefault() : null;
             if (enemy.carrier && guard != bot)
             {
-                // Ride with our carrier: between it and the enemy nearest it, or just ahead of it with nobody near.
                 Vector3 carrier = enemy.carrier.transform.position;
                 var chaser = enemies.OrderBy(p => Flat(p.transform.position - carrier).sqrMagnitude).FirstOrDefault();
                 if (chaser && Flat(chaser.transform.position - carrier).magnitude < 30f)
@@ -501,17 +464,14 @@ namespace CarParty.Modes
                     return BotGoal.DriveTo(Intercept(bot, raider, 1.2f), 26f, boost: true);
                 return BotGoal.DriveTo(own.position + Flat(center - own.position).normalized * 10f, 0f);
             }
-            // Attacking: the odd ones take out the guard by their flag first, so the rest don't queue up behind it.
+            // odd ones take out the guard first so the rest don't queue behind it
             var enemyGuard = enemies.OrderBy(p => Flat(p.transform.position - enemy.position).sqrMagnitude).FirstOrDefault();
             if (bot.Slot % 2 == 1 && enemyGuard && Flat(enemyGuard.transform.position - enemy.position).magnitude < 20f)
                 return BotGoal.DriveTo(Intercept(bot, enemyGuard, 1f), 26f, boost: true);
             return BotGoal.DriveTo(enemy.position, 24f, boost: true);
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-06) =================
-        // The teams are the badges (TeamOf, every machine); each car's captures are its ModeValue, a team's the sum of
-        // its cars'; the flags are the party net's (where each is, who carries it). How long a dropped flag has lain is
-        // timed here, from when this machine saw it fall.
+        // teams are the badges; a car's captures are its ModeValue, a team's their sum; dropped-flag time is timed here from when this machine saw it fall
 
         enum FlagState { Home, Carried, Down }
 
@@ -527,7 +487,6 @@ namespace CarParty.Modes
         int HudTeam(NetworkPlayer p) => !p ? -1 : TeamOf(p) == RedTeam ? 0 : 1;
         static string TeamName(int team) => team == 0 ? RedTeam : BlueTeam;
 
-        /// <summary>Any machine: a team's captures this round (0 Kırmızı, 1 Mavi).</summary>
         int TeamCaptures(int team)
         {
             int total = 0;
@@ -536,7 +495,6 @@ namespace CarParty.Modes
             return total;
         }
 
-        // Where a team's flag is now, who carries it.
         FlagState FlagOf(int team, out Vector3 position, out NetworkPlayer carrier)
         {
             var net = PartyModeNet.Instance;
@@ -568,7 +526,6 @@ namespace CarParty.Modes
                 if (state != hudFlag[team])
                 {
                     if (state == FlagState.Down) hudDownSince[team] = Time.time;
-                    // Our flag just taken: everyone on the team is told.
                     if (!quiet && state == FlagState.Carried && team == mine && carrier != local)
                         HudEvents.Raise(HudEvent.Center(new HudText("hud.ctf.stolen"), new HudText("hud.ctf.stolen.sub")));
                     if (!quiet && state == FlagState.Carried && carrier) HudEvents.Raise(HudEvent.Feed(HudIcon.Flag, carrier));
@@ -592,7 +549,6 @@ namespace CarParty.Modes
             hudWasCarrier = carrying;
         }
 
-        // The tower: by team; each car's captures, the flag on the carrier's row.
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);
@@ -613,7 +569,6 @@ namespace CarParty.Modes
             into.MapKey = "map.ctf." + Arena;
             into.Counters.Add(new HudCounter { Icon = HudIcon.Flag, Key = "hud.team.score.red.of", Value = TeamCaptures(0), Max = capturesToWin, Team = 0 });
             into.Counters.Add(new HudCounter { Icon = HudIcon.Flag, Key = "hud.team.score.blue.of", Value = TeamCaptures(1), Max = capturesToWin, Team = 1 });
-            // Each flag's state: at its base, carried, or lying where it fell (and back home when its time runs out).
             for (int team = 0; team < 2; team++)
             {
                 var state = FlagOf(team, out _, out _);
@@ -641,7 +596,6 @@ namespace CarParty.Modes
             into.Sub = new HudText(FlagOf(team, out _, out _) != FlagState.Home ? "hud.ctf.role.recover" : "hud.ctf.role.attack");
         }
 
-        // The enemy's flag to take; carrying it, your base; your own flag when it is away from home.
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (!local || !local.IsInWorld) return;

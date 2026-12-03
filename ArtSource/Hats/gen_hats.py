@@ -46,27 +46,20 @@ PALETTE = {
     "Hat_PropRed":     ((0.80, 0.04, 0.04), 0.0, 0.50),
 }
 
-
-# ============================================================================================================ helpers
 def lerp(a, b, t):
     return a + (b - a) * t
 
-
 def clamp(v, a=0.0, b=1.0):
     return max(a, min(b, v))
-
 
 def smooth01(t):
     t = clamp(t)
     return t * t * (3.0 - 2.0 * t)
 
-
 def lin(a, b, n):
     return [a + (b - a) * i / (n - 1) for i in range(n)]
 
-
 def tab(xs, ys, x):
-    """Piecewise linear table."""
     if x <= xs[0]:
         return ys[0]
     for i in range(1, len(xs)):
@@ -74,12 +67,10 @@ def tab(xs, ys, x):
             return lerp(ys[i - 1], ys[i], (x - xs[i - 1]) / (xs[i] - xs[i - 1]))
     return ys[-1]
 
-
 def bez(p, t):
     a, b, c, d = p
     s = 1.0 - t
     return a * (s * s * s) + b * (3 * s * s * t) + c * (3 * s * t * t) + d * (t * t * t)
-
 
 def prof(*pts, n=3, closed=False):
     """A lathe profile [(r, z)] from corners (r, z) or (r, z, radius): a corner with a radius is rounded in n steps."""
@@ -105,9 +96,7 @@ def prof(*pts, n=3, closed=False):
             out.append((q.x, q.y))
     return out
 
-
 def catmull(pts, sub=2):
-    """A smoother profile through the points of an open one."""
     out = []
     P = [Vector(p) for p in pts]
     for i in range(len(P) - 1):
@@ -118,7 +107,6 @@ def catmull(pts, sub=2):
             out.append((max(q.x, 0.0), q.y))
     out.append(tuple(pts[-1]))
     return out
-
 
 def frame(pos, normal, up=None):
     """Local Z along the normal, local Y toward 'up'."""
@@ -131,7 +119,6 @@ def frame(pos, normal, up=None):
     m = Matrix((x, y, z)).transposed().to_4x4()
     m.translation = pos
     return m
-
 
 def path_frames(pts):
     """Tangents and a twist-free pair of normals along a polyline."""
@@ -148,7 +135,6 @@ def path_frames(pts):
         out.append((t, n1.copy(), t.cross(n1)))
     return out
 
-
 def gore_angles(panels, per, groove, start=-pi / 2):
     """The angles of a dome of sewn panels: a seam vertex, then the panel between the two lips of the seam's groove."""
     angles, seam = [], []
@@ -161,7 +147,6 @@ def gore_angles(panels, per, groove, start=-pi / 2):
             angles.append(a)
             seam.append(False)
     return angles, seam
-
 
 def get_mat(name):
     m = bpy.data.materials.get(name)
@@ -183,8 +168,6 @@ def get_mat(name):
     m.roughness = rough
     return m
 
-
-# ============================================================================================================ building
 class Hat:
     """One mesh in the making: parts are built on their own, checked, and added."""
 
@@ -219,7 +202,6 @@ class Hat:
                     out.append((la, lb, area))
         return out
 
-
 class Part:
     def __init__(self, hat, label, mat):
         self.hat = hat
@@ -227,7 +209,6 @@ class Part:
         self.mat = mat
         self.bm = bmesh.new()
 
-    # ---------------------------------------------------------------------------------------------- low level
     def face(self, verts, mat=None):
         try:
             f = self.bm.faces.new(verts)
@@ -255,7 +236,6 @@ class Part:
                 else:
                     self.face([A[j], B[j], B[j2], A[j2]], mm)
 
-    # ---------------------------------------------------------------------------------------------- primitives
     def revolve(self, profile, n=32, mat=None, angles=None, deform=None, matfn=None, closed=False, xf=None):
         """Turns a profile [(r, z)] about Z. A point on the axis is a pole. deform(r, a, z, i, j) -> Vector places a
         vertex; matfn(i, j) names the material of the quad after profile point i and angle j; closed joins the last
@@ -349,7 +329,6 @@ class Part:
             self.face([top, rim[k], rim[k2]], mat)
             self.face([bot, rim[k2], rim[k]], mat)
 
-    # ---------------------------------------------------------------------------------------------- finishing
     def commit(self, angle=40.0):
         """Outward normals, hard edges past 'angle', a closed-shell check, then into the hat."""
         bm = self.bm
@@ -374,7 +353,6 @@ class Part:
         self.hat.bm.from_mesh(tmp)
         bpy.data.meshes.remove(tmp)
         bm.free()
-
 
 def finish(hat, parent=None, origin=None):
     """The hat's bmesh as an object: n-gons split, UVs, weighted normals. origin: where the object sits in its parent
@@ -410,7 +388,6 @@ def finish(hat, parent=None, origin=None):
     ob.select_set(False)
     return ob
 
-
 def ground(ob, children=()):
     """Moves the geometry so that its lowest point is Z = 0 (the children's origins follow). Returns the shift."""
     lo = min(v.co.z for v in ob.data.vertices)
@@ -422,8 +399,6 @@ def ground(ob, children=()):
         ob.data.update()
     return -lo
 
-
-# ============================================================================================================ the hats
 def build_tophat():
     h = Hat("tophat")
     RB, RC, H, TH = 0.335, 0.19, 0.50, 0.026
@@ -448,7 +423,6 @@ def build_tophat():
     band.revolve(ring, n=40, deform=shape, closed=True)
     band.commit(40)
     return h, None
-
 
 def build_cowboy():
     h = Hat("cowboy")
@@ -488,7 +462,6 @@ def build_cowboy():
     buckle.commit(50)
     return h, None
 
-
 def build_cap():
     h = Hat("cap")
     R, H, ZB, SY, L = 0.275, 0.25, 0.05, 1.06, 0.20
@@ -505,7 +478,6 @@ def build_cap():
     dome.revolve(profile, angles=angles, deform=shape)
     dome.commit(40)
 
-    # the peak: a crescent slab out of the front, drooping to the sides
     peak = h.part("peak", "Hat_CapDark")
     PH, th = radians(62.0), 0.015
     loops = []
@@ -538,7 +510,6 @@ def build_cap():
         eye.commit(35)
     return h, None
 
-
 def build_party():
     h = Hat("party")
     RB, H, N, M = 0.28, 0.70, 32, 12
@@ -555,7 +526,6 @@ def build_party():
     cone.revolve(profile, n=N, deform=shape, matfn=lambda i, j: "Hat_PartyWhite" if i == 0 else stripes[j])
     cone.commit(40)
 
-    # a ruffled roll around the base
     rim = h.part("rim", "Hat_PartyWhite")
     rr = 0.024
     circ = [(RB + 0.002 + rr * cos(radians(e)), rr + rr * sin(radians(e))) for e in (-90, -30, 30, 90, 150, 210)]
@@ -571,7 +541,6 @@ def build_party():
     pom.pompom((0, 0, H + 0.035), 0.075, fluff=0.09, seed=4)
     pom.commit(180)
     return h, None
-
 
 def build_crown():
     h = Hat("crown")
@@ -608,7 +577,6 @@ def build_crown():
     for k in range(NPT):
         a = -pi / 2 + (k + 0.5) * 2 * pi / NPT
         out = Vector((cos(a), sin(a), 0.0))
-        # a round stone in a gold cup on the band, under each point
         zg = 0.064
         pos = out * (RO + FL * zg) + Vector((0, 0, zg))
         nrm = (out - Vector((0, 0, FL))).normalized()
@@ -619,7 +587,6 @@ def build_crown():
         gem = h.part("band gem%d" % k, gems[k % 3])
         gem.sphere((0, 0, 0.010), 0.023, seg=8, rings=4, scale=(1, 1, 0.62), xf=m)
         gem.commit(80)
-        # and one on the point's tip
         ht = HP
         tip = h.part("tip gem%d" % k, gems[(k + 1) % 3])
         tip.sphere(out * ((RI + RO) / 2 + FL * ht) + Vector((0, 0, ht + 0.014)), 0.027, seg=8, rings=5)
@@ -635,7 +602,6 @@ def build_crown():
     orb.sphere((0, 0, 0.30), 0.034, seg=10, rings=6)
     orb.commit(80)
     return h, None
-
 
 def build_viking():
     h = Hat("viking")
@@ -721,7 +687,6 @@ def build_viking():
         collar.commit(50)
     return h, None
 
-
 def build_chef():
     h = Hat("chef")
     RBAND, HB, PLEATS = 0.247, 0.21, 16
@@ -744,7 +709,6 @@ def build_chef():
     puff.revolve(profile, n=PLEATS * 4, deform=shape)
     puff.commit(60)
     return h, None
-
 
 def build_wizard():
     h = Hat("wizard")
@@ -802,7 +766,6 @@ def build_wizard():
     stars.commit(8)
     return h, None
 
-
 def build_beanie():
     h = Hat("beanie")
     RIBS = 20
@@ -829,7 +792,6 @@ def build_beanie():
     pom.pompom((0, 0, 0.385), 0.10, fluff=0.10, seed=7)
     pom.commit(180)
     return h, None
-
 
 def build_propeller():
     h = Hat("propeller_hat")
@@ -861,7 +823,6 @@ def build_propeller():
     ball.sphere((0, 0, 0.303), 0.021, seg=10, rings=6)
     ball.commit(80)
 
-    # the propeller: its own object, built about the hub's centre
     ZH = 0.262
     pr = Hat("propeller")
     hub = pr.part("hub", "Hat_PropYellow")
@@ -885,13 +846,10 @@ def build_propeller():
         blade.commit(50)
     return h, (pr, Vector((0, 0, ZH)))
 
-
 BUILDERS = [("tophat", build_tophat), ("cowboy", build_cowboy), ("cap", build_cap), ("party", build_party),
             ("crown", build_crown), ("viking", build_viking), ("chef", build_chef), ("wizard", build_wizard),
             ("beanie", build_beanie), ("propeller", build_propeller)]
 
-
-# ============================================================================================================ checks
 def stats(ob):
     me = ob.data
     bm = bmesh.new()
@@ -909,7 +867,6 @@ def stats(ob):
     return {"tris": tris, "ngons": ngons, "open": open_edges, "thin": thin, "loose": loose, "volume": vol,
             "lo": (min(xs), min(ys), min(zs)), "hi": (max(xs), max(ys), max(zs)), "uv": len(me.uv_layers),
             "mats": [m.name for m in me.materials]}
-
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -971,13 +928,11 @@ def main():
                                  path_mode='STRIP')
         print("    EXPORTED %s %d bytes" % (out, os.path.getsize(out)))
 
-    # side by side in the saved scene (the files above were written with every hat at the origin)
     roots = [o for o in scene.objects if o.parent is None]
     for k, ob in enumerate(roots):
         ob.location = Vector(((k % 5) * 1.1 - 2.2, (k // 5) * 1.3, 0.0))
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     print("SAVED", BLEND)
     print("RESULT", "problems in: " + ", ".join(failed) if failed else "all hats clean")
-
 
 main()

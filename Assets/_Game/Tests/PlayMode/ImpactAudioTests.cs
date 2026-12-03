@@ -42,7 +42,6 @@ namespace CarParty.Tests
             int n = ImpactAudio.Layers(e, layers);
             var body = new (AudioClip, float)[5];
             int b = SoundBank.ImpactLayers(25f, body);
-            // Every old layer, as loud as before.
             for (int j = 0; j < b; j++)
             {
                 bool found = false;
@@ -92,7 +91,6 @@ namespace CarParty.Tests
                 Assert.IsTrue(ImpactAudio.IsTakeOf(layers[0].clip, sound), $"{surface}: {layers[0].clip.name}");
                 for (int i = 0; i < n; i++) Assert.IsFalse(IsBody(layers[i].clip), $"{surface}: a touch has no body");
             }
-            // Hard wood splits.
             int w = ImpactAudio.Layers(Hit(ImpactSurface.Wood, ImpactOther.World, 15f, 15f), layers);
             bool crack = false;
             for (int i = 0; i < w; i++) crack |= ImpactAudio.IsTakeOf(layers[i].clip, ImpactSound.WoodCrack);
@@ -105,7 +103,6 @@ namespace CarParty.Tests
             for (int i = 0; i < SoundBank.ImpactVariants; i++)
                 for (int j = i + 1; j < SoundBank.ImpactVariants; j++)
                     Assert.AreNotEqual(SoundBank.ImpactClip(ImpactSound.Wood, i), SoundBank.ImpactClip(ImpactSound.Wood, j));
-            // Never the same take twice running.
             AudioClip last = null;
             for (int k = 0; k < 30; k++)
             {
@@ -130,25 +127,22 @@ namespace CarParty.Tests
                         Assert.AreEqual((level, surface, zone), (l, s, z));
                     }
             Assert.IsFalse(CarScrape.Unpack(0, out _, out _, out _));
-            Assert.IsFalse(CarScrape.Unpack(0xFF, out _, out _, out _)); // side 7: not known
+            Assert.IsFalse(CarScrape.Unpack(0xFF, out _, out _, out _));
             Assert.AreEqual(1, CarScrape.LevelOf(0.2f));
             Assert.AreEqual(2, CarScrape.LevelOf(0.5f));
             Assert.AreEqual(3, CarScrape.LevelOf(0.8f));
-            // Hotter the faster, and the harder pressed; never past 1.
             Assert.Less(CarScrape.HeatOf(5f), CarScrape.HeatOf(15f));
             Assert.Less(CarScrape.HeatOf(15f, 0.1f), CarScrape.HeatOf(15f, 1.5f));
             Assert.AreEqual(1f, CarScrape.HeatOf(60f, 3f));
             Assert.AreEqual(0f, CarScrape.HeatOf(1f));
-            // More sparks the hotter; none off the soft things.
             Assert.Greater(CarScrape.EmitRate(ImpactSurface.MetalBarrier, ImpactZone.Left, 0.9f),
                 CarScrape.EmitRate(ImpactSurface.MetalBarrier, ImpactZone.Left, 0.2f));
             Assert.Greater(CarScrape.EmitRate(ImpactSurface.MetalBarrier, ImpactZone.Left, 0.5f), CarScrape.EmitRate(ImpactSurface.Concrete, ImpactZone.Left, 0.5f));
-            Assert.Greater(CarScrape.EmitRate(ImpactSurface.Plastic, ImpactZone.Roof, 0.3f), 0f); // the roof on the road
+            Assert.Greater(CarScrape.EmitRate(ImpactSurface.Plastic, ImpactZone.Roof, 0.3f), 0f);
             Assert.AreEqual(0f, CarScrape.EmitRate(ImpactSurface.Plastic, ImpactZone.Left, 1f));
             Assert.AreEqual(0f, CarScrape.EmitRate(ImpactSurface.Soft, ImpactZone.Right, 1f));
             Assert.IsNull(CarScrape.ClipOf(ImpactSurface.Soft, ImpactZone.Left));
             Assert.AreEqual(SoundBank.ScrapeMetal, CarScrape.ClipOf(ImpactSurface.MetalBarrier, ImpactZone.Left));
-            // Two bands for each scrape sound, both loops, all distinct.
             foreach (ScrapeSound sound in System.Enum.GetValues(typeof(ScrapeSound)))
             {
                 var slow = SoundBank.ScrapeClip(sound, false);

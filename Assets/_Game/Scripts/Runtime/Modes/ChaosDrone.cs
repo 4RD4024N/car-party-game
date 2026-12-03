@@ -13,7 +13,6 @@ namespace CarParty.Modes
     /// <summary>What an eliminated player's drone drops in a mode (<see cref="GameMode.Chaos"/>).</summary>
     public enum ChaosKind : byte
     {
-        /// <summary>No drones in this mode.</summary>
         None,
         /// <summary>A tyre that knocks the cars it lands among.</summary>
         Tyre,
@@ -23,11 +22,7 @@ namespace CarParty.Modes
         Crack,
     }
 
-    /// <summary>
-    /// Every machine: the eliminated player's own drone (flown with the driving keys, the camera behind it, a ring on
-    /// the ground where the drop will land), everyone's drones in the air, and what they drop falling. Added by the
-    /// GameManager at runtime; the rules are the host's (GameManager.Chaos). Nothing here has a collider.
-    /// </summary>
+    /// <summary>All drones and their drops; added by GameManager at runtime, rules are the host's, no colliders.</summary>
     public sealed class ChaosDrone : MonoBehaviour
     {
         public static ChaosDrone Instance { get; private set; }
@@ -38,7 +33,7 @@ namespace CarParty.Modes
         const float FlySpeed = 34f, MouseTurn = 0.12f, StickTurn = 130f, BoundsMargin = 30f;
         const float CameraBack = 9f, CameraUp = 3.5f, SendInterval = 0.12f, ViewTimeout = 1.2f, DropHeight = 14f;
         const float DroneScale = 1.6f, RoofClearance = 1.5f, RoofSearch = 40f, RotorSpeed = 1400f;
-        // The mouse wheel's zoom: the drone's height and the camera's distance behind it, times this.
+        // mouse wheel zoom of the drone height and camera distance, times this
         const float MinZoom = 0.6f, MaxZoom = 2.2f, ZoomStep = 1.12f, ZoomEase = 10f;
 
         static readonly Color TyreColor = new(0.06f, 0.06f, 0.07f);
@@ -73,20 +68,17 @@ namespace CarParty.Modes
         Vector3 focus;
         float yaw, readyAt, nextSend, floorY;
         bool worldShown;
-        // Kept for the session: whoever zoomed out once wants it so in the next round too.
+        // kept for the session, so a zoom-out sticks into the next round
         static float zoomTarget = 1f;
         float zoom = 1f;
 
-        /// <summary>This machine's player is flying now: the camera is the drone's.</summary>
         public bool Flying { get; private set; }
         public Vector3 CameraPosition { get; private set; }
         public Quaternion CameraRotation { get; private set; } = Quaternion.identity;
         public float CameraFieldOfView => 62f;
-        /// <summary>Seconds until this machine's drone can drop again.</summary>
         public float ReadyIn => Mathf.Max(0f, readyAt - Time.time);
-        /// <summary>The car this machine's drone rides along with (<see cref="GameMode.ChaosFollowsTarget"/>); null otherwise.</summary>
+        /// <summary>The car this drone rides along with (<see cref="GameMode.ChaosFollowsTarget"/>); null otherwise.</summary>
         public NetworkPlayer Target { get; private set; }
-        /// <summary>What it drops, in a word for the HUD.</summary>
         public static string KindName(ChaosKind kind) => kind switch
         {
             ChaosKind.Oil => Localization.Loc.T("chaos.oil"),
@@ -130,8 +122,6 @@ namespace CarParty.Modes
             Fly(gm, local);
         }
 
-        // ================= Flying (this machine) =================
-
         void StartFlying(GameManager gm)
         {
             Flying = true;
@@ -171,11 +161,10 @@ namespace CarParty.Modes
             Target = null;
             if (!LivingBounds(gm, out var bounds, out float carsY)) return;
             float dt = Time.deltaTime;
-            // A floor whose cells fall away (Spleef): its own level, not the cars falling through it.
+            // a floor whose cells fall away (Spleef): its own level, not the cars falling through
             bool fixedAim = gm.Mode.ChaosAimHeight(out float aimY);
             floorY = Mathf.Lerp(floorY, fixedAim ? aimY : carsY, 1f - Mathf.Exp(-dt * 4f));
 
-            // Q/E (the spectator keys) jump to the one now watched; a watched car going out moves nothing.
             var watched = chase ? chase.SpectatedPlayer : null;
             if (watched != lastWatched)
             {
@@ -225,19 +214,11 @@ namespace CarParty.Modes
             CameraRotation = Quaternion.LookRotation(aim + forward * 2f - eye);
         }
 
-        // Riding along: how fast the aim moves over the road (m/s, relative to the car), how far from the car it may go,
-        // how long the camera stays where it was turned before swinging back behind the car, and how fast it swings.
         const float AimSpeed = 24f, AimReach = 34f, CameraHold = 2.5f, CameraReturn = 0.8f;
-        Vector3 aimOffset;      // the aim, from the target car, in the world's axes (rides along with the car)
+        Vector3 aimOffset;
         float lastTurnAt;
 
-        /// <summary>
-        /// Riding along with a racer (the race: its cars outrun any free drone). Q / E (the spectator keys) pick the car;
-        /// the drone rides along with it and the player aims by hand: {DroneMove} moves the ring on the road (it stays
-        /// where it was put relative to the car), {Look} turns the camera round. Nothing is predicted - a drop takes
-        /// GameManager.ChaosFallSeconds to fall, so the player has to put the ring where the car is going to be: an oil
-        /// slick ({Drop}) or a tyre ({DropAlt}). The racer sees the red ring coming.
-        /// </summary>
+        // riding along with a racer (its cars outrun a free drone): the player aims the ring by hand and drops take ChaosFallSeconds to land
         void Follow(GameManager gm, NetworkPlayer local)
         {
             float dt = Time.deltaTime;
@@ -245,7 +226,7 @@ namespace CarParty.Modes
             if (!watched || !watched.IsInWorld || watched == local) watched = Target && Target.IsInWorld ? Target : FirstCar(gm);
             if (watched != Target)
             {
-                // A new car: straight over it, not a long glide across the track; the aim back on it, the camera behind it.
+                // a new car: straight over it, no long glide
                 if (watched) focus = watched.transform.position;
                 if (watched) yaw = watched.transform.eulerAngles.y;
                 aimOffset = Vector3.zero;
@@ -267,7 +248,7 @@ namespace CarParty.Modes
             Vector3 carAt = target.transform.position;
             Vector3 velocity = target.Car ? target.Car.Velocity : Vector3.zero;
             Vector3 flat = new(velocity.x, 0f, velocity.z);
-            // The camera: the player's to turn; left alone a while, it swings slowly back behind the car's travel.
+            // left alone a while, the camera swings back behind the car's travel
             if (Mathf.Abs(turn) > 0.001f)
             {
                 yaw += turn;
@@ -280,7 +261,6 @@ namespace CarParty.Modes
             }
             var rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            // The aim: moved by hand in the camera's axes, kept relative to the car, never further than AimReach from it.
             aimOffset += rotation * new Vector3(move.x, 0f, move.y) * (AimSpeed * zoom * dt);
             aimOffset = Vector3.ClampMagnitude(new Vector3(aimOffset.x, 0f, aimOffset.z), AimReach * zoom);
             Vector3 spot = carAt + aimOffset;
@@ -288,7 +268,6 @@ namespace CarParty.Modes
             if (GroundAt(spot, carAt.y, out float y)) ground = y;
             var aim = new Vector3(spot.x, ground, spot.z);
 
-            // The drone over the aim (the camera behind it), easing after it.
             focus = Vector3.Lerp(focus, spot, 1f - Mathf.Exp(-dt * 10f));
             floorY = Mathf.Lerp(floorY, carAt.y, 1f - Mathf.Exp(-dt * 6f));
             float height = Mathf.Min(ChaosDrone.Hover * zoom, RoomAbove(focus, floorY));
@@ -316,13 +295,10 @@ namespace CarParty.Modes
             if (Physics.Linecast(dronePosition, eye, out var hit, ~0, QueryTriggerInteraction.Ignore))
                 eye = hit.point + (dronePosition - eye).normalized * 0.4f;
             CameraPosition = eye;
-            // Between the car and the ring: both stay in view however far the ring is led.
+            // car and ring both stay in view
             CameraRotation = Quaternion.LookRotation(Vector3.Lerp(carAt, aim, 0.5f) + forward * 3f - eye);
         }
 
-        // Riding along: {DroneMove} (WASD, the arrows, the left stick) moves the aim, {Look} (the mouse, the right stick)
-        // turns the camera, the oil on {Drop} (as bound: F, the left button, X), the tyre on {DropAlt} (G or the right
-        // button as FireBack is bound, the pad's Y: its LB picks the car while watching).
         static (Vector2 move, float turn, bool oil, bool tyre, int scroll) ReadFollowControls(float dt)
         {
             if (CarInput.Blocked) return (Vector2.zero, 0f, false, false, 0);
@@ -347,7 +323,7 @@ namespace CarParty.Modes
             {
                 turn += mouse.delta.ReadValue().x * MouseTurn;
                 float wheel = mouse.scroll.ReadValue().y;
-                if (Mathf.Abs(wheel) > 0.01f) scroll = wheel > 0f ? -1 : 1; // wheel up: closer
+                if (Mathf.Abs(wheel) > 0.01f) scroll = wheel > 0f ? -1 : 1;
             }
             if (pad != null)
             {
@@ -361,7 +337,7 @@ namespace CarParty.Modes
             return (Vector2.ClampMagnitude(move, 1f), turn, oil, tyre, scroll);
         }
 
-        // scroll: wheel notches this frame, out positive (-1, 0 or 1).
+        // scroll: out positive (-1, 0, 1)
         static (Vector2 move, float turn, bool fire, int scroll) ReadControls(float dt)
         {
             if (CarInput.Blocked) return (Vector2.zero, 0f, false, 0);
@@ -376,7 +352,7 @@ namespace CarParty.Modes
                 if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move.y -= 1f;
                 if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move.x += 1f;
                 if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move.x -= 1f;
-                fire |= Controls.KeyBindings.WasPressed("Fire"); // as bound (F by default)
+                fire |= Controls.KeyBindings.WasPressed("Fire");
             }
             var mouse = Mouse.current;
             if (mouse != null)
@@ -384,7 +360,7 @@ namespace CarParty.Modes
                 turn += mouse.delta.ReadValue().x * MouseTurn;
                 fire |= mouse.leftButton.wasPressedThisFrame;
                 float wheel = mouse.scroll.ReadValue().y;
-                if (Mathf.Abs(wheel) > 0.01f) scroll = wheel > 0f ? -1 : 1; // wheel up: closer
+                if (Mathf.Abs(wheel) > 0.01f) scroll = wheel > 0f ? -1 : 1;
             }
             var pad = Gamepad.current;
             if (pad != null)
@@ -392,7 +368,7 @@ namespace CarParty.Modes
                 move += pad.leftStick.ReadValue();
                 turn += pad.rightStick.ReadValue().x * StickTurn * dt;
                 fire |= pad.buttonWest.wasPressedThisFrame;
-                // The zoom on the triggers (G-02): RT closer, LT further.
+                // zoom on the triggers (G-02): RT closer, LT further
                 if (pad.rightTrigger.wasPressedThisFrame) scroll = -1;
                 else if (pad.leftTrigger.wasPressedThisFrame) scroll = 1;
             }
@@ -424,9 +400,7 @@ namespace CarParty.Modes
             return count > 0;
         }
 
-        // ================= The ground and the roof =================
-
-        // Clear metres above the floor at this spot (a tunnel's roof, the metro's), at most the search height.
+        // clear metres above the floor here (tunnel or metro roof), capped at the search height
         static float RoomAbove(Vector3 at, float floorHeight)
         {
             var from = new Vector3(at.x, floorHeight + 2f, at.z);
@@ -440,7 +414,7 @@ namespace CarParty.Modes
             y = floorHeight;
             float top = floorHeight + RoomAbove(at, floorHeight);
             var from = new Vector3(at.x, top, at.z);
-            // Through the cars to what they are standing on.
+            // through the cars to what they stand on
             for (int tries = 0; tries < 4; tries++)
             {
                 if (!Physics.Raycast(from, Vector3.down, out var hit, top - floorHeight + 30f, ~0, QueryTriggerInteraction.Ignore)) return false;
@@ -453,8 +427,6 @@ namespace CarParty.Modes
             }
             return false;
         }
-
-        // ================= What everyone sees =================
 
         /// <summary>Every machine: drone <paramref name="id"/> (a player's object id) is now at <paramref name="position"/>.</summary>
         public void ShowDrone(ulong id, Vector3 position)
@@ -582,7 +554,7 @@ namespace CarParty.Modes
             oilMaterial = ArenaKit.Fade(new Color(0.05f, 0.03f, 0.1f, 0.85f));
         }
 
-        // The round is over (or never had drones): nothing of it stays in the air.
+        // round over: nothing of it stays in the air
         void ClearWorld()
         {
             worldShown = false;

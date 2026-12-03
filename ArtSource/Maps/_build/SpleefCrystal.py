@@ -1,13 +1,8 @@
-# COKEN ZEMIN map 1: "Kristal Magara" (MapPlan 3.8.1). Parts for the code-built arena SpleefMode.Arena.SpleefCrystal.cs,
-# exported to Assets/_Game/Art/Resources/Party/<Key>.fbx (PartyArt picks every FBX there up by file name).
-#
-# X = Unity x, Y = Unity z, Z = height (ArenaKit.Dress's half turn undoes the export's flip: Blender (x, y) lands on
-# Unity (x, z)). Every part's box is what the code stretches it to, so raw stays at dims.
-#
-# The cell has no flat bottom face. Its underside is a shallow rock keel, because the upper floor is seen from below by
-# the cars on the lower floor; a bare open bottom would show the top of the cell culled away (a see-through floor).
-#
-# Run: blender -b --factory-startup --python ArtSource/Maps/_build/SpleefCrystal.py
+# spleef map 1, "Kristal Magara" (MapPlan 3.8.1): parts for the code-built arena SpleefMode.Arena.SpleefCrystal.cs
+# exported to Assets/_Game/Art/Resources/Party/<Key>.fbx (PartyArt picks every FBX there up by file name)
+# X = Unity x, Y = Unity z, Z = height (ArenaKit.Dress's half turn undoes the export's flip); a part's box is what the code stretches it to
+# the cell has no flat bottom face: cars on the lower floor see it from below, an open bottom would show the top culled away
+# run: blender -b --factory-startup --python ArtSource/Maps/_build/SpleefCrystal.py
 import bpy, math, os, sys, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,7 +15,6 @@ A = F.A
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "SpleefCrystal.blend")
 OUT_REPORT = os.path.join(HERE, "SpleefCrystal_report.json")
 
-# Palette cells only (see the models brief). Amethyst: Plaster; rock: Stone + Plaster dark; lights: flat neon.
 AM_D, AM, AM_M, AM_L, AM_XL, AM_W = "#40335A", "#5A4A7A", "#7A4FC9", "#9A7FD6", "#CDB7E6", "#E0C2FF"
 NEON, NEON2, CYAN = "#B859FF", "#7A3CFF", "#22E6FF"
 INDIGO, NAVY, BLUE, BLUE_M, BLUE_L = "#24204F", "#1A2E4D", "#2F4468", "#3D5485", "#4C73B2"
@@ -29,7 +23,7 @@ PEBBLE, BANK = "#585C54", "#4A4034"
 SILT, WATER_D = "#1A2E4D", "#2F4468"
 
 
-# The river's line, shared with the code (SpleefMode.Arena.SpleefCrystal.cs: CrystalRiverZ), at the 440 m cave's scale.
+# the river's line, shared with the code (SpleefMode.Arena.SpleefCrystal.cs: CrystalRiverZ), at the 440 m cave's scale
 def river_y(x):
     return 42.0 * math.sin(x / 70.0) + 18.0 * math.sin(x / 31.0 + 1.0)
 
@@ -80,9 +74,8 @@ def rock_loft(mb, rings, n, colfn, seed, rot=0.0, top=None, jit=0.08):
         mb.face(pts[-1], top, hint=(0, 0, 1))
 
 
-# ------------------------------------------------------------------------------------------------- the floor's cell
 def cell(mb, seed, facets, bevel, side, keel, keel_d, veins):
-    # 8 x 8 x 1. Faceted amethyst top (a fan, its middle highest), bright bevel, a dark rim, a rock keel below.
+    # 8 x 8 x 1
     j = J(seed)
     r = 3.62
     loop = [(-r, -r), (j(-1.4, 1.4), -r), (r, -r), (r, j(-1.4, 1.4)), (r, r), (j(-1.4, 1.4), r), (-r, r), (-r, j(-1.4, 1.4))]
@@ -93,7 +86,7 @@ def cell(mb, seed, facets, bevel, side, keel, keel_d, veins):
         a = (loop[k][0], loop[k][1], zt[k])
         b = (loop[n][0], loop[n][1], zt[n])
         mb.face([a, b, middle], facets[k % len(facets)], hint=(0, 0, 1))
-    # Bevel down to the square outline (exactly +-4, what the fit reads).
+    # exactly +-4, what the fit reads
     outer = []
     for x, y in loop:
         outer.append((4.0 if x >= r - 1e-4 else -4.0 if x <= -r + 1e-4 else x, 4.0 if y >= r - 1e-4 else -4.0 if y <= -r + 1e-4 else y))
@@ -107,7 +100,6 @@ def cell(mb, seed, facets, bevel, side, keel, keel_d, veins):
         a, b = corners[k], corners[(k + 1) % 4]
         mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
         mb.face([(a[0], a[1], 0.55), (b[0], b[1], 0.55), (b[0], b[1], 0.80), (a[0], a[1], 0.80)], side, hint=(mx, my, 0))
-    # The keel: seen from the lower floor. Rough facets down to a blunt point, no flat bottom.
     inner = [(j(-2.6, -2.0), j(-2.6, -2.0)), (j(2.0, 2.6), j(-2.6, -2.0)), (j(2.0, 2.6), j(2.0, 2.6)), (j(-2.6, -2.0), j(2.0, 2.6))]
     zi = [j(0.22, 0.34) for _ in range(4)]
     apex = (j(-0.7, 0.7), j(-0.7, 0.7), 0.0)
@@ -118,7 +110,7 @@ def cell(mb, seed, facets, bevel, side, keel, keel_d, veins):
                 keel, hint=((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -3.0))
         mb.face([(inner[k][0], inner[k][1], zi[k]), (inner[n][0], inner[n][1], zi[n]), apex], keel_d,
                 hint=((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -6.0))
-    # Glowing veins across the top: raised a hair, each its own height so two that cross share no plane.
+    # veins raised a hair, each its own height so crossing ones share no plane
     for q in range(3):
         x, y = j(-1.9, 1.9), j(-1.9, 1.9)
         a = j(0, math.pi)
@@ -138,9 +130,8 @@ def lower_cell(mb):
     cell(mb, 103, (BLUE_M, BLUE, BLUE_L, BLUE_M, BLUE, BLUE_M, BLUE_L, BLUE), (BLUE_L, AM_L, BLUE_L, BLUE_M), NAVY, ROCK_D, INDIGO, (CYAN, AM_XL, CYAN))
 
 
-# ------------------------------------------------------------------------------------------------- crystals and rock
 def cluster(mb):
-    # 4 x 4 x 6: a rock foot, a tall middle crystal, a crown of smaller ones leaning out.
+    # 4 x 4 x 6
     cyl(mb, 0, 0, 0, 0.55, 2.0, 1.75, 8, ROCK_L, top=ROCK_M, bottom=False)
     cyl(mb, 0.1, -0.05, 0.55, 1.05, 1.6, 1.05, 7, ROCK_M, top=ROCK_D, rot=0.5, bottom=False)
     crystal(mb, 0.05, 0.0, 0.4, 0.74, 5.6, 0.03, 0.8, (AM_M, AM_L, AM, AM_L), tipcol=(AM_XL, AM_W, AM_L))
@@ -148,13 +139,12 @@ def cluster(mb):
              (4.25, 0.50, 2.2, 0.28, 0.36), (5.3, 0.58, 2.9, 0.24, 0.44)]
     for a, d, h, t, r in crown:
         crystal(mb, d * math.cos(a), d * math.sin(a), 0.5, r, h, t, a, (AM, AM_M, AM_L, AM_M), tipcol=(AM_L, AM_XL, AM_W))
-    # Small shards at the foot.
     for a, d in ((0.5, 1.3), (2.6, 1.32), (4.6, 1.28)):
         crystal(mb, d * math.cos(a), d * math.sin(a), 0.32, 0.17, 0.95, 0.42, a, (NEON2, AM_M), tipcol=(NEON, AM_XL), n=5)
 
 
 def stalactite(mb):
-    # 2 x 2 x 10 hanging: top z 10 goes into the ceiling (open), a rock cone, a crystal tip down to z 0.
+    # 2 x 2 x 10 hanging: top z 10 goes into the ceiling (open), tip down to z 0
     def col(a, i):
         return (ROCK_L, ROCK_M, ROCK_D)[(a + i) % 3] if a < 3 else (AM_D, ROCK_M)[(a + i) % 2]
     rock_loft(mb, [(10.0, 1.0), (7.8, 0.84), (5.6, 0.62), (3.9, 0.42), (2.7, 0.27)], 8, col, 211, jit=0.0)
@@ -164,8 +154,7 @@ def stalactite(mb):
 
 
 def heart(mb):
-    # 14 x 14 x 22: the Kristal Kalp, a floating double-pointed amethyst with three shards circling it (all one model;
-    # the code turns the whole). Pointed at both ends, nothing to sit on.
+    # 14 x 14 x 22: the Kristal Kalp, double-pointed, the code turns the whole
     n = 8
     rings = [(0.0, 0.0), (4.6, 3.0), (10.2, 4.7), (12.0, 4.7), (17.4, 3.0), (22.0, 0.0)]
     pts = []
@@ -182,7 +171,6 @@ def heart(mb):
             elif a == 4:
                 q = [pts[4][i], pts[4][k], pts[5][0]]
             mb.face(q, cols[a][i % 2], away=(0, 0, zm))
-    # The shards, reaching the 14 m box's sides. Double-pointed: two crystals base to base.
     for a, z, s in ((0.0, 8.0, 1.0), (math.pi / 2, 14.2, 1.0), (math.pi, 10.8, 1.0), (3 * math.pi / 2, 12.6, 1.0)):
         x, y = 6.1 * math.cos(a), 6.1 * math.sin(a)
         crystal(mb, x, y, z, 0.8 * s, 2.5 * s, 0.14, a, (AM_M, AM_L), tipcol=(AM_XL,), n=5)
@@ -190,8 +178,7 @@ def heart(mb):
 
 
 def outcrop(mb):
-    # 16 x 16 x 38: a rock pillar out of the chasm; the code stands cluster crystals on its top. Strata in dark rock with
-    # amethyst seams, shards growing out of its flank. Ring radii at the foot fill the 16 m box.
+    # 16 x 16 x 38: rock pillar out of the chasm, ring radii at the foot fill the 16 m box
     def col(a, i):
         return AM_D if a % 3 == 2 and i % 2 else (ROCK_L, ROCK_M, ROCK_D, ROCK_M)[(a + i) % 4]
     rock_loft(mb, [(0.0, 8.0), (7.0, 7.3), (13.0, 7.7), (20.0, 6.6), (27.0, 6.9), (33.0, 6.0), (37.0, 6.4), (38.0, 5.5)], 12, col, 223, top=ROCK_M, jit=0.0)
@@ -202,11 +189,10 @@ def outcrop(mb):
         crystal(mb, 5.3 * math.cos(a), 5.3 * math.sin(a), z, j(0.35, 0.65), j(2.0, 3.0), j(0.8, 1.1), a, (AM_M, AM_L, AM), tipcol=(AM_XL, AM_L), n=5)
 
 
-# ------------------------------------------------------------------------------------------------- the cave round it all
 WIDTH = 440.0
 CEIL = 90.0
-# The model's z 0 is at 42 m below the floor, z 90 at 48 m above it, so the code's box centre is 3 m above the floor. The
-# river's glowing surface (code, 37 m below the floor) is at z 5 here: under the banks, above the channel's bed.
+# model z 0 is 42 m below the floor, z 90 48 m above it (the code's box centre is 3 m above the floor)
+# the river's surface (code, 37 m below the floor) is at z 5 here, under the banks and above the bed
 
 
 def bed_h(x, y):
@@ -221,7 +207,6 @@ def bed_h(x, y):
 
 
 def ceil_z(x, y):
-    # A vault: highest over the arena, sagging to the walls.
     q = max(abs(x), abs(y)) / (WIDTH / 2)
     n = 0.5 + 0.25 * math.sin(x * 0.051 - y * 0.037 + 1.0) * math.cos(y * 0.043 + x * 0.023) + 0.25 * math.sin(x * 0.11 + y * 0.09)
     return CEIL - 1.5 - 7.0 * n - 16.0 * q * q * q
@@ -230,7 +215,6 @@ def ceil_z(x, y):
 def cave(mb):
     j = J(241)
     half = WIDTH / 2
-    # The chasm's bed: a grid, finer than the river's width, the river a channel down it.
     grid = 44
     step = WIDTH / grid
     hts = [[bed_h(-half + i * step, -half + k * step) for k in range(grid + 1)] for i in range(grid + 1)]
@@ -244,12 +228,10 @@ def cave(mb):
             mb.face([(x0, y0, zs[0]), (x1, y0, zs[1]), (x1, y1, zs[2])], col, hint=(0, 0, 1))
             mb.face([(x0, y0, zs[0]), (x1, y1, zs[2]), (x0, y1, zs[3])], col, hint=(0, 0, 1))
 
-    # Perimeter: 20 segments a side round the square, going up in rows and leaning inward; the ceiling's edge is its top.
     seg = 20
     inner = half - 34.0
 
     def perim(k):
-        # k along the square's outline, 0..4*seg
         s, t = divmod(k % (4 * seg), seg)
         u = -1.0 + 2.0 * t / seg
         return [(u, -1.0), (1.0, u), (-u, 1.0), (-1.0, -u)][s]
@@ -275,7 +257,6 @@ def cave(mb):
             mb.face([a, b, c], col, hint=(-(a[0] + b[0]), -(a[1] + b[1]), 0))
             mb.face([a, c, d], col, hint=(-(a[0] + b[0]), -(a[1] + b[1]), 0))
 
-    # The ceiling inside the wall's top edge: the same 20 steps a side, faces down.
     def cp(i, k):
         x = -inner + 2 * inner * i / seg
         y = -inner + 2 * inner * k / seg
@@ -287,7 +268,6 @@ def cave(mb):
             mb.face([a, b, c], col, hint=(0, 0, -1))
             mb.face([a, c, d], col, hint=(0, 0, -1))
 
-    # Amethyst growing out of the walls and the ceiling.
     for q in range(46):
         k = int(j(0, 4 * seg))
         u, v = perim(k)
@@ -298,7 +278,6 @@ def cave(mb):
     for q in range(26):
         x, y = j(-150, 150), j(-150, 150)
         crystal(mb, x, y, ceil_z(x, y) + 0.8, j(1.2, 2.6), j(5, 11), math.pi - j(0.0, 0.3), j(0, 6.28), (AM_M, AM_L, AM), tipcol=(AM_XL, AM_L))
-    # And on the river's banks, with a few boulders.
     for q in range(34):
         x = j(-205, 205)
         side = 1 if q % 2 else -1
@@ -312,7 +291,7 @@ def cave(mb):
         if abs(y) > 205:
             continue
         cyl(mb, x, y, bed_h(x, y) - 1.5, bed_h(x, y) + j(1.5, 3.2), j(3.0, 5.0), j(1.5, 2.5), 6, ROCK_L, top=ROCK_M, rot=j(0, 1), bottom=False)
-    # The box's two extremes (what the fit reads): a nick in the river's bed and one small boss in the crown of the vault.
+    # the box's two extremes (what the fit reads): a nick in the river's bed and one boss in the vault's crown
     mb.face([(-2, river_y(0.0) - 2, 1.0), (2, river_y(0.0) - 2, 1.0), (0, river_y(0.0), 0.0)], SILT, hint=(0, 0, 1))
     zc = ceil_z(0.0, 0.0)
     mb.face([(-5, -5, zc - 0.5), (5, -5, zc - 0.5), (0, 0, CEIL)], ROCK_D, hint=(0, -1, -1))

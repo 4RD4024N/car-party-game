@@ -1,5 +1,4 @@
-# Run with: Blender -b --python Tools/inspect_vehicle_lamp_uvs.py
-# Reports candidate UV regions; a region alone does not identify a lamp.
+# Usage: blender -b --python Tools/inspect_vehicle_lamp_uvs.py (candidate UV regions only, not proof of a lamp)
 import bpy,glob,collections
 for p in glob.glob(str(__import__('pathlib').Path(__file__).resolve().parents[1] / 'Assets/_Game/Art/ImportedVehicles/AssetsvilleTown/SK_*.FBX')):
  bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False);bpy.ops.import_scene.fbx(filepath=p)

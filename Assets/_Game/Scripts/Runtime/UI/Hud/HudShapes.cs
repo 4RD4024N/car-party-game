@@ -3,10 +3,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// A cooldown ring drawn in code (no texture): an arc from the top, clockwise, <see cref="Value"/> of the way round,
-    /// in the element's text colour (set <c>color</c> in USS).
-    /// </summary>
+    /// <summary>A cooldown ring drawn in code: an arc from the top, clockwise, in the element's text colour.</summary>
     public sealed class HudRing : VisualElement
     {
         float value;
@@ -19,7 +16,6 @@ namespace CarParty.UI.Hud
             generateVisualContent += Draw;
         }
 
-        /// <summary>0..1 of the ring drawn (0: none).</summary>
         public float Value
         {
             get => value;
@@ -48,7 +44,6 @@ namespace CarParty.UI.Hud
         }
     }
 
-    /// <summary>An arrow head pointing up (rotate it with <c>style.rotate</c>), filled in the element's text colour.</summary>
     public sealed class HudArrowShape : VisualElement
     {
         public HudArrowShape()

@@ -3,35 +3,26 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The red light's map "Şantiye": a zigzag up onto a scaffold deck and down again, with tower cranes swinging their
-    /// loads across the road on green and hanging still on red. See <see cref="RedLightSiteDeckRoute"/>,
-    /// <see cref="RedLightSiteDeckArena"/> and <see cref="RedLightSiteDeckRig"/>; this is only the mode's side of them:
-    /// the light and the watcher where the road ends, and progress along the polyline instead of the strip's z.
-    /// </summary>
+    /// <summary>Red light's Şantiye map: zigzag up a scaffold deck with swinging crane loads; the mode's side only (light, watcher, progress along the polyline)</summary>
     public partial class RedLightMode
     {
         RedLightSiteDeckRig siteDeckRig;
 
         bool SiteDeckOn => Arena == SiteArena;
 
-        // Dusty late afternoon: warm, a little washed out, hard shadows.
         static ScreenGrade SiteDeckGrade => new() { Temperature = 16f, Saturation = -6f, Contrast = 8f, Filter = new Color(1f, 0.97f, 0.9f) };
 
-        /// <summary>Every machine: the site instead of the strip.</summary>
         void BuildSiteDeck()
         {
             root = ArenaKit.Root("RedLightSiteDeck");
             railMaterial = ArenaKit.Fade(GreenLamp);
             siteDeckRig = RedLightSiteDeckArena.Build(root, center, railMaterial);
             SiteDeckLightAndWatcher();
-            // A hazy late afternoon of dust, the low sun off to the left of the road.
             Air(new Vector3(24f, -115f, 0f), new Color(1f, 0.8f, 0.56f), 1.45f, new Color(0.82f, 0.68f, 0.5f), 0.0034f,
                 new Color(0.66f, 0.68f, 0.72f), new Color(0.62f, 0.62f, 0.72f), new Color(0.95f, 0.76f, 0.56f), new Color(0.46f, 0.36f, 0.26f), 1.02f);
         }
 
-        // The finish's gantry and lamps and the watcher beyond it: the strip's, set on the last leg, which runs along +z as
-        // the strip does, so the mode's Update turns the head and lights the lamps the same.
+        // finish gantry, lamps and watcher are the strip's, set on the last leg (it runs along +z like the strip)
         void SiteDeckLightAndWatcher()
         {
             Vector3 finish = center + new Vector3(RedLightSiteDeckRoute.FinishX, 0f, RedLightSiteDeckRoute.FinishZ);
@@ -93,7 +84,6 @@ namespace CarParty.Modes
             head.rotation = Quaternion.Euler(0f, headYaw, 0f);
         }
 
-        /// <summary>A place on the start's row, down the first leg.</summary>
         Pose SiteDeckSpawn(int slot)
         {
             int i = Mathf.Abs(slot);
@@ -102,10 +92,9 @@ namespace CarParty.Modes
             return new Pose(center + at + Vector3.up * 0.6f, Quaternion.Euler(0f, RedLightSiteDeckRoute.Yaw(s), 0f));
         }
 
-        /// <summary>Metres along the road from the start line: below 0 in the pen, past the mode's length over the finish.</summary>
+        /// <summary>Metres along the road from the start line: below 0 in the pen, past the length over the finish</summary>
         float SiteDeckAlong(Vector3 position) => RedLightSiteDeckRoute.Project(position - center, out _, out _);
 
-        /// <summary>Past the walls, or under the deck: nowhere a car can be by driving.</summary>
         bool SiteDeckOffRoute(Vector3 position)
         {
             Vector3 local = position - center;
@@ -113,7 +102,6 @@ namespace CarParty.Modes
             return distance > RedLightSiteDeckRoute.OffRouteDistance || local.y < RedLightSiteDeckRoute.Height(s) - 1.5f;
         }
 
-        /// <summary>Just before a checkpoint's line, across the road and facing on (on the deck at the deck's height).</summary>
         Pose SiteDeckCheckpoint(int quarter, int slot)
         {
             float s = quarter * RedLightSiteDeckRoute.Length / 4f - 2f;
@@ -121,10 +109,7 @@ namespace CarParty.Modes
             return new Pose(center + at + Vector3.up * 0.6f, Quaternion.Euler(0f, RedLightSiteDeckRoute.Yaw(s), 0f));
         }
 
-        /// <summary>
-        /// Host: on green, on along the road at this speed: keeping its side of the road, round what stands ahead and away
-        /// from a load's path, and slowing for the bends.
-        /// </summary>
+        /// <summary>Host: on green, on along the road at this speed, keeping its side, avoiding load paths, slowing for bends</summary>
         BotGoal SiteDeckBotGoal(NetworkPlayer bot, float speed, bool boost)
         {
             Vector3 local = bot.transform.position - center;
@@ -157,7 +142,6 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(target, cap, boost: boost && !loadClose && toBend > 40f).AvoidingCars();
         }
 
-        // The nearer side of something this wide, if the line now runs into it (staying on the road).
         static float StepAside(float line, float at, float clearance)
         {
             if (Mathf.Abs(line - at) >= clearance) return line;

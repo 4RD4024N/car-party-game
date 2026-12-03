@@ -1,8 +1,4 @@
-# The room's lobby (Map_Lobby): "Car Party Motorpark" — FIA-style circuit wrapping around the central
-# paddock (Pit Garages, Open-Air Car Exhibition, Tire-Change Drift V2 Bay, Drift Park), with a wide 18 m
-# pit lane, crystal-clear Pit Exit gantry & markings, tall concrete/red-white walls with FIA catch-fencing,
-# wide gravel run-off traps, zero-clipping carved terrain, and well-spaced spawns.
-#
+# Map_Lobby: Car Party Motorpark, an FIA-style circuit around a central paddock
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python ArtSource/Maps/_build/LobbyGarage.py
 #
 # Blender (x, y, z) lands in Unity as (-x, z, -y); an empty's -Y is Unity's forward.
@@ -36,23 +32,21 @@ GREEN_GO = "4cf26a"
 TUFT_GREENS = ("579940", "6ead4d", "5c9e4d", "4f8f45", "8fc35a")
 TUFT_DRY = ("8fc35a", "6ead4d")
 
-# ---- Central Paddock Campus (inside the circuit loop, level at z = 0)
 PLAY_X, PLAY_S, PLAY_N = 195.0, -108.0, 156.0
 SHOW_X0, SHOW_X1, SHOW_Y0, SHOW_Y1, SHOW_Z = -70.0, -32.0, -10.0, 12.0, 0.12
 SHOW_CUT = (-58.0, -44.0)
-G_C = (-14.0, 2.05)                                   # Pit Garage center (open front at y = -6)
+G_C = (-14.0, 2.05)  # open front at y = -6
 G_HX, G_HY, G_H = 13.25, 8.05, 7.95
 G_Y0, G_Y1 = G_C[1] - G_HY, G_C[1] + G_HY
 SHELL_T = 0.35
 GX0, GX1 = G_C[0] - G_HX - SHELL_T, G_C[0] + G_HX + SHELL_T
-TIRE_BAY = (8.0, 24.0, -9.0, 5.0)                     # Tire Change Pit Bay (Drift V2 toggle!)
-DRIFT_PAD = (30.0, 88.0, -10.0, 46.0)                 # Dedicated Drift Park inside the paddock!
+TIRE_BAY = (8.0, 24.0, -9.0, 5.0)
+DRIFT_PAD = (30.0, 88.0, -10.0, 46.0)
 
 rnd = random.Random(2029)
 INFO = {"props": {}, "decals": 0, "tufts": 0}
 ROOT = None
 
-# ---- Continuous 3D Motorpark Terrain Topology
 def smoothstep(edge0, edge1, x):
     t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
     return t * t * (3.0 - 2.0 * t)
@@ -63,7 +57,6 @@ def rect_dist(x, y, x0, x1, y0, y1):
     return math.hypot(dx, dy)
 
 def terrain_z(x, y):
-    """Smooth continuous 3D elevation: level central paddock + elevated sweeping circuit + outer valley."""
     d_paddock = rect_dist(x, y, -104.0, 102.0, -48.0, 50.0)
     flat_blend = smoothstep(0.0, 26.0, d_paddock)
 
@@ -81,27 +74,27 @@ def terrain_z(x, y):
 
     return inner_h + outer_h
 
-# ---- FIA-Style Circuit Wrapping Around the Central Paddock (~1,160 m, 15.6 m wide, smooth corner radii >= 24 m!)
-# South Main Straight sits at y = -34 (giving a HUGE 18 m wide Pit Lane between Garages & Pit Wall at y = -25!)
+# circuit ~1,160 m, 15.6 m wide, corner radii >= 24 m
+# south straight at y = -34 leaves an 18 m pit lane between garages and pit wall (y = -25)
 TRACK_CTRL = [
-    (-96.0, -34.0),    # South Main Straight (west)
-    (-14.0, -34.0),    # Start/Finish Line directly across from Pit Garages!
-    (76.0, -34.0),     # South Main Straight (east)
-    (132.0, -30.0),    # Turn 1 fast entry
-    (156.0, 4.0),      # Turn 1-2 wide sweeping east corner (generous gravel run-off!)
-    (136.0, 42.0),     # East fast sweeper
-    (148.0, 92.0),     # North-East climbing entry
-    (118.0, 124.0),    # North-East broad hairpin (smooth radius, zero kerb pinch!)
-    (82.0, 102.0),     # Flowing descent onto back straight
-    (52.0, 74.0),      # North-center transition
-    (-48.0, 74.0),     # North back straight behind the paddock
-    (-82.0, 102.0),    # North-West climbing loop
-    (-118.0, 124.0),   # North-West broad hairpin (smooth radius, zero kerb pinch!)
-    (-150.0, 90.0),    # West downhill sweeper
-    (-134.0, 38.0),    # West fast bend
-    (-156.0, -4.0),    # Final sweeping bowl corner onto South Main Straight!
+    (-96.0, -34.0),
+    (-14.0, -34.0),
+    (76.0, -34.0),
+    (132.0, -30.0),
+    (156.0, 4.0),
+    (136.0, 42.0),
+    (148.0, 92.0),
+    (118.0, 124.0),
+    (82.0, 102.0),
+    (52.0, 74.0),
+    (-48.0, 74.0),
+    (-82.0, 102.0),
+    (-118.0, 124.0),
+    (-150.0, 90.0),
+    (-134.0, 38.0),
+    (-156.0, -4.0),
 ]
-TRACK_HALF_W = 7.8     # 15.6 m wide proper racing circuit!
+TRACK_HALF_W = 7.8
 
 def catmull_rom_closed(pts, samples_per_seg=14):
     n = len(pts)
@@ -140,7 +133,7 @@ def signed_curvature(p_prev, p, p_next):
     l1, l2 = max(1e-6, math.hypot(v1x, v1y)), max(1e-6, math.hypot(v2x, v2y))
     return (v1x * v2y - v1y * v2x) / (l1 * l2)
 
-# Precompute smooth outer run-off widths (used by both gravel traps, outer wall, AND terrain carving!)
+# run-off widths, shared by gravel traps, outer wall and terrain carving
 def compute_runoff_widths():
     n = len(TRACK_PTS)
     raw = []
@@ -154,7 +147,6 @@ def compute_runoff_widths():
 
 RUNOFF_W = compute_runoff_widths()
 
-# ---------------------------------------------------------------- helpers
 def build(mb, name, loc=(0, 0, 0)):
     return mb.build(name, loc, ROOT)
 
@@ -285,7 +277,7 @@ def strip(mb, pts, w, color, z=0.02, dash=None, on_terrain=False):
         acc += l
 
 def add_barrier_seg(mb, p0, p1, z0, z1, h=1.65, thick=0.65, top_col=RED):
-    """Tall, beefy FIA motorsport barrier wall (concrete jersey base + red/white top rail)."""
+    """Barrier wall: concrete jersey base, red/white top rail."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
     l = math.hypot(dx, dy)
     if l < 0.05:
@@ -306,16 +298,14 @@ def add_barrier_seg(mb, p0, p1, z0, z1, h=1.65, thick=0.65, top_col=RED):
     mb.face([(a0[0], a0[1], zt0), (a1[0], a1[1], zt1), (b1[0], b1[1], zt1), (b0[0], b0[1], zt0)], top_col, away=c)
 
 def add_catch_fence_seg(fmb, p0, p1, z0, z1, wall_h=1.65, fence_h=2.9, add_post=True):
-    """Authentic FIA debris catch-fencing on top of the outer safety wall: steel posts + horizontal tension cables!"""
+    """Catch-fencing on the outer wall: steel posts plus tension cables."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
     l = math.hypot(dx, dy)
     if l < 0.05:
         return
     nx, ny = (-dy / l), (dx / l)  # inward normal
-    # Vertical steel post at p0
     if add_post:
         fmb.box(p0[0] - 0.07, p0[0] + 0.07, p0[1] - 0.07, p0[1] + 0.07, z0 + wall_h - 0.1, z0 + wall_h + fence_h, METAL_D, bottom=False, bevel=0)
-    # 4 horizontal tension cables + top rail between p0 and p1
     for frac, thick in ((0.24, 0.04), (0.50, 0.04), (0.76, 0.04), (1.0, 0.08)):
         za = z0 + wall_h + fence_h * frac
         zb = z1 + wall_h + fence_h * frac
@@ -325,9 +315,8 @@ def add_catch_fence_seg(fmb, p0, p1, z0, z1, wall_h=1.65, fence_h=2.9, add_post=
         fmb.face([(p1[0] + ox, p1[1] + oy, zb - thick), (p0[0] + ox, p0[1] + oy, za - thick),
                   (p0[0] + ox, p0[1] + oy, za + thick), (p1[0] + ox, p1[1] + oy, zb + thick)], METAL_L, hint=(nx, ny, 0))
 
-# ---------------------------------------------------------------- 3D Terrain (Carved Under Road/Gravel!) + FIA Circuit + Tall Walls & Catch-Fence
 def build_terrain_and_circuit():
-    # Helper: gently depress grass under road/kerb/gravel so ZERO grass pokes through kerbs, while ROAD_ kerb bridges smoothly!
+    # depress grass under road, kerb and gravel so none pokes through
     def grass_z(x, y):
         z = terrain_z(x, y)
         if -90.0 <= x <= 96.0 and -28.0 <= y <= 50.0:
@@ -336,7 +325,6 @@ def build_terrain_and_circuit():
         carve = 0.18 * (1.0 - smoothstep(TRACK_HALF_W + 3.5, TRACK_HALF_W + 12.0, d))
         return z - 0.04 - carve
 
-    # 1. High-res 3D Terrain Heightfield (6 m grid for silky smooth hillside transitions)
     g = Ground()
     step = 6.0
     xs = [-210.0 + i * step for i in range(71)]
@@ -349,7 +337,6 @@ def build_terrain_and_circuit():
                     (x1, y1, grass_z(x1, y1)), (x0, y1, grass_z(x0, y1))])
     g.build("ROAD_LobbyTerrain__Grass")
 
-    # Outer valley hills (out to 390 m)
     go = Ground()
     oxs = [-390.0 + i * 24.0 for i in range(34)]
     oys = [-290.0 + j * 24.0 for j in range(31)]
@@ -364,7 +351,6 @@ def build_terrain_and_circuit():
                      (x1, y1, terrain_z(x1, y1) - 0.08), (x0, y1, terrain_z(x0, y1) - 0.08)])
     go.build("DECO_LobbyOutside__Grass")
 
-    # 2. FIA Circuit Asphalt + Kerbs + Wide Gravel Run-Off Traps + Tall Outer Wall + Catch-Fencing!
     tr = Ground()
     gravel = Ground()
     kerb_mb = MB()
@@ -383,12 +369,12 @@ def build_terrain_and_circuit():
         n1 = normal_at(p0, p_next)
         w = TRACK_HALF_W
 
-        l0 = (p0[0] + n0[0] * w, p0[1] + n0[1] * w)   # inner edge (toward paddock)
-        r0 = (p0[0] - n0[0] * w, p0[1] - n0[1] * w)   # outer edge (toward run-off & perimeter wall)
+        l0 = (p0[0] + n0[0] * w, p0[1] + n0[1] * w)
+        r0 = (p0[0] - n0[0] * w, p0[1] - n0[1] * w)
         l1 = (p1[0] + n1[0] * w, p1[1] + n1[1] * w)
         r1 = (p1[0] - n1[0] * w, p1[1] - n1[1] * w)
 
-        # Smooth drivable asphalt deck (0.10 m above terrain_z, seamlessly bridged to grass/gravel by ROAD_ kerbs!)
+        # asphalt deck 0.10 m above terrain_z, bridged to grass and gravel by ROAD_ kerbs
         z_off = 0.10
         zc0 = terrain_z(p0[0], p0[1]) + z_off
         zc1 = terrain_z(p1[0], p1[1]) + z_off
@@ -399,7 +385,6 @@ def build_terrain_and_circuit():
         tr.face([(r0[0], r0[1], zr0), (p0[0], p0[1], zc0), (p1[0], p1[1], zc1), (r1[0], r1[1], zr1)])
         tr.face([(p0[0], p0[1], zc0), (l0[0], l0[1], zl0), (l1[0], l1[1], zl1), (p1[0], p1[1], zc1)])
 
-        # Wide open Pit Entry & Pit Exit openings along the north side of the South Main Straight!
         in_pit_open = (-94.0 < p0[0] < 92.0 and -42.0 < p0[1] < -24.0)
         for sgn, (e0, e1, ze0, ze1) in ((1, (l0, l1, zl0, zl1)), (-1, (r0, r1, zr0, zr1))):
             if in_pit_open and sgn > 0:
@@ -408,7 +393,7 @@ def build_terrain_and_circuit():
             wi1 = (e1[0] - sgn * n1[0] * 0.32, e1[1] - sgn * n1[1] * 0.32)
             paint_mb.face([(wi0[0], wi0[1], ze0 + 0.015), (e0[0], e0[1], ze0 + 0.015),
                            (e1[0], e1[1], ze1 + 0.015), (wi1[0], wi1[1], ze1 + 0.015)], WHITE, hint=(0, 0, 1))
-            # Gentle 1.8 m wide drivable ROAD_ kerb ramp staying cleanly ABOVE grass & gravel (zero z-clip, zero lip!)
+            # 1.8 m drivable ROAD_ kerb ramp above grass and gravel
             k0 = (e0[0] + sgn * n0[0] * 1.80, e0[1] + sgn * n0[1] * 1.80)
             k1 = (e1[0] + sgn * n1[0] * 1.80, e1[1] + sgn * n1[1] * 1.80)
             col = RED if (i % 2 == 0) else WHITE
@@ -416,13 +401,12 @@ def build_terrain_and_circuit():
             zk1 = terrain_z(k1[0], k1[1]) + 0.03
             kerb_mb.face([(e0[0], e0[1], ze0 + 0.014), (k0[0], k0[1], zk0),
                           (k1[0], k1[1], zk1), (e1[0], e1[1], ze1 + 0.014)], col, hint=(0, 0, 1))
-            # Outer lip skirt from kerb outer edge smoothly down into grass_z (makes climbing back from grass 100% seamless!)
+            # outer lip skirt down into grass_z so climbing back from grass is seamless
             s0 = (e0[0] + sgn * n0[0] * 2.50, e0[1] + sgn * n0[1] * 2.50)
             s1 = (e1[0] + sgn * n1[0] * 2.50, e1[1] + sgn * n1[1] * 2.50)
             kerb_mb.face([(k0[0], k0[1], zk0), (s0[0], s0[1], grass_z(s0[0], s0[1]) - 0.02),
                           (s1[0], s1[1], grass_z(s1[0], s1[1]) - 0.02), (k1[0], k1[1], zk1)], CONC_L, hint=(0, 0, 1))
 
-        # Wide FIA Gravel Run-Off Traps spanning cleanly from the kerb to the outer perimeter wall!
         rw0, rw1 = RUNOFF_W[i], RUNOFF_W[(i + 1) % n]
         ow0 = (p0[0] - n0[0] * (w + rw0), p0[1] - n0[1] * (w + rw0))
         ow1 = (p1[0] - n1[0] * (w + rw1), p1[1] - n1[1] * (w + rw1))
@@ -437,7 +421,6 @@ def build_terrain_and_circuit():
                          (go1[0], go1[1], terrain_z(go1[0], go1[1]) + 0.01),
                          (gi1[0], gi1[1], terrain_z(gi1[0], gi1[1]) + 0.02)])
 
-    # ONE continuous tall outer perimeter safety wall + FIA debris catch-fencing enclosing the ENTIRE Motorpark!
     for i in range(n):
         a = outer_wall_pts[i]
         b = outer_wall_pts[(i + 1) % n]
@@ -446,7 +429,7 @@ def build_terrain_and_circuit():
         add_barrier_seg(wall_mb, a, b, za, zb, h=1.65, thick=0.65, top_col=top_col)
         add_catch_fence_seg(fence_mb, a, b, za, zb, wall_h=1.65, fence_h=2.9, add_post=(i % 2 == 0))
 
-    # Compact Pit Wall (x = -26..+26 at y = -25.2) -> leaves HUGE 18 m wide Pit Lane + 50 m wide Pit Exit & Entry!
+    # pit wall x = -26..26 at y = -25.2 leaves the 18 m pit lane
     for k in range(8):
         xa = -24.0 + k * 6.0
         xb = xa + 6.0
@@ -458,22 +441,18 @@ def build_terrain_and_circuit():
     build(wall_mb, "SOLID_LobbyPerimeterWall")
     build(fence_mb, "DECO_LobbyCatchFence")
 
-    # 3. Massive Wide Central Paddock & Pit Lane Apron (extends seamlessly under the Pit Straight: ZERO green trench gap!)
     g = Ground()
     g.rect(-104.0, 102.0, -34.0, 14.0, 0.09)
     g.build("ROAD_LobbyPaddock__Concrete")
 
-    # 4. Dedicated Drift Park Pad inside the Central Paddock!
     g = Ground()
     g.rect(DRIFT_PAD[0], DRIFT_PAD[1], DRIFT_PAD[2], DRIFT_PAD[3], 0.10)
     g.build("ROAD_LobbyDriftPark__AsphaltWorn")
 
-    # 5. Open-Air Car Exhibition Plaza Tile Floor
     g = Ground()
     g.rect(SHOW_X0, SHOW_X1, SHOW_Y0, SHOW_Y1, SHOW_Z + 0.06)
     g.build("ROAD_LobbyShowroomFloor__ShowroomTile")
 
-    # 6. Start/Finish Line, Grid Boxes, Crystal-Clear Pit Exit / Entry Markings & Drift Park Twin-Donut Rings
     for r in range(2):
         for k in range(15):
             x0 = -14.8 + r * 0.8
@@ -487,7 +466,6 @@ def build_terrain_and_circuit():
         quad(paint_mb, gx - 3.0, gx + 0.30, gy - 1.4, gy - 1.15, WHITE, z=0.122)
         quad(paint_mb, gx - 3.0, gx + 0.30, gy + 1.15, gy + 1.4, WHITE, z=0.122)
 
-    # Wide Pit Lane center guide line + BOLD GREEN/YELLOW PIT EXIT MERGE CHEVRONS!
     strip(paint_mb, [(-78.0, -18.5), (32.0, -18.5)], 0.24, YEL2, z=0.115, dash=(3.5, 2.2))
     strip(paint_mb, [(28.0, -18.5), (66.0, -28.0)], 0.30, GREEN_GO, z=0.120, dash=(2.8, 1.5))
     for (ax, ay) in ((32.0, -19.5), (42.0, -22.0), (52.0, -24.5)):
@@ -496,7 +474,6 @@ def build_terrain_and_circuit():
     for (ax, ay) in ((-66.0, -25.8), (-54.0, -23.0), (-42.0, -20.2)):
         paint_mb.face([(ax, ay - 1.5, 0.122), (ax + 2.8, ay + 0.6, 0.122), (ax - 0.6, ay + 1.7, 0.122)], YEL2, hint=(0, 0, 1))
 
-    # Garage bay safety yellow-black band
     for k in range(int((GX1 - GX0) / 0.8)):
         x = GX0 + 0.2 + k * 0.8
         if x + 0.4 < GX1:
@@ -515,7 +492,6 @@ def build_terrain_and_circuit():
                            (sx + kr1 * math.cos(a1), sy + kr1 * math.sin(a1), 0.125), (sx + kr0 * math.cos(a1), sy + kr0 * math.sin(a1), 0.125)], col, hint=(0, 0, 1))
     build(paint_mb, "DECO_LobbyPaint")
 
-    # Sleek Pass-Through PIT EXIT Overhead Gantry with bright glowing green exit lights!
     pg = MB()
     px_g = 28.0
     for py_g in (-24.5, -12.5):
@@ -527,7 +503,6 @@ def build_terrain_and_circuit():
         pgg.box(px_g - 0.40, px_g + 0.40, py_g - 0.6, py_g + 0.6, 5.3, 5.65, GREEN_GO, bevel=0)
     build(pgg, "DECO_LobbyGlow_pitexit")
 
-# ---------------------------------------------------------------- Open-Air Car Exhibition Plaza (Showroom)
 def build_showroom():
     x0, x1, y0, y1 = SHOW_X0, SHOW_X1, SHOW_Y0, SHOW_Y1
     fz = SHOW_Z + 0.14
@@ -585,7 +560,6 @@ def build_showroom():
         prop("parkedcar", px, py, (0.4, -1.0), z=0.64)
     build(extra, "ROAD_LobbyExtraPodiums")
 
-# ---------------------------------------------------------------- Pit Garages & Tire Change Bay
 def build_garage_shell():
     mb = MB()
     x0, x1, T = G_C[0] - G_HX, G_C[0] + G_HX, SHELL_T
@@ -641,9 +615,7 @@ def build_tire_bay():
     prop("tirestack", x0 + 1.3, y0 + 1.2, z=0.18)
     prop("tirestack", x1 - 1.3, y0 + 1.2, z=0.18)
 
-# ---------------------------------------------------------------- Car Bowling (north infield, before the grandstand)
-# A polished lane run up to from the paddock's north edge, gutters either side, ten giant pins (BRK_pin_: rolling
-# capsules, networked; the lobby's LobbyBowling stands them up again) and a padded back wall to stop them.
+# lane run up from the paddock's north edge, gutters either side, ten rolling pins (BRK_pin_, networked), padded back wall
 BOWL = (-22.0, -10.0, 14.0, 50.0)                     # lane x0, x1, the run-up end y0, the back wall y1
 BOWL_HEAD_Y = 39.0                                    # the head pin
 BOWL_Z = 0.11
@@ -659,7 +631,6 @@ def build_bowling():
     g.rect(x1 - 0.9, x1, y0, y1 - 0.6, BOWL_Z - 0.07)
     g.build("ROAD_LobbyBowlingGutter__Concrete")
 
-    # Markings: the foul line, the aiming arrows, a spot under every pin, the name on the run-up.
     paint = MB()
     pz = BOWL_Z + 0.012
     quad(paint, x0 + 0.9, x1 - 0.9, y0 + 3.0, y0 + 3.35, RED, z=pz)
@@ -674,7 +645,7 @@ def build_bowling():
         paint.face([(px + 0.42 * math.cos(2 * math.pi * k / 12), py + 0.42 * math.sin(2 * math.pi * k / 12), pz) for k in range(12)], BLACK, hint=(0, 0, 1))
     build(paint, "DECO_LobbyBowlingPaint")
 
-    # The pins: 2.2 m tall, white with two red bands, standing on their spots (origin at the foot).
+    # pins 2.2 m tall, origin at the foot
     profile = [(0.0, 0.22), (0.12, 0.30), (0.45, 0.39), (0.75, 0.40), (1.02, 0.34), (1.26, 0.22), (1.40, 0.18), (1.48, 0.18),
                (1.56, 0.185), (1.66, 0.21), (1.88, 0.235), (2.04, 0.20), (2.14, 0.12), (2.20, 0.0)]
     colors = [WHITE] * 7 + [RED, WHITE, RED] + [WHITE] * 3
@@ -684,7 +655,6 @@ def build_bowling():
         build(mb, "BRK_pin_%02d" % k, loc=(px, py, BOWL_Z))
     mk("MK_BOWLING", (cx, BOWL_HEAD_Y + 2.3, BOWL_Z), face_dir_deg(0, 1), parent=ROOT)
 
-    # The pit: a padded back wall and low side walls round the pin deck, so the pins stay to be stood up again.
     walls = MB()
     walls.box(x0 - 0.6, x1 + 0.6, y1 - 0.6, y1 + 0.2, BOWL_Z - 0.2, 1.9, BLACK, top=YEL2)
     for (a, b) in ((x0 - 0.6, x0 - 0.1), (x1 + 0.1, x1 + 0.6)):
@@ -743,7 +713,6 @@ def build_bunting_and_bounds():
     lid.box(-E - 1, E + 1, PLAY_S - 1, PLAY_N + 1, 28.0, 28.4, BLACK, bevel=0)
     build(lid, "COL_LobbyLid")
 
-# ---------------------------------------------------------------- Lush Grass Details on 3D Terrain
 def tuft(mb, x, y, z, h, col):
     for b in range(6):
         a = rnd.uniform(0, 2 * math.pi)
@@ -787,14 +756,11 @@ def build_tufts():
         build(mb, "DECO_LobbyTufts_%d_%d" % k)
     INFO["tufts"] = count
 
-# ---------------------------------------------------------------- Markers, Generously Spaced Spawns, Props & Spectators
 def build_markers():
     mk("MK_LOBBY_CENTER", (0, 0, 0), parent=ROOT)
     mk("MK_WORKSHOP", (G_C[0], G_C[1], 0.18), face_dir_deg(0, -1), parent=ROOT)
 
-    # 8 Generously spaced spawn points — ZERO back-to-back stacking or garage-pillar collisions!
-    # Spawns 1-4: clean front of the 4 Garage bays facing South out onto the wide 18 m Pit Lane
-    # Spawns 5-8: staggered along the wide Pit Lane apron facing East straight toward the Pit Exit!
+    # 8 spawns: 1-4 in front of the garage bays facing south, 5-8 along the pit apron facing east
     spawn_poses = [
         (G_C[0] - 7.5, -7.8, face_dir_deg(0, -1)),
         (G_C[0] - 2.5, -7.8, face_dir_deg(0, -1)),
@@ -808,7 +774,6 @@ def build_markers():
     for idx, (sx, sy, srot) in enumerate(spawn_poses, 1):
         mk("MK_LOBBY_SPAWN_%d" % idx, (sx, sy, 0.22), srot, parent=ROOT)
 
-    # Inside Pit Garage: workbenches, tire racks, jacks, drums
     gx, gy = G_C
     ry = gy + 7.1
     for dx, (a, b) in zip((-6.9, -2.3, 2.3, 6.9), (("g_chest", "g_bottles"), ("g_rack", "g_cab"), ("g_chest", "oildrum"), ("g_cab", "g_rack"))):
@@ -820,18 +785,16 @@ def build_markers():
     prop("g_rack", GX0 + 1.0, G_Y0 - 1.6, (1, 0), z=0.18)
     prop("tirestack", GX1 - 1.2, G_Y0 - 1.3, z=0.18)
 
-    # ---- Circuit Pass-Through Arches, Apex Chevrons & Tire Barriers
-    prop("festivalarch", -14.0, -34.0, (1, 0), z=0.20)    # Start/Finish Arch!
-    prop("festivalarch", 0.0, 74.0, (1, 0))               # North Back-Straight Arch!
-    prop("festivalarch", 156.0, 4.0, (0, 1))              # East Hairpin Arch!
-    prop("festivalarch", -156.0, -4.0, (0, -1))           # West Bowl Arch!
+    prop("festivalarch", -14.0, -34.0, (1, 0), z=0.20)
+    prop("festivalarch", 0.0, 74.0, (1, 0))
+    prop("festivalarch", 156.0, 4.0, (0, 1))
+    prop("festivalarch", -156.0, -4.0, (0, -1))
     for (x, y, f) in ((174.0, 4.0, (-1, 0)), (120.0, 144.0, (0, -1)), (-120.0, 144.0, (0, -1)), (-174.0, -4.0, (1, 0))):
         prop("racechevron", x, y, f)
     for (x, y, f) in ((171.0, -2.0, (-1, 0)), (171.0, 10.0, (-1, 0)),
                       (-171.0, -10.0, (1, 0)), (-171.0, 2.0, (1, 0))):
         prop("tirebarrier", x, y, f)
 
-    # ---- Trackside Grandstands, Service Tents & Cheering Spectators
     prop("grandstand", -42.0, -60.0, (0, 1))
     prop("grandstand", -6.0, -60.0, (0, 1))
     prop("grandstand", 34.0, -60.0, (0, 1))
@@ -852,7 +815,6 @@ def build_markers():
                    (-48.0, 58.0), (36.0, 58.0), (-96.0, 18.0), (100.0, 18.0)):
         prop("flagbanner", x, y, (0, 1))
 
-    # ---- Dedicated Drift Park inside the Central Paddock!
     for (sx, sy) in ((59.0, 8.0), (59.0, 30.0)):
         prop("tirestack_big", sx, sy, z=0.19)
         prop("flagbanner", sx, sy, (-1, 0), z=0.19)
@@ -868,7 +830,6 @@ def build_markers():
     for (x, y, f) in ((40.0, 40.0, (0, -1)), (78.0, 40.0, (0, -1)), (42.0, -6.0, (0, -1)), (-85.0, 3.0, (0.4, -1.0))):
         prop("parkedcar", x, y, f, z=0.22)
 
-    # ---- Lush Pine / Spruce / Alder Forest & Boulders outside the outer perimeter wall + infield trees
     for _ in range(250):
         ang = rnd.uniform(0, 2 * math.pi)
         rad = rnd.uniform(175.0, 270.0)
@@ -886,7 +847,6 @@ def build_markers():
         rad = rnd.uniform(195.0, 260.0)
         prop("boulder", rad * math.cos(ang), rad * math.sin(ang) + 22.0)
 
-    # ---- Decals: Skid marks on Drift Park & Circuit braking zones, Oil in Pit Apron
     for (sx, sy) in ((59.0, 8.0), (59.0, 30.0)):
         for _ in range(9):
             a = rnd.uniform(0, 360)
@@ -897,7 +857,6 @@ def build_markers():
     for (x, y) in ((-18.0, -9.0), (-8.0, -8.5), (14.0, -4.0), (19.0, -2.0)):
         decal("Oil", x, y, 1.6, 2.0, rnd.uniform(0, 360), z=0.22)
 
-# ---------------------------------------------------------------- export & checks
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")

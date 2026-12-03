@@ -8,20 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Hold the ring in the middle of the platform: time only counts while you are the only car inside.
-    /// First to <see cref="targetSeconds"/> (or the most time when the clock runs out) scores.
-    /// Cars pushed off the platform come back after a short delay.
-    /// <para>
-    /// Every so often the arena's hazards (<see cref="HazardClock"/>) strike the ring: a gust across it or a boulder
-    /// rolling through it, so a king sitting still in the middle is not safe for long. The king's time floats over
-    /// its car for everyone. The clock running out while someone other than the leader is in the ring is overtime
-    /// (up to <see cref="OvertimeMax"/> seconds): the round goes on until the ring is empty or the leader's alone.
-    /// </para><para>
-    /// With the host's team crown (<see cref="MatchRules.HillTeams"/>) it is Kırmızı against Mavi: the ring counts for
-    /// a team while only its cars are in it (any number of them), and the first team to the target wins, every player.
-    /// </para>
-    /// </summary>
+    /// <summary>Hold the ring: time counts only while you are the only car inside; first to the target (or most time at the clock) scores, with overtime while the ring is contested; team crown plays Kırmızı vs Mavi</summary>
     public class KingOfTheHillMode : GameMode
     {
         [SerializeField] Transform hill;
@@ -37,26 +24,19 @@ namespace CarParty.Modes
 
         SumoArenaSet.Arena arena;
 
-        /// <summary>The longest overtime (s) the round plays on past its clock while the ring is fought over.</summary>
         public const float OvertimeMax = 20f;
-        // A king this close to the target (s) is about to win: everyone is told, every bot goes for it.
+        // a king this close (s) to the target is about to win
         const float ClosingIn = 4f;
-        /// <summary>The king's badge before its time: an id on the wire (<see cref="GameMode.BadgeLabel"/> shows it).</summary>
         public const string KingBadgeId = "KRAL";
         const string KingBadge = KingBadgeId;
 
-        /// <summary>This round's ring.</summary>
         public Transform Hill => hill;
 
-        // ================= The maps =================
-
-        // The map scenes whose names the tables have ("map." + scene; an unknown scene - an old sumo island: no name).
+        // map scenes with names in the tables (unknown scene: no name)
         static readonly HashSet<string> MapScenes = new() { "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04" };
 
-        /// <summary>This round's map's name in this machine's language (empty for an unknown one).</summary>
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
-        /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()
         {
             if (!string.IsNullOrEmpty(onlyMap))
@@ -65,8 +45,6 @@ namespace CarParty.Modes
             return base.PickMapChoice();
         }
 
-        // The map's own hazards stand in for the gust and the boulder: the big top's cannon and trapeze, the islet's
-        // wave and buoys.
         static bool MapOwnsHazards => HillCircusRig.OwnsHazards || HillLighthouseTide.OwnsArenaHazards;
 
         public override void PrepareRound()
@@ -89,13 +67,12 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, float> respawnAt = new();
         NetworkPlayer king;
         bool contested;
-        // Host: someone other than the sole leader is in the ring (what keeps overtime going), and overtime so far.
+        // host: someone other than the sole leader is in the ring (keeps overtime going)
         bool challenged;
         float overtime;
         int shownSeconds = -1;
         bool playing;
-        // Host, in the team crown: this round's Kırmızı (null: everyone for themselves), the ring time of each team
-        // (0 Kırmızı, 1 Mavi), and everyone who started.
+        // host, team crown: this round's Kırmızı (null: free for all), ring time per team, everyone who started
         HashSet<NetworkPlayer> red;
         readonly float[] teamHeld = new float[2];
         readonly List<NetworkPlayer> everyone = new();
@@ -108,7 +85,6 @@ namespace CarParty.Modes
         bool Opponents(NetworkPlayer a, NetworkPlayer b) => a != b && (!TeamPlay || IsRed(a) != IsRed(b));
         public override bool PlaysInTeams => TeamPlay;
 
-        // Each one's time in the ring (its own: not in the team crown).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, seconds) in held)
@@ -119,18 +95,15 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.hill.name");
 
-        // Bots head for the ring, shove whoever else is in it, and otherwise sit in the middle - meeting a car about to
-        // come in nose first at the ring's edge. A king about to win draws every bot, from wherever it is.
-        // On a map with a raised ring the way up is routed: the big top's ramps, the islet's causeways.
-        // The raised rings reached by narrow ramps (big top, cake spiral, islet causeways): the bots follow the map's
-        // own route there - the arena grid's cells are too coarse for those ramps and would stop them at the foot.
+        // bots head for the ring and shove rivals; a king about to win draws every bot
+        // raised rings (big top, cake spiral, causeways) follow the map's own route, grid cells are too coarse for the ramps
         public override bool BotsUseGrid => !(HillCircusRig.OwnsHazards || HillLighthouseTide.OwnsArenaHazards || HillCakeShow.Active);
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var goal = HillCircusRig.RouteGoal(bot, HillBotGoal(bot));
             if (!goal.Active || !bot || !hill) return goal;
-            // Still on the way up: the route's point, at the speed its bends take (no boost on a narrow ramp).
+            // no boost on a narrow ramp
             if (HillLighthouseTide.Route(bot.transform.position, goal.Target, out Vector3 target, out float speed)
                 || HillCakeShow.Route(bot.transform.position, hill.position, goal.Target, out target, out speed))
             {
@@ -148,8 +121,7 @@ namespace CarParty.Modes
             Vector3 offset = bot.transform.position - center;
             offset.y = 0f;
             float distance = offset.magnitude;
-            // A rival in the ring: hit it where it is heading, from the middle's side (out of the ring with it), on the
-            // way in too; alone in the ring, sit on the middle.
+            // hit a rival where it is heading, from the middle's side; alone in the ring, sit on the middle
             var rival = NearestOpponent(bot, p => InHill(p) && Opponents(bot, p));
             bool urgent = king && king != bot && king.IsInWorld && held.GetValueOrDefault(king) >= targetSeconds - ClosingIn;
             if (urgent) rival = king;
@@ -163,13 +135,12 @@ namespace CarParty.Modes
             }
             if (distance <= hillRadius)
             {
-                // Holding it: a car closing in from outside is met at the edge, nose to it, not taken on the door.
+                // a car closing in from outside is met at the edge, nose to it
                 var comer = NearestOpponent(bot, p => !InHill(p) && Opponents(bot, p));
                 if (comer)
                 {
                     Vector3 from = comer.transform.position - center;
                     from.y = 0f;
-                    // The bold ones don't wait for it: one rushing in gets rammed on its way in.
                     Vector3 closing = comer.Car ? comer.Car.Velocity : Vector3.zero;
                     closing.y = 0f;
                     bool rushing = from.sqrMagnitude > 0.25f && Vector3.Dot(closing, -from.normalized) > 3f;
@@ -211,7 +182,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Host, in the team crown: which team holds the ring now (-1: nobody, or both in it).
+        // host, team crown: team holding the ring (-1: nobody or both)
         int holder = -1;
 
         void TickTeams(List<NetworkPlayer> inside, float deltaTime)
@@ -220,7 +191,6 @@ namespace CarParty.Modes
             contested = anyRed && anyBlue;
             holder = contested || inside.Count == 0 ? -1 : anyRed ? 0 : 1;
             if (holder >= 0) teamHeld[holder] += deltaTime;
-            // Overtime goes on while a car of the team behind (or of either, level) is in the ring.
             int lead = teamHeld[0] > teamHeld[1] ? 0 : teamHeld[1] > teamHeld[0] ? 1 : -1;
             challenged = inside.Any(p => lead < 0 || TeamOf(p) != lead);
             foreach (var p in everyone)
@@ -261,7 +231,6 @@ namespace CarParty.Modes
                 held[king] = held.GetValueOrDefault(king) + deltaTime;
                 int seconds = Mathf.FloorToInt(held[king]);
                 king.SetModeValue(seconds);
-                // The king's time over its car for everyone, a second at a time.
                 if (seconds != shownSeconds)
                 {
                     shownSeconds = seconds;
@@ -269,7 +238,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // Who keeps overtime going: anyone in the ring but the leader alone at the top.
             float best = held.Count > 0 ? held.Values.Max() : 0f;
             int leaders = held.Count(h => h.Key && Mathf.Approximately(h.Value, best));
             challenged = inside.Any(p => leaders > 1 || !Mathf.Approximately(held.GetValueOrDefault(p), best));
@@ -304,8 +272,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Stuck or wedged (the reset key, a bot getting nowhere): out and back at a start after the fall's delay, as
-        // if pushed off - never a way to keep a place in the ring.
+        // stuck or wedged: out and back at a start after the fall's delay, never a way to keep a ring place
         public override void OnRespawnRequested(NetworkPlayer player)
         {
             if (!playing || !player || !player.IsInWorld || respawnAt.ContainsKey(player)) return;
@@ -328,7 +295,6 @@ namespace CarParty.Modes
             king = null;
             if (TeamPlay)
             {
-                // The team with more ring time, every player of it (none held it a second, or level: a draw).
                 int won = teamHeld[0] > teamHeld[1] ? 0 : teamHeld[1] > teamHeld[0] ? 1 : -1;
                 var teamWinners = won < 0 || teamHeld[won] < 1f ? new List<NetworkPlayer>()
                     : everyone.Where(p => p && TeamOf(p) == won).ToList();
@@ -345,17 +311,13 @@ namespace CarParty.Modes
             return held.Where(h => h.Key && Mathf.Approximately(h.Value, best)).Select(h => h.Key).ToList();
         }
 
-        // The places behind the winner: the time each held the ring.
         public override float Placing(NetworkPlayer player) => player ? held.GetValueOrDefault(player) : 0f;
 
-        // ================= The arena's hazards (host) =================
-
-        // Every 12-18 s, two seconds' warning first: a gust across the ring that pushes every car the same way, or -
-        // where the floor runs level through it - a boulder rolling across the arena straight through the ring.
+        // every 12-18 s after a 2 s warning: a gust pushing every car, or a boulder rolling through the ring where the floor is level
         readonly HazardClock hazards = new(new Vector2(12f, 18f));
-        const float GustPush = 6f;        // m/s² at full blow
-        const float BoulderSize = 3.4f;   // m across
-        const float BoulderSpeed = 13f;   // m/s
+        const float GustPush = 6f;
+        const float BoulderSize = 3.4f;
+        const float BoulderSpeed = 13f;
 
         void TickHazards()
         {
@@ -364,7 +326,6 @@ namespace CarParty.Modes
             Vector3 middle = hill.position;
             float reach = ArenaReach(middle);
             Vector3 dir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
-            // Through the ring, a little off its middle: from one side of the arena to the other.
             Vector3 side = Vector3.Cross(Vector3.up, dir) * Random.Range(-0.4f, 0.4f) * hillRadius;
             Vector3 from = middle - dir * reach + side, to = middle + dir * reach + side;
             float floor = middle.y;
@@ -385,7 +346,6 @@ namespace CarParty.Modes
             });
         }
 
-        // How far the arena reaches from the ring: its furthest start and a little more.
         float ArenaReach(Vector3 middle)
         {
             var spots = arena != null ? arena.spawns : spawnPoints;
@@ -400,14 +360,9 @@ namespace CarParty.Modes
             return Mathf.Max(hillRadius + 8f, far + 4f);
         }
 
-        // ================= HUD (every machine, from replicated state) =================
-
         static bool IsKing(NetworkPlayer p) => p && p.Badge.StartsWith(KingBadge);
 
-        // ================= The HUD as data (every machine, replicated state only; task M-08) =================
-        // Each car's time in the ring is its ModeValue (the team's in the team crown); the king's badge says who holds
-        // it; who is in the ring now every machine sees from the cars' places (the ring itself: the host's pick, found
-        // on a client as the arena's ring nearest its own car).
+        // a car's ring time is its ModeValue (the team's in the team crown); a client finds the ring nearest its own car
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
@@ -421,7 +376,6 @@ namespace CarParty.Modes
 
         static int TeamOfHud(NetworkPlayer p) => !p ? -1 : p.TeamColorIs(RedPaint) ? 0 : p.TeamColorIs(BluePaint) ? 1 : -1;
 
-        // This round's ring on this machine: the host's own; a client's, the arena ring nearest its car.
         Transform HudHill
         {
             get
@@ -519,7 +473,6 @@ namespace CarParty.Modes
             hud.TrackLocal(local);
         }
 
-        // The tower: each one's time in the ring as a bar to the target, the king crowned.
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);
@@ -537,7 +490,6 @@ namespace CarParty.Modes
         {
             ObserveHud();
             if (MapScenes.Contains(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
-            // The team crown: each team's time; alone: the leader's.
             var redCar = NetworkPlayer.All.FirstOrDefault(p => TeamOfHud(p) == 0);
             var blueCar = NetworkPlayer.All.FirstOrDefault(p => TeamOfHud(p) == 1);
             if (redCar || blueCar)
@@ -570,7 +522,6 @@ namespace CarParty.Modes
             into.Trend = hud.Trend(PlaceOf(local));
         }
 
-        // The ring, while the local car is not in it.
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             var ring = HudHill;
@@ -578,7 +529,6 @@ namespace CarParty.Modes
             into.Add(new HudArrow { Icon = HudIcon.Ring, Position = ring.position, Team = -1, Primary = true, OnScreen = true });
         }
 
-        // A king about to win: for the king a short line, for everyone else the call to stop it; overtime.
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             var closing = NetworkPlayer.All.FirstOrDefault(p => IsKing(p) && p.IsInWorld && p.ModeValue >= targetSeconds - ClosingIn);

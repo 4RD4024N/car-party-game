@@ -1,43 +1,20 @@
-# Sumo's "Dev Langırt" (Map_Sumo_Pinball), drawn again from scratch: a giant pinball table in a dim arcade.
-#
+# Sumo's "Dev Langırt" (Map_Sumo_Pinball): a giant pinball table in a dim arcade
 #   blender -b --factory-startup --python ArtSource/Maps/_build/SumoPinball.py
-#
-# writes Assets/_Game/Art/Arenas/SumoPinball.fbx, ArtSource/Maps/SumoPinball.blend and
-# ArtSource/Maps/_build/SumoPinball_report.json. Unity builds the scene from the model by itself
-# (PrototypeBuilder.SumoPinball, on the editor's upkeep).
-#
-# The play shape (Blender XY, floor top z = 0, metres; +Y is the table's back, where the backglass stands, -Y its
-# front, the player's end):
-#   * the playfield: a slab 42 m wide and 63 m long with an arched top, the outline of a pinball table's field. Its
-#     two sides and its arch are open edges with a rubber lip;
-#   * the drain: a pit in the front of the field between the two apron blocks, its upper edge a V. The two flippers
-#     lie along that V as its gates, a 7.7 m mouth between their tips always open. On a timetable each flipper warns,
-#     flicks up (what leans on it is batted up the table), stands up for a moment - the edge under it bare - and
-#     drops back, sweeping what is under it into the drain (SumoPinballRig);
-#   * the slingshots: two triangles above the flippers, the funnel's walls. Their long faces kick what touches them
-#     across the funnel; outside each runs an outlane, a ledge 4.7 m wide between the slingshot's back and the drop:
-#     the left one down to the front left corner, the right one to its dead end at the shooter lane;
-#   * the shooter lane in the front right corner, the steel ball waiting in it on the plunger;
-#   * the jackpot dome in the middle (a low hill, the arena's middle), the eight starts in a ring round it;
-#   * the bumper nest above it: three pop bumpers that kick a car away, a fourth guarding the right edge; then the
-#     top lanes (four guides, three car-wide chutes out to the arch) and round all of it the orbit road;
-#   * cover: the bumpers, the slingshots, the lane guides, the target bank on the left edge, rubber posts (three
-#     along each flank of the arch, a car's width apart), the spinner's gate and the wire ramps' tower; six gold
-#     arcade tokens lie about as the loose props.
-# Nothing below the field has a collider but the drain's own walls (upright, nothing to land on), and nothing a
-# falling car could meet lies between z -3.4 and +7 within 22 m of an open edge (SumoMode takes a car out 3 m under
-# the floor): the cabinet goes straight down from the edge, its back shelf lies 4.2 m under the field, the backbox
-# stands 22.5 m behind the arch.
-#
-# Prefixes as everywhere (PrototypeBuilder.SetupPrefixedObjects): ROAD_/SOLID_ collide, COL_ collide unseen, DECO_ is
-# looked at, BRK_ are loose props, MK_ markers. Its own (Unity gives each its part, PrototypeBuilder.SumoPinball):
-#   FLIP_   a flipper (Unity makes its kinematic body)       LAMP_   white lights the rig colours
-#   LIT_    palette lights the rig dims and flashes          CAP_    a bumper's cap (flashes on a hit)
-#   RING_   a bumper's ring (slams down on a hit)            KICK_   a slingshot's kicker (snaps out)
-#   BULB_   the backglass's chase bulbs                      DMD_    the display's pages
-#   SPIN_   the spinner's plate, the topper's beacon         PERSON_ the players at the other machines (they sway)
-# DECO_SumoPinballGlow_* glow (the palette lit by itself). The model is flat: every object right under the ARENA_
-# root, unrotated, its origin where Unity needs a pivot.
+# writes Assets/_Game/Art/Arenas/SumoPinball.fbx, ArtSource/Maps/SumoPinball.blend and _build/SumoPinball_report.json
+# Blender XY, floor top z 0, metres; +Y is the back (backglass), -Y the player's end
+# field: 42 x 63 m slab with an arched top, open edges with a rubber lip; the drain pit sits in front between two apron blocks
+# flippers lie along its V (7.7 m mouth always open) and flick/stand/drop on a timetable (SumoPinballRig)
+# slingshots kick across the funnel; outlanes 4.7 m wide run outside them (left to the front corner, right to a dead end at the shooter lane)
+# jackpot dome in the middle with eight starts round it, then bumper nest, top lanes, orbit road; six gold tokens are the loose props
+# only the drain's walls collide below the field; nothing a falling car can meet lies between z -3.4 and +7 within 22 m of an open edge
+# (SumoMode takes a car out 3 m under the floor): cabinet goes straight down, back shelf 4.2 m under the field, backbox 22.5 m behind the arch
+# prefixes (PrototypeBuilder.SetupPrefixedObjects): ROAD_/SOLID_ collide, COL_ collide unseen, DECO_ looked at, BRK_ loose props, MK_ markers
+# own prefixes, each given its part by PrototypeBuilder.SumoPinball:
+#   FLIP_ flipper (kinematic body)    LAMP_ white lights the rig colours   LIT_ palette lights the rig dims and flashes
+#   CAP_ bumper cap (flashes)         RING_ bumper ring (slams down)       KICK_ slingshot kicker (snaps out)
+#   BULB_ backglass chase bulbs       DMD_ display pages                   SPIN_ spinner plate, topper beacon
+#   PERSON_ players at the other machines (sway)
+# DECO_SumoPinballGlow_* glow; the model is flat: every object right under the ARENA_ root, unrotated, origin at its pivot
 import sys, os, math, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,8 +29,7 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "SumoPinball.fb
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "SumoPinball.blend")
 OUT_REPORT = os.path.join(BASE, "ArtSource", "Maps", "_build", "SumoPinball_report.json")
 
-# ---------------------------------------------------------------- palette: existing cells only
-# The shared city palette is full; an unknown colour must be an error, not a cell painted over.
+# shared city palette is full: an unknown colour is an error, not a painted-over cell
 _orig_cell_of = L.cell_of
 def _strict_cell_of(hexstr):
     c = _orig_cell_of(hexstr)
@@ -62,7 +38,6 @@ def _strict_cell_of(hexstr):
     return c
 L.cell_of = _strict_cell_of
 
-# The playfield's lacquer, the road painted round it, the art's primaries.
 FIELD, FIELD_L, FIELD_D = "1a4f8c", "1c56aa", "1a2e4d"
 ASPH, ASPH2 = "34363c", "3a3c41"
 CREAM, WHITE, IVORY = "f4ecd8", "f2f2ed", "efefea"
@@ -76,14 +51,12 @@ PINK, MAGENTA, CYAN, CYAN2, VIOLET, VIOLET2 = "f2268c", "ff2bd6", "22e6ff", "33f
 PURPLE, LILAC = "40335a", "5a4a7a"
 WARM, WARM2 = "ffe9a8", "ffe27a"
 NEON = (MAGENTA, CYAN, YEL2, VIOLET2, GREEN, ORANGE2)
-# Metal: chrome (top, side, underside of a round bar), steel, the dark kinds.
 CHROME, ALU, ALU2, ALU_D, ALU_DD = "e6e6ea", "c9cdd2", "b6bdc4", "9aa0a8", "8f979f"
 STEEL, STEEL_D = "7c828a", "5a5f66"
 CHROME3 = (CHROME, ALU, ALU_DD)
 DARK3 = ("3a3c41", "2a2a2e", "1f1f24")
 BLK, BLK2, BLK3, GRAPH, GRAPH2 = "1c1c1e", "1f1f24", "2a2a2e", "3a3c41", "4a4f57"
 PITCH, RUBBER, RUBBER_RED = "050508", "2e2c2a", "d62828"
-# The cabinet's wood, the arcade's carpet, walls and people.
 WOOD1, WOOD2, WOOD3, WOOD4 = "221e19", "2a231f", "5e3419", "6a3a1c"
 CARPET, CARPET2 = "16223a", "1e2e52"
 WALL1, WALL2, WALL3 = "14123a", "24204f", "1a2e4d"
@@ -92,24 +65,22 @@ GLASS = "3b4f60"
 
 UP, DOWN = (0, 0, 1), (0, 0, -1)
 
-# ---------------------------------------------------------------- the plan
 W = 21.0                                              # half the table's width
-Y0, YA = -31.0, 11.0                                  # its front edge (the player's end), where its arch springs
-AR = W                                                # the arch's radius about (0, YA): the table's top is y 32
-CORNER = 1.6                                          # the front left corner's radius (the front right is the shooter lane's)
-LIP_W, LIP_H = 0.55, 0.08                             # the lip along every open edge
-DOME_R, DOME_H = 6.0, 0.5                             # the jackpot dome: a low hill in the arena's middle (0, 0)
+Y0, YA = -31.0, 11.0
+AR = W  # arch radius about (0, YA): the table's top is y 32
+CORNER = 1.6
+LIP_W, LIP_H = 0.55, 0.08
+DOME_R, DOME_H = 6.0, 0.5
 DOME_BALL = (DOME_R * DOME_R + DOME_H * DOME_H) / (2.0 * DOME_H)
-SPAWN_R = 13.0                                        # the starts' ring
-BAR_REACH = 0.7 * (SPAWN_R + 4.0)                     # SumoMode's bar hazard turns about the middle: half its length
+SPAWN_R = 13.0
+BAR_REACH = 0.7 * (SPAWN_R + 4.0)  # SumoMode's bar hazard turns about the middle: half its length
 
-# The flippers: the left one's pivot is (-PIV_X, PIV_Y), its bearing FL_REST at rest and FL_UP flicked; the right
-# one is its mirror image.
+# flippers: left pivot (-PIV_X, PIV_Y), bearing FL_REST at rest, FL_UP flicked; the right is its mirror
 PIV_X, PIV_Y = 11.0, -19.0
-FL_LEN, FL_R0, FL_R1 = 8.0, 1.05, 0.52                # pivot to the tip's middle, the two ends' radii
+FL_LEN, FL_R0, FL_R1 = 8.0, 1.05, 0.52
 FL_REST, FL_UP = -34.0, 24.0
-FL_Z0, FL_Z1 = 0.14, 1.15                             # its underside (over the lip) and its top
-FL_A = 1.6                                            # the drain's edge begins this far along a flipper
+FL_Z0, FL_Z1 = 0.14, 1.15
+FL_A = 1.6
 
 def flip_point(side, u, ang=FL_REST, v=0.0, z=0.0):
     """A point of a flipper (side -1 left, +1 right): u along it from the pivot, v to its up-table side, at a bearing."""
@@ -118,57 +89,54 @@ def flip_point(side, u, ang=FL_REST, v=0.0, z=0.0):
     y = PIV_Y + u * math.sin(a) + v * math.cos(a)
     return (-side * x, y, z)
 
-PIT_AX, PIT_AY = -flip_point(-1, FL_A)[0], flip_point(-1, FL_A)[1]          # where the V begins under a flipper
-TIP_X, TIP_Y = -flip_point(-1, FL_LEN)[0], flip_point(-1, FL_LEN)[1]        # a tip's middle at rest: the V's corners
-PIT_S = -29.9                                         # the drain's front wall (the lockdown bar's inner face)
-PIT_N = -21.5                                         # the apron blocks' upper edge beside the drain (clear of a flipper's flank)
-PIT_DEEP = -4.6                                       # how far down the drain's walls stop a car
+PIT_AX, PIT_AY = -flip_point(-1, FL_A)[0], flip_point(-1, FL_A)[1]
+TIP_X, TIP_Y = -flip_point(-1, FL_LEN)[0], flip_point(-1, FL_LEN)[1]
+PIT_S = -29.9
+PIT_N = -21.5  # clear of a flipper's flank
+PIT_DEEP = -4.6
 APRON_H, LOCK_H = 1.35, 1.6
-OUTLANE_X = -16.3                                     # the outlanes' inner line (a slingshot's outer side): the left one's here, the right one's mirrored
-OUTLANE_TOP = -4.75                                   # where the outlanes begin (the slingshots' top)
-APRON_EAST = 17.1                                     # the right apron block's outer line (the shooter lane begins beyond it)
-APRON_TOP = -18.1                                     # the apron blocks' upper edge at their outer ends: the right outlane's dead end
+OUTLANE_X = -16.3
+OUTLANE_TOP = -4.75
+APRON_EAST = 17.1
+APRON_TOP = -18.1
 APRON_L = [(OUTLANE_X, PIT_S), (-PIT_AX, PIT_S), (-PIT_AX, PIT_N), (-12.6, PIT_N), (-12.9, -18.5), (OUTLANE_X, APRON_TOP)]
 APRON_R = [(PIT_AX, PIT_S), (APRON_EAST, PIT_S), (APRON_EAST, APRON_TOP), (12.9, -18.5), (12.6, PIT_N), (PIT_AX, PIT_N)]
 
-# The slingshots: their three posts (top, outer bottom, inner bottom), the band round them.
 SLING_POSTS = {-1: ((-15.65, -5.4), (-15.65, -16.1), (-11.7, -16.9)), 1: ((15.65, -5.4), (15.65, -16.1), (11.7, -16.9))}
 SLING_BAND = 0.65
 SLING_H = 1.0
 
-# The shooter lane in the front right corner, beside the right apron block.
 RAIL_IN, RAIL_OUT, RAIL_T, RAIL_H = 17.3, 20.45, 0.5, 0.95
 LANE_TOP = APRON_TOP
-BALL = (19.125, -24.2, 1.25)                          # the steel ball's middle; its radius is its height
+BALL = (19.125, -24.2, 1.25)
 BALL_R = 1.25
 
 BUMPERS = [(-7.5, 15.0), (7.5, 15.0), (0.0, 20.0), (17.2, 3.5)]
-BUMPER_R = 1.9                                        # a bumper's skirt
+BUMPER_R = 1.9
 BUMPER_TINT = (RED, BLUE2, YEL, ORANGE)
-GUIDE_X = (-6.3, -2.1, 2.1, 6.3)                      # the top lanes' guides
+GUIDE_X = (-6.3, -2.1, 2.1, 6.3)
 GUIDE_Y = (24.8, 29.0)
-BANK = (-19.75, -19.15, 1.0, 8.6)                     # the target bank on the left edge: x0, x1, y0, y1
-FLANK = (43.0, 54.0, 65.0)                                # the arch's flank posts: their bearings about the arch's middle (and mirrored)
+BANK = (-19.75, -19.15, 1.0, 8.6)  # x0, x1, y0, y1
+FLANK = (43.0, 54.0, 65.0)  # bearings about the arch's middle (and mirrored)
 FLANK_R = 18.7
 FLANK_POSTS = [(s * FLANK_R * math.cos(math.radians(a)), YA + FLANK_R * math.sin(math.radians(a))) for s in (-1.0, 1.0) for a in FLANK]
 POSTS = [(-18.9, 12.5), (18.9, 12.5)] + FLANK_POSTS
-SPINNER = ((15.7, 9.0), (19.9, 9.0))                  # the spinner's two posts
-SPINNER_Z = 3.15                                      # its plate's axle
-TOWER = (16.0, 21.5)                                  # the wire ramps' tower
+SPINNER = ((15.7, 9.0), (19.9, 9.0))
+SPINNER_Z = 3.15
+TOWER = (16.0, 21.5)
 TOWER_R, TOWER_H = 0.75, 8.6
 
-SHELF_Z = -4.2                                        # the cabinet's top behind and beside the arch
-BODY_Z = -9.0                                         # the cabinet's underside
-HEAD_Y = 54.5                                         # the backbox's face
-BODY_Y1 = 60.5                                        # the cabinet's back
-FLOOR_Z = -36.0                                       # the arcade's carpet
+SHELF_Z = -4.2
+BODY_Z = -9.0
+HEAD_Y = 54.5
+BODY_Y1 = 60.5
+FLOOR_Z = -36.0
 CEIL_Z = 128.0
-ROOM = (-215.0, 215.0, -210.0, 185.0)                 # the arcade's walls: x0, x1, y0, y1
+ROOM = (-215.0, 215.0, -210.0, 185.0)  # x0, x1, y0, y1
 
-FALL_BAND = (-3.4, 7.0)                               # the heights a car knocked off still passes (SumoMode: out at -3)
-FALL_REACH = 22.0                                     # and how far out from the edge it gets by then
+FALL_BAND = (-3.4, 7.0)  # SumoMode takes a car out at -3
+FALL_REACH = 22.0
 
-# ---------------------------------------------------------------- small geometry helpers
 def V(p):
     return Vector(p)
 
@@ -275,7 +243,7 @@ def rrect(x0, x1, y0, y1, r, n=3):
         for i in range(n + 1):
             a = math.radians(a0 + 90.0 * i / n)
             pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return L.dedupe(pts, 1e-6)                            # (a side no longer than its two corners leaves no straight)
+    return L.dedupe(pts, 1e-6)
 
 def ngon(r, n, a0=0.0, c=(0.0, 0.0)):
     return [(c[0] + r * math.cos(math.radians(a0 + 360.0 * i / n)), c[1] + r * math.sin(math.radians(a0 + 360.0 * i / n))) for i in range(n)]
@@ -557,7 +525,6 @@ def walk(pts, step, first=None):
         left = at - seg
     return out
 
-# ---------------------------------------------------------------- a 5 x 7 dot letter
 FONT = {
     "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"], "B": ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
     "C": ["01111", "10000", "10000", "10000", "10000", "10000", "01111"], "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
@@ -636,7 +603,6 @@ def wall_text(mb, F, s, cu, v_top, px, col, w):
     """A word in dots on an upright face, its middle at cu, its top at v_top, w proud of the face."""
     dot_text(mb, s, F(cu - text_width(s, px) / 2, v_top, w), F.d(1, 0, 0), F.d(0, -1, 0), px, col, F.d(0, 0, 1))
 
-# ================================================================ the table's edge
 ARCH_N = 48
 
 def arch_points(lo=0, hi=ARCH_N):
@@ -674,7 +640,7 @@ def pit_edge():
 
 OPEN = open_edge()
 PIT_RUN = pit_edge()
-PIT = [(-PIT_AX, PIT_S), (PIT_AX, PIT_S), (PIT_AX, PIT_AY), (TIP_X, TIP_Y), (-TIP_X, TIP_Y), (-PIT_AX, PIT_AY)]     # anticlockwise
+PIT = [(-PIT_AX, PIT_S), (PIT_AX, PIT_S), (PIT_AX, PIT_AY), (TIP_X, TIP_Y), (-TIP_X, TIP_Y), (-PIT_AX, PIT_AY)]
 
 def off_table(x, y):
     """How far outside the table's outline a point is (0 or less: over it)."""
@@ -715,7 +681,6 @@ def edge_point(o, w, z=0.0):
     """In from the edge's point o by w."""
     return (o[0] - o[2] * w, o[1] - o[3] * w, z)
 
-# ================================================================ the playfield (still)
 def build_field(root):
     """The floor: the whole slab but the drain, in five pieces that share their corners."""
     mb = MB()
@@ -781,10 +746,10 @@ def build_dome(root):
                 mb.face([P(0.0, 0), P(r1, i), P(r1, i + 1)], col, hint=UP)
             else:
                 mb.face([P(r0, i), P(r1, i), P(r1, i + 1), P(r0, i + 1)], col, hint=UP)
-    for i in range(DOME_N):                               # the band's lights, a hand's width over it
+    for i in range(DOME_N):
         a0, a1 = i + 0.14, i + 0.86
         lit[i % 3].face([P(4.38, a0, 0.02), P(5.02, a0, 0.02), P(5.02, a1, 0.02), P(4.38, a1, 0.02)], (YEL2, ORANGE2, WARM2)[i % 3], hint=UP)
-    for k in range(8):                                    # eight arrows in the field between the starts, pointing at the dome
+    for k in range(8):
         t = math.radians(22.5 + 45.0 * k)
         arrow(lit[k % 3], 12.3 * math.cos(t), 12.3 * math.sin(t), -math.cos(t), -math.sin(t), 1.3, 0.55, ZG, (YEL2, ORANGE2, WARM2)[k % 3])
     trim = MB()
@@ -796,7 +761,6 @@ def build_dome(root):
     trim.build("DECO_SumoPinballDomeTrim", parent=root)
     return mb.build("ROAD_SumoPinballDome", parent=root), [g.build("LIT_SumoPinballDome_" + t, parent=root) for g, t in zip(lit, "abc")]
 
-# ================================================================ the front: apron, lockdown bar, drain
 def build_apron(root):
     """The two apron blocks either side of the drain and the lockdown bar across the table's front: walls. No faces
     where they stand against each other."""
@@ -824,7 +788,7 @@ def build_apron_trim(root):
         w = x1 - x0
         if side < 0:
             floor_text(mb, "KURALLAR", (x0 + x1) / 2, y1 - 0.78, 0.085, WHITE, ze)
-            for row in range(7):                          # the rules: lines of print, a bullet before each
+            for row in range(7):
                 yy = y1 - 2.0 - 0.56 * row
                 rect(mb, x0 + 0.35, x0 + 0.6, yy - 0.12, yy + 0.12, zd, RED)
                 rect(mb, x0 + 0.85, x0 + 0.85 + (w - 1.3) * (0.95, 0.7, 0.86, 0.6, 0.9, 0.75, 0.5)[row], yy - 0.07, yy + 0.07, zd, GRAPH)
@@ -836,18 +800,16 @@ def build_apron_trim(root):
                 rect(mb, x0 + 3.0, x0 + 3.0 + (w - 3.5) * bar, yy - 0.16, yy + 0.16, zd, (YEL, ORANGE, RED, MAGENTA)[row])
         for (sx, sy) in ((x0 + 0.3, y0 + 0.3), (x1 - 0.3, y0 + 0.3), (x0 + 0.3, y1 - 0.3), (x1 - 0.3, y1 - 0.3)):
             disc(mb, 0.16, 6, STEEL_D, ze, c=(sx, sy))
-    rect(mb, 16.52, 16.96, -28.7, -19.0, zp, CREAM)       # the shooter's gauge, along the lane's side of the right apron
+    rect(mb, 16.52, 16.96, -28.7, -19.0, zp, CREAM)
     for k in range(19):
         yy = -28.4 + 0.5 * k
         rect(mb, 16.58, 16.9 if k % 5 == 0 else 16.76, yy - 0.04, yy + 0.04, zd, RED if k % 5 == 0 else GRAPH)
-    # A warning stripe along each block's edge over the drain, and a red light at its end (lit by itself).
     for side in (-1, 1):
         x = side * (PIT_AX + 0.5)
         for k in range(8):
             y0 = PIT_S + 0.5 + k * 1.05
             rect(mb, x - 0.3, x + 0.3, y0, y0 + 0.52, zp, YEL if k % 2 == 0 else BLK)
         disc(glow, 0.34, 8, RED_HOT, zd, c=(side * (PIT_AX + 0.5), PIT_N - 0.6))
-    # The button on the lockdown bar, over the drain: a red dome in a chrome bezel.
     bc = (0.0, (Y0 + PIT_S) / 2)
     revolve(mb, [(0.5, LOCK_H), (0.5, LOCK_H + 0.07), (0.38, LOCK_H + 0.07)], 12, [ALU_D, CHROME], c=bc)
     revolve(glow, [(0.36, LOCK_H + 0.07), (0.36, LOCK_H + 0.16), (0.24, LOCK_H + 0.26), (0.0, LOCK_H + 0.3)], 12, [RED_HOT, RED2, RED_HOT], c=bc)
@@ -879,7 +841,7 @@ def build_drain(root):
     for i in range(n):
         a, b = PIT[i], PIT[(i + 1) % n]
         l = math.hypot(b[0] - a[0], b[1] - a[1])
-        inx, iny = -(b[1] - a[1]) / l, (b[0] - a[0]) / l          # into the drain (the outline runs anticlockwise)
+        inx, iny = -(b[1] - a[1]) / l, (b[0] - a[0]) / l
         col.face([(a[0], a[1], 0.0), (b[0], b[1], 0.0), (b[0], b[1], PIT_DEEP), (a[0], a[1], PIT_DEEP)], BLK, hint=(inx, iny, 0.0))
         def back(p, z, d=0.012):
             return (p[0] - inx * d, p[1] - iny * d, z)
@@ -890,7 +852,6 @@ def build_drain(root):
             p, q = (a[0] + sx * 0.6 + inx * 0.03, a[1] + sy * 0.6 + iny * 0.03), (b[0] - sx * 0.6 + inx * 0.03, b[1] - sy * 0.6 + iny * 0.03)
             glow.face([(p[0], p[1], -3.95), (q[0], q[1], -3.95), (q[0], q[1], -3.7), (p[0], p[1], -3.7)], RED_HOT, hint=(inx, iny, 0.0))
     cap(mb, ID, PIT, BODY_Z + 0.4, PITCH)
-    # The trough: a chrome channel sloping to the shooter lane's side, the balls at its low end, the kicker at its high one.
     def tz(x):
         return -6.1 - 1.3 * (x + 8.4) / 16.8
     y0, y1 = -28.9, -25.7
@@ -902,7 +863,6 @@ def build_drain(root):
     fbox(mb, ID, -8.3, -7.0, y0 + 0.5, y1 - 0.5, tz(-8.0), tz(-8.0) + 1.5, RED, top=RED2, skip=("bottom",))
     return col.build("COL_SumoPinballDrain", parent=root), mb.build("DECO_SumoPinballDrain", parent=root), glow.build("DECO_SumoPinballGlow_drain", parent=root)
 
-# ================================================================ the shooter lane
 def post(mb, c, r, h, ring_col, sleeve=True):
     """A rubber post: a chrome pin on a foot, a ring of rubber round its waist."""
     revolve(mb, [(r + 0.16, 0.0), (r + 0.16, 0.16), (r, 0.26), (r, h - 0.22), (r + 0.08, h - 0.16), (r + 0.08, h - 0.06), (r - 0.06, h), (0.0, h)], 10,
@@ -916,7 +876,7 @@ def build_lane(root):
     mb = MB()
     for x0 in (RAIL_IN, RAIL_OUT):
         fbox(mb, ID, x0, x0 + RAIL_T, PIT_S, LANE_TOP, 0.0, RAIL_H, BLK3, top=CHROME, skip=("-y", "bottom"), sides={"+y": ALU_D})
-    post(mb, (RAIL_IN + RAIL_T / 2, LANE_TOP + 0.12), 0.34, 1.2, WHITE)      # (the outer rail ends at the table's edge: no room for one)
+    post(mb, (RAIL_IN + RAIL_T / 2, LANE_TOP + 0.12), 0.34, 1.2, WHITE)  # the outer rail ends at the table's edge: no room for one
     fbox(mb, ID, RAIL_IN + RAIL_T, RAIL_OUT, LANE_TOP - 0.55, LANE_TOP - 0.37, 0.0, 0.8, ALU, top=CHROME, skip=("bottom", "-x", "+x"))
     ball = MB()
     sphere(ball, BALL, BALL_R, 18, 12, ball_colour(18, 12))
@@ -930,7 +890,7 @@ def build_plunger(root):
     tip = BALL[1] - BALL_R
     tube(mb, (x, tip - 0.5, z), (x, tip, z), 0.5, 0.5, 10, [RUBBER, BLK3], cap0=BLK3, cap1=RUBBER)
     tube(mb, (x, Y0 - 3.3, z), (x, tip - 0.5, z), 0.2, 0.2, 8, CHROME3, shade=True)
-    turns, per = 6, 8                                     # the spring
+    turns, per = 6, 8
     ys = lin(tip - 0.6, PIT_S + 0.1, turns * per)
     pts = [(x + 0.42 * math.cos(2 * math.pi * i / per), ys[i], z + 0.42 * math.sin(2 * math.pi * i / per)) for i in range(turns * per + 1)]
     for i, (p, q) in enumerate(zip(pts, pts[1:])):
@@ -939,7 +899,6 @@ def build_plunger(root):
     lathe(mb, (x, Y0 - 3.3, z), (0, -1, 0), [(0.2, 0.0), (0.62, 0.0), (0.7, 0.12), (0.7, 1.0), (0.56, 1.22), (0.0, 1.22)], 12, [BLK3, BLK2, BLK3, GRAPH, BLK2])
     return mb.build("DECO_SumoPinballPlunger", parent=root)
 
-# ================================================================ the slingshots
 def band_hull(posts, r, n=5):
     """Round the posts (anticlockwise), r out from them: the outline of the rubber band stretched on them."""
     out = []
@@ -957,7 +916,7 @@ def band_hull(posts, r, n=5):
 
 def sling_posts(side):
     t, o, i = SLING_POSTS[side]
-    return [t, o, i] if side < 0 else [t, i, o]            # anticlockwise
+    return [t, o, i] if side < 0 else [t, i, o]
 
 def sling_face(side):
     """A slingshot's kicking face: its two ends on the band, its middle, the way along it and the way it kicks
@@ -984,7 +943,6 @@ def build_sling(root, side, plastics):
     slab(mb, ID, hull, 0.0, SLING_H, BLK3, top=YEL, bands=[(0.36, WHITE), (0.8, YEL2)])
     for p in posts:
         revolve(mb, [(0.36, SLING_H), (0.36, SLING_H + 0.14), (0.24, SLING_H + 0.22), (0.0, SLING_H + 0.22)], 8, [CHROME, ALU, CHROME], c=p)
-    # The cover's print: a red field, a yellow one in it, a star.
     cx, cy = sum(p[0] for p in posts) / 3, sum(p[1] for p in posts) / 3
     flat(plastics, inset(hull, 0.42), SLING_H + 0.015, RED)
     flat(plastics, inset(posts, 0.3), SLING_H + 0.03, BLUE)
@@ -994,13 +952,13 @@ def build_sling(root, side, plastics):
     half = math.hypot(b[0] - a[0], b[1] - a[1]) / 2 - 1.5
     kick = MB()
     ang = math.degrees(math.atan2(ty, tx))
-    K = Fr(0.0, 0.0, 0.0, ang, flip=(tx * ny - ty * nx) < 0)       # x along the face, y the way it kicks
+    K = Fr(0.0, 0.0, 0.0, ang, flip=(tx * ny - ty * nx) < 0)
     fbox(kick, K, -half, half, -0.32, -0.06, 0.34, 0.84, RED_D, top=ALU, skip=("bottom",), sides={"+y": RED})
     for q in (-half + 0.5, half - 0.5):
         fbox(kick, K, q - 0.14, q + 0.14, -0.9, -0.32, 0.5, 0.7, ALU_D, skip=("+y",))
 
     lit = MB()
-    for p in (posts[0], posts[1] if side < 0 else posts[2]):       # under the cover, by the top post and the outer one
+    for p in (posts[0], posts[1] if side < 0 else posts[2]):
         lx, ly = cx + (p[0] - cx) * 0.5, cy + (p[1] - cy) * 0.5
         revolve(lit, [(0.5, SLING_H + 0.045), (0.36, SLING_H + 0.3), (0.0, SLING_H + 0.38)], 6, [WARM2, WARM], c=(lx, ly))
     fx, fy = mid[0] + nx * 1.45, mid[1] + ny * 1.45
@@ -1011,7 +969,6 @@ def build_sling(root, side, plastics):
     return (mb.build("SOLID_SumoPinballSling_" + tag, parent=root), kick.build("KICK_SumoPinballSling_" + tag, loc=(mid[0], mid[1], 0.0), parent=root),
             lit.build("LIT_SumoPinballSling_" + tag, parent=root))
 
-# ================================================================ the pop bumpers
 def build_bumper(root, k, c, tint, tint2):
     """A pop bumper, about its origin (its foot's middle): the body on its skirt (a wall), the chrome ring that
     slams down on a hit (RING_), the cap that flashes (CAP_) and a ring of light in the floor round it (LIT_)."""
@@ -1037,7 +994,6 @@ def build_bumper(root, k, c, tint, tint2):
     return (body.build("SOLID_" + name, loc=loc, parent=root), ring.build("RING_" + name, loc=loc, parent=root),
             capm.build("CAP_" + name, loc=loc, parent=root), lit.build("LIT_SumoPinballSkirt_%d" % (k + 1), loc=loc, parent=root))
 
-# ================================================================ lane guides, targets, posts, the spinner, the tower
 def build_guides(root):
     """The top lanes' four guides: low walls with a rubber ring at each end and a wire along the top. Three
     car-wide chutes between them, out to the arch."""
@@ -1074,7 +1030,7 @@ def build_posts(root, plastics):
     for s in (-1.0, 1.0):
         a0, a1 = FLANK[0] - 4.0, FLANK[-1] + 4.0
         angs = [a if s > 0 else 180.0 - a for a in lin(a0, a1, 8)]
-        z0, z1 = 2.2, 2.3                                 # (the posts' heads stand a little way into it)
+        z0, z1 = 2.2, 2.3
         for i in range(8):
             p0, p1 = angs[i], angs[i + 1]
             plastics.face([pol(17.8, p0, z1, arch_c), pol(19.6, p0, z1, arch_c), pol(19.6, p1, z1, arch_c), pol(17.8, p1, z1, arch_c)], BLUE, hint=UP)
@@ -1089,10 +1045,9 @@ def build_posts(root, plastics):
             turn = way * (1.0 if s > 0 else -1.0)
             plastics.face([pol(17.8, end, z0, arch_c), pol(19.6, end, z0, arch_c), pol(19.6, end, z1, arch_c), pol(17.8, end, z1, arch_c)], SKY,
                           hint=(-turn * math.sin(t), turn * math.cos(t), 0.0))
-        for a in ((FLANK[0] + FLANK[1]) / 2, (FLANK[1] + FLANK[2]) / 2):       # the flashers, between the posts
+        for a in ((FLANK[0] + FLANK[1]) / 2, (FLANK[1] + FLANK[2]) / 2):
             x, y, _ = pol(FLANK_R, a if s > 0 else 180.0 - a, 0.0, arch_c)
             revolve(flash, [(0.62, z1 + 0.03), (0.5, z1 + 0.34), (0.2, z1 + 0.5), (0.0, z1 + 0.52)], 8, [RED_HOT, RED2, WARM], c=(x, y))
-    # Three more flashers set into the field in the bumpers' nest.
     for (x, y) in ((0.0, 16.3), (-4.6, 19.4), (4.6, 19.4)):
         disc(flash, 0.8, 8, WARM2, ZG, c=(x, y), a0=22.5)
     return mb.build("SOLID_SumoPinballPosts", parent=root), flash.build("LIT_SumoPinballFlashers", parent=root)
@@ -1137,11 +1092,10 @@ def build_token(root, n, loc):
     mb = MB()
     def col(k, i):
         return (GOLD if i % 2 == 0 else GOLD_D) if k == 1 else (GOLD_D, None, YEL, GOLD)[k]
-    revolve(mb, [(0.0, 0.01), (1.0, 0.01), (1.0, 0.26), (0.88, 0.32), (0.0, 0.32)], 14, col)        # (its underside on no rung of the floor's print)
+    revolve(mb, [(0.0, 0.01), (1.0, 0.01), (1.0, 0.26), (0.88, 0.32), (0.0, 0.32)], 14, col)
     star(mb, (0.0, 0.0), 0.56, 0.24, 0.335, GOLD_D, a0=18.0 * n)
     return mb.build("BRK_token_%d" % n, loc=loc, parent=root)
 
-# ================================================================ the wire ramps over the field (looked at only)
 RAMP_L = [(TOWER[0], TOWER[1], 8.3), (13.2, 25.6, 8.5), (8.6, 27.9, 8.6), (3.0, 29.0, 8.6), (-3.0, 29.0, 8.6), (-8.6, 27.9, 8.5), (-13.0, 24.8, 8.3),
           (-16.0, 19.0, 8.0), (-17.0, 12.0, 7.6), (-17.0, 4.8, 7.2), (-16.6, -1.5, 6.6), (-15.4, -6.0, 5.6), (-14.4, -9.4, 4.7)]
 RAMP_R = [(TOWER[0], TOWER[1], 8.3), (17.4, 16.0, 8.0), (17.6, 8.0, 7.5), (17.2, 0.5, 6.8), (16.2, -5.0, 5.7), (15.2, -9.0, 4.7)]
@@ -1194,21 +1148,19 @@ def build_ramps(root):
         stay((posts[0][0], posts[0][1], SLING_H + 0.2), (end[0], end[1], end[2] - 0.36))
         cxy = (sum(p[0] for p in posts) / 3, sum(p[1] for p in posts) / 3)
         stay((cxy[0], cxy[1], SLING_H + 0.05), (end[0], end[1], end[2] - 0.36))
-        # The ramp's mouth: a hoop the ball would drop through.
         for k in range(8):
             a0, a1 = 45.0 * k, 45.0 * (k + 1)
             lace(mb, pol(0.62, a0, end[2] - 0.5, (end[0], end[1])), pol(0.62, a1, end[2] - 0.5, (end[0], end[1])), 0.06, CHROME, trim=0.01)
-    for gx in (GUIDE_X[0], GUIDE_X[-1]):                  # off the outer lane guides
+    for gx in (GUIDE_X[0], GUIDE_X[-1]):
         near = min(RAMP_L, key=lambda p: math.hypot(p[0] - gx, p[1] - GUIDE_Y[1]))
         stay((gx, GUIDE_Y[1] - 0.4, 1.08), (near[0], near[1], near[2] - 0.36))
-    bx, by = BANK[1] - 0.3, (BANK[2] + BANK[3]) / 2       # off the target bank
+    bx, by = BANK[1] - 0.3, (BANK[2] + BANK[3]) / 2
     near = min(RAMP_L, key=lambda p: math.hypot(p[0] - bx, p[1] - by))
     stay((bx, by, 1.15), (near[0], near[1], near[2] - 0.36))
-    near = min(RAMP_R, key=lambda p: math.hypot(p[0] - SPINNER[0][0], p[1] - SPINNER[0][1]))   # off the spinner's post
+    near = min(RAMP_R, key=lambda p: math.hypot(p[0] - SPINNER[0][0], p[1] - SPINNER[0][1]))
     stay((SPINNER[0][0], SPINNER[0][1], SPINNER_Z + 0.95), (near[0], near[1], near[2] - 0.36))
     return mb.build("DECO_SumoPinballRamps", parent=root)
 
-# ================================================================ the flippers
 def flipper_outline(ang, n0=10, n1=6):
     """A flipper's outline about its pivot, lying at a bearing: the round big end, its two flanks, the round tip."""
     beta = math.degrees(math.asin((FL_R0 - FL_R1) / FL_LEN))
@@ -1229,8 +1181,8 @@ def build_flipper(root, side):
     revolve(mb, [(0.5, 0.0), (0.5, FL_Z0)], 10, [BLK3])
     revolve(mb, [(0.62, FL_Z1), (0.62, FL_Z1 + 0.16), (0.46, FL_Z1 + 0.26), (0.0, FL_Z1 + 0.26)], 10, [CHROME, ALU, CHROME])
     a = math.radians(FL_REST)
-    dx, dy = -side * math.cos(a), math.sin(a)             # along the flipper, from the pivot (in its own space)
-    px, py = -dy * -side, dx * -side                      # to its up-table side
+    dx, dy = -side * math.cos(a), math.sin(a)
+    px, py = -dy * -side, dx * -side
     revolve(mb, [(0.2, FL_Z1), (0.2, FL_Z1 + 0.1), (0.0, FL_Z1 + 0.1)], 6, [CHROME, ALU], c=(dx * FL_LEN, dy * FL_LEN))
     lamp = MB()
     def P(u, v, z):
@@ -1243,7 +1195,6 @@ def build_flipper(root, side):
     return (mb.build("FLIP_SumoPinballFlipper_" + tag, loc=loc, parent=root), lamp.build("LAMP_SumoPinballFlip_" + tag, loc=loc, parent=root),
             gate.build("LAMP_SumoPinballGate_" + tag, parent=root))
 
-# ================================================================ starts
 def spawn_list():
     """Eight starts on a ring round the dome, opposite pairs first, each facing in a little to the right of the
     middle: the first seconds are a swirl over the dome, not eight noses on one spot."""
@@ -1299,11 +1250,10 @@ def arrow(mb, x, y, dx, dy, length, half, z, col):
     mb.face([(x + dx * neck + sx * q, y + dy * neck + sy * q, z), (x + dx * tail + sx * q, y + dy * tail + sy * q, z),
              (x + dx * tail - sx * q, y + dy * tail - sy * q, z), (x + dx * neck - sx * q, y + dy * neck - sy * q, z)], col, hint=UP)
 
-# ================================================================ the field's print and its lights
-ZA, ZB, ZG, ZD = 0.02, 0.035, 0.05, 0.065                 # paint, what is printed over it, lights, marks on the lights
-ROAD_IN, ROAD_OUT, ROAD_MID = 13.0, 18.0, 15.5            # the orbit road: how far from the table's middle line / the arch's middle
-ROAD_Y0 = -3.0                                            # where its two straights begin
-BURST = (6.7, 10.9)                                       # the starburst round the dome
+ZA, ZB, ZG, ZD = 0.02, 0.035, 0.05, 0.065
+ROAD_IN, ROAD_OUT, ROAD_MID = 13.0, 18.0, 15.5
+ROAD_Y0 = -3.0
+BURST = (6.7, 10.9)
 
 def build_art(root):
     """The playfield's print, a rung of the ladder to each layer (paint +0.02, print over it +0.035, lights +0.05,
@@ -1313,9 +1263,8 @@ def build_art(root):
     a, b, d, glow = MB(), MB(), MB(), MB()
     arch_c = (0.0, YA)
     angs = lin(0.0, 180.0, ARCH_N)
-    # The orbit road: up the right side, over the arch, down the left side.
     flat_ring(a, ROAD_IN, ROAD_OUT, angs, ASPH, ZA, c=arch_c)
-    flat_ring(b, ROAD_IN, ROAD_IN + 0.2, angs, lambda i: RED if i % 2 else CREAM, ZB, c=arch_c)       # the inner line a kerb
+    flat_ring(b, ROAD_IN, ROAD_IN + 0.2, angs, lambda i: RED if i % 2 else CREAM, ZB, c=arch_c)
     flat_ring(b, ROAD_OUT - 0.2, ROAD_OUT, angs, CREAM, ZB, c=arch_c)
     for sx in (-1.0, 1.0):
         rect(a, sx * ROAD_IN, sx * ROAD_OUT, ROAD_Y0, YA, ZA, ASPH)
@@ -1324,12 +1273,11 @@ def build_art(root):
             y0 = ROAD_Y0 + (YA - ROAD_Y0) * k / 10
             rect(b, sx * ROAD_IN, sx * (ROAD_IN + 0.2), y0, y0 + (YA - ROAD_Y0) / 10, ZB, CREAM if k % 2 else RED)
         cell = (ROAD_OUT - ROAD_IN - 0.4) / 7
-        for i in range(7):                                # the start grid where each straight begins
+        for i in range(7):
             for j in range(2):
                 if (i + j) % 2 == 0:
                     x0 = ROAD_IN + 0.2 + cell * i
                     rect(b, sx * x0, sx * (x0 + cell), ROAD_Y0 + 0.62 * j, ROAD_Y0 + 0.62 * (j + 1), ZB, WHITE)
-    # Its running lights: arrows along its middle, the way a ball goes round (up the right side, over, down the left).
     flow = [(ROAD_MID, y, 0.0, 1.0) for y in (-0.6, 1.8, 4.2, 6.6, 9.0)]
     for j in range(20):
         t = math.radians(4.5 + 9.0 * j)
@@ -1341,7 +1289,6 @@ def build_art(root):
             continue
         arrow(orbit[n % 3], x, y, dx, dy, 1.4, 0.56, ZG, YEL2)
 
-    # The starburst round the dome, the dome's bezel, the ring round the burst, the word at the dome's foot.
     for k in range(24):
         a0, a1 = 15.0 * k, 15.0 * (k + 1)
         a.face([pol(BURST[0], a0, ZA), pol(BURST[1], a0, ZA), pol(BURST[1], a1, ZA), pol(BURST[0], a1, ZA)], (RED, ORANGE, YEL)[k % 3], hint=UP)
@@ -1350,14 +1297,12 @@ def build_art(root):
     flat_ring(b, BURST[1], BURST[1] + 0.2, full, CREAM, ZB)
     floor_text(b, "JACKPOT", 0.0, -8.7, 0.22, WHITE, ZB)
 
-    # The starts: a lit lens each (LIT_), its bezel, a star on it.
     starts = MB()
     for i, s in enumerate(SPAWNS):
         disc(starts, 1.5, 14, (SKY, WARM2)[i % 2], ZG, c=(s[0], s[1]))
         flat_ring(d, 1.5, 1.76, lin(0.0, 360.0, 14), ALU_D, ZD, c=(s[0], s[1]))
         floor_text(d, str(i + 1), s[0], s[1], 0.22, NAVY, ZD)
 
-    # The funnel: chevrons pointing at the drain, the bonus ladder down its middle (LIT_, two groups).
     for (y, hw) in ((-15.0, 8.6), (-17.0, 7.4), (-19.0, 6.1), (-21.0, 4.7)):
         for sg in (-1.0, 1.0):
             a.face([(0.0, y, ZA), (0.0, y + 0.75, ZA), (sg * hw, y + 0.75 + hw * 0.42, ZA), (sg * hw, y + hw * 0.42, ZA)], FIELD_L, hint=UP)
@@ -1370,14 +1315,11 @@ def build_art(root):
         disc(bonus[(n + 1) % 2], 0.56, 8, (CYAN, CYAN, GREEN, GREEN)[n], ZG, c=(x, y))
         flat_ring(b, 0.56, 0.72, lin(0.0, 360.0, 8), ALU_D, ZB, c=(x, y))
 
-    # The outlanes: warning stripes down their length (the left one runs to the front corner, the right one ends
-    # at the shooter lane).
     x0, x1 = -W + LIP_W + 0.2, OUTLANE_X - 0.45
     for sx, y in ((1.0, Y0 + 1.6), (-1.0, APRON_TOP + 0.7)):
         while y < OUTLANE_TOP - 2.9:
             a.face([(sx * x0, y, ZA), (sx * x1, y + 1.5, ZA), (sx * x1, y + 2.7, ZA), (sx * x0, y + 1.2, ZA)], RED, hint=UP)
             y += 2.4
-    # The drain's edge: yellow and black blocks beside each flipper's lip and along the mouth between their tips.
     for side in (-1, 1):
         for k in range(int((FL_LEN - 2.2) / 0.7)):
             u0 = 2.0 + 0.7 * k
@@ -1388,7 +1330,6 @@ def build_art(root):
         xx = -0.35 * blocks + 0.7 * k
         rect(a, xx, xx + 0.7, TIP_Y + 0.62, TIP_Y + 1.0, ZA, YEL if k % 2 == 0 else BLK)
 
-    # The bumpers' stars (the three of the nest), small stars about the field.
     for c in BUMPERS[:3]:
         star(b, c, 3.5, 2.85, ZB, YEL, points=12, a0=15.0)
     rnd = random.Random(42)
@@ -1404,7 +1345,6 @@ def build_art(root):
         placed.append((x, y))
         star(b, (x, y), 0.6, 0.25, ZB, (WHITE, YEL2, CYAN)[len(placed) % 3], a0=rnd.uniform(0.0, 72.0))
 
-    # The top lanes: a start grid across their mouths, a lit lens with its letter in each (LIT_).
     cell = 0.6
     for i in range(28):
         for j in range(2):
@@ -1417,7 +1357,6 @@ def build_art(root):
         floor_text(d, ch, x, 26.8, 0.2, NAVY, ZD)
         lanes.append(lane.build("LIT_SumoPinballLane_%d" % (n + 1), parent=root))
 
-    # A fine line round the field inside the lip, the lamps along the edge (lit by themselves): warm, red by the outlane.
     line = along_edge(1.4, 1.25, first=0.0)
     for p, q in zip(line, line[1:]):
         if math.hypot(q[0] - p[0], q[1] - p[1]) > 2.0:
@@ -1427,7 +1366,6 @@ def build_art(root):
         if near_solid(x, y, 0.2):
             continue
         disc(glow, 0.21, 6, RED_HOT if (abs(x) > -OUTLANE_X - 1.0 and y < OUTLANE_TOP + 0.75) else WARM, ZG, c=(x, y))
-    # The shooter lane: arrows up it (lit by themselves), a scale along its inner rail.
     lx = BALL[0]
     for y in (-21.5, -19.9):
         arrow(glow, lx, y, 0.0, 1.0, 1.5, 0.6, ZG, ORANGE2)
@@ -1451,7 +1389,6 @@ def build_lamps(root):
     flat(special, rrect(-19.55, -17.2, Y0 + 2.4, Y0 + 4.2, 0.4), ZG, WHITE)
     return again.build("LAMP_SumoPinballShootAgain", parent=root), special.build("LAMP_SumoPinballSpecial", parent=root)
 
-# ================================================================ the cabinet under the field (no colliders)
 def outline_loop():
     """All round the table's edge, anticlockwise from the front's left end, with whether each stretch is the arch."""
     pts = [(-W + CORNER, Y0, False), (W, Y0, False), (W, YA, True)]
@@ -1475,7 +1412,6 @@ def build_cabinet(root):
             levels.append((BODY_Z, None))
         for k in range(len(levels) - 1):
             mb.face([(p[0], p[1], levels[k][0]), (q[0], q[1], levels[k][0]), (q[0], q[1], levels[k + 1][0]), (p[0], p[1], levels[k + 1][0])], levels[k][1], hint=out)
-    # The shelf behind and beside the arch, the body's sides there, its back and its underside.
     ap = arch_points()
     for p, q in zip(ap, ap[1:]):
         mb.face([(p[0], p[1], SHELF_Z), (q[0], q[1], SHELF_Z), (q[0], BODY_Y1, SHELF_Z), (p[0], BODY_Y1, SHELF_Z)], BLK3, hint=UP)
@@ -1484,10 +1420,9 @@ def build_cabinet(root):
     quad(mb, ID, [(-W, BODY_Y1, BODY_Z), (W, BODY_Y1, BODY_Z), (W, BODY_Y1, SHELF_Z), (-W, BODY_Y1, SHELF_Z)], BLK2, (0, 1, 0))
     quad(mb, ID, [(-W, Y0, BODY_Z), (W, Y0, BODY_Z), (W, BODY_Y1, BODY_Z), (-W, BODY_Y1, BODY_Z)], BLK, (0, 0, -1))
 
-    # Side art, 3 cm proud: two swooshes, stars and the name, read from outside on either side.
     for sx, yaw in ((1.0, 90.0), (-1.0, -90.0)):
-        S = Wall(sx * W, 14.5, 0.0, yaw)                  # u along the side, forward of the cabinet's middle to one hand
-        f = sx                                            # u * f grows toward the table's back
+        S = Wall(sx * W, 14.5, 0.0, yaw)
+        f = sx  # u * f grows toward the table's back
         def band(u0, u1, v0, v1, rise, col):
             quad(mb, S, [(f * u0, v0, 0.03), (f * u1, v0 + rise, 0.03), (f * u1, v1 + rise, 0.03), (f * u0, v1, 0.03)], col, (0, 0, 1))
         band(-44.0, 44.0, -8.4, -7.5, 0.0, RED)
@@ -1496,12 +1431,10 @@ def build_cabinet(root):
         for k in range(6):
             u = (-34.5 + 15.0 * k) * f
             star(mb, (u, -5.6), 0.62, 0.26, 0.03, YEL2, F=S, hint=S.d(0, 0, 1))
-        # The flipper button, under where a falling car is still seen: a red dome in a chrome bezel.
         c = S(f * (Y0 + 5.0 - 14.5), -5.0, 0.0)
         lathe(mb, c, S.d(0, 0, 1), [(1.25, 0.0), (1.25, 0.14), (0.95, 0.2), (0.95, 0.24)], 12, [ALU_DD, CHROME, ALU])
         lathe(mb, c, S.d(0, 0, 1), [(0.9, 0.2), (0.9, 0.5), (0.6, 0.72), (0.0, 0.8)], 12, [RED_D, RED, RED2])
 
-    # The front: the name plate under the lockdown bar, the coin door, the start button.
     F = Wall(0.0, Y0, 0.0, 0.0)
     def plate(u0, u1, v0, v1, col, w, target=None):
         quad(target or mb, F, [(u0, v0, w), (u1, v0, w), (u1, v1, w), (u0, v1, w)], col, (0, 0, 1))
@@ -1509,7 +1442,7 @@ def build_cabinet(root):
     wall_text(mb, F, "DEV LANGIRT", 0.0, -1.2, 0.17, CHROME, 0.06)
     fbox(mb, ID, -7.6, 7.6, Y0 - 0.28, Y0, -8.4, -3.7, GRAPH2, skip=("+y",))
     plate(-7.0, 7.0, -7.9, -4.2, BLK3, 0.31)
-    for cu in (-3.4, 3.4):                                # the coin slots (lit), their plates, the return flaps
+    for cu in (-3.4, 3.4):
         plate(cu - 1.5, cu + 1.5, -6.3, -4.6, ALU_D, 0.34)
         plate(cu - 0.22, cu + 0.22, -5.9, -5.0, AMBER, 0.37, glow)
         plate(cu - 1.3, cu + 1.3, -7.7, -6.7, BLK, 0.34)
@@ -1518,7 +1451,6 @@ def build_cabinet(root):
     c = F(-13.6, -5.4, 0.0)
     lathe(mb, c, F.d(0, 0, 1), [(1.3, 0.0), (1.3, 0.12), (1.0, 0.18), (1.0, 0.22)], 12, [ALU_DD, CHROME, ALU])
     lathe(glow, c, F.d(0, 0, 1), [(0.95, 0.18), (0.95, 0.36), (0.7, 0.5), (0.0, 0.55)], 12, [GREEN, GREEN2, GREEN])
-    # The legs: chrome, bolted to the corners, a leveller under each.
     for lx, ly in ((-W + 1.7, Y0 + 1.7), (W - 1.7, Y0 + 1.7), (-W + 1.7, BODY_Y1 - 1.7), (W - 1.7, BODY_Y1 - 1.7)):
         L_ = Fr(lx, ly)
         fbox(mb, L_, -1.25, 1.25, -1.25, 1.25, FLOOR_Z + 1.4, BODY_Z, ALU_D, skip=("top", "bottom"), sides={"-y": ALU, "+x": ALU2, "-x": ALU2})
@@ -1542,7 +1474,7 @@ def build_shelf(root):
         token(x, y, SHELF_Z)
     for k in range(3):
         token(-15.8 + 0.25 * k, 48.6 - 0.2 * k, SHELF_Z + 0.22 * k)
-    T = Fr(9.5, 49.0, SHELF_Z, 24.0)                      # the tickets
+    T = Fr(9.5, 49.0, SHELF_Z, 24.0)
     for k in range(6):
         fbox(mb, T, -4.5 + 1.52 * k, -3.0 + 1.52 * k, -0.5, 0.5, 0.0, 0.06, YEL if k % 2 == 0 else ORANGE, skip=("bottom",))
         quad(mb, T, [(-4.2 + 1.52 * k, -0.2, 0.075), (-3.3 + 1.52 * k, -0.2, 0.075), (-3.3 + 1.52 * k, 0.2, 0.075), (-4.2 + 1.52 * k, 0.2, 0.075)], RED_D, (0, 0, 1))
@@ -1550,7 +1482,6 @@ def build_shelf(root):
         revolve(mb, [(0.6, SHELF_Z), (0.6, SHELF_Z + 0.22), (0.0, SHELF_Z + 0.22)], 6, [ALU_D, ALU], c=(x, y))
     return mb.build("DECO_SumoPinballShelf", parent=root)
 
-# ================================================================ the backbox
 HEAD_X, HEAD_Z0, HEAD_Z1 = 24.0, 2.5, 38.5
 GLASS_X, GLASS_Z0, GLASS_Z1 = 21.6, 4.6, 36.4
 NECK_Y = HEAD_Y + 0.6
@@ -1568,7 +1499,7 @@ def build_head(root):
     N = Wall(0.0, NECK_Y, 0.0, 0.0)
     fbox(mb, ID, -21.0, 21.0, NECK_Y, BODY_Y1, SHELF_Z, HEAD_Z0, BLK2, skip=("bottom", "top"))
     fbox(mb, ID, -HEAD_X, HEAD_X, HEAD_Y, BODY_Y1 + 0.4, HEAD_Z0, HEAD_Z1, WOOD1, top=BLK2, bottom=BLK, sides={"-y": BLK3})
-    for sx in (-1.0, 1.0):                                # a stripe down each side of the box
+    for sx in (-1.0, 1.0):
         S = Wall(sx * HEAD_X, (HEAD_Y + BODY_Y1 + 0.4) / 2, 0.0, 90.0 * sx)
         quad(mb, S, [(-1.2, HEAD_Z0 + 2.0, 0.03), (1.2, HEAD_Z0 + 2.0, 0.03), (1.2, HEAD_Z1 - 2.0, 0.03), (-1.2, HEAD_Z1 - 2.0, 0.03)], RED, (0, 0, 1))
         quad(mb, S, [(-0.5, HEAD_Z0 + 2.4, 0.06), (0.5, HEAD_Z0 + 2.4, 0.06), (0.5, HEAD_Z1 - 2.4, 0.06), (-0.5, HEAD_Z1 - 2.4, 0.06)], YEL, (0, 0, 1))
@@ -1580,7 +1511,6 @@ def build_head(root):
             pts.append(G(cu, cv, w))
         mb_.face(pts, col, hint=G.d(0, 0, 1))
 
-    # The glass: night bands, rays from behind the sun, the sun, a steel ball, a car, a flipper, stars.
     gx, z0, z1 = GLASS_X, GLASS_Z0, GLASS_Z1
     on(glass, -gx, gx, z0, 14.0, NAVY, 0.04)
     on(glass, -gx, gx, 14.0, 25.0, INDIGO, 0.04)
@@ -1609,12 +1539,12 @@ def build_head(root):
             glass.face([F(p[0], p[1], 0.07) for p in poly], BLUE, hint=F.d(0, 0, 1))
     round_(glass, sun[0], z0, 8.6, 12, ORANGE, 0.10, a0=0.0, sweep=180.0)
     round_(glass, sun[0], z0, 5.4, 10, YEL2, 0.13, a0=0.0, sweep=180.0)
-    bu, bv = -12.4, 12.6                                  # the ball
+    bu, bv = -12.4, 12.6
     round_(glass, bu, bv, 5.0, 20, ALU_D, 0.10)
     round_(glass, bu - 0.5, bv + 0.6, 4.1, 18, ALU, 0.13)
     round_(glass, bu - 1.2, bv + 1.5, 2.6, 14, CHROME, 0.16)
     round_(glass, bu - 2.0, bv + 2.4, 0.9, 8, WHITE, 0.19)
-    px = 0.95                                             # the car, leaping off the flipper
+    px = 0.95
     cu, cv = 4.8, 17.6
     dot_rows(glass, CAR_BODY, F(cu, cv, 0.10), F.d(1, 0, 0), F.d(0, -1, 0), px, CYAN, F.d(0, 0, 1))
     dot_rows(glass, CAR_GLASS, F(cu, cv, 0.13), F.d(1, 0, 0), F.d(0, -1, 0), px, WHITE, F.d(0, 0, 1))
@@ -1623,7 +1553,7 @@ def build_head(root):
         round_(glass, cu + wu * px, cv - 5.0 * px, 0.55, 8, ALU, 0.16)
     for k, vv in enumerate((cv - 1.6, cv - 3.0, cv - 4.3)):
         on(glass, cu - 5.2 + 0.8 * k, cu - 0.9, vv, vv + 0.35, WHITE, 0.10)
-    fo = flipper_outline(160.0)                           # the flipper, bottom right
+    fo = flipper_outline(160.0)
     glass.face([F(19.0 + p[0] * 1.1, 6.4 + p[1] * 1.1, 0.10) for p in fo], WHITE, hint=F.d(0, 0, 1))
     glass.face([F(19.0 + p[0] * 1.1, 6.4 + p[1] * 1.1, 0.13) for p in inset(fo, 0.34)], RED, hint=F.d(0, 0, 1))
     rnd = random.Random(3)
@@ -1631,12 +1561,10 @@ def build_head(root):
                         (-19.4, 19.5, 0.5), (12.0, 10.8, 0.45)):
         star(glass, (su, sv), r, r * 0.42, 0.10, (WHITE, YEL2)[int(r * 10) % 2], F=F, hint=F.d(0, 0, 1), a0=rnd.uniform(0.0, 72.0))
 
-    # The name: its letters and their shadows.
     for word, px, top, col in (("DEV", 1.2, 35.3, YEL2), ("LANGIRT", 0.92, 25.5, WHITE)):
         dot_text(title, word, F(-text_width(word, px) / 2 + 0.32, top - 0.32, 0.16), F.d(1, 0, 0), F.d(0, -1, 0), px, RED, F.d(0, 0, 1))
         dot_text(title, word, F(-text_width(word, px) / 2, top, 0.22), F.d(1, 0, 0), F.d(0, -1, 0), px, col, F.d(0, 0, 1))
 
-    # The frame's bulbs, clockwise round the glass as it is looked at.
     bulbs = [MB(), MB(), MB()]
     fx, f0, f1 = gx + 1.15, z0 - 1.15, z1 + 1.15
     spots = [(-fx + 2 * fx * i / 21, f1) for i in range(21)] + [(fx, f1 - (f1 - f0) * i / 16) for i in range(16)]
@@ -1645,7 +1573,6 @@ def build_head(root):
         round_(bulbs[i % 3], su, sv, 0.42, 8, WARM2, 0.12, a0=22.5)
         round_(mb, su, sv, 0.6, 8, GRAPH, 0.05, a0=22.5)
 
-    # The speaker panel: two speakers, the display's window and its three pages.
     for su in (-15.2, 15.2):
         round_(mb, su, -0.9, 2.7, 16, ALU_DD, 0.03, N)
         round_(mb, su, -0.9, 2.4, 16, GRAPH, 0.06, N)
@@ -1659,7 +1586,6 @@ def build_head(root):
         wall_text(page, N, word, 0.0, -0.9 + 3.5 * px, px, AMBER, 0.09 + 0.02 * n)
         pages.append(page.build("DMD_SumoPinball_%d" % (n + 1), parent=root))
 
-    # The topper: a plinth, the beacon's cage, the beacon (a drum with two lenses, turning), a lit star either side.
     ty = HEAD_Y + 2.9
     fbox(mb, ID, -7.0, 7.0, ty - 1.9, ty + 1.9, HEAD_Z1, HEAD_Z1 + 0.8, BLK3, top=GRAPH, skip=("bottom",))
     for k in range(4):
@@ -1677,9 +1603,7 @@ def build_head(root):
              glow.build("DECO_SumoPinballGlow_head", parent=root), beacon.build("SPIN_SumoPinballBeacon", loc=(0.0, ty, HEAD_Z1 + 0.9), parent=root)]
             + [g.build("BULB_SumoPinball_" + t, parent=root) for g, t in zip(bulbs, "abc")] + pages)
 
-# ================================================================ the arcade round it (no colliders anywhere)
-# Everything here is to the table's own scale: its field is waist high to the players, 66 m of them; the other
-# machines are drawn at their own sizes and brought to that scale.
+# the field is waist high to the players; other machines are drawn at their own size and scaled to match
 class Scaled:
     """A frame with everything said in it made k times bigger about its origin."""
     def __init__(self, F, k):
@@ -1695,7 +1619,7 @@ PLAYER_H = 66.0
 UPRIGHT = [(0.0, 0.0), (0.0, 46.0), (8.0, 49.0), (8.0, 54.0), (-3.0, 58.0), (-12.0, 98.0), (2.0, 103.0), (2.0, 119.0), (-8.0, 123.0), (-58.0, 114.0), (-58.0, 0.0)]
 UPRIGHT_HW, UPRIGHT_K = 23.0, 0.62
 UPRIGHTS = ((-69.0, GREEN, "invaders"), (-23.0, YEL2, "maze"), (23.0, MAGENTA, "racer"), (69.0, CYAN, "blocks"))
-UPRIGHT_Y = -98.0                                        # their fronts
+UPRIGHT_Y = -98.0
 NEIGHBOURS = ((-78.0, GREEN_D, ORANGE, VIOLET), (78.0, PURPLE, CYAN, RED))
 CLAW, CLAW_K = (112.0, 26.0), 0.56
 HOOPS, HOOPS_K = (-116.0, 46.0), 0.56
@@ -1751,13 +1675,12 @@ def build_upright(mb, glow, screen, F, k, tint, game):
     for sg in (-1.0, 1.0):
         for (a, b, c) in earclip(P):
             mb.face([G(sg * hw, P[i][1], P[i][0]) for i in (a, b, c)], BLK3, hint=G.d(sg, 0, 0))
-        for i in range(8):                                # the edging, a finger proud of the side
+        for i in range(8):
             glow.face([G(sg * (hw + 0.06), p[1], p[0]) for p in (P[i], P[i + 1], inner[i + 1], inner[i])], tint, hint=G.d(sg, 0, 0))
     fronts = (BLK3, BLK3, tint, GRAPH, BLK, BLK3, None, BLK3, BLK2)
     for i in range(9):
         (w0, v0), (w1, v1) = P[i], P[i + 1]
         (glow if fronts[i] is None else mb).face([G(-hw, v0, w0), G(hw, v0, w0), G(hw, v1, w1), G(-hw, v1, w1)], fronts[i] or tint, hint=G.d(0, -(w1 - w0), v1 - v0))
-    # The screen on its slope: t up it, lift out of it.
     (w0, v0), (w1, v1) = P[4], P[5]
     l = math.hypot(w1 - w0, v1 - v0)
     nw, nv = (v1 - v0) / l, -(w1 - w0) / l
@@ -1767,10 +1690,9 @@ def build_upright(mb, glow, screen, F, k, tint, game):
         screen.face([S(u0, t0), S(u1, t0), S(u1, t1), S(u0, t1)], col, hint=G.d(0, nv, nw))
     spot(-17.0, 17.0, 0.06, 0.94, {"invaders": NAVY, "maze": PITCH, "racer": GREEN_D, "blocks": NAVY}[game], 0.3)
     screen_art(spot, game)
-    for s in range(3):                                    # the marquee's stripes
+    for s in range(3):
         u0 = -16.0 + 12.0 * s
         mb.face([G(u0, 105.0, 2.3), G(u0 + 5.0, 105.0, 2.3), G(u0 + 8.0, 117.0, 2.3), G(u0 + 3.0, 117.0, 2.3)], BLK, hint=G.d(0, 0, 1))
-    # The control panel: a stick with a red ball, six buttons.
     def panel(u, s, lift):
         return V(G(u, 54.0 + 4.0 * s + 0.94 * lift, 8.0 - 11.0 * s + 0.34 * lift))
     tube(mb, tuple(panel(-9.0, 0.5, 0.0)), tuple(panel(-9.0, 0.5, 5.0)), 0.55 * k, 0.55 * k, 5, [ALU_D])
@@ -1779,7 +1701,6 @@ def build_upright(mb, glow, screen, F, k, tint, game):
     for i in range(6):
         at = panel(2.5 + 3.6 * (i % 3), 0.3 + 0.42 * (i // 3), 0.0)
         lathe(glow, tuple(at), tuple(up), [(1.15 * k, 0.0), (1.15 * k, 0.5 * k), (0.0, 0.5 * k)], 6, [(RED2, YEL2, CYAN, GREEN, MAGENTA, WARM2)[i]])
-    # The coin door.
     def plate(u0, u1, a0, a1, col, w, target=mb):
         target.face([G(u0, a0, w), G(u1, a0, w), G(u1, a1, w), G(u0, a1, w)], col, hint=G.d(0, 0, 1))
     plate(-10.0, 10.0, 11.0, 35.0, ALU_DD, 0.3)
@@ -1812,7 +1733,6 @@ def build_neighbour(mb, glow, cx, field, tint, tint2):
         t = math.radians(15.0 + 30.0 * s)
         disc(glow, 0.8, 6, (tint, tint2, WARM2)[s % 3], -0.15, c=(cx + 11.0 * math.cos(t), 2.0 + 11.0 * math.sin(t)))
     disc(mb, 5.5, 14, tint, -0.17, c=(cx, 2.0))
-    # The head and its glass.
     F = Wall(cx, HEAD_Y, 0.0, 0.0)
     fbox(mb, ID, cx - 20.0, cx + 20.0, NECK_Y, BODY_Y1, -0.2, HEAD_Z0, BLK2, skip=("bottom", "top"))
     fbox(mb, ID, cx - 23.0, cx + 23.0, HEAD_Y, BODY_Y1 + 0.4, HEAD_Z0, HEAD_Z1 - 2.0, WOOD1, top=BLK2, bottom=BLK, sides={"-y": BLK3})
@@ -1839,16 +1759,16 @@ def build_claw(mb, glow, rnd):
         for sy in (-1.0, 1.0):
             fbox(mb, B, sx * 21.0, sx * 23.0, sy * 21.0, sy * 23.0, top, case, ALU_D, skip=("bottom", "top"))
     fbox(mb, B, -23.0, 23.0, -23.0, 23.0, case, case + 22.0, RED_D, top=BLK2, bottom=GRAPH, sides={"-x": BLK})
-    Wl = Scaled(Wall(CLAW[0] - 23.0 * k, CLAW[1], FLOOR_Z, 270.0), k)      # the face that looks at the table (west)
+    Wl = Scaled(Wall(CLAW[0] - 23.0 * k, CLAW[1], FLOOR_Z, 270.0), k)  # face toward the table (west)
     quad(glow, Wl, [(-20.0, case + 3.0, 0.3), (20.0, case + 3.0, 0.3), (20.0, case + 19.0, 0.3), (-20.0, case + 19.0, 0.3)], YEL2, (0, 0, 1))
     for s in range(4):
         quad(mb, Wl, [(-17.0 + 10.0 * s, case + 5.0, 0.6), (-13.0 + 10.0 * s, case + 5.0, 0.6), (-10.0 + 10.0 * s, case + 17.0, 0.6), (-14.0 + 10.0 * s, case + 17.0, 0.6)],
              RED, (0, 0, 1))
-    fbox(mb, B, -31.0, -23.0, -12.0, 12.0, top - 10.0, top - 4.0, RED_D, top=GRAPH, skip=("+x",))           # the control ledge
+    fbox(mb, B, -31.0, -23.0, -12.0, 12.0, top - 10.0, top - 4.0, RED_D, top=GRAPH, skip=("+x",))
     tube(mb, B(-27.0, -5.0, top - 4.0), B(-27.0, -5.0, top + 1.5), 0.6 * k, 0.6 * k, 5, [ALU_D])
     sphere(mb, B(-27.0, -5.0, top + 2.8), 1.8 * k, 6, 4, lambda r, i: BLK3)
     lathe(glow, B(-27.0, 5.0, top - 4.0), (0, 0, 1), [(2.0 * k, 0.0), (2.0 * k, 0.9 * k), (0.0, 0.9 * k)], 8, [GREEN, GREEN2])
-    quad(mb, Wl, [(-9.0, 8.0, 0.3), (9.0, 8.0, 0.3), (9.0, 24.0, 0.3), (-9.0, 24.0, 0.3)], BLK, (0, 0, 1))         # the chute's door
+    quad(mb, Wl, [(-9.0, 8.0, 0.3), (9.0, 8.0, 0.3), (9.0, 24.0, 0.3), (-9.0, 24.0, 0.3)], BLK, (0, 0, 1))
     for sx in (-1.0, 1.0):
         quad(glow, Wl, [(sx * 21.6 - 0.5, top + 2.0, 0.3), (sx * 21.6 + 0.5, top + 2.0, 0.3), (sx * 21.6 + 0.5, case - 2.0, 0.3), (sx * 21.6 - 0.5, case - 2.0, 0.3)],
              CYAN, (0, 0, 1))
@@ -1858,7 +1778,7 @@ def build_claw(mb, glow, rnd):
         a, dist = rnd.uniform(0.0, 360.0), rnd.uniform(0.0, 13.0)
         col = toys[s % len(toys)]
         sphere(mb, B(dist * math.cos(math.radians(a)), dist * math.sin(math.radians(a)), top + r * 0.8 + (13.0 - dist) * 0.9), r * k, 6, 4, lambda kk, i, col=col: col)
-    fbox(mb, B, -21.0, 21.0, -3.0, -1.0, case - 6.0, case - 4.0, ALU_DD)                                             # the gantry, the claw
+    fbox(mb, B, -21.0, 21.0, -3.0, -1.0, case - 6.0, case - 4.0, ALU_DD)
     fbox(mb, B, 3.0, 9.0, -5.0, 1.0, case - 9.0, case - 6.0, GRAPH, skip=("top",))
     tube(mb, B(6.0, -2.0, case - 30.0), B(6.0, -2.0, case - 9.0), 0.35 * k, 0.35 * k, 4, [ALU_D])
     for s in range(3):
@@ -1870,7 +1790,7 @@ def build_claw(mb, glow, rnd):
 def build_hoops(mb, glow):
     """A basketball machine: a ramp for the balls, a cage of posts, the backboard and its hoop, the score on top."""
     k = HOOPS_K
-    B = Scaled(Fr(HOOPS[0], HOOPS[1], FLOOR_Z), k)        # +x looks at the table
+    B = Scaled(Fr(HOOPS[0], HOOPS[1], FLOOR_Z), k)  # +x looks at the table
     fbox(mb, B, -30.0, 30.0, -20.0, 20.0, 0.0, 24.0, BLUE, top=GRAPH, skip=("bottom",))
     quad(mb, B, [(-26.0, -18.0, 44.0), (28.0, -18.0, 26.0), (28.0, 18.0, 26.0), (-26.0, 18.0, 44.0)], ORANGE, (0.3, 0, 1))
     for sx in (-28.0, 28.0):
@@ -1904,20 +1824,20 @@ def build_gumball(mb, rnd):
     revolve(mb, [(7.5 * k, z + 90.0 * k), (8.5 * k, z + 91.5 * k), (3.0 * k, z + 96.0 * k), (0.0, z + 97.0 * k)], 12, [RED_D, RED, RED2], c=(cx, cy))
     lathe(mb, (cx + 9.5 * k, cy, z + 55.0 * k), (1, 0, 0), [(3.2 * k, 0.0), (3.2 * k, 0.8 * k), (1.0 * k, 1.2 * k), (1.0 * k, 2.6 * k), (0.0, 2.6 * k)], 8, [ALU_DD, CHROME, ALU, ALU_D])
 
-COUNTER = (168.0, 96.0)                                   # the prize counter's middle, by the east wall
+COUNTER = (168.0, 96.0)
 HOCKEY, HOCKEY_K = (150.0, -92.0), 0.6
 SKEE, SKEE_K = ((-176.0, -62.0), (-176.0, -22.0)), 0.6
 
 def build_counter(mb, glow, rnd):
     """The prize counter by the east wall: a glass-fronted counter, shelves of toys behind it, a lit sign over them."""
     cx, cy = COUNTER
-    B = Fr(cx, cy, FLOOR_Z, 180.0)                        # +x looks at the table (west), y along the counter
+    B = Fr(cx, cy, FLOOR_Z, 180.0)  # +x looks at the table (west), y along the counter
     fbox(mb, B, 0.0, 12.0, -46.0, 46.0, 0.0, 26.0, PURPLE, top=GRAPH, skip=("bottom",), sides={"+x": NAVY})
-    for s in range(6):                                    # the counter's lit front panes
+    for s in range(6):
         y0 = -44.0 + 15.0 * s
         quad(glow, B, [(12.2, y0, 5.0), (12.2, y0 + 13.0, 5.0), (12.2, y0 + 13.0, 21.0), (12.2, y0, 21.0)], (CYAN, MAGENTA)[s % 2], (1, 0, 0))
         quad(mb, B, [(12.4, y0 + 1.5, 7.0), (12.4, y0 + 11.5, 7.0), (12.4, y0 + 11.5, 19.0), (12.4, y0 + 1.5, 19.0)], NAVY, (1, 0, 0))
-    fbox(mb, B, -34.0, -26.0, -46.0, 46.0, 0.0, 86.0, WOOD2, skip=("bottom",), sides={"+x": WOOD1})      # the shelves' back
+    fbox(mb, B, -34.0, -26.0, -46.0, 46.0, 0.0, 86.0, WOOD2, skip=("bottom",), sides={"+x": WOOD1})
     toys = (RED2, YEL2, CYAN, MAGENTA, GREEN, ORANGE, VIOLET2, WHITE, BLUE2)
     for row in range(3):
         z = 30.0 + 18.0 * row
@@ -1960,13 +1880,13 @@ def build_hockey(mb, glow):
 def build_skee(mb, glow, at):
     """A skee-ball lane by the west wall: the alley, the hump, the target board with its rings, a lit score over it."""
     k = SKEE_K
-    B = Scaled(Fr(at[0], at[1], FLOOR_Z, 180.0), k)       # +x from the player to the targets (west)
+    B = Scaled(Fr(at[0], at[1], FLOOR_Z, 180.0), k)  # +x from the player to the targets (west)
     fbox(mb, B, -50.0, 22.0, -13.0, 13.0, 0.0, 30.0, RED_D, top=WOOD3, skip=("bottom", "-y", "+y"), sides={"-x": RED})
     quad(mb, B, [(14.0, -11.0, 30.2), (22.0, -11.0, 37.0), (22.0, 11.0, 37.0), (14.0, 11.0, 30.2)], WOOD4, (-0.6, 0, 1))
     for sy in (-1.0, 1.0):
         fbox(mb, B, -50.0, 60.0, sy * 13.0, sy * 15.0, 0.0, 44.0, NAVY, top=BLUE, skip=("bottom", "+x"))
     quad(mb, B, [(24.0, -13.0, 30.0), (60.0, -13.0, 70.0), (60.0, 13.0, 70.0), (24.0, 13.0, 30.0)], GREEN_D, (-0.7, 0, 0.7))
-    def ring(t, r, col):                                  # on the board's slope: t up it
+    def ring(t, r, col):
         c = V(B(24.0 + 36.0 * t - 0.5, 0.0, 30.0 + 40.0 * t + 0.5))
         u, v = V(B.d(0.0, 1.0, 0.0)), V(B.d(0.669, 0.0, 0.743))
         mb.face([tuple(c + (u * math.cos(math.radians(36.0 * i)) + v * math.sin(math.radians(36.0 * i))) * (r * k)) for i in range(10)], col, hint=B.d(-0.7, 0, 0.7))
@@ -1981,7 +1901,7 @@ def build_skee(mb, glow, at):
 def build_person(root, n, x, y, facing, H, pose, shirt, trousers, skin, hair):
     """One of the arcade's players, to the machines' scale (PERSON_: the rig sways it about its origin, its feet)."""
     mb = MB()
-    P = Fr(0.0, 0.0, 0.0, facing - 90.0)                  # +y the way it looks
+    P = Fr(0.0, 0.0, 0.0, facing - 90.0)  # +y the way it looks
     for sx in (-1.0, 1.0):
         fbox(mb, P, sx * 0.02 * H, sx * 0.11 * H, -0.05 * H, 0.05 * H, 0.035 * H, 0.46 * H, trousers, skip=("bottom", "top"))
         fbox(mb, P, sx * 0.015 * H, sx * 0.115 * H, -0.055 * H, 0.1 * H, 0.0, 0.035 * H, BLK3, top=GRAPH, skip=("bottom",))
@@ -2027,7 +1947,7 @@ def build_room(root):
     for s, (Wl, h) in enumerate(zip(walls, halves)):
         quad(mb, Wl, [(-h, 0.0, 0.0), (h, 0.0, 0.0), (h, 38.0, 0.0), (-h, 38.0, 0.0)], WALL1, (0, 0, 1))
         quad(mb, Wl, [(-h, 38.0, 0.0), (h, 38.0, 0.0), (h, high, 0.0), (-h, high, 0.0)], WALL2, (0, 0, 1))
-        for i in range(8):                                # pilasters
+        for i in range(8):
             u = -h + (i + 0.5) * 2 * h / 8
             quad(mb, Wl, [(u - 4.0, 0.0, 0.4), (u + 4.0, 0.0, 0.4), (u + 4.0, high, 0.4), (u - 4.0, high, 0.4)], WALL3, (0, 0, 1))
         for (v, col) in ((42.0, NEON[s % 2]), (46.0, NEON[(s + 1) % 2])):
@@ -2047,31 +1967,31 @@ def build_room(root):
 
     posters = ((north, -150.0, RED, YEL2), (north, 150.0, BLUE, CYAN), (south, -160.0, PURPLE, MAGENTA), (south, 160.0, GREEN_D, YEL2), (east, -120.0, ORANGE, WHITE),
                (west, 110.0, BLUE2, WARM2))
-    for (Wl, u, field, ink) in posters:                   # posters: a field, a frame, a star, three lines
+    for (Wl, u, field, ink) in posters:
         quad(mb, Wl, [(u - 17.0, 56.0, 0.5), (u + 17.0, 56.0, 0.5), (u + 17.0, 104.0, 0.5), (u - 17.0, 104.0, 0.5)], BLK3, (0, 0, 1))
         quad(mb, Wl, [(u - 15.5, 57.5, 0.7), (u + 15.5, 57.5, 0.7), (u + 15.5, 102.5, 0.7), (u - 15.5, 102.5, 0.7)], field, (0, 0, 1))
         star(mb, (u, 86.0), 9.0, 3.8, 0.9, ink, F=Wl, hint=Wl.d(0, 0, 1))
         for s in range(3):
             quad(mb, Wl, [(u - 11.0 + 2.0 * s, 62.0 + 4.0 * s, 0.9), (u + 11.0 - 2.0 * s, 62.0 + 4.0 * s, 0.9), (u + 11.0 - 2.0 * s, 64.0 + 4.0 * s, 0.9),
                           (u - 11.0 + 2.0 * s, 64.0 + 4.0 * s, 0.9)], ink, (0, 0, 1))
-    quad(mb, west, [(-126.0, 0.0, 0.5), (-98.0, 0.0, 0.5), (-98.0, 64.0, 0.5), (-126.0, 64.0, 0.5)], PITCH, (0, 0, 1))       # the way out
+    quad(mb, west, [(-126.0, 0.0, 0.5), (-98.0, 0.0, 0.5), (-98.0, 64.0, 0.5), (-126.0, 64.0, 0.5)], PITCH, (0, 0, 1))
     quad(mb, west, [(-124.0, 0.0, 0.7), (-100.0, 0.0, 0.7), (-100.0, 61.0, 0.7), (-124.0, 61.0, 0.7)], WOOD2, (0, 0, 1))
     quad(mb, west, [(-122.0, 68.0, 0.7), (-102.0, 68.0, 0.7), (-102.0, 78.0, 0.7), (-122.0, 78.0, 0.7)], BLK, (0, 0, 1))
     wall_text(glow, west, "CIKIS", -112.0, 76.5, 0.75, GREEN, 0.9)
-    for i in range(-2, 3):                                # the ceiling's panels: a dim grid of light
+    for i in range(-2, 3):
         for j in range(-2, 3):
             if (i + j) % 2 == 0:
                 px, py = 78.0 * i, -12.0 + 78.0 * j
                 glow.face([(px - 9.0, py - 9.0, CEIL_Z - 0.4), (px + 9.0, py - 9.0, CEIL_Z - 0.4), (px + 9.0, py + 9.0, CEIL_Z - 0.4), (px - 9.0, py + 9.0, CEIL_Z - 0.4)],
                           VIOLET, hint=DOWN)
-    for by in (-150.0, -40.0, 70.0, 150.0):               # the ceiling's beams
+    for by in (-150.0, -40.0, 70.0, 150.0):
         fbox(mb, ID, x0 + 0.5, x1 - 0.5, by - 4.0, by + 4.0, CEIL_Z - 7.0, CEIL_Z - 0.2, WALL1, skip=("top",))
-    for (px, py) in PENDANTS:                             # a rod from the ceiling, the shade, its lit underside
+    for (px, py) in PENDANTS:
         tube(lamps, (px, py, PENDANT_Z + 9.0), (px, py, CEIL_Z), 0.35, 0.35, 4, [BLK3])
         tube(lamps, (px, py, PENDANT_Z), (px, py, PENDANT_Z + 9.0), 13.0, 3.0, 12, [BLK3, GRAPH], cap1=BLK3)
         disc(glow, 12.2, 12, WARM, PENDANT_Z + 0.3, c=(px, py), hint=DOWN)
 
-    rnd = random.Random(1987)                             # the carpet's print: zigzags, triangles, dots, bars, crosses
+    rnd = random.Random(1987)
     z = 0.06
     step = 9.0
     for ix in range(-17, 18):
@@ -2112,13 +2032,13 @@ def build_machines(root):
         build_upright(mb, glow, screens[(n + 1) % 2], Wall(x, 142.0, FLOOR_Z, 0.0), UPRIGHT_K, tint, game)
     for (cx, field, tint, tint2) in NEIGHBOURS:
         build_neighbour(mb, glow, cx, field, tint, tint2)
-    for (bx, by, ang) in ((-150.0, 118.0, 0.0), (128.0, -150.0, 90.0)):        # benches
+    for (bx, by, ang) in ((-150.0, 118.0, 0.0), (128.0, -150.0, 90.0)):
         Bn = Fr(bx, by, FLOOR_Z, ang)
         fbox(mb, Bn, -22.0, 22.0, -6.0, 6.0, 14.0, 17.0, WOOD3, bottom=WOOD1)
         fbox(mb, Bn, -22.0, 22.0, 5.0, 7.0, 17.0, 32.0, WOOD3, skip=("bottom",))
         for sx in (-18.0, 18.0):
             fbox(mb, Bn, sx - 1.2, sx + 1.2, -5.0, 6.0, 0.0, 14.0, GRAPH, skip=("bottom", "top"))
-    for (px, py) in ((-203.0, -100.0), (-203.0, -148.0), (203.0, 172.0)):       # plants in their tubs
+    for (px, py) in ((-203.0, -100.0), (-203.0, -148.0), (203.0, 172.0)):
         revolve(mb, [(7.0, FLOOR_Z), (9.0, FLOOR_Z + 14.0), (8.2, FLOOR_Z + 14.0), (7.6, FLOOR_Z + 12.5)], 10, ["9c4f32", "8f4230", WOOD1], c=(px, py))
         disc(mb, 7.9, 10, WOOD1, FLOOR_Z + 12.6, c=(px, py))
         for k in range(5):
@@ -2137,25 +2057,22 @@ def build_machines(root):
     return ([mb.build("DECO_SumoPinballArcade_machines", parent=root), glow.build("DECO_SumoPinballGlow_machines", parent=root)]
             + [s.build("LIT_SumoPinballScreen_" + t, parent=root) for s, t in zip(screens, "ab")])
 
-# ================================================================ markers
-LANES = (-4.2, 0.0, 4.2)                                  # the top lanes' middles
-KEYS = ((0.0, -12.0), (0.0, 18.0))                        # the pendant lamps over the table: where its light comes from
-KEY_Z = 34.0                                              # (the light itself from lower down than the shades: it falls off with the square)
+LANES = (-4.2, 0.0, 4.2)
+KEYS = ((0.0, -12.0), (0.0, 18.0))
+KEY_Z = 34.0  # the light falls off with the square, so it sits lower than the shades
 
 def build_markers(root):
     mk("MK_ARENA_CENTER", (0, 0, 0), parent=root)
     for i, (x, y, z, fx, fy) in enumerate(SPAWNS, 1):
         mk("MK_SPAWN_%d" % i, (x, y, z), face_dir_deg(fx, fy), parent=root)
     for side, tag in ((-1, "L"), (1, "R")):
-        # A flipper: its pivot, its tip at rest and flicked (Unity reads its swing from these); a slingshot's
-        # kicking face: its two ends on the band.
+        # flipper: pivot, tip at rest and flicked (Unity reads its swing from these); slingshot: kick face ends
         mk("MK_PINBALL_FLIP_%s_PIVOT" % tag, flip_point(side, 0.0), parent=root)
         mk("MK_PINBALL_FLIP_%s_REST" % tag, flip_point(side, FL_LEN, FL_REST), parent=root)
         mk("MK_PINBALL_FLIP_%s_UP" % tag, flip_point(side, FL_LEN, FL_UP), parent=root)
         a, b, _, _, _ = sling_face(side)
         mk("MK_PINBALL_SLING_%s_A" % tag, (a[0], a[1], 0.0), parent=root)
         mk("MK_PINBALL_SLING_%s_B" % tag, (b[0], b[1], 0.0), parent=root)
-    # The outlane (two corners of it), the top lanes' middles, the drain's mouth.
     mk("MK_PINBALL_OUTLANE_L_A", (-W, Y0, 0.0), parent=root)
     mk("MK_PINBALL_OUTLANE_L_B", (OUTLANE_X, OUTLANE_TOP, 0.0), parent=root)
     mk("MK_PINBALL_OUTLANE_R_A", (W, APRON_TOP, 0.0), parent=root)
@@ -2163,7 +2080,6 @@ def build_markers(root):
     for n, x in enumerate(LANES, 1):
         mk("MK_PINBALL_LANE_%d" % n, (x, 26.8, 0.0), parent=root)
     mk("MK_PINBALL_MOUTH", (0.0, TIP_Y, 0.0), parent=root)
-    # Where the lights go.
     for n, (x, y) in enumerate(KEYS, 1):
         mk("MK_PINBALL_KEY_%d" % n, (x, y, KEY_Z), parent=root)
     mk("MK_PINBALL_GLASS", (0.0, HEAD_Y - 10.0, 21.0), parent=root)
@@ -2172,7 +2088,6 @@ def build_markers(root):
     mk("MK_PINBALL_SCREENS", (0.0, UPRIGHT_Y + 34.0, 8.0), parent=root)
     mk("MK_PINBALL_HALL", (0.0, 14.0, 0.0), parent=root)
 
-# ================================================================ export, checks, report
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
@@ -2202,16 +2117,16 @@ def open_floor(x, y, m):
     if off_table(x, y) > -m or in_pit(x, y, m) or near_solid(x, y, m):
         return False
     if x > RAIL_IN - m and y < LANE_TOP + 0.6 + m:
-        return False                                      # the shooter lane
+        return False
     if y < PIT_N + 3.6 + m and x > OUTLANE_X - m and abs(x) > TIP_X:
-        return False                                      # the aprons and the flippers' ends of the funnel
+        return False
     for side in (-1, 1):
         if inside(band_hull(sling_posts(side), SLING_BAND + m), x, y):
             return False
         px, py = side * PIV_X, PIV_Y
         if math.hypot(x - px, y - py) < FL_LEN + FL_R1 + m and y < py + (FL_LEN + m) * math.sin(math.radians(FL_UP)) + FL_R0:
             if (x - px) * -side > -FL_R0 - m:
-                return False                              # where a flipper lies or swings
+                return False
     return True
 
 def in_flipper_sweep(side, x, y, margin=0.2):
@@ -2262,7 +2177,6 @@ def check(report):
         if o.name.startswith(solid):
             low = min(p.z for p in pts)
             if o.name == "COL_SumoPinballDrain":
-                # The drain's walls: upright (nothing of them to land on) and deeper than a car is taken out at.
                 if any(abs(p.normal.z) > 1e-3 for p in o.data.polygons):
                     problems.append("the drain's walls lean: a car could land on them")
                 if low > -3.6:
@@ -2281,14 +2195,13 @@ def check(report):
                 if tall:
                     problems.append("%s stands where SumoMode's bar turns (%.1f m from the middle)" % (o.name, min(math.hypot(p.x, p.y) for p in tall)))
             continue
-        # Looked at only (the rig's lights too): nothing of it where a car knocked off an open edge still is.
+        # looked at only: nothing where a car knocked off an open edge still is
         look = pts + [mw @ p.center for p in o.data.polygons]
         hit = [p for p in look if FALL_BAND[0] < p.z < FALL_BAND[1] and off_table(p.x, p.y) > 0.3 and to_open_edge(p.x, p.y, beyond=True) < FALL_REACH]
         if hit:
             problems.append("%s: %d points where a falling car still is (e.g. %.1f, %.1f, %.1f)" % (o.name, len(hit), hit[0].x, hit[0].y, hit[0].z))
     if max(dome_z(0.0, 0.0), DOME_H) > 0.58:
         problems.append("the dome is too tall for SumoMode's hazards to take it for level floor")
-    # The starts: eight, apart, on open floor with floor ahead.
     if len([n for n in names if n.startswith("MK_SPAWN_")]) != 8:
         problems.append("eight starts expected")
     for i, a in enumerate(SPAWNS):
@@ -2303,12 +2216,11 @@ def check(report):
     for n, (x, y) in enumerate(LOOSE, 1):
         if not open_floor(x, y, 1.2) or any(math.hypot(x - s[0], y - s[1]) < 3.0 for s in SPAWNS):
             problems.append("token %d does not lie on open floor clear of the starts" % n)
-    # A bumper kicks a car 9 m/s away from it: either nobody gets behind it (it guards the edge) or the edge is far.
+    # a bumper kicks a car 9 m/s: nobody gets behind it (edge guard) or the edge is far
     for k, (bx, by) in enumerate(BUMPERS):
         gap = to_open_edge(bx, by)
         if 4.4 < gap < 8.0:
             problems.append("bumper %d stands %.1f m from the edge: a kick off it is a fall" % (k + 1, gap))
-    # The flippers: the V they lie on meets its mouth, the mouth lets a car through.
     if not (6.5 < 2 * TIP_X - 2 * FL_R1 < 8.5):
         problems.append("the drain's mouth is %.2f m wide" % (2 * TIP_X - 2 * FL_R1))
     report["problems"] = problems
@@ -2332,7 +2244,7 @@ def main():
     plastics = MB()
     gate = [(RAIL_IN + RAIL_T / 2, LANE_TOP - 0.46, 0.8), (RAIL_IN + RAIL_T / 2 + 0.3, LANE_TOP - 0.46, 2.0), (RAIL_OUT + RAIL_T / 2 - 0.3, LANE_TOP - 0.46, 2.0),
             (RAIL_OUT + RAIL_T / 2, LANE_TOP - 0.46, 0.96)]
-    for i, (p, q) in enumerate(zip(gate, gate[1:])):     # (each piece turned on its own axis: no two facets share a plane at the bends)
+    for i, (p, q) in enumerate(zip(gate, gate[1:])):  # each piece on its own axis: no two facets share a plane at the bends
         tube(plastics, p, q, 0.07, 0.07, 5, CHROME3, a0=0.45 * i, shade=True)
     for side in (-1, 1):
         build_sling(root, side, plastics)

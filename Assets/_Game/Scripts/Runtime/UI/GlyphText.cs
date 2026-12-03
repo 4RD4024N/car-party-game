@@ -6,14 +6,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// A line of key hints (or any text) whose <c>{Action}</c> placeholders are drawn as the device in use has them:
-    /// key caps on the keyboard, button glyphs on a pad (<see cref="InputGlyphs"/>). Lines break at <c>\n</c>; text
-    /// between the placeholders is plain labels that take the element's own text style (colour, size, shadow are
-    /// inherited). Redraws itself when the device, a binding or the language changes.
-    /// <code>new GlyphText("{Boost}: Boost   ·   {Reset}: Başa dön")</code>
-    /// A template may also be a language key's text: <c>GlyphText.FromKey("hud.hint.reset")</c>.
-    /// </summary>
+    /// <summary>A line of key hints whose {Action} placeholders are drawn as the device in use has them; redraws on device, binding or language change.</summary>
     public class GlyphText : VisualElement
     {
         string template;
@@ -31,7 +24,6 @@ namespace CarParty.UI
             Template = template;
         }
 
-        /// <summary>A hint whose text is a key of the language tables (follows the language too).</summary>
         public static GlyphText FromKey(string key)
         {
             var text = new GlyphText();
@@ -39,7 +31,6 @@ namespace CarParty.UI
             return text;
         }
 
-        /// <summary>The text with its <c>{Action}</c> placeholders; set again only rebuilds when it differs.</summary>
         public string Template
         {
             get => template;
@@ -52,7 +43,6 @@ namespace CarParty.UI
             }
         }
 
-        /// <summary>The language key the text comes from (null: <see cref="Template"/> as given).</summary>
         public string Key
         {
             get => key;
@@ -69,7 +59,6 @@ namespace CarParty.UI
         void Rebuild()
         {
             Clear();
-            // From a key: the language's text, its placeholders left for us (Loc fills only what it knows).
             string text = key != null ? LocTemplate(key) : template;
             if (string.IsNullOrEmpty(text)) return;
             foreach (var line in text.Split('\n'))
@@ -84,7 +73,7 @@ namespace CarParty.UI
 
         static string LocTemplate(string key)
         {
-            // Loc would turn {Boost} into its plain-text label; here it must stay a placeholder to become a glyph.
+            // Loc would turn {Boost} into plain text, here it must stay a placeholder
             var hook = Loc.ActionText;
             Loc.ActionText = null;
             try
@@ -169,8 +158,6 @@ namespace CarParty.UI
             }
             row.Add(group);
         }
-
-        // ================= Every hint follows the device and the language =================
 
         static void Track(GlyphText text)
         {

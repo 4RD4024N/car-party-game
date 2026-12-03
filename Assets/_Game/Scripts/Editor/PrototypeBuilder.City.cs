@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>The cops-and-robbers city (Assets/_Game/Art/City/City.fbx, modelled in Blender, see ArtSource/City).</summary>
     public static partial class PrototypeBuilder
     {
         const string CityFolder = Root + "/Art/City";
@@ -16,10 +15,9 @@ namespace CarParty.EditorTools
         const string CityPalettePath = CityFolder + "/city_palette.png";
         const string FootballModelPath = Root + "/Art/Arenas/FootballField.fbx";
         const string SumoModelPath = Root + "/Art/Arenas/SumoArenas.fbx";
-        /// <summary>Where the city sits in the Playground scene: far east, clear of the playground and the arenas.</summary>
         static readonly Vector3 CityOrigin = new(700f, 0f, 0f);
 
-        /// <summary>Kilograms per breakable type (BRK_&lt;type&gt;_nn); a car is ~800-1900 kg.</summary>
+        // kg per breakable type (BRK_<type>_nn); cars are ~800-1900 kg
         static readonly Dictionary<string, float> BreakableMass = new()
         {
             ["lamp"] = 120f, ["trafficlight"] = 150f, ["sign"] = 40f, ["hydrant"] = 70f, ["bench"] = 60f,
@@ -28,17 +26,12 @@ namespace CarParty.EditorTools
             ["newsstand"] = 50f, ["rail"] = 25f, ["crossing_arm"] = 20f, ["piece"] = 30f,
         };
 
-        /// <summary>The city's game markers (MK_ empties in the FBX).</summary>
         class CityMarkers
         {
             public Transform[] cops, robbers, loot, escapes, respawns;
             public Transform hideout, policeStation, bank;
         }
 
-        /// <summary>
-        /// Puts the city and the cops-and-robbers mode into the existing Playground scene (keeping everything else in
-        /// it): replaces a previous city, and adds the mode to the GameManager's list.
-        /// </summary>
         public static void AddCityToPlayground()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
@@ -71,14 +64,11 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] City added to the Playground at {CityOrigin}; modes: {list.Count}");
         }
 
-        /// <summary>The city, its loot and drop-off markers, and the mode (with its LootState) on <paramref name="systems"/>.</summary>
         static CopsAndRobbersMode AddCopsAndRobbers(GameObject systems)
         {
             var (city, markers) = BuildCity();
-            // Ramps in front of the kerbs, walls in the holes (beside the tunnel's mouth...).
             FixCityGround(city);
 
-            // Gold bags (shown by LootState) and the lit drop-off zones (hideout + escapes).
             var gold = CreateMaterial("LootGold", new Color(1f, 0.78f, 0.15f), 0.7f);
             var lootBeam = CreateFxMaterial("LootBeam", additive: true, SoftParticleTexture());
             lootBeam.SetColor("_BaseColor", new Color(1f, 0.75f, 0.2f, 0.35f));
@@ -129,7 +119,7 @@ namespace CarParty.EditorTools
             AssignArray(lootSo.FindProperty("dropZones"), zoneObjects);
             lootSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // Round spawns by slot (before the mode sorts the teams): alternately a cop and a robber spot.
+            // spawns alternate cop and robber by slot, before the mode sorts teams
             var mixed = new List<Transform>();
             for (int i = 0; i < 4; i++)
             {
@@ -142,11 +132,6 @@ namespace CarParty.EditorTools
                 ("fallHeight", CityOrigin.y - 5f), ("roundTimeLimit", 180f), ("policeCarModel", 0));
         }
 
-        /// <summary>
-        /// Instantiates the city FBX at <see cref="CityOrigin"/> and sets it up by its name prefixes:
-        /// ROAD_/SOLID_ visible with mesh colliders, COL_ invisible colliders, BLD_/DECO_/WATER_ visual only,
-        /// BRK_ networked rigid props (box collider from the mesh, mass by type), MK_ markers.
-        /// </summary>
         static (GameObject city, CityMarkers markers) BuildCity()
         {
             ConfigureCityImport();
@@ -181,11 +166,7 @@ namespace CarParty.EditorTools
             return (city, markers);
         }
 
-        /// <summary>
-        /// Sets up a model made with the prefix rules (city, arenas): ROAD_/SOLID_ visible with mesh colliders, COL_
-        /// invisible colliders, BLD_/DECO_/WATER_ visual only, BRK_ networked rigid props (box collider from the mesh,
-        /// mass by type), ROT_&lt;deg/s&gt;_ kinematic turning obstacles, MK_ markers (no renderer).
-        /// </summary>
+        /// <summary>prefix rules: ROAD_/SOLID_ mesh colliders, COL_ invisible colliders, BLD_/DECO_/WATER_ visual only, BRK_ networked props, ROT_<deg/s>_ turning obstacles, MK_ markers</summary>
         static void SetupPrefixedObjects(GameObject root, Material material)
         {
             foreach (var t in root.GetComponentsInChildren<Transform>(true).ToList())
@@ -210,18 +191,18 @@ namespace CarParty.EditorTools
                 else if (name.StartsWith("BLD_") || name.StartsWith("DECO_") || name.StartsWith("WATER_"))
                 {
                     MakeStatic(go);
-                    // Clouds hang over the whole place: their shadows would blot the ground.
+                    // cloud shadows would blot the ground
                     if (renderer && name.Contains("cloud")) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 else if (name.StartsWith("BRK_") && go.GetComponent<MeshFilter>())
                 {
-                    go.AddComponent<BoxCollider>(); // sized to the mesh
+                    go.AddComponent<BoxCollider>();
                     AddBody(go, BreakableMass.TryGetValue(BreakableType(name), out float mass) ? mass : 40f);
                     MakeNetworked(go);
                 }
                 else if (name.StartsWith("ROT_"))
                 {
-                    // ROT_35_sweeper: 35 degrees a second about the vertical through its origin.
+                    // ROT_35_sweeper: 35 deg/s about the vertical through its origin
                     AddMeshCollider(go);
                     var body = go.AddComponent<Rigidbody>();
                     body.isKinematic = true;
@@ -248,7 +229,6 @@ namespace CarParty.EditorTools
 
         static void ConfigureCityImport() => ConfigurePrefixedImport(CityModelPath);
 
-        /// <summary>Model import for prefixed models: no materials, colliders, animation, cameras or lights; the palette flat.</summary>
         static void ConfigurePrefixedImport(string modelPath)
         {
             if (AssetImporter.GetAtPath(modelPath) is ModelImporter model)
@@ -265,7 +245,6 @@ namespace CarParty.EditorTools
             }
             if (AssetImporter.GetAtPath(CityPalettePath) is TextureImporter palette)
             {
-                // Flat colour cells: no blending between neighbours.
                 bool changed = palette.filterMode != FilterMode.Point || palette.mipmapEnabled
                                || palette.textureCompression != TextureImporterCompression.Uncompressed;
                 palette.filterMode = FilterMode.Point;
@@ -277,17 +256,14 @@ namespace CarParty.EditorTools
         }
 
 
-        /// <summary>Logs what the city FBX holds: objects per name prefix, markers, breakable types, bounds.</summary>
         public static void ReportCity() => ReportPrefixedModel(CityModelPath);
 
-        /// <summary>Batch mode: -executeMethod ...ReportArenas logs the football field and the sumo arena set.</summary>
         public static void ReportArenas()
         {
             ReportPrefixedModel(FootballModelPath);
             ReportPrefixedModel(SumoModelPath);
         }
 
-        /// <summary>Logs a prefixed (ROAD_/BLD_/BRK_/MK_...) model: objects per prefix, markers, breakables, bounds.</summary>
         static void ReportPrefixedModel(string path)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);

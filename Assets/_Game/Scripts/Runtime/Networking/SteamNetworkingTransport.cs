@@ -7,10 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Netcode for GameObjects transport over Steam Networking Sockets (P2P through Valve's relay,
-    /// so no port forwarding is needed). The client connects to the host's SteamID.
-    /// </summary>
+    /// <summary>NGO transport over Steam Networking Sockets (P2P through Valve's relay, no port forwarding). The client connects to the host's SteamID.</summary>
     public class SteamNetworkingTransport : NetworkTransport
     {
         const int ServerId = 0;
@@ -39,8 +36,7 @@ namespace CarParty.Networking
         readonly Dictionary<HSteamNetConnection, ulong> connectionToClient = new();
         readonly IntPtr[] messagePointers = new IntPtr[MaxMessagesPerPoll];
         readonly Queue<(ulong clientId, byte[] data)> receivedMessages = new();
-        // Reliable messages Steam's full send buffer refused, oldest first. Netcode never resends a message once the
-        // transport has it: one lost here (a car coming back into the world, say) would stay lost.
+        // reliable messages Steam's full send buffer refused, oldest first; NGO never resends once the transport has one, so a lost car re-entering the world would stay lost
         readonly Dictionary<HSteamNetConnection, Queue<byte[]>> backlogs = new();
 
         Callback<SteamNetConnectionStatusChangedCallback_t> statusChangedCallback;
@@ -154,7 +150,8 @@ namespace CarParty.Networking
 
         void ReceiveBatch()
         {
-            FlushBacklogs(); // every frame, so what waits leaves even when nothing new is sent
+            // every frame, so what waits leaves even when nothing new is sent
+            FlushBacklogs();
             int count;
             if (isServer)
             {
@@ -192,7 +189,8 @@ namespace CarParty.Networking
             if (reliable && backlogs.TryGetValue(connection, out var backlog) && backlog.Count > 0)
             {
                 FlushBacklog(connection, backlog);
-                if (backlog.Count > 0) // still no room: behind the ones waiting, to keep the order
+                // still no room: behind the ones waiting, to keep the order
+                if (backlog.Count > 0)
                 {
                     backlog.Enqueue(payload.AsSpan().ToArray());
                     return;
@@ -203,7 +201,8 @@ namespace CarParty.Networking
             var result = SendNow(connection, payload, flags);
             if (result == EResult.k_EResultLimitExceeded)
             {
-                if (!reliable) return; // the next update replaces it
+                // unreliable: the next update replaces it
+                if (!reliable) return;
                 if (!backlogs.TryGetValue(connection, out backlog)) backlogs[connection] = backlog = new Queue<byte[]>();
                 backlog.Enqueue(payload.AsSpan().ToArray());
             }
@@ -224,7 +223,7 @@ namespace CarParty.Networking
                 if (backlog.Count > 0) FlushBacklog(connection, backlog);
         }
 
-        // Oldest first, until Steam's buffer is full again.
+        // oldest first until Steam's buffer is full again
         void FlushBacklog(HSteamNetConnection connection, Queue<byte[]> backlog)
         {
             while (backlog.Count > 0)

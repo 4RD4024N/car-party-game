@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The mine race's map "Dev Mayın Avcısı": a 16 x 16 square raced corner to corner, on a rigid grey grid with no sand,
-    /// where a crossed cell shows the mines round it. See <see cref="MineRetroGrid"/> and <see cref="MineRetroArena"/>;
-    /// this is only the mode's side of them.
-    /// </summary>
+    /// <summary>The "Dev Mayın Avcısı" map: a 16 x 16 grey grid raced corner to corner, no sand</summary>
     public partial class MineRaceMode
     {
         const string MineRetroInstructions = "mode.mine.rules.retro";
@@ -17,7 +13,6 @@ namespace CarParty.Modes
         readonly MineRetroBots mineRetroBots = new();
         byte[] mineRetroCounts;
 
-        /// <summary>Every machine: the square instead of the strip. Its marks stay null, so the strip's sand view stays idle.</summary>
         void BuildMineRetro()
         {
             columns = MineRetroGrid.Side;
@@ -27,7 +22,6 @@ namespace CarParty.Modes
             MineRetroArena.Build(root, center, this);
         }
 
-        /// <summary>Host, for a new round: the mines, then the first move opened for everyone (the start corner's numbers).</summary>
         void LayMineRetro()
         {
             mineRetroBots.Clear();
@@ -50,7 +44,7 @@ namespace CarParty.Modes
         {
             if (finished.Contains(bot))
             {
-                // Out of the way in the finish corner: the start's places, mirrored.
+                // out of the way: the start's places, mirrored
                 Vector3 spot = -MineRetroGrid.StartOffset(bot.Slot);
                 return BotGoal.DriveTo(center + spot, 0f).AvoidingCars();
             }

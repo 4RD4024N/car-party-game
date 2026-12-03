@@ -24,14 +24,8 @@ using Random = UnityEngine.Random;
 namespace CarParty.Tests
 {
     /// <summary>
-    /// Not a check: films the trailers' footage. Eight bots (the local player handed to a bot too) play the modes one
-    /// after another while a camera rig of its own (chase, lead, orbit, crane, fly-by, wheel, top) films them; every
-    /// shot is piped to ffmpeg as its own clip in Recordings/Trailer/raw, listed in shots.jsonl. The game runs on
-    /// a fixed clock (<see cref="Time.captureFramerate"/>), so nothing is dropped however slow the frames are; a slow
-    /// motion shot is filmed at a multiple of the frame rate.
-    /// <para>Run alone, in batch mode with a GPU (no -nographics):
-    /// <c>-runTests -testPlatform PlayMode -testFilter CarParty.Tests.TrailerCapture</c>. Environment:
-    /// TRAILER_FFMPEG (ffmpeg.exe), TRAILER_SEGMENTS (a comma list of segment names to film, default all).</para>
+    /// Not a check: films trailer footage, eight bots in turn with a camera rig of its own, one ffmpeg clip per shot in Recordings/Trailer/raw.
+    /// Run alone with a GPU: -testFilter CarParty.Tests.TrailerCapture. Env: TRAILER_FFMPEG, TRAILER_SEGMENTS (comma list).
     /// </summary>
     [Explicit, Category("Trailer")]
     public class TrailerCapture
@@ -51,7 +45,6 @@ namespace CarParty.Tests
         string segment;
         int shotIndex;
 
-        // Real cars first: what the bots drive, turned round every segment.
         static readonly int[] Showroom = { 10, 13, 14, 11, 1, 8, 15, 12, 3, 5, 0, 2, 6, 7, 4 };
         int showroomOffset;
 
@@ -121,8 +114,6 @@ namespace CarParty.Tests
             SessionManager.LastError = null;
         }
 
-        // ================= The film =================
-
         IEnumerable<(string name, Func<IEnumerator> film)> Segments()
         {
             yield return ("showroom", Showroom_);
@@ -176,7 +167,6 @@ namespace CarParty.Tests
             yield return EndMatch();
         }
 
-        // Every track once (each round another), the grid and the start filmed too.
         IEnumerator Race(int rounds)
         {
             for (int round = 0; round <= rounds; round++)
@@ -185,7 +175,6 @@ namespace CarParty.Tests
                 else yield return NextRound();
                 string map = gm.Mode ? gm.Mode.MapKey : "";
                 Debug.Log($"[Trailer] race on {map}");
-                // The grid: the card is up, then 3-2-1 and away.
                 yield return Wait(() => gm.State == GameState.Countdown && gm.StateTimeRemaining < gm.CountdownSeconds + 0.6f, 30f);
                 yield return Film(S(Style.Grid, 7));
                 yield return PlayFor(6f);
@@ -200,7 +189,6 @@ namespace CarParty.Tests
             yield return EndMatch();
         }
 
-        // The drift port, by day and by night (a coin each time the port comes up).
         IEnumerator Drift()
         {
             var filmed = new HashSet<bool>();
@@ -225,7 +213,6 @@ namespace CarParty.Tests
             }
         }
 
-        // The twists: a few rounds of sumo and the derby, every round with one.
         IEnumerator Mutators()
         {
             var rules = gm.Rules;
@@ -245,7 +232,6 @@ namespace CarParty.Tests
             gm.SetRules(rules);
         }
 
-        // The cars in a row in the room's park, every model in turn: a dolly along the row and an orbit round each.
         IEnumerator Showroom_()
         {
             yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 30f);
@@ -271,12 +257,9 @@ namespace CarParty.Tests
                 yield return Film(new Shot { style = Style.Orbit, seconds = 5, hero = players[0], row = row });
                 yield return Film(new Shot { style = Style.Orbit, seconds = 5, hero = players[players.Count / 2], row = row });
             }
-            // The park itself from the air.
             yield return Film(S(Style.Crane, 8));
             showroomOffset = 0;
         }
-
-        // ================= The match =================
 
         IEnumerator StartMatch<T>(bool waitForPlay = true) where T : GameMode
         {
@@ -287,7 +270,6 @@ namespace CarParty.Tests
                 Debug.LogWarning($"[Trailer] no {typeof(T).Name} in the Playground");
                 yield break;
             }
-            // Other cars each time.
             var players = NetworkPlayer.All.OrderBy(p => p.Slot).ToList();
             for (int i = 0; i < players.Count; i++) SetCarModel(players[i], Showroom[(i + showroomOffset) % Showroom.Length]);
             showroomOffset += 3;
@@ -301,7 +283,7 @@ namespace CarParty.Tests
 
         IEnumerator NextRound()
         {
-            // The round is over when it is over; a race ends when someone finishes - hurry it along.
+            // a race ends when someone finishes: hurry it along
             gm.RequestEndMatch();
             yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 40f);
             yield return StartMatch<RaceMode>(waitForPlay: false);
@@ -333,12 +315,9 @@ namespace CarParty.Tests
             return field?.GetValue(football) is Rigidbody body && body ? body.position : null;
         }
 
-        // ================= The game's look =================
-
         const BindingFlags Statics = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
 
-        // The sky, sun, fog and post-processing (PartyAtmosphere, ModeGrading) stay off in batch mode, as tests need
-        // nothing drawn: the trailer wants the game as players see it, so they are put up by hand here.
+        // sky, sun, fog and post-processing stay off in batch mode; the trailer wants the real look
         static void ShowTheGamesLook()
         {
             typeof(PartyAtmosphere).GetMethod("EnsureInstance", Statics)?.Invoke(null, null);
@@ -363,7 +342,6 @@ namespace CarParty.Tests
             if (Camera.main) typeof(PartyAtmosphere).GetMethod("EnableCameraPostProcessing", Statics)?.Invoke(null, new object[] { Camera.main });
         }
 
-        // The local player is driven like the others: its car is in every shot as one of the eight.
         static void MakeLocalABot()
         {
             var local = NetworkPlayer.Local;
@@ -381,11 +359,8 @@ namespace CarParty.Tests
             if (field?.GetValue(player) is NetworkVariable<byte> value) value.Value = (byte)model;
         }
 
-        // ================= A shot =================
-
         IEnumerator Film(Shot shot)
         {
-            // A round between rounds: wait for play (a race's grid is filmed in the countdown).
             if (shot.style != Style.Grid && shot.style != Style.Dolly && gm.State != GameState.Lobby)
                 yield return Wait(() => gm.State == GameState.Playing, 30f);
             string name = $"{segment}_{shotIndex++:00}_{shot.style.ToString().ToLowerInvariant()}{(shot.slow > 1 ? "_slow" : "")}";
@@ -398,8 +373,7 @@ namespace CarParty.Tests
             var stream = process.StandardInput.BaseStream;
             var cam = Camera.main;
             int written = 0;
-            // Filmed from the rig's LateUpdate, its pose and the cars' of the same frame (WaitForEndOfFrame never
-            // comes in batch mode).
+            // filmed from the rig's LateUpdate: WaitForEndOfFrame never comes in batch mode
             rig.Capture = () =>
             {
                 if (written >= frames) return;
@@ -450,7 +424,6 @@ namespace CarParty.Tests
             return Process.Start(info);
         }
 
-        // The car with the most going on round it: speed, and other cars close by.
         static NetworkPlayer PickHero(Style style)
         {
             var cars = NetworkPlayer.All.Where(p => p && p.IsInWorld).ToList();
@@ -505,7 +478,6 @@ namespace CarParty.Tests
 
         public void Clear() => shot = null;
 
-        /// <summary>Films the frame, once the pose is set.</summary>
         public Action Capture;
 
         void LateUpdate()
@@ -535,7 +507,7 @@ namespace CarParty.Tests
             Vector3 wantHeading = velocity.magnitude > 3f ? velocity.normalized : car.forward;
             Vector3 wantUp = car.up.y > 0.2f ? Vector3.Lerp(Vector3.up, car.up, 0.5f).normalized : car.up;
             if (shot.style is TrailerCapture.Style.Chase or TrailerCapture.Style.Lead or TrailerCapture.Style.Orbit or TrailerCapture.Style.Crane)
-                wantUp = car.up.y > 0.6f ? Vector3.up : car.up; // a loop or a wall ride: turn with the car
+                wantUp = car.up.y > 0.6f ? Vector3.up : car.up;
             if (first)
             {
                 heading = wantHeading;
@@ -545,7 +517,6 @@ namespace CarParty.Tests
             up = Vector3.Slerp(up, wantUp, 1f - Mathf.Exp(-dt * 3f)).normalized;
             Vector3 right = Vector3.Cross(up, heading).normalized;
 
-            // Where the action is: the cars in the world, near the hero (or the mode's focus, the ball).
             var cars = NetworkPlayer.All.Where(p => p && p.IsInWorld).Select(p => p.transform.position).ToList();
             Vector3 focusPoint = shot.focus?.Invoke(gm) ?? Centroid(cars, car.position);
             float spread = cars.Count > 0 ? cars.Max(c => Vector3.Distance(c, focusPoint)) : 10f;
@@ -619,7 +590,6 @@ namespace CarParty.Tests
                 }
                 case TrailerCapture.Style.Grid:
                 {
-                    // Low at the front of the grid, rising and pulling back over the cars as they go.
                     if (first)
                     {
                         anchor = Centroid(cars, car.position);
@@ -651,10 +621,8 @@ namespace CarParty.Tests
                 default:
                     return;
             }
-            // Nothing between the camera and what it films: pulled in front of a wall, a stand, a tree.
             if (shot.style is not (TrailerCapture.Style.FlyBy or TrailerCapture.Style.Wheel))
                 pos = Unblock(look, pos, dt);
-            // A hand on the camera: a slow, small wander.
             float n1 = Mathf.PerlinNoise(t * 0.35f, 1.7f) - 0.5f, n2 = Mathf.PerlinNoise(3.1f, t * 0.35f) - 0.5f;
             var rotation = Quaternion.LookRotation(look - pos, up) * Quaternion.Euler(n1 * 1.2f, n2 * 1.2f, 0f);
             transform.SetPositionAndRotation(pos, rotation);
@@ -663,8 +631,7 @@ namespace CarParty.Tests
 
         float reach = 1f;
 
-        // The camera brought in along the line from what it looks at, in front of the nearest solid thing in the way
-        // (cars, props and triggers do not count); it pulls in at once and eases back out.
+        // pulls in front of the nearest solid thing at once, eases back out
         Vector3 Unblock(Vector3 from, Vector3 to, float dt)
         {
             Vector3 line = to - from;
@@ -688,7 +655,6 @@ namespace CarParty.Tests
             return true;
         }
 
-        // A spot by the road ahead of the car, on the ground, that sees the car now and where it will be.
         Vector3 FlyByAnchor(Vector3 car, Vector3 heading, Vector3 right, float speed)
         {
             float ahead = Mathf.Clamp(speed * 1.9f, 14f, 70f);
@@ -725,7 +691,6 @@ namespace CarParty.Tests
         static Vector3 Centroid(List<Vector3> points, Vector3 fallback)
         {
             if (points.Count == 0) return fallback;
-            // The middle of the pack round the fallback (the hero), not of cars strewn across the map.
             var near = points.Where(p => Vector3.Distance(p, fallback) < 45f).ToList();
             if (near.Count == 0) near = points;
             return near.Aggregate(Vector3.zero, (s, p) => s + p) / near.Count;

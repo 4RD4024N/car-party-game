@@ -4,15 +4,8 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// Decides what lies either side of the road at every sample, from the corner analysis:
-    /// <list type="bullet">
-    /// <item>everywhere: the edge line and a grass strip;</item>
-    /// <item>inside a corner: a kerb around the apex;</item>
-    /// <item>outside a corner: a kerb from the apex out past the exit, and a run-off as deep as the entry speed calls for
-    /// (gravel for slow corners, asphalt for fast ones), tapering in before the entry and out after the exit.</item>
-    /// </list>
-    /// Widths are then blended along the road so nothing jumps, and the inside of every bend is kept within a share of its
-    /// radius (outer band first, then grass, then kerb give way) so no band folds over itself.
+    /// Decides what lies either side of the road at every sample: edge line and grass everywhere, kerbs at corners,
+    /// run-off (gravel or asphalt) sized by entry speed. Widths are blended and kept inside the bend radius.
     /// </summary>
     public static class BandAssigner
     {
@@ -22,11 +15,10 @@ namespace CarParty.TrackGen
             var sections = new CrossSection[n];
             if (n == 0) return sections;
 
-            // Raw targets per side (index 0 left, 1 right).
+            // per side: 0 left, 1 right
             var kerb = new[] { new float[n], new float[n] };
             var outer = new[] { new float[n], new float[n] };
-            // Whether the run-off at a sample is asphalt: taken from the corner whose run-off is deepest there, never blended,
-            // so two corners of different kinds meet in one clean switch.
+            // asphalt run-off comes from the deepest corner there and is never blended, so kinds switch cleanly
             var outerAsphalt = new[] { new bool[n], new bool[n] };
 
             if (analysis?.corners != null)
@@ -38,19 +30,17 @@ namespace CarParty.TrackGen
 
                     if (corner.turnDegrees >= settings.kerbMinTurn && settings.kerbWidth > 0f)
                     {
-                        // Inside kerb: around the apex.
                         float half = Mathf.Max(10f, corner.length * settings.insideKerbSpan);
                         Stamp(line, kerb[inside], corner.apex, half, half, settings.kerbWidth, 0f);
-                        // Outside kerb: from just before the apex to past the exit.
                         float toExit = line.Forward(corner.apex, corner.exit);
                         Stamp(line, kerb[outside], corner.apex, 5f, toExit + settings.exitKerbExtra, settings.kerbWidth, 0f);
                     }
 
-                    // A car leaves the road at about the speed it turns in at: the estimated speed at the corner's entry.
+                    // a car leaves the road at about its entry speed
                     float entrySpeed = analysis.speed != null ? analysis.speed[corner.entry] : corner.apexSpeed;
                     float depth = Mathf.Clamp(settings.runoffPerSpeedSquared * entrySpeed * entrySpeed, settings.runoffMin,
                         settings.runoffMax);
-                    // Cars go off on the outside from about halfway into the corner to past its exit.
+                    // cars go off on the outside from about halfway into the corner to past its exit
                     float before = 0.5f * line.Forward(corner.entry, corner.apex) + settings.runoffLead;
                     float after = line.Forward(corner.apex, corner.exit) + settings.runoffTrail;
                     bool asphalt = corner.apexSpeed > settings.asphaltRunoffAboveSpeed;
@@ -58,7 +48,7 @@ namespace CarParty.TrackGen
                 }
             }
 
-            // Blend: kerbs only over a few metres (their ends ramp), the rest over the blend length.
+            // kerbs blend over a few metres, the rest over blendLength
             for (int s = 0; s < 2; s++)
             {
                 kerb[s] = line.Smooth(kerb[s], Mathf.Min(4f, settings.blendLength));
@@ -83,7 +73,7 @@ namespace CarParty.TrackGen
                     side.outerType = side.outer <= 0f ? BandType.None
                         : outerAsphalt[s][i] ? BandType.Runoff : BandType.Gravel;
 
-                    // The inside of a bend (right side when turning right): keep everything within a share of the radius.
+                    // inside of a bend: keep everything within a share of the radius
                     bool isInside = (s == 1 && k > 0f) || (s == 0 && k < 0f);
                     if (isInside && Mathf.Abs(k) > 1e-5f)
                     {
@@ -102,10 +92,8 @@ namespace CarParty.TrackGen
         }
 
         /// <summary>
-        /// Where the bands of one stretch would reach another stretch of road (a hairpin's legs, a loop coming back past
-        /// itself), both give way so the barrier stands halfway across the gap between the two roads. Probes outward from
-        /// each road edge every metre; samples are bucketed in a horizontal grid, and stretches more than 10 m apart in
-        /// height (a bridge) are left alone.
+        /// Where bands would reach another stretch of road (hairpin legs), both give way so the barrier stands halfway between.
+        /// Stretches more than 10 m apart in height (a bridge) are left alone.
         /// </summary>
         static void ResolveNeighbours(TrackLine line, CrossSection[] sections)
         {
@@ -135,9 +123,8 @@ namespace CarParty.TrackGen
                     {
                         Vector3 p = s.PointAt(right ? x : -x);
                         if (!OnOtherRoad(line, grid, Cell, maxRoad, i, p, LevelGap)) continue;
-                        // Halfway across the gap between the roads is all this side may use, less the barrier gap in front
-                        // of its barrier and the barrier's own thickness behind it (the two barriers stand back to back).
-                        const float BarrierBody = 1.3f; // the thickest barrier: two rows of tyres
+                        // this side gets half the gap, less its barrier gap and the barrier's thickness (they stand back to back)
+                        const float BarrierBody = 1.3f; // two rows of tyres
                         float gap = x - road;
                         float room = Mathf.Max(0f, gap * 0.5f - bands.barrierGap - BarrierBody);
                         ShrinkInto(ref bands, room);
@@ -163,7 +150,7 @@ namespace CarParty.TrackGen
                     var o = line.samples[j];
                     Vector3 d = p - o.position;
                     if (Mathf.Abs(d.y) > levelGap) continue;
-                    // Only other stretches: a point beside this road is always near this road's own samples.
+                    // skip our own stretch
                     float reachOther = Mathf.Max(o.widthLeft, o.widthRight);
                     if (line.Separation(self, j) < 3f * (reachOther + 20f)) continue;
                     float along = Vector3.Dot(d, o.tangent);
@@ -175,7 +162,7 @@ namespace CarParty.TrackGen
             return false;
         }
 
-        /// <summary>Gives way outer band first, then grass, then kerb, until everything beyond the road fits in <paramref name="room"/>.</summary>
+        /// <summary>Shrinks outer band first, then grass, then kerb, until everything fits in <paramref name="room"/>.</summary>
         static void ShrinkInto(ref SideBands side, float room)
         {
             float excess = side.Beyond - room;
@@ -191,10 +178,9 @@ namespace CarParty.TrackGen
         }
 
         /// <summary>
-        /// Writes <paramref name="value"/> over the samples from <paramref name="before"/> metres behind sample
-        /// <paramref name="centre"/> to <paramref name="after"/> metres ahead, ramping in and out over <paramref name="taper"/>
-        /// metres outside that span. Keeps the larger of old and new; where the new one wins, <paramref name="owner"/> (if given)
-        /// takes <paramref name="ownerValue"/>.
+        /// Writes <paramref name="value"/> from <paramref name="before"/> m behind to <paramref name="after"/> m ahead of
+        /// sample <paramref name="centre"/>, tapering over <paramref name="taper"/> m. Keeps the larger; where the new one wins,
+        /// <paramref name="owner"/> takes <paramref name="ownerValue"/>.
         /// </summary>
         static void Stamp(TrackLine line, float[] target, int centre, float before, float after, float value, float taper,
             bool[] owner = null, bool ownerValue = false)
@@ -220,7 +206,7 @@ namespace CarParty.TrackGen
                 Put(line.Wrap(i), d - before);
             }
 
-            // past: metres beyond the span's end (≤ 0 inside the span).
+            // past: metres beyond the span's end (<= 0 inside)
             void Put(int i, float past)
             {
                 float w = past <= 0f ? 1f : taper > 0f ? 1f - Mathf.SmoothStep(0f, 1f, past / taper) : 0f;

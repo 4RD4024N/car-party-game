@@ -15,7 +15,7 @@ namespace CarParty.Tests
             surface = surface, other = ImpactOther.World,
         };
 
-        // A flat panel of vertices (6 m along x, 2 m high, 5 cm apart) in the XY plane: the side of a car.
+        // flat panel in XY, 6 m x 2 m, vertices 5 cm apart
         static Vector3[] Panel()
         {
             var v = new List<Vector3>();
@@ -31,18 +31,14 @@ namespace CarParty.Tests
             var s = CarDamage.DentSettings.Default;
             foreach (float speed in new[] { 10f, 25f, 40f })
             {
-                // Even counted at a wall's full energy, a cone or a hay bale is no dent.
                 Assert.AreEqual(0f, CarDamage.ShapeOf(Hit(ImpactSurface.Plastic, speed, speed), s).depth, $"cone {speed}");
                 Assert.AreEqual(0f, CarDamage.ShapeOf(Hit(ImpactSurface.Soft, speed, speed), s).depth, $"hay {speed}");
             }
-            // Below the dent threshold nothing dents, but the paint is marked.
             var touch = CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 3f, 3f), s);
             Assert.AreEqual(0f, touch.depth);
             Assert.Greater(touch.scratch, 0f);
-            // The dent as it always was: by the energy alone, the same off a wall or a crate (no softening).
             float wall = CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 15f, 15f), s).depth;
             Assert.AreEqual(wall, CarDamage.ShapeOf(Hit(ImpactSurface.Wood, 15f, 15f), s).depth, 1e-5f);
-            // Harder is deeper and scratches more.
             Assert.Greater(CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 20f, 20f), s).depth, wall);
             Assert.Greater(CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 20f, 20f), s).scratch, touch.scratch);
         }
@@ -57,10 +53,8 @@ namespace CarParty.Tests
             Assert.AreEqual(1f, scrape.stretch, 1e-4f, "dents keep their natural round crumple");
             Assert.AreEqual(square.depth, scrape.depth, 1e-5f);
             Assert.Greater(scrape.scratchStretch, 2f);
-            // The scratch is light: even a wreck does not take the paint to bare metal in one go.
             Assert.Less(CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 25f, 25f), s).scratch, 0.6f);
 
-            // On a panel: the scrape's scratch runs along the car (x) much further than across it (y).
             var stock = Panel();
             var mask = new List<Vector2>(new Vector2[stock.Length]);
             CarDamage.Scratch(stock, mask, null, Vector3.zero, Vector3.right, scrape.scratchRadius, scrape.scratchStretch, scrape.scratch, 0f);
@@ -113,15 +107,14 @@ namespace CarParty.Tests
                 any |= a[i] != stock[i];
             }
             Assert.IsTrue(any, "the hits dented the panel");
-            // Never pushed past each vertex's own limit (at most 1.28 x 0.42 with this crumple), however many hits.
+            // limit is 1.28 x 0.42 with this crumple
             foreach (var o in oa) Assert.LessOrEqual(o.magnitude, 0.42f * 1.29f);
         }
 
         [Test]
         public void Battered_StaysCrumpled()
         {
-            // Forty hard hits on one spot: the panel reaches its limit but stays uneven (it must not come back flat,
-            // as a bumper whose every vertex stopped at one depth would look undamaged).
+            // must stay uneven: a flat bumper would look undamaged
             var s = CarDamage.DentSettings.Default;
             var shape = CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 24f, 24f), s);
             var stock = Panel();
@@ -130,7 +123,6 @@ namespace CarParty.Tests
             for (int k = 0; k < 40; k++)
                 CarDamage.Deform(stock, offsets, moved, null, Vector3.zero, new Vector3(0f, 0f, shape.depth), Vector3.right,
                     shape.radius, 1f, 0.42f, 0.35f, 1f);
-            // The middle (within 0.3 m), where every vertex is saturated: their depths still spread out.
             float min = float.MaxValue, max = 0f;
             for (int i = 0; i < stock.Length; i++)
             {

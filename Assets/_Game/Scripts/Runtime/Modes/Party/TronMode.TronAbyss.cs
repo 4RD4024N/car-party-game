@@ -7,7 +7,7 @@ namespace CarParty.Modes
     {
         bool IsAbyss => Arena == AbyssArena;
 
-        // Every machine. The edge's colour stays ShowEdge's work (edgeGlow); its circle follows EdgeHalf in the arena's rig.
+        // the edge colour stays ShowEdge's job (edgeGlow); the circle follows EdgeHalf in the arena's rig
         void BuildAbyss()
         {
             edgeGlow = ArenaKit.Fade(new Color(Edge.r, Edge.g, Edge.b, 0.75f));

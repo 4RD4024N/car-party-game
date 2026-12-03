@@ -10,15 +10,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The terrain shaders are by far the slowest of the build to compile (some 5 s a variant), and the only terrains are
-    /// on the drift maps. Takes out the variants those maps never draw, and writes what is left to
-    /// Logs/TerrainVariants.txt, to see what else could go.
-    /// <list type="bullet">
-    /// <item>Linear fog: only the labyrinth sets it (Exp2 everywhere else), and it has no terrain.</item>
-    /// </list>
-    /// A missing variant is not a pink terrain: Unity draws the nearest one it has.
-    /// </summary>
+    // terrain shaders compile ~5 s a variant and only the drift maps have terrain; strips variants they never draw and logs the rest
     class TerrainVariantStripper : IPreprocessBuildWithReport, IPostprocessBuildWithReport, IPreprocessShaders
     {
         static readonly string[] TerrainShaders =
@@ -29,7 +21,7 @@ namespace CarParty.EditorTools
         static readonly string[] NeverOnTerrain = { "FOG_LINEAR" };
         const string LogPath = "Logs/TerrainVariants.txt";
 
-        // Last: what the log lists is what really goes to the compiler.
+        // last, so the log lists what really reaches the compiler
         public int callbackOrder => int.MaxValue;
 
         static readonly Dictionary<string, (int variants, Dictionary<string, int> keywords)> kept = new();

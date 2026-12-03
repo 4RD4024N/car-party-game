@@ -10,27 +10,11 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// SAVAŞ YARIŞI "Askeri Poligon" (docs/MapPlan.md 3.5 #1): Map_Combat_Poligon, a dusty steppe proving ground at hard
-    /// noon, from ArtSource/Maps/_build/CombatPoligon.py's whole-scene model (Art/Arenas/CombatPoligon.fbx) and centre
-    /// line (ArtSource/Tracks/CombatPoligon.path.json):
-    /// <list type="bullet">
-    /// <item>A winding circuit, 4.7 km, 21 corners, no straight over ~410 m (v2; v1 was a 2.64 km rectangle): the 408 m start
-    /// straight past the firing range's berm with target dummies sliding across the road, two fast kinks, the long SE
-    /// sweeper, an S-bend onto the ammunition-store straight (tumbleweeds blow across it), the NE hairpin (radius 35), the
-    /// hangar straight with the hangar split and the tank-hull chicane, the NW sweeper, the esses down the west side, the
-    /// tank-park straight and two lefts back to the start. 17 gates about 265 m apart (455 m across the split).</item>
-    /// <item>The split: straight on through the hangar (15 m lane with an S-bend, dark, no boxes, 51 m shorter) or round
-    /// it on the 18 m bypass (the bots' line, with the boxes). Gates stand before and after the split, so either way
-    /// counts.</item>
-    /// <item>Safety: 1.4 m concrete rails, their colliders to 5 m; the terrain has no collider, so a car thrown over
-    /// them falls to the track's fallY (MK_FALL_Y, 10 m under the road) and the race puts it back at its last gate; a
-    /// KillVolume trigger 30 m down marks the world's floor.</item>
-    /// <item>Life (<see cref="CombatPoligonShow"/>, <see cref="DriftTumbleweeds"/>); the dummies are props, nothing happens
-    /// when one is hit.</item>
-    /// </list>
-    /// The combat race alone plays here (its MapLinks entry fills <c>CombatRaceMode.tracks</c>; the race's list is untouched).
-    /// </summary>
+    /// <summary>Map_Combat_Poligon, built from ArtSource/Maps/_build/CombatPoligon.py (Art/Arenas/CombatPoligon.fbx) and ArtSource/Tracks/CombatPoligon.path.json</summary>
+    // circuit 4.7 km, no straight over ~410 m, 17 gates ~265 m apart (455 m across the split)
+    // split: through the hangar (15 m lane, no boxes, 51 m shorter) or the 18 m bypass (bots' line, with boxes); gates either side so both count
+    // 1.4 m concrete rails with colliders to 5 m; terrain has no collider, so MK_FALL_Y (10 m under the road) and a KillVolume 30 m down catch the rest
+    // only the combat race plays here: MapLinks fills CombatRaceMode.tracks, the race's own list is untouched
     public static partial class PrototypeBuilder
     {
         const int CombatPoligonVersion = 2;
@@ -38,7 +22,6 @@ namespace CarParty.EditorTools
         const string CombatPoligonStampPrefix = "CombatPoligon #";
         const string CombatPoligonModel = "CombatPoligon"; // the model's and the centre line's file name
         const string CombatPoligonTrackName = "Askeri Poligon";
-        // Where the model's middle goes: this map's scene is alone with the Playground, clear of what stays there.
         static readonly Vector3 CombatPoligonPosition = new(1500f, 0f, 0f);
 
         static string CombatPoligonModelPath => $"{Root}/Art/Arenas/{CombatPoligonModel}.fbx";
@@ -53,7 +36,6 @@ namespace CarParty.EditorTools
             return Hash128.Compute($"{Sum(CombatPoligonModelPath)}|{Sum(CombatPoligonPathFile)}|v{CombatPoligonVersion}").ToString().Substring(0, 10);
         }
 
-        /// <summary>The map's scene is missing or older than its model (or this builder).</summary>
         public static bool CombatPoligonOutOfDate()
         {
             if (!File.Exists(CombatPoligonModelPath) || !File.Exists(CombatPoligonPathFile)) return false;
@@ -61,7 +43,6 @@ namespace CarParty.EditorTools
             return !File.Exists(path) || !File.ReadAllText(path).Contains("m_Name: " + CombatPoligonStampPrefix + CombatPoligonStamp());
         }
 
-        /// <summary>The upkeep: the map rebuilt when its model changed; the open scenes put back.</summary>
         public static void BuildCombatPoligonIfOutOfDate()
         {
             if (!CombatPoligonOutOfDate()) return;
@@ -84,7 +65,6 @@ namespace CarParty.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             new GameObject(CombatPoligonStampPrefix + CombatPoligonStamp());
 
-            // The track set, as the race's scenes have it: one entry, the model under the root.
             var setRoot = new GameObject("RaceTracks");
             var set = setRoot.AddComponent<RaceTrackSet>();
             var model = InstantiatePrefixedModel(CombatPoligonModelPath, CombatPoligonModel, CombatPoligonPosition).transform;
@@ -128,7 +108,6 @@ namespace CarParty.EditorTools
 
             CombatPoligonLife(model);
 
-            // The floor of the world: a big trigger far under the road (the race's fall check is well above it).
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(model, false);
             kill.transform.localPosition = Vector3.down * 30f;
@@ -137,13 +116,10 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(5000f, 10f, 4000f);
 
-            // Hard noon on the steppe: the sun nearly overhead and pale, short shadows, a tan dust haze closing the far
-            // hills, a washed-out sky, warm light thrown up from the dust.
             model.gameObject.AddComponent<DriftAtmosphere>().Within(1700f).ClearToSky().Configure(new Vector3(74f, -35f, 0f), new Color(1f, 0.96f, 0.86f), 1.6f,
                 new Color(0.82f, 0.76f, 0.62f), 0.0011f, new Color(0.74f, 0.78f, 0.78f),
                 new Color(0.62f, 0.7f, 0.82f), new Color(0.86f, 0.78f, 0.64f), new Color(0.56f, 0.47f, 0.34f), 0.95f);
 
-            // The map's link into the Playground's combat race: its track set (the race's own list stays on its tracks).
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
             {
@@ -171,7 +147,6 @@ namespace CarParty.EditorTools
         static Transform CombatPoligonPart(Transform model, string name) =>
             model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
 
-        /// <summary>A part of the model that moves: out of the static batch.</summary>
         static Transform CombatPoligonMoving(Transform model, string name)
         {
             var part = CombatPoligonPart(model, name);
@@ -186,8 +161,7 @@ namespace CarParty.EditorTools
         static void CombatPoligonLife(Transform model)
         {
             var dummies = new List<CombatPoligonShow.Dummy>();
-            // Each rail at its own pace, so the three never line up into one gap. Rail 1 has one dummy, the others two
-            // (names as CombatPoligon.py's: DECO_CombatPoligonTarget_<rail>_<dummy>).
+            // each rail at its own pace so the three never line up; names as in CombatPoligon.py (DECO_CombatPoligonTarget_<rail>_<dummy>)
             float[] periods = { 7f, 9.5f, 8.2f };
             for (int rail = 1; rail <= periods.Length; rail++)
             {
@@ -208,8 +182,7 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // Hangar lamps: the model's light panels glow, a point light under each. The noon's ambient stays out of the
-            // dark inside only by the dark faces, so the lamps are modest.
+            // noon ambient doesn't reach the dark inside, so the lamps are modest
             var lampMaterial = CreateMaterial("CombatPoligonLamp", new Color(1f, 0.87f, 0.5f), 0.3f);
             lampMaterial.EnableKeyword("_EMISSION");
             lampMaterial.SetColor("_EmissionColor", new Color(1f, 0.82f, 0.45f) * 2.2f);
@@ -236,7 +209,6 @@ namespace CarParty.EditorTools
                 return light;
             }).ToArray();
 
-            // The mast's red light: a small glowing ball over its top.
             Renderer mastBall = null;
             var mastMarker = FindPrefixed(model, "MK_MAST_LIGHT");
             if (mastMarker)
@@ -261,7 +233,7 @@ namespace CarParty.EditorTools
                 heliCentre ? heliCentre.position : model.position + Vector3.up * 46f, 420f, lamps, mastBall);
             EditorUtility.SetDirty(show);
 
-            // Tumbleweeds blown across the ammunition-store straight (it runs north): their root's Z (the span they travel) square across the road.
+            // tumbleweeds cross the ammunition-store straight (runs north); root Z is their span, square across the road
             var weeds = CombatPoligonMovingAll(model, "DECO_CombatPoligonWeed_");
             var weedsMarker = FindPrefixed(model, "MK_WEEDS");
             if (weeds.Length > 0 && weedsMarker)

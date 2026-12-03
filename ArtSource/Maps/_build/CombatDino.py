@@ -1,15 +1,4 @@
 # SAVAŞ YARIŞI map 3: "Dinozor Vadisi" (Map_Combat_Dino) - a prehistoric jungle river valley in humid morning haze, no volcano.
-# One closed anticlockwise lap of about 4.8 km (seen from above, Blender x east, y north), the river down its middle, the
-# road south of it eastbound and north of it westbound; no straight over ~260 m, corners r 35..100 on the centre line:
-#   the start straight east (y -110, gate 0 at x -230) -> a fast right into the south jungle, a left-left sweep up to the
-#   south crest (z 7) and esses back along the riverbank -> the south hairpin (r 35, the dip, z 1.5) -> up the jungle and a
-#   kink left into the cliff: the tunnel behind the waterfall (x 425, z 3) -> north along the escarpment with two fast kinks
-#   (r 100) -> the NE hairpin (r 40 + r 35, z 12) -> down its return leg onto the Brachio straight west (y 110, flat z 5,
-#   x 280..68: the long-neck walks across it, CombatDinoRig) -> a long right up the north jungle, esses, the climb to the
-#   crest along the valley's north side (z 18) -> down and west, the far-west loop (x -780) and its kink -> the right onto the
-#   west leg: the split, two log bridges (main 16 m, bowing west, the bots' line; the short one 11 m, straight, with an
-#   island and a raptor between them) -> left onto the start straight.
-# Set pieces along the way: the fossil inside the south loop, raptor statues at the corners, sway ferns along the straights.
 # Road 16 m. Rails 1.4 m + invisible walls 8 m (COL_, layer Ignore Raycast in the builder). The Brachio's two crossings are
 # gaps in the rails, kerbed 0.25 m, the invisible wall still closing them (a kinematic body goes through it, a car does not).
 # Land, cliff and jungle have no colliders: nothing can reach them; the race's fall check (MK_FALL_Y, 10 m under the lowest
@@ -32,7 +21,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "CombatDino.blend")
 OUT_REPORT = os.path.join(HERE, "CombatDino_report.json")
 OUT_PATH = os.path.join(BASE, "ArtSource", "Tracks", "CombatDino.path.json")
 
-# ---- palette: the nearest cell there is (never a new one)
 _orig = L.cell_of
 _snap, _pal = {}, []
 
@@ -106,7 +94,6 @@ GAP = 7.0                               # half the rail gap at a crossing
 BOARD = 85.0                            # the warning boards: this far before / after the crossings (on the straight)
 FOSSIL = (150.0, -130.0)                # the giant's bones: between the riverbank esses and the water
 
-# colours
 ROADC, ROADC2, SHOULDER, LINE = "4a3a2c", "3a2e22", "8a6a44", "d9c79e"
 WOOD, WOOD2, WOOD3, WOOD4 = "6b4a2e", "5a4332", "7a5a3c", "45331f"
 ROCK, ROCK2, ROCK3 = "5b5146", "665c52", "7d746a"
@@ -137,7 +124,6 @@ def noise2(x, y):
     return 0.5 * (np.sin(x / 13.0 + 1.3 * np.sin(y / 29.0)) + np.sin(y / 9.0 + x / 37.0))
 
 
-# ================================================================ centre line
 def centre_line():
     n = len(CORNERS)
     arcs = []
@@ -199,7 +185,6 @@ def centre_line():
     k = 40
     bow = [(-400.0 - BOW * math.sin(math.pi * m / k) ** 2, F0 + (F1 - F0) * m / k) for m in range(k + 1)]
     out[i + 1:i + 1] = bow
-    # the lap starts on the straight, where the first bend ends
     s = min(range(len(out)), key=lambda q: math.hypot(out[q][0] + 340.0, out[q][1] + 110.0))
     out = out[s:] + out[:s]
     return np.array(out)
@@ -224,7 +209,6 @@ def find_s(x, y):
     return float(S[find_i(x, y)])
 
 
-# ---- the height along the lap
 s_e0 = find_s(-170, -110)                       # the start straight's flat ends
 s_t0, s_t1 = find_s(425, -64), find_s(425, 60)
 s_n0, s_n1 = find_s(280, NS_Y), find_s(68, NS_Y)
@@ -248,12 +232,10 @@ for a, b, v in ((20.0, s_e0 - HALF - 2, 0.0), (s_t0 + HALF + 2, s_t1 - HALF - 2,
 
 i_f0 = next(i for i in range(N) if abs(C[i, 1] - F0) < 1e-6 and abs(C[i, 0] + 400.0) < 1e-6)
 i_f1 = next(i for i in range(N) if abs(C[i, 1] - F1) < 1e-6 and abs(C[i, 0] + 400.0) < 1e-6)
-# the bow leaves and rejoins the leg dead straight: its ends lie square across the road, along the short bridge's ends
 T[i_f0] = T[i_f1] = (0.0, -1.0)
 NL[i_f0] = NL[i_f1] = (1.0, 0.0)
 assert i_f0 < i_f1 and abs(Z[i_f0] - Z_FORK) < 1e-3 and abs(Z[i_f1] - Z_FORK) < 1e-3
 assert all(abs(Z[i] - NS_Z) < 1e-3 for i in range(N) if abs(C[i, 1] - NS_Y) < 1e-6 and XC - RC - 40 < C[i, 0] < XC + RC + 40)
-# ---- where the lens between the bridges opens: the main road's left edge west of the short bridge
 EDGE_L = C + NL * W
 lens_idx = [i for i in range(i_f0, i_f1 + 1) if EDGE_L[i, 0] < BX0 - 0.2]
 L0, L1 = lens_idx[0], lens_idx[-1]
@@ -270,7 +252,6 @@ for i in range(N):
             KIND[+1][i] = KIND[-1][i] = 1
 
 
-# ================================================================ river
 def river_c(x):
     x = np.asarray(x, dtype=float)
     y = -50.0 + 30.0 * smooth(280.0, 340.0, x) + 90.0 * smooth(-150.0, -330.0, x)
@@ -298,7 +279,6 @@ def river():
         l, w = rng.uniform(4.0, 11.0), rng.uniform(0.2, 0.55)
         fx.face([(x - l, y, WATER_Z + 0.03), (x, y - w, WATER_Z + 0.03), (x + l, y, WATER_Z + 0.03), (x, y + w, WATER_Z + 0.03)], "bfeafa" if k % 3 else FOAM, hint=UP)
     build(fx, "DECO_%sRiverGlints" % PFX)
-    # the channel on the plateau, feeding the fall
     top = MB()
     y0, y1 = CURT
     xs = [404.4] + list(np.arange(470.0, 760.0, 30.0))
@@ -308,7 +288,6 @@ def river():
     build(top, "WATER_%sChannel" % PFX)
 
 
-# ================================================================ road
 def strip_q(i, j, a, b):
     return [(C[i, 0] + NL[i, 0] * a, C[i, 1] + NL[i, 1] * a), (C[j, 0] + NL[j, 0] * a, C[j, 1] + NL[j, 1] * a),
             (C[j, 0] + NL[j, 0] * b, C[j, 1] + NL[j, 1] * b), (C[i, 0] + NL[i, 0] * b, C[i, 1] + NL[i, 1] * b)]
@@ -329,7 +308,6 @@ def road():
             split = i_f0 <= i < i_f1
             ym = (C[i, 1] + C[j, 1]) / 2
             if split and on_deck(ym):
-                # logs across, four to a station
                 for m in range(4):
                     q = []
                     p0, p1 = C[i] + (C[j] - C[i]) * m / 4, C[i] + (C[j] - C[i]) * (m + 1) / 4
@@ -373,7 +351,6 @@ def short_bridge():
     build(under, "BLD_%sLogBridgeBUnder" % PFX)
 
 
-# ---------------------------------------------------------------- rails
 # The rail posts stand proud of the rail's face: looks only (DECO_), so a car slides along the rail instead of
 # being stopped dead on a post.
 POSTS = None
@@ -436,7 +413,6 @@ def road_sides():
         build(solid, "SOLID_%sRoadSide_%03d" % (PFX, k))
         build(wall, "COL_%sWall_%03d" % (PFX, k))
 
-    # the short bridge: its east rail the whole way, its west rail along the lens
     solid, wall = MB(), MB()
     ys = list(np.arange(F0, F1 - 0.01, -6.0))
     if abs(ys[-1] - F1) > 1e-6:
@@ -447,13 +423,11 @@ def road_sides():
     for a, b in zip(ys, ys[1:]):
         deck = on_deck((a + b) / 2)
         rail(solid, wall, np.array((BX1, a)), np.array((BX1, b)), east, east, Z_FORK, Z_FORK, t, t, post=True, drop=1.2 if deck else 6.0)
-    # short of the noses, where it would run into the main road's rail: the log piles close that
     wa, wb = ya - 4.5, yb + 4.5
     wys = [wa] + [y for y in ys if wb < y < wa] + [wb]
     for a, b in zip(wys, wys[1:]):
         deck = on_deck((a + b) / 2)
         rail(solid, wall, np.array((BX0, a)), np.array((BX0, b)), west, west, Z_FORK, Z_FORK, t, t, post=True, drop=1.2 if deck else 6.0)
-    # the noses where the bridges part and meet: a pile of logs each, hazard-striped
     for y, x, inward in ((ya, float(EDGE_L[L0, 0]), -2.0), (yb, float(EDGE_L[L1, 0]), 2.0)):
         cx, cy = (x + BX0) / 2 - 0.4, y + inward
         prism(solid, circle(cx, cy, 3.0, 10, 0.1), Z_FORK - 6.0, Z_FORK + 0.9, WOOD4, top=WOOD3)
@@ -465,7 +439,6 @@ def road_sides():
     INFO["lens"] = {"north_y": round(ya, 1), "south_y": round(yb, 1)}
 
 
-# ================================================================ shapes
 def circle(cx, cy, r, n=10, phase=0.0):
     return [(cx + r * math.cos(phase + 2 * math.pi * i / n), cy + r * math.sin(phase + 2 * math.pi * i / n)) for i in range(n)]
 
@@ -522,7 +495,6 @@ def loft_y(mb, rings, cols, loc=(0, 0, 0), yaw=0.0, s=1.0, tips=True):
             mb.face(r, cols[0], away=c)
 
 
-# ================================================================ the set pieces
 def raptor(mb, loc, yaw, s=2.0, col="7c7f76", col2=MOSS, plinth=True):
     """CombatDinoRaptorStatue: a stone raptor mid-stride on a mossy plinth, about 5 m long x s."""
     z0 = loc[2]
@@ -544,7 +516,6 @@ def raptor(mb, loc, yaw, s=2.0, col="7c7f76", col2=MOSS, plinth=True):
             k = (i + 1) % 4
             mb.face([A[i], A[k], B[k], B[i]], col, away=ct)
         mb.face(B, col2, hint=UP)
-    # the raised sickle arms and a row of plates down the back
     for sx in (-0.38, 0.38):
         a = [xf(p, base, yaw, s) for p in ((sx, 0.85, 1.85), (sx, 1.0, 1.4), (sx * 1.25, 1.6, 1.62))]
         mb.face(a, col2, hint=(sx, 0, 0))
@@ -558,7 +529,6 @@ def brachio():
     are separate pieces round their joints (the rig swings them); steel collars and orange service panels say machine, not animal."""
     SKIN, SKIN2, BELLY, STEEL, PANEL = "5f7a6b", "4f7a44", "9db08a", "4a4e54", "d9731a"
     base = (XC + RC, NS_Y + WALK, NS_Z)
-    # body
     mb = MB()
     rings = [ring_y(-3.7, 6.5, 1.5, 1.2, n=8), ring_y(-2.0, 6.65, 2.35, 1.75, n=8), ring_y(0.3, 6.75, 2.65, 2.0, n=8), ring_y(2.6, 6.95, 2.3, 1.85, n=8), ring_y(4.0, 7.35, 1.3, 1.15, n=8)]
     loft_y(mb, rings, (SKIN, SKIN2, SKIN, SKIN))
@@ -567,7 +537,6 @@ def brachio():
             x = s * rx
             mb.face([(x, y - 0.5, 6.3), (x, y + 0.5, 6.3), (x, y + 0.5, 7.2), (x, y - 0.5, 7.2)], PANEL, hint=(s, 0, 0))
     build(mb, "DECO_%sBrachioBody" % PFX, loc=base)
-    # the neck, from its joint in the shoulders
     mb = MB()
     nz = lambda y: 0.15 * y + 0.3 * y * y
     n = [ring_y(y, nz(y), r, r * 0.92, n=6) for y, r in ((-0.4, 1.05), (1.2, 0.8), (2.4, 0.62), (3.4, 0.5), (4.15, 0.42))]
@@ -579,19 +548,17 @@ def brachio():
         puff(mb, (s * 0.52, 5.0, zh + 0.48), 0.14, "ffe27a")
     build(mb, "DECO_%sBrachioNeck" % PFX, loc=(base[0], base[1] + 4.0, base[2] + 7.45))
     INFO["brachio_top"] = round(7.45 + zh + 0.28 + 0.5, 2)
-    # the tail, from its joint at the rump
     mb = MB()
     t = [ring_y(-d, -0.09 * d + 0.006 * d * d, r, r, n=6) for d, r in ((-0.4, 1.25), (1.7, 0.95), (3.4, 0.65), (5.2, 0.38), (7.3, 0.08))]
     loft_y(mb, t, (STEEL, SKIN, SKIN2, SKIN))
     build(mb, "DECO_%sBrachioTail" % PFX, loc=(base[0], base[1] - 3.7, base[2] + 6.5))
-    # four legs, hung from the hips
     hip = 5.25
     for name, x, y in (("LegFL", -2.05, 3.0), ("LegFR", 2.05, 3.0), ("LegBL", -2.05, -2.4), ("LegBR", 2.05, -2.4)):
         mb = MB()
-        prism(mb, circle(0, 0, 0.78, 8), -hip, -hip + 0.32, STEEL, top=STEEL)         # the foot pad
-        prism(mb, circle(0, 0, 0.62, 8, 0.2), -hip + 0.3, -1.3, SKIN, top=SKIN)       # shin
-        prism(mb, circle(0, 0, 0.72, 8, 0.1), -1.32, -0.95, STEEL, top=STEEL)          # the knee collar
-        prism(mb, circle(0, 0, 0.82, 8, 0.2), -0.97, 0.5, SKIN2, top=SKIN2)            # thigh
+        prism(mb, circle(0, 0, 0.78, 8), -hip, -hip + 0.32, STEEL, top=STEEL)
+        prism(mb, circle(0, 0, 0.62, 8, 0.2), -hip + 0.3, -1.3, SKIN, top=SKIN)
+        prism(mb, circle(0, 0, 0.72, 8, 0.1), -1.32, -0.95, STEEL, top=STEEL)
+        prism(mb, circle(0, 0, 0.82, 8, 0.2), -0.97, 0.5, SKIN2, top=SKIN2)
         build(mb, "DECO_%sBrachio%s" % (PFX, name), loc=(base[0] + x, base[1] + y, base[2] + hip))
     mk("MK_BRACHIO_BASE", base)
     mk("MK_BRACHIO_HEAD", (base[0], base[1] + 10.0, base[2]))
@@ -657,7 +624,6 @@ def giant(mb, x, y, z, h, rng):
         puff(mb, (x + c[0], y + c[1], z + c[2]), s, LEAF[rng.randrange(len(LEAF))], flat=0.62)
 
 
-# ================================================================ land
 # Every road's middle: the lap, and the short bridge (the lap's centre line bows up to 38 m away from it).
 ROAD_PTS = [(float(C[i, 0]), float(C[i, 1]), float(Z[i])) for i in range(0, N, 2)] + [(0.5 * (BX0 + BX1), float(y), Z_FORK) for y in np.arange(F1, F0 + 0.1, 5.0)]
 ROAD_XY = np.array([(p[0], p[1]) for p in ROAD_PTS])
@@ -681,22 +647,18 @@ def in_meadow(X, Y):
 def land_z(X, Y):
     n = noise2(X, Y)
     base = 2.0 + 1.8 * n
-    # the valley's walls north and south, the west end open down the river
     wall = smooth(470.0, 970.0, np.abs(Y - 100.0)) * (70.0 + 12.0 * n) * (1.0 - 0.55 * smooth(-500.0, -1200.0, X))
     base = base + wall
-    # the plateau the river falls from
     base = lerp(base, 47.0 + 2.2 * n + wall * 0.7, smooth(445.0, 470.0, X))
     base = base + smooth(760.0, 1300.0, X) * 60.0
     d, nz = road_dist(X, Y)
     z = lerp(nz - 1.6, base, smooth(18.0, 75.0, d))
     z = np.where(d < 30.0, np.minimum(z, nz - 1.6), z)
-    # the river's bed and banks
     dr = np.abs(Y - river_c(X))
     h = river_h(X)
     wet = X < 412.0
     bank = lerp(BED_Z + 1.0, z, smooth(0.0, 24.0, dr - h))
     z = np.where(wet & (dr < h), BED_Z, np.where(wet & (dr < h + 24.0), np.minimum(z, bank), z))
-    # the channel on the plateau
     ch = (X > 455.0) & (np.abs(Y - 0.5 * (CURT[0] + CURT[1]) - np.where(X > 480.0, 9.0 * np.sin(X / 41.0), 0.0)) < 36.0)
     z = np.where(ch, np.minimum(z, BLOCK_TOP - 0.6), z)
     # the walkers' meadow, flat, a quarter of a metre under the road
@@ -760,7 +722,6 @@ def land():
         return np.where(inside, 3.0, 0.0)
 
     land_grid(ox, oy, 640.0, "LandFar", skip=skip, drop=drop)
-    # the mountains closing the view
     far = MB()
     ring = 72
     rng = random.Random(3)
@@ -772,7 +733,7 @@ def land():
         j = (i + 1) % ring
         ai, aj = 2 * math.pi * i / ring, 2 * math.pi * j / ring
         if -0.35 < math.atan2(math.sin(ai), math.cos(ai)) - math.pi < 0.35 or math.pi - 0.28 < ai < math.pi + 0.28:
-            k0 = 1   # the river's gap in the west: lower there, far hills only
+            k0 = 1
         else:
             k0 = 0
         for k in range(k0, len(rad) - 1):
@@ -792,7 +753,6 @@ def land_height(Zl, xs, ys, x, y):
     return float(lerp(lerp(Zl[iy, ix], Zl[iy, ix + 1], tx), lerp(Zl[iy + 1, ix], Zl[iy + 1, ix + 1], tx), ty))
 
 
-# ================================================================ the cliff and the tunnel behind the fall
 def cliff():
     rock, solid = MB(), MB()
     Y0, Y1 = TUN0, TUN1
@@ -800,7 +760,6 @@ def cliff():
     top, roof = BLOCK_TOP, ROOF
     ledge = TUN_Z - 0.7
     colr = lambda k: (ROCK, ROCK2, ROCK3)[k % 3]
-    # the top, the roof over the road and the ledge, its west face above the arcade
     rock.face([(x0, Y0, top), (x1, Y0, top), (x1, Y1, top), (x0, Y1, top)], MOSS2, hint=UP)
     rock.face([(x0, Y0, roof), (xe, Y0, roof), (xe, Y1, roof), (x0, Y1, roof)], "45423d", hint=(0, 0, -1))
     n = 7
@@ -812,32 +771,26 @@ def cliff():
         rock.face([(x0, ya, ledge), (x0, yb, ledge), (x0, yb, roof), (x0, ya, roof)], ROCK2, hint=(-1, 0, 0))
     solid.face([(x0, Y0, WATER_Z - 3.0), (x0, Y1, WATER_Z - 3.0), (x0, Y1, ledge), (x0, Y0, ledge)], ROCK, hint=(-1, 0, 0))
     solid.face([(x0, Y0, ledge), (416.7, Y0, ledge), (416.7, Y1, ledge), (x0, Y1, ledge)], "45423d", hint=UP)
-    # the road's east wall, rough
     for k in range(n):
         xa, xb = xe + (0.3 if k % 2 else 0.0), xe + (0.0 if k % 2 else 0.3)
         solid.face([(xa, ysv[k], TUN_Z - 1.5), (xb, ysv[k + 1], TUN_Z - 1.5), (xb, ysv[k + 1], roof + 0.02), (xa, ysv[k], roof + 0.02)], colr(k + 1), hint=(-1, 0, 0))
-    # both portals: over the opening, and its flanks down into the land
     for y, s in ((Y0, -1), (Y1, 1)):
         rock.face([(xr, y, roof), (xe, y, roof), (xe, y, top), (xr, y, top)], ROCK2, hint=(0, s, 0))
         rock.face([(x0, y, WATER_Z - 3.0), (xr, y, WATER_Z - 3.0), (xr, y, top), (x0, y, top)], ROCK, hint=(0, s, 0))
         rock.face([(xe, y, WATER_Z - 3.0), (x1, y, WATER_Z - 3.0), (x1, y, top), (xe, y, top)], ROCK3, hint=(0, s, 0))
-        # a rock lintel and two moss curtains to read as a portal from afar
         p = [(xr - 1.2, y - s * 0.1), (xe + 1.2, y - s * 0.1), (xe + 1.2, y + s * 1.2), (xr - 1.2, y + s * 1.2)]
         prism(rock, p, roof - 0.01, roof + 2.4, ROCK3, top=MOSS)
         rock.face([(xr - 1.2, y + s * 1.2, roof - 0.01), (xe + 1.2, y + s * 1.2, roof - 0.01), (xe + 1.2, y - s * 0.1, roof - 0.01), (xr - 1.2, y - s * 0.1, roof - 0.01)], "45423d", hint=(0, 0, -1))
-    # the arcade behind the fall
     y = CURT[0] + 4.0
     while y < CURT[1] - 1.0:
         prism(solid, [(406.5, y - 1.6), (409.5, y - 1.6), (409.5, y + 1.6), (406.5, y + 1.6)], ledge - 0.05, roof + 0.05, ROCK3, top=ROCK3)
         y += 12.0
-    # the lip the river goes over
     rock.face([(x0 - 0.5, CURT[0], top + 0.6), (x0 - 0.5, CURT[1], top + 0.6), (x0 - 0.5, CURT[1], top - 1.2), (x0 - 0.5, CURT[0], top - 1.2)], "9e9c94", hint=(-1, 0, 0))
-    for yy in (CURT[0] - 2.2, CURT[1] + 2.2):   # a boulder either side of the lip
+    for yy in (CURT[0] - 2.2, CURT[1] + 2.2):
         puff(rock, (x0 + 1.5, yy, top + 0.8), 3.6, ROCK3, flat=0.7)
     rock.face([(x1, Y0, WATER_Z - 3.0), (x1, Y1, WATER_Z - 3.0), (x1, Y1, top), (x1, Y0, top)], ROCK2, hint=(1, 0, 0))
     build(rock, "BLD_%sCliff" % PFX)
     build(solid, "SOLID_%sTunnel" % PFX)
-    # torches on the east wall, the roof a ceiling for anything launched in there
     col = MB()
     col.face([(xr, Y0, roof - 0.05), (xe, Y0, roof - 0.05), (xe, Y1, roof - 0.05), (xr, Y1, roof - 0.05)], ROCK, hint=(0, 0, -1))
     build(col, "COL_%sRoof" % PFX)
@@ -847,10 +800,8 @@ def cliff():
         prism(tor, circle(433.45, float(y), 0.32, 6), TUN_Z + 4.78, TUN_Z + 5.4, "ffe27a", top="ffa81f")
         mk("MK_TORCH_%02d" % k, (432.4, float(y), TUN_Z + 5.4))
     build(tor, "DECO_%sTorches" % PFX)
-    # the fall's sheets in the builder: top corner, bottom corner
     mk("MK_CURTAIN_0A", (404.4, CURT[0], BLOCK_TOP + 0.4))
     mk("MK_CURTAIN_0B", (404.4, CURT[1], WATER_Z - 0.2))
-    # thin falls off the escarpment, north and south of the block
     for k, (ya, yb) in enumerate(((150.0, 172.0), (-195.0, -178.0)), start=1):
         side = MB()
         prism(side, [(446.0, ya - 6.0), (480.0, ya - 6.0), (480.0, yb + 6.0), (446.0, yb + 6.0)], -2.0, BLOCK_TOP + 3.5, ROCK2, top=MOSS2)
@@ -861,7 +812,6 @@ def cliff():
         build(side, "BLD_%sFallRock_%d" % (PFX, k))
         mk("MK_CURTAIN_%dA" % k, (445.4, ya, BLOCK_TOP + 3.5))
         mk("MK_CURTAIN_%dB" % k, (445.4, yb, -2.0))
-    # spray at the main fall's foot
     for k, y in enumerate(np.linspace(CURT[0] + 2, CURT[1] - 2, 9)):
         mb = MB()
         puff(mb, (0, 0, 0), 4.2 + (k % 3), FOAM, flat=0.65)
@@ -884,7 +834,6 @@ def trestles():
             prism(mb, circle(x, y, 0.55, 8, 0.1), BED_Z - 1.0, Z_FORK - 1.5, WOOD4, top=WOOD)
         prism(mb, [(BX0 + 0.5, y - 0.38), (BX1 - 0.5, y - 0.38), (BX1 - 0.5, y + 0.38), (BX0 + 0.5, y + 0.38)], Z_FORK - 2.05, Z_FORK - 1.22, WOOD2, top=WOOD3, bottom=True)
     build(mb, "BLD_%sLogBridge" % PFX)
-    # the island between the bridges, its raptor over the river
     isl = MB()
     i = min(range(i_f0, i_f1 + 1), key=lambda q: abs(C[q, 1] - 40.0))
     x_mid = (float(EDGE_L[i, 0]) + BX0) / 2
@@ -916,13 +865,12 @@ def crossing_signs():
                 k += 1
     build(paint, "DECO_%sCrossingPaint" % PFX)
     build(posts, "DECO_%sCrossingPosts" % PFX)
-    # boards BOARD m before and after, a long-neck's silhouette in black on yellow
     bd = MB()
     for bx, s in ((XC + RC + BOARD, -1.0), (XC - RC - BOARD, 1.0)):
         for by in (NS_Y + W + 3.0, NS_Y - W - 3.0):
             z = NS_Z - 1.4
             prism(bd, circle(bx, by, 0.18, 6), z, z + 6.0, WOOD4, top=WOOD3)
-            f = bx - s * 0.2  # the board faces the coming cars
+            f = bx - s * 0.2
             hint = (-s, 0, 0)
             hx = lambda y, zz: (f, by + y, z + zz)
             bd.face([hx(-2.2, 3.4), hx(2.2, 3.4), hx(0.0, 7.2)], HAZ, hint=hint)
@@ -964,7 +912,6 @@ def beside(x, y, side, off):
     return float(p[0]), float(p[1]), math.degrees(math.atan2(float(d[1]), float(d[0]))) - 90.0
 
 
-# the raptor statues: on the start straight, the outside of the big corners, either side of the split's mouth
 STATUES = [(-262.0, -110.0, -1, 15.0), (-198.0, -110.0, -1, 15.0), (-60.0, -290.0, -1, 18.0), (290.0, -372.0, -1, 18.0), (425.0, -75.0, -1, 15.0),
            (357.0, 452.0, -1, 18.0), (20.0, 140.0, 1, 18.0), (-100.0, 560.0, -1, 18.0), (-420.0, 470.0, -1, 18.0), (-760.0, 310.0, -1, 18.0),
            (-400.0, 125.0, 1, 16.0), (-400.0, 125.0, -1, 16.0)]
@@ -1007,7 +954,7 @@ def jungle(Zl, xs, ys):
             return False
         return road_near(x, y) > road_clear
     placed = {"giant": 0, "palm": 0, "fern": 0}
-    for _ in range(1500):     # big trees everywhere
+    for _ in range(1500):
         x, y = rng.uniform(-890.0, 630.0), rng.uniform(-450.0, 670.0)
         if not free(x, y, 8.0, 22.0):
             continue
@@ -1018,7 +965,7 @@ def jungle(Zl, xs, ys):
         else:
             palm(chunk(trees, x, y), x, y, z, rng.uniform(7.0, 14.0), LEAF[rng.randrange(len(LEAF))], rng)
             placed["palm"] += 1
-    for _ in range(820):      # a wall of palms along the road
+    for _ in range(820):
         i = rng.randrange(N)
         s = rng.choice((-1, 1)) * rng.uniform(12.5, 26.0)
         x, y = float(C[i, 0] + NL[i, 0] * s), float(C[i, 1] + NL[i, 1] * s)
@@ -1027,7 +974,7 @@ def jungle(Zl, xs, ys):
         z = land_height(Zl, xs, ys, x, y)
         palm(chunk(trees, x, y), x, y, z, rng.uniform(5.5, 11.0), LEAF[rng.randrange(len(LEAF))], rng)
         placed["palm"] += 1
-    for _ in range(2800):     # ferns thick behind the rails and over the banks
+    for _ in range(2800):
         i = rng.randrange(N)
         s = rng.choice((-1, 1)) * rng.uniform(9.9, 22.0)
         x, y = float(C[i, 0] + NL[i, 0] * s), float(C[i, 1] + NL[i, 1] * s)
@@ -1079,7 +1026,6 @@ def start_line():
     build(mb, "DECO_%sStart" % PFX)
 
 
-# ================================================================ build
 START = (-230.0, -110.0)                # gate 0, the start / finish line
 GATE_STEP = 240.0                       # about this far between gates
 
@@ -1124,7 +1070,6 @@ def markers():
     mk("MK_BRACHIO_A1", (XC + RC, y1, NS_Z))
     mk("MK_BRACHIO_B0", (XC - RC, y1, NS_Z))
     mk("MK_BRACHIO_B1", (XC - RC, y0, NS_Z))
-    # the river's line (for the drifting logs), downstream
     for k, x in enumerate(np.arange(392.0, -1000.0, -50.0)):
         mk("MK_RIVER_%02d" % k, (float(x), float(river_c(x)), WATER_Z - 0.1))
     path = [round(float(c), 3) for i in range(0, N, 2) for c in (C[i, 0], C[i, 1], Z[i])]
@@ -1151,7 +1096,6 @@ for k in range(6):
     driftlog(k)
 gate_idx, spawns = markers()
 
-# numbers to check
 slopes = np.abs(np.diff(Z)) / np.maximum(SEG[:-1], 1e-6)
 turn = []
 for i in range(N):

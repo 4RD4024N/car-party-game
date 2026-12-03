@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
-# CtfMarsMesa.py - BAYRAK KAPMA: Mars Ussu's new two-level layout (code arena parts, FBX).
+# BAYRAK KAPMA: Mars Ussu two-level layout (code arena parts, FBX)
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/CtfMarsMesa.py
-# Out: Assets/_Game/Art/Resources/Party/CtfMarsMesa*.fbx, ArtSource/Maps/CtfMarsMesa.blend, ArtSource/Maps/_build/CtfMarsMesa_report.json
 # dims (X, Y, Z) = the Unity box's (x, z, y). Blender (x, y, z) arrives in Unity as local (x, z, y) (see ArenaKit.Dress).
 # Layout numbers (metres from the arena's centre), the same as CaptureTheFlagMode.CtfMarsMesa.cs:
 #   mesa top +4 over |x| >= 44; ramps |x| 24..44, |z| 27.4..37.4; crater flat r < 13 at -2, rim r = 22 at 0;
@@ -45,14 +44,11 @@ def bowl_z(r):
 
 
 def rect_reach(a):
-    """From the middle along angle a to the edge of the low ground's rectangle."""
     c, s = abs(math.cos(a)), abs(math.sin(a))
     return min(LOW_X / c if c > 1e-6 else 1e9, LOW_Y / s if s > 1e-6 else 1e9)
 
 
 def low_ground(mb):
-    """The floor between the mesas with the crater bowl in it: one surface, no underside. Facets in dust and rock tones,
-    twin rover ruts and concrete aprons at the tube mouths a little above it, some stones."""
     corner = math.atan2(LOW_Y, LOW_X)
     angles = sorted([2 * math.pi * i / 48 for i in range(48)] +
                     [corner, math.pi - corner, math.pi + corner, 2 * math.pi - corner])
@@ -94,7 +90,6 @@ def low_ground(mb):
                 col = patch(cx, cy)
             mb.face(p, col, hint=(0, 0, 1))
 
-    # Twin dashed ruts along both long lanes and round the crater's floor.
     def rut(path, z, cols):
         for j in range(0, len(path) - 1, 2):
             (x0, y0), (x1, y1) = path[j], path[j + 1]
@@ -118,7 +113,6 @@ def low_ground(mb):
         path = [(rr * math.cos(t * 0.11), rr * math.sin(t * 0.11)) for t in range(0, 50)]
         rut(path, BOWL + 0.015, (DUST_DD,))
 
-    # Concrete aprons from each tube's mouth to the foot of the ramp, a hazard line on them.
     for sx in (-1, 1):
         for sy in (-1, 1):
             x0, x1 = sorted((sx * 15.3, sx * 23.9))
@@ -133,7 +127,6 @@ def low_ground(mb):
                 ax, bx = x0 + 0.2 + (x1 - x0 - 0.4) * i / m, x0 + 0.2 + (x1 - x0 - 0.4) * (i + 1) / m
                 mb.face([(ax, ya, 0.03), (bx, ya, 0.03), (bx, yb, 0.03), (ax, yb, 0.03)], HZ_Y if i % 2 == 0 else HZ_K, hint=(0, 0, 1))
 
-    # Stones (only looks: low enough to drive over), never on the aprons or in a tube.
     rnd = random.Random(1951)
     placed, tries = [], 0
     while len(placed) < 36 and tries < 600:
@@ -151,10 +144,7 @@ def low_ground(mb):
 
 
 def mesa_top(mb):
-    """The +X mesa in arena coordinates: red rock cliffs in strata (recessed up to 25 cm from the collider's plane), a
-    dusty top, concrete roads from the ramps' tops, the base's landing pad. Open underneath."""
     x0, x1, y0, y1 = MESA_EDGE, 72.0, -40.0, 40.0
-    # The top in cells of dust tones.
     step = 4.0
     nx, ny = int(round((x1 - x0) / step)), int(round((y1 - y0) / step))
     for i in range(nx):
@@ -162,7 +152,6 @@ def mesa_top(mb):
             ax, bx = x0 + i * step, x0 + (i + 1) * step
             ay, by = y0 + j * step, y0 + (j + 1) * step
             mb.face([(ax, ay, MESA_TOP), (bx, ay, MESA_TOP), (bx, by, MESA_TOP), (ax, by, MESA_TOP)], patch(ax * 1.7, ay * 1.3), hint=(0, 0, 1))
-    # The cliff front: columns of strata, each corner set back a little by chance.
     rows = [(-0.5, ROCK_DD), (0.9, DUST_D), (1.8, ROCK_D), (2.7, ROCK_K), (3.4, DUST)]
     zs = [r[0] for r in rows] + [MESA_TOP]
     rnd = random.Random(2021)
@@ -180,26 +169,22 @@ def mesa_top(mb):
                 col = ROCK_K if col != ROCK_K else ROCK_DD
             mb.face([pa, pb, pc], col, hint=(-1, 0, 0))
             mb.face([pa, pc, pd], col, hint=(-1, 0, 0))
-    # The three sides nobody drives along: plain rock, closed so the sky never shows through from a far camera.
     mb.face([(x1, y0, -0.5), (x1, y1, -0.5), (x1, y1, MESA_TOP), (x1, y0, MESA_TOP)], ROCK_DD, hint=(1, 0, 0))
     for sy, y in ((-1, y0), (1, y1)):
         for i, (za, zb, col) in enumerate(((-0.5, 1.8, ROCK_DD), (1.8, MESA_TOP, ROCK_D))):
             mb.face([(x0, y, za), (x1, y, za), (x1, y, zb), (x0, y, zb)], col, hint=(0, sy, 0))
 
-    # Roads (1.2 cm proud): straight in from each ramp's top, then to the pad.
     road = MESA_TOP + 0.012
     for s in (-1, 1):
         rect = [(44.05, s * 27.6), (54.0, s * 27.6), (54.0, s * 37.2), (44.05, s * 37.2)]
         diag = [(47.0, s * 27.55), (54.0, s * 27.55), (58.5, s * 10.5), (51.0, s * 10.5)]
         pprism(mb, rect, MESA_TOP - 0.01, road, PAD2, bottom=False)
         pprism(mb, diag, MESA_TOP - 0.01, road, PAD2, bottom=False)
-        # A dark centre line in dashes on the straight part
         for k in range(4):
             xa = 45.0 + k * 2.2
             mb.face([(xa, s * 32.2, road + 0.006), (xa + 1.2, s * 32.2, road + 0.006), (xa + 1.2, s * 32.6, road + 0.006), (xa, s * 32.6, road + 0.006)],
                     HZ_Y, hint=(0, 0, 1))
 
-    # The landing pad: eight concrete sectors, a hazard ring outside the base's own ring, lights on the rim.
     cx = 56.0
     pad_r, pad_top = 11.0, MESA_TOP + 0.02
     for q in range(8):
@@ -218,8 +203,7 @@ def mesa_top(mb):
 
 
 def ramp(mb):
-    """10 wide, 20 long, rising 4 toward +Y (a parapet and a 1.2 m rail on both sides, so it can go either way round).
-    Concrete deck, hazard edges, chevrons; solid sides; open underneath and at the top, where the mesa is."""
+    """10 wide, 20 long, rising 4 toward +Y; parapet and 1.2 m rail on both sides so it works either way round."""
     L, W, IN = 20.0, 5.0, 4.7
 
     def z_at(y):
@@ -235,9 +219,7 @@ def ramp(mb):
             mb.face([(xa, ya, za), (xb, ya, za), (xb, yb, zb), (xa, yb, zb)], col, hint=(0, -0.2, 1))
     for s in (-1, 1):
         xo, xi = s * W, s * IN
-        # The solid side under the parapet
         mb.face([(xo, -L / 2, 0.0), (xo, L / 2, 0.0), (xo, L / 2, MESA_TOP)], METAL_DD, hint=(s, 0, 0))
-        # The parapet, on the deck's slope
         h = 0.25
         y0, y1 = -L / 2, L / 2
         z0, z1 = z_at(y0), z_at(y1)
@@ -245,7 +227,6 @@ def ramp(mb):
         mb.face([(xi, y0, z0), (xi, y1, z1), (xi, y1, z1 + h), (xi, y0, z0 + h)], METAL_D, hint=(-s, 0, 0))
         mb.face([(xo, y0, z0 + h), (xo, y1, z1 + h), (xi, y1, z1 + h), (xi, y0, z0 + h)], METAL, hint=(0, -0.2, 1))
         mb.face([(xo, y0, z0), (xi, y0, z0), (xi, y0, z0 + h), (xo, y0, z0 + h)], METAL_D, hint=(0, -1, 0))
-        # Posts and two bars
         xm = s * 4.85
         for k in range(6):
             y = -L / 2 + 0.2 + (L - 0.27) * k / 5
@@ -258,8 +239,7 @@ def ramp(mb):
 
 
 def tube(mb):
-    """The enclosed habitat tube, 6 x 30 x 5 along Y, open at both ends, no floor of its own (a thin deck inside): a white
-    pressure hull with ribs and windows outside; a 5 m wide, 4.4 m high lit passage inside."""
+    """Habitat tube, 6 x 30 x 5 along Y, open at both ends; the passage inside is 5 m wide, 4.4 m high."""
     HALF = 15.0
     def section(W, Wt, Hv, H):
         return [(W, 0.0), (W, Hv), (Wt, H), (-Wt, H), (-W, Hv), (-W, 0.0)]
@@ -292,7 +272,6 @@ def tube(mb):
             annulus(rib, body, yb, 1, (METAL_D,) * 5)
         if k < len(ribs) - 1:
             shell(body, yb, ribs[k + 1][0], body_cols)
-            # Windows and an orange band on both long sides
             mid = (yb + ribs[k + 1][0]) / 2
             for s in (-1, 1):
                 xa, xb = sorted((s * 2.85, s * 2.88))
@@ -301,17 +280,13 @@ def tube(mb):
                     b2(mb, xa, xb, mid + dy - 0.75, mid + dy + 0.75, 1.5, 2.6, GLASS, skip=skip)
                 xa, xb = sorted((s * 2.85, s * 2.87))
                 b2(mb, xa, xb, yb + 0.02, ribs[k + 1][0] - 0.02, 0.55, 0.95, ORANGE, skip=skip)
-            # A vent on the roof
             b2(mb, -0.5, 0.5, mid - 0.7, mid + 0.7, 4.85, 4.98, METAL_D, top=METAL, skip=("-z",))
-    # The mouths: hazard frames
     hz = (HZ_Y, HZ_K, HZ_Y, HZ_K, HZ_Y)
     annulus(rib, inner, HALF, 1, hz)
     annulus(rib, inner, -HALF, -1, hz)
-    # Inside
     for i in range(5):
         ya, yb = -HALF + i * 6.0, -HALF + (i + 1) * 6.0
         shell(inner, ya, yb, (HAB2 if i % 2 else HAB, METAL_L, METAL_D, METAL_L, HAB2 if i % 2 else HAB), inside=True)
-        # Ceiling lamps and wall lights, 2 cm proud
         b2(mb, -0.45, 0.45, ya + 1.2, yb - 1.2, 4.38, 4.4, LAMP, skip=("+z",))
         for s in (-1, 1):
             xa, xb = sorted((s * 2.48, s * 2.5))
@@ -319,7 +294,6 @@ def tube(mb):
             b2(mb, xa, xb, ya + 0.6, yb - 0.6, 2.35, 2.5, CYAN, skip=skip)
             xa, xb = sorted((s * 2.47, s * 2.5))
             b2(mb, xa, xb, ya + 0.2, yb - 0.2, 0.3, 0.75, METAL_D, skip=skip)
-    # The deck, 2.5 cm off the base
     n = 10
     for i in range(n):
         ya, yb = -HALF + 30.0 * i / n, -HALF + 30.0 * (i + 1) / n
@@ -327,7 +301,7 @@ def tube(mb):
 
 
 def rail(mb):
-    """One rail piece, 10 m along Y: plinth, posts, a top bar and a hazard-striped mid bar. No end caps, no underside."""
+    """One rail piece, 10 m along Y, no end caps, no underside."""
     L = 5.0
     b2(mb, -0.2, 0.2, -L, L, 0.0, 0.22, METAL_DD, top=METAL_D, skip=("-z", "+y", "-y"))
     for k in range(5):
@@ -341,7 +315,6 @@ def rail(mb):
 
 
 def radar_base(mb):
-    """The radar's mast: a plinth, a lattice of four legs, a head bearing for the turning dish. No bottom face."""
     b2(mb, -1.5, 1.5, -1.5, 1.5, 0.0, 0.3, METAL_DD, top=METAL_D, skip=("-z",))
     h = 0.75
     for sx in (-1, 1):
@@ -359,13 +332,12 @@ def radar_base(mb):
 
 
 def radar_dish(mb):
-    """The turning dish: a shallow bowl tilted up to one side on a hub, a feed on struts, a counterweight behind so the
-    model's box is centred on the turning axis."""
+    """The turning dish; the counterweight keeps the model's box centred on the turning axis."""
     cyl(mb, 0, 0, 0.0, 0.9, 0.3, 0.22, 8, METAL_D, top=METAL, bottom=False)
     R, depth, n = 2.4, 0.7, 14
     tilt = math.radians(38.0)
     c = (0.0, -0.25, 1.35)
-    d = (0.0, -math.cos(tilt), math.sin(tilt))   # the way the dish looks
+    d = (0.0, -math.cos(tilt), math.sin(tilt))
     u = (1.0, 0.0, 0.0)
     v = (0.0, math.sin(tilt), math.cos(tilt))
 
@@ -393,15 +365,13 @@ def radar_dish(mb):
     for t in (0.5, 2.6, 4.7):
         beam(mb, pt(R * 0.85, t, 0.0), feed, 0.05, METAL_D)
     beam(mb, feed, tuple(feed[i] + d[i] * 0.15 for i in range(3)), 0.28, RED)
-    # The arm from the hub to the dish's back, and the counterweight out the other way, to exactly -miny
     beam(mb, (0, 0, 0.8), pt(0.0, 0.0, -0.08), 0.18, METAL_D)
     b2(mb, -0.35, 0.35, -miny - 0.9, -miny, 0.75, 1.3, METAL_DD, top=METAL_D)
     beam(mb, (0, 0.1, 0.85), (0, -miny - 0.8, 1.0), 0.12, METAL_D)
 
 
 def lander(mb):
-    """The signature: a Mars lander standing in the crater, 12 x 12 x 15. A white hull on four legs (along the axes), an
-    orange band, black roll marks, portholes, an engine bell, four fins. No bottom faces under the pads."""
+    """Mars lander in the crater, 12 x 12 x 15, four legs along the axes; no bottom faces under the pads."""
     ring = 16
     revolve(mb, [(0.0, 2.6), (3.0, 2.6)], ring, [METAL_DD])
     revolve(mb, [(3.0, 2.6), (3.0, 3.4), (3.0, 5.0), (3.0, 5.5), (3.0, 8.2), (2.92, 8.8), (2.5, 10.6), (2.5, 10.9), (1.9, 12.6), (1.1, 13.9), (0.45, 14.8), (0.0, 15.0)],
@@ -411,12 +381,10 @@ def lander(mb):
     for q in range(4):
         a = q * math.pi / 2
         ca, sa = math.cos(a), math.sin(a)
-        # The legs: a main strut, a brace, a pad; the pads set the box's width.
         pad = (5.5 * ca, 5.5 * sa)
         beam(mb, (2.7 * ca, 2.7 * sa, 4.4), (pad[0], pad[1], 0.35), 0.28, METAL)
         beam(mb, (2.8 * ca, 2.8 * sa, 2.8), (4.6 * ca, 4.6 * sa, 1.65), 0.16, METAL_D)
         cyl(mb, pad[0], pad[1], 0.0, 0.32, 0.5, 0.42, 10, METAL_D, top=METAL, bottom=False, rot=0.0)
-        # Portholes
         for z in (6.1, 7.4):
             if abs(ca) > 0.5:
                 xa, xb = sorted((ca * 2.92, ca * 3.03))
@@ -424,7 +392,6 @@ def lander(mb):
             else:
                 ya, yb = sorted((sa * 2.92, sa * 3.03))
                 b2(mb, -0.45, 0.45, ya, yb, z - 0.4, z + 0.4, GLASS)
-        # A fin at the diagonal
         t = a + math.pi / 4
         ct, st = math.cos(t), math.sin(t)
         sx, sy = -st * 0.08, ct * 0.08

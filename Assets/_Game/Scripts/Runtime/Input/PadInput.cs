@@ -4,14 +4,8 @@ using UnityEngine.InputSystem;
 namespace CarParty.Controls
 {
     /// <summary>
-    /// The gamepad's buttons that do two things (task G-02; UI_HUD_PLAN 12): a short tap one, held the other.
-    /// <list type="bullet">
-    /// <item>Select: a tap (let go within <see cref="HoldSeconds"/>) puts the car back (reset); held, the match table
-    /// shows, and letting go then does not reset.</item>
-    /// <item>D-pad up: a tap switches the headlights; held (or with the right stick pushed while it is down), the
-    /// emote wheel opens and letting go picks the emote the right stick points at.</item>
-    /// </list>
-    /// Read by anyone any number of times a frame; worked out once a frame.
+    /// Gamepad buttons with a tap and a hold action: Select (tap resets, hold shows the match table) and D-pad up
+    /// (tap toggles headlights, hold opens the emote wheel). Worked out once a frame.
     /// </summary>
     public static class PadInput
     {
@@ -22,10 +16,8 @@ namespace CarParty.Controls
         static float selectDownAt = -1f, upDownAt = -1f;
         static bool selectTap, selectLong, upTap, upLong, upLetGoLong;
 
-        /// <summary>The pad is what the player uses now (its glyphs are drawn, its menus navigated).</summary>
         public static bool Active => Gamepad.current != null && InputDeviceWatcher.Current != InputScheme.Keyboard;
 
-        /// <summary>Select let go after a short press, this frame: reset.</summary>
         public static bool SelectTapped
         {
             get
@@ -35,7 +27,6 @@ namespace CarParty.Controls
             }
         }
 
-        /// <summary>Select held past a tap: the match table.</summary>
         public static bool SelectHeld
         {
             get
@@ -45,7 +36,6 @@ namespace CarParty.Controls
             }
         }
 
-        /// <summary>D-pad up let go after a short press, this frame: the headlights.</summary>
         public static bool UpTapped
         {
             get
@@ -55,7 +45,6 @@ namespace CarParty.Controls
             }
         }
 
-        /// <summary>D-pad up held past a tap (or with the right stick pushed): the emote wheel is open.</summary>
         public static bool UpHeld
         {
             get
@@ -65,7 +54,6 @@ namespace CarParty.Controls
             }
         }
 
-        /// <summary>D-pad up let go after the wheel was open, this frame: pick what the stick points at.</summary>
         public static bool UpLetGoAfterHold
         {
             get

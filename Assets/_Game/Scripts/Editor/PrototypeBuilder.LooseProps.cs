@@ -9,43 +9,30 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Loose things to knock over on the maps that had none: lines of traffic cones and stacks of crates along the walls
-    /// and kerbs a car can drive up to, networked like the city's (NetworkProp: the host simulates, everyone sees the
-    /// same). Found on each map by itself, so a rebuilt or a new map gets them too:
-    /// <list type="number">
-    /// <item>The ground a car can reach: a grid of rays down from above, flooded out from the map's starts (its links
-    /// into the Playground, <see cref="MapLinks"/>) over level steps without a wall in between.</item>
-    /// <item>The spots by a wall: reachable cells whose way on is blocked by something solid (never a cliff edge).</item>
-    /// <item>Kept clear of the play: every linked marker (starts, checkpoints, zones, goals) and every trigger.</item>
-    /// <item>Spread out, a few per map, the same ones every time (seeded by the map's name).</item>
-    /// </list>
-    /// In the editor's upkeep (<see cref="PrototypeBuilder"/>.Auto): a map without the current
-    /// <see cref="LoosePropsRoot"/> gets them; bump its version to lay them out again everywhere.
-    /// </summary>
+    /// <summary>Scatters networked loose cones and crates along reachable walls and kerbs on maps that had none; spread per map, seeded by its name, versioned by LoosePropsRoot.</summary>
     public static partial class PrototypeBuilder
     {
         const string LoosePropsRoot = "LooseProps_v1";
         const string LoosePropsPrefix = "LooseProps_v";
 
-        /// <summary>The maps that get loose things: the ones that had none, not the dyno, the tiny hexagon or a preview.</summary>
+        /// <summary>Maps that get loose things: those that had none, not the dyno, tiny hexagon or a preview.</summary>
         static readonly string[] LoosePropMaps =
         {
             "Map_Drift_Canyon", "Map_Drift_Pass", "Map_Drift_Port", "Map_Drift_Airfield",
             "Map_Combat_Dino", "Map_Combat_Travertine", "Map_Combat_Future", "Map_Combat_Poligon",
             "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04",
             "Map_Park_03", "Map_Park_Cinema", "Map_Park_Stop", "Map_Parking", "Map_Cops_Prison",
-            // The room: no cones (it has its street's things), beach balls to play with while waiting.
+            // the room: no cones (it has its street's things), beach balls instead
             LobbyMap,
         };
         const string LobbyMap = "Map_Lobby";
 
-        const float PropCell = 2.5f;           // the grid's step (m)
-        const float PropStep = 0.5f;           // the highest step a car takes between cells (m)
-        const float PropClearOfPlay = 10f;     // from a linked marker (m)
-        const float PropClearOfTrigger = 4f;   // from a trigger's box (m)
-        const float PropSpacing = 24f;         // between two groups (m)
-        const float PropOffWall = 1.4f;        // a group's distance from its wall (m)
+        const float PropCell = 2.5f;
+        const float PropStep = 0.5f; // highest step a car takes between cells (m)
+        const float PropClearOfPlay = 10f;
+        const float PropClearOfTrigger = 4f;
+        const float PropSpacing = 24f;
+        const float PropOffWall = 1.4f;
         const int PropMaxCells = 160000;
 
         public static void PlaceLoosePropsIfOutOfDate()
@@ -93,7 +80,6 @@ namespace CarParty.EditorTools
                 if (root.name.StartsWith(LoosePropsPrefix)) Object.DestroyImmediate(root);
             Physics.SyncTransforms();
 
-            // What to keep clear of, and where cars start.
             var markers = new List<Vector3>();
             var starts = new List<Vector3>();
             foreach (var links in Object.FindObjectsByType<MapLinks>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -121,8 +107,7 @@ namespace CarParty.EditorTools
                 }
                 else solids.Add(c);
             }
-            // A map without links of its own (the drift courses): its start line, where it is drawn (the drift maps'
-            // "Start" is the line's painted mesh, its object's own position means nothing), and its course.
+            // a map without links (the drift courses): its start line, drawn by the "Start" mesh (the object's own position means nothing), and its course
             if (starts.Count == 0)
             {
                 foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
@@ -146,7 +131,6 @@ namespace CarParty.EditorTools
                 return;
             }
 
-            // The ground's grid, around the starts.
             Bounds area = new(starts[0], Vector3.zero);
             foreach (var s in starts) area.Encapsulate(s);
             var world = solids[0].bounds;
@@ -158,8 +142,7 @@ namespace CarParty.EditorTools
             float top = world.max.y + 5f, depth = world.size.y + 20f;
             Vector3 Centre(int x, int z) => new(minX + (x + 0.5f) * PropCell, 0f, minZ + (z + 0.5f) * PropCell);
 
-            // Each cell's floors: level ground with room for a car above it (under a gate, a bridge, a roof there may be
-            // more than one), read as the flood reaches it. A step picks the floor nearest the height it comes from.
+            // each cell's floors: level ground with room for a car above (gates, bridges, roofs may give several), picked nearest the height a step comes from
             var floors = new Dictionary<int, float[]>();
             float Ground(int x, int z, float near)
             {
@@ -173,7 +156,7 @@ namespace CarParty.EditorTools
                     for (int i = 0; i < hits.Length; i++)
                     {
                         if (hits[i].normal.y < 0.92f) continue;
-                        // Headroom: nothing within 1.6 m above it, but a layer lying on it (a road on terrain, a decal).
+                        // headroom: nothing within 1.6 m above, but a layer lying on it (road on terrain, decal)
                         float above = i > 0 ? hits[i - 1].point.y - hits[i].point.y : float.MaxValue;
                         if (above > 0.3f && above < 1.6f) continue;
                         found.Add(hits[i].point.y);
@@ -191,13 +174,12 @@ namespace CarParty.EditorTools
             }
             var heightOf = new Dictionary<int, float>();
 
-            // Flood out from the starts; note every reachable cell with a wall beside it.
             var reached = new HashSet<int>();
             var queue = new Queue<(int x, int z)>();
             foreach (var s in starts)
             {
                 int sx = Mathf.FloorToInt((s.x - minX) / PropCell), sz = Mathf.FloorToInt((s.z - minZ) / PropCell);
-                // The start's own cell, or one next to it (a start on a kerb, under a banner).
+                // the start's own cell or a neighbour (a start on a kerb, under a banner)
                 for (int r = 0; r < 9; r++)
                 {
                     int x = sx + r % 3 - 1, z = sz + r / 3 - 1;
@@ -246,7 +228,6 @@ namespace CarParty.EditorTools
             bool Clear(Vector3 p) =>
                 markers.All(m => (m - p).sqrMagnitude > PropClearOfPlay * PropClearOfPlay) && !triggers.Any(b => b.Contains(p));
 
-            // Spread out over the walls, the same every time.
             var random = new System.Random(mapName.Aggregate(17, (h, ch) => h * 31 + ch));
             var order = walls.OrderBy(_ => random.Next()).ToList();
             bool lobby = mapName == LobbyMap;
@@ -270,7 +251,6 @@ namespace CarParty.EditorTools
                 picked.Add(site);
                 props += placed;
             }
-            // The room's beach balls: in the open, near where the cars wait, apart from each other.
             if (lobby)
             {
                 var balls = new List<Vector3>();
@@ -283,14 +263,13 @@ namespace CarParty.EditorTools
                     if (fromStart < 12f || fromStart > 40f || !triggers.All(b => !b.Contains(site))
                         || markers.Any(m => (m - site).sqrMagnitude < 36f) || balls.Any(b => (b - site).sqrMagnitude < 100f)) continue;
                     float size = LobbyBalls[balls.Count];
-                    // Room for it: nothing in the ball's space.
                     if (Physics.CheckSphere(site + Vector3.up * (size * 0.5f + 0.1f), size * 0.5f, ~0, QueryTriggerInteraction.Ignore)) continue;
                     BeachBall(parent, site, size);
                     balls.Add(site);
                     props++;
                 }
             }
-            // Too few walls (an open field, a yard): in the open, kept well clear of the play.
+            // too few walls (open field, yard): in the open, well clear of play
             if (picked.Count < groups)
             {
                 var open = reached.OrderBy(_ => random.Next()).Take(4000).ToList();
@@ -322,7 +301,7 @@ namespace CarParty.EditorTools
             SaveWithNetworkIds(scene, path);
         }
 
-        // A spot's floor under a footprint of half-size `half`, with nothing in the way; NaN when not.
+        // a spot's floor under a footprint of half-size `half`; NaN when blocked
         static float PropFloor(Vector3 at, Vector3 half, Quaternion rotation)
         {
             if (!Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.92f)
@@ -333,13 +312,9 @@ namespace CarParty.EditorTools
             return floor;
         }
 
-        /// <summary>The room's beach balls' sizes (m across): a big one and two smaller.</summary>
         static readonly float[] LobbyBalls = { 2.4f, 1.6f, 1.6f };
 
-        /// <summary>
-        /// A beach ball: big, light and very bouncy, floating along in the air (high drag), striped red, white, blue,
-        /// yellow and green. Networked like the football (the host simulates it, every car can bump it).
-        /// </summary>
+        /// <summary>A beach ball: big, light, very bouncy, high drag, networked like the football.</summary>
         static void BeachBall(Transform parent, Vector3 floor, float size)
         {
             var ball = Solid(PrimitiveType.Sphere, "BeachBall", parent, floor + Vector3.up * (size * 0.5f + 0.05f),
@@ -371,7 +346,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // Its stripes round the sphere's longitude (the sphere's u), white caps at the poles.
+        // stripes round the sphere's longitude (u), white caps at the poles
         static Material BeachBallMaterial()
         {
             const string texturePath = Root + "/Art/Props/BeachBall.png";
@@ -429,7 +404,6 @@ namespace CarParty.EditorTools
             if (float.IsNaN(floor)) return 0;
             float yaw = rotation.eulerAngles.y;
             int placed = 0;
-            // Two side by side and one on top.
             foreach (var (offset, row) in new[] { (-0.51f, 0), (0.51f, 0), (0f, 1) })
             {
                 Vector3 at = site + along * (offset * size);

@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The Ressam Atölyesi's slow life: the giant brush swaying in front of the picture and the ceiling fan turning. Both
-    /// only to look at (nothing here touches a car), so each machine runs them on its own clock. Also lets go of the
-    /// arena's own see-through materials when the arena goes.
-    /// </summary>
+    /// <summary>The Ressam Atölyesi's looks-only motion: swaying brush and ceiling fan, each machine on its own clock; also releases the arena's see-through materials when it goes.</summary>
     public class PaintStudioRig : MonoBehaviour
     {
         const float BrushSwing = 13f, BrushRate = 0.7f, FanRate = 38f;
@@ -28,7 +24,6 @@ namespace CarParty.Modes
 
         void Update()
         {
-            // Strokes across the picture, pausing a little at each end.
             if (brush)
             {
                 float stroke = Mathf.Sin(Time.time * BrushRate);

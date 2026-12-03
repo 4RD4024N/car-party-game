@@ -1,21 +1,7 @@
-/* Car Party UI (UI Toolkit). Reference resolution 1920x1080, scaled with the screen height.
-
-   The look: a motorsport broadcast. Flat near-black plates, near-square corners, strong white type and ONE signature
-   colour, the yellow. Every value below comes from these tokens; a literal colour or size in a rule is a bug.
-
-   Colour: neutrals (plates, surfaces as white at fixed alphas, text greys), the yellow for what is yours / what to
-     press / what matters now, green and red only for meaning (done, ready, gained / danger, lost, warning), and the
-     players' own colours (set by code). A mode's own colour lives on its icon and as a thin rule, never as text.
-   Type: Barlow Condensed Bold labels (titles, buttons, the HUD), its ExtraBold Italic for the big numbers and the logo,
-     Barlow SemiBold for reading. No faux bold. Five text sizes (caption 16, small 20, body 24, sub 30, head 40) and a
-     display ramp for big numerals and banners (52, 64, 76, 92); the 3-2-1, the logo and the dyno's key caps are the
-     only one-off sizes. Letter-spacing is 1px (text) or 2px (short caps labels), 4px at most.
-   Space: a 4px grid (4, 8, 12, 16, 24, 32...); 1-2px only for hairline gaps.
-   Shape: one radius (2px) for every box; circles only for dots, lamps and the emote wheel; HUD strips are square.
-   Motion: transitions on a change of state; nothing loops at rest except what counts down. */
+/* Car Party UI (UI Toolkit). Reference 1920x1080, scaled with the screen height.
+   Rules use only the tokens below: no literal colours or sizes. Yellow marks what is yours or what to press. */
 
 :root, .cp-root {
-    /* the signature */
     --accent: rgb(255, 199, 44);
     --accent-lit: rgb(255, 214, 102);
     --accent-tint: rgba(255, 199, 44, 0.14);
@@ -25,7 +11,6 @@
     --ink: rgb(14, 14, 16);
     --ink-soft: rgba(14, 14, 16, 0.7);
 
-    /* meaning: positive */
     --green: rgb(34, 166, 90);
     --green-lit: rgb(46, 190, 106);
     --green-text: rgb(120, 236, 160);
@@ -35,7 +20,6 @@
     --green-plate: rgba(22, 92, 52, 0.85);
     --green-plate-lit: rgba(30, 128, 70, 0.9);
 
-    /* meaning: danger */
     --red: rgb(206, 50, 58);
     --red-lit: rgb(228, 66, 74);
     --red-text: rgb(255, 112, 100);
@@ -43,13 +27,11 @@
     --red-edge: rgba(228, 66, 74, 0.85);
     --red-plate: rgba(110, 24, 28, 0.85);
 
-    /* players and places */
     --team-red: rgb(228, 66, 74);
     --team-blue: rgb(61, 139, 255);
     --silver: rgb(206, 212, 224);
     --bronze: rgb(214, 150, 92);
 
-    /* plates */
     --panel: rgba(12, 14, 19, 0.94);
     --plate: rgba(12, 14, 19, 0.92);
     --hud-plate: rgba(10, 12, 16, 0.78);
@@ -57,7 +39,6 @@
     --well: rgba(0, 0, 0, 0.38);
     --well-strong: rgba(0, 0, 0, 0.55);
 
-    /* surfaces and edges: white at fixed steps */
     --row: rgba(255, 255, 255, 0.045);
     --row-hover: rgba(255, 255, 255, 0.08);
     --fill: rgba(255, 255, 255, 0.12);
@@ -68,14 +49,12 @@
     --white-soft: rgba(255, 255, 255, 0.5);
     --white-strong: rgba(255, 255, 255, 0.85);
 
-    /* text */
     --text: rgb(238, 240, 244);
     --text-soft: rgb(214, 218, 228);
-    --muted: rgb(170, 178, 192); /* at least this light: small text stays readable (UI_HUD_PLAN 3.1) */
+    --muted: rgb(170, 178, 192); /* keeps small text readable (UI_HUD_PLAN 3.1) */
     --faint: rgba(255, 255, 255, 0.35);
     --dim: rgb(110, 114, 128);
 
-    /* type scale */
     --fs-caption: 16px;
     --fs-small: 20px;
     --fs-body: 24px;
@@ -86,7 +65,6 @@
     --fs-d3: 76px;
     --fs-d4: 92px;
 
-    /* shape */
     --radius: 2px;
 }
 
@@ -105,14 +83,13 @@
     bottom: 0;
 }
 
-/* Every text made by GameUI.Text: first, so each kind of text below (title, header, section...) sets its own size. */
+/* Base for GameUI.Text; the kinds below override it. */
 .label {
     font-size: var(--fs-body);
     white-space: normal;
     margin: 2px 0;
 }
 
-/* The labelling font: titles, buttons, the HUD. */
 .title, .header, .section, .btn, .tab, .chip, .tag, .page-title, .hud-title,
 .score-value, .result-rank, .result-score, .round-card-title, .mode-name, .rule-value, .picker-name,
 .mode-logo-letter, .graphics-name, .score-name, .result-name, .chat-name, .round-card-footer, .rule-title,
@@ -124,16 +101,12 @@
     -unity-font-style: normal;
 }
 
-/* The big ones: the logo, the clock, the speed, a round's banner. */
 .logo, .countdown, .speed, .round-banner-title, .loading-mode, .round-card-title, .hud-title {
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
 }
 
-/* ---------- Panels ----------
-   The HUD speaks in three kinds of surface, not one plate for all: solid blocks for this player's own numbers
-   (the clock, the speed, the personal plate), slanted strips for lists of players (the tower, the tables, the
-   strips), and bare text with a shadow for what passes by (the feed, the status, the hints). */
+/* solid blocks for own numbers, slanted strips for player lists, bare text for the rest */
 
 .panel {
     background-color: var(--panel);
@@ -159,8 +132,6 @@
     width: 520px;
     padding: 24px 24px 24px 24px;
 }
-
-/* ---------- The room panel's tabs and pages (A-03, UI_HUD_PLAN 9) ---------- */
 
 .room-tabs {
     margin: 8px 0 2px 0;
@@ -210,7 +181,6 @@
     color: var(--faint);
 }
 
-/* The slot's number on its colour. */
 .player-slot {
     width: 30px;
     height: 30px;
@@ -224,7 +194,7 @@
     margin-right: 12px;
 }
 
-/* Kick / remove only on the row under the pointer: no wall of red buttons. */
+/* kick shows only on the hovered row, no wall of red buttons */
 .list-row .player-kick {
     display: none;
 }
@@ -233,7 +203,6 @@
     display: flex;
 }
 
-/* The host's start button while it waits for something: grey, saying what. */
 .btn-primary.btn-waiting,
 .btn-primary.btn-waiting:hover,
 .btn-primary.btn-waiting:disabled {
@@ -249,7 +218,7 @@
     margin: 8px 0;
 }
 
-/* Rows, buttons and sections keep their size; a crowded panel scrolls instead of squashing them together. */
+/* keeps its size: a crowded panel scrolls instead of squashing rows */
 .room-panel .list-row,
 .room-panel .row,
 .room-panel .btn,
@@ -269,7 +238,7 @@
     padding: 32px 40px 32px 40px;
 }
 
-/* At the match's end the podium is in the middle of the screen: the standings sit to its right. */
+/* standings sit beside the podium at match end */
 .results-panel {
     position: absolute;
     right: 48px;
@@ -284,15 +253,13 @@
     white-space: normal;
 }
 
-/* Under the logo: a short accent rule (it was a chequered band). */
+/* accent rule under the logo, was a chequered band */
 .checker-band {
     height: 4px;
     flex-shrink: 0;
     background-color: var(--accent);
     border-radius: 0;
 }
-
-/* ---------- The mode's card before a round ---------- */
 
 .round-card {
     position: absolute;
@@ -329,11 +296,11 @@
     white-space: normal;
     color: var(--text-soft);
     margin-top: 4px;
-    /* The card's full width to wrap in, never a column one word wide. */
+    /* full width so the rule wraps, not one word per line */
     align-self: stretch;
 }
 
-/* This round's twist: a solid yellow plate slammed onto the card between the rule and the footer. */
+/* the twist: yellow plate on the card between rule and footer */
 .round-card-twist {
     font-size: var(--fs-sub);
     letter-spacing: 1px;
@@ -351,7 +318,7 @@
     align-self: stretch;
 }
 
-/* Under 3-2-1: the twist again, big, black on the game's yellow like a road sign. */
+/* the twist again, big, under the 3-2-1 countdown */
 .twist-banner {
     align-items: center;
     background-color: var(--accent);
@@ -387,7 +354,7 @@
     white-space: normal;
 }
 
-/* For the rest of the round: a small reminder under the clock. */
+/* the twist as a reminder for the rest of the round */
 .twist-chip {
     font-size: var(--fs-small);
     letter-spacing: 2px;
@@ -411,8 +378,6 @@
     border-top-width: 1px;
     border-top-color: var(--edge-strong);
 }
-
-/* ---------- Text ---------- */
 
 .title {
     font-size: var(--fs-d2);
@@ -451,8 +416,6 @@
     border-bottom-color: var(--edge-strong);
 }
 
-/* ---------- Layout ---------- */
-
 .row {
     flex-direction: row;
     align-items: center;
@@ -469,8 +432,6 @@
 .gap {
     height: 14px;
 }
-
-/* ---------- Buttons: flat, a hairline edge; hover lights them, a press dips them ---------- */
 
 .btn {
     font-size: var(--fs-body);
@@ -550,7 +511,6 @@
     border-radius: var(--radius);
 }
 
-/* Tabs: text on the panel, the picked one underlined in the accent. */
 .tab {
     flex-grow: 1;
     font-size: var(--fs-body);
@@ -579,7 +539,6 @@
     color: var(--text);
 }
 
-/* A choice among a few: a hairline pill, the picked one filled. */
 .chip {
     font-size: var(--fs-small);
     letter-spacing: 1px;
@@ -614,8 +573,6 @@
     flex-direction: row;
     flex-wrap: wrap;
 }
-
-/* ---------- Inputs ---------- */
 
 .field {
     font-size: var(--fs-body);
@@ -675,8 +632,6 @@
     -unity-background-image-tint-color: var(--ink);
 }
 
-/* ---------- Sliders: a thin track, a small square-ish handle ---------- */
-
 .slider {
     margin: 8px 0;
 }
@@ -713,8 +668,6 @@
 .slider:hover .unity-base-slider__dragger {
     background-color: var(--accent);
 }
-
-/* ---------- Scroll bars: a slim thumb, no arrow buttons ---------- */
 
 .unity-scroller--vertical {
     width: 8px;
@@ -755,8 +708,6 @@
 .unity-scroller .unity-base-slider__dragger-border {
     display: none;
 }
-
-/* ---------- Lists ---------- */
 
 .list-row {
     flex-direction: row;
@@ -813,12 +764,10 @@
     color: rgb(255, 255, 255);
 }
 
-/* A slow connection to the host (over 150 ms). */
+/* slow connection to the host: over 150 ms */
 .tag-bad {
     background-color: var(--red);
 }
-
-/* ---------- Garage ---------- */
 
 .picker-name {
     font-size: var(--fs-head);
@@ -854,7 +803,7 @@
     background-color: var(--row-hover);
 }
 
-/* A paint a level has not opened yet: dimmed, the level it opens at on it. */
+/* paint not unlocked yet: dimmed, its unlock level on it */
 .swatch--locked,
 .swatch--locked:hover {
     opacity: 0.35;
@@ -868,7 +817,6 @@
     border-color: var(--edge);
 }
 
-/* A locked car being looked at. */
 .picker-name--locked {
     color: var(--muted);
 }
@@ -880,8 +828,6 @@
     letter-spacing: 2px;
     margin-bottom: 4px;
 }
-
-/* ---------- Level (XP) ---------- */
 
 .level-block {
     background-color: var(--row);
@@ -970,8 +916,6 @@
     scale: 1.04 1.04;
 }
 
-/* ---------- HUD ---------- */
-
 .hud-text {
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
     -unity-text-align: middle-center;
@@ -1014,7 +958,7 @@
     align-items: center;
 }
 
-/* 3-2-1: one big italic number; GameUI punches each one in. */
+/* 3-2-1: GameUI punches each number in */
 .countdown {
     font-size: 260px;
     width: 460px;
@@ -1076,7 +1020,7 @@
     width: 360px;
 }
 
-/* Each player's row, its edge in their colour (set by GameUI). */
+/* edge colour set by GameUI */
 .score-row {
     flex-direction: row;
     align-items: center;
@@ -1128,7 +1072,7 @@
 .speed {
     font-size: var(--fs-d4);
     -unity-text-align: lower-right;
-    /* The font's line box is taller than its figures: the plate hugs the number. */
+    /* the font's line box is taller than its figures */
     margin-top: -10px;
     margin-bottom: -8px;
 }
@@ -1138,7 +1082,7 @@
     letter-spacing: 2px;
     color: var(--muted);
     -unity-text-align: lower-left;
-    /* On the number's baseline, not centred beside it. */
+    /* sits on the baseline, not centred beside the number */
     align-self: flex-end;
     margin-bottom: 20px;
     margin-left: 8px;
@@ -1159,7 +1103,6 @@
     background-color: var(--accent);
     border-radius: 0;
 }
-
 
 .room-hint {
     position: absolute;
@@ -1184,7 +1127,6 @@
     margin: 4px 0;
 }
 
-/* The podium's three: gold, silver, bronze. */
 .result-row--1 {
     background-color: var(--accent-tint);
     border-left-color: var(--accent);
@@ -1229,7 +1171,6 @@
     -unity-text-align: middle-right;
 }
 
-/* The results' table (A-02): column headers over the rows, rounds won, the titles under each name, the buttons. */
 .result-columns {
     flex-direction: row;
     align-items: flex-end;
@@ -1318,9 +1259,7 @@
     opacity: 0.75;
 }
 
-/* ---------- Title screen ---------- */
-
-/* Fades out to the right over the car circling behind it. */
+/* fades out to the right, over the car circling behind */
 .title-screen {
     position: absolute;
     left: 0;
@@ -1343,7 +1282,7 @@
     text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 
-/* The wordmark (Textures/logo.png): CAR PARTY with its chequered strip, drawn by ArtSource/UI/logo.py. */
+/* wordmark: Textures/logo.png, drawn by ArtSource/UI/logo.py */
 .logo-mark {
     width: 640px;
     height: 174px;
@@ -1361,7 +1300,6 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
 }
 
-/* The title's menu: words on the dark, the one under the mouse lit with an accent edge. */
 .menu-btn {
     width: 460px;
     height: 62px;
@@ -1408,9 +1346,6 @@
     font-size: var(--fs-small);
     color: var(--text-soft);
 }
-
-/* ---------- Menus (A-04a, UI_HUD_PLAN 9): Steam off as a grey chip, the player card, the stats' mode cards, the
-   garage's car chips ---------- */
 
 .pause-live {
     align-self: flex-start;
@@ -1524,7 +1459,7 @@
     color: var(--accent);
 }
 
-/* The garage's page never squashes its parts together: a tall one scrolls instead. */
+/* a tall garage page scrolls instead of squashing its parts */
 .garage-page > * {
     flex-shrink: 0;
 }
@@ -1543,9 +1478,7 @@
     letter-spacing: 2px;
 }
 
-/* ---------- Settings (title page, room, pause menu) ---------- */
-
-/* Each row keeps its own height: in a short panel they scroll, never squeeze into each other. */
+/* rows keep their height: a short panel scrolls instead */
 .settings > * {
     flex-shrink: 0;
 }
@@ -1555,7 +1488,7 @@
     min-width: 0;
 }
 
-/* A long player name is cut short rather than running over its slider. */
+/* long names are cut short, not run over the slider */
 .settings .slider Label {
     min-width: 220px;
     max-width: 220px;
@@ -1564,7 +1497,6 @@
     text-overflow: ellipsis;
 }
 
-/* A graphics setting: its name on the left, its choices beside it (wrapping under on a narrow panel). */
 .graphics-row {
     flex-direction: row;
     align-items: center;
@@ -1579,14 +1511,10 @@
     min-width: 260px;
 }
 
-/* ---------- Settings in the pause menu ---------- */
-
 .pause-settings {
     max-height: 620px;
     margin-bottom: 12px;
 }
-
-/* ---------- Room chat ---------- */
 
 .chat-panel {
     position: absolute;
@@ -1643,12 +1571,9 @@
     font-size: var(--fs-small);
 }
 
-/* Long player names still shorten with "..." in the room list. */
 .room-panel .ellipsis {
     flex-shrink: 1;
 }
-
-/* ---------- Launch intro (IntroSequence) ---------- */
 
 .intro-layer {
     position: absolute;
@@ -1716,10 +1641,7 @@
     background-color: rgb(0, 0, 0);
 }
 
-/* ---------- Room: the match's mini games and game settings ---------- */
-
-/* Each mini game is a card of fixed size: its logo over its name (the name wraps inside, it never spills out).
-   Left out: dimmed, with a red cross over the logo (two bars drawn in GameUI.Cross). */
+/* fixed-size card; left-out games are dimmed with a red cross */
 .mode-cards {
     flex-direction: row;
     flex-wrap: wrap;
@@ -1773,7 +1695,7 @@
     color: var(--faint);
 }
 
-/* A guest sees the host's list as it is, nothing to press. */
+/* guests see the host's list, nothing to press */
 .mode-card--readonly:hover {
     border-color: var(--edge);
 }
@@ -1863,7 +1785,7 @@
     -unity-text-align: middle-center;
 }
 
-/* Eight players: slimmer rows, and the free places in one line. */
+/* eight players: slimmer rows */
 .list-row--compact {
     min-height: 46px;
     padding: 4px 12px;
@@ -1894,8 +1816,6 @@
     margin: 4px 12px;
 }
 
-/* ---------- HUD: eight players, and the boost's empty wait ---------- */
-
 .scoreboard--compact .score-row {
     padding: 2px 12px 2px 8px;
     margin-bottom: 2px;
@@ -1920,9 +1840,6 @@
     margin-top: 4px;
 }
 
-
-/* ---------- Loading screen (a map loading, joining a room): cars round a dirt track ---------- */
-
 .loading-panel {
     position: absolute;
     left: 0;
@@ -1936,7 +1853,7 @@
     padding-bottom: 48px;
 }
 
-/* Takes the room the texts leave; LoadingTrack draws a square track centred in it. */
+/* LoadingTrack draws the square track in this room */
 .loading-track {
     flex-grow: 1;
     align-self: stretch;
@@ -1944,7 +1861,7 @@
     margin-bottom: 16px;
 }
 
-/* A map change: every player's car on a road, as far along as their machine has loaded (LoadingRace lays it out). */
+/* each car's progress follows its machine's loading (LoadingRace) */
 .loading-race {
     flex-grow: 1;
     align-self: stretch;
@@ -1972,7 +1889,7 @@
     -unity-text-align: middle-left;
 }
 
-/* On the grass in the middle of the track (placed and sized by GameUI). */
+/* grass in the track's middle, placed by GameUI */
 .loading-logo {
     position: absolute;
     -unity-background-scale-mode: scale-to-fit;
@@ -2015,9 +1932,6 @@
     min-width: 180px;
 }
 
-
-/* ---------- The shut exhaust's tank (night hunt) ---------- */
-
 .muffle-row {
     align-items: flex-end;
     margin-top: 12px;
@@ -2037,18 +1951,16 @@
     background-color: var(--muted);
 }
 
-/* Shut now: brighter, the tank draining. */
 .bar-fill--muffle-on {
     background-color: var(--text);
 }
 
-/* Run dry (it banged): red until it fills again. */
+/* ran dry (it banged): red until it refills */
 .muffle-text--empty {
     color: var(--red-text);
 }
 
-
-/* ---------- Motion: panels and pages coming in (GameUI.PlayIn takes "anim-start" off, the transition does the rest) ---------- */
+/* GameUI.PlayIn removes "anim-start"; the transition does the rest */
 
 .anim-in {
     transition-property: opacity, translate, scale;
@@ -2066,13 +1978,12 @@
     translate: 40px 0;
 }
 
-/* Centred panels keep their own translate: they grow in instead. */
+/* centred panels keep their translate and grow in instead */
 .pop.anim-start {
     opacity: 0;
     scale: 0.96 0.96;
 }
 
-/* The title's buttons, one after another. */
 .menu-btn.anim-start {
     opacity: 0;
     translate: -40px 0;
@@ -2083,7 +1994,6 @@
     transition-duration: 0.16s;
 }
 
-/* A page or tab's content. */
 .page-body {
     transition-property: opacity, translate;
     transition-duration: 0.2s;
@@ -2094,8 +2004,6 @@
     opacity: 0;
     translate: 0 12px;
 }
-
-/* ---------- The boost tank full again: one bright flash ---------- */
 
 .bar {
     transition-property: scale;
@@ -2114,8 +2022,6 @@
 .bar--flash .bar-fill {
     background-color: var(--text);
 }
-
-/* ---------- Room: the code's plate, ready rows, the mini game's info box ---------- */
 
 .room-code-row {
     margin: 8px 0 2px 0;
@@ -2178,8 +2084,6 @@
     margin-top: 4px;
 }
 
-/* ---------- Garage: a car's numbers as bars of five ---------- */
-
 .stat-grid {
     flex-direction: row;
     flex-wrap: wrap;
@@ -2213,29 +2117,24 @@
     transition-duration: 0.2s;
 }
 
-/* One colour for every stat: the name says which, the pips say how much. */
+/* one colour for all stats: the pips say how much */
 .stat-pip--on {
     background-color: var(--accent);
 }
 
-/* ---------- Small things ---------- */
-
-/* A slider's value, clear of its handle. */
 .slider-value {
     min-width: 76px;
     margin-left: 20px;
     -unity-text-align: middle-right;
 }
 
-/* The controls' lists: a little air around them for the key caps. */
 .key-hints {
     margin: 4px 0;
     font-size: var(--fs-body);
     -unity-paragraph-spacing: 6px;
 }
 
-/* Key hints by action (GlyphText / InputGlyphs, UI_HUD_PLAN 12): a key cap on the keyboard, the button's glyph on a
-   pad, redrawn when the player switches device. The text between takes the hint's own colour and size. */
+/* key caps on keyboard, the pad glyph otherwise */
 .glyph-text {
     flex-direction: column;
 }
@@ -2294,9 +2193,6 @@
     padding: 0;
 }
 
-
-/* ---------- Over the cars: name plates and emotes (WorldLabels; placed and scaled by code) ---------- */
-
 .plate {
     position: absolute;
     translate: -50% -100%;
@@ -2332,8 +2228,7 @@
     background-color: var(--green);
 }
 
-/* The emote over a car: the icon in a round speech bubble with a tail down to the car, no word; a combo's heart over
-   it (WorldLabels). */
+/* emote bubble with a tail to the car; a combo's heart sits over it */
 .plate-emote {
     align-items: center;
     margin-bottom: 10px;
@@ -2354,7 +2249,7 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* The tail: a square turned on its corner, its top half hidden under the bubble. */
+/* rotated square, its top half hidden under the bubble */
 .plate-emote-tail {
     width: 16px;
     height: 16px;
@@ -2374,8 +2269,6 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* ---------- The feed: what just happened, top right ---------- */
-
 .match-feed {
     position: absolute;
     right: 26px;
@@ -2384,7 +2277,7 @@
     align-items: flex-end;
 }
 
-/* In the room with its panel open: beside it, not over it. */
+/* beside the room panel when it is open, not over it */
 .match-feed--room {
     right: 760px;
     top: 40px;
@@ -2417,8 +2310,6 @@
     font-size: var(--fs-small);
     color: var(--text-soft);
 }
-
-/* ---------- A round's end: the banner, the standings (RoundShow) ---------- */
 
 .round-banner {
     position: absolute;
@@ -2462,7 +2353,7 @@
     border-top-color: var(--accent);
 }
 
-/* Slides in from the right, its own translate kept. */
+/* slides in from the right, keeps its own translate */
 .round-standings.anim-start {
     translate: 60px -40%;
     opacity: 0;
@@ -2539,9 +2430,6 @@
     color: var(--ink);
     background-color: var(--accent);
 }
-
-/* ---------- A round's end as a sequence (A-01, UI_HUD_PLAN 8.2; UI/RoundShow): banner, the round's standings, the
-   points, the match table, the feats ---------- */
 
 .rs-banner {
     position: absolute;
@@ -2621,7 +2509,6 @@
     background-color: var(--accent);
 }
 
-/* The column headers, laid out like the rows under them. */
 .rs-columns {
     flex-direction: row;
     align-items: flex-end;
@@ -2783,7 +2670,7 @@
     background-color: var(--accent-tint);
 }
 
-/* What this round added, staying beside the match points. */
+/* round additions sit beside the match points */
 .rs-gained {
     width: 46px;
     margin-left: 12px;
@@ -2834,7 +2721,7 @@
     color: var(--text);
 }
 
-/* The next round's card: the final, or someone at match point. */
+/* next round's card: the final or a match point */
 .round-card-chip {
     align-self: center;
     margin-bottom: 8px;
@@ -2852,8 +2739,6 @@
     color: rgb(255, 255, 255);
     background-color: var(--red);
 }
-
-/* ---------- The match: the clock's last seconds, a point scored, a hit ---------- */
 
 .hud-title {
     transition-property: scale, border-bottom-color, color;
@@ -2902,8 +2787,6 @@
     -unity-background-scale-mode: stretch-to-fill;
     -unity-background-image-tint-color: rgb(255, 236, 200);
 }
-
-/* ---------- A new mini game: the ribbon on its card, its rules in the first round ---------- */
 
 .round-card-ribbon {
     position: absolute;
@@ -2954,8 +2837,6 @@
     font-size: var(--fs-small);
     color: var(--text-soft);
 }
-
-/* ---------- The vote between rounds ---------- */
 
 .vote-panel {
     position: absolute;
@@ -3059,15 +2940,7 @@
     margin-top: 8px;
 }
 
-
-/* =====================================================================================================
-   HUD zones (UI_HUD_PLAN 5; GameUI.Hud + UI/Hud/). A: the round's standings. B: under the clock. C: the
-   match points. G: the local player's plate. The match table while Tab is held.
-   ===================================================================================================== */
-
-/* ---------- A · the tower (HudTower): rows placed by code (top), sliding to a new place ---------- */
-
-/* Top left: the local player's own value (G) at the head of the tower (A), one column. */
+/* the local player's own value (G) at the tower's head */
 .hud-left {
     position: absolute;
     left: 24px;
@@ -3102,7 +2975,7 @@
     -unity-slice-bottom: 0;
 }
 
-/* Just made: in its place at once, no slide in. */
+/* a new row appears in place, no slide */
 .tower-row--new {
     transition-duration: 0s;
 }
@@ -3170,8 +3043,7 @@
     -unity-text-align: middle-right;
 }
 
-/* Through the finish: the row turns green (its edge, its place, its value); the first through on a brighter green with the
-   cup (HudTower gives it the badge). */
+/* finished row turns green; the first through gets a brighter green and the cup */
 .tower-row--done {
     -unity-background-image-tint-color: var(--green-plate);
     border-right-width: 4px;
@@ -3211,7 +3083,7 @@
     flex-shrink: 0;
 }
 
-/* A bar under the row (health, time in the ring, %): only when the mode gives one. */
+/* bar under the row, only when the mode gives one */
 .tower-bar {
     position: absolute;
     left: 42px;
@@ -3253,7 +3125,7 @@
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
-/* Five to eight players: slimmer rows, still 20 px text. */
+/* five to eight players: slimmer rows, text stays 20px */
 .hud-tower--compact .tower-rank {
     font-size: var(--fs-body);
 }
@@ -3267,8 +3139,6 @@
     height: 22px;
     min-width: 22px;
 }
-
-/* ---------- B · under the clock (HudHeader) ---------- */
 
 .hud-header {
     align-items: center;
@@ -3315,7 +3185,7 @@
     margin-top: 8px;
 }
 
-/* A chip: the twist (yellow), an event (white), a warning (red). */
+/* chip colours: twist yellow, event white, warning red */
 .hud-chip {
     font-size: var(--fs-small);
     letter-spacing: 2px;
@@ -3344,7 +3214,7 @@
     background-color: var(--red);
 }
 
-/* The bomb's fuse: no number, a burning bar (red in its last quarter). */
+/* bomb fuse: a burning bar, red in its last quarter */
 .hud-fuse {
     width: 420px;
     height: 10px;
@@ -3362,8 +3232,6 @@
 .hud-fuse--short .hud-fuse-fill {
     background-color: var(--red);
 }
-
-/* ---------- B · red light's lamp, and the screen's edge in its colour (M-01, UI/Hud/Modes/RaceHud) ---------- */
 
 .race-lamp {
     align-items: center;
@@ -3424,7 +3292,7 @@
     color: var(--red-lit);
 }
 
-/* A thin frame round the whole screen, the light's colour: read without looking up. */
+/* thin frame round the screen in the light's colour */
 .race-edge {
     border-width: 6px;
     border-color: rgba(0, 0, 0, 0);
@@ -3443,9 +3311,6 @@
 .race-edge--red {
     border-color: var(--red-edge);
 }
-
-/* ---------- The dyno (M-09): the console on the hall's screen (UI/Hud/Modes/DynoScreen; sizes in the screen
-   texture's pixels, about 1536 x 500) and the rev counter where the speed is (UI/Hud/Modes/DynoHud) ---------- */
 
 .dyno-console {
     flex-grow: 1;
@@ -3716,15 +3581,11 @@
     color: var(--muted);
 }
 
-/* ---------- The bomb's vignette: red round the edges while this car holds a bomb (M-04, UI/Hud/Modes/BombHud) ---------- */
-
 .bomb-vignette {
     background-image: url("Textures/vignette.png");
     -unity-background-scale-mode: stretch-to-fill;
     -unity-background-image-tint-color: rgb(255, 40, 24);
 }
-
-/* ---------- E · the combat race's EMP: which way each direction drives now (M-02, UI/Hud/Modes/CombatRaceHud) ---------- */
 
 .emp-plate {
     flex-direction: row;
@@ -3765,8 +3626,6 @@
     background-color: var(--muted);
 }
 
-/* ---------- B · the paint war's floor as one stacked bar (M-08, UI/Hud/Modes/PointsHud) ---------- */
-
 .paint-strip {
     flex-direction: row;
     width: 520px;
@@ -3784,8 +3643,6 @@
     transition-property: width;
     transition-duration: 0.25s;
 }
-
-/* ---------- F · the drift combo plate over the slots (M-08, UI/Hud/Modes/PointsHud) ---------- */
 
 .drift-combo {
     align-items: center;
@@ -3870,8 +3727,6 @@
 .drift-combo--lost .drift-combo-note {
     color: var(--red-text);
 }
-
-/* ---------- C · the match points (HudMatchStrip) ---------- */
 
 .hud-strip {
     position: absolute;
@@ -3960,8 +3815,6 @@
     top: 140px;
 }
 
-/* ---------- G · the local player's plate (HudPersonalPlate) ---------- */
-
 .personal-plate {
     align-items: flex-start;
     margin-bottom: 12px;
@@ -4006,7 +3859,7 @@
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
-/* Through: the plate goes green ("1ST PLACE!", "FINISHED · P3"). */
+/* finishing turns the plate green */
 .personal-plate--done .personal-main {
     color: var(--green-text);
 }
@@ -4016,7 +3869,6 @@
     background-color: var(--green-plate);
 }
 
-/* The plate's hint, bottom centre under the slots (HudPersonalPlate.Hint). */
 .personal-hint {
     font-size: var(--fs-body);
     margin-top: 8px;
@@ -4027,8 +3879,6 @@
 .personal-hint .glyph-row {
     justify-content: center;
 }
-
-/* ---------- The match table, Tab held (HudScoreTable) ---------- */
 
 .score-table {
     position: absolute;
@@ -4109,14 +3959,7 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
-/* =====================================================================================================
-   Shared HUD pieces (H-03; UI/Hud/). F slots, edge arrows, the progress strip, E's events, the feed's
-   icon. Icons are classes (hud-icon--rocket ...) waiting for art: a background-image each.
-   ===================================================================================================== */
-
-/* ---------- F · slots (HudSlots) ---------- */
-
-/* Bottom centre, over the hint: a card each - the square (icon, count, ring), then the key and the name. */
+/* a card per slot: the square (icon, count, ring), then key and name */
 .hud-slots {
     flex-direction: row;
     justify-content: center;
@@ -4187,7 +4030,7 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
-/* Under the square: the key (as the device in use has it) and the item's name from the tables. */
+/* the key as the device in use shows it, then the item's name */
 .hud-slot-label {
     flex-direction: row;
     align-items: center;
@@ -4224,7 +4067,7 @@
     color: var(--accent);
 }
 
-/* An item that fires both ways: an arrow on the square (up forward, turned round for back) and the word by the name. */
+/* two-way item: an arrow on the square, turned round for back */
 .hud-slot-arrow {
     position: absolute;
     left: 6px;
@@ -4258,8 +4101,6 @@
     background-color: var(--fill-strong);
 }
 
-/* ---------- Popups over the slots (HudPopups): a number punches in, floats up, fades ---------- */
-
 .hud-popups {
     height: 0;
     width: 100%;
@@ -4285,8 +4126,6 @@
 .hud-popup--loss {
     color: var(--red-lit);
 }
-
-/* ---------- Edge arrows and markers (HudArrows) ---------- */
 
 .hud-mark {
     position: absolute;
@@ -4331,8 +4170,6 @@
     background-color: var(--accent);
 }
 
-/* ---------- The race's progress strip (HudProgressStrip) ---------- */
-
 .progress-strip {
     flex-direction: row;
     align-items: center;
@@ -4368,7 +4205,6 @@
     justify-content: center;
 }
 
-/* The line itself, under the dots. */
 .progress-track > .progress-dots {
     height: 4px;
     border-radius: var(--radius);
@@ -4400,8 +4236,6 @@
     opacity: 0.6;
 }
 
-/* ---------- E · one event at a time (HudCenter) ---------- */
-
 .hud-event {
     align-items: center;
     transition-property: scale, opacity;
@@ -4426,8 +4260,6 @@
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
-/* ---------- D · the feed's icon between two names (MatchFeed.Push(HudEvent)) ---------- */
-
 .feed-icon {
     width: 26px;
     height: 26px;
@@ -4437,8 +4269,7 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* ---------- Icons (HudIcon → UI/Resources/Icons/, game-icons.net by Delapouite and Lorc, CC BY 3.0) ----------
-   White pictures: tint with -unity-background-image-tint-color where a colour helps. */
+/* icons: game-icons.net (Delapouite, Lorc), CC BY 3.0 */
 
 .tower-badge.hud-icon--bomb, .tower-badge.hud-icon--crown, .tower-badge.hud-icon--flag, .tower-badge.hud-icon--rocket,
 .tower-badge.hud-icon--mine, .tower-badge.hud-icon--powerup, .tower-badge.hud-icon--shield, .tower-badge.hud-icon--money,
@@ -4608,10 +4439,6 @@
     background-image: url("Resources/Icons/speed.png");
 }
 
-/* ---------- The gamepad (G-02, G-03; UI/GameUI.Pad): the focus frame, what only the mouse used to reach, the emote
-   wheel ---------- */
-
-/* The focused control: a 3 px yellow frame, a touch lighter. */
 .pad-focus {
     border-width: 3px;
     border-color: var(--accent);
@@ -4625,7 +4452,7 @@
     translate: 10px 0;
 }
 
-/* The room's Kick / Remove: on the row under the mouse, and always with the pad. */
+/* kick shows on the hovered row, and always with the pad */
 .pad-mode .list-row .player-kick {
     display: flex;
 }
@@ -4684,4 +4511,3 @@
     height: 72px;
     -unity-background-scale-mode: scale-to-fit;
 }
-

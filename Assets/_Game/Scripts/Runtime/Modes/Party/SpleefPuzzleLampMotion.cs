@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Dev Yapboz's lamp, alive: the light trembles a little, the pull chain sways, moths go round under the shade.
-    /// Looks only, on each machine's own clock.
-    /// </summary>
+    /// <summary>Dev Yapboz's lamp: light trembles, pull chain sways, moths circle under the shade. Looks only, on each machine's own clock</summary>
     public sealed class SpleefPuzzleLampMotion : MonoBehaviour
     {
         const float Tremble = 0.035f;

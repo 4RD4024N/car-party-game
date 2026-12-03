@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Tests
 {
-    /// <summary>Checks for the distance field, the land around the track and the bridges.</summary>
     public class TrackTerrainTests
     {
         struct Built
@@ -50,12 +49,10 @@ namespace CarParty.TrackGen.Tests
             return (Mathf.Clamp(x, 0, res - 1), Mathf.Clamp(z, 0, res - 1));
         }
 
-        // ================= Distance field =================
-
         [Test]
         public void Field_KnowsSideOffsetAndDistancePastTheBarrier()
         {
-            var b = Build(Straight(), false); // along +z, so +x is right
+            var b = Build(Straight(), false);
             var field = TrackDistanceField.Build(b.line, b.sections, 257, new Vector2(-100f, 0f), new Vector2(200f, 600f), 60f);
             int mid = b.samples.Length / 2;
             var s = b.samples[mid];
@@ -91,8 +88,6 @@ namespace CarParty.TrackGen.Tests
             Assert.That(cell.beyond, Is.LessThan(0f));
             Assert.That(cell.surfaceY, Is.EqualTo(b.samples[c.lower].position.y).Within(0.5f));
         }
-
-        // ================= Land =================
 
         [Test]
         public void Land_SitsUnderTheTrack_BlendsOut_AndKeepsItsBanks()
@@ -243,8 +238,6 @@ namespace CarParty.TrackGen.Tests
             Assert.That(dirtNear, Is.GreaterThan(0.5f), "a worn strip by the barriers");
             Assert.That(dirty, Is.LessThan(128 * 128 / 20), "only a thin strip");
         }
-
-        // ================= Bridges =================
 
         [Test]
         public void Bridge_OverTheCrossing_WithNoPierOnTheRoadBelow()

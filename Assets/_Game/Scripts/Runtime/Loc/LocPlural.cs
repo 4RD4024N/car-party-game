@@ -3,9 +3,8 @@ using System;
 namespace CarParty.Localization
 {
     /// <summary>
-    /// Which plural form a count takes in a language (the CLDR categories: zero, one, two, few, many, other).
-    /// A table writes one key per form it needs (<c>hud.laps.one</c>, <c>hud.laps.other</c>); <c>other</c> is always
-    /// there. A language added later brings its rule here, nowhere else.
+    /// Which plural form a count takes (CLDR categories). A table writes one key per form (<c>hud.laps.one</c>,
+    /// <c>hud.laps.other</c>); <c>other</c> is always there. New languages add their rule here.
     /// </summary>
     public static class LocPlural
     {
@@ -19,7 +18,6 @@ namespace CarParty.Localization
             long mod10 = i % 10, mod100 = i % 100;
             switch (Base(language))
             {
-                // No plural forms at all.
                 case "ja":
                 case "zh":
                 case "ko":
@@ -28,7 +26,6 @@ namespace CarParty.Localization
                 case "id":
                     return Other;
 
-                // 0 and 1 are both singular.
                 case "fr":
                     return i is 0 or 1 ? One : Other;
 
@@ -61,7 +58,6 @@ namespace CarParty.Localization
                     if (mod100 is >= 11 and <= 99) return Many;
                     return Other;
 
-                // Turkish, English, German, Spanish, Italian, Portuguese, Dutch, the Nordic languages...: 1 is singular.
                 default:
                     return whole && i == 1 ? One : Other;
             }

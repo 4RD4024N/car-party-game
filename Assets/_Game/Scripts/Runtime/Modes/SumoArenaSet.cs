@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The set of sumo arenas (SumoArenas.fbx, one ARENA_ root each): their centres, starts, floor height and the
-    /// King of the Hill ring where they have one. Sumo and King of the Hill pick one per round, never the same twice
-    /// in a row.
-    /// </summary>
+    /// <summary>The sumo arenas (SumoArenas.fbx, one ARENA_ root each): centres, starts, floor height and optional hill ring.</summary>
     public class SumoArenaSet : MonoBehaviour
     {
         [Serializable]
@@ -20,13 +16,12 @@ namespace CarParty.Modes
             public Transform hill;
             public float hillRadius = 4.5f;
 
-            /// <summary>The lowest surface cars stand on (the arena's floor).</summary>
             public float FloorY => center ? center.position.y : 0f;
 
             public Pose SpawnPose(int slot, float lift)
             {
                 if (spawns.Length == 0) return new Pose(center.position + Vector3.up * (lift + 0.3f), Quaternion.identity);
-                // More cars than starts: the rest on the same ring between them (see SpawnSpots).
+                // more cars than starts: the rest share the ring between them
                 return SpawnSpots.Among(spawns, slot, lift, center ? center.position : (Vector3?)null);
             }
         }
@@ -38,7 +33,7 @@ namespace CarParty.Modes
         public int Count => arenas.Length;
         public System.Collections.Generic.IReadOnlyList<Arena> Arenas => arenas;
 
-        /// <summary>A random arena (with a ring if asked), not the one picked last time if there's another.</summary>
+        /// <summary>A random arena, not the last one picked if there's another.</summary>
         public Arena Pick(bool needHill)
         {
             var candidates = Array.FindAll(arenas, a => a.center && (!needHill || a.hill));

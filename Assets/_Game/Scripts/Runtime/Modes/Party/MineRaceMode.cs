@@ -9,17 +9,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The minefield race: a long, walled strip of dirt marked in squares, mines hidden under many of them, the finish at
-    /// the far end. A car on a mine is thrown back and up and stalls for a moment; the mine is spent, its crater left
-    /// for all to see. Every square a car has crossed safely is marked with its tyre tracks, so the ones behind learn the
-    /// way from the ones in front - or from where they blew up. There is always a way through. The first car over the
-    /// finish line scores; the rest get a little longer to come in.
-    /// <para>
-    /// Where the mines are is the host's alone; the squares as everyone sees them - untouched, crossed, blown - are
-    /// <see cref="PartyModeNet"/> cells, and the blasts its <see cref="PartyModeNet.Boom"/>.
-    /// </para>
-    /// </summary>
+    /// <summary>The minefield race: a walled dirt strip of squares with hidden mines, first car over the finish scores</summary>
     public partial class MineRaceMode : GameMode
     {
         [Header("Track")]
@@ -63,14 +53,12 @@ namespace CarParty.Modes
         const int RiskRows = 8; // 40 m at the default cell size
         int RiskSections => (rows + RiskRows - 1) / RiskRows;
 
-
-        // Host
         bool[] mines;
         readonly List<NetworkPlayer> finished = new();
         readonly Dictionary<NetworkPlayer, Vector3> lastSafe = new();
         readonly Dictionary<NetworkPlayer, Pose> previousPosition = new();
         readonly Dictionary<NetworkPlayer, float> stalledUntil = new();
-        readonly Dictionary<NetworkPlayer, int> blownUp = new(); // mines driven onto, per player, for the match's titles
+        readonly Dictionary<NetworkPlayer, int> blownUp = new();
         bool playing;
 
         float HalfWidth => columns * cell * 0.5f;
@@ -125,15 +113,13 @@ namespace CarParty.Modes
             wasTrailRound = false;
         }
 
-        // ================= The track (every machine) =================
-
         Vector3 CellMiddle(int index)
         {
             int c = index % columns, r = index / columns;
             return center + new Vector3((c + 0.5f) * cell - HalfWidth, 0f, (r + 0.5f) * cell - HalfLength);
         }
 
-        // Stable, continuous offsets derived from the host's seed; no random state is shared with other systems.
+        // continuous offsets from the host's seed
         Vector3 MinePosition(int index)
         {
             if (MineRetroOn) return CellMiddle(index);
@@ -148,7 +134,7 @@ namespace CarParty.Modes
             return position;
         }
 
-        // Seeded by the shared round seed and mine index: every client reconstructs the same crater.
+        // seeded by round seed and mine index so every client builds the same crater
         float CraterRandom(int index, uint salt)
         {
             uint seed = (uint)(PartyModeNet.Instance ? PartyModeNet.Instance.MazeSeed : 1);
@@ -160,7 +146,7 @@ namespace CarParty.Modes
 
         float CraterRadius(int index) => Mathf.Lerp(2.6f, 5.2f, CraterRandom(index, 1));
 
-        // Elliptical basins with a gently uneven outline; the value also drives the sand shader's exposed layer.
+        // elliptical basin with uneven outline; also drives the sand shader's exposed layer
         float CraterDepression(int index, Vector3 offset)
         {
             float angle = CraterRandom(index, 2) * Mathf.PI * 2f;
@@ -188,13 +174,11 @@ namespace CarParty.Modes
         {
             root = ArenaKit.Root("MineField");
             float length = HalfLength * 2f + 70f;
-            // Keep the approach and finish outside the deformable field solid.
             ArenaKit.Box(root, "StartFloor", center + new Vector3(0f, -0.5f, -HalfLength - 15f), new Vector3(HalfWidth * 2f + 12f, 1f, 30f), Dirt);
             ArenaKit.Box(root, "FinishFloor", center + new Vector3(0f, -0.5f, HalfLength + 20f), new Vector3(HalfWidth * 2f + 12f, 1f, 40f), Dirt);
             BuildSand();
             BuildTyreTrails();
             var flat = new FlatMarks();
-            // The start and the finish: concrete strips, a chequered line, an arch over each.
             flat.Add(Concrete, center + new Vector3(0f, 0.015f, -HalfLength - 15f), HalfWidth * 2f, 30f);
             flat.Add(Concrete, center + new Vector3(0f, 0.015f, HalfLength + 20f), HalfWidth * 2f, 40f);
             for (int k = 0; k < columns * 2; k++)
@@ -210,7 +194,6 @@ namespace CarParty.Modes
                     art: z > 0f ? "MineFinishArch" : "MineStartArch");
             }
 
-            // The walls the whole way, warning signs and wire beyond them, an end wall behind the start and the finish.
             foreach (float s in new[] { -1f, 1f })
             {
                 ArenaKit.Box(root, "MineWall", center + new Vector3(s * (HalfWidth + 0.6f), 1f, 5f), new Vector3(1.2f, 2f, length), Concrete, art: "MineWall");
@@ -227,7 +210,6 @@ namespace CarParty.Modes
             shown = new byte[CellCount];
         }
 
-        // Every machine: tyre tracks on the squares crossed, a crater where a mine went off.
         void Update()
         {
             if (marks == null) return;
@@ -247,7 +229,7 @@ namespace CarParty.Modes
                     dirty ??= new bool[sandMeshes.Length];
                     int chunk = (i / columns) / SandChunkRows;
                     dirty[chunk] = true;
-                    // A crater can cross a chunk boundary.
+                    // crater can cross a chunk boundary
                     if (chunk > 0) dirty[chunk - 1] = true;
                     if (chunk + 1 < dirty.Length) dirty[chunk + 1] = true;
                 }
@@ -280,7 +262,6 @@ namespace CarParty.Modes
             else { tyreLast.Clear(); sandEmission.Clear(); }
         }
 
-        // Vary the section density from the shared round seed.
         int RiskLevel(int section)
         {
             if (section == 0) return 1;
@@ -289,11 +270,10 @@ namespace CarParty.Modes
             return 1 + (slot + offset) % 3;
         }
 
-        // Fixed world-space noise makes neighbouring chunks and all clients agree, without network traffic.
-        // Flatten near the start and finish so the height field meets the concrete approaches.
+        // world-space noise keeps chunks and clients in agreement; flattened near start and finish
         float SandBaseHeight(float x, float z)
         {
-            if (salt != null) return 0f; // a flat crust
+            if (salt != null) return 0f;
             float lx = x - center.x, lz = z - center.z;
             float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((HalfLength - Mathf.Abs(lz)) / 12f));
             float dunes = Mathf.PerlinNoise(lx * 0.035f + 17.2f, lz * 0.035f + 41.7f) - 0.5f;
@@ -301,7 +281,7 @@ namespace CarParty.Modes
             return (dunes * 1.1f + detail * 0.18f) * fade;
         }
 
-        // A height field per short strip. All peers rebuild from the replicated blown cells, including late joins.
+        // all peers rebuild from the replicated blown cells, late joins included
         void BuildSand()
         {
             int chunks = (rows + SandChunkRows - 1) / SandChunkRows;
@@ -374,7 +354,7 @@ namespace CarParty.Modes
                                 if (shown[i] != Blown) continue;
                                 Vector3 mid = MinePosition(i);
                                 Vector3 offset = world - mid;
-                                // Maximum extent is under 7.3 m, including the irregular outline.
+                                // max extent under 7.3 m incl. irregular outline
                                 if (offset.x * offset.x + offset.z * offset.z > 7.4f * 7.4f) continue;
                                 float depression = CraterDepression(i, offset);
                                 float depth = Mathf.Lerp(0.7f, 2.1f, CraterRandom(i, 6));
@@ -419,7 +399,6 @@ namespace CarParty.Modes
             renderer.receiveShadows = false;
         }
 
-        // Geometry is built from actual wheel contacts, including the ground probes on remote cars.
         void UpdateTrails()
         {
             if (!tyreMesh || sandColliders == null) return;
@@ -472,7 +451,7 @@ namespace CarParty.Modes
             if (changed) RebuildTyreMesh();
         }
 
-        // One shared world-space system keeps particles behind the cars and limits the effect's cost.
+        // one shared world-space system, to bound particle cost
         void EmitSand(CarController car, CarController.Wheel wheel, RaycastHit hit)
         {
             Vector3 velocity = Vector3.ProjectOnPlane(car.Velocity, hit.normal);
@@ -548,10 +527,10 @@ namespace CarParty.Modes
             return true;
         }
 
-        // Deformed chunks change height: keep surviving tracks attached to the new collider, including crater slopes.
+        // keep surviving tracks on the new collider, crater slopes included
         void ReprojectTyreTrails(bool[] dirty, List<int> newCraters)
         {
-            tyreLast.Clear(); // never join a previous sample across a freshly changed surface
+            tyreLast.Clear();
             if (!tyreMesh || tyreSegments.Count == 0) return;
             var updated = new List<TyreSegment>(tyreSegments.Count);
             foreach (var segment in tyreSegments)
@@ -611,8 +590,6 @@ namespace CarParty.Modes
             tyreMesh.SetTriangles(indices, 0); tyreMesh.RecalculateBounds();
         }
 
-        // ================= Round (host) =================
-
         public override Pose GetSpawnPose(int slot)
         {
             if (MineRetroOn) return MineRetroSpawn(slot);
@@ -638,8 +615,7 @@ namespace CarParty.Modes
             LayMines();
         }
 
-        // Two winding safe ways from start to finish, mines under a share of everything else (none in the first and
-        // last rows).
+        // two winding safe ways, mines under a share of the rest (none in first and last rows)
         void LayMines()
         {
             if (MineRetroOn) { LayMineRetro(); return; }
@@ -663,11 +639,11 @@ namespace CarParty.Modes
                     safe[r * columns + c] = true;
                     float roll = Random.value;
                     int next = Mathf.Clamp(c + (roll < 0.25f ? -1 : roll > 0.75f ? 1 : 0), 0, columns - 1);
-                    if (next != c) safe[r * columns + next] = true; // a sideways step is safe on both squares
+                    if (next != c) safe[r * columns + next] = true;
                     c = next;
                 }
             }
-            // Each section gets an exact quota, rather than an independent roll for each square.
+            // exact quota per section, not a roll per square
             for (int section = 0; section < RiskSections; section++)
             {
                 int start = section * RiskRows, end = Mathf.Min(rows, start + RiskRows);
@@ -714,7 +690,7 @@ namespace CarParty.Modes
                     Respawn(p);
                     continue;
                 }
-                // Thrown out over a salt wall (the guard above it should stop that): no way back in on its own.
+                // thrown out over a salt wall: no way back in on its own
                 if (salt != null && MineSaltField.OffCourse(position))
                 {
                     Respawn(p);
@@ -734,8 +710,7 @@ namespace CarParty.Modes
                 Pose previous = previousPosition.TryGetValue(p, out var old) ? old : current;
                 previousPosition[p] = current;
                 if ((current.position - previous.position).sqrMagnitude > 400f) previous = current;
-                // Sweep the full car footprint, including wheels and track width, between server samples.
-                // This prevents a safe-looking wheel track from being laid over an armed mine.
+                // sweep the whole footprint between server samples so a safe-looking track never covers an armed mine
                 Vector2 min = new(-1f, -2f), max = new(1f, 2f);
                 float bottomOffset = -0.6f;
                 if (p.Car)
@@ -767,13 +742,12 @@ namespace CarParty.Modes
                 {
                     if (!mines[i]) continue;
                     Vector3 m = MinePosition(i);
-                    // Cheap broad phase before checking the rotated footprint at each sample.
                     Vector2 a = new(previous.position.x, previous.position.z), b = new(current.position.x, current.position.z);
                     Vector2 q = new(m.x, m.z), ab = b - a;
                     float t = ab.sqrMagnitude > 0.001f ? Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude) : 0f;
                     float radius = new Vector2(Mathf.Max(Mathf.Abs(min.x), Mathf.Abs(max.x)), Mathf.Max(Mathf.Abs(min.y), Mathf.Abs(max.y))).magnitude + 0.5f;
                     if ((q - (a + t * ab)).sqrMagnitude > radius * radius) continue;
-                    // Other craters may have changed the surface underneath this mine.
+                    // craters may have changed the surface here
                     if (SandPoint(m, out var surface)) m.y = surface.y;
                     for (int step = 0; step <= steps; step++)
                     {
@@ -787,7 +761,7 @@ namespace CarParty.Modes
                         break;
                     }
                 }
-                if (MineRetroOn && hit < 0 && mines[index]) hit = index; // on a mined cell at all, even along its edge
+                if (MineRetroOn && hit < 0 && mines[index]) hit = index;
                 if (hit >= 0) { Blow(hit, p); continue; }
                 if (MineRetroOn) MineRetroGrid.Open(net, mineRetroCounts, index);
                 else if (InCellMask(index) && net.Cell(index) == Untouched) net.SetCell(index, Crossed);
@@ -796,7 +770,7 @@ namespace CarParty.Modes
             }
         }
 
-        // The footprint must overlap the mine and the bottom of the car must be close to its surface.
+        // footprint overlaps the mine and the car's bottom is near its surface
         static bool InsideMineFootprint(Vector3 mine, Vector3 position, Quaternion rotation, Vector2 min, Vector2 max, float bottomOffset)
         {
             if (position.y + bottomOffset > mine.y + 0.35f) return false;
@@ -814,11 +788,11 @@ namespace CarParty.Modes
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld) continue;
-                // From its body, not its middle: a car beside the mine is caught by the flank nearest it.
+                // from the body, so a car beside the mine is hit by the nearest flank
                 float d = Blasts.BodyDistance(p, point);
                 float share = p == victim ? 1f : Mathf.Clamp01(1f - d / 6f);
                 if (share <= 0f) continue;
-                // Felt where it meets the hull: under the nose it tips the nose up, beside a flank it throws the car aside.
+                // nose-up under the nose, thrown aside by a flank
                 Blasts.Strike(p, point, 6f * share, 9f * share, Mathf.Lerp(1f, 0.15f, share));
                 p.SettleAfterMine();
                 p.PlayHitEverywhere(p.transform.position + Vector3.up * 0.5f, 10f + 20f * share);
@@ -860,29 +834,19 @@ namespace CarParty.Modes
             return best > 0 ? all.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
 
-        // The places behind the winner: the ones in, in the order they came in, then the rest by how far up the strip.
         public override float Placing(NetworkPlayer player)
         {
             int through = finished.IndexOf(player);
             return through >= 0 ? 1000f - through : player ? player.ModeValue : 0f;
         }
 
-        /// <summary>Bots: how many rows ahead they plan their way through the squares.</summary>
         const int PlanRows = 10;
-        // Bots, what a square costs to drive over: crossed or blown is known safe (a mine under a square goes off the
-        // first time a car is on it), an untouched one may hide a mine; a step sideways costs a little on its own.
         const float BlownCost = 0.3f, SideStepCost = 1.2f;
-        // What an untouched square costs the bot planning now: the bold ones break new ground sooner than follow the
-        // tracks (so they don't all queue in one line).
         float untouchedCost = 5f;
         float[] planCost = System.Array.Empty<float>();
         int[] planFrom = System.Array.Empty<int>();
         int[] planPath = System.Array.Empty<int>();
 
-        // Bots: a way through the next rows over the fewest untouched squares - the tyre tracks of the cars in front and
-        // the craters they left - then onto its next square (the first one to the side, or two rows on while it goes
-        // straight). Quicker on a way known to be safe. Past the finish: on to its far end, out of the way.
-        // No map of the arena for bots: a long strip the mode routes square by square.
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -896,7 +860,7 @@ namespace CarParty.Modes
             {
                 if (finished.Contains(bot)) return BotGoal.DriveTo(MineSaltField.RestSpot(bot.Slot), 0f).AvoidingCars();
                 salt.Field.Plan(bot.transform.position, untouchedCost, out var saltAim, out bool known, out bool straight);
-                // Slower than the strip's 24 / 18: these are bends.
+                // slower than the strip's 24 / 18: these are bends
                 return BotGoal.DriveTo(saltAim, known ? 20f : 15f, boost: known && straight).AvoidingCars();
             }
             Vector3 position = bot.transform.position;
@@ -909,7 +873,6 @@ namespace CarParty.Modes
             Vector3 local = position - center;
             int column = Mathf.Clamp(Mathf.FloorToInt((local.x + HalfWidth) / cell), 0, columns - 1);
             int here = CellAt(position);
-            // Still before the field (row -1) or on it.
             int row = here >= 0 ? here / columns : local.z < -HalfLength ? -1 : rows - 1;
             if (row >= rows - 1) return BotGoal.DriveTo(center + new Vector3(local.x, 0f, HalfLength + 20f), 14f).AvoidingCars();
 
@@ -930,7 +893,7 @@ namespace CarParty.Modes
                     {
                         float before = k == 0 ? (pc == column ? 0f : float.MaxValue) : planCost[(k - 1) * columns + pc];
                         if (before == float.MaxValue) continue;
-                        // A step to the side passes a corner: over one of the two squares beside it, the safer one.
+                        // sidestep passes a corner over the safer of the two squares beside it
                         float step = pc == c ? 0f : SideStepCost + Mathf.Min(SquareCost(net, r - 1, c), SquareCost(net, r, pc));
                         float total = before + step + (pc == column ? -0.01f : 0f); // ties: the way it already goes
                         if (total < best)
@@ -946,26 +909,23 @@ namespace CarParty.Modes
             int end = column;
             for (int c = 0; c < columns; c++)
                 if (planCost[(depth - 1) * columns + c] < planCost[(depth - 1) * columns + end] - 0.01f) end = c;
-            // Back along the way, square by square, to the rows just ahead.
             if (planPath.Length < PlanRows) planPath = new int[PlanRows];
             for (int k = depth - 1; k >= 0; k--)
             {
                 planPath[k] = end;
                 end = planFrom[k * columns + end];
             }
-            // Straight on: two rows ahead while the way goes straight there. The first square off to the side: there
-            // first, not cutting across to the one beyond it.
+            // straight on: two rows ahead; a first sideways square goes there first
             int ahead = depth > 1 && planPath[0] == column && planPath[1] == column ? 1 : 0;
             int target = row + 1 + ahead, aimColumn = planPath[ahead];
             bool safe = true;
             for (int k = 0; k <= ahead; k++) safe &= net.Cell((row + 1 + k) * columns + planPath[k]) != Untouched;
             Vector3 aim = CellMiddle(target * columns + aimColumn);
             if (target >= rows - 1) aim += Vector3.forward * 20f;
-            // The risk is per square, not per second: no point crawling over them.
+            // risk is per square, not per second: no crawling
             return BotGoal.DriveTo(aim, safe ? 24f : 18f, boost: safe && ahead == 1).AvoidingCars();
         }
 
-        // Bots: what one square costs on the way (outside the field: nothing).
         float SquareCost(PartyModeNet net, int r, int c)
         {
             if (r < 0 || r >= rows || c < 0 || c >= columns) return 0f;
@@ -974,9 +934,7 @@ namespace CarParty.Modes
             return extra + (state == Crossed ? 0f : state == Blown ? BlownCost : untouchedCost);
         }
 
-        // ================= The HUD as data (every machine, replicated state only; task M-01) =================
-        // How far up the strip each car is, as a share, is its ModeValue (100: over the line); a car blown up is held
-        // by the host, which every machine sees as its input going off. Nothing of the host's is read.
+        // HUD from replicated state only: ModeValue is the share up the strip, 100 over the line
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
@@ -986,12 +944,11 @@ namespace CarParty.Modes
 
         public override HudArchetype HudLayout => HudArchetype.Race;
 
-        /// <summary>The strip's length up to the finish line (m): what ModeValue's 100 % stands for.</summary>
         float StripMetres => rows * cell;
 
         static bool Over(NetworkPlayer p) => p && p.ModeValue >= 100;
 
-        // Over the line first (in the order this machine saw them come in), then the rest by how far up.
+        // over the line first (in seen order), then by progress
         List<NetworkPlayer> HudOrder()
         {
             if (hudOrderFrame == Time.frameCount) return hudOrder;
@@ -1029,7 +986,6 @@ namespace CarParty.Modes
                 }
                 hud.Changed(p, p.ModeValue, out _);
                 if (!hud.Stalled(p) || quiet || !p.IsInWorld) continue;
-                // A mine under it: the host holds the car a moment (stallSeconds).
                 HudEvents.Raise(HudEvent.Feed(HudIcon.Mine, p));
                 if (p != local) continue;
                 hudBooms++;
@@ -1064,7 +1020,7 @@ namespace CarParty.Modes
                 entry.State = HudRankState.Watching;
                 return entry;
             }
-            // Level on the strip: the same place (the first of them).
+            // level on the strip: same place
             int first = index;
             while (first > 0 && !Over(order[first - 1]) && order[first - 1].ModeValue == player.ModeValue) first--;
             entry.Rank = first + 1;
@@ -1105,7 +1061,6 @@ namespace CarParty.Modes
             else if (MineRetroOn) into.Hint = new HudText("hud.mine.retro");
         }
 
-        // Held after a mine: the stop as a slot running down (the same seconds on every machine).
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             if (!local || local.InputEnabled || hudStalledAt < 0f) return;

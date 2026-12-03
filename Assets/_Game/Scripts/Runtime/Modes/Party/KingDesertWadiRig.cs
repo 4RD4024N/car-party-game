@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves over the wadi, each machine for itself (none of it touches a car): flags in the wind, palms leaning,
-    /// vultures wheeling, a dust devil walking each half of the bed. Also owns what the layout made at run time.
-    /// </summary>
+    /// <summary>Local-only motion over the wadi: flags, leaning palms, vultures, dust devils; also owns what the layout made at run time.</summary>
     public sealed class KingDesertWadiRig : MonoBehaviour
     {
         const float DevilSpeed = 2.6f, DevilSpin = 420f, DevilMiddle = 2f; // m/s along its beat, degrees/s, its box's middle over the field (bed -2 .. 6)
@@ -48,7 +45,6 @@ namespace CarParty.Modes
             }
         }
 
-        // At this far along its beat, spinning; the one on the other half is turned through the middle.
         void Place(Transform devil, float side, float along)
         {
             var path = KingDesertWadiData.DevilPath;
@@ -65,7 +61,7 @@ namespace CarParty.Modes
                 at = Vector2.Lerp(path[i], path[i + 1], along / Mathf.Max(leg, 0.01f));
                 break;
             }
-            Vector3 middle = transform.position; // the rig stands at the courtyard's middle
+            Vector3 middle = transform.position;
             devil.SetPositionAndRotation(middle + new Vector3(at.x * side, DevilMiddle, at.y * side), Quaternion.Euler(0f, Time.time * DevilSpin, 0f));
         }
 

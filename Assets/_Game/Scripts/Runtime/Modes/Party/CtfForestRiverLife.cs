@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The little that moves at "Orman Kampı", for looks only and on every machine by its own clock: logs drifting down the
-    /// river, birds wheeling over the pines, streaks of white falling down the waterfall and the foam under it swelling.
-    /// Nothing here touches a car.
-    /// </summary>
+    /// <summary>Looks only at Orman Kampı, on every machine by its own clock: drifting logs, birds, waterfall streaks and foam; touches no car</summary>
     public sealed class CtfForestRiverLife : MonoBehaviour
     {
         const float DriftSpeed = 1.6f;
@@ -36,7 +32,6 @@ namespace CarParty.Modes
             float now = Time.time;
             for (int i = 0; i < logs.Count; i++)
             {
-                // From the falls to the cave, one after the other, each in its own part of the channel.
                 float span = reach * 2f;
                 float travelled = Mathf.Repeat(now * DriftSpeed + i * span / logs.Count, span);
                 float x = (i - 1) * 1.1f;

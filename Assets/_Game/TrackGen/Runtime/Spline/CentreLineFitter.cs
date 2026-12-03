@@ -4,23 +4,15 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// Turns a dense centre line (a modelled track's path, hundreds of points) into a few control points whose spline
-    /// follows it within a tolerance, so an existing track can be re-dressed by the generator and still be edited by hand.
-    /// <list type="number">
-    /// <item>Douglas-Peucker: keep only the points the polyline cannot do without at the tolerance (a closed line is split
-    /// at its start and the point furthest from it, so both halves have fixed ends).</item>
-    /// <item>No two points further apart than <c>maxSpacing</c>: Catmull-Rom between far points bulges.</item>
-    /// <item>Refine: fit the spline through the points, measure how far each original point is from it, and where a span
-    /// misses by more than the tolerance put back the original point that misses most; repeat until it fits.</item>
-    /// </list>
+    /// Reduces a dense centre line to a few control points whose spline follows it within a tolerance: Douglas-Peucker,
+    /// a max-spacing pass (Catmull-Rom bulges between far points), then refinement against the fitted spline.
     /// </summary>
     public static class CentreLineFitter
     {
         public struct Result
         {
             public List<Vector3> points;
-            /// <summary>Largest distance from an original point to the fitted spline (m).</summary>
-            public float maxDeviation;
+            public float maxDeviation; // m
             public int iterations;
         }
 
@@ -34,7 +26,6 @@ namespace CarParty.TrackGen
                 return new Result { points = new List<Vector3>(polyline), maxDeviation = 0f };
             }
 
-            // 1. Douglas-Peucker.
             keep[0] = true;
             if (closed)
             {
@@ -51,7 +42,7 @@ namespace CarParty.TrackGen
                 }
                 keep[far] = true;
                 Simplify(polyline, 0, far, tolerance, keep);
-                Simplify(polyline, far, n, tolerance, keep); // index n is point 0 again
+                Simplify(polyline, far, n, tolerance, keep); // index n wraps to point 0
             }
             else
             {
@@ -59,7 +50,6 @@ namespace CarParty.TrackGen
                 Simplify(polyline, 0, n - 1, tolerance, keep);
             }
 
-            // 2. Spacing.
             float since = 0f;
             for (int i = 1; i < n; i++)
             {
@@ -72,7 +62,6 @@ namespace CarParty.TrackGen
                 }
             }
 
-            // 3. Refine against the spline itself.
             int iterations = 0;
             float maxDeviation = 0f;
             for (; iterations < maxIterations; iterations++)
@@ -83,7 +72,7 @@ namespace CarParty.TrackGen
                 var dense = Dense(spline, 16);
                 maxDeviation = 0f;
                 bool added = false;
-                // Per span between kept points: the original point furthest from the spline.
+                // per span: the original point furthest from the spline
                 for (int s = 0; s < indices.Count; s++)
                 {
                     int a = indices[s];
@@ -150,7 +139,6 @@ namespace CarParty.TrackGen
             return list;
         }
 
-        // Distance from a point to a dense polyline of the spline (nearest segment).
         static float DistanceTo(List<Vector3> dense, Vector3 p)
         {
             float best = float.MaxValue;

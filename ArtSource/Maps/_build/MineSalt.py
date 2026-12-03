@@ -109,7 +109,6 @@ def wall(mb):
     """10 m of salt blocks, 2 m thick, along Y. It stands 2.6 m above the floor and 2.5 m below it (a mud footing, so a
     crater beside it shows no gap under it). Three courses over a dark core."""
     rng = random.Random(5)
-    # The footing: the sides only, below the crust.
     mud = C["mud"]
     mb.face([(-1, -5, -2.5), (-1, 5, -2.5), (-1, 5, -0.02), (-1, -5, -0.02)], mud, hint=(-1, 0, 0))
     mb.face([(1, -5, -2.5), (1, 5, -2.5), (1, 5, -0.02), (1, -5, -0.02)], mud, hint=(1, 0, 0))
@@ -125,7 +124,6 @@ def wall(mb):
             if i == len(cuts) - 2:
                 y1 = 5.0
             rough_block(mb, -half, half, y0, y1, z0, z1, C[tones[(ci * 2 + i) % len(tones)]], rng, j=0.04)
-    # Salt crystals along the top.
     for k in range(22):
         crystal(mb, rng.uniform(-0.6, 0.6), -4.6 + k * 0.44, 2.24, rng.uniform(0.14, 0.34) if k else 0.36, rng.uniform(0.1, 0.2), C[["salt4", "salt", "salt2"][k % 3]], rng)
 
@@ -170,16 +168,13 @@ def tube(mb, pts, w, col):
 
 def flamingo(mb):
     """Standing, on one leg, head to +Y: 3 m tall, half as big again as life, to read from behind a wall 20 m off."""
-    # Legs: the standing one, the other folded up.
     tube(mb, [(0.06, 0.0, 0.0), (0.06, 0.02, 0.72), (0.05, -0.02, 1.42)], 0.07, C["leg"])
     tube(mb, [(-0.1, -0.02, 1.42), (-0.14, -0.3, 1.02), (-0.1, 0.02, 0.86)], 0.07, C["leg"])
     b2(mb, -0.09, 0.2, -0.12, 0.28, 0.0, 0.04, C["leg"], skip=("-z",))
-    # Body and folded wings, the tail's dark feathers.
     ell(mb, 0, -0.1, 1.74, 0.36, 0.62, 0.36, C["pink"])
     ell(mb, -0.3, -0.16, 1.8, 0.14, 0.52, 0.24, C["rose"], nu=6, nv=3)
     ell(mb, 0.3, -0.16, 1.8, 0.14, 0.52, 0.24, C["rose"], nu=6, nv=3)
     ell(mb, 0, -0.68, 1.78, 0.14, 0.2, 0.09, C["ink"], nu=6, nv=3)
-    # The neck, an S; the head, the bent black-tipped bill.
     tube(mb, [(0, 0.38, 1.9), (0, 0.6, 2.14), (0, 0.48, 2.42), (0, 0.42, 2.66), (0, 0.52, 2.86)], 0.13, C["pink"])
     ell(mb, 0, 0.56, 2.88, 0.1, 0.13, 0.1, C["pink"], nu=6, nv=3)
     tube(mb, [(0, 0.66, 2.9), (0, 0.76, 2.86)], 0.07, C["bone"])
@@ -316,7 +311,6 @@ def far_hills(mb):
         c0, s0, c1, s1 = math.cos(t0), math.sin(t0), math.cos(t1), math.sin(t1)
         col = C[tones[i % len(tones)]]
         col2 = F.shade(col, 0.86)
-        # The inner slope, then the slope behind the ridge.
         mb.face([(ri * c0, ri * s0, 0), (ri * c1, ri * s1, 0), (mids[k] * c1, mids[k] * s1, hs[k]), (mids[i] * c0, mids[i] * s0, hs[i])], col, away=(0, 0, 1500))
         mb.face([(mids[i] * c0, mids[i] * s0, hs[i]), (mids[k] * c1, mids[k] * s1, hs[k]), (ro * c1, ro * s1, 0), (ro * c0, ro * s0, 0)], col2, hint=(c0 + c1, s0 + s1, 1.5))
 

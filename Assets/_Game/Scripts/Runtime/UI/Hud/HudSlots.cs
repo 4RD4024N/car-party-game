@@ -6,13 +6,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Zone F, bottom centre over the hint (UI_HUD_PLAN 3.3, 5): the local player's items and abilities, where the eye
-    /// already is while driving. Each is a card: a square with the icon, how many are left and a cooldown ring, and under
-    /// it the key or the pad's button that uses it (drawn for the device in use) beside the item's name - never an icon
-    /// alone. An item with no picture yet gets the generic one; its name says what it is. No slot, no plate (an empty
-    /// plate is noise). From <see cref="Modes.GameMode.FillHudSlots"/>.
-    /// </summary>
+    /// <summary>Zone F: the local player's items and abilities as cards with count, cooldown ring and key.</summary>
     public sealed class HudSlots : VisualElement
     {
         sealed class Slot
@@ -44,7 +38,6 @@ namespace CarParty.UI.Hud
                 Show(slot.Root, used);
                 if (!used) continue;
                 var d = data[i];
-                // No picture for it yet: the generic one (the name under it says what it is).
                 var icon = d.Icon > HudIcon.None ? d.Icon : HudIcon.PowerUp;
                 if (slot.ShownIcon != icon)
                 {
@@ -90,7 +83,7 @@ namespace CarParty.UI.Hud
                 Key = Make(new GlyphText(), "hud-text", "hud-slot-key"),
                 Ring = new HudRing(),
             };
-            // One up-pointing triangle; the back slot turns it round (USS), so no second glyph is needed from the font.
+            // the back slot turns it round in USS, so no second glyph is needed
             Set(slot.Arrow, "▲");
             Show(slot.Arrow, false);
             Show(slot.Aim, false);

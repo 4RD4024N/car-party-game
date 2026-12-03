@@ -12,25 +12,11 @@ using UnityEngine.Rendering;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Sumo's <b>Dev Pikap</b> (Map_Sumo_01_dohyo), made again from scratch: a giant DJ turntable in a night club, from
-    /// its own model (Art/Arenas/SumoPikap.fbx, ArtSource/Maps/_build/SumoPikap.py) in a scene of its own. It takes
-    /// the place of the plain round record it used to be (ARENA_01 of SumoArenas.fbx, dressed in the set's scene -
-    /// that island is retired, see <see cref="SumoRetiredArenas"/>); the scene keeps its name, so the mode's order,
-    /// the build list and the map's name on screen stay as they were.
-    /// <list type="bullet">
-    /// <item>The whole top of the turntable is the floor: a rounded 51 x 42 m deck, every edge a drop. The platter
-    /// (r 18.7 m) is set flush into it and turns, carrying what stands on it; it all but touches the deck's front,
-    /// back and left edges. The deck's left corners hold the strobe lamp, the START pad and the 45 adapter; its right
-    /// side is the arm board.</item>
-    /// <item>The tonearm rests along the right edge as a rail, and once a cycle swings in, plays the record and sweeps
-    /// back to the edge (<see cref="SumoPikapRig"/>): the map's twist. Its body, colliders and lights are made here.</item>
-    /// <item>Round it: the club. A stage with the DJ's booth and an LED wall, speaker towers on a gallery, a lighting
-    /// rig with the sound system's centre cluster overhead, the dance floor and its crowd 40 m below.</item>
-    /// </list>
-    /// The scene holds the model in the sumo row's free place (<see cref="SumoPikapOrigin"/>), its
-    /// <see cref="SumoArenaSet"/> (one arena, eight starts) and the <see cref="MapLinks"/> pointing the Playground's
-    /// SumoMode at it. Built again by the upkeep when the model changes (<see cref="BuildSumoPikapIfOutOfDate"/>);
-    /// PrototypeBuilder.SumoMaps lists it for the mode.
+    /// Sumo's <b>Dev Pikap</b> (Map_Sumo_01_dohyo), rebuilt from scratch: a giant DJ turntable in a night club from SumoPikap.fbx (SumoPikap.py), scene of its own.
+    /// Replaces the plain record of the set (ARENA_01, retired: <see cref="SumoRetiredArenas"/>) and keeps the scene name, so order, build list and display name stay.
+    /// The deck is the floor (51 x 42 m, every edge a drop) with the platter (r 18.7 m) turning flush in it; the tonearm sweeps in once a cycle (<see cref="SumoPikapRig"/>).
+    /// The scene holds the model at <see cref="SumoPikapOrigin"/>, its <see cref="SumoArenaSet"/> (one arena, eight starts) and the <see cref="MapLinks"/> to SumoMode;
+    /// built again by the upkeep when the model changes (<see cref="BuildSumoPikapIfOutOfDate"/>).
     /// </summary>
     public static partial class PrototypeBuilder
     {
@@ -39,13 +25,10 @@ namespace CarParty.EditorTools
         const string SumoPikapModelPath = Root + "/Art/Arenas/SumoPikap.fbx";
         const string SumoPikapStampPrefix = "SumoPikap #";
         const float SumoPikapPlatterRadius = 18.7f;       // SumoPikap.py PLAT_R
-        const float SumoPikapLooseMass = 55f;             // a loose 45 adapter: a car sends it skating
+        const float SumoPikapLooseMass = 55f;
 
-        // The sumo row's free place: where the set's third island stood (ARENA_03 of SumoArenas, 300 m along from the
-        // Playground's arena top; the roof that took the cross's place stands on the row's other side). Not the first
-        // island's own spot, where the old record stood: the hill's cake, circus and lighthouse stand there too. No
-        // two maps are loaded in one round, but a check that loads every map at once (ArenaTests) would find their
-        // ramps and pedestals in the starts of this one.
+        // the sumo row's free place: the set's third island (ARENA_03, 300 m from the Playground's arena top)
+        // not the old record's spot (the hill's cake, circus and lighthouse stand there): a check loading every map (ArenaTests) would find ramps in the starts
         static Vector3 SumoPikapOrigin => PlaygroundArenaTop + new Vector3(-300f, 0f, 0f);
 
         static string SumoPikapPath => $"{MapsFolder}/{SumoPikapScene}.unity";
@@ -57,14 +40,13 @@ namespace CarParty.EditorTools
             return Hash128.Compute(System.Convert.ToBase64String(md5.ComputeHash(bytes)) + "|v" + SumoPikapVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another model / version.</summary>
+        /// <summary>Model present, scene missing or built from another model / version</summary>
         public static bool SumoPikapOutOfDate()
         {
             if (!File.Exists(SumoPikapModelPath)) return false;
             return !File.Exists(SumoPikapPath) || !File.ReadAllText(SumoPikapPath).Contains("m_Name: " + SumoPikapStampPrefix + SumoPikapStamp());
         }
 
-        /// <summary>The upkeep's hook: the scene built again if its model changed (the open scenes put back after).</summary>
         public static void BuildSumoPikapIfOutOfDate()
         {
             if (!SumoPikapOutOfDate()) return;
@@ -98,7 +80,7 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = InstantiatePrefixedModel(SumoPikapModelPath, "SumoPikap", SumoPikapOrigin);
-            // A lone ARENA_ node is folded into the model's root on import (as with the pinball table).
+            // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoPikapStampPrefix + SumoPikapStamp());
             var centre = FindPrefixed(arena, "MK_ARENA_CENTER") ?? arena;
@@ -128,7 +110,7 @@ namespace CarParty.EditorTools
             rig.Configure(deck, show);
             EditorUtility.SetDirty(rig);
 
-            // The loose 45 adapters: light enough to be sent skating, heavy enough to lie where they stop.
+            // loose adapters: light enough to skate, heavy enough to stay put
             int loose = 0;
             foreach (var body in arena.GetComponentsInChildren<Rigidbody>(true))
             {
@@ -137,7 +119,6 @@ namespace CarParty.EditorTools
                 loose++;
             }
 
-            // The map's link into the Playground's sumo: this arena set.
             string component = $"{typeof(SumoMode).FullName}, {typeof(SumoMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
@@ -149,12 +130,11 @@ namespace CarParty.EditorTools
             string report = $"{starts.Length} starts, tonearm {(deck.arm ? "ready" : "MISSING")}, {deck.chase.Length} LED groups, {loose} loose adapters, " +
                             $"{show.speakers.Length} speakers (towers and the centre cluster), {show.equalizer.Length} equalizer bars, {show.lasers.Length} lasers, {show.beams.Length} beams, " +
                             $"{show.crowd.Length} crowd groups, {show.tiles.Length} tile groups";
-            SaveWithNetworkIds(scene, SumoPikapPath); // (it reopens the scene: nothing of it is read after this)
+            SaveWithNetworkIds(scene, SumoPikapPath);  // it reopens the scene, nothing read after
             Debug.Log($"[CarParty] {SumoPikapScene} built from {SumoPikapModelPath}: {report}.");
         }
 
-        // The deck's moving parts: the record and the platter's rim (drawn turning), the tonearm - a kinematic body at
-        // its pivot, the model under it, a box for its tube and one for its head - and the lights the rig works.
+        // deck's moving parts: record, platter rim, tonearm (kinematic body at its pivot, model under it, boxes for tube and head), rig lights
         static SumoPikapRig.Deck SumoPikapDeck(Transform arena, Transform centre, Transform lights)
         {
             var all = arena.GetComponentsInChildren<Transform>(true);
@@ -177,8 +157,7 @@ namespace CarParty.EditorTools
                 pitchLed = Lamp("LAMP_SumoPikapPitchLed"), targetLens = Lamp("LAMP_SumoPikapTargetLens"), stylusLamp = Lamp("LAMP_SumoPikapStylus"),
             };
 
-            // The LED ring's groups in the order they are met going clockwise seen from above (the way the record
-            // turns): the model's own order, or its reverse - whichever the import made of it.
+            // LED ring groups in clockwise order seen from above (the record's turn): model order or its reverse, per import
             var chase = new[] { "a", "b", "c" }.Select(tag => Lamp("LAMP_SumoPikapChase_" + tag)).ToArray();
             Transform dotA = Named("MK_PIKAP_CHASE_A"), dotB = Named("MK_PIKAP_CHASE_B");
             if (dotA && dotB && Vector3.SignedAngle(dotA.position - centre.position, dotB.position - centre.position, Vector3.up) < 0f)
@@ -197,9 +176,8 @@ namespace CarParty.EditorTools
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 visual.SetParent(arm.transform, true);
                 if (deck.stylusLamp) deck.stylusLamp.transform.SetParent(visual, true);
-                // The tube from clear of the tower to the bend, the head from the bend to its tip (the markers are at
-                // the tube's axis; the head hangs lower: its cartridge). A little larger than the model: at rest the
-                // tube's box ends 0.65 m from the deck's edge, so a car it has pushed there has its middle past it.
+                // tube from clear of the tower to the bend, head from the bend to its tip (it hangs lower: cartridge)
+                // a little larger than the model: at rest the tube box ends 0.65 m from the deck edge, so a pushed car has its middle past it
                 Vector3 pivot = deck.pivot.position, bend = deck.bend.position, head = deck.head.position;
                 pivot.y = bend.y;
                 Vector3 along = (bend - pivot).normalized, out_ = (head - bend).normalized;
@@ -215,7 +193,7 @@ namespace CarParty.EditorTools
             }
             else Debug.LogWarning($"[CarParty] {SumoPikapScene}: the model has no tonearm (ARM_SumoPikapTonearm and its MK_PIKAP_ markers).");
 
-            // The target light: a spot from its lamp onto where the needle comes down. The rail's warning light.
+            // target spot on the needle's landing, and the rail's warning light
             var target = Named("MK_PIKAP_TARGET");
             if (target && deck.drop)
             {
@@ -236,7 +214,6 @@ namespace CarParty.EditorTools
             return deck;
         }
 
-        // A box of the arm's body between two points of its axis: this wide across, this tall, its middle lifted.
         static void SumoPikapArmBox(Transform arm, string name, Vector3 from, Vector3 to, float width, float height, float lift)
         {
             var box = new GameObject(name).transform;
@@ -245,7 +222,6 @@ namespace CarParty.EditorTools
             box.gameObject.AddComponent<BoxCollider>().size = new Vector3(width, height, Vector3.Distance(from, to));
         }
 
-        // The club's show: what pumps, jumps, bobs, sweeps and turns - each glowing part under what it rides on.
         static SumoPikapRig.Show SumoPikapShow(Transform arena)
         {
             var all = arena.GetComponentsInChildren<Transform>(true);
@@ -275,9 +251,7 @@ namespace CarParty.EditorTools
             };
         }
 
-        // What shines and what is far: the glowing parts their emissive palette, the rig's lamps a material it
-        // colours, lasers and beams light in the air, vinyl and chrome a glossy palette; only the deck and what
-        // stands on it casts or takes a shadow.
+        // glowing parts get the emissive palette, rig lamps a colourable material, vinyl and chrome glossy; only the deck and its load cast or take shadow
         static void SumoPikapLook(Transform arena)
         {
             var glow = SumoPikapGlow();
@@ -306,7 +280,6 @@ namespace CarParty.EditorTools
                 if (air) r.receiveShadows = false;
                 if (!onDeck && !lit && !n.StartsWith("DECO_SumoPikapMarks_") && !n.StartsWith("DECO_SumoPikapGlow_edge"))
                 {
-                    // The club: far, dark, lit by its own lamps.
                     r.receiveShadows = false;
                     r.lightProbeUsage = LightProbeUsage.Off;
                     r.reflectionProbeUsage = ReflectionProbeUsage.Off;
@@ -314,9 +287,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // The club at night: a dim violet "moon" for shape and the cars' shadows, dark purple haze, three spots from
-        // the rig onto the deck, the strobe's red on the platter's rim, glows down in the club and at the booth - and
-        // a probe so the vinyl and the chrome have the club's lights to mirror.
+        // club at night: dim violet moon for shapes and shadows, purple haze, rig spots onto the deck, strobe red on the rim, probe so vinyl and chrome mirror the lights
         static void SumoPikapLights(Transform root, Transform arena, Transform centre, Transform lights)
         {
             root.gameObject.AddComponent<DriftAtmosphere>().Within(120f).ClearToSky().Configure(new Vector3(62f, 35f, 0f),
@@ -339,7 +310,6 @@ namespace CarParty.EditorTools
             if (strobe) SumoPikapLight(lights, "Strobe", LightType.Point, strobe.position, new Color(1f, 0.1f, 0.06f), 22f, 12f);
             var booth = FindPrefixed(arena, "MK_PIKAP_BOOTH");
             if (booth) SumoPikapLight(lights, "Booth glow", LightType.Point, booth.position, new Color(0.9f, 0.3f, 1f), 46f, 28f);
-            // The dance floor, 40 m down: coloured glows over the crowd.
             (Vector3 at, Color colour)[] club =
             {
                 (new Vector3(0f, -30f, -38f), new Color(1f, 0.25f, 0.8f)), (new Vector3(-36f, -30f, 22f), new Color(0.2f, 0.85f, 1f)),
@@ -376,7 +346,6 @@ namespace CarParty.EditorTools
             return light;
         }
 
-        // The palette lit by itself: neon, LEDs, lenses, the equalizer, the dance floor's tiles, glow sticks.
         static Material SumoPikapGlow()
         {
             string path = $"{Root}/Art/Arenas/Palette_Glow_Pikap.mat";
@@ -398,7 +367,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // The palette, polished: vinyl and chrome.
         static Material SumoPikapGloss()
         {
             string path = $"{Root}/Art/Arenas/Palette_Gloss_Pikap.mat";
@@ -416,7 +384,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // A lamp of the deck: white, lit by itself; SumoPikapRig colours each one as it goes.
+        // deck lamp: white, self-lit; SumoPikapRig colours each
         static Material SumoPikapLampMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoPikap_Lamp.mat";
@@ -435,7 +403,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // Unlit, additive, the palette's colour: light in the air, brighter where beams cross.
         static Material SumoPikapAdditive(string name, float strength)
         {
             string path = $"{Root}/Art/Arenas/Palette_{name}_Pikap.mat";

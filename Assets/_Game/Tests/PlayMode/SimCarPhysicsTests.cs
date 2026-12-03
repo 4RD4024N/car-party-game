@@ -11,11 +11,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Checks for the simulation physics (SimCarPhysics) that caught problems in Muavin Sim: settling, holding on a
-    /// slope, body bob under throttle, cornering, head-on crashes and ramp jumps. Runs on its own test ground
-    /// beside the Sumo arena (top surface at y = 0).
-    /// </summary>
+    /// <summary>Physics checks for SimCarPhysics on a test ground beside the Sumo arena (top surface y = 0)</summary>
     public class SimCarPhysicsTests
     {
         const string CarPrefabPath = "Assets/_Game/Prefabs/Cars/Car.prefab";
@@ -28,7 +24,6 @@ namespace CarParty.Tests
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.name = "TestGround";
             ground.transform.position = Origin + Vector3.down * 0.5f;
-            // Long enough (z) for two rows of every model (ModelSpot).
             ground.transform.localScale = new Vector3(300f, 1f, 600f);
         }
 
@@ -40,7 +35,7 @@ namespace CarParty.Tests
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath);
             var car = Object.Instantiate(prefab).GetComponent<CarController>();
             car.GetComponent<CarInput>().enabled = false;
-            car.SetDrivingVersion(DrivingVersion.V1); // Existing tests retain the original handling contract.
+            car.SetDrivingVersion(DrivingVersion.V1); // older tests keep the original handling
             car.Teleport(position, Quaternion.Euler(0f, yaw, 0f));
             Assert.IsNotNull(car.Sim, "the car prefab drives on the simulation physics");
             return car;
@@ -147,7 +142,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Slope_BrakedCarHolds()
         {
-            // A 20% grade, the car pointing up it with no pedal (the hold brake).
+            // 20% grade, car pointing up it, no pedal (hold brake)
             float angle = Mathf.Atan(0.2f) * Mathf.Rad2Deg;
             var slope = GameObject.CreatePrimitive(PrimitiveType.Cube);
             slope.transform.SetPositionAndRotation(Origin + new Vector3(60f, 3f, 0f), Quaternion.Euler(-angle, 0f, 0f));
@@ -201,13 +196,11 @@ namespace CarParty.Tests
             float yawError = 0f, slipAngle = 0f;
             for (float t = 0f; t < 2f; t += Time.fixedDeltaTime)
             {
-                // Hold about 12 m/s with full lock.
                 car.SetInput(car.ForwardSpeed < 12f ? 0.6f : 0f, 1f, false, false);
                 yield return new WaitForFixedUpdate();
                 if (t < 1f) continue;
                 float v = car.ForwardSpeed;
-                // The path the wheels point along (less the tyres' slip angle at their peak), no tighter than
-                // the tyres can hold.
+                // path the wheels point along (less the tyres' peak slip angle), no tighter than the tyres hold
                 float path = Mathf.Max(0f, car.Sim.SteerAngle - 7f) * Mathf.Deg2Rad;
                 float wanted = Mathf.Min(v * Mathf.Tan(path) / 2.45f, car.Sim.Profile.tireFriction * 9.81f / Mathf.Max(1f, v));
                 float yaw = car.Body.angularVelocity.y;
@@ -236,8 +229,7 @@ namespace CarParty.Tests
             Assert.Greater(Vector3.Dot(car.transform.up, Vector3.up), 0.8f, "no roll-over");
         }
 
-        // The drift king's setup: kicked out with the handbrake, the slide holds on the throttle (and scores), where the
-        // same car in its own setup grips up again; straightened out, the combo is banked.
+        // drift king setup: handbrake kick, slide holds on throttle and scores, own setup grips up, straightened banks the combo
         [UnityTest]
         public IEnumerator DriftSetup_HoldsAPowerSlide()
         {
@@ -257,7 +249,7 @@ namespace CarParty.Tests
                     normal.SetInput(throttle, steer, handbrake, false);
                     drift.SetInput(throttle, steer, handbrake, false);
                     yield return new WaitForFixedUpdate();
-                    run.Step(drift, Time.fixedDeltaTime, inZone: false, onCourse: true); // the test ground is all course
+                    run.Step(drift, Time.fixedDeltaTime, inZone: false, onCourse: true);
                     if (step++ % 5 == 0) trace.Append($"{Slip(drift):F0}/{drift.Sim.DriftBlend:F1}/{drift.ForwardSpeed:F0} ");
                     if (!measure) continue;
                     normalSlip += Slip(normal);
@@ -289,8 +281,7 @@ namespace CarParty.Tests
             AssertFinite(drift);
         }
 
-        // The drift setup out of a slide: the wheel straightened with the throttle still in, the car gathers itself up
-        // in about a second - no sliding on, and no tail swinging out the other way.
+        // drift setup out of a slide: wheel straight, throttle in, gathers up in ~1 s with no tail swing
         [UnityTest]
         public IEnumerator DriftSetup_GathersUpOnTheThrottle()
         {
@@ -384,7 +375,6 @@ namespace CarParty.Tests
             for (float t = 0f; t < 4f; t += Time.fixedDeltaTime)
             {
                 bool closing = Mathf.Abs(a.Body.position.z - b.Body.position.z) > 8f;
-                // Both at ~15 m/s when they meet.
                 a.SetInput(closing && a.ForwardSpeed < 15f ? 1f : 0f, 0f, false, false);
                 b.SetInput(closing && b.ForwardSpeed < 15f ? 1f : 0f, 0f, false, false);
                 yield return new WaitForFixedUpdate();
@@ -397,8 +387,7 @@ namespace CarParty.Tests
             Assert.That(a.LastHitBy == b || b.LastHitBy == a, "the crash registered as a bump");
         }
 
-        // Rammed in the side (at town and at full speed): both cars are shoved along the ground, neither hops up off it
-        // nor climbs the other's flank.
+        // rammed in the side (town and full speed): both shoved along the ground, neither hops nor climbs the other
         [UnityTest]
         public IEnumerator SideRam_NoHop([Values(15f, 25f)] float ramSpeed)
         {
@@ -449,8 +438,6 @@ namespace CarParty.Tests
             Assert.Greater(highest, 1.5f, "the ramp throws the car into the air");
             Assert.Greater(Vector3.Dot(car.transform.up, Vector3.up), 0.5f, "lands on its wheels");
         }
-
-        // ================= Car models (CarTuning) =================
 
         static CarController SpawnModel(int model, Vector3 position, float yaw = 0f)
         {
@@ -522,7 +509,6 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator HeavyRammer_ShovesHarder()
         {
-            // The same ram into a parked Formula, once by a Van and once by another Formula.
             float Shove(CarController victim, Vector3 start) => victim.Body.position.x - start.x;
             int formulaIndex = ModelIndex("Formula"), vanIndex = ModelIndex("Van");
             var lightVictim = SpawnModel(formulaIndex, Origin + new Vector3(-60f, 0.6f, 60f), 0f);
@@ -560,7 +546,6 @@ namespace CarParty.Tests
             var wheel = car.Wheels[0].visual;
             var wheelMesh = wheel ? wheel.GetComponentInChildren<MeshFilter>()?.sharedMesh : null;
 
-            // A hard hit on the left flank.
             var bounds = bodyFilter.GetComponent<Renderer>().bounds;
             Vector3 point = bounds.center - car.transform.right * bounds.extents.x;
             damage.Hit(point, 20f);
@@ -599,8 +584,6 @@ namespace CarParty.Tests
             yield return null;
             Assert.AreEqual(EngineSound.V8, engine.Sound);
         }
-
-        // ================= Gearbox =================
 
         [UnityTest]
         public IEnumerator Gearbox_ShiftsUpAndDown_FasterInTheFormula()
@@ -643,7 +626,6 @@ namespace CarParty.Tests
             Assert.Greater(biggestDrop, 0.15f, "the revs drop through an upshift");
             Assert.Less(formulaPerShift, vanPerShift, "the Formula shifts quicker than the van");
 
-            // Off the throttle and braking, it comes back down.
             yield return Drive(formula, -1f, 0f, 3f);
             Assert.LessOrEqual(formula.Gearbox.Gear, 2, "shifts down as it slows");
         }
@@ -672,7 +654,6 @@ namespace CarParty.Tests
             float formulaLean = 0f, vanLean = 0f;
             for (float t = 0f; t < 4f; t += Time.fixedDeltaTime)
             {
-                // Up to ~11 m/s, then full lock.
                 formula.SetInput(formula.ForwardSpeed < 11f ? 0.7f : 0f, t > 2f ? 1f : 0f, false, false);
                 van.SetInput(van.ForwardSpeed < 11f ? 0.7f : 0f, t > 2f ? 1f : 0f, false, false);
                 yield return new WaitForFixedUpdate();
@@ -685,8 +666,6 @@ namespace CarParty.Tests
             Assert.Greater(vanLean, formulaLean * 2f, "the van leans much more than the Formula");
             Assert.Greater(Vector3.Dot(van.transform.up, Vector3.up), 0.8f, "the van stays on its wheels");
         }
-
-        // ================= Tyre sound (TireSoundMixer) =================
 
         static IEnumerator WaitForTireClips()
         {

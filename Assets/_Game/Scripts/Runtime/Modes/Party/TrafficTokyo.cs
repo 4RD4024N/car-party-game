@@ -7,23 +7,15 @@ using Object = UnityEngine.Object;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// TRAFİKTE SAKLAMBAÇ, "Neon Tokyo" (docs/MapPlan.md 3.19.4): a <see cref="TrafficCity"/> preset. The city's own street
-    /// grid at rainy night, and over it the second level: a ring expressway on portal frames above the streets at
-    /// ±144 m, with sweeping curved corners and four ramps out through the outer blocks to the perimeter street.
-    /// <para>
-    /// The ring is part of the road network like any street: nodes and lanes (one each way, right-hand traffic) added to
-    /// the city's lists, so traffic and hiding bots use it, and the hunt has routes in two layers. Nodes are never shared
-    /// between the levels except by a ramp. The bots' <see cref="BotNavGraph"/> cannot link the levels (the deck and the
-    /// rails stop its sweeps), and <see cref="LaneFits"/> keeps the nearest-lane lookup on the car's own level.
-    /// </para>
-    /// Coordinates: everything of one side is written once in a frame k (<see cref="P"/>), east side x = 144 running
-    /// north, its curve to the next frame at the north-east corner, its ramp on z = -30.
+    /// "Neon Tokyo" (docs/MapPlan.md 3.19.4), a TrafficCity preset: the street grid at rainy night with a ring expressway on portal frames at ±144 m above it, curved corners, four ramps.
+    /// Ring nodes and lanes join the city's lists; levels link only by a ramp, BotNavGraph cannot link them and LaneFits keeps lane lookup on the car's own level.
+    /// Each side is written once in a frame k (P): east side x = 144 running north, its ramp on z = -30.
     /// </summary>
     public static class TrafficTokyo
     {
-        /// <summary>The road surface of the expressway above the streets (m). The model numbers are in TrafficTokyo.py.</summary>
+        /// <summary>Road surface of the expressway above the streets (m); model numbers are in TrafficTokyo.py</summary>
         public const float DeckTop = 6.6f;
-        /// <summary>Nodes this map adds to the city's 49: <see cref="TrafficCity.Out"/> must have room for them.</summary>
+        /// <summary>Nodes this map adds to the city's 49: Out must have room for them</summary>
         public const int ExtraNodes = 72;
 
         const float RingLine = TrafficCity.Pitch * 2f;
@@ -32,20 +24,20 @@ namespace CarParty.Modes
         const float ArcCentre = RingLine - ArcRadius;
         const float RailHeight = 3.5f;
         const float RampZ = -30f;
-        const float RampTop = 155f;      // the slope's upper end (x), past the deck's edge and the flat pad
-        const float RampFoot = 209.5f;   // on the perimeter street's kerb
+        const float RampTop = 155f;
+        const float RampFoot = 209.5f;
         const float RampRun = RampFoot - RampTop;
         const float DeckEdge = RingLine + DeckHalf;
         const float PerimeterLine = TrafficCity.Pitch * 3f;
         const float StopAtRingJoin = 9f;
         const float StopAtRampGround = 6.5f;
-        const int ArcSteps = 10;         // 9 degrees a lane: the traffic takes them as a straight road (under 10)
+        const int ArcSteps = 10; // 9 degrees a lane: the traffic takes them as a straight road (under 10)
 
         static readonly float[] RingStops = { -100f, -65f, RampZ, 5f, 40f, 70f, 100f };
         static readonly float[] Portals = { -96f, -52f, -20f, 20f, 52f, 96f };
 
-        // The blocks from the south-west, a row a line: T towers, A yokocho alleys, L an open car park under a curve,
-        // K a shrine, S the police, R a ramp's block, X an LED tower block round the scramble crossing.
+        // blocks from the south-west, a row a line: T towers, A yokocho alleys, L car park under a curve,
+        // K shrine, S police, R a ramp's block, X LED tower block round the scramble crossing
         static readonly string[] Layout =
         {
             "TARTAT",
@@ -56,7 +48,6 @@ namespace CarParty.Modes
             "ATKRTA",
         };
 
-        /// <summary>What the map hands the city (see the integration notes in the map's report).</summary>
         public sealed class Built
         {
             public Transform Root;
@@ -65,10 +56,7 @@ namespace CarParty.Modes
             public Func<TrafficCity.Lane, Vector3, bool> LaneFilter;
         }
 
-        /// <summary>
-        /// A car at this height may be put on this lane: on the ground only ground lanes, on the deck only the deck's and
-        /// the ramps' upper halves, in between (on a ramp) whichever is nearest.
-        /// </summary>
+        /// <summary>A car at this height may use this lane: ground lanes on the ground, deck and ramps' upper halves on the deck, the nearest in between</summary>
         public static bool LaneFits(TrafficCity.Lane lane, Vector3 position, float groundY)
         {
             float h = position.y - groundY;
@@ -79,7 +67,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>Builds the whole map on <paramref name="city"/> (constructed, not built) and adds the upper road network to it.</summary>
+        /// <summary>Builds the whole map on city (constructed, not built) and adds the upper road network</summary>
         public static Built Build(TrafficCity city, int seed, CarModelLibrary library) => new Builder(city, seed, library).Run();
 
         sealed class Builder
@@ -114,7 +102,7 @@ namespace CarParty.Modes
             TrafficTokyoRig rig;
             FlatMarks flat, asphalt, cyanStrips, pinkStrips;
             readonly SoftQuads soft = new();
-            readonly List<Vector2> posts = new();   // legs and columns (x, z world): what props keep off
+            readonly List<Vector2> posts = new(); // legs and columns (x, z world), props keep off
             Material towerGlow, shopGlow, signGlow, signFlickerA, signFlickerB, vendingGlow, lanternGlow;
 
             public Builder(TrafficCity city, int seed, CarModelLibrary library)
@@ -153,7 +141,7 @@ namespace CarParty.Modes
                 Streets();
                 GroundNav();
                 Scramble();
-                Expressway();   // splits street lanes at the ramps' feet: after the markings and the ground's nav points
+                Expressway();
                 Blocks();
                 Edge();
                 Backdrop();
@@ -166,8 +154,6 @@ namespace CarParty.Modes
                 return built;
             }
 
-            // ================= Streets =================
-
             void Streets()
             {
                 float half = city.Half, road = TrafficCity.RoadHalf;
@@ -176,7 +162,7 @@ namespace CarParty.Modes
                 {
                     float line = -half + k * TrafficCity.Pitch;
                     asphalt.Add(Asphalt, center + new Vector3(0f, 0.02f, line), span, road * 2f);
-                    // The other way only between the crossings: no two asphalt sheets over each other.
+                    // other way only between crossings: no two asphalt sheets over each other
                     for (int j = 0; j < TrafficCity.Blocks; j++)
                     {
                         float middle = -half + (j + 0.5f) * TrafficCity.Pitch;
@@ -213,7 +199,6 @@ namespace CarParty.Modes
                 built.NavPoints.Add(t);
             }
 
-            // The set piece's floor: the middle crossing painted corner to corner as well (Shibuya's scramble).
             void Scramble()
             {
                 for (int d = 0; d < 2; d++)
@@ -222,18 +207,15 @@ namespace CarParty.Modes
                     var turn = Quaternion.Euler(0f, yaw, 0f);
                     for (float s = -7.2f; s <= 7.3f; s += 1.45f)
                     {
-                        // Two rungs: where the diagonals cross they are never in one plane.
+                        // two rungs: where the diagonals cross they never lie in one plane
                         flat.Add(White, center + Vector3.up * (0.046f + d * 0.008f) + turn * Vector3.forward * s, 3.2f, 0.7f, yaw);
                     }
                 }
             }
 
-            // ================= The expressway =================
-
             void Expressway()
             {
-                // The lanes need room in the city's Out table (one line in TrafficCity, see the integration notes). Without
-                // it the deck still stands and can be driven, the traffic just stays on the ground.
+                // lanes need room in the city's Out table (one line in TrafficCity); without it the deck stands but traffic stays on the ground
                 bool lanes = city.Out.Length >= city.Nodes.Count + ExtraNodes;
                 if (!lanes) Debug.LogError("TrafficTokyo: TrafficCity.Out has no room for the expressway's lanes, traffic stays on the ground.");
 
@@ -285,7 +267,6 @@ namespace CarParty.Modes
                 return city.Nodes.Count - 1;
             }
 
-            // Two lanes between two nodes, backed off from them (where a junction is), at given road heights.
             void Both(int a, int b, float backA, float backB, float yA, float yB)
             {
                 Lane(a, b, backA, backB, yA, yB);
@@ -312,8 +293,7 @@ namespace CarParty.Modes
                 city.Out[from].Add(lane.index);
             }
 
-            // A ramp: the join on the ring, a middle node on the slope, a new T on the perimeter street, whose two lanes
-            // through it are cut in two there.
+            // a ramp: join on the ring, a middle node on the slope, a new T on the perimeter street whose two lanes are cut there
             void RampLanes(int k, int join)
             {
                 float groundY = center.y;
@@ -369,7 +349,7 @@ namespace CarParty.Modes
             void Side(int k)
             {
                 var turn = Turn(k);
-                // Deck and rails: the 1.4 m rail in the model, the 3.5 m one here (invisible).
+                // deck and rails: 1.4 m rail in the model, 3.5 m one here (invisible)
                 Solid("Deck", P(k, RingLine, DeckTop - 0.5f, 0f), new Vector3(DeckHalf * 2f, 1f, 200f), turn);
                 float railY = DeckTop + RailHeight * 0.5f;
                 float inner = RingLine - DeckHalf + 0.2f, outer = RingLine + DeckHalf - 0.2f;
@@ -384,7 +364,6 @@ namespace CarParty.Modes
                     bool open = Mathf.Approximately(z, RampZ);
                     string key = open ? "TrafficTokyoExpressOpen" : "TrafficTokyoExpressway";
                     ArenaKit.Box(root, "Express", P(k, RingLine, DeckTop + 0.2f, z), new Vector3(DeckHalf * 2f, 2.4f, 20f), Dark, turn, collider: false, art: key);
-                    // The neon along the rails' tops.
                     cyanStrips.Add(Cyan, P(k, inner - 0.02f, DeckTop + 0.94f, z), 0.1f, 20f, -90f * k);
                     if (!open) pinkStrips.Add(Pink, P(k, outer + 0.02f, DeckTop + 0.94f, z), 0.1f, 20f, -90f * k);
                 }
@@ -397,10 +376,8 @@ namespace CarParty.Modes
                         Solid("PortalLeg", leg, new Vector3(1.2f, 5.6f, 1.2f), turn);
                         posts.Add(new Vector2(leg.x, leg.z));
                     }
-                    // The lamps under the beam light the wet street.
                     soft.Add(Warm, P(k, RingLine, 0.07f, z), 15f, 9f, -90f * k);
                 }
-                // The way off, over the deck before the ramp both ways, the board's arrow out over the ramp's side (+X).
                 ArenaKit.Box(root, "Gantry", P(k, RingLine, DeckTop + 3.25f, RampZ - 26f), new Vector3(DeckHalf * 2f, 6.5f, 0.55f), Metal, turn, collider: false, art: "TrafficTokyoGantry");
                 ArenaKit.Box(root, "Gantry", P(k, RingLine, DeckTop + 3.25f, RampZ + 26f), new Vector3(DeckHalf * 2f, 6.5f, 0.55f), Metal, turn, collider: false, art: "TrafficTokyoGantry");
             }
@@ -409,7 +386,7 @@ namespace CarParty.Modes
             {
                 var turn = Turn(k);
                 float c = ArcCentre;
-                // The model's box: its low corner is the circle's middle.
+                // model's box: its low corner is the circle's middle
                 ArenaKit.Box(root, "ExpressCurve", P(k, c + 25.5f, DeckTop + 0.2f, c + 25.5f), new Vector3(51f, 2.4f, 51f), Dark, turn, collider: false, art: "TrafficTokyoExpressCurve");
                 const int chords = 15;
                 float step = 90f / chords * Mathf.Deg2Rad;
@@ -428,7 +405,6 @@ namespace CarParty.Modes
                     cyanStrips.Add(Cyan, On(ArcRadius - DeckHalf + 0.2f, DeckTop + 0.94f), 0.1f, 2f * (ArcRadius - DeckHalf) * Mathf.Sin(step * 0.5f), yaw);
                     pinkStrips.Add(Pink, On(ArcRadius + DeckHalf - 0.2f, DeckTop + 0.94f), 0.1f, 2f * (ArcRadius + DeckHalf) * Mathf.Sin(step * 0.5f), yaw);
                 }
-                // Two columns where the curve is over the block, off the streets and pavements.
                 foreach (float degrees in new[] { 40f, 50f })
                 {
                     float a = degrees * Mathf.Deg2Rad;
@@ -442,12 +418,11 @@ namespace CarParty.Modes
             void Ramp(int k)
             {
                 var turn = Turn(k);
-                // The look: a walled-in slope, high end at the ring.
                 float xMiddle = (DeckEdge + RampFoot) * 0.5f;
                 var inward = Quaternion.LookRotation(Vector3.left);
                 ArenaKit.Box(root, "Ramp", P(k, xMiddle, 3.99f, RampZ), new Vector3(DeckHalf * 2f, 8f, RampFoot - DeckEdge), Dark, turn * inward, collider: false, art: "TrafficTokyoRamp");
 
-                // The slope: one thick box under the road, solid down into the ground: nothing gets under it.
+                // one thick box under the road, solid into the ground: nothing gets under it
                 float angle = Mathf.Atan2(DeckTop, RampRun);
                 Vector3 up = new(Mathf.Sin(angle), Mathf.Cos(angle), 0f);
                 Vector3 forward = new(-Mathf.Cos(angle), Mathf.Sin(angle), 0f);
@@ -464,11 +439,8 @@ namespace CarParty.Modes
                     Solid("RampRail", P(k, rail.x, rail.y, RampZ + side * (DeckHalf - 0.2f)), new Vector3(0.4f, RailHeight + 0.5f, length), slope);
                     Solid("RampRail", P(k, (DeckEdge + RampTop) * 0.5f, DeckTop + RailHeight * 0.5f, RampZ + side * (DeckHalf - 0.2f)), new Vector3(RampTop - DeckEdge + 0.2f, RailHeight, 0.4f), turn);
                 }
-                // The flat pad between the deck's edge and the slope, over the pavement.
                 Solid("RampPad", P(k, (DeckEdge + RampTop) * 0.5f + 0.5f, DeckTop - 0.5f, RampZ), new Vector3(RampTop - DeckEdge + 1f, 1f, DeckHalf * 2f), turn);
             }
-
-            // ================= Blocks =================
 
             void Blocks()
             {
@@ -517,7 +489,7 @@ namespace CarParty.Modes
             void Lamp(Vector3 foot, float yaw)
             {
                 var turn = Quaternion.Euler(0f, yaw, 0f);
-                // Shorter beside the deck: its head stays under the rail.
+                // shorter beside the deck: its head stays under the rail
                 Vector3 d = foot - center;
                 bool under = (Mathf.Abs(Mathf.Abs(d.x) - RingLine) < 9f && Mathf.Abs(d.z) < 104f) || (Mathf.Abs(Mathf.Abs(d.z) - RingLine) < 9f && Mathf.Abs(d.x) < 104f);
                 float height = under ? 5f : 7f;
@@ -555,7 +527,6 @@ namespace CarParty.Modes
                     }
             }
 
-            // Neon on the wet road: colour streaks across it, off the signs on this block's four sides.
             void StreetGlow(Vector3 middle)
             {
                 float edge = TrafficCity.Pitch * 0.5f - TrafficCity.RoadHalf;
@@ -627,7 +598,6 @@ namespace CarParty.Modes
                 soft.Add(new Color(1f, 0.3f, 0.2f, 0.2f), new Vector3(at.x, center.y + 0.075f, at.z), span, 4f, yaw);
             }
 
-            // Four plots round two 4 m alleys: a tower, a pair of pencil buildings, or shops with a building behind.
             void TowerBlock(Vector3 middle)
             {
                 flat.Add(Paving, middle + Vector3.up * 0.01f, TrafficCity.Inner * 2f, TrafficCity.Inner * 2f);
@@ -679,14 +649,13 @@ namespace CarParty.Modes
                 }
             }
 
-            // A yokochō: two 7 m alleys crossing in the block's middle, shops facing them, pencil buildings on the street.
             void AlleyBlock(Vector3 middle)
             {
                 flat.Add(Paving, middle + Vector3.up * 0.01f, TrafficCity.Inner * 2f, TrafficCity.Inner * 2f);
                 for (int s = 0; s < 4; s++)
                 {
                     var turn = Quaternion.Euler(0f, s * 90f, 0f);
-                    // In this quarter's frame: the alley runs along local z at x = 0; shops on its +x side face -x.
+                    // in this quarter's frame: alley runs along local z at x = 0; shops on its +x side face -x
                     var shopFace = turn * Quaternion.LookRotation(Vector3.left);
                     foreach (float z in new[] { 8.5f, 19f })
                     {
@@ -700,7 +669,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // Open parking under a curve: its columns stand in it, stalls and cars keep off them.
             void Lot(Vector3 middle)
             {
                 flat.Add(LotAsphalt, middle + Vector3.up * 0.015f, TrafficCity.Inner * 2f, TrafficCity.Inner * 2f);
@@ -733,7 +701,6 @@ namespace CarParty.Modes
                 box.size = bounds.size;
             }
 
-            // A shrine in its wood: gravel, a hall at the back, the red gate on the path from the south street.
             void Shrine(Vector3 middle)
             {
                 float inner = TrafficCity.Inner;
@@ -758,14 +725,13 @@ namespace CarParty.Modes
                 for (int i = 0; i < 16; i++)
                 {
                     float x = R(-inner + 3f, inner - 3f), z = R(-inner + 3f, inner - 3f);
-                    if (Mathf.Abs(x) < 8f || (Mathf.Abs(x) < 14f && z > 0f)) continue; // off the path and the hall's yard
+                    if (Mathf.Abs(x) < 8f || (Mathf.Abs(x) < 14f && z > 0f)) continue;
                     float height = R(6f, 10f);
                     var trunk = ArenaKit.Box(root, "Tree", middle + new Vector3(x, height * 0.5f, z), new Vector3(0.6f, height, 0.6f), Metal, Quaternion.Euler(0f, R(0f, 360f), 0f));
                     if (ArenaKit.Dress(trunk, "TrafficTree")) FitArt(trunk, new Vector3(5f, height, 5f));
                 }
             }
 
-            // The police: the station at the back, the yard in front open to the south street under the deck.
             void Police(Vector3 middle)
             {
                 built.Station = middle;
@@ -785,8 +751,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // The block a ramp goes through, in its own frame: which side's frame is found from its middle. Pencil buildings
-            // between the ramp and one street, a row of shops between it and the other.
+            // ramp's block in its own frame (found from its middle): pencil buildings between ramp and one street, shops between it and the other
             void RampBlock(Vector3 middle)
             {
                 flat.Add(Paving, middle + Vector3.up * 0.01f, TrafficCity.Inner * 2f, TrafficCity.Inner * 2f);
@@ -807,7 +772,6 @@ namespace CarParty.Modes
                 Vending(P(side, 168.5f, 0f, -10.6f), north);
             }
 
-            // Round the scramble: the LED tower on the plot at the crossing, turned so its two screens look at it.
             void LedBlock(Vector3 middle, int bi, int bj)
             {
                 flat.Add(Paving, middle + Vector3.up * 0.01f, TrafficCity.Inner * 2f, TrafficCity.Inner * 2f);
@@ -837,8 +801,6 @@ namespace CarParty.Modes
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // ================= The edge, the world beyond =================
-
             void Edge()
             {
                 float wall = city.Outer + 0.5f;
@@ -853,7 +815,6 @@ namespace CarParty.Modes
                         ArenaKit.Box(root, "CityWall", P(k, wall, 2.09f, z), new Vector3(1f, 4.2f, each), Concrete, turn, collider: false, art: "TrafficTokyoWall");
                     }
                     Solid("CityWall", P(k, wall, 3f, 0f), new Vector3(1f, 6f, wall * 2f + 1f), turn);
-                    // The containment shell behind it.
                     Solid("Shell", P(k, wall + 2f, 6f, 0f), new Vector3(1f, 12f, wall * 2f + 6f), turn);
                 }
                 Solid("ShellRoof", center + Vector3.up * 25.5f, new Vector3((wall + 3f) * 2f, 1f, (wall + 3f) * 2f), Quaternion.identity);
@@ -861,7 +822,6 @@ namespace CarParty.Modes
 
             void Backdrop()
             {
-                // The ground the far city stands on.
                 var skirt = ArenaKit.Box(root, "Skirt", center + Vector3.down * 26f, new Vector3(1800f, 1f, 1800f), new Color(0.05f, 0.05f, 0.07f), collider: false);
                 skirt.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 float wall = city.Outer + 0.5f;
@@ -926,8 +886,7 @@ namespace CarParty.Modes
 
             void Atmosphere()
             {
-                // Rainy night: a dim blue moon behind the cloud, wet navy air that fades the far towers, the ambient kept up
-                // so the streets stay readable from the chase camera.
+                // rainy night: dim blue moon behind cloud, wet navy air fading far towers, ambient up so streets stay readable from the chase camera
                 var at = new GameObject("Atmosphere");
                 at.transform.SetParent(root, false);
                 at.transform.position = center;
@@ -936,8 +895,6 @@ namespace CarParty.Modes
                         new Color(0.03f, 0.03f, 0.075f), new Color(0.46f, 0.44f, 0.66f), new Color(0.42f, 0.34f, 0.46f), new Color(0.17f, 0.15f, 0.22f), 1.2f);
                 rig.StartRain();
             }
-
-            // ================= Spots, checks =================
 
             void HiderStarts()
             {
@@ -968,7 +925,7 @@ namespace CarParty.Modes
                 }
             }
 
-            // A lane leading nowhere would stop the traffic's planner: say so at once.
+            // a lane leading nowhere would stop the traffic's planner
             void CheckNetwork()
             {
                 foreach (var lane in city.Lanes)
@@ -977,7 +934,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Soft-edged glows laid flat on the ground (light pools, neon on the wet road), one mesh a colour.</summary>
+        /// <summary>Soft-edged glows laid flat on the ground (light pools, neon on wet road), one mesh a colour</summary>
         sealed class SoftQuads
         {
             readonly Dictionary<Color32, (List<Vector3> v, List<Vector2> uv, List<int> t, Color color)> byColor = new();

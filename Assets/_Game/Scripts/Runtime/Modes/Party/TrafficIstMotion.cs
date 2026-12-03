@@ -6,11 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What moves on the İstanbul map by itself: the two trams and the ferries out at sea. A tram is a kinematic body:
-    /// it shoves what stands on its rails aside and nothing stops it; it is no player and no <see cref="TrafficCar"/>, so a
-    /// police car touching it neither catches anyone nor earns the wrong-car penalty.
-    /// </summary>
+    /// <summary>Trams and ferries on the Istanbul map; a tram is kinematic and no TrafficCar, so touching it catches nobody and costs no penalty</summary>
     public sealed class TrafficIstMotion : MonoBehaviour
     {
         const float TramHeight = 3.9f;
@@ -50,7 +46,7 @@ namespace CarParty.Modes
         public void AddFerry(Transform ferry, Vector3 from, Vector3 to, float seconds, float phase) =>
             ferries.Add(new Ferry { transform = ferry, from = from, to = to, seconds = seconds, phase = phase });
 
-        /// <summary>The same on every machine (the network's clock; before there is one, the local one).</summary>
+        /// <summary>Same on every machine (network clock, the local one before there is one)</summary>
         public static double Clock => NetworkManager.Singleton && NetworkManager.Singleton.IsListening
             ? NetworkManager.Singleton.ServerTime.Time
             : Time.timeAsDouble;
@@ -59,7 +55,7 @@ namespace CarParty.Modes
         {
             float s = tram.line.At(time, out int heading);
             Vector3 a = tram.line.Point(s - 5f), b = tram.line.Point(s + 5f), p = tram.line.Point(s);
-            // Always pointing up the avenue: the car has a cab at both ends.
+            // always pointing up the avenue: the car has a cab at both ends
             var rotation = Quaternion.LookRotation((b - a).normalized);
             Vector3 world = center + p + rotation * Vector3.up * (TramHeight * 0.5f);
             if (teleport)
@@ -71,7 +67,6 @@ namespace CarParty.Modes
             }
             tram.body.MovePosition(world);
             tram.body.MoveRotation(rotation);
-            // The bell, coming up to a crossing.
             if (heading == 0 || Time.time - tram.lastBell < 7f) return;
             foreach (var crossing in crossings)
             {
@@ -97,7 +92,7 @@ namespace CarParty.Modes
             {
                 if (!ferry.transform) continue;
                 float t = Mathf.Repeat(Time.time / ferry.seconds + ferry.phase, 1f);
-                // Over and back: a slow turn at each end is out of sight in the haze.
+                // over and back: a slow turn at each end is out of sight in the haze
                 bool back = t > 0.5f;
                 float u = back ? (1f - t) * 2f : t * 2f;
                 ferry.transform.position = Vector3.Lerp(ferry.from, ferry.to, u);
@@ -106,7 +101,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Host: points along each tram now, for the street cars to keep clear of (see TrafficSim's obstacles).</summary>
+        /// <summary>Host: points along each tram, for street cars to keep clear of</summary>
         public void AddObstacles(List<Vector3> obstacles, List<bool> isPlayer)
         {
             double time = Clock;

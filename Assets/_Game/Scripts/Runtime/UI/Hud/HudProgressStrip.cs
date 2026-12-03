@@ -6,11 +6,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// The race's progress strip under the header (UI_HUD_PLAN 6, R): a START → FINISH line with a dot per car in its
-    /// colour, the local car's bigger and ringed yellow. Cars close together step up and down off the line so eight of
-    /// them stay apart. Fed from the tower's rows (<see cref="Modes.Hud.HudRankEntry.Progress"/>).
-    /// </summary>
+    /// <summary>The race's START to FINISH strip with a dot per car; close cars step off the line.</summary>
     public sealed class HudProgressStrip : VisualElement
     {
         public struct Dot
@@ -22,8 +18,8 @@ namespace CarParty.UI.Hud
             public bool Finished;
         }
 
-        const float Close = 0.03f;   // nearer than this (of the strip) and they step off the line
-        const float Step = 11f;      // px up or down
+        const float Close = 0.03f;
+        const float Step = 11f;
 
         readonly VisualElement track, dots;
         readonly Dictionary<ulong, VisualElement> byId = new();
@@ -57,7 +53,6 @@ namespace CarParty.UI.Hud
             int lane = 0;
             foreach (var d in sorted)
             {
-                // Next to the one before it: off the line, alternately above and below.
                 lane = last >= 0f && d.Progress - last < Close ? (lane == 0 ? -1 : lane == -1 ? 1 : 0) : 0;
                 last = d.Progress;
                 var dot = Get(d.Id);

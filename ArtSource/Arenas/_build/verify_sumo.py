@@ -75,14 +75,12 @@ for m in META:
     R["tris"] = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs if o.type == "MESH")
     R["bad_scale_rot"] = [o.name for o in objs if any(abs(s - 1) > 1e-6 for s in o.scale) and not o.name.startswith("MK_HILL")] 
     roads = [o for o in objs if o.name.startswith("ROAD_")]
-    # --- ROAD checks
     zmin = min(v.co.z for o in roads for v in o.data.vertices)
     minnz = min(p.normal.z for o in roads for p in o.data.polygons)
     R["road_zmin"] = round(zmin, 4)
     R["road_min_nz"] = round(minnz, 4)
     R["max_slope_deg"] = round(math.degrees(math.acos(min(1.0, minnz))), 3)
     road_t = trees_of(objs, "ROAD_")
-    # --- raster
     ext = math.ceil(m["rmax"] + 1.0)
     step = 0.5
     n = int(round(2 * ext / step))
@@ -94,7 +92,6 @@ for m in META:
             if h: H[iy, ix] = h[2].z
     play = ~np.isnan(H)
     R["play_area_raster"] = round(float(play.sum()) * step * step, 1)
-    # analytic area of base layer (projected top faces)
     area = 0.0
     for bn in BASEOBJ[nn]:
         o = bpy.data.objects[bn]
@@ -103,7 +100,6 @@ for m in META:
             a, b, c = [o.data.vertices[i].co for i in tr.vertices]
             area += abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2
     R["play_area_analytic"] = round(area, 1)
-    # --- obstacles footprint
     obst = [o for o in objs if o.name in m["obstacles"]]
     blocked = np.zeros((n, n), bool)
     for o in obst:
@@ -142,7 +138,6 @@ for m in META:
         return [round(c, 1) for c in comps[:4]]
     R["narrow_lost_area_r3.0"] = opening(3.0)
     R["narrow_lost_area_r2.75"] = opening(2.75)
-    # --- boundary of base layer + gaps
     ecount = {}
     for bn in BASEOBJ[nn]:
         o = bpy.data.objects[bn]
@@ -178,7 +173,6 @@ for m in META:
         for key, v in g.items():
             if not (v < 0.05 or v >= 5.99): bad.append((nm, key, v))
     R["gap_violations"] = bad
-    # --- steps (height jumps between neighbouring playable cells)
     solid_t = trees_of(objs, "SOLID_")
     jumps_bare = 0; jumps_wall = 0
     for iy in range(n):
@@ -196,7 +190,6 @@ for m in META:
                     else: jumps_bare += 1
     R["height_jumps_at_walls"] = jumps_wall
     R["height_jumps_bare_steps"] = jumps_bare
-    # --- rim height
     rimmax = 0.0
     for o in objs:
         if "_rim" in o.name:
@@ -205,7 +198,6 @@ for m in META:
                 rel = z - (2.5 if z > 1.0 else 0.0)
                 rimmax = max(rimmax, rel)
     R["rim_max_h"] = round(rimmax, 4)
-    # --- edge obstruction
     coll = trees_of([o for o in objs if o.name.startswith(("SOLID_", "ROT_", "COL_")) and "_rim" not in o.name])
     hits = {}
     nsamp = 0
@@ -230,7 +222,6 @@ for m in META:
                 if h: hits[h[1]] = hits.get(h[1], 0) + 1
     R["edge_samples"] = nsamp
     R["edge_hits"] = hits
-    # --- ROT
     rots = []
     for o in objs:
         if o.name.startswith("ROT_"):
@@ -241,7 +232,6 @@ for m in META:
                          "z_clear": round(min(v.z for v in vs), 3), "height": round(max(v.z for v in vs) - min(v.z for v in vs), 3),
                          "max_radius": round(max(math.hypot(v.x, v.y) for v in vs), 2)})
     R["rot"] = rots
-    # --- env decor rule
     kdp = kd_of([(xs[ix], xs[iy]) for iy in range(n) for ix in range(n) if play[iy, ix]])
     top = m["top"]
     ev = {}
@@ -266,7 +256,6 @@ for m in META:
             mx = max(mx, kdp.find((w.x - ox, w.y, 0))[2]); zmx = max(zmx, w.z); zmn = min(zmn, w.z)
         isl[nm] = {"max_outside_footprint": round(mx, 2), "z_top": round(zmx, 3), "depth": round(-zmn, 2)}
     R["island"] = isl
-    # --- clear fall column outside edges
     allt = trees_of([o for o in allobjs if o.parent == root and not o.name.startswith(("MK_",)) and o.name not in m["island"]])
     fall_hits = {}
     ns = 0
@@ -286,7 +275,6 @@ for m in META:
                 if h: fall_hits[h[1]] = fall_hits.get(h[1], 0) + 1
     R["fall_column_samples"] = ns
     R["fall_column_hits"] = fall_hits
-    # --- markers
     mk = {}
     for o in objs:
         if o.name.startswith("MK_"):
@@ -304,12 +292,10 @@ for m in META:
     sp = [Vector(s) for s in m["spawns"]]
     NS = len(sp)
     R["spawn_min_dist"] = round(min((sp[i] - sp[j]).length for i in range(NS) for j in range(i + 1, NS)), 2)
-    # --- 8-player checks (footprint based)
     R["spawn8"] = S8.check(m, objs, ox, road_t, bedges)
     R["spawn_min_footprint_gap"] = R["spawn8"]["pair_min"]
     R["area8"] = S8.play_area(m, objs, ox)
     R["bounds"] = S8.bounds(objs, ox, root)
-    # --- BRK
     brk = {}
     for o in objs:
         if o.name.startswith("BRK_"):

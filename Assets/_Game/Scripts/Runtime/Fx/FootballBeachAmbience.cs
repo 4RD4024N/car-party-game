@@ -7,11 +7,8 @@ using UnityEngine;
 namespace CarParty.Fx
 {
     /// <summary>
-    /// The football beach's (Map_Football_Beach, "Plaj Kupası") life, all visual and on every machine alike (the server
-    /// clock, <see cref="PortClock"/>): gulls circling over the pitch and the bay, beach balls and buoys bobbing on the
-    /// sea, and the tide. In a football round's last minute, while the goals narrow (<see cref="FootballMode.NarrowFrom"/>),
-    /// the sea rises and its foam line and the wet sand creep up the shore toward the boards; when the round is over the
-    /// water goes back out. Nothing here has a collider. Set up by PrototypeBuilder.BuildFootballBeach.
+    /// The football beach's (Map_Football_Beach, "Plaj Kupası") life, visual only, on the shared <see cref="PortClock"/>: gulls, bobbing balls and buoys, the tide.
+    /// In the round's last minute, while the goals narrow (<see cref="FootballMode.NarrowFrom"/>), the sea rises toward the boards; afterwards it goes back out.
     /// </summary>
     public class FootballBeachAmbience : MonoBehaviour
     {
@@ -55,11 +52,9 @@ namespace CarParty.Fx
 
         public float Tide => tide;
 
-        /// <summary>Editor: a gull flying round <paramref name="centre"/> (its parent's space).</summary>
         public void AddGull(Transform body, Vector3 centre, float radius, float height, float speed, float phase) =>
             gulls.Add(new Gull { body = body, centre = centre, radius = radius, height = height, speed = speed, phase = phase });
 
-        /// <summary>Editor: something floating on the sea (rides the tide, bobs, may turn and rock).</summary>
         public void AddFloater(Transform body, float bob, float spin, float rock, float phase) =>
             floaters.Add(new Floater { body = body, rest = body.localPosition, restRotation = body.localRotation, bob = bob, spin = spin, rock = rock, phase = phase });
 
@@ -87,7 +82,7 @@ namespace CarParty.Fx
             // In it follows the clock closely (the narrowing is linear); out it ebbs slowly.
             tide = target > tide ? Mathf.MoveTowards(tide, target, Time.deltaTime * 0.5f) : Mathf.MoveTowards(tide, target, Time.deltaTime * tideRate);
             float t = PortClock.Now;
-            float swell = Mathf.Sin(t * 0.7f) * 0.04f; // a slow breathing of the whole sea
+            float swell = Mathf.Sin(t * 0.7f) * 0.04f;
 
             foreach (var m in tideMovers)
             {
@@ -116,7 +111,6 @@ namespace CarParty.Fx
                 float dir = Mathf.Sign(g.speed);
                 Vector3 p = g.centre + new Vector3(Mathf.Cos(a) * g.radius, g.height + Mathf.Sin(t * 0.45f + g.phase * 3f) * 1.2f, Mathf.Sin(a) * g.radius);
                 Vector3 tangent = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * dir;
-                // Banked into the turn, nose a little up when climbing.
                 float climb = Mathf.Cos(t * 0.45f + g.phase * 3f) * 6f;
                 g.body.SetLocalPositionAndRotation(p, Quaternion.LookRotation(tangent, Vector3.up) * Quaternion.Euler(-climb, 0f, 22f * dir));
             }

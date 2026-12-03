@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A swim ring sliding from rail to rail across the Aquapark road (see <see cref="StuntAquaTrack"/>). Like
-    /// <see cref="Rotator"/>: where it is comes from the server's clock, so it stands the same on every machine without
-    /// being networked, and it moves through its Rigidbody so it shoves the cars it meets.
-    /// </summary>
+    /// <summary>Swim ring sliding rail to rail across the Aquapark road; position from the server clock like <see cref="Rotator"/>, moved through its Rigidbody so it shoves cars</summary>
     [RequireComponent(typeof(Rigidbody))]
     public class StuntAquaBumper : MonoBehaviour
     {

@@ -16,17 +16,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// The whole game UI in UI Toolkit, built in code and styled by CarParty.uss:
-    /// title screen (online, free drive, garage, settings, quit) with the camera circling your car, the online page
-    /// (create / browse / code / local), loading screen (joining a room, loading a map), room panel (players, mode, garage, ready, start,
-    /// invite, leave), pause menu, and the HUD (timer, the round's standings, the match points, countdown, round and match results,
-    /// speedometer). Esc goes back a page on the title's pages and toggles the menu of the current screen.
-    /// All game logic lives in <see cref="SessionManager"/> and <see cref="GameManager"/>.
-    /// Split by screen (partial class): this file holds the state, the lifecycle and the element helpers;
-    /// GameUI.Menu (title, stats, online page, pause, which menu shows), GameUI.Settings, GameUI.Garage, GameUI.Room,
-    /// GameUI.Chat, GameUI.Results (match end) and GameUI.Hud (HUD and its zones - UI/Hud/ -, loading screen, the round's twist).
-    /// </summary>
+    /// <summary>The whole game UI in UI Toolkit, built in code and styled by CarParty.uss; split by screen (partial class).</summary>
     [RequireComponent(typeof(UIDocument))]
     public partial class GameUI : MonoBehaviour
     {
@@ -34,17 +24,14 @@ namespace CarParty.UI
 
         enum Tab { Create, Browse, Code, Local }
 
-        /// <summary>The title screen and the pages it opens (all in the Main view).</summary>
         enum Page { Title, Online, Garage, Settings, Stats }
 
-        // The online page's tabs (language keys), in Tab's order.
         static readonly string[] TabNames = { "ui.online.tab.create", "ui.online.tab.browse", "ui.online.tab.code", "ui.online.tab.local" };
 
         [Tooltip("Free-roam scenes: the title screen can be closed to drive offline (Serbest Sürüş); Esc brings it back.")]
         [SerializeField] bool openMenuWithEscape;
         [SerializeField] StyleSheet styleSheet;
 
-        /// <summary>The game's look (its style sheet and panel settings), for UI drawn elsewhere: the dyno hall's screen.</summary>
         public static StyleSheet SharedStyle { get; private set; }
         public static PanelSettings SharedPanel { get; private set; }
 
@@ -60,7 +47,6 @@ namespace CarParty.UI
 
         VisualElement root;
 
-        // Menus
         VisualElement titleScreen, freeDriveButton, mainMenu, pageContent, tabBar, tabPage, roomPanel, roomHint, pausePanel, resultsPanel;
         Label pageTitle, titleSteam, titleError, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
         Label roomHintCode, roomModeLabel, roomModeInfo;
@@ -70,10 +56,8 @@ namespace CarParty.UI
         Button roomGarageButton;
         Button readyButton, startButton, inviteButton, leaveButton, closeMenuButton, addBotButton, removeBotButton;
         Label resultsTitle, resultsFooter;
-        // The results' two buttons (A-02): back to the room (everyone's press, or the host's, ends the results), leave.
         Button resultsBack, resultsLeave;
         bool resultsAskedBack;
-        // The results' XP: the bar filling from the match's start, the reasons, what a level reached opened.
         VisualElement resultsXp, resultsXpFill, resultsGains;
         Label resultsLevel, resultsXpNote, resultsUnlocked;
         float resultsXpSince = -1f;
@@ -83,28 +67,24 @@ namespace CarParty.UI
         Label roomListHeader;
         IReadOnlyList<RoomInfo> shownRooms;
 
-        // Settings in the pause menu and the room
         VisualElement pauseButtons, pauseSettings, roomSettings;
         Button pauseLeaveButton;
         Button roomSettingsButton;
 
-        // Room chat
         VisualElement chatPanel;
         ScrollView chatList;
         TextField chatInput;
         bool chatDirty = true;
         int chatClosedFrame = -10;
 
-        // HUD
         VisualElement hud, hudTop, hudCenter, speedo, boostFill, loadingPanel, loadingLogo;
-        // The HUD's zones (UI_HUD_PLAN 5): A the round's standings, B under the clock, C the match points, G the
-        // local player's plate; the full match table while Tab is held.
+        // zones from UI_HUD_PLAN: A standings, B under the clock, C match points, G personal plate
         HudTower tower;
         HudHeader header;
         HudMatchStrip matchStrip;
         HudPersonalPlate personalPlate;
         HudScoreTable scoreTable;
-        // The shared pieces (H-03): F the slots, the edge arrows, the race's progress strip, E's events one at a time.
+        // shared pieces: F slots, edge arrows, progress strip, E events one at a time
         HudSlots slots;
         HudArrows arrows;
         HudProgressStrip progressStrip;
@@ -119,9 +99,8 @@ namespace CarParty.UI
         int raceToken = -1;
         Button loadingCancel;
         Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, speed, boostText, muffleText;
-        GlyphText hint; // the key hints: {Action}s drawn as the device in use has them (InputGlyphs)
+        GlyphText hint;
         ModeCard modeCard;
-        // The round's twist: a banner under 3-2-1 (and a little into the round), then a chip under the clock.
         VisualElement twistBanner;
         Label twistName, twistHint, twistChip;
         float twistSince = float.NegativeInfinity;
@@ -129,16 +108,13 @@ namespace CarParty.UI
         const float TwistBannerAfterStart = 2.5f;
         VisualElement muffleRow, muffleFill;
         string playersSignature, modesSignature, rulesSignature, resultsSignature;
-        bool rulesAdvanced; // the room's match settings: the rest shown under the basics (GameUI.Room)
+        bool rulesAdvanced;
         readonly HashSet<ulong> readyShown = new();
 
-        // A mini game's card under the pointer in the room: its name and rules in a box beside it.
         const float ModeTipWidth = 420f;
         VisualElement modeTip;
         Label modeTipTitle, modeTipText;
 
-        // What makes the match feel like a show: the plates over the cars, the feed, the round's end, the boost's
-        // streaks, a hit's flash, the rules box of a new mini game.
         WorldLabels worldLabels;
         MatchFeed feed;
         RoundShow roundShow;
@@ -153,15 +129,13 @@ namespace CarParty.UI
         readonly Dictionary<ulong, float> outSince = new();
         readonly HashSet<ulong> outReported = new();
 
-        // The boost bar flashes once when the tank is full again (armed once it has run down a little).
         VisualElement boostBar;
         bool boostFlashArmed;
 
         CarController offlineCar;
         float nextOfflineCarLook;
 
-        // The HUD's texts are made again only when what they show changes (built every frame, they were most of the
-        // UI's garbage): the numbers last shown, the help's inputs, the mode's lines a few times a second.
+        // HUD texts are rebuilt only when what they show changes (every-frame builds were most of the UI garbage)
         int shownSpeed = int.MinValue, shownRefill = int.MinValue, shownClock = int.MinValue, shownCountdown = int.MinValue;
         CarParty.Modes.GameMode shownClockMode;
         (View view, bool menu, bool match, string camera, bool spectating, bool flying, bool riding) helpInputs;
@@ -171,10 +145,7 @@ namespace CarParty.UI
         float orbitAngle;
         IntroSequence intro;
 
-        /// <summary>The launch intro still has the screen: the title and its camera wait.</summary>
         bool IntroPlaying => intro && intro.IsPlaying;
-
-        // ================= Lifecycle =================
 
         void Awake()
         {
@@ -194,7 +165,7 @@ namespace CarParty.UI
             root = document.rootVisualElement;
             if (styleSheet) root.styleSheets.Add(styleSheet);
             SharedStyle = styleSheet;
-            UiIconFont.Attach(document.panelSettings); // the signs Barlow lacks, before any text is made
+            UiIconFont.Attach(document.panelSettings);
             SharedPanel = document.panelSettings;
             root.AddToClassList("cp-root");
             root.pickingMode = PickingMode.Ignore;
@@ -207,7 +178,7 @@ namespace CarParty.UI
             BuildResults();
             BuildPad();
             RegisterMenuSounds();
-            loadingPanel.BringToFront(); // over every other panel while it is up
+            loadingPanel.BringToFront();
             if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
             ApplyOfflineLook();
             Progression.LeveledUp += OnLeveledUp;
@@ -227,7 +198,7 @@ namespace CarParty.UI
             Modes.Hud.HudEvents.Raised -= OnHudEvent;
         }
 
-        // A level reached mid-match: a line in the feed (at the match's end the results' XP bar shows it instead).
+        // at the match's end the results' XP bar shows it instead
         void OnLeveledUp(int level, List<Progression.Unlock> opened)
         {
             var gm = GameManager.Instance;
@@ -238,7 +209,6 @@ namespace CarParty.UI
             SoundBank.Play2D(SoundBank.LevelUp, 0.7f);
         }
 
-        // A drone knocked someone out of the round: a line in the feed.
         void OnChaosScored(NetworkPlayer by)
         {
             if (feed != null && by) feed.Push(by.DisplayName, Loc.T("ui.feed.drone"), by.Color);
@@ -253,10 +223,10 @@ namespace CarParty.UI
             {
                 view = current;
                 menuOpen = OpensByDefault(view);
-                if (pauseSettingsOpen) ShowPauseSettings(false); // its buttons back for the next pause
+                if (pauseSettingsOpen) ShowPauseSettings(false);
                 roomGarageOpen = roomSettingsOpen = false;
-                chatDirty = true; // the session clears the chat when leaving a room (SessionManager.Status)
-                if (view == View.Main) ShowPage(Page.Title); // back from a room: the title screen
+                chatDirty = true;
+                if (view == View.Main) ShowPage(Page.Title);
             }
 
             bool typing = ChatFocused;
@@ -264,26 +234,24 @@ namespace CarParty.UI
             {
                 var keys = Keyboard.current;
                 var manager = GameManager.Instance;
-                bool voting = manager && manager.VoteOpen; // 1-2-3 are the vote's then
+                bool voting = manager && manager.VoteOpen;
                 for (int i = 0; i < 4 && !voting; i++)
                     if (keys[Key.Digit1 + i].wasPressedThisFrame) NetworkPlayer.Local.SendEmote(i);
             }
-            // Esc while a key is being rebound cancels the rebinding, not the menu (Controls.KeyBindings.Busy).
+            // Esc cancels a rebind, not the menu
             bool rebinding = Controls.KeyBindings.Busy;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying && !rebinding)
             {
                 if (typing) CloseChat();
                 else OnEscape();
             }
-            // The pad's Start is Esc: the room's panel, the pause menu, back to the title (G-02).
             if (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame && !IntroPlaying && !typing && !rebinding) OnEscape();
-            // Enter opens the chat in the room (not the frame a line was just sent with it).
+            // not on the frame a line was just sent with Enter
             if (!typing && !rebinding && view == View.Room && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
                 && Time.frameCount - chatClosedFrame > 1 && chatInput != null)
                 chatInput.Focus();
 
-            // Text fields and the pause menu take the keyboard; the room panel lets you keep driving.
-            // With the pad in hand the room's panel takes it too (A, the d-pad and the sticks move through the panel).
+            // text fields and menus take the keyboard, the room panel lets you keep driving; a pad drives the panel too
             CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused;
 
             if (root == null) return;
@@ -303,7 +271,6 @@ namespace CarParty.UI
                     ShowPage(Page.Title);
                     break;
                 case View.Main:
-                    // The title screen closes only where there's somewhere to drive.
                     if (menuOpen && openMenuWithEscape) menuOpen = false;
                     else if (!menuOpen) ShowPage(Page.Title);
                     break;
@@ -323,13 +290,10 @@ namespace CarParty.UI
             return gm.State == GameState.Lobby ? View.Room : View.Match;
         }
 
-        /// <summary>Opens the menu of the current screen (same as pressing Esc while it is closed).</summary>
         public void OpenMenu() => menuOpen = true;
 
-        /// <summary>Closes the menu of the current screen so gameplay can resume.</summary>
         public void CloseMenu() => menuOpen = false;
 
-        /// <summary>The title screen's page; opening one also opens the menu.</summary>
         void ShowPage(Page value)
         {
             page = value;
@@ -347,7 +311,7 @@ namespace CarParty.UI
                     Loc.Bind(pageTitle, "ui.page.garage");
                     Show(tabBar, false);
                     tabPage.Clear();
-                    // Scrolls like the settings page: on a small screen the garage is taller than the panel.
+                    // scrolls, taller than the panel on a small screen
                     var garageScroll = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
                     garageScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                     garageScroll.Add(BuildGarage());
@@ -357,7 +321,7 @@ namespace CarParty.UI
                     Loc.Bind(pageTitle, "ui.page.settings");
                     Show(tabBar, false);
                     tabPage.Clear();
-                    // Scrolls: all of it (the controls too) is taller than the panel on a small screen.
+                    // scrolls, taller than the panel on a small screen
                     var settingsScroll = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
                     settingsScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                     tabPage.Add(settingsScroll);
@@ -373,8 +337,6 @@ namespace CarParty.UI
         }
         public bool IsMenuOpen => menuOpen;
 
-        // ================= Element helpers =================
-
         static T With<T>(T element, params string[] classes) where T : VisualElement
         {
             foreach (var c in classes) element.AddToClassList(c);
@@ -383,8 +345,7 @@ namespace CarParty.UI
 
         static Label Text(string text, params string[] classes) => With(new Label(text), classes.Prepend("label").ToArray());
 
-        // Buttons never take the keyboard focus: the room panel stays open while you drive, and a focused button would
-        // be pressed again by Space (the handbrake) and moved between by the arrow keys.
+        // buttons never take focus: Space (handbrake) and arrows would press and move them
         static Button Btn(string text, Action onClick, params string[] classes) =>
             With(new Button(onClick) { text = text, focusable = false }, classes.Prepend("btn").ToArray());
 
@@ -397,7 +358,6 @@ namespace CarParty.UI
 
         static VisualElement Spacer() => With(new VisualElement(), "spacer");
 
-        /// <summary>Shows or hides; an "anim-in" element coming up plays its way in (and its "anim-stagger" children one by one).</summary>
         static void Show(VisualElement e, bool visible)
         {
             if (visible && e.style.display == DisplayStyle.None && e.ClassListContains("anim-in"))
@@ -411,30 +371,21 @@ namespace CarParty.UI
             e.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        /// <summary>
-        /// Brings an element in: it starts in its "anim-start" look (faded, a little off, see the style sheet) and its
-        /// transition carries it home once the class comes off.
-        /// </summary>
         static void PlayIn(VisualElement e, long delayMs = 0)
         {
             e.AddToClassList("anim-start");
             e.schedule.Execute(() => e.RemoveFromClassList("anim-start")).ExecuteLater(30 + delayMs);
         }
 
-        /// <summary>A class on for a moment and off again, the style sheet's transition easing it back (a flash).</summary>
         static void Flash(VisualElement e, string className, long holdMs)
         {
             e.AddToClassList(className);
             e.schedule.Execute(() => e.RemoveFromClassList(className)).ExecuteLater(holdMs);
         }
 
-        // ================= Menu sounds =================
-
         Button hovered;
         float lastSliderTick;
 
-        /// <summary>One listener on the root for them all: a tick on a button under the pointer, a pop when pressed,
-        /// clicks while a slider moves, a pop on a toggle.</summary>
         void RegisterMenuSounds()
         {
             root.RegisterCallback<PointerOverEvent>(e =>
@@ -450,7 +401,7 @@ namespace CarParty.UI
             });
             root.RegisterCallback<ChangeEvent<float>>(e =>
             {
-                // The settings' sliders only (a scroll view's bar is a slider too).
+                // sliders only (a scroll view's bar is a slider too)
                 if (e.target is not VisualElement slider || !slider.ClassListContains("slider")) return;
                 if (Time.unscaledTime - lastSliderTick < 0.06f) return;
                 lastSliderTick = Time.unscaledTime;
@@ -459,7 +410,6 @@ namespace CarParty.UI
             root.RegisterCallback<ChangeEvent<bool>>(_ => SoundBank.PlayUi(SoundBank.UiClick, 0.6f));
         }
 
-        /// <summary>The button an element is (or is in), if it can be pressed now.</summary>
         static Button PressableAt(VisualElement e)
         {
             for (; e != null; e = e.parent)

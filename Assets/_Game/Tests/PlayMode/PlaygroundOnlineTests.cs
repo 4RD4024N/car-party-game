@@ -14,10 +14,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Opening a room from the Playground (local transport, no Steam): the offline car makes way for the
-    /// networked one, props become host-simulated network objects and matches move to the sky platform.
-    /// </summary>
+    /// <summary>Opening a room from the Playground over local transport: the offline car makes way for the networked one, props become host-simulated, matches move to the sky platform</summary>
     public class PlaygroundOnlineTests
     {
         [UnitySetUp]
@@ -66,7 +63,6 @@ namespace CarParty.Tests
             Assert.AreEqual(player.transform, UnityEngine.Object.FindFirstObjectByType<ChaseCamera>().Target,
                 "camera follows the networked car");
 
-            // The props are in the room's park, a scene of its own loaded once the room is up.
             yield return WaitUntil(() => UnityEngine.Object.FindObjectsByType<NetworkProp>().Length > 0, 20f, "the park's props");
             var props = UnityEngine.Object.FindObjectsByType<NetworkProp>();
             Assert.Greater(props.Length, 0);
@@ -89,7 +85,6 @@ namespace CarParty.Tests
             yield return WaitUntil(() => player.IsReady, 2f, "ready");
             gm.RequestStartMatch();
 
-            // The round's map loads first (its own scene, behind the loading screen), then the countdown.
             yield return WaitUntil(() => gm.State == GameState.Countdown, 30f, "countdown");
             Assert.Less(Vector3.Distance(player.transform.position, gm.GetArenaSpawnPose(0).position), 1.5f,
                 "round starts on the arena platform");

@@ -4,8 +4,7 @@ using UnityEngine;
 namespace CarParty.Dev
 {
     /// <summary>
-    /// Interactive tuning rig for vehicle headlights, taillights, and brake lights.
-    /// Sliders in the Inspector update the vehicle's lights in real-time in both Edit Mode and Play Mode.
+    /// Interactive tuning rig for headlights, taillights and brake lights; Inspector sliders update live in Edit and Play Mode.
     /// </summary>
     [ExecuteAlways]
     public class VehicleLightCalibrator : MonoBehaviour
@@ -95,7 +94,6 @@ namespace CarParty.Dev
 
             if (lampMasks)
             {
-                // 1. Front Headlights
                 var frontDir = new Vector3(-1f, 0f, -Mathf.Tan(frontPitchAngle * Mathf.Deg2Rad)).normalized;
                 var frontRot = Quaternion.LookRotation(frontDir);
 
@@ -118,7 +116,6 @@ namespace CarParty.Dev
                     }
                 }
 
-                // 2. Rear BrakeBeams
                 bool tailActive = brakeOn || headlightsOn;
                 float currentRearLightIntensity = brakeOn ? brakeLightIntensity : tailRunningLightIntensity;
                 var rearDir = new Vector3(1f, 0f, -Mathf.Tan(rearPitchAngle * Mathf.Deg2Rad)).normalized;
@@ -144,7 +141,6 @@ namespace CarParty.Dev
                 }
             }
 
-            // 3. Emissive lenses and lights via ImportedLampTest
             var lampTest = currentVehicleInstance.GetComponentInChildren<Cars.ImportedLampTest>(true);
             if (lampTest)
             {
@@ -156,7 +152,6 @@ namespace CarParty.Dev
                     frontIntensity);
             }
 
-            // 4. Cars using CarLights
             var carLights = currentVehicleInstance.GetComponent<Cars.CarLights>();
             if (carLights)
             {

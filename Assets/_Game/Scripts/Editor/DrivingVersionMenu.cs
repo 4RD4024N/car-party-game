@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace CarParty.Editor
 {
-    /// <summary>Switch all saved cars together, including the unpacked Playground car.</summary>
     public static class DrivingVersionMenu
     {
         static readonly Regex VersionField = new(
@@ -31,7 +30,7 @@ namespace CarParty.Editor
                 Debug.Log($"Driving V{version + 1} applied for this Play session.");
                 return;
             }
-            // Save before touching YAML, so reopening cannot discard an unsaved scene edit.
+            // save first so reopening can't discard unsaved scene edits
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var setup = EditorSceneManager.GetSceneManagerSetup();
             int changed = 0;

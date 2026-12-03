@@ -3,23 +3,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The paint war's <b>Holi Festivali</b>, built in code on every machine alike: a festival street at late afternoon, a
-    /// long 2:1 floor (X the long way) between rows of painted havelis, a temple gate at each end.
-    /// <list type="bullet">
-    /// <item>A market island of stalls down the middle, in groups with cross alleys, a great drum on a stage at each end:
-    /// solid and unpaintable (<see cref="Blocked"/>), so the street is two lanes joined round the ends and through the
-    /// alleys. All its edges lie on cell edges, so no paintable cell is half under a stall.</item>
-    /// <item>The bombs come down as powder clouds (<see cref="DressBomb"/>), and burst in a tall cloud of colour
-    /// (<see cref="PaintHoliRig"/>): the same mechanic, its own look.</item>
-    /// <item>The edge is a wall: a low painted rim with an invisible collider 2.4 m high over it, an invisible shell
-    /// round that and a ceiling at +25 m. The mode's own fall check is under it all.</item>
-    /// </list>
-    /// Everything about the floor's cells is worked out from the cell counts alone, so that host and clients agree.
-    /// </summary>
+    /// <summary>The paint war's Holi Festivali: a 2:1 festival street (X long) between havelis, a market island down the middle, bombs as powder clouds, a walled edge. All cell data follows from the cell counts, so host and clients agree.</summary>
     public static class PaintHoliArena
     {
-        // In cells, which keeps every edge on a cell edge: a stall column, a cross alley, a drum stage, half the island's depth.
+        // in cells, so every edge lies on a cell edge: stall column, cross alley, drum stage, half the island depth
         const int ColumnCells = 4, AlleyCells = 4, StageCells = 2, IslandHalfCells = 3;
         const float SolidHeight = 7f, RimCollider = 2.4f, ShellHeight = 24f, CeilingAt = 25f;
         const float GarlandTop = 8.4f, GarlandDrop = 3.9f, GateDepth = 9.4f;
@@ -35,7 +22,7 @@ namespace CarParty.Modes
             new(0.95f, 0.15f, 0.55f), new(0.98f, 0.85f, 0.25f), new(0.2f, 0.5f, 0.75f), new(0.24f, 0.54f, 0.28f), new(1f, 0.45f, 0.1f), new(0.48f, 0.31f, 0.79f),
         };
 
-        // Floor sizes by the number of players: the same cell budgets as the square floor's (32², 40², 48²).
+        // floor sizes by player count: same cell budgets as the square floor (32², 40², 48²)
         static readonly (int x, int z, int[] groups)[] Sizes =
         {
             (44, 22, new[] { 3, 3 }),
@@ -43,7 +30,6 @@ namespace CarParty.Modes
             (68, 34, new[] { 3, 4, 3 }),
         };
 
-        /// <summary>The floor for this many players (cells along X and along Z).</summary>
         public static void SizeFor(int players, out int cellsX, out int cellsZ)
         {
             var size = Sizes[players <= 2 ? 0 : players <= 4 ? 1 : 2];
@@ -51,7 +37,6 @@ namespace CarParty.Modes
             cellsZ = size.z;
         }
 
-        /// <summary>A client following the host: the floor with this many cells, if it is one of ours.</summary>
         public static bool SizeFromCount(int cellCount, out int cellsX, out int cellsZ)
         {
             foreach (var size in Sizes)
@@ -65,7 +50,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>Whether these cell counts are a floor of ours (any other is corrected to the biggest before building).</summary>
+        /// <summary>Whether these counts are one of our floors (others are corrected to the biggest).</summary>
         public static bool IsSize(int cellsX, int cellsZ) => SizeFromCount(cellsX * cellsZ, out int x, out int z) && x == cellsX && z == cellsZ;
 
         static int[] GroupsFor(int cellsX)
@@ -75,7 +60,6 @@ namespace CarParty.Modes
             return Sizes[Sizes.Length - 1].groups;
         }
 
-        // The stalls' groups along X in cells from the middle, without the stages.
         static int IslandHalfX(int[] groups)
         {
             int cells = (groups.Length - 1) * AlleyCells;
@@ -83,20 +67,15 @@ namespace CarParty.Modes
             return cells / 2;
         }
 
-        /// <summary>
-        /// Solid and unpaintable: this cell lies under the market island. Cell (x, z) of a floor of
-        /// <paramref name="cellsX"/> by <paramref name="cellsZ"/>.
-        /// </summary>
+        /// <summary>Solid and unpaintable: the cell lies under the market island.</summary>
         public static bool Blocked(int x, int z, int cellsX, int cellsZ)
         {
-            // Cells either side of the middle line: -1 and 0 are the two next to it.
             int cz = z - cellsZ / 2;
             if (cz < -IslandHalfCells || cz >= IslandHalfCells) return false;
             int cx = x - cellsX / 2;
             var groups = GroupsFor(cellsX);
             int half = IslandHalfX(groups);
             if (cx < -half - StageCells || cx >= half + StageCells) return false;
-            // In an alley?
             int at = -half;
             for (int g = 0; g < groups.Length - 1; g++)
             {
@@ -107,17 +86,14 @@ namespace CarParty.Modes
             return true;
         }
 
-        /// <summary>
-        /// A bare cell's colour: sandstone paving, a darker kerb along the rim, and a rangoli in dusty colours worked
-        /// into the stone in each lane and at each end, so that the bare street says what it is.
-        /// </summary>
+        /// <summary>A bare cell's colour: sandstone paving, darker kerb at the rim, dusty rangoli in each lane and end.</summary>
         public static Color32 Bare(int x, int z, int cellsX, int cellsZ)
         {
             Color stone = (x + z) % 2 == 0 ? new Color(0.80f, 0.70f, 0.55f) : new Color(0.75f, 0.65f, 0.50f);
             if (x == 0 || z == 0 || x == cellsX - 1 || z == cellsZ - 1) return (Color)stone * 0.86f;
-            int laneZ = (cellsZ / 2 + IslandHalfCells) / 2; // a lane's middle from the centre line
+            int laneZ = (cellsZ / 2 + IslandHalfCells) / 2;
             int quarter = cellsX / 4;
-            int endX = (IslandHalfX(GroupsFor(cellsX)) + StageCells + cellsX / 2) / 2; // the open end's middle from the centre
+            int endX = (IslandHalfX(GroupsFor(cellsX)) + StageCells + cellsX / 2) / 2;
             float best = float.MaxValue, angle = 0f;
             void Near(int mx, int mz)
             {
@@ -132,7 +108,7 @@ namespace CarParty.Modes
                 foreach (int sz in new[] { -1, 1 }) Near(sx * quarter, sz * laneZ);
                 Near(sx * endX, 0);
             }
-            // The motif fits the narrowest lane: on the smallest floor it is drawn smaller.
+            // drawn smaller on the smallest floor so it fits the narrowest lane
             float r = Mathf.Sqrt(best) * Mathf.Max(1f, 5.4f / Mathf.Max(1f, (cellsZ / 2 - IslandHalfCells) * 0.5f));
             Color tint = default;
             bool drawn = true;
@@ -144,10 +120,7 @@ namespace CarParty.Modes
             return drawn ? Color.Lerp(stone, tint, 0.5f) : stone;
         }
 
-        /// <summary>
-        /// A car's start: half the cars in each lane, facing along it, the two lanes opposite ways round the island,
-        /// everyone with a clear road ahead.
-        /// </summary>
+        /// <summary>Half the cars per lane facing along it, lanes opposite ways round the island, clear road ahead.</summary>
         public static Pose SpawnPose(Vector3 center, int cellsX, int cellsZ, float cellSize, int rank, int count)
         {
             float halfX = cellsX * cellSize * 0.5f, halfZ = cellsZ * cellSize * 0.5f, island = IslandHalfCells * cellSize;
@@ -158,26 +131,19 @@ namespace CarParty.Modes
             return new Pose(center + new Vector3(x, 0.6f, z), Quaternion.LookRotation(side > 0f ? Vector3.right : Vector3.left));
         }
 
-        /// <summary>The late afternoon's own screen grade.</summary>
         public static ScreenGrade Grade => new()
         {
             Temperature = 14f, Tint = 4f, Saturation = 16f, Contrast = 8f, Exposure = 0.05f, Vignette = 0.14f,
             Filter = new Color(1.04f, 0.99f, 0.93f),
         };
 
-        // ================= Building it (every machine) =================
-
-        /// <summary>
-        /// Everything of the arena but the painted layer: floor slab, island, rim, shell, the street's houses, the town,
-        /// the light and the animations. <paramref name="root"/> is the mode's map root.
-        /// </summary>
+        /// <summary>Everything but the painted layer; <paramref name="root"/> is the mode's map root.</summary>
         public static void Build(Transform root, Vector3 center, int cellsX, int cellsZ, float cellSize)
         {
             float halfX = cellsX * cellSize * 0.5f, halfZ = cellsZ * cellSize * 0.5f;
             var rig = root.gameObject.AddComponent<PaintHoliRig>();
             rig.Begin(center, halfX, halfZ);
 
-            // The slab of the street, to under the houses (one top, y = 0: the painted layer lies over it).
             ArenaKit.Box(root, "Floor", center + new Vector3(0f, -3f, 0f), new Vector3((halfX + 16f) * 2f, 6f, (halfZ + 12f) * 2f), Sandstone);
 
             Island(root, rig, center, cellsX, cellsZ, cellSize);
@@ -191,7 +157,6 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
-            // Late afternoon: a low gold sun down the length of the street, a peach sky and haze, warm ambient light.
             at.AddComponent<Fx.DriftAtmosphere>().Within(600f).ClearToSky()
                 .Configure(new Vector3(26f, 62f, 0f), new Color(1f, 0.74f, 0.48f), 1.35f, new Color(0.96f, 0.74f, 0.56f), 0.0032f,
                     new Color(0.98f, 0.73f, 0.52f), new Color(0.78f, 0.64f, 0.62f), new Color(0.95f, 0.74f, 0.56f), new Color(0.5f, 0.38f, 0.3f), 1.05f);
@@ -214,18 +179,16 @@ namespace CarParty.Modes
             for (int g = 0; g < groups.Length; g++)
             {
                 float length = groups[g] * column;
-                // The group's collider, with the stage of the end groups: exactly the cells that are blocked.
+                // collider with the end groups' stage: exactly the blocked cells
                 float x0 = x - (g == 0 ? stage : 0f), x1 = x + length + (g == groups.Length - 1 ? stage : 0f);
                 Solid(root, "IslandSolid", center + new Vector3((x0 + x1) * 0.5f, SolidHeight * 0.5f, 0f), new Vector3(x1 - x0, SolidHeight, depth * 2f));
-                // The wall the two rows of stalls stand back to back against.
                 ArenaKit.Box(root, "IslandSpine", center + new Vector3(x + length * 0.5f, 2.49f, 0f), new Vector3(length - 0.1f, 5f, 2f), Spine, collider: false);
                 for (int c = 0; c < groups[g]; c++)
                 {
                     float cx = x + (c + 0.5f) * column;
-                    float rowZ = depth - 4f; // the 8 m stall against the island's edge
+                    float rowZ = depth - 4f;
                     foreach (int row in new[] { 1, -1 })
                     {
-                        // Front to the lane: north row +Z, south row -Z. Its 12 x 8 plan fits one column by the row's depth.
                         var turn = row > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
                         string art = (stallCount++ + (row > 0 ? 0 : 1)) % 2 == 0 ? "PaintHoliStall" : "PaintHoliStallB";
                         var stall = ArenaKit.Box(root, "Stall", center + new Vector3(cx, 3.25f - 0.01f, row * rowZ), new Vector3(column, 6.5f, 8f), FestivalColours[stallCount % FestivalColours.Length], turn, false, art);
@@ -234,13 +197,11 @@ namespace CarParty.Modes
                 }
                 x += length + alley;
             }
-            // The drum stages at both ends.
             float end = half * cellSize + stage * 0.5f;
             foreach (int s in new[] { -1, 1 })
             {
                 Vector3 mid = center + new Vector3(s * end, 0f, 0f);
                 ArenaKit.Box(root, "DrumStage", mid + Vector3.up * 0.115f, new Vector3(stage, 0.25f, depth * 2f), new Color(0.59f, 0.19f, 0.16f), collider: false);
-                // The barrel across the street, a hide toward each lane.
                 var drum = ArenaKit.Box(root, "Drum", mid + Vector3.up * (0.235f + 2.475f), new Vector3(5f, 4.95f, 5f), new Color(0.8f, 0.25f, 0.2f), Quaternion.Euler(0f, 90f, 0f), false, "PaintHoliDrum");
                 rig.AddDrum(drum.transform);
                 foreach (int r in new[] { 1, -1 })
@@ -252,7 +213,7 @@ namespace CarParty.Modes
             }
         }
 
-        // Ropes of marigolds over both lanes, from masts at the stalls' fronts to masts on the rim: they swing, no colliders.
+        // marigold ropes from stall-front masts to rim masts; they swing, no colliders
         static void Garlands(Transform root, PaintHoliRig rig, Vector3 center, int cellsX, int cellsZ, float cellSize)
         {
             float halfX = cellsX * cellSize * 0.5f, halfZ = cellsZ * cellSize * 0.5f, depth = IslandHalfCells * cellSize;
@@ -262,7 +223,7 @@ namespace CarParty.Modes
             float start = -half * cellSize;
             foreach (int g in groups)
             {
-                // Masts only at stall fronts, never in an alley: at each group's ends, and in the middle of a long one.
+                // masts only at stall fronts, never in an alley
                 float length = g * ColumnCells * cellSize;
                 var along = length > 40f ? new[] { 1f, length * 0.5f, length - 1f } : new[] { 1f, length - 1f };
                 foreach (float a in along)
@@ -271,7 +232,7 @@ namespace CarParty.Modes
                     float x = start + a;
                     foreach (float z in new[] { inner, outer })
                         Off(ArenaKit.Cylinder(root, "GarlandMast", center + new Vector3(x, (GarlandTop + 0.3f) * 0.5f, s * z), 0.26f, GarlandTop + 0.3f, Pole));
-                    // The holder at the rope's ends' height: it turns about the line through the ends, the rope swinging under it.
+                    // holder at the rope ends' height turns about the line through them
                     var holder = new GameObject("GarlandSwing").transform;
                     holder.SetParent(root, false);
                     holder.position = center + new Vector3(x, GarlandTop, s * midZ);
@@ -287,7 +248,7 @@ namespace CarParty.Modes
         {
             const float thick = 1.2f, art = 1.98f;
             Color colour = new(0.77f, 0.42f, 0.27f);
-            // Long sides corner to corner; the short sides between them, laid at exactly their length (the pieces have no end caps).
+            // short sides laid at exactly their length (pieces have no end caps)
             foreach (int s in new[] { -1, 1 })
             {
                 float zAt = s * (halfZ + thick * 0.5f), xAt = s * (halfX + thick * 0.5f);
@@ -303,10 +264,9 @@ namespace CarParty.Modes
                 for (int k = 0; k < n; k++)
                     ArenaKit.Box(root, "Rim", center + new Vector3(xAt, art * 0.5f - 0.01f, (k + 0.5f) * each - shortRun * 0.5f), new Vector3(thick, art, each), colour,
                         null, false, "PaintHoliRim");
-                // The collider over it all: 2.4 m though the art is low.
+                // collider 2.4 m though the art is low
                 Solid(root, "RimSolid", center + new Vector3(0f, RimCollider * 0.5f, zAt), new Vector3(longRun, RimCollider, thick));
                 Solid(root, "RimSolid", center + new Vector3(xAt, RimCollider * 0.5f, 0f), new Vector3(thick, RimCollider, shortRun));
-                // A pillar and an urn of powder on each corner.
                 foreach (int t in new[] { -1, 1 })
                 {
                     Vector3 corner = center + new Vector3(t * (halfX + thick * 0.5f), 0f, s * (halfZ + thick * 0.5f));
@@ -328,14 +288,12 @@ namespace CarParty.Modes
             Solid(root, "Ceiling", center + Vector3.up * (CeilingAt + 0.5f), new Vector3(wide, 1f, deep));
         }
 
-        // The rows of houses behind the rims, and the gates with more houses either side of them. Looks only.
         static void Street(Transform root, Vector3 center, float halfX, float halfZ)
         {
             const float width = 24f, height = 18f, thick = 7f, gap = 1.5f;
             int kind = 0;
             foreach (int s in new[] { -1, 1 })
             {
-                // A long row: its fronts to the street.
                 var turn = s > 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
                 int n = Mathf.CeilToInt((halfX + 8f) * 2f / width);
                 for (int k = 0; k < n; k++)
@@ -343,7 +301,7 @@ namespace CarParty.Modes
                     float x = (k + 0.5f - n * 0.5f) * width;
                     House(root, center + new Vector3(x, height * 0.5f - 0.01f, s * (halfZ + gap + thick * 0.5f)), turn, kind++, width, height, thick);
                 }
-                // An end: its front (+Z in the model) turned to face back along the street.
+                // model +Z front turned to face back along the street
                 var inward = Quaternion.Euler(0f, s > 0 ? -90f : 90f, 0f);
                 var gate = ArenaKit.Box(root, "Gate", center + new Vector3(s * (halfX + gap + GateDepth * 0.5f), 15f - 0.01f, 0f), new Vector3(32f, 30f, GateDepth),
                     new Color(0.85f, 0.8f, 0.7f), inward, false, "PaintHoliGate");
@@ -358,7 +316,6 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "House", at, new Vector3(width, height, thick), kind % 2 == 0 ? new Color(0.77f, 0.42f, 0.27f) : new Color(0.31f, 0.5f, 0.69f),
                 turn, false, kind % 2 == 0 ? "PaintHoliHouse" : "PaintHoliHouseB");
 
-        // The town far below and around, under the haze: one ground, roofs rising toward the far distance, temple towers on the skyline.
         static void Town(Transform root, Vector3 center, float halfX, float halfZ)
         {
             const float ground = -36f;
@@ -397,7 +354,6 @@ namespace CarParty.Modes
             }
         }
 
-        // Kites over the rooftops, drifting on the wind.
         static void Kites(Transform root, PaintHoliRig rig, Vector3 center, float halfZ)
         {
             var random = new System.Random(2207);
@@ -416,12 +372,7 @@ namespace CarParty.Modes
             }
         }
 
-        // ================= The bombs as clouds =================
-
-        /// <summary>
-        /// Every machine: a falling bomb becomes a powder cloud: the ball and its cap hidden, soft lumps in its place in
-        /// the bomb's own shifting <paramref name="material"/>, trailing powder as it comes down.
-        /// </summary>
+        /// <summary>Every machine: a falling bomb becomes a powder cloud in the bomb's shifting <paramref name="material"/>.</summary>
         public static void DressBomb(Transform bomb, Material material)
         {
             foreach (var r in bomb.GetComponentsInChildren<Renderer>()) r.enabled = false;

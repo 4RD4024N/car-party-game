@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
-# KRAL ARABASI map 4 - "Batik Atlantis" (docs/MapPlan.md 3.13.4): sunlit shallow underwater ruins. Two temples as castles,
-# collapsed colonnades making 3 lanes, a sunken plaza (-3 m) with four ramps and a giant two-faced statue head.
-# Usage: blender -b --factory-startup --python ArtSource/Maps/_build/KingAtlantis.py
-# Out:   Assets/_Game/Art/Resources/Party/KingAtlantis*.fbx, ArtSource/Maps/KingAtlantis.blend, ArtSource/Maps/_build/KingAtlantis_report.json
-# Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z).
-# KingCarMode.KingAtlantis.cs places these and owns the colliders: keep the numbers named below in step with it.
+# King map 4: underwater ruins (docs/MapPlan.md 3.13.4). Two temples, collapsed colonnades, sunken plaza with a two-faced head.
+# Run: blender -b --factory-startup --python ArtSource/Maps/_build/KingAtlantis.py
+# Out: Assets/_Game/Art/Resources/Party/KingAtlantis*.fbx, ArtSource/Maps/KingAtlantis.blend, ArtSource/Maps/_build/KingAtlantis_report.json
+# Sizes are (X, Y, Z) = Unity box (x, z, y); model front is Blender +Y. KingCarMode.KingAtlantis.cs owns the colliders, keep sizes in step.
 import bpy, math, os, sys, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,7 +40,6 @@ def pick(cols, i, salt=0):
 
 
 class Rot:
-    """A mesh builder turned k quarters about Z: the same piece on all four sides."""
 
     def __init__(self, mb, k):
         self.mb, self.k = mb, k
@@ -66,13 +63,12 @@ def quad_y(mb, y, x0, x1, z0, z1, col, sign):
     mb.face([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], col, hint=(0, sign, 0))
 
 
-# ---------------------------------------------------------------- the field (hole for the plaza: +-24 m)
 def edges(a, b, n):
     return [a + (b - a) * i / n for i in range(n)]
 
 
 def field_floor(mb):
-    """124 x 174, top at the model's top (y = 0 in the arena), a hole +-24 for the plaza. Colours by zone, tiles side by side."""
+    """124 x 174, top at the model's top (y = 0 in the arena), hole +-24 for the plaza"""
     xs = edges(-62, -24, 12) + edges(-24, 24, 16) + edges(24, 62, 13)
     ys = edges(-87, -24, 20) + edges(-24, 24, 16) + edges(24, 87, 21)
     for i in range(len(xs) - 1):
@@ -83,30 +79,28 @@ def field_floor(mb):
                 continue
             h = i * 57 + j
             ax, ay = abs(cx), abs(cy)
-            if ax < 20 and ay > 62:  # the temple's court: a chequer of marble
+            if ax < 20 and ay > 62:
                 col = ("#D8D1BE", "#A89F8C")[(i + j) % 2]
-            elif ax < 3.2 and ay < 62:  # the processional way's inlay
+            elif ax < 3.2 and ay < 62:
                 col = (TEAL, GOLD, TEAL2)[j % 3]
-            elif ax < 8.5 and ay < 62:  # the way's slabs
+            elif ax < 8.5 and ay < 62:
                 col = pick(("#D8D1BE", "#BDB5A2", "#CFC8B6"), h, 1)
-            elif ax < 25 and hash01(h, 2) < 0.8:  # the middle lane: old paving, sand drifting over
+            elif ax < 25 and hash01(h, 2) < 0.8:
                 col = pick(("#BDB5A2", "#A89F8C", "#B5AD98", "#9DB08A"), h, 3)
-            elif 25 <= ax < 28.2 and ay < 56:  # the colonnades' footings
+            elif 25 <= ax < 28.2 and ay < 56:
                 col = pick(("#A89F8C", "#8A8270"), h, 4)
-            elif ax > 34 and ax < 54 and hash01(int(cx / 7) * 13 + int(cy / 7), 5) < 0.3:  # broken paving in the side lanes
+            elif ax > 34 and ax < 54 and hash01(int(cx / 7) * 13 + int(cy / 7), 5) < 0.3:
                 col = pick(("#B5AD98", "#9DB08A", "#A89F8C"), h, 6)
             else:
                 col = pick(SAND, h, 7)
             mb.face([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], col, hint=(0, 0, 1))
-    # Outer skirts only (the hole's edge is the plaza's wall).
     quad_x(mb, 62, -87, 87, -1, 0, "#8C8578", 1)
     quad_x(mb, -62, -87, 87, -1, 0, "#8C8578", -1)
     quad_y(mb, 87, -62, 62, -1, 0, "#8C8578", 1)
     quad_y(mb, -87, -62, 62, -1, 0, "#8C8578", -1)
 
 
-# ---------------------------------------------------------------- the sunken plaza
-RAMP_TOP, RAMP_BOTTOM, RAMP_HALF = 24.0, 12.0, 6.0  # KingCarMode.KingAtlantis.cs: the same
+RAMP_TOP, RAMP_BOTTOM, RAMP_HALF = 24.0, 12.0, 6.0  # same as KingCarMode.KingAtlantis.cs
 
 
 def ramp_z(y):
@@ -118,9 +112,7 @@ def ramp_z(y):
 
 
 def plaza_side(mb, k):
-    """One side (+Y, then turned): the wall with its opening, the rim's balustrade, the ramp and its cheek walls."""
     m = Rot(mb, k)
-    # The ramp: rows of slabs, stripes across for the wheels.
     rows, cols = 6, 4
     for r in range(rows):
         ya, yb = RAMP_TOP - r * 2.0, RAMP_TOP - (r + 1) * 2.0
@@ -129,17 +121,15 @@ def plaza_side(mb, k):
             col = TEAL if r % 2 == 1 and c in (1, 2) else pick(MARBLE, r * 7 + c + k * 31, 11)
             m.face([(xa, ya, ramp_z(ya)), (xb, ya, ramp_z(ya)), (xb, yb, ramp_z(yb)), (xa, yb, ramp_z(yb))], col, hint=(0, 0, 1))
     for sx in (-1, 1):
-        # The wall below the rim, x from 7 to 24: three courses in 2 m stones, the lowest grown over.
         xs = [7 + 17 * i / 8 for i in range(9)]
         for i in range(8):
             xa, xb = sorted((sx * xs[i], sx * xs[i + 1]))
             for row, (za, zb) in enumerate(((-3, -2.1), (-2.1, -1.0), (-1.0, 0.0))):
                 col = pick(MOSS, i * 5 + row + k * 17, 12) if row == 0 else pick(STONE, i * 3 + row * 11 + k * 7, 13)
                 quad_y(m, 24.0, xa, xb, za, zb, col, -1)
-        # Pilasters on it (standing proud: 30 cm).
         for x in (11.5, 18.0):
             F.b2(m, sx * x - 0.5, sx * x + 0.5, 23.7, 24.0, -3.0, -0.25, MARBLE2, skip=("+y", "-z"))
-        # The rim's stone course and the balustrade on it (the collider is 2.4 m, the art 1.2 m).
+        # the collider is 2.4 m, the art 1.2 m
         xa, xb = sorted((sx * 7.0, sx * 24.0))
         F.b2(m, xa, xb, 24.0, 25.0, 0.0, 0.22, "#CFC8B6", skip=("-z",))
         for a, b in ((7.0, 12.0), (12.8, 19.0), (19.6, 24.0)):
@@ -149,7 +139,6 @@ def plaza_side(mb, k):
             for q in range(n):
                 x = a + (b - a) * (q + 0.5) / n
                 F.cyl(m, sx * x, 24.5, 0.22, 0.92, 0.17, 0.12, 6, "#BDB5A2", bottom=False)
-        # The cheek wall down the ramp: x 6..7, y 11.5..25, its top 1.2 m over the ramp.
         xa, xb = sorted((sx * 6.0, sx * 7.0))
         inner_sign = -sx
         stations = [(11.5, -1.8), (12.0, -1.8), (16.0, ramp_z(16.0) + 1.2), (20.0, ramp_z(20.0) + 1.2), (24.0, 1.2), (25.0, 1.2)]
@@ -161,12 +150,12 @@ def plaza_side(mb, k):
             m.face([(xa, p[0], p[1]), (xb, p[0], p[1]), (xb, q[0], q[1]), (xa, q[0], q[1])], MARBLE2, hint=(0, 0, 1))
         quad_y(m, 11.5, xa, xb, -3.0, -1.8, "#A89F8C", -1)
         quad_y(m, 25.0, xa, xb, 0.0, 1.2, "#A89F8C", 1)
-    # A corner post (x, y 24..25) with a ball on it would pass the top: the post's cap is the model's highest line.
+    # a corner post with a ball would pass the top: the post's cap is the model's highest line
     F.b2(m, 24.0, 25.0, 24.0, 25.0, 0.0, 1.2, "#CFC8B6", top=GOLD, skip=("-z",))
 
 
 def plaza(mb):
-    """50 x 50 x 4.2: z -3 (the plaza's floor) .. +1.2 (the rail). Rests with z 0 on the field's top."""
+    """50 x 50 x 4.2: z -3 (plaza floor) .. +1.2 (rail)"""
     n = 24
     for i in range(n):
         for j in range(n):
@@ -189,33 +178,30 @@ def plaza(mb):
         plaza_side(mb, k)
 
 
-# ---------------------------------------------------------------- the two-faced head
 def head_face(mb):
-    """One face, on +Y (the other is the same turned half round): brow, eyes, nose, lips, a curled beard."""
-    F.b2(mb, -2.5, -0.35, 3.75, 4.5, 4.55, 5.05, "#CFC8B6")          # brow, left
-    F.b2(mb, 0.35, 2.5, 3.75, 4.5, 4.55, 5.05, "#CFC8B6")            # brow, right
+    F.b2(mb, -2.5, -0.35, 3.75, 4.5, 4.55, 5.05, "#CFC8B6")
+    F.b2(mb, 0.35, 2.5, 3.75, 4.5, 4.55, 5.05, "#CFC8B6")
     for sx in (-1, 1):
         xa, xb = sorted((sx * 0.55, sx * 2.25))
-        F.b2(mb, xa, xb, 3.8, 4.3, 3.98, 4.5, "#1F1F24")             # socket
+        F.b2(mb, xa, xb, 3.8, 4.3, 3.98, 4.5, "#1F1F24")
         xa, xb = sorted((sx * 1.15, sx * 1.75))
-        F.b2(mb, xa, xb, 4.2, 4.38, 4.05, 4.42, TEAL2)               # the eye's inlay
-    # The nose: a wedge out to the model's limit, y = 4.98.
+        F.b2(mb, xa, xb, 4.2, 4.38, 4.05, 4.42, TEAL2)
+    # nose out to the model's limit, y = 4.98
     tip, bridge = (0, 4.98, 3.15), (0, 4.45, 4.7)
     wl, wr, bl, br = (-0.75, 4.05, 3.05), (0.75, 4.05, 3.05), (-0.35, 4.05, 4.6), (0.35, 4.05, 4.6)
     mb.face([wl, tip, bridge, bl], "#CFC8B6", hint=(-1, 0.4, 0))
     mb.face([tip, wr, br, bridge], "#BDB5A2", hint=(1, 0.4, 0))
     mb.face([wl, wr, tip], "#8A8270", hint=(0, 0.2, -1))
     mb.face([bl, bridge, br], "#CFC8B6", hint=(0, 0.3, 1))
-    F.b2(mb, -1.25, 1.25, 3.95, 4.42, 2.62, 2.86, "#9C4F32")          # lips
+    F.b2(mb, -1.25, 1.25, 3.95, 4.42, 2.62, 2.86, "#9C4F32")
     F.b2(mb, -1.0, 1.0, 3.95, 4.36, 2.32, 2.6, "#7A2024")
-    # The beard's curls.
     for i, (x, z, r) in enumerate(((-2.7, 1.9, 0.72), (-1.5, 1.65, 0.78), (0.0, 1.5, 0.84), (1.5, 1.65, 0.78), (2.7, 1.9, 0.72),
                                    (-2.1, 0.95, 0.66), (-0.72, 0.85, 0.7), (0.72, 0.85, 0.7), (2.1, 0.95, 0.66))):
         F.cyl(mb, x, 3.72, z - 0.45, z + 0.45, r * 0.7, r * 0.6, 6, pick(("#A89F8C", "#BDB5A2", "#8A8270"), i, 31), rot=0.26 * i)
 
 
 def head(mb):
-    """10 x 10 x 8. Sunk in a mound of sand, a face to each temple. Its widest stone is inside the octagon collider (+-4.5 m)."""
+    """10 x 10 x 8; widest stone is inside the octagon collider (+-4.5 m)"""
     F.cyl(mb, 0, 0, 0, 0.75, 5.0, 4.3, 16, "#E6D3A8", bottom=False)
     rings = [(0.6, 3.55, 3.6), (1.6, 3.85, 3.9), (2.8, 4.0, 4.05), (4.0, 4.1, 4.15), (5.0, 4.0, 4.05), (5.9, 3.55, 3.6), (6.5, 2.8, 2.85)]
     n = 16
@@ -230,7 +216,7 @@ def head(mb):
                      (bx * math.cos(t1), by * math.sin(t1), zb), (bx * math.cos(t0), by * math.sin(t0), zb)], col,
                     hint=(math.cos((t0 + t1) / 2), math.sin((t0 + t1) / 2), 0.25))
     F.cyl(mb, 0, 0, 6.5, 6.75, 2.8, 2.2, n, "#BDB5A2", top="#A89F8C", bottom=False)
-    # The crown: a gold band, a ring of rays; the highest ray tip is the model's top (8 m).
+    # highest ray tip is the model's top (8 m)
     F.cyl(mb, 0, 0, 5.55, 6.0, 3.85, 3.7, n, GOLD, bottom=False)
     for i in range(10):
         t = TAU * (i + 0.5) / 10
@@ -242,20 +228,18 @@ def head(mb):
         col = GOLD if i % 2 == 0 else "#E0B030"
         for a in range(4):
             mb.face([pts[a], pts[(a + 1) % 4], apex], col, away=(cx, cy, 5.5))
-    # Ears, out to x = +-4.75.
+    # ears out to x = +-4.75
     for sx in (-1, 1):
         xa, xb = sorted((sx * 3.7, sx * 4.75))
         F.b2(mb, xa, xb, -0.5, 0.5, 3.3, 4.8, "#BDB5A2")
         F.b2(mb, sorted((sx * 4.75, sx * 4.82))[0], sorted((sx * 4.75, sx * 4.82))[1], -0.3, 0.3, 3.55, 4.5, "#8A8270", skip=("+x" if sx < 0 else "-x",))
     for k in (0, 2):
         head_face(Rot(mb, k))
-    # Coral has settled on the crown, a little kelp-green round the mound.
     for i, (x, y, z, r, col) in enumerate(((1.6, 1.0, 6.75, 0.45, PINK), (-1.2, -1.2, 6.75, 0.38, ORANGE), (-0.7, 1.4, 6.75, 0.3, LILAC))):
         F.cyl(mb, x, y, z - 0.05, z + 0.55, r, r * 0.5, 6, col, bottom=False)
 
 
-# ---------------------------------------------------------------- the temple
-FRONT, BACK = 59.0, 84.9  # distance from the arena's middle line: model front (tower faces) and back
+FRONT, BACK = 59.0, 84.9
 MID = (FRONT + BACK) / 2
 
 
@@ -264,12 +248,10 @@ def Y(d):
 
 
 def T(mb, x0, x1, d0, d1, z0, z1, col, **kw):
-    """A box by distance from the middle line: d0 < d1, its +y face toward the field."""
     F.b2(mb, x0, x1, Y(d1), Y(d0), z0, z1, col, **kw)
 
 
 def column_on(mb, x, d, z0, z1, r):
-    """A round column on the temple: a base, fluted shaft, capital."""
     y = Y(d)
     F.cyl(mb, x, y, z0, z0 + 0.3, r * 1.25, r * 1.12, 10, "#BDB5A2", bottom=False)
     bands = 3
@@ -281,19 +263,16 @@ def column_on(mb, x, d, z0, z1, r):
 
 
 def stone_wall(mb, x0, x1, d0, d1, z1, col=None):
-    """A wall by courses: bands of stone along it, the lowest grown over. Its bottom is open."""
     courses = [(0.0, 1.2, MOSS[0]), (1.2, 3.2, "#BDB5A2"), (3.2, 5.0, "#CFC8B6"), (5.0, z1, "#B5AD98")]
     for za, zb, c in courses:
         T(mb, x0, x1, d0, d1, za, zb, col or c, skip=("-z", "+z") if zb < z1 else ("-z",))
 
 
 def temple(mb):
-    """46 x 25.9 x 14: a court open to the sky. Its colliders (KingCarMode.KingAtlantis.cs): the walls 1.5 m thick at x = +-20 and
-    at d = 62 (x 7 to 20), the towers at (+-20, 62) 6 x 12 x 6, the back wall at d 83.4..84.9, the columns below."""
+    """46 x 25.9 x 14, open to the sky; colliders in KingCarMode.KingAtlantis.cs"""
     for sx in (-1, 1):
         def sxr(a, b):
             return sorted((sx * a, sx * b))
-        # Towers: a plinth, a shaft set back, a crown. Open bottoms.
         xa, xb = sxr(17.0, 23.0)
         T(mb, xa, xb, 59.0, 65.0, 0.0, 1.2, "#A89F8C", skip=("-z",))
         xa, xb = sxr(17.3, 22.7)
@@ -307,7 +286,6 @@ def temple(mb):
         for x in (18.6, 21.4):
             F.cyl(mb, sx * x, Y(59.5), 1.2, 9.9, 0.42, 0.34, 8, MARBLE2, bottom=False)
         xa, xb = sxr(19.0, 21.0)
-        # The front wall, gate to tower (x 7..17, d 61.25..62.75).
         xa, xb = sxr(7.0, 17.0)
         stone_wall(mb, xa, xb, 61.25, 62.75, 6.4)
         xa, xb = sxr(6.8, 17.0)
@@ -315,7 +293,6 @@ def temple(mb):
         for x in (11.5, 15.0):
             xa, xb = sxr(x - 0.45, x + 0.45)
             T(mb, xa, xb, 61.0, 61.25, 0.0, 6.1, MARBLE2, skip=("-y", "-z"))
-        # The side wall (x 19.25..20.75, d 65..84.9).
         xa, xb = sxr(19.25, 20.75)
         stone_wall(mb, xa, xb, 65.0, 84.9, 6.4)
         xa, xb = sxr(19.05, 20.95)
@@ -323,13 +300,10 @@ def temple(mb):
         for d in (68.0, 74.0, 80.0):
             xa, xb = sxr(19.0, 19.25)
             T(mb, xa, xb, d - 0.4, d + 0.4, 0.0, 6.1, MARBLE2, skip=("-z", "-x") if sx < 0 else ("-z", "+x"))
-            # A peristyle along it, inside (column centres at x = +-17).
             column_on(mb, sx * 17.0, d, 0.0, 7.0, 0.8)
         xa, xb = sxr(16.1, 17.9)
         T(mb, xa, xb, 66.6, 81.4, 7.0, 7.9, "#CFC8B6")
-        # A portico column each side of the gate (centre x = +-8, d = 60.2; 8 m tall under the beam).
         column_on(mb, sx * 8.0, 60.2, 0.0, 8.0, 0.68)
-        # Back wall (d 83.4..84.9).
         xa, xb = sxr(0.0, 19.25)
         stone_wall(mb, xa, xb, 83.4, 84.9, 6.4)
         xa, xb = sxr(0.0, 19.05)
@@ -337,17 +311,14 @@ def temple(mb):
         for x in (7.0, 13.0):
             xa, xb = sxr(x - 0.5, x + 0.5)
             T(mb, xa, xb, 83.15, 83.4, 0.0, 6.1, MARBLE2, skip=("-y", "-z"))
-    # The two halves of the back wall meet at x = 0: their end faces lie face to face there, so the wall's middle is one
-    # more block round them, standing proud behind the throne (a niche frame).
+    # the halves of the back wall meet at x = 0 face to face, so one more block covers the join (niche frame)
     T(mb, -4.0, 4.0, 82.9, 83.4, 0.0, 9.0, "#CFC8B6", skip=("-y", "-z"))
     T(mb, -3.0, 3.0, 82.75, 82.9, 0.6, 8.0, TEAL, skip=("-y",))
     T(mb, -4.0, 4.0, 83.4, 84.0, 6.9, 9.0, "#BDB5A2", skip=("-z", "+y"))
     T(mb, -4.3, 4.3, 82.7, 84.9, 9.0, 9.5, GOLD, skip=("-z",))
-    # The entablature and pediment over the gate: the opening under it is 14 wide, 8 tall.
     T(mb, -9.5, 9.5, 59.4, 62.95, 8.0, 8.5, "#CFC8B6")
     T(mb, -9.2, 9.2, 59.5, 62.8, 8.5, 9.2, TEAL, skip=("-z",))
     T(mb, -9.6, 9.6, 59.35, 62.95, 9.2, 9.6, MARBLE2, skip=("-z",))
-    # Over the walls beside the gate: the gap from the coping to the beam, filled.
     for sx in (-1, 1):
         xa, xb = sorted((sx * 7.0, sx * 9.5))
         T(mb, xa, xb, 61.25, 62.75, 6.9, 8.0, "#BDB5A2", skip=("-z", "+z"))
@@ -357,18 +328,16 @@ def temple(mb):
         mb.face([(-9.6, y, 9.6), (9.6, y, 9.6), (0, y, ridge[1])], MARBLE2 if sign > 0 else "#BDB5A2", hint=(0, sign, 0))
     mb.face([(-9.6, yf, 9.6), (-9.6, yb, 9.6), (0, yb, 14.0), (0, yf, 14.0)], "#4F7FB0", hint=(-0.4, 0, 1))
     mb.face([(9.6, yf, 9.6), (9.6, yb, 9.6), (0, yb, 14.0), (0, yf, 14.0)], "#4F7FB0", hint=(0.4, 0, 1))
-    # A gold disc in the pediment (standing 5 cm proud), a trident's silhouette on it.
     T(mb, -1.3, 1.3, 59.3, 59.35, 10.2, 12.0, GOLD, skip=("-y",))
     T(mb, -0.14, 0.14, 59.25, 59.3, 10.3, 11.9, "#1A2E4D", skip=("-y",))
     T(mb, -0.8, 0.8, 59.22, 59.3, 11.35, 11.6, "#1A2E4D", skip=("-y",))
 
 
-# ---------------------------------------------------------------- walls and columns
 def wall(mb):
-    """1.5 x 10 x 6, along Y, no end caps (laid end to end at exactly their length): a sea-worn top, fragments of frieze."""
+    """1.5 x 10 x 6 along Y, no end caps (laid end to end at exactly their length)"""
     n = 8
     edge = [-5 + 10 * i / n for i in range(n + 1)]
-    tops = [5.6, 5.8, 5.4, 6.0, 5.65, 5.9, 5.45, 5.75]  # both ends meet the next piece at the same height: see below
+    tops = [5.6, 5.8, 5.4, 6.0, 5.65, 5.9, 5.45, 5.75]  # both ends meet the next piece at the same height
     tops[0] = tops[-1] = 5.6
     rows = [0.0, 1.0, 2.2, 3.4, 4.6]
     for i in range(n):
@@ -390,18 +359,16 @@ def wall(mb):
             hi, lo = max(top, tops[i + 1]), min(top, tops[i + 1])
             sign = 1 if top > tops[i + 1] else -1
             quad_y(mb, yb, -0.75, 0.75, lo, hi, "#A89F8C", sign)
-    # A pilaster each side at mid-piece, its coral tuft near the foot.
     for sx in (-1, 1):
         F.b2(mb, min(sx * 0.75, sx * 0.9), max(sx * 0.75, sx * 0.9), -0.45, 0.45, 0.0, 4.9, MARBLE2, skip=("-z", "-x" if sx > 0 else "+x"))
 
 
 def column(mb):
-    """2.4 x 2.4 x 9; a capsule collider of radius 1 in the code."""
+    """2.4 x 2.4 x 9; capsule collider of radius 1 in the code"""
     F.b2(mb, -1.2, 1.2, -1.2, 1.2, 0.0, 0.35, "#A89F8C", skip=("-z",))
     F.cyl(mb, 0, 0, 0.35, 0.65, 1.1, 0.95, 12, "#BDB5A2", bottom=False)
     bands = [(0.65, 2.2, 0.9, 0.87, MOSS[0]), (2.2, 4.0, 0.87, 0.84, "#BDB5A2"), (4.0, 6.0, 0.84, 0.8, "#CFC8B6"), (6.0, 7.75, 0.8, 0.75, "#D8D1BE")]
     for za, zb, ra, rb, col in bands:
-        # Flutes: alternating shades round the shaft.
         n = 12
         for i in range(n):
             t0, t1 = TAU * i / n, TAU * (i + 1) / n
@@ -414,7 +381,7 @@ def column(mb):
 
 
 def column_broken(mb):
-    """2.4 x 2.4 x 3.6: the same footing and collider as the whole one, snapped off: a jagged top."""
+    """2.4 x 2.4 x 3.6, same footing and collider as the whole one"""
     F.b2(mb, -1.2, 1.2, -1.2, 1.2, 0.0, 0.35, "#A89F8C", skip=("-z",))
     F.cyl(mb, 0, 0, 0.35, 0.65, 1.1, 0.95, 12, "#BDB5A2", bottom=False)
     n = 12
@@ -441,14 +408,14 @@ def column_broken(mb):
 
 
 def lintel(mb):
-    """2 x 8.4 x 1.6, along Y, laid over two whole columns 6 m apart."""
+    """2 x 8.4 x 1.6 along Y, laid over two whole columns 6 m apart"""
     F.b2(mb, -0.85, 0.85, -4.2, 4.2, 0.0, 0.5, "#BDB5A2")
     F.b2(mb, -0.9, 0.9, -4.2, 4.2, 0.5, 1.1, TEAL2, skip=("-z", "+z"))
     F.b2(mb, -1.0, 1.0, -4.2, 4.2, 1.1, 1.6, MARBLE2, skip=("-z",))
 
 
 def fallen(mb):
-    """2.2 x 10 x 2.2, along Y: a column on its side, drums slipped out of line."""
+    """2.2 x 10 x 2.2 along Y"""
     y = -5.0
     drums = [(2.6, 0.0, 1.1, "#CFC8B6"), (2.3, 0.05, 1.05, "#BDB5A2"), (2.7, -0.06, 1.08, "#D8D1BE"), (2.4, 0.02, 1.0, MOSS[0])]
     for i, (l, dx, r, col) in enumerate(drums):
@@ -457,7 +424,7 @@ def fallen(mb):
 
 
 def arch(mb):
-    """17 x 3 x 9: two piers (x +-5.5..8.5, the colliders) and a broken arch over 11 m."""
+    """17 x 3 x 9: two piers (x +-5.5..8.5, the colliders) and a broken arch"""
     for sx in (-1, 1):
         xa, xb = sorted((sx * 5.5, sx * 8.5))
         F.b2(mb, xa, xb, -1.5, 1.5, 0.0, 1.0, "#A89F8C", skip=("-z",))
@@ -465,7 +432,6 @@ def arch(mb):
         F.b2(mb, xa, xb, -1.3, 1.3, 1.0, 5.0, "#CFC8B6", skip=("-z", "+z"))
         xa, xb = sorted((sx * 5.5, sx * 8.5))
         F.b2(mb, xa, xb, -1.5, 1.5, 5.0, 5.6, MARBLE2, skip=("-z",))
-    # The voussoirs: an arch of 12, sprung at z 5.6, the third and second from the right fallen; the outer edge to z 9.
     n = 12
     for i in range(n):
         if i in (8, 9):
@@ -482,16 +448,15 @@ def arch(mb):
             mb.face([(a[0], y, a[1]), (b[0], y, b[1]), (c[0], y, c[1]), (d[0], y, d[1])], col, hint=(0, sign, 0))
         mb.face([(a[0], -1.2, a[1]), (b[0], -1.2, b[1]), (b[0], 1.2, b[1]), (a[0], 1.2, a[1])], "#A89F8C", hint=(-(a[0] + b[0]), 0, -(a[1] + b[1] - 11.2)))
         mb.face([(d[0], -1.2, d[1]), (c[0], -1.2, c[1]), (c[0], 1.2, c[1]), (d[0], 1.2, d[1])], "#BDB5A2", hint=(c[0] + d[0], 0, c[1] + d[1] - 11.2))
-        if i + 1 == 8 or i == 10:  # the broken ends
+        if i + 1 == 8 or i == 10:
             p, q, s = (b, c, 1) if i + 1 == 8 else (a, d, -1)
             mb.face([(p[0], -1.2, p[1]), (q[0], -1.2, q[1]), (q[0], 1.2, q[1]), (p[0], 1.2, p[1])], "#8A8270", hint=(s, 0, 0.3))
-    # A shell-crown keystone so the top line is at 9.0 exactly.
+    # keystone makes the top line exactly 9.0
     F.b2(mb, -0.9, 0.9, -0.9, 0.9, 8.6, 9.0, GOLD, skip=("-z",))
 
 
-# ---------------------------------------------------------------- the living things
 def kelp(mb):
-    """1.6 x 1.6 x 7: two wavering stalks with blades, its foot at the bottom (it sways about the foot, in the code)."""
+    """1.6 x 1.6 x 7, foot at the bottom (sways about it in the code)"""
     for s, (ox, oy, top, phase, col, col2) in enumerate(((-0.1, 0.05, 6.58, 0.0, "#2F6A32", "#4F8F45"), (0.2, -0.15, 5.2, 1.9, "#3A7A3A", "#6FAE59"))):
         n = 7
         prev = (ox, oy, 0.0)
@@ -499,7 +464,6 @@ def kelp(mb):
             z = top * (i + 1) / n
             p = (ox + 0.22 * math.sin(i * 1.3 + phase), oy + 0.22 * math.cos(i * 1.1 + phase), z)
             F.beam(mb, prev, p, 0.12 if i % 2 == 0 else 0.104, col, h=0.09 if i % 2 == 0 else 0.076)
-            # A blade each side of each joint.
             sgn = 1 if i % 2 == 0 else -1
             for side in (1, -1):
                 tip = (p[0] + side * sgn * 0.58, p[1] + side * 0.2, z + 0.42)
@@ -509,7 +473,7 @@ def kelp(mb):
 
 
 def fish(mb):
-    """0.5 x 1.3 x 0.7, front +Y: an orange fish with white bands."""
+    """0.5 x 1.3 x 0.7, front +Y"""
     sections = [(0.65, 0.0, 0.0), (0.45, 0.13, 0.17), (0.15, 0.2, 0.3), (-0.2, 0.17, 0.26), (-0.4, 0.09, 0.14)]
     cols = ["#FF731A", "#F2F2ED", "#FF731A", "#F2F2ED"]
     body(mb, sections, cols)
@@ -518,7 +482,7 @@ def fish(mb):
 
 
 def fish_b(mb):
-    """0.4 x 0.95 x 0.6, front +Y: a yellow and blue reef fish."""
+    """0.4 x 0.95 x 0.6, front +Y"""
     sections = [(0.47, 0.0, 0.0), (0.3, 0.1, 0.16), (0.08, 0.15, 0.27), (-0.14, 0.12, 0.22), (-0.27, 0.06, 0.12)]
     cols = ["#FAD940", "#3380BF", "#FAD940", "#FAD940"]
     body(mb, sections, cols)
@@ -542,10 +506,8 @@ def body(mb, sections, cols):
                 mb.face([pb0, pb1, pa0], cols[s], hint=hint)
             else:
                 mb.face([pa0, pa1, pb1, pb0], cols[s], hint=hint)
-    # The end of the body, closed.
     ye, xe, ze = sections[-1]
     mb.face([(xe * math.cos(TAU * i / n + math.pi / 2), ye, ze * math.sin(TAU * i / n + math.pi / 2)) for i in range(n)], cols[-1], hint=(0, -1, 0))
-    # Eyes.
     yeye = (sections[1][0] + sections[2][0]) / 2
     xeye = (sections[1][1] + sections[2][1]) / 2
     for sx in (-1, 1):
@@ -572,7 +534,7 @@ def fin(mb, y0, y1, top, col):
 
 
 def coral(mb):
-    """4 x 4 x 2.4: a coral head: a pink brain dome, an orange branch, lilac fans, on a rock. No collider, by the walls."""
+    """4 x 4 x 2.4, no collider"""
     F.cyl(mb, 0, 0, 0.0, 0.5, 2.0, 1.6, 8, "#8D8478", bottom=False)
     F.revolve(mb, [(1.25, 0.5), (1.15, 1.0), (0.75, 1.5), (0.0, 1.7)], 8, [PINK, ROSE, PINK], cx=-0.6, cy=0.3)
     for i, (x, y, h) in enumerate(((1.0, 0.6, 2.4), (1.25, -0.2, 1.9), (0.6, -0.7, 1.6))):
@@ -583,7 +545,7 @@ def coral(mb):
 
 
 def amphora(mb):
-    """1.2 x 1.2 x 2: an old clay jar, half full of sand."""
+    """1.2 x 1.2 x 2"""
     prof = [(0.32, 0.0), (0.58, 0.55), (0.6, 0.95), (0.42, 1.45), (0.2, 1.68), (0.26, 2.0), (0.0, 2.0)]
     F.revolve(mb, prof, 8, [TERRA, "#C66A3D", TERRA, "#9C4F32", "#C66A3D", "#3A3836"])
     for sx in (-1, 1):

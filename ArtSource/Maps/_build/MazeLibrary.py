@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
-# MazeLibrary.py - LABIRENT: "Dev Kutuphane". A grand old library at night: bookcase walls 4 m high, parquet, brass, green lamps.
+# MazeLibrary.py - LABIRENT: "Dev Kutuphane", a library at night: 4 m bookcase walls, parquet, brass, green lamps
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/MazeLibrary.py
 # Writes Assets/_Game/Art/Resources/Party/MazeLibrary*.fbx, ArtSource/Maps/MazeLibrary.blend, ArtSource/Maps/_build/MazeLibrary_report.json
-#
 # Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn. Long pieces run along Blender Y.
 # Models that stand against a wall have their back at -Y and their front at +Y (Unity +Z after the Box's rotation).
 # The pivot's push side is -Y (it swings away toward +Y). Nothing has a bottom face where it stands on something.
@@ -78,20 +77,19 @@ def shelf_face(side, u0, u1, rng, bays=3, top_z=3.42, widths=(0.16, 0.36), crown
             u = ua + rng.uniform(0, 0.05)
             while u < ub - 0.1:
                 w = min(rng.uniform(*widths), ub - u)
-                if rng.random() < 0.07:  # a gap on the shelf
+                if rng.random() < 0.07:
                     u += w
                     continue
                 d = rng.uniform(0.32, 0.42)
                 h = min(rng.uniform(0.36, 0.54), ceiling - z - 0.03)
                 col = rng.choice(SPINES)
                 side.box(0.16, d, u, u + w - 0.006, z, z + h, col, top=rng.choice((col, col, PAPER_D, PAPER)), skip=("back", "-z"))
-                if rng.random() < 0.28 and w > 0.12:  # a gold band on the spine
+                if rng.random() < 0.28 and w > 0.12:
                     side.face(d + 0.006, u + 0.012, u + w - 0.018, z + h * 0.7, z + h * 0.78, BRASS)
                 u += w
 
 
 def pillar(mb, x0, x1, y0, y1, H=4.0):
-    """A carved post: core, plinth, capital and head, the bands proud of the core."""
     i = 0.02
     F.b2(mb, x0 + i, x1 - i, y0 + i, y1 - i, 0.25, H - 0.14, WOOD_B, skip=("-z", "+z"))
     F.b2(mb, x0, x1, y0, y1, 0.0, 0.25, WOOD_M, skip=("-z",))
@@ -99,7 +97,7 @@ def pillar(mb, x0, x1, y0, y1, H=4.0):
     F.b2(mb, x0, x1, y0, y1, H - 0.14, H, WOOD_M)
 
 
-# ------------------------------------------------------------------ the bookcase wall (1 x 8 x 4)
+# the bookcase wall (1 x 8 x 4)
 def wall(mb):
     rng = random.Random(11)
     for s in (-1, 1):
@@ -109,7 +107,7 @@ def wall(mb):
         pillar(mb, -0.5, 0.5, min(s * 4.0, s * 3.0), max(s * 4.0, s * 3.0))
 
 
-# ------------------------------------------------------------------ the solid block on the region diagonals (7 x 7 x 4)
+# the solid block on the region diagonals (7 x 7 x 4)
 def block(mb):
     rng = random.Random(23)
     for axis, s in (("x", 1), ("x", -1), ("y", 1), ("y", -1)):
@@ -120,7 +118,7 @@ def block(mb):
             pillar(mb, min(sx * 3.5, sx * 3.0), max(sx * 3.5, sx * 3.0), min(sy * 3.5, sy * 3.0), max(sy * 3.5, sy * 3.0))
 
 
-# ------------------------------------------------------------------ parquet (266 x 266 x 1): basket weave in tiles a cell wide
+# parquet (266 x 266 x 1)
 def floor(mb):
     rng = random.Random(5)
     woods = ["#B07A45", "#A06A3A", "#997040", "#9E7A4C", "#8A4A22", "#734C2E", "#7A5A3C", "#C48D55"]
@@ -140,19 +138,18 @@ def floor(mb):
                     plate(x0 + seam / 2, x0 + cell - seam / 2, y0 + a, y0 + b, 0.0, col)
                 else:
                     plate(x0 + a, x0 + b, y0 + seam / 2, y0 + cell - seam / 2, 0.0, col)
-    # the plain margin outside the maze, round it
     plate(-X, X, half, X, 0.0, "#6E4A2A")
     plate(-X, X, -X, -half, 0.0, "#6E4A2A")
     plate(-X, -half, -half, half, 0.0, "#6E4A2A")
     plate(half, X, -half, half, 0.0, "#6E4A2A")
-    # the dark bed in the seams, the block's sides down to its bottom (never seen; they give the model its metre)
+    # block sides down to the bottom, never seen, give the model its metre
     plate(-half, half, -half, half, -0.03, WOOD_D)
     for s in (-1, 1):
         mb.face([(s * X, -X, -1), (s * X, X, -1), (s * X, X, 0), (s * X, -X, 0)], WOOD_D, hint=(s, 0, 0))
         mb.face([(-X, s * X, -1), (X, s * X, -1), (X, s * X, 0), (-X, s * X, 0)], WOOD_D, hint=(0, s, 0))
 
 
-# ------------------------------------------------------------------ the pivot bookcase (5.9 x 0.5 x 3.9): push side -Y
+# the pivot bookcase (5.9 x 0.5 x 3.9)
 def pivot(mb):
     rng = random.Random(37)
     W, T = 2.95, 0.24
@@ -160,13 +157,10 @@ def pivot(mb):
     u = W - 0.12
     shelf_face(Side(mb, "y", 1, a=a, b=b), -u, u, rng, crown=False)
     shelf_face(Side(mb, "y", -1, a=a, b=b), -u, u, rng, crown=False)
-    # the frame: stiles at both ends, a head rail over the shelves
     F.b2(mb, -W, -u, -T, T, 0.0, 3.9, WOOD_M, skip=("-z",))
     F.b2(mb, u, W, -T, T, 0.0, 3.9, WOOD_M, skip=("-z",))
     F.b2(mb, -u, u, -T, T, 3.42, 3.9, WOOD_M, skip=("-x", "+x"))
-    # the back looks like any other wall but for a thin rail (it also squares the model to its 0.5 m)
     F.b2(mb, -u, u, T, 0.25, 3.5, 3.6, WOOD_B, skip=("-y",))
-    # the push side: brass all round, two lit green lamps, big chevrons - the only side that says "door"
     Y = -0.25
     for x0, x1, z0, z1 in ((-W, -W + 0.1, 0.0, 3.9), (W - 0.1, W, 0.0, 3.9), (-W + 0.1, W - 0.1, 3.72, 3.84), (-W + 0.1, W - 0.1, 3.44, 3.52)):
         F.b2(mb, x0, x1, Y, -T, z0, z1, BRASS, skip=("+y", "-z"))
@@ -182,7 +176,7 @@ def pivot(mb):
             mb.face([(p[0], Y, p[1]), (q[0], Y, q[1]), (q[0], -T + 0.05, q[1]), (p[0], -T + 0.05, p[1])], BRASS_D, away=(0.0, -T + 0.2, z + 0.4))
 
 
-# ------------------------------------------------------------------ the post a pivot hangs on (0.88 x 0.88 x 3.92)
+# the post a pivot hangs on (0.88 x 0.88 x 3.92)
 def post(mb):
     w = 0.44
     F.b2(mb, -w + 0.02, w - 0.02, -w + 0.02, w - 0.02, 0.2, 3.5, WOOD_B, skip=("-z", "+z"))
@@ -192,7 +186,7 @@ def post(mb):
     F.b2(mb, -w, w, -w, w, 3.8, 3.92, WOOD_M)
 
 
-# ------------------------------------------------------------------ the brass chevrons on the floor before a pivot (4.6 x 2.6 x 0.02)
+# the brass chevrons on the floor before a pivot (4.6 x 2.6 x 0.02)
 def pivot_mark(mb):
     for y, col in ((-1.3, BRASS_D), (-0.5, BRASS), (0.34, "#FFCC33")):
         wing, rise, thick = 2.3, 0.6, 0.36
@@ -205,7 +199,7 @@ def pivot_mark(mb):
             mb.face([(p[0], p[1], 0.0), (q[0], q[1], 0.0), (q[0], q[1], 0.02), (p[0], p[1], 0.02)], col, hint=(q[1] - p[1], p[0] - q[0], 0))
 
 
-# ------------------------------------------------------------------ the rolling ladder (1.2 x 0.55 x 3.7): back to the wall at -Y
+# the rolling ladder (1.2 x 0.55 x 3.7)
 def ladder(mb):
     col, dark = "#8A4A22", "#5E3419"
     yb, yt = 0.2, -0.2
@@ -215,16 +209,14 @@ def ladder(mb):
         k = (i + 0.7) / 9.6
         z = 0.12 + 3.5 * k
         F.beam(mb, (-0.44, yb + (yt - yb) * k, z), (0.44, yb + (yt - yb) * k, z), 0.06, BRASS_D)
-    # the rail head that runs on the shelf, its hooks, and the wheels on the floor
     F.b2(mb, -0.6, 0.6, -0.275, -0.17, 3.58, 3.7, BRASS)
     for x in (-0.46, 0.46):
         F.cylY(mb, x, 0.1, 0.2, 0.275, 0.1, 8, dark)
         F.b2(mb, x - 0.05, x + 0.05, 0.12, 0.2, 0.1, 0.24, BRASS_D, skip=("+y",))
 
 
-# ------------------------------------------------------------------ the green reading lamp on a wall (0.9 x 0.55 x 0.75)
+# the green reading lamp on a wall (0.9 x 0.55 x 0.75)
 def lamp(mb):
-    # the plate on the shelf, the arm, the green glass shade, the lit underside
     F.b2(mb, -0.14, 0.14, -0.275, -0.24, 0.0, 0.42, BRASS_D, skip=("-y",))
     F.beam(mb, (0, -0.25, 0.22), (0, 0.04, 0.48), 0.05, BRASS)
     W, Y0, Y1, Z0, Z1 = 0.45, -0.14, 0.275, 0.42, 0.75
@@ -238,7 +230,7 @@ def lamp(mb):
         mb.face([(x, p[0], p[1]) for p in pts], BRASS, hint=(nx, 0, 0))
 
 
-# ------------------------------------------------------------------ the reading desk for a dead end (3 x 1.2 x 1.4)
+# the reading desk for a dead end (3 x 1.2 x 1.4)
 def desk(mb):
     W, D = 1.5, 0.6
     F.b2(mb, -W, W, -D, D, 0.72, 0.8, "#6E4330")
@@ -249,18 +241,15 @@ def desk(mb):
         for z in (0.12, 0.38):
             F.b2(mb, x0 + 0.05, x1 - 0.05, 0.5, 0.52, z, z + 0.2, "#997040", skip=("-y", "-z"))
             F.b2(mb, x0 + 0.17, x1 - 0.17, 0.52, 0.55, z + 0.08, z + 0.12, BRASS, skip=("-y",))
-    # the open book
     for s in (-1, 1):
         x0, x1 = sorted((s * 0.02, s * 0.46))
         F.b2(mb, x0, x1, -0.26, 0.16, 0.8, 0.86, PAPER, skip=("-z",))
     F.b2(mb, -0.5, 0.5, -0.28, 0.18, 0.8, 0.83, "#6E2330", skip=("-z", "+z"))
-    # a pile of books
     z = 0.8
     for i, (w, col) in enumerate(((0.62, "#1A2E4D"), (0.54, "#7A2024"), (0.48, "#A38D3E"))):
         x, y = -1.0 + i * 0.03, -0.1 + i * 0.03
         F.b2(mb, x - w / 2, x + w / 2, y - 0.2, y + 0.2, z, z + 0.1, col, top=PAPER_D if i == 2 else col, skip=("-z",))
         z += 0.1
-    # the banker's lamp
     F.cyl(mb, 0.98, 0.1, 0.8, 0.84, 0.16, 0.12, 8, BRASS_D, bottom=False)
     F.beam(mb, (0.98, 0.1, 0.84), (0.98, 0.1, 1.28), 0.04, BRASS)
     pts = [(-0.14, 1.4), (0.14, 1.4), (0.2, 1.26), (0.16, 1.22), (-0.16, 1.22), (-0.2, 1.26)]
@@ -272,7 +261,7 @@ def desk(mb):
         mb.face([(x, 0.1 + p[0], p[1]) for p in pts], BRASS, hint=(nx, 0, 0))
 
 
-# ------------------------------------------------------------------ the great globe on its stand (1.66 x 1.66 x 2.16); its ball turns (1.2 m)
+# the great globe on its stand (1.66 x 1.66 x 2.16)
 def globe_stand(mb):
     col, cen = "#5E3419", 1.45
     for i in range(4):
@@ -281,7 +270,6 @@ def globe_stand(mb):
         F.beam(mb, (0.75 * c, 0.75 * d, 0.03), (0.14 * c, 0.14 * d, 0.66), 0.1, col)
         F.b2(mb, 0.75 * c - 0.08, 0.75 * c + 0.08, 0.75 * d - 0.08, 0.75 * d + 0.08, 0.0, 0.05, BRASS_D, skip=("-z",))
     F.cyl(mb, 0, 0, 0.62, 0.74, 0.2, 0.17, 8, WOOD_B, bottom=False)
-    # the post up to the meridian, and the meridian all round the ball in the X-Z plane
     F.cyl(mb, 0, 0, 0.74, cen - 0.68, 0.05, 0.05, 6, BRASS_D, bottom=False)
     n, r0, r1, w = 20, 0.65, 0.71, 0.03
 
@@ -328,13 +316,12 @@ def globe_ball(mb):
                 mb.face([P(i, j), P(i, k), P(i + 1, k), P(i + 1, j)], c, away=(0, 0, 0))
 
 
-# ------------------------------------------------------------------ a giant's pile of books (1.8 x 1.4 x 1.2)
+# a giant's pile of books (1.8 x 1.4 x 1.2)
 def book_pile(mb):
     spec = [(0.0, 0.0, 1.8, 1.4, 0.34, "#6E2330"), (0.08, -0.05, 1.5, 1.14, 0.3, "#1A2E4D"), (-0.1, 0.06, 1.2, 0.96, 0.28, "#5E6B3C"), (0.05, 0.0, 0.9, 0.7, 0.28, "#C46A45")]
     z = 0.0
     for x, y, w, d, h, col in spec:
         hw, hd = w / 2, d / 2
-        # the cover, the page block inset on three sides
         F.b2(mb, x - hw, x + hw, y - hd, y + hd, z + h - 0.04, z + h, col, skip=("-z",))
         F.b2(mb, x - hw + 0.03, x + hw - 0.03, y - hd + 0.03, y + hd, z + 0.04, z + h - 0.04, PAPER, skip=("-z", "+z", "+y"))
         F.b2(mb, x - hw, x + hw, y - hd, y + hd, z, z + 0.04, col, skip=("-z",))
@@ -342,7 +329,7 @@ def book_pile(mb):
         z += h
 
 
-# ------------------------------------------------------------------ a runner for the corridor (5.4 x 3.2 x 0.02)
+# a runner for the corridor (5.4 x 3.2 x 0.02)
 def rug(mb):
     X, Y = 2.7, 1.6
     ring = ((X, Y, "#7A2024"), (X - 0.2, Y - 0.2, "#D9C79E"), (X - 0.32, Y - 0.32, "#5A1618"), (X - 0.9, Y - 0.8, "#A38D3E"), (X - 1.05, Y - 0.95, "#6E2330"))
@@ -364,7 +351,7 @@ def rug(mb):
     mb.face([(X, -Y, 0), (X, Y, 0), (X, Y, 0.02), (X, -Y, 0.02)], "#5A1618", hint=(1, 0, 0))
 
 
-# ------------------------------------------------------------------ the 5 m outer wall: panelling, tall moonlit windows (1 x 8 x 5)
+# outer wall 1 x 8 x 5
 def outer(mb):
     H = 5.0
     for s in (-1, 1):

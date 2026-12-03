@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Tests
 {
-    /// <summary>Checks for the marks on the track (skids, marbles, gravel, dirt) and the loose things.</summary>
     public class TrackDebrisTests
     {
         struct Built
@@ -110,7 +109,6 @@ namespace CarParty.TrackGen.Tests
             float low = (int)DecalKind.Marbles / (float)DebrisMeshBuilder.AtlasBands, high = low + 1f / DebrisMeshBuilder.AtlasBands;
             foreach (var t in uv) Assert.That(t.y, Is.InRange(low, high), "inside the marbles band");
 
-            // A hair above the road everywhere.
             var v = mesh.vertices;
             var s = b.samples[one[0].from];
             Assert.That(Vector3.Dot(v[0] - s.position, s.up), Is.InRange(0.015f, 0.06f));
@@ -154,7 +152,7 @@ namespace CarParty.TrackGen.Tests
                 var prop = go.AddComponent<TrackLooseProp>();
                 go.transform.SetLocalPositionAndRotation(new Vector3(3f, 1f, 2f), Quaternion.Euler(0f, 30f, 0f));
                 prop.SetHome(go.transform.localPosition, go.transform.localRotation);
-                go.transform.SetLocalPositionAndRotation(new Vector3(9f, 0.2f, -4f), Quaternion.Euler(80f, 10f, 40f)); // knocked over
+                go.transform.SetLocalPositionAndRotation(new Vector3(9f, 0.2f, -4f), Quaternion.Euler(80f, 10f, 40f));
                 prop.ResetToHome();
                 Assert.That(Vector3.Distance(go.transform.localPosition, new Vector3(3f, 1f, 2f)), Is.LessThan(1e-4f));
                 Assert.That(Quaternion.Angle(go.transform.localRotation, Quaternion.Euler(0f, 30f, 0f)), Is.LessThan(0.01f));

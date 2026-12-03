@@ -6,16 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What SAVAŞ YARIŞI's "Pamukkale Travertenleri" (Map_Combat_Travertine) does beyond the race itself.
-    /// <list type="bullet">
-    /// <item>The host: a car in a pool's water for a moment is put back at its last gate (the race's own reset), and so is
-    /// a car thrown off the route, far from the road or well under it, long before the race's fall height would catch it.</item>
-    /// <item>Every machine: a splash where a car goes in, steam rising off the pools, glints on the water, paragliders
-    /// circling the valley, the sky dome kept round the camera. None of this touches a car, so none of it is synchronised.</item>
-    /// </list>
-    /// All its numbers come from the model's markers (see PrototypeBuilder.CombatTravertine).
-    /// </summary>
+    /// <summary>Pamukkale travertines map show: splashes, steam, glints, paragliders; the host resets cars in pools or off route</summary>
     public class CombatTravertineShow : MonoBehaviour
     {
         const float WetDelay = 0.35f;       // s in the water before it counts (a wheel over the edge does not)
@@ -129,8 +120,6 @@ namespace CarParty.Modes
             if (sky && cam) sky.position = new Vector3(cam.transform.position.x, sky.position.y, cam.transform.position.z);
         }
 
-        // ================= The cars =================
-
         void WatchCars()
         {
             var gm = GameManager.Instance;
@@ -160,7 +149,6 @@ namespace CarParty.Modes
                 else if (Time.time - since >= WetDelay) PutBack(race, player);
             }
 
-            // Cars that left the game.
             gone.Clear();
             foreach (var player in wetSince.Keys)
                 if (!player) gone.Add(player);
@@ -200,7 +188,7 @@ namespace CarParty.Modes
             return inside;
         }
 
-        // The road beside the pool, a rim, the island: all stand at or over the water; only the pool's bed lies under it.
+        // road, rim and island stand at or over the water; only the pool bed lies under it
         static bool OnDryGround(NetworkPlayer player, Vector3 p, float surface)
         {
             var body = player.Car ? player.Car.Body : null;
@@ -227,8 +215,6 @@ namespace CarParty.Modes
             }
             return best > OffRoute * OffRoute || p.y < roadY - BelowRoad;
         }
-
-        // ================= The show =================
 
         void Splash(Vector3 at, float surface)
         {

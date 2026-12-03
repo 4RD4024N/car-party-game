@@ -12,11 +12,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// The crash lab by eye (docs/IMPACT_TASKS.md CK-04): this machine's car thrown into each lab target at two speeds,
-    /// a still a moment after each hit (Recordings/ImpactShots, or IMPACT_OUT), and the hit's numbers in the log.
-    /// Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Crash lab stills (docs/IMPACT_TASKS.md CK-04): the car into each target at two speeds, to Recordings/ImpactShots (or IMPACT_OUT). Explicit only.</summary>
     [Explicit, Category("Playtest")]
     public class ImpactShots
     {
@@ -45,7 +41,6 @@ namespace CarParty.Tests
                     rig.Fire(target, speed, false);
                     float t = 0f;
                     while (rig.LastHitTime == before && t < 4f) { t += Time.deltaTime; yield return null; }
-                    // A moment after the hit: the sparks and the dust are out.
                     for (float s = 0f; s < 0.12f; s += Time.deltaTime) yield return null;
                     yield return new WaitForEndOfFrame();
                     string name = $"{ImpactLabRig.Targets[target].name}_{speed:0}";

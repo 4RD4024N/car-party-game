@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-# TrafficSub.py - TRAFIKTE SAKLAMBAC: Banliyo (code arena parts, FBX). An American suburb on a sunny weekend: three kinds of
-# house, picket fences, a brick school with a yellow bus, a playground, a gazebo, a water tower over it all.
+# TrafficSub.py - TRAFIKTE SAKLAMBAC: Banliyo (code arena parts, FBX), an American suburb on a sunny weekend
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/TrafficSub.py
 # Out: Assets/_Game/Art/Resources/Party/TrafficSub*.fbx, ArtSource/Maps/TrafficSub.blend, ArtSource/Maps/_build/traffic_sub_report.json
 # dims (X, Y, Z) = the Unity box's (x, z, y). Every model's front is Blender +Y (the box's +Z), its right Blender +X. Nothing
@@ -57,7 +56,7 @@ def gable_x(mb, x0, x1, y0, y1, z0, zr, roof, wall, ov=0.4, th=0.14):
     yc = (y0 + y1) / 2
     slope = (zr - z0) / ((y1 - y0) / 2)
     ez = z0 - ov * slope
-    # The slab: outer eave low, the top, the other eave, then the underside back up (a closed section).
+    # slab: outer eave low, top, other eave, then the underside back up (closed section)
     poly = [(y0 - ov, ez), (y0 - ov, ez + th), (yc, zr + th), (y1 + ov, ez + th), (y1 + ov, ez), (yc, zr)]
     extrude_x(mb, poly, x0 - ov, x1 + ov, roof)
     for x, s in ((x1, 1), (x0, -1)):
@@ -180,14 +179,12 @@ def house_a(mb):
     X, Y = 7.2, 5.0
     foundation(mb, -X, X, -Y, Y)
     walls(mb, -X, X, -Y, Y, 0.35, 3.2, SKY)
-    # Boards: three thin bands round the long front.
     for z in (1.1, 1.85, 2.6):
         b2(mb, -X, -2.0, Y, Y + 0.02, z - 0.02, z + 0.02, WHITE, skip=("-y",))
     hip(mb, -X, X, -Y, Y, 3.2, 5.8, ROOF_GREY, WHITE)
     chimney(mb, -3.0, -2.0, 4.0, 6.0)
     garage_y(mb, Y, 4.3, 5.0, 2.45)
     door_y(mb, Y, -1.0, 1.0, 2.2, DOOR_RED)
-    # The stoop and its little roof on two posts.
     b2(mb, -2.0, 0.0, Y, Y + 0.4, 0.0, 0.18, CONCRETE, skip=("-z", "-y"))
     win_y(mb, Y, 1, -4.7, 1.0, 2.5, 2.8, shutter=None)
     b2(mb, -6.3, -3.1, Y, Y + 0.32, 0.0, 0.5, BRICK_D, top=LEAF_A, skip=("-z", "-y"))
@@ -204,13 +201,11 @@ def house_b(mb):
     X, Y = 6.1, 4.6
     foundation(mb, -X, X, -Y, Y)
     walls(mb, -X, X, -Y, Y, 0.35, 6.0, IVORY)
-    # A trim band between the floors.
     b2(mb, -X - 0.04, X + 0.04, -Y - 0.04, Y + 0.04, 3.05, 3.2, WHITE, skip=("-z", "+z"))
     gable_x(mb, -X, X, -Y, Y, 6.0, 8.5, ROOF_DARK, IVORY)
     chimney(mb, 3.9, 0.0, 7.2, 9.1)
     garage_y(mb, Y, -3.6, 3.4, 2.4)
     door_y(mb, Y, 2.1, 1.05, 2.3, DOOR_BLUE)
-    # The porch: a low floor, two columns, a little gable.
     b2(mb, 0.7, 3.5, Y, Y + 0.8, 0.0, 0.2, CONCRETE, skip=("-z", "-y"))
     for x in (0.95, 3.25):
         cyl(mb, x, Y + 0.62, 0.2, 2.75, 0.13, 0.11, 8, WHITE, bottom=False, top=None)
@@ -225,7 +220,6 @@ def house_b(mb):
         win_x(mb, X, 1, y, 1.2, 2.5, 1.2)
         win_x(mb, X, 1, y, 4.0, 5.3, 1.2)
         win_x(mb, -X, -1, y, 4.0, 5.3, 1.2)
-    # A low wooden deck at the back.
     b2(mb, -3.0, 3.0, -5.4, -Y, 0.0, 0.25, WOOD, skip=("-z", "+y"))
 
 
@@ -236,14 +230,12 @@ def house_c(mb):
     foundation(mb, X0, X1, -Y, Y)
     walls(mb, X0, X1, -Y, Y, 0.35, 4.2, TERRA)
     gable_x(mb, X0, X1, -Y, Y, 4.2, 7.1, ROOF_BROWN, LINEN)
-    # The wing, set a little forward.
     W0, W1, Y0, Y1 = 2.6, 7.6, -3.6, 5.2
     foundation(mb, W0 + 0.08, W1, Y0, Y1, h=0.31, col=STONE)
     walls(mb, W0 + 0.08, W1, Y0, Y1, 0.35, 3.1, LINEN)
     gable_y(mb, W0 + 0.08, W1, Y0, Y1, 3.1, 5.1, ROOF_BROWN, TERRA, ov=0.4, ov_y=0.2, front_only=False)
     garage_y(mb, Y1, 4.6 + 0.5, 3.9, 2.4)
     door_y(mb, Y, -2.4, 1.05, 2.25, GREEN)
-    # The porch floor and its posts (the roof's own eave over it).
     b2(mb, -6.8, 1.6, Y, 5.6, 0.0, 0.25, WOOD, skip=("-z", "-y"))
     for x in (-6.5, -3.6, -1.2, 1.3):
         b2(mb, x - 0.14, x + 0.14, 5.22, 5.5, 0.25, 3.05, WHITE, skip=("+z",))
@@ -320,7 +312,6 @@ def yard(mb):
 def mailbox(mb):
     """A wooden post, a round-topped steel box on it, its red flag up."""
     b2(mb, -0.05, 0.05, -0.05, 0.05, 0.0, 0.95, WOOD, skip=("-z", "+z"))
-    # The box: an arch section along Y.
     arch = [(-0.13, 0.95), (0.13, 0.95), (0.13, 1.1)]
     n = 6
     for k in range(1, n):
@@ -330,7 +321,6 @@ def mailbox(mb):
     extrude_y(mb, arch, -0.3, 0.3, METAL_L, caps=True, cap_col=METAL)
     b2(mb, 0.13, 0.15, 0.02, 0.06, 1.03, 1.3, RED, skip=("-x",))
     b2(mb, 0.13, 0.15, 0.06, 0.2, 1.18, 1.3, RED, skip=("-x",))
-    # A base stone so it reads from afar.
     cyl(mb, 0, 0, 0.0, 0.1, 0.25, 0.2, 8, STONE, bottom=False)
     # Fills the box's length: 0.5 wide by the base, the flag; 0.7 long with the little door proud.
     b2(mb, -0.1, 0.1, 0.3, 0.35, 1.0, 1.15, METAL, skip=("-y",))
@@ -343,10 +333,8 @@ def school(mb):
     X, Y0, Y1 = 23.0, -11.0, 7.0
     b2(mb, -X - 0.08, X + 0.08, Y0 - 0.08, Y1 + 0.08, 0.0, 0.7, STONE_L, skip=("-z",))
     walls(mb, -X, X, Y0, Y1, 0.7, 7.8, BRICK)
-    # A white band between the floors, a white parapet with a cap, the roof inside it.
     b2(mb, -X - 0.05, X + 0.05, Y0 - 0.05, Y1 + 0.05, 3.9, 4.15, WHITE, skip=("-z", "+z"))
     b2(mb, -X - 0.1, X + 0.1, Y0 - 0.1, Y1 + 0.1, 7.8, 8.6, WHITE, skip=("-z",), top=ROOF_DARK)
-    # Windows.
     for x in [-20.4 + 3.4 * k for k in range(13)]:
         if abs(x) < 5.0:
             continue
@@ -359,7 +347,6 @@ def school(mb):
         for s, x in ((1, X), (-1, -X)):
             win_x(mb, x, s, y, 1.4, 3.3, 1.8)
             win_x(mb, x, s, y, 4.9, 6.9, 1.8)
-    # The entrance: wide steps, a porch, four columns, a pediment, double doors.
     b2(mb, -6.0, 6.0, Y1, 10.0, 0.0, 0.3, STONE_L, skip=("-z", "-y"))
     b2(mb, -6.0, 6.0, 10.0, 11.0, 0.0, 0.15, STONE_L, skip=("-z", "-y"))
     for x in (-4.6, -1.6, 1.6, 4.6):
@@ -369,7 +356,7 @@ def school(mb):
     for x in (-2.2, 0.0, 2.2):
         b2(mb, x - 0.95, x + 0.95, Y1, Y1 + 0.12, 0.3, 3.0, DOOR_RED, skip=("-y", "-z"))
         b2(mb, x - 0.65, x + 0.65, Y1, Y1 + 0.15, 1.4, 2.7, GLASS, skip=("-y",))
-    # The plaque's panel (the name is written on it in the game) and a clock-faced cupola over the middle.
+    # the name is written on the plaque panel in the game
     b2(mb, -4.6, 4.6, Y1, Y1 + 0.1, 4.3, 6.1, IVORY, skip=("-y",))
     b2(mb, -1.8, 1.8, -5.0, -1.4, 8.6, 10.2, WHITE, skip=("-z",), top=ROOF_DARK)
     for s, y in ((1, -1.4), (-1, -5.0)):
@@ -397,7 +384,6 @@ def wheel_x(mb, x0, x1, y, z, r):
     n = 10
     p = [(y + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
     extrude_x(mb, p, x0, x1, RUBBER)
-    # The hub proud of whichever side faces out.
     s = 1 if abs(x1) > abs(x0) else -1
     xo = x1 if s > 0 else x0
     h = [(y + r * 0.5 * math.cos(2 * math.pi * i / 6), z + r * 0.5 * math.sin(2 * math.pi * i / 6)) for i in range(6)]
@@ -410,7 +396,6 @@ def bus(mb):
     W, L = 1.27, 5.25
     y0, y1 = -L, L - 1.6
     z0 = 0.5
-    # The body in section along Y: a chamfered roof.
     sec = [(-W, z0), (W, z0), (W, 2.75), (W - 0.28, 3.1), (-W + 0.28, 3.1), (-W, 2.75)]
     extrude_y(mb, sec, y0, y1, YELLOW)
     for z in (1.0, 1.28, 1.52):
@@ -423,15 +408,12 @@ def bus(mb):
         for s in (1, -1):
             a, b = (W, W + 0.03) if s > 0 else (-W - 0.03, -W)
             b2(mb, a, b, c - 0.34, c + 0.34, 1.75, 2.45, GLASS, skip=("-x" if s > 0 else "+x",))
-    # The windscreen and the back door.
     b2(mb, -W + 0.12, W - 0.12, y1, y1 + 0.03, 1.75, 2.55, GLASS, skip=("-y",))
     b2(mb, -0.5, 0.5, y0 - 0.03, y0, 0.6, 2.5, DOOR_DARK, skip=("+y",))
-    # The hood.
     sec2 = [(-W + 0.1, z0), (W - 0.1, z0), (W - 0.1, 1.45), (-W + 0.1, 1.45)]
     extrude_y(mb, sec2, y1, L - 0.14, YELLOW, cap_back=False)
     b2(mb, -W + 0.3, W - 0.3, L - 0.14, L - 0.1, 0.65, 1.3, DARK, skip=("-y",))
     b2(mb, -W + 0.05, W - 0.05, L - 0.1, L, 0.48, 0.66, METAL, skip=("-z",))
-    # Red and amber lights, the stop arm on its left.
     for x in (-0.95, 0.95):
         for yy in (y1 + 0.03, y0 - 0.03):
             a, b = (y1, y1 + 0.05) if yy > 0 else (y0 - 0.05, y0)
@@ -446,7 +428,6 @@ def bus(mb):
 def playground(mb):
     """Swings on an A-frame on the left, a tower with a red roof and a yellow slide on the right, a little climbing arch."""
     H = 2.8
-    # The swings: an A at each end, a top bar, three swings.
     for y0 in (-3.9, 3.9):
         beam(mb, (-6.8, y0, 0), (-6.8 + 0.5, y0, H), 0.1, BLUE)
         beam(mb, (-5.8, y0, 0), (-6.8 + 0.5, y0, H), 0.085, BLUE)
@@ -455,7 +436,6 @@ def playground(mb):
         beam(mb, (-6.3, y - 0.3, H - 0.06), (-6.3, y - 0.3, 0.55), 0.02, METAL)
         beam(mb, (-6.3, y + 0.3, H - 0.06), (-6.3, y + 0.3, 0.55), 0.02, METAL)
         b2(mb, -6.45, -6.15, y - 0.36, y + 0.36, 0.5, 0.56, RED)
-    # The tower: four posts, a deck, a pyramid roof.
     for x, y in ((1.0, -1.2), (3.4, -1.2), (1.0, 1.2), (3.4, 1.2)):
         b2(mb, x - 0.09, x + 0.09, y - 0.09, y + 0.09, 0.0, 3.3, WOOD_L, skip=("-z",))
     b2(mb, 0.86, 3.54, -1.34, 1.34, 1.5, 1.62, YELLOW)
@@ -466,7 +446,6 @@ def playground(mb):
     mb.face([(3.56, 1.36, 3.42), (0.84, 1.36, 3.42), (2.2, 0, 4.2)], RED, hint=(0, 1, 1))
     mb.face([(3.56, -1.36, 3.42), (3.56, 1.36, 3.42), (2.2, 0, 4.2)], RED, hint=(1, 0, 1))
     mb.face([(0.84, 1.36, 3.42), (0.84, -1.36, 3.42), (2.2, 0, 4.2)], RED, hint=(-1, 0, 1))
-    # The slide down to the right.
     w = 0.45
     prof = [(3.54, 1.56), (4.1, 1.5), (6.2, 0.4), (7.0, 0.25)]
     for i in range(len(prof) - 1):
@@ -477,13 +456,11 @@ def playground(mb):
             mb.face([(a[0], s * w, a[1] - 0.06), (b[0], s * w, b[1] - 0.06), (b[0], s * (w + 0.06), b[1] + 0.16), (a[0], s * (w + 0.06), a[1] + 0.16)], ORANGE, hint=(0, s, 0))
     beam(mb, (6.2, -0.3, 0), (6.2, -0.3, 0.32), 0.07, METAL)
     beam(mb, (6.2, 0.3, 0), (6.2, 0.3, 0.32), 0.07, METAL)
-    # The ladder up to the deck on the left of the tower.
     beam(mb, (0.15, -0.3, 0), (0.86, -0.3, 1.55), 0.05, WOOD_L)
     beam(mb, (0.15, 0.3, 0), (0.86, 0.3, 1.55), 0.05, WOOD_L)
     for k in range(1, 5):
         x = 0.15 + 0.71 * k / 5
         beam(mb, (x, -0.3, 1.55 * k / 5), (x, 0.3, 1.55 * k / 5), 0.04, METAL_L)
-    # A climbing arch and a spring toy at the front.
     n = 7
     for k in range(n):
         t0, t1 = math.pi * k / n, math.pi * (k + 1) / n
@@ -493,7 +470,6 @@ def playground(mb):
         t = math.pi * k / n
         if k % 2 == 0:
             beam(mb, (-2.8, 1.3 * math.cos(t) + 2.6, 1.4 * math.sin(t)), (-1.6, 1.3 * math.cos(t) + 2.6, 1.4 * math.sin(t)), 0.045, METAL_L)
-    # The two ends of the box: small posts that frame the piece.
     b2(mb, -7.0, -6.9, -4.5, -4.4, 0.0, 0.5, METAL, skip=("-z",))
     b2(mb, 6.9, 7.0, 4.4, 4.5, 0.0, 0.5, METAL, skip=("-z",))
 
@@ -516,7 +492,7 @@ def stop_sign(mb):
     r1 = 0.355
     inner = [(r1 * math.cos(math.pi / 8 + i * math.pi / 4), zc + r1 * math.sin(math.pi / 8 + i * math.pi / 4)) for i in range(8)]
     extrude_y(mb, inner, 0.0, 0.02, RED, cap_back=False)
-    # A pale bar across, the word's place.
+    # pale bar across: the word is drawn here
     b2(mb, -0.2, 0.2, 0.02, 0.05, zc - 0.05, zc + 0.05, WHITE, skip=("-y",))
 
 
@@ -593,7 +569,6 @@ def water_tower(mb):
     prof = [(0.0, H), (4.0, H + 0.5), (6.6, H + 2.2), (R, H + 4.6), (R, H + 7.2), (6.4, H + 9.4), (3.6, H + 11.0), (0.0, H + 12.0)]
     cols = {0: WATER_T, 1: WATER_T, 2: SKY, 3: WHITE, 4: SKY, 5: WHITE, 6: WHITE}
     lathe(mb, 0, 0, prof, 16, lambda k: cols[k])
-    # A little rail round the waist.
     n = 16
     for i in range(n):
         a0, a1 = i * 2 * math.pi / n, (i + 1) * 2 * math.pi / n
@@ -616,7 +591,6 @@ def wall(mb):
         for s in (1, -1):
             a, b = (T, T + 0.03) if s > 0 else (-T - 0.03, -T)
             sk = "-x" if s > 0 else "+x"
-            # Boards that catch the light differently, a post between each panel.
             b2(mb, a, b, ya + 0.25, ya + each * 0.5 - 0.02, 0.45, H - 0.12, WOOD_L if i % 2 else WOOD, skip=(sk, "-z", "+z"))
             b2(mb, a, b, ya + each * 0.5 + 0.02, ya + each - 0.25, 0.45, H - 0.12, WOOD if i % 2 else WOOD_L, skip=(sk, "-z", "+z"))
             pa, pb = (T, T + 0.06) if s > 0 else (-T - 0.06, -T)
@@ -685,7 +659,7 @@ def hills(mb):
         t = i * 2 * math.pi / n
         for j in range(m + 1):
             r = R0 + (R1 - R0) * j / m
-            # A square ring's reach at this angle, so that the corners stay as far away as the sides.
+            # square ring reach at this angle: corners stay as far out as the sides
             P[i][j] = (r * math.cos(t), r * math.sin(t), height(i, j) if 0 < j < m else 0.0)
     cols = [HILL_A, HILL_B, HILL_C, HILL_D]
     for i in range(n):

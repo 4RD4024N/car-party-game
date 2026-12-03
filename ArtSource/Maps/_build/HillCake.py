@@ -1,17 +1,10 @@
-# TAÇ KAPMA map 2: "Dev Doğum Günü Pastası" (Map_Hill_02) - a giant three-tier birthday cake on a party table, warm
-# afternoon light through the window.
-#   tier 1  r 24, top at 0   (frosting lip 0.3 m at the edge, then the cake side drops 7 m to the plate)
-#   tier 2  r 16, top at +2.5 (six striped candles stand on it as pillars, their flames flicker)
-#   tier 3  r 8,  top at +5   (the King of the Hill ring, r 5.5, a crown in the middle)
-#   a spiral icing ramp winds up clockwise: tier 1 -> tier 2 round tier 2's side, tier 2 -> tier 3 round tier 3's side
-#   a rolling cherry (3 m) comes down the spiral every 20 s (MK_CHERRY_### is its path; HillCakeShow.cs rolls it)
-#   backdrop: the plate, the gingham table (200 x 120), gift boxes, balloons, a party hat, a cup, the room and window
-# One SumoArenaSet arena (ARENA_02_cake: MK_ARENA_CENTER, MK_SPAWN_1..8, MK_HILL scaled to the ring radius) like the
-# sumo islands, so KingOfTheHillMode plays it as is.
-# Usage: blender -b --factory-startup --python HillCake.py [-- render]
-# Out: Assets/_Game/Art/Arenas/HillCake.fbx, ArtSource/Maps/HillCake.blend, ArtSource/Maps/_build/HillCake_report.json,
-#      renders in ArtSource/Renders/Maps/HillCake_*.png (with "render")
-# Colours snap to the nearest cell already on the city palette (the palette is never added to).
+# TAÇ KAPMA map 2, Dev Doğum Günü Pastası (Map_Hill_02): giant three-tier birthday cake on a party table
+# tier 1 r 24 top 0 (frosting lip 0.3 m, side drops 7 m to the plate); tier 2 r 16 top +2.5; tier 3 r 8 top +5 (hill ring r 5.5)
+# spiral icing ramp climbs clockwise: tier 1 -> 2 round tier 2's side, tier 2 -> 3 round tier 3's side
+# a 3 m cherry rolls down the spiral every 20 s (MK_CHERRY_### is its path; HillCakeShow.cs rolls it)
+# one SumoArenaSet arena (ARENA_02_cake: MK_ARENA_CENTER, MK_SPAWN_1..8, MK_HILL scaled to the ring radius) so KingOfTheHillMode plays it as is
+# run: blender -b --factory-startup --python HillCake.py [-- render]
+# out: Assets/_Game/Art/Arenas/HillCake.fbx, ArtSource/Maps/HillCake.blend
 import sys, os, math, random, json
 import bpy
 from mathutils import Vector
@@ -28,7 +21,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "HillCake.blend")
 OUT_REPORT = os.path.join(HERE, "HillCake_report.json")
 OUT_REN = os.path.join(BASE, "ArtSource", "Renders", "Maps")
 
-# ---- palette: the nearest cell there is (never a new one)
 _orig = L.cell_of
 _snap, _pal = {}, []
 
@@ -56,12 +48,12 @@ N = 120                      # wall facets round a tier (3 degrees each); ramps 
 STEP = 360.0 / N
 R1, R2, R3 = 24.0, 16.0, 8.0
 Z1, Z2, Z3 = 0.0, 2.5, 5.0
-Z_PLATE = -7.0               # tier 1's foot, the plate's surface
-Z_TABLE = -7.6               # the tablecloth
-Z_FLOOR = -128.0             # the room's floor
+Z_PLATE = -7.0
+Z_TABLE = -7.6
+Z_FLOOR = -128.0
 Z_CEIL = 262.0
 HILL_R = 5.5
-RW = 3.6                     # ramp width
+RW = 3.6
 # Ramp 1 (tier 1 -> 2): bottom at 60 deg, climbs clockwise to -60, flat landing on to -75.
 RA1 = (60.0, -60.0, -75.0)
 # Ramp 2 (tier 2 -> 3): bottom at -99, climbs clockwise to -229, a long landing on to -264 (a car needs its length
@@ -71,7 +63,6 @@ CANDLE_R = 12.0
 CANDLE_ANGLES = (-45.0, -18.0, 9.0, 36.0, 63.0, 88.0)
 CHERRY_R = 1.5
 
-# colours (palette cells)
 CREAM, CREAM2, WHITE = "f4ecd8", "f0ece0", "f2f2ed"
 BABY, LAV, PINK, RASP, MAGENTA = "a8d0ff", "e0c2ff", "f0b8c0", "ff73b3", "f2268c"
 BUTTER, MUSTARD, TEAL = "f3e3a0", "d9ad33", "4aa58e"
@@ -104,10 +95,8 @@ def build(mb, name, loc=(0, 0, 0)):
     return ob
 
 
-# ================================================================ helpers
-
 def ring_wall(mb, r, rows, n=N, a0=0.0, a1=360.0):
-    """Vertical wall round the centre, facing out; rows: (z0, z1, colfn(i))."""
+    """Vertical wall round the centre, facing out; rows: (z0, z1, colfn(i))"""
     k = max(1, int(round(abs(a1 - a0) / (360.0 / n))))
     for i in range(k):
         a, b = a0 + (a1 - a0) * i / k, a0 + (a1 - a0) * (i + 1) / k
@@ -127,8 +116,6 @@ def annulus(mb, r0, r1, z, colfn, n=N, a0=0.0, a1=360.0):
 
 
 def bead(mb, path, rb, h, colfn, closed=False, nprof=6, shell=3, caps=True):
-    """Piped icing: a half tube along a path lying on a surface (its base edges on the surface, no bottom), pinched
-    every `shell` points into shells."""
     m = len(path)
     rings = []
     for i, p in enumerate(path):
@@ -163,7 +150,6 @@ def circle_path(r, z, a0, a1, step=1.0, cx=0.0, cy=0.0):
 
 
 def revolve(mb, cx, cy, z0, prof, n, colfn, a0=0.0):
-    """Surface of revolution; prof: (r, z) bottom to top on the outside. colfn(segment, i)."""
     for s in range(len(prof) - 1):
         (ra, za), (rb, zb) = prof[s], prof[s + 1]
         dr, dz = rb - ra, zb - za
@@ -194,7 +180,6 @@ def sphere(mb, c, rx, ry, rz, nu, nv, colfn):
 
 
 def obox(mb, cx, cy, ang, hl, hw, z0, z1, col, top=None, skip=("-z",)):
-    """Box turned `ang` degrees about Z, half length hl (along its X), half width hw; skip: faces left out."""
     t = math.radians(ang)
     ux, uy, vx, vy = math.cos(t), math.sin(t), -math.sin(t), math.cos(t)
 
@@ -216,7 +201,7 @@ def box(mb, x0, x1, y0, y1, z0, z1, col, top=None, skip=("-z",)):
 
 
 def tube(mb, pts, r, col, n=5, caps=True):
-    """Thin round tube through 3D points (strings, stems)."""
+    """Thin round tube through 3D points (strings, stems)"""
     rings = []
     for i, p in enumerate(pts):
         q0, q1 = Vector(pts[max(i - 1, 0)]), Vector(pts[min(i + 1, len(pts) - 1)])
@@ -235,7 +220,6 @@ def tube(mb, pts, r, col, n=5, caps=True):
 
 
 def dome_dot(mb, R, a, z, rd, col, off=0.02, rise=0.1, n=6):
-    """A domed dot on a tier's wall facet centred at angle a (parallel to the facet, a little off it)."""
     i = math.floor(a / STEP)
     mid = (i + 0.5) * STEP
     m = math.radians(mid)
@@ -268,7 +252,7 @@ class Poisson:
 
 
 def in_arc(a, a0, a1):
-    """a within the arc going counter-clockwise from a0 to a1 (degrees)."""
+    """a within the arc going counter-clockwise from a0 to a1 (degrees)"""
     a, a0, a1 = a % 360, a0 % 360, a1 % 360
     return a0 <= a <= a1 if a0 <= a1 else (a >= a0 or a <= a1)
 
@@ -279,9 +263,7 @@ def ramp_z(ra, z0, z1, a):
     return z0 + (z1 - z0) * min(1.0, max(0.0, t))
 
 
-# ================================================================ the cake
 def tiers():
-    # --- decks (ROAD): tier 1 from tier 2's foot to the edge, tier 2 from tier 3's foot, tier 3 whole with the ring band
     mb = MB()
     annulus(mb, R2, R1, Z1, lambda i: CREAM)
     build(mb, "ROAD_HillCakeTier1")
@@ -295,15 +277,12 @@ def tiers():
     annulus(mb, HILL_R + 0.3, R3, Z3, lambda i: WHITE, n=N)
     build(mb, "ROAD_HillCakeTier3")
 
-    # --- sides (SOLID): tier 1 baby blue over a cream foot band, tier 2 lavender/white stripes, tier 3 pink
     mb = MB()
     ring_wall(mb, R1, [(Z_PLATE, Z_PLATE + 0.9, lambda i: CREAM), (Z_PLATE + 0.9, Z1, lambda i: BABY)])
     ring_wall(mb, R2, [(Z1, Z2, lambda i: LAV if (i // 2) % 2 == 0 else CREAM2)])
     ring_wall(mb, R3, [(Z2, Z3, lambda i: PINK)])
     build(mb, "SOLID_HillCakeTierSides")
 
-    # --- lips and borders (SOLID): tier 1's frosting lip all round (0.3 m), tier 2 / 3 rims open where the ramps land,
-    # the shell borders at the foot of tiers 2 and 3 (left out under the ramps)
     mb = MB()
     bead(mb, circle_path(R1 - 0.3, Z1, 0, 360, 1.0)[:-1], 0.3, 0.36, lambda i: WHITE, closed=True)
     bead(mb, circle_path(R2 - 0.3, Z2, -48, 279, 1.0), 0.3, 0.36, lambda i: WHITE)
@@ -312,7 +291,6 @@ def tiers():
     bead(mb, circle_path(R3 + 0.08, Z2, 264, 453, 1.0), 0.26, 0.28, lambda i: PINK)
     build(mb, "SOLID_HillCakeLips")
 
-    # --- decoration on the sides (DECO): swags with rosettes on tier 1, polka dots, the foot border on the plate
     mb = MB()
     nsw = 30
     for k in range(nsw):
@@ -340,8 +318,7 @@ def tiers():
 
 
 def ramps():
-    """The spiral icing ramp: two pieces round tiers 2 and 3, climbing clockwise, a flat landing at the top, a piped
-    lip on the outer edge and across the landing's end."""
+    """The spiral icing ramp"""
     for idx, (ra, rin, z0, z1) in enumerate(((RA1, R2, Z1, Z2), (RA2, R3, Z2, Z3)), 1):
         rout = rin + RW
         rmid = rin + RW / 2
@@ -362,7 +339,6 @@ def ramps():
             mb.face([P(rout, a, z0), P(rout, b, z0), P(rout, b, zb), P(rout, a, za)], RASP, hint=outward((a + b) / 2))
         t = math.radians(land)
         mb.face([P(rin, land, z0), P(rout, land, z0), P(rout, land, z1), P(rin, land, z1)], RASP, hint=(math.sin(t), -math.cos(t), 0))
-        # the lip along the outer edge, and across the end of the landing
         lip = [P(rout - 0.3, a, ramp_z(ra, z0, z1, a)) for a in angles(bot, land + 1.0, 1.0)]
         bead(mb, lip, 0.3, 0.36, lambda i: WHITE)
         # (ramp 2's stops short of tier 3, so a car curving in off the landing does not catch it: its turning circle is
@@ -381,7 +357,6 @@ def candles():
         cx, cy, _ = P(CANDLE_R, a, 0)
         mb = MB()
         z = Z2
-        # a flower-shaped holder (no bottom)
         n = 20
         outer = [(cx + (0.75 if i % 2 == 0 else 0.62) * math.cos(2 * math.pi * i / n), cy + (0.75 if i % 2 == 0 else 0.62) * math.sin(2 * math.pi * i / n))
                  for i in range(n)]
@@ -389,12 +364,10 @@ def candles():
             p, q = outer[i], outer[(i + 1) % n]
             mb.face([(p[0], p[1], z), (q[0], q[1], z), (q[0], q[1], z + 0.25), (p[0], p[1], z + 0.25)], holders[k], away=(cx, cy, z + 0.1))
         ring_in = [(cx + 0.5 * math.cos(2 * math.pi * i / 12), cy + 0.5 * math.sin(2 * math.pi * i / 12)) for i in range(12)]
-        # holder's top: from the scalloped edge in to the candle's foot (fan between the outline and the candle)
         for i in range(n):
             p, q = outer[i], outer[(i + 1) % n]
             ca = math.atan2((p[1] + q[1]) / 2 - cy, (p[0] + q[0]) / 2 - cx)
             mb.face([(p[0], p[1], z + 0.25), (q[0], q[1], z + 0.25), (cx + 0.5 * math.cos(ca), cy + 0.5 * math.sin(ca), z + 0.25)], holders[k], hint=UP)
-        # body: diagonal stripes
         rows, nseg = 11, 12
         zb, zt = z + 0.25, z + 3.75
         for row in range(rows):
@@ -403,7 +376,6 @@ def candles():
                 a0, a1 = 360.0 * i / nseg, 360.0 * (i + 1) / nseg
                 col = stripes[k][((i + row) // 2) % 2]
                 mb.face([P(0.5, a0, za, cx, cy), P(0.5, a1, za, cx, cy), P(0.5, a1, zc, cx, cy), P(0.5, a0, zc, cx, cy)], col, hint=outward((a0 + a1) / 2))
-        # melted top: a soft rim, a dished pool, drips down the side
         revolve(mb, cx, cy, zt, [(0.5, 0.0), (0.46, 0.12), (0.36, 0.14), (0.2, 0.08), (0.0, 0.07)], nseg, lambda s, i: stripes[k][0])
         for d in range(4):
             da = 360.0 * d / 4 + 20 * k
@@ -416,10 +388,8 @@ def candles():
             pts = [(base[0] + tx * 0.12, base[1] + ty * 0.12, zt + 0.02), (base[0] - tx * 0.12, base[1] - ty * 0.12, zt + 0.02),
                    (base[0] - tx * 0.09, base[1] - ty * 0.09, zt - ln), (base[0], base[1], zt - ln - 0.12), (base[0] + tx * 0.09, base[1] + ty * 0.09, zt - ln)]
             mb.face(pts, stripes[k][0], hint=(nx, ny, 0))
-        # wick
         tube(mb, [(cx, cy, zt + 0.07), (cx + 0.03, cy, zt + 0.3), (cx + 0.05, cy + 0.02, zt + 0.45)], 0.05, "2a2a2a", n=5)
         build(mb, "SOLID_HillCakeCandle_%d" % (k + 1))
-        # the flame (origin at its foot, so it can flicker by scale)
         fz = zt + 0.36
         fm = MB()
         revolve(fm, 0, 0, 0, [(0.0, 0.0), (0.22, 0.12), (0.32, 0.38), (0.26, 0.7), (0.12, 1.02), (0.0, 1.3)], 10, lambda s, i: "ffe27a")
@@ -437,7 +407,7 @@ def cherry_model():
         r = CHERRY_R * math.sin(th)
         z = CHERRY_R * math.cos(th)
         if j == 1:
-            z -= 0.18          # the dimple where the stem goes in
+            z -= 0.18
         rings.append([(r * math.cos(2 * math.pi * i / nu), r * math.sin(2 * math.pi * i / nu), z) for i in range(nu)])
     top = (0, 0, CHERRY_R - 0.3)
     bot = (0, 0, -CHERRY_R)
@@ -454,7 +424,6 @@ def cherry_model():
         mb.face([bot, rings[-1][(i + 1) % nu], rings[-1][i]], CHERRY, hint=(0, 0, -1))
     stem = [(0, 0, CHERRY_R - 0.32), (0.05, 0.0, CHERRY_R + 0.3), (0.22, 0.0, CHERRY_R + 0.9), (0.5, 0.0, CHERRY_R + 1.35), (0.85, 0.0, CHERRY_R + 1.55)]
     tube(mb, stem, 0.09, STEM, n=6)
-    # a leaf at the stem's top (a shallow fold, not a flat card)
     lx, lz = 0.85, CHERRY_R + 1.55
     leaf = [(lx, 0, lz), (lx + 0.35, 0.28, lz + 0.12), (lx + 0.9, 0.3, lz + 0.2), (lx + 1.3, 0.0, lz + 0.15), (lx + 0.9, -0.3, lz + 0.2), (lx + 0.35, -0.28, lz + 0.12)]
     spine = [(lx, 0, lz + 0.04), (lx + 1.3, 0.0, lz + 0.19)]
@@ -466,8 +435,7 @@ def cherry_model():
 
 
 def cherry_path():
-    """The cherry's path (its centre): from the top landing down ramp 2, across tier 2, down ramp 1, over tier 1 and
-    off the edge; MK_CHERRY_### every few metres."""
+    """The cherry's path (its centre)"""
     pts = []
     bot2, top2, land2 = RA2
     rm2 = R3 + RW / 2
@@ -475,7 +443,7 @@ def cherry_path():
         pts.append(P(rm2, a, ramp_z(RA2, Z2, Z3, a) + CHERRY_R))
     bot1, top1, land1 = RA1
     rm1 = R2 + RW / 2
-    a_end = land1 + 13.0       # onto ramp 1's landing, near its top
+    a_end = land1 + 13.0
     legs = [((bot2, rm2), (-72.0, 14.0), 8), ((-72.0, 14.0), (a_end, rm1), 8)]
     for (a0, r0), (a1, r1), n in legs:
         for k in range(1, n + 1):
@@ -484,7 +452,6 @@ def cherry_path():
             pts.append(P(r0 + (r1 - r0) * s, a0 + (a1 - a0) * t, Z2 + CHERRY_R))
     for a in angles(a_end + 3.0, bot1, 3.0):
         pts.append(P(rm1, a, ramp_z(RA1, Z1, Z2, a) + CHERRY_R))
-    # run-off over tier 1, over the lip and past the edge
     for k in range(1, 11):
         t = k / 10
         a = bot1 + 16.0 * t
@@ -494,14 +461,12 @@ def cherry_path():
     return pts
 
 
-# ================================================================ the plate, the table, the party things
 def plate():
     mb = MB()
     annulus(mb, R1, 27.0, Z_PLATE, lambda i: "efefea", n=96)
     prof = [(27.0, 0.0), (28.6, 0.18), (29.9, 0.45), (30.7, 0.68), (31.0, 0.72), (31.2, 0.55), (31.25, -0.6)]
     revolve(mb, 0, 0, Z_PLATE, prof, 96, lambda s, i: GOLD if s in (3, 4) else "efefea")
     build(mb, "SOLID_HillCakePlate")
-    # strawberries round the cake's foot
     mb = MB()
     for k in range(24):
         a = 15.0 * k + 7.5
@@ -539,7 +504,6 @@ def table():
             c = MUSTARD if (i % 2 == 0 and j % 2 == 0) else (BUTTER if (i % 2 == 0 or j % 2 == 0) else "efefea")
             mb.face([(x0, y0, Z_TABLE), (x0 + cell, y0, Z_TABLE), (x0 + cell, y0 + cell, Z_TABLE), (x0, y0 + cell, Z_TABLE)], c, hint=UP)
     build(mb, "ROAD_HillCakeTable")
-    # the cloth's hanging sides (scalloped hem) and the table's legs
     mb = MB()
     drop = 16.0
     for side in range(4):
@@ -587,7 +551,6 @@ def gift_box(mb, cx, cy, yaw, sx, sy, h, col, rib):
 
     def L2(s, w):
         return (cx + ux * s + vx * w, cy + uy * s + vy * w)
-    # ribbons down the four sides (box and lid), a little proud of them, and the cross over the top (two heights)
     for (along_u, half_other, half_along) in ((True, hy, hx), (False, hx, hy)):
         for sgn in (-1, 1):
             for (off, za, zb) in ((half_other + 0.12, z0, zt - lid), (half_other + 0.92, zt - lid, zt)):
@@ -604,11 +567,9 @@ def gift_box(mb, cx, cy, yaw, sx, sy, h, col, rib):
         else:
             q = [L2(-hx - 0.92, -rw / 2), L2(hx + 0.92, -rw / 2), L2(hx + 0.92, rw / 2), L2(-hx - 0.92, rw / 2)]
         mb.face([(p[0], p[1], zt + lift) for p in q], rib, hint=UP)
-        # the ribbon's edges over the lid's top edge
         for p, qq in ((q[0], q[1]), (q[2], q[3])):
             mb.face([(p[0], p[1], zt), (qq[0], qq[1], zt), (qq[0], qq[1], zt + lift), (p[0], p[1], zt + lift)], rib,
                     away=(cx, cy, zt))
-    # the bow: two loops, a knot, two tails
     zb = zt + 0.12
     for sgn in (-1, 1):
         c = (cx + ux * sgn * 2.6, cy + uy * sgn * 2.6, zb + 1.7)
@@ -624,7 +585,6 @@ def party_things():
     mb = MB()
     for g in GIFTS:
         anchors.append(gift_box(mb, *g))
-    # a small yellow box stacked on the blue one (offset and turned; no bottom, a hair above)
     cx, cy = SMALL_GIFT
     z0 = Z_TABLE
     obox(mb, cx, cy, 31.0, 6.5, 5.5, z0, z0 + 8.0, BUTTER, skip=("-z", "+z"))
@@ -635,7 +595,6 @@ def party_things():
     sphere(mb, (cx, cy, z0 + 10.9), 1.3, 1.3, 0.9, 8, 5, lambda j, i: RASP)
     build(mb, "SOLID_HillCakeGiftBox")
 
-    # a party hat, a cup with juice, a stack of paper plates
     mb = MB()
     hx, hy = HAT
     prof = [(7.0, 0.0), (5.6, 4.0), (4.2, 8.0), (2.8, 12.0), (1.4, 16.0), (0.25, 19.6)]
@@ -645,7 +604,6 @@ def party_things():
     prof = [(5.0, 0.0), (5.6, 5.0), (6.2, 10.0), (6.6, 14.0), (6.9, 14.3)]
     revolve(mb, cx, cy, Z_TABLE, prof, 16, lambda s, i: (WHITE if i % 2 else "3380bf") if s < 3 else WHITE)
     inner = [(6.5, 14.3), (6.2, 13.2), (5.9, 12.0)]
-    # the cup's inside wall (facing in) and the juice
     for s in range(len(inner) - 1):
         (ra, za), (rb, zb2) = inner[s], inner[s + 1]
         for i in range(16):
@@ -671,7 +629,6 @@ def party_things():
             mb.face([P(10.8, 15.0 * i, z + 0.66, px + ox, py + oy) for i in range(24)], WHITE, hint=UP)
     build(mb, "DECO_HillCakePartyThings")
 
-    # confetti on the cloth (none on top of another, kept off the things on the table)
     mb = MB()
     rnd = random.Random(7)
     pois = Poisson(3.2)
@@ -713,7 +670,6 @@ def balloons(anchor):
     return out
 
 
-# ================================================================ the room (backdrop, no colliders but the floor)
 RX0, RX1, RY0, RY1 = -330.0, 330.0, -320.0, 240.0
 WIN_X, WIN_Z0, WIN_Z1 = 150.0, 4.0, 214.0
 
@@ -728,12 +684,10 @@ def room():
                 ("b07a45", "9a5a3c", "c48d55")[i % 3], hint=UP)
     build(mb, "ROAD_HillCakeRoomFloor")
 
-    # a round rug under the table
     mb = MB()
     annulus(mb, 0.0, 120.0, Z_FLOOR + 0.06, lambda i: "f0b8c0" if (i // 4) % 2 else "cdb7e6", n=48)
     build(mb, "DECO_HillCakeRug")
 
-    # walls: wallpaper stripes, the window in the back wall, skirting, the ceiling
     mb = MB()
     stripe = 16.0
 
@@ -764,7 +718,6 @@ def room():
     wall_x(RX1, -1)
     wall_y(RY0, 1)
     wall_y(RY1, -1, hole=True)
-    # skirting boards (no back faces against the wall)
     box(mb, RX0, RX1, RY1 - 3.0, RY1, Z_FLOOR, Z_FLOOR + 12.0, WHITE, skip=("-z", "+y", "-x", "+x"))
     box(mb, RX0, RX1, RY0, RY0 + 3.0, Z_FLOOR, Z_FLOOR + 12.0, WHITE, skip=("-z", "-y", "-x", "+x"))
     box(mb, RX0, RX0 + 3.0, RY0 + 3.0, RY1 - 3.0, Z_FLOOR, Z_FLOOR + 12.0, WHITE, skip=("-z", "-x", "+y", "-y"))
@@ -775,7 +728,6 @@ def room():
     mb.face([(RX0, RY0, Z_CEIL), (RX1, RY0, Z_CEIL), (RX1, RY1, Z_CEIL), (RX0, RY1, Z_CEIL)], "f0ece0", hint=(0, 0, -1))
     build(mb, "BLD_HillCakeRoomCeiling")
 
-    # the window: a recess, a deep sill, frame and glazing bars, curtains, a picture
     mb = MB()
     dep = 14.0
     y0, y1 = RY1, RY1 + dep
@@ -793,7 +745,6 @@ def room():
         segs = [(-WIN_X + 5.0, -WIN_X / 3 - 2.5), (-WIN_X / 3 + 2.5, WIN_X / 3 - 2.5), (WIN_X / 3 + 2.5, WIN_X - 5.0)]
         for (xa, xb) in segs:
             box(mb, xa, xb, fy0 + 0.3, fy1 - 0.3, za, zb, WHITE, skip=("-x", "+x") + (("-z",) if z == WIN_Z0 else (("+z",) if z == WIN_Z1 else ())))
-    # curtains: pleats hanging from a rod either side
     for sgn in (-1, 1):
         xs = [sgn * (WIN_X - 30.0 + 8.0 * k) for k in range(12)]
         ys = [RY1 - 6.0 - (4.0 if k % 2 else 0.0) for k in range(12)]
@@ -804,7 +755,6 @@ def room():
                     col, hint=(0, -1, 0))
         tube(mb, [(sgn * (WIN_X - 31.0), RY1 - 3.0, Z_FLOOR + 120.0), (sgn * (WIN_X + 50.0), RY1 - 10.0, Z_FLOOR + 118.0)], 1.0, GOLD, n=5)
     tube(mb, [(-WIN_X - 60.0, RY1 - 4.0, WIN_Z1 + 24.0), (WIN_X + 60.0, RY1 - 4.0, WIN_Z1 + 24.0)], 1.6, GOLD, n=6)
-    # a child's drawing in a frame on the left wall
     fx = RX0
     box(mb, fx, fx + 2.0, -60.0, 60.0, 40.0, 130.0, "8a4a22", skip=("-x",))
     mb.face([(fx + 2.3, -54.0, 46.0), (fx + 2.3, 54.0, 46.0), (fx + 2.3, 54.0, 124.0), (fx + 2.3, -54.0, 124.0)], WHITE, hint=(1, 0, 0))
@@ -815,7 +765,6 @@ def room():
     mb.face([(fx + 2.6, 4.0, 46.5), (fx + 2.6, 54.0 - 0.5, 46.5), (fx + 2.6, 54.0 - 0.5, 56.0), (fx + 2.6, 4.0, 56.0)], "38853d", hint=(1, 0, 0))
     build(mb, "BLD_HillCakeRoomWindow")
 
-    # outside the window: an afternoon sky, a garden hedge, a tree (lit by itself in the game)
     mb = MB()
     yo = RY1 + 60.0
     bands = [(WIN_Z0 - 20, 40.0, "6fae59"), (40.0, 70.0, "bfeafa"), (70.0, 130.0, "a8d0ff"), (130.0, WIN_Z1 + 30, "8cbfe6")]
@@ -831,7 +780,6 @@ def room():
     mb.face(sun, "ffe9a8", hint=(0, -1, 0))
     build(mb, "BLD_HillCakeOutside")
 
-    # bunting across the back wall, either side of the window and over it
     mb = MB()
     cols = (RED, "ffd933", "3380bf", "38853d", RASP, "ff8a1f")
     yb = RY1 - 2.5
@@ -848,7 +796,6 @@ def room():
     build(mb, "DECO_HillCakeBunting")
 
 
-# ================================================================ sprinkles on the decks
 def sprinkles():
     rnd = random.Random(3)
     pois = Poisson(1.0)
@@ -886,7 +833,6 @@ def sprinkles():
         pois.add(x, y)
         placed += 1
         obox(mb, x, y, rnd.uniform(0, 180), 0.32, 0.08, z, z + 0.05, SPRINKLES[rnd.randrange(len(SPRINKLES))], skip=("-z",))
-    # the crown in the ring (a raised decal)
     for poly in ([(-1.2, -0.7), (1.2, -0.7), (1.2, -0.1), (-1.2, -0.1)], [(-1.2, -0.1), (-0.6, -0.1), (-0.9, 0.7)],
                  [(-0.4, -0.1), (0.4, -0.1), (0.0, 0.9)], [(0.6, -0.1), (1.2, -0.1), (0.9, 0.7)]):
         mb.face([(x * 2.0, y * 2.0, Z3 + 0.03) for x, y in poly], GOLD, hint=UP)
@@ -894,7 +840,6 @@ def sprinkles():
     return placed
 
 
-# ================================================================ build
 tiers()
 ramps()
 flames = candles()
@@ -906,7 +851,6 @@ balloons(anchors[0])
 room()
 n_spr = sprinkles()
 
-# markers
 mk("MK_ARENA_CENTER", (0, 0, Z1), parent=ROOT)
 mk("MK_HILL", (0, 0, Z3), 0.0, (HILL_R, 1, 1), parent=ROOT)
 SPAWN_TAB = [0, 180, 90, 270, 45, 225, 135, 315]
@@ -915,7 +859,7 @@ for i, d in enumerate(SPAWN_TAB, 1):
     a = 22.5 + d
     x, y, _ = P(21.8, a, 0)
     t = math.radians(a)
-    mk("MK_SPAWN_%d" % i, (x, y, Z1 + 0.3), face_dir_deg(math.sin(t), -math.cos(t)), parent=ROOT)  # facing clockwise
+    mk("MK_SPAWN_%d" % i, (x, y, Z1 + 0.3), face_dir_deg(math.sin(t), -math.cos(t)), parent=ROOT)
     spawns.append((round(x, 2), round(y, 2)))
 path = cherry_path()
 for i, p in enumerate(path):
@@ -942,7 +886,6 @@ for o in bpy.data.objects:
             break
 INFO["uv_bad"] = uv_bad
 
-# Export (as export_fbx.py does).
 meshes = [o for o in bpy.data.objects if o.type == "MESH"]
 bpy.ops.object.select_all(action="DESELECT")
 for o in bpy.data.objects:
@@ -956,7 +899,6 @@ print("BUILD_INFO " + json.dumps({k: v for k, v in INFO.items() if k != "objects
 print("EXPORTED", OUT_FBX, os.path.getsize(OUT_FBX))
 
 
-# ================================================================ renders (small, CPU)
 def render_views():
     os.makedirs(OUT_REN, exist_ok=True)
     sc = bpy.context.scene
@@ -985,7 +927,6 @@ def render_views():
     ld.color = (1.0, 0.86, 0.68)
     sun = bpy.data.objects.new("Sun", ld)
     sc.collection.objects.link(sun)
-    # from the window (+Y), low afternoon sun
     sun.rotation_euler = (Vector((0.35, -1.0, -0.55))).to_track_quat("-Z", "Y").to_euler()
     cd = bpy.data.cameras.new("Cam")
     cd.clip_end = 3000

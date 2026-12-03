@@ -8,15 +8,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// A 10×10 floor of cells a little bigger than a car, every ten seconds:
-    /// Shuffle (4.5 s): 1-2-3-4 flash at random on the screen and come and go on every cell.
-    /// Reveal (4 s): one number is picked and shown; each cell keeps the number it shows now. The cells that fell last
-    /// time come back at this moment, so no cell is ever out of reach for good.
-    /// Vanish (1.5 s): the cells without that number fade out and in, then are gone - and whoever is on them falls and
-    /// is out. Fewer cells carry the picked number each time, and the shuffle and the reveal get shorter. The last car
-    /// standing (on a cell, not still falling) scores.
-    /// </summary>
+    /// <summary>10×10 floor of cells: shuffle, reveal a picked number, vanish the cells without it; the last car standing scores.</summary>
     public partial class NumberFloorMode : GameMode
     {
         public const int Idle = 0, Shuffle = 1, Reveal = 2, Vanish = 3;
@@ -60,7 +52,7 @@ namespace CarParty.Modes
         int picked;
         int cycle;
         byte[] labels;
-        readonly Dictionary<NetworkPlayer, int> survivedPicks = new(); // numbers each car outlasted this round (for the match's titles)
+        readonly Dictionary<NetworkPlayer, int> survivedPicks = new();
 
         Transform root;
         GameObject[] cellObjects;
@@ -73,8 +65,7 @@ namespace CarParty.Modes
         public override string DisplayName => Loc.T("mode.number.name");
         public override ChaosKind Chaos => ChaosKind.Tyre;
         public override string Instructions => Loc.T("mode.number.rules");
-        // The last car standing wins only once it really stands: when the floor goes from under two cars they cross the
-        // fall line a frame or two apart, and the first one gone must not hand the round to the other, falling too.
+        // the first car gone must not hand the round to the other, which crosses the fall line a frame later
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
 
@@ -89,7 +80,6 @@ namespace CarParty.Modes
         float ShuffleTimeNow => Mathf.Max(Mathf.Min(shortestShuffle, shuffleTime), shuffleTime - quickerEachTime * cycle);
         float RevealTimeNow => Mathf.Max(Mathf.Min(shortestReveal, revealTime), revealTime - quickerEachTime * cycle);
 
-        // On its wheels over a cell that is still there (not in the air, not over a hole, not off the floor).
         bool Supported(NetworkPlayer player)
         {
             if (!player || !player.IsInWorld || player.TeleportPending || !player.Car || player.Car.GroundedWheelCount == 0) return false;
@@ -106,10 +96,8 @@ namespace CarParty.Modes
             root = null;
             if (fadeMaterials != null) foreach (var m in fadeMaterials) if (m) Destroy(m);
             DisposeScenery();
-            cellObjects = null; // Update waits for a floor again
+            cellObjects = null;
         }
-
-        // ================= Floor (every machine) =================
 
         void BuildFloor()
         {
@@ -131,7 +119,7 @@ namespace CarParty.Modes
                 cellRenderers[i] = ArenaKit.Look(cell);
                 cellMaterials[i] = cellRenderers[i].sharedMaterial;
                 cellLabels[i] = ArenaKit.Label(root, $"Number_{i}", c + tilt * Vector3.up * 0.06f, DigitTurn(i) * Quaternion.Euler(90f, 0f, 0f), "", 0.19f, Color.white);
-                cellLabels[i].fontSize = 128; // the digit fills most of the cell, still crisp
+                cellLabels[i].fontSize = 128;
                 flickerOffset[i] = (float)random.NextDouble() * 10f;
             }
             BuildScenery();
@@ -159,7 +147,6 @@ namespace CarParty.Modes
                 }
                 if (!present) continue;
 
-                // The number on it: flickering in the shuffle, fixed from the reveal on.
                 int number = 0;
                 if (netPhase == Shuffle)
                 {
@@ -177,7 +164,6 @@ namespace CarParty.Modes
                 if (label.text != text) label.text = text;
                 label.color = NumberColors[Mathf.Clamp(number, 0, 4)];
 
-                // Fading: out and in for the whole vanish (three times), then gone.
                 if (state == PartyModeNet.Fading)
                 {
                     fadeMaterials[i] ??= ArenaKit.Fade(FadeColor);
@@ -200,7 +186,6 @@ namespace CarParty.Modes
             int count = Mathf.Max(8, NetworkPlayer.All.Count);
             float angle = (slot % count) / (float)count * Mathf.PI * 2f;
             Vector3 ring = center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (Half * 0.55f);
-            // In the middle of a cell, never astride the seam between two.
             Vector3 position = CellCenter(CellAt(ring)) + Vector3.up * 0.6f;
             return new Pose(position, ArenaKit.Flat(center - position));
         }
@@ -254,7 +239,7 @@ namespace CarParty.Modes
             switch (phase)
             {
                 case Shuffle:
-                    // Whoever is still up as the next number comes outlasted the last one (the fallen are out by now).
+                    // the fallen are out by now, so whoever is still up outlasted the last number
                     if (cycle > 0)
                         foreach (var p in alive)
                             if (p && p.IsInWorld) survivedPicks[p] = survivedPicks.GetValueOrDefault(p) + 1;
@@ -276,7 +261,6 @@ namespace CarParty.Modes
             }
         }
 
-        // A new number; every cell comes back with a number on it, fewer of them with the picked one each time.
         void Pick(PartyModeNet net)
         {
             picked = Random.Range(1, 5);
@@ -312,15 +296,11 @@ namespace CarParty.Modes
             return new List<NetworkPlayer>(alive.Where(p => p));
         }
 
-        // Host, for bots: the cell each is heading for this pick (kept unless another is clearly better: no dithering
-        // between two alike), and how long each takes to read a new number.
+        // host, for bots: the cell each heads for (kept unless another is clearly better) and reading time per number
         readonly Dictionary<NetworkPlayer, (int cycle, int cell)> botTargets = new();
         readonly Dictionary<NetworkPlayer, float> botReaction = new();
 
-        // Bots: on the reveal, after a moment to read it, to the nearest cell with the picked number (one another car
-        // sits on counts for less); in the shuffle, over the cells still there to the one nearest the middle, best placed
-        // for whatever comes next - never across a hole.
-        // No map of the arena for bots: the floor falls away as it goes.
+        // bots: on the reveal to the nearest picked cell (shared cells count for less); in the shuffle to the cell nearest the middle, never across a hole
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -337,7 +317,7 @@ namespace CarParty.Modes
                 int current = kept.cycle == cycle && kept.cell >= 0 && kept.cell < CellCount && labels[kept.cell] == picked ? kept.cell : -1;
                 float currentScore = current >= 0 ? TargetScore(bot, position, current) : float.MaxValue;
                 int best = current;
-                float bestScore = currentScore - cellSize; // another has to be a cell's length better to switch to it
+                float bestScore = currentScore - cellSize;
                 for (int i = 0; i < CellCount; i++)
                 {
                     if (labels[i] != picked || i == current) continue;
@@ -348,7 +328,6 @@ namespace CarParty.Modes
                         best = i;
                     }
                 }
-                // Fewer safe cells than cars: the bold ones go for one a rival is on and shove it off.
                 int safe = 0;
                 for (int i = 0; i < CellCount; i++) if (labels[i] == picked) safe++;
                 if (best >= 0 && safe < alive.Count(p => p && p.IsInWorld) && Aggression(bot) > 0.5f && phase == Reveal)
@@ -366,35 +345,30 @@ namespace CarParty.Modes
                 {
                     botTargets[bot] = (cycle, best);
                     float d = Flat(CellCenter(best) - position).magnitude;
-                    // Quick across the floor (the later numbers show for less time), careful onto the cell itself.
                     float pace = d < cellSize ? 0f : d > cellSize * 4f ? 20f : d > cellSize * 2f ? 14f : 10f;
                     return BotGoal.DriveTo(CellCenter(best), pace, boost: d > cellSize * 4f).Precisely();
                 }
             }
             if (!OverFloor(position)) return BotGoal.DriveTo(center, 6f);
             int here = CellAt(position);
-            // Between the numbers: each to its own spot near the middle (all to the middle would only shove each other off).
+            // each to its own spot; all to the middle would shove each other off
             Vector3 anchor = center + Quaternion.Euler(0f, bot.Slot * 45f, 0f) * Vector3.forward * (cellSize * 1.5f);
             int step = StepToward(here, anchor);
             if (step == here) return BotGoal.DriveTo(Flat(CellCenter(here) - position).magnitude < 1.5f ? hold : CellCenter(here), 0f).Precisely();
             return BotGoal.DriveTo(CellCenter(step), 6f);
         }
 
-        // How far a cell is for a bot (lower is better), with one another car already sits on counted further: it
-        // will be crowded, and the bot shoved off.
         float TargetScore(NetworkPlayer bot, Vector3 position, int cell)
         {
             Vector3 c = CellCenter(cell);
             float mine = Flat(c - position).magnitude;
             bool taken = alive.Any(p => p && p != bot && (p.transform.position - c).sqrMagnitude < cellSize * cellSize * 0.3f);
-            // Another bot already going for it this cycle, and nearer: it will be there first.
             bool claimed = botTargets.Any(t => t.Key && t.Key != bot && t.Value.cycle == cycle && t.Value.cell == cell
                                                && Flat(c - t.Key.transform.position).magnitude < mine);
             return mine + (taken ? cellSize * 2f : 0f) + (claimed ? cellSize * 2f : 0f);
         }
 
-        // The next cell on the way (breadth-first over the cells still there) to the reachable one nearest
-        // <paramref name="anchor"/>; the cell itself when it is that one, or when nothing better is in reach.
+        // breadth-first to the reachable cell nearest the anchor
         int StepToward(int start, Vector3 anchor)
         {
             if (start < 0 || start >= CellCount) return start;
@@ -433,9 +407,7 @@ namespace CarParty.Modes
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        // ================= The HUD as data (every machine, replicated state only; task M-03) =================
-        // The phase, the number picked and the cells are the party net's; standing is being in the world. The rounds
-        // of the floor are counted here from the reveals this machine sees.
+        // HUD as data: replicated state only (task M-03)
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudFell = new();
@@ -443,7 +415,6 @@ namespace CarParty.Modes
 
         public override HudArchetype HudLayout => HudArchetype.Elimination;
 
-        // The cells still standing that carry the number picked.
         static int SafeCells(PartyModeNet net)
         {
             int pick = net.Pick, safe = 0;
@@ -476,7 +447,6 @@ namespace CarParty.Modes
             return entry;
         }
 
-        // Up top: how many still stand, and the phase - shuffling, the number picked (with its seconds), the floor going.
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
@@ -501,7 +471,7 @@ namespace CarParty.Modes
                 : new HudText("hud.number.round", Mathf.Max(1, hudCycle + (net && net.Phase == Shuffle ? 1 : 0)));
         }
 
-        // The number, big, in its colour for as long as it matters (its key in the tables carries the colour).
+        // number in its colour (its key in the tables carries it)
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             var net = PartyModeNet.Instance;

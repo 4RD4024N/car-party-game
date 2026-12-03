@@ -160,7 +160,6 @@ def obox(mb, cx, cy, ang, hl, hw, z0, z1, color, top=None):
     for (a, b) in ((( 1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1))):
         mb.face([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], color, away=c)
 
-# ---------- break-away props (origin at base centre) ----------
 def mb_cone():
     mb = MB()
     mb.box(-0.35, 0.35, -0.35, 0.35, 0, 0.05, "1f1f24")
@@ -198,7 +197,6 @@ def make_brk(root, ctx, kind, loc, color="d91f1f"):
     mb = mb() if mb else mb_barrel(color)
     return mb.build(name, loc=loc, parent=root).name
 
-# ---------- environment decor ----------
 def person(mb, rnd, x, y, z, shirts, skins):
     sc, sk = rnd.choice(shirts), rnd.choice(skins)
     mb.box(x - 0.28, x + 0.28, y - 0.22, y + 0.22, z, z + 0.7, sc, bottom=False)
@@ -232,10 +230,8 @@ def islet(mb, rnd, cx, cy, ztop, r, th, people=14, palms=0):
             person(mb, rnd, cx + math.cos(a) * rr, cy + math.sin(a) * rr, ztop, th["shirts"], th["skins"])
 
 def cloud(mb, rnd, cx, cy, cz, s, cols):
-    """A soft cumulus (decor_lib.soft_cloud), about 2.4 s long."""
     import decor_lib
     decor_lib.soft_cloud(mb, rnd, cx, cy, cz, s * 2.4, tuple(cols[:2]) if len(cols) > 1 else (cols[0], cols[0]))
-
 
 def cloud_boxes_old(mb, rnd, cx, cy, cz, s, cols):
     for k in range(rnd.randint(3, 5)):

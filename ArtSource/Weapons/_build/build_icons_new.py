@@ -1,14 +1,12 @@
-# Savas yarisinin 9 yeni guclendirme simgesi (Teleport, Leader, Hook, Ghost, Smoke, FakeBox, Jump, BoostThief, Mirror)
-# Kurulum + disa aktarim:  blender -b --factory-startup --python build_icons_new.py
-# Kontrol + onizleme:      blender -b --factory-startup --python build_icons_new.py -- --check
-# build_weapons.py ile ayni dil: tek DECO_<Anahtar> mesh, metre, Z yukari, olcek 1, yalnizca palet hucreleri.
+# 9 yeni guclendirme simgesi, build_weapons.py ile ayni dil (DECO_<Anahtar>, metre, Z yukari, palet hucreleri)
+# build: blender -b --factory-startup --python build_icons_new.py   (-- --check: kontrol + onizleme)
 import sys, os, math, json
 import bpy, bmesh
 from mathutils import Vector
 BASE = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
 sys.path.insert(0, BASE + r"\ArtSource\Weapons\_build")
 sys.path.insert(0, BASE + r"\ArtSource\Arenas\_build")
-import build_weapons as W                      # __main__ korumali: import edince bir sey kurmaz
+import build_weapons as W
 from build_weapons import Ax, lathe, annulus, hull_into, _stroke, export_one, METAL, GRAY, WHITE, BLACK, LIGHT
 import arena_lib as L
 from arena_lib import MB
@@ -18,25 +16,20 @@ OUT_DIR = W.OUT_DIR
 INFO_PATH = BASE + r"\ArtSource\Weapons\_build\new_icons_info.json"
 REN = BASE + r"\ArtSource\Renders"
 
-# Palet dolu (256 hucrenin hepsi kullanimda, gri bos hucre yok). Kullanici karari: Weapons.Color'a en yakin MEVCUT
-# hucreler kullanilir; hicbir modelde kullanilmayan tek hucre (9,13) (#b5dfb5) FakeBox'in tam rengine gecer.
-# Weapons.Color hedefi -> kullanilan palet rengi (Euclid farki, 0-255):
-#   Teleport 33ffc7 -> 4aa58e (ayni ton, koyu; en yakin 22e6ff Nitro rengine cok yakin oldugu icin secilmedi)
-#   Leader   ffc726 -> f2c726 (13)    Hook  bfc7d9 -> c9cdd2 (14)    Ghost bfe6ff -> bfeafa (10)
-#   Smoke    8c8c94 -> 8a8d92 (3)     FakeBox ff73b3 -> ff73b3 (tam, hucre 9,13)
-#   Jump     8cff4d -> 8fc35a (62)    BoostThief ff8cf2 -> ff2bd6 (ayni ton, daha doygun)    Mirror d9f2ff -> d2fcff (12)
+# palet dolu: Weapons.Color'a en yakin mevcut hucreler kullanilir, kullanilmayan tek hucre (9,13) FakeBox'in tam rengi
+# hedef -> kullanilan (Euclid farki): Teleport 33ffc7 -> 4aa58e (22e6ff Nitro'ya cok yakin), Leader ffc726 -> f2c726,
+# Hook bfc7d9 -> c9cdd2, Ghost bfe6ff -> bfeafa, Smoke 8c8c94 -> 8a8d92, Jump 8cff4d -> 8fc35a,
+# BoostThief ff8cf2 -> ff2bd6 (daha doygun), Mirror d9f2ff -> d2fcff
 C_TELE, C_LEADER, C_HOOK = "4aa58e", "f2c726", "c9cdd2"
 C_GHOST, C_SMOKE, C_FAKE = "bfeafa", "8a8d92", "ff73b3"
 C_JUMP, C_THIEF, C_MIRROR = "8fc35a", "ff2bd6", "d2fcff"
-FREE_CELL = (9, 13)          # FakeBox
-# acik tonlar ve ayrintilar (hepsi palette mevcut)
+FREE_CELL = (9, 13)
 TELE_L, SMOKE_L, JUMP_L, THIEF_L = "bfeafa", "b6bdc4", "c8d88a", "f0b8c0"
 GOLD_D, GOLD_DD = "a38d3e", "8a6a2e"
 RUBY, SAPPHIRE = "e61a1a", "4d99ff"
 
 def claim_free_cell():
-    """(9,13) hucresine FakeBox rengini yazar (L.finish kaydeder). Hucre baska bir renge sahipse ve o renk bir modelde
-    kullaniliyorsa calistirilmamali: _palette_usage.json taramasi bu hucreyi kullanilmayan tek hucre olarak buldu."""
+    # (9,13) baska bir modelde kullaniliyorsa calistirma; _palette_usage.json taramasinda bos cikti
     px = L._px()
     hexs = C_FAKE
     rgb = [int(hexs[i:i + 2], 16) for i in (0, 2, 4)] + [255]
@@ -48,13 +41,11 @@ def claim_free_cell():
     L._P["new"][hexs] = FREE_CELL
     L._P["cache"][hexs] = FREE_CELL
 
-# ---------------------------------------------------------------- yardimcilar (XZ duzlemi, kalinlik Y)
 def ccw(poly):
     a = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
     return poly if a > 0 else poly[::-1]
 
 def slab(mb, poly, y0, y1, col, wall=None, front=True, back=True, walls=True):
-    """(x, z) cokgenini Y'de y0 (on, -Y) .. y1 (arka, +Y) arasinda ekstrude eder."""
     poly = ccw(poly)
     m = len(poly)
     if front:
@@ -74,8 +65,7 @@ def decal(mb, poly, T, d, col):
     slab(mb, poly, T, T + d, col, front=False)
 
 def box6(mb, x0, x1, y0, y1, z0, z1, col, skip=()):
-    """MB.box gibi ama gizli yuzleri atlar: skip = {"x0","x1","y0","y1","z0","z1"} (baska bir kutuya yaslanan,
-    onunla es duzlemli kalip z-fighting yapan kapaklar)"""
+    # MB.box, ama skip'teki yuzler atlanir (es duzlemli kapaklar z-fighting yapar)
     c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
     F = {"z1": [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], "z0": [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)],
          "x1": [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], "x0": [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)],
@@ -110,9 +100,7 @@ def ball(mb, c, r, col, n=6, rot=0.0, cols=None):
     prof = [(-r, 0.0), (-r * 0.5, r * 0.866), (r * 0.5, r * 0.866), (r, 0.0)]
     lathe(mb, ax, prof, n, cols or col, rot=rot)
 
-# ---------------------------------------------------------------- simgeler
 def icon_teleport():
-    """iki kalin ok, birbirinin yonune: yer degistirme"""
     mb = MB()
     T = 0.07
     for zc, d in ((0.17, 1), (-0.17, -1)):
@@ -125,7 +113,6 @@ def icon_teleport():
     return mb
 
 def icon_leader():
-    """bes uclu tac: uclarda inci, govdede tas; ustten bakmadan da her yonden 2-3 uc gorunur"""
     mb = MB()
     N, R, th = 10, 0.30, 0.045
     z0, zr, zb = -0.30, -0.25, -0.08
@@ -155,22 +142,20 @@ def icon_leader():
     return mb
 
 def icon_hook():
-    """halkali sap, kivrik uc, tirnakli kanca"""
     mb = MB()
     T, HW = 0.06, 0.05
     cx, cz, r = 0.035, -0.14, 0.165
     cen = [(-0.13, 0.225), (-0.13, 0.05)] + [(cx + r * math.cos(math.radians(a)), cz + r * math.sin(math.radians(a))) for a in range(180, 381, 20)]
     slab(mb, _stroke(cen, HW), -T, T, C_HOOK, LIGHT)
-    # tirnak: uca bir sivri, disa-geri bakan bir diken
     a = math.radians(380)
     E = Vector((cx + r * math.cos(a), cz + r * math.sin(a)))
-    t = Vector((-math.sin(a), math.cos(a)))           # uc yonu
-    no = Vector((math.cos(a), math.sin(a)))           # kancanin disi
+    t = Vector((-math.sin(a), math.cos(a)))
+    no = Vector((math.cos(a), math.sin(a)))
     A = E + t * 0.13
     B = E - no * HW - t * 0.01
     Cb = E + no * (HW + 0.085) - t * 0.06
     D = E + no * HW - t * 0.02
-    # tirnak govdeden 3 mm kalin: on/arka yuzleri cizginin yuzleriyle es duzlemli olup ust uste binmesin (z-fighting)
+    # 3 mm kalin: cizginin yuzleriyle es duzlemli olmasin (z-fighting)
     slab(mb, [tuple(B), tuple(D), tuple(Cb), tuple(E + no * (HW + 0.01) + t * 0.02), tuple(A)], -T - 0.003, T + 0.003, C_HOOK, LIGHT)
     annulus(mb, Ax((-0.13, 0, 0.305), (0, 1, 0), (1, 0, 0)), 0.085, 0.045, -0.05, 0.05, 12, METAL, GRAY)
     mb.box(-0.19, -0.07, -0.075, 0.075, 0.10, 0.15, METAL)
@@ -178,7 +163,6 @@ def icon_hook():
     return mb
 
 def icon_ghost():
-    """carsaf hayalet: yuvarlak tepe, dalgali alt kenar, iki yuzde de gozler"""
     mb = MB()
     T = 0.08
     poly = [(0.30 * math.cos(math.radians(a)), 0.06 + 0.30 * math.sin(math.radians(a))) for a in range(0, 181, 15)]
@@ -187,13 +171,11 @@ def icon_ghost():
     for ex in (-0.105, 0.105):
         decal(mb, ellipse(ex, 0.10, 0.045, 0.07, 8, math.pi / 8), T, 0.014, BLACK)
     decal(mb, ellipse(0.0, -0.06, 0.04, 0.032, 8, math.pi / 8), T, 0.014, BLACK)
-    # kucuk kollar: siluete hayalet hissi
     for s in (-1, 1):
         slab(mb, [(s * 0.29, -0.02), (s * 0.40, -0.10), (s * 0.29, -0.16)], -T * 0.6, T * 0.6, C_GHOST, WHITE)
     return mb
 
 def icon_smoke():
-    """bulut kumesi: koseli kureler ortak duz bir tabana oturur (bulut alti), alt yuzler acik ton"""
     mb = MB()
     zb = -0.21
     puffs = [((0.0, 0.0, 0.03), 0.25), ((-0.21, 0.02, -0.05), 0.18), ((0.21, -0.02, -0.04), 0.19),
@@ -208,12 +190,10 @@ def icon_smoke():
     return mb
 
 def icon_fakebox():
-    """mini kutu: dort yanda kalin '!', altta dis: '?' kutusu kiliginda tuzak"""
     mb = MB()
     S, e = 0.22, 0.032
     mb.box(-S, S, -S, S, -S, S, C_FAKE)
-    # cerceve: 4 dikey kose cubugu tam boy; yatay cubuklar kose cubuklarinin ic yuzune kadar (S - e) uzanir ve
-    # uc kapaklari (kose cubugunun icinde kalan) atlanir -> kose bolgelerinde es duzlemli ust uste yuz kalmaz
+    # yatay cubuklarin kose cubuguna gomulu uc kapaklari atlanir (es duzlemli yuz kalmasin)
     for sx in (-1, 1):
         for sy in (-1, 1):
             mb.box(sx * S - e, sx * S + e, sy * S - e, sy * S + e, -S - e, S + e, METAL)
@@ -222,15 +202,13 @@ def icon_fakebox():
     d = 0.022
     for nx, ny in ((0, -1), (0, 1), (1, 0), (-1, 0)):
         for (z0, z1) in ((-0.025, 0.155), (-0.145, -0.075)):
-            # '!' kabartmasi: kutu yuzune yaslanan ic yuzu gizli ve kutu yuzuyle es duzlemli -> atlanir
             if ny:
                 y0, y1 = (S, S + d) if ny > 0 else (-S - d, -S)
                 box6(mb, -0.042, 0.042, y0, y1, z0, z1, WHITE, skip=("y0",) if ny > 0 else ("y1",))
             else:
                 x0, x1 = (S, S + d) if nx > 0 else (-S - d, -S)
                 box6(mb, x0, x1, -0.042, 0.042, z0, z1, WHITE, skip=("x0",) if nx > 0 else ("x1",))
-    # dis: taban eskiden alt cerceve cubugunun alt yuzuyle es duzlemliydi (z = -S - e). Piramit ayni egimle kutunun
-    # icine (z = -S + 0.01) uzatildi: z = -S - e kesiti ve sivri ucu birebir ayni, ust kapak artik gorunmuyor.
+    # dis tabani cerceve cubugunun alt yuzuyle es duzlemli olmasin diye kutunun icine (z = -S + 0.01) uzatildi
     zt, za = -S + 0.01, -S - e - 0.12
     g = (zt - za) / 0.12
     for fx in (-0.11, 0.11):
@@ -241,7 +219,6 @@ def icon_fakebox():
     return mb
 
 def icon_jump():
-    """yay ustunde yukari bakan kalin ok"""
     mb = MB()
     T = 0.07
     arrow = [(-0.11, -0.09), (0.11, -0.09), (0.11, 0.10), (0.25, 0.10), (0.0, 0.40), (-0.25, 0.10), (-0.11, 0.10)]
@@ -250,14 +227,13 @@ def icon_jump():
     for k, z in enumerate((-0.31, -0.255, -0.20, -0.145)):
         s = 0.045 if k % 2 == 0 else -0.045
         zl, zr = (z, z + s) if s > 0 else (z - s, z)
-        # capraz bantlar XZ'de ust uste biner: tek bantlar 4 mm ince ve 4 mm kisa -> on/arka ve uc yuzleri es duzlemli degil
+        # tek bantlar 4 mm ince/kisa: yuzler es duzlemli olmasin
         hy, hx = (0.05, 0.17) if k % 2 == 0 else (0.046, 0.166)
         slab(mb, [(-hx, zl), (hx, zr), (hx, zr + 0.035), (-hx, zl + 0.035)], -hy, hy, GRAY, METAL)
     mb.box(-0.24, 0.24, -0.08, 0.08, -0.40, -0.33, METAL)
     return mb
 
 def icon_thief():
-    """at nali miknatis: beyaz kutup uclari, arada kivilcim"""
     mb = MB()
     T, HW = 0.07, 0.085
     cen = [(-0.20, 0.18), (-0.20, 0.0)] + [(0.20 * math.cos(math.radians(a)), 0.20 * math.sin(math.radians(a))) for a in range(200, 341, 20)] + [(0.20, 0.0), (0.20, 0.18)]
@@ -275,7 +251,6 @@ def icon_thief():
     return mb
 
 def icon_mirror():
-    """el aynasi: koyu altin cerceve, acik mavi-beyaz cam, iki yuzde de capraz parlama"""
     mb = MB()
     cz = 0.10
     outer = ellipse(0.0, cz, 0.23, 0.28, 20)
@@ -314,8 +289,7 @@ def mesh_info(ob, x=0.0):
             "scale": [round(c, 4) for c in ob.scale], "faces": len(ob.data.polygons)}
 
 def build():
-    """ICON_KEYS="Icon_Hook,Icon_Jump" ortam degiskeni verilirse NewIcons.blend yine tam kurulur ama yalnizca bu
-    anahtarlar disa aktarilir; palet hucresi zaten alinmis oldugu icin palete dokunulmaz."""
+    # ICON_KEYS="Icon_Hook,Icon_Jump": blend tam kurulur, yalnizca bu anahtarlar disa aktarilir, palete dokunulmaz
     keys = [k.strip() for k in os.environ.get("ICON_KEYS", "").split(",") if k.strip()]
     os.makedirs(OUT_DIR, exist_ok=True)
     L.new_scene()
@@ -344,7 +318,6 @@ def build():
     json.dump({"palette_new_cells": new, "fit": INFO}, open(INFO_PATH + ".build", "w"), indent=1)
     print("[icons] built", json.dumps(new), flush=True)
 
-# ---------------------------------------------------------------- kontrol ve onizleme
 def palette_material():
     m = bpy.data.materials.get("M_PalettePreview")
     if m:
@@ -461,7 +434,6 @@ def check():
                     fbx_bytes=os.path.getsize(os.path.join(OUT_DIR, name + ".fbx")),
                     longest_edge=max(info["size_xyz"]))
         INFO[name] = info
-        # onizleme: on, 45 derece, arka, kutu icinde
         setup_render(sc, 512); add_light(sc)
         ob.location = (0, 0, 0.9)
         me = bpy.data.meshes.new("Ground"); me.from_pydata([(-6, -6, 0), (6, -6, 0), (6, 6, 0), (-6, 6, 0)], [], [(0, 1, 2, 3)])
@@ -492,7 +464,6 @@ def check():
         save_px(sheet, os.path.join(REN, "icon_%s.png" % name))
     INFO["_palette_new_cells"] = build_info.get("palette_new_cells", {})
     INFO["_fit_scale"] = build_info.get("fit", {})
-    # ---- 19 simge yan yana: renkli + siluet
     tiles, masks = {}, {}
     for name in OLD + [n for n, _ in MODELS]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -519,9 +490,9 @@ def check():
     srow_new = [sil(masks[n]) for n, _ in MODELS] + [np.full((W_, W_, 4), 1.0, np.float32)]
     gap = np.ones((8, W_ * 10, 4), np.float32)
     rows = [np.concatenate(r, 1) for r in (rows_old, rows_new, srow_old, srow_new)]
-    img = np.concatenate([rows[3], gap, rows[2], gap * 0.7, rows[1], gap, rows[0]], 0)   # Blender alttan yukari
+    img = np.concatenate([rows[3], gap, rows[2], gap * 0.7, rows[1], gap, rows[0]], 0)
     save_px(img, os.path.join(REN, "icons_all.png"))
-    # siluet benzerligi (IoU): yeni simgelerin her birine en yakin simge
+    # siluet IoU: her yeni simgeye en yakin simge
     names = OLD + [n for n, _ in MODELS]
     sim = {}
     for n, _ in MODELS:

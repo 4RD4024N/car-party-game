@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A warning light that blinks (Gökdelen Tepesi: the antenna's red beacon, the crane's tip lights, the city's
-    /// aviation lights): its renderers and its light, if it has one, on for <see cref="on"/> seconds of every
-    /// <see cref="period"/>. Decoration only, on each machine's own clock.
-    /// </summary>
+    /// <summary>Blinking warning light (Gökdelen Tepesi beacons): renderers and optional light on for `on` seconds of every `period`; decoration on local clock.</summary>
     public class SumoRoofBlink : MonoBehaviour
     {
         [SerializeField] float period = 1.5f, on = 0.45f, phase;

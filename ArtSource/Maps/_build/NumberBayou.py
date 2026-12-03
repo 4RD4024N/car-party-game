@@ -22,7 +22,7 @@ OUT_REPORT = os.path.join(HERE, "NumberBayou_report.json")
 BARK = ("#6A4A28", "#7A5A30", "#6A4A28", "#59401F")
 BARK_D = "#59401F"
 BARK_L = "#8A6A38"
-SOAK = "#211F14"          # the tide mark on a trunk
+SOAK = "#211F14"
 LEAF = ("#2F4A2B", "#3B5A35", "#335C29", "#2E5C29", "#4C5A3A", "#2F6A32")
 LEAF_L = ("#4E7343", "#557A48", "#4C5A3A", "#4F7A44")
 MOSS = ("#9DB08A", "#5F7A6B", "#8D8770", "#525C4C", "#7C7F76", "#6B9E5C")
@@ -46,8 +46,6 @@ def hash01(i, salt=0):
 def pick(cols, i, salt=0):
     return cols[int(hash01(i, salt) * len(cols)) % len(cols)]
 
-
-# ---------------- Shape helpers ----------------
 
 def tube(mb, path, radii, n, cols, cap=True, salt=0, flute=0.0, lobes=5, rot=0.0):
     """A bent limb through the points of path, a ring of radius radii[k] at each. flute: ribs running down it."""
@@ -151,7 +149,6 @@ def gable(mb, x0, x1, y0, y1, z0, z1, cols, over=0.35):
             y2, y3 = ya + (yb - ya) * i / n, ya + (yb - ya) * (i + 1) / n
             pts = [(xa, y2, za), (xa, y3, za), (xb, y3, z1), (xb, y2, z1)]
             mb.face(pts, pick(cols, i * 3 + s, 7), hint=(-1 if s == 0 else 1, 0, 1))
-        # the sheet's underside, a little lower
         mb.face([(xa, ya, za - 0.08), (xa, yb, za - 0.08), (xb, yb, z1 - 0.08), (xb, ya, z1 - 0.08)], BOARD_D, hint=(1 if s == 0 else -1, 0, -1))
     for y, sign in ((y0, -1), (y1, 1)):
         mb.face([(x0, y, z0), (x1, y, z0), (xm, y, z1 - 0.1)], BOARD[1], hint=(0, sign, 0))
@@ -168,8 +165,6 @@ def bare_arm(mb, base, az, length, rise, r0, salt, cols=BARK, fork=True):
         tube(mb, [b, (b + e) / 2 + Vector((0, 0, 0.2)), e], [r0 * 0.42, r0 * 0.3, r0 * 0.12], 4, cols, salt=salt + 1, cap=True)
     return b, c
 
-
-# ---------------- Trees ----------------
 
 def trunk(mb, heights, radii, flutes, lean=(0, 0), salt=0, n=10, top=None):
     H = heights[-1]
@@ -217,7 +212,6 @@ def crown(mb, tops, salt, moss_at, moss_n=2, moss_len=3.4):
 
 
 def cypress(mb):
-    # 13 x 13 x 25: a bald cypress standing in the water. z=0 is 0.6 m under the surface (see the arena).
     hs = [0.0, 0.9, 1.7, 3.0, 4.8, 8.0, 12.5, 17.0, 21.0]
     p = trunk(mb, hs, [2.7, 2.1, 1.45, 1.02, 0.8, 0.68, 0.54, 0.38, 0.22], [0.26, 0.26, 0.24, 0.18, 0.1, 0.05, 0.03, 0.0, 0.0], salt=1)
     knees(mb, [(3.9, 1.5, 1.7, 0.34), (-3.4, 2.7, 1.3, 0.3), (0.6, -4.3, 1.9, 0.36), (-2.6, -3.2, 1.1, 0.26), (4.1, -2.1, 1.2, 0.26)], 1)
@@ -230,7 +224,6 @@ def cypress(mb):
 
 
 def cypress_lean(mb):
-    # 14 x 12 x 22: an older one, leaning, wider and lower, heavier with moss.
     hs = [0.0, 0.8, 1.5, 2.8, 4.6, 7.5, 11.0, 14.5, 18.0]
     lean = (3.0, -1.0)
     trunk(mb, hs, [2.6, 2.05, 1.5, 1.08, 0.86, 0.72, 0.56, 0.4, 0.24], [0.28, 0.28, 0.24, 0.16, 0.08, 0.04, 0.02, 0.0, 0.0], lean=lean, salt=4)
@@ -265,8 +258,6 @@ def snag(mb):
 
 
 def giant(mb):
-    # 34 x 34 x 50: the old king of the swamp with a lit tree house round its trunk at z=16. The set piece: lamp windows
-    # and a stair round the trunk. z=0 is 1 m under the surface.
     hs = [0.0, 1.6, 3.2, 5.5, 8.5, 12.0, 16.0, 22.0, 28.0, 34.0, 40.0]
     trunk(mb, hs, [11.0, 8.6, 6.4, 4.8, 3.9, 3.5, 3.25, 2.9, 2.5, 1.9, 1.1], [0.32, 0.32, 0.3, 0.24, 0.14, 0.08, 0.05, 0.03, 0.02, 0.0, 0.0], salt=2, n=20)
     tops = [((0, 0, 23.0), 0.2, 11.0, 3.4, 0.95, 5.2), ((0, 0, 24.5), 1.45, 11.0, 3.2, 0.9, 5.2), ((0, 0, 23.5), 2.6, 11.0, 3.6, 0.95, 5.2),
@@ -276,12 +267,10 @@ def giant(mb):
     hooks = crown(mb, tops, 37, 5, moss_len=6.0)
     blob(mb, (0, 0, 44.0), 6.2, 5.6, 2.4, 51, LEAF)
     blob(mb, (0.8, -0.6, 46.6), 3.6, 3.2, 1.4, 53, LEAF_L)
-    # The deck round the trunk (a ring of boards; its middle lies in the trunk).
     R = 9.0
     zd = 16.0
     n = 12
     F.cyl(mb, 0, 0, zd - 0.45, zd - 0.12, R - 0.2, R - 0.2, n, BOARD_D, top=BOARD_D, bottom=True)
-    # planks on top, wedge by wedge
     for i in range(n):
         a0, a1 = TAU * i / n, TAU * (i + 1) / n
         r0 = 2.6
@@ -289,16 +278,12 @@ def giant(mb):
                  (R * math.cos(a1), R * math.sin(a1), zd), (r0 * math.cos(a1), r0 * math.sin(a1), zd)], BOARD[i % 4], hint=(0, 0, 1))
         p0, p1 = (R * math.cos(a0), R * math.sin(a0)), (R * math.cos(a1), R * math.sin(a1))
         mb.face([(p0[0], p0[1], zd - 0.12), (p1[0], p1[1], zd - 0.12), (p1[0], p1[1], zd), (p0[0], p0[1], zd)], BOARD_D, away=(0, 0, zd))
-        # rail: a post at each corner, the rail between
         F.beam(mb, (p0[0] * 0.985, p0[1] * 0.985, zd - 0.02), (p0[0] * 0.985, p0[1] * 0.985, zd + 1.15), 0.16, BOARD[(i + 1) % 4])
         q0, q1 = (p0[0] * 0.985, p0[1] * 0.985), (p1[0] * 0.985, p1[1] * 0.985)
         F.beam(mb, (q0[0], q0[1], zd + 1.1 + 0.008 * i), (q1[0], q1[1], zd + 1.1 + 0.008 * (i + 1)), 0.12, BOARD[(i + 2) % 4])
-        # a strut down to the trunk
         F.beam(mb, (p0[0] * 0.8, p0[1] * 0.8, zd - 0.4), (p0[0] * 0.36, p0[1] * 0.36, zd - 6.0), 0.3, BARK_D)
-        # a bulb on a string under the rail, lit
         m = ((p0[0] + p1[0]) * 0.5 * 0.985, (p0[1] + p1[1]) * 0.5 * 0.985)
         F.cyl(mb, m[0], m[1], zd + 0.72, zd + 0.98, 0.14, 0.05, 6, LIT, rot=i * 0.4, top=LIT)
-    # The hut on the deck, on the front (+Y) side.
     x0, x1, y0, y1 = -3.6, 3.6, 1.6, 6.8
     z0, z1 = zd - 0.03, zd + 3.3
     F.b2(mb, x0, x1, y0, y1, z0, z1, BOARD[0], skip=("+z", "-z"))
@@ -312,7 +297,6 @@ def giant(mb):
     window(mb, "-x", 4.2, zd + 1.1, zd + 2.4, x0, 1.2)
     gable(mb, x0 - 0.02, x1 + 0.02, y0, y1, z1, z1 + 2.1, TIN)
     F.cyl(mb, 2.3, 3.2, z1 + 0.9, z1 + 3.1, 0.22, 0.2, 8, IRON, top=SOAK, bottom=False)
-    # The stair winding round the trunk from the water to the deck.
     steps = 34
     for i in range(steps):
         t = i / (steps - 1)
@@ -324,17 +308,13 @@ def giant(mb):
         F.beam(mb, p, q, 0.7, BOARD[i % 4], h=0.1)
         if i % 3 == 0:
             F.beam(mb, (q[0], q[1], z - 0.22), (q[0], q[1], z + 1.0), 0.1, BOARD_D)
-    # moss curtains from the deck's edge
     for i in range(16):
         a = TAU * (i + 0.3) / 16
         strand(mb, (R - 0.5) * math.cos(a), (R - 0.5) * math.sin(a), zd - 0.46, 2.0 + 2.0 * hash01(i, 61), 0.11, pick(MOSS, i, 62), 63 + i)
     return hooks
 
 
-# ---------------- Other parts ----------------
-
 def moss(mb):
-    # 3.2 x 1.0 x 5.6: a curtain of Spanish moss, hung by its top edge (it sways about it in the arena).
     F.beam(mb, (-1.55, 0, 5.46), (1.55, 0, 5.46), 0.16, MOSS[3], h=0.28)
     for i in range(18):
         x = -1.45 + 2.9 * i / 17
@@ -347,13 +327,11 @@ def moss(mb):
 
 
 def knee_cluster(mb):
-    # 4 x 4 x 2: cypress knees round a little mud hump, in the shallows. z=0 is under the surface.
     knees(mb, [(-1.35, -0.9, 1.7, 0.42), (0.2, -1.25, 2.0, 0.46), (1.3, -0.1, 1.5, 0.4), (-0.4, 0.5, 1.9, 0.5), (0.9, 1.3, 1.2, 0.36), (-1.4, 1.2, 1.1, 0.34)], 21)
     F.cyl(mb, 0, 0, 0.0, 0.5, 1.98, 1.1, 10, MUD, top=MUD2, bottom=False, rot=0.2)
 
 
 def lantern(mb):
-    # 0.72 x 0.72 x 1.2: a lantern cage (the arena puts its glowing core inside), hung from the ring on top.
     r = 0.34
     F.cyl(mb, 0, 0, 0.0, 0.08, r + 0.02, r + 0.02, 8, IRON, rot=TAU / 16, top=IRON)
     F.cyl(mb, 0, 0, 0.72, 0.8, r + 0.02, r, 8, IRON, rot=TAU / 16, top=IRON, bottom=True)
@@ -367,7 +345,6 @@ def lantern(mb):
 
 
 def post(mb):
-    # 2.0 x 0.6 x 7: a mooring pole, leaning a little, rope wrapped, an arm at the top to hang a lantern from (+X end).
     z = 7.0
     tube(mb, [(-0.16, 0, 0), (-0.1, 0.03, 2.5), (-0.03, 0, 5.0), (0, 0, z - 0.35)], [0.28, 0.25, 0.22, 0.18], 7, BOARD, salt=31)
     for i, zz in enumerate((1.5, 1.72, 1.94, 3.9, 4.15)):
@@ -379,7 +356,6 @@ def post(mb):
 
 
 def log(mb):
-    # 14 x 3.4 x 2.2: a fallen trunk half sunk, stubs, moss on its back, shelf fungus. z=0 is under the surface.
     path = [(-6.6, -0.3, 0.8), (-3, 0.1, 1.05), (1, -0.15, 1.12), (4.5, 0.2, 0.92), (6.8, 0.0, 0.62)]
     tube(mb, path, [0.82, 0.92, 0.86, 0.72, 0.52], 8, BARK, salt=3)
     F.cyl(mb, -6.75, -0.3, 0.0, 0.0001 + 0.8, 0.5, 0.6, 7, BARK_D, bottom=False, rot=0.3, top=BARK_L)
@@ -389,12 +365,11 @@ def log(mb):
         blob(mb, (x, y, 1.82 - 0.03 * k), rx, 0.72, 0.28, 81 + k, ("#3F7A3A", "#4C7A38", "#35402F", "#3F4D33"), n=7, m=2)
     for k, (x, a) in enumerate(((-4.8, 2.2), (1.8, -1.2), (4.3, 1.4))):
         F.cyl(mb, x, 0.68 * math.cos(a), 0.92 + 0.2 * k, 1.02 + 0.2 * k, 0.1, 0.36, 7, "#D8C68A", top="#C8B88C", rot=a, bottom=True)
-    for k, (x, y) in enumerate(((-6.6, 1.5), (6.6, -1.6))):  # low stumps, the frame kept
+    for k, (x, y) in enumerate(((-6.6, 1.5), (6.6, -1.6))):
         F.cyl(mb, x, y, 0.0, 0.9, 0.34, 0.2, 6, BARK_D, top=BARK_L, bottom=False, rot=k)
 
 
 def bank(mb):
-    # 46 x 30 x 5: a low mud island, grass on its back. Open underneath; its rim goes under the water.
     nx, ny = 18, 12
     W, D, H = 23.0, 15.0, 5.0
 
@@ -447,7 +422,6 @@ def weed(mb):
 
 
 def ripple(mb):
-    # 2 x 2 x 0.02: two thin rings; the arena grows and fades them on the water.
     for r0, r1, z0, z1 in ((0.88, 1.0, 0.0, 0.02), (0.5, 0.58, 0.0, 0.02)):
         n = 22
         for i in range(n):
@@ -457,7 +431,6 @@ def ripple(mb):
 
 
 def firefly(mb):
-    # 0.3 x 0.3 x 0.3: a spark, painted glowing in the arena.
     r = 0.15
     top, bot = (0, 0, r), (0, 0, -r)
     ring = [(r * math.cos(TAU * i / 4), r * math.sin(TAU * i / 4), 0) for i in range(4)]
@@ -468,7 +441,6 @@ def firefly(mb):
 
 
 def pirogue(mb):
-    # 1.5 x 6.2 x 0.9: a flat-bottomed pirogue, bow +Y. z=0 is under the surface.
     stations = [(-3.1, 0.08, 0.86), (-2.5, 0.42, 0.68), (-1.2, 0.68, 0.6), (0.4, 0.72, 0.6), (1.6, 0.62, 0.62), (2.6, 0.3, 0.72), (3.1, 0.06, 0.9)]
     for k in range(len(stations) - 1):
         (y0, w0, z0), (y1, w1, z1) = stations[k], stations[k + 1]
@@ -486,24 +458,19 @@ def pirogue(mb):
 
 
 def shack(mb):
-    # 15 x 27 x 10: a fisherman's stilt shack at the back (-Y), its dock running out to the front (+Y).
-    # z=0 is 0.5 m under the surface, the floors at z=2.6.
     fl = 2.6
     x0, x1, y0, y1 = -4.5, 4.5, -13.0, -5.5
-    # stilts
     for x in (x0 + 0.3, 0.0, x1 - 0.3):
         for y in (y0 + 0.3, (y0 + y1) / 2, y1 - 0.3, y1 + 2.4):
             F.cyl(mb, x, y, 0.0, fl - 0.05, 0.24, 0.2, 7, BARK_D if y < 0 else BOARD_D, top=BOARD_D, bottom=False, rot=x)
     F.beam(mb, (x0 + 0.3, y0 + 0.3, 0.7), (x1 - 0.3, y1 - 0.3, fl - 0.4), 0.14, BOARD_D)
     F.beam(mb, (x1 - 0.3, y0 + 0.3, 0.8), (x0 + 0.3, y1 - 0.3, fl - 0.3), 0.14, BOARD_D)
-    # floor with a porch to the front, boards across
     n = 12
     ya, yb = y0 - 0.5, y1 + 3.0
     for i in range(n):
         y2, y3 = ya + (yb - ya) * i / n, ya + (yb - ya) * (i + 1) / n - 0.03
         F.b2(mb, x0 - 0.5, x1 + 0.5, y2, y3, fl - 0.2, fl, BOARD[i % 4], skip=("-z",))
     F.b2(mb, x0 - 0.45, x1 + 0.45, ya + 0.05, yb - 0.05, fl - 0.42, fl - 0.24, BOARD_D)
-    # walls
     z1 = fl + 3.5
     F.b2(mb, x0, x1, y0, y1, fl - 0.02, z1, BOARD[0], skip=("+z", "-z"))
     for i in range(7):  # boards standing proud in courses all round
@@ -521,19 +488,16 @@ def shack(mb):
     window(mb, "+x", (y0 + y1) / 2, fl + 1.2, fl + 2.6, x1 + W, 1.6)
     window(mb, "-x", (y0 + y1) / 2, fl + 1.2, fl + 2.6, x0 - W, 1.6, lit=False)
     gable(mb, x0 - 0.06, x1 + 0.06, y0 - 0.06, y1 + 0.06, z1, z1 + 2.4, TIN, over=0.5)
-    # porch roof on two posts
     for x in (x0 + 0.15, x1 - 0.15):
         F.beam(mb, (x, y1 + 2.5, fl), (x, y1 + 2.5, z1 - 0.8), 0.18, BOARD[2])
     mb.face([(x0 - 0.2, y1 + 0.12, z1 - 0.3), (x1 + 0.2, y1 + 0.12, z1 - 0.3), (x1 + 0.2, y1 + 2.8, z1 - 0.82), (x0 - 0.2, y1 + 2.8, z1 - 0.82)], TIN[1], hint=(0, 0.2, 1))
     mb.face([(x0 - 0.2, y1 + 0.12, z1 - 0.38), (x0 - 0.2, y1 + 2.8, z1 - 0.9), (x1 + 0.2, y1 + 2.8, z1 - 0.9), (x1 + 0.2, y1 + 0.12, z1 - 0.38)], BOARD_D, hint=(0, -0.2, -1))
     F.cyl(mb, -2.6, (y0 + y1) / 2, z1 + 0.8, z1 + 3.3, 0.24, 0.2, 8, IRON, top=SOAK, bottom=False)
-    # a barrel, a crate, a hung net
     F.cyl(mb, 3.6, y1 + 1.4, fl - 0.01, fl + 0.5, 0.42, 0.46, 9, BOARD[1], bottom=False, top=BOARD[2])
     F.cyl(mb, 3.6, y1 + 1.4, fl + 0.5, fl + 1.02, 0.46, 0.4, 9, BOARD[3], bottom=False, top=BOARD[0])
     F.b2(mb, -4.0, -3.1, y1 + 0.7, y1 + 1.6, fl - 0.01, fl + 0.8, BOARD[1], skip=("-z",))
     for i in range(6):
         strand(mb, 4.6 + 0.02 * i, y0 + 0.9 + i * 0.55, fl + 3.2, 1.6 + 0.3 * (i % 3), 0.05, ROPE, 110 + i)
-    # the dock: posts, boards across, running forward to its end at Y=+13.5
     dy0, dy1 = y1 + 3.0 - 0.04, 13.5
     w = 1.5
     nb = 40
@@ -547,7 +511,6 @@ def shack(mb):
         for k in range(6):
             y = dy0 + 1.2 + k * 3.0
             F.cyl(mb, sx * (w - 0.1), y, 0.0, fl + 0.45 if k % 2 == 0 else fl - 0.5 - 0.02, 0.17, 0.15, 7, BOARD_D, top=BOARD[3], bottom=False, rot=k)
-    # a lean from the shack's floor down to the dock
     F.beam(mb, (-1.2, y1 + 2.8, fl - 0.12), (-1.2, dy0 + 0.4, fl - 0.57), 0.2, BOARD_D)
     F.beam(mb, (1.2, y1 + 2.8, fl - 0.12), (1.2, dy0 + 0.4, fl - 0.57), 0.2, BOARD_D)
 

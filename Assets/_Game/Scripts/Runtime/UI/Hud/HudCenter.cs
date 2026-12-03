@@ -6,11 +6,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Zone E's events (UI_HUD_PLAN 3.4, 5): one big thing at a time in the middle ("GOAL!", "YOU'RE OUT") for a short
-    /// while, punched in; the next waits its turn. Fed by <see cref="HudEvents"/> (<see cref="HudEventPlace.Center"/>).
-    /// While one shows, the mode's own middle text steps aside (<see cref="Busy"/>).
-    /// </summary>
+    /// <summary>Zone E: one big event at a time in the middle, the next waits its turn.</summary>
     public sealed class HudCenter : VisualElement
     {
         const float Seconds = 1.2f;
@@ -31,13 +27,12 @@ namespace CarParty.UI.Hud
             Show(this, false);
         }
 
-        /// <summary>One shows now.</summary>
         public bool Busy => until > Time.unscaledTime;
 
         public void Push(HudText text, HudText subText = default)
         {
             if (text.IsEmpty && subText.IsEmpty) return;
-            if (waiting.Count >= MaxWaiting) waiting.Dequeue(); // a pile-up: the oldest waiting goes
+            if (waiting.Count >= MaxWaiting) waiting.Dequeue();
             waiting.Enqueue((text, subText));
         }
 
@@ -48,7 +43,6 @@ namespace CarParty.UI.Hud
             Show(this, false);
         }
 
-        /// <summary>Every frame.</summary>
         public void Tick()
         {
             if (Busy) return;

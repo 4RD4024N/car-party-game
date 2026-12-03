@@ -3,42 +3,27 @@ using UnityEngine;
 
 namespace CarParty.Surfaces
 {
-    /// <summary>The loop a tyre makes rolling over a ground (synthesised when the surface has no clip of its own).</summary>
+    /// <summary>Tyre roll loop; synthesised when the surface has no clip.</summary>
     public enum SurfaceRollSound
     {
-        /// <summary>Nothing beyond the engine and the tyres' squeal (asphalt, concrete).</summary>
         None,
-        /// <summary>Stones crunching and popping under the tread.</summary>
         Gravel,
-        /// <summary>A soft, hissing swish.</summary>
         Grass,
-        /// <summary>A low, gritty rumble.</summary>
         Dirt,
-        /// <summary>A soft, dry hiss.</summary>
         Sand,
-        /// <summary>A racing kerb's stripes drumming under the tyre: a buzz whose pitch follows the speed.</summary>
         Rumble,
     }
 
-    /// <summary>What a bit of the ground flung up by a tyre looks like (a row of the debris atlas, Art/Surfaces/Debris).</summary>
+    /// <summary>A row of the debris atlas (Art/Surfaces/Debris).</summary>
     public enum DebrisShape
     {
-        /// <summary>A stone: heavy, bounces.</summary>
         Pebble,
-        /// <summary>A torn blade of grass (or a few): light, flutters down.</summary>
         Blade,
-        /// <summary>A clod of earth with crumbs: heavy, lands dead.</summary>
         Clod,
-        /// <summary>A pinch of sand grains: a fine spray.</summary>
         Grain,
     }
 
-    /// <summary>
-    /// One kind of ground a car drives on (asphalt, a kerb, gravel, grass, sand...): how the tyres grip on it, how much
-    /// it holds the car back, its small bumps, and what it throws up, leaves behind and sounds like. Everything about a
-    /// ground in one asset, so a new map's ground (sand, snow, mud) is a new asset in the registry
-    /// (<see cref="DriveSurfaceRegistry"/>) and nothing else. Which ground a collider is: <see cref="DriveSurfaces"/>.
-    /// </summary>
+    /// <summary>One kind of ground: grip, drag, bumps, debris, marks and sound. New grounds are assets in <see cref="DriveSurfaceRegistry"/>.</summary>
     [CreateAssetMenu(menuName = "Car Party/Drive Surface", order = 40)]
     public class DriveSurface : ScriptableObject
     {
@@ -101,13 +86,11 @@ namespace CarParty.Surfaces
         [Tooltip("Vibration while the tyres are on it at speed: a kerb shakes, gravel chatters.")]
         [Range(0f, 1f)] public float vibration;
 
-        /// <summary>Has a roll sound at all.</summary>
         public bool HasRollSound => (rollClip || rollSound != SurfaceRollSound.None) && (rollVolume > 0f || slideVolume > 0f);
 
-        /// <summary>One of the two debris colours.</summary>
         public Color DebrisColor() => Random.value < 0.6f ? debrisColorA : debrisColorB;
 
-        /// <summary>One bit of debris: kind A (60%) or B, its shape and colour.</summary>
+        /// <summary>Kind A 60% of the time, else B.</summary>
         public DebrisShape PickDebris(out Color color)
         {
             bool a = Random.value < 0.6f;
@@ -115,10 +98,7 @@ namespace CarParty.Surfaces
             return a ? debrisShapeA : debrisShapeB;
         }
 
-        /// <summary>
-        /// The ground's bumps at a point (m, 0..<see cref="bumpHeight"/>): the same at the same spot every time, so a car
-        /// crossing a kerb feels its stripes go by and two cars feel the same gravel.
-        /// </summary>
+        /// <summary>Deterministic per point (0 to <see cref="bumpHeight"/>), so all cars feel the same bumps.</summary>
         public float BumpAt(Vector3 point)
         {
             if (bumpHeight <= 0f) return 0f;

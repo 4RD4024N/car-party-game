@@ -6,30 +6,23 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Tron's "Aurora Taş Çemberi": a dark moor at night under a green aurora, round a ring of twelve standing stones at
-    /// 40 m from the middle. The edge is the mode's square one and closes in as ever; the stones are walls like any other
-    /// (touch one and you are out, as <see cref="HitsStone"/> tells the host), and their gaps are the cuts between the
-    /// inner and the outer field. Once the closing edge has passed a stone altogether, that stone sinks into the moor
-    /// (see <see cref="TronAuroraRig"/>): by then no living car can reach it, and it would only stand in the camera's way.
-    /// <para>
-    /// Everything here is built alike on every machine. All coordinates that take a <c>Vector2</c> are the mode's:
-    /// (x, z) from the arena's centre.
-    /// </para>
+    /// Tron's "Aurora Tas Cemberi": a dark moor under a green aurora round a ring of twelve standing stones at 40 m. Stones are walls (HitsStone tells the host) and their gaps cut the inner and outer field; a stone sinks into the moor once the closing edge has passed it (TronAuroraRig).
+    /// Built alike on every machine; Vector2 coordinates are (x, z) from the arena's centre.
     /// </summary>
     public static class TronAuroraArena
     {
         public const string ArenaName = "Aurora Taş Çemberi";
 
-        /// <summary>A green edge fits the moor better than the grid's blue, for a mode that takes its edge colour per arena.</summary>
+        /// <summary>A green edge fits the moor better than the grid's blue</summary>
         public static readonly Color EdgeColor = new(0.35f, 1f, 0.62f);
 
         const int StoneCount = 12;
         const float RingRadius = 40f;
         const float StoneWidth = 3f, StoneDepth = 2f, StoneHeight = 7f;
-        const float BotClearance = 3.1f;   // m: a stone's half diagonal (1.8) and a car's half width with a little to spare
-        const float SpawnGapLead = 18f;    // degrees: where a car aiming in at its start would cross the ring, about
+        const float BotClearance = 3.1f; // a stone's half diagonal (1.8) and a car's half width, with a little to spare
+        const float SpawnGapLead = 18f; // degrees: about where a car aiming in at its start would cross the ring
 
-        // The models' boxes (ArtSource/Maps/_build/TronAurora_report.json): the moor's flat floor at its z = 0.
+        // models' boxes (ArtSource/Maps/_build/TronAurora_report.json): the moor's flat floor at its z = 0
         const string StoneKey = "TronAuroraStone", RuneKey = "TronAuroraRune", MoorKey = "TronAuroraMoor", SkyKey = "TronAuroraSky";
         static readonly Vector3 MoorSize = new(640f, 40f, 640f);
         const float MoorMiddle = 14f;      // the box's middle above the floor (z -6 .. 34)
@@ -38,10 +31,10 @@ namespace CarParty.Modes
         static readonly Vector3 RuneSize = new(1.072f, 4f, 1.946f);
         const float RuneMiddle = 3.6f;     // the runes' middle on a 7 m stone
 
-        static readonly Color MoorColor = new(0.184f, 0.227f, 0.153f);   // #2F3A27
-        static readonly Color StoneColor = new(0.345f, 0.361f, 0.329f);  // #585C54
+        static readonly Color MoorColor = new(0.184f, 0.227f, 0.153f);
+        static readonly Color StoneColor = new(0.345f, 0.361f, 0.329f);
 
-        // Each stone's own height: the same stone, a little taller or shorter round the ring.
+        // each stone's own height: a little taller or shorter round the ring
         static readonly float[] Heights = { 1f, 0.92f, 1.06f, 0.96f, 1.1f, 0.94f, 1.03f, 0.9f, 1.08f, 0.97f, 1.05f, 0.93f };
 
         static readonly Vector2[] Stones = MakeStones();
@@ -57,15 +50,10 @@ namespace CarParty.Modes
             return stones;
         }
 
-        // ================= The arena (every machine) =================
-
-        /// <summary>
-        /// The floor, the solid edge (an invisible wall round the moor's dry-stone one), the ring, the sky and the air.
-        /// The mode adds its own glowing edge. <paramref name="edgeHalf"/> reads the deadly edge now, for the stones.
-        /// </summary>
+        /// <summary>The floor, solid edge (invisible wall round the moor's dry-stone one), ring, sky and air; the mode adds its own glowing edge. edgeHalf reads the deadly edge now, for the stones</summary>
         public static void Build(Transform root, Vector3 center, float half, Func<float> edgeHalf)
         {
-            // The moor's floor is modelled for half = 90 (the wall at 92, the floor to 93.2).
+            // moor's floor is modelled for half = 90 (wall at 92, floor to 93.2)
             if (!Mathf.Approximately(half, 90f))
                 Debug.LogWarning($"[CarParty] Tron: {ArenaName} is modelled for half 90, not {half}.");
 
@@ -79,7 +67,7 @@ namespace CarParty.Modes
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // the hills are far off, the moon high
             }
 
-            // The solid edge with the shell's height, where the mode has it; the wall that shows is the moor's.
+            // solid edge with the shell's height where the mode has it; the wall that shows is the moor's
             for (int s = 0; s < 4; s++)
             {
                 bool alongX = s % 2 == 0;
@@ -109,8 +97,7 @@ namespace CarParty.Modes
             Air(root, center);
         }
 
-        // A stone on its own root, its runes with it: the root is what sinks. Every second one is turned half round, so
-        // each rune shows on both faces of the ring.
+        // a stone on its own root, runes with it: the root is what sinks; every second one turned half round so runes show on both faces
         static Transform Stone(Transform root, Vector3 center, int index, List<Renderer> runes)
         {
             Vector2 at = Stones[index];
@@ -136,7 +123,7 @@ namespace CarParty.Modes
             return holder;
         }
 
-        // The sky is its own light: the palette's colours, drawn past the moon's reach.
+        // the sky is its own light: palette colours drawn past the moon's reach
         static void Sky(Transform root, Vector3 center)
         {
             if (!ArenaKit.HasModel(SkyKey)) return;
@@ -159,7 +146,7 @@ namespace CarParty.Modes
             sky.AddComponent<TronAuroraOwnedMaterial>().Own(material);
         }
 
-        // Moonlit night: a cold moon, the aurora's green in the ambient, thin ground fog that leaves the sky alone.
+        // moonlit night: cold moon, aurora's green in the ambient, thin ground fog leaving the sky alone
         static void Air(Transform root, Vector3 center)
         {
             var at = new GameObject("Atmosphere");
@@ -170,12 +157,7 @@ namespace CarParty.Modes
                     new Color(0.012f, 0.022f, 0.045f), new Color(0.26f, 0.5f, 0.42f), new Color(0.24f, 0.32f, 0.34f), new Color(0.1f, 0.12f, 0.12f), 1.05f);
         }
 
-        // ================= The round (host; the bots' look-ahead) =================
-
-        /// <summary>
-        /// Starts spread as the mode spreads them, each aiming through a gap in the ring: no car meets a stone in its
-        /// first second and a half. Gaps are 30 degrees apart, so with up to 12 cars no two aim at the same one.
-        /// </summary>
+        /// <summary>Starts spread as the mode spreads them, each aiming through a gap in the ring: no car meets a stone in its first 1.5 s (gaps 30 degrees apart, so up to 12 cars never share one)</summary>
         public static Pose SpawnPose(Vector3 center, float half, int rank, int count)
         {
             float degrees = rank / (float)Mathf.Max(1, count) * 360f;
@@ -188,10 +170,7 @@ namespace CarParty.Modes
             return new Pose(center + position + Vector3.up * 0.6f, ArenaKit.Flat(target - position));
         }
 
-        /// <summary>
-        /// Is this point (the car's nose) on a stone, <paramref name="pad"/> included? The pad is there because the
-        /// stone's collider stops the car with its nose point still a little short of the face.
-        /// </summary>
+        /// <summary>Is this point (the car's nose) on a stone, pad included; the collider stops the car with its nose a little short of the face</summary>
         public static bool HitsStone(Vector2 point, float pad = 0.6f)
         {
             foreach (Vector2 stone in Stones)
@@ -205,10 +184,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>
-        /// For the bots: how far along a ray (d normalised) from p until a stone, up to <paramref name="reach"/>. Each
-        /// stone counts as a circle wide enough for the car to pass it. One behind the car does not count, even close by.
-        /// </summary>
+        /// <summary>For the bots: how far along a ray (d normalised) from p to a stone, up to reach; each stone counts as a circle wide enough for the car to pass; one behind the car does not count</summary>
         public static float StoneDistance(Vector2 p, Vector2 d, float reach)
         {
             float best = reach;

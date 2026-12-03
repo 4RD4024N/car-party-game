@@ -7,15 +7,8 @@ using UnityEngine.InputSystem.Controls;
 namespace CarParty.Controls
 {
     /// <summary>
-    /// Every rebindable control of this machine in one place: the car's input actions (Resources/Input/CarControls,
-    /// one copy shared by the local car and the key hints) plus a "Game" map built here for the keys the game used to
-    /// read straight off the keyboard (reset, muffle, camera, weapons, the match table, the host's start). The player's
-    /// changes are binding overrides, kept as JSON in PlayerPrefs with the rest of the settings and put back at start-up.
-    /// <para>
-    /// The settings page rebinds one binding at a time (<see cref="Rebind"/>): the next key (or pad button) pressed
-    /// takes the binding, Esc cancels. A key already used by another rebindable action is swapped with it, so no two
-    /// actions end up on one key.
-    /// </para>
+    /// Every rebindable control: the car's input actions (Resources/Input/CarControls) plus a "Game" map for the other keys.
+    /// Player changes are binding overrides saved as JSON in PlayerPrefs. A key already used by another action is swapped.
     /// </summary>
     public static class KeyBindings
     {
@@ -26,10 +19,8 @@ namespace CarParty.Controls
         static InputActionRebindingExtensions.RebindingOperation operation;
         static int rebindEndedFrame = -10;
 
-        /// <summary>Raised after a binding changed (rebound, reset): hints and the settings page redraw.</summary>
         public static event Action Changed;
 
-        /// <summary>One line of the controls page: an action (or one part of a composite: "positive", "negative").</summary>
         public readonly struct Entry
         {
             public readonly string Action;
@@ -44,7 +35,6 @@ namespace CarParty.Controls
             }
         }
 
-        /// <summary>The controls page's list, in the order it shows them.</summary>
         public static readonly Entry[] Entries =
         {
             new("Throttle", "positive", "controls.action.gas"),
@@ -72,7 +62,6 @@ namespace CarParty.Controls
             new("Start", null, "controls.action.start"),
         };
 
-        // Never taken by a rebinding: the menus' own keys (Esc cancels the rebinding), the chat, the emotes and votes.
         static readonly string[] Reserved =
         {
             "<Keyboard>/escape", "<Keyboard>/enter", "<Keyboard>/numpadEnter", "<Keyboard>/anyKey",
@@ -81,7 +70,6 @@ namespace CarParty.Controls
             "<Gamepad>/start",
         };
 
-        /// <summary>The shared actions, overrides applied and enabled (null only if the car's asset is missing).</summary>
         public static InputActionAsset Asset
         {
             get
@@ -91,29 +79,23 @@ namespace CarParty.Controls
             }
         }
 
-        /// <summary>A rebinding is waiting for its key (or just ended: that key press is not the menus').</summary>
         public static bool Busy => operation != null || Time.frameCount - rebindEndedFrame <= 1;
 
         public static InputAction Find(string action) => Asset != null ? asset.FindAction(action, false) : null;
 
-        /// <summary>The action was pressed this frame (any device bound to it).</summary>
         public static bool WasPressed(string action)
         {
             var a = Find(action);
             return a != null && a.WasPressedThisFrame();
         }
 
-        /// <summary>The action is held now.</summary>
         public static bool IsPressed(string action)
         {
             var a = Find(action);
             return a != null && a.IsPressed();
         }
 
-        /// <summary>
-        /// How far a composite's <paramref name="part"/> ("positive" / "negative") is pushed now, 0..1, over every device
-        /// bound to it (W and the right trigger for the gas): what the action's own axis value cannot tell apart.
-        /// </summary>
+        /// <summary>How far a composite's <paramref name="part"/> is pushed now, 0..1, over every bound device.</summary>
         public static float PartValue(InputAction action, string part)
         {
             if (action == null) return 0f;
@@ -131,9 +113,6 @@ namespace CarParty.Controls
             return Mathf.Clamp01(value);
         }
 
-        // ================= The controls page =================
-
-        /// <summary>The binding an entry rebinds on the keyboard or the pad (-1: none, e.g. the pad's stick steering).</summary>
         public static int BindingIndex(Entry entry, bool pad)
         {
             var action = Find(entry.Action);
@@ -151,13 +130,11 @@ namespace CarParty.Controls
                 {
                     if (path.StartsWith("<Gamepad>")) return i;
                 }
-                // The keyboard's main set: the right-hand one (arrows, right Ctrl) stays as it is.
                 else if (path.StartsWith("<Keyboard>") && (groups.Contains("KeyboardLeft") || !groups.Contains("KeyboardRight"))) return i;
             }
             return -1;
         }
 
-        /// <summary>An entry's binding as the player reads it ("SPACE", "LB"), or null when it has none on that device.</summary>
         public static string Display(Entry entry, bool pad)
         {
             int index = BindingIndex(entry, pad);
@@ -168,10 +145,7 @@ namespace CarParty.Controls
 
         public static bool IsRebinding => operation != null;
 
-        /// <summary>
-        /// Waits for the next key (pad button with <paramref name="pad"/>) and binds it to the entry; Esc cancels.
-        /// <paramref name="done"/> is called either way.
-        /// </summary>
+        /// <summary>Waits for the next key (pad button with <paramref name="pad"/>) and binds it to the entry; Esc cancels.</summary>
         public static void Rebind(Entry entry, bool pad, Action done)
         {
             Cancel();
@@ -183,13 +157,13 @@ namespace CarParty.Controls
                 return;
             }
             string before = action.bindings[index].effectivePath;
-            asset.Disable(); // an enabled action cannot be rebound
+            asset.Disable();  // an enabled action cannot be rebound
             var op = action.PerformInteractiveRebinding(index)
                 .WithControlsHavingToMatchPath(pad ? "<Gamepad>" : "<Keyboard>")
                 .WithCancelingThrough("<Keyboard>/escape")
                 .WithMatchingEventsBeingSuppressed()
                 .OnMatchWaitForAnother(0.05f)
-                .WithTimeout(10f); // a pad has no Esc: left alone, it gives up
+                .WithTimeout(10f);  // a pad has no Esc, so give up
             foreach (var path in Reserved) op.WithControlsExcluding(path);
             operation = op;
             op.OnComplete(o =>
@@ -208,13 +182,11 @@ namespace CarParty.Controls
             op.Start();
         }
 
-        /// <summary>Stops a rebinding waiting for its key (the page closed).</summary>
         public static void Cancel()
         {
             operation?.Cancel();
         }
 
-        /// <summary>Every binding back to the game's own.</summary>
         public static void ResetAll()
         {
             Cancel();
@@ -225,7 +197,6 @@ namespace CarParty.Controls
             Changed?.Invoke();
         }
 
-        /// <summary>Some binding differs from the game's own.</summary>
         public static bool AnyChanged
         {
             get
@@ -248,7 +219,6 @@ namespace CarParty.Controls
             Changed?.Invoke();
         }
 
-        // Another entry already on the new key gets the rebound one's old key: no two actions on one key.
         static void SwapClash(InputAction rebound, int reboundIndex, string path, string previous)
         {
             if (string.IsNullOrEmpty(path) || path == previous) return;
@@ -291,8 +261,6 @@ namespace CarParty.Controls
             }
         }
 
-        // ================= Set-up =================
-
         static void Ensure()
         {
             if (asset) return;
@@ -305,8 +273,7 @@ namespace CarParty.Controls
             asset = UnityEngine.Object.Instantiate(source);
             asset.name = "CarControls (bindings)";
 
-            // The keys the game reads itself. Keyboard and mouse bindings go in the keyboard's main group (the key hints
-            // read it); pad buttons only where the pad has no special use for the button (see PadInput, ChaseCamera).
+            // keyboard and mouse go in the keyboard's main group; pad buttons only where the pad has no other use
             var game = asset.AddActionMap(GameMap);
             Button(game, "Reset", "<Keyboard>/backspace");
             Button(game, "Muffle", "<Keyboard>/leftCtrl", "<Gamepad>/leftStickPress");

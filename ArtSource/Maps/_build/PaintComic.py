@@ -1,5 +1,4 @@
-# BOYA SAVAŞI map 3: "Çizgi Roman" - the floor is a comic book page, the panels' gutter walls are the chokepoints.
-# Parts for PaintComicArena.cs (Unity places them, stretched to their boxes):
+# BOYA SAVAŞI map 3, comic book page. Parts for PaintComicArena.cs, stretched to these boxes:
 #   PaintComicGutter 3 x 10 x 3.2    the gutter wall module: paper white, ink kick and cap, halftone dots; no end caps
 #   PaintComicPost   3.6 x 3.6 x 3.8 the wall's end at a gap (and, stretched, the hub in the middle of the page)
 #   PaintComicRim    1.2 x 10 x 1.4  the page's edge: stacked sheets outside (+X), ink frame inside; no end caps
@@ -12,10 +11,8 @@
 #   PaintComicCloud  30 x 4 x 12     flat inked cloud (backdrop, drifts)
 #   PaintComicCity   70 x 70 x 60    a block of flat inked towers (the skyline below and round the page)
 #   PaintComicHero   8 x 12 x 4      a flying caped car (front +Y), circling far off
-# Blender (x, y, z) ends up as Unity box-local (x, z, y): text drawn with x to the right reads from -Y (Unity -Z, looking
-# along +Z); the +Y side has its own mirrored copy so it reads from there too.
+# Blender (x, y, z) is Unity box-local (x, z, y); text reads from -Y, the +Y side has a mirrored copy
 # Usage: blender -b --factory-startup --python PaintComic.py
-# Out: Assets/_Game/Art/Resources/Party/PaintComic*.fbx, ArtSource/Maps/PaintComic.blend, ArtSource/Maps/_build/PaintComic_report.json
 import bpy, math, os, sys, json, random
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
@@ -29,7 +26,7 @@ A = F.A
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "PaintComic.blend")
 OUT_REPORT = os.path.join(HERE, "PaintComic_report.json")
 
-# Palette cells: flat comic colours on smooth surfaces (plastic / painted metal / plaster), never wood or dirt.
+
 INK = "#121214"
 PAPER = "#F2F2ED"
 CREAM = "#F4ECD8"
@@ -47,7 +44,6 @@ GRN = "#3E8A48"
 LAMP = "#FFE27A"
 
 
-# ---------------------------------------------------------------- shapes standing in the XZ plane, extruded along Y
 def signed_area(loop):
     s = 0.0
     for i in range(len(loop)):
@@ -57,7 +53,6 @@ def signed_area(loop):
 
 
 def y_cap(mb, loops, y, col, ny):
-    """The flat face of a shape (outer loop first, then its holes) at this y, facing ny (+1 / -1)."""
     vecs = [[Vector((p[0], p[1], 0.0)) for p in lp] for lp in loops]
     flat = [p for lp in loops for p in lp]
     for tri in tessellate_polygon(vecs):
@@ -65,19 +60,16 @@ def y_cap(mb, loops, y, col, ny):
 
 
 def y_walls(mb, loop, y0, y1, col, hole=False):
-    """The side walls of one loop between y0 and y1, facing out of the solid."""
     lp = list(loop)
     if (signed_area(lp) < 0) != hole:
         lp.reverse()
     for i in range(len(lp)):
         a, b = lp[i], lp[(i + 1) % len(lp)]
-        # Counter-clockwise in (x, z): the solid on the left, so (dz, -dx) points out of it.
         mb.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], col,
                 hint=(b[1] - a[1], 0, a[0] - b[0]))
 
 
 def layer(mb, loops, ybase, ytop, col, wall=None):
-    """A slab of this shape on both sides of the model: from +-ybase out to +-ytop, its outer face at +-ytop."""
     for s in (-1, 1):
         y_cap(mb, loops, s * ytop, col, s)
         y_walls(mb, loops[0], s * ybase, s * ytop, wall or col)
@@ -86,14 +78,12 @@ def layer(mb, loops, ybase, ytop, col, wall=None):
 
 
 def core(mb, loop, yh, col):
-    """The middle slab, both faces and its walls."""
     y_cap(mb, [loop], -yh, col, -1)
     y_cap(mb, [loop], yh, col, 1)
     y_walls(mb, loop, -yh, yh, col)
 
 
 def burst(rx, rz, n, inner, seed):
-    """A jagged comic star, its extremes exactly at +-rx, +-rz."""
     rng = random.Random(seed)
     pts = []
     for i in range(n * 2):
@@ -109,7 +99,6 @@ def scaled(loop, f):
     return [(p[0] * f, p[1] * f) for p in loop]
 
 
-# ---------------------------------------------------------------- block letters: (width, [outer, hole...], ...), 1.2 tall
 GLYPHS = {
     "P": (1.0, [[[(0, 0), (.3, 0), (.3, .42), (.85, .42), (1, .57), (1, 1.05), (.85, 1.2), (0, 1.2)],
                  [(.3, .68), (.3, .94), (.7, .94), (.7, .68)]]]),
@@ -132,11 +121,10 @@ GLYPHS = {
                   (.95, .94), (.95, 1.2), (0, 1.2)]]]),
 }
 SPACE = 0.13
-SLANT = 0.14  # comic italics
+SLANT = 0.14
 
 
 def word_shapes(word, cx, cz, height, mirror, hop=0.05):
-    """The word's shapes as [outer, holes...] loops in (x, z), centred on (cx, cz); mirror for the +Y side."""
     k = height / 1.2
     total = sum(GLYPHS[c][0] for c in word) + SPACE * (len(word) - 1)
     x = -total / 2
@@ -159,9 +147,7 @@ def word_shapes(word, cx, cz, height, mirror, hop=0.05):
 
 
 def lettering(mb, word, cx, cz, height, ybase, ymid, ytop, face, shadow=INK, drop=0.2):
-    """The word on both sides: an ink drop shadow slab, then the letters' face on it. No back faces: both rest on a slab."""
     for s, mirror in ((-1, False), (1, True)):
-        # Seen from its own side, the shadow drops to the right and down (mirrored x on the +Y side: -x there).
         sh = word_shapes(word, cx + (-drop if mirror else drop), cz - drop, height, mirror)
         for loops in sh:
             y_cap(mb, loops, s * ymid, shadow, s)
@@ -175,9 +161,7 @@ def lettering(mb, word, cx, cz, height, ybase, ymid, ytop, face, shadow=INK, dro
                 y_walls(mb, h, s * ymid, s * ytop, face, hole=True)
 
 
-# ---------------------------------------------------------------- gutter wall
 def dots_on_x(mb, x, sgn, y0, y1, z0, z1, col, pitch=1.15, r=0.3):
-    """Halftone: raised discs on a wall's side (sgn = its outward x), the dots shrinking toward the top."""
     row = 0
     z = z0 + pitch / 2
     while z < z1 - r:
@@ -195,21 +179,18 @@ def dots_on_x(mb, x, sgn, y0, y1, z0, z1, col, pitch=1.15, r=0.3):
 
 
 def gutter(mb):
-    # The ends are open (the modules follow on, the posts hide the last ones), no bottom (it stands on the floor).
     ends = ("+y", "-y")
-    F.b2(mb, -1.5, 1.5, 0, 10, 0, 0.28, INK, skip=ends + ("-z", "+z"))  # ink kick
+    F.b2(mb, -1.5, 1.5, 0, 10, 0, 0.28, INK, skip=ends + ("-z", "+z"))
     # The kick's top, as the ledge round the body only.
     for s in (-1, 1):
         x0, x1 = sorted((s * 1.42, s * 1.5))
         mb.face([(x0, 0, 0.28), (x1, 0, 0.28), (x1, 10, 0.28), (x0, 10, 0.28)], INK, hint=(0, 0, 1))
     F.b2(mb, -1.42, 1.42, 0, 10, 0.28, 2.8, PAPER, skip=ends + ("-z", "+z"))
-    # The ink cap, a little overhang, with a yellow stripe let into its top.
     F.b2(mb, -1.5, 1.5, 0, 10, 2.8, 3.14, INK, skip=ends + ("+z",))
     for s in (-1, 1):
         x0, x1 = sorted((s * 0.85, s * 1.5))
         mb.face([(x0, 0, 3.14), (x1, 0, 3.14), (x1, 10, 3.14), (x0, 10, 3.14)], INK, hint=(0, 0, 1))
     F.b2(mb, -0.85, 0.85, 0, 10, 3.14, 3.2, YEL, skip=ends + ("-z",))
-    # An ink line along the middle of the paper, the dots under it: red on one side, blue on the other.
     for s, col in ((1, RED), (-1, BLU)):
         dots_on_x(mb, s * 1.42, s, 0, 10, 0.34, 2.72, col)
 
@@ -221,7 +202,6 @@ def post(mb):
     F.pprism(mb, oc, 0, 0.35, INK, bottom=False, top=INK)
     F.pprism(mb, ocm, 0.35, 3.0, YEL, bottom=False, top=YEL)
     F.pprism(mb, oc, 3.0, 3.42, INK, top=RED)
-    # A low red pyramid on top, ink ring under it.
     top = F.octagon(0, 0, r * 0.62, 8, math.pi / 8)
     F.pprism(mb, top, 3.42, 3.5, DRED, bottom=False)
     for i in range(8):
@@ -257,13 +237,11 @@ def rim(mb):
         x1 = 0.6 - (0.02 if n % 2 else 0.0)
         F.b2(mb, -0.1, x1, 0, 10, z, z1, SHEET if n % 2 else CREAM, skip=ends + ("-z", "+z", "-x"))
         if n % 2 == 0 and z1 < 1.399:
-            # The little ledge where the next (inset) sheet starts.
             mb.face([(0.58, 0, z1), (0.6, 0, z1), (0.6, 10, z1), (0.58, 10, z1)], CREAM, hint=(0, 0, 1))
         elif n % 2 and z1 < 1.399:
             mb.face([(0.58, 0, z1), (0.6, 0, z1), (0.6, 10, z1), (0.58, 10, z1)], CREAM, hint=(0, 0, -1))
         z = z1
         n += 1
-    # The top sheet: paper, an ink margin along the inner side (that side's box has its own top).
     x1 = 0.6 - (0.02 if (n - 1) % 2 else 0.0)
     mb.face([(-0.1, 0, 1.4), (x1, 0, 1.4), (x1, 10, 1.4), (-0.1, 10, 1.4)], PAPER, hint=(0, 0, 1))
 
@@ -273,7 +251,6 @@ def corner(mb):
     F.b2(mb, -0.5, 0.5, -0.5, 0.5, 1.5, 1.8, RED, skip=("-z",))
 
 
-# ---------------------------------------------------------------- the bursts and bubbles
 def pow_burst(mb):
     ink = burst(10, 7.5, 13, 0.66, 11)
     red = burst(9.1, 6.7, 13, 0.68, 11)
@@ -295,16 +272,13 @@ def small_burst(word, a, b, seed):
 
 
 def bubble_shape(rx, rz, tail_w, tail_len, tail_x, grow=0.0):
-    """A rounded bubble with its tail down, the body a 28-gon, the tail spliced in at the bottom."""
     n = 28
     pts = []
     for i in range(n):
-        a = math.pi * 2 * i / n - math.pi / 2  # starts at the bottom, goes round counter-clockwise in (x, z)
+        a = math.pi * 2 * i / n - math.pi / 2
         pts.append(((rx + grow) * math.cos(a), (rz + grow) * math.sin(a)))
-    # Keep the points outside the tail's mouth, splice the tip in the gap.
     left, right = tail_x - tail_w / 2 - grow, tail_x + tail_w / 2 + grow
     keep = [p for p in pts if not (left < p[0] < right and p[1] < 0)]
-    # The loop now starts just right of the mouth (bottom, going up the right side) and ends just left of it.
     i0 = min(range(len(keep)), key=lambda i: (keep[i][0] - right) ** 2 + (keep[i][1] + rz) ** 2 if keep[i][1] < 0 and keep[i][0] >= right else 1e9)
     keep = keep[i0:] + keep[:i0]
     tip = (tail_x - tail_w * 0.9, -rz - tail_len - grow * 1.6)
@@ -322,7 +296,6 @@ def bubble(word, rx, rz, tail_len, text_h, y_ink, y_white, y_mid, y_top):
     return build
 
 
-# ---------------------------------------------------------------- backdrop
 def cloud(mb):
     def lumpy(rx, rz):
         pts = []
@@ -345,7 +318,6 @@ def tower(mb, rng, cx, cy, w, d, h, col, base):
     t = 0.45
     for (ax, ay) in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
         F.b2(mb, ax - t, ax + t, ay - t, ay + t, base, base + h + 0.5, INK, skip=("-z",))
-    # An ink roof band.
     for (a, b, c, e) in ((x0 - .25, x1 + .25, y0 - .25, y0 + .25), (x0 - .25, x1 + .25, y1 - .25, y1 + .25),
                          (x0 + .25, x0 + .3, y0 + .25, y1 - .25), (x1 - .3, x1 - .25, y0 + .25, y1 - .25)):
         F.b2(mb, a, b, c, e, base + h - 1.1, base + h + 0.3, INK, skip=("-z",))
@@ -368,7 +340,6 @@ def tower(mb, rng, cx, cy, w, d, h, col, base):
 
 def city(mb):
     rng = random.Random(23)
-    # The pavement: fills the part's box.
     F.b2(mb, -35, 35, -35, 35, 0, 1.0, "#E0B030", skip=("-z",))
     cols = [RED, YEL, CYAN, PINK, BLU, ORA, SKY, GRN, MAG]
     hs = [34, 46, 22, 50, 56, 40, 28, 38, 18]
@@ -379,14 +350,12 @@ def city(mb):
             cy = -22.5 + 22.5 * iy
             tower(mb, rng, cx + rng.uniform(-1, 1), cy + rng.uniform(-1, 1), rng.uniform(14, 17), rng.uniform(14, 17), hs[k], cols[k], 1.0)
             k += 1
-    # Water tank and mast on the tall ones (the tallest's mast reaches the box's top).
     F.cyl(mb, 0.5, 0.5, 57.0, 58.6, 2, 2, 8, INK, bottom=False)
     F.b2(mb, -22, -21.5, 0, 0.5, 50, 56, INK, skip=("-z",))
     F.beam(mb, (0.5, 0.5, 58.6), (0.5, 0.5, 60.0), 0.35, INK)
 
 
 def hero(mb):
-    # A cartoon car in flight, its nose +Y, its cape trailing to -Y. The chassis first.
     F.b2(mb, -2.2, 2.2, -2, 4.6, -0.55, 0.45, RED, top=RED)
     F.b2(mb, -2.2, 2.2, 4.6, 6, -0.55, 0.15, DRED, skip=("-y",))
     F.b2(mb, -1.7, 1.7, -1.4, 2.0, 0.45, 1.5, BLU, top=SKY, skip=("-z",))
@@ -400,7 +369,6 @@ def hero(mb):
             mb.face([(cx0, a[0], a[1]), (cx1, a[0], a[1]), (cx1, b[0], b[1]), (cx0, b[0], b[1])], INK, hint=(0, a[0] + b[0] - 2 * y, a[1] + b[1] + 1.1))
         for xx, s in ((cx0, -1), (cx1, 1)):
             mb.face([(xx, p[0], p[1]) for p in pts], INK, hint=(s, 0, 0))
-    # The cape: from the roof's back, billowing behind in three zigzag bays (two sided, the panels offset).
     prof = [(-1.4, 1.2, 1.7), (-3.0, 0.1, 2.2), (-4.2, 0.9, 2.5), (-5.1, -0.2, 3.3), (-6.0, 0.4, 4.0)]
     for i in range(len(prof) - 1):
         (y0, z0, w0), (y1, z1, w1) = prof[i], prof[i + 1]

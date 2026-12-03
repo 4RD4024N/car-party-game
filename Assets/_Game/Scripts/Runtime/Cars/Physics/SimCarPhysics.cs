@@ -4,17 +4,15 @@ using UnityEngine;
 namespace CarParty.Cars
 {
     /// <summary>
-    /// The simulation-grade driving model ported from Muavin Sim's Vehicle physics step: raycast suspension with
-    /// anti-roll bars, a single-ratio motor with an eased throttle, limited-slip differentials, ABS/ASR, and
-    /// <see cref="SimWheel"/> tyres solved in substeps of the physics step. <see cref="CarController"/> keeps the
-    /// party-game side (input, boost, bumps, auto-flip, networking) and calls <see cref="Step"/> where the car is
-    /// simulated. The car's front is local +Z, its right local +X.
+    /// Driving model ported from Muavin Sim: raycast suspension, anti-roll bars, single-ratio motor, LSDs, ABS/ASR,
+    /// <see cref="SimWheel"/> tyres in substeps. <see cref="CarController"/> owns the party-game side and calls <see cref="Step"/>.
+    /// Front is local +Z, right +X.
     /// </summary>
     public class SimCarPhysics
     {
-        // About 1 ms per tyre substep whatever the physics rate (20 at the project's 50 Hz).
+        // ~1 ms per tyre substep at any physics rate (20 at 50 Hz)
         const float TireSubstepTime = 0.001f;
-        // Muavin's LSD was tuned at 100 Hz; its lock is per that step, so it stays the same at any rate.
+        // Muavin's LSD was tuned at 100 Hz and locks per step; scaling by this keeps it rate-independent
         const float LsdReferenceStep = 0.01f;
 
         static PhysicsMaterial frictionless;
@@ -41,14 +39,13 @@ namespace CarParty.Cars
         public SimCarProfile Profile => profile;
         public float SteerAngle { get; private set; }
         public int GroundedCount { get; private set; }
-        /// <summary>Signed throttle after easing (-1 reverse .. 1).</summary>
         public float EasedThrottle => easedThrottle;
         public float DriftBlend => driftBlend;
         public bool TractionControlActive { get; private set; }
         public bool StabilityControlActive { get; private set; }
         public SimEngine Engine => engine;
         public float ReleasedForce { get; private set; }
-        // Independent of flywheel torque: a slipping rear tyre regains its lateral bite progressively.
+        // a slipping rear tyre regains lateral bite gradually, independent of flywheel torque
         const float RearLaunchRecoverySeconds = 1.9f;
         public float RearLaunchSlip { get; private set; }
         public float LaunchBlend { get; private set; }
@@ -74,14 +71,12 @@ namespace CarParty.Cars
             }
         }
 
-        /// <summary>
-        /// Body setup. Call before the car gathers its colliders: this adds a bump stop per wheel.
-        /// </summary>
+        // call before the car gathers its colliders (adds bump stops)
         public void Setup()
         {
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            // Pitch and roll free: the springs and bars hold the body level. Locking them makes it judder.
+            // pitch and roll stay free: locking them makes the body judder
             body.constraints = RigidbodyConstraints.None;
 
             AddBumpStops();
@@ -91,7 +86,6 @@ namespace CarParty.Cars
             ApplyProfile();
         }
 
-        /// <summary>Switches to another profile (a different car model): mass, balance and springs are set up again.</summary>
         public void Configure(SimCarProfile newProfile)
         {
             if (profile.drivingVersion != newProfile.drivingVersion) Reset();
@@ -104,7 +98,7 @@ namespace CarParty.Cars
             body.mass = profile.mass;
             body.linearDamping = profile.linearDamping;
             body.angularDamping = profile.angularDamping;
-            // A crash that pushes bodies into each other doesn't launch them apart.
+            // keeps crashes from launching bodies apart
             body.maxDepenetrationVelocity = profile.maxDepenetrationVelocity;
             PlaceCenterOfMass();
             SetSolidHullInertia();
@@ -113,7 +107,6 @@ namespace CarParty.Cars
             foreach (var wheel in wheels) wheel.ConfigureSuspension(massShare, profile.suspensionFrequency, profile.suspensionDamping);
         }
 
-        /// <summary>Forget wheel spin, steering and throttle state (teleport, ownership change).</summary>
         public void Reset()
         {
             steerSmoothed = steerTurnRate = steerVelocity = 0f;
@@ -134,11 +127,8 @@ namespace CarParty.Cars
             PreparingLaunch = false;
         }
 
-        /// <summary>
-        /// One physics step. throttle: W/S (-1..1; S brakes while rolling forward, then reverses);
-        /// driveFactor: share of the motor's drive getting through (the gearbox dips it during a shift);
-        /// boostDrive: extra pull at the driven wheels (N), already eased - through the tyres, so grip and ASR limit it.
-        /// </summary>
+        // throttle -1..1 (S brakes while rolling forward, then reverses); driveFactor dips in gear shifts;
+        // boostDrive (N) is already eased and goes through the tyres, so grip and ASR limit it
         public void Step(float throttle, float steerInput, bool handbrake,
             float topSpeed, float topReverseSpeed, float dt, float driveFactor = 1f, float boostDrive = 0f,
             Vector3 stuntAcceleration = default, bool onStuntSurface = false, bool serviceBrake = false,
@@ -181,8 +171,7 @@ namespace CarParty.Cars
                 driftBlend = Mathf.MoveTowards(driftBlend, driftTarget, dt / driftTime);
             }
 
-            // --- Pedals: gas against the way it's rolling brakes. With no pedal, once it's slowed to a crawl a
-            // light hold brake keeps it standing (on a slope too) until a pedal is touched again. ---
+            // gas against the rolling direction brakes; with no pedal, a light hold brake keeps it standing (slopes too)
             float brakeForce = profile.brakePerKg * body.mass;
             float brake = 0f;
             float accelerator = 0f;
@@ -197,7 +186,7 @@ namespace CarParty.Cars
                 else accelerator = throttle;
             }
             bool pedal = Mathf.Abs(throttle) > 0.05f;
-            if (pedal || boostDrive > 0f) held = false; // boosting from a standstill lets the hold go too
+            if (pedal || boostDrive > 0f) held = false;
             else if (Mathf.Abs(forwardSpeed) < 0.5f) held = true;
             if (held) brake = Mathf.Max(brake, brakeForce * profile.holdBrakeShare);
             if (serviceBrake)
@@ -205,16 +194,14 @@ namespace CarParty.Cars
                 brake = brakeForce;
                 accelerator = PreparingLaunch ? Mathf.Max(0f, throttle) : 0f;
             }
-            // No forward speed limit for now: power against aero drag sets the top speed. Reverse keeps a soft
-            // limiter over the last 2 m/s: never cut in one step.
+            // no forward limit: power against drag sets top speed; reverse softly limits over the last 2 m/s
             if (accelerator < 0f)
                 accelerator *= Mathf.Clamp01((topReverseSpeed + forwardSpeed) / 2f);
 
-            // --- Motor: one ratio, power limited, eased in and out (snapping torque on or off bobs the body). ---
+            // eased in and out: snapping torque bobs the body
             easedThrottle = Mathf.MoveTowards(easedThrottle, accelerator, dt / Mathf.Max(0.01f, profile.throttleRampTime));
             float tread = DrivenTreadSpeed(forwardSpeed);
             float maxDrive = profile.maxDrivePerKg * body.mass;
-            // Normal driving (including both drift presets) keeps its original arcade motor, with top-end breathing at road speed.
             float highSpeedPower = profile.power * (1f + 0.18f * Mathf.InverseLerp(14f, 28f, Mathf.Abs(tread)));
             float drive = Mathf.Min(maxDrive, highSpeedPower / Mathf.Max(Mathf.Abs(tread), 1f)) * easedThrottle * driveFactor;
             if (serviceBrake) drive = 0f;
@@ -227,8 +214,7 @@ namespace CarParty.Cars
                         profile.engineInertia, driveFactor, dt);
                 else
                 {
-                    // The launch clutch still limits pull on a heavy car. Hand back to its
-                    // usual arcade force continuously as the clutch finishes engaging.
+                    // clutch still limits pull on a heavy car; blend back to arcade force as it engages
                     float coupledDrive = Mathf.Min(launchForce, profile.power / Mathf.Max(Mathf.Abs(tread), 1f))
                         * easedThrottle * driveFactor;
                     drive = Mathf.Lerp(drive, coupledDrive, LaunchBlend);
@@ -239,15 +225,14 @@ namespace CarParty.Cars
             }
             else engine.Reset();
             if (!serviceBrake) drive += boostDrive;
-            // Off the throttle the motor holds it back, coming in as the throttle goes out (not with the clutch out).
+            // engine braking off the throttle, fading in as it lifts and out with the clutch
             float brakeCut = 1f - Mathf.Clamp01(brake / Mathf.Max(1f, brakeForce));
             drive -= Mathf.Sign(forwardSpeed) * profile.engineBrakePerKg * body.mass
                      * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2f) * (1f - Mathf.Abs(easedThrottle)) * brakeCut * driveFactor;
 
             if (PreparingLaunch && wheels.Length > 0)
             {
-                // Driveline reaction loads the suspension while the brakes oppose the motor.
-                // Use delivered torque, so a disconnected clutch cannot rock the chassis.
+                // driveline reaction loads the suspension; delivered torque only, so a disconnected clutch can't rock the chassis
                 Vector3 reaction = Vector3.Cross(hullUp, hullForward) *
                     (drive * wheels[0].Radius * profile.pitchTransfer * (profile.frontDriveShare - .5f));
                 body.AddTorque(reaction, ForceMode.Force);
@@ -256,7 +241,6 @@ namespace CarParty.Cars
 
             ApplyDriveResistance(hullUp);
 
-            // --- Suspension: every wheel finds the ground and pushes the hull up. ---
             float massShare = body.mass / Mathf.Max(1, wheels.Length);
             int grounded = 0;
             foreach (var wheel in wheels)
@@ -267,8 +251,7 @@ namespace CarParty.Cars
                 wheel.RelaxationLength = profile.relaxationLength;
                 float friction = wheel.IsSteerable ? profile.tireFriction * profile.steeredWheelGrip
                     : profile.tireFriction * RearGripRatio(forwardSpeed, handbrake);
-                // At high revs the brake-loaded drive axle breaks away more readily.
-                // Leave the axle holding the car at its full static grip.
+                // at high revs the brake-loaded drive axle breaks away sooner; the holding axle keeps full grip
                 if (PreparingLaunch && !IsHoldingAxle(wheel) && IsDriven(wheel.Source))
                     friction *= Mathf.Lerp(1f, .79f, Mathf.InverseLerp(.72f, .92f, engine.Rpm));
                 wheel.UpdateContact(hullForward, hullUp, SteerAngle, friction, massShare);
@@ -282,7 +265,7 @@ namespace CarParty.Cars
             SplitDrive(drive, forwardSpeed, massShare);
             brake = Mathf.Max(brake, Stability(hullUp, hullForward, forwardSpeed, handbrake, grounded, brakeForce));
 
-            // --- Tyres: the handbrake locks the rear wheels past the ABS, so they slide. ---
+            // handbrake locks the rear wheels past the ABS so they slide
             int rearCount = 0;
             foreach (var wheel in wheels) if (!wheel.IsSteerable) rearCount++;
             float handbrakeForce = profile.handbrakePerKg * body.mass / Mathf.Max(1, rearCount);
@@ -294,10 +277,8 @@ namespace CarParty.Cars
                 bool driven = drivenSet.Contains(wheel) && (LaunchBlend == 0f || IsDriven(wheel.Source));
                 if (PreparingLaunch)
                 {
-                    // Keep the opposite axle braked; AWD holds its front axle while the rear can slip.
-                    // This is brake torque at the tyres, not a frozen body or a counteracting launch impulse.
-                    // Regulate current creep only. Integrating unsigned speed used to
-                    // leave brake pressure latched on the spinning axle after stopping.
+                    // brake torque at the tyres on the holding axle (AWD: front); regulate current creep only,
+                    // integrating unsigned speed once latched brake pressure on the spinning axle
                     float correction = Mathf.InverseLerp(.04f, .45f, Mathf.Abs(forwardSpeed));
                     wheelBrake = brake / wheels.Length * (IsHoldingAxle(wheel) ? 2f : .06f + 2f * correction);
                 }
@@ -308,7 +289,7 @@ namespace CarParty.Cars
             TractionControlActive = SolveTires(dt);
             if (UseV2)
             {
-                // Source's forward push, grounded only; no V1 yaw/carve forces fighting the counter-steer.
+                // source's forward push, grounded only; no V1 yaw/carve forces against the counter-steer
                 if (!serviceBrake && grounded >= 2 && forwardSpeed >= 0f && easedThrottle > 0f
                     && (onStuntSurface || Vector3.Dot(hullUp, Vector3.up) > 0.6f))
                     body.AddForce(hullForward * profile.driftV2.forwardAcceleration * easedThrottle * driveFactor,
@@ -317,11 +298,7 @@ namespace CarParty.Cars
             else ApplyArcadeHandling(hullUp, hullForward, forwardSpeed, handbrake, grounded, onStuntSurface);
         }
 
-        /// <summary>
-        /// With <see cref="SimCarProfile.powerDriftHold"/>: the car is sliding (more than a corner's own slip angle;
-        /// a little less keeps a slide that is already going) on the throttle, at speed. With the wheel straight the
-        /// slide's yaw help brings the nose round until the slide closes and this lets go.
-        /// </summary>
+        // for powerDriftHold: sliding past a corner's own slip angle (a bit less keeps a slide going) on throttle at speed
         bool PowerSlideHeld(float throttle, float forwardSpeed, Vector3 up, Vector3 forward)
         {
             if (profile.powerDriftHold <= 0f || throttle < 0.3f || forwardSpeed < 6f || GroundedCount < 2) return false;
@@ -363,10 +340,9 @@ namespace CarParty.Cars
             float slip = Mathf.Atan2(Mathf.Abs(sideSpeed), speed) * Mathf.Rad2Deg;
             if (driftBlend > 0f)
             {
-                // Let the tyres create real sideways travel; gently limit yaw before it becomes a spin.
+                // let the tyres make real sideways travel; limit yaw before it becomes a spin
                 float driftYaw = steerSmoothed * Mathf.Sign(forwardSpeed) * profile.yawRateLowSpeed;
-                // The wheel straight: turn the nose back into the way it is going, easing off as the slide closes so
-                // it does not swing out the other side (holding a yaw rate of nought would freeze the slide's angle).
+                // wheel straight: turn the nose back into travel, easing off as the slide closes (zero yaw rate would freeze the angle)
                 float straight = 1f - Mathf.Clamp01(Mathf.Abs(steerSmoothed) / 0.15f);
                 driftYaw = Mathf.Lerp(driftYaw, Mathf.Sign(sideSpeed) * Mathf.Clamp01(slip / 20f) * 2.6f, straight);
                 float beyondLimit = Mathf.SmoothStep(0f, 1f,
@@ -375,7 +351,7 @@ namespace CarParty.Cars
                 float error = driftYaw - Vector3.Dot(body.angularVelocity, up);
                 body.AddTorque(up * Mathf.Clamp(error * profile.driftYawAssist, -profile.driftYawLimit, profile.driftYawLimit) * driftBlend,
                     ForceMode.Acceleration);
-                // Arcade drift help (the drift setup): the slide keeps its speed on the throttle and carries round.
+                // arcade drift help: the slide keeps speed on the throttle and carries round
                 float sliding = Mathf.Clamp01((slip - 6f) / 20f) * driftBlend;
                 Vector3 slideTravel = Vector3.ProjectOnPlane(body.linearVelocity, up);
                 if (sliding > 0f && slideTravel.sqrMagnitude > 9f)
@@ -418,7 +394,7 @@ namespace CarParty.Cars
             body.AddForce(inward * acceleration, ForceMode.Acceleration);
         }
 
-        // --- Steering: the input eased, the lock cut with speed, but never below what the tyres need to bite. ---
+        // input eased, lock cut with speed but never below what the tyres need to bite
         void UpdateSteering(float steerInput, float forwardSpeed, float referenceSpeed, float dt)
         {
             float speedFactor = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / Mathf.Max(1f, referenceSpeed));
@@ -430,9 +406,7 @@ namespace CarParty.Cars
             steerSmoothed = Mathf.Clamp(steerSmoothed + steerTurnRate * dt, -1f, 1f);
 
             float lockAngle = MaxSteerAngle * Mathf.Lerp(1f, profile.highSpeedSteerShare, speedFactor);
-            // At speed a held key turns the wheels as far as a bend at steerLateralAccel takes: the path's own angle
-            // plus the tyres' peak slip angle - without it the wheels stop at the bare geometric angle and the
-            // tyres never reach their grip.
+            // at speed: path angle for steerLateralAccel plus the tyres' peak slip angle, else the tyres never reach their grip
             float speedSquared = forwardSpeed * forwardSpeed;
             if (speedSquared > 1f)
                 lockAngle = Mathf.Min(lockAngle, Mathf.Atan(wheelbase * profile.steerLateralAccel / speedSquared) * Mathf.Rad2Deg + profile.peakSlipAngleDeg);
@@ -441,10 +415,8 @@ namespace CarParty.Cars
             SteerAngle = Mathf.SmoothDamp(SteerAngle, targetSteer, ref steerVelocity, profile.steerLag, steerRate, dt);
         }
 
-        /// <summary>Full lock of the road wheels (°); set by the car.</summary>
         public float MaxSteerAngle { get; set; } = 32f;
 
-        // --- Differentials: drive split between the axles, and inside each a limited-slip one. ---
         void SplitDrive(float drive, float forwardSpeed, float massShare)
         {
             System.Array.Clear(driveShare, 0, driveShare.Length);
@@ -474,8 +446,7 @@ namespace CarParty.Cars
 
                 if (axle.Length == 2)
                 {
-                    // Some of the torque from the faster wheel to the slower (a viscous lock, up to 3:1): the inside
-                    // wheel doesn't just flare up out of a bend.
+                    // viscous lock (up to 3:1): torque moves from the faster wheel to the slower so the inside wheel doesn't flare
                     float faster = axle[0].SurfaceSpeedOr(forwardSpeed) - axle[1].SurfaceSpeedOr(forwardSpeed);
                     float transfer = Mathf.Clamp(profile.lsdLock * faster * massShare / LsdReferenceStep * 0.1f,
                         -Mathf.Abs(perWheel) * 0.5f, Mathf.Abs(perWheel) * 0.5f);
@@ -491,7 +462,7 @@ namespace CarParty.Cars
 
         int IndexOf(SimWheel wheel) => System.Array.IndexOf(wheels, wheel);
 
-        // --- ESP: turning faster than the steering asks (or sliding) is pulled straight, the motor held back. ---
+        // ESP: pulls yaw back when it exceeds the steering (or on sliding), holds drive back
         float Stability(Vector3 hullUp, Vector3 hullForward, float forwardSpeed, bool handbrake, int grounded, float brakeForce)
         {
             StabilityControlActive = false;
@@ -519,12 +490,9 @@ namespace CarParty.Cars
             return brakeForce * profile.espBrakeShare;
         }
 
-        // --- The tyres, stepped finer than the physics ---
-        // A tyre is far stiffer than anything else on the car: worked out once per physics step and held, its force
-        // overshoots and the car shakes itself apart; capping it instead cuts the grip and lets a braked car creep.
-        // So it's stepped at ~1 kHz, the hull's speed and turn carried on between substeps by the tyres' forces and
-        // everything else pushing it this step (gravity, springs, bars, air - AddedForce), and the total handed to
-        // the physics engine as one force and torque at the end.
+        // tyres are far stiffer than the rest: solved once per step the force overshoots and shakes the car apart,
+        // capping it cuts grip and lets a braked car creep. So substep at ~1 kHz, carrying hull velocity between
+        // substeps from tyre forces plus everything else (AddedForce), then hand one force and torque to the engine
         void AddedForce(Vector3 force, Vector3 point)
         {
             stepForce += force;
@@ -573,7 +541,7 @@ namespace CarParty.Cars
             return cut;
         }
 
-        // A wheel's turning inertia as a mass at its tread; a driven one on the throttle carries the driveline too.
+        // wheel inertia as a mass at the tread; a driven wheel on throttle adds the driveline
         float SpinMass(SimWheel wheel, bool driven)
         {
             float r = Mathf.Max(0.1f, wheel.Radius);
@@ -595,8 +563,7 @@ namespace CarParty.Cars
             return count > 0 ? total / count : ground;
         }
 
-        // Air drag grows with speed squared, rolling resistance is constant: together they set how the car coasts.
-        // The body also presses itself down with speed (more grip as the tyres carry the extra load).
+        // aero drag ~ speed squared, rolling resistance constant; downforce adds grip with speed
         void ApplyDriveResistance(Vector3 hullUp)
         {
             Vector3 velocity = body.linearVelocity;
@@ -614,7 +581,6 @@ namespace CarParty.Cars
             AddedForce(down, body.worldCenterOfMass);
         }
 
-        // Anti-roll bar per axle: one side squeezed more than the other pushes that side up and the other down.
         void ApplyAntiRollBars(float massShare, Vector3 hullUp)
         {
             float omega = 2f * Mathf.PI * Mathf.Max(0.1f, profile.suspensionFrequency);
@@ -637,10 +603,8 @@ namespace CarParty.Cars
             }
         }
 
-        // ================= Setup =================
-
-        // A small capsule per wheel along its axle (55% of the tyre): clear of the ground while the springs hold the
-        // car up, it only stops the hull dropping through. A tyre-sized collider would sit in the ground and launch it.
+        // small capsule per wheel along its axle (55% of the tyre): clear of the ground on the springs, only stops
+        // the hull dropping through; a tyre-sized one would sit in the ground and launch the car
         void AddBumpStops()
         {
             foreach (var wheel in wheels)
@@ -659,8 +623,7 @@ namespace CarParty.Cars
             }
         }
 
-        // All grip comes from the tyres. If the hull or a bump stop brushes the ground or a wall, friction there
-        // would drag the car back or pull it to one side. (Car-on-car pushing doesn't need friction.)
+        // all grip comes from the tyres; collider friction on ground or walls would drag or pull the car sideways
         void MakeCollidersFrictionless()
         {
             if (!frictionless)
@@ -678,8 +641,7 @@ namespace CarParty.Cars
                 if (!c.isTrigger) c.sharedMaterial = frictionless;
         }
 
-        // Exactly between the wheels (the springs hold it level), centerOfMassAboveAxles above them. Worked out in
-        // the body's own frame (the car root is unscaled), so it's right even while the car is moving.
+        // between the wheels, centerOfMassAboveAxles up; in the body's own frame (root unscaled) so it holds while moving
         void PlaceCenterOfMass()
         {
             if (wheels.Length == 0) return;
@@ -689,7 +651,7 @@ namespace CarParty.Cars
             body.centerOfMass = centroid + Vector3.up * profile.centerOfMassAboveAxles;
         }
 
-        // A solid box of the hull's size: inertia from the collider shapes (hull plus bump stops) turns and rolls wrong.
+        // solid box inertia: collider shapes (hull plus bump stops) make it turn and roll wrong
         void SetSolidHullInertia()
         {
             Vector3 size = profile.inertiaBox;
@@ -717,7 +679,7 @@ namespace CarParty.Cars
             PairIntoAxles(new List<SimWheel>(wheels), allAxles);
         }
 
-        // Pairs each wheel with the closest wheel on the other side, along the car (local Z along, local X across).
+        // pairs each wheel with the closest one on the other side along Z
         void PairIntoAxles(List<SimWheel> list, List<SimWheel[]> axles)
         {
             axles.Clear();
@@ -759,7 +721,6 @@ namespace CarParty.Cars
 
         static Vector3 Local(SimWheel wheel) => wheel.LocalCenter;
 
-        // Steered axle to the other one, along the car (for how far the steering turns at speed).
         void MeasureWheelbase()
         {
             float front = 0f, rear = 0f;

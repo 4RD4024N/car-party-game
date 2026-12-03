@@ -11,29 +11,14 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Taç Kapma's "Deniz Feneri Kayası" (MapPlan 3.3.4): its own map scene, Map_Hill_04, from the whole-scene model
-    /// Art/Arenas/HillLighthouse.fbx (ArtSource/Maps/_build/HillLighthouse.py) - a rocky islet on a calm sunny morning,
-    /// the red-and-white lighthouse at its west end, the ring on a rock plateau 2 m up in the middle with a causeway up
-    /// to it from each end, low tide-pool shelves round it, a beach at the east end.
-    /// <list type="bullet">
-    /// <item>The islet is one arena in the <see cref="SumoArenaSet"/> format (its ARENA_ root: MK_ARENA_CENTER at the
-    /// shelves' height, MK_HILL scaled to the ring, MK_SPAWN_1..8), linked into the Playground's King of the Hill
-    /// (<see cref="MapLinks"/>: KingOfTheHillMode.arenas), so the mode needs nothing new to play on it. The edge is a
-    /// drop: past the lip is the sea, and the mode's fall height (3 m under the shelves) sends a car back.</item>
-    /// <item><see cref="HillLighthouseTide"/> runs the wave over the shelves every 18 s, the rolling buoys, the lamp,
-    /// the gulls and the boat; the glass, the wave and the tide pools' water get see-through materials.</item>
-    /// <item>A calm morning: <see cref="DriftAtmosphere"/> with a low warm sun, pale blue sky and haze.</item>
-    /// </list>
-    /// Built again by <see cref="BuildHillLighthouseIfOutOfDate"/> when the model changes (a stamp in the scene).
-    /// </summary>
+    /// <summary>Map_Hill_04, rocky islet with a lighthouse on a calm morning (HillLighthouse.py -> Art/Arenas/HillLighthouse.fbx), one arena in SumoArenaSet format.</summary>
     public static partial class PrototypeBuilder
     {
         const int HillLighthouseVersion = 1;
         public const string HillLighthouseScene = "Map_Hill_04";
         const string HillLighthouseModel = Root + "/Art/Arenas/HillLighthouse.fbx";
         const string HillLighthouseStampPrefix = "HillLighthouse #";
-        // Where the islet's centre goes (the sumo islands' place: nothing of the Playground's is near it).
+        // islet centre: the sumo islands' place (nothing of the Playground's is near)
         static readonly Vector3 HillLighthouseOrigin = new(0f, 8f, 115f);
 
         static string HillLighthouseScenePath => $"{MapsFolder}/{HillLighthouseScene}.unity";
@@ -45,7 +30,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(System.Convert.ToBase64String(md5.ComputeHash(bytes)) + "|v" + HillLighthouseVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>The model is there and the scene is missing or was built from another version of it.</summary>
+        /// <summary>True when the model exists and the scene is missing or built from another version.</summary>
         public static bool HillLighthouseMapOutOfDate()
         {
             if (!File.Exists(HillLighthouseModel)) return false;
@@ -53,7 +38,7 @@ namespace CarParty.EditorTools
                    || !File.ReadAllText(HillLighthouseScenePath).Contains("m_Name: " + HillLighthouseStampPrefix + HillLighthouseStamp());
         }
 
-        /// <summary>The upkeep: Map_Hill_04 built again if its model changed (the open scenes kept).</summary>
+        /// <summary>Rebuilds Map_Hill_04 if its model changed, keeping open scenes.</summary>
         public static void BuildHillLighthouseIfOutOfDate()
         {
             if (!HillLighthouseMapOutOfDate()) return;
@@ -90,7 +75,6 @@ namespace CarParty.EditorTools
             }
             new GameObject(HillLighthouseStampPrefix + HillLighthouseStamp());
 
-            // ---- the arena, as the sumo islands' set has them
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -106,7 +90,6 @@ namespace CarParty.EditorTools
             element.FindPropertyRelative("hillRadius").floatValue = hill ? Mathf.Abs(hill.lossyScale.x) : 6f;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // ---- the moving parts and the see-through ones
             var buoys = FindAllPrefixed(arena, "MOV_HillLighthouseBuoy");
             foreach (var buoy in buoys)
             {
@@ -154,12 +137,10 @@ namespace CarParty.EditorTools
                 FindPrefixed(arena, "MOV_HillLighthouseBoat"));
             EditorUtility.SetDirty(tide);
 
-            // ---- a calm sunny morning: a low warm sun, a pale blue sky, light sea haze
             root.AddComponent<DriftAtmosphere>().Within(600f).ClearToSky().Configure(new Vector3(27f, -62f, 0f), new Color(1f, 0.93f, 0.8f), 1.6f,
                 new Color(0.78f, 0.88f, 0.96f), 0.0017f, new Color(0.62f, 0.8f, 0.97f),
                 new Color(0.62f, 0.78f, 1f), new Color(0.96f, 0.92f, 0.84f), new Color(0.38f, 0.5f, 0.62f), 1.05f);
 
-            // ---- the map's link into the Playground's King of the Hill
             string component = $"{typeof(KingOfTheHillMode).FullName}, {typeof(KingOfTheHillMode).Assembly.GetName().Name}";
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>

@@ -6,17 +6,12 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>
-    /// A police car's light bar and siren, shown while the player is a cop in <see cref="CopsAndRobbersMode"/>
-    /// (their badge says so, which every machine sees). The bar sits on the body's roof and is rebuilt when the body
-    /// is; its red and blue lamps flash in turn, and the siren wails while the car is moving.
-    /// </summary>
+    /// <summary>Roof light bar and siren for cops in <see cref="CopsAndRobbersMode"/>, rebuilt when the body changes.</summary>
     [RequireComponent(typeof(NetworkPlayer))]
     public class PoliceLights : MonoBehaviour
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly Color Red = new(1f, 0.1f, 0.08f), Blue = new(0.1f, 0.35f, 1f);
-        /// <summary>One whole pattern a second and a bit: red double-flashes, then blue (a real bar's, not a square wave).</summary>
         const float PatternRate = 1.25f;
 
         NetworkPlayer player;
@@ -53,7 +48,7 @@ namespace CarParty.Players
             if (!bar) return;
             bar.gameObject.SetActive(true);
 
-            // Half the pattern each side; in its half, two quick flashes, each lit at once and dying off fast.
+            // each side gets half the pattern: two quick flashes
             float phase = Mathf.Repeat(Time.time * PatternRate, 1f);
             bool redTurn = phase < 0.5f;
             float local = Mathf.Repeat(phase, 0.5f) / 0.5f;
@@ -62,19 +57,17 @@ namespace CarParty.Players
             SetLamp(blueLamp, blueLens, Blue, redTurn ? 0f : flash);
             if (lamp)
             {
-                // The bar lights the roof and what is round it in its colour: the flash is in the world, not only on the bar.
                 lamp.color = redTurn ? Red : Blue;
                 lamp.intensity = 2.6f * flash;
             }
             var cam = Camera.main;
             if (cam)
             {
-                // The glows are flat: turned to face the camera.
+                // glows are flat quads
                 redLamp.transform.rotation = blueLamp.transform.rotation = cam.transform.rotation;
             }
         }
 
-        // One flash beginning at <paramref name="start"/> (0..1 of a side's half): full at once, gone in about a tenth.
         static float Flash(float t, float start)
         {
             float k = (t - start) / 0.3f;
@@ -85,19 +78,17 @@ namespace CarParty.Players
 
         void SetLamp(Renderer halo, Renderer lens, Color color, float lit)
         {
-            // The halo only while lit (an additive sprite: black is nothing), small - the lens under it carries the colour.
+            // additive sprite, so black is invisible
             block.Clear();
             block.SetColor(BaseColorId, color * (1.6f * lit));
             halo.SetPropertyBlock(block);
             if (!lens) return;
             block.Clear();
             block.SetTexture(BaseMapId, Texture2D.whiteTexture);
-            // A dark, deep-coloured lens when off (it is coloured plastic, not grey), bright past full when lit.
             block.SetColor(BaseColorId, Color.Lerp(color * 0.22f, color * 1.8f, lit));
             lens.SetPropertyBlock(block);
         }
 
-        // On the roof: the top of the body's meshes, in the car's space.
         void Build(Transform currentBody)
         {
             if (bar) Destroy(bar.gameObject);
@@ -137,14 +128,12 @@ namespace CarParty.Players
             }
             if (!any) return;
 
-            // On the body, so it leans with it; placed in car space at the roof's highest point.
+            // parented to the body so it leans with it
             bar = new GameObject("PoliceLightBar").transform;
             bar.SetParent(body, false);
             bar.position = transform.TransformPoint(new Vector3(0f, roof + 0.08f, Mathf.Lerp(back, front, 0.42f)));
             bar.rotation = transform.rotation;
 
-            // The bar from a few boxes, layered as a real one is: two feet on the roof, a wider base plate, the body on
-            // it, the two coloured lenses standing a little proud of the body either side of a dark centre block.
             var plastic = new Color(0.1f, 0.1f, 0.11f);
             Part("FootL", new Vector3(-0.42f, -0.045f, 0f), new Vector3(0.09f, 0.07f, 0.26f), new Color(0.05f, 0.05f, 0.05f));
             Part("FootR", new Vector3(0.42f, -0.045f, 0f), new Vector3(0.09f, 0.07f, 0.26f), new Color(0.05f, 0.05f, 0.05f));
@@ -170,7 +159,6 @@ namespace CarParty.Players
             lamp.renderMode = LightRenderMode.ForcePixel;
         }
 
-        // A box of the bar in the car's own lit material (plain colour: its colour map swapped for white).
         Renderer Part(string name, Vector3 position, Vector3 scale, Color color)
         {
             var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -218,7 +206,6 @@ namespace CarParty.Players
                 siren.loop = true;
                 siren.dopplerLevel = 0f;
             }
-            // Wailing while it drives; quiet standing in the station.
             float speed = Mathf.Abs(car.ForwardSpeed);
             siren.volume = Mathf.Lerp(0f, 0.3f, Mathf.InverseLerp(1f, 6f, speed));
             if (!siren.isPlaying) siren.Play();

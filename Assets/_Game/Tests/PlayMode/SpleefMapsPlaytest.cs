@@ -17,12 +17,7 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>
-    /// Çöken Zemin on each of its four arenas (forced through onlyArena), six bots, no stills: logs the arena built,
-    /// its art keys, how far cars moved, how they went out, the lowest car and the log's errors to
-    /// Recordings/Wave2/spleef (or SPLEEF_OUT). SPLEEF_SECONDS sets the time per map (default 20),
-    /// SPLEEF_ONLY a comma list of arena numbers. Explicit: not part of a test run.
-    /// </summary>
+    /// <summary>Çöken Zemin on each of its four arenas with six bots. Logs to Recordings/Wave2/spleef (or SPLEEF_OUT); SPLEEF_SECONDS sets time per map (default 20), SPLEEF_ONLY lists arena numbers. Explicit</summary>
     [Explicit, Category("Playtest")]
     public class SpleefMapsPlaytest
     {
@@ -160,7 +155,6 @@ namespace CarParty.Tests
             }
         }
 
-        // Upper floor cells only: solid / warning / gone.
         static string Floor(int side)
         {
             var net = PartyModeNet.Instance;

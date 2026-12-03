@@ -9,15 +9,9 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// Every machine: the mode's colour grade (<see cref="GameMode.Grade"/>) and the boost's vignette, on a global
-    /// post-processing volume above <see cref="PartyAtmosphere"/>'s base look. It eases from one mode's look to the next,
-    /// back to the base in the room. The corners darken a little while the followed car boosts. The graphics settings
-    /// can turn the post-processing off (<see cref="GraphicsOptions.Effects"/>).
-    /// </summary>
+    /// <summary>Per-mode colour grade and boost vignette on a global volume above PartyAtmosphere's base look; off with graphics Effects.</summary>
     public sealed class ModeGrading : MonoBehaviour
     {
-        // The base look's own values (PartyAtmosphere): this volume overrides them, so it starts from them.
         const float BaseExposure = PartyAtmosphere.BaseExposure, BaseContrast = PartyAtmosphere.BaseContrast,
             BaseSaturation = PartyAtmosphere.BaseSaturation, BaseVignette = PartyAtmosphere.BaseVignette;
         const float BoostVignette = 0.12f;
@@ -54,8 +48,7 @@ namespace CarParty.Fx
             white = profile.Add<WhiteBalance>(true);
             colour = profile.Add<ColorAdjustments>(true);
             corners = profile.Add<Vignette>(true);
-            // Over the map volumes too: one restrained bloom everywhere (lamps, neon, sparks, the sun disc - only what
-            // is brighter than white), never the strong halo a map's own volume may ask for.
+            // restrained bloom everywhere, only what is brighter than white, never a map volume's strong halo
             var bloom = profile.Add<Bloom>(true);
             bloom.threshold.Override(PartyAtmosphere.BloomThreshold);
             bloom.intensity.Override(PartyAtmosphere.BloomIntensity);
@@ -73,14 +66,12 @@ namespace CarParty.Fx
             float k = 1f - Mathf.Exp(-Time.unscaledDeltaTime / (EaseSeconds * 0.35f));
             shown = ScreenGrade.Lerp(shown, target, k);
 
-            // The boost of the car the camera follows (yours, or the one you watch).
             if (!chase) chase = FindAnyObjectByType<ChaseCamera>();
             var followed = chase && chase.Target ? chase.Target.GetComponent<CarController>() : null;
             bool boosting = followed && followed.IsInWorld && followed.IsBoosting;
             boost = Mathf.MoveTowards(boost, boosting ? 1f : 0f, Time.unscaledDeltaTime * (boosting ? 4f : 2f));
             Apply(shown, boost);
 
-            // The graphics settings can switch the post-processing off on the camera.
             var cam = Camera.main;
             if (cam && cam.TryGetComponent(out UniversalAdditionalCameraData data))
             {

@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace CarParty.Cameras
 {
-    /// <summary>
-    /// On a collider nobody sees (an arena's invisible cage, a ceiling over the lamps): it stops cars, not the camera -
-    /// the chase camera does not pull in for it (<see cref="CameraOcclusion"/>), since there is nothing in the view to
-    /// hide behind.
-    /// </summary>
+    /// <summary>On an invisible collider (arena cage, ceiling over lamps): blocks cars, but the chase camera ignores it.</summary>
     public sealed class CameraPassThrough : MonoBehaviour { }
 }

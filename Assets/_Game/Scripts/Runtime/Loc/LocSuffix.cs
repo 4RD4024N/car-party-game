@@ -4,14 +4,12 @@ using System.Globalization;
 namespace CarParty.Localization
 {
     /// <summary>
-    /// Case endings glued to a placeholder in the tables: <c>{player|gen} odası</c> → "Arda'nın odası", "Mehmet'in
-    /// odası"; <c>Seviye {n|loc}</c> → "Seviye 6'da", "Seviye 5'te". Turkish picks the ending by vowel harmony and the
-    /// last sound (numbers by how they are said); every other language writes the value as it is.
+    /// Case endings glued to a placeholder: <c>{player|gen} odası</c> gives "Arda'nın odası". Turkish picks the ending by
+    /// vowel harmony and last sound (numbers by how they are said); other languages leave the value as is.
     /// <para>Cases: <c>gen</c> (-in), <c>loc</c> (-de), <c>abl</c> (-den), <c>dat</c> (-e), <c>acc</c> (-i).</para>
     /// </summary>
     public static class LocSuffix
     {
-        /// <summary><paramref name="value"/> with the ending <paramref name="kind"/> in <paramref name="language"/>.</summary>
         public static string Apply(string value, string kind, string language)
         {
             if (string.IsNullOrEmpty(value) || string.IsNullOrEmpty(kind) || language != "tr") return value;
@@ -41,7 +39,7 @@ namespace CarParty.Localization
 
         static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
-        // The word as it ends when said: a number by its last spoken word, letters lower-cased the Turkish way.
+        // last spoken word for numbers, lower-cased the Turkish way
         static string Spoken(string value)
         {
             string trimmed = value.Trim();
@@ -49,7 +47,7 @@ namespace CarParty.Localization
             if (digits.Length > 0 && long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out long n))
                 return NumberWord(n);
             string lower = trimmed.ToLower(Turkish);
-            // Trailing marks ("Ali!", "Ece)") do not change the sound.
+            // trailing marks ("Ali!") do not change the sound
             int end = lower.Length;
             while (end > 1 && !char.IsLetterOrDigit(lower[end - 1])) end--;
             lower = lower.Substring(0, end);
@@ -80,7 +78,7 @@ namespace CarParty.Localization
 
         static bool IsVowel(char c) => "aeıioöuü".IndexOf(c) >= 0;
 
-        // The word's last vowel; a word without one (an abbreviation) goes as front vowels do.
+        // a word with no vowel (an abbreviation) takes front vowels
         static char LastVowel(string word)
         {
             for (int i = word.Length - 1; i >= 0; i--)

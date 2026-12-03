@@ -6,21 +6,14 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The modelled props (Assets/_Game/Art/Props, ArtSource/Props) and the football (Art/Arenas/FootballBall.fbx) dressed
-    /// over the primitives that still carry the physics: the colliders, bodies and network ids stay, only the look
-    /// changes. Used by the builders and by <see cref="ApplyPropModels"/> (Car Party → Update Playground From Models).
-    /// </summary>
+    /// <summary>Modelled props and the football dressed over the physics primitives: colliders, bodies and network ids stay, only the look changes</summary>
     public static partial class PrototypeBuilder
     {
         const string PropsFolder = Root + "/Art/Props";
         const string FootballBallPath = Root + "/Art/Arenas/FootballBall.fbx";
         const string PropModelName = "Model";
 
-        /// <summary>
-        /// Swaps the primitives in the existing Playground scene for the models: the balls (stadium and lobby), the loot
-        /// bags, the race gate pillars, the playground's crates, cones and trees. Safe to run again.
-        /// </summary>
+        /// <summary>Swaps the primitives in the Playground scene for the models; safe to run again</summary>
         public static void ApplyPropModels()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
@@ -45,7 +38,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] Prop models: {balls} balls, {bags} loot bags, {pillars} gate pillars, {crates} crates, {cones} cones, {trees} trees");
         }
 
-        /// <summary>A palette-coloured model under <paramref name="parent"/>: no colliders, not static (props move).</summary>
         static GameObject PropModel(string path, Transform parent, Vector3 localPosition, Quaternion localRotation, Vector3 localScale)
         {
             ConfigurePrefixedImport(path);
@@ -67,7 +59,6 @@ namespace CarParty.EditorTools
             return model;
         }
 
-        /// <summary>Drops the primitive's own look (keeping its collider) and any model dressed on it before.</summary>
         static void StripLook(GameObject go)
         {
             var old = go.transform.Find(PropModelName);
@@ -86,7 +77,6 @@ namespace CarParty.EditorTools
             PropModel(FootballBallPath, ball.transform, Vector3.zero, Quaternion.identity, Inverse(ball.transform.localScale));
         }
 
-        /// <summary>A loot bag: the old sphere-and-knot sack gives way to the money bag, standing on the ground.</summary>
         static void DressLootBag(GameObject bag)
         {
             foreach (var name in new[] { "Sack", PropModelName })
@@ -108,7 +98,6 @@ namespace CarParty.EditorTools
                 Quaternion.identity, Vector3.Scale(Inverse(scale), size));
         }
 
-        /// <summary>A crate: a unit cube scaled to size; the 1 m model fills it.</summary>
         static void DressCrate(GameObject crate)
         {
             StripLook(crate);
@@ -127,7 +116,7 @@ namespace CarParty.EditorTools
                 Quaternion.identity, Vector3.Scale(Inverse(scale), Vector3.one * (height / 0.7f)));
         }
 
-        /// <summary>A tree: the trunk keeps its collider, the ball of leaves goes; a modelled tree (A or B) the same size.</summary>
+        /// <summary>A tree: the trunk keeps its collider, the leaves go; a modelled tree (A or B) of the same size</summary>
         static void DressTree(GameObject tree, int index)
         {
             var trunk = tree.transform.Find("Trunk");

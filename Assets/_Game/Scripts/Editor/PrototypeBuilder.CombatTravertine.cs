@@ -12,25 +12,12 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// SAVAŞ YARIŞI "Pamukkale Travertenleri" (docs/MapPlan.md 3.5 #2): Map_Combat_Travertine, white travertine terraces and
-    /// turquoise pools on a golden afternoon, the whole track in one model (ArtSource/Maps/_build/CombatTravertine.py).
-    /// One lap of about 4.6 km: the start straight, sweepers and an ess out along the lowest terraces to the east hairpin,
-    /// esses back west up the terraces to the west hairpin, contour sweepers east, up the east flank onto the top, down
-    /// onto leg 3 with the causeway split and the ancient arch at the crest, then the long cliff descent above the lake.
-    /// 20 gates about 240 m apart (none inside the split).
-    /// <list type="bullet">
-    /// <item>The model by its prefixes: ROAD_/SOLID_ collide, COL_ the invisible walls (8 m over the road) and the pools'
-    /// beds, on Ignore Raycast so weapons and the ground probes never meet them; terraces and land have no colliders.</item>
-    /// <item>A <see cref="RaceTrackSet"/> with this one track, handed to the Playground's <see cref="CombatRaceMode"/>
-    /// through <see cref="MapLinks"/>: gates on MK_GATE_, grid on MK_SPAWN_, MK_FALL_Y 10 m under the lowest road, the bots'
-    /// line from ArtSource/Tracks/CombatTravertine.path.json.</item>
-    /// <item><see cref="CombatTravertineShow"/>: the pools (MK_POOL_gg_kk) put a car back at its last gate; steam, glints,
-    /// gliders, splashes. The causeway (MK_ROUTE_) counts as on the route, though the bots keep to the main road.</item>
-    /// </list>
-    /// Model coordinates in Unity are (-x, z, -y) of Blender's, so the sun comes from Blender's south-west: onto the
-    /// terraces, which face south, from the cliff road's side.
-    /// </summary>
+    /// <summary>Map_Combat_Travertine, built from ArtSource/Maps/_build/CombatTravertine.py (one ~4.6 km lap, whole track in one model)</summary>
+    // 20 gates ~240 m apart, none inside the causeway split; the MK_ROUTE_ causeway counts as on route, bots keep to the main road
+    // COL_ walls (8 m over the road) and pool beds are Ignore Raycast so weapons and ground probes miss them; terraces and land have no colliders
+    // track set via MapLinks: gates MK_GATE_, grid MK_SPAWN_, MK_FALL_Y 10 m under the lowest road, bots' line from ArtSource/Tracks/CombatTravertine.path.json
+    // MK_POOL_gg_kk pools put a car back at its last gate (CombatTravertineShow)
+    // Unity coords are (-x, z, -y) of Blender's, so the sun comes from Blender's south-west
     public static partial class PrototypeBuilder
     {
         const int CombatTravertineVersion = 2;
@@ -68,7 +55,6 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + CombatTravertineSceneName);
         }
 
-        /// <summary>The upkeep: the map built again when its model changed, and put on the combat race's map list.</summary>
         public static void BuildCombatTravertineIfOutOfDate()
         {
             bool due = CombatTravertineOutOfDate();
@@ -135,7 +121,6 @@ namespace CarParty.EditorTools
             CombatTravertineDress(model);
             Physics.SyncTransforms();
 
-            // The track: as a race track's, from this model's markers.
             var markers = FindAllPrefixed(model, "MK_GATE_");
             var poses = markers.Select(m =>
             {
@@ -176,7 +161,7 @@ namespace CarParty.EditorTools
             var sky = CombatTravertineSky(top.transform);
             CombatTravertineShowOn(top, model, path.Concat(causeway).ToArray(), sky);
 
-            // Far under everything: the show and the race's fall height (10 m under the lowest road) have caught whatever could get there.
+            // far under everything: the fall check (10 m under the lowest road) catches things first
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(top.transform, false);
             kill.transform.position = CombatTravertineAt + Vector3.down * 45f + CombatTravertineMiddle;
@@ -185,7 +170,6 @@ namespace CarParty.EditorTools
             killBox.isTrigger = true;
             killBox.size = new Vector3(3200f, 10f, 3200f);
 
-            // Golden afternoon: the sun 26 degrees up, long warm shadows across white stone, a thin honey haze.
             var fog = new Color(0.96f, 0.84f, 0.66f);
             var ambientSky = new Color(0.62f, 0.72f, 0.92f);
             var ambientEquator = new Color(1f, 0.86f, 0.68f);
@@ -198,7 +182,7 @@ namespace CarParty.EditorTools
                 ambientSky, ambientEquator, ambientGround, 1f);
             atmosphere.Within(1500f).ClearToSky();
 
-            // The scene's own lighting settings (seen while editing it alone; in play the DriftAtmosphere sets them).
+            // own lighting settings for editing alone; DriftAtmosphere sets them in play
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = fog;
@@ -225,10 +209,6 @@ namespace CarParty.EditorTools
                       $"{path.Length} path points, falls below {fallY:0.0}.");
         }
 
-        /// <summary>
-        /// Past the prefixes: the invisible walls and beds out of the way of rays, what moves off the static batch, nothing
-        /// far away or see-through casting shadows, the water glossy.
-        /// </summary>
         static void CombatTravertineDress(Transform model)
         {
             var water = CreateMaterial("CombatTravertineWater", Color.white, 0.82f);
@@ -241,7 +221,7 @@ namespace CarParty.EditorTools
                 var renderer = t.GetComponent<Renderer>();
                 if (name.StartsWith("COL_"))
                 {
-                    t.gameObject.layer = 2; // Ignore Raycast: the wheels' mask has it (all layers), rockets' and mines' probes do not
+                    t.gameObject.layer = 2; // Ignore Raycast: the wheels' mask has it, rockets' and mines' probes don't
                     t.gameObject.AddComponent<CameraPassThrough>();
                 }
                 else if (name.StartsWith("WATER_"))
@@ -271,7 +251,6 @@ namespace CarParty.EditorTools
 
         static void CombatTravertineShowOn(GameObject top, Transform model, Vector3[] route, Transform sky)
         {
-            // The outlines: MK_POOL_gg_kk, by name: pool gg's point kk, at its water's height.
             var points = new List<Vector3>();
             var starts = new List<int>();
             var surfaces = new List<float>();
@@ -294,13 +273,12 @@ namespace CarParty.EditorTools
 
         static string CombatTravertineSkyPath => $"{CombatTravertineFolder}/Sky.png";
 
-        /// <summary>The dome's picture, Sky.png: warm at the horizon, blue overhead, the sun's glow, thin high streaks.</summary>
         internal static void CombatTravertineSkyTexture()
         {
             Vector3 sun = (Quaternion.Euler(CombatTravertineSunAngles) * Vector3.back).normalized;
             float sunAz = Mathf.Atan2(sun.z, sun.x) * Mathf.Rad2Deg, sunV = Mathf.Asin(sun.y) / (Mathf.PI * 0.5f);
 
-            const int w = 2048, h = 1024; // the dome all round: 512 wide was a blur
+            const int w = 2048, h = 1024; // 512 wide was a blur
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             Color[] stops = { new(1f, 0.82f, 0.56f), new(1f, 0.88f, 0.68f), new(0.86f, 0.87f, 0.8f), new(0.52f, 0.7f, 0.88f), new(0.3f, 0.5f, 0.8f) };
             float[] at = { 0f, 0.07f, 0.2f, 0.45f, 1f };
@@ -314,7 +292,6 @@ namespace CarParty.EditorTools
                     float off = Mathf.Abs(Mathf.DeltaAngle(u * 360f, sunAz)) * Mathf.Deg2Rad;
                     float dv = v - sunV;
                     c += new Color(1f, 0.7f, 0.36f) * (0.5f * Mathf.Exp(-(off * off + dv * dv * 6f) / 0.16f));
-                    // Thin high streaks, tiling round the horizon.
                     float noise = Mathf.PerlinNoise(Mathf.Cos(u * Mathf.PI * 2f) * 3f + 5f + v * 2f, Mathf.Sin(u * Mathf.PI * 2f) * 3f + v * 26f);
                     float cloud = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.58f, 0.76f, noise)) * Mathf.InverseLerp(0.05f, 0.14f, v) * (1f - Mathf.InverseLerp(0.4f, 0.7f, v));
                     c = Color.Lerp(c, new Color(1f, 0.93f, 0.8f), cloud * 0.6f);
@@ -336,7 +313,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>A dome the show keeps round the camera: warm at the horizon, blue overhead, the sun's glow and disc.</summary>
         static Transform CombatTravertineSky(Transform parent)
         {
             Vector3 sun = (Quaternion.Euler(CombatTravertineSunAngles) * Vector3.back).normalized;
@@ -385,7 +361,6 @@ namespace CarParty.EditorTools
             for (int k = 0; k < around; k++)
             {
                 float u0 = k / (float)around, u1 = (k + 1) / (float)around;
-                // A skirt down past the hills' feet.
                 Quad(Point(k, 0) + Vector3.down * 120f, Point(k + 1, 0) + Vector3.down * 120f, Point(k + 1, 0), Point(k, 0),
                     new Vector2(u0, 0f), new Vector2(u1, 0f), new Vector2(u1, 0f), new Vector2(u0, 0f));
                 for (int e = 0; e < up; e++)
@@ -442,7 +417,6 @@ namespace CarParty.EditorTools
             return mesh;
         }
 
-        /// <summary>The numbers that must hold, checked once there is physics to ask (no playtest behind this map).</summary>
         static void CombatTravertineCheck(Transform[] spawns, Vector3[] path, Transform[] gates, int[] gatePathIndex, float fallY)
         {
             Physics.SyncTransforms();
@@ -460,7 +434,7 @@ namespace CarParty.EditorTools
             int off = path.Count(p => !OnRoad(p));
             if (off > 0) problems.Add($"{off} of {path.Length} centre line points not on the road");
             if (gates.Length == 0 || gatePathIndex.Length != gates.Length) problems.Add("gates and path do not match");
-            // Against the line itself, not its nearest point: the points are up to 9 m apart, so a gate on the line can be 4.5 m from one.
+            // measure against the line, not its nearest point (points are up to 9 m apart)
             for (int i = 0; i < gatePathIndex.Length && path.Length > 1; i++)
             {
                 int at = gatePathIndex[i];

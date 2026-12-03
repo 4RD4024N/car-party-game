@@ -2,27 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Audio
 {
-    /// <summary>
-    /// A car's tyre noise, layered as driving simulators do it (ported from Muavin Sim): three loops
-    /// (<see cref="TireAudioSynth"/>) faded in over their own range of how far past their grip the tyres work, pitched
-    /// by how fast the contact patch rubs over the road:
-    ///   scrub  - just past the grip (1.1-1.6 of the peak): a grainy rush, the tyre talking;
-    ///   squeal - well past the peak (1.5-2.8): the howl, rising in pitch as the slip and the rubbing grow;
-    ///   skid   - sliding outright (from 2.4: locked, a big drift): a rough, chattering roar, lower.
-    /// A tyre only working near its grip - a quick turn, a little wheelspin - stays quiet; the whole is kept low
-    /// (<see cref="Loudness"/>Scale) under the engine.
-    /// How loud is how hard the tyre slides (<see cref="SlideAmount"/>): a tyre just past its grip only whispers the
-    /// squeal, a full drift screams it. Louder too as the wheel is pressed harder and as more wheels join in; eased in
-    /// over a tenth of a second and away over a fifth. A tyre letting go all at once gives a short chirp first, louder
-    /// the faster it rubs. The sound comes from the sliding wheel (<see cref="Place"/>).
-    /// <para>
-    /// Never heard repeating: each loop is played by two voices taking turns (<see cref="Layer"/>) - every half second
-    /// or so the idle one comes in from a random place in a random take and the other fades out under it - and like
-    /// the engine, each layer's pitch drifts slowly on its own and its loudness flutters, and now and then the tyre
-    /// grabs (a short dip and a catch in the note) or lets go (a surge) at random moments, drawn per car, so a long
-    /// drift doesn't loop and two cars sliding side by side don't sound alike.
-    /// </para>
-    /// </summary>
+    /// <summary>Layered tyre noise: scrub, squeal and skid loops faded in by how far past grip the tyres slide.</summary>
     public class TireSoundMixer
     {
         readonly Layer scrub, squeal, skid;
@@ -32,7 +12,6 @@ namespace CarParty.Audio
         float scrubLevel, squealLevel, skidLevel;
         float slip, rub;
         float clock, grippedAt = -10f, chirpedAt = -10f;
-        // The unevenness: this car's own noise seeds, and the grab or let-go playing now (its depth, start, length).
         readonly float seed = Random.Range(0f, 1000f);
         float nextEvent, eventAt = -10f, eventLength = 0.1f, eventDepth;
 
@@ -40,14 +19,9 @@ namespace CarParty.Audio
         public float SquealLevel => squealLevel;
         public float SkidLevel => skidLevel;
         public float Loudness => Mathf.Max(scrubLevel, Mathf.Max(squealLevel, skidLevel));
-        /// <summary>
-        /// Times the squeal for the ground the tyres are on (<see cref="Surfaces.DriveSurface.tireSqueal"/>): gravel and
-        /// grass barely squeal, they crunch (<see cref="SurfaceRollMixer"/>). Eased here, so crossing onto the grass
-        /// doesn't cut the note.
-        /// </summary>
+        /// <summary>Scales the squeal per ground (gravel and grass barely squeal); eased so crossing onto grass doesn't cut the note.</summary>
         public float SurfaceScale { get; set; } = 1f;
         float surfaceScale = 1f;
-        /// <summary>How many chirps have played (for tests).</summary>
         public int ChirpCount { get; private set; }
 
         public TireSoundMixer(Transform host)
@@ -65,17 +39,17 @@ namespace CarParty.Audio
             if (layer.transform.parent != host) layer.transform.SetParent(host, false);
             var source = layer.AddComponent<AudioSource>();
             SoundBank.Configure3D(source);
-            // Full out to 8 m (past the chase camera, so your own car isn't faint); a tyre screaming carries.
+            // full out to 8 m, past the chase camera
             source.minDistance = 8f;
             source.maxDistance = 90f;
-            // Proxies move in network steps: doppler would make them warble.
+            // proxies move in network steps, doppler would warble
             source.dopplerLevel = 0f;
             source.loop = true;
             source.volume = 0f;
             return source;
         }
 
-        // The clips are synthesised in the background at start-up (or recorded); hooked up as soon as they're there.
+        // clips are synthesised in the background at start-up
         void BindClips()
         {
             if (clipsBound || !TireAudioSynth.TryGetTakes(out var scrubTakes, out var squealTakes, out var skidTakes, out chirpClip)) return;
@@ -85,7 +59,6 @@ namespace CarParty.Audio
             clipsBound = true;
         }
 
-        /// <summary>Where the sound comes from, on its host (the sliding wheel's place), eased there.</summary>
         public void Place(Vector3 localPosition, float dt)
         {
             float k = 1f - Mathf.Exp(-dt / 0.15f);
@@ -93,19 +66,12 @@ namespace CarParty.Audio
                 t.localPosition = Vector3.Lerp(t.localPosition, localPosition, k);
         }
 
-        /// <summary>
-        /// How hard a tyre slides, 0..1: how far past its grip it works (from just past the peak to a full drift's
-        /// 4.5 times it) and how fast its patch rubs over the road (up to 15 m/s), the slip counting most.
-        /// </summary>
+        /// <summary>0..1 slide hardness from slip over grip (4.5x is a full drift) and patch rub speed (to 15 m/s), slip counting most.</summary>
         public static float SlideAmount(float slipOverPeak, float rubSpeed) =>
             0.65f * Mathf.Pow(Mathf.Clamp01((slipOverPeak - 1.3f) / 3.2f), 0.8f)
             + 0.35f * Mathf.Pow(Mathf.Clamp01(rubSpeed / 15f), 0.7f);
 
-        /// <summary>
-        /// slipOverPeak: the tyre's slip over its grip (1: the peak); rubSpeed: m/s the patch rubs the road; load: how
-        /// hard it's pressed (1: its share of the weight); sliding: wheels past their grip; heavy: a truck's tyres.
-        /// </summary>
-        /// <summary>All the tyre noise this much of what it was: under the engine, not over it.</summary>
+        // keeps tyre noise under the engine
         const float LoudnessScale = 0.55f;
 
         public void Update(float slipOverPeak, float rubSpeed, float load, int sliding, bool heavy, float volume, float dt)
@@ -115,7 +81,7 @@ namespace CarParty.Audio
             surfaceScale = Mathf.MoveTowards(surfaceScale, Mathf.Max(0f, SurfaceScale), dt * 4f);
             volume *= surfaceScale * LoudnessScale;
 
-            // Let go all at once (gripping a moment ago, well past the peak now, rubbing): the chirp, louder rubbing faster.
+            // grip lost all at once: chirp, louder the faster it rubs
             clock += dt;
             if (slipOverPeak < 1.0f) grippedAt = clock;
             if (slipOverPeak > 1.9f && clock - grippedAt < 0.2f && rubSpeed > 3f && clock - chirpedAt > 0.5f && chirpClip)
@@ -129,12 +95,11 @@ namespace CarParty.Audio
                     Mathf.Clamp01(0.9f * hard * Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0f, load)), 0.6f, 1.3f) * volume));
             }
 
-            // Eased: in at once, away over a quarter second (no flutter from one physics step to the next).
+            // in at once, out over a quarter second, no flutter between physics steps
             slip = Mathf.MoveTowards(slip, slipOverPeak, dt * (slipOverPeak > slip ? 30f : 6f));
             rub = Mathf.MoveTowards(rub, rubSpeed, dt * (rubSpeed > rub ? 120f : 40f));
 
-            // Heard only rubbing: a tyre standing on a slope is wound up but makes no sound. The squeal and the skid as
-            // loud as the slide is hard: from a whisper just past the grip to full in a big drift.
+            // only rubbing is heard: a tyre standing on a slope is wound up but silent
             float hardness = Mathf.Lerp(0.12f, 1f, SlideAmount(slip, rub));
             float moving = Smooth(1f, 3.5f, rub);
             float scrubWant = Smooth(1.1f, 1.6f, slip) * (1f - 0.65f * Smooth(1.8f, 2.6f, slip)) * moving;
@@ -144,7 +109,6 @@ namespace CarParty.Audio
             squealLevel = Ease(squealLevel, squealWant, dt);
             skidLevel = Ease(skidLevel, skidWant, dt);
 
-            // Louder pressed harder, and with more wheels singing.
             float gain = Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0f, load)), 0.6f, 1.35f) * (0.75f + 0.25f * Mathf.Clamp01((sliding - 1) / 2f)) * volume;
             float pitchBase = heavy ? 0.78f : 1f;
             float rubbing = Mathf.Clamp01(rub / 15f);
@@ -157,27 +121,24 @@ namespace CarParty.Audio
                 pitchBase * (0.8f + 0.3f * Mathf.Clamp01(rub / 20f)) * Drift(2, 0.035f, grab), dt);
         }
 
-        // In over a tenth of a second, away over a fifth: a slide starting swells rather than switching on.
+        // swells in over 0.1 s, out over 0.2 s
         static float Ease(float level, float want, float dt) =>
             Mathf.Lerp(level, want, 1f - Mathf.Exp(-dt / (want > level ? 0.1f : 0.2f)));
 
-        // A smooth random value -1..1, this car's own, for a layer (each layer its own row of the noise).
         float Noise(int layer, float rate, float offset = 0f) =>
             (Mathf.PerlinNoise(seed + layer * 37.1f + offset, clock * rate) - 0.5f) * 2f;
 
-        // The layer's pitch: a slow wander and a quicker waver, bent by a grab (down) or a let-go (up).
+        // slow wander plus quick waver, bent by a grab (down) or let-go (up)
         float Drift(int layer, float depth, float grab) =>
             1f + depth * (0.7f * Noise(layer, 0.35f) + 0.3f * Noise(layer, 2.3f, 11f)) + 0.05f * grab;
 
-        // The layer's loudness: flutter at a few hertz, its depth wandering too, and the grab or let-go.
         float Flutter(int layer, float depth, float grab)
         {
             float deep = depth * (0.6f + 0.4f * Noise(layer, 0.5f, 23f));
             return Mathf.Max(0.2f, 1f + deep * (0.6f * Noise(layer, 4.5f, 51f) + 0.4f * Noise(layer, 9f, 77f)) + 0.45f * grab);
         }
 
-        // Now and then while the tyres sing: a grab (the note dips and catches, -1) or a let-go (a surge, +1), shaped
-        // as a quick rise and a slower fall; nothing between.
+        // random grab (note dips, -1) or let-go (surge, +1): quick rise, slower fall
         float Grab()
         {
             if (Loudness < 0.05f)
@@ -190,7 +151,7 @@ namespace CarParty.Audio
                 eventAt = clock;
                 eventLength = Random.Range(0.06f, 0.22f);
                 eventDepth = Random.value < 0.6f ? -Random.Range(0.4f, 1f) : Random.Range(0.3f, 0.8f);
-                // Rough road comes in clusters: sometimes another one right after.
+                // rough road comes in clusters
                 nextEvent = clock + (Random.value < 0.3f ? Random.Range(0.08f, 0.2f) : Random.Range(0.35f, 1.4f));
             }
             float age = (clock - eventAt) / eventLength;
@@ -214,12 +175,7 @@ namespace CarParty.Audio
             return t * t * (3f - 2f * t);
         }
 
-        /// <summary>
-        /// One loop of the tyre noise, played by two voices taking turns so it is never heard coming round: every
-        /// 0.35-0.9 s the idle voice comes in from a random place in a random take (another take than the last, when
-        /// there are several), a hair off in pitch, and the playing one fades out under it (equal power, so the level
-        /// holds). The takes are seamless loops, so a voice running on past a take's end just wraps.
-        /// </summary>
+        // two voices take turns so the loop is never heard coming round; equal-power crossfade keeps the level
         sealed class Layer
         {
             const float Crossfade = 0.18f, HoldMin = 0.35f, HoldMax = 0.9f;
@@ -260,7 +216,6 @@ namespace CarParty.Audio
                 }
                 else if ((hold -= dt) <= 0f && fade >= 1f)
                 {
-                    // The turn: the idle voice in from somewhere else, this one fading out under it.
                     live = 1 - live;
                     (playing, other) = (other, playing);
                     Begin(live);

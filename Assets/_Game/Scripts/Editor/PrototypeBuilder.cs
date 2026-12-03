@@ -19,10 +19,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Generates the networked car prefab, the persistent NetworkRoot prefab, the Sumo arena and the Playground.
-    /// Re-running overwrites them, so tweak values here rather than by hand while prototyping.
-    /// </summary>
+    /// <summary>Generates the networked car prefab, NetworkRoot prefab, Sumo arena and Playground; re-running overwrites them</summary>
     public static partial class PrototypeBuilder
     {
         const string Root = "Assets/_Game";
@@ -69,8 +66,6 @@ namespace CarParty.EditorTools
             AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
         }
 
-        // ================= Materials =================
-
         static Materials CreateMaterials() => new()
         {
             cars = BuildCarModelLibrary(),
@@ -83,7 +78,6 @@ namespace CarParty.EditorTools
 
         const string SoftTexturePath = Root + "/Materials/FxSoft.png";
 
-        /// <summary>Round soft-edged sprite for particles, written once as a PNG asset.</summary>
         static Texture2D SoftParticleTexture()
         {
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftTexturePath);
@@ -109,7 +103,6 @@ namespace CarParty.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(SoftTexturePath);
         }
 
-        /// <summary>Transparent URP particle material; vertex colours tint it.</summary>
         static Material CreateFxMaterial(string name, bool additive, Texture texture)
         {
             string path = $"{Root}/Materials/{name}.mat";
@@ -166,8 +159,6 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // ================= Car =================
-
         static GameObject BuildCarPrefab(Materials m)
         {
             var root = CreateCarObject("Car", m, model: 0, Color.white);
@@ -176,9 +167,7 @@ namespace CarParty.EditorTools
             AssignInputActions(input);
             input.enabled = false; // NetworkPlayer enables it for the owner only.
 
-            // Networking: the owner simulates its car, NetworkTransform replicates it (owner authority).
-            // NetworkRigidbody moves proxies through the Rigidbody so their pushes carry velocity;
-            // CarController decides kinematic state itself.
+            // owner simulates, NetworkTransform replicates (owner authority); NetworkRigidbody moves proxies via the Rigidbody so pushes carry velocity; CarController sets kinematic itself
             root.AddComponent<NetworkObject>();
             var networkTransform = root.AddComponent<CarNetworkTransform>();
             networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
@@ -275,10 +264,7 @@ namespace CarParty.EditorTools
             return root;
         }
 
-        /// <summary>
-        /// NetworkObject computes its GlobalObjectIdHash in OnValidate, which only produces a valid id once
-        /// the asset exists on disk. Run it again on the saved prefab so clients can spawn it.
-        /// </summary>
+        /// <summary>NetworkObject computes its GlobalObjectIdHash in OnValidate, valid only once the asset exists on disk: run it again on the saved prefab</summary>
         static void RefreshNetworkObjectHash(NetworkObject networkObject)
         {
             typeof(NetworkObject)
@@ -289,8 +275,6 @@ namespace CarParty.EditorTools
             if (networkObject.PrefabIdHash == 0)
                 Debug.LogError($"[CarParty] {networkObject.name} has no GlobalObjectIdHash; it cannot be network-spawned.");
         }
-
-        // ================= Network =================
 
         static NetworkPrefabsList BuildNetworkPrefabList(GameObject carPrefab)
         {
@@ -333,8 +317,6 @@ namespace CarParty.EditorTools
             return prefab;
         }
 
-        // ================= Scene =================
-
         static void BuildSumoScene(Materials m, GameObject networkRoot)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -351,7 +333,6 @@ namespace CarParty.EditorTools
             light.transform.rotation = Quaternion.Euler(50f, -35f, 0f);
             light.shadows = LightShadows.Soft;
 
-            // Arena: a round platform floating in the sky. Its top surface sits at y = 0.
             var arena = CreateSumoPlatform(m, Vector3.zero);
             var spawns = CreateSpawnRing("SpawnPoints", Vector3.zero, 10f);
             var systems = NewGameSystems();
@@ -363,8 +344,6 @@ namespace CarParty.EditorTools
             SaveWithNetworkIds(scene, ScenePath);
         }
 
-        // ================= Shared scene pieces =================
-
         static void CreateBootstrap(GameObject networkRoot)
         {
             var bootstrap = new GameObject("NetworkBootstrap").AddComponent<NetworkBootstrapper>();
@@ -373,7 +352,6 @@ namespace CarParty.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Round sumo platform whose top surface is at <paramref name="top"/>.</summary>
         static Transform CreateSumoPlatform(Materials m, Vector3 top)
         {
             var arena = new GameObject("Arena").transform;
@@ -386,7 +364,6 @@ namespace CarParty.EditorTools
             return arena;
         }
 
-        /// <summary>Four spawns on a circle around <paramref name="center"/>, facing inwards.</summary>
         static Transform[] CreateSpawnRing(string name, Vector3 center, float radius)
         {
             var root = new GameObject(name).transform;
@@ -446,10 +423,7 @@ namespace CarParty.EditorTools
             return settings;
         }
 
-        /// <summary>
-        /// In-scene NetworkObjects get their GlobalObjectIdHash in OnValidate, which needs the saved
-        /// scene asset; reopening runs it, then save again to persist the hashes.
-        /// </summary>
+        /// <summary>In-scene NetworkObjects get their hash in OnValidate, which needs the saved scene: reopen to run it, then save again</summary>
         static void SaveWithNetworkIds(UnityEngine.SceneManagement.Scene scene, string path)
         {
             EditorSceneManager.SaveScene(scene, path);
