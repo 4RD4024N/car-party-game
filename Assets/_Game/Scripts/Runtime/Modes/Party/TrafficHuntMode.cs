@@ -66,13 +66,16 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.traffic.name");
 
-        const int Arenas = 4;
+        const int BuiltInArenas = 4;
         const int IstanbulArena = 1, SuburbArena = 2, TokyoArena = 3;
         static readonly string[] ArenaNames = { "Merkez Şehir", "İstanbul Mahallesi", TrafficSubArena.DisplayName, "Neon Tokyo" };
+        [Tooltip("Cities from the city map generator (Car Party/Map Generator), played after the four built-in maps (4, 5, ...).")]
+        [SerializeField] CityGen.CityMapDefinition[] generatedCities = System.Array.Empty<CityGen.CityMapDefinition>();
+        int Arenas => BuiltInArenas + generatedCities.Length;
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         int lastArena = -1;
-        [Tooltip("Always this map (0 Merkez Şehir, 1 İstanbul Mahallesi, 2 Banliyö, 3 Neon Tokyo), to try one out; -1: another each time.")]
+        [Tooltip("Always this map (0 Merkez Şehir, 1 İstanbul Mahallesi, 2 Banliyö, 3 Neon Tokyo, 4+ the generated cities), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         /// <summary>Host, before a round: another map than last time.</summary>
@@ -109,7 +112,9 @@ namespace CarParty.Modes
         protected override void BuildMap()
         {
             city = new TrafficCity(center, citySeed, Library, Arena == IstanbulArena);
-            if (Arena == SuburbArena) city.BuildWith((c, root, addNav) => TrafficSubArena.Build(c, root, addNav, Library));
+            if (Arena >= BuiltInArenas && generatedCities[Arena - BuiltInArenas])
+                CityGen.CityGenTraffic.Build(city, generatedCities[Arena - BuiltInArenas], Library);
+            else if (Arena == SuburbArena) city.BuildWith((c, root, addNav) => TrafficSubArena.Build(c, root, addNav, Library));
             else if (Arena == TokyoArena)
             {
                 var tokyo = TrafficTokyo.Build(city, citySeed, Library);
