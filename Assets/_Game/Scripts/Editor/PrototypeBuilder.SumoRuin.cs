@@ -9,8 +9,9 @@ using UnityEngine.Rendering;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Kıyamet Stadyumu, sumo arena 05 (the "tiers" layout) as a ruined stadium: SumoRuin.fbx (SumoRuin.py) replaces SumoArenas.fbx's ARENA_05_tiers node, keeping its name, place, starts and ring.
-    /// Dressed with collapsible corner terraces under pivots, heavy wrecks, glowing fires, floodlight and scoreboard, crows, a smoky afternoon (<see cref="DriftAtmosphere"/>) and <see cref="SumoRuinArena"/>.
+    /// Kıyamet Stadyumu, sumo arena 05 (the "tiers" layout) as a clean stadium in the race maps' look: SumoRuin.fbx (SumoRuin.py) replaces SumoArenas.fbx's ARENA_05_tiers node.
+    /// Dressed with collapsible corner terraces under pivots, floodlight and scoreboard, a clear afternoon (<see cref="DriftAtmosphere"/>) and <see cref="SumoRuinArena"/>.
+    /// The scene is hand-kept (<see cref="HandKeptMapScenes"/>): rebuilt from the model only by <see cref="RebuildSumoRuinFromModel"/>.
     /// </summary>
     public static partial class PrototypeBuilder
     {
@@ -52,10 +53,27 @@ namespace CarParty.EditorTools
             return true;
         }
 
+        /// <summary>Rebuilds Kıyamet Stadyumu's scene from SumoRuin.fbx once, over the hand-kept scene (its hand edits are lost)</summary>
+        [MenuItem("Car Party/Maps/Sumo/Rebuild Doomsday Stadium From Model")]
+        public static void RebuildSumoRuinFromModel()
+        {
+            ignoreHandKept = true;
+            try
+            {
+                RebuildSumoMaps();
+            }
+            finally
+            {
+                ignoreHandKept = false;
+            }
+        }
+
         /// <summary>The scene lacks the dressing or the model is newer: the sumo maps want rebuilding</summary>
         public static bool SumoRuinOutOfDate()
         {
             string path = $"{MapsFolder}/{SumoRuinScene}.unity";
+            // edited by hand since: the scene is the master copy, the model no longer drives it
+            if (IsHandKept(SumoRuinScene)) return false;
             if (!System.IO.File.Exists(SumoRuinModelPath) || !System.IO.File.Exists(path)) return false;
             if (!System.IO.File.ReadAllText(path).Contains("m_Name: SECT_ruin_1")) return true;
             return System.IO.File.GetLastWriteTimeUtc(SumoRuinModelPath) > System.IO.File.GetLastWriteTimeUtc(path);
@@ -157,11 +175,11 @@ namespace CarParty.EditorTools
 
             SumoRuinCrows(arena, all);
 
-            // smoky orange afternoon: low sun through haze, sky the colour of smoke
+            // clear afternoon, as on the race maps: warm white sun, light haze, blue sky
             var atmosphere = arena.gameObject.AddComponent<DriftAtmosphere>();
-            atmosphere.Configure(new Vector3(24f, 238f, 0f), new Color(1f, 0.62f, 0.36f), 1.25f,
-                new Color(0.66f, 0.44f, 0.31f), 0.0075f, new Color(0.8f, 0.52f, 0.34f),
-                new Color(0.78f, 0.55f, 0.42f), new Color(0.66f, 0.47f, 0.36f), new Color(0.24f, 0.19f, 0.16f), 1f);
+            atmosphere.Configure(new Vector3(38f, 238f, 0f), new Color(1f, 0.94f, 0.84f), 1.35f,
+                new Color(0.8f, 0.85f, 0.9f), 0.0012f, new Color(0.45f, 0.62f, 0.85f),
+                new Color(0.52f, 0.62f, 0.8f), new Color(0.78f, 0.74f, 0.68f), new Color(0.3f, 0.3f, 0.32f), 1f);
             atmosphere.Within(140f).ClearToSky();
 
             var life = arena.gameObject.AddComponent<SumoRuinArena>();

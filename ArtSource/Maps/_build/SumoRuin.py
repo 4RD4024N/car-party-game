@@ -1,6 +1,6 @@
-# Kıyamet Stadyumu (Sumo 05): ruined stadium, retheme of "tiers"
+# Kıyamet Stadyumu (Sumo 05): clean stadium (race-map look: dark asphalt floor, light concrete ramps, green deck, red/white kerb), retheme of "tiers"
 # whole-scene model, root ARENA_05_tiers; Unity (PrototypeBuilder.SumoRuin.cs) swaps it in for the tiers node of SumoArenas.fbx
-# gameplay geometry is the tiers layout unchanged: 46 x 46 floor, 16 x 16 deck at z 2.5, four ramps, 8 spawns at r 19
+# gameplay: 64 x 64 floor (was 46), 16 x 16 deck at z 2.5, four 12 m ramps at 10 deg (were 8 m at 13), 8 spawns at r 26 (were 19)
 # the four floor corner squares [10,23]^2 are separate SECT_ruin_k objects (no static prefix); one collapses in sudden death (SumoRuinArena.cs)
 # parts: SumoRuinTerrace, Wreck 4.4 x 2 x 1.5, Floodlight 3 x 3 x 30, Scoreboard 14 x 2 x 7, Barrel 1 dia x 1.2; FX_ objects get emissive materials
 # usage: blender -b --factory-startup --python SumoRuin.py [-- render]
@@ -46,23 +46,35 @@ FOLI = ["2f4a2b", "3b5a35", "4e7343", "3b5a35", "4f7a44"]
 BARK = ["6b4a2e", "5a4332", "4b3524"]
 SEAT = ["9e402e", "2f5e9e", "c8b88c", "8a8a4a"]
 PAINT_LINE = "d0cfc8"
+# the clean look (race maps): asphalt floor, light concrete, one green, white lines, red/white kerb
+FLOOR = "2b2b30"
+RAMP = "8e8d86"
+SIDE = "7a7c74"
+DECK_GREEN = "579940"
+PITCH = "557a48"
+LINE = "f2f2ed"
+SEAM = "3a3a40"
+KERB = ("d9453a", "f2f2ed")
+STAND = "9a9a94"
+SEAT_RED, SEAT_BLUE = "9e402e", "2f5e9e"
+STEEL, STEEL_D = "5a5f66", "62666c"
 HAZ = ("a38d3e", "3a3c41")
 FIRE = ("ff591a", "ff8a1f", "f5cc1a")
 GLASS = "3b4f60"
 BLACK = "1c1c1e"
 
 UP = (0, 0, 1)
-H = 23.0
+H = 32.0
 DECK = 8.0
 TOP = 2.5
-RW = 4.0
-SEC0 = 10.0
+RW = 6.0
+SEC0 = 14.0
 GAP = 0.02
 HILL_R = 6.0
 NN = 5
 SUF = ".%03d" % (NN - 1)
-ENV_LIM = 72.0
-MASTS = [(40.0, 52.0), (200.0, 50.0)]
+ENV_LIM = 84.0
+MASTS = [(40.0, 66.0), (220.0, 66.0)]
 MAST_XY = [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a, r in MASTS]
 PITCH_Z = -22.0
 
@@ -258,8 +270,9 @@ def crack_line(mb, x0, y0, x1, y1, z, rnd, w=0.09, col=None, steps=5, wobble=0.3
     for i in range(steps):
         mb.face([left[i], left[i + 1], right[i + 1], right[i]], col, hint=UP)
 
-def rim_from(mb, P, Q, h=0.08, z0=0.0, cols=HAZ, stripe=1.0):
+def rim_from(mb, P, Q, h=0.08, z0=0.0, cols=None, stripe=1.0):
     """The tiers rim (unchanged shape): a wedge rising from P to Q (h tall), its face at Q upright."""
+    cols = cols or KERB
     cnt = 0
     for i in range(len(P) - 1):
         a, b, qa, qb = P[i], P[i + 1], Q[i], Q[i + 1]
@@ -442,19 +455,16 @@ def flood_mast(mb, lens, rnd, broken=False):
     for row, zc in enumerate((27.95, 29.25)):
         for col, xc in enumerate((-0.95, 0.0, 0.95)):
             idx = row * 3 + col
-            if idx == 4:
-                continue
-            hang = idx == 2
+            hang = False
             m = xf(mb, t=(xc, -0.1, zc), rx=(-0.9 if hang else 0.0), rz=(0.25 if hang else 0.0)) if True else mb
             box(m, -0.4, 0.4, 0.0, 0.42, -0.3, 0.3, "2a2a2e", side="3a3c41")
             box(m, -0.42, 0.42, 0.42, 0.62, 0.3, 0.36, "2a2a2e")
-            if idx == 5:
+            if False:
                 mb_l = xf(mb, t=(xc, -0.1, zc))
                 mb_l.face([(-0.32, 0.43, -0.22), (0.32, 0.43, -0.22), (0.32, 0.43, 0.22), (-0.32, 0.43, 0.22)], "1f1f24", hint=(0, 1, 0))
             else:
                 ml = xf(lens, t=(xc, -0.1, zc), rx=(-0.9 if hang else 0.0), rz=(0.25 if hang else 0.0))
                 ml.face([(-0.32, 0.43, -0.22), (0.32, 0.43, -0.22), (0.32, 0.43, 0.22), (-0.32, 0.43, 0.22)], "ffe9a8", hint=(0, 1, 0))
-    beam(mb, (0.95, -0.05, 28.7), (0.8, 0.1, 27.2), 0.04, "1c1c1e")
 
 def seg_digit(mb, x0, z0, w, h, t, segs, y, col):
     """A 7-segment digit on the plane y (faces +y); segs: subset of 'abcdefg'."""
@@ -555,7 +565,7 @@ def crow_parts(rnd):
 
 def ramp_profile():
     prof = [(DECK, TOP)]
-    for rise, ang in ((0.17, 8), (1.08, 13), (1.08, 13), (0.17, 8)):
+    for rise, ang in ((0.17, 6), (1.08, 10), (1.08, 10), (0.17, 6)):
         prof.append((prof[-1][0] + rise / math.tan(math.radians(ang)), prof[-1][1] - rise))
     prof[-1] = (prof[-1][0], 0.0)
     return prof
@@ -576,7 +586,7 @@ def under_ramp(x, y, uend, pad=0.3):
             return True
     return abs(x) < DECK + pad and abs(y) < DECK + pad
 
-GRID = [-23.0, -18.5, -14.25, -10.0, -5.0, 0.0, 5.0, 10.0, 14.25, 18.5, 23.0]
+GRID = [-32.0, -27.0, -22.0, -18.0, -14.0, -7.0, 0.0, 7.0, 14.0, 18.0, 22.0, 27.0, 32.0]
 
 def build_arena(root, rnd):
     names = {"road": [], "solid": [], "deco": [], "env": [], "brk": [], "sect": [], "fx": []}
@@ -590,20 +600,13 @@ def build_arena(root, rnd):
         piv = (sx * (SEC0 + H) / 2, sy * (SEC0 + H) / 2, 0.0)
         sect_x[k] = (piv, XMB(sect_mb[k], None, (-piv[0], -piv[1], 0.0)))
     def band_col(cx, cy):
-        m = max(abs(cx), abs(cy))
-        if m > 18.5:
-            return rnd.choice(["7a7c74", "6b6e66", "8d8770", "7a7c74"])
-        if m > 14.25:
-            return rnd.choice(["8e8d86", "8d8770", "9a9a94"])
-        return rnd.choice(["9a9a94", "b9b8b0", "8e8d86"])
+        return FLOOR
     tiles = []
     for ix in range(len(GRID) - 1):
         for iy in range(len(GRID) - 1):
             x0, x1, y0, y1 = GRID[ix], GRID[ix + 1], GRID[iy], GRID[iy + 1]
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             col = band_col(cx, cy)
-            if rnd.random() < 0.08:
-                col = rnd.choice(["6e5640", "4d5c2b"])
             if in_section(cx, cy):
                 k = section_of(cx, cy)
                 sx, sy = SECT_SIGNS[k]
@@ -624,12 +627,7 @@ def build_arena(root, rnd):
     for ix in range(8):
         for iy in range(4):
             x0, y0 = -8 + 2 * ix, -8 + 4 * iy
-            col = ("557a48", "579940")[ix % 2]
-            r = rnd.random()
-            if r < 0.12:
-                col = "6e5640"
-            elif r < 0.2:
-                col = "4d5c2b"
+            col = DECK_GREEN
             deck.face([(x0, y0, TOP), (x0 + 2, y0, TOP), (x0 + 2, y0 + 4, TOP), (x0, y0 + 4, TOP)], col, hint=UP)
     names["road"].append(deck.build("ROAD_tiers_deck", parent=root).name)
 
@@ -645,7 +643,7 @@ def build_arena(root, rnd):
                 u0, u1 = ua + (ub - ua) * t0, ua + (ub - ua) * t1
                 z0, z1 = za + (zb - za) * t0, za + (zb - za) * t1
                 q = [rot2((u0, -RW), k), rot2((u1, -RW), k), rot2((u1, RW), k), rot2((u0, RW), k)]
-                col = sc if (s + i) % 3 == 0 and rnd.random() < 0.8 else rnd.choice(["8e8d86", "7a7c74", "8d8770", "6b6e66"])
+                col = RAMP
                 ramps.face([(q[0][0], q[0][1], z0), (q[1][0], q[1][1], z1), (q[2][0], q[2][1], z1), (q[3][0], q[3][1], z0)], col, hint=UP)
     names["road"].append(ramps.build("ROAD_tiers_ramps", parent=root).name)
 
@@ -660,28 +658,28 @@ def build_arena(root, rnd):
                 for (u, z) in ((ua, 0.0), (ub, 0.0), (ub, zb), (ua, za)):
                     x, y = rot2((u, v), k)
                     pts.append((x, y, z))
-                mb.face(pts, ("7c7f76", "6b6e66", "7c7f76", "6b6e66")[i], hint=(h[0], h[1], 0))
+                mb.face(pts, SIDE, hint=(h[0], h[1], 0))
     names["solid"].append(mb.build("SOLID_tiers_ramp_sides", parent=root).name)
 
     mb = MB()
     for k in range(4):
         hn = rot2((1, 0), k)
-        for (v0, v1) in ((-8.0, -4.0), (4.0, 8.0)):
+        for (v0, v1) in ((-DECK, -RW), (RW, DECK)):
             a, b = rot2((8.0, v0), k), rot2((8.0, v1), k)
-            for (z0, z1, col) in ((0.0, 1.0, "6b6e66"), (1.0, 2.1, "8e8d86"), (2.1, TOP, "5e4a36")):
+            for (z0, z1, col) in ((0.0, TOP, SIDE),):
                 mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], col, hint=(hn[0], hn[1], 0))
     names["solid"].append(mb.build("SOLID_tiers_deck_sides", parent=root).name)
 
     rim = MB()
     for k in range(4):
-        for (v0, v1) in ((-8.0, -4.0), (4.0, 8.0)):
+        for (v0, v1) in ((-DECK, -RW), (RW, DECK)):
             P = [rot2((8.0, v0), k), rot2((8.0, v1), k)]
-            rim_from(rim, P, offset_path(P, 0.6), z0=TOP, cols=("8d8770", "6b6e66"))
-        for (v0, v1) in ((-H, -4.5), (4.5, H)):
+            rim_from(rim, P, offset_path(P, 0.6), z0=TOP, cols=(LINE, LINE))
+        for (v0, v1) in ((-H, -RW - 0.5), (RW + 0.5, H)):
             if v0 < 0:
-                parts = [(-H, -(SEC0 + GAP), True), (-SEC0, -4.5, False)]
+                parts = [(-H, -(SEC0 + GAP), True), (-SEC0, -RW - 0.5, False)]
             else:
-                parts = [(4.5, SEC0, False), (SEC0 + GAP, H, True)]
+                parts = [(RW + 0.5, SEC0, False), (SEC0 + GAP, H, True)]
             for (a, b, on_sect) in parts:
                 P = [rot2((H, a), k), rot2((H, b), k)]
                 Q = offset_path(P, 0.6)
@@ -706,11 +704,6 @@ def build_arena(root, rnd):
         slab.face([(a[0], a[1], -0.5), (b[0], b[1], -0.5), (b[0], b[1], -1.6), (a[0], a[1], -1.6)], "6b6e66", hint=hint)
     for (x0, x1, y0, y1) in regions:
         slab.face([(x0, y0, -1.6), (x1, y0, -1.6), (x1, y1, -1.6), (x0, y1, -1.6)], "55555b", hint=(0, 0, -1))
-    for k, (sx, sy) in SECT_SIGNS.items():
-        for t in (11.5, 14.0, 16.8, 19.5, 21.6):
-            for (px, py, dx, dy) in ((sx * SEC0, sy * t, sx, 0), (sx * t, sy * SEC0, 0, sy)):
-                z = rnd.uniform(-1.2, -0.4)
-                beam(slab, (px - dx * 0.3, py - dy * 0.3, z), (px + dx * rnd.uniform(0.5, 1.1), py + dy * rnd.uniform(0.5, 1.1), z + rnd.uniform(-0.25, 0.1)), 0.05, "8a4a24")
     for (cx, cy) in ((-6, -6), (6, -6), (6, 6), (-6, 6)):
         box(slab, cx - 1.3, cx + 1.3, cy - 1.3, cy + 1.3, PITCH_Z, -1.6, "8d8770", side="7c7f76", skip=("+z", "-z"))
     box(slab, -3.0, 3.0, -3.0, 3.0, PITCH_Z, -1.6, "7a7c74", side="6b6e66", skip=("+z", "-z"))
@@ -723,151 +716,31 @@ def build_arena(root, rnd):
         beam(slab, (a[0], a[1], -12.0), (b[0], b[1], -1.7), 1.1, "7a7c74", caps=True)
     names["deco"].append(slab.build("DECO_ruin_slab", parent=root).name)
 
+    # clean lines only: thin seams where a corner terrace can break away, solid deck lines, the hill ring
     dec = MB()
-    dec_sect = {k: XMB(MB(), None, (-sect_x[k][0][0], -sect_x[k][0][1], 0.0)) for k in SECT_SIGNS}
-    def target(x, y):
-        return dec_sect[section_of(x, y)] if in_section(x, y) else dec
-    # lifts: cracks +0.015, patches +0.03, stains +0.07
-    for (k, x0, x1, y0, y1) in tiles:
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        if under_ramp(cx, cy, uend, pad=0.0) and max(abs(cx), abs(cy)) < uend + 0.5:
-            pass
-        tgt = dec_sect[k] if k else dec
-        xa, xb, ya, yb = min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1)
-        m = 0.65
-        def free(px, py):
-            return not under_ramp(px, py, uend, pad=0.6)
-        if rnd.random() < 0.6:
-            p0 = (rnd.uniform(xa + m, xb - m), rnd.uniform(ya + m, ya + (yb - ya) * 0.4))
-            p1 = (rnd.uniform(xa + m, xb - m), rnd.uniform(ya + (yb - ya) * 0.6, yb - m))
-            if free(*p0) and free(*p1) and free((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2):
-                crack_line(tgt, p0[0], p0[1], p1[0], p1[1], 0.015, rnd, w=rnd.uniform(0.07, 0.13), steps=rnd.randint(4, 6), wobble=0.3)
-        if rnd.random() < 0.45:
-            r = min(xb - xa, yb - ya) * 0.28
-            pc = (rnd.uniform(xa + r + 0.4, xb - r - 0.4), rnd.uniform(ya + r + 0.4, yb - r - 0.4))
-            if free(*pc):
-                flat_poly(tgt, blobpoly(pc[0], pc[1], r, rnd, n=9), 0.03, rnd.choice(MOSS + ["5e4a36", "6e5640"]))
-        if rnd.random() < 0.15:
-            pc = (rnd.uniform(xa + 1.2, xb - 1.2), rnd.uniform(ya + 1.2, yb - 1.2))
-            if free(*pc):
-                flat_poly(tgt, blobpoly(pc[0], pc[1], rnd.uniform(0.4, 0.8), rnd, n=7, sx=1.4), 0.07, "1f1d1c")
-    for m in (14.25, 18.5):
-        for k in range(4):
-            v = -m + 0.2
-            while v < m - 0.21:
-                v1 = min(v + 1.3, m - 0.2)
-                a, b = rot2((m, v), k), rot2((m, v1), k)
-                cxm, cym = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-                ok = abs(v) > RW + 0.5 and abs(v1) > RW + 0.5 and rnd.random() > 0.18
-                ok = ok and not (SEC0 - 0.25 < abs(v) < SEC0 + 0.3 or SEC0 - 0.25 < abs(v1) < SEC0 + 0.3 or min(abs(v), abs(v1)) < SEC0 < max(abs(v), abs(v1)))
-                if ok:
-                    hn = rot2((1, 0), k)
-                    w = 0.09
-                    q = [(a[0] - hn[0] * w, a[1] - hn[1] * w), (b[0] - hn[0] * w, b[1] - hn[1] * w), (b[0] + hn[0] * w, b[1] + hn[1] * w), (a[0] + hn[0] * w, a[1] + hn[1] * w)]
-                    flat_poly(target(cxm, cym), q, 0.02, "a38d3e")
-                v = v1 + 0.55
+    sw = 0.08
     for k, (sx, sy) in SECT_SIGNS.items():
-        for side_main in (True, False):
-            tgt = dec if side_main else dec_sect[k]
-            off0, off1 = ((SEC0 - 0.35, SEC0 - 0.05) if side_main else (SEC0 + GAP + 0.05, SEC0 + GAP + 0.35))
-            # main floor runs to SEC0 only, so its strip sits on the arm
-            ys = [SEC0 + 0.4 + i * (H - SEC0 - 0.8) / 6 for i in range(7)]
-            if side_main:
-                ys = [SEC0 + 0.05 + i * (H - SEC0 - 0.5) / 6 for i in range(7)]
-            pts_a = [(sx * rnd.uniform(off0, off0 + 0.06), sy * y) for y in ys]
-            pts_b = [(sx * rnd.uniform(off1 - 0.06, off1), sy * y) for y in ys]
-            for i in range(6):
-                tgt.face([(pts_a[i][0], pts_a[i][1], 0.015), (pts_a[i + 1][0], pts_a[i + 1][1], 0.015),
-                          (pts_b[i + 1][0], pts_b[i + 1][1], 0.015), (pts_b[i][0], pts_b[i][1], 0.015)], "2d2b29", hint=UP)
-            xs = [SEC0 + 0.45 + i * (H - SEC0 - 0.9) / 6 for i in range(7)]
-            pts_a = [(sx * x, sy * rnd.uniform(off0, off0 + 0.06)) for x in xs]
-            pts_b = [(sx * x, sy * rnd.uniform(off1 - 0.06, off1)) for x in xs]
-            for i in range(6):
-                tgt.face([(pts_a[i][0], pts_a[i][1], 0.015), (pts_a[i + 1][0], pts_a[i + 1][1], 0.015),
-                          (pts_b[i + 1][0], pts_b[i + 1][1], 0.015), (pts_b[i][0], pts_b[i][1], 0.015)], "2d2b29", hint=UP)
+        a0, a1 = sorted((sx * (SEC0 - 0.3), sx * (SEC0 - 0.3 - 2 * sw)))
+        b0, b1 = sorted((sy * (SEC0 + GAP), sy * (H - 0.7)))
+        dec.face([(a0, b0, 0.015), (a1, b0, 0.015), (a1, b1, 0.015), (a0, b1, 0.015)], SEAM, hint=UP)
+        a0, a1 = sorted((sy * (SEC0 - 0.3), sy * (SEC0 - 0.3 - 2 * sw)))
+        b0, b1 = sorted((sx * (SEC0 + GAP), sx * (H - 0.7)))
+        dec.face([(b0, a0, 0.015), (b1, a0, 0.015), (b1, a1, 0.015), (b0, a1, 0.015)], SEAM, hint=UP)
     z = TOP + 0.015
     w = 0.07
-    e = 7.4
-    for (xa, xb, ya, yb) in ((-e, e, e - w, e + w), (-e, e, -e - w, -e + w)):
-        x = xa
-        while x < xb:
-            x1 = min(xb, x + rnd.uniform(1.5, 3.5))
-            dec.face([(x, ya, z), (x1, ya, z), (x1, yb, z), (x, yb, z)], PAINT_LINE, hint=UP)
-            x = x1 + rnd.uniform(0.3, 0.9)
-    for (xa, xb) in ((-e - w, -e + w), (e - w, e + w)):
-        y = -e + w + 0.02
-        while y < e - w - 0.02:
-            y1 = min(e - w - 0.02, y + rnd.uniform(1.5, 3.5))
-            dec.face([(xa, y, z), (xb, y, z), (xb, y1, z), (xa, y1, z)], PAINT_LINE, hint=UP)
-            y = y1 + rnd.uniform(0.3, 0.9)
+    e = DECK - 0.6
+    for (xa, xb, ya, yb) in ((-e, e, e - w, e + w), (-e, e, -e - w, -e + w), (-e - w, -e + w, -e + w, e - w), (e - w, e + w, -e + w, e - w)):
+        dec.face([(xa, ya, z), (xb, ya, z), (xb, yb, z), (xa, yb, z)], LINE, hint=UP)
     for (ya, yb) in ((-e + w + 0.02, -HILL_R - 0.12), (HILL_R + 0.12, e - w - 0.02)):
-        dec.face([(-w, ya, z), (w, ya, z), (w, yb, z), (-w, yb, z)], PAINT_LINE, hint=UP)
+        dec.face([(-w, ya, z), (w, ya, z), (w, yb, z), (-w, yb, z)], LINE, hint=UP)
     N = 48
     for i in range(N):
-        if i % 9 in (4, 5) or i in (11, 12, 35, 36):
-            continue
         a0, a1 = 2 * math.pi * i / N, 2 * math.pi * (i + 1) / N
         r0, r1 = HILL_R - w, HILL_R + w
         dec.face([(r0 * math.cos(a0), r0 * math.sin(a0), z), (r1 * math.cos(a0), r1 * math.sin(a0), z),
-                  (r1 * math.cos(a1), r1 * math.sin(a1), z), (r0 * math.cos(a1), r0 * math.sin(a1), z)], PAINT_LINE, hint=UP)
-    flat_poly(dec, circle(8, 0.22), z, PAINT_LINE)
-    for (px, py, r) in ((-3.5, 4.2, 1.3), (4.6, -2.8, 1.0), (2.2, 3.5, 0.8), (-4.8, -4.5, 1.1)):
-        flat_poly(dec, blobpoly(px, py, r, rnd, n=8), TOP + 0.03, rnd.choice(["6e5640", "5e4a36", "6b5f48"]))
-    for k in range(4):
-        for i in (1, 2):
-            (ua, za), (ub, zb) = prof[i], prof[i + 1]
-            ang = math.atan2(za - zb, ub - ua)
-            nu, nz = math.sin(ang), math.cos(ang)
-            for sg in (-1, 1):
-                t = rnd.uniform(0.25, 0.75)
-                uc, zc = ua + (ub - ua) * t, za + (zb - za) * t
-                vc = sg * rnd.uniform(1.0, 2.6)
-                poly = blobpoly(uc, vc, rnd.uniform(0.5, 0.9), rnd, n=7)
-                pts = []
-                for (u, v) in poly:
-                    u = min(max(u, ua + 0.2), ub - 0.2)
-                    zz = za + (zb - za) * (u - ua) / (ub - ua)
-                    x, y = rot2((u + nu * 0.03, v), k)
-                    pts.append((x, y, zz + nz * 0.03))
-                d = rot2((nu, 0), k)
-                dec.face(pts, rnd.choice(MOSS + ["2a2a2e"]), hint=(d[0], d[1], nz))
-    for k in range(4):
-        hn = rot2((1, 0), k)
-        for (v0, v1) in ((-7.7, -4.3), (4.3, 7.7)):
-            v = v0
-            while v < v1 - 0.3:
-                wv = rnd.uniform(0.25, 0.55)
-                if v + wv > v1:
-                    break
-                bot = rnd.uniform(0.6, 1.9)
-                a, b = rot2((8.03, v), k), rot2((8.03, v + wv), k)
-                dec.face([(a[0], a[1], bot + 0.2), (b[0], b[1], bot), (b[0], b[1], TOP), (a[0], a[1], TOP)], rnd.choice(FOLI), hint=(hn[0], hn[1], 0))
-                v += wv + rnd.uniform(0.2, 0.8)
-    tufts_main = MB()
-    tufts_sect = {k: XMB(MB(), None, (-sect_x[k][0][0], -sect_x[k][0][1], 0.0)) for k in SECT_SIGNS}
-    for _ in range(170):
-        if rnd.random() < 0.5:
-            gx = rnd.choice(GRID[1:-1])
-            x, y = gx + rnd.uniform(-0.25, 0.25), rnd.uniform(-H + 0.8, H - 0.8)
-        else:
-            gy = rnd.choice(GRID[1:-1])
-            x, y = rnd.uniform(-H + 0.8, H - 0.8), gy + rnd.uniform(-0.25, 0.25)
-        if rnd.random() < 0.5:
-            x, y = y, x
-        if under_ramp(x, y, uend, pad=0.4) or max(abs(x), abs(y)) > H - 0.7:
-            continue
-        if abs(abs(x) - SEC0) < 0.5 or abs(abs(y) - SEC0) < 0.5:
-            continue
-        tgt = tufts_sect[section_of(x, y)] if in_section(x, y) else tufts_main
-        for q in range(rnd.randint(1, 3)):
-            tuft(tgt, x + rnd.uniform(-0.3, 0.3), y + rnd.uniform(-0.3, 0.3), 0.0, rnd)
-    for _ in range(40):
-        x, y = rnd.uniform(-7.6, 7.6), rnd.uniform(-7.6, 7.6)
-        if abs(math.hypot(x, y) - HILL_R) < 0.5:
-            continue
-        tuft(tufts_main, x, y, TOP, rnd, h=rnd.uniform(0.3, 0.55), cols=["579940", "6ead4d", "8fc35a", "557a48"])
+                  (r1 * math.cos(a1), r1 * math.sin(a1), z), (r0 * math.cos(a1), r0 * math.sin(a1), z)], LINE, hint=UP)
+    flat_poly(dec, circle(8, 0.22), z, LINE)
     names["deco"].append(dec.build("DECO_ruin_decals", parent=root).name)
-    names["deco"].append(tufts_main.build("DECO_ruin_tufts", parent=root).name)
 
     for k, (sx, sy) in SECT_SIGNS.items():
         piv, X = sect_x[k]
@@ -878,58 +751,25 @@ def build_arena(root, rnd):
             X.face([(a[0], a[1], 0.0), (b[0], b[1], 0.0), (b[0], b[1], -0.5), (a[0], a[1], -0.5)], "7a7c74", away=c)
             X.face([(a[0], a[1], -0.5), (b[0], b[1], -0.5), (b[0], b[1], -1.2), (a[0], a[1], -1.2)], "6b6e66", away=c)
         X.face([(x0, y0, -1.2), (x1, y0, -1.2), (x1, y1, -1.2), (x0, y1, -1.2)], "55555b", hint=(0, 0, -1))
-        for _ in range(5):
-            px, py = rnd.uniform(x0 + 2, x1 - 2), rnd.uniform(y0 + 2, y1 - 2)
-            chunk(X, (px, py, -2.2), rnd.uniform(1.0, 2.0), rnd.uniform(1.0, 2.0), 1.05, rnd.uniform(0, 3), "6b6e66", rnd, tilt=0.15)
         # flat hierarchy as in SumoArenas.fbx; each SECT_ruin_k_* mesh has its origin at the section centre
-        sect = root
         sect_mb[k].build("SECT_ruin_%d_floor" % k, loc=piv, parent=root)
         names["sect"].append("SECT_ruin_%d" % k)
         bmb = MB()
         BX = XMB(bmb, None, (-piv[0], -piv[1], 0.0))
         xa, xb = sorted((sx * (H - 3.0), sx * H))
         ya, yb = sorted((sy * (H - 3.0), sy * H))
-        cbox(BX, xa, xb, ya, yb, 0, 1.2, "8d8770", top_color="7c7f76", ch=0.2)
+        cbox(BX, xa, xb, ya, yb, 0, 1.2, RAMP, top_color=LINE, ch=0.2)
         bmb.build("SECT_ruin_%d_block" % k, loc=piv, parent=root)
-        dmb = MB()
-        D = XMB(dmb, None, (-piv[0], -piv[1], 0.0))
-        fx_ = xa if sx > 0 else xb
-        fy_ = ya if sy > 0 else yb
-        D.face([(fx_ - sx * 0.01, ya + 0.4, 0.15), (fx_ - sx * 0.01, yb - 0.4, 0.15), (fx_ - sx * 0.01, yb - 0.6, 0.85), (fx_ - sx * 0.01, ya + 0.7, 0.75)],
-               rnd.choice(["9e402e", "2f5e9e"]), hint=(-sx, 0, 0))
-        D.face([(xa + 0.5, fy_ - sy * 0.01, 0.1), (xb - 0.5, fy_ - sy * 0.01, 0.1), (xb - 0.7, fy_ - sy * 0.01, 0.9), (xa + 0.8, fy_ - sy * 0.01, 0.6)],
-               "1f1f24", hint=(0, -sy, 0))
-        for _ in range(6):
-            px = sx * rnd.uniform(H - 4.6, H - 3.2)
-            py = sy * rnd.uniform(H - 4.6, H - 0.8)
-            if rnd.random() < 0.5:
-                px, py = sx * rnd.uniform(H - 4.6, H - 0.8), sy * rnd.uniform(H - 4.6, H - 3.2)
-            chunk(D, (px, py, -0.02), rnd.uniform(0.25, 0.5), rnd.uniform(0.25, 0.5), rnd.uniform(0.12, 0.22), rnd.uniform(0, 3), rnd.choice(CONC), rnd)
-        for (kk2, xa2, xb2, ya2, yb2) in []:
-            pass
-        dmb2 = dec_sect[k].mb
-        dmb_obj = dmb.build("SECT_ruin_%d_deco" % k, loc=piv, parent=root)
-        dmb2.build("SECT_ruin_%d_decals" % k, loc=piv, parent=root)
-        tufts_sect[k].mb.build("SECT_ruin_%d_tufts" % k, loc=piv, parent=root)
-        brl = MB()
-        bc = (sx * (H - 1.5), sy * (H - 1.5), 1.2)
-        barrel(XMB(brl, None, (bc[0] - piv[0], bc[1] - piv[1], bc[2])), rnd, variant=k)
-        brl.build("SECT_ruin_%d_barrel" % k, loc=piv, parent=root)
-        fl = MB()
-        flame(fl, rnd)
-        ob = fl.build("FX_ruin_flame_s%d" % k, loc=(bc[0], bc[1], bc[2] + 1.2), parent=root)
-        names["fx"].append(ob.name)
     return names, prof, uend
 
 def bowl_env(root, rnd):
+    """The stands round the pit: whole and clean (rows of red and blue seats on concrete), the pitch below, a steel roof."""
     names = []
-    NS = 48
-    R0, DR, NSTEP = 40.0, 2.25, 12
+    NS = 64
+    R0, DR, NSTEP = 52.0, 2.25, 12
     rs = [R0 + DR * k for k in range(NSTEP + 1)]
     zt = [-20.0 + 2.0 * k for k in range(NSTEP)]
     RB, ZB = rs[-1], 9.0
-    collapsed = {9, 10, 20, 41, 42}
-    sector_seat = ["9e402e", "9e402e", "8d8770", "6f7f95"]
     bowl = MB()
     seats = MB()
     def P(r, a, z):
@@ -938,136 +778,45 @@ def bowl_env(root, rnd):
         a0, a1 = 2 * math.pi * s / NS, 2 * math.pi * (s + 1) / NS
         am = (a0 + a1) / 2
         inward = (-math.cos(am), -math.sin(am), 0)
-        scol = sector_seat[(s // 8) % len(sector_seat)]
-        if s in collapsed:
-            zr = -2.0 + rnd.uniform(-2, 2)
-            bowl.face([P(R0, a0, PITCH_Z), P(R0, a1, PITCH_Z), P(RB - 3, a1, zr), P(RB - 3, a0, zr)], rnd.choice(["6e5640", "8d8770", "5e4a36"]), hint=(-math.cos(am), -math.sin(am), 1))
-            bowl.face([P(RB - 3, a0, zr), P(RB - 3, a1, zr), P(RB, a1, zr + 1.0), P(RB, a0, zr + 1.0)], "7c7f76", hint=(-math.cos(am), -math.sin(am), 1))
-            for _ in range(4):
-                rr = rnd.uniform(R0 + 3, RB - 6)
-                aa = rnd.uniform(a0 + 0.02, a1 - 0.02)
-                zz = PITCH_Z + (zr - PITCH_Z) * (rr - R0) / (RB - 3 - R0)
-                chunk(bowl, (rr * math.cos(aa), rr * math.sin(aa), zz - 0.3), rnd.uniform(1.5, 3.0), rnd.uniform(1.2, 2.4), rnd.uniform(0.8, 1.6), rnd.uniform(0, 3), rnd.choice(CONC_D), rnd, tilt=0.4)
-            continue
+        scol = (SEAT_RED, SEAT_BLUE)[(s // 8) % 2]
         for k in range(NSTEP):
             r0, r1 = rs[k], rs[k + 1]
             zb = PITCH_Z if k == 0 else zt[k - 1]
             ztop = zt[k]
-            rc = "6b6e66" if k % 2 else "7a7c74"
-            bowl.face([P(r0, a0, zb), P(r0, a1, zb), P(r0, a1, ztop), P(r0, a0, ztop)], rc, hint=inward)
-            roll = rnd.random()
-            near_mast = any(math.hypot(0.5 * (r0 + r1) * math.cos(am) - mx, 0.5 * (r0 + r1) * math.sin(am) - my) < 4.0 for (mx, my) in MAST_XY)
-            if roll < 0.3:
-                bowl.face([P(r0, a0, ztop), P(r0, a1, ztop), P(r1, a1, ztop), P(r1, a0, ztop)], rnd.choice(GRASS + MOSS), hint=UP)
-                if rnd.random() < 0.5 and not near_mast:
-                    for _ in range(2):
-                        aa = rnd.uniform(a0 + 0.02, a1 - 0.02)
-                        rr = rnd.uniform(r0 + 0.4, r1 - 0.4)
-                        tuft(seats, rr * math.cos(aa), rr * math.sin(aa), ztop, rnd, h=rnd.uniform(0.4, 0.8))
-            else:
-                rm = r0 + 0.95
-                bowl.face([P(r0, a0, ztop), P(r0, a1, ztop), P(rm, a1, ztop), P(rm, a0, ztop)], scol if roll > 0.6 else rnd.choice(CONC + CONC_D), hint=UP)
-                bowl.face([P(rm, a0, ztop), P(rm, a1, ztop), P(r1, a1, ztop), P(r1, a0, ztop)], rnd.choice(CONC), hint=UP)
-                if roll > 0.86 and not near_mast:
-                    ra = r0 + 0.75
-                    bb = 0.02 if rnd.random() < 0.5 else 0.25
-                    pa, pb = P(ra, a0 + 0.012, ztop), P(ra, a1 - bb * (a1 - a0), ztop)
-                    beam(seats, (pa[0], pa[1], ztop + 0.26), (pb[0], pb[1], ztop + 0.26), 0.08, scol, h=0.5)
-        if s % 4 == 2:
+            bowl.face([P(r0, a0, zb), P(r0, a1, zb), P(r0, a1, ztop), P(r0, a0, ztop)], SIDE, hint=inward)
+            rm = r0 + 0.95
+            bowl.face([P(r0, a0, ztop), P(r0, a1, ztop), P(rm, a1, ztop), P(rm, a0, ztop)], STAND, hint=UP)
+            bowl.face([P(rm, a0, ztop), P(rm, a1, ztop), P(r1, a1, ztop), P(r1, a0, ztop)], STAND, hint=UP)
+            pa, pb = P(r0 + 0.75, a0 + 0.004, ztop), P(r0 + 0.75, a1 - 0.004, ztop)
+            beam(seats, (pa[0], pa[1], ztop + 0.26), (pb[0], pb[1], ztop + 0.26), 0.08, scol, h=0.5)
+        if s % 8 == 4:
             r = rs[6] - 0.02
             aa0, aa1 = am - 0.03, am + 0.03
             bowl.face([P(r, aa0, zt[5]), P(r, aa1, zt[5]), P(r, aa1, zt[6] - 0.15), P(r, aa0, zt[6] - 0.15)], "1c1c1e", hint=inward)
-        zw = ZB - (rnd.uniform(0, 3.5) if rnd.random() < 0.35 else 0.0)
-        bowl.face([P(RB, a0, zt[-1]), P(RB, a1, zt[-1]), P(RB, a1, zw), P(RB, a0, zw)], "8d8770", hint=inward)
-        bowl.face([P(RB, a0, zw), P(RB, a1, zw), P(RB + 2.5, a1, zw), P(RB + 2.5, a0, zw)], "7c7f76", hint=UP)
-    for s_ in collapsed:
-        for (edge, nb, sgn) in ((2 * math.pi * s_ / NS, s_ - 1, 1), (2 * math.pi * (s_ + 1) / NS, s_ + 1, -1)):
-            if nb % NS in collapsed:
-                continue
-            tang = (-math.sin(edge) * sgn, math.cos(edge) * sgn, 0)
-            for k in range(NSTEP):
-                r0, r1 = rs[k], rs[k + 1]
-                bowl.face([P(r0, edge, PITCH_Z), P(r1, edge, PITCH_Z), P(r1, edge, zt[k]), P(r0, edge, zt[k])], "6b6e66", hint=tang)
-            bowl.face([P(RB, edge, PITCH_Z), P(RB + 2.5, edge, PITCH_Z), P(RB + 2.5, edge, ZB), P(RB, edge, ZB)], "7a7c74", hint=tang)
+        bowl.face([P(RB, a0, zt[-1]), P(RB, a1, zt[-1]), P(RB, a1, ZB), P(RB, a0, ZB)], SIDE, hint=inward)
+        bowl.face([P(RB, a0, ZB), P(RB, a1, ZB), P(RB + 2.5, a1, ZB), P(RB + 2.5, a0, ZB)], STAND, hint=UP)
     names.append(bowl.build("DECO_ruin_env_bowl", parent=root).name)
     names.append(seats.build("DECO_ruin_env_seats", parent=root).name)
 
     pitch = MB()
-    rings_r = [0.0, 8.0, 16.0, 24.0, 32.0, R0]
-    NP = 32
+    rings_r = [0.0, 13.0, 26.0, 39.0, R0]
+    NP = 48
     for j in range(len(rings_r) - 1):
         for i in range(NP):
             a0, a1 = 2 * math.pi * i / NP, 2 * math.pi * (i + 1) / NP
-            col = rnd.choice(["4d5c2b", "3f4d33", "4a4034", "557a48", "35402f", "5e4a36", "4c5a3a", "4d5c2b"])
             ra, rb = rings_r[j], rings_r[j + 1]
             if ra == 0:
-                pitch.face([(0, 0, PITCH_Z), P(rb, a0, PITCH_Z), P(rb, a1, PITCH_Z)], col, hint=UP)
+                pitch.face([(0, 0, PITCH_Z), P(rb, a0, PITCH_Z), P(rb, a1, PITCH_Z)], PITCH, hint=UP)
             else:
-                pitch.face([P(ra, a0, PITCH_Z), P(rb, a0, PITCH_Z), P(rb, a1, PITCH_Z), P(ra, a1, PITCH_Z)], col, hint=UP)
+                pitch.face([P(ra, a0, PITCH_Z), P(rb, a0, PITCH_Z), P(rb, a1, PITCH_Z), P(ra, a1, PITCH_Z)], PITCH, hint=UP)
     z = PITCH_Z + 0.02
-    w = 0.12
-    LX, LY = 28.0, 17.0
+    w = 0.14
+    LX, LY = 40.0, 26.0
     for (xa, xb, ya, yb) in ((-LX, LX, LY - w, LY + w), (-LX, LX, -LY - w, -LY + w)):
-        x = xa
-        while x < xb:
-            x1 = min(xb, x + rnd.uniform(3, 7))
-            pitch.face([(x, ya, z), (x1, ya, z), (x1, yb, z), (x, yb, z)], PAINT_LINE, hint=UP)
-            x = x1 + rnd.uniform(1, 3)
+        pitch.face([(xa, ya, z), (xb, ya, z), (xb, yb, z), (xa, yb, z)], LINE, hint=UP)
     for xs in (-LX, LX):
-        pitch.face([(xs - w, -LY + w + 0.02, z), (xs + w, -LY + w + 0.02, z), (xs + w, LY - w - 0.02, z), (xs - w, LY - w - 0.02, z)], PAINT_LINE, hint=UP)
-        sg = 1 if xs > 0 else -1
-        bx = xs - sg * 9.0
-        for yy in (-11.0, 11.0):
-            xa_, xb_ = sorted((xs - sg * (w + 0.02), bx))
-            pitch.face([(xa_, yy - w, z), (xb_, yy - w, z), (xb_, yy + w, z), (xa_, yy + w, z)], PAINT_LINE, hint=UP)
-        pitch.face([(bx - w, -11.0 + w + 0.02, z), (bx + w, -11.0 + w + 0.02, z), (bx + w, 11.0 - w - 0.02, z), (bx - w, 11.0 - w - 0.02, z)], PAINT_LINE, hint=UP)
-    placed = []
-    for _ in range(40):
-        if len(placed) >= 9:
-            break
-        a = rnd.uniform(0, 2 * math.pi)
-        r = rnd.uniform(12, 34)
-        c_ = (r * math.cos(a), r * math.sin(a))
-        if any(math.hypot(c_[0] - q[0], c_[1] - q[1]) < 7.5 for q in placed):
-            continue
-        placed.append(c_)
-        flat_poly(pitch, blobpoly(r * math.cos(a), r * math.sin(a), rnd.uniform(1.0, 2.6), rnd, n=9, sx=1.3), PITCH_Z + 0.07, rnd.choice([GLASS, "2b2b30"]))
+        pitch.face([(xs - w, -LY + w + 0.02, z), (xs + w, -LY + w + 0.02, z), (xs + w, LY - w - 0.02, z), (xs - w, LY - w - 0.02, z)], LINE, hint=UP)
     names.append(pitch.build("DECO_ruin_env_pitch", parent=root).name)
-
-    props = MB()
-    fxs = []
-    smokes = []
-    wreck_spots = [(18, 31, 0.4, False), (24, 27, 2.1, True), (-30, 14, 1.2, False), (-26, -22, 2.8, False), (31, -12, 0.2, True), (6, -33, 1.6, False), (-12, 30, 0.9, False)]
-    for i, (x, y, rz, roof) in enumerate(wreck_spots):
-        body = ["9c4f32", "4a5866", "7a5a3c", "5a5f66", "69391c", "4a5560", "8a4a24"][i]
-        if roof:
-            wreck(xf(props, t=(x, y, PITCH_Z + 1.52), rz=rz, rx=math.pi), rnd, body=body, variant=i)
-        else:
-            wreck(xf(props, t=(x, y, PITCH_Z), rz=rz), rnd, body=body, variant=i)
-    piles = [(-22, 24), (26, -24), (33, 8)]
-    for (px, py) in piles:
-        for _ in range(9):
-            chunk(props, (px + rnd.uniform(-3, 3), py + rnd.uniform(-3, 3), PITCH_Z - 0.1), rnd.uniform(0.8, 2.2), rnd.uniform(0.8, 2.0), rnd.uniform(0.5, 1.4), rnd.uniform(0, 3), rnd.choice(CONC + CONC_D), rnd, tilt=0.35)
-        smokes.append((px, py, PITCH_Z + 1.0))
-    barrel_spots = [(14, 34), (-34, 6), (-8, -36), (34, -4), (-20, -30), (20, 24)]
-    for i, (bx, by) in enumerate(barrel_spots):
-        barrel(xf(props, t=(bx, by, PITCH_Z)), rnd, variant=i)
-        fl = MB()
-        flame(fl, rnd)
-        fxs.append(fl.build("FX_ruin_flame_p%d" % (i + 1), loc=(bx, by, PITCH_Z + 1.2), parent=root).name)
-    names.append(props.build("DECO_ruin_env_props", parent=root).name)
-
-    trees = MB()
-    tree_spots = [(-36, -14, PITCH_Z), (12, -37, PITCH_Z), (37, 16, PITCH_Z), (-15, 36, PITCH_Z)]
-    for (r_, a_deg) in ((47.0, 100.0), (55.0, 175.0), (60.0, 300.0), (51.0, 270.0), (58.0, 20.0)):
-        k = int((r_ - R0) / DR)
-        tree_spots.append((r_ * math.cos(math.radians(a_deg)), r_ * math.sin(math.radians(a_deg)), zt[k]))
-    for (tx, ty, tz) in tree_spots:
-        h = rnd.uniform(4.5, 7.5)
-        tube(trees, (tx, ty, tz), (tx + rnd.uniform(-0.4, 0.4), ty + rnd.uniform(-0.4, 0.4), tz + h * 0.75), 0.22, 6, rnd.choice(BARK), caps=False, r1=0.12)
-        for q in range(3):
-            blob(trees, (tx + rnd.uniform(-1.0, 1.0), ty + rnd.uniform(-1.0, 1.0), tz + h * rnd.uniform(0.65, 0.95)), rnd.uniform(1.2, 2.0), rnd.uniform(1.2, 2.0), rnd.uniform(1.0, 1.5), rnd.choice(FOLI), rnd, col2=rnd.choice(FOLI))
-    names.append(trees.build("DECO_ruin_env_trees", parent=root).name)
 
     roof = MB()
     tops = []
@@ -1075,30 +824,21 @@ def bowl_env(root, rnd):
         a = math.radians(a_deg)
         base = P(RB + 1.2, a, ZB - 4.0)
         col_top = P(RB + 1.2, a, ZB + 7.0)
-        beam(roof, base, col_top, 0.6, "5a5f66", caps=True)
-        reach = [52.0, 50.0, 58.0, 49.0, 62.0, 51.0, 50.0][i]
-        tip = P(reach, a, ZB + 8.5 - (2.5 if reach > 57 else 0.0))
-        beam(roof, col_top, tip, 0.5, "69391c", h=0.7)
-        mid = P(RB + 1.2 - 0.5 * (RB + 1.2 - reach), a, ZB + 7.6)
-        beam(roof, P(RB + 1.2, a, ZB + 3.0), mid, 0.25, "8a4a24")
-        tops.append((col_top, tip, reach))
+        beam(roof, base, col_top, 0.6, STEEL, caps=True)
+        tip = P(RB - 12.0, a, ZB + 8.5)
+        beam(roof, col_top, tip, 0.5, STEEL, h=0.7)
+        tops.append((col_top, tip))
     for i in range(len(tops) - 1):
-        (c0, t0, r0), (c1, t1, r1) = tops[i], tops[i + 1]
-        beam_t(roof, c0, c1, 0.25, "69391c", 0.35)
-        if r0 < 57 and r1 < 57 and i != 2:
-            m0 = Vector(c0) + (Vector(t0) - Vector(c0)) * 0.6
-            m1 = Vector(c1) + (Vector(t1) - Vector(c1)) * 0.6
-            beam(roof, tuple(m0), tuple(m1), 0.2, "8a4a24", caps=False)
-    for i in (0, 3, 5):
-        (c0, t0, r0), (c1, t1, r1) = tops[i], tops[i + 1]
-        A = Vector(c0) + (Vector(t0) - Vector(c0)) * 0.1 + Vector((0, 0, 0.45))
-        B = Vector(c1) + (Vector(t1) - Vector(c1)) * 0.1 + Vector((0, 0, 0.45))
-        C = Vector(c1) + (Vector(t1) - Vector(c1)) * 0.45 + Vector((0, 0, 0.45))
-        D = Vector(c0) + (Vector(t0) - Vector(c0)) * 0.45 + Vector((0, 0, 0.45))
-        roof.face([tuple(A), tuple(B), tuple(C), tuple(D)], "62666c", hint=UP)
+        (c0, t0), (c1, t1) = tops[i], tops[i + 1]
+        beam_t(roof, c0, c1, 0.25, STEEL_D, 0.35)
+        A = Vector(c0) + Vector((0, 0, 0.45))
+        B = Vector(c1) + Vector((0, 0, 0.45))
+        C = Vector(t1) + Vector((0, 0, 0.45))
+        D = Vector(t0) + Vector((0, 0, 0.45))
+        roof.face([tuple(A), tuple(B), tuple(C), tuple(D)], STEEL_D, hint=UP)
         roof.face([tuple(A - Vector((0, 0, 0.04))), tuple(B - Vector((0, 0, 0.04))), tuple(C - Vector((0, 0, 0.04))), tuple(D - Vector((0, 0, 0.04)))], "3a444f", hint=(0, 0, -1))
     names.append(roof.build("DECO_ruin_env_roof", parent=root).name)
-    return names, fxs, smokes
+    return names, [], []
 
 def main():
     L.new_scene()
@@ -1107,72 +847,36 @@ def main():
     names, prof, uend = build_arena(root, rnd)
 
     brk = []
-    for k in range(4):
-        x, y = rot2((21.0, 6.9), k)
-        mb = MB()
-        wreck(xf(mb, rz=math.pi / 2 * (k % 2) + math.pi / 2), rnd, body=["9c4f32", "4a5866", "7a5a3c", "5a5f66"][k], variant=k)
-        brk.append(mb.build("BRK_wreck_%d" % (k + 1), loc=(x, y, 0.0), parent=root).name)
-
     env, fx_env, smokes = bowl_env(root, rnd)
 
     fx = list(names["fx"]) + fx_env
-    mast = MB()
-    lens = MB()
-    a = math.radians(40.0)
-    r = 52.0
-    k = int((r - 40.0) / 2.25)
-    base = (r * math.cos(a), r * math.sin(a), -20.0 + 2.0 * k)
-    lean = math.radians(9.0)
-    face = a + math.pi / 2
-    M = Matrix.Rotation(face, 3, "Z") @ Matrix.Rotation(-lean, 3, "X")
-    flood_mast(XMB(mast, M, (0, 0, 0)), XMB(lens, M, (0, 0, 0)), rnd)
-    ob = mast.build("DECO_ruin_flood_1", loc=base, parent=root)
-    ob2 = lens.build("FX_ruin_floodlens_1", loc=base, parent=root)
-    fx.append(ob2.name)
-    env.append(ob.name)
-    mast2 = MB()
-    a2 = math.radians(200.0)
-    k2 = int((50.0 - 40.0) / 2.25)
-    base2 = (50.0 * math.cos(a2), 50.0 * math.sin(a2), -20.0 + 2.0 * k2)
-    M2 = Matrix.Rotation(a2 + math.pi / 2, 3, "Z")
-    flood_mast(XMB(mast2, M2, (0, 0, 0)), None, rnd, broken=True)
-    top_half = MB()
-    th = XMB(top_half, Matrix.Rotation(a2 + math.pi / 2, 3, "Z") @ Matrix.Rotation(math.radians(-150), 3, "X"), (0, 0, 0))
-    for i in range(4):
-        x0, y0 = [(-0.7, -0.7), (0.7, -0.7), (0.7, 0.7), (-0.7, 0.7)][i]
-        beam(th, (x0, y0, 0.0), (x0 * 0.7, y0 * 0.7, 11.0), 0.2, "5a5f66")
-    for zz in (2.5, 5.0, 7.5, 10.0):
-        s = 0.7 * (1 - 0.3 * zz / 11.0)
-        for (p, q) in (((-s, -s), (s, -s)), ((s, -s), (s, s)), ((s, s), (-s, s)), ((-s, s), (-s, -s))):
-            beam_t(th, (p[0], p[1], zz), (q[0], q[1], zz), 0.1, "4a4f57", 0.1)
-    box(th, -1.4, 1.4, -0.4, 0.3, 11.0, 13.6, "2a2a2e")
-    ob = mast2.build("DECO_ruin_flood_2", loc=base2, parent=root)
-    env.append(ob.name)
-    tb = (base2[0] - 14.0 * math.cos(a2) * 0.05, base2[1] - 14.0 * math.sin(a2) * 0.05, base2[2] + 13.0)
-    ob = top_half.build("DECO_ruin_flood_2_top", loc=(base2[0] + 0.8 * math.cos(a2), base2[1] + 0.8 * math.sin(a2), base2[2] + 12.2), parent=root)
-    env.append(ob.name)
+    for mi, (a_deg, r) in enumerate(MASTS, 1):
+        mast = MB()
+        lens = MB()
+        a = math.radians(a_deg)
+        k = int((r - 52.0) / 2.25)
+        base = (r * math.cos(a), r * math.sin(a), -20.0 + 2.0 * k)
+        M = Matrix.Rotation(a + math.pi / 2, 3, "Z") @ Matrix.Rotation(-math.radians(9.0), 3, "X")
+        flood_mast(XMB(mast, M, (0, 0, 0)), XMB(lens, M, (0, 0, 0)), rnd)
+        env.append(mast.build("DECO_ruin_flood_%d" % mi, loc=base, parent=root).name)
+        fx.append(lens.build("FX_ruin_floodlens_%d" % mi, loc=base, parent=root).name)
 
     sb = MB()
     glow = MB()
     sbz = 3.0
     Ms = Matrix.Rotation(math.pi, 3, "Z") @ Matrix.Rotation(math.radians(-5), 3, "X") @ Matrix.Rotation(math.radians(3), 3, "Y")
     scoreboard(XMB(sb, Ms, (0, 0, 0)), XMB(glow, Ms, (0, 0, 0)), rnd)
-    ob = sb.build("DECO_ruin_scoreboard", loc=(0.0, 39.0, sbz), parent=root)
+    ob = sb.build("DECO_ruin_scoreboard", loc=(0.0, 50.0, sbz), parent=root)
     env.append(ob.name)
-    fx.append(glow.build("FX_ruin_screen", loc=(0.0, 39.0, sbz), parent=root).name)
+    fx.append(glow.build("FX_ruin_screen", loc=(0.0, 50.0, sbz), parent=root).name)
     legs = MB()
     scoreboard_legs(XMB(legs, Matrix.Rotation(math.pi, 3, "Z"), (0, 0, 0)), sbz - PITCH_Z)
-    ob = legs.build("DECO_ruin_scoreboard_legs", loc=(0.0, 39.0, sbz), parent=root)
+    ob = legs.build("DECO_ruin_scoreboard_legs", loc=(0.0, 50.0, sbz), parent=root)
     env.append(ob.name)
 
-    cp = crow_parts(rnd)
-    cp["body"].build("FX_ruin_crow_body", loc=(0.0, 0.0, -40.0), parent=root)
-    cp["wingL"].build("FX_ruin_crow_wingL", loc=(-0.09, 0.0, -39.96), parent=root)
-    cp["wingR"].build("FX_ruin_crow_wingR", loc=(0.09, 0.0, -39.96), parent=root)
-
-    # spawns: tiers ring 19, theta 22.5, shifted 10 deg toward the diagonals
+    # spawns: ring 26 (floor 64 m), theta 22.5, shifted 10 deg toward the diagonals
     SPAWN_TAB = [0, 180, 90, 270, 45, 225, 135, 315]
-    TH, RS, SH = 22.5, 19.0, [10, 10, 10, 10, -10, -10, -10, -10]
+    TH, RS, SH = 22.5, 26.0, [10, 10, 10, 10, -10, -10, -10, -10]
     spawns = []
     for i, ad in enumerate(SPAWN_TAB):
         d = math.radians(TH + ad + SH[i])
@@ -1181,11 +885,6 @@ def main():
     for i, (x, y, z) in enumerate(spawns, 1):
         mk("MK_SPAWN_%d%s" % (i, SUF), (x, y, z), face_dir_deg(-x, -y), parent=root)
     mk("MK_HILL" + SUF, (0, 0, TOP), 0.0, (HILL_R, 1, 1), parent=root)
-    for i, s in enumerate(smokes, 1):
-        mk("MK_RUIN_SMOKE_%d" % i, s, parent=root)
-    mk("MK_RUIN_CROWS_1", (base[0] * 0.8, base[1] * 0.8, 24.0), parent=root)
-    mk("MK_RUIN_CROWS_2", (0.0, 44.0, 16.0), parent=root)
-    mk("MK_RUIN_CROWS_3", (-30.0, -38.0, 14.0), parent=root)
 
     worst = 0.0
     for o in bpy.data.objects:
@@ -1222,10 +921,8 @@ def main():
         return [round(max(p[i] for p in ws) - min(p[i] for p in ws), 3) for i in range(3)]
     parts = {
         "SumoRuinTerrace": {"objects": ["ROAD_tiers_floor"] + names["sect"], "dims_section_1": dims("SECT_ruin_1_floor")},
-        "SumoRuinWreck": {"object": "BRK_wreck_1", "raw": dims("BRK_wreck_1"), "dims": [4.4, 2.0, 1.5], "tris": per.get("BRK_wreck_1")},
         "SumoRuinFloodlight": {"object": "DECO_ruin_flood_1", "raw": dims("DECO_ruin_flood_1"), "dims": [3, 3, 30], "tris": per.get("DECO_ruin_flood_1")},
         "SumoRuinScoreboard": {"object": "DECO_ruin_scoreboard", "raw": dims("DECO_ruin_scoreboard"), "dims": [14, 2, 7], "tris": per.get("DECO_ruin_scoreboard")},
-        "SumoRuinBarrel": {"object": "SECT_ruin_1_barrel", "raw": dims("SECT_ruin_1_barrel"), "dims": [1, 1, 1.2], "tris": per.get("SECT_ruin_1_barrel")},
     }
     rep = {"fbx": OUT_FBX, "tris_total": total, "per_object": per, "parts": parts, "spawns": spawns, "rmax": H * math.sqrt(2),
            "top": TOP, "ramp_end": uend, "sections": names["sect"], "fx": fx, "brk": brk, "extent_m": round(worst, 2)}

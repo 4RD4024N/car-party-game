@@ -39,6 +39,17 @@ namespace CarParty.EditorTools
         /// <summary>A map of several still in one scene (split off before its islands / tracks were their own).</summary>
         static bool SplitMapsDue() => SplitMaps.Any(m => AssetDatabase.LoadAssetAtPath<SceneAsset>($"{MapsFolder}/{m.scene}.unity"));
 
+        /// <summary>
+        /// Map scenes edited by hand in Unity: the scene is the master copy, never written over from its model again
+        /// (once it exists, the split keeps it and its model's staleness is not checked).
+        /// </summary>
+        public static readonly HashSet<string> HandKeptMapScenes = new() { "Map_Sumo_05_tiers" };
+
+        static bool ignoreHandKept;
+
+        public static bool IsHandKept(string sceneName) =>
+            !ignoreHandKept && HandKeptMapScenes.Contains(sceneName) && System.IO.File.Exists($"{MapsFolder}/{sceneName}.unity");
+
         public static void SplitMapsIntoScenes()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -126,7 +137,8 @@ namespace CarParty.EditorTools
                     if (child.name != parts[i].node && parts.Any(p => p.node == child.name)) Object.DestroyImmediate(child.gameObject);
 
                 string name = $"{split.scene}_{PartName(parts[i].node)}";
-                EditorSceneManager.SaveScene(scene, $"{MapsFolder}/{name}.unity", saveAsCopy: false);
+                // a hand-kept scene stays as it was edited
+                if (!IsHandKept(name)) EditorSceneManager.SaveScene(scene, $"{MapsFolder}/{name}.unity", saveAsCopy: false);
                 names.Add(name);
             }
             AssetDatabase.DeleteAsset(wholePath);

@@ -139,6 +139,7 @@ namespace CarParty.EditorTools
             {
                 if (!arena.name.StartsWith("ARENA_") || SumoRetiredArenas.Contains(arena.name)) continue;
                 string path = $"{MapsFolder}/Map_Sumo_{PartName(arena.name)}.unity";
+                if (IsHandKept($"Map_Sumo_{PartName(arena.name)}")) continue;
                 if (!System.IO.File.Exists(path)) return true;
                 // starts and ring aren't compared: tiers use their own model and would always mismatch
                 if (SumoSetSceneStale(System.IO.File.ReadAllText(path))) return true;
