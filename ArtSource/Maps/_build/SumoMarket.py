@@ -139,20 +139,32 @@ def oct_ball(mb, cx, cy, cz, r, col, col2=None, n=6, squash=1.0):
         mb.face([P3(ring[j], cz), P3(ring[i], cz), (cx, cy, zb)], col, away=(cx, cy, cz))
 
 
-def lantern_mesh(mb, h=0.55, r=0.17, body="#E63326"):
-    F.b2(mb, -0.012, 0.012, -0.012, 0.012, -0.16, 0.0, ROPE, skip=("-z",))
-    F.cyl(mb, 0, 0, -0.2, -0.16, 0.07, 0.07, 6, GOLD, bottom=False)
-    prof = [(0.07, -0.2), (r * 0.8, -0.24), (r, -0.33), (r, -0.42), (r * 0.8, -0.5), (0.07, -0.53)]
+def lantern_mesh(mb, h=0.58, r=0.19, body="#E63326"):
+    """12-sided ribbed Thai silk lantern with flared gold lotus caps and silk tassel."""
+    F.b2(mb, -0.014, 0.014, -0.014, 0.014, -0.15, 0.0, ROPE, skip=("-z",))
+    # Flared gold top lotus cap
+    F.cyl(mb, 0, 0, -0.19, -0.14, 0.095, 0.055, 10, GOLD, bottom=False)
+    F.cyl(mb, 0, 0, -0.21, -0.19, 0.105, 0.095, 10, "#9E2E24", bottom=False)
+    prof = [(0.085, -0.21), (r * 0.84, -0.26), (r * 1.04, -0.34), (r * 1.04, -0.43), (r * 0.84, -0.51), (0.085, -0.55)]
+    sides = 12
     for k in range(len(prof) - 1):
         a, b = prof[k], prof[k + 1]
-        for i in range(8):
-            t0, t1 = 2 * math.pi * i / 8, 2 * math.pi * (i + 1) / 8
-            pts = [(a[0] * math.cos(t0), a[0] * math.sin(t0), a[1]), (a[0] * math.cos(t1), a[0] * math.sin(t1), a[1]),
-                   (b[0] * math.cos(t1), b[0] * math.sin(t1), b[1]), (b[0] * math.cos(t0), b[0] * math.sin(t0), b[1])]
+        for i in range(sides):
+            t0, t1 = 2 * math.pi * i / sides, 2 * math.pi * (i + 1) / sides
+            # Subtle vertical rib fluting
+            r0a = a[0] * (1.04 if i % 2 == 0 else 0.96)
+            r1a = a[0] * (1.04 if (i + 1) % 2 == 0 else 0.96)
+            r0b = b[0] * (1.04 if i % 2 == 0 else 0.96)
+            r1b = b[0] * (1.04 if (i + 1) % 2 == 0 else 0.96)
+            pts = [(r0a * math.cos(t0), r0a * math.sin(t0), a[1]), (r1a * math.cos(t1), r1a * math.sin(t1), a[1]),
+                   (r1b * math.cos(t1), r1b * math.sin(t1), b[1]), (r0b * math.cos(t0), r0b * math.sin(t0), b[1])]
             tm = (t0 + t1) / 2
-            mb.face(pts, body if k in (1, 2, 3) else "#9E2E24", hint=(math.cos(tm), math.sin(tm), 0))
-    F.cyl(mb, 0, 0, -0.57, -0.53, 0.07, 0.07, 6, GOLD, top=None)
-    F.cyl(mb, 0, 0, -h, -0.575, 0.05, 0.0, 5, GOLD)
+            col = body if k in (1, 2, 3) else ("#FAD940" if i % 3 == 0 else "#9E2E24")
+            mb.face(pts, col, hint=(math.cos(tm), math.sin(tm), 0))
+    # Gold bottom collar + flared silk tassel
+    F.cyl(mb, 0, 0, -0.60, -0.55, 0.095, 0.085, 10, GOLD, top=None)
+    F.cyl(mb, 0, 0, -h - 0.14, -0.60, 0.065, 0.025, 8, GOLD, bottom=False)
+    F.cyl(mb, 0, 0, -h - 0.24, -h - 0.14, 0.02, 0.065, 8, "#E63326")
 
 
 def person(mb, x, y, z, shirt, skin, hat=True, sitting=True, face_ang=0.0):
@@ -168,12 +180,15 @@ def person(mb, x, y, z, shirt, skin, hat=True, sitting=True, face_ang=0.0):
 
 
 def barge_deck(mb, k, al, dirs):
+    """Clean, harmonious sunlit teak deck planks (calm tones so cars & arena lines read clearly)."""
     P = [circ(RIS, a) for a in al]
     out = math.atan2(C[k][1], C[k][0])
     ux, uy = math.cos(out), math.sin(out)
     vx, vy = -uy, ux
     Q = [(p[0] * ux + p[1] * uy, p[0] * vx + p[1] * vy) for p in P]
-    w = 1.0
+    # Calm, closely matched teak plank shades (eliminates noisy patchwork contrast)
+    calm_wood = ["#B5834E", "#AC7B47", "#B5834E", "#A47442"]
+    w = 1.15
     n0 = int(math.floor(-RIS / w)) - 1
     for i in range(n0, -n0 + 1):
         u0, u1 = i * w, (i + 1) * w
@@ -182,8 +197,8 @@ def barge_deck(mb, k, al, dirs):
             band = A.clip_poly(band, 0, u1, False)
         if len(band) < 3:
             continue
-        L = 5.5
-        off = (i % 3) * (L / 3.0)
+        L = 6.5
+        off = (i % 2) * (L * 0.5)
         v = -RIS - L + off
         j = 0
         while v < RIS:
@@ -192,7 +207,7 @@ def barge_deck(mb, k, al, dirs):
                 piece = A.clip_poly(piece, 1, v + L, False)
             if len(piece) >= 3:
                 pts = [(a * ux + b * vx, a * uy + b * vy, 0.0) for a, b in piece]
-                mb.face(pts, WOOD[(i * 3 + j) % 4], hint=UP)
+                mb.face(pts, calm_wood[(i + j) % len(calm_wood)], hint=UP)
             v += L
             j += 1
     n = len(al)
@@ -204,15 +219,16 @@ def barge_deck(mb, k, al, dirs):
 
 
 def barge_mat(mb):
-    """rattan market mat: a low woven dome (0.3 m), as the islands' hump"""
+    """Clean concentric Thai courtyard medallion dome (0.3 m center lift, calm woven rings)."""
     zr = lambda r: 0.3 * (1 - (r / 4.0) ** 2)
-    radii = [0.0, 1.0, 1.9, 2.7, 3.4, 4.0]
-    ND = 24
+    radii = [0.0, 1.1, 2.2, 3.3, 3.72, 4.0]
+    ring_cols = ["#D9B226", "#C89B54", "#DFC68C", "#A82A22", "#6E4330"]
+    ND = 32
     for j in range(len(radii) - 1):
         ra, rb = radii[j], radii[j + 1]
+        col = ring_cols[j]
         for i in range(ND):
             a, b = 2 * math.pi * i / ND, 2 * math.pi * (i + 1) / ND
-            col = RATTAN[(i + j) % 2] if j < 4 else "#8E7F4C"
             pb = [(rb * math.cos(b), rb * math.sin(b), zr(rb)), (rb * math.cos(a), rb * math.sin(a), zr(rb))]
             if ra == 0:
                 mb.face([(0, 0, zr(0)), pb[1], pb[0]], col, hint=UP)
@@ -222,30 +238,25 @@ def barge_mat(mb):
 
 
 def barge_rim(mb, al, dirs):
-    """gunwale lip (0.08 m high, 0.6 m wide), red and yellow by the metre; open where the bridges land"""
+    """Clean lacquered teak & crimson gunwale lip (0.08 m high, 0.6 m wide) with gold outer accent; open at bridges."""
     n = len(al)
-    cnt = 0
     for i in range(n):
         a0, a1 = al[i], al[(i + 1) % n]
         if in_arc(a0, dirs) and in_arc(a1, dirs):
             continue
-        ln = RIS * abs(dd(a1, a0))
-        m = max(1, int(round(ln / 1.0)))
-        for s in range(m):
-            t0 = a0 + dd(a1, a0) * s / m
-            t1 = a0 + dd(a1, a0) * (s + 1) / m
-            col = RED_L if cnt % 2 == 0 else YEL
-            cnt += 1
-            p0, p1 = circ(RIS, t0), circ(RIS, t1)
-            q0, q1 = circ(RIS + RIM_W, t0), circ(RIS + RIM_W, t1)
-            tm = (t0 + t1) / 2
-            mb.face([P3(p0, 0), P3(p1, 0), P3(q1, RIM_H), P3(q0, RIM_H)], col, hint=UP)
-            mb.face([P3(q0, 0), P3(q1, 0), P3(q1, RIM_H), P3(q0, RIM_H)], col, hint=(math.cos(tm), math.sin(tm), 0))
+        p0, p1 = circ(RIS, a0), circ(RIS, a1)
+        m0, m1 = circ(RIS + RIM_W * 0.65, a0), circ(RIS + RIM_W * 0.65, a1)
+        q0, q1 = circ(RIS + RIM_W, a0), circ(RIS + RIM_W, a1)
+        tm = a0 + dd(a1, a0) * 0.5
+        # Inner dark teak rail + crisp crimson outer lip
+        mb.face([P3(p0, 0), P3(p1, 0), P3(m1, RIM_H * 0.7), P3(m0, RIM_H * 0.7)], WOOD_D, hint=UP)
+        mb.face([P3(m0, RIM_H * 0.7), P3(m1, RIM_H * 0.7), P3(q1, RIM_H), P3(q0, RIM_H)], RED, hint=UP)
+        mb.face([P3(q0, 0), P3(q1, 0), P3(q1, RIM_H), P3(q0, RIM_H)], GOLD, hint=(math.cos(tm), math.sin(tm), 0))
 
 
 def barge_hull(mb, al, k):
-    rings = [(RIS + RIM_W, 0.0), (RIS + RIM_W, -0.3), (RIS + 0.5, -0.55), (RIS + 0.25, -0.88), (RIS - 0.6, -1.4), (RIS - 2.5, -1.9)]
-    cols = [WOOD_D, TEAL, RED, WOOD_DD, WOOD_K]
+    rings = [(RIS + RIM_W, 0.0), (RIS + RIM_W, -0.26), (RIS + 0.52, -0.55), (RIS + 0.25, -0.92), (RIS - 0.6, -1.45), (RIS - 2.5, -1.95)]
+    cols = [WOOD_D, RED, GOLD, WOOD_DD, WOOD_K]
     R = [[(math.cos(a) * r, math.sin(a) * r, z) for a in al] for r, z in rings]
     n = len(al)
     for s in range(len(R) - 1):
@@ -255,51 +266,56 @@ def barge_hull(mb, al, k):
             mb.face([R[s][i], R[s][j], R[s + 1][j], R[s + 1][i]], cols[s], hint=(math.cos(am), math.sin(am), 0.2))
     mb.face(R[-1], WOOD_K, hint=DN)
     dirs = barge_dirs(k)
+    # Sculpted exterior timber hull ribs & mooring bollards + rubber tire fenders
     for f in range(12):
         a = 2 * math.pi * f / 12 + 0.13
-        if in_arc(a, dirs) or any(abs(dd(a, ph)) < DEL + 0.12 for ph in dirs):
+        if in_arc(a, dirs) or any(abs(dd(a, ph)) < DEL + 0.14 for ph in dirs):
             continue
         ca, sa = math.cos(a), math.sin(a)
         tx, ty = -sa, ca
-        r0, r1 = RIS + RIM_W + 0.005, RIS + RIM_W + 0.2
-        zc, rr = -0.38, 0.24
-        ring = [(tx * rr * math.cos(2 * math.pi * i / 8), ty * rr * math.cos(2 * math.pi * i / 8), zc + rr * math.sin(2 * math.pi * i / 8)) for i in range(8)]
-        for i in range(8):
-            j = (i + 1) % 8
+        r0, r1 = RIS + RIM_W + 0.005, RIS + RIM_W + 0.22
+        zc, rr = -0.40, 0.26
+        ring = [(tx * rr * math.cos(2 * math.pi * i / 10), ty * rr * math.cos(2 * math.pi * i / 10), zc + rr * math.sin(2 * math.pi * i / 10)) for i in range(10)]
+        for i in range(10):
+            j = (i + 1) % 10
             pa = [(ca * r0 + ring[i][0], sa * r0 + ring[i][1], ring[i][2]), (ca * r0 + ring[j][0], sa * r0 + ring[j][1], ring[j][2]),
                   (ca * r1 + ring[j][0], sa * r1 + ring[j][1], ring[j][2]), (ca * r1 + ring[i][0], sa * r1 + ring[i][1], ring[i][2])]
             mb.face(pa, "#1A1A1C", away=(ca * (r0 + r1) / 2, sa * (r0 + r1) / 2, zc))
         mb.face([(ca * r1 + p[0], sa * r1 + p[1], p[2]) for p in ring], "#2E2C2A", hint=(ca, sa, 0))
-        F.beam(mb, (ca * (r1 - 0.06), sa * (r1 - 0.06), zc + rr), (ca * (RIS + RIM_W + 0.03), sa * (RIS + RIM_W + 0.03), -0.02), 0.03, ROPE)
+        F.beam(mb, (ca * (r1 - 0.06), sa * (r1 - 0.06), zc + rr), (ca * (RIS + RIM_W + 0.03), sa * (RIS + RIM_W + 0.03), -0.02), 0.032, ROPE)
+        # Exterior mooring cleat / bollard mounted just outside the rim (zero collision interference)
+        if f % 2 == 0:
+            bx, by = ca * (RIS + RIM_W + 0.14), sa * (RIS + RIM_W + 0.14)
+            F.cyl(mb, bx, by, -0.42, 0.28, 0.14, 0.12, 8, WOOD_DD, top=GOLD, bottom=False)
 
 
 def barge_paint(mb, al, dirs, k):
-    for i in range(48):
-        if i % 2:
-            continue
-        a0, a1 = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
-        q = [circ(5.0, a0), circ(5.0, a1), circ(5.35, a1), circ(5.35, a0)]
-        mb.face([P3(p, 0.015) for p in q], TEAL if (i // 2) % 2 == 0 else WHITE, hint=UP)
+    """Clean inlaid Sumo ring boundary & subtle bridge entry guides (no visual clutter)."""
+    # Crisp inlaid golden-cream Sumo boundary ring (r = 9.45..9.80 m, open at bridges)
     for i in range(64):
-        if i % 2:
-            continue
         a0, a1 = 2 * math.pi * i / 64, 2 * math.pi * (i + 1) / 64
         if in_arc(a0, dirs) or in_arc(a1, dirs):
             continue
-        q = [circ(RIS - 0.75, a0), circ(RIS - 0.75, a1), circ(RIS - 0.45, a1), circ(RIS - 0.45, a0)]
-        mb.face([P3(p, 0.015) for p in q], WHITE, hint=UP)
-    out = math.atan2(C[k][1], C[k][0])
-    for f in range(4):
-        a = out + math.pi / 4 + f * math.pi / 2
-        cx, cy = circ(6.6, a)
-        for pet in range(8):
-            t0 = 2 * math.pi * pet / 8 + a
-            tip = (cx + 0.75 * math.cos(t0), cy + 0.75 * math.sin(t0), 0.03)
-            l = (cx + 0.32 * math.cos(t0 - 0.38), cy + 0.32 * math.sin(t0 - 0.38), 0.03)
-            r = (cx + 0.32 * math.cos(t0 + 0.38), cy + 0.32 * math.sin(t0 + 0.38), 0.03)
-            mb.face([(cx, cy, 0.03), l, tip, r], "#F0B8C0" if pet % 2 else "#F2268C", hint=UP)
-        ring = [(cx + 0.2 * math.cos(2 * math.pi * i / 6), cy + 0.2 * math.sin(2 * math.pi * i / 6), 0.045) for i in range(6)]
-        mb.face(ring, YEL, hint=UP)
+        q = [circ(9.45, a0), circ(9.45, a1), circ(9.80, a1), circ(9.80, a0)]
+        mb.face([P3(p, 0.012) for p in q], "#E8D7A8", hint=UP)
+        q_in = [circ(9.35, a0), circ(9.35, a1), circ(9.45, a1), circ(9.45, a0)]
+        mb.face([P3(p, 0.012) for p in q_in], WOOD_D, hint=UP)
+    # Subtle dark-teak framing ring around the center medallion (r = 4.05..4.32 m)
+    for i in range(48):
+        a0, a1 = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
+        q = [circ(4.05, a0), circ(4.05, a1), circ(4.32, a1), circ(4.32, a0)]
+        mb.face([P3(p, 0.012) for p in q], WOOD_D, hint=UP)
+    # Clean directional entry threshold bars at both bridge mouths
+    for ph in dirs:
+        ca, sa = math.cos(ph), math.sin(ph)
+        tx, ty = -sa, ca
+        for r_bar, col in ((RIS - 1.1, "#E8D7A8"), (RIS - 0.5, RED)):
+            cx, cy = ca * r_bar, sa * r_bar
+            pts = [(cx - tx * 2.7 - ca * 0.18, cy - ty * 2.7 - sa * 0.18, 0.013),
+                   (cx + tx * 2.7 - ca * 0.18, cy + ty * 2.7 - sa * 0.18, 0.013),
+                   (cx + tx * 2.7 + ca * 0.18, cy + ty * 2.7 + sa * 0.18, 0.013),
+                   (cx - tx * 2.7 + ca * 0.18, cy - ty * 2.7 + sa * 0.18, 0.013)]
+            mb.face(pts, col, hint=UP)
 
 
 def parasol_spots(k):
@@ -308,45 +324,68 @@ def parasol_spots(k):
 
 
 def parasol_stand(mb, x, y):
-    """planter tub and bamboo pole (the collider): pole top at 2.75"""
-    F.cyl(mb, x, y, 0.0, 0.5, 0.42, 0.52, 10, TERRA, top="#5C452E", bottom=False)
-    F.cyl(mb, x, y, 0.5, 0.56, 0.52, 0.55, 10, "#9C4F32", top="#5C452E", bottom=False)
+    """Sculpted terracotta lotus planter with arching fern fronds, hibiscus blooms, and banded bamboo pole."""
+    # Curved terracotta urn via revolve (12 sides)
+    urn_prof = [(0.38, 0.0), (0.48, 0.14), (0.56, 0.34), (0.50, 0.48), (0.59, 0.56), (0.55, 0.62)]
+    F.revolve(mb, urn_prof, 12, [TERRA, "#B85D3B", TERRA, "#9C4F32", GOLD], cx=x, cy=y)
+    F.cyl(mb, x, y, 0.56, 0.59, 0.48, 0.48, 10, "#4B3524", bottom=False)
+    # 10 arching tropical fern fronds + 5 hibiscus flowers spilling over the urn
+    for i in range(10):
+        a = 2 * math.pi * i / 10 + 0.15
+        ca, sa = math.cos(a), math.sin(a)
+        p0 = (x + ca * 0.16, y + sa * 0.16, 0.60)
+        p1 = (x + ca * 0.46, y + sa * 0.46, 0.92 + (i % 2) * 0.12)
+        p2 = (x + ca * 0.72, y + sa * 0.72, 0.68 + (i % 2) * 0.08)
+        w = (-sa * 0.14, ca * 0.14)
+        mb.face([p0, (p1[0] + w[0], p1[1] + w[1], p1[2]), p2, (p1[0] - w[0], p1[1] - w[1], p1[2])], LEAF[i % 4], hint=UP)
+        mb.face([(p0[0], p0[1], p0[2] - 0.02), (p1[0] - w[0], p1[1] - w[1], p1[2] - 0.02), (p2[0], p2[1], p2[2] - 0.02), (p1[0] + w[0], p1[1] + w[1], p1[2] - 0.02)], "#2F4A2B", hint=DN)
     for i in range(5):
-        a = 2 * math.pi * i / 5
-        bx, by = x + 0.3 * math.cos(a), y + 0.3 * math.sin(a)
-        F.cyl(mb, bx, by, 0.561, 0.95, 0.14, 0.0, 4, LEAF[i % 4], rot=a, bottom=False)
-    zs = [0.56, 1.1, 1.65, 2.2, 2.75]
+        a = 2 * math.pi * i / 5 + 0.4
+        oct_ball(mb, x + 0.36 * math.cos(a), y + 0.36 * math.sin(a), 0.76, 0.12, "#F2268C" if i % 2 else "#FAD940", WHITE, n=6)
+    # Banded bamboo pole with gold collar rings and 4 decorative diagonal strut brackets near top
+    zs = [0.58, 1.05, 1.52, 2.0, 2.42, 2.75]
     for s in range(len(zs) - 1):
-        F.cyl(mb, x, y, zs[s], zs[s + 1] - 0.03, 0.07, 0.07, 6, BAMBOO[s % 2], bottom=False, top=None)
-        F.cyl(mb, x, y, zs[s + 1] - 0.03, zs[s + 1], 0.085, 0.085, 6, "#8E7F4C", bottom=False)
+        F.cyl(mb, x, y, zs[s], zs[s + 1] - 0.04, 0.08, 0.075, 8, BAMBOO[s % 2], bottom=False, top=None)
+        F.cyl(mb, x, y, zs[s + 1] - 0.04, zs[s + 1], 0.10, 0.10, 8, GOLD if s == len(zs) - 2 else "#8E7F4C", bottom=False)
+    for i in range(4):
+        a = 2 * math.pi * i / 4 + math.pi / 4
+        F.beam(mb, (x + 0.08 * math.cos(a), y + 0.08 * math.sin(a), 2.15),
+               (x + 0.45 * math.cos(a), y + 0.45 * math.sin(a), 2.55), 0.035, WOOD_D)
 
 
 def parasol_canopy(mb, k):
-    """3 m across, 8 panels, scalloped valance, finial; pivot at the pole top (z 0 here)"""
+    """Curved 16-panel domed Thai market umbrella (3.3 m across) with scalloped valance, inner ribs, and gold spire finial."""
     c1, c2 = CANOPY[k]
-    n = 8
-    R, zr, za = 1.5, -0.22, 0.32
-    rim = [(R * math.cos(2 * math.pi * i / n), R * math.sin(2 * math.pi * i / n)) for i in range(n)]
-    mid = [(0.75 * math.cos(2 * math.pi * (i + 0.5) / n), 0.75 * math.sin(2 * math.pi * (i + 0.5) / n)) for i in range(n)]
+    n = 16
+    R_mid, R_rim = 0.92, 1.65
+    za, zm, zr = 0.48, 0.16, -0.26
+    mid = [(R_mid * math.cos(2 * math.pi * i / n), R_mid * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    rim = [(R_rim * math.cos(2 * math.pi * i / n), R_rim * math.sin(2 * math.pi * i / n)) for i in range(n)]
     for i in range(n):
         j = (i + 1) % n
-        col = c1 if i % 2 == 0 else c2
-        mb.face([(0, 0, za), P3(rim[i], zr), P3(rim[j], zr)], col, hint=UP)
-        mb.face([(0, 0, za - 0.03), P3(rim[i], zr - 0.03), P3(rim[j], zr - 0.03)], F.shade(col, 0.7), hint=DN)
-        mb.face([P3(rim[i], zr), P3(rim[j], zr), P3(rim[j], zr - 0.03), P3(rim[i], zr - 0.03)], col,
-                hint=(math.cos(2 * math.pi * (i + 0.5) / n), math.sin(2 * math.pi * (i + 0.5) / n), 0))
-        a0, a1 = rim[i], rim[j]
+        col = c1 if (i // 2) % 2 == 0 else c2
+        col_alt = c2 if (i // 2) % 2 == 0 else c1
+        # Upper dome + lower curved skirt (2-ring curved silhouette)
+        mb.face([(0, 0, za), P3(mid[i], zm), P3(mid[j], zm)], col, hint=UP)
+        mb.face([P3(mid[i], zm), P3(rim[i], zr), P3(rim[j], zr), P3(mid[j], zm)], col, hint=UP)
+        # Underside
+        mb.face([(0, 0, za - 0.035), P3(mid[j], zm - 0.035), P3(mid[i], zm - 0.035)], F.shade(col, 0.72), hint=DN)
+        mb.face([P3(mid[i], zm - 0.035), P3(mid[j], zm - 0.035), P3(rim[j], zr - 0.035), P3(rim[i], zr - 0.035)], F.shade(col, 0.68), hint=DN)
+        # Gold trim lip + scalloped hanging valance
         nx, ny = math.cos(2 * math.pi * (i + 0.5) / n), math.sin(2 * math.pi * (i + 0.5) / n)
-        o = 0.005
-        q = [(a0[0] + nx * o, a0[1] + ny * o, zr - 0.03), (a1[0] + nx * o, a1[1] + ny * o, zr - 0.03),
-             ((a0[0] + a1[0]) / 2 + nx * o, (a0[1] + a1[1]) / 2 + ny * o, zr - 0.24)]
-        mb.face(q, c2 if i % 2 == 0 else c1, hint=(nx, ny, 0))
-        qb = [(p[0] - nx * 0.009, p[1] - ny * 0.009, p[2]) for p in q]
-        mb.face(qb, F.shade(c2 if i % 2 == 0 else c1, 0.75), hint=(-nx, -ny, 0))
-        F.beam(mb, (rim[i][0] * 0.06, rim[i][1] * 0.06, -0.05), (rim[i][0] * 0.95, rim[i][1] * 0.95, zr - 0.05), 0.03, "#5E4A36")
-    F.cyl(mb, 0, 0, za - 0.01, za + 0.12, 0.06, 0.04, 6, GOLD, bottom=False)
-    F.cyl(mb, 0, 0, za + 0.12, za + 0.3, 0.07, 0.0, 6, GOLD, bottom=False)
-    F.cyl(mb, 0, 0, -0.08, 0.04, 0.09, 0.09, 6, "#8E7F4C")
+        mb.face([P3(rim[i], zr), P3(rim[j], zr), P3(rim[j], zr - 0.05), P3(rim[i], zr - 0.05)], GOLD, hint=(nx, ny, 0))
+        a0, a1 = rim[i], rim[j]
+        o = 0.008
+        mx, my = (a0[0] + a1[0]) * 0.5 + nx * o, (a0[1] + a1[1]) * 0.5 + ny * o
+        q = [(a0[0] + nx * o, a0[1] + ny * o, zr - 0.05), (a1[0] + nx * o, a1[1] + ny * o, zr - 0.05), (mx, my, zr - 0.28)]
+        mb.face(q, col_alt, hint=(nx, ny, 0))
+        mb.face([(p[0] - nx * 0.01, p[1] - ny * 0.01, p[2]) for p in (q[0], q[2], q[1])], F.shade(col_alt, 0.75), hint=(-nx, -ny, 0))
+        if i % 2 == 0:
+            F.beam(mb, (rim[i][0] * 0.05, rim[i][1] * 0.05, -0.04), (rim[i][0] * 0.96, rim[i][1] * 0.96, zr - 0.05), 0.032, "#5E4A36")
+    # Sculpted tiered golden lotus finial spire on top
+    finial = [(0.18, za - 0.02), (0.14, za + 0.08), (0.09, za + 0.14), (0.12, za + 0.22), (0.05, za + 0.34), (0.0, za + 0.56)]
+    F.revolve(mb, finial, 10, [RED, GOLD, GOLD, RED, GOLD], cx=0, cy=0)
+    F.cyl(mb, 0, 0, -0.10, 0.05, 0.11, 0.11, 8, GOLD)
 
 
 XR = D / 2 - RIS * math.cos(DEL)          # 7.81: rim at the bridge's edges (to the arc ends)
@@ -380,49 +419,71 @@ def T(ang, x, y, z):
 
 
 def bridge_deck(mb, ang):
+    """Clean, harmonious teak arched bridge deck with crisp dark-teak side trim strips (no zebra striping)."""
     xs = bridge_stations()
+    calm_bridge = ["#B5834E", "#AE7D49"]
+    cw = HW - 0.38
     for i in range(len(xs) - 1):
         a, b = xs[i], xs[i + 1]
         ta, tb, ba, bb = bridge_top(a), bridge_top(b), bridge_bot(a), bridge_bot(b)
-        col = WOOD[i % 4] if abs(a) < XR - 0.01 or abs(b) < XR - 0.01 else WOOD_D
-        mb.face([T(ang, a, -HW, ta), T(ang, b, -HW, tb), T(ang, b, HW, tb), T(ang, a, HW, ta)], col, hint=UP)
+        is_span = abs(a) < XR - 0.01 or abs(b) < XR - 0.01
+        col = calm_bridge[i % 2] if is_span else WOOD_D
+        # Main clean driving surface
+        mb.face([T(ang, a, -cw, ta), T(ang, b, -cw, tb), T(ang, b, cw, tb), T(ang, a, cw, ta)], col, hint=UP)
+        # Crisp longitudinal side border strips for clear edge readability
+        for s in (-1, 1):
+            y0, y1 = (cw, HW) if s > 0 else (-HW, -cw)
+            mb.face([T(ang, a, y0, ta), T(ang, b, y0, tb), T(ang, b, y1, tb), T(ang, a, y1, ta)], WOOD_D if is_span else WOOD_DD, hint=UP)
         mb.face([T(ang, a, -HW, ba), T(ang, b, -HW, bb), T(ang, b, HW, bb), T(ang, a, HW, ba)], WOOD_K, hint=DN)
         for s in (-1, 1):
             nrm = T(ang, 0, s, 0)
             mb.face([T(ang, a, s * HW, ba), T(ang, b, s * HW, bb), T(ang, b, s * HW, tb), T(ang, a, s * HW, ta)],
-                    RED if (abs(a) < XR - 0.01 or abs(b) < XR - 0.01) else WOOD_D, hint=nrm)
+                    RED if is_span else WOOD_D, hint=nrm)
     for x, s in ((-XN, -1), (XN, 1)):
         mb.face([T(ang, x, -HW, bridge_bot(x)), T(ang, x, HW, bridge_bot(x)), T(ang, x, HW, bridge_top(x)), T(ang, x, -HW, bridge_top(x))],
                 WOOD_D, hint=T(ang, s, 0, 0))
 
 
 def bridge_under(mb, ang):
-    """two curved beams and cross-ties, no top faces (they meet the deck's underside)"""
-    xs = [x for x in bridge_stations() if abs(x) <= XR - 0.6]
-    for y in (-2.4, 2.4):
+    """Curved timber arch ribs, structural cross-ties, and carved gold/crimson fascia along both bridge sides."""
+    xs = [x for x in bridge_stations() if abs(x) <= XR - 0.5]
+    for y in (-2.5, 2.5):
         for i in range(len(xs) - 1):
             a, b = xs[i], xs[i + 1]
             za, zb = bridge_bot(a), bridge_bot(b)
-            h = 0.32
-            pts = [(a, y - 0.18), (b, y - 0.18), (b, y + 0.18), (a, y + 0.18)]
+            # Deeper arch near the abutments, sleeker at the crown
+            ha = 0.30 + 0.52 * ((a / XR) ** 2)
+            hb = 0.30 + 0.52 * ((b / XR) ** 2)
+            pts = [(a, y - 0.20), (b, y - 0.20), (b, y + 0.20), (a, y + 0.20)]
             for (p, q) in ((pts[0], pts[1]), (pts[2], pts[3])):
                 zp = za if p[0] == a else zb
                 zq = za if q[0] == a else zb
-                mb.face([T(ang, p[0], p[1], zp - h), T(ang, q[0], q[1], zq - h), T(ang, q[0], q[1], zq - 0.004), T(ang, p[0], p[1], zp - 0.004)],
+                hp = ha if p[0] == a else hb
+                hq = ha if q[0] == a else hb
+                mb.face([T(ang, p[0], p[1], zp - hp), T(ang, q[0], q[1], zq - hq), T(ang, q[0], q[1], zq - 0.004), T(ang, p[0], p[1], zp - 0.004)],
                         WOOD_DD, hint=T(ang, 0, 1 if p[1] > y else -1, 0))
-            mb.face([T(ang, a, y - 0.18, za - h), T(ang, b, y - 0.18, zb - h), T(ang, b, y + 0.18, zb - h), T(ang, a, y + 0.18, za - h)],
+            mb.face([T(ang, a, y - 0.20, za - ha), T(ang, b, y - 0.20, zb - hb), T(ang, b, y + 0.20, zb - hb), T(ang, a, y + 0.20, za - ha)],
                     WOOD_K, hint=DN)
-        for x, zz in ((xs[0], bridge_bot(xs[0])), (xs[-1], bridge_bot(xs[-1]))):
-            sx = -1 if x < 0 else 1
-            mb.face([T(ang, x, y - 0.18, zz - 0.32), T(ang, x, y + 0.18, zz - 0.32), T(ang, x, y + 0.18, zz - 0.004), T(ang, x, y - 0.18, zz - 0.004)],
-                    WOOD_DD, hint=T(ang, sx, 0, 0))
-    # carved fascia boards on both faces: red with a gold rail, 1 cm proud of the sides
+    # Cross-ties connecting the two curved arch ribs
+    for i in range(1, len(xs) - 1, 3):
+        x = xs[i]
+        zb = bridge_bot(x) - (0.28 + 0.45 * ((x / XR) ** 2))
+        F.beam(mb, T(ang, x, -2.5, zb + 0.12), T(ang, x, 2.5, zb + 0.12), 0.14, WOOD_DD)
+    # Carved gold trim rails + decorative side timber edge bumpers (0.14 m lip just outside driving width)
     for s in (-1, 1):
         for i in range(len(xs) - 1):
             a, b = xs[i], xs[i + 1]
-            y = s * (HW + 0.01)
-            ta, tb = bridge_top(a) - 0.06, bridge_top(b) - 0.06
-            mb.face([T(ang, a, y, ta - 0.07), T(ang, b, y, tb - 0.07), T(ang, b, y, tb), T(ang, a, y, ta)], GOLD, hint=T(ang, 0, s, 0))
+            y = s * (HW + 0.012)
+            ta, tb = bridge_top(a), bridge_top(b)
+            # Upper gold molding + lower gold molding framing the red bridge side
+            mb.face([T(ang, a, y, ta - 0.08), T(ang, b, y, tb - 0.08), T(ang, b, y, ta * 0 + tb), T(ang, a, y, ta)], GOLD, hint=T(ang, 0, s, 0))
+            mb.face([T(ang, a, y, ta - 0.29), T(ang, b, y, tb - 0.29), T(ang, b, y, tb - 0.22), T(ang, a, y, ta - 0.22)], GOLD, hint=T(ang, 0, s, 0))
+        # Subtle low timber curb posts along the bridge edges (visual only, flush at outer edge)
+        for i in range(2, len(xs) - 2, 4):
+            x = xs[i]
+            zt = bridge_top(x)
+            px, py, _ = T(ang, x, s * (HW + 0.08), 0)
+            F.cyl(mb, px, py, zt - 0.22, zt + 0.28, 0.085, 0.075, 6, RED, top=GOLD, bottom=False)
 
 
 POST_X = XR + 0.55
@@ -431,17 +492,22 @@ POST_H = 3.9
 
 
 def bridge_posts(mb, ang):
+    """Ornate Thai temple-style octagonal gateway pillars with stepped stone plinths, gold collars, and miniature pagoda roof caps."""
     for sx in (-1, 1):
         for sy in (-1, 1):
             x, y = sx * POST_X, sy * POST_Y
-            c = [T(ang, x + dx, y + dy, 0)[:2] for dx, dy in ((-0.13, -0.13), (0.13, -0.13), (0.13, 0.13), (-0.13, 0.13))]
-            F.pprism(mb, c, -0.05, 0.35, WHITE, bottom=False)
-            c2 = [T(ang, x + dx, y + dy, 0)[:2] for dx, dy in ((-0.1, -0.1), (0.1, -0.1), (0.1, 0.1), (-0.1, 0.1))]
-            F.pprism(mb, c2, 0.35, POST_H, RED, bottom=False)
-            c3 = [T(ang, x + dx, y + dy, 0)[:2] for dx, dy in ((-0.14, -0.14), (0.14, -0.14), (0.14, 0.14), (-0.14, 0.14))]
-            F.pprism(mb, c3, POST_H, POST_H + 0.1, GOLD, bottom=False)
             cx, cy, _ = T(ang, x, y, 0)
-            F.cyl(mb, cx, cy, POST_H + 0.1, POST_H + 0.55, 0.12, 0.0, 4, GOLD, rot=ang + math.pi / 4, bottom=False)
+            # Stepped octagonal white & gold stone plinth
+            F.cyl(mb, cx, cy, -0.05, 0.26, 0.26, 0.24, 8, WHITE, rot=ang, bottom=False)
+            F.cyl(mb, cx, cy, 0.26, 0.44, 0.22, 0.18, 8, GOLD, rot=ang, bottom=False)
+            # Fluted octagonal crimson lacquered shaft with decorative mid & capital gold rings
+            F.cyl(mb, cx, cy, 0.44, 2.0, 0.145, 0.135, 8, RED, rot=ang, bottom=False)
+            F.cyl(mb, cx, cy, 2.0, 2.14, 0.165, 0.165, 8, GOLD, rot=ang, bottom=False)
+            F.cyl(mb, cx, cy, 2.14, POST_H - 0.15, 0.135, 0.125, 8, RED, rot=ang, bottom=False)
+            F.cyl(mb, cx, cy, POST_H - 0.15, POST_H + 0.08, 0.18, 0.22, 8, GOLD, rot=ang, bottom=False)
+            # Miniature curved Thai pagoda roof cap + golden finial spire
+            thai_roof(mb, cx, cy, ang, 0.82, 0.82, POST_H + 0.06, 0.52, "#A82A22", GOLD)
+            F.cyl(mb, cx, cy, POST_H + 0.56, POST_H + 1.05, 0.075, 0.0, 8, GOLD, rot=ang, bottom=False)
 
 
 def rope_pts(sy):
@@ -545,18 +611,28 @@ def boat_details(mb):
         z0 = deck(x) + 0.01
         for i in range(5):
             F.b2(mb, x - 0.2 + i * 0.09, x - 0.13 + i * 0.09, y - 0.1, y + 0.1, z0, z0 + 0.12 + 0.03 * (i % 2), "#FAD940", top="#E8C547", skip=("-z",))
-    x0, x1, yw = -3.5, -1.3, 0.85
+    x0, x1, yw = -3.55, -1.25, 0.88
     for x in (x0 + 0.05, x1 - 0.05):
         for y in (-yw, yw):
-            F.cyl(mb, x, y, deck(x) + 0.01, 1.95, 0.035, 0.035, 5, BAMBOO[0], bottom=False)
+            F.cyl(mb, x, y, deck(x) + 0.01, 1.92, 0.04, 0.038, 6, BAMBOO[0], bottom=False)
+    # Curved arched Thai boat canopy roof (6 stripes x 4 curved arch segments)
+    arch_y = [-yw - 0.16, -yw * 0.55, 0.0, yw * 0.55, yw + 0.16]
+    arch_z = [1.88, 2.12, 2.22, 2.12, 1.88]
     for i in range(6):
         a = x0 + (x1 - x0) * i / 6
         b = x0 + (x1 - x0) * (i + 1) / 6
         col = "#E63326" if i % 2 == 0 else WHITE
-        for s in (-1, 1):
-            q = [(a, 0, 2.12), (b, 0, 2.12), (b, s * (yw + 0.15), 1.93), (a, s * (yw + 0.15), 1.93)]
-            mb.face(q, col, hint=(0, s * 0.2, 1))
-            mb.face([(p[0], p[1], p[2] - 0.02) for p in q], F.shade(col, 0.7), hint=(0, -s * 0.2, -1))
+        for s in range(len(arch_y) - 1):
+            q = [(a, arch_y[s], arch_z[s]), (b, arch_y[s], arch_z[s]),
+                 (b, arch_y[s + 1], arch_z[s + 1]), (a, arch_y[s + 1], arch_z[s + 1])]
+            mb.face(q, col, hint=(0, (arch_y[s] + arch_y[s + 1]) * 0.25, 1))
+            mb.face([(p[0], p[1], p[2] - 0.025) for p in (q[0], q[3], q[2], q[1])], F.shade(col, 0.72), hint=(0, 0, -1))
+    # Flowing ceremonial silk bow ribbons fluttering from the upturned Thai prow
+    for i, col in enumerate(["#E63326", "#FAD940", "#F2268C", "#3E8A48"]):
+        s = -1 if i % 2 == 0 else 1
+        ry = s * (0.14 + (i // 2) * 0.08)
+        rz = 1.48 - i * 0.08
+        mb.face([(4.92, ry * 0.4, rz), (4.42, ry * 1.4, rz - 0.34), (4.35, ry * 1.2, rz - 0.48), (4.88, ry * 0.3, rz - 0.10)], col, hint=(0, s, 0.2))
     person(mb, -2.4, 0.15, deck(-2.4) + 0.01, "#E63326", SKIN[0], face_ang=math.pi / 2 + 0.3)
     person(mb, -4.15, 0.0, deck(-4.15) + 0.01, "#3A66C8", SKIN[1], face_ang=0.0)
     F.cyl(mb, -4.45, 0.0, 0.42, 0.62, 0.09, 0.09, 6, "#3A3C41", bottom=False)
@@ -584,41 +660,56 @@ def boat_prop(mb, axis):
 
 
 def crate_mesh(mb, kind):
-    h = 0.82
-    o = 0.6
-    F.b2(mb, -o + 0.05, o - 0.05, -o + 0.05, o - 0.05, 0.0, h, WOOD_DD, top=WOOD_K, skip=("-z",))
-    for s, (ax) in ((1, "x"), (-1, "x"), (1, "y"), (-1, "y")):
-        for k, (z0, z1) in enumerate(((0.04, 0.24), (0.31, 0.51), (0.58, 0.78))):
+    """Detailed slatted Thai market fruit crate with diagonal braces, gold-framed sign, woven liner, and sculpted tropical fruit."""
+    h = 0.84
+    o = 0.62
+    F.b2(mb, -o + 0.06, o - 0.06, -o + 0.06, o - 0.06, 0.0, h - 0.04, WOOD_DD, top=RATTAN[1], skip=("-z",))
+    # Top woven rattan rim collar
+    for s, ax in ((1, "x"), (-1, "x"), (1, "y"), (-1, "y")):
+        for k, (z0, z1) in enumerate(((0.04, 0.24), (0.31, 0.51), (0.58, 0.79))):
             col = WOOD[(k + (1 if ax == "x" else 0)) % 4]
             if ax == "x":
-                x0, x1 = (o - 0.04, o) if s > 0 else (-o, -o + 0.04)
+                x0, x1 = (o - 0.045, o) if s > 0 else (-o, -o + 0.045)
                 F.b2(mb, x0, x1, -o + 0.08, o - 0.08, z0, z1, col, skip=("+y", "-y", "-x" if s > 0 else "+x"))
             else:
-                y0, y1 = (o - 0.04, o) if s > 0 else (-o, -o + 0.04)
+                y0, y1 = (o - 0.045, o) if s > 0 else (-o, -o + 0.045)
                 F.b2(mb, -o + 0.08, o - 0.08, y0, y1, z0, z1, col, skip=("+x", "-x", "-y" if s > 0 else "+y"))
+        # Diagonal reinforcement timber brace on all 4 sides
+        if ax == "x":
+            F.beam(mb, (s * (o - 0.01), -o + 0.14, 0.10), (s * (o - 0.01), o - 0.14, h - 0.10), 0.045, WOOD_D)
+        else:
+            F.beam(mb, (-o + 0.14, s * (o - 0.01), 0.10), (o - 0.14, s * (o - 0.01), h - 0.10), 0.045, WOOD_D)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x0, x1 = (o - 0.08, o + 0.01) if sx > 0 else (-o - 0.01, -o + 0.08)
-            y0, y1 = (o - 0.08, o + 0.01) if sy > 0 else (-o - 0.01, -o + 0.08)
-            F.b2(mb, x0, x1, y0, y1, 0.0, h + 0.04, WOOD_D, skip=("-z",))
-    # painted market tag on two faces, 1 cm proud of the slats, no back face
+            x0, x1 = (o - 0.09, o + 0.015) if sx > 0 else (-o - 0.015, -o + 0.09)
+            y0, y1 = (o - 0.09, o + 0.015) if sy > 0 else (-o - 0.015, -o + 0.09)
+            F.b2(mb, x0, x1, y0, y1, 0.0, h + 0.06, WOOD_D, top=GOLD, skip=("-z",))
+    # Gold-framed painted market signboard on two opposite faces
     for s in (1, -1):
-        x = s * (o + 0.012)
-        q = [(x, -0.25, 0.36), (x, 0.25, 0.36), (x, 0.25, 0.68), (x, -0.25, 0.68)]
-        mb.face(q, YEL, hint=(s, 0, 0))
-        q2 = [(x + s * 0.004, -0.12, 0.44), (x + s * 0.004, 0.12, 0.44), (x + s * 0.004, 0.12, 0.6), (x + s * 0.004, -0.12, 0.6)]
-        mb.face(q2, FRUIT[kind][0] if kind != "mango" else "#E63326", hint=(s, 0, 0))
+        x = s * (o + 0.015)
+        mb.face([(x, -0.32, 0.32), (x, 0.32, 0.32), (x, 0.32, 0.72), (x, -0.32, 0.72)], GOLD, hint=(s, 0, 0))
+        mb.face([(x + s * 0.004, -0.27, 0.37), (x + s * 0.004, 0.27, 0.37), (x + s * 0.004, 0.27, 0.67), (x + s * 0.004, -0.27, 0.67)], RED, hint=(s, 0, 0))
+        mb.face([(x + s * 0.008, -0.15, 0.44), (x + s * 0.008, 0.15, 0.44), (x + s * 0.008, 0.15, 0.60), (x + s * 0.008, -0.15, 0.60)],
+                FRUIT[kind][0] if kind != "mango" else YEL, hint=(s, 0, 0))
+    # Lush sculpted tropical fruit mound + leafy green crown garnishes
     cols = FRUIT[kind]
-    r = 0.15
+    r = 0.165
     k = 0
     for i in range(3):
         for j in range(3):
             x, y = (i - 1) * 0.34, (j - 1) * 0.34
-            oct_ball(mb, x, y, h + r * 0.8 + 0.001, r, cols[k % 3], cols[(k + 1) % 3])
+            oct_ball(mb, x, y, h + r * 0.78, r, cols[k % 3], cols[(k + 1) % 3], n=8, squash=1.18 if kind in ("mango", "dragon") else 0.95)
             k += 1
-    for x, y in ((-0.17, -0.17), (0.17, 0.17), (0.17, -0.17), (-0.17, 0.17)):
-        oct_ball(mb, x, y, h + 0.33, 0.14, cols[(k) % 3], cols[0])
-        k += 1
+    for idx, (x, y) in enumerate(((-0.18, -0.18), (0.18, 0.18), (0.18, -0.18), (-0.18, 0.18), (0.0, 0.0))):
+        zz = h + (0.48 if idx == 4 else 0.34)
+        oct_ball(mb, x, y, zz, 0.155, cols[idx % 3], cols[0], n=8, squash=1.15)
+        # Leafy green fruit crown / tropical leaf garnish
+        for lf in range(3):
+            la = 2 * math.pi * lf / 3 + idx * 0.7
+            ca, sa = math.cos(la), math.sin(la)
+            mb.face([(x, y, zz + 0.15), (x + ca * 0.18 - sa * 0.06, y + sa * 0.18 + ca * 0.06, zz + 0.28),
+                     (x + ca * 0.24, y + sa * 0.24, zz + 0.22), (x + ca * 0.18 + sa * 0.06, y + sa * 0.18 - ca * 0.06, zz + 0.28)],
+                    LEAF[lf % 4], hint=UP)
 
 
 def thai_roof(mb, cx, cy, ang, L, W, z0, h, col, trim):
@@ -667,6 +758,13 @@ def stilt_house(mb, rnd, cx, cy, ang, big=False):
             x = -L / 2 + 0.3 + (L - 0.6) * i / 3
             y = -W / 2 - 0.9 + 0.3 + (W + 1.8 - 0.6) * j / 2
             box(x - 0.12, x + 0.12, y - 0.12, y + 0.12, WATER_Z - 1.5, zf - 0.005, WOOD_K, skip=("-z",))
+    # Diagonal X-bracing between front stilts for authentic timber waterfront construction
+    yr_stilt = -W / 2 - 0.6
+    for i in range(3):
+        x0 = -L / 2 + 0.3 + (L - 0.6) * i / 3
+        x1 = -L / 2 + 0.3 + (L - 0.6) * (i + 1) / 3
+        F.beam(mb, Q(x0, yr_stilt, WATER_Z + 0.05), Q(x1, yr_stilt, zf - 0.12), 0.07, WOOD_DD)
+        F.beam(mb, Q(x1, yr_stilt, WATER_Z + 0.05), Q(x0, yr_stilt, zf - 0.12), 0.07, WOOD_DD)
     box(-L / 2, L / 2, -W / 2 - 0.9, W / 2 + 0.9, zf, zf + 0.22, WOOD_D, top=WOOD[1])
     # walls set back, windows and door 2 cm proud on the front
     box(-L / 2 + 0.3, L / 2 - 0.3, -W / 2 + 0.3, W / 2 - 0.3, zf + 0.22, zf + 2.6, walls, skip=("-z",))
@@ -674,6 +772,9 @@ def stilt_house(mb, rnd, cx, cy, ang, big=False):
     for x in (-L / 4 - 0.3, L / 4 + 0.3):
         q = [Q(x - 0.5, yf, zf + 1.1), Q(x + 0.5, yf, zf + 1.1), Q(x + 0.5, yf, zf + 2.0), Q(x - 0.5, yf, zf + 2.0)]
         mb.face(q, "#3B4F60", hint=T(ang, 0, -1, 0))
+        # Window sill & header trim
+        box(x - 0.56, x + 0.56, yf - 0.08, yf + 0.02, zf + 1.03, zf + 1.11, WOOD_D)
+        box(x - 0.56, x + 0.56, yf - 0.06, yf + 0.02, zf + 2.0, zf + 2.07, WOOD_D)
         for sx in (-1, 1):
             q = [Q(x + sx * 0.52, yf - 0.01, zf + 1.1), Q(x + sx * 0.98, yf - 0.01, zf + 1.1), Q(x + sx * 0.98, yf - 0.01, zf + 2.0), Q(x + sx * 0.52, yf - 0.01, zf + 2.0)]
             mb.face(q, TEAL if walls not in ("#9DB08A",) else RED, hint=T(ang, 0, -1, 0))
@@ -684,7 +785,19 @@ def stilt_house(mb, rnd, cx, cy, ang, big=False):
         x = -L / 2 + 0.15 + (L - 0.3) * i / 6
         box(x - 0.05, x + 0.05, yr - 0.05, yr + 0.05, zf + 0.22, zf + 1.05, WOOD_D, skip=("-z",))
     F.beam(mb, Q(-L / 2 + 0.15, yr, zf + 1.1), Q(L / 2 - 0.15, yr, zf + 1.1), 0.09, RED if rnd.random() < 0.5 else WOOD_D)
-    thai_roof(mb, cx, cy, ang, L + 1.0, W + 1.3, zf + 2.55, 2.6 if big else 2.2, roof, GOLD if big else "#7A5A3C")
+    # Front veranda bamboo posts + sloped awning canopy
+    awning_col = rnd.choice([TEAL, "#E63326", "#2A5FA8", "#F28C26"])
+    for sx in (-1, 1):
+        px_a = sx * (L / 2 - 0.22)
+        box(px_a - 0.06, px_a + 0.06, yr - 0.06, yr + 0.06, zf + 1.05, zf + 2.25, BAMBOO[0], skip=("-z",))
+        # Hanging lantern under veranda corner
+        lx, ly, lz = Q(px_a * 0.85, yr + 0.05, zf + 2.15)
+        oct_ball(mb, lx, ly, lz - 0.22, 0.15, "#E63326" if sx < 0 else "#FAD940", GOLD, n=6, squash=1.25)
+    aw_pts = [Q(-L / 2 + 0.05, yr - 0.25, zf + 2.15), Q(L / 2 - 0.05, yr - 0.25, zf + 2.15),
+              Q(L / 2 - 0.05, -W / 2 + 0.28, zf + 2.55), Q(-L / 2 + 0.05, -W / 2 + 0.28, zf + 2.55)]
+    mb.face(aw_pts, awning_col, hint=T(ang, 0, -0.35, 0.94))
+    mb.face([(p[0], p[1], p[2] - 0.04) for p in aw_pts], WOOD_D, hint=T(ang, 0, 0.35, -0.94))
+    thai_roof(mb, cx, cy, ang, L + 1.1, W + 1.4, zf + 2.55, 2.75 if big else 2.3, roof, GOLD if big else "#7A5A3C")
     for i in range(3):
         x = -L / 2 + 0.6 + i * 0.7
         px, py, _ = Q(x, -W / 2 - 0.45, 0)
@@ -724,58 +837,208 @@ def small_boat(mb, rnd, cx, cy, ang, scale=0.62):
 
 
 def palm(mb, rnd, x, y, z, h):
-    lean = rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6)
-    segs = 4
+    """Curved ringed coconut palm with 3-segment arched V-folded fronds and coconut cluster."""
+    lean_a = rnd.uniform(0, 2 * math.pi)
+    lean_r = rnd.uniform(1.0, 2.4)
+    lx, ly = math.cos(lean_a) * lean_r, math.sin(lean_a) * lean_r
+    segs = 7
+    sides = 7
     prev = None
     for s in range(segs + 1):
         t = s / segs
-        cx, cy, cz = x + lean[0] * t * t * 2, y + lean[1] * t * t * 2, z + h * t
-        r = 0.32 - 0.12 * t
-        ring = [(cx + r * math.cos(2 * math.pi * i / 6), cy + r * math.sin(2 * math.pi * i / 6), cz) for i in range(6)]
+        bend = t * t * (0.7 + 0.3 * t)
+        cx, cy, cz = x + lx * bend, y + ly * bend, z + h * t
+        r = (0.44 if s == 0 else 0.32 - 0.15 * t) * (1.06 if s % 2 else 0.96)
+        ring = [(cx + r * math.cos(2 * math.pi * i / sides), cy + r * math.sin(2 * math.pi * i / sides), cz) for i in range(sides)]
         if prev:
-            for i in range(6):
-                j = (i + 1) % 6
-                mb.face([prev[i], prev[j], ring[j], ring[i]], "#7A5A30" if s % 2 else "#6A4A28", away=(cx, cy, cz - h / segs / 2))
+            col = "#7A5A30" if s % 2 else "#6A4A28"
+            for i in range(sides):
+                j = (i + 1) % sides
+                mb.face([prev[i], prev[j], ring[j], ring[i]], col, away=(cx, cy, cz - h / segs * 0.5))
         prev = ring
-    tx, ty, tz = x + lean[0] * 2, y + lean[1] * 2, z + h
-    for k in range(8):
-        a = 2 * math.pi * k / 8 + rnd.uniform(-0.2, 0.2)
-        ca, sa = math.cos(a), math.sin(a)
-        ln = rnd.uniform(2.6, 3.4)
-        tip = (tx + ca * ln, ty + sa * ln, tz - 1.3)
-        mid = (tx + ca * ln * 0.5, ty + sa * ln * 0.5, tz + 0.3)
-        l = (mid[0] - sa * 0.55, mid[1] + ca * 0.55, mid[2])
-        r = (mid[0] + sa * 0.55, mid[1] - ca * 0.55, mid[2])
-        mb.face([(tx, ty, tz), l, tip], LEAF[k % 2], hint=UP)
-        mb.face([(tx, ty, tz), tip, r], LEAF[2 + k % 2], hint=UP)
-        mb.face([(tx, ty, tz - 0.03), (l[0], l[1], l[2] - 0.03), (tip[0], tip[1], tip[2] - 0.03)], "#2F4A2B", hint=DN)
-        mb.face([(tx, ty, tz - 0.03), (tip[0], tip[1], tip[2] - 0.03), (r[0], r[1], r[2] - 0.03)], "#2F4A2B", hint=DN)
-    for k in range(3):
-        a = 2 * math.pi * k / 3
-        oct_ball(mb, tx + 0.28 * math.cos(a), ty + 0.28 * math.sin(a), tz - 0.25, 0.16, "#5C9E4D")
+    tx, ty, tz = x + lx, y + ly, z + h
+    # Two tiers of gracefully arched 3-segment V-folded palm fronds
+    for tier, (n_fronds, len_mul, lift, droop, z_off) in enumerate(((7, 1.0, 0.95, 1.65, 0.0), (5, 0.72, 1.35, 0.55, 0.22))):
+        for k in range(n_fronds):
+            a = 2 * math.pi * (k + tier * 0.5) / n_fronds + rnd.uniform(-0.18, 0.18)
+            ca, sa = math.cos(a), math.sin(a)
+            ln = rnd.uniform(3.0, 4.1) * len_mul
+            w1, w2 = 0.42 * len_mul, 0.52 * len_mul
+            p0 = (tx, ty, tz + z_off)
+            p1 = (tx + ca * ln * 0.36, ty + sa * ln * 0.36, tz + z_off + lift * 0.75)
+            p2 = (tx + ca * ln * 0.74, ty + sa * ln * 0.74, tz + z_off + lift * 0.35 - droop * 0.35)
+            p3 = (tx + ca * ln, ty + sa * ln, tz + z_off - droop)
+            l1 = (p1[0] - sa * w1, p1[1] + ca * w1, p1[2] - 0.14)
+            r1 = (p1[0] + sa * w1, p1[1] - ca * w1, p1[2] - 0.14)
+            l2 = (p2[0] - sa * w2, p2[1] + ca * w2, p2[2] - 0.22)
+            r2 = (p2[0] + sa * w2, p2[1] - ca * w2, p2[2] - 0.22)
+            c_top = LEAF[(k + tier) % 4]
+            c_side = LEAF[(k + tier + 1) % 4]
+            # Upper arched V-ribbed frond
+            mb.face([p0, l1, p1], c_top, hint=UP)
+            mb.face([p0, p1, r1], c_side, hint=UP)
+            mb.face([p1, l1, l2, p2], c_top, hint=UP)
+            mb.face([p1, p2, r2, r1], c_side, hint=UP)
+            mb.face([p2, l2, p3], c_top, hint=UP)
+            mb.face([p2, p3, r2], c_side, hint=UP)
+            # Dark underside for solid silhouette from below
+            dz = -0.04
+            mb.face([(p0[0], p0[1], p0[2] + dz), (p1[0], p1[1], p1[2] + dz), (l1[0], l1[1], l1[2] + dz)], "#2F4A2B", hint=DN)
+            mb.face([(p0[0], p0[1], p0[2] + dz), (r1[0], r1[1], r1[2] + dz), (p1[0], p1[1], p1[2] + dz)], "#2F4A2B", hint=DN)
+            mb.face([(p1[0], p1[1], p1[2] + dz), (p2[0], p2[1], p2[2] + dz), (l2[0], l2[1], l2[2] + dz), (l1[0], l1[1], l1[2] + dz)], "#2F4A2B", hint=DN)
+            mb.face([(p1[0], p1[1], p1[2] + dz), (r1[0], r1[1], r1[2] + dz), (r2[0], r2[1], r2[2] + dz), (p2[0], p2[1], p2[2] + dz)], "#2F4A2B", hint=DN)
+            mb.face([(p2[0], p2[1], p2[2] + dz), (p3[0], p3[1], p3[2] + dz), (l2[0], l2[1], l2[2] + dz)], "#2F4A2B", hint=DN)
+            mb.face([(p2[0], p2[1], p2[2] + dz), (r2[0], r2[1], r2[2] + dz), (p3[0], p3[1], p3[2] + dz)], "#2F4A2B", hint=DN)
+    for k in range(4):
+        a = 2 * math.pi * k / 4 + 0.3
+        oct_ball(mb, tx + 0.32 * math.cos(a), ty + 0.32 * math.sin(a), tz - 0.24, 0.17, "#6B522E", "#5C9E4D", n=6)
 
 
 def broad_tree(mb, rnd, x, y, z, h):
-    F.cyl(mb, x, y, z, z + h * 0.45, 0.35, 0.25, 6, "#5E4A36", bottom=False)
-    for k in range(4):
-        r = rnd.uniform(1.8, 2.8)
-        dx, dy = rnd.uniform(-1.2, 1.2), rnd.uniform(-1.2, 1.2)
-        zc = z + h * 0.45 + rnd.uniform(0.3, 1.8) + 0.07 * k + uniq()
-        F.cyl(mb, x + dx, y + dy, zc, zc + r * 0.9, r, r * 0.55, 7, LEAF[k % 4], top=LEAF[(k + 1) % 4], rot=rnd.uniform(0, 1), bottom=False)
+    """Sculpted tropical rain/banyan tree with flared root trunk, angled branches, and layered organic foliage puffs."""
+    # Flared root base + slightly leaning tapered trunk
+    F.cyl(mb, x, y, z - 0.2, z + h * 0.18, 0.65, 0.38, 7, "#4E3A28", bottom=False)
+    F.cyl(mb, x, y, z + h * 0.16, z + h * 0.48, 0.38, 0.26, 7, "#5E4A36", bottom=False)
+    top_z = z + h * 0.46
+    # 3-4 spreading branches with rich organic faceted foliage domes
+    n_branches = 4
+    base_a = rnd.uniform(0, 2 * math.pi)
+    for k in range(n_branches):
+        a = base_a + 2 * math.pi * k / n_branches + rnd.uniform(-0.28, 0.28)
+        reach = rnd.uniform(1.6, 2.7)
+        bz = top_z + rnd.uniform(0.9, 1.8)
+        bx, by = x + math.cos(a) * reach, y + math.sin(a) * reach
+        F.beam(mb, (x, y, top_z - 0.15), (bx, by, bz), 0.2, "#5E4A36")
+        r = rnd.uniform(1.85, 2.65)
+        oct_ball(mb, bx, by, bz + r * 0.28 + uniq(), r, LEAF[k % 4], LEAF[(k + 2) % 4], n=8, squash=0.72)
+    # Lush crown puff over the center
+    cr = rnd.uniform(2.3, 3.1)
+    oct_ball(mb, x + rnd.uniform(-0.4, 0.4), y + rnd.uniform(-0.4, 0.4), top_z + 2.3 + uniq(), cr, LEAF[2], LEAF[3], n=8, squash=0.75)
 
 
 def banana(mb, rnd, x, y, z):
-    F.cyl(mb, x, y, z, z + 1.6, 0.16, 0.12, 5, "#6B9E5C", bottom=False)
-    for k in range(6):
-        a = 2 * math.pi * k / 6 + rnd.uniform(-0.3, 0.3)
-        ca, sa = math.cos(a), math.sin(a)
-        base = (x, y, z + 1.6)
-        tip = (x + ca * 1.7, y + sa * 1.7, z + 1.9 + rnd.uniform(-0.4, 0.3))
-        w = (-sa * 0.4, ca * 0.4)
-        mid = (x + ca * 0.9, y + sa * 0.9, z + 2.3)
-        mb.face([base, (mid[0] + w[0], mid[1] + w[1], mid[2]), tip, (mid[0] - w[0], mid[1] - w[1], mid[2])], LEAF[k % 4], hint=UP)
-        mb.face([(base[0], base[1], base[2] - 0.03), (mid[0] - w[0], mid[1] - w[1], mid[2] - 0.03), (tip[0], tip[1], tip[2] - 0.03),
-                 (mid[0] + w[0], mid[1] + w[1], mid[2] - 0.03)], "#2F4A2B", hint=DN)
+    """Multi-stem banana grove clump with arching broad V-folded leaves."""
+    for s_idx in range(2):
+        sx = x + (0.0 if s_idx == 0 else rnd.uniform(-0.65, 0.65))
+        sy = y + (0.0 if s_idx == 0 else rnd.uniform(-0.65, 0.65))
+        sh = 1.9 if s_idx == 0 else 1.45
+        F.cyl(mb, sx, sy, z - 0.1, z + sh, 0.18, 0.12, 6, "#6B9E5C", bottom=False)
+        for k in range(6):
+            a = 2 * math.pi * k / 6 + rnd.uniform(-0.25, 0.25) + s_idx * 0.4
+            ca, sa = math.cos(a), math.sin(a)
+            ln = rnd.uniform(1.7, 2.3) * (1.0 if s_idx == 0 else 0.82)
+            base = (sx, sy, z + sh)
+            mid = (sx + ca * ln * 0.52, sy + sa * ln * 0.52, z + sh + 0.72)
+            tip = (sx + ca * ln, sy + sa * ln, z + sh + 0.18 + rnd.uniform(-0.35, 0.15))
+            w = (-sa * 0.42, ca * 0.42)
+            ml = (mid[0] + w[0], mid[1] + w[1], mid[2] - 0.1)
+            mr = (mid[0] - w[0], mid[1] - w[1], mid[2] - 0.1)
+            mb.face([base, ml, tip, mid], LEAF[k % 4], hint=UP)
+            mb.face([base, mid, tip, mr], LEAF[(k + 1) % 4], hint=UP)
+            mb.face([(base[0], base[1], base[2] - 0.03), (mid[0], mid[1], mid[2] - 0.03), (tip[0], tip[1], tip[2] - 0.03), (ml[0], ml[1], ml[2] - 0.03)], "#2F4A2B", hint=DN)
+            mb.face([(base[0], base[1], base[2] - 0.03), (mr[0], mr[1], mr[2] - 0.03), (tip[0], tip[1], tip[2] - 0.03), (mid[0], mid[1], mid[2] - 0.03)], "#2F4A2B", hint=DN)
+
+
+def rock_boulder(mb, rnd, cx, cy, cz, rx, ry, rz, col="#8D8478", col_top="#4F7A44"):
+    """Organic faceted coastal limestone boulder with optional mossy cap."""
+    n = 7
+    ph = rnd.uniform(0, 2 * math.pi)
+    r_bot = [(cx + rx * 0.92 * math.cos(2 * math.pi * i / n + ph) * (0.85 + 0.3 * math.sin(i * 2.1 + ph)),
+              cy + ry * 0.92 * math.sin(2 * math.pi * i / n + ph) * (0.85 + 0.3 * math.cos(i * 1.7 + ph)),
+              cz - rz * 0.35) for i in range(n)]
+    r_mid = [(cx + rx * math.cos(2 * math.pi * i / n + ph + 0.2) * (0.82 + 0.32 * math.sin(i * 2.3 + ph)),
+              cy + ry * math.sin(2 * math.pi * i / n + ph + 0.2) * (0.82 + 0.32 * math.cos(i * 1.9 + ph)),
+              cz + rz * 0.35) for i in range(n)]
+    r_top = [(cx + rx * 0.55 * math.cos(2 * math.pi * i / n + ph + 0.35),
+              cy + ry * 0.55 * math.sin(2 * math.pi * i / n + ph + 0.35),
+              cz + rz * 0.85) for i in range(n)]
+    peak = (cx + rnd.uniform(-rx * 0.15, rx * 0.15), cy + rnd.uniform(-ry * 0.15, ry * 0.15), cz + rz)
+    for i in range(n):
+        j = (i + 1) % n
+        mb.face([r_bot[i], r_bot[j], r_mid[j], r_mid[i]], col, away=(cx, cy, cz))
+        mb.face([r_mid[i], r_mid[j], r_top[j], r_top[i]], "#7D746A" if i % 2 else col, away=(cx, cy, cz))
+        mb.face([r_top[i], r_top[j], peak], col_top, away=(cx, cy, cz))
+
+
+def karst_peak(mb, rnd, cx, cy, z0, H, R, is_shoulder=False):
+    """Sculpted Thai/Krabi karst limestone spire with craggy vertical ridges, rock strata, and jungle crown."""
+    n = 14 if not is_shoulder else 10
+    ph = rnd.uniform(0, 2 * math.pi)
+    lean_x = rnd.uniform(-R * 0.18, R * 0.18)
+    lean_y = rnd.uniform(-R * 0.18, R * 0.18)
+    # Height strata: (t_height, radius_factor, color)
+    strata = [
+        (0.00, 1.25, "#3A6E35"),
+        (0.14, 1.02, "#467B3A"),
+        (0.26, 0.82, "#578A42"),
+        (0.38, 0.76, "#7A7369"),
+        (0.54, 0.72, "#8F877B"),
+        (0.68, 0.66, "#9E978B"),
+        (0.79, 0.58, "#7D766B"),
+        (0.88, 0.45, "#4A7E3C"),
+        (0.95, 0.28, "#3B6E34"),
+    ]
+    rings = []
+    for s_idx, (t, rf, _) in enumerate(strata):
+        ring = []
+        zz = z0 + H * t
+        ox = cx + lean_x * (t ** 1.4)
+        oy = cy + lean_y * (t ** 1.4)
+        for i in range(n):
+            a = 2 * math.pi * i / n + ph
+            # Multi-harmonic craggy karst ribs + strata variation
+            ridge = 1.0 + 0.24 * math.sin(3 * a + ph) + 0.15 * math.cos(5 * a - ph * 1.3 + s_idx * 0.25) + 0.08 * math.sin(7 * a + s_idx * 0.6)
+            rr = R * rf * ridge
+            dz = (0.04 * H * math.sin(4 * a + ph)) if 0 < s_idx < len(strata) - 1 else 0.0
+            ring.append((ox + rr * math.cos(a), oy + rr * math.sin(a), zz + dz))
+        rings.append(ring)
+    apex = (cx + lean_x, cy + lean_y, z0 + H)
+    for s in range(len(rings) - 1):
+        col = strata[s][2]
+        col_alt = strata[min(s + 1, len(strata) - 1)][2]
+        for i in range(n):
+            j = (i + 1) % n
+            c_use = col if (i + s) % 3 != 0 else col_alt
+            mb.face([rings[s][i], rings[s][j], rings[s + 1][j], rings[s + 1][i]], c_use, away=(cx, cy, z0 + H * strata[s][0]))
+    for i in range(n):
+        j = (i + 1) % n
+        mb.face([rings[-1][i], rings[-1][j], apex], "#4A7E3C" if i % 2 else "#387236", away=(cx, cy, z0 + H * 0.85))
+
+
+def floating_shrine(mb):
+    """Ornate Floating Thai Lotus Pavilion in the center of the lagoon."""
+    z0 = WATER_Z
+    # Octagonal timber deck + stone lotus plinth + mooring bollards
+    F.cyl(mb, 0, 0, z0 - 0.5, z0 + 0.28, 3.6, 3.45, 12, WOOD_D, top=WOOD[0], bottom=False)
+    F.cyl(mb, 0, 0, z0 + 0.28, z0 + 0.42, 3.55, 3.48, 12, RED, top=WOOD[1], bottom=False)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        bx, by = 3.15 * math.cos(a), 3.15 * math.sin(a)
+        F.cyl(mb, bx, by, z0 + 0.42, z0 + 0.88, 0.14, 0.12, 6, WOOD_DD, top=GOLD, bottom=False)
+    # 12 floral offerings around the outer deck ring
+    for i in range(12):
+        a = 2 * math.pi * (i + 0.5) / 12
+        oct_ball(mb, 2.55 * math.cos(a), 2.55 * math.sin(a), z0 + 0.52, 0.22, ["#F28C26", "#FAD940", "#F2268C"][i % 3], WHITE, n=6)
+    # Tiered white & gold carved lotus pedestal
+    ped = [(2.1, z0 + 0.42), (1.95, z0 + 0.72), (1.55, z0 + 0.85), (1.42, z0 + 1.15), (1.25, z0 + 1.25)]
+    F.revolve(mb, ped, 12, [WHITE, GOLD, WHITE, GOLD], cx=0, cy=0)
+    # 4 ornate red & gold corner pillars supporting the shrine pavilion
+    zp = z0 + 1.25
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px, py = sx * 0.92, sy * 0.92
+            F.cyl(mb, px, py, zp, zp + 2.25, 0.13, 0.11, 8, RED, bottom=False)
+            F.cyl(mb, px, py, zp, zp + 0.25, 0.18, 0.16, 8, GOLD, bottom=False)
+            F.cyl(mb, px, py, zp + 2.1, zp + 2.3, 0.17, 0.17, 8, GOLD, bottom=False)
+            # Corner hanging lanterns
+            oct_ball(mb, sx * 1.38, sy * 1.38, zp + 1.85, 0.18, "#E63326", "#FAD940", n=6, squash=1.3)
+    # Golden inner altar & spire statue
+    F.b2(mb, -0.52, 0.52, -0.52, 0.52, zp, zp + 0.75, GOLD, top=YEL, skip=("-z",))
+    F.cyl(mb, 0, 0, zp + 0.75, zp + 1.65, 0.28, 0.05, 8, GOLD, bottom=False)
+    # Double-tiered sweeping Thai gable pavilion roofs + golden finial spire
+    thai_roof(mb, 0, 0, 0.0, 3.1, 3.1, zp + 2.25, 1.55, "#A82A22", GOLD)
+    thai_roof(mb, 0, 0, math.pi / 4, 2.0, 2.0, zp + 3.25, 1.25, GOLD, RED)
+    F.cyl(mb, 0, 0, zp + 4.45, zp + 5.55, 0.14, 0.0, 8, GOLD, bottom=False)
 
 
 def temple(mb, cx, cy, ang):
@@ -909,29 +1172,50 @@ def build():
             ob.rotation_euler = (0, 0, math.atan2(uy, ux))
             meta["crates"].append(ob.name)
 
+    # Subdivided concentric radial water mesh (20 rings x 64 segments) for smooth Gerstner wave displacement
     mb = A.MB()
-    ring = [(190 * math.cos(2 * math.pi * i / 32), 190 * math.sin(2 * math.pi * i / 32), WATER_Z) for i in range(32)]
-    mb.face(ring, WATER, hint=UP)
+    w_radii = [4.0, 8.5, 13.5, 19.0, 25.0, 31.0, 37.5, 44.5, 52.0, 60.0, 68.5, 77.5, 86.5, 96.0, 108.0, 124.0, 145.0, 172.0, 205.0]
+    wn = 64
+    prev_ring = None
+    for ri, r in enumerate(w_radii):
+        ring = [(r * math.cos(2 * math.pi * i / wn), r * math.sin(2 * math.pi * i / wn), WATER_Z) for i in range(wn)]
+        if prev_ring is None:
+            for i in range(wn):
+                j = (i + 1) % wn
+                mb.face([(0.0, 0.0, WATER_Z), ring[i], ring[j]], WATER, hint=UP)
+        else:
+            for i in range(wn):
+                j = (i + 1) % wn
+                mb.face([prev_ring[i], ring[i], ring[j], prev_ring[j]], WATER, hint=UP)
+        prev_ring = ring
     mb.build("WATER_SumoMarket_water", parent=root)
 
+    # Floating lily pads with blooming lotus flowers + ornate center Floating Thai Lotus Pavilion
     mb = A.MB()
-    for i in range(70):
+    for i in range(85):
         a = rnd.uniform(0, 2 * math.pi)
-        r = rnd.uniform(44, 92)
+        r = rnd.uniform(43, 91)
         x, y = r * math.cos(a), r * math.sin(a)
-        rr = rnd.uniform(0.4, 0.9)
-        pts = [(x + rr * math.cos(2 * math.pi * j / 7), y + rr * math.sin(2 * math.pi * j / 7), WATER_Z + 0.03 + 0.0015 * i) for j in range(7)]
-        mb.face(pts, LEAF[i % 4], hint=UP)
-        if i % 5 == 0:
-            oct_ball(mb, x, y, WATER_Z + 0.12, 0.14, "#F0B8C0", WHITE)
-    F.cyl(mb, 0, 0, WATER_Z - 0.3, WATER_Z + 0.25, 3.2, 3.2, 12, WOOD_D, top=WOOD[0], bottom=False)
-    for i in range(12):
-        a = 2 * math.pi * (i + 0.5) / 12
-        oct_ball(mb, 2.6 * math.cos(a), 2.6 * math.sin(a), WATER_Z + 0.36, 0.2, ["#F28C26", "#FAD940", "#E63326"][i % 3], WHITE)
-    F.cyl(mb, 0, 0, WATER_Z + 0.25, WATER_Z + 2.4, 0.22, 0.2, 8, WHITE, bottom=False)
-    F.b2(mb, -0.9, 0.9, -0.9, 0.9, WATER_Z + 2.4, WATER_Z + 2.55, GOLD, skip=("-z",))
-    F.b2(mb, -0.6, 0.6, -0.6, 0.6, WATER_Z + 2.551, WATER_Z + 3.5, RED, skip=("-z",))
-    thai_roof(mb, 0, 0, 0.0, 1.8, 1.8, WATER_Z + 3.48, 1.3, GOLD, RED)
+        rr = rnd.uniform(0.45, 0.95)
+        rot_pad = rnd.uniform(0, 2 * math.pi)
+        # Notched lily pad leaf (9-sided fan with V-notch)
+        pad_pts = [(x, y, WATER_Z + 0.04 + 0.0012 * i)]
+        for j in range(9):
+            ang_p = rot_pad + 0.25 + (2 * math.pi - 0.5) * j / 8
+            pad_pts.append((x + rr * math.cos(ang_p), y + rr * math.sin(ang_p), WATER_Z + 0.04 + 0.0012 * i))
+        for j in range(1, len(pad_pts) - 1):
+            mb.face([pad_pts[0], pad_pts[j], pad_pts[j + 1]], LEAF[i % 4], hint=UP)
+        if i % 4 == 0:
+            # Multi-petaled lotus bloom
+            lz = WATER_Z + 0.09 + 0.0012 * i
+            for pet in range(6):
+                pa = rot_pad + 2 * math.pi * pet / 6
+                ca, sa = math.cos(pa), math.sin(pa)
+                mb.face([(x, y, lz), (x + ca * 0.24 - sa * 0.1, y + sa * 0.24 + ca * 0.1, lz + 0.14),
+                         (x + ca * 0.34, y + sa * 0.34, lz + 0.09), (x + ca * 0.24 + sa * 0.1, y + sa * 0.24 - ca * 0.1, lz + 0.14)],
+                        "#F0B8C0" if pet % 2 else "#F2268C", hint=UP)
+            oct_ball(mb, x, y, lz + 0.1, 0.09, YEL, WHITE, n=5)
+    floating_shrine(mb)
     mb.build("DECO_SumoMarket_env_water", parent=root)
 
     mb = A.MB()
@@ -963,57 +1247,100 @@ def build():
         small_boat(mb, rnd, 0.0, 0.0, ang, scale=0.62 if i % 3 else 0.75)
         mb.build("DECO_SumoMarketVendor_%d" % i, loc=(x, y, 0.0), parent=root)
 
+    # Sculpted multi-ring tropical shoreline: sandy water edge, gentle grass bank, rolling valley hills & coastal boulders
     mb = A.MB()
-    NB = 48
-    inner = []
+    NB = 72
+    shore_r = []
     for i in range(NB):
         a = 2 * math.pi * i / NB
-        r = 92 + 7 * math.sin(a * 3 + 1.0) + rnd.uniform(-3, 3)
-        inner.append((r * math.cos(a), r * math.sin(a)))
-    outer = [(260 * math.cos(2 * math.pi * i / NB), 260 * math.sin(2 * math.pi * i / NB)) for i in range(NB)]
-    for i in range(NB):
-        j = (i + 1) % NB
-        mb.face([P3(inner[i], 0.5), P3(outer[i], 0.5), P3(outer[j], 0.5), P3(inner[j], 0.5)], ["#4C7A38", "#579940", "#4A7838"][i % 3], hint=UP)
-        mb.face([P3(inner[i], -2.0), P3(inner[j], -2.0), P3(inner[j], 0.5), P3(inner[i], 0.5)], "#5C452E",
-                hint=(-(inner[i][0] + inner[j][0]), -(inner[i][1] + inner[j][1]), 0))
+        r = 92.0 + 7.0 * math.sin(a * 3.0 + 1.0) + 2.5 * math.cos(a * 7.0 - 0.6) + rnd.uniform(-1.5, 1.5)
+        shore_r.append(r)
+
+    def shore_ring(offset_r, z_fn):
+        pts = []
+        for i in range(NB):
+            a = 2 * math.pi * i / NB
+            rr = shore_r[i] + offset_r
+            pts.append((rr * math.cos(a), rr * math.sin(a), z_fn(a, i)))
+        return pts
+
+    r_sub = shore_ring(-4.5, lambda a, i: -2.4)
+    r_beach0 = shore_ring(0.0, lambda a, i: WATER_Z - 0.15)
+    r_beach1 = shore_ring(5.0, lambda a, i: 0.52 + 0.12 * math.sin(a * 5.0))
+    r_meadow = shore_ring(46.0, lambda a, i: 1.6 + 1.1 * math.sin(a * 4.0 + 0.5) + 0.5 * math.cos(a * 9.0))
+    r_hills = shore_ring(105.0, lambda a, i: 7.5 + 3.5 * math.sin(a * 5.0 - 0.4) + 2.2 * math.cos(a * 8.0))
+    r_outer = [(275 * math.cos(2 * math.pi * i / NB), 275 * math.sin(2 * math.pi * i / NB),
+                18.0 + 6.5 * math.sin(2 * math.pi * i / NB * 4.0 + 1.0)) for i in range(NB)]
+
+    bands = [
+        (r_sub, r_beach0, ["#6E5538", "#654D32", "#755B3D"]),
+        (r_beach0, r_beach1, ["#C4A978", "#B89D6E", "#CCB282"]),
+        (r_beach1, r_meadow, ["#4C7A38", "#579940", "#4A7838"]),
+        (r_meadow, r_hills, ["#3F7335", "#487E3B", "#3A6B32"]),
+        (r_hills, r_outer, ["#35642E", "#3D6E34", "#2F5B2A"]),
+    ]
+    for ring_a, ring_b, cols in bands:
+        for i in range(NB):
+            j = (i + 1) % NB
+            mb.face([ring_a[i], ring_b[i], ring_b[j], ring_a[j]], cols[i % len(cols)], hint=UP)
+
+    # Organic mossy coastal boulders clustered along the sandy shoreline
+    for i in range(32):
+        idx = int(i * NB / 32) % NB
+        a = 2 * math.pi * idx / NB + rnd.uniform(-0.04, 0.04)
+        rr = shore_r[idx] + rnd.uniform(0.5, 4.5)
+        bx, by = rr * math.cos(a), rr * math.sin(a)
+        rock_boulder(mb, rnd, bx, by, WATER_Z + 0.45, rnd.uniform(1.4, 3.2), rnd.uniform(1.2, 2.8), rnd.uniform(1.1, 2.5))
+        if i % 2 == 0:
+            rock_boulder(mb, rnd, bx + rnd.uniform(-2.2, 2.2), by + rnd.uniform(-2.2, 2.2), WATER_Z + 0.25,
+                         rnd.uniform(0.9, 1.8), rnd.uniform(0.8, 1.7), rnd.uniform(0.7, 1.4))
     mb.build("DECO_SumoMarket_env_shore", parent=root)
 
     mb = A.MB()
-    for i in range(70):
+    for i in range(78):
         a = rnd.uniform(0, 2 * math.pi)
-        r = rnd.uniform(100, 135)
+        r = rnd.uniform(100, 138)
         x, y = r * math.cos(a), r * math.sin(a)
         if abs(dd(a, math.radians(50))) < 0.16:
             continue
+        z_g = 0.55 + (r - 98.0) * 0.025
         kind = rnd.random()
-        if kind < 0.5:
-            palm(mb, rnd, x, y, 0.5, rnd.uniform(7, 11))
-        elif kind < 0.75:
-            banana(mb, rnd, x, y, 0.5)
+        if kind < 0.52:
+            palm(mb, rnd, x, y, z_g, rnd.uniform(7.5, 12.0))
+        elif kind < 0.74:
+            banana(mb, rnd, x, y, z_g)
         else:
-            broad_tree(mb, rnd, x, y, 0.5, rnd.uniform(6, 9))
-    for i in range(40):
-        a = 2 * math.pi * i / 40 + rnd.uniform(-0.05, 0.05)
-        r = rnd.uniform(150, 175)
-        broad_tree(mb, rnd, r * math.cos(a), r * math.sin(a), 0.5, rnd.uniform(9, 14))
+            broad_tree(mb, rnd, x, y, z_g, rnd.uniform(6.5, 10.0))
+    for i in range(44):
+        a = 2 * math.pi * i / 44 + rnd.uniform(-0.05, 0.05)
+        r = rnd.uniform(148, 178)
+        z_g = 1.8 + (r - 145.0) * 0.08
+        broad_tree(mb, rnd, r * math.cos(a), r * math.sin(a), z_g, rnd.uniform(9, 14))
     mb.build("DECO_SumoMarket_env_trees", parent=root)
 
     mb = A.MB()
     ta = math.radians(50)
     temple(mb, 128 * math.cos(ta), 128 * math.sin(ta), ta + math.pi / 2)
     tb = math.radians(62)
-    chedi(mb, 140 * math.cos(tb), 140 * math.sin(tb), 0.5, 1.3)
+    chedi(mb, 140 * math.cos(tb), 140 * math.sin(tb), 0.9, 1.3)
     tc = math.radians(38)
-    chedi(mb, 138 * math.cos(tc), 138 * math.sin(tc), 0.5, 0.75)
+    chedi(mb, 138 * math.cos(tc), 138 * math.sin(tc), 0.9, 0.75)
+    # Dramatic sculpted Krabi-style karst limestone peaks + shoulder crags + base boulders
     for i in range(14):
         a = 2 * math.pi * i / 14 + rnd.uniform(-0.1, 0.1)
-        r = rnd.uniform(215, 240)
+        r = rnd.uniform(208, 238)
         x, y = r * math.cos(a), r * math.sin(a)
-        H, R = rnd.uniform(38, 62), rnd.uniform(16, 26)
-        rot = rnd.uniform(0, 1)
-        F.cyl(mb, x, y, 0.4, H * 0.28, R, R * 0.72, 9, ["#3F7A3A", "#4A7838", "#38853D"][i % 3], rot=rot, bottom=False)
-        F.cyl(mb, x, y, H * 0.28, H * 0.8, R * 0.72, R * 0.6, 9, ["#8D8478", "#7D746A", "#9E9C94"][i % 3], rot=rot, bottom=False)
-        F.cyl(mb, x, y, H * 0.8, H, R * 0.6, R * 0.22, 9, ["#4A7838", "#3F7A3A", "#4F7A44"][i % 3], rot=rot, bottom=False)
+        H, R = rnd.uniform(44, 72), rnd.uniform(18, 28)
+        karst_peak(mb, rnd, x, y, 4.0, H, R, is_shoulder=False)
+        # Secondary shoulder spire beside main peak for organic mountain range silhouette
+        sa = a + rnd.choice((-1, 1)) * rnd.uniform(0.08, 0.14)
+        sr = r - rnd.uniform(6, 16)
+        karst_peak(mb, rnd, sr * math.cos(sa), sr * math.sin(sa), 3.0, H * rnd.uniform(0.48, 0.68), R * rnd.uniform(0.58, 0.75), is_shoulder=True)
+        # Base talus boulders
+        for b_i in range(2):
+            ba = a + rnd.uniform(-0.12, 0.12)
+            br = r - R * rnd.uniform(0.9, 1.35)
+            rock_boulder(mb, rnd, br * math.cos(ba), br * math.sin(ba), 5.0, rnd.uniform(4, 7), rnd.uniform(4, 7), rnd.uniform(3.5, 6.5))
     mb.build("DECO_SumoMarket_env_temple", parent=root)
 
     mb = A.MB()

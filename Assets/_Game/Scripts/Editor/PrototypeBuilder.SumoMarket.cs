@@ -144,11 +144,28 @@ namespace CarParty.EditorTools
                         2.3f + (float)random.NextDouble() * 1.2f, (float)random.NextDouble() * 4f);
             }
 
+            // Convert the 8 market parasols into knockable physics props (like BRK_crate_*) so cars send them flying
+            MakeParasolsKnockable(arena);
+
             var water = FindPrefixed(arena, "WATER_");
             if (water && water.TryGetComponent(out Renderer waterRenderer))
             {
+                // Never static-batch the animated water mesh (its shader uses object-local XZ for shore/barge foam)
+                GameObjectUtility.SetStaticEditorFlags(water.gameObject, (StaticEditorFlags)0);
                 waterRenderer.sharedMaterial = SumoMarketWaterMaterial();
                 waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            // Calm, crisp wood/courtyard material for the playable barge decks, rims, and bridges
+            var deckMat = SumoMarketDeckMaterial();
+            if (deckMat)
+            {
+                foreach (var r in arena.GetComponentsInChildren<Renderer>(true))
+                {
+                    string n = r.gameObject.name;
+                    if (n.StartsWith("ROAD_SumoMarket") || n.EndsWith("_paint") || n.EndsWith("_rim"))
+                        r.sharedMaterial = deckMat;
+                }
             }
 
             // one arena, starts on the barges (they heave with them)
@@ -225,19 +242,110 @@ namespace CarParty.EditorTools
             foreach (var (part, parent) in moves) part.SetParent(parent, true);
         }
 
+        static void MakeParasolsKnockable(Transform arena)
+        {
+            var parasols = arena.GetComponentsInChildren<Transform>(true)
+                .Where(t => t.name.StartsWith("MK_PARASOL_"))
+                .ToList();
+            foreach (var pivot in parasols)
+            {
+                string suffix = pivot.name.Substring("MK_PARASOL_".Length); // e.g. E_1
+                var barge = pivot.parent;
+                if (!barge) continue;
+                var stand = barge.Find($"SOLID_SumoMarketParasol_{suffix}_stand");
+                if (stand)
+                {
+                    foreach (var col in stand.GetComponents<Collider>()) Object.DestroyImmediate(col);
+                }
+
+                var brk = new GameObject($"BRK_parasol_{suffix}");
+                brk.transform.SetParent(arena, false);
+                // Place at the planter's base with the same 0.21 m settle lift as BRK_crate_* so it lands cleanly on the heaving deck
+                brk.transform.position = new Vector3(pivot.position.x, barge.position.y + 0.21f, pivot.position.z);
+                brk.transform.rotation = Quaternion.identity;
+
+                if (stand) stand.SetParent(brk.transform, true);
+                pivot.SetParent(brk.transform, true);
+
+                // Stable flat base box collider + vertical pole capsule so cars hit and launch the whole parasol cleanly
+                var baseBox = brk.AddComponent<BoxCollider>();
+                baseBox.center = new Vector3(0f, 0.32f, 0f);
+                baseBox.size = new Vector3(1.1f, 0.64f, 1.1f);
+                var poleCap = brk.AddComponent<CapsuleCollider>();
+                poleCap.center = new Vector3(0f, 1.55f, 0f);
+                poleCap.radius = 0.24f;
+                poleCap.height = 2.5f;
+
+                AddBody(brk, 45f);
+                MakeNetworked(brk);
+                if (!brk.GetComponent<CarParty.Impact.LightProp>()) brk.AddComponent<CarParty.Impact.LightProp>();
+                foreach (var child in brk.GetComponentsInChildren<Transform>(true))
+                    GameObjectUtility.SetStaticEditorFlags(child.gameObject, (StaticEditorFlags)0);
+            }
+        }
+
         static Material SumoMarketWaterMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoMarket_Water.mat";
+            var shader = Shader.Find("CarParty/Sumo Market Water") ?? Shader.Find("Universal Render Pipeline/Lit");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!material)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                material = new Material(shader);
                 AssetDatabase.CreateAsset(material, path);
             }
-            material.SetColor("_BaseColor", new Color(0.22f, 0.55f, 0.5f));
-            material.SetFloat("_Smoothness", 0.86f);
-            material.SetFloat("_Metallic", 0f);
-            material.SetFloat("_EnvironmentReflections", 1f);
+            else if (material.shader != shader)
+            {
+                material.shader = shader;
+            }
+            material.SetColor("_DeepColor", new Color(0.015f, 0.16f, 0.28f, 1f));
+            material.SetColor("_MidColor", new Color(0.03f, 0.34f, 0.42f, 1f));
+            material.SetColor("_ShallowColor", new Color(0.07f, 0.56f, 0.54f, 1f));
+            material.SetColor("_SubsurfaceColor", new Color(0.08f, 0.62f, 0.56f, 1f));
+            material.SetColor("_FoamColor", new Color(0.90f, 0.96f, 0.98f, 1f));
+            material.SetColor("_SkyZenith", new Color(0.20f, 0.48f, 0.82f, 1f));
+            material.SetColor("_SkyHorizon", new Color(0.42f, 0.68f, 0.86f, 1f));
+            material.SetFloat("_WaveHeight", 0.14f);
+            material.SetFloat("_WaveLength", 16.0f);
+            material.SetFloat("_WaveSpeed", 1.05f);
+            material.SetFloat("_WindAngle", 32.0f);
+            material.SetFloat("_RippleScale", 0.24f);
+            material.SetFloat("_RippleStrength", 0.52f);
+            material.SetFloat("_CausticsStrength", 0.28f);
+            material.SetFloat("_CausticsScale", 0.28f);
+            material.SetFloat("_DepthFade", 5.5f);
+            material.SetFloat("_FoamDepth", 0.85f);
+            material.SetFloat("_FoamStrength", 0.85f);
+            material.SetFloat("_CrestFoam", 0.14f);
+            material.SetFloat("_Reflection", 0.36f);
+            material.SetFloat("_Gloss", 580.0f);
+            material.SetFloat("_Glint", 1.65f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static Material SumoMarketDeckMaterial()
+        {
+            var baseMat = PaletteMaterial();
+            if (!baseMat) return null;
+            string path = $"{Root}/Art/Arenas/SumoMarket_Deck.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                material = new Material(baseMat) { name = "SumoMarket_Deck" };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else
+            {
+                material.CopyPropertiesFromMaterial(baseMat);
+            }
+            // Tone down heavy triplanar weathering & contrast so the playable teak decks & bridges look clean and crisp
+            material.SetFloat("_BaseContrast", 1.12f);
+            material.SetFloat("_DetailContrast", 0.95f);
+            material.SetFloat("_MacroShade", 0.05f);
+            material.SetFloat("_Weathering", 0.18f);
+            material.SetFloat("_NormalStrength", 0.45f);
+            material.SetFloat("_Smoothness", 0.22f);
             EditorUtility.SetDirty(material);
             return material;
         }
