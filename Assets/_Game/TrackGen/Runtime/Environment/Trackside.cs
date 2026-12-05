@@ -76,7 +76,7 @@ namespace CarParty.TrackGen
                     footprint.Add(new Vector2(p.x, p.z));
                 }
                 foreach (var p in footprint)
-                    if (!FreeGround(line, land.field, sample, p, 1f) || !occupancy.Free(p, 2f)) return;
+                    if (!FreeGround(line, land.field, sample, p, 1f) || land.InFlatZone(p, 3f) || !occupancy.Free(p, 2f)) return;
                 foreach (var p in footprint) occupancy.Add(p, 3f);
                 props.Add(new TracksideProp { kind = TracksideKind.Grandstand, pose = Grounded(pose, land), length = length,
                     count = settings.grandstandRows, sample = sample, corner = corner });
@@ -93,7 +93,7 @@ namespace CarParty.TrackGen
                     int at = SampleBefore(line, corner.entry, k * spacing);
                     var pose = Beside(line, sections, at, right, 1.5f, gravelDepth, faceRoad: false);
                     var p = new Vector2(pose.position.x, pose.position.z);
-                    if (!FreeGround(line, land.field, at, p, 0.5f) || !occupancy.Free(p, 0.8f)) continue;
+                    if (!FreeGround(line, land.field, at, p, 0.5f) || land.InFlatZone(p, 2f) || !occupancy.Free(p, 0.8f)) continue;
                     occupancy.Add(p, 1.2f);
                     props.Add(new TracksideProp { kind = TracksideKind.BrakeBoard, pose = Grounded(pose, land), count = k, sample = at,
                         corner = zone.corner });
@@ -109,7 +109,7 @@ namespace CarParty.TrackGen
                 {
                     var pose = Beside(line, sections, at, right, 3f, gravelDepth, faceRoad: true);
                     var p = new Vector2(pose.position.x, pose.position.z);
-                    if (!FreeGround(line, land.field, at, p, 1f) || !occupancy.Free(p, 2f)) continue;
+                    if (!FreeGround(line, land.field, at, p, 1f) || land.InFlatZone(p, 3f) || !occupancy.Free(p, 2f)) continue;
                     occupancy.Add(p, 2.5f);
                     props.Add(new TracksideProp { kind = TracksideKind.MarshalPost, pose = Grounded(pose, land), sample = at, corner = -1 });
                     break;

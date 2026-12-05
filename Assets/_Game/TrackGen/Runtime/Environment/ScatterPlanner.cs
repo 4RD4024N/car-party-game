@@ -99,6 +99,7 @@ namespace CarParty.TrackGen
                     float scale = Mathf.Lerp(rule.scale.x, rule.scale.y, size);
                     // stones keep only their body clear so small ones gather by big ones like scree
                     float body = rule.bury > 0f && footprint.radius > 0f ? footprint.radius * scale * 0.9f : radius;
+                    if (land.InFlatZone(p, body + 2f)) continue;
                     if (!occupancy.Free(p, body)) continue;
 
                     occupancy.Add(p, body);

@@ -1,12 +1,35 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CarParty.TrackGen
 {
+    /// <summary>A flat local-space rectangle carved into the terrain (for a paddock, pit lane, or drift pad) kept clear of hills, grass, trees and trackside props.</summary>
+    [Serializable]
+    public struct TerrainFlatZone
+    {
+        public Vector2 center;
+        public Vector2 size;
+        public float height;
+        [Min(0.5f)] public float blend;
+        [Min(0f)] public float sink;
+
+        public float DistanceTo(Vector2 p)
+        {
+            Vector2 half = size * 0.5f;
+            float dx = Mathf.Max(0f, Mathf.Abs(p.x - center.x) - half.x);
+            float dz = Mathf.Max(0f, Mathf.Abs(p.y - center.y) - half.y);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+    }
+
     [Serializable]
     public class TrackTerrainSettings
     {
         public bool enabled = true;
+
+        [Tooltip("Flat rectangular pads carved into the terrain and kept clear of trees, grass and trackside props (e.g. pit paddock, drift area).")]
+        public List<TerrainFlatZone> flatZones = new();
 
         [Tooltip("Ground beyond the track's outermost barrier on every side (m).")]
         [Range(20f, 600f)] public float margin = 160f;
