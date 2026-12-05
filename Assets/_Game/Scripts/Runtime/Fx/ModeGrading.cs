@@ -54,6 +54,8 @@ namespace CarParty.Fx
             bloom.intensity.Override(PartyAtmosphere.BloomIntensity);
             bloom.scatter.Override(PartyAtmosphere.BloomScatter);
             bloom.highQualityFiltering.Override(true);
+            // a single NaN/Inf or extreme HDR pixel (glancing specular on a car) must not swell into a screen-wide flash
+            bloom.clamp.Override(PartyAtmosphere.BloomClamp);
             corners.smoothness.Override(0.4f);
             Apply(ScreenGrade.Neutral, 0f);
         }
@@ -77,6 +79,7 @@ namespace CarParty.Fx
             {
                 bool on = GraphicsOptions.Effects.Value > 0f;
                 if (data.renderPostProcessing != on) data.renderPostProcessing = on;
+                if (!data.stopNaN) data.stopNaN = true;
             }
         }
 

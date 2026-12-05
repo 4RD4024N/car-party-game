@@ -32,7 +32,7 @@ namespace CarParty.Fx
         static readonly int StarsId = Shader.PropertyToID("_Stars");
 
         // bloom: only what is brighter than white glows, softly
-        public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f;
+        public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f, BloomClamp = 8f;
         // base grade for stylised low-poly; ModeGrading's volume starts from these too
         public const float BaseExposure = 0.05f, BaseContrast = 5f, BaseSaturation = 15f, BaseVignette = 0.1f;
 
@@ -310,6 +310,8 @@ namespace CarParty.Fx
 
             var data = cam.GetComponent(dataType) ?? cam.gameObject.AddComponent(dataType);
             SetMember(data, "renderPostProcessing", true);
+            // NaN/Inf pixels otherwise get spread by bloom into a huge white blob
+            SetMember(data, "stopNaN", true);
             // SMAA = 2
             var aaProp = dataType.GetProperty("antialiasing", BindingFlags.Public | BindingFlags.Instance);
             if (aaProp != null && aaProp.PropertyType.IsEnum)
@@ -360,6 +362,7 @@ namespace CarParty.Fx
                 OverrideParameter(bloom, "intensity", BloomIntensity);
                 OverrideParameter(bloom, "scatter", BloomScatter);
                 OverrideParameter(bloom, "highQualityFiltering", true);
+                OverrideParameter(bloom, "clamp", BloomClamp);
             }
 
             // shadows slightly lifted and cool so shaded sides read as colour
