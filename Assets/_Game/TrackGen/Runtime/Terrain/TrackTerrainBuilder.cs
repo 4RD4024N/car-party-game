@@ -53,6 +53,7 @@ namespace CarParty.TrackGen
             for (int x = 0; x < res; x++)
                 heights[z, x] = HeightAt(x, z);
             SmoothBanks();
+            ApplyFlatZones();
 
             minHeight = float.MaxValue;
             maxHeight = float.MinValue;
@@ -139,6 +140,48 @@ namespace CarParty.TrackGen
 
         public Vector2 Origin => field.origin;
         public Vector2 Size => field.size;
+
+        public bool InFlatZone(Vector2 p, float margin = 0f)
+        {
+            if (settings.flatZones == null || settings.flatZones.Count == 0) return false;
+            for (int i = 0; i < settings.flatZones.Count; i++)
+                if (settings.flatZones[i].DistanceTo(p) <= margin) return true;
+            return false;
+        }
+
+        void ApplyFlatZones()
+        {
+            if (settings.flatZones == null || settings.flatZones.Count == 0) return;
+            int res = field.resolution;
+            for (int z = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+            {
+                var p = field.PointOf(x, z);
+                ref var cell = ref field.At(x, z);
+                bool onRoad = cell.segment >= 0 && cell.pastRoad <= 0.5f;
+                bool insideTrackFootprint = cell.segment >= 0 && cell.beyond <= 3f;
+                for (int i = 0; i < settings.flatZones.Count; i++)
+                {
+                    var zone = settings.flatZones[i];
+                    float d = zone.DistanceTo(p);
+                    float blend = Mathf.Max(0.5f, zone.blend);
+                    if (d >= blend) continue;
+                    // Never pull terrain away from under elevated track bands (gravel traps / tyre walls)
+                    if (insideTrackFootprint && Mathf.Abs(cell.surfaceY - zone.height) > 0.5f) continue;
+                    float target = zone.height - zone.sink;
+                    if (d <= 0f)
+                    {
+                        heights[z, x] = onRoad ? Mathf.Min(heights[z, x], target) : target;
+                    }
+                    else
+                    {
+                        float w = Mathf.SmoothStep(0f, 1f, d / blend);
+                        float blended = Mathf.Lerp(target, heights[z, x], w);
+                        heights[z, x] = onRoad ? Mathf.Min(heights[z, x], blended) : blended;
+                    }
+                }
+            }
+        }
 
         readonly float[,] hills;
 
@@ -433,6 +476,7 @@ namespace CarParty.TrackGen
                 // blades spread over the whole cell, so all four corners must be bare ground
                 if (!GrassCanGrow(x, z) || !GrassCanGrow(x + 1, z) || !GrassCanGrow(x, z + 1) || !GrassCanGrow(x + 1, z + 1)) continue;
                 var p = field.PointOf(x, z);
+                if (InFlatZone(p, 1.5f)) continue;
                 if (Mathf.Tan(SlopeAt(p.x, p.y) * Mathf.Deg2Rad) > rockTan) continue;
                 if (keepClear != null && !keepClear.Free(p, 0.5f)) continue;
                 float n = Mathf.PerlinNoise(p.x / 60f + px, p.y / 60f + pz);
