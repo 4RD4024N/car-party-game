@@ -95,8 +95,6 @@ namespace CarParty.Modes
             red = Teams.FirstTeam(players, size);
         }
 
-        public Vector3 BaseOf(string team) => center + Vector3.right * (team == RedTeam ? -baseDistance : baseDistance) + Vector3.up * CtfMarsMesaBaseLift;
-
         protected override bool BuildsMap => true;
 
         protected override void ClearMap()
@@ -150,18 +148,10 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
-            if (Arena == MarsArena) return CtfMarsMesaSpawn(slot);
             var player = NetworkPlayer.All.FirstOrDefault(p => p.Slot == slot);
             string team = player ? TeamOf(player) : slot % 2 == 0 ? RedTeam : BlueTeam;
             int index = player ? Teams.IndexInTeam(NetworkPlayer.All.Where(p => TeamOf(p) == team), player) : slot / 2;
-            if (Arena == ForestArena) return ForestRiverSpawn(team, index);
-            if (OnPirate) return PirateSpawn(team, index);
-            float lane = (index % 4 - 1.5f) * 9f;
-            float back = index >= 4 ? 8f : 0f;
-            Vector3 home = BaseOf(team);
-            Vector3 toCenter = (center - home).normalized;
-            Vector3 position = home + toCenter * (12f - back) + Vector3.forward * lane + Vector3.up * 0.6f;
-            return new Pose(position, ArenaKit.Flat(toCenter));
+            return SpawnOf(team, index);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
@@ -197,6 +187,8 @@ namespace CarParty.Modes
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
+            // the field's scene loads in the background: the round's players come once it is in
+            if (Players == null) return;
             float now = Time.time;
             foreach (var p in Players)
             {
@@ -246,7 +238,7 @@ namespace CarParty.Modes
                 string team = TeamOf(carrier);
                 var own = team == RedTeam ? redFlag : blueFlag;
                 if (!own.atHome || Flat(carrier.transform.position - BaseOf(team)).magnitude > captureRadius) continue;
-                if (OnPirate && !PirateCanCapture(carrier)) continue;
+                if (!OnCaptureSpot(carrier, team)) continue;
                 if (team == RedTeam) redCaptures++;
                 else blueCaptures++;
                 carrier.SetModeValue(carrier.ModeValue + 1);
@@ -404,8 +396,7 @@ namespace CarParty.Modes
         // bots: carrier heads home; flag taken: nearest chases, next cuts it off; dropped flag fetched by the two nearest; one bot guards; the rest escort a carrier
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
-            var goal = FlagBotGoal(bot);
-            return OnPirate ? PirateRouted(bot, goal) : goal;
+            return Players == null ? default : FlagBotGoal(bot);
         }
 
         BotGoal FlagBotGoal(NetworkPlayer bot)

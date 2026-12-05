@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: CtfPirate_Water
+  m_Shader: {fileID: 4800000, guid: 58207080d09b26b41a211fa18d3d7ca5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _FoamNoise:
+        m_Texture: {fileID: 2800000, guid: ab27440acd47b7d409ed3537f3ba7f4a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RippleNormal:
+        m_Texture: {fileID: 2800000, guid: e81a3f76abb75ca44a28322b41f57a26, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CrestFoam: 0.2
+    - _Glint: 3
+    - _Gloss: 500
+    - _Reflection: 0.6
+    - _RippleSize: 7
+    - _RippleStrength: 0.32
+    - _ShoreFoam: 1
+    - _WaveHeight: 0.3
+    - _WaveLength: 30
+    - _WaveSpeed: 0.8
+    - _WindAngle: 200
+    m_Colors:
+    - _DeepColor: {r: 0.02, g: 0.2, b: 0.26, a: 1}
+    - _FoamColor: {r: 1, g: 0.96, b: 0.9, a: 1}
+    - _ShallowColor: {r: 0.1, g: 0.56, b: 0.55, a: 1}
+    - _SkyZenith: {r: 0.52, g: 0.56, b: 0.72, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

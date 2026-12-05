@@ -1229,8 +1229,16 @@ MonoBehaviour:
   roundTimeLimit: 150
   spawnPoints: []
   mapScene: 
-  mapScenes: []
+  mapScenes:
+  - Map_Ctf_Golf
+  - Map_Ctf_Forest
+  - Map_Ctf_Mars
+  - Map_Ctf_Pirate
   onlyArena: -1
+  redBase: {fileID: 0}
+  blueBase: {fileID: 0}
+  redSpawns: []
+  blueSpawns: []
   center: {x: 0, y: 300, z: 1000}
   size: {x: 140, y: 76}
   baseDistance: 56
