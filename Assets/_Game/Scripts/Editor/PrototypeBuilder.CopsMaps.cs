@@ -14,7 +14,20 @@ namespace CarParty.EditorTools
     {
         static readonly string[] CopsScenes = { "Map_City", CopsCappSceneName, CopsWestScene, CopsPrisonScene };
 
-        static string[] BuiltCopsScenes => CopsScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
+        /// <summary>Scenes the city map generator made (Map_Cops_Gen_*), after the modelled maps.</summary>
+        public const string GeneratedCopsPrefix = "Map_Cops_Gen_";
+
+        static string[] BuiltCopsScenes => CopsScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity"))
+            .Concat(Directory.Exists(MapsFolder)
+                ? Directory.GetFiles(MapsFolder, GeneratedCopsPrefix + "*.unity").Select(Path.GetFileNameWithoutExtension).OrderBy(s => s, System.StringComparer.Ordinal)
+                : Enumerable.Empty<string>())
+            .ToArray();
+
+        /// <summary>The cops mode's map list and the build made to match the scenes there are now (the generator's tool calls it).</summary>
+        public static void RegisterCopsMapsNow() => RegisterCopsMaps();
+
+        /// <summary>The city palette material the modelled props are shown in.</summary>
+        public static Material CityPaletteMaterial() => PaletteMaterial();
 
         public static void BuildCopsMapsIfOutOfDate()
         {

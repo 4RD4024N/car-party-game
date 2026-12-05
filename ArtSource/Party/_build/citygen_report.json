@@ -1,0 +1,789 @@
+{
+ "new_palette_cells": {},
+ "parts": [
+  {
+   "key": "CityGenWarehouse",
+   "target": [
+    24,
+    20,
+    10
+   ],
+   "unity_size_whd": [
+    24,
+    10,
+    20
+   ],
+   "measured": [
+    24.0,
+    20.0,
+    10.0
+   ],
+   "raw_before_fit": [
+    24.0,
+    20.0,
+    10.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1292,
+   "uv_in_cells": true,
+   "normals_outward_pct": 67.5,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 36860,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -12.0,
+    -10.0,
+    0.0
+   ],
+   "raw_max": [
+    12.0,
+    10.0,
+    10.0
+   ]
+  },
+  {
+   "key": "CityGenHideout",
+   "target": [
+    26,
+    22,
+    9
+   ],
+   "unity_size_whd": [
+    26,
+    9,
+    22
+   ],
+   "measured": [
+    26.0,
+    22.0,
+    9.0
+   ],
+   "raw_before_fit": [
+    26.0,
+    22.0,
+    9.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1256,
+   "uv_in_cells": true,
+   "normals_outward_pct": 64.3,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 37276,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -13.0,
+    -11.0,
+    0.0
+   ],
+   "raw_max": [
+    13.0,
+    11.0,
+    9.0
+   ]
+  },
+  {
+   "key": "CityGenRowHouse",
+   "target": [
+    10,
+    14,
+    12
+   ],
+   "unity_size_whd": [
+    10,
+    12,
+    14
+   ],
+   "measured": [
+    10.0,
+    14.0,
+    12.0
+   ],
+   "raw_before_fit": [
+    10.0,
+    14.0,
+    12.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 814,
+   "uv_in_cells": true,
+   "normals_outward_pct": 63.0,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 30380,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -5.0,
+    -7.0,
+    0.0
+   ],
+   "raw_max": [
+    5.0,
+    7.0,
+    12.0
+   ]
+  },
+  {
+   "key": "CityGenCornerShop",
+   "target": [
+    12,
+    12,
+    8
+   ],
+   "unity_size_whd": [
+    12,
+    8,
+    12
+   ],
+   "measured": [
+    12.0,
+    12.0,
+    8.0
+   ],
+   "raw_before_fit": [
+    12.0,
+    12.0,
+    8.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1030,
+   "uv_in_cells": true,
+   "normals_outward_pct": 60.8,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 31756,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -6.0,
+    -6.0,
+    0.0
+   ],
+   "raw_max": [
+    6.0,
+    6.0,
+    8.0
+   ]
+  },
+  {
+   "key": "CityGenBank",
+   "target": [
+    24,
+    18,
+    14
+   ],
+   "unity_size_whd": [
+    24,
+    14,
+    18
+   ],
+   "measured": [
+    24.0,
+    18.0,
+    14.0
+   ],
+   "raw_before_fit": [
+    24.0,
+    18.0,
+    14.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1505,
+   "uv_in_cells": true,
+   "normals_outward_pct": 67.6,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 40444,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -12.0,
+    -9.0,
+    0.0
+   ],
+   "raw_max": [
+    12.0,
+    9.0,
+    14.0
+   ]
+  },
+  {
+   "key": "CityGenGasStation",
+   "target": [
+    18,
+    12,
+    6
+   ],
+   "unity_size_whd": [
+    18,
+    6,
+    12
+   ],
+   "measured": [
+    18.0,
+    12.0,
+    6.0
+   ],
+   "raw_before_fit": [
+    18.0,
+    12.0,
+    6.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 612,
+   "uv_in_cells": true,
+   "normals_outward_pct": 50.7,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 27356,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -9.0,
+    -6.0,
+    0.0
+   ],
+   "raw_max": [
+    9.0,
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "key": "CityGenMidrise",
+   "target": [
+    22,
+    22,
+    24
+   ],
+   "unity_size_whd": [
+    22,
+    24,
+    22
+   ],
+   "measured": [
+    22.0,
+    22.0,
+    24.0
+   ],
+   "raw_before_fit": [
+    22.0,
+    22.0,
+    24.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1954,
+   "uv_in_cells": true,
+   "normals_outward_pct": 68.2,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 45820,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -11.0,
+    -11.0,
+    0.0
+   ],
+   "raw_max": [
+    11.0,
+    11.0,
+    24.0
+   ]
+  },
+  {
+   "key": "CityGenKiosk",
+   "target": [
+    3,
+    3,
+    3
+   ],
+   "unity_size_whd": [
+    3,
+    3,
+    3
+   ],
+   "measured": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "raw_before_fit": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 302,
+   "uv_in_cells": true,
+   "normals_outward_pct": 70.2,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 22668,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -1.5,
+    -1.5,
+    0.0
+   ],
+   "raw_max": [
+    1.5,
+    1.5,
+    3.0
+   ]
+  },
+  {
+   "key": "CityGenBusStop",
+   "target": [
+    4,
+    1.6,
+    3
+   ],
+   "unity_size_whd": [
+    4,
+    3,
+    1.6
+   ],
+   "measured": [
+    4.0,
+    1.6,
+    3.0
+   ],
+   "raw_before_fit": [
+    4.0,
+    1.6,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 170,
+   "uv_in_cells": true,
+   "normals_outward_pct": 64.7,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 21228,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -2.0,
+    -0.8,
+    0.0
+   ],
+   "raw_max": [
+    2.0,
+    0.8,
+    3.0
+   ]
+  },
+  {
+   "key": "CityGenHydrant",
+   "target": [
+    0.5,
+    0.5,
+    0.9
+   ],
+   "unity_size_whd": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "measured": [
+    0.5,
+    0.5,
+    0.9
+   ],
+   "raw_before_fit": [
+    0.5,
+    0.5,
+    0.9
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 184,
+   "uv_in_cells": true,
+   "normals_outward_pct": 80.6,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 21804,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -0.25,
+    -0.25,
+    0.0
+   ],
+   "raw_max": [
+    0.25,
+    0.25,
+    0.9
+   ]
+  },
+  {
+   "key": "CityGenDumpster",
+   "target": [
+    2,
+    1.2,
+    1.4
+   ],
+   "unity_size_whd": [
+    2,
+    1.4,
+    1.2
+   ],
+   "measured": [
+    2.0,
+    1.2,
+    1.4
+   ],
+   "raw_before_fit": [
+    2.0,
+    1.2,
+    1.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 216,
+   "uv_in_cells": true,
+   "normals_outward_pct": 64.8,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 21756,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -1.0,
+    -0.6,
+    0.0
+   ],
+   "raw_max": [
+    1.0,
+    0.6,
+    1.4
+   ]
+  },
+  {
+   "key": "CityGenBillboard",
+   "target": [
+    8,
+    1,
+    9
+   ],
+   "unity_size_whd": [
+    8,
+    9,
+    1
+   ],
+   "measured": [
+    8.0,
+    1.0,
+    9.0
+   ],
+   "raw_before_fit": [
+    8.0,
+    1.0,
+    9.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 300,
+   "uv_in_cells": true,
+   "normals_outward_pct": 68.8,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 23196,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -4.0,
+    -0.5,
+    0.0
+   ],
+   "raw_max": [
+    4.0,
+    0.5,
+    9.0
+   ]
+  },
+  {
+   "key": "CityGenContainer",
+   "target": [
+    6,
+    2.5,
+    2.6
+   ],
+   "unity_size_whd": [
+    6,
+    2.6,
+    2.5
+   ],
+   "measured": [
+    6.0,
+    2.5,
+    2.6
+   ],
+   "raw_before_fit": [
+    6.0,
+    2.5,
+    2.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 340,
+   "uv_in_cells": true,
+   "normals_outward_pct": 69.4,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 23420,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -3.0,
+    -1.25,
+    0.0
+   ],
+   "raw_max": [
+    3.0,
+    1.25,
+    2.6
+   ]
+  },
+  {
+   "key": "CityGenTunnelPortal",
+   "target": [
+    18,
+    6,
+    10
+   ],
+   "unity_size_whd": [
+    18,
+    10,
+    6
+   ],
+   "measured": [
+    18.0,
+    6.0,
+    10.0
+   ],
+   "raw_before_fit": [
+    18.0,
+    6.0,
+    10.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 294,
+   "uv_in_cells": true,
+   "normals_outward_pct": 65.5,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 23116,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -9.0,
+    -3.0,
+    0.0
+   ],
+   "raw_max": [
+    9.0,
+    3.0,
+    10.0
+   ]
+  },
+  {
+   "key": "CityGenWaterTower",
+   "target": [
+    6,
+    6,
+    14
+   ],
+   "unity_size_whd": [
+    6,
+    14,
+    6
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    14.0
+   ],
+   "raw_before_fit": [
+    6.0,
+    6.0,
+    14.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 872,
+   "uv_in_cells": true,
+   "normals_outward_pct": 62.6,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 33036,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -3.0,
+    -3.0,
+    0.0
+   ],
+   "raw_max": [
+    3.0,
+    3.0,
+    14.0
+   ]
+  },
+  {
+   "key": "CityGenPlanter",
+   "target": [
+    3,
+    1.2,
+    0.8
+   ],
+   "unity_size_whd": [
+    3,
+    0.8,
+    1.2
+   ],
+   "measured": [
+    3.0,
+    1.2,
+    0.8
+   ],
+   "raw_before_fit": [
+    3.0,
+    1.2,
+    0.8
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 214,
+   "uv_in_cells": true,
+   "normals_outward_pct": 85.3,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "fbx_bytes": 23676,
+   "coplanar_overlaps": 0,
+   "near_coplanar_overlaps": 0,
+   "concave_faces": 0,
+   "examples": [],
+   "raw_min": [
+    -1.5,
+    -0.6,
+    0.0
+   ],
+   "raw_max": [
+    1.5,
+    0.6,
+    0.8
+   ]
+  }
+ ]
+}

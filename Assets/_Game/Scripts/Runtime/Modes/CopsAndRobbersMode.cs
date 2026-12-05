@@ -153,7 +153,9 @@ namespace CarParty.Modes
 
         static readonly HashSet<string> MapScenes = new() { "Map_City", "Map_Cops_Capp", "Map_Cops_West", "Map_Cops_Prison" };
 
-        public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
+        // generated cities (Map_Cops_Gen_*) have their names written into the tables by the generator's tool
+        public string MapName => MapScenes.Contains(MapScene ?? string.Empty) || (!string.IsNullOrEmpty(MapScene) && Loc.Has("map." + MapScene))
+            ? Loc.T("map." + MapScene) : string.Empty;
 
         public override int PickMapChoice()
         {
