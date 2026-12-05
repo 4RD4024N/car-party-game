@@ -107,6 +107,11 @@ namespace CarParty.Modes
                 PaintHoliArena.SizeFor(players, out cellsX, out cellsZ);
                 return;
             }
+            if (Modelled)
+            {
+                cellsX = cellsZ = ModelledCells;
+                return;
+            }
             cellsX = cellsZ = Mathf.Min(players <= 2 ? 32 : players <= 4 ? 40 : cellsPerSide, cellsPerSide);
         }
 
@@ -151,7 +156,7 @@ namespace CarParty.Modes
 
         void BuildFloor()
         {
-            bool fits = Holi ? PaintHoliArena.IsSize(SideX, SideZ) : SideX == SideZ;
+            bool fits = Holi ? PaintHoliArena.IsSize(SideX, SideZ) : Modelled ? SideX == ModelledCells && SideZ == ModelledCells : SideX == SideZ;
             if (!fits) FloorCellsFor(NetworkPlayer.All.Count(p => p), out activeX, out activeZ);
             root = ArenaKit.Root("PaintArena");
             // the courtyard's octagon is the paint layer's mesh, so it goes up first
@@ -168,6 +173,12 @@ namespace CarParty.Modes
             for (int i = 0; i < CellCount; i++) DrawCell(i, 0);
             texture.SetPixels32(texels);
             texture.Apply(false);
+            if (Modelled)
+            {
+                // a modelled arena's floor carries its own paint layer, bound once its scene's links are in (BindFactoryLayer)
+                BindFactoryLayer();
+                return;
+            }
             floorMaterial = new Material(ArenaKit.Lit(Color.white)) { name = "PaintFloor" };
             floorMaterial.SetTexture("_BaseMap", texture);
             floorMaterial.SetTexture("_MainTex", texture);
@@ -221,7 +232,9 @@ namespace CarParty.Modes
                 int t = (z * TexelsPerCell + ty) * size + x * TexelsPerCell + tx;
                 float g = paint > 0 ? grain[t] : 1f;
                 Color32 texel = tiled != null ? tiled.BareTexel(x, z, tx, ty) : color;
-                texels[t] = new Color32((byte)(texel.r * g), (byte)(texel.g * g), (byte)(texel.b * g), 255);
+                // a modelled arena's layer is see-through where bare: its modelled floor shows
+                byte alpha = paint == 0 && Modelled ? (byte)0 : (byte)255;
+                texels[t] = new Color32((byte)(texel.r * g), (byte)(texel.g * g), (byte)(texel.b * g), alpha);
             }
         }
 
@@ -238,6 +251,7 @@ namespace CarParty.Modes
             tile = null;
             if (texture) Destroy(texture);
             if (floorMaterial) Destroy(floorMaterial);
+            factoryBound = null;
             root = null;
             texture = null;
             floorMaterial = null;
@@ -247,6 +261,7 @@ namespace CarParty.Modes
         void Update()
         {
             if (shown == null) return;
+            if (Modelled && factoryBound != factoryLayer) BindFactoryLayer();
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool current = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;

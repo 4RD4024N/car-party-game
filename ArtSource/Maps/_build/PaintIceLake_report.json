@@ -1,0 +1,220 @@
+{
+ "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\PaintIceLake.fbx",
+ "tris_total": 127551,
+ "per_object": {
+  "COL_PaintIceLake_floor": 12,
+  "COL_PaintIceLake_obstacles": 246,
+  "COL_PaintIceLake_shore": 732,
+  "DECO_PaintIceLake_fence": 1558,
+  "DECO_PaintIceLake_gloss_fall": 1670,
+  "DECO_PaintIceLake_gloss_onice": 45,
+  "DECO_PaintIceLake_gloss_village": 480,
+  "DECO_PaintIceLake_glow_lift": 8,
+  "DECO_PaintIceLake_glow_lights": 260,
+  "DECO_PaintIceLake_glow_onice": 126,
+  "DECO_PaintIceLake_glow_pier": 24,
+  "DECO_PaintIceLake_glow_village": 176,
+  "DECO_PaintIceLake_gondola_01": 92,
+  "DECO_PaintIceLake_gondola_02": 92,
+  "DECO_PaintIceLake_gondola_03": 92,
+  "DECO_PaintIceLake_gondola_04": 92,
+  "DECO_PaintIceLake_gondola_05": 92,
+  "DECO_PaintIceLake_gondola_06": 92,
+  "DECO_PaintIceLake_gondola_07": 92,
+  "DECO_PaintIceLake_gondola_08": 92,
+  "DECO_PaintIceLake_gondola_09": 92,
+  "DECO_PaintIceLake_gondola_10": 92,
+  "DECO_PaintIceLake_gondola_11": 92,
+  "DECO_PaintIceLake_gondola_12": 92,
+  "DECO_PaintIceLake_gondola_13": 92,
+  "DECO_PaintIceLake_gondola_14": 92,
+  "DECO_PaintIceLake_ice_floor": 14353,
+  "DECO_PaintIceLake_lift": 490,
+  "DECO_PaintIceLake_onice": 4048,
+  "DECO_PaintIceLake_pier": 1266,
+  "DECO_PaintIceLake_pines": 27000,
+  "DECO_PaintIceLake_pines_far": 41440,
+  "DECO_PaintIceLake_reeds": 5246,
+  "DECO_PaintIceLake_rocks": 3120,
+  "DECO_PaintIceLake_terrain": 13440,
+  "DECO_PaintIceLake_terrain_shore": 1984,
+  "DECO_PaintIceLake_tower": 731,
+  "DECO_PaintIceLake_village": 7680,
+  "PAINT_Layer_PaintIceLake": 128
+ },
+ "ice_tris": 14113,
+ "terrain_tris": 13440,
+ "trees": 760,
+ "trees_near": 200,
+ "lift_pylons": [
+  19.2,
+  29.4,
+  32.3,
+  32.3,
+  17.2
+ ],
+ "pier_end": 62.0,
+ "mask": {
+  "path": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Resources\\PaintMaps\\PaintIceLakeMask.txt",
+  "solid": 519,
+  "no_bomb": 225,
+  "rows": [
+   "########################################",
+   "##############bbbbbbb#bbbbbb############",
+   "############bb...bb#b#b....bbbb#########",
+   "###########bb.....bbb#b........bb#######",
+   "##########bb........b#b.........bb######",
+   "##########b.........bbb..........bb#####",
+   "##########b.......................bb####",
+   "##########b........................b####",
+   "########bb..........................b###",
+   "#######b............................b###",
+   "######b..............................b##",
+   "######b..............................b##",
+   "#####bb..................bbb.........b##",
+   "#####b...................b#b........bb##",
+   "####bb.....bbb...........bbb.......bb###",
+   "####b......b#b....................bb####",
+   "###bb......bbb....................b#####",
+   "####b............bbbbb............bb####",
+   "####b...........bb###bb............bbb##",
+   "###bb...........b#####bb.............bb#",
+   "#bbb............b#####bb..............b#",
+   "#b..............bb####bb....bbb.......b#",
+   "#b................bbbbb.....bbb.......b#",
+   "#b.................bb.......bbb.......b#",
+   "#b....................................b#",
+   "#b............bbb.....................b#",
+   "#b............bbb....................bb#",
+   "#b............bbb....bbb.............b##",
+   "#b...................b#b............b###",
+   "#bb..................bbb...........bb###",
+   "##b..............................bb#####",
+   "##bb...........................bbb######",
+   "###b..........................bb########",
+   "####b.......................bb##########",
+   "#####b.......bbb..........bbb###########",
+   "######bb....bb#bb......bbbb#############",
+   "#######bbbbb####b....bbb################",
+   "#########b######b..bbb##################",
+   "#################bbb####################",
+   "########################################"
+  ],
+  "paintable": 1081,
+  "paintable_share": 0.676,
+  "unreachable": 0,
+  "narrow": [
+   [
+    3,
+    16
+   ],
+   [
+    9,
+    37
+   ],
+   [
+    17,
+    38
+   ],
+   [
+    18,
+    38
+   ],
+   [
+    19,
+    1
+   ],
+   [
+    19,
+    38
+   ],
+   [
+    20,
+    1
+   ],
+   [
+    20,
+    2
+   ]
+  ]
+ },
+ "lake": {
+  "area": 10083,
+  "share_of_square": 0.7,
+  "nearest_shore": 45.1,
+  "shore_tris": 1984
+ },
+ "spawn_ring_clearance": 6.76,
+ "huts": [
+  [
+   22.5,
+   13.5,
+   8.0
+  ],
+  [
+   -19.5,
+   19.5,
+   -7.0
+  ],
+  [
+   -7.5,
+   -25.5,
+   5.0
+  ]
+ ],
+ "objects": [
+  "DECO_PaintIceLake_terrain",
+  "DECO_PaintIceLake_terrain_shore",
+  "DECO_PaintIceLake_ice_floor",
+  "COL_PaintIceLake_floor",
+  "COL_PaintIceLake_shore",
+  "PAINT_Layer_PaintIceLake",
+  "DECO_PaintIceLake_pier",
+  "DECO_PaintIceLake_glow_pier",
+  "DECO_PaintIceLake_fence",
+  "DECO_PaintIceLake_glow_lights",
+  "DECO_PaintIceLake_reeds",
+  "DECO_PaintIceLake_onice",
+  "DECO_PaintIceLake_glow_onice",
+  "DECO_PaintIceLake_gloss_onice",
+  "DECO_PaintIceLake_village",
+  "DECO_PaintIceLake_glow_village",
+  "DECO_PaintIceLake_gloss_village",
+  "DECO_PaintIceLake_pines",
+  "DECO_PaintIceLake_pines_far",
+  "DECO_PaintIceLake_rocks",
+  "DECO_PaintIceLake_tower",
+  "DECO_PaintIceLake_lift",
+  "DECO_PaintIceLake_glow_lift",
+  "DECO_PaintIceLake_gondola_01",
+  "DECO_PaintIceLake_gondola_02",
+  "DECO_PaintIceLake_gondola_03",
+  "DECO_PaintIceLake_gondola_04",
+  "DECO_PaintIceLake_gondola_05",
+  "DECO_PaintIceLake_gondola_06",
+  "DECO_PaintIceLake_gondola_07",
+  "DECO_PaintIceLake_gondola_08",
+  "DECO_PaintIceLake_gondola_09",
+  "DECO_PaintIceLake_gondola_10",
+  "DECO_PaintIceLake_gondola_11",
+  "DECO_PaintIceLake_gondola_12",
+  "DECO_PaintIceLake_gondola_13",
+  "DECO_PaintIceLake_gondola_14",
+  "DECO_PaintIceLake_gloss_fall",
+  "COL_PaintIceLake_obstacles"
+ ],
+ "markers": [
+  "MK_ARENA_CENTER",
+  "MK_FIRE",
+  "MK_LIFT_1",
+  "MK_LIFT_2",
+  "MK_LIFT_3",
+  "MK_LIFT_4",
+  "MK_SMOKE_cabin_1",
+  "MK_SMOKE_cabin_2",
+  "MK_SMOKE_cabin_3",
+  "MK_SMOKE_cabin_4",
+  "MK_SMOKE_fire",
+  "MK_SMOKE_hut_1"
+ ]
+}

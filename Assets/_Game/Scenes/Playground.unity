@@ -543,6 +543,7 @@ MonoBehaviour:
   clockLapLength: 3200
   fallHeight: -5
   spawnLift: 0.3
+  afterFirst: 45
   gateHighlights: []
   nextGateColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   otherGateColor: {r: 0.35, g: 0.35, b: 0.4, a: 1}
@@ -703,6 +704,7 @@ MonoBehaviour:
   clockLapLength: 3200
   fallHeight: -5
   spawnLift: 0.3
+  afterFirst: 45
   gateHighlights: []
   nextGateColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   otherGateColor: {r: 0.35, g: 0.35, b: 0.4, a: 1}
@@ -886,7 +888,10 @@ MonoBehaviour:
   roundTimeLimit: 120
   spawnPoints: []
   mapScene: 
-  mapScenes: []
+  mapScenes:
+  - Map_Paint_Factory
+  - Map_Paint_IceLake
+  factoryLayer: {fileID: 0}
   onlyArena: -1
   floorCenter: {x: -1400, y: 300, z: -1400}
   cellsPerSide: 48
@@ -1021,6 +1026,7 @@ MonoBehaviour:
   - 20
   - 10
   radioPingHold: 1.8
+  generatedCities: []
   onlyArena: -1
 --- !u!114 &614448335
 MonoBehaviour:
@@ -1460,6 +1466,9 @@ MonoBehaviour:
   library: {fileID: 11400000, guid: fc991fc1b9bcda745bd9d02a1abc7b60, type: 2}
   model: 0
   color: {r: 0.95, g: 0.26, b: 0.21, a: 1}
+  finish: 0
+  rimColor: -1
+  hat: -1
 --- !u!114 &710504059
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1552,7 +1561,6 @@ MonoBehaviour:
     espBrakeShare: 0.08
   simProfileVersion: 11
   boostRampTime: 0.15
-  simAirUprightStrength: 3
   kerbMaxLift: 1.6
   kerbContactHeight: 0.55
   kerbStepHeight: 0.42
@@ -1599,12 +1607,12 @@ MonoBehaviour:
   boostRegenPerSecond: 0.35
   boostEmptyDelay: 10
   centerOfMass: {x: 0, y: 0.25, z: 0}
-  airUprightStrength: 6
   autoFlipDelay: 3
   roofFriction: 0.7
   minBumpSpeed: 3
   bumpSpin: 0.08
-  bumpDrag: 0.15
+  carRubFriction: 0.3
+  impactLeanKick: {x: 10, y: 75}
   minCrashSpeed: 3
   tintRenderers: []
   bodyRollPerG: 2.5

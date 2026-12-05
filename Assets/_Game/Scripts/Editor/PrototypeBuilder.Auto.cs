@@ -61,6 +61,8 @@ namespace CarParty.EditorTools
                     else if (path.Contains("/Art/Arenas/Park")) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Football_")) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Combat")) playgroundDue = true;
+                    else if (path.EndsWith(PaintFactoryModelPath)) playgroundDue = true;
+                    else if (path.EndsWith(PaintIceLakeModelPath)) playgroundDue = true;
                 }
             }
         }
@@ -108,6 +110,8 @@ namespace CarParty.EditorTools
                 Try("football maps", BuildFootballMapsIfOutOfDate);
                 Try("park maps", UpdateParkMaps);
                 Try("combat maps", BuildCombatMapsIfOutOfDate); // after the playground's
+                Try("paint factory", UpdatePaintFactory); // after the playground's
+                Try("paint ice lake", UpdatePaintIceLake); // after the factory's: arena 5
             }
             if (driftPortDue)
             {
@@ -158,6 +162,8 @@ namespace CarParty.EditorTools
             BuildFootballMapsIfOutOfDate();
             UpdateParkMaps();
             BuildCombatMapsIfOutOfDate();
+            UpdatePaintFactory();
+            UpdatePaintIceLake();
             DriftPortBuilder.BuildIfOutOfDate();
             DriftMapBuilder.BuildIfOutOfDate();
             DriftTeaBuilder.BuildIfOutOfDate();

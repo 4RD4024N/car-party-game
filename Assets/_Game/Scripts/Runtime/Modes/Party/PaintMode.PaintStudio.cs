@@ -5,16 +5,69 @@ namespace CarParty.Modes
     /// <summary>The paint war's arenas: this round's comes from the map choice, the same on every machine; each masks cells out of the paint.</summary>
     public partial class PaintMode
     {
-        const int Arenas = 4;
+        const int CodeArenas = 4;
         const int StudioArena = 0, HoliArena = 1, ComicArena = 2, TileArena = 3;
         static readonly string[] ArenaNames = { "Ressam Atölyesi", "Holi Festivali", PaintComicArena.DisplayName, PaintTileArena.MapName };
+        /// <summary>Modelled arenas: each of mapScenes is one more arena after the coded ones, its floor built onto the scene. Name by scene.</summary>
+        static readonly System.Collections.Generic.Dictionary<string, string> SceneArenaNames = new()
+        {
+            ["Map_Paint_Factory"] = "Boya Fabrikası",
+            ["Map_Paint_IceLake"] = "Buz Gölü",
+        };
+        int Arenas => CodeArenas + MapSceneCount;
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
-        string ArenaName => ArenaNames[Arena];
+        /// <summary>This round's arena is a modelled scene (one of mapScenes) rather than one built in code.</summary>
+        bool Modelled => Arena >= CodeArenas;
+        string ModelledScene => MapSceneAt(Arena - CodeArenas);
+        protected override bool BuildsOverSceneFor(int choice) => Mathf.Abs(choice) % Arenas >= CodeArenas;
+        protected override int SceneIndexFor(int choice) => Mathf.Max(0, Mathf.Abs(choice) % Arenas - CodeArenas);
+        /// <summary>A modelled arena's floor is always this many cells a side: its scene is modelled to fit (3 m cells, 120 m).</summary>
+        public const int ModelledCells = 40;
+        public const int FactoryCells = ModelledCells;
+        /// <summary>
+        /// A modelled arena's cells under something solid, written by its Blender script to Resources/PaintMaps/Paint&lt;Name&gt;Mask.txt for scene Map_Paint_&lt;Name&gt;:
+        /// one line per row (z), '.' paint, '#' solid, 'b' paint but no bomb or bot target.
+        /// </summary>
+        public static string MaskResourceFor(string scene) => "PaintMaps/Paint" + scene.Replace("Map_Paint_", "") + "Mask";
+
+        [Tooltip("A modelled arena's paint layer (PAINT_ mesh, UVs across the 120 m floor), set by the loaded scene's map links.")]
+        [SerializeField] Renderer factoryLayer;
+        Renderer factoryBound;
+
+        // the layer's own material (see-through lit, made with the scene) carries this round's paint texture
+        void BindFactoryLayer()
+        {
+            if (!factoryLayer || !texture) return;
+            if (floorMaterial) Destroy(floorMaterial);
+            floorMaterial = new Material(factoryLayer.sharedMaterial) { name = "PaintFloor" };
+            floorMaterial.SetTexture("_BaseMap", texture);
+            floorMaterial.SetTexture("_MainTex", texture);
+            factoryLayer.sharedMaterial = floorMaterial;
+            factoryBound = factoryLayer;
+        }
+
+        static byte[] ModelledMask(string scene, int side)
+        {
+            var mask = new byte[side * side];
+            var asset = Resources.Load<TextAsset>(MaskResourceFor(scene));
+            if (!asset) return mask;
+            var rows = asset.text.Replace("\r", "").Split('\n');
+            for (int z = 0; z < side && z < rows.Length; z++)
+                for (int x = 0; x < side && x < rows[z].Length; x++)
+                    mask[z * side + x] = rows[z][x] switch
+                    {
+                        '#' => (byte)(MaskSolid | MaskNoBomb | MaskNoTarget),
+                        'b' => (byte)(MaskNoBomb | MaskNoTarget),
+                        _ => 0,
+                    };
+            return mask;
+        }
+        string ArenaName => !Modelled ? ArenaNames[Arena] : SceneArenaNames.TryGetValue(ModelledScene, out var name) ? name : ModelledScene;
         bool Holi => Arena == HoliArena;
         int lastArena = -1;
         int botGridArena = -1;
-        [Tooltip("Always this arena (0 Ressam Atölyesi, 1 Holi Festivali, 2 Çizgi Roman, 3 Çini Avlusu), to try one out; -1: another each time.")]
+        [Tooltip("Always this arena (0 Ressam Atölyesi, 1 Holi Festivali, 2 Çizgi Roman, 3 Çini Avlusu, 4+ the modelled scenes in mapScenes order), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         /// <summary>Host, before a round: another arena than last time.</summary>
@@ -86,6 +139,7 @@ namespace CarParty.Modes
                     if ((studio[i] & MaskSolid) != 0) studio[i] |= MaskNoTarget;
                 return studio;
             }
+            if (Modelled) return ModelledMask(ModelledScene, SideX);
             var mask = new byte[CellCount];
             for (int z = 0; z < SideZ; z++)
             for (int x = 0; x < SideX; x++)

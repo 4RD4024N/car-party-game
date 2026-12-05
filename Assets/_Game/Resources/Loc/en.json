@@ -261,6 +261,8 @@
   "map.paint.1": "Holi Festival",
   "map.paint.2": "Comic Book",
   "map.paint.3": "Tile Courtyard",
+  "map.paint.4": "Paint Factory",
+  "map.paint.5": "Ice Lake",
 
   "hud.team.score.red": "▲ {a}",
   "hud.team.score.blue": "● {a}",
