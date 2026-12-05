@@ -59,6 +59,7 @@ namespace CarParty.EditorTools
                     else if (path.Contains("/Art/Arenas/Cops")) playgroundDue = true;
                     else if (IsSumoMapModel(path)) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Park")) playgroundDue = true;
+                    else if (path.Contains("/Art/Arenas/Football_")) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Combat")) playgroundDue = true;
                 }
             }
@@ -104,10 +105,7 @@ namespace CarParty.EditorTools
                 Try("cops maps", BuildCopsMapsIfOutOfDate); // after the playground's
                 Try("hill maps", BuildHillMapsIfOutOfDate);
                 Try("sumo maps", UpdateSumoMaps); // after the playground's
-                Try("football beach", BuildFootballBeachIfOutOfDate);
-                Try("football volcano", BuildFootballVolcanoIfOutOfDate);
-                Try("football ice fjord", BuildFootballIceIfOutOfDate);
-                Try("football pitches", BuildFootballThemesIfOutOfDate); // last, so the mode's list is complete
+                Try("football maps", BuildFootballMapsIfOutOfDate);
                 Try("park maps", UpdateParkMaps);
                 Try("combat maps", BuildCombatMapsIfOutOfDate); // after the playground's
             }
@@ -183,8 +181,7 @@ namespace CarParty.EditorTools
             bool artChanged = PartyArtOutOfDate(text);
             bool weaponsChanged = WeaponModelsOutOfDate(text);
             bool sumoChanged = !mapsInside && SumoMapsOutOfDate();
-            bool footballChanged = !mapsInside && FootballMapOutOfDate();
-            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged && !sumoChanged && !footballChanged) return;
+            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged && !sumoChanged) return;
 
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
@@ -197,8 +194,7 @@ namespace CarParty.EditorTools
                     EditorSceneManager.MarkSceneDirty(scene);
                     EditorSceneManager.SaveScene(scene);
                 }
-                if (footballChanged) AddArenasToPlayground();
-                if (mapsInside || footballChanged) SplitMapsIntoScenes();
+                if (mapsInside) SplitMapsIntoScenes();
                 if (sumoChanged) RebuildSumoMaps();
             }
             finally

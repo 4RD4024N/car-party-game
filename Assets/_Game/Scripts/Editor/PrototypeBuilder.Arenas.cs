@@ -12,29 +12,13 @@ namespace CarParty.EditorTools
         public static void AddArenasToPlayground()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
-
-            // networked balls are kept with their ids, only the old pitch goes
-            var ballObject = GameObject.Find("Ball");
-            if (ballObject) ballObject.transform.SetParent(null, true);
-            var ball2Object = GameObject.Find(SecondBallName);
-            if (ball2Object) ball2Object.transform.SetParent(null, true);
-            foreach (var root in scene.GetRootGameObjects().Where(r => r.name is "FootballField" or "FootballStadium"
-                         or "FootballSpawnPoints" or "SumoArena" or "SumoArenas" or "ArenaSpawnPoints").ToList())
+            foreach (var root in scene.GetRootGameObjects().Where(r => r.name is "SumoArena" or "SumoArenas" or "ArenaSpawnPoints").ToList())
                 Object.DestroyImmediate(root);
-            var ball = ballObject ? ballObject.GetComponent<Rigidbody>() : CreateFootballBall(FootballFieldCenter + Vector3.up * 2f);
-            DressBall(ball.gameObject);
-
-            var football = BuildFootballStadium(FootballFieldCenter, ball);
             var arenas = BuildSumoArenas(PlaygroundArenaTop);
-
-            var footballMode = Object.FindFirstObjectByType<FootballMode>();
-            if (footballMode) Configure(footballMode, football.spawns, ("field", football.frame), ("ball", ball), ("ball2", football.ball2),
-                ("goalLine", football.goalLine), ("goalHalfWidth", football.goalHalfWidth), ("goalHeight", football.goalHeight));
             var sumo = Object.FindFirstObjectByType<SumoMode>();
             if (sumo) Configure(sumo, System.Array.Empty<Transform>(), ("arenas", arenas));
-
             SaveWithNetworkIds(scene, PlaygroundScenePath);
-            Debug.Log($"[CarParty] Arenas added: football goal line {football.goalLine:0.0} m, mouth {football.goalHalfWidth * 2f:0.0} × {football.goalHeight:0.0} m; {arenas.Count} sumo arenas");
+            Debug.Log($"[CarParty] Arenas added: {arenas.Count} sumo arenas");
         }
 
         static void Configure(GameMode mode, Transform[] spawns, params (string name, object value)[] settings)
@@ -97,90 +81,6 @@ namespace CarParty.EditorTools
             ("GoalPostBlueLeft", 1f, -1f), ("GoalPostBlueRight", 1f, 1f),
         };
         const float GoalPostRadius = 0.35f;
-
-        static (Transform frame, Transform[] spawns, float goalLine, float goalHalfWidth, float goalHeight, Rigidbody ball2)
-            BuildFootballStadium(Vector3 center, Rigidbody ball, string modelPath = FootballModelPath)
-        {
-            var root = InstantiatePrefixedModel(modelPath, "FootballStadium", center).transform;
-            var fieldCenter = FindPrefixed(root, "MK_FIELD_CENTER");
-            var red = FindPrefixed(root, "MK_GOAL_RED");
-            var blue = FindPrefixed(root, "MK_GOAL_BLUE");
-            var ballSpawn = FindPrefixed(root, "MK_BALL_SPAWN");
-
-            Vector3 c = fieldCenter ? fieldCenter.position : center;
-            Vector3 toBlue = blue.position - c;
-            toBlue.y = 0f;
-            var frame = new GameObject("FootballField").transform;
-            frame.SetParent(root, false);
-            frame.SetPositionAndRotation(c, Quaternion.LookRotation(Vector3.Cross(toBlue.normalized, Vector3.up), Vector3.up));
-
-            float goalLine = toBlue.magnitude;
-            Vector3 mouth = blue.lossyScale;
-            float goalHalfWidth = Mathf.Abs(mouth.x) * 0.5f;
-            float goalHeight = Mathf.Abs(mouth.y);
-            if (red && Mathf.Abs((red.position - c).magnitude - goalLine) > 0.5f)
-                Debug.LogWarning("[CarParty] The football goals aren't the same distance from the centre.");
-
-            if (ball)
-            {
-                ball.transform.SetParent(root, true);
-                ball.transform.position = ballSpawn ? ballSpawn.position : c + Vector3.up * 2f;
-            }
-
-            // second ball: the scene's (id kept) or a new one, parked under the pitch
-            var ball2Object = GameObject.Find(SecondBallName);
-            var ball2 = ball2Object ? ball2Object.GetComponent<Rigidbody>() : CreateFootballBall(c + Vector3.down * SecondBallParkDepth);
-            if (ball2Object) DressBall(ball2Object);
-            ball2.name = SecondBallName;
-            ball2.transform.SetParent(root, true);
-            ball2.transform.position = c + Vector3.down * SecondBallParkDepth;
-            ball2.useGravity = false;
-            ball2.isKinematic = true;
-
-            // goal posts have no colliders (the modelled frame keeps the ball in)
-            foreach (var (name, side, z) in GoalPosts)
-            {
-                var material = CreateMaterial(side < 0f ? "GoalPostRed" : "GoalPostBlue",
-                    side < 0f ? new Color(0.95f, 0.2f, 0.15f) : new Color(0.2f, 0.45f, 0.95f), 0.4f);
-                var post = Solid(PrimitiveType.Cylinder, name, frame, new Vector3(side * goalLine, goalHeight * 0.5f, z * goalHalfWidth),
-                    Vector3.zero, new Vector3(GoalPostRadius * 2f, goalHeight * 0.5f, GoalPostRadius * 2f), material);
-                var collider = post.GetComponent<Collider>();
-                if (collider) Object.DestroyImmediate(collider);
-            }
-
-            var spawnRoot = new GameObject("FootballSpawnPoints").transform;
-            var markers = FindAllPrefixed(root, "MK_SPAWN_");
-            var spawns = markers.Select((m, i) => SpawnAbove(m, spawnRoot, $"Spawn_{i + 1}", 0.3f)).ToArray();
-            return (frame, spawns, goalLine, goalHalfWidth, goalHeight, ball2);
-        }
-
-        public static bool FootballMapOutOfDate()
-        {
-            foreach (string path in new[] { $"{MapsFolder}/Map_Football.unity", PlaygroundScenePath })
-            {
-                if (!System.IO.File.Exists(path)) continue;
-                string text = System.IO.File.ReadAllText(path);
-                if (!text.Contains("m_Name: FootballStadium")) continue;
-                return !text.Contains($"m_Name: {SecondBallName}") || GoalPosts.Any(p => !text.Contains($"m_Name: {p.name}"));
-            }
-            return false;
-        }
-
-        static Rigidbody CreateFootballBall(Vector3 position)
-        {
-            var ballMaterial = CreateMaterial("Ball", new Color(1f, 0.95f, 0.85f), 0.5f);
-            var ballObject = Solid(PrimitiveType.Sphere, "Ball", null, position, Vector3.zero, Vector3.one * 3f, ballMaterial);
-            ballObject.GetComponent<SphereCollider>().sharedMaterial = GetBallPhysicsMaterial();
-            AddBody(ballObject, 40f);
-            var ball = ballObject.GetComponent<Rigidbody>();
-            ball.linearDamping = 0.15f;
-            ball.angularDamping = 0.3f;
-            ball.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            MakeNetworked(ballObject);
-            DressBall(ballObject);
-            return ball;
-        }
-
 
         static SumoArenaSet BuildSumoArenas(Vector3 origin)
         {

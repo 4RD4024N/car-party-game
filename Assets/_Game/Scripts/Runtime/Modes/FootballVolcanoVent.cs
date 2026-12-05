@@ -171,7 +171,7 @@ namespace CarParty.Modes
             {
                 if (!r) continue;
                 r.GetPropertyBlock(block);
-                block.SetColor(EmissionColorId, Color.white * strength);
+                block.SetColor(EmissionColorId, Color.white * (0.6f + strength * 0.25f));
                 r.SetPropertyBlock(block);
             }
             if (glowLight) glowLight.intensity = strength * LightPerGlow;

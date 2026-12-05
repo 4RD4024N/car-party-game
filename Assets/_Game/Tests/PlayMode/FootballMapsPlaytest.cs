@@ -59,7 +59,7 @@ namespace CarParty.Tests
                 goalsToWinField.SetValue(football, 99);
                 string only = Environment.GetEnvironmentVariable("FOOTBALL_ONLY") ?? string.Empty;
                 bool trace = Environment.GetEnvironmentVariable("FOOTBALL_TRACE") == "1";
-                foreach (string scene in all.Where(s => only.Length == 0 || only.Split(',').Any(o => o.Length > 0 && s.IndexOf(o, StringComparison.OrdinalIgnoreCase) >= 0)).ToArray())
+                foreach (string scene in all.Where(s => only.Length == 0 || only.Split(',').Any(o => o.Length > 0 && (all.Contains(o) ? s == o : s.IndexOf(o, StringComparison.OrdinalIgnoreCase) >= 0))).ToArray())
                 {
                     scenesField.SetValue(football, new[] { scene });
                     yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 60f);
@@ -108,6 +108,7 @@ namespace CarParty.Tests
                             int before = (int)redField.GetValue(football) + (int)blueField.GetValue(football);
                             for (int f = 0; f < 20; f++)
                             {
+                                if (!ball) { Debug.LogWarning($"[FootballMaps] {scene}: ball gone during '{tag}', state {gm.State}, clock {football.TimeRemaining:0.0}, t {Time.time:0.0}, map {football.MapKey}"); break; }
                                 ball.isKinematic = false;
                                 ball.linearVelocity = Vector3.zero;
                                 ball.angularVelocity = Vector3.zero;
@@ -145,6 +146,7 @@ namespace CarParty.Tests
             if (Camera.main) cam.CopyFrom(Camera.main);
             cam.enabled = false;
             cam.farClipPlane = 1500f;
+            PostProcessing(cam);
             void Shot(string tag, Vector3 from, Vector3 at)
             {
                 Vector3 f = field.TransformPoint(from), a = field.TransformPoint(at);
@@ -156,6 +158,16 @@ namespace CarParty.Tests
             Shot("side_low", new Vector3(0f, 2.5f, -20f), new Vector3(0f, 3f, 30f));
             Shot("outside", new Vector3(55f, 14f, 50f), new Vector3(0f, 2f, 0f));
             Object.Destroy(go);
+        }
+
+        // the stills show the game's grading and bloom, as a player's camera does
+        static void PostProcessing(Camera cam)
+        {
+            var type = Type.GetType("UnityEngine.Rendering.Universal.UniversalAdditionalCameraData, Unity.RenderPipelines.Universal.Runtime");
+            if (type == null) return;
+            var data = cam.GetComponent(type) ?? cam.gameObject.AddComponent(type);
+            type.GetProperty("renderPostProcessing")?.SetValue(data, true);
+            cam.allowHDR = true;
         }
 
         static void Render(Camera cam, string name)

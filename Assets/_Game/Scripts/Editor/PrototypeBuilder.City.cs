@@ -13,7 +13,6 @@ namespace CarParty.EditorTools
         const string CityFolder = Root + "/Art/City";
         const string CityModelPath = CityFolder + "/City.fbx";
         const string CityPalettePath = CityFolder + "/city_palette.png";
-        const string FootballModelPath = Root + "/Art/Arenas/FootballField.fbx";
         const string SumoModelPath = Root + "/Art/Arenas/SumoArenas.fbx";
         static readonly Vector3 CityOrigin = new(700f, 0f, 0f);
 
@@ -260,7 +259,7 @@ namespace CarParty.EditorTools
 
         public static void ReportArenas()
         {
-            ReportPrefixedModel(FootballModelPath);
+            foreach (var map in FootballMaps) ReportPrefixedModel(FootballMapModel(map.theme));
             ReportPrefixedModel(SumoModelPath);
         }
 

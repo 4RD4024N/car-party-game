@@ -158,8 +158,6 @@ namespace CarParty.EditorTools
 
             var lobby = BuildLobby();
             var sumoArenas = BuildSumoArenas(PlaygroundArenaTop);
-            var ball = CreateFootballBall(FootballFieldCenter + Vector3.up * 2f);
-            var football = BuildFootballStadium(FootballFieldCenter, ball);
             var bombSpawns = CreateSpawnRing("BombSpawnPoints", new Vector3(0f, 0f, 10f), 12f);
 
             var systems = NewGameSystems();
@@ -167,8 +165,9 @@ namespace CarParty.EditorTools
             FinishGameSystems(systems, lobby.spawns,
                 AddMode<SumoMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
                 AddMode<KingOfTheHillMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
-                AddMode<FootballMode>(systems, football.spawns, ("field", football.frame), ("ball", ball),
-                    ("goalLine", football.goalLine), ("goalHalfWidth", football.goalHalfWidth), ("goalHeight", football.goalHeight)),
+                // pitch, balls and starts come with each football map (MapLinks)
+                AddMode<FootballMode>(systems, System.Array.Empty<Transform>(),
+                    ("goalLine", FootballGoalLine), ("goalHalfWidth", FootballGoalHalfWidth), ("goalHeight", FootballGoalHeight)),
                 AddMode<RaceMode>(systems, System.Array.Empty<Transform>(), ("laps", TrackLaps),
                     ("roundTimeLimit", TrackRoundTime)),
                 AddMode<BombMode>(systems, bombSpawns),

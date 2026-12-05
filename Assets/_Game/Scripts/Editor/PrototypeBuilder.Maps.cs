@@ -23,7 +23,7 @@ namespace CarParty.EditorTools
             ("Map_Sumo", new[] { "SumoArenas" }, new[] { typeof(SumoMode) }),
             // the combat race has its own tracks (CombatMaps)
             ("Map_Race", new[] { "RaceTracks" }, new[] { typeof(RaceMode) }),
-            ("Map_Football", new[] { "FootballStadium", "FootballSpawnPoints" }, new[] { typeof(FootballMode) }),
+            // football has its own maps (FootballMaps)
             // the bomb builds its arena in code (BombMode.Arena)
             ("Map_Ground", new[] { "Environment", "Walls", "Ramps", "Crates", "Cones", "Trees", "ParkedCar_Yellow", "ParkedCar_Blue", "BombSpawnPoints" },
                 System.Array.Empty<System.Type>()),

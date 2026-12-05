@@ -25,8 +25,7 @@ namespace CarParty.Modes
         [SerializeField] float goalLine = 22f;
         [SerializeField] float goalHalfWidth = 4f;
         [SerializeField] float goalHeight = 4f;
-        [Tooltip("How far past the goal line (in the frame's units) a ball can still score; 0: no limit (a map with play " +
-                 "behind its goals sets it while it is loaded, see FootballIceRink).")]
+        [Tooltip("How far past the goal line (in the frame's units) a ball can still score; 0: no limit.")]
         [SerializeField] float goalDepth = 0f;
         [SerializeField] float ballOutHeight = -6f;
         [Tooltip("Goals that win the round (or the most when the time runs out).")]
