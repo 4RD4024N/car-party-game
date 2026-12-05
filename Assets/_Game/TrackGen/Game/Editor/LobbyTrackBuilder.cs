@@ -233,6 +233,7 @@ namespace CarParty.TrackGen.Game.EditorTools
 
             SetObj(so, "concreteMaterial", LoadMat(LobbyArt + "LobbyGround_Concrete.mat") ?? LoadMat(MaterialsFolder + "/M_TrackGen_Concrete.mat"));
             SetObj(so, "driftAsphaltMaterial", LoadMat(LobbyArt + "LobbyGround_AsphaltWorn.mat") ?? LoadMat(AsphaltPath));
+            SetObj(so, "pavingMaterial", LoadMat(LobbyArt + "LobbyGround_Paving.mat") ?? LoadMat(LobbyArt + "LobbyGround_Concrete.mat"));
             SetObj(so, "showroomTileMaterial", LoadMat(LobbyArt + "LobbyGround_ShowroomTile.mat") ?? LoadMat(LobbyArt + "LobbyGround_Concrete.mat"));
             SetObj(so, "glassMaterial", LoadMat(LobbyArt + "LobbyGlass.mat"));
             SetObj(so, "glowMaterial", LoadMat(LobbyArt + "LobbyGarage_Glow.mat"));
@@ -271,6 +272,20 @@ namespace CarParty.TrackGen.Game.EditorTools
             SetObj(so, "toolChestPrefab", LoadPrefab(DriftProps + "ToolChest.prefab"));
             SetObj(so, "tireRackPrefab", LoadPrefab(DriftProps + "TireRack.prefab"));
             SetObj(so, "sponsorBarrierPrefab", LoadPrefab(DriftProps + "SponsorBarrier.prefab"));
+            SetObj(so, "grandstandPrefab", LoadPrefab(DriftProps + "Grandstand.prefab"));
+            SetObj(so, "containerPrefab", LoadPrefab(DriftProps + "Container.prefab"));
+            SetObj(so, "festivalArchPrefab", LoadPrefab(DriftProps + "FestivalArch.prefab"));
+            SetObj(so, "eventDisplayPrefab", LoadPrefab(DriftProps + "EventDisplay.prefab"));
+            SetObj(so, "crowdFencePrefab", LoadPrefab(DriftProps + "CrowdFence.prefab"));
+            SetObj(so, "generatorPrefab", LoadPrefab(DriftProps + "Generator.prefab"));
+            SetObj(so, "floorJackPrefab", LoadPrefab(DriftProps + "FloorJack.prefab"));
+            SetObj(so, "spareWheelPrefab", LoadPrefab(DriftProps + "SpareWheel.prefab"));
+            SetObj(so, "oilDrumPrefab", LoadPrefab(DriftProps + "OilDrum.prefab"));
+            SetObj(so, "cargoCratePrefab", LoadPrefab(DriftProps + "CargoCrate.prefab"));
+            SetObj(so, "flightCasePrefab", LoadPrefab(DriftProps + "FlightCase.prefab"));
+            SetObj(so, "palletPrefab", LoadPrefab(DriftProps + "Pallet.prefab"));
+            SetObj(so, "spectatorStandingPrefab", LoadPrefab(DriftProps + "SpectatorStanding.prefab"));
+            SetObj(so, "spectatorCheeringPrefab", LoadPrefab(DriftProps + "SpectatorCheering.prefab"));
 
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(setup);
