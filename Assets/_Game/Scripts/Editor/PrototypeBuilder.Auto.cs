@@ -112,6 +112,7 @@ namespace CarParty.EditorTools
                 Try("combat maps", BuildCombatMapsIfOutOfDate); // after the playground's
                 Try("paint factory", UpdatePaintFactory); // after the playground's
                 Try("paint ice lake", UpdatePaintIceLake); // after the factory's: arena 5
+                Try("bomb maps", RegisterBombFisekhane); // after the playground's
             }
             if (driftPortDue)
             {
@@ -164,6 +165,7 @@ namespace CarParty.EditorTools
             BuildCombatMapsIfOutOfDate();
             UpdatePaintFactory();
             UpdatePaintIceLake();
+            RegisterBombFisekhane();
             DriftPortBuilder.BuildIfOutOfDate();
             DriftMapBuilder.BuildIfOutOfDate();
             DriftTeaBuilder.BuildIfOutOfDate();

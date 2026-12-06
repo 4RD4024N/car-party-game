@@ -17,11 +17,12 @@ namespace CarParty.Modes
     /// <item><see cref="Drop"/>: a container (<see cref="Yaw"/>) falls on <see cref="B"/>, a ring <see cref="Size"/> wide marks where; it stays as an obstacle.</item>
     /// <item><see cref="Riser"/>: a round floor patch <see cref="Size"/> across at <see cref="A"/> heaves up <see cref="B"/>.y m, then sinks.</item>
     /// <item><see cref="Bar"/>: a beam <see cref="Size"/> long, <see cref="B"/>.y tall, rises at <see cref="A"/> along <see cref="Yaw"/>, turns for <see cref="Duration"/>, sinks.</item>
+    /// <item><see cref="Shell"/>: a stray firework shell dives onto <see cref="B"/> (from <see cref="Yaw"/>'s side) and bursts there, a ring <see cref="Size"/> wide marks where; nothing stays.</item>
     /// </list>
     /// </summary>
     public struct ArenaHazard : IEquatable<ArenaHazard>, INetworkSerializeByMemcpy
     {
-        public const byte None = 0, Gust = 1, Boulder = 2, Drop = 3, Riser = 4, Bar = 5;
+        public const byte None = 0, Gust = 1, Boulder = 2, Drop = 3, Riser = 4, Bar = 5, Shell = 6;
 
         public byte Kind;
         public ushort Id;
@@ -48,6 +49,7 @@ namespace CarParty.Modes
         static readonly Color Concrete = new(0.55f, 0.52f, 0.48f);
         static readonly Color BarYellow = new(0.85f, 0.62f, 0.1f);
         const float DropHeight = 26f;
+        const float ShellHeight = 70f, ShellReach = 45f;  // where a shell's dive starts: up, and out to Yaw's side
 
         public const float BarTurnSeconds = 9f;  // s per full turn of the bar
         public const float BarSink = 1f;  // s at the end over which a bar sinks
@@ -85,6 +87,7 @@ namespace CarParty.Modes
                 case ArenaHazard.Drop: ShowDrop(hazard, t); break;
                 case ArenaHazard.Riser: ShowRiser(hazard, t); break;
                 case ArenaHazard.Bar: ShowBar(hazard, t); break;
+                case ArenaHazard.Shell: ShowShell(hazard, t); break;
             }
         }
 
@@ -120,6 +123,25 @@ namespace CarParty.Modes
                     ArenaKit.Dress(thing, BombMode.ContainerKeys[0]);
                     thing.transform.SetPositionAndRotation(hazard.B + Vector3.up * (1.3f + DropHeight), Quaternion.Euler(0f, hazard.Yaw, 0f));
                     break;
+                case ArenaHazard.Shell:
+                {
+                    marker = RingMarker(hazard.B, hazard.Size);
+                    thing = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    thing.name = "FireworkShell";
+                    Destroy(thing.GetComponent<Collider>());
+                    thing.transform.localScale = Vector3.one * 0.9f;
+                    var look = thing.GetComponent<Renderer>();
+                    look.sharedMaterial = ArenaKit.Glow(ShellGlow, 4f);
+                    look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    var trail = thing.AddComponent<TrailRenderer>();
+                    trail.time = 0.6f;
+                    trail.startWidth = 0.8f;
+                    trail.endWidth = 0f;
+                    trail.sharedMaterial = look.sharedMaterial;
+                    trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    thing.transform.position = ShellFrom(hazard);
+                    break;
+                }
                 case ArenaHazard.Riser:
                     marker = RingMarker(hazard.A, hazard.Size * 0.5f);
                     thing = Body(PrimitiveType.Sphere, "Riser", new Vector3(hazard.Size, hazard.B.y * 2f, hazard.Size), Concrete, out thingBody);
@@ -238,6 +260,92 @@ namespace CarParty.Modes
                 thing = null;
                 thingBody = null;
             }
+        }
+
+        static readonly Color ShellGlow = new(1f, 0.55f, 0.15f);
+
+        static Vector3 ShellFrom(ArenaHazard hazard) =>
+            hazard.B + Vector3.up * ShellHeight + Quaternion.Euler(0f, hazard.Yaw, 0f) * Vector3.forward * ShellReach;
+
+        // the shell shows high up when the ring does and dives in over the warning and the fall, quicker and quicker; it bursts on the ring
+        void ShowShell(ArenaHazard hazard, float t)
+        {
+            if (!warned && t >= -hazard.Warn)
+            {
+                warned = true;
+                SoundBank.PlayAt(SoundBank.Alarm, hazard.B, 0.9f);
+            }
+            if (t < hazard.Duration)
+            {
+                Pulse(t);
+                float u = Mathf.Clamp01((t + hazard.Warn) / Mathf.Max(0.1f, hazard.Warn + hazard.Duration));
+                if (thing) thing.transform.position = Vector3.Lerp(ShellFrom(hazard), hazard.B + Vector3.up * 0.6f, u * u * u);
+                return;
+            }
+            if (struck) return;
+            struck = true;
+            PartyFx.Explosion(hazard.B + Vector3.up * 0.6f, 5f);
+            ShellBurst(hazard.B + Vector3.up * 1.5f);
+            if (marker) Destroy(marker);
+            if (thing) Destroy(thing);
+            thing = null;
+        }
+
+        static readonly Color[] ShellColours =
+        {
+            new(1f, 0.3f, 0.25f), new(1f, 0.85f, 0.3f), new(0.35f, 1f, 0.45f), new(0.35f, 0.6f, 1f), new(1f, 0.4f, 0.85f),
+        };
+
+        static Material shellSparks;
+
+        // the shell's stars: one colour a burst, thrown out round the blast and fading
+        static void ShellBurst(Vector3 at)
+        {
+            if (!shellSparks)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (!shader) return;
+                shellSparks = new Material(shader);
+                shellSparks.SetFloat("_Surface", 1f);
+                shellSparks.SetFloat("_Blend", 2f);
+                shellSparks.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                shellSparks.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                shellSparks.SetFloat("_ZWrite", 0f);
+                shellSparks.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                shellSparks.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
+            var go = new GameObject("ShellBurst");
+            go.transform.position = at;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.duration = 1f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.7f, 1.3f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(9f, 17f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+            main.gravityModifier = 0.5f;
+            main.startColor = ShellColours[UnityEngine.Random.Range(0, ShellColours.Length)];
+            main.maxParticles = 160;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 140) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.6f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = shellSparks;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ps.Play();
+            Destroy(go, 2.5f);
         }
 
         void ShowRiser(ArenaHazard hazard, float t)

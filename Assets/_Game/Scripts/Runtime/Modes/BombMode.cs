@@ -66,7 +66,7 @@ namespace CarParty.Modes
         public override string DisplayName => Loc.T("mode.bomb.name");
         public override ChaosKind Chaos => ChaosKind.Oil;
 
-        public override ScreenGrade Grade => MapShown && Arena == MetroArena ? MetroGrade : new()
+        public override ScreenGrade Grade => MapShown && Arena == MetroArena ? MetroGrade : MapShown && Modelled ? FisekhaneGrade : new()
         {
             Temperature = 24f, Tint = 4f, Saturation = 8f, Contrast = 12f, Exposure = 0.05f, Vignette = 0.06f,
             Filter = new Color(1.05f, 0.97f, 0.9f),

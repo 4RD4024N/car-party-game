@@ -13,7 +13,7 @@ namespace CarParty.Modes
         [Header("Arena (the bomb factory)")]
         [UnityEngine.Serialization.FormerlySerializedAs("center")]
         [SerializeField] Vector3 factoryCenter = new(1800f, 300f, 2400f);
-        Vector3 center => Arena == MetroArena ? MetroCenter : factoryCenter;
+        Vector3 center => Arena == MetroArena ? MetroCenter : Modelled ? FisekhaneCenter : factoryCenter;
 
         const float Half = 70f;
         const float PlazaHalf = 12f, PlazaHeight = 1.2f;
@@ -40,12 +40,18 @@ namespace CarParty.Modes
 
         protected override bool BuildsMap => true;
 
-        const int Arenas = 4;
+        // the four built in code, then one more for each of mapScenes (modelled scenes, BombMode.Arena.Fisekhane.cs)
+        const int CodeArenas = 4;
         const int FactoryArena = 0, ScrapyardArena = 1, QuarryArena = 2, MetroArena = 3;
+        int Arenas => CodeArenas + MapSceneCount;
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
+        /// <summary>This round's arena is a modelled scene (one of mapScenes) rather than one built in code.</summary>
+        bool Modelled => Arena >= CodeArenas;
+        protected override bool BuildsOverSceneFor(int choice) => Mathf.Abs(choice) % Arenas >= CodeArenas;
+        protected override int SceneIndexFor(int choice) => Mathf.Max(0, Mathf.Abs(choice) % Arenas - CodeArenas);
         int lastArena = -1;
-        [Tooltip("Always this arena (0 factory, 1 scrapyard, 2 quarry, 3 metro), to try one out; -1: another each time.")]
+        [Tooltip("Always this arena (0 factory, 1 scrapyard, 2 quarry, 3 metro, 4+ the modelled scenes in mapScenes order: 4 Fişekhane), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         public override int PickMapChoice()
@@ -59,6 +65,11 @@ namespace CarParty.Modes
 
         protected override void BuildMap()
         {
+            if (Modelled)
+            {
+                BuildModelled();
+                return;
+            }
             switch (Arena)
             {
                 case ScrapyardArena: BuildScrapyard(); break;
@@ -446,6 +457,7 @@ namespace CarParty.Modes
         void StartHazards()
         {
             crane.Reset(first: 15f);
+            shells.Reset(first: 12f);
             boulders.Reset(first: 12f);
             StartMetroHazards();
         }
@@ -460,6 +472,11 @@ namespace CarParty.Modes
         {
             var net = PartyModeNet.Instance;
             if (!net || !MapShown) return;
+            if (Modelled)
+            {
+                TickModelledHazards(net);
+                return;
+            }
             if (Arena == MetroArena)
             {
                 TickMetroHazards();
@@ -514,6 +531,7 @@ namespace CarParty.Modes
                 if (navigation != null || !arenaRoot) return navigation;
                 Physics.SyncTransforms();
                 if (Arena == MetroArena) return navigation = MetroNavigation();
+                if (Modelled) return navigation = ModelledNavigation();
                 if (Arena != FactoryArena) return navigation = new BotNavGraph(Arena == ScrapyardArena ? ScrapyardNav() : QuarryNav());
                 var points = new List<Vector3>();
                 for (int k = 0; k < 8; k++)
