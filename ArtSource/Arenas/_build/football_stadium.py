@@ -108,7 +108,7 @@ K.sweep(steel, path, [(VI + 1.2, ZR1 - 0.75), (VI + 1.2, ZR1 - 1.3), (VI + 2.0, 
 
 # lamp banks along the roof edge; the four by the corners light the pitch in game
 lights, beams = [], K.UM()
-corner = [min(range(NP), key=lambda i, sx=sx, sy=sy: (path[i][0] - sx * 33) ** 2 + (path[i][1] - sy * 26) ** 2) for sx in (-1, 1) for sy in (-1, 1)]
+corner = [min(range(NP), key=lambda i, sx=sx, sy=sy: (path[i][0] - sx * (HX - 2.0)) ** 2 + (path[i][1] - sy * (HY + 2.0)) ** 2) for sx in (-1, 1) for sy in (-1, 1)]
 for i in range(0, NP, 6):
     c = at(i, VI + 1.6, ZR1 - 2.0)
     K.lamp_head(steel, glow, c, (path[i][0] * 0.25, path[i][1] * 0.25, 0.0), nx=4, ny=2, size=0.8)
@@ -184,9 +184,9 @@ props.build("DECO_props")
 N = 120
 K.terrain_um("DECO_ground_Paving_apron", K.rr_ring(HX + 1.0, HY + 1.0, 11.0, N), K.rr_ring(HX + 9.8, HY + 4.3, 15.3, N), 1, lambda x, y, t: S.G, 4.0)
 plaza_in = K.rr_ring(HX + 9.5 + VB, HY + 4.0 + VB, 15.0 + VB, N)
-K.terrain_um("DECO_ground_Paving_plaza", plaza_in, K.circle(112.0, N), 3, lambda x, y, t: S.G, 4.0)
+K.terrain_um("DECO_ground_Paving_plaza", plaza_in, K.circle(116.0, N), 3, lambda x, y, t: S.G, 4.0)
 hill = lambda x, y, t: S.G + (K.fbm(x, y, 190.0, 3, 2.0) * 9.0 + 4.0) * K.S.smooth((math.hypot(x, y) - 130.0) / 200.0)
-K.terrain_um("DECO_ground_Lawn", K.circle(112.0, N), K.circle(640.0, N), 9, hill, 6.0, power=1.5)
+K.terrain_um("DECO_ground_Lawn", K.circle(116.0, N), K.circle(640.0, N), 9, hill, 6.0, power=1.5)
 
 park, lampglow, pools = MB(), MB(), K.UM()
 for k in range(120):
@@ -220,7 +220,7 @@ for k in range(26):
 CARS = ("d62828", "2a5fa8", "f2f2ed", "18181a", "9aa0a8", "c9cdd2", "f5cc1a", "1a8c40", "3a3c41", "8a4a24")
 for sx in (-1, 1):   # car parks at both ends
     for row in range(4):
-        x = sx * (74.0 + row * 8.2 + (2.6 if row % 2 else 0.0))
+        x = sx * (HX + 39.0 + row * 8.2 + (2.6 if row % 2 else 0.0))
         for k in range(22):
             if rnd.random() < 0.78:
                 K.parked_car(park, x, -30.5 + k * 2.9, S.G, 0.0 if row % 2 else math.pi, rnd.choice(CARS))

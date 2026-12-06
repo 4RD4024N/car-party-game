@@ -24,7 +24,7 @@ RIN = [math.hypot(*p) for p in K.rr_ring(HX + 1.0, HY + 1.0, 11.0, NB)]
 
 def shore_r(a):
     c, s = math.cos(a), math.sin(a)
-    return (1.0 / math.sqrt((c / 104.0) ** 2 + (s / 84.0) ** 2)) * (1.0 + 0.14 * N.noise(Vector((c * 1.4, s * 1.4, 5.0))) + 0.05 * N.noise(Vector((c * 4.0, s * 4.0, 1.0))))
+    return (1.0 / math.sqrt((c / (HX + 69.0)) ** 2 + (s / (HY + 60.0)) ** 2)) * (1.0 + 0.14 * N.noise(Vector((c * 1.4, s * 1.4, 5.0))) + 0.05 * N.noise(Vector((c * 4.0, s * 4.0, 1.0))))
 
 
 def ground(x, y, t=0.0):
@@ -32,7 +32,7 @@ def ground(x, y, t=0.0):
     rin = RIN[int(round(a / math.tau * NB)) % NB]
     rs = shore_r(a)
     u = (r - rin) / (rs - rin)
-    dune = max(0.0, K.fbm(x, y, 34.0, 4, 1.0) * 2.6 + 1.3) + 4.5 * S.smooth((y - 38.0) / 26.0) * (0.6 + 0.4 * K.fbm(x, y, 22.0, 3, 4.0))
+    dune = max(0.0, K.fbm(x, y, 34.0, 4, 1.0) * 2.6 + 1.3) + 4.5 * S.smooth((y - (HY + 14.0)) / 26.0) * (0.6 + 0.4 * K.fbm(x, y, 22.0, 3, 4.0))
     z = G - 0.45 * max(0.0, u) + dune * S.smooth((u - 0.36) / 0.2) * S.smooth((0.88 - u) / 0.26) + 0.06 * K.fbm(x, y, 5.0, 2, 9.0) * S.smooth(u / 0.1)
     if u > 0.8:
         z = z + (SEA_Z - 0.3 - z) * S.smooth((u - 0.8) / 0.2)
@@ -64,7 +64,7 @@ frames.build("DECO_frames")
 stands = MB()
 seats = []
 for sy in (-1, 1):
-    for x0, x1 in ((-29.0, -2.5), (2.5, 29.0)):
+    for x0, x1 in ((-(HX - 6.0), -2.5), (2.5, HX - 6.0)):
         y0 = sy * (HY + 3.4)
         seats += K.bleacher(stands, x0, x1, y0, 6, lambda i, r: None if i % 9 == 8 else (PLANK if r % 2 else "9a5a3c"), frame_col=WOOD, concrete="7a5a3c", nosing="f5cc1a")
         yb = y0 + sy * 5.6
@@ -101,7 +101,7 @@ for k in range(14):
     a = rnd.uniform(0, math.tau)
     r = shore_r(a) * rnd.uniform(0.72, 0.9)
     ux, uy = r * math.cos(a), r * math.sin(a)
-    if abs(ux) < 34 and abs(uy) < HY + 14:
+    if abs(ux) < HX - 1 and abs(uy) < HY + 14:
         continue
     z = ground(ux, uy)
     ca, cb = STR[k % len(STR)]
@@ -157,7 +157,7 @@ for a in range(8):
     if a % 2:
         CL.spectator(props, sx_, sy_, hz + 0.85, math.degrees(math.atan2(-(hx - sx_), hy - sy_)), rnd, pose="stand", lod=1, sit=True, look=look(rnd, None))
 for k in range(8):   # huts along the northern dunes
-    x, y = -42.0 + k * 12.0 + rnd.uniform(-1, 1), 58.0 + rnd.uniform(-3, 3) - abs(k - 3.5) * 1.5
+    x, y = -42.0 + k * 12.0 + rnd.uniform(-1, 1), HY + 34.0 + rnd.uniform(-3, 3) - abs(k - 3.5) * 1.5
     if shore_r(math.atan2(y, x)) * 0.82 < math.hypot(x, y):
         continue
     z = ground(x, y) - 0.3
@@ -173,7 +173,7 @@ for k in range(8):   # huts along the northern dunes
     for sy in (-1, 1):
         props.face([(x - 1.6, y + sy * 1.8, z + 3.5), (x + 1.6, y + sy * 1.8, z + 3.5), (x, y + sy * 1.8, z + 4.65)], col, hint=(0, sy, 0))
     S.beam(props, (x, y - 1.9, z + 1.0), (x, y - 4.2, z - 0.3), 0.7, WOOD)
-px, py0, py1 = 22.0, -66.0, -128.0   # pier into the lagoon
+px, py0, py1 = 22.0, -(HY + 42.0), -(HY + 104.0)   # pier into the lagoon
 props.box(px - 1.6, px + 1.6, py1, py0, 0.35, 0.55, PLANK, bevel=0)
 props.box(px - 5.0, px + 5.0, py1 - 7.0, py1, 0.35, 0.55, PLANK, bevel=0)
 k = 0
@@ -201,7 +201,7 @@ def hull(mb, x, y, yaw, col, ln=1.0):
         S.beam(mb, a, b, 0.25 * ln, WOOD)
 
 
-for (x, y, yaw, col) in ((px + 6.5, py1 - 3.0, 0.2, "d62828"), (px - 6.5, py1 - 4.5, -0.3, "2a5fa8"), (px + 3.4, -100.0, 0.05, WHITE), (-60.0, -82.0, 1.2, "f5cc1a")):
+for (x, y, yaw, col) in ((px + 6.5, py1 - 3.0, 0.2, "d62828"), (px - 6.5, py1 - 4.5, -0.3, "2a5fa8"), (px + 3.4, -(HY + 76.0), 0.05, WHITE), (-(HX + 25.0), -(HY + 58.0), 1.2, "f5cc1a")):
     hull(boats, x, y, yaw, col)
 boats.build("DECO_boats")
 
@@ -213,7 +213,7 @@ for k in range(400):
     a = rnd.uniform(0, math.tau)
     r = shore_r(a) * rnd.uniform(0.5, 0.86)
     x, y = r * math.cos(a), r * math.sin(a)
-    if (abs(x) < 33 and abs(y) < HY + 13) or (abs(y) < 13 and abs(x) < HX + 13) or (abs(x - px) < 4 and y < -60):
+    if (abs(x) < HX - 2 and abs(y) < HY + 13) or (abs(y) < 13 and abs(x) < HX + 13) or (abs(x - px) < 4 and y < py0 + 6):
         continue
     count += 1
     K.palm("DECO_palm_%02d" % count, x, y, ground(x, y) - 0.3, rnd.uniform(7.5, 12.5), rnd)
@@ -222,7 +222,7 @@ for k in range(34):   # bushes in clumps
     a = rnd.uniform(0, math.tau)
     r = shore_r(a) * rnd.uniform(0.5, 0.82)
     x, y = r * math.cos(a), r * math.sin(a)
-    if abs(x) < 38 and abs(y) < HY + 16:
+    if abs(x) < HX + 3 and abs(y) < HY + 16:
         continue
     for q in range(rnd.randint(2, 4)):
         bx_, by_ = x + rnd.uniform(-2.5, 2.5), y + rnd.uniform(-2.5, 2.5)
@@ -283,7 +283,7 @@ def gores(mb, r, nseg, nring, cols):
 
 
 # afloat: beach balls, buoys, a sailing boat; gulls overhead (nose toward -Y, wings hinged on the body)
-for k, (x, y) in enumerate(((-30, -96), (48, -104), (-118, 10), (124, -14), (10, 98))):
+for k, (x, y) in enumerate(((-30, -100), (48, -108), (-124, 10), (130, -14), (10, 102))):
     mb = MB()
     gores(mb, 1.1, 10, 6, (("d62828", WHITE), ("1f66d9", "f5cc1a"), ("1a8c40", WHITE), ("f2801a", WHITE), ("d62828", "f5cc1a"))[k])
     K.shade(mb.build("DECO_beachball_%d" % (k + 1), loc=(x, y, SEA_Z + 0.75)), 180.0)

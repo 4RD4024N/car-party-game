@@ -1,13 +1,14 @@
 # textures of the football maps, made with numpy: python football_textures.py [names...] -> Assets/_Game/Art/Arenas/FootballTex
-# pitch maps cover x -44..44 m, y -28..28 m (smoothness in alpha); the rest tile.
+# pitch maps cover x -50..50 m, y -32..32 m (HX + 9, HY + 4: football_kit.PITCH_UV; smoothness in alpha); the rest tile.
 import os, sys, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.spatial import cKDTree
 
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "Assets", "_Game", "Art", "Arenas", "FootballTex"))
-PW, PH, SX, SY = 4096, 2048, 88.0, 56.0
-HX, HY, MH, W = 35.0, 24.0, 7.0, 0.2
+HX, HY, MH, W = 41.0, 28.0, 7.0, 0.2   # football_shell.py's
+PW, PH, SX, SY = 4096, 2048, 2 * (HX + 9.0), 2 * (HY + 4.0)
+YC = HY - 2.8   # the centre line's half length (the shell's cove foot)
 
 
 def noise(w, h, beta=2.0, seed=0, sx=1.0, sy=1.0, lo=0.0, hi=1e9):
@@ -87,7 +88,7 @@ def markings(X, Y):
     ax, ay = np.abs(X), np.abs(Y)
     box = lambda x0, x1, y0, y1: np.maximum(np.maximum(x0 - ax, ax - x1), np.maximum(y0 - ay, ay - y1))
     r0 = np.hypot(X, Y)
-    lines = aa(box(0, W / 2, 0, 21.2))
+    lines = aa(box(0, W / 2, 0, YC))
     circ = aa(np.abs(r0 - 6.0) - W / 2)
     spots = aa(r0 - 0.5)
     for depth, half in ((13.0, 13.0), (5.0, 9.5)):
@@ -107,7 +108,7 @@ def blob(X, Y, cx, cy, rx, ry):
 def wear_mask(X, Y, seed):
     m = blob(X, Y, 0, 0, 5, 5) * 0.7
     for s in (-1, 1):
-        m = m + blob(X, Y, s * 33.0, 0, 4.5, 6.5) + blob(X, Y, s * 26.0, 0, 2.0, 2.0) * 0.6
+        m = m + blob(X, Y, s * (HX - 2.0), 0, 4.5, 6.5) + blob(X, Y, s * (HX - 9.0), 0, 2.0, 2.0) * 0.6
     n = noise(PW, PH, 2.4, seed, SX, SY, lo=0.1)
     return np.clip(m * (0.35 + 1.1 * n) - 0.12, 0, 1)
 
@@ -131,7 +132,7 @@ def pitch_stadium():
     X, Y = pitch_grid()
     lines, spots, circ = markings(X, Y)
     stripe = np.floor(X / 4.0) % 2
-    cross = np.floor((Y + 28.0) / 4.0) % 2
+    cross = np.floor((Y + SY / 2) / 4.0) % 2
     tone = stripe * 0.75 + (cross - 0.5) * 0.3
     n1, n2 = noise(PW, PH, 2.6, 1, SX, SY, lo=0.08), noise(PW, PH, 1.2, 2, SX, SY, lo=2.0)
     rgb = mix(col(0.085, 0.24, 0.05), col(0.15, 0.36, 0.075), tone)
@@ -208,14 +209,14 @@ def pitch_fjord():
     rgb = mix(col(0.56, 0.72, 0.82), col(0.2, 0.42, 0.6), deep) * (0.94 + 0.12 * n2[..., None])
     under = lines[..., None] * col(0.05, 0.16, 0.5) + circ[..., None] * col(0.05, 0.16, 0.5) + spots[..., None] * col(0.6, 0.05, 0.07)
     cover = np.maximum(np.maximum(lines, spots), circ)
-    centre = aa(np.abs(X) - W / 2 - 0.05) * (np.abs(Y) < 21.2)
+    centre = aa(np.abs(X) - W / 2 - 0.05) * (np.abs(Y) < YC)
     under = np.where(centre[..., None] > 0.5, col(0.6, 0.05, 0.07), under)
     rgb = mix(rgb, under / np.maximum(cover, 1e-3)[..., None], cover * 0.9)
     f1, edge, cid = worley(PW, PH, 150, 43, SX, SY)
     crack = np.clip(1 - edge / 0.045, 0, 1) * (noise(PW, PH, 2.0, 44, SX, SY, lo=0.08) > 0.5)
     scratch = np.clip(strokes(2600, 45, 260, 2) + 0.7 * strokes(60, 46, 1000, 5, True), 0, 1)
     snow = np.clip((noise(PW, PH, 2.2, 47, SX, SY, lo=0.1) - 0.7) * 5.0, 0, 1) * 0.55
-    snow = np.clip(snow + np.clip((np.abs(Y) - 20.0) / 3.0, 0, 1) * 0.6, 0, 1) * (1 - 0.8 * cover)
+    snow = np.clip(snow + np.clip((np.abs(Y) - (HY - 4.0)) / 3.0, 0, 1) * 0.6, 0, 1) * (1 - 0.8 * cover)
     rgb = mix(rgb, col(0.9, 0.95, 1.0), np.clip(crack * 0.8 + scratch * 0.35, 0, 1))
     rgb = mix(rgb, col(0.86, 0.9, 0.96), snow)
     save_pitch("Pitch_Fjord", rgb, 0.93 - 0.3 * scratch - 0.55 * snow - 0.2 * crack)

@@ -26,7 +26,7 @@ RIN = [math.hypot(*p) for p in K.rr_ring(HX + 1.0, HY + 1.0, 11.0, NB)]
 
 def edge_r(a):
     c, s = math.cos(a), math.sin(a)
-    return (1.0 / math.sqrt((c / 76.0) ** 2 + (s / 58.0) ** 2)) * (1.0 + 0.1 * N.noise(Vector((c * 2.2, s * 2.2, 3.0))) + 0.05 * N.noise(Vector((c * 7.0, s * 7.0, 1.0))))
+    return (1.0 / math.sqrt((c / (HX + 41.0)) ** 2 + (s / (HY + 34.0)) ** 2)) * (1.0 + 0.1 * N.noise(Vector((c * 2.2, s * 2.2, 3.0))) + 0.05 * N.noise(Vector((c * 7.0, s * 7.0, 1.0))))
 
 
 def mesa(x, y, t=0.0):
@@ -143,7 +143,7 @@ frames.build("DECO_frames")
 stands = MB()
 seats = []
 for sy in (-1, 1):
-    for x0, x1 in ((-28.0, -2.0), (2.0, 28.0)):
+    for x0, x1 in ((-(HX - 7.0), -2.0), (2.0, HX - 7.0)):
         seats += K.bleacher(stands, x0, x1, sy * (HY + 3.4), 5, lambda i, r: None if i % 8 == 7 else (BAS2 if r % 2 else BAS3), frame_col=BAS,
                             concrete="232428", nosing="5a1618", tread=0.6, seat=0.5, up=0.45, back=0.15)
         for x in (x0 - 0.6, x1 + 0.6):
@@ -163,11 +163,11 @@ for k in range(26):
     a = math.tau * k / 26 + rnd.uniform(-0.08, 0.08)
     r = edge_r(a) - rnd.uniform(1.0, 6.0)
     x, y = r * math.cos(a), r * math.sin(a)
-    if abs(x) < 34 and abs(y) < HY + 12:
+    if abs(x) < HX - 1 and abs(y) < HY + 12:
         continue
     K.boulder(rocks, (x, y, mesa(x, y) + 0.5), rnd.uniform(1.5, 3.4), (BAS, BAS2, "232428"), seed=k * 1.3, squash=(1, 1, rnd.uniform(0.7, 1.5)), rough=0.5, sub=2)
 for k in range(22):
-    a, r = rnd.uniform(0, math.tau), rnd.uniform(96.0, 148.0)
+    a, r = rnd.uniform(0, math.tau), rnd.uniform(102.0, 148.0)
     x, y = r * math.cos(a), r * math.sin(a) * 0.85
     h = rnd.uniform(9.0, 30.0)
     K.boulder(rocks, (x, y, LAVA_Z + h * 0.35), h * 0.3, (BAS, "232428", BAS2), seed=30 + k, squash=(1.0, 1.0, 3.2), rough=0.4, sub=2, freq=1.0)
@@ -178,7 +178,7 @@ for k in range(18):
     a = rnd.uniform(0, math.tau)
     r = edge_r(a) - rnd.uniform(2.0, 9.0)
     x, y = r * math.cos(a), r * math.sin(a)
-    if abs(x) < 34 and abs(y) < HY + 12:
+    if abs(x) < HX - 1 and abs(y) < HY + 12:
         continue
     z = mesa(x, y) - 0.2
     for q in range(rnd.randint(2, 4)):
@@ -190,7 +190,7 @@ crys.build("DECO_glow_crystals")
 glow.build("DECO_glow_fire")
 
 # vents on the halfway line: a scorched ring flush with the floor round a hot core
-for k, y in enumerate((15.0, -15.0)):
+for k, y in enumerate((HY - 10.5, -(HY - 10.5))):
     mb, vg = MB(), MB()
     n = 16
     ring_o = [(2.9 * math.cos(math.tau * i / n), 2.9 * math.sin(math.tau * i / n), 0.03) for i in range(n)]
@@ -204,5 +204,5 @@ for k, y in enumerate((15.0, -15.0)):
     vg.build("DECO_vent_glow_%d" % (k + 1), loc=(0, y, 0))
     mk("MK_VENT_%d" % (k + 1), (0, y, 0))
 
-lights = [(sx * 82.0, sy * 62.0, LAVA_Z + 3.5) for sx in (-1, 1) for sy in (-1, 1)] + [(0, 70.0, LAVA_Z + 3.5), (0, -70.0, LAVA_Z + 3.5)]
+lights = [(sx * (HX + 47.0), sy * (HY + 38.0), LAVA_Z + 3.5) for sx in (-1, 1) for sy in (-1, 1)] + [(0, HY + 46.0, LAVA_Z + 3.5), (0, -(HY + 46.0), LAVA_Z + 3.5)]
 S.finish("Volcano", INFO, lights)

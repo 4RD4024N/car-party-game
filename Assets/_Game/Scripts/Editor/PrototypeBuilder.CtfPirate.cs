@@ -21,7 +21,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CtfPirateVersion = 1;
+        const int CtfPirateVersion = 5;
         public const string CtfPirateScene = "Map_Ctf_Pirate";
         const string CtfPirateModelPath = Root + "/Art/Arenas/CtfPirateMap.fbx";
         const string CtfPirateStampPrefix = "CtfPirate #";
@@ -125,14 +125,20 @@ namespace CarParty.EditorTools
         // the palette's variants: lit windows, embers and lamps, the hoard's gold; the sea's own material; the land beyond the rim throws no shadow
         static void CtfPirateLook(Transform root)
         {
-            var glow = CtfMarsPirateMaterial("CtfPirate", "Glow", 0.2f, 2.2f);
+            var glow = MapGlowMaterial("Palette_CtfPirate_Glow", 2.3f, 0.14f);
             var gold = CtfMarsPirateMaterial("CtfPirate", "Gloss", 0.78f, 0f);
             gold.SetFloat("_Metallic", 0.75f);
             EditorUtility.SetDirty(gold);
             var water = CtfPirateWaterMaterial();
+            var sand = CtfPirateSandMaterial(root.position.y);
+            var rock = CtfPirateRockMaterial("CtfPirate_Rock", false);
+            var skull = CtfPirateRockMaterial("CtfPirate_Skull", true);
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;
+                if (n.EndsWith("_ground") || n.EndsWith("_terrain")) r.sharedMaterial = sand;
+                else if (n.EndsWith("_cliff")) r.sharedMaterial = rock;
+                else if (n.EndsWith("_rock")) r.sharedMaterial = skull;
                 if (n.StartsWith("WATER_"))
                 {
                     r.sharedMaterial = water;
@@ -144,40 +150,95 @@ namespace CarParty.EditorTools
                     r.shadowCastingMode = ShadowCastingMode.Off;
                 }
                 else if (n.Contains("_gloss_")) r.sharedMaterial = gold;
+                else if (n.EndsWith("_falls"))
+                {
+                    var falls = MapFallsMaterial("CtfPirate_Falls", r);
+                    falls.SetColor("_WaterColor", new Color(0.56f, 0.86f, 0.84f));
+                    falls.SetColor("_DeepColor", new Color(0.22f, 0.62f, 0.64f));
+                    falls.SetColor("_FoamColor", new Color(1f, 0.97f, 0.92f));
+                    r.sharedMaterial = falls;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                }
                 if (n.Contains("_terrain")) r.shadowCastingMode = ShadowCastingMode.Off;
             }
         }
 
-        // the drift port's sea shader on the sheet's vertex colours (red: foam at the shores, blue: how much swell): a flat warm lagoon, a low swell outside the reef
+        // the beaches, the bars and the lagoon's bed: the palette's pale sand shades (plaster and plastic on other maps) drawn as one warm sand, rippled by the wind,
+        // darker and smooth where the water wets it and under it; what is steep, and the rock shades, bare rock (waterY: the sea's level by the model's WATER_Z)
+        static Material CtfPirateSandMaterial(float originY)
+        {
+            var m = MapGroundMaterial("CtfPirate_Sand", 0,
+                ("E6D3A8 E2CFA3 EBDDBE D9C79E C8B88C B5A784", GroundSand, "EACB92"),
+                ("8C7F6B 8D8478 7D746A B5AD98 6F6A5C 575246 5B5146", GroundRock, null));
+            m.SetFloat("_Soften", 0.55f);
+            m.SetFloat("_MacroSize", 18f);
+            m.SetColor("_MacroColor", new Color(0.92f, 0.86f, 0.76f));
+            m.SetFloat("_MacroAmount", 0.6f);
+            m.SetFloat("_Grain", 0.5f);
+            m.SetFloat("_RippleLength", 0.55f);
+            m.SetFloat("_Ripples", 0.26f);
+            m.SetFloat("_WindAngle", 100f);
+            m.SetFloat("_Speckle", 0.35f);
+            m.SetFloat("_WetLevel", originY - 0.08f);
+            m.SetFloat("_WetBand", 0.075f);
+            m.SetColor("_WetColor", new Color(0.76f, 0.66f, 0.54f));
+            m.SetFloat("_Cracks", 0.4f);
+            m.SetFloat("_Blotches", 0.45f);
+            m.SetFloat("_Weathering", 0.6f);
+            return m;
+        }
+
+        // the cove's wall, and the stacks and the skull: weathered rock in the cells' own colours, the skull's bone shades (stone blocks and concrete on other maps)
+        // drawn as two tones of one pale rock. The grass on the wall's ledges stays the palette's, as the land's beside it; on the skull's crown and the stacks
+        // (mossy: the palette gave every quad of it another green and another surface) it is one rough green.
+        static Material CtfPirateRockMaterial(string file, bool mossy)
+        {
+            const string greens = "6EAD4D 579940 78B35E 4F8F45 38853D 3F7A3A 266B33 2F4A2B";
+            var m = MapGroundMaterial(file, GroundRock,
+                ("EAE6DC F0ECE0", GroundRock, "E0D6C0"),
+                ("D8D1BE D9D9D3", GroundRock, "D2C7AE"),
+                mossy ? (greens, GroundRough, "5E9E45") : (greens, 0, null));
+            m.SetFloat("_Clumps", 0.5f);
+            m.SetFloat("_Soften", 0f);
+            m.SetFloat("_MacroSize", 9f);
+            m.SetColor("_MacroColor", new Color(0.84f, 0.8f, 0.72f));
+            m.SetFloat("_MacroAmount", 0.7f);
+            m.SetFloat("_Grain", 0.45f);
+            m.SetFloat("_Cracks", 0.55f);
+            m.SetFloat("_CrackSize", 2.4f);
+            m.SetFloat("_Blotches", 0.5f);
+            m.SetFloat("_Weathering", 1.2f);
+            return m;
+        }
+
+        // the maps' water on the sheet's vertex colours (red: lace of foam at the shores, blue: how much swell): a warm turquoise lagoon knee deep over its sand,
+        // foam where it meets the beaches and the hulls, dark and a low swell outside the reef
         static Material CtfPirateWaterMaterial()
         {
-            string path = $"{Root}/Art/Arenas/CtfPirate_Water.mat";
-            var shader = Shader.Find("CarParty/Drift Water") ?? Shader.Find("Universal Render Pipeline/Lit");
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(shader);
-                AssetDatabase.CreateAsset(m, path);
-            }
-            else if (m.shader != shader) m.shader = shader;
-            m.SetColor("_DeepColor", new Color(0.02f, 0.2f, 0.26f));
-            m.SetColor("_ShallowColor", new Color(0.1f, 0.56f, 0.55f));
+            var m = MapWaterMaterial("CtfPirate_Water", flow: false);
+            m.SetColor("_ShallowColor", new Color(0.2f, 0.7f, 0.64f));
+            m.SetColor("_DeepColor", new Color(0.03f, 0.4f, 0.46f));
             m.SetColor("_SkyZenith", new Color(0.52f, 0.56f, 0.72f));
             m.SetColor("_FoamColor", new Color(1f, 0.96f, 0.9f));
-            m.SetTexture("_RippleNormal", FootballTex("Water_N", normal: true));
-            m.SetTexture("_FoamNoise", FootballTex("Water_Foam", linear: true));
+            m.SetFloat("_DepthFade", 1.5f);
+            m.SetFloat("_Clarity", 0.9f);
+            m.SetFloat("_BedTint", 0.5f);
+            m.SetFloat("_Reflection", 0.4f);
+            m.SetFloat("_FoamWidth", 0.13f);
+            m.SetFloat("_FoamStrength", 1f);
+            m.SetFloat("_VertexFoam", 0.5f);
+            m.SetFloat("_CrestFoam", 0.14f);
             m.SetFloat("_RippleSize", 7f);
-            m.SetFloat("_RippleStrength", 0.32f);
+            m.SetFloat("_RippleStrength", 0.3f);
+            m.SetFloat("_RippleSpeed", 0.3f);
+            m.SetFloat("_Refraction", 0.035f);
+            m.SetFloat("_Caustics", 0.7f);
+            m.SetFloat("_Gloss", 320f);
+            m.SetFloat("_Glint", 2f);
             m.SetFloat("_WaveHeight", 0.3f);
             m.SetFloat("_WaveLength", 30f);
             m.SetFloat("_WaveSpeed", 0.8f);
             m.SetFloat("_WindAngle", 200f);
-            m.SetFloat("_Gloss", 500f);
-            m.SetFloat("_Glint", 3f);
-            m.SetFloat("_Reflection", 0.6f);
-            m.SetFloat("_ShoreFoam", 1f);
-            m.SetFloat("_CrestFoam", 0.2f);
-            EditorUtility.SetDirty(m);
             return m;
         }
 
@@ -229,9 +290,10 @@ namespace CarParty.EditorTools
                 count++;
             }
 
-            root.gameObject.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky().Configure(CtfPirateSun, new Color(1f, 0.74f, 0.47f), 1.65f,
-                new Color(0.95f, 0.7f, 0.52f), 0.0022f, new Color(1f, 0.74f, 0.52f),
-                new Color(0.84f, 0.68f, 0.6f), new Color(0.97f, 0.76f, 0.58f), new Color(0.56f, 0.44f, 0.33f), 1.05f);
+            // golden hour with clear air: a warm sun under a sky still blue overhead, the shade lit by that sky and not by an orange haze, so the colours keep apart
+            root.gameObject.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky().Sky(SkyStyle.GoldenHour).Configure(CtfPirateSun, new Color(1f, 0.82f, 0.6f), 1.55f,
+                new Color(0.93f, 0.8f, 0.68f), 0.0009f, new Color(0.34f, 0.5f, 0.78f),
+                new Color(0.5f, 0.58f, 0.74f), new Color(0.82f, 0.7f, 0.58f), new Color(0.34f, 0.3f, 0.28f), 1.05f);
             return count;
         }
 
@@ -288,7 +350,7 @@ namespace CarParty.EditorTools
             int lamps = roots.SelectMany(r => r.GetComponentsInChildren<Light>(true)).Count(l => l.type == LightType.Point);
             var air = roots.SelectMany(r => r.GetComponentsInChildren<DriftAtmosphere>(true)).FirstOrDefault();
             var sea = roots.SelectMany(r => r.GetComponentsInChildren<Renderer>(true)).FirstOrDefault(r => r.name.StartsWith("WATER_"));
-            bool wet = sea && sea.sharedMaterial && sea.sharedMaterial.shader.name == "CarParty/Drift Water" && sea.GetComponent<MeshFilter>().sharedMesh.colors32.Length > 0;
+            bool wet = sea && sea.sharedMaterial && sea.sharedMaterial.shader.name == "CarParty/Map Water" && sea.GetComponent<MeshFilter>().sharedMesh.colors32.Length > 0;
             if (swaying < 20 || pennants < 4 || gulls < 5 || lamps < 3 || !air || !wet) fail("the palms, pennants, gulls, lamps, the air or the sea are missing");
 
             // a flag is brought home on the deck only: the sand beside a hull lies more than the mode's 3 m of capture height (and a car's own half metre) under the flag

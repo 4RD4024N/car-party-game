@@ -10,7 +10,7 @@ namespace CarParty.EditorTools
     public static partial class PrototypeBuilder
     {
         // penguins' round in the pitch root's space: half length, half width, corner radius, height (football_fjord.py PATH)
-        static readonly Vector4 FootballFjordPenguinPath = new(46f, 27.6f, 12f, -0.05f);
+        static readonly Vector4 FootballFjordPenguinPath = new(52f, 31.6f, 12f, -0.05f);
 
         static void DressFootballFjord(FootballPitch pitch)
         {

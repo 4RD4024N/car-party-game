@@ -17,7 +17,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CtfForestVersion = 1;
+        const int CtfForestVersion = 2;
         public const string CtfForestScene = "Map_Ctf_Forest";
         const string CtfForestModelPath = Root + "/Art/Arenas/CtfForestMap.fbx";
         const string CtfForestStampPrefix = "CtfForest #";
@@ -121,19 +121,47 @@ namespace CarParty.EditorTools
                       $"{air} sprays, mists, smokes and fires, {moving} moving things, loose: {string.Join(", ", loose.Select(k => $"{k.Value} {k.Key}"))}.");
         }
 
-        // the water's sheen, the lamps' and the fires' light; the land, the far woods and the falling water throw no shadow
+        // the river and the falls, the lamps' and the fires' light; the land, the far woods and the water throw no shadow
         static void CtfForestLook(Transform root)
         {
-            var water = CtfLandMaterial("CtfForest", "Water", 0.88f, 0f);
-            var glow = CtfLandMaterial("CtfForest", "Glow", 0.3f, 2.2f);
+            var water = CtfForestWaterMaterial();
+            var glow = MapGlowMaterial("Palette_CtfForest_Glow", 2.2f, 0.16f);
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;
                 if (n.Contains("_gloss_")) r.sharedMaterial = water;
                 if (n.Contains("_glow_")) r.sharedMaterial = glow;
+                if (n.EndsWith("_falls")) r.sharedMaterial = MapFallsMaterial("CtfForest_Falls", r);
                 if (n.Contains("_gloss_") || n.Contains("_glow_") || n.Contains("_terrain") || n.EndsWith("_trees_far") || n.Contains("_bird_") || n.EndsWith("_falls"))
                     r.shadowCastingMode = ShadowCastingMode.Off;
             }
+        }
+
+        // a quick mountain river a hand deep over its gravel (the model's flow UVs carry it from the falls to the cave), white where the falls land
+        static Material CtfForestWaterMaterial()
+        {
+            var m = MapWaterMaterial("CtfForest_Water", flow: true);
+            m.SetColor("_ShallowColor", new Color(0.34f, 0.74f, 0.72f));
+            m.SetColor("_DeepColor", new Color(0.06f, 0.36f, 0.52f));
+            m.SetColor("_SkyZenith", new Color(0.5f, 0.72f, 0.94f));
+            m.SetFloat("_DepthFade", 0.32f);
+            m.SetFloat("_Clarity", 0.5f);
+            m.SetFloat("_BedTint", 0.5f);
+            m.SetFloat("_Reflection", 0.5f);
+            m.SetFloat("_FoamWidth", 0.08f);
+            m.SetFloat("_FoamStrength", 1f);
+            m.SetFloat("_VertexFoam", 1.15f);
+            m.SetFloat("_RippleSize", 4.5f);
+            m.SetFloat("_RippleStrength", 0.34f);
+            m.SetFloat("_RippleSpeed", 0.3f);
+            m.SetFloat("_Refraction", 0.03f);
+            m.SetFloat("_Caustics", 0.8f);
+            m.SetFloat("_Gloss", 420f);
+            m.SetFloat("_Glint", 1.5f);
+            m.SetFloat("_WaveHeight", 0f);
+            m.SetFloat("_FlowSpeed", 1.7f);   // the logs' pace (CtfForestRig)
+            m.SetFloat("_FlowFoam", 0.85f);
+            return m;
         }
 
         // a warm late afternoon in thin haze; the falls' water coming down and its mist (MK_FALLS_TOP, MK_FALLS), a breath of it at the cave (MK_CAVE),
@@ -257,6 +285,7 @@ namespace CarParty.EditorTools
                 shape.radius = 0.3f;
                 CtfLandFade(sparks, 0.1f, 0.6f);
                 sparks.Play(true);
+                MapFlames(air, "Flames " + mark.name, mark.position + Vector3.down * 0.35f, 1.25f, 1.75f);
                 count++;
             }
 

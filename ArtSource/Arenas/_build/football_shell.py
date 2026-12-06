@@ -1,5 +1,6 @@
 # the one football pitch every map is built on: floor with its markings, curved cove up the walls, rounded corners,
-# goals with nets, collision walls and ceiling, markers for 4 v 4. FootballMode needs goal line 35 m, mouth 14 x 6 m.
+# goals with nets, collision walls and ceiling, markers for 4 v 4. FootballMode needs goal line 41 m, mouth 14 x 6 m
+# (PrototypeBuilder.FootballMaps FootballGoalLine; football_textures.py paints the same HX, HY).
 # a theme: S.snap_palette(); L.new_scene(); info = S.build(colours); its own surroundings; S.finish("Name", info, lights)
 import os, math, json
 import bpy, bmesh
@@ -9,7 +10,7 @@ import mathutils.geometry as MG
 import arena_lib as L
 from arena_lib import MB, offset_path, arc, wall_strip, mk, face_dir_deg
 
-HX, HY, R, NS = 35.0, 24.0, 10.0, 16       # wall line half sizes, corner radius, arc segments
+HX, HY, R, NS = 41.0, 28.0, 10.0, 16       # wall line half sizes, corner radius, arc segments
 MH, GT, GH, GD = 7.0, 0.6, 6.0, 6.5        # goal mouth half width, post thickness, mouth height, depth
 M = MH + GT
 G = -0.05                                  # ground outside the walls
@@ -18,7 +19,7 @@ STRIPE = 4.0
 COVE, COVE_END, TAPER, NK = 2.5, 1.0, 5.0, 8   # cove radius, its radius at a goal post, taper length, profile segments
 WALL, CEIL = 3.0, 18.0
 RED, BLUE = "d91f1f", "1f47b8"
-SPAWNS = [(-19, -8), (19, -8), (-19, 8), (19, 8), (-28, -3.5), (28, -3.5), (-28, 3.5), (28, 3.5)]
+SPAWNS = [(-22, -9), (22, -9), (-22, 9), (22, 9), (-33, -4), (33, -4), (-33, 4), (33, 4)]
 
 _orig = L.cell_of
 _snap, _pal = {}, []
@@ -200,7 +201,8 @@ def _pitch(T, info):
         verts.extend(Vector(q) for q in lp)
         for i in range(len(lp)):
             edges.append((base + i, base + (i + 1) % len(lp)))
-    for j in range(-9, 10):
+    ns = math.ceil(HX / STRIPE)
+    for j in range(-ns, ns + 1):
         x = STRIPE * j
         edges.append((len(verts), len(verts) + 1))
         verts.extend([Vector((x, -HY - 2)), Vector((x, HY + 2))])

@@ -71,6 +71,7 @@ namespace CarParty.Cars
         public float PeakSlipAngleDeg { get; set; } = 7f;
         public float LoadSensitivity { get; set; } = 0.13f;
         public float RelaxationLength { get; set; } = 0.35f;
+        public float DriveGrip { get; set; } = 1f;
         public float Load { get; private set; }
         float nominalLoad;
         float tireFrictionNow;
@@ -193,7 +194,7 @@ namespace CarParty.Cars
         bool stepGrounded, stepCut;
         float stepPeakX, stepPeakY, stepTanPeak, stepDampTime, stepDampTimeX, stepDrive, stepBrake, stepSpinMass;
         bool stepTractionControl, stepAntiLock;
-        float tractionControlDriveShare;
+        float tractionControlDriveShare, tractionControlCeiling;
         Vector3 stepLongitudinalPoint, stepLateralPoint;
         float stepGround, stepSide;
         public float LateralSlipSpeed => stepGrounded ? stepSide : 0f;
@@ -224,7 +225,10 @@ namespace CarParty.Cars
                 return;
             }
             float peak = PeakForce();
-            stepPeakX = peak;
+            stepPeakX = driveForce > 0f ? peak * DriveGrip : peak;
+            // the cut always gets under what the tyre can carry, so the wheel comes back however far the motor (or boost) is over it;
+            // a prepared launch's slipping rear keeps its wheelspin
+            tractionControlCeiling = rearLaunchSlip > 0f ? float.MaxValue : stepPeakX * 0.8f;
             stepPeakY = peak * (1f - .54f * rearLaunchSlip);
             stepTanPeak = Mathf.Tan(Mathf.Max(1f, PeakSlipAngleDeg) * Mathf.Deg2Rad);
             float cornering = Mathf.Max(1f, stepPeakY) * CurveShape * CurveStiffness / stepTanPeak;
@@ -274,7 +278,7 @@ namespace CarParty.Cars
             float drive = stepDrive;
             if (stepTractionControl && ratio * drive > 0f && Mathf.Abs(ratio) > peakRatio * 1.5f)
             {
-                drive *= tractionControlDriveShare;
+                drive = Mathf.Sign(drive) * Mathf.Min(Mathf.Abs(drive) * tractionControlDriveShare, tractionControlCeiling);
                 stepCut = true;
             }
             float brake = stepBrake;

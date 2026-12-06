@@ -1,0 +1,128 @@
+// shared by the modelled maps' shaders (Map Water, Map Waterfall, Map Glow, Map Wet Paint, Map Ice, Map Flame): noise without textures,
+// and the depth, normals and shadow passes of the opaque ones (they read nothing of the material, so they batch whatever its properties are)
+#ifndef CARPARTY_MAP_SHARED_INCLUDED
+#define CARPARTY_MAP_SHARED_INCLUDED
+
+float MapHash21(float2 p)
+{
+    p = frac(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return frac(p.x * p.y);
+}
+
+float2 MapHash22(float2 p)
+{
+    float n = MapHash21(p);
+    return float2(n, MapHash21(p + n * 31.7 + 3.1));
+}
+
+float MapNoise(float2 p)
+{
+    float2 i = floor(p), f = frac(p);
+    float2 u = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(MapHash21(i), MapHash21(i + float2(1, 0)), u.x), lerp(MapHash21(i + float2(0, 1)), MapHash21(i + float2(1, 1)), u.x), u.y);
+}
+
+float MapFbm(float2 p)
+{
+    float v = 0.0, a = 0.5;
+    [unroll] for (int i = 0; i < 3; i++)
+    {
+        v += a * MapNoise(p);
+        p = float2(0.8 * p.x + 0.6 * p.y, -0.6 * p.x + 0.8 * p.y) * 2.03 + 17.1;
+        a *= 0.5;
+    }
+    return v / 0.875;
+}
+
+// distance to the nearest wall of a jittered grid's cells: 0 on a crack (the points keep off their cells' edges, so the nearest cell's neighbours are enough)
+float MapCrack(float2 p)
+{
+    float2 i = floor(p), f = frac(p);
+    float2 nearest = 0, toNearest = 0;
+    float best = 8.0;
+    [unroll] for (int y = -1; y <= 1; y++)
+    [unroll] for (int x = -1; x <= 1; x++)
+    {
+        float2 cell = float2(x, y);
+        float2 to = cell + 0.15 + 0.7 * MapHash22(i + cell) - f;
+        float d = dot(to, to);
+        if (d < best) { best = d; nearest = cell; toNearest = to; }
+    }
+    float wall = 8.0;
+    [unroll] for (int y2 = -1; y2 <= 1; y2++)
+    [unroll] for (int x2 = -1; x2 <= 1; x2++)
+    {
+        float2 cell = nearest + float2(x2, y2);
+        float2 to = cell + 0.15 + 0.7 * MapHash22(i + cell) - f;
+        float2 between = to - toNearest;
+        if (dot(between, between) > 1e-5) wall = min(wall, dot(0.5 * (toNearest + to), normalize(between)));
+    }
+    return wall;
+}
+
+#ifdef CARPARTY_MAP_DEPTH_PASSES
+struct MapDepthAttributes
+{
+    float4 positionOS : POSITION;
+    float3 normalOS : NORMAL;
+};
+
+struct MapDepthVaryings
+{
+    float4 positionCS : SV_POSITION;
+    float3 normalWS : TEXCOORD0;
+};
+
+MapDepthVaryings MapDepthVert(MapDepthAttributes input)
+{
+    MapDepthVaryings o;
+    o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+    o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+    return o;
+}
+
+half MapDepthFrag(MapDepthVaryings input) : SV_Target
+{
+    return input.positionCS.z;
+}
+
+half4 MapNormalsFrag(MapDepthVaryings input) : SV_Target
+{
+    float3 n = normalize(input.normalWS);
+    #if defined(_GBUFFER_NORMALS_OCT)
+        float2 oct = PackNormalOctQuadEncode(n) * 0.5 + 0.5;
+        return half4(PackFloat2To888(saturate(oct)), 0);
+    #else
+        return half4(n, 0);
+    #endif
+}
+
+float3 _LightDirection;
+float3 _LightPosition;
+
+float4 MapShadowVert(MapDepthAttributes input) : SV_POSITION
+{
+    float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+    float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+    #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+        float3 toLight = normalize(_LightPosition - positionWS);
+    #else
+        float3 toLight = _LightDirection;
+    #endif
+    float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, toLight));
+    #if UNITY_REVERSED_Z
+        positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+    #else
+        positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+    #endif
+    return positionCS;
+}
+
+half4 MapShadowFrag() : SV_Target
+{
+    return 0;
+}
+#endif
+
+#endif

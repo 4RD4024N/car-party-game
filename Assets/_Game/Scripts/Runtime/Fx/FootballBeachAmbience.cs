@@ -8,10 +8,13 @@ namespace CarParty.Fx
 {
     /// <summary>
     /// The football beach's (Map_Football_Beach, "Plaj Kupası") life, visual only, on the shared <see cref="PortClock"/>: gulls, bobbing balls and buoys, the tide.
-    /// In the round's last minute, while the goals narrow (<see cref="FootballMode.NarrowFrom"/>), the sea rises toward the boards; afterwards it goes back out.
+    /// In the round's last minute (<see cref="TideFrom"/>) the sea rises toward the boards; afterwards it goes back out.
     /// </summary>
     public class FootballBeachAmbience : MonoBehaviour
     {
+        /// <summary>Seconds left in the round when the tide starts coming in, linearly to its full rise at 0.</summary>
+        public const float TideFrom = 60f;
+
         [Serializable]
         public struct Gull
         {
@@ -68,18 +71,18 @@ namespace CarParty.Fx
 
         public void SetTide(float rise) => tideRise = rise;
 
-        // How far in the tide should be now: 0 until the goals start narrowing, 1 at the final whistle.
+        // How far in the tide should be now: 0 until the last minute, 1 at the final whistle.
         static float TideTarget()
         {
             var gm = GameManager.Instance;
             if (!gm || gm.State != GameState.Playing || gm.Mode is not FootballMode) return 0f;
-            return Mathf.Clamp01(1f - gm.RoundTimeRemaining / FootballMode.NarrowFrom);
+            return Mathf.Clamp01(1f - gm.RoundTimeRemaining / TideFrom);
         }
 
         void Update()
         {
             float target = TideTarget();
-            // In it follows the clock closely (the narrowing is linear); out it ebbs slowly.
+            // In it follows the clock closely; out it ebbs slowly.
             tide = target > tide ? Mathf.MoveTowards(tide, target, Time.deltaTime * 0.5f) : Mathf.MoveTowards(tide, target, Time.deltaTime * tideRate);
             float t = PortClock.Now;
             float swell = Mathf.Sin(t * 0.7f) * 0.04f;

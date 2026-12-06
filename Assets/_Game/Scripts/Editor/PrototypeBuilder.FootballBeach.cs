@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Beach theme of the football pitch (football_beach.py): tropical noon on a sand island, a tide that comes in as the goals narrow, gulls overhead.</summary>
+    /// <summary>Beach theme of the football pitch (football_beach.py): tropical noon on a sand island, a tide that comes in over the last minute, gulls overhead.</summary>
     public static partial class PrototypeBuilder
     {
         // the lagoon stays under the sand at full tide (sea 0.5 m below it at rest)
@@ -76,8 +76,8 @@ namespace CarParty.EditorTools
             gullRoot.position = pitch.frame.position;
             var flights = new (Vector3 centre, float radius, float height, float speed)[]
             {
-                (new Vector3(0f, 0f, -62f), 18f, 11f, 6.5f), (new Vector3(0f, 0f, -62f), 26f, 14f, -7f), (new Vector3(20f, 0f, 66f), 14f, 10f, 5.5f),
-                (new Vector3(-24f, 0f, 64f), 20f, 16f, -6f), (Vector3.zero, 26f, 21f, 7f), (Vector3.zero, 36f, 23f, -6.5f),
+                (new Vector3(0f, 0f, -66f), 18f, 11f, 6.5f), (new Vector3(0f, 0f, -66f), 26f, 14f, -7f), (new Vector3(20f, 0f, 70f), 14f, 10f, 5.5f),
+                (new Vector3(-24f, 0f, 68f), 20f, 16f, -6f), (Vector3.zero, 30f, 21f, 7f), (Vector3.zero, 40f, 23f, -6.5f),
             };
             var gulls = FindAllPrefixed(root, "DECO_gull_");
             for (int g = 0; g < gulls.Length && g < flights.Length; g++)

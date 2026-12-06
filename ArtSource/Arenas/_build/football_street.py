@@ -17,7 +17,7 @@ K.skin_pitch()
 HX, HY = S.HX, S.HY
 STEEL, DARK, RUST = "7c828a", "2b2d33", "8a4a24"
 PINK, CYAN, YEL, GRN, VIO = "b859ff", "33f2ff", "f5cc1a", "59ff73", "7a3cff"
-RX, RY, DEEP = 62.0, 44.0, 42.0   # the roof's half sizes, how far down the street is
+RX, RY, DEEP = HX + 27.0, HY + 20.0, 42.0   # the roof's half sizes, how far down the street is
 
 fence, frames, ads, glow = K.UM(), MB(), K.UM(), MB()
 K.boards(fence, frames, 8.0, STEEL, tile=0.5)
@@ -37,7 +37,7 @@ fence.build("DECO_boards_fence")
 stands = MB()
 seats = []
 for sy in (-1, 1):
-    for x0, x1 in ((-30.0, -3.0), (3.0, 30.0)):
+    for x0, x1 in ((-(HX - 5.0), -3.0), (3.0, HX - 5.0)):
         seats += K.bleacher(stands, x0, x1, sy * (HY + 3.4), 5, lambda i, r: None if i % 8 == 7 else ("8f979f" if r % 2 else "7c828a"), up=0.38, back=0.12)
 
 
@@ -75,7 +75,7 @@ def string(a, b, sag, cols, n=18):
 
 for sy in (-1, 1):
     string((-(HX + 5.0), sy * (HY + 9.0), 12.5), (HX + 5.0, sy * (HY + 9.0), 12.5), 3.0, (YEL, "f2f2ed"), 34)
-    for x in (-HX - 5.0, -14.0, 14.0, HX + 5.0):
+    for x in (-HX - 5.0, -16.0, 16.0, HX + 5.0):
         string((x, sy * (HY + 9.0), 12.5 if abs(x) > 20 else 10.3), (x * 0.9, sy * (RY - 1.0), 5.0), 1.0, (PINK, CYAN, YEL, GRN), 10)
 
 # billboards on trusses behind each goal and along the back, neon shapes beside them
@@ -115,7 +115,7 @@ for s in (-1, 1):
     K.ad_board(bill, (x - s * 0.04, -14.0), (x - s * 0.04, 14.0), 10.5, 14.3, 14 if s < 0 else 21, (-s, 0, 0))
     neon("bolt", (x - s * 0.2, -19.5, 11.5), (0, 1), 3.6, YEL)
     neon("ball", (x - s * 0.2, 19.5, 11.5), (0, 1), 3.4, CYAN if s < 0 else PINK)
-for k, (x, kind, col) in enumerate(((-46.0, "star", PINK), (-22.0, "arrow", CYAN), (0.0, "ring", YEL), (22.0, "arrow", GRN), (46.0, "star", VIO))):
+for k, (x, kind, col) in enumerate(((-50.0, "star", PINK), (-24.0, "arrow", CYAN), (0.0, "ring", YEL), (24.0, "arrow", GRN), (50.0, "star", VIO))):
     y = RY - 2.5
     S.beam(frames, (x - 2.6, y, S.G), (x - 2.6, y, 13.0), 0.2, STEEL)
     S.beam(frames, (x + 2.6, y, S.G), (x + 2.6, y, 13.0), 0.2, STEEL)
@@ -132,17 +132,17 @@ edge = K.resample(K.rrect(RX, RY, 2.0, 3), 3.0)
 K.sweep(roof, edge, [(-0.6, S.G), (-0.6, 1.1), (0.0, 1.1), (0.0, 0.6), (0.3, 0.6), (0.3, -1.2)], ["8f4230", "8b8f93", "8b8f93", "4d4d52", "4d4d52"])
 K.sweep(glow, edge, [(-0.63, 0.72), (-0.63, 0.98)], lambda i, k: (PINK, CYAN)[(i // 9) % 2])   # LED strip round the parapet, inside and out
 K.sweep(glow, edge, [(0.33, 0.45), (0.33, 0.1)], lambda i, k: (CYAN, PINK)[(i // 9) % 2])
-for (x, y, w, d, h) in ((-52, -34, 5, 4, 2.2), (-44, -36, 3, 3, 1.6), (50, -35, 6, 4, 2.4), (53, 30, 4, 5, 2.0), (-54, 12, 3, 6, 1.8), (55, -8, 3, 5, 1.7)):
+for (x, y, w, d, h) in ((-58, -38, 5, 4, 2.2), (-50, -40, 3, 3, 1.6), (56, -39, 6, 4, 2.4), (59, 34, 4, 5, 2.0), (-60, 16, 3, 6, 1.8), (61, -12, 3, 5, 1.7)):
     roof.box(x - w / 2, x + w / 2, y - d / 2, y + d / 2, S.G, h, rnd.choice(("8a8d92", "62666c", "7c828a")), bevel=0.08)
     S.cylz(roof, x, y, h, h + 0.25, min(w, d) * 0.32, min(w, d) * 0.32, 10, DARK, top="1c1c1e")
     for k in range(3):
         S.beam(roof, (x - w / 2 - 0.02, y - d / 2 + d * (k + 1) / 4, 0.4), (x - w / 2 - 0.02, y - d / 2 + d * (k + 1) / 4, h - 0.3), 0.07, DARK)
 steam = []
-for k, (x, y) in enumerate(((-48.0, 30.0), (46.0, 36.0), (-56.0, -20.0))):
+for k, (x, y) in enumerate(((-54.0, 34.0), (52.0, 40.0), (-62.0, -24.0))):
     S.cylz(roof, x, y, S.G, 2.6, 0.45, 0.45, 8, "8a8d92")
     S.cylz(roof, x, y, 2.6, 3.0, 0.7, 0.3, 8, "62666c", top="1c1c1e")
     mk("MK_STEAM_%d" % (k + 1), (x, y, 3.0))
-tx, ty = -50.0, 36.0   # water tower
+tx, ty = -56.0, 40.0   # water tower
 for a in range(4):
     lx, ly = tx + 2.0 * math.cos(a * math.pi / 2 + 0.78), ty + 2.0 * math.sin(a * math.pi / 2 + 0.78)
     S.beam(roof, (lx, ly, S.G), (lx, ly, 6.0), 0.22, RUST)
@@ -153,7 +153,7 @@ S.cylz(roof, tx, ty, 6.3, 11.3, 2.9, 2.9, 14, "6b4a2e")
 for z in (7.2, 8.9, 10.5):
     S.cylz(roof, tx, ty, z, z + 0.15, 2.97, 2.97, 14, "3a3c41")
 S.cylz(roof, tx, ty, 11.3, 13.2, 3.2, 0.05, 14, "4a4034")
-hx, hy = 51.0, -22.0   # stair hut
+hx, hy = 57.0, -26.0   # stair hut
 roof.box(hx - 3, hx + 3, hy - 2.5, hy + 2.5, S.G, 3.2, "8f4230", top="4d4d52", bevel=0.05)
 roof.box(hx - 3.06, hx - 3.0, hy - 0.7, hy + 0.7, S.G, 2.3, "2a3a47", bevel=0)
 glow.box(hx - 3.3, hx - 3.05, hy - 0.4, hy + 0.4, 2.6, 2.85, YEL, bevel=0)
@@ -182,7 +182,7 @@ for k in range(70):
     for _ in range(30):
         near = k < 26
         a = rnd.uniform(0, math.tau)
-        r = rnd.uniform(108.0, 190.0) if near else rnd.uniform(200.0, 430.0)
+        r = rnd.uniform(114.0, 196.0) if near else rnd.uniform(204.0, 430.0)
         x, y = r * math.cos(a), r * math.sin(a) * 0.85
         w, d = rnd.uniform(22, 40), rnd.uniform(22, 40)
         if all(abs(x - q[0]) > (w + q[2]) / 2 + 6 or abs(y - q[1]) > (d + q[3]) / 2 + 6 for q in spots):

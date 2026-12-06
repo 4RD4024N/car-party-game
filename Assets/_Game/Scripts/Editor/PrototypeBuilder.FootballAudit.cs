@@ -37,6 +37,13 @@ namespace CarParty.EditorTools
             }
         }
 
+        /// <summary>From the command line: every pitch rebuilt from its model, then audited (<c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RebuildAndAuditFootballMaps</c>).</summary>
+        public static void RebuildAndAuditFootballMaps()
+        {
+            BuildFootballMaps();
+            AuditFootballMaps();
+        }
+
         static void AuditFootballMap(string sceneName)
         {
             var scene = EditorSceneManager.OpenScene($"{MapsFolder}/{sceneName}.unity", OpenSceneMode.Single);

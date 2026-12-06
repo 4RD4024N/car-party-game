@@ -65,7 +65,7 @@ namespace CarParty.EditorTools
                 material = new PhysicsMaterial("Ball");
                 AssetDatabase.CreateAsset(material, path);
             }
-            material.bounciness = 0.7f;
+            material.bounciness = 0.45f;
             material.dynamicFriction = 0.4f;
             material.staticFriction = 0.4f;
             material.bounceCombine = PhysicsMaterialCombine.Maximum;

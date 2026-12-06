@@ -1,6 +1,6 @@
 {
  "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\PaintFactory.fbx",
- "tris_total": 98732,
+ "tris_total": 86498,
  "per_object": {
   "COL_PaintFactory_floor": 12,
   "COL_PaintFactory_pools": 253,
@@ -46,7 +46,7 @@
   "DECO_PaintFactory_cradles": 672,
   "DECO_PaintFactory_crane": 420,
   "DECO_PaintFactory_dock": 1764,
-  "DECO_PaintFactory_floor": 12362,
+  "DECO_PaintFactory_floor": 128,
   "DECO_PaintFactory_gloss_hoppers": 80,
   "DECO_PaintFactory_gloss_pools": 913,
   "DECO_PaintFactory_gloss_pours": 2000,
@@ -80,7 +80,10 @@
   "PAINT_Layer_PaintFactory": 128,
   "SOLID_PaintFactory_tubs": 1864
  },
- "floor_rects": 6180,
+ "floor_picture": {
+  "path": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\PaintFactory_Floor.png",
+  "pixels": 2048
+ },
  "mask": {
   "path": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Resources\\PaintMaps\\PaintFactoryMask.txt",
   "solid": 91,

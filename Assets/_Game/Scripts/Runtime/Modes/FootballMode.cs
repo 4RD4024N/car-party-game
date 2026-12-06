@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Car football: two teams, one big host-simulated ball; the last minute narrows the goals and adds a second ball</summary>
+    /// <summary>Car football: two teams, one big host-simulated ball; a hard boosted hit sets it on fire</summary>
     public class FootballMode : GameMode
     {
         public const string RedTeam = "KIRMIZI";
@@ -18,9 +18,6 @@ namespace CarParty.Modes
 
         [SerializeField] Transform field;
         [SerializeField] Rigidbody ball;
-        [Tooltip("The second ball of the last minute, parked under the pitch until then (an older scene without one: " +
-                 "no second ball).")]
-        [SerializeField] Rigidbody ball2;
         [Tooltip("Distance from the field centre to each goal line along X.")]
         [SerializeField] float goalLine = 22f;
         [SerializeField] float goalHalfWidth = 4f;
@@ -50,21 +47,6 @@ namespace CarParty.Modes
             return base.PickMapChoice();
         }
 
-        /// <summary>Seconds left when the second ball comes into play.</summary>
-        public const float SecondBallAt = 45f;
-        /// <summary>Seconds left when the goals start narrowing, linearly to <see cref="NarrowTo"/> of their width at 0.</summary>
-        public const float NarrowFrom = 60f;
-        /// <summary>The goal mouth's half width at the end, as a share of the full one.</summary>
-        public const float NarrowTo = 0.6f;
-        // how far under the pitch's centre the second ball waits (where the builder parked it)
-        const float SecondBallParkDepth = 30f;
-        const float SecondBallShown = 3f;
-        // sliding goal posts under the pitch frame, by name, and the side each stands on (sign of local Z); older scenes: no sliding
-        static readonly (string name, float z)[] GoalPostNames =
-        {
-            ("GoalPostRedLeft", -1f), ("GoalPostRedRight", 1f), ("GoalPostBlueLeft", -1f), ("GoalPostBlueRight", 1f),
-        };
-
         /// <summary>A boosting car's hit that leaves the ball at least this fast (m/s) sets it on fire.</summary>
         public const float FireSpeed = 22f;
         /// <summary>How long a ball burns (s) unless it touches another car first, which puts it out.</summary>
@@ -82,7 +64,7 @@ namespace CarParty.Modes
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
-        /// <summary>Per ball: last toucher (host), recent speed and last booster (every machine, to find fire shots), fire and its tint</summary>
+        /// <summary>The ball's play: last toucher (host), recent speed and last booster (every machine, to find fire shots), fire and its tint</summary>
         class BallState
         {
             public readonly Rigidbody Body;
@@ -115,17 +97,12 @@ namespace CarParty.Modes
         bool hadRed, hadBlue;
         bool kickoff;
         float kickoffAt;
-        Rigidbody kickoffBall;
-        bool secondBallIn;
-        float secondBallShownUntil;
         // Host, for bots: who plays the ball for each team, kept until another is clearly nearer (no flip-flopping).
         readonly Dictionary<string, NetworkPlayer> strikers = new();
         HashSet<NetworkPlayer> red = new();
         readonly Dictionary<NetworkPlayer, int> goals = new();
-        BallState first, second;
+        BallState played;
         MaterialPropertyBlock fireBlock;
-        Transform postsField;
-        readonly List<(Transform post, float z)> posts = new();
         int lastTickFrame = -10;
         // the ball's radius from its scale, plus a little
         const float TouchSlack = 0.6f;
@@ -166,12 +143,6 @@ namespace CarParty.Modes
                 if (p && count > 0) yield return ("feat.football.goals", "featunit.football.goals", p, count);
         }
 
-        /// <summary>Goal mouth half width with timeLeft seconds to play: full until NarrowFrom, then narrowing to NarrowTo by the end</summary>
-        public float GoalHalfWidthAt(float timeLeft) =>
-            goalHalfWidth * Mathf.Lerp(1f, NarrowTo, 1f - Mathf.Clamp01(timeLeft / NarrowFrom));
-
-        float HalfWidthNow => GoalHalfWidthAt(TimeRemaining);
-
         /// <summary>Host: the player's team this round; any machine during a round, from the badge.</summary>
         public string TeamOf(NetworkPlayer player)
         {
@@ -198,27 +169,19 @@ namespace CarParty.Modes
             return SpawnSpots.Among(marks, Teams.IndexInTeam(team, player), 0f);
         }
 
-        Rigidbody BallFor(NetworkPlayer bot)
-        {
-            if (!secondBallIn || !ball2) return ball;
-            Vector3 at = bot.transform.position;
-            return (ball2.position - at).sqrMagnitude < (ball.position - at).sqrMagnitude ? ball2 : ball;
-        }
-
         // bots get round behind the ball, then drive it in; Kırmızı attacks +X, Mavi -X
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!ball || !field || kickoff) return BotGoal.None;
-            var played = BallFor(bot);
             string team = TeamOf(bot);
             float side = team == RedTeam ? 1f : -1f;
             Vector3 goal = field.TransformPoint(new Vector3(side * (goalLine + 1f), 0f, 0f));
             Vector3 ownGoal = field.TransformPoint(new Vector3(-side * goalLine, 0f, 0f));
-            Vector3 rolling = played.linearVelocity;
+            Vector3 rolling = ball.linearVelocity;
             rolling.y = 0f;
-            float toBall = Vector3.Distance(bot.transform.position, played.position);
+            float toBall = Vector3.Distance(bot.transform.position, ball.position);
             float ownSpeed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
-            Vector3 b = played.position + rolling * Mathf.Clamp(toBall / Mathf.Max(8f, ownSpeed + 4f), 0.2f, 1.2f);
+            Vector3 b = ball.position + rolling * Mathf.Clamp(toBall / Mathf.Max(8f, ownSpeed + 4f), 0.2f, 1.2f);
             // the nearest to the ball plays it, the nearest to its own goal guards, the rest wait behind for a rebound
             var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team).ToList();
             var striker = mates.OrderBy(p => (p.transform.position - b).sqrMagnitude).FirstOrDefault();
@@ -242,7 +205,7 @@ namespace CarParty.Modes
                 if (theirs && supporters.FirstOrDefault() == bot)
                     return BotGoal.DriveTo(Intercept(bot, theirs, 1f), 26f, boost: true);
                 Vector3 across = Vector3.Cross(Vector3.up, attack.normalized) * (bot.Slot % 2 == 0 ? 1f : -1f);
-                return BotGoal.DriveTo(goal - attack.normalized * 8f + across * HalfWidthNow, 18f);
+                return BotGoal.DriveTo(goal - attack.normalized * 8f + across * goalHalfWidth, 18f);
             }
             Vector3 toGoal = goal - b;
             toGoal.y = 0f;
@@ -270,18 +233,17 @@ namespace CarParty.Modes
             Vector3 fromBall = position - b;
             fromBall.y = 0f;
             bool goalSide = Vector3.Dot(fromBall, toGoal.normalized) > 1f;
-            float halfWidth = HalfWidthNow;
             if (!goalSide)
             {
                 Vector3 lateral = Vector3.Cross(Vector3.up, toGoal.normalized);
                 float sideOf = Vector3.Dot(fromBall, lateral) >= 0f ? 1f : -1f;
-                return BotGoal.DriveTo(ownGoal - toGoal.normalized * 3f + lateral * sideOf * (halfWidth + 3f), 22f, boost: true);
+                return BotGoal.DriveTo(ownGoal - toGoal.normalized * 3f + lateral * sideOf * (goalHalfWidth + 3f), 22f, boost: true);
             }
             bool shot = Vector3.Dot(rolling, toGoal.normalized) > 6f;
             if (fromGoal.magnitude < 20f || shot) return BotGoal.DriveTo(b, 24f, boost: true);
             Vector3 spot = ownGoal + fromGoal.normalized * Mathf.Min(8f, fromGoal.magnitude * 0.3f);
             Vector3 local = field.InverseTransformPoint(spot);
-            local.z = Mathf.Clamp(local.z, -halfWidth, halfWidth);
+            local.z = Mathf.Clamp(local.z, -goalHalfWidth, goalHalfWidth);
             return BotGoal.DriveTo(field.TransformPoint(local), 0f);
         }
 
@@ -290,12 +252,10 @@ namespace CarParty.Modes
             base.BeginRound(players);
             scoringTeam = null;
             goalShownUntil = 0f;
-            secondBallShownUntil = 0f;
             redGoals = blueGoals = 0;
             hadRed = players.Any(p => p && TeamOf(p) == RedTeam);
             hadBlue = players.Any(p => p && TeamOf(p) == BlueTeam);
             kickoff = false;
-            kickoffBall = null;
             strikers.Clear();
             goals.Clear();
             foreach (var p in players)
@@ -303,9 +263,8 @@ namespace CarParty.Modes
                 p.SetBadge(TeamOf(p));
                 p.SetTeamColor(TeamOf(p) == RedTeam ? NetworkPlayer.SlotColors[0] : NetworkPlayer.SlotColors[1]);
             }
-            if (ball) PutOut(Track(ref first, ball));
-            ResetBall(ball);
-            ParkSecondBall();
+            PutOut(Played());
+            ResetBall();
             PublishScore();
         }
 
@@ -313,7 +272,7 @@ namespace CarParty.Modes
         {
             base.Tick(deltaTime);
             lastTickFrame = Time.frameCount;
-            if (!field || !ball) return;
+            if (Players == null || !field || !ball) return;
             // a car out of the stadium and falling: back on its kick-off spot
             foreach (var p in Players)
                 if (p && p.IsInWorld && !p.TeleportPending && field.InverseTransformPoint(p.transform.position).y < ballOutHeight * 2f) PlaceAtSpawn(p);
@@ -321,43 +280,28 @@ namespace CarParty.Modes
             {
                 if (Time.time < kickoffAt) return;
                 kickoff = false;
-                ResetBall(kickoffBall ? kickoffBall : ball);
+                ResetBall();
                 foreach (var p in Players) if (p && p.IsInWorld) p.SetInputEnabled(true);
                 return;
             }
-            // last minute: second ball up onto the spot (none wired: stays a one-ball game)
-            if (ball2 && !secondBallIn && TimeRemaining <= SecondBallAt)
-            {
-                secondBallIn = true;
-                secondBallShownUntil = Time.time + SecondBallShown;
-                ReleaseSecondBall();
-                Debug.Log("[CarParty] Football: the second ball is in play.");
-            }
-            if (Play(Track(ref first, ball))) return;
-            if (secondBallIn && ball2) Play(Track(ref second, ball2));
-        }
-
-        // one ball's turn: below the pitch: back on the spot; touches and fire; past the line in a goal mouth: a goal (true when scored)
-        bool Play(BallState s)
-        {
-            Vector3 local = field.InverseTransformPoint(s.Body.position);
+            // below the pitch: back on the spot; touches and fire; past the line in a goal mouth: a goal
+            var s = Played();
+            Vector3 local = field.InverseTransformPoint(ball.position);
             if (local.y < ballOutHeight)
             {
                 PutOut(s);
-                ResetBall(s.Body);
-                return false;
+                ResetBall();
+                return;
             }
             NoteTouch(s);
             UpdateFire(s, host: true);
 
-            bool inGoalMouth = Mathf.Abs(local.z) < HalfWidthNow && local.y < goalHeight;
-            if (!inGoalMouth) return false;
+            bool inGoalMouth = Mathf.Abs(local.z) < goalHalfWidth && local.y < goalHeight;
+            if (!inGoalMouth) return;
             // behind a goal (a rink with play round the back): never a goal from there
-            if (goalDepth > 0f && Mathf.Abs(local.x) > goalLine + goalDepth) return false;
+            if (goalDepth > 0f && Mathf.Abs(local.x) > goalLine + goalDepth) return;
             if (local.x > goalLine + 0.8f) Score(RedTeam, s);
             else if (local.x < -goalLine - 0.8f) Score(BlueTeam, s);
-            else return false;
-            return true;
         }
 
         void NoteTouch(BallState s)
@@ -390,8 +334,7 @@ namespace CarParty.Modes
             if (GameManager.Instance) GameManager.Instance.Celebrate(s.Body.position);
             PutOut(s);
             if (IsRoundOver) return;
-            ResetBall(s.Body);
-            kickoffBall = s.Body;
+            ResetBall();
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld) continue;
@@ -402,53 +345,24 @@ namespace CarParty.Modes
             kickoffAt = Time.time + kickoffPause;
         }
 
-        void ResetBall(Rigidbody b)
+        void ResetBall()
         {
-            if (!b || !field) return;
+            if (!ball || !field) return;
             var position = field.position + Vector3.up * 2f;
-            b.linearVelocity = Vector3.zero;
-            b.angularVelocity = Vector3.zero;
-            b.position = position;
-            b.transform.position = position;
-            TeleportNet(b, position);
+            ball.linearVelocity = Vector3.zero;
+            ball.angularVelocity = Vector3.zero;
+            ball.position = position;
+            ball.transform.position = position;
+            if (ball.TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
+                networkTransform.Teleport(position, Quaternion.identity, ball.transform.localScale);
         }
 
-        void ParkSecondBall()
+        // the ball's state, made anew when the map (and with it the ball) changes
+        BallState Played()
         {
-            secondBallIn = false;
-            if (!ball2 || !field) return;
-            PutOut(Track(ref second, ball2));
-            var position = field.position + Vector3.down * SecondBallParkDepth;
-            if (!ball2.isKinematic)
-            {
-                ball2.linearVelocity = Vector3.zero;
-                ball2.angularVelocity = Vector3.zero;
-            }
-            ball2.isKinematic = true;
-            ball2.useGravity = false;
-            ball2.position = position;
-            ball2.transform.position = position;
-            TeleportNet(ball2, position);
-        }
-
-        void ReleaseSecondBall()
-        {
-            ball2.isKinematic = false;
-            ball2.useGravity = true;
-            ResetBall(ball2);
-        }
-
-        static void TeleportNet(Rigidbody b, Vector3 position)
-        {
-            if (b.TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
-                networkTransform.Teleport(position, Quaternion.identity, b.transform.localScale);
-        }
-
-        static BallState Track(ref BallState state, Rigidbody body)
-        {
-            if (!body) return null;
-            if (state == null || state.Body != body) state = new BallState(body);
-            return state;
+            if (!ball) return null;
+            if (played == null || played.Body != ball) played = new BallState(ball);
+            return played;
         }
 
         // a boosting car on the ball whose speed jumps to FireSpeed sets it on fire; the next other car it touches puts it out
@@ -534,52 +448,26 @@ namespace CarParty.Modes
         {
             var gm = GameManager.Instance;
             bool playing = gm && gm.Mode == this && gm.State == GameState.Playing && field;
-            if (field) UpdatePosts(playing ? GoalHalfWidthAt(gm.RoundTimeRemaining) : goalHalfWidth);
             // the host finds fire shots in Tick, with the knock; the others here, for the look
             bool hosting = Time.frameCount - lastTickFrame <= 1;
             if (!playing)
             {
-                // between rounds no ball burns (a client's tint would outlast the round)
-                if (first != null && first.Tinted) Tint(first, false);
-                if (second != null && second.Tinted) Tint(second, false);
+                // between rounds the ball does not burn (a client's tint would outlast the round)
+                if (played != null && played.Tinted) Tint(played, false);
                 return;
             }
-            if (hosting) return;
-            if (ball) UpdateFire(Track(ref first, ball), host: false);
-            if (ball2 && field.InverseTransformPoint(ball2.position).y > ballOutHeight) UpdateFire(Track(ref second, ball2), host: false);
-        }
-
-        void UpdatePosts(float halfWidth)
-        {
-            if (postsField != field)
-            {
-                postsField = field;
-                posts.Clear();
-                foreach (var (name, z) in GoalPostNames)
-                {
-                    var post = field.Find(name);
-                    if (post) posts.Add((post, z));
-                }
-            }
-            foreach (var (post, z) in posts)
-            {
-                if (!post) continue;
-                Vector3 local = post.localPosition;
-                local.z = z * halfWidth;
-                post.localPosition = local;
-            }
+            if (!hosting) UpdateFire(Played(), host: false);
         }
 
         // a car gone mid-round leaves its team and the bots' roles; lists it may still sit in are null-checked
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             red.Remove(player);
-            foreach (var state in new[] { first, second })
+            if (played != null)
             {
-                if (state == null) continue;
-                if (state.LastTouch == player) state.LastTouch = null;
-                if (state.BoostToucher == player) state.BoostToucher = null;
-                if (state.Shooter == player) state.Shooter = null;
+                if (played.LastTouch == player) played.LastTouch = null;
+                if (played.BoostToucher == player) played.BoostToucher = null;
+                if (played.Shooter == player) played.Shooter = null;
             }
             foreach (var team in strikers.Where(s => s.Value == player).Select(s => s.Key).ToList()) strikers.Remove(team);
         }
@@ -587,9 +475,7 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             kickoff = false;
-            kickoffBall = null;
-            if (ball) PutOut(Track(ref first, ball));
-            ParkSecondBall();
+            PutOut(Played());
             string gone = TeamGone;
             string winner = gone == RedTeam ? BlueTeam : gone == BlueTeam ? RedTeam
                 : redGoals > blueGoals ? RedTeam : blueGoals > redGoals ? BlueTeam : null;
@@ -611,7 +497,6 @@ namespace CarParty.Modes
 
         readonly RaceHudKit hud = new();
         readonly int[] hudGoals = { -1, -1 };
-        bool hudNarrow, hudSecond;
 
         public override HudArchetype HudLayout => HudArchetype.Team;
         public override string HudMetricKey => "hud.metric.goals";
@@ -635,17 +520,6 @@ namespace CarParty.Modes
             return goalsNow;
         }
 
-        static float ClockLeft
-        {
-            get
-            {
-                var gm = GameManager.Instance;
-                return gm && gm.State == GameState.Playing ? gm.RoundTimeRemaining : float.MaxValue;
-            }
-        }
-
-        bool SecondBallUp => ball2 && field && field.InverseTransformPoint(ball2.position).y > ballOutHeight;
-
         void ObserveHud()
         {
             if (!hud.Begin(this)) return;
@@ -666,11 +540,6 @@ namespace CarParty.Modes
             }
             foreach (var p in NetworkPlayer.All)
                 if (p) hud.Changed(p, OwnGoals(p), out _);
-            bool narrow = ClockLeft <= NarrowFrom, secondIn = ClockLeft <= SecondBallAt && ball2;
-            if (narrow && !hudNarrow && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.football.narrow")));
-            if (secondIn && !hudSecond && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.football.secondball")));
-            hudNarrow = narrow;
-            hudSecond = secondIn;
         }
 
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
@@ -694,10 +563,7 @@ namespace CarParty.Modes
             into.Counters.Add(new HudCounter { Icon = HudIcon.Ball, Key = "hud.team.score.red", Value = TeamGoals(0), Team = 0 });
             into.Counters.Add(new HudCounter { Icon = HudIcon.Ball, Key = "hud.team.score.blue", Value = TeamGoals(1), Team = 1 });
             if (GoalsToWin <= 1) into.Chips.Add(new HudChip(HudChipKind.Mutator, "hud.football.golden"));
-            if (ClockLeft <= NarrowFrom) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.football.narrow.chip"));
-            if (ClockLeft <= SecondBallAt && ball2) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.football.secondball.chip"));
-            if ((first != null && first.OnFire) || (second != null && second.OnFire && SecondBallUp))
-                into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.football.fire"));
+            if (played != null && played.OnFire) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.football.fire"));
         }
 
         public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
@@ -714,19 +580,10 @@ namespace CarParty.Modes
             if (!local || !local.IsInWorld || !ball) return;
             into.Add(new HudArrow
             {
-                Icon = first != null && first.OnFire ? HudIcon.Explosion : HudIcon.Ball,
+                Icon = played != null && played.OnFire ? HudIcon.Explosion : HudIcon.Ball,
                 Position = ball.position,
                 Team = -1,
                 Primary = true,
-                OnScreen = false,
-            });
-            if (!SecondBallUp) return;
-            into.Add(new HudArrow
-            {
-                Icon = second != null && second.OnFire ? HudIcon.Explosion : HudIcon.Ball,
-                Position = ball2.position,
-                Team = -1,
-                Primary = false,
                 OnScreen = false,
             });
         }

@@ -9,7 +9,7 @@ import football_shell as S
 import crowd_lib as CL
 
 TAU = math.tau
-PITCH_UV = (-44.0, 44.0, -28.0, 28.0)   # what football_textures.py paints the pitch maps over
+PITCH_UV = (-(S.HX + 9.0), S.HX + 9.0, -(S.HY + 4.0), S.HY + 4.0)   # what football_textures.py paints the pitch maps over
 
 
 class UM:

@@ -72,16 +72,6 @@ namespace CarParty.EditorTools
         }
 
 
-        const string SecondBallName = "Ball2";
-        const float SecondBallParkDepth = 30f;
-        // sliding goal posts FootballMode moves inward as goals narrow, found by name (FootballMode.GoalPostNames)
-        static readonly (string name, float side, float z)[] GoalPosts =
-        {
-            ("GoalPostRedLeft", -1f, -1f), ("GoalPostRedRight", -1f, 1f),
-            ("GoalPostBlueLeft", 1f, -1f), ("GoalPostBlueRight", 1f, 1f),
-        };
-        const float GoalPostRadius = 0.35f;
-
         static SumoArenaSet BuildSumoArenas(Vector3 origin)
         {
             var root = InstantiatePrefixedModel(SumoModelPath, "SumoArenas", origin);

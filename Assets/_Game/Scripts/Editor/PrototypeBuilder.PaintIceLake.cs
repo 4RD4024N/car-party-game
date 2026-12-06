@@ -22,7 +22,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int PaintIceLakeVersion = 3;
+        const int PaintIceLakeVersion = 5;
         public const string PaintIceLakeScene = "Map_Paint_IceLake";
         const string PaintIceLakeModelPath = Root + "/Art/Arenas/PaintIceLake.fbx";
         const string PaintIceLakeMaskPath = Root + "/Resources/PaintMaps/PaintIceLakeMask.txt";
@@ -125,35 +125,20 @@ namespace CarParty.EditorTools
                       $"{air} smokes and fires, {moving} gondolas, paint layer {layerName}.");
         }
 
-        // the palette's variants (lit windows and lamps, the lake's sheen, wet ice) and the see-through paint layer; the land and the far forest throw no shadow
+        // the palette's own shaders (lit windows and lamps, the lake's ice, the frozen falls and icicles) and the see-through paint layer;
+        // the land and the far forest throw no shadow
         static Renderer PaintIceLakeLook(Transform root)
         {
-            var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
-            Material Mat(string name, float smoothness, float emission, Color? tint = null)
-            {
-                string path = $"{Root}/Art/Arenas/Palette_PaintIceLake_{name}.mat";
-                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (!m)
-                {
-                    m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                    AssetDatabase.CreateAsset(m, path);
-                }
-                m.SetTexture("_BaseMap", palette);
-                m.SetColor("_BaseColor", tint ?? Color.white);
-                m.SetFloat("_Smoothness", smoothness);
-                if (emission > 0f)
-                {
-                    m.EnableKeyword("_EMISSION");
-                    m.SetTexture("_EmissionMap", palette);
-                    m.SetColor("_EmissionColor", Color.white * emission);
-                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                }
-                EditorUtility.SetDirty(m);
-                return m;
-            }
-            var glow = Mat("Glow", 0.2f, 1.5f);
-            var ice = Mat("Ice", 0.42f, 0f, new Color(0.83f, 0.9f, 0.98f));     // a shade under the snow and bluer: the floor reads as ice from car height, and white paint shows on it
-            var gloss = Mat("Gloss", 0.82f, 0f);
+            var glow = MapGlowMaterial("Palette_PaintIceLake_Glow", 1.7f, 0.1f);
+            // the floor: a shade under the snow and bluer, so it reads as ice from car height and white paint shows on it; cracks, clear and milky patches, frost
+            var ice = MapIceMaterial("Palette_PaintIceLake_Ice", new Color(0.8f, 0.89f, 0.98f));
+            ice.SetFloat("_Smoothness", 0.9f);
+            // the frozen falls and the icicles: clearer and bluer, no frost
+            var gloss = MapIceMaterial("Palette_PaintIceLake_Gloss", new Color(0.9f, 0.96f, 1f));
+            gloss.SetFloat("_Look", 0.5f);
+            gloss.SetFloat("_Frost", 0f);
+            gloss.SetFloat("_Cracks", 0.25f);
+            gloss.SetFloat("_Smoothness", 0.88f);
             var layerMaterial = PaintIceLakeLayerMaterial();
 
             Renderer layer = null;
@@ -312,6 +297,7 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(blaze);
             foreach (var mark in FindAllPrefixed(root, "MK_FIRE"))
             {
+                MapFlames(air, "Fire", mark.position + Vector3.down * 0.75f, 2.1f, 2.9f);
                 var flame = PaintIceLakeParticles(air, "Flames", mark.position - Vector3.up * 0.4f, blaze, 40);
                 flame.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
                 main = flame.main;

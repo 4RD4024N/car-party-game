@@ -174,6 +174,7 @@ namespace CarParty.EditorTools
                         Convert($"Assets/_Game/Materials/{material}.mat", shader, library, at, asDetail);
             }
             else Debug.LogError($"[CarParty] {ShaderPath} is missing: the surfaces are built, but no material uses them.");
+            PrototypeBuilder.RebindMapSurfaces();
 
             AssetDatabase.SaveAssets();
             int mapped = colors.Count(c => c.index >= 0);

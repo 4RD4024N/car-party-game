@@ -39,6 +39,8 @@ namespace CarParty.Cars
         public float tireFriction = 1.3f;
         [Tooltip("Extra grip on the steered wheels (less understeer).")]
         public float steeredWheelGrip = 1.05f;
+        [Tooltip("Grip of the engine-driven tyres along their roll while they pull (wide driven tyres): launch traction, not cornering.")]
+        public float driveGrip = 1f;
         public float peakSlipRatio = 0.1f;
         public float peakSlipAngleDeg = 7f;
         public float loadSensitivity = 0.13f;

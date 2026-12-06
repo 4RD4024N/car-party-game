@@ -159,6 +159,7 @@ namespace CarParty.Cars
         Vector3[] OutlineOf(CarModelLibrary.Entry entry)
         {
             if (!body || !entry.model) return null;
+            if (entry.hullOutline != null && entry.hullOutline.Length >= 4) return entry.hullOutline;
             // skinned: MeshFilters hold only lamp overlays, use the chassis box
             if (body.GetComponent<ImportedLampTest>()) return null;
             var key = ((Object)entry.model, entry.scale, entry.localPosition);
@@ -181,14 +182,15 @@ namespace CarParty.Cars
                 Matrix4x4 toCar = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 foreach (var v in mesh.vertices) points.Add(toCar.MultiplyPoint3x4(v));
             }
-            var outline = Outline(points);
+            var outline = OutlineFrom(points);
             Outlines[key] = outline;
             return outline;
         }
 
         const float OutlineInset = 0.04f;
 
-        static Vector3[] Outline(List<Vector3> points)
+        /// <summary>The outline OutlineOf keeps, from a body's points in car space (the editor bakes skinned models' with it).</summary>
+        public static Vector3[] OutlineFrom(List<Vector3> points)
         {
             if (points.Count < 8) return null;
             Vector3 min = points[0], max = points[0];

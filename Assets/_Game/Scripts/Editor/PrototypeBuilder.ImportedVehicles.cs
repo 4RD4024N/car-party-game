@@ -11,6 +11,8 @@ namespace CarParty.EditorTools
     {
         const string ImportedPrefabFolder = "Assets/_Game/Art/ImportedVehicles/AssetsvilleTown/PlayablePrefabs";
         const string TrailerName = "SK_veh_TruckTrailer_01";
+        // the tallest collider a car gets: a lorry's cab stops here (the tallest modelled car, the van, is about this tall)
+        const float MaxHullShapeTop = 2.1f;
         static readonly Dictionary<string, string> ImportedVehicleNames = new()
         {
             ["SK_veh_CargoTruckOld"] = "Eski Yük Kamyonu", ["SK_veh_Hearse"] = "Cenaze Arabası",
@@ -87,9 +89,53 @@ namespace CarParty.EditorTools
                         Mathf.Max(.5f, bounds.size.z - 2f * HullInset)),
                     wheelAnchors = anchors, wheelRadius = radius, hoodCamera = hoodCamera,
                     tuning = CarModelLibrary.ImportedTuningFor(prefab.name),
+                    hullOutline = SkinnedOutline(skin),
                 };
             }
             finally { UnityEngine.Object.DestroyImmediate(obj); }
+        }
+
+        // the collider outline of a skinned body standing at the car's origin: roof, bonnet and cab, like the modelled cars get
+        // from their meshes at run time (CarVisuals.OutlineOf)
+        static Vector3[] SkinnedOutline(SkinnedMeshRenderer skin)
+        {
+            var baked = new Mesh();
+            try
+            {
+                skin.BakeMesh(baked, true);
+                Matrix4x4 toCar = skin.transform.localToWorldMatrix;
+                var points = new List<Vector3>(baked.vertexCount);
+                foreach (var v in baked.vertices)
+                {
+                    Vector3 p = toCar.MultiplyPoint3x4(v);
+                    points.Add(new Vector3(p.x, Mathf.Clamp(p.y, HullBottom, MaxHullShapeTop), p.z));
+                }
+                return CarVisuals.OutlineFrom(points) ?? Array.Empty<Vector3>();
+            }
+            finally { UnityEngine.Object.DestroyImmediate(baked); }
+        }
+
+        /// <summary>Every garage car's tuning from the code (TuningFor, ImportedTuningFor) and the imported bodies' collider outlines,
+        /// without refitting the models: <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RefreshCarTunings</c>.</summary>
+        public static void RefreshCarTunings()
+        {
+            ApplyCarTunings();
+            RefreshImportedVehicleStats();
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
+            if (!library) return;
+            var field = typeof(CarModelLibrary).GetField("models", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            int outlined = 0;
+            foreach (var entry in (CarModelLibrary.Entry[])field.GetValue(library))
+            {
+                if (!entry.model || !ImportedVehicleNames.ContainsKey(entry.model.name)) continue;
+                var fitted = FitImportedVehicle(entry.model);
+                if (fitted == null) continue;
+                entry.hullOutline = fitted.hullOutline;
+                outlined++;
+            }
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssetIfDirty(library);
+            Debug.Log($"[CarParty] Car tunings refreshed; {outlined} imported bodies outlined.");
         }
 
         /// <summary>Append the saved showroom models without touching the already saved garage choices.</summary>

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: CtfPirate_Water
-  m_Shader: {fileID: 4800000, guid: 58207080d09b26b41a211fa18d3d7ca5, type: 3}
+  m_Shader: {fileID: 4800000, guid: 433d948d2a244d443ae12d36c206f2fd, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -33,21 +33,32 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _CrestFoam: 0.2
-    - _Glint: 3
-    - _Gloss: 500
-    - _Reflection: 0.6
+    - _BedTint: 0.5
+    - _Caustics: 0.7
+    - _Clarity: 0.9
+    - _CrestFoam: 0.14
+    - _DepthFade: 1.5
+    - _Flow: 0
+    - _FlowFoam: 0.6
+    - _FlowSpeed: 1.2
+    - _FoamStrength: 1
+    - _FoamWidth: 0.13
+    - _Glint: 2
+    - _Gloss: 320
+    - _Reflection: 0.4
+    - _Refraction: 0.035
     - _RippleSize: 7
-    - _RippleStrength: 0.32
-    - _ShoreFoam: 1
+    - _RippleSpeed: 0.3
+    - _RippleStrength: 0.3
+    - _VertexFoam: 0.5
     - _WaveHeight: 0.3
     - _WaveLength: 30
     - _WaveSpeed: 0.8
     - _WindAngle: 200
     m_Colors:
-    - _DeepColor: {r: 0.02, g: 0.2, b: 0.26, a: 1}
+    - _DeepColor: {r: 0.03, g: 0.4, b: 0.46, a: 1}
     - _FoamColor: {r: 1, g: 0.96, b: 0.9, a: 1}
-    - _ShallowColor: {r: 0.1, g: 0.56, b: 0.55, a: 1}
+    - _ShallowColor: {r: 0.2, g: 0.7, b: 0.64, a: 1}
     - _SkyZenith: {r: 0.52, g: 0.56, b: 0.72, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

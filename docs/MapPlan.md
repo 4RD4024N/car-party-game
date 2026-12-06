@@ -220,15 +220,14 @@ Every map entry gives the same fields:
 Parts already in the project are reused where noted.
 
 ### 3.1 FUTBOL (scenes; wave 1)
-> **Rebuilt (2026-12):** all five maps now stand on one pitch, `ArtSource/Arenas/_build/football_shell.py`: 70 x 48 m between
+> **Rebuilt (2026-12):** all five maps now stand on one pitch, `ArtSource/Arenas/_build/football_shell.py`: 82 x 56 m between
 > the walls, rounded corners (10 m), a 2.5 m cove up a 3 m wall, goal mouth 14 x 6 m, invisible walls to a ceiling at 18 m,
 > starts for 4 v 4. A theme (`football_<theme>.py` and `DressFootball<Theme>` in the editor builder) only adds colours,
 > light, surroundings and life; the volcano keeps its two vents. The per-map layouts below (dunes, bowl and plateau,
 > hockey rink with play behind the goals) are retired; their themes and set pieces still describe the maps.
 
 Constraint recap:
-- Pitch on X, goals at ±X with posts that slide inward.
-- `ball2` parked under the pitch: every pitch keeps a sealed under-pitch cavity at the centre spot.
+- Pitch on X, goals at ±X.
 - A closed box over the ball (walls + net / glass ceiling), so `ballOutHeight` is never reached in play.
 
 Wave-1 first task: run ZAudit on the 3 scenes and fix the reported z-fighting. Likely culprits:
@@ -256,7 +255,7 @@ Move them onto the height ladder (2.2).
   |dune            dune|
    \____________________/   sea beyond the -Z side
   ```
-- **Twist:** a "tide" in the last minute. The goal narrowing is shown as the tide line creeping in (visual only).
+- **Twist:** a "tide" in the last minute: the tide line creeps in (visual only).
 - **Set pieces & animation:** palm trees sway (Rotator wobble), gulls circle, beach balls bounce in the sea (no
   colliders).
 - **New parts:**

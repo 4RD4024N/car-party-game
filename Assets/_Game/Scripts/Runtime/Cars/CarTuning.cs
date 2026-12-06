@@ -32,7 +32,11 @@ namespace CarParty.Cars
         // kept so older CarModelLibrary assets still deserialize; launch force follows power-to-mass now
         [HideInInspector]
         public float launchScale = 1f;
+        [Tooltip("Pull off the line against what power per mass gives: below 1 a softer start the tyres can carry, above 1 a harder one.")]
+        public float launchPull = 1f;
         public float gripScale = 1f;
+        [Tooltip("Grip of the driven tyres along their roll under power (wide slicks): launch traction, not cornering.")]
+        public float driveGrip = 1f;
         [Tooltip("How hard it turns in at speed.")]
         public float steerScale = 1f;
         [Tooltip("Ride frequency: above 1 stiffer, below softer.")]
@@ -42,6 +46,8 @@ namespace CarParty.Cars
         [Tooltip("Share of the drive to the front axle (0 rear-wheel drive, 1 front-wheel drive).")]
         [Range(0f, 1f)] public float frontDriveShare = 0.4f;
         public float topSpeedScale = 1f;
+        [Tooltip("Air drag on top of what the top speed scale sets: above 1 a blunter body that runs out of breath sooner.")]
+        public float dragScale = 1f;
         public float boostScale = 1f;
         [Tooltip("Handbrake strength: higher locks the rear quicker, a bigger slide.")]
         public float handbrakeScale = 1f;
@@ -61,6 +67,13 @@ namespace CarParty.Cars
         [Tooltip("Seconds a gear change takes (the drive dips meanwhile).")]
         public float shiftTime = 0.25f;
 
+        [Header("Measured (CarBalanceMeasure bench, flat dry ground)")]
+        [Tooltip("0-100 km/h, seconds. 0: not measured.")]
+        public float zeroToHundred;
+        public float topSpeedKmh;
+        [Tooltip("Fastest steady speed round a 30 m circle, km/h.")]
+        public float skidpadKmh;
+
         [Header("Sound")]
         public EngineSound engineSound = EngineSound.Standard;
         [Tooltip("Engine pitch range; maxPitch against the engine type's usual one scales how high it revs (CarAudio).")]
@@ -76,7 +89,8 @@ namespace CarParty.Cars
             p.mass *= massScale;
             p.power *= powerScale;
             // launch pull follows power per mass; power takes over as speed rises
-            p.maxDrivePerKg *= powerScale / Mathf.Max(0.1f, massScale);
+            p.maxDrivePerKg *= powerScale / Mathf.Max(0.1f, massScale) * launchPull;
+            p.driveGrip *= driveGrip;
             p.tireFriction *= gripScale;
             p.steerLateralAccel *= steerScale;
             p.suspensionFrequency *= suspensionScale;
@@ -86,14 +100,17 @@ namespace CarParty.Cars
             p.downforceArea *= downforceScale;
             p.antiRollStiffness *= antiRollScale;
             float speedScale = Mathf.Max(0.5f, topSpeedScale);
-            p.dragArea /= speedScale * speedScale;
+            p.dragArea *= dragScale / (speedScale * speedScale);
             return p;
         }
 
-        public int SpeedRating => Rate(topSpeedScale, 0.85f, 1.15f);
-        public int AccelerationRating => Rate(powerScale / Mathf.Max(0.1f, massScale), 0.65f, 1.55f);
-        public int HandlingRating => Rate((gripScale + steerScale) * 0.5f + downforceScale * 0.02f - centerOfMassOffset, 0.85f, 1.2f);
-        public int WeightRating => Rate(massScale, 0.7f, 1.6f);
+        // the garage bars read the bench numbers when a car has them: the scales above no longer say on their own how quick it is
+        public int SpeedRating => topSpeedKmh > 0f ? Rate(topSpeedKmh, 150f, 172f) : Rate(topSpeedScale, 0.85f, 1.15f);
+        public int AccelerationRating => zeroToHundred > 0f ? Rate(1f / zeroToHundred, 1f / 5.45f, 1f / 4.5f)
+            : Rate(powerScale / Mathf.Max(0.1f, massScale), 0.65f, 1.55f);
+        public int HandlingRating => skidpadKmh > 0f ? Rate(skidpadKmh, 85.5f, 97.5f)
+            : Rate((gripScale + steerScale) * 0.5f + downforceScale * 0.02f - centerOfMassOffset, 0.85f, 1.2f);
+        public int WeightRating => Rate(massScale, 0.75f, 1.55f);
 
         static int Rate(float value, float low, float high) => 1 + Mathf.RoundToInt(Mathf.Clamp01(Mathf.InverseLerp(low, high, value)) * 4f);
     }

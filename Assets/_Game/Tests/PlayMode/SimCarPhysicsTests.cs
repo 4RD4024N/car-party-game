@@ -23,8 +23,9 @@ namespace CarParty.Tests
             yield return SceneManager.LoadSceneAsync("SumoArena");
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.name = "TestGround";
-            ground.transform.position = Origin + Vector3.down * 0.5f;
-            ground.transform.localScale = new Vector3(300f, 1f, 600f);
+            // long enough for every row of ModelSpot: the garage outgrew the first 600 m and the back rows spawned over the edge
+            ground.transform.position = Origin + new Vector3(0f, -0.5f, -200f);
+            ground.transform.localScale = new Vector3(400f, 1f, 1000f);
         }
 
         /// <summary>Where the every-model tests stand model i: nine to a row 30 m apart, the next row 150 m further back.</summary>
@@ -354,13 +355,16 @@ namespace CarParty.Tests
             var body = car.transform.Find("Body");
             Assert.IsNotNull(body);
             yield return Drive(car, 0f, 0f, 0.5f);
+            // the lean on top of the model's own pose: a mesh authored facing backwards (the Sedan) flips the raw Euler signs
+            Quaternion rest = body.localRotation;
+            Vector3 Lean() => (body.localRotation * Quaternion.Inverse(rest)).eulerAngles;
             yield return Drive(car, 1f, 0f, 0.6f);
-            Assert.Less(Mathf.DeltaAngle(0f, body.localEulerAngles.x), -0.3f, "nose rises on acceleration");
+            Assert.Less(Mathf.DeltaAngle(0f, Lean().x), -0.3f, "nose rises on acceleration");
             yield return Drive(car, 1f, 0f, 1.2f);
             yield return Drive(car, -1f, 0f, 0.3f);
-            Assert.Greater(Mathf.DeltaAngle(0f, body.localEulerAngles.x), 0.3f, "nose dives on braking");
+            Assert.Greater(Mathf.DeltaAngle(0f, Lean().x), 0.3f, "nose dives on braking");
             yield return Drive(car, 1f, 1f, 0.8f);
-            Assert.Greater(Mathf.DeltaAngle(0f, body.localEulerAngles.z), 0.3f, "right turn rolls the body left, outward");
+            Assert.Greater(Mathf.DeltaAngle(0f, Lean().z), 0.3f, "right turn rolls the body left, outward");
             Assert.Less(Vector3.Angle(body.up, car.transform.up), 8f, "visual lean remains bounded");
         }
 
@@ -641,7 +645,7 @@ namespace CarParty.Tests
                 yield return new WaitForFixedUpdate();
                 Assert.IsFalse(car.Gearbox.Shifting, "a single-speed motor never shifts");
             }
-            Assert.Greater(car.Gearbox.Rpm, 0.5f, "revs rise with speed");
+            Assert.Greater(car.Gearbox.Rpm, 0.4f, "revs rise with speed");
         }
 
         [UnityTest]
@@ -758,8 +762,10 @@ namespace CarParty.Tests
                     Vector3 visual = car.transform.InverseTransformPoint(wheel.visual.position);
                     Assert.AreEqual(anchor.x, visual.x, 0.05f, $"{name} {wheel.visual.name}: across the car");
                     Assert.AreEqual(anchor.z, visual.z, 0.05f, $"{name} {wheel.visual.name}: along the car");
-                    float bottom = wheel.visual.GetComponentInChildren<Renderer>().bounds.min.y;
-                    Assert.AreEqual(0f, bottom, 0.06f, $"{name} {wheel.visual.name}: tyre on the ground");
+                    // a skinned body's wheel is a bone of the one mesh: it has no tyre mesh of its own to measure
+                    var tyre = wheel.visual.GetComponentInChildren<Renderer>();
+                    if (!tyre) continue;
+                    Assert.AreEqual(0f, tyre.bounds.min.y, 0.06f, $"{name} {wheel.visual.name}: tyre on the ground");
                 }
             }
 

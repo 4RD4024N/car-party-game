@@ -4,9 +4,11 @@
 # prefixes (PrototypeBuilder.SetupPrefixedObjects + PrototypeBuilder.PaintFactory.cs): SOLID_ collider, COL_ collider only, DECO_ look only,
 #   BRK_ loose props, MK_ markers, PAINT_Layer the see-through paint layer (planar UVs over the floor, 2 cm up);
 #   name parts: _shell_ no shadows, _glow_ emissive, _gloss_ wet paint, _spinX/Y/Z_ turning, _rays vertex-alpha light shafts
-# also writes Assets/_Game/Resources/PaintMaps/PaintFactoryMask.txt (40 lines: '.' paint, '#' solid, 'b' paint but no bombs) from the obstacles' footprints
+# also writes the floor's picture Assets/_Game/Art/Arenas/PaintFactory_Floor.png (the sheet DECO_PaintFactory_floor carries it, in the paint layer's UVs)
+# and Assets/_Game/Resources/PaintMaps/PaintFactoryMask.txt (40 lines: '.' paint, '#' solid, 'b' paint but no bombs) from the obstacles' footprints
 # usage: blender -b --factory-startup --python ArtSource/Maps/_build/PaintFactory.py
-import sys, os, math, random, json
+import sys, os, math, random, json, zlib, struct
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -20,6 +22,7 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "PaintFactory.f
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "PaintFactory.blend")
 OUT_REPORT = os.path.join(BASE, "ArtSource", "Maps", "_build", "PaintFactory_report.json")
 OUT_MASK = os.path.join(BASE, "Assets", "_Game", "Resources", "PaintMaps", "PaintFactoryMask.txt")
+OUT_FLOOR = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "PaintFactory_Floor.png")
 
 # existing palette cells only: the shared city palette is full and stays untouched
 _orig_cell_of = L.cell_of
@@ -308,149 +311,177 @@ def foot_dist(x, y):
         best = min(best, d)
     return best
 
-# ---------------------------------------------------------------- the floor: one in-plane raster (0.25 m), nothing overlaid, so nothing z-fights under the paint layer
+# ---------------------------------------------------------------- the floor: one painted picture on a plain sheet, nothing overlaid, so nothing z-fights
+# under the paint layer. Every stain, line and joint is laid by its distance to a pixel's middle, so its edge is soft at any range
+# (as an in-plane raster of 0.25 m rectangles in palette cells, the old splatters and the worn lines showed their steps).
 
-PX = 0.25
-NPX = int(2 * H / PX)
+FLOOR_N = 2048
+FPX = 2 * H / FLOOR_N
 
-class Raster:
+def rgb(hexstr):
+    return np.array([int(hexstr[i:i + 2], 16) / 255.0 for i in (0, 2, 4)], np.float32)
+
+def nhash(i, j, seed):
+    n = (i * 374761393 + j * 668265263 + seed * 982451653) & 0xffffffff
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
+    return ((n ^ (n >> 16)) & 0xffff).astype(np.float32) / 65535.0
+
+def nnoise(x, y, seed=0):
+    """vnoise over arrays."""
+    xf, yf = np.floor(x), np.floor(y)
+    fx, fy = x - xf, y - yf
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    xi, yi = xf.astype(np.int64), yf.astype(np.int64)
+    a, b, c, d = nhash(xi, yi, seed), nhash(xi + 1, yi, seed), nhash(xi, yi + 1, seed), nhash(xi + 1, yi + 1, seed)
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy
+
+def nstep(a, b, v):
+    t = np.clip((v - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+class Floor:
+    """The floor's picture: a row a line of y from -H (the picture's top, v = 1), a column a line of x from +H (u = 0): the paint layer's UVs."""
     def __init__(self):
-        self.g = [bytearray(NPX) for _ in range(NPX)]
-        self.pal, self.ix = [], {}
+        c = (np.arange(FLOOR_N, dtype=np.float32) + 0.5) * FPX
+        self.x, self.y = H - c, -H + c
+        self.img = np.zeros((FLOOR_N, FLOOR_N, 3), np.float32)
 
-    def c(self, hexstr):
-        if hexstr not in self.ix:
-            L.cell_of(hexstr)
-            self.ix[hexstr] = len(self.pal)
-            self.pal.append(hexstr)
-        return self.ix[hexstr]
+    def win(self, x0, x1, y0, y1, room=0.5):
+        i0, i1 = max(0, int(math.floor((H - x1 - room) / FPX))), min(FLOOR_N, int(math.ceil((H - x0 + room) / FPX)))
+        j0, j1 = max(0, int(math.floor((y0 - room + H) / FPX))), min(FLOOR_N, int(math.ceil((y1 + room + H) / FPX)))
+        if i1 <= i0 or j1 <= j0:
+            return None
+        X, Y = np.meshgrid(self.x[i0:i1], self.y[j0:j1])
+        return (slice(j0, j1), slice(i0, i1)), X, Y
+
+    def lay(self, sl, col, alpha):
+        part = self.img[sl]
+        part += (rgb(col) - part) * alpha[..., None]
 
     @staticmethod
-    def i(v):
-        return int(math.floor((v + H) / PX + 1e-6))
+    def cover(d, soft=0.0):
+        """How much of a pixel a shape covers, from its signed distance in metres (inside negative): a pixel of blur, and `soft` metres of bleed."""
+        w = FPX * 0.75 + soft
+        t = np.clip(0.5 - d / (2 * w), 0.0, 1.0)
+        return t * t * (3 - 2 * t)
 
-    def shape(self, x0, x1, y0, y1, col, test=None, keep=None):
-        c = self.c(col)
-        for j in range(max(0, self.i(y0)), min(NPX, self.i(y1) + 1)):
-            y = -H + (j + 0.5) * PX
-            if y < y0 or y > y1:
-                continue
-            row = self.g[j]
-            for i in range(max(0, self.i(x0)), min(NPX, self.i(x1) + 1)):
-                x = -H + (i + 0.5) * PX
-                if x < x0 or x > x1:
-                    continue
-                if test and not test(x, y):
-                    continue
-                if keep and not keep(x, y):
-                    continue
-                row[i] = c
+    def fill(self, x0, x1, y0, y1, col):
+        w = self.win(x0, x1, y0, y1, 0.0)
+        if w:
+            self.img[w[0]] = rgb(col)
 
-    def rect(self, x0, x1, y0, y1, col, keep=None):
-        self.shape(x0, x1, y0, y1, col, None, keep)
+    def rect(self, x0, x1, y0, y1, col, k=1.0, wear=None, soft=0.0):
+        w = self.win(x0, x1, y0, y1)
+        if not w:
+            return
+        sl, X, Y = w
+        d = np.maximum(np.abs(X - (x0 + x1) / 2) - (x1 - x0) / 2, np.abs(Y - (y0 + y1) / 2) - (y1 - y0) / 2)
+        a = self.cover(d, soft) * k
+        self.lay(sl, col, a * wear(X, Y) if wear else a)
 
-    def disc(self, cx, cy, r, col, keep=None, r_in=0.0):
-        self.shape(cx - r, cx + r, cy - r, cy + r, col, lambda x, y: r_in * r_in <= (x - cx) ** 2 + (y - cy) ** 2 <= r * r, keep)
+    def ring(self, cx, cy, r0, r1, col, k=1.0, wear=None, soft=0.0):
+        """A ring between two radii (r0 = 0: a disc)."""
+        w = self.win(cx - r1, cx + r1, cy - r1, cy + r1)
+        if not w:
+            return
+        sl, X, Y = w
+        r = np.hypot(X - cx, Y - cy)
+        d = np.maximum(r - r1, r0 - r) if r0 > 0 else r - r1
+        a = self.cover(d, soft) * k
+        self.lay(sl, col, a * wear(X, Y) if wear else a)
 
-    def blob(self, cx, cy, r, col, rnd, sx=1.0, sy=1.0, keep=None):
-        f = blob_fn(rnd)
-        def test(x, y):
-            dx, dy = (x - cx) / sx, (y - cy) / sy
-            return math.hypot(dx, dy) <= r * f(math.atan2(dy, dx))
-        m = r * 1.6 * max(sx, sy)
-        self.shape(cx - m, cx + m, cy - m, cy + m, col, test, keep)
-
-    def splat(self, cx, cy, r, col, rnd, drops=5, reach=2.4):
-        self.blob(cx, cy, r, col, rnd)
+    def splat(self, cx, cy, r, col, rnd, drops=5, reach=2.4, k=1.0, soft=0.0, rim=0.0):
+        """A splash: a lobed blot and the drops it threw. Dried (rim > 0): thin and uneven in the middle, a shade darker along its edge."""
+        ks = [(n, rnd.uniform(0, 2 * PI), rnd.uniform(0.3, 1.0) * 0.22 / (1 + 0.5 * i)) for i, n in enumerate(rnd.sample(range(2, 9), 5))]
+        thrown = []
         for _ in range(drops):
             a, d = rnd.uniform(0, 2 * PI), r * rnd.uniform(1.15, reach)
-            self.disc(cx + d * math.cos(a), cy + d * math.sin(a), rnd.choice((0.2, 0.3, 0.3, 0.45, 0.6)), col)
-
-    def rects(self):
-        """Greedy rectangles of one colour: (i0, i1, j0, j1, colour index), ends exclusive."""
-        out, live = [], {}
-        for j in range(NPX + 1):
-            runs = {}
-            if j < NPX:
-                row = self.g[j]
-                i = 0
-                while i < NPX:
-                    k = i
-                    while k < NPX and row[k] == row[i]:
-                        k += 1
-                    runs[(i, k, row[i])] = True
-                    i = k
-            for key in list(live):
-                if key not in runs:
-                    out.append((key[0], key[1], live.pop(key), j, key[2]))
-            for key in runs:
-                if key not in live:
-                    live[key] = j
-        return out
+            thrown.append((cx + d * math.cos(a), cy + d * math.sin(a), rnd.choice((0.2, 0.3, 0.3, 0.45, 0.6)) * 0.8))
+        m = r * reach + 1.0
+        w = self.win(cx - m, cx + m, cy - m, cy + m)
+        if not w:
+            return
+        sl, X, Y = w
+        dx, dy = X - cx, Y - cy
+        ang = np.arctan2(dy, dx)
+        d = np.hypot(dx, dy) - r * (1.0 + sum(amp * np.cos(n * ang + ph) for n, ph, amp in ks))
+        for px, py, pr in thrown:
+            d = np.minimum(d, np.hypot(X - px, Y - py) - pr)
+        a = self.cover(d, soft) * k
+        if rim:
+            a = a * (0.72 + 0.28 * nnoise(X * 1.1 + 3.0, Y * 1.1, 21))
+        self.lay(sl, col, a)
+        if rim:
+            self.img[sl] *= (1.0 - rim * np.exp(-((d + 0.03) / (soft + 0.05)) ** 2) * (d < 0.04))[..., None]
 
 def paint_floor():
-    R = Raster()
+    F = Floor()
     rnd = random.Random(77)
     tones = [CONC_A, CONC_A, CONC_B, CONC_B, CONC_C]
     slab = 12.0
     for sy in range(10):
         for sx in range(10):
-            R.rect(-H + sx * slab, -H + (sx + 1) * slab, -H + sy * slab, -H + (sy + 1) * slab, rnd.choice(tones))
-    # wear: darker damp patches and lighter scrubbed ones, in half-metre steps
-    def q(v):
-        return math.floor(v * 2) / 2
-    R.shape(-H, H, -H, H, CONC_DK, lambda x, y: vnoise(q(x) / 6.5, q(y) / 6.5, 3) > 0.78)
-    R.shape(-H, H, -H, H, CONC_LT, lambda x, y: vnoise(q(x) / 8.0 + 40, q(y) / 8.0, 9) < 0.14)
+            F.fill(-H + sx * slab, -H + (sx + 1) * slab, -H + sy * slab, -H + (sy + 1) * slab, rnd.choice(tones))
+    # wear: darker damp patches and lighter scrubbed ones, their outlines wandering, fading out at their edges
+    sl, X, Y = F.win(-H, H, -H, H, 0.0)
+    wx, wy = X + 2.4 * (nnoise(X / 4.6, Y / 4.6, 31) - 0.5), Y + 2.4 * (nnoise(X / 4.6 + 9.0, Y / 4.6, 32) - 0.5)
+    F.lay(sl, CONC_DK, nstep(0.6, 0.84, nnoise(wx / 6.5, wy / 6.5, 3)) * 0.42)
+    F.lay(sl, CONC_LT, nstep(0.32, 0.08, nnoise(wx / 8.0 + 40, wy / 8.0, 9)) * 0.3)
+    F.img *= (1.0 + 0.035 * (nnoise(X / 3.1, Y / 3.1, 5) - 0.5) + 0.02 * (nnoise(X / 0.8, Y / 0.8, 6) - 0.5))[..., None]
+    del X, Y, wx, wy
 
-    # old dried splatters: greys and chalky tints near the middle, washed-out colour toward the docks
+    # old dried splatters: greys and chalky tints near the middle, washed-out colour toward the docks, all of them thin
     # (nothing as light as a player's white paint, and nothing loud: the floor is the canvas)
     greys = ["B8B8B2", "B9B8B0", "8A8A85", "8E8D86", "C9CCCF"]
     pastels = ["F0B8C0", "A9C9E8", "F6C9A8", "C8D88A", "E0C2FF", "FFE9A8", "BFEAFA"]
     for _ in range(56):
         x, y = rnd.uniform(-57, 57), rnd.uniform(-57, 57)
         edge = H - max(abs(x), abs(y))
-        col = rnd.choice(pastels) if edge < 12 and rnd.random() < 0.6 else rnd.choice(greys)
-        R.splat(x, y, rnd.uniform(0.6, 2.3 if edge < 20 else 1.5), col, rnd, drops=rnd.randint(2, 7))
+        tint = edge < 12 and rnd.random() < 0.6
+        col = rnd.choice(pastels) if tint else rnd.choice(greys)
+        F.splat(x, y, rnd.uniform(0.6, 2.3 if edge < 20 else 1.5), col, rnd, drops=rnd.randint(2, 7), k=0.4 if tint else 0.58, soft=0.07, rim=0.06)
 
     # expansion joints
     for k in range(1, 10):
         v = -H + k * slab
-        R.rect(v - PX, v, -H, H, JOINT)
-        R.rect(-H, H, v - PX, v, JOINT)
+        F.rect(v - 0.2, v - 0.06, -H, H, JOINT, k=0.85)
+        F.rect(-H, H, v - 0.2, v - 0.06, JOINT, k=0.85)
 
     # slot drains
     for y in (-30.0, 30.0):
-        R.rect(-45.5, 45.5, y - 0.5, y + 0.5, "62666C")
-        R.shape(-45, 45, y - 0.25, y + 0.25, STEEL_XDK, lambda x, yy: int(math.floor(x * 2)) % 2 == 0)
-        R.shape(-45, 45, y - 0.25, y + 0.25, STEEL_DK, lambda x, yy: int(math.floor(x * 2)) % 2 == 1)
+        F.rect(-45.5, 45.5, y - 0.5, y + 0.5, "62666C")
+        for i in range(180):
+            x = -45.0 + 0.5 * i
+            F.rect(x, x + 0.5, y - 0.25, y + 0.25, STEEL_XDK if int(math.floor(x * 2 + 1e-6)) % 2 == 0 else STEEL_DK)
 
-    # faded safety lines: a lane round the floor, a ring at the middle, keep-clear rings at the tubs
+    # faded safety lines: a lane round the floor, a ring at the middle, keep-clear rings at the tubs; worn through in patches, thin everywhere
     def worn(level, seed):
-        return lambda x, y: vnoise(x / 1.7, y / 1.7, seed) > level
+        return lambda X, Y: nstep(level - 0.13, level + 0.13, nnoise(X / 1.7, Y / 1.7, seed)) * (0.7 + 0.3 * nnoise(X * 1.9, Y * 1.9, seed + 50))
+    thin = 0.8
     lane = 54.0
     for s in (-1, 1):
-        R.rect(-lane, lane, s * lane - 0.25, s * lane + 0.25, LINE_Y, worn(0.3, 11))
-        R.rect(s * lane - 0.25, s * lane + 0.25, -lane, lane, LINE_Y, worn(0.3, 12))
-    R.disc(0, 0, 12.0, LINE_W, worn(0.38, 13), r_in=11.5)
+        F.rect(-lane, lane, s * lane - 0.25, s * lane + 0.25, LINE_Y, thin, worn(0.3, 11))
+        F.rect(s * lane - 0.25, s * lane + 0.25, -lane, lane, LINE_Y, thin, worn(0.3, 12))
+    F.ring(0, 0, 11.5, 12.0, LINE_W, thin, worn(0.38, 13))
     for a in range(4):
         ca, sa = round(math.cos(a * PI / 2)), round(math.sin(a * PI / 2))
-        R.rect(min(ca * 10.5, ca * 13.5) - 0.25 * abs(sa), max(ca * 10.5, ca * 13.5) + 0.25 * abs(sa),
-               min(sa * 10.5, sa * 13.5) - 0.25 * abs(ca), max(sa * 10.5, sa * 13.5) + 0.25 * abs(ca), LINE_W, worn(0.3, 14))
+        F.rect(min(ca * 10.5, ca * 13.5) - 0.25 * abs(sa), max(ca * 10.5, ca * 13.5) + 0.25 * abs(sa),
+               min(sa * 10.5, sa * 13.5) - 0.25 * abs(ca), max(sa * 10.5, sa * 13.5) + 0.25 * abs(ca), LINE_W, thin, worn(0.3, 14))
     for tx, ty, name in TUBS:
-        R.disc(tx, ty, 6.75, LINE_Y, worn(0.33, 15), r_in=6.25)
+        F.ring(tx, ty, 6.25, 6.75, LINE_Y, thin, worn(0.33, 15))
     # hatched keep-clear boxes in front of the dispatch doors and the vats
     for x0, x1, y0, y1 in HATCHES:
         for yy in (y0, y1 - 0.25):
-            R.rect(x0, x1, yy, yy + 0.25, LINE_Y, worn(0.35, 16))
+            F.rect(x0, x1, yy, yy + 0.25, LINE_Y, thin, worn(0.35, 16))
         for xx in (x0, x1 - 0.25):
-            R.rect(xx, xx + 0.25, y0, y1, LINE_Y, worn(0.35, 16))
+            F.rect(xx, xx + 0.25, y0, y1, LINE_Y, thin, worn(0.35, 16))
         horizontal = (x1 - x0) > (y1 - y0)
         v = (x0 if horizontal else y0) + 1.5
         while v < (x1 if horizontal else y1) - 1.0:
             if horizontal:
-                R.rect(v, v + 0.5, y0 + 0.75, y1 - 0.75, LINE_Y, worn(0.45, 17))
+                F.rect(v, v + 0.5, y0 + 0.75, y1 - 0.75, LINE_Y, thin, worn(0.45, 17))
             else:
-                R.rect(x0 + 0.75, x1 - 0.75, v, v + 0.5, LINE_Y, worn(0.45, 17))
+                F.rect(x0 + 0.75, x1 - 0.75, v, v + 0.5, LINE_Y, thin, worn(0.45, 17))
             v += 2.0
 
     # fresh spatter round every spill and tub, in its paint
@@ -462,20 +493,52 @@ def paint_floor():
             if max(abs(x), abs(y)) > H - 0.5:
                 continue
             if rnd.random() < 0.25:
-                R.splat(x, y, rnd.uniform(0.35, 0.8), col, rnd, drops=3, reach=2.0)
+                F.splat(x, y, rnd.uniform(0.35, 0.8), col, rnd, drops=3, reach=2.0, k=0.92, soft=0.01)
             else:
-                R.disc(x, y, rnd.choice((0.2, 0.3, 0.3, 0.45)), col)
-    return R
+                F.ring(x, y, 0.0, rnd.choice((0.2, 0.3, 0.3, 0.45)), col, k=0.92, soft=0.01)
+    return F
 
-def build_floor(root, R):
-    mb = MB()
-    rects = R.rects()
-    for i0, i1, j0, j1, c in rects:
-        x0, x1, y0, y1 = -H + i0 * PX, -H + i1 * PX, -H + j0 * PX, -H + j1 * PX
-        mb.face([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], R.pal[c], hint=UP)
-    # a plain slab a hand down, so a hairline between two rectangles shows concrete
-    mb.face([(-H, -H, -0.06), (H, -H, -0.06), (H, H, -0.06), (-H, H, -0.06)], CONC_B, hint=UP)
-    return mb.build("DECO_%s_floor" % N_, parent=root), len(rects)
+def write_png(path, img):
+    a = (np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+    n = a.shape[0]
+    rows = a.reshape(n, -1).astype(np.int16)
+    rows[1:] -= a.reshape(n, -1)[:-1]                                           # the "up" filter: a row as its difference from the one above
+    raw = np.concatenate([np.full((n, 1), 2, np.uint8), (rows & 255).astype(np.uint8)], axis=1).tobytes()
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", a.shape[1], n, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+
+def build_floor(root, F):
+    """The floor's sheet at z = 0 with the paint layer's UVs, and its picture beside the model (PrototypeBuilder.PaintFactory.cs gives the sheet its material)."""
+    write_png(OUT_FLOOR, F.img)
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    n = 8
+    vs = [[bm.verts.new((-H + 2 * H * i / n, -H + 2 * H * j / n, 0.0)) for i in range(n + 1)] for j in range(n + 1)]
+    for j in range(n):
+        for i in range(n):
+            f = bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
+            for l in f.loops:
+                l[uvl].uv = ((H - l.vert.co.x) / (2 * H), (H - l.vert.co.y) / (2 * H))
+    bm.normal_update()
+    assert all(f.normal.z > 0.99 for f in bm.faces)
+    me = bpy.data.meshes.new("DECO_%s_floor" % N_)
+    bm.to_mesh(me)
+    bm.free()
+    m = bpy.data.materials.new("M_PaintFactoryFloor")
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(OUT_FLOOR)
+    if bsdf:
+        m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    me.materials.append(m)
+    ob = bpy.data.objects.new("DECO_%s_floor" % N_, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.parent = root
+    return ob
 
 def build_colliders(root):
     """The floor slab the cars drive on and the walls on the square's edge (the docks behind them are look only)."""
@@ -1395,9 +1458,7 @@ def main():
     o, lands = build_buckets(root)
     objs += o
     objs += build_tubs(root)
-    R = paint_floor()
-    floor, nrect = build_floor(root, R)
-    objs.append(floor)
+    objs.append(build_floor(root, paint_floor()))
     objs += build_colliders(root)
     objs.append(build_paint_layer(root))
     objs += build_docks(root)
@@ -1426,11 +1487,11 @@ def main():
     per, total = L.stats()
     export_fbx(OUT_FBX)
     print("EXPORTED", OUT_FBX, os.path.getsize(OUT_FBX))
-    rep = dict(fbx=OUT_FBX, tris_total=total, per_object=per, floor_rects=nrect, mask=dict(path=OUT_MASK, solid=solid, no_bomb=soft, rows=rows),
+    rep = dict(fbx=OUT_FBX, tris_total=total, per_object=per, floor_picture=dict(path=OUT_FLOOR, pixels=FLOOR_N), mask=dict(path=OUT_MASK, solid=solid, no_bomb=soft, rows=rows),
                spawn_ring_clearance=round(room, 2), pools=[[round(v, 2) for v in p] for p in lands],
                tubs=TUBS, objects=[x.name for x in objs], markers=[o.name for o in bpy.data.objects if o.name.startswith("MK_")])
     json.dump(rep, open(OUT_REPORT, "w"), indent=1)
-    print("TRIS", total, "FLOOR RECTS", nrect, "MASK solid", solid, "no-bomb", soft, "SPAWN ROOM %.1f" % room)
+    print("TRIS", total, "FLOOR PICTURE", FLOOR_N, "MASK solid", solid, "no-bomb", soft, "SPAWN ROOM %.1f" % room)
     for r in rows:
         print("MASK", r)
     print("REPORT", OUT_REPORT)

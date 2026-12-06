@@ -50,7 +50,7 @@ namespace CarParty.EditorTools
                 light.range = 14f;
                 light.intensity = 18f;
                 light.shadows = LightShadows.None;
-                vent.gameObject.AddComponent<FootballVolcanoVent>().Configure(i * FootballVolcanoVent.Period * 0.5f, new[] { pitch.ball, pitch.ball2 },
+                vent.gameObject.AddComponent<FootballVolcanoVent>().Configure(i * FootballVolcanoVent.Period * 0.5f, pitch.ball,
                     core ? core.GetComponentsInChildren<Renderer>(true) : new Renderer[0], light, pitch.frame);
             }
 

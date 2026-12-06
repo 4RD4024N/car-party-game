@@ -27,7 +27,7 @@ namespace CarParty.Modes
         [Tooltip("Metres from the vent's middle (flat) a car's or ball's centre must be to be launched.")]
         [SerializeField] float radius = 2.9f;
         [SerializeField] float launchHeight = 6f;
-        [SerializeField] Rigidbody[] balls = System.Array.Empty<Rigidbody>();
+        [SerializeField] Rigidbody ball;
         [SerializeField] Renderer[] glows = System.Array.Empty<Renderer>();
         [SerializeField] Light glowLight;
         [Tooltip("Where the pitch's middle is (the launch leans toward it).")]
@@ -38,10 +38,10 @@ namespace CarParty.Modes
         MaterialPropertyBlock block;
         GameObject wisps;
 
-        public void Configure(float phaseSeconds, Rigidbody[] launchBalls, Renderer[] glowRenderers, Light light, Transform pitchMiddle)
+        public void Configure(float phaseSeconds, Rigidbody launchBall, Renderer[] glowRenderers, Light light, Transform pitchMiddle)
         {
             phase = phaseSeconds;
-            balls = launchBalls ?? System.Array.Empty<Rigidbody>();
+            ball = launchBall;
             glows = glowRenderers ?? System.Array.Empty<Renderer>();
             glowLight = light;
             middle = pitchMiddle;
@@ -103,12 +103,8 @@ namespace CarParty.Modes
                 if (!car || !car.Simulate || !car.IsInWorld || !car.Body) continue;
                 if (Over(car.Body.worldCenterOfMass, 0f) && launched.Add(car.Body)) Launch(car.Body, lift);
             }
-            if (!Hosting) return;
-            foreach (var ball in balls)
-            {
-                if (!ball || ball.isKinematic) continue;
-                if (Over(ball.worldCenterOfMass, ball.transform.lossyScale.x * 0.5f) && launched.Add(ball)) Launch(ball, lift);
-            }
+            if (!Hosting || !ball || ball.isKinematic) return;
+            if (Over(ball.worldCenterOfMass, ball.transform.lossyScale.x * 0.5f) && launched.Add(ball)) Launch(ball, lift);
         }
 
         bool Over(Vector3 point, float extra)

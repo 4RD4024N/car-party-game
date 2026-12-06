@@ -18,7 +18,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CtfGolfVersion = 4;
+        const int CtfGolfVersion = 7;
         public const string CtfGolfScene = "Map_Ctf_Golf";
         const string CtfGolfModelPath = Root + "/Art/Arenas/CtfGolfMap.fbx";
         const string CtfGolfStampPrefix = "CtfGolf #";
@@ -127,13 +127,15 @@ namespace CarParty.EditorTools
                       $"{air} fountains, sprinklers and smokes, {moving} moving things, loose: {string.Join(", ", loose.Select(k => $"{k.Value} {k.Key}"))}.");
         }
 
-        // the water's sheen; the land and the far woods throw no shadow
+        // the burn and the ponds' water; the land and the far woods throw no shadow
         static void CtfGolfLook(Transform root)
         {
-            var water = CtfLandMaterial("CtfGolf", "Water", 0.88f, 0f);
+            var water = CtfGolfWaterMaterial();
+            var turf = CtfGolfTurfMaterial();
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;
+                if (n.EndsWith("_ground") || n.EndsWith("_ground_under") || n.Contains("_terrain")) r.sharedMaterial = turf;
                 if (n.Contains("_gloss_"))
                 {
                     r.sharedMaterial = water;
@@ -141,6 +143,64 @@ namespace CarParty.EditorTools
                 }
                 if (n.Contains("_terrain") || n.EndsWith("_trees_far") || n.Contains("_balloon_") || n.Contains("_bird_")) r.shadowCastingMode = ShadowCastingMode.Off;
             }
+        }
+
+        // the course's turf: the model's mown stripes in two clean greens with the mower's streaks along them (CtfGolfMap.py STRIPE: 62 degrees), the rough darker and
+        // clumped, the greens a finer, cooler green in a faint check, the bunkers' sand raked; the palette's green shades stand for hedge and grass at random elsewhere
+        static Material CtfGolfTurfMaterial()
+        {
+            var m = MapGroundMaterial("CtfGolf_Turf", 0,
+                ("78B35E 6FAE59", GroundMown, "60A448"),
+                ("5E9B4F 5C9E4D", GroundMown, "4F8F3E"),
+                ("6EAD4D", GroundMown, "589B44"),
+                ("4A8442 4F8F45 3F7A3A 557A48", GroundRough, "3D7436"),
+                ("3B5A35 2F4A2B 4E7343 3F4D33", GroundRough, "3A5C35"),
+                ("38853D", GroundRough, "397234"),
+                ("C8D88A", GroundGreen, "88C96E"),
+                ("8FC35A", GroundGreen, "7DBF64"),
+                ("E6D3A8 EBDDBE E2CFA3", GroundSand, "EAD9AE"),
+                ("D9C79E", GroundSand, null));
+            m.SetFloat("_Soften", 0.3f);
+            m.SetFloat("_MacroSize", 22f);
+            m.SetColor("_MacroColor", new Color(0.87f, 0.94f, 0.76f));
+            m.SetFloat("_MacroAmount", 0.7f);
+            m.SetFloat("_Grain", 0.5f);
+            m.SetFloat("_MowAngle", 62f);
+            m.SetFloat("_Mow", 0.8f);
+            m.SetFloat("_Clumps", 0.6f);
+            m.SetFloat("_RippleLength", 0.32f);
+            m.SetFloat("_Ripples", 0.4f);
+            m.SetFloat("_WindAngle", 62f);
+            m.SetFloat("_Speckle", 0f);
+            m.SetFloat("_Weathering", 0.5f);
+            return m;
+        }
+
+        // a clear burn a hand deep over its pebbles (the model's flow UVs carry it from pond to pond), the ponds still and bluer where they deepen
+        static Material CtfGolfWaterMaterial()
+        {
+            var m = MapWaterMaterial("CtfGolf_Water", flow: true);
+            m.SetColor("_ShallowColor", new Color(0.3f, 0.76f, 0.8f));
+            m.SetColor("_DeepColor", new Color(0.05f, 0.33f, 0.62f));
+            m.SetColor("_SkyZenith", new Color(0.42f, 0.7f, 0.98f));
+            m.SetFloat("_DepthFade", 0.4f);
+            m.SetFloat("_Clarity", 0.6f);
+            m.SetFloat("_BedTint", 0.45f);
+            m.SetFloat("_Reflection", 0.55f);
+            m.SetFloat("_FoamWidth", 0.07f);
+            m.SetFloat("_FoamStrength", 0.9f);
+            m.SetFloat("_VertexFoam", 0f);
+            m.SetFloat("_RippleSize", 5f);
+            m.SetFloat("_RippleStrength", 0.26f);
+            m.SetFloat("_RippleSpeed", 0.2f);
+            m.SetFloat("_Refraction", 0.03f);
+            m.SetFloat("_Caustics", 0.9f);
+            m.SetFloat("_Gloss", 500f);
+            m.SetFloat("_Glint", 1.6f);
+            m.SetFloat("_WaveHeight", 0f);
+            m.SetFloat("_FlowSpeed", 1.1f);
+            m.SetFloat("_FlowFoam", 0.3f);
+            return m;
         }
 
         // a sunny afternoon; a jet in each pond (MK_FOUNTAIN_), sprinklers turning out on the course (MK_SPRINKLER_), smoke from the clubhouse (MK_SMOKE_)

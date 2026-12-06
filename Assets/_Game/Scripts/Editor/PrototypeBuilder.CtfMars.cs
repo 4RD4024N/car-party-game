@@ -22,7 +22,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CtfMarsVersion = 1;
+        const int CtfMarsVersion = 3;
         public const string CtfMarsScene = "Map_Ctf_Mars";
         const string CtfMarsModelPath = Root + "/Art/Arenas/CtfMarsMap.fbx";
         const string CtfMarsStampPrefix = "CtfMars #";
@@ -145,8 +145,12 @@ namespace CarParty.EditorTools
         // the palette's variants: lit windows and lamps, glass and foil; the land beyond the rim throws no shadow
         static void CtfMarsLook(Transform root)
         {
-            var glow = CtfMarsPirateMaterial("CtfMars", "Glow", 0.2f, 2f);
+            var glow = MapGlowMaterial("Palette_CtfMars_Glow", 2.1f);
+            glow.SetFloat("_FarBoost", 1.2f);
+            glow.SetFloat("_FogPierce", 0.8f);
             var gloss = CtfMarsPirateMaterial("CtfMars", "Gloss", 0.82f, 0f);
+            var ground = CtfMarsGroundMaterial();
+            var rock = CtfMarsRockMaterial();
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;
@@ -156,8 +160,50 @@ namespace CarParty.EditorTools
                     r.shadowCastingMode = ShadowCastingMode.Off;
                 }
                 else if (n.Contains("_gloss_")) r.sharedMaterial = gloss;
+                else if (n.EndsWith("_ground") || n.EndsWith("_terrain")) r.sharedMaterial = ground;
+                else if (n.EndsWith("_cliff") || n.Contains("_rocks")) r.sharedMaterial = rock;
                 if (n.Contains("_terrain")) r.shadowCastingMode = ShadowCastingMode.Off;
             }
+        }
+
+        // the basin's floor, the mesas' tops and the land beyond: the palette's rust shades (which stand for planks, brick and plaster on other maps) drawn as one regolith,
+        // dust a tone darker, the pale caps a tone lighter, the lander's scorch in its own colours; wind ripples from the west, a pebble here and there
+        static Material CtfMarsGroundMaterial()
+        {
+            var m = MapGroundMaterial("CtfMars_Ground", 0,
+                ("C66A3D C46A45 B5553C AD5233", GroundSand, "BF6340"),
+                ("9C4F32 9E402E A6402F 8F4230 9A5A3C 7A3E30", GroundSand, "AD5639"),
+                ("C48D55 B07A45", GroundSand, "C46D45"),
+                ("4A4034 3B322C 5A4332 6E4330", GroundSand, null));
+            m.SetFloat("_Soften", 0.4f);
+            m.SetFloat("_MacroSize", 24f);
+            m.SetColor("_MacroColor", new Color(0.9f, 0.8f, 0.76f));
+            m.SetFloat("_MacroAmount", 0.7f);
+            m.SetFloat("_Grain", 0.45f);
+            m.SetFloat("_RippleLength", 0.85f);
+            m.SetFloat("_Ripples", 0.5f);
+            m.SetFloat("_WindAngle", 20f);
+            m.SetFloat("_Speckle", 0.5f);
+            m.SetFloat("_Cracks", 0.35f);
+            m.SetFloat("_Blotches", 0.4f);
+            m.SetFloat("_Weathering", 0.6f);
+            return m;
+        }
+
+        // the canyon's wall and the loose rock: every cell bare rock in its own colour
+        static Material CtfMarsRockMaterial()
+        {
+            var m = MapGroundMaterial("CtfMars_Rock", GroundRock, ("C48D55", GroundRock, "BE7C4C"));
+            m.SetFloat("_Soften", 0f);
+            m.SetFloat("_MacroSize", 30f);
+            m.SetColor("_MacroColor", new Color(0.9f, 0.84f, 0.8f));
+            m.SetFloat("_MacroAmount", 0.5f);
+            m.SetFloat("_Grain", 0.4f);
+            m.SetFloat("_Cracks", 0.4f);
+            m.SetFloat("_CrackSize", 3f);
+            m.SetFloat("_Blotches", 0.45f);
+            m.SetFloat("_Weathering", 0.8f);
+            return m;
         }
 
         static Material CtfMarsPirateMaterial(string field, string name, float smoothness, float emission, Color? tint = null)
@@ -178,7 +224,8 @@ namespace CarParty.EditorTools
                 m.EnableKeyword("_EMISSION");
                 m.SetTexture("_EmissionMap", palette);
                 m.SetColor("_EmissionColor", Color.white * emission);
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                // URP keeps _EMISSION only on materials flagged as emissive
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             }
             EditorUtility.SetDirty(m);
             return m;
@@ -306,7 +353,9 @@ namespace CarParty.EditorTools
                 count++;
             }
 
-            var lamp = CtfMarsPirateLampMaterial("CtfMars_Beacon", new Color(1f, 0.16f, 0.1f), 5f);
+            var lamp = MapGlowMaterial("CtfMars_Beacon", 5f, 0f, new Color(1f, 0.16f, 0.1f));
+            lamp.SetFloat("_Rich", 0f);
+            lamp.SetFloat("_FogPierce", 0.9f);
             int k = 0;
             foreach (var mark in FindAllPrefixed(root, "MK_BLINK_"))
             {
@@ -321,23 +370,6 @@ namespace CarParty.EditorTools
                 new Color(0.8f, 0.53f, 0.37f), 0.0027f, new Color(0.78f, 0.52f, 0.38f),
                 new Color(0.82f, 0.58f, 0.46f), new Color(0.88f, 0.58f, 0.42f), new Color(0.5f, 0.27f, 0.18f), 1.12f);
             return count;
-        }
-
-        static Material CtfMarsPirateLampMaterial(string name, Color colour, float strength)
-        {
-            string path = $"{Root}/Art/Arenas/{name}.mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(m, path);
-            }
-            m.SetColor("_BaseColor", colour);
-            m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", colour * strength);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            EditorUtility.SetDirty(m);
-            return m;
         }
 
         static ParticleSystem CtfMarsPirateParticles(Transform parent, string name, Vector3 at, Material material, int most)

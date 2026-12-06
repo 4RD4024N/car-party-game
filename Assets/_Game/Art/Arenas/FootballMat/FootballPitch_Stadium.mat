@@ -50,7 +50,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
         m_Texture: {fileID: 2800000, guid: eac87b4d27af74a4f9664b49225a55ef, type: 3}
-        m_Scale: {x: 44, y: 28}
+        m_Scale: {x: 50, y: 32}
         m_Offset: {x: 0, y: 0}
     - _DetailMask:
         m_Texture: {fileID: 0}

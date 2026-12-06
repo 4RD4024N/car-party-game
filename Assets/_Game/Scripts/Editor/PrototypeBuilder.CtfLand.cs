@@ -61,31 +61,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>A variant of the city palette's material (water's sheen, lit windows), made once and kept as an asset</summary>
-        static Material CtfLandMaterial(string field, string name, float smoothness, float emission, Color? tint = null)
-        {
-            var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
-            string path = $"{Root}/Art/Arenas/Palette_{field}_{name}.mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(m, path);
-            }
-            m.SetTexture("_BaseMap", palette);
-            m.SetColor("_BaseColor", tint ?? Color.white);
-            m.SetFloat("_Smoothness", smoothness);
-            if (emission > 0f)
-            {
-                m.EnableKeyword("_EMISSION");
-                m.SetTexture("_EmissionMap", palette);
-                m.SetColor("_EmissionColor", Color.white * emission);
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            }
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
         /// <summary>The scene's links: the mode's two base markers and each team's starts, in the markers' order</summary>
         static MapLinks CtfLandLinks(Transform root)
         {

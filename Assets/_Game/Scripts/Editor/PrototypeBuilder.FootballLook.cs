@@ -100,7 +100,8 @@ namespace CarParty.EditorTools
             m.EnableKeyword("_METALLICSPECGLOSSMAP");
             m.SetTexture("_DetailAlbedoMap", FootballTex("Detail_" + detail, linear: true));
             m.SetTexture("_DetailNormalMap", FootballTex("Detail_" + detail + "_N", normal: true));
-            var tiling = new Vector2(88f / detailTile, 56f / detailTile);
+            // the pitch maps cover 100 x 64 m (football_kit.py PITCH_UV)
+            var tiling = new Vector2(100f / detailTile, 64f / detailTile);
             m.SetTextureScale("_DetailAlbedoMap", tiling);
             m.SetFloat("_DetailAlbedoMapScale", 1f);
             m.SetFloat("_DetailNormalMapScale", detailBump);

@@ -1792,14 +1792,16 @@ namespace CarParty.Cars
                 ? new Vector2(-local.z * pitchPerG * arcadeBodyPitchScale, local.x * rollPerG * arcadeBodyRollScale)
                 : Vector2.zero;
             var launch = LaunchMotion;
-            target += StandInBodyTilt + launch.BodyLean;
+            // a stiff, flat car (the Formula) barely squats on a launch; the soft ones rock as before
+            float launchLean = Mathf.Clamp(pitchPerG / 1.2f, 0.15f, 1f);
+            target += StandInBodyTilt + launch.BodyLean * launchLean;
             target = Vector2.ClampMagnitude(target, maxBodyLean);
             // lightly under-damped spring: settles with a hint of sway
             float omega = 2f * Mathf.PI * 2f;
             leanVelocity += ((target - lean) * omega * omega - leanVelocity * (2f * 0.8f * omega)) * Mathf.Min(dt, 0.05f);
             lean += leanVelocity * Mathf.Min(dt, 0.05f);
 
-            float shudder = launch.Shudder(Time.time);
+            float shudder = launch.Shudder(Time.time) * launchLean;
             Quaternion tilt = Quaternion.Euler(lean.x + .65f * shudder, -2.6f * launch.tail, lean.y + .85f * shudder);
             leanBody.localRotation = tilt * leanBodyRotation;
             leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot);

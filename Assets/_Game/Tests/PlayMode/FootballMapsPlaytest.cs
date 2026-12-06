@@ -153,10 +153,10 @@ namespace CarParty.Tests
                 go.transform.SetPositionAndRotation(f, Quaternion.LookRotation(a - f));
                 Render(cam, $"{name}_{tag}");
             }
-            Shot("air", new Vector3(-70f, 55f, -80f), new Vector3(0f, 0f, 0f));
-            Shot("goal_red", new Vector3(-12f, 5f, 0f), new Vector3(-38f, 3f, 0f));
-            Shot("side_low", new Vector3(0f, 2.5f, -20f), new Vector3(0f, 3f, 30f));
-            Shot("outside", new Vector3(55f, 14f, 50f), new Vector3(0f, 2f, 0f));
+            Shot("air", new Vector3(-80f, 62f, -90f), new Vector3(0f, 0f, 0f));
+            Shot("goal_red", new Vector3(-18f, 5f, 0f), new Vector3(-44f, 3f, 0f));
+            Shot("side_low", new Vector3(0f, 2.5f, -24f), new Vector3(0f, 3f, 34f));
+            Shot("outside", new Vector3(62f, 14f, 56f), new Vector3(0f, 2f, 0f));
             Object.Destroy(go);
         }
 

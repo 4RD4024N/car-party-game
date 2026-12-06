@@ -699,6 +699,36 @@ def tuft(mb, x, y, z, r, h, col, rnd, n=3):
         mb.face([base[i], base[(i + 1) % n], tip], col, away=(x, y, z))
 
 
+# ---------------------------------------------------------------- what the water's shader reads off a sheet
+
+def water_data(ob, line_pts, flow=None, foam=None, swell=None):
+    """The sheet's second UV set "Flow" (metres across the line, metres along it: the water runs toward the line's end) and its vertex colours
+    (red: foam, green: how much of it flows, blue: share of the swell), each a function of (x, y); CarParty/Map Water reads both."""
+    me = ob.data
+    a = np.array([p[:2] for p in line_pts], dtype=float)
+    seg = a[1:] - a[:-1]
+    l = np.maximum(np.hypot(seg[:, 0], seg[:, 1]), 1e-9)
+    start = np.concatenate([[0.0], np.cumsum(l)[:-1]])
+    uv = me.uv_layers.new(name="Flow")
+    col = me.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+    seen = {}
+    for loop in me.loops:
+        vi = loop.vertex_index
+        if vi not in seen:
+            x, y = me.vertices[vi].co.x, me.vertices[vi].co.y
+            px, py = x - a[:-1, 0], y - a[:-1, 1]
+            t = np.clip((px * seg[:, 0] + py * seg[:, 1]) / (l * l), 0.0, 1.0)
+            k = int(np.argmin((px - seg[:, 0] * t) ** 2 + (py - seg[:, 1] * t) ** 2))
+            across = float((px[k] * seg[k, 1] - py[k] * seg[k, 0]) / l[k])
+            tint = (foam(x, y) if foam else 0.0, flow(x, y) if flow else 1.0, swell(x, y) if swell else 0.0, 1.0)
+            seen[vi] = ((across, float(start[k] + t[k] * l[k])), tuple(min(max(c, 0.0), 1.0) for c in tint))
+        uv.data[loop.index].uv = seen[vi][0]
+        col.data[loop.index].color_srgb = seen[vi][1]
+    me.uv_layers["UVMap"].active_render = True
+    me.uv_layers.active = me.uv_layers["UVMap"]
+    return ob
+
+
 # ---------------------------------------------------------------- markers, checks, export
 
 def marker(name, x, y, z, root, dx=0.0, dy=-1.0):

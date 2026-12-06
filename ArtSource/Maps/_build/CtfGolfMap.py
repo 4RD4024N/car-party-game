@@ -292,7 +292,7 @@ def build_land(root):
     return objs + [far], count
 
 def build_water(root):
-    """The burn and the ponds: one level sheet each, deep in the middle and pale in the shallows."""
+    """The burn and the ponds: one level sheet each, deep in the middle and pale in the shallows; the shader's flow and colours by water_data."""
     mb = MB()
     offs = (3.45, 1.9, -1.9, -3.45)
     rows = [offset_open(STREAM_PTS, o) for o in offs]
@@ -311,7 +311,10 @@ def build_water(root):
             j = (i + 1) % 24
             mb.face([(px, py, z), (inner[i][0], inner[i][1], z), (inner[j][0], inner[j][1], z)], WATER_DEEP, hint=UP)
             mb.face([(inner[i][0], inner[i][1], z), (outer[i][0], outer[i][1], z), (outer[j][0], outer[j][1], z), (inner[j][0], inner[j][1], z)], WATER_PALE, hint=UP)
-    return [mb.build("DECO_%s_gloss_water" % N_, parent=root)]
+    # the burn runs from the clubhouse's pond to the other; the ponds lie still
+    def flows(x, y):
+        return min(sstep(pr * 0.9, pr * 0.9 + 8.0, math.hypot(x - px, y - py)) for px, py, pr in PONDS)
+    return [water_data(mb.build("DECO_%s_gloss_water" % N_, parent=root), STREAM_PTS, flow=flows)]
 
 # ---------------------------------------------------------------- the hedge round the field: kerb, clipped hedge, stone piers with ball tops, bunting, the teams' banners
 

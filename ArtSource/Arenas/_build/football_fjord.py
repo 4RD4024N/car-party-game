@@ -92,7 +92,7 @@ SY0 = HY + 6.5
 stands, glow = MB(), MB()
 seats = []
 for sy in (1, -1):
-    for x0, x1 in ((-28.0, -2.5), (2.5, 28.0)):
+    for x0, x1 in ((-(HX - 7.0), -2.5), (2.5, HX - 7.0)):
         y0 = sy * SY0
         seats += K.bleacher(stands, x0, x1, y0, 6, lambda i, r: None if i % 9 == 8 else ("b07a45" if r % 2 else "9a5a3c"), frame_col=WOOD, concrete="7a5a3c", nosing=SNOW)
         yb = y0 + sy * 5.6
@@ -160,11 +160,11 @@ def cabin(x, y, w, d, h, col, smoke=0):
 
 
 smoke = 0
-for k, (x, y, w, d, h, col) in enumerate(((-52, 40, 7, 5.5, 3.2, "a82a22"), (-40, 45, 6, 5, 3.0, "8a4a24"), (-28, 47.5, 7, 5, 3.2, "c9661a"), (-12, 48.5, 6, 5, 3.0, "a82a22"),
-                                          (14, 48.5, 7, 5.5, 3.2, "2a5fa8"), (28, 47.5, 6, 5, 3.0, "a82a22"), (41, 45, 7, 5, 3.2, "8a4a24"), (53, 39, 6, 5, 3.0, "c9661a"))):
+for k, (x, y, w, d, h, col) in enumerate(((-58, 44, 7, 5.5, 3.2, "a82a22"), (-46, 49, 6, 5, 3.0, "8a4a24"), (-32, 51.5, 7, 5, 3.2, "c9661a"), (-14, 52.5, 6, 5, 3.0, "a82a22"),
+                                          (16, 52.5, 7, 5.5, 3.2, "2a5fa8"), (32, 51.5, 6, 5, 3.0, "a82a22"), (47, 49, 7, 5, 3.2, "8a4a24"), (59, 43, 6, 5, 3.0, "c9661a"))):
     smoke += 1 if k % 2 == 0 else 0
     cabin(x, y, w, d, h, col, smoke if k % 2 == 0 else 0)
-chx, chy = 1.0, 49.5   # chapel
+chx, chy = 1.0, 53.5   # chapel
 cz = ground(chx, chy) - 0.3
 cabin(chx, chy + 3.0, 6.0, 9.0, 4.2, SNOW)
 cab.box(chx - 1.6, chx + 1.6, chy - 3.2, chy - 0.2, cz, cz + 9.0, SNOW, bevel=0)
@@ -173,7 +173,7 @@ glow.face([(chx - 0.4, chy - 3.24, cz + 5.6), (chx + 0.4, chy - 3.24, cz + 5.6),
 for k in range(16):
     a = math.tau * k / 16
     x, y = (FX_ - 9.0) * math.cos(a), (FY_ - 6.5) * math.sin(a)
-    if abs(y) < 16 or (abs(x) < 30 and abs(y) < HY + 13):
+    if abs(y) < 16 or (abs(x) < HX - 5 and abs(y) < HY + 13):
         continue
     z = ground(x, y) - 0.2
     cylz(cab, x, y, z, z + 4.6, 0.09, 0.07, 5, "2b2d33")
@@ -192,7 +192,7 @@ for k in range(40):
     a = rnd.uniform(0, math.tau)
     r = shore_r(a) * rnd.uniform(0.7, 0.97)
     x, y = r * math.cos(a), r * math.sin(a)
-    if abs(x) < 34 and abs(y) < HY + 14:
+    if abs(x) < HX - 1 and abs(y) < HY + 14:
         continue
     K.boulder(drifts, (x, y, ground(x, y) - 0.2), rnd.uniform(1.6, 3.6), (SNOW,), seed=k, squash=(1.3, 1.0, 0.4), rough=0.3, sub=2)
 for k in range(26):
@@ -207,7 +207,7 @@ for k in range(70):
     a = rnd.uniform(0, math.tau)
     r = shore_r(a) * rnd.uniform(0.72, 0.95)
     x, y = r * math.cos(a), r * math.sin(a)
-    if (abs(x) < 36 and abs(y) < HY + 15) or (abs(y) < 14):
+    if (abs(x) < HX + 1 and abs(y) < HY + 15) or (abs(y) < 14):
         continue
     K.pine_cards(cards, x, y, ground(x, y) - 0.4, rnd.uniform(6.0, 12.0), rnd)
 for k in range(150):   # woods at the mountains' feet
@@ -306,14 +306,14 @@ for k, (a0, a1, r, z0, z1) in enumerate(((35, 150, 330, 95, 210), (150, 215, 380
 # places for the party props
 for k, (x, y, yaw) in enumerate(((-HX - 20, -10, 80), (HX + 21, 12, 250), (-HX - 16, 20, 130), (HX + 17, -19, 300))):
     mk("MK_IGLOO_%d" % (k + 1), (x, y, G), yaw)
-for k, (x, y, yaw) in enumerate(((-33, HY + 9, 180), (33, -HY - 9, 0), (-HX - 15, -19, 60), (HX + 15, 18, 240))):
+for k, (x, y, yaw) in enumerate(((-(HX - 2), HY + 9, 180), (HX - 2, -HY - 9, 0), (-HX - 15, -19, 60), (HX + 15, 18, 240))):
     mk("MK_SNOWMAN_%d" % (k + 1), (x, y, G), yaw)
 pr = random.Random(41)
 for k in range(16):
     a = 2 * math.pi * k / 16 + pr.uniform(-0.12, 0.12)
     c, s = math.copysign(abs(math.cos(a)) ** 0.6, math.cos(a)), math.copysign(abs(math.sin(a)) ** 0.6, math.sin(a))
     x, y = (FX_ - 4.0) * c, (FY_ - 3.0) * s
-    if (abs(x - SHX) < 30 and y < 0 and abs(y) > FY_ - 8) or (y > 30 and abs(x) < 58):
+    if (abs(x - SHX) < 30 and y < 0 and abs(y) > FY_ - 8) or (y > HY + 6 and abs(x) < HX + 23):
         continue
     mk("MK_PINE_%d" % (k + 1), (x, y, G), pr.uniform(0, 360))
 for k, (x, y, yaw, sc) in enumerate(((-150, 70, 15, 1.3), (160, -80, 70, 1.0), (-260, -40, 130, 1.6), (240, 60, 200, 1.2), (-90, -120, 40, 1.0), (330, -20, 100, 1.8))):

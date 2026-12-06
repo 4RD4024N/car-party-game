@@ -6,7 +6,8 @@
 # everything a car can touch is mirrored in x (red and blue get the same field); the scenery beyond the rim is free
 # prefixes (PrototypeBuilder.SetupPrefixedObjects + PrototypeBuilder.CtfPirate.cs): SOLID_ seen and solid (ground, hulls, decks, planks), COL_ collider only,
 #   DECO_ look only, WATER_ the sea's sheet (vertex red: nearness to a shore, blue: share of the swell), BRK_ loose props, MK_ markers;
-#   name parts: _glow_ emissive, _gloss_ gold, _terrain no shadow, _sway_ things rocking on their foot or on the water, _wave_ pennants, _gull_ birds
+#   name parts: _glow_ emissive, _gloss_ gold, _terrain no shadow, _ground / _terrain the sand and _cliff / _rock the bare rock (CarParty/Map Ground),
+#   _sway_ things rocking on their foot or on the water, _wave_ pennants, _gull_ birds
 # usage: blender -b --factory-startup -t 4 --python ArtSource/Maps/_build/CtfPirateMap.py
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -790,7 +791,8 @@ def arch_ring(x, k, n=18, jit=0.0):
         pts.append((x, y, z))
     return pts
 
-def build_skull(mb, glow, gl, extra):
+def build_skull(mb, rk, glow, gl, extra):
+    """rk: the rock itself (shell, tunnel, faces, teeth, sockets, brows), an object of its own; mb: what stands on and in it."""
     n = 18
     xs = [-SKULL_X, -11.2, -9.5, -6.0, -2.0, 2.0, 6.0, 9.5, 11.2, SKULL_X]
     rings = [skull_ring(x, k, n, 0.12 if abs(x) == SKULL_X else 0.42) for k, x in enumerate(xs)]
@@ -808,7 +810,7 @@ def build_skull(mb, glow, gl, extra):
                 col = BONE[0] if r > 0.55 else BONE[1] if r > 0.2 else BONE[3]
                 if i in (4, n - 5) and r < 0.75:
                     col = BONE_DK[0]                                    # the temples' shadowed band
-            mb.face(q, col, away=((xs[k] + xs[k + 1]) / 2, 0.0, 3.0))
+            rk.face(q, col, away=((xs[k] + xs[k + 1]) / 2, 0.0, 3.0))
     # the tunnel's wall
     xi = [-SKULL_X, -7.0, -2.5, 2.5, 7.0, SKULL_X]
     arcs = [arch_ring(x, k, n, 0.0 if abs(x) == SKULL_X else 0.22) for k, x in enumerate(xi)]
@@ -817,7 +819,7 @@ def build_skull(mb, glow, gl, extra):
         for i in range(n):
             q = [a0[i], a0[i + 1], a1[i + 1], a1[i]]
             ym, zm = sum(p[1] for p in q) / 4, sum(p[2] for p in q) / 4
-            mb.face(q, ROCKS[(i * 2 + k) % 3] if h2(i, k, 9) > 0.3 else ROCK_DK[2], hint=(0.0, -ym, 2.2 - zm))
+            rk.face(q, ROCKS[(i * 2 + k) % 3] if h2(i, k, 9) > 0.3 else ROCK_DK[2], hint=(0.0, -ym, 2.2 - zm))
     for sgn in (1, -1):
         face, arch = rings[-1 if sgn > 0 else 0], arcs[-1 if sgn > 0 else 0]
         xf = sgn * SKULL_X
@@ -826,7 +828,7 @@ def build_skull(mb, glow, gl, extra):
             col = BONE[2] if r > 0.6 else BONE[0] if r > 0.25 else BONE[1]
             if i < 2 or i > n - 3:
                 col = BONE[1] if r > 0.5 else BONE_DK[1]
-            mb.face([face[i], face[i + 1], arch[i + 1], arch[i]], col, hint=(sgn, 0, 0))
+            rk.face([face[i], face[i + 1], arch[i + 1], arch[i]], col, hint=(sgn, 0, 0))
         # the upper teeth round the mouth
         for i in range(4, n - 3):
             p = Vector(arch[i])
@@ -838,7 +840,7 @@ def build_skull(mb, glow, gl, extra):
             cc = BONE[2] if i % 2 else BONE[0]
             out = p - inw * 2.0
             for j in range(4):
-                mb.face([base[j], base[(j + 1) % 4], tip], cc, away=tuple(p + inw * 0.4 + Vector((sgn * 0.1, 0, 0))))
+                rk.face([base[j], base[(j + 1) % 4], tip], cc, away=tuple(p + inw * 0.4 + Vector((sgn * 0.1, 0, 0))))
         # eye sockets with embers deep in them, brows, the nose
         xe = xf + sgn * 0.05
         for ey in (-3.5, 3.5):
@@ -848,14 +850,14 @@ def build_skull(mb, glow, gl, extra):
                 a = 2 * PI * j / 9
                 u, v = 1.55 * math.cos(a), 1.3 * math.sin(a) * (1.0 if math.sin(a) < 0 else 0.86)
                 pts.append((xe, ey + u * math.cos(turn) - v * math.sin(turn), 8.05 + u * math.sin(turn) + v * math.cos(turn)))
-            mb.face(pts, SOCKET, hint=(sgn, 0, 0))
+            rk.face(pts, SOCKET, hint=(sgn, 0, 0))
             glow.face([(xe + sgn * 0.03, ey + 0.62 * math.cos(2 * PI * j / 6), 7.95 + 0.55 * math.sin(2 * PI * j / 6)) for j in range(6)], EMBER, hint=(sgn, 0, 0))
             glow.face([(xe + sgn * 0.05, ey + 0.3 * math.cos(2 * PI * j / 6), 7.95 + 0.27 * math.sin(2 * PI * j / 6)) for j in range(6)], WARM2, hint=(sgn, 0, 0))
             inner, outer = (xf + sgn * 0.3, ey - math.copysign(1.9, ey), 9.25), (xf + sgn * 0.2, ey + math.copysign(1.9, ey), 10.0)
-            beam(mb, inner, outer, 0.95, BONE[0], tw=0.75)
-            beam(mb, (xf + sgn * 0.2, ey + math.copysign(2.1, ey), 6.9), (xf + sgn * 0.25, ey - math.copysign(0.4, ey), 6.25), 0.8, BONE[1], tw=0.6)
+            beam(rk, inner, outer, 0.95, BONE[0], tw=0.75)
+            beam(rk, (xf + sgn * 0.2, ey + math.copysign(2.1, ey), 6.9), (xf + sgn * 0.25, ey - math.copysign(0.4, ey), 6.25), 0.8, BONE[1], tw=0.6)
         for ny in (-1, 1):
-            mb.face([(xe, ny * 0.1, 7.45), (xe, ny * 0.82, 6.3), (xe, ny * 0.16, 6.38)], SOCKET, hint=(sgn, 0, 0))
+            rk.face([(xe, ny * 0.1, 7.45), (xe, ny * 0.82, 6.3), (xe, ny * 0.16, 6.38)], SOCKET, hint=(sgn, 0, 0))
         # torches either side of the mouth
         for ty in (-5.7, 5.7):
             tx = xf + sgn * 1.3
@@ -924,19 +926,19 @@ def rowboat(m, oars=True):
             beam(m, (s * 0.2, -1.4, 0.5), (s * 0.5, 1.5, 0.66), 0.07, WOOD_LT)
             box(m, s * 0.5 - 0.1, s * 0.5 + 0.1, 1.45, 2.0, 0.64, 0.68, WOOD_LT)
 
-def build_dressing(root, deco, glow, extra):
+def build_dressing(root, deco, rk, glow, extra):
     objs = []
     for sx in (1, -1):
         S = Matrix.Scale(-1.0, 4, (1, 0, 0)) if sx < 0 else Matrix.Identity(4)
-        d, g = X(deco, S), X(glow, S)
+        d, g, dr = X(deco, S), X(glow, S), X(rk, S)
         col, col_lt, col_dk = team(sx)
         # rocks standing in the lagoon between beach and island
         for k, (x, y, r, h) in enumerate(((26.0, 13.2, 2.7, 3.4), (27.2, -12.4, 2.4, 2.8))):
-            foot = strata_rock(d, x, y, BED - 0.4, r, h + 0.4, random.Random(60 + k), ROCKS, GRASS[k], n=9, levels=4, taper=0.42, rough=0.27)
+            foot = strata_rock(dr, x, y, BED - 0.4, r, h + 0.4, random.Random(60 + k), ROCKS, GRASS[k], n=9, levels=4, taper=0.42, rough=0.27)
             obstacle([(sx * px, py) for px, py in foot], BED - 1.0, h)
             for j in range(3):
                 a = 2.1 * j + k
-                rock(d, x + (r + 0.9) * math.cos(a), y + (r + 0.9) * math.sin(a), BED + 0.1, 0.55 - 0.1 * j, random.Random(70 + j + 4 * k), ROCKS, ROCK_DK)
+                rock(dr, x + (r + 0.9) * math.cos(a), y + (r + 0.9) * math.sin(a), BED + 0.1, 0.55 - 0.1 * j, random.Random(70 + j + 4 * k), ROCKS, ROCK_DK)
         # boats drawn up on the beach
         for k, (x, y, turn) in enumerate(((34.6, 16.4, 62.0), (35.6, -16.2, 118.0))):
             Mb = place(x, y, ground(x, y) - 0.06, turn) @ Matrix.Rotation(math.radians(7.0), 4, "Y")
@@ -976,7 +978,7 @@ def build_dressing(root, deco, glow, extra):
     fz = ground(0.0, -31.2)
     for i in range(7):
         a = 2 * PI * i / 7
-        rock(deco, 0.75 * math.cos(a), -31.2 + 0.75 * math.sin(a), fz + 0.1, 0.24, random.Random(90 + i), ROCKS, ROCK_DK, n=5)
+        rock(rk, 0.75 * math.cos(a), -31.2 + 0.75 * math.sin(a), fz + 0.1, 0.24, random.Random(90 + i), ROCKS, ROCK_DK, n=5)
     for i in range(3):
         a = 2.1 * i
         beam(deco, (0.5 * math.cos(a), -31.2 + 0.5 * math.sin(a), fz + 0.08), (-0.35 * math.cos(a), -31.2 - 0.35 * math.sin(a), fz + 0.5), 0.14, WOOD_XDK)
@@ -1118,12 +1120,13 @@ def far_ship(mb, M, dark):
     tube(m, [(0.0, 22.0, FORE_Z + 0.9), (0.0, 27.5, FORE_Z + 2.6), (0.0, 32.0, FORE_Z + 4.1)], 0.26, 6, WOOD[1], rs=[0.3, 0.24, 0.13])
     two_sided(m, [(0.0, 31.1, FORE_Z + 4.3), (0.0, 16.6, FORE_Z + 14.0), (0.0, 17.2, FORE_Z + 3.2)], SAIL, SAIL_DK, n=(1, 0, 0))
 
-def build_scenery(root, glow):
+def build_scenery(root, rk, glow):
     objs = []
     rnd = random.Random(2024)
     far_mb = MB()
     n = len(OUTLINE)
-    # the waterfall down the north wall into the lagoon, the stream that feeds it
+    # the waterfall down the north wall into the lagoon, the stream that feeds it: its own object, for the falls' shader
+    falls_mb = MB()
     cols_i = sorted((i for i in range(n) if abs(OUTLINE[i][0]) < 3.3 and OUTLINE[i][1] > 0), key=lambda i: OUTLINE[i][0])
     rows = []
     for k in range(len(CLIFF_RINGS)):
@@ -1134,7 +1137,7 @@ def build_scenery(root, glow):
             mid = (a + c) / 2
             for u in range(3):
                 p0, p1, p2, p3 = a.lerp(b, u / 3), a.lerp(b, (u + 1) / 3), d.lerp(c, (u + 1) / 3), d.lerp(c, u / 3)
-                far_mb.face([p0, p1, p2, p3], FALLS[(3 * j + u) * 3 % len(FALLS) if h2(3 * j + u, k // 3, 6) > 0.12 else 2], hint=(0, -1, 0.5))
+                falls_mb.face([p0, p1, p2, p3], FALLS[(3 * j + u) * 3 % len(FALLS) if h2(3 * j + u, k // 3, 6) > 0.12 else 2], hint=(0, -1, 0.5))
     lip = rows[-1]
     xl, xr, yl = lip[0].x, lip[-1].x, lip[0].y
     prev = (xl, xr, yl, lip[0].z)
@@ -1143,12 +1146,13 @@ def build_scenery(root, glow):
         cx = 5.0 * math.sin(k * 0.55)
         w = (xr - xl) / 2 * (1.0 - 0.045 * k)
         cur = (cx - w, cx + w, y, far(cx, y) + 0.22)
-        far_mb.face([(prev[0], prev[2], prev[3]), (prev[1], prev[2], prev[3]), (cur[1], cur[2], cur[3]), (cur[0], cur[2], cur[3])], FALLS[1] if k % 2 else FALLS[3], hint=UP)
+        falls_mb.face([(prev[0], prev[2], prev[3]), (prev[1], prev[2], prev[3]), (cur[1], cur[2], cur[3]), (cur[0], cur[2], cur[3])], FALLS[1] if k % 2 else FALLS[3], hint=UP)
         prev = cur
     foot = rows[0]
     fy = min(p.y for p in foot) - 0.3
-    far_mb.face([(3.9 * math.cos(2 * PI * i / 9) * (1.0 + 0.2 * (i % 2)), fy - 1.2 + 2.3 * math.sin(2 * PI * i / 9) * (1.0 + 0.2 * (i % 2)), WATER_Z + 0.05) for i in range(9)], FOAM, hint=UP)
-    far_mb.face([(2.2 * math.cos(2 * PI * i / 7), fy - 0.6 + 1.3 * math.sin(2 * PI * i / 7), WATER_Z + 0.09) for i in range(7)], FALLS[2], hint=UP)
+    falls_mb.face([(3.9 * math.cos(2 * PI * i / 9) * (1.0 + 0.2 * (i % 2)), fy - 1.2 + 2.3 * math.sin(2 * PI * i / 9) * (1.0 + 0.2 * (i % 2)), WATER_Z + 0.05) for i in range(9)], FOAM, hint=UP)
+    falls_mb.face([(2.2 * math.cos(2 * PI * i / 7), fy - 0.6 + 1.3 * math.sin(2 * PI * i / 7), WATER_Z + 0.09) for i in range(7)], FALLS[2], hint=UP)
+    objs.append(falls_mb.build("DECO_%s_falls" % N_, parent=root))
     mk("MK_MIST_01", (0.0, fy - 0.4, 0.6), parent=root)
 
     # rocks strewn on the reef, stacks off it
@@ -1157,9 +1161,9 @@ def build_scenery(root, glow):
         if land(x, y) > 0.3:
             continue
         o = rnd.uniform(0.8, 5.5)
-        rock(far_mb, x + OUT_N[i][0] * o, y + OUT_N[i][1] * o, rim(x, y) * rnd.uniform(0.35, 0.8), rnd.uniform(0.7, 1.7), rnd, ROCK_DK, ROCK_DK, n=7, tall=rnd.uniform(0.9, 1.7))
+        rock(rk, x + OUT_N[i][0] * o, y + OUT_N[i][1] * o, rim(x, y) * rnd.uniform(0.35, 0.8), rnd.uniform(0.7, 1.7), rnd, ROCK_DK, ROCK_DK, n=7, tall=rnd.uniform(0.9, 1.7))
     for x, y, r, h in ((-47.0, -57.0, 5.0, 10.0), (43.0, -64.0, 4.0, 7.5), (16.0, -112.0, 7.0, 13.0), (-88.0, -150.0, 9.0, 16.0), (120.0, -190.0, 11.0, 20.0), (-12.0, -72.0, 2.6, 4.2)):
-        strata_rock(far_mb, x, y, SEA_BED, r, h - SEA_BED, rnd, ROCKS, GRASS[rnd.randrange(3)], n=9, levels=max(4, int(h / 2.2)), taper=0.6, rough=0.2)
+        strata_rock(rk, x, y, SEA_BED, r, h - SEA_BED, rnd, ROCKS, GRASS[rnd.randrange(3)], n=9, levels=max(4, int(h / 2.2)), taper=0.6, rough=0.2)
     # the jungle on the land: palms along the rim, round trees and brush behind
     palms = trees = brush = 0
     for _ in range(2600):
@@ -1285,14 +1289,16 @@ def main():
         for e in (1, -1):
             build_plank(sx, e, solid, deco)
             build_bridge(sx, e, solid, deco)
-    build_skull(deco, glow, gl, extra)
-    objs += build_dressing(root, deco, glow, extra)
-    o, palms, trees = build_scenery(root, glow)
+    rk = MB()      # the bare rock in sight of the field, its own object: PrototypeBuilder.CtfPirate.cs draws _rock (and _cliff) as rock
+    build_skull(deco, rk, glow, gl, extra)
+    objs += build_dressing(root, deco, rk, glow, extra)
+    o, palms, trees = build_scenery(root, rk, glow)
     objs += o
     o, prop_spots = build_props(root)
     objs += o
     objs.append(solid.build("SOLID_%s_decks" % N_, parent=root))
     objs.append(deco.build("DECO_%s_base" % N_, parent=root))
+    objs.append(rk.build("DECO_%s_rock" % N_, parent=root))
     objs.append(glow.build("DECO_%s_glow_lights" % N_, parent=root))
     objs.append(gl.build("DECO_%s_gloss_gold" % N_, parent=root))
     objs.append(COLB.build("COL_%s_obstacles" % N_, parent=root))

@@ -5,7 +5,8 @@
 #   the habitat tube along the north wall, a rock arch at the south wall; a dome, tanks, cargo and solar panels as cover on each half
 # everything a car can touch is mirrored in x (red and blue get the same field); the scenery beyond the rim is free
 # prefixes (PrototypeBuilder.SetupPrefixedObjects + PrototypeBuilder.CtfMars.cs): SOLID_ seen and solid (the ground), COL_ collider only, DECO_ look only, MK_ markers;
-#   name parts: _glow_ emissive, _gloss_ glass and foil, _terrain no shadow, _dish_ turning radar dishes (own pivots), _blink_ blinking lamps
+#   name parts: _glow_ emissive, _gloss_ glass and foil, _terrain no shadow, _ground / _terrain / _cliff / _rocks the regolith and the bare rock (CarParty/Map Ground),
+#   _dish_ turning radar dishes (own pivots), _blink_ blinking lamps
 # usage: blender -b --factory-startup -t 4 --python ArtSource/Maps/_build/CtfMarsMap.py
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -781,6 +782,7 @@ def build_hangar(mb, glow, sx):
 
 def build_base(root):
     mb, glow, gl = MB(), MB(), MB()
+    rk = MB()      # the field's bare rock, its own object: PrototypeBuilder.CtfMars.cs draws what is named _rocks as rock
     rnd = random.Random(12)
     objs = []
     build_lander(mb, gl, glow, root)
@@ -805,7 +807,7 @@ def build_base(root):
         obstacle(world_poly(R, [(-2.3, -1.5), (2.3, -1.5), (2.3, 1.5), (-2.3, 1.5)]), -1.0, 3.2)
         # boulders by the walls
         for bx, by, bs in ((15.5, -34.3, 1.7), (24.3, 34.3, 1.5)):
-            rock(mb, sx * bx, by, 0.4, bs, random.Random(int(bx * 10)), ROCK, ROCK_DK, n=7)
+            rock(rk, sx * bx, by, 0.4, bs, random.Random(int(bx * 10)), ROCK, ROCK_DK, n=7)
             obstacle(circle(7, bs * 1.02, sx * bx, by), -1.0, bs * 1.2)
         # the mesa: the door, beacons either side, a rover and stores at the back, low lights round the pad and along the front
         build_hangar(mb, glow, sx)
@@ -833,8 +835,9 @@ def build_base(root):
                 beam(mb, (px, py, pz - 0.3), (px, py, pz + 0.85), 0.11, METAL[0] if side is SIDE_N else "8A4A24")
                 box(glow, px - 0.09, px + 0.09, py - 0.09, py + 0.09, pz + 0.85, pz + 1.02, col_lt)
     rnd_a = random.Random(3)
-    build_arch(mb, rnd_a)
+    build_arch(rk, rnd_a)
     objs.append(mb.build("DECO_%s_base" % N_, parent=root))
+    objs.append(rk.build("DECO_%s_rocks_field" % N_, parent=root))
     return objs, glow, gl
 
 # ---------------------------------------------------------------- loose things a car knocks about (BRK_: a body and a network id each in the scene)

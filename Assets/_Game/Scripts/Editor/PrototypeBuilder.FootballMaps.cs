@@ -13,15 +13,17 @@ namespace CarParty.EditorTools
     /// <summary>The five football maps. Each is one model on the shared pitch (ArtSource/Arenas/_build/football_shell.py, same size everywhere) and a theme's light, sky and life over it.</summary>
     public static partial class PrototypeBuilder
     {
-        const int FootballMapsVersion = 5;
+        const int FootballMapsVersion = 6;
         const string FootballStampPrefix = "FootballMap ";
-        // FootballMode's serialized goal line, half mouth and mouth height; the shared pitch is modelled to them
-        const float FootballGoalLine = 35f, FootballGoalHalfWidth = 7f, FootballGoalHeight = 6f;
+        // FootballMode's serialized goal line, half mouth and mouth height; the shared pitch is modelled to them (football_shell.py HX, MH, GH)
+        const float FootballGoalLine = 41f, FootballGoalHalfWidth = 7f, FootballGoalHeight = 6f;
+        // the ball: heavy enough that a tap nudges it and a hard hit sends it at about 1.3 times the car's speed (FootballBallPlaytest has the numbers)
+        const float FootballBallMass = 150f, FootballBallDrag = 0.25f, FootballBallAngularDrag = 0.5f;
 
         sealed class FootballPitch
         {
             public Transform root, frame;
-            public Rigidbody ball, ball2;
+            public Rigidbody ball;
             public Transform[] spawns;
         }
 
@@ -90,7 +92,7 @@ namespace CarParty.EditorTools
             var builds = EditorBuildSettings.scenes;
             var scenes = BuiltFootballScenes;
             if (scenes.Any(s => builds.All(b => b.path != FootballMapPath(s) || !b.enabled))) return false;
-            return !File.Exists(PlaygroundScenePath) || PlaygroundFootballScenes().SequenceEqual(scenes);
+            return !File.Exists(PlaygroundScenePath) || (PlaygroundFootballScenes().SequenceEqual(scenes) && PlaygroundFootballGoalsMatch());
         }
 
         // the mode's mapScenes as the Playground file lists them
@@ -107,6 +109,14 @@ namespace CarParty.EditorTools
             return new List<string>();
         }
 
+        // the mode's goal line as the Playground file has it (the mode lives there, the pitches come as maps)
+        static bool PlaygroundFootballGoalsMatch()
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(PlaygroundScenePath), @"\n  goalLine: ([0-9.]+)");
+            return match.Success && float.TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float line)
+                                 && Mathf.Abs(line - FootballGoalLine) < 0.01f;
+        }
+
         static void RegisterFootballMaps()
         {
             var scenes = BuiltFootballScenes;
@@ -118,7 +128,7 @@ namespace CarParty.EditorTools
                 else entry.enabled = true;
             }
             EditorBuildSettings.scenes = builds.ToArray();
-            if (!File.Exists(PlaygroundScenePath) || PlaygroundFootballScenes().SequenceEqual(scenes)) return;
+            if (!File.Exists(PlaygroundScenePath) || (PlaygroundFootballScenes().SequenceEqual(scenes) && PlaygroundFootballGoalsMatch())) return;
             var playground = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
             SetMapScenes(playground, typeof(FootballMode), scenes);
             foreach (var root in playground.GetRootGameObjects())
@@ -126,6 +136,9 @@ namespace CarParty.EditorTools
                 {
                     var so = new SerializedObject(mode);
                     so.FindProperty("mapScene").stringValue = string.Empty;
+                    so.FindProperty("goalLine").floatValue = FootballGoalLine;
+                    so.FindProperty("goalHalfWidth").floatValue = FootballGoalHalfWidth;
+                    so.FindProperty("goalHeight").floatValue = FootballGoalHeight;
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
             EditorSceneManager.MarkSceneDirty(playground);
@@ -148,7 +161,6 @@ namespace CarParty.EditorTools
                 new() { target = "GameSystems", component = component, field = "spawnPoints", array = true, values = pitch.spawns.Cast<Object>().ToArray() },
                 new() { target = "GameSystems", component = component, field = "field", values = new Object[] { pitch.frame } },
                 new() { target = "GameSystems", component = component, field = "ball", values = new Object[] { pitch.ball } },
-                new() { target = "GameSystems", component = component, field = "ball2", values = new Object[] { pitch.ball2 } },
             });
             EditorUtility.SetDirty(links);
             int starts = pitch.spawns.Length;
@@ -156,7 +168,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {sceneName} built ({theme}): {starts} starts.");
         }
 
-        // the part every map shares: model, pitch frame (+X toward the blue goal), both balls, sliding posts, starts
+        // the part every map shares: model, pitch frame (+X toward the blue goal), the ball, starts
         static FootballPitch BuildFootballPitch(string modelPath)
         {
             var root = InstantiatePrefixedModel(modelPath, "FootballArena", FootballFieldCenter).transform;
@@ -176,30 +188,9 @@ namespace CarParty.EditorTools
 
             var ball = CreateFootballBall(ballSpawn ? ballSpawn.position : c + Vector3.up * 2f);
             ball.transform.SetParent(root, true);
-            // second ball waits under the pitch
-            var ball2 = CreateFootballBall(c + Vector3.down * SecondBallParkDepth);
-            ball2.name = SecondBallName;
-            ball2.transform.SetParent(root, true);
-            ball2.useGravity = false;
-            ball2.isKinematic = true;
-
-            // posts have no colliders (the modelled frame keeps the ball in); they glow a little so the mouth reads at night too
-            foreach (var (name, side, z) in GoalPosts)
-            {
-                var colour = side < 0f ? new Color(0.95f, 0.2f, 0.15f) : new Color(0.2f, 0.45f, 0.95f);
-                var material = CreateMaterial(side < 0f ? "GoalPostRed" : "GoalPostBlue", colour, 0.4f);
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", colour * 0.7f);
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-                var post = Solid(PrimitiveType.Cylinder, name, frame, new Vector3(side * FootballGoalLine, FootballGoalHeight * 0.5f, z * FootballGoalHalfWidth),
-                    Vector3.zero, new Vector3(GoalPostRadius * 2f, FootballGoalHeight * 0.5f, GoalPostRadius * 2f), material);
-                var collider = post.GetComponent<Collider>();
-                if (collider) Object.DestroyImmediate(collider);
-            }
-
             var spawnRoot = new GameObject("FootballSpawnPoints").transform;
             var spawns = FindAllPrefixed(root, "MK_SPAWN_").Select((m, i) => SpawnAbove(m, spawnRoot, $"Spawn_{i + 1}", 0.3f)).ToArray();
-            return new FootballPitch { root = root, frame = frame, ball = ball, ball2 = ball2, spawns = spawns };
+            return new FootballPitch { root = root, frame = frame, ball = ball, spawns = spawns };
         }
 
         static Rigidbody CreateFootballBall(Vector3 position)
@@ -207,17 +198,17 @@ namespace CarParty.EditorTools
             var ballMaterial = CreateMaterial("Ball", new Color(1f, 0.95f, 0.85f), 0.5f);
             var ballObject = Solid(PrimitiveType.Sphere, "Ball", null, position, Vector3.zero, Vector3.one * 3f, ballMaterial);
             ballObject.GetComponent<SphereCollider>().sharedMaterial = GetBallPhysicsMaterial();
-            AddBody(ballObject, 40f);
+            AddBody(ballObject, FootballBallMass);
             var ball = ballObject.GetComponent<Rigidbody>();
-            ball.linearDamping = 0.15f;
-            ball.angularDamping = 0.3f;
+            ball.linearDamping = FootballBallDrag;
+            ball.angularDamping = FootballBallAngularDrag;
             ball.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             MakeNetworked(ballObject);
             DressBall(ballObject);
             return ball;
         }
 
-        // world floor: a big trigger far under the pitch (the second ball waits at -30)
+        // world floor: a big trigger far under the pitch
         static void FootballKillVolume(Transform root, Vector3 centre)
         {
             var kill = new GameObject("KillVolume");
@@ -316,8 +307,8 @@ namespace CarParty.EditorTools
             FootballFloodlights(pitch, 95f, 60f, 80f, 900f, 0f, 2f);
             var lights = pitch.root.Find("Lights");
             foreach (var (z, colour) in new[] { (1f, new Color(1f, 0.25f, 0.85f)), (-1f, new Color(0.15f, 0.9f, 1f)) })
-                foreach (float x in new[] { -24f, 24f })
-                    FootballPointLight(lights, pitch.frame.TransformPoint(new Vector3(x, 7f, z * 34f)), colour, 22f, 60f);
+                foreach (float x in new[] { -28f, 28f })
+                    FootballPointLight(lights, pitch.frame.TransformPoint(new Vector3(x, 7f, z * 38f)), colour, 22f, 60f);
             var court = FootballPitchMaterial("Street", "Asphalt", 1.5f, 1f, 0.8f);
             var roof = FootballGroundMaterial("Paving", 0.72f, 1f, 0f, new Color(0.5f, 0.5f, 0.56f), "Wet");
             roof.SetFloat("_SmoothnessTextureChannel", 0f);

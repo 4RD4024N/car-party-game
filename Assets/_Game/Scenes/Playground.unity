@@ -570,8 +570,7 @@ MonoBehaviour:
   - Map_Football_Fjord
   field: {fileID: 0}
   ball: {fileID: 0}
-  ball2: {fileID: 0}
-  goalLine: 35
+  goalLine: 41
   goalHalfWidth: 7
   goalHeight: 6
   goalDepth: 0
@@ -1234,11 +1233,11 @@ MonoBehaviour:
   - Map_Ctf_Forest
   - Map_Ctf_Mars
   - Map_Ctf_Pirate
-  onlyArena: -1
   redBase: {fileID: 0}
   blueBase: {fileID: 0}
   redSpawns: []
   blueSpawns: []
+  onlyArena: -1
   center: {x: 0, y: 300, z: 1000}
   size: {x: 140, y: 76}
   baseDistance: 56

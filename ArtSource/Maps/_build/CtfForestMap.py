@@ -385,7 +385,9 @@ def build_water(root):
         for k in range(3):
             a0, a1, b0, b1 = rows[k][i], rows[k][i + 1], rows[k + 1][i], rows[k + 1][i + 1]
             mb.face([(a0[0], a0[1], WATER), (b0[0], b0[1], WATER), (b1[0], b1[1], WATER), (a1[0], a1[1], WATER)], WATER_DEEP if k == 1 else WATER_PALE, hint=UP)
-    return [mb.build("DECO_%s_gloss_water" % N_, parent=root)]
+    # it runs from the falls (-y) to the cave; foam where the falls land
+    fx, fy = -MASSIF_AT[0], -MASSIF_AT[1] + 1.9
+    return [water_data(mb.build("DECO_%s_gloss_water" % N_, parent=root), pts, foam=lambda x, y: 1.0 - sstep(2.5, 8.5, math.hypot(x - fx, y - fy)))]
 
 # ---------------------------------------------------------------- the rocks at the gully's ends: the falls (-y, blue's half) and the cave (+y, red's half)
 

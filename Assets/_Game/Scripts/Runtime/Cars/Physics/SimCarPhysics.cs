@@ -224,7 +224,6 @@ namespace CarParty.Cars
                 }
             }
             else engine.Reset();
-            if (!serviceBrake) drive += boostDrive;
             // engine braking off the throttle, fading in as it lifts and out with the clutch
             float brakeCut = 1f - Mathf.Clamp01(brake / Mathf.Max(1f, brakeForce));
             drive -= Mathf.Sign(forwardSpeed) * profile.engineBrakePerKg * body.mass
@@ -249,6 +248,8 @@ namespace CarParty.Cars
                 wheel.PeakSlipAngleDeg = profile.peakSlipAngleDeg;
                 wheel.LoadSensitivity = profile.loadSensitivity;
                 wheel.RelaxationLength = profile.relaxationLength;
+                // held on the brake the driven tyres are plain rubber: the burnout breaks away as it always did
+                wheel.DriveGrip = IsDriven(wheel.Source) && !PreparingLaunch ? profile.driveGrip : 1f;
                 float friction = wheel.IsSteerable ? profile.tireFriction * profile.steeredWheelGrip
                     : profile.tireFriction * RearGripRatio(forwardSpeed, handbrake);
                 // at high revs the brake-loaded drive axle breaks away sooner; the holding axle keeps full grip
@@ -263,6 +264,10 @@ namespace CarParty.Cars
 
             ApplyAntiRollBars(massShare, hullUp);
             SplitDrive(drive, forwardSpeed, massShare);
+            // boost pulls at all four tyres whatever the drive layout, so a two-wheel-drive car gets as much of it as a 4x4
+            bool boosting = !serviceBrake && boostDrive > 0f;
+            if (boosting)
+                for (int i = 0; i < driveShare.Length; i++) driveShare[i] += boostDrive / driveShare.Length;
             brake = Mathf.Max(brake, Stability(hullUp, hullForward, forwardSpeed, handbrake, grounded, brakeForce));
 
             // handbrake locks the rear wheels past the ABS so they slide
@@ -283,7 +288,7 @@ namespace CarParty.Cars
                     wheelBrake = brake / wheels.Length * (IsHoldingAxle(wheel) ? 2f : .06f + 2f * correction);
                 }
                 wheel.BeginTireStep(hullUp, driveShare[i], wheelBrake, massShare, SpinMass(wheel, driven),
-                    driven && profile.tractionControl && !PreparingLaunch, profile.antiLock && !locked, profile.pitchTransfer, profile.rollTransfer,
+                    (driven || boosting) && profile.tractionControl && !PreparingLaunch, profile.antiLock && !locked, profile.pitchTransfer, profile.rollTransfer,
                     wheel.IsSteerable ? 0f : RearLaunchSlip);
             }
             TractionControlActive = SolveTires(dt);

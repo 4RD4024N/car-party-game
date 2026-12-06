@@ -23,7 +23,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int PaintFactoryVersion = 1;
+        const int PaintFactoryVersion = 3;
         public const string PaintFactoryScene = "Map_Paint_Factory";
         const string PaintFactoryModelPath = Root + "/Art/Arenas/PaintFactory.fbx";
         const string PaintFactoryMaskPath = Root + "/Resources/PaintMaps/PaintFactoryMask.txt";
@@ -138,39 +138,19 @@ namespace CarParty.EditorTools
                       $"{lamps} lamps, {moving} moving parts, paint layer {layerName}.");
         }
 
-        // the palette's variants (lit panes and lamps, wet paint), the light shafts, and the see-through paint layer; the hall's shell throws no shadow so the sun gets in
+        // the palette's own shaders (lit panes and lamps, wet paint), the light shafts, and the see-through paint layer; the hall's shell throws no shadow so the sun gets in
         static Renderer PaintFactoryLook(Transform root)
         {
-            var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
-            Material Mat(string name, float smoothness, float emission)
-            {
-                string path = $"{Root}/Art/Arenas/Palette_PaintFactory_{name}.mat";
-                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (!m)
-                {
-                    m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                    AssetDatabase.CreateAsset(m, path);
-                }
-                m.SetTexture("_BaseMap", palette);
-                m.SetColor("_BaseColor", Color.white);
-                m.SetFloat("_Smoothness", smoothness);
-                if (emission > 0f)
-                {
-                    m.EnableKeyword("_EMISSION");
-                    m.SetTexture("_EmissionMap", palette);
-                    m.SetColor("_EmissionColor", Color.white * emission);
-                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                }
-                EditorUtility.SetDirty(m);
-                return m;
-            }
-            var glow = Mat("Glow", 0.2f, 2.1f);
-            var panes = Mat("Panes", 0.2f, 1.05f);
-            var gloss = Mat("Gloss", 0.84f, 0f);
+            var glow = MapGlowMaterial("Palette_PaintFactory_Glow", 2.1f);
+            var panes = MapGlowMaterial("Palette_PaintFactory_Panes", 1.05f);
+            panes.SetFloat("_Rich", 0.15f);
+            panes.SetFloat("_FarBoost", 0.3f);
+            var gloss = MapPaintMaterial("Palette_PaintFactory_Gloss");
             var rays = CreateFxMaterial("PaintFactoryRays", additive: true, null);
             rays.SetColor("_BaseColor", new Color(1f, 0.9f, 0.66f, 0.15f));
             EditorUtility.SetDirty(rays);
             var layerMaterial = PaintFactoryLayerMaterial();
+            var floor = PaintFactoryFloorMaterial();
 
             Renderer layer = null;
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
@@ -199,10 +179,50 @@ namespace CarParty.EditorTools
                     r.shadowCastingMode = ShadowCastingMode.Off;
                 }
                 else if (n.Contains("_gloss_")) r.sharedMaterial = gloss;
+                else if (n.EndsWith("_floor") && floor) r.sharedMaterial = floor;
 
                 if (n.Contains("_shell_")) r.shadowCastingMode = ShadowCastingMode.Off;
             }
             return layer;
+        }
+
+        /// <summary>
+        /// The play floor's material: the floor's picture (PaintFactory_Floor.png, written by PaintFactory.py: concrete slabs, old dried splatters, worn lines,
+        /// all soft-edged) on the sheet's UVs, with the surface library's concrete over it as a detail, as the palette's concrete cells have it.
+        /// </summary>
+        static Material PaintFactoryFloorMaterial()
+        {
+            const string picture = Root + "/Art/Arenas/PaintFactory_Floor.png";
+            if (!File.Exists(picture))
+            {
+                Debug.LogError($"[CarParty] {picture} is missing (run ArtSource/Maps/_build/PaintFactory.py): the floor keeps the palette");
+                return null;
+            }
+            if (!AssetImporter.GetAtPath(picture)) AssetDatabase.ImportAsset(picture);
+            if (AssetImporter.GetAtPath(picture) is TextureImporter importer
+                && (importer.wrapMode != TextureWrapMode.Clamp || importer.anisoLevel != 8 || importer.maxTextureSize != 2048 || !importer.mipmapEnabled
+                    || importer.textureCompression != TextureImporterCompression.CompressedHQ || importer.filterMode != FilterMode.Trilinear))
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+                importer.mipmapEnabled = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.anisoLevel = 8;
+                importer.maxTextureSize = 2048;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.SaveAndReimport();
+            }
+            var m = MapShaderMaterial(MapFloorMaterialName, "CarParty/Surface Triplanar");
+            MapSurfaces(m);
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(picture));
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_SurfaceUse", 1f);
+            m.SetFloat("_Finish", 0f);
+            m.SetFloat("_Smoothness", 0.15f);
+            m.SetFloat("_NormalStrength", 1f);
+            m.SetFloat("_Weathering", 0.5f);
+            return m;
         }
 
         /// <summary>
