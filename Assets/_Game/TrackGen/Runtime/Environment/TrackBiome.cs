@@ -67,5 +67,10 @@ namespace CarParty.TrackGen
         [Range(0, 16)] public int grassDensity = 6;
         [Tooltip("Grass where the noise is above this (0: everywhere on grass).")]
         [Range(0f, 0.9f)] public float grassPatchiness = 0.3f;
+
+        [Tooltip("A built venue round the track (lights, pit lane, modelled stands, water, air). Off for plain countryside.")]
+        public TrackVenue venue = new();
+
+        public TrackVenue Venue => venue != null && venue.enabled ? venue : null;
     }
 }

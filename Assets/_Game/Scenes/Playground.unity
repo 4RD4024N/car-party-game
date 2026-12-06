@@ -537,6 +537,7 @@ MonoBehaviour:
   - Map_Race_Meadow
   - Map_Race_Valley
   - Map_Race_Summit
+  - Map_Race_Marina
   checkpoints: []
   tracks: {fileID: 0}
   onlyTrack: 
@@ -1236,11 +1237,11 @@ MonoBehaviour:
   - Map_Ctf_Forest
   - Map_Ctf_Mars
   - Map_Ctf_Pirate
-  onlyArena: -1
   redBase: {fileID: 0}
   blueBase: {fileID: 0}
   redSpawns: []
   blueSpawns: []
+  onlyArena: -1
   center: {x: 0, y: 300, z: 1000}
   size: {x: 140, y: 76}
   baseDistance: 56

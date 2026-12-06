@@ -47,16 +47,19 @@ namespace CarParty.TrackGen
         const float StandDepthPerRow = 0.85f;
 
         public static List<TracksideProp> Plan(TrackLine line, TrackAnalysis analysis, CrossSection[] sections,
-            TrackTerrainBuilder land, TracksideSettings settings, float gravelDepth, Occupancy occupancy)
+            TrackTerrainBuilder land, TracksideSettings settings, float gravelDepth, Occupancy occupancy, bool grandstands = true)
         {
             var props = new List<TracksideProp>();
             if (!settings.enabled || analysis == null || sections == null) return props;
             var samples = line.samples;
 
             float standDepth = settings.grandstandRows * StandDepthPerRow;
-            TryStand(0, true, settings.startGrandstandLength, -1);
-            TryStand(0, false, settings.startGrandstandLength, -1);
-            for (int c = 0; c < analysis.corners.Count; c++)
+            if (grandstands)
+            {
+                TryStand(0, true, settings.startGrandstandLength, -1);
+                TryStand(0, false, settings.startGrandstandLength, -1);
+            }
+            for (int c = 0; c < analysis.corners.Count && grandstands; c++)
             {
                 var corner = analysis.corners[c];
                 if (corner.apexSpeed < settings.grandstandBelowSpeed && corner.turnDegrees >= 45f)
@@ -118,7 +121,7 @@ namespace CarParty.TrackGen
             return props;
         }
 
-        static Pose Beside(TrackLine line, CrossSection[] sections, int sample, bool right, float gap, float gravelDepth, bool faceRoad)
+        internal static Pose Beside(TrackLine line, CrossSection[] sections, int sample, bool right, float gap, float gravelDepth, bool faceRoad)
         {
             var s = line.samples[sample];
             var foot = BarrierPlanner.FootAt(s, sections[sample], right, gravelDepth);
@@ -128,7 +131,7 @@ namespace CarParty.TrackGen
             return new Pose(foot + outward * gap, Quaternion.LookRotation(face, Vector3.up));
         }
 
-        static Pose Grounded(Pose pose, TrackTerrainBuilder land)
+        internal static Pose Grounded(Pose pose, TrackTerrainBuilder land)
         {
             var p = pose.position;
             p.y = land.GroundAt(p.x, p.z);
@@ -136,7 +139,7 @@ namespace CarParty.TrackGen
         }
 
         // past this stretch's barriers, not inside another stretch's
-        static bool FreeGround(TrackLine line, TrackDistanceField field, int self, Vector2 p, float clearance)
+        internal static bool FreeGround(TrackLine line, TrackDistanceField field, int self, Vector2 p, float clearance)
         {
             int res = field.resolution;
             int x = Mathf.RoundToInt((p.x - field.origin.x) / field.size.x * (res - 1));
@@ -160,7 +163,7 @@ namespace CarParty.TrackGen
             return i;
         }
 
-        static int SampleAtDistance(TrackLine line, float distance)
+        internal static int SampleAtDistance(TrackLine line, float distance)
         {
             int best = 0;
             for (int i = 1; i < line.Count; i++)

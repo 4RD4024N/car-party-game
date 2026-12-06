@@ -307,6 +307,33 @@ Mevcut pistlerle eşleşen presetler: **Anadolu GP** (kuru çim, çam, beton tri
 taş duvar, kum run-off), **Kartal Geçidi** (dağ, kaya, armco ağırlıklı), **İskoç Yaylaları** (taş duvar, fundalık, göl).
 Preset bir ScriptableObject: obje listeleri, yoğunluk ve renk tonları, bant materyalleri, bariyer tercihleri.
 
+### 9.4 Biyom sekmeleri ve venue (Gulf Night)
+Generator inspector'ında **Biome** başlığı altında her biyom bir sekme (`Editor/BiomeTabs.cs`): Pine Hills, Meadow,
+Gulf Night. Sekmedeki "Use … On This Track" biyomu atar ve o biyomun istediği arazi/bant/tribün ayarlarını tanıma yazar.
+Yeni biyom = `BiomeTabs.Kinds`'a yeni giriş.
+
+Bir biyom isteğe bağlı bir **venue** taşır (`TrackBiome.venue`, `Runtime/Environment/TrackVenue.cs`); kapalıyken pist
+eskisi gibi üretilir. Açıkken:
+- **Pit lane** (`TrackDefinition.pit`, biyomdan bağımsız): turun istenen yerine konur (`at`, sahnede sarı "Pit"
+  tutamacı sürüklenerek), virajı `minRadius`'a kadar takip eder. Giriş/çıkışta şerit yolun kenarından kübik (Hermite)
+  spline ile ayrılıp duvarın arkasına geçer; orada bariyer açılır, o taraftaki kerb'ler silinir, sınır beyaz çizgiyle
+  boyanır. Şerit `Road/PitLane`, oyunda asfalt. Zemin parça parça düzlenir (dönük `TerrainFlatZone.yaw`).
+- **Pit binaları** (venue): garaj modülleri (takım renkleri `GV_Team` slotuna), uç binalar, pit kutusu boyaları,
+  giriş/çıkış köprüleri, pit duvarı mühendis standları.
+- **Projektörler**: tur boyunca kademeli direkler (suda olanlar atlanır); `realLights` kadarı gölgesiz spot ışık.
+- **Tribünler** (`CurvedStands.cs`): yavaş virajların dış tarafında ve start düzlüğünde bariyerin kavisini takip eden
+  prosedürel tribünler; sıralar, koridorlar, seyirci, ışıklı ön bant, tepeli tente çatı. ~40 m parçalar, uzakta seyircisiz LOD.
+- **Bantlar**: `TrackBandSettings.pavedApron` ile her yerde asfalt run-off, venue'nun materyaliyle (turkuaz boya).
+- **Çitler**: beton ve armco bariyerlerin üstünde tel çit.
+- **Şehir** (`VenuePlanner.PlanCity`): sokak ızgarasında, piste yakın alçak (villa, çarşı), ötede blok/otel, en uzakta kuleler.
+- **Çevre**: arazi bir yöne doğru denize iner (`TrackTerrainSettings.coastDrop/Heading`), marina ve yatlar o tarafta;
+  kum/parke zemin, palmiye ve çalılar.
+- **Hava**: oyunda `DriftAtmosphere` olarak (gün batımı güneşi, sis, ambient, gök).
+
+Gulf Night modelleri Blender'da: `ArtSource/TrackGen/_build/gulf_venue.py` (çalıştır: `Blender -b -P …`), FBX'ler
+`Biomes/GulfNight/Models`'e yazılır; `GulfNightKit` (menü: Car Party/Track Generator/Biomes/Rebuild Gulf Night Kit)
+materyalleri, dokuları ve `Biome_GulfNight.asset`'i kurar. Model ekseni: ön yüz +Z (Blender -Y), X Blender'a göre aynalı.
+
 ---
 
 ## 10. Pist üstü işaretler ve yol materyalleri

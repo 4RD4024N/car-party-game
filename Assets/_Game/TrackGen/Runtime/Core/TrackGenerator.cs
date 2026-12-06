@@ -19,6 +19,11 @@ namespace CarParty.TrackGen
         public int scatterCount;
         public List<DecalStrip> marks = new();
         public List<(GameObject thing, LooseKind kind)> loose = new();
+        public PitPlan pit;
+        public List<MastPlacement> masts = new();
+        public List<CurvedStand> stands = new();
+        public List<VenueThing> city = new();
+        public int venueLights;
 
         public List<(string stage, double ms)> stageTimes = new();
 
@@ -45,12 +50,14 @@ namespace CarParty.TrackGen
     public class TrackGenerator : MonoBehaviour
     {
         public const string GeneratedRootName = "Generated";
-        const string RoadRootName = "Road";
+        public const string RoadRootName = "Road";
         const string BarrierRootName = "Barriers";
         const string TerrainName = "Terrain";
         const string BridgeRootName = "Bridges";
         const string TracksideRootName = "Trackside";
         const string DebrisRootName = "Debris";
+        public const string VenueRootName = "Venue";
+        public const string PitLaneName = "PitLane";
 
         [SerializeField] TrackDefinition definition;
         [Tooltip("Asphalt.")]
@@ -95,7 +102,7 @@ namespace CarParty.TrackGen
             // static batching at runtime, except the loose cones and tyres
             var root = transform.Find(GeneratedRootName);
             if (!root) return;
-            foreach (var part in new[] { RoadRootName, BarrierRootName, BridgeRootName, TracksideRootName })
+            foreach (var part in new[] { RoadRootName, BarrierRootName, BridgeRootName, TracksideRootName, VenueRootName })
             {
                 var child = root.Find(part);
                 if (child) StaticBatchingUtility.Combine(child.gameObject);
@@ -137,9 +144,10 @@ namespace CarParty.TrackGen
         {
             owned.Clear();
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
-                if (filter.sharedMesh && !owned.Contains(filter.sharedMesh)) owned.Add(filter.sharedMesh);
+                if (filter.sharedMesh && !owned.Contains(filter.sharedMesh) && !TrackPlacedModel.Owns(filter)) owned.Add(filter.sharedMesh);
             foreach (var meshCollider in root.GetComponentsInChildren<MeshCollider>(true))
-                if (meshCollider.sharedMesh && !owned.Contains(meshCollider.sharedMesh)) owned.Add(meshCollider.sharedMesh);
+                if (meshCollider.sharedMesh && !owned.Contains(meshCollider.sharedMesh) && !TrackPlacedModel.Owns(meshCollider))
+                    owned.Add(meshCollider.sharedMesh);
             foreach (var terrain in root.GetComponentsInChildren<Terrain>(true))
                 if (terrain.terrainData && !owned.Contains(terrain.terrainData)) owned.Add(terrain.terrainData);
 #if UNITY_EDITOR
@@ -156,15 +164,37 @@ namespace CarParty.TrackGen
         }
 
         // submesh (BandType) order; a missing one falls back to asphalt
-        public Material[] BandMaterials => new[]
+        // a venue's band look wins over the generator's own
+        public Material[] BandMaterials
         {
-            roadMaterial,
-            edgeLineMaterial ? edgeLineMaterial : roadMaterial,
-            kerbMaterial ? kerbMaterial : roadMaterial,
-            grassMaterial ? grassMaterial : roadMaterial,
-            gravelMaterial ? gravelMaterial : roadMaterial,
-            runoffMaterial ? runoffMaterial : roadMaterial,
-        };
+            get
+            {
+                var look = Venue?.bands;
+                return new[]
+                {
+                    roadMaterial,
+                    Pick(look?.edgeLine, edgeLineMaterial),
+                    Pick(look?.kerb, kerbMaterial),
+                    Pick(look?.grass, grassMaterial),
+                    Pick(look?.gravel, gravelMaterial),
+                    Pick(look?.runoff, runoffMaterial),
+                };
+            }
+        }
+
+        Material Pick(Material venue, Material own) => venue ? venue : own ? own : roadMaterial;
+
+        /// <summary>The biome's venue if it has one switched on, else the circuit kit's.</summary>
+        public TrackVenue Venue
+        {
+            get
+            {
+                if (!definition) return null;
+                var own = definition.biome ? definition.biome.Venue : null;
+                if (own != null) return own;
+                return definition.circuit ? definition.circuit.Venue : null;
+            }
+        }
 
         public void SetBandMaterial(BandType band, Material material)
         {
@@ -185,7 +215,7 @@ namespace CarParty.TrackGen
         {
             BarrierType.TyreWall => tyreWallMaterial,
             BarrierType.Armco => armcoMaterial,
-            _ => concreteMaterial,
+            _ => Venue?.bands.concreteWall ? Venue.bands.concreteWall : concreteMaterial,
         };
 
         public Material GetPropMaterial(string slot) => slot switch
@@ -263,7 +293,15 @@ namespace CarParty.TrackGen
                 result.sections = BandAssigner.Assign(line, result.analysis, definition.bands);
                 definition.barriers ??= new TrackBarrierSettings();
                 definition.race ??= new RaceLayoutSettings();
-                if (definition.barriers.enabled) result.barrierRuns = BarrierPlanner.Plan(line, result.sections, definition.barriers);
+                // the pit lane opens the wall at its entry and exit
+                definition.pit ??= new TrackPitSettings();
+                var venuePit = Venue?.pit;
+                bool buildings = venuePit != null && venuePit.garage;
+                result.pit = VenuePlanner.PlanPit(line, result.sections, definition.pit, buildings ? 3f * venuePit.bayWidth : 30f, result.issues);
+                VenuePlanner.ClearKerbs(result.pit, result.sections);
+                VenuePlanner.Level(line, result.sections, result.pit, buildings ? venuePit.garageDepth : 0f);
+                var barriers = result.pit != null ? definition.barriers.WithGaps(result.pit.Gaps) : definition.barriers;
+                if (barriers.enabled) result.barrierRuns = BarrierPlanner.Plan(line, result.sections, barriers);
                 result.race = RaceLayoutPlanner.Plan(line, result.analysis, result.sections, definition.race, result.issues);
             }
             result.milliseconds = watch.Elapsed.TotalMilliseconds;
@@ -316,6 +354,7 @@ namespace CarParty.TrackGen
                 chunkObjects.Add(go);
             }
             result.chunkCount = chunks.Count;
+            if (result.pit != null) BuildPitLane(roadRoot, result);
             Lap("Road mesh");
 
             BuildBarriers(root, result);
@@ -497,19 +536,39 @@ namespace CarParty.TrackGen
             }
             var bridgeRoot = ClearChild(root, BridgeRootName);
             var tracksideRoot = ClearChild(root, TracksideRootName);
+            var venueRoot = ClearChild(root, VenueRootName);
             result.terrainBuilt = true;
             if (!definition.terrain.enabled || result.sections == null) return;
 
             var line = new TrackLine(result.samples, definition.closed, result.length);
-            var land = new TrackTerrainBuilder(line, result.sections, definition.terrain);
+            var venue = Venue;
+            // the pit's ground is levelled with the straight
+            var terrainSettings = result.pit != null ? definition.terrain.WithFlatZones(result.pit.zones) : definition.terrain;
+            var land = new TrackTerrainBuilder(line, result.sections, terrainSettings);
 
             // trackside things need particular spots, so they go first
             definition.trackside ??= new TracksideSettings();
             var occupancy = new Occupancy();
+            VenuePlanner.Claim(line, result.pit, venue != null && venue.pit.garage ? venue.pit.garageDepth : 0f, occupancy);
+            float waterY = LowestHeight(result.samples) + (venue != null ? venue.surroundings.waterLevel : 0f);
+            bool water = venue != null && venue.surroundings.water;
+            bool curvedStands = venue != null && venue.stands.curved;
+            if (curvedStands)
+                result.stands = CurvedStandPlanner.Plan(line, result.analysis, result.sections, land, venue.stands, definition.trackside,
+                    result.pit, definition.bands.gravelDepth, occupancy);
             result.trackside = TracksidePlanner.Plan(line, result.analysis, result.sections, land, definition.trackside,
-                definition.bands.gravelDepth, occupancy);
+                definition.bands.gravelDepth, occupancy, grandstands: !curvedStands);
+            if (venue != null)
+            {
+                result.masts = VenuePlanner.PlanMasts(line, result.sections, land, venue.floodlights, definition.bands.gravelDepth, occupancy);
+                var start = result.samples[0].tangent;
+                result.city = VenuePlanner.PlanCity(line, land, venue.city, CityRadii(venue.city), water ? waterY : (float?)null,
+                    Mathf.Atan2(start.x, start.z) * Mathf.Rad2Deg, definition.terrain.seed, occupancy);
+            }
             var biome = definition.biome;
             var scatter = ScatterPlanner.Plan(line, result.analysis, land, biome ? biome.scatter : null, definition.terrain.seed, occupancy);
+            // nothing grows under water
+            if (water) scatter.RemoveAll(s => s.position.y < waterY + 0.4f);
             result.scatterCount = scatter.Count;
 
             var data = TerrainDataFor();
@@ -519,6 +578,7 @@ namespace CarParty.TrackGen
             // grass avoids trackside things only, it grows round trunks
             land.ApplyVegetation(data, biome, scatter, PropFootprints(result.trackside));
             BuildTrackside(tracksideRoot, result.trackside);
+            if (venue != null) BuildVenue(venueRoot, result, line, land, venue, water ? waterY : (float?)null);
 
             var go = Terrain.CreateTerrainGameObject(data);
             go.name = TerrainName;
@@ -569,8 +629,14 @@ namespace CarParty.TrackGen
         {
             var structure = GetBarrierMaterial(BarrierType.Concrete);
             int index = 0;
+            var stands = Venue?.stands;
             foreach (var prop in props)
             {
+                if (prop.kind == TracksideKind.Grandstand && stands != null && stands.module)
+                {
+                    BuildStand(parent, prop, stands, $"Grandstand_{index++:00}");
+                    continue;
+                }
                 Mesh mesh;
                 Material[] materials;
                 switch (prop.kind)
@@ -595,6 +661,318 @@ namespace CarParty.TrackGen
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = materials;
                 index++;
+            }
+        }
+
+        static float LowestHeight(TrackSample[] samples)
+        {
+            float lowest = float.MaxValue;
+            foreach (var s in samples) lowest = Mathf.Min(lowest, s.position.y);
+            return samples.Length > 0 ? lowest : 0f;
+        }
+
+        /// <summary>A stand of modelled sections side by side, its ends closed; the same footprint as the plain one.</summary>
+        void BuildStand(Transform parent, TracksideProp prop, VenueStands stands, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            // a little sunk, so the ground's small rises never show under the front wall
+            go.transform.SetLocalPositionAndRotation(prop.pose.position + Vector3.down * 0.25f, prop.pose.rotation);
+            float width = Mathf.Max(1f, stands.moduleWidth);
+            int count = Mathf.Max(1, Mathf.RoundToInt(prop.length / width));
+            for (int i = 0; i < count; i++)
+                PlaceModel(stands.module, go.transform, new Vector3((i - (count - 1) * 0.5f) * width, 0f, 0f), Quaternion.identity);
+            if (stands.end)
+            {
+                float half = count * width * 0.5f;
+                // modelled for the stand's -x end (its stairs outside, on -x); mirrored for the +x end
+                PlaceModel(stands.end, go.transform, new Vector3(-half, 0f, 0f), Quaternion.identity);
+                PlaceModel(stands.end, go.transform, new Vector3(half, 0f, 0f), Quaternion.identity, new Vector3(-1f, 1f, 1f));
+            }
+        }
+
+        static GameObject PlaceModel(GameObject prefab, Transform parent, Vector3 position, Quaternion rotation, Vector3? scale = null)
+        {
+            var go = Instantiate(prefab, parent, false);
+            go.name = prefab.name;
+            go.transform.SetLocalPositionAndRotation(position, rotation);
+            if (scale.HasValue) go.transform.localScale = scale.Value;
+            go.AddComponent<TrackPlacedModel>();
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) MarkStatic(t.gameObject);
+            return go;
+        }
+
+        void BuildPitLane(Transform parent, TrackBuildResult result)
+        {
+            var line = new TrackLine(result.samples, definition.closed, result.length);
+            var mesh = VenueMeshBuilder.PitLane(line, result.pit, PitLaneName);
+            var lane = new GameObject(PitLaneName);
+            lane.transform.SetParent(parent, false);
+            MarkStatic(lane);
+            lane.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var laneRenderer = lane.AddComponent<MeshRenderer>();
+            var laneMaterial = definition.pit.laneMaterial;
+            laneRenderer.sharedMaterials = new[] { laneMaterial ? laneMaterial : roadMaterial, GetBandMaterial(BandType.EdgeLine) };
+            laneRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (definition.road.generateColliders) lane.AddComponent<MeshCollider>().sharedMesh = mesh;
+
+            // its own wall where it runs outside the track's barrier, and the garages' fronts closed
+            VenueMeshBuilder.PitWalls(line, result.pit, definition.barriers.concreteHeight, definition.barriers.colliderHeight,
+                out var wallMesh, out var wallCollider, "PitWall");
+            var wall = new GameObject("PitWall");
+            wall.transform.SetParent(parent, false);
+            MarkStatic(wall);
+            wall.AddComponent<MeshFilter>().sharedMesh = wallMesh;
+            var wallMaterial = GetBarrierMaterial(BarrierType.Concrete);
+            var wallRenderer = wall.AddComponent<MeshRenderer>();
+            if (wallMaterial) wallRenderer.sharedMaterial = wallMaterial;
+            wall.AddComponent<MeshCollider>().sharedMesh = wallCollider; // cleared with the wall, as barrier colliders are
+        }
+
+        /// <summary>Pit buildings, floodlights, water, skyline and boats.</summary>
+        void BuildVenue(Transform parent, TrackBuildResult result, TrackLine line, TrackTerrainBuilder land, TrackVenue venue, float? waterY)
+        {
+            var pit = result.pit;
+            var settings = venue.pit;
+            if (pit != null)
+            {
+                var rows = new GameObject("PitBuilding").transform;
+                rows.SetParent(parent, false);
+                float from = pit.along[pit.middleFrom], to = pit.along[pit.middleTo];
+                float bay = Mathf.Max(1f, settings.bayWidth);
+                int bays = Mathf.FloorToInt((to - from) / bay);
+                if (settings.garage && bays > 0)
+                {
+                    float start = from + (to - from - bays * bay) * 0.5f;
+                    for (int b = 0; b < bays; b++)
+                    {
+                        var (at, facing) = PitPose(line, pit, start + (b + 0.5f) * bay, pit.frontOffset);
+                        var garage = PlaceModel(settings.garage, rows, at, facing);
+                        var team = settings.teamColours != null && settings.teamColours.Length > 0
+                            ? settings.teamColours[b % settings.teamColours.Length] : null;
+                        Recolour(garage, "GV_Team", team);
+                        if (settings.pitBox)
+                        {
+                            // painted on the working lane, in front of its bay
+                            var (box, boxFacing) = PitPose(line, pit, start + (b + 0.5f) * bay, pit.frontOffset - WorkingLane * 0.5f);
+                            Recolour(PlaceModel(settings.pitBox, rows, box + Vector3.up * 0.03f, boxFacing), "GV_Team", team);
+                        }
+                    }
+                    if (settings.gantry)
+                    {
+                        // over the lane where the bays begin and end, facing the cars coming down it
+                        float middle = (pit.lineOffset + pit.frontOffset) * 0.5f;
+                        foreach (float a in new[] { start - 6f, start + bays * bay + 6f })
+                        {
+                            var (at, _) = PitPose(line, pit, a, middle);
+                            int k = 0;
+                            while (k < pit.along.Length - 2 && pit.along[k + 1] < a) k++;
+                            PlaceModel(settings.gantry, rows, at, Quaternion.LookRotation(-pit.Forward(line, k), Vector3.up));
+                        }
+                    }
+                    if (settings.garageEnd)
+                    {
+                        // the end piece closes the row's -x end as modelled (its stair core outside, on -x), mirrored for the +x end
+                        var (first, facing) = PitPose(line, pit, start, pit.frontOffset);
+                        var (last, _) = PitPose(line, pit, start + bays * bay, pit.frontOffset);
+                        bool lastIsPlusX = Vector3.Dot(facing * Vector3.right, last - first) > 0f;
+                        PlaceModel(settings.garageEnd, rows, lastIsPlusX ? first : last, facing);
+                        PlaceModel(settings.garageEnd, rows, lastIsPlusX ? last : first, facing, new Vector3(-1f, 1f, 1f));
+                    }
+                }
+                if (settings.wallStand)
+                {
+                    float wallSide = (pit.lineOffset + pit.wallOffset) * 0.5f;
+                    for (float a = from + settings.wallStandSpacing * 0.5f; a < to; a += settings.wallStandSpacing)
+                    {
+                        // faces the track
+                        var (at, facing) = PitPose(line, pit, a, wallSide);
+                        PlaceModel(settings.wallStand, rows, at, facing * Quaternion.Euler(0f, 180f, 0f));
+                    }
+                }
+            }
+
+            var lights = venue.floodlights;
+            if (lights.mast && result.masts.Count > 0)
+            {
+                var masts = new GameObject("Floodlights").transform;
+                masts.SetParent(parent, false);
+                // none standing in the water
+                if (waterY.HasValue) result.masts.RemoveAll(m => m.pose.position.y < waterY.Value + 0.2f);
+                foreach (var mast in result.masts)
+                {
+                    var go = PlaceModel(lights.mast, masts, mast.pose.position, mast.pose.rotation);
+                    if (!mast.lit) continue;
+                    var lamp = new GameObject("Lamp");
+                    lamp.transform.SetParent(go.transform, false);
+                    lamp.transform.localPosition = new Vector3(0f, lights.lampAt.x, lights.lampAt.y);
+                    // aimed at the road's middle
+                    var target = result.samples[mast.sample].position;
+                    var from = mast.pose.position + mast.pose.rotation * lamp.transform.localPosition;
+                    lamp.transform.rotation = transform.rotation * Quaternion.LookRotation(target - from, Vector3.up);
+                    var light = lamp.AddComponent<Light>();
+                    light.type = LightType.Spot;
+                    light.color = lights.colour;
+                    light.intensity = lights.intensity;
+                    light.range = lights.range;
+                    light.spotAngle = lights.spotAngle;
+                    light.innerSpotAngle = lights.spotAngle * 0.55f;
+                    light.shadows = LightShadows.None;
+                    light.renderMode = LightRenderMode.Auto;
+                    result.venueLights++;
+                }
+            }
+
+            int seed = definition.terrain.seed;
+            if (result.stands.Count > 0)
+            {
+                var standsRoot = new GameObject("Grandstands").transform;
+                standsRoot.SetParent(parent, false);
+                var st = venue.stands;
+                var crowd = st.crowdColours != null ? System.Array.FindAll(st.crowdColours, c => c) : System.Array.Empty<Material>();
+                var materials = new List<Material> { st.structure, st.seat, st.skin, st.membrane, st.steel, st.fascia };
+                materials.AddRange(crowd);
+                for (int k = 0; k < result.stands.Count; k++)
+                {
+                    var stand = result.stands[k];
+                    var standGo = new GameObject($"Grandstand_{k:00}").transform;
+                    standGo.SetParent(standsRoot, false);
+                    // in pieces about 40 m long, so each is culled on its own and drops its fans when far
+                    int stations = stand.front.Count;
+                    int pieces = Mathf.Max(1, Mathf.RoundToInt(stand.Length / 40f));
+                    for (int p = 0; p < pieces; p++)
+                    {
+                        int from = (stations - 1) * p / pieces, to = (stations - 1) * (p + 1) / pieces;
+                        if (to <= from) continue;
+                        var piece = stand.Slice(from, to);
+                        string name = $"Grandstand_{k:00}_{p:00}";
+                        var near = CurvedStandBuilder.Build(piece, st, crowd.Length, seed * 101 + k * 31 + p, name, p == 0, p == pieces - 1);
+                        var far = CurvedStandBuilder.Build(piece, st, crowd.Length, 0, name + "_Far", p == 0, p == pieces - 1, detail: false);
+                        var go = new GameObject(name);
+                        go.transform.SetParent(standGo, false);
+                        MarkStatic(go);
+                        var nearRenderer = Part(go.transform, "Near", near, null);
+                        nearRenderer.sharedMaterials = materials.GetRange(0, Mathf.Min(materials.Count, near.subMeshCount)).ToArray();
+                        var farRenderer = Part(go.transform, "Far", far, null);
+                        farRenderer.sharedMaterials = materials.GetRange(0, Mathf.Min(materials.Count, far.subMeshCount)).ToArray();
+                        farRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        var group = go.AddComponent<LODGroup>();
+                        group.SetLODs(new[] { new LOD(0.12f, new Renderer[] { nearRenderer }), new LOD(0f, new Renderer[] { farRenderer }) });
+                        group.RecalculateBounds();
+                    }
+                }
+            }
+
+            if (venue.fences.enabled && venue.fences.mesh && result.barrierRuns.Count > 0)
+            {
+                var fenceRoot = new GameObject("Fences").transform;
+                fenceRoot.SetParent(parent, false);
+                int index = 0;
+                foreach (var run in result.barrierRuns)
+                {
+                    if (run.type == BarrierType.TyreWall) continue;
+                    var mesh = VenueMeshBuilder.Fence(line, result.sections, run, definition.barriers, definition.bands.gravelDepth, venue.fences,
+                        $"Fence_{index++:00}");
+                    var go = new GameObject(mesh.name);
+                    go.transform.SetParent(fenceRoot, false);
+                    MarkStatic(go);
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var fenceRenderer = go.AddComponent<MeshRenderer>();
+                    fenceRenderer.sharedMaterials = new[] { venue.fences.posts ? venue.fences.posts : GetBarrierMaterial(BarrierType.Armco), venue.fences.mesh };
+                    fenceRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+
+            if (result.city.Count > 0)
+            {
+                var town = new GameObject("City").transform;
+                town.SetParent(parent, false);
+                foreach (var building in result.city)
+                {
+                    var kind = CityKind(venue.city, building);
+                    if (kind) PlaceModel(kind, town, building.pose.position, building.pose.rotation);
+                }
+            }
+
+            var around = venue.surroundings;
+            if (around.skyline != null && around.skyline.Length > 0 && around.skylineCount > 0)
+            {
+                var skyline = new GameObject("Skyline").transform;
+                skyline.SetParent(parent, false);
+                var kinds = System.Array.FindAll(around.skyline, g => g);
+                foreach (var tower in VenuePlanner.PlanSkyline(land, kinds.Length, around.skylineCount, seed))
+                {
+                    var p = tower.pose.position;
+                    if (waterY.HasValue) p.y = Mathf.Max(p.y, waterY.Value - 2f);
+                    PlaceModel(kinds[tower.index], skyline, p + Vector3.down * 0.5f, tower.pose.rotation);
+                }
+            }
+
+            if (waterY.HasValue)
+            {
+                var mesh = VenueMeshBuilder.Water(land.Size, "Water");
+                var water = new GameObject("Water");
+                water.transform.SetParent(parent, false);
+                water.transform.localPosition = new Vector3(land.Origin.x, waterY.Value, land.Origin.y);
+                MarkStatic(water);
+                water.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var waterRenderer = water.AddComponent<MeshRenderer>();
+                if (around.waterMaterial) waterRenderer.sharedMaterial = around.waterMaterial;
+                waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+                if (around.yacht && around.yachtCount > 0)
+                {
+                    var marina = new GameObject("Marina").transform;
+                    marina.SetParent(parent, false);
+                    foreach (var boat in VenuePlanner.PlanYachts(land, waterY.Value, around.yachtCount, seed))
+                        PlaceModel(around.yacht, marina, boat.pose.position, boat.pose.rotation);
+                }
+            }
+        }
+
+        // the slow lane in front of the garages, where the cars stop (m)
+        const float WorkingLane = 6f;
+
+        static float[][] CityRadii(VenueCity city)
+        {
+            float[] Of(GameObject[] kinds) => kinds == null ? System.Array.Empty<float>()
+                : System.Array.ConvertAll(kinds, k => k ? ScatterPlanner.Footprint.Of(k).radius * 0.8f + 3f : 0f);
+            return new[] { Of(city.low), Of(city.mid), Of(city.high) };
+        }
+
+        GameObject CityKind(VenueCity city, VenueThing thing)
+        {
+            var kinds = thing.ring == 0 ? city.low : thing.ring == 1 ? city.mid : city.high;
+            return kinds != null && thing.index < kinds.Length ? kinds[thing.index] : null;
+        }
+
+        /// <summary>A point <paramref name="along"/> m down the pit, <paramref name="offset"/> m out, facing back at the track.</summary>
+        static (Vector3 position, Quaternion facing) PitPose(TrackLine line, PitPlan pit, float along, float offset)
+        {
+            int k = 0;
+            while (k < pit.along.Length - 2 && pit.along[k + 1] < along) k++;
+            float span = Mathf.Max(1e-4f, pit.along[k + 1] - pit.along[k]);
+            float t = Mathf.Clamp01((along - pit.along[k]) / span);
+            var position = Vector3.Lerp(pit.Point(line, k, offset), pit.Point(line, k + 1, offset), t);
+            var outward = pit.Outward(line.samples[pit.samples[k]]);
+            return (position, Quaternion.LookRotation(-outward, Vector3.up));
+        }
+
+        /// <summary>Every slot showing a material of this name takes <paramref name="material"/> instead.</summary>
+        static void Recolour(GameObject go, string slot, Material material)
+        {
+            if (!material) return;
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var materials = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                    if (materials[i] && materials[i].name == slot)
+                    {
+                        materials[i] = material;
+                        changed = true;
+                    }
+                if (changed) r.sharedMaterials = materials;
             }
         }
 
@@ -653,15 +1031,20 @@ namespace CarParty.TrackGen
         // meshes are ours alone, destroying only the objects would leak them
         static void DestroyWithMeshes(GameObject go)
         {
+            // placed models share their meshes with their prefab (until static batching swaps in a combined one)
             foreach (var filter in go.GetComponentsInChildren<MeshFilter>(true))
-                if (filter.sharedMesh) DestroyGenerated(filter.sharedMesh);
+                if (filter.sharedMesh && (!TrackPlacedModel.Owns(filter) || filter.sharedMesh.name.StartsWith("Combined Mesh")))
+                    DestroyGenerated(filter.sharedMesh);
             foreach (var meshCollider in go.GetComponentsInChildren<MeshCollider>(true))
-                if (meshCollider.sharedMesh) DestroyGenerated(meshCollider.sharedMesh);
+                if (meshCollider.sharedMesh && !TrackPlacedModel.Owns(meshCollider)) DestroyGenerated(meshCollider.sharedMesh);
             DestroyGenerated(go);
         }
 
         static void DestroyGenerated(Object o)
         {
+#if UNITY_EDITOR
+            if (UnityEditor.EditorUtility.IsPersistent(o)) return;
+#endif
             if (Application.isPlaying) Destroy(o);
             else DestroyImmediate(o);
         }

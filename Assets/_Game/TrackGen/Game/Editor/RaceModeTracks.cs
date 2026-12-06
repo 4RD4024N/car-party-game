@@ -9,13 +9,15 @@ using UnityEngine.SceneManagement;
 namespace CarParty.TrackGen.Game.EditorTools
 {
     /// <summary>
-    /// The race mode's three generated tracks, from easy to hard: each laid out as a designer would describe it (straights and
+    /// The race mode's four generated tracks: each laid out as a designer would describe it (straights and
     /// arcs, <see cref="TrackSketch"/>), closed exactly, built by the generator into a scene of its own
     /// (Maps/Map_Race_&lt;Key&gt;), put in the build and made the race's whole map list in the Playground.
     /// <list type="bullet">
     /// <item>Meadow (Çayır Halkası): ~1.3 km, wide, flat, flowing bends: the easy one.</item>
     /// <item>Valley (Vadi Pisti): ~1.9 km, a chicane, a banked sweeper, a hairpin and an S, rolling ground.</item>
     /// <item>Summit (Zirve Yolu): ~2.7 km, narrow, four climbing switchbacks, tight esses and a long fast descent.</item>
+    /// <item>Marina (Marina Gecesi): ~2.4 km, flat and wide, floodlit at dusk (Gulf Night biome): a long start straight with
+    /// the pit lane, a hairpin into a long back straight, then a twisty run round the marina.</item>
     /// </list>
     /// The scenes hold only the generator and its definition: the track is built as the scene loads (a second or so, behind
     /// the loading screen). Building again only makes what is missing: a track that is there keeps every change made to it in
@@ -34,6 +36,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         const string PillarMaterialPath = MaterialsFolder + "/M_TrackGen_Concrete.mat";
         const string PineBiomePath = BiomesFolder + "/Biome_PineHills.asset";
         const string MeadowBiomePath = BiomesFolder + "/Biome_Meadow.asset";
+        const string GulfBiomePath = CarParty.TrackGen.EditorTools.GulfNightKit.BiomePath;
 
         /// <summary>Far from the Playground's own ground, as the old modelled tracks were.</summary>
         static readonly Vector3 WorldPosition = new(-5000f, 0f, -5000f);
@@ -103,6 +106,17 @@ namespace CarParty.TrackGen.Game.EditorTools
                     S(70, -4), A(32, 110, -2), S(130, -7), A(35, -40), A(35, 70, -1), S(150),
                 },
             },
+            new()
+            {
+                // the start straight's halves are long: the pit lane runs beside them
+                key = "Marina", name = "Marina Gecesi", halfWidth = 7f, seed = 53, amplitude = 6f, scale = 380f, rockSlope = 45f,
+                debris = 0.3f, biome = GulfBiomePath,
+                layout = new[]
+                {
+                    S(190), A(40, 90), S(120), A(25, 150), S(300), A(45, -60), S(30), A(45, 60), S(90), A(35, 90), S(60),
+                    A(30, -90), S(50), A(30, 90), S(40), A(40, 30), S(190),
+                },
+            },
         };
 
         public static IEnumerable<string> SceneNames => Presets.Select(p => $"Map_Race_{p.key}");
@@ -111,7 +125,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         static void BuildAllMenu()
         {
             if (!EditorUtility.DisplayDialog("Build Race Mode Tracks",
-                    "Create whichever of the race's three tracks (Map_Race_Meadow, Map_Race_Valley, Map_Race_Summit) is missing " +
+                    "Create whichever of the race's tracks (Map_Race_Meadow, Map_Race_Valley, Map_Race_Summit, Map_Race_Marina) is missing " +
                     "and make them the race's map list in the Playground and the build?\n\n" +
                     "A track that is already there is kept as it is, with every change made to it in the editor.", "Build", "Cancel"))
                 return;
@@ -126,6 +140,44 @@ namespace CarParty.TrackGen.Game.EditorTools
 
         [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Zirve Yolu (Summit)")]
         static void ResetSummit() => ResetMenu("Summit");
+
+        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Marina Gecesi (Marina)")]
+        static void ResetMarina() => ResetMenu("Marina");
+
+        [MenuItem("Car Party/Track Generator/Add Pit And Grandstands To Race Tracks")]
+        static void AddCircuitMenu()
+        {
+            if (!EditorUtility.DisplayDialog("Add Pit And Grandstands",
+                    "Give the countryside race tracks (Meadow, Valley, Summit) a pit lane with garages beside the start straight " +
+                    "and grandstands following the barrier round the slow corners?\n\nTheir layouts and other changes are kept.",
+                    "Add", "Cancel"))
+                return;
+            AddCircuit();
+        }
+
+        /// <summary>The circuit kit's pit and curved stands on every countryside track, each built again to check it.</summary>
+        public static string AddCircuit()
+        {
+            var reports = new List<string>();
+            foreach (var preset in Presets)
+            {
+                if (preset.biome == GulfBiomePath) continue;
+                var definition = AssetDatabase.LoadAssetAtPath<TrackDefinition>($"{TracksFolder}/Race_{preset.key}.asset");
+                if (!definition) continue;
+                Undo.RecordObject(definition, "Add Pit And Grandstands");
+                CarParty.TrackGen.EditorTools.GulfNightKit.ApplyCircuit(definition);
+                EditorUtility.SetDirty(definition);
+                string scenePath = $"{MapsFolder}/Map_Race_{preset.key}.unity";
+                var scene = SceneManager.GetSceneByPath(scenePath);
+                bool opened = !scene.isLoaded;
+                if (opened) scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                var generator = scene.GetRootGameObjects().Select(g => g.GetComponentInChildren<TrackGenerator>(true)).FirstOrDefault(g => g);
+                if (generator) reports.Add(Report(scenePath, definition, generator.Generate()));
+                if (opened) EditorSceneManager.CloseScene(scene, true);
+            }
+            AssetDatabase.SaveAssets();
+            return string.Join("\n", reports);
+        }
 
         static void ResetMenu(string key)
         {
@@ -144,6 +196,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var asphalt = Asphalt();
             EnsureMeadowBiome();
+            CarParty.TrackGen.EditorTools.GulfNightKit.Ensure();
             foreach (var preset in Presets) Build(preset, asphalt, reset: false);
             Register();
         }
@@ -153,6 +206,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         {
             var preset = Presets.First(p => p.key == key);
             EnsureMeadowBiome();
+            CarParty.TrackGen.EditorTools.GulfNightKit.Ensure();
             return Build(preset, Asphalt(), reset);
         }
 
@@ -222,6 +276,9 @@ namespace CarParty.TrackGen.Game.EditorTools
             definition.debris ??= new TrackDebrisSettings();
             definition.debris.intensity = preset.debris;
             definition.biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(preset.biome);
+            // a venue biome wants its own land, bands and stands; the countryside ones get the circuit kit's pit and stands
+            if (preset.biome == GulfBiomePath) CarParty.TrackGen.EditorTools.GulfNightKit.ApplyTrackSettings(definition);
+            else CarParty.TrackGen.EditorTools.GulfNightKit.ApplyCircuit(definition);
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
         }
@@ -356,23 +413,9 @@ namespace CarParty.TrackGen.Game.EditorTools
             return material;
         }
 
-        /// <summary>Open grassland: the pine hills' trees, thinned out and in clumps.</summary>
-        static void EnsureMeadowBiome()
-        {
-            if (AssetDatabase.LoadAssetAtPath<TrackBiome>(MeadowBiomePath)) return;
-            if (!AssetDatabase.CopyAsset(PineBiomePath, MeadowBiomePath)) return;
-            var biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(MeadowBiomePath);
-            foreach (var rule in biome.scatter)
-            {
-                rule.density *= 0.3f;
-                rule.patchiness = Mathf.Max(rule.patchiness, 0.75f);
-            }
-            biome.grassHealthy = new Color(0.45f, 0.66f, 0.27f);
-            EditorUtility.SetDirty(biome);
-            AssetDatabase.SaveAssets();
-        }
+        static void EnsureMeadowBiome() => CarParty.TrackGen.EditorTools.TrackGenMenu.MeadowBiome();
 
-        /// <summary>The three in the build (the old modelled race scenes out) and the race's whole map list in the Playground.</summary>
+        /// <summary>The tracks in the build (the old modelled race scenes out) and the race's whole map list in the Playground.</summary>
         static void Register()
         {
             var names = SceneNames.ToList();

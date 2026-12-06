@@ -13,6 +13,8 @@ namespace CarParty.TrackGen.EditorTools
         const string MaterialsFolder = "Assets/_Game/TrackGen/Materials";
         const string GridTexturePath = MaterialsFolder + "/T_TrackGen_Grid.png";
         const string BiomesFolder = "Assets/_Game/TrackGen/Biomes";
+        public const string PineBiomePath = BiomesFolder + "/Biome_PineHills.asset";
+        public const string MeadowBiomePath = BiomesFolder + "/Biome_Meadow.asset";
         static readonly string[] PropSlots = { "Seat", "Board", "Stripe", "Marshal", "Decal", "Cone" };
 
         /// <summary>Bridges to the game, found by name so this assembly does not depend on it</summary>
@@ -31,12 +33,35 @@ namespace CarParty.TrackGen.EditorTools
             Selection.activeObject = go;
         }
 
+        [MenuItem("GameObject/Car Party/Track Generator (Gulf Night)", false, 11)]
+        static void CreateGulfGenerator(MenuCommand command)
+        {
+            var biome = GulfNightKit.Ensure();
+            if (!biome)
+            {
+                EditorUtility.DisplayDialog("Gulf Night", $"The biome's models are not built yet. Run Blender once:\n\nBlender -b -P {GulfNightKit.BlenderScript}", "OK");
+                return;
+            }
+            var go = new GameObject("Track Generator (Gulf Night)");
+            GameObjectUtility.SetParentAndAlign(go, command.context as GameObject);
+            var generator = go.AddComponent<TrackGenerator>();
+            Undo.RegisterCreatedObjectUndo(go, "Create Track Generator");
+            AddGameSurfaces(generator);
+            CreateDefinitionFor(generator, definition =>
+            {
+                definition.biome = biome;
+                GulfNightKit.ApplyTrackSettings(definition);
+            });
+            Selection.activeObject = go;
+        }
+
         /// <summary>A fresh definition saved next to the other tracks, set on the generator, then built</summary>
-        public static void CreateDefinitionFor(TrackGenerator generator)
+        public static void CreateDefinitionFor(TrackGenerator generator, Action<TrackDefinition> setUp = null)
         {
             EnsureFolder(TracksFolder);
             var definition = ScriptableObject.CreateInstance<TrackDefinition>();
             definition.ResetToDefaultLayout();
+            setUp?.Invoke(definition);
             string path = AssetDatabase.GenerateUniqueAssetPath($"{TracksFolder}/Track.asset");
             AssetDatabase.CreateAsset(definition, path);
             AssetDatabase.SaveAssets();
@@ -248,10 +273,29 @@ namespace CarParty.TrackGen.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        /// <summary>Open grassland: the pine hills' trees, thinned out and in clumps; made once and shared</summary>
+        public static TrackBiome MeadowBiome()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<TrackBiome>(MeadowBiomePath);
+            if (existing) return existing;
+            DefaultBiome();
+            if (!AssetDatabase.CopyAsset(PineBiomePath, MeadowBiomePath)) return null;
+            var biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(MeadowBiomePath);
+            foreach (var rule in biome.scatter)
+            {
+                rule.density *= 0.3f;
+                rule.patchiness = Mathf.Max(rule.patchiness, 0.75f);
+            }
+            biome.grassHealthy = new Color(0.45f, 0.66f, 0.27f);
+            EditorUtility.SetDirty(biome);
+            AssetDatabase.SaveAssets();
+            return biome;
+        }
+
         /// <summary>Pine-hills biome from the drift maps' own vegetation, whichever exists; made once and shared</summary>
         public static TrackBiome DefaultBiome()
         {
-            string path = $"{BiomesFolder}/Biome_PineHills.asset";
+            string path = PineBiomePath;
             var biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(path);
             if (biome) return biome;
             EnsureFolder(BiomesFolder);

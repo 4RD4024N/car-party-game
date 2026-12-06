@@ -1,0 +1,438 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace CarParty.TrackGen.EditorTools
+{
+    /// <summary>
+    /// The Gulf Night biome: a floodlit marina circuit at dusk. Its models come from Blender
+    /// (ArtSource/TrackGen/_build/gulf_venue.py, one FBX each in Biomes/GulfNight/Models); this makes their materials, the
+    /// painted run-off, sand and paving, the water, and the biome asset that ties them together.
+    /// </summary>
+    public static class GulfNightKit
+    {
+        const string Folder = "Assets/_Game/TrackGen/Biomes/GulfNight";
+        const string ModelsFolder = Folder + "/Models";
+        const string MaterialsFolder = Folder + "/Materials";
+        public const string BiomePath = "Assets/_Game/TrackGen/Biomes/Biome_GulfNight.asset";
+        public const string BlenderScript = "ArtSource/TrackGen/_build/gulf_venue.py";
+        public const string CircuitKitPath = "Assets/_Game/TrackGen/Biomes/Biome_CircuitKit.asset";
+
+        static readonly string[] Models =
+        {
+            "GV_Floodlight", "GV_StandModule", "GV_StandEnd", "GV_PitGarage", "GV_PitEnd", "GV_PitWallStand",
+            "GV_Palm0", "GV_Palm1", "GV_Palm2", "GV_Shrub", "GV_Tower0", "GV_Tower1", "GV_Tower2", "GV_Yacht",
+            "GV_PitBox", "GV_PitGantry", "GV_Block0", "GV_Block1", "GV_Shops", "GV_Hotel", "GV_Villa",
+        };
+
+        public static bool ModelsPresent => Array.TrueForAll(Models, m => File.Exists(ModelPath(m)));
+
+        static string ModelPath(string name) => $"{ModelsFolder}/{name}.fbx";
+
+        /// <summary>colour, smoothness, metallic, emission (HDR; black for none)</summary>
+        static readonly Dictionary<string, (Color colour, float smooth, float metal, Color glow)> Looks = new()
+        {
+            ["GV_Concrete"] = (new Color(0.86f, 0.85f, 0.82f), 0.15f, 0f, Color.black),
+            ["GV_Structure"] = (new Color(0.93f, 0.93f, 0.92f), 0.3f, 0f, Color.black),
+            ["GV_Steel"] = (new Color(0.62f, 0.64f, 0.68f), 0.5f, 0.7f, Color.black),
+            ["GV_Housing"] = (new Color(0.13f, 0.13f, 0.15f), 0.4f, 0.5f, Color.black),
+            ["GV_Lamp"] = (new Color(1f, 0.97f, 0.9f), 0.5f, 0f, new Color(1f, 0.95f, 0.85f) * 7f),
+            ["GV_Seat"] = (new Color(0.05f, 0.48f, 0.55f), 0.4f, 0f, Color.black),
+            ["GV_CrowdA"] = (new Color(0.8f, 0.12f, 0.12f), 0.2f, 0f, Color.black),
+            ["GV_CrowdB"] = (new Color(0.92f, 0.92f, 0.92f), 0.2f, 0f, Color.black),
+            ["GV_CrowdC"] = (new Color(0.12f, 0.25f, 0.65f), 0.2f, 0f, Color.black),
+            ["GV_CrowdD"] = (new Color(0.95f, 0.72f, 0.1f), 0.2f, 0f, Color.black),
+            ["GV_CrowdE"] = (new Color(0.12f, 0.12f, 0.13f), 0.2f, 0f, Color.black),
+            ["GV_Skin"] = (new Color(0.78f, 0.58f, 0.44f), 0.25f, 0f, Color.black),
+            // the tents glow a little under the floodlights, as the real canopies do at dusk
+            ["GV_Membrane"] = (new Color(0.96f, 0.96f, 0.94f), 0.2f, 0f, new Color(1f, 0.93f, 0.86f) * 0.18f),
+            ["GV_Accent"] = (new Color(0.98f, 0.78f, 0.08f), 0.35f, 0f, new Color(1f, 0.75f, 0.1f) * 0.15f),
+            ["GV_Glass"] = (new Color(0.16f, 0.27f, 0.34f), 0.92f, 0.3f, new Color(0.1f, 0.13f, 0.17f) * 0.4f),
+            ["GV_Team"] = (new Color(0.1f, 0.2f, 0.6f), 0.4f, 0.1f, Color.black),
+            ["GV_Dark"] = (new Color(0.07f, 0.07f, 0.08f), 0.3f, 0f, Color.black),
+            ["GV_Floor"] = (new Color(0.45f, 0.46f, 0.48f), 0.6f, 0f, Color.black),
+            ["GV_Sign"] = (new Color(0.08f, 0.09f, 0.11f), 0.5f, 0f, Color.black),
+            ["GV_SignGlow"] = (new Color(0.3f, 0.85f, 1f), 0.5f, 0f, new Color(0.3f, 0.85f, 1f) * 2.5f),
+            ["GV_Screen"] = (new Color(0.35f, 0.7f, 1f), 0.8f, 0f, new Color(0.35f, 0.7f, 1f) * 2f),
+            ["GV_Warm"] = (new Color(1f, 0.75f, 0.45f), 0.3f, 0f, new Color(1f, 0.75f, 0.45f) * 1.4f),
+            ["GV_Tyre"] = (new Color(0.05f, 0.05f, 0.05f), 0.2f, 0f, Color.black),
+            ["GV_PalmTrunk"] = (new Color(0.5f, 0.38f, 0.25f), 0.1f, 0f, Color.black),
+            ["GV_PalmLeaf"] = (new Color(0.22f, 0.45f, 0.16f), 0.25f, 0f, Color.black),
+            ["GV_Coconut"] = (new Color(0.32f, 0.22f, 0.1f), 0.2f, 0f, Color.black),
+            ["GV_Shrub"] = (new Color(0.28f, 0.42f, 0.18f), 0.15f, 0f, Color.black),
+            ["GV_Facade"] = (new Color(0.18f, 0.22f, 0.3f), 0.8f, 0.3f, Color.black),
+            ["GV_Window"] = (new Color(1f, 0.82f, 0.55f), 0.6f, 0f, new Color(1f, 0.82f, 0.55f) * 2.2f),
+            ["GV_Hull"] = (new Color(0.95f, 0.95f, 0.95f), 0.6f, 0f, Color.black),
+            ["GV_Deck"] = (new Color(0.55f, 0.4f, 0.26f), 0.3f, 0f, Color.black),
+            ["GV_Render"] = (new Color(0.88f, 0.82f, 0.7f), 0.15f, 0f, Color.black),
+            ["GV_WindowDark"] = (new Color(0.12f, 0.17f, 0.22f), 0.85f, 0.2f, Color.black),
+            ["GV_Paving"] = (new Color(0.72f, 0.7f, 0.66f), 0.2f, 0f, Color.black),
+            ["GV_Pool"] = (new Color(0.2f, 0.75f, 0.85f), 0.9f, 0f, new Color(0.1f, 0.6f, 0.8f) * 0.8f),
+            ["GV_Red"] = (new Color(1f, 0.1f, 0.08f), 0.5f, 0f, new Color(1f, 0.1f, 0.05f) * 4f),
+            ["GV_Green"] = (new Color(0.1f, 1f, 0.2f), 0.5f, 0f, new Color(0.1f, 1f, 0.2f) * 3f),
+            ["GV_Paint"] = (new Color(0.95f, 0.95f, 0.93f), 0.3f, 0f, Color.black),
+        };
+
+        static readonly (string name, Color colour)[] Teams =
+        {
+            ("GV_TeamNavy", new Color(0.06f, 0.12f, 0.35f)),
+            ("GV_TeamRed", new Color(0.75f, 0.06f, 0.06f)),
+            ("GV_TeamTeal", new Color(0.0f, 0.55f, 0.55f)),
+            ("GV_TeamOrange", new Color(1f, 0.45f, 0.05f)),
+            ("GV_TeamSilver", new Color(0.7f, 0.72f, 0.75f)),
+            ("GV_TeamGreen", new Color(0.0f, 0.38f, 0.25f)),
+            ("GV_TeamBlack", new Color(0.08f, 0.08f, 0.09f)),
+            ("GV_TeamPink", new Color(0.95f, 0.45f, 0.65f)),
+        };
+
+        [MenuItem("Car Party/Track Generator/Biomes/Rebuild Gulf Night Kit")]
+        static void RebuildMenu() => Ensure(rebuild: true);
+
+        /// <summary>The biome asset, made (or with <paramref name="rebuild"/>, made again) from the models and materials.</summary>
+        public static TrackBiome Ensure(bool rebuild = false)
+        {
+            var biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(BiomePath);
+            if (biome && !rebuild) return biome;
+            if (!ModelsPresent)
+            {
+                Debug.LogWarning($"[TrackGen] Gulf Night: models missing in {ModelsFolder}. Run Blender -b -P {BlenderScript} first.");
+                return biome;
+            }
+            EnsureFolder(MaterialsFolder);
+
+            var materials = new Dictionary<string, Material>();
+            foreach (var (name, look) in Looks) materials[name] = Lit(name, look.colour, look.smooth, look.metal, look.glow);
+            materials["GV_PalmLeaf"].SetFloat("_Cull", 0f); // the fronds are single sheets seen from below
+            foreach (var name in Models) ImportModel(name, materials);
+
+            bool fresh = !biome;
+            if (fresh) biome = ScriptableObject.CreateInstance<TrackBiome>();
+            Fill(biome, materials);
+            if (fresh) AssetDatabase.CreateAsset(biome, BiomePath);
+            EditorUtility.SetDirty(biome);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[TrackGen] Gulf Night biome ready: {BiomePath}");
+            // the circuit kit is a copy of it: kept in step
+            if (rebuild && AssetDatabase.LoadAssetAtPath<TrackBiome>(CircuitKitPath)) EnsureCircuitKit(rebuild: true);
+            return biome;
+        }
+
+        /// <summary>
+        /// The Gulf Night pit buildings, curved grandstands and catch fences without the rest of its venue (no floodlights,
+        /// town, sea, skyline or dusk; the track keeps its own band look): put on a countryside track as its circuit kit.
+        /// </summary>
+        public static TrackBiome EnsureCircuitKit(bool rebuild = false)
+        {
+            var kit = AssetDatabase.LoadAssetAtPath<TrackBiome>(CircuitKitPath);
+            if (kit && !rebuild) return kit;
+            var gulf = Ensure();
+            if (!gulf) return kit;
+            bool fresh = !kit;
+            if (fresh) kit = ScriptableObject.CreateInstance<TrackBiome>();
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(gulf), kit);
+            kit.name = "Biome_CircuitKit";
+            kit.scatter = new List<ScatterRule>();
+            kit.terrainLayers = Array.Empty<TerrainLayer>();
+            var v = kit.venue;
+            v.enabled = true;
+            v.bands = new VenueBandLook();
+            v.floodlights.enabled = false;
+            v.city.enabled = false;
+            v.surroundings.water = false;
+            v.surroundings.skylineCount = 0;
+            v.surroundings.yachtCount = 0;
+            v.atmosphere.enabled = false;
+            // the countryside: a few small stands at the start and the slowest corners, not a stadium
+            var st = v.stands;
+            st.maxCount = 4;
+            st.maxLength = 80f;
+            st.minLength = 25f;
+            st.rows = 7;
+            st.lead = 0f;
+            st.crowd = 0.5f;
+            if (fresh) AssetDatabase.CreateAsset(kit, CircuitKitPath);
+            EditorUtility.SetDirty(kit);
+            AssetDatabase.SaveAssets();
+            return kit;
+        }
+
+        /// <summary>A pit lane beside the start straight and curved grandstands, on a track whose biome has no venue.</summary>
+        public static void ApplyCircuit(TrackDefinition definition)
+        {
+            definition.circuit = EnsureCircuitKit();
+            definition.pit ??= new TrackPitSettings();
+            definition.pit.enabled = true;
+            // stands round the slower half of the corners, not only the hairpins
+            definition.trackside ??= new TracksideSettings();
+            definition.trackside.grandstandBelowSpeed = Mathf.Max(definition.trackside.grandstandBelowSpeed, 28f);
+        }
+
+        static GameObject Model(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(name));
+
+        /// <summary>The FBX's GV_* material slots taken over by the kit's own materials; readable for static batching.</summary>
+        static void ImportModel(string name, Dictionary<string, Material> materials)
+        {
+            string path = ModelPath(name);
+            if (AssetImporter.GetAtPath(path) is not ModelImporter importer) return;
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+            importer.addCollider = false;
+            importer.importAnimation = false;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.animationType = ModelImporterAnimationType.None;
+            importer.isReadable = true;
+            importer.globalScale = 1f;
+            foreach (var (slot, material) in materials)
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), slot), material);
+            importer.SaveAndReimport();
+        }
+
+        static void Fill(TrackBiome biome, Dictionary<string, Material> materials)
+        {
+            biome.scatter = new List<ScatterRule>
+            {
+                Palm("Palm (tall)", "GV_Palm1", 13f, 0.9f),
+                Palm("Palm", "GV_Palm0", 10f, 0.9f),
+                Palm("Palm (short)", "GV_Palm2", 9f, 0.75f),
+                new()
+                {
+                    name = "Shrub", prefab = Model("GV_Shrub"), scale = new Vector2(0.8f, 1.6f), spacing = 5f, density = 0.6f,
+                    minBeyondBarrier = 3f, maxSlope = 30f, maxRock = 1f, patchiness = 0.4f, patchScale = 60f, keepOutOfSightlines = false,
+                },
+            };
+            biome.terrainLayers = new[]
+            {
+                Layer("Sand", 61, new Color(0.83f, 0.72f, 0.54f), new Color(0.9f, 0.8f, 0.62f), 8f, tiles: false),
+                Layer("Paving", 62, new Color(0.7f, 0.7f, 0.68f), new Color(0.78f, 0.78f, 0.76f), 4f, tiles: true),
+                Layer("Dune", 63, new Color(0.68f, 0.55f, 0.4f), new Color(0.76f, 0.63f, 0.46f), 10f, tiles: false),
+            };
+            // sand does not take grass
+            biome.grassTexture = null;
+            biome.grassDensity = 0;
+
+            var venue = biome.venue ??= new TrackVenue();
+            venue.enabled = true;
+            var runoff = Painted("GV_Runoff", RunoffTexture());
+            venue.bands = new VenueBandLook
+            {
+                runoff = runoff,
+                gravel = runoff, // a slow corner's trap is painted asphalt here too
+                grass = Painted("GV_Verge", NoiseTexture("T_GV_Verge", new Color(0.13f, 0.42f, 0.24f), new Color(0.16f, 0.5f, 0.28f), 5)),
+                concreteWall = Lit("GV_Wall", new Color(0.9f, 0.9f, 0.88f), 0.2f, 0f, Color.black),
+            };
+            venue.floodlights.mast = Model("GV_Floodlight");
+            venue.pit.garage = Model("GV_PitGarage");
+            venue.pit.garageEnd = Model("GV_PitEnd");
+            venue.pit.wallStand = Model("GV_PitWallStand");
+            venue.pit.pitBox = Model("GV_PitBox");
+            venue.pit.gantry = Model("GV_PitGantry");
+            venue.pit.teamColours = Array.ConvertAll(Teams, t => Lit(t.name, t.colour, 0.45f, 0.2f, Color.black));
+            var stands = venue.stands;
+            stands.curved = true;
+            stands.structure = materials["GV_Concrete"];
+            stands.seat = materials["GV_Seat"];
+            stands.skin = materials["GV_Skin"];
+            stands.membrane = materials["GV_Membrane"];
+            stands.steel = materials["GV_Steel"];
+            stands.fascia = materials["GV_SignGlow"];
+            stands.crowdColours = new[] { materials["GV_CrowdA"], materials["GV_CrowdB"], materials["GV_CrowdC"], materials["GV_CrowdD"], materials["GV_CrowdE"] };
+            venue.city.enabled = true;
+            venue.city.low = new[] { Model("GV_Villa"), Model("GV_Shops"), Model("GV_Villa") };
+            venue.city.mid = new[] { Model("GV_Block0"), Model("GV_Block1"), Model("GV_Hotel"), Model("GV_Block0") };
+            venue.city.high = new[] { Model("GV_Tower0"), Model("GV_Tower1"), Model("GV_Tower2"), Model("GV_Block1") };
+            venue.fences.enabled = true;
+            venue.fences.mesh = FenceMaterial();
+            venue.fences.posts = materials["GV_Steel"];
+            venue.stands.module = Model("GV_StandModule");
+            venue.stands.end = Model("GV_StandEnd");
+            venue.surroundings.skyline = new[] { Model("GV_Tower0"), Model("GV_Tower1"), Model("GV_Tower2") };
+            venue.surroundings.yacht = Model("GV_Yacht");
+            venue.surroundings.waterLevel = -1.5f;
+            venue.surroundings.skylineCount = 10;
+            venue.surroundings.waterMaterial = Lit("GV_Water", new Color(0.04f, 0.2f, 0.25f), 0.93f, 0.15f, Color.black);
+        }
+
+        static ScatterRule Palm(string name, string model, float spacing, float density) => new()
+        {
+            name = name, prefab = Model(model), scale = new Vector2(0.85f, 1.25f), spacing = spacing, density = density,
+            minBeyondBarrier = 3f, maxSlope = 25f, maxRock = 1f, patchiness = 0.35f, patchScale = 120f, keepOutOfSightlines = true,
+        };
+
+        /// <summary>The settings a Gulf Night track wants on its definition: flat land by the sea, paved everywhere, floodlit.</summary>
+        public static void ApplyTrackSettings(TrackDefinition definition)
+        {
+            definition.terrain ??= new TrackTerrainSettings();
+            var t = definition.terrain;
+            t.amplitude = 4f;
+            t.scale = 380f;
+            t.heightOffset = 1.5f;  // dry land round the track...
+            t.coastDrop = 18f;      // ...falling into the sea on one side: the marina
+            t.coastStart = 0.2f;
+            t.coastWidth = 0.35f;
+            t.erosion = 0f;
+            t.rockSlope = 45f;
+            t.dirtAroundBarrier = 7f;   // paving round the barriers and stands
+            t.platform = 8f;
+            t.blend = 45f;
+            t.maxSlope = 0.35f;
+            definition.bands ??= new TrackBandSettings();
+            var b = definition.bands;
+            b.grassWidth = 0.6f;
+            b.pavedApron = 6f;
+            b.asphaltRunoffAboveSpeed = 0f; // every run-off is painted asphalt
+            b.kerbWidth = Mathf.Max(b.kerbWidth, 1.6f);
+            definition.trackside ??= new TracksideSettings();
+            definition.trackside.grandstandRows = 10; // the modelled stand is ten rows deep
+            definition.trackside.grandstandBelowSpeed = Mathf.Max(definition.trackside.grandstandBelowSpeed, 26f);
+            // concrete and armco with catch fences round the lap; tyre walls only behind the deepest run-off
+            definition.barriers ??= new TrackBarrierSettings();
+            definition.barriers.tyreWallMinRunoff = 14f;
+            definition.pit ??= new TrackPitSettings();
+            definition.pit.enabled = true; // beside the start straight, on the inside; move it with Pit > At
+            definition.debris ??= new TrackDebrisSettings();
+            definition.debris.intensity = Mathf.Min(definition.debris.intensity, 0.35f);
+        }
+
+        // ------------------------------------------------------------------ textures and materials
+
+        /// <summary>Teal paint with wide diagonal bands of a lighter teal and a little grit; 8 m a tile.</summary>
+        static Texture2D RunoffTexture() => SaveTexture("T_GV_Runoff", 256, (x, y, size) =>
+        {
+            float u = (float)x / size, v = (float)y / size;
+            float band = Mathf.Repeat((u + v) * 4f, 1f); // four diagonal bands a tile
+            float edge = Mathf.SmoothStep(0f, 1f, Mathf.Abs(band - 0.5f) * 2f);
+            var dark = new Color(0.02f, 0.47f, 0.5f);
+            var light = new Color(0.05f, 0.6f, 0.62f);
+            float grit = Mathf.PerlinNoise(x * 0.35f, y * 0.35f) * 0.08f - 0.04f;
+            var c = Color.Lerp(light, dark, edge > 0.55f ? 1f : 0f);
+            return (Color32)new Color(c.r + grit, c.g + grit, c.b + grit);
+        });
+
+        /// <summary>Diamond wire mesh, cut out; seen from both sides. UVs are metres.</summary>
+        static Material FenceMaterial()
+        {
+            var texture = SaveTexture("T_GV_Fence", 64, (x, y, size) =>
+            {
+                // 64 px a metre, wires 6 cm apart on the diagonals... every 16 px
+                bool wire = (x + y) % 16 < 2 || (x - y + 64) % 16 < 2;
+                bool rail = y < 2; // a horizontal tension wire every metre
+                return wire || rail ? new Color32(150, 155, 160, 255) : new Color32(150, 155, 160, 0);
+            });
+            var material = Lit("GV_Fence", Color.white, 0.4f, 0.6f, Color.black);
+            material.SetTexture("_BaseMap", texture);
+            material.SetTextureScale("_BaseMap", Vector2.one);
+            material.SetFloat("_AlphaClip", 1f);
+            material.SetFloat("_Cutoff", 0.5f);
+            material.EnableKeyword("_ALPHATEST_ON");
+            material.SetOverrideTag("RenderType", "TransparentCutout");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            material.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static Material Painted(string name, Texture2D texture)
+        {
+            var material = Lit(name, Color.white, 0.35f, 0f, Color.black);
+            material.SetTexture("_BaseMap", texture);
+            material.SetTextureScale("_BaseMap", new Vector2(0.125f, 0.125f)); // UVs are metres
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static TerrainLayer Layer(string name, int seed, Color a, Color b, float tile, bool tiles)
+        {
+            string path = $"{MaterialsFolder}/TL_GV_{name}.terrainlayer";
+            var texture = tiles
+                ? SaveTexture($"T_GV_{name}", 128, (x, y, size) =>
+                {
+                    bool joint = x % 32 < 1 || y % 32 < 1; // 1 m slabs on a 4 m tile
+                    float n = Mathf.PerlinNoise(x * 0.08f + seed, y * 0.08f);
+                    var c = Color.Lerp(a, b, n);
+                    return (Color32)(joint ? c * 0.82f : c);
+                })
+                : NoiseTexture($"T_GV_{name}", a, b, seed);
+            var layer = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
+            if (!layer)
+            {
+                layer = new TerrainLayer();
+                AssetDatabase.CreateAsset(layer, path);
+            }
+            layer.diffuseTexture = texture;
+            layer.tileSize = new Vector2(tile, tile);
+            EditorUtility.SetDirty(layer);
+            return layer;
+        }
+
+        static Material Lit(string name, Color colour, float smoothness, float metallic, Color glow)
+        {
+            string path = $"{MaterialsFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                material = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_BaseColor", colour);
+            material.SetColor("_Color", colour);
+            material.SetFloat("_Smoothness", smoothness);
+            material.SetFloat("_Metallic", metallic);
+            if (glow.maxColorComponent > 0f)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", glow);
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            else
+            {
+                material.DisableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", Color.black);
+            }
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static Texture2D NoiseTexture(string name, Color a, Color b, int seed)
+        {
+            var random = new System.Random(seed);
+            const int size = 128;
+            var values = new float[size * size];
+            for (int i = 0; i < values.Length; i++) values[i] = (float)random.NextDouble();
+            return SaveTexture(name, size, (x, y, s) =>
+            {
+                float coarse = Mathf.PerlinNoise(x * 0.05f + seed, y * 0.05f);
+                return (Color32)Color.Lerp(a, b, Mathf.Clamp01(coarse * 0.75f + values[y * s + x] * 0.25f));
+            });
+        }
+
+        static Texture2D SaveTexture(string name, int size, Func<int, int, int, Color32> pixel)
+        {
+            string path = $"{MaterialsFolder}/{name}.png";
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                pixels[y * size + x] = pixel(x, y, size);
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            File.WriteAllBytes(path, texture.EncodeToPNG()); // overwriting keeps the guid and the links
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
+            if (!string.IsNullOrEmpty(parent)) EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+        }
+    }
+}

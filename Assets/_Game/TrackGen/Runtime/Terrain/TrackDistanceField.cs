@@ -13,12 +13,21 @@ namespace CarParty.TrackGen
         public float height;
         [Min(0.5f)] public float blend;
         [Min(0f)] public float sink;
+        [Tooltip("Turned about the vertical (degrees, clockwise seen from above): size.y then runs along this heading.")]
+        public float yaw;
 
         public float DistanceTo(Vector2 p)
         {
             Vector2 half = size * 0.5f;
-            float dx = Mathf.Max(0f, Mathf.Abs(p.x - center.x) - half.x);
-            float dz = Mathf.Max(0f, Mathf.Abs(p.y - center.y) - half.y);
+            Vector2 d = p - center;
+            if (yaw != 0f)
+            {
+                // into the zone's own axes: x across, y along its heading
+                float a = yaw * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                d = new Vector2(d.x * c - d.y * s, d.x * s + d.y * c);
+            }
+            float dx = Mathf.Max(0f, Mathf.Abs(d.x) - half.x);
+            float dz = Mathf.Max(0f, Mathf.Abs(d.y) - half.y);
             return Mathf.Sqrt(dx * dx + dz * dz);
         }
     }
@@ -67,6 +76,16 @@ namespace CarParty.TrackGen
         [Tooltip("Lift the hills (+) or sink them (−) relative to the track's average height (m).")]
         [Range(-60f, 60f)] public float heightOffset = 6f;
 
+        [Header("Coast")]
+        [Tooltip("The land falls away by this much towards one side (m): the sea there, land everywhere else. 0: no coast.")]
+        [Range(0f, 60f)] public float coastDrop;
+        [Tooltip("The side the sea is on, as a heading (degrees, 0 = +z, 90 = +x).")]
+        [Range(0f, 360f)] public float coastHeading = 200f;
+        [Tooltip("Where the fall starts, from the land's middle towards the coast (-1..1 of half the land).")]
+        [Range(-1f, 1f)] public float coastStart = 0.15f;
+        [Tooltip("Over how much of half the land it falls (0..1).")]
+        [Range(0.05f, 1f)] public float coastWidth = 0.35f;
+
         [Tooltip("Rain on the banks beside the track (0: none, 1: heavy): rills and gullies down them, soil fanned out at " +
                  "their feet. The road, its bands and the strip behind the barriers are never touched.")]
         [Range(0f, 1f)] public float erosion = 0.6f;
@@ -86,6 +105,15 @@ namespace CarParty.TrackGen
         [Range(1f, 10f)] public float bridgeAbove = 2.5f;
 
         [Range(5f, 40f)] public float pierSpacing = 14f;
+
+        /// <summary>A copy with these pads as well as its own (the definition's list is left alone).</summary>
+        public TrackTerrainSettings WithFlatZones(IEnumerable<TerrainFlatZone> more)
+        {
+            var copy = (TrackTerrainSettings)MemberwiseClone();
+            copy.flatZones = new List<TerrainFlatZone>(flatZones ?? new List<TerrainFlatZone>());
+            copy.flatZones.AddRange(more);
+            return copy;
+        }
     }
 
     public enum HeightmapResolution
