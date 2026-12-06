@@ -199,6 +199,7 @@ MonoBehaviour:
   marshalMaterial: {fileID: 2100000, guid: 605e2a0ee2b51419796c94bbc329c9fa, type: 2}
   decalMaterial: {fileID: 2100000, guid: edfa12b584be84f82a537a7bb7793318, type: 2}
   coneMaterial: {fileID: 2100000, guid: 7fcc0852616cf43a28aa0afb2eb7ccec, type: 2}
+  terrainMaterial: {fileID: 2100000, guid: a7c4e819f3b24d6ea19c5f08b72d4e31, type: 2}
   validation:
     maxGrade: 0.12
     maxBank: 12

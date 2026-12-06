@@ -78,6 +78,7 @@ namespace CarParty.TrackGen.EditorTools
                     EditorGUILayout.PropertyField(serializedObject.FindProperty("marshalMaterial"), new GUIContent("Marshal Post"));
                     EditorGUILayout.PropertyField(serializedObject.FindProperty("decalMaterial"), new GUIContent("Marks (decal atlas)"));
                     EditorGUILayout.PropertyField(serializedObject.FindProperty("coneMaterial"), new GUIContent("Cone"));
+                    EditorGUILayout.PropertyField(serializedObject.FindProperty("terrainMaterial"), new GUIContent("Terrain"));
                 }
             }
             EditorGUILayout.PropertyField(serializedObject.FindProperty("validation"), true);

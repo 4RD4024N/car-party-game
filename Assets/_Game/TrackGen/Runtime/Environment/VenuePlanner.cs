@@ -575,15 +575,28 @@ namespace CarParty.TrackGen
             return m.ToMesh(name);
         }
 
-        /// <summary>A flat square of water, <paramref name="size"/> across, its corner at the origin.</summary>
+        /// <summary>A subdivided square of water, <paramref name="size"/> across, its corner at the origin, so vertex swell and fog animate smoothly.</summary>
         public static Mesh Water(Vector2 size, string name)
         {
             var m = new MeshData();
-            m.Add(new Vector3(0f, 0f, 0f), Vector3.up, new Vector2(0f, 0f));
-            m.Add(new Vector3(size.x, 0f, 0f), Vector3.up, new Vector2(size.x, 0f));
-            m.Add(new Vector3(size.x, 0f, size.y), Vector3.up, new Vector2(size.x, size.y));
-            m.Add(new Vector3(0f, 0f, size.y), Vector3.up, new Vector2(0f, size.y));
-            m.Quad(0, 1, 2, 3);
+            int nx = Mathf.Clamp(Mathf.RoundToInt(size.x / 24f), 8, 64);
+            int nz = Mathf.Clamp(Mathf.RoundToInt(size.y / 24f), 8, 64);
+            for (int z = 0; z <= nz; z++)
+            {
+                float pz = size.y * z / nz;
+                for (int x = 0; x <= nx; x++)
+                {
+                    float px = size.x * x / nx;
+                    m.Add(new Vector3(px, 0f, pz), Vector3.up, new Vector2(px, pz));
+                }
+            }
+            int row = nx + 1;
+            for (int z = 0; z < nz; z++)
+            for (int x = 0; x < nx; x++)
+            {
+                int a = z * row + x;
+                m.Quad(a, a + 1, a + row + 1, a + row);
+            }
             return m.ToMesh(name);
         }
     }
