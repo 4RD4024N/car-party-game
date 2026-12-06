@@ -286,7 +286,16 @@ namespace CarParty.TrackGen
                 amplitude *= settings.persistence;
                 frequency *= settings.lacunarity;
             }
-            return meanTrackY + settings.heightOffset + settings.amplitude * sum / Mathf.Max(1e-5f, norm);
+            float h = meanTrackY + settings.heightOffset + settings.amplitude * sum / Mathf.Max(1e-5f, norm);
+            if (settings.coastDrop > 0f && field != null)
+            {
+                float a = settings.coastHeading * Mathf.Deg2Rad;
+                var toward = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+                var centre = field.origin + field.size * 0.5f;
+                float t = Vector2.Dot(p - centre, toward) / Mathf.Max(1f, 0.5f * Mathf.Max(field.size.x, field.size.y));
+                h -= settings.coastDrop * Mathf.SmoothStep(0f, 1f, (t - settings.coastStart) / settings.coastWidth);
+            }
+            return h;
         }
 
         public float[,,] Paint(int alphaResolution)

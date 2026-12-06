@@ -94,6 +94,7 @@ namespace CarParty.TrackGen.EditorTools
 
             DrawGizmosWarning();
             DrawSetupHints();
+            if (BiomeTabs.Draw(generator)) Rebuild(full: true, withTerrain: true);
             DrawBuildControls();
             DrawStats();
             DrawPerformance();
@@ -444,8 +445,56 @@ namespace CarParty.TrackGen.EditorTools
                 InsertOnShiftClick(definition);
                 DrawPointHandles(definition);
                 DrawCornerLabels();
+                DrawPitHandle(definition);
             }
             FlushRebuild();
+        }
+
+        /// <summary>The pit lane: drawn along its length, its middle dragged along the track to move it.</summary>
+        void DrawPitHandle(TrackDefinition definition)
+        {
+            var result = generator.LastResult;
+            if (definition.pit == null || !definition.pit.enabled || result?.samples == null) return;
+            var pit = result.pit;
+            if (pit != null)
+            {
+                var line = new TrackLine(result.samples, definition.closed, result.length);
+                Handles.color = new Color(1f, 0.85f, 0.2f);
+                var inner = new Vector3[pit.samples.Length];
+                var outer = new Vector3[pit.samples.Length];
+                for (int k = 0; k < pit.samples.Length; k++)
+                {
+                    inner[k] = pit.Point(line, k, pit.inner[k]) + Vector3.up * 0.3f;
+                    outer[k] = pit.Point(line, k, pit.outer[k]) + Vector3.up * 0.3f;
+                }
+                Handles.DrawAAPolyLine(4f, inner);
+                Handles.DrawAAPolyLine(4f, outer);
+            }
+            int at = SampleNear(result.samples, Mathf.Repeat(definition.pit.at, result.length));
+            var position = result.samples[at].position + Vector3.up * 1.5f;
+            float size = HandleUtility.GetHandleSize(position) * 0.15f;
+            Handles.color = new Color(1f, 0.85f, 0.2f);
+            Handles.Label(position + Vector3.up * size * 4f, "Pit", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            var moved = Handles.FreeMoveHandle(position, size * 1.6f, Vector3.zero, Handles.SphereHandleCap);
+            if (!EditorGUI.EndChangeCheck()) return;
+            // the nearest point of the centre line to where it was dragged
+            int best = 0;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < result.samples.Length; i++)
+            {
+                var d = result.samples[i].position - moved;
+                d.y = 0f;
+                if (d.sqrMagnitude < bestDistance)
+                {
+                    bestDistance = d.sqrMagnitude;
+                    best = i;
+                }
+            }
+            Undo.RecordObject(definition, "Move Pit");
+            definition.pit.at = result.samples[best].distance;
+            EditorUtility.SetDirty(definition);
+            RequestRebuild();
         }
 
         void DrawSectionMarker()

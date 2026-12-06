@@ -199,6 +199,7 @@ namespace CarParty.Players
             switch (hazard.Kind)
             {
                 case ArenaHazard.Drop:
+                case ArenaHazard.Shell:
                 {
                     Vector3 off = Flat(position - hazard.B);
                     float clear = hazard.Size + 3.5f;

@@ -74,6 +74,9 @@ namespace CarParty.TrackGen
         [Tooltip("Corners taken faster than this at the apex get asphalt run-off; slower ones a gravel trap (m/s).")]
         [Range(0f, 80f)] public float asphaltRunoffAboveSpeed = 33f;
 
+        [Tooltip("Asphalt run-off at least this deep all the way round, not only at corners (m): a paved venue. 0: none.")]
+        [Range(0f, 20f)] public float pavedApron;
+
         [Tooltip("Band widths are blended over about this much road so they never jump (m).")]
         [Range(0f, 60f)] public float blendLength = 20f;
 

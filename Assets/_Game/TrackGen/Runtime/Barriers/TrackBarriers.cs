@@ -62,6 +62,15 @@ namespace CarParty.TrackGen
 
         [Header("Concrete")]
         [Range(0.6f, 2f)] public float concreteHeight = 1.0f;
+
+        /// <summary>A copy with these openings as well as its own (the definition's list is left alone).</summary>
+        public TrackBarrierSettings WithGaps(IEnumerable<BarrierGap> more)
+        {
+            var copy = (TrackBarrierSettings)MemberwiseClone();
+            copy.gaps = new List<BarrierGap>(gaps ?? new List<BarrierGap>());
+            copy.gaps.AddRange(more);
+            return copy;
+        }
     }
 
     /// <summary>One stretch of one barrier type on one side, samples <c>from</c> to <c>to</c> in driving order (may wrap).</summary>

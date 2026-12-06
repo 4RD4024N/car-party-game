@@ -505,8 +505,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.BombMode
   roundTimeLimit: 90
   spawnPoints: []
-  mapScene: Map_Ground
-  mapScenes: []
+  mapScene: 
+  mapScenes:
+  - Map_Bomb_Fisekhane
+  modelledNav: []
   factoryCenter: {x: 1800, y: 300, z: 2400}
   onlyArena: -1
   fuseSeconds: {x: 28, y: 38}
@@ -535,6 +537,7 @@ MonoBehaviour:
   - Map_Race_Meadow
   - Map_Race_Valley
   - Map_Race_Summit
+  - Map_Race_Marina
   checkpoints: []
   tracks: {fileID: 0}
   onlyTrack: 

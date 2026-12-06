@@ -22,6 +22,9 @@ namespace CarParty.TrackGen.Game
             }
             // land past the barriers drives like grass even where painted rock or dirt
             if (result.terrain) DriveSurfaceTag.Set(result.terrain.gameObject, SurfaceFor(BandType.Grass));
+            var pitLane = generator.transform.Find($"{TrackGenerator.GeneratedRootName}/{TrackGenerator.RoadRootName}/{TrackGenerator.PitLaneName}");
+            if (pitLane) DriveSurfaceTag.Set(pitLane.gameObject, SurfaceFor(BandType.Asphalt));
+            TrackVenueAtmosphere.Apply(generator);
             DriveSurfaces.Forget(); // cached grounds of the old colliders are stale
         }
 

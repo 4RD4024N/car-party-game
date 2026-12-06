@@ -88,7 +88,12 @@ namespace CarParty.TrackGen
         public TrackTerrainSettings terrain = new();
         [Tooltip("What grows around the track. Empty: bare land.")]
         public TrackBiome biome;
+        [Tooltip("Pit buildings and grandstands from this kit's venue, for a biome that has no venue of its own " +
+                 "(countryside): only what the kit switches on is built.")]
+        public TrackBiome circuit;
         public TracksideSettings trackside = new();
+        [Tooltip("A pit lane beside the track, with garages when the biome's venue has them.")]
+        public TrackPitSettings pit = new();
         public TrackDebrisSettings debris = new();
         public RoadMeshSettings road = new();
 

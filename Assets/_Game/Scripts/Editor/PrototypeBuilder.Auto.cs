@@ -116,6 +116,7 @@ namespace CarParty.EditorTools
                 Try("ctf forest", UpdateCtfForest); // capture the flag's modelled field
                 Try("ctf mars", UpdateCtfMars); // capture the flag's modelled field
                 Try("ctf pirate", UpdateCtfPirate); // capture the flag's modelled field
+                Try("bomb maps", RegisterBombFisekhane); // after the playground's
             }
             if (driftPortDue)
             {
@@ -168,6 +169,7 @@ namespace CarParty.EditorTools
             BuildCombatMapsIfOutOfDate();
             UpdatePaintFactory();
             UpdatePaintIceLake();
+            RegisterBombFisekhane();
             DriftPortBuilder.BuildIfOutOfDate();
             DriftMapBuilder.BuildIfOutOfDate();
             DriftTeaBuilder.BuildIfOutOfDate();

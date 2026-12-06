@@ -20,6 +20,13 @@ namespace CarParty.TrackGen
             var outer = new[] { new float[n], new float[n] };
             // asphalt run-off comes from the deepest corner there and is never blended, so kinds switch cleanly
             var outerAsphalt = new[] { new bool[n], new bool[n] };
+            if (settings.pavedApron > 0f)
+                for (int s = 0; s < 2; s++)
+                for (int i = 0; i < n; i++)
+                {
+                    outer[s][i] = settings.pavedApron;
+                    outerAsphalt[s][i] = true;
+                }
 
             if (analysis?.corners != null)
             {

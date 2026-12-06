@@ -1,0 +1,306 @@
+fileFormatVersion: 2
+guid: 22921250202b64ed9b7e37f4ce621536
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Accent
+    second: {fileID: 2100000, guid: 21f61e2efd2b249998568af02975511b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Coconut
+    second: {fileID: 2100000, guid: 634e5336448974113bca7e76ab3a49d3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Concrete
+    second: {fileID: 2100000, guid: a026d08a6ed5a4776a90160d9a0c93ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_CrowdA
+    second: {fileID: 2100000, guid: eedd9f20ab74945b3a1aaa2cc885c8cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_CrowdB
+    second: {fileID: 2100000, guid: 9597a694ed83140dbbc907c4e475703c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_CrowdC
+    second: {fileID: 2100000, guid: 9c45a9eea54c44f38bebab58971bb10e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_CrowdD
+    second: {fileID: 2100000, guid: c3b57f738e7ab4070b0732645786766d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_CrowdE
+    second: {fileID: 2100000, guid: bdfeaccc646474ae8a7c03e0039d28a1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Dark
+    second: {fileID: 2100000, guid: aa6584ebe89a349a2af3468e9d6ee9d1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Deck
+    second: {fileID: 2100000, guid: 55264eaa2d4374fc887e51af3fa06fb7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Facade
+    second: {fileID: 2100000, guid: c1dc81c58cc0e4dd0bfada3e9ea13408, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Floor
+    second: {fileID: 2100000, guid: 11ec7d695ffc44c78af07fcef895f4aa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Glass
+    second: {fileID: 2100000, guid: b086d4e90d89e406d869bd8bbd24b21d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Green
+    second: {fileID: 2100000, guid: 2e0ae89e0835f455197bbfd4a243e7ff, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Housing
+    second: {fileID: 2100000, guid: 1f14dea16f38448688793a7c55c7c28a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Hull
+    second: {fileID: 2100000, guid: 7c17853f0efe84402991b4e26e2945dd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Lamp
+    second: {fileID: 2100000, guid: 218bc3f02df9e4d68bb9eeaa60e396a5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Membrane
+    second: {fileID: 2100000, guid: 12cb0b2422def41e9801d9bdab29c444, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Paint
+    second: {fileID: 2100000, guid: 098054b7f90e54571bd351fe3b11b08d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_PalmLeaf
+    second: {fileID: 2100000, guid: 6bd8f578bf0c14432aeaf280aa4f9856, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_PalmTrunk
+    second: {fileID: 2100000, guid: 5813497cf8778453dae6900cedce7c82, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Paving
+    second: {fileID: 2100000, guid: 73bca4e1d76ae41cd83c73ee5e2e8b06, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Pool
+    second: {fileID: 2100000, guid: c780d8ff54d81415391ec744b46ce65e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Red
+    second: {fileID: 2100000, guid: cbefa2a826c6642109b78bffdd5d9673, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Render
+    second: {fileID: 2100000, guid: cd0c526bfd344446cb13f1e3c93ed72d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Screen
+    second: {fileID: 2100000, guid: 6a5f09546e6e84200bdc3ea4b2dd3a12, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Seat
+    second: {fileID: 2100000, guid: 80653d2a09a5e4aecb440c3779b13817, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Shrub
+    second: {fileID: 2100000, guid: cba557b99515d403db07ee9fbc765f57, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Sign
+    second: {fileID: 2100000, guid: 6f937a24b5062431390665975950702c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_SignGlow
+    second: {fileID: 2100000, guid: c00ba00c1ccec4fa88ab2b000eb9db64, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Skin
+    second: {fileID: 2100000, guid: d995cac7120aa4b25962029aa8a93991, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Steel
+    second: {fileID: 2100000, guid: cbf7822a712b14b27a0409c0b465ed63, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Structure
+    second: {fileID: 2100000, guid: d0a86cee357b34297b97cd14ba5068e3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Team
+    second: {fileID: 2100000, guid: b3c8801435672478dafb90ae6ce98d85, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Tyre
+    second: {fileID: 2100000, guid: aded0bbe779d14db79fb045a4db675de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Warm
+    second: {fileID: 2100000, guid: 96e30f05ac314476ebc51a757b77e34a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_Window
+    second: {fileID: 2100000, guid: c66e615b3e61e498fa386ead26b5e72a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_WindowDark
+    second: {fileID: 2100000, guid: fa811c7af864d423ca06917fe369851c, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 1
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 0
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -167,5 +167,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Ctf_Forest.unity
     guid: 4fc0d325f66250746b0afa4e7b19ee48
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Bomb_Fisekhane.unity
+    guid: 6d684ba92d9d14c9c83626763c6a1e0b
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_Marina.unity
+    guid: dd5df148956c94dfd8fb09dd264ec3b9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
