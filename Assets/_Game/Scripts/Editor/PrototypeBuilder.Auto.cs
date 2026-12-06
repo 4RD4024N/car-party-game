@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
         static readonly HashSet<string> SelfImports = new(StringComparer.OrdinalIgnoreCase);
         static readonly HashSet<string> modelImportsDue = new(StringComparer.OrdinalIgnoreCase);
         // carNews: a model really changed, refit even if the list matches
-        static bool carsDue, carNews, playgroundDue, driftPortDue, loosePropsDue, waitingLogged, upkeepFailed;
+        static bool carsDue, carNews, playgroundDue, driftPortDue, loosePropsDue, mazeKitDue, waitingLogged, upkeepFailed;
         static double nextTry;
 
         // EditorPrefs for Script Changes While Playing (1: recompile after play stops)
@@ -32,6 +32,7 @@ namespace CarParty.EditorTools
             playgroundDue = true;
             carsDue = true;
             driftPortDue = true;
+            mazeKitDue = true;
             EditorApplication.update -= RunDueUpkeep;
             EditorApplication.update += RunDueUpkeep;
         }
@@ -43,6 +44,12 @@ namespace CarParty.EditorTools
                 foreach (string raw in imported.Concat(deleted).Concat(moved).Concat(movedFrom))
                 {
                     string path = raw.Replace('\\', '/');
+                    // the labyrinth kits: pieces and their textures
+                    if (path.Contains("/Art/Resources/MazeKit/") || path.Contains("/Art/Maze/"))
+                    {
+                        if (path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) mazeKitDue = true;
+                        continue;
+                    }
                     if (!path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase)) continue;
                     if (path.Contains("/Art/RealCars/"))
                     {
@@ -63,13 +70,15 @@ namespace CarParty.EditorTools
                     else if (path.Contains("/Art/Arenas/Combat")) playgroundDue = true;
                     else if (path.EndsWith(PaintFactoryModelPath)) playgroundDue = true;
                     else if (path.EndsWith(PaintIceLakeModelPath)) playgroundDue = true;
+                    else if (IsPaintArenaModel(path)) playgroundDue = true;
                 }
             }
         }
 
         static void RunDueUpkeep()
         {
-            if (!carsDue && !playgroundDue && !driftPortDue && !loosePropsDue) return;
+            if (!mazeKitDue && MazeKitReportsChanged()) mazeKitDue = true;
+            if (!carsDue && !playgroundDue && !driftPortDue && !loosePropsDue && !mazeKitDue) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating
                 || BuildPipeline.isBuildingPlayer || EditorApplication.timeSinceStartup < nextTry) return;
             nextTry = EditorApplication.timeSinceStartup + 1.5;
@@ -111,7 +120,8 @@ namespace CarParty.EditorTools
                 Try("park maps", UpdateParkMaps);
                 Try("combat maps", BuildCombatMapsIfOutOfDate); // after the playground's
                 Try("paint factory", UpdatePaintFactory); // after the playground's
-                Try("paint ice lake", UpdatePaintIceLake); // after the factory's: arena 5
+                Try("paint ice lake", UpdatePaintIceLake); // after the factory's
+                Try("paint arenas", UpdatePaintArenas); // the later arenas, in arena order
                 Try("ctf golf", UpdateCtfGolf); // capture the flag's modelled field
                 Try("ctf forest", UpdateCtfForest); // capture the flag's modelled field
                 Try("ctf mars", UpdateCtfMars); // capture the flag's modelled field
@@ -126,6 +136,11 @@ namespace CarParty.EditorTools
                 Try("drift maps", DriftMapBuilder.BuildIfOutOfDate);
                 Try("drift tea", DriftTeaBuilder.BuildIfOutOfDate);
                 Try("drift airfield", BuildDriftAirIfOutOfDate);
+            }
+            if (mazeKitDue)
+            {
+                mazeKitDue = false;
+                Try("maze kits", BuildMazeKitsIfOutOfDate);
             }
             // after maps are rebuilt, which drops their loose props
             if (loosePropsDue)
@@ -169,11 +184,13 @@ namespace CarParty.EditorTools
             BuildCombatMapsIfOutOfDate();
             UpdatePaintFactory();
             UpdatePaintIceLake();
+            UpdatePaintArenas();
             RegisterBombFisekhane();
             DriftPortBuilder.BuildIfOutOfDate();
             DriftMapBuilder.BuildIfOutOfDate();
             DriftTeaBuilder.BuildIfOutOfDate();
             BuildDriftAirIfOutOfDate();
+            BuildMazeKitsIfOutOfDate();
             Debug.Log("[CarParty] Upkeep run from the command line.");
         }
 

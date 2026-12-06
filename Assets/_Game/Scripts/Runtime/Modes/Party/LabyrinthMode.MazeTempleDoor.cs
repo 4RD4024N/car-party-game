@@ -223,19 +223,19 @@ namespace CarParty.Modes
                 var key = new Vector2Int(Mathf.RoundToInt((at.x - center.x) * 2f), Mathf.RoundToInt((at.z - center.z) * 2f));
                 if (!posts.Add(key)) continue;
                 ArenaKit.Box(wallRoot, "DoorPost", at + Vector3.up * (MazeTemplePostHeight * 0.5f - 0.01f),
-                    new Vector3(MazeTemplePostWidth, MazeTemplePostHeight, MazeTemplePostWidth), new Color(0.74f, 0.71f, 0.64f), art: "MazeTempleDoorPost");
+                    new Vector3(MazeTemplePostWidth, MazeTemplePostHeight, MazeTemplePostWidth), new Color(0.74f, 0.71f, 0.64f), art: Kit("DoorPost"));
             }
 
             // two doorways square to each other at one corner overlap thresholds' corners: one direction a little higher
             float lift = Mathf.Abs(toPocket.x) > 0.5f ? 0.012f : 0f;
             ArenaKit.Box(wallRoot, "DoorSill", middle + Vector3.up * (MazeTempleFlatFoot + lift + 0.025f), new Vector3(1.8f, 0.05f, 5.7f),
-                new Color(0.66f, 0.62f, 0.55f), turn, collider: false, art: "MazeTempleDoorSill");
+                new Color(0.66f, 0.62f, 0.55f), turn, collider: false, art: Kit("DoorSill"));
 
             if (!gate.door) return;
             float slabY = MazeTempleSlabHeight * 0.5f - 0.01f;
             float slabLength = cellSize + 0.2f;
             var slab = ArenaKit.Box(wallRoot, "DoorSlab", pocket + Vector3.up * slabY, new Vector3(MazeTempleSlabThickness, MazeTempleSlabHeight, slabLength),
-                new Color(0.27f, 0.27f, 0.29f), turn, art: gate.set == 0 ? "MazeTempleDoorSlabA" : "MazeTempleDoorSlabB");
+                new Color(0.27f, 0.27f, 0.29f), turn, art: gate.set == 0 ? Kit("DoorSlabA") : Kit("DoorSlabB"));
 
             var glows = new Renderer[2];
             for (int side = 0; side < 2; side++)
@@ -257,17 +257,17 @@ namespace CarParty.Modes
             {
                 case MazeTempleRoomKind.Clock:
                     ArenaKit.Box(wallRoot, "DoorClock", at + Vector3.up * (MazeTempleFlatFoot + 0.03f), new Vector3(6.4f, 0.06f, 6.4f),
-                        new Color(0.27f, 0.27f, 0.29f), collider: false, art: "MazeTempleDoorDial");
+                        new Color(0.27f, 0.27f, 0.29f), collider: false, art: Kit("Dial"));
                     var needle = ArenaKit.Box(wallRoot, "DoorClockNeedle", at + Vector3.up * (MazeTempleFlatFoot + 0.08f), new Vector3(0.7f, 0.03f, 5.6f),
-                        new Color(0.85f, 0.7f, 0.15f), collider: false, art: "MazeTempleDoorNeedle");
+                        new Color(0.85f, 0.7f, 0.15f), collider: false, art: Kit("Needle"));
                     mazeTempleRig.AddNeedle(needle.transform);
                     break;
                 case MazeTempleRoomKind.Brazier:
                     // room's very middle: 2 m wide, bots' lines between cell centres pass 3.5 m from it
-                    ArenaKit.Box(wallRoot, "Brazier", at + Vector3.up * 1.19f, new Vector3(2f, 2.4f, 2f), new Color(0.54f, 0.42f, 0.18f), art: "MazeTempleDoorBrazier");
+                    ArenaKit.Box(wallRoot, "Brazier", at + Vector3.up * 1.19f, new Vector3(2f, 2.4f, 2f), new Color(0.54f, 0.42f, 0.18f), art: Kit("Brazier"));
                     Vector3 foot = at + Vector3.up * 2.3f;
                     var flame = ArenaKit.Box(wallRoot, "BrazierFlame", foot + Vector3.up * 0.7f, new Vector3(1f, 1.4f, 1f), new Color(1f, 0.45f, 0.1f),
-                        collider: false, art: "MazeTempleDoorFlame");
+                        collider: false, art: Kit("Flame"));
                     var lightObject = new GameObject("BrazierLight");
                     lightObject.transform.SetParent(wallRoot, false);
                     lightObject.transform.position = at + Vector3.up * 3.6f;
@@ -281,7 +281,7 @@ namespace CarParty.Modes
                     break;
                 default:
                     ArenaKit.Box(wallRoot, "Pool", at + Vector3.up * (MazeTempleFlatFoot + 0.04f), new Vector3(8f, 0.08f, 8f),
-                        new Color(0.29f, 0.65f, 0.56f), collider: false, art: "MazeTempleDoorPool");
+                        new Color(0.29f, 0.65f, 0.56f), collider: false, art: Kit("Pool"));
                     break;
             }
         }
@@ -314,15 +314,15 @@ namespace CarParty.Modes
                     {
                         case 0:
                             ArenaKit.Box(wallRoot, "Treasure", world + back + Vector3.up * 0.59f, new Vector3(2.6f, 1.2f, 2.6f), new Color(0.85f, 0.7f, 0.15f),
-                                facing, art: "MazeTempleDoorTreasure");
+                                facing, art: Kit("Treasure"));
                             break;
                         case 1:
                             ArenaKit.Box(wallRoot, "Statue", world + back + Vector3.up * 2f, new Vector3(2f, 4f, 2f), new Color(0.27f, 0.27f, 0.29f),
-                                facing, art: "MazeTempleStatue");
+                                facing, art: Kit("Statue"));
                             break;
                         default:
                             ArenaKit.Box(wallRoot, "Urn", world + back + Vector3.up * 0.8f, new Vector3(1.2f, 1.6f, 1.2f), new Color(0.77f, 0.42f, 0.27f),
-                                facing, art: "MazeTempleUrn");
+                                facing, art: Kit("Urn"));
                             break;
                     }
                 }

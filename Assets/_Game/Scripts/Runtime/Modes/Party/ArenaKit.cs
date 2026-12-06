@@ -164,7 +164,7 @@ namespace CarParty.Modes
             {
                 var model = Object.Instantiate(art, shape.transform, false);
                 model.name = copies == 1 ? key : $"{key}_{i + 1}";
-                Prepare(model);
+                Prepare(model, key);
                 Vector3 s = scale, center = box.center;
                 if (copies > 1)
                 {
@@ -189,7 +189,7 @@ namespace CarParty.Modes
 
         public static bool IsModular(string key)
         {
-            if (string.IsNullOrEmpty(key)) return false;
+            if (string.IsNullOrEmpty(key) || PartyArt.IsMazeKit(key)) return false;
             foreach (string w in WholeWords)
                 if (key.IndexOf(w, System.StringComparison.Ordinal) >= 0) return false;
             foreach (string w in ModularWords)
@@ -245,14 +245,29 @@ namespace CarParty.Modes
             var model = Object.Instantiate(art, parent, false);
             model.name = key;
             model.transform.localRotation = ModelTurn;
-            Prepare(model);
+            Prepare(model, key);
             return model;
         }
 
-        // a model is only looks: no colliders, palette on every part
-        static void Prepare(GameObject model)
+        /// <summary>The model for the key at its own size, its pivot at <paramref name="position"/> turned by <paramref name="rotation"/> (world); null without a model. For kit pieces built to the grid (the labyrinth's).</summary>
+        public static GameObject Place(Transform parent, string key, Vector3 position, Quaternion rotation)
+        {
+            var source = Art;
+            var art = source ? source.Get(key) : null;
+            if (!art) return null;
+            var model = Object.Instantiate(art, parent, false);
+            model.name = key;
+            model.transform.SetPositionAndRotation(position, rotation * ModelTurn);
+            model.transform.localScale = Vector3.one;
+            Prepare(model, key);
+            return model;
+        }
+
+        // a model is only looks: no colliders, palette on every part (a labyrinth kit piece keeps its own materials)
+        static void Prepare(GameObject model, string key)
         {
             foreach (var c in model.GetComponentsInChildren<Collider>()) RemoveCollider(c);
+            if (PartyArt.IsMazeKit(key)) return;
             var source = Art;
             var palette = source ? source.Palette : null;
             if (!palette) return;

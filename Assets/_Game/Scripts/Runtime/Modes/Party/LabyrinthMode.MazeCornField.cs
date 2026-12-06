@@ -206,11 +206,12 @@ namespace CarParty.Modes
                     Vector3 back = -openWorld.normalized * (cellSize * 0.22f);
                     var facing = Quaternion.LookRotation(openWorld.normalized);
                     if (k % 4 == 0)
-                        ArenaKit.Box(wallRoot, "HayBale", world + back + Vector3.up * 1.3f, new Vector3(2.2f, 2.6f, 2.2f), new Color(0.86f, 0.72f, 0.36f),
-                            facing * Quaternion.Euler(90f, 0f, 0f), art: "RedLightHayBale");
+                        // the bale is modelled lying on its side (axis along its length)
+                        ArenaKit.Box(wallRoot, "HayBale", world + back + Vector3.up * 1.1f, new Vector3(2.2f, 2.2f, 2.6f), new Color(0.86f, 0.72f, 0.36f),
+                            facing, art: Kit("HayBale"));
                     else
                         ArenaKit.Box(wallRoot, "CobCrate", world + back + Vector3.up * 0.81f, new Vector3(2.4f, 1.64f, 2.4f), new Color(0.6f, 0.44f, 0.25f),
-                            facing, art: "MazeCornFieldCrate");
+                            facing, art: Kit("CobCrate"));
                 }
             }
 
@@ -239,8 +240,8 @@ namespace CarParty.Modes
 
         void BuildClearing(Vector2Int corner, int which, MazeCornFieldRig rig)
         {
-            string circleArt = which == 0 ? "MazeCornFieldCircle" : "MazeCornFieldCircleB";
-            string scarecrowArt = which == 0 ? "MazeCornFieldScarecrow" : "MazeCornFieldScarecrowBlue";
+            string circleArt = which == 0 ? Kit("CropCircleA") : Kit("CropCircleB");
+            string scarecrowArt = which == 0 ? Kit("Scarecrow") : Kit("ScarecrowBlue");
             Vector2 middle = new(corner.x + ClearingCells * 0.5f, corner.y + ClearingCells * 0.5f);
             Vector2 door = ClearingDoor(corner);
             Vector2 toDoor = door - middle;
@@ -278,8 +279,8 @@ namespace CarParty.Modes
             root.SetParent(wallRoot, false);
             root.position = at;
             var black = new Color(0.12f, 0.12f, 0.14f);
-            ArenaKit.Box(root, "Body", at, MazeCornFieldRig.CrowBody, black, collider: false, art: "MazeCornFieldCrow");
-            var wings = ArenaKit.Box(root, "Wings", at, MazeCornFieldRig.CrowWings, black, collider: false, art: "MazeCornFieldCrowWing");
+            ArenaKit.Box(root, "Body", at, MazeCornFieldRig.CrowBody, black, collider: false, art: Kit("Crow"));
+            var wings = ArenaKit.Box(root, "Wings", at, MazeCornFieldRig.CrowWings, black, collider: false, art: Kit("CrowWing"));
             return (root, wings.transform);
         }
     }

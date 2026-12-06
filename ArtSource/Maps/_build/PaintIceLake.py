@@ -40,7 +40,7 @@ N_ = "PaintIceLake"
 
 H = 60.0          # half the play square
 CELLS, CELL = 40, 3.0
-SPAWN_R = 37.2    # PaintStudioArena.SpawnPose: half * 0.62
+SPAWN_R = 37.2    # PaintMode.SpawnPose: half * 0.62
 LAKE_Z = 0.0
 SUN_EL, SUN_AZ = math.radians(33.0), math.radians(50.0)  # the light travels toward +x +y and down (PrototypeBuilder.PaintIceLake.cs: 33, 230)
 
@@ -1608,7 +1608,7 @@ def mask_checks(rows):
     return len(open_), sorted(open_ - seen), sorted(open_ - wide)
 
 def spawn_clearance():
-    """The least room round PaintStudioArena.SpawnPose's ring (any angle: its own obstacles can turn a start on)."""
+    """The least room round PaintMode.SpawnPose's ring (any angle: its own obstacles can turn a start on)."""
     return min(foot_dist(SPAWN_R * math.sin(math.radians(a)), SPAWN_R * math.cos(math.radians(a))) for a in range(0, 360, 2))
 
 def export_fbx(path):

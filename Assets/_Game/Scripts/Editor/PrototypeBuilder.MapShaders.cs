@@ -121,6 +121,14 @@ namespace CarParty.EditorTools
 
         const string MapFloorMaterialName = "PaintFactory_Floor";
 
+        /// <summary>The paint arenas' floor sheets (each its own picture on CarParty/Surface Triplanar): the library's surface laid over the picture as its detail</summary>
+        static readonly Dictionary<string, string> MapFloorSurfaces = new()
+        {
+            [MapFloorMaterialName] = "Concrete",
+            ["PaintTulip_Floor"] = "Grass",
+            ["PaintGraffiti_Floor"] = "Concrete",
+        };
+
         // the library's maps on a map's material, and the surfaces it names by their places in the library as it is now
         static bool MapSurfaces(Material m)
         {
@@ -134,7 +142,11 @@ namespace CarParty.EditorTools
                 m.SetFloat("_RockSurface", names.IndexOf("RockCliff"));
                 m.SetFloat("_TurfSurface", names.IndexOf("Grass"));
             }
-            else m.SetFloat("_SurfaceIndex", names.IndexOf("Concrete"));
+            else
+            {
+                int surface = MapFloorSurfaces.TryGetValue(m.name, out string named) ? names.IndexOf(named) : -1;
+                m.SetFloat("_SurfaceIndex", surface >= 0 ? surface : names.IndexOf("Concrete"));
+            }
             EditorUtility.SetDirty(m);
             return true;
         }
@@ -145,7 +157,7 @@ namespace CarParty.EditorTools
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { Root + "/Art/Arenas" }))
             {
                 var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
-                if (m && (m.shader.name == "CarParty/Map Ground" || m.name == MapFloorMaterialName)) MapSurfaces(m);
+                if (m && (m.shader.name == "CarParty/Map Ground" || MapFloorSurfaces.ContainsKey(m.name))) MapSurfaces(m);
             }
         }
 

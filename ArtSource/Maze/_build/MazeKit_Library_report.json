@@ -1,0 +1,592 @@
+{
+ "theme": "Library",
+ "code": "LIB",
+ "wallHeight": 4.0,
+ "pieces": [
+  {
+   "key": "MZ_LIB_WallA",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_WallA.fbx",
+   "boundsMin": [
+    -0.62,
+    -3.0,
+    0.0
+   ],
+   "boundsMax": [
+    0.62,
+    3.0,
+    4.0
+   ],
+   "tris": 4342,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Books"
+   ]
+  },
+  {
+   "key": "MZ_LIB_WallB",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_WallB.fbx",
+   "boundsMin": [
+    -0.62,
+    -3.0,
+    0.0
+   ],
+   "boundsMax": [
+    0.62,
+    3.0,
+    4.0
+   ],
+   "tris": 3162,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Books",
+    "MZ_LIB_Props"
+   ]
+  },
+  {
+   "key": "MZ_LIB_WallC",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_WallC.fbx",
+   "boundsMin": [
+    -0.62,
+    -3.0,
+    0.0
+   ],
+   "boundsMax": [
+    0.62,
+    3.0,
+    4.0
+   ],
+   "tris": 5346,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Books",
+    "MZ_LIB_Props"
+   ]
+  },
+  {
+   "key": "MZ_LIB_NodeEnd",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_NodeEnd.fbx",
+   "boundsMin": [
+    -0.69,
+    -0.69,
+    0.0
+   ],
+   "boundsMax": [
+    0.69,
+    0.69,
+    4.0
+   ],
+   "tris": 372,
+   "slots": [
+    "MZ_LIB_Wood"
+   ]
+  },
+  {
+   "key": "MZ_LIB_NodeStraight",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_NodeStraight.fbx",
+   "boundsMin": [
+    -0.69,
+    -0.69,
+    0.0
+   ],
+   "boundsMax": [
+    0.69,
+    0.69,
+    4.0
+   ],
+   "tris": 278,
+   "slots": [
+    "MZ_LIB_Wood"
+   ]
+  },
+  {
+   "key": "MZ_LIB_NodeCorner",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_NodeCorner.fbx",
+   "boundsMin": [
+    -0.69,
+    -0.69,
+    0.0
+   ],
+   "boundsMax": [
+    0.69,
+    0.69,
+    4.0
+   ],
+   "tris": 278,
+   "slots": [
+    "MZ_LIB_Wood"
+   ]
+  },
+  {
+   "key": "MZ_LIB_NodeTee",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_NodeTee.fbx",
+   "boundsMin": [
+    -0.69,
+    -0.69,
+    0.0
+   ],
+   "boundsMax": [
+    0.58,
+    0.69,
+    4.0
+   ],
+   "tris": 184,
+   "slots": [
+    "MZ_LIB_Wood"
+   ]
+  },
+  {
+   "key": "MZ_LIB_NodeCross",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_NodeCross.fbx",
+   "boundsMin": [
+    -0.58,
+    -0.58,
+    0.0
+   ],
+   "boundsMax": [
+    0.58,
+    0.58,
+    4.0
+   ],
+   "tris": 90,
+   "slots": [
+    "MZ_LIB_Wood"
+   ]
+  },
+  {
+   "key": "MZ_LIB_FloorA",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_FloorA.fbx",
+   "boundsMin": [
+    -7.0,
+    -7.0,
+    0.0
+   ],
+   "boundsMax": [
+    7.0,
+    7.0,
+    0.0
+   ],
+   "tris": 8,
+   "slots": [
+    "MZ_LIB_Floor"
+   ]
+  },
+  {
+   "key": "MZ_LIB_FloorB",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_FloorB.fbx",
+   "boundsMin": [
+    -7.0,
+    -7.0,
+    0.0
+   ],
+   "boundsMax": [
+    7.0,
+    7.0,
+    0.0058
+   ],
+   "tris": 56,
+   "slots": [
+    "MZ_LIB_Floor",
+    "MZ_LIB_Props",
+    "MZ_LIB_Books"
+   ]
+  },
+  {
+   "key": "MZ_LIB_Rim",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_Rim.fbx",
+   "boundsMin": [
+    -0.5,
+    -3.5,
+    0.0
+   ],
+   "boundsMax": [
+    0.5,
+    3.5,
+    5.0
+   ],
+   "tris": 172,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Lamp_Glow"
+   ]
+  },
+  {
+   "key": "MZ_LIB_RimCorner",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_RimCorner.fbx",
+   "boundsMin": [
+    -0.6,
+    -0.6,
+    0.0
+   ],
+   "boundsMax": [
+    0.6,
+    0.6,
+    5.4
+   ],
+   "tris": 90,
+   "slots": [
+    "MZ_LIB_Wood"
+   ]
+  },
+  {
+   "key": "MZ_LIB_WallBroken",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_WallBroken.fbx",
+   "boundsMin": [
+    -1.937,
+    -3.0,
+    0.0
+   ],
+   "boundsMax": [
+    1.9608,
+    3.0,
+    3.4984
+   ],
+   "tris": 1235,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Books"
+   ]
+  },
+  {
+   "key": "MZ_LIB_ExitFloor",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_ExitFloor.fbx",
+   "boundsMin": [
+    -3.15,
+    -3.15,
+    0.0
+   ],
+   "boundsMax": [
+    3.15,
+    3.15,
+    0.06
+   ],
+   "tris": 296,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Brass",
+    "MZ_LIB_Exit_Glow"
+   ]
+  },
+  {
+   "key": "MZ_LIB_ExitBeacon",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_ExitBeacon.fbx",
+   "boundsMin": [
+    -0.5,
+    0.0,
+    0.0
+   ],
+   "boundsMax": [
+    0.5,
+    0.4,
+    3.6
+   ],
+   "tris": 830,
+   "slots": [
+    "MZ_LIB_Brass",
+    "MZ_LIB_Exit_Glow"
+   ]
+  },
+  {
+   "key": "MZ_LIB_Pivot",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_Pivot.fbx",
+   "boundsMin": [
+    -2.95,
+    -0.25,
+    0.0
+   ],
+   "boundsMax": [
+    2.95,
+    0.25,
+    3.9
+   ],
+   "tris": 2394,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Books",
+    "MZ_LIB_Lamp_Glow"
+   ]
+  },
+  {
+   "key": "MZ_LIB_PivotMark",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_PivotMark.fbx",
+   "boundsMin": [
+    -2.3,
+    -1.3,
+    0.0
+   ],
+   "boundsMax": [
+    2.3,
+    1.3,
+    0.02
+   ],
+   "tris": 94,
+   "slots": [
+    "MZ_LIB_Brass"
+   ]
+  },
+  {
+   "key": "MZ_LIB_Ladder",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_Ladder.fbx",
+   "boundsMin": [
+    -0.6,
+    -0.275,
+    0.0
+   ],
+   "boundsMax": [
+    0.6,
+    0.275,
+    3.7
+   ],
+   "tris": 492,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Brass"
+   ]
+  },
+  {
+   "key": "MZ_LIB_Lamp",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_Lamp.fbx",
+   "boundsMin": [
+    -0.45,
+    -0.275,
+    0.0
+   ],
+   "boundsMax": [
+    0.45,
+    0.275,
+    0.75
+   ],
+   "tris": 300,
+   "slots": [
+    "MZ_LIB_Brass",
+    "MZ_LIB_Lamp_Glow"
+   ]
+  },
+  {
+   "key": "MZ_LIB_Desk",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_Desk.fbx",
+   "boundsMin": [
+    -1.5,
+    -0.6,
+    0.0
+   ],
+   "boundsMax": [
+    1.5,
+    0.6,
+    1.4
+   ],
+   "tris": 772,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Books",
+    "MZ_LIB_Lamp_Glow"
+   ]
+  },
+  {
+   "key": "MZ_LIB_GlobeStand",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_GlobeStand.fbx",
+   "boundsMin": [
+    -0.83,
+    -0.83,
+    0.0
+   ],
+   "boundsMax": [
+    0.83,
+    0.83,
+    2.16
+   ],
+   "tris": 1128,
+   "slots": [
+    "MZ_LIB_Wood",
+    "MZ_LIB_Brass"
+   ]
+  },
+  {
+   "key": "MZ_LIB_GlobeBall",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_GlobeBall.fbx",
+   "boundsMin": [
+    -0.6,
+    -0.6,
+    -0.6
+   ],
+   "boundsMax": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "tris": 440,
+   "slots": [
+    "MZ_LIB_Props"
+   ]
+  },
+  {
+   "key": "MZ_LIB_BookPile",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_BookPile.fbx",
+   "boundsMin": [
+    -0.9,
+    -0.7,
+    0.0
+   ],
+   "boundsMax": [
+    0.9,
+    0.7,
+    1.2
+   ],
+   "tris": 210,
+   "slots": [
+    "MZ_LIB_Books"
+   ]
+  },
+  {
+   "key": "MZ_LIB_Rug",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Library/MZ_LIB_Rug.fbx",
+   "boundsMin": [
+    -2.7,
+    -1.6,
+    0.0
+   ],
+   "boundsMax": [
+    2.7,
+    1.6,
+    0.02
+   ],
+   "tris": 64,
+   "slots": [
+    "MZ_LIB_Props"
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "slot": "MZ_LIB_Wood",
+   "baseColor": "T_MZ_LIB_Wood_BaseColor.png",
+   "normal": "T_MZ_LIB_Wood_Normal.png",
+   "ms": "T_MZ_LIB_Wood_MS.png",
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_LIB_Books",
+   "baseColor": "T_MZ_LIB_Books_BaseColor.png",
+   "normal": "T_MZ_LIB_Books_Normal.png",
+   "ms": "T_MZ_LIB_Books_MS.png",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_LIB_Floor",
+   "baseColor": "T_MZ_LIB_Floor_BaseColor.png",
+   "normal": "T_MZ_LIB_Floor_Normal.png",
+   "ms": "T_MZ_LIB_Floor_MS.png",
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_LIB_Brass",
+   "baseColor": "T_MZ_LIB_Brass_BaseColor.png",
+   "normal": "T_MZ_LIB_Brass_Normal.png",
+   "ms": "T_MZ_LIB_Brass_MS.png",
+   "metallic": 1.0,
+   "smoothness": 0.75,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_LIB_Props",
+   "baseColor": "T_MZ_LIB_Props_BaseColor.png",
+   "normal": "T_MZ_LIB_Props_Normal.png",
+   "ms": "T_MZ_LIB_Props_MS.png",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_LIB_Lamp_Glow",
+   "baseColor": "T_MZ_LIB_Lamp_Glow_BaseColor.png",
+   "normal": null,
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "alphaClip": false,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionIntensity": 1.6,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_LIB_Exit_Glow",
+   "baseColor": "T_MZ_LIB_Exit_Glow_BaseColor.png",
+   "normal": null,
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "alphaClip": false,
+   "emission": [
+    0.3,
+    0.95,
+    0.4
+   ],
+   "emissionIntensity": 2.0,
+   "shader": "Lit"
+  }
+ ],
+ "notes": [
+  "Wood and Floor textures tile: import them with Repeat wrap. Wood is a trim sheet 3.5 m wide (U period 3.5 m, two periods per 7 m bay; the -X face of a wall runs U mirrored); Floor is one 7 m sheet (herringbone period 1.0 x 0.25 m), floor tile UVs run 0..2.",
+  "Books, Props, Brass and both Glow sets are atlases (no tiling needed; Clamp or Repeat both work).",
+  "Brass fittings on walls, nodes, the pivot and the desk (ladder rail, shelf label plates, knobs, kick plates, chevrons) are painted into the Wood sheet and are metallic through Wood_MS (R = metallic, A = smoothness), so those pieces stay at 2-3 slots. The MZ_LIB_Brass slot (metallic 1) is used only by ExitFloor, ExitBeacon, PivotMark, Ladder, Lamp and GlobeStand.",
+  "MZ_LIB_Lamp_Glow and MZ_LIB_Exit_Glow are the two emissive slots: BaseColor x emission x emissionIntensity. Lamp_Glow's colour lives in its BaseColor (emerald shade, warm bulb strip, cold moon window, warm gradient) so its emission colour is white; Exit_Glow is tinted (0.3, 0.95, 0.4).",
+  "Wall segments keep to x = +-0.50 above the floor (puff 0.00). Their bounds are 1.24 m wide only because of a dark plank border lying on the floor (0.12 m out, 6 mm high); node bounds reach 1.38 m for the same reason (border ring 9 mm high).",
+  "Node pieces are piers 1.04 m square in the shaft (base 1.14, cornice 1.16): they stand 0.02-0.08 m proud of the segments' faces and hide the joins. Free sides are panelled and carry two scroll brackets; sides with an arm are left open (hidden by the segment).",
+  "Segments end in a closed stile at y = +-3.0 with no end cap; they must always meet a node piece (also at pivot doorways: place a node at both jambs even when no other wall attaches there, or the end of the segment shows hollow).",
+  "WallB's glass-fronted cabinet is opaque 'night glass' painted in Props (reflection streaks, dim books behind) - no transparent material is needed.",
+  "Rim: the -X face looks into the maze (panelled dado, pilasters, two arched moon windows in Lamp_Glow). Its back and top are closed with plain wood.",
+  "Pivot: both faces are finished - the push side (-Y) is panelled wood with brass chevrons, kick plates and two warm glow bars (one at 1.10-1.18 m so the top-down camera sees it, one under the cornice); the +Y side is a bookcase. The carcass is symmetric in X; the book fill is not mirrored. At 5.9 m the slab leaves 0.05 m to each pier and its hinge-side corner sweeps a few cm into the pier's cornice while swinging (visual only).",
+  "Ladder has no floor-fixed parts except its two castors; hooks sit at 3.6 m on the brass rail that every wall carries at z = 3.60, 0.486 m from the wall axis.",
+  "Lamp (sconce): back plate on y = -0.275, shade axis along X; the game's point light belongs about 0.4 m below the shade. Desk carries its own small banker's lamp in Lamp_Glow (light at +0.2 forward, 1.5 up as the rig already does).",
+  "GlobeBall: equirect map, poles on +-Z, pivot at the centre; GlobeStand's meridian ring is tilted, the ball itself is modelled upright so it can spin about Z.",
+  "FloorB differs from FloorA by a brass-inlaid compass medallion (Props) at (-3.5, +3.5) - a cell centre when tiles sit on the 14 m grid - and four loose sheets of paper (Books); relief stays within 0..+0.006 m.",
+  "ExitFloor: chevrons point +Y (outward). ExitBeacon: twin-arm brass standard with two emerald globes, back face on y = 0.",
+  "Prop bounds are nudged onto the exact spec boxes at export (fit()): sizes match the spec to < 1 mm.",
+  "No readable text anywhere: spines, labels and pages carry abstract tooling and scribble only. No transparent, alpha-clipped or vertex-coloured slots.",
+  "The top-down camera (3.85 m, 78 deg) sees mostly the lower three shelf rows, the plinth and the tops of the books; the upper rows and cornice show only on walls further off, so detail density is weighted to the lower bays."
+ ]
+}

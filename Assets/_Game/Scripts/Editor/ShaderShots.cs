@@ -103,6 +103,20 @@ namespace CarParty.EditorTools
                 new Shot("village", "r:_glow_village", new Vector3(6f, 2f, 34f), Vector3.zero, Frame.Inward),
                 new Shot("smoke", "MK_SMOKE_cabin_1", new Vector3(6f, -2f, 22f), new Vector3(0f, 2f, 0f), Frame.Inward),
             },
+            ["Map_Paint_Tulip"] = new[]
+            {
+                new Shot("overview", "", new Vector3(-24f, 30f, 84f), new Vector3(0f, 0f, -12f), fov: 65f),
+                new Shot("low", "", new Vector3(14f, 2.2f, -30f), new Vector3(-6f, 3f, 40f), fov: 65f),
+                new Shot("mill", "MK_MILL_HUB", new Vector3(10f, -18f, 46f), new Vector3(0f, -6f, 0f), Frame.Inward),
+                new Shot("canal", "MK_LAMP_2", new Vector3(8f, 0f, 12f), new Vector3(0f, -3f, -6f), Frame.Inward),
+            },
+            ["Map_Paint_Graffiti"] = new[]
+            {
+                new Shot("overview", "", new Vector3(40f, 34f, -70f), new Vector3(0f, 2f, 0f), fov: 65f),
+                new Shot("low", "", new Vector3(30f, 2.2f, -34f), new Vector3(0f, 4f, 10f), fov: 65f),
+                new Shot("can", "MK_SPRAY", new Vector3(6f, -3f, 16f), new Vector3(0f, -2f, 0f)),
+                new Shot("pool", "r:_gloss_pool", new Vector3(6f, 5f, 18f), Vector3.zero, Frame.Inward),
+            },
         };
 
         /// <summary>Builds and checks the maps (all, or -shotMaps), then takes their stills: one editor start for a round of changes</summary>
@@ -116,6 +130,8 @@ namespace CarParty.EditorTools
             if (Wanted("Pirate")) PrototypeBuilder.BuildAndCheckCtfPirate();
             if (Wanted("Factory")) PrototypeBuilder.BuildAndCheckPaintFactory();
             if (Wanted("IceLake")) PrototypeBuilder.BuildAndCheckPaintIceLake();
+            if (Wanted("Tulip")) PrototypeBuilder.BuildAndCheckPaintTulip();
+            if (Wanted("Graffiti")) PrototypeBuilder.BuildAndCheckPaintGraffiti();
             AssetDatabase.SaveAssets();
             Capture();
         }

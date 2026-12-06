@@ -12,7 +12,7 @@ namespace CarParty.Modes
     /// A slab whose pocket wall was smashed with the horn is gone for good.</summary>
     public class MazeTempleDoorRig : MonoBehaviour
     {
-        /// <summary>The door cycle (s). The dial model's arcs (ArtSource/Maps/_build/MazeTempleDoor.py) use these same numbers at 20 degrees a second: change them together.</summary>
+        /// <summary>The door cycle (s). The dial model's arcs (ArtSource/Maze/_build/MazeKit_Temple.py, the Dial piece) use these same numbers at 20 degrees a second: change them together.</summary>
         public const float Period = 18f, ShutTime = 6f, WarnTime = 2f, SlideTime = 1.4f, FirstShut = 10f, SetStep = 9f;
 
         // slab half length, look-ahead past its edge, half thickness with some air, generous car half footprint (across, along)

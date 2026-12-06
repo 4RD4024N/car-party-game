@@ -38,7 +38,6 @@ namespace CarParty.Modes
         string MazeLibraryInstructions => IsLibrary ? " " + Loc.T("mode.maze.tip.library") : string.Empty;
 
         static Color MazeLibraryWallColor => new(0.3f, 0.2f, 0.13f);
-        static Color MazeLibraryFloorColor => new(0.55f, 0.38f, 0.22f);
         (Color colour, float start, float end) MazeLibraryFog => (new Color(0.07f, 0.06f, 0.1f), fogStart - 1f, fogEnd - 3f);
 
         /// <summary>Switches the numbers that differ on this map on, or back to the mode's own.</summary>
@@ -225,7 +224,7 @@ namespace CarParty.Modes
             hinge.SetParent(holder.transform, false);
             hinge.localPosition = new Vector3(hingeX * HingeInset, 0f, 0f);
             ArenaKit.Box(hinge, "Slab", mid + Vector3.up * (SlabHeight * 0.5f + 0.01f), new Vector3(SlabWidth, SlabHeight, SlabThick),
-                MazeLibraryWallColor, closed, collider: false, art: "MazeLibraryPivot");
+                MazeLibraryWallColor, closed, collider: false, art: Kit("Pivot"));
 
             var stop = new GameObject("Stop");
             stop.transform.SetParent(holder.transform, false);
@@ -237,12 +236,13 @@ namespace CarParty.Modes
             foreach (float s in new[] { -1f, 1f })
             {
                 Vector3 at = mid + side * (s * cellSize * 0.5f);
-                if (seenPosts.Add(Vector3Int.RoundToInt(at * 2f)))
-                    ArenaKit.Box(holder.transform, "Post", at + Vector3.up * (1.96f - 0.01f), new Vector3(0.88f, 3.92f, 0.88f), MazeLibraryWallColor, closed, art: "MazeLibraryPost");
+                if (!seenPosts.Add(Vector3Int.RoundToInt(at * 2f))) continue;
+                // the kit's node piece there is the post: only its collider is laid here
+                Solid(holder.transform, "Post", at + Vector3.up * (1.96f - 0.01f), new Vector3(0.88f, 3.92f, 0.88f), closed);
             }
 
             ArenaKit.Box(holder.transform, "Mark", mid - push * 2f + Vector3.up * 0.04f, new Vector3(4.6f, 0.02f, 2.6f), new Color(0.88f, 0.69f, 0.19f), closed,
-                collider: false, art: "MazeLibraryPivotMark");
+                collider: false, art: Kit("PivotMark"));
 
             rig.AddDoor(holder, hinge, blocker, mid, push, side, hingeX);
             rig.AddLamp(mid - push * 0.9f + Vector3.up * 3.1f);
@@ -300,7 +300,7 @@ namespace CarParty.Modes
                             Vector3 world = LibraryWorld(CellMiddle(cell), region, 0.025f);
                             Vector3 runWorld = LibraryDir(run, region);
                             ArenaKit.Box(wallRoot, "Rug", world, new Vector3(5.4f, 0.02f, 3.2f), new Color(0.48f, 0.13f, 0.14f),
-                                Quaternion.LookRotation(Vector3.Cross(runWorld, Vector3.up)), collider: false, art: "MazeLibraryRug");
+                                Quaternion.LookRotation(Vector3.Cross(runWorld, Vector3.up)), collider: false, art: Kit("Rug"));
                         }
                     }
                 }
@@ -320,19 +320,19 @@ namespace CarParty.Modes
                     if (k % 4 == 0)
                     {
                         Vector3 at = world - openWorld * (LibraryFace - 0.65f);
-                        ArenaKit.Box(wallRoot, "Desk", at + Vector3.up * (0.7f - 0.01f), new Vector3(3f, 1.4f, 1.2f), new Color(0.43f, 0.26f, 0.19f), facing, art: "MazeLibraryDesk");
+                        ArenaKit.Box(wallRoot, "Desk", at + Vector3.up * (0.7f - 0.01f), new Vector3(3f, 1.4f, 1.2f), new Color(0.43f, 0.26f, 0.19f), facing, art: Kit("Desk"));
                         rig.AddLamp(at + openWorld * 0.2f + Vector3.up * 1.5f);
                     }
                     else if (k % 4 == 1)
                     {
                         Vector3 at = world - openWorld * 1.6f;
-                        ArenaKit.Box(wallRoot, "Globe", at + Vector3.up * (1.08f - 0.01f), new Vector3(1.66f, 2.16f, 1.66f), new Color(0.37f, 0.2f, 0.1f), facing, art: "MazeLibraryGlobeStand");
-                        var ball = ArenaKit.Box(wallRoot, "GlobeBall", at + Vector3.up * (1.45f - 0.01f), Vector3.one * 1.2f, new Color(0.18f, 0.27f, 0.41f), facing, collider: false, art: "MazeLibraryGlobeBall");
+                        ArenaKit.Box(wallRoot, "Globe", at + Vector3.up * (1.08f - 0.01f), new Vector3(1.66f, 2.16f, 1.66f), new Color(0.37f, 0.2f, 0.1f), facing, art: Kit("GlobeStand"));
+                        var ball = ArenaKit.Box(wallRoot, "GlobeBall", at + Vector3.up * (1.45f - 0.01f), Vector3.one * 1.2f, new Color(0.18f, 0.27f, 0.41f), facing, collider: false, art: Kit("GlobeBall"));
                         rig.AddBall(ball.transform);
                     }
                     else
                     {
-                        ArenaKit.Box(wallRoot, "BookPile", world - openWorld * 1.9f + Vector3.up * (0.6f - 0.01f), new Vector3(1.8f, 1.2f, 1.4f), new Color(0.43f, 0.14f, 0.19f), facing, art: "MazeLibraryBookPile");
+                        ArenaKit.Box(wallRoot, "BookPile", world - openWorld * 1.9f + Vector3.up * (0.6f - 0.01f), new Vector3(1.8f, 1.2f, 1.4f), new Color(0.43f, 0.14f, 0.19f), facing, art: Kit("BookPile"));
                     }
                 }
             }
@@ -346,7 +346,7 @@ namespace CarParty.Modes
                 Vector3 inward = LibraryDir(wall, region);
                 Vector3 at = LibraryWorld(CellMiddle(cell), region, 0f) + inward * (LibraryFace - 0.275f - 0.02f) + Vector3.up * (1.85f - 0.01f);
                 var ladder = ArenaKit.Box(wallRoot, "Ladder", at, new Vector3(1.2f, 3.7f, 0.55f), new Color(0.54f, 0.29f, 0.13f),
-                    Quaternion.LookRotation(-inward), collider: false, art: "MazeLibraryLadder");
+                    Quaternion.LookRotation(-inward), collider: false, art: Kit("Ladder"));
                 rig.AddLadder(ladder.transform, LibraryDir(along, region), period, phase);
             }
         }
@@ -360,7 +360,7 @@ namespace CarParty.Modes
                 Vector3 at = LibraryWorld(CellMiddle(cell), region, 0f) + inward * (LibraryFace - 0.275f - 0.02f)
                              + LibraryDir(tangent, region) * along + Vector3.up * 2.725f;
                 ArenaKit.Box(wallRoot, "Lamp", at, new Vector3(0.9f, 0.75f, 0.55f), new Color(0.24f, 0.54f, 0.28f),
-                    Quaternion.LookRotation(-inward), collider: false, art: "MazeLibraryLamp");
+                    Quaternion.LookRotation(-inward), collider: false, art: Kit("Lamp"));
                 rig.AddLamp(at - inward * 0.5f - Vector3.up * 0.4f);
             }
         }
@@ -370,18 +370,7 @@ namespace CarParty.Modes
         void BuildLibraryStops()
         {
             float half = HalfSpan + cellSize * 2f;
-            int count = Mathf.CeilToInt(half * 2f / 8f);
-            float each = half * 2f / count;
-            for (int side = 0; side < 4; side++)
-            {
-                var turn = Quaternion.Euler(0f, side * 90f, 0f);
-                Vector3 normal = turn * Vector3.forward;
-                Vector3 along = turn * Vector3.right;
-                var look = Quaternion.LookRotation(along);
-                for (int i = 0; i < count; i++)
-                    ArenaKit.Box(wallRoot, "OuterWall", center + normal * half + along * ((i + 0.5f) * each - half) + Vector3.up * (2.5f - 0.01f),
-                        new Vector3(1f, 5f, each), MazeLibraryWallColor, look, art: "MazeLibraryOuter");
-            }
+            KitRim(wallRoot, half, KitRimHeight);
 
             float rim = HalfSpan + cellSize * 4f + 1.5f;
             void Stop(string name, Vector3 offset, Vector3 size)
@@ -400,6 +389,7 @@ namespace CarParty.Modes
             Stop("Ceiling", Vector3.up * 25.5f, new Vector3(rim * 2f + 4f, 1f, rim * 2f + 4f));
             Stop("Lid", Vector3.up * (LibraryWallHeight + 0.15f + 0.5f), new Vector3(HalfSpan * 2f + 1f, 1f, HalfSpan * 2f + 1f));
         }
+
 
         /// <summary>Host: a bot at a shortcut's entry usually takes it, lining up on the push side first; stuck too long, it gives that pivot up for the round.</summary>
         bool MazeLibraryBotDoor(NetworkPlayer bot, Vector2Int cell, int region, out BotGoal goal)

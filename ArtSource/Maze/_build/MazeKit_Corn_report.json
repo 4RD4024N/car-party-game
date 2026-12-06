@@ -1,0 +1,540 @@
+{
+ "theme": "Corn",
+ "code": "CRN",
+ "wallHeight": 14.0,
+ "pieces": [
+  {
+   "key": "MZ_CRN_WallA",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_WallA.fbx",
+   "boundsMin": [
+    -0.95,
+    -3.145,
+    0.0
+   ],
+   "boundsMax": [
+    0.95,
+    3.145,
+    14.0
+   ],
+   "tris": 4308,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_WallB",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_WallB.fbx",
+   "boundsMin": [
+    -0.95,
+    -3.145,
+    0.0
+   ],
+   "boundsMax": [
+    0.95,
+    3.145,
+    14.0
+   ],
+   "tris": 5126,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_WallC",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_WallC.fbx",
+   "boundsMin": [
+    -0.95,
+    -3.145,
+    0.0
+   ],
+   "boundsMax": [
+    0.95,
+    3.145,
+    14.0
+   ],
+   "tris": 3254,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_WallBroken",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_WallBroken.fbx",
+   "boundsMin": [
+    -1.98,
+    -3.13,
+    0.0
+   ],
+   "boundsMax": [
+    1.98,
+    3.1407,
+    3.0715
+   ],
+   "tris": 1907,
+   "slots": [
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_NodeEnd",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_NodeEnd.fbx",
+   "boundsMin": [
+    -0.95,
+    -0.645,
+    0.0
+   ],
+   "boundsMax": [
+    0.95,
+    0.95,
+    14.0
+   ],
+   "tris": 1362,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_NodeStraight",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_NodeStraight.fbx",
+   "boundsMin": [
+    -0.95,
+    -0.645,
+    0.0
+   ],
+   "boundsMax": [
+    0.95,
+    0.645,
+    14.0
+   ],
+   "tris": 1214,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_NodeCorner",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_NodeCorner.fbx",
+   "boundsMin": [
+    -0.95,
+    -0.95,
+    0.0
+   ],
+   "boundsMax": [
+    0.95,
+    0.95,
+    14.0
+   ],
+   "tris": 1265,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_NodeTee",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_NodeTee.fbx",
+   "boundsMin": [
+    -0.95,
+    -0.95,
+    0.0
+   ],
+   "boundsMax": [
+    0.95,
+    0.95,
+    14.0
+   ],
+   "tris": 960,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_NodeCross",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_NodeCross.fbx",
+   "boundsMin": [
+    -0.95,
+    -0.95,
+    0.0
+   ],
+   "boundsMax": [
+    0.95,
+    0.95,
+    14.0
+   ],
+   "tris": 1016,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_FloorA",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_FloorA.fbx",
+   "boundsMin": [
+    -7.0,
+    -7.0,
+    0.0
+   ],
+   "boundsMax": [
+    7.0,
+    7.0,
+    0.0082
+   ],
+   "tris": 44,
+   "slots": [
+    "MZ_CRN_Dirt",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_FloorB",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_FloorB.fbx",
+   "boundsMin": [
+    -7.0,
+    -7.0,
+    0.0
+   ],
+   "boundsMax": [
+    7.0,
+    7.0,
+    0.028
+   ],
+   "tris": 104,
+   "slots": [
+    "MZ_CRN_Dirt",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_Rim",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_Rim.fbx",
+   "boundsMin": [
+    -0.5,
+    -3.5,
+    0.0
+   ],
+   "boundsMax": [
+    0.5,
+    3.5,
+    5.0
+   ],
+   "tris": 916,
+   "slots": [
+    "MZ_CRN_Corn",
+    "MZ_CRN_Corn_Cut",
+    "MZ_CRN_Props"
+   ]
+  },
+  {
+   "key": "MZ_CRN_RimCorner",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_RimCorner.fbx",
+   "boundsMin": [
+    -0.6,
+    -0.6,
+    0.0
+   ],
+   "boundsMax": [
+    0.6,
+    0.6,
+    5.4
+   ],
+   "tris": 252,
+   "slots": [
+    "MZ_CRN_Props"
+   ]
+  },
+  {
+   "key": "MZ_CRN_ExitFloor",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_ExitFloor.fbx",
+   "boundsMin": [
+    -3.15,
+    -3.15,
+    0.0
+   ],
+   "boundsMax": [
+    3.15,
+    3.15,
+    0.06
+   ],
+   "tris": 418,
+   "slots": [
+    "MZ_CRN_Exit_Glow",
+    "MZ_CRN_Props"
+   ]
+  },
+  {
+   "key": "MZ_CRN_ExitBeacon",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_ExitBeacon.fbx",
+   "boundsMin": [
+    -0.497,
+    0.006,
+    0.0
+   ],
+   "boundsMax": [
+    0.497,
+    0.394,
+    5.6
+   ],
+   "tris": 562,
+   "slots": [
+    "MZ_CRN_Props",
+    "MZ_CRN_Exit_Glow",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_HayBale",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_HayBale.fbx",
+   "boundsMin": [
+    -1.1,
+    -1.3,
+    0.0
+   ],
+   "boundsMax": [
+    1.1,
+    1.3,
+    2.2
+   ],
+   "tris": 1156,
+   "slots": [
+    "MZ_CRN_Props",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_CobCrate",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_CobCrate.fbx",
+   "boundsMin": [
+    -1.2,
+    -1.2,
+    0.0
+   ],
+   "boundsMax": [
+    1.2,
+    1.2,
+    1.64
+   ],
+   "tris": 2786,
+   "slots": [
+    "MZ_CRN_Props",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_CropCircleA",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_CropCircleA.fbx",
+   "boundsMin": [
+    -9.8,
+    -9.8,
+    0.0
+   ],
+   "boundsMax": [
+    9.8,
+    9.8,
+    0.12
+   ],
+   "tris": 1520,
+   "slots": [
+    "MZ_CRN_Props",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_CropCircleB",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_CropCircleB.fbx",
+   "boundsMin": [
+    -9.8,
+    -9.8,
+    0.0
+   ],
+   "boundsMax": [
+    9.8,
+    9.8,
+    0.12
+   ],
+   "tris": 1694,
+   "slots": [
+    "MZ_CRN_Props",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_Scarecrow",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_Scarecrow.fbx",
+   "boundsMin": [
+    -2.7,
+    -1.0,
+    0.0
+   ],
+   "boundsMax": [
+    2.7,
+    1.0,
+    6.2
+   ],
+   "tris": 1392,
+   "slots": [
+    "MZ_CRN_Props",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_ScarecrowBlue",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_ScarecrowBlue.fbx",
+   "boundsMin": [
+    -2.7,
+    -1.0,
+    0.0
+   ],
+   "boundsMax": [
+    2.7,
+    1.0,
+    6.2
+   ],
+   "tris": 1392,
+   "slots": [
+    "MZ_CRN_Props",
+    "MZ_CRN_Corn_Cut"
+   ]
+  },
+  {
+   "key": "MZ_CRN_Crow",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_Crow.fbx",
+   "boundsMin": [
+    -0.22,
+    -0.85,
+    -0.24
+   ],
+   "boundsMax": [
+    0.22,
+    0.85,
+    0.24
+   ],
+   "tris": 268,
+   "slots": [
+    "MZ_CRN_Props"
+   ]
+  },
+  {
+   "key": "MZ_CRN_CrowWing",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Corn/MZ_CRN_CrowWing.fbx",
+   "boundsMin": [
+    -1.2,
+    -0.365,
+    0.0
+   ],
+   "boundsMax": [
+    1.2,
+    0.365,
+    0.53
+   ],
+   "tris": 220,
+   "slots": [
+    "MZ_CRN_Props"
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "slot": "MZ_CRN_Corn",
+   "baseColor": "T_MZ_CRN_Corn_BaseColor.png",
+   "normal": "T_MZ_CRN_Corn_Normal.png",
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.1,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_CRN_Corn_Cut",
+   "baseColor": "T_MZ_CRN_Corn_Cut_BaseColor.png",
+   "normal": "T_MZ_CRN_Corn_Cut_Normal.png",
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.16,
+   "alphaClip": true,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_CRN_Dirt",
+   "baseColor": "T_MZ_CRN_Dirt_BaseColor.png",
+   "normal": "T_MZ_CRN_Dirt_Normal.png",
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.08,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_CRN_Props",
+   "baseColor": "T_MZ_CRN_Props_BaseColor.png",
+   "normal": "T_MZ_CRN_Props_Normal.png",
+   "ms": "T_MZ_CRN_Props_MS.png",
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_CRN_Exit_Glow",
+   "baseColor": "T_MZ_CRN_Exit_Glow_BaseColor.png",
+   "normal": null,
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "alphaClip": false,
+   "emission": [
+    0.3,
+    0.95,
+    0.4
+   ],
+   "emissionIntensity": 2.6,
+   "shader": "Lit"
+  }
+ ],
+ "textureFolder": "Assets/_Game/Art/Maze/Corn/Textures",
+ "notes": {
+  "tiling": "Corn (the walls' opaque core) and Dirt tile every 7 m: U = (localY + 3.5) / 7 on segments, local / 7 on nodes; the floor tiles twice across a 14 m tile.",
+  "cornSheet": "Corn V: the bottom 1.75 m of the sheet is the wall's foot (dry blades, contact shade), the 5.25 m above it repeats on itself; pieces are cut at z = 7 and 12.25.",
+  "cut": "Corn_Cut is one atlas for blades, stalks, ears, tassels, plant-section cards, the soil skirt and litter: two-sided, alpha clip 0.5. Blade and card normals lean out of the wall and up on purpose: do not flip them for back faces. Turn on 'Mip Maps Preserve Coverage' for its BaseColor.",
+  "core": "Every wall and node has an opaque core at x = +-0.30 from the floor to 13.55 m; stalks and blades fill the 0.3 m outside it and stop at +-0.597.",
+  "skirt": "Wall and node bounds include the soil skirt and its litter (flat, z <= 0.02, out to 0.95-1.0 m from the wall line). It slopes 0.018 -> 0.003 so two skirts in a corner mitre instead of z-fighting.",
+  "props": "Props is a trim sheet (planks, timber, hay, flattened corn, rope tile along U) plus cells; its MS map carries smoothness (crow feathers 0.62, iron metallic).",
+  "glow": "Exit_Glow BaseColor is already green with three chevrons pointing +V (= +Y, out of the maze); emission = BaseColor x emission colour x intensity. The lantern glass uses the sheet's middle.",
+  "pivots": "Crow: centre of its box. CrowWing: wing root, bottom centre (z 0..0.53, tips up). Floors: centre of the top surface. Everything else bottom centre; ExitBeacon bottom centre of its back face (y 0..0.4).",
+  "scarecrow": "Faces +Y; the stake stands on the origin. Only the stake, the legs and their straw (inside +-0.7 m of the stake) are lower than 2.2 m.",
+  "hayBale": "Lies on its side, axis along Y, as the code places it.",
+  "wallBroken": "Flat rubble (z <= 0.15) inside |x| < 2, |y| < 2.7; the only standing parts are torn stubs up to 3.1 m within 0.3 m of each end, inside the wall's own plan.",
+  "exitBeacon": "5.6 m tall, x +-0.5, y 0..0.4: a gate post with a crossarm, two green lanterns (Exit_Glow), three ears hung from the brace and straw at its foot (Corn_Cut).",
+  "culling": "Props, Corn, Dirt and Exit_Glow are single-sided and closed where they can be seen; wall, node and rim ends are open because the neighbouring piece closes them."
+ }
+}

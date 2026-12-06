@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# kalan modlarin eksik parcalari (22 FBX)
+# kalan modlarin eksik parcalari (20 FBX)
 # blender -b --factory-startup --python ArtSource/Party/_build/build_remaining_modes.py
 import bpy, bmesh, math, os, sys, json
 from mathutils import Vector
@@ -359,113 +359,6 @@ def rl_watcher_head(mb):
     mb.face(base, K["skin"], hint=(0, 1, 0))
 
 
-def paint_rim(mb):
-    # 1.2 x 10 x 1.4
-    P = [(-0.6, 0.0), (0.6, 0.0), (0.6, 0.9), (0.35, 1.3), (0.25, 1.4), (-0.25, 1.4), (-0.35, 1.3), (-0.6, 0.9)]
-    n = len(P)
-    W = K["white"]
-    drips = {1: [(-3.2, 0.36, 0.3, K["magenta"]), (0.9, 0.26, 0.55, K["p_blue"]), (3.6, 0.4, 0.18, K["p_yel"])],
-             7: [(-1.6, 0.3, 0.42, K["p_grn"]), (2.4, 0.34, 0.25, K["magenta"])]}
-    chamf = {1: (2, 3), 7: (6, 5)}
-
-    def hint_of(e):
-        a = P[e]
-        b = P[(e + 1) % n]
-        return (b[1] - a[1], 0, -(b[0] - a[0]))
-
-    def strip(e, ya, yb, col):
-        a = P[e]
-        b = P[(e + 1) % n]
-        mb.face([(a[0], ya, a[1]), (b[0], ya, b[1]), (b[0], yb, b[1]), (a[0], yb, a[1])], col, hint=hint_of(e))
-    for e in (0, 4):
-        strip(e, -5.0, 5.0, K["purple"] if e == 4 else K["steel_l"])
-    for side in (1, 7):
-        x = P[side][0]
-        ds = sorted(drips[side])
-        ys = [-5.0]
-        for yc, w, ze, col in ds:
-            ys += [yc - w / 2, yc + w / 2]
-        ys.append(5.0)
-        di = {}
-        for idx, (yc, w, ze, col) in enumerate(ds):
-            di[1 + 2 * idx] = (yc, ze, col)
-        for s in range(len(ys) - 1):
-            ya, yb = ys[s], ys[s + 1]
-            hs = hint_of(side)
-            if s in di:
-                yc, ze, col = di[s]
-                tip = ze + 0.14
-                mb.face([(x, ya, 0.0), (x, yb, 0.0), (x, yb, tip), (x, yc, ze), (x, ya, tip)], W, hint=hs)
-                mb.face([(x, ya, tip), (x, yc, ze), (x, yb, tip), (x, yb, 0.9), (x, ya, 0.9)], col, hint=hs)
-                for e in chamf[side]:
-                    strip(e, ya, yb, col)
-            else:
-                mb.face([(x, ya, 0.0), (x, yb, 0.0), (x, yb, 0.9), (x, ya, 0.9)], W, hint=hs)
-                for e in chamf[side]:
-                    strip(e, ya, yb, W)
-    mb.face([(p[0], -5.0, p[1]) for p in P], W, hint=(0, -1, 0))
-    mb.face([(p[0], 5.0, p[1]) for p in P], W, hint=(0, 1, 0))
-
-
-def open_sector(mb, r0, r1, t0, t1, z0, z1, col, top=True, bottom=True):
-    p = [(r0 * math.cos(t0), r0 * math.sin(t0)), (r1 * math.cos(t0), r1 * math.sin(t0)),
-         (r1 * math.cos(t1), r1 * math.sin(t1)), (r0 * math.cos(t1), r0 * math.sin(t1))]
-    p = ccw(p)
-    for i in range(4):
-        a = p[i]
-        b = p[(i + 1) % 4]
-        mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], col, hint=(b[1] - a[1], a[0] - b[0], 0))
-    if top:
-        mb.face([(q[0], q[1], z1) for q in p], col, hint=(0, 0, 1))
-    if bottom:
-        mb.face([(q[0], q[1], z0) for q in p], col, hint=(0, 0, -1))
-
-
-def paint_pot(mb):
-    # 4 x 4 x 4: ekseni dik
-    n = 16
-    cyl(mb, 0, 0, 0.0, 0.12, 1.9, 1.9, n, K["steel"], top=K["steel"])
-    cyl(mb, 0, 0, 0.12, 1.2, 1.85, 1.85, n, K["silver"], bottom=False, top=K["silver"])
-    cyl(mb, 0, 0, 1.2, 2.6, 1.85, 1.85, n, K["white"], bottom=False, top=K["white"])
-    cyl(mb, 0, 0, 2.6, 3.5, 1.85, 1.85, n, K["silver"], bottom=False, top=K["silver"])
-    revolve(mb, [(1.62, 3.5), (2.0, 3.5), (2.0, 3.72), (1.62, 3.72), (1.62, 3.5)], n, [K["steel"], K["silver_l"], K["silver_l"], K["steel"]])
-    pc = [K["p_red"], K["p_blue"], K["p_yel"], K["p_grn"]]
-    for q in range(4):
-        sector(mb, 0.0001, 1.63, q * math.pi / 2, (q + 1) * math.pi / 2, 3.38, 3.58, pc[q])
-    drips = [(0.3, 0.42, 1.6, 0), (1.25, 0.32, 2.3, 1), (2.1, 0.5, 1.1, 2), (3.0, 0.36, 2.6, 3), (3.9, 0.44, 1.8, 0),
-             (4.75, 0.3, 2.9, 2), (5.55, 0.4, 2.0, 1)]
-    for t, w, ze, c in drips:
-        col = pc[c]
-        # damla govdesi kapagin altinda (3.72) biter: yuzleri kapakla cakismaz
-        open_sector(mb, 1.83, 1.97, t - w / 2, t + w / 2, ze, 3.72, col, top=False)
-        sector(mb, 1.8, 1.99, t - w * 0.38, t + w * 0.38, ze - 0.22, ze + 0.15, col, top=col)
-        sector(mb, 1.6, 2.0, t - w / 2, t + w / 2, 3.72, 3.8, col, top=col)
-    pts = [(1.95 * math.cos(math.pi * k / 10), 0.0, 3.72 + 0.26 * math.sin(math.pi * k / 10)) for k in range(11)]
-    # tek parca profil: ayri kirislerin yan yuzleri eklemde ust uste biniyordu
-    hw = 0.035
-    sec = []
-    for k in range(11):
-        a = Vector(pts[max(k - 1, 0)])
-        b = Vector(pts[min(k + 1, 10)])
-        t = (b - a).normalized()
-        nm = Vector((t.z, 0.0, -t.x))
-        if 0 < k < 10:
-            ts = (Vector(pts[k + 1]) - Vector(pts[k])).normalized()
-            nm = nm / max(nm.dot(Vector((ts.z, 0.0, -ts.x))), 0.5)
-        P = Vector(pts[k])
-        sec.append([P + nm * hw + Vector((0, hw, 0)), P - nm * hw + Vector((0, hw, 0)),
-                    P - nm * hw - Vector((0, hw, 0)), P + nm * hw - Vector((0, hw, 0))])
-    for k in range(10):
-        c = (Vector(pts[k]) + Vector(pts[k + 1])) / 2
-        for i in range(4):
-            j = (i + 1) % 4
-            mb.face([sec[k][i], sec[k][j], sec[k + 1][j], sec[k + 1][i]], K["steel_d"], away=c)
-    mb.face(sec[0], K["steel_d"], away=Vector(pts[1]))
-    mb.face(sec[10], K["steel_d"], away=Vector(pts[9]))
-    for sx in (-1, 1):
-        b2(mb, sx * 1.86 - 0.06, sx * 1.86 + 0.06, -0.12, 0.12, 3.3, 3.62, K["steel_d"])
-
-
 def drift_floor(mb):
     # 304 x 236 x 1.0
     def skids(mb):
@@ -680,8 +573,6 @@ PARTS = [
     ("RedLightStand", rl_stand, (16, 16, 2)),
     ("RedLightWatcherBody", rl_watcher_body, (7, 7, 16)),
     ("RedLightWatcherHead", rl_watcher_head, (8, 8, 8)),
-    ("PaintRim", paint_rim, (1.2, 10, 1.4)),
-    ("PaintPot", paint_pot, (4, 4, 4)),
     ("DriftFloor", drift_floor, (304, 236, 1.0)),
     ("DriftTyreWall", drift_tyre_wall, (1.6, 10, 1.4)),
     ("DriftCone", drift_cone, (0.5, 0.5, 0.8)),

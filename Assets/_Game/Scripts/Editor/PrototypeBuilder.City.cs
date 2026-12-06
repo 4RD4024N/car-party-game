@@ -22,7 +22,7 @@ namespace CarParty.EditorTools
             ["lamp"] = 120f, ["trafficlight"] = 150f, ["sign"] = 40f, ["hydrant"] = 70f, ["bench"] = 60f,
             ["trash"] = 25f, ["mailbox"] = 40f, ["bollard"] = 50f, ["phonebooth"] = 120f, ["fence"] = 30f,
             ["barrier"] = 25f, ["cone"] = 4f, ["tree_small"] = 80f, ["crate"] = 30f, ["planter"] = 60f,
-            ["newsstand"] = 50f, ["rail"] = 25f, ["crossing_arm"] = 20f, ["piece"] = 30f,
+            ["newsstand"] = 50f, ["rail"] = 25f, ["crossing_arm"] = 20f, ["piece"] = 30f, ["spraycan"] = 15f,
         };
 
         class CityMarkers

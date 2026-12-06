@@ -251,51 +251,6 @@ def b_NumberCell():
     return mb
 
 
-def hedge_profile(hs):
-    z0 = -7.0
-    p = [(hs, z0, C.STONE), (hs, z0 + 0.68, C.STONE_L), (hs - 0.04, z0 + 0.80, C.STONE_L)]
-    zb = [-6.15 + 2.55 * i for i in range(6)]
-    for i in range(5):
-        col = C.HEDGE_A if i % 2 == 0 else C.HEDGE_B
-        p.append((hs - 0.08, zb[i], col))
-        p.append((hs - 0.04, zb[i] + 0.12, col))
-        p.append((hs - 0.04, zb[i + 1] - 0.12, col))
-    p += [(hs - 0.08, 6.60, C.HEDGE_CAP), (hs - 0.03, 6.68, C.HEDGE_CAP), (hs - 0.03, 6.90, C.HEDGE_CAP), (hs - 0.11, 7.0, None)]
-    return p
-
-
-def b_MazeWall():
-    mb = MB()
-    sym_prism(mb, hedge_profile(0.5), C.HEDGE_TOP, C.STONE, "Y", 3.5)
-    return mb
-
-
-def b_MazeBlock():
-    mb = MB()
-    zstack(mb, hedge_profile(3.5), lambda h, z: ring4(h, z), C.STONE, C.HEDGE_TOP)
-    return mb
-
-
-def b_MazeFloor():
-    mb = MB()
-    prof = [(111.8, -0.5, C.DIRT_D), (112.0, -0.4, C.DIRT_D), (112.0, 0.5, C.DIRT_D), (110.8, 0.5, None)]
-    zstack(mb, prof, lambda h, z: ring4(h, z), C.DIRT_D, C.DIRT)
-    return mb
-
-
-def b_MazeExit():
-    mb = MB()
-    a, b = 3.15, 2.85
-    parts = grid([-a, -b, b, a], [-a, -b, b, a], lambda i, j, x, y: None if (i == 1 and j == 1) else (C.EXIT, "f"))
-    w, th = 1.5, 0.5
-    for k in range(3):
-        t = 2.1 - 1.1 * k
-        parts.append(([(0, t), (0, t - th), (w, t - w - th), (w, t - w)], C.EXIT, "c"))
-        parts.append(([(0, t), (-w, t - w), (-w, t - w - th), (0, t - th)], C.EXIT, "c"))
-    slab(mb, parts, [-0.03, 0.03], XY, lambda t, k: C.EXIT_D, bot=C.EXIT_D)
-    return mb
-
-
 def b_CtfFloor():
     mb = MB()
     prof = [(69.8, -0.5, C.GRASS_D), (70.0, -0.42, C.GRASS_D), (70.0, 0.48, None)]
@@ -940,10 +895,6 @@ def b_StuntHub():
 PARTS = [
     ("SpleefCell", b_SpleefCell, (7.92, 7.92, 1.0)),
     ("NumberCell", b_NumberCell, (4.92, 4.92, 1.0)),
-    ("MazeWall", b_MazeWall, (1.0, 7.0, 14.0)),
-    ("MazeBlock", b_MazeBlock, (7.0, 7.0, 14.0)),
-    ("MazeFloor", b_MazeFloor, (224.0, 224.0, 1.0)),
-    ("MazeExit", b_MazeExit, (6.3, 6.3, 0.06)),
     ("CtfFloor", b_CtfFloor, (140.0, 76.0, 1.0)),
     ("CtfWall", b_CtfWall, (1.0, 10.0, 3.0)),
     ("CtfBlock", b_CtfBlock, (8.0, 14.0, 3.0)),

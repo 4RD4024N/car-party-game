@@ -32,7 +32,7 @@ The status column uses these labels:
 | 13 | KRAL ARABASI | Turnuva Meydanı (T+R of Kale Bahçesi), Çöl Kalesi (R), Oyuncak Odası (N, replaces Buz Kalesi), Batık Atlantis (N) | code |
 | 14 | LABİRENT | Çit Labirenti (K), Mısır Tarlası (R), Antik Tapınak (R), Dev Kütüphane (N) | code (generator variants) |
 | 15 | MAYIN TARLASI | Cephe Hattı (K), Dev Mayın Avcısı (N), Savana (N), Tuz Gölü (N) | code |
-| 16 | BOYA SAVAŞI | Ressam Atölyesi (T+R), Holi Festivali (N), Çizgi Roman (N), Çini Avlusu (N) | code |
+| 16 | BOYA SAVAŞI | Boya Fabrikası (N), Buz Gölü (N) | scene (Blender) |
 | 17 | TRON | Sanal Izgara (K), Derin Okyanus Çukuru (N), Retrowave Gün Batımı (N), Aurora Taş Çemberi (N) | code |
 | 18 | GECE AVI | Lanetli Köy (K, one corner changed), Gece Hayvanat Bahçesi (N), Dev Mantar Ormanı (N), Sular Altındaki Kasaba (N) | code |
 | 19 | TRAFİKTE SAKLAMBAÇ | Merkez Şehir (K), İstanbul Mahallesi (N), Banliyö (N), Neon Tokyo (N) | code (TrafficCity presets) |
@@ -1179,46 +1179,44 @@ Y-split, S-curve, square); the path generator respects the mask. The edge is **W
   - `MineSaltWall` (salt block, 10 m)
   - `MineSaltShimmer`
 
-### 3.16 BOYA SAVAŞI (code; wave 2)
-Constraint: the paint grid is one quad and texture. Layouts use a **paintable mask** (cells that are solid and
-unpaintable: obstacles, holes) and the outline. The edge is **Wall**: rim collider 2.4 m (the art may stay low) plus
-the shell. This fixes the 1.4 m rim.
+### 3.16 BOYA SAVAŞI (modelled scenes)
+The four code-built arenas (Ressam Atölyesi, Holi Festivali, Çizgi Roman, Çini Avlusu) were removed. The paint war
+plays only on Blender-modelled scenes listed in `PaintMode.mapScenes`, in this order (the arena index, `map.paint.N`):
 
-**1. Ressam Atölyesi (T+R of the sky floor)**
-- **Theme / mood:** an artist's loft on a bright morning. The floor is a giant canvas.
-- **Layout:** square. Two **paint-tube ramps**, and an **easel bridge** across one diagonal.
-- **New parts:**
-  - `PaintStudioTube` (3 x 10 x 2)
-  - `PaintStudioEasel` (bridge 6 x 30 x 3)
-  - `PaintStudioJar`
-  - `PaintStudioLoft` (backdrop)
+| N | Arena | Scene | Model / script | Builder |
+|---|---|---|---|---|
+| 0 | **Boya Fabrikası** (Paint Factory) | `Map_Paint_Factory` | `PaintFactory.fbx` / `PaintFactory.py` | `PrototypeBuilder.PaintFactory.cs` |
+| 1 | **Buz Gölü** (Ice Lake) | `Map_Paint_IceLake` | `PaintIceLake.fbx` / `PaintIceLake.py` | `PrototypeBuilder.PaintIceLake.cs` |
+| 2 | **Lale Bahçesi** (Tulip Garden) | `Map_Paint_Tulip` | `PaintTulip.fbx` / `PaintTulip.py` | `PrototypeBuilder.PaintTulip.cs` |
+| 3 | **Grafiti Parkı** (Graffiti Park) | `Map_Paint_Graffiti` | `PaintGraffiti.fbx` / `PaintGraffiti.py` | `PrototypeBuilder.PaintGraffiti.cs` |
 
-**2. Holi Festivali (N)**
-- **Theme / mood:** an Indian colour festival street at late afternoon. Powder clouds, marigold garlands, a temple gate.
-- **Layout:** a **long rectangle, 2:1** (needs `cellsX` / `cellsZ`). A **market island** of stalls (unpaintable)
-  splits the middle into two lanes.
-- **Twist:** the bombs fall as **powder clouds**: same mechanic, new FX.
-- **New parts:**
-  - `PaintHoliGate`
-  - `PaintHoliStall`
-  - `PaintHoliGarland`
-  - `PaintHoliDrum`
+Each is a 40 x 40 grid of 3 m cells; its Blender script writes the paintable mask
+to `Resources/PaintMaps/Paint<Name>Mask.txt`, and the scene's `PAINT_` mesh carries the paint layer.
 
-**3. Çizgi Roman (N)**
-- **Theme / mood:** a comic book page. Halftone dots, ink outlines, "POW!" signs.
-- **Layout:** **4 panels** separated by gutter walls, each with 2 gaps: chokepoints.
-- **New parts:**
-  - `PaintComicGutter` (10 m)
-  - `PaintComicBubble`
-  - `PaintComicPow`
+**Painting (fine grid).** The mask stays 40 x 40, but the paint is a 240 x 240 grid over the same 120 m square
+(`PaintMode.TexelsPerCell` = 6, 0.5 m texels; texels under a `#` cell take no paint), in `PaintGrid.cs` / `PaintMode.Grid.cs`:
 
-**4. Çini Avlusu (N)**
-- **Theme / mood:** an Ottoman han courtyard with İznik tiles at dusk. Arcades, lanterns, a central fountain.
-- **Layout:** an **octagon** with a central **şadırvan** (unpaintable, solid) and a ring of 8 arcade columns.
-- **New parts:**
-  - `PaintTileFountain` (10 dia x 4)
-  - `PaintTileArcade` (backdrop and columns)
-  - `PaintTileLantern`
+- Every physics step each grounded car paints its footprint, an oriented rectangle of `footprintWidth` x `footprintLength`
+  (2.0 x 4.5 m, the same for every car model), and the sweep from its last pose. Score = texels of your paint; the HUD shows
+  the share of the paintable texels (a car's `ModeValue` is its paint's texel count).
+- Bombs still lie on mask cells (the replicated `PartyModeNet` cells, `BombBit`; `b` cells get none); the splash is a disc of
+  `bombRadius` x 3 m on the fine grid, sent as the splash event so it is the same everywhere.
+- Network: the host's grid is the score. Clients paint their own copy from the cars they see, with the same code; the host
+  sends 15 rows every 0.25 s (run-length, or 4 bits a texel where that is shorter: the whole floor every 4 s), the whole floor
+  to a late joiner and at the whistle, and a clear at round start. A client's paint under a second old outlasts the rows.
+- Look: the layer's runtime material is `Resources/PaintMaps/PaintLayer.mat` (shader `CarParty/Map Paint Floor`, one for all arenas;
+  the scenes' own `_PaintLayer.mat` is only the fallback). It reads the paint texture through a world-fixed cellular (Voronoi)
+  wobble, adds droplets and a glossy rim, and never draws on unpaintable texels. Look only: the score never sees it.
+
+- **Lale Bahçesi**: an oval meadow inside the square (kerb and tulip beds on three sides, a timber quay on the canal on the fourth; the paint layer
+  stops at the quay). Floor picture `PaintTulip_Floor.png`, still canal water (`CarParty/Map Water`), the mill's sails turn, 46 loose props
+  (pot, crate, churn, cart, bale, barrow, fence, bike).
+- **Grafiti Parkı**: the full square with 12 m rounded corners (the three cells in each corner are solid). Floor picture `PaintGraffiti_Floor.png`,
+  every sprayed surface on `PaintGraffiti_Murals.png` (4096, own UVs), a spray off the giant can, 50 loose props (cone, trash, crate, spraycan, barrier).
+- Both are built and checked headlessly (`-executeMethod CarParty.EditorTools.PrototypeBuilder.BuildAndCheckPaintTulip` / `BuildAndCheckPaintGraffiti`)
+  and rebuilt by the upkeep when their FBX changes (`UpdatePaintArenas` in `PrototypeBuilder.PaintArenas.cs`, which also holds what the arenas share:
+  scene frame, layer and floor materials, the contract check). A further arena: its own builder file, one line in `UpdatePaintArenas`, its scene in
+  `PaintModelledScenes`, its name in `PaintMode.SceneArenaNames` and `map.paint.N` in the Loc files, its floor's surface in `MapFloorSurfaces`.
 
 ### 3.17 TRON (code; wave 2)
 Constraint: a flat floor (2D trails), a shrinking edge, an outer solid wall. The shrink shape becomes per-arena

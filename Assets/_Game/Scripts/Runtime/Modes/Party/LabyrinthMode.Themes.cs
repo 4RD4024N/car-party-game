@@ -27,26 +27,6 @@ namespace CarParty.Modes
             return pick;
         }
 
-        string WallArt => Arena switch { CornArena => "MazeCornWall", TempleArena => "MazeTempleWall", LibraryArena => "MazeLibraryWall", _ => "MazeWall" };
-        string BlockArt => Arena switch { CornArena => "MazeCornBlock", TempleArena => "MazeTempleBlock", LibraryArena => "MazeLibraryBlock", _ => "MazeBlock" };
-        string FloorArt => Arena switch { CornArena => "MazeCornFloor", TempleArena => "MazeTempleFloor", LibraryArena => "MazeLibraryFloor", _ => "MazeFloor" };
-
-        Color ThemeWallColor => Arena switch
-        {
-            CornArena => new Color(0.31f, 0.48f, 0.27f),
-            TempleArena => new Color(0.85f, 0.82f, 0.75f),
-            LibraryArena => MazeLibraryWallColor,
-            _ => WallColor,
-        };
-
-        Color ThemeFloorColor => Arena switch
-        {
-            CornArena => new Color(0.55f, 0.5f, 0.42f),
-            TempleArena => new Color(0.71f, 0.68f, 0.6f),
-            LibraryArena => MazeLibraryFloorColor,
-            _ => FloorColor,
-        };
-
         (Color colour, float start, float end) ThemeFog => Arena switch
         {
             CornArena => (new Color(0.86f, 0.74f, 0.52f), fogStart + 2f, fogEnd + 4f),
@@ -60,7 +40,8 @@ namespace CarParty.Modes
         {
             if (Arena == LibraryArena && templateLinks != null) { BuildMazeLibrary(); return; }
             if (Arena == CornArena && templateLinks != null) { CornFieldDecor(); return; }
-            if (Arena == GardenArena || templateLinks == null) return;
+            if (templateLinks == null) return;
+            if (Arena == GardenArena) { GardenDecor(); return; }
             if (MazeTempleDoorDecor()) return;
             // old temple dressing: only for a maze size the chambers do not fit
             var onPath = new HashSet<Vector2Int>(templatePath ?? new List<Vector2Int>());
@@ -79,10 +60,10 @@ namespace CarParty.Modes
                     var facing = Quaternion.LookRotation(openWorld.sqrMagnitude > 0.01f ? openWorld.normalized : Vector3.forward);
                     if (k % 4 == 0)
                         ArenaKit.Box(wallRoot, "Statue", world + back + Vector3.up * 2f, new Vector3(2f, 4f, 2f), new Color(0.27f, 0.27f, 0.29f),
-                            facing, art: "MazeTempleStatue");
+                            facing, art: Kit("Statue"));
                     else
                         ArenaKit.Box(wallRoot, "Urn", world + back + Vector3.up * 0.8f, new Vector3(1.2f, 1.6f, 1.2f), new Color(0.77f, 0.42f, 0.27f),
-                            facing, art: "MazeTempleUrn");
+                            facing, art: Kit("Urn"));
                 }
             }
 

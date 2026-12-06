@@ -38,9 +38,6 @@ namespace CarParty.Modes
         [Tooltip("Share of the round's time after which the HUD shows the right way at every turn.")]
         [SerializeField, Range(0f, 1f)] float wayHintAt = 0.65f;
 
-        static readonly Color WallColor = new(0.32f, 0.36f, 0.3f);
-        static readonly Color FloorColor = new(0.55f, 0.5f, 0.42f);
-        static readonly Color ExitColor = new(0.3f, 0.95f, 0.4f);
 
         /// <summary>Region order for players: one in every quadrant first, then the mirrored halves.</summary>
         static readonly int[] RegionOrder = { 0, 2, 4, 6, 1, 3, 5, 7 };
@@ -124,6 +121,9 @@ namespace CarParty.Modes
             if (wallRoot) Destroy(wallRoot.gameObject);
             floorRoot = wallRoot = null;
             wallPieces.Clear();
+            kitOn = false;
+            kitNodes.Clear();
+            kitInnerEdges.Clear();
         }
 
         void Start()
@@ -147,16 +147,9 @@ namespace CarParty.Modes
         {
             floorRoot = ArenaKit.Root("LabyrinthArena");
             float span = HalfSpan * 2f + cellSize * 8f;
-            ArenaKit.Box(floorRoot, "Floor", center - Vector3.up * 0.5f, new Vector3(span, 1f, span), ThemeFloorColor, art: FloorArt);
+            KitFloor(span);
             // 5 m rim far outside: out of the maze is out of the round, but nobody drops off the world
-            float rim = span * 0.5f;
-            for (int side = 0; side < 4; side++)
-            {
-                Vector3 normal = Quaternion.Euler(0f, side * 90f, 0f) * Vector3.forward;
-                Vector3 along = Vector3.Cross(Vector3.up, normal);
-                ArenaKit.LongBox(floorRoot, "Rim", center + normal * rim + Vector3.up * 2.5f,
-                    Abs(along * span + normal * 1f + Vector3.up * 5f), ThemeWallColor, WallArt);
-            }
+            KitRim(floorRoot, span * 0.5f, KitRimHeight);
         }
 
         static Vector3 Abs(Vector3 v) => new(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
@@ -396,9 +389,12 @@ namespace CarParty.Modes
             ApplyMazeLibraryProfile();
             if (wallRoot) Destroy(wallRoot.gameObject);
             wallRoot = ArenaKit.Root("LabyrinthWalls");
+            kitOn = KitWallsReady;
+            if (!kitOn) Debug.LogError($"[CarParty] Labyrinth: the {ThemeCode} kit is missing (Resources/MazeKit); its walls will not show.");
 
             var east = new bool[N + 1, N];
             var north = new bool[N, N + 1];
+            KitBegin(east, north);
             void Open(Vector2Int a, Vector2Int b)
             {
                 if (a.x != b.x) east[Mathf.Min(a.x, b.x) + 1, a.y] = true;
@@ -412,8 +408,7 @@ namespace CarParty.Modes
                 if (Mathf.Abs(outward.x) > 0.5f) east[outward.x > 0f ? exit.x + 1 : exit.x, exit.y] = true;
                 else north[exit.x, outward.y > 0f ? exit.y + 1 : exit.y] = true;
                 var mark = CellWorld(exit) + new Vector3(outward.x, 0f, outward.y) * (cellSize * 0.5f);
-                ArenaKit.Box(wallRoot, "ExitMark", mark + Vector3.up * 0.03f, new Vector3(cellSize * 0.9f, 0.06f, cellSize * 0.9f), ExitColor,
-                    Quaternion.LookRotation(new Vector3(outward.x, 0f, outward.y)), collider: false, art: "MazeExit");
+                KitExit(exit, outward, mark);
             }
 
             // inner walls (between two cells of a region) are one piece per cell so one can be smashed; the same template wall is one piece in every region, kept by its index (see WallIndex);
@@ -432,12 +427,10 @@ namespace CarParty.Modes
             {
                 var edge = kv.Key;
                 int index = kv.Value;
-                // walls that cross or meet end to end must not share a plane (they would flicker): breakable inner walls a little slimmer than the runs,
-                // each direction's tops a little apart, and every other inner wall in a line a hair slimmer and lower again
-                float odd = ((edge.east ? edge.z : edge.x) & 1) * 0.01f;
-                var piece = edge.east
-                    ? Wall(new Vector3((edge.x - Q) * cellSize, 0f, (edge.z + 0.5f - Q) * cellSize), new Vector3(wallThickness - Slim - odd * 2f, wallHeight + TopStep * 0.5f - odd, cellSize + wallThickness))
-                    : Wall(new Vector3((edge.x + 0.5f - Q) * cellSize, 0f, (edge.z - Q) * cellSize), new Vector3(cellSize + wallThickness, wallHeight - TopStep * 0.5f - odd, wallThickness - Slim - odd * 2f));
+                // collider a little slimmer than the runs it may cross
+                var piece = KitInnerWall(edge.east, edge.x, edge.z, index, edge.east
+                    ? new Vector3(wallThickness - Slim, wallHeight, cellSize + wallThickness)
+                    : new Vector3(cellSize + wallThickness, wallHeight, wallThickness - Slim));
                 if (!wallPieces.TryGetValue(index, out var pieces)) wallPieces[index] = pieces = new List<GameObject>();
                 pieces.Add(piece);
             }
@@ -450,12 +443,13 @@ namespace CarParty.Modes
                 Runs(x => !north[x, z] && !innerEdges.ContainsKey((false, x, z)), N, (from, to) => Wall(new Vector3(((from + to) * 0.5f - Q) * cellSize, 0f, (z - Q) * cellSize),
                     new Vector3((to - from) * cellSize + wallThickness, wallHeight, wallThickness)));
 
+            KitFixedWalls(innerEdges);
+            // the diagonal blocks are walled in on every side: nobody sees them
             for (int region = 0; region < 8; region += 2)
                 for (int i = 0; i < Q; i++)
                 {
                     var g = MapCell(new Vector2Int(i, i), region);
-                    ArenaKit.Box(wallRoot, "Block", CellWorld(g) + Vector3.up * (wallHeight - TopStep) * 0.5f,
-                        new Vector3(cellSize, wallHeight - TopStep, cellSize), ThemeWallColor, art: BlockArt);
+                    Solid(wallRoot, "Block", CellWorld(g) + Vector3.up * (wallHeight - TopStep) * 0.5f, new Vector3(cellSize, wallHeight - TopStep, cellSize));
                 }
             ThemeDecor();
             // The temple and the library build their own shell.
@@ -479,28 +473,8 @@ namespace CarParty.Modes
             }
         }
 
-        // a wall: one piece in the garden maze (model stretched to the run), pieces a cell long in the themed ones (their models would smear on a long run); returns the first piece
-        GameObject Wall(Vector3 offset, Vector3 size)
-        {
-            float longSide = Mathf.Max(size.x, size.z);
-            float piece = cellSize + wallThickness;
-            if (Arena == 0 || longSide <= piece * 1.2f)
-                return ArenaKit.LongBox(wallRoot, "Wall", center + offset + Vector3.up * size.y * 0.5f, size, ThemeWallColor, WallArt);
-            int pieces = Mathf.CeilToInt(longSide / piece);
-            float each = longSide / pieces;
-            Vector3 along = size.x > size.z ? Vector3.right : Vector3.forward;
-            GameObject first = null;
-            for (int i = 0; i < pieces; i++)
-            {
-                Vector3 at = offset + along * ((i + 0.5f) * each - longSide * 0.5f);
-                // neighbours overlap by a centimetre: every other piece a hair slimmer and lower, so the overlap shows one face, not two fighting
-                float slim = i % 2 == 1 ? 0.02f : 0f;
-                Vector3 one = size.x > size.z ? new Vector3(each + 0.01f, size.y - slim, size.z - slim) : new Vector3(size.x - slim, size.y - slim, each + 0.01f);
-                var go = ArenaKit.LongBox(wallRoot, "Wall", center + at + Vector3.up * one.y * 0.5f, one, ThemeWallColor, WallArt);
-                first ??= go;
-            }
-            return first;
-        }
+        // a run of fixed wall: one collider (the kit's segments show it)
+        GameObject Wall(Vector3 offset, Vector3 size) => Solid(wallRoot, "Wall", center + offset + Vector3.up * size.y * 0.5f, size);
 
         /// <summary>The replicated index of the inner wall between <paramref name="a"/> and its right or upper neighbour <paramref name="b"/>: east walls first, then north (see WallCellCount).</summary>
         int WallIndex(Vector2Int a, Vector2Int b) => (a.x != b.x ? 0 : Q * Q) + a.x * Q + a.y;
@@ -551,6 +525,7 @@ namespace CarParty.Modes
                     if (piece) Destroy(piece);
                 wallPieces.Remove(index);
             }
+            KitBreak(index);
         }
 
         /// <summary>Every machine: the walls the host marked smashed (the replicated cells) come down here too.</summary>

@@ -208,6 +208,48 @@ namespace CarParty.Modes
             Splashed?.Invoke(kind, point, size, color);
         }
 
+        /// <summary>Paint war, on the clients: rows of the host's floor (first row, how many, as PaintGrid.Encode wrote them, and whether they overrule what was just painted here), and the floor bared.</summary>
+        public static event Action<int, int, byte[], bool> PaintRows;
+        public static event Action PaintCleared;
+
+        /// <summary>Most rows of the paint floor in one message (240 texels a row, at most half a byte each: under 4 KB).</summary>
+        public const int MaxPaintRows = 30;
+
+        public bool HasRemoteClients => IsServer && IsSpawned && NetworkManager.ConnectedClientsIds.Count > 1;
+
+        /// <summary>Host: the paint floor's rows to every client, or to one (a late joiner).</summary>
+        public void SendPaintRows(int firstRow, int rows, byte[] data, bool exact, ulong only = Nobody)
+        {
+            if (!IsServer || !IsSpawned || data == null) return;
+            if (only == Nobody) PaintRowsRpc((ushort)firstRow, (byte)rows, data, exact);
+            else if (only != NetworkManager.LocalClientId && NetworkObject.IsNetworkVisibleTo(only))
+                PaintRowsToRpc((ushort)firstRow, (byte)rows, data, exact, RpcTarget.Single(only, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        void PaintRowsRpc(ushort firstRow, byte rows, byte[] data, bool exact) => OnPaintRows(firstRow, rows, data, exact);
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        void PaintRowsToRpc(ushort firstRow, byte rows, byte[] data, bool exact, RpcParams rpcParams) => OnPaintRows(firstRow, rows, data, exact);
+
+        void OnPaintRows(int firstRow, int rows, byte[] data, bool exact)
+        {
+            if (IsServer || data == null || rows <= 0 || rows > MaxPaintRows || data.Length > 1 + MaxPaintRows * 128) return;
+            PaintRows?.Invoke(firstRow, rows, data, exact);
+        }
+
+        /// <summary>Host: a new paint round, every client's floor bare.</summary>
+        public void ClearPaint()
+        {
+            if (IsServer && IsSpawned) PaintClearRpc();
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        void PaintClearRpc()
+        {
+            if (!IsServer) PaintCleared?.Invoke();
+        }
+
         public void Boom(Vector3 point, float size)
         {
             if (IsServer && IsSpawned) BoomRpc(point, size);

@@ -893,10 +893,11 @@ MonoBehaviour:
   mapScenes:
   - Map_Paint_Factory
   - Map_Paint_IceLake
+  - Map_Paint_Tulip
+  - Map_Paint_Graffiti
   factoryLayer: {fileID: 0}
   onlyArena: -1
   floorCenter: {x: -1400, y: 300, z: -1400}
-  cellsPerSide: 48
   cellSize: 3
   brush: 2.6
   bombEvery: 7
@@ -1519,6 +1520,7 @@ MonoBehaviour:
     rollTransfer: 1
     tireFriction: 1.3
     steeredWheelGrip: 1.05
+    driveGrip: 1
     peakSlipRatio: 0.1
     peakSlipAngleDeg: 7
     loadSensitivity: 0.13

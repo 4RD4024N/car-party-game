@@ -521,7 +521,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[PaintIceLake] Shore check: {casts} rays out from the open cells, the shore's wall {nearest:F1}..{farthest:F1} m from the centre (paint square {PaintIceLakeHalf:F0}), gaps {gaps}");
             if (gaps > 0 || casts == 0) Fail("the shore leaves gaps");
 
-            // every open cell can be driven to from the ring the cars start on (PaintStudioArena.SpawnPose: 0.62 of the half side), and the ring is clear all round
+            // every open cell can be driven to from the ring the cars start on (PaintMode.SpawnPose: 0.62 of the half side), and the ring is clear all round
             if (masked)
             {
                 float ring = PaintIceLakeHalf * 0.62f;
@@ -588,7 +588,7 @@ namespace CarParty.EditorTools
             bool inBuild = EditorBuildSettings.scenes.Any(b => b.path == PaintIceLakePath && b.enabled);
             var listed = File.Exists(PlaygroundScenePath) ? PaintModeMapScenesInFile(File.ReadAllText(PlaygroundScenePath)) : null;
             Debug.Log($"[PaintIceLake] Registered: in the build {inBuild}, PaintMode.mapScenes [{(listed == null ? "?" : string.Join(", ", listed))}], floor centre {origin}");
-            if (!inBuild || listed == null || !listed.SequenceEqual(new[] { PaintFactoryScene, PaintIceLakeScene })) Fail("the scene is not registered as arena 5, after the factory");
+            if (!inBuild || listed == null || !listed.SequenceEqual(PaintArenaScenesBuilt()) || System.Array.IndexOf(listed, PaintIceLakeScene) != 1) Fail("the scene is not registered as the second arena, after the factory");
             return ok;
         }
     }

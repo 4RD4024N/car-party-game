@@ -17,18 +17,12 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>The paint war on all four arenas with bots (PAINT_BOTS: comma list of counts, default "7,3,1"), ~20 s each. Logs to Recordings/Wave2/paint (or PAINT_OUT). Explicit</summary>
+    /// <summary>The paint war on each modelled arena (Boya Fabrikası, Buz Gölü, Lale Bahçesi, Grafiti Parkı) with bots (PAINT_BOTS: comma list of counts, default "7,3,1"), ~20 s each. Logs to Recordings/Wave2/paint (or PAINT_OUT). Explicit</summary>
     [Explicit, Category("Playtest")]
     public class PaintMapsPlaytest
     {
+        static readonly string[] Arenas = { "Map_Paint_Factory", "Map_Paint_IceLake", "Map_Paint_Tulip", "Map_Paint_Graffiti" };
         static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("PAINT_OUT") is { Length: > 0 } o ? o : "Recordings/Wave2/paint");
-        static readonly string[][] Keys =
-        {
-            new[] { "PaintStudioBrush", "PaintStudioCanvas", "PaintStudioEasel", "PaintStudioFan", "PaintStudioJar", "PaintStudioLoft", "PaintStudioRim", "PaintStudioTube", "PaintStudioTubeBlue" },
-            new[] { "PaintHoliDrum", "PaintHoliGarland", "PaintHoliGate", "PaintHoliHouse", "PaintHoliHouseB", "PaintHoliRim", "PaintHoliStall", "PaintHoliStallB" },
-            new[] { "PaintComicBam", "PaintComicBubble", "PaintComicCity", "PaintComicCloud", "PaintComicCorner", "PaintComicGutter", "PaintComicHero", "PaintComicHey", "PaintComicPat", "PaintComicPost", "PaintComicPow", "PaintComicRim" },
-            new[] { "PaintTileArcade", "PaintTileColumn", "PaintTileFountain", "PaintTileGarland", "PaintTileLantern", "PaintTilePigeon", "PaintTileRim", "PaintTileSkyline" },
-        };
         readonly List<string> problems = new();
         readonly List<string> report = new();
 
@@ -77,17 +71,21 @@ namespace CarParty.Tests
             var type = typeof(PaintMode);
             var only = type.GetField("onlyArena", F);
             var rootField = type.GetField("root", F);
-            var countsField = type.GetField("counts", F);
+            var countsField = type.GetProperty("Counts", F);
             var bombsField = type.GetField("bombs", F);
             var blocked = type.GetMethod("CellBlocked", F);
             var cellCount = type.GetProperty("PaintableCells", F);
+            var texelCount = type.GetProperty("PaintableTexels");
             var arenaProp = type.GetProperty("Arena", F);
             var nameProp = type.GetProperty("ArenaName", F);
             var sideX = type.GetProperty("SideX", F);
             var sideZ = type.GetProperty("SideZ", F);
             var fallDepth = type.GetField("fallDepth", F);
+            var scenes = (string[])typeof(GameMode).GetField("mapScenes", F).GetValue(paint);
+            CollectionAssert.AreEqual(Arenas, scenes, "the paint war's arenas: the modelled scenes, in arena order");
+            foreach (string scene in scenes) Assert.IsTrue(Resources.Load<TextAsset>(PaintMode.MaskResourceFor(scene)), "no mask for " + scene);
             Time.captureFramerate = 30;
-            for (int arena = 0; arena < 4; arena++)
+            for (int arena = 0; arena < scenes.Length; arena++)
             {
                 only.SetValue(paint, arena);
                 yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 60f);
@@ -96,14 +94,13 @@ namespace CarParty.Tests
                 gm.RequestStartMatch();
                 yield return Wait(() => gm.State == GameState.Playing, 120f);
                 string name = (string)nameProp.GetValue(paint);
-                string expect = arena == 0 ? "code:PaintMode" : $"code:PaintMode#{arena}";
+                string expect = scenes[arena];
                 int built = (int)arenaProp.GetValue(paint);
                 var root = rootField.GetValue(paint) as Transform;
                 Vector3 center = paint.Center;
-                var missing = Keys[arena].Where(k => !ArenaKit.HasModel(k)).ToList();
                 int renderers = root ? root.GetComponentsInChildren<Renderer>(false).Length : -1;
                 int colliders = root ? root.GetComponentsInChildren<Collider>(false).Length : -1;
-                Log($"{name}: key {paint.MapKey} {(paint.MapKey == expect ? "ok" : "WRONG want " + expect)} arena {built} root {(root ? root.name : "NONE")} cells {sideX.GetValue(paint)}x{sideZ.GetValue(paint)} paintable {cellCount.GetValue(paint)} center {center} renderers {renderers} colliders {colliders} missingModels [{string.Join(",", missing)}]");
+                Log($"{name}: key {paint.MapKey} {(paint.MapKey == expect ? "ok" : "WRONG want " + expect)} arena {built} root {(root ? root.name : "NONE")} cells {sideX.GetValue(paint)}x{sideZ.GetValue(paint)} paintable {cellCount.GetValue(paint)} (texels {texelCount.GetValue(paint)} of {PaintMode.FineSide}x{PaintMode.FineSide}) center {center} renderers {renderers} colliders {colliders}");
                     if (root)
                     {
                         var top = root.GetComponentsInChildren<Renderer>(false).Where(r => r.enabled).GroupBy(r => r.transform.parent == root ? r.name : r.transform.parent.name)
@@ -111,7 +108,6 @@ namespace CarParty.Tests
                         Log($"{name} enabled renderers {root.GetComponentsInChildren<Renderer>(false).Count(r => r.enabled)}: {string.Join(" ", top)}");
                     }
                     Survey(paint, name, center, (int)sideX.GetValue(paint) * (int)sideZ.GetValue(paint), blocked);
-                    if (arena == 0) Profiles(center, (int)sideX.GetValue(paint) * 1.5f);
 
                 var players = NetworkPlayer.All.Where(p => p).ToList();
                 var last = new Dictionary<NetworkPlayer, Vector3>();
@@ -164,15 +160,15 @@ namespace CarParty.Tests
                             mark[p] = p.transform.position;
                         }
                         var counts = (int[])countsField.GetValue(paint);
-                        Log($"{name} t{Time.time - start:0}: bare {counts[0]}/{cellCount.GetValue(paint)}, bombs {((List<int>)bombsField.GetValue(paint)).Count}; {paint.Status}");
+                        Log($"{name} t{Time.time - start:0}: bare texels {counts[0]}/{texelCount.GetValue(paint)}, bombs {((List<int>)bombsField.GetValue(paint)).Count}; {paint.Status}");
                     }
                     yield return null;
                 }
                 var final = (int[])countsField.GetValue(paint);
-                int total = (int)cellCount.GetValue(paint);
+                int total = (int)texelCount.GetValue(paint);
                 int sum = final.Sum();
                 var dist = players.Where(p => p).Select(p => path[p]).OrderBy(d => d).ToList();
-                Log($"SUMMARY {name}: painted {100 - final[0] * 100 / Mathf.Max(1, total)}%, sumCounts {sum}/{total}, perPlayer [{string.Join(",", final.Skip(1))}], path min {dist.First():0} med {dist[dist.Count / 2]:0} max {dist.Last():0}, stuck5s [{string.Join(",", players.Where(p => p).Select(p => still[p]))}], startInSolid {startInSolid}, inSolid {inSolid}/{samples}, jumps {teleports}, minY {minY:0.0} (fall {fallY:0.0}), maxY {maxY:0.0}, maxX {maxX:0.0}, maxZ {maxZ:0.0}, state {gm.State}");
+                Log($"SUMMARY {name}: painted {100f - final[0] * 100f / Mathf.Max(1, total):0.0}% of {total} texels, sumCounts {sum}/{total}, perPlayer [{string.Join(",", final.Skip(1))}], path min {dist.First():0} med {dist[dist.Count / 2]:0} max {dist.Last():0}, stuck5s [{string.Join(",", players.Where(p => p).Select(p => still[p]))}], startInSolid {startInSolid}, inSolid {inSolid}/{samples}, jumps {teleports}, minY {minY:0.0} (fall {fallY:0.0}), maxY {maxY:0.0}, maxX {maxX:0.0}, maxZ {maxZ:0.0}, state {gm.State}");
                 if (gm.State == GameState.Playing) gm.RequestEndMatch();
                 yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 60f);
             }
@@ -196,24 +192,6 @@ namespace CarParty.Tests
                 else if (solid && top < 0.5f) solidFlat++;
             }
             Log($"{name} survey: cells {cellCount}, openRaised {openRaised}, solidFlat {solidFlat}, noFloor {none} [{string.Join(" ", odd)}]");
-        }
-
-        static float Top(Vector3 at, Vector3 center)
-        {
-            float top = float.NegativeInfinity;
-            foreach (var hit in Physics.RaycastAll(at + Vector3.up * 24f, Vector3.down, 40f, ~0, QueryTriggerInteraction.Ignore))
-                if (!hit.collider.GetComponentInParent<NetworkPlayer>()) top = Mathf.Max(top, hit.point.y - center.y);
-            return top;
-        }
-
-        // studio slopes: height along the bridge and along each tube's up-slope
-        void Profiles(Vector3 center, float half)
-        {
-            Vector3 d = new Vector3(1f, 0f, 1f).normalized;
-            Log("bridge: " + string.Join(" ", Enumerable.Range(-8, 17).Select(k => Top(center + d * (k * 2f), center).ToString("0.0"))));
-            float o = Mathf.Floor(half * 0.5f / 3f) * 3f + 1.5f;
-            Log("tube0 (+X): " + string.Join(" ", Enumerable.Range(-3, 7).Select(k => Top(center + new Vector3(-o + k * 2f, 0f, o), center).ToString("0.0"))));
-            Log("tube1 (-X): " + string.Join(" ", Enumerable.Range(-3, 7).Select(k => Top(center + new Vector3(o - k * 2f, 0f, -o), center).ToString("0.0"))));
         }
 
         void Log(string line)

@@ -55,7 +55,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Paint_DrivingPaintsYourColourAndTheMostWins()
         {
-            // first arena (studio): the spots below are clear there
+            // first arena (Boya Fabrikasi): the spots below are clear there
             typeof(PaintMode).GetField("onlyArena", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .SetValue(gm.Modes.First(m => m is PaintMode), 0);
             yield return StartMode<PaintMode>();
@@ -64,15 +64,169 @@ namespace CarParty.Tests
             Assert.IsTrue(player.TeamColorIs(PaintMode.PaintColor(1)), "the car wears its paint");
             int cell = mode.CellAt(player.transform.position);
             Assert.GreaterOrEqual(cell, 0, "the car starts on the floor");
-            yield return Wait.Until(() => (net.Cell(cell) & 0x0F) == 1, 2f, "the floor under the car painted");
-            Vector3 elsewhere = mode.CellCenter(cell) + new Vector3(18f, 0.6f, 0f);
+            Vector3 start = player.transform.position;
+            yield return Wait.Until(() => mode.PaintAt(start) == 1, 2f, "the floor under the car painted");
+            Assert.AreEqual(0, mode.PaintAt(start + new Vector3(19.4f, 0f, 1.4f)), "not where it has not been");
+            Vector3 elsewhere = mode.CellCenter(cell) + new Vector3(19.4f, 0.6f, 1.4f);
             player.Teleport(elsewhere, Quaternion.identity);
-            int other = mode.CellAt(elsewhere);
-            yield return Wait.Until(() => (net.Cell(other) & 0x0F) == 1, 3f, "painted where it went");
-            yield return Wait.Until(() => player.ModeValue >= 4, 2f, "the cells counted");
+            yield return Wait.Until(() => mode.PaintAt(elsewhere) == 1, 3f, "painted where it went");
+            Assert.AreEqual(1, mode.PaintAt(elsewhere + new Vector3(0.7f, 0f, 1.8f)), "the whole footprint, 2 x 4.5 m");
+            Assert.AreEqual(0, mode.PaintAt(elsewhere + new Vector3(2.5f, 0f, 0f)), "and no wider");
+            // two footprints of 9 m2: 36 texels each
+            yield return Wait.Until(() => player.ModeValue >= 50, 2f, "the texels counted");
+            Assert.Less(player.ModeValue, 400, "a footprint or two, not cells");
+            var rank = mode.HudRank(player, gm.Players);
+            Assert.AreEqual(Mathf.RoundToInt(player.ModeValue * 100f / mode.PaintableTexels), (int)rank.Value, "the share of the paintable floor");
             EndSoon(mode);
             yield return Wait.Until(() => gm.State == GameState.RoundEnd, 3f, "the whistle");
             Assert.AreEqual(GameManager.WinPoints, player.Score, "the most paint wins");
+        }
+
+        // a straight run of open mask cells with open rows either side, on the first arena: its start cell and the cells it runs for (along +x)
+        static (int cell, int cells) OpenLane(int needed)
+        {
+            var rows = Resources.Load<TextAsset>(PaintMode.MaskResourceFor("Map_Paint_Factory")).text.Replace("\r", "").Split('\n');
+            const int side = PaintMode.ModelledCells;
+            bool Open(int x, int z) => rows[z - 1][x] == '.' && rows[z][x] == '.' && rows[z + 1][x] == '.';
+            for (int z = 2; z < side - 2; z++)
+            for (int x = 2, run = 0; x < side - 2; x++)
+            {
+                run = Open(x, z) ? run + 1 : 0;
+                if (run >= needed) return (z * side + x - run + 1, run);
+            }
+            Assert.Fail("no open lane in the paint factory's mask");
+            return default;
+        }
+
+        // the car put along a line a physics step at a time (its height left to its springs); returns where it ended
+        IEnumerator Drive(Vector3 from, Vector3 direction, float distance, float speed)
+        {
+            var body = player.GetComponent<Rigidbody>();
+            var rotation = Quaternion.LookRotation(direction);
+            var wait = new WaitForFixedUpdate();
+            float step = speed * Time.fixedDeltaTime;
+            int steps = Mathf.RoundToInt(distance / Mathf.Max(step, 0.01f));
+            // at rest at the start, the run, at rest at the end
+            for (int k = -25; k <= steps + 25; k++)
+            {
+                bool moving = k > 0 && k <= steps && speed > 0f;
+                Vector3 at = from + direction * (Mathf.Clamp(k, 0, steps) * step);
+                at.y = player.transform.position.y;
+                player.transform.SetPositionAndRotation(at, rotation);
+                Vector3 velocity = moving ? direction * speed : Vector3.zero;
+                velocity.y = body.linearVelocity.y;
+                body.linearVelocity = velocity;
+                body.angularVelocity = Vector3.zero;
+                yield return wait;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Paint_AStraightDrivePaintsAStripAsWideAsTheFootprint_WhateverTheCar()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            var paint = (PaintMode)gm.Modes.First(m => m is PaintMode);
+            typeof(PaintMode).GetField("onlyArena", hidden).SetValue(paint, 0);
+            // no bomb's splash in the sums
+            typeof(PaintMode).GetField("maxBombs", hidden).SetValue(paint, -1);
+            typeof(PaintMode).GetField("finaleSeconds", hidden).SetValue(paint, 0f);
+            yield return StartMode<PaintMode>();
+            var mode = (PaintMode)gm.Mode;
+            var net = PartyModeNet.Instance;
+            var reset = typeof(PaintMode).GetMethod("ResetPaint", hidden);
+            var model = (NetworkVariable<byte>)typeof(NetworkPlayer).GetField("carModel", hidden).GetValue(player);
+            var library = player.GetComponentInChildren<CarVisuals>(true).Library;
+            int first = player.CarModel, second = first;
+            for (int m = 0; m < library.Count && second == first; m++)
+                if (library.Selectable(m) != first) second = library.Selectable(m);
+            Assert.AreNotEqual(first, second, "two car models to compare");
+
+            var (cell, _) = OpenLane(12);
+            // two cells into the lane, 24 m along it
+            Vector3 from = mode.CellCenter(cell + 2) + Vector3.up * 0.6f, along = Vector3.right;
+            const float distance = 24f, speed = 20f;
+            var painted = new float[2];
+            for (int run = 0; run < 2; run++)
+            {
+                model.Value = (byte)(run == 0 ? first : second);
+                player.Teleport(from, Quaternion.LookRotation(along));
+                yield return new WaitForSeconds(1.2f);
+                Assert.AreEqual(run == 0 ? first : second, player.DrivenModel, "the car model driven");
+                yield return Drive(from, along, 0f, 0f);
+                reset.Invoke(mode, new object[] { net });
+                yield return Drive(from, along, 0f, 0f);
+                yield return new WaitForSeconds(0.35f);
+                int before = player.ModeValue;
+                Assert.That(before * mode.TexelArea, Is.InRange(mode.FootprintWidth * mode.FootprintLength * 0.8f, mode.FootprintWidth * mode.FootprintLength * 1.6f),
+                    "standing still: one footprint");
+                yield return Drive(from, along, distance, speed);
+                yield return new WaitForSeconds(0.35f);
+                painted[run] = (player.ModeValue - before) * mode.TexelArea;
+                Debug.Log($"[NewModeTests] paint strip, model {player.DrivenModel}: {painted[run]:F1} m2 over {distance} m (footprint {mode.FootprintWidth} m wide)");
+                Assert.AreEqual(mode.FootprintWidth * distance, painted[run], mode.FootprintWidth * distance * 0.1f, "area = footprint width x distance");
+                Assert.AreEqual(0, mode.PaintAt(from + along * (distance * 0.5f) + Vector3.forward * (mode.FootprintWidth * 0.5f + 0.8f)), "bare beside the strip");
+                Assert.AreEqual(1, mode.PaintAt(from + along * (distance * 0.5f) + Vector3.forward * (mode.FootprintWidth * 0.5f - 0.3f)), "painted to the strip's edge");
+            }
+            Assert.AreEqual(painted[0], painted[1], mode.FootprintWidth * distance * 0.03f, "every car paints the same strip");
+        }
+
+        /// <summary>Not a check: a still of painted floor (strips, a crossing, a splash) to ArtSource/Renders/paint_voronoi_ingame.png. Run by name.</summary>
+        [UnityTest, Explicit]
+        public IEnumerator Paint_Picture()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            var paint = (PaintMode)gm.Modes.First(m => m is PaintMode);
+            typeof(PaintMode).GetField("onlyArena", hidden).SetValue(paint, 0);
+            typeof(PaintMode).GetField("maxBombs", hidden).SetValue(paint, -1);
+            yield return StartMode<PaintMode>();
+            var mode = (PaintMode)gm.Mode;
+            var grid = (PaintGrid)typeof(PaintMode).GetProperty("Grid", hidden).GetValue(mode);
+            var (cell, _) = OpenLane(12);
+            Vector3 middle = mode.CellCenter(cell + 6);
+            // grid metres of the lane's middle
+            float half = PaintMode.FineSide * grid.Texel * 0.5f, mx = middle.x - mode.Center.x + half, mz = middle.z - mode.Center.z + half;
+            float hw = mode.FootprintWidth * 0.5f, hl = mode.FootprintLength * 0.5f;
+            void Strip(Vector2 from, Vector2 to, byte colour, float bend)
+            {
+                Vector2 last = from;
+                float lastYaw = Mathf.Atan2(to.x - from.x, to.y - from.y);
+                for (int k = 1; k <= 60; k++)
+                {
+                    float t = k / 60f;
+                    Vector2 at = Vector2.Lerp(from, to, t) + Vector2.Perpendicular(to - from).normalized * Mathf.Sin(t * Mathf.PI) * bend;
+                    float yaw = Mathf.Atan2(at.x - last.x, at.y - last.y);
+                    grid.StampSweep(mx + last.x, mz + last.y, lastYaw, mx + at.x, mz + at.y, yaw, hw, hl, colour);
+                    last = at;
+                    lastYaw = yaw;
+                }
+            }
+            Strip(new Vector2(-16f, -1.5f), new Vector2(16f, 1.5f), 2, 0f);
+            Strip(new Vector2(-12f, 3.5f), new Vector2(10f, -3.5f), 5, 2.2f);
+            Strip(new Vector2(4f, -4f), new Vector2(15f, 3.5f), 3, -1.5f);
+            grid.StampDisc(mx - 9f, mz - 1f, 3.2f, 7);
+            player.Teleport(middle + new Vector3(-30f, 0.6f, 0f), Quaternion.identity);
+            yield return new WaitForSeconds(0.5f);
+
+            var cameraObject = new GameObject("TestCamera");
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 50f;
+            var target = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            camera.targetTexture = target;
+            cameraObject.transform.position = middle + new Vector3(1f, 15f, -6f);
+            cameraObject.transform.LookAt(middle + new Vector3(0f, 0f, 0.5f));
+            yield return null;
+            camera.Render();
+            RenderTexture.active = target;
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            RenderTexture.active = null;
+            string folder = System.IO.Path.GetFullPath("ArtSource/Renders");
+            System.IO.Directory.CreateDirectory(folder);
+            System.IO.File.WriteAllBytes(folder + "/paint_voronoi_ingame.png", image.EncodeToPNG());
+            UnityEngine.Object.Destroy(image);
+            camera.targetTexture = null;
+            UnityEngine.Object.Destroy(cameraObject);
+            target.Release();
         }
 
         [UnityTest]

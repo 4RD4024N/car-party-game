@@ -405,10 +405,10 @@ namespace CarParty.EditorTools
             return match.Groups[1].Value.Split('\n').Where(l => l.StartsWith("  - ")).Select(l => l.Substring(4).Trim()).ToArray();
         }
 
-        /// <summary>PaintMode's modelled arenas, in arena order (4, 5, ...): each one's scene goes in mapScenes once its file exists. Add new ones at the end.</summary>
-        static readonly string[] PaintModelledScenes = { PaintFactoryScene, "Map_Paint_IceLake" };
+        /// <summary>PaintMode's arenas, in arena order (0, 1, ...): each one's scene goes in mapScenes once its file exists. Add new ones at the end.</summary>
+        static readonly string[] PaintModelledScenes = { PaintFactoryScene, "Map_Paint_IceLake", "Map_Paint_Tulip", "Map_Paint_Graffiti" };
 
-        /// <summary>Names the modelled scenes that exist PaintMode's map scenes (arenas 4+) and puts them in the build; no-op when both hold, so the upkeep calls it each time</summary>
+        /// <summary>Names the modelled scenes that exist PaintMode's map scenes (its arenas) and puts them in the build; no-op when both hold, so the upkeep calls it each time</summary>
         public static void RegisterPaintFactory()
         {
             if (!File.Exists(PlaygroundScenePath)) return;

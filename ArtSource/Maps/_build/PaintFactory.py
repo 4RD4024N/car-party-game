@@ -46,7 +46,7 @@ EAVE, RIDGE = 30.0, 38.0
 TOOTH = 26.0      # sawtooth span (6 teeth along y)
 TEETH = [-WALL + TOOTH * k for k in range(6)]
 SUN_EL = math.radians(55.0)  # light through the sawtooth glazing travels +y and down
-SPAWN_R = 37.2    # PaintStudioArena.SpawnPose: half * 0.62
+SPAWN_R = 37.2    # PaintMode.SpawnPose: half * 0.62
 
 CONC_A, CONC_B, CONC_C, CONC_DK, CONC_LT, JOINT = "9E9E98", "9A9A94", "9E9C94", "8E8E88", "B8B8B2", "7A7C74"
 LINE_Y, LINE_W = "D8C68A", "D9D9D3"
@@ -1437,7 +1437,7 @@ def write_mask():
     return rows, solid, soft
 
 def spawn_clearance():
-    """The least room round PaintStudioArena.SpawnPose's ring (any angle: its own obstacles can turn a start on)."""
+    """The least room round PaintMode.SpawnPose's ring (any angle: its own obstacles can turn a start on)."""
     return min(foot_dist(SPAWN_R * math.sin(math.radians(a)), SPAWN_R * math.cos(math.radians(a))) for a in range(0, 360, 2))
 
 def export_fbx(path):

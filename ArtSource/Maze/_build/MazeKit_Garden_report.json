@@ -1,0 +1,468 @@
+{
+ "theme": "Garden",
+ "code": "GDN",
+ "wallHeight": 14.0,
+ "pieces": [
+  {
+   "key": "MZ_GDN_WallA",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_WallA.fbx",
+   "boundsMin": [
+    -1.0,
+    -3.14,
+    0.0
+   ],
+   "boundsMax": [
+    1.0,
+    3.14,
+    14.0
+   ],
+   "tris": 5194,
+   "slots": [
+    "MZ_GDN_Hedge",
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_WallB",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_WallB.fbx",
+   "boundsMin": [
+    -1.0,
+    -3.14,
+    0.0
+   ],
+   "boundsMax": [
+    1.0,
+    3.14,
+    14.0
+   ],
+   "tris": 5346,
+   "slots": [
+    "MZ_GDN_Hedge",
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_WallC",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_WallC.fbx",
+   "boundsMin": [
+    -1.0,
+    -3.14,
+    0.0
+   ],
+   "boundsMax": [
+    1.0,
+    3.14,
+    14.0
+   ],
+   "tris": 5996,
+   "slots": [
+    "MZ_GDN_Hedge",
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_WallBroken",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_WallBroken.fbx",
+   "boundsMin": [
+    -1.99,
+    -3.1,
+    0.0
+   ],
+   "boundsMax": [
+    1.99,
+    3.1,
+    3.3973
+   ],
+   "tris": 1524,
+   "slots": [
+    "MZ_GDN_HedgeCut",
+    "MZ_GDN_Hedge",
+    "MZ_GDN_Stone"
+   ]
+  },
+  {
+   "key": "MZ_GDN_NodeEnd",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_NodeEnd.fbx",
+   "boundsMin": [
+    -1.0,
+    -0.64,
+    0.0
+   ],
+   "boundsMax": [
+    1.0,
+    1.0,
+    14.0
+   ],
+   "tris": 905,
+   "slots": [
+    "MZ_GDN_Stone",
+    "MZ_GDN_Hedge",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_NodeStraight",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_NodeStraight.fbx",
+   "boundsMin": [
+    -1.0,
+    -0.64,
+    0.0
+   ],
+   "boundsMax": [
+    1.0,
+    0.64,
+    14.0
+   ],
+   "tris": 826,
+   "slots": [
+    "MZ_GDN_Hedge",
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_NodeCorner",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_NodeCorner.fbx",
+   "boundsMin": [
+    -1.0,
+    -0.65,
+    0.0
+   ],
+   "boundsMax": [
+    0.65,
+    1.0,
+    14.0
+   ],
+   "tris": 972,
+   "slots": [
+    "MZ_GDN_Hedge",
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_NodeTee",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_NodeTee.fbx",
+   "boundsMin": [
+    -1.0,
+    -0.65,
+    0.0
+   ],
+   "boundsMax": [
+    0.65,
+    0.65,
+    14.0
+   ],
+   "tris": 733,
+   "slots": [
+    "MZ_GDN_Hedge",
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_NodeCross",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_NodeCross.fbx",
+   "boundsMin": [
+    -0.65,
+    -0.65,
+    0.0
+   ],
+   "boundsMax": [
+    0.65,
+    0.65,
+    14.0
+   ],
+   "tris": 646,
+   "slots": [
+    "MZ_GDN_Hedge",
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_FloorA",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_FloorA.fbx",
+   "boundsMin": [
+    -7.0,
+    -7.0,
+    -0.006
+   ],
+   "boundsMax": [
+    7.0,
+    7.0,
+    0.006
+   ],
+   "tris": 208,
+   "slots": [
+    "MZ_GDN_Gravel",
+    "MZ_GDN_Stone"
+   ]
+  },
+  {
+   "key": "MZ_GDN_FloorB",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_FloorB.fbx",
+   "boundsMin": [
+    -7.0,
+    -7.0,
+    -0.006
+   ],
+   "boundsMax": [
+    7.0,
+    7.0,
+    0.0089
+   ],
+   "tris": 212,
+   "slots": [
+    "MZ_GDN_Gravel",
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_Rim",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_Rim.fbx",
+   "boundsMin": [
+    -0.5,
+    -3.5,
+    0.0
+   ],
+   "boundsMax": [
+    0.5,
+    3.5,
+    5.0
+   ],
+   "tris": 108,
+   "slots": [
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut"
+   ]
+  },
+  {
+   "key": "MZ_GDN_RimCorner",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_RimCorner.fbx",
+   "boundsMin": [
+    -0.6,
+    -0.6,
+    0.0
+   ],
+   "boundsMax": [
+    0.6,
+    0.6,
+    5.4
+   ],
+   "tris": 52,
+   "slots": [
+    "MZ_GDN_Stone"
+   ]
+  },
+  {
+   "key": "MZ_GDN_ExitFloor",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_ExitFloor.fbx",
+   "boundsMin": [
+    -3.15,
+    -3.15,
+    0.0
+   ],
+   "boundsMax": [
+    3.15,
+    3.15,
+    0.06
+   ],
+   "tris": 418,
+   "slots": [
+    "MZ_GDN_Stone",
+    "MZ_GDN_Trim",
+    "MZ_GDN_Glow"
+   ]
+  },
+  {
+   "key": "MZ_GDN_ExitBeacon",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_ExitBeacon.fbx",
+   "boundsMin": [
+    -0.5,
+    0.0,
+    0.0
+   ],
+   "boundsMax": [
+    0.5,
+    0.4,
+    6.0
+   ],
+   "tris": 1644,
+   "slots": [
+    "MZ_GDN_Stone",
+    "MZ_GDN_Trim",
+    "MZ_GDN_Glow"
+   ]
+  },
+  {
+   "key": "MZ_GDN_Fountain",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_Fountain.fbx",
+   "boundsMin": [
+    -1.5,
+    -1.5,
+    0.0
+   ],
+   "boundsMax": [
+    1.5,
+    1.5,
+    2.2
+   ],
+   "tris": 1718,
+   "slots": [
+    "MZ_GDN_Stone",
+    "MZ_GDN_Trim"
+   ]
+  },
+  {
+   "key": "MZ_GDN_Topiary",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_Topiary.fbx",
+   "boundsMin": [
+    -0.9,
+    -0.9,
+    0.0
+   ],
+   "boundsMax": [
+    0.9,
+    0.9,
+    3.2
+   ],
+   "tris": 1078,
+   "slots": [
+    "MZ_GDN_Stone",
+    "MZ_GDN_HedgeCut",
+    "MZ_GDN_Hedge"
+   ]
+  },
+  {
+   "key": "MZ_GDN_Bench",
+   "file": "Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_Bench.fbx",
+   "boundsMin": [
+    -1.3,
+    -0.45,
+    0.0
+   ],
+   "boundsMax": [
+    1.3,
+    0.45,
+    1.1
+   ],
+   "tris": 944,
+   "slots": [
+    "MZ_GDN_Trim"
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "slot": "MZ_GDN_Hedge",
+   "baseColor": "T_MZ_GDN_Hedge_BaseColor.png",
+   "normal": "T_MZ_GDN_Hedge_Normal.png",
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.12,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_GDN_HedgeCut",
+   "baseColor": "T_MZ_GDN_HedgeCut_BaseColor.png",
+   "normal": "T_MZ_GDN_HedgeCut_Normal.png",
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.12,
+   "alphaClip": true,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_GDN_Stone",
+   "baseColor": "T_MZ_GDN_Stone_BaseColor.png",
+   "normal": "T_MZ_GDN_Stone_Normal.png",
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.2,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_GDN_Gravel",
+   "baseColor": "T_MZ_GDN_Gravel_BaseColor.png",
+   "normal": "T_MZ_GDN_Gravel_Normal.png",
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.14,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_GDN_Trim",
+   "baseColor": "T_MZ_GDN_Trim_BaseColor.png",
+   "normal": "T_MZ_GDN_Trim_Normal.png",
+   "ms": "T_MZ_GDN_Trim_MS.png",
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "alphaClip": false,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "emissionIntensity": 0.0,
+   "shader": "Lit"
+  },
+  {
+   "slot": "MZ_GDN_Glow",
+   "baseColor": "T_MZ_GDN_Glow_BaseColor.png",
+   "normal": null,
+   "ms": null,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "alphaClip": false,
+   "emission": [
+    0.3,
+    0.95,
+    0.4
+   ],
+   "emissionIntensity": 2.4,
+   "shader": "Lit"
+  }
+ ],
+ "textureFolder": "Assets/_Game/Art/Maze/Garden/Textures",
+ "notes": {
+  "tiling": "Hedge, Stone and Gravel tile every 7 m along a wall run (U = (localY + 3.5) / 7 on segments, local / 7 on nodes); the floor tiles twice across a 14 m tile.",
+  "hedgeSheet": "Hedge V: the bottom 1.75 m of the sheet is the wall's foot (hollows, stems, contact shade), the 5.25 m above it repeats on itself; pieces are cut at z = 7 and 12.25.",
+  "stoneSheet": "Stone V in metres up the sheet: 0-0.5 plinth course (moss, contact shade), 0.5-1 dressed stone, 1-7 ashlar in 0.5 m courses.",
+  "cut": "HedgeCut is one atlas for leaf tufts, ivy, roses, grass skirt, litter, bark and bare soil: two-sided, alpha clip 0.5. Card normals point out of the hedge and up on purpose: do not flip them for back faces. Turn on 'Mip Maps Preserve Coverage' for its BaseColor.",
+  "glow": "Glow BaseColor is already green; emission = BaseColor x emission colour x intensity. The lantern glass uses the sheet's bright centre.",
+  "skirt": "Wall and node bounds include the grass skirt (flat, z <= 0.018, out to 1.0 m from the wall line). It slopes 0.018 -> 0.003 so two skirts in a corner mitre instead of z-fighting.",
+  "props": "Fountain, Topiary and Bench fill their boxes; Bench backrest at -Y."
+ }
+}
