@@ -1,79 +1,124 @@
-using CarParty.Fx;
+using System.Collections.Generic;
+using CarParty.Players;
 using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The flag's four fields (golf club, forest camp, Mars base, pirate cove), each built by its own file; all 140 x 76 and fair to both teams</summary>
+    /// <summary>
+    /// The flag's fields: each of mapScenes is one, a whole scene modelled in Blender (golf club, forest camp, Mars base, pirate cove).
+    /// The scene's MapLinks hand the mode its two base markers (flag home, capture spot) and each team's starts; ground is read off the scene's colliders.
+    /// </summary>
     public partial class CaptureTheFlagMode
     {
-        const int Arenas = 4;
-        const int GolfArena = 0, ForestArena = 1, MarsArena = 2, PirateArena = 3;
-        static readonly string[] ArenaNames = { "Golf Kulübü", "Orman Kampı", "Mars Üssü", PirateArenaName };
+        static readonly Dictionary<string, string> SceneArenaNames = new()
+        {
+            ["Map_Ctf_Golf"] = "Golf Kulübü",
+            ["Map_Ctf_Forest"] = "Orman Kampı",
+            ["Map_Ctf_Mars"] = "Mars Üssü",
+            ["Map_Ctf_Pirate"] = "Korsan Koyu",
+        };
+
+        [Header("Field (set by the scene's map links)")]
+        [Tooltip("Red's flag home and capture spot: the marker sits on the ground where the flag stands.")]
+        [SerializeField] Transform redBase;
+        [SerializeField] Transform blueBase;
+        [Tooltip("Red's starts, facing the way to drive off; used in order, wrapping when there are more cars.")]
+        [SerializeField] Transform[] redSpawns = System.Array.Empty<Transform>();
+        [SerializeField] Transform[] blueSpawns = System.Array.Empty<Transform>();
+
+        [Tooltip("Always this field (its index in mapScenes: 0 golf club, 1 forest camp, 2 Mars base, 3 pirate cove), to try one out; -1: another each time.")]
+        [SerializeField] int onlyArena = -1;
+
+        // how far under its base a field lets a dropped flag fall before it goes home
+        const float FlagLostBelow = 8f;
+        // a carrier this far above or below its base marker isn't on the capture spot (raised decks, mesas)
+        const float CaptureHeight = 3f;
+
+        int Arenas => Mathf.Max(1, MapSceneCount);
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
-        string ArenaName => ArenaNames[Arena];
+        string ArenaScene => MapSceneAt(Arena);
+        string ArenaName => SceneArenaNames.TryGetValue(ArenaScene, out var name) ? name : ArenaScene;
         int lastArena = -1;
-        [Tooltip("Always this field (0 golf club, 1 forest camp, 2 Mars base, 3 pirate cove), to try one out; -1: another each time.")]
-        [SerializeField] int onlyArena = -1;
+
+        protected override bool BuildsOverSceneFor(int choice) => true;
+        protected override int SceneIndexFor(int choice) => Mathf.Abs(choice) % Arenas;
 
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
+            if (Arenas <= 1) return 0;
             int pick = Random.Range(0, lastArena >= 0 ? Arenas - 1 : Arenas);
             if (lastArena >= 0 && pick >= lastArena) pick++;
             lastArena = pick;
             return pick;
         }
 
+        // the scene brings the field; the mode adds only the two flags
         protected override void BuildMap()
         {
-            switch (Arena)
-            {
-                case GolfArena: BuildCtfGolf(); break;
-                case ForestArena: BuildForestRiver(); break;
-                case MarsArena: BuildCtfMarsMesa(); break;
-                case PirateArena: BuildPirate(); break;
-            }
+            root = ArenaKit.Root("FlagArena");
+            // the golf club keeps its pin flags; the other fields fly the plain ones
+            string art = ArenaScene == "Map_Ctf_Golf" ? "CtfGolfFlag_" : "Flag_";
+            redVisual = FlagVisual(Red, art + "Red");
+            blueVisual = FlagVisual(Blue, art + "Blue");
         }
 
-        // Mars has levels a one-floor grid can't read, so it has a road graph; the others use the grid (forest cell lines fit two lanes per bridge)
-        public override BotNavGraph Navigation => Arena == MarsArena ? CtfMarsMesaNav : null;
-        public override bool BotsMindTheEdge => Arena != MarsArena;
-        public override Bounds BotArea => Arena == ForestArena ? ForestRiverBotArea : base.BotArea;
+        public override BotNavGraph Navigation => null;
+        public override Bounds BotArea => new(center, new Vector3(size.x + 30f, 40f, size.y + 30f));
 
-        // depth under the floor where a dropped flag counts as off the arena (gully and crater are in play)
-        float FlagLostBelow => Arena == ForestArena ? 6f : Arena == MarsArena ? 5f : 2f;
-
-        float FlagDropY(Vector3 at)
+        public Vector3 BaseOf(string team)
         {
-            if (OnPirate) return PirateDropY(at);
-            if (Arena == ForestArena) return ForestRiverFlagY(at);
-            return (Arena == MarsArena ? CtfMarsMesaGroundY(at) : center.y) + 0.1f;
+            var marker = team == RedTeam ? redBase : blueBase;
+            if (marker) return marker.position;
+            return center + Vector3.right * (team == RedTeam ? -baseDistance : baseDistance);
         }
+
+        // where a flag stands at home: just over its base marker
+        Vector3 FlagHomeOf(string team) => BaseOf(team) + Vector3.up * 0.1f;
+
+        bool OnCaptureSpot(NetworkPlayer carrier, string team) =>
+            Mathf.Abs(carrier.transform.position.y - BaseOf(team).y) < CaptureHeight;
+
+        Pose SpawnOf(string team, int index)
+        {
+            var starts = team == RedTeam ? redSpawns : blueSpawns;
+            if (starts != null && starts.Length > 0)
+            {
+                var start = starts[index % starts.Length];
+                if (start)
+                {
+                    // a second lap of starts goes a little behind the first
+                    Vector3 back = index >= starts.Length ? -start.forward * 7f : Vector3.zero;
+                    return new Pose(start.position + back + Vector3.up * 0.6f, ArenaKit.Flat(start.forward));
+                }
+            }
+            Vector3 home = BaseOf(team);
+            Vector3 toCenter = Flat(center - home).normalized;
+            float lane = (index % 4 - 1.5f) * 9f;
+            return new Pose(home + toCenter * 12f + Vector3.forward * lane + Vector3.up * 0.6f, ArenaKit.Flat(toCenter));
+        }
+
+        static readonly RaycastHit[] GroundHits = new RaycastHit[16];
+
+        // the first static collider under a point a little above this one (cars and loose props skipped), so under a bridge is under it; the base's height when there is none
+        float GroundY(Vector3 at)
+        {
+            float top = at.y + 4f;
+            int n = Physics.RaycastNonAlloc(new Vector3(at.x, top, at.z), Vector3.down, GroundHits, 120f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < n; i++)
+            {
+                var body = GroundHits[i].collider.attachedRigidbody;
+                if (body && !body.isKinematic) continue;
+                if (GroundHits[i].point.y > best) best = GroundHits[i].point.y;
+            }
+            return float.IsNegativeInfinity(best) ? BaseOf(RedTeam).y : best;
+        }
+
+        float FlagDropY(Vector3 at) => GroundY(at) + 0.1f;
 
         // reset puts a car over the ground it is on, not lifted to or sunk through the floor
-        Vector3 ResetSpotAt(Vector3 at)
-        {
-            if (Arena == ForestArena) return ForestRiverResetSpot(at);
-            return new Vector3(at.x, (Arena == MarsArena ? CtfMarsMesaGroundY(at) : ResetFloorY(at)) + 0.8f, at.z);
-        }
-
-        // looks only: no collider
-        GameObject Prop(string name, Vector3 at, Vector3 boxSize, Color colour, float yaw, string art)
-        {
-            var go = ArenaKit.Box(root, name, at + Vector3.up * boxSize.y * 0.5f, boxSize, colour, Quaternion.Euler(0f, yaw, 0f), collider: false, art: art);
-            if (!ArenaKit.HasModel(art)) go.SetActive(false);
-            return go;
-        }
-
-        void Air(Vector3 sunAngles, Color sun, float strength, Color fog, float density, Color sky, Color ambientSky, Color ambientEquator,
-            Color ambientGround, float ambient)
-        {
-            var at = new GameObject("Atmosphere");
-            at.transform.SetParent(root, false);
-            at.transform.position = center;
-            at.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky()
-                .Configure(sunAngles, sun, strength, fog, density, sky, ambientSky, ambientEquator, ambientGround, ambient);
-        }
+        Vector3 ResetSpotAt(Vector3 at) => new(at.x, GroundY(at) + 0.8f, at.z);
     }
 }
