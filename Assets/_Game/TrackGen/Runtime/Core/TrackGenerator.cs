@@ -68,6 +68,8 @@ namespace CarParty.TrackGen
         [Tooltip("The marks' atlas material: must blend by vertex alpha (URP Particles/Unlit, transparent).")]
         [SerializeField] Material decalMaterial;
         [SerializeField] Material coneMaterial;
+        [Tooltip("URP Terrain/Lit material assigned to the generated Terrain so it renders in player builds (URP defaultTerrainMaterial is editor-only).")]
+        [SerializeField] Material terrainMaterial;
         [SerializeField] TrackValidationLimits validation = new();
         [Tooltip("Build the track when its scene loads (play mode and builds) and never save what is built: the scene keeps " +
                  "only this component and its definition. In the editor it is built as a preview when the scene opens.")]
@@ -83,6 +85,12 @@ namespace CarParty.TrackGen
         {
             get => roadMaterial;
             set => roadMaterial = value;
+        }
+
+        public Material TerrainMaterial
+        {
+            get => terrainMaterial;
+            set => terrainMaterial = value;
         }
 
         public TrackValidationLimits Validation => validation;
@@ -149,7 +157,11 @@ namespace CarParty.TrackGen
                 if (meshCollider.sharedMesh && !owned.Contains(meshCollider.sharedMesh) && !TrackPlacedModel.Owns(meshCollider))
                     owned.Add(meshCollider.sharedMesh);
             foreach (var terrain in root.GetComponentsInChildren<Terrain>(true))
+            {
                 if (terrain.terrainData && !owned.Contains(terrain.terrainData)) owned.Add(terrain.terrainData);
+                if (terrain.materialTemplate && terrain.materialTemplate != terrainMaterial && !owned.Contains(terrain.materialTemplate))
+                    owned.Add(terrain.materialTemplate);
+            }
 #if UNITY_EDITOR
             owned.RemoveAll(o => UnityEditor.EditorUtility.IsPersistent(o));
 #endif
@@ -586,6 +598,15 @@ namespace CarParty.TrackGen
             // terrain ignores parent rotation and scale
             go.transform.position = transform.TransformPoint(land.TerrainOrigin);
             result.terrain = go.GetComponent<Terrain>();
+            if (terrainMaterial)
+            {
+                result.terrain.materialTemplate = terrainMaterial;
+            }
+            else if (!result.terrain.materialTemplate)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+                if (shader) result.terrain.materialTemplate = new Material(shader) { name = "TrackGen_Terrain_Fallback" };
+            }
             result.terrain.drawInstanced = true;
             result.terrain.treeDistance = 1500f;
             result.terrain.treeBillboardDistance = 180f;

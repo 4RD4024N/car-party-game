@@ -96,6 +96,7 @@ namespace CarParty.TrackGen.EditorTools
                 if (!generator.GetBarrierMaterial(type)) return true;
             foreach (var slot in PropSlots)
                 if (!generator.GetPropMaterial(slot)) return true;
+            if (!generator.TerrainMaterial) return true;
             if (generator.Definition && !generator.Definition.biome) return true;
             var terrain = generator.Definition ? generator.Definition.terrain : null;
             if (terrain != null && terrain.enabled && (terrain.layers == null || terrain.layers.Length < 3 || System.Array.Exists(terrain.layers, l => !l)))
@@ -121,6 +122,8 @@ namespace CarParty.TrackGen.EditorTools
             foreach (var slot in PropSlots)
                 if (!generator.GetPropMaterial(slot))
                     generator.SetPropMaterial(slot, PlaceholderPropMaterial(slot));
+            if (!generator.TerrainMaterial)
+                generator.TerrainMaterial = TerrainMaterial();
             EditorUtility.SetDirty(generator);
             if (generator.Definition && !generator.Definition.biome)
             {
@@ -197,6 +200,21 @@ namespace CarParty.TrackGen.EditorTools
             "Decal" => DecalMaterial(),
             _ => Lit("M_TrackGen_Marshal", new Color(0.95f, 0.5f, 0.1f), null, Vector2.one, 0.3f),
         };
+
+        /// <summary>URP Terrain/Lit material so runtime-created terrains render in player builds.</summary>
+        public static Material TerrainMaterial()
+        {
+            const string path = MaterialsFolder + "/M_TrackGen_Terrain.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material) return material;
+            EnsureFolder(MaterialsFolder);
+            var shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+            if (!shader) return null;
+            material = new Material(shader) { name = "M_TrackGen_Terrain" };
+            AssetDatabase.CreateAsset(material, path);
+            AssetDatabase.SaveAssets();
+            return material;
+        }
 
         /// <summary>URP Particles/Unlit (multiplies by vertex colour so ribbons fade at their ends) over a four-band marks atlas</summary>
         static Material DecalMaterial()

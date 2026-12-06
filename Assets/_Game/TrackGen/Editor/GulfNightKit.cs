@@ -253,7 +253,7 @@ namespace CarParty.TrackGen.EditorTools
             venue.surroundings.yacht = Model("GV_Yacht");
             venue.surroundings.waterLevel = -1.5f;
             venue.surroundings.skylineCount = 10;
-            venue.surroundings.waterMaterial = Lit("GV_Water", new Color(0.04f, 0.2f, 0.25f), 0.93f, 0.15f, Color.black);
+            venue.surroundings.waterMaterial = WaterMaterial();
         }
 
         static ScatterRule Palm(string name, string model, float spacing, float density) => new()
@@ -298,6 +298,53 @@ namespace CarParty.TrackGen.EditorTools
         }
 
         // ------------------------------------------------------------------ textures and materials
+
+        /// <summary>Dusk marina sea using the project's CarParty/Map Water shader (ripples, depth tint, shore foam, twilight reflection).</summary>
+        static Material WaterMaterial()
+        {
+            string path = $"{MaterialsFolder}/GV_Water.mat";
+            var shader = Shader.Find("CarParty/Map Water");
+            if (!shader) return Lit("GV_Water", new Color(0.04f, 0.2f, 0.25f), 0.93f, 0.15f, Color.black);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool fresh = !material;
+            if (fresh) material = new Material(shader) { name = "GV_Water" };
+            else if (material.shader != shader) material.shader = shader;
+
+            var ripple = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Arenas/FootballTex/Water_N.jpg");
+            var foam = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Arenas/FootballTex/Water_Foam.jpg");
+            if (ripple) material.SetTexture("_RippleNormal", ripple);
+            if (foam) material.SetTexture("_FoamNoise", foam);
+
+            material.SetColor("_ShallowColor", new Color(0.14f, 0.56f, 0.58f, 1f));
+            material.SetColor("_DeepColor", new Color(0.02f, 0.13f, 0.22f, 1f));
+            material.SetColor("_SkyZenith", new Color(0.36f, 0.30f, 0.46f, 1f));
+            material.SetColor("_FoamColor", new Color(0.96f, 0.90f, 0.86f, 1f));
+            material.SetFloat("_DepthFade", 2.2f);
+            material.SetFloat("_Clarity", 1.4f);
+            material.SetFloat("_BedTint", 0.55f);
+            material.SetFloat("_Reflection", 0.62f);
+            material.SetFloat("_FoamWidth", 0.35f);
+            material.SetFloat("_FoamStrength", 0.95f);
+            material.SetFloat("_VertexFoam", 0f);
+            material.SetFloat("_CrestFoam", 0.08f);
+            material.SetFloat("_RippleSize", 8f);
+            material.SetFloat("_RippleStrength", 0.32f);
+            material.SetFloat("_RippleSpeed", 0.28f);
+            material.SetFloat("_Refraction", 0.035f);
+            material.SetFloat("_Caustics", 0.55f);
+            material.SetFloat("_Gloss", 380f);
+            material.SetFloat("_Glint", 2.4f);
+            material.SetFloat("_WaveHeight", 0.12f);
+            material.SetFloat("_WaveLength", 28f);
+            material.SetFloat("_WaveSpeed", 0.75f);
+            material.SetFloat("_WindAngle", 215f);
+            material.SetFloat("_Flow", 0f);
+            material.DisableKeyword("_FLOW");
+
+            if (fresh) AssetDatabase.CreateAsset(material, path);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
 
         /// <summary>Teal paint with wide diagonal bands of a lighter teal and a little grit; 8 m a tile.</summary>
         static Texture2D RunoffTexture() => SaveTexture("T_GV_Runoff", 256, (x, y, size) =>
