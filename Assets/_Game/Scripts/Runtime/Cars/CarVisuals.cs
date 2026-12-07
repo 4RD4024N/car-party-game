@@ -62,6 +62,7 @@ namespace CarParty.Cars
         void OnDestroy()
         {
             if (material) Destroy(material);
+            ClearTrim();
             ClearRimCopies();
             if (hatPaint) Destroy(hatPaint);
         }
@@ -121,6 +122,8 @@ namespace CarParty.Cars
                 DestroySafe(o);
             }
             body = null;
+            ClearTrim();
+            BodyVersion++;
             if (!library || library.Count == 0) return;
 
             var entry = library[model];
@@ -144,6 +147,8 @@ namespace CarParty.Cars
                 foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
             // own hull and wheel spots; play only, prefab keeps the shared chassis
             if (Application.isPlaying) GetComponent<CarController>().SetChassis(ChassisOf(entry));
+            // before BindWheels: CarDamage takes the glass it finds there as the whole pane
+            DressTrim(entry);
             BindWheels();
             if (Application.isPlaying) GetComponent<CarController>().SetHullShape(OutlineOf(entry));
         }

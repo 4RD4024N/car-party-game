@@ -182,7 +182,7 @@ namespace CarParty.Cars
 
         void FindGlass()
         {
-            foreach (var g in glass) if (g.cracked) Destroy(g.cracked);
+            DropCracked();
             glass.Clear();
             if (!body) return;
             foreach (var renderer in body.GetComponentsInChildren<Renderer>(true))
@@ -307,6 +307,14 @@ namespace CarParty.Cars
         {
             Color tint = g.stock.HasProperty(BaseColorId) ? g.stock.GetColor(BaseColorId) : Color.white;
             bool opaque = !g.stock.HasProperty("_Surface") || g.stock.GetFloat("_Surface") < 0.5f;
+            // the car's own glass cracks as it is; CarDirt keeps the cracked pane as dirty as the rest
+            if (g.stock.shader && g.stock.shader.name == CarVisuals.GlassShaderName)
+            {
+                var pane = new Material(g.stock) { name = g.stock.name + " (cracked)" };
+                pane.SetFloat(CrackId, 1f);
+                if (TryGetComponent(out CarVisuals visuals)) visuals.GrimedMaterials.Add(pane);
+                return pane;
+            }
             if (opaque)
             {
                 if (!damageShader) damageShader = Shader.Find("CarParty/Car Paint Damage");
@@ -782,8 +790,19 @@ namespace CarParty.Cars
                 if (part.mesh) Destroy(part.mesh);
             parts.Clear();
             Uncrack();
-            foreach (var g in glass) if (g.cracked) Destroy(g.cracked);
+            DropCracked();
             glass.Clear();
+        }
+
+        void DropCracked()
+        {
+            TryGetComponent(out CarVisuals visuals);
+            foreach (var g in glass)
+            {
+                if (!g.cracked) continue;
+                if (visuals) visuals.GrimedMaterials.Remove(g.cracked);
+                Destroy(g.cracked);
+            }
         }
 
         static float Hash(Vector3 p)

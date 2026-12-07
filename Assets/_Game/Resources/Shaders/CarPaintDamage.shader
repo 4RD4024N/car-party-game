@@ -42,72 +42,7 @@ Shader "CarParty/Car Paint Damage"
             float _Metallic, _Smoothness, _ClearCoat, _ClearCoatSmoothness, _ScratchScale, _Cutoff, _Cull, _Crack, _CrackScale;
             float _Flake, _Pearl, _Dirt;
         CBUFFER_END
-
-        float Hash3(float3 p)
-        {
-            p = frac(p * 0.3183099 + 0.1);
-            p *= 17.0;
-            return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
-        }
-
-        float Noise3(float3 x)
-        {
-            float3 i = floor(x);
-            float3 f = frac(x);
-            f = f * f * (3.0 - 2.0 * f);
-            return lerp(lerp(lerp(Hash3(i + float3(0,0,0)), Hash3(i + float3(1,0,0)), f.x),
-                             lerp(Hash3(i + float3(0,1,0)), Hash3(i + float3(1,1,0)), f.x), f.y),
-                        lerp(lerp(Hash3(i + float3(0,0,1)), Hash3(i + float3(1,0,1)), f.x),
-                             lerp(Hash3(i + float3(0,1,1)), Hash3(i + float3(1,1,1)), f.x), f.y), f.z);
-        }
-
-        float3 Hash33(float3 p)
-        {
-            p = float3(dot(p, float3(127.1, 311.7, 74.7)), dot(p, float3(269.5, 183.3, 246.1)), dot(p, float3(113.5, 271.9, 124.6)));
-            return frac(sin(p) * 43758.5453);
-        }
-
-        // cracked glass: cell edges in object space, 1 on a crack
-        float Cracks(float3 positionOS)
-        {
-            float3 p = positionOS * _CrackScale;
-            float3 cell = floor(p);
-            float f1 = 8.0, f2 = 8.0;
-            for (int z = -1; z <= 1; z++)
-            for (int y = -1; y <= 1; y++)
-            for (int x = -1; x <= 1; x++)
-            {
-                float3 c = cell + float3(x, y, z);
-                float d = distance(p, c + Hash33(c));
-                if (d < f1) { f2 = f1; f1 = d; }
-                else if (d < f2) f2 = d;
-            }
-            float edge = 1.0 - smoothstep(0.008, 0.03, f2 - f1);
-            float reach = max(_CrackCenter.w, 0.05);
-            float d = distance(positionOS, _CrackCenter.xyz) / reach;
-            float spread = 1.0 - smoothstep(0.55, 1.0, d + (Noise3(p * 1.7) - 0.5) * 0.35);
-            float3 dir = positionOS - _CrackCenter.xyz;
-            float ray = 1.0 - smoothstep(0.0, 0.025, abs(frac(atan2(dir.y + dir.z * 0.5, dir.x) * 1.1459 + Noise3(p * 0.8) * 0.3) - 0.5) * (0.4 + d));
-            return saturate(max(edge, ray * 0.7) * spread);
-        }
-
-        float Hash1(float n) { return frac(sin(n * 127.1) * 43758.5453); }
-
-        // car space in metres (x right, y up from the tyre bottoms, z forward) from _DirtFrame, so marks sit alike on every part
-        // a material nobody gave the frame (cracked glass) falls back to object space
-        void CarSpace(float3 positionWS, float3 positionOS, float3 normalWS, out float3 p, out float3 n)
-        {
-            if (_DirtFrame._m33 > 0.5)
-            {
-                p = mul(_DirtFrame, float4(positionWS, 1.0)).xyz;
-                n = normalize(mul((float3x3)_DirtFrame, normalWS));
-            }
-            else
-            {
-                p = positionOS;
-                n = normalize(mul((float3x3)unity_WorldToObject, normalWS));
-            }
-        }
+        #include "CarSurface.hlsl"
 
         // drawn lines: uv.x runs along them (m), density rows per metre across. each row has its own width and is on in stretches
         // amount 0 none, 1 nearly every row. px is metres per pixel: rows under a pixel turn into their average
@@ -146,6 +81,18 @@ Shader "CarParty/Car Paint Damage"
 
         // crash marks from the mask, lightest to worst: dulled lacquer, hairlines, the other thing's paint rubbed on, gouges to the primer,
         // paint flaked off in chips, bare brushed metal. soot on top. height (m, inout) feeds the bump: gouges and chips are cut in
+        // road grime (CarSurface.hlsl): dust mattes the lacquer first, wet mud shines a little
+        void Grime(float3 p, float3 n, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat, inout float height)
+        {
+            if (_Dirt <= 0.001) return;
+            GrimeLayers g = Grimed(p, n, _Dirt);
+            albedo = lerp(albedo, GrimeColour(g, _DirtColor.rgb), g.cover * 0.95);
+            metallic = lerp(metallic, 0.0, g.cover);
+            smoothness = lerp(smoothness, lerp(0.07, 0.42, g.wet), g.cover);
+            coat *= 1.0 - saturate(g.cover * 1.8);
+            height += g.height;
+        }
+
         void Damage(float2 mask, float3 p, float3 n, float px, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat,
             inout float fineHeight, inout float height)
         {
@@ -239,61 +186,6 @@ Shader "CarParty/Car Paint Damage"
             }
         }
 
-        // one drop per cell at most, kept clear of the cell walls so no neighbour is needed. chance 0..1 of a cell holding one
-        float Drops(float3 q, float chance)
-        {
-            float3 cell = floor(q);
-            float3 h = Hash33(cell);
-            if (h.x > chance) return 0.0;
-            float r = 0.10 + 0.16 * h.y;
-            float d = distance(q, cell + 0.26 + 0.48 * Hash33(cell + 5.3));
-            return 1.0 - smoothstep(r * 0.55, r, d);
-        }
-
-        // road grime in car space, from _Dirt: a dust film first (thicker on up and back facing panels, combed backwards by the wind),
-        // then spray thrown up from the wheels as drops, then mud caked on from the sills up, wet and dark in the middle and dry at its edge
-        void Grime(float3 p, float3 n, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat, inout float height)
-        {
-            if (_Dirt <= 0.001) return;
-            float broad = Noise3(p * 1.6 + 11.7);
-            float mid = Noise3(p * 7.0 + 2.3);
-            float fine = Noise3(p * 38.0 + 6.1);
-            float wind = Noise3(float3(p.x * 9.0, p.y * 14.0, p.z * 0.9) + 5.1);
-            float rear = smoothstep(0.6, -1.8, p.z);
-
-            float film = pow(abs(_Dirt), 0.7) * (0.20 + 0.30 * saturate(n.y) + 0.22 * saturate(-n.z) + 0.12 * rear)
-                * (0.4 + 0.6 * wind) * (0.6 + 0.4 * broad);
-
-            float top = lerp(0.04, 0.55, _Dirt) + (broad - 0.5) * 0.25 + rear * 0.15 * _Dirt;
-            float cake = smoothstep(0.0, 0.12, top - p.y + (mid - 0.5) * 0.14) * smoothstep(0.02, 0.2, _Dirt);
-
-            // thins out with height above the mud; drops are stretched back and down
-            float over = saturate(1.0 - (p.y - top) / 0.65);
-            float chance = _Dirt * over * over * (0.55 + 0.45 * rear);
-            float3 q = p * float3(1.0, 0.7, 0.55);
-            float spray = max(Drops(q * 34.0, chance), Drops(q * 80.0 + 3.7, chance * 1.3)) * (1.0 - cake);
-
-            float m = saturate(max(cake, max(film, spray * 0.9)));
-            float wet = cake * smoothstep(0.35, 0.7, mid) * smoothstep(0.03, 0.15, top - p.y);
-            half3 dry = lerp(_DirtColor.rgb, dot(_DirtColor.rgb, half3(0.299, 0.587, 0.114)).xxx, 0.25) * 1.25 + 0.04;
-            half3 mud = lerp(dry, _DirtColor.rgb * 0.55, wet) * (0.85 + 0.3 * fine);
-            albedo = lerp(albedo, mud, m * 0.95);
-            metallic = lerp(metallic, 0.0, m);
-            smoothness = lerp(smoothness, lerp(0.07, 0.42, wet), m);
-            coat *= 1.0 - saturate(m * 1.8);
-            height += cake * (0.0015 + 0.004 * mid + 0.001 * fine) + spray * 0.0012;
-        }
-
-        // normal bent by a height field (m) from its screen derivatives: no tangents needed
-        float3 Bump(float3 n, float3 positionWS, float height)
-        {
-            float3 dpx = ddx(positionWS), dpy = ddy(positionWS);
-            float3 r1 = cross(dpy, n), r2 = cross(n, dpx);
-            float det = dot(dpx, r1);
-            if (abs(det) < 1e-12) return n;
-            float3 grad = sign(det) * (ddx(height) * r1 + ddy(height) * r2);
-            return normalize(abs(det) * n - grad);
-        }
         ENDHLSL
 
         Pass
@@ -355,7 +247,7 @@ Shader "CarParty/Car Paint Damage"
                 half coat = _ClearCoat;
                 Finish(v.positionOS, view, n, albedo);
                 float3 carP, carN;
-                CarSpace(v.positionWS, v.positionOS, n, carP, carN);
+                CarSpace(_DirtFrame, v.positionWS, v.positionOS, n, carP, carN);
                 float px = length(fwidth(carP));
                 float fineHeight = 0.0, height = 0.0;
                 Damage(v.damage, carP, carN, px, albedo, metallic, smoothness, coat, fineHeight, height);
@@ -364,7 +256,7 @@ Shader "CarParty/Car Paint Damage"
                 n = Bump(n, v.positionWS, fineHeight * saturate(1.3 - px * 300.0) + height * saturate(1.3 - px * 40.0));
                 if (_Crack > 0.001)
                 {
-                    float crack = Cracks(v.positionOS) * _Crack;
+                    float crack = Cracks(v.positionOS, _CrackScale, _CrackCenter) * _Crack;
                     albedo = lerp(albedo, half3(0.72, 0.75, 0.78), crack * 0.6);
                     smoothness = lerp(smoothness, 0.3, crack * 0.8);
                     coat *= 1.0 - crack;

@@ -16,12 +16,16 @@ namespace CarParty.Cars
         const float TeleportDistance = 6f;
 
         static readonly int DirtId = Shader.PropertyToID("_Dirt"), DirtColorId = Shader.PropertyToID("_DirtColor"),
-            DirtFrameId = Shader.PropertyToID("_DirtFrame");
+            DirtFrameId = Shader.PropertyToID("_DirtFrame"), ScrubId = Shader.PropertyToID("_Scrub");
+        // a sliding tyre's tread is rubbed clean within a third of a second and dulls again over a few
+        const float ScrubRise = 3f, ScrubFade = 0.35f;
         static readonly Color RoadGrime = new(0.34f, 0.28f, 0.21f);
 
         CarController car;
         CarVisuals visuals;
         Material bound;
+        int boundBody = -1;
+        readonly float[] scrub = new float[4];
         Vector3 lastPosition;
         float ground;
         float amount;
@@ -64,10 +68,12 @@ namespace CarParty.Cars
             float moved = Vector3.Distance(position, lastPosition);
             lastPosition = position;
             if (!paint || !car) return;
-            if (paint != bound)
+            if (paint != bound || visuals.BodyVersion != boundBody)
             {
                 bound = paint;
+                boundBody = visuals.BodyVersion;
                 ground = MeasureGround();
+                System.Array.Clear(scrub, 0, scrub.Length);
             }
 
             if (car.IsInWorld && moved > 0.0005f && moved < TeleportDistance)
@@ -98,8 +104,30 @@ namespace CarParty.Cars
 
             paint.SetFloat(DirtId, amount);
             // crash marks are drawn in this frame too, so it is set on a clean car as well
-            paint.SetMatrix(DirtFrameId, Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * car.UnleanedBodyFrame());
+            var frame = Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * car.UnleanedBodyFrame();
+            paint.SetMatrix(DirtFrameId, frame);
             if (amount > 0f) paint.SetColor(DirtColorId, mud);
+            foreach (var grimed in visuals.GrimedMaterials)
+            {
+                if (!grimed) continue;
+                grimed.SetFloat(DirtId, amount);
+                grimed.SetColor(DirtColorId, mud);
+                grimed.SetMatrix(DirtFrameId, frame);
+            }
+
+            var wheels = car.Wheels;
+            for (int i = 0; i < scrub.Length && i < wheels.Count; i++)
+            {
+                float sliding = car.IsInWorld && wheels[i].grounded ? Mathf.Clamp01(wheels[i].slide) : 0f;
+                scrub[i] = Mathf.MoveTowards(scrub[i], sliding, (sliding > scrub[i] ? ScrubRise : ScrubFade) * Time.deltaTime);
+            }
+            foreach (var (wheel, tyre) in visuals.TyreMaterials)
+            {
+                if (!tyre) continue;
+                tyre.SetFloat(DirtId, amount);
+                tyre.SetColor(DirtColorId, mud);
+                tyre.SetFloat(ScrubId, wheel < scrub.Length ? scrub[wheel] : 0f);
+            }
         }
 
         // bottom of the tyres in car space, car standing: where the grime is measured up from
