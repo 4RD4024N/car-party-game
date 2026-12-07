@@ -31,10 +31,11 @@ namespace CarParty.Networking
         const int MaxPending = 64;
         const float RttRefresh = 0.5f;       // s
 
-        // a velocity change the owner got (or will get) that the states do not show yet
+        // a velocity change the owner got (or will get) that the states do not show yet, and how far it has moved the car since
         struct Pending
         {
             public Vector3 Velocity;
+            public Vector3 Offset;
             public float Until;
         }
 
@@ -47,14 +48,14 @@ namespace CarParty.Networking
         }
 
         readonly List<Pending> pending = new();
-        Vector3 offset, pushOffset;
+        Vector3 offset;
         Vector3 predictedVelocity;
 
         // a crash seen here: the velocity change its owner gets, the state velocity when it was seen, when, and the reply lag then
         const float CrashGrace = 0.1f;       // s past the lag and the fit before a crash the states never showed fades
         bool crashActive;
         Vector3 crashPush, crashBase;
-        float crashStart, crashLag;
+        float crashStart, crashPushAt, crashLag;
 
         readonly List<Sample> samples = new();
         bool hasState;
@@ -96,7 +97,7 @@ namespace CarParty.Networking
 
         public void Reset()
         {
-            offset = pushOffset = stateVelocity = predictedVelocity = Vector3.zero;
+            offset = stateVelocity = predictedVelocity = Vector3.zero;
             stateYawRate = 0f;
             crashActive = false;
             pending.Clear();
@@ -127,6 +128,7 @@ namespace CarParty.Networking
             else crashStart = now;
             crashActive = true;
             crashPush = velocityChange;
+            crashPushAt = now;
             crashBase = stateVelocity;
             crashLag = Mathf.Clamp(lag, 0.05f, 0.8f);
         }
@@ -134,9 +136,12 @@ namespace CarParty.Networking
         // what of the crash the states do not show yet
         Vector3 CrashRemaining(float now)
         {
-            float size = crashPush.magnitude;
+            // the owner's tyres take the crash's speed off as they do a push's (GripTime): held at full, the proxy flew on
+            // past where its owner stopped and was pulled back (a snap past Snap) once the states showed it
+            Vector3 push = crashPush * Mathf.Exp(-(now - crashPushAt) / GripTime);
+            float size = push.magnitude;
             if (size < 0.01f) return Vector3.zero;
-            Vector3 direction = crashPush / size;
+            Vector3 direction = push / size;
             float carried = Mathf.Clamp(Vector3.Dot(stateVelocity - crashBase, direction), 0f, size);
             Vector3 remaining = direction * (size - carried);
             // the owner never felt it (dropped there as an echo, or off the road by then): let go
@@ -306,13 +311,16 @@ namespace CarParty.Networking
                     crashOffset = remaining * Mathf.Min(now - crashStart, crashLag);
                 }
             }
-            if (pushOffset == Vector3.zero && pending.Count == 0)
+            if (pending.Count == 0)
             {
                 offset = Vector3.ClampMagnitude(crashOffset, MaxOffset);
                 return;
             }
+            // each push is shown ahead of the states only until they carry it (its reply lag), then it and the way it moved
+            // the car leave together. One offset summed over every push of a long shove grew for as long as the shove lasted
+            // (sumo: metres), was held while pushes kept coming and slid the car back when they stopped.
             float grip = Mathf.Exp(-dt / GripTime);
-            Vector3 push = Vector3.zero;
+            Vector3 push = Vector3.zero, held = Vector3.zero;
             for (int i = pending.Count - 1; i >= 0; i--)
             {
                 if (now >= pending[i].Until)
@@ -322,19 +330,13 @@ namespace CarParty.Networking
                 }
                 var p = pending[i];
                 push += p.Velocity;
+                p.Offset += p.Velocity * dt;
+                held += p.Offset;
                 p.Velocity *= grip;
                 pending[i] = p;
             }
-            pushOffset += push * dt;
             predictedVelocity += push;
-            // still pushed: the gap is real, keep it; done: the states carry the push now, blend into them
-            if (pending.Count == 0)
-            {
-                pushOffset *= Mathf.Exp(-dt / FadeTime);
-                if (pushOffset.sqrMagnitude < 1e-4f) pushOffset = Vector3.zero;
-            }
-            pushOffset = Vector3.ClampMagnitude(pushOffset, MaxOffset);
-            offset = Vector3.ClampMagnitude(pushOffset + crashOffset, MaxOffset);
+            offset = Vector3.ClampMagnitude(held + crashOffset, MaxOffset);
         }
 
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);

@@ -273,6 +273,86 @@ namespace CarParty.Networking
             return (ulong)Mathf.Max(0, status.m_nPing);
         }
 
+        /// <summary>A link's numbers for the dev overlay.</summary>
+        public struct LinkStats
+        {
+            public int Ping;                    // ms
+            public float QualityLocal, QualityRemote; // 0..1 of packets delivered, -1 unknown
+            public float OutBytesPerSec, InBytesPerSec, OutPacketsPerSec, InPacketsPerSec;
+            public int PendingReliable, UnackedReliable, Backlog;
+            public float QueueMs;
+            public bool Relayed, Fast;
+            public string RelayPop;             // Valve relay the traffic goes through, empty when direct
+        }
+
+        /// <summary>The clients' ids on the host, the host's on a client.</summary>
+        public IEnumerable<ulong> LinkIds
+        {
+            get
+            {
+                if (isServer)
+                    foreach (var id in clientToConnection.Keys) yield return id;
+                else if (serverConnection != HSteamNetConnection.Invalid) yield return ServerClientId;
+            }
+        }
+
+        public bool TryGetLinkStats(ulong clientId, out LinkStats stats)
+        {
+            stats = default;
+            var connection = isServer
+                ? clientToConnection.GetValueOrDefault(clientId, HSteamNetConnection.Invalid)
+                : serverConnection;
+            if (connection == HSteamNetConnection.Invalid || !SteamBootstrap.IsReady) return false;
+
+            var status = new SteamNetConnectionRealTimeStatus_t();
+            var lanes = new SteamNetConnectionRealTimeLaneStatus_t();
+            if (SteamNetworkingSockets.GetConnectionRealTimeStatus(connection, ref status, 0, ref lanes) != EResult.k_EResultOK) return false;
+            stats.Ping = status.m_nPing;
+            stats.QualityLocal = status.m_flConnectionQualityLocal;
+            stats.QualityRemote = status.m_flConnectionQualityRemote;
+            stats.OutBytesPerSec = status.m_flOutBytesPerSec;
+            stats.InBytesPerSec = status.m_flInBytesPerSec;
+            stats.OutPacketsPerSec = status.m_flOutPacketsPerSec;
+            stats.InPacketsPerSec = status.m_flInPacketsPerSec;
+            stats.PendingReliable = status.m_cbPendingReliable;
+            stats.UnackedReliable = status.m_cbSentUnackedReliable;
+            stats.QueueMs = status.m_usecQueueTime.m_SteamNetworkingMicroseconds / 1000f;
+            stats.Backlog = backlogs.TryGetValue(connection, out var backlog) ? backlog.Count : 0;
+
+            if (SteamNetworkingSockets.GetConnectionInfo(connection, out var info))
+            {
+                stats.Relayed = (info.m_nFlags & Constants.k_nSteamNetworkConnectionInfoFlags_Relayed) != 0;
+                stats.Fast = (info.m_nFlags & Constants.k_nSteamNetworkConnectionInfoFlags_Fast) != 0;
+                stats.RelayPop = stats.Relayed ? PopName(info.m_idPOPRelay.m_SteamNetworkingPOPID) : "";
+            }
+            return true;
+        }
+
+        // a POP id is its 3-4 letter code packed into an int, e.g. "fra"
+        static string PopName(uint id)
+        {
+            if (id == 0) return "?";
+            Span<char> chars = stackalloc char[4];
+            int n = 0;
+            for (int shift = 24; shift >= 0; shift -= 8)
+            {
+                char c = (char)((id >> shift) & 0xff);
+                if (c != 0) chars[n++] = c;
+            }
+            return new string(chars.Slice(0, n));
+        }
+
+        /// <summary>Every open connection (for per-connection config such as the dev network simulator).</summary>
+        internal IEnumerable<HSteamNetConnection> Connections
+        {
+            get
+            {
+                if (isServer)
+                    foreach (var connection in clientToConnection.Values) yield return connection;
+                else if (serverConnection != HSteamNetConnection.Invalid) yield return serverConnection;
+            }
+        }
+
         public override void Shutdown()
         {
             if (SteamBootstrap.IsReady)

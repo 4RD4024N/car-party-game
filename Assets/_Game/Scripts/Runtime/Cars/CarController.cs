@@ -1884,6 +1884,9 @@ namespace CarParty.Cars
         public float HitEchoWindow { get; set; } = 0.4f;
 
         readonly Dictionary<CarController, float> lastShoveFrom = new();
+        // closing speed of that shove; a repeat this much harder within HitEchoWindow is the same crash felt too softly the first time
+        readonly Dictionary<CarController, float> lastShoveImpact = new();
+        const float HarderEcho = 1.5f;
         // when a shove from that car last came in from its machine (the echo in OnCollisionEnter)
         readonly Dictionary<CarController, float> lastRemoteShoveFrom = new();
 
@@ -2122,8 +2125,19 @@ namespace CarParty.Cars
             // only another machine's car can come twice (directly and as a report)
             if (!other.simulate)
             {
-                if (lastShoveFrom.TryGetValue(other, out float last) && now - last < HitEchoWindow) return false;
+                if (lastShoveFrom.TryGetValue(other, out float last) && now - last < HitEchoWindow)
+                {
+                    // the same crash again. Felt here first as a softer meeting with the proxy (shown where its owner was a moment ago,
+                    // often slower), a much harder report from its owner adds only what this missed: dropped whole, the hitter's
+                    // machine showed this car flying off and then pulled it back
+                    float felt = lastShoveImpact.GetValueOrDefault(other);
+                    if (shove.Impact <= felt * HarderEcho) return false;
+                    float missed = 1f - felt / shove.Impact;
+                    shove.Push *= missed;
+                    shove.Yaw *= missed;
+                }
                 lastShoveFrom[other] = now;
+                lastShoveImpact[other] = shove.Impact;
             }
 
             rb.AddForce(shove.Push, ForceMode.VelocityChange);
