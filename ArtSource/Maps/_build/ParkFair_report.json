@@ -1,0 +1,206 @@
+{
+ "plan": {
+  "bays": 168,
+  "bays_per_ring": {
+   "1": 12,
+   "2": 28,
+   "3": 52,
+   "4": 76
+  },
+  "spawns": 12,
+  "bay_to_solid_min": 0.229,
+  "bay_to_train_min": 2.015,
+  "bay_to_fence_min": 0.915,
+  "bay_to_bay_min": 0.042,
+  "spawn_to_bay_min": 3.858,
+  "spawn_to_solid_min": 5.766,
+  "solid_to_train_min": 1.21
+ },
+ "ground_cells": {
+  "grass": [
+   "3F7A3A",
+   "4A8442"
+  ],
+  "gravel": [
+   "8E8D86",
+   "9A9A94"
+  ],
+  "ballast": [
+   "5A5F66",
+   "6B6E66"
+  ],
+  "verge": [
+   "4D3B2C",
+   "5E4A36"
+  ]
+ },
+ "scene": {
+  "tris": 24870,
+  "objects": {
+   "DECO_ParkFair_bayparts": 3696,
+   "DECO_ParkFair_bulbs_strings": 1920,
+   "DECO_ParkFair_outside": 1710,
+   "SOLID_ParkFair_fence": 1344,
+   "DECO_ParkFairBayLamp_* (168)": 1344,
+   "ROAD_ParkFair_floor": 1290,
+   "DECO_ParkFair_track": 1056,
+   "DECO_ParkFair_carousel": 1054,
+   "DECO_ParkFair_wheel": 910,
+   "DECO_ParkFair_wires": 864,
+   "DECO_ParkFair_cloth_tents": 816,
+   "SOLID_ParkFair_poles": 768,
+   "DECO_ParkFair_paint": 704,
+   "SOLID_ParkFair_island": 600,
+   "DECO_ParkFair_edging": 560,
+   "DECO_ParkFair_gondola_* (12)": 528,
+   "DECO_ParkFair_bulbs_fence": 504,
+   "DECO_ParkFair_coaster": 488,
+   "DECO_ParkFair_crossings": 480,
+   "DECO_ParkFair_bulbs_carousel": 448,
+   "SOLID_ParkFair_crossposts": 416,
+   "SOLID_ParkFair_booths": 378,
+   "DECO_ParkFair_gate": 282,
+   "DECO_ParkFair_bunting": 248,
+   "DECO_ParkFair_bulbs_coaster": 240,
+   "DECO_ParkFair_bulbs_wheel": 240,
+   "DECO_ParkFair_env_hills": 240,
+   "DECO_ParkFair_stalls": 234,
+   "DECO_ParkFair_outpoles": 192,
+   "DECO_ParkFair_wheelframe": 168,
+   "DECO_ParkFair_cloth_booths": 164,
+   "SOLID_ParkFair_towers": 156,
+   "DECO_ParkFair_glow_lanterns": 120,
+   "DECO_ParkFair_carouselbase": 92,
+   "DECO_ParkFair_bulbs_gate": 86,
+   "DECO_ParkFair_cloth_carousel": 64,
+   "DECO_ParkFair_cloth_gate": 64,
+   "DECO_ParkFair_cloth_kiosk": 64,
+   "DECO_ParkFair_env_terrain": 62,
+   "DECO_ParkFair_glow_warn_1": 40,
+   "DECO_ParkFair_glow_warn_2": 40,
+   "DECO_ParkFair_glow_warn_3": 40,
+   "DECO_ParkFair_glow_warn_4": 40,
+   "DECO_ParkFair_glow_stalls": 30,
+   "DECO_ParkFair_glow_kiosk": 28,
+   "DECO_ParkFair_glow_gate": 26,
+   "DECO_ParkFair_boothflags": 18,
+   "DECO_ParkFair_glow_booths": 14
+  },
+  "lot_size": [
+   111.714,
+   111.714,
+   3.85
+  ],
+  "trees": 35,
+  "markers": [
+   "ARENA_ParkFair",
+   "MK_ARENA_CENTER",
+   "MK_CAROUSEL",
+   "MK_CROSS_1",
+   "MK_CROSS_2",
+   "MK_CROSS_3",
+   "MK_CROSS_4",
+   "MK_CYAN_1",
+   "MK_FENCE_1",
+   "MK_FENCE_2",
+   "MK_FENCE_3",
+   "MK_FENCE_4",
+   "MK_FENCE_5",
+   "MK_FENCE_6",
+   "MK_FENCE_7",
+   "MK_FENCE_8",
+   "MK_GOLD_1",
+   "MK_GOLD_2",
+   "MK_GOLD_3",
+   "MK_LAMP_1",
+   "MK_LAMP_10",
+   "MK_LAMP_11",
+   "MK_LAMP_12",
+   "MK_LAMP_2",
+   "MK_LAMP_3",
+   "MK_LAMP_4",
+   "MK_LAMP_5",
+   "MK_LAMP_6",
+   "MK_LAMP_7",
+   "MK_LAMP_8",
+   "MK_LAMP_9",
+   "MK_PINK_1",
+   "MK_PINK_2",
+   "MK_STRING_1",
+   "MK_STRING_10",
+   "MK_STRING_11",
+   "MK_STRING_12",
+   "MK_STRING_2",
+   "MK_STRING_3",
+   "MK_STRING_4",
+   "MK_STRING_5",
+   "MK_STRING_6",
+   "MK_STRING_7",
+   "MK_STRING_8",
+   "MK_STRING_9",
+   "MK_TRACK_A",
+   "MK_TRACK_B",
+   "MK_TRACK_C",
+   "MK_WARN_1",
+   "MK_WARN_2",
+   "MK_WARN_3",
+   "MK_WARN_4",
+   "MK_WHEEL"
+  ],
+  "fence_inner_radius": 53.939,
+  "fence_height": 2.8,
+  "track_radius": 29.8
+ },
+ "loco": {
+  "raw": [
+   2.2,
+   4.6,
+   3.25
+  ],
+  "want": [
+   2.2,
+   4.6,
+   3.25
+  ],
+  "lo": [
+   -1.1,
+   -2.3,
+   0.0
+  ],
+  "hi": [
+   1.1,
+   2.3,
+   3.25
+  ],
+  "tris": 812
+ },
+ "wagon": {
+  "raw": [
+   2.2,
+   4.6,
+   2.9
+  ],
+  "want": [
+   2.2,
+   4.6,
+   2.9
+  ],
+  "lo": [
+   -1.1,
+   -2.3,
+   0.0
+  ],
+  "hi": [
+   1.1,
+   2.3,
+   2.9
+  ],
+  "tris": 576
+ },
+ "train": {
+  "cars": 4,
+  "length": 20.2,
+  "pitch": 5.199999999999999,
+  "half_width": 1.1
+ }
+}

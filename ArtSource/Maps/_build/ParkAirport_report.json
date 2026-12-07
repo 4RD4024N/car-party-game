@@ -1,0 +1,162 @@
+{
+ "plan": {
+  "bays": 196,
+  "bays_in_zone": 76,
+  "rows": {
+   "zone north e": 11,
+   "zone mid a e": 8,
+   "zone mid b e": 8,
+   "zone south e": 11,
+   "fence e": 8,
+   "long a e": 12,
+   "long b e": 12,
+   "side e": 8,
+   "zone north w": 11,
+   "zone mid a w": 8,
+   "zone mid b w": 8,
+   "zone south w": 11,
+   "fence w": 8,
+   "long a w": 12,
+   "long b w": 12,
+   "side w": 8,
+   "south wall": 40
+  },
+  "spawns": 12,
+  "closest_bays": 3.2,
+  "closest_spawns": 7.286,
+  "spawn_to_solid": 3.5,
+  "spawn_to_bay_middle": 9.08,
+  "overlaps": 0
+ },
+ "gates": [
+  {
+   "name": "N",
+   "middle": [
+    0.0,
+    36.0
+   ],
+   "opening": 6.4
+  },
+  {
+   "name": "S",
+   "middle": [
+    0.0,
+    -4.0
+   ],
+   "opening": 6.4
+  },
+  {
+   "name": "W",
+   "middle": [
+    -44.0,
+    16.0
+   ],
+   "opening": 6.4
+  },
+  {
+   "name": "E",
+   "middle": [
+    44.0,
+    16.0
+   ],
+   "opening": 6.4
+  }
+ ],
+ "scene": {
+  "tris": 30330,
+  "objects": 251,
+  "lot_floor": {
+   "size": [
+    178.0,
+    114.0,
+    0.3
+   ],
+   "lo": [
+    -89.0,
+    -57.0,
+    -0.3
+   ],
+   "hi": [
+    89.0,
+    57.0,
+    0.0
+   ]
+  },
+  "jet": {
+   "size": [
+    38.4,
+    34.6,
+    12.0
+   ]
+  },
+  "tower_top": 43.35,
+  "terminal": {
+   "size": [
+    178.0,
+    46.2,
+    13.9
+   ]
+  },
+  "per_object": {
+   "COL_ParkAirport_fence": 80,
+   "DECO_ParkAirportBusStop_trim": 358,
+   "DECO_ParkAirportEntry_trim": 186,
+   "DECO_ParkAirportJet": 528,
+   "DECO_ParkAirportRadar": 54,
+   "DECO_ParkAirportSock": 64,
+   "DECO_ParkAirportTerminal_trim": 754,
+   "DECO_ParkAirportTower": 432,
+   "DECO_ParkAirport_bayparts": 5880,
+   "DECO_ParkAirport_boom_E": 72,
+   "DECO_ParkAirport_boom_N": 72,
+   "DECO_ParkAirport_boom_S": 72,
+   "DECO_ParkAirport_boom_W": 72,
+   "DECO_ParkAirport_corraldeco": 690,
+   "DECO_ParkAirport_decals": 174,
+   "DECO_ParkAirport_env_hills": 288,
+   "DECO_ParkAirport_env_marks": 184,
+   "DECO_ParkAirport_env_tarmac": 16,
+   "DECO_ParkAirport_env_terrain": 62,
+   "DECO_ParkAirport_fence": 1152,
+   "DECO_ParkAirport_gates": 608,
+   "DECO_ParkAirport_glass_entry": 8,
+   "DECO_ParkAirport_glass_stop": 4,
+   "DECO_ParkAirport_glass_terminal": 14,
+   "DECO_ParkAirport_glass_tower": 16,
+   "DECO_ParkAirport_glow_beacon": 12,
+   "DECO_ParkAirport_glow_go_E": 6,
+   "DECO_ParkAirport_glow_go_N": 6,
+   "DECO_ParkAirport_glow_go_S": 6,
+   "DECO_ParkAirport_glow_go_W": 6,
+   "DECO_ParkAirport_glow_machines": 32,
+   "DECO_ParkAirport_glow_stop_E": 20,
+   "DECO_ParkAirport_glow_stop_N": 20,
+   "DECO_ParkAirport_glow_stop_S": 20,
+   "DECO_ParkAirport_glow_stop_W": 20,
+   "DECO_ParkAirport_glow_terminal": 54,
+   "DECO_ParkAirport_marks": 136,
+   "DECO_ParkAirport_outside": 3102,
+   "DECO_ParkAirport_paint": 636,
+   "DECO_ParkAirport_paint_airliners": 2112,
+   "DECO_ParkAirport_paint_roof": 360,
+   "DECO_ParkAirport_seams": 384,
+   "DECO_ParkAirport_sockpole": 16,
+   "DECO_ParkAirport_walkdeco": 2098,
+   "ROAD_ParkAirport_floor": 500,
+   "SOLID_ParkAirportBusStop": 104,
+   "SOLID_ParkAirportEntry": 388,
+   "SOLID_ParkAirportTerminal": 8,
+   "SOLID_ParkAirport_corrals": 318,
+   "SOLID_ParkAirport_gates": 840,
+   "SOLID_ParkAirport_islands": 90,
+   "SOLID_ParkAirport_masts": 1660,
+   "SOLID_ParkAirport_plants": 1324,
+   "SOLID_ParkAirport_walk": 1216,
+   "SOLID_ParkAirport_walls": 1428
+  },
+  "bay_lamps": {
+   "count": 196,
+   "tris_each": 8
+  }
+ }
+}

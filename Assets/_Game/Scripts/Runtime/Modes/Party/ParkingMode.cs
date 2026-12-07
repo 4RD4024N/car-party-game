@@ -70,6 +70,10 @@ namespace CarParty.Modes
             { "Map_Park_Cinema", "Açık Hava Sineması" },
             { "Map_Park_03", "Oto Galeri Fuarı" },
             { "Map_Park_Stop", "Otoyol Dinlenme Tesisi" },
+            { "Map_Park_Ferry", "Feribot İskelesi" },
+            { "Map_Park_Airport", "Havalimanı Otoparkı" },
+            { "Map_Park_Ski", "Kayak Merkezi" },
+            { "Map_Park_Fair", "Lunapark" },
         };
 
         public string MapName => MapNames.ContainsKey(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;

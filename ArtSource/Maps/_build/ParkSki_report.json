@@ -1,0 +1,142 @@
+{
+ "plan": {
+  "bays": 160,
+  "bays_lower": 110,
+  "bays_upper": 50,
+  "by_row": {
+   "south": 34,
+   "double": 56,
+   "wall": 20,
+   "ridge": 22,
+   "herringbone": 12,
+   "north": 16
+  },
+  "overlapping_pairs": 0,
+  "spawns": 12,
+  "spawn_min_gap": 6.6,
+  "ice_patches": 11,
+  "ice_area_m2": 970.4,
+  "bays_with_ice": 33,
+  "solids_checked": 25
+ },
+ "scene": {
+  "bay_lines": 174,
+  "bank_stations": 103,
+  "snow_drifts": 60,
+  "lift_loop_points": 16,
+  "terrain_cells_under_lot": 28,
+  "pines_near": 46,
+  "pines_far": 150,
+  "tris": 21363,
+  "tris_drawn": 20891,
+  "tris_by_object": {
+   "DECO_ParkSki_bayparts": 4480,
+   "DECO_ParkSki_snow_terrain": 1542,
+   "DECO_ParkSki_lodge": 1440,
+   "DECO_ParkSki_pines": 1288,
+   "DECO_ParkSki_snow_banks": 1230,
+   "DECO_ParkSki_env_pines": 1200,
+   "ROAD_ParkSki_kerbs": 952,
+   "DECO_ParkSki_snow_pines": 828,
+   "DECO_ParkSki_lift": 810,
+   "DECO_ParkSki_snow_heaps": 730,
+   "ROAD_ParkSki_asphalt": 656,
+   "DECO_ParkSki_retaining": 518,
+   "DECO_ParkSki_paint": 422,
+   "DECO_ParkSki_snow_patches": 420,
+   "DECO_ParkSki_snow_peaks": 391,
+   "COL_ParkSki_inner": 376,
+   "DECO_ParkSki_racks": 316,
+   "DECO_ParkSki_snow_ridge": 310
+  },
+  "bay_lamps_tris": 1600,
+  "objects": 214,
+  "floor": {
+   "size": [
+    136.0,
+    102.0,
+    2.4
+   ],
+   "lo": [
+    -68.0,
+    -50.0,
+    0.0
+   ],
+   "hi": [
+    68.0,
+    52.0,
+    2.4
+   ]
+  },
+  "edge_wall": {
+   "size": [
+    137.6,
+    103.6,
+    7.1
+   ],
+   "lo": [
+    -68.8,
+    -50.8,
+    -0.5
+   ],
+   "hi": [
+    68.8,
+    52.8,
+    6.6
+   ],
+   "height_over_each_floor": 4.2,
+   "thickness": 0.8
+  },
+  "lodge": {
+   "size": [
+    43.3,
+    16.32,
+    9.72
+   ],
+   "lo": [
+    -21.65,
+    35.3,
+    2.4
+   ],
+   "hi": [
+    21.65,
+    51.62,
+    12.12
+   ]
+  },
+  "lift_cable_z": [
+   9.0,
+   10.6,
+   12.2,
+   13.8,
+   15.6,
+   19.32,
+   62.21,
+   120.26
+  ],
+  "ramp": {
+   "width": 16.0,
+   "run": 14.0,
+   "rise": 2.4,
+   "steepest_deg": 11.31
+  }
+ },
+ "chair": {
+  "size": [
+   2.31,
+   1.111,
+   3.7
+  ],
+  "lo": [
+   -1.155,
+   -0.65,
+   -3.53
+  ],
+  "hi": [
+   1.155,
+   0.461,
+   0.17
+  ],
+  "tris": 218
+ }
+}

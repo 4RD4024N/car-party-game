@@ -897,9 +897,10 @@ MonoBehaviour:
   - Map_Paint_Graffiti
   factoryLayer: {fileID: 0}
   onlyArena: -1
+  footprintWidth: 2
+  footprintLength: 4.5
   floorCenter: {x: -1400, y: 300, z: -1400}
   cellSize: 3
-  brush: 2.6
   bombEvery: 7
   maxBombs: 3
   bombRadius: 5
@@ -990,6 +991,10 @@ MonoBehaviour:
   - Map_Park_Cinema
   - Map_Park_03
   - Map_Park_Stop
+  - Map_Park_Ferry
+  - Map_Park_Airport
+  - Map_Park_Ski
+  - Map_Park_Fair
   center: {x: -1200, y: 300, z: 2400}
   hall: {fileID: 0}
   onlyMap: 

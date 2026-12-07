@@ -11,7 +11,11 @@ namespace CarParty.EditorTools
     public static partial class PrototypeBuilder
     {
         // mall first (map 0), then the plan's order (docs/MapPlan.md 3.21)
-        static readonly string[] ParkScenes = { "Map_Parking", ParkCinemaScene, ParkExpoScene, ParkStopScene };
+        static readonly string[] ParkScenes = 
+        {
+            "Map_Parking", ParkCinemaScene, ParkExpoScene, ParkStopScene,
+            "Map_Park_Ferry", "Map_Park_Airport", "Map_Park_Ski", "Map_Park_Fair",
+        };
 
         static string[] BuiltParkScenes => ParkScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
 
@@ -20,6 +24,10 @@ namespace CarParty.EditorTools
             BuildParkCinemaIfOutOfDate();
             BuildParkExpoIfOutOfDate();
             BuildParkStopIfOutOfDate();
+            BuildParkFerryIfOutOfDate();
+            BuildParkFairIfOutOfDate();
+            BuildParkAirportIfOutOfDate();
+            BuildParkSkiIfOutOfDate();
             RegisterParkMaps();
         }
 
