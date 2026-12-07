@@ -3884,7 +3884,7 @@
     position: absolute;
     left: 50%;
     top: 18%;
-    width: 760px;
+    width: 860px;
     translate: -50% 0;
     padding: 20px 24px 24px 24px;
     border-radius: var(--radius);
@@ -3952,6 +3952,16 @@
     font-size: var(--fs-body);
     margin: 0;
     -unity-text-align: middle-right;
+}
+
+.score-table-ping {
+    width: 96px;
+    font-size: var(--fs-small);
+    color: var(--muted);
+}
+
+.score-table-ping--bad {
+    color: var(--red);
 }
 
 .score-table-points {

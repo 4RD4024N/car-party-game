@@ -33,6 +33,7 @@
   "hud.table.points": "POINTS",
   "hud.table.left": "TO GO",
   "hud.table.round": "THIS ROUND",
+  "hud.table.ping": "PING",
   "hud.progress.start": "START",
   "hud.progress.finish": "FINISH",
   "hud.demo.rocket": "ROCKET",

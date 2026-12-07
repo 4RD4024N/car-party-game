@@ -27,6 +27,7 @@ namespace CarParty.UI.Hud
             head.Add(Loc.Bind(NewLabel("score-table-cell"), "hud.table.points"));
             head.Add(Loc.Bind(NewLabel("score-table-cell"), "hud.table.left"));
             head.Add(Loc.Bind(NewLabel("score-table-cell"), "hud.table.round"));
+            head.Add(Loc.Bind(NewLabel("score-table-cell", "score-table-ping"), "hud.table.ping"));
             Add(head);
             rows = Make(new VisualElement(), "score-table-rows");
             Add(rows);
@@ -36,7 +37,7 @@ namespace CarParty.UI.Hud
         {
             var players = gm.Players.Where(p => p).OrderByDescending(p => p.Score).ThenBy(p => p.Slot).ToList();
             int h = gm.PointsToWin * 17 + Loc.Language.GetHashCode();
-            foreach (var p in players) h = h * 31 + (int)p.NetworkObjectId * 7 + p.Score * 3 + RoundPlace(round, p);
+            foreach (var p in players) h = h * 31 + (int)p.NetworkObjectId * 7 + p.Score * 3 + RoundPlace(round, p) + PingOf(p) / PingStep * 13;
             if (h == hash) return;
             hash = h;
 
@@ -58,9 +59,19 @@ namespace CarParty.UI.Hud
                 row.Add(Text(Mathf.Max(0, gm.PointsToWin - p.Score).ToString(), "score-table-cell"));
                 int roundPlace = RoundPlace(round, p);
                 row.Add(Text(roundPlace > 0 ? roundPlace + "." : "—", "score-table-cell"));
+                int ping = PingOf(p);
+                var pingCell = Text(ping > 0 ? ping + " ms" : "—", "score-table-cell", "score-table-ping");
+                pingCell.EnableInClassList("score-table-ping--bad", ping > BadPing);
+                row.Add(pingCell);
                 rows.Add(row);
             }
         }
+
+        // rebuilt in steps, not at every millisecond of change
+        const int PingStep = 10, BadPing = 150;
+
+        // the host and bots have no trip to the host: no number
+        static int PingOf(NetworkPlayer p) => p.IsBot || p.IsHostPlayer ? 0 : p.Ping;
 
         static int RoundPlace(IReadOnlyList<HudRankEntry> round, NetworkPlayer p)
         {
