@@ -97,9 +97,9 @@ namespace CarParty.Cars
             }
 
             paint.SetFloat(DirtId, amount);
-            if (amount <= 0f) return;
-            paint.SetColor(DirtColorId, mud);
+            // crash marks are drawn in this frame too, so it is set on a clean car as well
             paint.SetMatrix(DirtFrameId, Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * car.UnleanedBodyFrame());
+            if (amount > 0f) paint.SetColor(DirtColorId, mud);
         }
 
         // bottom of the tyres in car space, car standing: where the grime is measured up from
