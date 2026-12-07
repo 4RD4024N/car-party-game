@@ -71,8 +71,15 @@ namespace CarParty.Modes
                 if (skipLast && theme >= lastTheme) theme++;
                 lastTheme = theme;
             }
+            return MapChoiceForOption(theme);
+        }
+
+        public override string MapOptionKey(int option) => "map.dyno." + option;
+
+        public override int MapChoiceForOption(int option)
+        {
             int layout = bakedPlayerLayouts ? Mathf.Clamp(NetworkPlayer.All.Count, 1, 8) - 1 : base.PickMapChoice();
-            return theme + ThemeCount * layout;
+            return ThemeOf(option) + ThemeCount * layout;
         }
 
         [Header("Rules")]

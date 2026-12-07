@@ -11,6 +11,7 @@ namespace CarParty.Modes
         const int PlaygroundArena = 0, SiteArena = 2; // TulipArena (1) and MuseumArena (3) stand with their maps
         static readonly string[] ArenaNames = { "Oyun Parkı", TulipArenaName, "Şantiye", "Gece Müzesi" };
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.redlight." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;

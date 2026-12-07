@@ -9,6 +9,7 @@ namespace CarParty.Modes
         const int VillageArena = 0, ZooArena = 1, ShroomArena = 2, DrownArena = 3;
         static readonly string[] ArenaNames = { "Lanetli Köy", HauntZooArena.ArenaName, "Dev Mantar Ormanı", "Sular Altındaki Kasaba" };
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.night." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;

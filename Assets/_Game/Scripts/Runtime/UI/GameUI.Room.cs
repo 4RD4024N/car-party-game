@@ -28,7 +28,7 @@ namespace CarParty.UI
         int roomModeFilter;
         readonly Button[] roomTabButtons = new Button[3];
         readonly List<Button> modeFilterChips = new();
-        VisualElement roomTabs, roomTabPlayers, roomTabModes, roomTabRules;
+        VisualElement roomTabs, roomTabPlayers, roomTabModes, roomTabRules, roomMaps;
         GlyphText roomHintKeys;
 
         void OpenRoomTab(RoomTab tab)
@@ -113,6 +113,8 @@ namespace CarParty.UI
             roomTabModes.Add(roomModes);
             roomModeInfo = Text("", "muted", "mode-info");
             roomTabModes.Add(roomModeInfo);
+            roomMaps = new VisualElement();
+            roomTabModes.Add(roomMaps);
 
             roomTabRules = With(new VisualElement(), "room-tab-page");
             roomLobby.Add(roomTabRules);
@@ -289,7 +291,8 @@ namespace CarParty.UI
         void RefreshRoomModes(SessionManager session, GameManager gm)
         {
             bool host = session.IsHost;
-            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host + roomModeFilter + Loc.Language;
+            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host + roomModeFilter + Loc.Language
+                           + string.Join(",", Enumerable.Range(0, gm.Modes.Count).Select(gm.MapPickMask));
             if (modes == modesSignature) return;
             modesSignature = modes;
             int chosen = gm.EnabledModeCount, total = gm.Modes.Count;
@@ -304,6 +307,38 @@ namespace CarParty.UI
             Show(modeTip, false);
             for (int i = 0; i < total; i++)
                 if (InModeFilter(gm.Modes[i], roomModeFilter)) roomModes.Add(ModeChip(gm, i, host));
+
+            // the host's map picks, a row for each picked mode with more than one map
+            roomMaps.Clear();
+            if (!host) return;
+            for (int i = 0; i < total; i++)
+            {
+                var mode = gm.Modes[i];
+                if (!mode || !gm.IsModeEnabled(i) || !InModeFilter(mode, roomModeFilter) || mode.MapOptionCount < 2) continue;
+                if (roomMaps.childCount == 0) roomMaps.Add(Text(Loc.T("room.maps.header"), "section"));
+                roomMaps.Add(MapPickRow(gm, i));
+            }
+        }
+
+        static VisualElement MapPickRow(GameManager gm, int index)
+        {
+            var mode = gm.Modes[index];
+            int mask = gm.MapPickMask(index);
+            var row = With(new VisualElement(), "rule-row");
+            row.Add(Text(mode.DisplayName, "rule-title"));
+            var chips = With(new VisualElement(), "chips");
+            var any = Btn(Loc.T("room.maps.any"), () => GameManager.Instance.ToggleMapPick(index, -1), "chip");
+            any.EnableInClassList("chip--active", mask == 0);
+            chips.Add(any);
+            for (int i = 0; i < Mathf.Min(mode.MapOptionCount, 31); i++)
+            {
+                int option = i;
+                var chip = Btn(mode.MapOptionName(i), () => GameManager.Instance.ToggleMapPick(index, option), "chip");
+                chip.EnableInClassList("chip--active", (mask & (1 << i)) != 0);
+                chips.Add(chip);
+            }
+            row.Add(chips);
+            return row;
         }
 
         static bool InModeFilter(Modes.GameMode mode, int filter) => filter switch

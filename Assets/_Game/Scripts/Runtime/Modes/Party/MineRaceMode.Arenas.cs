@@ -10,6 +10,7 @@ namespace CarParty.Modes
         const int MineRetroIndex = 1, SavannaArena = 2, SaltArena = 3;
         static readonly string[] ArenaNames = { "Cephe Hattı", "Dev Mayın Avcısı", "Savana", "Tuz Gölü" };
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.mine." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;

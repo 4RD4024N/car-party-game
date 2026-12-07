@@ -548,6 +548,8 @@
   "room.modes.empty": "The host hasn't picked any modes yet.",
   "room.modes.info.host": "Click a mode to drop it or add it back. Picked modes come up in random order, never the same one twice in a row.",
   "room.modes.info": "The host's picks come up in random order, never the same one twice in a row.",
+  "room.maps.header": "MAPS",
+  "room.maps.any": "ANY",
   "room.filter.all": "ALL",
   "room.filter.race": "RACE",
   "room.filter.elim": "ELIMINATION",

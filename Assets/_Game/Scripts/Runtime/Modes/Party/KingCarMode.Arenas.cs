@@ -10,6 +10,7 @@ namespace CarParty.Modes
         const int JoustArena = 0, DesertArena = 1, ToyArena = 2;
         static readonly string[] ArenaNames = { JoustName, "Çöl Kalesi", KingToyName, "Batık Atlantis" };
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.king." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;

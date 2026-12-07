@@ -12,6 +12,7 @@ namespace CarParty.Modes
         const int GardenArena = 0, CornArena = 1, TempleArena = 2;
         static readonly string[] ArenaNames = { "Çit Labirenti", "Mısır Tarlası", "Antik Tapınak", "Dev Kütüphane" };
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.maze." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;

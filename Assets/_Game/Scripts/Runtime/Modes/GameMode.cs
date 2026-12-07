@@ -67,6 +67,21 @@ namespace CarParty.Modes
             return pick;
         }
 
+        /// <summary>How many maps the host may pick among in the room (1: nothing to pick).</summary>
+        public virtual int MapOptionCount => CodeMapCount > 1 ? CodeMapCount : Mathf.Max(1, mapScenes.Length);
+
+        /// <summary>The name key of map number <paramref name="option"/> ("map." + its scene; arenas built in code give their own).</summary>
+        public virtual string MapOptionKey(int option) => "map." + MapSceneAt(option);
+
+        public string MapOptionName(int option)
+        {
+            string key = MapOptionKey(option);
+            return Localization.Loc.Has(key) ? Localization.Loc.T(key) : "#" + (option + 1);
+        }
+
+        /// <summary>Host: the map choice that plays map number <paramref name="option"/>, where a mode packs more into its number.</summary>
+        public virtual int MapChoiceForOption(int option) => option;
+
         /// <summary>Every machine: this round is on map number <paramref name="choice"/> (see <see cref="PickMapChoice"/>).</summary>
         public void SetMapChoice(int choice) => mapChoice = choice;
 

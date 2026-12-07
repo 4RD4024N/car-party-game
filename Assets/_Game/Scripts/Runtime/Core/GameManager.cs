@@ -499,6 +499,43 @@ namespace CarParty.Core
             modeMask.Value = 1 << index;
         }
 
+        // host: bit i of mapPicks[mode]: only these maps of the mode come up (0: any), and the one it had last
+        int[] mapPicks = Array.Empty<int>(), lastMapPick = Array.Empty<int>();
+
+        static int MapOptions(GameMode mode) => mode ? Mathf.Min(mode.MapOptionCount, 31) : 0;
+
+        /// <summary>Host: the maps picked for mode <paramref name="mode"/> in the room, a bit each (0: any of them).</summary>
+        public int MapPickMask(int mode) => mode >= 0 && mode < mapPicks.Length ? mapPicks[mode] : 0;
+
+        /// <summary>Host, in the room: map <paramref name="option"/> of the mode in or out of its picks (below 0: any map again).</summary>
+        public void ToggleMapPick(int mode, int option)
+        {
+            if (!IsServer || State != GameState.Lobby || mode < 0 || mode >= modes.Length) return;
+            int count = MapOptions(modes[mode]);
+            if (option >= count) return;
+            if (mapPicks.Length != modes.Length)
+            {
+                mapPicks = new int[modes.Length];
+                lastMapPick = Enumerable.Repeat(-1, modes.Length).ToArray();
+            }
+            int all = (1 << count) - 1;
+            int mask = option < 0 ? 0 : (mapPicks[mode] ^ (1 << option)) & all;
+            mapPicks[mode] = mask == all ? 0 : mask;
+        }
+
+        int PickMapChoice(int pick)
+        {
+            var mode = modes[pick];
+            int count = MapOptions(mode);
+            int mask = MapPickMask(pick) & ((1 << count) - 1);
+            if (mask == 0) return mode.PickMapChoice();
+            var allowed = Enumerable.Range(0, count).Where(i => (mask & (1 << i)) != 0).ToList();
+            if (allowed.Count > 1) allowed.Remove(lastMapPick[pick]);
+            int option = allowed[UnityEngine.Random.Range(0, allowed.Count)];
+            lastMapPick[pick] = option;
+            return mode.MapChoiceForOption(option);
+        }
+
         public void SetRules(MatchRules value)
         {
             if (IsServer && State == GameState.Lobby && !value.Equals(rules.Value)) rules.Value = value;
@@ -574,7 +611,7 @@ namespace CarParty.Core
             finalRound.Value = final >= 0;
             int voted = final >= 0 ? -1 : TakeVotedMode();
             int pick = final >= 0 ? final : voted >= 0 ? voted : PickMode();
-            int choice = modes[pick].PickMapChoice();
+            int choice = PickMapChoice(pick);
             bool inPark = !string.IsNullOrEmpty(lobbyScene) && loadedScene == lobbyScene;
             if (modes[pick].MapKeyFor(choice) != ShownMapKey || inPark)
             {

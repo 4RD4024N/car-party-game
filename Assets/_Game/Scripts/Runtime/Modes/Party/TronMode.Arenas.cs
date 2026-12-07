@@ -9,6 +9,7 @@ namespace CarParty.Modes
         const int GridArena = 0, AbyssArena = 1, RetroArena = 2, AuroraArena = 3;
         static readonly string[] ArenaNames = { "Sanal Izgara", "Derin Okyanus Çukuru", TronRetroArena.DisplayName, TronAuroraArena.ArenaName };
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.tron." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         bool IsRetro => Arena == RetroArena;

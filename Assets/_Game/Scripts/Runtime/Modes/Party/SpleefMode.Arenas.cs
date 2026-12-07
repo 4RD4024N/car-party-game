@@ -11,6 +11,7 @@ namespace CarParty.Modes
         const int GreenhouseArena = 1;
         static readonly string[] ArenaNames = { "Kristal Mağara", GreenhouseName, OperaArenaName, "Dev Yapboz" };
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.spleef." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;

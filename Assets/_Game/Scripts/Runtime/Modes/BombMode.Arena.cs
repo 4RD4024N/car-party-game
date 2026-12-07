@@ -45,6 +45,7 @@ namespace CarParty.Modes
         const int FactoryArena = 0, ScrapyardArena = 1, QuarryArena = 2, MetroArena = 3;
         int Arenas => CodeArenas + MapSceneCount;
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.bomb." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         /// <summary>This round's arena is a modelled scene (one of mapScenes) rather than one built in code.</summary>
         bool Modelled => Arena >= CodeArenas;

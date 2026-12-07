@@ -36,6 +36,7 @@ namespace CarParty.Modes
 
         int Arenas => Mathf.Max(1, MapSceneCount);
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.ctf." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaScene => MapSceneAt(Arena);
         string ArenaName => SceneArenaNames.TryGetValue(ArenaScene, out var name) ? name : ArenaScene;

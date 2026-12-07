@@ -73,6 +73,7 @@ namespace CarParty.Modes
         [SerializeField] CityGen.CityMapDefinition[] generatedCities = System.Array.Empty<CityGen.CityMapDefinition>();
         int Arenas => BuiltInArenas + generatedCities.Length;
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.traffic." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         int lastArena = -1;
         [Tooltip("Always this map (0 Merkez Şehir, 1 İstanbul Mahallesi, 2 Banliyö, 3 Neon Tokyo, 4+ the generated cities), to try one out; -1: another each time.")]

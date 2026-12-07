@@ -33,6 +33,7 @@ namespace CarParty.Modes
         bool roundStarted;
 
         protected override int CodeMapCount => MapNames.Length;
+        public override string MapOptionKey(int option) => "map.stunt." + option;
 
         /// <summary>This round's map, the same on every machine.</summary>
         int MapIndex => Mathf.Abs(MapChoice) % MapNames.Length;

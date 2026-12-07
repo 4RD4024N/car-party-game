@@ -11,6 +11,7 @@ namespace CarParty.Modes
         const int DirtArena = 0, FarmArena = 1, DockArena = 2; // DockArena retired, index reused by the colosseum
         static readonly string[] ArenaNames = { "Toprak Arena", "Çiftlik Çamuru", ColosseumArenaName, "Kaykay Parkı" };
         protected override int CodeMapCount => Arenas;
+        public override string MapOptionKey(int option) => "map.derby." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;

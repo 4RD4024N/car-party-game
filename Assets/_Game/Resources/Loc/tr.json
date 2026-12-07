@@ -548,6 +548,8 @@
   "room.modes.empty": "Oda kurucusu henüz mod seçmedi.",
   "room.modes.info.host": "Bir moda tıklayarak çıkar ya da geri ekle. Seçili modlar karışık sırayla gelir, aynı mod üst üste oynanmaz.",
   "room.modes.info": "Oda kurucusunun seçtiği modlar karışık sırayla gelir, aynı mod üst üste oynanmaz.",
+  "room.maps.header": "HARİTALAR",
+  "room.maps.any": "RASTGELE",
   "room.filter.all": "HEPSİ",
   "room.filter.race": "YARIŞ",
   "room.filter.elim": "ELEME",

@@ -143,17 +143,22 @@ namespace CarParty.Modes
         public override int PickMapChoice()
         {
             if (!HasMapSceneSet) return 0;
-            int count = Mathf.Max(1, MapSceneCount);
             int scene = -1;
             if (!string.IsNullOrEmpty(onlyMap))
                 for (int i = 0; i < MapSceneCount && scene < 0; i++)
                     if (MapSceneAt(i) == onlyMap) scene = i;
             if (scene < 0) scene = base.PickMapChoice();
+            return MapChoiceForOption(scene);
+        }
+
+        public override int MapChoiceForOption(int option)
+        {
+            if (!HasMapSceneSet) return 0;
             // a map that stays up keeps its time of day
-            if (MapShown && SceneIndexFor(MapChoice) == scene) return MapChoice;
-            var course = DriftCourses.ForScene(MapSceneAt(scene)) ?? DriftCourses.Port;
+            if (MapShown && SceneIndexFor(MapChoice) == option) return MapChoice;
+            var course = DriftCourses.ForScene(MapSceneAt(option)) ?? DriftCourses.Port;
             bool night = course.HasNight && UnityEngine.Random.value < 0.5f;
-            return scene + (night ? count : 0);
+            return option + (night ? Mathf.Max(1, MapSceneCount) : 0);
         }
 
         protected override int SceneIndexFor(int choice) => choice % Mathf.Max(1, MapSceneCount);
