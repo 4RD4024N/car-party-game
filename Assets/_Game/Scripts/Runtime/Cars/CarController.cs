@@ -1987,6 +1987,10 @@ namespace CarParty.Cars
 
         /// <summary>Two cars this close to the same heading (cosine) meet face to face: see <see cref="CarContactNormal"/>.</summary>
         const float AlignedCars = 0.85f;
+        /// <summary>Either side of <see cref="AlignedCars"/> the face-to-face normal fades into the other (cosine).</summary>
+        const float AlignedFade = 0.05f;
+        /// <summary>How far apart the lengthwise and sideways overlap (shares of the two boxes) must be for a hit to be purely one of them.</summary>
+        const float FaceFade = 0.3f;
         /// <summary>Weight of the line between the centres against the contacts' normal, for cars not on one heading.</summary>
         const float CentresWeight = 0.6f;
 
@@ -2002,18 +2006,25 @@ namespace CarParty.Cars
             mine.Normalize();
             theirs.Normalize();
             float aligned = Vector3.Dot(mine, theirs);
-            if (Mathf.Abs(aligned) >= AlignedCars)
-            {
-                Vector3 heading = (mine + (aligned > 0f ? theirs : -theirs)).normalized;
-                Vector3 across = Vector3.Cross(Vector3.up, heading);
-                Vector3 half = BodyBox().halfExtents, theirHalf = other.BodyBox().halfExtents;
-                float along = Vector3.Dot(centres, heading) / Mathf.Max(0.1f, half.z + theirHalf.z);
-                float side = Vector3.Dot(centres, across) / Mathf.Max(0.1f, half.x + theirHalf.x);
-                return Mathf.Abs(along) >= Mathf.Abs(side) ? heading * Mathf.Sign(along) : across * Mathf.Sign(side);
-            }
             Vector3 blended = Vector3.Lerp(contactNormal, centres.normalized, CentresWeight);
             blended.y = 0f;
-            return blended.sqrMagnitude > 1e-4f ? blended.normalized : contactNormal;
+            blended = blended.sqrMagnitude > 1e-4f ? blended.normalized : contactNormal;
+            // online each machine sees the other car a little off its place: the choices below fade into each other,
+            // so a small difference in where it stands is a small difference in the normal, never a quarter turn
+            float boxed = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(AlignedCars - AlignedFade, AlignedCars + AlignedFade, Mathf.Abs(aligned)));
+            if (boxed <= 0f) return blended;
+
+            Vector3 heading = (mine + (aligned > 0f ? theirs : -theirs)).normalized;
+            Vector3 across = Vector3.Cross(Vector3.up, heading);
+            Vector3 half = BodyBox().halfExtents, theirHalf = other.BodyBox().halfExtents;
+            float along = Vector3.Dot(centres, heading) / Mathf.Max(0.1f, half.z + theirHalf.z);
+            float side = Vector3.Dot(centres, across) / Mathf.Max(0.1f, half.x + theirHalf.x);
+            // a clear rear-end or side swipe is straight along or across as before; a corner clipped lies between the two
+            float lengthwise = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-FaceFade, FaceFade, Mathf.Abs(along) - Mathf.Abs(side)));
+            Vector3 box = heading * (Mathf.Sign(along) * lengthwise) + across * (Mathf.Sign(side) * (1f - lengthwise));
+            Vector3 normal = Vector3.Lerp(blended, box.sqrMagnitude > 1e-4f ? box.normalized : blended, boxed);
+            normal.y = 0f;
+            return normal.sqrMagnitude > 1e-4f ? normal.normalized : blended;
         }
 
         // velocity change friction between the bodies gives this car: slide = other car's speed past this one along the contact (flat),

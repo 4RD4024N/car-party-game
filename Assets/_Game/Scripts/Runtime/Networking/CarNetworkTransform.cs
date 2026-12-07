@@ -31,6 +31,12 @@ namespace CarParty.Networking
             if (IsSpawned && !CanCommitToTransform) lead.Predict(velocityChange, ReplyLag);
         }
 
+        /// <summary>Proxy: a crash seen here gives the owner <paramref name="velocityChange"/> (shown until the states carry it).</summary>
+        public void PredictCrash(Vector3 velocityChange)
+        {
+            if (IsSpawned && !CanCommitToTransform) lead.PredictCrash(velocityChange, ReplyLag);
+        }
+
         protected override void OnNetworkTransformStateUpdated(ref NetworkTransformState oldState, ref NetworkTransformState newState)
         {
             base.OnNetworkTransformStateUpdated(ref oldState, ref newState);

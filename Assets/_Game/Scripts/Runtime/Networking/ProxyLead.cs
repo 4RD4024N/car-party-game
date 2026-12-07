@@ -47,8 +47,14 @@ namespace CarParty.Networking
         }
 
         readonly List<Pending> pending = new();
-        Vector3 offset;
+        Vector3 offset, pushOffset;
         Vector3 predictedVelocity;
+
+        // a crash seen here: the velocity change its owner gets, the state velocity when it was seen, when, and the reply lag then
+        const float CrashGrace = 0.1f;       // s past the lag and the fit before a crash the states never showed fades
+        bool crashActive;
+        Vector3 crashPush, crashBase;
+        float crashStart, crashLag;
 
         readonly List<Sample> samples = new();
         bool hasState;
@@ -85,13 +91,14 @@ namespace CarParty.Networking
 
         public bool HasState => hasState;
 
-        public bool Idle => offset == Vector3.zero && pending.Count == 0 && stateVelocity.sqrMagnitude < 1e-4f
+        public bool Idle => offset == Vector3.zero && pending.Count == 0 && !crashActive && stateVelocity.sqrMagnitude < 1e-4f
                             && Mathf.Abs(stateYawRate) < 0.01f;
 
         public void Reset()
         {
-            offset = stateVelocity = predictedVelocity = Vector3.zero;
+            offset = pushOffset = stateVelocity = predictedVelocity = Vector3.zero;
             stateYawRate = 0f;
+            crashActive = false;
             pending.Clear();
             samples.Clear();
             hasState = hasClock = hasShown = false;
@@ -104,6 +111,37 @@ namespace CarParty.Networking
             // vertical is the owner's business: a proxy floating up looks worse than none
             velocityChange.y = 0f;
             pending.Add(new Pending { Velocity = velocityChange, Until = Time.time + Mathf.Clamp(lag, 0.05f, 0.8f) });
+        }
+
+        /// <summary>
+        /// A crash seen here gives the owner <paramref name="velocityChange"/>, at once where its machine sees the crash too
+        /// or a trip later by this machine's report. Shown until the states carry it: the part of it their velocity has
+        /// already turned by is taken off, so the two never add up (a push held for a fixed time did, by the whole trip).
+        /// </summary>
+        public void PredictCrash(Vector3 velocityChange, float lag)
+        {
+            if (!float.IsFinite(velocityChange.x) || !float.IsFinite(velocityChange.z)) return;
+            velocityChange.y = 0f;
+            float now = Time.time;
+            if (crashActive) velocityChange += CrashRemaining(now);
+            else crashStart = now;
+            crashActive = true;
+            crashPush = velocityChange;
+            crashBase = stateVelocity;
+            crashLag = Mathf.Clamp(lag, 0.05f, 0.8f);
+        }
+
+        // what of the crash the states do not show yet
+        Vector3 CrashRemaining(float now)
+        {
+            float size = crashPush.magnitude;
+            if (size < 0.01f) return Vector3.zero;
+            Vector3 direction = crashPush / size;
+            float carried = Mathf.Clamp(Vector3.Dot(stateVelocity - crashBase, direction), 0f, size);
+            Vector3 remaining = direction * (size - carried);
+            // the owner never felt it (dropped there as an echo, or off the road by then): let go
+            float late = now - crashStart - (crashLag + FitWindow + CrashGrace);
+            return late > 0f ? remaining * Mathf.Exp(-late / FadeTime) : remaining;
         }
 
         /// <summary>A state came in from the owner (<see cref="NetworkTransform"/>'s OnNetworkTransformStateUpdated). Only the axes it carries changed; the rest are as before (<paramref name="current"/>, <paramref name="currentYaw"/> for the first).</summary>
@@ -128,6 +166,7 @@ namespace CarParty.Networking
             bool teleport = !hasState || state.IsTeleportingNextFrame || (position - statePosition).sqrMagnitude > Jump * Jump;
             if (teleport)
             {
+                crashActive = false;
                 samples.Clear();
                 hasShown = hasClock = false;
             }
@@ -254,8 +293,25 @@ namespace CarParty.Networking
         void StepPredictions(float dt)
         {
             predictedVelocity = Vector3.zero;
-            if (offset == Vector3.zero && pending.Count == 0) return;
-            float now = Time.time, grip = Mathf.Exp(-dt / GripTime);
+            float now = Time.time;
+            Vector3 crashOffset = Vector3.zero;
+            if (crashActive)
+            {
+                Vector3 remaining = CrashRemaining(now);
+                if (remaining.sqrMagnitude < 0.01f) crashActive = false;
+                else
+                {
+                    predictedVelocity = remaining;
+                    // the states are this far behind the crash, at most the lag
+                    crashOffset = remaining * Mathf.Min(now - crashStart, crashLag);
+                }
+            }
+            if (pushOffset == Vector3.zero && pending.Count == 0)
+            {
+                offset = Vector3.ClampMagnitude(crashOffset, MaxOffset);
+                return;
+            }
+            float grip = Mathf.Exp(-dt / GripTime);
             Vector3 push = Vector3.zero;
             for (int i = pending.Count - 1; i >= 0; i--)
             {
@@ -269,15 +325,16 @@ namespace CarParty.Networking
                 p.Velocity *= grip;
                 pending[i] = p;
             }
-            offset += push * dt;
-            predictedVelocity = push;
+            pushOffset += push * dt;
+            predictedVelocity += push;
             // still pushed: the gap is real, keep it; done: the states carry the push now, blend into them
             if (pending.Count == 0)
             {
-                offset *= Mathf.Exp(-dt / FadeTime);
-                if (offset.sqrMagnitude < 1e-4f) offset = Vector3.zero;
+                pushOffset *= Mathf.Exp(-dt / FadeTime);
+                if (pushOffset.sqrMagnitude < 1e-4f) pushOffset = Vector3.zero;
             }
-            offset = Vector3.ClampMagnitude(offset, MaxOffset);
+            pushOffset = Vector3.ClampMagnitude(pushOffset, MaxOffset);
+            offset = Vector3.ClampMagnitude(pushOffset + crashOffset, MaxOffset);
         }
 
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);

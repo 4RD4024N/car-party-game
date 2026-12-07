@@ -550,7 +550,7 @@ namespace CarParty.Players
             var victim = other ? other.GetComponent<NetworkPlayer>() : null;
             if (!victim || victim == this || !victim.IsSpawned) return;
             // predict at once so the proxy doesn't stand like a wall
-            if (victim.networkTransform is CarNetworkTransform prediction) prediction.Predict(shove.Push);
+            if (victim.networkTransform is CarNetworkTransform prediction) prediction.PredictCrash(shove.Push);
             CarHitServerRpc(victim.NetworkObject, shove.Push, shove.Yaw, point, shove.Impact, shove.IntoMe, shove.IntoThem);
         }
 
