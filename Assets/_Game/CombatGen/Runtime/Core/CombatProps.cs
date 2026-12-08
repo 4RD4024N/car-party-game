@@ -173,8 +173,19 @@ namespace CarParty.CombatGen
             }
             if (!go.GetComponentInChildren<Collider>())
                 foreach (var filter in go.GetComponentsInChildren<MeshFilter>())
-                    if (filter.sharedMesh)
-                        filter.gameObject.AddComponent<MeshCollider>().convex = true;
+                {
+                    var mesh = filter.sharedMesh;
+                    if (!mesh) continue;
+                    // a mesh collider made at run time needs the mesh's data on the CPU: an imported model without
+                    // Read/Write has none in a build (it works in the editor only), so it gets a box round its bounds
+                    if (mesh.isReadable) filter.gameObject.AddComponent<MeshCollider>().convex = true;
+                    else
+                    {
+                        var box = filter.gameObject.AddComponent<BoxCollider>();
+                        box.center = mesh.bounds.center;
+                        box.size = mesh.bounds.size;
+                    }
+                }
 #if UNITY_EDITOR
             foreach (var t in go.GetComponentsInChildren<Transform>())
                 UnityEditor.GameObjectUtility.SetStaticEditorFlags(t.gameObject,
