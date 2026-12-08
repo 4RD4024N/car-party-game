@@ -43,7 +43,7 @@ namespace CarParty.EditorTools
             var smokeShader = Shader.Find("CarParty/Fx Smoke");
             bool litSmoke = Compiles(smokeShader);
             // found by name at run time (Resources/Shaders): compiled here only so their errors show in this log
-            foreach (string found in new[] { "Oil Slick", "Fx Heat", "Fx Ghost", "Fx Scorch", "Fx Marker", "Fx Pickup", "Fx Tether", "Fx Energy Ring", "Fx Jet", "Fx Beacon", "Fx Orb", "Fx Light Column", "Fx Streak", "Fx Fireball" })
+            foreach (string found in new[] { "Oil Slick", "Fx Heat", "Fx Ghost", "Fx Scorch", "Fx Marker", "Fx Pickup", "Fx Tether", "Fx Energy Ring", "Fx Jet", "Fx Beacon", "Fx Orb", "Fx Light Column", "Fx Streak", "Fx Fireball", "Fx Nitro" })
                 Compiles(Shader.Find("CarParty/" + found));
             Compiles(Shader.Find("Hidden/CarParty/Screen Feel"));
             var smoke = litSmoke
@@ -221,15 +221,19 @@ namespace CarParty.EditorTools
             material.SetFloat("_Grow", 0.7f);
             material.SetFloat("_Warp", 0.32f);
             material.SetFloat("_Churn", 0.22f);         // turns of the swirl a second
-            material.SetFloat("_Puff", 0.5f);
+            material.SetFloat("_Puff", 0.2f);
+            // one cloud: most of each puff's billows are the trail's, standing in the air, and a puff is barely lit as a ball
+            material.SetFloat("_Shared", 0.8f);
+            material.SetFloat("_WorldScale", 0.95f);
+            material.SetFloat("_Ball", 0.3f);
             // young, old: how much is worn away, how soft the worn edge is, how far the billows cut in
-            material.SetVector("_Erosion", new Vector4(0.22f, 0.95f, 0f, 0f));
-            material.SetVector("_Softness", new Vector4(0.22f, 0.6f, 0f, 0f));
-            material.SetVector("_Tear", new Vector4(1f, 1.7f, 0f, 0f));
+            material.SetVector("_Erosion", new Vector4(0.1f, 0.82f, 0f, 0f));
+            material.SetVector("_Softness", new Vector4(0.5f, 0.7f, 0f, 0f));
+            material.SetVector("_Tear", new Vector4(0.55f, 1.5f, 0f, 0f));
             material.SetFloat("_Bump", 0.9f);
             material.SetFloat("_Wrap", 0.55f);
             material.SetFloat("_Leak", 0.25f);
-            material.SetFloat("_Shade", 0.45f);
+            material.SetFloat("_Shade", 0.32f);
             material.SetFloat("_Scatter", 1f);
             material.SetFloat("_LightInfluence", 0.85f);
             material.SetFloat("_Brightness", 1.12f);

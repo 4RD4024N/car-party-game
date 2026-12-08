@@ -33,7 +33,7 @@ namespace CarParty.Fx
     public class FxLibrary : ScriptableObject
     {
         /// <summary>Raised when the builder's output changes, so an older library is rebuilt.</summary>
-        public const int CurrentVersion = 11;
+        public const int CurrentVersion = 12;
 
         [SerializeField] int version;
         [SerializeField] Material smoke, explosion, fire, spark, flare, ring, debris, blob, beam;

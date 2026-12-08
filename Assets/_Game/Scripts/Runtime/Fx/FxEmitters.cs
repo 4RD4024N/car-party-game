@@ -88,9 +88,37 @@ namespace CarParty.Fx
         static Material plumeMaterial;
         static MaterialPropertyBlock plumeBlock;
 
-        // the jet's hard middle (CarParty/Fx Jet on a cone along +Z): shock diamonds; nothing without the shader
+        static readonly int TailColorId = Shader.PropertyToID("_TailColor"), LengthId = Shader.PropertyToID("_Length"),
+            WidthId = Shader.PropertyToID("_Width"), SeedId = Shader.PropertyToID("_Seed");
+
+        // the jet's hard middle: the cars' own nitro flame (CarParty/Fx Nitro), longer and in the gas colour, full from
+        // behind too; without it the older cone (CarParty/Fx Jet on a cone along +Z); nothing without either
         static void Plume(Transform root, Color color)
         {
+            if (CarFx.NitroFlame(out var flameMesh, out var flameMaterial))
+            {
+                var flame = new GameObject("Plume");
+                flame.transform.SetParent(root, false);
+                flame.AddComponent<MeshFilter>().sharedMesh = flameMesh;
+                var flameRenderer = flame.AddComponent<MeshRenderer>();
+                flameRenderer.sharedMaterial = flameMaterial;
+                flameRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                flameRenderer.receiveShadows = false;
+                plumeBlock ??= new MaterialPropertyBlock();
+                plumeBlock.Clear();
+                var hot = Color.Lerp(color, new Color(0.4f, 0.65f, 1f), 0.35f) * 2.4f;
+                hot.a = 1f;
+                var tail = color * 1.6f;
+                tail.a = 1f;
+                plumeBlock.SetColor(PlumeColorId, hot);
+                plumeBlock.SetColor(TailColorId, tail);
+                plumeBlock.SetFloat(LengthId, 1.9f);
+                plumeBlock.SetFloat(WidthId, 0.15f);
+                plumeBlock.SetFloat(SeedId, Random.value * 20f);
+                plumeBlock.SetFloat(StrengthId, 1f);
+                flameRenderer.SetPropertyBlock(plumeBlock);
+                return;
+            }
             var shader = Shader.Find("CarParty/Fx Jet");
             if (!shader || !shader.isSupported) return;
             if (!plumeMaterial) plumeMaterial = new Material(shader) { name = "FxJetPlume" };
@@ -161,7 +189,8 @@ namespace CarParty.Fx
             if (plume && plume.TryGetComponent(out MeshRenderer plumeRenderer))
             {
                 plumeRenderer.enabled = strength > 0.02f;
-                plume.localScale = new Vector3(1f, 1f, Mathf.Lerp(0.3f, 1f, strength));
+                // the nitro flame sets its own length from the strength; the older cone is squashed
+                if (plumeRenderer.sharedMaterial == plumeMaterial) plume.localScale = new Vector3(1f, 1f, Mathf.Lerp(0.3f, 1f, strength));
                 plumeBlock ??= new MaterialPropertyBlock();
                 plumeRenderer.GetPropertyBlock(plumeBlock);
                 plumeBlock.SetFloat(StrengthId, Mathf.Clamp01(strength));

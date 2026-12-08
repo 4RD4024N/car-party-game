@@ -1,5 +1,6 @@
 // A drift's smoke (FxKind.TyreSmoke), drawn: no picture. Each card is a ball of smoke carved out of noise that is the
-// puff's own and keeps churning. Young it is thick and lumpy, heads with creases between; with age the outline frays and
+// puff's own and keeps churning, mixed with billows that stand in the air and are the same for every puff (_Shared): puffs
+// lying in each other are cut from one cloud, so a trail reads as one body of smoke and not as balls. Young it is thick and lumpy, heads with creases between; with age the outline frays and
 // holes open right through it, so it tears into wisps instead of fading as a disc. Lit as a volume: the sun wraps round
 // the billows, the folds are darker, thin smoke glows with the sun behind it, the sky fills in from above and the ground
 // from below, lamps near it light it, and it darkens in shadow. The particle's colour tints it (dust, sand, snow).
@@ -13,14 +14,17 @@ Shader "CarParty/Fx Tyre Smoke"
         _Grow ("Finer as it spreads", Range(0, 2)) = 0.7
         _Warp ("Swirl", Range(0, 1)) = 0.32
         _Churn ("Churn speed", Range(0, 2)) = 0.22
-        _Puff ("Cauliflower when young", Range(0, 1)) = 0.5
-        _Erosion ("Thinning (young, old)", Vector) = (0.22, 0.95, 0, 0)
-        _Softness ("Edge softness (young, old)", Vector) = (0.22, 0.6, 0, 0)
-        _Tear ("Tearing (young, old)", Vector) = (1, 1.7, 0, 0)
+        _Puff ("Cauliflower when young", Range(0, 1)) = 0.2
+        _Shared ("Billows shared by the whole trail", Range(0, 1)) = 0.8
+        _WorldScale ("Shared billows a metre", Float) = 0.95
+        _Ball ("Each puff lit as a ball", Range(0, 1)) = 0.3
+        _Erosion ("Thinning (young, old)", Vector) = (0.1, 0.82, 0, 0)
+        _Softness ("Edge softness (young, old)", Vector) = (0.5, 0.7, 0, 0)
+        _Tear ("Tearing (young, old)", Vector) = (0.55, 1.5, 0, 0)
         _Bump ("Billow relief", Range(0, 3)) = 0.9
         _Wrap ("Light wrap", Range(0, 1)) = 0.55
         _Leak ("Light through the dark side", Range(0, 1)) = 0.25
-        _Shade ("Dark in the folds", Range(0, 1)) = 0.45
+        _Shade ("Dark in the folds", Range(0, 1)) = 0.32
         _Scatter ("Back light glow", Range(0, 3)) = 1
         _LightInfluence ("Light influence", Range(0, 1)) = 0.85
         _Brightness ("Brightness", Range(0, 2)) = 1.12
@@ -57,7 +61,7 @@ Shader "CarParty/Fx Tyre Smoke"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Erosion, _Softness, _Tear, _CameraFade;
                 half4 _BaseColor;
-                float _NoiseScale, _Grow, _Warp, _Churn, _Puff, _SoftDistance;
+                float _NoiseScale, _Grow, _Warp, _Churn, _Puff, _SoftDistance, _Shared, _WorldScale, _Ball;
                 half _Bump, _Wrap, _Leak, _Shade, _Scatter, _LightInfluence, _Brightness;
             CBUFFER_END
 
@@ -148,6 +152,26 @@ Shader "CarParty/Fx Tyre Smoke"
                 return float3(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, climb.x, climb.y);
             }
 
+            float SmokeHash3(float3 p)
+            {
+                p = frac(p * 0.1031);
+                p += dot(p, p.zyx + 31.32);
+                return frac((p.x + p.y) * p.z);
+            }
+
+            // value noise through space, 0..1
+            float SmokeNoise3(float3 p)
+            {
+                float3 cell = floor(p);
+                float3 f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float2 e = float2(0.0, 1.0);
+                return lerp(
+                    lerp(lerp(SmokeHash3(cell), SmokeHash3(cell + e.yxx), f.x), lerp(SmokeHash3(cell + e.xyx), SmokeHash3(cell + e.yyx), f.x), f.y),
+                    lerp(lerp(SmokeHash3(cell + e.xxy), SmokeHash3(cell + e.yxy), f.x), lerp(SmokeHash3(cell + e.xyy), SmokeHash3(cell + e.yyy), f.x), f.y),
+                    f.z);
+            }
+
             // the next octave: twice as fine and turned, so no grid shows; and a slope brought back out of it
             float2 Finer(float2 p) { return float2(1.6 * p.x + 1.2 * p.y, 1.6 * p.y - 1.2 * p.x); }
             float2 Coarser(float2 g) { return float2(1.6 * g.x - 1.2 * g.y, 1.2 * g.x + 1.6 * g.y); }
@@ -198,6 +222,19 @@ Shader "CarParty/Fx Tyre Smoke"
                 float h = (h0 + 0.5 * lerp(0.5, n1.x, fine1) + 0.25 * lerp(0.5, n2.x, fine2)) / 1.75;
                 float2 slope = g0 + Coarser(n1.yz) * (0.3 * fine1) + Coarser(Coarser(n2.yz)) * (0.075 * fine2);
 
+                // the trail's own billows, standing in the air and slowly rising: where two puffs overlap they are thick and
+                // thin in the same places, so their outlines are lost in each other
+                float3 q = positionWS * _WorldScale;
+                q.y -= _Time.y * _Churn * 0.5;
+                float shared = (SmokeNoise3(q) + 0.5 * SmokeNoise3(q * 2.07 + float3(5.2, _Time.y * _Churn, 1.3))) / 1.5;
+                // its slope across the card, from how it changes on screen
+                float2 sharedD = float2(ddx(shared), ddy(shared));
+                float2 sharedSlope = float2(sharedD.x * uvDy.y - sharedD.y * uvDx.y, sharedD.y * uvDx.x - sharedD.x * uvDy.x)
+                    / (abs(det) > 1e-12 ? det : 1e-12);
+                sharedSlope = clamp(sharedSlope * 0.3, -2.5, 2.5);
+                h = lerp(h, shared, _Shared);
+                slope = lerp(slope, sharedSlope, _Shared);
+
                 // thick at the heart, nothing at the rim; the billows carve the outline, and with age the smoke wears
                 // away from its thin parts first: the edge frays and holes open through the middle
                 float core = saturate(disc * (1.0 + 1.2 * age));
@@ -207,7 +244,7 @@ Shader "CarParty/Fx Tyre Smoke"
                 float dens = smoothstep(wear, wear + feather, body);
 
                 // a ball's normal, pushed about by the billows
-                float2 lean = c - slope * _Bump;
+                float2 lean = c * _Ball - slope * _Bump;
                 float3 n = normalize(tangent * lean.x + bitangent * lean.y + view * (sqrt(disc) + 0.35));
 
                 float3 sunDir = _MainLightPosition.xyz;

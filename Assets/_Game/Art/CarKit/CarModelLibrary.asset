@@ -675,15 +675,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.116000175}
-    hullSize: {x: 1.6960003, y: 0.7, z: 4.5679483}
+    hullCenter: {x: 0, y: 0.65, z: -0.11599994}
+    hullSize: {x: 1.6960003, y: 0.7, z: 4.5680003}
     wheelAnchors:
     - {x: -0.7539999, y: 0.45, z: 1.4000001}
     - {x: 0.7540001, y: 0.45, z: 1.3999999}
     - {x: -0.7540001, y: 0.45, z: -1.3999999}
     - {x: 0.7539999, y: 0.45, z: -1.4000001}
-    wheelRadius: 0.31598032
-    hoodCamera: {x: 0, y: 1.05, z: 1.22}
+    wheelRadius: 0.316
+    hoodCamera: {x: 0, y: 1.02, z: 1.31}
     hullOutline: []
   - displayName: Niva
     model: {fileID: 919132149155446097, guid: de38c2a110407ea4eb26fa909faa1fd5, type: 3}

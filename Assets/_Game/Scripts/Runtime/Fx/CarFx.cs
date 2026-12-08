@@ -30,7 +30,9 @@ namespace CarParty.Fx
         ParticleSystem smoke, sparks;
         class ExhaustFx
         {
-            public ParticleSystem flame, core, idle;
+            public ParticleSystem flame, core, idle, sparks, glow;
+            public float seed;
+            public bool nitro; // the drawn flame (CarParty/Fx Nitro)
             public Vector3 at; // in the body's space
             public Quaternion facing;
         }
@@ -343,7 +345,10 @@ namespace CarParty.Fx
         void EmitSmoke(Vector3 position, float slide, float intensity, DriveSurface ground)
         {
             float rub = Mathf.Clamp01(slide / 15f);
-            float rate = smokeIsRich ? Mathf.Lerp(7f, 21f, rub) * Mathf.Lerp(0.4f, 1f, tyreHeat) : Mathf.Lerp(10f, 35f, rub);
+            // rich: at least a puff every 0.7 m of road, so the puffs lie in each other and the trail is one cloud at any speed
+            float rate = smokeIsRich
+                ? Mathf.Min(Mathf.Max(Mathf.Lerp(14f, 30f, rub), car.Velocity.magnitude * 1.4f), 46f) * Mathf.Lerp(0.5f, 1f, tyreHeat)
+                : Mathf.Lerp(10f, 35f, rub);
             smokeAccumulator += Time.deltaTime * rate * intensity;
             int count = Mathf.FloorToInt(smokeAccumulator);
             if (count <= 0) return;
@@ -361,17 +366,18 @@ namespace CarParty.Fx
             {
                 // most puffs are gone in a second and a few hang for three: thick at the tyres, thinning down the trail
                 float hang = Random.value;
-                emit.startLifetime = Mathf.Lerp(1.1f, 3.3f, hang * hang);
-                emit.startSize = Random.Range(1.05f, 1.45f) * Mathf.Lerp(0.8f, 1.1f, rub);
+                emit.startLifetime = Mathf.Lerp(1.2f, 3f, hang * hang);
+                emit.startSize = Random.Range(1.25f, 1.5f) * Mathf.Lerp(0.85f, 1.1f, rub);
                 var tint = tinted ? ground.smokeColor : Color.Lerp(SmokeWhite, SmokeGrey, Random.value);
                 tint.a *= Mathf.Lerp(0.6f, 1f, tyreHeat);
                 emit.startColor = tint;
                 // born along the stretch the wheel covered this frame: a fast car lays a ribbon, not beads
                 emit.position = position + Vector3.up * 0.22f - car.Velocity * (Time.deltaTime * Random.value);
                 // boils up off the tread and is thrown back, keeping a little of the car's speed until the air takes it
-                Vector2 spread = Random.insideUnitCircle * 1.1f;
-                emit.velocity = car.Velocity * Random.Range(0.1f, 0.28f) - transform.forward * Random.Range(0.5f, 2.4f)
-                                + new Vector3(spread.x, 0f, spread.y) + Vector3.up * Random.Range(0.5f, 1.7f);
+                // all much the same way: puffs thrown apart would show as puffs
+                Vector2 spread = Random.insideUnitCircle * 0.5f;
+                emit.velocity = car.Velocity * Random.Range(0.14f, 0.22f) - transform.forward * Random.Range(0.8f, 1.8f)
+                                + new Vector3(spread.x, 0f, spread.y) + Vector3.up * Random.Range(0.7f, 1.3f);
                 smoke.Emit(emit, 1);
             }
         }
@@ -379,7 +385,7 @@ namespace CarParty.Fx
         bool smokeIsRich;
         /// <summary>0 (cold) .. 1 (a held slide): how hard the tyres smoke.</summary>
         float tyreHeat;
-        static readonly Color SmokeWhite = new(0.97f, 0.97f, 0.98f, 0.62f), SmokeGrey = new(0.88f, 0.88f, 0.9f, 0.72f);
+        static readonly Color SmokeWhite = new(0.97f, 0.97f, 0.98f, 0.5f), SmokeGrey = new(0.9f, 0.9f, 0.92f, 0.56f);
 
         Vector3 WheelContact(CarController.Wheel wheel) =>
             wheel.anchor.position - transform.up * (wheel.suspensionLength + car.WheelRadius) + Vector3.up * 0.03f;
@@ -514,18 +520,28 @@ namespace CarParty.Fx
             var body = transform.Find("Body");
             if (body != exhaustBody)
             {
-                foreach (var fx in exhausts) { if (fx.flame) Destroy(fx.flame.gameObject); if (fx.core) Destroy(fx.core.gameObject); if (fx.idle) Destroy(fx.idle.gameObject); }
+                foreach (var fx in exhausts)
+                foreach (var system in new[] { fx.flame, fx.core, fx.idle, fx.sparks, fx.glow })
+                    if (system) Destroy(system.gameObject);
                 exhausts.Clear();
                 exhaustBody = body;
                 if (body) BuildExhausts(body);
             }
             bool boosting = car.IsInWorld && car.IsBoosting;
             bool idling = car.IsInWorld && !electricExhaust && !boosting && !car.IsBurningOut && Mathf.Abs(car.Throttle) < .05f && car.Velocity.sqrMagnitude < 0.36f;
+            // the nitro lights with a jump and a spit of sparks, and dies down a little slower than it came
+            bool lit = boosting && !wasBoosting;
+            wasBoosting = boosting;
+            if (lit) nitroKick = 1f;
+            nitroKick = Mathf.MoveTowards(nitroKick, 0f, Time.deltaTime * 3.5f);
+            nitroBurn = Mathf.MoveTowards(nitroBurn, boosting ? 1f : 0f, Time.deltaTime * (boosting ? 12f : 5f));
             foreach (var fx in exhausts)
             {
                 var flameEmission = fx.flame.emission;
                 flameEmission.enabled = boosting;
-                if (fx.core) { var coreEmission = fx.core.emission; coreEmission.enabled = boosting; }
+                Emitting(fx.core, boosting);
+                Emitting(fx.sparks, boosting);
+                Emitting(fx.glow, boosting);
                 var idleEmission = fx.idle.emission;
                 idleEmission.enabled = idling;
                 if (!exhaustBody) continue;
@@ -533,8 +549,105 @@ namespace CarParty.Fx
                 Quaternion aim = exhaustBody.rotation * fx.facing;
                 fx.flame.transform.SetPositionAndRotation(mouth, aim);
                 if (fx.core) fx.core.transform.SetPositionAndRotation(mouth, aim);
+                if (fx.sparks) fx.sparks.transform.SetPositionAndRotation(mouth, aim);
+                if (fx.glow) fx.glow.transform.SetPositionAndRotation(mouth, aim);
                 fx.idle.transform.SetPositionAndRotation(mouth, aim);
+                if (lit && fx.sparks) fx.sparks.Emit(14);
+                if (nitroBurn > 0.01f && fx.nitro) DrawNitro(fx, mouth, aim);
             }
+        }
+
+        static void Emitting(ParticleSystem system, bool on)
+        {
+            if (!system) return;
+            var emission = system.emission;
+            emission.enabled = on;
+        }
+
+        bool wasBoosting;
+        /// <summary>0 (out) .. 1 (full): how hard the nitro burns; nitroKick 1 as it lights, gone in a third of a second.</summary>
+        float nitroBurn, nitroKick;
+        MaterialPropertyBlock nitroBlock;
+        static Material nitroMaterial;
+        static Mesh nitroMesh;
+        static bool nitroMissing;
+        static readonly int NitroStrengthId = Shader.PropertyToID("_Strength"), NitroKickId = Shader.PropertyToID("_Kick"),
+            NitroBendId = Shader.PropertyToID("_Bend"), NitroSeedId = Shader.PropertyToID("_Seed");
+        /// <summary>The gas leaves the pipe about this fast (m/s): how far a slide's side wind whips the flame.</summary>
+        const float NitroGasSpeed = 16f;
+
+        /// <summary>The drawn nitro flame's mesh and material (CarParty/Fx Nitro), for other jets (FxEmitters.Jet); false without the shader.</summary>
+        public static bool NitroFlame(out Mesh mesh, out Material material)
+        {
+            bool ready = NitroReady();
+            mesh = nitroMesh;
+            material = nitroMaterial;
+            return ready;
+        }
+
+        // the drawn nitro flame (CarParty/Fx Nitro); false without the shader, and the particle flame is used alone
+        static bool NitroReady()
+        {
+            if (nitroMaterial) return true;
+            if (nitroMissing) return false;
+            var shader = Shader.Find("CarParty/Fx Nitro");
+            if (!shader || !shader.isSupported)
+            {
+                nitroMissing = true;
+                return false;
+            }
+            nitroMaterial = new Material(shader) { name = "FxNitro" };
+            if (!nitroMesh) nitroMesh = NitroMesh();
+            return true;
+        }
+
+        // four tubes one inside the other along +Z, a metre long and a metre across: the shader shapes them.
+        // UV: x round the tube, y along it, z which tube (0.25 the innermost .. 1)
+        static Mesh NitroMesh()
+        {
+            const int Shells = 4, Around = 14, Along = 10;
+            int ring = Around + 1, perShell = ring * (Along + 1);
+            var vertices = new Vector3[Shells * perShell];
+            var uvs = new List<Vector3>(vertices.Length);
+            var triangles = new int[Shells * Around * Along * 6];
+            int t = 0;
+            for (int s = 0; s < Shells; s++)
+            {
+                float shell = (s + 1) / (float)Shells;
+                for (int j = 0; j <= Along; j++)
+                for (int k = 0; k <= Around; k++)
+                {
+                    float a = k / (float)Around * Mathf.PI * 2f;
+                    vertices[s * perShell + j * ring + k] = new Vector3(Mathf.Cos(a) * 0.5f * shell, Mathf.Sin(a) * 0.5f * shell, j / (float)Along);
+                    uvs.Add(new Vector3(k / (float)Around, j / (float)Along, shell));
+                }
+                for (int j = 0; j < Along; j++)
+                for (int k = 0; k < Around; k++)
+                {
+                    int a = s * perShell + j * ring + k, b = a + ring;
+                    triangles[t++] = a; triangles[t++] = b; triangles[t++] = a + 1;
+                    triangles[t++] = a + 1; triangles[t++] = b; triangles[t++] = b + 1;
+                }
+            }
+            var mesh = new Mesh { name = "FxNitro", vertices = vertices, triangles = triangles };
+            mesh.SetUVs(0, uvs);
+            // the shader moves every vertex: room for the longest flame, whipped right over
+            mesh.bounds = new Bounds(new Vector3(0f, 0f, 1.2f), new Vector3(2.4f, 2.4f, 3f));
+            return mesh;
+        }
+
+        void DrawNitro(ExhaustFx fx, Vector3 mouth, Quaternion aim)
+        {
+            // the air going past the car carries the flame: straight back when driving straight, to the side in a slide
+            Vector3 wind = Quaternion.Inverse(aim) * -car.Velocity;
+            var bend = Vector2.ClampMagnitude(new Vector2(wind.x, wind.y) / NitroGasSpeed, 0.55f);
+            nitroBlock ??= new MaterialPropertyBlock();
+            nitroBlock.SetFloat(NitroStrengthId, nitroBurn);
+            nitroBlock.SetFloat(NitroKickId, nitroKick * nitroKick);
+            nitroBlock.SetVector(NitroBendId, bend);
+            nitroBlock.SetFloat(NitroSeedId, fx.seed);
+            Graphics.DrawMesh(nitroMesh, Matrix4x4.TRS(mouth, aim, Vector3.one), nitroMaterial, gameObject.layer, null, 0, nitroBlock,
+                UnityEngine.Rendering.ShadowCastingMode.Off, false);
         }
 
         // the tail pipe mouths of ArtSource/RealCars/gen_*.py, as normalised positions in each fitted model's bounds
@@ -601,7 +714,30 @@ namespace CarParty.Fx
                 var fx = new ExhaustFx();
                 fx.flame = CreateSystem("BoostFlame", glowMaterial, transform, p);
                 ConfigureFlame(fx.flame);
-                if (FxLibrary.Dress(fx.flame, FxKind.Fire, .25f))
+                if (FxLibrary.Dress(fx.flame, FxKind.Fire, .25f) && NitroReady())
+                {
+                    // the drawn flame is the nitro; the particles are the orange licks torn off its tip, sparks and the glare in the pipe
+                    RichFlame(fx.flame);
+                    NitroLicks(fx.flame);
+                    fx.nitro = true;
+                    fx.seed = exhausts.Count * 3.7f + Random.value * 10f;
+                    fx.sparks = CreateSystem("BoostSparks", glowMaterial, transform, p);
+                    fx.sparks.transform.localRotation = fx.flame.transform.localRotation;
+                    if (FxLibrary.Dress(fx.sparks, FxKind.Spark)) NitroSparks(fx.sparks);
+                    else
+                    {
+                        Destroy(fx.sparks.gameObject);
+                        fx.sparks = null;
+                    }
+                    fx.glow = CreateSystem("BoostGlow", glowMaterial, transform, p);
+                    if (FxLibrary.Dress(fx.glow, FxKind.Flare)) NitroGlow(fx.glow);
+                    else
+                    {
+                        Destroy(fx.glow.gameObject);
+                        fx.glow = null;
+                    }
+                }
+                else if (FxLibrary.Instance && FxLibrary.Instance.Get(FxKind.Fire))
                 {
                     RichFlame(fx.flame);
                     fx.core = CreateSystem("BoostJet", glowMaterial, transform, p);
@@ -717,6 +853,67 @@ namespace CarParty.Fx
             noise.scrollSpeed = 2f;
         }
 
+        // with the drawn nitro flame: fewer and further out, where the flame tears into tongues
+        static void NitroLicks(ParticleSystem system)
+        {
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.07f, 0.13f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(7f, 10f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.28f);
+            var emission = system.emission;
+            emission.rateOverTime = new ParticleSystem.MinMaxCurve(45f, 60f);
+            var shape = system.shape;
+            shape.position = new Vector3(0f, 0f, 0.55f);
+            var colour = system.colorOverLifetime;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.7f, 0.4f), 0f), new GradientColorKey(new Color(1f, 0.4f, 0.12f), 0.5f), new GradientColorKey(new Color(0.55f, 0.12f, 0.04f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.25f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
+        }
+
+        // bits of burning carbon spat out of the pipe and left behind on the road
+        static void NitroSparks(ParticleSystem system)
+        {
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.2f, 0.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 10f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.06f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.5f), new Color(1f, 0.5f, 0.15f));
+            main.gravityModifier = 0.7f;
+            main.maxParticles = 60;
+            var emission = system.emission;
+            emission.enabled = false;
+            emission.rateOverTime = new ParticleSystem.MinMaxCurve(22f, 34f);
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 11f;
+            shape.radius = 0.03f;
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.5f, 0.2f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
+            system.Play();
+        }
+
+        // the glare in the pipe's mouth: what a flame pointing at the camera looks like from behind
+        static void NitroGlow(ParticleSystem system)
+        {
+            var main = system.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startLifetime = 0.05f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.48f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.55f, 0.75f, 1f, 0.55f), new Color(0.8f, 0.9f, 1f, 0.7f));
+            main.maxParticles = 12;
+            var emission = system.emission;
+            emission.enabled = false;
+            emission.rateOverTime = 45f;
+            system.Play();
+        }
+
         static void FlameJet(ParticleSystem system)
         {
             var main = system.main;
@@ -762,7 +959,7 @@ namespace CarParty.Fx
             main.startColor = new ParticleSystem.MinMaxGradient(SmokeWhite, SmokeGrey);
             main.gravityModifier = -0.03f;
             // about 80 alive off two tyres in a full drift; four tyres on sand twice that
-            main.maxParticles = 360;
+            main.maxParticles = 520;
             var size = system.sizeOverLifetime;
             size.enabled = true;
             size.separateAxes = false;
@@ -783,9 +980,9 @@ namespace CarParty.Fx
             var noise = system.noise;
             noise.enabled = true;
             noise.separateAxes = true;
-            noise.strengthX = 0.55f;
-            noise.strengthY = 0.2f;
-            noise.strengthZ = 0.55f;
+            noise.strengthX = 0.35f;
+            noise.strengthY = 0.15f;
+            noise.strengthZ = 0.35f;
             noise.frequency = 0.3f;
             noise.scrollSpeed = 0.2f;
             noise.octaveCount = 1;
@@ -794,8 +991,8 @@ namespace CarParty.Fx
             colour.enabled = true;
             var fade = new Gradient();
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.04f), new GradientAlphaKey(0.85f, 0.5f),
-                    new GradientAlphaKey(0.5f, 0.85f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(0.8f, 0.5f),
+                    new GradientAlphaKey(0.4f, 0.85f), new GradientAlphaKey(0f, 1f) });
             colour.color = fade;
         }
 
