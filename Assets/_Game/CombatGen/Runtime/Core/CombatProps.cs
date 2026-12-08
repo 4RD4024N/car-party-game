@@ -55,6 +55,8 @@ namespace CarParty.CombatGen
         }
 
         const float RailHeight = 0.75f, PostHeight = 0.95f;
+        /// <summary>The collider's thickness: the post's, so a car scraping along touches the rail it sees, with no gap.</summary>
+        const float RailThickness = 0.16f;
 
         /// <summary>
         /// One stretch of railing from <paramref name="a"/> to <paramref name="b"/> (local, on the deck): a post at its start and
@@ -78,7 +80,7 @@ namespace CarParty.CombatGen
             Part(go.transform, "Post", new Vector3(0f, PostHeight * 0.5f, -0.5f * length), new Vector3(0.14f, PostHeight, 0.14f), material);
             var collider = go.AddComponent<BoxCollider>();
             collider.center = new Vector3(0f, PostHeight * 0.5f, 0f);
-            collider.size = new Vector3(0.3f, PostHeight, length);
+            collider.size = new Vector3(RailThickness, PostHeight, length);
             build.props.Add((go, CombatRoles.Railing));
             return go;
         }
@@ -103,7 +105,7 @@ namespace CarParty.CombatGen
         public static GameObject Outcrop(CombatBuild build, string role, System.Random random, Vector3 localPosition, Vector3 up,
             Vector3 along, float size, float height, string name)
         {
-            var main = Place(build, role, random, localPosition, up, size, name, height, 1.5f);
+            var main = Place(build, role, random, localPosition, up, size, name, height, 1.5f, RoundFill);
             if (!main) return null;
             var skin = build.plan.definition.skin;
             if (skin && skin.AsIs(role)) return main;
@@ -116,15 +118,16 @@ namespace CarParty.CombatGen
                 var at = localPosition + offset;
                 // on the road the road is the ground (the land sits under it); off it, the land
                 if (build.land != null) at.y = Mathf.Max(at.y, build.land.GroundAt(at.x, at.z));
-                Place(build, role, random, at, up, size * random.Range(0.22f, 0.38f), name + "Stone", 0f, 1f);
+                Place(build, role, random, at, up, size * random.Range(0.22f, 0.38f), name + "Stone", 0f, 1f, RoundFill);
             }
             return main;
         }
 
+        /// <param name="fill">How much of the model's footprint its collider covers: less for a rounded one, so the box stays inside it.</param>
         /// <param name="height">Stretched up to stand this tall above the ground (m), 0: as modelled.</param>
         /// <param name="maxStretch">At most this much taller than modelled.</param>
         public static GameObject Place(CombatBuild build, string role, System.Random random, Vector3 localPosition, Vector3 up, float size,
-            string name, float height = 0f, float maxStretch = 6f)
+            string name, float height = 0f, float maxStretch = 6f, float fill = 0.92f)
         {
             var skin = build.plan.definition.skin;
             var choices = skin ? skin.For(role) : null;
@@ -171,21 +174,7 @@ namespace CarParty.CombatGen
                     }
                 }
             }
-            if (!go.GetComponentInChildren<Collider>())
-                foreach (var filter in go.GetComponentsInChildren<MeshFilter>())
-                {
-                    var mesh = filter.sharedMesh;
-                    if (!mesh) continue;
-                    // a mesh collider made at run time needs the mesh's data on the CPU: an imported model without
-                    // Read/Write has none in a build (it works in the editor only), so it gets a box round its bounds
-                    if (mesh.isReadable) filter.gameObject.AddComponent<MeshCollider>().convex = true;
-                    else
-                    {
-                        var box = filter.gameObject.AddComponent<BoxCollider>();
-                        box.center = mesh.bounds.center;
-                        box.size = mesh.bounds.size;
-                    }
-                }
+            if (!go.GetComponentInChildren<Collider>()) UprightBox(go, fill);
 #if UNITY_EDITOR
             foreach (var t in go.GetComponentsInChildren<Transform>())
                 UnityEditor.GameObjectUtility.SetStaticEditorFlags(t.gameObject,
@@ -193,6 +182,48 @@ namespace CarParty.CombatGen
 #endif
             build.props.Add((go, role));
             return go;
+        }
+
+        /// <summary>A rounded stone's box covers this much of its footprint, so the corners stay inside the stone.</summary>
+        const float RoundFill = 0.72f;
+        /// <summary>The box reaches this far below the model's foot (m), so a car never finds a lip under it.</summary>
+        const float BoxSink = 1f;
+
+        /// <summary>
+        /// One box round a prop's models, upright with its sides straight up, a little inside the model's footprint
+        /// (<paramref name="fill"/>), from below the ground to just under the top.
+        /// <para>
+        /// Not the model's convex hull: a rounded stone, a log or a tank's sloped armour gives a hull slanted all round, and
+        /// a car striking it is thrown up the slant: it flies off whatever it touches. Upright sides push a car back, never
+        /// up. A box also needs no mesh data on the CPU, so it works in a build for an imported model without Read/Write.
+        /// </para>
+        /// </summary>
+        static void UprightBox(GameObject go, float fill)
+        {
+            var toLocal = go.transform.worldToLocalMatrix;
+            bool any = false;
+            var bounds = new Bounds();
+            foreach (var filter in go.GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh = filter.sharedMesh;
+                if (!mesh) continue;
+                var matrix = toLocal * filter.transform.localToWorldMatrix;
+                var b = mesh.bounds;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    var p = matrix.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents,
+                        new Vector3((corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f)));
+                    if (!any) bounds = new Bounds(p, Vector3.zero);
+                    else bounds.Encapsulate(p);
+                    any = true;
+                }
+            }
+            if (!any) return;
+            float scaleY = Mathf.Max(0.01f, Mathf.Abs(go.transform.lossyScale.y));
+            float top = bounds.max.y - bounds.size.y * 0.05f, bottom = bounds.min.y - BoxSink / scaleY;
+            var box = go.AddComponent<BoxCollider>();
+            box.center = new Vector3(bounds.center.x, 0.5f * (top + bottom), bounds.center.z);
+            box.size = new Vector3(bounds.size.x * fill, top - bottom, bounds.size.z * fill);
         }
     }
 }

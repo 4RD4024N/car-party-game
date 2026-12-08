@@ -96,16 +96,16 @@ namespace CarParty.CombatGen.EditorTools
             {
                 "DECO_CombatDinoBrachioBody", "DECO_CombatDinoBrachioNeck", "DECO_CombatDinoBrachioTail", "DECO_CombatDinoBrachioLegFL",
                 "DECO_CombatDinoBrachioLegFR", "DECO_CombatDinoBrachioLegBL", "DECO_CombatDinoBrachioLegBR",
-            }, kit, "Brachiosaurus");
+            }, kit, "Brachiosaurus", keepOne: false); // one beast in seven parts: keeping one piece kept its body alone
 
             var biome = Biome(key, new[]
                 {
                     Layer("Art/Drift/TeaGenerated/Grass"), Layer("Art/Drift/TeaGenerated/Soil"), Layer("Art/Drift/TeaGenerated/MossyStone"),
                 },
                 new Color(0.28f, 0.55f, 0.18f), new Color(0.42f, 0.6f, 0.22f), 8, 0.25f,
-                Rule(Model(Party + "SpleefGreenhousePalm.fbx"), 9f, 15f, 8f, 0.8f, 7f, 32f, patch: 0.15f),
+                Rule(ThemeKit.StandOnTrunk(Model(Party + "SpleefGreenhousePalm.fbx")), 9f, 15f, 8f, 0.8f, 7f, 32f, patch: 0.15f),
                 Rule(Model(Party + "CtfForestTree.fbx"), 10f, 15f, 10f, 0.6f, 8f, 30f, patch: 0.25f),
-                Rule(Model(Party + "StuntAquaPalm.fbx"), 9f, 14f, 12f, 0.5f, 8f, 28f, patch: 0.3f),
+                Rule(ThemeKit.StandOnTrunk(Model(Party + "StuntAquaPalm.fbx")), 9f, 14f, 12f, 0.5f, 8f, 28f, patch: 0.3f),
                 Rule(Model(Party + "SpleefGreenhouseFern.fbx"), 1.5f, 2.5f, 3.5f, 0.7f, 4f, 35f),
                 Rule(Model(Party + "NumberPondReeds.fbx"), 1.5f, 2.5f, 6f, 0.3f, 4f, 20f, patch: 0.5f),
                 Rule(Model(Party + "HauntTallGrass.fbx"), 1f, 1.6f, 5f, 0.4f, 4f, 30f, patch: 0.3f),
@@ -313,6 +313,9 @@ namespace CarParty.CombatGen.EditorTools
             {
                 var list = new List<GameObject>(prefabs);
                 list.RemoveAll(p => !p);
+                // what a car drives into gets colliders of its own shape (landmarks stand out of reach)
+                if (role != CombatRoles.Landmark)
+                    foreach (var prefab in list) ThemeKit.FitColliders(prefab);
                 skin.roles.Add(new CombatSkin.Role { role = role, asIs = asIs, prefabs = list });
             }
             EditorUtility.SetDirty(skin);

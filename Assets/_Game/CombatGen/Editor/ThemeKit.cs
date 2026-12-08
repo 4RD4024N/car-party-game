@@ -86,20 +86,18 @@ namespace CarParty.CombatGen.EditorTools
             for (int i = 0; i < vertices.Length; i++) vertices[i] += shift;
             baked.vertices = vertices;
             baked.RecalculateBounds();
-            if (baked.vertexCount < 65000) baked.indexFormat = IndexFormat.UInt16;
 
             Directory.CreateDirectory($"{folder}/Meshes");
             string meshPath = $"{folder}/Meshes/{prefabName}.asset";
-            var old = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-            if (old)
-            {
-                // the same asset kept (prefabs and scenes point at it), its contents replaced
-                EditorUtility.CopySerialized(baked, old);
-                Object.DestroyImmediate(baked);
-                baked = old;
-                EditorUtility.SetDirty(old);
-            }
-            else AssetDatabase.CreateAsset(baked, meshPath);
+            // the same asset kept if there is one (prefabs and scenes point at it), its contents replaced
+            var target = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            bool created = !target;
+            if (created) target = new Mesh();
+            Fill(target, baked, prefabName);
+            Object.DestroyImmediate(baked);
+            baked = target;
+            if (created) AssetDatabase.CreateAsset(baked, meshPath);
+            else EditorUtility.SetDirty(baked);
             var go = new GameObject(prefabName);
             go.AddComponent<MeshFilter>().sharedMesh = baked;
             go.AddComponent<MeshRenderer>().sharedMaterials = materials.ToArray();
@@ -340,6 +338,198 @@ namespace CarParty.CombatGen.EditorTools
                 any = true;
             }
             return any ? Mathf.Max(0.05f, top - bottom) : 1f;
+        }
+
+        const string ThemesFolder = "Assets/_Game/CombatGen/Themes/";
+        /// <summary>Column width (m) of a fitted collider: the shape is followed to within about this.</summary>
+        const float ColumnSize = 0.5f;
+        /// <summary>Each column is drawn in this much (m) on every side, so no box reaches past the model.</summary>
+        const float ColumnInset = 0.08f;
+        /// <summary>Columns side by side whose tops differ by less than this (m) are merged into one box.</summary>
+        const float ColumnMerge = 0.25f;
+        /// <summary>The boxes reach this far (m) below the model's foot, so no lip shows under them.</summary>
+        const float ColumnSink = 1f;
+
+        /// <summary>
+        /// Gives one of the themes' own prefabs (not a shared kit's) colliders in its own shape, if it has none: upright
+        /// boxes over a grid of columns, each as tall as the model there, merged along its length where the tops agree.
+        /// <para>
+        /// One box round a whole log, roots and bends and all, stood well out from its sides: a car met an invisible wall
+        /// beside it. Upright sides, as in <see cref="CombatProps"/>, push a car back and never throw it up a slant. Baked
+        /// here because the models can't be read at run time in a build (no Read/Write).
+        /// </para>
+        /// </summary>
+        public static void FitColliders(GameObject prefab)
+        {
+            string path = AssetDatabase.GetAssetPath(prefab);
+            if (!path.StartsWith(ThemesFolder) || prefab.GetComponentInChildren<Collider>(true)) return;
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var toRoot = root.transform.worldToLocalMatrix;
+                var points = new List<Vector3>();
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+                    if (filter.sharedMesh) Sample(filter.sharedMesh, toRoot * filter.transform.localToWorldMatrix, points);
+                if (points.Count == 0) return;
+                var min = points[0];
+                var max = points[0];
+                foreach (var p in points)
+                {
+                    min = Vector3.Min(min, p);
+                    max = Vector3.Max(max, p);
+                }
+                // rows run along the longer side, so a log's columns merge into a few long boxes
+                bool alongX = max.x - min.x >= max.z - min.z;
+                Vector2 lo = alongX ? new Vector2(min.x, min.z) : new Vector2(min.z, min.x);
+                Vector2 hi = alongX ? new Vector2(max.x, max.z) : new Vector2(max.z, max.x);
+                int columns = Mathf.Max(1, Mathf.CeilToInt((hi.x - lo.x) / ColumnSize));
+                int rows = Mathf.Max(1, Mathf.CeilToInt((hi.y - lo.y) / ColumnSize));
+                var top = new float[columns, rows];
+                var filled = new bool[columns, rows];
+                foreach (var p in points)
+                {
+                    float a = alongX ? p.x : p.z, b = alongX ? p.z : p.x;
+                    int i = Mathf.Clamp((int)((a - lo.x) / ColumnSize), 0, columns - 1);
+                    int j = Mathf.Clamp((int)((b - lo.y) / ColumnSize), 0, rows - 1);
+                    top[i, j] = filled[i, j] ? Mathf.Max(top[i, j], p.y) : p.y;
+                    filled[i, j] = true;
+                }
+                float bottom = min.y - ColumnSink / Mathf.Max(0.01f, Mathf.Abs(root.transform.lossyScale.y));
+                int boxes = 0;
+                for (int j = 0; j < rows; j++)
+                for (int i = 0; i < columns;)
+                {
+                    if (!filled[i, j])
+                    {
+                        i++;
+                        continue;
+                    }
+                    int end = i;
+                    float runTop = top[i, j], runLow = top[i, j];
+                    while (end + 1 < columns && filled[end + 1, j] && Mathf.Abs(top[end + 1, j] - top[i, j]) < ColumnMerge)
+                    {
+                        end++;
+                        runTop = Mathf.Max(runTop, top[end, j]);
+                        runLow = Mathf.Min(runLow, top[end, j]);
+                    }
+                    float a0 = lo.x + i * ColumnSize + ColumnInset, a1 = lo.x + (end + 1) * ColumnSize - ColumnInset;
+                    float b0 = lo.y + j * ColumnSize + ColumnInset, b1 = lo.y + (j + 1) * ColumnSize - ColumnInset;
+                    float height = 0.5f * (runTop + runLow);
+                    var box = root.AddComponent<BoxCollider>();
+                    var centre = new Vector2(0.5f * (a0 + a1), 0.5f * (b0 + b1));
+                    box.center = alongX ? new Vector3(centre.x, 0.5f * (height + bottom), centre.y)
+                        : new Vector3(centre.y, 0.5f * (height + bottom), centre.x);
+                    box.size = alongX ? new Vector3(a1 - a0, height - bottom, b1 - b0) : new Vector3(b1 - b0, height - bottom, a1 - a0);
+                    boxes++;
+                    i = end + 1;
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log($"[ThemeKit] {prefab.name}: {boxes} collider boxes fitted");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        // points over the mesh's surface, no further apart than a fifth of a column (a long bare triangle has none inside)
+        static void Sample(Mesh mesh, Matrix4x4 matrix, List<Vector3> points)
+        {
+            var vertices = mesh.vertices;
+            var triangles = mesh.triangles;
+            float step = ColumnSize * 0.2f;
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                var a = matrix.MultiplyPoint3x4(vertices[triangles[t]]);
+                var b = matrix.MultiplyPoint3x4(vertices[triangles[t + 1]]);
+                var c = matrix.MultiplyPoint3x4(vertices[triangles[t + 2]]);
+                float longest = Mathf.Max((b - a).magnitude, (c - b).magnitude, (a - c).magnitude);
+                int n = Mathf.Clamp(Mathf.CeilToInt(longest / step), 1, 200);
+                for (int u = 0; u <= n; u++)
+                for (int v = 0; u + v <= n; v++)
+                    points.Add(a + (b - a) * ((float)u / n) + (c - a) * ((float)v / n));
+            }
+        }
+
+        /// <summary>
+        /// Moves a tree model sideways in its prefab so its trunk, where it meets the ground (height 0: terrain trees stand
+        /// on their pivots), is on the pivot, where the generator puts its trunk collider. A palm modelled leaning or off
+        /// centre stood beside its own collider: an invisible post a car hit next to the visible trunk.
+        /// </summary>
+        public static GameObject StandOnTrunk(GameObject prefab)
+        {
+            if (!prefab) return prefab;
+            string path = AssetDatabase.GetAssetPath(prefab);
+            if (!path.StartsWith(ThemesFolder)) return prefab;
+            var filter = prefab.GetComponentInChildren<MeshFilter>();
+            if (!filter || !filter.sharedMesh) return prefab;
+            var matrix = prefab.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            var vertices = filter.sharedMesh.vertices;
+            var triangles = filter.sharedMesh.triangles;
+            // where the mesh's edges cross the ground: the trunk's ring
+            var sum = Vector2.zero;
+            int count = 0;
+            for (int t = 0; t < triangles.Length; t += 3)
+            for (int e = 0; e < 3; e++)
+            {
+                var a = matrix.MultiplyPoint3x4(vertices[triangles[t + e]]);
+                var b = matrix.MultiplyPoint3x4(vertices[triangles[t + (e + 1) % 3]]);
+                if (a.y * b.y >= 0f) continue;
+                var p = Vector3.Lerp(a, b, -a.y / (b.y - a.y));
+                sum += new Vector2(p.x, p.z);
+                count++;
+            }
+            if (count == 0) return prefab;
+            var offset = sum / count;
+            if (offset.magnitude < 0.05f) return prefab;
+
+            // a moved copy of the mesh, not the mesh moved into a child: a terrain tree draws the renderer on its root
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var target = root.GetComponentInChildren<MeshFilter>();
+                var moved = Object.Instantiate(target.sharedMesh);
+                moved.name = target.sharedMesh.name + "_OnTrunk";
+                var shift = target.transform.InverseTransformVector(root.transform.TransformVector(new Vector3(offset.x, 0f, offset.y)));
+                var points = moved.vertices;
+                for (int i = 0; i < points.Length; i++) points[i] -= shift;
+                moved.vertices = points;
+                moved.RecalculateBounds();
+                string meshPath = $"{Path.GetDirectoryName(path)}/{prefab.name}_OnTrunk.asset".Replace('\\', '/');
+                AssetDatabase.DeleteAsset(meshPath);
+                AssetDatabase.CreateAsset(moved, meshPath);
+                target.sharedMesh = moved;
+                prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log($"[ThemeKit] {prefab.name}: trunk moved onto the pivot by {offset.magnitude:F2} m");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            return prefab;
+        }
+
+        /// <summary>
+        /// <paramref name="target"/> made a copy of <paramref name="source"/>, channel by channel. Not CopySerialized: a mesh
+        /// built in memory hands that its vertices but not its triangles, and the kit's models were saved with none (drawn
+        /// as nothing, their colliders left standing in the road).
+        /// </summary>
+        static void Fill(Mesh target, Mesh source, string name)
+        {
+            var triangles = new int[source.subMeshCount][];
+            for (int sub = 0; sub < triangles.Length; sub++) triangles[sub] = source.GetTriangles(sub);
+            target.Clear();
+            target.name = name;
+            target.indexFormat = source.vertexCount < 65000 ? IndexFormat.UInt16 : IndexFormat.UInt32;
+            target.vertices = source.vertices;
+            target.normals = source.normals;
+            target.tangents = source.tangents;
+            target.colors32 = source.colors32;
+            target.uv = source.uv;
+            target.uv2 = source.uv2;
+            target.subMeshCount = triangles.Length;
+            for (int sub = 0; sub < triangles.Length; sub++) target.SetTriangles(triangles[sub], sub, false);
+            target.RecalculateBounds();
         }
     }
 }
