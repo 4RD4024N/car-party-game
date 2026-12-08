@@ -215,6 +215,10 @@ namespace CarParty.CombatGen.Game
             var trees = build.root.Find("EdgeTrees");
             if (trees)
                 foreach (Transform holder in trees) ImpactSurfaceTag.Set(holder.gameObject, ImpactSurface.Wood);
+            var scattered = build.root.Find("ScatterColliders");
+            if (scattered)
+                foreach (Transform holder in scattered)
+                    ImpactSurfaceTag.Set(holder.gameObject, holder.name.StartsWith("Rock") ? ImpactSurface.Concrete : ImpactSurface.Wood);
             if (build.terrain) ImpactSurfaceTag.Set(build.terrain.gameObject, ImpactSurface.Soft);
         }
 

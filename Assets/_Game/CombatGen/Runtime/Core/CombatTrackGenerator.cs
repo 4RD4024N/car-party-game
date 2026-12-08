@@ -309,7 +309,9 @@ namespace CarParty.CombatGen
             // nothing grows under a lake
             // by the land under it, not the instance's height: a model whose pivot sits above its foot would pass
             scatter.RemoveAll(s => InWater(plan, new Vector2(s.position.x, s.position.z), land.GroundAt(s.position.x, s.position.z)));
+            int planted = scatter.Count; // the biome's own; the belts' trees come after them, with trunks of their own
             build.edgeTrees = AddEdgeTrees(build, rules, things, scatter, random);
+            build.scatterColliders = AddScatterColliders(build, rules, scatter, planted);
             build.scatterCount = scatter.Count;
 
             var data = new TerrainData { name = "CombatGen_Terrain" };
@@ -432,6 +434,127 @@ namespace CarParty.CombatGen
 
         const string EdgeTreesName = "EdgeTrees";
         const int CollidersPerHolder = 64;
+        /// <summary>A tree's trunk collider radius at scale 1 (m), for models a tree tall at scale 1 (the trees' trunks stand on their pivots, ThemeKit).</summary>
+        const float TrunkRadius = 0.4f;
+        /// <summary>A trunk is at most this share of the tree's height across (radius), for models a unit tall scaled up.</summary>
+        const float TrunkShare = 0.035f;
+        const float TrunkMin = 0.15f, TrunkMax = 0.55f;
+
+        // as thick as a trunk of this size: a palm's slim stem must not stand in a fat invisible post
+        static float TrunkRadiusFor(ScatterRule rule, float scale, float heightScale)
+        {
+            float tall = Tall(rule) / Mathf.Max(0.01f, rule.scale.y) * heightScale;
+            return Mathf.Clamp(Mathf.Min(TrunkRadius * scale, TrunkShare * tall), TrunkMin, TrunkMax);
+        }
+
+        const string ScatterCollidersName = "ScatterColliders";
+        /// <summary>The biome's trees and rocks get colliders this far past the road's edge (m): what a car off the road can reach.</summary>
+        const float ColliderReach = 50f;
+        /// <summary>A kind standing this tall at its largest (m) is solid (trees, a saguaro); smaller ones (bushes, ferns) are driven through.</summary>
+        const float SolidTall = 4f;
+        /// <summary>And this one is at least this tall (m), so a young one barely up stays soft too.</summary>
+        const float SolidMin = 2.5f;
+        /// <summary>A rock shows at least this much above the ground (m) to get a collider: one barely out of the grass is driven over.</summary>
+        const float RockMinShowing = 0.5f;
+        /// <summary>A rock's box covers this much of its footprint, so its corners stay inside the stone.</summary>
+        const float RockFill = 0.7f;
+
+        /// <summary>
+        /// Colliders for the biome's own trees and rocks near the road (<see cref="ColliderReach"/>): a trunk for a tree, an
+        /// upright box for a rock showing above the ground; a saguaro counts as a tree. The road has no hard edge, so a car off it meets the woods; drawn
+        /// trees with nothing inside let it drive through them. Bushes, ferns and grass stay soft. Far trees, out of reach,
+        /// get none. Trunks are grouped on holders as the belts' are.
+        /// </summary>
+        int AddScatterColliders(CombatBuild build, List<ScatterRule> rules, List<ScatterInstance> scatter, int count)
+        {
+            var land = build.land;
+            var field = land.field;
+            int res = field.resolution;
+            var root = new GameObject(ScatterCollidersName).transform;
+            root.SetParent(build.root, false);
+            MarkStatic(root.gameObject);
+            var tall = new float[rules.Count];
+            var tree = new bool[rules.Count];
+            for (int r = 0; r < rules.Count; r++)
+            {
+                if (rules[r] == null || !rules[r].prefab) continue;
+                tall[r] = Tall(rules[r]);
+                tree[r] = rules[r].bury <= 0f && tall[r] >= SolidTall;
+            }
+            GameObject holder = null;
+            int trunks = 0, rocks = 0;
+            for (int k = 0; k < count; k++)
+            {
+                var s = scatter[k];
+                if (s.rule < 0 || s.rule >= rules.Count || rules[s.rule] == null || !rules[s.rule].prefab) continue;
+                var rule = rules[s.rule];
+                bool rock = rule.bury > 0f;
+                if (!tree[s.rule] && !rock) continue;
+                int x = Mathf.Clamp(Mathf.RoundToInt((s.position.x - field.origin.x) / field.size.x * (res - 1)), 0, res - 1);
+                int z = Mathf.Clamp(Mathf.RoundToInt((s.position.z - field.origin.y) / field.size.y * (res - 1)), 0, res - 1);
+                var cell = field.At(x, z);
+                if (cell.segment < 0 || cell.pastRoad > ColliderReach) continue;
+                float heightScale = s.heightScale > 0f ? s.heightScale : s.scale;
+                float ground = land.GroundAt(s.position.x, s.position.z);
+                if (tree[s.rule])
+                {
+                    if (tall[s.rule] / Mathf.Max(0.01f, rule.scale.y) * heightScale < SolidMin) continue;
+                    if (trunks % CollidersPerHolder == 0)
+                    {
+                        holder = new GameObject($"Trunks_{trunks / CollidersPerHolder:000}");
+                        holder.transform.SetParent(root, false);
+                        MarkStatic(holder);
+                    }
+                    float height = Mathf.Clamp(tall[s.rule] / Mathf.Max(0.01f, rule.scale.y) * heightScale, 2f, 8f);
+                    var trunk = holder.AddComponent<CapsuleCollider>();
+                    trunk.direction = 1;
+                    trunk.radius = TrunkRadiusFor(rule, s.scale, heightScale);
+                    trunk.height = height;
+                    trunk.center = new Vector3(s.position.x, ground + height * 0.5f - 0.2f, s.position.z);
+                    trunks++;
+                    continue;
+                }
+                var bounds = ModelBounds(rule.prefab);
+                if (bounds.size == Vector3.zero) continue;
+                var size = Vector3.Scale(bounds.size, new Vector3(s.scale, heightScale, s.scale));
+                float top = s.position.y + bounds.max.y * heightScale;
+                if (top - ground < RockMinShowing) continue;
+                var go = new GameObject($"Rock_{rocks:000}");
+                go.transform.SetParent(root, false);
+                go.transform.SetLocalPositionAndRotation(new Vector3(s.position.x, 0f, s.position.z), Quaternion.Euler(0f, s.yaw * Mathf.Rad2Deg, 0f));
+                MarkStatic(go);
+                float bottom = ground - 1f;
+                var box = go.AddComponent<BoxCollider>();
+                var centre = new Vector3(bounds.center.x * s.scale, 0f, bounds.center.z * s.scale);
+                box.center = new Vector3(centre.x, 0.5f * (top + bottom), centre.z);
+                box.size = new Vector3(size.x * RockFill, top - bottom, size.z * RockFill);
+                rocks++;
+            }
+            return trunks + rocks;
+        }
+
+        // a prefab's models' bounds, in its own space, from the mesh bounds (no Read/Write needed)
+        static Bounds ModelBounds(GameObject prefab)
+        {
+            bool any = false;
+            var bounds = new Bounds();
+            var toRoot = prefab.transform.worldToLocalMatrix;
+            foreach (var filter in prefab.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!filter.sharedMesh) continue;
+                var matrix = toRoot * filter.transform.localToWorldMatrix;
+                var b = filter.sharedMesh.bounds;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    var p = matrix.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents,
+                        new Vector3((corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f)));
+                    if (!any) bounds = new Bounds(p, Vector3.zero);
+                    else bounds.Encapsulate(p);
+                    any = true;
+                }
+            }
+            return bounds;
+        }
 
         /// <summary>The belts' trees as terrain trees of the biome's tree kinds, each with a round collider for its trunk.</summary>
         int AddEdgeTrees(CombatBuild build, List<ScatterRule> rules, List<EdgeThing> things, List<ScatterInstance> scatter,
@@ -467,7 +590,8 @@ namespace CarParty.CombatGen
                 }
                 var trunk = holder.AddComponent<CapsuleCollider>();
                 trunk.direction = 1;
-                trunk.radius = t.radius;
+                // as thick as a trunk of this size, not the belt's spacing: a palm's slim stem stood in a fat invisible post
+                trunk.radius = Mathf.Min(t.radius, TrunkRadiusFor(rules[rule], scale, scale));
                 trunk.height = 8f;
                 trunk.center = new Vector3(t.position.x, ground + 3.8f, t.position.y);
             }

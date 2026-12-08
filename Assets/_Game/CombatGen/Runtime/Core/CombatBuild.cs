@@ -18,6 +18,8 @@ namespace CarParty.CombatGen
         /// <summary>Meshes and the like that pieces and steps made, so the generator destroys them with the build.</summary>
         public readonly List<Object> made = new();
         public int edgeTrees;
+        /// <summary>Colliders given to the biome's own trees and rocks near the road.</summary>
+        public int scatterColliders;
         /// <summary>Per sample: 80 m ahead in view (the sight-line rule fills it); the share of the lap and the longest open run (s).</summary>
         public bool[] sightOpen;
         public float sightShare, sightLongestOpen;

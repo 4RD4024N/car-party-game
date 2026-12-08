@@ -370,6 +370,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8328606702095602006}
   - component: {fileID: 2378132491627635207}
+  - component: {fileID: 5643551779437024632}
   m_Layer: 0
   m_Name: ConcreteBarrier
   m_TagString: Untagged
@@ -415,5 +416,26 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.9999993, y: 0.95500004, z: 0.8000001}
-  m_Center: {x: 0, y: 0.47749996, z: -0.000000059604645}
+  m_Size: {x: 3, y: 0.96, z: 0.36}
+  m_Center: {x: 0, y: 0.48, z: 0}
+--- !u!65 &5643551779437024632
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8425307705107673707}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3, y: 0.2, z: 0.8}
+  m_Center: {x: 0, y: 0.1, z: 0}

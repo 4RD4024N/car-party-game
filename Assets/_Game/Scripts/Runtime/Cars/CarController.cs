@@ -117,6 +117,8 @@ namespace CarParty.Cars
         [SerializeField] float autoFlipDelay = 3f;
         [Tooltip("Friction of the roof and upper body against the ground once the car is over: it tumbles on, not slides.")]
         [SerializeField] float roofFriction = 0.7f;
+        /// <summary>up·world-up at or under which the car counts as over for roof friction: about 66 degrees tipped.</summary>
+        const float OverUpness = 0.4f;
 
         [Header("Bumping")]
         [SerializeField] float minBumpSpeed = 3f;
@@ -1654,17 +1656,19 @@ namespace CarParty.Cars
                 StepUpKerb(collision);
             }
             if (!simulate || roofFriction <= 0f) return;
-            if (Vector3.Dot(transform.up, Vector3.up) > 0.2f) return;
+            if (Vector3.Dot(transform.up, Vector3.up) > OverUpness) return;
             if (collision.rigidbody && collision.rigidbody.GetComponent<CarController>()) return;
 
-            Vector3 com = rb.worldCenterOfMass;
             Vector3 up = transform.up;
             Vector3 point = Vector3.zero, normal = Vector3.zero;
             int roof = 0;
             for (int i = 0; i < collision.contactCount; i++)
             {
                 var contact = collision.GetContact(i);
-                if (Vector3.Dot(contact.point - com, up) < 0.15f) continue;
+                // every body face but the floor pan: the roof, and a side the car lies on. Judged by the face's normal, not by
+                // the point's height over the centre of mass: lying on its side, the side's lower corners sit level with the
+                // centre and dropped out, so half its weight slid free and the car skated along on its side like on ice
+                if (Vector3.Dot(contact.normal, up) > 0.5f) continue;
                 point += contact.point;
                 normal += contact.normal;
                 roof++;
