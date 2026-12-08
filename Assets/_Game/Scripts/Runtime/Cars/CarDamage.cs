@@ -668,6 +668,7 @@ namespace CarParty.Cars
         {
             WatchRepairKit();
             UpdateSmoke();
+            DrawMend();
             // a fresh round or the lobby starts with a whole car, alike on every machine
             var gm = GameManager.Instance;
             if (!gm || !gm.IsSpawned) return;
@@ -740,6 +741,25 @@ namespace CarParty.Cars
             RepairPaint();
             var at = transform.TransformPoint(localCentre);
             FxBursts.Repair(at, Mathf.Max(2f, localExtents.magnitude));
+            mendShell = new CarShell(gameObject);
+            mendAt = Time.time;
+        }
+
+        // the mend seen on the car itself: a line of green light sweeping it from the wheels to the roof (twice)
+        const float MendSweep = 0.55f;
+        CarShell mendShell;
+        float mendAt;
+
+        void DrawMend()
+        {
+            if (mendShell == null) return;
+            float k = (Time.time - mendAt) / (MendSweep * 2f);
+            if (k >= 1f)
+            {
+                mendShell = null;
+                return;
+            }
+            mendShell.Draw(CarShell.Overlay, new Color(0.35f, 1.6f, 0.6f, 1f), 1f - k * k * k, 0f, Mathf.Repeat(k * 2f, 1f));
         }
 
         ParticleSystem CreateSmoke()

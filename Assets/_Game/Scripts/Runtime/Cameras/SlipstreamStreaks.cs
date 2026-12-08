@@ -93,6 +93,9 @@ namespace CarParty.Cameras
         // soft white dot on the smoke's see-through shader; stretched, it gives soft-sided, soft-ended lines
         internal static Material StreakMaterial()
         {
+            // drawn as a hair of rushing air (CarParty/Fx Streak); the soft dot below without the shader
+            var drawn = Shader.Find("CarParty/Fx Streak");
+            if (drawn && drawn.isSupported) return new Material(drawn) { name = "Streak" };
             var material = Modes.ArenaKit.Fade(Color.white);
             const int size = 32;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Streak" };

@@ -59,7 +59,9 @@ namespace CarParty.Modes
         class DropView
         {
             public GameObject go; public WeaponType kind; public Vector3 from, to; public Quaternion rotation;
-            public float age, leaving = -1f, rippled = -1f; public bool landed, armed; public int gushes; public Renderer[] oil;
+            public float age, leaving = -1f, rippled = -1f; public bool landed, armed; public int gushes; public Renderer[] oil, mine;
+            /// <summary>beat: where the mine's warning light is in its beat (0..1)</summary>
+            public float beat;
         }
         class GunView { public ulong shooter, target; public bool backward; public float left, nextShot; public CombatKit kit; }
         class ShieldView { public GameObject go; public ulong player; public float until, seconds; public WeaponType kind; public int warned; }
@@ -73,7 +75,8 @@ namespace CarParty.Modes
             public LineRenderer line; public WeaponType kind; public ulong from, to; public bool backward, caught, landed;
             public float age, life, range, width; public CombatKit kit; public Transform head; public Vector3 headSize; public Transform[] orbs;
         }
-        class GhostView { public NetworkPlayer car; public float until; public bool ended; public Renderer[] renderers; }
+        class GhostView { public NetworkPlayer car; public float until; public bool ended; public Renderer[] renderers; public CarParty.Fx.CarShell shell; }
+        class ShellView { public NetworkPlayer car; public CarParty.Fx.CarShell shell; public float age; }
         class JumpView { public CarController car; public float age; }
         class SmokeView { public GameObject go; public Vector3 centre; public float age; }
 
@@ -91,6 +94,7 @@ namespace CarParty.Modes
         readonly List<(ulong car, CombatKit kit)> spent = new();
         readonly List<TetherView> tethers = new();
         readonly List<GhostView> ghosts = new();
+        readonly List<ShellView> shells = new();
         readonly Dictionary<int, SmokeView> smokes = new();
         readonly Dictionary<int, PickupView> fakes = new();
         readonly Dictionary<NetworkPlayer, Collider[]> carColliders = new();
@@ -328,7 +332,8 @@ namespace CarParty.Modes
             var local = NetworkPlayer.Local;
             if (!Active || !local || !local.IsInWorld) return;
             DrawLockMarkers(local);
-            if (smokeAmount > 0.01f) CarParty.UI.WorldLabels.SetSmoke(smokeAmount);
+            // rolling smoke over the picture; the flat grey only where that cannot be drawn
+            if (smokeAmount > 0.01f && !CarParty.Fx.ScreenFeel.Smoke(smokeAmount)) CarParty.UI.WorldLabels.SetSmoke(smokeAmount);
         }
 
         // shooter's screen only
@@ -637,6 +642,14 @@ namespace CarParty.Modes
                 bool over = time >= g.until;
                 float rate = g.until - time < 1f ? 16f : 8f;
                 bool hide = !over && g.car && Mathf.Repeat(time * rate, 1f) < 0.35f;
+                var light = CarParty.Fx.CarShell.Body;
+                if (light && !over && g.car)
+                {
+                    // made of light for as long as it is a ghost (its own paint hidden); the blink is a dip in the light
+                    g.shell ??= new CarParty.Fx.CarShell(g.car.gameObject);
+                    g.shell.Draw(light, GhostLight, hide ? 0.4f : 1f);
+                    hide = true;
+                }
                 if (g.renderers != null)
                     foreach (var r in g.renderers) if (r) r.forceRenderingOff = hide;
                 if (!g.car) { ghosts.RemoveAt(i); continue; }
@@ -680,6 +693,27 @@ namespace CarParty.Modes
             cloudMaterial.SetFloat("_Scatter", 0.8f);
             cloudMaterial.SetFloat("_SoftDistance", 2.5f);
             return cloudMaterial;
+        }
+
+        static readonly Color GhostLight = new(0.55f, 0.85f, 1.25f);
+        const float GateShell = 0.55f;
+
+        // a swapped car comes out of the gate wrapped in the gate's light, which burns off it from the ground up
+        void UpdateShells(float dt)
+        {
+            var light = CarParty.Fx.CarShell.Overlay;
+            var colour = Weapons.Color(WeaponType.Teleport) * 1.6f;
+            for (int i = shells.Count - 1; i >= 0; i--)
+            {
+                var s = shells[i];
+                s.age += dt;
+                if (!light || !s.car || s.age >= GateShell)
+                {
+                    shells.RemoveAt(i);
+                    continue;
+                }
+                s.shell.Draw(light, colour, 1f, s.age / GateShell);
+            }
         }
 
         static bool SmokeParticles(GameObject go, Vector3 centre)
@@ -770,7 +804,14 @@ namespace CarParty.Modes
                 shell.transform.SetParent(view.spin, false);
                 var tint = new MaterialPropertyBlock();
                 tint.SetColor("_BaseColor", mystery ? MysteryColour : Color.Lerp(Color.white, Weapons.Color(view.type), 0.6f));
-                foreach (var r in shell.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(tint);
+                // a fake (the only box that is thrown) wears the same glow with two small tells
+                tint.SetFloat("_Fake", view.tossed >= 0f ? 1f : 0f);
+                var glowing = PickupMaterial();
+                foreach (var r in shell.GetComponentsInChildren<Renderer>())
+                {
+                    if (glowing) r.sharedMaterial = glowing;
+                    r.SetPropertyBlock(tint);
+                }
             }
             else
             {
@@ -784,6 +825,72 @@ namespace CarParty.Modes
             if (!symbol && mystery) symbol = QuestionMark();
             if (!symbol && !mystery) symbol = BuiltIcon(view.type);
             if (symbol) symbol.transform.SetParent(view.spin, false);
+        }
+
+        Material pickupMaterial;
+
+        // the boxes' glowing shell (CarParty/Fx Pickup) on the models' palette; null without the shader (the plain palette then)
+        Material PickupMaterial()
+        {
+            if (pickupMaterial) return pickupMaterial;
+            var shader = Shader.Find("CarParty/Fx Pickup");
+            if (!shader || !shader.isSupported || !modelMaterial) return null;
+            pickupMaterial = new Material(shader) { name = "PickupShell" };
+            if (modelMaterial.HasProperty("_BaseMap")) pickupMaterial.SetTexture("_BaseMap", modelMaterial.GetTexture("_BaseMap"));
+            return pickupMaterial;
+        }
+
+        Material mineMaterial, ringMaterial, ropeMaterial, hoseMaterial, orbMaterial;
+
+        // a ball of stolen charge (CarParty/Fx Orb); null without the shader
+        Material OrbMaterial(Color colour)
+        {
+            if (orbMaterial) return orbMaterial;
+            var shader = Shader.Find("CarParty/Fx Orb");
+            if (!shader || !shader.isSupported) return null;
+            orbMaterial = new Material(shader) { name = "ChargeOrb" };
+            orbMaterial.SetColor("_BaseColor", colour * 1.6f);
+            return orbMaterial;
+        }
+
+        // the mine's casing with its warning light (CarParty/Fx Pickup as a mine); null without the shader
+        Material MineMaterial()
+        {
+            if (mineMaterial) return mineMaterial;
+            var shader = Shader.Find("CarParty/Fx Pickup");
+            if (!shader || !shader.isSupported || !modelMaterial) return null;
+            mineMaterial = new Material(shader) { name = "MineCasing" };
+            if (modelMaterial.HasProperty("_BaseMap")) mineMaterial.SetTexture("_BaseMap", modelMaterial.GetTexture("_BaseMap"));
+            mineMaterial.SetFloat("_Mine", 1f);
+            mineMaterial.SetFloat("_Glow", 3.2f);
+            return mineMaterial;
+        }
+
+        // the rings of force (CarParty/Fx Energy Ring): one for all, each tinted by its own block; null without the shader
+        Material RingMaterial()
+        {
+            if (ringMaterial) return ringMaterial;
+            var shader = Shader.Find("CarParty/Fx Energy Ring");
+            if (!shader || !shader.isSupported) return null;
+            return ringMaterial = new Material(shader) { name = "ForceRing" };
+        }
+
+        // a tether's line (CarParty/Fx Tether): the grapnel's steel cable, or the boost thief's hose of light; null without the shader
+        Material TetherMaterial(bool hose, Color colour)
+        {
+            if (hose ? hoseMaterial : ropeMaterial) return hose ? hoseMaterial : ropeMaterial;
+            var shader = Shader.Find("CarParty/Fx Tether");
+            if (!shader || !shader.isSupported) return null;
+            var material = new Material(shader) { name = hose ? "TetherHose" : "TetherCable" };
+            if (hose)
+            {
+                material.SetFloat("_Energy", 1f);
+                material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                material.SetColor("_Color", new Color(2.2f, 2.2f, 2.2f, 1f));
+                return hoseMaterial = material;
+            }
+            material.SetColor("_Color", Color.Lerp(new Color(0.62f, 0.64f, 0.68f), colour, 0.2f));
+            return ropeMaterial = material;
         }
 
         GameObject BuiltIcon(WeaponType type)
@@ -994,6 +1101,12 @@ namespace CarParty.Modes
             if (root) Destroy(root);
             foreach (var m in glowMaterials.Values) if (m) Destroy(m);
             foreach (var m in litMaterials.Values) if (m) Destroy(m);
+            if (pickupMaterial) Destroy(pickupMaterial);
+            if (mineMaterial) Destroy(mineMaterial);
+            if (ringMaterial) Destroy(ringMaterial);
+            if (ropeMaterial) Destroy(ropeMaterial);
+            if (hoseMaterial) Destroy(hoseMaterial);
+            if (orbMaterial) Destroy(orbMaterial);
             base.OnDestroy();
         }
     }

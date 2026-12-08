@@ -6,7 +6,9 @@ namespace CarParty.Fx
     public sealed class FxShieldBubble : MonoBehaviour
     {
         static readonly int ColorId = Shader.PropertyToID("_Color"), HitId = Shader.PropertyToID("_Hit"),
-            FadeId = Shader.PropertyToID("_Fade"), FillId = Shader.PropertyToID("_Fill");
+            FadeId = Shader.PropertyToID("_Fade"), FillId = Shader.PropertyToID("_Fill"), HitAtId = Shader.PropertyToID("_HitAt");
+        Vector3 struckAt = Vector3.up;
+        float struckAge = -1f;
 
         Material material;
         Vector3 size;
@@ -36,7 +38,19 @@ namespace CarParty.Fx
             return bubble;
         }
 
-        public void Flash() => hit = 1f;
+        /// <summary>Something broke on it: it flashes, and a ring runs round it from the side that from (world) is on (any side without it).</summary>
+        public void Flash(Vector3? from = null)
+        {
+            hit = 1f;
+            Vector3 way = from.HasValue ? transform.InverseTransformPoint(from.Value) : Vector3.zero;
+            if (way.sqrMagnitude < 1e-6f)
+            {
+                way = Random.onUnitSphere;
+                way.y = Mathf.Abs(way.y);
+            }
+            struckAt = way.normalized;
+            struckAge = 0f;
+        }
 
         public void Drop()
         {
@@ -47,6 +61,11 @@ namespace CarParty.Fx
         {
             age += Time.deltaTime;
             hit = Mathf.MoveTowards(hit, 0f, Time.deltaTime * 3f);
+            if (struckAge >= 0f)
+            {
+                struckAge += Time.deltaTime;
+                if (struckAge > 0.7f) struckAge = -1f;
+            }
             if (dropping >= 0f)
             {
                 dropping += Time.deltaTime;
@@ -74,6 +93,7 @@ namespace CarParty.Fx
             transform.localScale = size * Mathf.Max(0.01f, pop);
             material.SetFloat(HitId, Mathf.Max(hit, age < 0.3f ? 1f - age / 0.3f : 0f));
             material.SetFloat(FadeId, fade);
+            material.SetVector(HitAtId, new Vector4(struckAt.x, struckAt.y, struckAt.z, struckAge));
         }
 
         void OnDestroy()

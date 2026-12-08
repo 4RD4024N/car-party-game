@@ -297,10 +297,18 @@ namespace CarParty.Modes
         };
 
         static Material shellSparks;
+        static readonly int MarkFillId = Shader.PropertyToID("_Fill");
 
         // the shell's stars: one colour a burst, thrown out round the blast and fading
         static void ShellBurst(Vector3 at)
         {
+            if (!shellSparks)
+            {
+                // the library's spark (a round glow with a white heart); plain squares of light without it
+                var library = CarParty.Fx.FxLibrary.Instance;
+                var spark = library ? library.Get(CarParty.Fx.FxKind.Spark) : null;
+                if (spark && spark.HasProperty("_Core")) shellSparks = new Material(spark) { name = "ShellStars" };
+            }
             if (!shellSparks)
             {
                 var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
@@ -451,6 +459,9 @@ namespace CarParty.Modes
             float rate = Mathf.Lerp(1.5f, 6f, Mathf.Clamp01(1f + t / 3f));
             float a = 0.25f + 0.35f * (0.5f + 0.5f * Mathf.Sin(Time.time * rate * Mathf.PI * 2f));
             ArenaKit.SetColor(markerMaterial, new Color(WarnRed.r, WarnRed.g, WarnRed.b, a));
+            // the drawn mark fills from its middle as the thing comes, full as it lands
+            float due = Mathf.Clamp01(1f + t / 3f);
+            if (markerMaterial.HasProperty(MarkFillId)) markerMaterial.SetFloat(MarkFillId, due * due);
         }
 
         GameObject Body(PrimitiveType type, string name, Vector3 size, Color color, out Rigidbody body)
@@ -479,10 +490,22 @@ namespace CarParty.Modes
         GameObject RingMarker(Vector3 at, float radius)
         {
             var root = new GameObject("HazardRing");
-            markerMaterial = ArenaKit.Fade(WarnRed);
+            // drawn on the disc (CarParty/Fx Marker): turning dashes round its rim, rings pulsing in, filling as it comes
+            var drawn = Shader.Find("CarParty/Fx Marker");
+            bool marked = drawn && drawn.isSupported;
+            if (marked)
+            {
+                markerMaterial = new Material(drawn) { name = "HazardMark" };
+                markerMaterial.SetFloat("_Dashes", 20f);
+                markerMaterial.SetFloat("_Spin", 0.06f);
+                markerMaterial.SetFloat("_Pulse", 1.1f);
+                ArenaKit.SetColor(markerMaterial, WarnRed);
+            }
+            else markerMaterial = ArenaKit.Fade(WarnRed);
             var disc = ArenaKit.Cylinder(root.transform, "Disc", at + Vector3.up * 0.04f, radius * 2f, 0.02f, WarnRed);
             disc.GetComponent<Renderer>().sharedMaterial = markerMaterial;
-            for (int k = 0; k < 20; k++)
+            // without the shader: the dashes as boxes
+            for (int k = 0; k < 20 && !marked; k++)
             {
                 float a = k * 18f;
                 var turn = Quaternion.Euler(0f, a, 0f);
@@ -495,8 +518,18 @@ namespace CarParty.Modes
 
         GameObject PathMarker(Vector3 from, Vector3 to, float width)
         {
-            markerMaterial = ArenaKit.Fade(WarnRed);
             Vector3 path = to - from;
+            // drawn on the band (CarParty/Fx Marker as a lane): side lines, arrowheads running the way it comes, filling as it comes
+            var drawn = Shader.Find("CarParty/Fx Marker");
+            if (drawn && drawn.isSupported)
+            {
+                markerMaterial = new Material(drawn) { name = "HazardLane" };
+                markerMaterial.SetFloat("_Path", 1f);
+                markerMaterial.SetVector("_Size", new Vector4(width, path.magnitude, 0f, 0f));
+                markerMaterial.SetFloat("_Spin", 1.1f);
+                ArenaKit.SetColor(markerMaterial, WarnRed);
+            }
+            else markerMaterial = ArenaKit.Fade(WarnRed);
             var band = ArenaKit.Box(null, "HazardPath", (from + to) * 0.5f + Vector3.up * 0.05f, new Vector3(width, 0.02f, path.magnitude),
                 WarnRed, Quaternion.LookRotation(new Vector3(path.x, 0f, path.z)), collider: false);
             band.GetComponent<Renderer>().sharedMaterial = markerMaterial;

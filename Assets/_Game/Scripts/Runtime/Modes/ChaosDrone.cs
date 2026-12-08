@@ -505,6 +505,13 @@ namespace CarParty.Modes
                     drop.body.transform.position = Vector3.Lerp(drop.from, drop.at + Vector3.up * 0.5f, t * t);
                     drop.body.transform.Rotate(240f * Time.deltaTime, 90f * Time.deltaTime, 0f, Space.Self);
                 }
+                if (drop.ring)
+                {
+                    // the warning fills from the middle and is full as the thing lands
+                    fillBlock ??= new MaterialPropertyBlock();
+                    fillBlock.SetFloat(FillId, t * t);
+                    drop.ring.GetComponent<Renderer>().SetPropertyBlock(fillBlock);
+                }
                 if (now < drop.landsAt) continue;
                 drops.RemoveAt(i);
                 if (drop.body) Destroy(drop.body);
@@ -550,12 +557,31 @@ namespace CarParty.Modes
         {
             if (root) return;
             root = new GameObject("ChaosDrones").transform;
-            warnMaterial = ArenaKit.Fade(new Color(1f, 0.2f, 0.1f, 0.42f));
-            aimReadyMaterial = ArenaKit.Fade(new Color(1f, 0.72f, 0.1f, 0.34f));
-            aimWaitMaterial = ArenaKit.Fade(new Color(0.65f, 0.68f, 0.75f, 0.2f));
+            // marks with a rim, dashes and a fill (CarParty/Fx Marker); flat discs of colour without the shader
+            var marker = Shader.Find("CarParty/Fx Marker");
+            if (marker && !marker.isSupported) marker = null;
+            warnMaterial = Mark(marker, new Color(1f, 0.2f, 0.1f, 0.42f), dashes: 0f, spin: 0f, pulse: 1.6f, ticks: 0f);
+            aimReadyMaterial = Mark(marker, new Color(1f, 0.72f, 0.1f, 0.34f), dashes: 24f, spin: 0.08f, pulse: 0.7f, ticks: 1f);
+            aimWaitMaterial = Mark(marker, new Color(0.65f, 0.68f, 0.75f, 0.2f), dashes: 24f, spin: 0f, pulse: 0f, ticks: 1f);
             // its own copy (destroyed with the drones); the flat colour only without the shader
             litOil = Fx.OilSlick.Material;
             oilMaterial = litOil ? new Material(Fx.OilSlick.Material) : ArenaKit.Fade(new Color(0.05f, 0.03f, 0.1f, 0.85f));
+        }
+
+        static readonly int FillId = Shader.PropertyToID("_Fill");
+        static MaterialPropertyBlock fillBlock;
+
+        // ready: amber dashes turning, rings pulsing in; waiting: the same sight, grey and still; warning: solid red, filling as the thing falls
+        static Material Mark(Shader marker, Color color, float dashes, float spin, float pulse, float ticks)
+        {
+            if (!marker) return ArenaKit.Fade(color);
+            var material = new Material(marker) { name = "ChaosMark" };
+            material.SetColor("_Color", color);
+            material.SetFloat("_Dashes", dashes);
+            material.SetFloat("_Spin", spin);
+            material.SetFloat("_Pulse", pulse);
+            material.SetFloat("_Ticks", ticks);
+            return material;
         }
 
         // round over: nothing of it stays in the air

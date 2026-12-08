@@ -21,14 +21,10 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_FxFire
-  m_Shader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
+  m_Shader: {fileID: 4800000, guid: e2a9ed913c9d6b34c93209132866aef9, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _FADING_ON
-  - _FLIPBOOKBLENDING_ON
-  - _SOFTPARTICLES_ON
-  - _SURFACE_TYPE_TRANSPARENT
+  m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -65,6 +61,8 @@ Material:
     - _CameraFarFadeDistance: 1.6
     - _CameraNearFadeDistance: 0.4
     - _ColorMode: 0
+    - _Contrast: 1
+    - _Core: 2.2
     - _Cull: 0
     - _Cutoff: 0.5
     - _DistortionBlend: 0.5
@@ -73,23 +71,31 @@ Material:
     - _DistortionStrengthScaled: 0.1
     - _DstBlend: 1
     - _DstBlendAlpha: 1
+    - _Erosion: 0.7
+    - _Flicker: 0.3
     - _FlipbookBlending: 1
     - _FlipbookMode: 0
     - _Mode: 0
+    - _NoiseScale: 3.6
+    - _NoiseScroll: 1.4
     - _QueueOffset: 0
+    - _SoftDistance: 0.6
     - _SoftParticlesEnabled: 1
     - _SoftParticlesFarFadeDistance: 0.6
     - _SoftParticlesNearFadeDistance: 0
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
     - _Surface: 1
+    - _Warp: 0.07
     - _ZWrite: 0
     m_Colors:
     - _BaseColor: {r: 3, g: 3, b: 3, a: 1}
     - _BaseColorAddSubDiff: {r: 0, g: 0, b: 0, a: 0}
+    - _CameraFade: {r: 0.4, g: 1.6, b: 0, a: 0}
     - _CameraFadeParams: {r: 0.4, g: 0.8333333, b: 0, a: 0}
     - _Color: {r: 3.0000002, g: 3.0000002, b: 3.0000002, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SoftParticleFadeParams: {r: 0, g: 1.6666666, b: 0, a: 0}
+    - _Tiles: {r: 4, g: 4, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

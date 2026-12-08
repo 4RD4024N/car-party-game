@@ -84,7 +84,14 @@ namespace CarParty.Modes
             indicatorRoot.localPosition = Vector3.zero;
 
             // Parking Master style translucent pulsing vertical light beam visible across the lobby
-            beamMaterial = ArenaKit.Fade(new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.22f));
+            // a column of light (CarParty/Fx Light Column: fading upwards, no outline, bands climbing it); a plain tinted cylinder without it
+            var column = Shader.Find("CarParty/Fx Light Column");
+            if (column && column.isSupported)
+            {
+                beamMaterial = new Material(column) { name = "TireBayColumn" };
+                ArenaKit.SetColor(beamMaterial, new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.22f));
+            }
+            else beamMaterial = ArenaKit.Fade(new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.22f));
             var beam = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(beam.GetComponent<Collider>());
             beam.name = "TireBayBeam";

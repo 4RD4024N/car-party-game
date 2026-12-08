@@ -133,6 +133,8 @@ namespace CarParty.Modes
         // two low tones a fifth apart, slow swell in, pitch sag: mellow, no attack click
         static AudioClip MakeHornClip()
         {
+            var recorded = CarParty.Audio.SoundBank.Recorded("CopsPrisonFoghorn");
+            if (recorded) return recorded;
             int count = Mathf.RoundToInt(SampleRate * HornLength);
             var data = new float[count];
             float phaseA = 0f, phaseB = 0f;

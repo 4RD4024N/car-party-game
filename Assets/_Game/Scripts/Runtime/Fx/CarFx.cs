@@ -30,7 +30,9 @@ namespace CarParty.Fx
         ParticleSystem smoke, sparks;
         class ExhaustFx
         {
-            public ParticleSystem flame, core, idle, diesel;
+            public ParticleSystem flame, core, idle;
+            public Vector3 at; // in the body's space
+            public Quaternion facing;
         }
         readonly List<ExhaustFx> exhausts = new();
         Transform exhaustBody;
@@ -55,9 +57,11 @@ namespace CarParty.Fx
             glowMaterial = Brighter(glowMaterial, 2.4f);
             smoke = CreateSystem("TyreSmoke", smokeMaterial, null, Vector3.zero);
             ConfigureSmoke(smoke);
-            if (FxLibrary.Dress(smoke, FxKind.Smoke, 0.2f)) RichSmoke(smoke);
+            if (FxLibrary.Dress(smoke, FxKind.TyreSmoke, 0.2f)) DriftSmoke(smoke);
             sparks = CreateSystem("Sparks", glowMaterial, null, Vector3.zero);
             ConfigureSparks(sparks);
+            // the library's spark (white-hot heart, drawn out along its flight); the plain glow dot without a library
+            FxLibrary.Dress(sparks, FxKind.Spark);
             car.Impacted += OnImpacted;
             car.CleanLanded += OnCleanLanding;
         }
@@ -68,7 +72,6 @@ namespace CarParty.Fx
             if (smoke) Destroy(smoke.gameObject);
             if (sparks) Destroy(sparks.gameObject, 1f);
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
-            if (tyreSmokeMaterial) Destroy(tyreSmokeMaterial);
             foreach (var mark in skidMarks.Values)
                 if (mark.strip) mark.strip.Finish();
         }
@@ -188,6 +191,8 @@ namespace CarParty.Fx
                 }
             }
             if (smokingWheels == 0) smokeAccumulator = 0f;
+            // tyres take a moment to get hot: a twitch only wisps, a held slide pours
+            tyreHeat = Mathf.MoveTowards(tyreHeat, smokingWheels > 0 ? 1f : 0f, Time.deltaTime * (smokingWheels > 0 ? 1.8f : 0.7f));
             UpdateVibration(wheelCount > 0 ? vibration / wheelCount : 0f);
             UpdateLanding();
         }
@@ -337,7 +342,9 @@ namespace CarParty.Fx
 
         void EmitSmoke(Vector3 position, float slide, float intensity, DriveSurface ground)
         {
-            smokeAccumulator += Time.deltaTime * Mathf.Lerp(10f, 35f, Mathf.Clamp01(slide / 15f)) * intensity;
+            float rub = Mathf.Clamp01(slide / 15f);
+            float rate = smokeIsRich ? Mathf.Lerp(7f, 21f, rub) * Mathf.Lerp(0.4f, 1f, tyreHeat) : Mathf.Lerp(10f, 35f, rub);
+            smokeAccumulator += Time.deltaTime * rate * intensity;
             int count = Mathf.FloorToInt(smokeAccumulator);
             if (count <= 0) return;
             smokeAccumulator -= count;
@@ -349,22 +356,30 @@ namespace CarParty.Fx
                 smoke.Emit(emit, count);
                 return;
             }
-            // low by the tyre, flung out flat backwards and sideways, keeping little of the car's speed
-            count = Mathf.Max(1, count / 3);
-            Vector3 side = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
-            float sliding = Vector3.Dot(car.Velocity, side);
+            count = Mathf.Min(count, 4); // a hitch must not pour a second's smoke into one frame
             for (int i = 0; i < count; i++)
             {
-                Vector2 spread = Random.insideUnitCircle * 3.2f;
-                emit.position = position + Vector3.up * 0.3f;
-                emit.velocity = car.Velocity * 0.12f - transform.forward * Random.Range(0.5f, 2f) - side * (sliding * 0.15f)
-                                + new Vector3(spread.x, 0f, spread.y) + Vector3.up * Random.Range(0.05f, 0.35f);
+                // most puffs are gone in a second and a few hang for three: thick at the tyres, thinning down the trail
+                float hang = Random.value;
+                emit.startLifetime = Mathf.Lerp(1.1f, 3.3f, hang * hang);
+                emit.startSize = Random.Range(1.05f, 1.45f) * Mathf.Lerp(0.8f, 1.1f, rub);
+                var tint = tinted ? ground.smokeColor : Color.Lerp(SmokeWhite, SmokeGrey, Random.value);
+                tint.a *= Mathf.Lerp(0.6f, 1f, tyreHeat);
+                emit.startColor = tint;
+                // born along the stretch the wheel covered this frame: a fast car lays a ribbon, not beads
+                emit.position = position + Vector3.up * 0.22f - car.Velocity * (Time.deltaTime * Random.value);
+                // boils up off the tread and is thrown back, keeping a little of the car's speed until the air takes it
+                Vector2 spread = Random.insideUnitCircle * 1.1f;
+                emit.velocity = car.Velocity * Random.Range(0.1f, 0.28f) - transform.forward * Random.Range(0.5f, 2.4f)
+                                + new Vector3(spread.x, 0f, spread.y) + Vector3.up * Random.Range(0.5f, 1.7f);
                 smoke.Emit(emit, 1);
             }
         }
 
         bool smokeIsRich;
-        Material tyreSmokeMaterial;
+        /// <summary>0 (cold) .. 1 (a held slide): how hard the tyres smoke.</summary>
+        float tyreHeat;
+        static readonly Color SmokeWhite = new(0.97f, 0.97f, 0.98f, 0.62f), SmokeGrey = new(0.88f, 0.88f, 0.9f, 0.72f);
 
         Vector3 WheelContact(CarController.Wheel wheel) =>
             wheel.anchor.position - transform.up * (wheel.suspensionLength + car.WheelRadius) + Vector3.up * 0.03f;
@@ -499,14 +514,13 @@ namespace CarParty.Fx
             var body = transform.Find("Body");
             if (body != exhaustBody)
             {
-                foreach (var fx in exhausts) { if (fx.flame) Destroy(fx.flame.gameObject); if (fx.core) Destroy(fx.core.gameObject); if (fx.idle) Destroy(fx.idle.gameObject); if (fx.diesel) Destroy(fx.diesel.gameObject); }
+                foreach (var fx in exhausts) { if (fx.flame) Destroy(fx.flame.gameObject); if (fx.core) Destroy(fx.core.gameObject); if (fx.idle) Destroy(fx.idle.gameObject); }
                 exhausts.Clear();
                 exhaustBody = body;
                 if (body) BuildExhausts(body);
             }
             bool boosting = car.IsInWorld && car.IsBoosting;
             bool idling = car.IsInWorld && !electricExhaust && !boosting && !car.IsBurningOut && Mathf.Abs(car.Throttle) < .05f && car.Velocity.sqrMagnitude < 0.36f;
-            float throttle = Mathf.Abs(car.Throttle);
             foreach (var fx in exhausts)
             {
                 var flameEmission = fx.flame.emission;
@@ -514,50 +528,34 @@ namespace CarParty.Fx
                 if (fx.core) { var coreEmission = fx.core.emission; coreEmission.enabled = boosting; }
                 var idleEmission = fx.idle.emission;
                 idleEmission.enabled = idling;
-                if (fx.diesel)
-                {
-                    var dieselEmission = fx.diesel.emission;
-                    dieselEmission.enabled = car.IsInWorld && throttle > .05f && !CarController.IsServiceBraking(car.Throttle, car.ForwardSpeed);
-                    dieselEmission.rateOverTime = Mathf.Lerp(0f, 22f, throttle);
-                }
+                if (!exhaustBody) continue;
+                Vector3 mouth = exhaustBody.TransformPoint(fx.at);
+                Quaternion aim = exhaustBody.rotation * fx.facing;
+                fx.flame.transform.SetPositionAndRotation(mouth, aim);
+                if (fx.core) fx.core.transform.SetPositionAndRotation(mouth, aim);
+                fx.idle.transform.SetPositionAndRotation(mouth, aim);
             }
         }
 
-        // normalised positions in each fitted model's bounds (left/right, bottom/top, rear/front); several for twin pipes and truck stacks
+        // the tail pipe mouths of ArtSource/RealCars/gen_*.py, as normalised positions in each fitted model's bounds
+        // (left/right, bottom/top, rear/front); several for twin pipes
         static readonly Dictionary<string, Vector3[]> ExhaustLocations = new()
         {
             ["sedan"] = new[] { new Vector3(.28f,.17f,0f) },
-            ["sedan-sports"] = new[] { new Vector3(.72f,.17f,0f) },
-            ["hatchback-sports"] = new[] { new Vector3(.30f,.16f,0f) },
+            ["sedan-sports"] = new[] { new Vector3(.32f,.185f,0f), new Vector3(.265f,.185f,0f) }, // twin pipes, both on the left
+            ["hatchback-sports"] = new[] { new Vector3(.30f,.17f,0f), new Vector3(.70f,.17f,0f) },
             ["race"] = new[] { new Vector3(.50f,.47f,0f) }, // the tail pipe over the gearbox, under the rear wing
             ["race-future"] = new[] { new Vector3(.32f,.35f,0f), new Vector3(.68f,.35f,0f) }, // the two thruster nozzles in the diffuser
             ["suv"] = new[] { new Vector3(.28f,.15f,0f) },
             ["truck"] = new[] { new Vector3(.25f,.16f,0f) },
             ["van"] = new[] { new Vector3(.28f,.14f,0f) },
-            ["fiat-126p-mavi"] = new[] { new Vector3(.29f,.20f,0f) },
-            ["dodge-charger-1969"] = new[] { new Vector3(.26f,.18f,0f), new Vector3(.74f,.18f,0f) },
-            ["mercedes-w124"] = new[] { new Vector3(.25f,.17f,0f) },
-            ["lada-niva"] = new[] { new Vector3(.28f,.16f,0f) },
-            ["lamborghini-countach"] = new[] { new Vector3(.32f,.19f,0f), new Vector3(.68f,.19f,0f) },
+            ["fiat-126p-mavi"] = new[] { new Vector3(.715f,.17f,0f) },
+            ["dodge-charger-1969"] = new[] { new Vector3(.23f,.25f,0f), new Vector3(.77f,.25f,0f) }, // high in the rear valance
+            ["mercedes-w124"] = new[] { new Vector3(.235f,.18f,0f) }, // between the twin pipes
+            ["lada-niva"] = new[] { new Vector3(.75f,.22f,0f) },
+            ["lamborghini-countach"] = new[] { new Vector3(.32f,.20f,0f), new Vector3(.68f,.20f,0f) },
             ["lancia-delta-integrale"] = new[] { new Vector3(.83f,.17f,0f) },
-            ["mitsubishi-l300"] = new[] { new Vector3(.27f,.14f,0f) },
-            ["SK_veh_CargoTruckOld"] = new[] { new Vector3(.24f,.19f,0f), new Vector3(.76f,.19f,0f) },
-            ["SK_veh_Hearse"] = new[] { new Vector3(.25f,.18f,0f), new Vector3(.75f,.18f,0f) },
-            ["SK_veh_Muscle_01"] = new[] { new Vector3(.27f,.25f,0f), new Vector3(.73f,.25f,0f) },
-            ["SK_veh_Offroad_01"] = new[] { new Vector3(.24f,.22f,0f) },
-            ["SK_veh_PickupOld_01"] = new[] { new Vector3(.24f,.20f,0f), new Vector3(.76f,.20f,0f) },
-            ["SK_veh_Pickup_01"] = new[] { new Vector3(.75f,.24f,0f) },
-            ["SK_veh_PoliceCarSUV_01"] = new[] { new Vector3(.25f,.20f,0f) },
-            ["SK_veh_PoliceCarSedan_01"] = new[] { new Vector3(.26f,.18f,0f), new Vector3(.74f,.18f,0f) },
-            ["SK_veh_SUV_01"] = new[] { new Vector3(.25f,.21f,0f) },
-            ["SK_veh_Sedan_01"] = new[] { new Vector3(.25f,.18f,0f), new Vector3(.75f,.18f,0f) },
-            ["SK_veh_SportClassic_01"] = new[] { new Vector3(.24f,.23f,0f), new Vector3(.76f,.23f,0f) },
-            ["SK_veh_SportClassic_01a"] = new[] { new Vector3(.24f,.23f,0f), new Vector3(.76f,.23f,0f) },
-            ["SK_veh_SportClassic_02"] = new[] { new Vector3(.25f,.23f,0f), new Vector3(.75f,.23f,0f) },
-            ["SK_veh_TruckTow"] = new[] { new Vector3(.25f,.20f,0f) },
-            ["SK_veh_Truck_01"] = new[] { new Vector3(.20f,.96f,.55f), new Vector3(.80f,.96f,.55f) },
-            ["SK_veh_Van_01"] = new[] { new Vector3(.25f,.14f,0f) },
-            ["SK_veh_VegetableTruck"] = new[] { new Vector3(.25f,.19f,0f) },
+            ["mitsubishi-l300"] = new[] { new Vector3(.765f,.16f,0f) },
         };
 
         void BuildExhausts(Transform body)
@@ -589,6 +587,13 @@ namespace CarParty.Fx
             }
             if (!ExhaustLocations.TryGetValue(modelName, out var locations))
                 locations = new[] { new Vector3(.3f, .18f, 0f) };
+            // the pipes ride the body: it squats under boost and rolls in bends (CarController's lean), and the flame follows it
+            // (UpdateExhausts) without becoming one of the body's renderers
+            Matrix4x4 rest = entry != null && entry.model
+                ? Matrix4x4.TRS(entry.localPosition, entry.localRotation, Vector3.one * entry.scale)
+                : Matrix4x4.TRS(body.localPosition, body.localRotation, body.localScale);
+            Matrix4x4 toBody = rest.inverse;
+            Quaternion turn = Quaternion.Inverse(rest.rotation);
             foreach (var location in locations)
             {
                 var p = found ? new Vector3(Mathf.Lerp(min.x, max.x, location.x), Mathf.Lerp(min.y, max.y, location.y),
@@ -610,37 +615,10 @@ namespace CarParty.Fx
                 }
                 fx.idle = CreateSystem("IdleExhaust", smokeMaterial, transform, p);
                 ConfigureIdleExhaust(fx.idle);
-                if (modelName == "SK_veh_Truck_01")
-                {
-                    fx.flame.transform.localRotation = Quaternion.LookRotation(Vector3.up);
-                    if (fx.core) fx.core.transform.localRotation = fx.flame.transform.localRotation;
-                    fx.idle.transform.localRotation = Quaternion.LookRotation(Vector3.up);
-                    fx.diesel = CreateSystem("DieselExhaust", smokeMaterial, transform, p);
-                    ConfigureDieselExhaust(fx.diesel);
-                }
+                fx.at = toBody.MultiplyPoint3x4(p);
+                fx.facing = turn * fx.flame.transform.localRotation;
                 exhausts.Add(fx);
             }
-        }
-
-        static void ConfigureDieselExhaust(ParticleSystem system)
-        {
-            system.transform.localRotation = Quaternion.LookRotation(Vector3.up);
-            var main = system.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.8f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 2.4f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.18f, .32f);
-            main.startColor = new Color(.12f, .12f, .12f, .65f);
-            main.maxParticles = 70;
-            var emission = system.emission; emission.rateOverTime = 0f;
-            var shape = system.shape; shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 10f; shape.radius = .04f;
-            var size = system.sizeOverLifetime; size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, .8f, 1f, 2.5f));
-            var colour = system.colorOverLifetime; colour.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(.7f, .7f, .7f), 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .15f), new GradientAlphaKey(0f, 1f) });
-            colour.color = gradient;
-            system.Play();
         }
 
         static void ConfigureIdleExhaust(ParticleSystem system)
@@ -769,55 +747,55 @@ namespace CarParty.Fx
             system.Play();
         }
 
-        // tyre smoke that hangs: thick low clouds rolling out sideways, barely rising, wider than tall, thinning over seconds
-        void RichSmoke(ParticleSystem system)
+        // a drift's smoke: comes off the tyre the tyre's size and thick, the air stops it within a metre or two and it is left
+        // behind, where it swells, rolls and tears open (the shader wears it away; here it only dims a little). Low enough for
+        // the chase camera to see over. EmitSmoke sets each puff's size, life, colour and throw; a slide's dust uses these
+        void DriftSmoke(ParticleSystem system)
         {
             smokeIsRich = true;
-            // flipbook shading is a cloud lit from above; burnt rubber reads whiter: a brighter copy
-            var renderer = system.GetComponent<ParticleSystemRenderer>();
-            tyreSmokeMaterial = Brighter(renderer.sharedMaterial, 1.35f);
-            renderer.sharedMaterial = tyreSmokeMaterial;
+            // far ones first: lit smoke drawn out of order shows its cards
+            system.GetComponent<ParticleSystemRenderer>().sortMode = ParticleSystemSortMode.Distance;
             var main = system.main;
-            // fewer, shorter-lived clouds (5.5 s, up to 1200 a car): eight drifting cars stacked thousands of screen-wide quads; each starts bigger
-            main.startLifetime = new ParticleSystem.MinMaxCurve(2.6f, 3.8f);
-            main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(1.5f, 2.1f);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(1.1f, 1.5f);
-            main.startSizeZ = 1f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 3.3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(1.05f, 1.45f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.92f, 0.91f, 0.9f, 0.48f), new Color(0.8f, 0.79f, 0.78f, 0.56f));
-            main.gravityModifier = -0.006f;
-            main.maxParticles = 420;
+            main.startColor = new ParticleSystem.MinMaxGradient(SmokeWhite, SmokeGrey);
+            main.gravityModifier = -0.03f;
+            // about 80 alive off two tyres in a full drift; four tyres on sand twice that
+            main.maxParticles = 360;
             var size = system.sizeOverLifetime;
             size.enabled = true;
-            size.separateAxes = true;
-            size.x = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 3f), new Keyframe(0.3f, 1.5f), new Keyframe(1f, 2.8f)));
-            size.y = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 2.5f), new Keyframe(0.3f, 1.2f), new Keyframe(1f, 1.8f)));
-            size.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 1f));
+            size.separateAxes = false;
+            // bursts out to full size in the first tenth of its life, then keeps spreading
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f, 0f, 6f), new Keyframe(0.12f, 1f, 2.6f, 2.6f),
+                new Keyframe(0.45f, 1.7f, 1.6f, 1.6f), new Keyframe(1f, 2.5f, 1.3f, 0f)));
             var spin = system.rotationOverLifetime;
             spin.enabled = true;
-            spin.z = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
+            spin.z = new ParticleSystem.MinMaxCurve(-0.35f, 0.35f);
+            // the air takes its speed: half gone in a quarter of a second, so it hangs where it was made
             var limit = system.limitVelocityOverLifetime;
             limit.enabled = true;
             limit.limit = 1000f;
-            limit.drag = 1.05f;
+            limit.dampen = 0f;
+            limit.drag = 2.6f;
             limit.multiplyDragByParticleSize = false;
-            limit.multiplyDragByParticleVelocity = true;
+            limit.multiplyDragByParticleVelocity = false;
             var noise = system.noise;
             noise.enabled = true;
             noise.separateAxes = true;
-            noise.strengthX = 0.45f;
-            noise.strengthY = 0.08f;
-            noise.strengthZ = 0.45f;
-            noise.frequency = 0.12f;
-            noise.scrollSpeed = 0.1f;
+            noise.strengthX = 0.55f;
+            noise.strengthY = 0.2f;
+            noise.strengthZ = 0.55f;
+            noise.frequency = 0.3f;
+            noise.scrollSpeed = 0.2f;
             noise.octaveCount = 1;
             noise.quality = ParticleSystemNoiseQuality.Medium; // 2D noise: the slow curl reads the same, at a third of the cost
             var colour = system.colorOverLifetime;
+            colour.enabled = true;
             var fade = new Gradient();
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.06f), new GradientAlphaKey(0.7f, 0.4f),
-                    new GradientAlphaKey(0.3f, 0.8f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.04f), new GradientAlphaKey(0.85f, 0.5f),
+                    new GradientAlphaKey(0.5f, 0.85f), new GradientAlphaKey(0f, 1f) });
             colour.color = fade;
         }
 

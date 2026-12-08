@@ -444,6 +444,44 @@ namespace CarParty.Modes
             }
         }
 
+        static readonly int TailId = Shader.PropertyToID("_Tail");
+        static readonly int BurnId = Shader.PropertyToID("_Burn");
+        static Mesh flameMesh;
+        Material flameMaterial;
+        MaterialPropertyBlock flameBlock;
+        Vector3 flameTail = Vector3.up;
+
+        // the flames round a burning ball (CarParty/Fx Fireball): trailing behind its flight, rising when it slows
+        void DrawFire(BallState s)
+        {
+            if (s == null || !s.OnFire || !s.Body) return;
+            if (!flameMaterial)
+            {
+                var shader = Shader.Find("CarParty/Fx Fireball");
+                if (!shader) return;
+                flameMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            }
+            if (!flameMesh) flameMesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            flameBlock ??= new MaterialPropertyBlock();
+            float left = s.FireUntil - Time.time;
+            float burn = Mathf.Clamp01((FireSeconds - left) / 0.12f) * Mathf.Clamp01(left / 0.4f);
+            Vector3 velocity = s.Velocity;
+            float speed = velocity.magnitude;
+            Vector3 want = speed > 0.1f ? Vector3.Slerp(Vector3.up, -velocity / speed, Mathf.Clamp01(speed / 8f)) : Vector3.up;
+            flameTail = Vector3.Slerp(flameTail, want, 1f - Mathf.Exp(-12f * Time.deltaTime));
+            if (flameTail.sqrMagnitude < 0.01f) flameTail = Vector3.up;
+            float length = Mathf.Lerp(0.5f, 1.9f, Mathf.Clamp01(speed / (FireSpeed * 1.3f)));
+            flameBlock.SetVector(TailId, new Vector4(flameTail.x, flameTail.y, flameTail.z, length));
+            flameBlock.SetFloat(BurnId, burn);
+            var place = Matrix4x4.TRS(s.Body.position, Quaternion.identity, Vector3.one * s.Body.transform.lossyScale.x);
+            Graphics.DrawMesh(flameMesh, place, flameMaterial, s.Body.gameObject.layer, null, 0, flameBlock, false, false);
+        }
+
+        void OnDestroy()
+        {
+            if (flameMaterial) Destroy(flameMaterial);
+        }
+
         void Update()
         {
             var gm = GameManager.Instance;
@@ -457,6 +495,7 @@ namespace CarParty.Modes
                 return;
             }
             if (!hosting) UpdateFire(Played(), host: false);
+            DrawFire(Played());
         }
 
         // a car gone mid-round leaves its team and the bots' roles; lists it may still sit in are null-checked

@@ -42,7 +42,10 @@ namespace CarParty.EditorTools
             var lit = Shader.Find("Universal Render Pipeline/Particles/Lit");
             var smokeShader = Shader.Find("CarParty/Fx Smoke");
             bool litSmoke = Compiles(smokeShader);
-            Compiles(Shader.Find("CarParty/Oil Slick"));
+            // found by name at run time (Resources/Shaders): compiled here only so their errors show in this log
+            foreach (string found in new[] { "Oil Slick", "Fx Heat", "Fx Ghost", "Fx Scorch", "Fx Marker", "Fx Pickup", "Fx Tether", "Fx Energy Ring", "Fx Jet", "Fx Beacon", "Fx Orb", "Fx Light Column", "Fx Streak", "Fx Fireball" })
+                Compiles(Shader.Find("CarParty/" + found));
+            Compiles(Shader.Find("Hidden/CarParty/Screen Feel"));
             var smoke = litSmoke
                 ? Smoke("M_FxSmoke", smokeShader, "T_SmokePuff", FxKind.Smoke, softFar: 1.2f, heat: 0f, tearing: 0.8f)
                 : Particle("M_FxSmoke", unlit, "T_SmokePuff", additive: false, Color.white, flipbook: true, softFar: 1.2f);
@@ -50,15 +53,63 @@ namespace CarParty.EditorTools
             var explosion = litSmoke
                 ? Smoke("M_FxExplosion", smokeShader, "T_Explosion", FxKind.Explosion, softFar: 1.5f, heat: 2.2f, tearing: 0.45f)
                 : Particle("M_FxExplosion", unlit, "T_Explosion", additive: false, Color.white, flipbook: true, softFar: 1.5f);
-            var fire = Particle("M_FxFire", unlit, "T_Fire", additive: true, new Color(3f, 3f, 3f, 1f), flipbook: true, softFar: 0.6f);
-            var spark = Particle("M_FxSpark", unlit, "T_Spark", additive: true, new Color(4f, 4f, 4f, 1f), flipbook: false, softFar: 0f);
-            var flare = Particle("M_FxFlare", unlit, "T_Flare", additive: true, new Color(2.6f, 2.6f, 2.6f, 1f), flipbook: false, softFar: 0.8f);
-            var ring = Particle("M_FxRing", unlit, "T_Ring", additive: true, new Color(1.6f, 1.6f, 1.6f, 1f), flipbook: false, softFar: 0f);
+            // a drift's smoke, drawn (no picture); none when its shader fails: the tyres then use the puff above
+            var tyreShader = Shader.Find("CarParty/Fx Tyre Smoke");
+            var tyreSmoke = Compiles(tyreShader) ? TyreSmoke("M_FxTyreSmoke", tyreShader) : null;
+            var fireShader = Shader.Find("CarParty/Fx Fire");
+            var fire = Compiles(fireShader)
+                ? Fire("M_FxFire", fireShader, "T_Fire", new Color(3f, 3f, 3f, 1f), softFar: 0.6f)
+                : Particle("M_FxFire", unlit, "T_Fire", additive: true, new Color(3f, 3f, 3f, 1f), flipbook: true, softFar: 0.6f);
+            // drawn, not a picture: a white-hot heart that cools, each spark flickering on its own
+            var sparkShader = Shader.Find("CarParty/Fx Spark");
+            Material spark;
+            if (Compiles(sparkShader))
+            {
+                spark = Plain("M_FxSpark", sparkShader);
+                spark.SetColor("_BaseColor", new Color(4f, 4f, 4f, 1f));
+            }
+            else spark = Particle("M_FxSpark", unlit, "T_Spark", additive: true, new Color(4f, 4f, 4f, 1f), flipbook: false, softFar: 0f);
+            // drawn, not pictures: a flash with rays of its own every time, a shock wave with a hard front
+            var flare = Own("M_FxFlare", "CarParty/Fx Flare",
+                () => Particle("M_FxFlare", unlit, "T_Flare", additive: true, new Color(2.6f, 2.6f, 2.6f, 1f), flipbook: false, softFar: 0.8f));
+            var ring = Own("M_FxRing", "CarParty/Fx Shockwave",
+                () => Particle("M_FxRing", unlit, "T_Ring", additive: true, new Color(1.6f, 1.6f, 1.6f, 1f), flipbook: false, softFar: 0f),
+                // the picture is not drawn; the paint mode borrows it off this material
+                m => m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/T_Ring.png")));
             var tread = Particle("M_FxTread", unlit, "T_Tread", additive: false, Color.white, flipbook: false, softFar: 0f);
-            var debris = Debris("M_FxDebris", lit, Color.white, 0.3f, 0.35f);
-            var blob = Debris("M_FxBlob", lit, Color.white, 0.75f, 0f);
-            blob.SetFloat("_Cull", (float)CullMode.Off);
-            var beam = Particle("M_FxBeam", unlit, "T_Beam", additive: true, new Color(3f, 3f, 3f, 1f), flipbook: false, softFar: 0f);
+            // wreck bits: scorched metal, thrown out still glowing at the edges
+            var debris = Own("M_FxDebris", "CarParty/Fx Drop", () => Debris("M_FxDebris", lit, Color.white, 0.3f, 0.35f), m =>
+            {
+                m.SetColor("_BaseColor", Color.white);
+                m.SetFloat("_Gloss", 0.45f);
+                m.SetFloat("_Glint", 1.2f);
+                m.SetFloat("_Reflect", 0.25f);
+                m.SetColor("_HotColor", new Color(3.2f, 0.95f, 0.15f, 1f));
+                m.SetOverrideTag("RenderType", "Opaque");
+                m.renderQueue = (int)RenderQueue.Geometry;
+            });
+            // wet and glossy (CarParty/Fx Drop); the plain lit one without it
+            var dropShader = Shader.Find("CarParty/Fx Drop");
+            Material blob;
+            if (Compiles(dropShader))
+            {
+                blob = LoadOrCreate("M_FxBlob", dropShader);
+                blob.shaderKeywords = System.Array.Empty<string>();
+                blob.SetColor("_BaseColor", Color.white);
+                blob.SetOverrideTag("RenderType", "Opaque");
+                blob.renderQueue = (int)RenderQueue.Geometry;
+                EditorUtility.SetDirty(blob);
+            }
+            else
+            {
+                blob = Debris("M_FxBlob", lit, Color.white, 0.75f, 0f);
+                blob.SetFloat("_Cull", (float)CullMode.Off);
+            }
+            var beam = Own("M_FxBeam", "CarParty/Fx Beam",
+                () => Particle("M_FxBeam", unlit, "T_Beam", additive: true, new Color(3f, 3f, 3f, 1f), flipbook: false, softFar: 0f));
+            // the bits a tyre throws: their own material, on the shader that lights them as the ground is lit
+            Compiles(Shader.Find("CarParty/Fx Ground Bit"));
+            if (File.Exists("Assets/_Game/Art/Surfaces/Debris/T_GroundBits.png")) DriveSurfaceSetup.GroundBitsMaterial();
             var sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
             var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
 
@@ -71,6 +122,9 @@ namespace CarParty.EditorTools
             library.Set(smoke, explosion, fire, spark, flare, ring, debris, tread, cube, blob, beam, sphere);
             library.SetExtras(LoadOrCreate("M_FxShield", Shader.Find("CarParty/Fx Shield")), ConfettiMesh());
             library.SetDebrisMeshes(DebrisMeshes());
+            var boltShader = Shader.Find("CarParty/Fx Bolt");
+            library.SetBolt(Compiles(boltShader) ? Plain("M_FxBolt", boltShader) : null);
+            library.SetTyreSmoke(tyreSmoke);
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
             Debug.Log("[CarParty] Fx library built: " + LibraryPath);
@@ -158,10 +212,75 @@ namespace CarParty.EditorTools
             return material;
         }
 
+        // the drift smoke's look (CarParty/Fx Tyre Smoke), all of it set here so a rebuild brings a saved material up to date
+        static Material TyreSmoke(string name, Shader shader)
+        {
+            var material = Plain(name, shader);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_NoiseScale", 1.7f);     // billows across a puff
+            material.SetFloat("_Grow", 0.7f);
+            material.SetFloat("_Warp", 0.32f);
+            material.SetFloat("_Churn", 0.22f);         // turns of the swirl a second
+            material.SetFloat("_Puff", 0.5f);
+            // young, old: how much is worn away, how soft the worn edge is, how far the billows cut in
+            material.SetVector("_Erosion", new Vector4(0.22f, 0.95f, 0f, 0f));
+            material.SetVector("_Softness", new Vector4(0.22f, 0.6f, 0f, 0f));
+            material.SetVector("_Tear", new Vector4(1f, 1.7f, 0f, 0f));
+            material.SetFloat("_Bump", 0.9f);
+            material.SetFloat("_Wrap", 0.55f);
+            material.SetFloat("_Leak", 0.25f);
+            material.SetFloat("_Shade", 0.45f);
+            material.SetFloat("_Scatter", 1f);
+            material.SetFloat("_LightInfluence", 0.85f);
+            material.SetFloat("_Brightness", 1.12f);
+            material.SetFloat("_SoftDistance", 0.9f);
+            // gone well before the lens: the chase camera drives through its own car's trail
+            material.SetVector("_CameraFade", new Vector4(0.8f, 4f, 0f, 0f));
+            return material;
+        }
+
+        static Material Fire(string name, Shader shader, string texture, Color tint, float softFar)
+        {
+            var material = Plain(name, shader);
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/{texture}.png"));
+            material.SetColor("_BaseColor", tint);
+            var tiles = FxLibrary.Tiles(FxKind.Fire);
+            material.SetVector("_Tiles", new Vector4(tiles.x, tiles.y, 0f, 0f));
+            material.SetFloat("_SoftDistance", softFar);
+            material.SetVector("_CameraFade", new Vector4(0.4f, 1.6f, 0f, 0f));
+            return material;
+        }
+
+        // name's material on the game's own shader (left at the shader's defaults but for look); plain's when that does not compile
+        static Material Own(string name, string shaderName, System.Func<Material> plain, System.Action<Material> look = null)
+        {
+            var shader = Shader.Find(shaderName);
+            if (!Compiles(shader)) return plain();
+            var material = Plain(name, shader);
+            look?.Invoke(material);
+            return material;
+        }
+
+        // a see-through material on one of the game's own effect shaders, left at the shader's defaults
+        static Material Plain(string name, Shader shader)
+        {
+            var material = LoadOrCreate(name, shader);
+            material.shaderKeywords = System.Array.Empty<string>();
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         // compiles the shader as the game draws it (sun shadows, clustered lamps, fog); false and its errors logged when it has any
         static bool Compiles(Shader shader)
         {
             if (!shader) return false;
+            if (!shader.isSupported)
+            {
+                Debug.LogError($"[CarParty] {shader.name}: not supported here (no subshader left)");
+                return false;
+            }
             var probe = new Material(shader);
             ShaderUtil.CompilePass(probe, 0, true);
             probe.EnableKeyword("_MAIN_LIGHT_SHADOWS_CASCADE");

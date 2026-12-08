@@ -18,7 +18,11 @@ namespace CarParty.Fx
         // how fast the streaks come and go (per second)
         const float Rise = 2.5f, Fall = 1.8f;
 
-        static readonly int WavesId = Shader.PropertyToID("_Waves"), SpeedId = Shader.PropertyToID("_Speed"), BoostId = Shader.PropertyToID("_Boost");
+        static readonly int WavesId = Shader.PropertyToID("_Waves"), SpeedId = Shader.PropertyToID("_Speed"), BoostId = Shader.PropertyToID("_Boost"),
+            SmokeId = Shader.PropertyToID("_Smoke"), OilId = Shader.PropertyToID("_Oil"), JamId = Shader.PropertyToID("_Jam");
+        // oil runs off the glass in this long; a jam comes in hard, settles, and clears over its last part
+        const float OilLife = 2.8f, JamClear = 0.45f;
+        static float oilAt = -1f, oilSeed, jamFrom = -1f, jamUntil = -1f;
 
         struct Wave
         {
@@ -28,7 +32,7 @@ namespace CarParty.Fx
 
         static readonly Wave[] waves = new Wave[MaxWaves];
         static readonly Vector4[] packed = new Vector4[MaxWaves];
-        static float speed, boost, speedTarget, boostTarget, drivenAt, steppedAt;
+        static float speed, boost, speedTarget, boostTarget, drivenAt, steppedAt, smoke, smokedAt = -1f;
         static int nextWave;
         static Material material;
         static Pass pass;
@@ -39,7 +43,23 @@ namespace CarParty.Fx
             RenderPipelineManager.beginCameraRendering -= OnCamera;
             RenderPipelineManager.beginCameraRendering += OnCamera;
             System.Array.Clear(waves, 0, waves.Length);
-            speed = boost = speedTarget = boostTarget = 0f;
+            speed = boost = speedTarget = boostTarget = smoke = 0f;
+            smokedAt = -1f;
+            oilAt = jamFrom = jamUntil = -1f;
+        }
+
+        /// <summary>Oil thrown over the watched car's glass: dark blots that run down the picture and are gone in a few seconds.</summary>
+        public static void Oil()
+        {
+            oilAt = Time.unscaledTime;
+            oilSeed = Random.value * 50f;
+        }
+
+        /// <summary>The watched car's electrics are jammed for seconds: the picture tears, rolls and loses its colour.</summary>
+        public static void Jam(float seconds)
+        {
+            jamFrom = Time.unscaledTime;
+            jamUntil = jamFrom + Mathf.Max(0.1f, seconds);
         }
 
         /// <summary>How fast the watched car goes (0 slow .. 1 flat out) and how hard it boosts (0..1). Call every frame; it falls back to nothing when the calls stop.</summary>
@@ -48,6 +68,24 @@ namespace CarParty.Fx
             speedTarget = Mathf.Clamp01(speed01);
             boostTarget = Mathf.Clamp01(boost01);
             drivenAt = Time.unscaledTime;
+        }
+
+        /// <summary>The watched car is in a smoke cloud, amount 0 (clear) .. 1: smoke rolls over the picture. Call every frame it should show.
+        /// False when this cannot draw it (Effects off, no shader): the caller then shows its own grey.</summary>
+        public static bool Smoke(float amount)
+        {
+            if (GraphicsOptions.Effects.Value < 0.5f || !Material()) return false;
+            smoke = Mathf.Clamp01(amount);
+            smokedAt = Time.unscaledTime;
+            return true;
+        }
+
+        static Material Material()
+        {
+            if (material) return material;
+            var shader = Shader.Find("Hidden/CarParty/Screen Feel");
+            if (!shader) return null;
+            return material = new Material(shader) { name = "ScreenFeel", hideFlags = HideFlags.HideAndDontSave };
         }
 
         /// <summary>A crash at worldPoint, strength 0..1: a ring spreads from it through the picture.</summary>
@@ -69,7 +107,12 @@ namespace CarParty.Fx
             speed = Mathf.MoveTowards(speed, driven ? speedTarget : 0f, (speedTarget > speed ? Rise : Fall) * dt);
             boost = Mathf.MoveTowards(boost, driven ? boostTarget : 0f, (boostTarget > boost ? Rise : Fall) * dt);
 
-            bool any = speed > 0.01f || boost > 0.01f;
+            float smokeNow = smokedAt >= 0f && now - smokedAt < 0.25f ? smoke : 0f;
+            float oilNow = oilAt >= 0f ? Mathf.Clamp01(1f - (now - oilAt) / OilLife) : 0f;
+            float jamNow = 0f;
+            if (jamUntil > now)
+                jamNow = Mathf.Min(Mathf.Lerp(1f, 0.55f, Mathf.Clamp01((now - jamFrom) / 0.35f)), (jamUntil - now) / JamClear);
+            bool any = speed > 0.01f || boost > 0.01f || smokeNow > 0.005f || oilNow > 0.001f || jamNow > 0.001f;
             float halfHeight = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
             for (int i = 0; i < MaxWaves; i++)
             {
@@ -87,12 +130,10 @@ namespace CarParty.Fx
             }
             if (!any) return;
 
-            if (!material)
-            {
-                var shader = Shader.Find("Hidden/CarParty/Screen Feel");
-                if (!shader) return;
-                material = new Material(shader) { name = "ScreenFeel", hideFlags = HideFlags.HideAndDontSave };
-            }
+            if (!Material()) return;
+            material.SetFloat(SmokeId, smokeNow);
+            material.SetVector(OilId, new Vector4(oilNow, oilSeed, 0f, 0f));
+            material.SetFloat(JamId, jamNow);
             material.SetFloat(SpeedId, speed);
             material.SetFloat(BoostId, boost);
             material.SetVectorArray(WavesId, packed);

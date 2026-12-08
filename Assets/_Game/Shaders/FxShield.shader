@@ -1,5 +1,7 @@
 // Force field: fresnel rim with soap-film thickness drift, faint hex cells near the rim, flash while _Hit is up.
 // Additive (only lightens), so the car inside stays visible.
+// What strikes it sends a ring round the bubble from where it struck (_HitAt: xyz that way out from the middle in the
+// bubble's own space, w seconds since; w under 0: nothing), the cells lighting as it passes.
 Shader "CarParty/Fx Shield"
 {
     Properties
@@ -11,6 +13,7 @@ Shader "CarParty/Fx Shield"
         _CellStrength ("Cell Strength", Range(0, 1)) = 0.35
         _Hit ("Hit", Range(0, 1)) = 0
         _Fade ("Fade", Range(0, 1)) = 1
+        _HitAt ("Struck at (xyz), seconds since (w)", Vector) = (0, 1, 0, -1)
     }
     SubShader
     {
@@ -30,6 +33,7 @@ Shader "CarParty/Fx Shield"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
+                float4 _HitAt;
                 half _RimPower, _Fill, _CellScale, _CellStrength, _Hit, _Fade;
             CBUFFER_END
 
@@ -81,6 +85,15 @@ Shader "CarParty/Fx Shield"
                 // cells only near the rim, face on is clear
                 float cells = edge * _CellStrength * 0.5 * rim;
                 float a = _Fill + rim * 1.15 * rimMod + cells + _Hit * (0.25 + rim * 0.9 + edge * 0.25);
+                if (_HitAt.w >= 0.0)
+                {
+                    // the ring: round the ball from the struck point to the far side in two thirds of a second
+                    float angle = acos(clamp(dot(normalize(i.positionOS), normalize(_HitAt.xyz)), -1.0, 1.0));
+                    float on = (angle - _HitAt.w * 4.8) * 7.0;
+                    float ripple = exp(-on * on) * saturate(1.0 - _HitAt.w / 0.66);
+                    float struck = exp(-angle * angle * 14.0) * saturate(1.0 - _HitAt.w * 5.0);
+                    a += ripple * (0.3 + edge * 0.7 + rim * 0.4) + struck * 0.8;
+                }
                 a = saturate(a) * _Fade;
                 half3 c = lerp(_Color.rgb, max(_Color.rgb, (half3)dot(_Color.rgb, half3(0.33, 0.33, 0.33)) * 1.4), saturate(rim * film * 0.6));
                 return half4(c, a);

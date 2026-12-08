@@ -6,7 +6,7 @@ namespace CarParty.Fx
     public static class FxBursts
     {
         static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti, scorch,
-            motes, pluses;
+            motes, pluses, heatRing, heatHaze, lavaBlobs;
         /// <summary>Bits of ground a tyre flings up, one system per shape (Surfaces.DebrisShape); null without the atlas.</summary>
         static ParticleSystem[] groundBits;
         static FxFlashLights lights;
@@ -38,6 +38,9 @@ namespace CarParty.Fx
             scorch = Scorch();
             motes = Motes();
             pluses = Pluses();
+            heatRing = HeatRing();
+            heatHaze = HeatHaze();
+            lavaBlobs = LavaBlobs();
             groundBits = GroundBits(root.transform, Resources.Load<Material>(GroundBitsMaterial));
             clock = root.AddComponent<FxClock>();
             lights = root.AddComponent<FxFlashLights>();
@@ -82,11 +85,17 @@ namespace CarParty.Fx
                     size * Random.Range(0.55f, 0.85f), Random.Range(2.8f, 4.2f), new Color(0.42f, 0.4f, 0.38f, 0.6f));
             }
             lights.Flash(point, new Color(1f, 0.62f, 0.3f), 14f * Mathf.Sqrt(s), size * 3.2f, 0.5f);
+            // hot air shimmering up from the blast while the fire lasts
+            for (int i = 0; i < 3; i++)
+                Emit(heatHaze, point + Vector3.up * (0.4f + 0.5f * i) * s + Random.insideUnitSphere * 0.4f * s, Vector3.up * Random.Range(1.2f, 2.2f) * s,
+                    size * Random.Range(1.1f, 1.5f), Random.Range(1.2f, 1.8f), Color.white);
             // under the blast: shockwave, ring of rolling ground dust, scorch mark for a few seconds
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f + size, ~0, QueryTriggerInteraction.Ignore))
             {
                 // shockwave: faint heat ring, quick (the dust under it carries the read)
                 Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.4f, 0.38f, new Color(1f, 0.82f, 0.62f, 0.42f));
+                // the pressure front itself: the ground behind it bends as it passes
+                Emit(heatRing, hit.point + Vector3.up * 0.12f, Vector3.zero, size * 3.4f, 0.42f, new Color(1f, 0.9f, 0.8f, 1f));
                 Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(1f, 1.25f), Random.Range(7f, 9f),
                     new Color(0.05f, 0.04f, 0.035f, 0.8f));
                 var dust = Surfaces.DriveSurfaces.Of(hit).smokeColor;
@@ -607,6 +616,10 @@ namespace CarParty.Fx
             // foam: two soft rings at different speeds, dim (the ring material adds light)
             Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 2.4f, 0.9f, new Color(0.55f, 0.62f, 0.66f, 0.6f));
             Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 1.4f, 0.6f, new Color(0.45f, 0.5f, 0.55f, 0.5f));
+            // ripples: the water itself bending what is under it, one after the other
+            Vector3 surface = point + Vector3.up * 0.08f;
+            Emit(heatRing, surface, Vector3.zero, s * 2.6f, 0.8f, Color.white);
+            clock.After(0.22f, () => Emit(heatRing, surface, Vector3.zero, s * 2f, 0.7f, Color.white));
             return true;
         }
 
@@ -716,6 +729,14 @@ namespace CarParty.Fx
                 Emit(smoke, point + Vector3.up * (0.4f + Random.value) * s * 0.4f,
                     new Vector3(dir.x, 0f, dir.z) * 0.8f + Vector3.up * Random.Range(1.5f, 3f) * Mathf.Sqrt(s),
                     s * Random.Range(0.5f, 0.8f), Random.Range(2.2f, 3.4f), new Color(0.16f, 0.14f, 0.13f, 0.7f));
+            }
+            // gobs of the melt itself: thrown up glowing, skinning over dark as they fall
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(5f * s), 5, 22); i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) + 0.9f;
+                Emit(lavaBlobs, point + Random.insideUnitSphere * 0.2f * s, dir.normalized * Random.Range(3f, 7.5f) * Mathf.Sqrt(s),
+                    Random.Range(0.1f, 0.26f) * Mathf.Sqrt(s), Random.Range(1.3f, 2.3f), new Color(1f, Random.Range(0.4f, 0.6f), 0.1f, 1f), true);
             }
             lights.Flash(point, new Color(1f, 0.45f, 0.15f), 6f, s * 3f, 0.6f);
             return true;
@@ -1082,9 +1103,16 @@ namespace CarParty.Fx
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             renderer.sortingFudge = 50f;
-            var material = CarParty.Modes.ArenaKit.Fade(Color.white);
-            material.name = "Scorch";
-            material.SetTexture("_BaseMap", ScorchTexture());
+            // the burn's own shader (cracks, embers); without it a plain dark blot
+            var burn = Shader.Find("CarParty/Fx Scorch");
+            Material material;
+            if (burn && burn.isSupported) material = new Material(burn) { name = "Scorch" };
+            else
+            {
+                material = CarParty.Modes.ArenaKit.Fade(Color.white);
+                material.name = "Scorch";
+                material.SetTexture("_BaseMap", ScorchTexture());
+            }
             renderer.sharedMaterial = material;
             var sheet = system.textureSheetAnimation;
             sheet.enabled = false;
@@ -1126,6 +1154,30 @@ namespace CarParty.Fx
             return system;
         }
 
+        // bent air (FxHeat), not a picture: drawn only with the Effects setting on
+        static ParticleSystem HeatRing()
+        {
+            var system = Create("HeatRing", FxKind.Ring, 12);
+            FxHeat.Dress(system, flatRing: true);
+            SizeCurve(system, new Keyframe(0f, 0.12f, 0f, 3.5f), new Keyframe(1f, 1f));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 1f), (0.5f, 0.6f), (1f, 0f));
+            return system;
+        }
+
+        static ParticleSystem HeatHaze()
+        {
+            var system = Create("HeatHaze", FxKind.Ring, 24);
+            FxHeat.Dress(system, flatRing: false);
+            SizeCurve(system, new Keyframe(0f, 0.6f), new Keyframe(1f, 1.3f));
+            Drag(system, 1.2f);
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 0f), (0.15f, 1f), (0.6f, 0.7f), (1f, 0f));
+            return system;
+        }
+
         static ParticleSystem Blobs()
         {
             var system = Create("PaintDrops", FxKind.Blob, 400);
@@ -1139,6 +1191,39 @@ namespace CarParty.Fx
             SizeCurve(system, new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.75f, 0.9f), new Keyframe(1f, 0f));
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return system;
+        }
+
+        // molten drops: the blobs' fall, but giving their own light and crusting over (CarParty/Fx Drop's _Emission, _Crust)
+        static ParticleSystem LavaBlobs()
+        {
+            var system = Create("LavaBlobs", FxKind.Blob, 200);
+            var main = system.main;
+            main.gravityModifier = 1.7f;
+            main.startRotation3D = true;
+            Collide(system, 0.05f, 0.85f);
+            var collision = system.collision;
+            collision.lifetimeLoss = 0.3f;
+            SizeCurve(system, new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.8f, 0.9f), new Keyframe(1f, 0f));
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (renderer.sharedMaterial && renderer.sharedMaterial.HasProperty("_Crust"))
+            {
+                var material = new Material(renderer.sharedMaterial) { name = "FxLava" };
+                material.SetFloat("_Emission", 4.5f);
+                material.SetFloat("_Crust", 1f);
+                material.SetFloat("_Gloss", 0.5f);
+                material.SetFloat("_Reflect", 0.15f);
+                renderer.sharedMaterial = material;
+            }
+            // the glow goes out of it as it cools
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.75f, 0.45f, 0.3f), 0.5f),
+                    new GradientColorKey(new Color(0.3f, 0.14f, 0.1f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            colour.color = g;
             return system;
         }
 
@@ -1243,7 +1328,13 @@ namespace CarParty.Fx
             if (renderer.sharedMaterial)
             {
                 var material = new Material(renderer.sharedMaterial) { name = "FxPlus" };
-                material.SetTexture("_BaseMap", PlusTexture());
+                // the flare shader draws the cross itself; the stock one needs a picture of it
+                if (material.HasProperty("_Plus"))
+                {
+                    material.SetFloat("_Plus", 1f);
+                    material.SetFloat("_SoftDistance", 0f);
+                }
+                else material.SetTexture("_BaseMap", PlusTexture());
                 material.SetColor("_BaseColor", new Color(1.5f, 1.5f, 1.5f, 1f));
                 renderer.sharedMaterial = material;
             }

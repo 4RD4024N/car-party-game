@@ -52,6 +52,12 @@ namespace CarParty.Audio
             variant = Mathf.Clamp(variant, 0, ImpactVariants - 1);
             ref var clip = ref impactClips[(int)sound, variant];
             if (clip) return clip;
+            // fewer recorded takes than variants: the last one there is, not a synthesised one among recordings
+            for (int take = variant - 1; take >= 0 && !Recorded("Impact_" + sound + variant); take--)
+            {
+                clip = Recorded("Impact_" + sound + take);
+                if (clip) return clip;
+            }
             int seed = 9001 + (int)sound * 97 + variant * 13;
             float tune = variant switch { 0 => 1f, 1 => 0.93f, _ => 1.08f };
             clip = sound switch

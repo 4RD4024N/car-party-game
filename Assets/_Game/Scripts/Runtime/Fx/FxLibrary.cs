@@ -24,6 +24,8 @@ namespace CarParty.Fx
         Blob,
         /// <summary>A beam of light along a line (additive; for LineRenderers: V across it).</summary>
         Beam,
+        /// <summary>A drift's smoke off the tyres, drawn by CarParty/Fx Tyre Smoke (no picture); the Smoke puff in a library without it.</summary>
+        TyreSmoke,
     }
 
     /// <summary>Particle materials: flipbooks rendered in Blender (Tools/fx/render_fx.py), built into Resources/FxLibrary by FxLibraryBuilder.</summary>
@@ -31,7 +33,7 @@ namespace CarParty.Fx
     public class FxLibrary : ScriptableObject
     {
         /// <summary>Raised when the builder's output changes, so an older library is rebuilt.</summary>
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 11;
 
         [SerializeField] int version;
         [SerializeField] Material smoke, explosion, fire, spark, flare, ring, debris, blob, beam;
@@ -44,10 +46,16 @@ namespace CarParty.Fx
         [SerializeField] Mesh confettiMesh;
         [Tooltip("The wreck's bits, picked at random per piece (up to 4: a particle renderer's limit).")]
         [SerializeField] Mesh[] debrisMeshes;
+        [Tooltip("Lightning (CarParty/Fx Bolt), for FxBolt's lines.")]
+        [SerializeField] Material bolt;
+        [Tooltip("A drift's smoke (CarParty/Fx Tyre Smoke); none: the tyres use the smoke puff.")]
+        [SerializeField] Material tyreSmoke;
 
         public int Version => version;
         public Material Tread => tread;
         public Material Shield => shield;
+        /// <summary>Lightning for a line renderer; null in a library built before it.</summary>
+        public Material Bolt => bolt;
         public Mesh ConfettiMesh => confettiMesh;
 
         static FxLibrary instance;
@@ -101,6 +109,10 @@ namespace CarParty.Fx
         }
 
         public void SetDebrisMeshes(Mesh[] meshes) => debrisMeshes = meshes;
+
+        public void SetBolt(Material bolt) => this.bolt = bolt;
+
+        public void SetTyreSmoke(Material tyreSmoke) => this.tyreSmoke = tyreSmoke;
 #endif
 
         public Material Get(FxKind kind) => kind switch
@@ -114,6 +126,7 @@ namespace CarParty.Fx
             FxKind.Debris => debris,
             FxKind.Blob => blob,
             FxKind.Beam => beam,
+            FxKind.TyreSmoke => tyreSmoke ? tyreSmoke : smoke,
             _ => null,
         };
 
@@ -132,12 +145,27 @@ namespace CarParty.Fx
             ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend,
         };
 
-        // CarParty/Fx Smoke reads these in this order: TEXCOORD1.yzw the centre, TEXCOORD2.xy age and random
+        // CarParty/Fx Smoke and Fx Fire read these in this order: TEXCOORD1.yzw the centre, TEXCOORD2.xy age and random
         static readonly List<ParticleSystemVertexStream> SmokeStreams = new()
         {
             ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color,
             ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend,
             ParticleSystemVertexStream.Center, ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX,
+        };
+
+        // CarParty/Fx Spark, Fx Drop, Fx Flare and Fx Shockwave read these: TEXCOORD0.zw age and random
+        static readonly List<ParticleSystemVertexStream> AgedStreams = new()
+        {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color,
+            ParticleSystemVertexStream.UV, ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX,
+        };
+
+        // CarParty/Fx Tyre Smoke reads these: TEXCOORD0.zw age and random, TEXCOORD1.xyz the centre
+        static readonly List<ParticleSystemVertexStream> TyreSmokeStreams = new()
+        {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color,
+            ParticleSystemVertexStream.UV, ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX,
+            ParticleSystemVertexStream.Center,
         };
 
         /// <summary>Puts the library's kind on a particle system (material, flipbook, frame-blend streams, render mode); false without a library.</summary>
@@ -146,6 +174,8 @@ namespace CarParty.Fx
             var library = Instance;
             var material = library ? library.Get(kind) : null;
             if (!material) return false;
+            // no drawn tyre smoke in this library: the flipbook puff, dressed as one
+            if (kind == FxKind.TyreSmoke && !library.tyreSmoke) kind = FxKind.Smoke;
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -167,9 +197,14 @@ namespace CarParty.Fx
                     ? new ParticleSystem.MinMaxCurve(0f, Mathf.Floor(frames * randomStart) / frames)
                     : new ParticleSystem.MinMaxCurve(0f);
                 sheet.cycleCount = 1;
-                renderer.SetActiveVertexStreams(kind is FxKind.Smoke or FxKind.Explosion ? SmokeStreams : FlipbookStreams);
+                renderer.SetActiveVertexStreams(kind is FxKind.Smoke or FxKind.Explosion or FxKind.Fire ? SmokeStreams : FlipbookStreams);
             }
-            else sheet.enabled = false;
+            else
+            {
+                sheet.enabled = false;
+                if (kind is FxKind.Spark or FxKind.Blob or FxKind.Flare or FxKind.Ring or FxKind.Debris) renderer.SetActiveVertexStreams(AgedStreams);
+                else if (kind == FxKind.TyreSmoke) renderer.SetActiveVertexStreams(TyreSmokeStreams);
+            }
 
             if (kind == FxKind.Spark)
             {

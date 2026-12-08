@@ -57,6 +57,9 @@ namespace CarParty.Modes
             root.transform.position = point;
             var dust = MineParticles(root.transform, "SandDust", source.SmokeMaterial, 180, 0.35f);
             var hot = MineParticles(root.transform, "MineFlash", source.GlowMaterial ? source.GlowMaterial : source.SmokeMaterial, 96, 0f);
+            // the library's lit smoke and its fire in place of the plain puff and glow dot (kept when there is no library)
+            CarParty.Fx.FxLibrary.Dress(dust, CarParty.Fx.FxKind.Smoke, 0.2f);
+            CarParty.Fx.FxLibrary.Dress(hot, CarParty.Fx.FxKind.Fire, 0.25f);
             // low fast ring reads even when the car hides the plume
             for (int i = 0; i < 36; i++)
             {

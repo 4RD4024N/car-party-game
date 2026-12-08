@@ -24,6 +24,9 @@ namespace CarParty.Fx
             bolt.width = width;
             bolt.color = color;
             bolt.life = life;
+            // lightning's own shader when the library has it; else the beam it was handed
+            var library = FxLibrary.Instance;
+            if (library && library.Bolt) material = library.Bolt;
             bolt.main = bolt.Line("Main", material, Points);
             bolt.branch = bolt.Line("Branch", material, Points / 2);
             bolt.Shape();

@@ -81,7 +81,9 @@ namespace CarParty.EditorTools
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(DebrisAtlas);
             string path = $"{Folder}/M_GroundBits.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            var shader = Shader.Find("Universal Render Pipeline/Particles/Lit");
+            // lit as the ground is (CarParty/Fx Ground Bit); the stock lit particle without it
+            var shader = Shader.Find("CarParty/Fx Ground Bit");
+            if (!shader || !shader.isSupported) shader = Shader.Find("Universal Render Pipeline/Particles/Lit");
             if (!material)
             {
                 material = new Material(shader);

@@ -203,6 +203,8 @@ namespace CarParty.Modes
                 {
                     view.target.transform.localScale = Vector3.one * Mathf.Lerp(7f, 3.2f, t) * (1f + 0.06f * Mathf.Sin(time * 8f));
                     ArenaKit.SetColor(view.targetMaterial, new Color(colour.r, colour.g, colour.b, Mathf.Lerp(0.25f, 0.85f, t)));
+                    // the drawn sight fills from its middle as the bomb comes down
+                    if (view.targetMaterial.HasProperty(TargetFillId)) view.targetMaterial.SetFloat(TargetFillId, t * t);
                 }
                 return;
             }
@@ -334,9 +336,33 @@ namespace CarParty.Modes
             return chute;
         }
 
+        static readonly int TargetFillId = Shader.PropertyToID("_Fill");
+
         GameObject Target(Vector3 spot, out Material material)
         {
             material = null;
+            // a gun sight drawn on a flat disc (CarParty/Fx Marker): turning dashes, ticks, rings pulsing in; the ring picture without it
+            var sight = Shader.Find("CarParty/Fx Marker");
+            if (sight && sight.isSupported)
+            {
+                var mark = new GameObject("BombTarget");
+                mark.transform.SetParent(root, false);
+                mark.transform.position = spot + Vector3.up * 0.06f;
+                var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                DestroyImmediate(disc.GetComponent<Collider>());
+                disc.name = "Sight";
+                disc.transform.SetParent(mark.transform, false);
+                disc.transform.localScale = new Vector3(1f, 0.002f, 1f);
+                material = new Material(sight) { name = "BombSight" };
+                material.SetFloat("_Dashes", 10f);
+                material.SetFloat("_Spin", 0.2f);
+                material.SetFloat("_Pulse", 1.3f);
+                material.SetFloat("_Ticks", 1f);
+                var drawn = disc.GetComponent<Renderer>();
+                drawn.sharedMaterial = material;
+                drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                return mark;
+            }
             var library = CarParty.Fx.FxLibrary.Instance;
             var ring = library ? library.Get(CarParty.Fx.FxKind.Ring) : null;
             if (!ring) return null;

@@ -186,9 +186,20 @@ namespace CarParty.Players
             lamp.transform.localPosition = new Vector3(x, 0.1f, 0f);
             lamp.transform.localScale = Vector3.one * 0.6f;
             var renderer = lamp.GetComponent<Renderer>();
-            renderer.sharedMaterial = fx.GlowMaterial;
+            renderer.sharedMaterial = Glare() ? Glare() : fx.GlowMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return renderer;
+        }
+
+        static Material glare;
+
+        // the lamps' glare (CarParty/Fx Beacon: a hot point, a halo and a lens streak), one for every bar; null without the shader
+        static Material Glare()
+        {
+            if (glare) return glare;
+            var shader = Shader.Find("CarParty/Fx Beacon");
+            if (!shader || !shader.isSupported) return null;
+            return glare = new Material(shader) { name = "PoliceGlare" };
         }
 
         void UpdateSiren(bool on)

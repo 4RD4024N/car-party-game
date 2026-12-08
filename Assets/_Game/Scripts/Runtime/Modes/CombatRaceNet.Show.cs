@@ -19,13 +19,15 @@ namespace CarParty.Modes
         /// <summary>The nitro jets' flame: a hot pale blue, not the HUD's cyan.</summary>
         static readonly Color NitroFlame = new(0.5f, 0.68f, 1f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        MaterialPropertyBlock ringTint;
+        static readonly int BeatId = Shader.PropertyToID("_Beat");
+        MaterialPropertyBlock ringTint, mineTint;
 
         void UpdateShow(float dt, float time)
         {
             UpdateKits(dt);  // first: what follows leaves the kits where they now are
             UpdateProjectiles(dt);
             UpdateDrops(dt);
+            UpdateShells(dt);
             UpdateGuns(dt);
             UpdateNitros(dt);
             UpdateEmps(dt);
@@ -377,6 +379,7 @@ namespace CarParty.Modes
             }
             bool mine = type == WeaponType.Mine;
             var go = Model(Weapon(mine ? "Mine" : "OilSlick"), $"Drop_{id}");
+            bool modelled = go;
             if (!go)
             {
                 go = mine
@@ -385,6 +388,11 @@ namespace CarParty.Modes
             }
             var view = new DropView { go = go, kind = type, from = from, to = position, rotation = rotation };
             if (!mine) view.oil = OilSlick.Dress(go);
+            else if (modelled && MineMaterial() is { } casing)
+            {
+                view.mine = go.GetComponentsInChildren<Renderer>();
+                foreach (var r in view.mine) r.sharedMaterial = casing;
+            }
             drops[id] = view;
             Lie(view, 0f);
             SoundBank.PlayAt(mine ? SoundBank.MineDrop : SoundBank.OilDrop, from, 0.8f);
@@ -438,6 +446,7 @@ namespace CarParty.Modes
                     t.SetPositionAndRotation(Vector3.Lerp(d.from, d.to, k) + Vector3.up * (0.9f * 4f * k * (1f - k)),
                         d.rotation * Quaternion.Euler(-540f * (1f - k), 0f, 0f));
                     t.localScale = Vector3.one * Mathf.Max(0.01f, Mathf.Lerp(0.35f, 1f, k) * left);
+                    MineBeat(d, dt, false);
                     return;
                 }
                 if (!d.landed)
@@ -462,6 +471,7 @@ namespace CarParty.Modes
                     hop = 0.22f * CombatKit.Bump(since, 0.24f);
                     swell = 1f + 0.22f * CombatKit.Punch(since, 0.2f, 10f) + 0.07f * CombatKit.Bump(Mathf.Repeat(since, 1.1f), 0.14f);
                 }
+                MineBeat(d, dt, since >= 0f && d.leaving < 0f);
                 t.SetPositionAndRotation(d.to + d.rotation * Vector3.up * hop, d.rotation);
                 t.localScale = new Vector3(1f + 0.6f * squash, 1f - squash, 1f + 0.6f * squash) * Mathf.Max(0.01f, swell * left);
                 return;
@@ -489,6 +499,26 @@ namespace CarParty.Modes
             OilSlick.Set(d.oil, d.to, Weapons.OilRadius * spread, d.rippled >= 0f ? d.age - d.rippled : -1f);
         }
 
+        // the mine's warning light: dark until armed, then beating, slow with the road clear and quicker the nearer a car is
+        void MineBeat(DropView d, float dt, bool armed)
+        {
+            if (d.mine == null) return;
+            float glow = 0f;
+            if (armed)
+            {
+                float nearest = 1e6f;
+                foreach (var car in CarController.All)
+                    if (car && car.IsInWorld) nearest = Mathf.Min(nearest, (car.transform.position - d.to).sqrMagnitude);
+                float near = 1f - Mathf.Clamp01((Mathf.Sqrt(nearest) - 5f) / 20f);
+                d.beat = Mathf.Repeat(d.beat + dt * Mathf.Lerp(0.9f, 7f, near * near), 1f);
+                glow = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(d.beat * Mathf.PI * 2f), 5f);
+            }
+            mineTint ??= new MaterialPropertyBlock();
+            mineTint.SetFloat(BeatId, glow);
+            foreach (var r in d.mine)
+                if (r) r.SetPropertyBlock(mineTint);
+        }
+
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void OilSpinRpc(ulong player)
         {
@@ -496,6 +526,8 @@ namespace CarParty.Modes
             if (!car) return;
             SoundBank.PlayAt(SoundBank.OilSpin, car.transform.position, 0.9f);
             FxBursts.Splash(car.transform.position + Vector3.up * 0.3f, 1.8f, OilColour);
+            // the spun driver's own glass takes some of it
+            if (car == NetworkPlayer.Local) ScreenFeel.Oil();
             DropView slick = null;
             float nearest = Weapons.OilRadius + 3f;
             foreach (var d in drops.Values)
@@ -713,7 +745,7 @@ namespace CarParty.Modes
                 var car = Find(s.player);
                 if (!car || (car.transform.position - point).sqrMagnitude > range * range) continue;
                 any = true;
-                if (s.go && s.go.TryGetComponent(out FxShieldBubble bubble)) bubble.Flash();
+                if (s.go && s.go.TryGetComponent(out FxShieldBubble bubble)) bubble.Flash(point);
             }
             return any;
         }
@@ -846,6 +878,7 @@ namespace CarParty.Modes
             if (victim != NetworkPlayer.Local) return;
             CameraShake.Hit(0.3f);
             CameraShake.Rumble(0.18f, Weapons.EmpTime);
+            ScreenFeel.Jam(Weapons.EmpTime);
         }
 
         /// <summary>The bolt: lashes out from the spike in a blink, crackles between the two cars as they move, thins away.</summary>
@@ -920,6 +953,7 @@ namespace CarParty.Modes
             var t = car.transform;
             Vector3 middle = t.position + Vector3.up;
             FxBursts.Teleport(middle, 3.5f, colour);
+            if (CarShell.Overlay) shells.Add(new ShellView { car = car, shell = new CarShell(car.gameObject) });
             // the gate snaps shut round it (the one ring with a shape of its own: a door closing)
             Ring(middle, t.rotation * Quaternion.Euler(90f, 0f, 0f), 6.5f, 0.3f, Color.Lerp(colour, Color.white, 0.3f), shuts: true, on: t);
             SoundBank.PlayAt(SoundBank.Teleport, middle, 0.9f);
@@ -939,7 +973,7 @@ namespace CarParty.Modes
             kit?.Use(aimedAt ? YawTo(from, aimedAt.transform.position) : backward ? 180f : 0f, hit: victim, length: life + 0.05f);
             var view = new TetherView
             {
-                line = Line("Tether_Hook", 14, Weapons.Color(WeaponType.Hook), beam: false), kind = WeaponType.Hook, from = user, to = target,
+                line = Line("Tether_Hook", 14, Weapons.Color(WeaponType.Hook), beam: false, tether: 1), kind = WeaponType.Hook, from = user, to = target,
                 backward = backward, caught = victim, life = life, range = Weapons.HookRange, width = 0.13f, kit = kit,
             };
             view.head = kit?.TakeGrapnel(Root);
@@ -981,10 +1015,11 @@ namespace CarParty.Modes
             {
                 orbs[i] = Shape(PrimitiveType.Sphere, "Orb", Weapons.Color(WeaponType.Nitro), Vector3.one, 0f, glow: true).transform;
                 orbs[i].localScale = Vector3.one * 0.01f;
+                if (OrbMaterial(Weapons.Color(WeaponType.Nitro)) is { } charge) orbs[i].GetComponent<Renderer>().sharedMaterial = charge;
             }
             tethers.Add(new TetherView
             {
-                line = Line("Tether_BoostThief", 16, colour, beam: true), kind = WeaponType.BoostThief, from = from, to = into, caught = true,
+                line = Line("Tether_BoostThief", 16, colour, beam: true, tether: 2), kind = WeaponType.BoostThief, from = from, to = into, caught = true,
                 life = 0.75f, range = Weapons.ThiefRange, width = 0.5f, kit = mine ? kit : null, orbs = orbs,
             });
             SoundBank.PlayAt(SoundBank.BoostSteal, thief.transform.position, 1f);
@@ -1125,13 +1160,16 @@ namespace CarParty.Modes
         void Ring(Vector3 point, Quaternion rotation, float size, float life, Color colour, bool shuts = false, Transform on = null, float delay = 0f)
         {
             var go = Model(Weapon("ShockRing"), "Ring");
+            bool modelled = go;
             if (!go) go = Shape(PrimitiveType.Cylinder, "Ring", colour, new Vector3(1f, 0.03f, 1f), 0f, glow: true);
             var view = new RingView
             {
                 t = go.transform, renderers = go.GetComponentsInChildren<Renderer>(), colour = colour, age = -delay, life = life, size = size,
                 shuts = shuts, on = on,
             };
-            var glow = Glow(colour);
+            // the model wears the trembling ring of force; the stand-in disc (or no shader) the plain glow
+            var glow = modelled ? RingMaterial() : null;
+            if (!glow) glow = Glow(colour);
             foreach (var r in view.renderers)
             {
                 if (glow) r.sharedMaterial = glow;
@@ -1174,7 +1212,7 @@ namespace CarParty.Modes
         }
 
         /// <summary>A line between two moving points (bolt, cable, beam): the library's soft beam facing the camera, or solid in colour; off until first given its points.</summary>
-        LineRenderer Line(string name, int points, Color colour, bool beam)
+        LineRenderer Line(string name, int points, Color colour, bool beam, int tether = 0)
         {
             var go = new GameObject(name);
             go.transform.SetParent(Root, false);
@@ -1185,7 +1223,18 @@ namespace CarParty.Modes
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             line.receiveShadows = false;
             var library = FxLibrary.Instance;
-            var material = beam && library ? library.Get(FxKind.Beam) : null;
+            // tether 1: the grapnel's cable (a metre of it a metre of picture), 2: the boost thief's hose of light
+            var material = tether != 0 ? TetherMaterial(tether == 2, colour) : null;
+            if (material)
+            {
+                line.alignment = LineAlignment.View;
+                line.textureMode = tether == 2 ? LineTextureMode.Stretch : LineTextureMode.Tile;
+                line.startColor = line.endColor = tether == 2 ? colour : Color.white;
+                line.sharedMaterial = material;
+                line.enabled = false;
+                return line;
+            }
+            material = beam && library ? library.Get(FxKind.Beam) : null;
             if (material)
             {
                 line.alignment = LineAlignment.View;
@@ -1204,6 +1253,7 @@ namespace CarParty.Modes
             projectiles.Clear();
             foreach (var d in drops.Values) if (d.go) Destroy(d.go);
             drops.Clear();
+            shells.Clear();
             foreach (var d in leaving) if (d.go) Destroy(d.go);
             leaving.Clear();
             foreach (var f in fakes.Values) if (f.root) Destroy(f.root);

@@ -21,6 +21,9 @@ namespace CarParty.Audio
             if (sound == SurfaceRollSound.None) return null;
             ref var clip = ref clips[(int)sound];
             if (clip) return clip;
+            // a recorded loop in Resources/Sfx wins
+            clip = SoundBank.Recorded("SurfaceRoll_" + sound);
+            if (clip) return clip;
             var samples = Samples(sound, 7919 + (int)sound * 131);
             clip = AudioClip.Create("SurfaceRoll_" + sound, samples.Length, 1, Rate, false);
             clip.SetData(samples, 0);

@@ -21,14 +21,11 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_FxSpark
-  m_Shader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
+  m_Shader: {fileID: 4800000, guid: 21eb16eff50267b4784793b74119ebb4, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _FADING_ON
-  - _SURFACE_TYPE_TRANSPARENT
-  m_InvalidKeywords:
-  - _FLIPBOOKBLENDING_OFF
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 1
@@ -64,6 +61,7 @@ Material:
     - _CameraFarFadeDistance: 1.6
     - _CameraNearFadeDistance: 0.4
     - _ColorMode: 0
+    - _Core: 1.1
     - _Cull: 0
     - _Cutoff: 0.5
     - _DistortionBlend: 0.5
@@ -72,10 +70,12 @@ Material:
     - _DistortionStrengthScaled: 0.1
     - _DstBlend: 1
     - _DstBlendAlpha: 1
+    - _Flicker: 0.35
     - _FlipbookBlending: 0
     - _FlipbookMode: 0
     - _Mode: 0
     - _QueueOffset: 0
+    - _Sharp: 5
     - _SoftParticlesEnabled: 0
     - _SoftParticlesFarFadeDistance: 0.01
     - _SoftParticlesNearFadeDistance: 0

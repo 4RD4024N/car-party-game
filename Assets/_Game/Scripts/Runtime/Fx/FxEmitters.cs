@@ -47,6 +47,7 @@ namespace CarParty.Fx
             main.startSize = new ParticleSystem.MinMaxCurve(0.8f * scale, 1.2f * scale);
             main.startColor = new Color(1f, 0.88f, 0.7f);
             Rate(core, 40f);
+            Haze(root, true, 1.1f * scale, 0.5f, 0.35f);
             return root.gameObject;
         }
 
@@ -77,7 +78,73 @@ namespace CarParty.Fx
             main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.2f);
             main.startColor = Color.Lerp(color, Color.white, 0.65f);
             Rate(core, 50f);
+            Haze(root, false, 1f, 0.9f, 0.25f);
+            Plume(root, color);
             return root.gameObject;
+        }
+
+        static readonly int StrengthId = Shader.PropertyToID("_Strength"), PlumeColorId = Shader.PropertyToID("_Color");
+        static Mesh plumeMesh;
+        static Material plumeMaterial;
+        static MaterialPropertyBlock plumeBlock;
+
+        // the jet's hard middle (CarParty/Fx Jet on a cone along +Z): shock diamonds; nothing without the shader
+        static void Plume(Transform root, Color color)
+        {
+            var shader = Shader.Find("CarParty/Fx Jet");
+            if (!shader || !shader.isSupported) return;
+            if (!plumeMaterial) plumeMaterial = new Material(shader) { name = "FxJetPlume" };
+            if (!plumeMesh) plumeMesh = PlumeMesh();
+            var go = new GameObject("Plume");
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = plumeMesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = plumeMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            plumeBlock ??= new MaterialPropertyBlock();
+            plumeBlock.Clear();
+            var gas = Color.Lerp(color, new Color(0.4f, 0.65f, 1f), 0.35f) * 2.2f;
+            gas.a = 1f;
+            plumeBlock.SetColor(PlumeColorId, gas);
+            plumeBlock.SetFloat(StrengthId, 1f);
+            renderer.SetPropertyBlock(plumeBlock);
+        }
+
+        // a cone 1.5 m long from the nozzle (z 0) to its tip: flaring a little at first, then tapering; V runs along it
+        static Mesh PlumeMesh()
+        {
+            const int Around = 20, Along = 12;
+            const float Length = 1.5f, Width = 0.14f;
+            var vertices = new Vector3[(Around + 1) * (Along + 1)];
+            var normals = new Vector3[vertices.Length];
+            var uvs = new Vector2[vertices.Length];
+            var triangles = new int[Around * Along * 6];
+            for (int j = 0; j <= Along; j++)
+            {
+                float v = j / (float)Along;
+                float radius = Width * (v < 0.15f ? Mathf.Lerp(0.7f, 1f, v / 0.15f) : Mathf.Pow(1f - (v - 0.15f) / 0.85f, 0.8f));
+                for (int k = 0; k <= Around; k++)
+                {
+                    float a = k / (float)Around * Mathf.PI * 2f;
+                    var outward = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                    int index = j * (Around + 1) + k;
+                    vertices[index] = outward * radius + Vector3.forward * (v * Length);
+                    normals[index] = outward;
+                    uvs[index] = new Vector2(k / (float)Around, v);
+                }
+            }
+            int t = 0;
+            for (int j = 0; j < Along; j++)
+            for (int k = 0; k < Around; k++)
+            {
+                int a = j * (Around + 1) + k, b = a + Around + 1;
+                triangles[t++] = a; triangles[t++] = b; triangles[t++] = a + 1;
+                triangles[t++] = a + 1; triangles[t++] = b; triangles[t++] = b + 1;
+            }
+            var mesh = new Mesh { name = "FxJetPlume", vertices = vertices, normals = normals, uv = uvs, triangles = triangles };
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>Jet strength: 1 full, 0 out.</summary>
@@ -89,6 +156,16 @@ namespace CarParty.Fx
                 var main = system.main;
                 main.startSpeedMultiplier = system.name == "Fire" ? Mathf.Lerp(3f, 16f, strength) : 0f;
                 main.startSizeMultiplier = system.name == "Fire" ? Mathf.Lerp(0.3f, 0.65f, strength) : Mathf.Lerp(0.6f, 1.4f, strength);
+            }
+            var plume = jet.transform.Find("Plume");
+            if (plume && plume.TryGetComponent(out MeshRenderer plumeRenderer))
+            {
+                plumeRenderer.enabled = strength > 0.02f;
+                plume.localScale = new Vector3(1f, 1f, Mathf.Lerp(0.3f, 1f, strength));
+                plumeBlock ??= new MaterialPropertyBlock();
+                plumeRenderer.GetPropertyBlock(plumeBlock);
+                plumeBlock.SetFloat(StrengthId, Mathf.Clamp01(strength));
+                plumeRenderer.SetPropertyBlock(plumeBlock);
             }
         }
 
@@ -272,6 +349,34 @@ namespace CarParty.Fx
             FxLibrary.Dress(system, kind, randomStart);
             system.Play();
             return system;
+        }
+
+        // hot air shimmering behind a flame (FxHeat): a few soft cards of bent picture, back metres down the flame. Nothing with the effect off
+        static void Haze(Transform root, bool world, float size, float back, float life)
+        {
+            var go = new GameObject("Heat");
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = Vector3.forward * back;
+            var system = go.AddComponent<ParticleSystem>();
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (!FxHeat.Dress(system, flatRing: false))
+            {
+                Object.Destroy(go);
+                return;
+            }
+            var main = system.main;
+            main.simulationSpace = world ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
+            main.maxParticles = 16;
+            main.playOnAwake = false;
+            main.startLifetime = life;
+            main.startSpeed = 0f;
+            main.startSize = size;
+            main.startColor = Color.white;
+            var shape = system.shape;
+            shape.enabled = false;
+            Rate(system, 14f);
+            FadeInOut(system);
+            system.Play();
         }
 
         static void Rate(ParticleSystem system, float rate)

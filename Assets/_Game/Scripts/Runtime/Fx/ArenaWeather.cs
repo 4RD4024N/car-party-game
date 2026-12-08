@@ -7,12 +7,32 @@ namespace CarParty.Fx
     /// </summary>
     public static class ArenaWeather
     {
+        static Material snowMaterial, mistMaterial;
+
         public static GameObject Snow(Transform parent, Vector3 top, Vector3 size, float rate = 180f) =>
-            Drift("Snowfall", FxKind.Blob, parent, top, size, rate);
+            Wear(Drift("Snowfall", FxKind.Blob, parent, top, size, rate), ref snowMaterial, "FxSnow",
+                ("_Gloss", 0.15f), ("_Glint", 0.6f), ("_Reflect", 0f), ("_Wrap", 0.9f), ("_Emission", 0.18f));
 
         /// <summary>The same drift as soft see-through puffs for mist and foam (snow's solid flakes ignore alpha).</summary>
         public static GameObject Mist(Transform parent, Vector3 top, Vector3 size, float rate = 10f) =>
-            Drift("Mist", FxKind.Smoke, parent, top, size, rate);
+            Wear(Drift("Mist", FxKind.Smoke, parent, top, size, rate), ref mistMaterial, "FxMist",
+                ("_Erosion", 0.3f), ("_ErosionSoft", 0.5f), ("_SoftDistance", 2.5f), ("_Warp", 0.08f), ("_NoiseScroll", 0.05f),
+                ("_Bump", 0.35f), ("_Wrap", 0.9f));
+
+        // the library's material with a look of its own: snow matt and soft-lit, not a wet drop; mist whole and melting into
+        // the ground, not torn like smoke. One copy for every fall of it; nothing changes on a material without these settings.
+        static GameObject Wear(GameObject weather, ref Material material, string name, params (string property, float value)[] look)
+        {
+            if (!weather) return weather;
+            var renderer = weather.GetComponent<ParticleSystemRenderer>();
+            if (!material && renderer.sharedMaterial && renderer.sharedMaterial.HasProperty(look[0].property))
+            {
+                material = new Material(renderer.sharedMaterial) { name = name };
+                foreach (var (property, value) in look) material.SetFloat(property, value);
+            }
+            if (material) renderer.sharedMaterial = material;
+            return weather;
+        }
 
         static GameObject Drift(string name, FxKind kind, Transform parent, Vector3 top, Vector3 size, float rate)
         {
