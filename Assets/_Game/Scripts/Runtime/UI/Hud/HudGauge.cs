@@ -3,28 +3,22 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>The speedometer's dial, drawn in code: a dark face cut flat at the bottom, the speed as an arc with ticks and a marker at its end, the revs as a thin arc inside it and the nitro tank as an arc outside, which burns white while the nitro is on. The numbers are labels laid over it (GameUI).</summary>
+    /// <summary>The speedometer's dial, drawn in code: a small dark face cut flat at the bottom, the speed as one arc and the nitro tank as a thin arc outside it, which burns white while the nitro is on. The number is a label laid over it (GameUI).</summary>
     public sealed class HudGauge : VisualElement
     {
         // degrees, clockwise from the right: the dial opens downward
         const float From = 150f, Sweep = 240f;
-        const int Ticks = 12;
         const float RedLine = 0.86f;
 
         static readonly Color Face = new(0.04f, 0.047f, 0.063f, 0.8f);
-        static readonly Color Rim = new(1f, 1f, 1f, 0.1f);
         static readonly Color Track = new(1f, 1f, 1f, 0.13f);
-        static readonly Color TickOff = new(1f, 1f, 1f, 0.3f);
-        static readonly Color TickOn = new(1f, 1f, 1f, 0.95f);
         static readonly Color Reading = new(1f, 0.78f, 0.17f, 1f);
         static readonly Color Hot = new(1f, 0.33f, 0.27f, 1f);
-        static readonly Color Revs = new(1f, 1f, 1f, 0.55f);
         static readonly Color Nitro = new(0.3f, 0.72f, 1f, 1f);
-        static readonly Color NitroLow = new(1f, 0.44f, 0.39f, 1f);
         static readonly Color NitroOut = new(0.43f, 0.45f, 0.5f, 1f);
         static readonly Color White = new(1f, 1f, 1f, 1f);
 
-        float speed, revs, boost, shownSpeed, flashAt = -10f;
+        float speed, boost, shownSpeed, flashAt = -10f;
         bool boosting, empty;
 
         public HudGauge()
@@ -34,11 +28,10 @@ namespace CarParty.UI.Hud
             generateVisualContent += Draw;
         }
 
-        /// <summary>Every frame: speed and revs 0..1 of the dial, the nitro tank 0..1, whether it is burning, and whether it ran dry and is waiting to refill.</summary>
-        public void Drive(float speed, float revs, float boost, bool boosting, bool empty)
+        /// <summary>Every frame: speed 0..1 of the dial, the nitro tank 0..1, whether it is burning, and whether it ran dry and is waiting to refill.</summary>
+        public void Drive(float speed, float boost, bool boosting, bool empty)
         {
             this.speed = Mathf.Clamp01(speed);
-            this.revs = Mathf.Clamp01(revs);
             this.boost = Mathf.Clamp01(boost);
             this.boosting = boosting;
             this.empty = empty;
@@ -53,60 +46,34 @@ namespace CarParty.UI.Hud
         void Draw(MeshGenerationContext context)
         {
             var rect = contentRect;
-            float radius = Mathf.Min(rect.width * 0.5f, rect.height / 1.5f) - 22f;
+            float radius = Mathf.Min(rect.width * 0.5f, rect.height / 1.5f) - 16f;
             if (radius <= 30f) return;
-            var middle = new Vector2(rect.center.x, rect.yMin + radius + 22f);
+            var middle = new Vector2(rect.center.x, rect.yMin + radius + 16f);
             var painter = context.painter2D;
             painter.lineCap = LineCap.Butt;
 
             // the face: a disc with its bottom cut off level with the ends of the arcs
             painter.fillColor = Face;
             painter.BeginPath();
-            painter.Arc(middle, radius + 20f, new Angle(From - 8f, AngleUnit.Degree), new Angle(From + Sweep + 8f, AngleUnit.Degree));
+            painter.Arc(middle, radius + 14f, new Angle(From - 8f, AngleUnit.Degree), new Angle(From + Sweep + 8f, AngleUnit.Degree));
             painter.ClosePath();
             painter.Fill();
-            painter.lineWidth = 2f;
-            painter.strokeColor = Rim;
-            painter.Stroke();
 
-            // nitro, outermost
+            // nitro, a thin line round the outside
             float flash = Mathf.Clamp01(1f - (Time.unscaledTime - flashAt) / 0.35f);
             float flicker = boosting ? 0.55f + 0.45f * Mathf.PerlinNoise(Time.unscaledTime * 22f, 0.3f) : 0f;
-            Color tank = empty ? NitroOut : boost < 0.2f && !boosting ? Color.Lerp(NitroLow, Nitro, boost / 0.2f) : Nitro;
-            tank = Color.Lerp(tank, White, Mathf.Max(flash, flicker * 0.75f));
-            float tankWidth = 9f + 5f * flash + (boosting ? 3f * flicker : 0f);
-            Arc(painter, middle, radius + 9f, 0f, 1f, 9f, Track);
-            if (boost > 0.004f) Arc(painter, middle, radius + 9f, 0f, boost, tankWidth, tank);
-            // the tank in quarters
-            painter.strokeColor = Face;
-            painter.lineWidth = 3f;
-            for (int i = 1; i < 4; i++) Spoke(painter, middle, i / 4f, radius + 2f, radius + 17f);
+            Color tank = Color.Lerp(empty ? NitroOut : Nitro, White, Mathf.Max(flash, flicker * 0.75f));
+            Arc(painter, middle, radius + 6f, 0f, 1f, 4f, Track);
+            if (boost > 0.004f) Arc(painter, middle, radius + 6f, 0f, boost, 4f + 3f * flash + (boosting ? 2f * flicker : 0f), tank);
 
             // speed
             float shown = shownSpeed;
-            Arc(painter, middle, radius - 8f, 0f, 1f, 12f, Track);
-            Arc(painter, middle, radius - 8f, RedLine, 1f, 12f, new Color(Hot.r, Hot.g, Hot.b, 0.4f));
+            Arc(painter, middle, radius - 6f, 0f, 1f, 10f, Track);
             if (shown > 0.004f)
             {
-                Arc(painter, middle, radius - 8f, 0f, Mathf.Min(shown, RedLine), 12f, boosting ? Color.Lerp(Reading, White, 0.35f * flicker) : Reading);
-                if (shown > RedLine) Arc(painter, middle, radius - 8f, RedLine, shown, 12f, Hot);
+                Arc(painter, middle, radius - 6f, 0f, Mathf.Min(shown, RedLine), 10f, Reading);
+                if (shown > RedLine) Arc(painter, middle, radius - 6f, RedLine, shown, 10f, Hot);
             }
-            for (int i = 0; i <= Ticks; i++)
-            {
-                float at = i / (float)Ticks;
-                bool major = i % 2 == 0;
-                painter.strokeColor = at <= shown + 0.001f ? TickOn : TickOff;
-                painter.lineWidth = major ? 3f : 2f;
-                Spoke(painter, middle, at, radius - (major ? 32f : 26f), radius - 18f);
-            }
-            // the marker at the end of the reading
-            painter.strokeColor = White;
-            painter.lineWidth = 4f;
-            Spoke(painter, middle, shown, radius - 36f, radius + 1f);
-
-            // revs, innermost: climbs and drops with each gear
-            Arc(painter, middle, radius - 44f, 0f, 1f, 4f, Track);
-            if (revs > 0.004f) Arc(painter, middle, radius - 44f, 0f, revs, 4f, revs > 0.92f ? Hot : Revs);
         }
 
         static void Arc(Painter2D painter, Vector2 middle, float radius, float from, float to, float width, Color color)
@@ -115,16 +82,6 @@ namespace CarParty.UI.Hud
             painter.strokeColor = color;
             painter.BeginPath();
             painter.Arc(middle, radius, new Angle(From + Sweep * from, AngleUnit.Degree), new Angle(From + Sweep * to, AngleUnit.Degree));
-            painter.Stroke();
-        }
-
-        static void Spoke(Painter2D painter, Vector2 middle, float at, float inner, float outer)
-        {
-            float angle = (From + Sweep * at) * Mathf.Deg2Rad;
-            var way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            painter.BeginPath();
-            painter.MoveTo(middle + way * inner);
-            painter.LineTo(middle + way * outer);
             painter.Stroke();
         }
     }

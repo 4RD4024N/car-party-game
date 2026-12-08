@@ -80,8 +80,6 @@ namespace CarParty.UI
         VisualElement hud, hudTop, hudCenter, speedo, loadingPanel, loadingLogo;
         Hud.HudGauge gauge;
         Hud.HudStartShow startShow;
-        Label gearText;
-        int shownGear = int.MinValue;
         // zones from UI_HUD_PLAN: A standings, B under the clock, C match points, G personal plate
         HudTower tower;
         HudHeader header;

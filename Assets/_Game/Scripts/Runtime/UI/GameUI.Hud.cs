@@ -188,15 +188,12 @@ namespace CarParty.UI
 
             speedo = With(new VisualElement(), "speedo");
             speed = Text("0", "hud-text", "speed");
-            // the dial is drawn (HudGauge): speed, revs and the nitro tank as arcs, the figures laid over its face
+            // the dial is drawn (HudGauge): the speed and the nitro tank as arcs, the number laid over its face
             var dial = With(new VisualElement(), "speedo-dial");
             gauge = new Hud.HudGauge();
             dial.Add(gauge);
             dial.Add(speed);
             dial.Add(Loc.Bind(Text("", "hud-text", "speed-unit"), "unit.kmh.short"));
-            gearText = Text("", "hud-text", "speed-gear");
-            dial.Add(gearText);
-            dial.Add(With(new VisualElement(), "speed-nitro"));
             speedo.Add(dial);
             boostText = Text("", "hud-text", "boost-text");
             speedo.Add(boostText);
@@ -307,15 +304,8 @@ namespace CarParty.UI
                 float boost = NetworkPlayer.Local ? NetworkPlayer.Local.BoostNormalized : myCar.BoostNormalized;
                 float wait = myCar.BoostEmptyFor;
                 // the dial runs a third past the car's own top speed: the nitro takes it into the red
-                gauge.Drive(Mathf.Abs(myCar.ForwardSpeed) / Mathf.Max(1f, myCar.TopSpeed * 1.3f), myCar.EngineRpm, boost,
+                gauge.Drive(Mathf.Abs(myCar.ForwardSpeed) / Mathf.Max(1f, myCar.TopSpeed * 1.3f), boost,
                     myCar.IsBoosting && myCar.IsInWorld, wait > 0f && boost <= 0.001f);
-                int gear = myCar.ForwardSpeed < -0.5f ? 0 : myCar.Gearbox != null ? myCar.Gearbox.Gear : 1;
-                if (gear != shownGear)
-                {
-                    shownGear = gear;
-                    SetText(gearText, gear == 0 ? "R" : gear.ToString());
-                    Flash(gearText, "speed-gear--shift", 90);
-                }
                 speedo.EnableInClassList("speedo--boosting", myCar.IsBoosting && myCar.IsInWorld);
                 if (boost < 0.95f) boostFlashArmed = true;
                 else if (boost >= 0.999f && boostFlashArmed)

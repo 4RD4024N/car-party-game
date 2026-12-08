@@ -1062,14 +1062,14 @@
     position: absolute;
     right: 26px;
     bottom: 18px;
-    width: 300px;
+    width: 220px;
     align-items: center;
 }
 
-/* the dial is drawn by HudGauge; the figures lie over its face */
+/* the dial is drawn by HudGauge; the number lies over its face */
 .speedo-dial {
-    width: 300px;
-    height: 244px;
+    width: 220px;
+    height: 180px;
 }
 
 .hud-gauge {
@@ -1084,13 +1084,13 @@
     position: absolute;
     left: 0;
     right: 0;
-    top: 92px;
-    height: 92px;
+    top: 64px;
+    height: 76px;
     margin: 0;
     padding: 0;
-    font-size: 84px;
+    font-size: var(--fs-d2);
     -unity-text-align: middle-center;
-    transition-property: color, scale;
+    transition-property: color;
     transition-duration: 0.2s;
 }
 
@@ -1098,7 +1098,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    top: 180px;
+    top: 138px;
     margin: 0;
     padding: 0;
     font-size: var(--fs-caption);
@@ -1107,53 +1107,13 @@
     -unity-text-align: middle-center;
 }
 
-.speed-gear {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 68px;
-    margin: 0;
-    padding: 0;
-    font-size: var(--fs-body);
-    color: var(--accent);
-    -unity-text-align: middle-center;
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    transition-property: scale, color;
-    transition-duration: 0.25s;
-}
-
-.speed-gear--shift {
-    scale: 1.6 1.6;
-    color: rgb(255, 255, 255);
-    transition-duration: 0s;
-}
-
-.speed-nitro {
-    position: absolute;
-    left: 139px;
-    top: 206px;
-    width: 22px;
-    height: 22px;
-    background-image: url("Resources/Icons/boost.png");
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: var(--nitro);
-    transition-property: scale;
-    transition-duration: 0.15s;
-}
-
 .speedo--boosting .speed {
     color: var(--accent-lit);
-    scale: 1.07 1.07;
-}
-
-.speedo--boosting .speed-nitro {
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    scale: 1.5 1.5;
 }
 
 .bar {
     height: 8px;
-    width: 254px;
+    width: 200px;
     background-color: var(--fill);
     border-radius: 0;
     border-width: 0;

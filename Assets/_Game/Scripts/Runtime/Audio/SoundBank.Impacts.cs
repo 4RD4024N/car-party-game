@@ -45,7 +45,6 @@ namespace CarParty.Audio
 
         static readonly AudioClip[,] impactClips = new AudioClip[Enum.GetValues(typeof(ImpactSound)).Length, ImpactVariants];
         static readonly AudioClip[,] scrapeClips = new AudioClip[Enum.GetValues(typeof(ScrapeSound)).Length, 2];
-        static readonly AudioClip[] scrapeTicks = new AudioClip[ImpactVariants];
 
         public static AudioClip ImpactClip(ImpactSound sound, int variant)
         {
@@ -109,18 +108,6 @@ namespace CarParty.Audio
                     fast ? 0.4f : 0.25f, fast ? 0.15f : 0.08f, grit: 0.002f)),
             };
             return clip;
-        }
-
-        public static AudioClip ScrapeTick(int variant)
-        {
-            variant = Mathf.Clamp(variant, 0, ImpactVariants - 1);
-            ref var clip = ref scrapeTicks[variant];
-            if (clip) return clip;
-            var random = new System.Random(7301 + variant * 17);
-            float f = 900f + (float)random.NextDouble() * 800f, g = f * 1.73f;
-            return clip = Build("Scrape_Tick" + variant, 0.08f, t =>
-                (Mathf.Sin(2f * Mathf.PI * f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * g * t) * 0.3f + Noise(random) * Mathf.Exp(-t * 400f) * 0.6f)
-                * Mathf.Exp(-t * 60f) * Attack(t, 0.0005f));
         }
 
         const int MaxImpactsPerFrame = 3;

@@ -49,7 +49,7 @@ namespace CarParty.Impact
         ImpactSurface candidateSurface;
 
         FxBursts.ScrapeDebt debt;
-        float nextScratch, nextTick, heatSmooth;
+        float nextScratch, heatSmooth;
         GameObject rig;
         AudioSource slowLoop, fastLoop;
         Light glow;
@@ -342,13 +342,6 @@ namespace CarParty.Impact
                 float master = loopVolume * flutter * GameSettings.EffectsVolume;
                 Drive(slowLoop, SoundBank.ScrapeClip(sound, false), master * (1f - 0.85f * fast), pitch);
                 Drive(fastLoop, SoundBank.ScrapeClip(sound, true), master * fast, pitch);
-                // burrs catching: little ticks, more with speed (metal and stone)
-                if (sounding && sound != ScrapeSound.Roof && Time.time >= nextTick)
-                {
-                    nextTick = Time.time + 1f / (2f + 12f * heatSmooth) * Random.Range(0.5f, 1.5f);
-                    OneShotPool.Play(SoundBank.ScrapeTick(Random.Range(0, SoundBank.ImpactVariants)), point,
-                        Random.Range(0.12f, 0.3f) * (0.4f + 0.6f * heatSmooth), Random.Range(0.8f, 1.05f), far: 40f);
-                }
             }
             else
             {
