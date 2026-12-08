@@ -70,19 +70,35 @@ namespace CarParty.Modes
         public static HudIcon Icon(WeaponType type) => type switch
         {
             WeaponType.Rocket => HudIcon.Rocket,
-            WeaponType.Homing => HudIcon.Ring,
-            WeaponType.Gun => HudIcon.Star,
+            WeaponType.Homing => HudIcon.Homing,
+            WeaponType.Gun => HudIcon.Gun,
             WeaponType.Mine => HudIcon.Mine,
-            WeaponType.Oil => HudIcon.Paint,
-            WeaponType.Shockwave => HudIcon.Explosion,
-            WeaponType.Nitro => HudIcon.Boost,
+            WeaponType.Oil => HudIcon.Oil,
+            WeaponType.Shockwave => HudIcon.Shockwave,
+            WeaponType.Nitro => HudIcon.Nitro,
             WeaponType.Shield => HudIcon.Shield,
+            WeaponType.Emp => HudIcon.Emp,
+            WeaponType.Teleport => HudIcon.Teleport,
             WeaponType.Leader => HudIcon.Crown,
+            WeaponType.Hook => HudIcon.Hook,
             WeaponType.Ghost => HudIcon.Ghost,
-            WeaponType.FakeBox => HudIcon.Bomb,
-            WeaponType.BoostThief => HudIcon.Money,
+            WeaponType.Smoke => HudIcon.Smoke,
+            WeaponType.FakeBox => HudIcon.FakeBox,
+            WeaponType.Jump => HudIcon.Jump,
+            WeaponType.BoostThief => HudIcon.BoostThief,
+            WeaponType.Mirror => HudIcon.Mirror,
             _ => HudIcon.None,
         };
+
+        /// <summary>The item's colour as the HUD's card wears it: bright enough to read on the dark plate (oil and smoke are near black).</summary>
+        public static Color HudTint(WeaponType type)
+        {
+            var c = Color(type);
+            float peak = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            if (peak < 0.85f) c = UnityEngine.Color.Lerp(c * (0.85f / Mathf.Max(peak, 0.05f)), UnityEngine.Color.white, 0.25f);
+            c.a = 1f;
+            return c;
+        }
 
         /// <summary>Aimed at a car: forward ({Fire}) and back ({FireBack}) differ, so two HUD slots. The rest do the same either way.</summary>
         public static bool AimsBothWays(WeaponType type) => type is WeaponType.Rocket or WeaponType.Homing or WeaponType.Gun

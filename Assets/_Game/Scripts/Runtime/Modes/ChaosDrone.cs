@@ -284,7 +284,8 @@ namespace CarParty.Modes
                 nextSend = Time.time + SendInterval;
                 gm.SendDronePosition(dronePosition);
             }
-            var kind = dropOil ? ChaosKind.Oil : dropTyre ? ChaosKind.Tyre : ChaosKind.None;
+            // the first key drops oil where the mode has it, else whatever the mode drops (a race: the tyre, on either key)
+            var kind = dropOil ? (gm.Mode.ChaosAllows(ChaosKind.Oil) ? ChaosKind.Oil : gm.Mode.Chaos) : dropTyre ? ChaosKind.Tyre : ChaosKind.None;
             if (kind != ChaosKind.None && ReadyIn <= 0f && gm.Mode.ChaosAllows(kind))
             {
                 readyAt = Time.time + gm.Mode.ChaosCooldown;

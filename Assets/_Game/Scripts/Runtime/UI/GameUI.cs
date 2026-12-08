@@ -77,7 +77,11 @@ namespace CarParty.UI
         bool chatDirty = true;
         int chatClosedFrame = -10;
 
-        VisualElement hud, hudTop, hudCenter, speedo, boostFill, loadingPanel, loadingLogo;
+        VisualElement hud, hudTop, hudCenter, speedo, loadingPanel, loadingLogo;
+        Hud.HudGauge gauge;
+        Hud.HudStartShow startShow;
+        Label gearText;
+        int shownGear = int.MinValue;
         // zones from UI_HUD_PLAN: A standings, B under the clock, C match points, G personal plate
         HudTower tower;
         HudHeader header;
@@ -129,7 +133,6 @@ namespace CarParty.UI
         readonly Dictionary<ulong, float> outSince = new();
         readonly HashSet<ulong> outReported = new();
 
-        VisualElement boostBar;
         bool boostFlashArmed;
 
         CarController offlineCar;
@@ -346,8 +349,19 @@ namespace CarParty.UI
         static Label Text(string text, params string[] classes) => With(new Label(text), classes.Prepend("label").ToArray());
 
         // buttons never take focus: Space (handbrake) and arrows would press and move them
-        static Button Btn(string text, Action onClick, params string[] classes) =>
-            With(new Button(onClick) { text = text, focusable = false }, classes.Prepend("btn").ToArray());
+        static Button Btn(string text, Action onClick, params string[] classes)
+        {
+            var button = With(new Button(onClick) { text = text, focusable = false }, classes.Prepend("btn").ToArray());
+            // the big ones only: a band of light that crosses the button when the pointer comes onto it (USS moves it).
+            // Chips, swatches, steppers, tabs and the small buttons sit in rows and grids and stay still
+            foreach (string c in classes)
+                if (c is "btn-small" or "chip" or "stepper" or "swatch" or "swatch-auto" or "tab" or "player-kick") return button;
+            button.AddToClassList("btn--lively");
+            var sheen = With(new VisualElement(), "btn-sheen");
+            sheen.pickingMode = PickingMode.Ignore;
+            button.Add(sheen);
+            return button;
+        }
 
         static VisualElement Row(params VisualElement[] children)
         {

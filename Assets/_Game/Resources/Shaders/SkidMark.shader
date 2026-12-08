@@ -1,12 +1,15 @@
 // tyre mark on the ground (SkidStrip's ribbon): uv.x runs along it in tread repeats, uv.y across; vertex colour is the mark's, alpha its darkness and fade
 // uv1.x loose: 0 rubber laid on a hard road, 1 a rut pressed into sand, mud or snow; uv1.y smear: 0 the tread printed sharp, 1 dragged into streaks
-// lit like the ground it lies on, so a mark in shadow is in shadow
+// lit like the ground it lies on, so a mark in shadow is in shadow; no shine: seen low from behind the car a sheen turns
+// black rubber grey
 Shader "CarParty/Skid Mark"
 {
     Properties
     {
         _Blocks("Tread blocks per repeat", Float) = 16
-        _Grain("Broken up by the road's grain", Range(0,1)) = 0.6
+        _Grain("Broken up by the road's grain", Range(0,1)) = 0.45
+        _Rubber("Rubber laid on a hard road: how thick", Range(1,3)) = 1.9
+        _Black("Rubber laid on a hard road: how dark", Range(0,1)) = 0.35
         _Rut("Rut depth on loose ground (m)", Float) = 0.012
     }
     SubShader
@@ -33,7 +36,7 @@ Shader "CarParty/Skid Mark"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _Blocks, _Grain, _Rut;
+                float _Blocks, _Grain, _Rut, _Rubber, _Black;
             CBUFFER_END
             #include "CarSurface.hlsl"
 
@@ -93,9 +96,9 @@ Shader "CarParty/Skid Mark"
                 // ragged feathered edge
                 float edge = 1.0 - smoothstep(0.72, 1.0, away + (grainNoise - 0.5) * 0.25);
                 // rubber only sticks to the tops of the road's grain; loose ground takes the whole tyre
-                float hard = cover * lerp(1.0, smoothstep(0.25, 0.75, grainNoise), _Grain);
+                float hard = cover * lerp(1.0, smoothstep(0.15, 0.6, grainNoise), _Grain) * _Rubber;
                 float soft = 0.65 + 0.35 * cover;
-                float alpha = v.color.a * edge * lerp(hard, soft, loose);
+                float alpha = saturate(v.color.a * edge * lerp(hard, soft, loose));
 
                 // a rut: pressed in along the middle, thrown up in a ridge at each edge, the tread's blocks printed in its floor
                 float3 n = normalize(v.normalWS) * (front ? 1.0 : -1.0);
@@ -114,18 +117,19 @@ Shader "CarParty/Skid Mark"
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(v.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
 
-                SurfaceData surface = (SurfaceData)0;
-                // the ridge is drier and paler than the pressed floor
-                surface.albedo = v.color.rgb * (1.0 + loose * (0.25 * ridge - 0.15 * (1.0 - away)));
-                surface.metallic = 0;
-                // fresh rubber has a faint sheen, turned earth none
-                surface.smoothness = lerp(0.3, 0.08, loose);
-                surface.normalTS = half3(0, 0, 1);
-                surface.occlusion = 1;
-                surface.alpha = alpha;
-                half4 color = UniversalFragmentPBR(inputData, surface);
-                color.rgb = MixFog(color.rgb, v.fog);
-                return half4(color.rgb, alpha);
+                // the ridge is drier and paler than the pressed floor; rubber on a road is blacker than the mark's colour
+                half3 albedo = v.color.rgb * (1.0 + loose * (0.25 * ridge - 0.15 * (1.0 - away))) * lerp(_Black, 1.0, loose);
+                Light sun = GetMainLight(inputData.shadowCoord, v.positionWS, inputData.shadowMask);
+                half3 light = inputData.bakedGI + sun.color * (sun.distanceAttenuation * sun.shadowAttenuation * saturate(dot(n, sun.direction)));
+                #if defined(_ADDITIONAL_LIGHTS)
+                    uint lightCount = GetAdditionalLightsCount();
+                    LIGHT_LOOP_BEGIN(lightCount)
+                        Light lamp = GetAdditionalLight(lightIndex, v.positionWS, inputData.shadowMask);
+                        light += lamp.color * (lamp.distanceAttenuation * lamp.shadowAttenuation * saturate(dot(n, lamp.direction)));
+                    LIGHT_LOOP_END
+                #endif
+                half3 rgb = MixFog(albedo * light, v.fog);
+                return half4(rgb, alpha);
             }
             ENDHLSL
         }

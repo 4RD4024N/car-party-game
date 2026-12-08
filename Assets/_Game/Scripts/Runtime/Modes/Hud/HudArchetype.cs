@@ -85,5 +85,19 @@ namespace CarParty.Modes.Hud
         Ghost,
         TrafficLight,
         Speed,
+        // the combat race's items (Tools/ui/make_item_icons.py draws them)
+        Homing,
+        Gun,
+        Oil,
+        Shockwave,
+        Nitro,
+        Emp,
+        Teleport,
+        Hook,
+        Smoke,
+        FakeBox,
+        Jump,
+        BoostThief,
+        Mirror,
     }
 }

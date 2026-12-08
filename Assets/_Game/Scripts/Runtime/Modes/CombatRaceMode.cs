@@ -224,7 +224,9 @@ namespace CarParty.Modes
                 bool revealing = Time.time - hudHeldAt < RevealSeconds;
                 var icon = revealing ? HudIcon.PowerUp : Weapons.Icon(type);
                 string name = revealing ? "item.mystery" : Weapons.NameKey(type);
+                var tint = revealing ? default : Weapons.HudTint(type);
                 var forward = HudSlot.Make(icon, "Fire", name);
+                forward.Tint = tint;
                 forward.Lit = !revealing && HasTarget(local, type, false);
                 bool bothWays = !revealing && Weapons.AimsBothWays(type);
                 if (bothWays) forward.Aim = 1;
@@ -232,6 +234,7 @@ namespace CarParty.Modes
                 if (Weapons.AimsBothWays(type))
                 {
                     var back = HudSlot.Make(icon, "FireBack", name);
+                    back.Tint = tint;
                     back.Lit = !revealing && HasTarget(local, type, true);
                     if (bothWays) back.Aim = -1;
                     into.Add(back);
@@ -240,12 +243,15 @@ namespace CarParty.Modes
             if (second != WeaponType.None)
             {
                 var swap = HudSlot.Make(Weapons.Icon(second), "SwapItem", Weapons.NameKey(second));
+                swap.Tint = Weapons.HudTint(second);
+                swap.Spare = true;
                 into.Add(swap);
             }
             if (!net) return;
             var guard = net.Protection(local.NetworkObjectId, out float left);
             if (guard == WeaponType.None) return;
             var ring = HudSlot.Make(Weapons.Icon(guard), null, Weapons.NameKey(guard));
+            ring.Tint = Weapons.HudTint(guard);
             ring.Cooldown = left;
             into.Add(ring);
         }

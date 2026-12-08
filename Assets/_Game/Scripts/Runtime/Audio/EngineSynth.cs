@@ -97,6 +97,16 @@ namespace CarParty.Audio
         int pipeWrite;
         float intakeLow, intakeHigh;
         float growlLow, growlBand, boomLow, boomBand;
+        // what keeps it from sounding like a tone generator: revs that never hold quite still, the machine's own noise
+        // (valve gear ticking with each firing, belts and fan whirring), two resonances that stay put while the note
+        // climbs (the car's body and pipes do not change size with the revs), and the sound coming back off the road
+        float flutter, flutterTarget, flutterTimer;
+        float tickAge = 1f, tickAmp, mechLow, mechBand, whirrLow, whirrSlow;
+        float boxLow, boxBand, honkLow, honkBand;
+        float whistleDrift;
+        readonly float[] room = new float[8192];
+        int roomWrite, roomTap1 = 1, roomTap2 = 1, roomTap3 = 1;
+        float roomLow, roomA = 0.3f, mechA = 0.2f, mechB = 0.5f, whirrA = 0.1f;
 
         public EngineSound Sound { get; private set; } = EngineSound.Standard;
         public bool Limiter { get; set; }
@@ -156,6 +166,14 @@ namespace CarParty.Audio
             float loadStep = (Mathf.MoveTowards(load, targetLoad, frames / sampleRate * 8f) - load) / frames;
             float gainStep = (targetGain - gain) / frames;
             float dt = 1f / sampleRate;
+            // off the road under the car, then off whatever is near: three quiet, duller copies a few milliseconds late
+            roomTap1 = Mathf.Clamp((int)(0.0061f * sampleRate), 1, room.Length - 1);
+            roomTap2 = Mathf.Clamp((int)(0.0137f * sampleRate), 1, room.Length - 1);
+            roomTap3 = Mathf.Clamp((int)(0.0263f * sampleRate), 1, room.Length - 1);
+            roomA = 1f - Mathf.Exp(-2f * Mathf.PI * 2600f / sampleRate);
+            mechA = 1f - Mathf.Exp(-2f * Mathf.PI * 1700f / sampleRate);
+            mechB = 1f - Mathf.Exp(-2f * Mathf.PI * 5200f / sampleRate);
+            whirrA = 1f - Mathf.Exp(-2f * Mathf.PI * 850f / sampleRate);
 
             for (int i = 0; i < frames; i++)
             {
@@ -163,6 +181,12 @@ namespace CarParty.Audio
                 load += loadStep;
                 gain += gainStep;
                 float s = (v.electric ? Motor(v, dt) : Combustion(v, limiter, dt)) + Turbo(v, boosting, dt);
+                roomLow += (s - roomLow) * roomA;
+                room[roomWrite] = roomLow;
+                s += 0.17f * room[(roomWrite - roomTap1 + room.Length) % room.Length]
+                     - 0.11f * room[(roomWrite - roomTap2 + room.Length) % room.Length]
+                     + 0.07f * room[(roomWrite - roomTap3 + room.Length) % room.Length];
+                roomWrite = (roomWrite + 1) % room.Length;
                 int o = i * channels;
                 for (int c = 0; c < channels; c++) data[o + c] *= s * gain;
             }
@@ -189,6 +213,15 @@ namespace CarParty.Audio
             }
             wander += (wanderTarget - wander) * Mathf.Min(1f, dt * 5f);
             float drift = v.wander * wander * (1f - 0.7f * revs) * (1f - 0.5f * load);
+            // and all the way up the revs never sit dead still: the driveline winds and unwinds a few times a second
+            flutterTimer -= dt;
+            if (flutterTimer <= 0f)
+            {
+                flutterTarget = Noise();
+                flutterTimer = 0.06f + 0.2f * Random01();
+            }
+            flutter += (flutterTarget - flutter) * Mathf.Min(1f, dt * 14f);
+            drift += 0.0045f * flutter * (0.35f + 0.65f * load);
 
             float rpm = Mathf.Lerp(v.idleRpm, v.redlineRpm * rpmScale, revs) * (1f + drift);
             float fireHz = rpm / 60f * v.cylinders * 0.5f;
@@ -203,10 +236,14 @@ namespace CarParty.Audio
                 bool misfire = Random01() < v.misfire * (1f - load) * (1f - revs);
                 pulseAmp = fuelCut ? 0.08f
                     : lope * cylinderAmp[firingIndex] * (1f + v.roughness * Noise()) * (0.55f + 0.45f * load) * (misfire ? 0.2f : 1f);
-                pulseTau = Mathf.Clamp(0.35f / fireHz, 0.0006f, 0.012f);
+                // no two burns are the same length
+                pulseTau = Mathf.Clamp(0.35f / fireHz, 0.0006f, 0.012f) * (1f + 0.18f * Noise());
                 pulseAge = 0f;
+                tickAge = 0f;
+                tickAmp = fuelCut ? 0.3f : 0.55f + 0.45f * Random01();
             }
             pulseAge += dt;
+            tickAge += dt;
             // rounded attack, the click turned buzzy high up; 1.45 offsets the lower peak
             float env = 1.45f * Mathf.Exp(-pulseAge / pulseTau) * (1f - Mathf.Exp(-pulseAge / (pulseTau * 0.2f)));
             float x = pulseAmp * env * (1f - v.combustion + v.combustion * Noise() * 1.6f);
@@ -223,8 +260,10 @@ namespace CarParty.Audio
             cyclePhase += rpm / 120f * dt;
             if (cyclePhase >= 1.0) cyclePhase -= 1.0;
             float lowWeight = 1f - 0.7f * revs;
-            float crank = Mathf.Sin((float)(crankPhase * 2.0 * Mathf.PI)) * 0.25f * lowWeight
-                          + Mathf.Sin((float)(cyclePhase * 2.0 * Mathf.PI)) * (0.04f + 0.5f * v.imbalance) * lowWeight;
+            // quieter than it was and never steady: a pure tone held under the note is what a synthesiser sounds like
+            float crank = (Mathf.Sin((float)(crankPhase * 2.0 * Mathf.PI)) * 0.13f
+                           + Mathf.Sin((float)(cyclePhase * 2.0 * Mathf.PI)) * (0.04f + 0.5f * v.imbalance))
+                          * lowWeight * (0.75f + 0.25f * wander + 0.2f * flutter);
 
             float subA = 1f - Mathf.Exp(-2f * Mathf.PI * Mathf.Clamp(fireHz * 1.2f, 30f, 220f) / sampleRate);
             sub1 += (x - sub1) * subA;
@@ -256,9 +295,20 @@ namespace CarParty.Audio
             float boomHigh = sub2 - boomLow - 0.22f * boomBand;
             boomBand += bf * boomHigh;
 
+            // the car itself: a boxy resonance and a nasal one that do not move with the revs, so the note climbs
+            // through them instead of carrying its whole colour up with it
+            float boxF = 2f * Mathf.Sin(Mathf.PI * Mathf.Clamp(v.bodyHz * 3.4f, 240f, 520f) / sampleRate);
+            boxLow += boxF * boxBand;
+            boxBand += boxF * (x - boxLow - 0.3f * boxBand);
+            float honkF = 2f * Mathf.Sin(Mathf.PI * Mathf.Clamp(v.bodyHz * 9f, 700f, 1500f) / sampleRate);
+            honkLow += honkF * honkBand;
+            honkBand += honkF * (x - honkLow - 0.4f * honkBand);
+
             float y = lp2 * 1.1f + bodyBand * 0.9f + crank + sub2 * v.sub * 3f
                       + growlBand * 0.15f * (0.25f + 0.75f * load)
-                      + boomBand * 0.25f * v.sub * lowWeight;
+                      + boomBand * 0.25f * v.sub * lowWeight
+                      + boxBand * 0.11f * (0.45f + 0.55f * load)
+                      + honkBand * 0.05f * (0.3f + 0.7f * load);
 
             float n = Noise();
             intakeLow += (n - intakeLow) * 0.11f;
@@ -267,7 +317,18 @@ namespace CarParty.Audio
 
             float driveAmount = 1f + v.drive * load * 1.5f;
             y = Tanh(y * driveAmount) / Mathf.Sqrt(driveAmount);
-            return DcBlock(y) * v.level * 1.6f;
+
+            // the machine under the exhaust note: a tick of valve gear and injectors with every firing, and the steady
+            // whirr of belts and fan, both rising with the revs. Quiet, and after the drive so it is not crushed into the note
+            float hiss = Noise();
+            mechLow += (hiss - mechLow) * mechA;
+            mechBand += (hiss - mechLow - mechBand) * mechB;
+            float tick = tickAmp * Mathf.Exp(-tickAge / 0.0011f);
+            whirrLow += (hiss - whirrLow) * whirrA;
+            whirrSlow += (whirrLow - whirrSlow) * 0.004f;
+            float machine = mechBand * tick * (0.035f + 0.11f * v.combustion) * (0.2f + 0.8f * revs)
+                            + (whirrLow - whirrSlow) * 0.11f * (0.15f + 0.85f * revs);
+            return (DcBlock(y) + machine) * v.level * 1.6f;
         }
 
         float Motor(Voice v, float dt)
@@ -278,11 +339,17 @@ namespace CarParty.Audio
             inverterPhase += (motorHz * 3.5f + 900f) * dt;
             if (inverterPhase >= 1.0) inverterPhase -= 1.0;
             float w = (float)(motorPhase * 2.0 * Mathf.PI);
-            float whine = Mathf.Sin(w) * 0.55f + Mathf.Sin(2f * w) * 0.18f + Mathf.Sin(3f * w) * 0.07f;
+            // the gears' teeth are not perfect: the whine wavers a little, has an off-pitch partial from the reduction
+            // gear, and the air and tyres hiss under it
+            float hiss = Noise();
+            whirrLow += (hiss - whirrLow) * whirrA;
+            whirrSlow += (whirrLow - whirrSlow) * 0.004f;
+            float rough = whirrLow - whirrSlow;
+            float whine = Mathf.Sin(w + rough * 0.5f) * 0.5f + Mathf.Sin(2f * w) * 0.18f + Mathf.Sin(3f * w + rough) * 0.07f
+                          + Mathf.Sin(7.31f * w) * 0.035f * (0.3f + 0.7f * load);
             float inverter = Mathf.Sin((float)(inverterPhase * 2.0 * Mathf.PI)) * 0.06f * (0.3f + load);
-            float hiss = Noise() * 0.015f;
             float level = 0.35f + 0.65f * Mathf.Max(load, revs * 0.6f);
-            return DcBlock((whine + inverter) * level + hiss) * v.level;
+            return DcBlock((whine * (1f + 0.5f * rough) + inverter) * level + hiss * 0.012f + rough * 0.06f * (0.2f + 0.8f * revs)) * v.level;
         }
 
         float Turbo(Voice v, bool boosting, float dt)
@@ -292,11 +359,13 @@ namespace CarParty.Audio
             float sound = 0f;
             if (spool > 0.002f)
             {
-                float hz = (v.electric ? 2400f : 1600f) + 2000f * spool + 700f * revs;
+                float n = Noise();
+                // the whistle wavers and breathes: a held pure tone is a test signal, not a compressor
+                whistleDrift += (n - whistleDrift) * 0.0015f;
+                float hz = ((v.electric ? 2400f : 1600f) + 2000f * spool + 700f * revs) * (1f + 0.5f * whistleDrift);
                 turboPhase += hz * dt;
                 if (turboPhase >= 1.0) turboPhase -= 1.0;
-                float whistle = Mathf.Sin((float)(turboPhase * 2.0 * Mathf.PI)) * 0.1f * spool * spool;
-                float n = Noise();
+                float whistle = Mathf.Sin((float)(turboPhase * 2.0 * Mathf.PI)) * 0.075f * spool * spool * (1f + 8f * whistleDrift);
                 float a = 1f - Mathf.Exp(-2f * Mathf.PI * (700f + 1400f * spool) / sampleRate);
                 whooshLow += (n - whooshLow) * a;
                 whooshBand += (whooshLow - whooshBand) * 0.02f;

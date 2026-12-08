@@ -65,6 +65,9 @@
     --fs-d3: 76px;
     --fs-d4: 92px;
 
+    --nitro: rgb(77, 184, 255);
+    --sheen: rgba(255, 255, 255, 0.18);
+
     --radius: 2px;
 }
 
@@ -1057,35 +1060,95 @@
 
 .speedo {
     position: absolute;
-    right: 30px;
-    bottom: 24px;
-    width: 290px;
-    align-items: flex-end;
-    padding: 0 20px 16px 20px;
-    border-radius: 0;
-    background-color: var(--plate);
-    border-width: 0;
-    border-bottom-width: 3px;
-    border-bottom-color: var(--accent);
+    right: 26px;
+    bottom: 18px;
+    width: 300px;
+    align-items: center;
+}
+
+/* the dial is drawn by HudGauge; the figures lie over its face */
+.speedo-dial {
+    width: 300px;
+    height: 244px;
+}
+
+.hud-gauge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
 }
 
 .speed {
-    font-size: var(--fs-d4);
-    -unity-text-align: lower-right;
-    /* the font's line box is taller than its figures */
-    margin-top: -10px;
-    margin-bottom: -8px;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 92px;
+    height: 92px;
+    margin: 0;
+    padding: 0;
+    font-size: 84px;
+    -unity-text-align: middle-center;
+    transition-property: color, scale;
+    transition-duration: 0.2s;
 }
 
 .speed-unit {
-    font-size: var(--fs-body);
-    letter-spacing: 2px;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 180px;
+    margin: 0;
+    padding: 0;
+    font-size: var(--fs-caption);
+    letter-spacing: 3px;
     color: var(--muted);
-    -unity-text-align: lower-left;
-    /* sits on the baseline, not centred beside the number */
-    align-self: flex-end;
-    margin-bottom: 20px;
-    margin-left: 8px;
+    -unity-text-align: middle-center;
+}
+
+.speed-gear {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 68px;
+    margin: 0;
+    padding: 0;
+    font-size: var(--fs-body);
+    color: var(--accent);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    transition-property: scale, color;
+    transition-duration: 0.25s;
+}
+
+.speed-gear--shift {
+    scale: 1.6 1.6;
+    color: rgb(255, 255, 255);
+    transition-duration: 0s;
+}
+
+.speed-nitro {
+    position: absolute;
+    left: 139px;
+    top: 206px;
+    width: 22px;
+    height: 22px;
+    background-image: url("Resources/Icons/boost.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--nitro);
+    transition-property: scale;
+    transition-duration: 0.15s;
+}
+
+.speedo--boosting .speed {
+    color: var(--accent-lit);
+    scale: 1.07 1.07;
+}
+
+.speedo--boosting .speed-nitro {
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+    scale: 1.5 1.5;
 }
 
 .bar {
@@ -3969,59 +4032,78 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
-/* a card per slot: the square (icon, count, ring), then key and name */
+/* a card per slot in the item's colour: the square (icon, count, ring), the name beside it, under the name its key and way */
 .hud-slots {
     flex-direction: row;
     justify-content: center;
     align-items: flex-end;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
 }
 
 .hud-slot {
+    flex-direction: row;
     align-items: center;
-    margin: 0 8px;
-    transition-property: scale;
-    transition-duration: 0.15s;
+    margin: 0 10px;
+    padding: 8px 8px 12px 8px;
+    border-radius: var(--radius);
+    border-width: 1px;
+    border-color: var(--edge-strong);
+    background-color: var(--hud-plate);
+    overflow: hidden;
+    transform-origin: bottom;
+    transition-property: scale, border-color, opacity;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+}
+
+/* a new item lands on the card: up at once (HudSlots), back down by the transition above */
+.hud-slot--pop {
+    scale: 1.18 1.18;
+    transition-duration: 0s;
+}
+
+.hud-slot-edge {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background-color: var(--accent);
 }
 
 .hud-slot-box {
-    width: 88px;
-    height: 88px;
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
     border-radius: var(--radius);
-    background-color: var(--hud-plate);
+    background-color: var(--well);
     border-width: 2px;
     border-color: var(--edge-strong);
-    transition-property: border-color;
-    transition-duration: 0.15s;
 }
 
-.hud-slot--lit {
-    scale: 1.05 1.05;
-}
-
-.hud-slot--lit .hud-slot-box {
-    border-color: var(--accent);
-}
-
-.hud-slot--empty {
-    opacity: 0.45;
+.hud-slot-glow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
 }
 
 .hud-slot-icon {
     position: absolute;
-    left: 14px;
-    top: 14px;
-    right: 14px;
-    bottom: 14px;
+    left: 9px;
+    top: 9px;
+    right: 9px;
+    bottom: 9px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
 .hud-slot .hud-ring {
     position: absolute;
-    left: 4px;
-    top: 4px;
-    right: 4px;
-    bottom: 4px;
+    left: 2px;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
     color: var(--accent);
 }
 
@@ -4040,14 +4122,33 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
-/* the key as the device in use shows it, then the item's name */
-.hud-slot-label {
+.hud-slot-info {
+    margin: 0 14px 0 14px;
+    min-width: 120px;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.hud-slot-name {
+    font-size: var(--fs-sub);
+    letter-spacing: 1px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    color: rgb(255, 255, 255);
+    transition-property: color;
+    transition-duration: 0.15s;
+}
+
+/* the key as the device in use shows it, then which way it fires */
+.hud-slot-use {
     flex-direction: row;
     align-items: center;
-    margin-top: 8px;
-    padding: 2px 12px 2px 8px;
-    border-radius: var(--radius);
-    background-color: var(--hud-plate);
+    margin-top: 2px;
 }
 
 .hud-slot-key {
@@ -4061,8 +4162,20 @@
     height: 30px;
 }
 
-.hud-slot-name {
-    font-size: var(--fs-body);
+.hud-slot .hud-slot-arrow {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    color: var(--accent);
+}
+
+.hud-slot--back .hud-slot-arrow {
+    rotate: 180deg;
+    color: var(--white-soft);
+}
+
+.hud-slot-aim {
+    font-size: var(--fs-small);
     letter-spacing: 1px;
     margin: 0;
     padding: 0;
@@ -4070,45 +4183,31 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    color: var(--text);
+    color: var(--text-soft);
+}
+
+/* a car to hit is in reach */
+.hud-slot--lit {
+    scale: 1.04 1.04;
+    border-color: var(--accent);
 }
 
 .hud-slot--lit .hud-slot-name {
     color: var(--accent);
 }
 
-/* two-way item: an arrow on the square, turned round for back */
-.hud-slot-arrow {
-    position: absolute;
-    left: 6px;
-    top: 2px;
-    font-size: var(--fs-body);
-    margin: 0;
-    padding: 0;
-    color: rgb(255, 255, 255);
-    -unity-text-align: middle-center;
+.hud-slot--lit .hud-slot-aim {
+    color: var(--accent-lit);
 }
 
-.hud-slot--back .hud-slot-arrow {
-    rotate: 180deg;
+.hud-slot--empty {
+    opacity: 0.45;
 }
 
-.hud-slot-aim {
-    font-size: var(--fs-small);
-    letter-spacing: 1px;
-    margin: 0 0 0 8px;
-    padding: 1px 8px;
-    border-radius: var(--radius);
-    white-space: nowrap;
-    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
-    -unity-font-style: normal;
-    color: var(--ink);
-    background-color: rgb(255, 255, 255);
-}
-
-.hud-slot--back .hud-slot-aim {
-    color: rgb(255, 255, 255);
-    background-color: var(--fill-strong);
+/* the one held in reserve */
+.hud-slot--spare {
+    scale: 0.84 0.84;
+    opacity: 0.85;
 }
 
 .hud-popups {
@@ -4520,4 +4619,142 @@
     width: 72px;
     height: 72px;
     -unity-background-scale-mode: scale-to-fit;
+}
+
+/* what the item in hand does, on a plate under the cards */
+.personal-hint {
+    font-size: var(--fs-small);
+    margin-top: 6px;
+    padding: 4px 18px;
+    border-radius: var(--radius);
+    background-color: var(--hud-plate);
+    color: var(--text-soft);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+/* the last lap: the counter grows and turns yellow */
+.hud-counter {
+    transition-property: scale, color;
+    transition-duration: 0.35s;
+    transition-timing-function: ease-out-back;
+}
+
+.hud-counter--final {
+    color: var(--accent);
+    scale: 1.22 1.22;
+    -unity-background-image-tint-color: var(--accent-plate);
+}
+
+/* the big buttons (GameUI.Btn marks them; not chips, swatches, steppers, tabs or the small ones): a band of light crosses
+   when the pointer comes on, they lift a little, and sink when pressed */
+.btn--lively {
+    overflow: hidden;
+}
+
+.btn-sheen {
+    position: absolute;
+    left: -80px;
+    top: -24px;
+    bottom: -24px;
+    width: 46px;
+    rotate: 18deg;
+    background-color: var(--sheen);
+    translate: 0 0;
+    transition-property: translate;
+    transition-duration: 0s;
+}
+
+.btn--lively:hover .btn-sheen {
+    translate: 1700% 0;
+    transition-duration: 0.5s;
+    transition-timing-function: ease-out;
+}
+
+.btn--lively:hover {
+    scale: 1.02 1.02;
+}
+
+.btn--lively:active {
+    scale: 0.97 0.97;
+    translate: 0 2px;
+}
+
+.btn--lively:disabled, .btn--lively:disabled:hover {
+    scale: 1 1;
+    translate: 0 0;
+}
+
+.btn--lively:disabled .btn-sheen {
+    display: none;
+}
+
+.menu-btn {
+    transition-property: background-color, color, translate, scale, border-left-width, border-left-color, opacity;
+}
+
+.menu-btn:hover {
+    scale: 1 1;
+    background-color: var(--accent-tint);
+}
+
+.menu-btn:active {
+    scale: 0.98 0.98;
+    translate: 14px 2px;
+}
+
+.menu-btn.btn-primary:hover {
+    background-color: var(--accent-lit);
+}
+
+/* the combat race's items */
+.hud-icon--homing {
+    background-image: url("Resources/Icons/homing.png");
+}
+
+.hud-icon--gun {
+    background-image: url("Resources/Icons/gun.png");
+}
+
+.hud-icon--oil {
+    background-image: url("Resources/Icons/oil.png");
+}
+
+.hud-icon--shockwave {
+    background-image: url("Resources/Icons/shockwave.png");
+}
+
+.hud-icon--nitro {
+    background-image: url("Resources/Icons/nitro.png");
+}
+
+.hud-icon--emp {
+    background-image: url("Resources/Icons/emp.png");
+}
+
+.hud-icon--teleport {
+    background-image: url("Resources/Icons/teleport.png");
+}
+
+.hud-icon--hook {
+    background-image: url("Resources/Icons/hook.png");
+}
+
+.hud-icon--smoke {
+    background-image: url("Resources/Icons/smoke.png");
+}
+
+.hud-icon--fakebox {
+    background-image: url("Resources/Icons/fakeBox.png");
+}
+
+.hud-icon--jump {
+    background-image: url("Resources/Icons/jump.png");
+}
+
+.hud-icon--boostthief {
+    background-image: url("Resources/Icons/boostThief.png");
+}
+
+.hud-icon--mirror {
+    background-image: url("Resources/Icons/mirror.png");
 }

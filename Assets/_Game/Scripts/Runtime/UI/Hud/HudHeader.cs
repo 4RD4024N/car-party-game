@@ -56,6 +56,8 @@ namespace CarParty.UI.Hud
                 var label = counters[i];
                 Set(label, c.Text.Render());
                 label.EnableInClassList("hud-counter--team", c.Team >= 0);
+                // the last lap: the counter grows and turns yellow
+                label.EnableInClassList("hud-counter--final", c.Icon == HudIcon.Lap && c.Max > 1f && c.Value >= c.Max);
                 if (c.Team >= 0) label.style.borderBottomColor = TeamColor(c.Team);
                 else label.style.borderBottomColor = StyleKeyword.Null;
             }

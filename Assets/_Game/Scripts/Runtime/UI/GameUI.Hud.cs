@@ -127,6 +127,8 @@ namespace CarParty.UI
             matchStrip.Hold(twistChip);
             hud.Add(hudTop);
 
+            startShow = new Hud.HudStartShow();
+            hud.Add(startShow);
             hudCenter = With(new VisualElement(), "hud-center");
             countdown = Text("", "hud-text", "countdown");
             announce = Text("", "hud-text", "announce");
@@ -186,11 +188,16 @@ namespace CarParty.UI
 
             speedo = With(new VisualElement(), "speedo");
             speed = Text("0", "hud-text", "speed");
-            speedo.Add(Row(speed, Loc.Bind(Text("", "hud-text", "speed-unit"), () => " " + Loc.T("unit.kmh.short"))));
-            var bar = boostBar = With(new VisualElement(), "bar");
-            boostFill = With(new VisualElement(), "bar-fill");
-            bar.Add(boostFill);
-            speedo.Add(bar);
+            // the dial is drawn (HudGauge): speed, revs and the nitro tank as arcs, the figures laid over its face
+            var dial = With(new VisualElement(), "speedo-dial");
+            gauge = new Hud.HudGauge();
+            dial.Add(gauge);
+            dial.Add(speed);
+            dial.Add(Loc.Bind(Text("", "hud-text", "speed-unit"), "unit.kmh.short"));
+            gearText = Text("", "hud-text", "speed-gear");
+            dial.Add(gearText);
+            dial.Add(With(new VisualElement(), "speed-nitro"));
+            speedo.Add(dial);
             boostText = Text("", "hud-text", "boost-text");
             speedo.Add(boostText);
 
@@ -264,6 +271,13 @@ namespace CarParty.UI
             loadingRace.Refresh(racers);
         }
 
+        /// <summary>The share of each second a countdown number takes to slam in.</summary>
+        const float CountSlam = 0.13f;
+        bool countLanded;
+
+        // the middle of the countdown number, in the start show's space
+        Vector2 CountdownPoint() => startShow.WorldToLocal(countdown.worldBound.center);
+
         void RefreshHud()
         {
             var gm = GameManager.Instance;
@@ -291,12 +305,23 @@ namespace CarParty.UI
                     SetText(speed, kmh.ToString());
                 }
                 float boost = NetworkPlayer.Local ? NetworkPlayer.Local.BoostNormalized : myCar.BoostNormalized;
-                boostFill.style.width = Length.Percent(boost * 100f);
+                float wait = myCar.BoostEmptyFor;
+                // the dial runs a third past the car's own top speed: the nitro takes it into the red
+                gauge.Drive(Mathf.Abs(myCar.ForwardSpeed) / Mathf.Max(1f, myCar.TopSpeed * 1.3f), myCar.EngineRpm, boost,
+                    myCar.IsBoosting && myCar.IsInWorld, wait > 0f && boost <= 0.001f);
+                int gear = myCar.ForwardSpeed < -0.5f ? 0 : myCar.Gearbox != null ? myCar.Gearbox.Gear : 1;
+                if (gear != shownGear)
+                {
+                    shownGear = gear;
+                    SetText(gearText, gear == 0 ? "R" : gear.ToString());
+                    Flash(gearText, "speed-gear--shift", 90);
+                }
+                speedo.EnableInClassList("speedo--boosting", myCar.IsBoosting && myCar.IsInWorld);
                 if (boost < 0.95f) boostFlashArmed = true;
                 else if (boost >= 0.999f && boostFlashArmed)
                 {
                     boostFlashArmed = false;
-                    Flash(boostBar, "bar--flash", 160);
+                    gauge.Flash();
                     SoundBank.Play2D(SoundBank.UiBoostReady, 0.45f);
                 }
                 bool muffle = myCar.MuffleAllowed;
@@ -309,8 +334,6 @@ namespace CarParty.UI
                     muffleText.EnableInClassList("muffle-text--empty", tank <= 0.01f);
                     SetText(muffleText, Loc.T(myCar.IsMuffled ? "ui.muffle.on" : tank <= 0.01f ? "ui.muffle.empty" : "ui.muffle.ready", ("a", 40)));
                 }
-                float wait = myCar.BoostEmptyFor;
-                boostFill.EnableInClassList("bar-fill--empty", wait > 0f && boost <= 0.001f);
                 int refill = wait > 0f ? Mathf.CeilToInt(wait) : 0;
                 if (refill != shownRefill)
                 {
@@ -415,6 +438,7 @@ namespace CarParty.UI
             {
                 float left = gm.StateTimeRemaining;
                 int number = Mathf.CeilToInt(left);
+                bool landed = false;
                 if (number != shownCountdown)
                 {
                     shownCountdown = number;
@@ -422,13 +446,30 @@ namespace CarParty.UI
                     countdown.style.fontSize = StyleKeyword.Null;
                     // white, yellow, red-orange as it counts down
                     countdown.style.color = number <= 1 ? CountHot : number == 2 ? CountWarm : Color.white;
+                    countLanded = false;
                 }
-                // punches in over the first quarter second, harder for later numbers
-                float punch = Mathf.Clamp01((left - Mathf.Floor(left) - 0.75f) / 0.25f);
+                // slams in from far too big, sinks a little past its size and springs back; harder for later numbers.
+                // Then it waits, and gives way just before the next one
+                float into = 1f - (left - Mathf.Floor(left));
                 float size = number <= 1 ? 1.22f : number == 2 ? 1.1f : 1f;
-                float scale = size * (1f + (0.3f + 0.12f * (3 - Mathf.Clamp(number, 1, 3))) * punch * punch);
+                float from = 2.1f + 0.3f * (3 - Mathf.Clamp(number, 1, 3));
+                float scale;
+                if (into < CountSlam)
+                {
+                    float k = into / CountSlam;
+                    scale = Mathf.Lerp(from, 0.9f, k * k);
+                }
+                else
+                {
+                    if (!countLanded) landed = countLanded = true;
+                    float k = Mathf.Clamp01((into - CountSlam) / 0.14f);
+                    scale = Mathf.Lerp(0.9f, 1f, 1f - (1f - k) * (1f - k));
+                }
+                float leaving = Mathf.Clamp01((into - 0.82f) / 0.18f);
+                scale *= size * (1f - 0.12f * leaving);
                 countdown.style.scale = new Scale(new Vector3(scale, scale, 1f));
-                countdown.style.opacity = 1f - punch * 0.6f;
+                countdown.style.opacity = Mathf.Clamp01(into / (CountSlam * 0.6f)) * (1f - 0.75f * leaving);
+                if (landed && number is >= 1 and <= 3) startShow.Ring(CountdownPoint(), number <= 1 ? CountHot : number == 2 ? CountWarm : Color.white);
             }
             else if (goShowing)
             {
@@ -438,13 +479,17 @@ namespace CarParty.UI
                     SetText(countdown, Loc.T("hud.go"));
                     countdown.style.color = CountWarm;
                     countdown.style.fontSize = 150f;
+                    startShow.GoNow(CountdownPoint());
                 }
                 float t = goAge / GoSeconds;
-                float scale = Mathf.Lerp(1.35f, 1f, Mathf.Clamp01(t / 0.18f));
+                // bursts out big and settles with a bounce
+                float settle = Mathf.Clamp01(t / 0.22f);
+                float scale = Mathf.Lerp(1.9f, 1f, 1f - (1f - settle) * (1f - settle)) + 0.08f * Mathf.Sin(settle * Mathf.PI);
                 countdown.style.scale = new Scale(new Vector3(scale, scale, 1f));
                 countdown.style.opacity = Mathf.Clamp01((1f - t) / 0.35f);
             }
             else if (shownCountdown == 0) shownCountdown = -1;
+            startShow.Tick();
             RefreshTwist(gm, inMatch, state, card);
 
             bool roundEnd = inMatch && state == GameState.RoundEnd;

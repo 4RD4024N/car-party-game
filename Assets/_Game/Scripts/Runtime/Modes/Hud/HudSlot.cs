@@ -14,6 +14,10 @@ namespace CarParty.Modes.Hud
         public bool Lit;
         /// <summary>Direction for an item with a forward and a back slot: 1 forward, -1 back, 0 not said</summary>
         public int Aim;
+        /// <summary>The item's own colour on its card; clear (the default): the HUD's yellow.</summary>
+        public UnityEngine.Color Tint;
+        /// <summary>Held in reserve, not the one in hand: drawn smaller.</summary>
+        public bool Spare;
 
         public static HudSlot Make(HudIcon icon, string action, string nameKey = null) =>
             new() { Icon = icon, Action = action, NameKey = nameKey, Count = -1 };

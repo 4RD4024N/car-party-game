@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 882c7dadcca70c34f807780c05637797, type: 3}
   m_Name: FxLibrary
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.FxLibrary
-  version: 11
+  version: 12
   smoke: {fileID: 2100000, guid: ae9c8068e943fbe44b6feaf06e10d921, type: 2}
   explosion: {fileID: 2100000, guid: 1f6852d18b499714eb2ccd04d80ab057, type: 2}
   fire: {fileID: 2100000, guid: 26cdfdfe8e1043b4e8bebf55244d84eb, type: 2}
@@ -33,4 +33,4 @@ MonoBehaviour:
   - {fileID: 4300000, guid: 06959f96f5700fd44a92bc33a01f3b1c, type: 2}
   - {fileID: 4300000, guid: b5aee5f0f97a0ee4bbb7d09ae8db0cae, type: 2}
   bolt: {fileID: 2100000, guid: 8b25197c3a3ed594eb03a90fb1145d5b, type: 2}
-  tyreSmoke: {fileID: 2100000, guid: 97cd47ab13aed014499219c0403634e7, type: 2}
+  tyreSmoke: {fileID: 0}

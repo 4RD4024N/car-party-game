@@ -74,13 +74,13 @@ namespace CarParty.Modes
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (finishers.Count > 0 && Players != null && Players.Where(p => p).All(p => finishers.Contains(p)));
 
-        // dropped from a drone riding with a racer: an oil slick that spins it, or a tyre that knocks it
-        public override ChaosKind Chaos => ChaosKind.Oil;
-        public override bool ChaosAllows(ChaosKind kind) => kind is ChaosKind.Oil or ChaosKind.Tyre;
+        // dropped from a drone riding with a racer: a tyre that knocks it. No oil: a slick from above on the racing line
+        // was too much for those still racing
+        public override ChaosKind Chaos => ChaosKind.Tyre;
         public override bool ChaosFollowsTarget => true;
         // small trouble for those behind, not their race ended
         public override float ChaosCooldown => 8f;
-        // the drone aims by hand (ChaosDrone.Follow): slick and tyre are smaller than the arenas', so lay them on the racing line
+        // the drone aims by hand (ChaosDrone.Follow): the tyre is smaller than the arenas', so lay them on the racing line
         public override float ChaosRadiusScale => 0.66f;
         public override bool ChaosScores => false;
 
