@@ -117,7 +117,13 @@ namespace CarParty.CombatGen
                 var offset = (along.normalized * Mathf.Cos(angle) + side * Mathf.Sin(angle)) * size * random.Range(0.45f, 0.65f);
                 var at = localPosition + offset;
                 // on the road the road is the ground (the land sits under it); off it, the land
-                if (build.land != null) at.y = Mathf.Max(at.y, build.land.GroundAt(at.x, at.z));
+                // (an outcrop on a bank: each stone on the land at its own spot, not held up at the big stone's height)
+                if (build.land != null)
+                {
+                    float ground = build.land.GroundAt(at.x, at.z);
+                    bool onLand = localPosition.y <= build.land.GroundAt(localPosition.x, localPosition.z) + 0.3f;
+                    at.y = onLand ? ground : Mathf.Max(at.y, ground);
+                }
                 Place(build, role, random, at, up, size * random.Range(0.22f, 0.38f), name + "Stone", 0f, 1f, RoundFill);
             }
             return main;
@@ -174,6 +180,7 @@ namespace CarParty.CombatGen
                     }
                 }
             }
+            SettleOnSlope(build, go, parent, localPosition);
             if (!go.GetComponentInChildren<Collider>()) UprightBox(go, fill);
 #if UNITY_EDITOR
             foreach (var t in go.GetComponentsInChildren<Transform>())
@@ -225,5 +232,34 @@ namespace CarParty.CombatGen
             box.center = new Vector3(bounds.center.x, 0.5f * (top + bottom), bounds.center.z);
             box.size = new Vector3(bounds.size.x * fill, top - bottom, bounds.size.z * fill);
         }
+
+        /// <summary>
+        /// A prop set on the land (not on the road) is lowered to the lowest ground under its footprint. Set by the ground
+        /// at its centre alone, a rock on a bank hung out over the downhill side, and its upright collider stood in the air
+        /// under it, where a car passing beneath hit nothing it could see.
+        /// </summary>
+        static void SettleOnSlope(CombatBuild build, GameObject go, Transform parent, Vector3 localPosition)
+        {
+            var land = build.land;
+            if (land == null) return;
+            // on the road the road is the ground, and it is flat across
+            if (localPosition.y > land.GroundAt(localPosition.x, localPosition.z) + 0.3f) return;
+            var renderers = go.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return;
+            var bounds = renderers[0].bounds;
+            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            float lowest = float.MaxValue;
+            for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++)
+            {
+                var p = parent.InverseTransformPoint(bounds.center + new Vector3(i * bounds.extents.x, 0f, j * bounds.extents.z) * SettleReach);
+                lowest = Mathf.Min(lowest, land.GroundAt(p.x, p.z));
+            }
+            float drop = localPosition.y - lowest;
+            if (drop > 0.05f) go.transform.localPosition -= parent.InverseTransformVector(Vector3.up) * drop;
+        }
+
+        /// <summary>How far out across its footprint the ground under a prop is looked at: most of the way, not the very tips.</summary>
+        const float SettleReach = 0.8f;
     }
 }
