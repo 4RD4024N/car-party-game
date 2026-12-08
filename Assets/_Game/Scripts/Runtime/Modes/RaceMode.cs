@@ -92,8 +92,8 @@ namespace CarParty.Modes
         static readonly HashSet<string> TrackScenes = new()
         {
             "Map_Race_Meadow", "Map_Race_Valley", "Map_Race_Summit",
-            "Map_Combat_Poligon", "Map_Combat_Travertine", "Map_Combat_Dino", "Map_Combat_Future",
             "Map_Combat_Gen_Meadow", "Map_Combat_Gen_Summit",
+            "Map_Combat_Gen_Military", "Map_Combat_Gen_Jungle",
         };
 
         protected string TrackName => TrackScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;

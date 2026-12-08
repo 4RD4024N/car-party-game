@@ -25,6 +25,8 @@ namespace CarParty.CombatGen
         [Tooltip("The shoulder sits this far below the road's edge (m): 0 is flush, no lip to catch the eye or a wheel.")]
         [Range(0f, 0.15f)] public float shoulderDepth;
         public Material shoulder;
+        [Tooltip("The drive surface (by name: Gravel, Sand, Dirt...) of the shoulder: its tyre dust, flung bits and marks. Empty: Gravel.")]
+        public string shoulderGround = "";
 
         [Header("Paint")]
         [Tooltip("A painted line just inside each road edge (m); 0: none.")]

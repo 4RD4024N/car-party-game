@@ -7,23 +7,19 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>SAVAŞ YARIŞI's four track maps and the generated ones (Map_Combat_Gen_*), put alone and in order on the mode's list after the builders run</summary>
+    /// <summary>
+    /// SAVAŞ YARIŞI's maps: the generated ones (Map_Combat_Gen_*), alone and in order on the mode's list. The four modelled
+    /// maps (Poligon, Travertine, Dino, Future) were retired for them on 2026-12-08: their builders are no longer run, so
+    /// their scenes are not made again.
+    /// </summary>
     // a rebuilt Playground arrives here with an empty list
     // to try one map, set onlyTrack on the Playground's CombatRaceMode to its scene name
     public static partial class PrototypeBuilder
     {
-        static readonly string[] CombatMapScenes =
-        {
-            CombatPoligonSceneName, CombatTravertineSceneName, CombatDinoSceneName, CombatFutureSceneName,
-        };
+        static readonly string[] CombatMapScenes = { };
 
         public static void BuildCombatMapsIfOutOfDate()
         {
-            // One map failing does not stop the others.
-            Try("combat poligon", BuildCombatPoligonIfOutOfDate);
-            Try("combat travertine", BuildCombatTravertineIfOutOfDate);
-            Try("combat dino", BuildCombatDinoIfOutOfDate);
-            Try("combat future", BuildCombatFutureIfOutOfDate);
             Try("combat map list", UpdateCombatMapList);
         }
 

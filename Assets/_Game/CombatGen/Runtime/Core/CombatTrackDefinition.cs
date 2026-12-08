@@ -48,6 +48,12 @@ namespace CarParty.CombatGen
         public RaceLayoutSettings race = new();
 
         [Header("Look")]
+        [Tooltip("Sun, fog, ambient and sky round the map (off: the Playground's light).")]
+        public CombatAtmosphere atmosphere = new();
+        [Tooltip("Lakes' water for this map (empty: the generator's).")]
+        public Material water;
+        [Tooltip("Big scenery from the skin's landmarks, out past the corridor.")]
+        [Range(0, 40)] public int landmarks;
         [Tooltip("The road's look and edges (surfaces, shoulder, paint, verge). Empty: the settings above and the generator's materials.")]
         public CombatRoadStyle roadStyle;
         [Tooltip("What grows where and the land's paint (a TrackGen biome).")]

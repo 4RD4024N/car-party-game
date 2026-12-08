@@ -32,6 +32,7 @@ Shader "CarParty/Worn Road"
         _Dash("Dash length (m)", Float) = 3
         _Gap("Gap length (m)", Float) = 5
         _LineWear("Paint worn away", Range(0,1)) = 0.45
+        [HDR] _LineGlow("Line glow (emission)", Color) = (0,0,0,0)
 
         [Header(Earth at the edges)]
         _DirtMap("Earth", 2D) = "white" {}
@@ -50,7 +51,7 @@ Shader "CarParty/Worn Road"
         TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _DirtMap_ST;
-            half4 _BaseColor, _FadeColor, _PatchColor, _LineColor, _DirtColor;
+            half4 _BaseColor, _FadeColor, _PatchColor, _LineColor, _DirtColor, _LineGlow;
             float _Tiling, _Relief, _Smoothness, _Fade, _Patches, _Cracks, _CrackWidth, _EdgeCracks, _Dust;
             float _CentreLine, _EdgeLines, _LineWidth, _EdgeLineInset, _Dash, _Gap, _LineWear;
             float _DirtTiling, _EdgeEarth, _EdgeRagged;
@@ -109,6 +110,7 @@ Shader "CarParty/Worn Road"
         {
             half3 albedo;
             half smoothness;
+            half3 emission;
         };
 
         // lateral, along: metres from the centre line; edge: metres in from the nearest edge; middle: metres from the true middle
@@ -118,6 +120,7 @@ Shader "CarParty/Worn Road"
             half3 asphalt = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, m * _Tiling).rgb * _BaseColor.rgb;
             Road road;
             road.smoothness = _Smoothness;
+            road.emission = 0;
 
             // oxidised in broad soft patches, a little everywhere
             float fade = saturate(Fbm(m * 0.045) * 1.6 - 0.35) * _Fade;
@@ -163,6 +166,7 @@ Shader "CarParty/Worn Road"
             float edgeLine = (1 - smoothstep(halfWidth * 0.8, halfWidth, abs(edge - _EdgeLineInset))) * _EdgeLines;
             float paint = saturate(max(centre, edgeLine)) * keep * (1 - crack);
             asphalt = lerp(asphalt, _LineColor.rgb * (0.85 + 0.15 * wear), paint * 0.9);
+            road.emission = _LineGlow.rgb * paint;
             road.smoothness = lerp(road.smoothness, 0.35, paint);
 
             // earth: ragged tongues in from the edge, and dust spread over the road
@@ -248,6 +252,7 @@ Shader "CarParty/Worn Road"
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = 1;
                 surface.alpha = 1;
+                surface.emission = road.emission;
                 #if defined(_DBUFFER)
                     ApplyDecalToSurfaceData(v.positionCS, surface, inputData);
                 #endif

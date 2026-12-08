@@ -1,0 +1,225 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d414299f756d4497ca82b2c5161f4f62, type: 3}
+  m_Name: Biome_Jungle
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
+  scatter:
+  - name: SpleefGreenhousePalm
+    prefab: {fileID: 1109379771904186342, guid: 8c81cc0086d2c4d04ab73f3f70ece7b5, type: 3}
+    scale: {x: 0.6164383, y: 1.0273973}
+    spacing: 8
+    density: 0.8
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.15
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: CtfForestTree
+    prefab: {fileID: 55393591202238262, guid: c124fe2c60bb54c6e8843e366229f3bc, type: 3}
+    scale: {x: 0.90909094, y: 1.3636364}
+    spacing: 10
+    density: 0.6
+    minBeyondBarrier: 8
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.25
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: StuntAquaPalm
+    prefab: {fileID: 3228373425680345453, guid: 86bff0763fd984299947b649ab3bab53, type: 3}
+    scale: {x: 0.5625, y: 0.875}
+    spacing: 12
+    density: 0.5
+    minBeyondBarrier: 8
+    maxBeyondBarrier: 0
+    maxSlope: 28
+    maxRock: 0.2
+    patchiness: 0.3
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: SpleefGreenhouseFern
+    prefab: {fileID: 4498984465960821762, guid: eedd553dadf09417bb2518c9ebf780e3, type: 3}
+    scale: {x: 0.65217394, y: 1.0869565}
+    spacing: 3.5
+    density: 0.7
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 35
+    maxRock: 0.2
+    patchiness: 0
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: NumberPondReeds
+    prefab: {fileID: 8652074167577214441, guid: 8b5d5510e667245d7a3cc8b6ba170cc2, type: 3}
+    scale: {x: 0.5, y: 0.8333333}
+    spacing: 6
+    density: 0.3
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 20
+    maxRock: 0.2
+    patchiness: 0.5
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: HauntTallGrass
+    prefab: {fileID: 6206079125381901533, guid: bbf44fed17ced429ba4604549c80be14, type: 3}
+    scale: {x: 0.5555556, y: 0.88888896}
+    spacing: 5
+    density: 0.4
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.3
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Rock1_Moss
+    prefab: {fileID: 4554346526606316830, guid: c862bffb56542446fb9acd6b87cf73e3, type: 3}
+    scale: {x: 2.6719136, y: 5.3438272}
+    spacing: 12
+    density: 0.35
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 45
+    maxRock: 1
+    patchiness: 0
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0.35
+    slopeAffinity: 0.5
+    heightVariation: 1.6
+  terrainLayers:
+  - {fileID: 8574412962073106934, guid: 62145845f8b5d634eb3555bcb22833fd, type: 2}
+  - {fileID: 8574412962073106934, guid: 6190a7ddb7205444ba0abbeb87c1a244, type: 2}
+  - {fileID: 8574412962073106934, guid: 7a60f8eeed4b6894eadc7bcc63631aaa, type: 2}
+  grassTexture: {fileID: 2800000, guid: 72bc8abe1025e4c04a2bd2d9df3411ea, type: 3}
+  grassHealthy: {r: 0.28, g: 0.55, b: 0.18, a: 1}
+  grassDry: {r: 0.42, g: 0.6, b: 0.22, a: 1}
+  grassDensity: 8
+  grassPatchiness: 0.25
+  venue:
+    enabled: 0
+    bands:
+      kerb: {fileID: 0}
+      runoff: {fileID: 0}
+      gravel: {fileID: 0}
+      grass: {fileID: 0}
+      edgeLine: {fileID: 0}
+      concreteWall: {fileID: 0}
+    floodlights:
+      enabled: 1
+      mast: {fileID: 0}
+      spacing: 60
+      gap: 5
+      bothSides: 1
+      realLights: 18
+      lampAt: {x: 26, y: 0.9}
+      colour: {r: 1, g: 0.94, b: 0.82, a: 1}
+      intensity: 60
+      range: 90
+      spotAngle: 95
+    pit:
+      garage: {fileID: 0}
+      garageEnd: {fileID: 0}
+      wallStand: {fileID: 0}
+      pitBox: {fileID: 0}
+      gantry: {fileID: 0}
+      bayWidth: 12
+      garageDepth: 20
+      teamColours: []
+      wallStandSpacing: 24
+    stands:
+      curved: 1
+      maxCount: 40
+      rows: 12
+      rowDepth: 0.85
+      rowRise: 0.5
+      frontHeight: 1.6
+      gap: 4
+      lead: 20
+      minLength: 30
+      maxLength: 260
+      aisleSpacing: 16
+      crowd: 0.75
+      roof: 1
+      bayWidth: 7
+      structure: {fileID: 0}
+      seat: {fileID: 0}
+      skin: {fileID: 0}
+      membrane: {fileID: 0}
+      steel: {fileID: 0}
+      fascia: {fileID: 0}
+      crowdColours: []
+      module: {fileID: 0}
+      end: {fileID: 0}
+      moduleWidth: 12
+    city:
+      enabled: 1
+      low: []
+      mid: []
+      high: []
+      clearance: 70
+      midFrom: 170
+      highFrom: 330
+      lot: 48
+      density: 0.75
+      patchiness: 0.3
+      patchScale: 280
+      max: 260
+    fences:
+      enabled: 1
+      height: 3.2
+      postSpacing: 4
+      mesh: {fileID: 0}
+      posts: {fileID: 0}
+    surroundings:
+      water: 1
+      waterLevel: -1.5
+      waterMaterial: {fileID: 0}
+      skyline: []
+      skylineCount: 18
+      yacht: {fileID: 0}
+      yachtCount: 14
+    atmosphere:
+      enabled: 1
+      sky: 3
+      sunAngles: {x: 6, y: -60, z: 0}
+      sunColour: {r: 1, g: 0.55, b: 0.32, a: 1}
+      sunIntensity: 0.55
+      fogColour: {r: 0.62, g: 0.42, b: 0.4, a: 1}
+      fogDensity: 0.0011
+      skyColour: {r: 0.42, g: 0.32, b: 0.42, a: 1}
+      ambientSky: {r: 0.42, g: 0.38, b: 0.55, a: 1}
+      ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
+      ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
+      ambientIntensity: 1

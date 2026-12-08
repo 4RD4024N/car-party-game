@@ -1,0 +1,270 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d414299f756d4497ca82b2c5161f4f62, type: 3}
+  m_Name: Biome_Military
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
+  scatter:
+  - name: Saguaro
+    prefab: {fileID: 7464275200083744084, guid: 94a9c31aab35f4113876453641f4516d, type: 3}
+    scale: {x: 2.688172, y: 5.376344}
+    spacing: 22
+    density: 0.35
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 25
+    maxRock: 0.2
+    patchiness: 0.35
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: SaguaroSmall
+    prefab: {fileID: 872383260924458034, guid: 98d256f49687c4cbd85c7c538e3c1a68, type: 3}
+    scale: {x: 1.6129032, y: 3.2258065}
+    spacing: 12
+    density: 0.4
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 25
+    maxRock: 0.2
+    patchiness: 0.3
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: DryScrub
+    prefab: {fileID: 3976093628373242065, guid: a8da178c488c146f7a800b73d9956d2f, type: 3}
+    scale: {x: 1.7677261, y: 3.5354521}
+    spacing: 5
+    density: 0.7
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.2
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: DeadScrub
+    prefab: {fileID: 6642094767566359579, guid: 7b8ce26709206449ca9e0d271a32c6a3, type: 3}
+    scale: {x: 1.3149763, y: 2.4655807}
+    spacing: 4.5
+    density: 0.65
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.25
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: DryBush
+    prefab: {fileID: 5601426153552401627, guid: 72895d894eee44f589bcf5f912c349e7, type: 3}
+    scale: {x: 0.58823526, y: 1.0588235}
+    spacing: 9
+    density: 0.4
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 25
+    maxRock: 0.2
+    patchiness: 0.4
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: StrawWeed
+    prefab: {fileID: 4503909151618205297, guid: b8b1f0920a2cd4de59f31a7e452545e6, type: 3}
+    scale: {x: 0.88888896, y: 1.5555556}
+    spacing: 6
+    density: 0.4
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.35
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: StrawTuft
+    prefab: {fileID: 7331077368862308641, guid: 6b97592550bab4a77b54f7f991e95f77, type: 3}
+    scale: {x: 0.6666667, y: 1.1111112}
+    spacing: 5
+    density: 0.4
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.4
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: KingDesertWadiRock
+    prefab: {fileID: 4045036499331119239, guid: 5ee22e6f62aac4125a15fe2034849d73, type: 3}
+    scale: {x: 0.5769231, y: 1.1538461}
+    spacing: 10
+    density: 0.5
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 40
+    maxRock: 1
+    patchiness: 0
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.4
+    heightVariation: 1.6
+  - name: MineSavannaBoulder
+    prefab: {fileID: 471673508887927954, guid: 010b942c528404e07b7d0fc72b2abd95, type: 3}
+    scale: {x: 0.71428573, y: 1.25}
+    spacing: 16
+    density: 0.35
+    minBeyondBarrier: 8
+    maxBeyondBarrier: 0
+    maxSlope: 35
+    maxRock: 1
+    patchiness: 0
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0.35
+    slopeAffinity: 0
+    heightVariation: 1.6
+  - name: HauntTree
+    prefab: {fileID: 1852400246158486785, guid: 63c95b65c240941f4bd814974d18835c, type: 3}
+    scale: {x: 0.4, y: 0.6}
+    spacing: 40
+    density: 0.25
+    minBeyondBarrier: 10
+    maxBeyondBarrier: 0
+    maxSlope: 20
+    maxRock: 0.2
+    patchiness: 0.5
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  terrainLayers:
+  - {fileID: 8574412962073106934, guid: 87f5b146ee9eb8b4bb5061d70c439d69, type: 2}
+  - {fileID: 8574412962073106934, guid: a34ff93e1b5797845bce196ab38f046b, type: 2}
+  - {fileID: 8574412962073106934, guid: 6068d7becafe9544e9a4df3d08f24a88, type: 2}
+  grassTexture: {fileID: 2800000, guid: 1197274b10dfa4dcdb640f1b228661f0, type: 3}
+  grassHealthy: {r: 0.86, g: 0.72, b: 0.38, a: 1}
+  grassDry: {r: 0.74, g: 0.6, b: 0.34, a: 1}
+  grassDensity: 3
+  grassPatchiness: 0.45
+  venue:
+    enabled: 0
+    bands:
+      kerb: {fileID: 0}
+      runoff: {fileID: 0}
+      gravel: {fileID: 0}
+      grass: {fileID: 0}
+      edgeLine: {fileID: 0}
+      concreteWall: {fileID: 0}
+    floodlights:
+      enabled: 1
+      mast: {fileID: 0}
+      spacing: 60
+      gap: 5
+      bothSides: 1
+      realLights: 18
+      lampAt: {x: 26, y: 0.9}
+      colour: {r: 1, g: 0.94, b: 0.82, a: 1}
+      intensity: 60
+      range: 90
+      spotAngle: 95
+    pit:
+      garage: {fileID: 0}
+      garageEnd: {fileID: 0}
+      wallStand: {fileID: 0}
+      pitBox: {fileID: 0}
+      gantry: {fileID: 0}
+      bayWidth: 12
+      garageDepth: 20
+      teamColours: []
+      wallStandSpacing: 24
+    stands:
+      curved: 1
+      maxCount: 40
+      rows: 12
+      rowDepth: 0.85
+      rowRise: 0.5
+      frontHeight: 1.6
+      gap: 4
+      lead: 20
+      minLength: 30
+      maxLength: 260
+      aisleSpacing: 16
+      crowd: 0.75
+      roof: 1
+      bayWidth: 7
+      structure: {fileID: 0}
+      seat: {fileID: 0}
+      skin: {fileID: 0}
+      membrane: {fileID: 0}
+      steel: {fileID: 0}
+      fascia: {fileID: 0}
+      crowdColours: []
+      module: {fileID: 0}
+      end: {fileID: 0}
+      moduleWidth: 12
+    city:
+      enabled: 1
+      low: []
+      mid: []
+      high: []
+      clearance: 70
+      midFrom: 170
+      highFrom: 330
+      lot: 48
+      density: 0.75
+      patchiness: 0.3
+      patchScale: 280
+      max: 260
+    fences:
+      enabled: 1
+      height: 3.2
+      postSpacing: 4
+      mesh: {fileID: 0}
+      posts: {fileID: 0}
+    surroundings:
+      water: 1
+      waterLevel: -1.5
+      waterMaterial: {fileID: 0}
+      skyline: []
+      skylineCount: 18
+      yacht: {fileID: 0}
+      yachtCount: 14
+    atmosphere:
+      enabled: 1
+      sky: 3
+      sunAngles: {x: 6, y: -60, z: 0}
+      sunColour: {r: 1, g: 0.55, b: 0.32, a: 1}
+      sunIntensity: 0.55
+      fogColour: {r: 0.62, g: 0.42, b: 0.4, a: 1}
+      fogDensity: 0.0011
+      skyColour: {r: 0.42, g: 0.32, b: 0.42, a: 1}
+      ambientSky: {r: 0.42, g: 0.38, b: 0.55, a: 1}
+      ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
+      ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
+      ambientIntensity: 1

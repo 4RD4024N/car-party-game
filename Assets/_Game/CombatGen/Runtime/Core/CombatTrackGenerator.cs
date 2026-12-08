@@ -269,17 +269,30 @@ namespace CarParty.CombatGen
             mesh.SetUVs(3, tidy);
         }
 
+        // the stretches over a bridge (and a little past its ends), where the land under the road is meant to be low
+        static List<(float from, float to)> BridgeSpans(CombatPlan plan)
+        {
+            var spans = new List<(float, float)>();
+            foreach (var span in plan.pieces)
+                if (span.piece == "bridge") spans.Add((span.from - 5f, span.to + 5f));
+            return spans;
+        }
+
         void BuildLand(CombatBuild build)
         {
             var plan = build.plan;
             if (!definition.terrain.enabled) return;
             var settings = definition.terrain.WithFlatZones(System.Array.Empty<TerrainFlatZone>());
             if (definition.roadStyle) settings.dirtAroundBarrier = definition.roadStyle.earthFringe;
-            settings.shaper = new ShaperChain(new EdgeShaper(plan.left, plan.right, definition.edges.blendOut, plan.seed),
+            settings.shaper = new ShaperChain(new EdgeShaper(plan.left, plan.right, definition.edges.blendOut, plan.seed, plan.samples),
                 new CutShaper(plan.terrainCuts, plan.samples, plan.length),
-                new BasinShaper(plan.basins, plan.samples, plan.length));
+                new BasinShaper(plan.basins, plan.samples, plan.length),
+                new EdgeGuard(plan.left, plan.right, plan.samples, plan.length, BridgeSpans(plan)));
             var land = new TrackTerrainBuilder(plan.line, plan.sections, settings);
             build.land = land;
+            // landmarks before the trees, so the scatter leaves them room (and no lake or other road under them)
+            Landmarks.Place(build, definition.landmarks,
+                p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));
 
             var biome = definition.biome;
             var rules = Rules(biome);
@@ -294,7 +307,8 @@ namespace CarParty.CombatGen
             var scatter = ScatterPlanner.Plan(plan.line, plan.analysis, land, rules, definition.terrain.seed ^ plan.seed,
                 build.occupancy);
             // nothing grows under a lake
-            scatter.RemoveAll(s => InWater(plan, new Vector2(s.position.x, s.position.z), s.position.y));
+            // by the land under it, not the instance's height: a model whose pivot sits above its foot would pass
+            scatter.RemoveAll(s => InWater(plan, new Vector2(s.position.x, s.position.z), land.GroundAt(s.position.x, s.position.z)));
             build.edgeTrees = AddEdgeTrees(build, rules, things, scatter, random);
             build.scatterCount = scatter.Count;
 
@@ -370,7 +384,8 @@ namespace CarParty.CombatGen
         /// <summary>Each lake's surface: a flat ellipse a little wider than its water, its edges under the bowl's rim.</summary>
         void BuildWater(CombatBuild build)
         {
-            if (!waterMaterial) return;
+            var water = definition.water ? definition.water : waterMaterial;
+            if (!water) return;
             foreach (var basin in build.plan.basins)
             {
                 if (basin.kind != BasinKind.Lake) continue;
@@ -400,9 +415,19 @@ namespace CarParty.CombatGen
                 go.transform.SetParent(build.root, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var meshRenderer = go.AddComponent<MeshRenderer>();
-                meshRenderer.sharedMaterial = waterMaterial;
+                meshRenderer.sharedMaterial = water;
                 meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+        }
+
+        // how tall a rule's thing stands at its largest (m): only real trees make a belt (a cactus or a bush does not)
+        static float Tall(ScatterRule rule)
+        {
+            float top = 0f;
+            foreach (var filter in rule.prefab.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.sharedMesh)
+                    top = Mathf.Max(top, filter.sharedMesh.bounds.max.y * filter.transform.lossyScale.y + filter.transform.position.y);
+            return top * rule.scale.y;
         }
 
         const string EdgeTreesName = "EdgeTrees";
@@ -414,7 +439,7 @@ namespace CarParty.CombatGen
         {
             var trees = new List<int>();
             for (int r = 0; r < rules.Count; r++)
-                if (rules[r] != null && rules[r].prefab && rules[r].bury <= 0f && rules[r].scale.y >= 5f) trees.Add(r);
+                if (rules[r] != null && rules[r].prefab && rules[r].bury <= 0f && Tall(rules[r]) >= 7f) trees.Add(r);
             if (trees.Count == 0 || things.Count == 0) return 0;
 
             var holderRoot = new GameObject(EdgeTreesName).transform;

@@ -694,11 +694,9 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_Combat_Poligon
-  - Map_Combat_Travertine
-  - Map_Combat_Dino
-  - Map_Combat_Future
+  - Map_Combat_Gen_Jungle
   - Map_Combat_Gen_Meadow
+  - Map_Combat_Gen_Military
   - Map_Combat_Gen_Summit
   checkpoints: []
   tracks: {fileID: 0}
