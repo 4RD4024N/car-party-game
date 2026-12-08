@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 882c7dadcca70c34f807780c05637797, type: 3}
   m_Name: FxLibrary
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.FxLibrary
-  version: 5
+  version: 7
   smoke: {fileID: 2100000, guid: ae9c8068e943fbe44b6feaf06e10d921, type: 2}
   explosion: {fileID: 2100000, guid: 1f6852d18b499714eb2ccd04d80ab057, type: 2}
   fire: {fileID: 2100000, guid: 26cdfdfe8e1043b4e8bebf55244d84eb, type: 2}

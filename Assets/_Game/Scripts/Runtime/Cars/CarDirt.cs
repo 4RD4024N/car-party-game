@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CarParty.Core;
 using UnityEngine;
 
@@ -17,15 +18,27 @@ namespace CarParty.Cars
 
         static readonly int DirtId = Shader.PropertyToID("_Dirt"), DirtColorId = Shader.PropertyToID("_DirtColor"),
             DirtFrameId = Shader.PropertyToID("_DirtFrame"), ScrubId = Shader.PropertyToID("_Scrub");
+        static readonly int BrakeDustId = Shader.PropertyToID("_BrakeDust"), HeatId = Shader.PropertyToID("_Heat");
         // a sliding tyre's tread is rubbed clean within a third of a second and dulls again over a few
         const float ScrubRise = 3f, ScrubFade = 0.35f;
+        // slowing harder than this (m/s2) is the brakes, less is drag and lifting off
+        const float CoastDecel = 2.5f, HardestDecel = 12f;
+        // heat per (m/s2 over coasting) times m/s: one stop from 140 km/h brings a front disc to a glow; the rears do less of the work
+        const float HeatPerBraking = 1f / 600f, RearShare = 0.6f;
+        // cools on its own, faster in the wind of driving
+        const float CoolPerSecond = 0.07f, CoolPerSpeed = 0.004f;
+        // dust for the heat put in: a rim is black after some thirty hard stops
+        const float DustPerHeat = 1f / 30f;
         static readonly Color RoadGrime = new(0.34f, 0.28f, 0.21f);
 
         CarController car;
         CarVisuals visuals;
         Material bound;
         int boundBody = -1;
-        readonly float[] scrub = new float[4];
+        readonly float[] scrub = new float[4], heat = new float[4], brakeDust = new float[4];
+        readonly List<Renderer>[] wheelRenderers = { new(), new(), new(), new() };
+        static readonly List<Material> Scratch = new();
+        float lastSpeed;
         Vector3 lastPosition;
         float ground;
         float amount;
@@ -34,7 +47,11 @@ namespace CarParty.Cars
 
         public float Amount => amount;
 
-        public void Clean() => amount = 0f;
+        public void Clean()
+        {
+            amount = 0f;
+            System.Array.Clear(brakeDust, 0, brakeDust.Length);
+        }
 
         void Awake()
         {
@@ -74,6 +91,12 @@ namespace CarParty.Cars
                 boundBody = visuals.BodyVersion;
                 ground = MeasureGround();
                 System.Array.Clear(scrub, 0, scrub.Length);
+                System.Array.Clear(heat, 0, heat.Length);
+                for (int i = 0; i < wheelRenderers.Length; i++)
+                {
+                    wheelRenderers[i].Clear();
+                    if (i < car.Wheels.Count && car.Wheels[i].visual) car.Wheels[i].visual.GetComponentsInChildren(true, wheelRenderers[i]);
+                }
             }
 
             if (car.IsInWorld && moved > 0.0005f && moved < TeleportDistance)
@@ -115,19 +138,40 @@ namespace CarParty.Cars
                 grimed.SetMatrix(DirtFrameId, frame);
             }
 
+            // braking read off the car's own slowing, so every machine sees the same discs without knowing anyone's pedal
+            float dt = Time.deltaTime;
+            float speed = car.IsInWorld ? car.Velocity.magnitude : 0f;
+            float slowing = dt > 1e-5f && moved < TeleportDistance ? Mathf.Clamp((lastSpeed - speed) / dt, 0f, HardestDecel) : 0f;
+            lastSpeed = speed;
+            float braking = Mathf.Max(0f, slowing - CoastDecel) * speed * HeatPerBraking;
+
             var wheels = car.Wheels;
             for (int i = 0; i < scrub.Length && i < wheels.Count; i++)
             {
-                float sliding = car.IsInWorld && wheels[i].grounded ? Mathf.Clamp01(wheels[i].slide) : 0f;
-                scrub[i] = Mathf.MoveTowards(scrub[i], sliding, (sliding > scrub[i] ? ScrubRise : ScrubFade) * Time.deltaTime);
+                bool down = car.IsInWorld && wheels[i].grounded;
+                float sliding = down ? Mathf.Clamp01(wheels[i].slide) : 0f;
+                scrub[i] = Mathf.MoveTowards(scrub[i], sliding, (sliding > scrub[i] ? ScrubRise : ScrubFade) * dt);
+                float put = down ? braking * (wheels[i].steers ? 1f : RearShare) * dt : 0f;
+                heat[i] = Mathf.Clamp01(heat[i] + put - (CoolPerSecond + CoolPerSpeed * speed) * heat[i] * dt);
+                brakeDust[i] = Mathf.Min(1f, brakeDust[i] + put * DustPerHeat);
+
+                // whatever sits on the wheel now: a repainted rim is a fresh copy
+                foreach (var renderer in wheelRenderers[i])
+                {
+                    if (!renderer) continue;
+                    renderer.GetSharedMaterials(Scratch);
+                    foreach (var part in Scratch)
+                    {
+                        if (!CarVisuals.IsWheelPart(part)) continue;
+                        part.SetFloat(DirtId, amount);
+                        part.SetColor(DirtColorId, mud);
+                        part.SetFloat(ScrubId, scrub[i]);
+                        part.SetFloat(HeatId, heat[i]);
+                        part.SetFloat(BrakeDustId, brakeDust[i]);
+                    }
+                }
             }
-            foreach (var (wheel, tyre) in visuals.TyreMaterials)
-            {
-                if (!tyre) continue;
-                tyre.SetFloat(DirtId, amount);
-                tyre.SetColor(DirtColorId, mud);
-                tyre.SetFloat(ScrubId, wheel < scrub.Length ? scrub[wheel] : 0f);
-            }
+            Scratch.Clear();
         }
 
         // bottom of the tyres in car space, car standing: where the grime is measured up from

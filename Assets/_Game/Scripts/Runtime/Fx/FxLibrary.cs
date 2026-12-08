@@ -6,9 +6,9 @@ namespace CarParty.Fx
     /// <summary>The particle looks the library holds (see <see cref="FxLibrary"/>).</summary>
     public enum FxKind
     {
-        /// <summary>A soft white puff (4×4 flipbook, alpha blended): tyre and engine smoke, dust.</summary>
+        /// <summary>A soft white puff (4×4 flipbook, alpha blended, lit by CarParty/Fx Smoke): tyre and engine smoke, dust.</summary>
         Smoke,
-        /// <summary>A fireball cooling into sooty smoke (6×6 flipbook, alpha blended).</summary>
+        /// <summary>A fireball cooling into sooty smoke (6×6 flipbook, alpha blended, CarParty/Fx Smoke: glowing flame, lit soot).</summary>
         Explosion,
         /// <summary>Licks of fire (4×4 flipbook, additive): boost flame, burning.</summary>
         Fire,
@@ -31,7 +31,7 @@ namespace CarParty.Fx
     public class FxLibrary : ScriptableObject
     {
         /// <summary>Raised when the builder's output changes, so an older library is rebuilt.</summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 7;
 
         [SerializeField] int version;
         [SerializeField] Material smoke, explosion, fire, spark, flare, ring, debris, blob, beam;
@@ -132,6 +132,14 @@ namespace CarParty.Fx
             ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend,
         };
 
+        // CarParty/Fx Smoke reads these in this order: TEXCOORD1.yzw the centre, TEXCOORD2.xy age and random
+        static readonly List<ParticleSystemVertexStream> SmokeStreams = new()
+        {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color,
+            ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend,
+            ParticleSystemVertexStream.Center, ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX,
+        };
+
         /// <summary>Puts the library's kind on a particle system (material, flipbook, frame-blend streams, render mode); false without a library.</summary>
         public static bool Dress(ParticleSystem system, FxKind kind, float randomStart = 0f)
         {
@@ -159,7 +167,7 @@ namespace CarParty.Fx
                     ? new ParticleSystem.MinMaxCurve(0f, Mathf.Floor(frames * randomStart) / frames)
                     : new ParticleSystem.MinMaxCurve(0f);
                 sheet.cycleCount = 1;
-                renderer.SetActiveVertexStreams(FlipbookStreams);
+                renderer.SetActiveVertexStreams(kind is FxKind.Smoke or FxKind.Explosion ? SmokeStreams : FlipbookStreams);
             }
             else sheet.enabled = false;
 

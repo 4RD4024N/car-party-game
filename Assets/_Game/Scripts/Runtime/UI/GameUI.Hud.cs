@@ -704,6 +704,9 @@ namespace CarParty.UI
             float boosting = car && car.IsBoosting && car.IsInWorld && !(menuOpen && view is View.Main or View.Match)
                 ? Mathf.InverseLerp(8f, 40f, Mathf.Abs(car.ForwardSpeed)) : 0f;
             speedLines.Tick(boosting);
+            // the screen streaks from motorway speed up, whether boosting or not
+            bool driving = car && car.IsInWorld && !(menuOpen && view is View.Main or View.Match);
+            CarParty.Fx.ScreenFeel.Drive(driving ? Mathf.InverseLerp(26f, 62f, Mathf.Abs(car.ForwardSpeed)) : 0f, boosting);
         }
 
         // shoves and nudges (sumo, derby) show nothing

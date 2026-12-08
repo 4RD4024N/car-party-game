@@ -3,23 +3,35 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    // glass and tyres of a model with its own materials, on the car's own shaders (Car Glass, Car Tyre) so they dirty with the paint
-    // per-car copies: CarDirt feeds them, CarDamage cracks the glass
+    // everything but the paint and the lamps of a model with its own materials, on the car's own shaders (Car Glass, Car Tyre, Car Wheel, Car Trim)
+    // so they dirty with the paint. per-car copies: CarDirt feeds them, CarDamage cracks the glass
     public partial class CarVisuals
     {
         public const string GlassShaderName = "CarParty/Car Glass";
-        const string TyreShaderName = "CarParty/Car Tyre", LitShaderName = "Universal Render Pipeline/Lit";
+        const string TyreShaderName = "CarParty/Car Tyre", WheelShaderName = "CarParty/Car Wheel", TrimShaderName = "CarParty/Car Trim",
+            LitShaderName = "Universal Render Pipeline/Lit";
 
-        static Shader glassShader, tyreShader;
-        static readonly int AxleId = Shader.PropertyToID("_Axle"), HubId = Shader.PropertyToID("_Hub");
+        static Shader glassShader, tyreShader, wheelShader, trimShader;
 
+        // plain body material: no lamp (they glow and are CarLights' business), and nothing with maps the trim shader would drop
+        static bool IsPlainTrim(Material m, string name) =>
+            !name.Contains("Lens") && !name.Contains("Lamp") && !m.IsKeywordEnabled("_EMISSION") && !m.IsKeywordEnabled("_NORMALMAP")
+            && !m.IsKeywordEnabled("_METALLICSPECGLOSSMAP");
+        static readonly int AxleId = Shader.PropertyToID("_Axle"), HubId = Shader.PropertyToID("_Hub"), DiscId = Shader.PropertyToID("_Disc");
+
+        /// <summary>A per-car wheel material (tyre, rim or disc; a painted rim's copy too) that CarDirt may write to.</summary>
+        public static bool IsWheelPart(Material m) => m && m.shader && (m.shader == tyreShader || m.shader == wheelShader);
+
+        static bool IsWheelMetal(string name) => name.StartsWith("Rim") || name.StartsWith("Steel") || name.Contains("Disc");
+
+        // glass and trim copies by the model's material: one per car, shared by its renderers
         readonly Dictionary<Material, Material> glassCopies = new();
 
         /// <summary>Glass (and whatever else takes the body's grime) besides the paint. CarDamage adds its cracked panes.</summary>
         public readonly List<Material> GrimedMaterials = new();
 
-        /// <summary>One tyre material per wheel renderer; wheel is its index in the model's wheel nodes.</summary>
-        public readonly List<(int wheel, Material material)> TyreMaterials = new();
+        // tyre, rim and disc copies, one per wheel renderer and slot
+        readonly List<Material> wheelCopies = new();
 
         /// <summary>Bumps with every new body, so what follows its materials binds again.</summary>
         public int BodyVersion { get; private set; }
@@ -28,11 +40,11 @@ namespace CarParty.Cars
         {
             foreach (var copy in glassCopies.Values)
                 if (copy) Destroy(copy);
-            foreach (var (_, tyre) in TyreMaterials)
-                if (tyre) Destroy(tyre);
+            foreach (var copy in wheelCopies)
+                if (copy) Destroy(copy);
             glassCopies.Clear();
             GrimedMaterials.Clear();
-            TyreMaterials.Clear();
+            wheelCopies.Clear();
         }
 
         void DressTrim(CarModelLibrary.Entry entry)
@@ -40,11 +52,16 @@ namespace CarParty.Cars
             if (!Application.isPlaying || !entry.ownMaterials || !body) return;
             if (!glassShader) glassShader = Shader.Find(GlassShaderName);
             if (!tyreShader) tyreShader = Shader.Find(TyreShaderName);
+            if (!wheelShader) wheelShader = Shader.Find(WheelShaderName);
+            if (!trimShader) trimShader = Shader.Find(TrimShaderName);
+            string paintName = PaintName(entry);
+            var lampRig = body.Find(LampRigName);
             var wheels = new List<Transform>();
             foreach (string node in entry.wheelNodes) wheels.Add(FindDeep(body, node));
 
             foreach (var r in body.GetComponentsInChildren<Renderer>(true))
             {
+                if (lampRig && r.transform.IsChildOf(lampRig)) continue;
                 int wheel = wheels.FindIndex(w => w && (r.transform == w || r.transform.IsChildOf(w)));
                 var materials = r.sharedMaterials;
                 bool changed = false;
@@ -60,8 +77,20 @@ namespace CarParty.Cars
                         var tyre = TrimCopy(m, tyreShader);
                         tyre.SetFloat(SmoothnessId, 0.22f);
                         ShapeTyre(tyre, r, i);
-                        TyreMaterials.Add((wheel, tyre));
+                        wheelCopies.Add(tyre);
                         materials[i] = tyre;
+                        changed = true;
+                    }
+                    // the caliper stands still and stays as it is
+                    else if (wheel >= 0 && wheelShader && IsWheelMetal(n) && r is MeshRenderer && !r.name.StartsWith("caliper"))
+                    {
+                        var metal = TrimCopy(m, wheelShader);
+                        if (m.HasProperty(MetallicId)) metal.SetFloat(MetallicId, m.GetFloat(MetallicId));
+                        if (m.HasProperty(SmoothnessId)) metal.SetFloat(SmoothnessId, m.GetFloat(SmoothnessId));
+                        metal.SetFloat(DiscId, n.Contains("Disc") ? 1f : 0f);
+                        ShapeTyre(metal, r, i);
+                        wheelCopies.Add(metal);
+                        materials[i] = metal;
                         changed = true;
                     }
                     else if (wheel < 0 && glassShader && n.StartsWith("Glass") && !n.Contains("Lamp"))
@@ -74,6 +103,19 @@ namespace CarParty.Cars
                             GrimedMaterials.Add(glass);
                         }
                         materials[i] = glass;
+                        changed = true;
+                    }
+                    else if (wheel < 0 && trimShader && !n.StartsWith(paintName) && !n.StartsWith("Glass") && IsPlainTrim(m, n))
+                    {
+                        if (!glassCopies.TryGetValue(m, out var trim))
+                        {
+                            trim = TrimCopy(m, trimShader);
+                            if (m.HasProperty(MetallicId)) trim.SetFloat(MetallicId, m.GetFloat(MetallicId));
+                            if (m.HasProperty(SmoothnessId)) trim.SetFloat(SmoothnessId, m.GetFloat(SmoothnessId));
+                            glassCopies[m] = trim;
+                            GrimedMaterials.Add(trim);
+                        }
+                        materials[i] = trim;
                         changed = true;
                     }
                 }
@@ -95,7 +137,7 @@ namespace CarParty.Cars
             return copy;
         }
 
-        // a tyre's box in its own space is a flat disc: the thin axis is the axle, the wide ones its diameter
+        // a tyre's (rim's, disc's) box in its own space is a flat disc: the thin axis is the axle, the wide ones its diameter
         static void ShapeTyre(Material tyre, Renderer renderer, int slot)
         {
             if (!renderer.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) return;

@@ -12,6 +12,35 @@ namespace CarParty.Cars
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        static readonly int LensId = Shader.PropertyToID("_Lens"), HubId = Shader.PropertyToID("_Hub"), BrokenId = Shader.PropertyToID("_Broken");
+        static Material lampMaterial;
+
+        // the Car Lamp shader draws bulb, reflector and prisms; without it, the flat glow
+        static Material LampMaterial(Material glow)
+        {
+            if (!lampMaterial)
+            {
+                var shader = Shader.Find("CarParty/Car Lamp");
+                if (shader) lampMaterial = new Material(shader) { name = "CarLamp (shared)" };
+            }
+            return lampMaterial ? lampMaterial : glow;
+        }
+
+        // each lamp shell's middle and reach in its own space (the shader's hot spot)
+        readonly Dictionary<Renderer, Vector4> lampHubs = new();
+
+        Vector4 HubOf(Renderer lamp)
+        {
+            if (lampHubs.TryGetValue(lamp, out var hub)) return hub;
+            hub = Vector4.zero;
+            if (lamp.TryGetComponent(out MeshFilter filter) && filter.sharedMesh)
+            {
+                var box = filter.sharedMesh.bounds;
+                hub = new Vector4(box.center.x, box.center.y, box.center.z, box.extents.magnitude);
+            }
+            lampHubs[lamp] = hub;
+            return hub;
+        }
         static readonly Color White = new(1f, 0.92f, 0.8f);
 
         /// <summary>Headlight beams of every car here; the night hunt swaps in a torch-like style.</summary>
@@ -326,6 +355,7 @@ namespace CarParty.Cars
         {
             rig = currentRig;
             brokenLamps.Clear();
+            lampHubs.Clear();
             if (!rig) return;
             Renderer Find(string name, bool optional = false)
             {
@@ -344,7 +374,7 @@ namespace CarParty.Cars
             for (int side = 0; side < 2; side++)
                 if (!rearSignal[side]) rearSignal[side] = rearBrake[side];
 
-            Material glow = fx ? fx.GlowMaterial : null;
+            Material glow = LampMaterial(fx ? fx.GlowMaterial : null);
             foreach (var renderer in rig.GetComponentsInChildren<Renderer>(true))
                 PrepareLamp(renderer, glow);
 
@@ -609,12 +639,17 @@ namespace CarParty.Cars
         {
             if (!renderer) return;
             enabled &= Working(renderer);
+            // a smashed lamp stays drawn, dark and cracked, for as long as the car is in the world
+            bool broken = brokenLamps.Contains(renderer) && car.IsInWorld && renderer.sharedMaterial == lampMaterial;
             block ??= new MaterialPropertyBlock();
             // lamp meshes have no UVs: the radial glow sprite would sample its transparent corner
             block.SetTexture(BaseMapId, Texture2D.whiteTexture);
-            block.SetColor(BaseColorId, color * intensity);
-            renderer.enabled = enabled;
-            if (enabled) renderer.SetPropertyBlock(block);
+            block.SetColor(BaseColorId, broken ? Color.black : color * intensity);
+            block.SetFloat(LensId, color == White ? 0f : 1f);
+            block.SetFloat(BrokenId, broken ? 1f : 0f);
+            block.SetVector(HubId, HubOf(renderer));
+            renderer.enabled = enabled || broken;
+            if (renderer.enabled) renderer.SetPropertyBlock(block);
         }
 
         Renderer[] BodyRearLenses(Transform body, Material glow)

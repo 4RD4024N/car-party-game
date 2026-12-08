@@ -40,8 +40,16 @@ namespace CarParty.EditorTools
 
             var unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             var lit = Shader.Find("Universal Render Pipeline/Particles/Lit");
-            var smoke = Particle("M_FxSmoke", unlit, "T_SmokePuff", additive: false, Color.white, flipbook: true, softFar: 1.2f);
-            var explosion = Particle("M_FxExplosion", unlit, "T_Explosion", additive: false, Color.white, flipbook: true, softFar: 1.5f);
+            var smokeShader = Shader.Find("CarParty/Fx Smoke");
+            bool litSmoke = Compiles(smokeShader);
+            Compiles(Shader.Find("CarParty/Oil Slick"));
+            var smoke = litSmoke
+                ? Smoke("M_FxSmoke", smokeShader, "T_SmokePuff", FxKind.Smoke, softFar: 1.2f, heat: 0f, tearing: 0.8f)
+                : Particle("M_FxSmoke", unlit, "T_SmokePuff", additive: false, Color.white, flipbook: true, softFar: 1.2f);
+            // the fireball: its flames glow, its soot is lit; the flipbook already thins it out, so it tears less
+            var explosion = litSmoke
+                ? Smoke("M_FxExplosion", smokeShader, "T_Explosion", FxKind.Explosion, softFar: 1.5f, heat: 2.2f, tearing: 0.45f)
+                : Particle("M_FxExplosion", unlit, "T_Explosion", additive: false, Color.white, flipbook: true, softFar: 1.5f);
             var fire = Particle("M_FxFire", unlit, "T_Fire", additive: true, new Color(3f, 3f, 3f, 1f), flipbook: true, softFar: 0.6f);
             var spark = Particle("M_FxSpark", unlit, "T_Spark", additive: true, new Color(4f, 4f, 4f, 1f), flipbook: false, softFar: 0f);
             var flare = Particle("M_FxFlare", unlit, "T_Flare", additive: true, new Color(2.6f, 2.6f, 2.6f, 1f), flipbook: false, softFar: 0.8f);
@@ -128,6 +136,49 @@ namespace CarParty.EditorTools
             Toggle(material, "_FADING_ON", true);
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        // the lit smoke (CarParty/Fx Smoke): the shader's own defaults carry the look; the picture, the fades, the flame glow
+        // and how much it tears with age are set
+        static Material Smoke(string name, Shader shader, string texture, FxKind kind, float softFar, float heat, float tearing)
+        {
+            var material = LoadOrCreate(name, shader);
+            material.shaderKeywords = System.Array.Empty<string>();
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/{texture}.png"));
+            material.SetColor("_BaseColor", Color.white);
+            var tiles = FxLibrary.Tiles(kind);
+            material.SetVector("_Tiles", new Vector4(tiles.x, tiles.y, 0f, 0f));
+            material.SetFloat("_Heat", heat);
+            material.SetFloat("_Erosion", tearing);
+            material.SetFloat("_SoftDistance", softFar);
+            material.SetVector("_CameraFade", new Vector4(0.4f, 1.6f, 0f, 0f));
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        // compiles the shader as the game draws it (sun shadows, clustered lamps, fog); false and its errors logged when it has any
+        static bool Compiles(Shader shader)
+        {
+            if (!shader) return false;
+            var probe = new Material(shader);
+            ShaderUtil.CompilePass(probe, 0, true);
+            probe.EnableKeyword("_MAIN_LIGHT_SHADOWS_CASCADE");
+            probe.EnableKeyword("_ADDITIONAL_LIGHTS");
+            probe.EnableKeyword("_CLUSTER_LIGHT_LOOP");
+            probe.EnableKeyword("_REFLECTION_PROBE_BLENDING");
+            probe.EnableKeyword("FOG_EXP2");
+            ShaderUtil.CompilePass(probe, 0, true);
+            Object.DestroyImmediate(probe);
+            bool ok = true;
+            foreach (var message in ShaderUtil.GetShaderMessages(shader))
+            {
+                if (message.severity != UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error) continue;
+                Debug.LogError($"[CarParty] {shader.name} line {message.line}: {message.message}");
+                ok = false;
+            }
+            return ok;
         }
 
         static Material Debris(string name, Shader shader, Color color, float smoothness, float metallic)

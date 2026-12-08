@@ -30,6 +30,10 @@ namespace CarParty.Impact
             }
             float scale = viewer == Viewer.Spectator ? 0.5f : 1f;
             CameraShake.Add(Shake(e) * scale);
+            // a smash or worse sends a ring through the picture; the shake setting tames it with the rest
+            if (tier >= ImpactTier.Smash)
+                Fx.ScreenFeel.Shock(e.point, Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(ImpactEvent.SmashFrom, 28f, e.equivalent)) * scale
+                                             * GraphicsOptions.Shake.Value);
             if (tier == ImpactTier.Wreck && GraphicsOptions.Shake.Value > 0f)
                 DrivingCameraMotion.Pulse(Mathf.Lerp(3f, 6f, Mathf.InverseLerp(ImpactEvent.WreckFrom, 28f, e.equivalent)) * scale
                                           * GraphicsOptions.Shake.Value, 0.11f);

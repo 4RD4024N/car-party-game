@@ -62,6 +62,7 @@ namespace CarParty.Modes
 
         Transform root;
         Material warnMaterial, aimReadyMaterial, aimWaitMaterial, oilMaterial;
+        bool litOil;
         GameObject aimRing;
         ChaseCamera chase;
         NetworkPlayer lastWatched;
@@ -520,6 +521,7 @@ namespace CarParty.Modes
                 case ChaosKind.Oil:
                     var slick = ArenaKit.Cylinder(root, "OilSlick", drop.at + Vector3.up * 0.1f, radius * 2f, 0.02f, Color.white);
                     slick.GetComponent<Renderer>().sharedMaterial = oilMaterial;
+                    if (litOil) Fx.OilSlick.Set(slick.GetComponentsInChildren<Renderer>(), drop.at, radius);
                     slicks.Add((slick, Time.time + GameManager.ChaosOilSeconds));
                     SoundBank.PlayAt(SoundBank.Splat, drop.at, 0.9f);
                     break;
@@ -551,7 +553,9 @@ namespace CarParty.Modes
             warnMaterial = ArenaKit.Fade(new Color(1f, 0.2f, 0.1f, 0.42f));
             aimReadyMaterial = ArenaKit.Fade(new Color(1f, 0.72f, 0.1f, 0.34f));
             aimWaitMaterial = ArenaKit.Fade(new Color(0.65f, 0.68f, 0.75f, 0.2f));
-            oilMaterial = ArenaKit.Fade(new Color(0.05f, 0.03f, 0.1f, 0.85f));
+            // its own copy (destroyed with the drones); the flat colour only without the shader
+            litOil = Fx.OilSlick.Material;
+            oilMaterial = litOil ? new Material(Fx.OilSlick.Material) : ArenaKit.Fade(new Color(0.05f, 0.03f, 0.1f, 0.85f));
         }
 
         // round over: nothing of it stays in the air

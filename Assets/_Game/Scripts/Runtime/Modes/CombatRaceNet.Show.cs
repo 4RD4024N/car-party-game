@@ -384,6 +384,7 @@ namespace CarParty.Modes
                     : Shape(PrimitiveType.Cylinder, $"Drop_{id}", Weapons.Color(type), new Vector3(Weapons.OilRadius * 2f, 0.01f, Weapons.OilRadius * 2f), 0.04f);
             }
             var view = new DropView { go = go, kind = type, from = from, to = position, rotation = rotation };
+            if (!mine) view.oil = OilSlick.Dress(go);
             drops[id] = view;
             Lie(view, 0f);
             SoundBank.PlayAt(mine ? SoundBank.MineDrop : SoundBank.OilDrop, from, 0.8f);
@@ -485,6 +486,7 @@ namespace CarParty.Modes
             spread = Mathf.Max(0.01f, spread * left);
             t.SetPositionAndRotation(d.to, d.rotation);
             t.localScale = new Vector3(spread, 1f, spread);
+            OilSlick.Set(d.oil, d.to, Weapons.OilRadius * spread, d.rippled >= 0f ? d.age - d.rippled : -1f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

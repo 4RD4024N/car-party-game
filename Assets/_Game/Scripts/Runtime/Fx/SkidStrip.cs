@@ -6,11 +6,11 @@ namespace CarParty.Fx
     /// <summary>One tyre's mark built point by point (a TrailRenderer can't vary width along its length); long marks are chained stretches of at most MaxPoints, only the newest rebuilt per frame.</summary>
     public class SkidStrip : MonoBehaviour
     {
-        /// <summary>Mark point: position, half width (m), tread position along it, darkness.</summary>
+        /// <summary>Mark point: position, half width (m), tread position along it, darkness, how smeared (0 printed sharp, 1 dragged).</summary>
         public struct Point
         {
             public Vector3 position, normal, side;
-            public float half, u, alpha, born;
+            public float half, u, alpha, born, smear;
         }
 
         public const int MaxPoints = 48;
@@ -18,6 +18,8 @@ namespace CarParty.Fx
         const float FadeRefresh = 0.25f;    // finished stretch's ~6 s fade is slow, refresh sparsely
 
         float lifetime;
+        // 0 rubber on a hard road, 1 a rut in loose ground (the Skid Mark shader's uv1.x)
+        float loose;
         Color colour;
         readonly List<Point> points = new();
         Point head;
@@ -25,7 +27,9 @@ namespace CarParty.Fx
         float refreshAt;
         Mesh mesh;
         readonly List<Vector3> vertices = new();
+        readonly List<Vector3> normals = new();
         readonly List<Vector2> uvs = new();
+        readonly List<Vector2> kinds = new();
         readonly List<Color> colours = new();
         readonly List<int> triangles = new();
 
@@ -39,12 +43,13 @@ namespace CarParty.Fx
             return hasHead || points.Count > 0;
         }
 
-        public static SkidStrip Create(Material material, Color colour, float lifetime)
+        public static SkidStrip Create(Material material, Color colour, float lifetime, float loose = 0f)
         {
             var go = new GameObject("SkidMark");
             var strip = go.AddComponent<SkidStrip>();
             strip.colour = colour;
             strip.lifetime = lifetime;
+            strip.loose = Mathf.Clamp01(loose);
             strip.mesh = new Mesh { name = "SkidMark" };
             strip.mesh.MarkDynamic();
             go.AddComponent<MeshFilter>().sharedMesh = strip.mesh;
@@ -66,9 +71,9 @@ namespace CarParty.Fx
         }
 
         /// <summary>Tyre at position now: half is the half width, treadPerMetre how fast the tread runs (fast smears a streak), alpha the darkness. Points are laid every 35 cm, the newest end follows the tyre.</summary>
-        public void Add(Vector3 position, Vector3 normal, float half, float treadPerMetre, float alpha)
+        public void Add(Vector3 position, Vector3 normal, float half, float treadPerMetre, float alpha, float smear = 0f)
         {
-            var point = new Point { position = position, normal = normal, half = half, alpha = alpha, born = Time.time };
+            var point = new Point { position = position, normal = normal, half = half, alpha = alpha, born = Time.time, smear = smear };
             if (points.Count == 0)
             {
                 point.side = Vector3.zero;
@@ -147,7 +152,9 @@ namespace CarParty.Fx
         void Rebuild(float now)
         {
             vertices.Clear();
+            normals.Clear();
             uvs.Clear();
+            kinds.Clear();
             colours.Clear();
             triangles.Clear();
             int count = points.Count + (hasHead ? 1 : 0);
@@ -161,6 +168,11 @@ namespace CarParty.Fx
                 vertices.Add(p.position + across);
                 uvs.Add(new Vector2(p.u, 0f));
                 uvs.Add(new Vector2(p.u, 1f));
+                normals.Add(p.normal);
+                normals.Add(p.normal);
+                var kind = new Vector2(loose, p.smear);
+                kinds.Add(kind);
+                kinds.Add(kind);
                 var c = colour;
                 c.a = Mathf.Clamp01(p.alpha * Fade(now - p.born));
                 colours.Add(c);
@@ -173,7 +185,9 @@ namespace CarParty.Fx
             mesh.Clear();
             if (count < 2) return;
             mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
+            mesh.SetUVs(1, kinds);
             mesh.SetColors(colours);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();

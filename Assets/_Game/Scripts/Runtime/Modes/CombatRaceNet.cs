@@ -59,7 +59,7 @@ namespace CarParty.Modes
         class DropView
         {
             public GameObject go; public WeaponType kind; public Vector3 from, to; public Quaternion rotation;
-            public float age, leaving = -1f, rippled = -1f; public bool landed, armed; public int gushes;
+            public float age, leaving = -1f, rippled = -1f; public bool landed, armed; public int gushes; public Renderer[] oil;
         }
         class GunView { public ulong shooter, target; public bool backward; public float left, nextShot; public CombatKit kit; }
         class ShieldView { public GameObject go; public ulong player; public float until, seconds; public WeaponType kind; public int warned; }
@@ -661,6 +661,27 @@ namespace CarParty.Modes
             }
         }
 
+        static Material cloudMaterial;
+
+        // the smoke bomb's own copy of the lit smoke (CarParty/Fx Smoke): a wall to hide behind, so it barely tears open with age
+        // (only its rim frays), rolls in bigger, heavier billows and meets the ground over a longer fade. null on any other shader
+        static Material CloudMaterial(Material smoke)
+        {
+            if (cloudMaterial) return cloudMaterial;
+            if (!smoke || smoke.shader.name != "CarParty/Fx Smoke") return null;
+            cloudMaterial = new Material(smoke) { name = "SmokeBombCloud" };
+            cloudMaterial.SetFloat("_Erosion", 0.35f);
+            cloudMaterial.SetFloat("_ErosionSoft", 0.4f);
+            cloudMaterial.SetFloat("_Warp", 0.09f);
+            cloudMaterial.SetFloat("_NoiseScale", 2.4f);
+            cloudMaterial.SetFloat("_NoiseScroll", 0.2f);
+            cloudMaterial.SetFloat("_Bump", 1f);
+            cloudMaterial.SetFloat("_Wrap", 0.8f);
+            cloudMaterial.SetFloat("_Scatter", 0.8f);
+            cloudMaterial.SetFloat("_SoftDistance", 2.5f);
+            return cloudMaterial;
+        }
+
         static bool SmokeParticles(GameObject go, Vector3 centre)
         {
             if (!CarParty.Fx.FxLibrary.Instance) return false;
@@ -671,6 +692,8 @@ namespace CarParty.Modes
                 Destroy(system);
                 return false;
             }
+            var cloud = CloudMaterial(system.GetComponent<ParticleSystemRenderer>().sharedMaterial);
+            if (cloud) system.GetComponent<ParticleSystemRenderer>().sharedMaterial = cloud;
             var main = system.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 160;
@@ -696,6 +719,12 @@ namespace CarParty.Modes
             var spin = system.rotationOverLifetime;
             spin.enabled = true;
             spin.z = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
+            // slow churn: the cloud rolls in place instead of sitting as still cards
+            var churn = system.noise;
+            churn.enabled = true;
+            churn.strength = 0.5f;
+            churn.frequency = 0.15f;
+            churn.scrollSpeed = 0.25f;
             var colour = system.colorOverLifetime;
             colour.enabled = true;
             var g = new Gradient();

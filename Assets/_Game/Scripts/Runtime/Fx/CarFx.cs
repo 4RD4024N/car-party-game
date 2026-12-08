@@ -411,7 +411,7 @@ namespace CarParty.Fx
             {
                 mark.strip.TryGetLast(out var last);
                 mark.strip.Finish();
-                mark.strip = SkidStrip.Create(MarkMaterial(), ground.skidColor, SkidMarkLifetime);
+                mark.strip = SkidStrip.Create(MarkMaterial(), ground.skidColor, SkidMarkLifetime, Looseness(ground));
                 mark.strip.Seed(last);
             }
 
@@ -444,25 +444,38 @@ namespace CarParty.Fx
             float alpha = slide > 0f
                 ? Mathf.Clamp01(ground.skidColor.a * Mathf.Lerp(0.55f, 1f, strength) * Mathf.Lerp(1f, 1.25f, smear))
                 : ground.rollingMarks;
-            mark.strip.Add(contact, up, half, tread, alpha);
+            mark.strip.Add(contact, up, half, tread, alpha, smear);
         }
 
         SkidMark StartSkidMark(CarController.Wheel wheel, DriveSurface ground, float slide, Vector3 contact)
         {
             var mark = new SkidMark
             {
-                strip = SkidStrip.Create(MarkMaterial(), ground.skidColor, SkidMarkLifetime),
+                strip = SkidStrip.Create(MarkMaterial(), ground.skidColor, SkidMarkLifetime, Looseness(ground)),
                 ground = ground, slide = slide, lastContact = contact, lastTime = Time.time,
             };
             skidMarks[wheel] = mark;
             return mark;
         }
 
+        static Material markMaterial;
+
+        // the Skid Mark shader draws the tread itself; without it, the old textured strip
         Material MarkMaterial()
         {
+            if (!markMaterial)
+            {
+                var shader = Shader.Find("CarParty/Skid Mark");
+                if (shader) markMaterial = new Material(shader) { name = "SkidMark (shared)" };
+            }
+            if (markMaterial) return markMaterial;
             var library = FxLibrary.Instance;
             return library && library.Tread ? library.Tread : skidMaterial;
         }
+
+        // how far the ground gives under a tyre: a rut in sand or mud, laid rubber on tarmac (the same measure CarDirt muddies by)
+        static float Looseness(DriveSurface ground) =>
+            ground ? Mathf.Clamp01(ground.drivingDust * 0.5f + ground.debrisAmount * 0.4f) : 0f;
 
         // HDR glow so bloom catches flames, sparks and lamps: a brighter copy of the shared material
         static readonly int GlowBaseColorId = Shader.PropertyToID("_BaseColor"), GlowColorId = Shader.PropertyToID("_Color");
