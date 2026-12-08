@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17eae633fa8584b09a93b7efae797819, type: 3}
+  m_Name: RoadStyle_Dirt
+  m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatRoadStyle
+  surface: 1
+  asphalt: {fileID: 2100000, guid: c79a2ae3e375446fd92b6398cf5589d4, type: 2}
+  dirt: {fileID: 2100000, guid: b9fab5449288846948945628956b53a4, type: 2}
+  seam: {fileID: 2100000, guid: 18d1571985692435381d23af97113ac3, type: 2}
+  shoulderMin: 0.4
+  shoulderMax: 1
+  shoulderWavelength: 160
+  shoulderDepth: 0
+  shoulder: {fileID: 2100000, guid: e0c34858631084a44bb8e7e9ecfd207e, type: 2}
+  edgeLine: 0
+  edgeLineMaterial: {fileID: 2100000, guid: 5974ae862c51a4a82ab7ca9abd5a784a, type: 2}
+  vergeBumps: 0.12
+  earthFringe: 3.5

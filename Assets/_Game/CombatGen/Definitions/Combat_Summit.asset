@@ -1,0 +1,150 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a0f24bff64f8408d9f9c27eafb89530, type: 3}
+  m_Name: Combat_Summit
+  m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatTrackDefinition
+  seed: 3
+  skeleton:
+    targetLength: 4800
+    minPoints: 16
+    maxPoints: 24
+    minAspect: 1.05
+    maxAspect: 1.5
+    broadWobble: 0.24
+    tightWobble: 0.09
+    jitter: 0.3
+    hillHeight: 24
+    hillLength: 1100
+    bumpHeight: 4
+    bumpLength: 280
+    maxGrade: 0.1
+    minRadius: 18
+    minGap: 75
+    attempts: 60
+    halfWidth: 7
+  widths:
+    narrow: 4.8
+    normal: 7
+    wide: 13
+    wavelength: 420
+    narrowBelow: 0.3
+    wideAbove: 0.68
+    blend: 45
+    asymmetry: 0.12
+    startLength: 220
+    startWidth: 9
+    insideRadiusShare: 0.6
+  shoulder:
+    min: 0.8
+    max: 2.6
+    wavelength: 70
+    depth: 0.03
+  surface:
+    mode: 2
+    minBlock: 320
+    maxBlock: 780
+    asphaltStart: 1
+    startAsphalt: 240
+    seamSpread: 12
+    seamTracks: 30
+  edges:
+    verge: 6
+    vergeOutside: 11
+    vergeInside: 2.5
+    tightRadius: 60
+    straightRadius: 450
+    vergeWander: 1.5
+    vergeBumps: 0.25
+    minRun: 60
+    maxRun: 150
+    handover: 30
+    sameAsOtherSide: 0.25
+    blendOut: 25
+  recipe: {fileID: 11400000, guid: ee08cb4a7fb6540f48584e99c5e6b8ee, type: 2}
+  pieces: []
+  bridgeLook: 1
+  jumpTuning: 1
+  sampling:
+    spacing: 3
+    maxAngleStep: 3
+    minSpacing: 0.5
+    frameMode: 0
+    alpha: 0.5
+  analysis:
+    curvatureSmoothing: 12
+    cornerMaxRadius: 300
+    cornerMinTurn: 12
+    cornerMergeGap: 15
+    chicaneMaxGap: 40
+    hairpinTurn: 150
+    grip: 1
+    topSpeed: 60
+    acceleration: 5
+    braking: 9
+    minBrakeDrop: 3
+    racingLineEdgeMargin: 1.2
+    racingLineSpacing: 3
+    racingLineIterations: 250
+    bridgeClearance: 6
+  validation:
+    maxGrade: 0.13
+    maxBank: 8
+    foldMargin: 1.2
+  terrain:
+    enabled: 1
+    flatZones: []
+    margin: 140
+    resolution: 1025
+    platform: 1
+    blend: 70
+    maxSlope: 0.8
+    sinkUnderTrack: 0.3
+    terrainVerges: 1
+    seed: 1
+    amplitude: 40
+    scale: 380
+    octaves: 4
+    persistence: 0.48
+    lacunarity: 2.1
+    heightOffset: 8
+    coastDrop: 0
+    coastHeading: 200
+    coastStart: 0.15
+    coastWidth: 0.35
+    erosion: 0.35
+    layers:
+    - {fileID: 8574412962073106934, guid: e2e46ed24df9a42d6bf7456625c2da99, type: 2}
+    - {fileID: 8574412962073106934, guid: 89a9b9dd1bca24866999ba5a80b2d46d, type: 2}
+    - {fileID: 8574412962073106934, guid: 8c8fb2d42dfbe4419aed43476281eb67, type: 2}
+    rockSlope: 30
+    dirtAroundBarrier: 2.4
+    bridgeAbove: 2.5
+    pierSpacing: 14
+  road:
+    lateralSegments: 4
+    chunkLength: 100
+    generateColliders: 1
+  race:
+    maxGateSpacing: 220
+    minGateSpacing: 60
+    crossingClearance: 100
+    gridSlots: 8
+    gridFirstSlot: 8
+    gridSpacing: 8
+    gridColumnOffset: 3
+    pathSpacing: 4
+    fallBelow: 10
+  roadStyle: {fileID: 11400000, guid: d50664385a8764bd2b9b3c37ee0d066a, type: 2}
+  biome: {fileID: 11400000, guid: d5d572c608a8d4036a865a2bd040ef3f, type: 2}
+  skin: {fileID: 11400000, guid: ecf38464e84324df1bcef422fdff512b, type: 2}
+  scatterClearance: 7
+  stoneMaxSlope: 22

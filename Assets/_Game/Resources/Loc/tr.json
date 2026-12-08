@@ -91,6 +91,8 @@
   "map.Map_Race_Summit": "Zirve Yolu",
   "map.Map_Combat_Poligon": "Askeri Poligon",
   "map.Map_Combat_Travertine": "Pamukkale Travertenleri",
+  "map.Map_Combat_Gen_Summit": "Zirve Geçidi",
+  "map.Map_Combat_Gen_Meadow": "Çayır Geçidi",
   "map.Map_Combat_Dino": "Dinozor Vadisi",
   "map.Map_Combat_Future": "Gelecek Şehri",
 
@@ -112,6 +114,8 @@
   "map.maze.2": "Antik Tapınak",
   "map.maze.3": "Tozlu Raflar",
 
+  "hud.combat.offcourse": "YOLA DÖN",
+  "hud.combat.offcourse.sub": "{a} sn sonra yola konacaksın",
   "hud.combat.emp": "EMP · KONTROLLER KARIŞTI",
   "hud.combat.emp.sub": "{a} sn",
   "hud.combat.locked": "KİLİTLENDİ",

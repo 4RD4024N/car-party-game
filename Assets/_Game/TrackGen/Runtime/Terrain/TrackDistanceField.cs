@@ -106,6 +106,9 @@ namespace CarParty.TrackGen
 
         [Range(5f, 40f)] public float pierSpacing = 14f;
 
+        /// <summary>Reshapes the land near the road after the usual banks are made (null: none). Set in code by other generators, never saved.</summary>
+        [NonSerialized] public ITerrainShaper shaper;
+
         /// <summary>A copy with these pads as well as its own (the definition's list is left alone).</summary>
         public TrackTerrainSettings WithFlatZones(IEnumerable<TerrainFlatZone> more)
         {
@@ -114,6 +117,15 @@ namespace CarParty.TrackGen
             copy.flatZones.AddRange(more);
             return copy;
         }
+    }
+
+    /// <summary>Last say over the land's heights near the road: runs after the banks, smoothing, rain and flat zones.</summary>
+    public interface ITerrainShaper
+    {
+        /// <param name="field">The track's distance field, as the heights' grid.</param>
+        /// <param name="heights">Local y per grid point, [z, x]; change in place.</param>
+        /// <param name="hills">The bare land's height at a local x/z, without the track.</param>
+        void Shape(TrackDistanceField field, float[,] heights, Func<Vector2, float> hills);
     }
 
     public enum HeightmapResolution

@@ -1,0 +1,21 @@
+{
+    "name": "CarParty.CombatGen.Editor",
+    "rootNamespace": "CarParty.CombatGen.EditorTools",
+    "references": [
+        "CarParty.CombatGen",
+        "CarParty.CombatGen.Game",
+        "CarParty.TrackGen",
+        "CarParty.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

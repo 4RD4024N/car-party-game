@@ -698,6 +698,8 @@ MonoBehaviour:
   - Map_Combat_Travertine
   - Map_Combat_Dino
   - Map_Combat_Future
+  - Map_Combat_Gen_Meadow
+  - Map_Combat_Gen_Summit
   checkpoints: []
   tracks: {fileID: 0}
   onlyTrack: 
@@ -710,6 +712,11 @@ MonoBehaviour:
   gateHighlights: []
   nextGateColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   otherGateColor: {r: 0.35, g: 0.35, b: 0.4, a: 1}
+  offCourseBeyond: 30
+  offCourseSeconds: 10
+  padPush: 7
+  padBoost: 0.25
+  padCooldown: 1.5
   net: {fileID: 614448323}
   pickupSpacing: 170
   pickupLateral: 4.5

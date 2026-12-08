@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>SAVAŞ YARIŞI's four track maps, put alone and in order on the mode's list after the builders run</summary>
+    /// <summary>SAVAŞ YARIŞI's four track maps and the generated ones (Map_Combat_Gen_*), put alone and in order on the mode's list after the builders run</summary>
     // a rebuilt Playground arrives here with an empty list
     // to try one map, set onlyTrack on the Playground's CombatRaceMode to its scene name
     public static partial class PrototypeBuilder
@@ -31,10 +31,15 @@ namespace CarParty.EditorTools
         static void UpdateCombatMapList()
         {
             if (!File.Exists(PlaygroundScenePath)) return;
-            var built = CombatMapScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
+            var modelled = CombatMapScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
+            if (modelled.Length < CombatMapScenes.Length)
+                Debug.LogWarning($"[CarParty] Combat race: only {modelled.Length} of its {CombatMapScenes.Length} maps are built: {string.Join(", ", modelled)}");
+            // the combat generator's maps (CombatGen) stay on the list after the modelled ones
+            var generated = Directory.Exists(MapsFolder)
+                ? Directory.GetFiles(MapsFolder, "Map_Combat_Gen_*.unity").Select(Path.GetFileNameWithoutExtension).OrderBy(s => s).ToArray()
+                : new string[0];
+            var built = modelled.Concat(generated).ToArray();
             if (built.Length == 0) return;
-            if (built.Length < CombatMapScenes.Length)
-                Debug.LogWarning($"[CarParty] Combat race: only {built.Length} of its {CombatMapScenes.Length} maps are built: {string.Join(", ", built)}");
 
             // Read from the scene file first: the Playground is opened only when the list is really different.
             var found = Regex.Match(File.ReadAllText(PlaygroundScenePath),

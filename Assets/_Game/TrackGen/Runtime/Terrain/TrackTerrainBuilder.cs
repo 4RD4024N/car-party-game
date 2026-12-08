@@ -54,6 +54,7 @@ namespace CarParty.TrackGen
                 heights[z, x] = HeightAt(x, z);
             SmoothBanks();
             ApplyFlatZones();
+            settings.shaper?.Shape(field, heights, Hills);
 
             minHeight = float.MaxValue;
             maxHeight = float.MinValue;

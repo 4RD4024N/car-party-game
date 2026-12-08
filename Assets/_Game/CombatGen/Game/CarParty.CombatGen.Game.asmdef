@@ -1,0 +1,19 @@
+{
+    "name": "CarParty.CombatGen.Game",
+    "rootNamespace": "CarParty.CombatGen.Game",
+    "references": [
+        "CarParty.CombatGen",
+        "CarParty.TrackGen",
+        "CarParty.Runtime",
+        "Unity.Netcode.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -93,6 +93,7 @@ namespace CarParty.Modes
         {
             "Map_Race_Meadow", "Map_Race_Valley", "Map_Race_Summit",
             "Map_Combat_Poligon", "Map_Combat_Travertine", "Map_Combat_Dino", "Map_Combat_Future",
+            "Map_Combat_Gen_Meadow", "Map_Combat_Gen_Summit",
         };
 
         protected string TrackName => TrackScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
@@ -657,6 +658,33 @@ namespace CarParty.Modes
             float side = aheadLocal.x >= 0f ? -1f : 1f;
             Vector3 pass = target + right * side * 3.8f;
             return BotGoal.DriveTo(pass, wanted + 6f, boost: boostOk).AvoidingCars();
+        }
+
+        /// <summary>The map's track set (null on maps that give gates by hand).</summary>
+        protected RaceTrackSet TrackSet => tracks;
+
+        /// <summary>Host: puts a car back on the road at the nearest point of its current leg, facing along it, stopped.
+        /// It gains nothing (no gate is passed) and loses only the way back.</summary>
+        protected void PutOnRoad(NetworkPlayer player)
+        {
+            if (!player || track == null || track.path.Length < 2 || track.gatePathIndex.Length < track.gates.Length)
+            {
+                OnRespawnRequested(player);
+                return;
+            }
+            int passed = progress.GetValueOrDefault(player);
+            if (passed == 0)
+            {
+                PlaceAtSpawn(player);
+                return;
+            }
+            var path = track.path;
+            int i = ClosestOnLeg(track, passed, player.transform.position);
+            Vector3 direction = Flat(path[(i + 1) % path.Length] - path[i]);
+            if (direction.sqrMagnitude < 0.01f) direction = Flat(path[i] - path[(i - 1 + path.Length) % path.Length]);
+            pathCursor.Remove(player);
+            botHeadway.Remove(player);
+            player.Teleport(path[i] + Vector3.up * 0.6f, Quaternion.LookRotation(direction.normalized, Vector3.up));
         }
 
         // closest path point between the last gate passed and the next (before the start: the grid's stretch)

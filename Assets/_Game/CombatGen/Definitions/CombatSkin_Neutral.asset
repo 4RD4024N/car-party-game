@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6032ff3e463174bcd9fef0e44b0c417f, type: 3}
+  m_Name: CombatSkin_Neutral
+  m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatSkin
+  roles:
+  - role: cover
+    prefabs:
+    - {fileID: 7700887927124278960, guid: 999cb7074201c41019a190ef6031171a, type: 3}
+    - {fileID: 5218771142417564993, guid: b5fbb23492e1c4c1dabb086792b58dcb, type: 3}
+    - {fileID: 1612533014002113981, guid: 9942f5916556d4225bce479c99da5386, type: 3}
+    - {fileID: 4357787374936324177, guid: beefffffc1d414ed3872d57af1d9641d, type: 3}
+    - {fileID: 2829969174451327224, guid: 5c3d9676c46e54a3bb497fe355b8f3e5, type: 3}
+  - role: choke-gate
+    prefabs:
+    - {fileID: 4388115726179501051, guid: c72449b0c08fd4275bdc00b50c416b41, type: 3}
+    - {fileID: 551062414887696081, guid: f42b26ed169d4479b86956ce93da31f3, type: 3}
+    - {fileID: 4725981502986227490, guid: 756f30a7134784d149a3602aaaf5c738, type: 3}

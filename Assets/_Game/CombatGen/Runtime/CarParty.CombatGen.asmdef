@@ -1,0 +1,16 @@
+{
+    "name": "CarParty.CombatGen",
+    "rootNamespace": "CarParty.CombatGen",
+    "references": [
+        "CarParty.TrackGen"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>Blur-style combat race: gates and laps as in RaceMode on Map_Combat_* tracks, with power-up boxes in rows across the road, all run on the host; CombatRaceNet shows it on every machine.</summary>
-    public class CombatRaceMode : RaceMode
+    public partial class CombatRaceMode : RaceMode
     {
         [SerializeField] CombatRaceNet net;
         [Tooltip("Road between rows of power-up boxes (m).")]
@@ -272,6 +272,8 @@ namespace CarParty.Modes
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             if (!local || !local.IsInWorld) return base.HudCenter(local);
+            var offCourse = OffCourseCue(local);
+            if (!offCourse.main.IsEmpty) return offCourse;
             if (local.ScrambledFor > 0f)
                 return (new HudText("hud.combat.emp"), new HudText("hud.combat.emp.sub", Mathf.Ceil(local.ScrambledFor)));
             if (net && net.LockDistance >= 0f)
@@ -301,6 +303,7 @@ namespace CarParty.Modes
                 UpdateHelp();
             }
             TickPickups();
+            TickMap(deltaTime);
             TickProjectiles(deltaTime);
             TickDrops(deltaTime);
             TickBursts(deltaTime);
@@ -311,6 +314,11 @@ namespace CarParty.Modes
         void PlacePickups()
         {
             pickups.Clear();
+            if (PlaceMapPickups())
+            {
+                ShowPickups();
+                return;
+            }
             var path = Track != null ? Track.path : null;
             if (path == null || path.Length < 3) return;
             int n = path.Length;
@@ -340,6 +348,11 @@ namespace CarParty.Modes
                 }
                 travelled += segment;
             }
+            ShowPickups();
+        }
+
+        void ShowPickups()
+        {
             if (!net) return;
             var positions = new Vector3[pickups.Count];
             var types = new WeaponType[pickups.Count];

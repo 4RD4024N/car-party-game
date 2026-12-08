@@ -91,6 +91,8 @@
   "map.Map_Race_Summit": "Summit Road",
   "map.Map_Combat_Poligon": "Military Range",
   "map.Map_Combat_Travertine": "Pamukkale Terraces",
+  "map.Map_Combat_Gen_Summit": "Summit Pass",
+  "map.Map_Combat_Gen_Meadow": "Meadow Pass",
   "map.Map_Combat_Dino": "Dinosaur Valley",
   "map.Map_Combat_Future": "Future City",
 
@@ -112,6 +114,8 @@
   "map.maze.2": "Ancient Temple",
   "map.maze.3": "Dusty Stacks",
 
+  "hud.combat.offcourse": "BACK TO THE ROAD",
+  "hud.combat.offcourse.sub": "Put back on the road in {a} s",
   "hud.combat.emp": "EMP · CONTROLS SCRAMBLED",
   "hud.combat.emp.sub": "{a} s",
   "hud.combat.locked": "LOCKED ON",
