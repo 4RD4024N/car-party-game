@@ -19,7 +19,6 @@ namespace CarParty.EditorTools
         static readonly string[] LoosePropMaps =
         {
             "Map_Drift_Canyon", "Map_Drift_Pass", "Map_Drift_Port", "Map_Drift_Airfield",
-            "Map_Combat_Dino", "Map_Combat_Travertine", "Map_Combat_Future", "Map_Combat_Poligon",
             "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04",
             "Map_Park_03", "Map_Park_Cinema", "Map_Park_Stop", "Map_Parking", "Map_Cops_Prison",
             "Map_Bomb_Fisekhane",

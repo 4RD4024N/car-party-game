@@ -502,10 +502,38 @@ yükseklik haritası üstünde, yani saf veri.
 
 ---
 
-## 10. Temalar (ileriye dönük, şimdiki kapsamda yok)
+## 10. Temalar
 
-> Bu bölüm sadece yön göstermek için var. Şimdi yapılan tek şey `ICombatSkin` genişleme noktası ve bir nötr skin
-> (bölüm 2.3). Temalar ileride bu noktaya asset olarak takılacak.
+> **Durum (2026-12-08): iki tema yapıldı (çöl tatbikat alanı, dinozor ormanı).** Beyaz traverten ve neon şehir beğenilmedi, kaldırıldı; yerlerine başka temalar düşünülecek. Aşağıdaki 10.0 yapılanı anlatır. 10.1 ve sonrası ilk tasarım:
+> `CombatTheme` asset'i ve imza tehlikeleri henüz yok, tema şimdilik tanımın Look alanlarıyla kuruluyor.
+
+### 10.0 Yapılan: tema haritaları
+
+Menü: `Car Party/Combat Generator/Theme Maps/Build All` (ya da tek tek). Kod: `Editor/CombatThemes.cs`.
+Komut asset'leri yeniler, sahneleri yeniden kurmaz. Her tema bir tanım (`Definitions/Combat_<Key>.asset`), bir sahne
+(`Map_Combat_Gen_<Key>`) ve `Themes/<Key>/` altında asset'lerden oluşur: biyom, skin, yol profili, tarif ve malzemeler.
+
+| Anahtar | Ad | Zemin | Yol | Su | Kit (eski haritadan) |
+|---|---|---|---|---|---|
+| Military | Tatbikat Alanı / Training Ground | Kanyon kum, toprak, kızıl kaya; saman rengi çimen, kaktüs, sarı kuru çalı, ölü ağaç | kumlu toprak | yok | tanklar, sığınak, hangar, radar, helikopter, hedef, bayrak |
+| Jungle | Dinozor Ormanı / Dino Jungle | Çay yeşili çimen, toprak, yosunlu taş | çamurlu toprak | yeşil göl | brachiosaurus, raptor heykeli, fosil, kütük |
+
+- **Işık:** `CombatAtmosphere`, tanımın Look kısmında. Değerler eski haritanın `DriftAtmosphere` ayarlarından
+  alındı. `Game/CombatAtmosphereSetup` (build step) bunları sahneye uygular.
+- **Simge objeler (landmark):** `Race/Landmarks.cs`. Skin'in `landmark` rolü yoldan 60–200 m uzağa, birbirinden en az
+  140 m aralıkla, yola dönük yerleşir ve çarpışması yoktur. Ağaçlar bunlardan sonra dağıtılır, simgelerin çevresi
+  boş kalır.
+- **Olduğu gibi roller:** Skin rolündeki `asIs`, prefabın kendi ölçüsünde konmasını sağlar (tank, sığınak, bariyer).
+- **Kit çıkarma:** `Editor/ThemeKit.cs`. Eski haritaların FBX'leri malzemesiz içe aktarılıyor, malzemeler eski
+  sahnelerden obje adına göre okunuyor. Bazı objeler haritadaki bütün kopyaları tek mesh'te tutuyor (bir sıra
+  ağaç, bir silüet). `KeepOne` bu mesh'i bağlantılı parçalara ayırıp en büyük grubu bırakır.
+- **Renkli kopyalar:** `CombatThemes.Recoloured` bir prefabı başka renkte kopyalar (çölün sarı kuru çalıları, kaktüsler).
+- **Göl:** Ağaçlar göl kontrolünde kendi yüksekliğiyle değil, altındaki zeminle ölçülür. Pivotu tabanının üstünde
+  olan bir model (palmiye) suyun üstünde sayılıp göl dibine dikiliyordu.
+- **Parti modelleri:** `Art/Resources/Party/*.fbx` de malzemesiz geliyor (oyun `CityPalette`'i çalışma anında veriyor).
+  `ThemeKit.Paletted` bunların paletli kopyasını `Themes/Shared/` altına prefab olarak kaydeder.
+- **Seed:** Her tema kendi seed aralığından arar (20, 40…). Hatasız ve tarifin tamamını yerleştiren ilk seed
+  seçilir.
 
 Savaş haritasının görünüşü ve kimliği **temadan** gelir. Temalar mevcut el yapımı savaş haritalarından çıkıyor:
 o haritaların modelleri, malzemeleri ve hareketli düzenekleri zaten projede. Hafızadaki kural geçerli:

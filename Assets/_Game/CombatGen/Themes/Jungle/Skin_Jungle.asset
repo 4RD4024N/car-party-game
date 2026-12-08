@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6032ff3e463174bcd9fef0e44b0c417f, type: 3}
+  m_Name: Skin_Jungle
+  m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatSkin
+  roles:
+  - role: cover
+    prefabs:
+    - {fileID: 3433899637032673268, guid: 0bbd3fb7f87ec4e798cc32c85dab7e74, type: 3}
+    - {fileID: 3393195253482573111, guid: 3e418de8a7dd543209f91f839dc04be1, type: 3}
+    - {fileID: 7481512811971436539, guid: fd43fe31467c5493b976ca64f49ab320, type: 3}
+    asIs: 1
+  - role: choke-gate
+    prefabs:
+    - {fileID: 4357787374936324177, guid: beefffffc1d414ed3872d57af1d9641d, type: 3}
+    - {fileID: 2829969174451327224, guid: 5c3d9676c46e54a3bb497fe355b8f3e5, type: 3}
+    asIs: 0
+  - role: landmark
+    prefabs:
+    - {fileID: 8111906608548408175, guid: 239bd29c561894c479f8fe81a3e669ba, type: 3}
+    - {fileID: 1797139204919264691, guid: e2bde78b2393d40dc8c960eb210d19c6, type: 3}
+    - {fileID: 8325718330085035035, guid: 931d3e6e81299490ab64618b67b083d5, type: 3}
+    - {fileID: 1344035684148729822, guid: 4bd7dab3700cd44ec928be2a0b5ad056, type: 3}
+    asIs: 1

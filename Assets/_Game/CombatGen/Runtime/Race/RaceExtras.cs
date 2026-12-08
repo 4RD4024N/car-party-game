@@ -46,7 +46,9 @@ namespace CarParty.CombatGen
         public const float StartClearance = 90f;
         public const float MaxGap = 250f;
         const float FillSpacing = 180f;
-        const float MinSpotGap = 40f;
+        const float MinSpotGap = 70f;
+        // rows closer than this along the lap read as one long run of boxes: the lesser is dropped (2026-12-08)
+        public const float MinRowGap = 70f;
         const float PadSpacing = 500f;
         const int MaxBendPads = 4;
 
@@ -64,6 +66,7 @@ namespace CarParty.CombatGen
             var extras = new RaceExtras();
             foreach (var span in plan.pieces)
                 if (CombatPieces.Get(span.piece) is IPieceRaceData piece) piece.Contribute(plan, span, extras);
+            SpreadRows(plan, extras);
             FillRows(plan, extras);
             BendPads(plan, extras);
             Corridor(plan, extras);
@@ -127,8 +130,47 @@ namespace CarParty.CombatGen
             return false;
         }
 
+        // the pieces' rows kept apart: of two too close, the one over a jump or a reward stays, then the earlier
+        static void SpreadRows(CombatPlan plan, RaceExtras extras)
+        {
+            var rows = new List<(int start, float along, int rank)>();
+            for (int i = 0; i + RowSize <= extras.spots.Count; i += RowSize)
+            {
+                var spot = extras.spots[i];
+                rows.Add((i, Along(plan, spot.position), spot.airborne ? 2 : spot.reward ? 1 : 0));
+            }
+            if (rows.Count < 2) return;
+            var order = new List<int>();
+            for (int k = 0; k < rows.Count; k++) order.Add(k);
+            order.Sort((x, y) => rows[y].rank != rows[x].rank ? rows[y].rank.CompareTo(rows[x].rank) : rows[x].along.CompareTo(rows[y].along));
+            var kept = new List<float>();
+            var keep = new bool[rows.Count];
+            foreach (int k in order)
+            {
+                bool near = false;
+                foreach (float a in kept)
+                    if (Mathf.Abs(Mathf.DeltaAngle(0f, (rows[k].along - a) / plan.length * 360f)) / 360f * plan.length < MinRowGap) near = true;
+                if (near) continue;
+                keep[k] = true;
+                kept.Add(rows[k].along);
+            }
+            var spots = new List<PickupSpot>();
+            for (int k = 0; k < rows.Count; k++)
+                if (keep[k]) spots.AddRange(extras.spots.GetRange(rows[k].start, RowSize));
+            extras.spots.Clear();
+            extras.spots.AddRange(spots);
+        }
+
+        static bool FarFromRows(CombatPlan plan, List<float> rows, float along)
+        {
+            foreach (float a in rows)
+                if (Mathf.Abs(Mathf.DeltaAngle(0f, (along - a) / plan.length * 360f)) / 360f * plan.length < MinRowGap) return false;
+            return true;
+        }
+
         static void FillRows(CombatPlan plan, RaceExtras extras)
         {
+            var added = new List<float>();
             var taken = new List<float>();
             foreach (var spot in extras.spots) taken.Add(Along(plan, spot.position));
             taken.Add(StartClearance - MinSpotGap);
@@ -143,16 +185,20 @@ namespace CarParty.CombatGen
                 for (int r = 1; r <= rows; r++)
                 {
                     float along = gapFrom + r * step;
+                    // clear of a stretch boxes may not go on, and of the rows already set down in this gap (two that both
+                    // slid off one canyon used to land on its exit together)
+                    bool Open(float a) => !Blocked(plan, extras, a) && FarFromRows(plan, added, a);
                     // slide off a blocked stretch, a little at a time, either way, as far as the gap allows
                     float reach = Mathf.Max(r * step, (rows + 1 - r) * step) - MinSpotGap;
                     for (float shift = 0f; shift < reach; shift += 10f)
                     {
                         float later = along + shift, earlier = along - shift;
-                        if (later < gapTo - MinSpotGap && !Blocked(plan, extras, later)) { along = later; break; }
-                        if (earlier > gapFrom + MinSpotGap && !Blocked(plan, extras, earlier)) { along = earlier; break; }
+                        if (later < gapTo - MinSpotGap && Open(later)) { along = later; break; }
+                        if (earlier > gapFrom + MinSpotGap && Open(earlier)) { along = earlier; break; }
                     }
-                    if (Blocked(plan, extras, along)) continue;
+                    if (!Open(along)) continue;
                     AddRow(plan, extras, along);
+                    added.Add(along);
                 }
             }
         }

@@ -250,7 +250,9 @@ namespace CarParty.TrackGen
                         float beyond = Mathf.Abs(lateral) - barrier;
                         if (beyond > reach) continue;
 
-                        float y = Mathf.Lerp(a.position.y, b.position.y, t);
+                        // along the segment's line even just off its ends (a cell claimed a little before or after it):
+                        // clamped, a steep road's land became a staircase of the samples' heights, a lip at every step
+                        float y = Mathf.LerpUnclamped(a.position.y, b.position.y, raw);
                         float slope = Mathf.Lerp(slopeA, slopeB, t);
                         float onSurface = Mathf.Clamp(lateral, -barrier, barrier);
                         float surfaceY = y + slope * onSurface;

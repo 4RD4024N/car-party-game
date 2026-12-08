@@ -21,6 +21,7 @@ namespace CarParty.CombatGen
     {
         const float BankSlope = 0.45f;      // about 24°: grass, not rock
         const float FallBelow = 3.5f;
+        const float FallMargin = 10f;  // the fall box stops this far inside the deck's ends
         const float LakeClearance = 35f;    // no other stretch of road this near a lake's water
 
         public float Length(System.Random random, Vector2 wish) => random.Range(Mathf.Max(wish.x, 110f), Mathf.Max(wish.y, 150f));
@@ -67,15 +68,22 @@ namespace CarParty.CombatGen
                 PieceTools.FixEdge(plan, "open", span.from - 30f, span.to + 30f, right, default, 0.5f);
             PieceTools.CleanRoad(plan, span.from - 25f, span.to + 25f);
 
-            // the low ground under the deck, from a little below it down past the floor
-            float top = mid.position.y - FallBelow, bottom = basin.floorY - 8f;
+            // the low ground under the deck, from a little below the road's lowest point near it down past the floor (a
+            // road that dips off the bridge's end must never be inside it: a car driving there would be sent back), and
+            // along the road no further than the deck's ends
+            float lowest = float.PositiveInfinity;
+            for (float d = span.from - FallMargin; d <= span.to + FallMargin; d += 2f)
+                lowest = Mathf.Min(lowest, plan.samples[plan.SampleAt(d)].position.y);
+            float top = lowest - FallBelow, bottom = basin.floorY - 8f;
             var reach = basin.kind == BasinKind.Lake ? basin.WaterReach : new Vector2(0.5f * (span.to - span.from), 45f);
-            plan.fallZones.Add(new FallZone
-            {
-                centre = new Vector3(mid.position.x, 0.5f * (top + bottom), mid.position.z),
-                halfSize = new Vector3(reach.y, 0.5f * (top - bottom), reach.x),
-                forward = new Vector3(across.x, 0f, across.y),
-            });
+            float alongRoad = Mathf.Min(reach.x, 0.5f * (span.to - span.from) - FallMargin);
+            if (top > bottom + 1f && alongRoad > 5f)
+                plan.fallZones.Add(new FallZone
+                {
+                    centre = new Vector3(mid.position.x, 0.5f * (top + bottom), mid.position.z),
+                    halfSize = new Vector3(reach.y, 0.5f * (top - bottom), alongRoad),
+                    forward = new Vector3(across.x, 0f, across.y),
+                });
         }
 
         // a lake only where no other stretch of road comes near its water
@@ -97,8 +105,10 @@ namespace CarParty.CombatGen
         const float RailStep = 3f;
         // a railing only where the deck stands this far above the ground under it; the edge beam from a little lower
         const float RailAbove = 1.2f, BeamAbove = 0.4f;
-        // the concrete edge beam: this wide past the road's edge, its top this far above the road, down past the deck
-        const float BeamWidth = 0.9f, BeamRise = 0.25f, BeamDepth = 1.5f;
+        // the concrete edge beam: this wide past the road's edge, its top this far above the road, down past the deck. Low
+        // and bevelled on the road side so a wheel rolls up it (a kerb a car bounces off keeps everyone on the deck; a fall
+        // off the bridge is meant to be possible, 2026-12-08)
+        const float BeamWidth = 0.9f, BeamRise = 0.06f, BeamDepth = 1.5f, BeamBevel = 0.35f;
         // railings stand on the beam, this far out from the road's edge
         const float RailInset = 0.5f;
 
@@ -145,7 +155,7 @@ namespace CarParty.CombatGen
                 var inner = Edge(s, right, 0f);
                 var outer = Edge(s, right, BeamWidth);
                 vertices.Add(inner - s.up * 0.05f);            // 0 inner foot, just under the road
-                vertices.Add(inner + s.up * BeamRise);         // 1 inner top
+                vertices.Add(Edge(s, right, BeamBevel) + s.up * BeamRise); // 1 inner top, set back: the bevel
                 vertices.Add(outer + s.up * BeamRise);         // 2 outer top
                 vertices.Add(outer - s.up * BeamDepth);        // 3 outer foot, below the deck's face
                 if (k == 0) continue;

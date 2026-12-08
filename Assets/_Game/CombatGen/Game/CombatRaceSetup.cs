@@ -108,7 +108,11 @@ namespace CarParty.CombatGen.Game
                     ImpactSurfaceTag.Set(thing, ImpactSurface.MetalBarrier);
                     railings++;
                 }
-            if (railings > 0) build.root.gameObject.AddComponent<CombatRoundReset>();
+            if (railings > 0)
+            {
+                build.root.gameObject.AddComponent<CombatRoundReset>();
+                build.root.gameObject.AddComponent<RailingSweep>();
+            }
 
             // built inactive so the links wake up only once filled in (matters when built on load)
             var linksObject = new GameObject("MapLinks");
@@ -195,7 +199,19 @@ namespace CarParty.CombatGen.Game
         static void TagSurfaces(CombatBuild build)
         {
             foreach (var (thing, role) in build.props)
-                if (thing && role != CombatRoles.Railing) ImpactSurfaceTag.Set(thing, ImpactSurface.Concrete);
+            {
+                if (!thing || role == CombatRoles.Railing) continue;
+                ImpactSurfaceTag.Set(thing, ImpactSurface.Concrete);
+                // a tyre on a rock throws grit, on a tank or a bunker scuffs concrete; untagged they read as asphalt and
+                // left black skids across stone (the ramp's own material already says concrete)
+                if (role == CombatRoles.Ramp || role == CombatRoles.Landmark) continue;
+                var renderer = thing.GetComponentInChildren<Renderer>();
+                string material = renderer && renderer.sharedMaterial ? renderer.sharedMaterial.name.ToLowerInvariant() : "";
+                var ground = Surfaces.DriveSurfaceRegistry.Instance
+                    ? Surfaces.DriveSurfaceRegistry.Instance.Find(material.Contains("rock") || material.Contains("stone") ? "Gravel" : "Concrete")
+                    : null;
+                if (ground) Surfaces.DriveSurfaceTag.Set(thing, ground);
+            }
             var trees = build.root.Find("EdgeTrees");
             if (trees)
                 foreach (Transform holder in trees) ImpactSurfaceTag.Set(holder.gameObject, ImpactSurface.Wood);

@@ -123,18 +123,6 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Maps/Map_Park_Stop.unity
     guid: fd44565b520f7834f872872858273eea
   - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Combat_Poligon.unity
-    guid: efcd6b7c4a72201478d2c1f4fa7c00d2
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Combat_Travertine.unity
-    guid: 963ce9f0844e1e641b06b8e2913e6d3a
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Combat_Dino.unity
-    guid: 5e7848b7bbebcec4eac3620cb4a3ad5f
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Combat_Future.unity
-    guid: 79cd71777a24cb347810a04aedf4725b
-  - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Drift_Airfield.unity
     guid: 0ce7f1173fe55f84baa8dff4b5203ddc
   - enabled: 1
@@ -197,5 +185,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Combat_Gen_Summit.unity
     guid: 9259ccb428420493a922c8a9328eccc4
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Combat_Gen_Military.unity
+    guid: b582edc3dcc4c450988eb8a01a71698e
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Combat_Gen_Jungle.unity
+    guid: 68bc8faf486ea42fcb0e6a605bacb179
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

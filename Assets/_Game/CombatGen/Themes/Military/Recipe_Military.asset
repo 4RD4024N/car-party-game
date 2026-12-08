@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e5ca790bd8344e3798067540f2cd80e, type: 3}
+  m_Name: Recipe_Military
+  m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatRecipe
+  entries:
+  - piece: combat-zone
+    length: {x: 130, y: 170}
+    required: 1
+  - piece: crest-jump
+    length: {x: 0, y: 0}
+    required: 1
+  - piece: canyon
+    length: {x: 180, y: 240}
+    required: 0
+  - piece: combat-zone
+    length: {x: 110, y: 150}
+    required: 1
+  - piece: ramp
+    length: {x: 0, y: 0}
+    required: 0
+  - piece: chokepoint
+    length: {x: 40, y: 70}
+    required: 1
+  - piece: downhill
+    length: {x: 200, y: 280}
+    required: 0
+  - piece: combat-zone
+    length: {x: 100, y: 140}
+    required: 1
+  - piece: crest-jump
+    length: {x: 0, y: 0}
+    required: 0
+  - piece: chokepoint
+    length: {x: 40, y: 70}
+    required: 0
+  breathing: 60

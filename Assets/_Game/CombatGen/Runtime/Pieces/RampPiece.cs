@@ -109,11 +109,16 @@ namespace CarParty.CombatGen
             return mesh;
         }
 
-        // a row of boxes across the ramp's lane over where a fast car flies; nothing else on the run-up or landing
+        // a row of boxes across the ramp's lane at its lip, as high over the ramp as a box over the road: every car that
+        // takes the ramp drives through it, a low one too (hung in its flight path they were out of reach of a low or a
+        // slow car, 2026-12-08); nothing else on the run-up or landing
+        const float LipBack = 1.5f, OverRamp = 1.2f;
+
         public void Contribute(CombatPlan plan, PieceSpan span, RaceExtras into)
         {
             var (a, b) = Lane(plan, span);
-            RaceExtrasPlanner.AddRowAcross(plan, into, span.from + RampLength + 14f, a + 0.8f, b - 0.8f, RampHeight + 1.6f, true);
+            float along = RampLength - LipBack;
+            RaceExtrasPlanner.AddRowAcross(plan, into, span.from + along, a + 0.8f, b - 0.8f, RampHeight * along / RampLength + OverRamp, true);
             into.blocked.Add((span.from - RunUp, span.to));
         }
     }

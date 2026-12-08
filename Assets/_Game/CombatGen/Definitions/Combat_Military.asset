@@ -1,0 +1,166 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a0f24bff64f8408d9f9c27eafb89530, type: 3}
+  m_Name: Combat_Military
+  m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatTrackDefinition
+  seed: 20
+  skeleton:
+    targetLength: 4800
+    minPoints: 16
+    maxPoints: 24
+    minAspect: 1.05
+    maxAspect: 1.5
+    broadWobble: 0.24
+    tightWobble: 0.09
+    jitter: 0.3
+    hillHeight: 8
+    hillLength: 1100
+    bumpHeight: 3
+    bumpLength: 280
+    maxGrade: 0.09
+    minRadius: 18
+    minGap: 75
+    attempts: 60
+    halfWidth: 7
+  widths:
+    narrow: 4.8
+    normal: 7
+    wide: 13
+    wavelength: 420
+    narrowBelow: 0.3
+    wideAbove: 0.68
+    blend: 45
+    asymmetry: 0.12
+    startLength: 220
+    startWidth: 9
+    insideRadiusShare: 0.6
+  shoulder:
+    min: 0.8
+    max: 2.6
+    wavelength: 70
+    depth: 0.03
+  surface:
+    mode: 2
+    minBlock: 320
+    maxBlock: 780
+    asphaltStart: 1
+    startAsphalt: 240
+    seamSpread: 12
+    seamTracks: 30
+  edges:
+    verge: 6
+    vergeOutside: 11
+    vergeInside: 2.5
+    tightRadius: 60
+    straightRadius: 450
+    vergeWander: 1.5
+    vergeBumps: 0.25
+    minRun: 60
+    maxRun: 150
+    handover: 30
+    sameAsOtherSide: 0.25
+    blendOut: 25
+  recipe: {fileID: 11400000, guid: d801276bbdc604defa52415af2690498, type: 2}
+  pieces: []
+  bridgeLook: 1
+  jumpTuning: 1
+  sampling:
+    spacing: 3
+    maxAngleStep: 3
+    minSpacing: 0.5
+    frameMode: 0
+    alpha: 0.5
+  analysis:
+    curvatureSmoothing: 12
+    cornerMaxRadius: 300
+    cornerMinTurn: 12
+    cornerMergeGap: 15
+    chicaneMaxGap: 40
+    hairpinTurn: 150
+    grip: 1
+    topSpeed: 60
+    acceleration: 5
+    braking: 9
+    minBrakeDrop: 3
+    racingLineEdgeMargin: 1.2
+    racingLineSpacing: 3
+    racingLineIterations: 250
+    bridgeClearance: 6
+  validation:
+    maxGrade: 0.13
+    maxBank: 8
+    foldMargin: 1.2
+  terrain:
+    enabled: 1
+    flatZones: []
+    margin: 140
+    resolution: 1025
+    platform: 1
+    blend: 70
+    maxSlope: 0.8
+    sinkUnderTrack: 0.3
+    terrainVerges: 1
+    seed: 1
+    amplitude: 10
+    scale: 600
+    octaves: 4
+    persistence: 0.48
+    lacunarity: 2.1
+    heightOffset: 2
+    coastDrop: 0
+    coastHeading: 200
+    coastStart: 0.15
+    coastWidth: 0.35
+    erosion: 0.35
+    layers:
+    - {fileID: 8574412962073106934, guid: 87f5b146ee9eb8b4bb5061d70c439d69, type: 2}
+    - {fileID: 8574412962073106934, guid: a34ff93e1b5797845bce196ab38f046b, type: 2}
+    - {fileID: 8574412962073106934, guid: 6068d7becafe9544e9a4df3d08f24a88, type: 2}
+    rockSlope: 30
+    dirtAroundBarrier: 2.4
+    bridgeAbove: 2.5
+    pierSpacing: 14
+  road:
+    lateralSegments: 4
+    chunkLength: 100
+    generateColliders: 1
+  race:
+    maxGateSpacing: 220
+    minGateSpacing: 60
+    crossingClearance: 100
+    gridSlots: 8
+    gridFirstSlot: 8
+    gridSpacing: 8
+    gridColumnOffset: 3
+    pathSpacing: 4
+    fallBelow: 10
+  atmosphere:
+    enabled: 1
+    reach: 2600
+    sunAngles: {x: 74, y: -35, z: 0}
+    sunColour: {r: 1, g: 0.96, b: 0.86, a: 1}
+    sunIntensity: 1.6
+    fogColour: {r: 0.82, g: 0.76, b: 0.62, a: 1}
+    fogDensity: 0.0011
+    skyColour: {r: 0.74, g: 0.78, b: 0.78, a: 1}
+    ambientSky: {r: 0.62, g: 0.7, b: 0.82, a: 1}
+    ambientEquator: {r: 0.86, g: 0.78, b: 0.64, a: 1}
+    ambientGround: {r: 0.56, g: 0.47, b: 0.34, a: 1}
+    ambientIntensity: 0.95
+    skyStyle: 0
+  water: {fileID: 0}
+  landmarks: 12
+  roadStyle: {fileID: 11400000, guid: 91d541ad677774747be090f84946482e, type: 2}
+  biome: {fileID: 11400000, guid: f73dcd646b9dc438785f60a5ba5d8ca5, type: 2}
+  skin: {fileID: 11400000, guid: f8d3969bfdafc4855bb21ade93c4890b, type: 2}
+  scatterClearance: 7
+  stoneMaxSlope: 22

@@ -99,6 +99,7 @@ namespace CarParty.CombatGen.EditorTools
             generator.WaterMaterial = LakeWater();
             generator.RailingMaterial = Load("M_TrackGen_Armco");
             go.AddComponent<CombatDriveSurfaces>();
+            go.AddComponent<CarParty.CombatGen.Game.CombatAtmosphereSetup>();
             go.AddComponent<CombatRaceSetup>().SetLook(shownName, Load("M_TrackGen_Concrete"),
                 AssetDatabase.LoadAssetAtPath<Material>(BannerMaterialPath), PadMaterial());
         }

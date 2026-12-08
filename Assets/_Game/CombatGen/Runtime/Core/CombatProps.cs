@@ -33,6 +33,27 @@ namespace CarParty.CombatGen
             return go;
         }
 
+        /// <summary>A prefab at its own size, turned to face <paramref name="lookAt"/> (local), no colliders added: scenery out of reach.</summary>
+        public static GameObject PlaceAsIs(CombatBuild build, GameObject prefab, Vector3 localPosition, System.Random random, string name,
+            Vector3 lookAt)
+        {
+            if (!prefab) return null;
+            var parent = build.root.Find(PiecesRootName);
+            if (!parent)
+            {
+                parent = new GameObject(PiecesRootName).transform;
+                parent.SetParent(build.root, false);
+            }
+            var go = Object.Instantiate(prefab, parent);
+            go.name = $"{name}_{parent.childCount:000}";
+            var facing = lookAt - localPosition;
+            facing.y = 0f;
+            float yaw = facing.sqrMagnitude > 1f ? Quaternion.LookRotation(facing).eulerAngles.y + random.Range(-25f, 25f) : random.Range(0f, 360f);
+            go.transform.SetLocalPositionAndRotation(localPosition, Quaternion.Euler(0f, yaw, 0f));
+            build.props.Add((go, CombatRoles.Landmark));
+            return go;
+        }
+
         const float RailHeight = 0.75f, PostHeight = 0.95f;
 
         /// <summary>
@@ -84,6 +105,8 @@ namespace CarParty.CombatGen
         {
             var main = Place(build, role, random, localPosition, up, size, name, height, 1.5f);
             if (!main) return null;
+            var skin = build.plan.definition.skin;
+            if (skin && skin.AsIs(role)) return main;
             int small = 2 + random.Next(2);
             var side = Vector3.Cross(up, along).normalized;
             for (int k = 0; k < small; k++)
@@ -118,10 +141,16 @@ namespace CarParty.CombatGen
             }
             var go = Object.Instantiate(prefab, parent);
             go.name = $"{name}_{parent.childCount:000}";
-            float scale = PieceTools.ScaleFor(prefab, size);
+            bool asIs = skin && skin.AsIs(role);
+            if (asIs)
+            {
+                size = 0f;
+                height = 0f;
+            }
+            float scale = asIs ? 1f : PieceTools.ScaleFor(prefab, size);
             go.transform.localScale = prefab.transform.localScale * scale;
             // sunk a little so a rounded underside never floats
-            go.transform.localPosition = localPosition - up * (0.18f * size);
+            go.transform.localPosition = localPosition - up * (asIs ? 0.05f : 0.18f * size);
             go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, yaw, 0f);
             if (height > 0f)
             {
@@ -144,8 +173,19 @@ namespace CarParty.CombatGen
             }
             if (!go.GetComponentInChildren<Collider>())
                 foreach (var filter in go.GetComponentsInChildren<MeshFilter>())
-                    if (filter.sharedMesh)
-                        filter.gameObject.AddComponent<MeshCollider>().convex = true;
+                {
+                    var mesh = filter.sharedMesh;
+                    if (!mesh) continue;
+                    // a mesh collider made at run time needs the mesh's data on the CPU: an imported model without
+                    // Read/Write has none in a build (it works in the editor only), so it gets a box round its bounds
+                    if (mesh.isReadable) filter.gameObject.AddComponent<MeshCollider>().convex = true;
+                    else
+                    {
+                        var box = filter.gameObject.AddComponent<BoxCollider>();
+                        box.center = mesh.bounds.center;
+                        box.size = mesh.bounds.size;
+                    }
+                }
 #if UNITY_EDITOR
             foreach (var t in go.GetComponentsInChildren<Transform>())
                 UnityEditor.GameObjectUtility.SetStaticEditorFlags(t.gameObject,

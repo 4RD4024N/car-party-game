@@ -34,9 +34,18 @@ namespace CarParty.CombatGen
         {
             public string role;
             public List<GameObject> prefabs = new();
+            [Tooltip("Placed at their own size, never stretched, no stones round them (tanks, logs, columns); off: sized like rocks.")]
+            public bool asIs;
         }
 
         public List<Role> roles = new();
+
+        public bool AsIs(string role)
+        {
+            foreach (var r in roles)
+                if (r != null && r.role == role) return r.asIs;
+            return false;
+        }
 
         public IReadOnlyList<GameObject> For(string role)
         {

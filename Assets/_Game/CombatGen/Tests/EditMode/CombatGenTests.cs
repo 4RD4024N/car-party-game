@@ -329,6 +329,21 @@ namespace CarParty.CombatGen.Tests
         }
 
         [Test]
+        public void RowsNeverStackUp([ValueSource(nameof(Seeds))] int seed)
+        {
+            var plan = Plan(seed);
+            var extras = RaceExtrasPlanner.Plan(plan);
+            var rows = new List<float>();
+            for (int i = 0; i < extras.spots.Count; i += RaceExtrasPlanner.RowSize) rows.Add(RaceExtrasPlanner.Along(plan, extras.spots[i].position));
+            rows.Sort();
+            for (int i = 0; i < rows.Count; i++)
+            {
+                float gap = i + 1 < rows.Count ? rows[i + 1] - rows[i] : rows[0] + plan.length - rows[i];
+                Assert.GreaterOrEqual(gap, RaceExtrasPlanner.MinRowGap - 8f, $"rows at {rows[i]:0} m and {gap:0} m on");
+            }
+        }
+
+        [Test]
         public void CorridorCoversTheRoad()
         {
             var plan = Plan(3);
@@ -401,6 +416,17 @@ namespace CarParty.CombatGen.Tests
             Assert.Less(box.centre.y + box.halfSize.y, mid.position.y - 3f);
             Assert.Less(new Vector2(box.centre.x - mid.position.x, box.centre.z - mid.position.z).magnitude, 5f);
             Assert.Less(Mathf.Max(mid.widthLeft, mid.widthRight), 6.6f);
+            // nowhere on the road is a car inside it (a road dipping off the deck's end sent cars back, 2026-12-08)
+            var forward = box.forward.normalized;
+            var right = Vector3.Cross(Vector3.up, forward).normalized;
+            foreach (var s in plan.samples)
+                foreach (float lateral in new[] { -s.widthLeft, 0f, s.widthRight })
+                {
+                    var local = s.position + s.right * lateral + Vector3.up * 0.3f - box.centre;
+                    bool inside = Mathf.Abs(local.y) <= box.halfSize.y && Mathf.Abs(Vector3.Dot(local, right)) <= box.halfSize.x
+                                  && Mathf.Abs(Vector3.Dot(local, forward)) <= box.halfSize.z;
+                    Assert.IsFalse(inside, $"road at {s.distance:0} m is inside the fall box");
+                }
         }
 
         static Basin Basin(BasinKind kind) => new()
@@ -460,7 +486,7 @@ namespace CarParty.CombatGen.Tests
         }
 
         [Test]
-        public void RampGetsABoxRowOverItsLanding()
+        public void RampGetsABoxRowOnItsLip()
         {
             var plan = Plan(2, ("combat-zone", 120f, 160f), ("ramp", 0f, 0f), ("canyon", 180f, 240f));
             var ramp = plan.pieces.FirstOrDefault(p => p.piece == "ramp");
