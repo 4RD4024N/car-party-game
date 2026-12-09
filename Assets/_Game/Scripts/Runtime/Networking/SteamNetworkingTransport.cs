@@ -336,7 +336,22 @@ namespace CarParty.Networking
                 : serverConnection;
             if (connection == HSteamNetConnection.Invalid || !SteamBootstrap.IsReady) return null;
             SteamNetworkingSockets.GetDetailedConnectionStatus(connection, out string report, 16 * 1024);
-            return report;
+            return $"ICE setting on this link: {ConfigInt(connection, ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable)}"
+                   + " (-1 user default, 0 off, 2 private, 4 public, 6 both)\n" + report;
+        }
+
+        static string ConfigInt(HSteamNetConnection connection, ESteamNetworkingConfigValue key)
+        {
+            IntPtr value = Marshal.AllocHGlobal(sizeof(int));
+            try
+            {
+                ulong size = sizeof(int);
+                var result = SteamNetworkingUtils.GetConfigValue(key, ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Connection,
+                    (IntPtr)(long)connection.m_HSteamNetConnection, out _, value, ref size);
+                return result >= ESteamNetworkingGetConfigValueResult.k_ESteamNetworkingGetConfigValue_OK
+                    ? Marshal.ReadInt32(value).ToString() : result.ToString();
+            }
+            finally { Marshal.FreeHGlobal(value); }
         }
 
         // a POP id is its 3-4 letter code packed into an int, e.g. "fra"

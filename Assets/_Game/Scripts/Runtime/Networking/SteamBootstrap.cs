@@ -62,14 +62,30 @@ namespace CarParty.Networking
         {
             int mode = Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Private
                      | Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Public;
+            if (!SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable, mode))
+                Debug.LogWarning("[Steam] Could not enable direct P2P (ICE); links stay on the relay");
+            if (Debug.isDebugBuild) LogRendezvous();
+        }
+
+        // editor and dev builds: Steam's own account of how each P2P link picks its route (ICE candidates, why not direct)
+        static FSteamNetworkingSocketsDebugOutput steamLog;
+
+        static void LogRendezvous()
+        {
+            steamLog ??= (type, message) => Debug.Log("[SteamNet] " + message);
+            SteamNetworkingUtils.SetDebugOutputFunction(ESteamNetworkingSocketsDebugOutputType.k_ESteamNetworkingSocketsDebugOutputType_Verbose, steamLog);
+            SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_LogLevel_P2PRendezvous,
+                (int)ESteamNetworkingSocketsDebugOutputType.k_ESteamNetworkingSocketsDebugOutputType_Verbose);
+        }
+
+        static bool SetGlobal(ESteamNetworkingConfigValue key, int value)
+        {
             var arg = System.Runtime.InteropServices.Marshal.AllocHGlobal(sizeof(int));
             try
             {
-                System.Runtime.InteropServices.Marshal.WriteInt32(arg, mode);
-                if (!SteamNetworkingUtils.SetConfigValue(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable,
-                        ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global, System.IntPtr.Zero,
-                        ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32, arg))
-                    Debug.LogWarning("[Steam] Could not enable direct P2P (ICE); links stay on the relay");
+                System.Runtime.InteropServices.Marshal.WriteInt32(arg, value);
+                return SteamNetworkingUtils.SetConfigValue(key, ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global,
+                    System.IntPtr.Zero, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32, arg);
             }
             finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(arg); }
         }
@@ -82,6 +98,9 @@ namespace CarParty.Networking
         void OnApplicationQuit()
         {
             if (!IsReady) return;
+            // the callback dies with this domain; Steam must not call it after a script reload
+            if (steamLog != null)
+                SteamNetworkingUtils.SetDebugOutputFunction(ESteamNetworkingSocketsDebugOutputType.k_ESteamNetworkingSocketsDebugOutputType_None, null);
             SteamAPI.Shutdown();
             IsReady = false;
         }
