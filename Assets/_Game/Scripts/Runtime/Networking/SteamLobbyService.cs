@@ -285,7 +285,15 @@ namespace CarParty.Networking
 
         public void OpenInviteOverlay()
         {
-            if (InLobby) SteamFriends.ActivateGameOverlayInviteDialog(CurrentLobby);
+            if (!InLobby) return;
+            if (SteamUtils.IsOverlayEnabled())
+            {
+                SteamFriends.ActivateGameOverlayInviteDialog(CurrentLobby);
+                return;
+            }
+            // no overlay in this process (see Tools/SteamEarlyOverlay): Steam's own friends window still has "Invite to game"
+            Debug.LogWarning("[Steam] Overlay not available; opening the Steam friends list to invite from");
+            Application.OpenURL("steam://open/friends");
         }
 
         bool Ready(Action<CSteamID, string> onDone)

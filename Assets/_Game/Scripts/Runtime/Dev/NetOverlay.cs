@@ -43,6 +43,7 @@ namespace CarParty.Dev
             if (!visible) return;
             if (keyboard.f4Key.wasPressedThisFrame) NetSim.Set(Next(LagSteps, NetSim.LagMs), NetSim.LossPercent);
             if (keyboard.f5Key.wasPressedThisFrame) NetSim.Set(NetSim.LagMs, Next(LossSteps, NetSim.LossPercent));
+            if (keyboard.f6Key.wasPressedThisFrame) CopyLinkReport();
             if (Time.unscaledTime >= nextRefresh || keyboard.f4Key.wasPressedThisFrame || keyboard.f5Key.wasPressedThisFrame)
             {
                 nextRefresh = Time.unscaledTime + RefreshSeconds;
@@ -85,7 +86,7 @@ namespace CarParty.Dev
             if (!SteamBootstrap.IsReady) text.Append("needs Steam");
             else if (network && network.IsListening && !steam) text.Append("Steam links only, not this one");
             else text.Append(NetSim.Active ? $"+{NetSim.LagMs} ms RTT, {NetSim.LossPercent:0.#}% loss" : "off");
-            text.Append("   [F4 lag  F5 loss]\n");
+            text.Append("   [F4 lag  F5 loss  F6 copy link report]\n");
 
             if (!network || !network.IsListening)
             {
@@ -140,6 +141,19 @@ namespace CarParty.Dev
             var local = NetworkPlayer.Local;
             var car = local ? local.GetComponent<CarController>() : null;
             if (car) text.Append($"\nhit echo window {car.HitEchoWindow * 1000f:0} ms\n");
+        }
+
+        // F6: Steam's detailed report of every link (route, ICE candidates, why not direct) to the clipboard and the log
+        static void CopyLinkReport()
+        {
+            var network = NetworkManager.Singleton;
+            if (!network || !network.IsListening || network.NetworkConfig?.NetworkTransport is not SteamNetworkingTransport steam) return;
+            var report = new StringBuilder();
+            foreach (ulong id in steam.LinkIds)
+                report.Append("=== ").Append(LinkName(network, id)).Append(" ===\n").Append(steam.DetailedStatus(id) ?? "(no report)").Append('\n');
+            if (report.Length == 0) return;
+            GUIUtility.systemCopyBuffer = report.ToString();
+            Debug.Log("[NetOverlay] Link report (copied to clipboard):\n" + report);
         }
 
         static string LinkName(NetworkManager network, ulong clientId)

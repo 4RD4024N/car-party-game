@@ -328,6 +328,17 @@ namespace CarParty.Networking
             return true;
         }
 
+        /// <summary>Steam's own report on a link: route, ICE candidates and why a direct route was or wasn't used.</summary>
+        public string DetailedStatus(ulong clientId)
+        {
+            var connection = isServer
+                ? clientToConnection.GetValueOrDefault(clientId, HSteamNetConnection.Invalid)
+                : serverConnection;
+            if (connection == HSteamNetConnection.Invalid || !SteamBootstrap.IsReady) return null;
+            SteamNetworkingSockets.GetDetailedConnectionStatus(connection, out string report, 16 * 1024);
+            return report;
+        }
+
         // a POP id is its 3-4 letter code packed into an int, e.g. "fra"
         static string PopName(uint id)
         {
