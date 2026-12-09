@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>PARK USTASI's car fair (Map_Park_03) in motion: turntable bays that carry cars, show cars, truss rings, banners, bay beams. All driven by the server clock</summary>
+    /// <summary>PARK USTASI's car fair (Map_Park_03): turntable bays that carry cars, show cars, truss rings, banners, bay beams, all on the server clock</summary>
     [DisallowMultipleComponent]
     public sealed class ParkExpoRig : MonoBehaviour
     {

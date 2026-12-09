@@ -1,8 +1,7 @@
 """
-The sports saloon ("Spor Sedan"): a low three-box touring car of the early nineties - long bonnet over an inline
-six, the cabin set back, a short high boot; box arches, bumpers and sills as one band round the car, a splitter and
-a boot wing. Built for Unity (ARABA_MODELI_TEKNIK.md) from designed surfaces (carskin.py), with the details and
-wheels of carparts.py / carwheels.py. Same size, wheelbase, track and bounding box as the model before it:
+The sports saloon ("Spor Sedan"): low three-box touring car with splitter and boot wing.
+Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py / carwheels.py. Same size, wheelbase,
+track and bounding box as the model before it:
 
   blender -b --python gen_sedan_sports.py -- <out .blend>
 

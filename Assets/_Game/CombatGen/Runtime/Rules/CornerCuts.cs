@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// Ways across the land that beat the road: two points of the lap where the straight line between them is drivable
-    /// (inside the corridor, gentle, near the road's height, nothing standing on it) and so much shorter that even off the
-    /// road's grip it is quicker. Each one found gets a rock outcrop across its middle. A hairpin's inside is the usual one.
-    /// </summary>
+    /// <summary>Finds drivable straight lines across the land so much shorter than the road that they win even off its grip (usually a hairpin's inside) and blocks each with a rock outcrop.</summary>
     public static class CornerCuts
     {
         const float MinAlong = 40f, MaxAlong = 320f;

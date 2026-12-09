@@ -47,28 +47,28 @@ INFO = {"objects": {}}
 
 STEP = 8.0
 HW = 8.0                # road half width (the rail's inner face)
-ROAD_O = 8.2            # the road surface runs on under the rail
-RAIL_O = 8.6            # the rail's outer face
+ROAD_O = 8.2
+RAIL_O = 8.6
 RING_R, RING_C = 160.0, (320.0, 0.0)
 RING_Z = 20.0
 CLIMB_L = 660.0         # the climb's ramp, ending where the ring starts: about 12.4 m up over the crossing
-DESC_FLAT = 25.0        # the descent is down this far before the crossing
-NY = 140.0              # the tube line's y
+DESC_FLAT = 25.0
+NY = 140.0
 FORK0, FORK1 = -320.0, -760.0
 BOW, BOW_L = 70.0, 150.0
 MA0, MA1 = -390.0, -420.0   # east mouth: starts (square), ends (round)
 MB1, MB0 = -660.0, -690.0   # west mouth: starts (round), ends (square)
-TR = 7.0                # tube radius
-TN = 48                 # tube sides
+TR = 7.0
+TN = 48
 TA = 3.75               # half a side, degrees (a flat side at the very bottom)
 TZC = TR * math.cos(math.radians(TA))
-TROAD = 63.75           # the opaque road reaches this angle either side of the bottom
+TROAD = 63.75
 WALL_TOP = 6.5
-LOW = -0.35             # the plaza
-SPX0, SPX1 = -680.0, -300.0   # the maglev's straights
+LOW = -0.35
+SPX0, SPX1 = -680.0, -300.0
 SPY = 112.0
 SPZ = 6.0
-START = (-780.0, -300.0)      # the start line, on the straight out of the far west sweeper
+START = (-780.0, -300.0)
 
 # The plan: corners (x, y, centre-line radius) in driving order from the rejoin round to the fork, each turned with a
 # fillet arc; the first and last are the straight's ends on the tube line. The ring's 240 degrees are two 120 degree
@@ -78,28 +78,28 @@ RV1 = (RING_C[0] + 2.0 * RING_R * math.cos(math.radians(60.0)), 2.0 * RING_R * m
 RV2 = (RV1[0], -RV1[1])
 CORNERS = [
     (FORK1, NY, 0.0),
-    (-900.0, NY, 90.0),          # far west: a long left sweeper in three radii
+    (-900.0, NY, 90.0),
     (-1040.0, 0.0, 110.0),
     (-1010.0, -300.0, 70.0),
-    (-680.0, -300.0, 90.0),      # the start straight, then the S-bends between the south towers
+    (-680.0, -300.0, 90.0),
     (-560.0, -190.0, 60.0),
     (-430.0, -390.0, 60.0),
     (-260.0, -330.0, 70.0),
-    (-210.0 * _C30, -210.0 * _S30, 130.0),   # onto the climb, over the crossing
-    (RV1[0], RV1[1], RING_R),    # the elevated ring
+    (-210.0 * _C30, -210.0 * _S30, 130.0),
+    (RV1[0], RV1[1], RING_R),
     (RV2[0], RV2[1], RING_R),
-    (-130.0 * _C30, 130.0 * _S30, 70.0),     # down under the crossing, then north into downtown
+    (-130.0 * _C30, 130.0 * _S30, 70.0),
     (-70.0, 320.0, 45.0),
-    (50.0, 320.0, 32.0),         # the downtown chicane
+    (50.0, 320.0, 32.0),
     (100.0, 352.0, 32.0),
     (170.0, 352.0, 32.0),
     (220.0, 320.0, 32.0),
-    (370.0, 320.0, 40.0),        # the hairpin
+    (370.0, 320.0, 40.0),
     (370.0, 420.0, 40.0),
-    (200.0, 460.0, 140.0),       # sweepers back west
+    (200.0, 460.0, 140.0),
     (-20.0, 410.0, 160.0),
     (-205.0, 445.0, 70.0),
-    (-200.0, NY, 60.0),          # and down onto the tube line
+    (-200.0, NY, 60.0),
     (FORK0, NY, 0.0),
 ]
 IC_CLIMB, IC_R1, IC_R2 = 8, 9, 10
@@ -223,8 +223,8 @@ i_t1 = i_fork1 + _arcs[IC_R1][0]               # the ring starts (angle 120)
 i_desc = i_fork1 + sum(_arcs[IC_R2]) // 2      # angle -60: the descent starts
 i_t2 = i_fork1 + _arcs[IC_R2][1]               # the ring ends (angle -120)
 _leg = 2.0 * RING_R * math.sin(math.radians(60.0))   # each crossing leg's straight from the ring to (0, 0)
-S_X1 = M.S[i_t1] - _leg                        # over the crossing
-S_X2 = M.S[i_t2] + _leg                        # under it
+S_X1 = M.S[i_t1] - _leg
+S_X2 = M.S[i_t2] + _leg
 sc0, sc1 = M.S[i_t1] - CLIMB_L, M.S[i_t1]
 sd0, sd1 = M.S[i_desc], S_X2 - DESC_FLAT
 M.Z = np.array([round(0.0 if s < sc0 else RING_Z * smooth((s - sc0) / (sc1 - sc0)) if s < sc1 else
@@ -383,7 +383,6 @@ def rail_run(S, i0, i1, side, mbr, mbw, mbg, mbn):
         q(mbr, Ia(HW, -0.25), Ib(HW, -0.25), Ib(HW, 0.72), Ia(HW, 0.72), WHITE, hint=inn)
         q(mbr, Ia(HW, 0.72), Ib(HW, 0.72), Ib(HW + 0.12, 0.82), Ia(HW + 0.12, 0.82), WHITE2, hint=(inn[0], inn[1], 0.7))
         q(mbr, Ia(HW + 0.12, 0.82), Ib(HW + 0.12, 0.82), Ib(RAIL_O, 0.82), Ia(RAIL_O, 0.82), WHITE2, hint=(0, 0, 1))
-        # the fascia, down to the deck's underside
         q(mbr, Ia(RAIL_O, 0.82), Ib(RAIL_O, 0.82), Ib(RAIL_O, 0.1), Ia(RAIL_O, 0.1), WHITE, hint=out)
         q(mbr, Ia(RAIL_O, 0.1), Ib(RAIL_O, 0.1), Ib(RAIL_O, -0.5), Ia(RAIL_O, -0.5), TEAL, hint=out)
         q(mbr, Ia(RAIL_O, -0.5), Ib(RAIL_O, -0.5), Ib(RAIL_O, -1.2), Ia(RAIL_O, -1.2), WHITE, hint=out)
@@ -684,7 +683,6 @@ def train_car(name, at):
             mb.face([rings_[k][i], rings_[k][j], rings_[k + 1][j], rings_[k + 1][i]], c, away=(0.0, 0.0, 0.0))
     mb.face(rings_[0], WHITE2, hint=(0, -1, 0))
     mb.face(rings_[-1], WHITE2, hint=(0, 1, 0))
-    # a teal stripe, proud of the sides
     for s in (1, -1):
         x = s * (1.05 * 1.8 + 0.012)
         mb.face([(x, -6.6, -0.32), (x, 6.6, -0.32), (x, 6.6, -0.1), (x, -6.6, -0.1)], TEAL2, hint=(s, 0, 0))
@@ -770,7 +768,6 @@ def city():
             (-330.0, -440.0, 18.0, 100.0), (-470.0, -170.0, 16.0, 70.0), (-250.0, -240.0, 18.0, 100.0),
             (-55.0, -175.0, 18.0, 84.0), (130.0, -220.0, 20.0, 96.0), (65.0, 0.0, 13.0, 60.0), (525.0, 150.0, 24.0, 120.0), (560.0, -120.0, 22.0, 150.0),
             (380.0, -250.0, 22.0, 112.0), (150.0, 215.0, 24.0, 134.0),
-            # downtown: both sides of the chicane, the hairpin's lap and beyond it, the sweepers
             (135.0, 282.0, 16.0, 110.0), (290.0, 382.0, 16.0, 130.0), (40.0, 385.0, 18.0, 150.0), (-135.0, 250.0, 18.0, 100.0),
             (230.0, 525.0, 22.0, 140.0), (-100.0, 505.0, 20.0, 120.0), (465.0, 400.0, 20.0, 110.0), (300.0, 250.0, 18.0, 88.0),
             (-280.0, 400.0, 20.0, 96.0),
@@ -1067,9 +1064,9 @@ def pods():
         build(mb, "MOV_CombatFuturePod_%d" % k, (RING_C[0] + 200.0 + 30.0 * k, 0.0, 172.0 + 8.0 * k))
 
 
-GATE_CLEAR = 100.0     # route metres either side of each pass of the crossing: a gate there, none nearer
+GATE_CLEAR = 100.0
 GATE_FORK = 40.0       # gates this far before the fork and after the rejoin, none between (both ways count)
-GATE_STEP = 240.0      # the spacing aimed at between those
+GATE_STEP = 240.0
 
 
 def gate_plan():
@@ -1086,7 +1083,7 @@ def gate_plan():
     for a, b in zip(rel[:-1], rel[1:]):
         out.append(a)
         if abs(((a + s_start) % lap) - (s_fork0 - GATE_FORK)) < 1.0:
-            continue   # over the fork: no gate on either way
+            continue
         if abs(a - (x1 - GATE_CLEAR - s_start) % lap) < 1.0 or abs(a - (x2 - GATE_CLEAR - s_start) % lap) < 1.0:
             continue   # the leg over (or under) the crossing
         n = max(1, int(math.ceil((b - a) / GATE_STEP - 0.25)))
@@ -1095,7 +1092,6 @@ def gate_plan():
 
 
 def route_at(s):
-    """The route sample nearest route distance s."""
     return int(np.argmin(np.abs(RT.S - (s % RT_LAP))))
 
 
@@ -1164,7 +1160,6 @@ def checks():
         cr = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
         if cr > 1e-6:
             rmin = min(rmin, ab * bc * ca / (2.0 * cr))
-    # no two bits of road nearer than this, but for the crossing and neighbouring samples
     D = np.hypot(P[:, None, 0] - P[None, :, 0], P[:, None, 1] - P[None, :, 1])
     dS = np.abs(RT.S[:, None] - RT.S[None, :])
     dS = np.minimum(dS, RT_LAP - dS)

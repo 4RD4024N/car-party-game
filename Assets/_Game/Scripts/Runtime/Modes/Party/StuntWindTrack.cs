@@ -9,7 +9,7 @@ namespace CarParty.Modes
     {
         const float RoadHalfWidth = 6f, RailHeight = 1f, RoadThickness = 0.7f, RailCentre = 6.3f;
 
-        // Numbers from StuntWind.py.
+        // Numbers from StuntWind.py
         const float TowerWidth = 8f, TowerLength = 12f, TowerHeight = 92.5f, HubHeight = 90f, HubForward = 7.5f;
         const float RotorWidth = 52.16f, RotorHeight = 45.17f, RotorDepth = 3.2f, RotorBoxAboveHub = 7.41f, RotorRadius = 30f;
         const float CliffModelHeight = 70.7f, CliffTopHeight = 70f;
@@ -31,7 +31,7 @@ namespace CarParty.Modes
 
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
-        /// <summary>Rolling swell of <paramref name="humps"/> humps, two hills of <paramref name="halfLength"/> each, one checkpoint at the end (a fast car flies over crests and gates on them).</summary>
+        /// <summary>Rolling swell of humps humps, two hills of halfLength each, one checkpoint at the end (a fast car flies over crests and gates on them)</summary>
         public static StuntTrack WindWhoops(this StuntTrack track, int humps, float halfLength, float height)
         {
             int from = track.Checkpoints.Count;
@@ -47,7 +47,7 @@ namespace CarParty.Modes
             return Merge(track, from);
         }
 
-        /// <summary>A jump between cliff tops, the road running on <paramref name="catchRun"/> m past the landing with the checkpoint only at the end: off a pad a car passes high over a gate at the landing.</summary>
+        /// <summary>A jump between cliff tops, the road running on catchRun m past the landing with the checkpoint only at the end: off a pad a car passes high over a gate at the landing</summary>
         public static StuntTrack WindCliffJump(this StuntTrack track, float ramp, float angle, float gap, float drop, float landing, float catchRun)
         {
             int from = track.Checkpoints.Count;
@@ -55,11 +55,11 @@ namespace CarParty.Modes
             return Merge(track, from);
         }
 
-        /// <summary>The road stops at a cliff edge and carries on far below; nearly flat off the lip so distance depends only on speed.</summary>
+        /// <summary>The road stops at a cliff edge and carries on far below; nearly flat off the lip so distance depends only on speed</summary>
         public static StuntTrack WindCliffDrop(this StuntTrack track, float runUp, float gap, float drop, float landing, float catchRun) =>
             track.WindCliffJump(runUp, 3f, gap, drop, landing, catchRun);
 
-        /// <summary>A straight with spare turbine blades turning flat across it, round hubs at <paramref name="at"/> of its length.</summary>
+        /// <summary>A straight with spare turbine blades turning flat across it, round hubs at at of its length</summary>
         public static StuntTrack WindBladeGates(this StuntTrack track, float length, params float[] at)
         {
             Vector3 p0 = track.Line.Count > 0 ? track.Line[^1] : track.Root.position;
@@ -88,7 +88,7 @@ namespace CarParty.Modes
             return track;
         }
 
-        /// <summary>The whole map, heading +Z from <paramref name="start"/>.</summary>
+        /// <summary>The whole map, heading +Z from start</summary>
         public static StuntTrack Build(string name, Vector3 start)
         {
             var track = new StuntTrack(name, start, Vector3.forward);
@@ -126,7 +126,7 @@ namespace CarParty.Modes
 
         const float SpiralRadius = 36f;
 
-        /// <summary>Everything round the road; looks only, except the gusts.</summary>
+        /// <summary>Everything round the road; looks only, except the gusts</summary>
         sealed class Dressing
         {
             readonly StuntTrack track;

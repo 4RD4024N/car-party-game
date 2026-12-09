@@ -34,7 +34,7 @@ namespace CarParty.Modes
 
         public int TotalCells => CellCount + CrystalLowerSide * CrystalLowerSide;
 
-        // 25 -> 17, 21 -> 15, 17 -> 11, 13 -> 9: odd, so a cell lies on its middle and the two grids line up.
+        // 25 -> 17, 21 -> 15, 17 -> 11, 13 -> 9: odd, so a cell lies on its middle and the two grids line up
         int CrystalLowerSide => TwoFloors ? CrystalLowerSideOf(ArenaSide) : 0;
         static int CrystalLowerSideOf(int side) => (side * 17 / 25) | 1;
         float CrystalLowerHalf => CrystalLowerSide * cellSize * 0.5f;

@@ -8,10 +8,9 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The metro arena's moving parts on every machine (BombMode.Arena.Metro.cs builds and hands them over): trains booked
-    /// by the host as an arena hazard (A = trench sign, direction, speed) and run on the server clock (3 s of warning, then
-    /// the train, then the bridges down), the host's shove that throws anyone in the train's lane onto the platform, and
-    /// looks only (split-flap boards, escalators, pigeons).
+    /// The metro arena's moving parts on every machine (BombMode.Arena.Metro.cs builds them): trains booked by the host as
+    /// an arena hazard (A = trench sign, direction, speed) on the server clock, the host's shove that throws anyone in
+    /// the train's lane onto the platform, and looks only (split-flap boards, escalators, pigeons).
     /// </summary>
     public class BombMetroRig : MonoBehaviour
     {
@@ -301,7 +300,7 @@ namespace CarParty.Modes
             Pigeons();
         }
 
-        // seconds since the trench's train left its tunnel (negative in the warning); far off with none
+        // negative in the warning; far off with none
         static float Clock(Trench t, double now) => t.booked ? (float)(now - t.startsAt) : -1000f;
 
         void Signals(Trench t, float s)
@@ -333,7 +332,6 @@ namespace CarParty.Modes
             foreach (var (arm, rest) in t.arms)
                 if (arm) arm.rotation = rest * Quaternion.Euler(-ArmUp * (1f - Smooth(down)), 0f, 0f);
 
-            // bells through the warning from the nearest crossing; horn at the tunnel exit; clatter on the way through
             var cam = Camera.main;
             Vector3 ear = cam ? cam.transform.position : center;
             if (warn && s < 0.6f && Time.time >= t.nextBell && t.bells.Count > 0)

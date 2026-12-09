@@ -1,5 +1,4 @@
-// A beam of light along a line (FxLibrary's beam, for LineRenderers: U along it, V across), drawn: a white wire down the
-// middle in a soft sheath of the line's colour, the sheath alive, swelling and thinning as charge runs down it. Adds light.
+// light beam along a LineRenderer (FxLibrary beam; u along, v across): white wire in a soft sheath of the line colour that swells as charge runs down it; additive
 Shader "CarParty/Fx Beam"
 {
     Properties

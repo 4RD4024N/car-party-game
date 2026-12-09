@@ -29,14 +29,14 @@ namespace CarParty.Modes
         public override int GetHashCode() => (Owner << 24) ^ (X << 12) ^ Z ^ (Break ? 1 << 30 : 0);
     }
 
-    /// <summary>Host-written, replicated state for the procedural party modes (maze seed, floor cells, flags, light trails, street traffic). One mode runs at a time so they share it; lives on GameSystems</summary>
+    /// <summary>Host-written replicated state shared by the procedural party modes (maze seed, floor cells, flags, trails, street traffic); lives on GameSystems</summary>
     [GenerateSerializationForType(typeof(TrailPoint))]
     [GenerateSerializationForType(typeof(ArenaHazard))]
     public class PartyModeNet : NetworkBehaviour
     {
         public const ulong Nobody = ulong.MaxValue;
 
-        /// <summary>Cell byte: low two bits the state, the next three a label (0 none, 1-4 the number on it).</summary>
+        /// <summary>Cell byte: low two bits the state, the next three a label (0 none, 1-4 the number on it)</summary>
         public const byte Solid = 0, Warning = 1, Gone = 2, Fading = 3;
 
         public static PartyModeNet Instance { get; private set; }
@@ -53,11 +53,11 @@ namespace CarParty.Modes
         // the arena's live hazard (bomb factory crane, sumo wind and boulder)
         readonly NetworkVariable<ArenaHazard> hazard = new();
         NetworkList<byte> cells;
-        // Parking: zero is empty; a nonzero appearance seed identifies a parked car in that bay.
+        // Parking: zero is empty; a nonzero appearance seed identifies a parked car in that bay
         NetworkList<byte> parkedCars;
         NetworkList<double> cellDeadlines;
         NetworkList<TrailPoint> trail;
-        // A small count per player slot, for the HUD (a cop's spike strips, a robber's paint bombs); -1 unset.
+        // A small count per player slot, for the HUD (a cop's spike strips, a robber's paint bombs); -1 unset
         NetworkList<sbyte> slotItems;
 
         /// <summary>Kinds of Splash: zap, paint burst, spike strip (size is length, colour reused as yaw degrees), ping (a map rig's own effect, colour says which)</summary>
@@ -208,16 +208,16 @@ namespace CarParty.Modes
             Splashed?.Invoke(kind, point, size, color);
         }
 
-        /// <summary>Paint war, on the clients: rows of the host's floor (first row, how many, as PaintGrid.Encode wrote them, and whether they overrule what was just painted here), and the floor bared.</summary>
+        /// <summary>Paint war, clients: rows of the host's floor (first row, count, PaintGrid.Encode data, whether they overrule local paint), and the floor bared</summary>
         public static event Action<int, int, byte[], bool> PaintRows;
         public static event Action PaintCleared;
 
-        /// <summary>Most rows of the paint floor in one message (240 texels a row, at most half a byte each: under 4 KB).</summary>
+        /// <summary>Most rows of the paint floor in one message (240 texels a row, at most half a byte each: under 4 KB)</summary>
         public const int MaxPaintRows = 30;
 
         public bool HasRemoteClients => IsServer && IsSpawned && NetworkManager.ConnectedClientsIds.Count > 1;
 
-        /// <summary>Host: the paint floor's rows to every client, or to one (a late joiner).</summary>
+        /// <summary>Host: the paint floor's rows to every client, or to one (a late joiner)</summary>
         public void SendPaintRows(int firstRow, int rows, byte[] data, bool exact, ulong only = Nobody)
         {
             if (!IsServer || !IsSpawned || data == null) return;
@@ -238,7 +238,7 @@ namespace CarParty.Modes
             PaintRows?.Invoke(firstRow, rows, data, exact);
         }
 
-        /// <summary>Host: a new paint round, every client's floor bare.</summary>
+        /// <summary>Host: a new paint round, every client's floor bare</summary>
         public void ClearPaint()
         {
             if (IsServer && IsSpawned) PaintClearRpc();

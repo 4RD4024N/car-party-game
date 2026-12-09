@@ -13,12 +13,7 @@ namespace CarParty.CombatGen
         Lake,
     }
 
-    /// <summary>
-    /// Low ground a bridge crosses. In its own frame: <c>v</c> along the valley (across the road), <c>u</c> across it (along
-    /// the road at the crossing). A flat floor <see cref="floorHalfWidth"/> wide either side of a gently winding middle
-    /// line, banks rising at <see cref="bankSlope"/> (gentle enough to stay grass); a valley's floor runs on and falls
-    /// gently, a lake's rises at its ends into a closed bowl so its water never reaches anything else.
-    /// </summary>
+    /// <summary>Low ground a bridge crosses; v runs along the valley, u across it. A lake's floor rises at its ends into a closed bowl.</summary>
     [Serializable]
     public struct Basin
     {
@@ -85,11 +80,7 @@ namespace CarParty.CombatGen
         }
     }
 
-    /// <summary>
-    /// Shapes the land into the plan's basins over the whole map (not only near the road). A valley only digs; a lake
-    /// sets its bowl outright (raising a low rim if need be, so it holds its water) and blends out round it. Near other
-    /// stretches of road the land is left alone, so they cross on their own ground.
-    /// </summary>
+    /// <summary>Shapes the land into the plan's basins map-wide: valleys only dig, lakes set their bowl outright; land near other road is left alone.</summary>
     public class BasinShaper : ITerrainShaper
     {
         readonly List<Basin> basins;

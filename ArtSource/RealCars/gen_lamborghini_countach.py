@@ -1,14 +1,6 @@
 """
-The wedge supercar ("Countach", the late 5000 four-valve cars with the tail wing): a knife of a nose, bonnet and
-windscreen all but one straight line up to a short roof 1.07 m off the ground, flat facets met in sharp folds. Chin
-spoiler under the nose, the slim lamp units in its undercut face, the pop-up lamps' lids closed in the wing tops.
-Slanted flat-topped wheel openings in boxy arch extensions - the rear ones far wider - joined by a sill skirt; a
-long triangular duct pressed into the door and the rear wing, deepening rearward to its dark mouth; behind the side
-windows the air boxes: their dark mouths open forward beside the glass, their tops run down into the engine deck.
-Between them a slit of a rear window, the engine cover with its raised middle and louvres, then the boot lid under
-the arrow-shaped wing on two struts. The tail leans out to the deck's edge over a black panel with the lamps; four
-pipes under it. Deep-dished five-hole wheels. No lettering, no emblems, no plates. Built for Unity
-(ARABA_MODELI_TEKNIK.md) from designed surfaces (carskin.py), with the details and wheels of carparts.py /
+The wedge supercar ("Countach", the late 5000 with the tail wing): flat facets, air boxes behind the side windows, four pipes.
+No lettering, emblems or plates. Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py /
 carwheels.py. Wheelbase, tracks, tyre size and bounding box are those of the model before it.
 
   blender -b --python gen_lamborghini_countach.py -- <out .blend>

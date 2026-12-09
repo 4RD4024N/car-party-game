@@ -59,14 +59,12 @@ namespace CarParty.UI.Hud
             painter.ClosePath();
             painter.Fill();
 
-            // nitro, a thin line round the outside
             float flash = Mathf.Clamp01(1f - (Time.unscaledTime - flashAt) / 0.35f);
             float flicker = boosting ? 0.55f + 0.45f * Mathf.PerlinNoise(Time.unscaledTime * 22f, 0.3f) : 0f;
             Color tank = Color.Lerp(empty ? NitroOut : Nitro, White, Mathf.Max(flash, flicker * 0.75f));
             Arc(painter, middle, radius + 6f, 0f, 1f, 4f, Track);
             if (boost > 0.004f) Arc(painter, middle, radius + 6f, 0f, boost, 4f + 3f * flash + (boosting ? 2f * flicker : 0f), tank);
 
-            // speed
             float shown = shownSpeed;
             Arc(painter, middle, radius - 6f, 0f, 1f, 10f, Track);
             if (shown > 0.004f)
@@ -160,7 +158,6 @@ namespace CarParty.UI.Hud
                 painter.fillColor = new Color(Go.r, Go.g, Go.b, 1f - go);
                 Box(painter, rect.center.x - half, rect.yMin, half * 2f, thick);
                 Box(painter, rect.center.x - half, rect.yMax - thick, half * 2f, thick);
-                // and their bright heads
                 painter.fillColor = new Color(1f, 1f, 1f, 1f - go);
                 float headLength = Mathf.Min(120f, half);
                 foreach (float y in new[] { rect.yMin, rect.yMax - thick })

@@ -17,10 +17,7 @@ namespace CarParty.CombatGen
         void Scatter(CombatPlan plan, EdgeRun run, System.Random random, List<EdgeThing> into);
     }
 
-    /// <summary>
-    /// No shape: the verge runs out into the land as it is. Open ground, the slow way out; the off-course check is what
-    /// brings a car back. Fine on straights, poor on the outside of bends.
-    /// </summary>
+    /// <summary>No shape: the verge runs into the land as it is. Fine on straights, poor on bend outsides.</summary>
     [EdgeKind("open")]
     public class OpenEdge : IEdgeKind
     {
@@ -51,10 +48,7 @@ namespace CarParty.CombatGen
         public float Reach(in EdgeParams p) => p.width + 3f;
     }
 
-    /// <summary>
-    /// A belt of trees past the verge, two staggered rows close enough that no car fits between the trunks, thinner rows
-    /// behind: from the road a forest edge, to a car a wall that gives (each trunk a round collider).
-    /// </summary>
+    /// <summary>A belt of trees past the verge: two staggered rows no car fits between, thinner rows behind; each trunk a round collider.</summary>
     [EdgeKind("trees")]
     public class TreeEdge : IEdgeKind, IEdgeScatter
     {

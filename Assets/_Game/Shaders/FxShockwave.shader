@@ -1,7 +1,5 @@
-// A shock wave over the ground (FxLibrary's ring: blasts, landings, foam on water), drawn: a thin hard front, uneven all the
-// way round and different every time, and behind it a wake of streaks thinning towards the middle. Adds light.
-// _BaseMap is not drawn: the old ring picture is kept on the material for the modes that borrow it.
-// Reads FxLibrary's aged vertex streams: TEXCOORD0.z age, .w the particle's random number.
+// shock wave ring over the ground (FxLibrary ring: blasts, landings, water foam): thin uneven front with a streaky wake behind it; additive
+// _BaseMap is not drawn (kept on the material for modes that borrow it); reads aged streams: TEXCOORD0.z age, .w random number
 Shader "CarParty/Fx Shockwave"
 {
     Properties
@@ -82,11 +80,9 @@ Shader "CarParty/Fx Shockwave"
                 float2 dir = c / max(r, 1e-4);
                 float seed = i.uvAgeSeed.w * 37.0;
 
-                // the front: where it is, and how strong, wander a little round the ring
                 float at = 0.86 + 0.04 * (Noise(dir * 3.0 + seed) - 0.5);
                 float on = (r - at) * _Front;
                 half front = exp(-on * on) * (0.55 + 0.9 * Noise(dir * 7.0 + seed + 5.0));
-                // the wake: streaks dragged out behind it
                 half streak = Noise(dir * 16.0 + seed + 11.0);
                 half wake = smoothstep(0.25, at, r) * step(r, at) * streak * streak * _Wake;
 

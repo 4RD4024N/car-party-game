@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Building blocks for arenas the party modes build in code on every machine: boxes with colliders, see-through materials, flat labels</summary>
+    /// <summary>Building blocks for code-built party arenas: boxes with colliders, see-through materials, flat labels</summary>
     public static class ArenaKit
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -249,7 +249,7 @@ namespace CarParty.Modes
             return model;
         }
 
-        /// <summary>The model for the key at its own size, its pivot at <paramref name="position"/> turned by <paramref name="rotation"/> (world); null without a model. For kit pieces built to the grid (the labyrinth's).</summary>
+        /// <summary>The model for the key at its own size, its pivot at <paramref name="position"/> turned by <paramref name="rotation"/> (world); null without a model</summary>
         public static GameObject Place(Transform parent, string key, Vector3 position, Quaternion rotation)
         {
             var source = Art;

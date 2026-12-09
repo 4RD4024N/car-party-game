@@ -25,7 +25,7 @@ namespace CarParty.Modes
         float span;
         readonly List<Transform> socks = new();
 
-        /// <summary>A gusting wind along the box's local <paramref name="windAxis"/>, half a box of <paramref name="half"/>.</summary>
+        /// <summary>A gusting wind along the box's local windAxis, half a box of half</summary>
         public void Crosswind(Vector3 half, Vector3 windAxis, float phaseSeconds)
         {
             halfSize = half;
@@ -36,7 +36,7 @@ namespace CarParty.Modes
             gusting = true;
         }
 
-        /// <summary>A steady blow straight up: <paramref name="acceleration"/> m/s², until the car climbs at <paramref name="maxClimb"/>.</summary>
+        /// <summary>A steady blow straight up: acceleration m/s², until the car climbs at maxClimb</summary>
         public void Updraft(Vector3 half, float acceleration, float maxClimb)
         {
             halfSize = half;
@@ -46,7 +46,7 @@ namespace CarParty.Modes
             gusting = false;
         }
 
-        /// <summary>Thin bright streaks running through the box with the wind.</summary>
+        /// <summary>Thin bright streaks running through the box with the wind</summary>
         public void Streaks(int count, Color colour)
         {
             streakColour = colour;
@@ -76,7 +76,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>A windsock's pivot (at its mouth, the sock along its +Z) that shows this wind.</summary>
+        /// <summary>A windsock's pivot (at its mouth, the sock along its +Z) that shows this wind</summary>
         public void AddSock(Transform pivot) => socks.Add(pivot);
 
         static double Now

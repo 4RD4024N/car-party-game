@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Per-machine HUD state for the race modes, from replicated state only: value and input change events, still and jump timers, place arrows, finish times. One per mode; resets on a new round</summary>
+    /// <summary>Per-machine race HUD state from replicated state only: change events, still and jump timers, place arrows, finish times; one per mode, reset each round</summary>
     public sealed class RaceHudKit
     {
         const float JumpMetres = 20f;
@@ -105,7 +105,7 @@ namespace CarParty.Modes
             return jumped;
         }
 
-        /// <summary>+1 for a moment after the local car moved up a place, -1 down, 0 otherwise.</summary>
+        /// <summary>+1 for a moment after the local car moved up a place, -1 down, 0 otherwise</summary>
         public int Trend(int rank)
         {
             if (shownRank > 0 && rank > 0 && rank != shownRank)
@@ -176,7 +176,7 @@ namespace CarParty.Modes
             entry.Rank = Standing + later + 1;
         }
 
-        /// <summary>The local player's plate in an elimination round: "5 LEFT" while standing, "OUT · 4th" once fallen.</summary>
+        /// <summary>The local player's plate in an elimination round: "5 LEFT" while standing, "OUT · 4th" once fallen</summary>
         public void EliminationPlate(NetworkPlayer local, HudPersonal into)
         {
             if (!local) return;
@@ -202,7 +202,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The place a finisher's badge carries ("2." is 2); 0 without one.</summary>
+        /// <summary>The place a finisher's badge carries ("2." is 2); 0 without one</summary>
         public static int BadgePlace(NetworkPlayer player)
         {
             if (!player) return 0;

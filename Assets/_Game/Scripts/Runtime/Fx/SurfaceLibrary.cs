@@ -114,7 +114,7 @@ namespace CarParty.Fx
 
         static MaterialPropertyBlock attachBlock;
 
-        /// <summary>Makes surfaces on root's renderers follow it as it moves (turning wheel, pushed crate); the still world stays world-aligned so floor and wall pieces meet seamlessly.</summary>
+        /// <summary>Makes surfaces on root's renderers follow it as it moves (turning wheel, pushed crate); the still world stays world-aligned so floor and wall pieces meet.</summary>
         public static void AttachToObject(GameObject root)
         {
             if (!root) return;

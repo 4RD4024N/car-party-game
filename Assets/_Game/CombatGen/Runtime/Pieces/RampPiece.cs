@@ -3,11 +3,8 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// A wedge on one half of a fast straight: take it and fly, with a row of boxes hanging over its landing; leave it
-    /// and drive on. Off a ramp of angle θ at speed v a car lands about v²·sin2θ/g further on a level road
-    /// (30 m/s at 10° ≈ 31 m), so the landing is a long straight.
-    /// </summary>
+    /// <summary>A wedge on one half of a fast straight, boxes hanging over its landing. A ramp of angle θ at speed v lands about v²·sin2θ/g on
+    /// (30 m/s at 10° ≈ 31 m), so the landing is a long straight.</summary>
     [CombatPiece("ramp")]
     public class RampPiece : ICombatPiece, IPieceRaceData
     {

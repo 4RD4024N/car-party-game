@@ -118,7 +118,6 @@ def open_dist(x, z):
     return b
 
 
-# The same cells as HauntShroomArena.Thicket.
 CELL_N = int((C["Half"] - C["BlockPitch"]) // C["BlockPitch"])
 CELLS = {}
 for _ix in range(-CELL_N, CELL_N + 1):
@@ -312,13 +311,13 @@ def puff(mb):
 
 
 R_IN, R_OUT = 6.0, 13.4
-R_LAND = 4.5            # the landing runs in under the cap's flat top
+R_LAND = 4.5
 RISE = 13.95            # 5 cm under the collider's height: the cap's top (14.0) never shares a plane with the landing
 LAND_DEG = 100.0
-ARCH_FROM = 300.0       # over this bearing the turn stands clear of the ground: the way in passes under it
+ARCH_FROM = 300.0
 STEP = 5.0
 RAIL_H = 1.25
-RAMP_H = 15.6           # the part's box
+RAMP_H = 15.6
 COLUMNS = (302.0, 356.0)
 COLUMN_R = 12.9
 
@@ -477,7 +476,7 @@ def log(mb):
 
 
 TILE = 80.0
-TILE_M = 4.6        # a clump may reach this far out of its tile
+TILE_M = 4.6
 TILE_H = 13.0
 
 

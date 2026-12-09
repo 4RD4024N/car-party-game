@@ -10,15 +10,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Capture the flag's <b>Korsan Koyu</b> (Map_Ctf_Pirate): a pirate cove at golden hour, CtfPirateMap.fbx (CtfPirateMap.py), built round the mode's centre.
-    /// The model is the whole field: sand and lagoon bed (SOLID_ ground), the two beached ships with the flags' decks, their gangplanks and the plank bridges (SOLID_ decks),
-    /// the cliffs' wall and the obstacles (COL_), the sea's sheet (WATER_), the loose props (BRK_).
-    /// The scene adds the light (<see cref="DriftAtmosphere"/>, a low sun from the sea), the water's material, the waterfall's mist, lamps in the tunnel and on the sterns,
-    /// palms and anchored ships rocking (<see cref="PortSway"/>), pennants (<see cref="DriftWave"/>), gulls circling (<see cref="DriftSpin"/>),
-    /// and the <see cref="MapLinks"/> giving CaptureTheFlagMode its two base markers and each team's starts. The helpers shared with Mars Üssü are in PrototypeBuilder.CtfMars.cs.
-    /// Built again when the model changes (<see cref="BuildCtfPirateIfOutOfDate"/>); <see cref="RegisterCtfScenes"/> names it among the mode's map scenes and puts it in the build.
-    /// </summary>
+    /// <summary>Capture the flag's Korsan Koyu (Map_Ctf_Pirate) from CtfPirateMap.fbx: light, water, sway, gulls and MapLinks; shares helpers with CtfMars.</summary>
     public static partial class PrototypeBuilder
     {
         const int CtfPirateVersion = 5;

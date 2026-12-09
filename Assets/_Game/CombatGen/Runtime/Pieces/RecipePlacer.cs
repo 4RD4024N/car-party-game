@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// Puts a recipe's pieces on the lap in order: the start across the line, then each piece on the first stretch after
-    /// the last one that suits it well, looking no further than its fair share of the lap left (else the best it saw).
-    /// </summary>
+    /// <summary>Puts a recipe's pieces on the lap in order: start at the line, then each on the first suitable stretch within its fair share of the lap left.</summary>
     public static class RecipePlacer
     {
         public const string StartId = "start";

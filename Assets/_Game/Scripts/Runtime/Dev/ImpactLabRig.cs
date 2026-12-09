@@ -7,9 +7,7 @@ using Object = UnityEngine.Object;
 
 namespace CarParty.Dev
 {
-    /// <summary>
-    /// The crash lab (Car Party/Impact Lab): a strip of one target per material and a launcher that throws the car at them at a set speed. Dev only, built at runtime.
-    /// </summary>
+    /// <summary>Crash lab (Car Party/Impact Lab): one target per material and a launcher that throws the car at them. Dev only.</summary>
     public class ImpactLabRig : MonoBehaviour
     {
         public readonly struct Target

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Parts that come loose in crashes: a hard hit leaves a nearby body piece hanging, the next one tears it off. Visual only, driven by CarDamage.HitTaken so every machine picks the same pieces.</summary>
+    /// <summary>Parts that come loose in crashes; visual only, picked from CarDamage.HitTaken so every machine matches</summary>
     [DisallowMultipleComponent]
     public class CarBreakaway : MonoBehaviour
     {

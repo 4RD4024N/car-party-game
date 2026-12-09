@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// A narrow, winding cut with steep rock walls both sides: nowhere to dodge, so mines, oil and shockwaves rule here.
-    /// The land's paint turns the walls to rock by their steepness.
-    /// </summary>
+    /// <summary>A narrow winding cut with steep rock walls: nowhere to dodge, so mines, oil and shockwaves rule. Wall paint turns to rock by steepness.</summary>
     [CombatPiece("canyon")]
     public class CanyonPiece : ICombatPiece, IPieceRaceData
     {

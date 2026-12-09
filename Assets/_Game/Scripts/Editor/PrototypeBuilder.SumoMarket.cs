@@ -11,12 +11,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Sumo's "Yüzen Pazar" (Map_Sumo_06_market): Thai floating market from SumoMarket.fbx (SumoMarket.py), same layout as the islands it replaces.
-    /// Decks heave on the swell (<see cref="SumoMarketHeave"/>), bridges ride both ends (<see cref="SumoMarketBridge"/>), a long-tail boat laps the lagoon
-    /// and knocks cars hanging over an edge (<see cref="SumoMarketBoat"/>), a car going over the side splashes (<see cref="SumoMarketSplash"/>).
-    /// The model comes flat (the FBX exporter mangles deeper hierarchies); moving parts are put under their pivots again by name.
-    /// </summary>
+    /// <summary>Sumo's Yüzen Pazar (Map_Sumo_06_market) from SumoMarket.fbx: heaving decks, bridges, a long-tail boat. The model comes flat, moving parts are re-parented under pivots by name.</summary>
     public static partial class PrototypeBuilder
     {
         const int SumoMarketVersion = 1;

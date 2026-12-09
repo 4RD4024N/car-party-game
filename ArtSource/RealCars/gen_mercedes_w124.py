@@ -1,12 +1,7 @@
 """
-The big German saloon of the late eighties ("Baron", W124): a calm, upright three-box body. An upright bright grille
-standing proud of the wide rectangular lamps either side of it, its height carried back over the bonnet as a raised
-middle; a low nose rising in one straight line to a high tail; a shoulder crease under the belt from lamp to lamp;
-six side windows, a thick rear pillar and a fairly upright rear window; a high, tapered boot whose lid reaches down
-between ribbed tail lamps that are wider at the foot; grey planks along the lower body and grey bumpers with a rubbing
-strip and a bright line; flat fifteen-hole wheels; twin tailpipes on the left. No lettering, no emblems, no plates.
-Built for Unity (ARABA_MODELI_TEKNIK.md) from designed surfaces (carskin.py), with the details and wheels of
-carparts.py / carwheels.py. Same wheelbase, track, tyre size and bounding box as the model before it.
+The German saloon ("Baron", W124): calm upright three-box body, twin tailpipes on the left. No lettering, emblems or plates.
+Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py / carwheels.py. Same wheelbase, track,
+tyre size and bounding box as the model before it.
 
   blender -b --python gen_mercedes_w124.py -- <out .blend>
 

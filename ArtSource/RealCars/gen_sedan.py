@@ -1,11 +1,7 @@
 """
-The family saloon ("Sedan"): an original mid-size four-door of today, three boxes - a rounded nose with slim lamps
-either side of a framed grille, a bonnet with two soft lines running back to the screen pillars, a tall airy cabin
-with six side windows over a bright belt moulding, a long roof, a short high boot whose lid reaches down between
-the wrap-round tail lamps, one tailpipe on the left. Calm, upright, practical. Not a copy of any real car; no
-lettering, no emblems, no plates. Built for Unity (ARABA_MODELI_TEKNIK.md) from designed surfaces (carskin.py), with
-the details and wheels of carparts.py / carwheels.py. It takes the Kenney model's slot (same name), so the game
-drives it with that car's tuning.
+The family saloon ("Sedan"): mid-size four-door, three boxes, one tailpipe on the left. No lettering, emblems or plates.
+Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py / carwheels.py. Takes the Kenney model's
+slot (same name), so the game drives it with that car's tuning.
 
   blender -b --python gen_sedan.py -- <out .blend>
 

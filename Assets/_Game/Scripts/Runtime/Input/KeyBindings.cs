@@ -6,10 +6,7 @@ using UnityEngine.InputSystem.Controls;
 
 namespace CarParty.Controls
 {
-    /// <summary>
-    /// Every rebindable control: the car's input actions (Resources/Input/CarControls) plus a "Game" map for the other keys.
-    /// Player changes are binding overrides saved as JSON in PlayerPrefs. A key already used by another action is swapped.
-    /// </summary>
+    /// <summary>Every rebindable control; overrides are saved as JSON in PlayerPrefs, and a key used by another action is swapped.</summary>
     public static class KeyBindings
     {
         const string PrefsKey = "carparty.bindings";

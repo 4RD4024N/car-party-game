@@ -25,7 +25,7 @@ namespace CarParty.Modes
         Material beam;
         float level;
 
-        /// <summary>A material or mesh the museum made: destroyed with it.</summary>
+        /// <summary>A material or mesh the museum made: destroyed with it</summary>
         public T Own<T>(T thing) where T : Object
         {
             owned.Add(thing);

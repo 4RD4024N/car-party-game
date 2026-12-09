@@ -9,15 +9,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The paint war's <b>Grafiti Parkı</b> (Map_Paint_Graffiti, PaintMode's fourth arena): a sunny concrete skate plaza covered in graffiti, PaintGraffiti.fbx (PaintGraffiti.py),
-    /// built round PaintMode's floor centre. The play floor is the sunken street course, the 120 m paint square with its corners rounded off (12 m);
-    /// round it, look only, the terrace with its pipes, banks and mural walls, a pool, containers, floodlights, the street and the city.
-    /// The scene holds the model, the floor's picture on its sheet, the murals' picture on every sprayed surface, wet paint and lit lamps, the see-through paint layer's material,
-    /// the loose props a car knocks over, its light (<see cref="DriftAtmosphere"/>: a clear day, a pale-blue haze), the giant can's spray, the turning sign,
-    /// and the <see cref="MapLinks"/> giving PaintMode the layer. What it shares with the other arenas is in PrototypeBuilder.PaintArenas.cs.
-    /// Built again when the model changes (<see cref="UpdatePaintGraffiti"/>, from the upkeep).
-    /// </summary>
+    /// <summary>Paint war's Grafiti Parkı (Map_Paint_Graffiti) from PaintGraffiti.fbx, built round PaintMode's floor centre; shared parts are in PaintArenas.</summary>
     public static partial class PrototypeBuilder
     {
         const int PaintGraffitiVersion = 1;

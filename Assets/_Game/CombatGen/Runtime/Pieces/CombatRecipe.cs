@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// An ordered wish list of set pieces. Placed in order round the lap, each on the first stretch that suits it (the
-    /// pieces judge the geometry); the seed decides the rest. The start is always first, at the line.
-    /// </summary>
+    /// <summary>An ordered wish list of set pieces, each placed on the first stretch that suits it; the start is always first.</summary>
     [CreateAssetMenu(menuName = "Car Party/Combat Generator/Recipe", fileName = "Recipe")]
     public class CombatRecipe : ScriptableObject
     {

@@ -1,6 +1,5 @@
-// falling water of the modelled maps (the forest camp's falls, the pirate cove's): streaks of foam running down the sheet in the world's height, faster the further
-// they have fallen; the channel above runs to the lip; the pool under it churns and frays into the water. Drawn after the water's sheet, see-through at its edges.
-// The builder gives it the falls' place (PrototypeBuilder.MapFallsMaterial): lip and foot heights, the foot's middle, the way the water leaves the wall, half its width.
+// falling water of the modelled maps (forest camp falls, pirate cove): foam streaks running down the sheet in world height, faster the further they fall; channel above runs to the lip, pool below churns
+// drawn after the water's sheet, see-through at its edges; PrototypeBuilder.MapFallsMaterial gives lip and foot heights, foot middle, outward direction and half width
 Shader "CarParty/Map Waterfall"
 {
     Properties
@@ -93,7 +92,7 @@ Shader "CarParty/Map Waterfall"
                 float sheet = 1 - smoothstep(0.55, 0.85, abs(n.y));
                 float u = across / _StreakWidth;
 
-                // the sheet: long streaks, their place along the fall the square root of the drop, so they speed up as they fall; the foam map only frays their edges
+                // long streaks, place along the fall the square root of the drop so they speed up; the foam map only frays their edges
                 float drop = sqrt(max(_TopY - p.y, 0) + 0.6);
                 float s1 = MapNoise(float2(u * 2.3, drop * 0.5 - time * 0.85));
                 float s2 = MapNoise(float2(u * 5.3 + 3.7, drop * 1.0 - time * 1.6));
@@ -105,7 +104,6 @@ Shader "CarParty/Map Waterfall"
                 half3 sheetColour = lerp(_DeepColor.rgb, _WaterColor.rgb, smoothstep(0.3, 0.7, s3 * 0.55 + s1 * 0.45));
                 float sheetAlpha = lerp(0.85, 1, sheetFoam) * (1 - smoothstep(_HalfWidth * 0.86, _HalfWidth * 1.04, abs(across) + (a2 - 0.5) * 0.5));
 
-                // level faces: the channel over the lip runs outward; the pool at the foot churns, rings going out, and frays at its rim
                 float b1 = Noise(float2(u * 0.4, forth * 0.11 - time * 0.2));
                 float b2 = Noise(float2(u * 0.9 + 0.5, forth * 0.23 - time * 0.34));
                 float channelFoam = smoothstep(0.58, 0.72, b1 * 0.55 + b2 * 0.5) * 0.8;

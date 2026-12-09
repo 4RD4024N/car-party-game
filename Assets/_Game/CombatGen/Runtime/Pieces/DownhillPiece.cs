@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// A long, steady descent on a gentle line: speed builds, the car behind sees over the one in front, mines roll into
-    /// play. Made steeper by lifting its top and lowering its foot, the change eased out over the road either side.
-    /// </summary>
+    /// <summary>A long steady descent: speed builds and mines roll into play. Made by lifting the top and lowering the foot, eased out either side.</summary>
     [CombatPiece("downhill")]
     public class DownhillPiece : ICombatPiece
     {

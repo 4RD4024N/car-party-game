@@ -203,7 +203,7 @@ def tree_crown(mb, cx, cy, z, h, r, cols, n=6):
             else:
                 mb.face([(pts[k][0], pts[k][1], zz), (pts[j][0], pts[j][1], zz), (cx, cy, z + h)], cols[(k + i) % len(cols)], away=(cx, cy, zz))
 
-# ---------------------------------------------------------------- plan
+# plan
 
 BAYS = []          # x, y, into x, into y
 BAY_RING = []
@@ -361,7 +361,7 @@ def verify_plan():
                 bay_to_fence_min=round(min_wall, 3), bay_to_bay_min=round(min_pair, 3), spawn_to_bay_min=round(spawn_bay, 3),
                 spawn_to_solid_min=round(spawn_solid, 3), solid_to_train_min=round(solid_track, 3))
 
-# ---------------------------------------------------------------- the field
+# the field
 
 def ring_degs(r, q):
     h = math.degrees(math.asin(SPOKE_HALF / r))
@@ -753,7 +753,7 @@ def build_booths(root):
     return (solid.build("SOLID_ParkFair_booths", parent=root), cloth.build("DECO_ParkFair_cloth_booths", parent=root),
             glow.build("DECO_ParkFair_glow_booths", parent=root), deco.build("DECO_ParkFair_boothflags", parent=root))
 
-# ---------------------------------------------------------------- beyond the fence
+# beyond the fence
 
 def build_wheel(root):
     hx, hy, hz = WHEEL_HUB
@@ -978,7 +978,7 @@ def build_markers(root):
         x, y = pol(FENCE_R - 2.0, (k + 0.5) * 360.0 / FENCE_N)
         mk("MK_FENCE_%d" % (n + 1), (x, y, 4.2), parent=root)
 
-# ---------------------------------------------------------------- the train
+# the train
 
 WHEEL_RAD = 0.45
 
@@ -1090,7 +1090,7 @@ def build_wagon():
     train_axles(root, "ParkFairWagon", (-1.3, 1.3))
     return root
 
-# ---------------------------------------------------------------- out
+# out
 
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]

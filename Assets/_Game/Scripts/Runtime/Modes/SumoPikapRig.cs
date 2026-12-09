@@ -10,8 +10,8 @@ namespace CarParty.Modes
     /// <summary>
     /// Dev Pikap, the sumo's giant turntable (Map_Sumo_01_dohyo, PrototypeBuilder.SumoPikap from SumoPikap.fbx): platter, tonearm and club show.
     /// The platter turns visually (the floor is one still collider) and carries every body simulated here by the step's angle; it spins up at round start, rewinds once a cycle and speeds up 33 to 45 in sudden death.
-    /// The tonearm cues (<see cref="Cue"/> s of alarm and red lights), swings in, drops its needle, tracks to the label (a wall across the record's flow), lifts (<see cref="Lift"/> s warning) and sweeps whatever is between it and the right edge on its way back.
-    /// The timetable follows <see cref="GameManager.RoundElapsed"/> (server clock), so nothing is synced; outside a round the record runs down and the arm rests.
+    /// The tonearm cues (<see cref="Cue"/> s of alarm and red lights), swings in, drops its needle, tracks to the label, lifts (<see cref="Lift"/> s warning) and sweeps whatever is between it and the right edge on its way back.
+    /// The timetable follows <see cref="GameManager.RoundElapsed"/> (server clock), so nothing is synced.
     /// Platter and tower colliders have no Rigidbody on purpose: bots and hazards only take fixed ground as floor (BotDriver.FixedGroundUnder, SumoMode.FloorAt).
     /// </summary>
     public class SumoPikapRig : MonoBehaviour

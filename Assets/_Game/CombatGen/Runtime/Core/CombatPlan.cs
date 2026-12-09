@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// A combat map as plain data, before anything is put in a scene: the loop, its samples and analysis, cross-sections,
-    /// surfaces and edges. Pure, so tests make it without a scene; the generator builds the scene from it.
-    /// </summary>
+    /// <summary>A combat map as plain data before anything is in a scene; pure, so tests need no scene.</summary>
     public class CombatPlan
     {
         public CombatTrackDefinition definition;

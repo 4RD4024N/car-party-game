@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Raycast wheel ported from Muavin Sim's VehicleWheel (wheel-speed tyre model): spring/damper suspension plus a
-    /// Pacejka-shaped combined-slip tyre, substepped by <see cref="SimCarPhysics"/>.
-    /// Keep the tyre maths as tuned: simplifying it brings back judder and creep.
-    /// </summary>
+    /// <summary>Raycast wheel ported from Muavin Sim's VehicleWheel: spring/damper suspension plus a Pacejka-shaped combined-slip tyre, substepped by SimCarPhysics. Keep the tyre maths as tuned, simplifying brings back judder and creep</summary>
     public class SimWheel
     {
         static readonly RaycastHit[] HitBuffer = new RaycastHit[8];

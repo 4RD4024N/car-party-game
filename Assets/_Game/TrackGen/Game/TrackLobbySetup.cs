@@ -9,12 +9,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.TrackGen.Game
 {
-    /// <summary>
-    /// Builds the lobby's central infield inside a generated TrackGenerator circuit:
-    /// pit lane &amp; pit wall, 4-bay pit workshop, tire-change bay (normal &lt;-&gt; drift tires),
-    /// car showroom, dedicated 64x64 m drift park with twin figure-8 donut rings, loose cones/props,
-    /// 8 lobby spawn points and MapLinks wiring to GameManager.
-    /// </summary>
+    /// <summary>Builds the lobby's infield inside a generated circuit: pits, workshop, tyre bay, showroom, drift park, spawns.</summary>
     [DisallowMultipleComponent]
     public class TrackLobbySetup : MonoBehaviour, ITrackBuildStep
     {
@@ -121,18 +116,15 @@ namespace CarParty.TrackGen.Game
             var pads = new GameObject("Pads").transform;
             pads.SetParent(root, false);
 
-            // Main pit lane & paddock concrete slab (connects flush to south straight north edge at z = -28.5)
-            // x: -86 .. +86 (172 m), z: -28.5 .. +22 (50.5 m)
+            // pit lane and paddock slab, flush with the south straight's north edge (x -86..86, z -28.5..22)
             CreateGroundSlab(pads, "PitPaddockPad", new Vector3(0f, 0f, -3.25f), new Vector2(172f, 50.5f), 0.25f,
                 concreteMaterial, asphaltSurface, tileMeters: 4f);
 
-            // Dedicated Drift Park: 64 x 64 m worn asphalt arena right beside the Tire Change Bay
-            // x: +26 .. +90 (center 58), z: -6 .. +58 (center 26)
+            // drift park, 64 x 64 m (x 26..90, z -6..58)
             CreateGroundSlab(pads, "DriftParkPad", new Vector3(58f, 0.01f, 26f), new Vector2(64f, 64f), 0.25f,
                 driftAsphaltMaterial ? driftAsphaltMaterial : concreteMaterial, asphaltSurface, tileMeters: 4f);
 
-            // West Paddock Team Village paved plaza (fills the open area west of the Workshop)
-            // x: -76 .. -29 (47 m, center -52.5), z: +1 .. +21 (20 m, center +11)
+            // west paddock plaza (x -76..-29, z 1..21)
             CreateGroundSlab(pads, "WestPaddockPlaza", new Vector3(-52.5f, 0.012f, 11f), new Vector2(47f, 20f), 0.25f,
                 pavingMaterial ? pavingMaterial : concreteMaterial, asphaltSurface, tileMeters: 4f);
         }
@@ -142,8 +134,7 @@ namespace CarParty.TrackGen.Game
             var pit = new GameObject("PitLane").transform;
             pit.SetParent(root, false);
 
-            // Concrete pit wall separating main straight (z = -36) and pit lane (z = -17)
-            // Leaves wide Pit Entry on the West (x = -80..-24) and wide Pit Exit on the East (x = +24..+80)
+            // pit wall between straight (z -36) and lane (z -17); entry x -80..-24, exit x 24..80
             const float wallY = 0f;
             const float wallZ = -26.0f;
             const float wallH = 1.15f;
@@ -158,7 +149,6 @@ namespace CarParty.TrackGen.Game
                     new Vector3(6f, 0.12f, wallT + 0.04f), k % 2 == 0 ? paintRedMaterial : paintWhiteMaterial, collider: false);
             }
 
-            // Pit exit overhead gantry at x = +25 spanning z = -25 .. -10
             var gantry = new GameObject("PitExitGantry").transform;
             gantry.SetParent(pit, false);
             gantry.localPosition = new Vector3(25f, 0f, -17.5f);
@@ -175,21 +165,16 @@ namespace CarParty.TrackGen.Game
             var markings = new GameObject("Markings").transform;
             markings.SetParent(root, false);
 
-            // Pit lane dashed yellow centerline (x = -68 .. +24, z = -17)
             for (float x = -66f; x <= 22f; x += 6f)
                 Strip(markings, "PitDash", new Vector3(x, 0.02f, -17f), new Vector3(3.4f, 0.01f, 0.24f), 0f, paintYellowMaterial);
 
-            // Pit entry blend line (west: x = -74..-34)
             Strip(markings, "PitEntryLine", new Vector3(-54f, 0.02f, -22.5f), new Vector3(36f, 0.01f, 0.26f), -16f, paintYellowMaterial);
-            // Pit exit blend line (east: x = +26..+66)
             Strip(markings, "PitExitLine", new Vector3(46f, 0.02f, -22.5f), new Vector3(36f, 0.01f, 0.26f), 16f, paintGreenMaterial);
 
-            // Hazard stripes right in front of the 4-bay workshop entry ramp (x = -25..+1, z = -5.0)
             for (int k = 0; k < 26; k++)
                 Strip(markings, $"BayHazard_{k:00}", new Vector3(-24.5f + k * 1f, 0.02f, -5.0f),
                     new Vector3(0.55f, 0.01f, 0.5f), 0f, k % 2 == 0 ? paintYellowMaterial : paintDarkMaterial);
 
-            // Painted pit starting grid brackets for the 8 lobby spawns (facing East)
             for (int i = 0; i < 8; i++)
             {
                 int col = i % 4;
@@ -201,7 +186,6 @@ namespace CarParty.TrackGen.Game
                 Strip(markings, $"GridSideS_{i + 1}", new Vector3(sx + 1.5f, 0.02f, sz - 1.6f), new Vector3(2.2f, 0.01f, 0.18f), 0f, paintWhiteMaterial);
             }
 
-            // West Paddock Team Village apron kerb (red/white along z = +0.75) & 3 team service bays
             for (int k = 0; k < 24; k++)
                 Strip(markings, $"WestKerb_{k:00}", new Vector3(-75f + k * 2f, 0.024f, 0.75f),
                     new Vector3(1.96f, 0.02f, 0.45f), 0f, k % 2 == 0 ? paintRedMaterial : paintWhiteMaterial);
@@ -212,7 +196,6 @@ namespace CarParty.TrackGen.Game
                 Strip(markings, $"TeamBayE_{bx:0}", new Vector3(bx + 3.8f, 0.026f, 6.8f), new Vector3(0.16f, 0.01f, 7.6f), 0f, paintWhiteMaterial);
             }
 
-            // Tire Bay approach chevrons from the pit lane (south, z = -7.5..-4.5) pointing North (+Z) into the bay
             for (int i = 0; i < 3; i++)
             {
                 float cz = -7.4f + i * 1.5f;
@@ -220,11 +203,9 @@ namespace CarParty.TrackGen.Game
                 Strip(markings, $"TireApproachR_{i + 1}", new Vector3(14.58f, 0.022f, cz), new Vector3(1.45f, 0.01f, 0.26f), 35f, paintYellowMaterial);
             }
 
-            // Drift Park twin donut / figure-8 rings at (58, 12) and (58, 40)
             BuildDriftRing(markings, "DriftRing_South", new Vector3(58f, 0.025f, 12f), 9.5f);
             BuildDriftRing(markings, "DriftRing_North", new Vector3(58f, 0.025f, 40f), 9.5f);
 
-            // Drift Park entry chevrons from Tire Bay (+22..+30, z = +1)
             for (int i = 0; i < 3; i++)
                 Strip(markings, $"DriftArrow_{i + 1}", new Vector3(23f + i * 3.5f, 0.025f, 1f),
                     new Vector3(1.6f, 0.01f, 2.2f), 0f, paintYellowMaterial);
@@ -246,19 +227,16 @@ namespace CarParty.TrackGen.Game
                 float yaw = -(i + 0.5f) * segAngle;
                 Vector3 dir = new(Mathf.Cos(rad), 0f, Mathf.Sin(rad));
 
-                // Red/white kerb ring around the outside
                 float kerbLen = 2f * Mathf.PI * (outerR + 0.45f) / segments + 0.06f;
                 Strip(ring, $"Kerb_{i:00}", dir * (outerR + 0.45f), new Vector3(0.85f, 0.03f, kerbLen), yaw,
                     i % 2 == 0 ? paintRedMaterial : paintWhiteMaterial);
 
-                // White inner/outer track boundary lines
                 float outLen = 2f * Mathf.PI * outerR / segments + 0.04f;
                 Strip(ring, $"OutLine_{i:00}", dir * outerR, new Vector3(0.22f, 0.015f, outLen), yaw, paintWhiteMaterial);
 
                 float inLen = 2f * Mathf.PI * innerR / segments + 0.04f;
                 Strip(ring, $"InLine_{i:00}", dir * innerR, new Vector3(0.20f, 0.015f, inLen), yaw, paintWhiteMaterial);
 
-                // Dashed yellow centerline
                 if (i % 2 == 0)
                 {
                     float midLen = 2f * Mathf.PI * radius / segments * 0.72f;
@@ -273,7 +251,7 @@ namespace CarParty.TrackGen.Game
 
             var hall = new GameObject("Workshop").transform;
             hall.SetParent(root, false);
-            // Open front of workshop modules is local -Z; identity rotation faces -Z (toward the pit lane)
+            // workshop modules open towards local -Z, the pit lane
             hall.localPosition = localPos;
             hall.localRotation = Quaternion.identity;
 
@@ -346,7 +324,7 @@ namespace CarParty.TrackGen.Game
                 Lamp(end, "EndWarmFill", new Vector3(0f, 5.4f, 1f), 6f, 10f, 80f);
             }
 
-            // Solid exterior roof & fascia shell cleanly outside the interior workshop modules (bounds: x +-13.25, z +-8.09, y -0.28..7.60)
+            // roof and fascia shell outside the modules (x +-13.25, z +-8.09, y -0.28..7.60)
             float totalW = WorkshopBays * WorkshopBayWidth + WorkshopEndWidth * 2f + 0.6f;
             float lift = localPos.y;
             Box(hall, "ExteriorRoof", new Vector3(0f, 8.15f, 0.02f), new Vector3(totalW + 0.35f, 0.45f, 17.05f), paintDarkMaterial, collider: false);
@@ -356,7 +334,7 @@ namespace CarParty.TrackGen.Game
             Box(hall, "ExteriorWestShell", new Vector3(-totalW * 0.5f, 4.1f - lift * 0.5f, 0.02f), new Vector3(0.35f, 8.2f + lift, 17.05f), paintDarkMaterial, collider: false);
             Box(hall, "ExteriorEastShell", new Vector3(totalW * 0.5f, 4.1f - lift * 0.5f, 0.02f), new Vector3(0.35f, 8.2f + lift, 17.05f), paintDarkMaterial, collider: false);
 
-            // Smooth driveable entry ramp across the 4 bays (Workshop modules already include their -0.28..0 floor slab)
+            // drivable ramp across the 4 bays; the modules already hold their -0.28..0 floor
             if (lift > 0.01f)
             {
                 CreateRamp(hall, "EntryRamp", new Vector3(0f, -lift + 0.005f, -8.02f), WorkshopBays * WorkshopBayWidth - 0.04f, 2.8f, lift - 0.01f,
@@ -372,22 +350,18 @@ namespace CarParty.TrackGen.Game
             go.transform.localPosition = topEdgeCenter;
 
             float hw = width * 0.5f;
-            // Ramp slopes from y=0 at z=-depth (paddock pad) up to y=height at z=0 (workshop floor)
             var mesh = new Mesh { name = name + "_Mesh" };
             if (!Application.isPlaying) mesh.hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
 
             var verts = new[]
             {
-                // Top sloped face (0..3)
                 new Vector3(-hw, 0f, -depth),
                 new Vector3(-hw, height, 0f),
                 new Vector3(hw, height, 0f),
                 new Vector3(hw, 0f, -depth),
-                // Left side triangle (4..6)
                 new Vector3(-hw, 0f, -depth),
                 new Vector3(-hw, 0f, 0f),
                 new Vector3(-hw, height, 0f),
-                // Right side triangle (7..9)
                 new Vector3(hw, 0f, -depth),
                 new Vector3(hw, height, 0f),
                 new Vector3(hw, 0f, 0f),
@@ -433,7 +407,7 @@ namespace CarParty.TrackGen.Game
             bayRoot.SetParent(root, false);
             bayRoot.localPosition = localPos;
 
-            // Visual canopy with glowing fascia trims (solid paintYellowMaterial; LobbyTireBay drives HDR glow at runtime)
+            // canopy with glowing fascia; LobbyTireBay drives the HDR glow at runtime
             var borderMat = paintYellowMaterial ? paintYellowMaterial : glowMaterial;
             Box(bayRoot, "CanopyRoof", new Vector3(0f, 4.3f, 0f), new Vector3(11f, 0.35f, 8.5f), paintDarkMaterial, collider: false);
             var trimS = Box(bayRoot, "CanopyTrimS", new Vector3(0f, 4.18f, -4.32f), new Vector3(11.08f, 0.16f, 0.12f), borderMat, collider: false);
@@ -442,7 +416,6 @@ namespace CarParty.TrackGen.Game
             foreach (var sz in new[] { -3.9f, 3.9f })
                 Box(bayRoot, "Pillar", new Vector3(sx, 2.15f, sz), new Vector3(0.32f, 4.3f, 0.32f), paintYellowMaterial, collider: true);
 
-            // Full 4-sided Parking-Master-style glowing ground rectangle (non-overlapping corners)
             var borderN = Strip(bayRoot, "PadBorderN", new Vector3(0f, 0.04f, 3.2f), new Vector3(8.4f, 0.06f, 0.28f), 0f, borderMat);
             var borderS = Strip(bayRoot, "PadBorderS", new Vector3(0f, 0.04f, -3.2f), new Vector3(8.4f, 0.06f, 0.28f), 0f, borderMat);
             var borderE = Strip(bayRoot, "PadBorderE", new Vector3(4.06f, 0.04f, 0f), new Vector3(0.28f, 0.06f, 6.12f), 0f, borderMat);
@@ -472,7 +445,6 @@ namespace CarParty.TrackGen.Game
             var props = new GameObject("Props").transform;
             props.SetParent(root, false);
 
-            // Drift Park perimeter tire barriers (north and east edges so drift cars stay framed)
             if (tireBarrierPrefab)
             {
                 for (float x = 32f; x <= 84f; x += 6.5f)
@@ -483,7 +455,6 @@ namespace CarParty.TrackGen.Game
                     PlaceProp(props, tireBarrierPrefab, new Vector3(26.5f, 0f, z), 90f, loose: false);
             }
 
-            // Loose knockable drift clipping cones around both donut rings & entry
             if (conePrefab)
             {
                 Vector3[] coneSpots =
@@ -496,7 +467,6 @@ namespace CarParty.TrackGen.Game
                     PlaceProp(props, conePrefab, p, 0f, loose: true, mass: 4f);
             }
 
-            // Pit workshop & tire bay garage tools
             if (tireRackPrefab)
             {
                 PlaceProp(props, tireRackPrefab, new Vector3(19f, 0f, 4.5f), 180f, loose: false);
@@ -528,7 +498,6 @@ namespace CarParty.TrackGen.Game
                 PlaceProp(props, spareWheelPrefab, new Vector3(-60.2f, 0f, 12.8f), -30f, loose: false);
             }
 
-            // West Paddock Team Village: Pit Entry Arch, Event Display, Service Tents, Haulers, Grandstands & Fan Zone
             if (festivalArchPrefab)
                 PlaceProp(props, festivalArchPrefab, new Vector3(-33f, 0f, -17f), 90f, loose: false);
 
@@ -537,25 +506,21 @@ namespace CarParty.TrackGen.Game
 
             if (serviceTentPrefab)
             {
-                // West Paddock 3 racing team service canopies
                 PlaceProp(props, serviceTentPrefab, new Vector3(-38f, 0f, 14.5f), 180f, loose: false);
                 PlaceProp(props, serviceTentPrefab, new Vector3(-50f, 0f, 14.5f), 180f, loose: false);
                 PlaceProp(props, serviceTentPrefab, new Vector3(-62f, 0f, 14.5f), 180f, loose: false);
-                // North paddock behind workshop & tire bay
                 PlaceProp(props, serviceTentPrefab, new Vector3(-6f, 0f, 20f), 180f, loose: false);
                 PlaceProp(props, serviceTentPrefab, new Vector3(8f, 0f, 20f), 180f, loose: false);
             }
 
             if (containerPrefab)
             {
-                // Team hauler containers framing the west edge of the paddock
                 PlaceProp(props, containerPrefab, new Vector3(-73.5f, 0f, 15.5f), 90f, loose: false);
                 PlaceProp(props, containerPrefab, new Vector3(-73.5f, 0f, 7.2f), 90f, loose: false);
             }
 
             if (grandstandPrefab)
             {
-                // Spectator grandstands overlooking the West Paddock & pit lane
                 PlaceProp(props, grandstandPrefab, new Vector3(-44f, 0f, 24.5f), 180f, loose: false);
                 PlaceProp(props, grandstandPrefab, new Vector3(-56f, 0f, 24.5f), 180f, loose: false);
             }
@@ -608,7 +573,6 @@ namespace CarParty.TrackGen.Game
                 PlaceProp(props, oilDrumPrefab, new Vector3(3.4f, 0f, 12.1f), 40f, loose: false);
             }
 
-            // Floodlights lighting up the paddock, team village & drift park
             if (floodlightPrefab)
             {
                 PlaceProp(props, floodlightPrefab, new Vector3(27f, 0f, 56f), 135f, loose: false);
@@ -625,7 +589,6 @@ namespace CarParty.TrackGen.Game
                     PlaceProp(props, flagBannerPrefab, new Vector3(x, 0f, -24.5f), 0f, loose: false);
                 foreach (float x in new[] { -68f, -56f, -44f, -31.5f })
                     PlaceProp(props, flagBannerPrefab, new Vector3(x, 0f, 1.8f), 180f, loose: false);
-                // Flanking the Drift Tire Bay so it stands out immediately
                 PlaceProp(props, flagBannerPrefab, new Vector3(7.8f, 0f, -3.8f), 180f, loose: false);
                 PlaceProp(props, flagBannerPrefab, new Vector3(20.2f, 0f, -3.8f), 180f, loose: false);
             }
@@ -670,7 +633,7 @@ namespace CarParty.TrackGen.Game
                 var go = new GameObject($"LobbySpawn_{i + 1}");
                 go.transform.SetParent(spawnRoot, false);
                 go.transform.localPosition = new Vector3(-22f + col * 9f, 0.35f, row == 0 ? -12.5f : -19.5f);
-                go.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); // facing East toward pit exit & drift park
+                go.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
                 spawns[i] = go.transform;
             }
             return spawns;

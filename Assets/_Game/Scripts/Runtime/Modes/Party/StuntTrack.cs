@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>A stunt track built in code from road pieces swept along a path, the same on every machine; yields checkpoints (ends of pieces on flat road) and the centre line for bots.</summary>
+    /// <summary>A stunt track built in code from road pieces swept along a path, the same on every machine; yields checkpoints (ends of pieces on flat road) and the centre line for bots</summary>
     public class StuntTrack
     {
         public struct Checkpoint
@@ -141,7 +141,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>Up (or down) <paramref name="rise"/> metres over <paramref name="length"/>, level at both ends.</summary>
+        /// <summary>Up (or down) rise metres over length, level at both ends</summary>
         public StuntTrack Hill(float length, float rise)
         {
             Vector3 p0 = position, f = heading;
@@ -149,7 +149,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A turn of <paramref name="degrees"/> (positive right) on <paramref name="radius"/>, banked inward up to <paramref name="bank"/> at the middle, climbing <paramref name="rise"/>.</summary>
+        /// <summary>A turn of degrees (positive right) on radius, banked inward up to bank at the middle, climbing rise</summary>
         public StuntTrack Turn(float degrees, float radius, float bank = 30f, float rise = 0f)
         {
             float side = Mathf.Sign(degrees);
@@ -178,7 +178,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A wall ride: the road rolls up onto its side (<paramref name="roll"/> degrees, toward <paramref name="side"/>: +1 right) and back.</summary>
+        /// <summary>A wall ride: the road rolls up onto its side (roll degrees, toward side: +1 right) and back</summary>
         public StuntTrack WallRide(float length, float roll, float side)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -196,7 +196,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A loop of <paramref name="radius"/>, moving <paramref name="sideways"/> metres to the right over it so it misses itself.</summary>
+        /// <summary>A loop of radius, moving sideways metres to the right over it so it misses itself</summary>
         public StuntTrack Loop(float radius, float sideways = 16f)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -212,8 +212,8 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A kicker ramp curving up to <paramref name="angle"/> degrees, a gap of <paramref name="gap"/> metres and a landing
-        /// <paramref name="drop"/> metres lower that eases back to level.</summary>
+        /// <summary>A kicker ramp curving up to angle degrees, a gap of gap metres and a landing
+        /// drop metres lower that eases back to level.</summary>
         public StuntTrack Jump(float rampLength, float angle, float gap, float drop, float landingLength)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -247,7 +247,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>Rollers: <paramref name="count"/> humps <paramref name="height"/> metres tall over <paramref name="length"/>, level at both ends. Fast, the car hops from crest to crest.</summary>
+        /// <summary>Rollers: count humps height metres tall over length, level at both ends. Fast, the car hops from crest to crest.</summary>
         public StuntTrack Waves(float length, int count, float height)
         {
             Vector3 p0 = position, f = heading;
@@ -255,7 +255,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>Banked S bends: sways <paramref name="sway"/> m each side, <paramref name="waves"/> times over <paramref name="length"/>, leaning up to <paramref name="bank"/>; ends on its line.</summary>
+        /// <summary>Banked S bends: sways sway m each side, waves times over length, leaning up to bank; ends on its line</summary>
         public StuntTrack Slalom(float length, float sway, int waves, float bank)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -288,7 +288,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A funnel: a banked turn of <paramref name="degrees"/> winding from <paramref name="outerRadius"/> to <paramref name="innerRadius"/> while climbing <paramref name="rise"/>; leaves level.</summary>
+        /// <summary>A funnel: a banked turn of degrees winding from outerRadius to innerRadius while climbing rise; leaves level</summary>
         public StuntTrack Funnel(float degrees, float outerRadius, float innerRadius, float bank, float rise)
         {
             float side = Mathf.Sign(degrees);
@@ -313,7 +313,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A corkscrew: over <paramref name="length"/> the road rolls once round an axis <paramref name="radius"/> above it, up the <paramref name="side"/> wall first, level at both ends.</summary>
+        /// <summary>A corkscrew: over length the road rolls once round an axis radius above it, up the side wall first, level at both ends</summary>
         public StuntTrack Corkscrew(float length, float radius, float side)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -327,7 +327,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>The finish: a gate over the last checkpoint, plus start arch and visual gates on intermediate checkpoints.</summary>
+        /// <summary>The finish: a gate over the last checkpoint, plus start arch and visual gates on intermediate checkpoints</summary>
         public StuntTrack Finish()
         {
             BuildColliders();
@@ -380,7 +380,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>Sweeps the road along <paramref name="path"/> (t 0..1 to centre point and up hint) over about <paramref name="length"/> m; the end starts the next piece, and is a checkpoint if <paramref name="checkpoint"/>.</summary>
+        /// <summary>Sweeps the road along path (t 0..1 to centre point and up hint) over about length m; the end starts the next piece, and is a checkpoint if checkpoint</summary>
         void Sweep(float length, System.Func<float, (Vector3 point, Vector3 up)> path, bool checkpoint, System.Func<float, Vector3> lift = null)
         {
             int segments = Mathf.Max(2, Mathf.CeilToInt(length / SampleStep));
@@ -449,7 +449,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>One collider per unbroken run of pieces, meshes joined and vertices welded; separate colliders made cars hop at the seam.</summary>
+        /// <summary>One collider per unbroken run of pieces, meshes joined and vertices welded; separate colliders made cars hop at the seam</summary>
         public void BuildColliders()
         {
             if (collidersBuilt) return;
@@ -472,7 +472,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Steel pillars from under the flat road into the cloud sea, none where other road is below or under loops and wall rides.</summary>
+        /// <summary>Steel pillars from under the flat road into the cloud sea, none where other road is below or under loops and wall rides</summary>
         void Supports()
         {
             Physics.SyncTransforms();
@@ -536,7 +536,7 @@ namespace CarParty.Modes
 
         Material cloudMaterial;
 
-        /// <summary>Lets go of what the track made that is not an asset (its cloud's material).</summary>
+        /// <summary>Lets go of what the track made that is not an asset (its cloud's material)</summary>
         public void Dispose()
         {
             if (cloudMaterial) Object.Destroy(cloudMaterial);

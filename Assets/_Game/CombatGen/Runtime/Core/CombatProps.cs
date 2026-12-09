@@ -58,10 +58,7 @@ namespace CarParty.CombatGen
         /// <summary>The collider's thickness: the post's, so a car scraping along touches the rail it sees, with no gap.</summary>
         const float RailThickness = 0.16f;
 
-        /// <summary>
-        /// One stretch of railing from <paramref name="a"/> to <paramref name="b"/> (local, on the deck): a post at its start and
-        /// a rail along it, one box collider round both. Its forward runs along it, its right across.
-        /// </summary>
+        /// <summary>One railing stretch from a to b (local, on the deck): post and rail under one box collider; forward along it, right across.</summary>
         public static GameObject AddRailing(CombatBuild build, Vector3 a, Vector3 b, Vector3 up, Material material)
         {
             var parent = build.root.Find(PiecesRootName);
@@ -98,10 +95,7 @@ namespace CarParty.CombatGen
             if (material) part.GetComponent<Renderer>().sharedMaterial = material;
         }
 
-        /// <summary>
-        /// A natural-looking outcrop: one big stone, sunk a little, its height eased up (never stretched into a pillar), with
-        /// two or three small stones round its foot so it looks grown there rather than dropped.
-        /// </summary>
+        /// <summary>A natural outcrop: one big sunk stone with two or three small ones round its foot.</summary>
         public static GameObject Outcrop(CombatBuild build, string role, System.Random random, Vector3 localPosition, Vector3 up,
             Vector3 along, float size, float height, string name)
         {
@@ -196,15 +190,7 @@ namespace CarParty.CombatGen
         /// <summary>The box reaches this far below the model's foot (m), so a car never finds a lip under it.</summary>
         const float BoxSink = 1f;
 
-        /// <summary>
-        /// One box round a prop's models, upright with its sides straight up, a little inside the model's footprint
-        /// (<paramref name="fill"/>), from below the ground to just under the top.
-        /// <para>
-        /// Not the model's convex hull: a rounded stone, a log or a tank's sloped armour gives a hull slanted all round, and
-        /// a car striking it is thrown up the slant: it flies off whatever it touches. Upright sides push a car back, never
-        /// up. A box also needs no mesh data on the CPU, so it works in a build for an imported model without Read/Write.
-        /// </para>
-        /// </summary>
+        /// <summary>One upright box round a prop's models, a little inside the footprint (<paramref name="fill"/>). A convex hull throws cars up its slant; a box also needs no CPU mesh data in a build.</summary>
         static void UprightBox(GameObject go, float fill)
         {
             var toLocal = go.transform.worldToLocalMatrix;
@@ -233,11 +219,7 @@ namespace CarParty.CombatGen
             box.size = new Vector3(bounds.size.x * fill, top - bottom, bounds.size.z * fill);
         }
 
-        /// <summary>
-        /// A prop set on the land (not on the road) is lowered to the lowest ground under its footprint. Set by the ground
-        /// at its centre alone, a rock on a bank hung out over the downhill side, and its upright collider stood in the air
-        /// under it, where a car passing beneath hit nothing it could see.
-        /// </summary>
+        /// <summary>Lowers a land prop to the lowest ground under its footprint; centre-only height left rocks hanging over downhill banks.</summary>
         static void SettleOnSlope(CombatBuild build, GameObject go, Transform parent, Vector3 localPosition)
         {
             var land = build.land;

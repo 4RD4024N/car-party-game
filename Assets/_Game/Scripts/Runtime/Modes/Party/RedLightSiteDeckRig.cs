@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Cranes swing on green, ease to a stop on amber, freeze on red; driven by a clock built from the host's phase ends so every machine agrees</summary>
+    /// <summary>Cranes swing on green, ease to a stop on amber, freeze on red; a clock built from the host's phase ends keeps every machine in step</summary>
     public sealed class RedLightSiteDeckRig : MonoBehaviour
     {
         const float SlewLimit = 14f;  // degrees/s; catches up after a jump

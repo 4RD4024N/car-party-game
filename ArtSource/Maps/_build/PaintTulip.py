@@ -102,7 +102,7 @@ TULIPS = {
 }
 SEQ = ["red", "yellow", "pink", "white", "purple", "orange", "magenta", "cream", "lilac", "wine"]
 
-# ---------------------------------------------------------------- helpers
+# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -309,7 +309,7 @@ def clip3(poly, axis, val, keep_greater):
         res.pop()
     return res
 
-# ---------------------------------------------------------------- the field's outline: a soft-cornered oval, cut straight by the quay, two beds reaching into it
+# the field's outline: a soft-cornered oval, cut straight by the quay, two beds reaching into it
 
 OUT_A, OUT_B, OUT_P = 55.0, 55.0, 2.8
 HEADS = [
@@ -438,7 +438,7 @@ def obstacle(poly, height_=3.0):
     FOOT.append(poly)
     return poly
 
-# ---------------------------------------------------------------- what stands on the field (Blender metres about its middle)
+# what stands on the field (Blender metres about its middle)
 
 ROUNDEL_R = 4.6
 ISLES = [
@@ -465,7 +465,7 @@ LOOSE_AT = [
     ("bale", 36.0, 33.0, -50, ""), ("crate", -4.5, -46.5, -12, "red"), ("churn", 44.0, -22.0, 0, ""), ("fence", -2.0, 44.9, 0, ""),
 ]
 
-# ---------------------------------------------------------------- the beds' plan: rows of tulips ringing the field, in bands of a colour, each stretch between two paths its own
+# the beds' plan: rows of tulips ringing the field, in bands of a colour, each stretch between two paths its own
 
 ROW_D = [0.95 + 1.42 * k for k in range(19)]
 ROW_W = 1.0
@@ -496,7 +496,7 @@ def bed_colour_at(i, row=0):
             return cols[row]
     return None
 
-# ---------------------------------------------------------------- the meadow: one painted picture on a plain sheet, nothing overlaid, so nothing z-fights
+# the meadow: one painted picture on a plain sheet, nothing overlaid, so nothing z-fights
 # under the paint layer. It is the canvas: mown grass, packed earth where wheels have worn it, the quay's clinker; nothing as light as a player's white paint.
 
 FLOOR_N = 2048
@@ -695,7 +695,7 @@ def build_colliders(root):
     shore = mb.build("COL_%s_shore" % N_, parent=root)
     return [floor, shore]
 
-# ---------------------------------------------------------------- the land round the field: rings out from the outline (kerb, beds' soil, the dyke's crown and its road, the far slope)
+# the land round the field: rings out from the outline (kerb, beds' soil, the dyke's crown and its road, the far slope)
 
 D_RINGS = [0.25, 1.7, 3.1, 4.5, 6.0, 8.0, 10.0, 12.5, 15.0, 17.5, 20.0, 22.5, 25.0, 27.6, 29.6, 34.6, 37.5, 40.5, 44.0, 47.0, 50.0, 62.0, 130.0]
 ROAD_D = (29.6, 34.6)
@@ -839,7 +839,7 @@ def build_rows(root):
                 mb.face(prev, LEAF[0], hint=(-uy, ux, 0))
     return [near.build("DECO_%s_beds" % N_, parent=root), far.build("DECO_%s_beds_far" % N_, parent=root), heads.build("DECO_%s_tulips" % N_, parent=root)], n_rows, n_heads
 
-# ---------------------------------------------------------------- the canal: its bed and banks, the quay along the field, the water's sheet
+# the canal: its bed and banks, the quay along the field, the water's sheet
 
 def build_canal(root):
     mb, quay, glow = MB(), MB(), MB()
@@ -933,7 +933,7 @@ def build_canal(root):
     return [mb.build("DECO_%s_canal" % N_, parent=root), quay.build("DECO_%s_quay" % N_, parent=root), glow.build("DECO_%s_glow_lamps" % N_, parent=root),
             reeds.build("DECO_%s_reeds" % N_, parent=root), water], lamps
 
-# ---------------------------------------------------------------- the polder beyond: fields in stripes to the horizon, on one level
+# the polder beyond: fields in stripes to the horizon, on one level
 
 def crown_cross(sign):
     """Where the dyke's road meets the canal, east (+1) or west (-1)."""
@@ -1063,7 +1063,7 @@ def build_far(root):
         mb.face([(a[0], a[1], low), (b[0], b[1], low), (c[0], c[1], low), (d[0], d[1], low)], GRASS[3 + k % 2], hint=UP)
     return [mb.build("DECO_%s_terrain_far" % N_, parent=root), rows.build("DECO_%s_beds_north" % N_, parent=root)], n_par, n_str, yards, (xs, ys)
 
-# ---------------------------------------------------------------- trees
+# trees
 
 def poplar(mb, x, y, z, s, rnd, far=False):
     n = 5 if far else 6
@@ -1150,7 +1150,7 @@ def build_dyke(root):
         bicycle(X(fence, place(x, y, height(x, y), deg + 90.0) @ Matrix.Rotation(math.radians(-9.0), 4, "X")), col, rnd, basket=fam)
     return [fence.build("DECO_%s_fence" % N_, parent=root), trees.build("DECO_%s_trees" % N_, parent=root), glow.build("DECO_%s_glow_dyke" % N_, parent=root)], n_pop
 
-# ---------------------------------------------------------------- the windmill on the far bank: brick foot, a stage, thatched tower, its sails turning (their own object, about the model's y)
+# the windmill on the far bank: brick foot, a stage, thatched tower, its sails turning (their own object, about the model's y)
 
 def build_mill(root):
     mb, sails = MB(), MB()
@@ -1245,7 +1245,7 @@ def build_mill(root):
     marks = [mk("MK_MILL_HUB", hub, parent=root)]
     return [body, ob], marks
 
-# ---------------------------------------------------------------- the red barn and its yard, the farmhouse on the dyke
+# the red barn and its yard, the farmhouse on the dyke
 
 def framed(x, o, s0, s1, z0, z1, pane, frame=None, axis="y", sign=-1, t=0.14, cross=False):
     """An opening on a wall in an X's space: the wall's face at `o` on the axis, looking along sign; s across."""
@@ -1405,7 +1405,7 @@ def build_house(root):
     poplar(mb, hx - 3.0, hy + 12.0, height(hx - 3.0, hy + 12.0), 0.9, rnd)
     return [mb.build("DECO_%s_house" % N_, parent=root)], [smoke]
 
-# ---------------------------------------------------------------- bridges: a timber footbridge and a brick hump by the field's corners, planks over the side canal, drawbridges on the road
+# bridges: a timber footbridge and a brick hump by the field's corners, planks over the side canal, drawbridges on the road
 
 FOOT_XE = round(CANAL_Y0 / math.tan(math.radians(PATHS[1])) + 1.0, 1)
 FOOT_XW = round(CANAL_Y0 / math.tan(math.radians(PATHS[2])) - 1.0, 1)
@@ -1583,7 +1583,7 @@ def build_meadow(root, yards):
         cow(cows, cx, cy, FLAT, rnd.uniform(0, 360), rnd)
     return [mb.build("DECO_%s_meadow" % N_, parent=root), cows.build("DECO_%s_cows" % N_, parent=root)], n
 
-# ---------------------------------------------------------------- what stands on the field: the roundel and its giant tulip, two island beds, the flower stall, the loaded wagon
+# what stands on the field: the roundel and its giant tulip, two island beds, the flower stall, the loaded wagon
 
 def ring_bed(mb, heads, cx, cy, la, lb, turn, fams, rnd, z=0.42):
     """An oval bed inside a brick kerb: rings of tulips, one colour each, and their heads. Returns its outline."""
@@ -1754,7 +1754,7 @@ def build_on_field(root):
         hay_bale(x, cx_, cy_, z, t, k)
     return [mb.build("DECO_%s_onfield" % N_, parent=root), heads.build("DECO_%s_tulips_field" % N_, parent=root), glow.build("DECO_%s_glow_field" % N_, parent=root)], marks
 
-# ---------------------------------------------------------------- loose props (BRK_<kind>_nn): each its own object standing on the meadow, taller than half a metre so its box reads as an obstacle
+# loose props (BRK_<kind>_nn): each its own object standing on the meadow, taller than half a metre so its box reads as an obstacle
 
 def loose_mesh(kind, fam, rnd):
     mb = MB()
@@ -1824,7 +1824,7 @@ def build_loose(root):
         out.append(ob)
     return out, counts
 
-# ---------------------------------------------------------------- far off: poplars along the lanes, farms, mills and a village with its church; clouds
+# far off: poplars along the lanes, farms, mills and a village with its church; clouds
 
 def build_distance(root, grid):
     mb, clouds = MB(), MB()
@@ -1914,7 +1914,7 @@ def build_distance(root, grid):
         n_cl += 1
     return [mb.build("DECO_%s_distance" % N_, parent=root), clouds.build("DECO_%s_clouds" % N_, parent=root)], n, n_cl
 
-# ---------------------------------------------------------------- the mask, the checks, the export
+# the mask, the checks, the export
 
 def write_mask():
     """40 lines, line = cell z (first: most negative Unity z = Blender +y), character = cell x (first: most negative Unity x = Blender +x)."""

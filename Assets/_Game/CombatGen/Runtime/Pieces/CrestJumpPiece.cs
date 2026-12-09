@@ -2,11 +2,8 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// A crest on a fast straight, nothing on the road: a car leaves the ground where the road curves down more sharply
-    /// than gravity can pull it round, κ > g/v². The rise is gentle, the top tight, the drop eases onto a long straight
-    /// landing. A crest of height H over a half-cosine of length a curves at H/2·(π/a)² at its top.
-    /// </summary>
+    /// <summary>A crest on a fast straight: a car leaves the ground where the road curves down faster than gravity pulls it round, κ > g/v².
+    /// A crest of height H over a half-cosine of length a curves at H/2·(π/a)² at its top.</summary>
     [CombatPiece("crest-jump")]
     public class CrestJumpPiece : ICombatPiece, IPieceRaceData
     {

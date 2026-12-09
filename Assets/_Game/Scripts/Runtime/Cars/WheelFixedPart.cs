@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// A brake caliper riding on a wheel node ("caliper...", added by RealCarPostprocessor, see ArtSource/RealCars/ARABA_MODELI_TEKNIK.md).
-    /// Takes the wheel's frame without the spin (axle = node X, body up), after everything else moved the wheel.
-    /// </summary>
+    /// <summary>Brake caliper on a wheel node (RealCarPostprocessor): takes the wheel's frame without the spin</summary>
     [DefaultExecutionOrder(10000)]
     public class WheelFixedPart : MonoBehaviour
     {

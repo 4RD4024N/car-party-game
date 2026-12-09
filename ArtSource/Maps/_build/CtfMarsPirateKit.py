@@ -12,7 +12,6 @@ from mathutils.geometry import delaunay_2d_cdt
 import arena_lib as L
 from arena_lib import MB, mk
 
-# existing palette cells only: the shared city palette is full and stays untouched
 _orig_cell_of = L.cell_of
 def _strict_cell_of(hexstr):
     c = _orig_cell_of(hexstr)
@@ -185,7 +184,6 @@ def pbox(mb, P, s0, s1, o0, o1, z0, z1, col, top=None):
     f([P(s1, o0, z0), P(s1, o1, z0), P(s1, o1, z1), P(s1, o0, z1)])
 
 def ball(mb, c, r, cols, n=8, m=5, squash=1.0):
-    """A low-poly sphere about c."""
     prof = [(max(r * math.sin(PI * k / m), r * 0.02), c[2] - r * squash * math.cos(PI * k / m)) for k in range(m + 1)]
     lathe(mb, prof, n, cols, cx=c[0], cy=c[1], cap0=cols[0], cap1=cols[(m - 1) % len(cols)])
 
@@ -246,7 +244,7 @@ def seg_dist(x, y, a, b):
     return math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)
 
 
-# ---------------------------------------------------------------- outlines, distances
+# outlines, distances
 
 def poly_dist(x, y, poly, closed=True):
     """Distance from a point to a polyline (its nearest edge)."""
@@ -309,7 +307,7 @@ def cdt(points, edges, faces):
     out_v, _, out_f, orig_v, _, orig_f = delaunay_2d_cdt([Vector(p[:2]) for p in points], edges, faces, 1, 1e-4)
     return [(v.x, v.y) for v in out_v], [o[0] if o else None for o in orig_v], [tuple(f) for f in out_f], [set(o) for o in orig_f]
 
-# ---------------------------------------------------------------- rocks
+# rocks
 
 def rock(mb, x, y, z, s, rnd, cols, dark, n=6, tall=1.0):
     """A boulder: four rings, squashed and jittered; sits half a size into the ground."""
@@ -360,7 +358,7 @@ def strata_rock(mb, cx, cy, z0, r, h, rnd, bands, cap, n=10, levels=None, lean=(
     mb.face(rings[-1], cap, hint=UP)
     return [(p[0], p[1]) for p in rings[0]]
 
-# ---------------------------------------------------------------- export
+# export
 
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]

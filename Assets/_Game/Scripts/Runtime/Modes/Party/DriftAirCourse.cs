@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Airfield course (docs/MapPlan.md 3.6 #4), shared by the drift mode and the Map_Drift_Airfield builder.
-    /// Radii put the five drift zones (tightest bends, 60 m apart) on the hangar hairpin, the 8's far bends and the runway
-    /// ends; the 44 m sweepers stay under the mode's 25 degrees.
-    /// </summary>
+    /// <summary>Airfield course shared by the drift mode and the Map_Drift_Airfield builder; the 44 m sweepers stay under the mode's 25 degrees.</summary>
     public static class DriftAirCourse
     {
         public const string SceneName = "Map_Drift_Airfield";

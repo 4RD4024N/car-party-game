@@ -173,8 +173,8 @@ def runway_end(mb, digits=("2", "7")):
     for k in range(5):
         tuft(mb, rnd, rnd.uniform(-17, 17), rnd.uniform(-5, 0), TOP, 0.4, 4)
 
-HW, HL, HE, HT = 25.0, 30.0, 9.0, 16.0   # half width, half length, eaves, ridge
-WIN = 24.6   # the inside face of the walls
+HW, HL, HE, HT = 25.0, 30.0, 9.0, 16.0
+WIN = 24.6
 
 
 def roof_z(x):
@@ -277,7 +277,7 @@ def tower(mb):
     for i in range(8):
         a, b = ring[i], ring[(i + 1) % 8]
         beam(mb, (a[0], a[1], 16.74), (a[0], a[1], 18.0), 0.08, RUST_B)
-        zr = 17.96 + 0.012 * (i % 2)   # each rail at its own height: their corners cross
+        zr = 17.96 + 0.012 * (i % 2)
         beam(mb, (a[0], a[1], zr), (b[0], b[1], zr), 0.07, RUST_B)
     n = 8
     for i in range(n):
@@ -316,7 +316,6 @@ def fuselage_z(y):
 
 def plane(mb):
     rnd = random.Random(101)
-    # Stations along Y (tail at +Y end upswept): y, radius.
     stations = [(-20.0, 0.25), (-19.3, 0.95), (-18.2, 1.55), (-16.8, 1.95), (-15.0, 2.15)]
     y = -15.0
     while y < 8.0:
@@ -404,7 +403,6 @@ def plane(mb):
 
 
 def stairs(mb):
-    """The airliner's boarding stairs, on a rusted truck frame."""
     b2(mb, -1.3, 1.3, -3.5, 3.5, 0.55, 0.95, RUST_B, top=RUST_C)
     for x in (-1.3, 1.3):
         for y in (-2.4, 2.4):
@@ -488,7 +486,6 @@ def weeds(mb):
 
 
 def beacon(mb):
-    """An approach light on its mast, cracked orange and white."""
     b2(mb, -0.4, 0.4, -0.4, 0.4, 0.0, 0.2, CONC_C, skip=("-z",))
     for i, (z0, z1, col) in enumerate(((0.2, 0.9, ORANGE), (0.9, 1.6, WHITE), (1.6, 2.1, RUST_A))):
         fr(mb, 0, 0, z0, z1, 0.1, 0.1, 6, col)

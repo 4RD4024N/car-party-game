@@ -212,15 +212,12 @@ def add_row(x0, y0, dx, dy, n, into):
 
 def plan_bays():
     BAYS.clear()
-    # The south wall: 41 bays nose to the wall.
     add_row(-64.0, -49.5, BAY_W, 0, 41, (0, -1))
-    # The double row, back to back on y = -26.
     add_row(-50.0, -29.0, BAY_W, 0, 18, (0, 1))
     add_row(-50.0, -23.0, BAY_W, 0, 18, (0, -1))
     add_row(-80.0, -36.0, 0, BAY_W, 12, (-1, 0))
     add_row(80.0, -36.0, 0, BAY_W, 12, (1, 0))
     add_row(-19.2, 31.0, BAY_W, 0, 13, (0, 1))
-    # North-east: herringbone rows at 45 degrees, leaning opposite ways.
     add_row(34.0, 24.0, BAY_W / math.sin(math.radians(45)), 0, 9, (1, 1))
     add_row(30.0, 43.0, BAY_W / math.sin(math.radians(45)), 0, 9, (-1, 1))
 
@@ -433,7 +430,6 @@ def build_gates(root):
         for y0, y1 in ((LANE_LO - 0.8, LANE_LO + 0.1), (LANE_HI - 0.1, LANE_HI + 0.8)):
             x0, x1 = sorted((x - sign * 0.4, x + sign * 0.8))
             box(solid, x0, x1, y0, y1, 0.0, 6.2, "F5CC1A", skip=("-z",))
-            # black chevrons up the post's lot side, 2 cm proud
             fx = x - sign * 0.42
             for k in range(3):
                 z = 0.3 + k * 1.4
@@ -510,7 +506,6 @@ def build_fuel(root):
     x0, x1, y0, y1, z0, z1 = CANOPY
     roof = MB()
     box(roof, x0, x1, y0, y1, z0, z1 - 0.5, "E6E6EA", skip=("+x", "-x", "+y", "-y", "+z"))
-    # a red and white fascia all round, 12 cm proud, bands not overlapping
     F = 0.12
     box(roof, x0 - F, x1 + F, y0 - F, y1 + F, z1 - 0.5, z1, RED, top="8E949B")
     box(roof, x0 - F, x1 + F, y0 - F, y1 + F, z0 - 0.05, z0, STEEL_LT, top=None, skip=("+z",))
@@ -579,7 +574,6 @@ def build_diner(root):
     ins = offset_loop(P, -0.35)
     prism(mb, ins, 4.3, 4.65, RED, top="55555B", bottom=STEEL_DK)
     x0, x1, y0, y1 = DINER
-    # the front's window frames (posts proud of the glass) and warm lit panes between them
     xs = [x0 + 8.0 + i * 3.5 for i in range(9)]
     door = len(xs) // 2
     for i, x in enumerate(xs):
@@ -590,7 +584,6 @@ def build_diner(root):
         if i == door - 1:
             continue
         glow.face([(a, fy, 1.0), (b, fy, 1.0), (b, fy, 2.95), (a, fy, 2.95)], WARM, hint=(0, -1, 0))
-        # people's silhouettes / booths inside: dark blocks on the pane, a little proud
         bx = a + (b - a) * 0.5
         mb.face([(bx - 0.75, fy - 0.01, 1.0), (bx + 0.75, fy - 0.01, 1.0), (bx + 0.75, fy - 0.01, 1.45), (bx - 0.75, fy - 0.01, 1.45)], "5E3419", hint=(0, -1, 0))
     a, b = xs[door - 1] + 0.15, xs[door] - 0.15
@@ -603,11 +596,9 @@ def build_diner(root):
         cylinder(mb, cx, mz[2] + 0.2, 0.08, 0.14, mz[4], 8, STEEL_LT)
     glow.face([(m - 2.1, y0 - 2.8, 3.18), (m + 2.1, y0 - 2.8, 3.18), (m + 2.1, y0 - 0.3, 3.18), (m - 2.1, y0 - 0.3, 3.18)], WARM2, hint=DOWN)
     mk("MK_NEON_1", (m, y0 - 1.5, 2.8), parent=root)
-    # a pink neon line round the chrome (front half only, off the wall)
     nz0, nz1 = 3.58, 3.72
     ny = y0 - 0.05
     under.face([(x0 + 8.0, ny, nz0), (x1 - 8.0, ny, nz0), (x1 - 8.0, ny, nz1), (x0 + 8.0, ny, nz1)], MAGENTA, hint=(0, -1, 0))
-    # the roof sign: a steel frame, LOKANTA in neon, its cyan frame tube, 24 SAAT under it
     fx0, fx1, fy0 = -13.0, 13.0, 41.4
     for x in (fx0 + 0.6, 0.0, fx1 - 0.6):
         box(mb, x - 0.15, x + 0.15, fy0 + 0.1, fy0 + 0.4, 4.65, 8.9, STEEL_DK, skip=("-z", "+z"))
@@ -685,7 +676,6 @@ def build_masts(root):
         mast_top(inner, glow, x, y, h, dirs)
         mk("MK_LAMP_%d" % k, (x, y, h - 0.7), parent=root)
         k += 1
-    # outside the wall, arm reaching in: a lamp every 28 m along the long walls, 20 along the short
     def out_mast(x, y, dx, dy):
         nonlocal k
         cylinder(outer, x, y, 0.2, -0.25, 9.0, 8, STEEL_DK, top=STEEL_DK)
@@ -763,7 +753,6 @@ def build_portals(root):
             mb.face([(p, ya, TOP), (p, yb, TOP), (e, yb, -0.25), (e, ya, -0.25)], "3F7A3A", hint=UP)
         for ya, sn in ((y0 - SIDE_LEN, -1), (y1 + SIDE_LEN, 1)):
             mb.face([(p, ya, -0.25), (p, ya, TOP), (e, ya, -0.25)], "3F7A3A", hint=(0, sn, 0))
-        # the concrete frame, 40 cm proud
         fx0, fx1 = sorted((p, p - sign * 0.4))
         box(mb, fx0, fx1, y0 - 0.7, y0, -0.25, FR_H + 0.7, CONC, skip=("-z", "+x" if sign < 0 else "-x"))
         box(mb, fx0, fx1, y1, y1 + 0.7, -0.25, FR_H + 0.7, CONC, skip=("-z", "+x" if sign < 0 else "-x"))
@@ -804,7 +793,6 @@ def build_outside(root):
         beam(mb, (x - 1.0, -130.0, 8.4), (x + 1.0, -130.0, 8.4), 0.12, "5E4A36")
         if i < 13:
             beam(mb, (x, -130.0, 8.5), (x + 46.0, -130.0, 8.5), 0.03, DARK)
-    # fields: long coloured strips on the ground, 5 cm over the terrain, kept apart
     for i, (x0, x1, y0, y1, c) in enumerate(((-420, -180, -300, -160, "4C4729"), (-160, 60, -300, -160, "8E7F4C"), (80, 340, -300, -160, "3F7A3A"),
                                              (-420, -200, 180, 340, "8E7F4C"), (220, 460, 180, 340, "4C4729"))):
         mb.face([(x0, y0, -0.2), (x1, y0, -0.2), (x1, y1, -0.2), (x0, y1, -0.2)], c, hint=UP)
@@ -986,7 +974,6 @@ def build_tractor(mb, glow, paint, paint2):
     mb.face([(-cx, y0, zb), (cx, y0, zb), (cx, y0 + rake, zt), (-cx, y0 + rake, zt)], "3B4F60", hint=(0, -1, 0.3))
     mb.face([(-cx, y0 + rake, zt), (cx, y0 + rake, zt), (cx, y1, zt), (-cx, y1, zt)], paint2, hint=UP)
     mb.face([(-cx, y0, z0), (cx, y0, z0), (cx, y1, z0), (-cx, y1, z0)], DARK, hint=DOWN)
-    # roof fairing up to z 3.97
     box(mb, -1.15, 1.15, y0 + 1.1, y1 - 0.2, zt, 3.97, paint2, top=paint2, skip=("-z",))
     fy = y0 - 0.02
     mb.face([(-0.9, fy, 1.2), (0.9, fy, 1.2), (0.9, fy, 2.2), (-0.9, fy, 2.2)], "2A2A2E", hint=(0, -1, 0))
@@ -1000,7 +987,6 @@ def build_tractor(mb, glow, paint, paint2):
         x = s * (cx + 0.01)
         mb.face([(x, -7.2, 2.4), (x, -5.6, 2.4), (x, -5.6, 3.3), (x, -7.0, 3.3)], "3B4F60", hint=(s, 0, 0))
         mb.face([(x, -5.3, 1.1), (x, -4.2, 1.1), (x, -4.2, 2.2), (x, -5.3, 2.2)], paint2, hint=(s, 0, 0))
-        # the mirror's arm to x = +-1.5
         ax = s * 1.29
         beam(mb, (ax, -7.0, 3.2), (s * 1.44, -7.0, 3.1), 0.04, DARK)
         mx0, mx1 = sorted((s * 1.4, s * 1.5))
@@ -1037,7 +1023,6 @@ def build_box_truck():
     # the trailer: x +-1.49, y -3.0..7.97, z 1.25..4.0
     X, Y0, Y1, Z0, Z1 = 1.49, -3.0, 7.97, 1.25, 4.0
     box(mb, -X, X, Y0, Y1, Z0, Z1, "E6E6EA", top="CCCCD1")
-    # side bands (1 cm proud), the words, side guards, rear doors
     for s in (1, -1):
         x = s * (X + 0.01)
         mb.face([(x, Y0 + 0.2, 1.5), (x, Y1 - 0.2, 1.5), (x, Y1 - 0.2, 1.85), (x, Y0 + 0.2, 1.85)], "CC1F1A", hint=(s, 0, 0))
@@ -1075,7 +1060,6 @@ def build_tanker():
                 ("C9CDD2", "B6BDC4")[k % 2], away=(0, (Y0 + Y1) / 2, cz))
         mb.face([(ring[k][0], Y1, ring[k][1]), (ring[j][0], Y1, ring[j][1]), (0, Y1 + 0.35, cz)], "9AA0A8", away=(0, Y1 - 1, cz))
         mb.face([(ring[k][0], Y0, ring[k][1]), (ring[j][0], Y0, ring[j][1]), (0, Y0 - 0.25, cz)], "9AA0A8", away=(0, Y0 + 1, cz))
-    # hoops, walkway and hatches up to z = 4
     for y in (-1.2, 1.5, 4.2, 6.6):
         rr = [(x * 1.012, cz + (z - cz) * 1.012) for x, z in ring]
         for k in range(n):

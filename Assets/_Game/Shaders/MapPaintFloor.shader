@@ -1,7 +1,5 @@
-// the paint war's floor paint: the round's paint texture (a texel 0.5 m, colour times alpha, bare clear) on the arena's PAINT_ layer, looking splattered, not gridded.
-// The texture is looked up a little off, by a cellular (Voronoi) field fixed in the world: a large wobble that pulls the paint's edge into blobs and a fine one that frays it;
-// droplets a short throw outside the edge take the colour of the paint they flew from; a darker, glossier rim just inside it. Only the look: the score is the grid's.
-// The mask (where paint can lie) is read straight, so the wobble never carries paint onto the solid things.
+// paint war floor paint: the round's paint texture (0.5 m texel, colour times alpha, bare clear) on the arena's PAINT_ layer, splattered not gridded; look only, the score is the grid's
+// texture is read through a world-fixed Voronoi wobble (large pulls the edge into blobs, fine frays it); the mask (where paint can lie) is read straight so paint never lands on solid things
 Shader "CarParty/Map Paint Floor"
 {
     Properties
@@ -87,7 +85,7 @@ Shader "CarParty/Map Paint Floor"
                 return o;
             }
 
-            // a smooth cellular field: toward the nearby cells' points, the nearest pulling hardest; unbroken across the cells' walls, at most 1 long
+            // smooth cellular field: pull toward nearby cell points, nearest hardest; continuous across cell walls, at most 1 long
             float2 PaintPull(float2 q)
             {
                 float2 cell = floor(q), f = frac(q);
@@ -106,7 +104,7 @@ Shader "CarParty/Map Paint Floor"
                 return pull / max(1.0, length(pull));
             }
 
-            // the nearest point of a jittered grid: xy the cell it belongs to, z the distance to it (in cells), and the way from here to it
+            // nearest point of a jittered grid: xy its cell, z distance to it (in cells), plus the way from here to it
             float3 PaintCell(float2 q, out float2 toPoint)
             {
                 float2 cell = floor(q), f = frac(q);
@@ -134,7 +132,6 @@ Shader "CarParty/Map Paint Floor"
                 float2 uv = input.uvFog.xy;
                 float perMetre = 1.0 / max(_FloorSize, 1.0);
 
-                // the edge: the texture read where the world's cellular field pulls it
                 float2 pull = PaintPull(p.xz / _WobblePeriod) * _Wobble + PaintPull(p.xz / _FinePeriod + 37.2) * _FineWobble;
                 half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv + pull * perMetre);
                 float soft = max(_Edge, fwidth(paint.a) * 0.75);
@@ -142,7 +139,7 @@ Shader "CarParty/Map Paint Floor"
                 half3 colour = paint.rgb / max(paint.a, 1e-3);
                 float rim = cover * (1.0 - smoothstep(0.55, 0.95, paint.a));
 
-                // droplets: some cells of a small grid hold one, thrown from a spot a little way off; it shows where that spot is painted
+                // droplets thrown from a nearby spot, shown where that spot is painted
                 float2 toPoint;
                 float3 drop = PaintCell(p.xz / _SpeckPeriod, toPoint);
                 float2 dice = MapHash22(drop.xy + 7.7);
@@ -153,10 +150,9 @@ Shader "CarParty/Map Paint Floor"
                 float speck = step(dice.x, _Specks) * step(0.6, thrown.a) * (1.0 - smoothstep(size * 0.7, size, drop.z));
                 colour = lerp(thrown.rgb / max(thrown.a, 1e-3), colour, step(speck, cover));
                 float alpha = max(cover, speck);
-                // a droplet shows on bare floor only: inside the paint it is the paint
+                // a droplet shows on bare floor only
                 speck *= 1.0 - cover;
 
-                // nothing on what cannot take paint
                 alpha *= smoothstep(0.35, 0.65, SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, uv).r);
                 clip(alpha - 0.004);
 

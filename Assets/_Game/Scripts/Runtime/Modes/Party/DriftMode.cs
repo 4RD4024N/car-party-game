@@ -9,11 +9,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Drift king: cars get <see cref="CarHandling.Drift"/> and score sliding on a walled course; most points wins.
-    /// Points are counted where the car is simulated (<see cref="DriftRun"/>) and reported to the host
-    /// (<see cref="NetworkPlayer.ReportToMode"/>, checked for plausible growth); the host counts its bots.
-    /// </summary>
+    /// <summary>Drift king: points are counted where the car is simulated (<see cref="DriftRun"/>) and reported to the host, which checks growth.</summary>
     public class DriftMode : GameMode
     {
         [Header("Park")]

@@ -1,6 +1,5 @@
 # Map_Lobby: Car Party Motorpark, an FIA-style circuit around a central paddock
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python ArtSource/Maps/_build/LobbyGarage.py
-#
 # Blender (x, y, z) lands in Unity as (-x, z, -y); an empty's -Y is Unity's forward.
 import sys, os, math, json, random
 
@@ -151,7 +150,7 @@ def build(mb, name, loc=(0, 0, 0)):
     return mb.build(name, loc, ROOT)
 
 class Ground:
-    """A ground mesh in metres: UVs are x, y so Unity tiles seamlessly, normals always +Z."""
+    """ground mesh in metres, UVs are x, y, normals +Z"""
     def __init__(self):
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
@@ -277,7 +276,6 @@ def strip(mb, pts, w, color, z=0.02, dash=None, on_terrain=False):
         acc += l
 
 def add_barrier_seg(mb, p0, p1, z0, z1, h=1.65, thick=0.65, top_col=RED):
-    """Barrier wall: concrete jersey base, red/white top rail."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
     l = math.hypot(dx, dy)
     if l < 0.05:
@@ -298,7 +296,6 @@ def add_barrier_seg(mb, p0, p1, z0, z1, h=1.65, thick=0.65, top_col=RED):
     mb.face([(a0[0], a0[1], zt0), (a1[0], a1[1], zt1), (b1[0], b1[1], zt1), (b0[0], b0[1], zt0)], top_col, away=c)
 
 def add_catch_fence_seg(fmb, p0, p1, z0, z1, wall_h=1.65, fence_h=2.9, add_post=True):
-    """Catch-fencing on the outer wall: steel posts plus tension cables."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
     l = math.hypot(dx, dy)
     if l < 0.05:

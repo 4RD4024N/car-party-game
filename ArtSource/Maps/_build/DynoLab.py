@@ -213,7 +213,7 @@ def column(mb):
     x0, x1 = -W + 0.08, W - 0.08
     q(x0, x1, 0.08, 0.72, NAVY)
     q(x0, x1, 0.72, 0.76, BLUE)
-    q(x0, x1, 0.76, 2.34, "#121214")     # the bar's well
+    q(x0, x1, 0.76, 2.34, "#121214")
     q(x0, x1, 2.34, 2.38, BLUE)
     q(x0, x1, 2.38, H - 0.08, NAVY)
     for s in (-1, 1):
@@ -373,7 +373,6 @@ def robot_arm(mb):
     _joint(mb, 1.4, 0.13, 0.15, ORANGE)
     F.b2(mb, -0.09, 0.09, -0.11, 0.11, 0.2, 1.3, WHITE)
     F.b2(mb, -0.095, 0.095, 0.11, 0.125, 0.5, 1.0, BLUE, skip=("-y",))
-    # two small end plates give the piece its full size
     F.b2(mb, -0.23, 0.23, -0.23, -0.2, -0.06, -0.04, STEEL_D)
     F.b2(mb, -0.23, 0.23, 0.2, 0.23, 1.54, 1.56, STEEL_D)
 
@@ -413,7 +412,6 @@ def tunnel(mb):
         j = (i + 1) % n
         t = 2 * math.pi * (i + 0.5) / n
         mb.face([o0[i], o0[j], o1[j], o1[i]], WHITE if i % 2 == 0 else WHITE2, hint=(math.cos(t), 0, math.sin(t)))
-    # the back of the tube, dark: the rotor turns in front of it
     mb.face(ring(5.1, 2.5), DARK, hint=(0, -1, 0))
     for s in (-1, 1):
         x0, x1 = min(s * 6.7, s * 8.0), max(s * 6.7, s * 8.0)

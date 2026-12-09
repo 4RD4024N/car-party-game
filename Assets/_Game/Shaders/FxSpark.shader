@@ -1,7 +1,5 @@
-// A hot dot (FxLibrary's sparks, embers, tracers, fireworks): drawn, not a picture, so it stays sharp at any size and stretch.
-// A white-hot heart in a sheath of the particle's colour; the heart shrinks as the spark ages (it cools from the middle out),
-// and every spark flickers at its own pace. Reads FxLibrary's spark vertex streams: TEXCOORD0.z age, .w the particle's
-// random number; a trail (no such streams) draws as a steady streak.
+// hot dot (FxLibrary sparks, embers, tracers, fireworks), drawn so it stays sharp at any size and stretch: white-hot heart that shrinks with age in a sheath of the particle colour
+// reads spark streams: TEXCOORD0.z age, .w random number; a trail (no such streams) draws as a steady streak
 Shader "CarParty/Fx Spark"
 {
     Properties
@@ -54,7 +52,7 @@ Shader "CarParty/Fx Spark"
                 o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 o.uvAgeSeed = input.uvAgeSeed;
                 o.color = input.color;
-                // each spark flickers at its own pace (done here: one value a spark, not a pixel)
+                // flicker per spark, computed here so it is one value a spark, not a pixel
                 float seed = input.uvAgeSeed.w;
                 half flick = 1.0 - _Flicker * (0.5 + 0.5 * sin(_Time.y * (23.0 + seed * 31.0) + seed * 97.0)) * saturate(input.uvAgeSeed.z * 4.0);
                 o.color.rgb *= flick;
@@ -66,7 +64,6 @@ Shader "CarParty/Fx Spark"
             {
                 float2 c = i.uvAgeSeed.xy * 2.0 - 1.0;
                 float d2 = dot(c, c);
-                // falls to nothing at the quad's edge: no square shows however far it is stretched
                 half glow = saturate(exp(-d2 * _Sharp) - exp(-_Sharp)) / (1.0 - exp(-_Sharp));
                 half age = saturate(i.uvAgeSeed.z);
                 half heart = exp(-d2 * _Sharp * (4.0 + 10.0 * age)) * (1.0 - 0.7 * age);

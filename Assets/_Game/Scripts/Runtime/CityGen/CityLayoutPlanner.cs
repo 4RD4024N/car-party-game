@@ -4,13 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CityGen
 {
-    /// <summary>
-    /// Lays out a city from a <see cref="CityMapDefinition"/>, with nothing but <see cref="System.Random"/> streams from its seed (one per
-    /// stage, so a street setting does not reshuffle the trees): a crooked grid of two-lane streets (TrafficCity's sizes, so street
-    /// traffic drives it), some inner streets taken out to join two blocks, districts by distance from the middle and the theme, the
-    /// police station and the robbers' hideout far apart, buildings on plots facing their street, street furniture, a wall with tunnel
-    /// exits, and the modes' points.
-    /// </summary>
+    /// <summary>Lays out a city from a <see cref="CityMapDefinition"/> using only <see cref="System.Random"/> streams from its seed, one per stage.</summary>
     public static class CityLayoutPlanner
     {
         const float RoadHalf = TrafficCity.RoadHalf, Sidewalk = TrafficCity.Sidewalk, LaneOffset = TrafficCity.LaneOffset, StopBack = TrafficCity.StopBack;

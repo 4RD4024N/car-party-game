@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// A loose prop's own sounds: its material's knock, pitched by mass. Simulated props use real contacts; client
-    /// copies infer hits from sudden motion breaks. Rate-limited per prop and per scene.
-    /// </summary>
+    /// <summary>A loose prop's own sounds: its material's knock, pitched by mass; simulated props use real contacts, client copies infer hits from sudden motion breaks; rate-limited per prop and scene</summary>
     [DisallowMultipleComponent]
     public class PropImpact : MonoBehaviour
     {

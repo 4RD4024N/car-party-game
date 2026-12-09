@@ -11,15 +11,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The paint war's <b>Buz Gölü</b> (Map_Paint_IceLake, PaintMode's arena 5): a small frozen mountain lake whose shore is the edge of the play floor, PaintIceLake.fbx (PaintIceLake.py),
-    /// built round PaintMode's floor centre so its 120 m of ice is the mode's 40 x 40 cells.
-    /// The scene holds the model, the see-through paint layer's material (PaintMode clones it and gives it the round's paint texture),
-    /// its light (<see cref="DriftAtmosphere"/>, a low afternoon sun over the open lake), a little snow in the air, smoke from the chimneys, the fire at the middle,
-    /// the gondolas riding the ski lift, and the <see cref="MapLinks"/> giving PaintMode the layer.
-    /// The cells under something solid come from Resources/PaintMaps/PaintIceLakeMask.txt, written by the same Blender script.
-    /// Built again when the model changes (<see cref="BuildPaintIceLakeIfOutOfDate"/>); <see cref="RegisterPaintFactory"/> names it among PaintMode's map scenes and puts it in the build.
-    /// </summary>
+    /// <summary>Paint war's Buz Gölü (Map_Paint_IceLake, arena 5) from PaintIceLake.fbx, built round PaintMode's floor centre; mask from Resources/PaintMaps/PaintIceLakeMask.txt.</summary>
     public static partial class PrototypeBuilder
     {
         const int PaintIceLakeVersion = 5;
@@ -385,12 +377,7 @@ namespace CarParty.EditorTools
             return gondolas.Length;
         }
 
-        /// <summary>
-        /// Checks the built scene against PaintMode's contract: the layer's UVs land on the floor's world corners (a mirrored export would not),
-        /// the ice's top is at the centre's height, the shore's wall closes the lake all round, the mask's solid cells are the land and what stands on the ice,
-        /// every open cell can be driven to from the starts' ring,
-        /// and the gondolas hang on the lift's loop facing along it.
-        /// </summary>
+        /// <summary>Checks the built scene against PaintMode's contract: layer UVs, ice height, shore wall, mask cells, drivable cells, gondolas.</summary>
         public static bool CheckPaintIceLake()
         {
             bool ok = true;

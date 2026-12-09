@@ -387,13 +387,13 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // bots ram the car easiest to knock off but never drive at an edge: with no floor ahead they head back to the nearest start spot; out by the edge with a car charging they step aside inward
-        // they avoid the floor's hazards; the driver dodges the rest (BotDriver). Map-specific no-floor rules: station gangways with red lights (SumoStationRig), turntable arm sweep and ledges (SumoPikapRig), pinball flipper sweep and outlane (SumoPinballRig)
+        // bots ram the car easiest to knock off but never drive at an edge: with no floor ahead they head back to the nearest start spot
+        // the driver dodges the rest (BotDriver). Map-specific no-floor rules: SumoStationRig, SumoPikapRig, SumoPinballRig
 
         // holes with floor past them (station pits, market canals, a ring's middle) and ledges with a drop on three sides (turntable deck): a bot looks at the ground all the way ahead and backs out of a dead end
         public override bool BotsMindGaps => true;
 
-        // maps too narrow for a ram at full boost, and the bots' top speed there (m/s, no boost): roof arms with little rim, station decks between a pit and the drop
+        // maps too narrow for a ram at full boost, and the bots' top speed there (m/s, no boost)
         static readonly Dictionary<string, float> NarrowMapRam = new()
         {
             { "Map_Sumo_Roof", 15f },

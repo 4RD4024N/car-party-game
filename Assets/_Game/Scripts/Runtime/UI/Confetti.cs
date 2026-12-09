@@ -4,7 +4,6 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>Full-screen UI confetti burst.</summary>
     public sealed class Confetti : VisualElement
     {
         struct Piece

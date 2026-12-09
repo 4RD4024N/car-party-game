@@ -9,13 +9,13 @@ namespace CarParty.Modes
     {
         public const string DisplayName = "Retrowave Gün Batımı";
 
-        /// <summary>Ring the pillars stand on (m), at the hexagon's corners so they stay in play until the edge is ~31 m.</summary>
+        /// <summary>Ring the pillars stand on (m), at the hexagon's corners so they stay in play until the edge is ~31 m</summary>
         const float PillarRing = 36f;
         const float PillarRadius = 2.5f;
         const float PillarHeight = 14f;
         const float PillarClearance = 1.7f;
         const float PillarTouch = 0.6f;
-        /// <summary>Spawn heading turned this far off the middle: the best of the turns tried (0-45 by 5) for clearing the pillars.</summary>
+        /// <summary>Spawn heading turned this far off the middle: the best of the turns tried (0-45 by 5) for clearing the pillars</summary>
         const float SpawnTurn = 45f;
 
         const float DeckY = -0.6f;
@@ -69,7 +69,7 @@ namespace CarParty.Modes
             return at;
         }
 
-        /// <summary>How far past the middle p is, measured the hexagon's way: it is on a hexagon of this apothem.</summary>
+        /// <summary>How far past the middle p is, measured the hexagon's way: it is on a hexagon of this apothem</summary>
         public static float HexDistance(Vector2 p)
         {
             float most = 0f;
@@ -79,10 +79,10 @@ namespace CarParty.Modes
 
         public static bool Outside(Vector2 p, float edge) => HexDistance(p) > edge;
 
-        /// <summary>Metres inward from the edge to p (negative: outside).</summary>
+        /// <summary>Metres inward from the edge to p (negative: outside)</summary>
         public static float Room(Vector2 p, float edge) => edge - HexDistance(p);
 
-        /// <summary>Free distance along a ray (d normalised) from p to a hexagon of this apothem, from inside; 0 if outside.</summary>
+        /// <summary>Free distance along a ray (d normalised) from p to a hexagon of this apothem, from inside; 0 if outside</summary>
         public static float RayToEdge(Vector2 p, Vector2 d, float edge)
         {
             float best = float.PositiveInfinity;
@@ -103,7 +103,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        /// <summary>Free distance along a ray (d normalised) from p to a pillar with a car's clearance; infinity for none.</summary>
+        /// <summary>Free distance along a ray (d normalised) from p to a pillar with a car's clearance; infinity for none</summary>
         public static float RayToPillar(Vector2 p, Vector2 d)
         {
             float reach = PillarRadius + PillarClearance, best = float.PositiveInfinity;
@@ -121,7 +121,7 @@ namespace CarParty.Modes
             return best;
         }
 
-        /// <summary>Spawn ring (half x 0.62) turned so the run from the start stays 3.5 m or more from every pillar for its first 45 m, for 2 to 8 players (worked out, not played).</summary>
+        /// <summary>Spawn ring (half x 0.62) turned so the run from the start stays 3.5 m or more from every pillar for its first 45 m, for 2 to 8 players (worked out, not played)</summary>
         public static Pose SpawnPose(Vector3 center, float half, int rank, int count)
         {
             float angle = rank / (float)Mathf.Max(1, count) * Mathf.PI * 2f;
@@ -448,7 +448,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The glowing deadly edge where it is now, at this apothem; pulses to a warning red while closing in.</summary>
+        /// <summary>The glowing deadly edge where it is now, at this apothem; pulses to a warning red while closing in</summary>
         public void ShowEdge(float edge, bool closing)
         {
             if (!Mathf.Approximately(edge, shownEdge))

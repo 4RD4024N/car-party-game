@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// Light loose thing a car knocks flying (cones, tyres). Cars sweep their body over props each physics step instead of
-    /// meeting them in the solver, where a 3 kg cone sinks into an 800 kg hull and shudders out.
-    /// </summary>
+    /// <summary>Light loose thing a car knocks flying (cones, tyres); cars sweep their body over props each physics step because in the solver a 3 kg cone sinks into an 800 kg hull and shudders out</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody))]
     public class LightProp : MonoBehaviour

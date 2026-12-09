@@ -1,6 +1,5 @@
-// A lightning bolt (FxBolt's line renderers; EMP, zaps, the crackle over a stunned car), added over the picture.
-// Across the line: a thin white-hot wire in a soft sheath of the bolt's colour. Along it: the light jumps in lumps that
-// change many times a second, so the bolt seems to carry current rather than glow evenly. u runs along the line, v across.
+// lightning bolt for FxBolt's line renderers (u along, v across): thin white-hot wire in a soft sheath of the bolt colour, additive
+// along the line the light jumps in lumps that change many times a second, so the bolt seems to carry current
 Shader "CarParty/Fx Bolt"
 {
     Properties
@@ -57,7 +56,7 @@ Shader "CarParty/Fx Bolt"
                 half wire = 1.0 - smoothstep(0.0, 0.2, across);
                 half sheath = pow(saturate(1.0 - across), 3.0);
 
-                // lumps of light along the line, new ones every step of time, blended from one lump to the next
+                // lumps of light along the line, re-rolled every time step and blended
                 float along = i.uv.x * _Lumps;
                 float tick = floor(_Time.y * _Rate);
                 float lump = lerp(Hash(float2(floor(along), tick)), Hash(float2(floor(along) + 1.0, tick)), smoothstep(0.0, 1.0, frac(along)));

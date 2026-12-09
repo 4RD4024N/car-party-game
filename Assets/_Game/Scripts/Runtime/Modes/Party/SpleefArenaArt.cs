@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>Static scenery outside the driving envelope; the panels remain the only playable surface.</summary>
+    /// <summary>Static scenery outside the driving envelope; the panels remain the only playable surface</summary>
     public sealed class SpleefArenaArt
     {
         static readonly Color Steel = new(0.09f, 0.14f, 0.22f);

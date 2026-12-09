@@ -12,7 +12,7 @@ namespace CarParty.Modes
     /// <summary>
     /// Laps through checkpoint gates in order; the first across the start gate after the last lap wins, on one of the <see cref="RaceTrackSet"/> tracks (or the gates given here).
     /// Progress is replicated via <see cref="NetworkPlayer.ModeValue"/>; clients find the round's track by the gates nearest their car. Reset (Backspace) returns to the last gate passed.
-    /// <para>The race goes on past the winner until all are in or <see cref="afterFirst"/> runs out. Finishers leave the road and fly a <see cref="ChaosDrone"/> over the rest, sabotaging a racer; their ModeValue is past the gates by place (<see cref="FinishedValue"/>).</para>
+    /// <para>The race goes on past the winner until all are in or <see cref="afterFirst"/> runs out. Finishers fly a <see cref="ChaosDrone"/> over the rest; their ModeValue is past the gates by place (<see cref="FinishedValue"/>).</para>
     /// </summary>
     public class RaceMode : GameMode
     {
@@ -307,7 +307,7 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             if (winner) return new List<NetworkPlayer> { winner };
-            // time up: furthest scores (gates, then distance to the next), so a tie on gates still has one winner; nobody scores if none crossed the start
+        // time up: furthest scores (gates, then distance to the next), so a tie on gates still has one winner; none if nobody crossed the start
             var leader = Players != null ? Standings(track, Players).FirstOrDefault() : null;
             return leader && progress.GetValueOrDefault(leader) > 0 ? new List<NetworkPlayer> { leader } : new List<NetworkPlayer>();
         }

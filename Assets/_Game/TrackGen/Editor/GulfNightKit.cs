@@ -297,7 +297,6 @@ namespace CarParty.TrackGen.EditorTools
             definition.debris.intensity = Mathf.Min(definition.debris.intensity, 0.35f);
         }
 
-        // ------------------------------------------------------------------ textures and materials
 
         /// <summary>Dusk marina sea using the project's CarParty/Map Water shader (ripples, depth tint, shore foam, twilight reflection).</summary>
         static Material WaterMaterial()

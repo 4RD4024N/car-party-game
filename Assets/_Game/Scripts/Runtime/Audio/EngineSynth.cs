@@ -97,9 +97,7 @@ namespace CarParty.Audio
         int pipeWrite;
         float intakeLow, intakeHigh;
         float growlLow, growlBand, boomLow, boomBand;
-        // what keeps it from sounding like a tone generator: revs that never hold quite still, the machine's own noise
-        // (valve gear ticking with each firing, belts and fan whirring), two resonances that stay put while the note
-        // climbs (the car's body and pipes do not change size with the revs), and the sound coming back off the road
+        // anti tone-generator state: drifting revs, mechanical noise, fixed body resonances, road bounce
         float flutter, flutterTarget, flutterTimer;
         float tickAge = 1f, tickAmp, mechLow, mechBand, whirrLow, whirrSlow;
         float boxLow, boxBand, honkLow, honkBand;
@@ -213,7 +211,7 @@ namespace CarParty.Audio
             }
             wander += (wanderTarget - wander) * Mathf.Min(1f, dt * 5f);
             float drift = v.wander * wander * (1f - 0.7f * revs) * (1f - 0.5f * load);
-            // and all the way up the revs never sit dead still: the driveline winds and unwinds a few times a second
+            // revs never sit dead still: driveline winds and unwinds a few times a second
             flutterTimer -= dt;
             if (flutterTimer <= 0f)
             {
@@ -260,7 +258,7 @@ namespace CarParty.Audio
             cyclePhase += rpm / 120f * dt;
             if (cyclePhase >= 1.0) cyclePhase -= 1.0;
             float lowWeight = 1f - 0.7f * revs;
-            // quieter than it was and never steady: a pure tone held under the note is what a synthesiser sounds like
+            // kept quiet and unsteady, a held pure tone sounds synthetic
             float crank = (Mathf.Sin((float)(crankPhase * 2.0 * Mathf.PI)) * 0.13f
                            + Mathf.Sin((float)(cyclePhase * 2.0 * Mathf.PI)) * (0.04f + 0.5f * v.imbalance))
                           * lowWeight * (0.75f + 0.25f * wander + 0.2f * flutter);
@@ -295,8 +293,7 @@ namespace CarParty.Audio
             float boomHigh = sub2 - boomLow - 0.22f * boomBand;
             boomBand += bf * boomHigh;
 
-            // the car itself: a boxy resonance and a nasal one that do not move with the revs, so the note climbs
-            // through them instead of carrying its whole colour up with it
+            // boxy and nasal resonances that stay put while the note climbs through them
             float boxF = 2f * Mathf.Sin(Mathf.PI * Mathf.Clamp(v.bodyHz * 3.4f, 240f, 520f) / sampleRate);
             boxLow += boxF * boxBand;
             boxBand += boxF * (x - boxLow - 0.3f * boxBand);
@@ -318,8 +315,7 @@ namespace CarParty.Audio
             float driveAmount = 1f + v.drive * load * 1.5f;
             y = Tanh(y * driveAmount) / Mathf.Sqrt(driveAmount);
 
-            // the machine under the exhaust note: a tick of valve gear and injectors with every firing, and the steady
-            // whirr of belts and fan, both rising with the revs. Quiet, and after the drive so it is not crushed into the note
+            // valve tick per firing plus belt and fan whirr, after the drive so it isn't crushed
             float hiss = Noise();
             mechLow += (hiss - mechLow) * mechA;
             mechBand += (hiss - mechLow - mechBand) * mechB;
@@ -339,8 +335,7 @@ namespace CarParty.Audio
             inverterPhase += (motorHz * 3.5f + 900f) * dt;
             if (inverterPhase >= 1.0) inverterPhase -= 1.0;
             float w = (float)(motorPhase * 2.0 * Mathf.PI);
-            // the gears' teeth are not perfect: the whine wavers a little, has an off-pitch partial from the reduction
-            // gear, and the air and tyres hiss under it
+            // gear teeth waver the whine; off-pitch reduction-gear partial, air and tyre hiss under it
             float hiss = Noise();
             whirrLow += (hiss - whirrLow) * whirrA;
             whirrSlow += (whirrLow - whirrSlow) * 0.004f;
@@ -360,7 +355,7 @@ namespace CarParty.Audio
             if (spool > 0.002f)
             {
                 float n = Noise();
-                // the whistle wavers and breathes: a held pure tone is a test signal, not a compressor
+                // whistle wavers, a held pure tone sounds like a test signal
                 whistleDrift += (n - whistleDrift) * 0.0015f;
                 float hz = ((v.electric ? 2400f : 1600f) + 2000f * spool + 700f * revs) * (1f + 0.5f * whistleDrift);
                 turboPhase += hz * dt;

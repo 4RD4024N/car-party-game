@@ -3,11 +3,7 @@ using System.Globalization;
 
 namespace CarParty.Localization
 {
-    /// <summary>
-    /// Case endings glued to a placeholder: <c>{player|gen} odası</c> gives "Arda'nın odası". Turkish picks the ending by
-    /// vowel harmony and last sound (numbers by how they are said); other languages leave the value as is.
-    /// <para>Cases: <c>gen</c> (-in), <c>loc</c> (-de), <c>abl</c> (-den), <c>dat</c> (-e), <c>acc</c> (-i).</para>
-    /// </summary>
+    /// <summary>Turkish case endings for a placeholder (<c>{player|gen}</c>: gen, loc, abl, dat, acc) by vowel harmony; other languages keep the value.</summary>
     public static class LocSuffix
     {
         public static string Apply(string value, string kind, string language)

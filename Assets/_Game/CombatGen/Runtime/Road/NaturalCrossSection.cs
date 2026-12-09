@@ -16,10 +16,7 @@ namespace CarParty.CombatGen
         [Range(0f, 0.15f)] public float depth = 0.03f;
     }
 
-    /// <summary>
-    /// The combat road's cross-section in TrackGen's terms: no edge line, kerb or grass strip, a gravel shoulder of wandering
-    /// width as the outer band, and no barrier gap: the land itself (shaped by the edge planner) starts at the shoulder's edge.
-    /// </summary>
+    /// <summary>The combat road's cross-section in TrackGen's terms: no edge line, kerb or grass strip, a wandering gravel shoulder; the land starts at its edge.</summary>
     public static class NaturalCrossSection
     {
         public static CrossSection[] Build(TrackLine line, ShoulderSettings settings, int seed) => Build(line, settings, 0f, seed);

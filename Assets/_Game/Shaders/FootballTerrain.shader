@@ -1,5 +1,5 @@
-// Far ground of the football maps (mountains, caldera, islands): flat ground, slopes and low ground blended per pixel
-// from the surface's own slope and height, broken up by a grain texture. Lit by the sun and the sky only.
+// far ground of the football maps: flat ground, slopes and low ground blended per pixel from slope and height,
+// broken up by a grain texture; lit by sun and sky only
 Shader "CarParty/Football Terrain"
 {
     Properties

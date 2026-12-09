@@ -14,10 +14,7 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>
-    /// Networked player on its car. Each machine simulates its own car (owner-authoritative NetworkTransform), others
-    /// see a kinematic proxy. Name, slot, ready, score, input lock and in-world state are server-written.
-    /// </summary>
+    /// <summary>Networked player on its car: each machine simulates its own car (owner-authoritative NetworkTransform), others see a kinematic proxy; name, slot, ready, score, input lock and in-world state are server-written</summary>
     [RequireComponent(typeof(CarController), typeof(NetworkTransform))]
     public class NetworkPlayer : NetworkBehaviour
     {

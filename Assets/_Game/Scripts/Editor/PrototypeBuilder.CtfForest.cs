@@ -8,13 +8,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Capture the flag's <b>Orman Kampı</b> as a modelled scene (Map_Ctf_Forest): CtfForestMap.fbx (CtfForestMap.py), a pine camp inside a palisade, cut in two by a river gully.
-    /// Each base is a camp on a low knoll; three log bridges cross the gully, four slips lead down to its gravel bed (cars drive under the bridges), the falls close one end and the cave the other.
-    /// The scene holds the model, its light (<see cref="DriftAtmosphere"/>: a warm late afternoon in thin haze), the falls' spray and mist, the campfires' smoke and sparks,
-    /// what moves (logs drifting down the river, banners, birds), the loose things' bodies, and the <see cref="Core.MapLinks"/> giving CaptureTheFlagMode its bases and starts.
-    /// Built again when the model changes (<see cref="BuildCtfForestIfOutOfDate"/>); <see cref="RegisterCtfScenes"/> names it among the mode's map scenes and puts it in the build.
-    /// </summary>
+    /// <summary>Capture the flag's Orman Kampı (Map_Ctf_Forest) from CtfForestMap.fbx: light, falls, fires, drifting logs, loose props and MapLinks; rebuilt when the model changes.</summary>
     public static partial class PrototypeBuilder
     {
         const int CtfForestVersion = 2;

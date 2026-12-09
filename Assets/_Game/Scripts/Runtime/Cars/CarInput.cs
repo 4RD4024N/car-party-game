@@ -23,7 +23,7 @@ namespace CarParty.Cars
         public bool Horn => (flags & 4) != 0;
         public bool Headlights => (flags & 8) != 0;
         public CarTurnSignal Signal => (CarTurnSignal)((flags >> 4) & 3);
-        /// <summary>Exhaust shut (the Muffle key held, CarController.IsMuffled). The owner sends whether the car really is muffled (WithMuffle), which every machine hears.</summary>
+        /// <summary>Exhaust shut (Muffle key held); the owner sends it and every machine hears it</summary>
         public bool Muffle => (flags & 64) != 0;
         public bool Burnout => (flags & 128) != 0;
         public CarInputState WithBurnout(bool burnout)
@@ -59,7 +59,7 @@ namespace CarParty.Cars
         public override int GetHashCode() => HashCode.Combine(throttle, steer, flags);
     }
 
-    /// <summary>Reads the local controls as the player bound them (Controls.KeyBindings). Only enabled on the car this client owns.</summary>
+    /// <summary>Reads the local controls as bound (Controls.KeyBindings); only enabled on the car this client owns</summary>
     public class CarInput : MonoBehaviour
     {
         [SerializeField] InputActionAsset actions;
@@ -84,7 +84,7 @@ namespace CarParty.Cars
 
         public bool ReadyPressedThisFrame => !Blocked && ready != null && ready.WasPressedThisFrame();
 
-        /// <summary>Back to start / last checkpoint: the Reset key, or a tap of the pad's select (held, select shows the match table).</summary>
+        /// <summary>Back to start or last checkpoint: Reset key, or a tap of pad select (held shows the match table)</summary>
         public static bool ResetPressedThisFrame =>
             !Blocked && (Controls.KeyBindings.WasPressed("Reset") || Controls.PadInput.SelectTapped);
 

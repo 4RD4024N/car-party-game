@@ -13,7 +13,7 @@ namespace CarParty.Modes
 
         void Awake() => rest = transform.localRotation;
 
-        /// <summary>Leans up to <paramref name="degrees"/> either way, about once in <paramref name="period"/> seconds.</summary>
+        /// <summary>Leans up to degrees either way, about once in period seconds</summary>
         public StuntGardenSway Lean(float degrees, float period, float startPhase)
         {
             amplitude = degrees;

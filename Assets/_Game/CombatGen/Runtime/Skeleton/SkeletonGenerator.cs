@@ -56,11 +56,7 @@ namespace CarParty.CombatGen
         public string rejection; // last attempt's reason when none was found
     }
 
-    /// <summary>
-    /// A star-shaped loop round a centre: a radius per angle made of a few whole-lap sine waves (so it closes on itself),
-    /// stretched, turned, jittered and scaled to the lap length; heights the same way along the lap. Attempts that bend
-    /// too tight or run too close to themselves are thrown away and the next one tried.
-    /// </summary>
+    /// <summary>A star-shaped loop: radius per angle from a few whole-lap sine waves, stretched, turned, jittered and scaled; heights likewise. Too tight or self-near attempts are retried.</summary>
     public static class SkeletonGenerator
     {
         const float CheckSpacing = 6f;

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>Mushroom forest glow on every machine from the shared clock. A hider staying in a lit pool is revealed to hunters (host, NetworkPlayer.Reveal); dim pools and spore clouds hide it.</summary>
-    // night light belongs to NightHuntMode (it saves/restores scene settings): colours go on top only while that night is on, and DriftAtmosphere stays out since two savers could leave the scene dark
+    // night light belongs to NightHuntMode: colours go on top only while it is on, DriftAtmosphere stays out (two savers could leave the scene dark)
     public class HauntShroomRig : MonoBehaviour
     {
         sealed class Shroom

@@ -377,7 +377,6 @@ def aviary(mb):
         for s in range(2):
             am = (i + 0.25 + 0.5 * s) * 2 * math.pi / N
             tube(mb, P(ts[0] + 0.09, am, -0.03), P(ts[2], am, -0.03), 0.05, IRON_D)
-    # Door sills at the two doors (the bounds in X match the bounds in Y).
     for sx in (1, -1):
         x0, x1 = (11.8, 12.08) if sx > 0 else (-12.08, -11.8)
         b2(mb, x0, x1, -0.3, 0.3, 0.0, 0.06, STONE_L, skip=("-z",))

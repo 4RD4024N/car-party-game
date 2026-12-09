@@ -35,14 +35,14 @@ namespace CarParty.Modes
         protected override int CodeMapCount => MapNames.Length;
         public override string MapOptionKey(int option) => "map.stunt." + option;
 
-        /// <summary>This round's map, the same on every machine.</summary>
+        /// <summary>This round's map, the same on every machine</summary>
         int MapIndex => Mathf.Abs(MapChoice) % MapNames.Length;
 
         StuntTrack Track => shownTrack;
         string MapName => MapNames[MapIndex];
         int Goal => Track != null ? Track.Checkpoints.Count - 1 : 0;
 
-        /// <summary>This round's checkpoints, the start first and the finish last.</summary>
+        /// <summary>This round's checkpoints, the start first and the finish last</summary>
         public IReadOnlyList<StuntTrack.Checkpoint> Checkpoints => Track?.Checkpoints;
 
         public override string DisplayName => Loc.T("mode.stunt.name");
@@ -89,7 +89,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Host, before a round: another map than last time (or the one asked for, to try it out).</summary>
+        /// <summary>Host, before a round: another map than last time (or the one asked for, to try it out)</summary>
         public override int PickMapChoice()
         {
             if (onlyMap >= 0) return onlyMap % MapNames.Length;
@@ -283,7 +283,7 @@ namespace CarParty.Modes
             return index < 0 ? 0f : standings.Count - index;
         }
 
-        // Bots drive the centre line within their active checkpoint segment, flat out.
+        // Bots drive the centre line within their active checkpoint segment, flat out
         public override bool BotsMindTheEdge => false;
 
         public override bool BotsUseGrid => false;
@@ -349,7 +349,7 @@ namespace CarParty.Modes
         public override HudArchetype HudLayout => HudArchetype.Race;
         public override string HudMetricKey => "hud.metric.progress";
 
-        /// <summary>Any machine: through the finish (out of the world with every checkpoint reached).</summary>
+        /// <summary>Any machine: through the finish (out of the world with every checkpoint reached)</summary>
         bool Through(NetworkPlayer p) => p && Goal > 0 && p.ModeValue >= Goal && !p.IsInWorld;
 
         List<NetworkPlayer> HudOrder()

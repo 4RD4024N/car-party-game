@@ -10,14 +10,8 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// What the paint war's later modelled arenas share (Lale Bahçesi and on; Boya Fabrikası and Buz Gölü keep their own builders): for an arena named Paint&lt;X&gt;,
-    /// model Art/Arenas/Paint&lt;X&gt;.fbx, scene Map_Paint_&lt;X&gt;, mask Resources/PaintMaps/Paint&lt;X&gt;Mask.txt, the floor's picture Paint&lt;X&gt;_Floor.png.
-    /// Here: the stamp and the stale test, the scene's frame (model, stamp, paint layer's link, save), the layer's and the floor's materials, particles,
-    /// and the check of PaintMode's contract (layer, link, mask, edge, starts, loose props, registration).
-    /// A new arena: its own file with its look, air and rig, one line in <see cref="UpdatePaintArenas"/>, its scene in PaintModelledScenes, its name in PaintMode.SceneArenaNames
-    /// and the Loc files (map.paint.N), its floor's surface in MapFloorSurfaces.
-    /// </summary>
+    /// <summary>Shared by the later paint arenas (Paint&lt;X&gt;.fbx, Map_Paint_&lt;X&gt;, Paint&lt;X&gt;Mask.txt): stamp, scene frame, materials, particles, contract check.</summary>
+    // a new arena: its own file, a line in UpdatePaintArenas, PaintModelledScenes, PaintMode.SceneArenaNames, Loc map.paint.N, MapFloorSurfaces
     public static partial class PrototypeBuilder
     {
         const float PaintArenaCell = 3f;
@@ -289,16 +283,7 @@ namespace CarParty.EditorTools
             return turning;
         }
 
-        /// <summary>
-        /// Opens the arena's scene and checks it against PaintMode's contract: the layer's UVs are the square's (a mirrored export's would not be; the layer need not
-        /// reach the square's corners), it lies 2 cm over the floor, see-through, no shadow or collider, and a map link gives it to PaintMode;
-        /// the mask's solid cells are the ones under something standing (loose props apart) and the floor's top is at the centre's height;
-        /// from every open cell rays all round meet the edge inside the paint square, up to a jump's height;
-        /// every open cell can be driven to from the starts' ring and the ring is clear;
-        /// the loose props (<paramref name="props"/>: every BRK_ kind, null for an arena with none) stand on the floor clear of the rest, with their kind's mass and a network id;
-        /// the scene is in the build and in PaintMode.mapScenes at its place.
-        /// Returns the scene's roots for the arena's own checks; <paramref name="fail"/> takes each failure.
-        /// </summary>
+        /// <summary>Opens the arena's scene and checks PaintMode's contract; <paramref name="props"/> lists every BRK_ kind (null for none), <paramref name="fail"/> takes failures. Returns the scene's roots.</summary>
         static GameObject[] CheckPaintArenaContract(string name, string scene, Dictionary<string, (float mass, bool round, Impact.ImpactSurface surface)> props, System.Action<string> fail)
         {
             const float half = PaintArenaHalf, cell = PaintArenaCell;

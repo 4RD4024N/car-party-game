@@ -4,17 +4,8 @@ using UnityEngine;
 
 namespace CarParty.CombatGen.Game
 {
-    /// <summary>
-    /// One stretch of railing: a solid barrier to a car that scrapes along it, torn loose by one that hits it hard. Torn
-    /// loose it is a light prop (cars knock it about instead of meeting it) and flies off with the car's push; the round's
-    /// countdown puts it back (<see cref="CombatRoundReset"/>).
-    /// <para>
-    /// Whether a car tears it loose is not left to collision events: they come a step late at speed (the car has already
-    /// bounced off), miss a car that grazes it then turns in, and never come at all for another player's car, a kinematic
-    /// stand-in that passes through static colliders. Instead <see cref="RailingSweep"/> sweeps every car's body along its
-    /// travel each physics step, as the light props do, and breaks what it is about to hit, on every machine alike.
-    /// </para>
-    /// </summary>
+    // breaks via RailingSweep, not collision events: those come late at speed and never fire for remote kinematic cars
+    /// <summary>A railing stretch: solid to a scraping car, torn loose into a light prop by a hard hit; the round countdown puts it back (<see cref="CombatRoundReset"/>).</summary>
     [DisallowMultipleComponent]
     public class BreakableRailing : MonoBehaviour
     {

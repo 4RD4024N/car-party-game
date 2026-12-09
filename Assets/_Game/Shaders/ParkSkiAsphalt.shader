@@ -1,6 +1,5 @@
-// ploughed asphalt of the ski resort's car park (Map_Park_Ski): the palette's colour under URP's own lighting, dark and wet where the tyres keep it clear
-// (the model's darker cells are the lanes), drier and salt-bloomed in the bays; meltwater stands in a few slow patches that mirror the sky and carry the sun's
-// streak; a fine aggregate grain near the camera. Smoothness is the whole effect: no textures but the palette.
+// ploughed asphalt of the ski resort car park (Map_Park_Ski): palette colour under URP lighting, wet where tyres keep lanes clear (the darker model cells), drier and salt-bloomed in the bays
+// smoothness is the whole effect: meltwater patches mirror the sky; no textures but the palette
 Shader "CarParty/ParkSki Asphalt"
 {
     Properties
@@ -93,18 +92,15 @@ Shader "CarParty/ParkSki Asphalt"
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
                 float tone = dot(base, half3(0.3, 0.59, 0.11));
 
-                // damp: all of a lane; standing water: a few slow patches anywhere
                 float lane = 1 - smoothstep(_LaneDark, _LaneLight, tone);
                 float puddle = smoothstep(0.56, 0.68, MapFbm(p.xz / max(_PuddleSize, 0.1) + 5.7)) * _Puddles;
                 float wet = saturate(lane * 0.5 + puddle);
 
-                // grain: a fine speckle that fades before it shimmers, and a broader mottle
                 float near = saturate(1 - away / 22);
                 float fine = MapNoise(p.xz * 9.0) - 0.5;
                 float broad = MapNoise(p.xz * 2.3 + 11.1) - 0.5;
                 half3 albedo = base * (1 + fine * _Grain * 0.6 * near + broad * _Grain * 0.35);
 
-                // salt and blown snow where it has dried
                 float salt = smoothstep(0.5, 0.72, MapFbm(p.xz / 2.7 + 40.3)) * (1 - wet) * _Salt;
                 albedo = lerp(albedo, _SaltColor.rgb, salt * 0.45);
                 albedo *= 1 - _Darken * wet;
@@ -122,7 +118,7 @@ Shader "CarParty/ParkSki Asphalt"
                 surface.albedo = albedo;
                 surface.metallic = 0;
                 surface.specular = 0;
-                // a damp lane only sheens (a mirror at a driver's low angle would wash the whole lot pale); the standing water mirrors
+                // a damp lane only sheens (a mirror at a low driver's angle would wash the lot pale); standing water mirrors
                 surface.smoothness = lerp(lerp(_DrySmoothness, _DampSmoothness, lane), _WetSmoothness, puddle) * (1 - 0.5 * salt);
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = 1;

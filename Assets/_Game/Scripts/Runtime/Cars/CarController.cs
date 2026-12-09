@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>A mode's handling setup for a car this round, on top of its model's own (see <see cref="CarController.SetHandling"/>).</summary>
+    /// <summary>A mode's handling setup on top of the model's own (see CarController.SetHandling)</summary>
     public enum CarHandling : byte
     {
         Normal,
@@ -16,10 +16,7 @@ namespace CarParty.Cars
         DriftMode,
     }
 
-    /// <summary>
-    /// Car on one Rigidbody with raycast suspension; drives on SimCarPhysics, or the original arcade forces when useSimPhysics is off.
-    /// Each car is simulated by its owner; other machines get a kinematic proxy (moved through the Rigidbody so pushes carry speed) that only animates the wheels.
-    /// </summary>
+    /// <summary>Car on one Rigidbody with raycast suspension (SimCarPhysics, or arcade forces when useSimPhysics is off); the owner simulates, others get a kinematic proxy that only animates wheels</summary>
     [RequireComponent(typeof(Rigidbody))]
     public class CarController : MonoBehaviour
     {
@@ -42,7 +39,7 @@ namespace CarParty.Cars
             [NonSerialized] public Vector3 visualRestPosition;    // car space, at rest
             [NonSerialized] public Quaternion visualRestRotation;
             [NonSerialized] public float visualRadius;            // of the mesh, for its spin (0: wheelRadius)
-            /// <summary>The ground under it (Surfaces.DriveSurfaces): smoke, marks, roll noise. Null until it first touches; read with grounded.</summary>
+            /// <summary>The ground under it (Surfaces.DriveSurfaces) for smoke, marks, roll noise; null until first touch, read with grounded</summary>
             [NonSerialized] public Surfaces.DriveSurface surface;
         }
 
@@ -202,8 +199,8 @@ namespace CarParty.Cars
         const float AirKeyEase = 0.35f;
         Vector2 airKeys;                    // x: pitch (W +), y: roll (D +), eased
 
-        // ground recovery: lying on side or roof (body on the ground, at most two wheels down), A/D roll it gently so the driver can rock it back.
-        // ends within RecoverUntilUp of upright (weight finishes it); never against a wall (only ground under the body counts) or on a car on its wheels
+        // ground recovery: lying on side or roof (body down, at most two wheels), A/D roll it so the driver can rock it back
+        // ends within RecoverUntilUp of upright; never against a wall or on a car on its wheels
         const float RecoverTurnRate = 3f;     // rad/s at a full key: off the roof in ~2.5 s, off a side in under 1
         const float RecoverResponse = 8f;
         const float RecoverKeyEase = 0.25f;
@@ -213,8 +210,8 @@ namespace CarParty.Cars
         /// <summary>Where simulated: lying over and A/D may roll it back.</summary>
         public bool CanRecover { get; private set; }
 
-        // clean landing: down on its wheels after real air time (LandingJudge), seen on every machine (dust ring, CarFx);
-        // the driver keeps up to CleanLandingSpeedBack of the speed the touchdown scrubbed off, and a little boost
+        // clean landing: on its wheels after real air time (LandingJudge), seen on every machine (dust ring, CarFx);
+        // the driver gets back up to CleanLandingSpeedBack of the speed the touchdown scrubbed, and a little boost
         LandingJudge landing;
         Quaternion landingRotation = Quaternion.identity;
         /// <summary>Share of the boost tank a clean landing tops up.</summary>
@@ -272,7 +269,7 @@ namespace CarParty.Cars
         public Vector2 StandInBodyTilt { get; set; }
         public void KickBodyLean(float pitchImpulse, float rollImpulse = 0f) => leanVelocity += new Vector2(pitchImpulse, rollImpulse);
 
-        /// <summary>On a hit (CarFx): the body lags the blow (nose dips, rear squats, side rolls away), then sways back. Looks only; weapon knocks give none.</summary>
+        /// <summary>On a hit (CarFx): body lags the blow (nose dips, rear squats, side rolls away), then sways back; looks only, none for weapon knocks</summary>
         public void KickFromImpact(in Impact.ImpactEvent e)
         {
             if (!leanBody || e.other == Impact.ImpactOther.Weapon) return;
@@ -399,7 +396,7 @@ namespace CarParty.Cars
         /// <summary>Raised where simulated when another car rams this one, or it crashes into the world; the impact is the closing speed in m/s.</summary>
         public event Action<CarController, float> Bumped;
 
-        /// <summary>Raised where simulated for every hit, with everything known (ImpactEvent): ram, world crash, light-prop touch (no Bumped). New code listens here.</summary>
+        /// <summary>Raised where simulated for every hit with the full ImpactEvent: ram, world crash, light-prop touch (no Bumped); new code listens here</summary>
         public event Impact.ImpactHandler Impacted;
 
         /// <summary>Where simulated: a hit worked out elsewhere (a light prop knocked, see <see cref="Impact.LightProp"/>).</summary>
@@ -501,7 +498,7 @@ namespace CarParty.Cars
         Vector3[] hullPoints;
         Mesh hullMesh;
 
-        /// <summary>Rough shape over the hull box (roof, bonnet, screens: a tall van is tall to hit): convex collider round points, cut at the box's bottom to keep ground clearance. Null: box alone.</summary>
+        /// <summary>Convex collider over the hull box from model points (roof, bonnet, screens), cut at the box's bottom for ground clearance; null: box alone</summary>
         public void SetHullShape(Vector3[] points)
         {
             hullPoints = points != null && points.Length >= 4 ? points : null;
@@ -782,7 +779,7 @@ namespace CarParty.Cars
             if (Mathf.Approximately(value, old)) value = now;
         }
 
-        /// <summary>Makes the car drive like the chosen model (CarModelLibrary.Entry.tuning). Only the simulating machine feels it; proxies carry the mass for collisions.</summary>
+        /// <summary>Makes the car drive like the chosen model (CarModelLibrary.Entry.tuning); only the simulating machine feels it, proxies carry the mass</summary>
         public void ApplyTuning(CarTuning value)
         {
             bool changed = tuning != value;
@@ -803,7 +800,7 @@ namespace CarParty.Cars
         /// <summary>Top speed the engine twist gives, part of the power's gain.</summary>
         float TwistTopSpeed => 1f + (twistEngine - 1f) * 0.6f;
 
-        /// <summary>The round's twist (1 each: none): gravity, tyre grip, engine power multipliers, set every frame by the simulating machine from the replicated twist.</summary>
+        /// <summary>Gravity, tyre grip and engine power multipliers (1 each: none), set every frame from the replicated twist</summary>
         public void SetRoundTwist(float gravity, float grip, float engine)
         {
             gravity = float.IsFinite(gravity) ? Mathf.Clamp(gravity, 0.1f, 3f) : 1f;
@@ -819,7 +816,7 @@ namespace CarParty.Cars
             ConfigureSim();
         }
 
-        /// <summary>Replicated twist: car-on-car crashes bounce like bumper cars (the hit one leaves with more than the rammer's speed). Static so both cars work it out alike.</summary>
+        /// <summary>Replicated twist: car-on-car crashes bounce like bumper cars (the hit car leaves faster than the rammer); static so both cars agree</summary>
         public static bool BouncyCrashes { get; set; }
         const float BouncyRestitution = 1.25f;
 
@@ -882,7 +879,7 @@ namespace CarParty.Cars
             sim.MaxSteerAngle = driftHandling ? maxSteerAngle * DriftSteerLockScale : maxSteerAngle;
             if (driftHandling && DrivingVersion == DrivingVersion.V1)
             {
-                // rear-biased (a front-driven car keeps a little front pull), near-locked diff so both rear tyres spin up together, more power to hold a slide
+                // rear-biased drive (front-driven keeps a little front pull), near-locked diff, more power to hold a slide
                 profile.frontDriveShare = Mathf.Min(profile.frontDriveShare, 0.15f);
                 profile.lsdLock = Mathf.Max(profile.lsdLock, 0.85f);
                 profile.power *= 1.3f;
@@ -1048,7 +1045,7 @@ namespace CarParty.Cars
             }
         }
 
-        /// <summary>Moves the car, still. Boost is refilled unless an empty tank is waiting out its delay (a reset is no way round it); freshStart (new round) always refills.</summary>
+        /// <summary>Moves the car, still. Boost refills unless an empty tank is waiting out its delay; freshStart (new round) always refills</summary>
         public void Teleport(Vector3 position, Quaternion rotation, bool freshStart = false)
         {
             if (!rb.isKinematic)
@@ -1101,7 +1098,7 @@ namespace CarParty.Cars
         }
 
         // blast spin (rad/s) per metre of lever arm and m/s of push, and its cap: the car's own inertia would hardly turn it
-        // with no air levelling the tip (pitch and roll) is held to MaxBlastTip: uncapped, 44% of blasted cars landed on roof or side (mines under the nose); at 1.4 one in six, and A/D rocks those back (CarRecoveryTests)
+        // with no air levelling the tip is held to MaxBlastTip: uncapped, 44% of blasted cars landed on roof or side; at 1.4 one in six (CarRecoveryTests)
         const float BlastSpinPerArm = 0.12f, MaxBlastSpin = 4f, MaxBlastTip = 1.4f;
 
         /// <summary>Where simulated: the room's boost settings: push and refill (times the car's own), seconds an emptied tank waits (negative: boostEmptyDelay).</summary>
@@ -1180,8 +1177,8 @@ namespace CarParty.Cars
         // steering pull (right +), from the side hurt more, growing with speed up to 50 km/h
         float WearPull => (Wear.w - Wear.z) * 0.28f * Mathf.Clamp01(Mathf.Abs(ForwardSpeed) / 14f);
 
-        // close behind another car going the same way, fast: its air pulls this one along. The tow builds over a moment (fades slower),
-        // lets the car pass its top speed, pulls it on, and fills the boost quicker: catch up and slingshot past
+        // close behind another car going the same way, fast: its air tows this one (builds over a moment, fades slower),
+        // lets it pass top speed and fills boost quicker
         const float DraftMinSpeed = 14f;     // m/s (50 km/h), both cars
         const float DraftReach = 28f;        // m behind the other at most
         const float DraftNear = 3.5f;        // m: closer than this is bumping, not drafting
@@ -1241,7 +1238,7 @@ namespace CarParty.Cars
             boostEmptyUntil = float.NegativeInfinity;
         }
 
-        // per step: every use restarts the boostEmptyDelay wait, the tank fills only after that long without boosting (short taps used to let it fill: endless boost)
+        // per step: every use restarts the boostEmptyDelay wait; short taps used to let it fill (endless boost)
         // what is left can be used while waiting; run dry, the button must be let go
         void StepBoostTank(float dt)
         {
@@ -1282,7 +1279,7 @@ namespace CarParty.Cars
         const float ProxyJump = 10f;        // m in one physics step: a teleport (respawn, reset), not a speed
         const float MaxProxySpeed = 120f;   // m/s: what the owner's movement may claim at most
 
-        /// <summary>A proxy's velocity from how far the owner moved it. A jump (respawn) restarts the estimates instead of reading thousands of m/s; otherwise capped, non-numbers ignored.</summary>
+        /// <summary>A proxy's velocity from how far the owner moved it; a jump (respawn) restarts the estimates, otherwise capped, non-numbers ignored</summary>
         void EstimateProxyVelocity(Vector3 position)
         {
             if (!float.IsFinite(position.x) || !float.IsFinite(position.y) || !float.IsFinite(position.z)) return;
@@ -1665,9 +1662,7 @@ namespace CarParty.Cars
             for (int i = 0; i < collision.contactCount; i++)
             {
                 var contact = collision.GetContact(i);
-                // every body face but the floor pan: the roof, and a side the car lies on. Judged by the face's normal, not by
-                // the point's height over the centre of mass: lying on its side, the side's lower corners sit level with the
-                // centre and dropped out, so half its weight slid free and the car skated along on its side like on ice
+                // every body face but the floor pan, judged by normal not height: on its side the lower corners dropped out and the car skated like on ice
                 if (Vector3.Dot(contact.normal, up) > 0.5f) continue;
                 point += contact.point;
                 normal += contact.normal;
@@ -1764,7 +1759,7 @@ namespace CarParty.Cars
 
         static readonly RaycastHit[] WheelHits = new RaycastHit[8];
 
-        // a proxy's wheel probe: nearest ground straight below, never this car's own colliders (bump stops under the anchors would lift every wheel half a metre into the body)
+        // a proxy's wheel probe: nearest ground straight below, never this car's own colliders (bump stops would lift every wheel half a metre)
         bool GroundBelow(Vector3 origin, float length, out float distance, out Surfaces.DriveSurface surface)
         {
             distance = float.MaxValue;
@@ -1884,7 +1879,7 @@ namespace CarParty.Cars
         /// <summary>Where simulated, a car this car's proxy hit on another machine (a Shove raised there). Its owner applies it with ApplyRemoteShove.</summary>
         public event Action<CarController, Shove, Vector3> RemoteBumped;
 
-        /// <summary>Both machines may see the same crash (directly, or by a report a round trip later): the first shove from a car counts, another within this many seconds is the same crash. The network player sets it from lag.</summary>
+        /// <summary>Seconds within which a second shove from the same car counts as the same crash (seen directly and by report); the network player sets it from lag</summary>
         public float HitEchoWindow { get; set; } = 0.4f;
 
         readonly Dictionary<CarController, float> lastShoveFrom = new();
@@ -2001,8 +1996,8 @@ namespace CarParty.Cars
         /// <summary>Weight of the line between the centres against the contacts' normal, for cars not on one heading.</summary>
         const float CentresWeight = 0.6f;
 
-        // the direction a car-on-car crash pushes this car (flat, into it). Bodies are rounded hulls: a bumper corner reports a slanted normal and a rear-end would send the car ahead off sideways.
-        // cars on about the same heading meet face to face like boxes (straight along their heading or across it, by how the boxes overlap); others lean to the line between centres.
+        // direction a car-on-car crash pushes this car (flat, into it); bodies are rounded hulls, so a bumper corner reports a slanted normal that would send the car ahead off sideways
+        // cars on about the same heading meet face to face like boxes (along or across, by overlap); others lean to the line between centres
         // both cars work it out alike (opposite ways) so the shared momentum balances
         Vector3 CarContactNormal(CarController other, Vector3 contactNormal)
         {
@@ -2097,7 +2092,7 @@ namespace CarParty.Cars
             rb.AddForce(velocityChange, ForceMode.VelocityChange);
         }
 
-        /// <summary>Bounce-apart share of closing speed (restitution). Crash tests: ~0.5 at parking speed, ~0.1 by 40 km/h; the game follows them down from a little more: ~0.24 at 5 m/s, 0.15 at 10, 0.09 at 15, floored at MinCrashRestitution.</summary>
+        /// <summary>Bounce-apart share of closing speed (restitution). Crash tests: ~0.5 at parking speed, ~0.1 by 40 km/h; here ~0.24 at 5 m/s, 0.15 at 10, 0.09 at 15, floored at MinCrashRestitution</summary>
         public static float CrashRestitution(float closingSpeed) =>
             BouncyCrashes ? BouncyRestitution : Mathf.Clamp(0.4f * Mathf.Exp(-closingSpeed / 10f), MinCrashRestitution, 0.4f);
 
@@ -2131,9 +2126,8 @@ namespace CarParty.Cars
             {
                 if (lastShoveFrom.TryGetValue(other, out float last) && now - last < HitEchoWindow)
                 {
-                    // the same crash again. Felt here first as a softer meeting with the proxy (shown where its owner was a moment ago,
-                    // often slower), a much harder report from its owner adds only what this missed: dropped whole, the hitter's
-                    // machine showed this car flying off and then pulled it back
+                    // the same crash again, felt first as a softer meeting with the proxy (shown a moment in the past); a much harder report adds only what this missed:
+                    // dropped whole, the hitter's machine showed this car flying off, then pulled it back
                     float felt = lastShoveImpact.GetValueOrDefault(other);
                     if (shove.Impact <= felt * HarderEcho) return false;
                     float missed = 1f - felt / shove.Impact;
@@ -2196,8 +2190,8 @@ namespace CarParty.Cars
         const float CrashLiftHold = 0.5f;
         float crashLiftCap, crashLiftSince = float.NegativeInfinity;
 
-        // a car-on-car crash pushes this one along the ground, not up: slanted body faces (bonnet, bumper) make the solver throw the car up, a hop every hit.
-        // an upright car keeps at most CrashMaxLift more upward speed and no sudden new pitch or roll (a big hit can still roll it over several contacts)
+        // a car-on-car crash pushes along the ground, not up: slanted faces (bonnet, bumper) make the solver throw the car up, a hop every hit
+        // an upright car keeps at most CrashMaxLift more upward speed and no sudden new pitch or roll
         void LimitCrashHop()
         {
             if (Vector3.Dot(transform.up, Vector3.up) < 0.6f) return;
@@ -2218,8 +2212,8 @@ namespace CarParty.Cars
             rb.angularVelocity = transform.TransformDirection(local);
         }
 
-        // a kerb, step or ledge lip hit at speed: hull and bump stops strike its edge and the solver pushes the car up the slanted normal (a launch at 30 m/s).
-        // an upright car struck low (near the wheel bottoms) by something static keeps at most kerbMaxLift upward speed and no new pitch or roll: it rides up instead of flying
+        // a kerb, step or ledge lip hit at speed: the solver pushes the car up the slanted normal (a launch at 30 m/s)
+        // an upright car struck low by something static keeps at most kerbMaxLift upward speed and no new pitch or roll
         void LimitKerbLaunch(Collision collision)
         {
             if (kerbMaxLift <= 0f || collision.contactCount == 0) return;
@@ -2256,8 +2250,8 @@ namespace CarParty.Cars
             rb.angularVelocity = transform.TransformDirection(local);
         }
 
-        // a kerb the body runs into instead of over: a low fixed edge met while driving into it, drivable top within kerbStepHeight of the wheel bottoms, room above.
-        // the car is set up onto it at once, keeping the speed the edge took as a wheel would, instead of stopping like at a wall; kerb ramps on the maps cover most, this catches the rest
+        // a kerb the body runs into instead of over: low fixed edge, drivable top within kerbStepHeight of the wheel bottoms, room above
+        // set up onto it at once keeping the speed the edge took, instead of stopping like at a wall; map kerb ramps cover most
         void StepUpKerb(Collision collision)
         {
             if (kerbStepHeight <= 0f || collision.contactCount == 0 || Time.time - lastStepUp < 0.15f) return;
@@ -2310,8 +2304,8 @@ namespace CarParty.Cars
 
         float lastStepUp = -10f;
 
-        // into a wall, barrier, building or loose prop: no shove (physics does it) but a hit like any other for sparks, sound, dent (Bumped with no other car); wheels down is not a crash, roof is.
-        // sized by energy: against a loose body of mass m the closing speed counts as v * sqrt(m / (m + m_car)) (a fixed wall in full): a cone at 20 m/s is a 1 m/s nudge, only a light tap (docs/IMPACT_TASKS.md CS-02)
+        // into a wall, barrier, building or loose prop: no shove (physics does it) but a hit for sparks, sound, dent (Bumped without another car); roof counts, wheels down does not
+        // sized by energy: against a loose body of mass m the closing speed is v * sqrt(m / (m + m_car)), a fixed wall in full (docs/IMPACT_TASKS.md CS-02)
         void Crash(Collision collision)
         {
             int count = collision.contactCount;

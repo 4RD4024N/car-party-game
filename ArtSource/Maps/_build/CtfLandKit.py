@@ -14,7 +14,6 @@ from mathutils.geometry import delaunay_2d_cdt
 import arena_lib as L
 from arena_lib import MB, mk
 
-# existing palette cells only: the shared city palette is full and stays untouched
 _orig_cell_of = L.cell_of
 def _strict_cell_of(hexstr):
     c = _orig_cell_of(hexstr)
@@ -26,7 +25,7 @@ L.cell_of = _strict_cell_of
 UP, DOWN = (0, 0, 1), (0, 0, -1)
 PI = math.pi
 
-# ---------------------------------------------------------------- helpers
+# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -189,7 +188,6 @@ def pbox(mb, P, s0, s1, o0, o1, z0, z1, col, top=None):
     f([P(s1, o0, z0), P(s1, o1, z0), P(s1, o1, z1), P(s1, o0, z1)])
 
 def ball(mb, c, r, cols, n=8, m=5, squash=1.0):
-    """A low-poly sphere about c."""
     prof = [(max(r * math.sin(PI * k / m), r * 0.02), c[2] - r * squash * math.cos(PI * k / m)) for k in range(m + 1)]
     lathe(mb, prof, n, cols, cx=c[0], cy=c[1], cap0=cols[0], cap1=cols[(m - 1) % len(cols)])
 
@@ -253,7 +251,7 @@ def seg_dist(x, y, a, b):
     t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / l2))
     return math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)
 
-# ---------------------------------------------------------------- outlines
+# outlines
 
 class Poly:
     """A closed outline (counter-clockwise) with a quick signed distance: negative inside."""
@@ -293,7 +291,6 @@ class Poly:
 
 
 class Line:
-    """An open polyline with a quick distance."""
     def __init__(self, pts):
         self.pts = [tuple(p[:2]) for p in pts]
         a = np.array(self.pts, dtype=float)
@@ -313,7 +310,6 @@ class Line:
 
 
 def spline(pts, closed=True, sub=6):
-    """Catmull-Rom through the points."""
     P = [Vector((p[0], p[1])) for p in pts]
     n = len(P)
     out = []
@@ -396,7 +392,7 @@ def path_points(pts, spacing, closed=False):
     return out
 
 
-# ---------------------------------------------------------------- the ground: one triangulation of every mark, lifted onto the height function
+# the ground
 
 class Region:
     """
@@ -569,7 +565,7 @@ def build_containment(root, n_, outline_pts, rect, z0=-5.0, top=14.0, col="6FAE5
     return mb.build("COL_%s_bounds" % n_, parent=root)
 
 
-# ---------------------------------------------------------------- plants and rocks
+# plants and rocks
 
 LIGHT = Vector((0.35, -0.25, 0.9)).normalized()
 
@@ -638,7 +634,6 @@ def tree_round(mb, x, y, z, h, rnd, cols, bark, spread=1.0):
 
 
 def poplar(mb, x, y, z, h, rnd, cols, bark):
-    """A tall narrow tree."""
     trunk(mb, x, y, z - 0.3, z + h * 0.2, h * 0.022, h * 0.018, bark)
     r = h * rnd.uniform(0.1, 0.125)
     n = 6
@@ -699,7 +694,7 @@ def tuft(mb, x, y, z, r, h, col, rnd, n=3):
         mb.face([base[i], base[(i + 1) % n], tip], col, away=(x, y, z))
 
 
-# ---------------------------------------------------------------- what the water's shader reads off a sheet
+# what the water's shader reads off a sheet
 
 def water_data(ob, line_pts, flow=None, foam=None, swell=None):
     """The sheet's second UV set "Flow" (metres across the line, metres along it: the water runs toward the line's end) and its vertex colours
@@ -729,7 +724,7 @@ def water_data(ob, line_pts, flow=None, foam=None, swell=None):
     return ob
 
 
-# ---------------------------------------------------------------- markers, checks, export
+# markers, checks, export
 
 def marker(name, x, y, z, root, dx=0.0, dy=-1.0):
     """An MK_ empty; Unity's forward (+Z) is its local -Y, turned to look along (dx, dy)."""

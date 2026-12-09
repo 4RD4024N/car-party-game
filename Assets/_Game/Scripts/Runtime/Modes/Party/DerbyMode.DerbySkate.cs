@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Kaykay Parkı (docs/MapPlan.md 3.12.4): seaside skate park, 3 m big bowl in the middle where the kit drops.
-    /// Ground is one mesh collider from <see cref="DerbySkateLayout"/> (written by ArtSource/Maps/_build/DerbySkate.py);
-    /// a car below the bowl floors is caught by the mode's fall check (centre - 10).
-    /// </summary>
+    /// <summary>Kaykay Parkı: seaside skate park with a 3 m bowl in the middle; ground is one mesh collider from <see cref="DerbySkateLayout"/>.</summary>
     public partial class DerbyMode
     {
         const int DerbySkateIndex = 3;

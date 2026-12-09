@@ -8,10 +8,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Get out of the labyrinth: eight sealed regions, each the same random maze turned and mirrored, each with its own start by the centre and exit outside, so the race is fair.
-    /// A fixed-height top-down camera hangs lower than the walls. First out scores; at time up the car nearest its exit along the maze scores. The HUD hints the exit's direction first, the right way at every turn later.
-    /// The host picks the seed (<see cref="PartyModeNet.MazeSeed"/>) and every machine grows the same maze. Once a round a player may smash the inner wall ahead with the horn:
-    /// the same wall opens in all eight regions, replicated through <see cref="PartyModeNet"/>'s cells.</summary>
+    /// <summary>
+    /// Get out of the labyrinth: eight sealed regions, each the same maze turned and mirrored. First out scores, else the car nearest its exit.
+    /// The host picks the seed (<see cref="PartyModeNet.MazeSeed"/>); the horn smashes the inner wall ahead once a round, opening it in all regions.
+    /// </summary>
     public partial class LabyrinthMode : GameMode
     {
         [Header("Maze")]

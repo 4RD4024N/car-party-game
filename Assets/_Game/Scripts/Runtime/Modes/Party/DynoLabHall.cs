@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// "Ar-Ge Laboratuvarı": white test lab built in code for 1-8 bays, no scene. Bays ring a scoreboard drum
-    /// (<see cref="DynoLabLayout"/>); it hands the mode a normal <see cref="DynoHallView"/> and <see cref="Arrange"/> moves
-    /// the stations after <see cref="DynoHallView.Configure"/>. Art: ArtSource/Maps/_build/DynoLab.py.
-    /// </summary>
+    /// <summary>"Ar-Ge Laboratuvarı": white test lab built in code for 1-8 bays round a scoreboard drum; <see cref="Arrange"/> moves the stations after Configure.</summary>
     public class DynoLabHall : MonoBehaviour
     {
         // dark band radius 5.2 m, scoreboards at local y 2.05-5.05 in bay space

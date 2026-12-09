@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// How a map's road looks and feels at its edges: surfaces and materials, the shoulder, a painted line, how bumpy the
-    /// verge is and how far the earth shows on the land beside it. One per map (or none: the definition's own settings).
-    /// A new look for a new map is a new asset, no code.
-    /// </summary>
+    /// <summary>How a map's road looks and feels at its edges: surfaces, shoulder, painted line, verge bumpiness, earth reach. One per map, as an asset.</summary>
     [CreateAssetMenu(menuName = "Car Party/Combat Generator/Road Style", fileName = "RoadStyle")]
     public class CombatRoadStyle : ScriptableObject
     {

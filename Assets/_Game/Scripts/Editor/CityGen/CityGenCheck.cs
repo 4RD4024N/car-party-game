@@ -8,11 +8,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Plans many seeds and settings and checks what a player would trip over: every crossing reachable by street traffic, no dead
-    /// ends, nothing solid on a street, no start inside a building, enough starts, loot and exits, the same city twice from one seed;
-    /// then builds one city as Hırsız Polis and as Trafikte Saklambaç would. Batch: -executeMethod CarParty.EditorTools.CityGenCheck.Run
-    /// </summary>
+    /// <summary>Plans many seeds and checks reachability, solids, starts, loot and determinism, then builds one city both ways. Batch: -executeMethod CarParty.EditorTools.CityGenCheck.Run</summary>
     public static class CityGenCheck
     {
         [MenuItem("Car Party/Map Generator/Check Generator", priority = 40)]

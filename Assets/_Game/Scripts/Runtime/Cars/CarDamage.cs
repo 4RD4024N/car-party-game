@@ -7,10 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Visual crash damage: dents, paint scratches (UV3 mask: x scratches, y soot), cracked glass, engine smoke. Hit size comes from its energy (docs/IMPACT_PLAN.md section 6).
-    /// Every machine dents from the same replayed hit (CarFx.PlayHit), so all see the same car; no effect on handling.
-    /// </summary>
+    /// <summary>Visual crash damage: dents, scratches (UV3: x scratches, y soot), cracked glass, smoke; replayed on every machine, no effect on handling</summary>
     [RequireComponent(typeof(CarController))]
     public class CarDamage : MonoBehaviour
     {
@@ -145,7 +142,7 @@ namespace CarParty.Cars
                 var stock = mesh.vertices;
                 parts.Add(NewPart(filter.transform, mesh, stock, null));
             }
-            // imported vehicles use one skinned mesh for body and wheels: copy per car, damp by wheel-bone weight so wheels keep their shape
+            // skinned imported mesh holds body and wheels: damp by wheel-bone weight so wheels keep shape
             foreach (var skin in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 var source = skin.sharedMesh;
@@ -337,7 +334,7 @@ namespace CarParty.Cars
         }
         static readonly Dictionary<int, Texture2D> CrackTextures = new();
 
-        // spider-web texture, made once per pane clearness: jagged star rays with rings, light grey, on a background as clear as the pane
+        // spider-web crack texture per pane clearness, light grey on a clear background
         static Texture2D CrackTexture(float paneAlpha)
         {
             int key = Mathf.RoundToInt(paneAlpha * 100f);
@@ -432,7 +429,7 @@ namespace CarParty.Cars
         /// <summary>A hit at point (world) at impact m/s closing speed.</summary>
         public void Hit(Vector3 point, float impact) => Hit(ImpactEvent.Legacy(point, impact));
 
-        /// <summary>A hit: a dent sized by its energy and what it hit, drawn out along the car when it slides, plus a scratch (a touch: scratch alone).</summary>
+        /// <summary>A hit: dent sized by energy and surface, stretched when sliding, plus a scratch</summary>
         public void Hit(in ImpactEvent e)
         {
             Vector3 point = e.point;
@@ -469,7 +466,7 @@ namespace CarParty.Cars
                 if (!part.space) continue;
                 var space = part.space;
                 Vector3 local = space.InverseTransformPoint(point);
-                // skip a part the hit can't reach (a detailed body is a dozen meshes): no vertex is nearer than the part's box, and stretch only draws a dent out by that factor
+                // skip parts the hit can't reach: no vertex is nearer than the part's box, stretch only widens by that factor
                 float far = Mathf.Max(dentIt ? shape.radius * Mathf.Max(1f, shape.stretch) : 0f,
                     shape.scratch > 0f ? shape.scratchRadius * Mathf.Max(1f, shape.scratchStretch) : 0f) / part.scale;
                 if (part.reach.SqrDistance(local) >= far * far) continue;
@@ -496,7 +493,7 @@ namespace CarParty.Cars
             if (glass.Count > 0) CheckGlass(e, localHit);
         }
 
-        /// <summary>Dent and scratch of e from its equivalent speed (no dent below minImpact), times the surface's dent factor (under 0.2, cone or hay: none). Sliding stretches and flattens it; every hit scratches, a smash to bare metal. From the event alone, alike everywhere.</summary>
+        /// <summary>Dent and scratch from equivalent speed (none below minImpact), scaled by the surface's dent factor; same on every machine</summary>
         public static DentShape ShapeOf(in ImpactEvent e, DentSettings s)
         {
             var shape = new DentShape { stretch = 1f, scratchStretch = 1f };
@@ -522,7 +519,7 @@ namespace CarParty.Cars
             return shape;
         }
 
-        /// <summary>Pushes vertices round local by push (a dent, falling off within radius, drawn out stretch times along along, with a fixed per-vertex crumple). Same inputs, same result on any machine. False when nothing moved.</summary>
+        /// <summary>Pushes vertices around local by push, falling off within radius and stretched along; deterministic, false when nothing moved</summary>
         public static bool Deform(Vector3[] stock, Vector3[] offsets, Vector3[] moved, float[] bodyWeight, Vector3 local, Vector3 push,
             Vector3 along, float radius, float stretch, float limit, float crumple, float scale, bool dent = true)
         {
@@ -549,7 +546,7 @@ namespace CarParty.Cars
             return changed;
         }
 
-        /// <summary>Adds scratch (x) and soot (y) to the mask round local with the dent's falloff and stretch. False when nothing changed.</summary>
+        /// <summary>Adds scratch (x) and soot (y) to the mask with the dent's falloff; false when nothing changed</summary>
         public static bool Scratch(Vector3[] stock, List<Vector2> mask, float[] bodyWeight, Vector3 local, Vector3 along, float radius,
             float stretch, float scratch, float soot)
         {
@@ -573,7 +570,7 @@ namespace CarParty.Cars
             return changed;
         }
 
-        // per-vertex push limit (times limit) from its own position, so a battered panel stays crumpled, not a straight shifted bumper that looks undamaged
+        // per-vertex push limit from its own position so a battered panel stays crumpled
         static float VertexLimit(Vector3 v, float crumple, float scale) =>
             1f - crumple * 0.8f + crumple * 1.6f * Hash(v * (13f * scale) + new Vector3(3.1f, 1.7f, 5.3f));
 

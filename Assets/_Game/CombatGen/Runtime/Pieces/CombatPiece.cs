@@ -13,11 +13,7 @@ namespace CarParty.CombatGen
         public int seed;        // the piece's own random stream
     }
 
-    /// <summary>
-    /// A set piece: canyon, crest jump, combat zone... A class with <see cref="CombatPieceAttribute"/> is found by
-    /// reflection, so a new piece is a new file. Pieces never know each other: they talk through the plan (spans, edges,
-    /// widths) and the build (what is placed where).
-    /// </summary>
+    /// <summary>A set piece (canyon, crest jump, combat zone...), found by reflection via <see cref="CombatPieceAttribute"/>; pieces talk through the plan and build, never to each other.</summary>
     public interface ICombatPiece
     {
         /// <summary>Its length on the lap (m): rolled from the recipe's wish, or its own.</summary>

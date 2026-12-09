@@ -22,7 +22,7 @@ def blur(a, px):
     g = np.exp(-(radius * N) ** 2 * (np.pi * px / N) ** 2 * 2)
     return np.real(np.fft.ifft2(np.fft.fft2(a) * g))
 
-# The old 1K texture's mean colour and deviation (it was replaced by this one).
+# mean colour and deviation of the old 1K texture
 mean, dev = np.array([0.306, 0.314, 0.312]), 0.0112
 
 blotch = band(300, 2048)

@@ -12,15 +12,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The paint war's <b>Boya Fabrikası</b> (Map_Paint_Factory, PaintMode's arena 4): a paint factory hall, PaintFactory.fbx (PaintFactory.py),
-    /// built round PaintMode's floor centre so its 120 m floor is the mode's 40 x 40 cells.
-    /// The scene holds the model, the see-through paint layer's material (PaintMode clones it and gives it the round's paint texture),
-    /// its light (<see cref="DriftAtmosphere"/>, the sun down the sawtooth's glazing), lamps, light shafts with dust, the turning fans and stirrers,
-    /// the crane's swaying load, the tins riding the canning line, and the <see cref="MapLinks"/> giving PaintMode the layer.
-    /// The cells under something solid come from Resources/PaintMaps/PaintFactoryMask.txt, written by the same Blender script.
-    /// Built again when the model changes (<see cref="BuildPaintFactoryIfOutOfDate"/>); <see cref="RegisterPaintFactory"/> names it PaintMode's map scene and puts it in the build.
-    /// </summary>
+    /// <summary>Paint war's Boya Fabrikası (Map_Paint_Factory, arena 4) from PaintFactory.fbx, built round PaintMode's floor centre; mask from Resources/PaintMaps/PaintFactoryMask.txt.</summary>
     public static partial class PrototypeBuilder
     {
         const int PaintFactoryVersion = 3;

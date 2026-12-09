@@ -2,10 +2,7 @@ using System;
 
 namespace CarParty.Localization
 {
-    /// <summary>
-    /// Which plural form a count takes (CLDR categories). A table writes one key per form (<c>hud.laps.one</c>,
-    /// <c>hud.laps.other</c>); <c>other</c> is always there. New languages add their rule here.
-    /// </summary>
+    /// <summary>Plural form for a count (CLDR categories); <c>other</c> always exists. New languages add their rule here.</summary>
     public static class LocPlural
     {
         public const string Zero = "zero", One = "one", Two = "two", Few = "few", Many = "many", Other = "other";

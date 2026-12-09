@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>Night hunt drowned town, built in code on every machine: banked streets over 0.3 m of drivable shallow water (slows, sprays, gives a car away), railed piers over deep canals as chokepoints, roofs with plank ramps, a dam to the north. A car that gets over a rail is put back on the nearest street (Soak, host); the mode only calls Build.</summary>
-    // light rig rides on the mode's night, not DriftAtmosphere (it rewrites fog every frame and keeps its own stale sun copy): touches only what NightHuntMode.SetNight restores, after it, while its night is on
+    // light rig rides on the mode's night, not DriftAtmosphere (it rewrites fog every frame and keeps a stale sun copy)
     public sealed class HauntDrownArena : MonoBehaviour
     {
         public const float Half = 140f;      // the walls' inner line; NightHuntMode's night reaches 200 m from the middle

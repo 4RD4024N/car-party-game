@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// "Ar-Ge Laboratuvarı" layout: bays on a semicircle round the drum at the hall's middle, angle from -Z, first bay on -X.
-    /// With 8 bays the outer ones stand at +-75.25 degrees, neighbours 5.96 m apart (decks 3.3 m wide).
-    /// </summary>
+    /// <summary>"Ar-Ge Laboratuvarı" layout: bays on a semicircle round the drum, angle from -Z, first bay on -X; 8 bays reach +-75.25 degrees.</summary>
     public static class DynoLabLayout
     {
         public static readonly Vector3 Centre = new(0f, 300f, 400f);

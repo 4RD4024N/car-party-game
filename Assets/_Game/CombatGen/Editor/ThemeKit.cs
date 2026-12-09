@@ -7,18 +7,10 @@ using UnityEngine.Rendering;
 
 namespace CarParty.CombatGen.EditorTools
 {
-    /// <summary>
-    /// Kit pieces out of the old combat maps' models: objects of a model (by name) baked into one mesh with its foot at the
-    /// origin, saved as a mesh asset and a prefab whose root holds the mesh (so the terrain can draw it as a tree too).
-    /// The first name's first object leads; for each other name the object nearest it is taken (a flag and its pole, a
-    /// terrace and its water, a dinosaur's legs).
-    /// </summary>
+    /// <summary>Kit pieces from the old combat maps' models: named objects baked into one mesh with its foot at the origin, saved as mesh asset and prefab.</summary>
     public static class ThemeKit
     {
-        /// <summary>
-        /// The models are imported without materials: the old map scenes give theirs (the city palette, glow, glass) to
-        /// each object, so the materials are read from <paramref name="scenePath"/> by object name.
-        /// </summary>
+        /// <summary>Models import without materials, so they are read from <paramref name="scenePath"/> by object name.</summary>
         public static GameObject Extract(string modelPath, string scenePath, string[] names, string folder, string prefabName,
             bool keepOne = true)
         {
@@ -106,10 +98,7 @@ namespace CarParty.CombatGen.EditorTools
             return prefab;
         }
 
-        /// <summary>
-        /// The mesh's pieces (triangles joined through shared corners, welded by position), grouped where their boxes touch
-        /// (a trunk and its crown, a body and its legs); the biggest group is kept, the rest dropped.
-        /// </summary>
+        /// <summary>Splits the mesh into welded pieces, groups those whose boxes touch and keeps the biggest group.</summary>
         public static Mesh KeepOne(Mesh mesh)
         {
             var vertices = mesh.vertices;
@@ -284,11 +273,7 @@ namespace CarParty.CombatGen.EditorTools
         const string PalettePath = "Assets/_Game/Materials/CityPalette.mat";
         const string SharedFolder = "Assets/_Game/CombatGen/Themes/Shared";
 
-        /// <summary>
-        /// The party models are imported without materials (the game gives them the city palette when it spawns them):
-        /// a model whose renderers have no material of their own is copied to a prefab that wears the palette, so the
-        /// scatter, the terrain's trees and the props show its colours. One with materials is used as it is.
-        /// </summary>
+        /// <summary>Models without materials of their own are copied to a prefab wearing the city palette; ones with materials are used as is.</summary>
         public static GameObject Paletted(GameObject model)
         {
             if (!model || !NeedsPalette(model)) return model;
@@ -350,15 +335,7 @@ namespace CarParty.CombatGen.EditorTools
         /// <summary>The boxes reach this far (m) below the model's foot, so no lip shows under them.</summary>
         const float ColumnSink = 1f;
 
-        /// <summary>
-        /// Gives one of the themes' own prefabs (not a shared kit's) colliders in its own shape, if it has none: upright
-        /// boxes over a grid of columns, each as tall as the model there, merged along its length where the tops agree.
-        /// <para>
-        /// One box round a whole log, roots and bends and all, stood well out from its sides: a car met an invisible wall
-        /// beside it. Upright sides, as in <see cref="CombatProps"/>, push a car back and never throw it up a slant. Baked
-        /// here because the models can't be read at run time in a build (no Read/Write).
-        /// </para>
-        /// </summary>
+        /// <summary>Gives a theme's own prefab upright box colliders over a column grid; baked here because models can't be read in a build (no Read/Write).</summary>
         public static void FitColliders(GameObject prefab)
         {
             string path = AssetDatabase.GetAssetPath(prefab);
@@ -451,11 +428,7 @@ namespace CarParty.CombatGen.EditorTools
             }
         }
 
-        /// <summary>
-        /// Moves a tree model sideways in its prefab so its trunk, where it meets the ground (height 0: terrain trees stand
-        /// on their pivots), is on the pivot, where the generator puts its trunk collider. A palm modelled leaning or off
-        /// centre stood beside its own collider: an invisible post a car hit next to the visible trunk.
-        /// </summary>
+        /// <summary>Moves a tree model sideways in its prefab so its trunk meets the ground on the pivot, where the trunk collider goes.</summary>
         public static GameObject StandOnTrunk(GameObject prefab)
         {
             if (!prefab) return prefab;
@@ -509,11 +482,7 @@ namespace CarParty.CombatGen.EditorTools
             return prefab;
         }
 
-        /// <summary>
-        /// <paramref name="target"/> made a copy of <paramref name="source"/>, channel by channel. Not CopySerialized: a mesh
-        /// built in memory hands that its vertices but not its triangles, and the kit's models were saved with none (drawn
-        /// as nothing, their colliders left standing in the road).
-        /// </summary>
+        /// <summary>Copies <paramref name="source"/> into <paramref name="target"/> channel by channel; CopySerialized drops the triangles of in-memory meshes.</summary>
         static void Fill(Mesh target, Mesh source, string name)
         {
             var triangles = new int[source.subMeshCount][];

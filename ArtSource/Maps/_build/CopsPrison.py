@@ -82,7 +82,7 @@ SLIP = (-52.0, -40.0, -86.0)
 DOOR = (-51.5, -40.5)
 WHARF_A = (16.0, 50.0, 71.0, 92.0)
 WHARF_B = (-245.0, -213.0, -119.0, -140.0)
-SEA_GAPS = {                       # openings in the seawall: axis, the line's coordinate, from, to
+SEA_GAPS = {
     "island": [("x", -90.0, -6.4, 6.4), ("y", 72.0, WHARF_A[0], WHARF_A[1]), ("y", -74.0, SLIP[0], SLIP[1])],
     "strip": [("x", -204.0, -6.4, 6.4), ("y", -120.0, WHARF_B[0], WHARF_B[1])],
 }
@@ -96,7 +96,6 @@ HIDEOUT = (-46.0, -63.0, 13.0)
 ESCAPES = [("MK_ESCAPE_A", 33.0, 81.5, 9.0), ("MK_ESCAPE_B", -229.0, -129.5, 9.0)]
 LOOT = [(26, -18), (-24, 22), (-70, -24), (-40, 58), (62, 56), (78, 14), (52, -55), (0, -62), (-148, 1), (-232, 45),
         (-235, 100), (-232, -95), (-218, -28), (0, 24), (20, 60)]
-# x, y, facing dx, dy
 RESPAWNS = [(60, 0, 0, 1), (60, 34, -1, 1), (48, 46, -1, 0), (0, 46, -1, 0), (-48, 46, -1, -1), (-60, 34, 0, -1),
             (-60, 0, 0, -1), (-60, -34, 1, -1), (-48, -46, 1, 0), (0, -46, 1, 0), (48, -46, 1, 1), (60, -34, 0, 1),
             (0, -38, 0, -1), (0, 38, 0, 1), (-50, -15, 0, -1), (-36, -15, 1, 0), (20, -20, -1, 0), (0, -26, 0, 1),
@@ -1513,7 +1512,6 @@ def route_check():
         if best < 2.2:
             inside_solid.append((n, round(best, 2)))
     off_land = [n for n, p in nodes.items() if not on_land(*p)]
-    # random drives from anywhere on land to every node: does a clear straight cross water?
     R = random.Random(5)
     wet_drives = []
     tries = 0

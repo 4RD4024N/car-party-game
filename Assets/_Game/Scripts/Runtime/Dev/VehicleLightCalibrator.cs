@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Dev
 {
-    /// <summary>
-    /// Interactive tuning rig for headlights, taillights and brake lights; Inspector sliders update live in Edit and Play Mode.
-    /// </summary>
+    /// <summary>Live tuning rig for head, tail and brake lights.</summary>
     [ExecuteAlways]
     public class VehicleLightCalibrator : MonoBehaviour
     {

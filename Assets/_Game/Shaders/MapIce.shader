@@ -1,7 +1,5 @@
-// ice of the frozen lake map: the lake's floor, the frozen falls, icicles. The palette's colour under URP's own lighting, smooth enough to mirror the sky and
-// carry the sun's streak, never chalk: under the surface the deep colour shows (more looking down, more where the ice is clear than where it is milky),
-// white cracks on top with their darker walls going down under them (the same cracks seen deeper, shifted by the view), patches of frost that take the shine off;
-// steep faces get frozen runs, a pale rim, and the sun coming through from behind.
+// ice of the frozen lake map (lake floor, frozen falls, icicles): palette colour under URP lighting, smooth enough to mirror the sky, deep colour showing under the surface
+// white cracks with darker walls going down, frost patches that take the shine off; steep faces get frozen runs, a pale rim and sun coming through from behind
 Shader "CarParty/Map Ice"
 {
     Properties
@@ -95,8 +93,7 @@ Shader "CarParty/Map Ice"
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
                 const half3 white = half3(0.95, 0.975, 1);
 
-                // level ice
-                // the cracks' grid is bent by a slow noise so its cells are no honeycomb, and a crack fades out here and there along its run
+                // crack grid bent by a slow noise so its cells are no honeycomb; a crack fades out here and there along its run
                 float2 plan = p.xz;
                 float size = max(_CrackSize, 0.1);
                 float2 bend = (float2(MapFbm(plan / (size * 1.7) + 2.9), MapFbm(plan / (size * 1.7) + 37.1)) - 0.5) * (size * 0.9);
@@ -115,7 +112,6 @@ Shader "CarParty/Map Ice"
                 level = lerp(level, white, frost);
                 float levelSmooth = lerp(_Smoothness * lerp(1, 0.8, milky), 0.3, saturate(frost + crack * 0.6));
 
-                // steep ice: frozen runs down it
                 float3 side = cross(float3(0, 1, 0), n);
                 side = dot(side, side) > 1e-4 ? normalize(side) : float3(1, 0, 0);
                 float along = dot(p, side);

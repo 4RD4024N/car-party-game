@@ -1,11 +1,6 @@
 """
-The rally homologation hatch ("Delta Integrale", the late wide-bodied one): a compact, upright, sharp-edged two-box
-five-door. Flat panels and crisp creases; boxy blisters over the wheels - the whole front wing, and from the middle
-of the rear door to the tail - with flat faces and a level upper edge; a short flat bonnet with a raised middle and
-louvres; four round lamps in a thin black band; a deep bumper with a big intake; a raked tailgate between slim lamps
-under a wing on the roof's end; thin pillars, a lot of glass, sixteen-inch multi-spoke wheels that fill the arches.
-Short in the tail, longer in the nose. No lettering, no emblems, no plates. Built for Unity (ARABA_MODELI_TEKNIK.md)
-from designed surfaces (carskin.py), with the details and wheels of carparts.py / carwheels.py.
+The rally hatch ("Delta Integrale", the wide-bodied one): compact, upright, sharp-edged five-door with boxy wheel blisters.
+No lettering, emblems or plates. Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py / carwheels.py.
 
   blender -b --python gen_lancia_delta_integrale.py -- <out .blend>
 

@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>Scopes the indoor lighting to this additive map, restoring the shared outdoor scene on unload.</summary>
+    /// <summary>Scopes the indoor lighting to this additive map, restoring the shared outdoor scene on unload</summary>
     public class WorkshopLighting : MonoBehaviour
     {
         readonly List<Light> outdoorLights = new();

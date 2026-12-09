@@ -55,7 +55,6 @@ def ssf(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-# valley centre lines (x, y, half width)
 VALLEYS = {
     "A": [(-114, -70, 11), (-130, -46, 9), (-104, -22, 9), (-128, 10, 9), (-112, 42, 9.5), (-104, 68, 11)],
     "B": [(-96, -82, 10), (-72, -84, 9), (-52, -56, 9), (-24, -34, 9.5), (0, 0, 12)],
@@ -76,9 +75,7 @@ FORE_W = (46, 66, -36, -12)
 FORE_E = (99, 116, -36, -12)
 BOXES = [PLAZA_P, PLAZA_E1, PLAZA_H, PLAZA_E2, FORE_W, FORE_E]
 CIRCLES = [(0, 0, 34), (5, -91, 19)]
-# terrain-only notches: flat ground for a building to stand on
 NOTCHES = [(-136, -106, -117, -100), (96, 126, -119, -104)]
-# free-standing chimneys: (x, y, R, widen radius)
 ISLANDS = [(-104, -22, 4.0, 18), (-52, -56, 3.5, 16), (-46, 54, 3.5, 16), (-24, 102, 3.5, 16), (50, 24, 3.5, 16), (64, -58, 3.5, 16),
            (128, 8, 3.5, 16), (-40, -102, 3.5, 16), (-128, 10, 4.0, 16)]
 # Gold chimneys in bays: (valley, fraction along it, side: +1 left of the way it runs, -1 right)
@@ -90,7 +87,6 @@ TY, TX0, TX1 = -24.0, 66.0, 99.0
 THW = 1.8
 TF0, TF1 = 70.0, 95.0
 THF = 5.0
-# Church
 ROOM = (99, 125, 82, 106)
 DOOR = (106, 118, 72, 88)
 CX = 112.0
@@ -965,7 +961,6 @@ def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
         A.mk(smoke, m.p((w * 0.15, 2.0, top + 0.2)))
 
 
-# cave houses: (valley, fraction, side, width, floors)
 HOUSES = [("A", 0.08, -1, 12, 3), ("A", 0.40, -1, 14, 2), ("A", 0.85, -1, 11, 3), ("B", 0.15, 1, 13, 2), ("B", 0.60, 1, 11, 3), ("C", 0.18, -1, 13, 3),
           ("C", 0.62, -1, 12, 2), ("D", 0.55, -1, 12, 3), ("D", 0.82, -1, 14, 2), ("E", 0.45, 1, 10, 2), ("E", 0.90, -1, 12, 3), ("F", 0.44, 1, 12, 2),
           ("F", 0.90, 1, 11, 3), ("G", 0.48, -1, 13, 2), ("G", 0.86, 1, 10, 3), ("H", 0.14, 1, 12, 2), ("H", 0.55, 1, 13, 3), ("I", 0.30, 1, 12, 2), ("I", 0.72, -1, 11, 3)]
@@ -977,7 +972,6 @@ def houses(glow):
     for k, (v, frac, side, w, floors) in enumerate(HOUSES):
         p, d, hw = poly_pt(VALLEYS[v], frac)
         n = (-d[1] * side, d[0] * side)
-        # first place along the normal far enough behind the wall, both ends of the front too
         for off in np.arange(hw - 2, hw + 8, 0.5):
             cx, cy = p[0] + n[0] * off, p[1] + n[1] * off
             e1 = (cx + d[0] * w / 2, cy + d[1] * w / 2)
@@ -1023,7 +1017,6 @@ def balloon_flame(m):
     revolve_z(m, 0, 0, [(0.0, 0.14), (0.4, 0.34), (1.1, 0.24), (1.9, 0.02)], 6, lambda k, i, z: "ff591a" if k == 0 else WINDOW, bottom="ff591a")
 
 
-# sailing balloons: x, y, height, all well inside the far dome
 FREE_BALLOONS = [(-60, 40, 58), (40, 60, 74), (150, 90, 66), (220, 20, 96), (190, 170, 120), (90, -120, 84), (-70, -130, 92), (-200, 40, 70), (20, -30, 110),
                  (260, 120, 76), (130, 230, 140), (-130, 150, 104)]
 

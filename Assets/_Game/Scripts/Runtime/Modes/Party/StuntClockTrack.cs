@@ -9,7 +9,7 @@ namespace CarParty.Modes
     {
         const float RoadHalfWidth = 6f, RailWidth = 0.6f, RailHeight = 1f;
 
-        // Numbers from StuntClock.py.
+        // Numbers from StuntClock.py
         const float FrameCentre = 9.4f, PivotHeight = 18.6f, PendulumCentre = -8.85f, BobDrop = 16.6f;
         const float HandCentre = 0.36f; // per metre of hand, above the pivot
         const float StrutWidth = 3.12f;
@@ -24,7 +24,7 @@ namespace CarParty.Modes
 
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
-        /// <summary>The whole map, heading +Z from <paramref name="start"/>.</summary>
+        /// <summary>The whole map, heading +Z from start</summary>
         public static StuntTrack Build(string name, Vector3 start)
         {
             var track = new StuntTrack(name, start, Vector3.forward);
@@ -79,21 +79,21 @@ namespace CarParty.Modes
             return track;
         }
 
-        /// <summary><paramref name="floors"/> whole turns to the right, each climbing <paramref name="rise"/>.</summary>
+        /// <summary>floors whole turns to the right, each climbing rise</summary>
         public static StuntTrack ClockSpiral(this StuntTrack track, int floors, float radius, float bank, float rise)
         {
             for (int i = 0; i < floors; i++) track.Turn(360f, radius, bank, rise);
             return track;
         }
 
-        /// <summary>A coil unwinding left, each half turn <paramref name="grow"/> wider and <paramref name="drop"/> lower.</summary>
+        /// <summary>A coil unwinding left, each half turn grow wider and drop lower</summary>
         public static StuntTrack Mainspring(this StuntTrack track, float radius, float grow, int halves, float drop, float bank)
         {
             for (int i = 0; i < halves; i++) track.Turn(-180f, radius + grow * i, bank, -drop);
             return track;
         }
 
-        /// <summary>A straight with a pendulum gate at each of <paramref name="at"/> (metres along it), each out of step.</summary>
+        /// <summary>A straight with a pendulum gate at each of at (metres along it), each out of step</summary>
         public static StuntTrack PendulumGates(this StuntTrack track, float length, params float[] at)
         {
             track.Straight(length);
@@ -122,7 +122,7 @@ namespace CarParty.Modes
             return track;
         }
 
-        /// <summary>A straight with a turntable at each share of its length in <paramref name="at"/>, alternating sides and spin.</summary>
+        /// <summary>A straight with a turntable at each share of its length in at, alternating sides and spin</summary>
         public static StuntTrack Turntables(this StuntTrack track, float length, params float[] at)
         {
             const float Radius = 4.2f, Offset = 1.6f;
@@ -333,7 +333,7 @@ namespace CarParty.Modes
 
         static Gear SmallGear(StuntClockDriver driver, Transform decor, Gear parent, float angle) => MeshedGear(driver, decor, parent.foot, parent, angle, false);
 
-        /// <summary>A gear meshing with <paramref name="parent"/> at <paramref name="angle"/>, spun the other way, gap where the parent's tooth comes.</summary>
+        /// <summary>A gear meshing with parent at angle, spun the other way, gap where the parent's tooth comes</summary>
         static Gear MeshedGear(StuntClockDriver driver, Transform decor, float foot, Gear parent, float angle, bool big)
         {
             int teeth = big ? BigTeeth : SmallTeeth;

@@ -82,7 +82,7 @@ SWATCHES = [("F0B8C0", "E61A1A", "A82A22"), ("F6C9A8", "FF591A", "9E402E"), ("F6
             ("9FF3FF", "4AA58E", "5F7A6B"), ("D2FCFF", "33F2FF", "58A6B8"), ("BFEAFA", "5CC8F2", "3380BF"), ("A8D0FF", "4D99FF", "1C56AA"),
             ("8FB4D9", "2878F0", "1F47B8"), ("CDB7E6", "7A3CFF", "40335A"), ("E0C2FF", "B859FF", "7A4FC9"), ("FF73B3", "F2268C", "6E2330")]
 
-# ---------------------------------------------------------------- layout (Blender metres about the floor's middle)
+# layout (Blender metres about the floor's middle)
 # on the play floor: four mixing tubs inside the spawn ring and four frozen spills in the corners; everything else stands on the docks or hangs
 TUB_R = 4.0
 TUBS = [(19.5, 19.5, "orange"), (19.5, -19.5, "red"), (-19.5, 19.5, "blue"), (-19.5, -19.5, "purple")]
@@ -100,7 +100,7 @@ PIPE_Z = 28.6
 BELT_Y, BELT_Z, BELT_X = (-66.4, -70.6), 2.9, 43.0
 CRANE_AT = (6.0, -8.0)
 
-# ---------------------------------------------------------------- helpers
+# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -311,7 +311,7 @@ def foot_dist(x, y):
         best = min(best, d)
     return best
 
-# ---------------------------------------------------------------- the floor: one painted picture on a plain sheet, nothing overlaid, so nothing z-fights
+# the floor: one painted picture on a plain sheet, nothing overlaid, so nothing z-fights
 # under the paint layer. Every stain, line and joint is laid by its distance to a pixel's middle, so its edge is soft at any range
 # (as an in-plane raster of 0.25 m rectangles in palette cells, the old splatters and the worn lines showed their steps).
 
@@ -576,7 +576,7 @@ def build_paint_layer(root):
     ob.parent = root
     return ob
 
-# ---------------------------------------------------------------- docks
+# docks
 
 def chevrons(mb, P, L_, z0, z1, hint, w=1.2):
     """Slanted hazard stripes along a vertical band: P(s, z) gives the point at s along the band."""
@@ -629,7 +629,7 @@ def build_docks(root):
     rails = rb.build("DECO_%s_rails" % N_, parent=root)
     return [dock, rails]
 
-# ---------------------------------------------------------------- the hall: brick walls, windows, sawtooth roof
+# the hall: brick walls, windows, sawtooth roof
 
 BAY = 13.0
 COURSE0, COURSE = 5.4, 1.23
@@ -844,7 +844,7 @@ def build_roof(root):
     sky = glow.build("DECO_%s_glow_skylight" % N_, parent=root)
     return [roof, truss, sky]
 
-# ---------------------------------------------------------------- light shafts (vertex alpha, drawn additive)
+# light shafts (vertex alpha, drawn additive)
 
 RAY_SPOTS = [(52.0, -36.0), (52.0, 0.0), (52.0, 36.0), (26.0, -58.0), (26.0, 58.0), (0.0, -19.5), (0.0, 19.5),
              (-26.0, -50.0), (-26.0, 48.0), (-52.0, -19.5), (-52.0, 19.5), (-52.0, 0.0)]
@@ -901,7 +901,7 @@ def build_rays(root):
     ob.parent = root
     return ob, marks
 
-# ---------------------------------------------------------------- more helpers
+# more helpers
 
 def frame(origin, ex, ey, ez):
     M = Matrix.Identity(4)
@@ -979,7 +979,7 @@ def rail_run(mb, a, b, col=None, h=1.1, step=2.4):
     for dz in (h * 0.5, h):
         beam(mb, a + up * dz, b + up * dz, 0.09, col)
 
-# ---------------------------------------------------------------- corner spills: a giant tin tipped on a cradle, its paint frozen in mid pour onto the floor
+# corner spills: a giant tin tipped on a cradle, its paint frozen in mid pour onto the floor
 
 def build_buckets(root):
     body, gloss, cradle, pools, col = MB(), MB(), MB(), MB(), MB()
@@ -1077,7 +1077,7 @@ def build_buckets(root):
             pools.build("DECO_%s_gloss_pools" % N_, parent=root), col.build("COL_%s_pools" % N_, parent=root),
             cradle.build("DECO_%s_cradles" % N_, parent=root)], lands
 
-# ---------------------------------------------------------------- mixing tubs on the floor
+# mixing tubs on the floor
 
 def build_tubs(root):
     mb, gloss = MB(), MB()
@@ -1125,7 +1125,7 @@ def build_tubs(root):
         out.append(sb.build("DECO_%s_spinZ_stirrer_%d" % (N_, k + 1), loc=(tx, ty, 0), parent=root))
     return [mb.build("SOLID_%s_tubs" % N_, parent=root), gloss.build("DECO_%s_gloss_tubs" % N_, parent=root)] + out
 
-# ---------------------------------------------------------------- the tank farm on the north dock and the colour-coded pipes
+# the tank farm on the north dock and the colour-coded pipes
 
 def build_tanks(root):
     mb, glow = MB(), MB()
@@ -1183,7 +1183,7 @@ def build_pipes(root, tops):
                 box(mb, x0, x1, y - 0.2, y + 0.2, zw - 0.72, zw - 0.44, STEEL_DK)
     return [mb.build("DECO_%s_pipes" % N_, parent=root), gloss.build("DECO_%s_gloss_streams" % N_, parent=root)]
 
-# ---------------------------------------------------------------- the canning line on the south dock: two belts between the filling machines, tins riding round
+# the canning line on the south dock: two belts between the filling machines, tins riding round
 
 def build_conveyor(root):
     mb, glow, gloss = MB(), MB(), MB()
@@ -1248,7 +1248,7 @@ def build_conveyor(root):
     return [mb.build("DECO_%s_line" % N_, parent=root), glow.build("DECO_%s_glow_line" % N_, parent=root),
             gloss.build("DECO_%s_gloss_hoppers" % N_, parent=root)] + cans, marks
 
-# ---------------------------------------------------------------- stock on the docks: pallets of tins, wrapped cartons, drums; mixers along the east wall
+# stock on the docks: pallets of tins, wrapped cartons, drums; mixers along the east wall
 
 def stack(mb, x, y, z, kind, layers, rnd):
     for l in range(layers):
@@ -1315,7 +1315,7 @@ def build_stock(root):
         stack(mb, x, y, DOCK_Z, rnd.choice(kinds), rnd.randint(1, 3), rnd)
     return [mb.build("DECO_%s_stock" % N_, parent=root)]
 
-# ---------------------------------------------------------------- the gantry crane (its load sways), the lamps and the north catwalk
+# the gantry crane (its load sways), the lamps and the north catwalk
 
 def build_crane(root):
     mb, glow = MB(), MB()
@@ -1411,7 +1411,7 @@ def build_catwalk(root):
             rail_run(mb, (xa, yy, z), (xb, yy, DOCK_Z), step=2.0)
     return [mb.build("DECO_%s_catwalk" % N_, parent=root)]
 
-# ---------------------------------------------------------------- the mask, the checks, the export
+# the mask, the checks, the export
 
 def write_mask():
     """40 lines, line = cell z (first: most negative Unity z = Blender +y), character = cell x (first: most negative Unity x = Blender +x)."""

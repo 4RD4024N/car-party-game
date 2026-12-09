@@ -75,7 +75,7 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "Chequer", p + Right * (i * 1.1f) + Vector3.up * 0.03f, new Vector3(1.096f, 0.04f, 1.1f), i % 2 == 0 ? Color.white : colour, turn, collider: false);
         }
 
-        /// <summary>Bamboo canes from under the flat road into the lawn, skipped where other road is below and under loops and wall rides.</summary>
+        /// <summary>Bamboo canes from under the flat road into the lawn, skipped where other road is below and under loops and wall rides</summary>
         void Canes()
         {
             var bamboo = Hex(0xB8A56A);
@@ -181,7 +181,6 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>A ribbed tube along the points with a yellow tracer band, no collider.</summary>
         void Tube(string name, List<Vector3> points, bool flaredStart)
         {
             const int Sides = 16;
@@ -231,7 +230,7 @@ namespace CarParty.Modes
             go.AddComponent<MeshRenderer>().sharedMaterials = new[] { ArenaKit.Lit(Hex(0x3E8A48)), ArenaKit.Lit(Hex(0xFAD940)) };
         }
 
-        /// <summary>Brass end on a hose lying on the lawn, <paramref name="outward"/> being where the hose ends.</summary>
+        /// <summary>Brass end on a hose lying on the lawn, outward being where the hose ends</summary>
         void Coupling(Vector3 at, Vector3 outward)
         {
             outward = Flat(outward);
@@ -252,7 +251,7 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "LawnStripe", new Vector3(x0 + (i + 0.5f) * Width, lawnY - 2f, (z0 + z1) * 0.5f), new Vector3(Width, 4f, z1 - z0), i % 2 == 0 ? light : dark);
         }
 
-        /// <summary>Fences on three sides and the house on the fourth; returns the tap's outlet where the hose starts.</summary>
+        /// <summary>Fences on three sides and the house on the fourth; returns the tap's outlet where the hose starts</summary>
         Vector3 FenceAndHouse()
         {
             const float Bay = 60f, Tall = 110f;
@@ -458,7 +457,7 @@ namespace CarParty.Modes
                     new Color(0.55f, 0.8f, 0.98f), new Color(0.62f, 0.8f, 1f), new Color(0.95f, 0.95f, 0.8f), new Color(0.55f, 0.72f, 0.42f), 1.1f);
         }
 
-        /// <summary>A model on its own pivot at <paramref name="foot"/>, leaning if <paramref name="sway"/> &gt; 0; <paramref name="size"/> is (w, h, d), <paramref name="offset"/> shifts the box off the pivot.</summary>
+        /// <summary>A model on its own pivot at foot, leaning if sway &gt; 0; size is (w, h, d), offset shifts the box off the pivot</summary>
         void Prop(string key, Vector3 foot, Vector3 size, float yaw, Color color, float sink, Vector3 offset, float sway, float period = 4f)
         {
             var pivot = new GameObject(key).transform;

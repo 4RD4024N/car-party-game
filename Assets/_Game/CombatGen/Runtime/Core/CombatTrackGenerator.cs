@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// Builds a combat map from a <see cref="CombatTrackDefinition"/>: plans it (<see cref="CombatPlan"/>), then lays the
-    /// road, shapes the land with the planned edges, grows the biome and runs the pieces and build steps. Uses TrackGen's
-    /// builders directly, never its <see cref="TrackGenerator"/> (no kerbs, barriers, pits or venues here).
-    /// </summary>
+    /// <summary>Builds a combat map from a <see cref="CombatTrackDefinition"/>: plan, road, land, biome, then pieces and build steps; uses TrackGen's builders, not its TrackGenerator.</summary>
     [ExecuteAlways]
     public class CombatTrackGenerator : MonoBehaviour
     {
@@ -246,10 +242,7 @@ namespace CarParty.CombatGen
             build.roadChunks.Add(go);
         }
 
-        /// <summary>
-        /// UV2 for the road's shader: metres in from the nearest road edge (negative on the shoulder) and metres across from
-        /// the road's true middle (the centre line is the spline's, and the sides are not always equal).
-        /// </summary>
+        /// <summary>UV2 for the road shader: metres in from the nearest road edge (negative on the shoulder) and across from the true middle.</summary>
         static void WriteEdgeData(CombatPlan plan, Mesh mesh)
         {
             var uv0 = new List<Vector2>();
@@ -459,12 +452,7 @@ namespace CarParty.CombatGen
         /// <summary>A rock's box covers this much of its footprint, so its corners stay inside the stone.</summary>
         const float RockFill = 0.7f;
 
-        /// <summary>
-        /// Colliders for the biome's own trees and rocks near the road (<see cref="ColliderReach"/>): a trunk for a tree, an
-        /// upright box for a rock showing above the ground; a saguaro counts as a tree. The road has no hard edge, so a car off it meets the woods; drawn
-        /// trees with nothing inside let it drive through them. Bushes, ferns and grass stay soft. Far trees, out of reach,
-        /// get none. Trunks are grouped on holders as the belts' are.
-        /// </summary>
+        /// <summary>Colliders for the biome's trees and rocks within <see cref="ColliderReach"/> of the road: trunk for a tree, upright box for a rock; bushes and grass stay soft.</summary>
         int AddScatterColliders(CombatBuild build, List<ScatterRule> rules, List<ScatterInstance> scatter, int count)
         {
             var land = build.land;

@@ -166,7 +166,7 @@ def rot_x(pivot, degrees):
     return f
 
 
-# ---------------------------------------------------------------- floodlight mast
+# floodlight mast
 
 def floodlight():
     m = Model("GV_Floodlight")
@@ -195,7 +195,7 @@ def floodlight():
     return m
 
 
-# ---------------------------------------------------------------- grandstand
+# grandstand
 
 STAND_W, STAND_ROWS, ROW_D, ROW_RISE, FRONT_H = 12.0, 10, 0.85, 0.45, 1.2
 STAND_TOP = FRONT_H + STAND_ROWS * ROW_RISE          # 5.7
@@ -220,7 +220,7 @@ def stand_module():
     hx = STAND_W / 2
     # stepped terraces
     m.box(-hx, hx, -0.3, 0.0, 0.0, FRONT_H + 0.25, "GV_Concrete")
-    m.box(-hx, hx, -0.32, -0.3, FRONT_H - 0.55, FRONT_H + 0.15, "GV_Accent")  # fascia band
+    m.box(-hx, hx, -0.32, -0.3, FRONT_H - 0.55, FRONT_H + 0.15, "GV_Accent")
     for r in range(STAND_ROWS):
         y0, y1 = r * ROW_D, (r + 1) * ROW_D
         top = FRONT_H + (r + 1) * ROW_RISE
@@ -254,7 +254,7 @@ def stand_module():
             grid.append(row)
         m.sheet(grid, "GV_Membrane")
         cy = STAND_D * 0.5 - 0.6
-        m.cyl(cx, cy, ROOF_PEAK - 0.4, ROOF_PEAK + 1.6, 0.12, 0.06, 6, "GV_Steel")  # peak mast tip
+        m.cyl(cx, cy, ROOF_PEAK - 0.4, ROOF_PEAK + 1.6, 0.12, 0.06, 6, "GV_Steel")
         m.blob((cx, cy, ROOF_PEAK + 1.7), 0.14, "GV_Lamp")
     for x in (-hx, 0.0):
         m.cyl(x, STAND_D + 0.5, 0.0, ROOF_EDGE + 0.3, 0.22, 0.16, 8, "GV_Steel")
@@ -277,19 +277,19 @@ def stand_end():
     return m
 
 
-# ---------------------------------------------------------------- pit building
+# pit building
 
 PIT_W, PIT_D = 12.0, 20.0
 
 
 def f1_car(m, cx, cy, mat):
     """A low single-seater on stands, nose towards -Y."""
-    m.box(cx - 0.45, cx + 0.45, cy - 2.6, cy + 2.2, 0.35, 0.85, mat)          # tub and engine cover
-    m.box(cx - 0.18, cx + 0.18, cy - 3.6, cy - 2.6, 0.3, 0.6, mat)           # nose
-    m.box(cx - 0.95, cx + 0.95, cy - 3.9, cy - 3.5, 0.2, 0.3, mat)           # front wing
-    m.box(cx - 0.6, cx + 0.6, cy + 2.2, cy + 2.6, 0.9, 1.25, mat)            # rear wing
-    m.box(cx - 0.35, cx + 0.35, cy - 0.8, cy + 0.6, 0.85, 1.25, "GV_Dark")  # airbox / halo
-    m.box(cx - 0.85, cx + 0.85, cy - 0.9, cy + 1.2, 0.35, 0.7, mat)          # sidepods
+    m.box(cx - 0.45, cx + 0.45, cy - 2.6, cy + 2.2, 0.35, 0.85, mat)
+    m.box(cx - 0.18, cx + 0.18, cy - 3.6, cy - 2.6, 0.3, 0.6, mat)
+    m.box(cx - 0.95, cx + 0.95, cy - 3.9, cy - 3.5, 0.2, 0.3, mat)
+    m.box(cx - 0.6, cx + 0.6, cy + 2.2, cy + 2.6, 0.9, 1.25, mat)
+    m.box(cx - 0.35, cx + 0.35, cy - 0.8, cy + 0.6, 0.85, 1.25, "GV_Dark")
+    m.box(cx - 0.85, cx + 0.85, cy - 0.9, cy + 1.2, 0.35, 0.7, mat)
     for wx in (-1.0, 1.0):
         for wy in (-2.4, 1.6):
             m.box(cx + wx - 0.2, cx + wx + 0.2, cy + wy - 0.38, cy + wy + 0.38, 0.0, 0.72, "GV_Tyre")
@@ -304,20 +304,20 @@ def pit_garage():
     # ground floor: the garage
     m.box(-hx, hx, -0.2, PIT_D, -0.3, 0.05, "GV_Floor")
     m.box(-hx + 1.0, hx - 1.0, 1.0, PIT_D - 2.5, 0.05, 0.07, "GV_Team")    # epoxy floor in the team's colour
-    m.box(-hx, -hx + 0.6, -0.2, PIT_D, 0.0, 6.2, "GV_Structure")        # pillar / dividing wall
-    m.box(-hx, hx, PIT_D - 2.0, PIT_D, 0.0, 6.0, "GV_Team")             # team-coloured back wall
-    m.box(-hx + 1.5, hx - 1.5, PIT_D - 2.05, PIT_D - 2.0, 1.2, 4.6, "GV_Screen")  # big screen on the back wall
+    m.box(-hx, -hx + 0.6, -0.2, PIT_D, 0.0, 6.2, "GV_Structure")
+    m.box(-hx, hx, PIT_D - 2.0, PIT_D, 0.0, 6.0, "GV_Team")
+    m.box(-hx + 1.5, hx - 1.5, PIT_D - 2.05, PIT_D - 2.0, 1.2, 4.6, "GV_Screen")
     m.box(-hx + 0.6, hx, PIT_D - 0.3, PIT_D, 0.0, 15.0, "GV_Structure")
-    m.box(-hx + 0.6, hx, 2.0, PIT_D - 2.0, 5.6, 6.0, "GV_Dark")          # ceiling
+    m.box(-hx + 0.6, hx, 2.0, PIT_D - 2.0, 5.6, 6.0, "GV_Dark")
     for x in (-3.0, 0.5, 4.0):                                           # light strips
         m.box(x - 0.15, x + 0.15, 2.5, PIT_D - 2.5, 5.45, 5.6, "GV_Lamp")
     # opening: steel frame, shutter rolled up, fascia with the team's panel and a lit strip
     m.box(-hx + 0.6, hx, -0.25, 0.1, 5.0, 5.15, "GV_Steel")
     m.box(hx - 0.15, hx, -0.25, 0.1, 0.0, 5.0, "GV_Steel")
-    m.box(-hx + 0.6, hx, -0.15, 0.35, 5.15, 5.65, "GV_Steel")            # shutter box
-    m.box(-hx, hx, -0.6, 2.0, 5.65, 6.5, "GV_Sign")                      # fascia
-    m.box(-hx + 1.0, -hx + 4.5, -0.66, -0.6, 5.8, 6.35, "GV_Team")       # team panel
-    m.box(-hx + 4.8, -hx + 6.0, -0.66, -0.6, 5.8, 6.35, "GV_Structure")  # number board
+    m.box(-hx + 0.6, hx, -0.15, 0.35, 5.15, 5.65, "GV_Steel")
+    m.box(-hx, hx, -0.6, 2.0, 5.65, 6.5, "GV_Sign")
+    m.box(-hx + 1.0, -hx + 4.5, -0.66, -0.6, 5.8, 6.35, "GV_Team")
+    m.box(-hx + 4.8, -hx + 6.0, -0.66, -0.6, 5.8, 6.35, "GV_Structure")
     m.box(-hx + 6.3, hx - 0.6, -0.65, -0.6, 5.95, 6.2, "GV_SignGlow")
     # inside: tool chests, tyre racks under blankets, the car on stands, a timing desk
     for k in range(5):
@@ -343,7 +343,7 @@ def pit_garage():
     for x in (-hx + 3.0, 0.0, hx - 3.0):
         m.box(x - 0.06, x + 0.06, 0.5, 0.7, 6.9, 10.0, "GV_Steel")
     m.box(-hx + 0.6, hx, 0.5, 0.6, 8.35, 8.45, "GV_Steel")
-    m.box(-hx + 0.6, hx, 0.7, PIT_D - 0.3, 6.9, 7.0, "GV_Warm")         # lit room floor seen through glass
+    m.box(-hx + 0.6, hx, 0.7, PIT_D - 0.3, 6.9, 7.0, "GV_Warm")
     m.box(-hx + 0.6, hx, PIT_D - 0.6, PIT_D - 0.3, 7.0, 10.0, "GV_Warm")
     for k in range(3):  # guests at the window
         crowd_person(m, rnd, -3.5 + k * 3.2, 1.4, 6.9, True)
@@ -381,7 +381,7 @@ def pit_box():
     m.box(-w, w, d - t, d, 0.0, h, "GV_Paint")
     m.box(-w, -w + t, -d, d, 0.0, h, "GV_Paint")
     m.box(w - t, w, -d, d, 0.0, h, "GV_Paint")
-    m.box(-3.6, -2.4, -0.9, 0.9, 0.0, h * 1.5, "GV_Team")      # stop board painted where the nose stops
+    m.box(-3.6, -2.4, -0.9, 0.9, 0.0, h * 1.5, "GV_Team")
     for x in (-2.2, 2.2):                                       # wheel marks
         for y in (-1.6, 1.6):
             m.box(x - 0.5, x + 0.5, y - 0.07, y + 0.07, 0.0, h * 1.5, "GV_Paint")
@@ -409,7 +409,7 @@ def pit_end():
     m.box(0.0, 0.6, -0.9, PIT_D, 0.0, 15.6, "GV_Structure")
     m.box(0.0, 0.6, -3.2, PIT_D + 0.4, 15.6, 16.0, "GV_Structure")
     m.box(0.0, 0.25, -3.0, -2.75, 12.7, 15.6, "GV_Steel")
-    m.box(0.6, 3.6, 4.0, 12.0, 0.0, 14.0, "GV_Structure")  # stair core
+    m.box(0.6, 3.6, 4.0, 12.0, 0.0, 14.0, "GV_Structure")
     m.box(0.6, 3.65, 5.0, 11.0, 2.0, 13.0, "GV_Glass")
     return m
 
@@ -417,7 +417,7 @@ def pit_end():
 def pit_wall_stand():
     m = Model("GV_PitWallStand")
     m.box(-1.8, 1.8, -1.2, 1.2, 0.0, 0.5, "GV_Structure")
-    m.box(-1.7, 1.7, -1.1, -0.6, 0.5, 1.3, "GV_Dark")      # desk
+    m.box(-1.7, 1.7, -1.1, -0.6, 0.5, 1.3, "GV_Dark")
     for x in (-1.1, 0.0, 1.1):
         m.box(x - 0.45, x + 0.45, -0.9, -0.85, 1.35, 1.95, "GV_Screen")
         m.box(x - 0.48, x + 0.48, -0.85, -0.78, 1.32, 1.98, "GV_Dark")
@@ -431,7 +431,7 @@ def pit_wall_stand():
     return m
 
 
-# ---------------------------------------------------------------- vegetation
+# vegetation
 
 def palm(name, seed, height, lean):
     m = Model(name)
@@ -480,7 +480,7 @@ def shrub():
     return m
 
 
-# ---------------------------------------------------------------- skyline and marina
+# skyline and marina
 
 def tower(name, seed, w, d, h, setbacks):
     m = Model(name)
@@ -530,7 +530,7 @@ def block_apartment():
             m.box(-hx + 1, hx - 1, y0, y1, z, z + 0.2, "GV_Structure")
             m.box(-hx + 1, hx - 1, y0 if y0 < 0 else y1 - 0.08, y0 + 0.08 if y0 < 0 else y1, z + 0.2, z + 1.1, "GV_Glass")
         z += 3.2
-    m.box(-hx - 0.3, hx + 0.3, -hy - 0.3, hy + 0.3, 0.0, 3.5, "GV_Accent")  # shops at street level
+    m.box(-hx - 0.3, hx + 0.3, -hy - 0.3, hy + 0.3, 0.0, 3.5, "GV_Accent")
     m.box(-hx + 1, hx - 1, -hy - 0.35, -hy - 0.3, 0.4, 3.0, "GV_Warm")
     m.box(-4, 4, -3, 3, top, top + 2.5, "GV_Render")
     m.cyl(6, 4, top, top + 3.0, 1.2, 1.2, 8, "GV_Steel")
@@ -549,8 +549,8 @@ def block_office():
         m.box(x - 0.15, x + 0.15, -hy - 0.5, -hy, 0.0, top + 1.0, "GV_Steel")
         m.box(x - 0.15, x + 0.15, hy, hy + 0.5, 0.0, top + 1.0, "GV_Steel")
     m.box(-hx - 0.5, hx + 0.5, -hy - 0.5, hy + 0.5, top, top + 1.4, "GV_Structure")
-    m.box(-hx - 0.55, hx + 0.55, -hy - 0.55, hy + 0.55, top + 1.4, top + 1.8, "GV_SignGlow")  # crown
-    m.box(-hx - 2.0, hx + 2.0, -hy - 3.5, -hy, 4.5, 5.0, "GV_Structure")                      # entrance canopy
+    m.box(-hx - 0.55, hx + 0.55, -hy - 0.55, hy + 0.55, top + 1.4, top + 1.8, "GV_SignGlow")
+    m.box(-hx - 2.0, hx + 2.0, -hy - 3.5, -hy, 4.5, 5.0, "GV_Structure")
     return m
 
 
@@ -564,7 +564,7 @@ def shop_row():
         x = -hx + 1.0 + k * 6.0
         m.box(x, x + 5.0, -hy - 0.05, -hy, 0.3, 3.8, "GV_Warm" if rnd.random() < 0.8 else "GV_WindowDark")
         m.box(x, x + 5.0, -hy - 0.1, -hy, 4.2, 5.2, ("GV_SignGlow", "GV_Accent", "GV_Team")[k % 3])
-    m.box(-hx - 0.5, hx + 0.5, -hy - 3.0, -hy, 3.9, 4.15, "GV_Structure")  # arcade canopy
+    m.box(-hx - 0.5, hx + 0.5, -hy - 3.0, -hy, 3.9, 4.15, "GV_Structure")
     for k in range(7):
         m.box(-hx + k * 6.0 - 0.12, -hx + k * 6.0 + 0.12, -hy - 2.9, -hy - 2.65, 0.0, 3.9, "GV_Steel")
     for k in range(4):  # roof plant
@@ -576,9 +576,9 @@ def hotel():
     m = Model("GV_Hotel")
     rnd = random.Random(34)
     plinth(m, 18.0, 12.0, 8.0)
-    m.box(-18, 18, -12, 12, 0.0, 8.0, "GV_Structure")                 # podium
+    m.box(-18, 18, -12, 12, 0.0, 8.0, "GV_Structure")
     m.box(-18.1, 18.1, -12.1, -11.9, 1.0, 6.5, "GV_Warm")
-    m.box(-12, 12, -24, -12, 5.5, 6.0, "GV_Structure")                # drop-off canopy
+    m.box(-12, 12, -24, -12, 5.5, 6.0, "GV_Structure")
     z, hx, hy = 8.0, 14.0, 8.0
     for step in range(3):
         top = z + (30.0, 20.0, 14.0)[step]
@@ -596,13 +596,13 @@ def hotel():
 def villa():
     m = Model("GV_Villa")
     plinth(m, 9.0, 8.0, 3.0)
-    m.box(-9.3, 9.3, -8.3, 8.3, 0.0, 1.6, "GV_Render")                 # garden wall
-    m.box(-8.8, 8.8, -7.8, 7.8, 1.0, 1.05, "GV_Shrub")                 # lawn inside it
+    m.box(-9.3, 9.3, -8.3, 8.3, 0.0, 1.6, "GV_Render")
+    m.box(-8.8, 8.8, -7.8, 7.8, 1.0, 1.05, "GV_Shrub")
     m.box(-6, 3, -1, 6, 0.0, 3.6, "GV_Structure")
     m.box(-3, 6, 1, 6.5, 3.6, 6.8, "GV_Structure")
     m.box(-5.9, 2.9, -1.05, -1.0, 0.4, 3.0, "GV_Warm")
     m.box(-2.9, 5.9, 0.95, 1.0, 4.0, 6.3, "GV_Glass")
-    m.box(-7, 4, -3.5, -1, 3.4, 3.6, "GV_Structure")                    # pergola roof
+    m.box(-7, 4, -3.5, -1, 3.4, 3.6, "GV_Structure")
     m.box(-6.5, 1.5, -7.0, -2.5, 1.0, 1.12, "GV_Pool")
     return m
 

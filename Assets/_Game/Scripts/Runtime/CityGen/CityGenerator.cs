@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace CarParty.CityGen
 {
-    /// <summary>
-    /// Builds a generated city (<see cref="CityMapDefinition"/>) into its "Generated" child, with Hırsız Polis' loot bags, drop-off
-    /// zones, starts and put-back points linked into the Playground's mode (<see cref="MapLinks"/>). With Build On Load the scene keeps
-    /// only this component: the city is built as the scene loads, on every machine alike, and freed with it.
-    /// </summary>
+    /// <summary>Builds a generated city into its "Generated" child and links Hırsız Polis points into the Playground's mode (<see cref="MapLinks"/>).</summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-500)]

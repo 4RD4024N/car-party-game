@@ -114,7 +114,6 @@ def wall(mb):
         tiles(mb, "x", s, x, -5, 5, 1.45, 3.55, 0.5, 0.35, (C["tile"], C["tile2"]))
         rf(mb, "x", s, x, -5, 5, 3.55, 3.7, C["red"])
         rf(mb, "x", s, x, -5, 5, 3.7, 3.85, C["tile"])
-        # a light strip under the coping
         xa, xb = sorted((x, x + s * 0.07))
         b2(mb, xa, xb, -4.6, 4.6, 3.72, 3.81, C["lamp"], skip=("-x" if s > 0 else "+x",))
         fa, fb = sorted((x, x + s * 0.05))
@@ -141,7 +140,6 @@ def platform(mb):
     H = 3.1
     grid(mb, "z", 1, H, [-2, 0.9, 1.3, 1.45, 1.6], [-5, 5], lambda i, j: (C["pave"], C["yellow"], C["pave"], C["white"])[i])
     b2(mb, 1.6, 2.15, -5, 5, 2.82, H, C["coping"], skip=("-x", "+y", "-y"))
-    # under the coping a dark shadow recess, then the face down to the trench floor
     rf(mb, "x", 1, 1.6, -5, 5, 2.62, 2.82, C["ink"])
     rf(mb, "z", 1, 2.62, 1.6, 2.0, -5, 5, C["steel_dd"])
     grid(mb, "x", 1, 2.0, [-5, 5], [0, 0.6, 2.2, 2.62], lambda i, j: (C["conc_d"], C["conc"], C["conc_l"])[j])
@@ -177,7 +175,6 @@ def crossing(mb):
     grid(mb, "z", 1, T, [-4, -3.7, -0.08, 0.08, 3.7, 4], ys,
          lambda i, j: (C["yellow"], (C["rubber"], C["rubber_d"])[j % 2], C["white"] if j % 2 == 0 else (C["rubber"], C["rubber_d"])[j % 2],
                        (C["rubber"], C["rubber_d"])[j % 2], C["yellow"])[i])
-    # the slab's sides and ends, its underside
     b2(mb, -4, 4, -5, 5, 0.25, T, C["steel_d"], skip=("+z",))
     for x in (-3, -1, 1, 3):
         b2(mb, x - 0.12, x + 0.12, -4.9, 4.9, 0.0, 0.25, C["steel_dd"], skip=("+z",))
@@ -248,7 +245,6 @@ def escalator(mb):
         mb.face([(xa, -L, 0), (xb, -L, 0), (xb, -L, 0.25), (xa, -L, 0.25)], C["steel_dd"], hint=(0, -1, 0))
         for (yy, zz) in ((-5.4, 0.1), (5.4, 3.6)):
             b2(mb, s * 0.72 - 0.05, s * 0.72 + 0.05, yy - 0.05, yy + 0.05, zz + 0.15, zz + 1.0, C["steel_l"], skip=("-z",))
-    # comb plates' yellow edges at both landings (just proud of the landing plates)
     for (ya, yb, z) in ((-5.75, -5.6, 0.106), (5.6, 5.75, 3.606)):
         rf(mb, "z", 1, z, -0.5, 0.5, ya, yb, C["yellow"])
 
@@ -351,7 +347,6 @@ def train(mb, stripe):
     W = 1.5
     for car, (y0, y1, cab) in enumerate(((-19.75, -0.2, -1), (0.2, 19.75, 1))):
         yc = (y0 + y1) / 2
-        # underframe, bogies and wheels
         b2(mb, -1.3, 1.3, y0 + 0.8, y1 - 0.8, 0.55, 0.95, C["steel_dd"], skip=("+z",))
         for yb in (yc - 6.4, yc + 6.4):
             b2(mb, -1.2, 1.2, yb - 1.35, yb + 1.35, 0.3, 0.55, C["ink"], skip=("+z",))
@@ -595,11 +590,9 @@ def ticket_hall(mb):
                 p0 = lerp(a0, a1, ts[i])
                 p1 = lerp(a0, a1, ts[i + 1])
                 mb.face([(p0[0], p0[1], zs[j]), (p1[0], p1[1], zs[j]), (p1[0], p1[1], zs[j + 1]), (p0[0], p0[1], zs[j + 1])], col, hint=nm)
-        # a counter ledge under each window
         q0, q1 = P(R, k, 0), P(R, k + 1, 0)
         r0, r1 = P(R + 0.18, k, 0), P(R + 0.18, k + 1, 0)
         pprism(mb, [(q0[0], q0[1]), (q1[0], q1[1]), (r1[0], r1[1]), (r0[0], r0[1])], 0.96, 1.04, C["wood"])
-    # the canopy, its fascia lit, its underside
     Rc = 4.0
     for k in range(n):
         a0, a1 = P(Rc, k, 0), P(Rc, k + 1, 0)

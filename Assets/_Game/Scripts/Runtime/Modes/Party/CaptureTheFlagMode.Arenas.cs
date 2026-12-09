@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The flag's fields: each of mapScenes is one, a whole scene modelled in Blender (golf club, forest camp, Mars base, pirate cove).
-    /// The scene's MapLinks hand the mode its two base markers (flag home, capture spot) and each team's starts; ground is read off the scene's colliders.
-    /// </summary>
+    /// <summary>Flag fields: each of mapScenes is a whole Blender scene whose MapLinks give the bases and starts.</summary>
     public partial class CaptureTheFlagMode
     {
         static readonly Dictionary<string, string> SceneArenaNames = new()

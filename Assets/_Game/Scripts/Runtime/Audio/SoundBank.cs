@@ -13,7 +13,7 @@ namespace CarParty.Audio
         static AudioClip launch, gunshot, shieldUp, mineDrop, zap, backfire, scare, bombTick, alarm, gust, fanfare, cardIn;
         static AudioClip uiSwoosh, uiReady;
 
-        /// <summary>Takes from Kenney Interface Sounds (CC0)</summary>
+        // Kenney Interface Sounds, CC0
         public static AudioClip UiHover => Take("UiHover", 0.96f, 1.04f, 3, i => Synth("UiHover", 0.05f, UiHoverSample(i)));
 
         public static AudioClip UiClick => Take("UiClick", 0.96f, 1.04f, 3, i => Synth("UiClick", 0.14f, UiClickSample(i)));
@@ -143,7 +143,7 @@ namespace CarParty.Audio
                     PitchOf(ImpactScratch[i].Item1), true, group);
         }
 
-        /// <summary>Takes from Kenney Sci-fi Sounds (CC0)</summary>
+        // Kenney Sci-fi Sounds, CC0
         public static AudioClip Explosion => Take("Explosion", 0.84f, 1.1f, 3, i => Synth("Explosion", 1.9f, ExplosionSample(4242 + i * 101)));
         public static AudioClip Firework => Take("Firework", 0.9f, 1.1f, 3, i => Synth("Firework", 1.6f, FireworkSample(808 + i * 17)));
         public static AudioClip Splat => Take("Splat", 0.92f, 1.08f, 1, i => splat ? splat : splat = Build("Splat", 0.9f, SplatSample()));
@@ -173,7 +173,7 @@ namespace CarParty.Audio
         public static AudioClip Whistle => Take("Whistle", 0.97f, 1.03f, 3, i => Synth("Whistle", 0.75f, WhistleSample(i)));
         public static AudioClip Launch => Take("RocketLaunch", 0.95f, 1.05f, 1, i => launch ? launch : launch = Build("Launch", 0.7f, LaunchSample()));
         public static AudioClip Gunshot => Take("GunShot", 0.94f, 1.06f, 1, i => gunshot ? gunshot : gunshot = Build("Gunshot", 0.09f, GunshotSample()));
-        /// <summary>Takes from Kenney Digital Audio (CC0)</summary>
+        // Kenney Digital Audio, CC0
         public static AudioClip PowerUp => Take("PowerUp", 0.95f, 1.05f, 3, i => Synth("PowerUp", 0.4f, PowerUpSample(i)));
         public static AudioClip ShieldUp => Take("ShieldOn", 0.98f, 1.02f, 1, i => shieldUp ? shieldUp : shieldUp = Build("ShieldUp", 0.7f, ShieldUpSample));
         public static AudioClip MineDrop => Take("MineDrop", 0.94f, 1.06f, 1, i => mineDrop ? mineDrop : mineDrop = Build("MineDrop", 0.35f, MineDropSample));

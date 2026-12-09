@@ -41,7 +41,8 @@ namespace CarParty.Core
     }
 
     /// <summary>
-    /// Server-authoritative match loop: Lobby -> ([Loading] -> Countdown -> Playing -> RoundEnd)* -> MatchEnd -> Lobby.\n/// A map loads only while played on, behind a loading screen; the round starts once every machine reports ready or after mapLoadTimeout.
+    /// Server-authoritative match loop: Lobby -> ([Loading] -> Countdown -> Playing -> RoundEnd)* -> MatchEnd -> Lobby.
+    /// A map loads only while played on, behind a loading screen; the round starts once every machine reports ready or after mapLoadTimeout.
     /// </summary>
     public partial class GameManager : NetworkBehaviour
     {

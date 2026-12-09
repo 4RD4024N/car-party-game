@@ -253,7 +253,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Host, after EndRound: how far the player got, higher better, for second and third place points (0 or less: no points); default is time lasted</summary>
+        /// <summary>Host, after EndRound: how far the player got, higher better, for second and third place points (0 or less: none); default is time lasted</summary>
         public virtual float Placing(NetworkPlayer player) => Lasted(player);
 
         /// <summary>Host: seconds <paramref name="player"/> stayed in this round (in to its end: a little more than all of it).</summary>
@@ -265,7 +265,7 @@ namespace CarParty.Modes
         /// <summary>Host: road graph for bots in an arena with buildings in the way; null = drive straight at targets.</summary>
         public virtual BotNavGraph Navigation => null;
 
-        /// <summary>Host, for bots: route over a map of the arena made by looking at it (BotGrid); false where the floor changes, on race tracks, or where Navigation is given</summary>
+        /// <summary>Host, for bots: route over a map of the arena made by looking at it (BotGrid); false on changing floors, race tracks, or where Navigation is given</summary>
         public virtual bool BotsUseGrid => true;
 
         /// <summary>Host, for bots: the area BotGrid maps, centred at the arena floor height; default round the starts with room</summary>
@@ -291,7 +291,7 @@ namespace CarParty.Modes
         /// <summary>Host, for bots: the arena has drops a bot must not drive off, so BotDriver looks ahead; false where gaps are jumped (stunt race)</summary>
         public virtual bool BotsMindTheEdge => true;
 
-        /// <summary>Host, for bots: holes narrower than the look-ahead with floor past them, or ledges with a drop on three sides; BotDriver then looks all the way. False by default</summary>
+        /// <summary>Host, for bots: holes narrower than the look-ahead with floor past them, or ledges with a drop on three sides; BotDriver looks all the way. False by default</summary>
         public virtual bool BotsMindGaps => false;
 
         /// <summary>Host, for bots: where to drive to meet target, ahead of it by its speed (at most maxLead seconds)</summary>

@@ -318,7 +318,6 @@ def tiers():
 
 
 def ramps():
-    """The spiral icing ramp"""
     for idx, (ra, rin, z0, z1) in enumerate(((RA1, R2, Z1, Z2), (RA2, R3, Z2, Z3)), 1):
         rout = rin + RW
         rmid = rin + RW / 2
@@ -435,7 +434,6 @@ def cherry_model():
 
 
 def cherry_path():
-    """The cherry's path (its centre)"""
     pts = []
     bot2, top2, land2 = RA2
     rm2 = R3 + RW / 2

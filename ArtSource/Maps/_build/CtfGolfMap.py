@@ -48,7 +48,7 @@ FLOWERS = ["F2F2ED", "F5CC1A", "FF73B3"]
 FOREST = ["3B5A35", "2F4A2B", "4E7343", "3F4D33"]
 CROWD = ["E63C32", "2878F0", "F5CC1A", "F2F2ED", "FF73B3", "4AA58E", "F2801A", "9A7FD6"]
 
-# ---------------------------------------------------------------- the field's plan (red's half; blue's is the same turned half round)
+# the field's plan (red's half; blue's is the same turned half round)
 
 A_, B_ = 71.0, 39.0
 OUT_N = 220
@@ -79,15 +79,14 @@ BED, WATER = -0.62, -0.3
 PONDS = [(-36.0, 70.0, 12.5), (36.0, -70.0, 12.5)]
 
 MOUNDS = [(8.0, -29.0), (28.0, -27.0), (-8.0, 29.0), (-28.0, 27.0)]
-MOUND_H, MOUND_R = 0.9, 7.5         # low and long: a hump to hop, not a launch
+MOUND_H, MOUND_R = 0.9, 7.5
 
 def at_green(deg, r, g=BASE_RED):
     return g[0] + r * math.cos(math.radians(deg)), g[1] + r * math.sin(math.radians(deg))
 
-# x, y, radius, stretch along / across, turn (degrees)
 _BUNKERS = [at_green(130.0, 16.6) + (3.1, 1.55, 0.85, 220.0), at_green(232.0, 16.6) + (3.1, 1.5, 0.85, 322.0),
             at_green(62.0, 15.6) + (2.7, 1.4, 0.9, 152.0), (8.0, 25.0, 3.3, 1.6, 0.9, 12.0)]
-BUNKER_D, BUNKER_LIP = 0.36, 2.9        # shallow, with a long lip: a steeper one throws a fast car metres up
+BUNKER_D, BUNKER_LIP = 0.36, 2.9
 
 def _bunkers():
     out = []
@@ -105,26 +104,22 @@ LOOP_PTS = resample(offset_closed(OUTLINE.pts, 12.5), 4.0)
 LOOP_IN, LOOP_OUT = Poly(offset_closed(OUTLINE.pts, 11.0)), Poly(offset_closed(OUTLINE.pts, 14.0))
 
 CLUB = (27.0, 73.0)         # the clubhouse (its front looks down -y, onto the field)
-BALL = (-27.0, -71.0)       # the giant ball on its tee
+BALL = (-27.0, -71.0)
 STANDS = [(91.0, -5.0), (-91.0, 5.0)]
 FAR_GREENS = [(-118.0, -50.0), (124.0, 44.0), (70.0, -118.0), (-74.0, 122.0)]
-# flat ground: x, y, flat radius, foot radius, height
 PADS = [(CLUB[0], CLUB[1], 21.0, 34.0, 1.2), (BALL[0], BALL[1], 7.0, 16.0, 0.9)]
 
-# cover standing on the field, red's half: (kind, x, y, turn)
 COVER = [("hedge", 18.0, 9.0, 60.0), ("hedge", 19.0, -9.0, -60.0), ("hut", 29.0, 30.5, 200.0), ("oak", 50.0, -30.0, 0.0), ("oak", 46.0, 31.0, 40.0),
          ("cart", 63.0, -24.0, 100.0), ("cart", 14.0, 34.0, -70.0), ("bed", 5.0, 13.5, 0.0), ("mower", 58.0, 24.0, 30.0)]
-# other holes' fairways out on the course: x, y, radius, stretch along / across, turn
 OTHER_FAIRWAYS = [(-74.0, 66.0, 13.0, 1.7, 0.75, 0.25), (80.0, -64.0, 13.0, 1.6, 0.8, 0.3), (92.0, 46.0, 9.0, 0.8, 1.7, 0.1), (-92.0, -48.0, 9.0, 0.8, 1.6, -0.1)]
-# loose things a car knocks over, red's half: benches and arrow boards (x, y, turn)
 BENCHES = [(37.5, 34.6, 185.0), (68.0, -13.0, 75.0)]
 SIGNS = [(24.0, 3.2, 0.0), (12.5, -3.4, 0.0)]
-SANDBAGS = [(13.0, 5.2, 80.0), (14.2, 7.6, 70.0), (13.2, -5.4, -80.0)]      # soft cover at the bridge's ends
-BUCKETS = [(21.5, 25.5, 0.0), (23.2, 24.0, 30.0)]                           # range balls by the hut
-PRACTICE = [(21.0, -17.0), (23.6, -15.4), (19.6, -19.8)]                    # short practice pins
+SANDBAGS = [(13.0, 5.2, 80.0), (14.2, 7.6, 70.0), (13.2, -5.4, -80.0)]
+BUCKETS = [(21.5, 25.5, 0.0), (23.2, 24.0, 30.0)]
+PRACTICE = [(21.0, -17.0), (23.6, -15.4), (19.6, -19.8)]
 BINS = [(35.0, 35.6)]
 
-# ---------------------------------------------------------------- the land's height
+# the land's height
 
 def roll(x, y):
     return 0.5 * (fbm(x / 34.0, y / 34.0, 3) + fbm(-x / 34.0, -y / 34.0, 3))
@@ -182,7 +177,7 @@ def _far_green_heights():
 
 _far_green_heights()
 
-# ---------------------------------------------------------------- obstacles: each a collider prism and a footprint for the checks
+# obstacles
 
 FOOT = []
 COLB = None
@@ -209,7 +204,7 @@ def lit(nrm, cols):
     d = Vector(nrm).normalized().dot(LIGHT)
     return cols[0] if d < 0.1 else cols[2] if d > 0.6 else cols[1]
 
-# ---------------------------------------------------------------- the ground
+# the ground
 
 STRIPE_W = 5.0
 _SA = math.radians(62.0)
@@ -311,12 +306,11 @@ def build_water(root):
             j = (i + 1) % 24
             mb.face([(px, py, z), (inner[i][0], inner[i][1], z), (inner[j][0], inner[j][1], z)], WATER_DEEP, hint=UP)
             mb.face([(inner[i][0], inner[i][1], z), (outer[i][0], outer[i][1], z), (outer[j][0], outer[j][1], z), (inner[j][0], inner[j][1], z)], WATER_PALE, hint=UP)
-    # the burn runs from the clubhouse's pond to the other; the ponds lie still
     def flows(x, y):
         return min(sstep(pr * 0.9, pr * 0.9 + 8.0, math.hypot(x - px, y - py)) for px, py, pr in PONDS)
     return [water_data(mb.build("DECO_%s_gloss_water" % N_, parent=root), STREAM_PTS, flow=flows)]
 
-# ---------------------------------------------------------------- the hedge round the field: kerb, clipped hedge, stone piers with ball tops, bunting, the teams' banners
+# the hedge round the field
 
 def out_normal(i):
     a, b = OUT_PTS[i - 1], OUT_PTS[(i + 1) % OUT_N]
@@ -348,7 +342,6 @@ def build_hedge(root):
         a, b = ring(i, kinds[i]), ring(j, kinds[i])
         along = (OUT_PTS[j][0] - OUT_PTS[i][0], OUT_PTS[j][1] - OUT_PTS[i][1], 0.0)
         if kinds[i] != kinds[i - 1]:
-            # where hedge meets the culvert's wall: both ends closed
             mb.face(a, STONE[0] if kinds[i] else HEDGE[0], hint=(-along[0], -along[1], 0.0))
             mb.face(ring(i, kinds[i - 1]), STONE[0] if kinds[i - 1] else HEDGE[0], hint=along)
         mid = Vector(((a[0][0] + a[-1][0]) / 2, (a[0][1] + a[-1][1]) / 2, a[0][2] + 1.0))
@@ -365,7 +358,6 @@ def build_hedge(root):
             else:
                 col = tone
             mb.face([a[k], b[k], b[k + 1], a[k + 1]], col, away=mid)
-    # the culverts: an iron grate where the burn runs under the wall
     for i in range(OUT_N):
         x, y = OUT_PTS[i]
         if STREAM.dist(x, y, reach=3.0) < 0.9 and STREAM.dist(*OUT_PTS[i - 1], reach=3.0) >= 0.9:
@@ -375,7 +367,6 @@ def build_hedge(root):
             for k in range(-3, 4):
                 box(Xf, k * 0.45 + 0.75 - 0.05, k * 0.45 + 0.75 + 0.05, -0.05, 0.05, -0.7, 0.75, IRON)
             box(Xf, -0.75, 2.25, -0.06, 0.06, 0.75, 0.95, STONE_LT)
-    # piers, bunting between them, the teams' banners behind their greens
     piers = [i for i in range(0, OUT_N, 10) if not kinds[i] and not kinds[i - 1]]
     tops = {}
     banners = []
@@ -411,7 +402,6 @@ def build_hedge(root):
         bm_ = MB()
         box(bm_, -0.07, 0.07, -0.07, 0.07, 0.0, 6.4, WHITE)
         ball(bm_, (0.0, 0.0, 6.5), 0.16, [YEL, YEL, YEL], n=6, m=4)
-        # the cloth hangs along the local x, its tail cut in a swallow's fork
         for s, col in ((1, t["a"]), (-1, t["a"])):
             bm_.face([(0.07, 0.01 * s, 6.25), (1.25, 0.01 * s, 6.25), (1.25, 0.01 * s, 2.8), (0.66, 0.01 * s, 3.3), (0.07, 0.01 * s, 2.8)], col, hint=(0, s, 0))
             bm_.face([(0.07, 0.02 * s, 5.5), (1.25, 0.02 * s, 5.5), (1.25, 0.02 * s, 5.05), (0.07, 0.02 * s, 5.05)], WHITE, hint=(0, s, 0))
@@ -420,7 +410,7 @@ def build_hedge(root):
         objs.append(ob)
     return objs, len(piers), len(banners)
 
-# ---------------------------------------------------------------- the stone bridge over the burn
+# the stone bridge over the burn
 
 def deck_z(x):
     return BRIDGE_H * math.cos(PI * x / BRIDGE_L) ** 2 if abs(x) < BRIDGE_L / 2 else 0.0
@@ -458,7 +448,6 @@ def build_bridge(root):
             mb.face([(x0, -hw, a0), (x1, -hw, a1), (x1, hw, a1), (x0, hw, a0)], STONE_DK, hint=DOWN)
     for s in (-1, 1):
         for e in (-1, 1):
-            # the parapets' ends, and a pier with a ball at each corner
             x, y, yi = e * BRIDGE_L / 2, s * hw, s * (hw - 0.5)
             mb.face([(x, y, -0.5), (x, yi, -0.5), (x, yi, 0.6), (x, y, 0.6)], STONE[0], hint=(e, 0, 0))
             col_.face([(x, y, -0.5), (x, yi, -0.5), (x, yi, 0.6), (x, y, 0.6)], STONE[0], hint=(e, 0, 0))
@@ -470,7 +459,7 @@ def build_bridge(root):
     FOOT.append(Poly([(-BRIDGE_L / 2, -hw), (BRIDGE_L / 2, -hw), (BRIDGE_L / 2, -hw + 0.5), (-BRIDGE_L / 2, -hw + 0.5)]))
     return [mb.build("DECO_%s_bridge" % N_, parent=root), col_.build("COL_%s_bridge" % N_, parent=root)]
 
-# ---------------------------------------------------------------- cover on the field: topiary hedges, the halfway huts, oaks with a bench round them, parked carts
+# cover on the field
 
 def hip_roof(mb, x0, x1, y0, y1, z0, h, cols):
     """A hipped roof over a rectangle, the ridge along its longer side; cols (shade, mid, lit)."""
@@ -530,7 +519,6 @@ def cover_hedge(mb, M, x, y, rot, t):
     hl, hw_ = 4.1, 0.78
     box(Xf, -hl - 0.1, hl + 0.1, -hw_ - 0.14, hw_ + 0.14, -0.5, 0.3, STONE[1], top=STONE_LT)
     box(Xf, -hl, hl, -hw_, hw_, 0.3, 1.9, HEDGE[0])
-    # the clipped top, bevelled
     for (y0, y1, z0, z1, col) in ((-hw_, -hw_ + 0.3, 1.9, 2.2, "4A8442"), (hw_ - 0.3, hw_, 2.2, 1.9, "4A8442")):
         Xf.face([(-hl, y0, z0), (hl, y0, z0), (hl, y1, z1), (-hl, y1, z1)], col, hint=(0, y0 + y1, 1))
     Xf.face([(-hl, -hw_ + 0.3, 2.2), (hl, -hw_ + 0.3, 2.2), (hl, hw_ - 0.3, 2.2), (-hl, hw_ - 0.3, 2.2)], HEDGE_TOP[0], hint=UP)
@@ -551,13 +539,11 @@ def cover_hut(mb, M, x, y, rot, t):
         for sy in (-d, d):
             box(Xf, sx - 0.12, sx + 0.12, sy - 0.12, sy + 0.12, 0.22, hgt, WOOD_DK)
     box(Xf, -w - 0.02, w + 0.02, -d - 0.02, d + 0.02, hgt - 0.22, hgt, WOOD_DK)
-    # the counter's opening on the front (-y), its shelf, the shutters to its sides
     box(Xf, -1.9, 1.9, -d - 0.05, -d + 0.02, 1.15, 2.35, GLASS)
     box(Xf, -2.1, 2.1, -d - 0.5, -d + 0.02, 1.02, 1.14, WOOD_LT, top=WOOD_LT)
     box(Xf, -0.5, 0.5, d - 0.02, d + 0.05, 0.22, 2.2, WOOD)
     hip_roof(Xf, -w - 0.55, w + 0.55, -d - 0.55, d + 0.55, hgt, 1.7, (ROOF_DK, ROOF, ROOF_LT, ROOF))
     ball(Xf, (0.0, 0.0, hgt + 1.95), 0.3, [WHITE2, WHITE, WHITE], n=8, m=5)
-    # the awning: stripes in the half's colour and white, on two posts
     n = 8
     for k in range(n):
         x0, x1 = -2.6 + 5.2 * k / n, -2.6 + 5.2 * (k + 1) / n
@@ -579,7 +565,6 @@ def cover_hut(mb, M, x, y, rot, t):
     solid(circle(8, 1.0, cx + ca * (w + 2.4) - sa * 0.4, cy + sa * (w + 2.4) + ca * 0.4), -0.5, 2.6)
 
 def cover_oak(mb, M, x, y, rot, t):
-    """A big oak, a bench round its trunk."""
     Xf = X(mb, turned(M, x, y, height(x, y), rot))
     rnd = random.Random(int(abs(x) * 3 + abs(y) * 5))
     trunk(Xf, 0.0, 0.0, -0.5, 4.6, 0.85, 0.55, BARK, n=7)
@@ -621,7 +606,6 @@ def cover_bed(mb, M, x, y, rot, t):
     solid(circle(12, 2.5, cx, cy), -0.5, 3.0)
 
 def cover_mower(mb, M, x, y, rot, t):
-    """The greenkeeper's ride-on mower, left on the grass."""
     Xf = X(mb, turned(M, x, y, height(x, y), rot))
     for sx in (-0.72, 0.72):
         wheel(Xf, sx, 0.75, 0.42, 0.42, 0.3)
@@ -647,7 +631,7 @@ def build_cover(root):
             fn[kind](mb, M, x, y, rot, t)
     return [mb.build("DECO_%s_cover" % N_, parent=root)]
 
-# ---------------------------------------------------------------- small things on the field: the holes, rakes, flowers along the hedge, reeds along the burn
+# small things on the field
 
 def build_small(root):
     mb = MB()
@@ -655,14 +639,12 @@ def build_small(root):
     for side, (gx, gy) in zip((1, -1), GREENS):
         z = height(gx, gy)
         cylinder(mb, gx, gy, 0.34, z - 0.3, z + 0.012, 8, IRON, top=IRON)
-        # tee markers in the team's colour beside each start
         for k, deg in enumerate(SPAWN_AT):
             for off in (-2.2, 2.2):
                 sx, sy = at_green(deg + math.degrees(off / SPAWN_R), SPAWN_R - 2.6, (gx * side, gy * side))
                 sx, sy = sx * side, sy * side
                 ball(mb, (sx, sy, height(sx, sy) + 0.13), 0.17, [TEAM[side]["b"], TEAM[side]["a"], TEAM[side]["a"]], n=6, m=4)
     for k, poly in enumerate(BUNKER_POLYS):
-        # a rake left in each bunker
         b = poly.bb
         cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
         a = rnd.uniform(0, PI)
@@ -670,7 +652,6 @@ def build_small(root):
         p0, p1 = (cx - math.cos(a) * 0.9, cy - math.sin(a) * 0.9, z), (cx + math.cos(a) * 0.9, cy + math.sin(a) * 0.9, z)
         beam(mb, p0, p1, 0.05, WOOD_LT)
         beam(mb, (p1[0] - math.sin(a) * 0.3, p1[1] + math.cos(a) * 0.3, z), (p1[0] + math.sin(a) * 0.3, p1[1] - math.cos(a) * 0.3, z), 0.06, IRON)
-    # flowers at the hedge's foot: the half's colour, white and yellow between
     for i in range(0, OUT_N, 4):
         x, y = OUT_PTS[i]
         if STREAM.dist(x, y, reach=9.0) < 7.5:
@@ -685,7 +666,6 @@ def build_small(root):
             fz = height(fx, fy)
             tuft(mb, fx, fy, fz, 0.16, 0.34, "3F7A3A", rnd)
             tuft(mb, fx, fy, fz + 0.26, 0.13, 0.2, col, rnd, n=4)
-    # reeds where the burn's banks meet the water
     for (x, y, dx, dy) in path_points(STREAM_PTS, 1.7):
         for s in (-1, 1):
             if rnd.random() < 0.55 or (abs(x) < 6.0 and abs(y) < 9.0):
@@ -699,14 +679,13 @@ def build_small(root):
                 tuft(mb, qx, qy, height(qx, qy), 0.07, rnd.uniform(0.6, 1.15), rnd.choice(("6B9E5C", "4F7A44", "8A8A4A")), rnd)
     return [mb.build("DECO_%s_small" % N_, parent=root)]
 
-# ---------------------------------------------------------------- round the field: the clubhouse, the giant ball, the grandstands, the far greens, the carts' loop
+# round the field
 
 def build_clubhouse(root):
     mb = MB()
     cx, cy = CLUB
     z = height(cx, cy)
     Xf = X(mb, place(cx, cy, z, 0.0))
-    # the terrace before it (toward -y), its low wall, steps down
     box(Xf, -19.0, 19.0, -13.0, -5.0, -1.5, 0.3, STONE_LT, top=PATH[0])
     for x0, x1 in ((-19.0, -3.0), (3.0, 19.0)):
         box(Xf, x0, x1, -13.0, -12.6, 0.3, 0.95, STONE[0], top=STONE_LT)
@@ -716,7 +695,6 @@ def build_clubhouse(root):
         box(Xf, -3.0, 3.0, -13.0 - 0.5 * (k + 1), -13.0 - 0.5 * k, -1.5, 0.3 - 0.2 * (k + 1), STONE[1], top=STONE_LT)
     for sx in (-19.0, -3.2, 3.2, 19.0):
         ball(Xf, (sx + (0.2 if sx < 0 else -0.2) * (abs(sx) > 4), -12.8, 1.3), 0.36, [WHITE2, WHITE, WHITE], n=8, m=5)
-    # the hall, its wings
     def block(x0, x1, y0, y1, hgt, roof_h, cols):
         box(Xf, x0, x1, y0, y1, -1.5, 0.9, STONE[0])
         box(Xf, x0, x1, y0, y1, 0.9, hgt, CREAM)
@@ -726,7 +704,6 @@ def build_clubhouse(root):
     block(-12.0, 12.0, -5.0, 5.0, 5.6, 3.8, roofs)
     block(-20.0, -12.0, -3.5, 4.5, 4.4, 3.0, roofs)
     block(12.0, 20.0, -3.5, 4.5, 4.4, 3.0, roofs)
-    # windows and doors on the front: dark glass in white frames
     def window(x, y, w, z0, z1):
         box(Xf, x - w / 2 - 0.12, x + w / 2 + 0.12, y - 0.06, y, z0 - 0.12, z1 + 0.12, WHITE)
         box(Xf, x - w / 2, x + w / 2, y - 0.1, y, z0, z1, GLASS)
@@ -735,7 +712,6 @@ def build_clubhouse(root):
         window(x, -5.0, 1.5, 1.6, 4.4)
     for x in (-17.6, -14.4, 14.4, 17.6):
         window(x, -3.5, 1.3, 1.5, 3.4)
-    # the veranda: white posts, a green awning
     for k in range(9):
         x = -12.0 + 3.0 * k
         if abs(x) < 2.9:
@@ -762,13 +738,11 @@ def build_clubhouse(root):
         box(Xc, -0.06, 0.7, -0.06, 0.06, 0.1, 0.14, IRON)
     lathe(Xf, [(3.9, 11.4), (0.25, 15.2)], 4, [ROOF, ROOF_LT, ROOF_DK, ROOF], cx=0.0, cy=-4.1, a0=PI / 4)
     ball(Xf, (0.0, -4.1, 15.5), 0.5, [WHITE2, WHITE, WHITE], n=8, m=5)
-    # a chimney on the hall, parasols on the terrace
     box(Xf, 6.6, 7.8, 0.6, 1.8, 7.0, 10.4, STONE[1], top=STONE_DK)
     smoke = mk("MK_SMOKE_club", (cx + 7.2, cy + 1.2, z + 10.6), parent=root)
     for k, sx in enumerate((-15.0, -9.5, 9.5, 15.0)):
         col = (TEAM[1]["a"], AWN_GREEN, AWN_GREEN, TEAM[-1]["a"])[k]
         parasol(Xf, sx, -9.6, 0.3, 1.7, 2.5, col, WHITE)
-    # flag masts at the terrace's corners
     objs = [mb.build("DECO_%s_clubhouse" % N_, parent=root)]
     for k, sx in enumerate((-18.2, 18.2)):
         fm = MB()
@@ -812,7 +786,6 @@ def build_stands(root):
     for side, (sx, sy) in zip((1, -1), STANDS):
         t = TEAM[side]
         z = height(sx - side * 6.0, sy) - 0.1
-        # local: seats face -y, rows climb toward +y; red's stand looks down -x
         Xf = X(mb, place(sx, sy, z, -90.0 * side))
         hw = 13.0
         for k in range(6):
@@ -866,7 +839,6 @@ def build_course(root):
         for q in range(9):
             a = rnd.uniform(0, 2 * PI)
             rock(mb, px + math.cos(a) * pr * 1.12, py + math.sin(a) * pr * 1.12, WATER + 0.05, rnd.uniform(0.6, 1.3), rnd, (STONE_DK, STONE[1], STONE[0]))
-    # plank bridges where the loop crosses the burn
     for (x, y, dx, dy) in path_points(LOOP_PTS, 1.0, closed=True):
         if STREAM.dist(x, y, reach=7.0) < 5.4:
             Xf = X(mb, place(x, y, 0.16, math.degrees(math.atan2(dy, dx))))
@@ -878,7 +850,6 @@ def build_course(root):
         z = height(sx, sy)
         cylinder(mb, sx, sy, 0.12, z - 0.2, z + 0.35, 6, IRON, top=YEL)
         marks.append(mk("MK_SPRINKLER_%d" % k, (sx, sy, z + 0.4), parent=root))
-    # carts waiting by the clubhouse
     for k in range(5):
         x, y = CLUB[0] - 26.0 - 2.4 * k, CLUB[1] - 9.0 - 0.5 * k
         golf_cart(X(mb, place(x, y, height(x, y), 12.0)), (TEAM[1]["a"], WHITE, AWN_GREEN, WHITE, TEAM[-1]["a"])[k])
@@ -897,7 +868,6 @@ def build_movers(root):
         objs.append(mb.build("DECO_%s_cart_%d" % (N_, k), loc=(x, y, height(x, y) + 0.02), parent=root))
     for k in range(6):
         mb = MB()
-        # a bird about its own middle, head down -y: two wings and a body
         for s in (-1, 1):
             mb.face([(0.0, -0.25, 0.0), (s * 0.95, 0.05, 0.16), (s * 0.5, 0.28, 0.05), (0.0, 0.2, 0.0)], WHITE if k % 2 else WHITE2, hint=UP)
             mb.face([(0.0, -0.25, -0.01), (s * 0.95, 0.05, 0.15), (s * 0.5, 0.28, 0.04), (0.0, 0.2, -0.01)], WHITE2, hint=DOWN)
@@ -923,7 +893,7 @@ def build_movers(root):
         objs.append(mb.build("DECO_%s_balloon_%d" % (N_, k), loc=(math.cos(ang) * 300.0, math.sin(ang) * 300.0, 95.0 + 18.0 * k), parent=root))
     return objs, marks
 
-# ---------------------------------------------------------------- the course's trees
+# the course's trees
 
 def tree_room(x, y, room=0.0):
     d = OUTLINE.sd(x, y)
@@ -950,7 +920,6 @@ def build_trees(root):
     spots = []
     def free(x, y, gap):
         return all((x - sx) ** 2 + (y - sy) ** 2 > gap * gap for sx, sy in spots)
-    # poplars in a row behind the hedge
     row = resample(offset_closed(OUTLINE.pts, 6.4), 8.6)
     for k, (x, y) in enumerate(row):
         # in groups along the north side only: the sun is in the south, and a row there would shade the field
@@ -967,7 +936,6 @@ def build_trees(root):
         x, y = r * math.cos(a), r * math.sin(a)
         if not tree_room(x, y, 1.0) or not free(x, y, 6.5):
             continue
-        # woods in clumps, the fairways between them left open
         if fbm(x / 30.0, y / 30.0, 44) < -0.02 and d > 22.0:
             continue
         z = height(x, y)
@@ -998,7 +966,6 @@ def build_trees(root):
             pine(far, x, y, z, rnd.uniform(10.0, 15.0) * s, rnd, PINE, BARK_DK)
         spots.append((x, y))
         n_far += 1
-    # bushes at the woods' feet and along the loop
     for k in range(120):
         a, d = rnd.uniform(0, 2 * PI), rnd.uniform(4.0, 60.0)
         r = outline_r(a) + d
@@ -1007,7 +974,7 @@ def build_trees(root):
             bush(near, x, y, height(x, y), rnd.uniform(0.7, 1.5), rnd, LEAF[rnd.randrange(4)])
     return [near.build("DECO_%s_trees" % N_, parent=root), far.build("DECO_%s_trees_far" % N_, parent=root)], n_near, n_far
 
-# ---------------------------------------------------------------- loose things (BRK_: a body each, knocked about by the cars)
+# loose things (BRK_
 
 def build_loose(root):
     objs = []
@@ -1017,7 +984,6 @@ def build_loose(root):
         ob = mb.build("BRK_%s_%02d" % (kind, n[kind]), loc=(x, y, height(x, y) + 0.03), parent=root)
         ob.rotation_euler = (0, 0, math.radians(turn))
         objs.append(ob)
-    # hazard stakes along the burn: the bank on red's side red, blue's side blue
     k = 0
     for (x, y, dx, dy) in path_points(STREAM_PTS, 11.0):
         for s in (-1, 1):
@@ -1045,7 +1011,6 @@ def build_loose(root):
             wx, wy = world(M, x, y)
             mb = MB()
             box(mb, -0.05, 0.05, -0.05, 0.05, 0.0, 1.35, WOOD_DK)
-            # a blank arrow board: it points the way home, to the half's green
             for sgn in (1, -1):
                 mb.face([(-0.55, 0.06 * sgn, 0.95), (0.3, 0.06 * sgn, 0.95), (0.6, 0.06 * sgn, 1.15), (0.3, 0.06 * sgn, 1.35), (-0.55, 0.06 * sgn, 1.35)], t["a"], hint=(0, sgn, 0))
             put("sign", mb, wx, wy, turn + (180.0 if side < 0 else 0.0))
@@ -1079,7 +1044,6 @@ def build_loose(root):
             lathe(mb, [(0.24, 0.0), (0.3, 0.8)], 8, [AWN_GREEN], cap0=IRON)
             cylinder(mb, 0.0, 0.0, 0.32, 0.8, 0.88, 8, IRON, top=IRON)
             put("bin", mb, wx, wy)
-    # none on a green, at a start, in the burn's water or inside something solid
     starts = [(at_green(d, SPAWN_R)[0] * sd, at_green(d, SPAWN_R)[1] * sd) for sd in (1, -1) for d in SPAWN_AT]
     for ob in objs:
         x, y = ob.location.x, ob.location.y
@@ -1091,7 +1055,7 @@ def build_loose(root):
         assert ob.name.split("_")[1] in ("bench", "sandbag") or slope_deg(height, x, y, e=1.3) < 7.0, ob.name + " on a slope: %.1f" % slope_deg(height, x, y, e=1.3)
     return objs, n
 
-# ---------------------------------------------------------------- markers, checks, export
+# markers, checks, export
 
 def build_markers(root):
     out = {}

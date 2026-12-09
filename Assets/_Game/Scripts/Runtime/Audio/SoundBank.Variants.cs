@@ -105,7 +105,7 @@ namespace CarParty.Audio
 
         public static AudioClip Stadium => Take("Stadium", 1f, 1f, 1, i => Synth("Stadium", 4.5f, CheerSample(500)));
 
-        /// <summary>Kenney, CC0</summary>
+        // Kenney, CC0
         public static AudioClip RoundWin => Take("RoundWin", 1f, 1f, 1, i => Synth("RoundWin", 1f, ChimeRunSample(new[] { 0, 4, 7, 12 }, 0.09f)));
 
         public static AudioClip PointsTick => Take("PointsTick", 0.95f, 1.06f, 3, i => Synth("PointsTick", 0.15f, ClackSample(300 + i)));

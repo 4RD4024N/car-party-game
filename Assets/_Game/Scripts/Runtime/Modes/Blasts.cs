@@ -4,8 +4,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Host: a blast (rocket, mine) against a car, felt where it strikes the hull: pushed away along the ground, lifted
-    /// and spun by how far off-centre it struck (<see cref="NetworkPlayer.Blast"/>), so each hit tumbles its own way.
+    /// Host: a blast (rocket, mine) against a car, felt where it strikes the hull: pushed along the ground,
+    /// lifted and spun by how far off-centre it struck (<see cref="NetworkPlayer.Blast"/>).
     /// </summary>
     public static class Blasts
     {
@@ -16,7 +16,7 @@ namespace CarParty.Modes
         public static float BodyDistance(NetworkPlayer car, Vector3 point) =>
             car.Car ? car.Car.BodyDistance(point) : Vector3.Distance(car.transform.position, point);
 
-        /// <summary>Strikes the car from a blast: <paramref name="push"/> m/s away along the ground, <paramref name="lift"/> m/s up, keeping <paramref name="keepSpeed"/> of its speed.</summary>
+        /// <summary>Strikes the car: <paramref name="push"/> m/s away along the ground, <paramref name="lift"/> m/s up, keeping <paramref name="keepSpeed"/> of its speed.</summary>
         public static void Strike(NetworkPlayer car, Vector3 blast, float push, float lift, float keepSpeed, Vector3? along = null)
         {
             if (!car) return;

@@ -9,8 +9,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// One live arena hazard, picked by the host and replicated: kind, strike time on the server clock (warning before),
-    /// duration, position. Every machine plays it from these alone (<see cref="ArenaHazardView"/>).
+    /// One live hazard, replicated: kind, strike time on the server clock, duration, position.
+    /// Every machine plays it from these alone (<see cref="ArenaHazardView"/>).
     /// <list type="bullet">
     /// <item><see cref="Gust"/>: wind round <see cref="A"/> (<see cref="Size"/> reach) pushing cars along <see cref="B"/> (m/s2).</item>
     /// <item><see cref="Boulder"/>: a ball <see cref="Size"/> across drops in at <see cref="A"/> and rolls to <see cref="B"/>.</item>
@@ -38,8 +38,8 @@ namespace CarParty.Modes
     }
 
     /// <summary>
-    /// Every machine: plays the live hazard's warning and then the thing itself from the server clock, and pushes the cars
-    /// simulated here (owners simulate their cars). The host (the mode) deals the dropped container's landing blast.
+    /// Every machine plays the live hazard's warning and then the hazard from the server clock, and pushes the cars
+    /// simulated here. The host (the mode) deals the dropped container's landing blast.
     /// </summary>
     public class ArenaHazardView : MonoBehaviour
     {
@@ -49,7 +49,7 @@ namespace CarParty.Modes
         static readonly Color Concrete = new(0.55f, 0.52f, 0.48f);
         static readonly Color BarYellow = new(0.85f, 0.62f, 0.1f);
         const float DropHeight = 26f;
-        const float ShellHeight = 70f, ShellReach = 45f;  // where a shell's dive starts: up, and out to Yaw's side
+        const float ShellHeight = 70f, ShellReach = 45f;  // shell dive start: up, and out to Yaw's side
 
         public const float BarTurnSeconds = 9f;  // s per full turn of the bar
         public const float BarSink = 1f;  // s at the end over which a bar sinks
@@ -101,7 +101,7 @@ namespace CarParty.Modes
 
         void Begin(ArenaHazard hazard)
         {
-            // a new drop takes the old container away; other kinds leave it
+            // a new drop takes the old container away
             Clear(alsoLanded: hazard.Kind == ArenaHazard.Drop);
             shownId = hazard.Id;
             shownKind = hazard.Kind;
@@ -267,7 +267,7 @@ namespace CarParty.Modes
         static Vector3 ShellFrom(ArenaHazard hazard) =>
             hazard.B + Vector3.up * ShellHeight + Quaternion.Euler(0f, hazard.Yaw, 0f) * Vector3.forward * ShellReach;
 
-        // the shell shows high up when the ring does and dives in over the warning and the fall, quicker and quicker; it bursts on the ring
+        // shell shows high up with the ring and dives in over the warning and the fall, quicker and quicker
         void ShowShell(ArenaHazard hazard, float t)
         {
             if (!warned && t >= -hazard.Warn)
@@ -299,12 +299,12 @@ namespace CarParty.Modes
         static Material shellSparks;
         static readonly int MarkFillId = Shader.PropertyToID("_Fill");
 
-        // the shell's stars: one colour a burst, thrown out round the blast and fading
+        // one colour a burst, thrown out round the blast and fading
         static void ShellBurst(Vector3 at)
         {
             if (!shellSparks)
             {
-                // the library's spark (a round glow with a white heart); plain squares of light without it
+                // library spark (round glow, white heart); plain squares without it
                 var library = CarParty.Fx.FxLibrary.Instance;
                 var spark = library ? library.Get(CarParty.Fx.FxKind.Spark) : null;
                 if (spark && spark.HasProperty("_Core")) shellSparks = new Material(spark) { name = "ShellStars" };
@@ -405,11 +405,11 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Bar heading <paramref name="t"/> seconds after it struck: a full clockwise turn every <see cref="BarTurnSeconds"/> until it sinks; bots read it too.</summary>
+    /// <summary>Bar heading <paramref name="t"/> seconds after it struck; bots read it too.</summary>
         public static float BarYaw(ArenaHazard hazard, float t) =>
             hazard.Yaw + 360f * Mathf.Clamp(t, 0f, hazard.Duration) / BarTurnSeconds;
 
-        // 0 buried .. 1 all the way up, eased at both ends, for things that rise over the warning and sink at the end
+        // 0 buried .. 1 all the way up, eased at both ends
         static float Raised(ArenaHazard hazard, float t, float sink)
         {
             float x = t < 0f ? 1f + t / Mathf.Max(0.1f, hazard.Warn) : (hazard.Duration - t) / Mathf.Max(0.1f, sink);
@@ -459,7 +459,6 @@ namespace CarParty.Modes
             float rate = Mathf.Lerp(1.5f, 6f, Mathf.Clamp01(1f + t / 3f));
             float a = 0.25f + 0.35f * (0.5f + 0.5f * Mathf.Sin(Time.time * rate * Mathf.PI * 2f));
             ArenaKit.SetColor(markerMaterial, new Color(WarnRed.r, WarnRed.g, WarnRed.b, a));
-            // the drawn mark fills from its middle as the thing comes, full as it lands
             float due = Mathf.Clamp01(1f + t / 3f);
             if (markerMaterial.HasProperty(MarkFillId)) markerMaterial.SetFloat(MarkFillId, due * due);
         }
@@ -476,7 +475,7 @@ namespace CarParty.Modes
             return go;
         }
 
-        // swap the primitive's collider for its mesh's convex hull so a flattened ball collides as the dome it looks
+        // swap the primitive's collider for its convex hull so a flattened ball collides as the dome it looks
         static void ConvexCollider(GameObject go)
         {
             var own = go.GetComponent<Collider>();
@@ -490,7 +489,7 @@ namespace CarParty.Modes
         GameObject RingMarker(Vector3 at, float radius)
         {
             var root = new GameObject("HazardRing");
-            // drawn on the disc (CarParty/Fx Marker): turning dashes round its rim, rings pulsing in, filling as it comes
+            // CarParty/Fx Marker on the disc: turning dashes, pulsing rings, filling as it comes
             var drawn = Shader.Find("CarParty/Fx Marker");
             bool marked = drawn && drawn.isSupported;
             if (marked)
@@ -504,7 +503,7 @@ namespace CarParty.Modes
             else markerMaterial = ArenaKit.Fade(WarnRed);
             var disc = ArenaKit.Cylinder(root.transform, "Disc", at + Vector3.up * 0.04f, radius * 2f, 0.02f, WarnRed);
             disc.GetComponent<Renderer>().sharedMaterial = markerMaterial;
-            // without the shader: the dashes as boxes
+            // no shader: dashes as boxes
             for (int k = 0; k < 20 && !marked; k++)
             {
                 float a = k * 18f;
@@ -519,7 +518,7 @@ namespace CarParty.Modes
         GameObject PathMarker(Vector3 from, Vector3 to, float width)
         {
             Vector3 path = to - from;
-            // drawn on the band (CarParty/Fx Marker as a lane): side lines, arrowheads running the way it comes, filling as it comes
+            // CarParty/Fx Marker as a lane: side lines, arrowheads, filling as it comes
             var drawn = Shader.Find("CarParty/Fx Marker");
             if (drawn && drawn.isSupported)
             {

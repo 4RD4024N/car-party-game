@@ -4,11 +4,8 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// Where dirt road meets asphalt the dirt carries on over the asphalt as a thin see-through skin of the same texture,
-    /// fading out with a ragged, noisy front and two tongues in the wheel tracks: no ruled line where one mesh ends.
-    /// Needs a material that blends by vertex alpha with the dirt road's texture and tiling.
-    /// </summary>
+    /// <summary>Where dirt meets asphalt the dirt runs on as a thin see-through skin with a ragged front and two wheel-track tongues.
+    /// Needs a vertex-alpha material with the dirt road's texture and tiling.</summary>
     public static class SeamBlend
     {
         const float Step = 1f;            // m between the skin's rows

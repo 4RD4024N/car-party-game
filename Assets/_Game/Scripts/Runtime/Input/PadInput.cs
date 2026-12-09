@@ -3,10 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Controls
 {
-    /// <summary>
-    /// Gamepad buttons with a tap and a hold action: Select (tap resets, hold shows the match table) and D-pad up
-    /// (tap toggles headlights, hold opens the emote wheel). Worked out once a frame.
-    /// </summary>
+    /// <summary>Gamepad tap/hold buttons: Select (reset / match table) and D-pad up (headlights / emote wheel).</summary>
     public static class PadInput
     {
         public const float HoldSeconds = 0.3f;

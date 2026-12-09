@@ -6,7 +6,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import CtfLandRender
 
 VIEWS = {
-    # name: (camera, target, lens mm); Blender +x is red's half
     "overview": ((30.0, -118.0, 62.0), (0.0, 2.0, 0.0), 22),
     "top": ((0.0, -0.5, 190.0), (0.0, 0.0, 0.0), 30),
     "red": ((62.0, -7.0, 4.6), (0.0, 2.0, 1.0), 20),

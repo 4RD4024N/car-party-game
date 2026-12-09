@@ -203,7 +203,7 @@ namespace CarParty.Modes
         }
     }
 
-    /// <summary>Destroys a material made at run time along with its object.</summary>
+    /// <summary>Destroys a material made at run time along with its object</summary>
     public sealed class TronAuroraOwnedMaterial : MonoBehaviour
     {
         Material material;

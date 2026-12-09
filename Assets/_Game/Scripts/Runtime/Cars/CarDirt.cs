@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Road grime on the paint (Car Paint Damage's _Dirt): slow on tarmac, fast on loose ground, faster when sliding. Kept for the match, clean back in the room. Visual only, worked out per machine.</summary>
+    /// <summary>Road grime on the paint (_Dirt): slow on tarmac, fast on loose ground and when sliding; kept for the match, visual only</summary>
     [DisallowMultipleComponent]
     public class CarDirt : MonoBehaviour
     {

@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// Across the start line: wide, open both sides, asphalt (the surface planner keeps it so). The lap is turned so the
-    /// line sits on its straightest stretch before pieces are placed (see <see cref="CombatPlan"/>). Gates and grid: C3.
-    /// </summary>
+    /// <summary>Across the start line: wide, open both sides, asphalt. The lap is turned first so the line sits on the straightest stretch (<see cref="CombatPlan"/>).</summary>
     [CombatPiece(RecipePlacer.StartId)]
     public class StartPiece : ICombatPiece
     {

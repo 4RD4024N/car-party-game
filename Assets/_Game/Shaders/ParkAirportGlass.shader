@@ -1,7 +1,5 @@
-// curtain-wall glazing of the airport car park's terminal, tower cab and shelters, by day: one flat sheet a facade, cut into panes here.
-// Each pane mirrors the sky (zenith to horizon by the mirrored ray's height, soft clouds, the ground below), a little off its neighbours' angle so the wall breaks
-// up pane by pane; what is behind shows dimly, darker or with a blind drawn, most at a square look and least at a glancing one. The sun glints once.
-// Opaque: nothing is modelled behind it. Built like Map Glow (same includes, same depth passes).
+// curtain-wall glazing of the airport car park (terminal, tower cab, shelters), day: one flat sheet per facade cut into panes, each mirroring the sky at a slightly different angle
+// dim interior behind (some with a blind drawn), strongest at a square look; opaque, built like Map Glow (same includes and depth passes)
 Shader "CarParty/Park Airport Glass"
 {
     Properties
@@ -87,7 +85,6 @@ Shader "CarParty/Park Airport Glass"
                 float3 v = normalize(_WorldSpaceCameraPos - p);
                 half3 tint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
 
-                // panes: across the wall and up it, in metres
                 float3 side = cross(float3(0, 1, 0), facet);
                 side = dot(side, side) > 1e-4 ? normalize(side) : float3(1, 0, 0);
                 float2 cell = float2(dot(p, side) / max(_PaneWidth, 0.1), p.y / max(_PaneHeight, 0.1));
@@ -98,7 +95,6 @@ Shader "CarParty/Park Airport Glass"
                 float2 edge = min(f, 1 - f);
                 float frame = 1 - smoothstep(_Frame * 0.5, _Frame, min(edge.x, edge.y * _PaneHeight / max(_PaneWidth, 0.1)));
 
-                // behind the pane: dim, each a little its own; a blind drawn part of the way down some
                 half3 inside = tint * lerp(0.3, 0.7, rnd);
                 float blind = step(1 - _Blinds, rnd2) * step(1 - (0.35 + 0.5 * rnd), f.y);
                 inside = lerp(inside, _BlindColor.rgb * 0.8, blind);
@@ -107,7 +103,6 @@ Shader "CarParty/Park Airport Glass"
                 float lit = saturate(dot(facet, sun.direction)) * sun.shadowAttenuation;
                 half3 colour = inside * (sun.color * lit + SampleSH(facet));
 
-                // the mirror: each pane a little out of true
                 float3 n = normalize(facet + side * ((rnd - 0.5) * _Wobble) + float3(0, (rnd2 - 0.5) * _Wobble, 0));
                 float3 r = reflect(-v, n);
                 half3 sky = lerp(_HorizonColor.rgb, _ZenithColor.rgb, saturate(r.y * 1.5));

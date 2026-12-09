@@ -11,12 +11,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Sumo's <b>Yörünge İstasyonu</b> (Map_Sumo_Station), rebuilt from scratch: top deck of a wheel-shaped orbital station from SumoStation.fbx (SumoStation.py), scene of its own.
-    /// Replaces the donut retheme (ARENA_04, Map_Sumo_04_donut, retired: <see cref="SumoRetiredScenes"/>). The ring (r 16.5 .. 30 m) is the main deck, the hub (r 10.5 m) sits under the antenna tower;
-    /// four gangways cross the pits, each two door leaves swinging down in opposite pairs (<see cref="SumoStationRig"/>). Airlock gates on the diagonals carry solar wings; canisters and pods are the breakables.
-    /// The scene holds the model where the donut stood, its <see cref="SumoArenaSet"/> (one arena, eight starts) and the <see cref="MapLinks"/> to SumoMode; built again by the upkeep when the model changes (<see cref="BuildSumoStationIfOutOfDate"/>).
-    /// </summary>
+    /// <summary>Sumo's Yörünge İstasyonu (Map_Sumo_Station) from SumoStation.fbx: own scene, ring r 16.5 to 30 m, hub r 10.5 m, four swinging gangways.</summary>
     public static partial class PrototypeBuilder
     {
         const int SumoStationVersion = 1;

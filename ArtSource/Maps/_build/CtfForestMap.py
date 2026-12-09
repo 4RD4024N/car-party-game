@@ -54,7 +54,7 @@ CAPS = ["F2801A", "F5CC1A", "F4ECD8"]
 FOREST = ["3B5A35", "2F4A2B", "4E7343", "3F4D33"]
 SNOW = ["F2F2ED", "E6E6EA"]
 
-# ---------------------------------------------------------------- the field's plan (red's half; blue's is the same turned half round)
+# the field's plan (red's half; blue's is the same turned half round)
 
 A_, B_ = 71.0, 39.0
 OUT_N = 220
@@ -87,11 +87,10 @@ RIVER = Line(RIVER_PTS)
 # the gully across the river's line: channel, shelf, the wall's foot and lip (distances), and their heights
 CHAN_S, SHELF_S, FOOT_S, LIP = 1.8, 3.0, 4.7, 5.6
 BED, SHELF, WATER = -3.35, -3.0, -3.1
-FACE = 29.6                                 # the rocks close the gully from here out, at both ends
+FACE = 29.6
 # slips down to the bed: (bank: 1 red's, -1 blue's; y), flat this far either way along the river, reaching this far from it
 SLIPS = [(1, 14.5), (1, -14.5), (-1, 14.5), (-1, -14.5)]
 SLIP_HALF, SLIP_BLEND, SLIP_END = 3.6, 3.0, 16.5
-# bridges: (y, half width, wide)
 BRIDGES = [(0.0, 5.5, True), (26.0, 2.9, False), (-26.0, 2.9, False)]
 DECK_HALF, DECK_Z = 7.4, 0.14
 
@@ -124,14 +123,12 @@ def on_deck(x, y):
             return True
     return False
 
-# dirt tracks, red's half: the camp to the gate, and a branch to each narrow bridge
 TRACKS = [[(47.5, 3.0), (38.0, 4.0), (30.0, 8.0), (21.0, 6.5), (13.0, 0.5), (7.1, -1.9)],
           [(40.0, 6.0), (32.0, 15.0), (22.0, 23.0), (11.9, 26.0)],
           [(40.0, 0.5), (31.0, -10.0), (18.0, -21.0), (2.9, -26.0)]]
 TRACK_PTS = [spline(t, closed=False, sub=6) for t in TRACKS]
 TRACK_LINES = [Line(t) for t in TRACK_PTS] + [Line([(-x, -y) for x, y in t]) for t in TRACK_PTS]
 
-# cover standing on the field, red's half: (kind, x, y, turn)
 COVER = [("outcrop", 25.0, -3.5, 0.0), ("giant", 26.5, 13.4, 150.0), ("boulders", 27.0, -24.0, 0.0), ("pile", 40.0, -16.0, 80.0),
          ("tipi", 64.0, 18.5, 205.0), ("tent", 59.5, -22.0, 110.0), ("tent", 66.0, -18.5, 150.0), ("tower", 66.2, -7.5, 0.0), ("fire", 65.2, 9.2, 0.0),
          ("shed", 50.0, 32.2, 180.0), ("rack", 18.5, 34.0, 172.0)]
@@ -140,7 +137,6 @@ FIRE = COVER[8][1:3]
 MASSIF_AT = (river_x(30.0), FACE)
 MASSIF_POLY = [(-5.9, 0.0), (5.9, 0.0), (10.0, 0.9), (15.0, 3.6), (16.5, 9.0), (15.0, 16.0), (-15.0, 16.0), (-16.5, 9.0), (-15.0, 3.6), (-10.0, 0.9)]
 
-# loose things a car knocks about, red's half: (x, y, turn)
 CRATES = [(11.5, 5.2, 12.0), (12.9, 6.5, 40.0), (22.0, -9.0, 75.0)]
 BARRELS = [(10.6, -5.2, 0.0), (11.9, -6.4, 0.0), (60.5, -13.5, 0.0)]
 SEATS = [(150.0, 2.3), (215.0, 2.4), (285.0, 2.3)]            # log rounds round the campfire: (bearing, distance)
@@ -148,7 +144,7 @@ CHAIRS = [(60.8, 14.6, 250.0), (59.2, 16.8, 290.0)]
 FENCES = [(34.0, 19.5, 140.0), (19.5, -16.2, 25.0), (45.0, -24.5, 10.0)]
 LANTERNS = [(13.6, 22.2), (5.6, -22.2)]
 
-# ---------------------------------------------------------------- the land's height
+# the land's height
 
 def roll(x, y):
     return 0.5 * (fbm(x / 30.0, y / 30.0, 3) + fbm(-x / 30.0, -y / 30.0, 3))
@@ -199,7 +195,7 @@ def height(x, y):
 def drive_height(x, y):
     return DECK_Z if on_deck(x, y) else height(x, y)
 
-# ---------------------------------------------------------------- obstacles: each a collider prism and a footprint for the checks
+# obstacles
 
 FOOT = []
 COLB = None
@@ -283,7 +279,7 @@ def crag(mb, cx, cy, z0, r, h, rnd, n=8, sx=1.0, sy=1.0, rot=0.0, taper=0.68, to
         tri(rings[-1][i], rings[-1][(i + 1) % n], peak, cap)
     return [(p.x, p.y) for p in rings[0]]
 
-# ---------------------------------------------------------------- the ground
+# the ground
 
 def slip_poly(side, ty):
     o, ex, ey = frame(ty)
@@ -322,7 +318,6 @@ def plan_pines():
             continue
         if any(math.hypot(x - lx, y - ly) < 3.6 for lx, ly in loose):
             continue
-        # none between a bridge's end and the open ground before it
         if any(abs(local(y0, x, y)[1]) < hw + 2.0 and abs(local(y0, x, y)[0]) < 20.0 for y0, hw, wide in BRIDGES):
             continue
         red.append((x, y, rnd.uniform(13.0, 17.5)))
@@ -385,11 +380,10 @@ def build_water(root):
         for k in range(3):
             a0, a1, b0, b1 = rows[k][i], rows[k][i + 1], rows[k + 1][i], rows[k + 1][i + 1]
             mb.face([(a0[0], a0[1], WATER), (b0[0], b0[1], WATER), (b1[0], b1[1], WATER), (a1[0], a1[1], WATER)], WATER_DEEP if k == 1 else WATER_PALE, hint=UP)
-    # it runs from the falls (-y) to the cave; foam where the falls land
     fx, fy = -MASSIF_AT[0], -MASSIF_AT[1] + 1.9
     return [water_data(mb.build("DECO_%s_gloss_water" % N_, parent=root), pts, foam=lambda x, y: 1.0 - sstep(2.5, 8.5, math.hypot(x - fx, y - fy)))]
 
-# ---------------------------------------------------------------- the rocks at the gully's ends: the falls (-y, blue's half) and the cave (+y, red's half)
+# the rocks at the gully's ends
 
 def build_massifs(root):
     mb, fall = MB(), MB()
@@ -413,7 +407,6 @@ def build_massifs(root):
                 pine(mb, wx, wy, h - 1.1, rnd.uniform(4.5, 6.5), rnd, PINES_C[rnd.randrange(3)], BARK_DK)
         for lx, r, h in ((-6.6, 3.0, 14.4), (6.6, 3.0, 15.6)):
             rockat(lx, 2.3, -3.7, r, h, n=7, taper=0.62)
-        # scree at the wings' feet
         for k in range(16):
             lx, ly = rnd.uniform(-17.0, 17.0), rnd.uniform(-1.6, 2.6)
             wx, wy = world(Mm, lx, ly)
@@ -430,7 +423,6 @@ def build_massifs(root):
             for i in range(9):
                 q = i / 8.0
                 rows.append((0.4 - 2.1 * q ** 0.7, top_z + (WATER - top_z) * q ** 1.6))
-            # the rock lip it leaves, the sheet in streaks of foam, wider as it falls
             def corbel(x0, x1, zt, drop, col, top):
                 # a block of the cliff jutting out under the water: a short brow, then back into the face
                 yf, yk, yb, zk, zb = -0.25, 1.25, 6.0, zt - 0.45, zt - drop
@@ -470,7 +462,6 @@ def build_massifs(root):
                 Xm.face([(s * 3.9, -0.3, -3.7), (s * 3.9, 2.4, -3.7), (s * 3.9, 2.4, top), (s * 3.9, -0.3, top)], ROCK_DK, hint=(-s, 0, 0))
             Xm.face([(-3.9, -0.3, top), (3.9, -0.3, top), (3.9, 2.4, top), (-3.9, 2.4, top)], DARK, hint=DOWN)
             arch = [(-3.9, 1.7), (-3.2, 2.75), (-1.9, 3.35), (-0.6, 3.6), (0.6, 3.6), (1.9, 3.35), (3.2, 2.75), (3.9, 1.7)]
-            # the wall between the arch and the lintel
             for s in (-1, 1):
                 pts = [(s * x, z) for x, z in arch[4:]]
                 for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
@@ -510,7 +501,7 @@ def build_massifs(root):
         solid(wpoly(Mm, MASSIF_POLY), -4.2, 14.0)
     return [mb.build("DECO_%s_rocks" % N_, parent=root), fall.build("DECO_%s_falls" % N_, parent=root)], marks
 
-# ---------------------------------------------------------------- the log bridges
+# the log bridges
 
 def lantern(Xf, Xg, x, y, z, s=1.0):
     """A hanging lamp: its top at z."""
@@ -535,7 +526,6 @@ def build_bridges(root):
         M = frame_matrix(y0)
         Xf, Xg, Xc = X(mb, M), X(GLOW, M), X(COLB, M)
         L_ = DECK_HALF
-        # the deck: logs laid across, side by side
         u, k = -L_, 0
         while u < L_ - 1e-6:
             u1 = min(u + 0.42, L_)
@@ -556,7 +546,6 @@ def build_bridges(root):
         box(Xc, -L_, L_, -hw, hw, -0.34, DECK_Z, WOOD)
         for e in (-1, 1):
             Xc.face([(e * L_, -hw, DECK_Z), (e * L_, hw, DECK_Z), (e * (L_ + 1.3), hw, -0.12), (e * (L_ + 1.3), -hw, -0.12)], WOOD, hint=(e * 0.2, 0, 1))
-        # stringers under the deck, trestles standing on the shelves
         rows = [-(hw - 0.9), hw - 0.9] + ([0.0] if wide else [])
         for v in rows:
             tube(Xf, [(-L_ + 0.4, v, -0.58), (L_ - 0.4, v, -0.58)], 0.3, 6, BARK, caps=(True, True))
@@ -568,7 +557,6 @@ def build_bridges(root):
             beam(Xf, (pu, -(hw - 0.9), -2.8), (pu, hw - 0.9, -1.4), 0.16, WOOD)
             beam(Xf, (pu, hw - 0.9, -2.8), (pu, -(hw - 0.9), -1.4), 0.16, WOOD)
             box(Xc, pu - 0.32, pu + 0.32, -(hw - 0.5), hw - 0.5, SHELF - 0.4, -0.3, WOOD)
-        # rails: posts, a top log, a rope under it
         o, ex, ey = frame(y0)
         for s in (-1, 1):
             v = s * (hw - 0.2)
@@ -604,7 +592,7 @@ def build_bridges(root):
                     lantern(Xf, Xg, pu - e * 0.5, s * (hw - 0.2), 2.47)
     return [mb.build("DECO_%s_bridges" % N_, parent=root)]
 
-# ---------------------------------------------------------------- the palisade: pointed logs, rails, tall posts with the teams' banners and lamps
+# the palisade
 
 def out_normal(i):
     a, b = OUT_PTS[i - 1], OUT_PTS[(i + 1) % OUT_N]
@@ -629,7 +617,6 @@ def build_palisade(root):
             mb.face([base[k], base[j], top[j], top[k]], col, away=(x, y, z0 + 1.0))
             mb.face([top[k], top[j], (x, y, z0 + h)], GRAIN if (k + i) % 3 == 0 else WOOD_LT, away=(x, y, z0 + h - 0.6))
         n_st += 1
-    # the rails binding it on the field's side
     def rails(run):
         if len(run) > 1:
             for zz in (1.15, 2.35):
@@ -685,7 +672,7 @@ def build_palisade(root):
         objs.append(ob)
     return objs, n_st, len(posts), len(banners)
 
-# ---------------------------------------------------------------- cover on the field and the camps
+# cover on the field and the camps
 
 def wrect(M, x, y, w, d, rot):
     return wpoly(turned(M, x, y, 0.0, rot), rect_poly(0.0, 0.0, w, d))
@@ -754,7 +741,6 @@ def cover_giant(mb, M, x, y, rot, t):
     solid(wrect(M, x, y, 9.4, 2.1, rot), -0.4, 1.95)
 
 def cover_pile(mb, M, x, y, rot, t):
-    """Felled logs stacked between stakes."""
     z = hz(M, x, y)
     Xf = X(mb, turned(M, x, y, z, rot))
     r = 0.37
@@ -953,7 +939,7 @@ def build_pines(root):
         solid(circle(6, 0.52, x, y), -0.5, 6.0)
     return [mb.build("DECO_%s_pines" % N_, parent=root)]
 
-# ---------------------------------------------------------------- small things: stones on the gully's lips, reeds on the shelves, ferns, mushrooms, flowers, the bases' stone rings
+# small things
 
 def clear_spot(x, y, room=0.0):
     """Open forest floor: not the river, a track, a base or something solid."""
@@ -968,7 +954,6 @@ def clear_spot(x, y, room=0.0):
 def build_small(root):
     mb = MB()
     rnd = random.Random(19)
-    # stones along the lips, reeds at the walls' feet
     for (x, y, dx, dy) in path_points([p for p in RIVER_PTS if abs(p[1]) < FACE], 1.9):
         for s in (-1, 1):
             if rnd.random() < 0.5:
@@ -982,7 +967,6 @@ def build_small(root):
                 if not any(p.sd(px, py, reach=3.0) < 0.8 for p in SLIP_POLYS):
                     for q in range(3):
                         tuft(mb, px + rnd.uniform(-0.3, 0.3), py + rnd.uniform(-0.3, 0.3), SHELF, 0.07, rnd.uniform(0.7, 1.2), FERN[q], rnd)
-    # ferns and flowers on the forest floor, mushrooms under the pines
     n = 0
     while n < 300:
         x, y = rnd.uniform(-A_, A_), rnd.uniform(-B_, B_)
@@ -1007,7 +991,6 @@ def build_small(root):
             a = rnd.uniform(0, 2 * PI)
             mx, my = x + 1.25 * math.cos(a), y + 1.25 * math.sin(a)
             mushroom(mb, mx, my, height(mx, my), rnd.uniform(0.9, 1.5), CAPS[q % 3])
-    # each base: flat stones round the ring
     for gx, gy in BASES:
         for k in range(18):
             a = 2 * PI * k / 18
@@ -1015,7 +998,7 @@ def build_small(root):
             blob(mb, (px, py, height(px, py) + 0.02), 0.42, 0.34, 0.13, ROCK, rnd, n=6, m=3, rough=0.25)
     return [mb.build("DECO_%s_small" % N_, parent=root)]
 
-# ---------------------------------------------------------------- things that move: logs drifting down the river, birds
+# things that move
 
 def build_movers(root):
     objs, marks = [], []
@@ -1024,7 +1007,6 @@ def build_movers(root):
     while y < FACE + 3.4:
         pts.append((river_x(y), y, WATER - 0.03))
         y += 4.0
-    # into the cave, back under the ground, up behind the falls
     pts += [(river_x(FACE + 5.0), FACE + 5.0, -9.5)]
     pts += [(0.0, yy, -9.5) for yy in (20.0, 0.0, -20.0)]
     pts += [(river_x(-FACE - 5.0), -FACE - 5.0, -9.5), (river_x(-FACE - 3.0), -FACE - 3.0, WATER - 0.03)]
@@ -1038,7 +1020,6 @@ def build_movers(root):
         objs.append(mb.build("DECO_%s_log_%d" % (N_, k), loc=pts[(k * 2) % 12], parent=root))
     for k in range(6):
         mb = MB()
-        # a bird about its own middle, head down -y: two wings and a body
         for s in (-1, 1):
             mb.face([(0.0, -0.3, 0.0), (s * 1.15, 0.05, 0.2), (s * 0.6, 0.34, 0.06), (0.0, 0.25, 0.0)], IRON if k % 2 else ROCK_DK, hint=UP)
             mb.face([(0.0, -0.3, -0.01), (s * 1.15, 0.05, 0.19), (s * 0.6, 0.34, 0.05), (0.0, 0.25, -0.01)], ROCK_DK, hint=DOWN)
@@ -1046,7 +1027,7 @@ def build_movers(root):
         objs.append(mb.build("DECO_%s_bird_%d" % (N_, k), loc=(20.0 * k - 50.0, 30.0 * (k % 2) - 10.0, 26.0 + 2.0 * k), parent=root))
     return objs, marks
 
-# ---------------------------------------------------------------- the woods outside
+# the woods outside
 
 def build_trees(root):
     rnd = random.Random(17)
@@ -1091,10 +1072,9 @@ def build_trees(root):
             bush(near, x, y, height(x, y), rnd.uniform(0.7, 1.4), rnd, PINES_C[1])
     return [near.build("DECO_%s_trees" % N_, parent=root), far.build("DECO_%s_trees_far" % N_, parent=root)], n_near, n_far
 
-# ---------------------------------------------------------------- loose things (BRK_: a body each, knocked about by the cars)
+# loose things (BRK_
 
 def loose_spots():
-    """Red's half."""
     out = [(x, y) for x, y, r in CRATES + BARRELS + CHAIRS + FENCES] + list(LANTERNS)
     out += [(FIRE[0] + d * math.cos(math.radians(a)), FIRE[1] + d * math.sin(math.radians(a))) for a, d in SEATS]
     return out
@@ -1140,7 +1120,6 @@ def build_loose(root):
             put("chair", mb, *world(M, x, y), turn + back)
         for (x, y, turn) in FENCES:
             mb = MB()
-            # a hurdle: three stakes on feet, four woven rails
             for sx in (-1.1, 0.0, 1.1):
                 box(mb, sx - 0.045, sx + 0.045, -0.045, 0.045, 0.0, 1.12, BARK_DK)
             for sx in (-1.1, 1.1):
@@ -1151,7 +1130,6 @@ def build_loose(root):
             put("fence", mb, *world(M, x, y), turn + back)
         for (x, y) in LANTERNS:
             mb = MB()
-            # a camp lamp on a short post
             box(mb, -0.16, 0.16, -0.16, 0.16, 0.0, 0.06, IRON)
             box(mb, -0.04, 0.04, -0.04, 0.04, 0.06, 1.15, WOOD_DK)
             box(mb, -0.13, 0.13, -0.13, 0.13, 1.15, 1.19, IRON)
@@ -1171,7 +1149,7 @@ def build_loose(root):
         assert slope_deg(height, x, y, e=1.3) < 7.0, ob.name + " on a slope: %.1f" % slope_deg(height, x, y, e=1.3)
     return objs, n
 
-# ---------------------------------------------------------------- markers, checks, export
+# markers, checks, export
 
 def build_markers(root):
     out = {}

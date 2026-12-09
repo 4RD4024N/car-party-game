@@ -2,10 +2,9 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The paint war's arenas: each is a modelled scene (one of mapScenes), its paint floor built onto it; this round's comes from the map choice, the same on every machine.</summary>
+    /// <summary>The paint war's arenas: modelled scenes (mapScenes) with a paint floor built on each; the round's pick is the same on every machine</summary>
     public partial class PaintMode
     {
-        /// <summary>Arena names by scene.</summary>
         static readonly System.Collections.Generic.Dictionary<string, string> SceneArenaNames = new()
         {
             ["Map_Paint_Factory"] = "Boya Fabrikası",
@@ -20,7 +19,7 @@ namespace CarParty.Modes
         string ArenaScene => MapSceneAt(Arena);
         protected override bool BuildsOverSceneFor(int choice) => true;
         protected override int SceneIndexFor(int choice) => Mathf.Abs(choice) % Arenas;
-        /// <summary>An arena's floor is always this many cells a side: its scene is modelled to fit (3 m cells, 120 m).</summary>
+        /// <summary>An arena's floor is always this many cells a side: its scene is modelled to fit (3 m cells, 120 m)</summary>
         public const int ModelledCells = 40;
         public const int FactoryCells = ModelledCells;
         /// <summary>
@@ -33,7 +32,7 @@ namespace CarParty.Modes
         [SerializeField] Renderer factoryLayer;
         Renderer factoryBound;
 
-        /// <summary>The paint layer's look, one for every arena (Resources/PaintMaps/PaintLayer.mat, shader CarParty/Map Paint Floor: splattered edges).</summary>
+        /// <summary>The paint layer's look, one for every arena (Resources/PaintMaps/PaintLayer.mat, shader CarParty/Map Paint Floor: splattered edges)</summary>
         const string LayerMaterialResource = "PaintMaps/PaintLayer";
         static readonly int FloorSizeId = Shader.PropertyToID("_FloorSize"), MaskMapId = Shader.PropertyToID("_MaskMap");
 
@@ -74,7 +73,7 @@ namespace CarParty.Modes
         [Tooltip("Always this arena (0 Boya Fabrikası, 1 Buz Gölü, 2 Lale Bahçesi, 3 Grafiti Parkı: the scenes in mapScenes order), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        /// <summary>Host, before a round: another arena than last time.</summary>
+        /// <summary>Host, before a round: another arena than last time</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -106,13 +105,10 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>This cell is under something solid: it takes no paint and does not count.</summary>
         bool CellBlocked(int index) => (Mask[index] & MaskSolid) != 0;
 
-        /// <summary>No bomb lands on this cell.</summary>
         bool NoBombAt(int index) => (Mask[index] & MaskNoBomb) != 0;
 
-        /// <summary>No bot plans a drive to this cell.</summary>
         bool NoTargetAt(int index) => (Mask[index] & MaskNoTarget) != 0;
 
         int PaintableCells
@@ -124,7 +120,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The starts: a ring at 0.62 of the half side (each scene is modelled with it clear), turned on past any solid cell.</summary>
+        /// <summary>The starts: a ring at 0.62 of the half side (each scene is modelled with it clear), turned on past any solid cell</summary>
         Pose SpawnPose(int rank, int count)
         {
             float radius = Half * 0.62f;

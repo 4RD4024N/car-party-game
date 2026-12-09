@@ -56,7 +56,7 @@ DOUT = 10.0       # the park's outer edge (the fence), out from the pit wall
 FENCE_TOP = Z2 + 2.4
 SUN_EL, SUN_AZ = math.radians(52.0), math.radians(25.0)  # the light travels toward +x +y and down (Unity: a sun turned 52, 205)
 
-# ---------------------------------------------------------------- palette cells
+# palette cells
 CONC_A, CONC_B, CONC_C, CONC_DK, CONC_LT, CONC_XLT, JOINT = "9E9E98", "9A9A94", "9E9C94", "8E8E88", "B8B8B2", "D0CFC8", "7A7C74"
 PAVE_A, PAVE_B, PAVE_C = "B9B8B0", "B8B8B2", "C9CCCF"
 KERB = "D9D9D3"
@@ -85,7 +85,7 @@ PAINTS = {
 }
 CONE, CONE_DK, CONE_W = "FF591A", "C9661A", "F2F2ED"
 
-# ---------------------------------------------------------------- helpers
+# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -309,7 +309,7 @@ def rim_sd(x, y):
     qx, qy = abs(x) - (H - RC), abs(y) - (H - RC)
     return math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - RC
 
-# ---------------------------------------------------------------- pictures: numpy helpers
+# pictures: numpy helpers
 
 def rgb(hexstr):
     return np.array([int(hexstr[i:i + 2], 16) / 255.0 for i in (0, 2, 4)], np.float32)
@@ -398,7 +398,7 @@ def darker(hexstr, k=0.6):
 def lighter(hexstr, k=0.5):
     return "%02X%02X%02X" % tuple(int(int(hexstr[i:i + 2], 16) + (255 - int(hexstr[i:i + 2], 16)) * k) for i in (0, 2, 4))
 
-# ---------------------------------------------------------------- the murals' picture: every sprayed surface has its own patch (a Canvas, in metres) of one big sheet
+# the murals' picture: every sprayed surface has its own patch (a Canvas, in metres) of one big sheet
 
 ATLAS_N = 4096
 
@@ -758,7 +758,7 @@ def throwup(c, x0, x1, y0, y1, rnd):
     st = dict(fill=[col, col, lighter(col, 0.5)], out="15120F", outer=None, shadow="15120F", cloud=None)
     piece(c, rnd.choice(TAGS)[:3], x0, x1, y0, y1, st, rnd, cloud=False, sparkle=False, drips=rnd.random() < 0.5, thick=0.19)
 
-# ---------------------------------------------------------------- what each kind of surface gets
+# what each kind of surface gets
 
 CONC_PAINT = ["A9A69E", "A3A199", "ADA9A0"]
 
@@ -934,7 +934,7 @@ def paint_sign(c, rnd):
         c.disc(rnd.uniform(0, c.W), rnd.uniform(0, c.Hm), rnd.uniform(0.02, 0.06), rnd.choice(SPRAY[:11]), k=0.8)
     piece(c, "GRAFİTİ PARKI", 0.3, c.W - 0.3, 0.1, c.Hm - 0.22, STYLES[0], rnd, cloud=False, drips=False, bounce=0.6)
 
-# ---------------------------------------------------------------- layout (Blender metres about the floor's middle)
+# layout (Blender metres about the floor's middle)
 # on the play floor: the giant spray can at the middle, two containers and two tree planters inside the starts' ring,
 # two flat rails, two ledges and four pairs of road barriers outside it; loose props (BRK_) between them
 CAN_R = 3.4
@@ -1113,7 +1113,7 @@ class Mural:
         ob.parent = root
         return ob
 
-# ---------------------------------------------------------------- the floor: one painted picture on a plain sheet, nothing overlaid, so nothing z-fights
+# the floor: one painted picture on a plain sheet, nothing overlaid, so nothing z-fights
 # under the paint layer. Smooth plaza concrete in big slabs, a ring at the middle, paver bands to the sides and round the edge, wheel and tyre marks,
 # cracks, and the overspray at the foot of the sprayed walls: all of it quiet, nothing as light as a player's white paint.
 
@@ -1403,7 +1403,7 @@ def build_paint_layer(root):
     ob.parent = root
     return ob
 
-# ---------------------------------------------------------------- the edge: pit wall, terrace, and behind it quarter pipes, banks, mural walls and stairs up to the decks
+# the edge: pit wall, terrace, and behind it quarter pipes, banks, mural walls and stairs up to the decks
 
 def paint_cheek(c, g0, rnd, words, styles, x0, x1):
     """A deck's end wall, seen along the terrace: one piece where the wall is tall."""
@@ -1549,7 +1549,7 @@ def frame(origin, ex, ey, ez):
     M[0][3], M[1][3], M[2][3] = origin[0], origin[1], origin[2]
     return M
 
-# ---------------------------------------------------------------- trees, planters, containers: used on the floor, on the terrace and along the street
+# trees, planters, containers: used on the floor, on the terrace and along the street
 
 SUN_TO = Vector((-math.cos(SUN_EL) * math.sin(SUN_AZ), -math.cos(SUN_EL) * math.cos(SUN_AZ), math.sin(SUN_EL)))  # toward the sun
 
@@ -1630,7 +1630,7 @@ def container(mb, mu, atlas, M, length, paint, rnd, word, st, back_word=None, tw
     mu.panel(xb.at((-hl, -hw, 0)), xb.at((hl, -hw, 0)), CONT_H, c1)
     mu.panel(xb.at((hl, hw, 0)), xb.at((-hl, hw, 0)), CONT_H, c2)
 
-# ---------------------------------------------------------------- on the play floor
+# on the play floor
 
 def build_can(root):
     """The giant spray can leaning on its plinth at the middle."""
@@ -1722,7 +1722,7 @@ def build_on_floor(root, atlas, mu):
     return [cont.build("DECO_%s_containers" % N_, parent=root), plant.build("DECO_%s_planters" % N_, parent=root),
             furn.build("DECO_%s_furniture" % N_, parent=root)], trees
 
-# ---------------------------------------------------------------- loose things a car knocks about (BRK_: a body and a network id each in the scene)
+# loose things a car knocks about (BRK_: a body and a network id each in the scene)
 
 def prop_mesh(kind, k):
     """A loose prop about its own foot (origin on the ground, middle of its base); every one stands taller than half a metre."""
@@ -1810,7 +1810,7 @@ def build_props(root):
         spots.append((kind, x, y))
     return objs, count
 
-# ---------------------------------------------------------------- on the terrace: the container yard (north), the pool (east), the half pipe (west), the gate (south)
+# on the terrace: the container yard (north), the pool (east), the half pipe (west), the gate (south)
 
 def paint_ply(c, rnd, styles):
     """The half pipe's end: plywood sheets, a character under each deck, tags."""
@@ -1938,7 +1938,7 @@ def build_terrace(root, atlas, mu, trees):
         bench(mb, place(x * 0.62, -(H + 3.2), Z1, 180.0))
     return [mb.build("DECO_%s_terrace" % N_, parent=root), gloss.build("DECO_%s_gloss_pool" % N_, parent=root)] + out
 
-# ---------------------------------------------------------------- beyond the fence: the pavement and the street round the park, lamps and trees, the blocks, the far city
+# beyond the fence: the pavement and the street round the park, lamps and trees, the blocks, the far city
 
 def facade(mb, P, nrm, width, z0, h, wall, rnd, fh=3.3, ground=4.0, shop=None, glass=GLASS):
     """A street front as bands (nothing overlaid): a ground floor, then floors of sill, windows between piers, and head."""
@@ -2142,7 +2142,7 @@ def build_city(root, atlas, mu, trees):
     return [st.build("DECO_%s_street" % N_, parent=root), glow.build("DECO_%s_glow_lamps" % N_, parent=root), bl.build("DECO_%s_blocks" % N_, parent=root),
             gr.build("DECO_%s_shell_ground" % N_, parent=root), far.build("DECO_%s_shell_skyline" % N_, parent=root)]
 
-# ---------------------------------------------------------------- the mask, the checks, the export
+# the mask, the checks, the export
 
 def write_mask():
     """40 lines, line = cell z (first: most negative Unity z = Blender +y), character = cell x (first: most negative Unity x = Blender +x)."""

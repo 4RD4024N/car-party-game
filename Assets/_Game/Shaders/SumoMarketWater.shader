@@ -203,7 +203,7 @@ Shader "CarParty/Sumo Market Water"
                 return float2(h0 - hx, h0 - hz) / eps;
             }
 
-            // Analytical distance to the 4 barges, center shrine, and outer lagoon shoreline
+            // distance to the 4 barges, centre shrine and outer lagoon shoreline
             float LagoonEdgeDistance(float2 localXZ)
             {
                 const float rc = 25.79;
@@ -245,7 +245,6 @@ Shader "CarParty/Sumo Market Water"
                 float windRad = radians(_WindAngle);
                 float2 wind = float2(cos(windRad), sin(windRad));
 
-                // Procedural animated ripples
                 float2 grad = RippleGradient(input.positionWS.xz, t, wind);
                 float3 n = normalize(input.normalWS + float3(grad.x, 0.0, grad.y) * _RippleStrength);
 
@@ -253,7 +252,7 @@ Shader "CarParty/Sumo Market Water"
                 float nv = saturate(dot(n, viewDir));
                 float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 4.5);
 
-                // Lagoon color gradient: deep sapphire-teal outside, rich emerald-turquoise near barges/shrine/shore
+                // lagoon colour gradient: deep teal outside, emerald near barges, shrine and shore
                 float edgeDist = LagoonEdgeDistance(input.positionOS.xz);
                 float radialCenter = 1.0 - saturate(length(input.positionOS.xz) / 96.0);
                 float shallowT = saturate(1.0 - edgeDist / max(_DepthFade, 0.5));
@@ -261,7 +260,7 @@ Shader "CarParty/Sumo Market Water"
                 half3 waterCol = lerp(_DeepColor.rgb, _MidColor.rgb, saturate(radialCenter * 0.7 + input.crest * 0.25));
                 waterCol = lerp(waterCol, _ShallowColor.rgb, pow(shallowT, 0.85));
 
-                // Main directional light (clamped so DriftAtmosphere's bright sun never blows out to white)
+                // sun clamped so DriftAtmosphere's bright sun never blows out to white
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 half3 clampedSun = min(sun.color, half3(1.15, 1.12, 1.05));
                 half shadow = sun.shadowAttenuation;
@@ -270,30 +269,27 @@ Shader "CarParty/Sumo Market Water"
                 half3 ambient = min(SampleSH(n), half3(0.45, 0.55, 0.62));
                 half3 litWater = waterCol * (clampedSun * (0.45 + 0.55 * ndotl) * lerp(0.58, 1.0, shadow) + ambient * 0.42);
 
-                // Subtle turquoise subsurface glow on sunlit wave crests
                 float sss = pow(saturate(dot(viewDir, -sun.direction + n * 0.5)), 3.2) * (0.35 + 0.65 * input.crest);
                 litWater += _SubsurfaceColor.rgb * clampedSun * sss * 0.22 * lerp(0.5, 1.0, shadow);
 
-                // Subtle underwater caustics in shallow & mid lagoon
                 float2 cUV = input.positionWS.xz * _CausticsScale + n.xz * 0.4;
                 float caustics = CausticsLayer(cUV + wind * (t * 0.25), t * 1.4) * 0.6
                                + CausticsLayer(cUV * 1.45 - wind * (t * 0.2), t * 1.1) * 0.4;
                 float causticsMask = saturate(shallowT * 0.75 + radialCenter * 0.35) * lerp(0.35, 1.0, shadow);
                 litWater += _ShallowColor.rgb * clampedSun * caustics * _CausticsStrength * causticsMask;
 
-                // Controlled sky reflection via Fresnel (rich azure, never white washout)
+                // sky reflection via fresnel, kept from washing out white
                 float3 refl = reflect(-viewDir, n);
                 half3 sky = lerp(_SkyHorizon.rgb, _SkyZenith.rgb, saturate(refl.y * 1.8 + 0.1));
                 half3 color = lerp(litWater, sky, saturate(fresnel * _Reflection));
 
-                // Crisp sun sparkle (tight highlight so it sparkles without blooming the whole surface white)
+                // tight sun sparkle so it doesn't bloom the whole surface white
                 float3 halfVec = normalize(sun.direction + viewDir);
                 float nh = saturate(dot(n, halfVec));
                 float tightGlint = pow(nh, _Gloss) * _Glint;
                 float broadShimmer = pow(nh, 90.0) * 0.16;
                 color += clampedSun * (tightGlint + broadShimmer) * shadow;
 
-                // Crisp animated lacy foam right along barges, shrine, and shoreline
                 float foamNoise = Fbm(input.positionWS.xz * 0.55 + wind * (t * 0.32));
                 float foamDetail = Fbm(input.positionWS.xz * 1.45 - wind * (t * 0.45));
                 float lacy = foamNoise * 0.65 + foamDetail * 0.35;

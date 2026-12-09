@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Localization
 {
-    /// <summary>
-    /// A language the game can be played in: table, native name, number culture, Steam and Unity names. Adding one = a
-    /// table + a line in <see cref="Loc.All"/> (+ a plural rule, + a fallback font if Barlow lacks the glyphs).
-    /// </summary>
+    /// <summary>A playable language. Adding one: a table, a line in <see cref="Loc.All"/>, a plural rule, a fallback font if Barlow lacks glyphs.</summary>
     public sealed class LocLanguage
     {
         public readonly string Code;

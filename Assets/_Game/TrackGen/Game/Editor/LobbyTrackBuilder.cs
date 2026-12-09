@@ -8,11 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.TrackGen.Game.EditorTools
 {
-    /// <summary>
-    /// Builds Map_Lobby.unity using TrackGenerator + TrackLobbySetup:
-    /// a ~1.1 km motorpark circuit around a flat central infield containing the Pit Lane,
-    /// 4-bay Pit Workshop, Tire Change Bay, Car Showroom, and a 64x64 m Drift Park.
-    /// </summary>
+    /// <summary>Builds Map_Lobby.unity: a ~1.1 km circuit round a flat infield holding the pit, workshop, tyre bay, showroom and drift park.</summary>
     public static class LobbyTrackBuilder
     {
         const string LobbyScenePath = "Assets/_Game/Scenes/Maps/Map_Lobby.unity";
@@ -26,7 +22,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         const string WorkshopPrefabs = "Assets/_Game/Prefabs/Party/Workshop/";
         const string DriftProps = "Assets/_Game/Art/Drift/Prefabs/Individual/";
 
-        /// <summary>Matches PrototypeBuilder.Lobby.LobbyOrigin: south of the Playground.</summary>
+        /// <summary>Matches PrototypeBuilder.Lobby.LobbyOrigin.</summary>
         static readonly Vector3 LobbyOrigin = new(0f, 0f, -600f);
 
         readonly struct Seg
@@ -46,26 +42,26 @@ namespace CarParty.TrackGen.Game.EditorTools
         static Seg S(float l, float r = 0f) => Seg.S(l, r);
         static Seg A(float radius, float deg, float r = 0f, float bank = 0f) => Seg.A(radius, deg, r, bank);
 
-        // Counter-clockwise circuit (~1.1 km, 15 m wide) wrapping around the central paddock & drift park.
-        // Starts at (0, 0, -36) heading East (+X, 90°): LEFT side is the infield (+Z).
-        // Total turn = -90 - 90 + 50 - 100 + 50 - 90 - 90 = -360°.
+        // counter-clockwise, ~1.1 km, 15 m wide, round the paddock and drift park
+        // starts at (0, 0, -36) heading east (+X); the left side is the infield (+Z)
+        // turns sum to -360 degrees
         static readonly Seg[] LobbyLayout =
         {
-            S(95f),                 // East half of south pit straight (x: 0 -> +95, z = -36)
-            A(42f, -90f),           // Fast Turn 1 (sweeping left onto east straight)
-            S(46f, 1.5f),           // East straight climbing gently
-            A(40f, -90f, 1.5f),     // Turn 2 onto north backstretch
-            S(34f),                 // Approach to north chicane
-            A(30f, 50f, 0.5f),      // North chicane right
-            S(18f),                 // Short link
-            A(28f, -100f, 0.5f),    // Sweeping north apex overlooking the paddock
-            S(18f),                 // Short link
-            A(30f, 50f, -1.0f),     // North chicane exit back to west
-            S(34f),                 // West backstretch
-            A(40f, -90f, -1.5f),    // Turn onto west straight
-            S(46f, -1.5f),          // West descent back to paddock level
-            A(42f, -90f),           // Final sweeping left onto pit straight
-            S(95f),                 // West half of south pit straight (x: -95 -> 0, z = -36)
+            S(95f),
+            A(42f, -90f),
+            S(46f, 1.5f),
+            A(40f, -90f, 1.5f),
+            S(34f),
+            A(30f, 50f, 0.5f),
+            S(18f),
+            A(28f, -100f, 0.5f),
+            S(18f),
+            A(30f, 50f, -1.0f),
+            S(34f),
+            A(40f, -90f, -1.5f),
+            S(46f, -1.5f),
+            A(42f, -90f),
+            S(95f),
         };
 
         [MenuItem("Car Party/Track Generator/Build Lobby Track Scene")]
@@ -99,7 +95,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             if (fresh || resetLayout) ApplyLobbyDefinition(definition);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            // NewScene(..., Single) unloads unreferenced assets, so reload the saved definition asset
+            // NewScene(Single) unloads unreferenced assets, so load the definition again
             definition = AssetDatabase.LoadAssetAtPath<TrackDefinition>(DefinitionPath);
             var lobbyGo = new GameObject("Lobby");
             SceneManager.MoveGameObjectToScene(lobbyGo, scene);
@@ -118,15 +114,15 @@ namespace CarParty.TrackGen.Game.EditorTools
             if (asphalt) generator.SetBandMaterial(BandType.Asphalt, asphalt);
             TrackGenMenu.FillMissingMaterials(generator);
 
-            // Kick-about ball kept directly on the Lobby root (outside Generated) so it stays intact
+            // ball sits on the lobby root, outside Generated, so rebuilds keep it
             CreateLobbyBall(lobbyGo.transform, new Vector3(-4f, 1.5f, -16f));
 
-            // Marker so PrototypeBuilder.LobbyLocked() leaves this TrackGen-built lobby alone
+            // marker so PrototypeBuilder.LobbyLocked() leaves this lobby alone
             new GameObject("LOBBY_TRACKGEN").transform.SetParent(lobbyGo.transform, false);
 
             var result = generator.Generate();
 
-            // Update the barrier gap end/start to exact lap length so the pit opening spans [-80..+80] cleanly
+            // exact lap length makes the pit opening span -80..+80
             if (fresh || resetLayout)
             {
                 UpdatePitBarrierGap(definition, result.length);
@@ -171,7 +167,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             definition.barriers.concreteAroundStart = 95f;
             definition.barriers.gaps = new List<BarrierGap>
             {
-                // Placeholder wrap gap; refined with exact lap length after first Generate()
+                // placeholder wrap gap, refined after the first Generate()
                 new() { right = false, startDistance = 950f, endDistance = 80f },
             };
 
@@ -186,7 +182,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             definition.terrain.erosion = 0.45f;
             definition.terrain.flatZones = new List<TerrainFlatZone>
             {
-                // Central flat paddock + pit lane + drift park: x in [-88..+91], z in [-28.5..+59]
+                // paddock, pit lane and drift park: x -88..91, z -28.5..59
                 new()
                 {
                     center = new Vector2(1.5f, 15.25f),
@@ -220,7 +216,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             if (lapLength <= 200f) return;
             definition.barriers.gaps = new List<BarrierGap>
             {
-                // Left side (infield) open from 88 m before start to 88 m after start = 176 m pit frontage
+                // infield side open 88 m either side of the start: a 176 m pit frontage
                 new() { right = false, startDistance = lapLength - 88f, endDistance = 88f },
             };
             EditorUtility.SetDirty(definition);

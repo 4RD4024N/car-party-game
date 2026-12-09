@@ -5,12 +5,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The kit a car carries while holding a power-up (Mount_*.fbx): pops up, idles, plays its part on use, folds away; drawn from time alone so every machine shows the same.</summary>
+    /// <summary>The kit a car carries while holding a power-up (Mount_*.fbx): pops up, idles, plays its part on use, folds away; drawn from time alone</summary>
     // part axes in Unity: +Z where it points, +Y up, +X car's right; a turn of +X dips the nose
     public sealed class CombatKit
     {
         const float DeployTime = 0.38f, StowTime = 0.24f;
-        /// <summary>How long a kit whose power-up left the hand waits for the use event (they cross the network apart) before folding away.</summary>
+        /// <summary>How long a kit whose power-up left the hand waits for the use event (they cross the network apart) before folding</summary>
         const float Grace = 0.15f;
 
         // parts that ride another (barrels on the gun): hung on it here, as the build script's parent= names
@@ -129,7 +129,7 @@ namespace CarParty.Modes
 
         public void Wait(float seconds) => wait = Mathf.Max(0f, seconds);
 
-        /// <summary>The power-up left the hand: a used kit plays out then folds; an unused one folds after a short grace in which a late Use still takes it.</summary>
+        /// <summary>The power-up left the hand: a used kit plays out then folds; an unused one folds after a short grace for a late Use</summary>
         public void Retire() => retired = true;
 
         public void Hurry()
@@ -137,7 +137,7 @@ namespace CarParty.Modes
             if (stow < 0f) stow = 0f;
         }
 
-        /// <summary>The power-up is used. face: degrees off the nose for aiming kits (180 = backwards); hit: false plays a fizzle; length overrides the part's duration.</summary>
+        /// <summary>The power-up is used. face: degrees off the nose (180 = backwards); hit: false plays a fizzle; length overrides the part's duration</summary>
         public void Use(float? face = null, bool hit = true, float length = -1f)
         {
             if (use >= 0f || Gone) return;

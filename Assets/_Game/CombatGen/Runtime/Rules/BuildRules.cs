@@ -29,11 +29,7 @@ namespace CarParty.CombatGen
         }
     }
 
-    /// <summary>
-    /// Can a driver see the road 80 m ahead? From eye height over each stretch of road to eye height 80 m on, against the
-    /// land (crests, cuttings, canyon walls) and the rocks placed on and by the road. Forward shots live on this: never
-    /// seeing ahead makes them useless, always seeing ahead makes them certain.
-    /// </summary>
+    /// <summary>Whether a driver sees the road 80 m ahead (eye to eye, against land and rocks); forward shots are useless if never, certain if always.</summary>
     public static class SightLine
     {
         public const float Ahead = 80f, Eye = 1.4f;

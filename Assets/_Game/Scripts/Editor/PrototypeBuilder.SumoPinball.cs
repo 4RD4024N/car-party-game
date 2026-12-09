@@ -11,13 +11,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Sumo's <b>Dev Langırt</b> (Map_Sumo_Pinball), rebuilt from scratch: a giant pinball table in a dim arcade from SumoPinball.fbx (SumoPinball.py), scene of its own.
-    /// Replaces the hexagon dressed as a pinball table and keeps the scene name, so order, build list and display name stay.
-    /// The playfield is the floor (42 x 63 m, open sides and arch) with the drain in front; flippers flick on a timetable, bumpers and slingshots kick (<see cref="SumoPinballRig"/>).
-    /// The scene holds the model at <see cref="SumoPinballOrigin"/>, its <see cref="SumoArenaSet"/> (one arena, eight starts) and the <see cref="MapLinks"/> to SumoMode;
-    /// built again by the upkeep when the model changes (<see cref="BuildSumoPinballIfOutOfDate"/>).
-    /// </summary>
+    /// <summary>Sumo's Dev Langırt (Map_Sumo_Pinball) from SumoPinball.fbx: own scene, keeps the old scene name; 42 x 63 m playfield.</summary>
     public static partial class PrototypeBuilder
     {
         const int SumoPinballVersion = 3;

@@ -21,7 +21,7 @@ namespace CarParty.Modes
 
         TronRetroArena retro;
 
-        /// <summary>Host, before a round: another arena than last time.</summary>
+        /// <summary>Host, before a round: another arena than last time</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -46,7 +46,7 @@ namespace CarParty.Modes
             _ => false,
         };
 
-        /// <summary>Metres from this point in to the edge (negative: past it).</summary>
+        /// <summary>Metres from this point in to the edge (negative: past it)</summary>
         float RoomToEdge(Vector2 p, float edge) => Arena switch
         {
             AbyssArena => TronAbyssArena.EdgeRoom(p, edge),
@@ -54,7 +54,7 @@ namespace CarParty.Modes
             _ => edge - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)),
         };
 
-        /// <summary>Bots: free distance along a ray (d normalised) to the edge or an obstacle, up to <paramref name="best"/>.</summary>
+        /// <summary>Bots: free distance along a ray (d normalised) to the edge or an obstacle, up to best</summary>
         float RayFree(Vector2 p, Vector2 d, float edge, float best)
         {
             switch (Arena)

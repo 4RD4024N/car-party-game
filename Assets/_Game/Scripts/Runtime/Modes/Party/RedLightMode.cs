@@ -9,7 +9,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>Red light, green light with cars: walled road in the sky (strip or another arena's route), giant traffic light and a watcher at the finish. Cars moving on red are struck and sent to the start; first over the finish scores. The light is the host's (PartyModeNet.SetPhase); movement is judged on the host from the speed it sees</summary>
+    /// <summary>Red light, green light with cars: walled sky road (strip or another arena's route), giant traffic light, watcher at the finish. Cars moving on red go back to the start; first over the finish scores. The host owns the light (PartyModeNet.SetPhase) and judges movement from the speed it sees</summary>
     public partial class RedLightMode : GameMode
     {
         [Header("Strip")]
@@ -564,7 +564,7 @@ namespace CarParty.Modes
         int botReactionPhase = -1;
         float botReactionAt;
 
-        // bots: race up their lane on green (bolder ones faster), stop on amber after a reaction time; the reckless sometimes still roll when red comes
+        // bots: race up their lane on green, stop on amber after a reaction time; reckless ones sometimes roll on red
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || finished.Contains(bot)) return BotGoal.None;

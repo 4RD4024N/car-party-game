@@ -29,7 +29,7 @@ namespace CarParty.Modes
         [SerializeField] float finaleSeconds = 20f;
         [SerializeField] float fallDepth = 8f;
 
-        /// <summary>Cell byte: a paint bomb lies on it.</summary>
+        /// <summary>Cell byte: a paint bomb lies on it</summary>
         public const byte BombBit = 0x80;
 
         const int Side = ModelledCells;
@@ -72,7 +72,7 @@ namespace CarParty.Modes
         readonly Dictionary<int, BombView> bombViews = new();
         readonly Dictionary<int, float> bombLandsAt = new();
 
-        /// <summary>A bomb's drop: from this high above its spot, under a parachute, over this many seconds.</summary>
+        /// <summary>A bomb's drop: from this high above its spot, under a parachute, over this many seconds</summary>
         const float BombFallHeight = 24f, BombFallTime = 3.2f, BombHover = 1.6f;
         readonly int[] shownCounts = new int[9];
 
@@ -477,7 +477,7 @@ namespace CarParty.Modes
             }
         }
 
-        // a spot in the floor's inner part away from every car; of a few, the one deepest in the leader's paint, so a big lead never sits safe
+        // inner floor spot away from every car; of a few, the one deepest in the leader's paint
         void DropBomb(PartyModeNet net)
         {
             int leader = 0, most = 0;
@@ -551,7 +551,7 @@ namespace CarParty.Modes
             return 0;
         }
 
-        // HUD as data: replicated state only (task M-08); a car's floor is its ModeValue (its paint's texels, as the host counts them), its paint its car's colour (PaintOfLocal)
+        // HUD from replicated state only (task M-08): a car's floor is its ModeValue, its paint its car's colour (PaintOfLocal)
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
@@ -589,7 +589,7 @@ namespace CarParty.Modes
             return i + 1;
         }
 
-        /// <summary>Floor shares for the stacked strip, biggest first: each paint's colour and share of the paintable floor (0..1).</summary>
+        /// <summary>Floor shares for the stacked strip, biggest first: each paint's colour and share of the paintable floor (0..1)</summary>
         public void HudShares(List<(Color color, float share)> into)
         {
             into.Clear();

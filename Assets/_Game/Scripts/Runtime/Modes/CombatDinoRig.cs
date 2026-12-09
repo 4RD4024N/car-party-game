@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Combat race "Dinozor Vadisi": a kinematic long-neck on a stadium loop across the road, placed from the server clock alone (nothing synced), with a warning shadow and flashing lamps; plus clock-driven looks.</summary>
+    /// <summary>Combat race "Dinozor Vadisi": a kinematic long-neck on a stadium loop across the road, placed from the server clock alone (nothing synced), with a warning shadow and flashing lamps.</summary>
     public class CombatDinoRig : MonoBehaviour
     {
         /// <summary>Metres a second on its loop; a leg swing's length along the ground; where the warning starts (m from a crossing).</summary>

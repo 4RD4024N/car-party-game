@@ -4,8 +4,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The bomb's scrapyard and quarry arenas, built in code on every machine like the factory (BombMode.Arena.cs), same
-    /// size and start rings. The magnet's blocks in the scrapyard and the quarry's rolling boulders are arena hazards.
+    /// The bomb's scrapyard and quarry arenas, built in code like the factory (BombMode.Arena.cs), same size and start rings.
+    /// The scrapyard's magnet blocks and the quarry's rolling boulders are arena hazards.
     /// </summary>
     public partial class BombMode
     {
@@ -18,7 +18,7 @@ namespace CarParty.Modes
             new(0.69f, 0.23f, 0.18f), new(0.18f, 0.37f, 0.62f), new(0.24f, 0.48f, 0.29f), new(0.85f, 0.85f, 0.82f), new(0.85f, 0.7f, 0.19f),
         };
 
-        // 10 m wall pieces round the arena (the model repeats, not stretched), face toward the middle
+        // 10 m wall pieces round the arena (model repeats, not stretched), facing the middle
         void PieceWalls(string art, float thickness, float height, Color color)
         {
             for (int side = 0; side < 4; side++)

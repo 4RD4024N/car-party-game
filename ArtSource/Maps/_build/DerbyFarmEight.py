@@ -176,7 +176,7 @@ def crossing(mb):
     r0, r1 = 9.0, 9.7
     ring = []
     for k in range(n):
-        if k % 7 == 6:   # gaps: the ring is laid by hand
+        if k % 7 == 6:
             continue
         a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
         ring.append([(r0 * math.cos(a0), r0 * math.sin(a0)), (r1 * math.cos(a0), r1 * math.sin(a0)), (r1 * math.cos(a1), r1 * math.sin(a1)), (r0 * math.cos(a1), r0 * math.sin(a1))])
@@ -203,7 +203,7 @@ def rail_fence(mb, p0, p1, z=1.15):
         if along_x:
             b2(mb, min(x0, x1), max(x0, x1), y0 + 0.095, y0 + 0.155, rz - 0.07, rz + 0.04, col)
         else:
-            b2(mb, x0 + 0.095, x0 + 0.155, min(y0, y1), max(y0, y1), rz - 0.088, rz + 0.022, col)  # lower: they cross the X rails at the corners
+            b2(mb, x0 + 0.095, x0 + 0.155, min(y0, y1), max(y0, y1), rz - 0.088, rz + 0.022, col)
 
 
 def hay_pile(mb, x, y, r, h):
@@ -246,7 +246,7 @@ def infield_barn(mb):
         rail_fence(mb, (4.8, -yy), (11.8, -yy))
     for sgn in (1, -1):
         rail_fence(mb, (11.8, sgn * 4.2), (11.8, sgn * 10.8))
-        rail_fence(mb, (4.8, sgn * 7.6), (4.8, sgn * 10.8))  # the side by the lane stands open half way
+        rail_fence(mb, (4.8, sgn * 7.6), (4.8, sgn * 10.8))
     trough(mb, 10.6, 7.8)
     hay_pile(mb, 16.5, 4.6, 1.6, 2.5)
     hay_pile(mb, 18.6, -3.4, 1.3, 2.0)
@@ -277,7 +277,7 @@ def infield_silo(mb):
         dk.flat(blob(r * math.cos(a), r * math.sin(a), j(1.2, 2.8), 7, j, rot=j(0, 1)), 0.003, GRASS if j(0, 1) < 0.5 else GRASS_L)
     dk.flat(F.octagon(4.2, 1.0, 9.0, 10, 0.2), 0.006, MUDL)
     dk.flat(F.octagon(-5.8, -9.0, 3.4, 8), 0.006, MUD2)
-    x = -19.4  # the crossing sign stands in the tip, in front of the first row
+    x = -19.4
     rows = []
     while x < -10.0:
         half = min(12.0, (x + LOBE_X - ISLE_TIP) * 0.9 - 1.3)
@@ -341,7 +341,7 @@ def mill(mb):
     for zc in (2.6, 5.2, 7.6, 9.8):
         for k in range(4):
             a, b = corners[k], corners[(k + 1) % 4]
-            zz = zc + (0.02 if k % 2 else 0.0)  # sides at two heights: they cross each other at the legs
+            zz = zc + (0.02 if k % 2 else 0.0)
             beam(mb, leg(a[0], a[1], zz), leg(b[0], b[1], zz), 0.07, WOOD_G)
     for zc0, zc1 in ((0.3, 2.6), (2.6, 5.2), (5.2, 7.6)):
         for k in range(4):

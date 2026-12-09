@@ -11,7 +11,7 @@ namespace CarParty.Modes
 {
     /// <summary>The night hunt: hunters (host's count, a van stands in for the model) catch hiders on a closed foggy map; free hiders score at time-up, else the hunters</summary>
     // dark is the game: headlights and noise (throttle, speed, boost, horn) give a hider away; Muffle (left Ctrl) shuts the exhaust for MuffleSeconds, past empty it bangs and hunters see the car through walls
-    // village built in code on every machine (art keys "Haunt*", ArtSource/Party/HORROR_BLENDER_PROMPT.md); night, fog, rings and outlines are each machine's own
+    // village built in code on every machine (art keys "Haunt*"); night, fog, rings and outlines are each machine's own
     public partial class NightHuntMode : GameMode
     {
         public const string HunterBadge = "YARATIK";

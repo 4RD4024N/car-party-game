@@ -1,6 +1,5 @@
-// the ferry terminal's wet ground and painted steel (Map_Park_Ferry): the palette's colour under URP's own lighting (the harbour's lamps too), built on Map Wet Paint's passes.
-// Level faces: worn blotches, hairline cracks, damp patches and standing puddles that lie mirror flat and darken the surface, so the lamps and the dusk sky show in them.
-// Steep faces: rain streaks running down. Everything from the world's position, so the lines painted over the quay are wet where the quay is.
+// ferry terminal wet ground and painted steel (Map_Park_Ferry): palette colour under URP lighting incl. the harbour's lamps, built on Map Wet Paint's passes
+// everything from world position, so lines painted over the quay are wet where the quay is; puddles lie mirror flat and darken the surface
 Shader "CarParty/ParkFerry Wet"
 {
     Properties
@@ -91,7 +90,6 @@ Shader "CarParty/ParkFerry Wet"
                 float level = smoothstep(0.8, 0.97, facet.y);
                 float steep = 1 - smoothstep(0.35, 0.8, abs(facet.y));
 
-                // level faces: blotches, cracks, damp and puddles over the world's plan
                 float blotch = MapFbm(p.xz * _WearScale + 5.3);
                 float damp = smoothstep(0.32, 0.7, MapFbm(p.xz * _PuddleScale * 0.45 + 9.1)) * level;
                 float pool = MapFbm(p.xz * _PuddleScale + 3.7);
@@ -99,7 +97,6 @@ Shader "CarParty/ParkFerry Wet"
                 float puddle = smoothstep(edge, edge + 0.06, pool) * level * step(0.001, _Puddles);
                 float crack = (1 - smoothstep(0.0, 0.035, MapCrack(p.xz * _CrackScale))) * level * (1 - puddle);
 
-                // steep faces: streaks along the wall and down it, long in the fall
                 float3 side = cross(float3(0, 1, 0), facet);
                 side = dot(side, side) > 1e-4 ? normalize(side) : float3(1, 0, 0);
                 float streak = smoothstep(0.45, 0.8, MapFbm(float2(dot(p, side) * 1.9, p.y * 0.23))) * steep;
@@ -109,7 +106,7 @@ Shader "CarParty/ParkFerry Wet"
                 albedo *= 1 - _Cracks * 0.6 * crack;
                 albedo *= 1 - _Darken * saturate(puddle + damp * 0.5) - _Streaks * 0.55 * streak;
 
-                // grain pushes the facet's normal about where it is dry; a puddle lies flat
+                // grain pushes the facet's normal about where dry; a puddle lies flat
                 const float e = 0.05;
                 float2 g = p.xz * 5.5;
                 float h = MapNoise(g), hx = MapNoise(g + float2(e, 0)), hy = MapNoise(g + float2(0, e));

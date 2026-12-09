@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>Drives a bot's car on the host from the mode's goal (<see cref="GameMode.GetBotGoal"/>): road graph or arena map (<see cref="BotGrid"/>) routing, wall, edge, car and traffic avoidance, drift goals, stuck handling. Writes the car's input like a player's keys.</summary>
+    /// <summary>Drives a bot's car on the host from the mode's goal (GameMode.GetBotGoal): routing, avoidance, drift goals, stuck handling; writes input like a player's keys</summary>
     [RequireComponent(typeof(NetworkPlayer))]
     public class BotDriver : MonoBehaviour
     {
@@ -355,11 +355,7 @@ namespace CarParty.Players
             return Mathf.Clamp(push, -1f, 1f);
         }
 
-        /// <summary>
-        /// No ground a little way ahead (further the faster it goes): true, with <see cref="edgeSteer"/> toward the side with ground.
-        /// A car just ahead does not count; off the ground it does not look. A drop within braking distance sets <paramref name="speedCap"/>.
-        /// With <paramref name="gaps"/> a narrower hole is a drop too, and no ground ahead or to either side is a dead end (<see cref="edgeDeadEnd"/>).
-        /// </summary>
+        /// <summary>No ground a little way ahead (further the faster it goes): true, with edgeSteer toward ground; a car ahead does not count; a drop within braking distance sets speedCap; with gaps a narrower hole is a drop too, and no ground ahead or beside is a dead end (edgeDeadEnd)</summary>
         bool EdgeAhead(float speed, bool gaps, out float speedCap)
         {
             speedCap = float.MaxValue;

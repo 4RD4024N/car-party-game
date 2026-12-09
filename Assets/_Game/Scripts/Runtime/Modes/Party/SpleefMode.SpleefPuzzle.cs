@@ -62,7 +62,7 @@ namespace CarParty.Modes
 
         bool PuzzleCarved(int x, int z) => PuzzleIslandOf(x, z) < 0 && !PuzzleOnBridge(x, z);
 
-        // Bridge k (0 south, 1 north, 2 west, 3 east), a step along it, a lane across it.
+        // Bridge k (0 south, 1 north, 2 west, 3 east), a step along it, a lane across it
         int PuzzleBridgeCell(int k, int step, int lane)
         {
             int along = PuzzleIsland + step, b = PuzzleBridgeRow;

@@ -9,19 +9,11 @@ using UnityEngine.SceneManagement;
 namespace CarParty.TrackGen.Game.EditorTools
 {
     /// <summary>
-    /// The race mode's four generated tracks: each laid out as a designer would describe it (straights and
-    /// arcs, <see cref="TrackSketch"/>), closed exactly, built by the generator into a scene of its own
-    /// (Maps/Map_Race_&lt;Key&gt;), put in the build and made the race's whole map list in the Playground.
-    /// <list type="bullet">
-    /// <item>Meadow (Çayır Halkası): ~1.3 km, wide, flat, flowing bends: the easy one.</item>
-    /// <item>Valley (Vadi Pisti): ~1.9 km, a chicane, a banked sweeper, a hairpin and an S, rolling ground.</item>
-    /// <item>Summit (Zirve Yolu): ~2.7 km, narrow, four climbing switchbacks, tight esses and a long fast descent.</item>
-    /// <item>Marina (Marina Gecesi): ~2.4 km, flat and wide, floodlit at dusk (Gulf Night biome): a long start straight with
-    /// the pit lane, a hairpin into a long back straight, then a twisty run round the marina.</item>
-    /// </list>
-    /// The scenes hold only the generator and its definition: the track is built as the scene loads (a second or so, behind
-    /// the loading screen). Building again only makes what is missing: a track that is there keeps every change made to it in
-    /// the editor; Reset Race Mode Track puts one back to its layout here.
+    /// The race mode's four generated tracks (sketched as straights and arcs, closed exactly, one scene each under
+    /// Maps/Map_Race_&lt;Key&gt;): Meadow ~1.3 km easy and flowing, Valley ~1.9 km chicane, sweeper, hairpin and S,
+    /// Summit ~2.7 km narrow with climbing switchbacks, Marina ~2.4 km flat and floodlit at dusk (Gulf Night biome).
+    /// The scenes hold only the generator and its definition; the track is built as the scene loads. Building again only
+    /// makes what is missing, so editor changes survive; Reset Race Mode Track puts one back to its layout.
     /// </summary>
     public static class RaceModeTracks
     {
@@ -38,7 +30,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         const string MeadowBiomePath = BiomesFolder + "/Biome_Meadow.asset";
         const string GulfBiomePath = CarParty.TrackGen.EditorTools.GulfNightKit.BiomePath;
 
-        /// <summary>Far from the Playground's own ground, as the old modelled tracks were.</summary>
+        /// <summary>Far from the Playground's own ground.</summary>
         static readonly Vector3 WorldPosition = new(-5000f, 0f, -5000f);
 
         /// <summary>A straight (<c>arc</c> 0) or an arc (degrees, positive right), climbing <c>rise</c> metres.</summary>
@@ -212,8 +204,7 @@ namespace CarParty.TrackGen.Game.EditorTools
 
         static string Build(Preset preset, Material asphalt, bool reset)
         {
-            // The definition holds the track's shape and look, and the editor's changes: only ever written when it is new or
-            // when asked to be reset.
+            // definition holds shape, look and editor changes: written only when new or reset
             string defPath = $"{TracksFolder}/Race_{preset.key}.asset";
             var definition = AssetDatabase.LoadAssetAtPath<TrackDefinition>(defPath);
             bool fresh = !definition;
@@ -228,8 +219,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath))
                 return Report(scenePath, definition, CreateScene(preset, definition, asphalt, scenePath));
 
-            // The scene is there: it keeps its generator (and the materials set on it); only pointed at the definition again
-            // if it lost it, and the track built afresh to check it when its definition was just written.
+            // an existing scene keeps its generator and materials; only re-pointed at the definition if it lost it
             var scene = SceneManager.GetSceneByPath(scenePath);
             bool opened = !scene.isLoaded;
             if (opened) scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
@@ -250,7 +240,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                     : $"[TrackGen] {scenePath}: kept as it is (Reset Race Mode Track puts it back to its layout).";
             }
             if (opened) EditorSceneManager.CloseScene(scene, true);
-            if (!generator || !(fresh || reset)) Debug.Log(report); // Report logs its own
+            if (!generator || !(fresh || reset)) Debug.Log(report);
             return report;
         }
 

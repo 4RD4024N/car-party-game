@@ -9,8 +9,7 @@ using Random = UnityEngine.Random;
 
 namespace CarParty.Impact
 {
-    /// <summary>A car scraping along something (docs/IMPACT_PLAN.md sections 5 and 7): lasting contact sliding at 3 m/s or more.
-    /// A state, not an event: worked out from contacts where simulated (Report), sent as one byte (Packed), drawn by every machine scaled by Heat: spark spray (FxBursts.Scrape), flickering light and fading wall scuff (ScuffDecals), two crossfaded sound loops, driver rumble.</summary>
+    /// <summary>A car scraping along something (docs/IMPACT_PLAN.md sections 5 and 7): lasting contact sliding at 3 m/s or more. A state, not an event: computed where simulated (Report), sent as one byte (Packed), drawn on every machine scaled by Heat (sparks, light, wall scuff, two sound loops, rumble)</summary>
     [DisallowMultipleComponent]
     public class CarScrape : MonoBehaviour
     {
@@ -163,7 +162,7 @@ namespace CarParty.Impact
             candidateSlide = 0f;
         }
 
-        /// <summary>0..1 heat of a scrape at speed m/s along, pressed with pressG g (0 unknown: leaning normally); mostly speed, a hard press hotter, a light brush cooler.</summary>
+        /// <summary>0..1 heat of a scrape at speed m/s along, pressed with pressG g (0 unknown); mostly speed, a hard press hotter</summary>
         public static float HeatOf(float speed, float pressG = 0f)
         {
             float s = Mathf.InverseLerp(StartSpeed * 0.7f, FullSpeed, speed);
@@ -362,7 +361,7 @@ namespace CarParty.Impact
             else scuffChain = false;
         }
 
-        /// <summary>Finds the wall at the contact (ray from the car's side, never the car itself or another car) and stamps a streak every ScuffSpacing from the last stamp; a gap, corner or other object starts a new chain, a wall no longer touching ends it.</summary>
+        /// <summary>Finds the wall at the contact (ray from the car's side, never a car) and stamps a streak every ScuffSpacing; a gap, corner or other object starts a new chain, losing contact ends it</summary>
         void LayScuff(Vector3 point, Vector3 normal)
         {
             if (!FindWall(point, normal, out var hit))

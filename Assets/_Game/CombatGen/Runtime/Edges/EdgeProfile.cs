@@ -2,10 +2,7 @@ using System;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// One side of the road at one sample, outwards: the shoulder (a road band), the verge (drivable, slow, a little
-    /// bumpy), then the edge's shape, a mix of two kinds where one stretch hands over to the next.
-    /// </summary>
+    /// <summary>One side of the road at one sample, outwards: shoulder, verge, then the edge shape (a mix of two kinds at a handover).</summary>
     [Serializable]
     public struct EdgeProfile
     {

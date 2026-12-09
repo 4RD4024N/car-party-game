@@ -1,7 +1,5 @@
-// A flash of light (FxLibrary's flare: blasts, hits, muzzles, the glowing heart of a jet), drawn: a white-hot middle in a
-// halo of the particle's colour, and a few thin rays, no two flashes with the same ones (how many reach how far comes from
-// the particle's random number). Melts into what it touches (_SoftDistance). _Plus 1: the repair kit's cross in place of it.
-// Reads FxLibrary's aged vertex streams: TEXCOORD0.z age, .w the particle's random number.
+// flash of light (FxLibrary flare: blasts, hits, muzzles, jet hearts), drawn: white-hot middle, halo in the particle colour, a few rays that differ per flash (particle random number)
+// _Plus 1 draws the repair kit's cross instead; reads aged streams: TEXCOORD0.z age, .w random number
 Shader "CarParty/Fx Flare"
 {
     Properties
@@ -72,7 +70,6 @@ Shader "CarParty/Fx Flare"
 
                 if (_Plus > 0.5)
                 {
-                    // the cross: solid arms, a soft glow round them, brighter towards the middle
                     float2 a = abs(c);
                     float d = min(max(a.x - 0.8, a.y - 0.24), max(a.x - 0.24, a.y - 0.8));
                     half arm = d <= 0.0 ? 1.0 : saturate(1.0 - d / 0.14) * 0.45;
@@ -83,7 +80,6 @@ Shader "CarParty/Fx Flare"
                 {
                     half core = exp(-r * r * 11.0);
                     half halo = exp(-r * r * 3.2) * 0.4;
-                    // rays: each its own length, thin as a needle at the tip
                     float n = max(1.0, round(_Rays));
                     float seed = i.uvAgeSeed.w;
                     float turn = (atan2(c.y, c.x) / 6.2832 + 0.5) * n;

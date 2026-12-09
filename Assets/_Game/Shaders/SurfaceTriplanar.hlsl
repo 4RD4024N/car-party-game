@@ -1,4 +1,4 @@
-// The triplanar surface functions of "CarParty/Surface Triplanar", shared with the modelled maps' ground ("CarParty/Map Ground").
+// triplanar surface functions of "CarParty/Surface Triplanar", shared with "CarParty/Map Ground"
 // The including shader declares UnityPerMaterial first, with: _BaseMap_ST, _BaseColor, _Metallic, _Smoothness, _SurfaceIndex, _SurfaceUse, _SurfaceStrength,
 // _NormalStrength, _SurfaceObjectSpace, _DetailContrast, _BaseContrast, _TileBreak, _MacroShade, _Finish, _Weathering.
 #ifndef CARPARTY_SURFACE_TRIPLANAR_INCLUDED
@@ -106,7 +106,6 @@ void FinishAndWeather(inout SurfaceResult r, float finish, float3 positionWS, fl
         p = float3(dot(d, ax), dot(d, ay), dot(d, az));
         n = float3(dot(normalWS, ax), dot(normalWS, ay), dot(normalWS, az));
     }
-    // glass and chrome stay clean, rubber and metal take it half
     float k = _Weathering * (finish > 2.5 && finish < 4.5 ? .25 : (finish > 1.5 && finish < 5.5 ? .6 : 1));
     float2 slant = float2(p.x + p.y * .31, p.z - p.y * .47);
     float tone = SurfaceNoise(slant * .29) * .62 + SurfaceNoise(slant * 1.37 + 9.1) * .38;
@@ -114,7 +113,6 @@ void FinishAndWeather(inout SurfaceResult r, float finish, float3 positionWS, fl
     float up = saturate(n.y * 1.4 - .3);
     float dust = smoothstep(.5, .86, SurfaceNoise(p.xz * .17 + 31.7) * .7 + SurfaceNoise(p.xz * .93) * .3);
     shade *= 1 - dust * up * .13 * k;
-    // streaks: noise long in height, short along the wall
     float side = saturate(1 - abs(n.y) * 1.6);
     float along = p.x * n.z - p.z * n.x;
     float streak = smoothstep(.58, .92, SurfaceNoise(float2(along * 1.9, p.y * .09 + along * .05)));
@@ -173,7 +171,6 @@ SurfaceResult SampleSurfaceAs(half3 flat, float index, bool asDetail, float3 pos
         color += c * w.z; ms += m * w.z;
         tnSum += half3(-t.x * s.z, t.y, t.z * s.z) * w.z;
     }
-    // slanted plane so walls and floors both get a slow shade
     float macro = SurfaceNoise(float2(p.x + p.y * .37, p.z - p.y * .53) * .11);
     color *= 1 + (macro - .5) * 2 * _MacroShade;
     float3 frameNormal = normalize((float3)tnSum + n * 1e-4);

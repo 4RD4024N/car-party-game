@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen.Game
 {
-    /// <summary>
-    /// After every build, makes the map a combat race track: gates, grid and the bots' path in a <see cref="RaceTrackSet"/>,
-    /// boxes, pads and corridor in a <see cref="CombatTrackData"/> beside it, boost pads on the road, impact surfaces, and
-    /// the map link that hands the set to the combat race when the scene loads.
-    /// </summary>
+    /// <summary>After every build, makes the map a combat race track: gates, grid, bot path, boxes, pads, impact surfaces and the map link.</summary>
     [DisallowMultipleComponent]
     public class CombatRaceSetup : MonoBehaviour, ICombatBuildStep
     {

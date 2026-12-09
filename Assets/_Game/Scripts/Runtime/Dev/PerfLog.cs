@@ -15,10 +15,7 @@ using Debug = UnityEngine.Debug;
 
 namespace CarParty.Dev
 {
-    /// <summary>
-    /// Development builds only (<c>-noperflog</c> turns it off): records main-thread time of every profiler marker and writes a report every
-    /// <see cref="WindowSeconds"/> to persistentDataPath/PerfLogs; much slower frames are written at once with their costliest markers. Times are inclusive.
-    /// </summary>
+    /// <summary>Dev builds only (<c>-noperflog</c> disables): main-thread time per profiler marker, reported to persistentDataPath/PerfLogs every <see cref="WindowSeconds"/>. Times are inclusive.</summary>
     public class PerfLog : MonoBehaviour
     {
         const float WindowSeconds = 10f;

@@ -6,7 +6,7 @@ using Random = UnityEngine.Random;
 
 namespace CarParty.Impact
 {
-    /// <summary>Sound of a hit (docs/IMPACT_PLAN.md section 5): what was hit sounds in its own voice (louder with speed, higher when lighter), the car body layers come in only as the hit carries energy. Goes through the hit limiter and voice pool.</summary>
+    /// <summary>Sound of a hit (docs/IMPACT_PLAN.md section 5): what was hit sounds in its own voice (louder with speed, higher when lighter), car body layers join as energy grows; goes through the hit limiter and voice pool</summary>
     public static class ImpactAudio
     {
         /// <summary>One layer of a hit: clip, volume, pitch, range (m).</summary>

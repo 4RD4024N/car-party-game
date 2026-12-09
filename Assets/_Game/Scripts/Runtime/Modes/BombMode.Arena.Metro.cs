@@ -4,10 +4,9 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The bomb's fourth arena, built in code on every machine: Metro Istasyonu, a late-night open-cut metro interchange
-    /// 140 m across at <see cref="MetroCenter"/>. Two track trenches (car lane plus train lane, drawbridge crossings), a ticket
-    /// hall between them, platforms and a mezzanine outside, glass roof, city towers. The twist is the trains
-    /// (<see cref="BombMetroRig"/>), host-timed as an arena hazard. Wired in by <see cref="BuildMetro"/>,
+    /// The bomb's fourth arena, built in code on every machine: Metro Istasyonu, an open-cut metro interchange 140 m across
+    /// at <see cref="MetroCenter"/>. Two track trenches (car lane plus train lane), a ticket hall, platforms, mezzanine.
+    /// The twist is the trains (<see cref="BombMetroRig"/>), host-timed as an arena hazard. Wired in by <see cref="BuildMetro"/>,
     /// <see cref="MetroSpawnPose"/>, <see cref="TickMetroHazards"/> and <see cref="MetroNavigation"/>.
     /// </summary>
     public partial class BombMode
@@ -120,7 +119,6 @@ namespace CarParty.Modes
                     }
         }
 
-        // one trench (t = +1 north, -1 south)
         void MetroTrench(int t, FlatMarks marks)
         {
             float laneMid = t * (MetroTrenchIn + MetroLaneSplit) * 0.5f;
@@ -460,7 +458,7 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(arenaRoot, false);
             at.transform.position = MetroCenter;
-            // late night: cold moon, navy sky, fog that fades the far towers, ambient kept up under the strips
+            // cold moon, navy sky, fog fading the far towers, ambient kept up under the strips
             at.AddComponent<Fx.DriftAtmosphere>().Within(500f).ClearToSky()
                 .Configure(new Vector3(58f, -35f, 0f), new Color(0.62f, 0.7f, 1f), 0.45f, new Color(0.035f, 0.045f, 0.08f), 0.0045f,
                     new Color(0.015f, 0.02f, 0.05f), new Color(0.34f, 0.38f, 0.52f), new Color(0.3f, 0.3f, 0.34f), new Color(0.12f, 0.12f, 0.14f), 1.05f);
@@ -489,7 +487,7 @@ namespace CarParty.Modes
             metroLastTrench = -1;
         }
 
-        /// <summary>Host, every Tick on the metro: a train through one trench, then the other, every 12-18 s (3 s of bells first).</summary>
+        /// <summary>Host, every Tick on the metro: a train through one trench, then the other, every 12-18 s.</summary>
         void TickMetroHazards()
         {
             var net = PartyModeNet.Instance;
@@ -549,7 +547,7 @@ namespace CarParty.Modes
                     P(x, t * 64f, MetroMezzHeight);
                 }
             }
-            // Short links only: a long one would run straight over a trench.
+            // short links only: a long one would run straight over a trench
             return new BotNavGraph(points, 20f);
         }
     }

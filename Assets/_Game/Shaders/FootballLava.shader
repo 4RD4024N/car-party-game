@@ -1,5 +1,5 @@
-// Flowing lava for the football volcano: cooled plates drifting over the melt, read from one tiling texture
-// (R plates, G grain, B large heat noise). World-space by default; _UseUV 1 follows the mesh UVs (falls).
+// flowing lava for the football volcano: cooled plates drifting over the melt, from one tiling texture
+// (R plates, G grain, B heat noise); world space by default, _UseUV 1 follows mesh UVs (falls)
 Shader "CarParty/Football Lava"
 {
     Properties

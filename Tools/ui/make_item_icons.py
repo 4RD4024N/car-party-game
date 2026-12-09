@@ -61,10 +61,10 @@ def homing():
 def gun():
     im, d = canvas()
     for x in (116, 256, 396):
-        d.ellipse([x - 46, 60, x + 46, 250], fill=W)                 # the bullet's nose
+        d.ellipse([x - 46, 60, x + 46, 250], fill=W)
         d.rectangle([x - 46, 160, x + 46, 250], fill=W)
-        d.rectangle([x - 54, 272, x + 54, 420], fill=W)             # the case
-        d.rounded_rectangle([x - 62, 436, x + 62, 470], 10, fill=W)  # its rim
+        d.rectangle([x - 54, 272, x + 54, 420], fill=W)
+        d.rounded_rectangle([x - 62, 436, x + 62, 470], 10, fill=W)
     return im
 
 
@@ -72,7 +72,7 @@ def oil():
     im, d = canvas()
     disc(d, (256, 262), 112)
     d.polygon([(256, 34), (160, 206), (352, 206)], fill=W)
-    d.arc([186, 196, 300, 330], 100, 170, fill=CLEAR, width=22)      # the drop's shine
+    d.arc([186, 196, 300, 330], 100, 170, fill=CLEAR, width=22)
     d.ellipse([52, 404, 460, 484], fill=W)
     d.ellipse([150, 424, 300, 452], fill=CLEAR)
     return im
@@ -90,9 +90,9 @@ def shockwave():
 
 def nitro():
     im, d = canvas()
-    d.rounded_rectangle([214, 150, 414, 480], 66, fill=W)   # the bottle
-    d.rectangle([278, 96, 350, 170], fill=W)                # its neck
-    d.rounded_rectangle([250, 52, 378, 108], 16, fill=W)    # the valve
+    d.rounded_rectangle([214, 150, 414, 480], 66, fill=W)
+    d.rectangle([278, 96, 350, 170], fill=W)
+    d.rounded_rectangle([250, 52, 378, 108], 16, fill=W)
     bolt(d, (314, 318), 0.62, CLEAR)
     for y, x in ((220, 60), (300, 28), (380, 76)):
         line(d, [(x, y), (164, y)], 26)
@@ -178,7 +178,7 @@ def boost_thief():
     ring(d, c, 126, 84, 180, 360)
     for x in (88, 340):
         d.rectangle([x, 214, x + 84, 360], fill=W)
-        d.rectangle([x, 296, x + 84, 314], fill=CLEAR)      # the pole's end
+        d.rectangle([x, 296, x + 84, 314], fill=CLEAR)
     bolt(d, (256, 398), 0.5)
     return im
 

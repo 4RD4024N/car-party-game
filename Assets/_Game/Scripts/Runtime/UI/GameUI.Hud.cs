@@ -188,7 +188,6 @@ namespace CarParty.UI
 
             speedo = With(new VisualElement(), "speedo");
             speed = Text("0", "hud-text", "speed");
-            // the dial is drawn (HudGauge): the speed and the nitro tank as arcs, the number laid over its face
             var dial = With(new VisualElement(), "speedo-dial");
             gauge = new Hud.HudGauge();
             dial.Add(gauge);

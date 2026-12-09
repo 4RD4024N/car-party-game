@@ -1,9 +1,7 @@
 """
-The small three-door off-roader ("Niva"): a tall narrow box on big wheels - upright dark front panel with round
-lamps and the turn lamps over them, a bonnet that wraps down onto the wings, slab flanks with flared wheel openings,
-bright bumper bars with black ends, tall rear lamps, a raked tailgate. Built for Unity (ARABA_MODELI_TEKNIK.md) from
-designed surfaces (carskin.py), with the details and wheels of carparts.py / carwheels.py. Same wheelbase, track,
-tyre size and bounding box as the model before it. No lettering.
+The small three-door off-roader ("Niva"): tall narrow box on big wheels. No lettering.
+Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py / carwheels.py. Same wheelbase, track,
+tyre size and bounding box as the model before it.
 
   blender -b --python gen_lada_niva.py -- <out .blend>
 

@@ -8,11 +8,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The city map generator's window (Car Party/Map Generator): pick or make a city, change its seed and settings, see the plan
-    /// at once and the city in the scene on request, and put it in Hırsız Polis (a scene that builds it on load) or Trafikte
-    /// Saklambaç (built in code each round). The modes only keep the definition, so later changes to it reach them by themselves.
-    /// </summary>
+    /// <summary>Map generator window (Car Party/Map Generator): edit a city's seed and settings, preview the plan, put it in a mode.</summary>
     public class CityGenWindow : EditorWindow
     {
         const string PreviewName = "CityGen Önizleme";
@@ -198,7 +194,6 @@ namespace CarParty.EditorTools
             EditorGUILayout.EndScrollView();
         }
 
-        // ---------- the plan ----------
 
         void Plan()
         {
@@ -289,7 +284,6 @@ namespace CarParty.EditorTools
             return CityLayoutPlanner.Quad(new Vector2(box.center.x, box.center.z), f, box.size.z, box.size.x);
         }
 
-        // ---------- the city in the scene ----------
 
         void BuildPreview(bool frame)
         {

@@ -23,7 +23,7 @@ namespace CarParty.Modes
             public Vector3 from, to;
             public Vector3 dir, left;
             public float length;
-            /// <summary>Where the crossing's own paving ends, from each end.</summary>
+            /// <summary>Where the crossing's own paving ends, from each end</summary>
             public float capA, capB;
             public float LaneOffsetHere => avenue ? AvenueLaneOffset : LaneOffset;
             public float StopA => Mathf.Max(StopBackMin, capA + 1.5f);
@@ -39,7 +39,7 @@ namespace CarParty.Modes
 
         public const int NodeCount = 49;
         public static readonly List<Street> Streets = new();
-        /// <summary>The streets at each crossing, anticlockwise.</summary>
+        /// <summary>The streets at each crossing, anticlockwise</summary>
         public static readonly List<int>[] AtNode = new List<int>[NodeCount];
         static bool ready;
 

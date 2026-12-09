@@ -50,49 +50,49 @@ W = 8.0
 RAIL_H, WALL_H = 1.4, 8.0
 # corners of the lap, in driving order: x, y, fillet radius (each straight between two must hold both tangent lengths)
 CORNERS = [
-    (-400.0, -110.0, 60.0),     # the west leg onto the start straight
-    (-120.0, -110.0, 70.0),     # fast right into the south jungle
-    (-60.0, -290.0, 50.0),      # left
-    (60.0, -280.0, 60.0),       # left, up to the south crest
-    (100.0, -170.0, 45.0),      # right: the esses along the riverbank
-    (210.0, -150.0, 50.0),      # right, down the jungle
-    (250.0, -360.0, 35.0),      # the south hairpin: left ...
-    (330.0, -360.0, 35.0),      # ... left
-    (340.0, -170.0, 50.0),      # right
+    (-400.0, -110.0, 60.0),
+    (-120.0, -110.0, 70.0),
+    (-60.0, -290.0, 50.0),
+    (60.0, -280.0, 60.0),
+    (100.0, -170.0, 45.0),
+    (210.0, -150.0, 50.0),
+    (250.0, -360.0, 35.0),
+    (330.0, -360.0, 35.0),
+    (340.0, -170.0, 50.0),
     (425.0, -100.0, 40.0),      # kink left into the tunnel (x 425)
-    (425.0, 170.0, 100.0),      # fast kink left along the escarpment
-    (395.0, 330.0, 100.0),      # fast kink right
-    (395.0, 440.0, 40.0),       # the NE hairpin: left ...
-    (320.0, 440.0, 35.0),       # ... left
+    (425.0, 170.0, 100.0),
+    (395.0, 330.0, 100.0),
+    (395.0, 440.0, 40.0),
+    (320.0, 440.0, 35.0),
     (320.0, 110.0, 40.0),       # right onto the Brachio straight (y 110)
-    (0.0, 110.0, 55.0),         # long right up the north jungle
-    (40.0, 300.0, 60.0),        # right
-    (200.0, 330.0, 50.0),       # left
-    (190.0, 530.0, 45.0),       # left, up to the crest
-    (-100.0, 560.0, 70.0),      # left, the crest along the valley's north side
-    (-250.0, 470.0, 50.0),      # kink right
-    (-420.0, 470.0, 60.0),      # left, down
-    (-450.0, 330.0, 70.0),      # right: the far-west loop
-    (-760.0, 310.0, 60.0),      # left
-    (-780.0, 180.0, 55.0),      # left
-    (-600.0, 145.0, 90.0),      # kink left
+    (0.0, 110.0, 55.0),
+    (40.0, 300.0, 60.0),
+    (200.0, 330.0, 50.0),
+    (190.0, 530.0, 45.0),
+    (-100.0, 560.0, 70.0),
+    (-250.0, 470.0, 50.0),
+    (-420.0, 470.0, 60.0),
+    (-450.0, 330.0, 70.0),
+    (-760.0, 310.0, 60.0),
+    (-780.0, 180.0, 55.0),
+    (-600.0, 145.0, 90.0),
     (-400.0, 180.0, 50.0),      # right onto the west leg (x -400): the split
 ]
-F0, F1, BOW = 105.0, -45.0, 30.0        # the split on the west leg: y where it leaves / rejoins, how far west the main bridge bows
+F0, F1, BOW = 105.0, -45.0, 30.0
 Z_FORK = 4.0
-BX0, BX1 = -403.0, -392.0               # the short bridge's edges
-DECK = (82.0, -2.0)                     # y of the log decks
-TUN0, TUN1 = -55.0, 50.0                # the cliff block's south and north faces
+BX0, BX1 = -403.0, -392.0
+DECK = (82.0, -2.0)
+TUN0, TUN1 = -55.0, 50.0
 TUN_Z = 3.0
 BLOCK_X0, BLOCK_X1, BLOCK_TOP = 405.0, 470.0, 44.0
 ROOF = TUN_Z + 9.0
-CURT = (-48.0, 8.0)                     # the main fall's y span
+CURT = (-48.0, 8.0)
 WATER_Z, BED_Z = -5.0, -7.0
-NS_Y, NS_Z = 110.0, 5.0                 # the Brachio straight
-XC, RC, WALK = 170.0, 18.0, 55.0        # the walk: middle x, half the distance between its crossings, reach either side of the road
-GAP = 7.0                               # half the rail gap at a crossing
+NS_Y, NS_Z = 110.0, 5.0
+XC, RC, WALK = 170.0, 18.0, 55.0
+GAP = 7.0
 BOARD = 85.0                            # the warning boards: this far before / after the crossings (on the straight)
-FOSSIL = (150.0, -130.0)                # the giant's bones: between the riverbank esses and the water
+FOSSIL = (150.0, -130.0)
 
 ROADC, ROADC2, SHOULDER, LINE = "4a3a2c", "3a2e22", "8a6a44", "d9c79e"
 WOOD, WOOD2, WOOD3, WOOD4 = "6b4a2e", "5a4332", "7a5a3c", "45331f"
@@ -142,7 +142,7 @@ def centre_line():
         m = math.hypot(mx, my)
         o = (cx + mx / m * r / math.sin(half), cy + my / m * r / math.sin(half))
         arcs.append((t0, t1, o, r))
-    for k in range(n):      # no fillet may run past the next one's start
+    for k in range(n):
         t1, nx = arcs[k][1], arcs[(k + 1) % n][0]
         cx, cy, _ = CORNERS[k]
         qx, qy, _ = CORNERS[(k + 1) % n]
@@ -198,7 +198,7 @@ S = np.concatenate(([0.0], np.cumsum(SEG)[:-1]))
 LAP = float(SEG.sum())
 T = np.roll(C, -1, axis=0) - np.roll(C, 1, axis=0)
 T /= np.hypot(*T.T)[:, None]
-NL = np.stack((-T[:, 1], T[:, 0]), axis=1)   # left of travel: into the loop
+NL = np.stack((-T[:, 1], T[:, 0]), axis=1)
 
 
 def find_i(x, y):
@@ -209,7 +209,7 @@ def find_s(x, y):
     return float(S[find_i(x, y)])
 
 
-s_e0 = find_s(-170, -110)                       # the start straight's flat ends
+s_e0 = find_s(-170, -110)
 s_t0, s_t1 = find_s(425, -64), find_s(425, 60)
 s_n0, s_n1 = find_s(280, NS_Y), find_s(68, NS_Y)
 s_c0, s_c1 = find_s(-100, 560), find_s(-250, 470)
@@ -532,7 +532,7 @@ def brachio():
     mb = MB()
     rings = [ring_y(-3.7, 6.5, 1.5, 1.2, n=8), ring_y(-2.0, 6.65, 2.35, 1.75, n=8), ring_y(0.3, 6.75, 2.65, 2.0, n=8), ring_y(2.6, 6.95, 2.3, 1.85, n=8), ring_y(4.0, 7.35, 1.3, 1.15, n=8)]
     loft_y(mb, rings, (SKIN, SKIN2, SKIN, SKIN))
-    for y, rx in ((-1.6, 2.47), (0.6, 2.68), (2.2, 2.4)):     # bolted panels along the flanks, proud of the skin
+    for y, rx in ((-1.6, 2.47), (0.6, 2.68), (2.2, 2.4)):
         for s in (-1, 1):
             x = s * rx
             mb.face([(x, y - 0.5, 6.3), (x, y + 0.5, 6.3), (x, y + 0.5, 7.2), (x, y - 0.5, 7.2)], PANEL, hint=(s, 0, 0))
@@ -661,7 +661,6 @@ def land_z(X, Y):
     z = np.where(wet & (dr < h), BED_Z, np.where(wet & (dr < h + 24.0), np.minimum(z, bank), z))
     ch = (X > 455.0) & (np.abs(Y - 0.5 * (CURT[0] + CURT[1]) - np.where(X > 480.0, 9.0 * np.sin(X / 41.0), 0.0)) < 36.0)
     z = np.where(ch, np.minimum(z, BLOCK_TOP - 0.6), z)
-    # the walkers' meadow, flat, a quarter of a metre under the road
     z = np.where(in_meadow(X, Y), NS_Z - 0.25, z)
     return z
 
@@ -766,7 +765,6 @@ def cliff():
     ysv = [Y0 + (Y1 - Y0) * k / n for k in range(n + 1)]
     for k in range(n):
         rock.face([(x0, ysv[k], roof), (x0, ysv[k + 1], roof), (x0, ysv[k + 1], top), (x0, ysv[k], top)], colr(k), hint=(-1, 0, 0))
-    # the west face under the roof, closed outside the fall's span
     for ya, yb in ((Y0, CURT[0]), (CURT[1], Y1)):
         rock.face([(x0, ya, ledge), (x0, yb, ledge), (x0, yb, roof), (x0, ya, roof)], ROCK2, hint=(-1, 0, 0))
     solid.face([(x0, Y0, WATER_Z - 3.0), (x0, Y1, WATER_Z - 3.0), (x0, Y1, ledge), (x0, Y0, ledge)], ROCK, hint=(-1, 0, 0))
@@ -1027,7 +1025,7 @@ def start_line():
 
 
 START = (-230.0, -110.0)                # gate 0, the start / finish line
-GATE_STEP = 240.0                       # about this far between gates
+GATE_STEP = 240.0
 
 
 def gate_stations():

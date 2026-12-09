@@ -3,8 +3,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The paint war's floor as fine texels (0 bare, 1-8 a paint), with how many each paint holds. Positions are metres from the floor's low corner.
-    /// The host's is the score; a client's is what it shows, painted from the cars it sees and put right by the host's rows (<see cref="Decode"/>).
+    /// The paint war's floor as fine texels (0 bare, 1-8 a paint); positions are metres from the low corner.
+    /// The host's is the score; a client's is only shown and put right by the host's rows (<see cref="Decode"/>).
     /// </summary>
     public sealed class PaintGrid
     {

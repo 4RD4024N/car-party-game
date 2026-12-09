@@ -8,7 +8,7 @@ namespace CarParty.Modes
     /// <summary>"Mini Bahçe": a tiny car in a garden, built as a <see cref="StuntTrack"/> the mode runs like any other, with its own road under the track's root.</summary>
     public sealed partial class StuntGardenTrack
     {
-        /// <summary>The map from <paramref name="start"/> heading +Z; runs off to +X, the road at most 57 m to -X.</summary>
+        /// <summary>The map from start heading +Z; runs off to +X, the road at most 57 m to -X</summary>
         public static StuntTrack Build(Vector3 start) => new StuntGardenTrack(start).Compose();
 
         const float HalfWidth = 6f;
@@ -268,7 +268,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A rolling road, <paramref name="count"/> bumps <paramref name="height"/> tall (a car lifts a little off each at speed).</summary>
+        /// <summary>A rolling road, count bumps height tall (a car lifts a little off each at speed)</summary>
         StuntGardenTrack Bumps(float length, float height, int count)
         {
             Vector3 p0 = position, f = heading;
@@ -282,7 +282,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>Swings left and right of a straight line <paramref name="waves"/> times out to <paramref name="swing"/> m, banked into each bend, ending on the same line and heading.</summary>
+        /// <summary>Swings left and right of a straight line waves times out to swing m, banked into each bend, ending on the same line and heading</summary>
         StuntGardenTrack Slalom(float length, float swing, int waves, float bank)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -310,7 +310,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>One roll round the inside of a tube of <paramref name="radius"/> over <paramref name="length"/> m, first toward <paramref name="side"/> (+1 right).</summary>
+        /// <summary>One roll round the inside of a tube of radius over length m, first toward side (+1 right)</summary>
         StuntGardenTrack Corkscrew(float length, float radius, float side)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -326,7 +326,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>Narrows to <paramref name="narrowest"/> and back. No checkpoint and runs into the next piece: follow with a straight of 30 m or more.</summary>
+        /// <summary>Narrows to narrowest and back. No checkpoint and runs into the next piece: follow with a straight of 30 m or more.</summary>
         StuntGardenTrack LeafBridge(float length, float narrowest)
         {
             Vector3 p0 = position, f = heading;
@@ -338,7 +338,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A straight with a garden sprinkler's arm sweeping round at its middle (StuntTrack's sweeper, dressed).</summary>
+        /// <summary>A straight with a garden sprinkler's arm sweeping round at its middle (StuntTrack's sweeper, dressed)</summary>
         StuntGardenTrack Sprinkler(float length)
         {
             Vector3 at = position + heading * (length * 0.5f);
@@ -367,7 +367,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A straight with two snails crawling from rail to rail across it, each on its own silver trail.</summary>
+        /// <summary>A straight with two snails crawling from rail to rail across it, each on its own silver trail</summary>
         StuntGardenTrack SnailStraight(float length)
         {
             Vector3 p0 = position, f = heading, right = Right;
@@ -456,7 +456,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The road's colliders, as StuntTrack's: one welded mesh for each unbroken run of pieces.</summary>
+        /// <summary>The road's colliders, as StuntTrack's: one welded mesh for each unbroken run of pieces</summary>
         void BuildColliders()
         {
             for (int r = 0; r < runs.Count; r++)

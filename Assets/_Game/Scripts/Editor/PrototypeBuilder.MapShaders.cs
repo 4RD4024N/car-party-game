@@ -6,11 +6,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Materials of the modelled maps' own shaders (Assets/_Game/Shaders/Map*.shader), each made once and kept as an asset in Art/Arenas, so the shaders go into the build
-    /// with the scenes that use them: water (<c>CarParty/Map Water</c>), falls (<c>Map Waterfall</c>), lit things (<c>Map Glow</c>), wet paint (<c>Map Wet Paint</c>),
-    /// ice (<c>Map Ice</c>), a fire's flames (<c>Map Flame</c>) and the ground (<c>Map Ground</c>). The maps' builders set what differs from the shaders' defaults.
-    /// </summary>
+    /// <summary>Materials for the modelled maps' own shaders (Shaders/Map*.shader), kept as assets in Art/Arenas so the build includes the shaders.</summary>
     public static partial class PrototypeBuilder
     {
         /// <summary>The material asset Art/Arenas/<paramref name="file"/>.mat with this shader; one left from another shader is made anew, so it carries nothing over</summary>
@@ -164,11 +160,7 @@ namespace CarParty.EditorTools
         // what a palette cell is on a map's ground (CarParty/Map Ground, the alpha of its _GroundCells)
         const int GroundSand = 1, GroundRock = 2, GroundMown = 3, GroundRough = 4, GroundGreen = 5;
 
-        /// <summary>
-        /// A map's ground: the palette's cells named in <paramref name="grounds"/> (hex colours, space separated) drawn as sand, rock or turf, each set in one colour
-        /// (null: every cell in its own), whatever surface the cells' colours stand for elsewhere. The cells not named are of <paramref name="otherKind"/>, each in its
-        /// own colour (0: the palette's own surfaces, as on CityPalette).
-        /// </summary>
+        /// <summary>A map's ground: cells named in <paramref name="grounds"/> (hex, space separated) drawn as sand, rock or turf; others are of <paramref name="otherKind"/> (0: the palette's own).</summary>
         static Material MapGroundMaterial(string file, int otherKind, params (string hexes, int kind, string colour)[] grounds)
         {
             var m = MapShaderMaterial(file, "CarParty/Map Ground");

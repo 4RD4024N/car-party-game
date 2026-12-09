@@ -30,8 +30,7 @@ namespace CarParty.CombatGen.EditorTools
         /// <summary>Away from the Playground's ground and the other maps (race tracks at -5000/-5000, Dino at 4200/4200).</summary>
         static readonly Vector3 MapPosition = new(-4500f, 100f, 4500f);
 
-        /// <summary>A generated combat map the combat race plays: its definition, scene (only the generator; the map is built as
-        /// it loads, on every machine alike), in the build and in the mode's map list.</summary>
+        /// <summary>A generated combat map for the combat race: definition, scene (generator only) and map list entry.</summary>
         [MenuItem("Car Party/Combat Generator/Combat Map: Meadow")]
         public static void MeadowMap() => CreateMap("Meadow", "Çayır Geçidi", 1);
 
@@ -243,7 +242,7 @@ namespace CarParty.CombatGen.EditorTools
                     style.vergeBumps = 0.12f;
                     style.earthFringe = 3.5f;
                     break;
-                default: // Country
+                default:
                     style.surface = RoadSurfaceMode.Mixed;
                     style.shoulderMin = 0.6f;
                     style.shoulderMax = 1.4f;
@@ -255,8 +254,7 @@ namespace CarParty.CombatGen.EditorTools
             return style;
         }
 
-        /// <summary>Packed earth for the shoulder: the dirt road's texture, a shade lighter, so it reads as the road's worn edge
-        /// running into the earth painted on the land beside it.</summary>
+        /// <summary>Packed earth for the shoulder: the dirt road's texture, a shade lighter.</summary>
         public static Material Shoulder()
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(ShoulderPath);

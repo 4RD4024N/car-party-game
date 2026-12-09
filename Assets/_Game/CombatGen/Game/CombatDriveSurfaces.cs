@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen.Game
 {
-    /// <summary>
-    /// Gives the built road and land the game's drive surfaces: asphalt or dirt road, the road style's shoulder ground
-    /// (gravel unless it says sand, dirt...), and the land by the layer painted where the tyre is (<see cref="CombatTerrainSurfaces"/>).
-    /// </summary>
+    /// <summary>Gives the built road and land the game's drive surfaces; land follows the painted layer under the tyre (<see cref="CombatTerrainSurfaces"/>).</summary>
     [DisallowMultipleComponent]
     public class CombatDriveSurfaces : MonoBehaviour, ICombatBuildStep
     {

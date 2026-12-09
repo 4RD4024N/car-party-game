@@ -219,7 +219,6 @@ def hut(mb):
         mb.face(pts, PLANK, hint=(s, 0, 0))
     roof_slope(mb, 1.9, 3.7, -0.1, 5.2, -3.2, 3.2, 14, 3)
     roof_slope(mb, -2.4, 3.7, -0.1, 5.2, -3.2, 3.2, 14, 8)
-    # Gaps under the eaves, closing the wall box top against the slopes.
     mb.face([(-wx, wy0, wz), (wx, wy0, wz), (wx, wy0, 4.22), (-wx, wy0, 4.22)], PLANK, hint=(0, -1, 0))
     mb.face([(-wx, wy1, wz), (wx, wy1, wz), (wx, wy1, 4.075), (-wx, wy1, 4.075)], PLANK, hint=(0, 1, 0))
     for x in (-2.45, 2.45):
@@ -383,7 +382,7 @@ def village(mb):
     for i, (y0, y1, z) in enumerate(tiers):
         skip = ["-z"]
         if i < 2:
-            skip.append("-y")   # hidden behind the next tier's front
+            skip.append("-y")
         b2(mb, -75, 75, y0, y1, 0, z, STONE_D, top="#4A7838", skip=tuple(skip))
     for i, (y0, y1, z) in enumerate(tiers):
         rows = 2 if y1 - y0 >= 30 else 1

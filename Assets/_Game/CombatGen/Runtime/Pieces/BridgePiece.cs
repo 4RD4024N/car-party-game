@@ -11,11 +11,7 @@ namespace CarParty.CombatGen
         Lake,
     }
 
-    /// <summary>
-    /// The road crosses low ground on a bridge: a winding valley running on across the land, or a lake in a closed bowl.
-    /// The bridge builder gives the road a deck and piers wherever it stands clear of the ground. Narrow and without rails,
-    /// it is a squeeze too, and a car pushed off is put back at its last gate (a fall box fills the low ground below).
-    /// </summary>
+    /// <summary>The road crosses low ground on a bridge (winding valley or lake bowl); narrow and railless, a car pushed off is put back at its last gate.</summary>
     [CombatPiece("bridge")]
     public class BridgePiece : ICombatPiece, IPieceRaceData
     {

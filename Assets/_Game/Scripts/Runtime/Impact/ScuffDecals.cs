@@ -5,11 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.Impact
 {
-    /// <summary>
-    /// URP decal projectors stamped along a scrape (<see cref="CarScrape"/>), parented to what they hit so they ride
-    /// moving props. Strokes come from Resources/Impact/T_ScuffStrokes (Tools/fx/scuff_strokes.py), tinted per car paint
-    /// since the stock decal shader takes no colour. At most <see cref="Max"/> segments live; the oldest is reused.
-    /// </summary>
+    /// <summary>URP decal projectors stamped along a scrape (CarScrape), parented to what they hit; strokes from Resources/Impact/T_ScuffStrokes (Tools/fx/scuff_strokes.py), tinted per car paint; at most Max segments live, the oldest reused</summary>
     public static class ScuffDecals
     {
         public const int Max = 200;

@@ -6,10 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Controls
 {
-    /// <summary>
-    /// Gamepad rumble: short pulses (low motor for weight, high for bite) and a continuous channel for scrapes. Scaled by the
-    /// rumble setting; silent while paused, in menus, unfocused or without a pad.
-    /// </summary>
+    /// <summary>Gamepad rumble: pulses and a continuous scrape channel; silent while paused, in menus, unfocused or without a pad.</summary>
     public static class Rumble
     {
         struct Pulse { public float low, high, until; }

@@ -33,7 +33,6 @@ namespace CarParty.CombatGen.EditorTools
             ViewsGUI();
         }
 
-        // ---- debug views: which ones the scene view draws, kept per user ----
 
         public const string ViewEdges = "CombatGen.View.Edges", ViewPieces = "CombatGen.View.Pieces", ViewBoxes = "CombatGen.View.Boxes",
             ViewFalls = "CombatGen.View.Falls", ViewSight = "CombatGen.View.Sight", ViewJumps = "CombatGen.View.Jumps",
@@ -62,7 +61,6 @@ namespace CarParty.CombatGen.EditorTools
 
         public static bool On(string key, bool fallback) => EditorPrefs.GetBool(key, fallback);
 
-        // ---- pieces by hand ----
 
         static void PiecesGUI(CombatTrackGenerator generator)
         {

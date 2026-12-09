@@ -14,7 +14,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "CombatPoligon.blend")
 OUT_REP = os.path.join(BASE, "ArtSource", "Maps", "_build", "CombatPoligon_report.json")
 OUT_PATH = os.path.join(BASE, "ArtSource", "Tracks", "CombatPoligon.path.json")
 
-# The palette's real cells (Art/City/city_palette.png, surfaces per Art/Surfaces/surfaces.json) for the colours used below.
 REMAP = {
     "8c8c8c": "858585", "808080": "7a7f86", "6e7074": "6b6e66", "33333b": "333339",
     "1a1a1c": "2e2c2a", "2b261f": "2a2826", "5c452e": "5b5146", "66543d": "5b5146", "665c52": "5b5146",
@@ -224,7 +223,7 @@ def tangents(P):
     return t / np.linalg.norm(t, axis=1)[:, None]
 
 T = tangents(R)
-LN = np.stack([-T[:, 1], T[:, 0]], axis=1)   # left of travel
+LN = np.stack([-T[:, 1], T[:, 0]], axis=1)
 
 def road_hw(x, y):
     if abs(y - NORTH) < 0.01 and -310.0 < x < -70.0:
@@ -236,8 +235,8 @@ LE = R + LN * HW[:, None]
 RE = R - LN * HW[:, None]
 
 north_ids = [i for i in range(N) if R[i, 1] > NORTH + 0.01 and T[i, 0] < 0.2 and R[i, 0] < XB[0] + 40 and R[i, 0] > XB[3] - 40]
-i_d = min(north_ids)            # first point off the straight
-i_m = max(north_ids)            # last
+i_d = min(north_ids)
+i_m = max(north_ids)
 j1 = next(i for i in range(i_d, i_m) if LE[i, 1] >= NORTH + LANE_HW)
 j2 = next(i for i in range(i_m, i_d, -1) if LE[i, 1] >= NORTH + LANE_HW)
 LANE_S0 = NORTH - ROAD_HW
@@ -245,7 +244,6 @@ XL1, XL2 = float(LE[j1, 0]), float(LE[j2, 0])
 XDIV1, XDIV2 = float(LE[i_d - 1, 0]), float(LE[i_m + 1, 0])
 
 def lane_shift(x):
-    """the S-bend inside the hangar"""
     u = (HANGAR_X + HANGAR_HL - x)
     if u <= 2 or u >= 78:
         return 0.0
@@ -273,10 +271,10 @@ LANE_S = np.array(LANE_S); LANE_N = np.array(LANE_N); LX = np.array(LX)
 F1 = (XL1, LANE_S0)
 F2 = (XL2, LANE_S0)
 
-right_ring = [tuple(p) for p in RE]                                 # road on its left
+right_ring = [tuple(p) for p in RE]
 ids = [(i_m + 1 + k) % N for k in range((i_d - 1 - (i_m + 1)) % N + 1)]
-left_ring = [tuple(LE[i]) for i in ids] + [(float(x), float(y)) for x, y in zip(LX, LANE_S)]    # road on its right
-island_ring = [tuple(LE[i]) for i in range(j1, j2 + 1)] + [(float(x), float(y)) for x, y in zip(LX[-2:0:-1], LANE_N[-2:0:-1])]  # road on its right
+left_ring = [tuple(LE[i]) for i in ids] + [(float(x), float(y)) for x, y in zip(LX, LANE_S)]
+island_ring = [tuple(LE[i]) for i in range(j1, j2 + 1)] + [(float(x), float(y)) for x, y in zip(LX[-2:0:-1], LANE_N[-2:0:-1])]
 RINGS = [(np.array(right_ring), -1), (np.array(left_ring), 1), (np.array(island_ring), 1)]
 
 def seg_dist(px, py, poly):
@@ -453,10 +451,8 @@ def build_paint():
         j = (i + 1) % N
         A, B, nA, nB = R[i], R[j], LN[i], LN[j]
         strip(pm, A, B, -HW[i] + 0.35, -HW[i] + 0.6, nA, nB, Z, PAINT)
-        # left edge line: not across the hangar's mouths
         if not (i_d - 1 <= i < j1 or j2 <= i <= i_m):
             strip(pm, A, B, HW[i] - 0.6, HW[i] - 0.35, nA, nB, Z, PAINT)
-        # centre dashes (not through the chicane's slalom)
         if i % 2 == 0 and HW[i] <= ROAD_HW + 0.01 and HW[j] <= ROAD_HW + 0.01:
             u = 0.55
             Bm = A + (B - A) * u
@@ -579,7 +575,7 @@ GX = np.array(sorted(set(list(np.arange(-2600, -1500, 200.0)) + list(np.arange(-
                          list(np.arange(1020, 1560, 60.0)) + list(np.arange(1560, 2601, 200.0)))))
 GY = np.array(sorted(set(list(np.arange(-1900, -1240, 200.0)) + list(np.arange(-1240, -630, 60.0)) + list(np.arange(-630, 541, 30.0)) +
                          list(np.arange(600, 1140, 60.0)) + list(np.arange(1140, 1801, 200.0)))))
-MID = (15.0, -50.0)          # the circuit's middle
+MID = (15.0, -50.0)
 HILLS = (1250.0, 800.0)      # the ring of hills starts 1.05 x this ellipse out from MID
 TERR_Z0 = -0.35
 _grid = None
@@ -650,7 +646,7 @@ def tank(x, wrecked=False, turret_yaw=0.0, rnd=None):
         for k in range(len(prof)):
             a, b = prof[k], prof[(k + 1) % len(prof)]
             if k == 1:
-                continue  # no bottom
+                continue
             x.face([(x0, a[0], a[1]), (x1, a[0], a[1]), (x1, b[0], b[1]), (x0, b[0], b[1])], tr, away=((x0 + x1) / 2, 0, 0.6))
         # road wheels: discs just proud of the track, up to the model's full 4 m
         for w in range(6):
@@ -680,7 +676,6 @@ def tank(x, wrecked=False, turret_yaw=0.0, rnd=None):
     for k in range(3):
         x.box(-0.9, 0.9, -2.9 + k * 0.55, -2.55 + k * 0.55, 1.86, 1.93, dark)
     x.cyl(-0.6, 2.05, 1.5, 1.98, 0.32, 6, dark, top=body2)
-    # white stripe and number block on the hull's flank, a hair off it
     for s in (-1, 1):
         x.face([(s * 1.26, -1.0, 1.25), (s * 1.26, 0.6, 1.25), (s * 1.26, 0.6, 1.62), (s * 1.26, -1.0, 1.62)], SOOT[2] if wrecked else "d0cfc8", hint=(s, 0, 0))
     t = x.sub(0, -0.25, 0, turret_yaw)
@@ -803,7 +798,7 @@ def hangar(x, y_dummy=None):
         x.face([(-9, yo, 9), (9, yo, 9), (9, yi, 9), (-9, yi, 9)], BLK, hint=(0, 0, -1))
         # hazard frame round the opening, 8-14 cm proud of the wall
         ny = 7
-        back = "-y" if s > 0 else "+y"   # no face on the wall itself
+        back = "-y" if s > 0 else "+y"
         for k in range(ny):
             z0 = k * 9.0 / ny; z1 = (k + 1) * 9.0 / ny
             c = YEL if k % 2 == 0 else BLK
@@ -820,7 +815,6 @@ def hangar(x, y_dummy=None):
             for z_ in (1.2, 3.4, 5.6, 7.8):
                 x.box(min(sx * 10.2, sx * 18.2), max(sx * 10.2, sx * 18.2), min(yo + s * 0.34, yo + s * 0.4), max(yo + s * 0.34, yo + s * 0.4), z_, z_ + 0.25, STEEL[3], skip=("-z", "-y" if s > 0 else "+y"))
     x.box(-19.7, 19.7, -HL + 0.42, HL - 0.42, -0.5, -0.05, "33333b", skip=("-z", "+x", "-x", "+y", "-y"))
-    # roof trusses (dark), lamps under them
     for b in range(1, bays):
         yy = -HL + b * 10.0
         x.box(-19.5, 19.5, yy - 0.2 + 0.002 * b, yy + 0.2, 9.4, 9.8, SOOT[0], skip=())
@@ -946,7 +940,6 @@ def igloo(x, rnd):
     x.face([(-0.09, -9.05, 0.0), (0.09, -9.05, 0.0), (0.09, -9.05, 2.9), (-0.09, -9.05, 2.9)], BLK, hint=(0, -1, 0))
 
 def lattice(x, h, base=2.2):
-    """a lattice mast of height h"""
     n = int(h / 5)
     for k in range(n):
         z0 = k * 5.0; z1 = z0 + 5.0
@@ -1010,7 +1003,6 @@ def fence(mb, poly, step=24.0, off=6.0, rnd=None):
             last = q.copy()
 
 def berm(mb, rnd, x0, x1, yfoot, ytop0, ytop1, yback):
-    """the firing range's earth bank, along x"""
     step = 20.0
     n = int((x1 - x0) / step)
     prev = None
@@ -1060,8 +1052,8 @@ def heli_rotor(x):
 
 GRID = [(14.0 + 9.0 * r_, lat) for r_ in range(4) for lat in (-4.5, 4.5)]
 WEEDS_X, WEEDS_Y = 790.0, 280.0
-RAIL_X = (START_X + 120.0, START_X + 150.0, START_X + 180.0)   # the target dummies' rails, between the first two box rows
-BERM_X = (-470.0, -110.0)    # the firing range's bank along the start straight's outside
+RAIL_X = (START_X + 120.0, START_X + 150.0, START_X + 180.0)
+BERM_X = (-470.0, -110.0)
 PLACED = []                  # hand-placed props (name, x, y, clearance): checks() makes sure each stands clear of the rails
 
 def build_hangar_set(rep):
@@ -1088,7 +1080,6 @@ def build_hangar_set(rep):
     drums(XF(mb, HANGAR_X - 31.0, NORTH - 14.0, -0.05), rnd, 5)
     mb.build("DECO_CombatPoligonHangar", loc=(0, 0, 0))
     lamp.build("DECO_CombatPoligon_glow_lamps", loc=(0, 0, 0))
-    # outer walls (rockets stop here, a car over the rails stays in): no roof
     col = MB()
     cx = XF(col, HANGAR_X, NORTH, 0.0, math.pi / 2)
     in_x = HANGAR_HW - 0.1

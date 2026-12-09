@@ -4,16 +4,14 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The bomb's modelled arenas: each of mapScenes is one more arena after the four built in code. The first is Fişekhane
-    /// (Map_Bomb_Fisekhane, put together in the editor from the project's prefabs and models, its land a generated terrain): a fireworks
-    /// works on a hilltop at golden hour, 144 m across, its middle at <see cref="FisekhaneCenter"/>. The scene holds everything that stands or
-    /// is seen; the mode only gets the bots' road points from it (MapLinks, <see cref="modelledNav"/>). The cars start on the
-    /// ring road (<see cref="GetSpawnPose"/>'s first ring is clear there), and there is no arena hazard: the map's ramps, the
-    /// overpass, the shed and the berms are the play.
+    /// The bomb's modelled arenas: each of mapScenes is one more after the four built in code. The first is Fişekhane
+    /// (Map_Bomb_Fisekhane, built in the editor, land a generated terrain): a fireworks works on a hilltop, 144 m across,
+    /// middle at <see cref="FisekhaneCenter"/>. The mode only takes the bots' road points from the scene (MapLinks,
+    /// <see cref="modelledNav"/>). Cars start on the ring road; no arena hazard.
     /// </summary>
     public partial class BombMode
     {
-        /// <summary>Where the modelled arenas' scenes are built (the yard's floor centre, floor top at its height).</summary>
+        /// <summary>Where the modelled arenas' scenes are built (yard floor centre).</summary>
         public static readonly Vector3 FisekhaneCenter = new(4200f, 300f, 2400f);
 
         [Tooltip("A modelled arena's road points for the bots (its MK_NAV_ markers), set by the loaded scene's map links.")]
@@ -25,8 +23,8 @@ namespace CarParty.Modes
             Filter = new Color(1.06f, 0.97f, 0.9f),
         };
 
-        // every 7-12 s a stray firework shell dives in (3 s warning ring) and bursts: on a car more often than not, never under a roof;
-        // whoever is in the ring when it lands is thrown, nothing stays
+        // every 7-12 s a stray shell dives in (3 s warning ring) and bursts, on a car more often than not, never under a roof;
+        // whoever is in the ring when it lands is thrown
         const float ShellWarn = 3f, ShellFall = 0.5f, ShellRadius = 6f;
         readonly HazardClock shells = new(new Vector2(7f, 12f));
         static readonly RaycastHit[] ShellHits = new RaycastHit[16];
@@ -55,7 +53,7 @@ namespace CarParty.Modes
             landsOn = at;
         }
 
-        // near a car still in (six times in ten), else anywhere in the yard; on open ground or a deck, not under the shed's roof
+        // near a car six times in ten, else anywhere; open ground or a deck, not under the shed's roof
         bool ShellSpot(out Vector3 at)
         {
             for (int tries = 0; tries < 8; tries++)
@@ -72,7 +70,6 @@ namespace CarParty.Modes
                     Vector2 spot = Random.insideUnitCircle * 62f;
                     local = new Vector3(spot.x, 0f, spot.y);
                 }
-                // inside the octagon, short of its walls
                 local.x = Mathf.Clamp(local.x, -64f, 64f);
                 local.z = Mathf.Clamp(local.z, -64f, 64f);
                 float over = Mathf.Abs(local.x) + Mathf.Abs(local.z) - 118f;
@@ -91,7 +88,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        // the scene is the arena: only a root to hang the round's own things on (and to say the map is up)
+        // the scene is the arena: only a root for the round's own things
         void BuildModelled() => arenaRoot = ArenaKit.Root("BombModelled");
 
         BotNavGraph ModelledNavigation()
@@ -101,7 +98,7 @@ namespace CarParty.Modes
                 foreach (var t in modelledNav)
                     if (t) points.Add(t.position);
             if (points.Count > 0) return new BotNavGraph(points);
-            // no links (an older scene): a ring round the middle
+            // older scene without links: a ring round the middle
             for (int k = 0; k < 8; k++)
             {
                 Vector3 p = Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * 27f;

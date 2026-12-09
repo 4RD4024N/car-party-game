@@ -8,12 +8,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The sumo's six maps (MapPlan 3.2): Kıyamet Stadyumu comes from the set (SumoArenas.fbx, swapped in from SumoRuin.fbx by <see cref="DressSumoRuin"/>),
-    /// the other five have scenes of their own. The old turntable and station islands are retired (<see cref="SumoRetiredArenas"/>, <see cref="SumoRetiredScenes"/>).
-    /// The upkeep builds stale scenes, gives SumoMode every map in <see cref="SumoMapOrder"/> and registers them in the build;
-    /// the set's split lists only its own parts, so the list is set again after it.
-    /// </summary>
+    /// <summary>The sumo's six maps: Kıyamet Stadyumu comes from the set, the rest have own scenes; the upkeep builds stale ones, lists them in SumoMapOrder and registers the build.</summary>
     public static partial class PrototypeBuilder
     {
         const int SumoSetVersion = 1;

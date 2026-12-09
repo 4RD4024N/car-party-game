@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Surfaces
 {
-    /// <summary>
-    /// Lookup order is keywords, colour guess, then <see cref="fallback"/>. With no asset (fresh checkout) the
-    /// defaults are built in memory.
-    /// </summary>
+    /// <summary>Lookup order: keywords, colour guess, <see cref="fallback"/>. With no asset the defaults are built in memory.</summary>
     [CreateAssetMenu(menuName = "Car Party/Drive Surface Registry", order = 41)]
     public class DriveSurfaceRegistry : ScriptableObject
     {

@@ -4,10 +4,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.Surfaces
 {
-    /// <summary>
-    /// Resolves the <see cref="DriveSurface"/> under a tyre: tag, provider, registry keywords by name, colour guess, else asphalt.
-    /// A colour guess affects looks and sound only, never handling. Cached per collider until a scene loads.
-    /// </summary>
+    /// <summary>Resolves the <see cref="DriveSurface"/> under a tyre; a colour guess changes looks and sound only, never handling. Cached per collider until a scene loads.</summary>
     public static class DriveSurfaces
     {
         enum Kind : byte { Fixed, Provider, Texture }

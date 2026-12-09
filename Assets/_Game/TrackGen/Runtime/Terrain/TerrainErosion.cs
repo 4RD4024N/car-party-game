@@ -3,14 +3,10 @@ using UnityEngine;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// Hydraulic erosion by droplets (after Hans Theobald Beyer's "Implementation of a method for hydraulic erosion", 2015):
-    /// each drop of rain runs downhill over the heightmap with a little inertia, picks up soil while it speeds up on a slope
-    /// and has room for more, drops it where it slows down or the ground rises. Thousands of them cut branching rills and
-    /// gullies down a bank and spread small fans of soil at its foot, the way rain shapes a real cutting.
-    /// <para>
-    /// Pure data on a [z, x] heightmap in metres, deterministic for a seed. A mask (0..1 per point) says how much each point
-    /// may change: 0 leaves it exactly as it is (the road, its bands, the platform behind the barrier).
-    /// </para>
+    /// Droplet hydraulic erosion (after Beyer, "Implementation of a method for hydraulic erosion", 2015): each drop runs
+    /// downhill with some inertia, picks up soil while speeding up on a slope, drops it where it slows or the ground rises.
+    /// Pure data on a [z, x] heightmap in metres, deterministic for a seed. A 0..1 mask per point says how much it may
+    /// change: 0 leaves the road, its bands and the platform behind the barrier exactly as they are.
     /// </summary>
     public static class TerrainErosion
     {

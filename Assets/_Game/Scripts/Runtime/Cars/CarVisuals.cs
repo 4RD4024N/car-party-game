@@ -5,7 +5,7 @@ namespace CarParty.Cars
 {
     public enum PaintFinish : byte { Gloss, Metallic, Matte, Pearl }
 
-    /// <summary>The car's body model from <see cref="CarModelLibrary"/>, painted in the player's colour. Also runs in edit mode (the builder bakes the default body).</summary>
+    /// <summary>Car body model from CarModelLibrary in the player's colour; also runs in edit mode (builder bakes the default body)</summary>
     [RequireComponent(typeof(CarController))]
     public partial class CarVisuals : MonoBehaviour
     {

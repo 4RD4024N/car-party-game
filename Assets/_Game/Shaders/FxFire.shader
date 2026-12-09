@@ -1,7 +1,5 @@
-// Flame (FxKind.Fire: boost and rocket jets, burning wrecks, a blast's licks), added over the picture so it only lightens.
-// The flipbook's blobs are made to burn: they swirl, flicker each to its own beat, run white-hot at the core and fall off
-// steeply to their edges, and tear into tongues as they age instead of only dimming. The particle's colour picks the gas
-// (orange petrol, blue nitro). Reads FxLibrary's smoke vertex streams; without the extra ones it burns without tearing.
+// flame (FxKind.Fire: boost and rocket jets, burning wrecks, blast licks), additive so it only lightens; the particle colour picks the gas
+// reads FxLibrary's smoke vertex streams; without the extra ones it burns without tearing
 Shader "CarParty/Fx Fire"
 {
     Properties
@@ -58,7 +56,7 @@ Shader "CarParty/Fx Fire"
             {
                 float4 positionCS : SV_POSITION;
                 float4 uv : TEXCOORD0;
-                float4 positionWS : TEXCOORD1;  // w: fog
+                float4 positionWS : TEXCOORD1;
                 half4 color : TEXCOORD2;
                 half3 params : TEXCOORD3;       // x: frame blend, y: age, z: random
             };
@@ -103,7 +101,6 @@ Shader "CarParty/Fx Fire"
                 float2 cellA = i.uv.xy * tiles, cellB = i.uv.zw * tiles;
                 float2 local = frac(cellA);
 
-                // the noise rushes up through the flame, faster than the flame itself moves
                 float2 q = local * _NoiseScale + seed + float2(0.0, -_Time.y * _NoiseScroll);
                 float2 swirl = Noise2(q) + 0.5 * Noise2(q * 2.2 + 5.1) - 0.75;
                 float tear = Noise2(q * 1.8 + 9.0).x;
@@ -115,18 +112,17 @@ Shader "CarParty/Fx Fire"
                 tex = lerp(tex, next, i.params.x);
                 half heat = max(tex.r, max(tex.g, tex.b));
 
-                // tearing: the faint parts go first, so an old flame is a few bright tongues
+                // faint parts go first, leaving a few bright tongues
                 half erode = _Erosion * smoothstep(0.15, 1.0, age);
                 half left = saturate((heat - tear * erode * 0.6) / 0.2 + (1.0 - erode));
 
-                // steeper to the edge than the picture, white past the gas colour at the core
                 half3 gas = i.color.rgb;
                 half peak = max(gas.r, max(gas.g, gas.b));
                 half3 rgb = tex * gas * lerp(1.0, 0.45 + 1.3 * heat, _Contrast);
                 rgb += heat * heat * heat * peak * _Core * lerp(gas / max(peak, 1e-4), half3(1.0, 1.0, 1.0), 0.7);
                 rgb *= left * (1.0 - _Flicker * (0.5 - Noise2(float2(_Time.y * 11.0 + seed, seed)).x));
 
-                // melts into what it touches, and thins out right in front of the camera
+                // soft particle fade, thins right in front of the camera
                 float raw = SampleSceneDepth(GetNormalizedScreenSpaceUV(i.positionCS));
                 float sceneZ = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(raw, _ZBufferParams) : LinearDepthToEyeDepth(raw);
                 float thisZ = LinearEyeDepth(positionWS, GetWorldToViewMatrix());
@@ -134,7 +130,7 @@ Shader "CarParty/Fx Fire"
                 float near = saturate((thisZ - _CameraFade.x) / max(_CameraFade.y - _CameraFade.x, 0.001));
 
                 half alpha = saturate(i.color.a * soft * near);
-                // added light: fog can only take it away
+                // fog can only take light away
                 rgb *= saturate(ComputeFogIntensity(i.positionWS.w));
                 return half4(rgb, alpha);
             }

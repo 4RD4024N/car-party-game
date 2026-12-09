@@ -1,7 +1,5 @@
-// the fairground's field (Map_Park_Fair) after rain: grass and gravel drawn over the palette's flat colours under URP's own lighting, so the lanterns and the
-// booths' coloured light lie on it. A cell greener than it is red or blue is grass: clumps, blades' grain, worn to earth in patches; the rest is gravel: stones'
-// specks, finer grit, dark puddles that stand level and mirror the lamps. Damp: grass has a sheen, gravel less, the puddles nearly a mirror's.
-// The fine grain fades with distance before a pixel outgrows it.
+// fairground field after rain (Map_Park_Fair): grass and gravel over the palette's flat colours under URP lighting so lanterns and booth light lie on it; damp sheen, level puddles mirror the lamps
+// a cell greener than it is red or blue is grass, the rest gravel; the fine grain fades with distance before a pixel outgrows it
 Shader "CarParty/ParkFair Ground"
 {
     Properties
@@ -91,19 +89,17 @@ Shader "CarParty/ParkFair Ground"
                 half3 cell = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
                 float grass = step(max(cell.r, cell.b) * 1.1, cell.g);
                 float near = saturate(1 - distance(p, _WorldSpaceCameraPos) / max(_GrainReach, 1)) * _Grain;
-                // metres of ground under a pixel: a grain fades out before a pixel outgrows it (at a low angle that is close by)
+                // metres of ground under a pixel: grain fades before a pixel outgrows it (close by at a low angle)
                 float2 spread = fwidth(q);
                 float foot = max(spread.x, spread.y);
                 float fine = near * saturate(1 - foot * 14.0), mid = near * saturate(1 - foot * 9.0), coarse = near * saturate(1 - foot * 4.0);
 
-                // grass: clumps of another tone, the blades' grain, earth where feet and tyres wore it through
                 float clump = MapFbm(q * 0.35);
                 float blades = MapNoise(q * 9.0);
                 float worn = smoothstep(0.66 - 0.2 * _Wear, 0.82 - 0.2 * _Wear, MapFbm(q * 0.11 + 31.7)) * step(0.001, _Wear);
                 half3 turf = cell * (0.78 + 0.42 * clump) * (1 + (blades - 0.5) * 0.6 * mid + (MapNoise(q * 3.1 + 7.7) - 0.5) * 0.3 * coarse);
                 turf = lerp(turf, _WearColor.rgb * (0.8 + 0.4 * blades), worn * 0.75);
 
-                // gravel: stones as specks, drifts of finer grit, water standing in the low places
                 float stones = MapNoise(q * 14.0), pebbles = MapNoise(q * 4.0 + 3.9);
                 float grit = MapFbm(q * 0.6 + 5.3);
                 float puddle = smoothstep(0.7 - 0.25 * _Puddles, 0.76 - 0.25 * _Puddles, MapFbm(q * 0.16 + 11.9)) * step(0.001, _Puddles);
@@ -112,7 +108,7 @@ Shader "CarParty/ParkFair Ground"
 
                 half3 albedo = lerp(stone, turf, grass);
                 float smoothness = lerp(lerp(_GravelSmooth, _PuddleSmooth, puddle), _GrassSmooth * (1 - 0.6 * worn), grass);
-                // the ground's small relief breaks the lamps' highlights up; a puddle lies flat
+                // small relief breaks the lamps' highlights up; a puddle lies flat
                 float level = lerp(1 - puddle, 1, grass);
                 float3 push = float3(MapNoise(q * 5.0) - 0.5, 0, MapNoise(q * 5.0 + 17.3) - 0.5) * (_Relief * near * saturate(1 - foot * 5.0) * level);
                 float3 n = normalize(facet + push);

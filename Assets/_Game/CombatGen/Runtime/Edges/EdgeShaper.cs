@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// Writes the planned edges into the land after TrackGen has made its banks: past the shoulder a slightly bumpy verge
-    /// at the road's level, then the edge kinds' shapes, then a blend back to whatever the land was. Where two parts of
-    /// the lap share ground (between hairpin legs) the shaping fades out at the midline so neither cuts into the other.
-    /// </summary>
+    /// <summary>Writes the planned edges into the land after TrackGen's banks; fades at the midline where lap parts share ground.</summary>
     public class EdgeShaper : ITerrainShaper
     {
         readonly EdgeProfile[] left, right;
@@ -90,12 +86,7 @@ namespace CarParty.CombatGen
         }
     }
 
-    /// <summary>
-    /// Last in the chain: no lip where the road meets the land. Near the road's outer edge the land starts just below it
-    /// and falls away no steeper than about 1:2 for the first metres, whatever the cuts and basins did there (a crest's cut
-    /// or a lake's bank left drops of up to a metre a wheel tripped on and rolled the car, 2026-12-08). Deeper drops are
-    /// left alone (a canyon's edge, a cliff: meant), and so is the land under a bridge.
-    /// </summary>
+    /// <summary>Last in the chain: no lip where road meets land. Drops near the outer edge are eased to 1:2 (they rolled cars, 2026-12-08); canyons, cliffs and bridges stay.</summary>
     public class EdgeGuard : ITerrainShaper
     {
         readonly EdgeProfile[] left, right;
@@ -152,11 +143,7 @@ namespace CarParty.CombatGen
         }
     }
 
-    /// <summary>
-    /// The road's own height near a grid point, from the samples its mesh is built on: along the cell's segment by the
-    /// point's own place on it, not the field's t, which is clamped to the segment's ends (a point just before it took the
-    /// next sample's height, a step on a steep road).
-    /// </summary>
+    /// <summary>The road's height near a grid point, interpolated along the cell's segment by the point's own place on it, not the clamped t.</summary>
     static class RoadHeight
     {
         public static float At(TrackSample[] samples, in TrackDistanceField.Cell cell, Vector2 point, float lateral)

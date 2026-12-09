@@ -1,12 +1,7 @@
 """
-The electric hypercar of the near future ("Fütüristik", in the slot of the Kenney kit's race-future): a low nose with
-a splitter and one light blade across it from head lamp to head lamp, fenders standing over the front wheels either side of a windscreen that
-starts at the front axle and wraps far round, one dark canopy - glass, pillars and all - running from the cowl over
-the roof and down the back as a teardrop, a channel pressed into each door that feeds an intake before the rear
-wheel, a cut-off tail with a light blade, a diffuser and two thruster nozzles (where the boost flames come out),
-covered aero wheels with a teal ring.
-Built for Unity (ARABA_MODELI_TEKNIK.md) from designed surfaces (carskin.py), with the details and wheels of
-carparts.py / carwheels.py. No lettering, no emblems, no plates.
+The electric hypercar ("Fütüristik", in the slot of the Kenney kit's race-future): one dark teardrop canopy, light blades
+front and rear, two thruster nozzles at the tail (where the boost flames come out), covered aero wheels with a teal ring.
+Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py / carwheels.py. No lettering, emblems or plates.
 
   blender -b --python gen_race_future.py -- <out .blend>
 

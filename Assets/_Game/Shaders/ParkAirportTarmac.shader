@@ -1,6 +1,5 @@
-// apron, taxiways and runway beyond the airport car park's fence, seen from far and low on a hot day: the palette's colour in poured slabs
-// (joints, each slab a little its own tone, sun-bleached patches, rubber and oil in long smears), and over the far ground at a glancing look the
-// heat's mirage: the surface gives way to the sky's light in bands that shimmer. Nobody drives on it. Built like Map Glow (same includes, same depth passes).
+// apron, taxiways and runway beyond the airport car park's fence, seen far and low on a hot day: poured slabs, bleached patches, rubber and oil smears, and a heat mirage at glancing looks
+// nobody drives on it; built like Map Glow (same includes and depth passes)
 Shader "CarParty/Park Airport Tarmac"
 {
     Properties
@@ -90,7 +89,6 @@ Shader "CarParty/Park Airport Tarmac"
                 float3 v = toEye / max(far, 1e-3);
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
 
-                // slabs: a tone each, bleached patches over many of them, smears along one way, the joints between (gone far off, where they would crawl)
                 float2 g = p.xz / max(_SlabSize, 0.5);
                 albedo *= 1 + (MapHash21(floor(g)) - 0.5) * _SlabTone;
                 albedo = lerp(albedo, _BleachColor.rgb, smoothstep(0.45, 0.85, MapFbm(p.xz * 0.021 + 7.3)) * _Bleach);
@@ -102,7 +100,6 @@ Shader "CarParty/Park Airport Tarmac"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(p));
                 half3 colour = albedo * (sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation) + SampleSH(n));
 
-                // the mirage: far off and nearly edge on, in bands across the look that come and go
                 float graze = 1 - saturate(dot(n, v));
                 float3 across = normalize(cross(float3(0, 1, 0), v) + float3(1e-4, 0, 0));
                 float shimmer = MapNoise(float2(dot(p, across) * 0.07, far * 0.035 - _Time.y * _ShimmerSpeed));

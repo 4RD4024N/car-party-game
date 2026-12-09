@@ -1,10 +1,6 @@
 """
-The hot hatch ("Hatchback"): an original compact five-door of today, two boxes - a short low bonnet, the screen
-standing well forward over the front wheels, a roof that falls away early into a long raked tailgate under a
-spoiler, a short tail. One dark band with the slim lamps across the nose over one wide intake, a wedge of a belt
-line, wings drawn out over the wheels, tail lamps joined by a light bar, a pipe each side of the diffuser. Not a
-copy of any real car; no lettering, no emblems, no plates. Built for Unity (ARABA_MODELI_TEKNIK.md) from designed
-surfaces (carskin.py), with the details and wheels of carparts.py / carwheels.py. It takes the Kenney model's slot
+The hot hatch ("Hatchback"): compact five-door, two boxes, raked tailgate under a spoiler. No lettering, emblems or plates.
+Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py / carwheels.py. Takes the Kenney model's slot
 (same name), so the game drives it with that car's tuning.
 
   blender -b --python gen_hatchback_sports.py -- <out .blend>

@@ -6,12 +6,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen.EditorTools
 {
-    /// <summary>
-    /// The four themed combat maps, after the old modelled ones: a military range, a dinosaur jungle, a neon city and
-    /// white travertine terraces. Each is assets only (a biome, a skin, a road style and its materials, a lake's water, a
-    /// recipe, a definition with its light) built from what the project already has; the kit pieces come out of the old
-    /// maps' models. Running it again refreshes the assets and keeps the scenes.
-    /// </summary>
+    /// <summary>The four themed combat maps as assets only; running again refreshes them and keeps the scenes.</summary>
     public static class CombatThemes
     {
         const string Root = "Assets/_Game/CombatGen";
@@ -124,7 +119,6 @@ namespace CarParty.CombatGen.EditorTools
                     new Color(0.7f, 0.82f, 0.76f), new Color(0.58f, 0.74f, 0.66f), new Color(0.74f, 0.8f, 0.6f), new Color(0.24f, 0.3f, 0.2f), 1f));
         }
 
-        // ---- the map itself ----
 
         static void Map(string key, string shownName, TrackBiome biome, CombatSkin skin, CombatRoadStyle style, CombatRecipe recipe,
             BridgeLook bridge, Material water, int landmarks, (float amplitude, float scale, float rockSlope, float offset) terrain,
@@ -191,7 +185,6 @@ namespace CarParty.CombatGen.EditorTools
             return fallback > 0 ? fallback : 1;
         }
 
-        // ---- assets ----
 
         static string Scene(string map) => $"Assets/_Game/Scenes/Maps/Map_Combat_{map}.unity";
 

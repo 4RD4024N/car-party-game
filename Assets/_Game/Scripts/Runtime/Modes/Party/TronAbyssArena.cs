@@ -17,7 +17,7 @@ namespace CarParty.Modes
         const float CoralTouch = 3.4f; // a nose this near a pillar's axis has touched it: corner plus the bumper's lead
         const float SpawnTurn = 60f; // of turns 0-60 by 5 the clearest: for 2 to 8 cars no start line runs within 6.3 m of an axis
         const float BotCoral = 4.5f; // m from a pillar's axis: corner, car's half width, some air
-        // Where the coral model has its arm tips, up from the base's middle (ArtSource/Maps/_build/TronAbyss.py TIPS).
+        // Where the coral model has its arm tips, up from the base's middle (ArtSource/Maps/_build/TronAbyss.py TIPS)
         static readonly Vector3[] CoralTips =
         {
             new(2.72f, 5.3f, 0f), new(-2.72f, 5.3f, 0f), new(0f, 3.9f, 2.72f), new(0f, 3.9f, -2.72f),
@@ -201,7 +201,7 @@ namespace CarParty.Modes
                 solid.GetComponent<Renderer>().enabled = false;
             }
             var yaw = Quaternion.Euler(0f, 17f + index * 67f, 0f);
-            // 1 cm into the floor: the model has no bottom, nothing lies on the floor's plane.
+            // 1 cm into the floor: the model has no bottom, nothing lies on the floor's plane
             ArenaKit.Box(root, "Coral", at + Vector3.up * 3.99f, new Vector3(6f, 8f, 6f), CoralPink, yaw, collider: false, art: "TronAbyssCoral");
             if (ArenaKit.HasModel("TronAbyssCoral"))
                 foreach (Vector3 tip in CoralTips)
@@ -217,7 +217,7 @@ namespace CarParty.Modes
             coralLights.Add(light);
         }
 
-        // what says "round floor": glowing rings and spokes, a bright ring where the edge will stop, halos round pillars, specks; see-through, each layer on its own rung above the floor
+        // glowing rings and spokes, a bright ring where the edge will stop, halos round pillars, specks; see-through, each layer on its own rung above the floor
         void Marks(Transform root, Vector3 center, float half)
         {
             ringGlow = Own(ArenaKit.Glow(Teal, 1.2f));

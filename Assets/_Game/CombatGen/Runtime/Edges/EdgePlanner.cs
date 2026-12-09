@@ -37,10 +37,7 @@ namespace CarParty.CombatGen
         [Range(5f, 60f)] public float blendOut = 25f;
     }
 
-    /// <summary>
-    /// Plans both edges of the road as stretches of edge kinds (each no longer than the most allowed, never the same kind
-    /// twice in a row, preferably not what the other side has), then gives every sample its blended profile.
-    /// </summary>
+    /// <summary>Plans both edges as stretches of edge kinds (length-capped, never the same twice in a row), then blends a profile per sample.</summary>
     public static class EdgePlanner
     {
         public static List<EdgeRun> Runs(TrackLine line, float[] curvature, EdgeSettings settings, int seed) =>

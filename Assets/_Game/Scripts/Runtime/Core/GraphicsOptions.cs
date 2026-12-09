@@ -5,12 +5,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.Core
 {
-    /// <summary>
-    /// This machine's graphics settings, kept in PlayerPrefs: frame cap, vsync, render scale, MSAA, shadow distance, LOD.
-    /// <para>
-    /// Render scale, MSAA and shadow distance live on the pipeline asset; in the editor they are put back when play stops.
-    /// </para>
-    /// </summary>
+    /// <summary>This machine's graphics settings in PlayerPrefs; render scale, MSAA and shadow distance live on the pipeline asset and are restored when play stops in the editor.</summary>
     public static class GraphicsOptions
     {
         const string Prefix = "carparty.gfx.";

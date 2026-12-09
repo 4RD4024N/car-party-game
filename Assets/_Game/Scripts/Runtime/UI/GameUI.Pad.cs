@@ -11,10 +11,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// Gamepad menu navigation (own focus frame, since UI Toolkit focus would fight Space and arrows driving the car)
-    /// and the emote wheel (d-pad up held, right stick picks, release sends).
-    /// </summary>
+    /// <summary>Gamepad menu navigation with its own focus frame (UI Toolkit focus would fight car keys) and the emote wheel.</summary>
     public partial class GameUI
     {
         const float PadRepeatFirst = 0.35f, PadRepeat = 0.14f;

@@ -3,39 +3,39 @@ using UnityEngine;
 
 namespace CarParty.Audio
 {
-    /// <summary>The material sounds of a hit (docs/IMPACT_PLAN.md section 5), each in a few takes.</summary>
+    /// <summary>Material sounds of a hit (docs/IMPACT_PLAN.md section 5), each in a few takes</summary>
     public enum ImpactSound
     {
-        /// <summary>A hollow plastic "tok": a cone, a bollard, a barrel.</summary>
+        /// <summary>hollow plastic tok: cone, bollard, barrel</summary>
         Plastic,
-        /// <summary>A dull wooden knock: a crate, a fence, a pallet.</summary>
+        /// <summary>dull wooden knock: crate, fence, pallet</summary>
         Wood,
-        /// <summary>Wood giving way: splintering cracks (the hard layer of wood).</summary>
+        /// <summary>splintering cracks, the hard layer of wood</summary>
         WoodCrack,
-        /// <summary>A short, dry, dead thud: a wall, a kerb, a rock.</summary>
+        /// <summary>short dry thud: wall, kerb, rock</summary>
         Concrete,
-        /// <summary>Grit and chips scattering (the hard layer of concrete).</summary>
+        /// <summary>grit and chips scattering, the hard layer of concrete</summary>
         Gravel,
-        /// <summary>A ringing sheet of metal: a guardrail, a container, a pole.</summary>
+        /// <summary>ringing sheet metal: guardrail, container, pole</summary>
         Metal,
-        /// <summary>A springy, muffled "dup": a tyre wall, a ball.</summary>
+        /// <summary>springy muffled dup: tyre wall, ball</summary>
         Rubber,
-        /// <summary>A soft, rustling "puf": hay, a bush, a tarp.</summary>
+        /// <summary>soft rustling puf: hay, bush, tarp</summary>
         Soft,
-        /// <summary>Glass breaking: a crack and a shower of shards.</summary>
+        /// <summary>crack and a shower of shards</summary>
         Glass,
-        /// <summary>A football struck (a rubber prop): a punchy leather thump.</summary>
+        /// <summary>punchy leather thump of a struck football</summary>
         Ball,
     }
 
-    /// <summary>The scrape loops (CarScrape): what the car's metal is sliding on.</summary>
+    /// <summary>Scrape loops (CarScrape): what the car's metal slides on</summary>
     public enum ScrapeSound
     {
-        /// <summary>Metal: a guardrail, a container, another car.</summary>
+        /// <summary>guardrail, container, another car</summary>
         Metal,
-        /// <summary>Concrete, stone, the road, wood (duller).</summary>
+        /// <summary>concrete, stone, road, wood (duller)</summary>
         Concrete,
-        /// <summary>The car on its roof, sliding on the road.</summary>
+        /// <summary>car on its roof sliding on the road</summary>
         Roof,
     }
 

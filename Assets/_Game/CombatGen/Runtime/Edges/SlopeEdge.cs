@@ -24,10 +24,7 @@ namespace CarParty.CombatGen
         public float Reach(in EdgeParams p) => Mathf.Min(30f, 2.2f * p.height / Mathf.Max(0.1f, p.steepness));
     }
 
-    /// <summary>
-    /// A rounded bank of earth past the verge: a car that hits it is tipped back towards the road. Beyond it the ground
-    /// drops back and meets the land. Best on the outside of bends.
-    /// </summary>
+    /// <summary>A rounded earth bank past the verge that tips a hitting car back toward the road. Best on bend outsides.</summary>
     [EdgeKind("berm")]
     public class BermEdge : IEdgeKind
     {

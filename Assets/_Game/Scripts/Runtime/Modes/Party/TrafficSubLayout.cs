@@ -25,7 +25,7 @@ namespace CarParty.Modes
         const float RingLotRadius = 34.7f;
         const float StemFence = 10f;
 
-        // House A, B, C: width, depth, height (the models' size).
+        // House A, B, C: width, depth, height (the models' size)
         public static readonly (float w, float d, float h)[] Houses = { (15.2f, 10.8f, 6f), (13f, 10.8f, 9.1f), (16f, 11f, 7.3f) };
         /// <summary>Where each house's garage is, along its own right (driveway's middle)</summary>
         static readonly float[] Garage = { 4.3f, -3.6f, 5.1f };

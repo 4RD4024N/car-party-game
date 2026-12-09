@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// SAVAŞ YARIŞI's maps: the generated ones (Map_Combat_Gen_*), alone and in order on the mode's list. The four modelled
-    /// maps (Poligon, Travertine, Dino, Future) were retired for them on 2026-12-08: their builders are no longer run, so
-    /// their scenes are not made again.
-    /// </summary>
+    /// <summary>Savaş Yarışı maps: only the generated ones (Map_Combat_Gen_*), in order; the modelled four were retired 2026-12-08 and are no longer built.</summary>
     // a rebuilt Playground arrives here with an empty list
     // to try one map, set onlyTrack on the Playground's CombatRaceMode to its scene name
     public static partial class PrototypeBuilder

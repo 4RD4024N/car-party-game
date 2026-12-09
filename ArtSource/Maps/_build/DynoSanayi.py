@@ -77,7 +77,6 @@ def shade_top(col):
 
 
 def window(mb, cx, z0, z1, w, y, frame, glass, nx=2):
-    """On a wall whose face is y, looking along +Y."""
     b2(mb, cx - w / 2, cx + w / 2, y, y + 0.04, z0, z1, frame, skip=("-y",))
     b2(mb, cx - w / 2 + 0.07, cx + w / 2 - 0.07, y + 0.04, y + 0.06, z0 + 0.07, z1 - 0.07, glass, skip=("-y",))
     if nx == 2:

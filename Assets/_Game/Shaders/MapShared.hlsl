@@ -1,5 +1,5 @@
-// shared by the modelled maps' shaders (Map Water, Map Waterfall, Map Glow, Map Wet Paint, Map Ice, Map Flame): noise without textures,
-// and the depth, normals and shadow passes of the opaque ones (they read nothing of the material, so they batch whatever its properties are)
+// shared by the modelled maps' shaders (Water, Waterfall, Glow, Wet Paint, Ice, Flame): textureless noise, and the depth, normals and shadow passes of the opaque ones
+// (they read nothing of the material, so they batch whatever its properties are)
 #ifndef CARPARTY_MAP_SHARED_INCLUDED
 #define CARPARTY_MAP_SHARED_INCLUDED
 
@@ -35,7 +35,7 @@ float MapFbm(float2 p)
     return v / 0.875;
 }
 
-// distance to the nearest wall of a jittered grid's cells: 0 on a crack (the points keep off their cells' edges, so the nearest cell's neighbours are enough)
+// distance to the nearest cell wall of a jittered grid, 0 on a crack (points keep off cell edges, so the nearest neighbours are enough)
 float MapCrack(float2 p)
 {
     float2 i = floor(p), f = frac(p);

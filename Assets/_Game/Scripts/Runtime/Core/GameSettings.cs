@@ -9,9 +9,7 @@ namespace CarParty.Core
         EndlessShift,
     }
 
-    /// <summary>
-    /// This player's own settings, kept on this machine only (PlayerPrefs): volumes and the rev limiter sound. Never sent to anyone.
-    /// </summary>
+    /// <summary>This player's own settings, kept on this machine only (PlayerPrefs), never sent to anyone.</summary>
     public static class GameSettings
     {
         const string Prefix = "carparty.";

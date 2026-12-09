@@ -11,13 +11,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Sumo's <b>Dev Pikap</b> (Map_Sumo_01_dohyo), rebuilt from scratch: a giant DJ turntable in a night club from SumoPikap.fbx (SumoPikap.py), scene of its own.
-    /// Replaces the plain record of the set (ARENA_01, retired: <see cref="SumoRetiredArenas"/>) and keeps the scene name, so order, build list and display name stay.
-    /// The deck is the floor (51 x 42 m, every edge a drop) with the platter (r 18.7 m) turning flush in it; the tonearm sweeps in once a cycle (<see cref="SumoPikapRig"/>).
-    /// The scene holds the model at <see cref="SumoPikapOrigin"/>, its <see cref="SumoArenaSet"/> (one arena, eight starts) and the <see cref="MapLinks"/> to SumoMode;
-    /// built again by the upkeep when the model changes (<see cref="BuildSumoPikapIfOutOfDate"/>).
-    /// </summary>
+    /// <summary>Sumo's Dev Pikap (Map_Sumo_01_dohyo) from SumoPikap.fbx: own scene, keeps the old scene name; 51 x 42 m deck, platter r 18.7 m.</summary>
     public static partial class PrototypeBuilder
     {
         const int SumoPikapVersion = 3;

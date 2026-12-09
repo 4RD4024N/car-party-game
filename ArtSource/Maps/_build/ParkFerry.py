@@ -57,12 +57,12 @@ RND = random.Random(4242)
 
 XW, YS, YN = 80.0, -48.0, 24.0          # quay: x -XW..XW, y YS..YN; sea north and east, walls south and west
 WALL_H, WALL_T = 3.0, 0.7
-LANE_HALF = 3.5                         # the tractor lane: x -3.5..3.5 from the shed to the hold
+LANE_HALF = 3.5
 RAMP_HALF, RAMP_Y0, RAMP_Y1 = 4.5, YN, 40.0
 DECK_Z, DECK_HALF, DECK_Y0, DECK_Y1 = 1.8, 17.0, RAMP_Y1, 106.0
 HULL_HALF, BULWARK_Z = 17.8, 3.3
 HOLD_END, SHED_END = 124.0, -68.0
-LANE_IN_Y, LANE_OUT_Y = -58.0, 115.0    # the tractor's middle at the ends of its run
+LANE_IN_Y, LANE_OUT_Y = -58.0, 115.0
 WATER_Z = -2.2
 BAY_W, BAY_D = 3.2, 6.0
 LINE_Z, DECAL_Z = 0.02, 0.03
@@ -144,7 +144,6 @@ def beam(mb, p0, p1, t, col, caps=True):
         mb.face(B, col, hint=tuple(d))
 
 def rod(mb, p0, p1, t, col):
-    # three-sided, no ends: ropes, rails, stays
     p0, p1 = Vector(p0), Vector(p1)
     d = (p1 - p0).normalized()
     ref = Vector((0, 0, 1)) if abs(d.z) < 0.95 else Vector((1, 0, 0))
@@ -202,23 +201,18 @@ def add_row(x0, y0, dx, dy, n, into, z=0.0):
 
 H60 = math.radians(60)
 HERR_STEP = BAY_W / math.sin(H60)
-D1_Y, D2_Y = -28.4, -2.4                # middles of the two double rows
+D1_Y, D2_Y = -28.4, -2.4
 
 def plan_bays():
     BAYS.clear()
-    # west: two double rows, back to back
     for mid in (D1_Y, D2_Y):
         add_row(-8.6, mid - 3.0, -BAY_W, 0, 12, (0, 1))
         add_row(-8.6, mid + 3.0, -BAY_W, 0, 12, (0, -1))
-    # east: marshalling lanes, two herringbone double rows leaning to the ramp
     for mid in (D1_Y, D2_Y):
         add_row(13.0, mid - 3.0 * math.sin(H60), HERR_STEP, 0, 13, (-math.cos(H60), math.sin(H60)))
         add_row(10.0, mid + 3.0 * math.sin(H60), HERR_STEP, 0, 13, (math.cos(H60), -math.sin(H60)))
-    # east edge: nose to the sea
     add_row(75.4, -40.0, 0, BAY_W, 14, (1, 0))
-    # the promenade row west of the ramp: nose to the sea
     add_row(-12.0, 17.6, -BAY_W, 0, 12, (0, 1))
-    # the ferry's car deck: nose to the bulwarks, two groups a side with a casing between
     for side in (1, -1):
         for y0 in (47.6, 75.6):
             add_row(side * 13.4, y0, 0, BAY_W, 8, (side, 0), DECK_Z)
@@ -278,7 +272,6 @@ def bay_corners(b, grow=0.0):
             for a, c in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
 
 def rects_overlap(A, B):
-    # separating axes of two convex quads
     for poly in (A, B):
         for i in range(4):
             a, b = poly[i], poly[(i + 1) % 4]
@@ -349,7 +342,7 @@ def verify_plan():
                 ramp=dict(width=2 * RAMP_HALF, length=RAMP_Y1 - RAMP_Y0, rise=DECK_Z, slope_deg=round(slope, 2), beside_tractor=RAMP_HALF - TUG_W / 2),
                 lane_run=LANE_OUT_Y - LANE_IN_Y)
 
-# ---------------------------------------------------------------- quay
+# quay
 
 def build_quay(root):
     mb = MB()
@@ -363,7 +356,6 @@ def build_quay(root):
             mb.face([(xs[i], ys[j], 0.0), (xs[i + 1], ys[j], 0.0), (xs[i + 1], ys[j + 1], 0.0), (xs[i], ys[j + 1], 0.0)], col, hint=UP)
     mb.face([(-81.0, -49.0, -0.3), (XW, -49.0, -0.3), (XW, -49.0, 0.0), (-81.0, -49.0, 0.0)], CONC_D, hint=(0, -1, 0))
     mb.face([(-81.0, -49.0, -0.3), (-81.0, YN, -0.3), (-81.0, YN, 0.0), (-81.0, -49.0, 0.0)], CONC_D, hint=(-1, 0, 0))
-    # the sea faces: concrete above the tide line, dark and wet below, down under the water
     k = 0
     x = -81.0
     while x < XW - 0.01:
@@ -410,10 +402,8 @@ def build_paint(root):
     mb = MB()
     Z = LINE_Z
     paint_lines(mb, [b for b in BAYS if b[4] < 0.1], Z, WHITE)
-    # back to back lines of the west rows
     for mid in (D1_Y, D2_Y):
         strip(mb, (-45.6, mid), (-6.9, mid), 0.14, Z, YELLOW)
-    # the tractor lane: edge lines, chevrons the way in, a hatched box where the middle drive crosses
     for x in (-LANE_HALF + 0.14, LANE_HALF - 0.14):
         strip(mb, (x, YS), (x, YN), 0.2, Z, YELLOW)
     y = -44.0
@@ -425,10 +415,8 @@ def build_paint(root):
     for k in range(9):
         y0 = -22.0 + k * 1.5
         mb.face([(-3.1, y0, Z), (3.1, y0 + 1.6, Z), (3.1, y0 + 2.0, Z), (-3.1, y0 + 0.4, Z)], YELLOW, hint=UP)
-    # stop bars at the ramp's foot and arrows up it
     for side in (1, -1):
         strip(mb, (side * 3.7, 21.4), (side * 8.2, 21.4), 0.4, Z, WHITE)
-    # the queue lanes east of the ramp: dashes and arrows to it
     for y in (17.0, 19.6):
         x = 10.0
         while x < 70.0:
@@ -442,14 +430,12 @@ def build_paint(root):
         arrow(mb, x, -15.4, -1 if x < 0 else 1, 0, Z, WHITE)
     for x in (-40.0, -20.0, 24.5, 54.0):
         arrow(mb, x, 9.2 if x < 0 else 6.6, 1 if x < 0 else -1, 0, Z, WHITE)
-    # the promenade's edge line and hatching in front of the booths
     strip(mb, (-80.0, 20.9), (-49.2, 20.9), 0.14, Z, YELLOW)
     strip(mb, (8.4, 20.9), (79.0, 20.9), 0.14, Z, YELLOW)
     for x in BOOTHS:
         for k in range(4):
             yy = BOOTH_Y0 - 2.6 + k * 0.6
             mb.face([(x - 0.9, yy, Z), (x + 0.9, yy + 0.3, Z), (x + 0.9, yy + 0.55, Z), (x - 0.9, yy + 0.25, Z)], YELLOW, hint=UP)
-    # container slots along the walls
     for c in CONTAINERS:
         x0, x1, y0, y1 = container_rect(c)
         if c[2] == "x":
@@ -458,7 +444,6 @@ def build_paint(root):
             strip(mb, (x1 + 0.35, y0 - 0.3), (x1 + 0.35, y1 + 0.3), 0.14, Z, YELLOW)
     o = mb.build("DECO_ParkFerry_paint", parent=root)
 
-    # drains and manholes: dark grates in a paler frame, one rung over the lines
     dr = MB()
     Z2 = DECAL_Z
     for x, y in ((-56.0, -40.0), (-30.0, -40.0), (20.0, -40.0), (48.0, -40.0), (-56.0, -15.4), (-30.0, -17.0), (30.0, -15.4), (56.0, -15.4),
@@ -493,7 +478,7 @@ def build_walls(root):
         nonlocal cnt
         ln = math.hypot(b[0] - a[0], b[1] - a[1])
         m = max(1, int(round(ln / 8.0)))
-        nx, ny = lnorm(a, b)         # into the lot
+        nx, ny = lnorm(a, b)
         for s in range(m):
             t0, t1 = s / m, (s + 1) / m
             p0 = (a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0)
@@ -503,7 +488,6 @@ def build_walls(root):
             mb.face([(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0], p1[1], 1.1), (p0[0], p0[1], 1.1)], (CONC, PAVE_A)[cnt % 2], hint=hin)
             mb.face([(p0[0], p0[1], 1.1), (p1[0], p1[1], 1.1), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], (PANEL_A, PANEL_B)[cnt % 2], hint=hin)
             mb.face([(q0[0], q0[1], -0.3), (q1[0], q1[1], -0.3), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], PANEL_A, hint=hout)
-            # a pitched coping
             mx0, my0 = p0[0] - nx * WALL_T / 2, p0[1] - ny * WALL_T / 2
             mx1, my1 = p1[0] - nx * WALL_T / 2, p1[1] - ny * WALL_T / 2
             mb.face([(p0[0], p0[1], WALL_H), (p1[0], p1[1], WALL_H), (mx1, my1, WALL_H + 0.18), (mx0, my0, WALL_H + 0.18)], STEEL_DK, hint=UP)
@@ -519,7 +503,6 @@ def build_walls(root):
     run((-XW, YS), (-4.6, YS))
     run((4.6, YS), (XW + 0.2, YS))
     run((-XW, YN), (-XW, YS))
-    # corner piers
     for x, y in ((-XW - 0.35, YS - 0.35), (-XW - 0.35, YN - 0.5), (XW + 0.2, YS - 0.35)):
         box(mb, x - 0.55, x + 0.55, y - 0.55, y + 0.55, -0.3, WALL_H + 0.5, CONC, top=STEEL_DK, skip=("-z",))
     return mb.build("SOLID_ParkFerry_walls", parent=root)
@@ -531,7 +514,6 @@ def build_edges(root):
     runs = [((-XW, YN - KERB_W), (-4.95, YN - KERB_W)), ((4.95, YN - KERB_W), (XW, YN - KERB_W)), ((XW - KERB_W, YN - KERB_W), (XW - KERB_W, YS))]
     for a, b in runs:
         extrude(kerb, a, b, prof, cols, caps=True)
-    # the rail on the kerb: posts every 4 m, two rails
     def posts(a, b, off):
         nx, ny = lnorm(a, b)
         ln = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -545,7 +527,6 @@ def build_edges(root):
             rod(rail, (a[0] + nx * off + dx * 0.1, a[1] + ny * off + dy * 0.1, z), (b[0] + nx * off - dx * 0.1, b[1] + ny * off - dy * 0.1, z), t_, STEEL_LT)
     for a, b in runs[:2] + [((XW - KERB_W, YN - KERB_W - 0.7), (XW - KERB_W, YS))]:
         posts(a, b, 0.4)
-    # fender piles on the sea faces, tyres on every other one
     k = 0
     def pile(x, y, nx, ny):
         nonlocal k
@@ -588,7 +569,6 @@ def build_bollards(root):
 def container(mb, x0, x1, y0, y1, z0, col, ends):
     box(mb, x0, x1, y0, y1, z0, z0 + C_H, col, skip=("-z",))
     if not ends: return
-    # door bars and corner posts on the short ends, 3 cm proud
     if x1 - x0 > y1 - y0:
         for fx, s in ((x0 - 0.03, -1), (x1 + 0.03, 1)):
             for y in (y0 + 0.5, (y0 + y1) / 2 - 0.05, y1 - 0.6):
@@ -630,7 +610,6 @@ def build_masts(root):
         lamp_head(inner, glow, x, y, 9.0, ((1, 0), (-1, 0)))
         mk("MK_LAMP_%d" % k, (x, y, 8.2), parent=root)
         k += 1
-    # the promenade's lamps: a short post with a lantern over the kerb side
     for x, y in PROM_LAMPS:
         cylinder(inner, x, y, 0.16, 0.0, 0.7, 6, IRON, top=IRON)
         cone(inner, x, y, 0.09, 0.07, 0.7, 4.6, 6, IRON)
@@ -638,7 +617,6 @@ def build_masts(root):
         lamp_head(inner, glow, x, y, 4.9, (d,), reach=0.9)
         mk("MK_LAMP_%d" % k, (x + d[0] * 1.2, y + d[1] * 1.2, 4.3), parent=root)
         k += 1
-    # outside the walls, arm reaching in
     def out_mast(x, y, dx, dy):
         nonlocal k
         cone(outer, x, y, 0.2, 0.13, -0.25, 9.0, 6, STEEL_DK, top=STEEL_DK)
@@ -688,13 +666,11 @@ def build_booths(root):
         for y in (10.9, 15.1):
             cylinder(solid, x, y, 0.12, 0.15, 4.4, 6, STEEL_LT)
             cylinder(solid, x, y, 0.2, 0.15, 0.9, 6, YELLOW, top=DARK)
-    # one roof over the three, clear of the cars
     x0, x1, y0, y1 = BOOTHS[0] - 5.0, BOOTHS[-1] + 5.0, 9.6, 16.4
     box(roof, x0, x1, y0, y1, 4.4, 4.55, STEEL_LT, top="8E949B")
     box(roof, x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, 4.55, 4.95, BLUE, top="8E949B", skip=("-z",))
     for i, x in enumerate((BOOTHS[0] + 6.0, BOOTHS[1] + 6.0, BOOTHS[0] - 6.0 + 12.0 - 12.0)):
         pass
-    # lane signals under the roof's edge: a green arrow down over each lane between the booths
     for x in (BOOTHS[0] - 4.0, (BOOTHS[0] + BOOTHS[1]) / 2, (BOOTHS[1] + BOOTHS[2]) / 2, BOOTHS[2] + 4.0):
         fy = y0 - 0.16
         box(roof, x - 0.7, x + 0.7, y0 - 0.14, y0 - 0.02, 3.55, 4.5, DARK, skip=("+y",))
@@ -721,13 +697,13 @@ def build_lane_studs(root):
         y += 7.5
     return glow.build("DECO_ParkFerry_glow_studs", parent=root)
 
-# ---------------------------------------------------------------- shed (lane's south door), terminal, sheds
+# shed (lane's south door), terminal, sheds
 
 def build_shed(root):
     mb, tun, warn = MB(), MB(), MB()
-    FY = YS - WALL_T - 0.2          # front, behind the wall's back
+    FY = YS - WALL_T - 0.2
     x0, x1, y0 = -11.0, 11.0, SHED_END - 2.0
-    DW, DH = 3.9, 5.2               # door half width, height
+    DW, DH = 3.9, 5.2
     for a, b in ((x0, -DW), (DW, x1)):
         mb.face([(a, FY, -0.25), (b, FY, -0.25), (b, FY, 7.0), (a, FY, 7.0)], PANEL_B, hint=(0, 1, 0))
     mb.face([(-DW, FY, DH), (DW, FY, DH), (DW, FY, 7.0), (-DW, FY, 7.0)], PANEL_B, hint=(0, 1, 0))
@@ -739,7 +715,6 @@ def build_shed(root):
     for xa, xb in ((x0 - 0.4, 0.0), (0.0, x1 + 0.4)):
         za, zb = (6.9, 9.4) if xa < 0 else (9.4, 6.9)
         mb.face([(xa, FY + 0.5, za), (xb, FY + 0.5, zb), (xb, y0 - 0.3, zb), (xa, y0 - 0.3, za)], "55555B", hint=UP)
-    # the portal: a frame through the wall's gap with hazard stripes
     for s in (1, -1):
         a, b = sorted((s * DW, s * (DW + 0.7)))
         box(mb, a, b, FY, YS + 0.25, 0.0, DH + 0.7, YELLOW, skip=("-z", "-y"))
@@ -748,13 +723,11 @@ def build_shed(root):
             z = 0.3 + k * 1.3
             mb.face([(a, fy, z), (b, fy, z + 0.5), (b, fy, z + 1.0), (a, fy, z + 0.5)], DARK, hint=(0, 1, 0))
     box(mb, -DW, DW, FY, YS + 0.25, DH, DH + 0.7, YELLOW, skip=("-y", "+x", "-x"))
-    # inside: dark, a floor to drive on
     tun.face([(-DW, -49.0, 0.0), (DW, -49.0, 0.0), (DW, SHED_END, 0.0), (-DW, SHED_END, 0.0)], C_LANE, hint=UP)
     for x, s in ((-DW, 1), (DW, -1)):
         tun.face([(x, FY, 0.0), (x, SHED_END, 0.0), (x, SHED_END, DH), (x, FY, DH)], DARK, hint=(s, 0, 0))
     tun.face([(-DW, FY, DH), (DW, FY, DH), (DW, SHED_END, DH), (-DW, SHED_END, DH)], DARK, hint=DOWN)
     tun.face([(-DW, SHED_END, 0.0), (DW, SHED_END, 0.0), (DW, SHED_END, DH), (-DW, SHED_END, DH)], DARK, hint=(0, 1, 0))
-    # beacons over the door
     for x in (-2.4, 2.4):
         box(mb, x - 0.05, x + 0.05, YS + 0.25, YS + 0.45, DH + 0.2, DH + 0.3, DARK, skip=("-y",))
         box(warn, x - 0.2, x + 0.2, YS + 0.45, YS + 0.85, DH + 0.05, DH + 0.45, RED_L)
@@ -766,10 +739,8 @@ def build_terminal(root):
     x0, x1, y0, y1 = -72.0, -24.0, -66.0, -51.0
     box(mb, x0, x1, y0, y1, -0.25, 4.2, CONC, skip=("-z", "+z"))
     box(mb, x0, x1, y0, y1, 4.2, 8.4, GLASS, skip=("-z", "+z"))
-    # roof slab with an overhang and a raised light box
     box(mb, x0 - 1.2, x1 + 1.2, y0 - 0.6, y1 + 0.9, 8.4, 9.0, STEEL_LT, top="8E949B")
     box(mb, x0 + 6.0, x1 - 6.0, y0 + 3.0, y1 - 3.0, 9.0, 10.2, PANEL_B, top="55555B", skip=("-z",))
-    # the glazed upper floor: mullions proud of the glass, lit panes between
     n = 12
     w = (x1 - x0) / n
     fy = y1 + 0.03
@@ -782,7 +753,6 @@ def build_terminal(root):
         glow.face([(a, fy, 4.6), (b, fy, 4.6), (b, fy, 8.0), (a, fy, 8.0)], (WARM, WARM2)[i % 2], hint=(0, 1, 0))
     for y in (y0 + 3.0, y0 + 9.0):
         glow.face([(x1 + 0.03, y, 4.6), (x1 + 0.03, y + 3.5, 4.6), (x1 + 0.03, y + 3.5, 8.0), (x1 + 0.03, y, 8.0)], WARM, hint=(1, 0, 0))
-    # the control tower at its east end, a glazed cab leaning out
     tx0, tx1, ty0, ty1 = -22.0, -15.0, -62.0, -55.0
     box(mb, tx0, tx1, ty0, ty1, -0.25, 15.0, CONC, skip=("-z", "+z"))
     cab = [(tx0 - 0.9, ty0 - 0.9), (tx1 + 0.9, ty0 - 0.9), (tx1 + 0.9, ty1 + 0.9), (tx0 - 0.9, ty1 + 0.9)]
@@ -794,7 +764,6 @@ def build_terminal(root):
     box(mb, tx0 - 1.3, tx1 + 1.3, ty0 - 1.3, ty1 + 1.3, 18.0, 18.5, STEEL_LT, top="55555B")
     cylinder(mb, -18.5, -58.5, 0.12, 18.5, 23.5, 6, STEEL_DK)
     box(glow, -18.7, -18.3, -58.7, -58.3, 23.5, 23.9, RED_L)
-    # the roof sign: a board with a ship's outline and waves, lit
     bx0, bx1, by = -58.0, -38.0, y1 - 2.6
     for x in (bx0 + 1.0, bx1 - 1.0):
         box(mb, x - 0.15, x + 0.15, by + 0.1, by + 0.4, 10.2, 14.6, STEEL_DK, skip=("-z", "+z"))
@@ -811,7 +780,6 @@ def build_terminal(root):
         glow.face([(wx, f, 10.9), (wx + 1.0, f, 11.15), (wx + 2.0, f, 10.9), (wx + 2.0, f, 11.05), (wx + 1.0, f, 11.3), (wx, f, 11.05)], "22E6FF", hint=(0, 1, 0))
     mk("MK_SHOP_1", (-60.0, y1 + 3.0, 6.5), parent=root)
     mk("MK_SHOP_2", (-36.0, y1 + 3.0, 6.5), parent=root)
-    # two goods sheds east of the tractor's, pitched roofs, roller doors, a lamp over each
     for sx0, sx1 in ((16.0, 44.0), (48.0, 78.0)):
         sy0, sy1, e, r = -74.0, -51.0, 6.0, 9.0
         m = (sx0 + sx1) / 2
@@ -827,18 +795,16 @@ def build_terminal(root):
             glow.face([(m + dx - 0.5, sy1 + 0.06, 6.0), (m + dx + 0.5, sy1 + 0.06, 6.0), (m + dx + 0.5, sy1 + 0.06, 6.3), (m + dx - 0.5, sy1 + 0.06, 6.3)], WARM, hint=(0, 1, 0))
     return mb.build("DECO_ParkFerryTerminal", parent=root), glow.build("DECO_ParkFerry_glow_terminal", parent=root)
 
-# ---------------------------------------------------------------- linkspan
+# linkspan
 
 def build_ramp(root):
     road, sides, deco, paint, warn, go = MB(), MB(), MB(), MB(), MB(), MB()
     y0, y1, H = RAMP_Y0, RAMP_Y1, RAMP_HALF
-    # steel plates up the slope, alternating
     n = 4
     for i in range(n):
         a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
         road.face([(-H, a, ramp_z(a)), (H, a, ramp_z(a)), (H, b, ramp_z(b)), (-H, b, ramp_z(b))], (STEEL_DK, "62666C")[i % 2], hint=UP)
     r = road.build("ROAD_ParkFerry_ramp", parent=root)
-    # side girders: box chords, posts and diagonals, 1.25 m over the plates
     for s in (1, -1):
         x = s * (H + 0.2)
         def P(y, up):
@@ -854,7 +820,6 @@ def build_ramp(root):
                 a, b = (P(y + 0.12, 0.34), P(yn - 0.12, 1.1)) if i % 2 == 0 else (P(y + 0.12, 1.1), P(yn - 0.12, 0.34))
                 beam(sides, a, b, 0.12, STEEL_DK, caps=False)
     sd = sides.build("SOLID_ParkFerry_rampsides", parent=root)
-    # underside, pontoon and the lifting gantry at the ferry end
     for i in range(n):
         a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
         deco.face([(-H, a, ramp_z(a) - 0.45), (H, a, ramp_z(a) - 0.45), (H, b, ramp_z(b) - 0.45), (-H, b, ramp_z(b) - 0.45)], IRON, hint=DOWN)
@@ -876,7 +841,6 @@ def build_ramp(root):
     box(deco, -5.95, 5.95, GY - 0.3, GY + 0.3, GZ - 1.0, GZ - 0.2, YELLOW, skip=("+x", "-x"))
     box(deco, -1.9, 1.9, GY - 0.42, GY - 0.3, GZ - 2.3, GZ - 1.05, DARK, skip=("+y",))
     box(deco, -1.9, 1.9, GY + 0.3, GY + 0.42, GZ - 2.3, GZ - 1.05, DARK, skip=("-y",))
-    # the signal: red over the lane while a tractor runs, green otherwise; both faces
     for fy, s in ((GY - 0.45, -1), (GY + 0.45, 1)):
         for x in (-1.1, 1.1):
             warn.face([(px, fy, pz) for px, pz in circle(8, 0.42, x, GZ - 1.68)], RED_L, hint=(0, s, 0))
@@ -884,7 +848,6 @@ def build_ramp(root):
     mk("MK_WARN_2", (0.0, GY - 2.5, GZ - 2.2), parent=root)
     mk("MK_WARN_3", (0.0, GY + 2.5, GZ - 2.2), parent=root)
     mk("MK_GO_1", (0.0, GY - 2.5, GZ - 2.4), parent=root)
-    # yellow edges up the plates
     for s in (1, -1):
         a, b = sorted((s * (H - 0.5), s * (H - 0.3)))
         paint.face([(a, y0, LINE_Z), (b, y0, LINE_Z), (b, y1, DECK_Z + LINE_Z), (a, y1, DECK_Z + LINE_Z)], YELLOW, hint=UP)
@@ -895,7 +858,7 @@ def build_ramp(root):
     return (r, sd, deco.build("DECO_ParkFerry_rampframe", parent=root), paint.build("DECO_ParkFerry_ramppaint", parent=root), warn,
             go.build("DECO_ParkFerry_glow_go", parent=root))
 
-# ---------------------------------------------------------------- ferry
+# ferry
 
 HULL_ST = [(DECK_Y0, HULL_HALF), (125.0, HULL_HALF), (134.0, 17.0), (142.0, 15.3), (150.0, 12.4), (157.0, 8.6), (163.0, 4.4), (168.0, 0.25)]
 HULL_LV = [(-3.8, 0.9, HULL_RED), (-1.5, 0.965, HULL_NAVY), (0.9, 1.0, HULL_WHITE), (BULWARK_Z, 1.0, None)]
@@ -910,7 +873,6 @@ def hull_half(y):
 
 def build_ferry(root):
     hull, deck, solid, sup, glow, paint, warn = MB(), MB(), MB(), MB(), MB(), MB(), MB()
-    # hull: three bands down to under the water, flared a little, to a pointed bow
     for s in (1, -1):
         for (ya, ha), (yb, hb) in zip(HULL_ST, HULL_ST[1:]):
             for (z0, f0, col), (z1, f1, _) in zip(HULL_LV, HULL_LV[1:]):
@@ -919,18 +881,15 @@ def build_ferry(root):
     yb, hb = HULL_ST[-1]
     for (z0, f0, col), (z1, f1, _) in zip(HULL_LV, HULL_LV[1:]):
         hull.face([(-hb * f0, yb, z0), (hb * f0, yb, z0), (hb * f1, yb, z1), (-hb * f1, yb, z1)], col, hint=(0, 1, 0))
-    # the stern: bands under the deck, open over it between the bulwarks
     ya, ha = HULL_ST[0]
     lv = [(-3.8, 0.9, HULL_RED), (-1.5, 0.965, HULL_NAVY), (0.9, 1.0, HULL_WHITE), (DECK_Z, 1.0, None)]
     for (z0, f0, col), (z1, f1, _) in zip(lv, lv[1:]):
         hull.face([(-ha * f0, ya, z0), (ha * f0, ya, z0), (ha * f1, ya, z1), (-ha * f1, ya, z1)], col, hint=(0, -1, 0))
-    # a thin sheer stripe along the white band, 3 cm proud
     for s in (1, -1):
         x = s * (HULL_HALF + 0.03)
         hull.face([(x, DECK_Y0 + 2.0, 1.25), (x, 124.0, 1.25), (x, 124.0, 1.6), (x, DECK_Y0 + 2.0, 1.6)], BLUE, hint=(s, 0, 0))
     h = hull.build("DECO_ParkFerry_hull", parent=root)
 
-    # the car deck: green plates, a darker lane
     xs = [-DECK_HALF, -10.4, -LANE_HALF, LANE_HALF, 10.4, DECK_HALF]
     ys = [DECK_Y0, 46.0, 59.0, 71.6, 74.0, 86.5, 99.6, DECK_Y1]
     for i in range(len(xs) - 1):
@@ -939,7 +898,6 @@ def build_ferry(root):
             deck.face([(xs[i], ys[j], DECK_Z), (xs[i + 1], ys[j], DECK_Z), (xs[i + 1], ys[j + 1], DECK_Z), (xs[i], ys[j + 1], DECK_Z)], col, hint=UP)
     d = deck.build("ROAD_ParkFerry_deck", parent=root)
 
-    # bulwarks: inner faces, a cap out to the hull, frames; the stern's two with the ramp between
     for s in (1, -1):
         x = s * DECK_HALF
         k = 0
@@ -954,7 +912,6 @@ def build_ferry(root):
         solid.face([(a, DECK_Y0 + 0.4, BULWARK_Z), (b, DECK_Y0 + 0.4, BULWARK_Z), (b, DECK_Y1, BULWARK_Z), (a, DECK_Y1, BULWARK_Z)], STEEL_DK, hint=UP)
         a, b = sorted((s * RAMP_HALF, s * HULL_HALF))
         box(solid, a, b, DECK_Y0, DECK_Y0 + 0.4, DECK_Z, BULWARK_Z, HULL_WHITE, top=STEEL_DK, skip=("-z", "+x" if s > 0 else "-x"))
-    # casings between the bay groups: a vent trunk with a cowl
     for x, y in CASINGS:
         box(solid, x - 1.6, x + 1.6, y - 0.8, y + 0.8, DECK_Z, DECK_Z + 2.5, "E6E6EA", top=STEEL_DK, skip=("-z",))
         cylinder(solid, x, y, 0.45, DECK_Z + 2.5, DECK_Z + 3.4, 8, YELLOW, top=DARK)
@@ -963,7 +920,6 @@ def build_ferry(root):
         for k in range(3):
             z = DECK_Z + 0.5 + k * 0.5
             solid.face([(fx, y - 0.5, z), (fx, y + 0.5, z), (fx, y + 0.5, z + 0.25), (fx, y - 0.5, z + 0.25)], STEEL_DK, hint=(s, 0, 0))
-    # deck light posts at the bulwarks
     k = 1
     for x, y in DECK_POSTS:
         s = 1 if x > 0 else -1
@@ -975,13 +931,11 @@ def build_ferry(root):
         mk("MK_DECKLAMP_%d" % k, (cx, y, DECK_Z + 5.6), parent=root)
         k += 1
 
-    # the superstructure's aft wall: the deck ends at it, the hold's door in the middle
     DT = DECK_Z + DOOR_H
     for s in (1, -1):
         a, b = sorted((s * RAMP_HALF, s * DECK_HALF))
         solid.face([(a, DECK_Y1, DECK_Z), (b, DECK_Y1, DECK_Z), (b, DECK_Y1, DECK_Z + 0.9), (a, DECK_Y1, DECK_Z + 0.9)], HULL_NAVY, hint=(0, -1, 0))
         solid.face([(a, DECK_Y1, DECK_Z + 0.9), (b, DECK_Y1, DECK_Z + 0.9), (b, DECK_Y1, T0_Z), (a, DECK_Y1, T0_Z)], HULL_WHITE, hint=(0, -1, 0))
-        # the door's frame, hazard striped
         a, b = sorted((s * RAMP_HALF, s * (RAMP_HALF + 0.6)))
         box(solid, a, b, DECK_Y1 - 0.3, DECK_Y1, DECK_Z, DT + 0.6, YELLOW, skip=("-z", "+y"))
         fy = DECK_Y1 - 0.32
@@ -992,7 +946,6 @@ def build_ferry(root):
     box(solid, -RAMP_HALF, RAMP_HALF, DECK_Y1 - 0.3, DECK_Y1, DT, DT + 0.6, YELLOW, skip=("+y", "+x", "-x"))
     so = solid.build("SOLID_ParkFerry_deckparts", parent=root)
 
-    # the hold behind the door: dark, a floor for the tractor
     sup.face([(-RAMP_HALF, DECK_Y1, DECK_Z), (RAMP_HALF, DECK_Y1, DECK_Z), (RAMP_HALF, HOLD_END, DECK_Z), (-RAMP_HALF, HOLD_END, DECK_Z)], "33333B", hint=UP)
     for x, s in ((-RAMP_HALF, 1), (RAMP_HALF, -1)):
         sup.face([(x, DECK_Y1, DECK_Z), (x, HOLD_END, DECK_Z), (x, HOLD_END, DT), (x, DECK_Y1, DT)], DARK, hint=(s, 0, 0))
@@ -1002,7 +955,6 @@ def build_ferry(root):
         box(warn, x - 0.2, x + 0.2, DECK_Y1 - 0.75, DECK_Y1 - 0.35, DT + 0.1, DT + 0.5, RED_L)
     mk("MK_WARN_4", (0.0, DECK_Y1 - 2.2, DT), parent=root)
 
-    # tier 0: sides following the hull forward, its roof; the side decks and the foredeck at the bulwark's height
     full = T0 + [(-x, y) for x, y in reversed(T0)]
     for s in (1, -1):
         for (xa, ya), (xb, yb) in zip(T0, T0[1:]):
@@ -1014,14 +966,12 @@ def build_ferry(root):
     bow = [(hull_half(y), y) for y in (150.0, 157.0, 163.0, 168.0)]
     sup.face([(x, y, BULWARK_Z) for x, y in bow] + [(-x, y, BULWARK_Z) for x, y in reversed(bow)], "2F6A32", hint=UP)
     box(sup, -1.6, 1.6, 156.0, 159.0, BULWARK_Z, BULWARK_Z + 1.1, STEEL_DK, top=DARK, skip=("-z",))
-    # tiers 1 and 2, the bridge with its wings
     tiers = [(13.0, 108.0, 140.0, T0_Z, 10.0), (11.5, 112.0, 136.0, 10.0, 13.0)]
     for hw, ya, yb, za, zb in tiers:
         box(sup, -hw, hw, ya, yb, za, zb, HULL_WHITE, top=STEEL, skip=("-z",))
         box(sup, -hw - 0.05, hw + 0.05, ya - 0.05, yb + 0.05, zb - 0.28, zb - 0.1, BLUE, skip=("+z", "-z"))
     box(sup, -15.0, 15.0, 131.0, 138.0, 13.0, 15.6, HULL_WHITE, skip=("-z", "+z"))
     box(sup, -15.4, 15.4, 130.6, 138.4, 15.6, 15.85, STEEL_LT, top="8E949B")
-    # windows: lit panes 3 cm proud; aft faces and both sides
     def panes(axis, f, a, b, z0, z1, n, s, col, gap=0.5):
         w = (b - a) / n
         for i in range(n):
@@ -1036,20 +986,17 @@ def build_ferry(root):
         panes("x", s * 11.53, 114.0, 134.0, 10.9, 12.2, 7, s, WARM2, 1.0)
         panes("x", s * 15.03, 131.6, 137.4, 13.9, 15.1, 2, s, COLD, 0.3)
         panes("x", s * (DECK_HALF + 0.03), 108.0, 124.0, 4.6, 5.3, 8, s, WARM, 1.2)
-    # floodlights on the aft wall over the deck
     for x in (-13.0, -7.5, 7.5, 13.0):
         box(sup, x - 0.35, x + 0.35, DECK_Y1 - 0.4, DECK_Y1 - 0.03, T0_Z - 0.75, T0_Z - 0.45, STEEL_DK, skip=("+y",))
         glow.face([(x - 0.28, DECK_Y1 - 0.34, T0_Z - 0.76), (x + 0.28, DECK_Y1 - 0.34, T0_Z - 0.76), (x + 0.28, DECK_Y1 - 0.08, T0_Z - 0.76), (x - 0.28, DECK_Y1 - 0.08, T0_Z - 0.76)], COLD, hint=DOWN)
     mk("MK_DECKLAMP_7", (-10.0, DECK_Y1 - 2.0, T0_Z - 1.2), parent=root)
     mk("MK_DECKLAMP_8", (10.0, DECK_Y1 - 2.0, T0_Z - 1.2), parent=root)
-    # rails on the aft terraces
     for hw, y, z in ((DECK_HALF - 0.2, DECK_Y1 + 0.15, T0_Z), (12.8, 108.2, 10.0), (11.3, 112.2, 13.0)):
         rod(sup, (-hw, y, z + 1.0), (hw, y, z + 1.0), 0.07, STEEL_LT)
         rod(sup, (-hw, y, z + 0.5), (hw, y, z + 0.5), 0.05, STEEL_LT)
         n = int(hw // 2)
         for i in range(-n, n + 1):
             prism(sup, circle(3, 0.05, i * hw / n, y, i), z, z + 1.0, STEEL_LT)
-    # the funnel: raked aft, a red band, a black top
     fy0 = 121.0
     def ring(z, rx, ry, sh):
         return [(rx * math.cos(2 * math.pi * i / 10), fy0 + sh + ry * math.sin(2 * math.pi * i / 10), z) for i in range(10)]
@@ -1073,7 +1020,6 @@ def build_ferry(root):
     radar = MB()
     box(radar, -1.6, 1.6, -0.14, 0.14, 0.0, 0.28, WHITE)
     radar.build("DECO_ParkFerry_spin_radar", loc=(0.0, 134.5, 19.26), parent=root)
-    # lifeboats on tier 1's edges, under davits
     for s in (1, -1):
         for y in (117.0, 129.0):
             x = s * 14.2
@@ -1085,7 +1031,6 @@ def build_ferry(root):
                 rod(sup, (x, y + dy, 12.4), (x, y + dy, 11.9), 0.04, DARK)
     su = sup.build("DECO_ParkFerry_super", parent=root)
 
-    # deck paint: yellow bay lines, lane edges, arrows aboard
     Z = DECK_Z + LINE_Z
     paint_lines(paint, [b for b in BAYS if b[4] > 0.1], Z, YELLOW)
     for x in (-LANE_HALF + 0.14, LANE_HALF - 0.14):
@@ -1104,7 +1049,6 @@ def build_ferry(root):
     pa = paint.build("DECO_ParkFerry_deckpaint", parent=root)
     g = glow.build("DECO_ParkFerry_glow_ferry", parent=root)
 
-    # mooring lines to the quay's bollards
     ropes = MB()
     for s in (1, -1):
         rod(ropes, (s * 17.4, DECK_Y0 + 0.2, BULWARK_Z), (s * 28.0, 22.9, 0.7), 0.09, "C8B890")
@@ -1112,22 +1056,19 @@ def build_ferry(root):
     ro = ropes.build("DECO_ParkFerry_ropes", parent=root)
     return h, d, so, su, pa, g, ro, warn
 
-# ---------------------------------------------------------------- the world round it
+# the world round it
 
 def build_land(root):
     mb = MB()
     Z = -0.25
-    # the port's apron behind the walls, the town's ground beyond
     mb.face([(-190.0, -90.0, Z), (1150.0, -90.0, Z), (1150.0, -49.0, Z), (-190.0, -49.0, Z)], "4A4A52", hint=UP)
     mb.face([(-1150.0, -1150.0, Z), (1150.0, -1150.0, Z), (1150.0, -90.0, Z), (-1150.0, -90.0, Z)], "3F4D33", hint=UP)
     mb.face([(-1150.0, -90.0, Z), (-190.0, -90.0, Z), (-190.0, -49.0, Z), (-1150.0, -49.0, Z)], "3F4D33", hint=UP)
     mb.face([(-190.0, -49.0, Z), (-81.0, -49.0, Z), (-81.0, 46.0, Z), (-190.0, 46.0, Z)], "33333B", hint=UP)
-    # sea walls: the yard's north and west, the coast east of the quay and west of the yard
     for a, b, n in (((-190.0, 46.0), (-81.0, 46.0), (0, 1)), ((-190.0, -49.0), (-190.0, 46.0), (-1, 0)),
                     ((XW, -49.0), (1150.0, -49.0), (0, 1)), ((-1150.0, -49.0), (-190.0, -49.0), (0, 1))):
         mb.face([(a[0], a[1], -4.4), (b[0], b[1], -4.4), (b[0], b[1], Z), (a[0], a[1], Z)], CONC_D, hint=(n[0], n[1], 0))
     mb.face([(-81.0, YN, -4.4), (-81.0, 46.0, -4.4), (-81.0, 46.0, Z), (-81.0, YN, Z)], CONC_D, hint=(1, 0, 0))
-    # the coast road's lamps
     glow = MB()
     x = -170.0
     while x <= 400.0:
@@ -1145,7 +1086,6 @@ def build_water(root):
 
 def build_yard(root, glow):
     mb = MB()
-    # the container yard west of the wall: blocks of stacks, one to four high
     for bx in (-93.0, -105.5, -118.0, -134.0, -146.5, -159.0):
         for k in range(6):
             y = -38.0 + k * 13.4
@@ -1154,7 +1094,6 @@ def build_yard(root, glow):
                 ins = 0.04 * lvl
                 sh = RND.uniform(-0.12, 0.12) if lvl else 0.0
                 container(mb, bx - 1.22 + ins + sh, bx + 1.22 - ins + sh, y - 6.1 + ins, y + 6.1 - ins, -0.25 + lvl * C_H, RND.choice(BOX_COLS), False)
-    # yard light towers
     for x, y in ((-99.5, -44.0), (-126.0, 0.0), (-152.5, 40.0), (-99.5, 40.0)):
         cone(mb, x, y, 0.35, 0.2, -0.25, 26.0, 6, STEEL_DK)
         box(mb, x - 1.6, x + 1.6, y - 0.25, y + 0.25, 26.0, 27.0, STEEL_DK)
@@ -1165,7 +1104,6 @@ def build_yard(root, glow):
 
 def build_cranes(root, glow):
     mb = MB()
-    # two ship-to-shore gantries on the yard's quay: portal legs, a boom out over the water, an A-frame with stays
     for cx, col in ((-104.0, "24579A"), (-146.0, "FF591A")):
         ya, yb = 28.0, 44.0             # land legs, water legs
         hz, top = 36.0, 56.0
@@ -1177,7 +1115,6 @@ def build_cranes(root, glow):
             beam(mb, (cx + dx, ya, -0.25 + 1.0), (cx + dx, yb, -0.25 + 1.0), 1.2, STEEL_DK, caps=True)
         for y in (ya, yb):
             beam(mb, (cx - 9.0, y, hz - 0.6), (cx + 9.0, y, hz - 0.6), 1.2, col, caps=False)
-        # the boom: back over the yard, far out over the water
         for dx in (-2.2, 2.2):
             beam(mb, (cx + dx, ya - 16.0, hz + 0.9), (cx + dx, yb + 46.0, hz + 0.9), 1.1, col, caps=True)
         for y in (ya - 16.0, ya, yb, yb + 22.0, yb + 46.0):
@@ -1188,7 +1125,6 @@ def build_cranes(root, glow):
             beam(mb, (cx + dx, yb + 1.0, hz + 1.4), (cx + dx * 0.4, yb - 1.4, top - 2.6), 0.7, col, caps=False)
         for y in (ya - 15.0, yb + 22.0, yb + 45.0):
             rod(mb, (cx, yb - 2.0, top), (cx, y, hz + 1.5), 0.3, STEEL_DK)
-        # the trolley and its spreader on wires
         ty = yb + 14.0 if cx > -120 else yb + 30.0
         box(mb, cx - 2.0, cx + 2.0, ty - 1.5, ty + 1.5, hz - 0.9, hz + 0.3, YELLOW, skip=())
         box(mb, cx - 1.3, cx + 1.3, ty - 3.1, ty + 3.1, hz - 14.0, hz - 13.6, YELLOW)
@@ -1204,7 +1140,6 @@ LH = (150.0, 196.0)
 
 def build_harbour(root, glow):
     mb = MB()
-    # the breakwater: a rubble mole with a walkway, the lighthouse on its head
     a, b = (LH[0] + 6.0, LH[1] + 2.0), (420.0, 250.0)
     extrude(mb, a, b, [(-8.5, -4.2), (-2.4, 1.6), (2.4, 1.6), (8.5, -4.2)], ["4A4A52", CONC_D, "3D3D45"], caps=True)
     head = circle(10, 9.0, LH[0], LH[1])
@@ -1226,7 +1161,6 @@ def build_harbour(root, glow):
         bm.face([(s * 1.6, -0.5, 0.0), (s * 1.6, 0.5, 0.0), (s * 150.0, 6.0, 0.0), (s * 150.0, -6.0, 0.0)], WARM2, hint=UP)
     falloff_uv(bm.build("DECO_ParkFerry_spin_beam", loc=(x, y, 21.7), parent=root),
                lambda co: (0.0 if co.y + co.z < 0 else 1.0, 1.0 - (abs(co.x) - 1.6) / 148.4))
-    # a ship far out, a coaster nearer, their lights
     for sx, sy, ln, hh, col in ((-380.0, 760.0, 150.0, 14.0, "2F4468"), (520.0, 560.0, 90.0, 9.0, "40335A")):
         pts = [(sx - ln / 2, sy), (sx - ln / 2 + 8, sy + 9), (sx + ln / 2 - 14, sy + 9), (sx + ln / 2, sy), (sx + ln / 2 - 14, sy - 9), (sx - ln / 2 + 8, sy - 9)]
         prism(mb, pts, WATER_Z, WATER_Z + hh, col, top=STEEL_DK)
@@ -1287,7 +1221,6 @@ def build_floaters(root):
 
 def build_hills(root, glow):
     mb = MB()
-    # the town's hills round the south, two layers, sinking into the sea at both ends; lit windows on the nearer
     for r, col, hmin, hmax in ((980.0, "5A4A7A", 60.0, 150.0), (740.0, "40335A", 25.0, 85.0)):
         n = 44
         pts, hs = [], []
@@ -1309,7 +1242,6 @@ def build_hills(root, glow):
         w = RND.uniform(1.2, 2.4)
         glow.face([(x - tx * w, y - ty * w, z), (x + tx * w, y + ty * w, z), (x + tx * w, y + ty * w, z + w * 1.3), (x - tx * w, y - ty * w, z + w * 1.3)],
                   RND.choice((WARM, WARM2, WARM, COLD)), hint=(-x, -y, 0))
-    # the town's nearer blocks behind the coast road: dark boxes with a few lit panes
     for i in range(22):
         x = -420.0 + i * 46.0 + RND.uniform(-8, 8)
         if -200 < x < 100: continue
@@ -1340,7 +1272,7 @@ def build_markers(root):
     mk("MK_DECK_A", (-DECK_HALF, DECK_Y0, DECK_Z), parent=root)
     mk("MK_DECK_B", (DECK_HALF, DECK_Y1, DECK_Z), parent=root)
 
-# ---------------------------------------------------------------- the terminal tractors
+# the terminal tractors
 
 WHEEL_R = 0.52
 
@@ -1365,12 +1297,10 @@ def build_wheels(root, name):
 
 def build_tug_body(mb, glow, beacon):
     Y0 = -TUG_L / 2
-    # tractor chassis and the fifth wheel deck
     box(mb, -0.6, 0.6, Y0 + 0.2, -1.4, 0.62, 1.0, IRON)
     box(mb, -1.3, 1.3, -4.2, -1.5, 1.0, 1.2, IRON, top=STEEL_DK)
     box(mb, -0.5, 0.5, -3.2, -2.2, 1.2, 1.3, STEEL_LT, skip=("-z",))
     box(mb, -1.45, 1.45, Y0, Y0 + 0.2, 0.5, 1.05, DARK)
-    # the one-man cab on the left, glazed all round, a raked screen
     cx0, cx1, cy0, cy1, z0, zb, zt = -1.4, 0.3, Y0 + 0.2, -4.2, 1.0, 1.95, 3.1
     rake = 0.3
     for x, s in ((cx0, -1), (cx1, 1)):
@@ -1384,7 +1314,6 @@ def build_tug_body(mb, glow, beacon):
     for x in (cx0 + 0.04, cx1 - 0.04):
         for y in (cy0 + 0.05, cy1 - 0.05):
             pass
-    # the engine cover on the right, grille, exhaust stack
     box(mb, 0.3, 1.4, cy0, cy1, 1.0, 1.9, YELLOW, top="D9B226", skip=("-z", "-x"))
     fy = cy0 - 0.02
     for z in (1.2, 1.4, 1.6):
@@ -1397,7 +1326,6 @@ def build_tug_body(mb, glow, beacon):
         box(mb, fx0, fx1, -5.85, -4.35, 1.1, 1.18, DARK)
         box(mb, fx0, fx1, -3.25, -1.75, 1.2, 1.28, DARK)
     cylinder(beacon, -0.55, -5.0, 0.14, zt + 0.12, zt + 0.36, 6, ORANGE, top=ORANGE)
-    # the roll trailer: a low bed on small wheels, a gooseneck to the tractor
     box(mb, -1.45, 1.45, -1.6, TUG_L / 2 - 0.05, 0.78, 1.08, "2F4468", top=STEEL_DK)
     box(mb, -0.35, 0.35, -2.9, -1.6, 1.3, 1.5, "2F4468", skip=("+y",))
     for s in (1, -1):
@@ -1417,7 +1345,6 @@ def build_tug_container():
     root = mk("ParkFerryTug_root", (0, 0, 0), display="PLAIN_AXES", size=1.0)
     mb, glow, beacon = MB(), MB(), MB()
     build_tug_body(mb, glow, beacon)
-    # a 20 ft box on the bed: ribs on the sides, door bars aft, corner castings
     x0, x1, y0, y1, z0, z1 = -1.22, 1.22, -1.1, 4.96, 1.14, 1.14 + C_H
     box(mb, x0, x1, y0, y1, z0, z1, "A6402F", top="8A3526", skip=("-z",))
     for s in (1, -1):
@@ -1441,7 +1368,6 @@ def build_tug_tank():
     root = mk("ParkFerryTugTank_root", (0, 0, 0), display="PLAIN_AXES", size=1.0)
     mb, glow, beacon = MB(), MB(), MB()
     build_tug_body(mb, glow, beacon)
-    # a tank container: the tank in its frame
     x0, x1, y0, y1, z0, z1 = -1.22, 1.22, -1.1, 4.96, 1.14, 1.14 + C_H
     n, cz = 12, (z0 + z1) / 2
     ring = [(1.08 * math.cos(2 * math.pi * k / n + math.pi / n), cz + 1.08 * math.sin(2 * math.pi * k / n + math.pi / n)) for k in range(n)]
@@ -1465,7 +1391,7 @@ def build_tug_tank():
     finish_tug(root, mb, glow, beacon, "ParkFerryTugTank")
     return root
 
-# ---------------------------------------------------------------- export
+# export
 
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]

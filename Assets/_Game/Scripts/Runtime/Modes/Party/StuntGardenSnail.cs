@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>A snail crawling between two points on the server clock (nothing synced), with a round shell cars glance off.</summary>
+    /// <summary>A snail crawling between two points on the server clock (nothing synced), with a round shell cars glance off</summary>
     public class StuntGardenSnail : MonoBehaviour
     {
         const float TurnSeconds = 2.5f;
@@ -15,7 +15,7 @@ namespace CarParty.Modes
         Vector3 visualScale;
         Rigidbody body;
 
-        /// <summary>Crawls between <paramref name="a"/> and <paramref name="b"/> at <paramref name="speed"/> m/s; <paramref name="look"/> is the model, foot at the origin.</summary>
+        /// <summary>Crawls between a and b at speed m/s; look is the model, foot at the origin</summary>
         public void Configure(Vector3 a, Vector3 b, float speed, float phase, Transform look, bool solid, float shellRadius)
         {
             from = a;

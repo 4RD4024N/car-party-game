@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Red light's Lale Bahçeleri, built in code alike on every machine: tulip fields, an S of brick road over a canal (RedLightTulipRoute), single-lane bridges. The mill past the finish is the watcher. Placement is arithmetic, nothing random</summary>
+    /// <summary>Red light's Lale Bahçeleri, built in code alike on every machine: tulip fields, an S of brick road over a canal (RedLightTulipRoute), single-lane bridges. The mill past the finish is the watcher; placement is arithmetic</summary>
     public partial class RedLightMode
     {
         /// <summary>This map's number in the mode's list (replaced the old city avenue)</summary>

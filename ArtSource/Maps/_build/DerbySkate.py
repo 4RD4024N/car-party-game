@@ -21,11 +21,10 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "DerbySkate.blend")
 OUT_REPORT = os.path.join(HERE, "DerbySkate_report.json")
 OUT_CS = os.path.join(BASE, "Assets", "_Game", "Scripts", "Runtime", "Modes", "Party", "DerbySkateLayout.cs")
 
-# layout, metres local to the arena's centre
-HX, HZ, CHAMFER = 78.0, 54.0, 16.0          # the wall's inner face: a chamfered rectangle
+HX, HZ, CHAMFER = 78.0, 54.0, 16.0
 DECK_X, DECK_Z = 80.0, 56.0
-BIG_A, BIG_B, BIG_D, BIG_FLOOR = 28.0, 25.0, 3.0, 0.53   # big bowl: rim semi-axes, depth, floor's scale of the rim
-KID_RC, KID_R, KID_L, KID_D, KID_ANG = 26.0, 11.0, 7.0, 1.8, math.radians(28.0)  # kidney: centre-line arc, half width, slope run, depth
+BIG_A, BIG_B, BIG_D, BIG_FLOOR = 28.0, 25.0, 3.0, 0.53
+KID_RC, KID_R, KID_L, KID_D, KID_ANG = 26.0, 11.0, 7.0, 1.8, math.radians(28.0)
 KID_POS = (58.0, 30.0)                      # first kidney (the other is its point mirror)
 KID_YAW = math.degrees(math.atan2(KID_POS[0], KID_POS[1]))
 SPINE_R = 39.0
@@ -36,7 +35,6 @@ COPING = 0.12
 
 SPAWNS = [(-30, 40), (30, -40), (-60, 20), (60, -20), (0, 40), (0, -40), (-45, 30), (45, -30),
           (-66, -2), (66, 2), (-16, 45), (16, -45)]
-# Rails: x, z, yaw (they run along their local Z). Planters: x, z. Both point-mirrored.
 RAILS = [(-30, 28, -47.0), (-50, 40, 115.0), (-54, 10, 15.0), (-6, 47, 90.0)]
 PLANTERS = [(-38, 18.4), (-68, 34), (-36, 46), (-68, 6)]
 
@@ -320,7 +318,6 @@ def rail(mb):
     for y in (-3.4, 0.0, 3.4):
         F.b2(mb, -0.05, 0.05, y - 0.05, y + 0.05, 0.03, 0.74, ORANGE, skip=("+z", "-z"))
         F.b2(mb, -0.25, 0.25, y - 0.25, y + 0.25, 0.0, 0.03, STEEL_D, skip=("-z",))
-    # The kerbs under it keep the box full width, looks like the ledge it is.
     F.b2(mb, -0.25, -0.17, -4.0, -3.7, 0.0, 0.2, DARK, skip=("-z",))
     F.b2(mb, 0.17, 0.25, 3.7, 4.0, 0.0, 0.2, DARK, skip=("-z",))
 
@@ -333,7 +330,7 @@ def wall(mb):
     dy, dz = 2 * H / cols, (cap - foot) / rows
     word = "SK8"
 
-    def cell(c, r):  # c left to right as read, r from the bottom
+    def cell(c, r):
         for n, ch in enumerate(word):
             c0 = 3 + n * 5
             if c0 <= c < c0 + 3 and 1 <= r <= 5:
@@ -346,7 +343,6 @@ def wall(mb):
             for r in range(rows):
                 y0 = -H + c * dy
                 z0 = foot + r * dz
-                # Reading direction: on the +X face toward +Y, on the -X face toward -Y.
                 read = c if side > 0 else cols - 1 - c
                 wave = int(1.5 + 1.5 * math.sin(read * 0.55))
                 col = cell(read, r) or (TEAL if r == wave and read > 17 else CON[2] if (read // 5) % 2 else CON[1])
@@ -568,7 +564,6 @@ def sign(mb):
                     x1 = left - n * step - c * cell
                     z1 = z0 + (4 - r) * cell
                     F.b2(mb, x1 - cell + 0.01, x1 - 0.01, 0.0, 0.3, z1 + 0.01, z1 + cell - 0.01, col)
-    # dark board behind the letters makes them read
     F.b2(mb, -width / 2 - 0.2, width / 2 + 0.2, -0.06, -0.01, 3.7, 7.25, BLUE)
     for x in (-18.0, -9.0, 0.0, 9.0, 18.0):
         F.b2(mb, x - 0.14, x + 0.14, -0.3, -0.03, 0.0, 7.3, STEEL_D, skip=("-z",))

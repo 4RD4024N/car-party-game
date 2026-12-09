@@ -11,12 +11,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The bomb's modelled arenas: scenes put together by hand in the editor from the project's prefabs and models (Map_Bomb_Fisekhane: <b>Fişekhane</b>,
-    /// a fireworks works on a hilltop at golden hour, its yard's floor centre at <see cref="BombMode.FisekhaneCenter"/>). Nothing here builds them:
-    /// <see cref="RegisterBombFisekhane"/> names the ones that exist BombMode's map scenes and puts them in the build, <see cref="CheckBombFisekhane"/>
-    /// checks one against BombMode's contract (the scene's <see cref="MapLinks"/> give BombMode the bots' road points, MK_NAV_).
-    /// </summary>
+    /// <summary>Bomb's hand-made arenas (Map_Bomb_Fisekhane): nothing builds them, only registration and a check against BombMode's contract.</summary>
     public static partial class PrototypeBuilder
     {
         public const string BombFisekhaneScene = "Map_Bomb_Fisekhane";

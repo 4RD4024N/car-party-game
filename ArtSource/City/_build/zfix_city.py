@@ -100,7 +100,7 @@ def inside(P, T, k0, k1, tol=1e-5):
     return pos | neg
 
 def covered(mi, p, dead):
-    """True when polygon p is covered by other live polygons of its mesh in its plane (same facing + palette cell, or opposite facing)."""
+    """True when other live polygons of the mesh cover p in its plane"""
     n0 = mi.normal[p]
     pts = np.vstack([samples(T) for T in mi.poly_tris(p)])
     dots = mi.normal @ n0

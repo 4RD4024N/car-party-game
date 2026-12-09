@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// A map's light and air: sun, fog, ambient and the sky's style, applied round the map while it is loaded (the game's
-    /// DriftAtmosphere does it). Off: the Playground's own light.
-    /// </summary>
+    /// <summary>A map's light and air (sun, fog, ambient, sky), applied by DriftAtmosphere while the map is loaded; off: the Playground's own light.</summary>
     [Serializable]
     public class CombatAtmosphere
     {

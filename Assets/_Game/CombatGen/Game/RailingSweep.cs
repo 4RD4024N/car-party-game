@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen.Game
 {
-    /// <summary>
-    /// Each physics step, every car's body box stretched along this step's travel (and a little ahead): the railings it
-    /// overlaps are offered the car's speed, before the solver meets them. Covers the cars this machine simulates and the
-    /// other players' stand-ins alike, so a railing breaks on every screen.
-    /// </summary>
+    /// <summary>Each physics step, sweeps every car's body along its travel and offers overlapped railings the car's speed, on every machine alike.</summary>
     [DisallowMultipleComponent]
     public class RailingSweep : MonoBehaviour
     {

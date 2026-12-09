@@ -1,6 +1,5 @@
-// Triplanar surface textures (built into arrays by SurfaceSetup) over the flat palette colours, in metres,
-// since the models' UVs only point at a palette cell. Surface comes from _SurfaceIds or _SurfaceIndex.
-// Every colour also gets a finish (_SurfaceIds blue or _Finish) and weathering (_Weathering 0 = off).
+// triplanar surface textures (arrays built by SurfaceSetup) over the flat palette colours, in metres since the models' UVs only point at a palette cell
+// surface from _SurfaceIds or _SurfaceIndex; every colour also gets a finish (_SurfaceIds blue or _Finish) and weathering (_Weathering 0 = off)
 Shader "CarParty/Surface Triplanar"
 {
     Properties

@@ -36,11 +36,8 @@ namespace CarParty.CombatGen
         void Contribute(CombatPlan plan, PieceSpan span, RaceExtras into);
     }
 
-    /// <summary>
-    /// Boxes: the pieces' own first (rows in combat zones, a reward before each squeeze, one over each crest), then rows to
-    /// fill any longer gap, clear of the start, squeezes and landings. Pads: the pieces' own, then the exits of a few bends
-    /// that open onto a straight. The corridor: the road's middle and half width every couple of samples.
-    /// </summary>
+    /// <summary>Boxes: pieces' own first, then rows filling longer gaps clear of start, squeezes and landings. Pads: pieces' own, then a few bend exits onto straights.
+    /// Corridor: the road's middle and half width every couple of samples.</summary>
     public static class RaceExtrasPlanner
     {
         public const float StartClearance = 90f;

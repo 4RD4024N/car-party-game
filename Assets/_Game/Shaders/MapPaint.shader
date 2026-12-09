@@ -1,6 +1,5 @@
-// wet paint of the paint factory: pours, pools, streams, what stands in the tubs and hoppers. The palette's colour under URP's own lighting (the hall's lamps too),
-// as smooth as enamel, its facets' normals pushed about by a slow noise that runs down the steep faces and creeps over the level ones, so the highlights crawl;
-// a hard strip of light where the surface mirrors the hall's glazing, a pale rim, and faint darker runs in the colour.
+// wet paint of the paint factory (pours, pools, streams, tubs, hoppers): palette colour under URP lighting incl. the hall's lamps, enamel smooth,
+// normals pushed by slow noise running down steep faces and creeping over level ones; hard strip of light mirroring the hall's glazing, pale rim, faint darker runs
 Shader "CarParty/Map Wet Paint"
 {
     Properties
@@ -80,7 +79,6 @@ Shader "CarParty/Map Wet Paint"
                 return o;
             }
 
-            // height of the paint's skin and its slope along the two given axes
             float3 Skin(float2 q)
             {
                 const float e = 0.07;
@@ -95,7 +93,6 @@ Shader "CarParty/Map Wet Paint"
                 float steep = 1 - smoothstep(0.35, 0.8, abs(facet.y));
                 float time = _Time.y * _FlowSpeed;
 
-                // steep faces: along the wall and down it, long in the fall; level ones: the plan, creeping
                 float3 side = cross(float3(0, 1, 0), facet);
                 side = dot(side, side) > 1e-4 ? normalize(side) : float3(1, 0, 0);
                 float3 fall = Skin(float2(dot(p, side) * 1.6, (p.y + time) * 0.42) * _RippleScale);
@@ -125,7 +122,6 @@ Shader "CarParty/Map Wet Paint"
                 surface.occlusion = 1;
                 surface.alpha = 1;
 
-                // the hall's glazing mirrored as one hard strip, and a pale rim at glancing angles
                 float3 v = inputData.viewDirectionWS;
                 float3 r = reflect(-v, n);
                 float nv = saturate(dot(n, v));

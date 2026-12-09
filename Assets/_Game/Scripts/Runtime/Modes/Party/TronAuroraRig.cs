@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Sinking stones, rune pulse, aurora curtains and marsh lights at the stone circle.</summary>
+    /// <summary>Sinking stones, rune pulse, aurora curtains and marsh lights at the stone circle</summary>
     public sealed class TronAuroraRig : MonoBehaviour
     {
         // an edge 1.8 m (half diagonal) inside a stone's centre clears it; further on it is gone, so no car sees it give way

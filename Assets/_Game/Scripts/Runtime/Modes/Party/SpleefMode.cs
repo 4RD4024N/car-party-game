@@ -491,7 +491,7 @@ namespace CarParty.Modes
             return left > 0f ? (new HudText("hud.spleef.collapse.big"), new HudText("hud.spleef.collapse.sub", Mathf.Ceil(left))) : default;
         }
 
-        // bot route: breadth-first over solid cells, never through a warning or gone cell, round launchers if possible, to a solid cell a few away (middle preferred, other cars and next ring avoided); replanned every second or when the way crumbles
+        // bot route: breadth-first over solid cells (never warning or gone ones, launchers avoided if possible) to a solid cell a few away, middle preferred, clear of cars and the next ring; replanned each second or when the way crumbles
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -555,7 +555,7 @@ namespace CarParty.Modes
 
         readonly Dictionary<NetworkPlayer, List<int>> botRoutes = new();
 
-        // Launchers are no part of a bot's way (a fling is a gamble); only a bot cornered by them takes one.
+        // Launchers are no part of a bot's way (a fling is a gamble); only a bot cornered by them takes one
         List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot)
         {
             var route = PlanRoute(start, net, bot, avoidLaunchers: true, avoidHoles: true);

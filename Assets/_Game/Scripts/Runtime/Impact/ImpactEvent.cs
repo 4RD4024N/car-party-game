@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>One hit on a car with everything its sound, particles, dent and feel need (docs/IMPACT_PLAN.md section 3); made once by the machine that felt it and replayed identically everywhere.</summary>
+    /// <summary>One hit on a car with all its sound, particle, dent and feel data (docs/IMPACT_PLAN.md section 3); made once by the machine that felt it, replayed identically everywhere</summary>
     public struct ImpactEvent
     {
         /// <summary>Equivalent speed (m/s) at which <see cref="Weight"/> is 1. Harder hits still count, as 1.</summary>
@@ -79,7 +79,7 @@ namespace CarParty.Impact
             return ZoneOf(inverse * (point - center), half, inverse * normal);
         }
 
-        /// <summary>Face of other a hit met, pointing into the car. Fast hits sink in before the solver, so the reported normal is often the car's own face; a ray along it onto the other collider finds the real one. Falls back to contactNormal.</summary>
+        /// <summary>Face of other that a hit met, into the car; fast hits sink in so the reported normal is often the car's own, a ray onto the other collider finds the real one (falls back to contactNormal)</summary>
         public static Vector3 SurfaceNormal(Collider other, Vector3 point, Vector3 contactNormal)
         {
             if (!other || !(contactNormal.sqrMagnitude > 1e-6f)) return contactNormal;

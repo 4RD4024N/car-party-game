@@ -15,7 +15,7 @@ namespace CarParty.Modes
         Quaternion rest;
         readonly HashSet<CarController> riding = new();
 
-        /// <summary><paramref name="metres"/> across from its middle, turning <paramref name="degreesPerSecond"/> (positive: clockwise from above).</summary>
+        /// <summary>metres across from its middle, turning degreesPerSecond (positive: clockwise from above)</summary>
         public void Configure(float metres, float degreesPerSecond)
         {
             radius = metres;

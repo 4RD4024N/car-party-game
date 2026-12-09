@@ -1,7 +1,5 @@
-// A bit of ground a tyre throws up (stones, clods, blades of grass, grains: a picture out of the debris atlas on a card
-// facing the camera, the particle's colour painting it). Cut out, solid. Lit as the ground it came off is: by the sky and
-// the sun, dark where the ground is in shadow, never by which way the card happens to face. Each bit is rounded a little:
-// its sunward side lighter, the other darker, whichever way the card has spun.
+// bit of ground a tyre throws up (stones, clods, grass, grains from the debris atlas on a camera-facing card), cut out and solid
+// lit like the ground it came off: sky and sun, dark in shadow, sunward side lighter whichever way the card has spun
 Shader "CarParty/Fx Ground Bit"
 {
     Properties
@@ -70,7 +68,6 @@ Shader "CarParty/Fx Ground Bit"
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 clip(tex.a - _Cutoff);
 
-                // where in its own picture, and which way that picture lies on the screen (it spins)
                 float2 tiled = i.uv * _Tiles.xy;
                 float2 cell = frac(tiled) * 2.0 - 1.0;
                 float2 dx = ddx(tiled), dy = ddy(tiled);

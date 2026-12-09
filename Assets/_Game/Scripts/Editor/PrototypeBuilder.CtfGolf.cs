@@ -8,14 +8,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Capture the flag's <b>Golf Kulübü</b> as a modelled scene (Map_Ctf_Golf): CtfGolfMap.fbx (CtfGolfMap.py), a golf hole inside a clipped hedge, built round the mode's centre.
-    /// Each base is a raised green with the flag at its hole; a burn runs through the middle (a ford anywhere, the stone bridge the dry way).
-    /// The scene holds the model, its light (<see cref="DriftAtmosphere"/>: a sunny afternoon), the ponds' fountains, sprinklers, the clubhouse's smoke,
-    /// what moves (carts riding the path's loop, the giant ball turning, banners, birds, far balloons), the loose things' bodies,
-    /// and the <see cref="Core.MapLinks"/> giving CaptureTheFlagMode its bases and starts.
-    /// Built again when the model changes (<see cref="BuildCtfGolfIfOutOfDate"/>); <see cref="RegisterCtfScenes"/> names it among the mode's map scenes and puts it in the build.
-    /// </summary>
+    /// <summary>Capture the flag's Golf Kulübü (Map_Ctf_Golf) from CtfGolfMap.fbx: light, fountains, carts, loose props and MapLinks; rebuilt when the model changes.</summary>
     public static partial class PrototypeBuilder
     {
         const int CtfGolfVersion = 7;

@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Driving model ported from Muavin Sim: raycast suspension, anti-roll bars, single-ratio motor, LSDs, ABS/ASR,
-    /// <see cref="SimWheel"/> tyres in substeps. <see cref="CarController"/> owns the party-game side and calls <see cref="Step"/>.
-    /// Front is local +Z, right +X.
-    /// </summary>
+    /// <summary>Driving model ported from Muavin Sim: raycast suspension, anti-roll, single-ratio motor, LSDs, ABS/ASR, SimWheel tyres in substeps; CarController calls Step. Front is local +Z, right +X</summary>
     public class SimCarPhysics
     {
         // ~1 ms per tyre substep at any physics rate (20 at 50 Hz)

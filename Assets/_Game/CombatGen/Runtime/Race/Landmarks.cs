@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// Big things seen from the road, never on it: the skin's landmarks (a hangar, a statue, a tower) set out on open
-    /// ground well past the corridor, facing the road, spread round the lap. No colliders: no car reaches them.
-    /// </summary>
+    /// <summary>Big things seen from the road, never on it: the skin's landmarks set well past the corridor, facing it, spread round the lap; no colliders.</summary>
     public static class Landmarks
     {
         const float NearRoad = 60f, FarRoad = 200f, Apart = 140f;

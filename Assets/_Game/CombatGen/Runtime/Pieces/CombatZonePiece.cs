@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// A wide, nearly straight stretch where the pack spreads out and shots fly: rock cover stands off the racing line to
-    /// break line of sight. Berms or open ground at its sides.
-    /// </summary>
+    /// <summary>A wide, nearly straight stretch where the pack spreads out and shots fly; rock cover off the racing line breaks line of sight.</summary>
     [CombatPiece("combat-zone")]
     public class CombatZonePiece : ICombatPiece, IPieceRaceData
     {

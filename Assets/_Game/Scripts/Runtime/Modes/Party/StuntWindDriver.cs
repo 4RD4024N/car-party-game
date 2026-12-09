@@ -36,7 +36,7 @@ namespace CarParty.Modes
         Vector3 middle;
         float reachSqr;
 
-        /// <summary>The farm's root, shown only with the camera within <paramref name="reach"/> of <paramref name="centre"/>.</summary>
+        /// <summary>The farm's root, shown only with the camera within reach of centre</summary>
         public void Configure(Transform root, Vector3 centre, float reach)
         {
             farm = root;

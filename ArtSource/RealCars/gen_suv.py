@@ -1,13 +1,7 @@
 """
-The full-size SUV ("SUV"): an original body-on-frame V8 five-door, big, boxy and upright - a tall flat bonnet with a
-raised middle over a big barred grille in a bright surround, lamp units stacked high on the corners, a deep bumper
-with a skid plate; slab flanks with a crisp shoulder under the glass, squared wheel openings in dark flares, dark
-cladding along the sills, running boards; a long flat roof with rails and cross bars; an upright tailgate (the tail's
-own section, leaning in above the belt) between tall lamps on the rounded corners, a visor over its glass. Twenty-inch
-split-spoke wheels on tall block tyres, the pipe hung under the rear bumper on the car's left. Not a copy of any real
-car; no lettering, no emblems, no plates. Built for Unity (ARABA_MODELI_TEKNIK.md) from designed surfaces (carskin.py),
-with the details and wheels of carparts.py / carwheels.py. It takes the Kenney model's slot (same name), so the game
-drives it with that car's tuning.
+The full-size SUV ("SUV"): boxy five-door, upright tailgate, running boards, 20-inch wheels, pipe under the rear bumper on
+the left. No lettering, emblems or plates. Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus
+carparts.py / carwheels.py. Takes the Kenney model's slot (same name), so the game drives it with that car's tuning.
 
   blender -b --python gen_suv.py -- <out .blend>
 

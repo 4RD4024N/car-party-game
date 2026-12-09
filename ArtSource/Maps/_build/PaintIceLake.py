@@ -67,7 +67,7 @@ ICICLE = ["BFEAFA", "D2FCFF", "9FF3FF", "79C3E8", "A9C9E8", "8CBFE6"]
 BULBS = ["FFE9A8", "E63C32", "FFE27A", "4CF26A", "FFE9A8", "4D99FF", "FFE27A", "FFD933"]
 RED, RED_DK, YEL, YEL_DK, TEAL, TEAL_DK, BLUE, BLUE_DK = "D62828", "A82A22", "F2C230", "D9AD33", "4AA58E", "5F7A6B", "3380BF", "24608F"
 
-# ---------------------------------------------------------------- helpers
+# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -316,7 +316,7 @@ def obstacle(poly, height=3.0):
     FOOT.append(poly)
     return poly
 
-# ---------------------------------------------------------------- the land: lake, shores, hills and peaks as one height function
+# the land: lake, shores, hills and peaks as one height function
 
 # the shoreline: an oval lying north-west to south-east inside the paint square, bulged where the square leaves room (the south-east bay, the village's shore,
 # the west shore), with a wobble and three headlands
@@ -594,7 +594,7 @@ def build_shore(root):
                     APRON.setdefault((gx, gy), []).append(tri)
     return mb.build("DECO_%s_terrain_shore" % N_, parent=root), n_tri
 
-# ---------------------------------------------------------------- the ice: one flat triangulation of every mark (nothing overlaid, so nothing z-fights under the paint layer)
+# the ice: one flat triangulation of every mark (nothing overlaid, so nothing z-fights under the paint layer)
 
 HUTS = [
     # x, y, turn, body, trim, smoke
@@ -791,7 +791,7 @@ def build_paint_layer(root):
     ob.parent = root
     return ob
 
-# ---------------------------------------------------------------- the village's rope fence along its shore, lantern poles and strings of lights; reeds in the bays
+# the village's rope fence along its shore, lantern poles and strings of lights; reeds in the bays
 
 def build_fence(root):
     fence, glow = MB(), MB()
@@ -872,7 +872,7 @@ def build_fence(root):
             a += every * rnd.uniform(0.7, 1.5)
     return [fence.build("DECO_%s_fence" % N_, parent=root), glow.build("DECO_%s_glow_lights" % N_, parent=root), reeds.build("DECO_%s_reeds" % N_, parent=root)]
 
-# ---------------------------------------------------------------- the pier out from the village, and the boats frozen in beside it
+# the pier out from the village, and the boats frozen in beside it
 
 def rowboat(mb, M, upturned, hull, hull2, snow=True):
     x = X(mb, M)
@@ -975,7 +975,7 @@ def build_pier(root):
     rowboat(mb, place(bx, by, ground(bx, by) + 0.12, 68.0) @ Matrix.Rotation(math.radians(8.0), 4, "Y"), False, RED_DK, "8F4230")
     return [mb.build("DECO_%s_pier" % N_, parent=root), glow.build("DECO_%s_glow_pier" % N_, parent=root)], y1
 
-# ---------------------------------------------------------------- on the ice: fishing huts, snowmen, the island with the fire ring; the igloo on the south bank
+# on the ice: fishing huts, snowmen, the island with the fire ring; the igloo on the south bank
 
 def fish_hut(mb, glow, gloss, M, body, trim, rnd, smoke=None, w=2.7, d=2.8, hf=2.5, hb=2.05):
     x, xg, xi = X(mb, M), X(glow, M), X(gloss, M)
@@ -1163,7 +1163,7 @@ def build_on_ice(root):
                 pine(mb, x, y, ground(x, y) - 0.2, rnd.uniform(7.5, 10.5), rnd, True)
     return [mb.build("DECO_%s_onice" % N_, parent=root), glow.build("DECO_%s_glow_onice" % N_, parent=root), gloss.build("DECO_%s_gloss_onice" % N_, parent=root)]
 
-# ---------------------------------------------------------------- the village: log cabins with snow on the roofs, lit windows, smoking chimneys
+# the village: log cabins with snow on the roofs, lit windows, smoking chimneys
 
 def cabin(mb, glow, gloss, M, w, d, hw, rnd, shut, door, smoke, logs=(LOG_A, LOG_B), pitch=40.0):
     x, xg, xi = X(mb, M), X(glow, M), X(gloss, M)
@@ -1296,7 +1296,7 @@ def build_village(root):
         box(Xs, -0.38 + 0.2 * k, -0.22 + 0.2 * k, -0.75, 0.68, 0.32, 0.37, PLANK[k % 2])
     return [mb.build("DECO_%s_village" % N_, parent=root), glow.build("DECO_%s_glow_village" % N_, parent=root), gloss.build("DECO_%s_gloss_village" % N_, parent=root)]
 
-# ---------------------------------------------------------------- pines with snow on their tiers, rocks along the shores
+# pines with snow on their tiers, rocks along the shores
 
 def pine(mb, x, y, z, hgt, rnd, detail):
     n, tiers = (7, 4) if detail else (5, 3)
@@ -1409,7 +1409,7 @@ def build_forest(root, pier_end):
         placed += 1
     return [near.build("DECO_%s_pines" % N_, parent=root), far.build("DECO_%s_pines_far" % N_, parent=root), rocks.build("DECO_%s_rocks" % N_, parent=root)], len(spots), n_near
 
-# ---------------------------------------------------------------- the lookout on its knoll, the ski lift up the mountain behind it
+# the lookout on its knoll, the ski lift up the mountain behind it
 
 def build_tower(root):
     mb = MB()
@@ -1522,7 +1522,7 @@ def build_lift(root):
     marks = [mk("MK_LIFT_%d" % (i + 1), tuple(p), parent=root) for i, p in enumerate(loop)]
     return [mb.build("DECO_%s_lift" % N_, parent=root), glow.build("DECO_%s_glow_lift" % N_, parent=root)] + cabins, marks, heights
 
-# ---------------------------------------------------------------- the frozen fall down the cliff, huts far out on the lake
+# the frozen fall down the cliff, huts far out on the lake
 
 def build_fall(root):
     gloss = MB()
@@ -1562,7 +1562,7 @@ def build_fall(root):
         gloss.face([q[0], q[2], q[3]], ICICLE[(k + 1) % 3], hint=UP)
     return [gloss.build("DECO_%s_gloss_fall" % N_, parent=root)]
 
-# ---------------------------------------------------------------- the mask, the checks, the export
+# the mask, the checks, the export
 
 def write_mask():
     """40 lines, line = cell z (first: most negative Unity z = Blender +y), character = cell x (first: most negative Unity x = Blender +x)."""

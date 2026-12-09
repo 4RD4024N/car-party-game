@@ -18,15 +18,15 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", N_ + ".fbx")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", N_ + ".blend")
 OUT_REPORT = os.path.join(BASE, "ArtSource", "Maps", "_build", N_ + "_report.json")
 
-HX, HY = 70.0, 38.0                # half the field
-BED, WATER_Z = -0.5, -0.08         # the lagoon's bed and its surface
+HX, HY = 70.0, 38.0
+BED, WATER_Z = -0.5, -0.08
 DECK_Z = 4.5                       # the ships' main decks: more than the mode's 3 m of capture height over the sand beside the hull
-SHIP_X, DECK_Y = 61.5, 12.5        # the ships' middles, half the main deck's length
+SHIP_X, DECK_Y = 61.5, 12.5
 FORE_Z, AFT_Z, BULWARK = DECK_Z + 1.8, DECK_Z + 2.6, 1.1
 PLANK_X0, PLANK_X1, PLANK_Y, PLANK_HW, PLANK_Z0 = 37.0, SHIP_X - 7.0, 7.5, 3.5, -0.12
 BR_Y, BR_HW = 27.5, 2.9
-BR_TOP = [(12.5, -0.1), (17.0, 1.0), (24.5, 0.84), (32.0, 1.0), (36.5, -0.1)]      # a bridge's deck along x
-TUN_HW, TUN_H, SKULL_X = 4.2, 5.9, 12.0                                           # the tunnel through the skull, the faces' |x|
+BR_TOP = [(12.5, -0.1), (17.0, 1.0), (24.5, 0.84), (32.0, 1.0), (36.5, -0.1)]
+TUN_HW, TUN_H, SKULL_X = 4.2, 5.9, 12.0
 SUN_EL, SUN_AZ = math.radians(21.0), math.radians(-13.0)                           # the light travels toward +y, a little -x (PrototypeBuilder.CtfPirate.cs: 21, 167)
 
 SAND = ["E6D3A8", "E2CFA3", "EBDDBE", "D9C79E"]
@@ -55,7 +55,6 @@ RED, RED_LT, RED_DK, BLUE, BLUE_LT, BLUE_DK = "D62828", "E63C32", "A82A22", "287
 WARM, WARM2, EMBER, EMBER2 = "FFE9A8", "FFE27A", "FF8A1F", "FF591A"
 
 def team(x):
-    """Red's half is +x."""
     return (RED, RED_LT, RED_DK) if x > 0 else (BLUE, BLUE_LT, BLUE_DK)
 
 def lerp(a, b, t):
@@ -79,7 +78,7 @@ def two_sided(m, pts, col, back=None, n=None):
     m.face(P, col, hint=tuple(nn))
     m.face([p - nn * 0.025 for p in P], back or col, hint=tuple(-nn))
 
-# ---------------------------------------------------------------- the field's outline; sand, lagoon and what stands on them (mirrored in x)
+# the field's outline; sand, lagoon and what stands on them (mirrored in x)
 
 def outline_half():
     raw, m, e = [], 480, 4.2
@@ -92,7 +91,7 @@ def outline_half():
     return resample(raw, 2.0)
 
 HALF = outline_half()
-OUTLINE = HALF + [(-x, y) for x, y in reversed(HALF[1:-1])]     # counter-clockwise from the south point
+OUTLINE = HALF + [(-x, y) for x, y in reversed(HALF[1:-1])]
 OUT_N = normals_closed(OUTLINE)
 
 def outline_sd(x, y):
@@ -153,7 +152,6 @@ def on_bridge(x, y, inset=0.0):
     return BR_TOP[0][0] <= abs(x) <= BR_TOP[-1][0] and abs(abs(y) - BR_Y) <= BR_HW - inset
 
 def height(x, y):
-    """What a car stands on."""
     if deck_at(x, y):
         return DECK_Z
     if on_plank(x, y):
@@ -190,7 +188,7 @@ def edge_points(P, step):
         out.extend((a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n))
     return out
 
-# ---------------------------------------------------------------- obstacles: a collider prism each, and a footprint the checks read
+# obstacles
 
 FOOT = []
 COLB = None
@@ -220,7 +218,7 @@ def built_dist(x, y):
                    poly_dist(ax, y, rect_poly((BR_TOP[0][0] + BR_TOP[-1][0]) / 2, e * BR_Y, BR_TOP[-1][0] - BR_TOP[0][0], 2 * BR_HW)))
     return best
 
-# ---------------------------------------------------------------- the ground inside the outline: one triangulation, open under the hulls, planks and bridges
+# the ground inside the outline
 
 def build_ground(root):
     P, E, bins = Pts(), [], Bins(6.0)
@@ -268,10 +266,10 @@ def ground_colour(x, y, z):
         return SAND_WET[1] if z < -0.07 or r < 0.25 else SAND_WET[0]
     v = fbm(abs(x) / 13.0, y / 13.0, 11) + 0.5 * (r - 0.5)
     if abs(x) < 13.0 and abs(y) < TUN_HW + 0.6:
-        return SAND[3] if r < 0.7 else SAND_WET[1]          # the tunnel's trodden floor
+        return SAND[3] if r < 0.7 else SAND_WET[1]
     return SAND[2] if v > 0.38 else SAND[0] if v > 0.0 else SAND[1] if v > -0.4 else SAND[3]
 
-# ---------------------------------------------------------------- the cove's wall off the outline, the land and the sea bed beyond
+# the cove's wall off the outline, the land and the sea bed beyond
 
 def land(x, y):
     """1 where the cove is walled by land (the north side and round both ends), 0 along the reef that parts the lagoon from the sea in the south."""
@@ -318,11 +316,11 @@ def build_cliff(root):
                 col = CLIFF_COL[(k + 1) % len(CLIFF_COL)][0]
             flat = k in (2, 5, 8)
             if m < 0.35:
-                col = ROCK_DK[(i // 3 + k) % 3] if not flat else ROCKS[(i // 4) % 3]         # the reef: dark wet rock
+                col = ROCK_DK[(i // 3 + k) % 3] if not flat else ROCKS[(i // 4) % 3]
             elif flat and (k == 8 or vnoise(cx / 7.0, cy / 7.0, 60 + k) > 0.45):
-                col = GRASS[(i // 5 + k) % len(GRASS)]                                        # grass on the ledges and the rim
+                col = GRASS[(i // 5 + k) % len(GRASS)]
             elif cz < 0.5:
-                col = ROCK_DK[(i // 4) % 2]                                                   # the wet foot
+                col = ROCK_DK[(i // 4) % 2]
             tris = ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if (i + k) % 2 else ((q[0], q[1], q[3]), (q[1], q[2], q[3]))
             for t in tris:
                 mb.face(t, col, hint=(OUT_N[i][0] * -1.0, OUT_N[i][1] * -1.0, 0.6))
@@ -467,7 +465,7 @@ def build_water(root):
     ob.parent = root
     return ob, len(keep)
 
-# ---------------------------------------------------------------- plants
+# plants
 
 def palm(mb, M, h, rnd, lean=1.0, fronds=7, nuts=True):
     """A coconut palm about its foot: a curved trunk, drooping fronds seen from both sides, a few nuts."""
@@ -497,7 +495,7 @@ def bush(mb, x, y, z, r, rnd, cols=None):
         ball(mb, (x + o * math.cos(a), y + o * math.sin(a), z + r * 0.35 * rnd.uniform(0.6, 1.1)), r * rnd.uniform(0.6, 1.0),
              [cols[rnd.randrange(len(cols))], cols[rnd.randrange(len(cols))], GRASS[rnd.randrange(len(GRASS))]], n=6, m=4, squash=0.75)
 
-# ---------------------------------------------------------------- the ships: the bases
+# the ships
 
 def strips(m, y0, w0, y1, w1, z, n, cols, k0=0):
     """Deck planks between two stations: n strips across, running fore and aft."""
@@ -565,10 +563,8 @@ def build_ship(sx, solid, deco, glow, root, extra):
             s.face([(side * i0, y0, fl), (side * i1, y1, fl), (side * i1, y1, top), (side * i0, y0, top)], WOOD[1], hint=(-side, 0, 0))
             s.face([(side * i0, y0, top), (side * i1, y1, top), (side * o1, y1, top), (side * o0, y0, top)], WOOD_LT, hint=UP)
             if fl == DECK_Z:
-                # nothing leaves the deck over the rail
                 cb.face([(side * (w0 - 0.2), y0, DECK_Z + 0.9), (side * (w1 - 0.2), y1, DECK_Z + 0.9), (side * (w1 - 0.2), y1, DECK_Z + 5.0), (side * (w0 - 0.2), y0, DECK_Z + 5.0)],
                         IRON, hint=(-side, 0, 0))
-        # the decks' planks
         if fl == DECK_Z:
             strips(s, y0, w0 - 0.35, y1, w1 - 0.35, DECK_Z, 19, DECK)
         else:
@@ -597,7 +593,6 @@ def build_ship(sx, solid, deco, glow, root, extra):
                     d.face([a[:3], c[:3], e4[:3]], ground_colour(cx + 0.4, cy + 0.4, max(cz, 0.1)), hint=UP)
     for yy, w, out in ((ST[0][0], ST[0][1], -1), (ST[-1][0], ST[-1][1], 1)):
         cb.face([(-w, yy, -1.2), (w, yy, -1.2), (w, yy, DECK_Z - 0.04), (-w, yy, DECK_Z - 0.04)], IRON, hint=(0, out, 0))
-    # a pale wale under the deck's line, gun ports with their lids up
     for i in range(n - 1):
         (y0, w0), (y1, w1) = ST[i], ST[i + 1]
         for side in (1, -1):
@@ -613,12 +608,10 @@ def build_ship(sx, solid, deco, glow, root, extra):
             g2 = X(d.mb, hframe(d.M, xo - side * 0.2, py, 3.15, "Y"))
             lathe(g2, [(0.17, -0.1), (0.15, 0.62), (0.19, 0.64), (0.19, 0.74)] if side > 0 else [(0.19, -0.74), (0.19, -0.64), (0.15, -0.62), (0.17, 0.1)], 6, [IRON, IRON_DK, IRON],
                   cap0=IRON_DK, cap1=IRON_DK)
-    # the open ends of the rail at the gangplanks
     for ya, yb in gaps:
         for yy, out in ((ya, 1), (yb, -1)):
             s.face([(-7.14, yy, DECK_Z), (-6.65, yy, DECK_Z), (-6.65, yy, DECK_Z + BULWARK), (-7.14, yy, DECK_Z + BULWARK)], WOOD_LT, hint=(0, out, 0))
             box(d, -7.2, -6.6, yy - out * 0.02 - 0.22, yy - out * 0.02 + 0.22, DECK_Z, DECK_Z + BULWARK + 0.5, WOOD_DK, top=WOOD_LT)
-    # the castles' walls on the main deck, the transom
     for yy, fl, out in ((DECK_Y, FORE_Z, -1), (-DECK_Y, AFT_Z, 1)):
         w = hull_hw(yy)
         for k in range(8):
@@ -627,7 +620,6 @@ def build_ship(sx, solid, deco, glow, root, extra):
         s.face([(-w, yy, fl), (w, yy, fl), (w, yy, fl + 0.95), (-w, yy, fl + 0.95)], WOOD[1], hint=(0, -out, 0))
         box(d, -w, w, yy - 0.2, yy + 0.2, fl + 0.95, fl + 1.1, WOOD_LT)
         cb.face([(-7.0, yy + out * 0.25, DECK_Z + 1.5), (7.0, yy + out * 0.25, DECK_Z + 1.5), (7.0, yy + out * 0.25, DECK_Z + 8.0), (-7.0, yy + out * 0.25, DECK_Z + 8.0)], IRON, hint=(0, out, 0))
-        # a door and two lit windows; lanterns on the wall
         fy = yy + out * 0.04
         d.face([(-0.7, fy, DECK_Z), (0.7, fy, DECK_Z), (0.7, fy, DECK_Z + 1.75), (-0.7, fy, DECK_Z + 1.75)], WOOD_XDK, hint=(0, out, 0))
         for wx in (-3.6, 3.6):
@@ -638,7 +630,6 @@ def build_ship(sx, solid, deco, glow, root, extra):
         for wx in (-1.7, 1.7):
             box(g, wx - 0.14, wx + 0.14, yy + out * 0.18, yy + out * 0.46, fl - 0.2 if fl < AFT_Z else DECK_Z + 2.0, (fl - 0.2 if fl < AFT_Z else DECK_Z + 2.0) + 0.36, WARM)
             box(d, wx - 0.17, wx + 0.17, yy, yy + out * 0.5, (fl - 0.2 if fl < AFT_Z else DECK_Z + 2.0) + 0.36, (fl - 0.2 if fl < AFT_Z else DECK_Z + 2.0) + 0.44, IRON)
-        # steps up to the castle, for the look (the wall above stops the cars)
         for k in range(5):
             zs = DECK_Z + (fl - DECK_Z) * (k + 1) / 5
             box(d, 4.9, 6.3, yy + out * (0.05 + 0.34 * (4 - k)), yy + out * (0.05 + 0.34 * (5 - k)), DECK_Z, zs, WOOD[2], top=DECK[1])
@@ -656,13 +647,11 @@ def build_ship(sx, solid, deco, glow, root, extra):
         box(d, wx - 1.05, wx + 1.05, y0 - 0.12, y0 + 0.02, DECK_Z + 0.75, DECK_Z + 2.05, WOOD_DK)
         g.face([(wx - 0.9, y0 - 0.14, DECK_Z + 0.9), (wx + 0.9, y0 - 0.14, DECK_Z + 0.9), (wx + 0.9, y0 - 0.14, DECK_Z + 1.9), (wx - 0.9, y0 - 0.14, DECK_Z + 1.9)], WARM2, hint=(0, -1, 0))
         box(d, wx - 0.05, wx + 0.05, y0 - 0.17, y0, DECK_Z + 0.9, DECK_Z + 1.9, WOOD_DK)
-    # stem and bowsprit, rudder
     yb = ST[-1][0]
     box(d, -0.36, 0.36, yb - 0.3, yb + 0.45, -0.9, FORE_Z + 1.7, WOOD_DK)
     tube(d, [(0.0, yb - 2.5, FORE_Z + 0.9), (0.0, yb + 3.0, FORE_Z + 2.6), (0.0, yb + 7.5, FORE_Z + 4.1)], 0.26, 6, WOOD[1], rs=[0.3, 0.24, 0.13])
     box(d, -0.2, 0.2, y0 - 0.9, y0, -0.9, DECK_Z - 0.2, WOOD_DK)
 
-    # the flag's place: a grating in a ring of the team's colour
     zz = DECK_Z + 0.03
     for k in range(24):
         a0, a1 = 2 * PI * k / 24, 2 * PI * (k + 1) / 24
@@ -673,7 +662,6 @@ def build_ship(sx, solid, deco, glow, root, extra):
     for k in range(-2, 3):
         d.face([(k * 0.42 - 0.07, -1.05, zz + 0.04), (k * 0.42 + 0.07, -1.05, zz + 0.04), (k * 0.42 + 0.07, 1.05, zz + 0.04), (k * 0.42 - 0.07, 1.05, zz + 0.04)], WOOD[2], hint=UP)
 
-    # masts on the castles, sails in the team's colour, pennants (their own objects), rigging
     tops = [mast(d, 15.6, FORE_Z, 16.5, col, col_dk), mast(d, -15.6, AFT_Z, 14.5, col, col_dk, yard=(10.6, 7.6))]
     for (tx, ty, tz), z0, h in ((tops[0], FORE_Z, 16.5), (tops[1], AFT_Z, 14.5)):
         zn = z0 + h * 0.6
@@ -685,7 +673,6 @@ def build_ship(sx, solid, deco, glow, root, extra):
     beam(d, (0.0, 15.6, FORE_Z + 16.2), (0.0, -15.6, AFT_Z + 14.2), 0.06, WOOD[3], caps=(False, False))
     beam(d, (0.0, yb + 7.3, FORE_Z + 4.05), (0.0, 15.6, FORE_Z + 15.6), 0.06, WOOD[3], caps=(False, False))
     two_sided(d, [(0.0, yb + 6.6, FORE_Z + 4.3), (0.0, 16.6, FORE_Z + 14.0), (0.0, 17.2, FORE_Z + 3.2)], SAIL, SAIL_DK, n=(1, 0, 0))
-    # the stern lantern, guns on the sea side, a few things on the castles
     box(d, -0.09, 0.09, y0 + 0.05, y0 + 0.23, AFT_Z + 0.95, AFT_Z + 2.3, IRON)
     box(g, -0.17, 0.17, y0 - 0.03, y0 + 0.31, AFT_Z + 2.3, AFT_Z + 2.75, WARM2)
     box(d, -0.22, 0.22, y0 - 0.08, y0 + 0.36, AFT_Z + 2.75, AFT_Z + 2.84, IRON, top=IRON_DK)
@@ -757,9 +744,9 @@ def build_bridge(sx, e, solid, deco):
                 beam(d, (xp, yy + out * 0.16, zp), mid, 0.07, ROPE, caps=(False, False))
                 beam(d, mid, (xk, yy + out * 0.16, zt - 0.1), 0.07, ROPE, caps=(False, False))
 
-# ---------------------------------------------------------------- the skull rock: the island's two-faced landmark, a tunnel through its jaws
+# the skull rock
 
-SKULL_SEC = [(0.0, 10.5, 13.2), (6.0, 10.3, 13.0), (9.5, 9.6, 12.3), (11.2, 8.7, 11.5), (SKULL_X, 8.0, 10.8)]     # |x|: half-width, height
+SKULL_SEC = [(0.0, 10.5, 13.2), (6.0, 10.3, 13.0), (9.5, 9.6, 12.3), (11.2, 8.7, 11.5), (SKULL_X, 8.0, 10.8)]
 
 def skull_ring(x, k, n=18, jit=0.4):
     W, H = table(SKULL_SEC, abs(x))
@@ -809,9 +796,8 @@ def build_skull(mb, rk, glow, gl, extra):
             else:
                 col = BONE[0] if r > 0.55 else BONE[1] if r > 0.2 else BONE[3]
                 if i in (4, n - 5) and r < 0.75:
-                    col = BONE_DK[0]                                    # the temples' shadowed band
+                    col = BONE_DK[0]
             rk.face(q, col, away=((xs[k] + xs[k + 1]) / 2, 0.0, 3.0))
-    # the tunnel's wall
     xi = [-SKULL_X, -7.0, -2.5, 2.5, 7.0, SKULL_X]
     arcs = [arch_ring(x, k, n, 0.0 if abs(x) == SKULL_X else 0.22) for k, x in enumerate(xi)]
     for k in range(len(xi) - 1):
@@ -829,7 +815,6 @@ def build_skull(mb, rk, glow, gl, extra):
             if i < 2 or i > n - 3:
                 col = BONE[1] if r > 0.5 else BONE_DK[1]
             rk.face([face[i], face[i + 1], arch[i + 1], arch[i]], col, hint=(sgn, 0, 0))
-        # the upper teeth round the mouth
         for i in range(4, n - 3):
             p = Vector(arch[i])
             tang = (Vector(arch[i + 1]) - Vector(arch[i - 1])).normalized()
@@ -841,7 +826,6 @@ def build_skull(mb, rk, glow, gl, extra):
             out = p - inw * 2.0
             for j in range(4):
                 rk.face([base[j], base[(j + 1) % 4], tip], cc, away=tuple(p + inw * 0.4 + Vector((sgn * 0.1, 0, 0))))
-        # eye sockets with embers deep in them, brows, the nose
         xe = xf + sgn * 0.05
         for ey in (-3.5, 3.5):
             turn = 0.35 if ey > 0 else -0.35
@@ -858,23 +842,19 @@ def build_skull(mb, rk, glow, gl, extra):
             beam(rk, (xf + sgn * 0.2, ey + math.copysign(2.1, ey), 6.9), (xf + sgn * 0.25, ey - math.copysign(0.4, ey), 6.25), 0.8, BONE[1], tw=0.6)
         for ny in (-1, 1):
             rk.face([(xe, ny * 0.1, 7.45), (xe, ny * 0.82, 6.3), (xe, ny * 0.16, 6.38)], SOCKET, hint=(sgn, 0, 0))
-        # torches either side of the mouth
         for ty in (-5.7, 5.7):
             tx = xf + sgn * 1.3
             tz = ground(tx, ty)
             lathe(mb, [(0.16, tz - 0.3), (0.13, tz + 2.3), (0.3, tz + 2.6)], 6, [WOOD_DK, IRON], cx=tx, cy=ty, cap1=IRON_DK)
             lathe(glow, [(0.24, tz + 2.62), (0.2, tz + 2.95), (0.03, tz + 3.5)], 6, [EMBER, WARM2], cx=tx, cy=ty)
             obstacle(circle(6, 0.34, tx, ty), tz - 0.5, tz + 2.6)
-    # what holds: the two halves either side of the tunnel, and the roof over it
     for e in (1, -1):
         side = [(-SKULL_X - 0.3, e * TUN_HW), (SKULL_X + 0.3, e * TUN_HW)] + [(x, e * table(SKULL_SEC, abs(x))[0]) for x in (SKULL_X + 0.3, 11.2, 9.5, 6.0, 0.0, -6.0, -9.5, -11.2, -SKULL_X - 0.3)]
         obstacle(side, -1.0, 14.0)
     prism(COLB, rect_poly(0.0, 0.0, 2 * SKULL_X + 0.6, 2 * TUN_HW), TUN_H + 0.2, 14.0, IRON, top=IRON, bottom=IRON)
-    # green on the crown
     rnd = random.Random(9)
     for bx, by, br in ((-3.0, 2.5, 1.5), (2.2, -3.4, 1.3), (5.5, 4.6, 1.1), (-6.4, -2.2, 1.2), (0.5, 6.4, 1.0)):
         bush(mb, bx, by, table(SKULL_SEC, abs(bx))[1] * (1.0 - (by / 11.0) ** 2) ** 0.5 - 0.5, br, rnd)
-    # the hoard along the tunnel's walls: heaps of gold, chests, a lantern overhead
     fz = ground(0.0, 0.0)
     for e in (1, -1):
         for hx, hr in ((-2.7, 1.5), (0.3, 1.9), (3.0, 1.4)):
@@ -894,7 +874,7 @@ def build_skull(mb, rk, glow, gl, extra):
     box(mb, -0.26, 0.26, -0.26, 0.26, TUN_H - 1.0, TUN_H - 0.92, IRON, top=IRON_DK)
     extra["lamps"].append(("tunnel", (0.0, 0.0, TUN_H - 1.9)))
 
-# ---------------------------------------------------------------- what stands on the sand and in the lagoon
+# what stands on the sand and in the lagoon
 
 PALMS = [
     # x, y, height: for x > 0; mirrored for blue (each its own object, rocking on its foot)
@@ -905,7 +885,6 @@ PALMS = [
 SPAWNS = [(47.5, 16.0), (47.5, -16.0), (47.5, 23.5), (47.5, -23.5), (41.0, 19.5), (41.0, -19.5)]     # for x > 0; mirrored for blue
 
 def rowboat(m, oars=True):
-    """An open boat about its middle, the bow at +y."""
     sec = [(-2.3, 0.55), (-1.2, 0.8), (0.0, 0.86), (1.2, 0.7), (2.25, 0.06)]
     def ring(y, w, inset=0.0):
         return [(-w + inset, y, 0.62), (-(w - inset) * 0.8, y, 0.24 + inset), (0.0, y, inset * 1.2), ((w - inset) * 0.8, y, 0.24 + inset), (w - inset, y, 0.62)]
@@ -932,19 +911,16 @@ def build_dressing(root, deco, rk, glow, extra):
         S = Matrix.Scale(-1.0, 4, (1, 0, 0)) if sx < 0 else Matrix.Identity(4)
         d, g, dr = X(deco, S), X(glow, S), X(rk, S)
         col, col_lt, col_dk = team(sx)
-        # rocks standing in the lagoon between beach and island
         for k, (x, y, r, h) in enumerate(((26.0, 13.2, 2.7, 3.4), (27.2, -12.4, 2.4, 2.8))):
             foot = strata_rock(dr, x, y, BED - 0.4, r, h + 0.4, random.Random(60 + k), ROCKS, GRASS[k], n=9, levels=4, taper=0.42, rough=0.27)
             obstacle([(sx * px, py) for px, py in foot], BED - 1.0, h)
             for j in range(3):
                 a = 2.1 * j + k
                 rock(dr, x + (r + 0.9) * math.cos(a), y + (r + 0.9) * math.sin(a), BED + 0.1, 0.55 - 0.1 * j, random.Random(70 + j + 4 * k), ROCKS, ROCK_DK)
-        # boats drawn up on the beach
         for k, (x, y, turn) in enumerate(((34.6, 16.4, 62.0), (35.6, -16.2, 118.0))):
             Mb = place(x, y, ground(x, y) - 0.06, turn) @ Matrix.Rotation(math.radians(7.0), 4, "Y")
             rowboat(X(deco, S @ Mb))
             obstacle([(sx * (Mb @ Vector((px, py, 0.0))).x, (Mb @ Vector((px, py, 0.0))).y) for px, py in ((-0.8, -2.3), (0.8, -2.3), (0.75, 1.3), (0.0, 2.3), (-0.75, 1.3))], -0.6, 0.85)
-        # a lookout by the stern: four legs, a floor under thatch, a lamp, the team's pennant
         tx, ty = 57.0, -27.6
         tz = ground(tx, ty)
         for i in range(4):
@@ -967,7 +943,6 @@ def build_dressing(root, deco, rk, glow, extra):
         obstacle(rect_poly(sx * tx, ty, 3.3, 3.3), tz - 0.6, tz + 7.0)
         extra["pennants"].append(((sx * tx, ty, tz + 11.6), col, col_dk))
         beam(deco, (sx * tx, ty, tz + 10.0), (sx * tx, ty, tz + 11.7), 0.08, WOOD_DK)
-        # the anchor laid out on the sand between the gangplanks, its chain to the hull
         ax_, ay_ = 49.2, 1.2
         az = ground(ax_, ay_)
         beam(d, (ax_ - 1.3, ay_ - 0.5, az + 0.12), (ax_ + 1.2, ay_ + 0.4, az + 0.3), 0.2, IRON)
@@ -993,7 +968,6 @@ def build_dressing(root, deco, rk, glow, extra):
         fx = -1.05 + 0.42 * i
         two_sided(deco, [(fx - 0.11, 33.4, rz + 2.0), (fx + 0.11, 33.4, rz + 2.0), (fx + 0.05, 33.4, rz + 1.35), (fx - 0.05, 33.4, rz + 1.35)], ("8FB4D9", "A9C9E8", "6F8496")[i % 3], n=(0, -1, 0))
     obstacle(rect_poly(0.0, 33.4, 3.2, 0.9), rz - 0.6, rz + 2.1)
-    # the palms on the sand
     k = 0
     for sx in (1, -1):
         for x, y, h in PALMS:
@@ -1005,7 +979,6 @@ def build_dressing(root, deco, rk, glow, extra):
             z = ground(x, y)
             objs.append(mb.build("DECO_%s_sway_palm_%02d" % (N_, k), loc=(sx * x, y, z), parent=root))
             obstacle(circle(6, 0.42, sx * x, y), z - 0.6, z + 4.0)
-    # the pennants: each its own object, hinged where it is tied
     for k, (at, col, col_dk) in enumerate(extra["pennants"]):
         mb = MB()
         two_sided(mb, [(0.0, 0.0, 0.0), (0.0, 0.0, -0.85), (0.0, 2.5, -0.5)], col, col_dk, n=(1, 0, 0))
@@ -1066,7 +1039,7 @@ def build_props(root):
             spots.append((sx * x, y))
     return objs, spots
 
-# ---------------------------------------------------------------- beyond the rim: the waterfall, the jungle, huts and towers, ships at anchor
+# beyond the rim
 
 def hut(mb, glow, M, rnd):
     """A hut on stilts under thatch, a lit window, a ladder."""
@@ -1155,7 +1128,6 @@ def build_scenery(root, rk, glow):
     objs.append(falls_mb.build("DECO_%s_falls" % N_, parent=root))
     mk("MK_MIST_01", (0.0, fy - 0.4, 0.6), parent=root)
 
-    # rocks strewn on the reef, stacks off it
     for i in range(0, n, 2):
         x, y = OUTLINE[i]
         if land(x, y) > 0.3:
@@ -1164,7 +1136,6 @@ def build_scenery(root, rk, glow):
         rock(rk, x + OUT_N[i][0] * o, y + OUT_N[i][1] * o, rim(x, y) * rnd.uniform(0.35, 0.8), rnd.uniform(0.7, 1.7), rnd, ROCK_DK, ROCK_DK, n=7, tall=rnd.uniform(0.9, 1.7))
     for x, y, r, h in ((-47.0, -57.0, 5.0, 10.0), (43.0, -64.0, 4.0, 7.5), (16.0, -112.0, 7.0, 13.0), (-88.0, -150.0, 9.0, 16.0), (120.0, -190.0, 11.0, 20.0), (-12.0, -72.0, 2.6, 4.2)):
         strata_rock(rk, x, y, SEA_BED, r, h - SEA_BED, rnd, ROCKS, GRASS[rnd.randrange(3)], n=9, levels=max(4, int(h / 2.2)), taper=0.6, rough=0.2)
-    # the jungle on the land: palms along the rim, round trees and brush behind
     palms = trees = brush = 0
     for _ in range(2600):
         x, y = rnd.uniform(-190.0, 190.0), rnd.uniform(-150.0, 170.0)
@@ -1191,13 +1162,11 @@ def build_scenery(root, rk, glow):
         elif d < 26.0 and brush < 110:
             ball(far_mb, (x, y, z + 0.3), rnd.uniform(0.7, 1.3), [JUNGLE[rnd.randrange(4)], GRASS[rnd.randrange(4)]], n=5, m=3, squash=0.75)
             brush += 1
-    # huts over the cove, towers on the headlands
     for x, y, turn in ((-24.0, 49.5, 12.0), (27.0, 51.0, -18.0), (-47.0, 46.5, 40.0), (53.0, 44.0, -35.0), (76.5, 14.0, -80.0), (-77.0, -6.0, 95.0)):
         hut(far_mb, glow, place(x, y, far(x, y) + 0.9, turn), rnd)
     tower(far_mb, glow, 84.0, -38.0, far(84.0, -38.0), 15.0, 3.3)
     tower(far_mb, glow, -83.0, -42.0, far(-83.0, -42.0), 8.5, 3.0, ruined=True)
     objs.append(far_mb.build("DECO_%s_far" % N_, parent=root))
-    # ships at anchor and a boat on the swell (each rocks on the water); gulls
     for k, (x, y, turn, dark) in enumerate(((-64.0, -150.0, 62.0, "3A3836"), (112.0, -250.0, -118.0, "5A1618"))):
         mb = MB()
         far_ship(mb, Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Translation((0, 0, -1.6)), dark)
@@ -1216,7 +1185,7 @@ def build_scenery(root, rk, glow):
         objs.append(mb.build("DECO_%s_gull_%02d" % (N_, k + 1), loc=(6.0 * math.cos(k * 0.9), 6.0 * math.sin(k * 0.9), 19.0 + 1.3 * (k % 3)), parent=root))
     return objs, palms, trees
 
-# ---------------------------------------------------------------- checks and the build
+# checks and the build
 
 def drive_check():
     """A coarse copy of the bots' grid over the heights: every start and both decks in one piece."""

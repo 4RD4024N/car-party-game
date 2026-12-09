@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Turns a model's "SteeringWheel" node with the front wheels (ArtSource/RealCars carparts.steering_wheel; the column stays put).
-    /// The node is modelled in place, so pivot (bounds centre) and axis (thinnest direction, toward the driver) come from its mesh.
-    /// </summary>
+    /// <summary>Turns a model's SteeringWheel node with the front wheels; pivot and axis come from its mesh</summary>
     public sealed class SteeringWheelVisual
     {
         public const string NodeName = "SteeringWheel";

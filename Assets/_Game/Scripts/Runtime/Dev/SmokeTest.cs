@@ -9,10 +9,7 @@ using UnityEngine;
 
 namespace CarParty.Dev
 {
-    /// <summary>
-    /// Two-process multiplayer smoke test over the local transport (<c>-smoketest host|client</c>, add <c>-nosteam</c>); logs "[Smoke] PASS/FAIL ..." and exits 0/1.
-    /// <c>-smokemode football</c> plays football and the client kicks the ball. Does nothing without the flag.
-    /// </summary>
+    /// <summary>Two-process multiplayer smoke test (<c>-smoketest host|client</c>, <c>-smokemode football</c>); logs "[Smoke] PASS/FAIL ..." and exits 0/1.</summary>
     [DefaultExecutionOrder(100)] // after NetworkPlayer, so the scripted input wins
     public class SmokeTest : MonoBehaviour
     {

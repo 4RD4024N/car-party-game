@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Automatic gearbox for feel and sound. Gear and revs derive from speed and throttle alone, so a proxy
-    /// matches its owner. Drive cut and take-up are eased: snapping them would bob the body.
-    /// </summary>
+    /// <summary>Automatic gearbox for feel and sound; gear and revs derive from speed and throttle so a proxy matches its owner</summary>
     public class Gearbox
     {
         const float IdleRpm = 0.12f;

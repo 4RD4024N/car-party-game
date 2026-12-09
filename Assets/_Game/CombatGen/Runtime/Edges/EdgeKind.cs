@@ -29,10 +29,7 @@ namespace CarParty.CombatGen
         public float steepness; // rise over run
     }
 
-    /// <summary>
-    /// One way the play area ends past the verge: a rising slope, a berm, a cluster of trees... A kind is a class with
-    /// <see cref="EdgeKindAttribute"/>; it is found by reflection, so a new kind is a new file and nothing else.
-    /// </summary>
+    /// <summary>One way the play area ends past the verge (slope, berm, trees...), found by reflection via <see cref="EdgeKindAttribute"/>.</summary>
     public interface IEdgeKind
     {
         /// <summary>How much the planner wants this kind here (0: never).</summary>

@@ -1,6 +1,5 @@
-// tent cloth of the fairground (Map_Park_Fair): awnings, tent roofs, canopies. The palette's stripes under URP's own lighting (the lot's lanterns too), matt,
-// its facets' normals rocked by folds that run down the cloth, darker in the creases; the lamps inside come through as the cloth's own light, breathing slowly,
-// each tent in its own time; a pale edge at glancing angles.
+// tent cloth of the fairground (Map_Park_Fair): palette stripes under URP lighting incl. the lot's lanterns, matt, normals rocked by folds down the cloth, darker in creases
+// lamps inside come through as breathing own light, each tent in its own time; pale edge at glancing angles
 Shader "CarParty/ParkFair Cloth"
 {
     Properties
@@ -84,7 +83,7 @@ Shader "CarParty/ParkFair Cloth"
                 float3 p = input.positionWS;
                 float3 facet = normalize(input.normalWS);
 
-                // folds run down the cloth, so they are counted along the face's level direction; a noise keeps them from standing in ranks
+                // folds are counted along the face's level direction; a noise keeps them from standing in ranks
                 float3 side = cross(float3(0, 1, 0), facet);
                 side = dot(side, side) > 1e-4 ? normalize(side) : float3(1, 0, 0);
                 float along = dot(p, side) / max(_FoldSize, 0.05);
@@ -114,7 +113,6 @@ Shader "CarParty/ParkFair Cloth"
                 surface.occlusion = 1;
                 surface.alpha = 1;
 
-                // the lamps inside show through, a tent breathing in its own time; cloth catches light along its edge
                 float nv = saturate(dot(n, inputData.viewDirectionWS));
                 float breath = 1 + _Breath * sin(_Time.y * 0.9 + MapHash21(floor(p.xz / 14.0)) * 6.2831853);
                 surface.emission = albedo * (_InnerGlow * breath * (0.7 + 0.3 * crease)) + albedo * (pow(1 - nv, 3) * _Rim);

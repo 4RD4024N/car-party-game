@@ -1,6 +1,5 @@
-// the ferry terminal's harbour water (Map_Park_Ferry): Map Water's sea kept to what a calm basin at dusk needs (depth colour, sky mirrored, the low sun's
-// path, foam where it meets the quay and the hulls), plus what Map Water has none of: the harbour's lamps glinting on the ripples, each in its own colour.
-// One pass after the opaque things; needs the pipeline's depth and opaque textures (PC_RPAsset has both).
+// ferry terminal harbour water (Map_Park_Ferry): Map Water's sea cut down to a calm basin at dusk, plus the harbour's lamps glinting on the ripples, each in its own colour
+// one pass after the opaque things; needs the pipeline's depth and opaque textures (PC_RPAsset has both)
 Shader "CarParty/ParkFerry Water"
 {
     Properties
@@ -98,19 +97,17 @@ Shader "CarParty/ParkFerry Water"
                 float3 positionWS = input.positionWS;
                 float3 v = GetWorldSpaceNormalizeViewDir(positionWS);
 
-                // ripples: two layers drifting over the world's plan
                 float2 plan = positionWS.xz / _RippleSize;
                 float2 drift = wind * (time * _RippleSpeed / _RippleSize);
                 half3 r1 = UnpackNormal(SAMPLE_TEXTURE2D(_RippleNormal, sampler_RippleNormal, plan + drift));
                 half3 r2 = UnpackNormal(SAMPLE_TEXTURE2D(_RippleNormal, sampler_RippleNormal, plan * 0.43 - drift.yx * 0.7 + 0.37));
                 float2 slope = r1.xy + r2.xy;
                 float foamNoise = SAMPLE_TEXTURE2D(_FoamNoise, sampler_FoamNoise, positionWS.xz * 0.17 + wind * (time * 0.03)).r;
-                // far off the ripples flatten: they would only glitter there
+                // far off the ripples flatten, they would only glitter
                 float far = saturate(distance(positionWS, _WorldSpaceCameraPos) / 130);
                 float3 n = normalize(float3(0, 1, 0) + float3(slope.x, 0, slope.y) * (_RippleStrength * lerp(1, 0.3, far)));
                 float3 glitter = normalize(float3(0, 1, 0) + float3(slope.x, 0, slope.y) * _RippleStrength);
 
-                // what is behind the surface: straight through for the foam's line, bent by the ripples for what shows through
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 float surfaceEye = LinearEyeDepth(input.positionCS.z, _ZBufferParams);
                 float rawStraight = SampleSceneDepth(screenUV);
@@ -147,7 +144,6 @@ Shader "CarParty/ParkFerry Water"
                 float spec = pow(saturate(dot(glitter, h)), _Gloss);
                 color += sunColour * (smoothstep(0.25, 0.7, spec) * _Glint * shadow * lerp(1, 0.6, far));
 
-                // the harbour's lamps on the ripples
                 #if defined(_ADDITIONAL_LIGHTS)
                     InputData inputData = (InputData)0;
                     inputData.positionWS = positionWS;
@@ -163,7 +159,6 @@ Shader "CarParty/ParkFerry Water"
                     color += min(lamps, half3(4, 4, 4));
                 #endif
 
-                // foam: lapping bands and a line where the water meets the quay, the piles, the hulls
                 float shore = saturate(1 - depthStraight / max(_FoamWidth, 0.01));
                 float lap = sin(depthStraight / max(_FoamWidth, 0.01) * 7 - time * 2.4 + foamNoise * 5) * 0.5 + 0.5;
                 float edge = smoothstep(0.5, 0.62, shore * (0.6 + 0.4 * lap) + foamNoise * 0.36 - 0.16);

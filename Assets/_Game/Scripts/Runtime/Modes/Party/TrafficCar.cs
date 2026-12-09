@@ -26,21 +26,21 @@ namespace CarParty.Modes
         bool placed;
         float pitch, roll;
 
-        /// <summary>Every street car in the world now (bots steer round them, see BotDriver).</summary>
+        /// <summary>Every street car in the world now (bots steer round them, see BotDriver)</summary>
         public static readonly List<TrafficCar> All = new();
 
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 
-        /// <summary>Its speed now (m/s), as it moved.</summary>
+        /// <summary>Its speed now (m/s), as it moved</summary>
         public float Speed { get; private set; }
         public int Index { get; private set; }
 
-        /// <summary>The street car a collider belongs to, or null.</summary>
+        /// <summary>The street car a collider belongs to, or null</summary>
         public static TrafficCar Of(Collider collider) =>
             collider && collider.attachedRigidbody ? collider.attachedRigidbody.GetComponent<TrafficCar>() : null;
 
-        /// <summary>Puts a bare body of <paramref name="model"/> in <paramref name="color"/> under <paramref name="root"/>, lowest point on the root's ground; returns its box (for a collider).</summary>
+        /// <summary>Puts a bare body of model in color under root, lowest point on the root's ground; returns its box (for a collider)</summary>
         public static Bounds Dress(Transform root, CarModelLibrary library, int model, Color color, out Transform[] wheels, out Material material)
         {
             var chassis = new GameObject("Chassis").transform;
@@ -135,7 +135,7 @@ namespace CarParty.Modes
 
         public bool Audible => engine && engine.enabled;
 
-        /// <summary>Where it is this physics step (moved there, so what it meets is pushed); the first time, put there.</summary>
+        /// <summary>Where it is this physics step (moved there, so what it meets is pushed); the first time, put there</summary>
         public void Move(Vector3 position, float yaw)
         {
             Vector3 moved = position - lastPosition;

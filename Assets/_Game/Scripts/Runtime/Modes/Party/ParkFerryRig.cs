@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>PARK USTASI's ferry terminal (Map_Park_Ferry): clock-driven terminal tractors between the quay's shed and the ferry's hold over the one ramp, signal lamps, bay beams, looks-only props</summary>
+    /// <summary>PARK USTASI's ferry terminal (Map_Park_Ferry): clock-driven tractors over the one ramp between shed and ferry hold, signal lamps, bay beams, looks-only props</summary>
     public class ParkFerryRig : MonoBehaviour
     {
         /// <summary>Seconds between tractors (in, then out, in turn), and their speed (m/s)</summary>

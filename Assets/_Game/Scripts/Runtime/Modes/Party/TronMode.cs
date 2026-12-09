@@ -748,7 +748,7 @@ namespace CarParty.Modes
             return t >= 0f && t <= 1f && u >= 0f && u <= 1f;
         }
 
-        /// <summary>Bots: the fastest a car gets here (boosting), so a piece counted gone by then is gone at any speed.</summary>
+        /// <summary>Bots: the fastest a car gets here (boosting), so a piece counted gone by then is gone at any speed</summary>
         const float BotFastest = 30f;
         const float FadeMargin = 0.8f;
 

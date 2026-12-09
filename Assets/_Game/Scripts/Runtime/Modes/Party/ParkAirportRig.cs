@@ -7,12 +7,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>PARK USTASI's airport car park (Map_Park_Airport): the short-stay zone's barrier gates on a clock-driven timetable, bay beams, looks-only tower radar, beacon, windsock and a departing airliner</summary>
+    /// <summary>PARK USTASI's airport car park (Map_Park_Airport): clock-driven barrier gates, bay beams, looks-only radar, beacon, windsock and airliner</summary>
     public class ParkAirportRig : MonoBehaviour
     {
         /// <summary>Seconds a gate's timetable takes, and how long of it the gate stands open</summary>
         public const float Period = 16f, OpenTime = 9f;
-        // arm up or down in LiftTime; the signal blinks red WarnTime before it comes down; the way is shut until the arm is ShutUntil of the way up
+        // arm moves in LiftTime; signal blinks red WarnTime before it lowers; way is shut until the arm is ShutUntil up
         const float LiftTime = 0.8f, WarnTime = 2.5f, ShutUntil = 0.45f, ArmLift = 86f, BeepEvery = 0.6f;
         // the airliner: waits, rolls, climbs out, is gone until the next one
         const float JetPeriod = 46f, JetHold = 4f, JetRoll = 12f, JetFly = 17f, JetAccel = 6f, JetClimb = 13f, JetRotate = 3f;
@@ -66,7 +66,7 @@ namespace CarParty.Modes
         readonly Collider[] hits = new Collider[16];
         readonly Dictionary<int, (GameObject beam, Material material)> beams = new();
 
-        /// <summary>True while this gate's timetable has it open at <paramref name="now"/> (the same on every machine)</summary>
+        /// <summary>True while this gate's timetable has it open at now (the same on every machine)</summary>
         public static bool OpenAt(double now, float offset) => Into(now, offset) < OpenTime;
 
         static float Into(double now, float offset)
@@ -129,7 +129,7 @@ namespace CarParty.Modes
 
         void FixedUpdate() => Shut(Now(true));
 
-        // the wall across a shut gate. It comes on with the timetable, but never onto a car this machine drives: it waits until the gateway is clear
+        // wall across a shut gate; waits until no car this machine drives is in the gateway
         void Shut(double now)
         {
             for (int i = 0; i < gates.Length; i++)

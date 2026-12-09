@@ -4,10 +4,7 @@ using System.Text;
 
 namespace CarParty.Localization
 {
-    /// <summary>
-    /// One language's text: a flat JSON object of key to string (<c>Resources/Loc/&lt;code&gt;.json</c>). Keys starting
-    /// with <c>@</c> are table settings (<c>@font</c>), not text.
-    /// </summary>
+    /// <summary>One language's flat key to string JSON (<c>Resources/Loc/&lt;code&gt;.json</c>); keys starting with <c>@</c> are table settings.</summary>
     public sealed class LocTable
     {
         readonly Dictionary<string, string> texts;

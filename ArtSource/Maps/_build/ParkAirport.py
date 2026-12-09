@@ -396,7 +396,7 @@ def verify_plan():
                 closest_bays=round(closest, 3), closest_spawns=round(spawn_gap, 3), spawn_to_solid=round(spawn_solid, 3),
                 spawn_to_bay_middle=round(spawn_bay, 3), overlaps=0)
 
-# ---------------------------------------------------------------- the lot
+# the lot
 
 FLOOR_XS = [-90.0, -77.0, -66.0, -55.0, -44.0, -33.0, -22.0, -11.0, 0.0, 11.0, 22.0, 33.0, 44.0, 55.0, 66.0, 77.0, 90.0]
 FLOOR_YS = [-58.0, -49.5, -42.0, -30.0, -20.5, -10.5, -4.0, 3.5, 10.5, 16.5, 22.5, 29.5, 36.0, 43.0, WALK_Y, 58.0]
@@ -1167,7 +1167,7 @@ def build_entry(root):
     return (solid.build("SOLID_ParkAirportEntry", parent=root), deco.build("DECO_ParkAirportEntry_trim", parent=root),
             glass.build("DECO_ParkAirport_glass_entry", parent=root))
 
-# ---------------------------------------------------------------- the world outside
+# the world outside
 
 def build_tarmac(root):
     """Apron, taxiways, runway and the road in, one level over the ground; their markings a level over that."""

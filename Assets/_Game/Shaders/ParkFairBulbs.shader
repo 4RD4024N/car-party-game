@@ -1,6 +1,5 @@
-// the fairground's bulbs (Map_Park_Fair): Map Glow's palette colour with its own light, the light running in a wave by time alone, so every machine
-// sees a chase without anything sent. The wave goes out from _Centre (strings off the mast, a wheel's spokes) and round _Axis (a wheel's rim, a canopy's edge,
-// the fence): _Radial waves a metre, _Swirl waves a turn. Bulbs out of the wave keep _Dim of their light; each twinkles a little on its own.
+// fairground bulbs (Map_Park_Fair): Map Glow's colour with a light wave running by time alone, out from _Centre (mast strings, wheel spokes) and round _Axis (rims, canopy edges, fence)
+// _Radial waves a metre, _Swirl waves a turn; bulbs out of the wave keep _Dim of their light, each twinkles on its own
 Shader "CarParty/ParkFair Bulbs"
 {
     Properties
@@ -89,7 +88,6 @@ Shader "CarParty/ParkFair Bulbs"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(p));
                 half3 lit = albedo * (sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation) + SampleSH(n));
 
-                // where the bulb is in the wave: metres out from the middle, and how far round the axis
                 float3 rel = p - _Centre.xyz;
                 float3 axis = normalize(_Axis.xyz + float3(0, 1e-5, 0));
                 float3 across = abs(axis.y) < 0.9 ? normalize(cross(axis, float3(0, 1, 0))) : float3(1, 0, 0);

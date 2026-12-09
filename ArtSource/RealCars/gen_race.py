@@ -1,11 +1,7 @@
 """
-The formula car ("Formula", in the slot of the Kenney kit's race): an open-wheel single-seater of today's kind - a
-slim nose resting on a wing as wide as the car, a tub with the cockpit under a halo (a helmet in it), side pods
-standing clear of the floor on an undercut, the air box behind the driver's head running down the engine cover with
-its fin, a wide floor ending in a diffuser, a rear wing between tall end plates over a beam wing, wishbones out to
-slick tyres on covered wheels.
-Built for Unity (ARABA_MODELI_TEKNIK.md): the upper body from designed surfaces (carskin.py), wings, suspension,
-floor and wheels from carparts.py / carwheels.py. No lettering, no emblems, no plates, no numbers.
+The formula car ("Formula", in the slot of the Kenney kit's race): open-wheel single-seater with halo, wings and covered wheels.
+Built for Unity (ARABA_MODELI_TEKNIK.md): upper body from carskin.py surfaces, wings, suspension, floor and wheels from
+carparts.py / carwheels.py. No lettering, emblems, plates or numbers.
 
   blender -b --python gen_race.py -- <out .blend>
 

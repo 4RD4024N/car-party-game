@@ -13,7 +13,7 @@ namespace CarParty.Modes
     /// </summary>
     public partial class PaintMode
     {
-        /// <summary>Paint texels along one mask cell: 0.5 m texels on 3 m cells, 240 a side.</summary>
+        /// <summary>Paint texels along one mask cell: 0.5 m texels on 3 m cells, 240 a side</summary>
         public const int TexelsPerCell = 6;
         public const int FineSide = ModelledCells * TexelsPerCell;
 
@@ -22,7 +22,7 @@ namespace CarParty.Modes
         [SerializeField] float footprintWidth = 2f;
         [SerializeField] float footprintLength = 4.5f;
 
-        // the host's rows to the clients: this many every so often (the whole floor in 4 s), and how long a client's own fresh paint outlasts them (physics steps)
+        // host rows sent per push (whole floor in 4 s); physics steps a client's fresh paint outlasts them
         const int SliceRows = 15, HoldTicks = 50;
         const float SliceEvery = 0.25f, MaxSweep = 10f;
 
@@ -31,7 +31,6 @@ namespace CarParty.Modes
 
         float TexelSize => cellSize / TexelsPerCell;
 
-        /// <summary>The fine floor, masked for this round's arena.</summary>
         PaintGrid Grid
         {
             get
@@ -45,22 +44,22 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Texels held by each paint ([0] bare): the score on the host.</summary>
+        /// <summary>Texels held by each paint ([0] bare): the score on the host</summary>
         int[] Counts => Grid.Counts;
 
-        /// <summary>Texels of the floor that can take paint: what a share is a share of.</summary>
+        /// <summary>Texels of the floor that can take paint: what a share is a share of</summary>
         public int PaintableTexels => Grid.Paintable;
 
-        /// <summary>Square metres one texel stands for.</summary>
+        /// <summary>Square metres one texel stands for</summary>
         public float TexelArea => TexelSize * TexelSize;
 
         public float FootprintWidth => footprintWidth;
         public float FootprintLength => footprintLength;
 
-        /// <summary>The paint on the floor under a point (0 bare, 1-8), on this machine's grid.</summary>
+        /// <summary>The paint on the floor under a point (0 bare, 1-8), on this machine's grid</summary>
         public int PaintAt(Vector3 position) => Grid.AtPoint(position.x - center.x + Half, position.z - center.z + Half);
 
-        /// <summary>The paint in the middle of a mask cell: the coarse look the bombs' aim and the bots go by.</summary>
+        /// <summary>The paint in the middle of a mask cell: the coarse look the bombs' aim and the bots go by</summary>
         int CoarsePaint(int cell) =>
             Grid.At(cell % Side * TexelsPerCell + TexelsPerCell / 2, cell / Side * TexelsPerCell + TexelsPerCell / 2);
 
@@ -119,7 +118,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Host: a bomb's splash, a disc in metres; the clients paint the same from the splash event.</summary>
+        /// <summary>Host: a bomb's splash, a disc in metres; the clients paint the same from the splash event</summary>
         void SplashPaint(PartyModeNet net, Vector3 at, float radius, int paint)
         {
             Grid.StampDisc(at.x - center.x + Half, at.z - center.z + Half, radius, (byte)paint);
@@ -132,7 +131,6 @@ namespace CarParty.Modes
         float nextSliceAt;
         int sliceRow;
 
-        /// <summary>Host: bare floor everywhere for a new round.</summary>
         void ResetPaint(PartyModeNet net)
         {
             Grid.Clear();
@@ -145,7 +143,7 @@ namespace CarParty.Modes
             net.ClearPaint();
         }
 
-        /// <summary>Host, while playing: the next rows to everyone, the whole floor to whoever joined since.</summary>
+        /// <summary>Host, while playing: the next rows to everyone, the whole floor to whoever joined since</summary>
         void SyncPaint(PartyModeNet net)
         {
             if (!net.HasRemoteClients)
@@ -236,8 +234,8 @@ namespace CarParty.Modes
         float[] grain;
         readonly Color32[] paintColours = new Color32[PaintGrid.MaxPaint + 1];
 
-        // the paint's picture, a texel a grid texel: colour times its alpha (bare is clear black), so the layer's shader gets the true colour back at an edge;
-        // and where paint can lie at all, for that shader to keep its wobbling edges off the solid things
+        // one texel per grid texel: colour times alpha (bare is clear black) so the shader recovers the true colour at an edge;
+        // also marks where paint can lie, keeping its wobbling edges off solids
         void BuildPaintTextures()
         {
             var floor = Grid;
@@ -256,7 +254,7 @@ namespace CarParty.Modes
             FlushPaint();
         }
 
-        /// <summary>Redraws the texels changed since the last call (only those are written; nothing on a frame without paint).</summary>
+        /// <summary>Redraws the texels changed since the last call (only those are written; nothing on a frame without paint)</summary>
         void FlushPaint()
         {
             if (!texture || grid == null || !grid.TakeDirty(out int x0, out int z0, out int x1, out int z1)) return;

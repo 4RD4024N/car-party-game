@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.CityGen
 {
-    /// <summary>Destroys the meshes and materials made for a generated city along with it.</summary>
+    /// <summary>Frees the meshes and materials made for a generated city.</summary>
     public class CityGenOwned : MonoBehaviour
     {
         readonly List<Object> owned = new();

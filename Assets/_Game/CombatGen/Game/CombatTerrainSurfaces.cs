@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen.Game
 {
-    /// <summary>
-    /// The land's drive surface by the layer painted where a tyre touches it: the biome's main layer, the earth along the
-    /// road, the rock on steep ground each give their own dust, flung bits and marks (a desert's sand is not grass). Which
-    /// surface a layer is follows from its name (sand, dirt, soil, rock, stone, grass, paving...). Sits on the terrain.
-    /// </summary>
+    /// <summary>The land's drive surface by the layer painted under a tyre; a layer's name (sand, dirt, rock, grass...) decides its surface. Sits on the terrain.</summary>
     [DisallowMultipleComponent]
     public class CombatTerrainSurfaces : MonoBehaviour, IDriveSurfaceProvider
     {

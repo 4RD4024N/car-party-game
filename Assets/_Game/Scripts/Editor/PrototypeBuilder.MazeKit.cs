@@ -8,11 +8,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The labyrinth's modular kits (docs/MazeKitSpec.md): for each look whose Blender build wrote ArtSource/Maze/_build/MazeKit_&lt;Theme&gt;_report.json,
-    /// one URP Lit material per MZ_* slot (instanced; _Cut alpha-clipped and two-sided, _Glow emissive, _Water the map water), its textures' importers set,
-    /// and the FBX pieces in Art/Resources/MazeKit/&lt;Theme&gt; remapped onto them by slot name. Done again only when the report, a piece or a texture changes.
-    /// </summary>
+    /// <summary>Labyrinth kits (docs/MazeKitSpec.md): one URP Lit material per MZ_* slot, texture importers, FBX pieces remapped by slot name; redone only when the report, a piece or a texture changes.</summary>
     public static partial class PrototypeBuilder
     {
         const int MazeKitVersion = 1;

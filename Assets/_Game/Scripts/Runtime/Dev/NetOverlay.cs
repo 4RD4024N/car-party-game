@@ -8,10 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Dev
 {
-    /// <summary>
-    /// Editor and development builds: F3 shows the network overlay (links, relay or direct, loss, queues, how far behind
-    /// each other car is shown). While it is open F4 steps the simulated lag and F5 the simulated loss (<see cref="NetSim"/>).
-    /// </summary>
+    /// <summary>F3 shows the network overlay in editor and dev builds; F4 and F5 step simulated lag and loss (<see cref="NetSim"/>).</summary>
     public class NetOverlay : MonoBehaviour
     {
         const float RefreshSeconds = 0.5f;

@@ -17,13 +17,13 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", N_ + ".fbx")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", N_ + ".blend")
 OUT_REPORT = os.path.join(BASE, "ArtSource", "Maps", "_build", N_ + "_report.json")
 
-HX, HY = 70.0, 38.0        # half the field
+HX, HY = 70.0, 38.0
 MESA_Z = 4.0
-BASE_A = 57.0              # the pads' |x|
+BASE_A = 57.0
 PAD_R = 7.5
 RAMP_A0, RAMP_A1, RAMP_Y = 27.0, 45.5, 26.5
-TUBE_X, TUBE_Y0, TUBE_Y1 = 15.5, 28.6, 35.4     # the tube's inside
-CR = [(9.0, -2.4), (13.5, -1.45), (19.5, 0.3), (24.5, 0.0)]     # the crater: radius, height
+TUBE_X, TUBE_Y0, TUBE_Y1 = 15.5, 28.6, 35.4
+CR = [(9.0, -2.4), (13.5, -1.45), (19.5, 0.3), (24.5, 0.0)]
 SUN_EL, SUN_AZ = math.radians(31.0), math.radians(-24.0)        # the light travels toward +y, a little -x (PrototypeBuilder.CtfMars.cs: 31, 156)
 
 DUST = ["C66A3D", "C46A45", "B5553C", "AD5233"]
@@ -46,10 +46,9 @@ WARM, WARM2, CYAN = "FFE9A8", "FFE27A", "22E6FF"
 TEAL, TYRE = "4AA58E", "232428"
 
 def team(x):
-    """Red's half is +x."""
     return (RED, RED_LT) if x > 0 else (BLUE, BLUE_LT)
 
-# ---------------------------------------------------------------- the field's outline and the mesas (all for x >= 0, mirrored)
+# the field's outline and the mesas (all for x >= 0, mirrored)
 
 def outline_half():
     raw, m, e = [], 480, 4.5
@@ -131,7 +130,7 @@ def mesa_h(x, y):
 SIDE_S, SIDE_N = ramp_side(AC_S, -1, 16), ramp_side(AC_N, 1, 2 * PLATES)
 FOOT_S, FOOT_N = insert_x(HALF, RAMP_A0, False), insert_x(HALF, RAMP_A0, True)
 SEAMS = [(SIDE_N[2 * j], insert_x(HALF, SIDE_N[2 * j][0], True)) for j in range(1, PLATES + 1)]
-OUTLINE = HALF + [(-x, y) for x, y in reversed(HALF[1:-1])]     # counter-clockwise from the south point
+OUTLINE = HALF + [(-x, y) for x, y in reversed(HALF[1:-1])]
 assert area2(OUTLINE) > 0
 
 def mesa_line():
@@ -162,7 +161,7 @@ def strata(z, x, y):
     band = int(math.floor((z + 0.7 * vnoise(x / 7.0, y / 7.0, 4) + 40.0) / 0.85))
     return STRATA[(band * 3 + 1) % len(STRATA)]
 
-# ---------------------------------------------------------------- obstacles: a collider prism each, and a footprint the checks read
+# obstacles
 
 FOOT = []
 COLB = None
@@ -184,7 +183,7 @@ def foot_dist(x, y):
 def world_poly(M, poly):
     return [tuple((M @ Vector((p[0], p[1], 0.0)))[:2]) for p in poly]
 
-# ---------------------------------------------------------------- the ground inside the outline: one triangulation between the lines that matter
+# the ground inside the outline
 
 def build_ground(root):
     P, E, bins = Pts(), [], Bins(6.0)
@@ -218,13 +217,11 @@ def build_ground(root):
             line([(sx * x, y, z) for x, y, z in run])
         for (ix, iy), (ox, oy) in SEAMS:
             line([(sx * ix, iy, mesa_h(ix, iy)), (sx * ox, oy, mesa_h(ox, oy))])
-        # the pad: rings in the team's colour round a field of concrete wedges
         rings = [[(sx * BASE_A + r * math.cos(2 * PI * i / 32), r * math.sin(2 * PI * i / 32), MESA_Z) for i in range(32)] for r in (PAD_R, 6.6, 3.0, 2.2)]
         for ring in rings:
             line(ring, closed=True)
         for i in range(0, 32, 2):
             line([rings[1][i], rings[2][i]])
-    # the crater's rings
     n = 44
     for r, z in CR:
         ring = []
@@ -233,7 +230,6 @@ def build_ground(root):
             w = crater_w(math.cos(t), math.sin(t))
             ring.append((r * w * math.cos(t), r * w * math.sin(t), z))
         line(ring, closed=True)
-    # the tube's floor plates and its middle line
     xs = [-TUBE_X + 2 * TUBE_X * k / 12 for k in range(13)]
     ys = [TUBE_Y0 - 0.5, 31.75, 32.25, TUBE_Y1]
     for y in ys:
@@ -241,7 +237,6 @@ def build_ground(root):
     for x in xs:
         line([(x, y, 0.0) for y in ys])
 
-    # the open ground between: jittered points, mirrored
     step = 2.3
     for j in range(int(2 * HY / step) + 1):
         for i in range(int(HX / step) + 1):
@@ -318,7 +313,7 @@ def ground_colour(x, y, z, nz, seam_x):
         return DUST_DK[int(r * 2.999)]
     return DUST[int(r * 3.999)]
 
-# ---------------------------------------------------------------- the canyon wall off the outline, and the land beyond
+# the canyon wall off the outline, and the land beyond
 
 def rim(x, y):
     return 12.5 + 3.4 * fbm(x / 38.0, y / 38.0, 21) + 2.5 * sstep(52.0, 66.0, abs(x))
@@ -363,7 +358,6 @@ def build_cliff(root):
     return mb.build("DECO_%s_cliff" % N_, parent=root)
 
 MOUNTS = [
-    # x, y, sigma, height: the shield far to the north, ridges round the horizon
     (-160.0, 590.0, 210.0, 130.0), (470.0, 330.0, 150.0, 70.0), (-560.0, 120.0, 170.0, 85.0), (380.0, -470.0, 190.0, 95.0), (-330.0, -520.0, 160.0, 75.0), (640.0, -80.0, 150.0, 60.0),
 ]
 
@@ -434,7 +428,7 @@ def build_walls(root):
             mb.face([(verts[i][0], verts[i][1], top) for i in f], METAL_DK, hint=DOWN)
     return mb.build("COL_%s_wall" % N_, parent=root)
 
-# ---------------------------------------------------------------- the base's buildings and machines
+# the base's buildings and machines
 
 def dome(mb, glow, x, y, z, r, rot, stripe=None, airlock=True, n=12, lit=WARM, solid=False):
     """A habitat dome on its footing, the airlock along its own +x; a band in `stripe` round its foot."""
@@ -481,7 +475,6 @@ def container(mb, M, col, col_dk, l=6.0, w=2.4, h=2.6):
         box(m, l / 2 + 0.05, l / 2 + 0.1, sy * 0.35, sy * 0.43, 0.25, h - 0.25, METAL[0])
 
 def tank(mb, M, length, r, col, band, lift=0.55):
-    """A tank lying along its own x on two cradles."""
     m = X(mb, M)
     t = X(mb, hframe(M, 0, 0, r + lift))
     h = length / 2
@@ -517,7 +510,6 @@ def solar_row(mb, gl, M, panels, w=2.3, d=3.6, tilt=28.0, post=1.5):
     beam(m, (x0, 0.0, zc - 0.08), (-x0, 0.0, zc - 0.08), 0.12, METAL_DK)
 
 def rover(mb, gl, glow, M, body=HAB, stripe=ORANGE):
-    """A six-wheeled rover heading along its own +x."""
     m, g, e = X(mb, M), X(gl, M), X(glow, M)
     for wx in (-1.6, 0.0, 1.6):
         for wy in (-1.2, 1.2):
@@ -581,13 +573,12 @@ def crate_pile(mb, M, rnd, cols):
         c = rnd.choice(cols)
         box(X(mb, M @ place(cx, cy, zz, rnd.uniform(-20, 20))), -s / 2, s / 2, -s / 2, s / 2, 0.0, s, c[0], top=c[1])
 
-# ---------------------------------------------------------------- the lander in the crater
+# the lander in the crater
 
 def build_lander(mb, gl, glow, root):
     fz = CR[0][1]
     m, g, e = X(mb, place(0, 0, 0, 45.0)), X(gl, place(0, 0, 0, 45.0)), X(glow, place(0, 0, 0, 45.0))
     oct_ = lambda r, a0=PI / 8: circle(8, r, a0=a0)
-    # the descent stage in its foil
     lo, hi = 0.55, 2.9
     for i in range(8):
         a, b = oct_(3.5)[i], oct_(3.5)[(i + 1) % 8]
@@ -608,7 +599,6 @@ def build_lander(mb, gl, glow, root):
         a = PI / 4 + k * PI / 2
         ca, sa = math.cos(a), math.sin(a)
         ball(m, (3.0 * ca, 3.0 * sa, 3.55), 0.85, [HAB, HAB2, ORANGE if k % 2 else HAB3, HAB2, HAB], n=8, m=5)
-    # the legs: a main strut to a footpad, two braces
     for k in range(4):
         a = k * PI / 2
         ca, sa = math.cos(a), math.sin(a)
@@ -618,7 +608,6 @@ def build_lander(mb, gl, glow, root):
             beam(m, (3.2 * ca - s * 1.3 * sa, 3.2 * sa + s * 1.3 * ca, 0.8), (5.1 * ca, 5.1 * sa, fz + 1.55), 0.18, METAL_DK)
         cylinder(m, foot[0], foot[1], 0.95, fz - 0.15, fz + 0.3, 10, FOIL[2], top=METAL_DK)
         cylinder(m, foot[0], foot[1], 0.35, fz + 0.3, fz + 0.6, 6, METAL_DK, top=METAL_DK)
-    # the cabin
     lathe(m, [(2.5, hi), (2.75, hi + 0.5), (2.75, hi + 2.3), (2.1, hi + 3.3), (1.05, hi + 4.2), (1.05, hi + 4.6)], 12, [HAB2, HAB, HAB3, HAB, METAL[0]], cap1=METAL_DK)
     lathe(m, [(2.78, hi + 1.5), (2.78, hi + 1.85)], 12, [ORANGE])
     cylinder(m, 0, 0, 0.75, hi + 4.6, hi + 4.9, 8, METAL_DK, top=METAL_XDK)
@@ -627,7 +616,6 @@ def build_lander(mb, gl, glow, root):
              (2.78 * math.cos(s * 0.55 + 0.26), 2.78 * math.sin(s * 0.55 + 0.26), hi + 1.4), (2.78 * math.cos(s * 0.55 - 0.26), 2.78 * math.sin(s * 0.55 - 0.26), hi + 1.4)]
         w, nrm = patch(q, 0.05, 0.95, 0.05, 0.95, (1, s * 0.6, 0), 0.06)
         e.face(w, CYAN, hint=nrm)
-    # the hatch, its porch and the ladder down the front leg
     box(m, 2.6, 3.6, -0.7, 0.7, hi + 0.05, hi + 0.2, METAL[0])
     box(m, 2.74, 2.86, -0.55, 0.55, hi + 0.2, hi + 1.75, METAL_DK)
     box(g, 2.86, 2.9, -0.4, 0.4, hi + 0.3, hi + 1.6, GLASS_DK)
@@ -636,7 +624,6 @@ def build_lander(mb, gl, glow, root):
     for k in range(9):
         t = (k + 0.5) / 9
         beam(m, (3.55 + 2.45 * t, -0.4, hi + 0.1 + (fz + 0.9 - hi - 0.1) * t), (3.55 + 2.45 * t, 0.4, hi + 0.1 + (fz + 0.9 - hi - 0.1) * t), 0.06, METAL_DK)
-    # thrusters, an aerial dish on its boom, the whip with the lamp
     for k in range(4):
         a = PI / 4 + k * PI / 2
         box(X(mb, place(0, 0, 0, 45.0) @ place(2.9 * math.cos(a), 2.9 * math.sin(a), hi + 2.5, math.degrees(a))), -0.1, 0.5, -0.3, 0.3, -0.3, 0.3, METAL_DK)
@@ -647,14 +634,13 @@ def build_lander(mb, gl, glow, root):
     beam(m, (0.4, -0.3, hi + 4.9), (0.4, -0.3, hi + 8.6), 0.07, METAL[0])
     mk("MK_BLINK_lander", tuple(place(0, 0, 0, 45.0) @ Vector((0.4, -0.3, hi + 8.75))), parent=root)
     mk("MK_VENT_lander", (0.0, 0.0, fz + 0.5), parent=root)
-    # solid: the hull (cars pass under it), the footpads, the engine
     obstacle(world_poly(place(0, 0, 0, 45.0), oct_(3.6)), 0.5, 8.0)
     for k in range(4):
         a = PI / 4 + k * PI / 2
         obstacle(circle(6, 1.05, 6.3 * math.cos(a), 6.3 * math.sin(a)), fz - 0.5, fz + 0.75)
     obstacle(circle(8, 1.35), fz - 0.5, 0.6)
 
-# ---------------------------------------------------------------- the habitat tube along the north wall
+# the habitat tube along the north wall
 
 def build_tube(mb, gl, glow, root):
     yc = (TUBE_Y0 + TUBE_Y1) / 2
@@ -691,7 +677,7 @@ def build_tube(mb, gl, glow, root):
             elif glazed and s in (1, 2):
                 col, where = GLASS, gl
             elif glazed and s in (3, 4):
-                continue        # the skylight
+                continue
             else:
                 col, where = (HAB, mb) if s % 2 else (HAB2, mb)
             n_out = (0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 2.0)
@@ -705,7 +691,6 @@ def build_tube(mb, gl, glow, root):
                        GLASS_DK if where is gl else HAB3, hint=(0, -n_out[1], -(n_out[2] if s not in (-1, segs) else 0)))
         if not glazed:
             box(glow, xa + 0.5, xb - 0.5, yc - 0.18, yc + 0.18, 5.42, 5.5, WARM)
-    # the stringers, a pipe along the foot, vents on the ridge
     for i in (2, 4, 6, 8):
         y, z = yc + outer[i][0], outer[i][1]
         beam(mb, (-TUBE_X, y, z - 0.1), (TUBE_X, y, z - 0.1), 0.14, METAL_LT, caps=(False, False))
@@ -714,17 +699,15 @@ def build_tube(mb, gl, glow, root):
         box(mb, x - 0.15, x + 0.15, TUBE_Y0 - 1.1, TUBE_Y0 - 0.5, 0.0, 0.45, METAL_DK)
     for x in (-9.0, 0.0, 9.0):
         box(mb, x - 0.6, x + 0.6, yc + 0.9, yc + 2.0, 5.6, 6.3, METAL[0], top=METAL_DK)
-    # each mouth wears its side's colour
     for sx in (1, -1):
         col = team(sx)[0]
         for sy in (-1, 1):
             box(glow, sx * (TUBE_X + 0.36), sx * (TUBE_X + 0.42), yc + sy * (half + 0.12) - 0.07, yc + sy * (half + 0.12) + 0.07, 1.5, 3.3, col)
         box(glow, sx * (TUBE_X + 0.36), sx * (TUBE_X + 0.42), yc - 1.1, yc + 1.1, 5.72, 5.84, col)
-    # solid: the south wall; the north side is shut to the cliff
     obstacle([(-TUBE_X, TUBE_Y0 - 0.5), (TUBE_X, TUBE_Y0 - 0.5), (TUBE_X, TUBE_Y0), (-TUBE_X, TUBE_Y0)], -1.0, 6.2)
     obstacle([(-TUBE_X, TUBE_Y1), (TUBE_X, TUBE_Y1), (TUBE_X, HY + 2.0), (-TUBE_X, HY + 2.0)], -1.0, 6.2)
 
-# ---------------------------------------------------------------- the rock arch at the south wall
+# the rock arch at the south wall
 
 def build_arch(mb, rnd):
     y0, y1, top = -25.9, -38.6, 7.4
@@ -752,7 +735,7 @@ def build_arch(mb, rnd):
     obstacle(circle(8, 2.3, 0.0, y0 + 0.2), -1.0, 5.0)
     obstacle([(-2.6, y1 - 1.0), (2.6, y1 - 1.0), (2.6, -36.6), (-2.6, -36.6)], -1.0, 5.0)
 
-# ---------------------------------------------------------------- what stands on the field: cover on the low ground, the mesas' gear, the lights
+# what stands on the field
 
 SPAWNS = [(51.5, 10.0), (51.5, -10.0), (51.5, 19.0), (51.5, -19.0), (60.5, 15.5), (60.5, -15.5)]     # for x > 0; mirrored for blue
 
@@ -790,7 +773,7 @@ def build_base(root):
     for sx in (1, -1):
         col, col_lt = team(sx)
         dk = "A82A22" if sx > 0 else "1C56AA"
-        S = Matrix.Identity(4) if sx > 0 else Matrix.Scale(-1.0, 4, (1.0, 0.0, 0.0))     # blue's half is red's in the mirror
+        S = Matrix.Identity(4) if sx > 0 else Matrix.Scale(-1.0, 4, (1.0, 0.0, 0.0))
         # the low ground's cover: a habitat dome, two tanks, a stack of cargo, a rover left where it stopped
         dome(mb, glow, sx * 33.5, -3.0, 0.0, 4.2, 90.0, stripe=col, solid=True)
         for tx in (34.4, 37.5):
@@ -805,7 +788,6 @@ def build_base(root):
         R = place(sx * 26.0, -22.0, height(26.0, -22.0), 30.0 if sx > 0 else 150.0)
         rover(mb, gl, glow, R, stripe=col)
         obstacle(world_poly(R, [(-2.3, -1.5), (2.3, -1.5), (2.3, 1.5), (-2.3, 1.5)]), -1.0, 3.2)
-        # boulders by the walls
         for bx, by, bs in ((15.5, -34.3, 1.7), (24.3, 34.3, 1.5)):
             rock(rk, sx * bx, by, 0.4, bs, random.Random(int(bx * 10)), ROCK, ROCK_DK, n=7)
             obstacle(circle(7, bs * 1.02, sx * bx, by), -1.0, bs * 1.2)
@@ -827,7 +809,6 @@ def build_base(root):
             y = -RAMP_Y + 2 * RAMP_Y * k / 30
             px = sx * (front_a(y) + 0.55)
             box(glow, px - 0.12, px + 0.12, y - 0.12, y + 0.12, MESA_Z - 0.1, MESA_Z + 0.07, col_lt)
-        # posts down the ramps' open sides, lit at the tip
         for side, every in ((SIDE_N, 2), (SIDE_S, 2)):
             for k in range(1, len(side) - 1, every):
                 px, py = sx * side[k][0], side[k][1] + (0.3 if side is SIDE_N else -0.3)
@@ -840,7 +821,7 @@ def build_base(root):
     objs.append(rk.build("DECO_%s_rocks_field" % N_, parent=root))
     return objs, glow, gl
 
-# ---------------------------------------------------------------- loose things a car knocks about (BRK_: a body and a network id each in the scene)
+# loose things a car knocks about (BRK_
 
 PROPS = [
     # kind, x, y, turn: for x > 0; mirrored for blue
@@ -917,10 +898,9 @@ def build_props(root):
             spots.append((sx * x, y))
     return objs, spots
 
-# ---------------------------------------------------------------- beyond the rim: the main base, the launch pad, the solar field, the far buttes
+# beyond the rim
 
 BUTTES = [
-    # x, y, radius, height
     (-150.0, 150.0, 34.0, 44.0), (190.0, 70.0, 26.0, 36.0), (130.0, -180.0, 40.0, 50.0), (-235.0, -95.0, 30.0, 40.0), (30.0, 250.0, 48.0, 58.0), (-70.0, -245.0, 36.0, 46.0),
     (310.0, 215.0, 60.0, 78.0), (-330.0, 170.0, 55.0, 72.0), (270.0, -270.0, 50.0, 66.0), (-190.0, -310.0, 58.0, 80.0), (420.0, -20.0, 64.0, 70.0), (-430.0, -60.0, 60.0, 64.0),
     (98.0, 60.0, 5.5, 13.0), (-103.0, -56.0, 6.5, 15.0), (-90.0, 64.0, 4.5, 11.0), (106.0, -62.0, 5.0, 12.0), (-126.0, 10.0, 7.0, 17.0), (128.0, -8.0, 6.0, 14.0),
@@ -976,7 +956,6 @@ def build_scenery(root, glow, gl):
     tube(mb, pipe, 0.3, 6, ORANGE_DK)
     for px, py, pz in pipe[-3:]:
         box(mb, px - 0.18, px + 0.18, py - 0.18, py + 0.18, pz - 2.0, pz - 0.25, METAL_DK)
-    # the comm tower, radar masts on the rim behind each mesa
     cz = far(42.0, 58.0)
     lattice(mb, place(42.0, 58.0, cz - 1.0, 0.0), 28.0, 2.0, 0.5, 9, METAL[0], t=0.2)
     for hz, rot in ((19.0, 200.0), (22.5, 300.0)):
@@ -990,28 +969,23 @@ def build_scenery(root, glow, gl):
             k += 1
             x, y = sx * 77.5, sy * 18.0
             objs.append(radar(mb, root, "%02d" % k, x, y, far(x, y), 7.5, 0.0 if sx > 0 else 180.0))
-        # a field post and a small dome beyond each end
         x, y = sx * 90.0, -4.0
         dome(mb, glow, x, y, far(x, y) - 0.3, 6.0, 180.0 if sx > 0 else 0.0, stripe=team(sx)[0], n=14)
     build_rocket(mb, glow, root, 96.0, 112.0)
-    # the solar field on the south rim, facing the sun
     for row in range(3):
         for col in range(4):
             x, y = -27.0 + 18.0 * col + (5.0 if row % 2 else 0.0), -53.0 - 7.5 * row
             if far(x, y) - far(x, y + 5.0) > 2.5:
                 continue
             solar_row(mb, gl, place(x, y, far(x, y) - 0.4, 0.0), 6, post=1.9)
-    # the drill rig beyond the blue end, its spoil heap
     dz = far(-96.0, 34.0)
     lattice(mb, place(-96.0, 34.0, dz - 1.0, 45.0), 24.0, 3.6, 0.7, 8, ORANGE_DK, t=0.26)
     box(mb, -103.0, -99.0, 30.0, 36.0, dz - 1.0, dz + 3.2, HAB2, top=METAL[0])
     tube(mb, [(-96.0, 34.0, dz + 23.0), (-96.0, 34.0, dz - 1.0)], 0.3, 6, METAL_DK)
     strata_rock(rocks, -88.0, 42.0, dz - 1.5, 6.0, 4.0, rnd, DUST_DK, DUST[0], n=9, levels=3, taper=0.3)
-    # buttes on the horizon, stacks on the rim
     for x, y, r, h in BUTTES:
         strata_rock(rocks, x, y, far(x, y) - 3.0, r, h + 3.0, rnd, STRATA, CAP[rnd.randrange(2)], n=12 if r > 20 else 8, levels=max(4, int(h / (4.5 if r > 20 else 2.0))),
                     taper=rnd.uniform(0.45, 0.7) if r > 20 else rnd.uniform(0.3, 0.5), rough=0.28, squash=rnd.uniform(0.8, 1.3), rot=rnd.uniform(0, PI))
-    # boulders on the rim and at the cliff's foot (behind the wall), pebbles on the field
     n = len(OUTLINE)
     for i in range(n):
         x, y = OUTLINE[i]
@@ -1039,7 +1013,7 @@ def build_scenery(root, glow, gl):
     objs.append(rocks.build("DECO_%s_rocks" % N_, parent=root))
     return objs, pebbles
 
-# ---------------------------------------------------------------- the checks and the export
+# the checks and the export
 
 def drive_check():
     """A coarse copy of the bots' grid over the height function: every start and both pads in one piece."""
@@ -1095,7 +1069,6 @@ def main():
     objs.append(COLB.build("COL_%s_obstacles" % N_, parent=root))
     assert not L._P["new"], "palette untouched"
 
-    # the markers: the pads' middles, the starts facing the field
     for name, sx in (("RED", 1), ("BLUE", -1)):
         mk("MK_%s_BASE" % name, (sx * BASE_A, 0.0, MESA_Z), parent=root)
         for k, (x, y) in enumerate(SPAWNS):

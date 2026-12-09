@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    // everything but the paint and the lamps of a model with its own materials, on the car's own shaders (Car Glass, Car Tyre, Car Wheel, Car Trim)
+    // non-paint, non-lamp materials of a model on the car's own shaders so they dirty with the paint
     // so they dirty with the paint. per-car copies: CarDirt feeds them, CarDamage cracks the glass
     public partial class CarVisuals
     {

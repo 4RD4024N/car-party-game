@@ -1,9 +1,5 @@
-// The ground of the modelled maps: sand, bare rock and turf drawn over the palette's flat colours, where the palette's own surfaces (CarParty/Surface Triplanar)
-// would give each triangle the texture its colour happens to stand for elsewhere. _GroundCells (16 x 16, a pixel a palette cell) says what a cell is on this map:
-// alpha the kind (0: not ground, drawn as Surface Triplanar draws it; 1 sand, 2 rock, 3 mown turf, 4 rough, 5 a green), the colour what the kind is drawn in,
-// so the shades a model scatters over its triangles come together into one ground. Over that colour: slow patches of another tone, the library's surface of the kind
-// as a detail, grain at three sizes (each fading before a pixel outgrows it), and the kind's own marks: wind ripples and pebbles on sand, dark and wet by the water,
-// cracks and blotches on rock, the mower's streaks on turf, clumps in the rough. A sand cell's steep faces stay bare rock in the cell's own colour.
+// ground of the modelled maps: sand, rock and turf drawn over the palette's flat colours, where CarParty/Surface Triplanar would give each triangle the texture its colour stands for elsewhere
+// _GroundCells (16 x 16, a pixel per palette cell): alpha is the kind (0 not ground, drawn as Surface Triplanar; 1 sand, 2 rock, 3 mown turf, 4 rough, 5 a green), colour is what it is drawn in
 Shader "CarParty/Map Ground"
 {
     Properties
@@ -80,7 +76,7 @@ Shader "CarParty/Map Ground"
         #define CARPARTY_MAP_DEPTH_PASSES
         #include "MapShared.hlsl"
 
-        // 1 while a pixel is well inside a mark of this size (metres), 0 from where it covers half of one: fine marks go before they can shimmer
+        // 1 well inside a mark of this size (metres), 0 from where a pixel covers half of one: fine marks go before they can shimmer
         float GroundSeen(float size, float pixel)
         {
             return saturate((size * 0.5 - pixel) / (size * 0.35));
@@ -98,11 +94,10 @@ Shader "CarParty/Map Ground"
 
             float3 p = positionWS;
             float2 q = p.xz, slant = float2(p.x + p.y * 0.37, p.z - p.y * 0.53);
-            // what a pixel covers: its longer side for the marks that repeat (they would beat against the pixels), the mean of its sides for the grain
+            // pixel footprint: longer side for repeating marks (they would beat against the pixels), mean of the sides for grain
             float across = length(ddx(p)), down = length(ddy(p));
             float pixelLong = max(across, down), pixel = sqrt(across * down);
             float level = smoothstep(0.72, 0.88, normalWS.y);
-            // sand lies on what is level: its cells' steep faces are bare rock in the cell's own colour
             bool bare = sand && level < 0.5;
             if (bare) { sand = false; rock = true; }
 
@@ -148,7 +143,6 @@ Shader "CarParty/Map Ground"
                     float crest = sin(phase) * 0.5 + 0.5;
                     shade += (crest * crest - 0.38) * 0.2 * field;
                     r.normalWS = normalize(r.normalWS + float3(wind.x, 0, wind.y) * cos(phase) * 0.3 * field);
-                    // pebbles: a dark grain in one cell of seven
                     float2 at = q * 2.6, home = floor(at);
                     float2 to = frac(at) - 0.5 - (MapHash22(home) - 0.5) * 0.6;
                     float pebble = step(0.86, MapHash21(home + 7.7)) * smoothstep(0.13, 0.05, length(to));

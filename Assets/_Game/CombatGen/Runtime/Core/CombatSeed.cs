@@ -1,9 +1,6 @@
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// Every stage draws from its own random stream (the map's seed mixed with the stage's name), so changing or adding a
-    /// stage never shifts what the others make. Never UnityEngine.Random: every machine builds the same map.
-    /// </summary>
+    /// <summary>Each stage draws from its own random stream (seed mixed with stage name), so adding a stage shifts nothing; never UnityEngine.Random.</summary>
     public static class CombatSeed
     {
         public static int For(int seed, string stage)

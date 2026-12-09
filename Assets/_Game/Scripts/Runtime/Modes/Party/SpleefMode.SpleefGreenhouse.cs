@@ -23,7 +23,7 @@ namespace CarParty.Modes
         const float PlanterShove = 15f;
         const float GardenDepth = 28f;  // kill plane (8) + 20
 
-        // The dome model's numbers (ArtSource/Maps/_build/SpleefGreenhouse.py): built at r 135, 100 high.
+        // The dome model's numbers (ArtSource/Maps/_build/SpleefGreenhouse.py): built at r 135, 100 high
         const float DomeModelRadius = 135f, DomeModelHeight = 100f, DomeModelEave = 36f, DomeModelCrown = 92f, DomeModelRing = 14f;
 
         internal bool IsGreenhouse => ArenaName == GreenhouseName;

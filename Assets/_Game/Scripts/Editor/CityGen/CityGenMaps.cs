@@ -11,12 +11,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Where generated cities live and how they join the modes. Hırsız Polis: a scene of its own (Maps/Map_Cops_Gen_&lt;Key&gt;) holding
-    /// only a <see cref="CityGenerator"/> that builds the city as it loads; the cops maps' upkeep puts every such scene in the mode's
-    /// list and the build. Trafikte Saklambaç: the definition in the Playground mode's generatedCities, built in code each round.
-    /// The map's name goes into the language tables (map.&lt;scene&gt;).
-    /// </summary>
+    /// <summary>Where generated cities live and how they join the modes (Hırsız Polis scene per city, Trafikte Saklambaç generatedCities); names go into the language tables.</summary>
     public static class CityGenMaps
     {
         public const string DefinitionsFolder = "Assets/_Game/CityGen/Maps";
@@ -72,7 +67,6 @@ namespace CarParty.EditorTools
             return !string.IsNullOrEmpty(guid) && File.ReadAllText(PlaygroundPath).Contains("guid: " + guid);
         }
 
-        // ---------- Hırsız Polis ----------
 
         public static string AddToCops(CityMapDefinition definition)
         {
@@ -123,7 +117,6 @@ namespace CarParty.EditorTools
             return $"{definition.Title} Hırsız Polis'ten çıkarıldı.";
         }
 
-        // ---------- Trafikte Saklambaç ----------
 
         public static string AddToTraffic(CityMapDefinition definition) =>
             EditTraffic(list =>
@@ -164,7 +157,6 @@ namespace CarParty.EditorTools
             return found > 0 ? done : "Playground'da Trafikte Saklambaç modu bulunamadı.";
         }
 
-        // ---------- names in the language tables ----------
 
         static void WriteName(string scene, string title)
         {

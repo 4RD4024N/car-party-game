@@ -53,7 +53,7 @@ CW_N, CW_S = -43.0, -57.0
 YR = (-260.0, -50.0)
 R_CLIFF = 105.0
 CX_CLIFF, CY_CLIFF = -460.0, -155.0
-F0, F1 = 130.0, -90.0       # the split: x where it leaves and rejoins
+F0, F1 = 130.0, -90.0
 BOW = 42.0
 Z_FORK = 48.0
 RAIL_H = 1.4
@@ -149,7 +149,7 @@ GROUPS = [
 ]
 RIM = 0.9
 LOBE = 2.2
-BREAK = 0.45                # a rail ends this far into the rim wall
+BREAK = 0.45
 
 
 def _turtle(free):
@@ -225,7 +225,6 @@ def centre_line():
     add(pts)
     xe = pts[-1][0]
     assert xe > F0 + 20.0, xe
-    # the rail ends either side of the split are stations too
     k = max(1, int(round((xe - F0 - BREAK) / 4.0)))
     add([(xe + (F0 + BREAK - xe) * i / k, YR[1]) for i in range(k + 1)] + [(F0, YR[1])])
     n = 56
@@ -348,7 +347,6 @@ def road_dist(X, Y, step=2):
     return np.sqrt(d)
 
 
-# clamps for the terrain: (x, y, z limit, radius)
 CLAMPS = []
 for i in range(N):
     CLAMPS.append((C[i, 0], C[i, 1], Z[i] - 1.2, 14.0))
@@ -370,7 +368,6 @@ def road():
                 q = [(C[i, 0] + NL[i, 0] * a, C[i, 1] + NL[i, 1] * a), (C[j, 0] + NL[j, 0] * a, C[j, 1] + NL[j, 1] * a),
                      (C[j, 0] + NL[j, 0] * b, C[j, 1] + NL[j, 1] * b), (C[i, 0] + NL[i, 0] * b, C[i, 1] + NL[i, 1] * b)]
                 if in_split:
-                    # the causeway owns everything south of its north edge
                     q = L.clip_poly(q, 1, CW_N, True)
                     if len(q) < 3:
                         continue
@@ -608,7 +605,6 @@ def split_pools():
         return ycore - scallop(x, 2.0) * max(f, 0.0)
 
     strip(xs, causeway_south, yout, zw, zbed)
-    # heading west along the south edge the outside (south) is on the left
     pts = [(F0, causeway_south(F0) - 0.02)] + [(x, yout(x)) for x in xs] + [(F1, causeway_south(F1) - 0.02)]
     ztall = zw + 0.3 + RAIL_H + 0.04
     rim_run(pts, [ztall] * (len(pts) - 1), zbed - 0.1, zbed - 10.0, 11)
@@ -957,7 +953,6 @@ def land():
             xa, xb, ya, yb = float(xs[ix]), float(xs[ix + 1]), float(ys[iy]), float(ys[iy + 1])
             if min(Fc[iy, ix], Fc[iy, ix + 1], Fc[iy + 1, ix], Fc[iy + 1, ix + 1]) > 14.0:
                 continue
-            # cut the far corners (behind the far hills) to save triangles
             if math.hypot((xa + xb) / 2 - CENTRE[0], (ya + yb) / 2 - CENTRE[1]) > 1090.0:
                 continue
             key = (int(math.floor(xa / 400.0)), int(math.floor(ya / 400.0)))
@@ -1117,7 +1112,6 @@ def steam():
         puff_mesh(mb, (0, 0, 0), 1.3, "f2f2ed")
         puff_mesh(mb, (0.85, 0.37, 0.62), 0.87, "eae6dc")
         build(mb, "DECO_%sSteam_%02d" % (PFX, k), loc=(x, y, z))
-    # a few puffs kept for the splashes (parked: the show places them)
     for k in range(9):
         mb = MB()
         puff_mesh(mb, (0, 0, 0), 0.9, "f2f2ed")
@@ -1339,7 +1333,6 @@ for i in range(0, N, 2):
     clear = min(clear, float(d.min()))
 INFO["track"]["min_clearance"] = round(clear, 1)
 assert clear > 50.0, clear
-# no pool reaches another part of the road
 pool_clear = 1e9
 for g, (k, side, ua, ub, count, depth) in enumerate(GROUPS):
     fr = Frame(k)
@@ -1372,7 +1365,6 @@ for o in bpy.data.objects:
             break
 INFO["uv_bad"] = uv_bad
 
-# Export (as export_fbx.py does).
 meshes = [o for o in bpy.data.objects if o.type == "MESH"]
 bpy.ops.object.select_all(action="DESELECT")
 for o in bpy.data.objects:

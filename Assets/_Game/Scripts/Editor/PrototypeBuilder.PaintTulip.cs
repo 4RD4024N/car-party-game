@@ -8,15 +8,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// The paint war's <b>Lale Bahçesi</b> (Map_Paint_Tulip, PaintMode's third arena): a spring tulip farm in the polder, PaintTulip.fbx (PaintTulip.py),
-    /// built round PaintMode's floor centre. The meadow is an oval inside the 120 m paint square: a kerb with the tulip beds behind it on three sides,
-    /// a timber quay on the canal on the fourth (the paint layer stops there), the mill, the barn and the fields beyond.
-    /// The scene holds the model, the meadow's picture on its sheet, the canal's still water, the see-through paint layer's material, the loose props a car knocks over,
-    /// its light (<see cref="DriftAtmosphere"/>: a spring day, a light pale-blue haze), the quay's lamps, the farmhouse's smoke, the mill's turning sails,
-    /// and the <see cref="MapLinks"/> giving PaintMode the layer. What it shares with the other arenas is in PrototypeBuilder.PaintArenas.cs.
-    /// Built again when the model changes (<see cref="UpdatePaintTulip"/>, from the upkeep).
-    /// </summary>
+    /// <summary>Paint war's Lale Bahçesi (Map_Paint_Tulip) from PaintTulip.fbx, built round PaintMode's floor centre; shared parts are in PaintArenas.</summary>
     public static partial class PrototypeBuilder
     {
         const int PaintTulipVersion = 1;

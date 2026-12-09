@@ -79,7 +79,7 @@ namespace CarParty.Modes
         [Tooltip("Always this map (0 Merkez Şehir, 1 İstanbul Mahallesi, 2 Banliyö, 3 Neon Tokyo, 4+ the generated cities), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        /// <summary>Host, before a round: another map than last time.</summary>
+        /// <summary>Host, before a round: another map than last time</summary>
         public override int PickMapChoice()
         {
             if (onlyArena >= 0) return onlyArena % Arenas;
@@ -148,10 +148,10 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Any machine: police this round (from the badge the host gave).</summary>
+        /// <summary>Any machine: police this round (from the badge the host gave)</summary>
         public static bool IsHunter(NetworkPlayer p) => p && p.Badge == HunterBadge;
 
-        /// <summary>Any machine: a hider still free this round.</summary>
+        /// <summary>Any machine: a hider still free this round</summary>
         public static bool IsHider(NetworkPlayer p) => p && p.Badge == HiderBadge && p.IsInWorld;
 
         // host, before anyone is placed: who is police (the turns go round the room)
@@ -317,12 +317,12 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Host: seconds until the next radio ping (a large number when none is left).</summary>
+        /// <summary>Host: seconds until the next radio ping (a large number when none is left)</summary>
         float NextPingIn() => nextPing < radioPings.Length ? Mathf.Max(0f, TimeRemaining - radioPings[nextPing]) : float.MaxValue;
 
         static readonly Collider[] JamNear = new Collider[16];
 
-        /// <summary>Any machine: a crawling or stopped street car just ahead of <paramref name="p"/>, i.e. a queue, not loitering.</summary>
+        /// <summary>Any machine: a crawling or stopped street car just ahead of p, i.e. a queue, not loitering.</summary>
         static bool InJam(NetworkPlayer p)
         {
             Transform t = p.transform;
@@ -442,7 +442,7 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // a hiding bot drives lanes at street-car speed and speeds off only once given away or a police car is on it; a police bot goes for a visible given-away hider, steers round street cars, else patrols
+        // a hiding bot drives lanes at street-car speed, speeding off once given away or chased; a police bot goes for a visible given-away hider, steers round street cars, else patrols
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || city == null) return BotGoal.None;
@@ -525,7 +525,7 @@ namespace CarParty.Modes
 
         static readonly RaycastHit[] AheadHits = new RaycastHit[8];
 
-        /// <summary>Host, for police bots: <paramref name="target"/>, or a point beside the street car in the way (a touch on an innocent car stops police); never <paramref name="hider"/> itself.</summary>
+        /// <summary>Host, for police bots: target, or a point beside the street car in the way (a touch on an innocent car stops police); never hider itself</summary>
         static Vector3 AroundTraffic(NetworkPlayer bot, Vector3 target, NetworkPlayer hider)
         {
             Vector3 position = bot.transform.position + Vector3.up * 0.8f;
@@ -828,7 +828,7 @@ namespace CarParty.Modes
             return default;
         }
 
-        /// <summary>How long a car has been too slow (under a speed over the last second) and in one spot, from sampled positions.</summary>
+        /// <summary>How long a car has been too slow (under a speed over the last second) and in one spot, from sampled positions</summary>
         sealed class Stillness
         {
             readonly List<(float time, Vector3 position)> samples = new();
@@ -866,7 +866,7 @@ namespace CarParty.Modes
             float Slow => slowSince < 0f ? 0f : now - slowSince;
             float Spot => spotSince < 0f ? 0f : now - spotSince;
 
-            /// <summary>The longer of the two (capped at <paramref name="window"/>).</summary>
+            /// <summary>The longer of the two (capped at window)</summary>
             public float Longest(float window) => Mathf.Min(window, Mathf.Max(Slow, Spot));
 
             public bool SameSpotLonger => Spot > Slow;

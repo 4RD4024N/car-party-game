@@ -8,11 +8,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Kıyamet Stadyumu, sumo arena 05 (the "tiers" layout) as a clean stadium in the race maps' look: SumoRuin.fbx (SumoRuin.py) replaces SumoArenas.fbx's ARENA_05_tiers node.
-    /// Dressed with collapsible corner terraces under pivots, floodlight and scoreboard, a clear afternoon (<see cref="DriftAtmosphere"/>) and <see cref="SumoRuinArena"/>.
-    /// The scene is hand-kept (<see cref="HandKeptMapScenes"/>): rebuilt from the model only by <see cref="RebuildSumoRuinFromModel"/>.
-    /// </summary>
+    /// <summary>Kıyamet Stadyumu, sumo arena 05: SumoRuin.fbx replaces ARENA_05_tiers in SumoArenas.fbx; scene is hand-kept, rebuilt only by RebuildSumoRuinFromModel.</summary>
     public static partial class PrototypeBuilder
     {
         const string SumoRuinModelPath = Root + "/Art/Arenas/SumoRuin.fbx";

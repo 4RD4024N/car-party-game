@@ -326,7 +326,7 @@ namespace CarParty.Modes
             {
                 Vector2 a = points[e], b = points[(e + 1) % points.Length];
                 Vector2 d2 = (b - a).normalized;
-                // A corner the wall turns left round: the wall before it has the corner, so this one starts past it.
+                // A corner the wall turns left round: the wall before it has the corner, so this one starts past it
                 bool hasBefore = closed || e > 0;
                 if (hasBefore)
                 {
@@ -342,7 +342,7 @@ namespace CarParty.Modes
                 int count = Mathf.Max(1, Mathf.CeilToInt(length / WallLength));
                 float each = length / count;
                 Vector3 inner = start + new Vector3(a.x, 0f, a.y) - outward * (WallThick * 0.5f);
-                // A model's coping tops out at 12 of its 12.8: the box's centre is 5.6 under the coping.
+                // A model's coping tops out at 12 of its 12.8: the box's centre is 5.6 under the coping
                 for (int i = 0; i < count; i++)
                     ArenaKit.Box(root, "AquaWall", inner + d * (each * (i + 0.5f)) + Vector3.up * (rim - 5.6f),
                         new Vector3(WallThick, 12.8f, each), PillarWhite, rotation, collider: false, art: "StuntAquaPool");

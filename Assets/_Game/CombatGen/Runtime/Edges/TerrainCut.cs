@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>
-    /// A valley dug under a stretch of road (a bridge's): the land drops <see cref="depth"/> below the road across
-    /// <see cref="halfWidth"/> either side of the middle, its sides running out over <see cref="sideRun"/> and its ends
-    /// over <see cref="endRun"/> metres of road, so the road leaves the ground and the bridge builder gives it a deck.
-    /// </summary>
+    /// <summary>A valley dug under a stretch of road (a bridge's): the land drops <see cref="depth"/> below the road with sides and ends running out.</summary>
     [Serializable]
     public struct TerrainCut
     {

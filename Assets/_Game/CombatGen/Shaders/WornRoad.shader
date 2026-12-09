@@ -1,7 +1,5 @@
-// A country road that has seen years: asphalt fading in patches, darker repair patches, a web of fine cracks and long
-// cracks along the edges, painted lines worn away in places, and the earth of the verge eating in at the edges.
-// All procedural on the road mesh's own coordinates: UV0 = (metres across from the road's centre line, metres along),
-// UV2 = (metres in from the nearest road edge, metres across from the road's true middle), written by CombatGen.
+// worn country road: procedural asphalt wear, cracks, worn paint and verge earth on the road mesh's own coordinates
+// UV0 = (m across from centre line, m along), UV2 = (m in from nearest edge, m across from true middle), written by CombatGen
 Shader "CarParty/Worn Road"
 {
     Properties

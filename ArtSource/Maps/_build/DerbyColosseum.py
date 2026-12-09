@@ -106,7 +106,6 @@ def floor(mb):
 
 # WALL 10 x 1.4 x 3.5 (front +Y, the podium)
 def wall(mb):
-    # No end caps: the pier at every joint covers them.
     F.b2(mb, -5, 5, -0.7, 0.5, 0.0, 3.05, TRAV, skip=("-z", "+z", "+x", "-x"))
     F.b2(mb, -5, 5, 0.5, 0.62, 0.0, 0.5, TRAV_D, skip=("-y", "-z", "+x", "-x"))
     F.b2(mb, -5, 5, -0.7, 0.7, 3.2, 3.5, MARBLE, skip=("-z", "+x", "-x"))
@@ -317,7 +316,6 @@ Z0 = 4.2
 def stand(mb):
     W = 8.0
     aisle = 0.8
-    # What shows behind the wall (no end caps: the neighbour covers them), and the marble parapet.
     mb.face([(-W, 8, 0), (W, 8, 0), (W, 8, 3.0), (-W, 8, 3.0)], TRAV_DD, hint=(0, 1, 0))
     F.b2(mb, -W, W, 7.4, 8, 3.0, 4.75, MARBLE, skip=("-z", "+x", "-x"), top=GOLD_D)
     for k in range(ROWS):
@@ -331,7 +329,6 @@ def stand(mb):
             mb.face([(a, y1, low), (b, y1, low), (b, y1, z), (a, y1, z)], c2, hint=(0, 1, 0))
     top = Z0 + (ROWS - 1) * RISER
     F.b2(mb, -W, W, -8, -7.7, top, 13.6, MARBLE_S, skip=("-z", "+x", "-x", "-y"), top=TRAV_M)
-    # A closed back for the bounding box: nobody sees it past the rim.
     mb.face([(-W, -8, top), (W, -8, top), (W, -8, 13.6), (-W, -8, 13.6)], TRAV_DD, hint=(0, -1, 0))
 
 
@@ -357,7 +354,7 @@ def crowd_cards_old(mb):
         for i in range(n):
             cx = -8 + (i + 0.5) * w + (0.0 if row == 0 else w * 0.25)
             if row == 1 and i == n - 1:
-                continue             # the staggered row stops one card short: nothing passes the box
+                continue
             top = zb + 1.28 + r.random() * 0.12
             tw = w * 0.32
             col = TOGAS[r.randrange(len(TOGAS))]

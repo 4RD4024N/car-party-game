@@ -4,9 +4,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The bomb's factory arena, built in code on every machine (nothing networked): a walled yard 140 m across in the sky
-    /// with a raised plaza and giant bomb in the middle, four avenues (tanker, crane and slalom, bridge, kickers), container
-    /// yards and two open sheds in the corners. Bots follow a road graph (<see cref="Navigation"/>).
+    /// The bomb's factory arena, built in code on every machine (nothing networked): a walled yard 140 m across in the sky,
+    /// raised plaza with a giant bomb, four avenues, container yards and two open sheds. Bots follow a road graph (<see cref="Navigation"/>).
     /// </summary>
     public partial class BombMode
     {
@@ -47,7 +46,6 @@ namespace CarParty.Modes
         protected override int CodeMapCount => Arenas;
         public override string MapOptionKey(int option) => "map.bomb." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
-        /// <summary>This round's arena is a modelled scene (one of mapScenes) rather than one built in code.</summary>
         bool Modelled => Arena >= CodeArenas;
         protected override bool BuildsOverSceneFor(int choice) => Mathf.Abs(choice) % Arenas >= CodeArenas;
         protected override int SceneIndexFor(int choice) => Mathf.Max(0, Mathf.Abs(choice) % Arenas - CodeArenas);
@@ -90,7 +88,7 @@ namespace CarParty.Modes
             metroRig = null;
         }
 
-        /// <summary>Below this a car has left the arena (over a wall, say) and is out.</summary>
+        /// <summary>Below this a car has left the arena and is out.</summary>
         float FallY => MapShown ? center.y - 8f : fallHeight;
 
         Vector3 At(float x, float z, float y = 0f) => center + new Vector3(x, y, z);
@@ -155,7 +153,7 @@ namespace CarParty.Modes
                 {
                     Vector3 sideways = turn * Vector3.right * s;
                     marks.Add(((int)((s + Half) / 2f)) % 2 == 0 ? Hazard : HazardDark,
-                        // two sides' bands sit 0.5 cm higher so one shows where they cross at a corner
+                        // two sides' bands sit 0.5 cm higher so one shows where they cross
                         center + outward * (Half - 1f) + sideways + Vector3.up * (side % 2 == 0 ? 0.02f : 0.025f), 1.6f, 2f, yaw);
                 }
             }
@@ -206,7 +204,7 @@ namespace CarParty.Modes
             statueGlow.range = 14f;
             statueGlow.shadows = LightShadows.None;
             if (CarParty.Fx.FxEmitters.Fuse(spark.transform, 4f)) spark.GetComponent<Renderer>().enabled = false;
-            // no lettering: a TextMesh font draws over everything, walls and cars included
+            // no lettering: a TextMesh font draws over everything
         }
 
         void Ramp(Vector3 low, Vector3 high, float width, Color color, string art)
@@ -403,7 +401,6 @@ namespace CarParty.Modes
         {
             const float x = 48f, deck = 4.2f, halfDeck = 10f, width = 9f;
             ArenaKit.Box(arenaRoot, "BridgeDeck", At(x, 0f, deck - 0.25f), new Vector3(width, 0.5f, halfDeck * 2f), Concrete, art: "BombBridgeDeck");
-            // slightly narrower than the deck so their sides are not in its faces
             Ramp(At(x, 26f), At(x, halfDeck, deck), width - 0.06f, DarkConcrete, "BombRamp");
             Ramp(At(x, -26f), At(x, -halfDeck, deck), width - 0.06f, DarkConcrete, "BombRamp");
             foreach (float px in new[] { -width * 0.5f + 0.5f, width * 0.5f - 0.5f })
@@ -441,8 +438,8 @@ namespace CarParty.Modes
             }
         }
 
-        // every 20-30 s a container drops on an open spot (3 s warning, red ring) and stays as a wall until the next
-        // drop; whoever is under it when it lands is thrown
+        // every 20-30 s a container drops on an open spot (3 s warning, red ring) and stays as a wall until the next;
+        // whoever is under it when it lands is thrown
         readonly HazardClock crane = new(new Vector2(20f, 30f));
         static readonly Vector2[] DropSpots =
         {

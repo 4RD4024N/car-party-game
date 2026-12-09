@@ -11,12 +11,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Sumo's <b>Gökdelen Tepesi</b> (Map_Sumo_Roof, retheme of the old cross Map_Sumo_03_cross): a skyscraper crown at sunset, SumoRoof.fbx (SumoRoof.py) built to the cross's measures so SumoMode plays it as before.
-    /// Arms are teak balconies ending in glass sky-decks; the sweeper is the window washers' crane (ROT_35_SumoRoofCrane); breakables are AC units and water tanks; the drop is to the city (SumoMode eliminates at 8 m).
-    /// The scene holds the model at the old cross's place, its <see cref="SumoArenaSet"/> (one arena), the <see cref="MapLinks"/> to SumoMode, its light (<see cref="DriftAtmosphere"/>) and lamps.
-    /// Built again when the model changes (<see cref="BuildSumoRoofIfOutOfDate"/>); <see cref="RegisterSumoRoof"/> puts it in the cross's place in the map list and the build.
-    /// </summary>
+    /// <summary>Sumo's Gökdelen Tepesi (Map_Sumo_Roof) from SumoRoof.fbx, built to the old cross's measures; SumoMode eliminates at 8 m.</summary>
     public static partial class PrototypeBuilder
     {
         const int SumoRoofVersion = 1;

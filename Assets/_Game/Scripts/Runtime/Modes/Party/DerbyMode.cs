@@ -10,13 +10,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Demolition derby: no health bar, damage is per zone (front is the engine, rear, left, right) and drives the car
-    /// (<see cref="CarController.SetWear"/>). Wrecked engine zone or <see cref="BodyMax"/> total wears a car out; last car
-    /// running scores, else the most damage dealt. Idle for <see cref="IdleGrace"/> s overheats the engine, the last
-    /// <see cref="SuddenDeath"/> s double all hits, nose hits pay <see cref="NoseBonus"/>x. Repair kits drop from
-    /// <see cref="KitAt"/> s (replicated via <see cref="PartyModeNet.SetPhase"/>). Damage lives on the host; each crash is
-    /// reported by every car in it (<see cref="NetworkPlayer.CarsCollided"/>) with only that car's own damage. Team derby
-    /// (<see cref="MatchRules.DerbyTeams"/>) is Kırmızı vs Mavi with no team damage.
+    /// Demolition derby: damage is per zone (front is the engine) and drives the car via <see cref="CarController.SetWear"/>.
+    /// Damage lives on the host; each car in a crash reports only its own damage (<see cref="NetworkPlayer.CarsCollided"/>).
     /// </summary>
     public partial class DerbyMode : GameMode
     {

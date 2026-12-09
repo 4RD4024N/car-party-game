@@ -16,7 +16,6 @@ SUN_DIR = Vector((math.cos(SUN_EL) * math.sin(SUN_AZ), math.cos(SUN_EL) * math.c
 FOG, FOG_DENSITY = (0.95, 0.7, 0.52), 0.0022  # PrototypeBuilder.CtfPirate.cs
 
 VIEWS = {
-    # name: (camera, target, lens mm)
     "overview": ((-18.0, -118.0, 62.0), (0.0, 6.0, 0.0), 22),
     "top": ((0.0, -1.0, 150.0), (0.0, 0.0, 0.0), 30),
     "red": ((57.5, 2.0, 7.0), (0.0, 0.0, 2.5), 18),

@@ -10,12 +10,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Stills of the modelled maps' water, falls, fires and lit things, as the game lights them (the map's <see cref="DriftAtmosphere"/> put up by hand: sun, fog,
-    /// ambient, the procedural sky, the game's grading and bloom), into ArtSource/Renders/shaders.
-    /// From the command line, with a graphics device (no -nographics):
-    /// <c>-batchmode -executeMethod CarParty.EditorTools.ShaderShots.Capture -shotTag after [-shotMaps Golf,Pirate] [-shotOnly falls]</c>
-    /// </summary>
+    /// <summary>Stills of the maps' water, falls, fires and lit things as the game lights them, into ArtSource/Renders/shaders.</summary>
+    /// <c>-batchmode -executeMethod CarParty.EditorTools.ShaderShots.Capture -shotTag after [-shotMaps Golf,Pirate] [-shotOnly falls]</c> (needs a graphics device)
     public static class ShaderShots
     {
         const int Width = 1600, Height = 900;

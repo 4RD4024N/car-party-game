@@ -86,7 +86,6 @@ def river_y(x):
 
 
 def river_off(x):
-    # hold the last value under the mesa, then back to none well inside it
     xc = min(x, -4.0)
     o = 3.0 * math.sin(xc / 23.0 + 0.5)
     if x > -4.0:
@@ -559,7 +558,6 @@ def build_ground():
             mb.face([a, b, c], colr, hint=(0, 0, 1))
             mb.face([a, c, d], colr, hint=(0, 0, 1))
     mb.build("ROAD_CopsWestGround")
-    # the far desert floor, well under everything: what shows beyond the walls
     sk = MB()
     sk.face([(-900, -900, -7), (900, -900, -7), (900, 900, -7), (-900, 900, -7)], "b08a5a", hint=(0, 0, 1))
     sk.build("DECO_CopsWestFarDesert")
@@ -600,7 +598,7 @@ def build_water():
         pts = [(math.cos(2 * math.pi * k / n) * r * 1.5, math.sin(2 * math.pi * k / n) * r * 0.6, 0.0) for k in range(n)]
         fm.face(pts, FOAM, hint=(0, 0, 1))
         y = 4.0 - 2.5 + i * 1.0
-        z = WATER_Z + 0.06 + i * 0.004   # over the ripples and the fall's foam, each at its own height
+        z = WATER_Z + 0.06 + i * 0.004
         fm.build("MOV_CopsWestFoam_%d" % (i + 1), loc=(-10.0, y, z))
         mk("MK_FOAM_%d_A" % (i + 1), (-10.0, y, z))
         mk("MK_FOAM_%d_B" % (i + 1), (-116.0, y, z))
@@ -616,7 +614,6 @@ def fence_run(pts, mbv, mbc):
         beam(mbv, (a[0], a[1], 1.06), (b[0], b[1], 1.06), 0.09, W_MID, caps=False)
     last = pts[-1]
     boxf(mbv, last[0] - 0.09, last[0] + 0.09, last[1] - 0.09, last[1] + 0.09, -0.2, 1.25, W_OLD, skip=("-z",))
-    # the strip
     def off(i, s):
         i0, i1 = max(i - 1, 0), min(i + 1, len(pts) - 1)
         dx, dy = pts[i1][0] - pts[i0][0], pts[i1][1] - pts[i0][1]
@@ -634,7 +631,7 @@ def fence_run(pts, mbv, mbc):
 
 
 BANK_D = 12.7
-MILL_X = (-30.5, -19.5)   # the fence stops inside the mill's walls
+MILL_X = (-30.5, -19.5)
 GAP_S = (-100.0, -91.0)
 GAP_N = (-30.0, -21.0)
 
@@ -722,7 +719,6 @@ def build_canyon():
     P = perim()
     mb = MB()
     n = len(P)
-    # outward = away from the map's middle
     def out(p):
         l = max(abs(p[0]) / 120.0, abs(p[1]) / 92.0)
         v = Vector((p[0] / 120.0 ** 2 * 1.0, p[1] / 92.0 ** 2 * 1.0, 0.0))
@@ -806,7 +802,6 @@ def build_mesa():
             for i, p in enumerate(pts):
                 bulge = 0.0
                 if 1 <= k <= 2 and not in_port(p[0]) and not (nrm[0] < 0 and -6.0 < p[1] < 16.0):
-                    # corners where the south edge bends stay clean; the rest of the face juts out irregularly
                     bulge = 1.0 * hsh(i, k, 21 + int(nrm[1] * 3))
                 d = bulge - retreat[k]
                 zz = z
@@ -818,7 +813,6 @@ def build_mesa():
             for i in range(len(pts) - 1):
                 a, b = pts[i], pts[i + 1]
                 mx = (a[0] + b[0]) / 2.0
-                # the portals: nothing below the lintel over a tunnel's span
                 if k < 2 and nrm[1] != 0 and any(t[0] - 1e-6 <= mx <= t[1] + 1e-6 for t in (TUN_A, TUN_B)):
                     continue
                 colr = STRATA[(k * 2 + i) % len(STRATA)]
@@ -911,7 +905,6 @@ def build_tunnels():
         i += 1
     mb.build("SOLID_CopsWestTunnels")
 
-    # invisible thick blocks behind the rock skins (a fast car meets something thicker than a sheet)
     c = MB()
     for (x0, x1, y0, y1) in ((-5.0, 25.5, -13.0, 25.0), (25.5, 27.2, -13.5, 25.0), (27.2, 29.6, -15.7, 25.0),
                              (42.4, 69.6, -19.0, -1.4), (42.4, 69.6, 8.4, 25.0), (82.4, 118.0, -19.0, 25.0)):
@@ -1088,7 +1081,7 @@ def build_cart(name, loc):
     mb.build(name, loc=loc)
 
 
-SY, NY = -60.0, -38.0   # the two rows' front lines
+SY, NY = -60.0, -38.0
 
 
 def build_town():
@@ -1598,7 +1591,6 @@ def build_north():
         k = 7
         R = 0.55 + 0.1 * (i % 2)
         for a in range(k * 2):
-            # chords of a ball, each its own thickness
             th0, ph0 = 2 * math.pi * hsh(a, i, 1), math.pi * (hsh(a, i, 2) - 0.5)
             th1, ph1 = th0 + 2.1 + hsh(a, i, 3), math.pi * (hsh(a, i, 4) - 0.5)
             pa = (math.cos(th0) * math.cos(ph0) * R, math.sin(th0) * math.cos(ph0) * R, math.sin(ph0) * R)
@@ -1677,7 +1669,6 @@ def build_falls():
     blob(mb, -3.6, -1.4, 1.5, 12.0, 3, STRATA, sink=0.0)
     blob(mb, -3.6, 10.0, 1.5, 12.0, 8, STRATA, sink=0.0)
     mb.build("DECO_CopsWestFalls")
-    # white water where it lands (the flicker of the rig's foam is enough; this stays)
     fm = MB()
     n = 10
     for k, (cx, cy, r) in enumerate(((-8.0, 2.0, 2.6), (-8.2, 6.4, 2.4), (-10.5, 4.3, 2.2))):

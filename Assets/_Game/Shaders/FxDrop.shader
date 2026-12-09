@@ -1,9 +1,5 @@
-// A drop (FxLibrary's blobs: paint, oil, water, flakes, confetti; mesh particles, the particle's colour paints it): wet and
-// glossy. Lit by the sun (wrapped round a little, in shadow where the ground is), the sky and the lamps; a pin-sharp glint of
-// the sun, and the sky mirrored where it turns away from the eye. _Emission makes it give light of its own colour (lava);
-// _Crust grows a dark cooled skin over it as it ages, the glow left only in the cracks. _Gloss 0 and _Reflect 0: a matt
-// flake (snow). _HotColor: it starts out glowing that colour, brightest along its edges, and is cold by mid-life (wreck
-// bits thrown from a blast). Reads FxLibrary's blob vertex streams: TEXCOORD0.z age, .w the particle's random number.
+// FxLibrary blob particles (paint, oil, water, lava, snow flakes; particle colour paints it): wet and glossy, lit by sun, sky and lamps; _Crust cools it, _HotColor glows it early
+// reads blob vertex streams: TEXCOORD0.z age, .w the particle's random number
 Shader "CarParty/Fx Drop"
 {
     Properties
@@ -55,7 +51,7 @@ Shader "CarParty/Fx Drop"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float4 positionWS : TEXCOORD0;  // w: fog
+                float4 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 half4 color : TEXCOORD2;
                 half4 shAge : TEXCOORD3;        // rgb: sky light, a: age
@@ -99,7 +95,6 @@ Shader "CarParty/Fx Drop"
                 float3 view = GetWorldSpaceNormalizeViewDir(positionWS);
                 half3 albedo = i.color.rgb * _BaseColor.rgb;
 
-                // lava's skin: dark plates that spread as it cools, the melt showing between them
                 half skin = 0.0;
                 if (_Crust > 0.001)
                 {
@@ -135,7 +130,7 @@ Shader "CarParty/Fx Drop"
                 half3 sky = GlossyEnvironmentReflection(reflect(-view, n), positionWS, half(1.0 - gloss), half(1.0), GetNormalizedScreenSpaceUV(i.positionCS));
                 rgb = rgb * (1.0 - mirror * 0.6) + sky * mirror;
 
-                // its own light: brightest face-on (the hot middle seen through the skin of the drop), gone under the crust
+                // brightest face-on, gone under the crust
                 rgb += albedo * _Emission * (1.0 - skin) * (0.55 + 0.45 * saturate(dot(n, view)));
 
                 half cooling = 1.0 - i.shAge.a;

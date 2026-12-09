@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>What a used power-up looks like on every machine, from host events: the kit plays its part, projectiles and drops leave it; all time-driven, none of it decides anything (CombatRaceMode does).</summary>
+    /// <summary>What a used power-up looks like on every machine, from host events; all time-driven, none of it decides anything (CombatRaceMode does)</summary>
     public partial class CombatRaceNet
     {
         static readonly Color DustColour = new(0.86f, 0.84f, 0.8f, 0.55f);
@@ -43,7 +43,7 @@ namespace CarParty.Modes
             or WeaponType.Shield or WeaponType.Shockwave or WeaponType.Emp or WeaponType.Teleport or WeaponType.Leader
             or WeaponType.Hook or WeaponType.Ghost or WeaponType.BoostThief or WeaponType.Mirror;
 
-        /// <summary>Every car shows what it holds: a kit on roof or tail while the badge says so; once out of the hand it plays on to the end (the event may trail the badge, hence the grace, CombatKit.Retire).</summary>
+        /// <summary>Every car shows what it holds: a kit on roof or tail while the badge says so; once out of the hand it plays on (the event may trail the badge, see CombatKit.Retire)</summary>
         void UpdateKits(float dt)
         {
             bool active = Active;
@@ -99,7 +99,7 @@ namespace CarParty.Modes
                 }
         }
 
-        /// <summary>The kit for type on car's body (leans with it): holder at the roof's top centre or tail top, the model inside turns to aim; shows once the previous kit on that spot is out of the way.</summary>
+        /// <summary>The kit for type on car's body (leans with it): at the roof's top centre or tail top; shows once the previous kit on that spot is out of the way</summary>
         CombatKit KitOn(NetworkPlayer car, WeaponType type)
         {
             var body = car.transform.Find("Body");
@@ -263,7 +263,7 @@ namespace CarParty.Modes
                 foreach (int id in finished) projectiles.Remove(id);
         }
 
-        /// <summary>How a rocket is drawn on its path: slides from the launcher to its true spot; straight spins like a shell, homing corkscrews and banks, leader rolls and throbs. was: velocity before this frame's turn.</summary>
+        /// <summary>How a rocket is drawn on its path: slides from the launcher to its true spot; straight spins, homing corkscrews, leader rolls and throbs. was: velocity before this frame's turn</summary>
         void Fly(ProjectileView p, Vector3 was, float dt)
         {
             if (p.velocity.sqrMagnitude < 0.01f) return;
@@ -314,7 +314,7 @@ namespace CarParty.Modes
             Blast(point, size, kind);
         }
 
-        /// <summary>Something went off: fireball, a ring of light, what is its own (leader's second ring, fake box's "?" yellow burst, mine's dirt); shields and mirrors nearby flash.</summary>
+        /// <summary>Something went off: fireball, a ring of light, its own extras (leader's second ring, fake box's yellow burst, mine's dirt); shields and mirrors nearby flash</summary>
         void Blast(Vector3 point, float size, WeaponType kind)
         {
             // the explosion brings its own shockwave, dust and scorch: no extra glow ring; what tells them apart is what each is made of
@@ -431,7 +431,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>A frame of a mine or slick: the mine tosses from the rack, thuds down, arms (as on the host) with a red blink, then ticks; oil gushes from the tap, spreads from a blot, shivers when a car spins (OilSpinRpc).</summary>
+        /// <summary>A frame of a mine or slick: mine tossed from the rack, arms (as on the host) with a red blink, then ticks; oil gushes, spreads, shivers when a car spins (OilSpinRpc)</summary>
         void Lie(DropView d, float dt)
         {
             if (!d.go) return;
@@ -607,7 +607,7 @@ namespace CarParty.Modes
             SoundBank.PlayAt(SoundBank.FakeBoxDrop, from, 0.7f);
         }
 
-        /// <summary>A fake box on its way from the car to its spot (after Hover put it there): lobbed in an arc, whirling, growing to a box's size, landing with a swell and a blink.</summary>
+        /// <summary>A fake box on its way from the car to its spot (after Hover put it there): lobbed in an arc, growing to a box's size, landing with a swell and a blink</summary>
         void TossIn(PickupView view, float dt)
         {
             if (view.tossed < 0f) return;
@@ -1040,7 +1040,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The hook's cable this frame: out to the thrown-at car (or its reach), a catch bites with sparks and twangs taut, a miss goes slack; then wound back on the drum. False: nothing left to draw it from.</summary>
+        /// <summary>The hook's cable this frame: out to the thrown-at car, a catch bites with sparks and twangs taut, a miss goes slack; then wound back. False: nothing left to draw it from</summary>
         bool Reel(TetherView t)
         {
             var from = Find(t.from);
@@ -1156,7 +1156,7 @@ namespace CarParty.Modes
             SoundBank.PlayAt(SoundBank.GhostOn, car.transform.position, 0.9f);
         }
 
-        /// <summary>A ring of light (ShockRing model, 1 m across, axis up): grows from nothing to size metres, fast then slowing, dimming; with shuts, shrinks from size to nothing. on: carried by that car, else left where made.</summary>
+        /// <summary>A ring of light (ShockRing model, 1 m across, axis up): grows to size metres, fast then slowing, dimming; with shuts, shrinks back. on: carried by that car, else left where made</summary>
         void Ring(Vector3 point, Quaternion rotation, float size, float life, Color colour, bool shuts = false, Transform on = null, float delay = 0f)
         {
             var go = Model(Weapon("ShockRing"), "Ring");

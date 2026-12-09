@@ -93,7 +93,6 @@ def box(mb, x0, x1, y0, y1, z0, z1, col, top=None, skip=()):
     if "-y" not in skip: mb.face([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], col, away=c)
 
 def cbox(mb, x0, x1, y0, y1, z0, z1, col, top=None, bevel=0.04):
-    # chamfered edges, no bottom
     mb.box(x0, x1, y0, y1, z0, z1, col, top=top, bottom=False, bevel=bevel)
 
 def obox(mb, cx, cy, ang, hl, hw, z0, z1, col, top=None, skip=()):
@@ -146,7 +145,6 @@ def strip(mb, a, b, w, z, col):
     mb.face([(a[0] + nx * h, a[1] + ny * h, z), (b[0] + nx * h, b[1] + ny * h, z), (b[0] - nx * h, b[1] - ny * h, z), (a[0] - nx * h, a[1] - ny * h, z)], col, hint=UP)
 
 def smooth(ob, deg=40.0):
-    # soft normals for the snow, creases kept
     me = ob.data
     for p in me.polygons: p.use_smooth = True
     me.set_sharp_from_angle(angle=math.radians(deg))
@@ -186,7 +184,6 @@ def terrain_h(x, y):
     base = 0.045 * min(max(y + 50.0, 0.0), 110.0)
     d = math.hypot(max(abs(x) - XL, 0.0), max(Y0 - y, y - Y1, 0.0))
     far = smooth01((d - 15.0) / 220.0)
-    # the access road's corridor stays plain
     road = smooth01((abs(x) - 8.0) / 40.0) if y < Y0 else 1.0
     hills = (vnoise(x / 140.0 + 3.1, y / 140.0 + 7.7) * 26.0 + vnoise(x / 60.0 + 9.0, y / 60.0 + 4.0) * 9.0) * far * road
     north = smooth01((y - 60.0) / 500.0) * 55.0
@@ -194,7 +191,7 @@ def terrain_h(x, y):
     lift = LIFT_H * smooth01(1.0 - math.hypot(x - LIFT_C[0], y - LIFT_C[1]) / LIFT_R)
     return base + hills + north + valley + lift
 
-# ---------------------------------------------------------------- plan
+# plan
 
 BAYS = []       # x, y, z, into x, into y
 BAY_ROWS = {}
@@ -210,21 +207,15 @@ HB = BAY_W / math.sin(math.radians(45))
 
 def plan_bays():
     BAYS.clear(); BAY_ROWS.clear()
-    # lower: nose to the south bank, the entrance left open
     for k in range(39):
         x = -60.8 + BAY_W * k
         if abs(x) > GATE + 1.5: add_row("south", x, -46.5, 0.0, 0, 0, 1, (0, -1))
-    # lower: the double row, back to back on y = -30, a cross aisle through its middle
     for s in (-1, 1):
         add_row("double", s * 12.8, -33.0, 0.0, s * BAY_W, 0, 14, (0, 1))
         add_row("double", s * 12.8, -27.0, 0.0, s * BAY_W, 0, 14, (0, -1))
-        # lower: nose to the retaining wall
         add_row("wall", s * 14.4, -1.5, 0.0, s * BAY_W, 0, 10, (0, 1))
-        # upper: nose to the step's snow ridge
         add_row("ridge", s * 13.6, 6.7, H, s * BAY_W, 0, 11, (0, -1))
-        # upper: herringbone, each side leaning away from the middle
         add_row("herringbone", s * 33.0, 22.0, H, s * HB, 0, 6, (s, 1))
-        # upper: nose to the north bank, either side of the lodge
         add_row("north", s * 27.2, 48.5, H, s * BAY_W, 0, 8, (0, 1))
 
 def right_of(ix, iy):
@@ -232,7 +223,6 @@ def right_of(ix, iy):
 
 SPAWNS = []
 def plan_spawns():
-    # a grid in front of the ramp, nose to it
     SPAWNS.clear()
     for y in (-21.0, -14.4, -7.8):
         for x in (-10.5, -3.5, 3.5, 10.5):
@@ -339,7 +329,6 @@ def bay_corners(b, grow=0.0):
             for a, c in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
 
 def boxes_overlap(a, b):
-    # two bays as rectangles, shrunk a little: separating axes
     A, B = bay_corners(a, -0.02), bay_corners(b, -0.02)
     for P in (A, B):
         for i in range(2):
@@ -417,7 +406,7 @@ def verify_plan():
                 overlapping_pairs=overlapping, spawns=len(SPAWNS), spawn_min_gap=round(gap, 2), ice_patches=len(ICE_POLYS), ice_area_m2=round(area, 1),
                 bays_with_ice=len(iced), solids_checked=len(solids))
 
-# ---------------------------------------------------------------- floors
+# floors
 
 def floor_kind(x, y, upper):
     ax = abs(x)
@@ -478,7 +467,6 @@ def paint_lines(mb, frost):
             p, q = (rx * c + ix * a, ry * c + iy * a), (rx * c + ix * b, ry * c + iy * b)
             strip(mb, p, q, 0.12, z + LINE_Z, WHITE)
             count += 1
-            # the same line showing through the ice, frosted
             for poly, lvl in ICE_POLYS:
                 if lvl != (1 if z > 0 else 0): continue
                 cut = seg_in_convex(p, q, poly)
@@ -489,7 +477,6 @@ def paint_lines(mb, frost):
     return count
 
 def arrow(mb, x, y, z, d, col=WHITE):
-    # straight-on arrow, d = +1 pointing +y
     mb.face([(x - 0.16, y - d * 1.6, z), (x + 0.16, y - d * 1.6, z), (x + 0.16, y + d * 0.4, z), (x - 0.16, y + d * 0.4, z)], col, hint=UP)
     mb.face([(x - 0.6, y + d * 0.4, z), (x + 0.6, y + d * 0.4, z), (x, y + d * 1.6, z)], col, hint=UP)
 
@@ -499,11 +486,9 @@ def build_paint(root):
     Z = LINE_Z
     for s in (-1, 1):
         strip(mb, (s * 11.4, -30.0), (s * 55.8, -30.0), 0.14, Z, YELLOW)
-        # the ramp's edges, following its slope
         for (ya, za), (yb, zb) in zip(RAMP, RAMP[1:]):
             x = s * (RW - 0.35)
             mb.face([(x - 0.09, ya, za + Z), (x + 0.09, ya, za + Z), (x + 0.09, yb, zb + Z), (x - 0.09, yb, zb + Z)], YELLOW, hint=UP)
-        # keep-clear hatching beside the ramp's foot and at the closed entrance
         for k in range(3):
             x0 = s * (RW + 0.6 + k * 1.1)
             mb.face([(x0, 1.6, Z), (x0 + s * 0.45, 1.6, Z), (x0 + s * 0.45 + s * 1.2, -1.6, Z), (x0 + s * 1.2, -1.6, Z)], YELLOW, hint=UP)
@@ -511,11 +496,9 @@ def build_paint(root):
         x0 = -6.3 + k * 1.9
         mb.face([(x0, -49.4, Z), (x0 + 0.5, -49.4, Z), (x0 + 1.7, -45.2, Z), (x0 + 1.2, -45.2, Z)], YELLOW, hint=UP)
     strip(mb, (-GATE, -45.0), (GATE, -45.0), 0.16, Z, YELLOW)
-    # arrows: up the ramp on the right, down on the left, and along the cross aisle
     arrow(mb, 4.0, -1.2, Z, 1); arrow(mb, -4.0, -1.2, Z, -1)
     arrow(mb, 4.0, 19.4, H + Z, 1); arrow(mb, -4.0, 19.4, H + Z, -1)
     arrow(mb, 4.0, -39.8, Z, 1); arrow(mb, -4.0, -39.8, Z, -1)
-    # the crossing from the ramp's head to the lodge
     for k in range(6):
         y0 = 26.6 + k * 1.25
         mb.face([(-2.6, y0, H + Z), (2.6, y0, H + Z), (2.6, y0 + 0.65, H + Z), (-2.6, y0 + 0.65, H + Z)], WHITE, hint=UP)
@@ -526,7 +509,6 @@ def build_bay_parts(root):
     for i, (x, y, z, ix, iy) in enumerate(BAYS):
         rx, ry = right_of(ix, iy)
         ang = math.atan2(ry, rx)
-        # a timber sleeper as the wheel stop
         sx, sy = x + ix * (BAY_D / 2 - 0.5), y + iy * (BAY_D / 2 - 0.5)
         obox(mb, sx, sy, ang, 0.9, 0.13, z, z + 0.14, (TIMBER_D, "5E3419")[i % 2], top="6B4A2E", skip=("-z",))
         px, py = x + ix * 2.85 + rx * 1.35, y + iy * 2.85 + ry * 1.35
@@ -560,7 +542,7 @@ def build_ice(root):
         obs.append(mb.build("ROAD_ParkSki_ice_%02d" % (k + 1), parent=root))
     return obs
 
-# ---------------------------------------------------------------- snow banks, the step, colliders
+# snow banks, the step, colliders
 
 def subdivide(path, each):
     out = [path[0]]
@@ -615,7 +597,6 @@ def build_banks(root):
 RIDGE = [(-0.62, 0.0), (-0.5, 0.8), (0.0, 1.25), (0.5, 0.8), (0.62, 0.0)]
 
 def build_ridge(root):
-    # snow pushed up along the step and round the ramp's cut
     mb = MB()
     for s in (-1, 1):
         path = [(s * 61.0, YS + 0.62), (s * (RW + 0.6), YS + 0.62), (s * (RW + 0.6), RAMP_END - 0.1)]
@@ -635,7 +616,6 @@ def build_ridge(root):
     return smooth(mb.build("DECO_ParkSki_snow_ridge", parent=root), 55.0)
 
 def build_retaining(root):
-    # the step's wall: stone panels between timber posts under a cap beam, and the ramp's cut
     mb = MB()
     for s in (-1, 1):
         x = RW
@@ -652,7 +632,6 @@ def build_retaining(root):
             k += 1
         a, b = sorted((s * RW, s * 60.2))
         box(mb, a, b, YS - 0.14, YS, H - 0.32, H - 0.06, LOG_A, top=SNOW[0], skip=("+y", "-x", "+x"))
-        # the cut's side: the wall shows above the ramp
         xw = s * RW
         side = [(xw, y, z) for y, z in RAMP] + [(xw, RAMP[0][0], H)]
         mb.face(side, STONE_B, hint=(-s, 0, 0))
@@ -661,19 +640,16 @@ def build_retaining(root):
         for y in (5.5, 9.0, 12.5):
             px0, px1 = sorted((xw - s * 0.2, xw))
             box(mb, px0, px1, y - 0.16, y + 0.16, ramp_z(y) - 0.05, H + 0.12, TIMBER_D, top=SNOW[2], skip=("-z", "+x" if s > 0 else "-x"))
-        # the wall's end post at the ramp's mouth
         cbox(mb, xw - 0.25, xw + 0.25, YS - 0.3, YS + 0.2, 0.0, H + 0.5, TIMBER_D, top=SNOW[3], bevel=0.05)
     return mb.build("DECO_ParkSki_retaining", parent=root)
 
 def build_colliders(root):
     edge, inner = MB(), MB()
     T = 0.8
-    # the lot's edge, the entrance included: plain walls behind the banks' cut faces
     for x0, x1, y0, y1, z0 in ((-XL - T, XL + T, Y0 - T, Y0, -0.5), (-XL - T, -XL, Y0, YS + T, -0.5), (XL, XL + T, Y0, YS + T, -0.5),
                                (-XL, -XU, YS + 0.03, YS + T, -0.5), (XU, XL, YS + 0.03, YS + T, -0.5),
                                (-XU - T, -XU, YS + T, Y1 + T, H - 0.5), (XU, XU + T, YS + T, Y1 + T, H - 0.5), (-XU, XU, Y1, Y1 + T, H - 0.5)):
         box(edge, x0, x1, y0, y1, z0, z0 + 0.5 + WALL_H, DARK)
-    # the step with its ridge, the ramp's cut, and what stands in the lot
     for s in (-1, 1):
         a, b = sorted((s * (RW + 0.03), s * (XU - 0.03)))
         box(inner, a, b, YS + 0.03, YS + BERM, -0.5, H + 1.7, DARK)
@@ -692,10 +668,9 @@ def build_colliders(root):
     for x, y, lvl, h in LOT_PINES:
         z = H if lvl else 0.0
         box(inner, x - 0.3, x + 0.3, y - 0.3, y + 0.3, z - 0.2, z + 3.0, DARK)
-    # the boom across the closed entrance is behind the edge wall; nothing more to add
     return edge.build("COL_ParkSki_edge", parent=root), inner.build("COL_ParkSki_inner", parent=root)
 
-# ---------------------------------------------------------------- islands, heaps, masts, racks
+# islands, heaps, masts, racks
 
 def mound(mb, cx, cy, rx, ry, z, h, n=9, seed=0.0):
     rim = [(cx + rx * (0.88 + 0.2 * vnoise(i * 0.9 + seed, 3.3)) * math.cos(2 * math.pi * i / n), cy + ry * (0.88 + 0.2 * vnoise(i * 0.9 + seed, 3.3)) * math.sin(2 * math.pi * i / n)) for i in range(n)]
@@ -707,7 +682,6 @@ def mound(mb, cx, cy, rx, ry, z, h, n=9, seed=0.0):
         mb.face([mid[i], mid[j], top], RND.choice(SNOW), away=(cx, cy, z - 20))
 
 def ski_rack(mb, cx, cy, z, along_x=True, n=7):
-    # a timber rail on two posts with skis and boards leaning on it, no two the same
     cols = [RED, BLUE, YELLOW, "2E9E45", ORANGE, "E6E6EA", "7A3CFF", "22E6FF"]
     hl = n * 0.17 + 0.2
     def P(u, v): return (cx + u, cy + v) if along_x else (cx + v, cy + u)
@@ -731,7 +705,6 @@ def ski_rack(mb, cx, cy, z, along_x=True, n=7):
         mb.face([(p[0], p[1], z + h) for p in head], col, hint=UP)
 
 def mast(mb, glow, snow, x, y, z, h=6.2, arms=((1, 0), (-1, 0))):
-    # a timber post on a stone foot, steel arms with lanterns, snow on the lanterns
     cbox(mb, x - 0.3, x + 0.3, y - 0.3, y + 0.3, z, z + 0.55, STONE_A, top=STONE_B, bevel=0.06)
     cbox(mb, x - 0.13, x + 0.13, y - 0.13, y + 0.13, z + 0.55, z + h, LOG_B, bevel=0.03)
     for dx, dy in arms:
@@ -755,7 +728,6 @@ def pine(mb, snow, x, y, z, h, r, n=6, tiers=3, cols=PINE, trunk=True):
             j = (i + 1) % n
             mb.face([(ring[i][0], ring[i][1], zb), (ring[j][0], ring[j][1], zb), (x, y, zt)], cols[(i + t) % len(cols)], away=(x, y, zb - 5))
         if snow is not None:
-            # snow lying on the boughs: a cap over the upper part of each tier, a little proud
             k = 0.58
             cap = circle(n, rr * k + 0.05, x, y, t * 0.5)
             zc = zb + (zt - zb) * (1 - k) + 0.06
@@ -814,7 +786,6 @@ def snow_patch(mb, cx, cy, z, rx, ry, seed):
         mb.face([(rim[i][0], rim[i][1], z + 0.012), (rim[j][0], rim[j][1], z + 0.012), (cx, cy, z + 0.09)], RND.choice(SNOW + SNOW_SH), hint=UP)
 
 def build_snow_patches(root):
-    # what the plough left: thin drifts at the banks' feet, at the rows' ends and along the double row's spine
     mb = MB()
     r = random.Random(915)
     spots = []
@@ -838,7 +809,7 @@ def build_snow_patches(root):
         kept += 1
     return smooth(mb.build("DECO_ParkSki_snow_patches", parent=root), 80.0), kept
 
-# ---------------------------------------------------------------- the lodge
+# the lodge
 
 def build_lodge(root):
     mb, glow, snow = MB(), MB(), MB()
@@ -849,7 +820,6 @@ def build_lodge(root):
     def roof_z(y): return zr - abs(y - ym) * SL
     ye_f, ye_b, xg = 36.9, 51.4, 21.4
 
-    # the paved walk in front (a kerb's ramp up to it) and the timber deck under the eave
     wx0, wx1, wy0, wy1 = WALK
     walk = MB()
     walk.face([(wx0, wy0 - 0.3, Z), (wx1, wy0 - 0.3, Z), (wx1, wy0, Z + 0.14), (wx0, wy0, Z + 0.14)], STONE_C, hint=UP)
@@ -863,7 +833,6 @@ def build_lodge(root):
     for a, b in ((-20.3, -5.5), (5.5, 20.3)):
         box(mb, a, b, 36.9, by0 - 0.15, Z + 0.14, Z + 0.32, TIMBER_L, top=PLANK, skip=("-z", "+y", "+x" if a < 0 else "-x"))
 
-    # stone plinth, log walls in courses, corner and bay posts
     box(mb, bx0 - 0.15, bx1 + 0.15, by0 - 0.15, by1 + 0.15, Z, Z + 0.9, STONE_A, top=STONE_B, skip=("-z",))
     for k in range(7):
         z0, z1 = Z + 0.9 + k * 0.5, Z + 0.9 + (k + 1) * 0.5
@@ -872,7 +841,6 @@ def build_lodge(root):
         for y in (by0, by1):
             if abs(x) < 6 and y == by0: continue
             cbox(mb, x - 0.24, x + 0.24, y - 0.24, y + 0.24, Z + 0.9, Z + WT, TIMBER_D, bevel=0.05)
-    # gable ends in upright boards, a lit window in each
     for x, s in ((bx0, -1), (bx1, 1)):
         mb.face([(x, by0, Z + WT), (x, by1, Z + WT), (x, ym, zr)], "9A5A3C", hint=(s, 0, 0))
         fx = x + s * 0.04
@@ -881,7 +849,6 @@ def build_lodge(root):
         for ya, yb, za, zb in ((ym - 1.14, ym + 1.14, Z + 4.86, Z + 5.0), (ym - 1.14, ym + 1.14, Z + 6.4, Z + 6.54), (ym - 1.14, ym - 1.0, Z + 5.0, Z + 6.4),
                                (ym + 1.0, ym + 1.14, Z + 5.0, Z + 6.4), (ym - 0.05, ym + 0.05, Z + 5.0, Z + 6.4)):
             mb.face([(fx, ya, za), (fx, yb, za), (fx, yb, zb), (fx, ya, zb)], TIMBER_D, hint=(s, 0, 0))
-        # side windows on the ground floor
         for yc in (42.0, 47.4):
             fx = x + s * 0.04
             glow.face([(fx, yc - 1.1, Z + 1.6), (fx, yc + 1.1, Z + 1.6), (fx, yc + 1.1, Z + 3.2), (fx, yc - 1.1, Z + 3.2)], WARM2, hint=(s, 0, 0))
@@ -890,7 +857,6 @@ def build_lodge(root):
                                    (yc + 1.1, yc + 1.24, Z + 1.6, Z + 3.2), (yc - 0.05, yc + 0.05, Z + 1.6, Z + 3.2)):
                 mb.face([(fx, ya, za), (fx, yb, za), (fx, yb, zb), (fx, ya, zb)], TIMBER_D, hint=(s, 0, 0))
 
-    # front windows under the eave: warm panes, frames, a cross, red shutters, a sill
     for xc in (-17.25, -12.75, -8.25, 8.25, 12.75, 17.25):
         w, z0, z1 = 1.35, Z + 1.5, Z + 3.3
         fy = by0 - 0.04
@@ -905,7 +871,6 @@ def build_lodge(root):
             mb.face([(xa, by0 - 0.05, z0 - 0.05), (xb, by0 - 0.05, z0 - 0.05), (xb, by0 - 0.05, z1 + 0.05), (xa, by0 - 0.05, z1 + 0.05)], "A82A22", hint=(0, -1, 0))
         box(mb, xc - w - 0.2, xc + w + 0.2, by0 - 0.24, by0, z0 - 0.26, z0 - 0.14, TIMBER_L, top=SNOW[1], skip=("+y",))
 
-    # the roof: boards seen from below, fascias and bargeboards, a ridge beam, rafter tails; snow lies on top
     mb.face([(-xg, ye_f, roof_z(ye_f)), (xg, ye_f, roof_z(ye_f)), (xg, ym, zr), (-xg, ym, zr)], TIMBER_D, hint=(0, -SL, -1))
     mb.face([(-xg, ye_b, roof_z(ye_b)), (xg, ye_b, roof_z(ye_b)), (xg, ym, zr), (-xg, ym, zr)], TIMBER_D, hint=(0, SL, -1))
     for ye, s in ((ye_f, -1), (ye_b, 1)):
@@ -920,7 +885,6 @@ def build_lodge(root):
         if abs(x) > 6.2:
             beam(mb, (x, by0 + 0.1, roof_z(by0 + 0.1) - 0.14), (x, ye_f + 0.05, roof_z(ye_f + 0.05) - 0.14), 0.17, LOG_B)
         x += 2.375
-    # snow on the roof: a thick uneven blanket, its lip hanging a little over the eaves
     for ya, yb in ((ye_f - 0.22, ym), (ym, ye_b + 0.22)):
         xs = [-xg - 0.2, -11.0, 0.0, 11.0, xg + 0.2]
         ys = [ya, (ya + yb) / 2, yb]
@@ -942,7 +906,6 @@ def build_lodge(root):
                 ca, cb = min(max(ys[j], ye_f), ye_b), min(max(ys[j + 1], ye_f), ye_b)
                 snow.face([a, b, (x - sx * 0.1, ys[j + 1], roof_z(cb) + 0.04), (x - sx * 0.1, ys[j], roof_z(ca) + 0.04)], SNOW_SH[j % 3], hint=(sx, 0, 0))
 
-    # porch posts on the deck carrying the eave beam, rails between them
     posts = [-19.6, -15.0, -10.4, -6.0, 6.0, 10.4, 15.0, 19.6]
     py = 37.25
     for x in posts:
@@ -956,7 +919,6 @@ def build_lodge(root):
         m = (a + b) / 2
         beam(mb, (m, py, Z + 0.62), (m, py, Z + 1.3), 0.07, LOG_B, caps=False)
 
-    # the entrance: a glazed gable standing forward of the eave
     gx, gy, zc, SLc = 5.5, 36.2, Z + 7.3, (7.3 - 4.4) / 5.5
     def gable_z(x): return zc - abs(x) * SLc
     for s in (-1, 1):
@@ -964,7 +926,6 @@ def build_lodge(root):
         mb.face([(x, gy, Z), (x, by0, Z), (x, by0, Z + WT), (x, gy, Z + WT)], LOG_A, hint=(s, 0, 0))
         cbox(mb, x - 0.22, x + 0.22, gy - 0.22, gy + 0.22, Z, Z + WT + 0.1, TIMBER_D, bevel=0.05)
         cbox(mb, s * 1.8 - 0.16, s * 1.8 + 0.16, gy - 0.2, gy + 0.05, Z, gable_z(1.8) - 0.3, TIMBER_D, bevel=0.04)
-        # its roof runs back into the main roof
         xo = s * (gx + 0.8)
         mb.face([(0, gy - 0.6, zc), (xo, gy - 0.6, gable_z(gx + 0.8)), (xo, ym, gable_z(gx + 0.8)), (0, ym, zc)], TIMBER_D, hint=(s * SLc, 0, -1))
         beam(mb, (0, gy - 0.6, zc - 0.14), (xo, gy - 0.6, gable_z(gx + 0.8) - 0.14), 0.3 if s < 0 else 0.29, LOG_A)
@@ -978,14 +939,12 @@ def build_lodge(root):
             snow.face([a, b, (xb - s * 0.1, ysn[j + 1], gable_z(xb) + 0.04), (xb - s * 0.1, ysn[j], gable_z(xb) + 0.04)], SNOW_SH[j], hint=(s, 0, 0))
         a, b = gtop(xa, ysn[0], True), gtop(xb, ysn[0], True)
         snow.face([a, b, (xb, ysn[0] + 0.1, gable_z(xb) + 0.04), (xa, ysn[0] + 0.1, gable_z(xa) + 0.04)], SNOW_SH[2], hint=(0, -1, 0))
-        # glazing: tall side lights, lights over the door
         fy = gy - 0.03
         xa, xb = sorted((s * 2.0, s * 5.2))
         glow.face([(xa, fy, Z + 1.1), (xb, fy, Z + 1.1), (xb, fy, gable_z(xb) - 0.5), (xa, fy, gable_z(xa) - 0.5)] if s > 0 else
                   [(xa, fy, Z + 1.1), (xb, fy, Z + 1.1), (xb, fy, gable_z(xb) - 0.5), (xa, fy, gable_z(xa) - 0.5)], WARM, hint=(0, -1, 0))
         xa, xb = sorted((s * 0.06, s * 1.6))
         glow.face([(xa, fy, Z + 2.85), (xb, fy, Z + 2.85), (xb, fy, Z + 4.7), (xa, fy, Z + 4.7)], WARM2, hint=(0, -1, 0))
-        # a door leaf with its own small light
         xa, xb = sorted((s * 0.04, s * 1.3))
         mb.face([(xa, fy, Z + 0.14), (xb, fy, Z + 0.14), (xb, fy, Z + 2.6), (xa, fy, Z + 2.6)], "5E3419", hint=(0, -1, 0))
         xa, xb = sorted((s * 0.3, s * 1.05))
@@ -993,16 +952,13 @@ def build_lodge(root):
     mb.face([(-gx, gy, Z), (gx, gy, Z), (gx, gy, Z + WT), (0, gy, zc), (-gx, gy, Z + WT)], LOG_B, hint=(0, -1, 0))
     box(mb, -gx, gx, gy - 0.18, gy, Z + 2.62, Z + 2.84, TIMBER_D, skip=("+y",))
     box(mb, -1.9, 1.9, gy - 0.16, gy, Z + 4.72, Z + 4.9, TIMBER_D, skip=("+y",))
-    # the house sign in the gable's peak: a red shield with white peaks, no words
     fy = gy - 0.05
     mb.face([(-1.25, fy, Z + 5.15), (1.25, fy, Z + 5.15), (1.25, fy, Z + 6.0), (0, fy, Z + 6.55), (-1.25, fy, Z + 6.0)], "D62828", hint=(0, -1, 0))
     fy -= 0.02
     mb.face([(-1.0, fy, Z + 5.3), (-0.2, fy, Z + 5.3), (-0.6, fy, Z + 5.95)], WHITE, hint=(0, -1, 0))
     mb.face([(-0.2, fy, Z + 5.3), (1.0, fy, Z + 5.3), (0.4, fy, Z + 6.3)], WHITE, hint=(0, -1, 0))
-    # door canopy step
     box(mb, -2.2, 2.2, gy - 0.9, gy, Z + 0.14, Z + 0.24, STONE_A, top=STONE_C, skip=("-z", "+y"))
 
-    # stone chimneys with capstones, snow on them; firewood under a lean-to by the west wall
     k = 1
     for cx in (-12.0, 12.0):
         cy = 47.0
@@ -1022,7 +978,7 @@ def build_lodge(root):
     return (walk_ob, mb.build("DECO_ParkSki_lodge", parent=root), glow.build("DECO_ParkSki_glow_windows", parent=root),
             smooth(snow.build("DECO_ParkSki_snow_roof", parent=root), 45.0))
 
-# ---------------------------------------------------------------- the chairlift
+# the chairlift
 
 def build_lift(root):
     mb, snow = MB(), MB()
@@ -1030,7 +986,6 @@ def build_lift(root):
     ang = LIFT_ANG
     ca, sa = math.cos(ang), math.sin(ang)
     def W(lx, ly, o=LIFT_A): return (o[0] + ca * lx - sa * ly, o[1] + sa * lx + ca * ly)
-    # the valley station: concrete foot, a timber deck house on steel legs, the bullwheel under its roof
     gz = terrain_h(LIFT_A[0], LIFT_A[1])
     c = W(-3.0, 0.0)
     obox(mb, c[0], c[1], ang, 7.5, 4.6, gz - 1.0, gz + 0.5, STONE_A, top=STONE_C, skip=("-z",))
@@ -1048,7 +1003,6 @@ def build_lift(root):
     wheel = [(c[0] + 2.4 * math.cos(2 * math.pi * i / 12), c[1] + 2.4 * math.sin(2 * math.pi * i / 12)) for i in range(12)]
     prism(mb, wheel, 8.86, 9.1, "D62828", top=STEEL_DK, bottom=STEEL_DK)
     obox(mb, c[0], c[1], ang, 0.22, 0.22, 9.1, 10.4, STEEL_DK, skip=("-z", "+z"))
-    # the operator's hut beside it
     c = W(-2.0, -7.6)
     obox(mb, c[0], c[1], ang, 2.2, 1.8, gz - 0.5, gz + 3.0, LOG_A, top=TIMBER_D, skip=("-z",))
     obox(snow, c[0], c[1], ang, 2.5, 2.1, gz + 3.0, gz + 3.4, SNOW[2], top=SNOW[0], skip=("-z",))
@@ -1057,7 +1011,6 @@ def build_lift(root):
     side = (-sa, ca)
     glow.face([(g[0] + side[0] * a, g[1] + side[1] * a, z) for a, z in ((-1.0, gz + 1.4), (1.0, gz + 1.4), (1.0, gz + 2.4), (-1.0, gz + 2.4))], WARM, hint=(ca, sa, 0))
 
-    # towers: a tapered tube on a footing, a crossarm with a sheave train each side
     for i, (x, cz, foot) in enumerate(TOWERS):
         y = lift_y(x)
         cz = pts[i + 1][2]
@@ -1076,11 +1029,9 @@ def build_lift(root):
                 for k in (-1, 1):
                     q = (p[0] + ca * k * 0.8, p[1] + sa * k * 0.8)
                     obox(mb, q[0], q[1], ang, 0.24, 0.05, cz - 0.2, cz + 0.06, DARK, skip=("+z",))
-    # the top station: a hut on the slope
     tx, ty, tz = pts[-1]
     obox(mb, tx + ca * 4, ty + sa * 4, ang, 6.0, 5.0, tz - 9.0, tz + 1.6, LOG_A, top=TIMBER_D, skip=("-z",))
     obox(snow, tx + ca * 4, ty + sa * 4, ang, 6.5, 5.5, tz + 1.6, tz + 2.3, SNOW[0], top=SNOW[1], skip=("-z",))
-    # cables, and the loop the chairs ride: up the right-hand one, down the other
     cab = MB()
     loop = []
     for s in (1, -1):
@@ -1093,10 +1044,9 @@ def build_lift(root):
     return (mb.build("DECO_ParkSki_lift", parent=root), smooth(snow.build("DECO_ParkSki_snow_lift", parent=root), 30.0),
             cab.build("DECO_ParkSki_cables", parent=root), glow.build("DECO_ParkSki_glow_hut", parent=root), len(loop))
 
-# ---------------------------------------------------------------- the world round it
+# the world round it
 
 def build_gate(root):
-    # the closed entrance: striped boom between two posts, a keeper's box outside, the ploughed road going down the valley
     mb, snow = MB(), MB()
     for s in (-1, 1):
         cbox(mb, s * GATE - 0.28, s * GATE + 0.28, Y0 - 0.9, Y0 - 0.34, 0.0, 1.5, STONE_A, top=STONE_C, bevel=0.05)
@@ -1113,7 +1063,6 @@ def build_gate(root):
     for (ya, za), (yb, zb) in zip(zip(ys, zs), zip(ys[1:], zs[1:])):
         if yb < -620: break
         road.face([(-6.0, ya, za), (6.0, ya, za), (6.0, yb, zb), (-6.0, yb, zb)], RND.choice(C_WET), hint=UP)
-        # orange snow poles along the verge
         if yb > -240:
             for s in (-1, 1):
                 box(mb, s * 6.6 - 0.04, s * 6.6 + 0.04, yb - 0.04, yb + 0.04, zb - 0.3, zb + 2.2, ORANGE, top=DARK, skip=("-z",))
@@ -1168,7 +1117,6 @@ def build_peaks(root):
             a, b = rings[li], rings[li + 1]
             for i in range(n):
                 j = (i + 1) % n
-                # rock shows on the lower slopes and on some faces higher up
                 bare = (li == 0 and rr.random() < 0.72) or (li == 1 and rr.random() < 0.28)
                 (rock if bare else snow).face([a[i], a[j], b[j], b[i]], RND.choice(ROCK) if bare else RND.choice(SNOW + ["BFEAFA"]), away=mid)
         for i in range(n):
@@ -1201,7 +1149,6 @@ def build_forest(root):
         a, d = r.uniform(0, 2 * math.pi), r.uniform(130, 520)
         x, y = d * math.cos(a), d * math.sin(a) + 10
         if near_lift(x, y, 16.0) or (abs(x) < 26 and y < Y0): continue
-        # stands on the lower slopes, thinning with height
         z = terrain_h(x, y)
         if z > 70 or vnoise(x / 90.0 + 1.3, y / 90.0 + 8.8) < 0.42: continue
         count += 1
@@ -1217,13 +1164,12 @@ def build_markers(root):
     for i, (x, y, z, dx, dy) in enumerate(SPAWNS):
         mk("MK_SPAWN_%02d" % (i + 1), (x, y, z + 0.6), rotz_deg=face_dir_deg(dx, dy), parent=root)
 
-# ---------------------------------------------------------------- the chair
+# the chair
 
 def build_chair():
     L.new_scene()
     root = mk("ParkSkiChair_root", (0, 0, 0), display="PLAIN_AXES", size=1.0)
     mb, snow = MB(), MB()
-    # grip on the cable, a hanger cranked back over the seat, a bench for four with a slatted back, the bar up, a footrest
     box(mb, -0.09, 0.09, -0.3, 0.3, -0.1, 0.1, "D62828")
     beam(mb, (0, 0, -0.1), (0, 0.42, -0.75), 0.09, STEEL_DK, caps=False)
     beam(mb, (0, 0.42, -0.75), (0, 0.42, -2.0), 0.082, STEEL_DK, caps=False)
@@ -1231,13 +1177,11 @@ def build_chair():
     for s in (-1, 1):
         beam(mb, (s * 1.12, 0.42, -2.0), (s * 1.12, 0.36, -2.95), 0.07, STEEL_DK, caps=False)
         beam(mb, (s * 1.12, 0.36, -2.95), (s * 1.12, -0.3, -2.98), 0.062, STEEL_DK)
-        # arm rest
         beam(mb, (s * 1.12, 0.34, -2.62), (s * 1.12, -0.26, -2.62), 0.06, DARK)
     box(mb, -1.1, 1.1, -0.3, 0.34, -3.0, -2.9, "24579A", top="2F5E9E")
     for k in range(3):
         z = -2.78 + k * 0.24
         box(mb, -1.1, 1.1, 0.32 + k * 0.03, 0.38 + k * 0.03, z, z + 0.17, ("24579A", "2F5E9E")[k % 2])
-    # the bar, swung up, and the footrest under the seat's front
     for s in (-1, 1):
         beam(mb, (s * 1.0, 0.4, -2.05), (s * 1.0, -0.42, -1.72), 0.05, STEEL_LT, caps=False)
         beam(mb, (s * 0.55, -0.3, -3.0), (s * 0.55, -0.62, -3.5), 0.05, STEEL_LT, caps=False)
@@ -1248,7 +1192,7 @@ def build_chair():
     smooth(snow.build("DECO_ParkSkiChair_snow_cap", parent=root), 30.0)
     return root
 
-# ---------------------------------------------------------------- export
+# export
 
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]

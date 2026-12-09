@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Modelled party arena and combat race parts by key; a part with a model replaces its plain shape (collider kept), loaded on demand and freed with its map</summary>
+    /// <summary>Modelled party arena and combat race parts by key; a model replaces its plain shape (collider kept), loaded on demand, freed with its map</summary>
     public class PartyArt : MonoBehaviour
     {
         [Tooltip("The colour palette the models are mapped onto (the city's), put on every part of them.")]

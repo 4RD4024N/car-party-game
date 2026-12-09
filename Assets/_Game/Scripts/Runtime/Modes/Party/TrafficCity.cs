@@ -8,15 +8,15 @@ namespace CarParty.Modes
     public sealed class TrafficCity
     {
         public const int Blocks = 6;
-        /// <summary>From one street's middle to the next's (m).</summary>
+        /// <summary>From one street's middle to the next's (m)</summary>
         public const float Pitch = 72f;
         public const float RoadHalf = 6.5f;
-        /// <summary>A lane's middle, right of the street's middle line.</summary>
+        /// <summary>A lane's middle, right of the street's middle line</summary>
         public const float LaneOffset = 3.2f;
         public const float Sidewalk = 3.5f;
-        /// <summary>The stop line, back from the middle of a crossing.</summary>
+        /// <summary>The stop line, back from the middle of a crossing</summary>
         public const float StopBack = 10f;
-        /// <summary>Half a block's inside (between the pavements).</summary>
+        /// <summary>Half a block's inside (between the pavements)</summary>
         public const float Inner = Pitch * 0.5f - RoadHalf - Sidewalk;
         const int Side = Blocks + 1;
 
@@ -54,22 +54,22 @@ namespace CarParty.Modes
             public int index, from, to;
             public Vector3 start, end, dir, right;
             public float length;
-            /// <summary>A car park on this lane's right, with its way in and out (world points, in driving order).</summary>
+            /// <summary>A car park on this lane's right, with its way in and out (world points, in driving order)</summary>
             public Vector3[] detour;
         }
 
         public readonly Vector3 Center;
         public float Half => Blocks * Pitch * 0.5f;
-        /// <summary>The city's edge: the wall stands here, nothing drives past it.</summary>
+        /// <summary>The city's edge: the wall stands here, nothing drives past it</summary>
         public float Outer => Half + RoadHalf + Sidewalk + 1f;
         public Transform Root { get; private set; }
         public readonly List<Vector3> Nodes = new();
         public readonly List<Lane> Lanes = new();
-        /// <summary>Lanes leaving each crossing (room for the largest preset's nodes: Banliyö has 289).</summary>
+        /// <summary>Lanes leaving each crossing (room for the largest preset's nodes: Banliyö has 289)</summary>
         public readonly List<int>[] Out = new List<int>[640];
-        /// <summary>A preset with more than one level: which lanes a car at a place may be put back on (null: all).</summary>
+        /// <summary>A preset with more than one level: which lanes a car at a place may be put back on (null: all)</summary>
         public System.Func<Lane, Vector3, bool> LaneFilter;
-        /// <summary>The İstanbul map's plan, when this city is that map (null otherwise).</summary>
+        /// <summary>The İstanbul map's plan, when this city is that map (null otherwise)</summary>
         public TrafficIstCity Istanbul { get; private set; }
         public readonly List<Pose> HiderSpawns = new();
         public readonly List<Pose> HunterSpawns = new();
@@ -104,7 +104,7 @@ namespace CarParty.Modes
 
         Vector3 BlockMiddle(int bi, int bj) => Center + new Vector3(-Half + (bi + 0.5f) * Pitch, 0f, -Half + (bj + 0.5f) * Pitch);
 
-        /// <summary>The bots' road map (host, built the first time it is asked for, once the city stands).</summary>
+        /// <summary>The bots' road map (host, built the first time it is asked for, once the city stands)</summary>
         public BotNavGraph Navigation
         {
             get
@@ -150,7 +150,7 @@ namespace CarParty.Modes
                 }
         }
 
-        /// <summary>The lane from crossing <paramref name="from"/> to <paramref name="to"/>, or null.</summary>
+        /// <summary>The lane from crossing from to to, or null</summary>
         Lane LaneBetween(int from, int to)
         {
             foreach (int l in Out[from])
@@ -158,7 +158,7 @@ namespace CarParty.Modes
             return null;
         }
 
-        /// <summary>The closest place on a lane to <paramref name="position"/>, facing the way it drives.</summary>
+        /// <summary>The closest place on a lane to position, facing the way it drives</summary>
         public Pose NearestLanePose(Vector3 position, out Lane nearest, out float along)
         {
             nearest = null;
@@ -179,7 +179,7 @@ namespace CarParty.Modes
             return new Pose(nearest.start + nearest.dir * along, Quaternion.LookRotation(nearest.dir));
         }
 
-        /// <summary>Inside the city's wall (with a margin), at about street height.</summary>
+        /// <summary>Inside the city's wall (with a margin), at about street height</summary>
         public bool Contains(Vector3 p, float margin = 0f)
         {
             Vector3 d = p - Center;
@@ -305,7 +305,7 @@ namespace CarParty.Modes
             else ArenaKit.Box(Root, "SignalHead", foot + Vector3.up * 3.9f, new Vector3(0.45f, 1.2f, 0.45f), new Color(0.12f, 0.12f, 0.12f), turn, collider: false);
         }
 
-        /// <summary>A dressed thin collider (a post) whose model is wider: the model's box is set to <paramref name="look"/>, centred on the post.</summary>
+        /// <summary>A dressed thin collider (a post) whose model is wider: the model's box is set to look, centred on the post</summary>
         static void FitArt(GameObject post, Vector3 look)
         {
             Transform model = null;

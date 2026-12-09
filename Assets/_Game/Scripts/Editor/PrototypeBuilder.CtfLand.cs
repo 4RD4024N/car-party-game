@@ -12,11 +12,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// What capture the flag's two green fields share (the golf club, PrototypeBuilder.CtfGolf.cs, and the forest camp, PrototypeBuilder.CtfForest.cs):
-    /// the mode's centre read from the Playground, the scene's stamp, the palette's variants, the <see cref="MapLinks"/> that hand the mode its bases and starts
-    /// (MK_BASE_RED / MK_BASE_BLUE, MK_SPAWN_RED_n / MK_SPAWN_BLUE_n), the loose things' bodies, particles, and the check of a built scene against the mode's contract.
-    /// </summary>
+    /// <summary>What the golf and forest fields share: centre, stamp, palette variants, MapLinks, loose bodies, particles and the contract check.</summary>
     public static partial class PrototypeBuilder
     {
         // the bots' map of a modelled flag field: CaptureTheFlagMode.BotArea, the field's 140 x 76 and 30 more each way
@@ -193,12 +189,7 @@ namespace CarParty.EditorTools
         static readonly RaycastHit[] CtfLandHits = new RaycastHit[32];
         static readonly Collider[] CtfLandOverlaps = new Collider[32];
 
-        /// <summary>
-        /// Checks a built field against CaptureTheFlagMode's contract (CaptureTheFlagMode.Modelled.cs): the links and their markers (bases and starts on the ground,
-        /// starts apart, clear and looking away from their own base), a bot's map of the field read off the colliders the way BotGrid reads it
-        /// (both bases and every start joined), no way out (rays from every drivable cell, at a wheel's, a roof's and a jump's height, meet a collider inside the bots' area),
-        /// ground heights the flag's drop and the reset can use, the loose things' bodies, and the scene's place in the mode's list and the build.
-        /// </summary>
+        /// <summary>Checks a built field against CaptureTheFlagMode's contract: links, markers, bot grid, closed edge, ground heights, loose props, registration.</summary>
         static bool CheckCtfLand(string tag, string scenePath, string sceneName, int looseAtLeast)
         {
             bool ok = true;

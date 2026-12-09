@@ -3,12 +3,12 @@ namespace CarParty.Modes
 {
     public static partial class TrafficIstLayout
     {
-        /// <summary>Lattice lines, the ghost ring on the ground's edge included.</summary>
+        /// <summary>Lattice lines, the ghost ring on the ground's edge included</summary>
         public const int Lines = 9;
         public const float Border = 232.0f;
         public const int AvenueColumn = 4;
 
-        // [j * Lines + i], metres from the city's centre.
+        // [j * Lines + i], metres from the city's centre
         static readonly float[] LatticeX =
         {
             -232.00f, -207.95f, -141.46f, -69.97f, 7.00f, 62.84f, 133.57f, 206.04f, 232.00f,
@@ -49,7 +49,7 @@ namespace CarParty.Modes
         static readonly (int i, int j)[] MissingAlongX = { (1, 5), (2, 3), (3, 6), (5, 3), (5, 5), (6, 2) };
         static readonly (int i, int j)[] MissingAlongZ = { (2, 1), (2, 5), (3, 3), (5, 4), (6, 2), (6, 5) };
 
-        // By the cell's south-west node (i - 1, j - 1), the sea's row first: B houses, M square, S station, C mosque.
+        // By the cell's south-west node (i - 1, j - 1), the sea's row first: B houses, M square, S station, C mosque
         static readonly string[] CellPlan =
         {
             "BBBBBB",

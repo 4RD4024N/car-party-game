@@ -146,7 +146,6 @@ def garage(mb):
     mb.face([(-w / 2 - 0.2, -d / 2 - 0.2, 4.2), (w / 2 + 0.2, -d / 2 - 0.2, 4.2), (w / 2 + 0.2, d / 2 + 0.2, 4.2),
              (-w / 2 - 0.2, d / 2 + 0.2, 4.2)], "#292629", hint=(0, 0, -1))
     F.b2(mb, -w / 2 + t, w / 2 - t, d / 2 - 0.3, d / 2, 3.65, 4.2, "#4A4E54", skip=("+z",))
-    # the vent gives the bbox its top
     F.b2(mb, 2.0, 2.8, -2.0, -1.2, 4.45, 4.6, "#26262E", skip=("-z",))
     for side, a in (("+x", -3.0), ("+x", 2.5), ("-x", -3.0), ("-x", 2.5)):
         window(mb, side, a, 1.5, 2.9, w / 2 if side == "+x" else -w / 2, width=1.6, shut=(a > 0))

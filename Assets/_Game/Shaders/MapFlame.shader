@@ -1,6 +1,5 @@
-// a fire's flames on the modelled maps: one upright card per flame that turns to the camera about its foot, the flame drawn on it in three hard tones
-// (pale heart, orange, red tongue) out of noise that climbs it. Its own light, bright enough to bloom; no texture.
-// The builder stands a unit quad at each fire (PrototypeBuilder.MapFlames): the quad's scale is the flame's width and height, its place the flame's foot.
+// fire flames on the modelled maps: an upright card per flame turning to the camera about its foot, three hard tones (pale heart, orange, red tongue) from rising noise; own light, bright enough to bloom
+// PrototypeBuilder.MapFlames stands a unit quad at each fire: its scale is the flame's width and height, its place the flame's foot
 Shader "CarParty/Map Flame"
 {
     Properties
@@ -75,7 +74,6 @@ Shader "CarParty/Map Flame"
                 float coarse = MapNoise(q), fine = MapNoise(q * 2.3 + 5.1);
                 float lick = coarse * 0.65 + fine * 0.35;
 
-                // a flame's outline: wide low down, a point at the top, its sides pushed about more the higher up
                 float x = (uv.x - 0.5) * 2 + (coarse - 0.5) * 0.7 * uv.y;
                 float half_ = 0.82 * pow(saturate(1 - uv.y), 0.75) * smoothstep(0, 0.12, uv.y + 0.05);
                 float body = 1 - abs(x) / max(half_, 1e-3);

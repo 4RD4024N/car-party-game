@@ -13,13 +13,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Capture the flag's <b>Mars Üssü</b> (Map_Ctf_Mars): a research base in a red canyon basin, CtfMarsMap.fbx (CtfMarsMap.py), built round the mode's centre.
-    /// The model is the whole field: the ground the cars drive on (SOLID_), the cliffs' wall and the obstacles (COL_), the base pads on their mesas, the loose props (BRK_).
-    /// The scene adds the light (<see cref="DriftAtmosphere"/>, a low sun from the south in dusty air), drifting dust, the lander's vapour, turning radar dishes, blinking lamps,
-    /// and the <see cref="MapLinks"/> giving CaptureTheFlagMode its two base markers and each team's starts.
-    /// Built again when the model changes (<see cref="BuildCtfMarsIfOutOfDate"/>); <see cref="RegisterCtfScenes"/> names it among the mode's map scenes and puts it in the build.
-    /// </summary>
+    /// <summary>Capture the flag's Mars Üssü (Map_Ctf_Mars) from CtfMarsMap.fbx: light, dust, radar dishes, lamps and MapLinks; rebuilt when the model changes.</summary>
     public static partial class PrototypeBuilder
     {
         const int CtfMarsVersion = 3;
@@ -415,11 +409,7 @@ namespace CarParty.EditorTools
             return dishes.Length;
         }
 
-        /// <summary>
-        /// Checks a built capture-the-flag scene against the mode's contract, by the scene's own colliders: the map links (two bases, 4 to 8 starts a side),
-        /// every marker on the ground and red's at -X, the starts clear, apart and facing the field, the wall closed all round (rays out from the whole floor),
-        /// a way between the bases over the bots' grid, the ground a dropped flag or a reset car lands on being the ground under it, and the loose props standing free.
-        /// </summary>
+        /// <summary>Checks a built capture-the-flag scene against the mode's contract using its own colliders.</summary>
         static bool CtfMarsPirateCheck(string tag, string scenePath, string sceneName, Vector2 half, int leastProps, System.Func<GameObject[], Vector3, System.Action<string>, string> extra = null)
         {
             bool ok = true;

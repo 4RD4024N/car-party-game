@@ -1,6 +1,5 @@
-// snow of the ski resort's car park (Map_Park_Ski): banks, heaps, roofs, the land and the peaks. The palette's colour under URP's own lighting, never grey:
-// what the sun does not reach goes blue, the level snow is laid in slow wind-packed swells (the normal leans with a noise, no geometry), crystals glint as the
-// camera moves (two sizes of cell, each fading before a pixel outgrows it), a pale rim against the light, and grit thrown up by the plough on the steep cut faces.
+// snow of the ski resort car park (Map_Park_Ski): palette colour under URP lighting, never grey, shade goes blue; level snow in slow wind-packed swells (normal leans with a noise, no geometry)
+// crystals glint as the camera moves (two cell sizes, each fading before a pixel outgrows it), pale rim against the light, plough grit on steep cut faces
 Shader "CarParty/ParkSki Snow"
 {
     Properties
@@ -84,7 +83,7 @@ Shader "CarParty/ParkSki Snow"
                 return o;
             }
 
-            // one size of crystals: a cell's own tilted facet flashes when it mirrors the sun into the eye
+            // one size of crystals: a cell's tilted facet flashes when it mirrors the sun into the eye
             float Glint(float3 p, float3 n, float3 halfway, float cell)
             {
                 float2 c = float2(p.x + p.y * 0.71, p.z + p.y * 0.53) / max(cell, 0.001);
@@ -107,14 +106,13 @@ Shader "CarParty/ParkSki Snow"
                 float level = smoothstep(0.35, 0.8, ng.y);
                 float steep = 1 - smoothstep(0.5, 0.85, abs(ng.y));
 
-                // swells: the slope of a slow noise leans the normal; gone before the noise is smaller than a pixel
+                // swells: slope of a slow noise leans the normal; gone before the noise is smaller than a pixel
                 float size = max(_DriftSize, 0.1);
                 float2 q = p.xz / size;
                 float h0 = MapFbm(q), hx = MapFbm(q + float2(0.35, 0)), hz = MapFbm(q + float2(0, 0.35));
                 float swell = _Drift * level * saturate(1 - away / (size * 90));
                 float3 n = normalize(ng + float3(h0 - hx, 0, h0 - hz) * (swell * 2.2));
 
-                // grit in runs down the cut faces, near the camera only
                 float3 side = cross(float3(0, 1, 0), ng);
                 side = dot(side, side) > 1e-4 ? normalize(side) : float3(1, 0, 0);
                 float grit = MapFbm(float2(dot(p, side) * 1.3, p.y * 2.6));

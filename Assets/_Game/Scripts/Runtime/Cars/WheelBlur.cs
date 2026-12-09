@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Spinning rims blur: a disc (CarParty/Wheel Blur) in the rim's own faded colour over each wheel's outer face, fading in with spin. Visual only.</summary>
+    /// <summary>Blur disc (CarParty/Wheel Blur) in the rim's faded colour over each wheel's outer face, fading in with spin</summary>
     [DisallowMultipleComponent]
     public class WheelBlur : MonoBehaviour
     {

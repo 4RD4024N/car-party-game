@@ -510,7 +510,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The lit bay this car stands in, inside its lines and straight (-1 none).</summary>
+        /// <summary>The lit bay this car stands in, inside its lines and straight (-1 none)</summary>
         int ParkedIn(NetworkPlayer p, PartyModeNet net, out bool neat, out bool backwards)
         {
             neat = backwards = false;

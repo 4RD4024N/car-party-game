@@ -1,10 +1,7 @@
 """
-The high-roof minibus of the eighties ("L300"): a box with the cab over the front axle - an upright nose with
-square lamps either side of a slim grille, a short scuttle under a raked windscreen, a raised roof with three ribs,
-grey cladding and bumpers round the lower body, a sliding door on the right, tall rear lamps on the rounded corners,
-a tailgate leaning in. Built for Unity (ARABA_MODELI_TEKNIK.md) from designed surfaces (carskin.py), with the details
-and wheels of carparts.py / carwheels.py. Same wheelbase, track, tyre size and bounding box as the model before it.
-No lettering.
+The high-roof minibus ("L300"): cab over the front axle, raised roof with three ribs, sliding door on the right.
+No lettering. Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin.py surfaces plus carparts.py / carwheels.py. Same wheelbase,
+track, tyre size and bounding box as the model before it.
 
   blender -b --python gen_mitsubishi_l300.py -- <out .blend>
 

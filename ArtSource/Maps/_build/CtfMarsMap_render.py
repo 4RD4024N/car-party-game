@@ -16,7 +16,6 @@ SUN_DIR = Vector((math.cos(SUN_EL) * math.sin(SUN_AZ), math.cos(SUN_EL) * math.c
 FOG, FOG_DENSITY = (0.82, 0.56, 0.4), 0.0027  # PrototypeBuilder.CtfMars.cs
 
 VIEWS = {
-    # name: (camera, target, lens mm)
     "overview": ((-22.0, -104.0, 58.0), (0.0, 8.0, 0.0), 22),
     "top": ((0.0, -1.0, 150.0), (0.0, 0.0, 0.0), 28),
     "red": ((53.0, 3.0, 6.3), (0.0, -1.0, 1.0), 18),

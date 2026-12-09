@@ -412,7 +412,6 @@ def tube_b(mb):
     tube(mb, [(px - 0.42, 0.6), (px + 0.42, 0.6), (px + 0.42, 0.12), (px - 0.42, 0.12)], 0.024, -0.03, 0.03, "#22E6FF", closed=True)
     tube(mb, [(px, 0.085), (px, -0.245)], 0.024, -0.03, 0.03, "#22E6FF")
     tube(mb, [(px - 0.16, -0.44), (px + 0.16, -0.44), (px + 0.16, -0.28), (px - 0.16, -0.28)], 0.02, -0.03, 0.03, "#22E6FF", closed=True)
-    # small dashes keep the box symmetric about the sign's middle
     for s in (-1, 1):
         tube(mb, [(s * 1.8, 0.66), (s * 1.8, 0.5)], 0.022, -0.03, 0.03, "#22E6FF")
         tube(mb, [(s * 1.8, -0.66), (s * 1.8, -0.5)], 0.022, -0.03, 0.03, "#22E6FF")
@@ -428,12 +427,10 @@ def poster_base(mb, col):
             d = 0.05
             mb.face([(x - d, 0.012, z - d * sx * sz), (x + d, 0.012, z + d * sx * sz), (x + d - 0.035, 0.012, z + d * sx * sz + 0.035), (x - d - 0.035, 0.012, z - d * sx * sz + 0.035)],
                     C["cream"], hint=(0, 1, 0))
-    # a sliver to fix the depth of the box
     b2(mb, W - 0.02, W, 0.012, 0.024, -H, -H + 0.02, col, skip=("-y",))
 
 
 def poster_a(mb):
-    """A retro sun over a low car."""
     W, H = 0.6, 0.85
     poster_base(mb, C["plum"])
     n = 14
@@ -463,7 +460,6 @@ def poster_a(mb):
 
 
 def poster_b(mb):
-    """A hazard-yellow boost poster with a turbo snail."""
     W, H = 0.6, 0.85
     poster_base(mb, C["yellow"])
     for k in range(6):
@@ -591,7 +587,6 @@ def smoke_machine(mb):
 
 
 def chest(mb):
-    """A red roller chest with drawers."""
     W, D, Hh = 0.85, 0.35, 1.2
     b2(mb, -W, W, -D, D, 0.12, Hh, C["red_d"], top=C["steel_d"], skip=("-z",))
     for k in range(5):
@@ -603,7 +598,6 @@ def chest(mb):
         for sy in (-1, 1):
             x, y = sx * (W - 0.1), sy * (D - 0.08)
             cyl(mb, x, y, 0.0, 0.12, 0.07, 0.07, 6, C["rubber2"], bottom=False)
-            # the pad is under the chest's bottom; no top needed but harmless
 
 
 def tyres(mb):
@@ -641,7 +635,6 @@ def vent(mb):
 def tarp_car(mb):
     """The project car on jack stands, under a green tarp: lofted from rounded sections, the hem hanging; +Y its nose."""
     secs = []
-    # (y, half width, sill z, shoulder z, roof z, roof half)
     prof = [(-2.2, 0.55, 0.55, 0.85, 0.95, 0.3), (-1.9, 0.92, 0.5, 1.02, 1.08, 0.55), (-1.1, 0.98, 0.48, 1.02, 1.4, 0.6), (-0.1, 1.0, 0.5, 1.04, 1.62, 0.66),
             (0.7, 1.0, 0.48, 1.02, 1.55, 0.66), (1.2, 0.98, 0.5, 0.98, 1.15, 0.7), (1.9, 0.92, 0.52, 0.86, 0.94, 0.56), (2.25, 0.6, 0.6, 0.78, 0.82, 0.3)]
     for (y, hw, sill, sh, rf_z, rh) in prof:
