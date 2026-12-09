@@ -1,0 +1,3 @@
+{"ortho": 12.5, "cars": [
+ {"name": "dodge-charger-1969", "color": "#E63946", "x": -0.9, "y": 2.2},
+ {"name": "mercedes-w124", "color": "#1D4ED8", "x": -0.15, "y": -2.95, "yaw": 25}]}

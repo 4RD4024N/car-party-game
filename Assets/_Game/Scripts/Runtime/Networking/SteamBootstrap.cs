@@ -45,6 +45,7 @@ namespace CarParty.Networking
             if (IsReady)
             {
                 SteamNetworkingUtils.InitRelayNetworkAccess();
+                EnableDirectP2P();
                 Debug.Log($"[Steam] Ready as {LocalName} ({LocalSteamId})");
             }
             else
@@ -52,6 +53,25 @@ namespace CarParty.Networking
                 InitError = string.IsNullOrEmpty(error) ? result.ToString() : error;
                 Debug.LogWarning($"[Steam] Init failed: {InitError}. Steam rooms disabled; local test mode still works.");
             }
+        }
+
+        // Steam's default leaves NAT piercing to the user's "friends only" setting, so most links went through a Valve
+        // relay (Frankfurt from Turkey, ~150 ms). Try direct routes with everyone; the relay stays as the fallback.
+        // Peers on a direct route learn each other's IP address.
+        static void EnableDirectP2P()
+        {
+            int mode = Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Private
+                     | Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Public;
+            var arg = System.Runtime.InteropServices.Marshal.AllocHGlobal(sizeof(int));
+            try
+            {
+                System.Runtime.InteropServices.Marshal.WriteInt32(arg, mode);
+                if (!SteamNetworkingUtils.SetConfigValue(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable,
+                        ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global, System.IntPtr.Zero,
+                        ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32, arg))
+                    Debug.LogWarning("[Steam] Could not enable direct P2P (ICE); links stay on the relay");
+            }
+            finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(arg); }
         }
 
         void Update()

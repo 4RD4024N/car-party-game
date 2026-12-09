@@ -1,0 +1,7 @@
+{"ortho": 15.5, "w": 2400, "h": 1700, "cars": [
+ {"name": "lada-niva", "color": "#14B8A6", "x": -6.0},
+ {"name": "lancia-delta-integrale", "color": "#22C55E", "x": -3.6},
+ {"name": "dodge-charger-1969", "color": "#E63946", "x": -1.0},
+ {"name": "mercedes-w124", "color": "#1D4ED8", "x": 1.6},
+ {"name": "lamborghini-countach", "color": "#8B3FD9", "x": 4.1},
+ {"name": "hatchback-sports", "color": "#EC4899", "x": 6.4}]}
