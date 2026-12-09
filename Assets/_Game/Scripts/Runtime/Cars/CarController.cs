@@ -1835,6 +1835,7 @@ namespace CarParty.Cars
                 {
                     UndoContact(normal);
                     Ghost(other);
+                    CrashStats.SeenThereFirst++;
                     return;
                 }
                 // a second contact right after a crash (a bounce back into it): its machine would drop a second crash report,
@@ -1863,7 +1864,7 @@ namespace CarParty.Cars
             LimitCrashHop();
 
             if (!ShoveFrom(other, point, normal, out Shove mine)) return;
-            ApplyShove(other, mine, point);
+            if (ApplyShove(other, mine, point) && !other.simulate) CrashStats.SeenHere++;
         }
 
         /// <summary>A car-on-car shove, as one car feels it (see <see cref="ShoveFrom"/>).</summary>
@@ -2178,10 +2179,18 @@ namespace CarParty.Cars
         }
 
         /// <summary>Where simulated: other crashed into this car on another machine (RemoteBumped). Applied like a local crash unless this car already felt it.</summary>
-        public void ApplyRemoteShove(CarController other, Shove shove, Vector3 point)
+        /// <param name="travel">Estimated seconds the report took to get here (for <see cref="CrashStats"/>).</param>
+        public void ApplyRemoteShove(CarController other, Shove shove, Vector3 point, float travel = 0f)
         {
             if (!simulate || rb.isKinematic || !IsInWorld || !other || other == this) return;
-            if (ApplyShove(other, shove, point)) lastRemoteShoveFrom[other] = Time.time;
+            float now = Time.time;
+            // felt here from the cars meeting (not from an earlier report) within the echo window
+            bool seenHere = lastShoveFrom.TryGetValue(other, out float metAt) && now - metAt < HitEchoWindow
+                            && !(lastRemoteShoveFrom.TryGetValue(other, out float reportAt) && reportAt >= metAt);
+            bool applied = ApplyShove(other, shove, point);
+            if (applied) lastRemoteShoveFrom[other] = now;
+            if (seenHere) CrashStats.AddBoth(applied, now - metAt);
+            else if (applied) CrashStats.AddReportOnly(travel);
         }
 
         /// <summary>Upward speed (m/s) a car-on-car crash may add, beyond what the car already had.</summary>

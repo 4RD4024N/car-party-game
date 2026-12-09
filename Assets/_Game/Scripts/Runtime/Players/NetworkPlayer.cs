@@ -632,7 +632,8 @@ namespace CarParty.Players
         void ApplyCarHit(NetworkPlayer by, CarController.Shove shove, Vector3 point)
         {
             if (!by || !by.car || !Finite(point) || !Finite(shove.Push)) return;
-            car.ApplyRemoteShove(by.car, shove, point);
+            float travel = by.networkTransform is CarNetworkTransform proxy ? proxy.OneWay : 0f;
+            car.ApplyRemoteShove(by.car, shove, point, travel);
         }
 
         // only the owner or host may send; bounded on arrival since a NaN or huge impact would break dents and shake for good

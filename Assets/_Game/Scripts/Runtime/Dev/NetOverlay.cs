@@ -15,7 +15,7 @@ namespace CarParty.Dev
         static readonly int[] LagSteps = { 0, 50, 100, 150, 250 };
         static readonly float[] LossSteps = { 0f, 1f, 3f, 5f };
 
-        bool visible, commandLineApplied;
+        bool visible, commandLineApplied, steamApplied;
         float nextRefresh;
         readonly StringBuilder text = new();
         GUIStyle style;
@@ -31,10 +31,16 @@ namespace CarParty.Dev
 
         void Update()
         {
-            if (!commandLineApplied && SteamBootstrap.IsReady)
+            if (!commandLineApplied)
             {
                 commandLineApplied = true;
                 NetSim.ApplyCommandLine();
+            }
+            // Steam can come up after the command line was read
+            if (!steamApplied && SteamBootstrap.IsReady)
+            {
+                steamApplied = true;
+                if (NetSim.Active) NetSim.ApplyToSteam();
             }
 
             var keyboard = Keyboard.current;
@@ -44,7 +50,8 @@ namespace CarParty.Dev
             if (keyboard.f4Key.wasPressedThisFrame) NetSim.Set(Next(LagSteps, NetSim.LagMs), NetSim.LossPercent);
             if (keyboard.f5Key.wasPressedThisFrame) NetSim.Set(NetSim.LagMs, Next(LossSteps, NetSim.LossPercent));
             if (keyboard.f6Key.wasPressedThisFrame) CopyLinkReport();
-            if (Time.unscaledTime >= nextRefresh || keyboard.f4Key.wasPressedThisFrame || keyboard.f5Key.wasPressedThisFrame)
+            if (keyboard.f7Key.wasPressedThisFrame) CrashStats.Reset();
+            if (Time.unscaledTime >= nextRefresh || keyboard.f4Key.wasPressedThisFrame || keyboard.f5Key.wasPressedThisFrame || keyboard.f7Key.wasPressedThisFrame)
             {
                 nextRefresh = Time.unscaledTime + RefreshSeconds;
                 Build();
@@ -70,7 +77,10 @@ namespace CarParty.Dev
             text.Clear();
             var network = NetworkManager.Singleton;
             var transport = network ? network.NetworkConfig?.NetworkTransport : null;
-            bool steam = transport is SteamNetworkingTransport;
+            bool lagged = transport is LagTransport;
+            if (transport is LagTransport wrapper) transport = wrapper.Inner;
+            var hybrid = transport as HybridTransport;
+            bool steam = HybridTransport.SteamOf(transport) != null;
 
             text.Append("NET  ");
             if (!network || !network.IsListening) text.Append("offline");
@@ -83,26 +93,44 @@ namespace CarParty.Dev
             text.Append('\n');
 
             text.Append("sim  ");
-            if (!SteamBootstrap.IsReady) text.Append("needs Steam");
-            else if (network && network.IsListening && !steam) text.Append("Steam links only, not this one");
-            else text.Append(NetSim.Active ? $"+{NetSim.LagMs} ms RTT, {NetSim.LossPercent:0.#}% loss" : "off");
-            text.Append("   [F4 lag  F5 loss  F6 copy link report]\n");
+            text.Append(NetSim.Active ? $"+{NetSim.LagMs} ms RTT, {NetSim.LossPercent:0.#}% loss" : "off");
+            if (NetSim.Active && network && network.IsListening && (!steam && !lagged || hybrid && hybrid.ClientIsDirect)) text.Append(" (not on this link)");
+            text.Append("   [F4 lag  F5 loss  F6 copy link report  F7 clear crashes]\n");
 
             if (!network || !network.IsListening)
             {
                 return;
             }
 
+            // direct UDP beside Steam: on the host whether its router forwards the port, on a client which way it went
+            if (hybrid)
+            {
+                if (network.IsServer) text.Append("direct ").Append(SessionManager.Instance ? SessionManager.Instance.DirectStatus ?? "-" : "-").Append('\n');
+                else text.Append("route  ").Append(hybrid.ClientRouteName).Append('\n');
+            }
+
             // links: on the host one per client, on a client the one to the host
             text.Append("\nLINKS\n");
-            if (transport is SteamNetworkingTransport steamTransport)
+            if (hybrid && network.IsServer)
+            {
+                foreach (var client in network.ConnectedClientsIds)
+                {
+                    if (client == network.LocalClientId || !hybrid.IsDirect(client)) continue;
+                    text.Append(Pad(LinkName(network, client), 12)).Append($"rtt {hybrid.GetCurrentRtt(client),4}  direct UDP\n");
+                }
+            }
+            if (hybrid && hybrid.ClientIsDirect)
+                text.Append(Pad("host", 12)).Append($"rtt {hybrid.GetCurrentRtt(NetworkManager.ServerClientId),4}  direct UDP\n");
+            else if (HybridTransport.SteamOf(transport) is SteamNetworkingTransport steamTransport)
             {
                 bool any = false;
                 foreach (ulong id in steamTransport.LinkIds)
                 {
                     if (!steamTransport.TryGetLinkStats(id, out var s)) continue;
                     any = true;
-                    text.Append(Pad(LinkName(network, id), 12));
+                    ulong shownId = id;
+                    if (hybrid && network.IsServer && hybrid.TryOuterOfSteam(id, out ulong outerId)) shownId = outerId;
+                    text.Append(Pad(LinkName(network, shownId), 12));
                     text.Append($"ping {s.Ping,4}  ");
                     text.Append($"q {Quality(s.QualityLocal)}/{Quality(s.QualityRemote)}  ");
                     text.Append(s.Relayed ? $"relay {s.RelayPop}" : s.Fast ? "direct LAN" : "direct");
@@ -112,16 +140,16 @@ namespace CarParty.Dev
                     if (s.Backlog > 0) text.Append($", backlog {s.Backlog}");
                     text.Append('\n');
                 }
-                if (!any) text.Append("  none\n");
+                if (!any && !(hybrid && network.IsServer && network.ConnectedClientsIds.Count > 1)) text.Append("  none\n");
             }
             else if (transport)
             {
                 foreach (var client in network.ConnectedClientsIds)
                 {
                     if (client == network.LocalClientId) continue;
-                    text.Append(Pad(LinkName(network, client), 12)).Append($"rtt {transport.GetCurrentRtt(client),4}\n");
+                    text.Append(Pad(LinkName(network, client), 12)).Append($"rtt {network.NetworkConfig.NetworkTransport.GetCurrentRtt(client),4}\n");
                 }
-                if (!network.IsServer) text.Append(Pad("host", 12)).Append($"rtt {transport.GetCurrentRtt(NetworkManager.ServerClientId),4}\n");
+                if (!network.IsServer) text.Append(Pad("host", 12)).Append($"rtt {network.NetworkConfig.NetworkTransport.GetCurrentRtt(NetworkManager.ServerClientId),4}\n");
             }
 
             // other cars as shown here: how far their newest state is behind (view) and how long a shove sent from here takes to show (reply)
@@ -141,13 +169,26 @@ namespace CarParty.Dev
             var local = NetworkPlayer.Local;
             var car = local ? local.GetComponent<CarController>() : null;
             if (car) text.Append($"\nhit echo window {car.HitEchoWindow * 1000f:0} ms\n");
+
+            // car-on-car crashes as this machine saw them (F7 clears)
+            text.Append("\nCRASHES\n");
+            text.Append($"seen here {CrashStats.SeenHere}   seen there first {CrashStats.SeenThereFirst}\n");
+            text.Append($"their report: dropped {CrashStats.ReportDropped}, topped up {CrashStats.ReportToppedUp}");
+            if (CrashStats.ReportDropped + CrashStats.ReportToppedUp > 0) text.Append($" (after {CrashStats.BothGapMs:0} ms)");
+            text.Append('\n');
+            text.Append($"only there {CrashStats.ReportOnly}");
+            if (CrashStats.ReportOnly > 0) text.Append($" (felt ~{CrashStats.ReportOnlyLateMs:0} ms late)");
+            text.Append('\n');
+            text.Append($"snaps {CrashStats.Snaps} ({CrashStats.SnapsAfterCrash} after a crash)");
+            if (CrashStats.PeakCount > 0) text.Append($"   off after crash avg {CrashStats.PeakErrorMetres:0.00} m");
+            text.Append('\n');
         }
 
         // F6: Steam's detailed report of every link (route, ICE candidates, why not direct) to the clipboard and the log
         static void CopyLinkReport()
         {
             var network = NetworkManager.Singleton;
-            if (!network || !network.IsListening || network.NetworkConfig?.NetworkTransport is not SteamNetworkingTransport steam) return;
+            if (!network || !network.IsListening || HybridTransport.SteamOf(network.NetworkConfig?.NetworkTransport) is not SteamNetworkingTransport steam) return;
             var report = new StringBuilder();
             foreach (ulong id in steam.LinkIds)
                 report.Append("=== ").Append(LinkName(network, id)).Append(" ===\n").Append(steam.DetailedStatus(id) ?? "(no report)").Append('\n');

@@ -28,6 +28,8 @@ namespace CarParty.Networking
         [SerializeField] UnityTransport localTransport;
         [SerializeField] SteamLobbyService lobbies;
         [SerializeField] ushort localPort = 7790;
+        [Tooltip("Steam rooms: the host's UDP port for direct links (forwarded on its router by UPnP); Steam's relay when that can't be.")]
+        [SerializeField] ushort directPort = 7791;
         [Tooltip("Single player runs a closed local host on its own port.")]
         [SerializeField] ushort soloPort = 7795;
         [Tooltip("The main menu's ground (Scenes/Maps), there only while offline: loaded here outside a session, " +
@@ -82,6 +84,13 @@ namespace CarParty.Networking
         ulong joiningLobby;
         string joiningAddress;
         bool leavingVoluntarily;
+        // host: the router's forward of directPort while the room is open
+        Upnp.Mapping directMapping;
+
+        HybridTransport Hybrid => HybridTransport.Around(steamTransport);
+
+        /// <summary>Dev overlay: how direct UDP links stand on this host.</summary>
+        public string DirectStatus { get; private set; }
 
         public SessionStatus Status
         {
@@ -194,8 +203,12 @@ namespace CarParty.Networking
                     Fail(error);
                     return;
                 }
-                UseTransport(steamTransport);
-                StartNetwork(network.StartHost, Loc.T("net.error.hoststart"), lobbies.LeaveLobby);
+                var hybrid = Hybrid;
+                hybrid.Token = NewToken();
+                hybrid.DirectPort = directPort;
+                lobbies.SetDirect(hybrid.Token, null);
+                UseTransport(hybrid);
+                StartNetwork(network.StartHost, Loc.T("net.error.hoststart"), lobbies.LeaveLobby, OpenDirect);
             });
         }
 
@@ -235,7 +248,15 @@ namespace CarParty.Networking
                 }
                 SetStatus(SessionStatus.Connecting, Loc.T("net.status.connecting"));
                 steamTransport.TargetSteamId = host.m_SteamID;
-                UseTransport(steamTransport);
+                var hybrid = Hybrid;
+                // the host's direct UDP address if its router forwards one; else (or if it doesn't answer) Steam
+                if (lobbies.TryGetDirect(host, out string roomToken, out string ip, out ushort port))
+                {
+                    hybrid.Token = roomToken;
+                    hybrid.SetDirectTarget(ip, port);
+                }
+                else hybrid.SetDirectTarget(null, 0);
+                UseTransport(hybrid);
                 StartNetwork(network.StartClient, Loc.T("net.error.clientstart"), lobbies.LeaveLobby);
             });
         }
@@ -344,7 +365,7 @@ namespace CarParty.Networking
         int offlineSceneAsked = -10;
 
         /// <summary>Starts the session once the main menu's ground has gone (NGO would hand it to everyone joining; modes load their own). Not started if left meanwhile.</summary>
-        void StartNetwork(Func<bool> start, string failure, Action onFailure = null)
+        void StartNetwork(Func<bool> start, string failure, Action onFailure = null, Action onStarted = null)
         {
             int token = attempt;
             StartCoroutine(StartWhenGroundGone());
@@ -358,7 +379,11 @@ namespace CarParty.Networking
                     while (unload != null && !unload.isDone) yield return null;
                 }
                 if (token != attempt) yield break;
-                if (start()) yield break;
+                if (start())
+                {
+                    onStarted?.Invoke();
+                    yield break;
+                }
                 onFailure?.Invoke();
                 Fail(failure);
             }
@@ -423,7 +448,60 @@ namespace CarParty.Networking
             return true;
         }
 
-        void UseTransport(NetworkTransport transport) => network.NetworkConfig.NetworkTransport = transport;
+        // editor and dev builds: local links go through LagTransport so the F4/F5 simulator (NetSim) works on them too
+        void UseTransport(NetworkTransport transport) => network.NetworkConfig.NetworkTransport =
+            Debug.isDebugBuild && transport is UnityTransport ? LagTransport.Around(transport) : transport;
+
+        static string NewToken()
+        {
+            var bytes = new byte[16];
+            using (var random = System.Security.Cryptography.RandomNumberGenerator.Create()) random.GetBytes(bytes);
+            return BitConverter.ToString(bytes).Replace("-", string.Empty);
+        }
+
+        // host of a Steam room: asks the router to forward the UDP port, then tells the room where to find it
+        async void OpenDirect()
+        {
+            var hybrid = Hybrid;
+            if (!hybrid.DirectListening)
+            {
+                DirectStatus = $"off (UDP {directPort} could not be opened)";
+                return;
+            }
+            DirectStatus = "asking the router (UPnP)...";
+            int token = attempt;
+            var mapping = await Upnp.Map(directPort);
+            if (token != attempt || !network.IsListening || !hybrid.DirectListening)
+            {
+                _ = Upnp.Unmap(mapping);
+                return;
+            }
+            if (mapping == null)
+            {
+                DirectStatus = "relay only: " + Upnp.LastProblem;
+                return;
+            }
+            directMapping = mapping;
+            lobbies.SetDirect(hybrid.Token, $"{mapping.ExternalIp}:{mapping.ExternalPort}");
+            DirectStatus = $"open: outside UDP {mapping.ExternalPort} -> {directPort}";
+        }
+
+        void CloseDirect()
+        {
+            DirectStatus = null;
+            if (directMapping == null) return;
+            _ = Upnp.Unmap(directMapping);
+            directMapping = null;
+        }
+
+        void OnApplicationQuit()
+        {
+            if (directMapping == null) return;
+            // off Unity's thread so the wait can't block its own continuation
+            var mapping = directMapping;
+            directMapping = null;
+            System.Threading.Tasks.Task.Run(() => Upnp.Unmap(mapping)).Wait(1000);
+        }
 
         void ApproveConnection(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
@@ -502,6 +580,7 @@ namespace CarParty.Networking
         void OnSessionStopped(bool wasHost)
         {
             leavingVoluntarily = false;
+            CloseDirect();
             lobbies.LeaveLobby();
             approvedPlayers.Clear();
             bots.Clear();

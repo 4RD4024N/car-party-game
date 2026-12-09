@@ -7,9 +7,9 @@ using UnityEngine;
 namespace CarParty.Networking
 {
     /// <summary>
-    /// Dev network simulator over Steam's own fake lag and loss. Acts on this machine only: half the lag on what it sends,
-    /// half on what it receives, so every link of this machine gets <see cref="LagMs"/> more round trip. Loss is dropped
-    /// both ways. Builds take <c>-netlag 150 -netloss 2</c>.
+    /// Dev network simulator. Acts on this machine only: half the lag on what it sends, half on what it receives, so every
+    /// link of this machine gets <see cref="LagMs"/> more round trip. Steam links use Steam's own fake lag and loss; other
+    /// transports (direct IP, Multiplayer Play Mode) go through <see cref="LagTransport"/>. Builds take <c>-netlag 150 -netloss 2</c>.
     /// </summary>
     public static class NetSim
     {
@@ -19,7 +19,7 @@ namespace CarParty.Networking
 
         static bool appliedOnce;
 
-        /// <summary>Reads <c>-netlag</c>/<c>-netloss</c> once Steam is up.</summary>
+        /// <summary>Reads <c>-netlag</c>/<c>-netloss</c>.</summary>
         public static void ApplyCommandLine()
         {
             string[] args = Environment.GetCommandLineArgs();
@@ -34,26 +34,29 @@ namespace CarParty.Networking
             if (lag > 0 || loss > 0f) Set(lag, loss);
         }
 
-        /// <returns>false while Steam is not up (nothing to simulate on).</returns>
-        public static bool Set(int lagMs, float lossPercent)
+        public static void Set(int lagMs, float lossPercent)
         {
-            if (!SteamBootstrap.IsReady) return false;
             LagMs = Mathf.Clamp(lagMs, 0, 1000);
             LossPercent = Mathf.Clamp(lossPercent, 0f, 50f);
+            if (Active || appliedOnce) Debug.Log($"[NetSim] +{LagMs} ms RTT, {LossPercent:0.#}% loss each way");
+            appliedOnce = true;
+            ApplyToSteam();
+        }
+
+        /// <summary>Steam's fake lag for these values; again once Steam is up if it wasn't when they were set.</summary>
+        public static void ApplyToSteam()
+        {
+            if (!SteamBootstrap.IsReady) return;
             int send = LagMs / 2, recv = LagMs - send;
 
             // global: connections made from now on
             Apply(ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global, IntPtr.Zero, send, recv);
             // and the ones already open
-            var transport = NetworkManager.Singleton ? NetworkManager.Singleton.NetworkConfig?.NetworkTransport as SteamNetworkingTransport : null;
+            var transport = NetworkManager.Singleton ? HybridTransport.SteamOf(NetworkManager.Singleton.NetworkConfig?.NetworkTransport) : null;
             if (transport != null)
                 foreach (var connection in transport.Connections)
                     Apply(ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Connection,
                         (IntPtr)(long)connection.m_HSteamNetConnection, send, recv);
-
-            if (Active || appliedOnce) Debug.Log($"[NetSim] +{LagMs} ms RTT, {LossPercent:0.#}% loss each way");
-            appliedOnce = true;
-            return true;
         }
 
         static void Apply(ESteamNetworkingConfigScope scope, IntPtr target, int sendMs, int recvMs)

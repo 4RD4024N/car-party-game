@@ -22,6 +22,14 @@ namespace CarParty.Networking
 
         public float ViewLag => lead.ViewLag(this);
 
+        /// <summary>Proxy: seconds a message from the owner's machine takes to get here.</summary>
+        public float OneWay => lead.OneWayFromOwner(this);
+
+        // after a crash seen here: how far the shown car strays from where the states put it, until they catch up (CrashStats)
+        const float CrashWatch = 1.5f;
+        float crashWatchFrom = float.NegativeInfinity, crashPeakError;
+        bool watchingCrash, shownOnce;
+
         /// <summary>Proxy: seconds until a push sent from here now shows in the replicated movement.</summary>
         public float ReplyLag => lead.OneWayFromOwner(this) + ViewLag;
 
@@ -34,7 +42,25 @@ namespace CarParty.Networking
         /// <summary>Proxy: a crash seen here gives the owner <paramref name="velocityChange"/> (shown until the states carry it).</summary>
         public void PredictCrash(Vector3 velocityChange)
         {
-            if (IsSpawned && !CanCommitToTransform) lead.PredictCrash(velocityChange, ReplyLag);
+            if (!IsSpawned || CanCommitToTransform) return;
+            lead.PredictCrash(velocityChange, ReplyLag);
+            if (watchingCrash) CrashStats.AddPeakError(crashPeakError);
+            watchingCrash = true;
+            crashWatchFrom = Time.time;
+            crashPeakError = 0f;
+        }
+
+        void WatchCrash()
+        {
+            bool jumped = lead.Snapped && shownOnce;
+            shownOnce = true;
+            if (jumped) CrashStats.Snaps++;
+            if (!watchingCrash) return;
+            if (jumped) CrashStats.SnapsAfterCrash++;
+            crashPeakError = Mathf.Max(crashPeakError, lead.LastError);
+            if (Time.time - crashWatchFrom < CrashWatch) return;
+            CrashStats.AddPeakError(crashPeakError);
+            watchingCrash = false;
         }
 
         protected override void OnNetworkTransformStateUpdated(ref NetworkTransformState oldState, ref NetworkTransformState newState)
@@ -51,6 +77,7 @@ namespace CarParty.Networking
             if (!IsSpawned || CanCommitToTransform || !body)
             {
                 lead.Reset();
+                shownOnce = watchingCrash = false;
                 return;
             }
 
@@ -77,6 +104,7 @@ namespace CarParty.Networking
             }
 
             Vector3 position = lead.Show(goal, goalYaw, Time.fixedDeltaTime, out float yaw);
+            WatchCrash();
             Quaternion shownRotation = Quaternion.AngleAxis(Mathf.DeltaAngle(rotation.eulerAngles.y, yaw), Vector3.up) * rotation;
             if (lead.Snapped)
             {

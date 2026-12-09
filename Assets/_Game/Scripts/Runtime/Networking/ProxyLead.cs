@@ -87,6 +87,9 @@ namespace CarParty.Networking
         /// <summary>The last <see cref="Show"/> jumped straight to its goal (a teleport).</summary>
         public bool Snapped { get; private set; }
 
+        /// <summary>How far the last <see cref="Show"/> had the object from its goal before correcting (metres).</summary>
+        public float LastError { get; private set; }
+
         /// <summary>Where the newest state has it (where the owner really was a moment ago).</summary>
         public Vector3 StatePosition => statePosition;
 
@@ -278,6 +281,7 @@ namespace CarParty.Networking
             Snapped = !hasShown || (goal - shown).sqrMagnitude > Snap * Snap;
             if (Snapped)
             {
+                LastError = hasShown ? Vector3.Distance(goal, shown) : 0f;
                 shown = goal;
                 shownYaw = goalYaw;
                 hasShown = true;
@@ -286,6 +290,7 @@ namespace CarParty.Networking
             {
                 shown += (stateVelocity + predictedVelocity) * dt;
                 shownYaw += stateYawRate * dt;
+                LastError = Vector3.Distance(goal, shown);
                 float k = 1f - Mathf.Exp(-dt / Correction);
                 shown += Vector3.ClampMagnitude((goal - shown) * k, MaxCorrectionSpeed * dt);
                 shownYaw = Mathf.LerpAngle(shownYaw, goalYaw, k);

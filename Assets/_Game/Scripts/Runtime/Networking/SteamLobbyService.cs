@@ -17,6 +17,9 @@ namespace CarParty.Networking
         const string KeyHost = "cp_host";
         const string KeyVisibility = "cp_vis";
         const string KeyState = "cp_state";
+        // host's member data, seen only by players in the room: its direct UDP address ("ip:port", once its router forwards it) and the room's token
+        const string MemberDirect = "cp_direct";
+        const string MemberToken = "cp_token";
 
         const string GameTag = "carparty";
         const string VisibilityPublic = "public";
@@ -282,6 +285,28 @@ namespace CarParty.Networking
         }
 
         public RoomInfo CurrentRoom => InLobby ? ReadRoom(CurrentLobby) : null;
+
+        /// <summary>Host: the room's token for direct UDP links, and the address they go to (empty: none).</summary>
+        public void SetDirect(string token, string address)
+        {
+            if (!InLobby) return;
+            SteamMatchmaking.SetLobbyMemberData(CurrentLobby, MemberToken, token ?? string.Empty);
+            SteamMatchmaking.SetLobbyMemberData(CurrentLobby, MemberDirect, address ?? string.Empty);
+        }
+
+        /// <summary>In a room: the host's token and direct UDP address, if it published them.</summary>
+        public bool TryGetDirect(CSteamID host, out string token, out string ip, out ushort port)
+        {
+            token = ip = null;
+            port = 0;
+            if (!InLobby) return false;
+            token = SteamMatchmaking.GetLobbyMemberData(CurrentLobby, host, MemberToken);
+            string address = SteamMatchmaking.GetLobbyMemberData(CurrentLobby, host, MemberDirect);
+            int colon = address?.LastIndexOf(':') ?? -1;
+            if (string.IsNullOrEmpty(token) || colon <= 0 || !ushort.TryParse(address.Substring(colon + 1), out port) || port == 0) return false;
+            ip = address.Substring(0, colon);
+            return System.Net.IPAddress.TryParse(ip, out var parsed) && Upnp.IsPublic(parsed);
+        }
 
         public void OpenInviteOverlay()
         {
