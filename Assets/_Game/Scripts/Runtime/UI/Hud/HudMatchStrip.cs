@@ -23,6 +23,8 @@ namespace CarParty.UI.Hud
         readonly Label matchPoint;
         readonly Dictionary<ulong, Item> byPlayer = new();
         readonly List<ulong> gone = new();
+        readonly List<NetworkPlayer> sorted = new();
+        static readonly System.Comparison<NetworkPlayer> ByScore = (a, b) => a.Score != b.Score ? b.Score.CompareTo(a.Score) : a.Slot.CompareTo(b.Slot);
         int hash;
 
         public HudMatchStrip()
@@ -40,7 +42,11 @@ namespace CarParty.UI.Hud
 
         public void Refresh(GameManager gm)
         {
-            var players = gm.Players.Where(p => p).OrderByDescending(p => p.Score).ThenBy(p => p.Slot).ToList();
+            // every frame: one kept list, sorted in place (slots are unique, so the order is stable)
+            var players = sorted;
+            players.Clear();
+            foreach (var p in gm.Players) if (p) players.Add(p);
+            players.Sort(ByScore);
             int h = gm.PointsToWin;
             foreach (var p in players) h = h * 31 + (int)p.NetworkObjectId * 7 + p.Score;
             if (h == hash) return;

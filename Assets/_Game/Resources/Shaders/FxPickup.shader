@@ -94,9 +94,79 @@ Shader "CarParty/Fx Pickup"
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
-        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex MapShadowVert
+            #pragma fragment MapShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                half4 _BaseColor;
+                half4 _GlowColor;
+                float _Glow, _Bands, _Speed, _Fake, _Mine, _Beat;
+            CBUFFER_END
+            #define CARPARTY_MAP_DEPTH_PASSES
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex MapDepthVert
+            #pragma fragment MapDepthFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                half4 _BaseColor;
+                half4 _GlowColor;
+                float _Glow, _Bands, _Speed, _Fake, _Mine, _Beat;
+            CBUFFER_END
+            #define CARPARTY_MAP_DEPTH_PASSES
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            ZWrite On
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex MapDepthVert
+            #pragma fragment MapNormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                half4 _BaseColor;
+                half4 _GlowColor;
+                float _Glow, _Bands, _Speed, _Fake, _Mine, _Beat;
+            CBUFFER_END
+            #define CARPARTY_MAP_DEPTH_PASSES
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            ENDHLSL
+        }
     }
     FallBack "Universal Render Pipeline/Lit"
 }

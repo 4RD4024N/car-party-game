@@ -476,7 +476,8 @@ namespace CarParty.Impact
                 if (!s.Active || !s.car) continue;
                 Ranked.Add(s);
             }
-            Ranked.Sort((a, b) => (a.transform.position - listener).sqrMagnitude.CompareTo((b.transform.position - listener).sqrMagnitude));
+            sortListener = listener;
+            Ranked.Sort(ByDistanceToListener);
             int voices = 0;
             for (int i = 0; i < Ranked.Count && voices < MaxVoices; i++)
             {
@@ -488,6 +489,10 @@ namespace CarParty.Impact
         }
 
         static readonly List<CarScrape> Ranked = new();
+        // cached: a capturing lambda here was a new closure every frame
+        static Vector3 sortListener;
+        static readonly System.Comparison<CarScrape> ByDistanceToListener = (a, b) =>
+            (a.transform.position - sortListener).sqrMagnitude.CompareTo((b.transform.position - sortListener).sqrMagnitude);
 
         // car scraping another already heard (nearer): one sound for the two
         static bool PairedWithNearer(CarScrape s, int index)

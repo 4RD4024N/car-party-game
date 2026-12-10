@@ -22,7 +22,7 @@ namespace CarParty.EditorTools
         const string MeshesPath = Folder + "/DriftPortMeshes.asset";
         const string RootPrefix = "Drift Port #";
         /// <summary>Raise to force a rebuild.</summary>
-        const int Version = 7;
+        const int Version = 8;
         static readonly Vector3 DefaultCenter = new(-1400f, 300f, -2600f);
 
         const float BarrierIn = 9f, BarrierHeight = 1.1f, ApronOut = 11.2f, Edge = 11.6f, CopingTop = 0.14f;
@@ -117,10 +117,41 @@ namespace CarParty.EditorTools
             Life(root, plan, ground, kit);
             NightLights(root, track, kit);
             Sound(root, track, ground);
+            MarkStill(root);
             kit.Save();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        // static batching for all that never moves (the map had ~880 renderers, none batched). Moving: the port's
+        // animated things and everything under them, plus every Transform their scripts hold (lighthouse beam, loads, cables)
+        static void MarkStill(Transform root)
+        {
+            var moving = new HashSet<Transform>();
+            foreach (var b in root.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (!b) continue;
+                if (b is PortBay or PortCraneHoist or PortShuttle or PortHaul or PortSway or PortCheer or PortGulls or PortVehicleSound)
+                    moving.Add(b.transform);
+                var so = new SerializedObject(b);
+                var it = so.GetIterator();
+                while (it.Next(true))
+                    if (it.propertyType == SerializedPropertyType.ObjectReference && it.objectReferenceValue is Transform t && t.IsChildOf(root))
+                        if (!(b is PortDaylight or PortAudio) || t != b.transform) moving.Add(t);
+            }
+            int marked = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == root || t.GetComponent<ParticleSystem>() || t.GetComponent<Camera>()) continue;
+                bool under = false;
+                for (var x = t; x && x != root; x = x.parent)
+                    if (moving.Contains(x)) { under = true; break; }
+                if (under) continue;
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+                marked++;
+            }
+            Debug.Log($"[CarParty] Drift port: {marked} still objects batched, {moving.Count} moving roots left free.");
         }
 
         internal sealed class Track

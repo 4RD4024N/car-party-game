@@ -184,8 +184,37 @@ Shader "CarParty/Surface Triplanar"
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex MapShadowVert
+            #pragma fragment MapShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #define CARPARTY_MAP_DEPTH_PASSES
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex MapDepthVert
+            #pragma fragment MapDepthFrag
+            #define CARPARTY_MAP_DEPTH_PASSES
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            ENDHLSL
+        }
     }
     // no Fallback: with UsePass above, Unity 6 would drop the whole subshader
 }

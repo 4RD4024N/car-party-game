@@ -31,8 +31,11 @@ namespace CarParty.Tests
     public class TrailerCapture
     {
         const int Fps = 60;
-        const int RenderWidth = 2560, RenderHeight = 1440;
-        const int OutWidth = 1920, OutHeight = 1080;
+        // TRAILER_VERTICAL=1 films 9:16 for reels
+        static readonly bool Vertical = Environment.GetEnvironmentVariable("TRAILER_VERTICAL") == "1";
+        public static bool VerticalFrame => Vertical;
+        static readonly int RenderWidth = Vertical ? 1440 : 2560, RenderHeight = Vertical ? 2560 : 1440;
+        static readonly int OutWidth = Vertical ? 1080 : 1920, OutHeight = Vertical ? 1920 : 1080;
 
         static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("TRAILER_OUT") is { Length: > 0 } o ? o : "Recordings/Trailer/raw");
         static string Ffmpeg => Environment.GetEnvironmentVariable("TRAILER_FFMPEG") is { Length: > 0 } f ? f : "ffmpeg";
@@ -373,10 +376,22 @@ namespace CarParty.Tests
             var stream = process.StandardInput.BaseStream;
             var cam = Camera.main;
             int written = 0;
+            // the mix, frame-locked to captureFramerate; a slowed shot would come out short, so it stays silent
+            bool withSound = shot.slow == 1 && AudioRenderer.Start();
+            int channels = Channels(AudioSettings.speakerMode);
+            var sound = new List<float>();
+            rig.Pushes = 0;
             // filmed from the rig's LateUpdate: WaitForEndOfFrame never comes in batch mode
             rig.Capture = () =>
             {
                 if (written >= frames) return;
+                if (withSound)
+                {
+                    int count = AudioRenderer.GetSampleCountForCaptureFrame();
+                    using var buffer = new Unity.Collections.NativeArray<float>(count * channels, Unity.Collections.Allocator.Temp);
+                    AudioRenderer.Render(buffer);
+                    sound.AddRange(buffer);
+                }
                 var previous = RenderTexture.active;
                 cam.targetTexture = target;
                 cam.Render();
@@ -397,17 +412,42 @@ namespace CarParty.Tests
             finally
             {
                 rig.Capture = null;
+                if (withSound) AudioRenderer.Stop();
                 stream.Close();
                 process.WaitForExit(60000);
                 Time.captureFramerate = Fps;
                 rig.Clear();
             }
+            if (withSound) WriteWav(Path.ChangeExtension(file, ".wav"), sound, channels, AudioSettings.outputSampleRate);
+            float peak = sound.Count > 0 ? sound.Max(Mathf.Abs) : 0f;
+            Debug.Log($"[Trailer] {name}: sound {(withSound ? $"{sound.Count / Mathf.Max(1, channels)} samples, peak {peak:0.000}" : "off")}, lens pushed out of cars {rig.Pushes}x");
             string mapKey = gm.Mode && gm.State != GameState.Lobby ? gm.Mode.MapKey : "lobby";
             File.AppendAllText(Path.Combine(Folder, "shots.jsonl"),
                 $"{{\"file\":\"{name}.mp4\",\"segment\":\"{segment}\",\"style\":\"{shot.style}\",\"seconds\":{shot.seconds:0.##},\"slow\":{shot.slow}," +
                 $"\"map\":\"{mapKey}\",\"twist\":\"{gm.Mutator}\",\"night\":{(PortDaylight.Night ? "true" : "false")}," +
                 $"\"hero\":\"{(shot.hero ? shot.hero.DisplayName : "")}\"}}\n");
             Debug.Log($"[Trailer] filmed {name} ({frames} frames), game time {Time.time:0.0}, server time {NetworkManager.Singleton.ServerTime.Time:0.0}, real {Time.realtimeSinceStartup:0.0}");
+        }
+
+        static int Channels(AudioSpeakerMode mode) => mode switch
+        {
+            AudioSpeakerMode.Mono => 1,
+            AudioSpeakerMode.Quad => 4,
+            AudioSpeakerMode.Surround => 5,
+            AudioSpeakerMode.Mode5point1 => 6,
+            AudioSpeakerMode.Mode7point1 => 8,
+            _ => 2,
+        };
+
+        static void WriteWav(string path, List<float> samples, int channels, int rate)
+        {
+            using var w = new BinaryWriter(File.Create(path));
+            int bytes = samples.Count * 4;
+            w.Write("RIFF".ToCharArray()); w.Write(36 + bytes); w.Write("WAVE".ToCharArray());
+            w.Write("fmt ".ToCharArray()); w.Write(16); w.Write((short)3); w.Write((short)channels);
+            w.Write(rate); w.Write(rate * channels * 4); w.Write((short)(channels * 4)); w.Write((short)32);
+            w.Write("data".ToCharArray()); w.Write(bytes);
+            foreach (float s in samples) w.Write(s);
         }
 
         static Process StartEncoder(string file)
@@ -623,6 +663,7 @@ namespace CarParty.Tests
             }
             if (shot.style is not (TrailerCapture.Style.FlyBy or TrailerCapture.Style.Wheel))
                 pos = Unblock(look, pos, dt);
+            pos = OutOfCars(pos);
             float n1 = Mathf.PerlinNoise(t * 0.35f, 1.7f) - 0.5f, n2 = Mathf.PerlinNoise(3.1f, t * 0.35f) - 0.5f;
             var rotation = Quaternion.LookRotation(look - pos, up) * Quaternion.Euler(n1 * 1.2f, n2 * 1.2f, 0f);
             transform.SetPositionAndRotation(pos, rotation);
@@ -630,6 +671,68 @@ namespace CarParty.Tests
         }
 
         float reach = 1f;
+        public int Pushes;
+        const float Margin = 0.6f;
+
+        // Unblock lets cars pass between lens and subject; this keeps the lens out of every car's drawn body
+        Vector3 OutOfCars(Vector3 p)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool moved = false;
+                foreach (var player in NetworkPlayer.All)
+                {
+                    if (!player || !player.IsInWorld) continue;
+                    var car = player.transform;
+                    if ((car.position - p).sqrMagnitude > 100f) continue;
+                    if (!BodyBounds(car, out var box)) continue;
+                    box.Expand(Margin * 2f);
+                    Vector3 local = car.InverseTransformPoint(p);
+                    if (!box.Contains(local)) continue;
+                    // leave through the nearest face, never the floor
+                    float[] gaps = { box.max.x - local.x, local.x - box.min.x, box.max.y - local.y, box.max.z - local.z, local.z - box.min.z };
+                    int best = 0;
+                    for (int i = 1; i < gaps.Length; i++) if (gaps[i] < gaps[best]) best = i;
+                    switch (best)
+                    {
+                        case 0: local.x = box.max.x; break;
+                        case 1: local.x = box.min.x; break;
+                        case 2: local.y = box.max.y; break;
+                        case 3: local.z = box.max.z; break;
+                        default: local.z = box.min.z; break;
+                    }
+                    p = car.TransformPoint(local);
+                    moved = true;
+                }
+                if (!moved) break;
+                Pushes++;
+            }
+            return p;
+        }
+
+        static readonly List<Renderer> bodyParts = new();
+
+        static bool BodyBounds(Transform car, out Bounds box)
+        {
+            box = default;
+            bool any = false;
+            bodyParts.Clear();
+            car.GetComponentsInChildren(false, bodyParts);
+            foreach (var r in bodyParts)
+            {
+                if (!r.enabled || r is not (MeshRenderer or SkinnedMeshRenderer)) continue;
+                var b = r.localBounds;
+                if (Vector3.Scale(b.size, r.transform.lossyScale).magnitude > 14f) continue; // halos, decals, not body
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    var at = car.InverseTransformPoint(r.transform.TransformPoint(corner));
+                    if (!any) { box = new Bounds(at, Vector3.zero); any = true; }
+                    else box.Encapsulate(at);
+                }
+            }
+            return any;
+        }
 
         // pulls in front of the nearest solid thing at once, eases back out
         Vector3 Unblock(Vector3 from, Vector3 to, float dt)
@@ -681,7 +784,8 @@ namespace CarParty.Tests
 
         void Apply(float fov)
         {
-            lens.fieldOfView = fov;
+            // a tall frame keeps the vertical fov: open it so the sides do not crop the cars
+            lens.fieldOfView = TrailerCapture.VerticalFrame ? 2f * Mathf.Atan(Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * 1.55f) * Mathf.Rad2Deg : fov;
             lens.nearClipPlane = 0.15f;
             CameraDirector.Set(transform.position, transform.rotation, fov);
             t += Time.deltaTime;

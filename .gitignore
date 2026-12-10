@@ -110,3 +110,6 @@ __pycache__/
 # Downloaded icon packs: only the icons the game uses are copied into Assets/_Game/UI/Resources (with their licences)
 /ArtSource/icons/
 /ArtSource/kenney_input-prompts/
+
+# Instagram posts and reels: the pictures and video, and the scripts that render them (the raw gameplay sits in /Recordings/)
+/ArtSource/Instagram/

@@ -46,11 +46,23 @@ namespace CarParty.Surfaces
             looked = false;
         }
 
+        // Object.name makes a new string on every read, and Find runs per wheel per frame: names are read once
+        readonly Dictionary<string, DriveSurface> byName = new();
+        int byNameCount = -1;
+
         public DriveSurface Find(string name)
         {
-            foreach (var s in surfaces)
-                if (s && s.name == name) return s;
-            return fallback && fallback.name == name ? fallback : null;
+            if (name == null) return null;
+            if (byNameCount != surfaces.Count)
+            {
+                byName.Clear();
+                foreach (var s in surfaces)
+                    if (s) byName.TryAdd(s.name, s);
+                if (fallback) byName.TryAdd(fallback.name, fallback);
+                byNameCount = surfaces.Count;
+            }
+            if (byName.TryGetValue(name, out var found) && found) return found;
+            return null;
         }
 
         /// <summary><paramref name="runtimeOnly"/> keeps the objects out of the scene and never saved.</summary>

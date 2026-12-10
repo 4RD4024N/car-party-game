@@ -117,7 +117,7 @@ namespace CarParty.Cars
         {
             var lampRig = body.Find("LampRig");
             var wheels = new List<Transform>();
-            foreach (var w in car ? car.Wheels : new List<CarController.Wheel>())
+            foreach (var w in car ? car.Wheels : default)
                 if (w.visual) wheels.Add(w.visual);
             foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
             {

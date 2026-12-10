@@ -62,8 +62,16 @@ namespace CarParty.Audio
         public void Place(Vector3 localPosition, float dt)
         {
             float k = 1f - Mathf.Exp(-dt / 0.15f);
-            foreach (var t in new[] { scrub.Transform, squeal.Transform, skid.Transform, chirp.transform })
-                t.localPosition = Vector3.Lerp(t.localPosition, localPosition, k);
+            // per car per frame: no array for the four
+            Ease(scrub.Transform, localPosition, k);
+            Ease(squeal.Transform, localPosition, k);
+            Ease(skid.Transform, localPosition, k);
+            Ease(chirp.transform, localPosition, k);
+        }
+
+        static void Ease(Transform t, Vector3 to, float k)
+        {
+            t.localPosition = Vector3.Lerp(t.localPosition, to, k);
         }
 
         /// <summary>0..1 slide hardness from slip over grip (4.5x is a full drift) and patch rub speed (to 15 m/s), slip counting most.</summary>

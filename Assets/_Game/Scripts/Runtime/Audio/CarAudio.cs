@@ -129,6 +129,11 @@ namespace CarParty.Audio
         void OnEnable() => Everyone.Add(this);
         void OnDisable() => Everyone.Remove(this);
 
+        // one cached comparison: a lambda capturing the ear made a new closure every frame
+        static Vector3 sortEar;
+        static readonly System.Comparison<CarAudio> ByDistanceToEar = (x, y) =>
+            (x.transform.position - sortEar).sqrMagnitude.CompareTo((y.transform.position - sortEar).sqrMagnitude);
+
         static void Mix()
         {
             if (mixedFrame == Time.frameCount) return;
@@ -150,7 +155,8 @@ namespace CarParty.Audio
                 a.focused = followed && a.transform == followed;
                 if (!a.focused && a.car.IsInWorld) Ranked.Add(a);
             }
-            Ranked.Sort((x, y) => (x.transform.position - ear).sqrMagnitude.CompareTo((y.transform.position - ear).sqrMagnitude));
+            sortEar = ear;
+            Ranked.Sort(ByDistanceToEar);
             int heard = Mathf.Min(Ranked.Count, AudibleOthers);
             float crowd = 1f / (1f + 0.15f * Mathf.Max(0, heard - 1));
             for (int i = 0; i < Ranked.Count; i++) Ranked[i].mixTarget = i < AudibleOthers ? OtherShare * crowd : 0f;

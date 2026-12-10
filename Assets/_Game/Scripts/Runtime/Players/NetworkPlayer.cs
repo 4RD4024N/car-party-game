@@ -166,7 +166,22 @@ namespace CarParty.Players
         public int Score => score.Value;
         public bool IsInWorld => inWorld.Value;
         public bool InputEnabled => inputEnabled.Value;
-        public string Badge => badge.Value.ToString();
+        // read every frame by modes and the HUD: the string is made again only when the badge changes
+        public string Badge
+        {
+            get
+            {
+                var value = badge.Value;
+                if (badgeText == null || !value.Equals(badgeSeen))
+                {
+                    badgeSeen = value;
+                    badgeText = value.ToString();
+                }
+                return badgeText;
+            }
+        }
+        string badgeText;
+        Unity.Collections.FixedString32Bytes badgeSeen;
         public int ModeValue => modeValue.Value;
         /// <summary>Catch-up 0 (none) to 1 (full): a stronger, faster-refilling boost (<see cref="HelpBoostPower"/>).</summary>
         public float ModeHelp => modeHelp.Value / 255f;

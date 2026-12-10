@@ -37,8 +37,11 @@ namespace CarParty.Modes
             if (!BuildsMap) return string.Empty;
             // several code-built arenas: each its own key, so another is built in turn
             int layout = CodeMapCount > 1 ? Mathf.Abs(choice) % CodeMapCount : 0;
-            return "code:" + GetType().Name + (layout > 0 ? "#" + layout : string.Empty);
+            return "code:" + GetType().Name + (layout > 0 ? "#" + layout : string.Empty) + CodeMapVariant(choice);
         }
+
+        /// <summary>Added to a code-built arena's key where one layout comes out differently by its number (a generated track's seed), so it is built anew.</summary>
+        protected virtual string CodeMapVariant(int choice) => string.Empty;
 
         /// <summary>How many arenas this mode builds in code; MapChoice picks one</summary>
         protected virtual int CodeMapCount => 1;

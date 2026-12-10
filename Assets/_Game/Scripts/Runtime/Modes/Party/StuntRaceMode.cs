@@ -20,10 +20,12 @@ namespace CarParty.Modes
         [SerializeField] float afterFirst = 20f;
         [Tooltip("Put back at a checkpoint: this much flat road behind it to get up to speed on (m), where there is.")]
         [SerializeField] float respawnRunway = 26f;
-        [Tooltip("Always this map (0 Gökyüzü Pisti, 1 Aquapark Kaydırakları, 2 Saat Kulesi, 3 Rüzgâr Santrali, 4 Mini Bahçe), to try one out; -1: another each time.")]
+        [Tooltip("Always this map (0 Gökyüzü Pisti, 1 Aquapark Kaydırakları, 2 Saat Kulesi, 3 Rüzgâr Santrali, 4 Mini Bahçe, 5 Sürpriz Pist: put together anew each time), to try one out; -1: another each time.")]
         [SerializeField] int onlyMap = -1;
 
-        static readonly string[] MapNames = { "Gökyüzü Pisti", "Aquapark Kaydırakları", "Saat Kulesi", "Rüzgâr Santrali", "Mini Bahçe" };
+        static readonly string[] MapNames = { "Gökyüzü Pisti", "Aquapark Kaydırakları", "Saat Kulesi", "Rüzgâr Santrali", "Mini Bahçe", "Sürpriz Pist" };
+        // the map StuntTrackConstructor puts together; its seed rides in the map choice above the map number
+        const int ConstructedMap = 5;
 
         // this round's track only: backdrops are far wider than mapSpacing
         StuntTrack shownTrack;
@@ -37,6 +39,16 @@ namespace CarParty.Modes
 
         /// <summary>This round's map, the same on every machine</summary>
         int MapIndex => Mathf.Abs(MapChoice) % MapNames.Length;
+
+        /// <summary>The constructed track's seed in a map choice (0 for the others)</summary>
+        static int SeedOf(int choice) => Mathf.Abs(choice) / MapNames.Length;
+
+        // a fresh seed each time the constructed track comes up, kept in the choice so every machine builds the same one
+        static int WithSeed(int index) => index == ConstructedMap ? index + MapNames.Length * Random.Range(1, 200000) : index;
+
+        protected override string CodeMapVariant(int choice) => Mathf.Abs(choice) % MapNames.Length == ConstructedMap ? "~" + SeedOf(choice) : string.Empty;
+
+        public override int MapChoiceForOption(int option) => WithSeed(option);
 
         StuntTrack Track => shownTrack;
         string MapName => MapNames[MapIndex];
@@ -81,6 +93,10 @@ namespace CarParty.Modes
                 case 2: return StuntClockTrack.Build("StuntMap_Tower", start);
                 case 3: return StuntWindTrack.Build("StuntMap_Flight", start);
                 case 4: return StuntGardenTrack.Build(start);
+                case ConstructedMap:
+                    var built = StuntTrackConstructor.Build("StuntMap_Built", start, SeedOf(MapChoice));
+                    if (built != null) return built;
+                    return BuildTrack(0);
                 default:
                     return new StuntTrack("StuntMap_Sky", start, Vector3.forward)
                         .Straight(55f).Hill(60f, 10f).Turn(90f, 35f, 35f).WallRide(70f, 80f, 1f).Straight(30f)
@@ -92,11 +108,11 @@ namespace CarParty.Modes
         /// <summary>Host, before a round: another map than last time (or the one asked for, to try it out)</summary>
         public override int PickMapChoice()
         {
-            if (onlyMap >= 0) return onlyMap % MapNames.Length;
+            if (onlyMap >= 0) return WithSeed(onlyMap % MapNames.Length);
             int pick = Random.Range(0, lastMap >= 0 ? MapNames.Length - 1 : MapNames.Length);
             if (lastMap >= 0 && pick >= lastMap) pick++;
             lastMap = pick;
-            return pick;
+            return WithSeed(pick);
         }
 
         public override Pose GetSpawnPose(int slot)
@@ -132,7 +148,7 @@ namespace CarParty.Modes
         {
             base.Tick(deltaTime);
             var track = Track;
-            if (track == null) return;
+            if (track == null || Players == null) return;
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld || p.TeleportPending || finished.Contains(p)) continue;

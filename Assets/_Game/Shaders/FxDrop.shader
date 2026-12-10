@@ -142,8 +142,51 @@ Shader "CarParty/Fx Drop"
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex MapShadowVert
+            #pragma fragment MapShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor, _HotColor;
+                half _Gloss, _Glint, _Reflect, _Wrap, _Emission, _Crust;
+            CBUFFER_END
+            #define CARPARTY_MAP_DEPTH_PASSES
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex MapDepthVert
+            #pragma fragment MapDepthFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor, _HotColor;
+                half _Gloss, _Glint, _Reflect, _Wrap, _Emission, _Crust;
+            CBUFFER_END
+            #define CARPARTY_MAP_DEPTH_PASSES
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            ENDHLSL
+        }
     }
     FallBack "Universal Render Pipeline/Lit"
 }

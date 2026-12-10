@@ -48,7 +48,7 @@ namespace CarParty.Tests
             int rounds = int.TryParse(Environment.GetEnvironmentVariable("HOP_ROUNDS"), out int r) ? r : 3;
             for (int round = 0; round < rounds; round++)
             {
-                onlyField?.SetValue(mode, (round + (int.TryParse(Environment.GetEnvironmentVariable("HOP_FIRST"), out int first) ? first : 0)) % 5);
+                onlyField?.SetValue(mode, (round + (int.TryParse(Environment.GetEnvironmentVariable("HOP_FIRST"), out int first) ? first : 0)) % 6);
                 while (!(gm.State == GameState.Lobby && !gm.LobbyLoading)) yield return null;
                 gm.SelectMode(index);
                 yield return null;

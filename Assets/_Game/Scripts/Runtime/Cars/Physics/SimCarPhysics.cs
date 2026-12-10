@@ -31,7 +31,7 @@ namespace CarParty.Cars
         bool held = true;
         Vector3 stepForce, stepTorque, stepTurn;
 
-        public IReadOnlyList<SimWheel> Wheels => wheels;
+        public CarParty.Cars.ReadOnlyArray<SimWheel> Wheels => new(wheels);
         public SimCarProfile Profile => profile;
         public float SteerAngle { get; private set; }
         public int GroundedCount { get; private set; }

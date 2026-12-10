@@ -215,12 +215,12 @@ Shader "CarParty/Fx Tyre Smoke"
                 // shared billows stand in the air and rise slowly; overlapping puffs are thick and thin in the same places
                 float3 q = positionWS * _WorldScale;
                 q.y -= _Time.y * _Churn * 0.5;
-                float shared = (SmokeNoise3(q) + 0.5 * SmokeNoise3(q * 2.07 + float3(5.2, _Time.y * _Churn, 1.3))) / 1.5;
-                float2 sharedD = float2(ddx(shared), ddy(shared));
+                float billow = (SmokeNoise3(q) + 0.5 * SmokeNoise3(q * 2.07 + float3(5.2, _Time.y * _Churn, 1.3))) / 1.5;
+                float2 sharedD = float2(ddx(billow), ddy(billow));
                 float2 sharedSlope = float2(sharedD.x * uvDy.y - sharedD.y * uvDx.y, sharedD.y * uvDx.x - sharedD.x * uvDy.x)
                     / (abs(det) > 1e-12 ? det : 1e-12);
                 sharedSlope = clamp(sharedSlope * 0.3, -2.5, 2.5);
-                h = lerp(h, shared, _Shared);
+                h = lerp(h, billow, _Shared);
                 slope = lerp(slope, sharedSlope, _Shared);
 
                 float core = saturate(disc * (1.0 + 1.2 * age));

@@ -6,7 +6,9 @@ namespace CarParty.Cars
     public class Gearbox
     {
         const float IdleRpm = 0.12f;
-        const float ClutchOut = 0.2f, ClutchIn = 0.7f;            // of the shift: drive gone by the first, back from the second
+        const float ClutchOut = 0.2f, ClutchIn = 0.7f;            // of the shift: drive down by the first, back from the second
+        const float ShiftDrive = 0.3f;                             // share of the drive that still reaches the wheels mid-shift
+        const float ShiftTimeScale = 0.6f;                         // every car's tuned shift time, cut short
         const float UpOnThrottle = 0.94f, UpCoasting = 0.65f;     // of the gear's band
         const float DownOnThrottle = 0.6f, DownCoasting = 0.45f;  // of the next gear down's band
         // top gear's redline sits this far over top speed: the limiter is for pushing past it, not a cap
@@ -43,7 +45,7 @@ namespace CarParty.Cars
         public void Configure(int gears, float shiftSeconds, float carTopSpeed)
         {
             gearCount = Mathf.Max(1, gears);
-            shiftTime = Mathf.Max(0f, shiftSeconds);
+            shiftTime = Mathf.Max(0f, shiftSeconds) * ShiftTimeScale;
             topSpeed = Mathf.Max(1f, carTopSpeed);
             Gear = Mathf.Clamp(Gear, -1, gearCount);
             if (Gear == 0) Gear = 1;
@@ -100,9 +102,10 @@ namespace CarParty.Cars
             {
                 float progress = 1f - shiftTimer / shiftTime;
                 Rpm = Mathf.Lerp(rpmFrom, target, Mathf.SmoothStep(0f, 1f, progress));
-                DriveFactor = progress < ClutchOut ? 1f - Mathf.SmoothStep(0f, 1f, progress / ClutchOut)
+                float clutch = progress < ClutchOut ? 1f - Mathf.SmoothStep(0f, 1f, progress / ClutchOut)
                     : progress < ClutchIn ? 0f
                     : Mathf.SmoothStep(0f, 1f, (progress - ClutchIn) / (1f - ClutchIn));
+                DriveFactor = Mathf.Lerp(ShiftDrive, 1f, clutch);
             }
             else
             {

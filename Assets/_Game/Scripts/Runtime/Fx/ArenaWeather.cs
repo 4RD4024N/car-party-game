@@ -124,12 +124,71 @@ namespace CarParty.Fx
             main.duration = 10f;
             main.loop = true;
             // Flakes, ash and bubbles are far too small to cast a shadow anyone sees (the blob is a mesh: each one did).
-            ps.GetComponent<ParticleSystemRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // A few pixels across: the library's blob (the built-in sphere, 768 triangles) cost thousands of flakes 2 million
+            // triangles rebuilt every frame; 80 look the same.
+            if (renderer.renderMode == ParticleSystemRenderMode.Mesh && kind == FxKind.Blob) renderer.mesh = Flake;
             main.prewarm = true;
             main.maxParticles = max;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.scalingMode = ParticleSystemScalingMode.Hierarchy;
             return ps;
+        }
+
+        static Mesh flake;
+
+        // once-divided icosahedron, radius 0.5 like the built-in sphere it stands in for
+        static Mesh Flake
+        {
+            get
+            {
+                if (flake) return flake;
+                float t = (1f + Mathf.Sqrt(5f)) * 0.5f;
+                var verts = new System.Collections.Generic.List<Vector3>
+                {
+                    new(-1, t, 0), new(1, t, 0), new(-1, -t, 0), new(1, -t, 0), new(0, -1, t), new(0, 1, t),
+                    new(0, -1, -t), new(0, 1, -t), new(t, 0, -1), new(t, 0, 1), new(-t, 0, -1), new(-t, 0, 1),
+                };
+                int[] faces =
+                {
+                    0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+                    3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1,
+                };
+                var mids = new System.Collections.Generic.Dictionary<long, int>();
+                int Mid(int a, int b)
+                {
+                    long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+                    if (mids.TryGetValue(key, out int m)) return m;
+                    verts.Add((verts[a] + verts[b]) * 0.5f);
+                    return mids[key] = verts.Count - 1;
+                }
+                var tris = new System.Collections.Generic.List<int>(faces.Length * 4);
+                for (int i = 0; i < faces.Length; i += 3)
+                {
+                    int a = faces[i], b = faces[i + 1], c = faces[i + 2];
+                    int ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a);
+                    tris.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
+                }
+                var normals = new Vector3[verts.Count];
+                for (int i = 0; i < verts.Count; i++)
+                {
+                    normals[i] = verts[i].normalized;
+                    verts[i] = normals[i] * 0.5f;
+                }
+                // Unity's front faces: Cross(b - a, c - a) points out
+                for (int i = 0; i < tris.Count; i += 3)
+                {
+                    Vector3 a = verts[tris[i]], b = verts[tris[i + 1]], c = verts[tris[i + 2]];
+                    if (Vector3.Dot(Vector3.Cross(b - a, c - a), a + b + c) < 0f) (tris[i + 1], tris[i + 2]) = (tris[i + 2], tris[i + 1]);
+                }
+                flake = new Mesh { name = "Flake" };
+                flake.SetVertices(verts);
+                flake.SetNormals(normals);
+                flake.SetTriangles(tris, 0);
+                flake.RecalculateBounds();
+                return flake;
+            }
         }
 
         static void Area(ParticleSystem ps, Vector3 size)

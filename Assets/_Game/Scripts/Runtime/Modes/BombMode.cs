@@ -730,12 +730,18 @@ namespace CarParty.Modes
         const float WarnSeconds = 8f;  // the ticking starts
 
         readonly Dictionary<NetworkPlayer, float> nextTicks = new();
+        readonly List<NetworkPlayer> staleTicks = new();
 
         // each bomb ticks from its carrier for the last eight seconds, faster and higher toward the end
         void Warn(bool playing)
         {
-            foreach (var gone in nextTicks.Keys.Where(p => !p || !playing || !icons.ContainsKey(p) || p.ModeValue <= 0 || p.ModeValue / 10f > WarnSeconds).ToList())
-                nextTicks.Remove(gone);
+            if (nextTicks.Count > 0)
+            {
+                staleTicks.Clear();
+                foreach (var p in nextTicks.Keys)
+                    if (!p || !playing || !icons.ContainsKey(p) || p.ModeValue <= 0 || p.ModeValue / 10f > WarnSeconds) staleTicks.Add(p);
+                foreach (var gone in staleTicks) nextTicks.Remove(gone);
+            }
             if (!playing) return;
             foreach (var bomb in icons.Keys)
             {

@@ -281,7 +281,9 @@ namespace CarParty.Modes
             foreach (var (owner, ribbon) in ribbons)
             {
                 WearAway(ribbon, now);
-                var player = NetworkPlayer.All.FirstOrDefault(p => p && p.Slot == owner);
+                NetworkPlayer player = null;
+                foreach (var p in NetworkPlayer.All)
+                    if (p && p.Slot == owner) { player = p; break; }
                 bool shown = player && player.IsInWorld;
                 if (ribbon.go.activeSelf != shown) ribbon.go.SetActive(shown);
                 if (player && player.Color != ribbon.color)

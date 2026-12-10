@@ -259,7 +259,7 @@ namespace CarParty.Cars
         /// <summary>The chosen model's handling and sound (null: the base car).</summary>
         public CarTuning Tuning => tuning;
         public event Action TuningChanged;
-        public IReadOnlyList<Wheel> Wheels => wheels;
+        public ReadOnlyArray<Wheel> Wheels => new(wheels);
         public float WheelRadius => wheelRadius;
         /// <summary>The steered wheels' angle (deg, about the car's up), as they are shown - proxies too.</summary>
         public float SteerAngle => steerAngle;

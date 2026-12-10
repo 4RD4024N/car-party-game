@@ -444,8 +444,12 @@ namespace CarParty.Modes
                     tyreLast[wheel] = new TyreSample { center = point, left = left, right = right, distance = last.distance + length };
                 }
             }
-            foreach (var wheel in tyreLast.Keys.Where(w => !activeTyres.Contains(w)).ToList()) tyreLast.Remove(wheel);
-            foreach (var wheel in sandEmission.Keys.Where(w => !activeTyres.Contains(w)).ToList()) sandEmission.Remove(wheel);
+            staleTyres.Clear();
+            foreach (var wheel in tyreLast.Keys) if (!activeTyres.Contains(wheel)) staleTyres.Add(wheel);
+            foreach (var wheel in staleTyres) tyreLast.Remove(wheel);
+            staleTyres.Clear();
+            foreach (var wheel in sandEmission.Keys) if (!activeTyres.Contains(wheel)) staleTyres.Add(wheel);
+            foreach (var wheel in staleTyres) sandEmission.Remove(wheel);
             if (tyreSegments.Count > MaxTrailSegments)
             { tyreSegments.RemoveRange(0, tyreSegments.Count - MaxTrailSegments); changed = true; }
             if (changed) RebuildTyreMesh();
@@ -568,13 +572,18 @@ namespace CarParty.Modes
             RebuildTyreMesh();
         }
 
+        // rebuilt nearly every frame while racing: the buffers are kept, not reallocated
+        readonly List<Vector3> tyreVertices = new();
+        readonly List<Vector2> tyreUv = new();
+        readonly List<Color> tyreColors = new();
+        readonly List<int> tyreIndices = new();
+        readonly List<CarController.Wheel> staleTyres = new();
+
         void RebuildTyreMesh()
         {
             if (!tyreMesh) return;
-            var vertices = new List<Vector3>(tyreSegments.Count * 4);
-            var uv = new List<Vector2>(tyreSegments.Count * 4);
-            var colors = new List<Color>(tyreSegments.Count * 4);
-            var indices = new List<int>(tyreSegments.Count * 6);
+            var vertices = tyreVertices; var uv = tyreUv; var colors = tyreColors; var indices = tyreIndices;
+            vertices.Clear(); uv.Clear(); colors.Clear(); indices.Clear();
             foreach (var s in tyreSegments)
             {
                 int v = vertices.Count;

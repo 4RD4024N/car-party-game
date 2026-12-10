@@ -29,7 +29,10 @@ namespace CarParty.Fx
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         Quaternion searchlightBase, radarBase;
-        float[] penguinAt;
+        float[] penguinAt, runs;
+        Vector2[] starts;
+        static readonly Vector2[] dirs = { Vector2.up, Vector2.zero, Vector2.left, Vector2.zero, Vector2.down, Vector2.zero, Vector2.right, Vector2.zero, Vector2.up };
+        static readonly float[] arcFrom = { 0f, 0f, 0f, 90f, 0f, 180f, 0f, 270f, 0f };
         MaterialPropertyBlock block;
 
         public void Configure(Transform searchlight, Transform radar, Transform funnelSmoke, Transform[] chimneys, Transform[] penguins,
@@ -90,14 +93,13 @@ namespace CarParty.Fx
             float p = Perimeter;
             s = ((s % p) + p) % p;
             // Runs counter-clockwise from the middle of the +X end: up the end, a corner, along the side, a corner...
-            float[] runs = { b, quarter, 2f * a, quarter, 2f * b, quarter, 2f * a, quarter, b };
-            Vector2[] starts =
-            {
-                new(path.x, 0f), new(a, b), new(a, path.y), new(-a, b), new(-path.x, b), new(-a, -b), new(-a, -path.y), new(a, -b),
-                new(path.x, -b),
-            };
-            Vector2[] dirs = { Vector2.up, Vector2.zero, Vector2.left, Vector2.zero, Vector2.down, Vector2.zero, Vector2.right, Vector2.zero, Vector2.up };
-            float[] arcFrom = { 0f, 0f, 0f, 90f, 0f, 180f, 0f, 270f, 0f };
+            runs ??= new float[9];
+            starts ??= new Vector2[9];
+            runs[0] = b; runs[1] = quarter; runs[2] = 2f * a; runs[3] = quarter; runs[4] = 2f * b;
+            runs[5] = quarter; runs[6] = 2f * a; runs[7] = quarter; runs[8] = b;
+            starts[0] = new(path.x, 0f); starts[1] = new(a, b); starts[2] = new(a, path.y); starts[3] = new(-a, b);
+            starts[4] = new(-path.x, b); starts[5] = new(-a, -b); starts[6] = new(-a, -path.y); starts[7] = new(a, -b);
+            starts[8] = new(path.x, -b);
             for (int k = 0; k < runs.Length; k++)
             {
                 if (s > runs[k] && k < runs.Length - 1)
