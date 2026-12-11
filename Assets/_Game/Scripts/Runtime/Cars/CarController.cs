@@ -1308,6 +1308,18 @@ namespace CarParty.Cars
         /// <summary>Online: a proxy's velocity as its owner drives it (network states plus pushes felt here). Unset: from the movement.</summary>
         public Func<Vector3> ProxyPathVelocity { get; set; }
 
+        /// <summary>
+        /// For a proxy: the yaw rate (degrees/s, clockwise from above) and braking (m/s²) this car's handling gives a gripping
+        /// car with these controls at <paramref name="forwardSpeed"/>. False where its handling is not modelled so.
+        /// </summary>
+        public bool ProxyDrive(float steer, float throttle, float forwardSpeed, out float yawRate, out float deceleration)
+        {
+            yawRate = deceleration = 0f;
+            if (sim == null || !sim.ProxyDrive(steer, throttle, forwardSpeed, out float radians, out deceleration)) return false;
+            yawRate = radians * Mathf.Rad2Deg;
+            return float.IsFinite(yawRate) && float.IsFinite(deceleration);
+        }
+
         void FixedUpdate()
         {
             if (!simulate) EstimateProxyVelocity(rb.position);

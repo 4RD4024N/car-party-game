@@ -318,9 +318,10 @@ namespace CarParty.Networking
                 noseTurn = Mathf.Clamp(stateYawRate * time, -MaxLeadTurn, MaxLeadTurn);
                 return stateVelocity * time;
             }
-            if (driveActive)
+            if (driveActive && !crashActive)
             {
-                // gripping (SetDrive's caller checks): path and nose turn together, toward what the steering asks
+                // gripping (SetDrive's caller checks): path and nose turn together, toward what the steering asks;
+                // not in a crash the states do not show yet, whose push is no steering
                 Vector3 moved = ProxyMotion.Advance(stateVelocity, stateYawRate, driveYawRate, DriveEase, driveDeceleration, time,
                     MaxLeadTurn, out velocity, out noseTurn, out yawRate);
                 return moved;

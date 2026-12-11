@@ -368,12 +368,9 @@ namespace CarParty.Cars
             body.AddForce(-right * Mathf.Clamp(sideSpeed * profile.sidewaysStability, -5f, 5f) * stabilize * (1f - .7f * RearLaunchSlip),
                 ForceMode.Acceleration);
             float roadBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
-            float rate = Mathf.Lerp(profile.yawRateLowSpeed, profile.yawRateHighSpeed,
-                Mathf.Clamp01((speed - 11f) / 14f));
-            float requestedYaw = steerSmoothed * Mathf.Sign(forwardSpeed) * rate * Mathf.Clamp01(speed / 4f);
-            float boundedYaw = Mathf.Clamp(requestedYaw, -profile.steerLateralAccel / speed,
-                profile.steerLateralAccel / speed);
-            float desiredYaw = Mathf.Lerp(requestedYaw, boundedYaw, roadBlend);
+            float rate = YawRateAt(speed, profile.yawRateLowSpeed, profile.yawRateHighSpeed);
+            float desiredYaw = DesiredYawRate(steerSmoothed, forwardSpeed, profile.yawRateLowSpeed, profile.yawRateHighSpeed,
+                profile.steerLateralAccel);
 
             if (profile.yawAssist > 0f)
             {
@@ -393,6 +390,41 @@ namespace CarParty.Cars
                 * slideBlend * (1f - driftBlend);
             Vector3 inward = Vector3.Cross(up, travel.normalized) * (steerSmoothed * Mathf.Sign(forwardSpeed));
             body.AddForce(inward * acceleration, ForceMode.Acceleration);
+        }
+
+        static float YawRateAt(float speed, float lowSpeedRate, float highSpeedRate) =>
+            Mathf.Lerp(lowSpeedRate, highSpeedRate, Mathf.Clamp01((speed - 11f) / 14f));
+
+        /// <summary>
+        /// The yaw rate (rad/s, clockwise from above) the arcade handling holds a gripping car to for <paramref name="steer"/>
+        /// at <paramref name="forwardSpeed"/>: the profile's rate for the speed, bounded at road speed by the lateral grip
+        /// it allows. Proxies carry cars on by it too (CarController.ProxyDrive).
+        /// </summary>
+        public static float DesiredYawRate(float steer, float forwardSpeed, float lowSpeedRate, float highSpeedRate,
+            float lateralAccel)
+        {
+            float speed = Mathf.Abs(forwardSpeed);
+            if (speed < 1e-3f) return 0f;
+            float roadBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
+            float requested = steer * Mathf.Sign(forwardSpeed) * YawRateAt(speed, lowSpeedRate, highSpeedRate)
+                              * Mathf.Clamp01(speed / 4f);
+            float bounded = Mathf.Clamp(requested, -lateralAccel / speed, lateralAccel / speed);
+            return Mathf.Lerp(requested, bounded, roadBlend);
+        }
+
+        /// <summary>
+        /// What a gripping car does with these controls, for a proxy: yaw rate (rad/s) and braking (m/s²). False where the
+        /// arcade yaw model does not steer it (V2 drift handling, no yaw assist).
+        /// </summary>
+        public bool ProxyDrive(float steer, float throttle, float forwardSpeed, out float yawRate, out float deceleration)
+        {
+            yawRate = deceleration = 0f;
+            if (UseV2 || profile.yawAssist <= 0f) return false;
+            yawRate = DesiredYawRate(steer, forwardSpeed, profile.yawRateLowSpeed, profile.yawRateHighSpeed, profile.steerLateralAccel);
+            // pedal against the rolling direction brakes (as Step); with it, the car reverses only once stopped
+            if (Mathf.Abs(forwardSpeed) > 0.5f && throttle * Mathf.Sign(forwardSpeed) < -0.05f)
+                deceleration = profile.brakePerKg * Mathf.Abs(throttle);
+            return true;
         }
 
         // input eased, lock cut with speed but never below what the tyres need to bite
