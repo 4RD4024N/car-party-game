@@ -95,6 +95,12 @@ namespace CarParty.Players
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
             new(writePerm: NetworkVariableWritePermission.Owner);
+        // throttle, steering and handbrake as the owner's car applies them, sent only while they differ from input
+        // (EMP-scrambled keys, mirrored steering, controls locked): proxies carry the car on by them (CarNetworkTransform)
+        readonly NetworkVariable<bool> appliedDiffers =
+            new(writePerm: NetworkVariableWritePermission.Owner);
+        readonly NetworkVariable<CarInputState> appliedInput =
+            new(writePerm: NetworkVariableWritePermission.Owner);
 
         readonly NetworkVariable<CarDrivetrainState> drivetrain =
             new(writePerm: NetworkVariableWritePermission.Owner);
@@ -439,7 +445,16 @@ namespace CarParty.Players
                 steer = -steer;
             }
             if (IsOwner && mirrored) steer = -steer;
-            car.SetInput(throttle, steer, current.Handbrake, current.Boost, current.Burnout);
+            bool handbrake = current.Handbrake;
+            if (IsOwner) PublishApplied(current, throttle, steer);
+            else if (appliedDiffers.Value)
+            {
+                var applied = appliedInput.Value;
+                throttle = applied.Throttle;
+                steer = applied.Steer;
+                handbrake = applied.Handbrake;
+            }
+            car.SetInput(throttle, steer, handbrake, current.Boost, current.Burnout);
             if (!lights) lights = GetComponent<CarLights>();
             if (lights) lights.ApplyState(current);
             car.SetProxyBoosting(IsBoosting && InputEnabled);
@@ -462,6 +477,29 @@ namespace CarParty.Players
         }
 
         public CarInputState InputState => input.Value;
+
+        /// <summary>Throttle, steering and handbrake as this car applies them (after scrambles, mirroring and locked controls); boost as sent.</summary>
+        public CarInputState AppliedInput
+        {
+            get
+            {
+                var raw = input.Value;
+                if (!InputEnabled) return new CarInputState(0f, 0f, false, false);
+                return appliedDiffers.Value ? appliedInput.Value : new CarInputState(raw.Throttle, raw.Steer, raw.Handbrake, raw.Boost);
+            }
+        }
+
+        // owner: tells proxies the controls its car really applies where they are not the keys it sends
+        void PublishApplied(CarInputState raw, float throttle, float steer)
+        {
+            bool enabled = car.InputEnabled;
+            var applied = enabled
+                ? new CarInputState(throttle, steer, raw.Handbrake, raw.Boost)
+                : new CarInputState(0f, 0f, false, false);
+            bool differs = !applied.Equals(new CarInputState(raw.Throttle, raw.Steer, raw.Handbrake, raw.Boost));
+            if (differs && !applied.Equals(appliedInput.Value)) appliedInput.Value = applied;
+            if (differs != appliedDiffers.Value) appliedDiffers.Value = differs;
+        }
 
         public const float RevealSeconds = 6f;
         float revealedUntil = float.NegativeInfinity;
