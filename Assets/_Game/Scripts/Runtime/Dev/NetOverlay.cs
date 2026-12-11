@@ -51,7 +51,9 @@ namespace CarParty.Dev
             if (keyboard.f5Key.wasPressedThisFrame) NetSim.Set(NetSim.LagMs, Next(LossSteps, NetSim.LossPercent));
             if (keyboard.f6Key.wasPressedThisFrame) CopyLinkReport();
             if (keyboard.f7Key.wasPressedThisFrame) CrashStats.Reset();
-            if (Time.unscaledTime >= nextRefresh || keyboard.f4Key.wasPressedThisFrame || keyboard.f5Key.wasPressedThisFrame || keyboard.f7Key.wasPressedThisFrame)
+            if (keyboard.f8Key.wasPressedThisFrame) NextLeadMode();
+            if (Time.unscaledTime >= nextRefresh || keyboard.f4Key.wasPressedThisFrame || keyboard.f5Key.wasPressedThisFrame
+                || keyboard.f7Key.wasPressedThisFrame || keyboard.f8Key.wasPressedThisFrame)
             {
                 nextRefresh = Time.unscaledTime + RefreshSeconds;
                 Build();
@@ -182,6 +184,23 @@ namespace CarParty.Dev
             text.Append($"snaps {CrashStats.Snaps} ({CrashStats.SnapsAfterCrash} after a crash)");
             if (CrashStats.PeakCount > 0) text.Append($"   off after crash avg {CrashStats.PeakErrorMetres:0.00} m");
             text.Append('\n');
+
+            // where other cars were shown against where their owners had them (F8 switches the prediction and clears)
+            text.Append("\nPREDICTION  ").Append(LeadModeName).Append("   [F8 switch]\n");
+            text.Append(CrashStats.LeadCount > 0
+                ? $"off by avg {CrashStats.LeadErrorCm:0} cm, worst {CrashStats.LeadErrorMaxCm:0} cm ({CrashStats.LeadCount} states)\n"
+                : "no moving cars checked yet\n");
+        }
+
+        static string LeadModeName => !ProxyLead.CurveEnabled ? "straight (old)" : ProxyLead.DriveEnabled ? "arc + controls" : "arc only";
+
+        // arc + controls -> arc only -> straight -> ..., counts cleared so each is measured on its own
+        static void NextLeadMode()
+        {
+            if (ProxyLead.CurveEnabled && ProxyLead.DriveEnabled) ProxyLead.DriveEnabled = false;
+            else if (ProxyLead.CurveEnabled) ProxyLead.CurveEnabled = false;
+            else ProxyLead.CurveEnabled = ProxyLead.DriveEnabled = true;
+            CrashStats.Reset();
         }
 
         // F6: Steam's detailed report of every link (route, ICE candidates, why not direct) to the clipboard and the log

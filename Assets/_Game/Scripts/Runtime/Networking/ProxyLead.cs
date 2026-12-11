@@ -86,10 +86,23 @@ namespace CarParty.Networking
         /// <summary>Off: the owner's steering and brakes are not used to carry the proxy on (the network overlay's A/B switch).</summary>
         public static bool DriveEnabled = true;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSwitches() => CurveEnabled = DriveEnabled = true;
+
         // the owner's controls as applied to its car (SetDrive): the yaw rate they ask for at the state's speed, and braking
         const float DriveEase = 0.12f;       // s for the yaw rate to reach the steering's
         bool driveActive;
         float driveYawRate, driveDeceleration;
+
+        // what Extrapolate showed for an owner tick, checked when that tick's state comes (CrashStats lead error)
+        struct Guess
+        {
+            public float Tick;
+            public Vector3 Position;
+        }
+        const int MaxGuesses = 32;
+        const float MinCheckedSpeed = 2f;    // m/s: standing cars say nothing about the prediction
+        readonly List<Guess> guesses = new();
 
         // velocity and yaw rate at the extrapolated moment (the arc has turned the state's velocity)
         Vector3 leadVelocity;
@@ -138,6 +151,7 @@ namespace CarParty.Networking
             crashActive = false;
             pending.Clear();
             samples.Clear();
+            guesses.Clear();
             hasState = hasClock = hasShown = false;
             lastAge = 0f;
         }
@@ -205,9 +219,11 @@ namespace CarParty.Networking
             if (!Finite(position) || !float.IsFinite(yaw)) return;
 
             bool teleport = !hasState || state.IsTeleportingNextFrame || (position - statePosition).sqrMagnitude > Jump * Jump;
+            if (!teleport) CheckGuess(stateNumber, position);
             if (teleport)
             {
                 crashActive = false;
+                guesses.Clear();
                 samples.Clear();
                 hasShown = hasClock = false;
             }
@@ -305,7 +321,39 @@ namespace CarParty.Networking
             lastAge = Mathf.Clamp((float)(now - sentAt) + trip + tickDelta * 0.5f, 0f, MaxLead);
             position = fitPosition + Carry(lastAge, out leadVelocity, out float turned, out leadYawRate);
             yaw = fitYaw + turned;
+            if (CurvePath && tickDelta > 0f)
+            {
+                if (guesses.Count >= MaxGuesses) guesses.RemoveAt(0);
+                guesses.Add(new Guess { Tick = stateTick + lastAge / tickDelta, Position = position });
+            }
             return true;
+        }
+
+        // a state came for an owner tick this machine extrapolated to: how far off was it (pushes and crashes left out, as their own guesses)
+        void CheckGuess(int tick, Vector3 position)
+        {
+            float best = 0.5f;
+            int found = -1;
+            for (int i = 0; i < guesses.Count; i++)
+            {
+                float off = Mathf.Abs(guesses[i].Tick - tick);
+                if (off <= best)
+                {
+                    best = off;
+                    found = i;
+                }
+            }
+            bool quiet = !crashActive && pending.Count == 0;
+            if (found >= 0 && quiet && new Vector2(stateVelocity.x, stateVelocity.z).sqrMagnitude >= MinCheckedSpeed * MinCheckedSpeed)
+            {
+                Vector3 error = guesses[found].Position - position;
+                error.y = 0f;
+                CarParty.Cars.CrashStats.AddLeadError(error.magnitude);
+            }
+            // answered or never will be (no closure: this runs for every state of every car)
+            int keep = 0;
+            while (keep < guesses.Count && guesses[keep].Tick < tick + 0.5f) keep++;
+            if (keep > 0) guesses.RemoveRange(0, keep);
         }
 
         /// <summary>From the fitted newest state, <paramref name="time"/> seconds on: the displacement, the velocity then, the nose's turn (degrees) and yaw rate then.</summary>

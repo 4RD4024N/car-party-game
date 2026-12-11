@@ -27,6 +27,24 @@ namespace CarParty.Cars
         static float peakError;
         static int peakCount;
 
+        /// <summary>
+        /// Where other moving cars were shown against where their owners really had them: each state from an owner is checked
+        /// against this machine's extrapolation made for that moment (ProxyLead), in metres along the ground.
+        /// </summary>
+        static float leadError, leadErrorMax;
+        static int leadCount;
+        public static int LeadCount => leadCount;
+        public static float LeadErrorCm => leadCount > 0 ? leadError / leadCount * 100f : 0f;
+        public static float LeadErrorMaxCm => leadErrorMax * 100f;
+
+        public static void AddLeadError(float metres)
+        {
+            if (!float.IsFinite(metres)) return;
+            leadError += metres;
+            leadErrorMax = Mathf.Max(leadErrorMax, metres);
+            leadCount++;
+        }
+
         public static float ReportOnlyLateMs => ReportOnly > 0 ? reportOnlyLate / ReportOnly * 1000f : 0f;
         public static float BothGapMs => bothCount > 0 ? bothGap / bothCount * 1000f : 0f;
         public static float PeakErrorMetres => peakCount > 0 ? peakError / peakCount : 0f;
@@ -56,8 +74,8 @@ namespace CarParty.Cars
         public static void Reset()
         {
             SeenHere = SeenThereFirst = ReportDropped = ReportToppedUp = ReportOnly = Snaps = SnapsAfterCrash = 0;
-            reportOnlyLate = bothGap = peakError = 0f;
-            bothCount = peakCount = 0;
+            reportOnlyLate = bothGap = peakError = leadError = leadErrorMax = 0f;
+            bothCount = peakCount = leadCount = 0;
         }
     }
 }
