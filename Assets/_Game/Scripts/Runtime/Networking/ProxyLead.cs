@@ -79,10 +79,42 @@ namespace CarParty.Networking
 
         float roundTrip = 0.1f, nextRttRead;
 
+        /// <summary>Carried on along an arc at the states' yaw rate (cars), not straight (props tumble: their spin is no path).</summary>
+        public bool CurvePath { get; set; }
+        /// <summary>Off: the newest state carried on straight, as before arcs and steering (the network overlay's A/B switch).</summary>
+        public static bool CurveEnabled = true;
+        /// <summary>Off: the owner's steering and brakes are not used to carry the proxy on (the network overlay's A/B switch).</summary>
+        public static bool DriveEnabled = true;
+
+        // the owner's controls as applied to its car (SetDrive): the yaw rate they ask for at the state's speed, and braking
+        const float DriveEase = 0.12f;       // s for the yaw rate to reach the steering's
+        bool driveActive;
+        float driveYawRate, driveDeceleration;
+
+        // velocity and yaw rate at the extrapolated moment (the arc has turned the state's velocity)
+        Vector3 leadVelocity;
+        float leadYawRate;
+
         public Vector3 PathVelocity => stateVelocity;
 
-        /// <summary>The velocity the proxy is shown with: the owner's plus pushes felt here the states do not carry yet. Not the shown movement, which also catches up on errors.</summary>
-        public Vector3 LeadVelocity => stateVelocity + predictedVelocity;
+        /// <summary>The newest state's yaw (degrees) and fitted yaw rate (degrees/s).</summary>
+        public float StateYaw => stateYaw;
+        public float StateYawRate => stateYawRate;
+
+        /// <summary>The velocity the proxy is shown with: the owner's (turned along its arc) plus pushes felt here the states do not carry yet. Not the shown movement, which also catches up on errors.</summary>
+        public Vector3 LeadVelocity => leadVelocity + predictedVelocity;
+
+        /// <summary>
+        /// The owner's controls as its car applies them: <paramref name="targetYawRate"/> (degrees/s) what its steering asks for
+        /// now, <paramref name="deceleration"/> (m/s²) its braking. Inactive where the model does not hold (sliding, airborne):
+        /// then only the arc of the states' own yaw rate.
+        /// </summary>
+        public void SetDrive(bool active, float targetYawRate, float deceleration)
+        {
+            driveActive = active && DriveEnabled && float.IsFinite(targetYawRate) && float.IsFinite(deceleration);
+            driveYawRate = driveActive ? targetYawRate : 0f;
+            driveDeceleration = driveActive ? Mathf.Max(0f, deceleration) : 0f;
+        }
 
         /// <summary>The last <see cref="Show"/> jumped straight to its goal (a teleport).</summary>
         public bool Snapped { get; private set; }
@@ -100,8 +132,9 @@ namespace CarParty.Networking
 
         public void Reset()
         {
-            offset = stateVelocity = predictedVelocity = Vector3.zero;
-            stateYawRate = 0f;
+            offset = stateVelocity = predictedVelocity = leadVelocity = Vector3.zero;
+            stateYawRate = leadYawRate = 0f;
+            driveActive = false;
             crashActive = false;
             pending.Clear();
             samples.Clear();
@@ -212,8 +245,8 @@ namespace CarParty.Networking
         {
             fitPosition = newest;
             fitYaw = newestYaw;
-            stateVelocity = Vector3.zero;
-            stateYawRate = 0f;
+            stateVelocity = leadVelocity = Vector3.zero;
+            stateYawRate = leadYawRate = 0f;
             int count = samples.Count;
             if (count < 2) return;
 
@@ -250,6 +283,8 @@ namespace CarParty.Networking
             }
             fitPosition = meanPosition - stateVelocity * meanT;
             fitYaw = Mathf.Repeat(meanYaw - stateYawRate * meanT, 360f);
+            leadVelocity = stateVelocity;
+            leadYawRate = stateYawRate;
         }
 
         /// <summary>Where the owner has the object now, by the newest state; false before any. <paramref name="trip"/>: see <see cref="OneWayFromOwner"/>.</summary>
@@ -268,9 +303,35 @@ namespace CarParty.Networking
             double sentAt = stateTick * (double)tickDelta + clockOffset;
             // age of the newest state: against the least delayed one, plus its trip and half a tick
             lastAge = Mathf.Clamp((float)(now - sentAt) + trip + tickDelta * 0.5f, 0f, MaxLead);
-            position = fitPosition + stateVelocity * lastAge;
-            yaw = fitYaw + Mathf.Clamp(stateYawRate * lastAge, -MaxLeadTurn, MaxLeadTurn);
+            position = fitPosition + Carry(lastAge, out leadVelocity, out float turned, out leadYawRate);
+            yaw = fitYaw + turned;
             return true;
+        }
+
+        /// <summary>From the fitted newest state, <paramref name="time"/> seconds on: the displacement, the velocity then, the nose's turn (degrees) and yaw rate then.</summary>
+        Vector3 Carry(float time, out Vector3 velocity, out float noseTurn, out float yawRate)
+        {
+            if (!CurvePath || !CurveEnabled)
+            {
+                velocity = stateVelocity;
+                yawRate = stateYawRate;
+                noseTurn = Mathf.Clamp(stateYawRate * time, -MaxLeadTurn, MaxLeadTurn);
+                return stateVelocity * time;
+            }
+            if (driveActive)
+            {
+                // gripping (SetDrive's caller checks): path and nose turn together, toward what the steering asks
+                Vector3 moved = ProxyMotion.Advance(stateVelocity, stateYawRate, driveYawRate, DriveEase, driveDeceleration, time,
+                    MaxLeadTurn, out velocity, out noseTurn, out yawRate);
+                return moved;
+            }
+            // the path bends with the nose only as far as the car grips; a sliding or spinning car's nose turns on its own
+            float pathRate = stateYawRate * ProxyMotion.PathFollowsYaw(stateVelocity, fitYaw);
+            Vector3 carried = ProxyMotion.Advance(stateVelocity, pathRate, pathRate, 0f, 0f, time, MaxLeadTurn,
+                out velocity, out _, out _);
+            yawRate = stateYawRate;
+            noseTurn = Mathf.Clamp(stateYawRate * time, -MaxLeadTurn, MaxLeadTurn);
+            return carried;
         }
 
         /// <summary>One step toward <paramref name="goal"/> (from <see cref="Extrapolate"/>, cleared of walls): what to show, predictions on top.</summary>
@@ -288,8 +349,8 @@ namespace CarParty.Networking
             }
             else
             {
-                shown += (stateVelocity + predictedVelocity) * dt;
-                shownYaw += stateYawRate * dt;
+                shown += (leadVelocity + predictedVelocity) * dt;
+                shownYaw += leadYawRate * dt;
                 LastError = Vector3.Distance(goal, shown);
                 float k = 1f - Mathf.Exp(-dt / Correction);
                 shown += Vector3.ClampMagnitude((goal - shown) * k, MaxCorrectionSpeed * dt);

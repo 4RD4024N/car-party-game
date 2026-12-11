@@ -16,6 +16,8 @@ namespace CarParty.Networking
             base.Awake();
             body = GetComponent<Rigidbody>();
             car = GetComponent<CarController>();
+            // a car's path turns with its nose (ProxyMotion)
+            lead.CurvePath = true;
             // crashes with a proxy use its owner's speed, not the shown movement (which also catches up on errors)
             if (car) car.ProxyPathVelocity = () => lead.LeadVelocity;
         }
