@@ -1,0 +1,274 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f2bde36406484971ad9a8a8bf403931, type: 3}
+  m_Name: NetDemo_Track
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDefinition
+  closed: 1
+  controlPoints:
+  - position: {x: 0, y: 0, z: 0}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 54.999996, y: 0, z: 0.0000032782555}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 109.99999, y: 0, z: 0.000006556511}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 130.99998, y: 0, z: 5.6269393}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 146.37305, y: 0, z: 21.000004}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 151.99998, y: 0, z: 42}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 151.99998, y: 0, z: 92}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 146.37305, y: 0, z: 113}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 130.99998, y: 0, z: 128.37306}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 109.999985, y: 0, z: 134}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 75.56919, y: 0, z: 134}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 41.138397, y: 0, z: 134}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 30.193752, y: 0, z: 135.92984}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 20.569195, y: 0, z: 141.48659}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 7.3797007, y: 0, z: 148.1106}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -7.379713, y: 0, z: 148.1106}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -20.569208, y: 0, z: 141.48659}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -30.193768, y: 0, z: 135.92984}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -41.138412, y: 0, z: 134}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -75.56921, y: 0, z: 134}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -110, y: 0, z: 134}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -131, y: 0, z: 128.37306}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -146.37306, y: 0, z: 113}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -152, y: 0, z: 92}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -152, y: 0, z: 42}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -146.37306, y: 0, z: 20.999998}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -131, y: 0, z: 5.6269283}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -110, y: 0, z: -0.00000333786}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -55.000004, y: 0, z: -0.000000059604645}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  sampling:
+    spacing: 4
+    maxAngleStep: 3
+    minSpacing: 0.5
+    frameMode: 0
+    alpha: 0.5
+  analysis:
+    curvatureSmoothing: 12
+    cornerMaxRadius: 300
+    cornerMinTurn: 12
+    cornerMergeGap: 15
+    chicaneMaxGap: 40
+    hairpinTurn: 150
+    grip: 1
+    topSpeed: 60
+    acceleration: 5
+    braking: 9
+    minBrakeDrop: 3
+    racingLineEdgeMargin: 1.2
+    racingLineSpacing: 3
+    racingLineIterations: 250
+    bridgeClearance: 6
+  bands:
+    edgeLineWidth: 0.25
+    kerbWidth: 1.2
+    kerbCrown: 0.06
+    kerbMinTurn: 20
+    insideKerbSpan: 0.35
+    exitKerbExtra: 15
+    grassWidth: 2.5
+    runoffPerSpeedSquared: 0.018
+    runoffMin: 5
+    runoffMax: 12
+    runoffLead: 10
+    runoffTrail: 20
+    asphaltRunoffAboveSpeed: 33
+    pavedApron: 0
+    blendLength: 20
+    barrierGap: 1
+    insideRadiusShare: 0.85
+    gravelDepth: 0.06
+  barriers:
+    enabled: 1
+    gaps:
+    - right: 0
+      startDistance: 752.20105
+      endDistance: 58
+    concreteAroundStart: 90
+    tyreWallMinRunoff: 6
+    minRunLength: 20
+    colliderHeight: 3
+    tyreRadius: 0.32
+    tyreStack: 3
+    tyreRows: 2
+    armcoHeight: 0.8
+    armcoPostSpacing: 4
+    concreteHeight: 1
+  race:
+    maxGateSpacing: 220
+    minGateSpacing: 60
+    crossingClearance: 100
+    gridSlots: 8
+    gridFirstSlot: 8
+    gridSpacing: 8
+    gridColumnOffset: 3
+    pathSpacing: 4
+    fallBelow: 10
+  terrain:
+    enabled: 1
+    flatZones:
+    - center: {x: 0, y: 58}
+      size: {x: 130, y: 101}
+      height: 0
+      blend: 8
+      sink: 0.08
+      yaw: 0
+    margin: 160
+    resolution: 513
+    platform: 4
+    blend: 60
+    maxSlope: 0.7
+    sinkUnderTrack: 0.3
+    terrainVerges: 1
+    seed: 7
+    amplitude: 10
+    scale: 420
+    octaves: 4
+    persistence: 0.48
+    lacunarity: 2.1
+    heightOffset: 4
+    coastDrop: 0
+    coastHeading: 200
+    coastStart: 0.15
+    coastWidth: 0.35
+    erosion: 0.6
+    layers:
+    - {fileID: 8574412962073106934, guid: e2e46ed24df9a42d6bf7456625c2da99, type: 2}
+    - {fileID: 8574412962073106934, guid: 89a9b9dd1bca24866999ba5a80b2d46d, type: 2}
+    - {fileID: 8574412962073106934, guid: 8c8fb2d42dfbe4419aed43476281eb67, type: 2}
+    rockSlope: 32
+    dirtAroundBarrier: 1.2
+    bridgeAbove: 2.5
+    pierSpacing: 14
+  biome: {fileID: 11400000, guid: 72b30c92bc18b4f6690e710bfdb2875c, type: 2}
+  circuit: {fileID: 0}
+  trackside:
+    enabled: 1
+    grandstandBelowSpeed: 22
+    startGrandstandLength: 60
+    cornerGrandstandLength: 30
+    grandstandRows: 8
+    grandstandGap: 4
+    brakeBoardMinDrop: 8
+    marshalSpacing: 300
+  pit:
+    enabled: 0
+    at: 0
+    side: 0
+    length: 340
+    nose: 50
+    merge: 60
+    wallApron: 3.5
+    laneWidth: 13
+    mouthWidth: 6
+    minRadius: 150
+    lineWidth: 0.3
+    laneMaterial: {fileID: 0}
+  debris:
+    enabled: 1
+    skidMarks: 1
+    marbles: 1
+    gravelSpill: 1
+    dirtTracks: 1
+    intensity: 0.6
+    lift: 0.02
+    chicaneCones: 1
+    hairpinTyres: 1
+    maxLoose: 40
+  road:
+    lateralSegments: 4
+    chunkLength: 100
+    generateColliders: 1

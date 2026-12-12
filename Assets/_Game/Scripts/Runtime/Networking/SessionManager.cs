@@ -21,7 +21,12 @@ namespace CarParty.Networking
     [RequireComponent(typeof(NetworkManager))]
     public class SessionManager : MonoBehaviour
     {
-        public const int ProtocolVersion = 1;
+        const int GameProtocol = 1, DemoProtocol = 1001;
+        /// <summary>The network demo's build (one scene, Car Party/Network Demo).</summary>
+        public const string DemoScene = "NetDemo";
+        /// <summary>The demo's rooms and the game's never see or join each other: their scenes differ.</summary>
+        public static int ProtocolVersion => demo ? DemoProtocol : GameProtocol;
+        static bool demo;
 
         [SerializeField, Range(2, 8)] int maxPlayers = 8;
         [SerializeField] SteamNetworkingTransport steamTransport;
@@ -147,6 +152,7 @@ namespace CarParty.Networking
                 return;
             }
             Instance = this;
+            demo = SceneManager.GetActiveScene().name == DemoScene;
 
             network = GetComponent<NetworkManager>();
             network.NetworkConfig.ConnectionApproval = true;
