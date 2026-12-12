@@ -52,8 +52,13 @@ namespace CarParty.Dev
             if (keyboard.f6Key.wasPressedThisFrame) CopyLinkReport();
             if (keyboard.f7Key.wasPressedThisFrame) CrashStats.Reset();
             if (keyboard.f8Key.wasPressedThisFrame) NextLeadMode();
+            if (keyboard.f10Key.wasPressedThisFrame)
+            {
+                CarController.LooseProxies = !CarController.LooseProxies;
+                CrashStats.Reset();
+            }
             if (Time.unscaledTime >= nextRefresh || keyboard.f4Key.wasPressedThisFrame || keyboard.f5Key.wasPressedThisFrame
-                || keyboard.f7Key.wasPressedThisFrame || keyboard.f8Key.wasPressedThisFrame)
+                || keyboard.f7Key.wasPressedThisFrame || keyboard.f8Key.wasPressedThisFrame || keyboard.f10Key.wasPressedThisFrame)
             {
                 nextRefresh = Time.unscaledTime + RefreshSeconds;
                 Build();
@@ -174,6 +179,11 @@ namespace CarParty.Dev
 
             // car-on-car crashes as this machine saw them (F7 clears)
             text.Append("\nCRASHES\n");
+            int looseNow = 0;
+            foreach (var c in CarController.All)
+                if (c && c.Loose) looseNow++;
+            text.Append("other cars: ").Append(CarController.LooseProxies ? "physical around a touch" : "kinematic (old)")
+                .Append($"   [F10 switch]   now {looseNow}, times {CrashStats.Loosened}\n");
             text.Append($"seen here {CrashStats.SeenHere}   seen there first {CrashStats.SeenThereFirst}\n");
             text.Append($"their report: dropped {CrashStats.ReportDropped}, topped up {CrashStats.ReportToppedUp}");
             if (CrashStats.ReportDropped + CrashStats.ReportToppedUp > 0) text.Append($" (after {CrashStats.BothGapMs:0} ms)");
@@ -181,6 +191,7 @@ namespace CarParty.Dev
             text.Append($"only there {CrashStats.ReportOnly}");
             if (CrashStats.ReportOnly > 0) text.Append($" (felt ~{CrashStats.ReportOnlyLateMs:0} ms late)");
             text.Append('\n');
+            text.Append($"gap here, ignored: crashes {CrashStats.ReportAcrossGap}, pushes {CrashStats.PushAcrossGap} (pushes felt {CrashStats.PushFelt})\n");
             text.Append($"snaps {CrashStats.Snaps} ({CrashStats.SnapsAfterCrash} after a crash)");
             if (CrashStats.PeakCount > 0) text.Append($"   off after crash avg {CrashStats.PeakErrorMetres:0.00} m");
             text.Append('\n');

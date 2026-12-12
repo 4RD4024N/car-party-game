@@ -115,6 +115,9 @@ namespace CarParty.Cars
             foreach (var wheel in wheels) wheel.ResetSpin();
         }
 
+        /// <summary>After <see cref="Reset"/>, for a car taken over at speed: no standstill brake (wheels and steering find their own way within a step or two).</summary>
+        public void StartRolling() => held = false;
+
         public void CancelLaunch()
         {
             engine.Reset();

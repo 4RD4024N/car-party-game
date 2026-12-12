@@ -129,6 +129,8 @@ namespace CarParty.Networking
             driveDeceleration = driveActive ? Mathf.Max(0f, deceleration) : 0f;
         }
 
+        public float LeadYawRate => leadYawRate;
+
         /// <summary>The last <see cref="Show"/> jumped straight to its goal (a teleport).</summary>
         public bool Snapped { get; private set; }
 
@@ -408,6 +410,22 @@ namespace CarParty.Networking
             }
             yaw = shownYaw;
             return shown;
+        }
+
+        /// <summary>
+        /// One step while the object is a real body here (a car in a crash): where it should come back to, predictions on top.
+        /// What is shown is where the body is. False when it is too far off (or teleported) to come back by itself.
+        /// </summary>
+        public bool Follow(Vector3 goal, Vector3 at, float atYaw, float dt, out Vector3 target)
+        {
+            StepPredictions(dt);
+            target = goal + offset;
+            Snapped = false;
+            LastError = Vector3.Distance(target, at);
+            if (!hasShown || LastError > Snap) return false;
+            shown = at;
+            shownYaw = Mathf.Repeat(atYaw, 360f);
+            return true;
         }
 
         void StepPredictions(float dt)

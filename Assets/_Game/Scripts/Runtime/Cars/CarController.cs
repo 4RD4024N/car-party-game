@@ -347,6 +347,7 @@ namespace CarParty.Cars
             get => simulate;
             set
             {
+                EndLoose();
                 simulate = value;
                 rb.isKinematic = !value || !IsInWorld;
                 sim?.Reset();
@@ -358,8 +359,154 @@ namespace CarParty.Cars
             }
         }
 
+        // ---- another player's car as a real body ----
+        // Another player's car is a kinematic proxy placed by its owner's states. Around a touch it becomes a real body here
+        // (Loose): the solver crashes two masses, it spins, tips and shoves the next car, on its own tyres and its owner's
+        // controls, and is led back to its owner's place by forces (ProxyPull, CarNetworkTransform.FollowLoose).
+
+        /// <summary>Off: other players' cars stay kinematic in crashes, as before (the network overlay's A/B switch).</summary>
+        public static bool LooseProxies = true;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetLooseSwitch() => LooseProxies = true;
+
+        const float LooseGap = 0.1f;        // m between the bodies: about to touch
+        const float LooseLead = 0.06f;      // s of their closing on top: a real body before the solver has them meet
+        const float LooseNearExtra = 0.3f;  // m farther before it counts as apart again
+        const float LooseApart = 0.3f;      // s apart before it goes back on rails
+        const float LooseSettled = 0.3f;    // m off at most then
+        const float MaxLooseApart = 2f;     // s apart: back on rails however far off
+        bool loose;
+        float looseTouchedAt, looseNearAt, looseCrashUntil, looseAgainAt;
+
+        /// <summary>A proxy that is a real body for now.</summary>
+        public bool Loose => loose;
+        // its body moves by forces here: driven here, or a loose proxy
+        bool Physical => simulate || loose;
+
+        bool CanLoosen => LooseProxies && !simulate && !loose && Time.time >= looseAgainAt && IsInWorld && sim != null && ProxyPathVelocity != null
+                          // on a loop or wall ride its owner's own gravity holds it
+                          && (StuntSurface.Count == 0 || Vector3.Dot(transform.up, Vector3.up) > 0.85f);
+
+        void Loosen()
+        {
+            if (!CanLoosen) return;
+            loose = true;
+            looseNearAt = Time.time;
+            looseTouchedAt = looseCrashUntil = float.NegativeInfinity;
+            boostShare = IsBoosting ? 1f : 0f;
+            sim.Reset();
+            sim.StartRolling();
+            rb.isKinematic = false;
+            rb.linearVelocity = lastVelocity = proxyVelocity = Vector3.ClampMagnitude(ProxyPathVelocity(), MaxProxySpeed);
+            rb.angularVelocity = lastAngularVelocity = Vector3.up * (ProxyYawRate != null ? ProxyYawRate() * Mathf.Deg2Rad : 0f);
+            CrashStats.Loosened++;
+        }
+
+        /// <summary>Back on rails: placed by its owner's states again, for at least <paramref name="rest"/> seconds (it could not come back by itself).</summary>
+        public void EndLoose(float rest = 0f)
+        {
+            if (!loose) return;
+            loose = false;
+            looseAgainAt = Time.time + rest;
+            if (!simulate) rb.isKinematic = true;
+            OnStuntSurface = false;
+            boostShare = 0f;
+            sim?.Reset();
+        }
+
+        /// <summary>Loose: a crash its owner's states cannot show for <paramref name="seconds"/>; nothing pulls it until then.</summary>
+        public void LetGo(float seconds)
+        {
+            if (loose) looseCrashUntil = Time.time + seconds;
+        }
+
+        /// <summary>Loose: nothing near it any more and it is about where its owner has it (<paramref name="error"/> m off).</summary>
+        public bool LooseOver(float error)
+        {
+            float apart = Time.time - Mathf.Max(looseNearAt, Mathf.Max(looseTouchedAt, looseCrashUntil));
+            return apart > MaxLooseApart || apart > LooseApart && error < LooseSettled;
+        }
+
+        /// <summary>Loose: this step's forces toward where its owner has it.</summary>
+        public void PullLoose(Vector3 goal, Vector3 goalVelocity, Quaternion goalRotation, float goalYawRate, float dt)
+        {
+            if (!loose || rb.isKinematic) return;
+            float hold = ProxyPull.Hold(Time.time, looseTouchedAt, looseCrashUntil);
+            Vector3 push = ProxyPull.Push(rb.linearVelocity, goal - rb.position, goalVelocity, hold, dt);
+            Vector3 twist = ProxyPull.Twist(rb.rotation, rb.angularVelocity, goalRotation, goalYawRate, hold, dt);
+            if (float.IsFinite(push.sqrMagnitude)) rb.AddForce(push, ForceMode.VelocityChange);
+            if (float.IsFinite(twist.sqrMagnitude)) rb.AddTorque(twist, ForceMode.VelocityChange);
+        }
+
+        // gap m between this car and other's proxy: near enough to touch within a few steps, it becomes a real body
+        void LoosenNear(CarController other, float gap)
+        {
+            if (other.simulate) return;
+            Vector3 closing = other.Velocity - Velocity;
+            closing.y = 0f;
+            float reach = LooseGap + closing.magnitude * LooseLead;
+            if (other.loose)
+            {
+                if (gap < reach + LooseNearExtra) other.looseNearAt = Time.time;
+                return;
+            }
+            if (gap < reach && Collides(other)) other.Loosen();
+        }
+
+        // not while the pair passes through each other (an echo's ghost, a mode without car contact)
+        bool Collides(CarController other) =>
+            bodyColliders.Count > 0 && other.bodyColliders.Count > 0 && bodyColliders[0] && other.bodyColliders[0]
+            && !Physics.GetIgnoreCollision(bodyColliders[0], other.bodyColliders[0]);
+
+        // a loose proxy's own step: tyres, suspension and engine under its owner's controls; no tank, air control or righting (its owner's business)
+        void LooseStep(float dt)
+        {
+            StuntSurfaceStep();
+            if (!Mathf.Approximately(twistGravity, 1f)) rb.AddForce(Physics.gravity * (twistGravity - 1f), ForceMode.Acceleration);
+            float throttle = Throttle;
+            if (BurnoutBraking && UsesDriftHandling) throttle = Mathf.Abs(ForwardSpeed) > .5f ? -Mathf.Sign(ForwardSpeed) : 0f;
+            boostShare = Mathf.MoveTowards(boostShare, IsBoosting ? 1f : 0f, dt / Mathf.Max(0.01f, boostRampTime));
+            sim.Step(throttle, InputEnabled ? steerInput : 0f, Handbrake, SpeedLimit, Mathf.Min(topReverseSpeed, SpeedLimit), dt,
+                gearbox.DriveFactor, boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor,
+                stuntAcceleration, OnStuntSurface, BurnoutBraking && !UsesDriftHandling, gearbox.CurrentGearTopSpeed, false);
+
+            // pushed into another player's car: that one gives way too
+            foreach (var other in All)
+            {
+                if (!other || other == this || !other.CanLoosen || !NearForGap(other)) continue;
+                LoosenNear(other, GapTo(other));
+            }
+        }
+
+        // a crash with other, worked out by the car driven here: this proxy leaves it as its owner's car will
+        void TakeLooseCrash(CarController other, Vector3 normal, bool shoved, in Shove shove)
+        {
+            if (!loose) return;
+            looseTouchedAt = Time.time;
+            ShareMomentum(other, normal);
+            if (!shoved) return;
+            rb.AddForce(shove.Push, ForceMode.VelocityChange);
+            rb.AddTorque(Vector3.up * shove.Yaw, ForceMode.VelocityChange);
+        }
+
+        // leaning on a loose proxy the solver moves both; what it gave the proxy goes to its owner
+        void ReportLoosePush(Collision collision, CarController other)
+        {
+            Vector3 centres = transform.position - other.transform.position;
+            centres.y = 0f;
+            if (!ContactOf(collision, centres, out _, out Vector3 normal)) return;
+            normal = CarContactNormal(other, normal);
+            float change = Mathf.Abs(Vector3.Dot(collision.impulse, normal)) / Mathf.Max(1f, other.rb.mass);
+            if (float.IsFinite(change) && change > MinLoosePush) RemotePushed?.Invoke(other, -normal * change);
+        }
+        const float MinLoosePush = 0.02f;   // m/s a physics step: less is two cars just resting on each other
+
+        /// <summary>Online: a proxy's yaw rate (degrees/s) as its owner drives it.</summary>
+        public Func<float> ProxyYawRate { get; set; }
+
         /// <summary>World velocity; estimated from movement on proxies, whose kinematic body reports none.</summary>
-        public Vector3 Velocity => simulate ? (rb ? rb.linearVelocity : Vector3.zero) : proxyVelocity;
+        public Vector3 Velocity => Physical ? (rb ? rb.linearVelocity : Vector3.zero) : proxyVelocity;
 
         bool inputEnabled = true;
         public bool InputEnabled
@@ -587,6 +734,14 @@ namespace CarParty.Cars
                 if (box) bodyBounds.Encapsulate(mesh.sharedMesh.bounds);
                 else bodyBounds = mesh.sharedMesh.bounds;
             }
+
+            bodyPoints.Clear();
+            bodyPointsAt = -1f;
+            if (box)
+                for (int i = 0; i < 8; i++)
+                    bodyPoints.Add(box.center + Vector3.Scale(box.size * 0.5f,
+                        new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f)));
+            if (bodyColliders.Count > (box ? 1 : 0) && hullMesh) bodyPoints.AddRange(hullMesh.vertices);
         }
 
         /// <summary>The body point nearest point (world; the point itself when inside). Out of the world: nearest point of BodyBounds.</summary>
@@ -607,6 +762,56 @@ namespace CarParty.Cars
             Vector3 local = transform.InverseTransformPoint(point);
             return transform.TransformPoint(Vector3.Max(bodyBounds.min, Vector3.Min(bodyBounds.max, local)));
         }
+
+        // corners of the body's colliders, in car space and where they are this physics step (ContactGap)
+        readonly List<Vector3> bodyPoints = new(), bodyPointsWorld = new();
+        float bodyPointsAt = -1f;
+
+        List<Vector3> BodyPointsNow()
+        {
+            if (bodyPointsAt == Time.fixedTime) return bodyPointsWorld;
+            bodyPointsAt = Time.fixedTime;
+            bodyPointsWorld.Clear();
+            var place = Matrix4x4.TRS(rb.position, rb.rotation, transform.lossyScale);
+            foreach (var p in bodyPoints) bodyPointsWorld.Add(place.MultiplyPoint3x4(p));
+            return bodyPointsWorld;
+        }
+
+        // gaps to other players' cars near this one, as shown here (ContactGap)
+        readonly Dictionary<CarController, ContactGap.Trail> gapTrails = new();
+        const float GapRange = 2f;          // m between the bodies' circles: farther, the cars count as nowhere near
+        // a report also waits for ticks and, a push, for its message (NetworkPlayer.PushSendInterval); the trip is added
+        const float ReportDelay = 0.15f;    // s
+        const float MaxReportAge = 0.5f;    // s
+
+        // where simulated, every physics step
+        void TrackGaps()
+        {
+            foreach (var other in All)
+            {
+                if (!other || other == this || other.simulate || !other.IsInWorld) continue;
+                if (!NearForGap(other)) continue;
+                if (!gapTrails.TryGetValue(other, out var trail)) gapTrails[other] = trail = new ContactGap.Trail();
+                float gap = GapTo(other);
+                trail.Add(Time.time, gap);
+                LoosenNear(other, gap);
+            }
+        }
+
+        bool NearForGap(CarController other)
+        {
+            float near = bodyBounds.extents.magnitude + other.bodyBounds.extents.magnitude + GapRange;
+            return (other.rb.position - rb.position).sqrMagnitude <= near * near;
+        }
+
+        float GapTo(CarController other) => ContactGap.Between(BodyPointsNow(), other.BodyPointsNow(),
+            rb.rotation * Vector3.forward, other.rb.rotation * Vector3.forward);
+
+        /// <summary>Where simulated: the least gap (m) shown here to another player's car around a contact its machine now reports, <paramref name="travel"/> seconds after sending.</summary>
+        public float GapAtReport(CarController other, float travel) =>
+            other && gapTrails.TryGetValue(other, out var trail)
+                ? trail.Least(Time.time - Mathf.Min(Mathf.Max(0f, travel) + ReportDelay, MaxReportAge))
+                : float.PositiveInfinity;
 
         /// <summary>How far <paramref name="point"/> is from the body's surface (0 inside it).</summary>
         public float BodyDistance(Vector3 point) => Vector3.Distance(point, ClosestBodyPoint(point));
@@ -1048,6 +1253,7 @@ namespace CarParty.Cars
         /// <summary>Moves the car, still. Boost refills unless an empty tank is waiting out its delay; freshStart (new round) always refills</summary>
         public void Teleport(Vector3 position, Quaternion rotation, bool freshStart = false)
         {
+            EndLoose();
             if (!rb.isKinematic)
             {
                 rb.linearVelocity = Vector3.zero;
@@ -1072,6 +1278,7 @@ namespace CarParty.Cars
             smoothedAcceleration = Vector3.zero;
             lean = leanVelocity = Vector2.zero;
             LastHitBy = null;
+            gapTrails.Clear();
         }
 
         /// <summary>Where simulated: a knock from outside (rocket, mine, shove): keeps keepSpeed of the speed, then a velocity change and yaw spin (rad/s).</summary>
@@ -1260,6 +1467,7 @@ namespace CarParty.Cars
         public void SetInWorld(bool inWorld)
         {
             if (IsInWorld == inWorld) return;
+            EndLoose();
             IsInWorld = inWorld;
             landing = default;
 
@@ -1292,6 +1500,7 @@ namespace CarParty.Cars
                 gearbox.Reset();
                 ResetDrivetrainFeedback();
             }
+            else if (loose) proxyVelocity = rb.linearVelocity;
             else if (ProxyPathVelocity != null)
             {
                 Vector3 path = ProxyPathVelocity();
@@ -1329,8 +1538,10 @@ namespace CarParty.Cars
             Vector3 measured = Vector3.ClampMagnitude((Velocity - lastVelocity) / Time.fixedDeltaTime, 50f);
             smoothedAcceleration = Vector3.Lerp(smoothedAcceleration, measured, 1f - Mathf.Exp(-Time.fixedDeltaTime / 0.12f));
             lastVelocity = Velocity;
-            lastAngularVelocity = simulate ? rb.angularVelocity : Vector3.zero;
+            lastAngularVelocity = Physical ? rb.angularVelocity : Vector3.zero;
+            if (loose) LooseStep(Time.fixedDeltaTime);
             if (!simulate || !IsInWorld) return;
+            TrackGaps();
             StuntSurfaceStep();
             // twist: moon gravity (part of the world's taken back off the car)
             if (!Mathf.Approximately(twistGravity, 1f)) rb.AddForce(Physics.gravity * (twistGravity - 1f), ForceMode.Acceleration);
@@ -1654,17 +1865,24 @@ namespace CarParty.Cars
             if (simulate && collision.rigidbody && collision.rigidbody.TryGetComponent(out CarController car) && car != this)
             {
                 lastTouch[car] = Time.time;
-                if (!car.simulate) PushProxy(collision, car);
+                if (car.loose) ReportLoosePush(collision, car);
+                else if (!car.simulate) PushProxy(collision, car);
                 RubAgainst(collision, car);
                 LimitCrashHop(); // pressed together after the hit, the solver keeps pushing the bodies apart, up too
             }
-            if (simulate && (!collision.rigidbody || !collision.rigidbody.GetComponent<CarController>()))
+            else if (loose && collision.rigidbody && collision.rigidbody.TryGetComponent(out CarController toucher) && toucher != this)
+            {
+                looseTouchedAt = Time.time;
+                RubAgainst(collision, toucher);
+                LimitCrashHop();
+            }
+            if (Physical && (!collision.rigidbody || !collision.rigidbody.GetComponent<CarController>()))
             {
                 NoteBodyOnGround(collision);
                 LimitKerbLaunch(collision);
                 StepUpKerb(collision);
             }
-            if (!simulate || roofFriction <= 0f) return;
+            if (!Physical || roofFriction <= 0f) return;
             if (Vector3.Dot(transform.up, Vector3.up) > OverUpness) return;
             if (collision.rigidbody && collision.rigidbody.GetComponent<CarController>()) return;
 
@@ -1820,9 +2038,28 @@ namespace CarParty.Cars
 
         float lastCrashTime = -1f;
 
+        // a loose proxy into the world or another proxy: the same limits as a car driven here, no hit raised (its owner's
+        // machine does that). With a car driven here that car works the crash out for both (OnCollisionEnter)
+        void LooseCollision(Collision collision)
+        {
+            if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other))
+            {
+                LimitKerbLaunch(collision);
+                StepUpKerb(collision);
+                return;
+            }
+            looseTouchedAt = Time.time;
+            if (other.simulate) return;
+            Vector3 centres = transform.position - other.transform.position;
+            centres.y = 0f;
+            if (ContactOf(collision, centres, out _, out Vector3 normal)) ShareMomentum(other, CarContactNormal(other, normal));
+            LimitCrashHop();
+        }
+
         void OnCollisionEnter(Collision collision)
         {
             // only the machine simulating this car reacts; proxies mirror the result
+            if (loose) LooseCollision(collision);
             if (!simulate) return;
             if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other))
             {
@@ -1846,6 +2083,7 @@ namespace CarParty.Cars
                 if (lastRemoteShoveFrom.TryGetValue(other, out float felt) && now - felt < HitEchoWindow)
                 {
                     UndoContact(normal);
+                    if (other.loose) other.UndoContact(normal);
                     Ghost(other);
                     CrashStats.SeenThereFirst++;
                     return;
@@ -1855,13 +2093,19 @@ namespace CarParty.Cars
                 if (lastShoveFrom.TryGetValue(other, out float shoved) && now - shoved < HitEchoWindow)
                 {
                     PushProxy(normal, other);
+                    other.TakeLooseCrash(this, -normal, false, default);
                     return;
                 }
+                // met before it was loosened (a jump in its place, a third car): a real body from here
+                if (Collides(other)) other.Loosen();
                 // online the other car is a kinematic proxy: the solver stops this car on it as on a wall; this car leaves as two real masses would
                 ShareMomentum(other, normal);
                 // the proxy is shown a little in the past: its own machine may never see this contact. Its shove as this machine saw the hit
                 // (momentum share included) goes to its owner, who drops it if it felt the same hit
-                if (other.ShoveFrom(this, point, -normal, out Shove theirs))
+                bool crashed = other.ShoveFrom(this, point, -normal, out Shove theirs);
+                other.TakeLooseCrash(this, -normal, crashed, theirs);
+                if (other.loose) other.LimitCrashHop();
+                if (crashed)
                 {
                     theirs.Push += -normal * (other.NormalSpeedAfter(this, -normal) - Vector3.Dot(other.lastVelocity, -normal));
                     RemoteBumped?.Invoke(other, theirs, point);
@@ -2064,7 +2308,7 @@ namespace CarParty.Cars
             normal = CarContactNormal(other, normal);
             // how hard they press: solver's push this step; against a proxy a wall's push, scaled by the mass share as ShareMomentum would
             float pressed = Mathf.Abs(Vector3.Dot(collision.impulse, normal)) / Mathf.Max(1f, rb.mass);
-            if (!other.simulate)
+            if (!other.Physical)
                 pressed *= Mathf.Max(1f, other.rb.mass) / (Mathf.Max(1f, rb.mass) + Mathf.Max(1f, other.rb.mass));
             Vector3 slide = other.lastVelocity - lastVelocity;
             slide -= normal * Vector3.Dot(slide, normal);
@@ -2096,11 +2340,17 @@ namespace CarParty.Cars
             if (float.IsFinite(change) && change > 0f) RemotePushed?.Invoke(other, theirs * change);
         }
 
-        /// <summary>Where simulated: other pushed this car on another machine (RemotePushed). Dropped while they touch here, this machine's contact already pushes them.</summary>
-        public void ApplyRemotePush(CarController other, Vector3 velocityChange)
+        /// <summary>Where simulated: other pushed this car on another machine (RemotePushed). Dropped while they touch here, this machine's contact already pushes them, and while a gap shows between them here (<see cref="ContactGap"/>).</summary>
+        public void ApplyRemotePush(CarController other, Vector3 velocityChange, float travel = 0f)
         {
             if (!simulate || rb.isKinematic || !IsInWorld || !other || other == this) return;
             if (lastTouch.TryGetValue(other, out float touched) && Time.time - touched < TouchMemory) return;
+            if (!ContactGap.PushCounts(GapAtReport(other, travel)))
+            {
+                CrashStats.PushAcrossGap++;
+                return;
+            }
+            CrashStats.PushFelt++;
             velocityChange.y = 0f;
             rb.AddForce(velocityChange, ForceMode.VelocityChange);
         }
@@ -2190,7 +2440,7 @@ namespace CarParty.Cars
             Impacted?.Invoke(in e);
         }
 
-        /// <summary>Where simulated: other crashed into this car on another machine (RemoteBumped). Applied like a local crash unless this car already felt it.</summary>
+        /// <summary>Where simulated: other crashed into this car on another machine (RemoteBumped). Applied like a local crash unless this car already felt it, weaker or not at all when a gap shows between them here (<see cref="ContactGap"/>).</summary>
         /// <param name="travel">Estimated seconds the report took to get here (for <see cref="CrashStats"/>).</param>
         public void ApplyRemoteShove(CarController other, Shove shove, Vector3 point, float travel = 0f)
         {
@@ -2199,6 +2449,18 @@ namespace CarParty.Cars
             // felt here from the cars meeting (not from an earlier report) within the echo window
             bool seenHere = lastShoveFrom.TryGetValue(other, out float metAt) && now - metAt < HitEchoWindow
                             && !(lastRemoteShoveFrom.TryGetValue(other, out float reportAt) && reportAt >= metAt);
+            if (!seenHere)
+            {
+                float share = ContactGap.CrashShare(GapAtReport(other, travel), shove.Impact);
+                if (share <= 0f)
+                {
+                    CrashStats.ReportAcrossGap++;
+                    return;
+                }
+                shove.Push *= share;
+                shove.Yaw *= share;
+                shove.Impact *= share;
+            }
             bool applied = ApplyShove(other, shove, point);
             if (applied) lastRemoteShoveFrom[other] = now;
             if (seenHere) CrashStats.AddBoth(applied, now - metAt);

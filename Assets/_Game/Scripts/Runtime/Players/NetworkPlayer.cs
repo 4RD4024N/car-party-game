@@ -425,15 +425,22 @@ namespace CarParty.Players
                     }
                     car.SetBoostRules(power, refill, delay);
                     var twist = inRound ? gm.Mutator : RoundMutator.None;
-                    car.SetRoundTwist(twist == RoundMutator.LowGravity ? 0.4f : 1f, twist == RoundMutator.Ice ? 0.45f : 1f,
-                        twist == RoundMutator.Turbo ? 1.5f : 1f);
+                    ApplyTwist(twist);
                     mirrored = inRound && twist == RoundMutator.MirrorSteer && !IsBot;
                     bool muffle = gm.Mode && gm.State is GameState.Countdown or GameState.Playing && gm.Mode.AllowsMuffle(this);
                     car.SetMuffleRules(muffle, rules.MuffleSecondsValue, rules.MuffleRefillValue);
                 }
             }
 
-            // proxies use it only to animate the steering wheels
+            else
+            {
+                // a proxy drives itself for a moment around a touch (CarController.Loose), by the same rules as its owner's car
+                var gm = GameManager.Instance;
+                if (gm && gm.IsSpawned)
+                    ApplyTwist(gm.State is GameState.Countdown or GameState.Playing ? gm.Mutator : RoundMutator.None);
+            }
+
+            // proxies use it to animate the steering wheels, and around a touch to drive
             var current = input.Value;
             // EMP: controls reversed; bots are owned by the host and get it too
             bool scrambled = IsOwner && Time.time < scrambledUntil;
@@ -461,6 +468,10 @@ namespace CarParty.Players
             car.SetProxyMuffled(current.Muffle);
             if (!IsOwner) car.SetProxyDrivetrain(drivetrain.Value);
         }
+
+        void ApplyTwist(RoundMutator twist) =>
+            car.SetRoundTwist(twist == RoundMutator.LowGravity ? 0.4f : 1f, twist == RoundMutator.Ice ? 0.45f : 1f,
+                twist == RoundMutator.Turbo ? 1.5f : 1f);
 
         void LateUpdate()
         {
@@ -679,14 +690,23 @@ namespace CarParty.Players
 
         void ApplyCarPush(NetworkPlayer by, Vector3 velocityChange)
         {
-            if (by && by.car && Finite(velocityChange)) car.ApplyRemotePush(by.car, velocityChange);
+            if (by && by.car && Finite(velocityChange)) car.ApplyRemotePush(by.car, velocityChange, TripFrom(by));
         }
 
         void ApplyCarHit(NetworkPlayer by, CarController.Shove shove, Vector3 point)
         {
             if (!by || !by.car || !Finite(point) || !Finite(shove.Push)) return;
-            float travel = by.networkTransform is CarNetworkTransform proxy ? proxy.OneWay : 0f;
-            car.ApplyRemoteShove(by.car, shove, point, travel);
+            car.ApplyRemoteShove(by.car, shove, point, TripFrom(by));
+        }
+
+        static float TripFrom(NetworkPlayer other) => other.networkTransform is CarNetworkTransform proxy ? proxy.OneWay : 0f;
+
+        // another machine's crash with this machine's own car, which shows a gap here: not felt (ApplyRemoteShove), so not heard either
+        static bool AcrossGap(NetworkPlayer reporter, NetworkPlayer hitBy, float equivalent)
+        {
+            if (!hitBy || hitBy != Local || reporter.IsOwner || !hitBy.car || !reporter.car) return false;
+            // two equal cars: the equivalent speed is the closing speed / √2 (ImpactEvent.EquivalentSpeed)
+            return ContactGap.CrashShare(hitBy.car.GapAtReport(reporter.car, TripFrom(reporter)), equivalent * 1.414f) <= 0f;
         }
 
         // only the owner or host may send; bounded on arrival since a NaN or huge impact would break dents and shake for good
@@ -712,7 +732,7 @@ namespace CarParty.Players
                 var visuals = by.car.GetComponent<CarVisuals>();
                 if (visuals) e.otherColor = visuals.Color;
             }
-            if (by && by.car && e.other == ImpactOther.Car && IsCarCrashEcho(by, e.equivalent))
+            if (by && by.car && e.other == ImpactOther.Car && (AcrossGap(this, by, e.equivalent) || IsCarCrashEcho(by, e.equivalent)))
             {
                 if (fx) fx.PlayDent(e);
                 return;

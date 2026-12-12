@@ -29,6 +29,7 @@ namespace CarParty.Networking
             player = GetComponent<NetworkPlayer>();
             // crashes with a proxy use its owner's speed, not the shown movement (which also catches up on errors)
             if (car) car.ProxyPathVelocity = () => lead.LeadVelocity;
+            if (car) car.ProxyYawRate = () => lead.LeadYawRate;
         }
 
         public float ViewLag => lead.ViewLag(this);
@@ -55,6 +56,7 @@ namespace CarParty.Networking
         {
             if (!IsSpawned || CanCommitToTransform) return;
             lead.PredictCrash(velocityChange, ReplyLag);
+            if (car) car.LetGo(Mathf.Clamp(ReplyLag + CrashStatesMargin, 0.15f, 0.6f));
             if (watchingCrash) CrashStats.AddPeakError(crashPeakError);
             watchingCrash = true;
             crashWatchFrom = Time.time;
@@ -99,19 +101,84 @@ namespace CarParty.Networking
             lead.SetDrive(true, yawRate, Mathf.Min(deceleration, DriveMaxDeceleration));
         }
 
+        // a car that is a real body here (CarController.Loose) comes back to its owner's place by forces
+        const float CrashStatesMargin = 0.1f; // s past the reply before the states' fitted velocity shows a crash
+        const float MaxFall = 0.75f;          // m below its owner's place: fell off something here only
+        const float StuckError = 1.5f, StuckTime = 1f; // m off for s: something is in its way
+        const float LostRest = 0.5f;          // s on rails after it could not come back by itself
+        const float TiltFade = 0.15f;         // s
+        float stuckFor;
+        // pitch and roll of the newest state (NGO's interpolation rests while loose)
+        Vector3 stateEuler;
+        // back on rails: what is left of the tilt the crash gave it here
+        Quaternion tiltLeft = Quaternion.identity;
+
+        // false: no longer loose (or never was), place it as usual
+        bool FollowLoose()
+        {
+            if (!car || !car.Loose) return false;
+            if (!lead.HasState || !CarController.LooseProxies)
+            {
+                EndLoose();
+                return false;
+            }
+            UpdateDrive();
+            lead.Extrapolate(lead.OneWayFromOwner(this), out Vector3 goal, out float goalYaw);
+            goal = ClearOfWalls(goal, goalYaw);
+            float dt = Time.fixedDeltaTime;
+            bool near = lead.Follow(goal, body.position, body.rotation.eulerAngles.y, dt, out Vector3 target);
+            WatchCrash();
+            stuckFor = lead.LastError > StuckError ? stuckFor + dt : 0f;
+            bool lost = !near || stuckFor > StuckTime || body.position.y < target.y - MaxFall;
+            if (lost || car.LooseOver(lead.LastError))
+            {
+                EndLoose(lost ? LostRest : 0f);
+                return false;
+            }
+            car.PullLoose(target, lead.LeadVelocity, Quaternion.Euler(stateEuler.x, goalYaw, stateEuler.z), lead.LeadYawRate, dt);
+            return true;
+        }
+
+        void EndLoose(float rest = 0f)
+        {
+            stuckFor = 0f;
+            Quaternion shown = body.rotation;
+            tiltLeft = Quaternion.Inverse(Quaternion.Euler(stateEuler.x, shown.eulerAngles.y, stateEuler.z)) * shown;
+            car.EndLoose(rest);
+        }
+
+        // sweep from the newest state to goal, stopped by walls; whole body swept, roof included
+        Vector3 ClearOfWalls(Vector3 goal, float goalYaw)
+        {
+            if (!car) return goal;
+            Vector3 from = lead.StatePosition;
+            Bounds shape = car.BodyBounds;
+            Vector3 scale = transform.lossyScale;
+            Quaternion facing = Quaternion.Euler(0f, goalYaw, 0f);
+            return from + ProxyLead.Clear(from + facing * Vector3.Scale(shape.center, scale),
+                Vector3.Scale(shape.extents, scale) * 0.9f, facing, 0f, goal - from);
+        }
+
         protected override void OnNetworkTransformStateUpdated(ref NetworkTransformState oldState, ref NetworkTransformState newState)
         {
             base.OnNetworkTransformStateUpdated(ref oldState, ref newState);
             if (CanCommitToTransform || !NetworkManager) return;
             lead.Receive(newState, GetSpaceRelativePosition(true), GetSpaceRelativeRotation(true).eulerAngles.y,
                 NetworkManager.ServerTime.FixedDeltaTime);
+            Vector3 euler = newState.HasRotAngleChange ? newState.GetRotation().eulerAngles : stateEuler;
+            if (newState.HasRotAngleX && float.IsFinite(euler.x)) stateEuler.x = euler.x;
+            if (newState.HasRotAngleZ && float.IsFinite(euler.z)) stateEuler.z = euler.z;
+            if (newState.IsTeleportingNextFrame && car && car.Loose) EndLoose();
         }
 
         public override void OnFixedUpdate()
         {
+            // before NGO's own step: it would place the body where the owner was
+            if (IsSpawned && !CanCommitToTransform && body && FollowLoose()) return;
             base.OnFixedUpdate();
             if (!IsSpawned || CanCommitToTransform || !body)
             {
+                if (car && car.Loose) EndLoose();
                 lead.Reset();
                 shownOnce = watchingCrash = false;
                 return;
@@ -128,21 +195,13 @@ namespace CarParty.Networking
                 return;
             }
 
-            // sweep from the newest state to now, stopped by walls
-            Vector3 from = lead.StatePosition;
-            if (car)
-            {
-                // whole body swept, roof included
-                Bounds shape = car.BodyBounds;
-                Vector3 scale = transform.lossyScale;
-                Quaternion facing = Quaternion.Euler(0f, goalYaw, 0f);
-                goal = from + ProxyLead.Clear(from + facing * Vector3.Scale(shape.center, scale),
-                    Vector3.Scale(shape.extents, scale) * 0.9f, facing, 0f, goal - from);
-            }
-
+            goal = ClearOfWalls(goal, goalYaw);
             Vector3 position = lead.Show(goal, goalYaw, Time.fixedDeltaTime, out float yaw);
             WatchCrash();
             Quaternion shownRotation = Quaternion.AngleAxis(Mathf.DeltaAngle(rotation.eulerAngles.y, yaw), Vector3.up) * rotation;
+            if (lead.Snapped) tiltLeft = Quaternion.identity;
+            tiltLeft = Quaternion.Slerp(tiltLeft, Quaternion.identity, 1f - Mathf.Exp(-Time.fixedDeltaTime / TiltFade));
+            shownRotation *= tiltLeft;
             if (lead.Snapped)
             {
                 // a jump, not a movement: MovePosition would sweep the body at hundreds of m/s and fling neighbours

@@ -17,6 +17,10 @@ namespace CarParty.Cars
         public static int ReportDropped, ReportToppedUp;
         /// <summary>Reports of a crash this machine never saw: felt only when the report came.</summary>
         public static int ReportOnly;
+        /// <summary>Reports (crashes, pushes) not felt because a gap showed between the cars here (ContactGap); pushes felt.</summary>
+        public static int ReportAcrossGap, PushAcrossGap, PushFelt;
+        /// <summary>Times another player's car became a real body here around a touch (CarController.Loose).</summary>
+        public static int Loosened;
         static float reportOnlyLate;
         /// <summary>Seconds from meeting here to the other side's report of the same crash.</summary>
         static float bothGap;
@@ -73,7 +77,7 @@ namespace CarParty.Cars
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset()
         {
-            SeenHere = SeenThereFirst = ReportDropped = ReportToppedUp = ReportOnly = Snaps = SnapsAfterCrash = 0;
+            SeenHere = SeenThereFirst = ReportDropped = ReportToppedUp = ReportOnly = ReportAcrossGap = PushAcrossGap = PushFelt = Loosened = Snaps = SnapsAfterCrash = 0;
             reportOnlyLate = bothGap = peakError = leadError = leadErrorMax = 0f;
             bothCount = peakCount = leadCount = 0;
         }
