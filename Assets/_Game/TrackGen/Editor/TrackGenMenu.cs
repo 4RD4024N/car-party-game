@@ -388,6 +388,7 @@ namespace CarParty.TrackGen.EditorTools
             {
                 importer.alphaIsTransparency = true;
                 importer.wrapMode = TextureWrapMode.Clamp;
+                importer.isReadable = true; // the land is built as the map loads: without it a build shows no grass
                 importer.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);

@@ -248,6 +248,7 @@ namespace CarParty.CombatGen.EditorTools
             var from = (TextureImporter)AssetImporter.GetAtPath(TrackGenMaterials + "T_TrackGen_GrassBlades.png");
             if (importer && from)
             {
+                importer.isReadable = true; // the land is built as the map loads: without it a build shows no grass
                 importer.alphaIsTransparency = true;
                 importer.wrapMode = from.wrapMode;
                 importer.mipmapEnabled = from.mipmapEnabled;
