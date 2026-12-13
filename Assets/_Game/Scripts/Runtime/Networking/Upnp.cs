@@ -176,7 +176,12 @@ namespace CarParty.Networking
         static async Task<(string controlUrl, string serviceType)> FindWanService(string location)
         {
             string xml;
-            try { xml = await http.GetStringAsync(location); }
+            try
+            {
+                using var response = await http.GetAsync(location);
+                if (!response.IsSuccessStatusCode) return (null, null);
+                xml = await ReadText(response.Content);
+            }
             catch (Exception) { return (null, null); }
 
             var doc = new XmlDocument { XmlResolver = null };
@@ -247,9 +252,12 @@ namespace CarParty.Networking
             };
             request.Headers.TryAddWithoutValidation("SOAPAction", $"\"{serviceType}#{action}\"");
             using var response = await http.SendAsync(request);
-            string body = await response.Content.ReadAsStringAsync();
-            return (response.IsSuccessStatusCode, body);
+            return (response.IsSuccessStatusCode, await ReadText(response.Content));
         }
+
+        // not ReadAsStringAsync: it throws on the quoted charset="utf-8" that TP-Link and other routers send
+        static async Task<string> ReadText(HttpContent content)
+            => Encoding.UTF8.GetString(await content.ReadAsByteArrayAsync()).TrimStart('\uFEFF');
 
         static string Element(string xml, string name)
         {

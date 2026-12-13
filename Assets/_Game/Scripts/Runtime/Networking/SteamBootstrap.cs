@@ -64,7 +64,56 @@ namespace CarParty.Networking
                      | Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Public;
             if (!SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable, mode))
                 Debug.LogWarning("[Steam] Could not enable direct P2P (ICE); links stay on the relay");
+            AddStunServers();
             if (Debug.isDebugBuild) LogRendezvous();
+        }
+
+        // Steam knows one STUN server; when it gives no answer this PC never learns its outside address and the link stays on
+        // the relay ("Failed to determine our public address via STUN"). Public ones go in front, Steam's own stays last.
+        static readonly (string host, int port)[] stunServers = { ("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302) };
+        const float SteamStunWait = 10f;
+
+        static async void AddStunServers()
+        {
+            try
+            {
+                // names looked up here: Steam would do it while connecting, holding its lock
+                var lookups = System.Array.ConvertAll(stunServers, server => LookUp(server.host, server.port));
+                var found = new System.Collections.Generic.List<string>();
+                foreach (string address in await System.Threading.Tasks.Task.WhenAll(lookups))
+                    if (address != null) found.Add(address);
+                if (found.Count == 0) return;
+
+                // Steam's own arrives with its network config, a moment after start
+                string own = null;
+                for (float until = Time.realtimeSinceStartup + SteamStunWait; IsReady && Time.realtimeSinceStartup < until;)
+                {
+                    own = GetGlobalString(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_STUN_ServerList);
+                    if (!string.IsNullOrEmpty(own)) break;
+                    await System.Threading.Tasks.Task.Delay(250);
+                }
+                if (!IsReady) return;
+                if (!string.IsNullOrEmpty(own))
+                    foreach (string server in own.Split(','))
+                        if (!found.Contains(server)) found.Add(server);
+
+                string list = string.Join(",", found);
+                if (SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_STUN_ServerList, list))
+                    Debug.Log("[Steam] STUN servers: " + list);
+                else Debug.LogWarning("[Steam] Could not add STUN servers; Steam's own is used");
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Steam] STUN servers not added: " + e.Message); }
+        }
+
+        static async System.Threading.Tasks.Task<string> LookUp(string host, int port)
+        {
+            try
+            {
+                foreach (var address in await System.Net.Dns.GetHostAddressesAsync(host))
+                    if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) return $"{address}:{port}";
+            }
+            catch (System.Net.Sockets.SocketException) { }
+            return null;
         }
 
         // editor and dev builds: Steam's own account of how each P2P link picks its route (ICE candidates, why not direct)
@@ -88,6 +137,32 @@ namespace CarParty.Networking
                     System.IntPtr.Zero, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32, arg);
             }
             finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(arg); }
+        }
+
+        static bool SetGlobal(ESteamNetworkingConfigValue key, string value)
+        {
+            var arg = System.Runtime.InteropServices.Marshal.StringToHGlobalAnsi(value);
+            try
+            {
+                return SteamNetworkingUtils.SetConfigValue(key, ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global,
+                    System.IntPtr.Zero, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_String, arg);
+            }
+            finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(arg); }
+        }
+
+        static string GetGlobalString(ESteamNetworkingConfigValue key)
+        {
+            const int Size = 1024;
+            var buffer = System.Runtime.InteropServices.Marshal.AllocHGlobal(Size);
+            try
+            {
+                ulong size = Size;
+                var result = SteamNetworkingUtils.GetConfigValue(key, ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global,
+                    System.IntPtr.Zero, out _, buffer, ref size);
+                return result >= ESteamNetworkingGetConfigValueResult.k_ESteamNetworkingGetConfigValue_OK
+                    ? System.Runtime.InteropServices.Marshal.PtrToStringAnsi(buffer) : null;
+            }
+            finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(buffer); }
         }
 
         void Update()
