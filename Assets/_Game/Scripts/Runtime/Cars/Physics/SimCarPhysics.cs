@@ -118,6 +118,9 @@ namespace CarParty.Cars
         /// <summary>After <see cref="Reset"/>, for a car taken over at speed: no standstill brake (wheels and steering find their own way within a step or two).</summary>
         public void StartRolling() => held = false;
 
+        /// <summary>Share of the help that holds the car to its steering (yaw assist, sideways hold, ESP): less right after a crash (<see cref="CrashFeel"/>).</summary>
+        public float AssistScale { get; set; } = 1f;
+
         public void CancelLaunch()
         {
             engine.Reset();
@@ -368,7 +371,7 @@ namespace CarParty.Cars
             }
             if (handbrake) return;
             float stabilize = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 12f, slip)) * (1f - driftBlend);
-            body.AddForce(-right * Mathf.Clamp(sideSpeed * profile.sidewaysStability, -5f, 5f) * stabilize * (1f - .7f * RearLaunchSlip),
+            body.AddForce(-right * Mathf.Clamp(sideSpeed * profile.sidewaysStability, -5f, 5f) * AssistScale * stabilize * (1f - .7f * RearLaunchSlip),
                 ForceMode.Acceleration);
             float roadBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
             float rate = YawRateAt(speed, profile.yawRateLowSpeed, profile.yawRateHighSpeed);
@@ -379,7 +382,7 @@ namespace CarParty.Cars
             {
                 float slideFade = 1f - Mathf.Clamp01(slip / 18f) * 0.85f * (1f - roadBlend);
                 float yawError = desiredYaw - Vector3.Dot(body.angularVelocity, up);
-                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * slideFade * (1f - driftBlend) * (1f - .7f * RearLaunchSlip),
+                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * AssistScale * slideFade * (1f - driftBlend) * (1f - .7f * RearLaunchSlip),
                     -profile.yawAssistLimit, profile.yawAssistLimit);
                 body.AddTorque(up * yawAcceleration, ForceMode.Acceleration);
             }
@@ -520,10 +523,10 @@ namespace CarParty.Cars
             StabilityControlActive = true;
             for (int i = 0; i < driveShare.Length; i++) driveShare[i] *= profile.espThrottleShare;
             if (!oversteer && !sliding) return 0f;
-            Vector3 turn = hullUp * (-error * profile.espYawGain);
+            Vector3 turn = hullUp * (-error * profile.espYawGain * AssistScale);
             body.AddTorque(turn, ForceMode.Acceleration);
             stepTurn += turn;
-            return brakeForce * profile.espBrakeShare;
+            return brakeForce * profile.espBrakeShare * AssistScale;
         }
 
         // tyres are far stiffer than the rest: solved once per step the force overshoots and shakes the car apart,

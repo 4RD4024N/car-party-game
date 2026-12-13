@@ -18,17 +18,21 @@ namespace CarParty.Impact
             Spectator,
         }
 
-        public static void Play(in ImpactEvent e, Viewer viewer)
+        /// <param name="gave">The viewer's car is the one that hit <paramref name="e"/>'s: the blow came from the other side.</param>
+        public static void Play(in ImpactEvent e, Viewer viewer, bool gave = false)
         {
             if (viewer == Viewer.None) return;
             var tier = e.Tier;
+            float scale = viewer == Viewer.Spectator ? 0.5f : 1f;
+            // the car is knocked one way, the view lags the other: where the blow came from
+            float nudge = Nudge(e);
+            if (nudge > 0f) CameraShake.Push(gave ? e.normal : -e.normal, nudge * scale);
             if (tier == ImpactTier.Touch)
             {
-                // a touch shakes nothing, hands feel a faint tick
-                if (viewer == Viewer.Driver) Rumble.Add(0.05f, 0.18f, 0.05f);
+                // a touch shakes nothing, hands feel a tick
+                if (viewer == Viewer.Driver && e.other != ImpactOther.Weapon) Rumble.Add(0.1f, 0.3f, 0.07f);
                 return;
             }
-            float scale = viewer == Viewer.Spectator ? 0.5f : 1f;
             CameraShake.Add(Shake(e) * scale);
             // a smash or worse sends a ring through the picture; the shake setting tames it with the rest
             if (tier >= ImpactTier.Smash)
@@ -41,7 +45,7 @@ namespace CarParty.Impact
             float w = e.Weight;
             switch (tier)
             {
-                case ImpactTier.Hit: Rumble.Add(0.25f + 0.3f * w, 0.25f, 0.09f); break;
+                case ImpactTier.Hit: Rumble.Add(0.35f + 0.5f * w, 0.35f, 0.11f); break;
                 case ImpactTier.Smash: Rumble.Add(0.55f + 0.3f * w, 0.4f, 0.16f); break;
                 default:
                     Rumble.Add(1f, 0.6f, 0.28f);
@@ -51,9 +55,22 @@ namespace CarParty.Impact
             }
         }
 
-        /// <summary>Trauma e adds to camera shake: 0 for a touch, then by equivalent speed.</summary>
+        /// <summary>Trauma e adds to camera shake: 0 for a touch, then by equivalent speed. The shake shows its square (CameraShake), so in proportion to the speed a light hit was lost: the power makes what shows rise about evenly.</summary>
         public static float Shake(in ImpactEvent e) =>
-            e.Tier == ImpactTier.Touch ? 0f : Mathf.Clamp01(e.equivalent / 25f);
+            e.Tier == ImpactTier.Touch ? 0f : Mathf.Pow(Mathf.Clamp01(e.equivalent / 25f), 0.6f);
+
+        /// <summary>Shove (0..1) e gives the view along the blow: a touch a little one, a wreck a whole one; none for weapon knocks and light props.</summary>
+        public static float Nudge(in ImpactEvent e) =>
+            e.other == ImpactOther.Weapon || !(e.equivalent >= 0.7f) ? 0f : Mathf.Lerp(0.12f, 1f, Mathf.InverseLerp(0.7f, 20f, e.equivalent));
+
+        /// <summary>This machine looks at that car: its own, or the one it spectates.</summary>
+        public static bool Watches(Players.NetworkPlayer car)
+        {
+            var local = Players.NetworkPlayer.Local;
+            if (local && car == local) return true;
+            var cam = Camera.main ? Camera.main.GetComponent<ChaseCamera>() : null;
+            return cam && cam.SpectatedPlayer == car;
+        }
 
         /// <summary>Who on this machine feels a hit on hitCar given by otherCar.</summary>
         public static Viewer ViewerOf(Players.NetworkPlayer hitCar, Players.NetworkPlayer otherCar)

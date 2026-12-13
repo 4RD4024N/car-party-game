@@ -2319,7 +2319,7 @@ MonoBehaviour:
   minBumpSpeed: 3
   bumpSpin: 0.08
   carRubFriction: 0.3
-  impactLeanKick: {x: 10, y: 75}
+  impactLeanKick: {x: 26, y: 130}
   minCrashSpeed: 3
   tintRenderers: []
   bodyRollPerG: 2.5
