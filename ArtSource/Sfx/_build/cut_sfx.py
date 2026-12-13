@@ -187,12 +187,9 @@ def surface(name, patterns, maxlen, extra=None, mode="onset"):
     for k, y in enumerate(takes[:3]):
         save(y, f"Impact_{name}{k}")
 
-surface("Plastic", ["Car_bumping_into_a_h_#2-*", "Car_bumping_into_a_h_#3-*"], 0.4, extra=(0, 1.08))
-surface("Wood", ["Car_hitting_a_wooden_#1-*158867*", "Car_hitting_a_wooden_#3-*158867*", "Car_hitting_a_wooden_#4-*"], 0.4)
+# metal, wood, plastic and concrete knocks are mixed from recordings: mix_cc0_impacts.py; then run tighten_impacts.py
 surface("WoodCrack", ["Car_smashing_through_#1-*", "Car_smashing_through_#2-*", "Car_smashing_through_#3-*"], 0.9)
-surface("Concrete", ["solid_Car_impact_a_c_#1-*", "solid_Car_impact_a_c_#2-*"], 0.6, extra=(0, 0.92))
 surface("Gravel", ["Car_landing_on_grave_#1-*", "Car_landing_on_grave_#2-*", "Car_landing_on_grave_#3-*"], 0.8, mode="peak")
-surface("Metal", ["Car_slamming_into_a__#3-*", "Car_slamming_into_a__#4-*"], 0.7, extra=(1, 1.07))
 surface("Ball", ["football_shot_#2-*", "football_shot_#3-*", "football_shot_no_rev_#2-*"], 0.35)
 surface("Glass", ["glass_break_#1-*", "glass_break_#2-*", "glass_break_#3-*"], 1.0)
 
