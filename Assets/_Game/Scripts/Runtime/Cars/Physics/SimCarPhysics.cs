@@ -118,6 +118,34 @@ namespace CarParty.Cars
         /// <summary>After <see cref="Reset"/>, for a car taken over at speed: no standstill brake (wheels and steering find their own way within a step or two).</summary>
         public void StartRolling() => held = false;
 
+        /// <summary>The engine's pull at its revs, as a share of its full one, and the revs (0..1); from the gearbox, before each step.</summary>
+        public float EnginePull { get; set; } = 1f;
+        public float EngineRevs { get; set; } = 0.5f;
+
+        /// <summary>Speed (m/s) the engine-driven tyres' tread runs at: over the car's when they spin.</summary>
+        public float DrivenTread(float ground)
+        {
+            float total = 0f;
+            int count = 0;
+            foreach (var wheel in drivenSet)
+            {
+                if (!IsDriven(wheel.Source)) continue;
+                total += wheel.SurfaceSpeedOr(ground);
+                count++;
+            }
+            return count > 0 ? total / count : ground;
+        }
+
+        /// <summary>Degrees between where the car points and where it goes (0 at a walk).</summary>
+        public float SlideAngle
+        {
+            get
+            {
+                Vector3 local = Quaternion.Inverse(body.rotation) * body.linearVelocity;
+                return new Vector2(local.x, local.z).sqrMagnitude < 9f ? 0f : Mathf.Atan2(Mathf.Abs(local.x), Mathf.Abs(local.z)) * Mathf.Rad2Deg;
+            }
+        }
+
         /// <summary>Share of the help that holds the car to its steering (yaw assist, sideways hold, ESP): less right after a crash (<see cref="CrashFeel"/>).</summary>
         public float AssistScale { get; set; } = 1f;
 
@@ -208,7 +236,7 @@ namespace CarParty.Cars
             float tread = DrivenTreadSpeed(forwardSpeed);
             float maxDrive = profile.maxDrivePerKg * body.mass;
             float highSpeedPower = profile.power * (1f + 0.18f * Mathf.InverseLerp(14f, 28f, Mathf.Abs(tread)));
-            float drive = Mathf.Min(maxDrive, highSpeedPower / Mathf.Max(Mathf.Abs(tread), 1f)) * easedThrottle * driveFactor;
+            float drive = Mathf.Min(maxDrive, highSpeedPower / Mathf.Max(Mathf.Abs(tread), 1f)) * easedThrottle * driveFactor * EnginePull;
             if (serviceBrake) drive = 0f;
             ReleasedForce = 0f;
             if (LaunchBlend > 0f)
@@ -231,7 +259,8 @@ namespace CarParty.Cars
             else engine.Reset();
             // engine braking off the throttle, fading in as it lifts and out with the clutch
             float brakeCut = 1f - Mathf.Clamp01(brake / Mathf.Max(1f, brakeForce));
-            drive -= Mathf.Sign(forwardSpeed) * profile.engineBrakePerKg * body.mass
+            // the higher it turns, the more it holds back: a low gear brakes the car
+            drive -= Mathf.Sign(forwardSpeed) * profile.engineBrakePerKg * Mathf.Lerp(0.5f, 1.6f, EngineRevs) * body.mass
                      * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2f) * (1f - Mathf.Abs(easedThrottle)) * brakeCut * driveFactor;
 
             if (PreparingLaunch && wheels.Length > 0)

@@ -34,7 +34,7 @@ namespace CarParty.Tests
             readonly GameObject car;
             public readonly Rigidbody body;
             public readonly SimCarPhysics sim;
-            readonly Gearbox gearbox = new();
+            public readonly Gearbox gearbox = new();
             readonly float top;
             public float time;
 
@@ -70,7 +70,7 @@ namespace CarParty.Tests
                 sim = new SimCarPhysics(car.transform, body, wheels, radius, ~0, profile) { MaxSteerAngle = Field<float>("maxSteerAngle") };
                 sim.Setup();
                 top = Field<float>("topSpeed") * tuning.topSpeedScale;
-                gearbox.Configure(tuning.gearCount, tuning.shiftTime, top);
+                gearbox.Configure(tuning.gearCount, tuning.shiftTime, top, tuning.engineSound);
                 Physics.SyncTransforms();
                 for (int k = 0; k < 60; k++) Step(0f, 0f);
                 time = 0f;
@@ -104,7 +104,9 @@ namespace CarParty.Tests
 
             public void Step(float throttle, float steer)
             {
-                gearbox.Step(Speed, throttle, Dt);
+                gearbox.Step(Speed, throttle, Dt, sim.DrivenTread(Speed), sim.SlideAngle > 14f);
+                sim.EnginePull = gearbox.Pull;
+                sim.EngineRevs = gearbox.Rpm;
                 sim.Step(throttle, steer, false, top, 10f, Dt, gearbox.DriveFactor, gearTopSpeed: gearbox.CurrentGearTopSpeed);
                 Physics.Simulate(Dt);
                 time += Dt;
@@ -235,21 +237,10 @@ namespace CarParty.Tests
 
         static List<Feel> MeasureAll(Func<string, bool> wanted, bool overrides)
         {
-            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
             var trial = overrides ? Overrides() : new Dictionary<string, string>();
             var feels = new List<Feel>();
-            var mode = Physics.simulationMode;
-            var held = new List<Rigidbody>();
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.hideFlags = HideFlags.DontSave;
-            floor.transform.position = Origin + Vector3.down * 0.5f;
-            floor.transform.localScale = new Vector3(4000f, 1f, 4000f);
-            try
+            OnPlain(library =>
             {
-                // whatever else is open must not fall while the bench runs
-                foreach (var other in Object.FindObjectsByType<Rigidbody>(FindObjectsInactive.Exclude))
-                    if (!other.isKinematic) { other.isKinematic = true; held.Add(other); }
-                Physics.simulationMode = SimulationMode.Script;
                 for (int i = 0; i < library.Count; i++)
                 {
                     var entry = library[i];
@@ -263,6 +254,26 @@ namespace CarParty.Tests
                         }
                     feels.Add(Measure(entry, tuning));
                 }
+            });
+            return feels;
+        }
+
+        static void OnPlain(Action<CarModelLibrary> run)
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
+            var mode = Physics.simulationMode;
+            var held = new List<Rigidbody>();
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.hideFlags = HideFlags.DontSave;
+            floor.transform.position = Origin + Vector3.down * 0.5f;
+            floor.transform.localScale = new Vector3(4000f, 1f, 4000f);
+            try
+            {
+                // whatever else is open must not fall while the bench runs
+                foreach (var other in Object.FindObjectsByType<Rigidbody>(FindObjectsInactive.Exclude))
+                    if (!other.isKinematic) { other.isKinematic = true; held.Add(other); }
+                Physics.simulationMode = SimulationMode.Script;
+                run(library);
             }
             finally
             {
@@ -270,7 +281,6 @@ namespace CarParty.Tests
                 foreach (var other in held) other.isKinematic = false;
                 Object.DestroyImmediate(floor);
             }
-            return feels;
         }
 
         [Test]
@@ -287,6 +297,108 @@ namespace CarParty.Tests
             Directory.CreateDirectory(Folder);
             File.WriteAllText(Path.Combine(Folder, "feel.txt"), text.ToString());
             TestContext.WriteLine(text);
+        }
+
+        /// <summary>One car through a drive, step by step: launch, corner on the gas, lift, cruise, stab of the gas, brake.</summary>
+        static void Drive(string name, Action<Rig, string> each)
+        {
+            OnPlain(library =>
+            {
+                for (int i = 0; i < library.Count; i++)
+                {
+                    if (library[i].displayName != name) continue;
+                    using var rig = new Rig(library[i], Copy(library[i].tuning));
+                    void Phase(string what, float seconds, float throttle, float steer)
+                    {
+                        for (float t = 0f; t < seconds; t += Dt)
+                        {
+                            rig.Step(throttle, steer);
+                            each(rig, what);
+                        }
+                    }
+                    Phase("launch", 4f, 1f, 0f);
+                    Phase("lift", 1f, 0f, 0f);
+                    Phase("cruise", 5f, 0.25f, 0f);
+                    Phase("stab", 1.5f, 1f, 0f);
+                    Phase("brake", 3f, -1f, 0f);
+                }
+            });
+        }
+
+        // the chain as one: what the tyres do is what the revs do
+        [Test]
+        public void RevsFollowTheWheels()
+        {
+            float spunRevs = 0f, grippedRevs = 1f, spunSpeed = 0f, cruise = 0f, stab = 0f, longest = 0f, limited = 0f;
+            int cruiseGear = 0, stabGear = 99, brakeGear = 99, shifts = 0, was = 1;
+            float brakeRevs = 0f;
+            Drive("Charger", (rig, what) =>
+            {
+                var g = rig.gearbox;
+                if (g.Gear != was) { shifts++; was = g.Gear; }
+                limited = g.Limiting ? limited + Dt : 0f;
+                longest = Mathf.Max(longest, limited);
+                if (what == "launch" && rig.WheelSpin > 4f && g.Rpm > spunRevs) { spunRevs = g.Rpm; spunSpeed = rig.Speed; }
+                if (what == "launch" && g.Gear == 2 && !g.Shifting && rig.WheelSpin < 1.5f) grippedRevs = Mathf.Min(grippedRevs, g.Rpm);
+                if (what == "cruise") { cruise = g.Rpm; cruiseGear = g.Gear; }
+                if (what == "stab") { stab = Mathf.Max(stab, g.Rpm); stabGear = Mathf.Min(stabGear, g.Gear); }
+                if (what == "brake" && rig.Speed is > 8f and < 12f) { brakeGear = Mathf.Min(brakeGear, g.Gear); brakeRevs = Mathf.Max(brakeRevs, g.Rpm); }
+            });
+            Assert.That(spunRevs, Is.GreaterThan(0.9f), "spinning tyres send the revs up");
+            Assert.That(spunSpeed, Is.LessThan(14f), "long before the car is as fast");
+            Assert.That(grippedRevs, Is.LessThan(0.7f), "they bite, the revs fall");
+            Assert.That(longest, Is.LessThan(0.8f), "not left on the limiter");
+            Assert.That(cruise, Is.LessThan(0.55f), "light gas, low revs");
+            Assert.That(stabGear, Is.LessThan(cruiseGear), "a stab of the gas takes a lower gear");
+            Assert.That(stab, Is.GreaterThan(cruise + 0.25f));
+            Assert.That(brakeGear, Is.LessThan(cruiseGear), "down the gears on the brake");
+            Assert.That(brakeRevs, Is.GreaterThan(0.35f), "with the revs up");
+            Assert.That(shifts, Is.LessThan(12), "no hunting for a gear");
+        }
+
+        [Test]
+        public void LightGasShiftsEarlierThanFull()
+        {
+            float At(float pedal)
+            {
+                var box = new Gearbox();
+                box.Configure(5, 0.3f, 30f);
+                for (float v = 0f; v < 40f; v += 0.04f)
+                {
+                    box.Step(v, pedal, Dt);
+                    if (box.Gear == 2) return v;
+                }
+                return 99f;
+            }
+            Assert.That(At(0.2f), Is.LessThan(At(1f) * 0.8f));
+        }
+
+        [Test]
+        public void NoShiftInASlide()
+        {
+            var box = new Gearbox();
+            box.Configure(5, 0.3f, 30f);
+            for (int i = 0; i < 100; i++) box.Step(8f, 0.6f, Dt);
+            int gear = box.Gear;
+            for (int i = 0; i < 20; i++) box.Step(12f, 0.6f, Dt, 12f, true);
+            Assert.That(box.Gear, Is.EqualTo(gear));
+        }
+
+        [Test]
+        public void Trace([Values("Charger", "Hatchback", "Fütüristik")] string name)
+        {
+            var text = new StringBuilder("phase    time  km/h  tread  gear  revs  pull drive  spin\n");
+            int n = 0;
+            Drive(name, (rig, what) =>
+            {
+                if (n++ % 5 != 0) return;
+                var g = rig.gearbox;
+                text.Append(string.Format(CultureInfo.InvariantCulture, "{0,-7} {1,5:0.0} {2,5:0} {3,6:0} {4,5} {5,5:0.00} {6,5:0.00} {7,5:0.00} {8,5:0.0}\n",
+                    what, rig.time, rig.Speed * 3.6f, rig.sim.DrivenTread(rig.Speed) * 3.6f, g.Gear, g.Rpm, g.Pull, g.DriveFactor, rig.WheelSpin));
+            });
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(Path.Combine(Folder, $"trace_{name}.txt"), text.ToString());
+            Assert.That(n, Is.GreaterThan(0));
         }
 
         [Test]

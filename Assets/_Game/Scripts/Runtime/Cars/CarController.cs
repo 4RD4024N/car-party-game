@@ -242,10 +242,12 @@ namespace CarParty.Cars
 
         public Rigidbody Body => rb;
         public SimCarPhysics Sim => sim;
+        /// <summary>The base car every model's tuning is laid over; after a change (the drive lab) ApplyTuning takes it up.</summary>
+        public SimCarProfile BaseProfile => simProfile;
         /// <summary>Automatic gearbox: gear and revs for sound.</summary>
         public Gearbox Gearbox => gearbox;
         public float EngineRpm => !simulate && hasProxyDrivetrain ? proxyEngineRpm : sim != null ? Mathf.Lerp(gearbox.Rpm, sim.Engine.Rpm, sim.LaunchBlend) : gearbox.Rpm;
-        public float EngineLoad => !simulate && hasProxyDrivetrain ? proxyEngineLoad : sim != null ? Mathf.Lerp(Mathf.Abs(Throttle), sim.Engine.Load, sim.LaunchBlend) : Mathf.Abs(Throttle);
+        public float EngineLoad => !simulate && hasProxyDrivetrain ? proxyEngineLoad : sim != null ? Mathf.Lerp(Mathf.Abs(sim.EasedThrottle), sim.Engine.Load, sim.LaunchBlend) : Mathf.Abs(Throttle);
         public bool EngineLimiting => !simulate && hasProxyDrivetrain ? proxyDrivetrain.Limiting : sim != null && sim.LaunchBlend > 0f ? sim.Engine.Limiting : gearbox.Limiting;
         public bool UsesDriftHandling => Handling == CarHandling.Drift || Handling == CarHandling.DriftMode;
         public bool HasTireFeedback => simulate ? sim != null : hasProxyDrivetrain;
@@ -802,7 +804,7 @@ namespace CarParty.Cars
             topSpeed = baseTopSpeed * value.topSpeedScale;
             topReverseSpeed = baseTopReverseSpeed * Mathf.Min(1f, value.topSpeedScale);
             boostAcceleration = baseBoostAcceleration * value.boostScale;
-            gearbox.Configure(value.gearCount, value.shiftTime, topSpeed * TwistTopSpeed);
+            gearbox.Configure(value.gearCount, value.shiftTime, topSpeed * TwistTopSpeed, value.engineSound);
             ConfigureSim();
             if (changed) { sim?.Reset(); ResetDrivetrainFeedback(); }
             TuningChanged?.Invoke();
@@ -825,7 +827,7 @@ namespace CarParty.Cars
             twistGrip = grip;
             twistEngine = engine;
             if (!awake) return;
-            if (tuning != null) gearbox.Configure(tuning.gearCount, tuning.shiftTime, topSpeed * TwistTopSpeed);
+            if (tuning != null) gearbox.Configure(tuning.gearCount, tuning.shiftTime, topSpeed * TwistTopSpeed, tuning.engineSound);
             else gearbox.Configure(5, 0.25f, topSpeed * TwistTopSpeed);
             ConfigureSim();
         }
@@ -1372,7 +1374,8 @@ namespace CarParty.Cars
                 steer = Mathf.Clamp(steer + WearPull, -1f, 1f);
             }
             bool handbrake = InputEnabled && handbrakeInput;
-            gearbox.Step(ForwardSpeed, throttle, dt);
+            if (sim != null) gearbox.Step(ForwardSpeed, throttle, dt, sim.DrivenTread(ForwardSpeed), sim.SlideAngle > GearHoldSlide);
+            else gearbox.Step(ForwardSpeed, throttle, dt);
 
             if (sim != null)
             {
@@ -1502,8 +1505,12 @@ namespace CarParty.Cars
             rb.AddForce(stuntAcceleration, ForceMode.Acceleration);
         }
 
+        const float GearHoldSlide = 14f;    // degrees sideways: the gearbox keeps its gear
+
         void SimulateStep(float throttle, float steer, bool handbrake, float dt)
         {
+            sim.EnginePull = gearbox.Pull;
+            sim.EngineRevs = gearbox.Rpm;
             // boost is extra pull at the driven wheels, eased like the throttle: it goes through the tyres, so it spins them past their grip
             // (traction control holds it back) and does nothing in the air
             StepBoostTank(dt);

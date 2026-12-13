@@ -29,7 +29,7 @@ MonoBehaviour:
     tuning:
       summary: "Dengeli, \xF6nden \xE7eki\u015Fli; her i\u015Fi g\xF6r\xFCr."
       massScale: 1
-      powerScale: 1.29
+      powerScale: 1.32
       launchScale: 1
       launchPull: 0.67
       gripScale: 1.07
@@ -55,8 +55,8 @@ MonoBehaviour:
       bodyPitchPerG: 1.2
       gearCount: 5
       shiftTime: 0.39
-      zeroToHundred: 5.07
-      topSpeedKmh: 163
+      zeroToHundred: 5.05
+      topSpeedKmh: 164
       skidpadKmh: 91.3
       engineSound: 0
       idlePitch: 0.75
@@ -108,10 +108,10 @@ MonoBehaviour:
       downforceScale: 1.5
       antiRollScale: 1.3
       wheelspin: 2
-      turnHelp: 0.94
+      turnHelp: 0.92
       turnRate: 1
       steerQuickness: 1
-      throttleSlide: 1.6
+      throttleSlide: 1.7
       rearTyres: 1.08
       throttleSoftness: 0.18
       bodyRollPerG: 1.5
@@ -120,7 +120,7 @@ MonoBehaviour:
       shiftTime: 0.32
       zeroToHundred: 4.69
       topSpeedKmh: 167
-      skidpadKmh: 92.3
+      skidpadKmh: 91.8
       engineSound: 1
       idlePitch: 0.85
       maxPitch: 2.6
@@ -155,7 +155,7 @@ MonoBehaviour:
     tuning:
       summary: "Hafif ve \xE7evik, \xF6nden \xE7eki\u015Fli; keskin d\xF6ner."
       massScale: 0.88
-      powerScale: 1.17
+      powerScale: 1.22
       launchScale: 1
       launchPull: 0.78
       gripScale: 0.98
@@ -181,9 +181,9 @@ MonoBehaviour:
       bodyPitchPerG: 1
       gearCount: 5
       shiftTime: 0.35
-      zeroToHundred: 5.05
-      topSpeedKmh: 164
-      skidpadKmh: 92.3
+      zeroToHundred: 4.96
+      topSpeedKmh: 166
+      skidpadKmh: 92.1
       engineSound: 2
       idlePitch: 0.95
       maxPitch: 2.7
@@ -218,9 +218,9 @@ MonoBehaviour:
     tuning:
       summary: "Yere yap\u0131\u015F\u0131k ve en h\u0131zl\u0131s\u0131; ama hafif, \xE7arp\u0131nca u\xE7ar."
       massScale: 0.82
-      powerScale: 1.04
+      powerScale: 1.08
       launchScale: 1
-      launchPull: 0.76
+      launchPull: 0.8
       gripScale: 1.02
       driveGrip: 1.41
       steerScale: 1.1
@@ -244,9 +244,9 @@ MonoBehaviour:
       bodyPitchPerG: 0.2
       gearCount: 6
       shiftTime: 0.22
-      zeroToHundred: 4.5
-      topSpeedKmh: 171
-      skidpadKmh: 96.9
+      zeroToHundred: 4.45
+      topSpeedKmh: 173
+      skidpadKmh: 96.7
       engineSound: 3
       idlePitch: 0.9
       maxPitch: 3
@@ -344,7 +344,7 @@ MonoBehaviour:
     tuning:
       summary: "A\u011F\u0131r ve g\xFC\xE7l\xFC V8; iter, zor itilir. Yumu\u015Fak, yatar."
       massScale: 1.34
-      powerScale: 1.69
+      powerScale: 1.72
       launchScale: 1
       launchPull: 0.62
       gripScale: 0.94
@@ -407,7 +407,7 @@ MonoBehaviour:
     tuning:
       summary: "Arkadan iti\u015Fli dizel kamyonet; a\u011F\u0131r, drift sever."
       massScale: 1.45
-      powerScale: 1.77
+      powerScale: 1.86
       launchScale: 1
       launchPull: 0.59
       gripScale: 0.93
@@ -433,9 +433,9 @@ MonoBehaviour:
       bodyPitchPerG: 2
       gearCount: 4
       shiftTime: 0.43
-      zeroToHundred: 5.36
-      topSpeedKmh: 156
-      skidpadKmh: 85.4
+      zeroToHundred: 5.29
+      topSpeedKmh: 155
+      skidpadKmh: 85.6
       engineSound: 6
       idlePitch: 0.7
       maxPitch: 1.8
@@ -470,7 +470,7 @@ MonoBehaviour:
     tuning:
       summary: "En a\u011F\u0131r\u0131: sumo tank\u0131. Yava\u015F d\xF6ner, yerinden oynamaz."
       massScale: 1.51
-      powerScale: 1.82
+      powerScale: 1.91
       launchScale: 1
       launchPull: 0.6
       gripScale: 1
@@ -496,9 +496,9 @@ MonoBehaviour:
       bodyPitchPerG: 2.2
       gearCount: 4
       shiftTime: 0.44
-      zeroToHundred: 5.34
-      topSpeedKmh: 152
-      skidpadKmh: 86.9
+      zeroToHundred: 5.27
+      topSpeedKmh: 151
+      skidpadKmh: 86.4
       engineSound: 6
       idlePitch: 0.65
       maxPitch: 1.7
@@ -533,9 +533,9 @@ MonoBehaviour:
     tuning:
       summary: "Mavi Ser\xE7e: minicik, arkadan motorlu; hafif ve \xE7evik. \u0130tilince u\xE7ar."
       massScale: 0.79
-      powerScale: 1.09
+      powerScale: 1.12
       launchScale: 1
-      launchPull: 0.82
+      launchPull: 0.9
       gripScale: 0.97
       driveGrip: 1.4
       steerScale: 1.15
@@ -549,7 +549,7 @@ MonoBehaviour:
       downforceScale: 0.4
       antiRollScale: 0.7
       wheelspin: 1.6
-      turnHelp: 1.05
+      turnHelp: 1.12
       turnRate: 1.03
       steerQuickness: 1.1
       throttleSlide: 0.6
@@ -559,9 +559,9 @@ MonoBehaviour:
       bodyPitchPerG: 2
       gearCount: 4
       shiftTime: 0.41
-      zeroToHundred: 4.66
-      topSpeedKmh: 160
-      skidpadKmh: 96.1
+      zeroToHundred: 4.57
+      topSpeedKmh: 162
+      skidpadKmh: 97.4
       engineSound: 2
       idlePitch: 1.1
       maxPitch: 2.4
@@ -596,7 +596,7 @@ MonoBehaviour:
     tuning:
       summary: "Gece Av\u0131'n\u0131n yarat\u0131\u011F\u0131: a\u011F\u0131r, h\u0131zl\u0131 kalk\u0131\u015Fl\u0131, homurdanan bir avc\u0131."
       massScale: 1.45
-      powerScale: 1.32
+      powerScale: 1.35
       launchScale: 1
       launchPull: 1
       gripScale: 1
@@ -659,7 +659,7 @@ MonoBehaviour:
     tuning:
       summary: "Muscle car: b\xFCy\xFCk V8, arkadan iti\u015Fli. D\xFCzl\xFCkte canavar, virajda y\xFCzer; gaza bas\u0131nca lastik yakar."
       massScale: 1.25
-      powerScale: 1.64
+      powerScale: 1.68
       launchScale: 1
       launchPull: 0.95
       gripScale: 0.88
@@ -722,9 +722,9 @@ MonoBehaviour:
     tuning:
       summary: "Sa\u011Flam Alman sedan\u0131: arkadan iti\u015Fli, a\u011F\u0131r ve oturakl\u0131. \u0130tilince k\u0131p\u0131rdamaz."
       massScale: 1.15
-      powerScale: 1.48
+      powerScale: 1.51
       launchScale: 1
-      launchPull: 0.68
+      launchPull: 0.71
       gripScale: 1
       driveGrip: 1.17
       steerScale: 0.95
@@ -749,7 +749,7 @@ MonoBehaviour:
       gearCount: 4
       shiftTime: 0.4
       zeroToHundred: 4.77
-      topSpeedKmh: 161
+      topSpeedKmh: 162
       skidpadKmh: 91.2
       engineSound: 1
       idlePitch: 0.7
@@ -785,7 +785,7 @@ MonoBehaviour:
     tuning:
       summary: "K\xFC\xE7\xFCk d\xF6rt \xE7eker arazi arac\u0131: g\xFC\xE7s\xFCz ama inat\xE7\u0131; yumu\u015Fak, y\xFCksek ve kolay yatar."
       massScale: 1.1
-      powerScale: 1.42
+      powerScale: 1.45
       launchScale: 1
       launchPull: 0.62
       gripScale: 1.01
@@ -848,9 +848,9 @@ MonoBehaviour:
     tuning:
       summary: "Ortadan motorlu V12, arkadan iti\u015Fli; \xE7ok h\u0131zl\u0131 ve yere yap\u0131\u015F\u0131k, ama gazda kuyruk kayar."
       massScale: 1.05
-      powerScale: 1.34
+      powerScale: 1.37
       launchScale: 1
-      launchPull: 0.8
+      launchPull: 1.05
       gripScale: 0.94
       driveGrip: 1.31
       steerScale: 0.95
@@ -863,11 +863,11 @@ MonoBehaviour:
       handbrakeScale: 1.15
       downforceScale: 2
       antiRollScale: 1.8
-      wheelspin: 2.4
+      wheelspin: 2.8
       turnHelp: 0.85
       turnRate: 1
       steerQuickness: 1
-      throttleSlide: 1.6
+      throttleSlide: 2.4
       rearTyres: 1.07
       throttleSoftness: 0.22
       bodyRollPerG: 1
@@ -875,7 +875,7 @@ MonoBehaviour:
       gearCount: 5
       shiftTime: 0.33
       zeroToHundred: 4.71
-      topSpeedKmh: 169
+      topSpeedKmh: 170
       skidpadKmh: 89.5
       engineSound: 3
       idlePitch: 0.8
@@ -911,7 +911,7 @@ MonoBehaviour:
     tuning:
       summary: "D\xF6rt \xE7eker ralli hatchback; hafif, yap\u0131\u015Fkan ve \xE7evik. Virajda burnunu hemen k\u0131v\u0131r\u0131r."
       massScale: 0.92
-      powerScale: 1.27
+      powerScale: 1.29
       launchScale: 1
       launchPull: 0.68
       gripScale: 1.02
@@ -938,8 +938,8 @@ MonoBehaviour:
       gearCount: 5
       shiftTime: 0.35
       zeroToHundred: 4.83
-      topSpeedKmh: 162
-      skidpadKmh: 96.6
+      topSpeedKmh: 163
+      skidpadKmh: 96.4
       engineSound: 0
       idlePitch: 0.75
       maxPitch: 2.3
@@ -974,7 +974,7 @@ MonoBehaviour:
     tuning:
       summary: "Y\xFCksek tavanl\u0131 minib\xFCs: a\u011F\u0131r, dizel, arkadan iti\u015Fli. Yava\u015F d\xF6ner, virajda yatar, itilmez."
       massScale: 1.48
-      powerScale: 1.8
+      powerScale: 1.89
       launchScale: 1
       launchPull: 0.65
       gripScale: 0.9
@@ -1000,9 +1000,9 @@ MonoBehaviour:
       bodyPitchPerG: 2.4
       gearCount: 5
       shiftTime: 0.44
-      zeroToHundred: 5.42
-      topSpeedKmh: 152
-      skidpadKmh: 83.7
+      zeroToHundred: 5.44
+      topSpeedKmh: 150
+      skidpadKmh: 84
       engineSound: 6
       idlePitch: 0.7
       maxPitch: 1.8

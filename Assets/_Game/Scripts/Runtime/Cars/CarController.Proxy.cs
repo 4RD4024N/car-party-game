@@ -114,6 +114,8 @@ namespace CarParty.Cars
             float throttle = Throttle;
             if (BurnoutBraking && UsesDriftHandling) throttle = Mathf.Abs(ForwardSpeed) > .5f ? -Mathf.Sign(ForwardSpeed) : 0f;
             boostShare = Mathf.MoveTowards(boostShare, IsBoosting ? 1f : 0f, dt / Mathf.Max(0.01f, boostRampTime));
+            sim.EnginePull = gearbox.Pull;
+            sim.EngineRevs = gearbox.Rpm;
             sim.Step(throttle, InputEnabled ? steerInput : 0f, Handbrake, SpeedLimit, Mathf.Min(topReverseSpeed, SpeedLimit), dt,
                 gearbox.DriveFactor, boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor,
                 stuntAcceleration, OnStuntSurface, BurnoutBraking && !UsesDriftHandling, gearbox.CurrentGearTopSpeed, false);
