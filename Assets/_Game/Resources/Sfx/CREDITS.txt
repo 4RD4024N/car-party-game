@@ -15,6 +15,9 @@ Tap_1-4, Bump_1-2, Clank_1, Crunch_2 (the wobbling takes were dropped)
     (dull_metal_collision_01..13, wobble_08/10, metal_grit_01)
 Crunch_1
     "Crash Collision" - qubodup, CC0  https://opengameart.org/content/crash-collision
+Bump_3-4, Clank_2-4, Crunch_3-4, Impact_<Metal|Wood|Plastic|Concrete>0-2 (mixes of several, lowered:
+ArtSource/Sfx/_build/mix_cc0_impacts.py)
+    "100 CC0 metal and wood SFX" - rubberduck, CC0  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 Horn_Small, Horn_Medium, Horn_Large (and the short honks made from them)
     "Car Sound Effects Pack (Low Quality)" - ggbotnet, Car_Horn.ogg, CC0
     https://opengameart.org/content/car-sound-effects-pack-low-quality
@@ -78,7 +81,7 @@ were cut, made mono and normalised by a script (loops cross-faded seamless):
     TeleportFail, MineDrop, MineArm (_3: earlier take), MineBlast, OilDrop, OilSpin, SmokeDrop, FakeBoxDrop,
     FakeBoxBlast, ShieldOn, ShieldBlock, ShieldOff, GhostOn, GhostOff, MirrorOn, MirrorDeflect, MirrorOff,
     Nitro, Jump, JumpLand, PickupBox
-    Surfaces: Impact_<Plastic|Wood|WoodCrack|Concrete|Gravel|Metal|Glass>0-2 (a few are a take re-pitched),
+    Surfaces: Impact_<WoodCrack|Gravel|Glass>0-2 (a few are a take re-pitched),
     Scrape_<Metal|Concrete|Roof>_<Slow|Fast> (the roof loops are body-on-concrete takes lowered)
     Tyres: TireSqueal, TireSkid (loops, levelled and soft-clipped), TireChirp_1-3
     The rest: Siren, Alarm, Thunder, Glass, Gust, Whistle, Backfire, RecordRewind, CardIn, Ding, UiSwoosh,
@@ -89,6 +92,9 @@ were cut, made mono and normalised by a script (loops cross-faded seamless):
     the engine stays synthesised.
     Exception: Splat_1-2 are cut from "Splat sound effect copyright free sound effect" (a free download, not
     ElevenLabs) - check its licence before release.
+
+The .wav hits and metal scrapes are the clips above, cut to start right at the blow, the scrapes' steady tone pressed
+down (ArtSource/Sfx/_build/tighten_impacts.py).
 
 Everything else (engine, tyres, the remaining menu and match sounds...) is synthesised in code
 (Scripts/Runtime/Audio/SoundBank*.cs).

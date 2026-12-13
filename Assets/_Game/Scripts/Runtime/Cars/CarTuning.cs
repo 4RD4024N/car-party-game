@@ -55,6 +55,22 @@ namespace CarParty.Cars
         [Tooltip("Anti-roll bars: above 1 the body stays flatter in bends, below 1 it leans more.")]
         public float antiRollScale = 1f;
 
+        [Header("Character: the driving helps, relative to the base car's; (not in the drift setups). What slides is up to the tyres: power, weight and the bend against their grip")]
+        [Tooltip("How much the driven tyres may spin before the traction control steps in: 1 hardly, 3 smokes off the line.")]
+        public float wheelspin = 1f;
+        [Tooltip("The help that turns the car with its steering and holds it there: below 1 the tyres decide more, it slides and has to be caught.")]
+        public float turnHelp = 1f;
+        [Tooltip("How fast it turns for a given steering, at any speed (steerScale: at speed only).")]
+        public float turnRate = 1f;
+        [Tooltip("How quickly it answers the steering: below 1 lazy, above 1 nervous.")]
+        public float steerQuickness = 1f;
+        [Tooltip("How much the rear lets go on the throttle out of a slow bend.")]
+        public float throttleSlide = 1f;
+        [Tooltip("Grip of the rear tyres against the front's (wider rears, an engine over them): above 1 the tail holds longer before it goes.")]
+        public float rearTyres = 1f;
+        [Tooltip("Seconds the gas takes to come in fully (0: the base car's, at once): a strong car's tail moves out instead of snapping.")]
+        public float throttleSoftness;
+
         [Header("Body lean (visual, on top of the springs)")]
         [Tooltip("Degrees the body leans out of a bend per g of cornering.")]
         public float bodyRollPerG = 2.5f;
@@ -83,7 +99,8 @@ namespace CarParty.Cars
         [Tooltip("How deep this car's engine sounds against its type: below 1 bigger and lower (more thump), above 1 higher.")]
         public float engineDepth = 1f;
 
-        public SimCarProfile Apply(SimCarProfile baseProfile)
+        /// <param name="character">Off: without the character scales (the drift setups).</param>
+        public SimCarProfile Apply(SimCarProfile baseProfile, bool character = true)
         {
             var p = baseProfile.Clone();
             p.mass *= massScale;
@@ -101,6 +118,18 @@ namespace CarParty.Cars
             p.antiRollStiffness *= antiRollScale;
             float speedScale = Mathf.Max(0.5f, topSpeedScale);
             p.dragArea *= dragScale / (speedScale * speedScale);
+            if (character)
+            {
+                p.wheelspin = wheelspin;
+                p.turnHelp = turnHelp;
+                p.yawRateLowSpeed *= turnRate;
+                p.yawRateHighSpeed *= turnRate;
+                p.steerRateRise *= steerQuickness;
+                p.steerResponse *= steerQuickness;
+                p.throttleOversteer = Mathf.Min(0.65f, p.throttleOversteer * throttleSlide);
+                p.throttleSoftness = throttleSoftness;
+                p.rearGrip = rearTyres;
+            }
             return p;
         }
 
@@ -108,7 +137,7 @@ namespace CarParty.Cars
         public int SpeedRating => topSpeedKmh > 0f ? Rate(topSpeedKmh, 150f, 172f) : Rate(topSpeedScale, 0.85f, 1.15f);
         public int AccelerationRating => zeroToHundred > 0f ? Rate(1f / zeroToHundred, 1f / 5.45f, 1f / 4.5f)
             : Rate(powerScale / Mathf.Max(0.1f, massScale), 0.65f, 1.55f);
-        public int HandlingRating => skidpadKmh > 0f ? Rate(skidpadKmh, 85.5f, 97.5f)
+        public int HandlingRating => skidpadKmh > 0f ? Rate(skidpadKmh, 83.5f, 97f)
             : Rate((gripScale + steerScale) * 0.5f + downforceScale * 0.02f - centerOfMassOffset, 0.85f, 1.2f);
         public int WeightRating => Rate(massScale, 0.75f, 1.55f);
 

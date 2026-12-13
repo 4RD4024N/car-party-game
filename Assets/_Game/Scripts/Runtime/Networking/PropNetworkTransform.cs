@@ -50,7 +50,7 @@ namespace CarParty.Networking
             }
             // hundreds of props stand still: one at rest costs nothing
             if (!lead.HasState || lead.Idle && (transform.position - lead.StatePosition).sqrMagnitude < 1e-6f) return;
-            if (!lead.Extrapolate(lead.OneWayFromOwner(this), out Vector3 goal, out _)) return;
+            if (!lead.Extrapolate(lead.OneWayFromOwner(this), Time.realtimeSinceStartupAsDouble, out Vector3 goal, out _)) return;
 
             Vector3 from = lead.StatePosition;
             if (shape && !lead.Idle)

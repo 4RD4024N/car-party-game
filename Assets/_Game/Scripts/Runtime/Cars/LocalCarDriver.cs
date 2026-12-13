@@ -23,6 +23,13 @@ namespace CarParty.Cars
             startRotation = transform.rotation;
         }
 
+        /// <summary>Where the reset key puts the car from now on.</summary>
+        public void SetStart(Vector3 position, Quaternion rotation)
+        {
+            startPosition = position;
+            startRotation = rotation;
+        }
+
         void OnEnable() => input.enabled = true;
         void OnDisable() => input.enabled = false;
 

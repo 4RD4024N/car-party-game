@@ -82,17 +82,25 @@ namespace CarParty.Cars
         [Range(0f, 1f)] public float holdBrakeShare = 0.35f;
         public bool antiLock = true;
         public bool tractionControl = true;
+        /// <summary>Slip over the tyre's peak at which the traction control cuts in.</summary>
+        public const float TightTractionSlip = 1.5f;
+
+        // a model's character (CarTuning), set on its copy
+        [NonSerialized] public float wheelspin = 1f, turnHelp = 1f, rearGrip = 1f;
+        [NonSerialized] public float throttleSoftness; // s for the gas to come in fully, when longer than throttleRampTime
 
         [Header("Steering")]
         [Tooltip("Lock left at the car's top speed, as a share of the full lock.")]
         [Range(0.05f, 1f)] public float highSpeedSteerShare = 0.48f;
         [Tooltip("At speed a held key turns the wheels as far as a bend at this lateral acceleration takes (m/s²).")]
         public float steerLateralAccel = 21f;
+        [Tooltip("How eagerly the steering closes on the key, per second of what is left to turn. The rates below only cap it; the first answer is steerRateRise.")]
+        public float steerResponse = 8f;
         [Tooltip("Turning in / back out, in full locks per second.")]
         public float steerInRate = 9f;
         public float steerOutRate = 10f;
         [Tooltip("How quickly the turning rate builds up (per s²).")]
-        public float steerRateRise = 32f;
+        public float steerRateRise = 45f;
         [Tooltip("Road wheels' angular speed limit (°/s) and smoothing time (s).")]
         public float steerSpeed = 260f;
         public float steerLag = 0.035f;

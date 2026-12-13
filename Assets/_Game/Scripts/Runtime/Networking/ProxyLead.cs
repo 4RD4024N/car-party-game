@@ -305,13 +305,12 @@ namespace CarParty.Networking
             leadYawRate = stateYawRate;
         }
 
-        /// <summary>Where the owner has the object now, by the newest state; false before any. <paramref name="trip"/>: see <see cref="OneWayFromOwner"/>.</summary>
-        public bool Extrapolate(float trip, out Vector3 position, out float yaw)
+        /// <summary>Where the owner has the object now, by the newest state; false before any. <paramref name="trip"/>: see <see cref="OneWayFromOwner"/>; <paramref name="now"/>: the real time, in physics steps a <see cref="StepClock"/>'s.</summary>
+        public bool Extrapolate(float trip, double now, out Vector3 position, out float yaw)
         {
             position = statePosition;
             yaw = stateYaw;
             if (!hasState) return false;
-            double now = Time.realtimeSinceStartupAsDouble;
             // no state for this long: it stopped where the newest has it (a resting object sends nothing), not still moving at the speed it slowed through
             if (now - receivedAt > MaxStateGap && samples.Count > 1)
             {

@@ -34,7 +34,7 @@
                 { "name": "LeftRight", "id": "7a000000-0000-4000-8000-000000000013", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Steer", "isComposite": true, "isPartOfComposite": false },
                 { "name": "negative", "id": "7a000000-0000-4000-8000-000000000014", "path": "<Keyboard>/leftArrow", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Steer", "isComposite": false, "isPartOfComposite": true },
                 { "name": "positive", "id": "7a000000-0000-4000-8000-000000000015", "path": "<Keyboard>/rightArrow", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Steer", "isComposite": false, "isPartOfComposite": true },
-                { "name": "", "id": "7a000000-0000-4000-8000-000000000016", "path": "<Gamepad>/leftStick/x", "interactions": "", "processors": "AxisDeadzone", "groups": "Gamepad", "action": "Steer", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000016", "path": "<Gamepad>/leftStick/x", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Steer", "isComposite": false, "isPartOfComposite": false },
 
                 { "name": "", "id": "7a000000-0000-4000-8000-000000000020", "path": "<Keyboard>/space", "interactions": "", "processors": "", "groups": "KeyboardLeft", "action": "Handbrake", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "7a000000-0000-4000-8000-000000000021", "path": "<Keyboard>/rightCtrl", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Handbrake", "isComposite": false, "isPartOfComposite": false },

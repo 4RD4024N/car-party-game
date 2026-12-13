@@ -719,7 +719,8 @@ namespace CarParty.Players
             if (!ImpactEvent.TryFromNetwork(point, impact, normal, slide, speed, surface, kind, MaxImpact, out var e)) return;
             var by = byObjectId != ulong.MaxValue ? GameManager.FindPlayer(byObjectId) : null;
             if (by == this) by = null;
-            if (IsServer && by && float.IsFinite(theirSpeed) && float.IsFinite(mySpeed))
+            // a touch (CarController.CarTouch) is no collision to the modes
+            if (IsServer && by && e.speed >= ImpactEvent.MinSpeed && float.IsFinite(theirSpeed) && float.IsFinite(mySpeed))
                 CarsCollided?.Invoke(this, by, Mathf.Clamp(theirSpeed, 0f, MaxImpact), Mathf.Clamp(mySpeed, 0f, MaxImpact));
             PlayImpactHere(e, by);
         }
@@ -738,7 +739,7 @@ namespace CarParty.Players
                 return;
             }
             if (fx) fx.PlayHit(e);
-            ImpactFeel.Play(e, ImpactFeel.ViewerOf(this, by));
+            ImpactFeel.Play(e, ImpactFeel.ViewerOf(this, by), gave: by && ImpactFeel.Watches(by));
         }
 
         // each owner reports the same crash, so it arrives twice; both cars dent but sound, sparks and shake play once

@@ -2243,7 +2243,7 @@ MonoBehaviour:
     steerLateralAccel: 21
     steerInRate: 9
     steerOutRate: 10
-    steerRateRise: 32
+    steerRateRise: 45
     steerSpeed: 260
     steerLag: 0.035
     yawRateLowSpeed: 1.55
@@ -2266,7 +2266,7 @@ MonoBehaviour:
     espYawGain: 0.8
     espThrottleShare: 0.5
     espBrakeShare: 0.08
-  simProfileVersion: 11
+  simProfileVersion: 12
   boostRampTime: 0.15
   kerbMaxLift: 1.6
   kerbContactHeight: 0.55
@@ -2319,7 +2319,7 @@ MonoBehaviour:
   minBumpSpeed: 3
   bumpSpin: 0.08
   carRubFriction: 0.3
-  impactLeanKick: {x: 10, y: 75}
+  impactLeanKick: {x: 26, y: 130}
   minCrashSpeed: 3
   tintRenderers: []
   bodyRollPerG: 2.5
