@@ -1015,7 +1015,7 @@ namespace CarParty.Modes
             {
                 orbs[i] = Shape(PrimitiveType.Sphere, "Orb", Weapons.Color(WeaponType.Nitro), Vector3.one, 0f, glow: true).transform;
                 orbs[i].localScale = Vector3.one * 0.01f;
-                if (OrbMaterial(Weapons.Color(WeaponType.Nitro)) is { } charge) orbs[i].GetComponent<Renderer>().sharedMaterial = charge;
+                if (OrbMaterial(Weapons.Color(WeaponType.Nitro)) is { } charge) orbs[i].GetComponentInChildren<Renderer>().sharedMaterial = charge;
             }
             tethers.Add(new TetherView
             {
