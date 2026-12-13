@@ -88,6 +88,8 @@ namespace CarParty.UI
             into.Add(Loc.Bind(Text("", "muted"), "ui.settings.camera.hint"));
             foreach (var setting in GraphicsOptions.Camera) into.Add(GraphicsRow(setting));
             into.Add(GraphicsRow(GraphicsOptions.Rumble));
+            into.Add(GraphicsRow(GraphicsOptions.PadDeadzone));
+            into.Add(GraphicsRow(GraphicsOptions.PadCurve));
 
             if (withControls) BuildControls(into);
         }

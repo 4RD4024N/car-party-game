@@ -170,18 +170,20 @@ namespace CarParty.Fx
                 var ground = wheel.surface ? wheel.surface : road;
                 bool physical = car.HasTireFeedback && !car.UsesDriftHandling;
                 bool onGround = car.IsInWorld && wheel.grounded;
-                bool marking = onGround && (physical
-                    ? wheel.slide > .12f && wheel.slipSpeed > .5f : !wheel.steers && sliding);
+                // on hard ground rubber has to slide to mark and get hot to smoke (TyreHeat); loose ground flies at the least slip
+                bool hard = ground.debrisAmount <= 0f;
+                bool marking = onGround && (!physical ? !wheel.steers && sliding
+                    : hard ? wheel.rub > TyreHeat.MarkFrom : wheel.slide > .12f && wheel.slipSpeed > .5f);
                 bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
-                float strength = physical ? Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.InverseLerp(SlideThreshold, 14f, slide);
+                float strength = physical ? hard ? TyreHeat.Mark(wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.InverseLerp(SlideThreshold, 14f, slide);
                 UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, strength);
                 if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
                 if (marking)
                 {
-                    smokingWheels++;
                     float rub = physical ? wheel.slipSpeed : slide;
-                    float intensity = physical ? Mathf.InverseLerp(.12f, 1f, wheel.slide) : 1f;
-                    EmitSmoke(WheelContact(wheel), rub, intensity * ground.smokeAmount, ground);
+                    float intensity = !physical ? 1f : hard ? TyreHeat.Smoke(wheel.heat, wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide);
+                    if (intensity > 0.02f) smokingWheels++;
+                    if (intensity > 0.02f) EmitSmoke(WheelContact(wheel), rub, intensity * ground.smokeAmount, ground);
                     if (smokeIsRich && ground.debrisAmount > 0f)
                         Kick(wheel, WheelContact(wheel), (25f + rub * 2.5f) * intensity * ground.debrisAmount, rub, ground);
                 }
@@ -196,6 +198,7 @@ namespace CarParty.Fx
             // tyres take a moment to get hot: a twitch only wisps, a held slide pours
             tyreHeat = Mathf.MoveTowards(tyreHeat, smokingWheels > 0 ? 1f : 0f, Time.deltaTime * (smokingWheels > 0 ? 1.8f : 0.7f));
             UpdateVibration(wheelCount > 0 ? vibration / wheelCount : 0f);
+            UpdateDriveRumble();
             UpdateLanding();
         }
 
@@ -265,6 +268,27 @@ namespace CarParty.Fx
                 vibrationPulseAt = Time.unscaledTime + 0.08f;
                 Rumble.Add(vibration * 0.35f, vibration * 0.6f, 0.1f);
             }
+        }
+
+        /// <summary>How strongly the pad tells of sliding tyres, the limiter and gear changes (1: as tuned).</summary>
+        public static float DriveRumble = 1f;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetTrials() => DriveRumble = 1f;
+        int feltGear;
+
+        // the driver's hands: the tyres let go before the tail is seen to move
+        void UpdateDriveRumble()
+        {
+            int gear = car.Gearbox.Gear;
+            bool changed = gear != feltGear && feltGear > 0 && gear > 0;
+            feltGear = gear;
+            if (DriveRumble <= 0f || !car.IsInWorld || !car.HasTireFeedback || !Watched(out bool driver) || !driver) return;
+            float worst = 0f;
+            foreach (var wheel in car.Wheels) worst = Mathf.Max(worst, wheel.rub);
+            float high = 0.42f * Mathf.InverseLerp(0.3f, 5f, worst), low = 0.2f * Mathf.InverseLerp(2f, 9f, worst);
+            if (car.EngineLimiting) high = Mathf.Max(high, 0.18f);
+            if (high > 0.01f) Rumble.Hold(high * DriveRumble, low * DriveRumble);
+            if (changed && car.Throttle > 0.3f) Rumble.Add(0.2f * DriveRumble, 0.08f * DriveRumble, 0.07f);
         }
 
         // landing after a jump: spring thump, ground sound, dust, and for the watched car the camera drop and pad thud

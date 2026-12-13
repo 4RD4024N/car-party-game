@@ -13,6 +13,7 @@ namespace CarParty.Controls
 
         static readonly List<Pulse> pulses = new();
         static float continuousHigh, continuousLow, continuousUntil;
+        static int heldFrame = -1;
         static Runner runner;
         static Gamepad driven;
         static bool motorsOn;
@@ -33,8 +34,11 @@ namespace CarParty.Controls
             if (!Application.isPlaying || !float.IsFinite(high) || !float.IsFinite(low)) return;
             if (Gamepad.current == null || GraphicsOptions.Rumble.Value <= 0f) return;
             Ensure();
-            continuousHigh = Mathf.Clamp01(high);
-            continuousLow = Mathf.Clamp01(low);
+            // a scrape and sliding tyres in one frame: the stronger of each
+            bool also = heldFrame == Time.frameCount;
+            heldFrame = Time.frameCount;
+            continuousHigh = Mathf.Max(also ? continuousHigh : 0f, Mathf.Clamp01(high));
+            continuousLow = Mathf.Max(also ? continuousLow : 0f, Mathf.Clamp01(low));
             continuousUntil = Time.unscaledTime + 0.1f;
         }
 

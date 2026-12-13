@@ -168,7 +168,7 @@ namespace CarParty.Dev
                 float used = wheel.grounded ? wheel.combinedSlip : 0f;
                 tyres[i].bar.style.height = Length.Percent(Mathf.Clamp01(used / 2f) * 100f);
                 tyres[i].bar.style.backgroundColor = used > 1.5f ? Bad : used > 1f ? Accent : Good;
-                tyres[i].text.text = wheel.grounded ? $"%{used * 100f:0}\nyük {wheel.loadShare:0.0}" : "havada";
+                tyres[i].text.text = wheel.grounded ? $"%{used * 100f:0}\nısı %{wheel.heat * 100f:0}" : "havada";
             }
         }
 

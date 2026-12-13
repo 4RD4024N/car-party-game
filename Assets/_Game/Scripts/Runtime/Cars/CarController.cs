@@ -36,6 +36,7 @@ namespace CarParty.Cars
             [NonSerialized] public float combinedSlip;            // slip over the tyre's peak, 1 = the peak
             [NonSerialized] public float slipSpeed;               // m/s the contact patch rubs the road
             [NonSerialized] public float loadShare;               // load over its share of the weight
+            [NonSerialized] public float rub, heat;               // past its grip under load (m/s), and how hot that made it (TyreHeat)
             [NonSerialized] public Vector3 visualRestPosition;    // car space, at rest
             [NonSerialized] public Quaternion visualRestRotation;
             [NonSerialized] public float visualRadius;            // of the mesh, for its spin (0: wheelRadius)
@@ -1717,6 +1718,8 @@ namespace CarParty.Cars
 
             foreach (var wheel in wheels)
             {
+                wheel.rub = wheel.grounded ? TyreHeat.Rub(wheel.combinedSlip, wheel.slipSpeed, wheel.loadShare) : 0f;
+                wheel.heat = TyreHeat.Step(wheel.heat, wheel.rub, dt);
                 if (!wheel.visual) continue;
                 float rolling = (HasTireFeedback ? wheel.rollingSpeed : speed) + StandInTreadSpeed;
                 float radius = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
@@ -1741,7 +1744,7 @@ namespace CarParty.Cars
             proxyEngineLoad = 0f;
             foreach (var wheel in wheels)
             {
-                wheel.rollingSpeed = wheel.slide = wheel.combinedSlip = wheel.slipSpeed = wheel.loadShare = 0f;
+                wheel.rollingSpeed = wheel.slide = wheel.combinedSlip = wheel.slipSpeed = wheel.loadShare = wheel.rub = wheel.heat = 0f;
                 wheel.grounded = false;
             }
         }

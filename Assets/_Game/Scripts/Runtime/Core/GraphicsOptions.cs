@@ -92,6 +92,12 @@ namespace CarParty.Core
         public static readonly Setting Rumble = new("gfx.rumble", "rumble", 2,
             new Option("gfx.off", 0f), new Option("gfx.light", 0.5f), new Option("gfx.full", 1f));
 
+        public static readonly Setting PadDeadzone = new("gfx.paddeadzone", "padDeadzone", 1,
+            new Option("gfx.small", 0.06f), new Option("gfx.normal", 0.12f), new Option("gfx.wide", 0.22f));
+
+        public static readonly Setting PadCurve = new("gfx.padcurve", "padCurve", 1,
+            new Option("gfx.direct", 1f), new Option("gfx.normal", 1.4f), new Option("gfx.fine", 1.9f));
+
         public static event Action Changed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

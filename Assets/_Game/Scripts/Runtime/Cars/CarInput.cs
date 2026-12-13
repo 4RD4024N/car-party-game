@@ -78,6 +78,8 @@ namespace CarParty.Cars
         InputAction hazards;
         bool headlightsOn;
         CarTurnSignal signal;
+        readonly Controls.PedalCurve gasPedal = new(false), brakePedal = new(true);
+        bool pedalKeys = true;
 
         /// <summary>Set while a menu has the keyboard (typing a room name must not drive).</summary>
         public static bool Blocked { get; set; }
@@ -142,9 +144,24 @@ namespace CarParty.Cars
             float gas = Controls.KeyBindings.PartValue(throttle, "positive");
             float brake = Controls.KeyBindings.PartValue(throttle, "negative");
             bool both = !Blocked && gas > .05f && brake > .05f;
+            float turn = Blocked ? 0f : steer.ReadValue<float>();
+            if (steer.activeControl?.device is Gamepad) turn = Controls.PedalCurve.Stick(turn);
+            // which device last worked the pedals: after a release nothing is active, and its curve still runs out
+            if (throttle.activeControl != null) pedalKeys = throttle.activeControl.device is not Gamepad;
+            if (Blocked)
+            {
+                gasPedal.Reset();
+                brakePedal.Reset();
+            }
+            else
+            {
+                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+                gas = gasPedal.Step(gas, pedalKeys, turn, dt);
+                brake = brakePedal.Step(brake, pedalKeys, turn, dt);
+            }
             return new CarInputState(
-                Blocked ? 0f : both ? gas : throttle.ReadValue<float>(),
-                Blocked ? 0f : steer.ReadValue<float>(),
+                Blocked ? 0f : both ? gas : Mathf.Clamp(gas - brake, -1f, 1f),
+                turn,
                 !Blocked && handbrake.IsPressed(),
                 !Blocked && boost.IsPressed(),
                 !Blocked && horn.IsPressed(), headlightsOn, signal).WithMuffle(MuffleHeld).WithBurnout(both);

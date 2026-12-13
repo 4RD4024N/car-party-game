@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using CarParty.Cars;
+using CarParty.Controls;
 using UnityEngine;
 
 namespace CarParty.Dev
@@ -71,6 +72,20 @@ namespace CarParty.Dev
             P("Çarpışma", Target.Crash, "LeastAssist", "Kaza sonrası yardım", 0f, 1f, "Düşük: daha çok savrulur"),
             P("Çarpışma", Target.Crash, "LongRegain", "Toparlanma (sn)", 0.1f, 2f, ""),
             P("Çarpışma", Target.Crash, "HardLift", "Havalanma (m/s)", 0f, 4f, ""),
+
+            S("Gaz pedalı", typeof(PedalCurve), "GasFirst", "Klavye: ilk basış", 0.2f, 1f, "Tuşa basınca hemen gelen gaz"),
+            S("Gaz pedalı", typeof(PedalCurve), "GasFirstTime", "Klavye: ilk süre (sn)", 0.01f, 0.4f, ""),
+            S("Gaz pedalı", typeof(PedalCurve), "GasRestTime", "Klavye: tam gaza (sn)", 0.01f, 1f, "Kalan gazın gelme süresi"),
+            S("Gaz pedalı", typeof(PedalCurve), "GasSteerDelay", "Klavye: virajda gecikme", 0f, 3f, "Direksiyon kırıkken tam gaz ne kadar geç gelir"),
+            S("Gaz pedalı", typeof(PedalCurve), "TriggerCurve", "Gamepad: tetik eğrisi", 0.5f, 3f, "Yüksek: tetiğin başı daha hassas"),
+
+            S("Duman ve titreşim", typeof(TyreHeat), "SlideFrom", "Kayma eşiği", 0.8f, 2f, "Lastik tutuşunun kaç katında kayıyor sayılır"),
+            S("Duman ve titreşim", typeof(TyreHeat), "Warming", "Isınma", 0f, 0.6f, "Lastik ne kadar çabuk ısınır"),
+            S("Duman ve titreşim", typeof(TyreHeat), "Cooling", "Soğuma", 0.1f, 3f, ""),
+            S("Duman ve titreşim", typeof(TyreHeat), "SmokeFrom", "Duman eşiği", 0f, 0.8f, "Duman çıkmaya başladığı ısı"),
+            S("Duman ve titreşim", typeof(TyreHeat), "SmokeFull", "Tam duman", 0.1f, 1f, ""),
+            S("Duman ve titreşim", typeof(TyreHeat), "MarkFrom", "Lastik izi eşiği", 0f, 4f, ""),
+            S("Duman ve titreşim", typeof(Fx.CarFx), "DriveRumble", "Gamepad titreşimi", 0f, 2f, "Patinaj, devir sınırı ve vites"),
         };
 
         static Type TypeOf(Target target) => target switch
@@ -84,6 +99,13 @@ namespace CarParty.Dev
         {
             group = group, target = target, label = label, min = min, max = max, hint = hint,
             field = TypeOf(target).GetField(field) ?? throw new MissingFieldException(TypeOf(target).Name, field),
+        };
+
+        // a static value of any class, for every car
+        static Param S(string group, Type owner, string field, string label, float min, float max, string hint) => new()
+        {
+            group = group, target = Target.Crash, label = label, min = min, max = max, hint = hint,
+            field = owner.GetField(field) ?? throw new MissingFieldException(owner.Name, field),
         };
 
         readonly CarController car;

@@ -76,6 +76,10 @@ namespace CarParty.Tests
                 time = 0f;
             }
 
+            readonly float[] heat = new float[4];
+            public float Smoke { get; private set; }
+            public float Mark { get; private set; }
+
             public float Speed => Vector3.Dot(body.linearVelocity, car.transform.forward);
             public float FlatSpeed => new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
             public float Yaw => Vector3.Dot(body.angularVelocity, Vector3.up);
@@ -102,14 +106,24 @@ namespace CarParty.Tests
                 }
             }
 
-            public void Step(float throttle, float steer)
+            public void Step(float throttle, float steer, bool handbrake = false)
             {
                 gearbox.Step(Speed, throttle, Dt, sim.DrivenTread(Speed), sim.SlideAngle > 14f);
                 sim.EnginePull = gearbox.Pull;
                 sim.EngineRevs = gearbox.Rpm;
-                sim.Step(throttle, steer, false, top, 10f, Dt, gearbox.DriveFactor, gearTopSpeed: gearbox.CurrentGearTopSpeed);
+                sim.Step(throttle, steer, handbrake, top, 10f, Dt, gearbox.DriveFactor, gearTopSpeed: gearbox.CurrentGearTopSpeed);
                 Physics.Simulate(Dt);
                 time += Dt;
+                // as CarController gives them to the effects
+                Smoke = Mark = 0f;
+                for (int i = 0; i < sim.Wheels.Count && i < 4; i++)
+                {
+                    var w = sim.Wheels[i];
+                    float rub = w.IsGrounded ? TyreHeat.Rub(w.CombinedSlip, w.SlipSpeed, w.LoadShare) : 0f;
+                    heat[i] = TyreHeat.Step(heat[i], rub, Dt);
+                    Smoke = Mathf.Max(Smoke, TyreHeat.Smoke(heat[i], rub));
+                    Mark = Mathf.Max(Mark, TyreHeat.Mark(rub));
+                }
             }
 
             public void Launch(float speed)
@@ -354,6 +368,54 @@ namespace CarParty.Tests
             Assert.That(brakeGear, Is.LessThan(cruiseGear), "down the gears on the brake");
             Assert.That(brakeRevs, Is.GreaterThan(0.35f), "with the revs up");
             Assert.That(shifts, Is.LessThan(12), "no hunting for a gear");
+        }
+
+        /// <summary>Most smoke and marks over a few seconds from speed (m/s), by car.</summary>
+        static Dictionary<string, (float smoke, float mark)> SmokeOver(float speed, float seconds, float throttle, Func<float, float> steer, bool handbrake = false)
+        {
+            var found = new Dictionary<string, (float, float)>();
+            OnPlain(library =>
+            {
+                for (int i = 0; i < library.Count; i++)
+                {
+                    using var rig = new Rig(library[i], Copy(library[i].tuning));
+                    if (speed > 0f) rig.Launch(speed);
+                    float smoke = 0f, mark = 0f;
+                    while (rig.time < seconds)
+                    {
+                        rig.Step(throttle, steer(rig.time), handbrake);
+                        smoke = Mathf.Max(smoke, rig.Smoke);
+                        mark = Mathf.Max(mark, rig.Mark);
+                    }
+                    found[library[i].displayName] = (smoke, mark);
+                }
+            });
+            return found;
+        }
+
+        [Test]
+        public void SmokeIsEarned()
+        {
+            var launch = SmokeOver(0f, 3f, 1f, _ => 0f);
+            var fastBend = SmokeOver(25f, 2f, 0.6f, _ => 0.7f);
+            var flick = SmokeOver(25f, 2f, 0.8f, t => t < 0.6f ? 1f : t < 1.2f ? -1f : 0f);
+            var handbrake = SmokeOver(18f, 1.5f, 0f, _ => 1f, true);
+            var text = new StringBuilder("smoke (marks), 0..1   launch        90 bend       90 flick      handbrake\n");
+            foreach (string name in launch.Keys)
+                text.Append(string.Format(CultureInfo.InvariantCulture, "{0,-18}", name))
+                    .Append(string.Join("  ", Array.ConvertAll(new[] { launch, fastBend, flick, handbrake },
+                        d => string.Format(CultureInfo.InvariantCulture, "{0,5:0.00} ({1:0.00})", d[name].smoke, d[name].mark)))).Append('\n');
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(Path.Combine(Folder, "smoke.txt"), text.ToString());
+
+            foreach (string name in launch.Keys)
+            {
+                Assert.That(fastBend[name].smoke, Is.LessThan(0.05f), $"{name} smokes in a bend it holds");
+                Assert.That(flick[name].smoke, Is.LessThan(0.15f), $"{name} smokes at a flick left and right");
+                Assert.That(handbrake[name].smoke, Is.GreaterThan(0.5f), $"{name} does not smoke with the rear locked");
+            }
+            Assert.That(launch["Charger"].smoke, Is.GreaterThan(0.6f), "the Charger smokes off the line");
+            Assert.That(launch["Fütüristik"].smoke, Is.LessThan(0.05f), "the electric does not");
         }
 
         [Test]
