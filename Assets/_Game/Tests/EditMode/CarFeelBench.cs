@@ -1,0 +1,315 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using CarParty.Cars;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace CarParty.Tests
+{
+    /// <summary>
+    /// How each model drives, by its physics alone (<see cref="SimCarPhysics"/> on a flat plain, no play mode): off the line,
+    /// off the line with the wheel turned, a fast bend, and gas in a bend then let go. Numbers go to Recordings/CarBalance/feel.txt.
+    /// Trial tunings: Recordings/CarBalance/feel_overrides.txt, lines "Car name | field=value field=value" over the library's.
+    /// </summary>
+    public class CarFeelBench
+    {
+        const string Folder = "Recordings/CarBalance";
+        const float Dt = 0.02f;
+        static readonly Vector3 Origin = new(0f, 4000f, 9000f); // clear of whatever scene is open
+
+        public struct Feel
+        {
+            public string name;
+            public float zeroToHundred, spinPeak, launchSlide, bendYaw, bendG, bendSlide, gasSlide, gasTurn, recover, keysSlide, fastSlide, fastSnap, flickSlide, topKmh;
+        }
+
+        sealed class Rig : IDisposable
+        {
+            readonly GameObject car;
+            public readonly Rigidbody body;
+            public readonly SimCarPhysics sim;
+            readonly Gearbox gearbox = new();
+            readonly float top;
+            public float time;
+
+            public Rig(CarModelLibrary.Entry entry, CarTuning tuning)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab");
+                var controller = prefab.GetComponent<CarController>();
+                T Field<T>(string name) => (T)typeof(CarController).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(controller);
+
+                car = new GameObject("FeelBenchCar") { hideFlags = HideFlags.DontSave };
+                car.transform.position = Origin + Vector3.up * 0.1f;
+                car.transform.localScale = prefab.transform.localScale;
+                body = car.AddComponent<Rigidbody>();
+                var box = car.AddComponent<BoxCollider>();
+                var source = prefab.GetComponent<BoxCollider>();
+                box.center = entry.ownChassis ? entry.hullCenter : source.center;
+                box.size = entry.ownChassis ? entry.hullSize : source.size;
+                var wheels = new List<CarController.Wheel>();
+                int i = 0;
+                foreach (var w in Field<CarController.Wheel[]>("wheels"))
+                {
+                    var anchor = new GameObject("Anchor" + i).transform;
+                    anchor.SetParent(car.transform, false);
+                    anchor.localPosition = entry.ownChassis && entry.wheelAnchors.Length > i ? entry.wheelAnchors[i] : w.anchor.localPosition;
+                    wheels.Add(new CarController.Wheel { anchor = anchor, steers = w.steers, driven = w.driven });
+                    i++;
+                }
+                var profile = tuning.Apply(Field<SimCarProfile>("simProfile"));
+                // as CarController.ConfigureSim has it on the road
+                if (profile.frontDriveShare < .35f) profile.frontDriveShare = 0f;
+                else if (profile.frontDriveShare > .65f) profile.frontDriveShare = 1f;
+                float radius = entry.ownChassis && entry.wheelRadius > 0f ? entry.wheelRadius : Field<float>("wheelRadius");
+                sim = new SimCarPhysics(car.transform, body, wheels, radius, ~0, profile) { MaxSteerAngle = Field<float>("maxSteerAngle") };
+                sim.Setup();
+                top = Field<float>("topSpeed") * tuning.topSpeedScale;
+                gearbox.Configure(tuning.gearCount, tuning.shiftTime, top);
+                Physics.SyncTransforms();
+                for (int k = 0; k < 60; k++) Step(0f, 0f);
+                time = 0f;
+            }
+
+            public float Speed => Vector3.Dot(body.linearVelocity, car.transform.forward);
+            public float FlatSpeed => new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
+            public float Yaw => Vector3.Dot(body.angularVelocity, Vector3.up);
+
+            /// <summary>Degrees between where it points and where it goes.</summary>
+            public float Slide
+            {
+                get
+                {
+                    Vector3 v = body.linearVelocity, f = car.transform.forward;
+                    v.y = f.y = 0f;
+                    return v.magnitude < 2f ? 0f : Vector3.Angle(v, f);
+                }
+            }
+
+            public float WheelSpin
+            {
+                get
+                {
+                    float most = 0f;
+                    foreach (var w in sim.Wheels)
+                        if (sim.IsDriven(w.Source)) most = Mathf.Max(most, w.SurfaceSpeed - w.ForwardSpeed);
+                    return most;
+                }
+            }
+
+            public void Step(float throttle, float steer)
+            {
+                gearbox.Step(Speed, throttle, Dt);
+                sim.Step(throttle, steer, false, top, 10f, Dt, gearbox.DriveFactor, gearTopSpeed: gearbox.CurrentGearTopSpeed);
+                Physics.Simulate(Dt);
+                time += Dt;
+            }
+
+            public void Launch(float speed)
+            {
+                body.linearVelocity = car.transform.forward * speed;
+                sim.Reset();
+                sim.StartRolling();
+            }
+
+            public void Dispose() => Object.DestroyImmediate(car);
+        }
+
+        static Feel Measure(CarModelLibrary.Entry entry, CarTuning tuning)
+        {
+            var feel = new Feel { name = entry.displayName };
+            using (var rig = new Rig(entry, tuning))
+            {
+                while (rig.time < 22f)
+                {
+                    rig.Step(1f, 0f);
+                    if (rig.time < 2.5f) feel.spinPeak = Mathf.Max(feel.spinPeak, rig.WheelSpin);
+                    if (feel.zeroToHundred == 0f && rig.Speed >= 100f / 3.6f) feel.zeroToHundred = rig.time;
+                }
+                feel.topKmh = rig.Speed * 3.6f;
+            }
+            using (var rig = new Rig(entry, tuning))
+                while (rig.time < 4f)
+                {
+                    rig.Step(1f, rig.time < 2.5f ? 0.6f : 0f);
+                    feel.launchSlide = Mathf.Max(feel.launchSlide, rig.Slide);
+                }
+            using (var rig = new Rig(entry, tuning))
+            {
+                rig.Launch(22f);
+                int n = 0;
+                while (rig.time < 4f)
+                {
+                    rig.Step(rig.FlatSpeed < 22f ? 0.6f : 0f, 1f);
+                    if (rig.time < 1.5f) continue;
+                    feel.bendYaw += rig.Yaw * Mathf.Rad2Deg;
+                    feel.bendG += rig.Yaw * rig.FlatSpeed / 9.81f;
+                    feel.bendSlide += rig.Slide;
+                    n++;
+                }
+                feel.bendYaw /= n;
+                feel.bendG /= n;
+                feel.bendSlide /= n;
+            }
+            using (var rig = new Rig(entry, tuning))
+            {
+                rig.Launch(14f);
+                float before = 0f, after = 0f;
+                while (rig.time < 1f)
+                {
+                    rig.Step(0.2f, 0.6f);
+                    before = rig.Yaw * rig.FlatSpeed;
+                }
+                while (rig.time < 3f)
+                {
+                    rig.Step(1f, 0.6f);
+                    if (rig.time < 1.6f) after = rig.Yaw * rig.FlatSpeed;
+                    feel.gasSlide = Mathf.Max(feel.gasSlide, rig.Slide);
+                }
+                feel.gasTurn = (after / before - 1f) * 100f;
+                // off the gas, wheel straight: how long until it points where it goes
+                feel.recover = 5f;
+                for (float t = 0f; t < 5f; t += Dt)
+                {
+                    rig.Step(0f, 0f);
+                    feel.gasSlide = Mathf.Max(feel.gasSlide, rig.Slide);
+                    if (rig.Slide > 4f) feel.recover = 5f;
+                    else if (feel.recover == 5f) feel.recover = t;
+                }
+            }
+            // a keyboard's worst: everything held
+            using (var rig = new Rig(entry, tuning))
+            {
+                rig.Launch(14f);
+                while (rig.time < 4f)
+                {
+                    rig.Step(1f, 1f);
+                    feel.keysSlide = Mathf.Max(feel.keysSlide, rig.Slide);
+                }
+            }
+            // 90 km/h: everything held, and a quick left-right on the gas
+            using (var rig = new Rig(entry, tuning))
+            {
+                var past = new List<float>();
+                rig.Launch(25f);
+                while (rig.time < 2.5f)
+                {
+                    rig.Step(1f, 1f);
+                    feel.fastSlide = Mathf.Max(feel.fastSlide, rig.Slide);
+                    // how suddenly it goes: degrees of slide gained within a quarter second
+                    past.Add(rig.Slide);
+                    if (past.Count > 12) feel.fastSnap = Mathf.Max(feel.fastSnap, rig.Slide - past[^13]);
+                }
+            }
+            using (var rig = new Rig(entry, tuning))
+            {
+                rig.Launch(25f);
+                while (rig.time < 3f)
+                {
+                    rig.Step(1f, rig.time < 0.6f ? 1f : rig.time < 1.3f ? -1f : 0f);
+                    feel.flickSlide = Mathf.Max(feel.flickSlide, rig.Slide);
+                }
+            }
+            return feel;
+        }
+
+        static CarTuning Copy(CarTuning t) => JsonUtility.FromJson<CarTuning>(JsonUtility.ToJson(t));
+
+        static Dictionary<string, string> Overrides()
+        {
+            var found = new Dictionary<string, string>();
+            string path = Path.Combine(Folder, "feel_overrides.txt");
+            if (File.Exists(path))
+                foreach (string line in File.ReadAllLines(path))
+                {
+                    var parts = line.Split('|');
+                    if (parts.Length == 2) found[parts[0].Trim()] = parts[1].Trim();
+                }
+            return found;
+        }
+
+        static List<Feel> MeasureAll(Func<string, bool> wanted, bool overrides)
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
+            var trial = overrides ? Overrides() : new Dictionary<string, string>();
+            var feels = new List<Feel>();
+            var mode = Physics.simulationMode;
+            var held = new List<Rigidbody>();
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.hideFlags = HideFlags.DontSave;
+            floor.transform.position = Origin + Vector3.down * 0.5f;
+            floor.transform.localScale = new Vector3(4000f, 1f, 4000f);
+            try
+            {
+                // whatever else is open must not fall while the bench runs
+                foreach (var other in Object.FindObjectsByType<Rigidbody>(FindObjectsInactive.Exclude))
+                    if (!other.isKinematic) { other.isKinematic = true; held.Add(other); }
+                Physics.simulationMode = SimulationMode.Script;
+                for (int i = 0; i < library.Count; i++)
+                {
+                    var entry = library[i];
+                    if (!wanted(entry.displayName)) continue;
+                    var tuning = Copy(entry.tuning);
+                    if (trial.TryGetValue(entry.displayName, out string fields))
+                        foreach (string pair in fields.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            var kv = pair.Split('=');
+                            typeof(CarTuning).GetField(kv[0]).SetValue(tuning, float.Parse(kv[1], CultureInfo.InvariantCulture));
+                        }
+                    feels.Add(Measure(entry, tuning));
+                }
+            }
+            finally
+            {
+                Physics.simulationMode = mode;
+                foreach (var other in held) other.isKinematic = false;
+                Object.DestroyImmediate(floor);
+            }
+            return feels;
+        }
+
+        [Test]
+        public void Table()
+        {
+            var text = new StringBuilder("car                 0-100   top  spin | launch slide | 22m/s: deg/s    g  slide | gas in bend: slide  turn%  recover | keys held 50: slide | at 90: held  snap  flick\n");
+            foreach (var f in MeasureAll(_ => true, true))
+            {
+                text.Append(string.Format(CultureInfo.InvariantCulture,
+                    "{0,-18} {1,6:0.00} {2,5:0} {3,5:0.0} | {4,12:0} | {5,12:0} {6,4:0.00} {7,6:0.0} | {8,18:0} {9,6:0} {10,8:0.0} | {11,19:0} | {12,11:0} {13,5:0} {14,6:0}\n",
+                    f.name, f.zeroToHundred, f.topKmh, f.spinPeak, f.launchSlide, f.bendYaw, f.bendG, f.bendSlide, f.gasSlide, f.gasTurn, f.recover, f.keysSlide, f.fastSlide, f.fastSnap, f.flickSlide));
+                Assert.That(float.IsFinite(f.bendYaw) && f.zeroToHundred > 0f, f.name);
+            }
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(Path.Combine(Folder, "feel.txt"), text.ToString());
+            TestContext.WriteLine(text);
+        }
+
+        [Test]
+        public void ModelsKeepTheirCharacter()
+        {
+            var cars = new Dictionary<string, Feel>();
+            foreach (var f in MeasureAll(_ => true, false)) cars[f.name] = f;
+            foreach (var f in cars.Values)
+            {
+                Assert.That(f.recover, Is.LessThan(1.5f), $"{f.name} does not come back off the gas");
+                // at 90 km/h nothing goes all at once, even with every key held
+                Assert.That(f.fastSlide, Is.LessThan(32f), $"{f.name} goes round at 90");
+                Assert.That(f.fastSnap, Is.LessThan(8f), $"{f.name} lets go suddenly at 90");
+            }
+            Feel charger = cars["Charger"], electric = cars["Fütüristik"], hatch = cars["Hatchback"], van = cars["Van"];
+            Assert.That(charger.gasSlide, Is.GreaterThan(20f), "the Charger's tail comes out on the gas in a slow bend");
+            Assert.That(charger.launchSlide, Is.GreaterThan(electric.launchSlide * 1.5f), "and off the line");
+            Assert.That(charger.flickSlide, Is.LessThan(12f), "but it sits at 90");
+            Assert.That(electric.keysSlide, Is.LessThan(10f), "the electric holds the road");
+            Assert.That(hatch.gasTurn, Is.LessThan(0f), "a front-driven car runs wide on the gas");
+            Assert.That(charger.gasTurn, Is.GreaterThan(20f), "a rear-driven one tucks in");
+            Assert.That(van.bendYaw, Is.LessThan(hatch.bendYaw * 0.9f), "the van turns slower");
+            Assert.That(charger.topKmh, Is.GreaterThan(electric.topKmh + 3f), "what is hard to drive is quicker on the straight");
+        }
+    }
+}

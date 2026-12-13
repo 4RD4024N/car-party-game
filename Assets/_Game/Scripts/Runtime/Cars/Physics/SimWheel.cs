@@ -68,6 +68,8 @@ namespace CarParty.Cars
         public float LoadSensitivity { get; set; } = 0.13f;
         public float RelaxationLength { get; set; } = 0.35f;
         public float DriveGrip { get; set; } = 1f;
+        // slip over the peak at which traction control cuts the drive
+        public float TractionSlip { get; set; } = 1.5f;
         public float Load { get; private set; }
         float nominalLoad;
         float tireFrictionNow;
@@ -272,7 +274,7 @@ namespace CarParty.Cars
             float RatioAt(float treadSpeed) => (carried + along * treadSpeed + dampX * (treadSpeed - ground)) / sigmaX;
             float ratio = RatioAt(tread);
             float drive = stepDrive;
-            if (stepTractionControl && ratio * drive > 0f && Mathf.Abs(ratio) > peakRatio * 1.5f)
+            if (stepTractionControl && ratio * drive > 0f && Mathf.Abs(ratio) > peakRatio * TractionSlip)
             {
                 drive = Mathf.Sign(drive) * Mathf.Min(Mathf.Abs(drive) * tractionControlDriveShare, tractionControlCeiling);
                 stepCut = true;

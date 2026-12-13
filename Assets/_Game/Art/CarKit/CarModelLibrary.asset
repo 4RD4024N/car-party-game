@@ -31,7 +31,7 @@ MonoBehaviour:
       massScale: 1
       powerScale: 1.29
       launchScale: 1
-      launchPull: 0.66
+      launchPull: 0.67
       gripScale: 1.07
       driveGrip: 1.48
       steerScale: 1
@@ -44,13 +44,20 @@ MonoBehaviour:
       handbrakeScale: 1
       downforceScale: 1
       antiRollScale: 1
+      wheelspin: 2.5
+      turnHelp: 0.7
+      turnRate: 0.95
+      steerQuickness: 1
+      throttleSlide: 1
+      rearTyres: 1
+      throttleSoftness: 0
       bodyRollPerG: 2.5
       bodyPitchPerG: 1.2
       gearCount: 5
       shiftTime: 0.39
-      zeroToHundred: 5.12
+      zeroToHundred: 5.07
       topSpeedKmh: 163
-      skidpadKmh: 96.2
+      skidpadKmh: 91.3
       engineSound: 0
       idlePitch: 0.75
       maxPitch: 2.3
@@ -87,7 +94,7 @@ MonoBehaviour:
       massScale: 1
       powerScale: 1.34
       launchScale: 1
-      launchPull: 0.64
+      launchPull: 0.74
       gripScale: 0.92
       driveGrip: 1.31
       steerScale: 1.05
@@ -95,18 +102,25 @@ MonoBehaviour:
       centerOfMassOffset: -0.03
       frontDriveShare: 0
       topSpeedScale: 1.07
-      dragScale: 1.42
+      dragScale: 1.37
       boostScale: 0.73
       handbrakeScale: 1.1
       downforceScale: 1.5
       antiRollScale: 1.3
+      wheelspin: 2
+      turnHelp: 0.94
+      turnRate: 1
+      steerQuickness: 1
+      throttleSlide: 1.6
+      rearTyres: 1.08
+      throttleSoftness: 0.18
       bodyRollPerG: 1.5
       bodyPitchPerG: 0.8
       gearCount: 6
       shiftTime: 0.32
-      zeroToHundred: 4.87
-      topSpeedKmh: 165
-      skidpadKmh: 93.4
+      zeroToHundred: 4.69
+      topSpeedKmh: 167
+      skidpadKmh: 92.3
       engineSound: 1
       idlePitch: 0.85
       maxPitch: 2.6
@@ -143,7 +157,7 @@ MonoBehaviour:
       massScale: 0.88
       powerScale: 1.17
       launchScale: 1
-      launchPull: 0.67
+      launchPull: 0.78
       gripScale: 0.98
       driveGrip: 1.41
       steerScale: 1.15
@@ -156,13 +170,20 @@ MonoBehaviour:
       handbrakeScale: 1.2
       downforceScale: 1
       antiRollScale: 1.1
+      wheelspin: 3
+      turnHelp: 0.75
+      turnRate: 1.12
+      steerQuickness: 1.15
+      throttleSlide: 1
+      rearTyres: 1
+      throttleSoftness: 0
       bodyRollPerG: 2.2
       bodyPitchPerG: 1
       gearCount: 5
       shiftTime: 0.35
-      zeroToHundred: 4.96
+      zeroToHundred: 5.05
       topSpeedKmh: 164
-      skidpadKmh: 97.3
+      skidpadKmh: 92.3
       engineSound: 2
       idlePitch: 0.95
       maxPitch: 2.7
@@ -199,7 +220,7 @@ MonoBehaviour:
       massScale: 0.82
       powerScale: 1.04
       launchScale: 1
-      launchPull: 0.73
+      launchPull: 0.76
       gripScale: 1.02
       driveGrip: 1.41
       steerScale: 1.1
@@ -212,13 +233,20 @@ MonoBehaviour:
       handbrakeScale: 0.8
       downforceScale: 2.5
       antiRollScale: 2.5
+      wheelspin: 2.6
+      turnHelp: 0.95
+      turnRate: 1
+      steerQuickness: 1.25
+      throttleSlide: 3
+      rearTyres: 1.05
+      throttleSoftness: 0.14
       bodyRollPerG: 0.3
       bodyPitchPerG: 0.2
       gearCount: 6
       shiftTime: 0.22
-      zeroToHundred: 4.56
+      zeroToHundred: 4.5
       topSpeedKmh: 171
-      skidpadKmh: 97.8
+      skidpadKmh: 96.9
       engineSound: 3
       idlePitch: 0.9
       maxPitch: 3
@@ -255,26 +283,33 @@ MonoBehaviour:
       massScale: 0.92
       powerScale: 1.27
       launchScale: 1
-      launchPull: 0.53
+      launchPull: 0.57
       gripScale: 0.91
-      driveGrip: 1
+      driveGrip: 1.15
       steerScale: 1.05
       suspensionScale: 1.2
       centerOfMassOffset: -0.05
       frontDriveShare: 0.5
-      topSpeedScale: 1.08
+      topSpeedScale: 1.05
       dragScale: 1.34
       boostScale: 0.47
       handbrakeScale: 1
       downforceScale: 2.5
       antiRollScale: 1.5
+      wheelspin: 1
+      turnHelp: 1.15
+      turnRate: 1
+      steerQuickness: 1
+      throttleSlide: 0.2
+      rearTyres: 1
+      throttleSoftness: 0
       bodyRollPerG: 1
       bodyPitchPerG: 0.6
       gearCount: 1
       shiftTime: 0
-      zeroToHundred: 4.67
-      topSpeedKmh: 166
-      skidpadKmh: 93.7
+      zeroToHundred: 4.35
+      topSpeedKmh: 163
+      skidpadKmh: 96.6
       engineSound: 4
       idlePitch: 0.6
       maxPitch: 2.4
@@ -324,13 +359,20 @@ MonoBehaviour:
       handbrakeScale: 0.9
       downforceScale: 0.5
       antiRollScale: 0.6
+      wheelspin: 1
+      turnHelp: 0.8
+      turnRate: 0.9
+      steerQuickness: 0.8
+      throttleSlide: 1
+      rearTyres: 1
+      throttleSoftness: 0
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
       gearCount: 5
       shiftTime: 0.42
       zeroToHundred: 5.25
       topSpeedKmh: 159
-      skidpadKmh: 88.9
+      skidpadKmh: 85.8
       engineSound: 5
       idlePitch: 0.65
       maxPitch: 1.9
@@ -380,13 +422,20 @@ MonoBehaviour:
       handbrakeScale: 1.3
       downforceScale: 0.5
       antiRollScale: 0.6
+      wheelspin: 1.6
+      turnHelp: 0.85
+      turnRate: 0.88
+      steerQuickness: 0.75
+      throttleSlide: 1.2
+      rearTyres: 1.08
+      throttleSoftness: 0.25
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
       gearCount: 4
       shiftTime: 0.43
-      zeroToHundred: 5.25
+      zeroToHundred: 5.36
       topSpeedKmh: 156
-      skidpadKmh: 88.3
+      skidpadKmh: 85.4
       engineSound: 6
       idlePitch: 0.7
       maxPitch: 1.8
@@ -436,13 +485,20 @@ MonoBehaviour:
       handbrakeScale: 0.9
       downforceScale: 0.3
       antiRollScale: 0.55
+      wheelspin: 1
+      turnHelp: 0.85
+      turnRate: 0.82
+      steerQuickness: 0.65
+      throttleSlide: 1
+      rearTyres: 1.05
+      throttleSoftness: 0
       bodyRollPerG: 5
       bodyPitchPerG: 2.2
       gearCount: 4
       shiftTime: 0.44
-      zeroToHundred: 5.36
+      zeroToHundred: 5.34
       topSpeedKmh: 152
-      skidpadKmh: 89
+      skidpadKmh: 86.9
       engineSound: 6
       idlePitch: 0.65
       maxPitch: 1.7
@@ -479,7 +535,7 @@ MonoBehaviour:
       massScale: 0.79
       powerScale: 1.09
       launchScale: 1
-      launchPull: 0.89
+      launchPull: 0.82
       gripScale: 0.97
       driveGrip: 1.4
       steerScale: 1.15
@@ -492,13 +548,20 @@ MonoBehaviour:
       handbrakeScale: 1.25
       downforceScale: 0.4
       antiRollScale: 0.7
+      wheelspin: 1.6
+      turnHelp: 1.05
+      turnRate: 1.03
+      steerQuickness: 1.1
+      throttleSlide: 0.6
+      rearTyres: 1.16
+      throttleSoftness: 0.14
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
       gearCount: 4
       shiftTime: 0.41
-      zeroToHundred: 4.7
+      zeroToHundred: 4.66
       topSpeedKmh: 160
-      skidpadKmh: 95
+      skidpadKmh: 96.1
       engineSound: 2
       idlePitch: 1.1
       maxPitch: 2.4
@@ -548,6 +611,13 @@ MonoBehaviour:
       handbrakeScale: 1.1
       downforceScale: 0.6
       antiRollScale: 0.8
+      wheelspin: 1
+      turnHelp: 1
+      turnRate: 1
+      steerQuickness: 1
+      throttleSlide: 1
+      rearTyres: 1
+      throttleSoftness: 0
       bodyRollPerG: 3
       bodyPitchPerG: 1.6
       gearCount: 4
@@ -591,26 +661,33 @@ MonoBehaviour:
       massScale: 1.25
       powerScale: 1.64
       launchScale: 1
-      launchPull: 0.57
+      launchPull: 0.95
       gripScale: 0.88
       driveGrip: 1.24
       steerScale: 0.88
       suspensionScale: 0.85
       centerOfMassOffset: 0.04
       frontDriveShare: 0
-      topSpeedScale: 1.06
-      dragScale: 1.74
+      topSpeedScale: 1.09
+      dragScale: 1.66
       boostScale: 0.54
       handbrakeScale: 1.3
       downforceScale: 0.5
       antiRollScale: 0.75
+      wheelspin: 3.6
+      turnHelp: 0.72
+      turnRate: 1
+      steerQuickness: 0.85
+      throttleSlide: 3
+      rearTyres: 1.09
+      throttleSoftness: 0.2
       bodyRollPerG: 4
       bodyPitchPerG: 2.2
       gearCount: 3
       shiftTime: 0.42
-      zeroToHundred: 4.78
-      topSpeedKmh: 164
-      skidpadKmh: 87.3
+      zeroToHundred: 4.47
+      topSpeedKmh: 170
+      skidpadKmh: 82.7
       engineSound: 5
       idlePitch: 0.5
       maxPitch: 1.8
@@ -647,7 +724,7 @@ MonoBehaviour:
       massScale: 1.15
       powerScale: 1.48
       launchScale: 1
-      launchPull: 0.62
+      launchPull: 0.68
       gripScale: 1
       driveGrip: 1.17
       steerScale: 0.95
@@ -660,13 +737,20 @@ MonoBehaviour:
       handbrakeScale: 1.05
       downforceScale: 1
       antiRollScale: 1
+      wheelspin: 1.7
+      turnHelp: 0.95
+      turnRate: 1
+      steerQuickness: 0.9
+      throttleSlide: 1.4
+      rearTyres: 1.07
+      throttleSoftness: 0.22
       bodyRollPerG: 2.8
       bodyPitchPerG: 1.4
       gearCount: 4
       shiftTime: 0.4
-      zeroToHundred: 4.99
+      zeroToHundred: 4.77
       topSpeedKmh: 161
-      skidpadKmh: 92.1
+      skidpadKmh: 91.2
       engineSound: 1
       idlePitch: 0.7
       maxPitch: 2.1
@@ -716,13 +800,20 @@ MonoBehaviour:
       handbrakeScale: 1
       downforceScale: 0.4
       antiRollScale: 0.65
+      wheelspin: 1
+      turnHelp: 0.8
+      turnRate: 0.97
+      steerQuickness: 0.85
+      throttleSlide: 1
+      rearTyres: 1
+      throttleSoftness: 0
       bodyRollPerG: 5
       bodyPitchPerG: 2.3
       gearCount: 4
       shiftTime: 0.42
       zeroToHundred: 5
       topSpeedKmh: 158
-      skidpadKmh: 91.2
+      skidpadKmh: 87.7
       engineSound: 0
       idlePitch: 0.7
       maxPitch: 2
@@ -757,28 +848,35 @@ MonoBehaviour:
     tuning:
       summary: "Ortadan motorlu V12, arkadan iti\u015Fli; \xE7ok h\u0131zl\u0131 ve yere yap\u0131\u015F\u0131k, ama gazda kuyruk kayar."
       massScale: 1.05
-      powerScale: 1.41
+      powerScale: 1.34
       launchScale: 1
-      launchPull: 0.7
+      launchPull: 0.8
       gripScale: 0.94
       driveGrip: 1.31
       steerScale: 0.95
       suspensionScale: 1.3
       centerOfMassOffset: -0.06
       frontDriveShare: 0
-      topSpeedScale: 1.07
-      dragScale: 1.49
+      topSpeedScale: 1.09
+      dragScale: 1.34
       boostScale: 0.68
       handbrakeScale: 1.15
       downforceScale: 2
       antiRollScale: 1.8
+      wheelspin: 2.4
+      turnHelp: 0.85
+      turnRate: 1
+      steerQuickness: 1
+      throttleSlide: 1.6
+      rearTyres: 1.07
+      throttleSoftness: 0.22
       bodyRollPerG: 1
       bodyPitchPerG: 0.7
       gearCount: 5
       shiftTime: 0.33
-      zeroToHundred: 4.8
-      topSpeedKmh: 165
-      skidpadKmh: 91.8
+      zeroToHundred: 4.71
+      topSpeedKmh: 169
+      skidpadKmh: 89.5
       engineSound: 3
       idlePitch: 0.8
       maxPitch: 2.7
@@ -828,13 +926,20 @@ MonoBehaviour:
       handbrakeScale: 1.15
       downforceScale: 0.8
       antiRollScale: 1
+      wheelspin: 1
+      turnHelp: 1.1
+      turnRate: 1.05
+      steerQuickness: 1.1
+      throttleSlide: 0.6
+      rearTyres: 1
+      throttleSoftness: 0
       bodyRollPerG: 2.2
       bodyPitchPerG: 1.1
       gearCount: 5
       shiftTime: 0.35
       zeroToHundred: 4.83
       topSpeedKmh: 162
-      skidpadKmh: 94.9
+      skidpadKmh: 96.6
       engineSound: 0
       idlePitch: 0.75
       maxPitch: 2.3
@@ -884,13 +989,20 @@ MonoBehaviour:
       handbrakeScale: 1
       downforceScale: 0.3
       antiRollScale: 0.6
+      wheelspin: 1
+      turnHelp: 0.85
+      turnRate: 0.85
+      steerQuickness: 0.7
+      throttleSlide: 1
+      rearTyres: 1.07
+      throttleSoftness: 0
       bodyRollPerG: 5.5
       bodyPitchPerG: 2.4
       gearCount: 5
       shiftTime: 0.44
-      zeroToHundred: 5.44
+      zeroToHundred: 5.42
       topSpeedKmh: 152
-      skidpadKmh: 86.4
+      skidpadKmh: 83.7
       engineSound: 6
       idlePitch: 0.7
       maxPitch: 1.8

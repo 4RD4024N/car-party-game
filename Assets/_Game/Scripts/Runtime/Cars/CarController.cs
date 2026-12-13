@@ -55,7 +55,7 @@ namespace CarParty.Cars
         [SerializeField] DriftV2Settings driftV2 = new();
         [SerializeField] SimCarProfile simProfile = new();
         // migrate saved profiles when handling defaults change, keeping their motor and tyre tuning
-        const int SimProfileVersion = 11;
+        const int SimProfileVersion = 12;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
@@ -782,6 +782,8 @@ namespace CarParty.Cars
                 Up(ref simProfile.maxDrivePerKg, 8.8f, arcade.maxDrivePerKg);
                 Up(ref simProfile.throttleRampTime, 0.09f, arcade.throttleRampTime);
             }
+            if (simProfileVersion < 12)
+                Up(ref simProfile.steerRateRise, 32f, new SimCarProfile().steerRateRise); // a quicker first answer to the key
             simProfileVersion = SimProfileVersion;
         }
 
@@ -880,8 +882,9 @@ namespace CarParty.Cars
         void ConfigureSim()
         {
             if (sim == null) return;
-            var profile = tuning != null ? tuning.Apply(simProfile) : simProfile.Clone();
             bool driftHandling = Handling == CarHandling.Drift || Handling == CarHandling.DriftMode;
+            // the models' own helps are for the road: every car drifts by the same setup
+            var profile = tuning != null ? tuning.Apply(simProfile, character: !driftHandling) : simProfile.Clone();
             // older garage presets give a small cross-axle assist: keep their ratios in drift; in road modes the FWD/RWD label drives the tyres
             if (!driftHandling && tuning != null)
             {
