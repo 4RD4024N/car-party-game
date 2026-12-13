@@ -55,6 +55,8 @@ namespace CarParty.Tests
         public IEnumerator Record()
         {
             Directory.CreateDirectory(Folder);
+            // a game error mid-take should cost that take, not the rest of the shoot
+            LogAssert.ignoreFailingMessages = true;
             var wanted = (Environment.GetEnvironmentVariable("TRAILER_SEGMENTS") ?? string.Empty)
                 .Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
             bool Want(string name) => wanted.Count == 0 || wanted.Contains(name);
@@ -129,9 +131,9 @@ namespace CarParty.Tests
             yield return ("bomb", () => Mode<BombMode>(1f,
                 S(Style.Chase, 5), S(Style.Orbit, 5), S(Style.Crane, 6), S(Style.Lead, 4), S(Style.Crane, 14)));
             yield return ("combat", () => Mode<CombatRaceMode>(4f,
-                S(Style.Chase, 6), S(Style.Lead, 5), S(Style.FlyBy, 5), S(Style.Wheel, 4), S(Style.Chase, 6), S(Style.Lead, 4, slow: 2)));
+                S(Style.Chase, 6), S(Style.Lead, 5), S(Style.FlyBy, 5), S(Style.Wheel, 4), S(Style.Chase, 6), S(Style.Lead, 4, slow: 2), S(Style.Rear, 5)));
             yield return ("derby", () => Mode<DerbyMode>(1f,
-                S(Style.Crane, 6), S(Style.Chase, 5), S(Style.Orbit, 5), S(Style.Lead, 3, slow: 2), S(Style.Chase, 5), S(Style.Crane, 8)));
+                S(Style.Crane, 6), S(Style.Chase, 5), S(Style.Orbit, 5), S(Style.Lead, 3, slow: 2), S(Style.Chase, 5), S(Style.Crane, 8), S(Style.Rear, 5), S(Style.Side, 5)));
             yield return ("tron", () => Mode<TronMode>(6f,
                 S(Style.Top, 6), S(Style.Chase, 5), S(Style.Crane, 6), S(Style.Lead, 4)));
             yield return ("paint", () => Mode<PaintMode>(25f,
@@ -147,19 +149,31 @@ namespace CarParty.Tests
             yield return ("ctf", () => Mode<CaptureTheFlagMode>(3f, S(Style.Crane, 6), S(Style.Chase, 6), S(Style.Lead, 4)));
             yield return ("mines", () => Mode<MineRaceMode>(2f, S(Style.Lead, 6), S(Style.Chase, 5), S(Style.Crane, 7)));
             yield return ("stunt", () => Mode<StuntRaceMode>(3f,
-                S(Style.Chase, 7), S(Style.Wheel, 4), S(Style.FlyBy, 5), S(Style.Lead, 5), S(Style.Chase, 7), S(Style.Crane, 6)));
+                S(Style.Chase, 7), S(Style.Wheel, 4), S(Style.FlyBy, 5), S(Style.Lead, 5), S(Style.Chase, 7), S(Style.Crane, 6), S(Style.Side, 6)));
             yield return ("traffic", () => Mode<TrafficHuntMode>(17f, S(Style.Crane, 6), S(Style.Chase, 6), S(Style.Lead, 5)));
             yield return ("dyno", () => Mode<DynoMode>(4f, S(Style.Game, 8), S(Style.Game, 6)));
             yield return ("parking", () => Mode<ParkingMode>(3f, S(Style.Chase, 6), S(Style.Lead, 5), S(Style.Orbit, 5)));
             yield return ("hill", () => Mode<KingOfTheHillMode>(3f, S(Style.Crane, 6), S(Style.Chase, 5)));
             yield return ("cops", () => Mode<CopsAndRobbersMode>(3f,
-                S(Style.Chase, 6), S(Style.Lead, 5), S(Style.Crane, 6), S(Style.FlyBy, 5), S(Style.Chase, 6)));
+                S(Style.Chase, 6), S(Style.Lead, 5), S(Style.Crane, 6), S(Style.FlyBy, 5), S(Style.Chase, 6), S(Style.Rear, 6), S(Style.Side, 5)));
             yield return ("nighthunt", () => Mode<NightHuntMode>(14f, S(Style.Chase, 6), S(Style.Lead, 5), S(Style.Crane, 6)));
             yield return ("mutators", Mutators);
         }
 
         static Shot S(Style style, float seconds, int slow = 1, Func<GameManager, Vector3?> focus = null) =>
-            new() { style = style, seconds = seconds, slow = slow, focus = focus };
+            new() { style = Plain ? Simpler(style) : style, seconds = seconds, slow = slow, focus = focus };
+
+        // TRAILER_PLAIN=1: no circling, rising or swooping lens; trackers, the game's camera and tripods only
+        static readonly bool Plain = Environment.GetEnvironmentVariable("TRAILER_PLAIN") == "1";
+
+        static Style Simpler(Style style) => style switch
+        {
+            Style.Orbit or Style.FlyBy => Style.Tripod,
+            Style.Crane or Style.Top => Style.Wide,
+            Style.Lead => Style.Game,
+            Style.Wheel => Style.Side,
+            _ => style,
+        };
 
         IEnumerator Mode<T>(float lead, params Shot[] shots) where T : GameMode
         {
@@ -189,6 +203,8 @@ namespace CarParty.Tests
                 yield return Film(S(Style.Chase, 6));
                 yield return Film(S(Style.FlyBy, 5));
             }
+            yield return Film(S(Style.Side, 6));
+            yield return Film(S(Style.Rear, 5));
             yield return EndMatch();
         }
 
@@ -211,6 +227,7 @@ namespace CarParty.Tests
                     yield return Film(S(Style.Lead, 5));
                     yield return Film(S(Style.Crane, 6));
                     yield return Film(S(Style.Chase, 5, slow: 2));
+                    yield return Film(S(Style.Side, 6));
                 }
                 yield return EndMatch();
             }
@@ -472,12 +489,12 @@ namespace CarParty.Tests
             {
                 float speed = p.Car ? p.Car.Velocity.magnitude : 0f;
                 int near = cars.Count(o => o != p && Vector3.Distance(o.transform.position, p.transform.position) < 14f);
-                return speed * (style is Style.Lead or Style.Chase or Style.Wheel or Style.FlyBy ? 0.6f : 0.25f) + near * 4f + Random.value * 3f;
+                return speed * (style is Style.Lead or Style.Chase or Style.Wheel or Style.FlyBy or Style.Side or Style.Rear or Style.Tripod ? 0.6f : 0.25f) + near * 4f + Random.value * 3f;
             }
             return cars.OrderByDescending(Score).First();
         }
 
-        public enum Style { Chase, Lead, Orbit, Crane, FlyBy, Wheel, Top, Grid, Dolly, Game }
+        public enum Style { Chase, Lead, Orbit, Crane, FlyBy, Wheel, Top, Grid, Dolly, Game, Side, Rear, Tripod, Wide }
 
         public class Shot
         {
@@ -546,7 +563,7 @@ namespace CarParty.Tests
             Vector3 velocity = hero.Car ? hero.Car.Velocity : Vector3.zero;
             Vector3 wantHeading = velocity.magnitude > 3f ? velocity.normalized : car.forward;
             Vector3 wantUp = car.up.y > 0.2f ? Vector3.Lerp(Vector3.up, car.up, 0.5f).normalized : car.up;
-            if (shot.style is TrailerCapture.Style.Chase or TrailerCapture.Style.Lead or TrailerCapture.Style.Orbit or TrailerCapture.Style.Crane)
+            if (shot.style is TrailerCapture.Style.Chase or TrailerCapture.Style.Lead or TrailerCapture.Style.Orbit or TrailerCapture.Style.Crane or TrailerCapture.Style.Side)
                 wantUp = car.up.y > 0.6f ? Vector3.up : car.up;
             if (first)
             {
@@ -618,6 +635,42 @@ namespace CarParty.Tests
                     up = car.up;
                     fov = 62f;
                     break;
+                case TrailerCapture.Style.Side:
+                    // long lens tracking alongside, far enough that a tall frame still holds the whole car
+                    want = car.position + right * 9.5f * side + up * 0.9f + heading * 1.2f;
+                    look = car.position + up * 0.6f + heading * 0.6f;
+                    fov = 44f;
+                    pos = first ? want : Vector3.SmoothDamp(pos, want, ref posVelocity, 0.1f, Mathf.Infinity, dt);
+                    break;
+                case TrailerCapture.Style.Rear:
+                    // fixed ahead of the bumper, looking back over the car at whoever follows
+                    pos = car.TransformPoint(new Vector3(0.6f * side, 2.6f, 5.2f));
+                    look = car.TransformPoint(new Vector3(0f, 0.4f, -16f));
+                    up = car.up;
+                    fov = 60f;
+                    break;
+                case TrailerCapture.Style.Tripod:
+                    // planted beside the line the car will take; it only pans
+                    if (first) anchor = FlyByAnchor(car.position, heading, right, velocity.magnitude * 0.6f);
+                    pos = anchor;
+                    look = car.position + up * 0.7f;
+                    fov = 46f;
+                    break;
+                case TrailerCapture.Style.Wide:
+                {
+                    // one fixed high spot on the edge of the action, held for the whole take
+                    if (first)
+                    {
+                        float a = angle0 * Mathf.Deg2Rad;
+                        // close enough that the cars read as cars, not the whole arena
+                        float r = Mathf.Clamp(spread * 0.45f + 12f, 16f, 28f);
+                        anchor = center + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * r + Vector3.up * (r * 0.5f + 2f);
+                    }
+                    pos = anchor;
+                    look = center + Vector3.up * 1f;
+                    fov = 50f;
+                    break;
+                }
                 case TrailerCapture.Style.Top:
                 {
                     float h = spread * 1.5f + 22f;
@@ -661,11 +714,15 @@ namespace CarParty.Tests
                 default:
                     return;
             }
-            if (shot.style is not (TrailerCapture.Style.FlyBy or TrailerCapture.Style.Wheel))
+            // a side shot pulled in front of whatever passes ends up pressed against the car's door
+            if (shot.style is not (TrailerCapture.Style.FlyBy or TrailerCapture.Style.Wheel or TrailerCapture.Style.Rear
+                or TrailerCapture.Style.Tripod or TrailerCapture.Style.Wide or TrailerCapture.Style.Side))
                 pos = Unblock(look, pos, dt);
             pos = OutOfCars(pos);
             float n1 = Mathf.PerlinNoise(t * 0.35f, 1.7f) - 0.5f, n2 = Mathf.PerlinNoise(3.1f, t * 0.35f) - 0.5f;
-            var rotation = Quaternion.LookRotation(look - pos, up) * Quaternion.Euler(n1 * 1.2f, n2 * 1.2f, 0f);
+            float shake = shot.style is TrailerCapture.Style.Tripod or TrailerCapture.Style.Wide ? 0.3f : 1.2f;
+            if (shot.style is TrailerCapture.Style.Tripod or TrailerCapture.Style.Wide) up = Vector3.up;
+            var rotation = Quaternion.LookRotation(look - pos, up) * Quaternion.Euler(n1 * shake, n2 * shake, 0f);
             transform.SetPositionAndRotation(pos, rotation);
             Apply(fov);
         }

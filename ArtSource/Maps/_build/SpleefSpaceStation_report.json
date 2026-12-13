@@ -1,0 +1,349 @@
+{
+ "parts": [
+  {
+   "key": "SpleefStationCell",
+   "dims": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    1.006
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "tris": 314,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationHazard",
+   "dims": [
+    7.0,
+    1.0,
+    0.014
+   ],
+   "raw": [
+    7.0,
+    1.0,
+    0.014
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 42,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationLight",
+   "dims": [
+    3.0,
+    0.5,
+    0.06
+   ],
+   "raw": [
+    3.0,
+    0.5,
+    0.06
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 24,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationHatch",
+   "dims": [
+    2.6,
+    2.6,
+    0.03
+   ],
+   "raw": [
+    2.6,
+    2.6,
+    0.03
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 70,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationTruss",
+   "dims": [
+    32.0,
+    4.0,
+    4.0
+   ],
+   "raw": [
+    32.135,
+    4.0,
+    4.0
+   ],
+   "dev_pct": [
+    0.42,
+    0.0,
+    0.0
+   ],
+   "tris": 888,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationModule",
+   "dims": [
+    30.0,
+    12.0,
+    12.0
+   ],
+   "raw": [
+    30.0,
+    11.769,
+    11.865
+   ],
+   "dev_pct": [
+    0.0,
+    -1.92,
+    -1.13
+   ],
+   "tris": 1188,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationNode",
+   "dims": [
+    13.0,
+    13.0,
+    13.0
+   ],
+   "raw": [
+    13.0,
+    13.0,
+    13.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 344,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationSolar",
+   "dims": [
+    24.0,
+    60.0,
+    1.0
+   ],
+   "raw": [
+    24.0,
+    60.0,
+    1.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 576,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationArm",
+   "dims": [
+    4.8,
+    26.7631,
+    23.0
+   ],
+   "raw": [
+    4.8,
+    26.763,
+    23.0
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 268,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationDish",
+   "dims": [
+    12.9343,
+    12.9343,
+    15.2966
+   ],
+   "raw": [
+    12.934,
+    12.934,
+    15.297
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 406,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationCapsule",
+   "dims": [
+    6.8,
+    4.2501,
+    6.7
+   ],
+   "raw": [
+    6.8,
+    4.25,
+    6.7
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 224,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationEarth",
+   "dims": [
+    1976.915,
+    1976.915,
+    318.5812
+   ],
+   "raw": [
+    1976.915,
+    1976.915,
+    318.581
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 13644,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationAir",
+   "dims": [
+    1950.0,
+    1950.0,
+    6.0
+   ],
+   "raw": [
+    1950.0,
+    1950.0,
+    6.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 768,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationMoon",
+   "dims": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 1280,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationMeteor",
+   "dims": [
+    2.2,
+    2.2,
+    2.2
+   ],
+   "raw": [
+    1.857,
+    1.761,
+    1.793
+   ],
+   "dev_pct": [
+    -15.6,
+    -19.94,
+    -18.51
+   ],
+   "tris": 320,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefStationTarget",
+   "dims": [
+    7.0,
+    7.0,
+    0.02
+   ],
+   "raw": [
+    7.0,
+    7.0,
+    0.02
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 168,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ],
+ "earth": {
+  "cells": 5292,
+  "land_share": 0.431,
+  "cloud_share": 0.289
+ },
+ "arm": {
+  "foot_from_middle_y": -11.099
+ },
+ "new_palette_cells": {}
+}

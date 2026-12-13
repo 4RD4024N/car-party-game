@@ -121,13 +121,13 @@ namespace CarParty.Modes
         }
 
         // calm on purpose: long neon-on-black rounds tire the eyes when pushed harder
-        public override ScreenGrade Grade => IsRetro ? TronRetroArena.Grade : new ScreenGrade
+        public override ScreenGrade Grade => Current.Grade ?? new ScreenGrade
         {
             Temperature = -18f, Tint = 3f, Saturation = 4f, Contrast = 8f, Exposure = -0.15f, Vignette = 0.12f,
             Filter = new Color(0.94f, 0.98f, 1.04f),
         };
         public override string Instructions =>
-            Loc.T("mode.tron.rules") + (Arena > 0 ? " " + Loc.T("mode.tron.tip." + Arena) : string.Empty);
+            Loc.T("mode.tron.rules") + (Current.TipKey is { } tip ? " " + Loc.T(tip) : string.Empty);
 
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (playing && (alive.Count == 0 || (startingPlayers > 1 && alive.Count <= 1)));
@@ -161,8 +161,7 @@ namespace CarParty.Modes
         protected override void BuildMap()
         {
             shownEdge = -1f;
-            if (IsAbyss) BuildAbyss();
-            else BuildArena();
+            BuildArena();
         }
 
         public override bool BotsMindTheEdge => false;
@@ -172,7 +171,7 @@ namespace CarParty.Modes
             ClearRibbons();
             if (root) Destroy(root.gameObject);
             root = null;
-            retro = null;
+            map?.Dispose();
             if (edgeGlow) Destroy(edgeGlow);
             edgeGlow = null;
         }
@@ -180,26 +179,10 @@ namespace CarParty.Modes
         void BuildArena()
         {
             root = ArenaKit.Root("TronArena");
-            if (IsRetro)
-            {
-                retro = TronRetroArena.Build(root, center, half, minHalf, wallHeight);
-                return;
-            }
-            bool aurora = IsAurora;
-            if (aurora) TronAuroraArena.Build(root, center, half, () => EdgeHalf);
-            else
-            {
-                ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(half * 2f + 6f, 1f, half * 2f + 6f), Floor);
-                var marks = new FlatMarks();
-                for (float t = -half; t <= half + 0.01f; t += 20f)
-                {
-                    marks.Add(GridLine, center + new Vector3(t, 0.02f, 0f), 0.15f, half * 2f);
-                    marks.Add(GridLine, center + new Vector3(0f, 0.021f, t), half * 2f, 0.15f);
-                }
-                marks.Build(root);
-            }
+            Current.Build();
+            if (Current.OwnEdge) return;
             // glowing deadly wall all round (closes in later), plus a solid one just outside that stops a car
-            Color tint = EdgeTint;
+            Color tint = Current.EdgeColor;
             edgeGlow = ArenaKit.Fade(new Color(tint.r, tint.g, tint.b, 0.75f));
             for (int s = 0; s < 4; s++)
             {
@@ -210,7 +193,6 @@ namespace CarParty.Modes
                 var wall = ArenaKit.Box(root, "EdgeLight", center + offset + Vector3.up * wallHeight * 0.5f, size, tint, collider: false);
                 wall.GetComponent<Renderer>().sharedMaterial = edgeGlow;
                 edgeWalls[s] = wall.transform;
-                if (aurora) continue;
                 Vector3 solid = alongX ? new Vector3(half * 2f + 6f, 3f, 1f) : new Vector3(1f, 3f, half * 2f + 6f);
                 ArenaKit.LongBox(root, "EdgeWall", center + offset * ((half + 2.5f) / half) + Vector3.up * 1.5f, solid, Floor, "TronEdgeWall");
                 Vector3 shellSize = alongX ? new Vector3(half * 2f + 8f, 12f, 1f) : new Vector3(1f, 12f, half * 2f + 8f);
@@ -227,9 +209,9 @@ namespace CarParty.Modes
         void ShowEdge()
         {
             float edge = EdgeHalf;
-            if (retro)
+            if (Current.OwnEdge)
             {
-                retro.ShowEdge(edge, Closing);
+                Current.ShowEdge(edge, Closing);
                 return;
             }
             if (!Mathf.Approximately(edge, shownEdge))
@@ -247,7 +229,7 @@ namespace CarParty.Modes
             }
             if (!edgeGlow) return;
             float warn = Closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 3f) : 0f;
-            var color = Color.Lerp(EdgeTint, new Color(1f, 0.25f, 0.2f), warn);
+            var color = Color.Lerp(Current.EdgeColor, new Color(1f, 0.25f, 0.2f), warn);
             ArenaKit.SetGlow(edgeGlow, new Color(color.r, color.g, color.b, 0.75f), 1.2f);
         }
 
@@ -255,6 +237,7 @@ namespace CarParty.Modes
         {
             if (!root) return;
             ShowEdge();
+            Current.Frame();
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
@@ -521,12 +504,7 @@ namespace CarParty.Modes
             int count = Mathf.Max(1, players.Count);
             int rank = Mathf.Max(0, players.FindIndex(p => p.Slot == slot));
             // obstacle arenas turn the starts clear of them
-            switch (Arena)
-            {
-                case AbyssArena: return TronAbyssArena.SpawnPose(center, half, rank, count);
-                case RetroArena: return TronRetroArena.SpawnPose(center, half, rank, count);
-                case AuroraArena: return TronAuroraArena.SpawnPose(center, half, rank, count);
-            }
+            if (Current.SpawnPose(rank, count) is { } own) return own;
             float angle = rank / (float)count * Mathf.PI * 2f;
             Vector3 out_ = new(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
             Vector3 position = center + out_ * (count == 1 ? 0f : half * 0.62f) + Vector3.up * 0.6f;

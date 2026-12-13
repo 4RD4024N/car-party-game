@@ -17,19 +17,14 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>TRON on its four arenas with six bots: plain, fast-closing edge, head-on obstacle drive; logs to Recordings/Wave2/tron (or TRON_OUT); explicit</summary>
+    /// <summary>TRON on its four arenas with six bots: plain (with overview shots), fast-closing edge, head-on obstacle drive; logs to Recordings/TronNew (or TRON_OUT); explicit</summary>
     [Explicit, Category("Playtest")]
     public class TronMapsPlaytest
     {
         const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
-        static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("TRON_OUT") is { Length: > 0 } o ? o : "Recordings/Wave2/tron");
-        static readonly float[] ObstacleRing = { 0f, 42f, 36f, 40f };
-        static readonly string[] Keys =
-        {
-            "TronEdgeWall", "TronAbyssAngler", "TronAbyssCoral", "TronAbyssFloor", "TronAbyssJelly", "TronAbyssRim", "TronAbyssSeabed", "TronAbyssVent",
-            "TronAuroraMoor", "TronAuroraRune", "TronAuroraSky", "TronAuroraStone",
-            "TronRetroMountains", "TronRetroPalm", "TronRetroPillar", "TronRetroSun", "TronRetroWall",
-        };
+        static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("TRON_OUT") is { Length: > 0 } o ? o : "Recordings/TronNew");
+        static readonly string[] Names = { "circuit", "city", "caldera", "orbit" };
+        const int Width = 1280, Height = 720;
         readonly List<string> problems = new();
         readonly List<string> report = new();
         TronMode tron;
@@ -53,8 +48,8 @@ namespace CarParty.Tests
                 Assert.GreaterOrEqual(index, 0, "No TRON mode");
                 tron = (TronMode)modes[index];
 
-                var missing = Keys.Where(k => !ArenaKit.HasModel(k)).ToArray();
-                Log(missing.Length == 0 ? $"models: all {Keys.Length} resolve" : "MODELS MISSING: " + string.Join(", ", missing));
+                var models = Resources.LoadAll<GameObject>("Party").Where(m => m.name.StartsWith("Tron")).Select(m => m.name).OrderBy(n => n).ToArray();
+                Log($"models: {models.Length} Tron* ({string.Join(", ", models)})");
 
                 var onlyField = typeof(TronMode).GetField("onlyArena", F);
                 var after = typeof(TronMode).GetField("shrinkAfter", F);
@@ -79,19 +74,6 @@ namespace CarParty.Tests
                     after.SetValue(tron, normalAfter);
                     time.SetValue(tron, normalTime);
 
-                    if (a == 3)
-                    {
-                        after.SetValue(tron, 0.5f);
-                        time.SetValue(tron, 4f);
-                        yield return StartRound(gm, index, a, "sink");
-                        typeof(TronMode).GetField("startingPlayers", F).SetValue(tron, 1);
-                        yield return Watch(gm, 8f, "arena3 sink", 1f);
-                        yield return EndRound(gm);
-                        after.SetValue(tron, normalAfter);
-                        time.SetValue(tron, normalTime);
-                    }
-
-                    if (a != 0)
                     {
                         slow.SetValue(tron, 1000f);
                         yield return StartRound(gm, index, a, "headon");
@@ -123,11 +105,12 @@ namespace CarParty.Tests
             string names = root ? string.Join(",", root.GetComponentsInChildren<Transform>(true).Select(t => t.name).GroupBy(n => n).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key}x{g.Count()}")) : "-";
             int renderers = root ? root.GetComponentsInChildren<Renderer>(true).Length : 0;
             int colliders = root ? root.GetComponentsInChildren<Collider>(true).Length : 0;
-            Log($"== arena {arena} {label}: state {gm.State}, built {built} {(built == arena ? "ok" : "WRONG")} [{Call("get_ArenaName")}], root {(root ? root.name : "NONE")}, renderers {renderers}, colliders {colliders}, top {names}");
+            Log($"== arena {arena} {label}: state {gm.State}, built {built} {(built == arena ? "ok" : "WRONG")} [{Call("get_Current").GetType().Name}], root {(root ? root.name : "NONE")}, renderers {renderers}, colliders {colliders}, top {names}");
             if (label == "plain")
             {
                 Vector3 c = tron.Center;
-                foreach (var p in tron.AliveCars()) Log($"  spawn {p.name} at {(p.transform.position - c):F1} yaw {p.transform.eulerAngles.y:0}");
+                foreach (var p in tron.AliveCars()) Log($"  spawn {p.name} at {(p.transform.position - c):F1} yaw {p.transform.eulerAngles.y:0}, in obstacle {(bool)Call("HitsObstacle", new Vector2(p.transform.position.x - c.x, p.transform.position.z - c.z), new Vector2(p.transform.position.x - c.x, p.transform.position.z - c.z))}");
+                Overviews(Names[arena], c);
             }
         }
 
@@ -208,8 +191,9 @@ namespace CarParty.Tests
         IEnumerator HeadOn(GameManager gm, int arena)
         {
             Vector3 c = tron.Center;
-            float ring = ObstacleRing[arena];
             var at = new List<Vector2>();
+            float ring = 15f;
+            for (; ring < 80f && at.Count == 0; ring += 3f)
             for (int deg = 0; deg < 360; deg++)
             {
                 Vector2 p = new Vector2(Mathf.Sin(deg * Mathf.Deg2Rad), Mathf.Cos(deg * Mathf.Deg2Rad)) * ring;
@@ -221,7 +205,7 @@ namespace CarParty.Tests
                     deg = until + 20;
                 }
             }
-            Log($"  obstacles found on the ring: {at.Count}");
+            Log($"  obstacles found on the ring {ring - 3f:0}: {at.Count}");
             yield return new WaitForSeconds(2f);
             var cars = tron.AliveCars().Take(Mathf.Min(3, at.Count)).ToList();
             var aim = new Dictionary<NetworkPlayer, Vector3>();
@@ -267,6 +251,40 @@ namespace CarParty.Tests
                 var driver = p ? p.GetComponent<BotDriver>() : null;
                 if (driver) driver.enabled = true;
             }
+        }
+
+        static void Overviews(string name, Vector3 center)
+        {
+            var go = new GameObject("Overview camera");
+            var cam = go.AddComponent<Camera>();
+            if (Camera.main) cam.CopyFrom(Camera.main);
+            cam.enabled = false;
+            cam.farClipPlane = 3000f;
+            void Shot(string tag, Vector3 from, Vector3 at)
+            {
+                go.transform.SetPositionAndRotation(center + from, Quaternion.LookRotation(at - from));
+                Render(cam, $"{name}_{tag}");
+            }
+            Shot("air", new Vector3(0f, 120f, -150f), new Vector3(0f, 0f, 10f));
+            Shot("low", new Vector3(-40f, 4f, -60f), new Vector3(10f, 1f, 30f));
+            UnityEngine.Object.Destroy(go);
+        }
+
+        static void Render(Camera cam, string name)
+        {
+            var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 2 };
+            var previous = RenderTexture.active;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = null;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            RenderTexture.active = previous;
+            File.WriteAllBytes(Path.Combine(Folder, name + ".jpg"), tex.EncodeToJPG(88));
+            rt.Release();
+            UnityEngine.Object.Destroy(rt);
+            UnityEngine.Object.Destroy(tex);
         }
 
         static Vector2 P(float deg, float ring) => new Vector2(Mathf.Sin(deg * Mathf.Deg2Rad), Mathf.Cos(deg * Mathf.Deg2Rad)) * ring;

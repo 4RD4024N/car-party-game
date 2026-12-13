@@ -1,0 +1,210 @@
+{
+ "parts": [
+  {
+   "key": "TronCityFloor",
+   "min": [
+    -104.0,
+    -104.0,
+    -1.6
+   ],
+   "max": [
+    104.0,
+    104.0,
+    1.4
+   ],
+   "tris": 2894,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCitySkyline",
+   "min": [
+    -620.0,
+    -620.0,
+    -140.0
+   ],
+   "max": [
+    620.0,
+    620.0,
+    419.859
+   ],
+   "tris": 2570,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCitySkylineGlow",
+   "min": [
+    -352.422,
+    -354.87,
+    -139.4
+   ],
+   "max": [
+    352.422,
+    352.422,
+    421.659
+   ],
+   "tris": 13714,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCityVent",
+   "min": [
+    -1.512,
+    -1.512,
+    0.0
+   ],
+   "max": [
+    1.512,
+    1.512,
+    3.2
+   ],
+   "tris": 116,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCityVentGlow",
+   "min": [
+    -2.3,
+    -2.3,
+    0.0
+   ],
+   "max": [
+    2.3,
+    2.3,
+    2.56
+   ],
+   "tris": 32,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCityKiosk",
+   "min": [
+    -2.5,
+    -4.5,
+    0.0
+   ],
+   "max": [
+    2.5,
+    4.5,
+    4.3
+   ],
+   "tris": 48,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCityKioskGlow",
+   "min": [
+    -3.3,
+    -5.3,
+    0.0
+   ],
+   "max": [
+    3.3,
+    5.3,
+    4.1
+   ],
+   "tris": 56,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCityBlock",
+   "min": [
+    -5.0,
+    -5.012,
+    0.0
+   ],
+   "max": [
+    5.0,
+    5.012,
+    9.0
+   ],
+   "tris": 120,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCityBlockGlow",
+   "min": [
+    -5.8,
+    -5.8,
+    0.0
+   ],
+   "max": [
+    5.8,
+    5.8,
+    6.9
+   ],
+   "tris": 60,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCityUnit",
+   "min": [
+    -2.012,
+    -6.012,
+    0.0
+   ],
+   "max": [
+    2.012,
+    6.012,
+    3.0
+   ],
+   "tris": 276,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCityUnitGlow",
+   "min": [
+    -2.8,
+    -6.8,
+    0.0
+   ],
+   "max": [
+    2.8,
+    6.8,
+    2.36
+   ],
+   "tris": 32,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ],
+ "half": 90.0,
+ "deck": 104.0,
+ "kill_line": 0.8,
+ "obstacle_half_x_y_height": {
+  "Vent": [
+   1.5,
+   1.5,
+   3.2
+  ],
+  "Kiosk": [
+   2.5,
+   4.5,
+   4.3
+  ],
+  "Block": [
+   5.0,
+   5.0,
+   9.0
+  ],
+  "Unit": [
+   2.0,
+   6.0,
+   3.0
+  ]
+ },
+ "skyline": {
+  "row1_far": 164.4,
+  "row2_far": 236.9
+ },
+ "palette_cells_added": {}
+}

@@ -1,0 +1,219 @@
+{
+ "parts": [
+  {
+   "key": "SpleefShipCell",
+   "min": [
+    -4.0,
+    -4.0,
+    -1.0
+   ],
+   "max": [
+    4.0,
+    4.0,
+    0.004
+   ],
+   "tris": 394,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipRope",
+   "min": [
+    -0.8,
+    -0.761,
+    0.0
+   ],
+   "max": [
+    0.8,
+    0.761,
+    0.24
+   ],
+   "tris": 224,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipHatch",
+   "min": [
+    -0.9,
+    -0.9,
+    0.0
+   ],
+   "max": [
+    0.9,
+    0.9,
+    0.1
+   ],
+   "tris": 90,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipCargo",
+   "min": [
+    -5.7,
+    -6.017,
+    0.0
+   ],
+   "max": [
+    5.68,
+    5.78,
+    7.9
+   ],
+   "tris": 776,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipHull",
+   "min": [
+    0.05,
+    -8.0,
+    -50.0
+   ],
+   "max": [
+    8.63,
+    8.0,
+    -0.25
+   ],
+   "tris": 270,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipBow",
+   "min": [
+    -105.4,
+    -0.809,
+    -50.0
+   ],
+   "max": [
+    105.4,
+    178.502,
+    45.519
+   ],
+   "tris": 2115,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipStern",
+   "min": [
+    -105.4,
+    -0.809,
+    -50.0
+   ],
+   "max": [
+    105.4,
+    101.491,
+    46.0
+   ],
+   "tris": 3690,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipMast",
+   "min": [
+    -66.263,
+    -20.204,
+    -0.133
+   ],
+   "max": [
+    66.263,
+    17.0,
+    134.0
+   ],
+   "tris": 1318,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipStay",
+   "min": [
+    -1.917,
+    -0.075,
+    -31.929
+   ],
+   "max": [
+    1.835,
+    260.075,
+    0.212
+   ],
+   "tris": 364,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipEnemy",
+   "min": [
+    -39.758,
+    -73.799,
+    -5.0
+   ],
+   "max": [
+    39.758,
+    110.281,
+    98.8
+   ],
+   "tris": 4847,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipIsland",
+   "min": [
+    -127.0,
+    -124.754,
+    -3.0
+   ],
+   "max": [
+    145.0,
+    117.181,
+    55.0
+   ],
+   "tris": 2108,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefShipWave",
+   "min": [
+    -35.0,
+    -5.5,
+    -0.3
+   ],
+   "max": [
+    35.0,
+    9.4,
+    2.6
+   ],
+   "tris": 60,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ],
+ "enemy_guns": {
+  "y": [
+   -35.0,
+   -25.0,
+   -15.0,
+   -5.0,
+   5.0,
+   15.0,
+   25.0,
+   35.0
+  ],
+  "z": 10.0,
+  "x": [
+   20.31,
+   20.57,
+   20.82,
+   21.07,
+   21.01,
+   20.64,
+   20.26,
+   19.89
+  ]
+ }
+}

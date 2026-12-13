@@ -1,0 +1,208 @@
+{
+ "parts": [
+  {
+   "key": "TronOrbitDeck",
+   "min": [
+    -98.2,
+    -113.392,
+    -16.0
+   ],
+   "max": [
+    98.2,
+    113.392,
+    14.0
+   ],
+   "tris": 1993,
+   "tris_ok": true,
+   "smooth": false,
+   "fbx_bytes": 53212,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronOrbitLines",
+   "min": [
+    -91.52,
+    -105.632,
+    0.02
+   ],
+   "max": [
+    91.52,
+    105.632,
+    0.02
+   ],
+   "tris": 840,
+   "tris_ok": true,
+   "smooth": false,
+   "fbx_bytes": 42124,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronOrbitLights",
+   "min": [
+    -96.353,
+    -110.26,
+    -16.03
+   ],
+   "max": [
+    96.353,
+    110.26,
+    14.6
+   ],
+   "tris": 628,
+   "tris_ok": true,
+   "smooth": false,
+   "fbx_bytes": 28300,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronOrbitPylon",
+   "min": [
+    -1.299,
+    -1.5,
+    0.0
+   ],
+   "max": [
+    1.299,
+    1.5,
+    5.6
+   ],
+   "tris": 124,
+   "tris_ok": true,
+   "smooth": false,
+   "fbx_bytes": 21084,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronOrbitPylonGlow",
+   "min": [
+    -0.79,
+    -0.79,
+    1.61
+   ],
+   "max": [
+    0.79,
+    0.79,
+    6.5
+   ],
+   "tris": 88,
+   "tris_ok": true,
+   "smooth": false,
+   "fbx_bytes": 20252,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronOrbitAsteroidA",
+   "min": [
+    -1.015,
+    -1.011,
+    -0.975
+   ],
+   "max": [
+    1.065,
+    0.982,
+    0.897
+   ],
+   "tris": 320,
+   "tris_ok": true,
+   "smooth": false,
+   "fbx_bytes": 33052,
+   "uv_in_cells": true,
+   "radius": [
+    0.865,
+    1.0,
+    1.121
+   ]
+  },
+  {
+   "key": "TronOrbitAsteroidB",
+   "min": [
+    -0.985,
+    -1.034,
+    -0.991
+   ],
+   "max": [
+    0.998,
+    1.0,
+    1.017
+   ],
+   "tris": 320,
+   "tris_ok": true,
+   "smooth": false,
+   "fbx_bytes": 33036,
+   "uv_in_cells": true,
+   "radius": [
+    0.873,
+    1.0,
+    1.096
+   ]
+  },
+  {
+   "key": "TronOrbitHazard",
+   "min": [
+    -1.0,
+    -1.0,
+    0.03
+   ],
+   "max": [
+    1.0,
+    1.0,
+    0.03
+   ],
+   "tris": 128,
+   "tris_ok": true,
+   "smooth": false,
+   "fbx_bytes": 21692,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronOrbitPlanet",
+   "min": [
+    -100.0,
+    -100.0,
+    -100.0
+   ],
+   "max": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "tris": 18176,
+   "tris_ok": true,
+   "smooth": true,
+   "fbx_bytes": 312716
+  },
+  {
+   "key": "TronOrbitRings",
+   "min": [
+    -215.0,
+    -215.0,
+    0.0
+   ],
+   "max": [
+    215.0,
+    215.0,
+    0.0
+   ],
+   "tris": 4608,
+   "tris_ok": true,
+   "smooth": true,
+   "fbx_bytes": 58604
+  }
+ ],
+ "palette_cells_added": 0,
+ "measures": {
+  "edge": 90.0,
+  "wall_in": 92.0,
+  "wall_out": 93.6,
+  "apron_out": 97.0,
+  "orbits": [
+   40.0,
+   70.0,
+   82.0
+  ],
+  "start_pad": 14.0,
+  "planet_radius": 100.0,
+  "ring_in": 130.0,
+  "ring_out": 215.0
+ }
+}

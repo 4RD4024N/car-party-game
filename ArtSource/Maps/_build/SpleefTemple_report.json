@@ -1,0 +1,445 @@
+{
+ "parts": [
+  {
+   "key": "SpleefTempleCell",
+   "dims": [
+    8,
+    8,
+    1
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 138,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleCellMoss",
+   "dims": [
+    8,
+    8,
+    1
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 178,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleCellCross",
+   "dims": [
+    8,
+    8,
+    1
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 182,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleCellRings",
+   "dims": [
+    8,
+    8,
+    1
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 190,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleRubble",
+   "dims": [
+    2.2,
+    1.55,
+    0.42
+   ],
+   "raw": [
+    2.199,
+    1.551,
+    0.42
+   ],
+   "raw_centre": [
+    -0.027,
+    -0.058,
+    0.21
+   ],
+   "dev_pct": [
+    -0.03,
+    0.06,
+    -0.0
+   ],
+   "tris": 70,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleTuft",
+   "dims": [
+    1.6,
+    1.6,
+    0.37
+   ],
+   "raw": [
+    1.603,
+    1.576,
+    0.373
+   ],
+   "raw_centre": [
+    0.042,
+    0.034,
+    0.204
+   ],
+   "dev_pct": [
+    0.2,
+    -1.49,
+    0.86
+   ],
+   "tris": 216,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTemplePier",
+   "dims": [
+    7.5,
+    7.5,
+    70
+   ],
+   "raw": [
+    7.478,
+    7.478,
+    70.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    35.0
+   ],
+   "dev_pct": [
+    -0.3,
+    -0.3,
+    0.0
+   ],
+   "tris": 1798,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleColumn",
+   "dims": [
+    3.7,
+    3.7,
+    14.25
+   ],
+   "raw": [
+    3.712,
+    3.712,
+    14.25
+   ],
+   "raw_centre": [
+    0.256,
+    -0.256,
+    7.125
+   ],
+   "dev_pct": [
+    0.31,
+    0.31,
+    0.0
+   ],
+   "tris": 644,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleColumnBroken",
+   "dims": [
+    3.2,
+    3.3,
+    8.2
+   ],
+   "raw": [
+    3.2,
+    3.312,
+    8.2
+   ],
+   "raw_centre": [
+    0.0,
+    0.056,
+    4.1
+   ],
+   "dev_pct": [
+    0.0,
+    0.35,
+    -0.0
+   ],
+   "tris": 346,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleStatue",
+   "dims": [
+    6,
+    5,
+    13
+   ],
+   "raw": [
+    6.0,
+    5.0,
+    13.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 612,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTemplePyramid",
+   "dims": [
+    141.6,
+    111.6,
+    100
+   ],
+   "raw": [
+    141.6,
+    111.6,
+    100.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    50.0
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 5058,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "floor_level": 0.45
+  },
+  {
+   "key": "SpleefTempleCliff",
+   "dims": [
+    160,
+    45,
+    166
+   ],
+   "raw": [
+    160.0,
+    44.315,
+    165.646
+   ],
+   "raw_centre": [
+    0.0,
+    -2.843,
+    82.823
+   ],
+   "dev_pct": [
+    0.0,
+    -1.52,
+    -0.21
+   ],
+   "tris": 3216,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "floor_level": 0.6641
+  },
+  {
+   "key": "SpleefTempleCliffFalls",
+   "dims": [
+    160,
+    45,
+    166
+   ],
+   "raw": [
+    160.0,
+    46.005,
+    164.536
+   ],
+   "raw_centre": [
+    0.0,
+    -1.997,
+    82.268
+   ],
+   "dev_pct": [
+    0.0,
+    2.23,
+    -0.88
+   ],
+   "tris": 2938,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "floor_level": 0.6685,
+   "water_depth": [
+    0.3395,
+    0.403,
+    0.3108,
+    0.3263,
+    0.246,
+    0.2314,
+    0.2518,
+    0.1193,
+    0.1402,
+    0.1068,
+    0.1014,
+    0.0961,
+    0.03,
+    0.0595,
+    -0.0462,
+    -0.0694,
+    -0.0831
+   ],
+   "water_half_width": 0.0375,
+   "water_top": 0.9117
+  },
+  {
+   "key": "SpleefTempleGate",
+   "dims": [
+    30.2,
+    6.2,
+    90
+   ],
+   "raw": [
+    30.192,
+    6.192,
+    90.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "dev_pct": [
+    -0.03,
+    -0.14,
+    0.0
+   ],
+   "tris": 2278,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "floor_level": 0.6889
+  },
+  {
+   "key": "SpleefTempleVines",
+   "dims": [
+    12,
+    0.8,
+    13.8
+   ],
+   "raw": [
+    12.015,
+    0.768,
+    13.758
+   ],
+   "raw_centre": [
+    -0.008,
+    0.334,
+    7.121
+   ],
+   "dev_pct": [
+    0.13,
+    -3.95,
+    -0.3
+   ],
+   "tris": 1356,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefTempleCloud",
+   "dims": [
+    60,
+    35,
+    8.6
+   ],
+   "raw": [
+    60.042,
+    34.975,
+    8.63
+   ],
+   "raw_centre": [
+    -0.436,
+    0.556,
+    4.187
+   ],
+   "dev_pct": [
+    0.07,
+    -0.07,
+    0.35
+   ],
+   "tris": 560,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

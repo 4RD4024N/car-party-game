@@ -1,26 +1,47 @@
 using System.Collections.Generic;
 using CarParty.Fx;
+using CarParty.Modes.Hud;
 using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Four collapsing-floor arenas built in code on every machine; the host carves each floor's shape at round start (<see cref="CarveFloor"/>)</summary>
+    /// <summary>The collapsing-floor arenas: each is a <see cref="Map"/> in its own SpleefMode.Map.*.cs, built in code on every machine</summary>
     public partial class SpleefMode
     {
-        const int Arenas = 4;
-        const int GreenhouseArena = 1;
-        static readonly string[] ArenaNames = { "Kristal Mağara", GreenhouseName, OperaArenaName, "Dev Yapboz" };
+        static readonly System.Func<Map>[] Maps =
+        {
+            () => new PirateShipMap(),
+            () => new SpaceStationMap(),
+            () => new GiantKitchenMap(),
+            () => new TempleMap(),
+        };
+
+        static int Arenas => Maps.Length;
         protected override int CodeMapCount => Arenas;
         public override string MapOptionKey(int option) => "map.spleef." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
-        string ArenaName => ArenaNames[Arena];
         int lastArena = -1;
-        [Tooltip("Always this arena (0 Kristal Mağara, 1 Cam Sera, 2 Opera Sahnesi, 3 Dev Yapboz), to try one out; -1: another each time.")]
+        [Tooltip("Always this arena (0 Korsan Gemisi, 1 Uzay İstasyonu, 2 Dev Mutfak, 3 Antik Tapınak), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
-        static readonly Color Iron = new(0.23f, 0.235f, 0.255f);
+        Map map;
+        int mapFor = -1;
 
-        readonly List<Material> sceneryMaterials = new();
+        /// <summary>The arena of the current map choice, made once per choice</summary>
+        Map Current
+        {
+            get
+            {
+                if (map == null || mapFor != Arena)
+                {
+                    map?.Dispose();
+                    map = Maps[Arena]();
+                    map.Mode = this;
+                    mapFor = Arena;
+                }
+                return map;
+            }
+        }
 
         public override int PickMapChoice()
         {
@@ -31,47 +52,75 @@ namespace CarParty.Modes
             return pick;
         }
 
-        string CellArt => Arena switch
+        /// <summary>
+        /// One arena: the look of its cells and scenery, and at most a light rule of its own on top of the mode's.
+        /// Everything here runs on every machine except <see cref="ServerTick"/> and <see cref="ServerBeginRound"/>, which run on the host only;
+        /// what the host decides reaches clients through the cells (<see cref="PartyModeNet"/>), so a map's visuals read the cells
+        /// or the shared clock (<see cref="PartyModeNet.ServerNow"/>), never host-only fields.
+        /// </summary>
+        abstract class Map
         {
-            SpleefCrystalArena => "SpleefCrystalCell",
-            GreenhouseArena => GreenhouseCellArt,
-            OperaArena => "SpleefOperaCell",
-            _ => null,
-        };
+            public SpleefMode Mode;
 
-        // quarter turns so the floor is no wallpaper; opera planks all run one way
-        Quaternion CellTurn(int x, int z)
-        {
-            if (Arena == OperaArena) return OperaCellTurn(x, z);
-            if (Arena == PuzzleArena) return Quaternion.identity;
-            return Quaternion.Euler(0f, 90f * (int)(Hash(z, x) * 4f), 0f);
-        }
-
-        Color CellColor(int x, int z)
-        {
-            bool even = (x + z) % 2 == 0;
-            return Arena switch
+            /// <summary>Model key for every cell (an FBX in Art/Resources/Party), or null for a plain box</summary>
+            public virtual string CellArt => null;
+            public abstract Color CellColor(int x, int z);
+            /// <summary>Default: a random quarter turn so the floor is no wallpaper</summary>
+            public virtual Quaternion CellTurn(int x, int z) => Quaternion.Euler(0f, 90f * (int)(Mode.Hash(z, x) * 4f), 0f);
+            /// <summary>Extra pieces on one cell (children of it, so they fall with it)</summary>
+            public virtual void DressCell(GameObject cell, int x, int z) { }
+            /// <summary>A cell missing from the start of every round</summary>
+            public virtual bool Carved(int x, int z) => false;
+            /// <summary>Everything that is not a cell: backdrop, light, sky. Under <see cref="Scenery"/>; colliders off</summary>
+            public abstract void BuildScenery();
+            /// <summary>Host, after the floor is reset and carved, before launchers are placed</summary>
+            public virtual void ServerBeginRound(PartyModeNet net) { }
+            /// <summary>Host, every playing frame: the map's own rule, crumbling cells through <see cref="SpleefMode.CrumbleCell"/></summary>
+            public virtual void ServerTick(PartyModeNet net, double now) { }
+            /// <summary>Every machine, every frame while the map is shown: motion and effects</summary>
+            public virtual void Frame(PartyModeNet net, double now) { }
+            /// <summary>Multiplier on the time a cell takes to crumble (and to give way under a parked car); below 1 is faster</summary>
+            public virtual float CrumbleShare(int cell) => 1f;
+            /// <summary>Loc key of a one-line hint added to the rules, or null</summary>
+            public virtual string TipKey => null;
+            /// <summary>Big centre text while the map's own event is coming</summary>
+            public virtual bool CenterText(double now, out HudText main, out HudText sub)
             {
-                SpleefCrystalArena => even ? CrystalA : CrystalB,
-                GreenhouseArena => GreenhouseCellColor(x, z),
-                OperaArena => OperaCellColor(x, z),
-                _ => PuzzlePaintColor(PuzzlePaint(x, z)),
-            };
+                main = sub = default;
+                return false;
+            }
+            /// <summary>Frees what the map made outside <see cref="Scenery"/> (materials are freed for you if made with <see cref="SpleefMode.Material"/>)</summary>
+            public virtual void Dispose() { }
         }
+
+        static readonly Color Iron = new(0.23f, 0.235f, 0.255f);
+
+        readonly List<Material> sceneryMaterials = new();
+
+        string CellArt => Current.CellArt;
+        Quaternion CellTurn(int x, int z) => Current.CellTurn(x, z);
+        Color CellColor(int x, int z) => Current.CellColor(x, z);
 
         void CarveFloor(PartyModeNet net)
         {
-            if (!net.IsServer || TwoFloors) return;
+            if (!net.IsServer) return;
             for (int i = 0; i < CellCount; i++)
-                if (Carved(i)) net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
+                if (Current.Carved(i % ArenaSide, i / ArenaSide)) net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
         }
 
-        bool Carved(int index)
+        /// <summary>A map's rule takes a cell: it goes after <paramref name="warning"/> seconds (shown on every machine)</summary>
+        void CrumbleCell(int index, float warning)
         {
-            if (IsGreenhouse) return GreenhouseCarved(index);
-            if (Arena == OperaArena) return OperaCarved(index);
-            if (Arena == PuzzleArena) return PuzzleCarved(index % ArenaSide, index / ArenaSide);
-            return false;
+            var net = PartyModeNet.Instance;
+            if (net && net.IsServer && index >= 0 && index < CellCount) Crumble(index, net.ServerNow, warning);
+        }
+
+        int CellIndex(int x, int z) => x < 0 || z < 0 || x >= ArenaSide || z >= ArenaSide ? -1 : z * ArenaSide + x;
+
+        bool CellSolid(int index)
+        {
+            var net = PartyModeNet.Instance;
+            return net && index >= 0 && index < CellCount && PartyModeNet.StateOf(net.Cell(index)) == PartyModeNet.Solid;
         }
 
         float Hash(int x, int z)
@@ -86,21 +135,19 @@ namespace CarParty.Modes
             }
         }
 
-        void BuildScenery()
-        {
-            switch (Arena)
-            {
-                case SpleefCrystalArena: CrystalCave(); break;
-                case GreenhouseArena: Greenhouse(); break;
-                case OperaArena: OperaHouse(); break;
-                case PuzzleArena: PuzzleTable(); break;
-            }
-        }
+        void BuildScenery() => Current.BuildScenery();
 
         void DisposeScenery()
         {
+            map?.Dispose();
             foreach (var m in sceneryMaterials) if (m) Destroy(m);
             sceneryMaterials.Clear();
+        }
+
+        Material Material(Material m)
+        {
+            sceneryMaterials.Add(m);
+            return m;
         }
 
         Transform Scenery(string name)

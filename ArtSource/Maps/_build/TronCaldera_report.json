@@ -1,0 +1,154 @@
+{
+ "parts": [
+  {
+   "key": "TronCalderaFloor",
+   "min": [
+    -98.0,
+    -98.0,
+    -1.0
+   ],
+   "max": [
+    98.0,
+    98.0,
+    0.0
+   ],
+   "tris": 2982,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "second_uv": "Plate",
+   "second_uv_max": [
+    0.999,
+    0.999
+   ]
+  },
+  {
+   "key": "TronCalderaCracks",
+   "min": [
+    -96.523,
+    -95.666,
+    0.0
+   ],
+   "max": [
+    83.551,
+    96.89,
+    0.0
+   ],
+   "tris": 780,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCalderaCrater",
+   "min": [
+    -412.126,
+    -406.764,
+    -0.4
+   ],
+   "max": [
+    414.616,
+    412.542,
+    101.244
+   ],
+   "tris": 4578,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronCalderaLava",
+   "min": [
+    -173.542,
+    -163.237,
+    0.12
+   ],
+   "max": [
+    168.546,
+    163.278,
+    80.039
+   ],
+   "tris": 462,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "second_uv": "Flow",
+   "second_uv_max": [
+    1.0,
+    130.604
+   ]
+  },
+  {
+   "key": "TronCalderaSpireA",
+   "min": [
+    -2.77,
+    -2.833,
+    -0.3
+   ],
+   "max": [
+    2.719,
+    2.631,
+    15.0
+   ],
+   "tris": 227,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "circle": 3.0,
+   "reach_low": 2.887,
+   "reach": 2.887
+  },
+  {
+   "key": "TronCalderaSpireB",
+   "min": [
+    -2.705,
+    -2.742,
+    -0.3
+   ],
+   "max": [
+    2.684,
+    2.881,
+    11.0
+   ],
+   "tris": 204,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "circle": 3.0,
+   "reach_low": 2.934,
+   "reach": 2.934
+  },
+  {
+   "key": "TronCalderaPillar",
+   "min": [
+    -1.462,
+    -1.492,
+    -0.3
+   ],
+   "max": [
+    1.462,
+    1.492,
+    11.0
+   ],
+   "tris": 196,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "circle": 1.6,
+   "reach_low": 1.53,
+   "reach": 1.53
+  }
+ ],
+ "plates": 728,
+ "crack_metres": {
+  "wide": 894.7,
+  "thin": 664.4
+ },
+ "falls_deg": [
+  14.0,
+  68.0,
+  127.0,
+  171.0,
+  233.0,
+  289.0,
+  338.0
+ ],
+ "crater_foot": 96.6,
+ "crest": [
+  160.0,
+  88.0
+ ]
+}

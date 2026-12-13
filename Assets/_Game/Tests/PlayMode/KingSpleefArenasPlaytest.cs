@@ -45,7 +45,7 @@ namespace CarParty.Tests
                 foreach (var (type, names, order) in new (Type, string[], int[])[]
                          {
                              (typeof(KingCarMode), new[] { "king_joust", "king_desert", "king_toy", "king_atlantis" }, new[] { 1, 2, 3, 0 }),
-                             (typeof(SpleefMode), new[] { "spleef_crystal", "spleef_greenhouse", "spleef_opera", "spleef_puzzle" }, new[] { 1, 2, 3, 0 }),
+                             (typeof(SpleefMode), new[] { "spleef_ship", "spleef_station", "spleef_kitchen", "spleef_temple" }, new[] { 0, 1, 2, 3 }),
                          })
                 {
                     var modes = gm.Modes.ToList();

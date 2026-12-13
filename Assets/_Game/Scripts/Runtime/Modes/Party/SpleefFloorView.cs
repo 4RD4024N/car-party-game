@@ -35,14 +35,14 @@ namespace CarParty.Modes
         readonly MaterialPropertyBlock properties = new();
         double nextCrack, nextFall;
         readonly int ringCells;
-        readonly Material pieceMaterial;
+        readonly Material[] pieceMaterials;
 
         // upperCells: cells of the square upper floor the closing rings count on; pieces: material for broken pieces and the launcher hole
-        public SpleefFloorView(GameObject[] floor, int upperCells = -1, Material pieces = null)
+        public SpleefFloorView(GameObject[] floor, int upperCells = -1, Material[] pieces = null)
         {
             cells = floor;
             ringCells = upperCells >= 0 ? upperCells : floor.Length;
-            pieceMaterial = pieces;
+            pieceMaterials = pieces;
             colliders = new Collider[floor.Length];
             panels = new Transform[floor.Length];
             positions = new Vector3[floor.Length];
@@ -78,7 +78,9 @@ namespace CarParty.Modes
                 }
                 panels[i] = panel;
                 var look = panel.GetComponentInChildren<Renderer>();
-                materials[i] = pieceMaterial ? pieceMaterial : look ? look.sharedMaterial : null;
+                // a modelled cell's renderer wears the palette sheet: its pieces take the cell's own colour instead
+                var own = pieceMaterials != null && i < pieceMaterials.Length ? pieceMaterials[i] : null;
+                materials[i] = own ? own : look ? look.sharedMaterial : null;
             }
         }
 
