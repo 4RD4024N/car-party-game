@@ -410,7 +410,7 @@ namespace CarParty.Cars
 
         /// <summary>Bounce-apart share of closing speed (restitution). Crash tests: ~0.5 at parking speed, ~0.1 by 40 km/h; here livelier, 0.4 up to 5 m/s, 0.34 at 10, 0.22 at 20, floored at MinCrashRestitution: at the real figures two cars stick together</summary>
         public static float CrashRestitution(float closingSpeed) =>
-            BouncyCrashes ? BouncyRestitution : Mathf.Clamp(0.5f * Mathf.Exp(-closingSpeed / 25f), MinCrashRestitution, 0.4f);
+            BouncyCrashes ? BouncyRestitution : Mathf.Clamp(0.5f * Mathf.Exp(-closingSpeed / 25f), MinCrashRestitution, 0.4f) * CrashFeel.Bounce;
 
         // least bounce of a car-on-car crash; a constant so both cars, on every machine, work it out alike
         // (met at 23 m/s: past 25 the falling curve alone would part the cars slower the harder they hit)

@@ -12,14 +12,31 @@ namespace CarParty.Cars
         // m/s closing: racing contact up to the first, as hard as it gets from the second
         const float SoftClosing = 4f, HardClosing = 14f;
         /// <summary>Share of the steering help left right after the hardest crash.</summary>
-        public const float LeastAssist = 0.2f;
+        public static float LeastAssist = 0.2f;
         const float StaggerHold = 0.15f;                  // s before the help starts coming back
-        const float ShortRegain = 0.2f, LongRegain = 0.6f; // s for it to come back, soft and hard
+        const float ShortRegain = 0.2f;                   // s for it to come back after a soft one
+        /// <summary>Seconds for it to come back after the hardest crash.</summary>
+        public static float LongRegain = 0.6f;
         // m/s upward a crash may add; rad/s of new pitch or roll it may leave
-        const float SoftLift = 0.4f, HardLift = 1f;
+        const float SoftLift = 0.4f;
+        public static float HardLift = 1f;
         const float SoftTip = 1f, HardTip = 1.8f;
         // off a wall: from this closing speed, this share of it, never more than that (m/s)
-        const float WallFrom = 5f, WallShare = 0.2f, WallMost = 3.5f;
+        const float WallFrom = 5f, WallMost = 3.5f;
+        public static float WallShare = 0.2f;
+        /// <summary>How lively two cars part, against the set curve (CarController.CrashRestitution). The same on every machine.</summary>
+        public static float Bounce = 1f;
+
+        // the drive lab (Dev.DriveLab) turns these while driving
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetTrials()
+        {
+            LeastAssist = 0.2f;
+            LongRegain = 0.6f;
+            HardLift = 1f;
+            WallShare = 0.2f;
+            Bounce = 1f;
+        }
 
         /// <summary>0 (racing contact) .. 1 (as hard as it gets).</summary>
         public static float Hardness(float closingSpeed) =>

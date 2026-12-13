@@ -63,7 +63,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) BuildScene();
         }
 
-        static BuildTarget ThisComputer => Application.platform == RuntimePlatform.WindowsEditor
+        internal static BuildTarget ThisComputer => Application.platform == RuntimePlatform.WindowsEditor
             ? BuildTarget.StandaloneWindows64 : BuildTarget.StandaloneOSX;
 
         /// <summary>A development build of the demo scene alone (F3's network overlay needs one), in Builds/NetDemo.</summary>
@@ -220,7 +220,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             }
         }
 
-        static void Place(Transform parent, string prefabName, Vector3 at, float yaw, bool loose)
+        internal static void Place(Transform parent, string prefabName, Vector3 at, float yaw, bool loose)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Props + prefabName + ".prefab");
             if (!prefab)
@@ -276,8 +276,8 @@ namespace CarParty.TrackGen.Game.EditorTools
             camera.position = car.position + new Vector3(0f, 4f, -9f);
         }
 
-        static Material Lobby(string name) => AssetDatabase.LoadAssetAtPath<Material>(LobbyArt + name + ".mat");
-        static Material Paint(string colour) => AssetDatabase.LoadAssetAtPath<Material>(TrackMaterials + "M_LobbyPaint_" + colour + ".mat");
+        internal static Material Lobby(string name) => AssetDatabase.LoadAssetAtPath<Material>(LobbyArt + name + ".mat");
+        internal static Material Paint(string colour) => AssetDatabase.LoadAssetAtPath<Material>(TrackMaterials + "M_LobbyPaint_" + colour + ".mat");
 
         static GameObject Piece(Transform parent, string name, Vector3 at, Mesh mesh, Material material, string ground)
         {

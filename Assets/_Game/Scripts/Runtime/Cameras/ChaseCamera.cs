@@ -60,6 +60,8 @@ namespace CarParty.Cameras
         public bool IsSpectating { get; private set; }
         public NetworkPlayer SpectatedPlayer => IsSpectating ? spectatedPlayer : null;
         public bool InputBlocked { get; set; }
+        /// <summary>The pointer stays free for a panel beside the driving (the drive lab); held, the right button looks around.</summary>
+        public bool FreeMouse { get; set; }
         public Vector2 LookAngles => new Vector2(mouseLook.Pitch, mouseLook.Yaw);
         public Vector3 LastFocus { get; private set; }
         /// <summary>The mode places the camera itself (GameMode.CameraPose); C does nothing.</summary>
@@ -372,7 +374,7 @@ namespace CarParty.Cameras
             }
             if (ModeOverride) lookingBack = false;
             var mouse = Mouse.current;
-            if (!target || mouse == null)
+            if (!target || mouse == null || FreeMouse && !mouse.rightButton.isPressed)
             {
                 ReleaseMouse();
                 mouseLook.Step(Vector2.zero, Time.unscaledDeltaTime);
