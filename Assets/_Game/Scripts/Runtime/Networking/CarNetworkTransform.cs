@@ -10,6 +10,9 @@ namespace CarParty.Networking
     public class CarNetworkTransform : NetworkTransform
     {
         readonly ProxyLead lead = new();
+        // the proxy is moved in physics steps: its place is worked out for the step's time, not the moment the step happens to run
+        readonly StepClock clock = new();
+        double stepTime;
         Rigidbody body;
         CarController car;
         NetworkPlayer player;
@@ -123,7 +126,7 @@ namespace CarParty.Networking
                 return false;
             }
             UpdateDrive();
-            lead.Extrapolate(lead.OneWayFromOwner(this), out Vector3 goal, out float goalYaw);
+            lead.Extrapolate(lead.OneWayFromOwner(this), stepTime, out Vector3 goal, out float goalYaw);
             goal = ClearOfWalls(goal, goalYaw);
             float dt = Time.fixedDeltaTime;
             bool near = lead.Follow(goal, body.position, body.rotation.eulerAngles.y, dt, out Vector3 target);
@@ -173,6 +176,8 @@ namespace CarParty.Networking
 
         public override void OnFixedUpdate()
         {
+            if (IsSpawned && !CanCommitToTransform)
+                stepTime = clock.Step(Time.realtimeSinceStartupAsDouble, Time.fixedDeltaTime / Mathf.Max(0.01f, Time.timeScale));
             // before NGO's own step: it would place the body where the owner was
             if (IsSpawned && !CanCommitToTransform && body && FollowLoose()) return;
             base.OnFixedUpdate();
@@ -180,6 +185,7 @@ namespace CarParty.Networking
             {
                 if (car && car.Loose) EndLoose();
                 lead.Reset();
+                clock.Reset();
                 shownOnce = watchingCrash = false;
                 return;
             }
@@ -188,7 +194,7 @@ namespace CarParty.Networking
             Vector3 interpolated = GetSpaceRelativePosition(true);
             Quaternion rotation = GetSpaceRelativeRotation(true);
             UpdateDrive();
-            if (!lead.Extrapolate(lead.OneWayFromOwner(this), out Vector3 goal, out float goalYaw))
+            if (!lead.Extrapolate(lead.OneWayFromOwner(this), stepTime, out Vector3 goal, out float goalYaw))
             {
                 body.MovePosition(interpolated);
                 body.MoveRotation(rotation);
