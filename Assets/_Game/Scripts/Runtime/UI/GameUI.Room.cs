@@ -236,9 +236,12 @@ namespace CarParty.UI
                 bool newlyReady = false;
                 roomPlayers.Clear();
                 bool crowded = gm.Players.Count > 4;
+                int joined = 0;
                 foreach (var player in gm.Players)
                 {
                     var row = With(PlayerRow(session, player), "list-row");
+                    // a player new to the list slides in, the rest stay put when the list is rebuilt
+                    if (roomRowsShown.Add(player.NetworkObjectId)) BroadcastMotion.SlideIn(row, joined++);
                     row.EnableInClassList("list-row--compact", crowded);
                     row.EnableInClassList("list-row--ready", player.IsReady);
                     if (player.IsReady && known && !readyShown.Contains(player.NetworkObjectId))

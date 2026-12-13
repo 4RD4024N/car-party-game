@@ -184,7 +184,7 @@ namespace CarParty.TrackGen
                 var look = Venue?.bands;
                 return new[]
                 {
-                    roadMaterial,
+                    Road,
                     Pick(look?.edgeLine, edgeLineMaterial),
                     Pick(look?.kerb, kerbMaterial),
                     Pick(look?.grass, grassMaterial),
@@ -194,7 +194,10 @@ namespace CarParty.TrackGen
             }
         }
 
-        Material Pick(Material venue, Material own) => venue ? venue : own ? own : roadMaterial;
+        Material Pick(Material venue, Material own) => venue ? venue : own ? own : Road;
+
+        /// <summary>The venue's own asphalt if it has one, else the generator's.</summary>
+        Material Road => Venue?.bands?.asphalt ? Venue.bands.asphalt : roadMaterial;
 
         /// <summary>The biome's venue if it has one switched on, else the circuit kit's.</summary>
         public TrackVenue Venue
@@ -356,7 +359,7 @@ namespace CarParty.TrackGen
                 var meshRenderer = go.AddComponent<MeshRenderer>();
                 meshRenderer.sharedMaterials = chunk.bands != null
                     ? System.Array.ConvertAll(chunk.bands, b => materials[(int)b])
-                    : new[] { roadMaterial };
+                    : new[] { Road };
                 // flat ground would only shadow itself
                 meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 MarkStatic(go);
@@ -733,7 +736,7 @@ namespace CarParty.TrackGen
             lane.AddComponent<MeshFilter>().sharedMesh = mesh;
             var laneRenderer = lane.AddComponent<MeshRenderer>();
             var laneMaterial = definition.pit.laneMaterial;
-            laneRenderer.sharedMaterials = new[] { laneMaterial ? laneMaterial : roadMaterial, GetBandMaterial(BandType.EdgeLine) };
+            laneRenderer.sharedMaterials = new[] { laneMaterial ? laneMaterial : Road, GetBandMaterial(BandType.EdgeLine) };
             laneRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (definition.road.generateColliders) lane.AddComponent<MeshCollider>().sharedMesh = mesh;
 

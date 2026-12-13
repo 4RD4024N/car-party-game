@@ -110,6 +110,8 @@ namespace CarParty.Audio
 
         // the followed car is heard up front; only the closest few others are heard, each quieter the more there are
         const float FocusMinDistance = 14f;
+        // AudioSource priority (0 first .. 256): heard engines over tyres and one-shots, unheard ones last
+        const int OtherEnginePriority = 64, SilentEnginePriority = 200;
         const float OtherMinDistance = 4f;
         const float OtherShare = 0.7f;
         const int AudibleOthers = 4;
@@ -169,6 +171,8 @@ namespace CarParty.Audio
             Mix();
             mixLevel = Mathf.MoveTowards(mixLevel, mixTarget, dt * 1.5f);
             engineSource.minDistance = focused ? FocusMinDistance : OtherMinDistance;
+            // past the real voices Unity drops the lowest priority: never your own engine (a dropped synth stops, then picks up with a jump and a click)
+            engineSource.priority = focused ? 0 : mixTarget > 0f ? OtherEnginePriority : SilentEnginePriority;
             float distance = listener ? Vector3.Distance(listener.position, transform.position) : 0f;
             float far = focused ? 0f : Mathf.InverseLerp(NearFilter, FarFilter, distance);
             // equal steps of pitch, not Hz

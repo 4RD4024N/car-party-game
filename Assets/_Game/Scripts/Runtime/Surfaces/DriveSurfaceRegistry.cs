@@ -226,7 +226,77 @@ namespace CarParty.Surfaces
             });
             var asphalt = Make("Asphalt", s => s.keywords = new[] { "asphalt", "tarmac" });
 
-            registry.surfaces.AddRange(new[] { kerb, gravel, sand, dirt, pitch, grass, concrete, asphalt });
+            // the hard grounds below drive as asphalt (grip 1, no drag, no bumps): they change only sound, marks and dust
+            var wood = Make("Wood", s =>
+            {
+                s.keywords = new[] { "plank", "timber", "boardwalk", "shipdeck", "piratemap_deck", "marketbarge", "pallet" };
+                s.smokeColor = new Color(0.82f, 0.78f, 0.72f, 0.45f);
+                s.skidColor = new Color(0.1f, 0.08f, 0.06f, 0.45f);
+                s.tireSqueal = 0.85f;
+                s.rollSound = SurfaceRollSound.Wood;
+                s.rollVolume = 0.55f;
+                s.slideVolume = 0.35f;
+                s.landingSound = ImpactSound.Wood;
+                s.vibration = 0.12f;
+            });
+            var metal = Make("Metal", s =>
+            {
+                s.keywords = new[] { "metal", "steel", "grating", "plating", "checkerplate", "ferry_deck", "hull" };
+                s.skidColor = new Color(0.07f, 0.07f, 0.08f, 0.4f);
+                s.tireSqueal = 1.1f;
+                s.rollSound = SurfaceRollSound.Metal;
+                s.rollVolume = 0.5f;
+                s.slideVolume = 0.3f;
+                s.landingSound = ImpactSound.Metal;
+                s.vibration = 0.1f;
+            });
+            var stone = Make("Stone", s =>
+            {
+                s.keywords = new[] { "stone", "cobble", "marble", "granite", "brick", "temple", "ruin" };
+                s.smokeColor = new Color(0.8f, 0.78f, 0.74f, 0.5f);
+                s.skidColor = new Color(0.09f, 0.08f, 0.07f, 0.5f);
+                s.tireSqueal = 0.95f;
+                s.rollSound = SurfaceRollSound.Stone;
+                s.rollVolume = 0.5f;
+                s.slideVolume = 0.4f;
+                s.landingSound = ImpactSound.Concrete;
+                s.vibration = 0.15f;
+            });
+            var snow = Make("Snow", s =>
+            {
+                s.keywords = new[] { "snow" };
+                s.smokeColor = new Color(0.95f, 0.97f, 1f, 0.6f);
+                s.smokeAmount = 1.3f;
+                s.drivingDust = 0.5f;
+                s.debrisShapeA = DebrisShape.Grain;
+                s.debrisShapeB = DebrisShape.Grain;
+                s.debrisColorA = new Color(0.95f, 0.96f, 1f);
+                s.debrisColorB = new Color(0.84f, 0.88f, 0.95f);
+                s.debrisAmount = 0.8f;
+                s.skidColor = new Color(0.55f, 0.58f, 0.65f, 0.35f);
+                s.skidWidth = 1.2f;
+                s.rollingMarks = 0.3f;
+                s.tireSqueal = 0.15f;
+                s.rollSound = SurfaceRollSound.Snow;
+                s.rollVolume = 0.6f;
+                s.slideVolume = 0.9f;
+                s.landingSound = ImpactSound.Soft;
+                s.vibration = 0.05f;
+            });
+            var ice = Make("Ice", s =>
+            {
+                s.keywords = new[] { "_ice_", "parkski_ice", "icelake", "icerink", "iceroad", "frozen" };
+                s.smokeColor = new Color(0.9f, 0.95f, 1f, 0.35f);
+                s.smokeAmount = 0.6f;
+                s.skidColor = new Color(0.6f, 0.7f, 0.8f, 0.25f);
+                s.tireSqueal = 0.5f;
+                s.rollSound = SurfaceRollSound.Ice;
+                s.rollVolume = 0.35f;
+                s.slideVolume = 0.45f;
+                s.landingSound = ImpactSound.Concrete;
+            });
+
+            registry.surfaces.AddRange(new[] { kerb, ice, snow, gravel, sand, dirt, pitch, grass, wood, metal, stone, concrete, asphalt });
             registry.fallback = asphalt;
             registry.greenGuess = grass;
             registry.brownGuess = dirt;

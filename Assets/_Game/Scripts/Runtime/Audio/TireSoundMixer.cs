@@ -46,6 +46,8 @@ namespace CarParty.Audio
             source.dopplerLevel = 0f;
             source.loop = true;
             source.volume = 0f;
+            // below the engines: tyre layers loop quietly all the time and would take their voices
+            source.priority = 150;
             return source;
         }
 

@@ -9,6 +9,8 @@ namespace CarParty.TrackGen
     [Serializable]
     public class VenueBandLook
     {
+        [Tooltip("The road's and the pit lane's asphalt. Empty: the generator's.")]
+        public Material asphalt;
         public Material kerb, runoff, gravel, grass, edgeLine;
         [Tooltip("The concrete walls (start straight, pit wall). Empty: the generator's.")]
         public Material concreteWall;

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: GV_Water
-  m_Shader: {fileID: 4800000, guid: 433d948d2a244d443ae12d36c206f2fd, type: 3}
+  m_Shader: {fileID: 4800000, guid: fb5dfb90e78b5a242a7140f16b0446be, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -35,30 +35,39 @@ Material:
     m_Floats:
     - _BedTint: 0.55
     - _Caustics: 0.55
-    - _Clarity: 1.4
+    - _CityHeight: 0.07
+    - _CityLights: 2.2
+    - _Clarity: 1.2
     - _CrestFoam: 0.08
-    - _DepthFade: 2.2
+    - _DepthFade: 3
     - _Flow: 0
     - _FlowFoam: 0.6
     - _FlowSpeed: 1.2
+    - _Foam: 0.5
     - _FoamStrength: 0.95
     - _FoamWidth: 0.35
     - _Glint: 2.4
     - _Gloss: 380
     - _Reflection: 0.62
     - _Refraction: 0.035
-    - _RippleSize: 8
+    - _RippleSize: 2.5
     - _RippleSpeed: 0.28
-    - _RippleStrength: 0.32
+    - _RippleStrength: 0.16
+    - _Smoothness: 0.94
+    - _SwellSize: 24
+    - _SwellStrength: 0.06
     - _VertexFoam: 0
     - _WaveHeight: 0.12
     - _WaveLength: 28
-    - _WaveSpeed: 0.75
+    - _WaveSpeed: 0.6
     - _WindAngle: 215
+    - _WindowSize: 0.006
     m_Colors:
+    - _BaseColor: {r: 0.03, g: 0.1, b: 0.13, a: 1}
     - _DeepColor: {r: 0.02, g: 0.13, b: 0.22, a: 1}
-    - _FoamColor: {r: 0.96, g: 0.9, b: 0.86, a: 1}
-    - _ShallowColor: {r: 0.14, g: 0.56, b: 0.58, a: 1}
+    - _FoamColor: {r: 0.8, g: 0.82, b: 0.8, a: 1}
+    - _HorizonGlow: {r: 0.75, g: 0.5, b: 0.35, a: 1}
+    - _ShallowColor: {r: 0.1, g: 0.3, b: 0.3, a: 1}
     - _SkyZenith: {r: 0.36, g: 0.3, b: 0.46, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -66,12 +66,42 @@ namespace CarParty.Modes
             readonly List<(int index, float score)> scored = new();
             readonly List<int> picked = new();
             Material lampLook, markLook;
+            // the station's own shaders (Resources/Shaders/SpleefStation*); each null, and the palette kept, when its shader is missing
+            Material hullLook, trussLook, solarLook;
             int showers;
             double nextHit, cuedAt;
 
             public override string CellArt => "SpleefStationCell";
+            public override string Ground => "Metal";
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? PlateA : PlateB;
             public override string TipKey => "mode.spleef.tip.station";
+
+            public override Material CellLook
+            {
+                get
+                {
+                    var look = Look("CarParty/Spleef Station Deck", "SpleefStationDeck");
+                    if (!look) return null;
+                    look.SetFloat("_Half", (Mode.cellSize - 0.08f) * 0.5f);
+                    look.SetFloat("_Pitch", Mode.cellSize);
+                    // the slots' floor (the frame's top) lies this far under the plates' top in the model
+                    look.SetFloat("_RecessBelow", Mode.cellThickness * 0.464f);
+                    look.SetFloat("_RestY", Mode.center.y - Mode.cellThickness * 0.5f);
+                    look.SetColor("_LineColor", LampCyan * 1.4f);
+                    return look;
+                }
+            }
+
+            // the bits laid on a cell: the same metal, no slots of their own; the hazard strip is all paint
+            static Material PropLook(bool paint)
+            {
+                var look = Look("CarParty/Spleef Station Deck", paint ? "SpleefStationDeckPaint" : "SpleefStationDeckProp");
+                if (!look) return null;
+                look.SetFloat("_Plates", 0f);
+                look.SetFloat("_RecessBelow", -1000f);
+                look.SetFloat("_Paint", paint ? 1f : 0f);
+                return look;
+            }
 
             public override void DressCell(GameObject cell, int x, int z)
             {
@@ -79,16 +109,18 @@ namespace CarParty.Modes
                 Vector3 top = cell.transform.position + Vector3.up * (Mode.cellThickness * 0.5f);
                 Quaternion turn = cell.transform.rotation;
                 if (pick < 0.08f)
-                    Lay(cell, "Hazard", top + turn * new Vector3(0f, 0.007f, 3.1f), new Vector3(7f, 0.014f, 1f), HazardYellow, turn, "SpleefStationHazard");
+                    Wear(Lay(cell, "Hazard", top + turn * new Vector3(0f, 0.007f, 3.1f), new Vector3(7f, 0.014f, 1f), HazardYellow, turn, "SpleefStationHazard"),
+                        PropLook(true));
                 else if (pick < 0.14f)
                 {
-                    Lay(cell, "DeckLight", top + Vector3.up * 0.03f, new Vector3(3f, 0.06f, 0.5f), Iron, turn, "SpleefStationLight");
+                    Wear(Lay(cell, "DeckLight", top + Vector3.up * 0.03f, new Vector3(3f, 0.06f, 0.5f), Iron, turn, "SpleefStationLight"), PropLook(false));
                     var lens = Lay(cell, "DeckLightGlow", top + Vector3.up * 0.066f, new Vector3(2.6f, 0.012f, 0.2f), LampCyan, turn, null);
                     if (!lampLook) lampLook = Mode.Material(ArenaKit.Glow(LampCyan, 2.2f));
                     lens.GetComponent<Renderer>().sharedMaterial = lampLook;
                 }
                 else if (pick < 0.2f)
-                    Lay(cell, "Hatch", top + turn * new Vector3(1.7f, 0.015f, -1.5f), new Vector3(2.6f, 0.03f, 2.6f), Steel, turn, "SpleefStationHatch");
+                    Wear(Lay(cell, "Hatch", top + turn * new Vector3(1.7f, 0.015f, -1.5f), new Vector3(2.6f, 0.03f, 2.6f), Steel, turn, "SpleefStationHatch"),
+                        PropLook(false));
             }
 
             // built to its own size, then hung on the (stretched) cell so it falls with it
@@ -106,6 +138,16 @@ namespace CarParty.Modes
                 float half = Mode.Half;
                 var red = Mode.Material(ArenaKit.Glow(BeaconRed, 3f));
                 var green = Mode.Material(ArenaKit.Glow(BeaconGreen, 3f));
+                hullLook = Look("CarParty/Spleef Station Hull", "SpleefStationHull");
+                // the truss is too thin for panel seams; the wings' cells get their grid
+                trussLook = Look("CarParty/Spleef Station Hull", "SpleefStationTruss");
+                if (trussLook) trussLook.SetFloat("_SeamDark", 0f);
+                solarLook = Look("CarParty/Spleef Station Hull", "SpleefStationSolar");
+                if (solarLook)
+                {
+                    solarLook.SetFloat("_SeamDark", 0.15f);
+                    solarLook.SetFloat("_CellGrid", 0.55f);
+                }
                 Ring(s, c, half, red, green);
                 Core(s, c, half, red);
                 Wings(s, c, half);
@@ -147,15 +189,15 @@ namespace CarParty.Modes
                 {
                     Truss(s, c + new Vector3(x, RingY, half + RingOut + TrussWidth * 0.5f), c + new Vector3(x, RingY, z - TrussWidth * 0.5f));
                     Mode.Prop(s, "Pylon", c + new Vector3(x, (RingTop + under) * 0.5f, z), new Vector3(2.4f, under - RingTop, 2.4f), Steel);
-                    Mode.Prop(s, "Node", row + Vector3.right * x, Vector3.one * 13f, Hull, null, "SpleefStationNode");
+                    Wear(Mode.Prop(s, "Node", row + Vector3.right * x, Vector3.one * 13f, Hull, null, "SpleefStationNode"), hullLook);
                 }
                 foreach (float x in new[] { -64.5f, -21.5f, 21.5f, 64.5f })
-                    Mode.Prop(s, "Module", row + Vector3.right * x, ModuleSize, Hull, null, "SpleefStationModule");
-                Mode.Prop(s, "Module", row + Vector3.forward * 21.5f, ModuleSize, Hull, Quaternion.Euler(0f, 90f, 0f), "SpleefStationModule");
+                    Wear(Mode.Prop(s, "Module", row + Vector3.right * x, ModuleSize, Hull, null, "SpleefStationModule"), hullLook);
+                Wear(Mode.Prop(s, "Module", row + Vector3.forward * 21.5f, ModuleSize, Hull, Quaternion.Euler(0f, 90f, 0f), "SpleefStationModule"), hullLook);
                 // nose to the module's collar
-                Mode.Prop(s, "Capsule", row + Vector3.forward * (36.1f + CapsuleSize.y * 0.5f), CapsuleSize, Hull, Quaternion.Euler(-90f, 0f, 0f),
-                    "SpleefStationCapsule");
-                Mode.Prop(s, "Module", row + new Vector3(43f, 21f, 0f), ModuleSize, Hull, Quaternion.Euler(0f, 0f, 90f), "SpleefStationModule");
+                Wear(Mode.Prop(s, "Capsule", row + Vector3.forward * (36.1f + CapsuleSize.y * 0.5f), CapsuleSize, Hull, Quaternion.Euler(-90f, 0f, 0f),
+                    "SpleefStationCapsule"), hullLook);
+                Wear(Mode.Prop(s, "Module", row + new Vector3(43f, 21f, 0f), ModuleSize, Hull, Quaternion.Euler(0f, 0f, 90f), "SpleefStationModule"), hullLook);
                 Beacon(s, row + new Vector3(43f, 36.6f, 0f), red);
                 Vector3 mast = row + new Vector3(-43f, 6.5f, 0f);
                 Truss(s, mast, mast + Vector3.up * 24f);
@@ -173,10 +215,10 @@ namespace CarParty.Modes
                         float z = Mathf.Lerp(-0.66f, 0.66f, i / (count - 1f)) * half;
                         Vector3 foot = c + new Vector3(side * r, RingTop, z), head = c + new Vector3(side * r, WingY, z);
                         Mode.Prop(s, "WingMast", (foot + head) * 0.5f, new Vector3(1.4f, head.y - foot.y, 1.4f), Hull);
-                        Mode.Prop(s, "WingJoint", head, Vector3.one * 4.5f, Steel, null, "SpleefStationNode");
+                        Wear(Mode.Prop(s, "WingJoint", head, Vector3.one * 4.5f, Steel, null, "SpleefStationNode"), hullLook);
                         // the model's root is its -z end: that end at the mast, the wing away from the floor
                         var turn = Quaternion.Euler(0f, 90f * side, 0f) * Quaternion.Euler(0f, 0f, -WingTilt * side);
-                        Mode.Prop(s, "Wing", head + Vector3.right * (side * (2f + SolarSize.z * 0.5f)), SolarSize, Night, turn, "SpleefStationSolar");
+                        Wear(Mode.Prop(s, "Wing", head + Vector3.right * (side * (2f + SolarSize.z * 0.5f)), SolarSize, Night, turn, "SpleefStationSolar"), solarLook);
                     }
             }
 
@@ -188,17 +230,18 @@ namespace CarParty.Modes
                 Truss(s, dishFoot, dishFoot + Vector3.up * 12f);
                 var dish = Mode.Prop(s, "Dish", dishFoot + Vector3.up * (12f + DishSize.y * 0.5f), DishSize, Hull, null, "SpleefStationDish");
                 dish.AddComponent<DriftSpin>().Configure(Vector3.up, 9f, 0f);
+                Wear(dish, hullLook);
 
-                Mode.Prop(s, "Module", c + new Vector3(0f, RingTop + 6f, z), ModuleSize, Hull, null, "SpleefStationModule");
+                Wear(Mode.Prop(s, "Module", c + new Vector3(0f, RingTop + 6f, z), ModuleSize, Hull, null, "SpleefStationModule"), hullLook);
 
                 Vector3 armFoot = c + new Vector3(0.5f * half, RingTop, z);
                 Mode.Prop(s, "ArmStand", armFoot + Vector3.up * 3f, new Vector3(5f, 6f, 5f), Steel);
                 var turn = Quaternion.Euler(0f, 90f, 0f);
                 Vector3 middle = armFoot + Vector3.up * (6f + ArmSize.y * 0.5f) + turn * (Vector3.forward * ArmFootBack);
-                Mode.Prop(s, "Arm", middle, ArmSize, Hull, turn, "SpleefStationArm");
+                Wear(Mode.Prop(s, "Arm", middle, ArmSize, Hull, turn, "SpleefStationArm"), hullLook);
                 Vector3 reach = turn * ArmReach;
-                Mode.Prop(s, "Capsule", middle + turn * ArmGrip + reach * (CapsuleSize.y * 0.5f + 0.2f), CapsuleSize, Hull,
-                    Quaternion.FromToRotation(Vector3.up, -reach), "SpleefStationCapsule");
+                Wear(Mode.Prop(s, "Capsule", middle + turn * ArmGrip + reach * (CapsuleSize.y * 0.5f + 0.2f), CapsuleSize, Hull,
+                    Quaternion.FromToRotation(Vector3.up, -reach), "SpleefStationCapsule"), hullLook);
             }
 
             // far things: the planet's cap (the model's top is its clouds over the point nearest the arena), the air past its limb, the moon, a disc for the sun (the space sky draws none)
@@ -206,7 +249,14 @@ namespace CarParty.Modes
             {
                 var tilt = Quaternion.FromToRotation(Vector3.up, -ToEarth);
                 if (ArenaKit.HasModel("SpleefStationEarth"))
-                    Far(Mode.Prop(s, "Earth", c + ToEarth * (EarthAway - EarthRadius - EarthClouds + EarthSize.y * 0.5f), EarthSize, Night, tilt, "SpleefStationEarth", false));
+                {
+                    var earth = Far(Mode.Prop(s, "Earth", c + ToEarth * (EarthAway - EarthRadius - EarthClouds + EarthSize.y * 0.5f), EarthSize, Night, tilt,
+                        "SpleefStationEarth", false));
+                    var look = Look("CarParty/Spleef Station Earth", "SpleefStationEarth");
+                    // its haze the colour of the air ring past the limb
+                    if (look) look.SetColor("_Haze", new Color(0.42f, 0.68f, 1f));
+                    Wear(earth, look);
+                }
                 if (ArenaKit.HasModel("SpleefStationAir"))
                 {
                     var air = Far(Mode.Prop(s, "EarthAir", c + ToEarth * AirAway, AirSize, Night, tilt, "SpleefStationAir", false));
@@ -250,8 +300,8 @@ namespace CarParty.Modes
                 int pieces = Mathf.Max(1, Mathf.RoundToInt(length / TrussLength));
                 var turn = Quaternion.FromToRotation(Vector3.right, run / length);
                 for (int i = 0; i < pieces; i++)
-                    Mode.Prop(s, "Truss", a + run * ((i + 0.5f) / pieces), new Vector3(length / pieces, TrussWidth, TrussWidth), Hull, turn,
-                        "SpleefStationTruss", false);
+                    Wear(Mode.Prop(s, "Truss", a + run * ((i + 0.5f) / pieces), new Vector3(length / pieces, TrussWidth, TrussWidth), Hull, turn,
+                        "SpleefStationTruss", false), trussLook);
             }
 
             void Beam(Transform s, string name, Vector3 a, Vector3 b, float thick, Color color) =>
@@ -486,7 +536,7 @@ namespace CarParty.Modes
             public override void Dispose()
             {
                 for (int i = 0; i < meteors.Length; i++) meteors[i] = null;
-                lampLook = markLook = null;
+                lampLook = markLook = hullLook = trussLook = solarLook = null;
                 nextHit = cuedAt = 0;
             }
         }

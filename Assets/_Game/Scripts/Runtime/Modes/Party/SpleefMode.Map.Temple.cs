@@ -41,6 +41,14 @@ namespace CarParty.Modes
             static readonly Color EyeIdle = new(0.2f, 0.75f, 0.6f), EyeHot = new(1f, 0.42f, 0.08f);
             static readonly Color DustLight = new(0.78f, 0.72f, 0.58f, 0.55f), DustDark = new(0.56f, 0.5f, 0.4f, 0.7f);
 
+            // the map's own shaders: weathered slabs (a mossier copy for the mossy ones), the standing stonework, the cliffs and falls
+            const string StoneShader = "CarParty/Spleef Temple Stone", RuinShader = "CarParty/Spleef Temple Ruin";
+            static readonly int FlareId = Shader.PropertyToID("_Flare"), MossId = Shader.PropertyToID("_Moss"),
+                MossRimId = Shader.PropertyToID("_MossRim"), WearId = Shader.PropertyToID("_Wear"), CellHalfId = Shader.PropertyToID("_CellHalf"),
+                CellSizeId = Shader.PropertyToID("_CellSize"), GridOriginId = Shader.PropertyToID("_GridOrigin"),
+                ScaleId = Shader.PropertyToID("_Scale"), MossUpId = Shader.PropertyToID("_MossUp"), StreaksId = Shader.PropertyToID("_Streaks"),
+                CracksId = Shader.PropertyToID("_Cracks");
+
             // host
             float playStart = float.NaN;
             int sprung;
@@ -55,9 +63,49 @@ namespace CarParty.Modes
             Material eyeLook, foamLook;
             int trapsShown;
             double trapEnds;
-            float eyeHeat;
+            float eyeHeat, flareShown;
 
             public override string TipKey => "mode.spleef.tip.temple";
+            // the cells are plain boxes until DressCell puts their models on, so this only matters to a cell drawn with a model from the start
+            public override Material CellLook => StoneLook(false);
+            public override string Ground => "Stone";
+
+            // null when the shader is missing: the palette stays
+            Material StoneLook(bool mossy)
+            {
+                var look = Look(StoneShader, mossy ? "SpleefTempleStoneMoss" : "SpleefTempleStone");
+                if (!look) return null;
+                look.SetFloat(CellHalfId, (Mode.cellSize - 0.08f) * 0.5f);
+                look.SetFloat(CellSizeId, Mode.cellSize);
+                look.SetVector(GridOriginId, Mode.center - new Vector3(Mode.Half, 0f, Mode.Half));
+                look.SetFloat(MossId, mossy ? 1f : 0.3f);
+                look.SetFloat(MossRimId, mossy ? 0.6f : 0f);
+                look.SetFloat(WearId, mossy ? 0.3f : 0.6f);
+                return look;
+            }
+
+            // the cliffs' rock is coarser, streaked harder, less moss up top
+            static Material RuinLook(bool cliff)
+            {
+                var look = Look(RuinShader, cliff ? "SpleefTempleCliff" : "SpleefTempleRuin");
+                if (!look) return null;
+                look.SetFloat(ScaleId, cliff ? 2.5f : 1f);
+                look.SetFloat(MossUpId, cliff ? 0.3f : 0.55f);
+                look.SetFloat(StreaksId, cliff ? 0.8f : 0.6f);
+                look.SetFloat(CracksId, cliff ? 0.7f : 0.5f);
+                return look;
+            }
+
+            static readonly (string shader, string name)[] Glowing =
+            {
+                (StoneShader, "SpleefTempleStone"), (StoneShader, "SpleefTempleStoneMoss"), (RuinShader, "SpleefTempleRuin"), (RuinShader, "SpleefTempleCliff"),
+            };
+
+            static void SetFlare(float flare)
+            {
+                foreach (var (shader, name) in Glowing)
+                    if (Look(shader, name) is { } look && look) look.SetFloat(FlareId, flare);
+            }
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? Stone : StoneB;
 
             string CellModel(int x, int z)
@@ -73,7 +121,9 @@ namespace CarParty.Modes
             {
                 int m = Mode.ArenaSide / 2;
                 bool relief = Mathf.Abs(x - m) % 3 == 0 && Mathf.Abs(z - m) % 3 == 0;
-                ArenaKit.Dress(cell, CellModel(x, z));
+                string model = CellModel(x, z);
+                ArenaKit.Dress(cell, model);
+                Wear(cell, StoneLook(model == "SpleefTempleCellMoss"));
                 float pick = Mode.Hash(x + 31, z + 17);
                 if (relief || pick > 0.22f) return;
                 bool rubble = pick < 0.08f;
@@ -199,6 +249,8 @@ namespace CarParty.Modes
                     float flicker = 1f + 0.22f * eyeHeat * Mathf.Sin(Time.time * 31f);
                     ArenaKit.SetGlow(eyeLook, Color.Lerp(EyeIdle, EyeHot, eyeHeat), Mathf.Lerp(0.7f, 3.4f, eyeHeat) * flicker);
                 }
+                // the floor's glyphs and the jade on the stonework wake with them
+                if (flareShown != eyeHeat) SetFlare(flareShown = eyeHeat);
 
                 foreach (var (streak, cliff, phase, across) in foam)
                 {
@@ -236,6 +288,7 @@ namespace CarParty.Modes
                 trapsShown = 0;
                 trapEnds = 0;
                 eyeHeat = 0f;
+                SetFlare(flareShown = 0f);
             }
 
             public override void BuildScenery()
@@ -257,9 +310,14 @@ namespace CarParty.Modes
                     new Color(0.74f, 0.72f, 0.6f), new Color(0.6f, 0.62f, 0.56f), new Color(0.74f, 0.62f, 0.44f), new Color(0.3f, 0.33f, 0.24f), 1f);
             }
 
-            // a model at its box; nothing where the model is missing (no plain boxes standing in for a cliff)
-            GameObject Part(Transform parent, string key, Vector3 position, Vector3 size, Quaternion turn, bool shadows = true) =>
-                ArenaKit.HasModel(key) ? Mode.Prop(parent, key, position, size, Stone, turn, key, shadows) : null;
+            // a model at its box, weathered by the map's shader (not the vines and clouds); nothing where the model is missing
+            GameObject Part(Transform parent, string key, Vector3 position, Vector3 size, Quaternion turn, bool shadows = true)
+            {
+                if (!ArenaKit.HasModel(key)) return null;
+                var go = Mode.Prop(parent, key, position, size, Stone, turn, key, shadows);
+                if (key != "SpleefTempleVines" && key != "SpleefTempleCloud") Wear(go, RuinLook(key.StartsWith("SpleefTempleCliff")));
+                return go;
+            }
 
             // stepped pyramid past the +Z edge, its stair terrace level with the floor across a gap; returns how far its back is from the middle
             float Pyramid(Transform s, float half, float k)

@@ -24,6 +24,7 @@ namespace CarParty.Modes
         static readonly Color Chocolate = new(0.36f, 0.19f, 0.09f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int ColorId = Shader.PropertyToID("_Color");
+        static readonly int HeatId = Shader.PropertyToID("_Heat");
 
         SpleefMode mode;
         float cell, warning;
@@ -37,6 +38,7 @@ namespace CarParty.Modes
         bool[] hot;
         int shown;
         float glow, emberDebt, hazeDebt, nextSplat;
+        Material[] heated;
 
         /// <summary>Seconds until the heat line melts while one is glowing, else 0</summary>
         public float HeatLeft { get; private set; }
@@ -186,6 +188,9 @@ namespace CarParty.Modes
             colour.enabled = true;
             colour.color = g;
         }
+
+        /// <summary>The map's looks that follow the oven's heat (their _Heat, 0..1)</summary>
+        public void Heats(params Material[] looks) => heated = looks;
 
         void Update()
         {
@@ -341,10 +346,20 @@ namespace CarParty.Modes
             ArenaKit.SetGlow(doorLook, c, Mathf.Lerp(1.3f, 3.6f, glow) * flicker);
             doorLight.color = c;
             doorLight.intensity = Mathf.Lerp(0.35f, 1.8f, glow) * flicker * LightReach * LightReach;
+            SetHeat(glow);
+        }
+
+        void SetHeat(float heat)
+        {
+            if (heated == null) return;
+            foreach (var look in heated)
+                if (look) look.SetFloat(HeatId, heat);
         }
 
         void OnDestroy()
         {
+            // the looks are kept for the next round
+            SetHeat(0f);
             if (tileLook) Destroy(tileLook);
             if (doorLook) Destroy(doorLook);
         }

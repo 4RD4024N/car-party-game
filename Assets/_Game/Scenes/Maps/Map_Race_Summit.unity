@@ -184,22 +184,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackGenerator
   definition: {fileID: 11400000, guid: 4713aa00ef73a48b4b3cd5022f0d2a30, type: 2}
-  roadMaterial: {fileID: 2100000, guid: c79a2ae3e375446fd92b6398cf5589d4, type: 2}
-  edgeLineMaterial: {fileID: 2100000, guid: 5974ae862c51a4a82ab7ca9abd5a784a, type: 2}
-  kerbMaterial: {fileID: 2100000, guid: 5528c2fc4d2af4e3480e13badde2ed50, type: 2}
-  grassMaterial: {fileID: 2100000, guid: 2eec4559133134c228b67f8d6c837d7b, type: 2}
-  gravelMaterial: {fileID: 2100000, guid: 6530a6c6bb5934220b41db29d198cab0, type: 2}
-  runoffMaterial: {fileID: 2100000, guid: c884ad29980ef40eaa6143cb95a62bae, type: 2}
+  roadMaterial: {fileID: 2100000, guid: 6e291a2205c685f489e5dc859f5d4937, type: 2}
+  edgeLineMaterial: {fileID: 2100000, guid: 61e8faf0dc0ade54d91708cbac6197b7, type: 2}
+  kerbMaterial: {fileID: 2100000, guid: 77e90f8875f7fba48a929f5be0a303bb, type: 2}
+  grassMaterial: {fileID: 2100000, guid: 39c6596211f758344a8239fca19d89d9, type: 2}
+  gravelMaterial: {fileID: 2100000, guid: 08be6f4f7d6aacd47a5bf3dcf4252933, type: 2}
+  runoffMaterial: {fileID: 2100000, guid: a9dd7a1adec82104483ff1d0c43b0452, type: 2}
   tyreWallMaterial: {fileID: 2100000, guid: 8fecbd3c9ed2b44edad45a8625c066c7, type: 2}
-  armcoMaterial: {fileID: 2100000, guid: cc939c2257e984ec29a8da43ef6bdd66, type: 2}
-  concreteMaterial: {fileID: 2100000, guid: 1f9a79125cb494a4e93f1a45c10858e5, type: 2}
+  armcoMaterial: {fileID: 2100000, guid: 4a7f2329a54f3ab47b05712089204da1, type: 2}
+  concreteMaterial: {fileID: 2100000, guid: 27b781e7d37034a4c993657807c83ccf, type: 2}
   seatMaterial: {fileID: 2100000, guid: 55c7cd5e954e84f73ad93444a1c59de9, type: 2}
   boardMaterial: {fileID: 2100000, guid: 309b1d5198b1d4d608a9b8addeb9ba7e, type: 2}
   stripeMaterial: {fileID: 2100000, guid: 158da8d4611084e53905af8bc8b8265a, type: 2}
   marshalMaterial: {fileID: 2100000, guid: 605e2a0ee2b51419796c94bbc329c9fa, type: 2}
   decalMaterial: {fileID: 2100000, guid: edfa12b584be84f82a537a7bb7793318, type: 2}
   coneMaterial: {fileID: 2100000, guid: 7fcc0852616cf43a28aa0afb2eb7ccec, type: 2}
-  terrainMaterial: {fileID: 2100000, guid: a7c4e819f3b24d6ea19c5f08b72d4e31, type: 2}
+  terrainMaterial: {fileID: 2100000, guid: 1768c147286725c45a1ead4109b15ab6, type: 2}
   validation:
     maxGrade: 0.12
     maxBank: 12

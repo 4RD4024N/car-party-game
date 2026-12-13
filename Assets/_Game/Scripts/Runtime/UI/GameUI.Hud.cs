@@ -76,13 +76,6 @@ namespace CarParty.UI
         Label loadingRule;
         GlyphText loadingKeys;
 
-        static string FirstRule(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return string.Empty;
-            int end = text.IndexOfAny(new[] { '!', '.' });
-            return end > 0 ? text.Substring(0, end + 1) : text;
-        }
-
         void BuildHud()
         {
             hud = With(new VisualElement(), "cp-layer");
@@ -160,13 +153,16 @@ namespace CarParty.UI
             scoreTable = new HudScoreTable();
             hud.Add(scoreTable);
 
-            // first-time mini game rules, shown into the round's start
-            howTo = With(new VisualElement(), "how-to", "anim-in", "pop");
+            // a new mini game's goal and keys as a lower third into the round's start
+            howTo = With(new VisualElement(), "how-to", "anim-in");
             howToTitle = Text("", "how-to-title");
             howToText = Text("", "how-to-text");
+            howToKeys = new GlyphText();
+            howToKeys.AddToClassList("how-to-keys");
             var howToHead = With(Row(Loc.Bind(Text("", "how-to-caption"), "ui.howto.caption"), howToTitle), "how-to-head");
             howTo.Add(howToHead);
             howTo.Add(howToText);
+            howTo.Add(howToKeys);
             Show(howTo, false);
             hud.Add(howTo);
 
@@ -344,7 +340,7 @@ namespace CarParty.UI
                 var icon = mode ? ModeIcon(mode) : null;
                 loadingLogo.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, mode ? mode.DisplayName : string.Empty);
-                SetText(loadingRule, mode ? FirstRule(mode.Instructions) : string.Empty);
+                SetText(loadingRule, mode ? ModeIntro.Goal(mode) : string.Empty);
                 SetText(loadingTitle, Loc.T("ui.loading.map") + Dots[dot]);
             }
             else if (joining)
@@ -411,7 +407,7 @@ namespace CarParty.UI
                 lastTimerSecond = hurry ? t : -1;
                 bool legacy = gm.Mode.HudLayout == HudArchetype.Legacy;
                 if (Time.unscaledTime >= nextModeLines || state != GameState.Playing)
-                    SetText(hudStatus, state == GameState.Countdown ? gm.Mode.Instructions
+                    SetText(hudStatus, state == GameState.Countdown ? ModeIntro.Goal(gm.Mode)
                         : legacy ? WithoutClock(gm.ModeStatus, t) : string.Empty);
                 Show(hudStatus, !string.IsNullOrEmpty(hudStatus.text));
                 Show(header, state == GameState.Playing);
@@ -519,6 +515,8 @@ namespace CarParty.UI
             {
                 resultsXpSince = -1f;
                 resultsAskedBack = false;
+                resultsSignature = null;
+                resultsRowsRolled = false;
             }
 
             // modes build new strings on every call, so poll at 10 Hz
@@ -720,7 +718,9 @@ namespace CarParty.UI
             if (teach)
             {
                 SetText(howToTitle, gm.Mode.DisplayName);
-                SetText(howToText, gm.Mode.Instructions);
+                SetText(howToText, ModeIntro.Goal(gm.Mode));
+                howToKeys.Key = ModeIntro.KeysKey(gm.Mode);
+                Show(howToKeys, !howToKeys.IsEmpty);
             }
             else if (playing && ModeIntro.IsNew(gm.Mode)) ModeIntro.MarkSeen(gm.Mode);
             if (inMatch && state == GameState.RoundEnd && gm.Mode) ModeIntro.MarkSeen(gm.Mode);

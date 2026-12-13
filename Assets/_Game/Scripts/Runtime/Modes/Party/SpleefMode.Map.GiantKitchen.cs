@@ -12,6 +12,8 @@ namespace CarParty.Modes
         /// </summary>
         sealed class GiantKitchenMap : Map
         {
+            // a hard chocolate slab: plain hard ground (no grit or seams), drives as before; its brown would be guessed as dirt
+            public override string Ground => "Asphalt";
             // oven heat: playing seconds to the first line and between lines, warning on its cells, the label the host puts on them
             const float HeatFirst = 15f, HeatEvery = 15f, HeatWarning = 3f;
             const int HeatLabel = 5;
@@ -30,6 +32,7 @@ namespace CarParty.Modes
             // heights from the floor's top: the kill plane is at -8
             const float TrayTop = -10f, CounterTop = -34f, RoomFloor = -334f, Ceiling = 480f;
             const float OvenGap = 34f;
+            const float PinYaw = 12f;
 
             // sizes as the build script reports them (x, height, z)
             static readonly Vector3 SquareSize = new(7.92f, 1f, 7.92f);
@@ -50,6 +53,15 @@ namespace CarParty.Modes
             static readonly Color Cabinet = new(0.37f, 0.56f, 0.68f), Enamel = new(0.85f, 0.27f, 0.23f), Blue = new(0.56f, 0.71f, 0.85f);
             static readonly Color Shell = new(0.96f, 0.79f, 0.66f);
 
+            // the map's own shaders (Resources/Shaders/SpleefKitchen*): without one the palette stays
+            const string ChocolateShader = "CarParty/Spleef Kitchen Chocolate", WareShader = "CarParty/Spleef Kitchen Ware",
+                CounterShader = "CarParty/Spleef Kitchen Counter", WoodShader = "CarParty/Spleef Kitchen Wood";
+            static readonly int GridId = Shader.PropertyToID("_Grid"), MeltZId = Shader.PropertyToID("_MeltZ"),
+                CrinkleId = Shader.PropertyToID("_Crinkle"), GrainDirId = Shader.PropertyToID("_GrainDir"), FleckId = Shader.PropertyToID("_Fleck"),
+                PolishId = Shader.PropertyToID("_Polish"), GlazeId = Shader.PropertyToID("_Glaze"), PaintId = Shader.PropertyToID("_Paint"),
+                WaveId = Shader.PropertyToID("_Wave");
+            Material ware, trayLook, counterLook, tileLook, boardLook, pinLook;
+
             SpleefKitchenRig rig;
             double heatFrom = -1;
             int heats;
@@ -59,6 +71,19 @@ namespace CarParty.Modes
 
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? Milk : MilkB;
 
+            // chocolate on the squares: its pattern follows each square's place on the grid, the oven's side of the floor is softer
+            public override Material CellLook
+            {
+                get
+                {
+                    var look = Look(ChocolateShader, "SpleefKitchenChocolate");
+                    if (!look) return null;
+                    look.SetVector(GridId, new Vector4(Mode.center.x - Mode.Half, Mode.center.z - Mode.Half, Mode.cellSize, 0f));
+                    look.SetFloat(MeltZId, Mode.center.z + Mode.Half);
+                    return look;
+                }
+            }
+
             // a chocolate square in place of the plain cell; a few with a bite, nuts or sprinkles
             public override void DressCell(GameObject cell, int x, int z)
             {
@@ -67,6 +92,7 @@ namespace CarParty.Modes
                 var turn = Quaternion.Euler(0f, 90f * (int)(Mode.Hash(z, x) * 4f), 0f);
                 var piece = Mode.Prop(Mode.root, "Square", cell.transform.position, SquareSize, Milk, turn, key);
                 piece.transform.SetParent(cell.transform, true);
+                Wear(piece, CellLook);
                 cell.GetComponent<Renderer>().enabled = false;
 
                 float extra = Mode.Hash(x + 11, z + 7);
@@ -185,23 +211,25 @@ namespace CarParty.Modes
             {
                 var s = Mode.Scenery("Kitchen");
                 float half = Mode.Half;
+                Looks();
                 float north = half + 200f, east = half + 300f, west = -(half + 520f), south = -(half + 700f);
 
                 UnderFloor(s, half);
                 Room(s, half, north, east, west, south);
 
                 Vector3 oven = At(0f, CounterTop + OvenSize.y * 0.5f, half + OvenGap + OvenSize.z * 0.5f);
-                Mode.Prop(s, "Oven", oven, OvenSize, Steel, art: "SpleefKitchenOven");
+                Wear(Mode.Prop(s, "Oven", oven, OvenSize, Steel, art: "SpleefKitchenOven"), ware);
 
                 Vector3 pot = new(-(half + 100f), CounterTop, -10f);
                 OnCounter(s, half, pot);
-                Mode.Prop(s, "Fridge", At(-(half + 200f + FridgeSize.z * 0.5f), RoomFloor + FridgeSize.y * 0.5f, north - 160f), FridgeSize, Blue,
-                    Quaternion.Euler(0f, -90f, 0f), "SpleefKitchenFridge");
+                Wear(Mode.Prop(s, "Fridge", At(-(half + 200f + FridgeSize.z * 0.5f), RoomFloor + FridgeSize.y * 0.5f, north - 160f), FridgeSize, Blue,
+                    Quaternion.Euler(0f, -90f, 0f), "SpleefKitchenFridge"), ware);
                 Daylight(s, east);
 
                 rig = new GameObject("KitchenRig").AddComponent<SpleefKitchenRig>();
                 rig.transform.SetParent(s, false);
                 rig.Build(Mode, Mode.cellSize, HeatLabel, HeatWarning, oven + OvenWindow, OvenGlass, Mode.center + pot + Vector3.up * (PotSize.y + 2f));
+                rig.Heats(ware, CellLook);
 
                 // daylight from the window in the east wall
                 Mode.Air(new Vector3(40f, -80f, 0f), new Color(1f, 0.93f, 0.8f), 1.35f, new Color(0.93f, 0.87f, 0.76f), 0.0011f,
@@ -211,12 +239,34 @@ namespace CarParty.Modes
             }
 
             // baking tray on a butcher block, biscuit sticks from the tray to the squares: thin, so a hole shows no ledge to land on
+            // the scenery's looks, set up for this build (the materials are kept between rounds)
+            void Looks()
+            {
+                ware = Look(WareShader, "SpleefKitchenWare");
+                trayLook = Look(WareShader, "SpleefKitchenTray");
+                if (trayLook) trayLook.SetFloat(CrinkleId, 1f);
+                counterLook = Look(CounterShader, "SpleefKitchenCounter");
+                tileLook = Look(CounterShader, "SpleefKitchenTiles");
+                if (tileLook)
+                {
+                    tileLook.SetFloat(FleckId, 0f);
+                    tileLook.SetFloat(PolishId, 0.2f);
+                    tileLook.SetFloat(GlazeId, 0.88f);
+                    tileLook.SetFloat(PaintId, 0.86f);
+                    tileLook.SetFloat(WaveId, 1f);
+                }
+                boardLook = Look(WoodShader, "SpleefKitchenBoard");
+                if (boardLook) boardLook.SetVector(GrainDirId, new Vector4(0f, 0f, 1f, 0f));
+                pinLook = Look(WoodShader, "SpleefKitchenPin");
+                if (pinLook) pinLook.SetVector(GrainDirId, Quaternion.Euler(0f, PinYaw, 0f) * Vector3.right);
+            }
+
             void UnderFloor(Transform s, float half)
             {
                 float wide = half * 2f;
-                Mode.Prop(s, "Tray", At(0f, TrayTop - 3f, 0f), new Vector3(wide + 20f, 6f, wide + 20f), Steel, art: "SpleefKitchenTray");
-                Mode.Prop(s, "Board", At(0f, CounterTop + 9f, 0f), new Vector3((wide + 44f) * 264.6f / 264f, 18f, wide + 44f), Wood,
-                    art: "SpleefKitchenBoard");
+                Wear(Mode.Prop(s, "Tray", At(0f, TrayTop - 3f, 0f), new Vector3(wide + 20f, 6f, wide + 20f), Steel, art: "SpleefKitchenTray"), trayLook);
+                Wear(Mode.Prop(s, "Board", At(0f, CounterTop + 9f, 0f), new Vector3((wide + 44f) * 264.6f / 264f, 18f, wide + 44f), Wood,
+                    art: "SpleefKitchenBoard"), boardLook);
                 const float Foot = TrayTop - 4.9f, Head = -1.05f;
                 for (int z = 2; z < Mode.ArenaSide; z += 4)
                 for (int x = 2; x < Mode.ArenaSide; x += 4)
@@ -229,8 +279,8 @@ namespace CarParty.Modes
             void Room(Transform s, float half, float north, float east, float west, float south)
             {
                 float counterWest = -(half + 190f), counterSouth = -(half + 200f);
-                Mode.Prop(s, "Counter", At((east + counterWest) * 0.5f, CounterTop - 150f, (north + counterSouth) * 0.5f),
-                    new Vector3(east - counterWest, 300f, north - counterSouth), Stone, art: "SpleefKitchenCounter");
+                Wear(Mode.Prop(s, "Counter", At((east + counterWest) * 0.5f, CounterTop - 150f, (north + counterSouth) * 0.5f),
+                    new Vector3(east - counterWest, 300f, north - counterSouth), Stone, art: "SpleefKitchenCounter"), counterLook);
 
                 // past each other's ends: no coplanar faces
                 Span(s, "WallNorth", west - 20f, east + 20f, RoomFloor - 20f, Ceiling + 20f, north, north + 20f, Paint);
@@ -244,8 +294,8 @@ namespace CarParty.Modes
                 int panels = Mathf.CeilToInt((east - west) / 256f) + 1;
                 for (int row = 0; row < 2; row++)
                 for (int i = 0; i < panels; i++)
-                    Mode.Prop(s, "Tiles", At(east - (row == 0 ? 128f : 0f) - i * 256f, CounterTop + 64f + row * 128f, north - 3.05f),
-                        new Vector3(256f, 128f, 6f), TileWhite, art: "SpleefKitchenTiles", shadows: false);
+                    Wear(Mode.Prop(s, "Tiles", At(east - (row == 0 ? 128f : 0f) - i * 256f, CounterTop + 64f + row * 128f, north - 3.05f),
+                        new Vector3(256f, 128f, 6f), TileWhite, art: "SpleefKitchenTiles", shadows: false), tileLook);
 
                 // wall cabinets over the back of the counter, clear of the floor
                 const int Boxes = 3;
@@ -260,31 +310,33 @@ namespace CarParty.Modes
 
             void OnCounter(Transform s, float half, Vector3 pot)
             {
-                Stand(s, "SpleefKitchenPot", PotSize, pot, Enamel);
+                var chocolate = CellLook;
+                Wear(Stand(s, "SpleefKitchenPot", PotSize, pot, Enamel), ware);
                 Vector3 bowl = new(half + 98f, CounterTop, -25f);
-                Stand(s, "SpleefKitchenBowl", BowlSize, bowl, Blue);
+                Wear(Stand(s, "SpleefKitchenBowl", BowlSize, bowl, Blue), ware);
                 // the whisk's head in the batter, its shaft on the bowl's rim
                 var lean = Quaternion.Euler(0f, 0f, -74.8f);
                 Vector3 head = bowl + new Vector3(-25f, 30f, 0f);
-                Mode.Prop(s, "Whisk", Mode.center + head + lean * Vector3.up * (WhiskSize.y * 0.5f), WhiskSize, Steel, lean, "SpleefKitchenWhisk");
+                Wear(Mode.Prop(s, "Whisk", Mode.center + head + lean * Vector3.up * (WhiskSize.y * 0.5f), WhiskSize, Steel, lean, "SpleefKitchenWhisk"), ware);
 
                 Vector3 pin = new(-10f, CounterTop, -(half + 78f));
-                Stand(s, "SpleefKitchenPin", PinSize, pin, Wood, 12f);
-                Stand(s, "SpleefKitchenJar", JarSize, new Vector3(-(half + 82f), CounterTop, half + 72f), Stone, 0f, 1.3f);
-                Stand(s, "SpleefKitchenJarCocoa", JarSize, new Vector3(-(half + 135f), CounterTop, half + 105f), Milk);
-                Stand(s, "SpleefKitchenJar", JarSize, new Vector3(half + 88f, CounterTop, half + 84f), Stone, 0f, 0.85f);
-                Stand(s, "SpleefKitchenJarCocoa", JarSize, new Vector3(half + 134f, CounterTop, half + 112f), Milk, 0f, 1.15f);
-                Stand(s, "SpleefKitchenEgg", EggSize, new Vector3(half + 62f, CounterTop, -96f), Shell, 20f, 1.3f);
-                Stand(s, "SpleefKitchenEgg", EggSize, new Vector3(half + 86f, CounterTop, -110f), Shell, 75f, 1.3f);
-                Stand(s, "SpleefKitchenEgg", EggSize, new Vector3(half + 50f, CounterTop, -120f), Shell, -40f, 1.3f);
+                Wear(Stand(s, "SpleefKitchenPin", PinSize, pin, Wood, PinYaw), pinLook);
+                Wear(Stand(s, "SpleefKitchenJar", JarSize, new Vector3(-(half + 82f), CounterTop, half + 72f), Stone, 0f, 1.3f), ware);
+                Wear(Stand(s, "SpleefKitchenJarCocoa", JarSize, new Vector3(-(half + 135f), CounterTop, half + 105f), Milk), ware);
+                Wear(Stand(s, "SpleefKitchenJar", JarSize, new Vector3(half + 88f, CounterTop, half + 84f), Stone, 0f, 0.85f), ware);
+                Wear(Stand(s, "SpleefKitchenJarCocoa", JarSize, new Vector3(half + 134f, CounterTop, half + 112f), Milk, 0f, 1.15f), ware);
+                Wear(Stand(s, "SpleefKitchenEgg", EggSize, new Vector3(half + 62f, CounterTop, -96f), Shell, 20f, 1.3f), ware);
+                Wear(Stand(s, "SpleefKitchenEgg", EggSize, new Vector3(half + 86f, CounterTop, -110f), Shell, 75f, 1.3f), ware);
+                Wear(Stand(s, "SpleefKitchenEgg", EggSize, new Vector3(half + 50f, CounterTop, -120f), Shell, -40f, 1.3f), ware);
 
                 // a broken-off piece of the bar, one square leaning on it
                 Vector3 loose = new(-(half + 70f), CounterTop + 0.5f, -(half + 60f));
                 for (int a = 0; a < 3; a++)
                 for (int b = 0; b < 2; b++)
-                    Mode.Prop(s, "LooseSquare", Mode.center + loose + new Vector3(-a * 8f, 0f, -b * 8f), SquareSize, Milk, art: Square, shadows: false);
-                Mode.Prop(s, "LooseSquare", Mode.center + loose + new Vector3(-27.4f, 2.4f, -5f), SquareSize, Milk,
-                    Quaternion.Euler(0f, 14f, 38f), Square);
+                    Wear(Mode.Prop(s, "LooseSquare", Mode.center + loose + new Vector3(-a * 8f, 0f, -b * 8f), SquareSize, Milk, art: Square,
+                        shadows: false), chocolate);
+                Wear(Mode.Prop(s, "LooseSquare", Mode.center + loose + new Vector3(-27.4f, 2.4f, -5f), SquareSize, Milk,
+                    Quaternion.Euler(0f, 14f, 38f), Square), chocolate);
 
                 // chocolate chips spilled round the board, clear of the things above and of the oven's side
                 var random = new System.Random(7);
@@ -295,7 +347,7 @@ namespace CarParty.Modes
                     float yaw = (float)random.NextDouble() * 360f, scale = 0.8f + (float)random.NextDouble() * 0.7f;
                     Vector3 at = new(Mathf.Sin(angle) * reach, CounterTop, Mathf.Cos(angle) * reach);
                     if (at.z > half * 0.6f || Near(at, pot, 75f) || Near(at, bowl, 75f) || Near(at, pin, 95f) || Near(at, loose, 45f)) continue;
-                    Stand(s, "SpleefKitchenChip", ChipSize, at, Milk, yaw, scale);
+                    Wear(Stand(s, "SpleefKitchenChip", ChipSize, at, Milk, yaw, scale), chocolate);
                     placed++;
                 }
             }

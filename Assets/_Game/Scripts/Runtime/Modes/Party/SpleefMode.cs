@@ -170,9 +170,11 @@ namespace CarParty.Modes
                 var cell = ArenaKit.Box(root, $"Cell_{x}_{z}", CellCenter(i) - Vector3.up * cellThickness * 0.5f,
                     new Vector3(cellSize - 0.08f, cellThickness, cellSize - 0.08f), CellColor(x, z), CellTurn(x, z), art: CellArt);
                 pieces[i] = ArenaKit.Lit(CellColor(x, z));  // shared, cached by colour
+                Map.WearCell(cell, Current.CellLook);
                 Current.DressCell(cell, x, z);
                 cellObjects[i] = cell;
             }
+            if (Surfaces.DriveSurfaces.Registry.Find(Current.Ground) is { } ground) Surfaces.DriveSurfaceTag.Set(root.gameObject, ground);
             BuildScenery();
             floorView = new SpleefFloorView(cellObjects, CellCount, pieces);
         }

@@ -143,6 +143,9 @@ namespace CarParty.UI
             if (signature == resultsSignature) return;
             resultsSignature = signature;
             resultsRows.Clear();
+            // the first time the table is up its rows slide in under the panel and the totals roll up
+            bool roll = !resultsRowsRolled;
+            resultsRowsRolled = true;
             for (int i = 0; i < ranked.Count; i++)
             {
                 var p = ranked[i];
@@ -161,9 +164,14 @@ namespace CarParty.UI
                     title.enableRichText = false;
                     who.Add(title);
                 }
+                var score = With(new Label(p.Score.ToString()), "result-score");
                 var row = With(Row(With(new Label(Loc.T("results.rank", ("a", place))), "result-rank"), dot, who,
-                    With(new Label(gm.RoundWinsOf(p).ToString()), "result-rounds"),
-                    With(new Label(p.Score.ToString()), "result-score")), "result-row");
+                    With(new Label(gm.RoundWinsOf(p).ToString()), "result-rounds"), score), "result-row");
+                if (roll)
+                {
+                    BroadcastMotion.SlideIn(row, i, 32f, 0.2f);
+                    BroadcastMotion.Roll(score, 0, p.Score, 0.3f + i * BroadcastMotion.RowStagger, 0.7f, v => v.ToString());
+                }
                 if (place <= 3) row.AddToClassList($"result-row--{place}");
                 row.EnableInClassList("result-row--local", p == NetworkPlayer.Local);
                 resultsRows.Add(row);

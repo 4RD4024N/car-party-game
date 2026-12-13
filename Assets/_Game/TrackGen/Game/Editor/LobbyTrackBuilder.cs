@@ -298,10 +298,13 @@ namespace CarParty.TrackGen.Game.EditorTools
             var mat = LoadMat("Assets/_Game/Materials/BeachBall.mat") ?? LoadMat("Assets/_Game/Materials/Ball.mat");
             if (mat) ball.GetComponent<Renderer>().sharedMaterial = mat;
 
+            // the beach balls' bounce (PrototypeBuilder.BeachBall): a light, springy ball, not a 40 kg dead weight
+            ball.GetComponent<SphereCollider>().sharedMaterial =
+                AssetDatabase.LoadAssetAtPath<PhysicsMaterial>("Assets/_Game/Materials/BeachBall.physicMaterial");
             var rb = ball.AddComponent<Rigidbody>();
-            rb.mass = 40f;
-            rb.linearDamping = 0.15f;
-            rb.angularDamping = 0.3f;
+            rb.mass = 9f;
+            rb.linearDamping = 0.45f;
+            rb.angularDamping = 0.35f;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 

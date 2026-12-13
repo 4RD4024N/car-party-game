@@ -4718,3 +4718,434 @@
 .hud-icon--mirror {
     background-image: url("Resources/Icons/mirror.png");
 }
+
+/* ---- broadcast pass: menus, room and results speak the HUD's language (motorsport TV graphics) ----
+   opaque plates instead of grey glass, a yellow bar on top in place of hairline borders,
+   slanted strips (Textures/strip.png) for lists, buttons and tabs, condensed italic caps for what you read at a glance */
+
+:root, .cp-root {
+    --panel: rgb(17, 18, 22);
+    --plate: rgb(17, 18, 22);
+    --row-solid: rgb(32, 34, 40);
+    --fill-solid: rgb(56, 60, 70);
+    --btn: rgb(38, 41, 48);
+    --btn-lit: rgb(58, 62, 72);
+}
+
+.panel,
+.round-standings,
+.rs-board,
+.score-table,
+.title-player {
+    background-color: var(--panel);
+    border-width: 0;
+    border-top-width: 6px;
+    border-top-color: var(--accent);
+    border-radius: 0;
+}
+
+.chat-panel {
+    background-color: var(--panel);
+    border-width: 0;
+    border-left-width: 4px;
+    border-left-color: var(--accent);
+    border-radius: 0;
+}
+
+.round-banner,
+.rs-banner {
+    background-color: var(--plate);
+    border-radius: 0;
+    border-bottom-width: 6px;
+}
+
+.header,
+.page-title {
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    letter-spacing: 0;
+}
+
+/* section heads: a short yellow tab, no rule under them */
+.section,
+.round-standings-title,
+.rs-board-title {
+    color: var(--text);
+    border-bottom-width: 0;
+    border-left-width: 5px;
+    border-left-color: var(--accent);
+    padding: 0 0 0 10px;
+    letter-spacing: 1px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+/* buttons: solid and square, no light band crossing them */
+.btn {
+    background-color: var(--btn);
+    border-width: 0;
+    border-radius: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    letter-spacing: 0;
+}
+
+.btn:hover {
+    background-color: var(--btn-lit);
+}
+
+.btn-primary,
+.btn-primary:active {
+    background-color: var(--accent);
+    color: var(--ink);
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-lit);
+}
+
+.btn-good {
+    background-color: var(--green);
+}
+
+/* leaving stays quiet until the pointer is on it */
+.btn-danger {
+    background-color: var(--btn);
+    border-width: 0;
+    border-bottom-width: 3px;
+    border-bottom-color: var(--red);
+    color: var(--red-text);
+}
+
+.btn-danger:hover {
+    background-color: var(--red);
+    color: rgb(255, 255, 255);
+}
+
+.btn-primary.btn-waiting,
+.btn-primary.btn-waiting:hover,
+.btn-primary.btn-waiting:disabled {
+    background-color: var(--btn);
+}
+
+.btn-small,
+.chip {
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    border-width: 0;
+    border-radius: 0;
+}
+
+.chip {
+    background-color: var(--btn);
+}
+
+.chip:hover {
+    background-color: var(--btn-lit);
+}
+
+.chip--active,
+.chip--active:hover {
+    background-color: var(--accent);
+    color: var(--ink);
+}
+
+.btn-sheen {
+    display: none;
+}
+
+.btn--lively:hover {
+    scale: 1 1;
+}
+
+/* title menu: slanted strips that step out, the picked one yellow */
+.menu-btn {
+    border-left-width: 0;
+    padding-left: 28px;
+    margin: 3px 0;
+    color: var(--text);
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--panel);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    letter-spacing: 0;
+}
+
+.menu-btn:hover,
+.menu-btn:active {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--btn-lit);
+    color: rgb(255, 255, 255);
+}
+
+.menu-btn.btn-primary,
+.menu-btn.btn-primary:hover,
+.menu-btn.btn-primary:active {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+}
+
+.menu-btn.pad-focus {
+    -unity-background-image-tint-color: var(--accent-lit);
+    color: var(--ink);
+}
+
+/* tabs: slanted blocks side by side, the open one yellow */
+.tab {
+    margin: 0 2px 0 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--btn);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    letter-spacing: 0;
+}
+
+.tab:hover {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--btn-lit);
+}
+
+.tab--active,
+.tab--active:hover {
+    background-color: rgba(0, 0, 0, 0);
+    border-bottom-width: 0;
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+}
+
+/* player and result rows: the tower's slanted strip, the player's colour down the left edge */
+.list-row,
+.standing-row,
+.rs-row {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--row-solid);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    border-radius: 0;
+    border-left-width: 5px;
+    padding-right: 26px;
+}
+
+.standing-row--scored {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--fill-solid);
+}
+
+.player-row > .grow,
+.tower-name,
+.chat-name,
+.chat-text {
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.player-row > .grow {
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.player-slot,
+.tower-slot {
+    border-radius: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.tag,
+.rs-leader,
+.rs-badge,
+.menu-btn-tag,
+.leader-ribbon,
+.pause-live,
+.title-footer--off {
+    border-radius: 0;
+}
+
+.field > .unity-base-text-field__input,
+.chat-input > .unity-base-text-field__input {
+    background-color: rgb(8, 9, 11);
+    border-width: 0;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--edge-strong);
+    border-radius: 0;
+}
+
+.field:focus > .unity-base-text-field__input,
+.chat-input:focus > .unity-base-text-field__input {
+    border-bottom-color: var(--accent);
+}
+
+/* round board rows keep their states on the strip's tint */
+.rs-row--scored {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--fill-solid);
+}
+
+.rs-row--point {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--accent-flash);
+}
+
+.rs-row--local {
+    border-width: 0;
+    border-left-width: 5px;
+    -unity-background-image-tint-color: var(--accent-plate);
+}
+
+/* ---- broadcast motion: plates wipe on and slide along their slant, rows come in one after another (BroadcastMotion.cs);
+   the round card is a title card: name, what to do, the keys that matter ---- */
+
+.anim-in {
+    transition-duration: 0.18s;
+}
+
+/* a bar of colour sweeping across a plate; the code sets its colour, scale and origin */
+.bc-wipe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--accent);
+}
+
+/* side and lower panels come in sideways instead of growing */
+.results-panel.anim-start {
+    opacity: 0;
+    translate: 48px -50%;
+    scale: 1 1;
+}
+
+.how-to.anim-start {
+    opacity: 0;
+    translate: -53% 0;
+    scale: 1 1;
+}
+
+.round-card {
+    width: 940px;
+    padding: 0;
+    align-items: stretch;
+    border-radius: 0;
+    border-width: 0;
+    border-top-width: 6px;
+    overflow: hidden;
+}
+
+.round-card-body {
+    flex-direction: row;
+    align-items: center;
+    padding: 24px 40px 24px 28px;
+}
+
+.round-card-badge {
+    width: 128px;
+    height: 128px;
+    margin: 0 28px 0 0;
+    flex-shrink: 0;
+}
+
+.round-card-info {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: flex-start;
+}
+
+.round-card-footer {
+    -unity-text-align: middle-left;
+    margin: 0 0 6px 0;
+    padding: 0;
+    align-self: auto;
+    border-top-width: 0;
+}
+
+.round-card-chip {
+    align-self: flex-start;
+    margin: 0 0 8px 0;
+    border-radius: 0;
+}
+
+.round-card-title {
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    letter-spacing: 0;
+    border-left-width: 6px;
+    border-left-color: var(--accent);
+    padding: 0 0 0 16px;
+}
+
+.round-card-rule {
+    -unity-text-align: middle-left;
+    color: var(--text);
+    margin-top: 8px;
+}
+
+.round-card-keys {
+    padding: 10px 40px 10px 28px;
+    background-color: var(--row-solid);
+    font-size: var(--fs-body);
+}
+
+.round-card-twist {
+    -unity-text-align: middle-left;
+    border-radius: 0;
+    border-width: 0;
+    margin: 0;
+    padding: 10px 40px 12px 28px;
+}
+
+.round-card-ribbon {
+    top: 0;
+    right: 0;
+    border-radius: 0;
+    padding: 6px 16px;
+}
+
+/* a new mode's lower third: a yellow bar on top, the goal in one line, then its keys */
+.how-to {
+    border-radius: 0;
+    border-left-width: 0;
+    border-top-width: 6px;
+    border-top-color: var(--accent);
+    padding: 12px 24px 14px 24px;
+}
+
+.how-to-caption {
+    border-radius: 0;
+}
+
+.how-to-title {
+    font-size: var(--fs-sub);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.how-to-text {
+    font-size: var(--fs-body);
+    color: var(--text);
+    white-space: normal;
+}
+
+.how-to-keys {
+    margin-top: 6px;
+    font-size: var(--fs-small);
+}
+
+.round-card-keys .key-cap,
+.how-to-keys .key-cap {
+    border-radius: 0;
+    background-color: var(--fill-solid);
+}

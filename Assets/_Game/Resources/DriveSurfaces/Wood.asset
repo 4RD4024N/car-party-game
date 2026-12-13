@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1db36f5a1dc374b51aa1efad5159f31f, type: 3}
+  m_Name: Wood
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Surfaces.DriveSurface
+  keywords:
+  - plank
+  - timber
+  - boardwalk
+  - shipdeck
+  - piratemap_deck
+  - marketbarge
+  - pallet
+  grip: 1
+  slipAngleScale: 1
+  rollingDrag: 0
+  bumpHeight: 0
+  bumpSpacing: 1
+  smokeColor: {r: 0.82, g: 0.78, b: 0.72, a: 0.45}
+  smokeAmount: 1
+  drivingDust: 0
+  debrisShapeA: 2
+  debrisColorA: {r: 0.45, g: 0.34, b: 0.22, a: 1}
+  debrisShapeB: 2
+  debrisColorB: {r: 0.38, g: 0.28, b: 0.17, a: 1}
+  debrisAmount: 0
+  skidColor: {r: 0.1, g: 0.08, b: 0.06, a: 0.45}
+  skidWidth: 1
+  rollingMarks: 0
+  tireSqueal: 0.85
+  rollSound: 6
+  rollClip: {fileID: 0}
+  rollVolume: 0.55
+  slideVolume: 0.35
+  landingSound: 1
+  vibration: 0.12

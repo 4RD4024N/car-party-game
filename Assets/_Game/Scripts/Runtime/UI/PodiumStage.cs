@@ -27,6 +27,8 @@ namespace CarParty.UI
         Transform stage;
         float shownAt;
         readonly List<Transform> cars = new();
+        readonly List<(TextMesh label, string name, int score, int shown)> totals = new();
+        const float TotalsAt = 0.9f, TotalsTime = 1.1f;
         ParticleSystem confetti;
         Color[] palette = { Brand, Paper };
 
@@ -78,8 +80,9 @@ namespace CarParty.UI
                 Vector3 top = foot + Vector3.up * height;
                 if (library) cars.Add(SpawnCar(library, player, top));
                 var name = ArenaKit.Label(stage, $"Name{place}", top + Vector3.up * 3.1f, Quaternion.identity,
-                    $"{player.DisplayName}\n<size=40>{Localization.Loc.Plural("ui.podium.points", player.Score)}</size>", 0.11f, player.TextColor);
+                    NameText(player.DisplayName, 0), 0.11f, player.TextColor);
                 name.richText = true;
+                totals.Add((name, player.DisplayName, player.Score, 0));
             }
 
             foreach (float x in new[] { -7f, 7f })
@@ -190,9 +193,23 @@ namespace CarParty.UI
             return material;
         }
 
+        static string NameText(string name, int points) =>
+            $"{name}\n<size=40>{Localization.Loc.Plural("ui.podium.points", points)}</size>";
+
         void Animate()
         {
             float t = Time.time - shownAt;
+            // the totals roll up while the camera comes in
+            float rolled = Mathf.Clamp01((t - TotalsAt) / TotalsTime);
+            rolled = 1f - (1f - rolled) * (1f - rolled) * (1f - rolled);
+            for (int i = 0; i < totals.Count; i++)
+            {
+                var (label, name, score, shown) = totals[i];
+                int now = Mathf.RoundToInt(score * rolled);
+                if (now == shown || !label) continue;
+                label.text = NameText(name, now);
+                totals[i] = (label, name, score, now);
+            }
             float arrive = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 2.4f));
             float sway = Mathf.Sin(t * 0.35f) * 14f * arrive;
             float distance = Mathf.Lerp(34f, 15.5f, arrive);
@@ -240,6 +257,7 @@ namespace CarParty.UI
             if (stage) Destroy(stage.gameObject);
             stage = null;
             cars.Clear();
+            totals.Clear();
             confetti = null;
         }
 

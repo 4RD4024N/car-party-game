@@ -52,7 +52,8 @@ namespace CarParty.Audio
             if (!clip) return;
             var voice = VoiceFor(clip);
             if (voice == null) return;
-            voice.rumble = !ground.rollClip && ground.rollSound == SurfaceRollSound.Rumble;
+            // hits at the ground's seams come faster with speed: kerb, planks, plates, flagstones
+            voice.rumble = !ground.rollClip && SurfaceRollSynth.Seamed(ground.rollSound);
             float rolling = Smooth(1.5f, 14f, speed);
             float sliding = Smooth(1.1f, 2f, slip) * Smooth(1f, 4f, speed);
             voice.want += ground.rollVolume * rolling + ground.slideVolume * sliding;
@@ -114,6 +115,7 @@ namespace CarParty.Audio
             source.dopplerLevel = 0f;
             source.loop = true;
             source.volume = 0f;
+            source.priority = 160;
             source.clip = clip;
             var voice = new Voice { source = source, clip = clip, seed = Random.Range(0f, 1000f) };
             voices.Add(voice);

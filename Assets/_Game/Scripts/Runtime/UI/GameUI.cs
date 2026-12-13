@@ -124,6 +124,9 @@ namespace CarParty.UI
         SpeedLines speedLines;
         VisualElement impactFlash, howTo;
         Label howToTitle, howToText;
+        GlyphText howToKeys;
+        bool resultsRowsRolled;
+        readonly HashSet<ulong> roomRowsShown = new();
         float impact;
         CarController bumpedCar;
         float playingSince = -1f;

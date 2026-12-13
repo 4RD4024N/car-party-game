@@ -85,11 +85,12 @@ MonoBehaviour:
   venue:
     enabled: 1
     bands:
-      kerb: {fileID: 0}
+      asphalt: {fileID: 2100000, guid: 82cfd5dd88718674ebb2c22bb768514e, type: 2}
+      kerb: {fileID: 2100000, guid: 55ea53298fc4e5d43b21d30395ad6cd7, type: 2}
       runoff: {fileID: 2100000, guid: ca85e321e3d594375afd2d30e54d9153, type: 2}
       gravel: {fileID: 2100000, guid: ca85e321e3d594375afd2d30e54d9153, type: 2}
       grass: {fileID: 2100000, guid: 055c5d80a7dca4f09bc986c03166298b, type: 2}
-      edgeLine: {fileID: 0}
+      edgeLine: {fileID: 2100000, guid: 46067ed3e43e9a140b758fa86bcfc00e, type: 2}
       concreteWall: {fileID: 2100000, guid: e9ce1ac55e7d848b483ed30576cbb924, type: 2}
     floodlights:
       enabled: 1
@@ -123,6 +124,7 @@ MonoBehaviour:
       wallStandSpacing: 24
     stands:
       curved: 1
+      maxCount: 40
       rows: 12
       rowDepth: 0.85
       rowRise: 0.5

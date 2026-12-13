@@ -40,6 +40,7 @@ namespace CarParty.Cars
             [NonSerialized] public Vector3 visualRestPosition;    // car space, at rest
             [NonSerialized] public Quaternion visualRestRotation;
             [NonSerialized] public float visualRadius;            // of the mesh, for its spin (0: wheelRadius)
+            [NonSerialized] public float archGap;                 // m between the tyre's top and the body over it, at rest (MeasureArchGaps)
             /// <summary>The ground under it (Surfaces.DriveSurfaces) for smoke, marks, roll noise; null until first touch, read with grounded</summary>
             [NonSerialized] public Surfaces.DriveSurface surface;
         }
@@ -1012,7 +1013,65 @@ namespace CarParty.Cars
                 wheels[i].visual = visuals[i];
                 CaptureVisualRest(wheels[i]);
             }
+            MeasureArchGaps();
         }
+
+        // arch room when a model's body can't be read: about what the kit's cars leave over their tyres
+        const float DefaultArchGap = 0.05f;
+
+        // how far each tyre can rise into its arch before the body's own mesh covers it: the lowest body vertex over the
+        // tread, less the tyre's height under it; the body's lean and the wheel's rise share this room (UpdateBodyLean)
+        void MeasureArchGaps()
+        {
+            foreach (var wheel in wheels) wheel.archGap = DefaultArchGap;
+            if (!leanBody) return;
+            var gaps = new float[wheels.Length];
+            for (int i = 0; i < gaps.Length; i++) gaps[i] = float.PositiveInfinity;
+            var toCar = transform.worldToLocalMatrix;
+            foreach (var filter in leanBody.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (!mesh || !mesh.isReadable || OnAWheel(filter.transform)) continue;
+                var vertices = mesh.vertices;
+                var m = toCar * filter.transform.localToWorldMatrix;
+                for (int i = 0; i < wheels.Length; i++)
+                {
+                    var wheel = wheels[i];
+                    if (!wheel.visual) continue;
+                    float r = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
+                    Vector3 c = wheel.visualRestPosition;
+                    float halfWidth = Mathf.Max(0.08f, WheelHalfWidth(wheel));
+                    foreach (var v in vertices)
+                    {
+                        Vector3 p = m.MultiplyPoint3x4(v);
+                        float dz = p.z - c.z;
+                        if (Mathf.Abs(p.x - c.x) > halfWidth || Mathf.Abs(dz) > r * 0.8f || p.y < c.y) continue;
+                        float gap = p.y - c.y - Mathf.Sqrt(r * r - dz * dz);
+                        // inside the tyre: a liner or caliper, not the arch
+                        if (gap > 0.005f && gap < gaps[i]) gaps[i] = gap;
+                    }
+                }
+            }
+            for (int i = 0; i < wheels.Length; i++)
+                if (!float.IsPositiveInfinity(gaps[i])) wheels[i].archGap = Mathf.Clamp(gaps[i], 0.01f, 0.2f);
+        }
+
+        bool OnAWheel(Transform t)
+        {
+            foreach (var wheel in wheels)
+                if (wheel.visual && t.IsChildOf(wheel.visual)) return true;
+            return false;
+        }
+
+        static float WheelHalfWidth(Wheel wheel)
+        {
+            var filter = wheel.visual.GetComponentInChildren<MeshFilter>();
+            if (!filter || !filter.sharedMesh) return 0f;
+            return Mathf.Abs(Vector3.Scale(filter.sharedMesh.bounds.extents, filter.transform.lossyScale).x);
+        }
+
+        // m the wheel's visual sits above where it rests (into the arch), held to its arch room
+        float WheelRise(Wheel wheel) => Mathf.Min(VisualRestSuspension - wheel.suspensionLength, wheel.archGap);
 
         // suspension length the models are fitted at (car standing); the arcade forces' wheel hangs at restLength
         float VisualRestSuspension => sim != null ? sim.Profile.wheelCenterBelowAnchor : restLength;
@@ -1725,7 +1784,7 @@ namespace CarParty.Cars
                 float radius = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
                 wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt * (UsesDriftHandling || !HasTireFeedback ? wheelSpinScale : 1f), 360f);
                 wheel.visual.position = transform.TransformPoint(
-                    wheel.visualRestPosition + Vector3.up * (VisualRestSuspension - wheel.suspensionLength));
+                    wheel.visualRestPosition + Vector3.up * WheelRise(wheel));
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
                                         * Quaternion.Euler(wheel.spin, 0f, 0f) * wheel.visualRestRotation;
             }
@@ -1794,8 +1853,30 @@ namespace CarParty.Cars
 
             float shudder = launch.Shudder(Time.time) * launchLean;
             Quaternion tilt = Quaternion.Euler(lean.x + .65f * shudder, -2.6f * launch.tail, lean.y + .85f * shudder);
+            float fit = ArchFit(tilt);
+            if (fit < 1f) tilt = Quaternion.Euler(fit * (lean.x + .65f * shudder), -2.6f * launch.tail, fit * (lean.y + .85f * shudder));
             leanBody.localRotation = tilt * leanBodyRotation;
             leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot);
+        }
+
+        // share of the body's lean that still leaves every tyre under its arch: the lean lowers the body over a wheel
+        // that may already have risen into it (braking, a bend's outside), and together they get the arch's room
+        float ArchFit(Quaternion tilt)
+        {
+            Transform parent = leanBody.parent;
+            float fit = 1f;
+            foreach (var wheel in wheels)
+            {
+                if (!wheel.visual) continue;
+                float r = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
+                Vector3 top = transform.TransformPoint(wheel.visualRestPosition + Vector3.up * r);
+                Vector3 q = parent ? parent.InverseTransformPoint(top) : top;
+                float drop = q.y - (bodyLeanPivot + tilt * (q - bodyLeanPivot)).y;
+                if (drop <= 0.001f) continue;
+                float room = Mathf.Max(0f, wheel.archGap - Mathf.Max(0f, WheelRise(wheel)));
+                fit = Mathf.Min(fit, room / drop);
+            }
+            return Mathf.Clamp01(fit);
         }
 
         void OnDrawGizmosSelected()

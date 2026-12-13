@@ -14,11 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Surfaces.DriveSurfaceRegistry
   surfaces:
   - {fileID: 11400000, guid: 6bba6f2c400c249e09e3b5b31b517349, type: 2}
+  - {fileID: 11400000, guid: 4f49feb355ab40079d8aae62382fa36f, type: 2}
+  - {fileID: 11400000, guid: 5840b2bc39fc44cbb4d26615b321313c, type: 2}
   - {fileID: 11400000, guid: 1b5680175de6d4fc5838b01408cda6fe, type: 2}
   - {fileID: 11400000, guid: 0a8bb081b44bb4c2faa5ffc213c07068, type: 2}
   - {fileID: 11400000, guid: 258347cb3985a447fbb2f22d48609a35, type: 2}
   - {fileID: 11400000, guid: ee21ccfadcd7349b68a8007f35222994, type: 2}
   - {fileID: 11400000, guid: 9aea665b61f3c4081bffb020132d36f8, type: 2}
+  - {fileID: 11400000, guid: f12ecbba408d4b32b5deaf7b9a12d4a5, type: 2}
+  - {fileID: 11400000, guid: 9ab84dae68064de9b72427e3485818cd, type: 2}
+  - {fileID: 11400000, guid: 81f7d5286ac646dd9c5eb43b6acc9c0c, type: 2}
   - {fileID: 11400000, guid: 3ef9d03897d614b3b80feee193cccc62, type: 2}
   - {fileID: 11400000, guid: 9ced0df094fbf4eb3a85163e12d44095, type: 2}
   fallback: {fileID: 11400000, guid: 9ced0df094fbf4eb3a85163e12d44095, type: 2}

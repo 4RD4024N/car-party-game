@@ -18,7 +18,7 @@ namespace CarParty.UI
         const float BoardAt = 1.4f, PointsAt = 3.4f, MatchAt = 5f, FeatsAt = 7.6f;
         const float FlyAt = 0.15f, FlyTime = 0.4f, CountAt = 0.55f, CountTime = 1f, ReorderAt = 1.7f;
         const float CutAfter = 0.35f;   // s into the round's end before the camera cuts to the winner
-        const float RowHeight = 48f, RowStagger = 0.09f, ReorderTime = 0.5f, BarGrowTime = 0.8f;
+        const float RowHeight = 48f, ReorderTime = 0.4f, LeaveTime = 0.22f;
         const int MaxNames = 4;
 
         sealed class Row
@@ -32,7 +32,7 @@ namespace CarParty.UI
             public bool point, outOfIt, crownWanted;
         }
 
-        readonly VisualElement banner, board, columns, rowsBox, featsBox;
+        readonly VisualElement banner, bannerWipe, board, columns, rowsBox, featsBox;
         readonly Label bannerTag, bannerNames, bannerSub, boardTitle, leaderRibbon, colPlayer, colMetric, colPoints, colMatch;
         readonly Confetti confetti;
         readonly List<Row> rows = new();
@@ -43,8 +43,8 @@ namespace CarParty.UI
         // column header name: the mode's own, else by kind of number; null means no numbers
         string metricKey;
         float nextTowerLook;
-        bool showing, boardBuilt, pointsShown, matchShown, featsShown, leaderChanged;
-        float shownAt;
+        bool showing, leaving, boardBuilt, pointsShown, matchShown, featsShown, leaderChanged;
+        float shownAt, leftAt;
         NetworkPlayer winner;
 
         public bool IsShowing => showing;
@@ -64,6 +64,8 @@ namespace CarParty.UI
             banner.Add(bannerTag);
             banner.Add(bannerNames);
             banner.Add(bannerSub);
+            bannerWipe = BroadcastMotion.WipeBar();
+            banner.Add(bannerWipe);
             Add(banner);
 
             board = Make<VisualElement>("rs-board");
@@ -131,15 +133,25 @@ namespace CarParty.UI
             }
 
             bool up = state == GameState.RoundEnd && !gm.VoteOpen;
-            if (up && !showing) Begin(gm);
-            if (!up && showing) End();
+            if (up && (!showing || leaving)) Begin(gm);
+            if (!up && showing && !leaving)
+            {
+                leaving = true;
+                leftAt = Time.unscaledTime;
+            }
             if (!showing) return;
+            if (leaving)
+            {
+                Leave(Time.unscaledTime - leftAt);
+                return;
+            }
 
+            // the banner wipes on from the left and slides the last bit along its slant
             float age = Time.unscaledTime - shownAt;
-            float pop = EaseOutBack(Mathf.Clamp01(age / 0.3f));
-            float s = Mathf.Lerp(0.8f, 1f, pop);
-            banner.style.scale = new Scale(new Vector3(s, s, 1f));
-            banner.style.opacity = Mathf.Clamp01(age / 0.12f);
+            float enter = BroadcastMotion.Out(age / 0.2f);
+            banner.style.translate = new Translate(Length.Percent(-50f - 3f * (1f - enter)), 0f);
+            banner.style.opacity = Mathf.Clamp01(age / 0.06f);
+            BannerText(BroadcastMotion.Wipe(bannerWipe, age) ? 1f : 0f);
 
             if (age >= BoardAt && !boardBuilt) BuildBoard(gm);
             if (age >= PointsAt && !pointsShown) ShowPoints();
@@ -178,13 +190,36 @@ namespace CarParty.UI
             };
         }
 
+        void BannerText(float opacity)
+        {
+            bannerTag.style.opacity = opacity;
+            bannerNames.style.opacity = opacity;
+            bannerSub.style.opacity = opacity;
+        }
+
+        // off to the right, the banner's text cleared by the same wipe it came on with
+        void Leave(float t)
+        {
+            float o = BroadcastMotion.InOut(t / LeaveTime);
+            BannerText(BroadcastMotion.Wipe(bannerWipe, t) ? 0f : 1f);
+            banner.style.opacity = 1f - o;
+            banner.style.translate = new Translate(Length.Percent(-50f + 4f * o), 0f);
+            board.style.opacity = 1f - o;
+            board.style.translate = new Translate(Length.Percent(-50f + 4f * o), 0f);
+            featsBox.style.opacity = 1f - o;
+            if (t >= LeaveTime) End();
+        }
+
         void Begin(GameManager gm)
         {
             showing = true;
+            leaving = false;
+            bannerWipe.style.backgroundColor = gm.RoundWinners.FirstOrDefault(p => p) is { } first ? first.Color : new Color(1f, 0.78f, 0.17f);
             boardBuilt = pointsShown = matchShown = featsShown = leaderChanged = false;
             shownAt = Time.unscaledTime;
             style.display = DisplayStyle.Flex;
             board.style.display = DisplayStyle.None;
+            board.style.opacity = 0f;
             featsBox.style.display = DisplayStyle.None;
             featsBox.Clear();
             rowsBox.Clear();
@@ -307,7 +342,7 @@ namespace CarParty.UI
             var badge = Make<Label>("rs-badge");
             badge.AddToClassList(kind);
             badge.text = text;
-            badge.style.scale = new Scale(Vector3.zero);
+            badge.style.opacity = 0f;
             row.badges.Add(badge);
         }
 
@@ -377,42 +412,46 @@ namespace CarParty.UI
             float intoMatch = age - MatchAt;
             foreach (var row in rows)
             {
-                float drop = Mathf.Clamp01((age - BoardAt - row.roundIndex * RowStagger) / 0.25f);
-                float slot = row.roundIndex;
+                // rows come in one after another from the left, along the strips' slant
+                float drop = BroadcastMotion.Out((age - BoardAt - 0.06f - row.roundIndex * BroadcastMotion.RowStagger) / BroadcastMotion.RowTime);
+                float slot = row.roundIndex, dx = -32f * (1f - drop);
                 if (matchShown)
                 {
                     float count = Mathf.Clamp01((intoMatch - CountAt) / CountTime);
-                    float eased = 1f - (1f - count) * (1f - count);
+                    float eased = BroadcastMotion.Out(count);
                     int now = row.before + Mathf.RoundToInt((row.after - row.before) * eased);
                     if (now != row.shown) SetScore(row, now);
                     float landed = Mathf.Clamp01((intoMatch - CountAt) / 0.18f);
                     float punchAt = CountAt + CountTime + row.roundIndex * 0.12f;
                     float punch = row.after > row.before ? Mathf.Sin(Mathf.Clamp01((intoMatch - punchAt) / 0.28f) * Mathf.PI) : 0f;
-                    float pop = 1f + 0.18f * punch;
+                    float pop = 1f + 0.1f * punch;
                     row.score.style.scale = new Scale(new Vector3(pop, pop, 1f));
                     row.fill.style.width = Length.Percent(row.from * 100f);
                     row.gain.style.left = Length.Percent(row.from * 100f);
                     row.gain.style.width = Length.Percent((row.to - row.from) * eased * 100f);
                     bool gained = !string.IsNullOrEmpty(row.gained.text) && landed > 0f;
                     row.gained.style.opacity = gained ? 1f : 0f;
-                    float g = gained ? EaseOutBack(landed) : 0f;
+                    float g = gained ? BroadcastMotion.Out(landed) : 0f;
                     row.gained.style.scale = new Scale(new Vector3(g, g, 1f));
                     row.root.EnableInClassList("rs-row--counting", count > 0f && count < 1f && row.after > row.before);
 
-                    float move = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((intoMatch - ReorderAt) / ReorderTime));
+                    float move = BroadcastMotion.InOut((intoMatch - ReorderAt) / ReorderTime);
                     slot = Mathf.Lerp(row.roundIndex, row.matchIndex, move);
+                    // a row that climbs steps out a little on its way up
+                    if (row.matchIndex < row.roundIndex) dx += 14f * Mathf.Sin(move * Mathf.PI);
                     row.crown.style.display = row.crownWanted && move >= 1f ? DisplayStyle.Flex : DisplayStyle.None;
                     row.root.EnableInClassList("rs-row--point", row.point && move >= 1f && Mathf.Repeat(age * 2.5f, 1f) < 0.55f);
                 }
-                row.root.style.top = slot * RowHeight - (1f - drop) * 22f;
+                row.root.style.top = slot * RowHeight;
+                row.root.style.translate = new Translate(dx, 0f);
                 row.root.style.opacity = drop * (row.outOfIt ? 0.55f : 1f);
 
                 int k = 0;
                 foreach (var badge in row.badges.Children())
                 {
-                    float popIn = EaseOutBack(Mathf.Clamp01((age - PointsAt - row.roundIndex * RowStagger - k * 0.15f) / 0.3f));
-                    float scale = Mathf.Max(0f, popIn);
-                    float dx = 0f, fade = 1f;
+                    float popIn = BroadcastMotion.Out((age - PointsAt - row.roundIndex * BroadcastMotion.RowStagger - k * 0.08f) / BroadcastMotion.RowTime);
+                    float scale = Mathf.Lerp(0.7f, 1f, popIn);
+                    float bx = 0f, fade = popIn;
                     if (matchShown)
                     {
                         float way = row.flights.Count > k ? row.flights[k] : Flight(badge, row.score);
@@ -420,19 +459,35 @@ namespace CarParty.UI
                         if (float.IsNaN(way)) way = 300f;
                         float fly = Mathf.Clamp01((intoMatch - FlyAt - k * 0.08f) / FlyTime);
                         float f = fly * fly;
-                        dx = way * f;
+                        bx = way * f;
                         scale *= Mathf.Lerp(1f, 0.6f, f);
-                        fade = fly >= 1f ? 0f : 1f;
+                        fade = fly >= 1f ? 0f : popIn;
                     }
                     badge.style.scale = new Scale(new Vector3(scale, scale, 1f));
-                    badge.style.translate = new Translate(dx, 0f);
+                    badge.style.translate = new Translate(bx, 0f);
                     badge.style.opacity = fade;
                     k++;
                 }
             }
+            if (boardBuilt)
+            {
+                float boardIn = BroadcastMotion.Out((age - BoardAt) / 0.2f);
+                board.style.opacity = boardIn;
+                board.style.translate = new Translate(Length.Percent(-50f - 3f * (1f - boardIn)), 0f);
+            }
             if (boardBuilt) colPoints.style.opacity = pointsShown && !matchShown ? Mathf.Clamp01((age - PointsAt) / 0.25f) : 0f;
             leaderRibbon.style.display = leaderChanged && intoMatch >= ReorderAt + ReorderTime ? DisplayStyle.Flex : DisplayStyle.None;
-            if (featsShown) featsBox.style.opacity = Mathf.Clamp01((age - FeatsAt) / 0.25f);
+            if (featsShown)
+            {
+                featsBox.style.opacity = 1f;
+                int f = 0;
+                foreach (var card in featsBox.Children())
+                {
+                    float cardIn = BroadcastMotion.Out((age - FeatsAt - f++ * BroadcastMotion.RowStagger * 2f) / BroadcastMotion.RowTime);
+                    card.style.opacity = cardIn;
+                    card.style.translate = new Translate(-24f * (1f - cardIn), 0f);
+                }
+            }
         }
 
         // NaN until both are laid out
@@ -465,6 +520,7 @@ namespace CarParty.UI
         void End()
         {
             showing = false;
+            leaving = false;
             winner = null;
             style.display = DisplayStyle.None;
             confetti.Stop();
@@ -481,13 +537,6 @@ namespace CarParty.UI
             if (Physics.Linecast(car, eye, out var hit, ~0, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(winner.transform))
                 eye = hit.point + (car - eye).normalized * 0.4f;
             CameraDirector.Set(eye, Quaternion.LookRotation(car - eye), 50f);
-        }
-
-        static float EaseOutBack(float t)
-        {
-            const float c = 1.7f;
-            float u = t - 1f;
-            return 1f + (c + 1f) * u * u * u + c * u * u;
         }
     }
 }

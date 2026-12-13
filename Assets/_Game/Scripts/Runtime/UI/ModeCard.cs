@@ -8,11 +8,12 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>The card before every round: mode icon, name, one-line rule, round of the match and points to win; slides away when 3-2-1 begins.</summary>
+    /// <summary>The title card before every round: mode icon and name, what to do in one sentence, the keys it uses, round of the match; wipes on, slides off when 3-2-1 begins.</summary>
     public sealed class ModeCard : VisualElement
     {
-        readonly VisualElement badge;
+        readonly VisualElement badge, body, wipe;
         readonly Label title, rule, twist, footer, ribbon, chip;
+        readonly GlyphText keys;
         Texture2D icon;
         Color accent = Color.white;
         int shownRound = -1;
@@ -23,28 +24,37 @@ namespace CarParty.UI
         {
             AddToClassList("round-card");
             pickingMode = PickingMode.Ignore;
-            badge = new VisualElement { pickingMode = PickingMode.Ignore };
-            badge.AddToClassList("round-card-badge");
-            Add(badge);
-            ribbon = Loc.Bind(new Label { pickingMode = PickingMode.Ignore }, "ui.card.new");
-            ribbon.AddToClassList("round-card-ribbon");
-            Add(ribbon);
-            chip = new Label { pickingMode = PickingMode.Ignore };
-            chip.AddToClassList("round-card-chip");
-            Add(chip);
-            title = new Label { pickingMode = PickingMode.Ignore };
-            title.AddToClassList("round-card-title");
-            Add(title);
-            rule = new Label { pickingMode = PickingMode.Ignore };
-            rule.AddToClassList("round-card-rule");
-            Add(rule);
-            twist = new Label { pickingMode = PickingMode.Ignore };
-            twist.AddToClassList("round-card-twist");
+            body = Make<VisualElement>("round-card-body");
+            badge = Make<VisualElement>("round-card-badge");
+            var info = Make<VisualElement>("round-card-info");
+            footer = Make<Label>("round-card-footer");
+            chip = Make<Label>("round-card-chip");
+            title = Make<Label>("round-card-title");
+            rule = Make<Label>("round-card-rule");
+            info.Add(footer);
+            info.Add(chip);
+            info.Add(title);
+            info.Add(rule);
+            body.Add(badge);
+            body.Add(info);
+            Add(body);
+            keys = new GlyphText();
+            keys.AddToClassList("round-card-keys");
+            Add(keys);
+            twist = Make<Label>("round-card-twist");
             Add(twist);
-            footer = new Label { pickingMode = PickingMode.Ignore };
-            footer.AddToClassList("round-card-footer");
-            Add(footer);
+            ribbon = Loc.Bind(Make<Label>("round-card-ribbon"), "ui.card.new");
+            Add(ribbon);
+            wipe = BroadcastMotion.WipeBar();
+            Add(wipe);
             style.display = DisplayStyle.None;
+        }
+
+        static T Make<T>(string className) where T : VisualElement, new()
+        {
+            var e = new T { pickingMode = PickingMode.Ignore };
+            e.AddToClassList(className);
+            return e;
         }
 
         public void Refresh(GameManager gm, bool inMatch)
@@ -66,7 +76,9 @@ namespace CarParty.UI
                 (icon, accent) = LookOf(gm.Mode);
                 title.text = gm.Mode.DisplayName;
                 ribbon.style.display = ModeIntro.IsNew(gm.Mode) ? DisplayStyle.Flex : DisplayStyle.None;
-                rule.text = FirstSentence(gm.Mode.Instructions);
+                rule.text = ModeIntro.Goal(gm.Mode);
+                keys.Key = ModeIntro.KeysKey(gm.Mode);
+                keys.style.display = keys.IsEmpty ? DisplayStyle.None : DisplayStyle.Flex;
                 bool twisted = gm.Mutator != RoundMutator.None;
                 twist.text = twisted
                     ? Loc.T("ui.twist.chip", ("a", GameManager.MutatorTitle(gm.Mutator))) + $"\n<size=24>{TwistSource(gm)}{GameManager.MutatorHint(gm.Mutator)}</size>" : string.Empty;
@@ -79,7 +91,9 @@ namespace CarParty.UI
                 chip.style.display = string.IsNullOrEmpty(chip.text) ? DisplayStyle.None : DisplayStyle.Flex;
                 footer.text = gm.IsFinalRound ? Loc.T("ui.card.final")
                     : Loc.T("ui.card.round", ("a", Mathf.Max(1, gm.RoundNumber)), ("b", gm.PointsToWin));
-                style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = accent;
+                style.borderTopColor = accent;
+                title.style.borderLeftColor = accent;
+                wipe.style.backgroundColor = accent;
                 badge.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
                 SoundBank.PlayUi(SoundBank.CardIn, 0.8f);
             }
@@ -87,23 +101,23 @@ namespace CarParty.UI
             float total = Mathf.Max(0.5f, gm.IntroSeconds);
             float left = gm.StateTimeRemaining - gm.CountdownSeconds;
             float age = total - left;
-            float pop = EaseOutBack(Mathf.Clamp01(age / 0.4f));
-            float leave = Mathf.Clamp01(1f - left / 0.35f);
-            float scale = Mathf.Lerp(0.6f, 1f, pop) * Mathf.Lerp(1f, 0.85f, leave);
-            style.scale = new Scale(new Vector3(scale, scale, 1f));
-            style.opacity = Mathf.Clamp01(age / 0.15f) * (1f - leave);
-            style.translate = new Translate(Length.Percent(-50), Length.Percent(-50 - leave * 30f));
-            float badgeIn = Mathf.Clamp01((age - 0.12f) / 0.2f);
-            float badgeScale = Mathf.Lerp(0.85f, 1f, 1f - (1f - badgeIn) * (1f - badgeIn));
-            badge.style.scale = new Scale(new Vector3(badgeScale, badgeScale, 1f));
-            badge.style.opacity = badgeIn;
+            // on: the plate slides in along its slant under a wipe; off: it slides on to the right and fades
+            float enter = BroadcastMotion.Out(age / 0.2f);
+            float leave = BroadcastMotion.InOut(1f - left / 0.25f);
+            style.opacity = Mathf.Clamp01(age / 0.06f) * (1f - leave);
+            style.translate = new Translate(Length.Percent(-50f - 4f * (1f - enter) + 6f * leave), Length.Percent(-50f));
+            bool shown = BroadcastMotion.Wipe(wipe, age);
+            body.style.opacity = shown ? 1f : 0f;
+            float info = BroadcastMotion.Out((age - BroadcastMotion.WipeCover) / 0.18f);
+            body.style.translate = new Translate(-16f * (1f - info), 0f);
+            float keysIn = BroadcastMotion.Out((age - BroadcastMotion.WipeCover - 0.08f) / 0.18f);
+            keys.style.translate = new Translate(-16f * (1f - keysIn), 0f);
+            keys.style.opacity = shown ? keysIn : 0f;
 
-            float slam = Mathf.Clamp01((age - TwistDelay) / 0.22f);
-            float twistScale = age < TwistDelay ? 0f : Mathf.Lerp(1.8f, 1f, slam * slam);
-            twist.style.scale = new Scale(new Vector3(twistScale, twistScale, 1f));
-            twist.style.rotate = new Rotate(Angle.Degrees(Mathf.Lerp(-8f, -1.5f, slam)));
-            twist.style.opacity = age < TwistDelay ? 0f : Mathf.Clamp01(slam * 2f);
-            if (!twistLanded && age >= TwistDelay + 0.18f)
+            float landing = BroadcastMotion.Out((age - TwistDelay) / 0.18f);
+            twist.style.opacity = age < TwistDelay ? 0f : landing;
+            twist.style.translate = new Translate(-24f * (1f - landing), 0f);
+            if (!twistLanded && age >= TwistDelay + 0.1f)
             {
                 twistLanded = true;
                 SoundBank.PlayUi(SoundBank.Stamp, 0.9f);
@@ -116,20 +130,6 @@ namespace CarParty.UI
         // a name is typed by a player: no tags in it
         static string TwistSource(GameManager gm) =>
             string.IsNullOrEmpty(gm.TwistBy) ? string.Empty : Loc.T("ui.card.twistby", ("player", gm.TwistBy.Replace("<", string.Empty))) + " ";
-
-        static float EaseOutBack(float t)
-        {
-            const float c = 1.7f;
-            float u = t - 1f;
-            return 1f + (c + 1f) * u * u * u + c * u * u;
-        }
-
-        static string FirstSentence(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return string.Empty;
-            int end = text.IndexOfAny(new[] { '!', '.' });
-            return end > 0 ? text.Substring(0, end + 1) : text;
-        }
 
         // keep mode_icons.py's ACCENTS in step: every mode its own colour, new ones get the game's yellow and no logo
         public static (Texture2D icon, Color color) LookOf(GameMode mode)

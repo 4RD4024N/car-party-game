@@ -31,6 +31,11 @@ namespace CarParty.Modes
             static readonly Color Rope = new(0.71f, 0.65f, 0.52f);
             static readonly Color HoldWood = new(0.2f, 0.15f, 0.11f);
             static readonly Color Sea = new(0.07f, 0.26f, 0.42f);
+            static readonly Color Sky = new(0.3f, 0.42f, 0.68f);
+
+            // the map's own shaders (Resources/Shaders/SpleefShip*); without them the palette look stays
+            const string DeckShader = "CarParty/Spleef Ship Deck", WoodShader = "CarParty/Spleef Ship Wood";
+            const string RopeShader = "CarParty/Spleef Ship Rope", SeaShader = "CarParty/Spleef Ship Sea";
 
             int volleys;
             SpleefShipRig rig;
@@ -43,10 +48,13 @@ namespace CarParty.Modes
             float MastSize => Mathf.Lerp(0.72f, 1f, Mathf.InverseLerp(0.52f, 1f, Plan));
 
             public override string CellArt => "SpleefShipCell";
+            public override string Ground => "Wood";
             public override Color CellColor(int x, int z) => Mode.Hash(x, z) < 0.5f ? PlankA : PlankB;
             // planks run along the ship; half the cells end for end
             public override Quaternion CellTurn(int x, int z) => Quaternion.Euler(0f, Mode.Hash(z, x) < 0.5f ? 180f : 0f, 0f);
             public override string TipKey => "mode.spleef.tip.ship";
+            public override Material CellLook => Look(DeckShader, "SpleefShipDeck");
+            static Material Wood => Look(WoodShader, "SpleefShipWood");
 
             public override void DressCell(GameObject cell, int x, int z)
             {
@@ -63,14 +71,16 @@ namespace CarParty.Modes
                     Quaternion.Euler(0f, 90f * quarter, 0f), coil ? "SpleefShipRope" : "SpleefShipHatch", false);
                 Vector3 parent = cell.transform.localScale;
                 prop.transform.localScale = new Vector3(size.x / parent.x, size.y / parent.y, size.z / parent.z);
+                Wear(prop, coil ? Look(RopeShader, "SpleefShipRope") : Wood);
             }
 
-            // a model at its own size times scale (x, height, length), its origin at the point
-            GameObject Part(Transform parent, string key, Vector3 at, float yaw, Vector3 scale, bool shadows = true)
+            // a model at its own size times scale (x, height, length), its origin at the point; look, if any, in place of the palette
+            GameObject Part(Transform parent, string key, Vector3 at, float yaw, Vector3 scale, bool shadows = true, Material look = null)
             {
                 var go = ArenaKit.Place(parent, key, at, Quaternion.Euler(0f, yaw, 0f));
                 if (!go) return null;
                 go.transform.localScale = scale;
+                Wear(go, look);
                 if (!shadows)
                     foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 return go;
@@ -82,6 +92,7 @@ namespace CarParty.Modes
                 Vector3 c = Mode.center;
                 float half = Mode.Half, k = Plan, v = Rise, m = MastSize;
                 float water = ModelWater * v;
+                var wood = Wood;
 
                 int runs = (Mode.ArenaSide + 1) / 2;
                 float run = 2f * half / runs;
@@ -89,21 +100,21 @@ namespace CarParty.Modes
                 for (int i = 0; i < runs; i++)
                 {
                     float z = -half + (i + 0.5f) * run;
-                    Part(s, "SpleefShipHull", c + new Vector3(half, 0f, z), 0f, side);
-                    Part(s, "SpleefShipHull", c + new Vector3(-half, 0f, z), 180f, side);
+                    Part(s, "SpleefShipHull", c + new Vector3(half, 0f, z), 0f, side, look: wood);
+                    Part(s, "SpleefShipHull", c + new Vector3(-half, 0f, z), 180f, side, look: wood);
                 }
                 var castle = new Vector3(k, v, k);
-                Part(s, "SpleefShipBow", c + Vector3.forward * half, 0f, castle);
-                Part(s, "SpleefShipStern", c + Vector3.back * half, 180f, castle);
+                Part(s, "SpleefShipBow", c + Vector3.forward * half, 0f, castle, look: wood);
+                Part(s, "SpleefShipStern", c + Vector3.back * half, 180f, castle, look: wood);
 
                 // masts stand on the castles, sails bellied towards the bow; no shadows from them across the deck
                 float foreZ = half + 42f * k, mainZ = -(half + 24f * k), mizzenZ = -(half + 74f * k);
-                Part(s, "SpleefShipMast", c + new Vector3(0f, CastleDeck * v, foreZ), 0f, Vector3.one * m, false);
-                Part(s, "SpleefShipMast", c + new Vector3(0f, CastleDeck * v, mainZ), 0f, Vector3.one * m, false);
-                Part(s, "SpleefShipMast", c + new Vector3(0f, PoopDeck * v, mizzenZ), 0f, Vector3.one * (m * 0.68f), false);
+                Part(s, "SpleefShipMast", c + new Vector3(0f, CastleDeck * v, foreZ), 0f, Vector3.one * m, false, wood);
+                Part(s, "SpleefShipMast", c + new Vector3(0f, CastleDeck * v, mainZ), 0f, Vector3.one * m, false, wood);
+                Part(s, "SpleefShipMast", c + new Vector3(0f, PoopDeck * v, mizzenZ), 0f, Vector3.one * (m * 0.68f), false, wood);
                 var stay = new Vector3(1f, m, (foreZ - mainZ) / ModelStayLength);
                 foreach (float x in new[] { -30f * m, 0f, 30f * m })
-                    Part(s, "SpleefShipStay", c + new Vector3(x, CastleDeck * v + TopYard * m, mainZ), 0f, stay, false);
+                    Part(s, "SpleefShipStay", c + new Vector3(x, CastleDeck * v + TopYard * m, mainZ), 0f, stay, false, wood);
 
                 // the hold seen through the holes
                 float hold = water - 3f;
@@ -113,10 +124,11 @@ namespace CarParty.Modes
                 {
                     float x = (Mode.Hash(i, 91) - 0.5f) * 2f * (half - 14f), z = (Mode.Hash(91, i) - 0.5f) * 2f * (half - 14f);
                     Part(s, "SpleefShipCargo", c + new Vector3(x, -hold, z), 90f * (int)(Mode.Hash(i + 3, 17) * 4f),
-                        Vector3.one * Mathf.Lerp(1.2f, 2.2f, Mode.Hash(i, i + 5)), false);
+                        Vector3.one * Mathf.Lerp(1.2f, 2.2f, Mode.Hash(i, i + 5)), false, wood);
                 }
 
                 Mode.Sheet(s, "Sea", water + 0.25f, 3000f, Sea, 1f);
+                WearSea(s.Find("Sea"));
                 for (int i = 0; i < Waves; i++)
                 {
                     float angle = Mode.Hash(i, 53) * Mathf.PI * 2f, reach = Mathf.Lerp(half + 140f, 950f, Mode.Hash(53, i));
@@ -132,7 +144,7 @@ namespace CarParty.Modes
                 // the enemy lies off the starboard side, broadside on
                 Vector3 enemyAt = c + new Vector3(half + EnemyOff, -water, 20f * k);
                 var enemyTurn = Quaternion.Euler(0f, EnemyYaw, 0f);
-                var enemy = Part(s, "SpleefShipEnemy", enemyAt, EnemyYaw, Vector3.one, false);
+                var enemy = Part(s, "SpleefShipEnemy", enemyAt, EnemyYaw, Vector3.one, false, wood);
                 var muzzles = new Vector3[EnemyGuns];
                 for (int i = 0; i < EnemyGuns; i++)
                     muzzles[i] = enemyAt + enemyTurn * new Vector3(-EnemyGunOut, EnemyGunHeight, EnemyGunFirst + EnemyGunStep * i);
@@ -142,7 +154,19 @@ namespace CarParty.Modes
 
                 // late afternoon, the sun low behind the enemy
                 Mode.Air(new Vector3(24f, -112f, 0f), new Color(1f, 0.8f, 0.56f), 1.45f, new Color(0.93f, 0.77f, 0.6f), 0.0007f,
-                    new Color(0.3f, 0.42f, 0.68f), new Color(0.44f, 0.5f, 0.66f), new Color(0.8f, 0.66f, 0.52f), new Color(0.26f, 0.23f, 0.24f), 1f);
+                    Sky, new Color(0.44f, 0.5f, 0.66f), new Color(0.8f, 0.66f, 0.52f), new Color(0.26f, 0.23f, 0.24f), 1f);
+            }
+
+            // the sea sheet's flat glow swapped for the map's own water, in the map's sea and sky colours
+            static void WearSea(Transform sheet)
+            {
+                var look = Look(SeaShader, "SpleefShipSea");
+                var r = sheet ? sheet.GetComponent<Renderer>() : null;
+                if (!look || !r) return;
+                look.SetColor("_BaseColor", Sea);
+                look.SetColor("_SkyColor", Sky);
+                look.renderQueue = (int)UnityEngine.Rendering.RenderQueue.GeometryLast;
+                r.sharedMaterial = look;
             }
 
             public override void Dispose() => rig = null;

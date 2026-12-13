@@ -319,7 +319,9 @@ namespace CarParty.UI
                 var lobbyId = room.LobbyId;
                 var join = Btn(Loc.T(room.IsFull ? "ui.browse.full" : "ui.join"), () => SessionManager.Instance.JoinRoom(lobbyId), "btn-primary");
                 join.SetEnabled(!room.IsFull);
-                roomList.Add(With(Row(info, join), "list-row"));
+                var row = With(Row(info, join), "list-row");
+                BroadcastMotion.SlideIn(row, roomList.childCount);
+                roomList.Add(row);
             }
             if (session.RoomList.Count == 0) roomList.Add(Text(Loc.T("ui.browse.empty"), "muted"));
         }

@@ -229,12 +229,13 @@ namespace CarParty.TrackGen.Game.EditorTools
                 report = $"[TrackGen] {scenePath}: no Track Generator in it; left alone (delete the scene to have it made again).";
             else
             {
-                if (generator.Definition != definition)
+                bool repointed = generator.Definition != definition;
+                if (repointed)
                 {
                     generator.Definition = definition;
                     EditorUtility.SetDirty(generator);
-                    EditorSceneManager.SaveScene(scene);
                 }
+                if (RaceLook.Apply(generator, preset.key) || repointed) EditorSceneManager.SaveScene(scene);
                 report = fresh || reset
                     ? Report(scenePath, definition, generator.Generate())
                     : $"[TrackGen] {scenePath}: kept as it is (Reset Race Mode Track puts it back to its layout).";
@@ -292,6 +293,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             if (asphalt) generator.SetBandMaterial(BandType.Asphalt, asphalt);
             CarParty.TrackGen.EditorTools.TrackGenMenu.FillMissingMaterials(generator);
+            RaceLook.Apply(generator, preset.key); // the countryside tracks' own shaders over the shared placeholders
             var result = generator.Generate();
             EditorSceneManager.SaveScene(scene, scenePath);
             EditorSceneManager.CloseScene(scene, true);

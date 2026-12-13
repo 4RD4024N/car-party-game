@@ -1,0 +1,322 @@
+// the land of the countryside race tracks (Map_Race_Meadow, Valley, Summit) as a Unity Terrain material: the generator's paint
+// (control map: grass, dirt by the barriers, rock on the steeps) picks between grass, earth and rock drawn from the world
+// position, blended by their own relief so the edges break up; rock shows on any slope steeper than the paint knew, and above
+// the snow line snow lies on the flatter ground. Draw-instanced terrain (heights and normals from the terrain's textures) and
+// holes are supported; there is no base map, the same shader draws the land out to the haze.
+Shader "CarParty/Race Terrain"
+{
+    Properties
+    {
+        _GrassLush ("Grass lush", Color) = (0.25, 0.46, 0.12, 1)
+        _GrassDry ("Grass dry", Color) = (0.55, 0.55, 0.26, 1)
+        _GrassDark ("Grass dark patches", Color) = (0.13, 0.3, 0.08, 1)
+        _DryAmount ("Dry drifts", Range(0, 1)) = 0.5
+        _FlowerColor ("Flowers", Color) = (0.95, 0.82, 0.25, 1)
+        _Flowers ("Flower fields", Range(0, 1)) = 0
+        _DirtColor ("Earth", Color) = (0.33, 0.25, 0.17, 1)
+        _RockColor ("Rock light", Color) = (0.52, 0.5, 0.47, 1)
+        _RockDark ("Rock dark", Color) = (0.22, 0.21, 0.2, 1)
+        _Strata ("Rock beds", Range(0, 1)) = 0.6
+        _Lichen ("Lichen", Range(0, 1)) = 0.4
+        _SlopeRock ("Rock on steep ground the paint missed", Range(0, 1)) = 0.8
+        _Snow ("Snow", Range(0, 1)) = 0
+        _SnowLine ("Snow line (world y)", Float) = 40
+        _GrassSmoothness ("Grass smoothness", Range(0, 1)) = 0.1
+        _RockSmoothness ("Rock smoothness", Range(0, 1)) = 0.22
+        _Relief ("Relief", Range(0, 1)) = 0.5
+        _DetailFar ("Fine detail gone by (m)", Float) = 30
+
+        // set by the terrain
+        [HideInInspector] _Control ("Control (RGBA)", 2D) = "red" {}
+        [HideInInspector] _TerrainHolesTexture ("Holes Map (RGB)", 2D) = "white" {}
+        [HideInInspector] _MainTex ("BaseMap (RGB)", 2D) = "grey" {}
+        [HideInInspector] _BaseColor ("Main Color", Color) = (1, 1, 1, 1)
+    }
+
+    SubShader
+    {
+        Tags { "Queue" = "Geometry-100" "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "TerrainCompatible" = "True" }
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+        #pragma multi_compile_fragment __ _ALPHATEST_ON
+
+        CBUFFER_START(UnityPerMaterial)
+            half4 _GrassLush, _GrassDry, _GrassDark, _FlowerColor, _DirtColor, _RockColor, _RockDark, _BaseColor;
+            float4 _MainTex_ST;
+            float _DryAmount, _Flowers, _Strata, _Lichen, _SlopeRock, _Snow, _SnowLine, _GrassSmoothness, _RockSmoothness, _Relief, _DetailFar;
+        CBUFFER_END
+
+        CBUFFER_START(_Terrain)
+            float4 _Control_TexelSize;
+            float4 _TerrainHeightmapRecipSize;   // 1/width, 1/height, 1/(width-1), 1/(height-1)
+            float4 _TerrainHeightmapScale;
+        CBUFFER_END
+
+        TEXTURE2D(_Control); SAMPLER(sampler_Control);
+
+        #ifdef UNITY_INSTANCING_ENABLED
+            TYPED_TEXTURE2D(float4, _TerrainHeightmapTexture);
+            TEXTURE2D(_TerrainNormalmapTexture); SAMPLER(sampler_TerrainNormalmapTexture);
+        #endif
+
+        UNITY_INSTANCING_BUFFER_START(Terrain)
+            UNITY_DEFINE_INSTANCED_PROP(float4, _TerrainPatchInstanceData)  // xBase, yBase, skipScale
+        UNITY_INSTANCING_BUFFER_END(Terrain)
+
+        #ifdef _ALPHATEST_ON
+            TEXTURE2D(_TerrainHolesTexture); SAMPLER(sampler_TerrainHolesTexture);
+            void RaceClipHoles(float2 uv)
+            {
+                clip(SAMPLE_TEXTURE2D(_TerrainHolesTexture, sampler_TerrainHolesTexture, uv).r < 0.0005 ? -1 : 1);
+            }
+        #else
+            void RaceClipHoles(float2 uv) {}
+        #endif
+
+        #define CARPARTY_RACE_DEPTH_PASSES
+        #include "RaceShared.hlsl"
+        #include "RaceGround.hlsl"
+
+        struct TerrainAttributes
+        {
+            float4 positionOS : POSITION;
+            float3 normalOS : NORMAL;
+            float2 uv : TEXCOORD0;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
+
+        // a draw-instanced patch's vertex placed on the heightmap (URP's TerrainInstancing, the normal always per vertex)
+        void RaceTerrainInstancing(inout float4 positionOS, inout float3 normal, inout float2 uv)
+        {
+            #ifdef UNITY_INSTANCING_ENABLED
+                float2 patchVertex = positionOS.xy;
+                float4 instanceData = UNITY_ACCESS_INSTANCED_PROP(Terrain, _TerrainPatchInstanceData);
+                float2 sampleCoords = (patchVertex.xy + instanceData.xy) * instanceData.z;
+                float height = UnpackHeightmap(_TerrainHeightmapTexture.Load(int3(sampleCoords, 0)));
+                positionOS.xz = sampleCoords * _TerrainHeightmapScale.xz;
+                positionOS.y = height * _TerrainHeightmapScale.y;
+                normal = _TerrainNormalmapTexture.Load(int3(sampleCoords, 0)).rgb * 2 - 1;
+                uv = sampleCoords * _TerrainHeightmapRecipSize.zw;
+            #endif
+        }
+
+        struct TerrainDepthVaryings
+        {
+            float4 positionCS : SV_POSITION;
+            float2 uv : TEXCOORD0;
+            float3 normalWS : TEXCOORD1;
+        };
+
+        TerrainDepthVaryings TerrainDepthVert(TerrainAttributes input)
+        {
+            TerrainDepthVaryings o;
+            UNITY_SETUP_INSTANCE_ID(input);
+            RaceTerrainInstancing(input.positionOS, input.normalOS, input.uv);
+            o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+            o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+            o.uv = input.uv;
+            return o;
+        }
+
+        half TerrainDepthFrag(TerrainDepthVaryings input) : SV_Target
+        {
+            RaceClipHoles(input.uv);
+            return input.positionCS.z;
+        }
+
+        half4 TerrainNormalsFrag(TerrainDepthVaryings input) : SV_Target
+        {
+            RaceClipHoles(input.uv);
+            float3 n = normalize(input.normalWS);
+            #if defined(_GBUFFER_NORMALS_OCT)
+                float2 oct = PackNormalOctQuadEncode(n) * 0.5 + 0.5;
+                return half4(PackFloat2To888(saturate(oct)), 0);
+            #else
+                return half4(n, 0);
+            #endif
+        }
+
+        TerrainDepthVaryings TerrainShadowVert(TerrainAttributes input)
+        {
+            TerrainDepthVaryings o;
+            UNITY_SETUP_INSTANCE_ID(input);
+            RaceTerrainInstancing(input.positionOS, input.normalOS, input.uv);
+            float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+            float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+            #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+                float3 toLight = normalize(_LightPosition - positionWS);
+            #else
+                float3 toLight = _LightDirection;
+            #endif
+            float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, toLight));
+            #if UNITY_REVERSED_Z
+                positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+            #else
+                positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+            #endif
+            o.positionCS = positionCS;
+            o.normalWS = normalWS;
+            o.uv = input.uv;
+            return o;
+        }
+
+        half4 TerrainShadowFrag(TerrainDepthVaryings input) : SV_Target
+        {
+            RaceClipHoles(input.uv);
+            return 0;
+        }
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fog
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS : TEXCOORD1;
+                float3 uvFog : TEXCOORD2;
+            };
+
+            Varyings Vert(TerrainAttributes input)
+            {
+                Varyings o;
+                UNITY_SETUP_INSTANCE_ID(input);
+                RaceTerrainInstancing(input.positionOS, input.normalOS, input.uv);
+                o.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.uvFog = float3(input.uv, ComputeFogFactor(o.positionCS.z));
+                return o;
+            }
+
+            float TerrainRelief(float2 w, float fine)
+            {
+                return MapNoise(w * 0.8 + 1.3) * 0.65 + MapNoise(w * 3.3 + 4.1) * 0.35 * fine;
+            }
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                float2 uv = input.uvFog.xy;
+                RaceClipHoles(uv);
+                float3 p = input.positionWS;
+                #ifdef UNITY_INSTANCING_ENABLED
+                    float2 sc = (uv / _TerrainHeightmapRecipSize.zw + 0.5) * _TerrainHeightmapRecipSize.xy;
+                    float3 n = TransformObjectToWorldNormal(normalize(SAMPLE_TEXTURE2D(_TerrainNormalmapTexture, sampler_TerrainNormalmapTexture, sc).rgb * 2 - 1));
+                #else
+                    float3 n = normalize(input.normalWS);
+                #endif
+                float2 splatUV = (uv * (_Control_TexelSize.zw - 1.0) + 0.5) * _Control_TexelSize.xy;
+                float3 paint = SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV).rgb;
+
+                float fp = RaceFootprint(p);
+                float near = RaceNear(p, _DetailFar);
+                float fine = RaceKeep(fp, 0.12) * near;
+                float mid = RaceKeep(fp, 1.0);
+                float2 w = p.xz;
+
+                float hg, hd, hr;
+                float3 grass = RaceGrassColour(w, fine, mid, hg);
+                float3 dirt = RaceDirtColour(w, fine, mid, hd);
+                float3 rock = RaceRockColour(p, n, fine, mid, hr);
+
+                // the paint is coarse (one texel is metres): a steep pixel shows rock whatever it says
+                float steep = smoothstep(0.66, 0.45, n.y + (MapNoise(w * 0.15) - 0.5) * 0.16);
+                paint.b = max(paint.b, steep * _SlopeRock);
+                // each material's own relief decides the edge between them
+                float3 s = paint + float3(hg, hd, hr) * 0.4;
+                float top = max(s.x, max(s.y, s.z));
+                float3 b = saturate(s - top + 0.14);
+                b /= max(b.x + b.y + b.z, 1e-4);
+
+                float3 albedo = grass * b.x + dirt * b.y + rock * b.z;
+                float smoothness = _GrassSmoothness * b.x + 0.12 * b.y + _RockSmoothness * b.z;
+                float occlusion = 1.0 - 0.35 * (1.0 - hr) * b.z - 0.15 * (1.0 - hg) * b.x * mid;
+
+                // relief: soft over grass, hard on rock
+                float3 tu, tv;
+                RaceTangents(n, tu, tv);
+                const float stride = 0.15;
+                float h0 = TerrainRelief(w, fine);
+                float hu = TerrainRelief(w + tu.xz * stride, fine);
+                float hv = TerrainRelief(w + tv.xz * stride, fine);
+                n = RaceBend(n, tu, tv, h0, hu, hv, stride, _Relief * lerp(0.08, 0.45, b.z) * mid);
+
+                float snow = RaceSnow(p, n, hg);
+                albedo = lerp(albedo, float3(0.86, 0.89, 0.93) * (0.94 + 0.06 * hg), snow);
+                smoothness = lerp(smoothness, 0.38, snow);
+                occlusion = lerp(occlusion, 1.0, snow);
+
+                half3 colour = RaceLit(p, input.positionCS, input.uvFog.z, n, (half3)albedo, 0, (half)smoothness, (half)occlusion);
+                return half4(colour, 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma vertex TerrainShadowVert
+            #pragma fragment TerrainShadowFrag
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma vertex TerrainDepthVert
+            #pragma fragment TerrainDepthFrag
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex TerrainDepthVert
+            #pragma fragment TerrainNormalsFrag
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}

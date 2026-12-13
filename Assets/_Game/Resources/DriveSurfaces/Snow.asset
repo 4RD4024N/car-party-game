@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1db36f5a1dc374b51aa1efad5159f31f, type: 3}
+  m_Name: Snow
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Surfaces.DriveSurface
+  keywords:
+  - snow
+  grip: 1
+  slipAngleScale: 1
+  rollingDrag: 0
+  bumpHeight: 0
+  bumpSpacing: 1
+  smokeColor: {r: 0.95, g: 0.97, b: 1, a: 0.6}
+  smokeAmount: 1.3
+  drivingDust: 0.5
+  debrisShapeA: 3
+  debrisColorA: {r: 0.95, g: 0.96, b: 1, a: 1}
+  debrisShapeB: 3
+  debrisColorB: {r: 0.84, g: 0.88, b: 0.95, a: 1}
+  debrisAmount: 0.8
+  skidColor: {r: 0.55, g: 0.58, b: 0.65, a: 0.35}
+  skidWidth: 1.2
+  rollingMarks: 0.3
+  tireSqueal: 0.15
+  rollSound: 9
+  rollClip: {fileID: 0}
+  rollVolume: 0.6
+  slideVolume: 0.9
+  landingSound: 7
+  vibration: 0.05

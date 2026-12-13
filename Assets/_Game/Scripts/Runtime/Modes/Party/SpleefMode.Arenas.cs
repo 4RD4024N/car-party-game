@@ -62,6 +62,8 @@ namespace CarParty.Modes
         {
             public SpleefMode Mode;
 
+            /// <summary>The DriveSurface (by name, Resources/DriveSurfaces) the cells are for tyre sound, marks and dust; null: guessed from their names and colour</summary>
+            public virtual string Ground => null;
             /// <summary>Model key for every cell (an FBX in Art/Resources/Party), or null for a plain box</summary>
             public virtual string CellArt => null;
             public abstract Color CellColor(int x, int z);
@@ -91,6 +93,57 @@ namespace CarParty.Modes
             }
             /// <summary>Frees what the map made outside <see cref="Scenery"/> (materials are freed for you if made with <see cref="SpleefMode.Material"/>)</summary>
             public virtual void Dispose() { }
+
+            /// <summary>The look the cells' models wear in place of the palette (one of the map's own shaders), or null for the palette</summary>
+            public virtual Material CellLook => null;
+
+            /// <summary>
+            /// The material of one of the map's own shaders (Resources/Shaders/Spleef*), made once and kept, never destroyed, as ArenaKit keeps
+            /// its lit ones; null when the shader is not there, and the palette stays. Its palette texture is set.
+            /// </summary>
+            protected static Material Look(string shader, string name)
+            {
+                if (looks.TryGetValue(name, out var kept) && kept) return kept;
+                var found = Shader.Find(shader);
+                kept = found ? new Material(found) { name = name } : null;
+                if (kept && Palette is { } palette && kept.HasProperty("_BaseMap")) kept.SetTexture("_BaseMap", palette);
+                looks[name] = kept;
+                return kept;
+            }
+
+            /// <summary>What the model (and everything under it) draws with the arena palette, it draws with <paramref name="look"/></summary>
+            protected static void Wear(GameObject model, Material look)
+            {
+                if (!model || !look) return;
+                var palette = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    var materials = r.sharedMaterials;
+                    bool any = false;
+                    for (int i = 0; i < materials.Length; i++)
+                    {
+                        if (!materials[i] || materials[i] != palette) continue;
+                        materials[i] = look;
+                        any = true;
+                    }
+                    if (any) r.sharedMaterials = materials;
+                }
+            }
+
+            /// <summary>The palette sheet the arena models are drawn with</summary>
+            protected static Texture Palette
+            {
+                get
+                {
+                    var m = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+                    if (!m) return null;
+                    return m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : m.mainTexture;
+                }
+            }
+
+            static readonly Dictionary<string, Material> looks = new();
+
+            public static void WearCell(GameObject cell, Material look) => Wear(cell, look);
         }
 
         static readonly Color Iron = new(0.23f, 0.235f, 0.255f);

@@ -12,6 +12,14 @@ namespace CarParty.Surfaces
         Dirt,
         Sand,
         Rumble,
+        /// <summary>Planks: a hollow knock at each seam (pitched with speed, as the kerb)</summary>
+        Wood,
+        /// <summary>Steel plates: a ringing hollow drone and a clank at each seam (pitched with speed)</summary>
+        Metal,
+        /// <summary>Flagstones and cobbles: a low thud at each joint and grit (pitched with speed)</summary>
+        Stone,
+        Snow,
+        Ice,
     }
 
     /// <summary>A row of the debris atlas (Art/Surfaces/Debris).</summary>
