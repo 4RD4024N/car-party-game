@@ -10,6 +10,8 @@ namespace CarParty.Cars
         public const string GlassShaderName = "CarParty/Car Glass";
         const string TyreShaderName = "CarParty/Car Tyre", WheelShaderName = "CarParty/Car Wheel", TrimShaderName = "CarParty/Car Trim",
             LitShaderName = "Universal Render Pipeline/Lit";
+        // rims and steel wheels read as paint, not chrome
+        const float WheelMetallic = 0.2f;
 
         static Shader glassShader, tyreShader, wheelShader, trimShader;
 
@@ -85,7 +87,7 @@ namespace CarParty.Cars
                     else if (wheel >= 0 && wheelShader && IsWheelMetal(n) && r is MeshRenderer && !r.name.StartsWith("caliper"))
                     {
                         var metal = TrimCopy(m, wheelShader);
-                        if (m.HasProperty(MetallicId)) metal.SetFloat(MetallicId, m.GetFloat(MetallicId));
+                        if (m.HasProperty(MetallicId)) metal.SetFloat(MetallicId, Mathf.Min(m.GetFloat(MetallicId), WheelMetallic));
                         if (m.HasProperty(SmoothnessId)) metal.SetFloat(SmoothnessId, m.GetFloat(SmoothnessId));
                         metal.SetFloat(DiscId, n.Contains("Disc") ? 1f : 0f);
                         ShapeTyre(metal, r, i);
@@ -98,7 +100,7 @@ namespace CarParty.Cars
                         if (!glassCopies.TryGetValue(m, out var glass))
                         {
                             glass = TrimCopy(m, glassShader);
-                            glass.SetFloat(SmoothnessId, 0.88f);
+                            glass.SetFloat(SmoothnessId, 0.82f);
                             glassCopies[m] = glass;
                             GrimedMaterials.Add(glass);
                         }

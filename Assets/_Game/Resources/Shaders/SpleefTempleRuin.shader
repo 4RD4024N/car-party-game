@@ -1,8 +1,8 @@
 // the standing stonework round the Spleef arena Ancient Temple (TempleMap: pyramid, gate, piers, columns, guardians) and the gorge's
-// cliffs: the palette's colours weathered. Slow tone drift and grit, dark rain streaks down the upright faces, a few cracks, moss on
-// what faces the sky, gilding worn and gone green in patches, jade that glows faintly and flares with _Flare (set by the map while a
-// trap grinds), and on the cliffs' waterfalls (the palette's water blues) foam streaks running down at _Flow. Patterns are measured
-// from each model's own origin, which never moves (scenery only: the cells wear Spleef Temple Stone).
+// cliffs: the palette's colours, clean. Slow tone drift and grit, gilding as flat gold paint, jade that glows faintly and flares with
+// _Flare (set by the map while a trap grinds), and on the cliffs' waterfalls (the palette's water blues) foam streaks running down at _Flow. Patterns are measured
+// from each model's own origin, which never moves (scenery only: the cells wear Spleef Temple Stone). The streak, crack and moss
+// knobs stay at 0 (ART_DIRECTION: no cracks, streaks or dirt).
 Shader "CarParty/Spleef Temple Ruin"
 {
     Properties
@@ -12,10 +12,10 @@ Shader "CarParty/Spleef Temple Ruin"
         _Smoothness ("Stone smoothness", Range(0, 1)) = 0.14
         _Scale ("Pattern size", Float) = 1
         _Relief ("Relief strength", Range(0, 3)) = 1
-        _Streaks ("Rain streaks", Range(0, 1)) = 0.6
-        _Cracks ("Cracks", Range(0, 1)) = 0.5
+        _Streaks ("Rain streaks", Range(0, 1)) = 0
+        _Cracks ("Cracks", Range(0, 1)) = 0
         _MossColor ("Moss", Color) = (0.306, 0.451, 0.263, 1)
-        _MossUp ("Moss on what faces up", Range(0, 1)) = 0.55
+        _MossUp ("Moss on what faces up", Range(0, 1)) = 0
         _GlyphColor ("Jade glow", Color) = (0.29, 0.647, 0.557, 1)
         _Glow ("Jade glow", Range(0, 2)) = 0.4
         _Flare ("Trap flare (set by the map)", Range(0, 1)) = 0
@@ -114,8 +114,6 @@ Shader "CarParty/Spleef Temple Ruin"
                 colour *= 1.0 - 0.3 * streak * stone;
                 colour = lerp(colour, colour * 0.3, crack);
                 colour = lerp(colour, _MossColor.rgb * (0.7 + 0.6 * clump), mossy);
-                half tarnish = smoothstep(0.35, 0.7, MapFbm(q * 0.8 + 2.0));
-                colour = lerp(colour, colour * 0.6 + _GlyphColor.rgb * 0.12, gild * tarnish * 0.5);
 
                 // falling water: foam runs sliding down, on the cliff's own across (its X) and the world's height
                 float3 side = GetObjectToWorldMatrix()._m00_m10_m20;
@@ -127,10 +125,10 @@ Shader "CarParty/Spleef Temple Ruin"
 
                 half smoothness = _Smoothness * (0.8 + 0.4 * tone);
                 smoothness = lerp(smoothness, 0.04, max(green, mossy));
-                smoothness = lerp(smoothness, lerp(0.6, 0.3, tarnish), gild);
+                smoothness = lerp(smoothness, 0.4, gild);
                 smoothness = lerp(smoothness, 0.7, jade);
                 smoothness = lerp(smoothness, lerp(0.85, 0.5, foam), water);
-                half metallic = gild * lerp(0.85, 0.3, tarnish);
+                half metallic = 0;      // gilding is clean gold paint (ART_DIRECTION: no metal, no tarnish)
 
                 float h = ((grit - 0.5) * 0.03 * near + (tone - 0.5) * 0.12) * _Scale * stone - crack * 0.03 * _Scale
                     + (clump - 0.5) * 0.03 * _Scale * max(green, mossy) + foam * 0.02;

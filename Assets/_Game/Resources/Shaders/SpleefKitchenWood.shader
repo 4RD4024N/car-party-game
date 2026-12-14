@@ -11,9 +11,9 @@ Shader "CarParty/Spleef Kitchen Wood"
         _Grain ("Grain", Range(0, 1)) = 0.6
         _GrainScale ("Ring spacing (1/m)", Float) = 0.45
         _Oil ("Wood smoothness", Range(0, 1)) = 0.38
-        _Cuts ("Knife cuts", Range(0, 1)) = 0.5
-        _Steel ("Steel smoothness", Range(0, 1)) = 0.65
-        _Paint ("Paint smoothness", Range(0, 1)) = 0.7
+        _Cuts ("Knife cuts", Range(0, 1)) = 0
+        _Steel ("Steel smoothness", Range(0, 1)) = 0.45
+        _Paint ("Paint smoothness", Range(0, 1)) = 0.4
     }
 
     SubShader
@@ -92,8 +92,7 @@ Shader "CarParty/Spleef Kitchen Wood"
                 albedo *= 1.0 + cut * 0.3;
 
                 float smoothness = wood * (_Oil - rings * 0.1 * _Grain - cut * 0.25) + neutral * _Steel + paint * _Paint;
-                float metallic = neutral * 0.6;
-                half3 colour = SpleefLit(input, n, v, (half3)albedo, (half)metallic, (half)saturate(smoothness), 1, 0);
+                half3 colour = SpleefLit(input, n, v, (half3)albedo, 0, (half)saturate(smoothness), 1, 0);
                 return half4(colour, 1);
             }
             ENDHLSL

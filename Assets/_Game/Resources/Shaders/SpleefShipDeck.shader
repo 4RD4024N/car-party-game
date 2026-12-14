@@ -1,7 +1,7 @@
 // the Korsan Gemisi floor cells (SpleefShipCell): palette planks under URP lighting with weathered deck wood on top: grain in
 // each plank, planks cupped a little, tar seams glossy, iron nails, the boards bleached by salt here and dark with sea water
 // there, and a darker rim round each cell so the tiles still read. Planks are the model's own (x across, z along, 8 a cell),
-// so grain sticks to a cell that shakes and sinks; the salt and wet stains are big and lie on the deck as a whole.
+// so grain sticks to a cell that shakes and sinks. _Salt and _Wet stay at 0 and the tar is matt (ART_DIRECTION: no stains, no wet).
 Shader "CarParty/Spleef Ship Deck"
 {
     Properties
@@ -11,12 +11,12 @@ Shader "CarParty/Spleef Ship Deck"
         _Smoothness ("Dry wood smoothness", Range(0, 1)) = 0.22
         _Grain ("Grain", Range(0, 1)) = 0.6
         _Cup ("Plank cupping", Range(0, 0.3)) = 0.1
-        _Salt ("Salt bleaching", Range(0, 1)) = 0.4
+        _Salt ("Salt bleaching", Range(0, 1)) = 0
         _SaltSize ("Salt stain size (m)", Float) = 9
-        _Wet ("Wet patches", Range(0, 1)) = 0.6
+        _Wet ("Wet patches", Range(0, 1)) = 0
         _WetSize ("Wet patch size (m)", Float) = 14
         _Edge ("Darker cell rim", Range(0, 1)) = 0.4
-        _TarSmoothness ("Tar seam smoothness", Range(0, 1)) = 0.72
+        _TarSmoothness ("Tar seam smoothness", Range(0, 1)) = 0.3
         _DetailFar ("Fine detail gone by (m)", Float) = 24
     }
 
@@ -142,7 +142,7 @@ Shader "CarParty/Spleef Ship Deck"
                 smoothness *= 1.0 - 0.35 * salt;
                 float occlusion = 1.0 - 0.25 * rim;
 
-                half3 colour = SpleefLit(input, n, v, (half3)albedo, (half)(0.7 * nail * nailKeep), (half)saturate(smoothness), (half)occlusion, (half3)0);
+                half3 colour = SpleefLit(input, n, v, (half3)albedo, (half)0, (half)saturate(smoothness), (half)occlusion, (half3)0);
                 return half4(colour, 1);
             }
             ENDHLSL

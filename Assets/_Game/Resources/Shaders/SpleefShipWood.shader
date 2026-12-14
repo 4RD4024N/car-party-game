@@ -2,6 +2,7 @@
 // URP lighting, each palette cell made into its material: wood with grain and planked walls, weathered paint chipped to the wood
 // and streaked with grime, gilt and iron, glossy tar, laid rope, sails sewn from cloths with the low sun shining through them,
 // and lit windows and lanterns that flicker. Patterns are in the model's own metres, so the swaying enemy keeps them.
+// _Chip and _Grime stay at 0 and nothing is metallic (ART_DIRECTION: clean paint).
 Shader "CarParty/Spleef Ship Wood"
 {
     Properties
@@ -12,8 +13,8 @@ Shader "CarParty/Spleef Ship Wood"
         _Grain ("Grain", Range(0, 1)) = 0.55
         _Strake ("Strake height (m)", Float) = 0.9
         _Seams ("Strake seams", Range(0, 1)) = 0.5
-        _Chip ("Paint chipped off", Range(0, 1)) = 0.5
-        _Grime ("Grime streaks", Range(0, 1)) = 0.4
+        _Chip ("Paint chipped off", Range(0, 1)) = 0
+        _Grime ("Grime streaks", Range(0, 1)) = 0
         _Glow ("Lit windows and lanterns", Float) = 2.2
         _Flicker ("Lantern flicker", Range(0, 1)) = 0.25
         _SailGlow ("Sun through the sails", Range(0, 2)) = 0.6
@@ -147,10 +148,10 @@ Shader "CarParty/Spleef Ship Wood"
                 float flick = 1.0 - _Flicker * MapNoise(float2(_Time.y * 2.3, MapHash21(lamp.xz + lamp.y * 7.1) * 50.0));
                 emission += albedo * (glow * _Glow * flick);
 
-                float smoothness = _Smoothness * wood + lerp(0.42, _Smoothness, chip) * paint + 0.55 * gilt * (0.8 + 0.2 * fibre)
-                    + 0.35 * iron + 0.3 * glow + 0.1 * sail + 0.12 * rope + 0.58 * tar + 0.2 * plain;
+                float smoothness = _Smoothness * wood + lerp(0.3, _Smoothness, chip) * paint + 0.4 * gilt * (0.8 + 0.2 * fibre)
+                    + 0.35 * iron + 0.3 * glow + 0.1 * sail + 0.12 * rope + 0.3 * tar + 0.2 * plain;
                 smoothness *= 1.0 - 0.3 * grime;
-                float metallic = 0.7 * gilt + 0.65 * iron;
+                float metallic = 0.0;      // gilt and iron are flat paint
 
                 half3 colour = SpleefLit(input, n, v, (half3)albedo, (half)metallic, (half)saturate(smoothness), (half)(1.0 - 0.3 * seams), (half3)emission);
                 return half4(colour, 1);

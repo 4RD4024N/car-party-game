@@ -1,4 +1,4 @@
-// flash of light (FxLibrary flare: blasts, hits, muzzles, jet hearts), drawn: white-hot middle, halo in the particle colour, a few rays that differ per flash (particle random number)
+// flash of light (FxLibrary flare: blasts, hits, muzzles, jet hearts), drawn as a flat star burst: hot middle, points in the particle colour that differ per flash (particle random number), no halo
 // _Plus 1 draws the repair kit's cross instead; reads aged streams: TEXCOORD0.z age, .w random number
 Shader "CarParty/Fx Flare"
 {
@@ -78,17 +78,18 @@ Shader "CarParty/Fx Flare"
                 }
                 else
                 {
-                    half core = exp(-r * r * 11.0);
-                    half halo = exp(-r * r * 3.2) * 0.4;
-                    float n = max(1.0, round(_Rays));
+                    // flat star burst with crisp edges, no soft halo (ART_DIRECTION): points of uneven length per flash, a hot flat middle
+                    float n = max(3.0, round(_Rays));
                     float seed = i.uvAgeSeed.w;
                     float turn = (atan2(c.y, c.x) / 6.2832 + 0.5) * n;
                     float which = floor(turn);
-                    float off = (frac(turn) - 0.5) / n * 6.2832 * r;
-                    float reach = 0.4 + 0.6 * Hash1(fmod(which, n) + seed * 91.0);
-                    half ray = exp(-pow(off / 0.022, 2.0)) * pow(saturate(1.0 - r / reach), 1.6) * step(0.5, _Rays);
-                    half rim = saturate((1.0 - r) * 5.0);
-                    rgb = tint * (halo + core + ray * _RayStrength) * rim + half3(1.0, 0.98, 0.94) * peak * core * core * 0.6;
+                    float reach = 0.55 + 0.45 * Hash1(fmod(which, n) + seed * 91.0) * saturate(_RayStrength * 1.8);
+                    float tip = 1.0 - abs(frac(turn) - 0.5) * 2.0;
+                    float edge = (_Rays < 0.5 ? 0.5 : lerp(0.42, reach, tip * tip)) - r;      // no rays: a flat disc
+                    float aa = max(fwidth(r), 1e-4);
+                    half star = saturate(edge / aa + 0.5);
+                    half core = saturate((0.26 - r) / aa + 0.5);
+                    rgb = tint * star + half3(1.0, 0.98, 0.94) * peak * core * 0.6;
                 }
 
                 half soft = 1.0;

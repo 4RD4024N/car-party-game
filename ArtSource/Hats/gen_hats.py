@@ -20,22 +20,22 @@ OUT_DIR = os.path.join(ROOT, "Assets", "_Game", "Resources", "Hats")
 BLEND = os.path.join(HERE, "hats.blend")
 TRI_LIMIT = 4000
 
-# name: (rgb linear, metallic, roughness)
+# name: (rgb linear, metallic, roughness). Metallic stays 0 and nothing is black (docs/ART_DIRECTION.md)
 PALETTE = {
     "HatPaint":        ((1.00, 1.00, 1.00), 0.0, 0.55),     # the car's colour in the game
-    "Hat_Black":       ((0.012, 0.012, 0.016), 0.0, 0.40),  # top hat silk
+    "Hat_Black":       ((0.008, 0.013, 0.027), 0.0, 0.40),  # top hat silk: navy #161E2E, not black
     "Hat_Leather":     ((0.23, 0.115, 0.045), 0.0, 0.70),   # cowboy felt
-    "Hat_Brass":       ((0.80, 0.56, 0.16), 0.9, 0.35),
+    "Hat_Brass":       ((0.80, 0.56, 0.16), 0.0, 0.55),
     "Hat_CapDark":     ((0.030, 0.034, 0.045), 0.0, 0.60),  # cap peak, button, eyelets
     "Hat_PartyWhite":  ((0.90, 0.90, 0.88), 0.0, 0.60),
     "Hat_PartyYellow": ((1.00, 0.72, 0.05), 0.0, 0.60),
-    "Hat_Gold":        ((1.00, 0.74, 0.22), 1.0, 0.35),
+    "Hat_Gold":        ((1.00, 0.74, 0.22), 0.0, 0.55),
     "Hat_GemRed":      ((0.75, 0.02, 0.04), 0.0, 0.40),
     "Hat_GemBlue":     ((0.03, 0.14, 0.80), 0.0, 0.40),
     "Hat_GemGreen":    ((0.02, 0.55, 0.12), 0.0, 0.40),
     "Hat_Velvet":      ((0.36, 0.015, 0.04), 0.0, 0.80),
-    "Hat_Steel":       ((0.56, 0.58, 0.61), 0.9, 0.35),
-    "Hat_Bronze":      ((0.50, 0.31, 0.12), 0.9, 0.35),
+    "Hat_Steel":       ((0.56, 0.58, 0.61), 0.0, 0.55),
+    "Hat_Bronze":      ((0.50, 0.31, 0.12), 0.0, 0.55),
     "Hat_Horn":        ((0.86, 0.78, 0.60), 0.0, 0.50),
     "Hat_ChefWhite":   ((0.93, 0.93, 0.91), 0.0, 0.80),
     "Hat_ChefBand":    ((0.78, 0.79, 0.80), 0.0, 0.75),

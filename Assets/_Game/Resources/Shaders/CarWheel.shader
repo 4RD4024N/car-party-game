@@ -9,7 +9,7 @@ Shader "CarParty/Car Wheel"
     {
         _BaseColor("Color", Color) = (0.7,0.7,0.72,1)
         _BaseMap("Albedo", 2D) = "white" {}
-        _Metallic("Metallic", Range(0,1)) = 0.6
+        _Metallic("Metallic", Range(0,1)) = 0.2
         _Smoothness("Smoothness", Range(0,1)) = 0.4
         _Disc("Brake disc", Range(0,1)) = 0
         _Dirt("Dirt", Range(0,1)) = 0

@@ -3,6 +3,7 @@
 // rubber scuffs and grime between, edges worn bright. Painted bits chip down to the steel. Light comes up through the slots between
 // the plates (the frame's top under them) and spills a little onto the plate edges, brighter round the cell's rim than across its
 // middle, flowing slowly; a cell that sinks goes dark. All of it in the model's own frame, so it shakes and falls with the cell.
+// The polish, grime, scuff, edge wear and chip knobs stay at 0 and the plates are not metallic (ART_DIRECTION: clean, metallic 0).
 // _Half, _Pitch, _RecessBelow, _RestY and _LineColor are set by the map (SpleefMode.Map.SpaceStation.cs).
 Shader "CarParty/Spleef Station Deck"
 {
@@ -10,17 +11,17 @@ Shader "CarParty/Spleef Station Deck"
     {
         [MainTexture] [NoScaleOffset] _BaseMap ("Palette", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
-        _Metallic ("Plate metallic", Range(0, 1)) = 0.6
-        _Smoothness ("Plate smoothness", Range(0, 1)) = 0.42
+        _Metallic ("Plate metallic", Range(0, 1)) = 0
+        _Smoothness ("Plate smoothness", Range(0, 1)) = 0.3
         _Brush ("Brushing", Range(0, 1)) = 0.6
         _Tone ("Tone from cell to cell", Range(0, 0.3)) = 0.07
-        _Wear ("Tyre polish", Range(0, 1)) = 0.6
-        _Grime ("Grime", Range(0, 1)) = 0.5
-        _Scuff ("Rubber scuffs", Range(0, 1)) = 0.5
-        _EdgeWear ("Worn plate edges", Range(0, 1)) = 0.5
+        _Wear ("Tyre polish", Range(0, 1)) = 0
+        _Grime ("Grime", Range(0, 1)) = 0
+        _Scuff ("Rubber scuffs", Range(0, 1)) = 0
+        _EdgeWear ("Worn plate edges", Range(0, 1)) = 0
         _Plates ("Cell plates (0 on the laid bits)", Range(0, 1)) = 1
         _Paint ("All paint (1 on the hazard strip)", Range(0, 1)) = 0
-        _Chips ("Paint chipped off", Range(0, 1)) = 0.3
+        _Chips ("Paint chipped off", Range(0, 1)) = 0
         _BareColor ("Steel under the paint", Color) = (0.56, 0.59, 0.62, 1)
         _Half ("Cell half width (m)", Float) = 3.96
         _Pitch ("Cell pitch (m)", Float) = 8
@@ -142,7 +143,7 @@ Shader "CarParty/Spleef Station Deck"
                 float paint = max(_Paint, smoothstep(0.55, 0.75, sat) * step(0.2, hi)) * (1.0 - lens);
                 float chipAt = MapFbm(q * 2.2 + seed * 19.0 + 4.7) + polish * 0.08 + (1.0 - smoothstep(0.0, 0.1, toEdge)) * 0.15 * _Plates * near;
                 float chipSoft = 0.03 + px * 4.0;
-                float chip = smoothstep(0.76 - 0.12 * _Chips, 0.76 - 0.12 * _Chips + chipSoft, chipAt) * paint * lerp(1.0, 0.3, far);
+                float chip = smoothstep(0.76 - 0.12 * _Chips, 0.76 - 0.12 * _Chips + chipSoft, chipAt) * paint * lerp(1.0, 0.3, far) * step(0.001, _Chips);
                 float faded = MapNoise(q * 0.8 + seed * 5.0);
                 albedo = lerp(albedo, albedo * (0.95 + 0.08 * faded), paint);
                 albedo = lerp(albedo, _BareColor.rgb * tone * (1.0 + brush * 0.25), chip);

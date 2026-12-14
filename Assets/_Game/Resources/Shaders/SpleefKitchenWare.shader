@@ -2,19 +2,19 @@
 // read from its palette colour. Grey is brushed steel (horizontal lathe lines on the sides, one way across the tops, a few smudges),
 // pale warm is paper or shell (matte, the tray's baking paper creased), near black is satin plastic, bright orange is the oven's
 // heating strip (glows, brighter while the oven heats: _Heat each frame from SpleefKitchenRig), any other colour glossy enamel or glass.
-// Static scenery: the patterns are in the world.
+// Static scenery: the patterns are in the world. Steel is not metallic and _Smudge stays 0 (ART_DIRECTION: metallic 0, no smudges).
 Shader "CarParty/Spleef Kitchen Ware"
 {
     Properties
     {
         [MainTexture] [NoScaleOffset] _BaseMap ("Palette", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
-        _Metal ("Steel metallic", Range(0, 1)) = 0.65
-        _SteelGloss ("Steel smoothness", Range(0, 1)) = 0.7
+        _Metal ("Steel metallic", Range(0, 1)) = 0
+        _SteelGloss ("Steel smoothness", Range(0, 1)) = 0.45
         _Brush ("Brushing", Range(0, 1)) = 0.6
         _BrushScale ("Brush scale", Float) = 1
-        _Smudge ("Smudges", Range(0, 1)) = 0.35
-        _Glaze ("Enamel smoothness", Range(0, 1)) = 0.84
+        _Smudge ("Smudges", Range(0, 1)) = 0
+        _Glaze ("Enamel smoothness", Range(0, 1)) = 0.5
         _Matte ("Paper smoothness", Range(0, 1)) = 0.22
         _Crinkle ("Paper creases", Range(0, 1)) = 0
         _Dark ("Plastic smoothness", Range(0, 1)) = 0.45

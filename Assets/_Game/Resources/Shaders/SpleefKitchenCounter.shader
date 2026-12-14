@@ -9,8 +9,8 @@ Shader "CarParty/Spleef Kitchen Counter"
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _Fleck ("Stone flecks", Range(0, 1)) = 1
         _FleckScale ("Fleck grid (1/m)", Float) = 0.8
-        _Polish ("Grey smoothness", Range(0, 1)) = 0.72
-        _Glaze ("White smoothness", Range(0, 1)) = 0.85
+        _Polish ("Grey smoothness", Range(0, 1)) = 0.5
+        _Glaze ("White smoothness", Range(0, 1)) = 0.5
         _Paint ("Colour smoothness", Range(0, 1)) = 0.45
         _Dark ("Dark smoothness", Range(0, 1)) = 0.25
         _Wave ("Glaze wobble", Range(0, 1)) = 0

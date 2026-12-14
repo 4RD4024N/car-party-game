@@ -2,23 +2,24 @@
 // apart by the palette colour itself. White and grey paint gets panel seams on the model's own grid (each panel a touch its own tone)
 // and soft grime; gold is crinkled foil that glints; dark blue is glass (or solar cells, with their grid where _CellGrid is set) with a
 // sheen at grazing angles; the warm windows glow. In the model's own frame, so it turns with the dish.
-// The map sets _SeamDark (0 on the truss) and _CellGrid (the solar wings) per material.
+// The map sets _SeamDark (0 on the truss) and _CellGrid (the solar wings) per material. Nothing is metallic and _Grime stays 0
+// (ART_DIRECTION: metallic 0, no grime, glass 0.7-0.85).
 Shader "CarParty/Spleef Station Hull"
 {
     Properties
     {
         [MainTexture] [NoScaleOffset] _BaseMap ("Palette", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
-        _Smoothness ("Paint smoothness", Range(0, 1)) = 0.5
-        _Metallic ("Paint metallic", Range(0, 1)) = 0.1
+        _Smoothness ("Paint smoothness", Range(0, 1)) = 0.3
+        _Metallic ("Paint metallic", Range(0, 1)) = 0
         _Panel ("Panel size (m)", Float) = 1.6
         _SeamWidth ("Seam width (m)", Float) = 0.05
         _SeamDark ("Seam darkness", Range(0, 1)) = 0.4
         _Tone ("Tone from panel to panel", Range(0, 0.3)) = 0.06
-        _Grime ("Grime", Range(0, 1)) = 0.18
+        _Grime ("Grime", Range(0, 1)) = 0
         _FoilScale ("Foil crinkles per metre", Float) = 5
         _FoilBump ("Foil crinkle", Range(0, 0.3)) = 0.15
-        _GlassSmooth ("Glass smoothness", Range(0, 1)) = 0.92
+        _GlassSmooth ("Glass smoothness", Range(0, 1)) = 0.8
         _Sheen ("Glass sheen", Range(0, 2)) = 0.5
         _CellGrid ("Solar cell pitch (m, 0 none)", Float) = 0
         _CellLine ("Solar cell line (m)", Float) = 0.035
@@ -113,7 +114,7 @@ Shader "CarParty/Spleef Station Hull"
                 half3 albedo = base;
                 albedo *= lerp(1.0, tone, paint) * (1.0 - grime * (paint + (1.0 - paint) * 0.5));
                 albedo *= 1.0 - _SeamDark * seam;
-                half metallic = lerp(0.6, _Metallic, paint);
+                half metallic = _Metallic;
                 half smoothness = lerp(0.4, _Smoothness, paint) * (1.0 - 0.5 * seam) - grime * 0.2;
 
                 // gold foil: crumpled, so it catches the sun in flecks; the crinkles go before they shimmer
@@ -130,8 +131,7 @@ Shader "CarParty/Spleef Station Hull"
                     float keep = saturate(1.0 - px * _FoilScale * 1.5);
                     n = SpleefBend(n, tu, tv, h0, hu, hv, e, _FoilBump * keep);
                     albedo *= 0.8 + 0.4 * h0;
-                    metallic = 1.0;
-                    smoothness = 0.7 + 0.15 * h0;
+                    smoothness = 0.45 + 0.15 * h0;
                 }
 
                 // glass and solar cells: smooth, a sheen at grazing angles; the cells' grid where the wing asks for it
@@ -145,7 +145,6 @@ Shader "CarParty/Spleef Station Hull"
                 }
                 albedo = lerp(albedo, albedo * (1.0 + rim * _Sheen * 3.0), glass);
                 albedo = lerp(albedo, half3(0.3, 0.32, 0.35), gridLine * 0.8);
-                metallic = lerp(metallic, lerp(0.25, 0.9, gridLine), glass);
                 smoothness = lerp(smoothness, _GlassSmooth * (1.0 - 0.3 * gridLine), glass);
 
                 half3 emission = base * (warm * _WindowGlow);

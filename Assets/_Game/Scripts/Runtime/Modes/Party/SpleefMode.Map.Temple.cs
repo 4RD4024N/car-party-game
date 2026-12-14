@@ -41,13 +41,12 @@ namespace CarParty.Modes
             static readonly Color EyeIdle = new(0.2f, 0.75f, 0.6f), EyeHot = new(1f, 0.42f, 0.08f);
             static readonly Color DustLight = new(0.78f, 0.72f, 0.58f, 0.55f), DustDark = new(0.56f, 0.5f, 0.4f, 0.7f);
 
-            // the map's own shaders: weathered slabs (a mossier copy for the mossy ones), the standing stonework, the cliffs and falls
+            // the map's own shaders: clean slabs (a moss-rimmed copy for the mossy ones), the standing stonework, the cliffs and falls
             const string StoneShader = "CarParty/Spleef Temple Stone", RuinShader = "CarParty/Spleef Temple Ruin";
-            static readonly int FlareId = Shader.PropertyToID("_Flare"), MossId = Shader.PropertyToID("_Moss"),
-                MossRimId = Shader.PropertyToID("_MossRim"), WearId = Shader.PropertyToID("_Wear"), CellHalfId = Shader.PropertyToID("_CellHalf"),
+            static readonly int FlareId = Shader.PropertyToID("_Flare"),
+                MossRimId = Shader.PropertyToID("_MossRim"), CellHalfId = Shader.PropertyToID("_CellHalf"),
                 CellSizeId = Shader.PropertyToID("_CellSize"), GridOriginId = Shader.PropertyToID("_GridOrigin"),
-                ScaleId = Shader.PropertyToID("_Scale"), MossUpId = Shader.PropertyToID("_MossUp"), StreaksId = Shader.PropertyToID("_Streaks"),
-                CracksId = Shader.PropertyToID("_Cracks");
+                ScaleId = Shader.PropertyToID("_Scale");
 
             // host
             float playStart = float.NaN;
@@ -78,21 +77,17 @@ namespace CarParty.Modes
                 look.SetFloat(CellHalfId, (Mode.cellSize - 0.08f) * 0.5f);
                 look.SetFloat(CellSizeId, Mode.cellSize);
                 look.SetVector(GridOriginId, Mode.center - new Vector3(Mode.Half, 0f, Mode.Half));
-                look.SetFloat(MossId, mossy ? 1f : 0.3f);
+                // cracks, crack moss and worn rims stay off (shader defaults 0); the mossy slabs keep their green rim
                 look.SetFloat(MossRimId, mossy ? 0.6f : 0f);
-                look.SetFloat(WearId, mossy ? 0.3f : 0.6f);
                 return look;
             }
 
-            // the cliffs' rock is coarser, streaked harder, less moss up top
+            // the cliffs' rock is coarser; streaks, cracks and moss stay off (shader defaults 0)
             static Material RuinLook(bool cliff)
             {
                 var look = Look(RuinShader, cliff ? "SpleefTempleCliff" : "SpleefTempleRuin");
                 if (!look) return null;
                 look.SetFloat(ScaleId, cliff ? 2.5f : 1f);
-                look.SetFloat(MossUpId, cliff ? 0.3f : 0.55f);
-                look.SetFloat(StreaksId, cliff ? 0.8f : 0.6f);
-                look.SetFloat(CracksId, cliff ? 0.7f : 0.5f);
                 return look;
             }
 

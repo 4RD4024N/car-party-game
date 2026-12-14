@@ -17,7 +17,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int ParkLookVersion = 1;
+        const int ParkLookVersion = 2;      // 2: shadows only from the sun, far lights culled, mall floor paint as thin mesh (audit K-01/K-02)
         const string ParkLookPrefix = "ParkLook_v";
         const string ParkLookFolder = Root + "/Art/Arenas/ParkLook";
         static string ParkLookRoot => ParkLookPrefix + ParkLookVersion;
@@ -141,9 +141,12 @@ namespace CarParty.EditorTools
             var renderers = roots.SelectMany(r => r.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
             foreach (var r in renderers)
                 if (plan.hidden.Any(r.name.StartsWith)) r.enabled = false;
+            int unshadowed = ParkLightCost(roots, look);
             if (plan.model == null)
             {
                 ParkMallMaterials();
+                int paintParts = ParkMallPaintAsMesh(roots);
+                Debug.Log($"[CarParty] {name}: track look laid, {unshadowed} lights without shadows, floor paint {(paintParts > 0 ? "as thin mesh" : "not found")}.");
                 return;
             }
 
@@ -183,7 +186,55 @@ namespace CarParty.EditorTools
                 plan.light(air);
                 EditorUtility.SetDirty(air);
             }
-            Debug.Log($"[CarParty] {name}: track look laid, {kerbs} kerb runs, {trees} trees.");
+            Debug.Log($"[CarParty] {name}: track look laid, {kerbs} kerb runs, {trees} trees, {unshadowed} lights without shadows.");
+        }
+
+        // ---------------------------------------------------------------- performance
+
+        // only the sun casts realtime shadows; point and spot lights far from every camera switch off while playing (FarLightCull)
+        static int ParkLightCost(GameObject[] roots, Transform look)
+        {
+            int count = 0;
+            foreach (var l in roots.SelectMany(r => r.GetComponentsInChildren<Light>(true)))
+            {
+                if (l.type == LightType.Directional || l.shadows == LightShadows.None || l.lightmapBakeType == LightmapBakeType.Baked) continue;
+                l.shadows = LightShadows.None;
+                EditorUtility.SetDirty(l);
+                count++;
+            }
+            look.gameObject.AddComponent<FarLightCull>();
+            return count;
+        }
+
+        // the mall's floor paint went to 112 decal projectors (ParkingDecalBuilder); back to the model's own paint mesh, lifted clear of
+        // the floor so it does not flicker, and the projectors removed
+        static int ParkMallPaintAsMesh(GameObject[] roots)
+        {
+            var mall = roots.FirstOrDefault(r => r.name == "MallParking_144");
+            if (!mall) return 0;
+            var decals = mall.transform.Find("ParkingFloorDecals");
+            if (decals) Object.DestroyImmediate(decals.gameObject);
+            int done = 0;
+            foreach (string part in new[] { "Visual_Paint___ivory", "Visual_Safety___amber" })
+            {
+                var node = mall.transform.Find(part);
+                var source = AssetDatabase.LoadAssetAtPath<Mesh>($"{Root}/Art/Parking/Meshes/{part}.asset");
+                if (!node || !source || !node.TryGetComponent<MeshFilter>(out var filter)) continue;
+                var lifted = Object.Instantiate(source);
+                lifted.name = part + "_Lifted";
+                var v = lifted.vertices;
+                for (int i = 0; i < v.Length; i++)
+                    if (v[i].y >= 0.001f && v[i].y <= 0.08f) v[i].y += 0.012f;
+                lifted.vertices = v;
+                lifted.RecalculateBounds();
+                string path = $"{ParkLookFolder}/{lifted.name}.asset";
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.CreateAsset(lifted, path);
+                filter.sharedMesh = lifted;
+                if (node.TryGetComponent<MeshRenderer>(out var r)) r.shadowCastingMode = ShadowCastingMode.Off;
+                done++;
+            }
+            return done;
         }
 
         // ---------------------------------------------------------------- materials

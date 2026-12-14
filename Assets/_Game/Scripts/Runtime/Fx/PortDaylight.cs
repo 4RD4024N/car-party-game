@@ -23,7 +23,7 @@ namespace CarParty.Fx
         [SerializeField] Light[] lamps = System.Array.Empty<Light>();
         [SerializeField] Renderer[] glows = System.Array.Empty<Renderer>();
         [SerializeField] Color glowColour = new(1f, 0.8f, 0.5f);
-        [SerializeField] float glowBrightness = 6f;
+        [SerializeField] float glowBrightness = 2.5f; // flat lamp faces, no bloom halo
         [SerializeField] Transform beam;
         [SerializeField] Renderer[] beamRenderers = System.Array.Empty<Renderer>();
         [SerializeField] Color beamColour = new(1f, 0.92f, 0.7f);

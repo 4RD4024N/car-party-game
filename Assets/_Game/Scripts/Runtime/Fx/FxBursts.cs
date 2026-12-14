@@ -89,15 +89,14 @@ namespace CarParty.Fx
             for (int i = 0; i < 3; i++)
                 Emit(heatHaze, point + Vector3.up * (0.4f + 0.5f * i) * s + Random.insideUnitSphere * 0.4f * s, Vector3.up * Random.Range(1.2f, 2.2f) * s,
                     size * Random.Range(1.1f, 1.5f), Random.Range(1.2f, 1.8f), Color.white);
-            // under the blast: shockwave, ring of rolling ground dust, scorch mark for a few seconds
+            // under the blast: shockwave, ring of rolling ground dust, a short-lived navy scorch blot
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f + size, ~0, QueryTriggerInteraction.Ignore))
             {
                 // shockwave: faint heat ring, quick (the dust under it carries the read)
                 Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.4f, 0.38f, new Color(1f, 0.82f, 0.62f, 0.42f));
                 // the pressure front itself: the ground behind it bends as it passes
                 Emit(heatRing, hit.point + Vector3.up * 0.12f, Vector3.zero, size * 3.4f, 0.42f, new Color(1f, 0.9f, 0.8f, 1f));
-                Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(1f, 1.25f), Random.Range(7f, 9f),
-                    new Color(0.05f, 0.04f, 0.035f, 0.8f));
+                Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(1f, 1.25f), Random.Range(3f, 4f), ScorchNavy);
                 var dust = Surfaces.DriveSurfaces.Of(hit).smokeColor;
                 dust.a = 0.5f;
                 int puffs = Mathf.Clamp(Mathf.RoundToInt(14 * Mathf.Sqrt(s)), 8, 20);
@@ -461,8 +460,7 @@ namespace CarParty.Fx
             }
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore))
             {
-                Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(0.6f, 0.8f), Random.Range(5f, 7f),
-                    new Color(0.05f, 0.045f, 0.04f, 0.7f));
+                Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(0.6f, 0.8f), Random.Range(2.5f, 3.5f), ScorchNavy);
                 var dust = Surfaces.DriveSurfaces.Of(hit).smokeColor;
                 dust.a = 0.45f;
                 for (int i = 0; i < 6; i++)
@@ -1097,13 +1095,16 @@ namespace CarParty.Fx
             return system;
         }
 
+        // Gece Laciverti #161E2E, never black
+        static readonly Color ScorchNavy = new(0.086f, 0.118f, 0.18f, 0.75f);
+
         static ParticleSystem Scorch()
         {
             var system = Create("Scorch", FxKind.Smoke, 24);
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             renderer.sortingFudge = 50f;
-            // the burn's own shader (cracks, embers); without it a plain dark blot
+            // the blot's own shader (crisp rim, brief glow); without it a plain blot
             var burn = Shader.Find("CarParty/Fx Scorch");
             Material material;
             if (burn && burn.isSupported) material = new Material(burn) { name = "Scorch" };
@@ -1136,7 +1137,6 @@ namespace CarParty.Fx
                 float rim = 0.78f + 0.12f * Mathf.PerlinNoise(Mathf.Cos(angle) * 2f + 5f, Mathf.Sin(angle) * 2f + 5f)
                             + 0.06f * Mathf.PerlinNoise(Mathf.Cos(angle) * 6f + 9f, Mathf.Sin(angle) * 6f + 9f);
                 float alpha = Mathf.Clamp01((rim - r) / 0.35f);
-                alpha *= 0.75f + 0.25f * Mathf.PerlinNoise(u * 4f + 3f, v * 4f + 3f);
                 pixels[y * Side + x] = new Color32(255, 255, 255, (byte)(alpha * alpha * 255f));
             }
             texture.SetPixels32(pixels);

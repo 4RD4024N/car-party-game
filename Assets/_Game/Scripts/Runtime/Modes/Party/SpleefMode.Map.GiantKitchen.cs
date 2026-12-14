@@ -251,8 +251,8 @@ namespace CarParty.Modes
                 {
                     tileLook.SetFloat(FleckId, 0f);
                     tileLook.SetFloat(PolishId, 0.2f);
-                    tileLook.SetFloat(GlazeId, 0.88f);
-                    tileLook.SetFloat(PaintId, 0.86f);
+                    tileLook.SetFloat(GlazeId, 0.5f);      // satin, not mirror glaze (ART_DIRECTION 0.3-0.5)
+                    tileLook.SetFloat(PaintId, 0.45f);
                     tileLook.SetFloat(WaveId, 1f);
                 }
                 boardLook = Look(WoodShader, "SpleefKitchenBoard");

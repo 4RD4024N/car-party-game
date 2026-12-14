@@ -15,6 +15,8 @@ namespace CarParty.Modes
         const float ShadowLift = 0.08f, DecalHeight = 0.02f;
         const float MuzzleSize = 8f, BlastSize = 7f, BlastDepth = 2f;
         static readonly Color Iron = new(0.1f, 0.1f, 0.11f);
+        // Gece Laciverti (#161E2E): shadows are navy, never pure black
+        static readonly Color Shade = new(0.086f, 0.118f, 0.18f);
         static readonly Color PowderSmoke = new(0.8f, 0.78f, 0.74f, 0.5f);
         static readonly Color Splinters = new(0.62f, 0.47f, 0.3f, 0.6f);
 
@@ -81,8 +83,8 @@ namespace CarParty.Modes
             s.ball = ball.transform;
             ball.SetActive(false);
 
-            var disc = ArenaKit.Cylinder(transform, $"CannonShadow_{index}", transform.position, 1f, DecalHeight, Color.black);
-            s.shadowLook = Own(ArenaKit.Fade(new Color(0f, 0f, 0f, 0f)));
+            var disc = ArenaKit.Cylinder(transform, $"CannonShadow_{index}", transform.position, 1f, DecalHeight, Shade);
+            s.shadowLook = Own(ArenaKit.Fade(new Color(Shade.r, Shade.g, Shade.b, 0f)));
             var shade = disc.GetComponent<Renderer>();
             shade.sharedMaterial = s.shadowLook;
             shade.shadowCastingMode = ShadowCastingMode.Off;
@@ -184,7 +186,7 @@ namespace CarParty.Modes
                 float p = Mathf.Clamp01(u);
                 float across = s.patch * Mathf.Lerp(0.4f, 1f, p);
                 s.shadow.localScale = new Vector3(across, DecalHeight * 0.5f, across);
-                ArenaKit.SetColor(s.shadowLook, new Color(0f, 0f, 0f, Mathf.Lerp(0.25f, 0.75f, p)));
+                ArenaKit.SetColor(s.shadowLook, new Color(Shade.r, Shade.g, Shade.b, Mathf.Lerp(0.25f, 0.75f, p)));
             }
             if (u < 0f) return;
             if (!s.fired) Fire(s, u);

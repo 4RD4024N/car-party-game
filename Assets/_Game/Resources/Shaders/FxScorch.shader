@@ -1,14 +1,13 @@
-// The burn a blast leaves on the ground (FxBursts' scorch particles, lying flat): charred black with a ragged rim and soot
-// thrown out past it in streaks, cracked like burnt earth, and for its first second or two the cracks and the middle still
-// glow like embers. Every mark is its own (the particle's random number). Reads FxLibrary's smoke vertex streams for the
-// particle's age and random number; without them it is the same mark with no glow.
+// The mark a blast leaves on the ground (FxBursts' scorch particles, lying flat): a flat dark navy blot with a crisp, gently lobed
+// rim whose middle glows for a moment. Every mark is its own shape (the particle's random number). Reads FxLibrary's smoke vertex
+// streams for the particle's age and random number; without them it is the same mark with no glow.
 Shader "CarParty/Fx Scorch"
 {
     Properties
     {
         [HDR] _Ember ("Ember glow", Color) = (3.2, 0.85, 0.12, 1)
         _EmberTime ("Glow lasts (share of life)", Range(0.01, 1)) = 0.2
-        _Cracks ("Crack scale", Float) = 6
+        _Cracks ("Unused", Float) = 6
     }
     SubShader
     {
@@ -86,30 +85,18 @@ Shader "CarParty/Fx Scorch"
                 float2 dir = c / max(r, 1e-4);
                 float seed = i.uvAgeSeed.w * 53.0;
 
-                // ragged rim; past it, soot thrown outwards in streaks that thin away
-                float rim = 0.62 + 0.14 * Noise(dir * 2.0 + seed) + 0.07 * Noise(dir * 6.0 + seed + 4.0);
-                float body = saturate((rim - r) / 0.3);
-                body *= body;
-                float rays = Noise(dir * 9.0 + seed + 8.0);
-                float soot = smoothstep(0.45, 0.9, rays) * saturate((1.0 - r) / 0.35) * saturate((r - rim * 0.6) * 3.0) * 0.55;
+                // one bold blot with a gently lobed, crisp rim: no cracks, soot streaks or char grain (ART_DIRECTION)
+                float rim = 0.66 + 0.12 * Noise(dir * 1.6 + seed);
+                float aa = max(fwidth(r), 1e-4);
+                float body = saturate((rim - r) / aa + 0.5);
+                half3 rgb = i.color.rgb * i.lightFog.rgb;
 
-                // cracks: the thin lines where a folded noise turns over
-                float2 q = c * _Cracks + seed;
-                float fold = abs(Noise(q) * 2.0 - 1.0) + 0.5 * abs(Noise(q * 2.3 + 7.0) * 2.0 - 1.0);
-                float crack = (1.0 - smoothstep(0.0, 0.14, fold)) * body;
-
-                // char: uneven black, a little ash-grey where it burnt hardest
-                float grain = Noise(c * 15.0 + seed);
-                half3 rgb = i.color.rgb * (0.65 + 0.7 * grain) + half3(0.05, 0.05, 0.05) * body * grain;
-                rgb *= lerp(1.0, 0.45, crack);
-                rgb *= i.lightFog.rgb;
-
-                // embers: the cracks and the middle glow while the mark is new, the cracks last
+                // the middle glows for a moment while the mark is new
                 float hot = saturate(1.0 - saturate(i.uvAgeSeed.z) / _EmberTime);
-                float glow = crack * hot + body * body * body * hot * hot * 0.35 * (0.6 + 0.4 * grain);
-                rgb += _Ember.rgb * glow * (0.8 + 0.2 * sin(_Time.y * 9.0 + grain * 20.0));
+                float middle = saturate((rim * 0.45 - r) / aa + 0.5);
+                rgb += _Ember.rgb * middle * hot * hot * 0.35;
 
-                half alpha = saturate(body * (0.82 + 0.18 * grain) + soot) * i.color.a;
+                half alpha = body * i.color.a;
                 rgb = MixFog(rgb, i.lightFog.a);
                 return half4(rgb, alpha);
             }

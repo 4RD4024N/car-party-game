@@ -1,8 +1,8 @@
-// the floor slabs of the Spleef arena Ancient Temple (TempleMap): the palette's flagstones as weathered stone. Slow tone drift, tooled
-// grain and chisel strokes, a few hairline cracks with moss creeping out of them (more on the mossy slabs, whose rims grow over too),
-// a worn pale rim round each cell so the tiles read, gaps and flanks darker the deeper they go, gilded bosses that tarnish, and jade
+// the floor slabs of the Spleef arena Ancient Temple (TempleMap): the palette's flagstones as clean stone. Slow tone drift, tooled
+// grain and chisel strokes, the mossy slabs' rims grown over, gaps and flanks darker the deeper they go, gilded bosses, and jade
 // glyphs cut into the relief slabs' pits, which wake with _Flare (the map sets it while a trap grinds). All of it is in the cell's own
-// frame, so it shakes and falls with the cell; _GridOrigin and _CellSize (set by the map) give every cell its own cracks.
+// frame, so it shakes and falls with the cell; _GridOrigin and _CellSize (set by the map) give every cell its own tone. The crack,
+// crack-moss and worn-rim knobs stay at 0 (ART_DIRECTION: no cracks or wear).
 Shader "CarParty/Spleef Temple Stone"
 {
     Properties
@@ -12,11 +12,11 @@ Shader "CarParty/Spleef Temple Stone"
         _Smoothness ("Stone smoothness", Range(0, 1)) = 0.16
         _Grain ("Grain and chisel strokes", Range(0, 2)) = 1
         _Relief ("Relief strength", Range(0, 3)) = 1
-        _Cracks ("Cracks", Range(0, 1)) = 0.55
+        _Cracks ("Cracks", Range(0, 1)) = 0
         _MossColor ("Moss", Color) = (0.306, 0.451, 0.263, 1)
-        _Moss ("Moss out of the cracks", Range(0, 1)) = 0.3
+        _Moss ("Moss out of the cracks", Range(0, 1)) = 0
         _MossRim ("Moss over the rim", Range(0, 1)) = 0
-        _Wear ("Worn rim", Range(0, 1)) = 0.6
+        _Wear ("Worn rim", Range(0, 1)) = 0
         _DeckTop ("Slab top in the model (m)", Float) = 1
         _CellHalf ("Half a cell (m)", Float) = 3.96
         _CellSize ("Cell pitch (m)", Float) = 8
@@ -152,9 +152,6 @@ Shader "CarParty/Spleef Temple Stone"
                 colour *= lerp(1.0, 0.72 + 0.5 * clump, moss);
                 half grown = saturate(max(creep, rimMoss) * top) * (1.0 - jade) * (1.0 - gild) * (1.0 - pit);
                 colour = lerp(colour, _MossColor.rgb * (0.7 + 0.6 * clump), grown);
-                // bronze gone green where the gilding has worn
-                half tarnish = smoothstep(0.35, 0.7, MapFbm(q * 1.6 + 2.0));
-                colour = lerp(colour, colour * 0.6 + _GlyphColor.rgb * 0.12, gild * tarnish * 0.5);
 
                 // deeper is darker: into the gaps between flagstones and down the cell's flanks over the hole
                 half gap = saturate((_DeckTop - height) / 0.1) * saturate(flank + dark);
@@ -165,9 +162,9 @@ Shader "CarParty/Spleef Temple Stone"
                 half smoothness = _Smoothness * (0.8 + 0.4 * tone) + 0.12 * worn;
                 smoothness = lerp(smoothness, 0.04, max(moss, grown));
                 smoothness = lerp(smoothness, 0.05, crack);
-                smoothness = lerp(smoothness, lerp(0.62, 0.3, tarnish), gild);
+                smoothness = lerp(smoothness, 0.4, gild);
                 smoothness = lerp(smoothness, 0.7, jade);
-                half metallic = gild * lerp(0.85, 0.3, tarnish);
+                half metallic = 0;      // gilded bosses are clean gold paint
 
                 // relief: grain, strokes and cracks cut in, moss standing a little proud
                 float h = (grain - 0.5) * 0.004 * near * _Grain - strokes * 0.0025 - crack * 0.01

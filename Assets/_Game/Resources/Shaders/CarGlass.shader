@@ -7,7 +7,7 @@ Shader "CarParty/Car Glass"
     {
         _BaseColor("Tint", Color) = (0.05,0.06,0.07,1)
         _BaseMap("Albedo", 2D) = "white" {}
-        _Smoothness("Smoothness", Range(0,1)) = 0.88
+        _Smoothness("Smoothness", Range(0,1)) = 0.82
         _Sky("Sky mirrored at a slant", Range(0,1)) = 0.7
         _Dirt("Dirt", Range(0,1)) = 0
         _DirtColor("Dirt colour", Color) = (0.34,0.28,0.21,1)
