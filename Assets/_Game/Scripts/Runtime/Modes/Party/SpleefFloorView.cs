@@ -159,18 +159,27 @@ namespace CarParty.Modes
 
         bool Near(int cell, Vector3 listener) => (positions[cell] - listener).sqrMagnitude < 32f * 32f;
 
+        // ---- the break: the cell comes apart along the cracks its warning drew (SpleefWarning.shader, same numbers) ----
+
+        const int Cracks = 5, Chips = 5;
+        // the warning overlay covers this share of the cell; the shader's crack coordinates are on it
+        const float OverlayShare = 0.9f;
+        // gap cut round every plate, metres
+        const float Seam = 0.07f;
+
+        // a piece: a plate tips on its hinge (an outer one on the cell's edge, so its inner side drops first), then falls
         struct Piece
         {
-            public Vector3 offset, size, velocity, spin, hingeAxis;
-            public float delay, hinge;
+            public Vector3 centre, hinge, hingeAxis, velocity, spin;
+            public float tilt, delay, tipTime;
         }
 
         sealed class Fall
         {
-            const float Gravity = 26f;
+            const float Gravity = 24f;
             public Vector3 origin;
             public Piece[] pieces;
-            public Transform[] views;
+            public Shard[] views;
 
             public void Draw(float age)
             {
@@ -178,19 +187,76 @@ namespace CarParty.Modes
                 {
                     ref var p = ref pieces[k];
                     var view = views[k];
-                    if (!view) continue;
-                    float sag = p.delay > 0f ? Mathf.Clamp01(age / p.delay) : 1f;
+                    if (view == null || !view.transform) continue;
+                    float tip = p.tipTime > 0f ? Mathf.Clamp01(age / p.tipTime) : 1f;
+                    tip = tip * tip * (3f - 2f * tip);
+                    var tilt = Quaternion.AngleAxis(p.tilt * tip, p.hingeAxis);
+                    Vector3 at = origin + p.hinge + tilt * (p.centre - p.hinge);
                     float t = Mathf.Max(0f, age - p.delay);
-                    Vector3 at = origin + p.offset + Vector3.down * (0.08f * sag)
-                        + p.velocity * t + 0.5f * Gravity * t * t * Vector3.down;
-                    var turn = Quaternion.AngleAxis(p.hinge * sag * sag, p.hingeAxis) * Quaternion.Euler(p.spin * t);
-                    view.SetPositionAndRotation(at, turn);
+                    at += p.velocity * t + 0.5f * Gravity * t * t * Vector3.down;
+                    view.transform.SetPositionAndRotation(at, Quaternion.Euler(p.spin * t) * tilt);
                 }
             }
         }
 
+        sealed class Shard
+        {
+            public Transform transform;
+            public MeshFilter filter;
+            public MeshRenderer renderer;
+            public Mesh own;
+        }
+
         readonly System.Collections.Generic.Dictionary<int, Fall> falls = new();
-        readonly System.Collections.Generic.Stack<Transform> pool = new();
+        readonly System.Collections.Generic.Stack<Shard> pool = new();
+        static Mesh chipMesh;
+
+        // the shader's hash (SpleefWarning.shader Hash), in floats: frac arithmetic only, so it matches the GPU
+        static float HashOf(float n)
+        {
+            n *= 0.1031f;
+            n -= Mathf.Floor(n);
+            n *= n + 33.33f;
+            n *= n + n;
+            return n - Mathf.Floor(n);
+        }
+
+        // the crack network on the cell, in cell fractions (-0.5..0.5 both ways): impact point, each crack's first, middle and outer point
+        static void Network(int seed, out Vector2 impact, Vector2[] first, Vector2[] middle, Vector2[] outer)
+        {
+            float s = seed * 7.31f;
+            Vector2 c = new Vector2(0.38f, 0.38f) + new Vector2(HashOf(s), HashOf(s + 1.7f)) * 0.24f;
+            float turn = HashOf(s + 3.1f) * 6.2832f;
+            static Vector2 Cell(Vector2 uv) => (uv - new Vector2(0.5f, 0.5f)) * OverlayShare;
+            impact = Cell(c);
+            for (int i = 0; i < Cracks; i++)
+            {
+                float angle = turn + i * 6.2832f / Cracks + (HashOf(s + i * 5.3f) - 0.5f) * 0.8f;
+                var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                var side = new Vector2(-dir.y, dir.x);
+                first[i] = Cell(c + dir * 0.2f + side * (HashOf(s + i * 9.1f) - 0.5f) * 0.12f);
+                middle[i] = Cell(c + dir * 0.42f + side * (HashOf(s + i * 11.7f) - 0.5f) * 0.16f);
+                var far = Cell(c + dir * 0.75f + side * (HashOf(s + i * 13.9f) - 0.5f) * 0.2f);
+                outer[i] = ToEdge(middle[i], far - middle[i]);
+            }
+        }
+
+        // from a point inside the square along a way, to where it leaves the square
+        static Vector2 ToEdge(Vector2 from, Vector2 way)
+        {
+            from = new Vector2(Mathf.Clamp(from.x, -0.49f, 0.49f), Mathf.Clamp(from.y, -0.49f, 0.49f));
+            if (way.sqrMagnitude < 1e-6f) way = from.sqrMagnitude > 1e-6f ? from : Vector2.right;
+            float t = float.MaxValue;
+            if (way.x > 1e-5f) t = Mathf.Min(t, (0.5f - from.x) / way.x);
+            if (way.x < -1e-5f) t = Mathf.Min(t, (-0.5f - from.x) / way.x);
+            if (way.y > 1e-5f) t = Mathf.Min(t, (0.5f - from.y) / way.y);
+            if (way.y < -1e-5f) t = Mathf.Min(t, (-0.5f - from.y) / way.y);
+            return from + way * t;
+        }
+
+        static float AngleAround(Vector2 centre, Vector2 p) => Mathf.Atan2(p.y - centre.y, p.x - centre.x);
+
+        static readonly Vector2[] Corners = { new(0.5f, 0.5f), new(-0.5f, 0.5f), new(-0.5f, -0.5f), new(0.5f, -0.5f) };
 
         void Shatter(int index)
         {
@@ -198,83 +264,220 @@ namespace CarParty.Modes
             var random = new System.Random(index * 7919 + 17);
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
             Vector3 size = cells[index].transform.lossyScale;
-            float[] xs = { -0.5f, -1f / 6f + R(-0.08f, 0.08f), 1f / 6f + R(-0.08f, 0.08f), 0.5f };
-            float[] zs = { -0.5f, -1f / 6f + R(-0.08f, 0.08f), 1f / 6f + R(-0.08f, 0.08f), 0.5f };
-            const int Bits = 4;
-            var pieces = new Piece[9 + Bits];
-            Vector2 crack = new(R(-0.1f, 0.1f), R(-0.1f, 0.1f));
-            for (int a = 0; a < 3; a++)
-                for (int b = 0; b < 3; b++)
-                {
-                    float cx = (xs[a] + xs[a + 1]) * 0.5f, cz = (zs[b] + zs[b + 1]) * 0.5f;
-                    float h = size.y * R(0.7f, 1f);
-                    var p = new Piece
-                    {
-                        offset = new Vector3(cx * size.x, (size.y - h) * 0.5f, cz * size.z),
-                        size = new Vector3((xs[a + 1] - xs[a]) * size.x - R(0.1f, 0.25f), h, (zs[b + 1] - zs[b]) * size.z - R(0.1f, 0.25f)),
-                    };
-                    Vector2 away = new Vector2(cx, cz) - crack;
-                    Vector3 dir = away.sqrMagnitude > 0.001f ? new Vector3(away.x, 0f, away.y).normalized
-                        : Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
-                    p.hingeAxis = Vector3.Cross(Vector3.up, dir);
-                    p.hinge = -R(12f, 28f);
-                    p.delay = away.magnitude * 0.3f + R(0f, 0.07f);
-                    p.velocity = dir * R(0.3f, 1.4f) + Vector3.up * R(-0.6f, 0.4f);
-                    p.spin = new Vector3(R(-140f, 140f), R(-50f, 50f), R(-140f, 140f));
-                    pieces[a * 3 + b] = p;
-                }
-            for (int k = 9; k < pieces.Length; k++)
+            float top = size.y * 0.5f;
+
+            var first = new Vector2[Cracks];
+            var middle = new Vector2[Cracks];
+            var outer = new Vector2[Cracks];
+            Network(index, out var impact, first, middle, outer);
+
+            var plates = new System.Collections.Generic.List<System.Collections.Generic.List<Vector2>>();
+            plates.Add(new System.Collections.Generic.List<Vector2>(first));
+            for (int k = 0; k < Cracks; k++)
             {
-                float s = R(0.3f, 0.75f);
-                Vector3 dir = Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
+                int n = (k + 1) % Cracks;
+                var poly = new System.Collections.Generic.List<Vector2> { first[k], middle[k], outer[k] };
+                // the square's corners between the two cracks, going round the impact point
+                float from = AngleAround(impact, outer[k]);
+                float span = Mathf.Repeat(AngleAround(impact, outer[n]) - from, 6.2832f);
+                var between = new System.Collections.Generic.List<(float, Vector2)>();
+                foreach (var corner in Corners)
+                {
+                    float a = Mathf.Repeat(AngleAround(impact, corner) - from, 6.2832f);
+                    if (a > 0f && a < span) between.Add((a, corner));
+                }
+                between.Sort((x, y) => x.Item1.CompareTo(y.Item1));
+                foreach (var (_, corner) in between) poly.Add(corner);
+                poly.Add(outer[n]);
+                poly.Add(middle[n]);
+                poly.Add(first[n]);
+                plates.Add(poly);
+            }
+
+            var pieces = new Piece[plates.Count + Chips];
+            var fall = new Fall { origin = panels[index].position, pieces = pieces, views = new Shard[pieces.Length] };
+            for (int k = 0; k < plates.Count; k++)
+            {
+                var shard = Take(own: true);
+                Vector2 centre2 = BuildPlate(shard.own, plates[k], size);
+                var centre = new Vector3(centre2.x * size.x, 0f, centre2.y * size.z);
+                var piece = new Piece { centre = centre };
+                if (k == 0)
+                {
+                    // the struck middle goes first, nearly flat
+                    piece.hinge = centre;
+                    piece.hingeAxis = Vector3.Cross(Vector3.up, new Vector3(R(-1f, 1f), 0f, R(-1f, 1f)).normalized + Vector3.forward * 0.01f).normalized;
+                    piece.tilt = R(6f, 14f);
+                    piece.tipTime = 0.12f;
+                    piece.delay = 0.05f;
+                    piece.velocity = Vector3.down * R(0.5f, 1.2f);
+                    piece.spin = new Vector3(R(-25f, 25f), R(-15f, 15f), R(-25f, 25f));
+                }
+                else
+                {
+                    // an outer plate hangs on the cell's edge for a moment, its inner side dropping, then lets go
+                    var away = new Vector3(centre2.x - impact.x, 0f, centre2.y - impact.y);
+                    away = away.sqrMagnitude > 1e-5f ? away.normalized : Vector3.forward;
+                    var edge2 = (outer[k - 1] + outer[k % Cracks]) * 0.5f;
+                    piece.hinge = new Vector3(edge2.x * size.x, top, edge2.y * size.z);
+                    piece.hingeAxis = Vector3.Cross(away, Vector3.up).normalized;
+                    piece.tilt = R(28f, 46f);
+                    piece.tipTime = R(0.3f, 0.42f);
+                    piece.delay = piece.tipTime * R(0.75f, 0.95f) + (k - 1) * 0.035f;
+                    piece.velocity = away * R(0.2f, 0.7f) + Vector3.down * R(0.3f, 0.8f);
+                    piece.spin = new Vector3(R(-45f, 45f), R(-20f, 20f), R(-45f, 45f));
+                }
+                pieces[k] = piece;
+                Dress(shard, index, shadows: true);
+                fall.views[k] = shard;
+            }
+            for (int k = plates.Count; k < pieces.Length; k++)
+            {
+                // small chips knocked off along the cracks
+                int crack = random.Next(Cracks);
+                var at2 = Vector2.Lerp(first[crack], middle[crack], R(0f, 1f));
+                var dir = new Vector3(at2.x - impact.x, 0f, at2.y - impact.y);
+                dir = dir.sqrMagnitude > 1e-5f ? dir.normalized : Vector3.forward;
+                var shard = Take(own: false);
+                if (!chipMesh) chipMesh = BuildChip();
+                shard.filter.sharedMesh = chipMesh;
+                float s = R(0.28f, 0.5f);
+                shard.transform.localScale = new Vector3(s, s * R(0.6f, 0.9f), s * R(0.8f, 1.1f));
                 pieces[k] = new Piece
                 {
-                    offset = new Vector3(crack.x * size.x, size.y * 0.5f - s * 0.5f, crack.y * size.z) + dir * R(0f, 1.2f),
-                    size = new Vector3(s, s * R(0.5f, 1f), s * R(0.6f, 1.2f)),
-                    velocity = dir * R(1.5f, 3.5f) + Vector3.up * R(1.5f, 3.5f),
-                    spin = new Vector3(R(-400f, 400f), R(-400f, 400f), R(-400f, 400f)),
+                    centre = new Vector3(at2.x * size.x, top - 0.1f, at2.y * size.z),
+                    hinge = Vector3.zero,
                     hingeAxis = Vector3.up,
+                    velocity = dir * R(0.8f, 2f) + Vector3.up * R(1.2f, 2.6f),
+                    spin = new Vector3(R(-160f, 160f), R(-90f, 90f), R(-160f, 160f)),
+                    delay = R(0f, 0.08f),
                 };
-            }
-            // start from where the shaking slab had sunk
-            var fall = new Fall { origin = panels[index].position, pieces = pieces, views = new Transform[pieces.Length] };
-            for (int k = 0; k < pieces.Length; k++)
-            {
-                var view = Take();
-                view.localScale = pieces[k].size;
-                var renderer = view.GetComponent<Renderer>();
-                if (materials[index]) renderer.sharedMaterial = materials[index];
-                renderer.shadowCastingMode = k < 9 ? ShadowCastingMode.On : ShadowCastingMode.Off;
-                fall.views[k] = view;
+                Dress(shard, index, shadows: false);
+                fall.views[k] = shard;
             }
             fall.Draw(0f);
             falls[index] = fall;
         }
 
-        Transform Take()
+        void Dress(Shard shard, int index, bool shadows)
         {
-            while (pool.Count > 0)
+            if (materials[index]) shard.renderer.sharedMaterial = materials[index];
+            shard.renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+        }
+
+        // a flat-shaded slab of the plate's outline (cell fractions), the cell's thickness, a seam cut round it; mesh about its
+        // own middle, which it returns (cell fractions)
+        static Vector2 BuildPlate(Mesh mesh, System.Collections.Generic.List<Vector2> outline, Vector3 size)
+        {
+            var c = Vector2.zero;
+            foreach (var p in outline) c += p;
+            c /= outline.Count;
+            int n = outline.Count;
+            var ring = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                var p = new Vector3((outline[i].x - c.x) * size.x, 0f, (outline[i].y - c.y) * size.z);
+                float r = p.magnitude;
+                if (r > Seam) p *= (r - Seam * 0.5f) / r;
+                ring[i] = p;
+            }
+            float h = size.y * 0.5f;
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var normals = new System.Collections.Generic.List<Vector3>();
+            var tris = new System.Collections.Generic.List<int>();
+            void Tri(Vector3 a, Vector3 b, Vector3 d, Vector3 normal)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, d - a), normal) < 0f) (b, d) = (d, b);
+                int o = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(d);
+                normals.Add(normal); normals.Add(normal); normals.Add(normal);
+                tris.Add(o); tris.Add(o + 1); tris.Add(o + 2);
+            }
+            Vector3 up = Vector3.up * h;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 a = ring[i], b = ring[(i + 1) % n];
+                Tri(up, a + up, b + up, Vector3.up);
+                Tri(-up, a - up, b - up, Vector3.down);
+                var side = Vector3.Cross(b - a, Vector3.up).normalized;
+                if (Vector3.Dot(side, (a + b) * 0.5f) < 0f) side = -side;
+                Tri(a + up, b + up, b - up, side);
+                Tri(a + up, b - up, a - up, side);
+            }
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return c;
+        }
+
+        // a small rough chunk: a squashed, uneven octahedron, flat faces
+        static Mesh BuildChip()
+        {
+            var p = new[]
+            {
+                new Vector3(0.5f, 0.05f, 0.1f), new Vector3(-0.45f, -0.05f, -0.05f), new Vector3(0.05f, 0.5f, 0.05f),
+                new Vector3(-0.1f, -0.45f, 0.1f), new Vector3(0.1f, 0f, 0.5f), new Vector3(0f, 0.1f, -0.45f),
+            };
+            int[][] faces = { new[] { 0, 2, 4 }, new[] { 4, 2, 1 }, new[] { 1, 2, 5 }, new[] { 5, 2, 0 }, new[] { 0, 4, 3 }, new[] { 4, 1, 3 }, new[] { 1, 5, 3 }, new[] { 5, 0, 3 } };
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var normals = new System.Collections.Generic.List<Vector3>();
+            var tris = new System.Collections.Generic.List<int>();
+            foreach (var f in faces)
+            {
+                Vector3 a = p[f[0]], b = p[f[1]], c = p[f[2]];
+                var normal = Vector3.Cross(b - a, c - a).normalized;
+                if (Vector3.Dot(normal, a + b + c) < 0f)
+                {
+                    (b, c) = (c, b);
+                    normal = -normal;
+                }
+                int o = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c);
+                normals.Add(normal); normals.Add(normal); normals.Add(normal);
+                tris.Add(o); tris.Add(o + 1); tris.Add(o + 2);
+            }
+            var mesh = new Mesh { name = "SpleefChip", hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        Shard Take(bool own)
+        {
+            Shard shard = null;
+            while (pool.Count > 0 && shard == null)
             {
                 var pooled = pool.Pop();
-                if (!pooled) continue;
-                pooled.gameObject.SetActive(true);
-                return pooled;
+                if (pooled.transform) shard = pooled;
             }
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.name = "CellShard";
-            go.transform.SetParent(root, false);
-            return go.transform;
+            if (shard == null)
+            {
+                var go = new GameObject("CellShard");
+                go.transform.SetParent(root, false);
+                shard = new Shard { transform = go.transform, filter = go.AddComponent<MeshFilter>(), renderer = go.AddComponent<MeshRenderer>() };
+            }
+            shard.transform.gameObject.SetActive(true);
+            shard.transform.localScale = Vector3.one;
+            if (own)
+            {
+                if (!shard.own) shard.own = new Mesh { name = "SpleefPlate", hideFlags = HideFlags.DontSave };
+                shard.filter.sharedMesh = shard.own;
+            }
+            return shard;
         }
 
         void Release(int index)
         {
             if (!falls.Remove(index, out var fall)) return;
-            foreach (var view in fall.views)
+            foreach (var shard in fall.views)
             {
-                if (!view) continue;
-                view.gameObject.SetActive(false);
-                pool.Push(view);
+                if (shard == null || !shard.transform) continue;
+                shard.transform.gameObject.SetActive(false);
+                pool.Push(shard);
             }
         }
 
@@ -299,7 +502,11 @@ namespace CarParty.Modes
         {
             if (warningMaterial) Object.Destroy(warningMaterial);
             foreach (var index in new System.Collections.Generic.List<int>(falls.Keys)) Release(index);
-            foreach (var view in pool) if (view) Object.Destroy(view.gameObject);
+            foreach (var shard in pool)
+            {
+                if (shard.own) Object.Destroy(shard.own);
+                if (shard.transform) Object.Destroy(shard.transform.gameObject);
+            }
             pool.Clear();
         }
     }

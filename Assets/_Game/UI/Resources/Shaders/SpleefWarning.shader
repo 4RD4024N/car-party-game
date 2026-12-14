@@ -46,7 +46,14 @@ Shader "CarParty/SpleefWarning"
                 return output;
             }
 
-            float Hash(float n) { return frac(sin(n * 127.1 + 311.7) * 43758.5453); }
+            // plain arithmetic, no sin: the CPU gets the same numbers (SpleefFloorView breaks the cell along these cracks)
+            float Hash(float n)
+            {
+                n = frac(n * 0.1031);
+                n *= n + 33.33;
+                n *= n + n;
+                return frac(n);
+            }
 
             // distance to the part of a..b grown so far (grow 0..1); far away while it has not started
             float Grown(float2 p, float2 a, float2 b, float grow)
