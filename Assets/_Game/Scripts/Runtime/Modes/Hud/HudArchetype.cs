@@ -25,6 +25,10 @@ namespace CarParty.Modes.Hud
         GapMetres,
         /// <summary>Behind the leader, in seconds ("+1,2").</summary>
         GapSeconds,
+        /// <summary>A lap's time ("1:02,34").</summary>
+        LapTime,
+        /// <summary>Slower than the best lap, to the hundredth ("+0,42").</summary>
+        GapLap,
     }
 
     public enum HudRankState

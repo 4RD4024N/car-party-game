@@ -20,6 +20,8 @@
   "hud.race.finishline": "FINISH",
   "hud.race.finished": "FINISHED · P{a}",
   "hud.race.lap": "LAP {a}/{b}",
+  "hud.lap.last": "LAST {a}",
+  "hud.lap.best": "BEST {a}",
   "hud.race.finallap": "FINAL LAP",
   "hud.race.finallap.big": "FINAL LAP!",
   "hud.race.wrongway": "WRONG WAY",

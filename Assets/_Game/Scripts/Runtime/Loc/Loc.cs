@@ -120,6 +120,16 @@ namespace CarParty.Localization
             return h > 0 ? $"{h}:{m:00}:{s:00}" : $"{m}:{s:00}";
         }
 
+        /// <summary>A lap's time: minutes, seconds and parts of one ("1:02,34").</summary>
+        public static string LapTime(double seconds, int decimals = 2)
+        {
+            double unit = Math.Pow(10, decimals);
+            // rounded first, so 59.996 is a minute and not "0:60,00"
+            double rounded = Math.Round(Math.Max(0.0, seconds) * unit) / unit;
+            int minutes = (int)(rounded / 60.0);
+            return $"{minutes}:{(rounded - minutes * 60.0).ToString("00." + new string('0', decimals), Culture)}";
+        }
+
         public static string Distance(double metres, int decimals = 0) => T("unit.metres", ("v", Number(metres, decimals)));
 
         public static string Speed(double kmh) => T("unit.kmh", ("v", Number(kmh)));

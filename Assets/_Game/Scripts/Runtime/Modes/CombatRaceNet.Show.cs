@@ -932,6 +932,7 @@ namespace CarParty.Modes
             KitFor(user, WeaponType.Teleport)?.Use(hit: done);
             if (done)
             {
+                if (mode) mode.SwapTiming(from, to);
                 Gate(from);
                 Gate(to);
                 if (from == NetworkPlayer.Local || to == NetworkPlayer.Local) CameraShake.Hit(0.22f);

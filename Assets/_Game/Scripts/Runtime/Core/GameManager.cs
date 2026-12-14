@@ -636,6 +636,7 @@ namespace CarParty.Core
                 p.SetInWorld(plays);
                 p.SetBadge(string.Empty);
                 p.SetModeValue(0);
+                p.ClearLaps();
                 p.SetTeamColor();
                 p.SetModelOverride(sameCar);
                 p.SetHandlingBoost(false);
@@ -900,6 +901,7 @@ namespace CarParty.Core
                 p.SetInWorld(true);
                 p.SetBadge(string.Empty);
                 p.SetModeValue(0);
+                p.ClearLaps();
                 p.SetTeamColor();
                 p.SetModelOverride();
                 p.SetHandlingBoost(false);

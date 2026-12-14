@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
 using CarParty.Localization;
+using CarParty.Modes;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
@@ -54,7 +55,19 @@ namespace CarParty.UI.Hud
             else if (players != null)
                 foreach (var p in players)
                     if (p) entries.Add(HudRankEntry.For(p));
+            Lay();
+        }
 
+        /// <summary>The room's own board, without a mode: best laps round its circuit.</summary>
+        public void Refresh(LapCircuit circuit)
+        {
+            entries.Clear();
+            circuit.HudRanks(entries);
+            Lay();
+        }
+
+        void Lay()
+        {
             ordered.Clear();
             bool teams = entries.Any(e => e.Team >= 0);
             ordered.AddRange(teams ? entries.OrderBy(e => e.Team < 0 ? 2 : e.Team) : entries);

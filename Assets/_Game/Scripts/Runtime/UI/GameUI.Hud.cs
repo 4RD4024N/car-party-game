@@ -97,6 +97,8 @@ namespace CarParty.UI
             var topLeft = With(new VisualElement(), "hud-left");
             personalPlate = new HudPersonalPlate();
             topLeft.Add(personalPlate);
+            lapTimes = new HudLapTimes();
+            topLeft.Add(lapTimes);
             tower = new HudTower();
             topLeft.Add(tower);
             hud.Add(topLeft);
@@ -368,7 +370,9 @@ namespace CarParty.UI
             if (race) RefreshLoadingRace(gm);
 
             bool zones = inMatch && !loading && state != GameState.MatchEnd;
-            Show(tower, zones);
+            // the room's circuit: laps and the board, out of the way of the open panel
+            var circuit = view == View.Room && !menuOpen && !park ? Modes.LapCircuit.Active : null;
+            Show(tower, zones || circuit && circuit.HasTimes);
             Show(matchStrip, zones);
             if (zones) matchStrip.Refresh(gm);
             // Tab held, not while typing or over a menu
@@ -526,6 +530,8 @@ namespace CarParty.UI
                 var local = NetworkPlayer.Local;
                 bool playingNow = inMatch && state == GameState.Playing && local;
                 if (zones) tower.Refresh(gm);
+                else if (circuit) tower.Refresh(circuit);
+                lapTimes.Refresh(playingNow ? gm.Mode : null, circuit, local);
                 bool demo = HudDemo.Active;
                 if ((inMatch && state == GameState.Playing) || demo)
                     header.Refresh(inMatch ? gm.Mode : null, playingSince >= 0f ? Time.unscaledTime - playingSince : 0f, demo);

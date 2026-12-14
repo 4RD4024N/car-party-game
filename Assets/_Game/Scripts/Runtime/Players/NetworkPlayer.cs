@@ -68,6 +68,9 @@ namespace CarParty.Players
         readonly NetworkVariable<bool> inputEnabled = new(true);
         readonly NetworkVariable<FixedString32Bytes> badge = new();
         readonly NetworkVariable<int> modeValue = new();
+        // seconds, 0: none yet this round (or since the room opened)
+        readonly NetworkVariable<float> lastLap = new();
+        readonly NetworkVariable<float> bestLap = new();
         // 0..255 for 0..1, the combat race's catch-up
         readonly NetworkVariable<byte> modeHelp = new();
         readonly NetworkVariable<byte> carModel = new();
@@ -196,6 +199,10 @@ namespace CarParty.Players
         string badgeText;
         Unity.Collections.FixedString32Bytes badgeSeen;
         public int ModeValue => modeValue.Value;
+        /// <summary>The last whole lap's time as the host measured it (s); 0: none.</summary>
+        public float LastLap => lastLap.Value;
+        /// <summary>The fastest lap of this round, or of this stay in the room (s); 0: none.</summary>
+        public float BestLap => bestLap.Value;
         /// <summary>Catch-up 0 (none) to 1 (full): a stronger, faster-refilling boost (<see cref="HelpBoostPower"/>).</summary>
         public float ModeHelp => modeHelp.Value / 255f;
         /// <summary>At full <see cref="ModeHelp"/>: extra push, extra refill rate, share of the empty-tank wait cut.</summary>
@@ -1261,6 +1268,21 @@ namespace CarParty.Players
         public void SetModeValue(int value)
         {
             if (IsServer && modeValue.Value != value) modeValue.Value = value;
+        }
+
+        /// <summary>Host: a lap done in this many seconds.</summary>
+        public void SetLap(float seconds)
+        {
+            if (!IsServer || !float.IsFinite(seconds) || seconds <= 0f) return;
+            lastLap.Value = seconds;
+            if (bestLap.Value <= 0f || seconds < bestLap.Value) bestLap.Value = seconds;
+        }
+
+        public void ClearLaps()
+        {
+            if (!IsServer) return;
+            lastLap.Value = 0f;
+            bestLap.Value = 0f;
         }
 
         public void SetModeHelp(float value)

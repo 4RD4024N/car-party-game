@@ -66,6 +66,10 @@ namespace CarParty.Modes
         int hudOrderFrame = -1;
         RaceTrackSet.Track hudOrderTrack;
         readonly Dictionary<RaceTrackSet.Track, float> metresPerGate = new();
+        // every machine: gaps in seconds and the running lap; host: when each car last went over the start line
+        readonly RaceTiming timing = new();
+        bool timingOn;
+        readonly Dictionary<NetworkPlayer, float> lineAt = new();
         RaceTrackSet.Track track;
         NetworkPlayer winner;
         // host: cars in, in arrival order (first is the winner)
@@ -163,6 +167,7 @@ namespace CarParty.Modes
             base.BeginRound(players);
             progress.Clear();
             lastSeen.Clear();
+            lineAt.Clear();
             pathCursor.Clear();
             botHeadway.Clear();
             botTurn.Clear();
@@ -205,6 +210,7 @@ namespace CarParty.Modes
 
                 passed++;
                 progress[p] = passed;
+                if ((passed - 1) % gates.Length == 0) OverTheLine(p, gate);
                 if (passed < TotalGates)
                 {
                     p.SetModeValue(passed);
@@ -222,6 +228,14 @@ namespace CarParty.Modes
                 }
                 p.SetInWorld(false);
             }
+        }
+
+        /// <summary>Host: a car counted at the start gate; a lap ends there if it began one, and the next begins.</summary>
+        void OverTheLine(NetworkPlayer p, Transform gate)
+        {
+            float at = RaceTiming.LineTime(gate, p.transform.position, p.Car ? p.Car.Velocity : Vector3.zero, Time.time);
+            if (lineAt.TryGetValue(p, out float before)) p.SetLap(at - before);
+            lineAt[p] = at;
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
@@ -288,7 +302,14 @@ namespace CarParty.Modes
                 pathCursor.Remove(p);
                 botHeadway.Remove(p);
             }
+            // the lap goes with the place: the one sent ahead has not driven it in no time
+            bool hasA = lineAt.Remove(a, out float la), hasB = lineAt.Remove(b, out float lb);
+            if (hasB) lineAt[a] = lb;
+            if (hasA) lineAt[b] = la;
         }
+
+        /// <summary>Every machine, told by the host: two cars traded places, so their times along the road trade too.</summary>
+        public void SwapTiming(NetworkPlayer a, NetworkPlayer b) => timing.Swap(a, b);
 
         /// <summary>Host: metres along the road each racing car is behind the first racing car (that one 0); cars out of the world are not listed.</summary>
         protected void GapsBehindLeader(Dictionary<NetworkPlayer, float> into)
@@ -313,6 +334,7 @@ namespace CarParty.Modes
             finishers.Remove(player);
             progress.Remove(player);
             lastSeen.Remove(player);
+            lineAt.Remove(player);
             pathCursor.Remove(player);
             botHeadway.Remove(player);
             botTurn.Remove(player);
@@ -356,8 +378,22 @@ namespace CarParty.Modes
             {
                 entry.State = HudRankState.Finished;
                 entry.ValueKey = "hud.state.finished";
+                // in behind the winner: by how much (too close for a tenth: just in)
+                if (entry.Rank > 1 && timing.Gap(order[0], player, totalGates, out float lost) && lost >= 0.05f)
+                {
+                    entry.ValueKey = null;
+                    entry.Kind = HudValueKind.GapSeconds;
+                    entry.Value = lost;
+                }
                 return entry;
             }
+            if (order.Count > 0 && order[0] != player && timing.Gap(order[0], player, totalGates, out float gap))
+            {
+                entry.Kind = HudValueKind.GapSeconds;
+                entry.Value = gap;
+                return entry;
+            }
+            // the leader was never seen where this car is (the grid, joined late): metres
             NetworkPlayer reference = null;
             foreach (var p in order)
                 if (p.ModeValue < TotalGatesOf(shown))
@@ -432,9 +468,41 @@ namespace CarParty.Modes
             if (gateWatch.Missed || wrongWayFor > 1.2f || stillFor > 3f) into.Hint = new HudText("hud.hint.reset");
         }
 
-        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        public override void FillHudLaps(NetworkPlayer local, HudLaps into)
         {
             if (!local) return;
+            var shown = ShownTrack(local);
+            int gateCount = GatesOf(shown).Length, total = TotalGatesOf(shown);
+            if (gateCount == 0) return;
+            into.On = true;
+            into.TakeLaps(local);
+            if (local.ModeValue < total) into.Running = timing.RunningLap(local);
+            var order = HudOrder(NetworkPlayer.All, shown);
+            int at = order.IndexOf(local);
+            if (at < 0) return;
+            if (at > 0 && timing.Gap(order[at - 1], local, total, out float ahead)) (into.Ahead, into.AheadGap) = (order[at - 1], ahead);
+            if (at + 1 < order.Count && timing.Gap(local, order[at + 1], total, out float behind)) (into.Behind, into.BehindGap) = (order[at + 1], behind);
+        }
+
+        /// <summary>Every machine, per frame while the round runs: where every car is, for the gaps. Kept as it was at the round's end.</summary>
+        void ObserveTiming(bool racing, GameState state, RaceTrackSet.Track shown)
+        {
+            bool running = racing && state == GameState.Playing;
+            // kept through the round's end, gone before the next one's grid
+            if (running && !timingOn || !racing || state is not (GameState.Playing or GameState.RoundEnd)) timing.Clear();
+            timingOn = running;
+            int gateCount = GatesOf(shown).Length;
+            if (!running || gateCount == 0) return;
+            int total = TotalGatesOf(shown);
+            foreach (var p in NetworkPlayer.All)
+                if (p && (p.IsInWorld || p.ModeValue >= total))
+                    timing.Observe(p, p.ModeValue, gateCount, Mathf.Min(total, RaceProgress(shown, p.ModeValue, p.transform.position)), Time.time);
+        }
+
+        // the arches and the road show the way; only a gate driven past is pointed out, as it lies behind the car
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!local || !gateWatch.Missed) return;
             var shown = ShownTrack(local);
             var gates = GatesOf(shown);
             int passed = local.ModeValue, total = TotalGatesOf(shown);
@@ -727,6 +795,7 @@ namespace CarParty.Modes
             var shown = racing ? PresentedTrack(local) : null;
             var gates = GatesOf(shown);
             UpdateCues(racing && gm.State == GameState.Playing, local, shown);
+            ObserveTiming(racing, racing ? gm.State : GameState.Lobby, shown);
             int next = racing && gates.Length > 0 && local.ModeValue < TotalGatesOf(shown) ? local.ModeValue % gates.Length : -1;
             int green = racing && Time.time < greenUntil ? greenGate : -1;
             if (next == highlighted && shown == highlightedTrack && green == highlightedGreen) return;

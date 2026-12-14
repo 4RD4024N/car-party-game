@@ -3,6 +3,7 @@
     "rootNamespace": "CarParty.Tests",
     "references": [
         "CarParty.Runtime",
+        "Unity.Netcode.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

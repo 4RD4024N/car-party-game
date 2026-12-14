@@ -444,6 +444,9 @@ namespace CarParty.Modes
         /// <summary>Any machine: <paramref name="local"/>'s own plate.</summary>
         public virtual void FillHudPersonal(NetworkPlayer local, HudPersonal into) { }
 
+        /// <summary>Any machine: <paramref name="local"/>'s lap times and the gaps to the cars around it; off, no plate.</summary>
+        public virtual void FillHudLaps(NetworkPlayer local, HudLaps into) { }
+
         /// <summary>Any machine: <paramref name="local"/>'s items and abilities (zone F); none, no plate.</summary>
         public virtual void FillHudSlots(NetworkPlayer local, List<HudSlot> into) { }
 

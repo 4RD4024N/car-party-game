@@ -3931,6 +3931,62 @@
     background-color: var(--green-plate);
 }
 
+/* lap clock, last and best lap, and the gaps to the cars around (race, the room's circuit) */
+.lap-times {
+    align-items: flex-start;
+    margin-bottom: 12px;
+}
+
+.lap-running {
+    font-size: var(--fs-head);
+    margin: 0;
+    padding: 0 0 0 2px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    color: rgb(255, 255, 255);
+}
+
+.lap-running--done {
+    color: var(--accent);
+}
+
+.lap-running--best {
+    color: var(--green-text);
+}
+
+.lap-row {
+    flex-direction: row;
+    margin-top: 4px;
+}
+
+.lap-small {
+    font-size: var(--fs-small);
+    margin: 0 4px 0 0;
+    padding: 4px 12px;
+    max-width: 176px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    background-color: var(--plate);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.lap-best {
+    border-left-width: 3px;
+    border-left-color: var(--green-lit);
+}
+
+.lap-gap--ahead {
+    border-left-width: 3px;
+    border-left-color: var(--red);
+}
+
+.lap-gap--behind {
+    border-left-width: 3px;
+    border-left-color: var(--text-soft);
+}
+
 .personal-hint {
     font-size: var(--fs-body);
     margin-top: 8px;

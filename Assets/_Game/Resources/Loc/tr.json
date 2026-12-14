@@ -20,6 +20,8 @@
   "hud.race.finishline": "BİTİŞ",
   "hud.race.finished": "BİTİRDİN · {a}.",
   "hud.race.lap": "TUR {a}/{b}",
+  "hud.lap.last": "SON {a}",
+  "hud.lap.best": "EN İYİ {a}",
   "hud.race.finallap": "SON TUR",
   "hud.race.finallap.big": "SON TUR!",
   "hud.race.wrongway": "TERS YÖN",

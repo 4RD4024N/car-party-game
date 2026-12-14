@@ -82,6 +82,7 @@ namespace CarParty.UI
         Hud.HudStartShow startShow;
         // zones from UI_HUD_PLAN: A standings, B under the clock, C match points, G personal plate
         HudTower tower;
+        HudLapTimes lapTimes;
         HudHeader header;
         HudMatchStrip matchStrip;
         HudPersonalPlate personalPlate;
