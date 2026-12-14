@@ -490,14 +490,20 @@ def pine_cards(um, x, y, z, h, rnd):
 
 
 def tree(mb, x, y, z, h, rnd, leaves=("3b5a35", "4e7343", "4f7a44"), trunk="5e4a36"):
-    """Round crowned tree: trunk and three noisy lobes."""
-    S.cylz(mb, x, y, z, z + h * 0.5, 0.22, 0.14, 6, trunk)
-    r = h * 0.3
+    """Pine in the race tracks' style: trunk and three stacked five-sided cones (sharp faces, no round crown)."""
+    S.cylz(mb, x, y, z, z + h * 0.3, 0.24, 0.18, 5, trunk)
+    u = [rnd.random() for _ in range(9)]  # the old round tree drew nine, so the rest of the map stays where it was
+    r = h * 0.27 * (0.9 + 0.2 * u[1])
+    turn = TAU * u[0]
     for k in range(3):
-        a = rnd.uniform(0, TAU)
-        o = r * 0.45 if k else 0.0
-        boulder(mb, (x + o * math.cos(a), y + o * math.sin(a), z + h * (0.62 + 0.1 * k)), r * rnd.uniform(0.8, 1.1), leaves,
-                seed=rnd.uniform(0, 50), squash=(1, 1, 0.85), rough=0.3, sub=1 if h < 7 else 2)
+        z0, z1 = z + h * (0.18 + 0.22 * k), z + h * (0.62 + 0.19 * k)
+        rk = r * (1.0 - 0.24 * k)
+        col = leaves[k % len(leaves)]
+        ring = [(x + rk * math.cos(turn + TAU * i / 5 + k * 0.6), y + rk * math.sin(turn + TAU * i / 5 + k * 0.6)) for i in range(5)]
+        for i in range(5):
+            j = (i + 1) % 5
+            mb.face([(ring[i][0], ring[i][1], z0), (ring[j][0], ring[j][1], z0), (x, y, z1)], col, away=(x, y, (z0 + z1) / 2))
+        mb.face([(p[0], p[1], z0) for p in reversed(ring)], col, hint=(0, 0, -1))
 
 
 def tower(um, mb, x, y, w, d, h, rnd, roof="2c2e33", z0=0.0, tile=48.0, glow=None, cap=True):

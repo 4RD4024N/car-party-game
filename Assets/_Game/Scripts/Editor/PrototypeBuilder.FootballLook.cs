@@ -98,38 +98,42 @@ namespace CarParty.EditorTools
             m.renderQueue = (int)RenderQueue.AlphaTest;
         }
 
-        // the whole pitch in one map (colour, markings, wear; smoothness in a second map) with a tiling close-up detail over it.
+        // the whole pitch in one flat map (colour and markings), matte: no smoothness map, no close-up detail (docs/ART_DIRECTION.md).
         // Its name decides the drive surface: only the grass one is called a pitch.
-        // gloss: false drops the smoothness map (its puddles) for one flat smoothness
-        static Material FootballPitchMaterial(string theme, string detail, float detailTile, float smoothness, float detailBump = 1f, float emission = 0f, bool gloss = true)
+        static Material FootballPitchMaterial(string theme, float smoothness = 0.3f, float emission = 0f)
         {
             var m = FootballMat(theme == "Stadium" ? "FootballPitch_Stadium" : "FootballFloor_" + theme, UrpLit);
             LitMaps(m, FootballTex("Pitch_" + theme, clamp: true, max: 4096), null, smoothness, false);
-            m.SetTexture("_MetallicGlossMap", gloss ? FootballTex("Pitch_" + theme + "_M", linear: true, clamp: true) : null);
-            CoreUtils.SetKeyword(m, "_METALLICSPECGLOSSMAP", gloss);
-            m.SetTexture("_DetailAlbedoMap", FootballTex("Detail_" + detail, linear: true));
-            m.SetTexture("_DetailNormalMap", FootballTex("Detail_" + detail + "_N", normal: true));
-            // the pitch maps cover 100 x 64 m (football_kit.py PITCH_UV)
-            var tiling = new Vector2(100f / detailTile, 64f / detailTile);
-            m.SetTextureScale("_DetailAlbedoMap", tiling);
-            m.SetFloat("_DetailAlbedoMapScale", 1f);
-            m.SetFloat("_DetailNormalMapScale", detailBump);
-            m.EnableKeyword("_DETAIL_MULX2");
+            LitFlat(m, smoothness);
             if (emission > 0f) LitEmission(m, FootballTex("Pitch_" + theme + "_E", clamp: true), Color.white * emission);
             return m;
         }
 
-        // tiling ground (sand, snow, basalt, lawn, paving): the model's UVs are already in tiles
-        static Material FootballGroundMaterial(string name, float smoothness, float bump = 1f, float emission = 0f, Color? tint = null, string variant = "")
+        // tiling ground (sand, snow, basalt, lawn, paving), matte and without relief: the model's UVs are already in tiles
+        static Material FootballGroundMaterial(string name, Color? tint = null, string variant = "")
         {
             var m = FootballMat("FootballGround_" + name + variant, UrpLit);
-            LitMaps(m, FootballTex("Ground_" + name), FootballTex("Ground_" + name + "_N", normal: true), smoothness, true, bump);
+            LitMaps(m, FootballTex("Ground_" + name), null, 0.3f, false);
+            LitFlat(m, 0.3f);
             if (tint.HasValue) m.SetColor("_BaseColor", tint.Value);
-            if (emission > 0f) LitEmission(m, FootballTex("Ground_" + name + "_E"), Color.white * emission);
             return m;
         }
 
-        static Material FootballGlassMaterial(string name, Color colour, float smoothness = 0.92f)
+        // a kept material back to plain matte: the gloss, detail and glow maps an earlier build gave it are taken off
+        static void LitFlat(Material m, float smoothness)
+        {
+            m.SetTexture("_MetallicGlossMap", null);
+            m.DisableKeyword("_METALLICSPECGLOSSMAP");
+            m.SetTexture("_DetailAlbedoMap", null);
+            m.SetTexture("_DetailNormalMap", null);
+            m.DisableKeyword("_DETAIL_MULX2");
+            m.SetTexture("_EmissionMap", null);
+            m.SetColor("_EmissionColor", Color.black);
+            m.DisableKeyword("_EMISSION");
+            LitMatte(m, smoothness);
+        }
+
+        static Material FootballGlassMaterial(string name, Color colour, float smoothness = 0.8f)
         {
             var m = FootballMat("FootballGlass_" + name, UrpLit);
             m.SetColor("_BaseColor", colour);
@@ -171,7 +175,8 @@ namespace CarParty.EditorTools
         static Material FootballFacadeMaterial(string name, Color tint, float windows)
         {
             var m = FootballMat("FootballFacade_" + name, UrpLit);
-            LitMaps(m, FootballTex("Facade"), null, 0.9f, true);
+            // smoothness from the map's alpha: wall 0.3, window glass 0.8
+            LitMaps(m, FootballTex("Facade"), null, 1f, true);
             m.SetColor("_BaseColor", tint);
             LitEmission(m, FootballTex("Facade_E"), Color.white * windows);
             return m;
@@ -232,12 +237,20 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        static Material FootballBeamMaterial(string name, Color colour, string texture = "Beam")
+        // light cones and pools are off the list (art rules): the lamps light the pitch, no beam is drawn
+        static void FootballNoBeams(FootballPitch pitch)
         {
-            var m = FootballMat("FootballBeam_" + name, "CarParty/Football Beam");
-            m.SetTexture("_MainTex", FootballTex(texture, linear: true, clamp: true));
-            m.SetColor("_Color", colour);
-            return m;
+            foreach (var r in pitch.root.GetComponentsInChildren<Renderer>(true))
+                if (r.name.StartsWith("DECO_beams")) r.enabled = false;
+        }
+
+        // the model's palette meshes in the race tracks' look (clean paint, slate asphalt, the tracks' grass) instead of the city palette
+        static void FootballTrackPalette(Transform root)
+        {
+            var city = PaletteMaterial();
+            var track = ParkTrackPalette();
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                if (r.sharedMaterial == city) r.sharedMaterial = track;
         }
 
         // first matching name prefix wins; a null material keeps the palette

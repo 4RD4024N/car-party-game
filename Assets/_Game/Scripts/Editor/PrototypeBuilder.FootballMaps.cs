@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
     /// <summary>The five football maps. Each is one model on the shared pitch (ArtSource/Arenas/_build/football_shell.py, same size everywhere) and a theme's light, sky and life over it.</summary>
     public static partial class PrototypeBuilder
     {
-        const int FootballMapsVersion = 7;
+        const int FootballMapsVersion = 9;
         const string FootballStampPrefix = "FootballMap ";
         // FootballMode's serialized goal line, half mouth and mouth height; the shared pitch is modelled to them (football_shell.py HX, MH, GH)
         const float FootballGoalLine = 41f, FootballGoalHalfWidth = 7f, FootballGoalHeight = 6f;
@@ -151,7 +151,9 @@ namespace CarParty.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var pitch = BuildFootballPitch(FootballMapModel(theme));
             new GameObject(FootballStampPrefix + theme + " #" + FootballMapStamp(theme));
+            FootballTrackPalette(pitch.root);
             dress(pitch);
+            FootballNoBeams(pitch);
             FootballKillVolume(pitch.root, pitch.frame.position);
 
             string component = $"{typeof(FootballMode).FullName}, {typeof(FootballMode).Assembly.GetName().Name}";
@@ -273,26 +275,24 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // dusk sky, but the key light is the lamp banks: a steep white light with short shadows under the cars (the bowl casts none)
+        // dusk sky over a night match (the rules' night sun: 42 degrees, pale blue); the lamp banks are the key light
         static void DressFootballStadium(FootballPitch pitch)
         {
-            pitch.root.gameObject.AddComponent<DriftAtmosphere>().Sky(SkyStyle.Dusk).OwnSun().Configure(new Vector3(64f, -30f, 0f), new Color(1f, 0.96f, 0.9f), 0.62f,
+            pitch.root.gameObject.AddComponent<DriftAtmosphere>().Sky(SkyStyle.Dusk).OwnSun().Configure(new Vector3(42f, -30f, 0f), new Color(0.72f, 0.8f, 1f), 0.58f,
                 new Color(0.42f, 0.36f, 0.46f), 0.0013f, new Color(0.13f, 0.19f, 0.42f),
                 new Color(0.34f, 0.4f, 0.62f), new Color(0.56f, 0.46f, 0.46f), new Color(0.2f, 0.18f, 0.2f), 1.1f);
             FootballFloodlights(pitch, 84f, 52f, 150f, 1300f, 0.22f, 0f);
-            var grass = FootballPitchMaterial("Stadium", "Grass", 2f, 1f, 1.2f);
+            var grass = FootballPitchMaterial("Stadium");
             FootballSkin(pitch,
                 ("ROAD_pitch", grass, true), ("ROAD_goal_", grass, true),
                 ("DECO_boards_glass", FootballGlassMaterial("Clear", new Color(0.75f, 0.88f, 0.95f, 0.1f)), false),
                 ("DECO_ads_", FootballAdsMaterial("Led", 1.1f), false),
-                ("DECO_beams_pools", FootballBeamMaterial("StadiumPools", new Color(1f, 0.8f, 0.5f) * 0.35f, "Pool"), false),
-                ("DECO_beams", FootballBeamMaterial("Stadium", new Color(1f, 0.95f, 0.85f) * 0.1f), false),
                 ("DECO_bowl", null, false), ("DECO_roof", null, false), ("DECO_steel", null, false), ("DECO_crowd", null, false),
                 ("DECO_glow_", PaletteGlow("Stadium", 2.2f), false),
                 ("BLD_facade", FootballFacadeMaterial("Dusk", new Color(0.8f, 0.78f, 0.85f), 1.3f), false),
                 ("DECO_skyline", FootballSkylineMaterial("Dusk", new Color(1f, 0.85f, 0.95f)), false),
-                ("DECO_ground_Paving", FootballGroundMaterial("Paving", 1f), true),
-                ("DECO_ground_Lawn", FootballGroundMaterial("Lawn", 1f), true));
+                ("DECO_ground_Paving", FootballGroundMaterial("Paving"), true),
+                ("DECO_ground_Lawn", FootballGroundMaterial("Lawn"), true));
             FootballGrade(pitch, "Stadium", 0.75f, 1f, 0.1f, 12f, 10f, new Color(1f, 0.97f, 0.94f), 6f, 0.24f);
             FootballReflections(pitch);
             FootballLife(pitch);
@@ -309,14 +309,9 @@ namespace CarParty.EditorTools
             foreach (var (z, colour) in new[] { (1f, new Color(1f, 0.25f, 0.85f)), (-1f, new Color(0.15f, 0.9f, 1f)) })
                 foreach (float x in new[] { -28f, 28f })
                     FootballPointLight(lights, pitch.frame.TransformPoint(new Vector3(x, 7f, z * 38f)), colour, 22f, 60f);
-            var court = FootballPitchMaterial("Street", "Asphalt", 1.5f, 0.3f, 0.5f, gloss: false);
-            LitMatte(court);
-            var roof = FootballGroundMaterial("Paving", 0.3f, 0.6f, 0f, new Color(0.5f, 0.5f, 0.56f), "Wet");
-            roof.SetFloat("_SmoothnessTextureChannel", 0f);
-            roof.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
-            LitMatte(roof);
-            var street = FootballGroundMaterial("Paving", 0.3f, 0.6f, 0f, new Color(0.22f, 0.22f, 0.28f), "Street");
-            LitMatte(street);
+            var court = FootballPitchMaterial("Street");
+            var roof = FootballGroundMaterial("Paving", new Color(0.5f, 0.5f, 0.56f), "Wet");
+            var street = FootballGroundMaterial("Paving", new Color(0.22f, 0.22f, 0.28f), "Street");
             FootballSkin(pitch,
                 ("ROAD_pitch", court, true), ("ROAD_goal_", court, true),
                 ("DECO_boards_fence", FootballCutoutMaterial("Fence", new Color(0.75f, 0.78f, 0.82f), 0.5f, 0.4f, "Steel"), false),
@@ -327,9 +322,6 @@ namespace CarParty.EditorTools
                 ("DECO_ground_Paving_street", street, false),
                 ("DECO_ground_Paving", roof, true));
             pitch.root.gameObject.AddComponent<FootballSmoke>().Configure(FindAllPrefixed(pitch.root, "MK_STEAM_"), 1.3f);
-            // light cones are off the list (art rules): the lamps light the court, no beam is drawn
-            foreach (var r in pitch.root.GetComponentsInChildren<Renderer>(true))
-                if (r.name.StartsWith("DECO_beams")) r.enabled = false;
             FootballGrade(pitch, "Street", 0.7f, 1.1f, 0.35f, 12f, 16f, new Color(0.95f, 0.96f, 1.06f), -8f, 0.3f);
             FootballReflections(pitch, 0.5f);
             FootballLife(pitch, 0.05f);

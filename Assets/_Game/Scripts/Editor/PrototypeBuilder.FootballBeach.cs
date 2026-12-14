@@ -17,13 +17,13 @@ namespace CarParty.EditorTools
             root.gameObject.AddComponent<DriftAtmosphere>().Sky(SkyStyle.GoldenHour).Configure(new Vector3(19f, 215f, 0f), new Color(1f, 0.88f, 0.74f), 1.3f,
                 new Color(0.93f, 0.8f, 0.72f), 0.0008f, new Color(0.36f, 0.56f, 0.9f),
                 new Color(0.5f, 0.64f, 0.92f), new Color(0.9f, 0.76f, 0.64f), new Color(0.5f, 0.42f, 0.36f), 1f);
-            var sand = FootballPitchMaterial("Beach", "Sand", 1.4f, 1f, 1f);
+            var sand = FootballPitchMaterial("Beach");
             FootballSkin(pitch,
                 ("ROAD_pitch", sand, true), ("ROAD_goal_", sand, true),
                 ("DECO_boards_net", FootballCutoutMaterial("Fence", new Color(1.5f, 1.4f, 1.15f), 0.1f, 0.4f, "Rope"), false),
                 ("DECO_ads_", FootballAdsMaterial("Painted", 0f), true),
                 ("DECO_fronds", FootballCutoutMaterial("Frond", Color.white, 0.25f), true),
-                ("DECO_ground_Sand", FootballGroundMaterial("Sand", 1f), true),
+                ("DECO_ground_Sand", FootballGroundMaterial("Sand"), true),
                 ("WATER_sea", FootballWaterMaterial("Lagoon", new Color(0.01f, 0.16f, 0.3f), new Color(0.06f, 0.6f, 0.62f), new Color(0.4f, 0.6f, 0.9f), 0.08f, 6f, 1.1f), false),
                 ("DECO_islands", FootballTerrainMaterial("Islands", pitch, new Color(0.17f, 0.3f, 0.1f), new Color(0.38f, 0.34f, 0.28f), new Color(0.8f, 0.68f, 0.46f),
                     new Vector2(0.6f, 0.82f), 1.6f, 2.5f, false, Color.black, 30f), false));

@@ -16,7 +16,7 @@ namespace CarParty.EditorTools
         {
             var root = pitch.root;
             var glow = VolcanoGlowMaterial();
-            var floor = FootballPitchMaterial("Volcano", "Rock", 2.5f, 1f, 0.8f, 2f);
+            var floor = FootballPitchMaterial("Volcano", emission: 2f);
             var fall = FootballLavaMaterial("Fall", 1f, new Vector2(0f, -0.4f), 4.5f, 0.52f, true);
             FootballSkin(pitch,
                 ("ROAD_pitch", floor, true), ("ROAD_goal_", floor, true),
@@ -24,7 +24,7 @@ namespace CarParty.EditorTools
                 ("DECO_lavaflow_fall", fall, false),
                 ("DECO_glow_", glow, false), ("DECO_vent_glow_", glow, false),
                 ("DECO_boards_bars", FootballCutoutMaterial("Fence", new Color(0.3f, 0.26f, 0.24f), 0.45f, 0.4f, "Iron"), false),
-                ("DECO_ground_Basalt", FootballGroundMaterial("Basalt", 1f, 1.2f, 0.8f), true),
+                ("DECO_ground_Basalt", FootballGroundMaterial("Basalt"), true),
                 ("DECO_caldera", FootballTerrainMaterial("Caldera", pitch, new Color(0.11f, 0.09f, 0.085f), new Color(0.06f, 0.05f, 0.05f), new Color(0.2f, 0.035f, 0.02f),
                     new Vector2(0.5f, 0.75f), 14f, 26f, false, new Color(1.3f, 0.26f, 0.04f), 34f), false));
             FootballGrade(pitch, "Volcano", 1.3f, 0.9f, 0.4f, 16f, 10f, new Color(1f, 0.95f, 0.9f), 10f, 0.32f);
@@ -54,8 +54,8 @@ namespace CarParty.EditorTools
                     core ? core.GetComponentsInChildren<Renderer>(true) : new Renderer[0], light, pitch.frame);
             }
 
-            // dusk: low red sun, red-brown haze, orange ground light (lava under everything)
-            root.gameObject.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(46f, -62f, 0f), new Color(1f, 0.55f, 0.36f), 0.95f,
+            // evening (the rules' 19 degrees, peach, 1.3) over red-brown haze, orange ground light (lava under everything)
+            root.gameObject.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(19f, -62f, 0f), new Color(1f, 0.74f, 0.58f), 1.3f,
                 new Color(0.3f, 0.11f, 0.07f), 0.0026f, new Color(0.26f, 0.1f, 0.07f),
                 new Color(0.62f, 0.34f, 0.26f), new Color(0.6f, 0.28f, 0.16f), new Color(0.95f, 0.38f, 0.12f), 1.45f);
             // lamps down by the lava shining up the mesa, no shadows
