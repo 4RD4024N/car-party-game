@@ -373,11 +373,15 @@ namespace CarParty.Cameras
                 else if (pad.rightShoulder.isPressed) lookingBack = true;
             }
             if (ModeOverride) lookingBack = false;
+            // d-pad up held: the right stick picks an emote instead
+            Vector2 stick = pad != null && !pad.dpad.up.isPressed ? pad.rightStick.ReadValue() : Vector2.zero;
+            bool stickLook = target && stick != Vector2.zero && Mode != CarCameraMode.Hood && !ModeOverride;
+            if (stickLook) mouseLook.StepStick(stick, Time.unscaledDeltaTime);
             var mouse = Mouse.current;
             if (!target || mouse == null || FreeMouse && !mouse.rightButton.isPressed)
             {
                 ReleaseMouse();
-                mouseLook.Step(Vector2.zero, Time.unscaledDeltaTime);
+                if (!stickLook) mouseLook.Step(Vector2.zero, Time.unscaledDeltaTime);
                 return;
             }
             if (!looking)
@@ -391,7 +395,7 @@ namespace CarParty.Cameras
             }
             // hood view follows the car, not the mouse (nor a mode's fixed camera)
             if (Mode == CarCameraMode.Hood || ModeOverride) mouseLook.Reset();
-            else mouseLook.Step(mouse.delta.ReadValue(), Time.unscaledDeltaTime);
+            else if (!stickLook) mouseLook.Step(mouse.delta.ReadValue(), Time.unscaledDeltaTime);
         }
 
         // results are up: free the mouse for their buttons without Esc; the next look takes it back

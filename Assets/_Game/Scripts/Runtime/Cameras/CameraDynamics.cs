@@ -33,6 +33,8 @@ namespace CarParty.Cameras
     public class CameraLook
     {
         public float sensitivity = 0.15f;
+        [Tooltip("Degrees per second with the pad's right stick pushed all the way: sideways, up and down.")]
+        public Vector2 stickSpeed = new(170f, 90f);
         public float idleDelay = 1.5f;
         public float recenterSmoothTime = 0.6f;
         public float Yaw { get; private set; }
@@ -45,11 +47,7 @@ namespace CarParty.Cameras
         {
             if (delta.sqrMagnitude > 0.01f)
             {
-                idleTime = yawVelocity = pitchVelocity = 0f;
-                float turn = sensitivity * GraphicsOptions.LookSensitivity.Value;
-                float vertical = GraphicsOptions.InvertLook.Value > 0f ? -1f : 1f;
-                Yaw = Mathf.DeltaAngle(0f, Yaw + delta.x * turn);
-                Pitch = Mathf.Clamp(Pitch - delta.y * turn * vertical, -30f, 55f);
+                Turn(delta * sensitivity);
                 return;
             }
             idleTime += dt;
@@ -57,6 +55,18 @@ namespace CarParty.Cameras
             if (returnTime <= 0f) return;
             Yaw = Mathf.DeltaAngle(0f, Mathf.SmoothDampAngle(Yaw, 0f, ref yawVelocity, recenterSmoothTime, Mathf.Infinity, returnTime));
             Pitch = Mathf.SmoothDamp(Pitch, 0f, ref pitchVelocity, recenterSmoothTime, Mathf.Infinity, returnTime);
+        }
+
+        /// <summary>The pad's right stick: how far it is pushed is how fast the view turns, finer near the middle.</summary>
+        public void StepStick(Vector2 stick, float dt) => Turn(Vector2.Scale(stick * stick.magnitude, stickSpeed) * dt);
+
+        void Turn(Vector2 degrees)
+        {
+            idleTime = yawVelocity = pitchVelocity = 0f;
+            degrees *= GraphicsOptions.LookSensitivity.Value;
+            float vertical = GraphicsOptions.InvertLook.Value > 0f ? -1f : 1f;
+            Yaw = Mathf.DeltaAngle(0f, Yaw + degrees.x);
+            Pitch = Mathf.Clamp(Pitch - degrees.y * vertical, -30f, 55f);
         }
     }
 
