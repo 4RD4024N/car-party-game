@@ -96,14 +96,6 @@ def blur(img, sigma, wrap=True):
     return np.stack([blur(img[..., i], sigma) for i in range(img.shape[2])], axis=-1)
 
 
-def normal_map(height, k, wrap_x=True, wrap_y=True):
-    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5 if wrap_x else np.gradient(height, axis=1)
-    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5 if wrap_y else np.gradient(height, axis=0)
-    nx, ny = -dx * k, -dy * k
-    inv = 1.0 / np.sqrt(nx * nx + ny * ny + 1.0)
-    return np.stack([nx * inv * 0.5 + 0.5, ny * inv * 0.5 + 0.5, inv * 0.5 + 0.5], axis=-1).astype(np.float32)
-
-
 def C(*v):
     return np.array(v, np.float32)
 
@@ -113,7 +105,6 @@ def mixc(a, b, t):
 
 
 NOISE = fbm((512, 512), beta=1.6, seed=901, wl_max=64)
-NOISE_F = fbm((512, 512), beta=0.8, seed=902, wl_max=10)
 
 # ---------------------------------------------------------------- palette (sRGB)
 
@@ -223,7 +214,7 @@ def noise_at(X, Y, field=None, scale=1.0):
     return f[(Y * scale).astype(np.int32) % f.shape[0], (X * scale).astype(np.int32) % f.shape[1]]
 
 
-def leaf_paint(c0, c1, rib=RIB, fold=0.14, veins=7, vein_amt=0.07, edge=0.2, dry_edge=None, spots=0.0, rib_w=0.1, gain=1.0, hk=5.0):
+def leaf_paint(c0, c1, rib=RIB, fold=0.14, veins=7, vein_amt=0.07, edge=0.2, dry_edge=None, rib_w=0.1, gain=1.0, hk=5.0):
     """Colour and height of a corn blade: s runs root to tip, q across (-1..1)."""
 
     def paint(s, q, X, Y):
@@ -237,9 +228,6 @@ def leaf_paint(c0, c1, rib=RIB, fold=0.14, veins=7, vein_amt=0.07, edge=0.2, dry
         if dry_edge is not None:
             k = np.clip(smooth(0.35, 1.0, aq) * 0.7 + smooth(0.55, 1.0, s) * 0.8 + (n - 0.5) * 0.6, 0.0, 1.0) * dry_edge[1]
             col = col + (dry_edge[0] * (0.85 + 0.3 * n[..., None]) - col) * k[..., None]
-        if spots > 0.0:
-            sp = smooth(0.66, 0.8, noise_at(X, Y, NOISE_F, 0.7)) * spots
-            col = col + (DRY_C - col) * sp[..., None]
         m = np.exp(-(q / rib_w) ** 2) * (1.0 - 0.7 * s)
         col = col + (rib * gain - col) * (m * 0.8)[..., None]
         hgt = (1.0 - aq) * hk + m * 2.0 + 0.6 * np.cos(q * math.pi * veins)
@@ -313,11 +301,11 @@ def leaf_kind(kind, rng, gain=1.0):
     if kind == "tipdry":
         return leaf_paint(j(G_ROOT), j(G_TIP), dry_edge=(Y_LEAF, 0.85), gain=gain)
     if kind == "yellow":
-        return leaf_paint(j(G_LITE), j(Y_LEAF), dry_edge=(DRY_A, 0.6), spots=0.25, gain=gain, rib=C(0.84, 0.8, 0.5))
+        return leaf_paint(j(G_LITE), j(Y_LEAF), dry_edge=(DRY_A, 0.6), gain=gain, rib=C(0.84, 0.8, 0.5))
     if kind == "dry":
-        return leaf_paint(j(DRY_A), j(DRY_A) * 1.05, dry_edge=(DRY_B, 0.6), spots=0.4, gain=gain, rib=C(0.9, 0.83, 0.58), vein_amt=0.11)
+        return leaf_paint(j(DRY_A), j(DRY_A) * 1.05, dry_edge=(DRY_B, 0.6), gain=gain, rib=C(0.9, 0.83, 0.58), vein_amt=0.11)
     if kind == "brown":
-        return leaf_paint(j(DRY_B), j(DRY_A) * 0.9, dry_edge=(DRY_C, 0.8), spots=0.5, gain=gain, rib=C(0.76, 0.66, 0.42), vein_amt=0.12)
+        return leaf_paint(j(DRY_B), j(DRY_A) * 0.9, dry_edge=(DRY_C, 0.8), gain=gain, rib=C(0.76, 0.66, 0.42), vein_amt=0.12)
     raise KeyError(kind)
 
 
@@ -405,12 +393,8 @@ def make_corn(out, seed=11):
         base.stroke(pts, hw, leaf_kind(kind, rng, gain=rng.uniform(0.45, 0.8) * (0.55 + 0.45 * min(y / 300.0, 1.0))), ao=0.45)
     shade = 0.3 + 0.7 * smooth(0.0, 0.75, yy) ** 0.8
     base.rgb = base.rgb * shade[..., None]
-    dust = (1.0 - smooth(0.0, 0.3, yy)) * 0.5
-    base.rgb = base.rgb + (SOIL * 0.75 - base.rgb) * dust[..., None]
     sheet[:BASE_PX], zs[:BASE_PX] = base.rgb, base.z
     save_png(os.path.join(out, "T_MZ_CRN_Corn_BaseColor.png"), sheet)
-    zs = blur(zs, 0.8)
-    save_png(os.path.join(out, "T_MZ_CRN_Corn_Normal.png"), normal_map(zs, 0.55, wrap_y=False))
 
 
 # ---------------------------------------------------------------- cut atlas
@@ -490,15 +474,6 @@ def make_cut(out, seed=23):
             hw.append((h * 0.5 - 9) * prof * (ripple if 0 < k < n else 1.0))
         cv.level = 0.0
         cv.stroke(pts, hw, leaf_kind(kind, rng), ao=0.0)
-        if kind == "brown":  # torn: bite pieces out of the margins
-            for _ in range(7):
-                bx = x + rng.uniform(0.25, 0.9) * w
-                side = 1 if rng.random() < 0.5 else -1
-                r = rng.uniform(8, 18)
-                Y0, Y1, X0, X1 = int(cy - 64), int(cy + 64), int(bx - 40), int(bx + 40)
-                gy, gx = np.mgrid[Y0:Y1, X0:X1].astype(np.float32)
-                d = np.sqrt(((gx - bx) / 1.8) ** 2 + (gy - (cy + side * (h * 0.5 - 12))) ** 2)
-                cv.a[Y0:Y1, X0:X1] *= smooth(r - 1.5, r + 1.5, d)
 
     # stalk strips (tile along U): green and dried
     for name, cs, csh in (("stalk", STALK, SHEATH), ("stalkDry", C(0.6, 0.55, 0.3), C(0.7, 0.65, 0.4))):
@@ -506,9 +481,6 @@ def make_cut(out, seed=23):
         cv.clip = (x, y, x + w, y + h)
         st = Cv(w, h)
         st.stroke([(-200, h * 0.5), (w + 200, h * 0.5)], h * 0.5 + 2, stalk_paint(cs, csh, w / 7.0, 60.0, horizontal=True))
-        # stain and streak it
-        nn = fbm((h, w), beta=1.8, seed=seed + 31 + len(name), wl_max=300, sx=0.15)
-        st.rgb *= (0.84 + 0.32 * nn)[..., None]
         cv.rgb[y:y + h, x:x + w], cv.a[y:y + h, x:x + w], cv.z[y:y + h, x:x + w] = st.rgb, 1.0, st.z
 
     # plant sections: two fresh, one sun-yellowed, one dark undergrowth tangle
@@ -643,11 +615,6 @@ def make_cut(out, seed=23):
     cv.clip = None
     rgb = bleed(cv.rgb, cv.a)
     save_png(os.path.join(out, "T_MZ_CRN_Corn_Cut_BaseColor.png"), np.concatenate([rgb, cv.a[..., None]], axis=-1))
-    z = blur(cv.z * (cv.a > 0.3), 0.7)
-    nm = normal_map(z, 0.5)
-    flat = (cv.a < 0.3)
-    nm[flat] = (0.5, 0.5, 1.0)
-    save_png(os.path.join(out, "T_MZ_CRN_Corn_Cut_Normal.png"), nm)
 
 
 # ---------------------------------------------------------------- dirt track
@@ -655,23 +622,9 @@ def make_cut(out, seed=23):
 def make_dirt(out, seed=41):
     rng = rnd(seed)
     n_l = fbm((S, S), beta=2.6, seed=seed + 1, wl_max=1024, wl_min=140)
-    n_l2 = fbm((S, S), beta=2.4, seed=seed + 2, wl_max=700, wl_min=90)
-    n_m = fbm((S, S), beta=2.0, seed=seed + 3, wl_max=150, wl_min=10)
-    n_f = fbm((S, S), beta=1.0, seed=seed + 4, wl_max=12)
-    n_g = fbm((S, S), beta=0.3, seed=seed + 5, wl_max=4)
-    dusty, damp = C(0.69, 0.57, 0.4), C(0.47, 0.36, 0.24)
-    col = DIRT + (dusty - DIRT) * smooth(0.45, 0.8, n_l)[..., None] * 0.55
-    col = col + (damp - col) * smooth(0.52, 0.85, n_l2)[..., None] * 0.4
-    col = col * (0.9 + 0.12 * (n_m[..., None] - 0.5) * 2 + 0.08 * (n_f[..., None] - 0.5) * 2 + 0.07 * (n_g[..., None] - 0.5) * 2)
-    z = n_m * 14.0 + n_f * 4.0 + n_g * 1.5
-
-    # dried-mud cracks: thin, sparse, only in the dusty patches
-    n_c = fbm((S, S), beta=2.2, seed=seed + 6, wl_max=260, wl_min=30)
-    n_c2 = fbm((S, S), beta=2.2, seed=seed + 7, wl_max=260, wl_min=30)
-    crack = np.maximum(1.0 - smooth(0.0, 0.006, np.abs(n_c - 0.5)), 1.0 - smooth(0.0, 0.005, np.abs(n_c2 - 0.47)))
-    crack *= smooth(0.5, 0.72, fbm((S, S), beta=2.4, seed=seed + 8, wl_max=600, wl_min=120))
-    col = col * (1.0 - 0.3 * crack)[..., None]
-    z -= crack * 6.0
+    light = C(0.69, 0.57, 0.4)
+    col = DIRT + (light - DIRT) * smooth(0.45, 0.8, n_l)[..., None] * 0.55
+    z = np.zeros((S, S), np.float32)
 
     # faint wheel ruts, a pair each way so the tile has no direction; broken up so they never read as a line
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
@@ -692,26 +645,20 @@ def make_dirt(out, seed=41):
     cv.rgb, cv.z = col.astype(np.float32), z.astype(np.float32)
     cv.level = 0.0
     stone_cols = (C(0.62, 0.55, 0.45), C(0.52, 0.45, 0.36), C(0.7, 0.63, 0.52), C(0.45, 0.4, 0.34))
-    for _ in range(620):  # pebbles
+    for _ in range(160):  # a few loose stones
         px, py = rng.uniform(0, S), rng.uniform(0, S)
         r = rng.uniform(2.5, 6.5) * (2.2 if rng.random() < 0.06 else 1.0)
         c = stone_cols[int(rng.integers(0, 4))] * rng.uniform(0.85, 1.1)
         cv.blob(px, py, r * rng.uniform(1.0, 1.5), r, rng.uniform(0, 3.14), flat_paint(c, edge=0.45, tex=0.3, hk=r * 1.2), ao=0.3)
         cv.level = 0.0
-    for _ in range(900):  # straw bits
+    for _ in range(320):  # straw bits
         px, py = rng.uniform(0, S), rng.uniform(0, S)
         ang, ln = rng.uniform(0, 6.28), rng.uniform(14, 62)
         mid = (px + math.cos(ang) * ln * 0.5 + rng.uniform(-3, 3), py + math.sin(ang) * ln * 0.5 + rng.uniform(-3, 3))
         cv.stroke([(px, py), mid, (px + math.cos(ang) * ln, py + math.sin(ang) * ln)], rng.uniform(1.1, 2.3),
                   flat_paint(mixc(STRAW_D, STRAW, rng.uniform(0.2, 1.0)) * rng.uniform(0.82, 1.0), hk=2.5), ao=0.22)
         cv.level = 0.0
-    for _ in range(26):  # a few dry leaf scraps trodden into the dirt
-        px, py = rng.uniform(0, S), rng.uniform(0, S)
-        pts, hw = blade_pts(px, py, rng.uniform(0, 6.28), rng.uniform(50, 110), rng.uniform(14, 24), rng.uniform(-1.2, 1.2), n=8, wave=0.15, rng=rng)
-        cv.stroke(pts, hw, leaf_kind("brown" if rng.random() < 0.6 else "dry", rng, gain=rng.uniform(0.8, 0.95)), ao=0.25)
-        cv.level = 0.0
     save_png(os.path.join(out, "T_MZ_CRN_Dirt_BaseColor.png"), cv.rgb)
-    save_png(os.path.join(out, "T_MZ_CRN_Dirt_Normal.png"), normal_map(blur(cv.z, 0.6), 0.45))
 
 
 # ---------------------------------------------------------------- props trim sheet
@@ -725,23 +672,17 @@ def make_props(out, seed=67):
     rng = rnd(seed)
     rgb = np.zeros((S, S, 3), np.float32)
     rgb[:] = WOOD * 0.6
-    z = np.zeros((S, S), np.float32)
-    metal = np.zeros((S, S), np.float32)
-    sm = np.full((S, S), 0.12, np.float32)
 
-    def put(name, col, hgt=None, m=0.0, s=0.12):
+    def put(name, col, hgt=None, s=None):
         x, y, w, h = PROPS[name]
         rgb[y:y + h, x:x + w] = col
-        z[y:y + h, x:x + w] = 0.0 if hgt is None else hgt
-        metal[y:y + h, x:x + w] = m
-        sm[y:y + h, x:x + w] = s
 
     def grid(name):
         x, y, w, h = PROPS[name]
         gy, gx = np.mgrid[0:h, 0:w].astype(np.float32)
         return w, h, gx, gy, gx / w, gy / h
 
-    # weathered barn planks, four across, grain along U
+    # barn planks, four across, grain along U
     w, h, gx, gy, u, v = grid("planks")
     ph = h // PLANK_ROWS
     col = np.zeros((h, w, 3), np.float32)
@@ -750,9 +691,7 @@ def make_props(out, seed=67):
     for r in range(PLANK_ROWS):
         g1 = grain((ph, w), seed + 10 + r, stretch=18.0, beta=1.4, wl_max=300)
         g2 = grain((ph, w), seed + 20 + r, stretch=40.0, beta=1.0, wl_max=40)
-        gbig = fbm((ph, w), beta=2.2, seed=seed + 30 + r, wl_max=800, wl_min=100)
         t = tones[r] * (0.72 + 0.38 * g1[..., None]) * (0.86 + 0.28 * g2[..., None])
-        t = t + (C(0.6, 0.58, 0.54) - t) * (smooth(0.45, 0.9, gbig) * 0.22)[..., None]  # silvered patches
         vv = (np.arange(ph, dtype=np.float32)[:, None] + 0.5) / ph
         edge = 1.0 - smooth(0.0, 0.05, np.minimum(vv, 1.0 - vv))
         t = t * (1.0 - 0.7 * edge)[..., None]
@@ -768,13 +707,12 @@ def make_props(out, seed=67):
         col[r * ph:(r + 1) * ph], hg[r * ph:(r + 1) * ph] = t, hh
     put("planks", col, hg, s=0.14)
 
-    # round timber: darker, deeper checks
+    # round timber: darker
     w, h, gx, gy, u, v = grid("post")
     g1 = grain((h, w), seed + 41, stretch=22.0, beta=1.5, wl_max=300)
     g2 = grain((h, w), seed + 42, stretch=60.0, beta=0.9, wl_max=30)
-    chk = smooth(0.7, 0.8, grain((h, w), seed + 43, stretch=30.0, beta=2.0, wl_max=120))
-    col = C(0.4, 0.31, 0.22) * (0.7 + 0.42 * g1[..., None]) * (0.86 + 0.28 * g2[..., None]) * (1.0 - 0.55 * chk[..., None])
-    put("post", col, g1 * 5.0 + g2 * 3.0 - chk * 8.0, s=0.12)
+    col = C(0.4, 0.31, 0.22) * (0.7 + 0.42 * g1[..., None]) * (0.86 + 0.28 * g2[..., None])
+    put("post", col)
 
     # hay: straw wound along U
     x0, y0, w, h = PROPS["hay"]
@@ -822,9 +760,7 @@ def make_props(out, seed=67):
     vv = (np.arange(h, dtype=np.float32)[:, None] + 0.5) / h
     ne = fbm((h, w), beta=1.6, seed=seed + 62, wl_max=120)
     fade = 1.0 - smooth(0.0, 0.2, np.minimum(vv, 1.0 - vv) * 1.6 - 0.2 * ne + 0.03)
-    dirt_n = fbm((h, w), beta=1.4, seed=seed + 63, wl_max=60)
-    dirt = DIRT * 0.9 * (0.88 + 0.24 * dirt_n[..., None])
-    cvf.rgb = cvf.rgb + (dirt - cvf.rgb) * fade[..., None]
+    cvf.rgb = cvf.rgb + (DIRT * 0.9 - cvf.rgb) * fade[..., None]
     put("flat", cvf.rgb, cvf.z * (1.0 - fade), s=0.1)
 
     # rope: three-strand twist along U
@@ -885,8 +821,7 @@ def make_props(out, seed=67):
     # burlap sack
     w, h, gx, gy, u, v = grid("burlap")
     wv, hz = weave(w, h, gx, gy, 5.0, seed + 101, 0.5)
-    stain = fbm((h, w), beta=2.2, seed=seed + 102, wl_max=256, wl_min=30)
-    put("burlap", C(0.68, 0.56, 0.37) * wv[..., None] * (0.82 + 0.3 * stain[..., None]), hz, s=0.06)
+    put("burlap", C(0.68, 0.56, 0.37) * wv[..., None] * 0.97)
 
     # straw hat: plaited rows along U
     w, h, gx, gy, u, v = grid("hat")
@@ -902,8 +837,7 @@ def make_props(out, seed=67):
         b = (np.floor(gy / sq) % 2)
         t = (a + b) * 0.5  # 0 light, 0.5 mid, 1 dark
         wv, hz = weave(w, h, gx, gy, 2.0, seed2, 0.25)
-        fade = fbm((h, w), beta=2.2, seed=seed2 + 1, wl_max=256, wl_min=30)
-        col = mixc(base_a, base_b, t[..., None]) * wv[..., None] * (0.8 + 0.3 * fade[..., None])
+        col = mixc(base_a, base_b, t[..., None]) * wv[..., None] * 0.95
         return col, hz
 
     col, hz = check(C(0.86, 0.8, 0.7), C(0.6, 0.11, 0.09), 32.0, seed + 121)
@@ -915,9 +849,7 @@ def make_props(out, seed=67):
     w, h, gx, gy, u, v = grid("denim")
     tw = 0.5 + 0.5 * np.sin((gx + gy) * math.pi / 2.5)
     n = fbm((h, w), beta=1.2, seed=seed + 131, wl_max=24)
-    wear = fbm((h, w), beta=2.4, seed=seed + 132, wl_max=256, wl_min=40)
     col = C(0.17, 0.27, 0.46) * (0.8 + 0.3 * tw[..., None]) * (0.85 + 0.3 * n[..., None])
-    col = col + (C(0.42, 0.52, 0.68) - col) * (smooth(0.5, 0.95, wear) * 0.28)[..., None]
     put("denim", col, tw * 2.0 + n * 2.0, s=0.08)
 
     # crow feathers: overlapping vanes, shafts catching a blue sheen; V runs along the feathers
@@ -941,21 +873,16 @@ def make_props(out, seed=67):
             cvr.stroke(pts, hw, vane, ao=0.5, step=1.0)
     put("feather", cvr.rgb, cvr.z, s=0.62)
 
-    # wrought iron
+    # wrought iron: flat dark paint
     w, h, gx, gy, u, v = grid("iron")
-    n = fbm((h, w), beta=1.6, seed=seed + 141, wl_max=64)
-    rust = smooth(0.62, 0.8, fbm((h, w), beta=2.0, seed=seed + 142, wl_max=120))
-    col = C(0.115, 0.115, 0.125) * (0.8 + 0.4 * n[..., None])
-    col = col + (C(0.33, 0.17, 0.09) - col) * (rust * 0.6)[..., None]
-    x, y, ww, hh = PROPS["iron"]
-    put("iron", col, n * 4.0, m=0.0, s=0.4)
-    metal[y:y + hh, x:x + ww] = 0.85 * (1.0 - rust * 0.8)
-    sm[y:y + hh, x:x + ww] = 0.45 * (1.0 - rust * 0.6)
+    col = np.zeros((h, w, 3), np.float32)
+    col[:] = C(0.15, 0.15, 0.17)
+    put("iron", col)
 
     # a sewn-on patch: ochre cloth with a stitched hem
     w, h, gx, gy, u, v = grid("patch")
     wv, hz = weave(w, h, gx, gy, 3.0, seed + 151, 0.35)
-    col = C(0.62, 0.42, 0.18) * wv[..., None] * (0.82 + 0.3 * fbm((h, w), beta=2.2, seed=seed + 152, wl_max=200)[..., None])
+    col = C(0.62, 0.42, 0.18) * wv[..., None] * 0.97
     e = np.minimum(np.minimum(gx, w - gx), np.minimum(gy, h - gy))
     hem = np.exp(-((e - 20.0) / 3.5) ** 2)
     along = np.where(np.minimum(gx, w - gx) < np.minimum(gy, h - gy), gy, gx)
@@ -969,10 +896,8 @@ def make_props(out, seed=67):
     dx, dy = gx - w * 0.47, gy - h * 0.53
     r = np.sqrt(dx * dx + dy * dy) + fbm((h, w), beta=2.2, seed=seed + 161, wl_max=128) * 22.0
     rings = 0.5 + 0.5 * np.cos(r * 2 * math.pi / 9.0)
-    th = np.arctan2(dy, dx)
-    chk = np.exp(-((np.sin(th * 2.5 + 0.7)) / 0.03) ** 2) * smooth(20.0, 110.0, r)
-    col = C(0.5, 0.39, 0.27) * (0.72 + 0.34 * rings[..., None]) * (1.0 - 0.5 * chk[..., None]) * (0.9 + 0.2 * fbm((h, w), beta=1.0, seed=seed + 162, wl_max=10)[..., None])
-    put("endgrain", col, rings * 3.0 - chk * 6.0, s=0.1)
+    col = C(0.5, 0.39, 0.27) * (0.72 + 0.34 * rings[..., None])
+    put("endgrain", col)
 
     # beak and claws: dark horn, lighter toward V = 1
     w, h, gx, gy, u, v = grid("beak")
@@ -983,8 +908,7 @@ def make_props(out, seed=67):
     # the scarecrow's face on burlap: U round the head (the face sits in the middle), V up
     w, h, gx, gy, u, v = grid("face")
     wv, hz = weave(w, h, gx, gy, 5.0, seed + 181, 0.5)
-    stain = fbm((h, w), beta=2.2, seed=seed + 182, wl_max=256, wl_min=30)
-    col = C(0.7, 0.58, 0.38) * wv[..., None] * (0.82 + 0.3 * stain[..., None])
+    col = C(0.7, 0.58, 0.38) * wv[..., None] * 0.97
     cvx = Cv(w, h, alpha=1.0)
     cvx.rgb, cvx.z = col.astype(np.float32), hz.astype(np.float32)
     dark = flat_paint(C(0.07, 0.06, 0.05), hk=4.0, tex=0.1)
@@ -1008,11 +932,6 @@ def make_props(out, seed=67):
     put("face", cvx.rgb, cvx.z, s=0.06)
 
     save_png(os.path.join(out, "T_MZ_CRN_Props_BaseColor.png"), rgb)
-    save_png(os.path.join(out, "T_MZ_CRN_Props_Normal.png"), normal_map(blur(z, 0.6), 0.5))
-    ms = np.zeros((S, S, 4), np.float32)
-    ms[..., 0] = metal
-    ms[..., 3] = sm
-    save_png(os.path.join(out, "T_MZ_CRN_Props_MS.png"), ms)
 
 
 # ---------------------------------------------------------------- exit glow
@@ -1036,8 +955,8 @@ def make_glow(out, seed=83):
 
 
 MAKERS = {"Corn": make_corn, "Corn_Cut": make_cut, "Dirt": make_dirt, "Props": make_props, "Exit_Glow": make_glow}
-FILES = {"Corn": ["BaseColor", "Normal"], "Corn_Cut": ["BaseColor", "Normal"], "Dirt": ["BaseColor", "Normal"],
-         "Props": ["BaseColor", "Normal", "MS"], "Exit_Glow": ["BaseColor"]}
+# colour only: the kit's materials take no normal or metallic map (docs/ART_DIRECTION.md)
+FILES = {"Corn": ["BaseColor"], "Corn_Cut": ["BaseColor"], "Dirt": ["BaseColor"], "Props": ["BaseColor"], "Exit_Glow": ["BaseColor"]}
 
 
 def build(out, names=None, force=False):

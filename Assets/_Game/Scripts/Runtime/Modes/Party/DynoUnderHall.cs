@@ -108,10 +108,10 @@ namespace CarParty.Modes
 
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(transform, false);
-            // basement at night: almost no sun, violet dark fog and clear colour, ambient kept up so cars read between the neon
-            air.AddComponent<Fx.DriftAtmosphere>().Within(120f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(new Vector3(62f, -30f, 0f), new Color(0.55f, 0.5f, 0.9f), 0.12f,
+            // basement at night: weak sun, violet fog and clear colour, ambient high enough that no corner goes black
+            air.AddComponent<Fx.DriftAtmosphere>().Within(120f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(new Vector3(62f, -30f, 0f), new Color(0.55f, 0.5f, 0.9f), 0.3f,
                 new Color(0.05f, 0.035f, 0.08f), 0.012f, new Color(0.02f, 0.015f, 0.03f),
-                new Color(0.34f, 0.3f, 0.46f), new Color(0.28f, 0.24f, 0.32f), new Color(0.12f, 0.1f, 0.14f), 1f);
+                new Color(0.44f, 0.4f, 0.58f), new Color(0.36f, 0.32f, 0.42f), new Color(0.2f, 0.18f, 0.24f), 1f);
 
             Configure(Mathf.Clamp(NetworkPlayer.All.Count, 1, 8));
             Sync(ActiveCount);

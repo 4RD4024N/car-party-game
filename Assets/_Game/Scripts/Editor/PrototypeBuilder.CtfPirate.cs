@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
     /// <summary>Capture the flag's Korsan Koyu (Map_Ctf_Pirate) from CtfPirateMap.fbx: light, water, sway, gulls and MapLinks; shares helpers with CtfMars.</summary>
     public static partial class PrototypeBuilder
     {
-        const int CtfPirateVersion = 5;
+        const int CtfPirateVersion = 6;
         public const string CtfPirateScene = "Map_Ctf_Pirate";
         const string CtfPirateModelPath = Root + "/Art/Arenas/CtfPirateMap.fbx";
         const string CtfPirateStampPrefix = "CtfPirate #";
@@ -98,7 +98,7 @@ namespace CarParty.EditorTools
         {
             Vector3 origin = CtfMarsPirateCentre();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(CtfPirateModelPath, "CtfPirate", origin);
+            var root = InstantiatePrefixedModel(CtfPirateModelPath, "CtfPirate", origin, ParkTrackPalette());
             new GameObject(CtfPirateStampPrefix + CtfMarsPirateStamp(CtfPirateModelPath, CtfPirateVersion));
 
             CtfPirateLook(root.transform);
@@ -118,8 +118,11 @@ namespace CarParty.EditorTools
         static void CtfPirateLook(Transform root)
         {
             var glow = MapGlowMaterial("Palette_CtfPirate_Glow", 2.3f, 0.14f);
-            var gold = CtfMarsPirateMaterial("CtfPirate", "Gloss", 0.78f, 0f);
-            gold.SetFloat("_Metallic", 0.75f);
+            // the hoard's gold as flat warm yellow paint, metallic 0
+            var gold = CtfMarsPirateMaterial("CtfPirate", "Gloss", 0.4f, 0f);
+            gold.SetTexture("_BaseMap", null);
+            gold.SetColor("_BaseColor", new Color(0.96f, 0.73f, 0.15f));
+            gold.SetFloat("_Metallic", 0f);
             EditorUtility.SetDirty(gold);
             var water = CtfPirateWaterMaterial();
             var sand = CtfPirateSandMaterial(root.position.y);
@@ -174,9 +177,9 @@ namespace CarParty.EditorTools
             m.SetFloat("_WetLevel", originY - 0.08f);
             m.SetFloat("_WetBand", 0.075f);
             m.SetColor("_WetColor", new Color(0.76f, 0.66f, 0.54f));
-            m.SetFloat("_Cracks", 0.4f);
-            m.SetFloat("_Blotches", 0.45f);
-            m.SetFloat("_Weathering", 0.6f);
+            m.SetFloat("_Cracks", 0f);
+            m.SetFloat("_Blotches", 0f);
+            m.SetFloat("_Weathering", 0f);
             return m;
         }
 
@@ -196,10 +199,10 @@ namespace CarParty.EditorTools
             m.SetColor("_MacroColor", new Color(0.84f, 0.8f, 0.72f));
             m.SetFloat("_MacroAmount", 0.7f);
             m.SetFloat("_Grain", 0.45f);
-            m.SetFloat("_Cracks", 0.55f);
+            m.SetFloat("_Cracks", 0f);
             m.SetFloat("_CrackSize", 2.4f);
-            m.SetFloat("_Blotches", 0.5f);
-            m.SetFloat("_Weathering", 1.2f);
+            m.SetFloat("_Blotches", 0f);
+            m.SetFloat("_Weathering", 0f);
             return m;
         }
 

@@ -21,7 +21,7 @@
  },
  "spawns_apart": 11.23,
  "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\CtfGolfMap.fbx",
- "tris_total": 99195,
+ "tris_total": 82433,
  "per_object": {
   "BRK_bench_01": 48,
   "BRK_bench_02": 48,
@@ -84,7 +84,7 @@
   "DECO_CtfGolf_cart_3": 340,
   "DECO_CtfGolf_clubhouse": 1738,
   "DECO_CtfGolf_course": 3442,
-  "DECO_CtfGolf_cover": 6500,
+  "DECO_CtfGolf_cover": 5284,
   "DECO_CtfGolf_gloss_water": 540,
   "DECO_CtfGolf_ground_under": 102,
   "DECO_CtfGolf_hedge": 7888,
@@ -94,8 +94,8 @@
   "DECO_CtfGolf_tee": 178,
   "DECO_CtfGolf_terrain": 10896,
   "DECO_CtfGolf_terrain_near": 4674,
-  "DECO_CtfGolf_trees": 15494,
-  "DECO_CtfGolf_trees_far": 21332,
+  "DECO_CtfGolf_trees": 9992,
+  "DECO_CtfGolf_trees_far": 11288,
   "SOLID_CtfGolf_ground": 6542
  },
  "ground": {

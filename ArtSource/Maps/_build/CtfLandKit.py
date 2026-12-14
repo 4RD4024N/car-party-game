@@ -619,13 +619,45 @@ def trunk(mb, x, y, z0, z1, r0, r1, col, n=5, lean=(0.0, 0.0)):
         mb.face([a[i], a[j], b[j], b[i]], col, away=c)
 
 
+class _NoMesh:
+    def face(self, *a, **k):
+        pass
+
+
+def conifer_crown(mb, x, y, zb, zt, R, rnd, cols, tiers=3, n=7):
+    """Stacked sharp cones from zb up to the tip at zt, the lowest R wide; cols (shade, mid, lit)."""
+    span = zt - zb
+    a0 = rnd.uniform(0, 2 * PI)
+    for t in range(tiers):
+        f = t / tiers
+        z0 = zb + span * 0.78 * f
+        z1 = zt if t == tiers - 1 else z0 + span * (0.52 - 0.08 * f)
+        r = R * (1.0 - 0.72 * f) * rnd.uniform(0.92, 1.06)
+        a = a0 + t * 0.45
+        ring = [Vector((x + r * math.cos(a + 2 * PI * i / n), y + r * math.sin(a + 2 * PI * i / n), z0 + rnd.uniform(-0.04, 0.04) * span)) for i in range(n)]
+        tip = Vector((x, y, z1))
+        for i in range(n):
+            p, q = ring[i], ring[(i + 1) % n]
+            nrm = (q - p).cross(tip - p)
+            if nrm.z < 0:
+                nrm = -nrm
+            d = nrm.normalized().dot(LIGHT)
+            mb.face([p, q, tip], cols[0] if d < 0.2 else cols[2] if d > 0.66 else cols[1], hint=tuple(nrm))
+        mb.face(ring, cols[0], hint=DOWN)
+
+
 def tree_round(mb, x, y, z, h, rnd, cols, bark, spread=1.0):
-    """A broad-leaf tree: h its height; cols (shade, mid, lit)."""
+    """Once a broad-leaf tree, now a conifer of the same height and spread (docs/ART_DIRECTION.md: no round trees).
+    It takes from rnd exactly what the round tree did, so everything drawn after it stays where it was."""
+    own = random.Random()
+    own.setstate(rnd.getstate())
     th = h * rnd.uniform(0.2, 0.28)
     lean = (rnd.uniform(-0.03, 0.03) * h, rnd.uniform(-0.03, 0.03) * h)
     trunk(mb, x, y, z - 0.3, z + th + h * 0.16, h * 0.05, h * 0.03, bark, lean=lean)
     r = h * 0.36 * spread
     cx, cy = x + lean[0], y + lean[1]
+    conifer_crown(mb, cx, cy, z + th, z + h, r * 0.8, own, cols, tiers=own.choice((3, 3, 4)))
+    mb = _NoMesh()
     blob(mb, (cx, cy, z + th + r * 0.9), r, r, r * 0.9, cols, rnd)
     for k in range(rnd.choice((1, 2, 2))):
         a = rnd.uniform(0, 2 * PI)

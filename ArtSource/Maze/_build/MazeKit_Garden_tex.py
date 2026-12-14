@@ -93,17 +93,6 @@ def blur(img, sigma):
     return np.stack([blur(img[..., i], sigma) for i in range(img.shape[2])], axis=-1)
 
 
-def normal_map(height, k, wrap_y=True):
-    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5
-    if wrap_y:
-        dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5
-    else:
-        dy = np.gradient(height, axis=0)
-    nx, ny = -dx * k, -dy * k
-    inv = 1.0 / np.sqrt(nx * nx + ny * ny + 1.0)
-    return np.stack([nx * inv * 0.5 + 0.5, ny * inv * 0.5 + 0.5, inv * 0.5 + 0.5], axis=-1).astype(np.float32)
-
-
 def lerp(a, b, t):
     return a + (b - a) * t
 
@@ -354,10 +343,7 @@ def make_hedge(out, seed=11):
     rgb *= ao[..., None]
     plain = np.array(HEDGE_MEAN, np.float32)
     rgb[:] = lerp(plain, rgb, smooth(0.02, 0.16, z)[..., None])
-    hgt = blur(cv.hgt, 0.9)
-    nrm = normal_map(hgt, 3.2, wrap_y=False)
     save_png(os.path.join(out, "T_MZ_GDN_Hedge_BaseColor.png"), rgb)
-    save_png(os.path.join(out, "T_MZ_GDN_Hedge_Normal.png"), nrm)
     return rgb
 
 
@@ -393,10 +379,10 @@ def make_cut(out, seed=23):
     cv.clip = (0, 0, S, h - 2)
     cv.wrap_x = True
     blades = Bank("blade", [(16, 5.0), (22, 5.5), (28, 6.0)])
-    moss_bank = Bank("disc", [(20, 20), (30, 30)], n_ang=1)
+    clump_bank = Bank("disc", [(20, 20), (30, 30)], n_ang=1)
     for _ in range(900):
         x, v = rng.uniform(0, S), rng.random() ** 1.6 * 0.5
-        cv.stamp(moss_bank.get(int(rng.integers(0, 2)), 0), x, v * h, jit(rng, (0.2, 0.27, 0.11), 0.15), 0.1, 0.1)
+        cv.stamp(clump_bank.get(int(rng.integers(0, 2)), 0), x, v * h, jit(rng, (0.2, 0.27, 0.11), 0.15), 0.1, 0.1)
     edge = fbm((4, S), beta=2.0, seed=seed + 5, wl_max=300, wl_min=40)[0]
     tufts = []
     for _ in range(2600):
@@ -518,7 +504,7 @@ def make_cut(out, seed=23):
         if i == 1:  # a bud
             cv.stamp(petal.get(0, 0), cx + 70, cy + 52, np.array((0.9, 0.9, 0.82), np.float32), 0.9, 0.2)
 
-    # --- litter, seen from above. A: torn hedge leaves and twigs. B: autumn leaves.
+    # --- litter, seen from above. A: clipped hedge leaves and twigs. B: autumn leaves.
     small = Bank("box", [(13, 7.5), (16, 9)])
     x0, y0, w, h = cell_canvas(cv, "litterA", green)
     for _ in range(9):
@@ -595,7 +581,7 @@ def make_cut(out, seed=23):
         lx, ly = x0 + rng.uniform(50, w - 50), y0 + rng.uniform(50, h - 50)
         cv.stamp(small.get(int(rng.integers(0, 2)), rng.uniform(0, 6.28)), lx, ly, jit(rng, ramp(rng.random(), HEDGE_RAMP[1:]), 0.14), 0.9, 0.2)
 
-    # --- bark (opaque, tiles both ways; fissures run along x) and moss (opaque, soft)
+    # --- bark (opaque, tiles both ways; fissures run along x) and the niche wall (opaque, plain leaf green)
     x0, y0, w, h = CUT["bark"]
     n_a = fbm((h, w), beta=1.8, seed=seed + 9, wl_max=128, wl_min=2, sx=5.0)
     n_b = fbm((h, w), beta=1.2, seed=seed + 10, wl_max=16, wl_min=2)
@@ -604,20 +590,13 @@ def make_cut(out, seed=23):
     cv.a[y0:y0 + h, x0:x0 + w] = 1.0
     cv.hgt[y0:y0 + h, x0:x0 + w] = fiss * 0.8 + n_b * 0.2
     x0, y0, w, h = CUT["moss"]
-    n_a = fbm((h, w), beta=1.6, seed=seed + 11, wl_max=64, wl_min=2)
-    n_b = fbm((h, w), beta=2.2, seed=seed + 12, wl_max=128, wl_min=12)
-    moss = lerp(np.array((0.1, 0.14, 0.055), np.float32), np.array((0.22, 0.29, 0.11), np.float32), n_a[..., None]) * (0.8 + 0.4 * n_b[..., None])
-    damp = np.array((0.3, 0.29, 0.25), np.float32) * (0.75 + 0.5 * n_a[..., None])  # dark wet stone showing through
-    cv.rgb[y0:y0 + h, x0:x0 + w] = lerp(moss, damp, smooth(0.52, 0.66, n_b)[..., None])
+    n_b = fbm((h, w), beta=2.4, seed=seed + 12, wl_max=128, wl_min=24)
+    cv.rgb[y0:y0 + h, x0:x0 + w] = green * 0.8 * (0.94 + 0.12 * n_b[..., None])
     cv.a[y0:y0 + h, x0:x0 + w] = 1.0
-    cv.hgt[y0:y0 + h, x0:x0 + w] = n_a
 
     alpha = np.clip(cv.a, 0, 1)
     rgba = np.concatenate([cv.rgb, alpha[..., None]], axis=-1)
-    nrm = normal_map(blur(cv.hgt, 1.0), 3.0, wrap_y=False)
-    nrm = lerp(np.array((0.5, 0.5, 1.0), np.float32), nrm, smooth(0.05, 0.5, blur(alpha, 1.5))[..., None])
     save_png(os.path.join(out, "T_MZ_GDN_HedgeCut_BaseColor.png"), rgba)
-    save_png(os.path.join(out, "T_MZ_GDN_HedgeCut_Normal.png"), nrm)
     return rgba
 
 
@@ -657,43 +636,20 @@ def make_stone(out, seed=37):
         block[rows] = tones[ids][None, :]
     d = np.minimum(dist_h + wob, dist_v + wob)
     joint = 1.0 - smooth(0.004, 0.011, d)  # mortar line
-    arris = smooth(0.0, 0.035, d)  # worn, rounded stone edge
+    arris = smooth(0.0, 0.035, d)  # rounded stone edge
     n_lo = fbm((S, S), beta=2.6, seed=seed + 2, wl_max=900, wl_min=120)
     n_mid = fbm((S, S), beta=2.0, seed=seed + 3, wl_max=140, wl_min=10)
-    n_fine = fbm((S, S), beta=1.0, seed=seed + 4, wl_max=8, wl_min=2)
-    pits = smooth(0.8, 0.86, fbm((S, S), beta=0.6, seed=seed + 5, wl_max=7, wl_min=2.5))
-    streak = fbm((S, S), beta=2.0, seed=seed + 6, wl_max=300, wl_min=6, sy=7.0)  # rain streaks run down
     stone = np.array((0.775, 0.735, 0.64), np.float32)
     warm = np.array((0.8, 0.72, 0.57), np.float32)
     cool = np.array((0.7, 0.7, 0.66), np.float32)
     rgb = lerp(cool, warm, n_lo[..., None]) * 0.35 + stone * 0.65
-    rgb = rgb * (0.9 + 0.2 * n_mid[..., None]) * (0.93 + 0.14 * block[..., None]) * (0.96 + 0.08 * n_fine[..., None])
-    rgb *= (1.0 - 0.1 * smooth(0.55, 0.8, streak))[..., None]
-    rgb *= (1.0 - 0.35 * pits)[..., None]
-    lichen = smooth(0.66, 0.74, fbm((S, S), beta=2.2, seed=seed + 7, wl_max=90, wl_min=8)) * smooth(0.4, 0.7, fbm((S, S), beta=2.0, seed=seed + 8, wl_max=500, wl_min=90))
-    rgb = lerp(rgb, np.array((0.6, 0.62, 0.5), np.float32) * (0.85 + 0.3 * n_fine[..., None]), lichen[..., None] * 0.55)
-    dark = smooth(0.7, 0.78, fbm((S, S), beta=2.2, seed=seed + 9, wl_max=60, wl_min=6)) * 0.3
-    rgb *= (1.0 - dark * 0.45)[..., None]
-    # moss: in the joints a little everywhere, heavy at the foot of the plinth and on its top ledge
-    moss_n = fbm((S, S), beta=2.0, seed=seed + 10, wl_max=110, wl_min=5)
-    moss_f = fbm((S, S), beta=1.2, seed=seed + 11, wl_max=10, wl_min=2)
-    foot = smooth(0.17, 0.0, yy) * np.ones_like(xx)
+    rgb = rgb * (0.94 + 0.12 * n_mid[..., None]) * (0.93 + 0.14 * block[..., None])
     ledge = smooth(0.3, 0.38, yy) * smooth(0.5, 0.47, yy) * np.ones_like(xx)
-    in_joint = (1.0 - smooth(0.0, 0.03, d)) * 0.34
-    moss_amt = np.clip(np.maximum(np.maximum(foot, ledge * 0.85), in_joint) * (0.3 + 1.7 * moss_n) - 0.28 + 0.5 * smooth(0.8, 0.92, moss_n), 0.0, 1.0)
-    moss_amt = smooth(0.0, 0.35, moss_amt) * (yy < 7.0)
-    moss_col = lerp(np.array((0.16, 0.21, 0.08), np.float32), np.array((0.33, 0.4, 0.15), np.float32), moss_f[..., None])
-    damp = smooth(0.34, 0.0, yy) * np.ones_like(xx) * (yy < 0.5)
-    rgb *= (1.0 - 0.3 * damp)[..., None]
     rgb *= (1.0 - 0.28 * ledge)[..., None]  # the hedge sits on the ledge: shade under it
-    rgb = lerp(rgb, moss_col, moss_amt[..., None] * 0.92)
-    rgb = lerp(rgb, np.array((0.36, 0.34, 0.29), np.float32), (joint * (1.0 - moss_amt))[..., None] * 0.8)
+    rgb = lerp(rgb, np.array((0.36, 0.34, 0.29), np.float32), joint[..., None] * 0.8)
     rgb *= (0.8 + 0.2 * arris)[..., None]
     rgb *= (1.0 - 0.3 * smooth(0.05, 0.0, yy) * (yy < 0.5))[..., None]  # contact with the ground
-    hgt = arris * 0.7 - joint * 0.3 + n_mid * 0.12 + n_fine * 0.06 - pits * 0.12 + moss_amt * 0.12 * moss_f
-    nrm = normal_map(blur(hgt, 0.7), 5.0)
     save_png(os.path.join(out, "T_MZ_GDN_Stone_BaseColor.png"), rgb)
-    save_png(os.path.join(out, "T_MZ_GDN_Stone_Normal.png"), nrm)
     return rgb
 
 
@@ -744,18 +700,14 @@ def make_gravel(out, seed=53):
     wobble = fbm((S, S), beta=2.4, seed=seed + 2, wl_max=1000, wl_min=200, sx=0.4)
     xs = (np.arange(S, dtype=np.float32)[None, :] + 0.5) / S
     furrow = 0.5 + 0.5 * np.sin(2.0 * math.pi * (xs * 56.0 + (wobble - 0.5) * 1.6))
-    scuff = smooth(0.35, 0.65, fbm((S, S), beta=2.2, seed=seed + 3, wl_max=700, wl_min=120))  # where the lines are worn away
-    furrow = lerp(0.5, furrow, 0.35 + 0.65 * scuff)
+    furrow = lerp(0.5, furrow, 0.6)
     rgb *= (0.955 + 0.09 * furrow)[..., None]
     patch = fbm((S, S), beta=2.4, seed=seed + 4, wl_max=1200, wl_min=250)
     rgb *= (0.965 + 0.07 * patch)[..., None]
     mean = rgb.reshape(-1, 3).mean(axis=0)
     rgb = lerp(mean, rgb, 0.8)  # calm: cars, the exit glow and the HUD arrows read on it
     rgb *= np.array((0.722, 0.678, 0.584), np.float32) / rgb.reshape(-1, 3).mean(axis=0)
-    hgt = dome * crev * 0.5 + furrow * 1.1
-    nrm = normal_map(blur(hgt, 0.8), 2.4)
     save_png(os.path.join(out, "T_MZ_GDN_Gravel_BaseColor.png"), rgb)
-    save_png(os.path.join(out, "T_MZ_GDN_Gravel_Normal.png"), nrm)
     return rgb
 
 
@@ -764,50 +716,34 @@ def make_gravel(out, seed=53):
 def make_trim(out, seed=71):
     n = 1024
     rgb = np.zeros((n, n, 3), np.float32)
-    ms = np.zeros((n, n, 4), np.float32)
-    hgt = np.zeros((n, n), np.float32)
     q = 512
 
-    def put(name, col, metal, smoothness, height):
+    def put(name, col):
         x, y, w, h = TRIM[name]
         rgb[y:y + h, x:x + w] = col
-        ms[y:y + h, x:x + w, 0] = metal
-        ms[y:y + h, x:x + w, 3] = smoothness
-        hgt[y:y + h, x:x + w] = height
 
-    # wrought iron under old dark paint, rust in the pits
-    a = fbm((q, q), beta=2.0, seed=seed, wl_max=200, wl_min=4)
-    b = fbm((q, q), beta=1.0, seed=seed + 1, wl_max=10, wl_min=2)
-    rust = smooth(0.74, 0.86, fbm((q, q), beta=2.0, seed=seed + 2, wl_max=60, wl_min=4))
-    col = np.array((0.085, 0.1, 0.095), np.float32) * (0.75 + 0.5 * a[..., None]) * (0.9 + 0.2 * b[..., None])
-    col = lerp(col, np.array((0.24, 0.14, 0.085), np.float32) * (0.7 + 0.6 * b[..., None]), rust[..., None] * 0.7)
-    put("iron", col, 0.6 * (1.0 - rust * 0.8), 0.46 - 0.3 * rust + 0.08 * (a - 0.5), a * 0.4 + b * 0.25 - rust * 0.2)
-    # weathered oak slats: four planks, grain along x
+    # wrought iron: flat dark green paint
+    col = np.zeros((q, q, 3), np.float32)
+    col[:] = (0.1, 0.12, 0.11)
+    put("iron", col)
+    # oak slats: four planks, grain along x
     g = fbm((q, q), beta=1.6, seed=seed + 3, wl_max=400, wl_min=2, sx=10.0)
-    g2 = fbm((q, q), beta=2.2, seed=seed + 4, wl_max=500, wl_min=40)
     yy = np.arange(q, dtype=np.float32)[:, None] * np.ones((1, q), np.float32)
     plank = np.floor(yy / 128.0)
     gap = smooth(0.0, 5.0, np.minimum(yy % 128.0, 128.0 - yy % 128.0))
     tone = 0.88 + 0.24 * ((plank * 0.37 + 0.2) % 1.0)
     col = lerp(np.array((0.3, 0.22, 0.15), np.float32), np.array((0.52, 0.4, 0.27), np.float32), g[..., None]) * tone[..., None]
-    col = lerp(col, np.array((0.5, 0.5, 0.46), np.float32), (g2 * 0.35)[..., None])  # silvered where the weather got in
     col *= (0.45 + 0.55 * gap)[..., None]
-    put("wood", col, 0.0, 0.2 + 0.1 * g, g * 0.6 + gap * 0.6)
-    # aged brass
-    a = fbm((q, q), beta=2.2, seed=seed + 5, wl_max=260, wl_min=8)
+    put("wood", col)
+    # polished brass
     br = fbm((q, q), beta=1.0, seed=seed + 6, wl_max=40, wl_min=2, sy=12.0)
-    pat = smooth(0.55, 0.8, a)
-    col = lerp(np.array((0.78, 0.6, 0.26), np.float32), np.array((0.42, 0.36, 0.2), np.float32), pat[..., None]) * (0.9 + 0.2 * br[..., None])
-    put("brass", col, 1.0 - 0.25 * pat, 0.68 - 0.3 * pat, br * 0.25)
+    col = np.array((0.78, 0.6, 0.26), np.float32) * (0.95 + 0.1 * br[..., None])
+    put("brass", col)
     # still dark water
     a = fbm((q, q), beta=2.4, seed=seed + 7, wl_max=300, wl_min=20)
-    b = fbm((q, q), beta=2.0, seed=seed + 8, wl_max=90, wl_min=10)
     col = lerp(np.array((0.06, 0.13, 0.12), np.float32), np.array((0.14, 0.25, 0.22), np.float32), a[..., None])
-    put("water", col, 0.0, 0.93, b * 0.5)
-    nrm = normal_map(blur(hgt, 0.8), 3.0)
+    put("water", col)
     save_png(os.path.join(out, "T_MZ_GDN_Trim_BaseColor.png"), rgb)
-    save_png(os.path.join(out, "T_MZ_GDN_Trim_Normal.png"), nrm)
-    save_png(os.path.join(out, "T_MZ_GDN_Trim_MS.png"), ms)
     return rgb
 
 
@@ -836,8 +772,7 @@ def make_glow(out, seed=83):
 
 
 MAKERS = {"Hedge": make_hedge, "HedgeCut": make_cut, "Stone": make_stone, "Gravel": make_gravel, "Trim": make_trim, "Glow": make_glow}
-FILES = {"Hedge": ["BaseColor", "Normal"], "HedgeCut": ["BaseColor", "Normal"], "Stone": ["BaseColor", "Normal"], "Gravel": ["BaseColor", "Normal"],
-         "Trim": ["BaseColor", "Normal", "MS"], "Glow": ["BaseColor"]}
+FILES = {"Hedge": ["BaseColor"], "HedgeCut": ["BaseColor"], "Stone": ["BaseColor"], "Gravel": ["BaseColor"], "Trim": ["BaseColor"], "Glow": ["BaseColor"]}
 
 
 def build(out, names=None, force=False):

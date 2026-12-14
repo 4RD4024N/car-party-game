@@ -35,6 +35,7 @@ HEDGE_TOP = ["4F8F45", "5C9E4D"]
 LEAF = [("2F4A2B", "3F7A3A", "5C9E4D"), ("3B5A35", "4A8442", "6FAE59"), ("266B33", "38853D", "5E9B4F"), ("35402F", "4E7343", "6B9E5C")]
 POPLAR = ("2F4A2B", "3B5A35", "4E7343")
 PINE = ("2F3A27", "2F4A2B", "3B5A35")
+CONIFER = [PINE, ("2F4A2B", "3B5A35", "4E7343"), ("2F3A27", "266B33", "38853D"), ("2F4A2B", "266B33", "3B5A35")]   # the woods' firs and spruces, dark like the pines
 BARK, BARK_DK = "6E4330", "4B3524"
 STONE = ["B5AD98", "9E9E98", "B6BDC4", "8E8D86"]
 STONE_DK, STONE_LT = "7D746A", "D8D1BE"
@@ -568,13 +569,7 @@ def cover_oak(mb, M, x, y, rot, t):
     Xf = X(mb, turned(M, x, y, height(x, y), rot))
     rnd = random.Random(int(abs(x) * 3 + abs(y) * 5))
     trunk(Xf, 0.0, 0.0, -0.5, 4.6, 0.85, 0.55, BARK, n=7)
-    for a, l in ((0.5, 3.4), (2.6, 3.0), (4.4, 3.2)):
-        tube(Xf, [(0.0, 0.0, 3.6), (math.cos(a) * l * 0.5, math.sin(a) * l * 0.5, 5.6), (math.cos(a) * l, math.sin(a) * l, 7.0)], 0.2, 5, BARK, rs=[0.36, 0.26, 0.14])
-    cols = LEAF[1]
-    blob(Xf, (0.0, 0.0, 8.6), 4.6, 4.6, 3.3, cols, rnd, n=9, m=5, rough=0.14)
-    for a, l in ((0.5, 3.6), (2.6, 3.3), (4.4, 3.5), (1.5, 2.4), (5.5, 2.8)):
-        q = rnd.uniform(2.3, 3.0)
-        blob(Xf, (math.cos(a) * l, math.sin(a) * l, rnd.uniform(6.6, 8.0)), q, q, q * 0.78, cols, rnd, n=7, m=4)
+    conifer_crown(Xf, 0.0, 0.0, 4.4, 12.6, 4.8, rnd, PINE, tiers=4, n=8)   # a big fir over the bench, its lowest boughs where the oak's leaves hung
     lathe(Xf, [(1.25, 0.46), (1.95, 0.46), (1.95, 0.56), (1.25, 0.56)], 10, [WOOD_LT, WOOD, WOOD_LT])
     lathe(Xf, [(1.2, 0.56), (1.3, 1.05)], 10, [WOOD])
     for k in range(5):
@@ -941,7 +936,7 @@ def build_trees(root):
         z = height(x, y)
         kind = rnd.random()
         if kind < 0.68:
-            tree_round(near, x, y, z, rnd.uniform(7.0, 12.5), rnd, LEAF[rnd.randrange(4)], BARK)
+            tree_round(near, x, y, z, rnd.uniform(7.0, 12.5), rnd, CONIFER[rnd.randrange(4)], BARK)
         elif kind < 0.85:
             poplar(near, x, y, z, rnd.uniform(10.0, 14.0), rnd, POPLAR, BARK_DK)
         else:
@@ -961,7 +956,7 @@ def build_trees(root):
         z = height(x, y)
         s = 1.0 + d / 260.0
         if rnd.random() < 0.7:
-            tree_round(far, x, y, z, rnd.uniform(9.0, 14.0) * s, rnd, LEAF[rnd.randrange(4)], BARK)
+            tree_round(far, x, y, z, rnd.uniform(9.0, 14.0) * s, rnd, CONIFER[rnd.randrange(4)], BARK)
         else:
             pine(far, x, y, z, rnd.uniform(10.0, 15.0) * s, rnd, PINE, BARK_DK)
         spots.append((x, y))

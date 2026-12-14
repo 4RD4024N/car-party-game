@@ -11,7 +11,7 @@ namespace CarParty.EditorTools
     /// <summary>Capture the flag's Orman Kampı (Map_Ctf_Forest) from CtfForestMap.fbx: light, falls, fires, drifting logs, loose props and MapLinks; rebuilt when the model changes.</summary>
     public static partial class PrototypeBuilder
     {
-        const int CtfForestVersion = 2;
+        const int CtfForestVersion = 3;
         public const string CtfForestScene = "Map_Ctf_Forest";
         const string CtfForestModelPath = Root + "/Art/Arenas/CtfForestMap.fbx";
         const string CtfForestStampPrefix = "CtfForest #";
@@ -99,7 +99,7 @@ namespace CarParty.EditorTools
         {
             Vector3 origin = CtfLandOrigin();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(CtfForestModelPath, "CtfForest", origin);
+            var root = InstantiatePrefixedModel(CtfForestModelPath, "CtfForest", origin, ParkTrackPalette());
             new GameObject(CtfForestStampPrefix + CtfLandStamp(CtfForestModelPath, CtfForestVersion));
 
             CtfForestLook(root.transform);

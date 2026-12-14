@@ -15,7 +15,7 @@ namespace CarParty.EditorTools
     /// <summary>Paint war's Boya Fabrikası (Map_Paint_Factory, arena 4) from PaintFactory.fbx, built round PaintMode's floor centre; mask from Resources/PaintMaps/PaintFactoryMask.txt.</summary>
     public static partial class PrototypeBuilder
     {
-        const int PaintFactoryVersion = 3;
+        const int PaintFactoryVersion = 4;
         public const string PaintFactoryScene = "Map_Paint_Factory";
         const string PaintFactoryModelPath = Root + "/Art/Arenas/PaintFactory.fbx";
         const string PaintFactoryMaskPath = Root + "/Resources/PaintMaps/PaintFactoryMask.txt";
@@ -107,7 +107,7 @@ namespace CarParty.EditorTools
         {
             Vector3 origin = PaintFactoryOrigin();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(PaintFactoryModelPath, "PaintFactory", origin);
+            var root = InstantiatePrefixedModel(PaintFactoryModelPath, "PaintFactory", origin, ParkTrackPalette());
             new GameObject(PaintFactoryStampPrefix + PaintFactoryStamp());
 
             var layer = PaintFactoryLook(root.transform);
@@ -130,7 +130,7 @@ namespace CarParty.EditorTools
                       $"{lamps} lamps, {moving} moving parts, paint layer {layerName}.");
         }
 
-        // the palette's own shaders (lit panes and lamps, wet paint), the light shafts, and the see-through paint layer; the hall's shell throws no shadow so the sun gets in
+        // the palette's own shaders (lit panes and lamps, wet paint), the light shafts hidden, and the see-through paint layer; the hall's shell throws no shadow so the sun gets in
         static Renderer PaintFactoryLook(Transform root)
         {
             var glow = MapGlowMaterial("Palette_PaintFactory_Glow", 2.1f);
@@ -138,6 +138,7 @@ namespace CarParty.EditorTools
             panes.SetFloat("_Rich", 0.15f);
             panes.SetFloat("_FarBoost", 0.3f);
             var gloss = MapPaintMaterial("Palette_PaintFactory_Gloss");
+            gloss.SetFloat("_Smoothness", 0.85f);
             var rays = CreateFxMaterial("PaintFactoryRays", additive: true, null);
             rays.SetColor("_BaseColor", new Color(1f, 0.9f, 0.66f, 0.15f));
             EditorUtility.SetDirty(rays);
@@ -158,6 +159,8 @@ namespace CarParty.EditorTools
                 }
                 else if (n.EndsWith("_rays"))
                 {
+                    // no light shafts (docs/ART_DIRECTION.md): kept in the scene, never drawn
+                    r.enabled = false;
                     r.sharedMaterial = rays;
                     r.shadowCastingMode = ShadowCastingMode.Off;
                     r.receiveShadows = false;
@@ -212,8 +215,8 @@ namespace CarParty.EditorTools
             m.SetFloat("_SurfaceUse", 1f);
             m.SetFloat("_Finish", 0f);
             m.SetFloat("_Smoothness", 0.15f);
-            m.SetFloat("_NormalStrength", 1f);
-            m.SetFloat("_Weathering", 0.5f);
+            m.SetFloat("_NormalStrength", 0f);
+            m.SetFloat("_Weathering", 0f);
             return m;
         }
 
@@ -272,7 +275,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // warm lamps over the floor, dust in the light shafts, and the hall's own light and haze
+        // warm lamps over the floor and the hall's own light and haze
         static int PaintFactoryLights(Transform root)
         {
             var lights = new GameObject("Lights").transform;
@@ -290,52 +293,12 @@ namespace CarParty.EditorTools
                 light.shadows = LightShadows.None;
             }
 
-            var dust = CreateFxMaterial("PaintFactoryDust", additive: true, SoftParticleTexture());
-            dust.SetColor("_BaseColor", new Color(1f, 0.92f, 0.74f, 0.4f));
-            EditorUtility.SetDirty(dust);
-            foreach (var mark in FindAllPrefixed(root, "MK_DUST_")) PaintFactoryDust(mark, dust);
+            // no dust motes: they only read inside the light shafts, which are gone
 
             root.gameObject.AddComponent<DriftAtmosphere>().Within(320f).ClearToSky().Configure(PaintFactorySun, new Color(1f, 0.93f, 0.8f), 1.2f,
                 new Color(0.87f, 0.76f, 0.62f), 0.0017f, new Color(0.87f, 0.78f, 0.66f),
                 new Color(0.8f, 0.77f, 0.72f), new Color(0.86f, 0.75f, 0.62f), new Color(0.46f, 0.4f, 0.36f), 1f);
             return lamps.Length;
-        }
-
-        // motes drifting in a light shaft
-        static void PaintFactoryDust(Transform at, Material material)
-        {
-            var go = new GameObject("Dust");
-            go.transform.SetParent(at, false);
-            go.transform.rotation = Quaternion.identity;
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.loop = true;
-            main.prewarm = true;
-            main.duration = 10f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(9f, 15f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.04f, 0.22f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.2f);
-            main.startColor = Color.white;
-            main.maxParticles = 45;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            var emission = ps.emission;
-            emission.rateOverTime = 3.5f;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(7f, 13f, 9f);
-            shape.randomDirectionAmount = 1f;
-            var fade = ps.colorOverLifetime;
-            fade.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
-            fade.color = gradient;
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            ps.Play(true);
         }
 
         // fans and stirrers turn (_spinX/Y/Z_: the model's axis), the crane's load sways (_sway_), the tins ride round the canning line (MK_BELT_ corners)

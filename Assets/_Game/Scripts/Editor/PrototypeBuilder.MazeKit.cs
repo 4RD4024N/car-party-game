@@ -11,7 +11,8 @@ namespace CarParty.EditorTools
     /// <summary>Labyrinth kits (docs/MazeKitSpec.md): one URP Lit material per MZ_* slot, texture importers, FBX pieces remapped by slot name; redone only when the report, a piece or a texture changes.</summary>
     public static partial class PrototypeBuilder
     {
-        const int MazeKitVersion = 1;
+        const int MazeKitVersion = 2;
+        const float MazeKitSmoothness = 0.3f;
         const string MazeKitReportFolder = "ArtSource/Maze/_build";
         static readonly string[] MazeKitThemes = { "Garden", "Corn", "Temple", "Library" };
 
@@ -35,8 +36,8 @@ namespace CarParty.EditorTools
         [Serializable]
         class MazeKitSlot
         {
-            public string slot, baseColor, normal, ms, shader;
-            public float metallic, smoothness, emissionIntensity;
+            public string slot, baseColor, shader;
+            public float emissionIntensity;
             public bool alphaClip;
             public float[] emission;
         }
@@ -168,7 +169,7 @@ namespace CarParty.EditorTools
             return done;
         }
 
-        static Texture2D MazeKitTexture(string theme, string file, bool normal, bool linear, bool coverage = false)
+        static Texture2D MazeKitTexture(string theme, string file, bool coverage = false)
         {
             if (string.IsNullOrEmpty(file)) return null;
             string path = $"{MazeKitTextureFolder(theme)}/{Path.GetFileName(file)}";
@@ -177,15 +178,13 @@ namespace CarParty.EditorTools
                 Debug.LogWarning($"[CarParty] Maze kit {theme}: texture {path} missing.");
                 return null;
             }
-            var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-            bool srgb = !normal && !linear;
-            bool changed = importer.textureType != type || importer.sRGBTexture != srgb || !importer.mipmapEnabled
+            bool changed = importer.textureType != TextureImporterType.Default || !importer.sRGBTexture || !importer.mipmapEnabled
                            || importer.wrapMode != TextureWrapMode.Repeat || importer.maxTextureSize != 2048 || importer.anisoLevel != 4
                            || importer.mipMapsPreserveCoverage != coverage;
             if (changed)
             {
-                importer.textureType = type;
-                importer.sRGBTexture = srgb;
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
                 importer.mipmapEnabled = true;
                 importer.wrapMode = TextureWrapMode.Repeat;
                 importer.maxTextureSize = 2048;
@@ -206,9 +205,7 @@ namespace CarParty.EditorTools
             if (water) return MapWaterMaterial($"MazeKit_{slot.slot}", flow: false);
 
             bool cut = slot.alphaClip || slot.slot.EndsWith("Cut", StringComparison.Ordinal);
-            var baseMap = MazeKitTexture(theme, slot.baseColor, normal: false, linear: false, coverage: cut);
-            var normalMap = MazeKitTexture(theme, slot.normal, normal: true, linear: true);
-            var msMap = MazeKitTexture(theme, slot.ms, normal: false, linear: true);
+            var baseMap = MazeKitTexture(theme, slot.baseColor, coverage: cut);
 
             string path = $"{MazeKitMaterialFolder(theme)}/{slot.slot}.mat";
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -226,15 +223,15 @@ namespace CarParty.EditorTools
 
             material.SetTexture("_BaseMap", baseMap);
             material.SetColor("_BaseColor", Color.white);
-            material.SetTexture("_BumpMap", normalMap);
+            // clean paint (docs/ART_DIRECTION.md): colour only, no normal or metallic map, whatever the report lists
+            material.SetTexture("_BumpMap", null);
             material.SetFloat("_BumpScale", 1f);
-            CoreUtils.SetKeyword(material, "_NORMALMAP", normalMap);
-            material.SetTexture("_MetallicGlossMap", msMap);
-            CoreUtils.SetKeyword(material, "_METALLICSPECGLOSSMAP", msMap);
+            CoreUtils.SetKeyword(material, "_NORMALMAP", false);
+            material.SetTexture("_MetallicGlossMap", null);
+            CoreUtils.SetKeyword(material, "_METALLICSPECGLOSSMAP", false);
             material.SetFloat("_SmoothnessTextureChannel", 0f);
-            material.SetFloat("_Metallic", slot.metallic);
-            // with a map, smoothness is its alpha times this
-            material.SetFloat("_Smoothness", msMap ? 1f : slot.smoothness);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", MazeKitSmoothness);
 
             material.SetFloat("_Surface", 0f);
             material.SetFloat("_AlphaClip", cut ? 1f : 0f);

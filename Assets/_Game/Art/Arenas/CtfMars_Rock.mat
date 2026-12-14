@@ -58,10 +58,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _BaseContrast: 1.6
-    - _Blotches: 0.45
+    - _Blotches: 0
     - _Clumps: 0.5
     - _CrackSize: 3
-    - _Cracks: 0.4
+    - _Cracks: 0
     - _Cull: 2
     - _DetailContrast: 3
     - _Finish: -1
@@ -87,7 +87,7 @@ Material:
     - _TileBreak: 1
     - _TurfSurface: 6
     - _Unify: 1
-    - _Weathering: 0.8
+    - _Weathering: 0
     - _WetBand: 0.4
     - _WetLevel: -100000
     - _WindAngle: 30

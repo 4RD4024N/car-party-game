@@ -74,7 +74,7 @@ namespace CarParty.EditorTools
             Vector3 origin = PaintFactoryOrigin();
             string model = PaintArenaModelPath(name);
             var built = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(model, name, origin);
+            var root = InstantiatePrefixedModel(model, name, origin, ParkTrackPalette());
             new GameObject($"{name} #{PaintArenaStamp(name, version)}");
 
             var (layer, made) = dress(root.transform, origin);
@@ -197,8 +197,9 @@ namespace CarParty.EditorTools
             m.SetFloat("_SurfaceUse", 1f);
             m.SetFloat("_Finish", 0f);
             m.SetFloat("_Smoothness", 0.15f);
-            m.SetFloat("_NormalStrength", 1f);
-            m.SetFloat("_Weathering", 0.5f);
+            // clean floor: no relief or weathering over the picture
+            m.SetFloat("_NormalStrength", 0f);
+            m.SetFloat("_Weathering", 0f);
             return m;
         }
 

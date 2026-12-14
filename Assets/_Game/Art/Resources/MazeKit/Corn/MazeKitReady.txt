@@ -1,1 +1,1 @@
-CRN kit set up by PrototypeBuilder.MazeKit v1
+CRN kit set up by PrototypeBuilder.MazeKit v2

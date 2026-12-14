@@ -159,8 +159,9 @@ def mat_info(slot, ms=False, metallic=0.0, smoothness=0.15, emission=(0, 0, 0), 
     name = slot[len("MZ_TPL_"):]
     return {"slot": slot,
             "baseColor": "T_MZ_TPL_%s_BaseColor.png" % name if textures else None,
-            "normal": "T_MZ_TPL_%s_Normal.png" % name if textures and not any(emission) else None,
-            "ms": "T_MZ_TPL_%s_MS.png" % name if ms else None,
+            # clean paint (docs/ART_DIRECTION.md): colour map only
+            "normal": None,
+            "ms": None,
             "metallic": metallic, "smoothness": smoothness, "alphaClip": False,
             "emission": list(emission), "emissionIntensity": intensity, "shader": shader}
 

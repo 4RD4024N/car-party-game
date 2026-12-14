@@ -16,7 +16,7 @@ namespace CarParty.EditorTools
     /// <summary>Capture the flag's Mars Üssü (Map_Ctf_Mars) from CtfMarsMap.fbx: light, dust, radar dishes, lamps and MapLinks; rebuilt when the model changes.</summary>
     public static partial class PrototypeBuilder
     {
-        const int CtfMarsVersion = 3;
+        const int CtfMarsVersion = 4;
         public const string CtfMarsScene = "Map_Ctf_Mars";
         const string CtfMarsModelPath = Root + "/Art/Arenas/CtfMarsMap.fbx";
         const string CtfMarsStampPrefix = "CtfMars #";
@@ -120,7 +120,7 @@ namespace CarParty.EditorTools
         {
             Vector3 origin = CtfMarsPirateCentre();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(CtfMarsModelPath, "CtfMars", origin);
+            var root = InstantiatePrefixedModel(CtfMarsModelPath, "CtfMars", origin, ParkTrackPalette());
             new GameObject(CtfMarsStampPrefix + CtfMarsPirateStamp(CtfMarsModelPath, CtfMarsVersion));
 
             CtfMarsLook(root.transform);
@@ -178,9 +178,10 @@ namespace CarParty.EditorTools
             m.SetFloat("_Ripples", 0.5f);
             m.SetFloat("_WindAngle", 20f);
             m.SetFloat("_Speckle", 0.5f);
-            m.SetFloat("_Cracks", 0.35f);
-            m.SetFloat("_Blotches", 0.4f);
-            m.SetFloat("_Weathering", 0.6f);
+            // clean ground: no cracks, blotches or weathering
+            m.SetFloat("_Cracks", 0f);
+            m.SetFloat("_Blotches", 0f);
+            m.SetFloat("_Weathering", 0f);
             return m;
         }
 
@@ -193,10 +194,10 @@ namespace CarParty.EditorTools
             m.SetColor("_MacroColor", new Color(0.9f, 0.84f, 0.8f));
             m.SetFloat("_MacroAmount", 0.5f);
             m.SetFloat("_Grain", 0.4f);
-            m.SetFloat("_Cracks", 0.4f);
+            m.SetFloat("_Cracks", 0f);
             m.SetFloat("_CrackSize", 3f);
-            m.SetFloat("_Blotches", 0.45f);
-            m.SetFloat("_Weathering", 0.8f);
+            m.SetFloat("_Blotches", 0f);
+            m.SetFloat("_Weathering", 0f);
             return m;
         }
 
@@ -347,7 +348,8 @@ namespace CarParty.EditorTools
                 count++;
             }
 
-            var lamp = MapGlowMaterial("CtfMars_Beacon", 5f, 0f, new Color(1f, 0.16f, 0.1f));
+            // idle beacons glow white, not red
+            var lamp = MapGlowMaterial("CtfMars_Beacon", 5f, 0f, new Color(1f, 0.97f, 0.9f));
             lamp.SetFloat("_Rich", 0f);
             lamp.SetFloat("_FogPierce", 0.9f);
             int k = 0;

@@ -34,10 +34,10 @@ Material:
     - _BumpDistance: 0.008
     - _Cull: 2
     - _DstBlend: 0
-    - _Metallic: 0.75
+    - _Metallic: 0
     - _RoughMax: 0.98
     - _RoughMin: 0.72
-    - _Smoothness: 0.65999997
+    - _Smoothness: 0.35
     - _SrcBlend: 1
     - _TileSize: 0.85
     - _UseTexture: 0

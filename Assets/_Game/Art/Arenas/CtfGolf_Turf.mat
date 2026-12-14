@@ -87,7 +87,7 @@ Material:
     - _TileBreak: 1
     - _TurfSurface: 6
     - _Unify: 1
-    - _Weathering: 0.5
+    - _Weathering: 0
     - _WetBand: 0.4
     - _WetLevel: -100000
     - _WindAngle: 62

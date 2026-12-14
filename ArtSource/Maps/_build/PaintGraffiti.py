@@ -69,6 +69,7 @@ PLASTER = ["D8D1BE", "EBDDBE", "E2CFA3", "D9C79E", "F0ECE0", "C8B88C"]
 ASPH_A, ASPH_B, ASPH_DK = "3A3C41", "34363C", "2B2D33"
 ROAD_LINE, ROAD_Y = "D9D9D3", "F2C230"
 GREEN = ["2F4A2B", "266B33", "3F7A3A", "4A8442", "5E9B4F", "6EAD4D"]
+PINE_GREEN = ["2F3A27", "2F4A2B", "3B5A35"]   # firs and spruces: shade, mid, lit
 GRASS = ["579940", "6FAE59", "4F8F45"]
 TRUNK, TRUNK_DK = "5E3419", "4B3524"
 SOIL = "4B3524"
@@ -1576,10 +1577,41 @@ def canopy(mb, c, r, rnd, n=7, m=4, squash=0.8, greens=GREEN):
             put([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]])
         put([bot, rings[-1][j], rings[-1][i]])
 
-def tree(mb, x, y, z, h, r, rnd, clumps=3, greens=GREEN):
+class _NoMesh:
+    def face(self, *a, **k):
+        pass
+
+def conifer_crown(mb, x, y, zb, zt, R, rnd, greens, tiers=3, n=7):
+    """Stacked sharp cones from zb up to the tip at zt, the lowest R wide; each face its green by how it faces the sun."""
+    span = zt - zb
+    a0 = rnd.uniform(0, 2 * PI)
+    for t in range(tiers):
+        f = t / tiers
+        z0 = zb + span * 0.78 * f
+        z1 = zt if t == tiers - 1 else z0 + span * (0.52 - 0.08 * f)
+        rr = R * (1.0 - 0.72 * f) * rnd.uniform(0.92, 1.06)
+        a = a0 + t * 0.45
+        ring = [Vector((x + rr * math.cos(a + 2 * PI * i / n), y + rr * math.sin(a + 2 * PI * i / n), z0 + rnd.uniform(-0.04, 0.04) * span)) for i in range(n)]
+        tip = Vector((x, y, z1))
+        for i in range(n):
+            p, q = ring[i], ring[(i + 1) % n]
+            nrm = (q - p).cross(tip - p)
+            if nrm.z < 0:
+                nrm = -nrm
+            lum = nrm.normalized().dot(SUN_TO) * 0.5 + 0.5
+            mb.face([p, q, tip], greens[max(0, min(len(greens) - 1, int(lum * len(greens))))], hint=tuple(nrm))
+        mb.face(ring, greens[0], hint=(0, 0, -1))
+
+def tree(mb, x, y, z, h, r, rnd, clumps=3, greens=PINE_GREEN):
+    """A conifer (docs/ART_DIRECTION.md: no round trees), as tall and wide as the round tree it replaced.
+    It takes from rnd exactly what the round tree did, so everything drawn after it stays where it was."""
+    own = random.Random()
+    own.setstate(rnd.getstate())
     lean = Vector((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0.0))
     top = Vector((x, y, z + h)) + lean
     tube(mb, [(x, y, z), Vector((x, y, z + h * 0.55)) + lean * 0.4, top], 0.25, 5, TRUNK, rs=[0.09 * r + 0.1, 0.07 * r + 0.08, 0.05 * r + 0.06], cols=[TRUNK_DK, TRUNK], caps=(False, False))
+    conifer_crown(mb, top.x, top.y, top.z - r * 0.3, top.z + r * 1.5, r * 1.15, own, greens, tiers=4 if clumps > 3 else 3)
+    mb = _NoMesh()
     canopy(mb, top + Vector((0, 0, r * 0.45)), r, rnd, greens=greens)
     for k in range(clumps - 1):
         a = rnd.uniform(0, 2 * PI) if clumps > 2 else PI * k

@@ -1675,11 +1675,12 @@ MATERIALS = [
     {"slot": "MZ_GDN_HedgeCut", "tex": "HedgeCut", "ms": None, "metallic": 0.0, "smoothness": 0.12, "alphaClip": True, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
     {"slot": "MZ_GDN_Stone", "tex": "Stone", "ms": None, "metallic": 0.0, "smoothness": 0.2, "alphaClip": False, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
     {"slot": "MZ_GDN_Gravel", "tex": "Gravel", "ms": None, "metallic": 0.0, "smoothness": 0.14, "alphaClip": False, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
-    {"slot": "MZ_GDN_Trim", "tex": "Trim", "ms": "T_MZ_GDN_Trim_MS.png", "metallic": 0.0, "smoothness": 0.5, "alphaClip": False, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
+    {"slot": "MZ_GDN_Trim", "tex": "Trim", "ms": None, "metallic": 0.0, "smoothness": 0.5, "alphaClip": False, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
     {"slot": "MZ_GDN_Glow", "tex": "Glow", "ms": None, "metallic": 0.0, "smoothness": 0.55, "alphaClip": False, "emission": [0.3, 0.95, 0.4], "emissionIntensity": 2.4, "shader": "Lit"},
 ]
 SHORT = {"Hedge": "MZ_GDN_Hedge", "HedgeCut": "MZ_GDN_HedgeCut", "Stone": "MZ_GDN_Stone", "Gravel": "MZ_GDN_Gravel", "Trim": "MZ_GDN_Trim", "Glow": "MZ_GDN_Glow"}
-HAS_NORMAL = {"Hedge", "HedgeCut", "Stone", "Gravel", "Trim"}
+# clean paint (docs/ART_DIRECTION.md): colour maps only, no normal or metallic/smoothness maps
+HAS_NORMAL = set()
 
 
 def make_material(info):

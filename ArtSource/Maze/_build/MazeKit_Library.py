@@ -165,11 +165,11 @@ def material(slot):
 
 def mat_info(slot, ms=True, metallic=0.0, smoothness=0.3, emission=(0, 0, 0), intensity=0.0):
     name = slot[len("MZ_LIB_"):]
-    glow = any(emission)
     return {"slot": slot,
             "baseColor": "T_MZ_LIB_%s_BaseColor.png" % name,
-            "normal": None if glow else "T_MZ_LIB_%s_Normal.png" % name,
-            "ms": "T_MZ_LIB_%s_MS.png" % name if ms and not glow else None,
+            # clean paint (docs/ART_DIRECTION.md): colour map only
+            "normal": None,
+            "ms": None,
             "metallic": metallic, "smoothness": smoothness, "alphaClip": False,
             "emission": list(emission), "emissionIntensity": intensity, "shader": "Lit"}
 

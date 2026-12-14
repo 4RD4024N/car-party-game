@@ -32,13 +32,13 @@ Material:
     - _Backlight: 0.5
     - _CrackDepth: 0.45
     - _CrackSize: 6
-    - _Cracks: 0.25
+    - _Cracks: 0
     - _Frost: 0
     - _FrostSize: 16
     - _Look: 0.5
     - _Rim: 0.4
     - _Runs: 0.5
-    - _Smoothness: 0.88
+    - _Smoothness: 0.85
     m_Colors:
     - _BaseColor: {r: 0.9, g: 0.96, b: 1, a: 1}
     - _DeepColor: {r: 0.19999996, g: 0.4699999, b: 0.72, a: 1}

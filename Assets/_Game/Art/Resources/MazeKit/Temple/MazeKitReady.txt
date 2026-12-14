@@ -1,1 +1,1 @@
-TPL kit set up by PrototypeBuilder.MazeKit v1
+TPL kit set up by PrototypeBuilder.MazeKit v2

@@ -1664,11 +1664,12 @@ MATERIALS = [
     {"slot": "MZ_CRN_Corn", "tex": "Corn", "ms": None, "metallic": 0.0, "smoothness": 0.1, "alphaClip": False, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
     {"slot": "MZ_CRN_Corn_Cut", "tex": "Corn_Cut", "ms": None, "metallic": 0.0, "smoothness": 0.16, "alphaClip": True, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
     {"slot": "MZ_CRN_Dirt", "tex": "Dirt", "ms": None, "metallic": 0.0, "smoothness": 0.08, "alphaClip": False, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
-    {"slot": "MZ_CRN_Props", "tex": "Props", "ms": "T_MZ_CRN_Props_MS.png", "metallic": 0.0, "smoothness": 0.5, "alphaClip": False, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
+    {"slot": "MZ_CRN_Props", "tex": "Props", "ms": None, "metallic": 0.0, "smoothness": 0.5, "alphaClip": False, "emission": [0, 0, 0], "emissionIntensity": 0.0, "shader": "Lit"},
     {"slot": "MZ_CRN_Exit_Glow", "tex": "Exit_Glow", "ms": None, "metallic": 0.0, "smoothness": 0.4, "alphaClip": False, "emission": [0.3, 0.95, 0.4], "emissionIntensity": 2.6, "shader": "Lit"},
 ]
 SHORT = {"Corn": "MZ_CRN_Corn", "Cut": "MZ_CRN_Corn_Cut", "Dirt": "MZ_CRN_Dirt", "Props": "MZ_CRN_Props", "Glow": "MZ_CRN_Exit_Glow"}
-HAS_NORMAL = {"Corn", "Corn_Cut", "Dirt", "Props"}
+# clean paint (docs/ART_DIRECTION.md): colour maps only, no normal or metallic/smoothness maps
+HAS_NORMAL = set()
 
 
 def make_material(info):

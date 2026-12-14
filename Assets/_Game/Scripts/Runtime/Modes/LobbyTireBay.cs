@@ -83,24 +83,9 @@ namespace CarParty.Modes
             indicatorRoot.SetParent(pad, false);
             indicatorRoot.localPosition = Vector3.zero;
 
-            // Parking Master style translucent pulsing vertical light beam visible across the lobby
-            // a column of light (CarParty/Fx Light Column: fading upwards, no outline, bands climbing it); a plain tinted cylinder without it
-            var column = Shader.Find("CarParty/Fx Light Column");
-            if (column && column.isSupported)
-            {
-                beamMaterial = new Material(column) { name = "TireBayColumn" };
-                ArenaKit.SetColor(beamMaterial, new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.22f));
-            }
-            else beamMaterial = ArenaKit.Fade(new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.22f));
-            var beam = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(beam.GetComponent<Collider>());
-            beam.name = "TireBayBeam";
-            beam.transform.SetParent(indicatorRoot, false);
-            beam.transform.localPosition = Vector3.up * 7.5f;
-            beam.transform.localScale = new Vector3(2.8f, 7.5f, 2.8f);
-            var beamRenderer = beam.GetComponent<MeshRenderer>();
-            beamRenderer.sharedMaterial = beamMaterial;
-            beamRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            // flat green "go here" marker on the bay floor (no light beams: docs/ART_DIRECTION.md)
+            beamMaterial = Fx.FxGroundMarker.NewMaterial(Fx.FxGroundMarker.Kind.Go);
+            if (beamMaterial) Fx.FxGroundMarker.Create(indicatorRoot, indicatorRoot.position, 5.4f, Fx.FxGroundMarker.Kind.Go, beamMaterial).name = "TireBayMarker";
 
             // Soft glowing translucent ground pad fill inside the 4-sided border
             fillMaterial = ArenaKit.Fade(new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.24f));
@@ -160,7 +145,7 @@ namespace CarParty.Modes
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 5.5f);
 
             if (beamMaterial)
-                ArenaKit.SetColor(beamMaterial, new Color(accent.r, accent.g, accent.b, 0.22f * pulse));
+                Fx.FxGroundMarker.Tint(beamMaterial, driftActive ? new Color(DriftColor.r, DriftColor.g, DriftColor.b, 0.35f) : Fx.FxGroundMarker.GoGreen);
             if (fillMaterial)
                 ArenaKit.SetColor(fillMaterial, new Color(accent.r, accent.g, accent.b, 0.26f * pulse));
             if (chevronMaterial)

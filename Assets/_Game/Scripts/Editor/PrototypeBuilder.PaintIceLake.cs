@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
     /// <summary>Paint war's Buz Gölü (Map_Paint_IceLake, arena 5) from PaintIceLake.fbx, built round PaintMode's floor centre; mask from Resources/PaintMaps/PaintIceLakeMask.txt.</summary>
     public static partial class PrototypeBuilder
     {
-        const int PaintIceLakeVersion = 5;
+        const int PaintIceLakeVersion = 6;
         public const string PaintIceLakeScene = "Map_Paint_IceLake";
         const string PaintIceLakeModelPath = Root + "/Art/Arenas/PaintIceLake.fbx";
         const string PaintIceLakeMaskPath = Root + "/Resources/PaintMaps/PaintIceLakeMask.txt";
@@ -94,7 +94,7 @@ namespace CarParty.EditorTools
         {
             Vector3 origin = PaintFactoryOrigin();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(PaintIceLakeModelPath, "PaintIceLake", origin);
+            var root = InstantiatePrefixedModel(PaintIceLakeModelPath, "PaintIceLake", origin, ParkTrackPalette());
             new GameObject(PaintIceLakeStampPrefix + PaintIceLakeStamp());
 
             var layer = PaintIceLakeLook(root.transform);
@@ -124,13 +124,13 @@ namespace CarParty.EditorTools
             var glow = MapGlowMaterial("Palette_PaintIceLake_Glow", 1.7f, 0.1f);
             // the floor: a shade under the snow and bluer, so it reads as ice from car height and white paint shows on it; cracks, clear and milky patches, frost
             var ice = MapIceMaterial("Palette_PaintIceLake_Ice", new Color(0.8f, 0.89f, 0.98f));
-            ice.SetFloat("_Smoothness", 0.9f);
+            ice.SetFloat("_Smoothness", 0.85f);
             // the frozen falls and the icicles: clearer and bluer, no frost
             var gloss = MapIceMaterial("Palette_PaintIceLake_Gloss", new Color(0.9f, 0.96f, 1f));
             gloss.SetFloat("_Look", 0.5f);
             gloss.SetFloat("_Frost", 0f);
-            gloss.SetFloat("_Cracks", 0.25f);
-            gloss.SetFloat("_Smoothness", 0.88f);
+            gloss.SetFloat("_Cracks", 0f);
+            gloss.SetFloat("_Smoothness", 0.85f);
             var layerMaterial = PaintIceLakeLayerMaterial();
 
             Renderer layer = null;

@@ -13,10 +13,9 @@ namespace CarParty.EditorTools
     /// <summary>Map_Lobby: test garage and car-test yard where a room free-roams between matches; built from LobbyGarage.fbx, the Dyno workshop modules and Art/Lobby/Textures.</summary>
     public static partial class PrototypeBuilder
     {
-        const int LobbyGarageVersion = 10;
+        const int LobbyGarageVersion = 11;
         const string LobbyModelPath = Root + "/Art/Lobby/LobbyGarage.fbx";
         const string LobbyArt = Root + "/Art/Lobby";
-        const string LobbyTextures = LobbyArt + "/Textures";
         const string LobbyStampPrefix = "LobbyGarage #";
         const string WorkshopPrefabs = Root + "/Prefabs/Party/Workshop/";
         /// <summary>Where MK_LOBBY_CENTER goes: south of the playground, clear of the stadium and coast track.</summary>
@@ -59,6 +58,16 @@ namespace CarParty.EditorTools
                 return this;
             }
 
+            /// <summary>Height range in metres instead of a scale (trees whose models differ in size).</summary>
+            public float tallMin, tallMax;
+
+            public PropSpec Tall(float min, float max)
+            {
+                tallMin = min;
+                tallMax = max;
+                return this;
+            }
+
             public PropSpec Yaw(float degrees)
             {
                 yaw = degrees;
@@ -98,12 +107,12 @@ namespace CarParty.EditorTools
             ["house_far_c"] = Scenery(1f, 1f, PartyProps + "TrafficIstHouseC.fbx").Front(),
             ["apartment_far"] = Scenery(1f, 1.15f, PartyProps + "TrafficApartment.fbx").Front(),
             // trees stand on a trunk capsule, bushes and far trees are looked at
-            ["streettree"] = new(new[] { PartyProps + "TrafficTree.fbx", PartyProps + "TrafficSubTree.fbx" }, PropUse.Tree, 0f, 0.62f, 0.74f),
-            ["parktree"] = new(new[] { PartyProps + "TrafficTree.fbx", PartyProps + "TrafficSubTree.fbx", Vegetation + "TeaGenerated/Vegetation/Alder0.prefab",
-                Vegetation + "TeaGenerated/Vegetation/Alder1.prefab" }, PropUse.Tree, 0f, 1f, 1.35f),
-            ["lottree"] = new(new[] { PartyProps + "TrafficTree.fbx" }, PropUse.Tree, 0f, 0.8f, 0.9f),
-            ["tree_town"] = Scenery(1f, 1.4f, PartyProps + "TrafficTree.fbx", PartyProps + "TrafficSubTree.fbx"),
-            ["tree_alder"] = Scenery(7f, 11f, Vegetation + "TeaGenerated/Vegetation/Alder0.prefab", Vegetation + "TeaGenerated/Vegetation/Alder1.prefab", Vegetation + "TeaGenerated/Vegetation/Alder2.prefab"),
+            // conifers only (no round crowns); sized by height in metres, the trunk capsule stays as it was
+            ["streettree"] = new PropSpec(new[] { Vegetation + "PassGenerated/Vegetation/Pine0.prefab", Vegetation + "PassGenerated/Vegetation/Pine1.prefab", Vegetation + "PassGenerated/Vegetation/Pine2.prefab" }, PropUse.Tree).Tall(6f, 8f),
+            ["parktree"] = new PropSpec(new[] { Vegetation + "PassGenerated/Vegetation/Pine0.prefab", Vegetation + "PassGenerated/Vegetation/Pine1.prefab", Vegetation + "PassGenerated/Vegetation/Pine2.prefab", Vegetation + "TeaGenerated/Vegetation/Spruce0.prefab", Vegetation + "TeaGenerated/Vegetation/Spruce1.prefab" }, PropUse.Tree).Tall(8f, 11f),
+            ["lottree"] = new PropSpec(new[] { Vegetation + "PassGenerated/Vegetation/Pine0.prefab", Vegetation + "PassGenerated/Vegetation/Pine1.prefab", Vegetation + "PassGenerated/Vegetation/Pine2.prefab" }, PropUse.Tree).Tall(7f, 9f),
+            ["tree_town"] = Scenery(1f, 1f, Vegetation + "PassGenerated/Vegetation/Pine0.prefab", Vegetation + "PassGenerated/Vegetation/Pine1.prefab", Vegetation + "PassGenerated/Vegetation/Pine2.prefab").Tall(7f, 10f),
+            ["tree_alder"] = Scenery(1f, 1f, Vegetation + "TeaGenerated/Vegetation/Spruce0.prefab", Vegetation + "TeaGenerated/Vegetation/Spruce1.prefab").Tall(12f, 18f),
             ["tree_spruce"] = Scenery(9f, 14f, Vegetation + "TeaGenerated/Vegetation/Spruce0.prefab", Vegetation + "TeaGenerated/Vegetation/Spruce1.prefab"),
             ["bush"] = Scenery(1.6f, 2.6f, Vegetation + "TeaGenerated/Vegetation/Hazel.prefab"),
             ["pot_plant"] = Scenery(1.2f, 1.5f, Vegetation + "TeaGenerated/Vegetation/Hazel.prefab"),
@@ -147,20 +156,14 @@ namespace CarParty.EditorTools
             ["pallet"] = Loose(DriftProps + "Pallet.prefab", 15f),
         };
 
-        /// <summary>The grounds: each mesh named …__&lt;key&gt; wears that one (its texture set, a tint, tiled every so many metres).</summary>
-        static readonly (string key, string textures, float tileMeters, float smoothness, Color tint)[] LobbyGrounds =
+        /// <summary>The grounds: each mesh named …__&lt;key&gt; wears that one. Map Track Palette in flat colour: a dark neutral level
+        /// face is drawn as the race tracks' asphalt, grass as their grass, the rest is clean paint (docs/ART_DIRECTION.md).</summary>
+        static readonly (string key, Color colour, float grass)[] LobbyGrounds =
         {
-            ("Asphalt", "Asphalt", 4f, 1f, Color.white), ("AsphaltWorn", "AsphaltWorn", 4f, 0.9f, Color.white),
-            ("Concrete", "Concrete", 4f, 0.9f, Color.white), ("Gravel", "Gravel", 2f, 0.6f, Color.white), ("Grass", "Grass", 3.0f, 0.08f, Color.white),
-            ("Paving", "Paving", 2f, 0.8f, Color.white), ("Dirt", "Dirt", 4f, 0.5f, Color.white),
-            ("ShowroomTile", "Paving", 2.4f, 3.2f, new Color(1.55f, 1.55f, 1.6f)),
-        };
-        const float LobbyMacroMeters = 46f; // slow shade over every ground so tiling never reads
-
-        static readonly (string kind, string[] textures, float opacity)[] LobbyDecals =
-        {
-            ("Skid", new[] { "Skid_a", "Skid_b" }, 0.8f), ("Oil", new[] { "Oil_a", "Oil_b" }, 1f),
-            ("Crack", new[] { "Crack_a", "Crack_b" }, 1f), ("Patch", new[] { "Patch" }, 1f),
+            ("Asphalt", new Color(0.03f, 0.03f, 0.03f), 0f), ("AsphaltWorn", new Color(0.035f, 0.035f, 0.035f), 0f),
+            ("Concrete", new Color(0.7f, 0.69f, 0.64f), 0f), ("Gravel", new Color(0.6f, 0.57f, 0.52f), 0f), ("Grass", new Color(0.35f, 0.6f, 0.15f), 2f),
+            ("Paving", new Color(0.76f, 0.73f, 0.66f), 0f), ("Dirt", new Color(0.54f, 0.39f, 0.25f), 0f),
+            ("ShowroomTile", new Color(0.86f, 0.86f, 0.84f), 0f),
         };
 
         const float LobbyPinMass = 18f;
@@ -351,7 +354,16 @@ namespace CarParty.EditorTools
             bool tireBayReady = BuildLobbyTireBay(root);
             int gates = BuildLobbyMovingParts(root);
             var props = PlaceLobbyProps(root, random);
-            int decals = PlaceLobbyDecals(root, random);
+            // lobby model on the track palette, not CityPalette (party props included)
+            var trackPalette = ParkTrackPalette();
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = renderer.sharedMaterials;
+                bool swapped = false;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] && mats[i].shader && mats[i].shader.name == "CarParty/Surface Triplanar") { mats[i] = trackPalette; swapped = true; }
+                if (swapped) renderer.sharedMaterials = mats;
+            }
 
             var ballSpawn = FindPrefixed(root, "MK_BALL_SPAWN");
             if (ballSpawn)
@@ -375,7 +387,7 @@ namespace CarParty.EditorTools
             bool workshopReady = workshop; // read before the save: it reopens the scene
             SaveWithNetworkIds(scene, LobbyScenePath);
             Debug.Log($"[CarParty] {LobbyMapScene} built from {LobbyModelPath}: {spawns.Length} spawns, workshop {(workshopReady ? "ready" : "MISSING")}, showroom {(showroomReady ? "ready" : "MISSING")}, {gates} barriers, " +
-                      $"{groundMeshes} ground meshes, {decals} decals, {pins} pins, {boxes} boxes, " +
+                      $"{groundMeshes} ground meshes, {pins} pins, {boxes} boxes, " +
                       $"props {string.Join(", ", props.OrderBy(p => p.Key).Select(p => $"{p.Key} {p.Value}"))}.");
         }
 
@@ -571,7 +583,7 @@ namespace CarParty.EditorTools
                 m.SetFloat("_ZWrite", 0f);
                 m.SetOverrideTag("RenderType", "Transparent");
                 m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                m.SetFloat("_Smoothness", 0.95f);
+                m.SetFloat("_Smoothness", 0.8f);
                 m.SetFloat("_Metallic", 0f);
             }
             EditorUtility.SetDirty(m);
@@ -615,6 +627,17 @@ namespace CarParty.EditorTools
                 var heading = forward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(forward.normalized) : Quaternion.identity;
                 go.transform.SetPositionAndRotation(marker.position, heading * Quaternion.Euler(0f, spec.yaw, 0f) * asset.transform.localRotation);
                 float scale = spec.scaleMin + (spec.scaleMax - spec.scaleMin) * (float)random.NextDouble();
+                if (spec.tallMax > 0f)
+                {
+                    var own = go.GetComponentsInChildren<Renderer>(true);
+                    if (own.Length > 0)
+                    {
+                        var b = own[0].bounds;
+                        foreach (var r in own) b.Encapsulate(r.bounds);
+                        float tall = spec.tallMin + (spec.tallMax - spec.tallMin) * (float)random.NextDouble();
+                        scale = tall / Mathf.Max(0.1f, b.size.y);
+                    }
+                }
                 go.transform.localScale *= scale;
 
                 if (path.StartsWith(PartyProps))
@@ -692,123 +715,36 @@ namespace CarParty.EditorTools
             return b;
         }
 
-        /// <summary>URP decal projectors at MK_DECAL_&lt;kind&gt;_&lt;n&gt; markers, looking down, size from marker scale (width, length along forward); shallow box so cars are barely touched.</summary>
-        static int PlaceLobbyDecals(Transform root, System.Random random)
-        {
-            var decalRoot = new GameObject("Decals").transform;
-            decalRoot.SetParent(root, false);
-            var materials = LobbyDecals.ToDictionary(d => d.kind, d => d.textures.Select(t => LobbyDecalMaterial(t, d.opacity)).ToArray());
-            int count = 0;
-            foreach (var marker in FindAllPrefixed(root, "MK_DECAL_"))
-            {
-                string kind = marker.name.Split('_')[2];
-                if (!materials.TryGetValue(kind, out var set)) continue;
-                var go = new GameObject($"Decal_{kind}_{++count:000}");
-                go.transform.SetParent(decalRoot, false);
-                // decal textures run along u: projector x goes along the marker's forward (Blender Y scale = Unity z), y across
-                var right = Vector3.ProjectOnPlane(marker.right, Vector3.up).normalized;
-                go.transform.SetPositionAndRotation(marker.position + Vector3.up * 0.2f, Quaternion.LookRotation(Vector3.down, right));
-                var projector = go.AddComponent<DecalProjector>();
-                projector.material = set[random.Next(set.Length)];
-                var size = marker.lossyScale;
-                projector.size = new Vector3(Mathf.Abs(size.z), Mathf.Abs(size.x), 0.45f);
-                projector.pivot = new Vector3(0f, 0f, 0.225f);
-                projector.fadeFactor = 1f;
-                projector.drawDistance = 160f;
-            }
-            return count;
-        }
-
-        static Material LobbyDecalMaterial(string texture, float opacity)
-        {
-            string path = $"{LobbyArt}/LobbyDecal_{texture}.mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(Shader.Find("Shader Graphs/Decal"));
-                AssetDatabase.CreateAsset(m, path);
-            }
-            m.SetTexture("Base_Map", LobbyTexture($"LobbyDecal_{texture}.png", TextureImporterType.Default, true, true));
-            if (m.HasProperty("_DecalBlend")) m.SetFloat("_DecalBlend", opacity);
-            m.enableInstancing = true;
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
-        /// <summary>Grounds' URP Lit materials tiled by ground size, with the macro shade as detail map.</summary>
+        /// <summary>The grounds' materials (same assets and names as before, so the drive surfaces keyed on the names stay).</summary>
         static Dictionary<string, Material> LobbyGroundMaterials()
         {
-            var macro = LobbyTexture("LobbyMacro.png", TextureImporterType.Default, true, false);
+            var shader = Shader.Find("CarParty/Map Track Palette");
             var result = new Dictionary<string, Material>();
-            foreach (var (key, textures, tile, smooth, tint) in LobbyGrounds)
+            foreach (var (key, colour, grass) in LobbyGrounds)
             {
                 string path = $"{LobbyArt}/LobbyGround_{key}.mat";
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (!m)
                 {
-                    m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                    m = new Material(shader);
                     AssetDatabase.CreateAsset(m, path);
                 }
-                var scale = Vector2.one / tile;
-                m.SetTexture("_BaseMap", LobbyTexture($"Lobby{textures}_Albedo.png", TextureImporterType.Default, true, false));
-                m.SetTextureScale("_BaseMap", scale);
-                m.SetColor("_BaseColor", tint);
-                m.SetTexture("_BumpMap", LobbyTexture($"Lobby{textures}_Normal.png", TextureImporterType.NormalMap, false, false));
-                m.SetFloat("_BumpScale", 1f);
-                m.EnableKeyword("_NORMALMAP");
-                if (smooth > 1f)
+                if (m.shader != shader)
                 {
-                    m.SetTexture("_MetallicGlossMap", null);
-                    m.DisableKeyword("_METALLICSPECGLOSSMAP");
-                    m.SetFloat("_Smoothness", 0.78f);
+                    m.shader = shader;
+                    m.shaderKeywords = System.Array.Empty<string>();
                 }
-                else
-                {
-                    m.SetTexture("_MetallicGlossMap", LobbyTexture($"Lobby{textures}_Mask.png", TextureImporterType.Default, false, false));
-                    m.EnableKeyword("_METALLICSPECGLOSSMAP");
-                    m.SetFloat("_Smoothness", smooth);
-                }
-                m.SetFloat("_Metallic", 0f);
-                // detail map: macro shade over many tiles (x2 multiply: 0.5 grey changes nothing); UVs are the base map's, so scale is a fraction of a tile
-                m.SetTexture("_DetailAlbedoMap", macro);
-                m.SetTextureScale("_DetailAlbedoMap", Vector2.one * (tile / LobbyMacroMeters));
-                m.SetFloat("_DetailAlbedoMapScale", 1f);
-                m.EnableKeyword("_DETAIL_MULX2");
+                m.SetTexture("_BaseMap", null);
+                m.SetTexture("_SurfaceIds", null);
+                m.SetColor("_BaseColor", colour);
+                m.SetFloat("_Grass", grass);
+                m.SetFloat("_Patches", 0f);
+                m.SetFloat("_Smoothness", 0.3f);
                 m.enableInstancing = true;
                 EditorUtility.SetDirty(m);
                 result[key] = m;
             }
             return result;
-        }
-
-        /// <summary>A lobby texture with its import set for its use: repeat-wrapped, mipmapped, sharp at grazing angles.</summary>
-        static Texture2D LobbyTexture(string file, TextureImporterType type, bool sRGB, bool alpha)
-        {
-            string path = $"{LobbyTextures}/{file}";
-            if (AssetImporter.GetAtPath(path) is TextureImporter importer)
-            {
-                bool decal = file.StartsWith("LobbyDecal_");
-                var wrap = decal ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
-                if (importer.textureType != type || importer.sRGBTexture != sRGB || importer.alphaIsTransparency != alpha || importer.wrapMode != wrap
-                    || importer.alphaSource != TextureImporterAlphaSource.FromInput
-                    || importer.anisoLevel != 8 || importer.maxTextureSize != 2048 || importer.textureCompression != TextureImporterCompression.CompressedHQ)
-                {
-                    importer.textureType = type;
-                    importer.sRGBTexture = sRGB;
-                    importer.alphaIsTransparency = alpha;
-                    importer.alphaSource = TextureImporterAlphaSource.FromInput; // the masks keep their smoothness in alpha
-                    importer.wrapMode = wrap;
-                    importer.mipmapEnabled = true;
-                    importer.anisoLevel = 8;
-                    importer.filterMode = FilterMode.Trilinear;
-                    importer.maxTextureSize = 2048;
-                    importer.textureCompression = TextureImporterCompression.CompressedHQ;
-                    importer.SaveAndReimport();
-                }
-            }
-            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (!texture) Debug.LogWarning($"[CarParty] Lobby texture {path} is missing: run ArtSource/Lobby/_build/lobby_textures.py.");
-            return texture;
         }
 
         static Material LobbyGlowMaterial()

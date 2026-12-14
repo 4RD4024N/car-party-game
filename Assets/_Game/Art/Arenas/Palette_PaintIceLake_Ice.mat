@@ -38,7 +38,7 @@ Material:
     - _Look: 0.6
     - _Rim: 0.4
     - _Runs: 0.5
-    - _Smoothness: 0.9
+    - _Smoothness: 0.85
     m_Colors:
     - _BaseColor: {r: 0.8, g: 0.89, b: 0.98, a: 1}
     - _DeepColor: {r: 0.19999996, g: 0.4699999, b: 0.72, a: 1}

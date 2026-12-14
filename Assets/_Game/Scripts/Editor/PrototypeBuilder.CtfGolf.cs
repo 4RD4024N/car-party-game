@@ -11,7 +11,7 @@ namespace CarParty.EditorTools
     /// <summary>Capture the flag's Golf Kulübü (Map_Ctf_Golf) from CtfGolfMap.fbx: light, fountains, carts, loose props and MapLinks; rebuilt when the model changes.</summary>
     public static partial class PrototypeBuilder
     {
-        const int CtfGolfVersion = 7;
+        const int CtfGolfVersion = 8;
         public const string CtfGolfScene = "Map_Ctf_Golf";
         const string CtfGolfModelPath = Root + "/Art/Arenas/CtfGolfMap.fbx";
         const string CtfGolfStampPrefix = "CtfGolf #";
@@ -104,7 +104,7 @@ namespace CarParty.EditorTools
         {
             Vector3 origin = CtfLandOrigin();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(CtfGolfModelPath, "CtfGolf", origin);
+            var root = InstantiatePrefixedModel(CtfGolfModelPath, "CtfGolf", origin, ParkTrackPalette());
             new GameObject(CtfGolfStampPrefix + CtfLandStamp(CtfGolfModelPath, CtfGolfVersion));
 
             CtfGolfLook(root.transform);
@@ -165,7 +165,7 @@ namespace CarParty.EditorTools
             m.SetFloat("_Ripples", 0.4f);
             m.SetFloat("_WindAngle", 62f);
             m.SetFloat("_Speckle", 0f);
-            m.SetFloat("_Weathering", 0.5f);
+            m.SetFloat("_Weathering", 0f);
             return m;
         }
 

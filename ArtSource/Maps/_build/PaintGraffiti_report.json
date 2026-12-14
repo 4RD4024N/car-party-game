@@ -1,10 +1,10 @@
 {
  "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\PaintGraffiti.fbx",
- "tris_total": 57522,
+ "tris_total": 54366,
  "tris_by_prefix": {
   "BRK": 5632,
   "COL": 418,
-  "DECO": 51344,
+  "DECO": 48188,
   "PAINT": 128
  },
  "per_object": {
@@ -31,7 +31,7 @@
   "DECO_PaintGraffiti_spinZ_sign_1": 8,
   "DECO_PaintGraffiti_street": 3118,
   "DECO_PaintGraffiti_terrace": 1534,
-  "DECO_PaintGraffiti_trees": 6420,
+  "DECO_PaintGraffiti_trees": 3264,
   "PAINT_Layer_PaintGraffiti": 128
  },
  "floor_picture": {

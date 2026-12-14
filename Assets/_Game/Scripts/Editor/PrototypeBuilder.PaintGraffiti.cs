@@ -12,7 +12,7 @@ namespace CarParty.EditorTools
     /// <summary>Paint war's Grafiti Parkı (Map_Paint_Graffiti) from PaintGraffiti.fbx, built round PaintMode's floor centre; shared parts are in PaintArenas.</summary>
     public static partial class PrototypeBuilder
     {
-        const int PaintGraffitiVersion = 1;
+        const int PaintGraffitiVersion = 2;
         const string PaintGraffitiName = "PaintGraffiti";
         public const string PaintGraffitiScene = "Map_Paint_Graffiti";
         const float PaintGraffitiCorner = 12f;      // PaintGraffiti.py: the play edge's corners' radius
@@ -72,6 +72,7 @@ namespace CarParty.EditorTools
         {
             var glow = MapGlowMaterial("Palette_PaintGraffiti_Glow", 1.6f);
             var gloss = MapPaintMaterial("Palette_PaintGraffiti_Gloss");
+            gloss.SetFloat("_Smoothness", 0.85f);
             var floor = PaintArenaFloorMaterial(PaintGraffitiName);
             var murals = PaintGraffitiMuralsMaterial();
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))

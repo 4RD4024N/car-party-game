@@ -11,7 +11,7 @@ namespace CarParty.EditorTools
     /// <summary>Paint war's Lale Bahçesi (Map_Paint_Tulip) from PaintTulip.fbx, built round PaintMode's floor centre; shared parts are in PaintArenas.</summary>
     public static partial class PrototypeBuilder
     {
-        const int PaintTulipVersion = 1;
+        const int PaintTulipVersion = 2;
         const string PaintTulipName = "PaintTulip";
         public const string PaintTulipScene = "Map_Paint_Tulip";
 
@@ -78,8 +78,8 @@ namespace CarParty.EditorTools
             {
                 // mown grass over the picture's tracks and daisies, soft
                 floor.SetFloat("_Smoothness", 0.08f);
-                floor.SetFloat("_NormalStrength", 0.8f);
-                floor.SetFloat("_Weathering", 0.3f);
+                floor.SetFloat("_NormalStrength", 0f);
+                floor.SetFloat("_Weathering", 0f);
             }
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {

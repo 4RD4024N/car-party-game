@@ -1,5 +1,5 @@
 # Procedural texture sets for the Labyrinth temple kit (TPL). Imported by MazeKit_Temple.py; numpy only.
-# Every sheet is built from a height field in metres: the normal map, the baked occlusion and the wear all come from it.
+# Every sheet is built from a height field in metres; the baked occlusion comes from it. Colour only: no normal or metal/smoothness maps.
 # Image rows run bottom to top (row 0 is v = 0).
 import math, os, struct, zlib
 import numpy as np
@@ -72,12 +72,11 @@ def blur(a, sigma):
     return np.fft.irfft2(np.fft.rfft2(a) * g, s=(h, w)).astype(F32)
 
 
-def normal_map(h, ppm, k=1.0):
-    """OpenGL tangent normals from a height field in metres (periodic)."""
+def facing_up(h, ppm, k=1.0):
+    """How far the surface of a height field (metres, periodic) leans toward +v: below 0 on the undersides of relief."""
     dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5 * ppm * k
     dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5 * ppm * k
-    inv = 1.0 / np.sqrt(dx * dx + dy * dy + 1.0)
-    return np.stack([-dx * inv * 0.5 + 0.5, -dy * inv * 0.5 + 0.5, inv * 0.5 + 0.5], axis=2).astype(F32), dy * inv
+    return dy / np.sqrt(dx * dx + dy * dy + 1.0)
 
 
 def cavity(h, ppm, radii=(0.012, 0.045, 0.16), gains=(26.0, 13.0, 5.0)):
@@ -294,7 +293,6 @@ def bar(cv, xa, xb, ya, yb, top, r=0.012, paint=0, groove=0.004):
 # ----------------------------------------------------------------------------- stone shading
 STONE = [rgb8(196, 170, 134), rgb8(184, 150, 116), rgb8(212, 192, 160), rgb8(168, 142, 112), rgb8(192, 162, 130)]
 SAND = rgb8(224, 204, 166)
-DIRT = rgb8(92, 68, 48)
 PIGMENT = {1: rgb8(190, 146, 70),     # ochre
            2: rgb8(46, 74, 140),      # lapis
            3: rgb8(146, 68, 46),      # red ochre
@@ -303,9 +301,9 @@ PIGMENT = {1: rgb8(190, 146, 70),     # ochre
            6: rgb8(214, 170, 78)}     # gold ochre
 
 
-def shade_stone(h, ppm, seed, size_m, tint=None, value=1.0, sand=0.55, paint=None, paint_wear=0.55, k=1.5, grain=1.0,
+def shade_stone(h, ppm, seed, size_m, tint=None, value=1.0, paint=None, k=1.5, grain=1.0,
                 base_dark=None, mottle=1.0, sky=0.0, strata=None, ao=1.0):
-    """BaseColor (sRGB) and normal map for a sandstone height field (metres).
+    """BaseColor (sRGB) for a sandstone height field (metres).
     tint: per-pixel linear colour, or None for the palette mix. sky: wall faces, the undersides of relief go darker.
     strata: optional bedding field (unit deviation) in place of the sheet's own."""
     H, W = h.shape
@@ -313,13 +311,8 @@ def shade_stone(h, ppm, seed, size_m, tint=None, value=1.0, sand=0.55, paint=Non
     n_mid = noise(H, W, seed + 2, 0.4, 0.05, size_m, beta=1.8)
     n_str = strata if strata is not None else noise(H, W, seed + 3, 2.5, 0.012, size_m, beta=1.5, stretch=(1.0, 0.05))
     n_fine = noise(H, W, seed + 4, 0.02, 0.003, size_m, beta=0.3)
-    pits = noise(H, W, seed + 5, 0.045, 0.008, size_m, beta=0.8)
 
-    # micro relief: bedding, grain, pits
-    hm = h + 0.0005 * n_mid * mottle + 0.0007 * n_str * mottle + 0.00012 * n_fine * grain
-    pit = np.clip(pits - 2.2, 0, 1.5)
-    hm = hm - 0.003 * pit * grain
-    nrm, up = normal_map(hm, ppm, k)
+    up = facing_up(h + 0.0005 * n_mid * mottle + 0.0007 * n_str * mottle, ppm, k)
     occ, cvx = cavity(h + 0.0008 * n_str * mottle, ppm)
 
     if tint is None:
@@ -329,33 +322,25 @@ def shade_stone(h, ppm, seed, size_m, tint=None, value=1.0, sand=0.55, paint=Non
         col = tint.copy()
     col = col * (1.0 + 0.07 * n_big * mottle + 0.02 * n_mid * mottle)[..., None]
     band = (smooth(n_str * 0.45 + 0.25) * 0.34 * mottle)[..., None]
-    col = col * (1 - band) + (STONE[1] * 0.86) * band                  # iron-rich bedding streaks
+    col = col * (1 - band) + (STONE[1] * 0.86) * band                  # bedding bands
     pale = (smooth(-n_str * 0.5 - 0.3) * 0.2 * mottle)[..., None]
     col = col * (1 - pale) + STONE[2] * pale
-    col = col * (1.0 + 0.018 * n_fine * grain - 0.12 * np.clip(pit, 0, 1) * grain)[..., None]
+    col = col * (1.0 + 0.018 * n_fine * grain)[..., None]
 
     if paint is not None:
-        wear = noise(H, W, seed + 9, 2.0, 0.03, size_m, beta=2.0)
-        fleck = noise(H, W, seed + 10, 0.08, 0.006, size_m, beta=0.8)
-        keep = smooth((wear * 0.9 + fleck * 0.35 + (0.5 - paint_wear) * 2.4 - cvx * 2.5 + (1 - occ) * 1.5) * 1.6 + 0.5)
         for idx, pc in PIGMENT.items():
-            m = ((paint == idx) * keep * 0.9)[..., None]
+            m = ((paint == idx) * 0.9)[..., None]
             if m.max() > 0:
-                faded = pc * 0.8 + col * 0.2
-                col = col * (1 - m) + faded * m
+                col = col * (1 - m) + (pc * 0.8 + col * 0.2) * m
 
-    # sand settles where the surface faces up and in hollows
-    lodge = np.clip(up * 2.2 - 0.25, 0, 1) * 0.8 + np.clip((1 - occ) * 1.4 - 0.3, 0, 1) * 0.45
-    lodge = (np.clip(lodge, 0, 1) * sand)[..., None]
-    col = col * (1 - lodge) + SAND * lodge
-    col = col * (1.0 + 0.22 * cvx - 0.03)[..., None]                    # worn, lighter edges
+    col = col * (1.0 + 0.22 * cvx - 0.03)[..., None]                    # lighter edges
     shade = (1 - ao) + ao * (0.3 + 0.7 * occ ** 1.25)
     if sky > 0:
         shade = shade * (1.0 - sky * np.clip(-up * 2.0, 0, 0.6))        # undersides of relief
     col = col * shade[..., None] * value
     if base_dark is not None:
         col = col * base_dark[..., None]
-    return lin_to_srgb(col), nrm
+    return lin_to_srgb(col)
 
 
 def flat_alpha(rgb):
@@ -368,34 +353,6 @@ STONE_ROWS = [[0.5] + [0.5 + 0.2 * k for k in ks] + [6.5] for ks in
               ((7, 15, 23), (11, 21), (9, 19), (13, 24), (6, 14, 22), (10, 20), (12, 18), (8, 17))]
 
 
-def crack_field(H, W, ppm, paths):
-    """Distance (m) to a set of polylines given in metres; windows only."""
-    d = np.full((H, W), 9.0, dtype=F32)
-    for pts in paths:
-        for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
-            ia, ib = int(max(0, (min(ax, bx) - 0.04) * ppm)), int(min(W, (max(ax, bx) + 0.04) * ppm + 1))
-            ja, jb = int(max(0, (min(ay, by) - 0.04) * ppm)), int(min(H, (max(ay, by) + 0.04) * ppm + 1))
-            if ib <= ia or jb <= ja:
-                continue
-            X = ((np.arange(ia, ib, dtype=F32) + 0.5) / ppm)[None, :]
-            Y = ((np.arange(ja, jb, dtype=F32) + 0.5) / ppm)[:, None]
-            d[ja:jb, ia:ib] = np.minimum(d[ja:jb, ia:ib], sd_seg(X, Y, ax, ay, bx, by))
-    return d
-
-
-def wander(rng, x, y, ang, length, step=0.07, turn=0.5, box=None):
-    pts = [(x, y)]
-    n = int(length / step)
-    for _ in range(n):
-        ang += rng.normal(0, turn)
-        x += math.cos(ang) * step
-        y += math.sin(ang) * step
-        if box and not (box[0] < x < box[1] and box[2] < y < box[3]):
-            break
-        pts.append((x, y))
-    return pts
-
-
 def tex_stone(N=2048):
     ppm = N / M
     x = (np.arange(N, dtype=F32) + 0.5) / ppm
@@ -403,7 +360,6 @@ def tex_stone(N=2048):
     d = np.empty((N, N), dtype=F32)
     bid = np.empty((N, N), dtype=np.int32)
     rng = np.random.default_rng(7)
-    cracks = []
     for r in range(8):
         P = np.array(STONE_ROWS[r], dtype=F32)
         yy = (np.arange(rh, dtype=F32) + 0.5) / ppm
@@ -411,25 +367,13 @@ def tex_stone(N=2048):
         dx = np.min(np.abs(((x[:, None] - P[None, :] + 3.5) % 7.0) - 3.5), axis=1)[None, :]
         d[r * rh:(r + 1) * rh] = np.minimum(dy, dx)
         bid[r * rh:(r + 1) * rh] = (r * 8 + (np.searchsorted(P, x) % len(P)))[None, :]
-        # hairline cracks in a few blocks
-        for a, b in zip(P[:-1], P[1:]):
-            if rng.random() < 0.4:
-                x0 = rng.uniform(a + 0.2, b - 0.2)
-                top = rng.random() < 0.5
-                y0 = r * COURSE + (COURSE - 0.02 if top else 0.02)
-                cracks.append(wander(rng, x0, y0, (-1 if top else 1) * math.pi / 2 + rng.normal(0, 0.3), rng.uniform(0.3, 0.9),
-                                     turn=0.35, box=(a + 0.03, b - 0.03, r * COURSE + 0.015, (r + 1) * COURSE - 0.015)))
     wob = noise(N, N, 11, 0.5, 0.03, M, beta=1.6)
-    chip = noise(N, N, 12, 0.3, 0.04, M, beta=1.3)
-    d2 = d + 0.006 * wob - 0.06 * np.clip(chip - 1.0, 0, 1.3) * smooth(1 - d / 0.11)
+    d2 = d + 0.006 * wob
     jh, bev, depth = 0.009, 0.034, 0.03
     t = smooth((d2 - jh) / bev)
     h = -depth * (1 - t)
     joint = d2 < jh
     h = np.where(joint, -depth + 0.007, h)                          # sand fill
-    cd = crack_field(N, N, ppm, cracks)
-    cw = 0.004 + 0.003 * np.clip(wob, -1, 1)
-    h -= 0.006 * (1 - smooth(cd / cw))
     nb = bid.max() + 1
     choice = rng.choice(len(STONE), nb, p=[0.56, 0.08, 0.1, 0.08, 0.18])
     val = rng.uniform(0.94, 1.05, nb)
@@ -439,25 +383,17 @@ def tex_stone(N=2048):
     sb = noise(N, N, 14, 2.5, 0.012, M, beta=1.5, stretch=(1.0, 0.08))
     wa = np.take(rng.uniform(0, 1, nb).astype(F32), bid)
     strata = (sa * wa + sb * (1 - wa)) / np.sqrt(wa * wa + (1 - wa) ** 2)
-    yy = (np.arange(N, dtype=F32) + 0.5) / ppm
-    zr = (yy % COURSE)[:, None]                                       # height within the course
-    streak = noise(N, N, 15, 0.5, 0.02, M, beta=1.6, stretch=(0.12, 1.0))
-    drip = smooth(streak * 0.8 - 0.35) * smooth((zr - 0.15) / 0.6) * 0.16
-    foot = (1 - smooth(zr / 0.16)) * 0.1 * smooth(streak * 0.5 + 0.6)
-    tint = tint * (1 - drip - foot)[..., None]
-    base, nrm = shade_stone(h, ppm, 100, M, tint=tint, sky=0.6, strata=strata, value=0.88)
+    base = shade_stone(h, ppm, 100, M, tint=tint, sky=0.6, strata=strata, value=0.88)
     jm = (smooth(1 - (d2 - jh) / 0.006) * 0.7)[..., None]            # sandy mortar line, in shadow
     base = base * (1 - jm) + lin_to_srgb(SAND * 0.34) * jm
-    ck = (1 - smooth(cd / (cw * 0.8)))[..., None] * 0.55
-    base = base * (1 - ck)
-    return flat_alpha(base), nrm
+    return flat_alpha(base)
 
 
 # ----------------------------------------------------------------------------- MZ_TPL_Floor: 4 x 4 flagstones of 1.75 m
 FLOOR_KIND = [0, 0, 1, 0,
               0, 2, 0, 0,
               1, 0, 0, 3,
-              0, 0, 2, 0]          # 0 plain, 1 hairline crack, 2 split, 3 broken corner and sand
+              0, 0, 2, 0]          # 0 plain, else a marked stone (the kit places these apart); all are drawn whole and clean
 
 
 def tex_floor(N=2048):
@@ -471,51 +407,19 @@ def tex_floor(N=2048):
     rng = np.random.default_rng(23)
     fade = smooth((d - 0.004) / 0.03)                                # everything varies less toward the cell line: stones can be shuffled
     wob = noise(N, N, 31, 0.6, 0.04, M, beta=1.7)
-    chip = noise(N, N, 32, 0.4, 0.06, M, beta=1.2)
-    d2 = d + (0.006 * wob - 0.05 * np.clip(chip - 1.3, 0, 1.2) * smooth(1 - d / 0.1)) * fade
-    hair, split = [], []
-    sandy = np.zeros((N, N), dtype=F32)
-    for s in range(16):
-        cx, cy = (s % 4) * S, (s // 4) * S
-        k = FLOOR_KIND[s]
-        box = (cx + 0.05, cx + S - 0.05, cy + 0.05, cy + S - 0.05)
-        if k == 1:
-            hair.append(wander(rng, cx + rng.uniform(0.4, 1.3), cy + 0.03, math.pi / 2 + rng.normal(0, 0.3), 1.2, turn=0.3, box=box))
-        elif k == 2:
-            p = wander(rng, cx + 0.03, cy + rng.uniform(0.5, 1.2), rng.normal(0, 0.25), 2.4, turn=0.22, box=(cx + 0.02, cx + S - 0.02, cy + 0.2, cy + S - 0.2))
-            split.append(p)
-        elif k == 3:
-            a = (cx + S - rng.uniform(0.5, 0.75), cy + S - 0.03)
-            b = (cx + S - 0.03, cy + S - rng.uniform(0.45, 0.7))
-            mid = ((a[0] + b[0]) / 2 - 0.05, (a[1] + b[1]) / 2 - 0.04)
-            split.append([a, mid, b])
-            hair.append(wander(rng, mid[0], mid[1], -2.2, 0.8, turn=0.3, box=box))
-    hd = crack_field(N, N, ppm, hair)
-    sd = crack_field(N, N, ppm, split)
+    d2 = d + 0.006 * wob * fade
     jh, bev, depth = 0.013, 0.04, 0.02
     t = smooth((d2 - jh) / bev)
     h = -depth * (1 - t)
     h = np.where(d2 < jh, -depth + 0.008, h)
-    ts = smooth((sd - 0.006) / 0.018)
-    h = np.minimum(h, -0.014 * (1 - ts))
-    h -= 0.004 * (1 - smooth(hd / 0.006))
-    worn = noise(N, N, 33, 1.6, 0.25, M)
-    h += 0.0025 * worn * fade
     val = rng.uniform(0.95, 1.05, 16)
     pal = [rgb8(208, 194, 170), rgb8(200, 186, 162), rgb8(214, 200, 178), rgb8(204, 188, 160)]
     pick = rng.integers(0, len(pal), 16)
     tint = np.stack([np.take(np.array([p[c] for p in pal])[pick] * val, sid) for c in range(3)], axis=2).astype(F32)
-    base, nrm = shade_stone(h, ppm, 300, M, tint=tint, sand=0.5, k=1.3, grain=0.7, mottle=0.6)
-    # drifted sand: soft, pale, along a couple of stones
-    drift = smooth(noise(N, N, 34, 2.5, 0.3, M) * 0.9 - 0.75) * fade
-    sand_srgb = lin_to_srgb(SAND * 0.92)
-    w = (drift * 0.55)[..., None]
-    base = base * (1 - w) + sand_srgb * w
-    jm = (smooth(1 - (np.minimum(d2 - jh, sd - 0.006)) / 0.008) * 0.8)[..., None]
-    g = noise(N, N, 35, 0.02, 0.004, M, beta=0.3)[..., None]
-    base = base * (1 - jm) + (lin_to_srgb(SAND * 0.52) * (1 + 0.03 * g)) * jm
-    base = base * (1 - (1 - smooth(hd / 0.004))[..., None] * 0.4)
-    return flat_alpha(base), nrm
+    base = shade_stone(h, ppm, 300, M, tint=tint, k=1.3, grain=0.7, mottle=0.6)
+    jm = (smooth(1 - (d2 - jh) / 0.008) * 0.8)[..., None]
+    base = base * (1 - jm) + lin_to_srgb(SAND * 0.52) * jm
+    return flat_alpha(base)
 
 
 # ----------------------------------------------------------------------------- MZ_TPL_Carve: friezes, bands, panels (atlas, U period 7 m)
@@ -653,10 +557,8 @@ def tex_carve(N=2048):
     place(carve_band(ppm), R_BAND)
     cvp = carve_plinth(ppm)
     j, i = place(cvp, R_PLINTH)
-    # contact darkening and grime rising from the floor
-    yy = cvp.Y
-    grime = noise(cvp.H, cvp.W, 61, 1.2, 0.05, 7.0, beta=1.5)
-    dark[j:j + cvp.H, i:i + cvp.W] = 0.5 + 0.5 * smooth((yy + 0.06 * grime) / 0.5)
+    # contact darkening at the floor
+    dark[j:j + cvp.H, i:i + cvp.W] = 0.5 + 0.5 * smooth(cvp.Y / 0.5)
     place(carve_panel(ppm), R_PANEL)
     place(carve_tall(ppm), R_TALL)
     # monolith region: periodic on its own so it can be stacked
@@ -673,7 +575,7 @@ def tex_carve(N=2048):
 
     pale = np.empty((N, N, 3), dtype=F32)
     pale[...] = STONE[0] * 0.45 + STONE[2] * 0.55
-    base, nrm = shade_stone(H, ppm, 500, M, tint=pale, paint=paint, paint_wear=0.36, base_dark=dark, sand=0.75, sky=0.9, k=2.0)
+    base = shade_stone(H, ppm, 500, M, tint=pale, paint=paint, base_dark=dark, sky=0.9, k=2.0)
     # the monolith is a darker, greyer stone
     grey = base[jm:jm + mh, im:im + mw]
     lum = grey.mean(axis=2, keepdims=True)
@@ -685,50 +587,30 @@ def tex_carve(N=2048):
     tone = lin_to_srgb(SAND * 0.9)[None, None, :] * (1 + 0.035 * g[..., None]) * (0.62 + 0.38 * smooth(u / 0.16))[None, :, None]
     tone = tone * (1 - 0.3 * peb[..., None])
     sd[...] = sd * 0.25 + tone * 0.75
-    return flat_alpha(base), nrm
+    return flat_alpha(base)
 
 
 # ----------------------------------------------------------------------------- MZ_TPL_Metal: four swatches of 1 m (bronze, gold / lapis, amber)
-def ms_map(metal, smooth_):
-    z = np.zeros_like(metal)
-    return np.stack([metal, z, z, smooth_], axis=2).astype(F32)
-
-
 def tex_metal(N=1024):
     n = N // 2
     ppm = float(n)
     col = np.zeros((N, N, 3), dtype=F32)
     hgt = np.zeros((N, N), dtype=F32)
-    met = np.zeros((N, N), dtype=F32)
-    smo = np.zeros((N, N), dtype=F32)
 
     def sw(ix, iy):
         return slice(iy * n, (iy + 1) * n), slice(ix * n, (ix + 1) * n)
 
-    # bronze: hammered, verdigris in the hollows
+    # bronze: hammered
     a = noise(n, n, 201, 0.07, 0.018, 1.0, beta=1.4)
     b = noise(n, n, 202, 0.6, 0.05, 1.0, beta=1.9)
     c = noise(n, n, 203, 0.02, 0.004, 1.0, beta=0.5)
-    h = 0.0009 * a + 0.0006 * b
-    pat = smooth((b * 1.0 - a * 0.3 - 0.75) * 1.5)
-    br = rgb8(150, 104, 60)[None, None, :] * (1 + 0.05 * a + 0.03 * c)[..., None]
-    ver = rgb8(88, 138, 120)[None, None, :] * (1 + 0.1 * c)[..., None]
-    k = (pat * 0.7)[..., None]
-    col[sw(0, 0)] = br * (1 - k) + ver * k
-    hgt[sw(0, 0)] = h
-    met[sw(0, 0)] = 0.75 - 0.6 * pat
-    smo[sw(0, 0)] = 0.6 - 0.38 * pat + 0.04 * a
-    # gold: soft hammered sheet, a little tarnish
+    col[sw(0, 0)] = rgb8(150, 104, 60)[None, None, :] * (1 + 0.05 * a + 0.03 * c)[..., None]
+    hgt[sw(0, 0)] = 0.0009 * a + 0.0006 * b
+    # gold: soft hammered sheet
     a = noise(n, n, 211, 0.09, 0.02, 1.0, beta=1.5)
-    b = noise(n, n, 212, 0.7, 0.08, 1.0, beta=2.0)
     c = noise(n, n, 213, 0.3, 0.004, 1.0, beta=0.8, stretch=(1.0, 0.1))
-    tar = smooth(b * 0.7 - 0.7)
-    g = rgb8(240, 190, 84)[None, None, :] * (1 + 0.06 * a + 0.03 * c)[..., None]
-    k = (tar * 0.4)[..., None]
-    col[sw(1, 0)] = g * (1 - k) + rgb8(170, 118, 50)[None, None, :] * k
+    col[sw(1, 0)] = rgb8(240, 190, 84)[None, None, :] * (1 + 0.06 * a + 0.03 * c)[..., None]
     hgt[sw(1, 0)] = 0.001 * a + 0.0003 * c
-    met[sw(1, 0)] = 0.65
-    smo[sw(1, 0)] = 0.7 - 0.2 * tar + 0.03 * c
     # lapis: deep blue, calcite veins, pyrite flecks
     a = noise(n, n, 221, 0.8, 0.06, 1.0, beta=2.0)
     b = noise(n, n, 222, 0.5, 0.03, 1.0, beta=1.7)
@@ -741,20 +623,15 @@ def tex_metal(N=1024):
     lap = np.where(fl[..., None], rgb8(232, 196, 110)[None, None, :], lap)
     col[sw(0, 1)] = lap
     hgt[sw(0, 1)] = 0.0002 * b
-    met[sw(0, 1)] = fl * 1.0
-    smo[sw(0, 1)] = 0.74 + 0.03 * a
     # carnelian: banded orange-red
     a = noise(n, n, 231, 0.9, 0.05, 1.0, beta=1.9, stretch=(1.0, 0.3))
     b = noise(n, n, 232, 0.03, 0.005, 1.0, beta=0.5)
     t = smooth(a * 0.35 + 0.5)[..., None]
     col[sw(1, 1)] = (rgb8(206, 84, 26)[None, None, :] * (1 - t) + rgb8(238, 134, 38)[None, None, :] * t) * (1 + 0.03 * b)[..., None]
     hgt[sw(1, 1)] = 0.0002 * a
-    met[sw(1, 1)] = 0.0
-    smo[sw(1, 1)] = 0.78
-    nrm, _ = normal_map(hgt, ppm, 0.6)
-    occ, cvx = cavity(hgt, ppm, radii=(0.01, 0.03), gains=(60.0, 30.0))
+    occ, _ = cavity(hgt, ppm, radii=(0.01, 0.03), gains=(60.0, 30.0))
     col = col * (0.86 + 0.14 * occ)[..., None]
-    return flat_alpha(lin_to_srgb(col)), nrm, ms_map(met, np.clip(smo, 0, 1))
+    return flat_alpha(lin_to_srgb(col))
 
 
 # ----------------------------------------------------------------------------- MZ_TPL_Props: painted clay, wood, coins, pool tiles, lily pads, coals, gems
@@ -772,10 +649,6 @@ P_GEM = (0.25, 0.0, 0.5, 0.25)
 def tex_props(N=2048):
     ppm = 512.0                       # the sheet is 4 x 4 nominal metres
     col = np.zeros((N, N, 3), dtype=F32)
-    hgt = np.zeros((N, N), dtype=F32)
-    met = np.zeros((N, N), dtype=F32)
-    smo = np.full((N, N), 0.25, dtype=F32)
-    aoa = np.ones((N, N), dtype=F32)
 
     def sl(R):
         return slice(int(R[1] * N), int(R[3] * N)), slice(int(R[0] * N), int(R[2] * N))
@@ -802,14 +675,11 @@ def tex_props(N=2048):
     n3 = noise(cv.H, cv.W, 303, 0.02, 0.004, 2.0, beta=0.4)
     clay = rgb8(192, 112, 72)[None, None, :] * (1 + 0.07 * n1 + 0.05 * n2 + 0.03 * n3)[..., None]
     pig = {7: rgb8(70, 44, 36), 4: rgb8(226, 208, 176), 2: rgb8(40, 66, 136)}
-    wear = smooth(noise(cv.H, cv.W, 304, 0.8, 0.06, 2.0, beta=2.0) * 0.9 + 1.5)
     c2 = clay.copy()
     for idx, pc in pig.items():
-        m = ((cv.paint == idx) * wear * 0.92)[..., None]
+        m = ((cv.paint == idx) * 0.92)[..., None]
         c2 = c2 * (1 - m) + pc[None, None, :] * (1 + 0.05 * n3)[..., None] * m
     col[sl(P_CLAY)] = c2
-    hgt[sl(P_CLAY)] = blur(cv.h, 1.0) + 0.0006 * n2 + 0.0002 * n3
-    smo[sl(P_CLAY)] = 0.3 + 0.2 * (cv.paint > 0)
 
     # --- wood: five planks along u
     hW, wW = N // 4, N // 2
@@ -822,8 +692,6 @@ def tex_props(N=2048):
     wood = rgb8(104, 68, 42)[None, None, :] * (tone * (1 + 0.16 * g1 + 0.06 * g2))[..., None]
     gap = smooth(edge / 0.008)
     col[sl(P_WOOD)] = wood * (0.25 + 0.75 * gap)[..., None]
-    hgt[sl(P_WOOD)] = 0.0012 * g1 - 0.004 * (1 - gap)
-    smo[sl(P_WOOD)] = 0.28
 
     # --- coins: a heap seen from above
     cv = Canvas(2.0, 1.0, ppm)
@@ -854,9 +722,6 @@ def tex_props(N=2048):
     occ, cvx = cavity(cv.h, ppm, radii=(0.008, 0.03), gains=(40.0, 20.0))
     gold = rgb8(242, 192, 84)[None, None, :] * (tonemap * (1 + 0.04 * n1))[..., None]
     col[sl(P_COIN)] = gold * (0.35 + 0.65 * occ)[..., None] * (1 + 0.2 * cvx)[..., None]
-    hgt[sl(P_COIN)] = cv.h
-    met[sl(P_COIN)] = 0.65
-    smo[sl(P_COIN)] = 0.72 * (0.7 + 0.3 * occ)
 
     # --- pool bed: glazed tiles, 8 x 8
     n = N // 2
@@ -872,8 +737,6 @@ def tex_props(N=2048):
     n1 = noise(n, n, 331, 0.5, 0.02, 2.0, beta=1.6)
     grout = smooth((d - 0.035) / 0.05)
     col[sl(P_TILE)] = tile * (1 + 0.05 * n1)[..., None] * grout[..., None] + rgb8(52, 58, 56)[None, None, :] * (1 - grout)[..., None]
-    hgt[sl(P_TILE)] = 0.004 * grout + 0.0004 * n1
-    smo[sl(P_TILE)] = 0.2 + 0.55 * grout
 
     # --- lily pad and lotus flower, from above
     n = N // 4
@@ -888,8 +751,6 @@ def tex_props(N=2048):
     pad = pad * (1 - v) + rgb8(128, 164, 96)[None, None, :] * v
     pad = pad * (0.82 + 0.18 * smooth((0.5 - rr) / 0.06))[..., None]
     col[sl(P_PAD)] = pad
-    hgt[sl(P_PAD)] = -0.002 * (1 - smooth(veins * 5.0)) * smooth(rr / 0.08)
-    smo[sl(P_PAD)] = 0.5
     cvf = Canvas(1.0, 1.0, ppm)
     cvf.paint[...] = 0
     tone = np.zeros((n, n), dtype=F32)
@@ -906,19 +767,14 @@ def tex_props(N=2048):
     pet = np.where((tone == 0)[..., None], rgb8(64, 112, 62)[None, None, :], pet)
     pet = np.where((rf < 0.07)[..., None], rgb8(236, 190, 70)[None, None, :], pet)
     col[sl(P_FLOWER)] = pet
-    hgt[sl(P_FLOWER)] = cvf.h
-    smo[sl(P_FLOWER)] = 0.35
 
-    # --- coals: dark lumps, embers in the cracks
+    # --- coals: dark lumps, embers between them
     a = noise(n, n, 351, 0.16, 0.03, 1.0, beta=1.6)
     b = noise(n, n, 352, 0.03, 0.005, 1.0, beta=0.8)
     lump = np.abs(a)
-    h = 0.02 * smooth(lump * 0.9) + 0.001 * b
     ember = (1 - smooth(lump / 0.32))[..., None]
     coal = rgb8(40, 34, 32)[None, None, :] * (1 + 0.2 * b)[..., None]
     col[sl(P_COAL)] = coal * (1 - ember) + rgb8(255, 120, 30)[None, None, :] * ember
-    hgt[sl(P_COAL)] = h
-    smo[sl(P_COAL)] = 0.15
 
     # --- gems: ruby, emerald / pearl, turquoise
     g = np.zeros((n, n, 3), dtype=F32)
@@ -928,10 +784,8 @@ def tex_props(N=2048):
     g[hn:, :hn] = rgb8(232, 226, 210)
     g[hn:, hn:] = rgb8(40, 170, 172)
     col[sl(P_GEM)] = g * (1 + 0.05 * noise(n, n, 361, 0.2, 0.02, 1.0))[..., None]
-    smo[sl(P_GEM)] = 0.88
 
-    nrm, _ = normal_map(hgt, ppm, 1.6)
-    return flat_alpha(lin_to_srgb(col)), nrm, ms_map(met, np.clip(smo, 0, 1))
+    return flat_alpha(lin_to_srgb(col))
 
 
 # ----------------------------------------------------------------------------- glows
@@ -965,7 +819,7 @@ def tex_exit_glow(N=1024):
     core = np.clip(1.25 - v * 0.75 + 0.08 * f, 0, 1.3)
     fl = np.stack([0.55 + 0.45 * (1 - v) + 0 * f, np.ones_like(core), 0.6 + 0.3 * (1 - v) + 0 * f], axis=2) * core[..., None]
     col[:, int(N * 0.8):] = fl
-    return flat_alpha(np.clip(col, 0, 1)), None, None
+    return flat_alpha(np.clip(col, 0, 1))
 
 
 def tex_fire_glow(N=256):
@@ -979,7 +833,7 @@ def tex_fire_glow(N=256):
         m = (t >= t0)
         for c in range(3):
             col[..., c] = np.where(m, c0[c] + (c1[c] - c0[c]) * k, col[..., c])
-    return flat_alpha(col), None, None
+    return flat_alpha(col)
 
 
 # ----------------------------------------------------------------------------- build
@@ -993,15 +847,11 @@ def build(out_dir, only=None, log=print):
     for name, fn in sets.items():
         if only and name not in only:
             continue
-        res = fn()
-        names = ("BaseColor", "Normal", "MS")
-        for img, suffix in zip(res, names):
-            if img is None:
-                continue
-            p = os.path.join(out_dir, "T_MZ_TPL_%s_%s.png" % (name, suffix))
-            write_png(p, img if suffix != "Normal" else img)
-            done.setdefault(name, []).append(p)
-        log("texture", name, res[0].shape)
+        img = fn()
+        p = os.path.join(out_dir, "T_MZ_TPL_%s_BaseColor.png" % name)
+        write_png(p, img)
+        done.setdefault(name, []).append(p)
+        log("texture", name, img.shape)
     return done
 
 

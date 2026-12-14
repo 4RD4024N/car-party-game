@@ -20,26 +20,16 @@ namespace CarParty.EditorTools
 
         const string ArtFolder = "Assets/_Game/Art/MenuGarage/";
 
-        // The FBX material description carries colour, smoothness, emission and the texture links, but no metallic: the
-        // garage's metals get theirs here (MenuGarage_report.json "metallic_materials", written by ArtSource/Menu/_build/MenuGarage.py).
-        static readonly Dictionary<string, float> GarageMetallic = new()
-        {
-            ["M_Aluminium"] = 1f, ["M_Brass"] = 1f, ["M_Chrome"] = 1f, ["M_Galvanised"] = 0.85f, ["M_RollerDoor"] = 0.85f,
-            ["M_Steel"] = 1f, ["M_Steel_Dark"] = 0.85f, ["M_Steel_TreadPlate"] = 0.9f,
-        };
+        // The FBX material description carries colour, smoothness, emission and the texture links, but no metallic. Clean paint
+        // (docs/ART_DIRECTION.md): every metal is metallic 0; chrome keeps a small highlight.
+        static readonly Dictionary<string, float> GarageMetallic = new() { ["M_Chrome"] = 0.2f };
 
-        // material -> its tangent-space normal map in ArtFolder and how hard it bites ("material_maps" in the report)
-        static readonly Dictionary<string, (string file, float scale)> GarageNormals = new()
-        {
-            ["M_Concrete_Floor"] = ("T_GarageFloor_N.png", 1f), ["M_Wall_Blockwork"] = ("T_GarageWall_N.png", 1f),
-            ["M_Cladding_Corrugated"] = ("T_Corrugated_N.png", 1f), ["M_Roof_Corrugated"] = ("T_Corrugated_N.png", 1f),
-            ["M_Roof_Underside"] = ("T_Corrugated_N.png", 1f), ["M_Pegboard"] = ("T_Pegboard_N.png", 1f),
-            ["M_Steel_TreadPlate"] = ("T_TreadPlate_N.png", 1f), ["M_PaintedMetal_Orange_Tread"] = ("T_TreadPlate_N.png", 1f),
-            ["M_Rubber_Tread"] = ("T_TyreTread_N.png", 1f),
-        };
-
-        // the floor's sealed sheen, dry tyre lanes and wet oil are painted into its albedo alpha
+        // the floor's smoothness used to come from its albedo alpha; now one flat value
         const string FloorMaterial = "M_Concrete_Floor";
+        const float FloorSmoothness = 0.3f;
+
+        // Bump when FinishGarageMaterial changes: LinkQuietly reimports MenuGarage.fbx once (GetVersion stays at 2, see below).
+        const string GarageLookStamp = "garage-look-2";
 
         // Kept at 2 on purpose: OnPostprocessModel's material pass only touches MenuGarage.fbx, which reimports when it changes; a bump would
         // reimport every model in the project. (For the same reason the textures are set up in ConfigureTextures, not in an
@@ -86,19 +76,17 @@ namespace CarParty.EditorTools
         {
             if (material.HasProperty("_Metallic"))
                 material.SetFloat("_Metallic", GarageMetallic.TryGetValue(material.name, out float metallic) ? metallic : 0f);
-            if (GarageNormals.TryGetValue(material.name, out var normal) && material.HasProperty("_BumpMap"))
+            // smoothness about 0.3 on paint and metal, glass 0.8
+            if (material.HasProperty("_Smoothness"))
             {
-                if (!material.GetTexture("_BumpMap"))
-                {
-                    context.DependsOnSourceAsset(ArtFolder + normal.file);
-                    var map = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtFolder + normal.file);
-                    if (map) material.SetTexture("_BumpMap", map);
-                }
-                if (material.GetTexture("_BumpMap"))
-                {
-                    material.SetFloat("_BumpScale", normal.scale);
-                    material.EnableKeyword("_NORMALMAP");
-                }
+                float cap = material.name.Contains("Glass") ? 0.8f : 0.4f;
+                material.SetFloat("_Smoothness", Mathf.Min(material.GetFloat("_Smoothness"), cap));
+            }
+            // no normal maps (clean surfaces)
+            if (material.HasProperty("_BumpMap") && material.GetTexture("_BumpMap"))
+            {
+                material.SetTexture("_BumpMap", null);
+                material.DisableKeyword("_NORMALMAP");
             }
             if (material.name == FloorMaterial)
             {
@@ -112,9 +100,9 @@ namespace CarParty.EditorTools
                 material.renderQueue = (int)RenderQueue.Geometry;
                 material.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 material.DisableKeyword("_ALPHATEST_ON");
-                material.SetFloat("_SmoothnessTextureChannel", 1f);
-                material.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
-                material.SetFloat("_Smoothness", 1f);
+                material.SetFloat("_SmoothnessTextureChannel", 0f);
+                material.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+                material.SetFloat("_Smoothness", FloorSmoothness);
                 var colour = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : Color.white;
                 colour.a = 1f;
                 if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", colour);
@@ -147,7 +135,16 @@ namespace CarParty.EditorTools
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             ConfigureTextures();
+            RefreshGarageLook();
             Link();
+        }
+
+        // one reimport of the garage FBX when the material pass changes, recorded in its importer's userData
+        static void RefreshGarageLook()
+        {
+            if (AssetImporter.GetAtPath(ModelPath) is not ModelImporter importer || importer.userData == GarageLookStamp) return;
+            importer.userData = GarageLookStamp;
+            importer.SaveAndReimport();
         }
 
         public static void Link()
