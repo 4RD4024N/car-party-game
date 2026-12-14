@@ -15,12 +15,13 @@ namespace CarParty.UI
     /// (GameUI.Garage.cs), which rooms still use.</summary>
     public partial class GameUI
     {
-        enum EditorPart { Car, Paint, Finish, Rims, Hat }
+        enum EditorPart { Car, Paint, Finish, Pearl, Rims, Hat }
 
         static readonly (EditorPart part, string key, string shot)[] EditorParts =
         {
             (EditorPart.Car, "ui.garage.car", "CarFront"), (EditorPart.Paint, "ui.garage.paint", "CarSide"),
-            (EditorPart.Finish, "ui.garage.finish", "CarSide"), (EditorPart.Rims, "ui.garage.rims", "CarWheel"),
+            (EditorPart.Finish, "ui.garage.finish", "CarSide"), (EditorPart.Pearl, "ui.garage.pearl", "CarSide"),
+            (EditorPart.Rims, "ui.garage.rims", "CarWheel"),
             (EditorPart.Hat, "ui.garage.hat", "CarRoof"),
         };
 
@@ -182,9 +183,14 @@ namespace CarParty.UI
             if (part != 0)
             {
                 int count = EditorParts.Length;
-                SelectEditorPart((EditorPart)(((int)editorPart + part + count) % count));
+                int next = ((int)editorPart + part + count) % count;
+                if ((EditorPart)next == EditorPart.Pearl && !PearlPartShown()) next = (next + part + count) % count;
+                SelectEditorPart((EditorPart)next);
             }
         }
+
+        // the pearl's second colour is only a choice while the car wears the pearl finish
+        static bool PearlPartShown() => CurrentFinish() == (int)PaintFinish.Pearl;
 
         // the list for a part, in order; -1 is auto paint, stock rims, no hat
         static (int from, int to) EditorRange(EditorPart part, CarModelLibrary library) => part switch
@@ -192,6 +198,7 @@ namespace CarParty.UI
             EditorPart.Car => (0, (library ? library.Count : 1) - 1),
             EditorPart.Paint => (-1, NetworkPlayer.PaintColors.Length - 1),
             EditorPart.Finish => (0, CarVisuals.FinishCount - 1),
+            EditorPart.Pearl => (-1, NetworkPlayer.PaintColors.Length - 1),
             EditorPart.Rims => (-1, CarVisuals.RimColors.Length - 1),
             _ => (-1, CarVisuals.HatIds.Length - 1),
         };
@@ -201,6 +208,7 @@ namespace CarParty.UI
             EditorPart.Car => CurrentModel(),
             EditorPart.Paint => CurrentColor(),
             EditorPart.Finish => CurrentFinish(),
+            EditorPart.Pearl => CurrentPearl(),
             EditorPart.Rims => CurrentRim(),
             _ => CurrentHat(),
         };
@@ -246,8 +254,9 @@ namespace CarParty.UI
                     break;
                 case EditorPart.Paint: EditorLook(CurrentModel(), next, CurrentFinish()); break;
                 case EditorPart.Finish: EditorLook(CurrentModel(), CurrentColor(), next); break;
-                case EditorPart.Rims: EditorExtras(next, CurrentHat()); break;
-                default: EditorExtras(CurrentRim(), next); break;
+                case EditorPart.Pearl: EditorExtras(CurrentRim(), CurrentHat(), next); break;
+                case EditorPart.Rims: EditorExtras(next, CurrentHat(), CurrentPearl()); break;
+                default: EditorExtras(CurrentRim(), next, CurrentPearl()); break;
             }
         }
 
@@ -265,14 +274,15 @@ namespace CarParty.UI
             RefreshEditor();
         }
 
-        void EditorExtras(int rim, int hat)
+        void EditorExtras(int rim, int hat, int pearl)
         {
             var local = NetworkPlayer.Local;
-            if (local) local.ChangeExtras(rim, hat);
+            if (local) local.ChangeExtras(rim, hat, pearl);
             else
             {
                 PlayerProfile.RimColor = rim;
                 PlayerProfile.Hat = hat;
+                PlayerProfile.PearlColor = pearl;
                 ApplyOfflineLook();
             }
             RefreshEditor();
@@ -282,7 +292,9 @@ namespace CarParty.UI
         {
             if (garageEditor == null) return;
             var library = Library;
+            if (editorPart == EditorPart.Pearl && !PearlPartShown()) editorPart = EditorPart.Finish;
             for (int i = 0; i < editorTabButtons.Count; i++) editorTabButtons[i].EnableInClassList("tab--active", i == (int)editorPart);
+            Show(editorTabButtons[(int)EditorPart.Pearl], PearlPartShown());
             editorPartName.text = Loc.T(EditorParts[(int)editorPart].key);
             int shown = EditorShown(editorPart);
             bool open = EditorOpen(editorPart, shown, library);
@@ -317,6 +329,10 @@ namespace CarParty.UI
                 case EditorPart.Finish:
                     editorItem.text = PlayerProfile.FinishName(shown);
                     if (!open) lockText = Loc.T("ui.garage.locked", ("a", Progression.FinishLevel(shown)));
+                    break;
+                case EditorPart.Pearl:
+                    editorItem.text = shown < 0 ? Loc.T("ui.garage.pearl.shift") : PlayerProfile.ColorName(shown);
+                    if (shown >= 0) swatch = NetworkPlayer.PaintColors[shown];
                     break;
                 case EditorPart.Rims:
                     editorItem.text = PlayerProfile.RimName(shown);

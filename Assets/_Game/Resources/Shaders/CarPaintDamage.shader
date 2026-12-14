@@ -16,6 +16,7 @@ Shader "CarParty/Car Paint Damage"
         _EmissionMap("Emission map", 2D) = "white" {}
         _Flake("Metallic flakes", Range(0,1)) = 0
         _Pearl("Pearl colour shift", Range(0,1)) = 0
+        _PearlColor("Pearl second colour (a: 1 use it, 0 hue shift)", Color) = (1,1,1,0)
         _Dirt("Dirt", Range(0,1)) = 0
         _DirtColor("Dirt colour", Color) = (0.34,0.28,0.21,1)
         _ScratchColor("Smear of what was hit (alpha: how much)", Color) = (0.8,0.8,0.8,0)
@@ -37,7 +38,7 @@ Shader "CarParty/Car Paint Damage"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST, _BaseColor, _EmissionColor, _ScratchColor, _CrackCenter, _DirtColor;
+            float4 _BaseMap_ST, _BaseColor, _EmissionColor, _ScratchColor, _CrackCenter, _DirtColor, _PearlColor;
             float4x4 _DirtFrame;
             float _Metallic, _Smoothness, _ClearCoat, _ClearCoatSmoothness, _ScratchScale, _Cutoff, _Cull, _Crack, _CrackScale;
             float _Flake, _Pearl, _Dirt;
@@ -171,7 +172,17 @@ Shader "CarParty/Car Paint Damage"
                     albedo *= 1.0 + (Hash3(cell + 3.7) - 0.5) * 0.22 * _Flake * fade;
                 }
             }
-            if (_Pearl > 0.001)
+            if (_Pearl > 0.001 && _PearlColor.a > 0.5)
+            {
+                // chosen second colour: the base face-on, the second towards the edges, a light sheen where they meet
+                float f = 1.0 - saturate(dot(n, view));
+                float w = smoothstep(0.12, 0.8, f) * 0.9;
+                float g = (f - 0.42) * 5.5;
+                half3 flipped = lerp(albedo, _PearlColor.rgb, w) + (albedo + _PearlColor.rgb) * (0.09 * exp(-g * g));
+                albedo = lerp(albedo, saturate(flipped), _Pearl);
+                albedo = lerp(albedo, albedo * 0.75 + 0.25, pow(1.0 - f, 4.0) * 0.22 * _Pearl);
+            }
+            else if (_Pearl > 0.001)
             {
                 float f = 1.0 - saturate(dot(n, view));
                 // hue turn in YIQ, about 50 degrees at the edge

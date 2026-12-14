@@ -47,7 +47,22 @@ namespace CarParty.Players
 
         public static string FinishName(int index) => Localization.Loc.T("finish." + index);
 
-        const string RimKey = "carparty.rimColor", HatKey = "carparty.hat";
+        const string RimKey = "carparty.rimColor", HatKey = "carparty.hat", PearlKey = "carparty.pearlColor";
+
+        /// <summary>The pearl finish's second colour, an index into <see cref="NetworkPlayer.PaintColors"/>; -1 for the plain hue shift.</summary>
+        public static int PearlColor
+        {
+            get
+            {
+                int v = PlayerPrefs.GetInt(PearlKey, -1);
+                return v >= 0 && v < NetworkPlayer.PaintColors.Length ? v : -1;
+            }
+            set
+            {
+                PlayerPrefs.SetInt(PearlKey, value);
+                PlayerPrefs.Save();
+            }
+        }
 
         /// <summary>Index into <see cref="Cars.CarVisuals.RimColors"/>, -1 for the model's own.</summary>
         public static int RimColor

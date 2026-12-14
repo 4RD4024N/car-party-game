@@ -1158,6 +1158,8 @@
   "ui.garage.locked": "LOCKED · Unlocks at level {a}",
   "ui.garage.paint.locked": "{b} · Unlocks at level {a}",
   "ui.garage.finish": "FINISH",
+  "ui.garage.pearl": "PEARL TONE",
+  "ui.garage.pearl.shift": "Colour shift",
   "ui.garage.finish.locked": "{b} · Lv {a}",
   "finish.0": "Gloss",
   "finish.1": "Metallic",

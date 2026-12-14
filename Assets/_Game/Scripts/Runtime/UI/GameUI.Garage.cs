@@ -38,6 +38,9 @@ namespace CarParty.UI
             Button auto = null;
             Button rimStock = null; // assigned below, Refresh reaches it earlier
             var rimButtons = new List<Button>();
+            var pearlButtons = new List<Button>();
+            Button pearlShift = null;
+            VisualElement pearlSection = null;
             Label hatName = null;
             // locked car being previewed, -1 for none
             int browsed = -1;
@@ -100,6 +103,24 @@ namespace CarParty.UI
             }
             garage.Add(finishes);
 
+            // the pearl finish's second colour, only while the car wears pearl
+            pearlSection = new VisualElement();
+            pearlSection.Add(Loc.Bind(Text("", "section"), "ui.garage.pearl"));
+            var pearlChips = With(new VisualElement(), "chips");
+            pearlShift = Loc.Bind(Btn("", () => ApplyExtras(CurrentRim(), CurrentHat(), -1), "swatch", "swatch-auto"), "ui.garage.pearl.shift");
+            pearlChips.Add(pearlShift);
+            for (int i = 0; i < NetworkPlayer.PaintColors.Length; i++)
+            {
+                int index = i;
+                var swatch = Btn("", () => ApplyExtras(CurrentRim(), CurrentHat(), index), "swatch");
+                swatch.style.backgroundColor = NetworkPlayer.PaintColors[i];
+                swatch.tooltip = PlayerProfile.ColorNames[i];
+                pearlChips.Add(swatch);
+                pearlButtons.Add(swatch);
+            }
+            pearlSection.Add(pearlChips);
+            garage.Add(pearlSection);
+
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.rims"));
             var rimChips = With(new VisualElement(), "chips");
             rimStock = Loc.Bind(Btn("", () => ApplyExtras(-1, CurrentHat()), "swatch", "swatch-auto"), "rim.stock");
@@ -125,14 +146,16 @@ namespace CarParty.UI
                 ApplyExtras(CurrentRim(), next);
             }
 
-            void ApplyExtras(int rim, int hatIndex)
+            void ApplyExtras(int rim, int hatIndex, int pearl = -2)
             {
+                if (pearl == -2) pearl = CurrentPearl();
                 var local = NetworkPlayer.Local;
-                if (local) local.ChangeExtras(rim, hatIndex);
+                if (local) local.ChangeExtras(rim, hatIndex, pearl);
                 else
                 {
                     PlayerProfile.RimColor = rim;
                     PlayerProfile.Hat = hatIndex;
+                    PlayerProfile.PearlColor = pearl;
                     ApplyOfflineLook();
                 }
                 garage.schedule.Execute(Refresh).ExecuteLater(150); // the networked look arrives a moment later
@@ -183,6 +206,10 @@ namespace CarParty.UI
                     finishButtons[i].EnableInClassList("chip--active", i == finish);
                     finishButtons[i].SetEnabled(open);
                 }
+                Show(pearlSection, finish == (int)PaintFinish.Pearl);
+                int pearlNow = CurrentPearl();
+                pearlShift.EnableInClassList("swatch--active", pearlNow < 0);
+                for (int i = 0; i < pearlButtons.Count; i++) pearlButtons[i].EnableInClassList("swatch--active", i == pearlNow);
             }
 
             void ChangeModel(int step)
@@ -236,6 +263,7 @@ namespace CarParty.UI
         static int CurrentFinish() => NetworkPlayer.Local ? (int)NetworkPlayer.Local.Finish : PlayerProfile.Finish;
         static int CurrentRim() => NetworkPlayer.Local ? NetworkPlayer.Local.RimColor : PlayerProfile.RimColor;
         static int CurrentHat() => NetworkPlayer.Local ? NetworkPlayer.Local.Hat : PlayerProfile.Hat;
+        static int CurrentPearl() => NetworkPlayer.Local ? NetworkPlayer.Local.PearlColor : PlayerProfile.PearlColor;
 
         static void ApplyOfflineLook()
         {
@@ -247,6 +275,7 @@ namespace CarParty.UI
             visuals.SetFinish((PaintFinish)Progression.OpenFinish(PlayerProfile.Finish));
             visuals.SetRimColor(PlayerProfile.RimColor);
             visuals.SetHat(PlayerProfile.Hat);
+            visuals.SetPearlTint(NetworkPlayer.PearlTint(PlayerProfile.PearlColor));
         }
     }
 }

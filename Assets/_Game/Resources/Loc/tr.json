@@ -1158,6 +1158,8 @@
   "ui.garage.locked": "KİLİTLİ · Seviye {a|loc} açılır",
   "ui.garage.paint.locked": "{b} · Seviye {a|loc} açılır",
   "ui.garage.finish": "KAPLAMA",
+  "ui.garage.pearl": "İNCİ TONU",
+  "ui.garage.pearl.shift": "Renk kayması",
   "ui.garage.finish.locked": "{b} · Sv {a}",
   "finish.0": "Parlak",
   "finish.1": "Metalik",

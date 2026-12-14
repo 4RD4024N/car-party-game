@@ -22,6 +22,8 @@ namespace CarParty.Cars
         [SerializeField] PaintFinish finish = PaintFinish.Gloss;
         [SerializeField] int rimColor = -1;
         [SerializeField] int hat = -1;
+        // the pearl finish's second colour; alpha 0 for the plain hue shift
+        [SerializeField] Color pearlTint = Color.clear;
 
         static readonly Dictionary<(int model, Color32 color), Texture2D> PaintedTextures = new();
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -36,6 +38,7 @@ namespace CarParty.Cars
         public PaintFinish Finish => finish;
         public int RimColor => rimColor;
         public int Hat => hat;
+        public Color PearlTint => pearlTint;
         // bumps on every rim repaint so WheelBlur re-tones
         public int RimVersion { get; private set; }
         public Material PaintMaterial => material;
@@ -107,6 +110,14 @@ namespace CarParty.Cars
         {
             if (value == finish && material) return;
             finish = value;
+            Paint();
+        }
+
+        public void SetPearlTint(Color value)
+        {
+            if (value.a < 0.5f) value = Color.clear;
+            if (value == pearlTint && material) return;
+            pearlTint = value;
             Paint();
         }
 
@@ -322,6 +333,7 @@ namespace CarParty.Cars
             if (entry.ownMaterials)
             {
                 ApplyFinish(material, source, finish);
+                material.SetColor(PearlColorId, pearlTint);
                 material.SetColor(BaseColorId, color);
                 ReplacePaint(body, material, PaintName(entry));
                 return;
@@ -330,7 +342,8 @@ namespace CarParty.Cars
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
         }
 
-        static readonly int FlakeId = Shader.PropertyToID("_Flake"), PearlId = Shader.PropertyToID("_Pearl");
+        static readonly int FlakeId = Shader.PropertyToID("_Flake"), PearlId = Shader.PropertyToID("_Pearl"),
+            PearlColorId = Shader.PropertyToID("_PearlColor");
 
         public static void ApplyFinish(Material paint, Material source, PaintFinish finish)
         {

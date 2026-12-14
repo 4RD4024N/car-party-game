@@ -35,12 +35,13 @@ namespace CarParty.Players
         public static readonly Color[] PaintColors =
         {
             SlotColors[0], SlotColors[1], SlotColors[2], SlotColors[3], SlotColors[4], SlotColors[5], SlotColors[6], SlotColors[7],
-            new(0.06f, 0.06f, 0.07f),
-            new(0.22f, 0.23f, 0.25f),
-            new(0.62f, 0.64f, 0.68f),
-            new(0.42f, 0.03f, 0.10f),
-            new(0.05f, 0.11f, 0.33f),
-            new(0.00f, 0.27f, 0.15f),
+            // saturated only (ART_DIRECTION): no grey or silver, nothing darker than Gece Laciverti #161E2E
+            new(0.086f, 0.118f, 0.18f),
+            new(0.46f, 0.22f, 0.84f),
+            new(0.98f, 0.36f, 0.62f),
+            new(0.66f, 0.05f, 0.22f),
+            new(0.07f, 0.24f, 0.78f),
+            new(0.00f, 0.60f, 0.40f),
             new(0.62f, 0.95f, 0.10f),
             new(0.88f, 0.66f, 0.12f),
         };
@@ -75,6 +76,8 @@ namespace CarParty.Players
         // -1: model's rims, no hat
         readonly NetworkVariable<sbyte> rimColor = new(-1);
         readonly NetworkVariable<sbyte> hat = new(-1);
+        // -1: pearl's plain hue shift
+        readonly NetworkVariable<sbyte> pearlColor = new(-1);
         // alpha 0 means none
         readonly NetworkVariable<Color32> teamColor = new();
         // -1 means the player's own
@@ -137,6 +140,11 @@ namespace CarParty.Players
         public PaintFinish Finish => (PaintFinish)Mathf.Min(paintFinish.Value, CarVisuals.FinishCount - 1);
         public int RimColor => rimColor.Value;
         public int Hat => hat.Value;
+        public int PearlColor => pearlColor.Value;
+
+        /// <summary>The pearl finish's second colour for a choice; clear for the plain hue shift.</summary>
+        public static Color PearlTint(int index) =>
+            index >= 0 && index < PaintColors.Length ? new Color(PaintColors[index].r, PaintColors[index].g, PaintColors[index].b, 1f) : Color.clear;
 
         public float LoadProgress(int token) => loadMark.Value.Token == token ? loadMark.Value.Percent / 100f : 0f;
 
@@ -242,6 +250,7 @@ namespace CarParty.Players
             paintFinish.OnValueChanged += OnLookChanged;
             rimColor.OnValueChanged += OnLookChanged;
             hat.OnValueChanged += OnLookChanged;
+            pearlColor.OnValueChanged += OnLookChanged;
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
             handling.OnValueChanged += OnHandlingChanged;
@@ -264,7 +273,7 @@ namespace CarParty.Players
                 if (approved != null)
                 {
                     ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex, approved.Payload.paintFinish);
-                    ApplyExtras(approved.Payload.rimColor, approved.Payload.hat);
+                    ApplyExtras(approved.Payload.rimColor, approved.Payload.hat, approved.Payload.pearlColor);
                 }
             }
 
@@ -309,6 +318,7 @@ namespace CarParty.Players
             paintFinish.OnValueChanged -= OnLookChanged;
             rimColor.OnValueChanged -= OnLookChanged;
             hat.OnValueChanged -= OnLookChanged;
+            pearlColor.OnValueChanged -= OnLookChanged;
             teamColor.OnValueChanged -= OnLookChanged;
             modelOverride.OnValueChanged -= OnLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
@@ -879,6 +889,7 @@ namespace CarParty.Players
             visuals.SetFinish(Finish);
             visuals.SetRimColor(RimColor);
             visuals.SetHat(Hat);
+            visuals.SetPearlTint(PearlTint(PearlColor));
         }
 
         /// <summary>No markup, invisible or control characters; at most 24 characters and 60 UTF-8 bytes (fits FixedString64Bytes).</summary>
@@ -927,26 +938,30 @@ namespace CarParty.Players
             ChangeLookRpc(model, color, finish);
         }
 
-        public void ChangeExtras(int rim, int hatIndex)
+        public void ChangeExtras(int rim, int hatIndex) => ChangeExtras(rim, hatIndex, PearlColor);
+
+        public void ChangeExtras(int rim, int hatIndex, int pearl)
         {
             if (!IsOwner) return;
             PlayerProfile.RimColor = rim;
             PlayerProfile.Hat = hatIndex;
-            ChangeExtrasRpc(rim, hatIndex);
+            PlayerProfile.PearlColor = pearl;
+            ChangeExtrasRpc(rim, hatIndex, pearl);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        void ChangeExtrasRpc(int rim, int hatIndex)
+        void ChangeExtrasRpc(int rim, int hatIndex, int pearl)
         {
             if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
             if (!TakeLookToken()) return;
-            ApplyExtras(rim, hatIndex);
+            ApplyExtras(rim, hatIndex, pearl);
         }
 
-        void ApplyExtras(int rim, int hatIndex)
+        void ApplyExtras(int rim, int hatIndex, int pearl)
         {
             rimColor.Value = (sbyte)(rim >= 0 && rim < CarVisuals.RimColors.Length ? rim : -1);
             hat.Value = (sbyte)(hatIndex >= 0 && hatIndex < CarVisuals.HatIds.Length ? hatIndex : -1);
+            pearlColor.Value = (sbyte)(pearl >= 0 && pearl < PaintColors.Length ? pearl : -1);
         }
 
         // host-side token bucket: each look change rebuilds the car on every machine, so spamming is held to one a second

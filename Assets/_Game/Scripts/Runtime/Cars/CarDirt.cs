@@ -8,9 +8,11 @@ namespace CarParty.Cars
     [DisallowMultipleComponent]
     public class CarDirt : MonoBehaviour
     {
-        // per metre, 1 = as dirty as it gets: ~15 km of clean road, 1.2 km of dirt track
-        const float CleanPerMetre = 1f / 15000f;
-        const float LoosePerMetre = 1f / 1200f;
+        // per metre, 1 = as dirty as it gets: ~22 km of clean road, 1.8 km of dirt track
+        const float CleanPerMetre = 1f / 22000f;
+        const float LoosePerMetre = 1f / 1800f;
+        // even the dirtiest car keeps most of its colour
+        const float MostShown = 0.75f;
         // a sliding tyre throws up more (times the rate at full slide)
         const float SlideBoost = 2.5f;
         // a bigger jump in one frame is a respawn or teleport, not driving
@@ -27,8 +29,8 @@ namespace CarParty.Cars
         const float HeatPerBraking = 1f / 600f, RearShare = 0.6f;
         // cools on its own, faster in the wind of driving
         const float CoolPerSecond = 0.07f, CoolPerSpeed = 0.004f;
-        // dust for the heat put in: a rim is black after some thirty hard stops
-        const float DustPerHeat = 1f / 30f;
+        // dust for the heat put in: a rim is dark after some forty-five hard stops
+        const float DustPerHeat = 1f / 45f;
         static readonly Color RoadGrime = new(0.34f, 0.28f, 0.21f);
 
         CarController car;
@@ -125,7 +127,7 @@ namespace CarParty.Cars
                 }
             }
 
-            paint.SetFloat(DirtId, amount);
+            paint.SetFloat(DirtId, amount * MostShown);
             // crash marks are drawn in this frame too, so it is set on a clean car as well
             var frame = Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * car.UnleanedBodyFrame();
             paint.SetMatrix(DirtFrameId, frame);
@@ -133,7 +135,7 @@ namespace CarParty.Cars
             foreach (var grimed in visuals.GrimedMaterials)
             {
                 if (!grimed) continue;
-                grimed.SetFloat(DirtId, amount);
+                grimed.SetFloat(DirtId, amount * MostShown);
                 grimed.SetColor(DirtColorId, mud);
                 grimed.SetMatrix(DirtFrameId, frame);
             }
@@ -163,11 +165,11 @@ namespace CarParty.Cars
                     foreach (var part in Scratch)
                     {
                         if (!CarVisuals.IsWheelPart(part)) continue;
-                        part.SetFloat(DirtId, amount);
+                        part.SetFloat(DirtId, amount * MostShown);
                         part.SetColor(DirtColorId, mud);
                         part.SetFloat(ScrubId, scrub[i]);
                         part.SetFloat(HeatId, heat[i]);
-                        part.SetFloat(BrakeDustId, brakeDust[i]);
+                        part.SetFloat(BrakeDustId, brakeDust[i] * MostShown);
                     }
                 }
             }
