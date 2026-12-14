@@ -79,7 +79,7 @@ namespace CarParty.UI
         public MenuGarage GarageSet => garage;
 
         /// <summary>The camera has arrived and holds its shot, nothing is in motion.</summary>
-        public bool GarageSettled => garageActive && rig.Settled(Time.unscaledTime) && driveStage == 0 && returnStage == 0 && quitStage != 2
+        public bool GarageSettled => garageActive && rig.Settled(Time.unscaledTime) && driveStage == 0 && returnStage == 0 && arriveStage == 0 && quitStage != 2
                                      && (deviceOn == null || devicePowered && garage.DisplayPowered(deviceOn.Value));
 
         /// <summary>A camera move is under way (tests take a frame of one).</summary>
@@ -112,6 +112,7 @@ namespace CarParty.UI
                 garageLabels.Add(anchor);
             }
             root.Add(garageLabels);
+            BuildChestLabels();
             titleScreen.pickingMode = PickingMode.Ignore;
 
             BuildTrophyPlaque();
@@ -220,15 +221,19 @@ namespace CarParty.UI
                 var driver = FindAnyObjectByType<LocalCarDriver>();
                 if (driver) offlineCar = driver.GetComponent<CarController>();
             }
-            bool carOut = garageEnteredOnce && garage.OnFreeRoam && offlineCar && offlineCar.isActiveAndEnabled
+            // driven up to the door: it is rolling in by itself
+            bool arriving = arriveStage == 1 && garage.OnFreeRoam && offlineCar && offlineCar.isActiveAndEnabled;
+            if (arriveStage == 1 && !arriving) StopArrival();
+            bool carOut = !arriving && garageEnteredOnce && garage.OnFreeRoam && offlineCar && offlineCar.isActiveAndEnabled
                           && (offlineCar.transform.position - garage.CarLift.position).sqrMagnitude > 1f;
-            garage.Enter(garageCam, snap: !carOut);
+            garage.Enter(garageCam, snap: !carOut && !arriving);
             if (chaseCamera) chaseCamera.enabled = false;
             garageActive = true;
             titleScreen.AddToClassList("title-screen--garage");
             mainMenuIndex = root.IndexOf(mainMenu);
             quitStage = driveStage = 0;
-            if (carOut)
+            if (arriving) BeginArrivalInside();
+            else if (carOut)
             {
                 // back from a drive: a short dip while the car is put back on the lift, then the camera flies in through the door
                 returnStage = 1;
@@ -244,7 +249,7 @@ namespace CarParty.UI
                 rig.Cut(TitleShot);
             }
             garageEnteredOnce = true;
-            ApplyGaragePage(cut: !carOut);
+            ApplyGaragePage(cut: !carOut && !arriving);
             garage.SetFocus(page == Page.Title ? focusSpot : null);
             MarkFocus();
             return true;
@@ -255,6 +260,11 @@ namespace CarParty.UI
             if (!garageActive) return;
             garageActive = false;
             quitStage = driveStage = returnStage = 0;
+            if (arriveStage != 0)
+            {
+                StopArrival();
+                SetFade(0f);
+            }
             garagePending = null;
             Show(quitPlate, false);
             Show(garageHints, false);
@@ -264,6 +274,7 @@ namespace CarParty.UI
             UnmountDevice();
             titleScreen.RemoveFromClassList("title-screen--garage");
             foreach (var label in spotLabels.Values) label.style.display = DisplayStyle.None;
+            foreach (var label in drawerLabels) label.style.display = DisplayStyle.None;
             if (driving)
             {
                 driving.Autopilot = null;
@@ -409,7 +420,7 @@ namespace CarParty.UI
             station = page switch
             {
                 Page.Online => GarageDisplay.Online,
-                Page.Settings => SettingsDisplay,
+                Page.Settings when settingsDrawer >= 0 => SettingsDisplay,
                 Page.Stats => GarageDisplay.Stats,
                 _ => null,
             };
@@ -421,7 +432,7 @@ namespace CarParty.UI
             else LeaveTrophies();
             ShowEditor(page == Page.Garage);
             garage.SetFocus(page == Page.Title ? focusSpot : page == Page.Garage ? GarageSpot.Garage : null);
-            if (returnStage != 0) return;
+            if (returnStage != 0 || arriveStage != 0) return;
             if (cut) rig.Cut(PageShot);
             else Go(PageShot);
         }
@@ -430,6 +441,9 @@ namespace CarParty.UI
         {
             switch (page)
             {
+                case Page.Settings when settingsDrawer < 0:
+                    ChestShot(out position, out rotation, out fov);
+                    return;
                 case Page.Settings:
                     DrawerShot(out position, out rotation, out fov);
                     return;
@@ -523,13 +537,17 @@ namespace CarParty.UI
             }
             TickReturn(now);
             TickDrive(now);
+            TickArrive(now);
             if (!garageActive) return;
             TickQuit(now);
             TickStation(now);
             rig.Tick(now, Time.unscaledDeltaTime);
-            garageCam.transform.SetPositionAndRotation(rig.Position, rig.Rotation);
+            // between stations the camera stays in the room; only the ways out (driving, the exit door, coming back in) leave it
+            bool outside = driveStage != 0 || returnStage != 0 || arriveStage != 0 || quitStage == 2;
+            garageCam.transform.SetPositionAndRotation(outside ? rig.Position : garage.KeepInside(rig.Position, 0.3f), rig.Rotation);
             garageCam.fieldOfView = rig.Fov;
             PlaceLabels();
+            PlaceChestLabels();
             PlacePlaque();
             PlaceEditor();
             GarageInput();
@@ -545,10 +563,10 @@ namespace CarParty.UI
                 devicePowered = true;
                 garage.ShowOn(deviceOn, deviceTexture);
             }
-            bool hints = page is Page.Stats || page == Page.Garage;
+            bool hints = page is Page.Stats || page == Page.Garage || ChestView;
             Show(garageHints, hints && quitStage == 0);
             if (hints)
-                SetText(garageHintText, page == Page.Stats ? Loc.T(PadActive() ? "ui.trophy.hint.pad" : "ui.trophy.hint") : Loc.T(PadActive() ? "ui.editor.hint.pad" : "ui.editor.hint"));
+                SetText(garageHintText, Loc.T((page == Page.Stats ? "ui.trophy.hint" : ChestView ? "ui.chest.hint" : "ui.editor.hint") + (PadActive() ? ".pad" : "")));
             if (page == Page.Stats) TickTrophies(now);
         }
 
@@ -581,7 +599,7 @@ namespace CarParty.UI
         {
             float now = Time.unscaledTime;
             bool settled = !rig.Moving(now) || rig.Progress(now) >= 0.8f;
-            bool up = page == Page.Title && settled && quitStage == 0 && driveStage == 0 && returnStage == 0
+            bool up = page == Page.Title && settled && quitStage == 0 && driveStage == 0 && returnStage == 0 && arriveStage == 0
                       && garagePending == null && root.panel != null;
             placed.Clear();
             foreach (var (spot, label) in spotLabels)
@@ -640,7 +658,7 @@ namespace CarParty.UI
             plate.style.top = Mathf.Clamp(local.y - h * 0.5f, 24f, Mathf.Max(24f, size.y - h - 24f));
         }
 
-        bool GarageBusy => garagePending != null || driveStage != 0 || returnStage != 0 || quitStage == 2;
+        bool GarageBusy => garagePending != null || driveStage != 0 || returnStage != 0 || arriveStage != 0 || quitStage == 2;
 
         void GarageInput()
         {
@@ -665,6 +683,11 @@ namespace CarParty.UI
                 {
                     EditorInput(keys, pad, typing);
                     if (back) GarageBackStep();
+                    return;
+                }
+                if (ChestView)
+                {
+                    ChestInput(keys, mouse, pad, overUi);
                     return;
                 }
                 if (page == Page.Settings && mouse != null && mouse.leftButton.wasPressedThisFrame && !overUi && garageCam)
@@ -786,7 +809,11 @@ namespace CarParty.UI
                 case GarageSpot.Online: ShowPage(Page.Online); break;
                 case GarageSpot.Garage: ShowPage(Page.Garage); break;
                 case GarageSpot.Stats: ShowPage(Page.Stats); break;
-                case GarageSpot.Settings: ShowPage(Page.Settings); break;
+                case GarageSpot.Settings:
+                    // the chest first, every drawer shut
+                    settingsDrawer = -1;
+                    ShowPage(Page.Settings);
+                    break;
                 case GarageSpot.FreeDrive:
                     if (!openMenuWithEscape) return;
                     StartDrive();
@@ -862,6 +889,7 @@ namespace CarParty.UI
                 FocusTrophy(-1);
                 return true;
             }
+            if (CloseDrawerToChest()) return true;
             // Escape on the title drives off, out through the door like Free Drive
             if (page == Page.Title && openMenuWithEscape && garage.OnFreeRoam)
             {

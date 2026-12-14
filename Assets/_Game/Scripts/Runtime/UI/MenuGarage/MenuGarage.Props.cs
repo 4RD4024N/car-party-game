@@ -276,6 +276,37 @@ namespace CarParty.UI
             rotation = Quaternion.LookRotation(c - position);
         }
 
+        /// <summary>The chest's four drawers from in front, near but not in: the drawer fronts big enough to read a word on
+        /// each, a little from above.</summary>
+        public void ChestFrontCamera(float fov, float aspect, out Vector3 position, out Quaternion rotation)
+        {
+            if (drawers.Count == 0)
+            {
+                ChestCamera(fov, out position, out rotation);
+                return;
+            }
+            var b = BoundsOf(drawers[0].node);
+            foreach (var d in drawers) b.Encapsulate(BoundsOf(d.node));
+            Vector3 f = Flat(drawers[0].node.forward, -transform.forward);
+            Vector3 side = Vector3.Cross(Vector3.up, f);
+            float width = Mathf.Abs(Vector3.Dot(b.size, new Vector3(Mathf.Abs(side.x), 0f, Mathf.Abs(side.z))));
+            float tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+            float dist = Mathf.Max(b.size.y / (2f * tan * 0.5f), width / (2f * tan * Mathf.Max(0.5f, aspect) * 0.55f), 0.8f);
+            Vector3 c = b.center + f * Mathf.Abs(Vector3.Dot(b.extents, new Vector3(Mathf.Abs(f.x), 0f, Mathf.Abs(f.z))));
+            position = KeepInside(c + f * dist + Vector3.up * dist * 0.3f, 0.3f);
+            rotation = Quaternion.LookRotation(c - position);
+        }
+
+        /// <summary>The middle of a drawer's front (closed or open), where its name goes.</summary>
+        public Vector3 DrawerFront(int index)
+        {
+            if (index < 0 || index >= drawers.Count) return transform.position;
+            var node = drawers[index].node;
+            var b = BoundsOf(node);
+            Vector3 f = Flat(node.forward, -transform.forward);
+            return b.center + f * Mathf.Abs(Vector3.Dot(b.extents, new Vector3(Mathf.Abs(f.x), 0f, Mathf.Abs(f.z))));
+        }
+
         // ---- TV ----
 
         void BuildTv()
@@ -785,6 +816,44 @@ namespace CarParty.UI
                     break;
             }
             rotation = Quaternion.LookRotation(target - position);
+        }
+
+        /// <summary>The hat shot: the art's roof camera, raised (and its aim with it) until the top of the car and its hat
+        /// sit inside the upper part of the frame: a tall car's hat is not cut off.</summary>
+        public void HatShot(float fov, out Vector3 position, out Quaternion rotation)
+        {
+            CarShot("CarRoof", out position, out rotation);
+            if (!ParkedBounds(out var b)) return;
+            Vector3 fwd = rotation * Vector3.forward, up = rotation * Vector3.up;
+            float k = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * 0.78f;
+            float u = up.y, w = fwd.y;
+            float raise = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                var corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, b.max.y + 0.05f, i < 2 ? b.min.z : b.max.z) - position;
+                float y0 = Vector3.Dot(corner, up), z0 = Vector3.Dot(corner, fwd);
+                // after a raise d: y = y0 - d u, z = z0 - d w; wanted y <= k z
+                float denom = u - k * w;
+                if (denom > 0.01f) raise = Mathf.Max(raise, (y0 - k * z0) / denom);
+            }
+            position += Vector3.up * Mathf.Clamp(raise, 0f, 1.5f);
+        }
+
+        /// <summary>The parked car as drawn, hat and all.</summary>
+        public bool ParkedBounds(out Bounds b)
+        {
+            b = default;
+            var car = parked ? parked.transform : null;
+            if (!car) return false;
+            bool any = false;
+            foreach (var r in car.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is not (MeshRenderer or SkinnedMeshRenderer)) continue;
+                if (!any) b = r.bounds;
+                else b.Encapsulate(r.bounds);
+                any = true;
+            }
+            return any;
         }
 
         static Transform FindChild(Transform root, params string[] names)

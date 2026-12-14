@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
     /// <summary>The five football maps. Each is one model on the shared pitch (ArtSource/Arenas/_build/football_shell.py, same size everywhere) and a theme's light, sky and life over it.</summary>
     public static partial class PrototypeBuilder
     {
-        const int FootballMapsVersion = 6;
+        const int FootballMapsVersion = 7;
         const string FootballStampPrefix = "FootballMap ";
         // FootballMode's serialized goal line, half mouth and mouth height; the shared pitch is modelled to them (football_shell.py HX, MH, GH)
         const float FootballGoalLine = 41f, FootballGoalHalfWidth = 7f, FootballGoalHeight = 6f;
@@ -298,7 +298,7 @@ namespace CarParty.EditorTools
             FootballLife(pitch);
         }
 
-        // night on a roof: cool moon, four cage lamps, neon and billboards, wet ground that mirrors them
+        // night on a roof: cool moon, four cage lamps, neon and billboards; matte ground (no puddle mirror, no light cones, docs/ART_DIRECTION.md)
         static void DressFootballStreet(FootballPitch pitch)
         {
             pitch.root.gameObject.AddComponent<DriftAtmosphere>().Sky(SkyStyle.Night).Configure(new Vector3(44f, 55f, 0f), new Color(0.6f, 0.7f, 1f), 0.75f,
@@ -309,23 +309,29 @@ namespace CarParty.EditorTools
             foreach (var (z, colour) in new[] { (1f, new Color(1f, 0.25f, 0.85f)), (-1f, new Color(0.15f, 0.9f, 1f)) })
                 foreach (float x in new[] { -28f, 28f })
                     FootballPointLight(lights, pitch.frame.TransformPoint(new Vector3(x, 7f, z * 38f)), colour, 22f, 60f);
-            var court = FootballPitchMaterial("Street", "Asphalt", 1.5f, 1f, 0.8f);
-            var roof = FootballGroundMaterial("Paving", 0.72f, 1f, 0f, new Color(0.5f, 0.5f, 0.56f), "Wet");
+            var court = FootballPitchMaterial("Street", "Asphalt", 1.5f, 0.3f, 0.5f, gloss: false);
+            LitMatte(court);
+            var roof = FootballGroundMaterial("Paving", 0.3f, 0.6f, 0f, new Color(0.5f, 0.5f, 0.56f), "Wet");
             roof.SetFloat("_SmoothnessTextureChannel", 0f);
             roof.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+            LitMatte(roof);
+            var street = FootballGroundMaterial("Paving", 0.3f, 0.6f, 0f, new Color(0.22f, 0.22f, 0.28f), "Street");
+            LitMatte(street);
             FootballSkin(pitch,
                 ("ROAD_pitch", court, true), ("ROAD_goal_", court, true),
                 ("DECO_boards_fence", FootballCutoutMaterial("Fence", new Color(0.75f, 0.78f, 0.82f), 0.5f, 0.4f, "Steel"), false),
                 ("DECO_ads_", FootballAdsMaterial("Neon", 1.3f), false),
-                ("DECO_beams", FootballBeamMaterial("Street", new Color(0.85f, 0.9f, 1f) * 0.1f), false),
                 ("DECO_neon", PaletteGlow("Neon", 2.2f), false),
                 ("BLD_facade", FootballFacadeMaterial("Night", new Color(1.1f, 1.1f, 1.35f), 1.6f), false),
                 ("DECO_skyline", FootballSkylineMaterial("Night", new Color(0.75f, 0.8f, 1.1f)), false),
-                ("DECO_ground_Paving_street", FootballGroundMaterial("Paving", 0.6f, 1f, 0f, new Color(0.22f, 0.22f, 0.28f), "Street"), false),
+                ("DECO_ground_Paving_street", street, false),
                 ("DECO_ground_Paving", roof, true));
             pitch.root.gameObject.AddComponent<FootballSmoke>().Configure(FindAllPrefixed(pitch.root, "MK_STEAM_"), 1.3f);
-            FootballGrade(pitch, "Street", 0.9f, 1f, 0.35f, 12f, 16f, new Color(0.95f, 0.96f, 1.06f), -8f, 0.3f);
-            FootballReflections(pitch, 1.15f);
+            // light cones are off the list (art rules): the lamps light the court, no beam is drawn
+            foreach (var r in pitch.root.GetComponentsInChildren<Renderer>(true))
+                if (r.name.StartsWith("DECO_beams")) r.enabled = false;
+            FootballGrade(pitch, "Street", 0.7f, 1.1f, 0.35f, 12f, 16f, new Color(0.95f, 0.96f, 1.06f), -8f, 0.3f);
+            FootballReflections(pitch, 0.5f);
             FootballLife(pitch, 0.05f);
         }
     }

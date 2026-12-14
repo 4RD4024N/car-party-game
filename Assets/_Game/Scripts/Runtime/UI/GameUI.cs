@@ -337,7 +337,12 @@ namespace CarParty.UI
                     var settingsScroll = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
                     settingsScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                     tabPage.Add(settingsScroll);
-                    if (UseGarage() && view == View.Main) BuildSettingsDrawer(settingsScroll, settingsDrawer);
+                    if (settingsDrawer < 0 && !garageActive) settingsDrawer = 0;
+                    if (UseGarage() && view == View.Main)
+                    {
+                        // the chest seen from in front has no page; a drawer's tray does
+                        if (settingsDrawer >= 0) BuildSettingsDrawer(settingsScroll, settingsDrawer);
+                    }
                     else BuildSettings(settingsScroll, withControls: true);
                     break;
                 case Page.Stats:

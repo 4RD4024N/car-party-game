@@ -13,7 +13,7 @@ namespace CarParty.Modes
         /// <summary>Uzay İstasyonu: the open deck of a station in orbit, the planet below; every so often a meteor shower takes a handful of cells. Parts from ArtSource/Maps/_build/SpleefSpaceStation.py</summary>
         sealed class SpaceStationMap : Map
         {
-            // label the host puts on a warned cell a meteor is coming for (plain crumbling 0, launcher 1): how every machine knows which cells to draw one on
+            // label the host puts on a warned cell a meteor is coming for (plain crumbling 0): how every machine knows which cells to draw one on
             const int MeteorLabel = 2;
             // seconds of play to the first impact and between showers; warning before a shower's first meteor lands, the rest this much apart
             const float FirstShower = 15f, ShowerEvery = 14f, MeteorWarning = 3f, MeteorStagger = 0.25f;
@@ -370,7 +370,7 @@ namespace CarParty.Modes
                 for (int i = 0; i < Mode.CellCount; i++)
                 {
                     byte cell = net.Cell(i);
-                    if (PartyModeNet.StateOf(cell) != PartyModeNet.Solid || IsLauncher(cell)) continue;
+                    if (PartyModeNet.StateOf(cell) != PartyModeNet.Solid) continue;
                     if (number == 0 && Mathf.Max(Mathf.Abs(i % side - middle), Mathf.Abs(i / side - middle)) <= StartKeepOff) continue;
                     scored.Add((i, Random.value * 3f - Mathf.Min(6f, CellsToNearestCar(i)) * 0.2f));
                 }

@@ -14,7 +14,7 @@ namespace CarParty.Modes
         /// </summary>
         sealed class TempleMap : Map
         {
-            // label the host puts on a warning cell its trap took (plain crumbling 0; launcher 1 only while solid): how every machine tells a trap
+            // label the host puts on a warning cell its trap took (plain crumbling 0): how every machine tells a trap
             const int TrapLabel = 2;
             const float FirstTrapAfter = 15f, TrapEvery = 13f, TrapWarning = 2.5f;
             const int TrapSpacing = 3, MinimumCells = 12, MaximumTraps = 5;
@@ -129,7 +129,7 @@ namespace CarParty.Modes
                 bool rubble = pick < 0.08f;
                 string key = rubble ? "SpleefTempleRubble" : "SpleefTempleTuft";
                 if (!ArenaKit.HasModel(key)) return;
-                // low, in a corner: clear of the launcher ring, nothing for a wheel to miss
+                // low, in a corner, nothing for a wheel to miss
                 var size = rubble ? new Vector3(2.2f, 0.42f, 1.55f) : new Vector3(1.6f, 0.37f, 1.6f);
                 int corner = (int)(Mode.Hash(z + 5, x + 9) * 4f);
                 float reach = Mode.cellSize * 0.5f - 1.3f;
@@ -173,7 +173,7 @@ namespace CarParty.Modes
             {
                 candidates.Clear();
                 for (int i = 0; i < Mode.CellCount; i++)
-                    if (PartyModeNet.StateOf(net.Cell(i)) == PartyModeNet.Solid && !IsLauncher(net.Cell(i))) candidates.Add(i);
+                    if (PartyModeNet.StateOf(net.Cell(i)) == PartyModeNet.Solid) candidates.Add(i);
                 if (candidates.Count < MinimumCells) return;
                 int want = Mathf.Clamp(candidates.Count / 70 + 1, 3, MaximumTraps), n = 0;
                 int side = Mode.ArenaSide;

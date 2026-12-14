@@ -938,6 +938,8 @@
   "ui.trophy.hint.pad": "Left / right: trophies · B: back",
   "ui.editor.hint": "Left / right: change · Up / down: what to change",
   "ui.editor.hint.pad": "Left / right: change · LB / RB: what to change · B: back",
+  "ui.chest.hint": "Click a drawer to open it · Esc: back",
+  "ui.chest.hint.pad": "Up / down: drawers · A: open · B: back",
   "ui.editor.count": "{a} / {b}",
   "ui.drawer.1": "GAME",
   "ui.drawer.2": "AUDIO",

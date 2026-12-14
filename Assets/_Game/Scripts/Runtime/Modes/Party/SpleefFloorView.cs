@@ -8,12 +8,6 @@ namespace CarParty.Modes
     public sealed class SpleefFloorView
     {
         const float FallDuration = 1.8f;
-        // launcher ring colour (distinct from the blue floor and orange warning), HDR glow for bloom
-        static readonly Color LauncherColor = new(1f, 0.5f, 0.95f);
-        const float LauncherGlow = 2.5f;
-        const float LauncherRingShare = 0.6f;
-        const float LauncherHoleShare = 0.4f;
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int ProgressId = Shader.PropertyToID("_Progress");
         static readonly int PulseId = Shader.PropertyToID("_Pulse");
@@ -27,9 +21,6 @@ namespace CarParty.Modes
         readonly double[] fallingSince;
         readonly Renderer[] warnings;
         readonly Material warningMaterial;
-        readonly GameObject[] launchers;
-        readonly Renderer[] launcherRings;
-        Material launcherMaterial;
         readonly Material[] materials;
         readonly Transform root;
         readonly MaterialPropertyBlock properties = new();
@@ -37,7 +28,7 @@ namespace CarParty.Modes
         readonly int ringCells;
         readonly Material[] pieceMaterials;
 
-        // upperCells: cells of the square upper floor the closing rings count on; pieces: material for broken pieces and the launcher hole
+        // upperCells: cells of the square upper floor the closing rings count on; pieces: material for broken pieces
         public SpleefFloorView(GameObject[] floor, int upperCells = -1, Material[] pieces = null)
         {
             cells = floor;
@@ -49,8 +40,6 @@ namespace CarParty.Modes
             states = new byte[floor.Length];
             fallingSince = new double[floor.Length];
             warnings = new Renderer[floor.Length];
-            launchers = new GameObject[floor.Length];
-            launcherRings = new Renderer[floor.Length];
             materials = new Material[floor.Length];
             root = floor.Length > 0 ? floor[0].transform.parent : null;
             var shader = Resources.Load<Shader>("Shaders/SpleefWarning");
@@ -94,7 +83,6 @@ namespace CarParty.Modes
                 bool preview = previewRing >= 0 && i < ringCells && Mathf.Min(Mathf.Min(x, z), Mathf.Min(side - 1 - x, side - 1 - z)) == previewRing;
                 byte replicated = active ? net.Cell(i) : (byte)PartyModeNet.Solid;
                 byte state = (byte)PartyModeNet.StateOf(replicated);
-                bool launcher = active && SpleefMode.IsLauncher(replicated);
                 bool changed = states[i] != state;
                 var cell = cells[i];
                 var panel = panels[i];
@@ -106,7 +94,6 @@ namespace CarParty.Modes
                         fallingSince[i] = playing && states[i] == PartyModeNet.Warning
                             ? System.Math.Min(now, net.CellDeadline(i)) : double.NegativeInfinity;
                         if (warnings[i]) warnings[i].gameObject.SetActive(false);
-                        if (launchers[i]) launchers[i].SetActive(false);
                         if (playing && now >= nextFall && Near(i, listener))
                         {
                             SoundBank.PlayAt(SoundBank.Crunch, positions[i], 0.35f);
@@ -131,7 +118,6 @@ namespace CarParty.Modes
                     if (!panel.gameObject.activeSelf) panel.gameObject.SetActive(true);
                     if (!cell.activeSelf) cell.SetActive(true);
                     if (!colliders[i].enabled) colliders[i].enabled = true;
-                    DrawLauncher(i, launcher, now);
                     if (state == PartyModeNet.Warning || preview)
                     {
                         EnsureWarning(i);
@@ -172,54 +158,6 @@ namespace CarParty.Modes
         }
 
         bool Near(int cell, Vector3 listener) => (positions[cell] - listener).sqrMagnitude < 32f * 32f;
-
-        void DrawLauncher(int index, bool launcher, double now)
-        {
-            if (!launcher)
-            {
-                if (launchers[index] && launchers[index].activeSelf) launchers[index].SetActive(false);
-                return;
-            }
-            EnsureLauncher(index);
-            if (!launchers[index]) return;
-            if (!launchers[index].activeSelf) launchers[index].SetActive(true);
-            float pulse = 0.5f + 0.5f * Mathf.Sin((float)(now % 1000 * 4) + index * 0.9f);
-            var color = LauncherColor * (LauncherGlow * (0.6f + 0.4f * pulse));
-            color.a = 0.9f;
-            properties.Clear();
-            properties.SetColor(BaseColorId, color);
-            properties.SetColor(ColorId, color);
-            launcherRings[index].SetPropertyBlock(properties);
-        }
-
-        // glowing disc under a smaller disc in the cell colour, riding the art panel; ~50 per 25x25 floor, so only two primitives each
-        void EnsureLauncher(int index)
-        {
-            if (launchers[index]) return;
-            if (!launcherMaterial)
-            {
-                launcherMaterial = ArenaKit.Glow(LauncherColor, LauncherGlow);
-                launcherMaterial.name = "Spleef launcher ring";
-                launcherMaterial.hideFlags = HideFlags.DontSave;
-            }
-            var holder = new GameObject($"Launcher_{index}");
-            holder.transform.SetParent(panels[index], false);
-            Vector3 size = cells[index].transform.lossyScale;
-            Vector3 top = positions[index] + Vector3.up * size.y * 0.5f;
-            var ring = ArenaKit.Cylinder(holder.transform, "LauncherRing", top + Vector3.up * 0.015f, size.x * LauncherRingShare, 0.03f, LauncherColor);
-            var hole = ArenaKit.Cylinder(holder.transform, "LauncherHole", top + Vector3.up * 0.03f, size.x * LauncherHoleShare, 0.05f, LauncherColor);
-            var ringLook = ring.GetComponent<Renderer>();
-            var holeLook = hole.GetComponent<Renderer>();
-            ringLook.sharedMaterial = launcherMaterial;
-            if (materials[index]) holeLook.sharedMaterial = materials[index];
-            foreach (var look in new[] { ringLook, holeLook })
-            {
-                look.shadowCastingMode = ShadowCastingMode.Off;
-                look.receiveShadows = false;
-            }
-            launchers[index] = holder;
-            launcherRings[index] = ringLook;
-        }
 
         struct Piece
         {
@@ -360,7 +298,6 @@ namespace CarParty.Modes
         public void Dispose()
         {
             if (warningMaterial) Object.Destroy(warningMaterial);
-            if (launcherMaterial) Object.Destroy(launcherMaterial);
             foreach (var index in new System.Collections.Generic.List<int>(falls.Keys)) Release(index);
             foreach (var view in pool) if (view) Object.Destroy(view.gameObject);
             pool.Clear();

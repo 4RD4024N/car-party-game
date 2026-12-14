@@ -278,7 +278,11 @@ namespace CarParty.UI
                 else if (roomSettingsOpen) ToggleRoomSettings();
                 else menuOpen = false;
             }
-            else if (padScope == mainMenu) ShowPage(Page.Title);
+            else if (padScope == mainMenu)
+            {
+                if (garageActive) GarageBackStep();
+                else ShowPage(Page.Title);
+            }
             else if (padScope == quitPlate) CancelQuit();
         }
 

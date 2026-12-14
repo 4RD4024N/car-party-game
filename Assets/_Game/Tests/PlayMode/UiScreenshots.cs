@@ -224,14 +224,17 @@ namespace CarParty.Tests
             yield return Press(Loc.T("ui.title.settings"));
             yield return MidMove("04a_settings_mid");
             yield return Settle();
-            CheckScreenPointer();
+            if (!ui.GarageMenuActive) CheckScreenPointer();
             yield return Shot("04_settings");
             if (ui.GarageMenuActive)
             {
+                // the chest from in front, a name on each drawer; one opens into its tray, back steps out to the chest
                 yield return Press(Loc.T("ui.drawer.3"));
                 yield return Settle();
                 CheckScreenPointer();
                 yield return Shot("04e_settings_drawer3");
+                yield return Press(Loc.T("ui.back"));
+                yield return Settle();
             }
             yield return Press(Loc.T("ui.back"));
             yield return Settle();

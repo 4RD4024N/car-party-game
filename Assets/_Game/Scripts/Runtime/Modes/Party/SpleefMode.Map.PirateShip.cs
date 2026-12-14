@@ -6,7 +6,7 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        // labels the host puts on a cannon patch's warning cells (a launcher's 1 counts only while solid): a plain target, the low corner of a 2x2 patch, the middle of a 3x3
+        // labels the host puts on a cannon patch's warning cells: a plain target, the low corner of a 2x2 patch, the middle of a 3x3
         public const int ShipTargetLabel = 2, ShipPatch2Label = 3, ShipPatch3Label = 4;
         /// <summary>Seconds a cannonball is in the air: it leaves the gun this long before its patch's deadline and lands on it</summary>
         public const float ShipCannonFlight = 3f;
@@ -61,7 +61,7 @@ namespace CarParty.Modes
                 float pick = Mode.Hash(x * 3 + 11, z * 5 + 7);
                 if (pick >= DressShare) return;
                 bool coil = pick < DressShare * 0.55f;
-                // in a corner, clear of a launcher's ring
+                // in a corner
                 float corner = Mode.cellSize * 0.5f - 1.25f;
                 int quarter = (int)(Mode.Hash(z + 31, x + 17) * 4f);
                 Vector3 size = coil ? new Vector3(1.6f, 0.24f, 1.6f) : new Vector3(1.8f, 0.1f, 1.8f);

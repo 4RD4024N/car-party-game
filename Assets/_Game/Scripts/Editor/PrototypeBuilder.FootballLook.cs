@@ -80,6 +80,14 @@ namespace CarParty.EditorTools
             m.SetColor("_EmissionColor", colour);
         }
 
+        // matte ground: no mirrored lamps or sky, the art rules' smoothness
+        static void LitMatte(Material m, float smoothness = 0.3f)
+        {
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_EnvironmentReflections", 0f);
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+        }
+
         static void LitCutout(Material m, float cutoff)
         {
             m.SetFloat("_AlphaClip", 1f);
@@ -92,12 +100,13 @@ namespace CarParty.EditorTools
 
         // the whole pitch in one map (colour, markings, wear; smoothness in a second map) with a tiling close-up detail over it.
         // Its name decides the drive surface: only the grass one is called a pitch.
-        static Material FootballPitchMaterial(string theme, string detail, float detailTile, float smoothness, float detailBump = 1f, float emission = 0f)
+        // gloss: false drops the smoothness map (its puddles) for one flat smoothness
+        static Material FootballPitchMaterial(string theme, string detail, float detailTile, float smoothness, float detailBump = 1f, float emission = 0f, bool gloss = true)
         {
             var m = FootballMat(theme == "Stadium" ? "FootballPitch_Stadium" : "FootballFloor_" + theme, UrpLit);
             LitMaps(m, FootballTex("Pitch_" + theme, clamp: true, max: 4096), null, smoothness, false);
-            m.SetTexture("_MetallicGlossMap", FootballTex("Pitch_" + theme + "_M", linear: true, clamp: true));
-            m.EnableKeyword("_METALLICSPECGLOSSMAP");
+            m.SetTexture("_MetallicGlossMap", gloss ? FootballTex("Pitch_" + theme + "_M", linear: true, clamp: true) : null);
+            CoreUtils.SetKeyword(m, "_METALLICSPECGLOSSMAP", gloss);
             m.SetTexture("_DetailAlbedoMap", FootballTex("Detail_" + detail, linear: true));
             m.SetTexture("_DetailNormalMap", FootballTex("Detail_" + detail + "_N", normal: true));
             // the pitch maps cover 100 x 64 m (football_kit.py PITCH_UV)

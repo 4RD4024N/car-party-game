@@ -938,6 +938,8 @@
   "ui.trophy.hint.pad": "Sol / sağ: kupalar · B: geri",
   "ui.editor.hint": "Sol / sağ: değiştir · Yukarı / aşağı: ne değişecek",
   "ui.editor.hint.pad": "Sol / sağ: değiştir · LB / RB: ne değişecek · B: geri",
+  "ui.chest.hint": "Açmak için bir çekmeceye tıkla · Esc: geri",
+  "ui.chest.hint.pad": "Yukarı / aşağı: çekmeceler · A: aç · B: geri",
   "ui.editor.count": "{a} / {b}",
   "ui.drawer.1": "OYUN",
   "ui.drawer.2": "SES",

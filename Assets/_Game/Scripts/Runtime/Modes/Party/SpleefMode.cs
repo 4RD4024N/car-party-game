@@ -8,7 +8,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>Collapsing-floor mode: driven-over cells crumble and go two seconds later (sooner per lost ring), launchers drop a car onto another cell, last car on the floor scores. Host decides the cells (<see cref="PartyModeNet"/>)</summary>
+    /// <summary>Collapsing-floor mode: driven-over cells crumble and go two seconds later (sooner per lost ring), last car on the floor scores. Host decides the cells (<see cref="PartyModeNet"/>)</summary>
     public partial class SpleefMode : GameMode
     {
         [Header("Floor")]
@@ -38,14 +38,6 @@ namespace CarParty.Modes
         [SerializeField, Min(1f)] float shrinkWarning = 4f;
         [SerializeField, Min(3)] int minimumSafeSide = 5;
 
-        // launcher label (plain cells carry 0), share of the inner floor, minimum hop in cells, drop height, fling cooldown, hit effect
-        public const int LauncherLabel = 1;
-        const float LauncherShare = 0.08f;
-        const int LauncherMinimumHop = 3;
-        const float LauncherDropHeight = 4f;
-        const float LauncherCooldown = 1.5f;
-        const float LauncherHitImpact = 12f;
-        const float LauncherZapSize = 3f;
         const float ChaosCrackWarning = 1f;
 
         // bots by a hole: speed kept beside one, and the look at the real heading
@@ -60,8 +52,6 @@ namespace CarParty.Modes
         readonly List<int> expiredCells = new();
         readonly Dictionary<NetworkPlayer, float> botRethink = new();
         readonly Dictionary<NetworkPlayer, float> aliveFor = new();
-        readonly Dictionary<NetworkPlayer, double> flungAt = new();
-        readonly List<int> landingCells = new();
         int startingPlayers;
         int closingRings;
 
@@ -185,9 +175,6 @@ namespace CarParty.Modes
             return center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
         }
 
-        public static bool IsLauncher(byte cell) =>
-            PartyModeNet.StateOf(cell) == PartyModeNet.Solid && PartyModeNet.LabelOf(cell) == LauncherLabel;
-
         public int CellAt(Vector3 position)
         {
             Vector3 local = position - center;
@@ -245,7 +232,6 @@ namespace CarParty.Modes
             standingSince.Clear();
             crumbleAt.Clear();
             aliveFor.Clear();
-            flungAt.Clear();
             botRoutes.Clear();
             botRethink.Clear();
             var net = PartyModeNet.Instance;
@@ -253,38 +239,6 @@ namespace CarParty.Modes
             net.ResetCells(TotalCells);
             CarveFloor(net);
             if (net.IsServer) Current.ServerBeginRound(net);
-            PlaceLaunchers(net, players);
-        }
-
-        // scatter launchers over the inner floor, clear of the edge ring and every start cell and its neighbours
-        void PlaceLaunchers(PartyModeNet net, IReadOnlyList<NetworkPlayer> players)
-        {
-            if (!net.IsServer) return;
-            var starts = new List<int>();
-            foreach (var p in players)
-                if (p) starts.Add(CellAt(GetSpawnPose(p.Slot).position));
-            var candidates = new List<int>();
-            for (int i = 0; i < CellCount; i++)
-            {
-                if (RingOf(i) < 1 || PartyModeNet.StateOf(net.Cell(i)) != PartyModeNet.Solid) continue;
-                int x = i % ArenaSide, z = i / ArenaSide;
-                bool nearStart = false;
-                foreach (int s in starts)
-                    if (s >= 0 && Mathf.Abs(s % ArenaSide - x) <= 1 && Mathf.Abs(s / ArenaSide - z) <= 1)
-                    {
-                        nearStart = true;
-                        break;
-                    }
-                if (!nearStart) candidates.Add(i);
-            }
-            int count = Mathf.RoundToInt(candidates.Count * LauncherShare);
-            for (int n = 0; n < count; n++)
-            {
-                int k = Random.Range(n, candidates.Count);
-                (candidates[n], candidates[k]) = (candidates[k], candidates[n]);
-                net.SetCell(candidates[n], PartyModeNet.MakeCell(PartyModeNet.Solid, LauncherLabel));
-            }
-            Debug.Log($"[CarParty] Spleef: {count} launcher cells on a {ArenaSide}x{ArenaSide} floor");
         }
 
         public override void Tick(float deltaTime)
@@ -316,10 +270,7 @@ namespace CarParty.Modes
                 {
                     if (known && previous >= 0) Crumble(previous, now);
                     standingOn[p] = cell;
-                    standingSince[p] = now;  // launcher counts as moving too
-                    if (cell >= 0 && IsLauncher(net.Cell(cell))
-                        && (!flungAt.TryGetValue(p, out double lastFling) || now - lastFling >= LauncherCooldown))
-                        Fling(p, cell, net, now);
+                    standingSince[p] = now;
                 }
                 else if (cell >= 0 && now - standingSince[p] > campTime * Current.CrumbleShare(cell))
                 {
@@ -348,33 +299,6 @@ namespace CarParty.Modes
         {
             crumbleAt.Remove(index);
             net.SetCell(index, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
-        }
-
-        // car onto a launcher: zap and knock, car dropped in above another solid cell, launcher spent at once
-        void Fling(NetworkPlayer p, int launcher, PartyModeNet net, double now)
-        {
-            int target = PickLandingCell(launcher, net);
-            if (target < 0) return;
-            flungAt[p] = now;
-            p.PlayHitEverywhere(p.transform.position, LauncherHitImpact);
-            net.Splash(PartyModeNet.SplashZap, CellCenter(launcher), LauncherZapSize);
-            p.Teleport(CellCenter(target) + Vector3.up * LauncherDropHeight, p.transform.rotation);
-            Collapse(launcher, net);
-            Debug.Log($"[CarParty] Spleef: launcher {launcher} flung {p.DisplayName} to cell {target}");
-        }
-
-        int PickLandingCell(int launcher, PartyModeNet net)
-        {
-            landingCells.Clear();
-            int lx = launcher % ArenaSide, lz = launcher / ArenaSide;
-            for (int i = 0; i < CellCount; i++)
-            {
-                byte cell = net.Cell(i);
-                if (PartyModeNet.StateOf(cell) != PartyModeNet.Solid || PartyModeNet.LabelOf(cell) == LauncherLabel) continue;
-                if (Mathf.Max(Mathf.Abs(i % ArenaSide - lx), Mathf.Abs(i / ArenaSide - lz)) < LauncherMinimumHop) continue;
-                landingCells.Add(i);
-            }
-            return landingCells.Count > 0 ? landingCells[Random.Range(0, landingCells.Count)] : -1;
         }
 
         int RingOf(int index)
@@ -414,7 +338,6 @@ namespace CarParty.Modes
             alive.Remove(player);
             standingOn.Remove(player);
             standingSince.Remove(player);
-            flungAt.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
@@ -488,7 +411,7 @@ namespace CarParty.Modes
             return left > 0f ? (new HudText("hud.spleef.collapse.big"), new HudText("hud.spleef.collapse.sub", Mathf.Ceil(left))) : default;
         }
 
-        // bot route: breadth-first over solid cells (never warning or gone ones, launchers avoided if possible) to a solid cell a few away, middle preferred, clear of cars and the next ring; replanned each second or when the way crumbles
+        // bot route: breadth-first over solid cells (never warning or gone ones) to a solid cell a few away, middle preferred, clear of cars and the next ring; replanned each second or when the way crumbles
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
@@ -550,16 +473,13 @@ namespace CarParty.Modes
 
         readonly Dictionary<NetworkPlayer, List<int>> botRoutes = new();
 
-        // Launchers are no part of a bot's way (a fling is a gamble); only a bot cornered by them takes one
         List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot)
         {
-            var route = PlanRoute(start, net, bot, avoidLaunchers: true, avoidHoles: true);
-            if (route.Count >= 3) return route;
-            route = PlanRoute(start, net, bot, avoidLaunchers: true, avoidHoles: false);
-            return route.Count > 0 ? route : PlanRoute(start, net, bot, avoidLaunchers: false, avoidHoles: false);
+            var route = PlanRoute(start, net, bot, avoidHoles: true);
+            return route.Count >= 3 ? route : PlanRoute(start, net, bot, avoidHoles: false);
         }
 
-        List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot, bool avoidLaunchers, bool avoidHoles)
+        List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot, bool avoidHoles)
         {
             int n = CellCount;
             var from = new int[n];
@@ -606,7 +526,6 @@ namespace CarParty.Modes
                     int next = nz * ArenaSide + nx;
                     byte state = net.Cell(next);
                     if (depth[next] >= 0 || PartyModeNet.StateOf(state) != PartyModeNet.Solid) continue;
-                    if (avoidLaunchers && IsLauncher(state)) continue;
                     if (avoidHoles && NearHole(next, net)) continue;
                     depth[next] = depth[c] + 1;
                     from[next] = c;

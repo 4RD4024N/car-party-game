@@ -124,11 +124,16 @@ namespace CarParty.UI
         void EditorShot(out Vector3 position, out Quaternion rotation, out float fov)
         {
             fov = GarageFov;
-            garage.CarShot(EditorParts[(int)editorPart].shot, out position, out rotation);
+            // the hat's shot rises with a tall car so the whole hat stays in frame
+            if (editorPart == EditorPart.Hat) garage.HatShot(fov, out position, out rotation);
+            else garage.CarShot(EditorParts[(int)editorPart].shot, out position, out rotation);
             // breathing, never still
             float t = Time.unscaledTime;
             position += rotation * new Vector3(Mathf.Sin(t * 0.19f) * 0.04f, Mathf.Sin(t * 0.15f + 1f) * 0.02f, 0f);
         }
+
+        // how high the car and its hat stand over the lift
+        float HatPlateHeight() => garage.ParkedBounds(out var b) ? Mathf.Max(1.2f, b.max.y - garage.CarLift.position.y) : 1.4f;
 
         // where the plate sits: by the part being changed
         Vector3 EditorAnchor()
@@ -140,7 +145,7 @@ namespace CarParty.UI
             {
                 EditorPart.Car => lift + fwd * 2.2f + right * 1.0f + Vector3.up * 0.9f,
                 EditorPart.Rims => lift + fwd * 1.3f - right * 0.9f + Vector3.up * 0.4f,
-                EditorPart.Hat => lift + Vector3.up * 1.5f,
+                EditorPart.Hat => lift + Vector3.up * (HatPlateHeight() + 0.1f),
                 _ => lift - right * 0.9f + Vector3.up * 0.9f + fwd * 0.6f,
             };
         }

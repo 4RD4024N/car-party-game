@@ -105,6 +105,18 @@ namespace CarParty.UI
         public bool OnFreeRoam => siteScene == "Map_Ground";
         public Bounds RoomBounds => new(transform.TransformPoint(roomLocal.center), Abs(transform.rotation * roomLocal.size));
 
+        /// <summary>The point held inside the room's walls, floor and roof, this far in from them (the camera never leaves
+        /// the garage on a move between stations).</summary>
+        public Vector3 KeepInside(Vector3 world, float margin)
+        {
+            var p = transform.InverseTransformPoint(world);
+            var min = roomLocal.min + Vector3.one * margin;
+            var max = roomLocal.max - Vector3.one * margin;
+            p = new Vector3(Mathf.Clamp(p.x, min.x, Mathf.Max(min.x, max.x)), Mathf.Clamp(p.y, min.y, Mathf.Max(min.y, max.y)),
+                Mathf.Clamp(p.z, min.z, Mathf.Max(min.z, max.z)));
+            return transform.TransformPoint(p);
+        }
+
         static Vector3 Abs(Vector3 v) => new(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
 
         static Vector3 Flat(Vector3 v, Vector3 fallback)
@@ -1003,6 +1015,8 @@ namespace CarParty.UI
             var d = displays[which];
             Vector3 shift = d.settle != null ? d.settle() : Vector3.zero;
             Vector3 centre = d.Centre + shift, normal = d.Normal, up = d.Up, right = d.Right;
+            // a normal read off a closed screen mesh can point into the wall: the camera stands on the room's side
+            if (Vector3.Dot(normal, RoomBounds.center - centre) < 0f) normal = -normal;
             Vector3 dir = normal;
             if (d.hint)
             {
@@ -1013,7 +1027,7 @@ namespace CarParty.UI
             float tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
             float byHeight = up.magnitude / (2f * 0.86f * tan);
             float byWidth = right.magnitude / (2f * 0.9f * tan * Mathf.Max(0.5f, aspect));
-            position = centre + dir * Mathf.Max(byHeight, byWidth);
+            position = KeepInside(centre + dir * Mathf.Max(byHeight, byWidth), 0.15f);
             rotation = Quaternion.LookRotation(centre - position, up.normalized);
         }
 

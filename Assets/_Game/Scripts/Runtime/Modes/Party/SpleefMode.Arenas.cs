@@ -75,7 +75,7 @@ namespace CarParty.Modes
             public virtual bool Carved(int x, int z) => false;
             /// <summary>Everything that is not a cell: backdrop, light, sky. Under <see cref="Scenery"/>; colliders off</summary>
             public abstract void BuildScenery();
-            /// <summary>Host, after the floor is reset and carved, before launchers are placed</summary>
+            /// <summary>Host, after the floor is reset and carved</summary>
             public virtual void ServerBeginRound(PartyModeNet net) { }
             /// <summary>Host, every playing frame: the map's own rule, crumbling cells through <see cref="SpleefMode.CrumbleCell"/></summary>
             public virtual void ServerTick(PartyModeNet net, double now) { }

@@ -47,7 +47,12 @@ namespace CarParty.UI
             titleScreen.Add(freeDriveButton);
             titleScreen.Add(Loc.Bind(Btn("", () => ShowPage(Page.Garage), "menu-btn", "anim-stagger"), "ui.title.garage"));
             titleScreen.Add(Loc.Bind(Btn("", () => ShowPage(Page.Stats), "menu-btn", "anim-stagger"), "ui.title.stats"));
-            titleScreen.Add(Loc.Bind(Btn("", () => ShowPage(Page.Settings), "menu-btn", "anim-stagger"), "ui.title.settings"));
+            titleScreen.Add(Loc.Bind(Btn("", () =>
+            {
+                // in the garage: the chest first
+                if (garageActive) settingsDrawer = -1;
+                ShowPage(Page.Settings);
+            }, "menu-btn", "anim-stagger"), "ui.title.settings"));
             titleScreen.Add(Loc.Bind(Btn("", Quit, "menu-btn", "anim-stagger"), "ui.title.quit"));
 
             titleSteam = Text("", "muted", "title-footer");
@@ -181,6 +186,7 @@ namespace CarParty.UI
             if (!chaseCamera) chaseCamera = FindAnyObjectByType<Cameras.ChaseCamera>();
             if (chaseCamera) chaseCamera.InputBlocked = menuOpen || IntroPlaying || view is View.Connecting or View.Syncing;
             if (IntroPlaying) return;
+            WatchGarageArrival();
             bool showcase = view == View.Main && menuOpen;
             if (showcase && UseGarage())
             {
@@ -219,7 +225,11 @@ namespace CarParty.UI
         {
             mainMenu = With(new VisualElement(), "panel", "main-panel", "anim-in", "anim-swoosh", "slide-left");
             var header = With(new VisualElement(), "page-header");
-            header.Add(Loc.Bind(Btn("", () => ShowPage(Page.Title), "btn-small"), "ui.back"));
+            header.Add(Loc.Bind(Btn("", () =>
+            {
+                if (garageActive) GarageBackStep();
+                else ShowPage(Page.Title);
+            }, "btn-small"), "ui.back"));
             pageTitle = Text("", "page-title");
             header.Add(pageTitle);
             mainMenu.Add(header);
@@ -418,11 +428,11 @@ namespace CarParty.UI
             bool title = view == View.Main && menuOpen && !IntroPlaying;
             Show(titleScreen, title && page == Page.Title);
             // not while the garage is driving the car out or walking out of the door
-            bool card = title && page == Page.Title && !(garageActive && (driveStage != 0 || returnStage != 0 || quitStage != 0));
+            bool card = title && page == Page.Title && !(garageActive && (driveStage != 0 || returnStage != 0 || arriveStage != 0 || quitStage != 0));
             if (card && titlePlayer.style.display == DisplayStyle.None) BuildTitlePlayer();
             Show(titlePlayer, card);
             // the garage's editor is the car on the lift itself, no page
-            Show(mainMenu, title && page != Page.Title && (session || page != Page.Online) && !(garageActive && page == Page.Garage));
+            Show(mainMenu, title && page != Page.Title && (session || page != Page.Online) && !(garageActive && page == Page.Garage) && !ChestView);
             Show(roomPanel, view == View.Room && menuOpen);
             if (!(view == View.Room && menuOpen)) Show(modeTip, false);
             Show(roomHint, view == View.Room && !menuOpen);
