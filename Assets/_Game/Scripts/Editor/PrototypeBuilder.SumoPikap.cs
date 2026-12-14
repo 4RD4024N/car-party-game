@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
     /// <summary>Sumo's Dev Pikap (Map_Sumo_01_dohyo) from SumoPikap.fbx: own scene, keeps the old scene name; 51 x 42 m deck, platter r 18.7 m.</summary>
     public static partial class PrototypeBuilder
     {
-        const int SumoPikapVersion = 3;
+        const int SumoPikapVersion = 4;
         public const string SumoPikapScene = "Map_Sumo_01_dohyo";
         const string SumoPikapModelPath = Root + "/Art/Arenas/SumoPikap.fbx";
         const string SumoPikapStampPrefix = "SumoPikap #";
@@ -73,7 +73,7 @@ namespace CarParty.EditorTools
             }
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(SumoPikapModelPath, "SumoPikap", SumoPikapOrigin);
+            var root = InstantiatePrefixedModel(SumoPikapModelPath, "SumoPikap", SumoPikapOrigin, ParkTrackPalette());
             // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoPikapStampPrefix + SumoPikapStamp());
@@ -237,8 +237,9 @@ namespace CarParty.EditorTools
                 hall = Named("MK_PIKAP_HALL"),
                 speakers = Prefixed("SPK_"),
                 equalizer = Prefixed("EQ_"),
-                lasers = Prefixed("LASER_"),
-                beams = Prefixed("BEAM_"),
+                // laser and beam meshes are not drawn (art rules: no light cones), so the rig has none to sweep
+                lasers = new Transform[0],
+                beams = new Transform[0],
                 crowd = Prefixed("CROWD_"),
                 tiles = Prefixed("TILE_").Select(t => t.GetComponent<Renderer>()).Where(r => r).ToArray(),
                 dj = Named("DJ_SumoPikap"),
@@ -250,8 +251,6 @@ namespace CarParty.EditorTools
         {
             var glow = SumoPikapGlow();
             var lamp = SumoPikapLampMaterial();
-            var laser = SumoPikapAdditive("Laser", 0.7f);
-            var beam = SumoPikapAdditive("Beam", 0.13f);
             var gloss = SumoPikapGloss();
             string[] shiny = { "SPIN_SumoPikapRecord", "SOLID_SumoPikapSpindle", "SOLID_SumoPikapAdapter", "SOLID_SumoPikapTarget" };
             string[] deckDeco = { "DECO_SumoPikapWell", "DECO_SumoPikapBody" };
@@ -262,8 +261,8 @@ namespace CarParty.EditorTools
                 bool lit = n.StartsWith("LAMP_");
                 bool glows = n.Contains("Glow_") || n.StartsWith("TILE_") || n.StartsWith("EQ_") || n.StartsWith("CROWDGLOW_")
                              || n.StartsWith("SPKGLOW_") || n.StartsWith("DJGLOW_");
-                if (n.StartsWith("LASER_")) r.sharedMaterial = laser;
-                else if (air) r.sharedMaterial = beam;
+                // no light cones or laser sheets (art rules): the rig lamps and real lights carry the show
+                if (air) r.enabled = false;
                 else if (lit) r.sharedMaterial = lamp;
                 else if (glows) r.sharedMaterial = glow;
                 else if (n.StartsWith("ARM_") || shiny.Contains(n)) r.sharedMaterial = gloss;
@@ -281,11 +280,11 @@ namespace CarParty.EditorTools
             }
         }
 
-        // club at night: dim violet moon for shapes and shadows, purple haze, rig spots onto the deck, strobe red on the rim, probe so vinyl and chrome mirror the lights
+        // club at night (the rules' night sun: 42 degrees, pale blue, 0.58), navy haze, rig spots onto the deck, an amber strobe on the rim
         static void SumoPikapLights(Transform root, Transform arena, Transform centre, Transform lights)
         {
-            root.gameObject.AddComponent<DriftAtmosphere>().Within(120f).ClearToSky().Configure(new Vector3(62f, 35f, 0f),
-                new Color(0.55f, 0.48f, 1f), 0.38f, new Color(0.06f, 0.025f, 0.1f), 0.0062f, new Color(0.03f, 0.015f, 0.06f),
+            root.gameObject.AddComponent<DriftAtmosphere>().Within(120f).ClearToSky().Configure(new Vector3(42f, 35f, 0f),
+                new Color(0.72f, 0.78f, 1f), 0.58f, new Color(0.11f, 0.12f, 0.2f), 0.0062f, new Color(0.09f, 0.12f, 0.18f),
                 new Color(0.3f, 0.2f, 0.55f), new Color(0.42f, 0.14f, 0.38f), new Color(0.07f, 0.08f, 0.2f), 1f);
 
             var hall = FindPrefixed(arena, "MK_PIKAP_HALL") ?? centre;
@@ -301,7 +300,7 @@ namespace CarParty.EditorTools
                 key.innerSpotAngle = 52f;
             }
             var strobe = FindPrefixed(arena, "MK_PIKAP_STROBE");
-            if (strobe) SumoPikapLight(lights, "Strobe", LightType.Point, strobe.position, new Color(1f, 0.1f, 0.06f), 22f, 12f);
+            if (strobe) SumoPikapLight(lights, "Strobe", LightType.Point, strobe.position, new Color(1f, 0.62f, 0.15f), 22f, 12f);
             var booth = FindPrefixed(arena, "MK_PIKAP_BOOTH");
             if (booth) SumoPikapLight(lights, "Booth glow", LightType.Point, booth.position, new Color(0.9f, 0.3f, 1f), 46f, 28f);
             (Vector3 at, Color colour)[] club =
@@ -323,7 +322,7 @@ namespace CarParty.EditorTools
             probe.hdr = true;
             probe.shadowDistance = 0f;
             probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
-            probe.backgroundColor = new Color(0.03f, 0.015f, 0.06f);
+            probe.backgroundColor = new Color(0.09f, 0.12f, 0.18f);
             probe.farClipPlane = 160f;
         }
 
@@ -372,8 +371,9 @@ namespace CarParty.EditorTools
             }
             m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
             m.SetColor("_BaseColor", Color.white);
-            m.SetFloat("_Smoothness", 0.82f);
-            m.SetFloat("_Metallic", 0.15f);
+            // a little sheen on vinyl and chrome, inside the art rules (metallic 0)
+            m.SetFloat("_Smoothness", 0.45f);
+            m.SetFloat("_Metallic", 0f);
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -393,31 +393,6 @@ namespace CarParty.EditorTools
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", Color.white);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
-        static Material SumoPikapAdditive(string name, float strength)
-        {
-            string path = $"{Root}/Art/Arenas/Palette_{name}_Pikap.mat";
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(shader);
-                AssetDatabase.CreateAsset(m, path);
-            }
-            m.shader = shader;
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
-            m.SetColor("_BaseColor", new Color(1f, 1f, 1f, strength));
-            m.SetFloat("_Surface", 1f);
-            m.SetFloat("_Blend", 2f);
-            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            m.SetFloat("_DstBlend", (float)BlendMode.One);
-            m.SetFloat("_ZWrite", 0f);
-            m.SetFloat("_Cull", (float)CullMode.Off);
-            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            m.renderQueue = (int)RenderQueue.Transparent;
             EditorUtility.SetDirty(m);
             return m;
         }

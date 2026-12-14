@@ -1,6 +1,6 @@
 {
- "fbx": "/Users/barankoca/car-party-game/Assets/_Game/Art/Arenas/SumoMarket.fbx",
- "tris_total": 121943,
+ "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\SumoMarket.fbx",
+ "tris_total": 109343,
  "tris": {
   "BRK_crate_1": 660,
   "BRK_crate_2": 660,
@@ -13,7 +13,7 @@
   "DECO_SumoMarket_env_clouds": 2898,
   "DECO_SumoMarket_env_shore": 2400,
   "DECO_SumoMarket_env_temple": 7898,
-  "DECO_SumoMarket_env_trees": 30280,
+  "DECO_SumoMarket_env_trees": 17680,
   "DECO_SumoMarket_env_water": 2572,
   "DECO_SumoMarketBarge_E_hull": 1154,
   "DECO_SumoMarketBarge_E_paint": 296,

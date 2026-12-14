@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
     /// <summary>Sumo's Dev Langırt (Map_Sumo_Pinball) from SumoPinball.fbx: own scene, keeps the old scene name; 42 x 63 m playfield.</summary>
     public static partial class PrototypeBuilder
     {
-        const int SumoPinballVersion = 3;
+        const int SumoPinballVersion = 4;
         public const string SumoPinballScene = "Map_Sumo_Pinball";
         const string SumoPinballModel = Root + "/Art/Arenas/SumoPinball.fbx";
         const string SumoPinballStampPrefix = "SumoPinball #";
@@ -73,7 +73,7 @@ namespace CarParty.EditorTools
             }
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(SumoPinballModel, "SumoPinball", SumoPinballOrigin);
+            var root = InstantiatePrefixedModel(SumoPinballModel, "SumoPinball", SumoPinballOrigin, ParkTrackPalette());
             // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoPinballStampPrefix + SumoPinballStamp());
@@ -287,11 +287,11 @@ namespace CarParty.EditorTools
             }
         }
 
-        // arcade after hours: dim blue moon for shapes and shadows, dark haze, warm lamps over the table, backglass glow, drain red, screens; probe so steel mirrors the lights
+        // arcade after hours: the rules' night sun (42 degrees, pale blue, 0.58), navy haze, warm lamps over the table, backglass glow, drain red, screens; probe so steel mirrors the lights
         static void SumoPinballLights(Transform root, Transform arena, Transform centre, Transform lights, SumoPinballRig.Show show)
         {
-            root.gameObject.AddComponent<DriftAtmosphere>().Within(150f).ClearToSky().Configure(new Vector3(58f, 28f, 0f),
-                new Color(0.6f, 0.62f, 1f), 0.42f, new Color(0.04f, 0.035f, 0.09f), 0.0036f, new Color(0.025f, 0.02f, 0.05f),
+            root.gameObject.AddComponent<DriftAtmosphere>().Within(150f).ClearToSky().Configure(new Vector3(42f, 28f, 0f),
+                new Color(0.72f, 0.78f, 1f), 0.58f, new Color(0.1f, 0.11f, 0.19f), 0.0036f, new Color(0.09f, 0.12f, 0.18f),
                 new Color(0.3f, 0.3f, 0.55f), new Color(0.34f, 0.24f, 0.4f), new Color(0.08f, 0.08f, 0.16f), 1f);
 
             var keyAt = FindAllPrefixed(arena, "MK_PINBALL_KEY_");
@@ -323,7 +323,7 @@ namespace CarParty.EditorTools
             probe.hdr = true;
             probe.shadowDistance = 0f;
             probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
-            probe.backgroundColor = new Color(0.025f, 0.02f, 0.05f);
+            probe.backgroundColor = new Color(0.09f, 0.12f, 0.18f);
             probe.farClipPlane = 260f;
         }
 
@@ -372,8 +372,9 @@ namespace CarParty.EditorTools
             }
             m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
             m.SetColor("_BaseColor", Color.white);
-            m.SetFloat("_Smoothness", 0.84f);
-            m.SetFloat("_Metallic", 0.2f);
+            // the table's sheen, inside the art rules (metallic 0, 0.5 at most)
+            m.SetFloat("_Smoothness", 0.5f);
+            m.SetFloat("_Metallic", 0f);
             EditorUtility.SetDirty(m);
             return m;
         }

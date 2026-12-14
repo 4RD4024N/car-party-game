@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
     /// <summary>Sumo's Yüzen Pazar (Map_Sumo_06_market) from SumoMarket.fbx: heaving decks, bridges, a long-tail boat. The model comes flat, moving parts are re-parented under pivots by name.</summary>
     public static partial class PrototypeBuilder
     {
-        const int SumoMarketVersion = 1;
+        const int SumoMarketVersion = 2;
         const string SumoMarketScene = "Map_Sumo_06_market";
         const string SumoMarketReplaces = "Map_Sumo_06_islands";
         const string SumoMarketStampPrefix = "SumoMarket #";
@@ -70,7 +70,7 @@ namespace CarParty.EditorTools
         {
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(SumoMarketModelPath, "SumoMarket", SumoMarketOrigin);
+            var root = InstantiatePrefixedModel(SumoMarketModelPath, "SumoMarket", SumoMarketOrigin, ParkTrackPalette());
             // a lone ARENA_ node is folded into the model root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             if (!arena)
@@ -151,7 +151,7 @@ namespace CarParty.EditorTools
                 waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // Calm, crisp wood/courtyard material for the playable barge decks, rims, and bridges
+            // calm track palette for the playable barge decks, rims and bridges
             var deckMat = SumoMarketDeckMaterial();
             if (deckMat)
             {
@@ -319,31 +319,8 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        static Material SumoMarketDeckMaterial()
-        {
-            var baseMat = PaletteMaterial();
-            if (!baseMat) return null;
-            string path = $"{Root}/Art/Arenas/SumoMarket_Deck.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!material)
-            {
-                material = new Material(baseMat) { name = "SumoMarket_Deck" };
-                AssetDatabase.CreateAsset(material, path);
-            }
-            else
-            {
-                material.CopyPropertiesFromMaterial(baseMat);
-            }
-            // Tone down heavy triplanar weathering & contrast so the playable teak decks & bridges look clean and crisp
-            material.SetFloat("_BaseContrast", 1.12f);
-            material.SetFloat("_DetailContrast", 0.95f);
-            material.SetFloat("_MacroShade", 0.05f);
-            material.SetFloat("_Weathering", 0.18f);
-            material.SetFloat("_NormalStrength", 0.45f);
-            material.SetFloat("_Smoothness", 0.22f);
-            EditorUtility.SetDirty(material);
-            return material;
-        }
+        // the race tracks' calm palette (clean paint, no weathering) for the playable decks and bridges
+        static Material SumoMarketDeckMaterial() => ParkTrackPalette("_Calm", 1f, 0.08f);
 
         static bool SumoMarketRegistered()
         {

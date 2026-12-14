@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
     /// <summary>Map_Hill_02, giant three-tier birthday cake (HillCake.py -> Art/Arenas/HillCake.fbx) played through a one-arena SumoArenaSet.</summary>
     public static partial class PrototypeBuilder
     {
-        const int HillCakeVersion = 1;
+        const int HillCakeVersion = 2;
         const string HillCakeScene = "Map_Hill_02";
         const string HillCakeModelPath = Root + "/Art/Arenas/HillCake.fbx";
         const string HillCakeStampPrefix = "HillCake #";
@@ -69,7 +69,7 @@ namespace CarParty.EditorTools
 
             string path = $"{MapsFolder}/{HillCakeScene}.unity";
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(HillCakeModelPath, "HillArenas", HillCakeOrigin);
+            var root = InstantiatePrefixedModel(HillCakeModelPath, "HillArenas", HillCakeOrigin, ParkTrackPalette());
             var arena = root.transform.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("ARENA_")) ?? root.transform;
 
             var set = root.AddComponent<SumoArenaSet>();
@@ -146,8 +146,8 @@ namespace CarParty.EditorTools
             show.Configure(cherry, cherryPath, table ? table.position.y : HillCakeOrigin.y - 6.1f, flames, lights.ToArray(), balloons);
             EditorUtility.SetDirty(show);
 
-            // warm afternoon sun low through the window (room's -Z side), golden haze; indoors the camera clears to room colour
-            root.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(27f, -19f, 0f), new Color(1f, 0.84f, 0.62f), 1.75f,
+            // the rules' day sun (47 degrees, warm white, 1.6) through the window (room's -Z side), golden haze; indoors the camera clears to room colour
+            root.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(47f, -19f, 0f), new Color(1f, 0.94f, 0.84f), 1.6f,
                 new Color(0.95f, 0.86f, 0.72f), 0.0016f, new Color(0.93f, 0.86f, 0.74f),
                 new Color(0.98f, 0.9f, 0.8f), new Color(0.92f, 0.8f, 0.68f), new Color(0.62f, 0.5f, 0.42f), 1.0f);
 

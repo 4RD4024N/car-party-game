@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
     /// <summary>Map_Hill_04, rocky islet with a lighthouse on a calm morning (HillLighthouse.py -> Art/Arenas/HillLighthouse.fbx), one arena in SumoArenaSet format.</summary>
     public static partial class PrototypeBuilder
     {
-        const int HillLighthouseVersion = 1;
+        const int HillLighthouseVersion = 2;
         public const string HillLighthouseScene = "Map_Hill_04";
         const string HillLighthouseModel = Root + "/Art/Arenas/HillLighthouse.fbx";
         const string HillLighthouseStampPrefix = "HillLighthouse #";
@@ -66,7 +66,7 @@ namespace CarParty.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             PreserveHillHierarchy(HillLighthouseModel);
-            var root = InstantiatePrefixedModel(HillLighthouseModel, "HillLighthouse", HillLighthouseOrigin);
+            var root = InstantiatePrefixedModel(HillLighthouseModel, "HillLighthouse", HillLighthouseOrigin, ParkTrackPalette());
             var arena = root.transform.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("ARENA_"));
             if (!arena)
             {
@@ -100,7 +100,7 @@ namespace CarParty.EditorTools
                 ball.center = Vector3.zero;
                 ball.radius = 1.25f / Mathf.Max(0.001f, Mathf.Abs(buoy.lossyScale.x));
             }
-            SetHillLighthouseMaterial(arena, "DECO_HillLighthouseGlass", HillLighthouseSeeThrough("Glass", new Color(0.8f, 0.92f, 1f, 0.32f), 0.9f));
+            SetHillLighthouseMaterial(arena, "DECO_HillLighthouseGlass", HillLighthouseSeeThrough("Glass", new Color(0.8f, 0.92f, 1f, 0.32f), 0.8f));
             SetHillLighthouseMaterial(arena, "MOV_HillLighthouseWave", HillLighthouseSeeThrough("Wave", new Color(1f, 1f, 1f, 0.62f), 0.85f));
             SetHillLighthouseMaterial(arena, "WATER_HillLighthousePoolWater", HillLighthouseSeeThrough("PoolWater", new Color(0.85f, 1f, 0.95f, 0.55f), 0.9f));
             foreach (var r in arena.GetComponentsInChildren<Renderer>(true))
@@ -137,7 +137,8 @@ namespace CarParty.EditorTools
                 FindPrefixed(arena, "MOV_HillLighthouseBoat"));
             EditorUtility.SetDirty(tide);
 
-            root.AddComponent<DriftAtmosphere>().Within(600f).ClearToSky().Configure(new Vector3(27f, -62f, 0f), new Color(1f, 0.93f, 0.8f), 1.6f,
+            // the rules' day sun: 47 degrees, warm white, 1.6
+            root.AddComponent<DriftAtmosphere>().Within(600f).ClearToSky().Configure(new Vector3(47f, -62f, 0f), new Color(1f, 0.94f, 0.84f), 1.6f,
                 new Color(0.78f, 0.88f, 0.96f), 0.0017f, new Color(0.62f, 0.8f, 0.97f),
                 new Color(0.62f, 0.78f, 1f), new Color(0.96f, 0.92f, 0.84f), new Color(0.38f, 0.5f, 0.62f), 1.05f);
 

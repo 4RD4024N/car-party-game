@@ -16,7 +16,7 @@ namespace CarParty.EditorTools
         /// <summary>The scene's name (one of KingOfTheHillMode's mapScenes).</summary>
         public const string HillCircusScene = "Map_Hill_01";
         const string HillCircusModelPath = Root + "/Art/Arenas/HillCircus.fbx";
-        const int HillCircusVersion = 2;
+        const int HillCircusVersion = 3;
         const string HillCircusStampPrefix = "HillCircus #";
         // where the big top stands: the sumo islands' spot (never loaded together), floor top 8 m up
         static readonly Vector3 HillCircusOrigin = new(0f, 8f, 115f);
@@ -64,7 +64,7 @@ namespace CarParty.EditorTools
             }
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(HillCircusModelPath, "HillCircus", HillCircusOrigin).transform;
+            var root = InstantiatePrefixedModel(HillCircusModelPath, "HillCircus", HillCircusOrigin, ParkTrackPalette()).transform;
             new GameObject(HillCircusStampPrefix + HillCircusStamp());
 
             var glow = HillCircusGlowMaterial();
@@ -101,9 +101,10 @@ namespace CarParty.EditorTools
             rig.Collect();
             EditorUtility.SetDirty(rig);
 
+            // the rules' night: 42 degrees, pale blue, 0.58; navy haze and sky, nothing pitch black
             root.gameObject.AddComponent<DriftAtmosphere>().Within(260f).ClearToSky().Configure(
-                new Vector3(70f, 30f, 0f), new Color(0.45f, 0.5f, 0.8f), 0.06f,
-                new Color(0.07f, 0.035f, 0.06f), 0.0055f, new Color(0.03f, 0.015f, 0.04f),
+                new Vector3(42f, 30f, 0f), new Color(0.72f, 0.78f, 1f), 0.58f,
+                new Color(0.11f, 0.12f, 0.2f), 0.0055f, new Color(0.09f, 0.12f, 0.18f),
                 new Color(0.3f, 0.22f, 0.36f), new Color(0.4f, 0.25f, 0.2f), new Color(0.12f, 0.08f, 0.07f), 0.85f);
 
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();

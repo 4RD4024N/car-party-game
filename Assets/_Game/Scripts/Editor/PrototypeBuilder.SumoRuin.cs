@@ -81,7 +81,7 @@ namespace CarParty.EditorTools
             Transform Named(string name) => all.FirstOrDefault(t => t && t.name == name);
 
             var flameMaterial = SumoRuinGlow("SumoRuinFlame", new Color(1f, 0.45f, 0.12f), new Color(1f, 0.42f, 0.1f) * 3.2f);
-            var lensMaterial = SumoRuinGlow("SumoRuinFloodLens", new Color(1f, 0.93f, 0.75f), new Color(1f, 0.86f, 0.6f) * 3.5f);
+            var lensMaterial = SumoRuinGlow("SumoRuinFloodLens", new Color(1f, 0.93f, 0.75f), new Color(1f, 0.86f, 0.6f) * 2f); // flat lamp face, no bloom halo
             var screenMaterial = SumoRuinGlow("SumoRuinScreen", new Color(1f, 0.35f, 0.12f), new Color(1f, 0.32f, 0.1f) * 2.5f);
 
             // rusted wrecks are heavy: a car shoves one, it doesn't fly

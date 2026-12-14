@@ -169,9 +169,7 @@ namespace CarParty.Modes
 
             followLights = LightsOf(followSpots);
             washLights = LightsOf(washSpots);
-            foreach (var light in followLights) Beam(light, new Color(1f, 0.93f, 0.75f, 0.06f));
-            for (int i = 0; i < washLights.Length; i++)
-                if (washLights[i]) Beam(washLights[i], new Color(washLights[i].color.r, washLights[i].color.g, washLights[i].color.b, 0.045f));
+            // no cone meshes (art rules: no light beams); the spots light the ring themselves
 
             ShowBall(loaded: true);
         }
@@ -215,43 +213,6 @@ namespace CarParty.Modes
             var lights = new Light[cans.Length];
             for (int i = 0; i < cans.Length; i++) lights[i] = cans[i] ? cans[i].GetComponentInChildren<Light>(true) : null;
             return lights;
-        }
-
-        static readonly Dictionary<Color32, Material> beamMaterials = new();
-
-        static void Beam(Light light, Color color)
-        {
-            if (!light || light.type != LightType.Spot) return;
-            const int Sides = 18;
-            float length = Mathf.Min(light.range * 0.85f, 26f);
-            float radius = Mathf.Tan(light.spotAngle * 0.5f * Mathf.Deg2Rad) * length;
-            var vertices = new Vector3[Sides * 2];
-            var triangles = new int[Sides * 6];
-            for (int i = 0; i < Sides; i++)
-            {
-                float a = i * Mathf.PI * 2f / Sides;
-                vertices[i] = new Vector3(Mathf.Cos(a) * 0.3f, Mathf.Sin(a) * 0.3f, 0.2f);
-                vertices[Sides + i] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, length);
-                int j = (i + 1) % Sides;
-                triangles[i * 6 + 0] = i; triangles[i * 6 + 1] = Sides + i; triangles[i * 6 + 2] = Sides + j;
-                triangles[i * 6 + 3] = i; triangles[i * 6 + 4] = Sides + j; triangles[i * 6 + 5] = j;
-            }
-            var mesh = new Mesh { name = "SpotBeam", vertices = vertices, triangles = triangles };
-            mesh.RecalculateBounds();
-            var go = new GameObject("Beam");
-            go.transform.SetParent(light.transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            Color32 key = color;
-            if (!beamMaterials.TryGetValue(key, out var material) || !material)
-            {
-                material = ArenaKit.Fade(color);
-                if (material.HasProperty("_Cull")) material.SetFloat("_Cull", 0f);
-                beamMaterials[key] = material;
-            }
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
         }
 
         static double Now(bool physics)

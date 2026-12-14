@@ -558,17 +558,24 @@ def tree(mb, rnd, x, y, z, kind):
         for i, (zz, r) in enumerate(((1.2, 3.0), (h * 0.38, 2.4), (h * 0.62, 1.7))):
             F.cyl(mb, x, y, z + zz, z + zz + h * 0.42, r, 0.0, 8, C["conifer"][i % 3], bottom=True, rot=0.3 * i)
         return
+    # leafy and blossom kinds are pines too now (art rules: no round crowns); the random draws of the old round tree are
+    # kept in the same order so every later placement stays where it was
     h = rnd.uniform(4.5, 6.5)
-    cylz(mb, x, y, z, z + h, 0.45, 0.28, 6, C["bark"])
-    for a in (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28)):
-        F.beam(mb, (x, y, z + h * 0.6), (x + math.cos(a) * 1.6, y + math.sin(a) * 1.6, z + h * 0.95), 0.22, C["bark"])
-    cols = C["blossom"] if kind == "blossom" else C["leaves"]
+    rnd.uniform(0, 6.28), rnd.uniform(0, 6.28)
     for i in range(3):
-        a = rnd.uniform(0, 6.28)
-        rr = 0.0 if i == 0 else rnd.uniform(1.2, 1.9)
-        r = rnd.uniform(2.3, 3.1) if i == 0 else rnd.uniform(1.7, 2.3)
-        blob(mb, x + math.cos(a) * rr, y + math.sin(a) * rr, z + h + (0.8 if i == 0 else rnd.uniform(-0.3, 0.5)), r, r * 0.82,
-             cols[(i + (1 if kind == "blossom" else rnd.randrange(4))) % len(cols)], n=7, rings=4, rot0=rnd.uniform(0, 1))
+        rnd.uniform(0, 6.28)
+        if i:
+            rnd.uniform(1.2, 1.9)
+        rnd.uniform(2.3, 3.1) if i == 0 else rnd.uniform(1.7, 2.3)
+        if i:
+            rnd.uniform(-0.3, 0.5)
+        if kind != "blossom":
+            rnd.randrange(4)
+        rnd.uniform(0, 1)
+    h *= 1.5
+    cylz(mb, x, y, z, z + 1.4, 0.32, 0.26, 6, C["bark"])
+    for i, (zz, r) in enumerate(((1.0, 2.5), (h * 0.36, 2.0), (h * 0.6, 1.4))):
+        F.cyl(mb, x, y, z + zz, z + zz + h * 0.42, r, 0.0, 8, C["conifer"][(i + 1) % 3], bottom=True, rot=0.3 * i + 0.5)
 
 
 def bench(mb, x, y, z, ang):

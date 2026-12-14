@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
     /// <summary>Sumo's Gökdelen Tepesi (Map_Sumo_Roof) from SumoRoof.fbx, built to the old cross's measures; SumoMode eliminates at 8 m.</summary>
     public static partial class PrototypeBuilder
     {
-        const int SumoRoofVersion = 1;
+        const int SumoRoofVersion = 2;
         public const string SumoRoofScene = "Map_Sumo_Roof";
         const string SumoRoofReplaces = "Map_Sumo_03_cross";
         const string SumoRoofModelPath = Root + "/Art/Arenas/SumoRoof.fbx";
@@ -23,8 +23,8 @@ namespace CarParty.EditorTools
         // where the old cross stood (ARENA_03 of SumoArenas: arena top + 150 m per arena)
         static Vector3 SumoRoofOrigin => PlaygroundArenaTop + new Vector3(300f, 0f, 0f);
 
-        // sun 9 degrees up, on the bearing of the model's sun disc (SumoRoof.py SUN_EL / SUN_YAW)
-        static readonly Vector3 SumoRoofSun = new(9f, -60f, 0f);
+        // the rules' evening sun, 19 degrees up, on the bearing of the model's sun disc (SumoRoof.py SUN_YAW)
+        static readonly Vector3 SumoRoofSun = new(19f, -60f, 0f);
 
         static string SumoRoofPath => $"{MapsFolder}/{SumoRoofScene}.unity";
 
@@ -67,7 +67,7 @@ namespace CarParty.EditorTools
         static void BuildSumoRoofScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(SumoRoofModelPath, "SumoRoof", SumoRoofOrigin);
+            var root = InstantiatePrefixedModel(SumoRoofModelPath, "SumoRoof", SumoRoofOrigin, ParkTrackPalette());
             var arena = root.transform.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("ARENA_")) ?? root.transform;
             new GameObject(SumoRoofStampPrefix + SumoRoofStamp());
 
@@ -123,7 +123,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // lit windows, streets, lamps and beacons emissive; sky dome and clouds unlit; nothing far casts a shadow
+        // lit windows, streets, lamps and beacons emissive; the modelled sky dome, clouds and sun disc are not drawn (the sky is DriftAtmosphere's); nothing far casts a shadow
         static void SumoRoofLook(Transform root)
         {
             var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
@@ -152,7 +152,6 @@ namespace CarParty.EditorTools
             }
             var glow = Mat("Glow", "Universal Render Pipeline/Lit", 2.2f);
             var city = Mat("CityGlow", "Universal Render Pipeline/Lit", 1.6f);
-            var sky = Mat("Sky", "Universal Render Pipeline/Unlit", 0f);
 
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
@@ -160,7 +159,7 @@ namespace CarParty.EditorTools
                 if (n.StartsWith("DECO_SumoRoof_glow_city") || n.StartsWith("DECO_SumoRoof_glow_streets") || n.StartsWith("DECO_SumoRoof_glow_towers"))
                     r.sharedMaterial = city;
                 else if (n.StartsWith("DECO_SumoRoof_glow_")) r.sharedMaterial = glow;
-                else if (n.StartsWith("DECO_SumoRoof_env_sky") || n.StartsWith("DECO_SumoRoof_env_clouds")) r.sharedMaterial = sky;
+                if (n.StartsWith("DECO_SumoRoof_env_sky") || n.StartsWith("DECO_SumoRoof_env_clouds") || n.StartsWith("DECO_SumoRoof_glow_sun")) r.enabled = false;
 
                 bool far = n.StartsWith("DECO_SumoRoof_env_") || n.StartsWith("DECO_SumoRoofCityBackdrop") || n.StartsWith("DECO_SumoRoof_tower")
                            || n.StartsWith("DECO_SumoRoof_glow_") || n.StartsWith("DECO_SumoRoof_heli") || n.StartsWith("DECO_SumoRoof_slab");
@@ -173,8 +172,8 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // sunset: low orange sun, haze thin enough to see the city 600 m out
-            root.gameObject.AddComponent<DriftAtmosphere>().Within(1100f).ClearToSky().Configure(SumoRoofSun, new Color(1f, 0.62f, 0.36f), 1.55f,
+            // evening: peach sun, golden-hour sky, haze thin enough to see the city 600 m out
+            root.gameObject.AddComponent<DriftAtmosphere>().Within(1100f).ClearToSky().Sky(SkyStyle.GoldenHour).Configure(SumoRoofSun, new Color(1f, 0.74f, 0.58f), 1.3f,
                 new Color(0.93f, 0.56f, 0.45f), 0.0006f, new Color(0.55f, 0.36f, 0.6f),
                 new Color(0.56f, 0.46f, 0.78f), new Color(1f, 0.6f, 0.42f), new Color(0.26f, 0.22f, 0.36f), 1.0f);
         }
@@ -197,21 +196,50 @@ namespace CarParty.EditorTools
                 return light;
             }
 
+            // idle beacons blink amber, not red (art rules: red is for danger)
+            var amber = SumoRoofAmber();
             var beaconMarker = FindPrefixed(arena, "MK_ROOF_BEACON");
             var beaconLight = Point("Beacon", beaconMarker ? beaconMarker.position : centre.position + Vector3.up * 17.8f,
-                new Color(1f, 0.12f, 0.08f), 26f, 30f);
+                new Color(1f, 0.66f, 0.2f), 26f, 30f);
             var beacon = FindPrefixed(arena, "DECO_SumoRoof_glow_beacon");
-            if (beacon) beacon.gameObject.AddComponent<SumoRoofBlink>().Configure(1.6f, 0.55f, 0f, beaconLight);
+            if (beacon) Blink(beacon, 1.6f, 0.55f, 0f, beaconLight);
 
             foreach (var lamp in FindAllPrefixed(arena, "MK_ROOF_LAMP_"))
                 Point("Sky-deck glow", lamp.position, new Color(1f, 0.82f, 0.55f), 11f, 9f);
 
             var tips = FindPrefixed(arena, "DECO_SumoRoof_glow_cranetips");
-            if (tips) tips.gameObject.AddComponent<SumoRoofBlink>().Configure(1.0f, 0.3f, 0.5f, null);
+            if (tips) Blink(tips, 1.0f, 0.3f, 0.5f, null);
             var aviation = FindPrefixed(arena, "DECO_SumoRoof_glow_aviation2");
-            if (aviation) aviation.gameObject.AddComponent<SumoRoofBlink>().Configure(2.2f, 0.9f, 0.7f, null);
+            if (aviation) Blink(aviation, 2.2f, 0.9f, 0.7f, null);
             var cityRed = arena.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "DECO_SumoRoof_glow_aviation");
-            if (cityRed) cityRed.gameObject.AddComponent<SumoRoofBlink>().Configure(2.6f, 1.4f, 1.3f, null);
+            if (cityRed) Blink(cityRed, 2.6f, 1.4f, 1.3f, null);
+
+            void Blink(Transform t, float period, float on, float phase, Light light)
+            {
+                foreach (var r in t.GetComponents<Renderer>()) r.sharedMaterial = amber;
+                t.gameObject.AddComponent<SumoRoofBlink>().Configure(period, on, phase, light);
+            }
+        }
+
+        // flat amber lamp face for the blinking beacons
+        static Material SumoRoofAmber()
+        {
+            string path = $"{Root}/Art/Arenas/Palette_SumoRoof_Amber.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            var colour = new Color(1f, 0.66f, 0.2f);
+            m.SetColor("_BaseColor", colour);
+            m.SetFloat("_Smoothness", 0.3f);
+            m.SetFloat("_Metallic", 0f);
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", colour * 2.2f);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         // helicopter body (rotors under it) goes under a pivot at MK_ROOF_HELI that flies it round

@@ -15,7 +15,7 @@ namespace CarParty.EditorTools
     public static partial class PrototypeBuilder
     {
         public const string HillChessScene = "Map_Hill_03";
-        const int HillChessVersion = 1;
+        const int HillChessVersion = 2;
         const string HillChessPrefix = "HillChess #";
         const string HillChessArt = Root + "/Art/Arenas";
         // out in the sky on its own like the code arenas (one map scene loaded at a time)
@@ -70,7 +70,7 @@ namespace CarParty.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             PreserveHillHierarchy(HillChessModel("HillChess"));
-            var root = InstantiatePrefixedModel(HillChessModel("HillChess"), "HillChess", HillChessCenter).transform;
+            var root = InstantiatePrefixedModel(HillChessModel("HillChess"), "HillChess", HillChessCenter, ParkTrackPalette()).transform;
             var set = HillChessArenaSet(root);
 
             // board frame from corner markers: a1's centre, a file and a rank along
@@ -79,7 +79,7 @@ namespace CarParty.EditorTools
             var h8 = FindPrefixed(root, "MK_CHESS_H8");
             Vector3 fileStep = (h1.position - a1.position) / 7f, rankStep = (h8.position - h1.position) / 7f;
 
-            var palette = PaletteMaterial();
+            var palette = ParkTrackPalette();
             var pieces = HillChessPieces(root, a1.position, fileStep, rankStep, palette);
             var (target, glow) = HillChessTarget(root, rankStep);
             var mover = pieces.parent.gameObject.AddComponent<HillChessMover>();
@@ -178,7 +178,7 @@ namespace CarParty.EditorTools
             var holder = new GameObject("ChessTarget").transform;
             holder.SetParent(root, false);
             holder.rotation = Quaternion.LookRotation(rankStep.normalized, Vector3.up);
-            var model = InstantiatePrefixedModel(HillChessModel("HillChessTarget"), "HillChessTarget", holder.position).transform;
+            var model = InstantiatePrefixedModel(HillChessModel("HillChessTarget"), "HillChessTarget", holder.position, ParkTrackPalette()).transform;
             model.SetParent(holder, true);
             var bounds = HillChessBounds(model);
             model.position += new Vector3(holder.position.x - bounds.center.x, holder.position.y - bounds.min.y, holder.position.z - bounds.center.z);
@@ -227,7 +227,7 @@ namespace CarParty.EditorTools
             for (int i = 0; i < 18; i++)
             {
                 bool second = i >= 10;
-                var bird = InstantiatePrefixedModel(HillChessModel("HillChessPigeon"), $"Pigeon_{i + 1}", middle).transform;
+                var bird = InstantiatePrefixedModel(HillChessModel("HillChessPigeon"), $"Pigeon_{i + 1}", middle, ParkTrackPalette()).transform;
                 bird.SetParent(flockRoot, true);
                 foreach (var r in bird.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.Off;
                 var marker = FindPrefixed(bird, "MK_FWD");

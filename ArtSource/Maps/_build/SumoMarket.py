@@ -841,21 +841,17 @@ def palm(mb, rnd, x, y, z, h):
 
 
 def broad_tree(mb, rnd, x, y, z, h):
-    F.cyl(mb, x, y, z - 0.2, z + h * 0.18, 0.65, 0.38, 7, "#4E3A28", bottom=False)
-    F.cyl(mb, x, y, z + h * 0.16, z + h * 0.48, 0.38, 0.26, 7, "#5E4A36", bottom=False)
-    top_z = z + h * 0.46
-    n_branches = 4
-    base_a = rnd.uniform(0, 2 * math.pi)
-    for k in range(n_branches):
-        a = base_a + 2 * math.pi * k / n_branches + rnd.uniform(-0.28, 0.28)
-        reach = rnd.uniform(1.6, 2.7)
-        bz = top_z + rnd.uniform(0.9, 1.8)
-        bx, by = x + math.cos(a) * reach, y + math.sin(a) * reach
-        F.beam(mb, (x, y, top_z - 0.15), (bx, by, bz), 0.2, "#5E4A36")
-        r = rnd.uniform(1.85, 2.65)
-        oct_ball(mb, bx, by, bz + r * 0.28 + uniq(), r, LEAF[k % 4], LEAF[(k + 2) % 4], n=8, squash=0.72)
-    cr = rnd.uniform(2.3, 3.1)
-    oct_ball(mb, x + rnd.uniform(-0.4, 0.4), y + rnd.uniform(-0.4, 0.4), top_z + 2.3 + uniq(), cr, LEAF[2], LEAF[3], n=8, squash=0.75)
+    """Pine in the race tracks' style (no round crowns): trunk and three stacked six-sided cones.
+    Draws as many random numbers and uniq() steps as the old round tree did, so the rest of the map stays put."""
+    u = [rnd.random() for _ in range(20)]
+    for _ in range(5):
+        uniq()
+    F.cyl(mb, x, y, z - 0.2, z + h * 0.3, 0.5, 0.34, 6, "#4E3A28", bottom=False)
+    r = h * 0.3 * (0.9 + 0.2 * u[1])
+    turn = 2 * math.pi * u[0]
+    for k, col in enumerate(("#2F4A2B", "#3A7A3A", "#4A8442")):
+        z0, z1 = z + h * (0.2 + 0.22 * k), z + h * (0.64 + 0.18 * k)
+        F.cyl(mb, x, y, z0, z1, r * (1.0 - 0.25 * k), 0.0, 6, col, rot=turn + 0.5 * k)
 
 
 def banana(mb, rnd, x, y, z):

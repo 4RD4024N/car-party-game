@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
     /// <summary>Sumo's Yörünge İstasyonu (Map_Sumo_Station) from SumoStation.fbx: own scene, ring r 16.5 to 30 m, hub r 10.5 m, four swinging gangways.</summary>
     public static partial class PrototypeBuilder
     {
-        const int SumoStationVersion = 1;
+        const int SumoStationVersion = 2;
         public const string SumoStationScene = "Map_Sumo_Station";
         const string SumoStationModelPath = Root + "/Art/Arenas/SumoStation.fbx";
         const string SumoStationStampPrefix = "SumoStation #";
@@ -75,7 +75,7 @@ namespace CarParty.EditorTools
             }
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(SumoStationModelPath, "SumoStation", SumoStationOrigin);
+            var root = InstantiatePrefixedModel(SumoStationModelPath, "SumoStation", SumoStationOrigin, ParkTrackPalette());
             // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoStationStampPrefix + SumoStationStamp());
@@ -174,18 +174,17 @@ namespace CarParty.EditorTools
             }
         }
 
-        // glowing parts emissive, the Earth's air added to what is behind it, a sun disc; nothing far casts or takes a shadow; movers kept out of static batching
+        // glowing parts emissive, a flat sun disc (the Earth's additive air shell is not drawn: no halos); nothing far casts or takes a shadow; movers kept out of static batching
         static void SumoStationLook(Transform root, Transform arena)
         {
             var glow = StationGlow();
-            var air = SumoStationAirMaterial();
             var earth = SumoStationEarthMaterial();
             foreach (var r in arena.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;
                 bool glows = n.StartsWith("DECO_SumoStationGlow_") || n.StartsWith("DECO_SumoStationBeacon_");
                 if (glows) r.sharedMaterial = glow;
-                if (n == "DECO_SumoStationEarthAir") r.sharedMaterial = air;
+                if (n == "DECO_SumoStationEarthAir") r.enabled = false;
                 else if (n == "DECO_SumoStationEarth" || n == "DECO_SumoStationEarthClouds") r.sharedMaterial = earth;
 
                 bool far = n.StartsWith("DECO_SumoStationEarth") || n == "DECO_SumoStationMoon" || n == "DECO_SumoStationGlow_stars"
@@ -214,9 +213,9 @@ namespace CarParty.EditorTools
             sunRenderer.shadowCastingMode = ShadowCastingMode.Off;
             sunRenderer.receiveShadows = false;
 
-            // black space and a hard white sun while the camera is here; earthshine from below
-            root.gameObject.AddComponent<DriftAtmosphere>().Within(260f).ClearToSky().Configure(SumoStationSun, new Color(1f, 0.97f, 0.92f), 2f,
-                new Color(0.01f, 0.012f, 0.02f), 0.0002f, new Color(0.004f, 0.005f, 0.012f),
+            // deep navy space (never pure black) and the rules' 1.6 white sun while the camera is here; earthshine from below
+            root.gameObject.AddComponent<DriftAtmosphere>().Within(260f).ClearToSky().Configure(SumoStationSun, new Color(1f, 0.97f, 0.92f), 1.6f,
+                new Color(0.04f, 0.05f, 0.09f), 0.0002f, new Color(0.035f, 0.045f, 0.09f),
                 new Color(0.2f, 0.24f, 0.34f), new Color(0.14f, 0.17f, 0.24f), new Color(0.14f, 0.26f, 0.46f), 1f);
         }
 
@@ -305,8 +304,10 @@ namespace CarParty.EditorTools
             var topAt = FindPrefixed(arena, "MK_STATION_TOP");
             if (top)
             {
-                var red = Add("Mast light", LightType.Point, topAt ? topAt.position : top.position + Vector3.up * 0.6f, new Color(1f, 0.12f, 0.08f), 30f, 30f);
-                top.gameObject.AddComponent<SumoRoofBlink>().Configure(1.6f, 0.55f, 0f, red);
+                // idle mast light blinks amber (red is kept for the gangway warning)
+                var mast = Add("Mast light", LightType.Point, topAt ? topAt.position : top.position + Vector3.up * 0.6f, new Color(1f, 0.66f, 0.2f), 30f, 30f);
+                foreach (var r in top.GetComponents<Renderer>()) r.sharedMaterial = SumoRoofAmber();
+                top.gameObject.AddComponent<SumoRoofBlink>().Configure(1.6f, 0.55f, 0f, mast);
             }
         }
 
@@ -351,7 +352,8 @@ namespace CarParty.EditorTools
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_Smoothness", 0f);
             m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", new Color(1f, 0.97f, 0.9f) * 9f);
+            // a flat bright disc, low enough that bloom draws no halo round it
+            m.SetColor("_EmissionColor", new Color(1f, 0.97f, 0.9f) * 2.5f);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(m);
             return m;
@@ -389,32 +391,6 @@ namespace CarParty.EditorTools
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", Color.white);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
-        // Earth's air: shell drawn from inside (faces inward), unlit and added to what is behind, so only a thin glow shows past the limb
-        static Material SumoStationAirMaterial()
-        {
-            string path = $"{Root}/Art/Arenas/SumoStation_Air.mat";
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(shader);
-                AssetDatabase.CreateAsset(m, path);
-            }
-            m.shader = shader;
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
-            m.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.6f));
-            m.SetFloat("_Surface", 1f);
-            m.SetFloat("_Blend", 2f);
-            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            m.SetFloat("_DstBlend", (float)BlendMode.One);
-            m.SetFloat("_ZWrite", 0f);
-            m.SetFloat("_Cull", (float)CullMode.Back);
-            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            m.renderQueue = (int)RenderQueue.Transparent;
             EditorUtility.SetDirty(m);
             return m;
         }

@@ -38,21 +38,21 @@
   },
   {
    "object": "DECO_HillChessParkBackdrop_trees",
-   "tris": 23686,
+   "tris": 8874,
    "uv_in_cells": true,
-   "verts": 13953
+   "verts": 5967
   },
   {
    "object": "DECO_HillChessParkBackdrop_props",
-   "tris": 16100,
+   "tris": 21908,
    "uv_in_cells": true,
-   "verts": 11350
+   "verts": 15398
   },
   {
    "object": "DECO_HillChessParkBackdrop_city",
-   "tris": 10488,
+   "tris": 10446,
    "uv_in_cells": true,
-   "verts": 9836
+   "verts": 9820
   }
  ],
  "parts": [
@@ -257,7 +257,7 @@
    "uv_in_cells": true
   }
  ],
- "map_tris": 78949,
+ "map_tris": 69903,
  "snapped_colors": {
   "#6B6B70": "#6B6E66",
   "#45454A": "#47494F",
@@ -286,10 +286,10 @@
   "#3E8A48": "#38853D",
   "#E63326": "#E63C32",
   "#C8C7C0": "#C0C0C0",
+  "#F0E6D0": "#F4ECD8",
   "#6E4A2A": "#6B4A2E",
   "#9DB08A": "#9E9C94",
   "#D64C6B": "#D9453A",
-  "#F0E6D0": "#F4ECD8",
   "#CFC8B6": "#D8D1BE",
   "#337342": "#3F7A3A",
   "#4A4846": "#4A4540"
