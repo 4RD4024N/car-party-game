@@ -6,6 +6,8 @@ namespace CarParty.Modes
     public class RaceGateLook : ScriptableObject
     {
         public Material sign, paint, text;
+        [Tooltip("The start's paint on a dirt road: lime, strewn and worn.")]
+        public Material lime;
         public Font font;
 
         static RaceGateLook loaded;

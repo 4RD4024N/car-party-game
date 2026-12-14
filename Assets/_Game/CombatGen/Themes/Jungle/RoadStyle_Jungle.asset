@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: RoadStyle_Jungle
   m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatRoadStyle
   surface: 1
-  asphalt: {fileID: 2100000, guid: a4311e0e7445143e8b404ff84b91a1bc, type: 2}
-  dirt: {fileID: 2100000, guid: 9b95b595cff7c47b6a6c00c47e484fa5, type: 2}
-  seam: {fileID: 2100000, guid: 18d1571985692435381d23af97113ac3, type: 2}
+  asphalt: {fileID: 2100000, guid: 5ac89b406d81640a1beee42d9ef912b4, type: 2}
+  dirt: {fileID: 2100000, guid: 9441e29d2f030481abb2fffe9a6cc2d6, type: 2}
+  seam: {fileID: 2100000, guid: 5df480effd69e454f9af9614e48a59da, type: 2}
   shoulderMin: 0.5
   shoulderMax: 1.1
   shoulderWavelength: 160
   shoulderDepth: 0
-  shoulder: {fileID: 2100000, guid: 6b778aea88a5d454297c5e8e4ddc32e7, type: 2}
+  shoulder: {fileID: 2100000, guid: 7580228571cd14f4ca6bcabb68a3ac3f, type: 2}
   shoulderGround: Dirt
   edgeLine: 0
   edgeLineMaterial: {fileID: 0}

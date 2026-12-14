@@ -22,6 +22,7 @@ yanına konduğunda aynı oyundan çıkmış gibi durmalı.
 |---|---|---|
 | Asfalt | Mavimsi koyu gri (slate). Geniş ve sakin ton geçişi, az sayıda net kenarlı yama | `Map Track Palette` (haritalar), `Race Asphalt` (pistler) |
 | Çim | Canlı, doygun yeşil; geniş ton adaları | `Map Track Palette`, `Race Ground Strip`, `Race Terrain` |
+| Toprak yol | Sakin toprak tonu, iki şerit sıkışmış teker izi, az sayıda gevşek taş, araziye düzensiz karışan kenar | `Combat Dirt` |
 | Kaçış alanı, meydan | Krem ya da açık gri, düz | pistlerin run-off'u, palet |
 | Çizgi | Beyaz `#EBEBE6`, uyarıda sarı. Kalın ve net | palet |
 
@@ -35,6 +36,7 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 - Kapı, start damalısı ve grid kutuları `RaceGateKit` ile kurulur; yeni yarış haritası bunları kullanır, kendi kapısını yapmaz.
 - Kapı sadedir: iki direk, tek renk bant, "CHECKPOINT" yazısı. Süs, ok ve numara eklenmez.
 - Işıklı yüzün rengi anlam taşır: sarı sıradaki kapı, yeşil az önce geçilen, gri diğerleri.
+- Toprakta boya olmaz: damalı yerine tek kireç çizgi, grid kutuları da silinmiş kireçtir (`RaceStartLime`). `StartPaint` bunu `onEarth` ile yapar.
 - Yol boyaları (damalı, grid, ok) ince mesh'tir, decal projector değil: yarış shader'ları decal almaz.
 
 ### Ağaç ve kaya
@@ -111,7 +113,14 @@ Gökyüzü oyunun kendi gökyüzüdür (`DriftAtmosphere` + `SkyStyle`). Modelde
 6. Gece ve akşam haritasında araba ve zemin seçiliyor mu?
 7. Zeminler arabaya doğru hissettiriyor mu? (`SURFACES.md`)
 
-## 6. Uygulandığı yer: Park Ustası
+## 6. Uygulandığı yerler
+
+### Savaş yarışı
+`CombatGen/Editor/CombatLook.cs` dört haritanın toprak yolunu, asfaltını ve arazisini tek renk tablosundan kurar
+(menü: **Car Party → Combat Track Generator → Apply Ground Look**). Renk değişikliği materyalde değil bu tabloda yapılır. Yolun kenarı,
+banketi ve arazinin toprağı aynı rengi (`land`) kullanır; ayrılırsa yolun kenarında çizgi görünür. Yeni tema tabloya bir satır ekler.
+
+### Park Ustası
 
 `Assets/_Game/Scripts/Editor/PrototypeBuilder.ParkLook.cs` kuralları yedi park haritasına uygular
 (menü: **Car Party → Maps → Parking → Apply Track Look To All**). Kurucusu yeniden çalışan sahneye katman kendiliğinden

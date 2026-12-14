@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: RoadStyle_Military
   m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatRoadStyle
   surface: 1
-  asphalt: {fileID: 2100000, guid: 20c5d9401e96446cdbf60d8e8afcf630, type: 2}
-  dirt: {fileID: 2100000, guid: 65b002f570ba442dca39ce3af8039134, type: 2}
-  seam: {fileID: 2100000, guid: 18d1571985692435381d23af97113ac3, type: 2}
+  asphalt: {fileID: 2100000, guid: 986658234d2a040fb926e394cb370cd5, type: 2}
+  dirt: {fileID: 2100000, guid: 65a26221ed50e43ef961df52e713e210, type: 2}
+  seam: {fileID: 2100000, guid: a4d8512b04aa846928141dfd76acf040, type: 2}
   shoulderMin: 0.6
   shoulderMax: 1.2
   shoulderWavelength: 160
   shoulderDepth: 0
-  shoulder: {fileID: 2100000, guid: 74d3c9c7ef54845ed935023001512e4c, type: 2}
+  shoulder: {fileID: 2100000, guid: 8a760d597089445668a503c9e99ed3b3, type: 2}
   shoulderGround: Sand
   edgeLine: 0
   edgeLineMaterial: {fileID: 0}

@@ -152,8 +152,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CarParty.CombatGen.Game::CarParty.CombatGen.Game.CombatRaceSetup
   trackName: "Dinozor Orman\u0131"
-  pillarMaterial: {fileID: 2100000, guid: 1f9a79125cb494a4e93f1a45c10858e5, type: 2}
-  bannerMaterial: {fileID: 2100000, guid: b46f0c6d4f65e45439efee17d7ef9348, type: 2}
   padMaterial: {fileID: 2100000, guid: d27534b77bf7e4fa78170a006d20c663, type: 2}
 --- !u!114 &1822033996
 MonoBehaviour:
@@ -201,7 +199,7 @@ MonoBehaviour:
   shoulderMaterial: {fileID: 2100000, guid: 6530a6c6bb5934220b41db29d198cab0, type: 2}
   bridgeMaterial: {fileID: 2100000, guid: 1f9a79125cb494a4e93f1a45c10858e5, type: 2}
   seamMaterial: {fileID: 2100000, guid: 18d1571985692435381d23af97113ac3, type: 2}
-  terrainMaterial: {fileID: 2100000, guid: a7c4e819f3b24d6ea19c5f08b72d4e31, type: 2}
+  terrainMaterial: {fileID: 2100000, guid: 2030009e060ac4e7284c4330cf0e92dd, type: 2}
   buildOnLoad: 1
   railingMaterial: {fileID: 2100000, guid: cc939c2257e984ec29a8da43ef6bdd66, type: 2}
   waterMaterial: {fileID: 2100000, guid: ea460adcf3c544e13aa077c40e35afdc, type: 2}

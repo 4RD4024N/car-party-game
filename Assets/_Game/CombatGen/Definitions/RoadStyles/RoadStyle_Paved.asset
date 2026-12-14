@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: RoadStyle_Paved
   m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatRoadStyle
   surface: 0
-  asphalt: {fileID: 2100000, guid: ad532053d8ca741cd8326cb98165da1d, type: 2}
-  dirt: {fileID: 2100000, guid: b9fab5449288846948945628956b53a4, type: 2}
-  seam: {fileID: 2100000, guid: 18d1571985692435381d23af97113ac3, type: 2}
+  asphalt: {fileID: 2100000, guid: 02ee5bf7844c94b8ab1106f7ad1591fb, type: 2}
+  dirt: {fileID: 2100000, guid: a377337e5e40b44ecbaa43cba1a5f95a, type: 2}
+  seam: {fileID: 2100000, guid: 548f5bc767f7c4e9e939d95be6cf4ec8, type: 2}
   shoulderMin: 0
   shoulderMax: 0
   shoulderWavelength: 160
   shoulderDepth: 0
-  shoulder: {fileID: 2100000, guid: e0c34858631084a44bb8e7e9ecfd207e, type: 2}
+  shoulder: {fileID: 2100000, guid: 77d3c93aba6d749c687a310e2f22d805, type: 2}
+  shoulderGround: 
   edgeLine: 0
   edgeLineMaterial: {fileID: 2100000, guid: 5974ae862c51a4a82ab7ca9abd5a784a, type: 2}
   vergeBumps: 0.02

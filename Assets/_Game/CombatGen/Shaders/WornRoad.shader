@@ -7,6 +7,9 @@ Shader "CarParty/Worn Road"
         [Header(Asphalt)]
         _BaseMap("Asphalt", 2D) = "white" {}
         _BaseColor("Asphalt tint", Color) = (0.82,0.82,0.84,1)
+        [ToggleUI] _Drawn("Drawn like the race tracks (no textures)", Float) = 0
+        _Asphalt("Drawn asphalt", Color) = (0.235,0.24,0.26,1)
+        _AsphaltAged("Drawn asphalt, aged", Color) = (0.38,0.38,0.385,1)
         _Tiling("Asphalt tiling (per metre)", Float) = 0.125
         _Relief("Relief from the texture", Range(0,2)) = 0.6
         _Smoothness("Smoothness", Range(0,1)) = 0.25
@@ -49,18 +52,16 @@ Shader "CarParty/Worn Road"
         TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _DirtMap_ST;
-            half4 _BaseColor, _FadeColor, _PatchColor, _LineColor, _DirtColor, _LineGlow;
-            float _Tiling, _Relief, _Smoothness, _Fade, _Patches, _Cracks, _CrackWidth, _EdgeCracks, _Dust;
+            half4 _BaseColor, _FadeColor, _PatchColor, _LineColor, _DirtColor, _LineGlow, _Asphalt, _AsphaltAged;
+            float _Drawn, _Tiling, _Relief, _Smoothness, _Fade, _Patches, _Cracks, _CrackWidth, _EdgeCracks, _Dust;
             float _CentreLine, _EdgeLines, _LineWidth, _EdgeLineInset, _Dash, _Gap, _LineWear;
             float _DirtTiling, _EdgeEarth, _EdgeRagged;
         CBUFFER_END
 
-        float Hash(float2 p)
-        {
-            p = frac(p * float2(123.34, 456.21));
-            p += dot(p, p + 45.32);
-            return frac(p.x * p.y);
-        }
+        #define CARPARTY_MAP_DEPTH_PASSES
+        #include "Assets/_Game/Shaders/MapShared.hlsl"
+
+        float Hash(float2 p) { return MapHash21(p); }
 
         float2 Hash2(float2 p)
         {
@@ -112,10 +113,18 @@ Shader "CarParty/Worn Road"
         };
 
         // lateral, along: metres from the centre line; edge: metres in from the nearest edge; middle: metres from the true middle
-        Road Surface(float lateral, float along, float edge, float middle, float tidy)
+        Road Surface(float lateral, float along, float edge, float middle, float tidy, float2 w)
         {
             float2 m = float2(lateral, along);
             half3 asphalt = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, m * _Tiling).rgb * _BaseColor.rgb;
+            // as RaceAsphalt's: calm drifts of newer and older, mottled, stones near
+            float pixelSize = max(length(ddx(w)), length(ddy(w)));
+            float near = saturate((0.07 / max(pixelSize, 1e-5) - 2) * 0.25);
+            float stone = lerp(0.5, MapNoise(w * 15), near);
+            float mottle = MapNoise(w * 0.9 + 2.3);
+            half3 drawn = lerp(_Asphalt.rgb, _AsphaltAged.rgb, saturate(MapFbm(float2(along * 0.012, lateral * 0.05) + 3.1) * 1.4 - 0.35) * 0.6);
+            drawn *= (0.93 + 0.14 * mottle) * (1 + (stone - 0.5) * 0.3);
+            asphalt = _Drawn > 0.5 ? drawn : asphalt;
             Road road;
             road.smoothness = _Smoothness;
             road.emission = 0;
@@ -169,6 +178,9 @@ Shader "CarParty/Worn Road"
 
             // earth: ragged tongues in from the edge, and dust spread over the road
             half3 earth = SAMPLE_TEXTURE2D(_DirtMap, sampler_DirtMap, m * _DirtTiling).rgb * _DirtColor.rgb;
+            float clod = MapFbm(w * 0.35 + 7.0);
+            half3 drawnEarth = _DirtColor.rgb * (0.78 + 0.44 * clod) * (0.9 + 0.2 * MapNoise(w * 2.7 + 2.0));
+            earth = _Drawn > 0.5 ? drawnEarth : earth;
             float ragged = (Fbm(m * float2(0.9, 0.25) + 11.0) - 0.5) * 2 * _EdgeRagged;
             float crumbs = Noise(m * 3.1) * 0.35 * _EdgeRagged;
             float intoRoad = edge + (ragged + crumbs) * _EdgeEarth;
@@ -225,7 +237,7 @@ Shader "CarParty/Worn Road"
             }
             half4 Frag(V v):SV_Target
             {
-                Road road = Surface(v.road.x, v.road.y, v.road.z, v.road.w, v.tidy);
+                Road road = Surface(v.road.x, v.road.y, v.road.z, v.road.w, v.tidy, v.positionWS.xz);
                 float3 n = normalize(v.normalWS);
                 // relief from the albedo's brightness, as the parking floor does: no tangents needed
                 float luminance = dot(road.albedo, float3(0.2126, 0.7152, 0.0722));
@@ -233,7 +245,7 @@ Shader "CarParty/Worn Road"
                 float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
                 float det = dot(dpdx, r1);
                 float3 grad = sign(det) * (ddx(luminance) * r1 + ddy(luminance) * r2);
-                n = normalize(abs(det) * n - _Relief * 0.24 * grad + 1e-10 * n);
+                n = normalize(abs(det) * n - _Relief * (_Drawn > 0.5 ? 0.06 : 0.24) * grad + 1e-10 * n);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;
@@ -296,8 +308,6 @@ Shader "CarParty/Worn Road"
             #pragma vertex MapShadowVert
             #pragma fragment MapShadowFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
-            #define CARPARTY_MAP_DEPTH_PASSES
-            #include "Assets/_Game/Shaders/MapShared.hlsl"
             ENDHLSL
         }
 
@@ -311,8 +321,6 @@ Shader "CarParty/Worn Road"
             HLSLPROGRAM
             #pragma vertex MapDepthVert
             #pragma fragment MapDepthFrag
-            #define CARPARTY_MAP_DEPTH_PASSES
-            #include "Assets/_Game/Shaders/MapShared.hlsl"
             ENDHLSL
         }
     }

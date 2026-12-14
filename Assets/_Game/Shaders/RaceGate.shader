@@ -8,6 +8,7 @@ Shader "CarParty/Race Gate"
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _Glow ("Own light (by vertex alpha)", Range(0, 3)) = 0.7
         _Smoothness ("Smoothness", Range(0, 1)) = 0.3
+        _Worn ("Worn away (lime strewn on earth)", Range(0, 1)) = 0
         _Lift ("Drawn over what lies under (depth offset)", Float) = 0
     }
 
@@ -21,7 +22,7 @@ Shader "CarParty/Race Gate"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
-            float _Glow, _Smoothness, _Lift;
+            float _Glow, _Smoothness, _Worn, _Lift;
         CBUFFER_END
 
         #define CARPARTY_RACE_DEPTH_PASSES
@@ -72,6 +73,13 @@ Shader "CarParty/Race Gate"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                float2 w = input.positionFog.xz;
+                if (_Worn > 0.001)
+                {
+                    // gone in patches where wheels crossed it, crumbling at what is left: soft specks, fewer towards the bare spots
+                    float bare = MapFbm(w * 0.7 + 3.0), crumb = MapNoise(w * 11.0) * 0.6 + MapNoise(w * 27.0 + 5.0) * 0.4;
+                    clip(crumb - _Worn * smoothstep(0.3, 0.75, bare) - _Worn * 0.28);
+                }
                 half3 albedo = input.colour.rgb * _BaseColor.rgb;
                 half3 colour = RaceLit(input.positionFog.xyz, input.positionCS, input.positionFog.w, normalize(input.normalWS), albedo, 0, (half)_Smoothness, 1);
                 colour += MixFog(albedo * input.colour.a * _Glow, input.positionFog.w) * step(0.01, input.colour.a);

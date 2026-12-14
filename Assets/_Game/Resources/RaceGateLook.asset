@@ -15,4 +15,5 @@ MonoBehaviour:
   sign: {fileID: 2100000, guid: 052726cc39ffb493d9b8560f62dacf08, type: 2}
   paint: {fileID: 2100000, guid: d2e922194cbf446e596312f3704f3de5, type: 2}
   text: {fileID: 2100000, guid: 944c7273b71c842bf996189d5e115d64, type: 2}
+  lime: {fileID: 2100000, guid: f0931453e633448e9b99171108e09a00, type: 2}
   font: {fileID: 12800000, guid: 89dbdd6d59477ef46a1326b7da2feccb, type: 3}

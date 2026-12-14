@@ -63,7 +63,8 @@ namespace CarParty.CombatGen.Game
                 spawn.SetLocalPositionAndRotation(layout.spawns[i].position, layout.spawns[i].rotation);
                 spawns[i] = spawn;
             }
-            RaceGateKit.StartPaint(root, gates[0], layout.startLeft, layout.startRight, spawns);
+            RaceGateKit.StartPaint(root, gates[0], layout.startLeft, layout.startRight, spawns,
+                plan.surfaces.Length > 0 && plan.surfaces[0] == RoadSurface.Dirt);
 
             var path = new Vector3[layout.path.Length];
             for (int i = 0; i < path.Length; i++) path[i] = toWorld.TransformPoint(layout.path[i]);

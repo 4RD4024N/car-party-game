@@ -209,6 +209,7 @@ namespace CarParty.CombatGen
             if (!seam || SeamBlend.Seams(plan.surfaces).Count == 0) return;
             var mesh = SeamBlend.Build(plan, plan.SurfaceSettings, heights, plan.seed);
             owned.Add(mesh);
+            WriteEdgeData(plan, mesh); // the ruts run on from the road under it
             var go = new GameObject(mesh.name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

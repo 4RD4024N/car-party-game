@@ -84,7 +84,7 @@ namespace CarParty.Modes
         // ---------------------------------------------------------------- start
 
         /// <summary>Painted on the road: a chequered line at the start gate, and a box for every place on the grid.</summary>
-        public static void StartPaint(Transform root, Transform gate, float left, float right, IReadOnlyList<Transform> grid)
+        public static void StartPaint(Transform root, Transform gate, float left, float right, IReadOnlyList<Transform> grid, bool onEarth = false)
         {
             var look = RaceGateLook.Instance;
             var paint = new Sketch();
@@ -98,11 +98,12 @@ namespace CarParty.Modes
             void Patch(Transform of, float x0, float x1, float z0, float z1, Color colour) =>
                 paint.Quad(OnRoad(of, x0, z1), OnRoad(of, x1, z1), OnRoad(of, x1, z0), OnRoad(of, x0, z0), Vector3.up, colour, 0f);
 
-            const int Rows = 3;
+            // nobody paints chequers on earth: one broad line of lime
+            int Rows = onEarth ? 1 : 3;
             float wide = left + right, cell = wide / Mathf.Max(4, Mathf.RoundToInt(wide / 0.75f));
             for (int c = 0; c * cell < wide - 0.01f; c++)
                 for (int r = 0; r < Rows; r++)
-                    Patch(gate, -left + c * cell, -left + (c + 1) * cell, (r - Rows * 0.5f) * cell, (r - Rows * 0.5f + 1f) * cell, (c + r) % 2 == 0 ? White : Navy);
+                    Patch(gate, -left + c * cell, -left + (c + 1) * cell, (r - Rows * 0.5f) * cell, (r - Rows * 0.5f + 1f) * cell, onEarth || (c + r) % 2 == 0 ? White : Navy);
 
             // a box's front line is just ahead of the bumper, its sides run back along the car
             const float Front = 2.9f, Half = 1.35f, Line = 0.2f, Side = 1.7f;
@@ -115,7 +116,7 @@ namespace CarParty.Modes
                 Patch(slot, -Half, -Half + Line, Front - Side, Front, White);
                 Patch(slot, Half - Line, Half, Front - Side, Front, White);
             }
-            paint.Show("StartPaint", root, look ? look.paint : null, ShadowCastingMode.Off);
+            paint.Show("StartPaint", root, look ? onEarth && look.lime ? look.lime : look.paint : null, ShadowCastingMode.Off);
         }
 
         static readonly RaycastHit[] Hits = new RaycastHit[24];
