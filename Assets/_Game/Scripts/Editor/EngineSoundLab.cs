@@ -84,6 +84,8 @@ namespace CarParty.EditorTools
             revRange = EditorGUILayout.Slider(new GUIContent("Devir aralığı", "Kırmızı çizginin ne kadarına çıkılır (motor tipinin ayarı; araç farkı oyunda bunun üstüne eklenir)"), revRange, EngineSynth.MinRevRange, EngineSynth.MaxRevRange);
             if (EditorGUI.EndChangeCheck()) ApplyVoice();
             volume = EditorGUILayout.Slider("Ses", volume, 0f, 1f);
+            EngineSynth.RecordingMix = EditorGUILayout.Slider(new GUIContent("Kayıt payı", "Gerçek motor kaydı (elektrikte kayıt yok)"), EngineSynth.RecordingMix, 0f, 1.5f);
+            EngineSynth.SynthMix = EditorGUILayout.Slider(new GUIContent("Sentez payı", "Kaydın altındaki sentez"), EngineSynth.SynthMix, 0f, 1.5f);
 
             EditorGUILayout.Space();
             pull = EditorGUILayout.ToggleLeft("Vitesleri çek (gerçek şanzıman mantığıyla tam gaz hızlanma)", pull);

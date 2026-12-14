@@ -104,7 +104,17 @@ namespace CarParty.Audio
         float whistleDrift;
         readonly float[] room = new float[8192];
         int roomWrite, roomTap1 = 1, roomTap2 = 1, roomTap3 = 1;
+        float presenceA = 0.15f;
         float roomLow, roomA = 0.3f, mechA = 0.2f, mechB = 0.5f, whirrA = 0.1f;
+
+        // recorded loops under the synth (null: synth alone, e.g. electric)
+        EngineRecording.Player recording;
+        float revRatio = 1f, recordPitch = 1f, lastDrift;
+        float fireLevel = 1f, fireTarget = 1f, fireRate = 30f;
+        // this car's own colour over its type's recording (SetCharacter)
+        float idleRatio = 1f, roughness = 1f, presence = 1.2f, bodyHz = 400f, bodyAmount = 0.5f, bodyQ = 0.35f;
+        float presenceLow, bodyLowRec, bodyBandRec;
+        public static float RecordingMix = 0.85f, SynthMix = 0f;
 
         public EngineSound Sound { get; private set; } = EngineSound.Standard;
         public bool Limiter { get; set; }
@@ -122,13 +132,46 @@ namespace CarParty.Audio
             source.Play();
         }
 
-        public void SetVoice(EngineSound sound, float revRange = 1f, float depth = 1f)
+        /// <param name="folder">The car's own recording folder (CarTuning.engineRecording); empty: its type's.</param>
+        public void SetVoice(EngineSound sound, float revRange = 1f, float depth = 1f, string folder = null)
         {
             Sound = sound;
             var next = Deepened(Mathf.Clamp(depth, 0.6f, 1.4f), For(sound));
             Shape(next);
             voice = next;
             rpmScale = Mathf.Clamp(voice.revRange * revRange, MinRevRange, MaxRevRange);
+            revRatio = rpmScale / voice.revRange;
+            recordPitch = Mathf.Clamp(depth, 0.6f, 1.4f);
+            var bank = EngineRecording.For(sound, folder);
+            if (recording?.bank != bank) recording = bank != null ? new EngineRecording.Player(bank) : null;
+        }
+
+        /// <summary>
+        /// Sets the car's own sound over its engine type: the same id always sounds the same. idleRatio: how fast it idles
+        /// against the type (the tuning's idle pitch), the rest is drawn from the id: exhaust colour, brightness, roughness.
+        /// </summary>
+        public void SetCharacter(string id, float idleRatio = 1f)
+        {
+            this.idleRatio = Mathf.Clamp(idleRatio, 0.75f, 1.35f);
+            var random = new System.Random(StableHash(id));
+            float Next(float lo, float hi) => lo + (hi - lo) * (float)random.NextDouble();
+            presence = Next(0.7f, 1.3f);
+            // broad and low: a narrow or high one rang on as a steady whistle, heard as a turbo
+            bodyHz = Mathf.Exp(Next(Mathf.Log(140f), Mathf.Log(420f)));
+            bodyAmount = Next(0.3f, 0.8f);
+            bodyQ = Next(1f, 1.6f);
+            roughness = Next(0.6f, 1.6f);
+            recordPitch *= Next(0.95f, 1.05f);
+        }
+
+        static int StableHash(string text)
+        {
+            unchecked
+            {
+                int h = (int)2166136261;
+                foreach (char c in text ?? "") h = (h ^ c) * 16777619;
+                return h;
+            }
         }
 
         // seeded per entity so a car sounds the same each time
@@ -155,6 +198,8 @@ namespace CarParty.Audio
             int frames = data.Length / channels;
             if (frames == 0) return;
             var v = voice;
+            var rec = recording;
+            float synthMix = rec != null ? SynthMix : 1f;
             bool limiter = Limiter;
             bool boosting = Boosting;
             if (wasBoosting && !boosting && spool > 0.35f) blowOff = spool;
@@ -172,13 +217,16 @@ namespace CarParty.Audio
             mechA = 1f - Mathf.Exp(-2f * Mathf.PI * 1700f / sampleRate);
             mechB = 1f - Mathf.Exp(-2f * Mathf.PI * 5200f / sampleRate);
             whirrA = 1f - Mathf.Exp(-2f * Mathf.PI * 850f / sampleRate);
+            presenceA = 1f - Mathf.Exp(-2f * Mathf.PI * 1300f / sampleRate);
 
             for (int i = 0; i < frames; i++)
             {
                 revs += revsStep;
                 load += loadStep;
                 gain += gainStep;
-                float s = (v.electric ? Motor(v, dt) : Combustion(v, limiter, dt)) + Turbo(v, boosting, dt);
+                float s = (v.electric ? Motor(v, dt) : Combustion(v, rec, limiter, dt)) * synthMix;
+                if (rec != null) s += Recorded(rec) * RecordingMix;
+                s += Turbo(v, boosting, dt);
                 roomLow += (s - roomLow) * roomA;
                 room[roomWrite] = roomLow;
                 s += 0.17f * room[(roomWrite - roomTap1 + room.Length) % room.Length]
@@ -190,7 +238,7 @@ namespace CarParty.Audio
             }
         }
 
-        float Combustion(Voice v, bool limiter, float dt)
+        float Combustion(Voice v, EngineRecording.Player rec, bool limiter, float dt)
         {
             // limiter: ~14 cuts a second, each skipping 40% of it
             bool fuelCut = false;
@@ -221,20 +269,25 @@ namespace CarParty.Audio
             flutter += (flutterTarget - flutter) * Mathf.Min(1f, dt * 14f);
             drift += 0.0045f * flutter * (0.35f + 0.65f * load);
 
-            float rpm = Mathf.Lerp(v.idleRpm, v.redlineRpm * rpmScale, revs) * (1f + drift);
-            float fireHz = rpm / 60f * v.cylinders * 0.5f;
+            lastDrift = drift;
+            // with a recording under it the synth runs at the recording's revs and cylinders, or two engines are heard
+            int cylinders = rec != null ? rec.bank.cylinders : v.cylinders;
+            float rpm = (rec != null ? RecordRpm(rec.bank) * recordPitch : Mathf.Lerp(v.idleRpm, v.redlineRpm * rpmScale, revs)) * (1f + drift);
+            float fireHz = rpm / 60f * cylinders * 0.5f;
+            fireRate = fireHz;
 
             firePhase += fireHz * dt;
             if (firePhase >= nextFire)
             {
                 firePhase -= nextFire;
-                firingIndex = (firingIndex + 1) % Mathf.Clamp(v.cylinders, 1, MaxCylinders);
+                firingIndex = (firingIndex + 1) % Mathf.Clamp(cylinders, 1, MaxCylinders);
                 nextFire = Mathf.Max(0.5f, 1f + cylinderTiming[firingIndex] + v.jitter * Noise());
                 float lope = v.uneven > 0f && (firingIndex & 2) != 0 ? 1f - v.uneven : 1f;
                 bool misfire = Random01() < v.misfire * (1f - load) * (1f - revs);
                 pulseAmp = fuelCut ? 0.08f
                     : lope * cylinderAmp[firingIndex] * (1f + v.roughness * Noise()) * (0.55f + 0.45f * load) * (misfire ? 0.2f : 1f);
                 // no two burns are the same length
+                fireTarget = pulseAmp / (0.55f + 0.45f * load);
                 pulseTau = Mathf.Clamp(0.35f / fireHz, 0.0006f, 0.012f) * (1f + 0.18f * Noise());
                 pulseAge = 0f;
                 tickAge = 0f;
@@ -327,24 +380,56 @@ namespace CarParty.Audio
             return (DcBlock(y) + machine) * v.level * 1.6f;
         }
 
+        // the synth's drift rides on the recording too, so the two stay together and the loops don't sit dead still
+        float Recorded(EngineRecording.Player rec)
+        {
+            float rpm = RecordRpm(rec.bank) * (1f + lastDrift);
+            // at idle the on-throttle row comes in half way, under the shut-throttle idle take
+            float idleBody = 0.5f * (1f - Mathf.Clamp01(revs / 0.25f));
+            float x = rec.Sample(rpm, Mathf.Max(load, idleBody), recordPitch, sampleRate);
+            // the simulation is too even: every firing gets the synth's strength (cylinder imbalance, rough burns,
+            // misfires, limiter cuts), eased over about a firing so it lumps rather than clicks
+            fireLevel += (fireTarget - fireLevel) * Mathf.Min(1f, fireRate * 1.5f / sampleRate);
+            // uneven, but no hiccup dips: a misfire only dents the note
+            float lumps = Mathf.Clamp(1f + (fireLevel - 1f) * 0.9f * roughness, 0.55f, 1.5f) * (1f + 0.1f * wander * roughness);
+            // exhaust-only takes are dull: lift everything over ~1.3 kHz, more with the throttle open
+            presenceLow += (x - presenceLow) * presenceA;
+            x += (x - presenceLow) * presence * (0.7f + 0.6f * load);
+            // the car's own pipe: a broad hump of body somewhere between a drone and a boom
+            float bf = 2f * Mathf.Sin(Mathf.PI * bodyHz / sampleRate);
+            bodyLowRec += bf * bodyBandRec;
+            bodyBandRec += bf * (x - bodyLowRec - bodyQ * bodyBandRec);
+            x += bodyBandRec * bodyAmount * bodyQ;
+            // and a little grit, more with the throttle open
+            float grit = 1.3f + 1.4f * load;
+            x = Tanh(x * grit) / Mathf.Sqrt(grit);
+            // loops are levelled one by one: idle and coasting are put back under full load here
+            float level = Mathf.Lerp(0.45f, 1f, revs) * Mathf.Lerp(0.5f, 1f, load);
+            return x * level * lumps;
+        }
+
+        float RecordRpm(EngineRecording bank) => Mathf.Lerp(bank.idleRpm * idleRatio, bank.redlineRpm * 0.95f * revRatio, revs);
+
         float Motor(Voice v, float dt)
         {
-            float motorHz = Mathf.Lerp(30f, 800f * rpmScale, revs);
+            // no idle: the whine only exists while the motor turns, and nothing low and lumpy that reads as cylinders
+            float motorHz = Mathf.Lerp(60f, 900f * rpmScale, revs);
             motorPhase += motorHz * dt;
             if (motorPhase >= 1.0) motorPhase -= 1.0;
-            inverterPhase += (motorHz * 3.5f + 900f) * dt;
+            inverterPhase += (motorHz * 3.5f + 1400f) * dt;
             if (inverterPhase >= 1.0) inverterPhase -= 1.0;
             float w = (float)(motorPhase * 2.0 * Mathf.PI);
-            // gear teeth waver the whine; off-pitch reduction-gear partial, air and tyre hiss under it
             float hiss = Noise();
             whirrLow += (hiss - whirrLow) * whirrA;
             whirrSlow += (whirrLow - whirrSlow) * 0.004f;
             float rough = whirrLow - whirrSlow;
-            float whine = Mathf.Sin(w + rough * 0.5f) * 0.5f + Mathf.Sin(2f * w) * 0.18f + Mathf.Sin(3f * w + rough) * 0.07f
+            float turning = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, 0.3f, revs));
+            // reduction-gear partial off the motor's pitch, a smooth whine otherwise
+            float whine = Mathf.Sin(w + rough * 0.15f) * 0.45f + Mathf.Sin(2f * w) * 0.2f + Mathf.Sin(3f * w) * 0.06f
                           + Mathf.Sin(7.31f * w) * 0.035f * (0.3f + 0.7f * load);
-            float inverter = Mathf.Sin((float)(inverterPhase * 2.0 * Mathf.PI)) * 0.06f * (0.3f + load);
-            float level = 0.35f + 0.65f * Mathf.Max(load, revs * 0.6f);
-            return DcBlock((whine * (1f + 0.5f * rough) + inverter) * level + hiss * 0.012f + rough * 0.06f * (0.2f + 0.8f * revs)) * v.level;
+            float inverter = Mathf.Sin((float)(inverterPhase * 2.0 * Mathf.PI)) * 0.05f * (0.25f + load) * (0.3f + 0.7f * turning);
+            float level = turning * (0.35f + 0.65f * Mathf.Max(load, revs * 0.6f));
+            return DcBlock(whine * level + inverter + hiss * 0.015f * revs) * v.level;
         }
 
         float Turbo(Voice v, bool boosting, float dt)

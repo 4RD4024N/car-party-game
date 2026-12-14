@@ -43,6 +43,9 @@ namespace CarParty.Audio
             duckStart = Time.unscaledTime;
         }
 
+        /// <summary>The main menu: the cars there stand switched off, no engine and no tyres.</summary>
+        public static bool EnginesOff { get; set; }
+
         public static float DuckFactor
         {
             get
@@ -125,6 +128,8 @@ namespace CarParty.Audio
 
         AudioSource engineSource;
         AudioLowPassFilter distanceFilter;
+        // engines' default loudness, raised ~4 dB with the recordings
+        const float EngineLevel = 0.95f;
         float mixTarget = 1f, mixLevel = 1f;
         bool focused;
 
@@ -185,8 +190,20 @@ namespace CarParty.Audio
             var tuning = car.Tuning;
             if (tuning == null) return;
             engineLoudness = tuning.engineVolume;
-            engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound), tuning.engineDepth);
+            engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound), tuning.engineDepth, tuning.engineRecording);
+            engine.SetCharacter(tuning.summary, tuning.idlePitch / TypicalIdlePitch(tuning.engineSound));
         }
+
+        static float TypicalIdlePitch(EngineSound sound) => sound switch
+        {
+            EngineSound.Sport => 0.85f,
+            EngineSound.Buzzy => 0.95f,
+            EngineSound.V10 => 0.9f,
+            EngineSound.Electric => 0.6f,
+            EngineSound.V8 => 0.65f,
+            EngineSound.Diesel => 0.7f,
+            _ => 0.75f,
+        };
 
         static float TypicalMaxPitch(EngineSound sound) => sound switch
         {
@@ -210,7 +227,7 @@ namespace CarParty.Audio
                 settingsScale = GameSettings.CarVolume * GameSettings.PlayerCarVolume(player ? player.SettingsKey : null);
             }
             volumeScale = settingsScale * DuckFactor;
-            if (!car.IsInWorld)
+            if (!car.IsInWorld || EnginesOff)
             {
                 engine.Drive(0f, 0f, 0f);
                 engine.Boosting = false;
@@ -233,7 +250,7 @@ namespace CarParty.Audio
                 load = Mathf.MoveTowards(load, heldLoad, dt * 6f);
                 engine.Limiter = false;
                 engine.Boosting = false;
-                engine.Drive(heldRevs, load, engineVolume * engineLoudness * 0.6f * volumeScale * mix);
+                engine.Drive(heldRevs, load, engineVolume * engineLoudness * EngineLevel * volumeScale * mix);
                 return;
             }
             var gearbox = car.Gearbox;
@@ -248,7 +265,8 @@ namespace CarParty.Audio
             float drive = gearbox.DriveFactor;
 
             // drone on the limiter in top gear: the car stays held, the voice fakes shift up, drop and slow climb
-            if (car.EngineLimiting && !car.BurnoutBraking && speed > 5f && gearbox.Gear == gearbox.GearCount
+            bool electric = car.Tuning != null && car.Tuning.engineSound == EngineSound.Electric;
+            if (!electric && car.EngineLimiting && !car.BurnoutBraking && speed > 5f && gearbox.Gear == gearbox.GearCount
                 && pull > 0.5f && GameSettings.Limiter == LimiterSound.EndlessShift)
             {
                 if (!pretending)
@@ -280,12 +298,12 @@ namespace CarParty.Audio
 
             load = Mathf.MoveTowards(load, pull * drive, dt * 6f);
             // opt-in limiter stutter
-            engine.Limiter = car.EngineLimiting && GameSettings.Limiter == LimiterSound.Limiter;
+            engine.Limiter = !electric && car.EngineLimiting && GameSettings.Limiter == LimiterSound.Limiter;
             engine.Boosting = car.IsBoosting;
 
             // night hunt's Alt shuts the exhaust
             float muffle = car.IsMuffled ? MuffledEngine : 1f;
-            engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f * volumeScale * muffle * mix);
+            engine.Drive(revs, load, engineVolume * engineLoudness * EngineLevel * volumeScale * muffle * mix);
         }
 
         void UpdateTires(float dt)

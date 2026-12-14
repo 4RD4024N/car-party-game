@@ -63,6 +63,7 @@ MonoBehaviour:
       maxPitch: 2.3
       engineVolume: 1
       engineDepth: 1
+      engineRecording: buzzy
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -126,6 +127,7 @@ MonoBehaviour:
       maxPitch: 2.6
       engineVolume: 1.05
       engineDepth: 1
+      engineRecording: sport
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -189,6 +191,7 @@ MonoBehaviour:
       maxPitch: 2.7
       engineVolume: 0.95
       engineDepth: 1
+      engineRecording: hatchback-sports
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -251,7 +254,8 @@ MonoBehaviour:
       idlePitch: 0.9
       maxPitch: 3
       engineVolume: 1.05
-      engineDepth: 1
+      engineDepth: 0.65
+      engineRecording: race
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -315,6 +319,7 @@ MonoBehaviour:
       maxPitch: 2.4
       engineVolume: 0.9
       engineDepth: 1
+      engineRecording: 
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -378,6 +383,7 @@ MonoBehaviour:
       maxPitch: 1.9
       engineVolume: 1.15
       engineDepth: 1
+      engineRecording: suv
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -441,6 +447,7 @@ MonoBehaviour:
       maxPitch: 1.8
       engineVolume: 0.95
       engineDepth: 1
+      engineRecording: truck
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -504,6 +511,7 @@ MonoBehaviour:
       maxPitch: 1.7
       engineVolume: 0.95
       engineDepth: 1
+      engineRecording: van
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -567,6 +575,7 @@ MonoBehaviour:
       maxPitch: 2.4
       engineVolume: 0.9
       engineDepth: 1
+      engineRecording: fiat-126p-mavi
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -630,6 +639,7 @@ MonoBehaviour:
       maxPitch: 1.7
       engineVolume: 1.2
       engineDepth: 1
+      engineRecording: v8
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -693,6 +703,7 @@ MonoBehaviour:
       maxPitch: 1.8
       engineVolume: 1.25
       engineDepth: 0.78
+      engineRecording: dodge-charger-1969
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -756,6 +767,7 @@ MonoBehaviour:
       maxPitch: 2.1
       engineVolume: 1
       engineDepth: 1
+      engineRecording: mercedes-w124
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -819,6 +831,7 @@ MonoBehaviour:
       maxPitch: 2
       engineVolume: 1
       engineDepth: 1
+      engineRecording: lada-niva
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -882,6 +895,7 @@ MonoBehaviour:
       maxPitch: 2.7
       engineVolume: 1.1
       engineDepth: 1
+      engineRecording: v10
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -945,6 +959,7 @@ MonoBehaviour:
       maxPitch: 2.3
       engineVolume: 1
       engineDepth: 1
+      engineRecording: standard
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -1008,6 +1023,7 @@ MonoBehaviour:
       maxPitch: 1.8
       engineVolume: 1
       engineDepth: 1
+      engineRecording: diesel
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1

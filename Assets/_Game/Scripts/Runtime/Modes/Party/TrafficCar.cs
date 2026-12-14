@@ -116,7 +116,8 @@ namespace CarParty.Modes
             engineSource = voice.AddComponent<AudioSource>();
             SoundBank.Configure3D(engineSource);
             engine = voice.AddComponent<EngineSynth>();
-            engine.SetVoice(tuning.engineSound, 1f, tuning.engineDepth);
+            engine.SetVoice(tuning.engineSound, 1f, tuning.engineDepth, tuning.engineRecording);
+            engine.SetCharacter(tuning.summary);
             engineLevel = 0.35f * 0.6f * tuning.engineVolume;
             SetAudible(false);
         }

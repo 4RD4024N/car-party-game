@@ -98,6 +98,8 @@ namespace CarParty.Cars
         public float engineVolume = 1f;
         [Tooltip("How deep this car's engine sounds against its type: below 1 bigger and lower (more thump), above 1 higher.")]
         public float engineDepth = 1f;
+        [Tooltip("This car's own engine recording: folder under Resources/EngineRec. Empty or missing: its engine type's recording.")]
+        public string engineRecording = "";
 
         /// <param name="character">Off: without the character scales (the drift setups).</param>
         public SimCarProfile Apply(SimCarProfile baseProfile, bool character = true)

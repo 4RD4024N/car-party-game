@@ -159,7 +159,8 @@ namespace CarParty.UI
             car.engine = root.gameObject.AddComponent<AudioSource>();
             SoundBank.Configure3D(car.engine);
             var voice = root.gameObject.AddComponent<EngineSynth>();
-            voice.SetVoice(tuning.engineSound, 1f, tuning.engineDepth);
+            voice.SetVoice(tuning.engineSound, 1f, tuning.engineDepth, tuning.engineRecording);
+            voice.SetCharacter(tuning.summary);
             // mid revs: five engines near redline at once is a shriek
             voice.Drive(EngineRevs, 0.5f, 1f);
             car.volume = EngineVolume * tuning.engineVolume;

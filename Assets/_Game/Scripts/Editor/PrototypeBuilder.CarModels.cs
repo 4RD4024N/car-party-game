@@ -90,6 +90,7 @@ namespace CarParty.EditorTools
                 gearCount = 5, shiftTime = 0.39f,
                 antiRollScale = 1f, bodyRollPerG = 2.5f, bodyPitchPerG = 1.2f,
                 engineSound = EngineSound.Standard,
+                engineRecording = "buzzy",
                 wheelspin = 2.5f, turnHelp = 0.7f, turnRate = 0.95f,
             },
             "sedan-sports" => new CarTuning
@@ -102,6 +103,7 @@ namespace CarParty.EditorTools
                 downforceScale = 1.5f, gearCount = 6, shiftTime = 0.32f,
                 antiRollScale = 1.3f, bodyRollPerG = 1.5f, bodyPitchPerG = 0.8f,
                 engineSound = EngineSound.Sport, idlePitch = 0.85f, maxPitch = 2.6f, engineVolume = 1.05f,
+                engineRecording = "sport",
                 wheelspin = 2f, turnHelp = 0.92f, throttleSlide = 1.7f, throttleSoftness = 0.18f, rearTyres = 1.08f,
             },
             "hatchback-sports" => new CarTuning
@@ -115,6 +117,7 @@ namespace CarParty.EditorTools
                 gearCount = 5, shiftTime = 0.35f,
                 antiRollScale = 1.1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1f,
                 engineSound = EngineSound.Buzzy, idlePitch = 0.95f, maxPitch = 2.7f, engineVolume = 0.95f,
+                engineRecording = "hatchback-sports",
                 wheelspin = 3f, turnHelp = 0.75f, turnRate = 1.12f, steerQuickness = 1.15f,
             },
             "race" => new CarTuning
@@ -127,6 +130,7 @@ namespace CarParty.EditorTools
                 handbrakeScale = 0.8f, downforceScale = 2.5f, gearCount = 6, shiftTime = 0.22f,
                 antiRollScale = 2.5f, bodyRollPerG = 0.3f, bodyPitchPerG = 0.2f,
                 engineSound = EngineSound.V10, idlePitch = 0.9f, maxPitch = 3f, engineVolume = 1.05f,
+                engineRecording = "race", engineDepth = 0.65f,
                 wheelspin = 2.6f, turnHelp = 0.95f, steerQuickness = 1.25f, throttleSlide = 3f, throttleSoftness = 0.14f, rearTyres = 1.05f,
             },
             "race-future" => new CarTuning
@@ -150,6 +154,7 @@ namespace CarParty.EditorTools
                 boostScale = 1.57f, handbrakeScale = 0.9f, downforceScale = 0.5f, gearCount = 5, shiftTime = 0.42f,
                 antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
                 engineSound = EngineSound.V8, idlePitch = 0.65f, maxPitch = 1.9f, engineVolume = 1.15f,
+                engineRecording = "suv",
                 turnHelp = 0.8f, turnRate = 0.9f, steerQuickness = 0.8f,
             },
             "truck" => new CarTuning
@@ -162,6 +167,7 @@ namespace CarParty.EditorTools
                 boostScale = 0.87f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 4, shiftTime = 0.43f,
                 antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 0.95f,
+                engineRecording = "truck",
                 wheelspin = 1.6f, turnHelp = 0.85f, turnRate = 0.88f, steerQuickness = 0.75f, throttleSlide = 1.2f, throttleSoftness = 0.25f, rearTyres = 1.08f,
             },
             "fiat-126p-mavi" => new CarTuning
@@ -174,6 +180,7 @@ namespace CarParty.EditorTools
                 boostScale = 0.88f, handbrakeScale = 1.25f, downforceScale = 0.4f, gearCount = 4, shiftTime = 0.41f,
                 antiRollScale = 0.7f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
                 engineSound = EngineSound.Buzzy, idlePitch = 1.1f, maxPitch = 2.4f, engineVolume = 0.9f,
+                engineRecording = "fiat-126p-mavi",
                 wheelspin = 1.6f, turnHelp = 1.12f, turnRate = 1.03f, steerQuickness = 1.1f, throttleSoftness = 0.14f, rearTyres = 1.16f, throttleSlide = 0.6f,
             },
             "creature" => new CarTuning
@@ -184,6 +191,7 @@ namespace CarParty.EditorTools
                 boostScale = 1.05f, handbrakeScale = 1.1f, downforceScale = 0.6f, gearCount = 4, shiftTime = 0.8f,
                 antiRollScale = 0.8f, bodyRollPerG = 3f, bodyPitchPerG = 1.6f,
                 engineSound = EngineSound.V8, idlePitch = 0.55f, maxPitch = 1.7f, engineVolume = 1.2f,
+                engineRecording = "v8",
             },
             "lamborghini-countach" => new CarTuning
             {
@@ -195,6 +203,7 @@ namespace CarParty.EditorTools
                 boostScale = 0.68f, handbrakeScale = 1.15f, downforceScale = 2f, gearCount = 5, shiftTime = 0.33f,
                 antiRollScale = 1.8f, bodyRollPerG = 1f, bodyPitchPerG = 0.7f,
                 engineSound = EngineSound.V10, idlePitch = 0.8f, maxPitch = 2.7f, engineVolume = 1.1f,
+                engineRecording = "v10",
                 wheelspin = 2.8f, turnHelp = 0.85f, throttleSlide = 2.4f, throttleSoftness = 0.22f, rearTyres = 1.07f,
             },
             "lancia-delta-integrale" => new CarTuning
@@ -206,6 +215,7 @@ namespace CarParty.EditorTools
                 boostScale = 1.14f, handbrakeScale = 1.15f, downforceScale = 0.8f, gearCount = 5, shiftTime = 0.35f,
                 antiRollScale = 1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1.1f,
                 engineSound = EngineSound.Standard, idlePitch = 0.75f, maxPitch = 2.3f, engineVolume = 1f,
+                engineRecording = "standard",
                 turnHelp = 1.1f, turnRate = 1.05f, steerQuickness = 1.1f, throttleSlide = 0.6f,
             },
             "dodge-charger-1969" => new CarTuning
@@ -218,6 +228,7 @@ namespace CarParty.EditorTools
                 boostScale = 0.54f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 3, shiftTime = 0.42f,
                 antiRollScale = 0.75f, bodyRollPerG = 4f, bodyPitchPerG = 2.2f,
                 engineSound = EngineSound.V8, idlePitch = 0.5f, maxPitch = 1.8f, engineVolume = 1.25f,
+                engineRecording = "dodge-charger-1969",
                 engineDepth = 0.78f,
                 wheelspin = 3.6f, turnHelp = 0.72f, turnRate = 1f, steerQuickness = 0.85f, throttleSlide = 3f, throttleSoftness = 0.2f, rearTyres = 1.09f,
             },
@@ -231,6 +242,7 @@ namespace CarParty.EditorTools
                 boostScale = 0.75f, handbrakeScale = 1.05f, downforceScale = 1f, gearCount = 4, shiftTime = 0.4f,
                 antiRollScale = 1f, bodyRollPerG = 2.8f, bodyPitchPerG = 1.4f,
                 engineSound = EngineSound.Sport, idlePitch = 0.7f, maxPitch = 2.1f, engineVolume = 1f,
+                engineRecording = "mercedes-w124",
                 wheelspin = 1.7f, turnHelp = 0.95f, steerQuickness = 0.9f, throttleSlide = 1.4f, throttleSoftness = 0.22f, rearTyres = 1.07f,
             },
             "lada-niva" => new CarTuning
@@ -242,6 +254,7 @@ namespace CarParty.EditorTools
                 boostScale = 1.33f, handbrakeScale = 1f, downforceScale = 0.4f, gearCount = 4, shiftTime = 0.42f,
                 antiRollScale = 0.65f, bodyRollPerG = 5f, bodyPitchPerG = 2.3f,
                 engineSound = EngineSound.Standard, idlePitch = 0.7f, maxPitch = 2f, engineVolume = 1f,
+                engineRecording = "lada-niva",
                 turnHelp = 0.8f, turnRate = 0.97f, steerQuickness = 0.85f,
             },
             "mitsubishi-l300" => new CarTuning
@@ -254,6 +267,7 @@ namespace CarParty.EditorTools
                 boostScale = 0.84f, handbrakeScale = 1f, downforceScale = 0.3f, gearCount = 5, shiftTime = 0.44f,
                 antiRollScale = 0.6f, bodyRollPerG = 5.5f, bodyPitchPerG = 2.4f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 1f,
+                engineRecording = "diesel",
                 turnHelp = 0.85f, turnRate = 0.85f, steerQuickness = 0.7f, rearTyres = 1.07f,
             },
             "van" => new CarTuning
@@ -266,6 +280,7 @@ namespace CarParty.EditorTools
                 boostScale = 1.08f, handbrakeScale = 0.9f, downforceScale = 0.3f, gearCount = 4, shiftTime = 0.44f,
                 antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.2f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.65f, maxPitch = 1.7f, engineVolume = 0.95f,
+                engineRecording = "van",
                 turnHelp = 0.85f, turnRate = 0.82f, steerQuickness = 0.65f, rearTyres = 1.05f,
             },
             _ => new CarTuning(),

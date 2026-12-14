@@ -552,7 +552,7 @@ namespace CarParty.Fx
                 if (body) BuildExhausts(body);
             }
             bool boosting = car.IsInWorld && car.IsBoosting;
-            bool idling = car.IsInWorld && !electricExhaust && !boosting && !car.IsBurningOut && Mathf.Abs(car.Throttle) < .05f && car.Velocity.sqrMagnitude < 0.36f;
+            bool idling = car.IsInWorld && !Audio.CarAudio.EnginesOff && !electricExhaust && !boosting && !car.IsBurningOut && Mathf.Abs(car.Throttle) < .05f && car.Velocity.sqrMagnitude < 0.36f;
             // the nitro lights with a jump and a spit of sparks, and dies down a little slower than it came
             bool lit = boosting && !wasBoosting;
             wasBoosting = boosting;

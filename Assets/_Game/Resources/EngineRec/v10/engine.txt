@@ -1,0 +1,2 @@
+redline 7000
+cylinders 12
