@@ -34,7 +34,7 @@ Material:
     - _FarBoost: 0.8
     - _FarDistance: 90
     - _FogPierce: 0.6
-    - _Glow: 3.8
+    - _Glow: 2.2
     - _Radial: 0
     - _Rich: 0.3
     - _Speed: 0.5

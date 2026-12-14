@@ -29,12 +29,12 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Dim: 0.2
+    - _Dim: 0.45
     - _Duty: 0.5
     - _FarBoost: 0.8
     - _FarDistance: 90
     - _FogPierce: 0.6
-    - _Glow: 5
+    - _Glow: 2.2
     - _Radial: 0.07
     - _Rich: 0.3
     - _Speed: 0.4

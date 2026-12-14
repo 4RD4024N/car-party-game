@@ -37,7 +37,7 @@ The status column uses these labels:
 | 18 | GECE AVI | Lanetli Köy (K, one corner changed), Gece Hayvanat Bahçesi (N), Dev Mantar Ormanı (N), Sular Altındaki Kasaba (N) | code |
 | 19 | TRAFİKTE SAKLAMBAÇ | Merkez Şehir (K), İstanbul Mahallesi (N), Banliyö (N), Neon Tokyo (N) | code (TrafficCity presets) |
 | 20 | HIRSIZ POLİS | Kıyı Şehri (K, = Map_City), Kapadokya (N), Altına Hücum Kasabası (N), Hapishane Adası (N) | scenes |
-| 21 | PARK USTASI | AVM Otoparkı (K), Açık Hava Sineması (N), Oto Galeri Fuarı (N), Otoyol Dinlenme Tesisi (N) | scenes |
+| 21 | PARK USTASI | AVM Otoparkı (K), Açık Hava Sineması (N), Otoyol Dinlenme Tesisi (N) | scenes |
 | 22 | DYNO | Motorsport Atölyesi (K), Mahalle Sanayisi (N), Ar-Ge Laboratuvarı (N), Yeraltı Tuning Garajı (N) | Atölye: scenes by player count; the other three built in code |
 | 23 | AKROBASİ YARIŞI | Gökyüzü Pisti (K), Aquapark Kaydırakları (T of Duvar Ustası), Saat Kulesi (T of Spiral Kule), Rüzgâr Santrali (T of Uçuş Hattı), Mini Bahçe (T of Yılan Yolu) | code |
 
@@ -1409,14 +1409,7 @@ and the GameMode fall guard. The edge is **Wall** plus the KillVolume.
   - `ParkCinemaSpeakerPost`
   - `ParkCinemaTerrace`
 
-**3. Oto Galeri Fuarı (N)**
-- **Theme / mood:** a bright motor show hall. Show cars on podiums, banners, glossy floor.
-- **Layout:** islands of **rotating turntable bays**: park while the bay turns, which is a bonus-worthy skill.
-- **New parts:**
-  - `ParkExpoTurntable` (7 dia x 0.3, rotating)
-  - `ParkExpoStand`
-  - `ParkExpoBanner`
-  - `ParkExpoHall`
+**3. Oto Galeri Fuarı:** removed on 2026-12-14, it did not fit the game's look (docs/ART_DIRECTION.md).
 
 **4. Otoyol Dinlenme Tesisi (N)**
 - **Theme / mood:** a highway rest stop at dusk. Fuel islands, a diner with neon, parked trucks.
@@ -1657,7 +1650,7 @@ Modes: Drift (Rize re-theme, Havalimanı), Yarış (İskoç), Savaş Yarışı (
 | 83 | Hırsız Polis | Hapishane Adası | prison island |
 | 84 | Park Ustası | AVM Otoparkı | mall parking garage |
 | 85 | Park Ustası | Açık Hava Sineması | drive-in cinema |
-| 86 | Park Ustası | Oto Galeri Fuarı | motor show hall |
+| 86 | - | (removed) | - |
 | 87 | Park Ustası | Otoyol Dinlenme Tesisi | highway rest stop / diner |
 | 88 | Dyno | Motorsport Atölyesi | motorsport workshop |
 | 89 | Dyno | Mahalle Sanayisi | Turkish small-shop industrial estate |

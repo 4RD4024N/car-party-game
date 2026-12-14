@@ -35,17 +35,17 @@ Material:
     m_Floats:
     - _Clarity: 1.2
     - _DepthFade: 1.6
-    - _FoamStrength: 0.8
+    - _FoamStrength: 0.4
     - _FoamWidth: 0.3
-    - _Glint: 2
+    - _Glint: 0.8
     - _Gloss: 260
-    - _LampGlint: 3
+    - _LampGlint: 0.8
     - _LampGloss: 70
     - _Reflection: 0.75
     - _Refraction: 0.03
     - _RippleSize: 7
     - _RippleSpeed: 0.3
-    - _RippleStrength: 0.42
+    - _RippleStrength: 0.2
     - _WindAngle: 35
     m_Colors:
     - _DeepColor: {r: 0.06, g: 0.2, b: 0.36, a: 1}

@@ -29,15 +29,15 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Blinds: 0.22
-    - _Clouds: 0.55
+    - _Blinds: 0.06
+    - _Clouds: 0.12
     - _Frame: 0.035
-    - _Glint: 2.4
+    - _Glint: 0.8
     - _GlintPower: 140
     - _Mirror: 0.34
     - _PaneHeight: 3.1
     - _PaneWidth: 2
-    - _Wobble: 0.045
+    - _Wobble: 0.012
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _BlindColor: {r: 0.82, g: 0.8, b: 0.74, a: 1}

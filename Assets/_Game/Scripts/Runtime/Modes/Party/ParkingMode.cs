@@ -48,7 +48,6 @@ namespace CarParty.Modes
         readonly List<Bay> bays = new();
         readonly List<Pose> starts = new();
         Transform root;
-        ParkExpoRig expo;
         readonly List<Material> paint = new();
 
         readonly PartyMotion motion = new();
@@ -68,7 +67,6 @@ namespace CarParty.Modes
         {
             { "Map_Parking", "AVM Otoparkı" },
             { "Map_Park_Cinema", "Açık Hava Sineması" },
-            { "Map_Park_03", "Oto Galeri Fuarı" },
             { "Map_Park_Stop", "Otoyol Dinlenme Tesisi" },
             { "Map_Park_Ferry", "Feribot İskelesi" },
             { "Map_Park_Airport", "Havalimanı Otoparkı" },
@@ -105,7 +103,7 @@ namespace CarParty.Modes
         }
 
         public override string DisplayName => Loc.T("mode.park.name");
-        public override string Instructions => Loc.T("mode.park.rules") + (expo ? " " + Loc.T("mode.park.tip.expo") : string.Empty);
+        public override string Instructions => Loc.T("mode.park.rules");
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
         // ModeValue is the round's parking points
@@ -152,20 +150,6 @@ namespace CarParty.Modes
             foreach (var start in hall.Starts)
                 starts.Add(new Pose(hall.transform.TransformPoint(start.position),
                     Quaternion.LookRotation(hall.transform.TransformDirection(start.forward))));
-            expo = hall.GetComponent<ParkExpoRig>();
-            MoveBays();
-        }
-
-        void MoveBays()
-        {
-            if (!expo) return;
-            for (int i = 0; i < bays.Count; i++)
-                if (expo.TryPose(i, out var middle, out var into))
-                {
-                    var bay = bays[i];
-                    bay.middle = middle; bay.into = into; bay.right = new Vector3(into.z, 0f, -into.x);
-                    bays[i] = bay;
-                }
         }
 
         public override void PrepareRound() => BindMall();
@@ -306,7 +290,6 @@ namespace CarParty.Modes
                 ClearParkedCars();
                 return;
             }
-            MoveBays();
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
                         && net.CellCount == bays.Count;
             SyncParkedCars(net, mine);
@@ -337,7 +320,6 @@ namespace CarParty.Modes
                     }
                     shown = (BayMarks(i, cell, out var material), material, cell);
                     shownBays[i] = shown;
-                    if (expo) expo.Attach(i, shown.marks.transform);
                     if (cell >= TakenBase && NetworkPlayer.Local && NetworkPlayer.Local.Slot == cell - TakenBase)
                         Audio.SoundBank.Play2D(Audio.SoundBank.Ding, 0.8f);
                 }
@@ -456,8 +438,7 @@ namespace CarParty.Modes
             // layout chosen before the countdown; keep player spawn areas clear
             for (int i = 0; i < bays.Count; i++)
             {
-                // not on a turntable, it stays free to park on
-                if (NearPlayer(bays[i], 7f) || (expo && expo.IsTurntable(i))) continue;
+                if (NearPlayer(bays[i], 7f)) continue;
                 net.SetParkedCar(i, Random.value < .28f ? (byte)Random.Range(1, 256) : (byte)0);
             }
             SyncParkedCars(net, true);
@@ -474,7 +455,6 @@ namespace CarParty.Modes
             if (!playing || !net || net.CellCount != bays.Count) return;
             float now = Time.time;
             motion.Sample(Players);
-            MoveBays();
 
             if (net.Phase == Break)
             {
@@ -495,7 +475,7 @@ namespace CarParty.Modes
             {
                 if (!p || !p.IsInWorld || parkedThisTurn.Contains(p)) continue;
                 int bay = ParkedIn(p, net, out bool neat, out bool backwards);
-                if (bay < 0 || motion.Speed(p) > 0.8f + (expo ? expo.CarrySpeed(bay, p.transform.position) : 0f))
+                if (bay < 0 || motion.Speed(p) > 0.8f)
                 {
                     holding.Remove(p);
                     continue;
@@ -505,7 +485,7 @@ namespace CarParty.Modes
                 net.SetCell(bay, (byte)Mathf.Min(255, TakenBase + p.Slot));
                 parkedThisTurn.Add(p);
                 holding.Remove(p);
-                p.SetModeValue(p.ModeValue + Points + (neat ? 1 : 0) + (backwards ? 1 : 0) + (expo && expo.IsTurntable(bay) ? 1 : 0));
+                p.SetModeValue(p.ModeValue + Points + (neat ? 1 : 0) + (backwards ? 1 : 0));
                 p.PlayHitEverywhere(p.transform.position + Vector3.up, 2f);
             }
         }
@@ -748,7 +728,6 @@ namespace CarParty.Modes
                     HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.park", Points), HudTone.Gain));
                     if (neat) HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.neat"), HudTone.Gain));
                     if (backwards) HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.back"), HudTone.Gain));
-                    if (expo && expo.IsTurntable(i)) HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.table"), HudTone.Gain));
                 }
                 else if (local.IsInWorld && Fit(local.transform, bays[i], out _, out _) != Fitting.Outside)
                     HudEvents.Raise(HudEvent.Center(new HudText("hud.park.stolen")));
@@ -804,7 +783,7 @@ namespace CarParty.Modes
                     bay = i;
                     break;
                 }
-            bool still = local.Car && local.Car.Velocity.magnitude < 0.8f + (expo && bay >= 0 ? expo.CarrySpeed(bay, local.transform.position) : 0f);
+            bool still = local.Car && local.Car.Velocity.magnitude < 0.8f;
             if (bay < 0 || !still)
             {
                 hudHoldBay = -1;

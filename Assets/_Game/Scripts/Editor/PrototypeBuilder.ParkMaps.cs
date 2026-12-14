@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
         // mall first (map 0), then the plan's order (docs/MapPlan.md 3.21)
         static readonly string[] ParkScenes = 
         {
-            "Map_Parking", ParkCinemaScene, ParkExpoScene, ParkStopScene,
+            "Map_Parking", ParkCinemaScene, ParkStopScene,
             "Map_Park_Ferry", "Map_Park_Airport", "Map_Park_Ski", "Map_Park_Fair",
         };
 
@@ -22,12 +22,12 @@ namespace CarParty.EditorTools
         public static void UpdateParkMaps()
         {
             BuildParkCinemaIfOutOfDate();
-            BuildParkExpoIfOutOfDate();
             BuildParkStopIfOutOfDate();
             BuildParkFerryIfOutOfDate();
             BuildParkFairIfOutOfDate();
             BuildParkAirportIfOutOfDate();
             BuildParkSkiIfOutOfDate();
+            ApplyParkLookIfOutOfDate();
             RegisterParkMaps();
         }
 

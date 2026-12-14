@@ -29,13 +29,13 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Drift: 0.7
+    - _Drift: 0.35
     - _DriftSize: 4
-    - _Grit: 0.35
+    - _Grit: 0
     - _Rim: 0.35
     - _ShadeAmount: 0.6
     - _Smoothness: 0.22
-    - _Sparkle: 2.2
+    - _Sparkle: 0
     - _SparkleFar: 45
     - _SparkleSize: 0.035
     m_Colors:

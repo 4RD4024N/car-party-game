@@ -14,6 +14,7 @@ namespace CarParty.Modes
         [Serializable] public struct StartPose { public Vector3 position, forward; }
         public Bay[] Bays = Array.Empty<Bay>();
         public StartPose[] Starts = Array.Empty<StartPose>();
+        static readonly Color Idle = new(.1f, .13f, .2f);
         MaterialPropertyBlock properties;
         byte[] displayed;
 
@@ -24,10 +25,11 @@ namespace CarParty.Modes
             { displayed = new byte[Bays.Length]; Array.Fill(displayed, byte.MaxValue); }
             if (displayed[index] == state) return;
             displayed[index] = state;
-            Color color = state == 1 ? new Color(.04f, 1f, .18f) : new Color(1f, .035f, .015f);
+            // green: park here; red: just taken; unlit slate otherwise, so a lot full of lamps stays calm (docs/ART_DIRECTION.md)
+            Color color = state == 1 ? new Color(.04f, 1f, .18f) : state == 0 ? Idle : new Color(1f, .035f, .015f);
             properties ??= new MaterialPropertyBlock();
             properties.SetColor("_BaseColor", color);
-            properties.SetColor("_EmissionColor", color * 2f);
+            properties.SetColor("_EmissionColor", state == 0 ? Color.black : color * 2f);
             foreach (var renderer in Bays[index].indicators)
                 if (renderer) renderer.SetPropertyBlock(properties);
         }

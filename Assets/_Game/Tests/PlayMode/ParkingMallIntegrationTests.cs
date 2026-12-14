@@ -101,7 +101,7 @@ namespace CarParty.Tests
                 Assert.IsNotEmpty(hall.Bays[i].indicators);
                 hall.Bays[i].indicators[0].GetPropertyBlock(block);
                 if(PartyModeNet.Instance.Cell(i)==1)Assert.Greater(block.GetColor("_EmissionColor").g,1);
-                else Assert.Greater(block.GetColor("_EmissionColor").r,1,"Every non-target bay has a red indicator.");
+                else if(PartyModeNet.Instance.Cell(i)==0)Assert.Less(block.GetColor("_EmissionColor").maxColorComponent,.1f,"A bay that is no target has an unlit indicator.");
             }
             hall.ShowState(0,2);hall.Bays[0].indicators[0].GetPropertyBlock(block);
             Assert.Greater(block.GetColor("_EmissionColor").r,1,"Taken bay lamp must be red.");

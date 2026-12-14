@@ -16,6 +16,9 @@ botlar doldurabilir).
 - **Emote simgeleri:** [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0, Twitter, Inc. ve katkıda bulunanlar) —
   `Assets/_Game/UI/Resources/Emotes`
 
+## Görsel dil
+Harita, model, materyal ve arayüz yapmadan önce [görsel kural setini](docs/ART_DIRECTION.md) oku. Yapay zekâ ajanları için giriş: [AGENTS.md](AGENTS.md).
+
 ## Kurulum
 1. Git LFS kurulu olmalı: `git lfs install`
 2. Repoyu klonla: `git clone https://github.com/4RD4024N/car-party-game.git`

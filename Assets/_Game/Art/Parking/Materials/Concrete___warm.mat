@@ -36,14 +36,14 @@ Material:
     - _Metallic: 0
     - _RoughMax: 0.95
     - _RoughMin: 0.65
-    - _Smoothness: 0.120000005
+    - _Smoothness: 0.15
     - _SrcBlend: 1
     - _TileSize: 10
-    - _UseTexture: 1
+    - _UseTexture: 0
     - _VertexAlpha: 0
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 0.78039217, g: 0.76862746, b: 0.7411765, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _TextureOrigin: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
