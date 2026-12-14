@@ -22,7 +22,7 @@ namespace CarParty.EditorTools
         const string MeshesPath = Folder + "/DriftPortMeshes.asset";
         const string RootPrefix = "Drift Port #";
         /// <summary>Raise to force a rebuild.</summary>
-        const int Version = 8;
+        const int Version = 9; // 9: no lighthouse cone, flat matte kit materials
         static readonly Vector3 DefaultCenter = new(-1400f, 300f, -2600f);
 
         const float BarrierIn = 9f, BarrierHeight = 1.1f, ApronOut = 11.2f, Edge = 11.6f, CopingTop = 0.14f;
@@ -1426,24 +1426,12 @@ namespace CarParty.EditorTools
 
             var beam = Group(parent, "Lighthouse beam");
             beam.localPosition = new Vector3(Lighthouse.x, LighthouseLamp, Lighthouse.y);
-            var cone = new MeshBuilder();
-            const int sides = 14;
-            const float from = 1.2f, to = 75f, r0 = 0.9f, r1 = 8f;
-            for (int n = 0; n < sides; n++)
-            {
-                float a0 = n * Mathf.PI * 2f / sides, a1 = (n + 1) * Mathf.PI * 2f / sides;
-                Vector3 d0 = new(0f, Mathf.Cos(a0), Mathf.Sin(a0)), d1 = new(0f, Mathf.Cos(a1), Mathf.Sin(a1));
-                cone.Quad(new Vector3(from, 0f, 0f) + d0 * r0, new Vector3(to, 0f, 0f) + d0 * r1, new Vector3(to, 0f, 0f) + d1 * r1, new Vector3(from, 0f, 0f) + d1 * r0,
-                    new Vector2(n / (float)sides, 0f), new Vector2(n / (float)sides, 1f), new Vector2((n + 1f) / sides, 1f), new Vector2((n + 1f) / sides, 0f), d0 + d1);
-            }
-            var coneMesh = kit.Mesh(cone, "BeamCone");
+            // no light cone: two flat lit lens faces turn with the real spot
+            var lens = new MeshBuilder();
+            foreach (float x in new[] { 1.1f, -1.1f })
+                Cube(lens, new Vector3(x - 0.06f, -0.6f, -0.6f), new Vector3(x + 0.06f, 0.6f, 0.6f));
             var beams = new List<Renderer>();
-            foreach (float yaw in new[] { 0f, 180f })
-            {
-                var one = Renderer(beam, "Beam", coneMesh, kit.Beam, ShadowCastingMode.Off);
-                one.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-                beams.Add(one.GetComponent<MeshRenderer>());
-            }
+            Renderer(beam, "Lens", kit.Mesh(lens, "BeamLens"), kit.Lamp, ShadowCastingMode.Off);
             var sweep = new GameObject("Beam lamp").AddComponent<Light>();
             sweep.transform.SetParent(beam, false);
             sweep.transform.localRotation = Quaternion.LookRotation(Vector3.right);
@@ -1710,30 +1698,27 @@ namespace CarParty.EditorTools
         {
             public static Kit Current;
             readonly List<Mesh> meshes = new();
-            public readonly Material Asphalt, Yard, Coping, Wall, Barrier, Iron, Red, White, Black, Green, Yellow, Lamp, Water, Roof, Glass, Wood, Carton, Tarp, Grey, Glow, Beam;
+            public readonly Material Asphalt, Yard, Coping, Wall, Barrier, Iron, Red, White, Black, Green, Yellow, Lamp, Water, Roof, Glass, Wood, Carton, Tarp, Grey, Glow;
             public readonly Material[] ContainerPaints, ContainerFrames;
             public readonly Material ContainerSteel, ContainerMarks, ShedWall;
 
             public Kit()
             {
                 Current = this;
-                Asphalt = Paint("Asphalt", new Color(0.92f, 0.92f, 0.95f), 0.28f);
-                Asphalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Drift_Asphalt_BaseColor_2K.png"));
-                Asphalt.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Drift_Asphalt_Normal_2K.png"));
-                Asphalt.EnableKeyword("_NORMALMAP");
-                // art concretes toned down: untoned they glare white in the sun
-                Yard = Tinted("Materials/PortSurfaceRevision/Port_Yard_Concrete.mat", "Concrete_Yard", new Color(0.6f, 0.59f, 0.56f));
+                // flat slate asphalt and plain concretes: no photo texture sets or normal maps
+                Asphalt = Flat(Paint("Asphalt", new Color(0.27f, 0.29f, 0.33f), 0.3f), plain: true);
+                Yard = Flat(Tinted("Materials/PortSurfaceRevision/Port_Yard_Concrete.mat", "Concrete_Yard", new Color(0.66f, 0.65f, 0.62f)), plain: true);
                 Coping = Existing("Materials/Quay___concrete_coping_33538863.mat");
-                Wall = Tinted("Materials/Quay___weathered_concrete_7143af4b.mat", "Concrete_QuayWall", new Color(0.62f, 0.6f, 0.56f));
+                Wall = Flat(Tinted("Materials/Quay___weathered_concrete_7143af4b.mat", "Concrete_QuayWall", new Color(0.64f, 0.63f, 0.6f)), plain: true);
                 Barrier = Existing("Materials/Barrier___weathered_concrete_de7a440e.mat");
                 Iron = Existing("Materials/Quay___cast_iron_d1e85032.mat");
                 Red = Paint("Paint_Red", new Color(0.78f, 0.1f, 0.08f), 0.35f);
                 White = Paint("Paint_White", new Color(0.9f, 0.9f, 0.87f), 0.3f);
-                Black = Paint("Paint_Black", new Color(0.05f, 0.05f, 0.06f), 0.25f);
+                Black = Paint("Paint_Black", new Color(0.09f, 0.12f, 0.18f), 0.3f);
                 Green = Paint("Paint_Green", new Color(0.08f, 0.55f, 0.22f), 0.35f);
                 Yellow = Paint("Paint_Yellow", new Color(0.92f, 0.7f, 0.08f), 0.3f);
                 Roof = Paint("Paint_Roof", new Color(0.22f, 0.27f, 0.32f), 0.3f);
-                Glass = Paint("Glass_Dark", new Color(0.05f, 0.08f, 0.1f), 0.9f);
+                Glass = Paint("Glass_Dark", new Color(0.08f, 0.12f, 0.16f), 0.8f);
                 Wood = Existing("Materials/Pallet___weathered_wood_bfc51e54.mat");
                 Carton = Paint("Cargo_Carton", new Color(0.72f, 0.56f, 0.36f), 0.2f);
                 Tarp = Paint("Cargo_Tarp", new Color(0.15f, 0.35f, 0.6f), 0.3f);
@@ -1741,57 +1726,24 @@ namespace CarParty.EditorTools
                 Glow = Paint("Lamp_Glow", new Color(1f, 0.96f, 0.88f), 0.5f);
                 Glow.EnableKeyword("_EMISSION");
                 Glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                Beam = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Beam_Additive.mat");
-                if (!Beam)
-                {
-                    Beam = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-                    AssetDatabase.CreateAsset(Beam, Folder + "/Beam_Additive.mat");
-                }
-                Beam.SetFloat("_Surface", 1f);
-                Beam.SetFloat("_Blend", 2f);
-                Beam.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-                Beam.SetFloat("_DstBlend", (float)BlendMode.One);
-                Beam.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
-                Beam.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
-                Beam.SetFloat("_ZWrite", 0f);
-                Beam.SetFloat("_Cull", 0f);
-                Beam.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                Beam.SetOverrideTag("RenderType", "Transparent");
-                Beam.renderQueue = (int)RenderQueue.Transparent;
-                Beam.SetTexture("_BaseMap", Texture("Beam_Fade", 64, (u, v) => Mathf.Pow(1f - v, 1.4f) * Mathf.Clamp01(v * 12f), normalMap: false));
-                Beam.SetColor("_BaseColor", new Color(1f, 0.92f, 0.7f) * 0.35f);
-                EditorUtility.SetDirty(Beam);
                 Lamp = Paint("Lighthouse_Lamp", new Color(1f, 0.85f, 0.45f), 0.8f);
                 Lamp.EnableKeyword("_EMISSION");
-                Lamp.SetColor("_EmissionColor", new Color(1f, 0.8f, 0.4f) * 4f);
+                Lamp.SetColor("_EmissionColor", new Color(1f, 0.8f, 0.4f) * 2.5f);
                 Lamp.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
 
-                var ribs = Texture("Container_Ribs_Normal", 256, RibsNormal, normalMap: true);
-                ShedWall = Paint("Shed_Wall", new Color(0.86f, 0.86f, 0.84f), 0.32f);
-                ShedWall.SetTexture("_BumpMap", ribs);
-                ShedWall.SetFloat("_BumpScale", 1.2f);
-                ShedWall.SetFloat("_Metallic", 0.25f);
-                ShedWall.EnableKeyword("_NORMALMAP");
+                ShedWall = Flat(Paint("Shed_Wall", new Color(0.86f, 0.86f, 0.84f), 0.3f));
 
-                var worn = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Container_PaintedMetal_Normal_1K.png");
+                // clean, saturated container paint
                 (string name, Color color)[] paints =
                 {
-                    ("Teal", new Color(0.3f, 0.54f, 0.54f)), ("Rust", new Color(0.62f, 0.24f, 0.14f)),
-                    ("Sand", new Color(0.78f, 0.68f, 0.5f)), ("Navy", new Color(0.16f, 0.22f, 0.4f)),
-                    ("White", new Color(0.86f, 0.86f, 0.84f)), ("Orange", new Color(0.88f, 0.46f, 0.12f)),
-                    ("Green", new Color(0.24f, 0.45f, 0.29f)),
+                    ("Teal", new Color(0.08f, 0.58f, 0.58f)), ("Red", new Color(0.78f, 0.16f, 0.1f)),
+                    ("Sand", new Color(0.9f, 0.7f, 0.38f)), ("Navy", new Color(0.12f, 0.24f, 0.55f)),
+                    ("White", new Color(0.9f, 0.9f, 0.88f)), ("Orange", new Color(0.95f, 0.46f, 0.08f)),
+                    ("Green", new Color(0.12f, 0.55f, 0.28f)),
                 };
-                Material Sheet(string name, Color color, float smoothness)
-                {
-                    var m = Paint(name, color, smoothness);
-                    m.SetTexture("_BumpMap", worn);
-                    m.SetFloat("_BumpScale", 0.6f);
-                    m.SetFloat("_Metallic", 0.2f);
-                    m.EnableKeyword("_NORMALMAP");
-                    return m;
-                }
-                ContainerPaints = paints.Select(p => Sheet("Container_" + p.name, p.color, 0.35f)).ToArray();
-                ContainerFrames = paints.Select(p => Sheet("Container_" + p.name + "_Frame", p.color * 0.72f, 0.4f)).ToArray();
+                Material Sheet(string name, Color color) => Flat(Paint(name, color, 0.3f));
+                ContainerPaints = paints.Select(p => Sheet("Container_" + p.name, p.color)).ToArray();
+                ContainerFrames = paints.Select(p => Sheet("Container_" + p.name + "_Frame", p.color * 0.72f)).ToArray();
                 ContainerSteel = Existing("Materials/Galvanised___steel_bf181437.mat");
                 ContainerMarks = Existing("Materials/Markings___ivory_e1270971.mat");
 
@@ -1828,6 +1780,20 @@ namespace CarParty.EditorTools
                 return m;
             }
 
+            /// <summary>Painted, matte, no normal or gloss maps; with plain also no base texture.</summary>
+            internal static Material Flat(Material m, bool plain = false)
+            {
+                if (!m) return m;
+                foreach (var map in plain ? new[] { "_BumpMap", "_MetallicGlossMap", "_BaseMap", "_MainTex" } : new[] { "_BumpMap", "_MetallicGlossMap" })
+                    if (m.HasProperty(map)) m.SetTexture(map, null);
+                m.DisableKeyword("_NORMALMAP");
+                m.DisableKeyword("_METALLICSPECGLOSSMAP");
+                m.SetFloat("_Metallic", 0f);
+                m.SetFloat("_Smoothness", 0.3f);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
             public static Material Paint(string name, Color color, float smoothness)
             {
                 string path = $"{Folder}/{name}.mat";
@@ -1839,6 +1805,7 @@ namespace CarParty.EditorTools
                 }
                 m.SetColor("_BaseColor", color);
                 m.SetFloat("_Smoothness", smoothness);
+                m.SetFloat("_Metallic", 0f);
                 EditorUtility.SetDirty(m);
                 return m;
             }
@@ -1874,12 +1841,6 @@ namespace CarParty.EditorTools
                     importer.SaveAndReimport();
                 }
                 return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            }
-
-            static float RibsNormal(float u, float v)
-            {
-                float x = Mathf.Repeat(u * 8f, 1f);
-                return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Mathf.Abs(x - 0.5f) - 0.12f) * 5f)) * 0.012f;
             }
 
             static float RipplesNormal(float u, float v) => Waves(u, v, 23, 2, 9, 0.004f);

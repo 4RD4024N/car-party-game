@@ -14,10 +14,10 @@ using AirKit = CarParty.EditorTools.DriftPortBuilder.Kit;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Map_Drift_Airfield: abandoned airfield at sunset, built round DriftAirCourse from the DriftAir.py parts.</summary>
+    /// <summary>Map_Drift_Airfield: abandoned airfield in the evening, built round DriftAirCourse from the DriftAir.py parts.</summary>
     public static partial class PrototypeBuilder
     {
-        const int DriftAirVersion = 1;
+        const int DriftAirVersion = 2; // 2: art rules (no cracks, skid marks or sky dome; evening sun; track palette)
         const string DriftAirStampPrefix = "Drift Airfield #";
         const string DriftAirFolder = "Assets/_Game/Art/Drift/AirGenerated";
         static readonly Vector3 DriftAirCenter = new(-1400f, 300f, -2600f);
@@ -204,7 +204,9 @@ namespace CarParty.EditorTools
             var kit = new AirKit();
             var t = new AirTrack(DriftAirCourse.Course.Line3(3f));
             var cross = new DriftAirCross(t);
-            var palette = PaletteMaterial();
+            // the race tracks' palette, not CityPalette; props on its painted kind (their green is not grass)
+            var palette = ParkTrackPalette();
+            var painted = ParkTrackPalette("_Painted", 0f);
 
             DriftAirRoad(root, t, cross, kit);
             DriftAirVerges(root, t, kit);
@@ -213,14 +215,13 @@ namespace CarParty.EditorTools
             DriftAirMarkings(root, t, cross, kit);
             DriftAirGround(root, palette);
             DriftAirRunwayTiles(root, palette);
-            DriftAirSetPieces(root, palette, kit);
-            DriftAirCones(root, palette);
-            DriftAirWeeds(root, t, palette);
-            DriftAirFence(root, palette);
+            DriftAirSetPieces(root, painted, kit);
+            DriftAirCones(root, painted);
+            DriftAirWeeds(root, t, painted);
+            DriftAirFence(root, painted);
             DriftAirPaddock(root, t);
             DriftAirTrackside(root, t);
             DriftAirCrows(root, kit);
-            DriftAirSky(root, kit);
 
             // far under everything: the mode's fall check (10 m under the road) catches anything above
             var killVolume = new GameObject("KillVolume");
@@ -231,12 +232,12 @@ namespace CarParty.EditorTools
             killBox.isTrigger = true;
             killBox.size = new Vector3(2400f, 10f, 2400f);
 
-            // sunset: sun 9 degrees up in the west-south-west, long shadows, warm low haze
-            var fog = new Color(0.86f, 0.5f, 0.34f);
+            // evening: sun 19 degrees up in the west-south-west, peach 1.3, ambient kept bluish; the game's own sky
+            var fog = new Color(0.82f, 0.62f, 0.52f);
             var atmosphere = root.gameObject.AddComponent<DriftAtmosphere>();
-            atmosphere.Configure(new Vector3(9f, 75f, 0f), new Color(1f, 0.62f, 0.36f), 1.7f, fog, 0.0004f, new Color(0.55f, 0.35f, 0.42f),
-                new Color(0.42f, 0.4f, 0.66f), new Color(0.95f, 0.6f, 0.45f), new Color(0.3f, 0.24f, 0.22f), 1f);
-            atmosphere.ClearToSky();
+            atmosphere.Configure(new Vector3(19f, 75f, 0f), new Color(1f, 0.72f, 0.5f), 1.3f, fog, 0.0004f, new Color(0.55f, 0.5f, 0.62f),
+                new Color(0.45f, 0.5f, 0.7f), new Color(0.66f, 0.6f, 0.62f), new Color(0.3f, 0.27f, 0.26f), 1f);
+            atmosphere.ClearToSky().Sky(SkyStyle.GoldenHour);
 
             DriftAirMarkStatic(root);
             kit.Save(DriftAirFolder + "/Meshes.asset");
@@ -337,13 +338,11 @@ namespace CarParty.EditorTools
             ground.AddComponent<MeshCollider>().sharedMesh = kit.Mesh(whole, "RoadCollider");
         }
 
-        // worn concrete shoulder behind barriers where land would meet them, not near other road stretches
+        // concrete shoulder behind barriers where land would meet them, not near other road stretches
         static void DriftAirVerges(Transform root, AirTrack t, AirKit kit)
         {
-            var mat = DriftAirPaint("Verge", new Color(0.62f, 0.58f, 0.52f), 0.12f);
-            var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Art/Surfaces/Concrete/Concrete_BaseColor.png");
-            if (albedo) mat.SetTexture("_BaseMap", albedo);
-            mat.SetTextureScale("_BaseMap", Vector2.one * 0.5f);
+            // flat light concrete, no photo texture
+            var mat = AirKit.Flat(DriftAirPaint("Verge", new Color(0.7f, 0.68f, 0.64f), 0.3f), plain: true);
             var verge = new AirMesh();
             const float from = DriftAirEdge + 0.7f, to = DriftAirEdge + 5.5f;
             foreach (float side in new[] { -1f, 1f })
@@ -447,8 +446,6 @@ namespace CarParty.EditorTools
             var red = new AirMesh();
             var black = new AirMesh();
             var yellow = new AirMesh();
-            var skid = new AirMesh();
-            var crack = new AirMesh();
             float half = DriftAirHalf;
             const float clearOf = DriftAirEdge + 0.4f;
             foreach (float side in new[] { -1f, 1f })
@@ -489,51 +486,11 @@ namespace CarParty.EditorTools
                 DriftPortBuilder.Flat(white, middle - t.right[s] * 1.3f, t.right[s] * 2.6f, t.Dir(s) * 0.3f);
             }
 
-            var random = new System.Random(211);
-            int set = 0;
-            foreach (int apex in DriftAirCorners(t))
-                for (int pass = 0; pass < 3; pass++)
-                {
-                    int from = apex - 10 - random.Next(6), to = apex + 8 + random.Next(6);
-                    float o = (float)(random.NextDouble() * 2.0 - 1.0) * (half - 4f);
-                    float y = 0.0155f + (set++ % 6) * 0.0007f;
-                    foreach (float wheel in new[] { -0.8f, 0.8f })
-                        DriftPortBuilder.Strip(skid, t, o + wheel - 0.13f, o + wheel + 0.13f, y, y, 1f, _ => Vector3.up, i =>
-                        {
-                            for (int k = from; k <= to; k++)
-                                if ((k % t.Count + t.Count) % t.Count == i) return true;
-                            return false;
-                        });
-                }
-            for (int k = 0; k < 90; k++)
-            {
-                int i = random.Next(t.Count);
-                float s = (float)(random.NextDouble() * 2.0 - 1.0) * (half - 1f);
-                if (!cross.Clear(i, s, DriftAirEdge + 1f)) continue;
-                Vector3 p = t.At(i, s);
-                float heading = (float)random.NextDouble() * Mathf.PI * 2f;
-                float y = 0.006f + (k % 8) * 0.0006f;
-                int pieces = 3 + random.Next(4);
-                for (int piece = 0; piece < pieces; piece++)
-                {
-                    heading += ((float)random.NextDouble() - 0.5f) * 1.1f;
-                    Vector3 next = p + new Vector3(Mathf.Cos(heading), 0f, Mathf.Sin(heading)) * 1.5f;
-                    if (Mathf.Abs(Vector3.Dot(next - t.p[i], t.right[i])) > half - 0.6f) break;
-                    Vector3 w = new Vector3(-Mathf.Sin(heading), 0f, Mathf.Cos(heading)) * 0.06f;
-                    crack.Quad(p - w + Vector3.up * y, next - w + Vector3.up * y, next + w + Vector3.up * y, p + w + Vector3.up * y,
-                        Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.up);
-                    p = next;
-                    y += 0.0003f; // raised a hair so pieces meeting at a kink share no plane
-                }
-            }
-
             var parent = DriftPortBuilder.Group(root, "Markings");
             DriftPortBuilder.Renderer(parent, "Lines", kit.Mesh(white, "MarksWhite"), kit.White, ShadowCastingMode.Off);
             DriftPortBuilder.Renderer(parent, "Kerbs", kit.Mesh(red, "MarksRed"), kit.Red, ShadowCastingMode.Off);
             DriftPortBuilder.Renderer(parent, "Start", kit.Mesh(black, "MarksBlack"), kit.Black, ShadowCastingMode.Off);
             DriftPortBuilder.Renderer(parent, "Crossing hatching", kit.Mesh(yellow, "MarksYellow"), kit.Yellow, ShadowCastingMode.Off);
-            DriftPortBuilder.Renderer(parent, "Tyre marks", kit.Mesh(skid, "MarksSkid"), DriftAirPaint("Skid", new Color(0.07f, 0.07f, 0.08f), 0.1f), ShadowCastingMode.Off);
-            DriftPortBuilder.Renderer(parent, "Cracks", kit.Mesh(crack, "MarksCrack"), DriftAirPaint("Crack", new Color(0.05f, 0.05f, 0.05f), 0.05f), ShadowCastingMode.Off);
         }
 
         static List<int> DriftAirCorners(AirTrack t)
@@ -702,11 +659,14 @@ namespace CarParty.EditorTools
                 if (t.Distance(flat) < DriftAirEdge + 1.3f) return;
                 p.y = DriftAirIsPaved(p) ? DriftAirPavedTop : DriftAirLandTop;
                 var go = DriftAirPlace(parent, "DriftAirWeeds", p, (float)random.NextDouble() * 360f, palette);
-                if (go) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+                if (!go) return;
+                go.transform.localScale *= 1.4f;
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             }
-            for (int k = 0; k < 420; k++)
+            // a few chunky clumps, not a carpet of thin ones
+            for (int k = 0; k < 140; k++)
                 Try(new Vector3((float)(random.NextDouble() * 650.0 - 325.0), 0f, (float)(random.NextDouble() * 410.0 - 175.0)));
-            for (int k = 0; k < 110; k++)
+            for (int k = 0; k < 40; k++)
             {
                 int i = random.Next(t.Count);
                 float side = random.Next(2) == 0 ? -1f : 1f;
@@ -865,118 +825,12 @@ namespace CarParty.EditorTools
             }
         }
 
-        static string DriftAirSkyPath => $"{DriftAirFolder}/Sky.png";
-
-        /// <summary>sunAngle is the sun's bearing round the horizon, radians.</summary>
-        internal static void DriftAirSkyTexture(float sunAngle)
-        {
-            string path = DriftAirSkyPath;
-            const int w = 2048, h = 1024; // 512 wide was a blur
-            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-            Color[] stops = { new(1f, 0.56f, 0.26f), new(0.98f, 0.46f, 0.3f), new(0.76f, 0.36f, 0.42f), new(0.36f, 0.28f, 0.52f), new(0.11f, 0.13f, 0.32f) };
-            float[] at = { 0f, 0.08f, 0.2f, 0.42f, 1f };
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float u = x / (float)w, v = y / (float)(h - 1);
-                    int s = 0;
-                    while (s < at.Length - 2 && v > at[s + 1]) s++;
-                    Color c = Color.Lerp(stops[s], stops[s + 1], Mathf.InverseLerp(at[s], at[s + 1], v));
-                    float off = Mathf.Abs(Mathf.DeltaAngle(u * 360f, sunAngle * Mathf.Rad2Deg)) * Mathf.Deg2Rad;
-                    c *= Mathf.Lerp(0.72f, 1f, Mathf.Cos(off) * 0.5f + 0.5f);
-                    c += new Color(1f, 0.6f, 0.26f) * (0.65f * Mathf.Exp(-off * off / 0.45f) * Mathf.Exp(-v * v / 0.05f));
-                    float noise = Mathf.PerlinNoise(Mathf.Cos(u * Mathf.PI * 2f) * 3f + 5f + v * 2f, Mathf.Sin(u * Mathf.PI * 2f) * 3f + v * 34f);
-                    float cloud = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.56f, 0.74f, noise)) * Mathf.InverseLerp(0.03f, 0.09f, v) * (1f - Mathf.InverseLerp(0.3f, 0.6f, v));
-                    c = Color.Lerp(c, Color.Lerp(new Color(0.42f, 0.28f, 0.42f), new Color(1f, 0.62f, 0.42f), Mathf.Cos(off) * 0.5f + 0.5f), cloud * 0.75f);
-                    c += Dither(x, y);
-                    c.a = 1f;
-                    tex.SetPixel(x, y, c);
-                }
-            File.WriteAllBytes(path, tex.EncodeToPNG());
-            Object.DestroyImmediate(tex);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-            if (AssetImporter.GetAtPath(path) is TextureImporter importer)
-            {
-                importer.wrapModeU = TextureWrapMode.Repeat;
-                importer.wrapModeV = TextureWrapMode.Clamp;
-                importer.mipmapEnabled = false;
-                importer.textureCompression = TextureImporterCompression.CompressedHQ;
-                importer.SaveAndReimport();
-            }
-        }
-
-        internal static float DriftAirSunAngle()
-        {
-            Vector3 sun = (Quaternion.Euler(9f, 75f, 0f) * Vector3.back).normalized;
-            return Mathf.Atan2(sun.z, sun.x);
-        }
-
         static Color Dither(int x, int y)
         {
             uint n = (uint)(x * 73856093) ^ (uint)(y * 19349663);
             n = (n ^ (n >> 13)) * 1274126177u;
             float r = ((n >> 8) & 255) / 255f - 0.5f;
             return new Color(r, r, r, 0f) / 255f;
-        }
-
-        // dome painted with the sunset plus sun disc, well inside the 1500 m far plane
-        static void DriftAirSky(Transform root, AirKit kit)
-        {
-            const float radius = 950f;
-            Vector3 sun = (Quaternion.Euler(9f, 75f, 0f) * Vector3.back).normalized;
-            float sunAngle = Mathf.Atan2(sun.z, sun.x);
-            DriftAirSkyTexture(sunAngle);
-            string path = DriftAirSkyPath;
-
-            Material Unlit(string name, Color colour, Texture2D map = null)
-            {
-                string matPath = $"{DriftAirFolder}/{name}.mat";
-                var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-                if (!m)
-                {
-                    m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-                    AssetDatabase.CreateAsset(m, matPath);
-                }
-                m.SetColor("_BaseColor", colour);
-                if (map) m.SetTexture("_BaseMap", map);
-                EditorUtility.SetDirty(m);
-                return m;
-            }
-
-            var dome = new AirMesh();
-            const int around = 48, up = 10;
-            Vector3 Point(int k, int e)
-            {
-                float az = k * Mathf.PI * 2f / around, el = e * (Mathf.PI * 0.5f) / up;
-                return new Vector3(Mathf.Cos(el) * Mathf.Cos(az), Mathf.Sin(el), Mathf.Cos(el) * Mathf.Sin(az)) * radius;
-            }
-            for (int k = 0; k < around; k++)
-            {
-                float u0 = k / (float)around, u1 = (k + 1) / (float)around;
-                Vector3 inward = -Point(k, 0).normalized;
-                dome.Quad(Point(k, 0) + Vector3.down * 60f, Point(k + 1, 0) + Vector3.down * 60f, Point(k + 1, 0), Point(k, 0),
-                    new Vector2(u0, 0f), new Vector2(u1, 0f), new Vector2(u1, 0f), new Vector2(u0, 0f), inward);
-                for (int e = 0; e < up; e++)
-                {
-                    float v0 = e / (float)up, v1 = (e + 1) / (float)up;
-                    Vector3 p0 = Point(k, e), p1 = Point(k + 1, e), p2 = Point(k + 1, e + 1), p3 = Point(k, e + 1);
-                    if (e == up - 1) dome.Triangle(p0, p1, p3, -(p0 + p3), 0f);
-                    else dome.Quad(p0, p1, p2, p3, new Vector2(u0, v0), new Vector2(u1, v0), new Vector2(u1, v1), new Vector2(u0, v1), -(p0 + p2));
-                }
-            }
-            var domeGo = DriftPortBuilder.Renderer(root, "Sky", kit.Mesh(dome, "Sky"), Unlit("Sky", Color.white, AssetDatabase.LoadAssetAtPath<Texture2D>(path)), ShadowCastingMode.Off);
-            domeGo.GetComponent<Renderer>().receiveShadows = false;
-
-            var disc = new AirMesh();
-            Vector3 centre = sun * (radius - 20f);
-            Vector3 side = Vector3.Cross(Vector3.up, sun).normalized, top = Vector3.Cross(sun, side).normalized;
-            for (int k = 0; k < 20; k++)
-            {
-                float a0 = k * Mathf.PI * 2f / 20f, a1 = (k + 1) * Mathf.PI * 2f / 20f;
-                disc.Triangle(centre, centre + (side * Mathf.Cos(a0) + top * Mathf.Sin(a0)) * 46f, centre + (side * Mathf.Cos(a1) + top * Mathf.Sin(a1)) * 46f, -sun);
-            }
-            var discGo = DriftPortBuilder.Renderer(root, "Sun", kit.Mesh(disc, "SunDisc"), Unlit("SunDisc", new Color(1f, 0.86f, 0.56f)), ShadowCastingMode.Off);
-            discGo.GetComponent<Renderer>().receiveShadows = false;
         }
 
         static void DriftAirMarkStatic(Transform root)

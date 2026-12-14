@@ -35,11 +35,11 @@ namespace CarParty.TrackGen.EditorTools
         /// <summary>colour, smoothness, metallic, emission (HDR; black for none)</summary>
         static readonly Dictionary<string, (Color colour, float smooth, float metal, Color glow)> Looks = new()
         {
-            ["GV_Concrete"] = (new Color(0.86f, 0.85f, 0.82f), 0.15f, 0f, Color.black),
+            ["GV_Concrete"] = (new Color(0.86f, 0.85f, 0.82f), 0.25f, 0f, Color.black),
             ["GV_Structure"] = (new Color(0.93f, 0.93f, 0.92f), 0.3f, 0f, Color.black),
-            ["GV_Steel"] = (new Color(0.62f, 0.64f, 0.68f), 0.5f, 0.7f, Color.black),
-            ["GV_Housing"] = (new Color(0.13f, 0.13f, 0.15f), 0.4f, 0.5f, Color.black),
-            ["GV_Lamp"] = (new Color(1f, 0.97f, 0.9f), 0.5f, 0f, new Color(1f, 0.95f, 0.85f) * 7f),
+            ["GV_Steel"] = (new Color(0.62f, 0.64f, 0.68f), 0.3f, 0f, Color.black),
+            ["GV_Housing"] = (new Color(0.13f, 0.15f, 0.21f), 0.3f, 0f, Color.black),
+            ["GV_Lamp"] = (new Color(1f, 0.97f, 0.9f), 0.5f, 0f, new Color(1f, 0.95f, 0.85f) * 2.5f), // a flat lit face, no bloom halo
             ["GV_Seat"] = (new Color(0.05f, 0.48f, 0.55f), 0.4f, 0f, Color.black),
             ["GV_CrowdA"] = (new Color(0.8f, 0.12f, 0.12f), 0.2f, 0f, Color.black),
             ["GV_CrowdB"] = (new Color(0.92f, 0.92f, 0.92f), 0.2f, 0f, Color.black),
@@ -50,29 +50,30 @@ namespace CarParty.TrackGen.EditorTools
             // the tents glow a little under the floodlights, as the real canopies do at dusk
             ["GV_Membrane"] = (new Color(0.96f, 0.96f, 0.94f), 0.2f, 0f, new Color(1f, 0.93f, 0.86f) * 0.18f),
             ["GV_Accent"] = (new Color(0.98f, 0.78f, 0.08f), 0.35f, 0f, new Color(1f, 0.75f, 0.1f) * 0.15f),
-            ["GV_Glass"] = (new Color(0.16f, 0.27f, 0.34f), 0.92f, 0.3f, new Color(0.1f, 0.13f, 0.17f) * 0.4f),
-            ["GV_Team"] = (new Color(0.1f, 0.2f, 0.6f), 0.4f, 0.1f, Color.black),
-            ["GV_Dark"] = (new Color(0.07f, 0.07f, 0.08f), 0.3f, 0f, Color.black),
-            ["GV_Floor"] = (new Color(0.45f, 0.46f, 0.48f), 0.6f, 0f, Color.black),
-            ["GV_Sign"] = (new Color(0.08f, 0.09f, 0.11f), 0.5f, 0f, Color.black),
+            ["GV_Glass"] = (new Color(0.16f, 0.27f, 0.34f), 0.8f, 0f, new Color(0.1f, 0.13f, 0.17f) * 0.4f),
+            ["GV_Team"] = (new Color(0.1f, 0.2f, 0.6f), 0.3f, 0f, Color.black),
+            ["GV_Dark"] = (new Color(0.09f, 0.12f, 0.18f), 0.3f, 0f, Color.black),
+            ["GV_Floor"] = (new Color(0.45f, 0.46f, 0.48f), 0.3f, 0f, Color.black),
+            ["GV_Sign"] = (new Color(0.09f, 0.12f, 0.18f), 0.3f, 0f, Color.black),
             ["GV_SignGlow"] = (new Color(0.3f, 0.85f, 1f), 0.5f, 0f, new Color(0.3f, 0.85f, 1f) * 2.5f),
             ["GV_Screen"] = (new Color(0.35f, 0.7f, 1f), 0.8f, 0f, new Color(0.35f, 0.7f, 1f) * 2f),
             ["GV_Warm"] = (new Color(1f, 0.75f, 0.45f), 0.3f, 0f, new Color(1f, 0.75f, 0.45f) * 1.4f),
-            ["GV_Tyre"] = (new Color(0.05f, 0.05f, 0.05f), 0.2f, 0f, Color.black),
+            ["GV_Tyre"] = (new Color(0.1f, 0.12f, 0.17f), 0.2f, 0f, Color.black),
             ["GV_PalmTrunk"] = (new Color(0.5f, 0.38f, 0.25f), 0.1f, 0f, Color.black),
             ["GV_PalmLeaf"] = (new Color(0.22f, 0.45f, 0.16f), 0.25f, 0f, Color.black),
             ["GV_Coconut"] = (new Color(0.32f, 0.22f, 0.1f), 0.2f, 0f, Color.black),
             ["GV_Shrub"] = (new Color(0.28f, 0.42f, 0.18f), 0.15f, 0f, Color.black),
-            ["GV_Facade"] = (new Color(0.18f, 0.22f, 0.3f), 0.8f, 0.3f, Color.black),
+            ["GV_Facade"] = (new Color(0.18f, 0.22f, 0.3f), 0.3f, 0f, Color.black),
             ["GV_Window"] = (new Color(1f, 0.82f, 0.55f), 0.6f, 0f, new Color(1f, 0.82f, 0.55f) * 2.2f),
-            ["GV_Hull"] = (new Color(0.95f, 0.95f, 0.95f), 0.6f, 0f, Color.black),
+            ["GV_Hull"] = (new Color(0.95f, 0.95f, 0.95f), 0.3f, 0f, Color.black),
             ["GV_Deck"] = (new Color(0.55f, 0.4f, 0.26f), 0.3f, 0f, Color.black),
             ["GV_Render"] = (new Color(0.88f, 0.82f, 0.7f), 0.15f, 0f, Color.black),
-            ["GV_WindowDark"] = (new Color(0.12f, 0.17f, 0.22f), 0.85f, 0.2f, Color.black),
+            ["GV_WindowDark"] = (new Color(0.12f, 0.17f, 0.22f), 0.8f, 0f, Color.black),
             ["GV_Paving"] = (new Color(0.72f, 0.7f, 0.66f), 0.2f, 0f, Color.black),
             ["GV_Pool"] = (new Color(0.2f, 0.75f, 0.85f), 0.9f, 0f, new Color(0.1f, 0.6f, 0.8f) * 0.8f),
-            ["GV_Red"] = (new Color(1f, 0.1f, 0.08f), 0.5f, 0f, new Color(1f, 0.1f, 0.05f) * 4f),
-            ["GV_Green"] = (new Color(0.1f, 1f, 0.2f), 0.5f, 0f, new Color(0.1f, 1f, 0.2f) * 3f),
+            // idle trackside lights glow amber, not red (red means taken or danger)
+            ["GV_Red"] = (new Color(1f, 0.62f, 0.15f), 0.3f, 0f, new Color(1f, 0.6f, 0.12f) * 2.5f),
+            ["GV_Green"] = (new Color(0.1f, 1f, 0.2f), 0.3f, 0f, new Color(0.1f, 1f, 0.2f) * 2.5f),
             ["GV_Paint"] = (new Color(0.95f, 0.95f, 0.93f), 0.3f, 0f, Color.black),
         };
 
@@ -84,7 +85,7 @@ namespace CarParty.TrackGen.EditorTools
             ("GV_TeamOrange", new Color(1f, 0.45f, 0.05f)),
             ("GV_TeamSilver", new Color(0.7f, 0.72f, 0.75f)),
             ("GV_TeamGreen", new Color(0.0f, 0.38f, 0.25f)),
-            ("GV_TeamBlack", new Color(0.08f, 0.08f, 0.09f)),
+            ("GV_TeamBlack", new Color(0.09f, 0.12f, 0.18f)),
             ("GV_TeamPink", new Color(0.95f, 0.45f, 0.65f)),
         };
 
@@ -106,7 +107,6 @@ namespace CarParty.TrackGen.EditorTools
             var materials = new Dictionary<string, Material>();
             foreach (var (name, look) in Looks) materials[name] = Lit(name, look.colour, look.smooth, look.metal, look.glow);
             materials["GV_PalmLeaf"].SetFloat("_Cull", 0f); // the fronds are single sheets seen from below
-            ShadeKit(materials);
             foreach (var name in Models) ImportModel(name, materials);
 
             bool fresh = !biome;
@@ -248,11 +248,12 @@ namespace CarParty.TrackGen.EditorTools
             venue.surroundings.waterLevel = -1.5f;
             venue.surroundings.skylineCount = 10;
             venue.surroundings.waterMaterial = WaterMaterial();
+            Night(venue.atmosphere ??= new VenueAtmosphere());
         }
 
         /// <summary>
-        /// The track's own shaders (Assets/_Game/Shaders/RaceMarina*.shader) put on the kit's materials and the biome's road
-        /// bands, team colours and water, without importing the models again. For batch mode:
+        /// The kit's look put on its materials and the biome (road bands, team colours, water, night air) without importing
+        /// the models again. Runs by itself once per LookVersion (see LookUpkeep). For batch mode:
         /// -executeMethod CarParty.TrackGen.EditorTools.GulfNightKit.ApplyShaders
         /// </summary>
         public static void ApplyShaders()
@@ -266,100 +267,107 @@ namespace CarParty.TrackGen.EditorTools
             var materials = new Dictionary<string, Material>();
             foreach (var (name, look) in Looks) materials[name] = Lit(name, look.colour, look.smooth, look.metal, look.glow);
             materials["GV_PalmLeaf"].SetFloat("_Cull", 0f);
-            ShadeKit(materials);
+            var fence = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialsFolder}/GV_Fence.mat");
+            if (fence) FenceLook(fence);
             var venue = biome.venue ??= new TrackVenue();
             venue.bands = Bands();
             venue.pit.teamColours = TeamColours();
             venue.surroundings.waterMaterial = WaterMaterial();
+            Night(venue.atmosphere ??= new VenueAtmosphere());
             EditorUtility.SetDirty(biome);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[TrackGen] Gulf Night: Race Marina shaders on its materials ({BiomePath}).");
+            Debug.Log($"[TrackGen] Gulf Night: look applied to its materials ({BiomePath}).");
         }
 
-        const string ShaderPrefix = "CarParty/Race Marina ";
+        /// <summary>Bump when Looks, Bands or Night change: the editor applies them once more on its own.</summary>
+        const int LookVersion = 2;
 
-        /// <summary>The road's bands: night asphalt, kerbs, lines, painted run-off, the verge, the precast walls.</summary>
+        [InitializeOnLoad]
+        static class LookUpkeep
+        {
+            static LookUpkeep() => EditorApplication.delayCall += Run;
+
+            static void Run()
+            {
+                if (Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode) return;
+                if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+                {
+                    EditorApplication.delayCall += Run;
+                    return;
+                }
+                string key = "CarParty.GulfNightLook@" + Application.dataPath;
+                if (EditorPrefs.GetInt(key, 0) == LookVersion) return;
+                if (!AssetDatabase.LoadAssetAtPath<TrackBiome>(BiomePath)) return;
+                try
+                {
+                    ApplyShaders();
+                    EditorPrefs.SetInt(key, LookVersion);
+                }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+        }
+
+        /// <summary>Night, as the art rules have it: sun 42° pale blue 0.58, blue ambient, nothing pitch black.</summary>
+        static void Night(VenueAtmosphere a)
+        {
+            a.enabled = true;
+            a.sky = VenueSky.Night;
+            a.sunAngles = new Vector3(42f, -60f, 0f);
+            a.sunColour = new Color(0.72f, 0.8f, 1f);
+            a.sunIntensity = 0.58f;
+            a.fogColour = new Color(0.2f, 0.25f, 0.36f);
+            a.fogDensity = 0.0011f;
+            a.skyColour = new Color(0.16f, 0.22f, 0.36f);
+            a.ambientSky = new Color(0.36f, 0.42f, 0.6f);
+            a.ambientEquator = new Color(0.32f, 0.36f, 0.48f);
+            a.ambientGround = new Color(0.2f, 0.21f, 0.26f);
+            a.ambientIntensity = 1f;
+        }
+
+        // the race tracks' own materials (TrackGen/Materials/Race), shared with Meadow
+        const string RaceFolder = "Assets/_Game/TrackGen/Materials/Race";
+        static Material Race(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{RaceFolder}/{name}.mat");
+
+        /// <summary>The road's bands: the race tracks' asphalt, kerbs, lines and walls; teal painted run-off on the same shader.</summary>
         static VenueBandLook Bands()
         {
-            var runoff = Shaded(Painted("GV_Runoff", RunoffTexture()), "Runoff", m =>
-            {
-                m.SetColor("_BaseColor", new Color(0.02f, 0.47f, 0.5f));
-                m.SetColor("_BandColor", new Color(0.05f, 0.6f, 0.62f));
-                m.SetFloat("_Smoothness", 0.38f);
-            });
+            var runoff = RaceRunoff();
             return new VenueBandLook
             {
-                asphalt = Own("GV_Asphalt", "Asphalt", m =>
-                {
-                    m.SetColor("_BaseColor", new Color(0.27f, 0.27f, 0.28f));
-                    m.SetFloat("_Smoothness", 0.3f);
-                    m.SetFloat("_Wet", 0.4f);
-                }),
-                kerb = Own("GV_Kerb", "Kerb", m =>
-                {
-                    m.SetColor("_BaseColor", new Color(0.75f, 0.07f, 0.06f));
-                    m.SetColor("_StripeColor", new Color(0.9f, 0.9f, 0.88f));
-                    m.SetFloat("_BlockLength", 1.5f); // as the generator's kerb texture: 3 m a red and white pair
-                }),
-                edgeLine = Own("GV_Line", "Line", m => m.SetColor("_BaseColor", new Color(0.88f, 0.88f, 0.86f))),
+                asphalt = Race("M_Race_Meadow_Asphalt"),
+                kerb = Race("M_Race_Meadow_Kerb"),
+                edgeLine = Race("M_Race_Meadow_EdgeLine"),
                 runoff = runoff,
                 gravel = runoff, // a slow corner's trap is painted asphalt here too
                 grass = Painted("GV_Verge", NoiseTexture("T_GV_Verge", new Color(0.13f, 0.42f, 0.24f), new Color(0.16f, 0.5f, 0.28f), 5)),
-                concreteWall = Shaded(Lit("GV_Wall", new Color(0.9f, 0.9f, 0.88f), 0.2f, 0f, Color.black), "Concrete", m =>
-                {
-                    m.SetFloat("_Joints", 1f);
-                    m.SetFloat("_SectionLength", 4f);
-                }),
+                concreteWall = Race("M_Race_Concrete"),
             };
         }
 
-        /// <summary>The pit bays' colours as glossy painted panels.</summary>
-        static Material[] TeamColours() =>
-            Array.ConvertAll(Teams, t => Shaded(Lit(t.name, t.colour, 0.45f, 0.2f, Color.black), "Team Panel", TeamPanel));
-
-        static void TeamPanel(Material m)
+        /// <summary>The Meadow run-off (Race Asphalt, painted) in the marina's teal.</summary>
+        static Material RaceRunoff()
         {
-            m.SetFloat("_Smoothness", 0.78f);
-            m.SetFloat("_Metallic", 0.2f);
-        }
-
-        /// <summary>The model materials that take the track's shaders: the stands' concrete and the garages' default team slot.</summary>
-        static void ShadeKit(Dictionary<string, Material> materials)
-        {
-            Shaded(materials["GV_Concrete"], "Concrete", m =>
+            var source = Race("M_Race_Meadow_Runoff");
+            if (!source) return null;
+            string path = $"{MaterialsFolder}/GV_Runoff.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
             {
-                m.SetFloat("_Joints", 0f);
-                m.SetFloat("_Stains", 0.35f);
-            });
-            Shaded(materials["GV_Team"], "Team Panel", TeamPanel);
-        }
-
-        /// <summary><paramref name="material"/> on the track's shader <paramref name="shader"/>, its colour kept, <paramref name="set"/> applied.</summary>
-        static Material Shaded(Material material, string shader, Action<Material> set = null)
-        {
-            var found = Shader.Find(ShaderPrefix + shader);
-            if (!material || !found) return material;
-            if (material.shader != found) material.shader = found;
+                material = new Material(source) { name = "GV_Runoff" };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = source.shader;
             material.shaderKeywords = Array.Empty<string>();
-            set?.Invoke(material);
+            material.CopyPropertiesFromMaterial(source);
+            material.SetColor("_PaintColor", new Color(0.05f, 0.55f, 0.58f));
+            material.enableInstancing = true;
             EditorUtility.SetDirty(material);
             return material;
         }
 
-        /// <summary>A material of the kit's own on one of the track's shaders, made if missing.</summary>
-        static Material Own(string name, string shader, Action<Material> set)
-        {
-            string path = $"{MaterialsFolder}/{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!material)
-            {
-                var found = Shader.Find(ShaderPrefix + shader);
-                if (!found) return null;
-                material = new Material(found) { name = name, enableInstancing = true };
-                AssetDatabase.CreateAsset(material, path);
-            }
-            return Shaded(material, shader, set);
-        }
+        /// <summary>The pit bays' colours as flat painted panels.</summary>
+        static Material[] TeamColours() =>
+            Array.ConvertAll(Teams, t => Lit(t.name, t.colour, 0.3f, 0f, Color.black));
 
         static ScatterRule Palm(string name, string model, float spacing, float density) => new()
         {
@@ -407,8 +415,8 @@ namespace CarParty.TrackGen.EditorTools
         static Material WaterMaterial()
         {
             string path = $"{MaterialsFolder}/GV_Water.mat";
-            var shader = Shader.Find(ShaderPrefix + "Water");
-            if (!shader) return Lit("GV_Water", new Color(0.04f, 0.2f, 0.25f), 0.93f, 0.15f, Color.black);
+            var shader = Shader.Find("CarParty/Race Marina Water");
+            if (!shader) return Lit("GV_Water", new Color(0.04f, 0.2f, 0.25f), 0.85f, 0f, Color.black);
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             bool fresh = !material;
             if (fresh) material = new Material(shader) { name = "GV_Water" };
@@ -418,12 +426,12 @@ namespace CarParty.TrackGen.EditorTools
 
             material.SetColor("_BaseColor", new Color(0.03f, 0.1f, 0.13f, 1f));
             material.SetColor("_ShallowColor", new Color(0.1f, 0.3f, 0.3f, 1f));
-            material.SetColor("_HorizonGlow", new Color(0.75f, 0.5f, 0.35f, 1f));
+            material.SetColor("_HorizonGlow", new Color(0.35f, 0.45f, 0.65f, 1f)); // night: pale blue, not dusk peach
             material.SetColor("_FoamColor", new Color(0.8f, 0.82f, 0.8f, 1f));
             material.SetFloat("_DepthFade", 3f);
             material.SetFloat("_Clarity", 1.2f);
             material.SetFloat("_Smoothness", 0.94f);
-            material.SetFloat("_CityLights", 2.2f);
+            material.SetFloat("_CityLights", 1f);
             material.SetFloat("_CityHeight", 0.07f);
             material.SetFloat("_RippleSize", 2.5f);
             material.SetFloat("_RippleStrength", 0.16f);
@@ -438,19 +446,6 @@ namespace CarParty.TrackGen.EditorTools
             return material;
         }
 
-        /// <summary>Teal paint with wide diagonal bands of a lighter teal and a little grit; 8 m a tile.</summary>
-        static Texture2D RunoffTexture() => SaveTexture("T_GV_Runoff", 256, (x, y, size) =>
-        {
-            float u = (float)x / size, v = (float)y / size;
-            float band = Mathf.Repeat((u + v) * 4f, 1f); // four diagonal bands a tile
-            float edge = Mathf.SmoothStep(0f, 1f, Mathf.Abs(band - 0.5f) * 2f);
-            var dark = new Color(0.02f, 0.47f, 0.5f);
-            var light = new Color(0.05f, 0.6f, 0.62f);
-            float grit = Mathf.PerlinNoise(x * 0.35f, y * 0.35f) * 0.08f - 0.04f;
-            var c = Color.Lerp(light, dark, edge > 0.55f ? 1f : 0f);
-            return (Color32)new Color(c.r + grit, c.g + grit, c.b + grit);
-        });
-
         /// <summary>Diamond wire mesh, cut out; seen from both sides. UVs are metres.</summary>
         static Material FenceMaterial()
         {
@@ -461,8 +456,9 @@ namespace CarParty.TrackGen.EditorTools
                 bool rail = y < 2; // a horizontal tension wire every metre
                 return wire || rail ? new Color32(150, 155, 160, 255) : new Color32(150, 155, 160, 0);
             });
-            var material = Lit("GV_Fence", Color.white, 0.4f, 0.6f, Color.black);
+            var material = Lit("GV_Fence", Color.white, 0.3f, 0f, Color.black);
             material.SetTexture("_BaseMap", texture);
+            FenceLook(material);
             material.SetTextureScale("_BaseMap", Vector2.one);
             material.SetFloat("_AlphaClip", 1f);
             material.SetFloat("_Cutoff", 0.5f);
@@ -472,6 +468,14 @@ namespace CarParty.TrackGen.EditorTools
             material.SetFloat("_Cull", 0f);
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        /// <summary>Painted wire: no metal, matte.</summary>
+        static void FenceLook(Material material)
+        {
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", 0.3f);
+            EditorUtility.SetDirty(material);
         }
 
         static Material Painted(string name, Texture2D texture)
@@ -516,6 +520,12 @@ namespace CarParty.TrackGen.EditorTools
                 var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
                 material = new Material(shader) { name = name };
                 AssetDatabase.CreateAsset(material, path);
+            }
+            else if (Shader.Find("Universal Render Pipeline/Lit") is { } lit && material.shader != lit)
+            {
+                // off the retired Race Marina shaders
+                material.shader = lit;
+                material.shaderKeywords = Array.Empty<string>();
             }
             material.SetColor("_BaseColor", colour);
             material.SetColor("_Color", colour);

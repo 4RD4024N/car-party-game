@@ -21,14 +21,12 @@ namespace CarParty.EditorTools
     public static class DriftTeaBuilder
     {
         /// <summary>Raise to force a rebuild.</summary>
-        const int Version = 1;
+        const int Version = 2; // 2: dry road, no drizzle, track palette
         static readonly Vector3 Center = new(-1400f, 300f, -2600f);
         const string ScenesFolder = "Assets/_Game/Scenes/Maps";
         const string Folder = "Assets/_Game/Art/Drift/TeaGenerated";
         const string Surfaces = "Assets/_Game/Art/Surfaces";
         const string Models = "Assets/_Game/Art/Arenas";
-        const string PaletteTexture = "Assets/_Game/Art/City/city_palette.png";
-        const string PaletteMaterial = "Assets/_Game/Materials/CityPalette.mat";
         const string RootPrefix = "Drift Tea #";
 
         static DriftCourse Course => DriftCourses.Pass;
@@ -116,7 +114,7 @@ namespace CarParty.EditorTools
             BuildTerrain(root, land, look, baked);
             Horizon(root, kit, look);
             Fog(root, land);
-            Drizzle(root, land, look);
+            // no drizzle: the art rules keep every map dry
             Marshals(root, track, road);
             Atmosphere(root);
 
@@ -151,29 +149,8 @@ namespace CarParty.EditorTools
             AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
         }
 
-        static Material Palette()
-        {
-            string path = Folder + "/TeaPalette.mat";
-            var source = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterial);
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = source ? new Material(source) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(m, path);
-            }
-            else if (source)
-            {
-                m.shader = source.shader;
-                m.CopyPropertiesFromMaterial(source);
-            }
-            if (!source)
-            {
-                m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexture));
-                m.SetFloat("_Smoothness", 0.15f);
-            }
-            EditorUtility.SetDirty(m);
-            return m;
-        }
+        // the race tracks' palette (Map Track Palette), not CityPalette
+        static Material Palette() => PrototypeBuilder.ParkTrackPalette();
 
         sealed class Part
         {
@@ -313,8 +290,9 @@ namespace CarParty.EditorTools
                     AssetDatabase.CreateAsset(Road, roadPath);
                 }
                 else Road.CopyPropertiesFromMaterial(kit.Asphalt);
-                Road.SetColor("_BaseColor", new Color(0.62f, 0.63f, 0.66f));
-                Road.SetFloat("_Smoothness", 0.58f);
+                // dry slate asphalt (the name stays for the asset's links)
+                Road.SetColor("_BaseColor", new Color(0.27f, 0.29f, 0.33f));
+                Road.SetFloat("_Smoothness", 0.3f);
                 EditorUtility.SetDirty(Road);
 
                 string rainPath = Folder + "/Drizzle.mat";
@@ -1749,43 +1727,6 @@ namespace CarParty.EditorTools
                 FxLibrary.Dress(system, FxKind.Smoke, 0.3f);
                 go.GetComponent<ParticleSystemRenderer>().sharedMaterial = smoke;
             }
-        }
-
-        static void Drizzle(Transform root, Land land, Look look)
-        {
-            var go = new GameObject("Drizzle");
-            go.transform.SetParent(root, false);
-            go.transform.localPosition = Vector3.up * 60f;
-            var system = go.AddComponent<ParticleSystem>();
-            var main = system.main;
-            main.loop = true;
-            main.prewarm = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.3f);
-            main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.022f, 0.035f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.82f, 0.88f, 0.92f, 0.34f));
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 700;
-            var emission = system.emission;
-            emission.rateOverTime = 480f;
-            var shape = system.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(46f, 1f, 46f);
-            var velocity = system.velocityOverLifetime;
-            velocity.enabled = true;
-            velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = new ParticleSystem.MinMaxCurve(1.1f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-15f);
-            velocity.z = new ParticleSystem.MinMaxCurve(0.5f);
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.velocityScale = 0.05f;
-            renderer.lengthScale = 1f;
-            renderer.sharedMaterial = look.Rain;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            var middle = root.position + new Vector3(land.middle.x, 0f, land.middle.y);
-            go.AddComponent<DriftTeaDrizzle>().Configure(middle, 900f);
         }
 
         static readonly (Vector3 sun, Color sunColour, float intensity, Color fog, float density, Color sky, Color ambientSky, Color equator, Color ground, float ambient) Air =

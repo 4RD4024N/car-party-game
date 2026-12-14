@@ -85,13 +85,13 @@ MonoBehaviour:
   venue:
     enabled: 1
     bands:
-      asphalt: {fileID: 2100000, guid: 82cfd5dd88718674ebb2c22bb768514e, type: 2}
-      kerb: {fileID: 2100000, guid: 55ea53298fc4e5d43b21d30395ad6cd7, type: 2}
+      asphalt: {fileID: 2100000, guid: 5ec19cee101f9714cb872596276fe477, type: 2}
+      kerb: {fileID: 2100000, guid: d80762fb68975b4429cd7010268e69b5, type: 2}
       runoff: {fileID: 2100000, guid: ca85e321e3d594375afd2d30e54d9153, type: 2}
       gravel: {fileID: 2100000, guid: ca85e321e3d594375afd2d30e54d9153, type: 2}
       grass: {fileID: 2100000, guid: 055c5d80a7dca4f09bc986c03166298b, type: 2}
-      edgeLine: {fileID: 2100000, guid: 46067ed3e43e9a140b758fa86bcfc00e, type: 2}
-      concreteWall: {fileID: 2100000, guid: e9ce1ac55e7d848b483ed30576cbb924, type: 2}
+      edgeLine: {fileID: 2100000, guid: 0c4fead0266dd5d45a030551b4de622f, type: 2}
+      concreteWall: {fileID: 2100000, guid: 27b781e7d37034a4c993657807c83ccf, type: 2}
     floodlights:
       enabled: 1
       mast: {fileID: 919132149155446097, guid: 539ea2c4b6fce4b878a7e36882c9b58b, type: 3}
@@ -195,14 +195,14 @@ MonoBehaviour:
       yachtCount: 14
     atmosphere:
       enabled: 1
-      sky: 3
-      sunAngles: {x: 6, y: -60, z: 0}
-      sunColour: {r: 1, g: 0.55, b: 0.32, a: 1}
-      sunIntensity: 0.55
-      fogColour: {r: 0.62, g: 0.42, b: 0.4, a: 1}
+      sky: 4
+      sunAngles: {x: 42, y: -60, z: 0}
+      sunColour: {r: 0.72, g: 0.8, b: 1, a: 1}
+      sunIntensity: 0.58
+      fogColour: {r: 0.2, g: 0.25, b: 0.36, a: 1}
       fogDensity: 0.0011
-      skyColour: {r: 0.42, g: 0.32, b: 0.42, a: 1}
-      ambientSky: {r: 0.42, g: 0.38, b: 0.55, a: 1}
-      ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
-      ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
+      skyColour: {r: 0.16, g: 0.22, b: 0.36, a: 1}
+      ambientSky: {r: 0.36, g: 0.42, b: 0.6, a: 1}
+      ambientEquator: {r: 0.32, g: 0.36, b: 0.48, a: 1}
+      ambientGround: {r: 0.2, g: 0.21, b: 0.26, a: 1}
       ambientIntensity: 1

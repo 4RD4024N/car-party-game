@@ -21,7 +21,7 @@ namespace CarParty.EditorTools
     public static class DriftMapBuilder
     {
         /// <summary>Raise when the builder makes the maps differently: they are built again.</summary>
-        const int Version = 3;
+        const int Version = 4; // 4: art rules, matte paint, flat verge/wood/paddock
         static readonly Vector3 Center = new(-1400f, 300f, -2600f);
         const string ScenesFolder = "Assets/_Game/Scenes/Maps";
         const string Art = "Assets/_Game/Art/Drift";
@@ -237,7 +237,7 @@ namespace CarParty.EditorTools
             {
                 folder = spec.Folder;
                 bool pass = spec.theme == Theme.Pass;
-                Verge = Surface("Verge", pass ? "Gravel" : "Dirt", pass ? new Color(0.78f, 0.76f, 0.72f) : new Color(0.86f, 0.7f, 0.56f), 0.12f);
+                Verge = Flat("Verge", pass ? new Color(0.6f, 0.58f, 0.55f) : new Color(0.68f, 0.5f, 0.34f));
                 Steel = Paint("Guardrail_Steel", new Color(0.72f, 0.74f, 0.76f), 0.6f, 0.75f);
                 Post = Paint("Guardrail_Post", new Color(0.32f, 0.33f, 0.35f), 0.4f, 0.5f);
                 Bark = Paint("Bark", new Color(0.3f, 0.21f, 0.14f), 0.1f);
@@ -246,12 +246,12 @@ namespace CarParty.EditorTools
                 Rock = Surface("Rock", "RockCliff", pass ? new Color(0.62f, 0.62f, 0.64f) : new Color(0.78f, 0.42f, 0.28f), 0.1f, 0.25f);
                 Scrub = Paint("Scrub", new Color(0.42f, 0.36f, 0.22f), 0.1f);
                 Cactus = Paint("Cactus", new Color(0.24f, 0.42f, 0.24f), 0.25f);
-                Wood = Surface("Wood", "WoodPlanks", new Color(0.72f, 0.58f, 0.44f), 0.15f, 0.5f);
+                Wood = Flat("Wood", new Color(0.56f, 0.4f, 0.25f));
                 Roof = Paint("Roof", new Color(0.36f, 0.16f, 0.12f), 0.3f);
                 Timber = Paint("Timber", new Color(0.46f, 0.32f, 0.2f), 0.15f);
-                Tyre = Paint("Tyre", new Color(0.06f, 0.06f, 0.07f), 0.2f);
+                Tyre = Paint("Tyre", new Color(0.1f, 0.12f, 0.17f), 0.2f);
                 Horizon = Paint("Horizon", pass ? new Color(0.36f, 0.42f, 0.46f) : new Color(0.62f, 0.36f, 0.24f), 0.05f);
-                Slab = Surface("Paddock", "Concrete", new Color(0.7f, 0.69f, 0.66f), 0.2f);
+                Slab = Flat("Paddock", new Color(0.66f, 0.65f, 0.62f));
                 Tank = Paint("Tank", new Color(0.78f, 0.78f, 0.74f), 0.4f, 0.4f);
                 if (pass)
                 {
@@ -287,9 +287,21 @@ namespace CarParty.EditorTools
                     m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                     AssetDatabase.CreateAsset(m, path);
                 }
+                // painted, never metal (art rules: metallic 0, smoothness about 0.3)
                 m.SetColor("_BaseColor", color);
-                m.SetFloat("_Smoothness", smoothness);
-                m.SetFloat("_Metallic", metallic);
+                m.SetFloat("_Smoothness", Mathf.Min(smoothness, 0.3f));
+                m.SetFloat("_Metallic", 0f);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
+            // one flat colour: no photo texture set or normal map
+            Material Flat(string name, Color color)
+            {
+                var m = Paint(name, color, 0.3f);
+                foreach (var map in new[] { "_BaseMap", "_MainTex", "_BumpMap" }) m.SetTexture(map, null);
+                m.SetTextureScale("_BaseMap", Vector2.one);
+                m.DisableKeyword("_NORMALMAP");
                 EditorUtility.SetDirty(m);
                 return m;
             }
@@ -1499,8 +1511,8 @@ namespace CarParty.EditorTools
                 AssetDatabase.CreateAsset(m, path);
             }
             m.SetColor("_BaseColor", color);
-            m.SetFloat("_Smoothness", smoothness);
-            m.SetFloat("_Metallic", metallic);
+            m.SetFloat("_Smoothness", Mathf.Min(smoothness, 0.3f)); // painted, never metal
+            m.SetFloat("_Metallic", 0f);
             if (emission.HasValue)
             {
                 m.EnableKeyword("_EMISSION");
