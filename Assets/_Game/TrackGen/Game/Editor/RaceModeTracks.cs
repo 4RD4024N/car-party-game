@@ -24,8 +24,6 @@ namespace CarParty.TrackGen.Game.EditorTools
         const string PlaygroundPath = "Assets/_Game/Scenes/Playground.unity";
         const string AsphaltPath = MaterialsFolder + "/M_TrackGen_Asphalt.mat";
         const string AsphaltTextures = "Assets/_Game/Art/Surfaces/Asphalt/Asphalt_";
-        const string BannerMaterialPath = "Assets/_Game/Materials/GateBanner.mat";
-        const string PillarMaterialPath = MaterialsFolder + "/M_TrackGen_Concrete.mat";
         const string PineBiomePath = BiomesFolder + "/Biome_PineHills.asset";
         const string MeadowBiomePath = BiomesFolder + "/Biome_Meadow.asset";
         const string GulfBiomePath = CarParty.TrackGen.EditorTools.GulfNightKit.BiomePath;
@@ -288,8 +286,6 @@ namespace CarParty.TrackGen.Game.EditorTools
             var race = go.AddComponent<TrackRaceSetup>();
             var so = new SerializedObject(race);
             so.FindProperty("trackName").stringValue = preset.name;
-            so.FindProperty("pillarMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(PillarMaterialPath);
-            so.FindProperty("bannerMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(BannerMaterialPath);
             so.ApplyModifiedPropertiesWithoutUndo();
             if (asphalt) generator.SetBandMaterial(BandType.Asphalt, asphalt);
             CarParty.TrackGen.EditorTools.TrackGenMenu.FillMissingMaterials(generator);

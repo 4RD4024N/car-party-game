@@ -41,6 +41,8 @@ namespace CarParty.TrackGen
     {
         public Pose[] gates = Array.Empty<Pose>();
         public float[] gateHalfWidths = Array.Empty<float>(); // out to the barriers, the wider side
+        public float[] gateLegLeft = Array.Empty<float>(), gateLegRight = Array.Empty<float>(); // the arch's legs: just off the road, clear of the kerb
+        public float startLeft, startRight; // the road's edges at the start line
         public int[] gateSamples = Array.Empty<int>();
         public Pose[] spawns = Array.Empty<Pose>();
         public float fallY;
@@ -105,6 +107,11 @@ namespace CarParty.TrackGen
             layout.gateSamples = gateSamples.ToArray();
             layout.gates = new Pose[gateSamples.Count];
             layout.gateHalfWidths = new float[gateSamples.Count];
+            layout.gateLegLeft = new float[gateSamples.Count];
+            layout.gateLegRight = new float[gateSamples.Count];
+            var first = samples[gateSamples[0]];
+            layout.startLeft = first.widthLeft;
+            layout.startRight = first.widthRight;
             for (int g = 0; g < gateSamples.Count; g++)
             {
                 var s = samples[gateSamples[g]];
@@ -114,6 +121,8 @@ namespace CarParty.TrackGen
                 float left = s.widthLeft + sec.left.Beyond + sec.left.barrierGap;
                 float right = s.widthRight + sec.right.Beyond + sec.right.barrierGap;
                 layout.gateHalfWidths[g] = Mathf.Max(left, right);
+                layout.gateLegLeft[g] = LegAt(s.widthLeft, left);
+                layout.gateLegRight[g] = LegAt(s.widthRight, right);
             }
             if (layout.gates.Length < 3)
                 issues?.Add(new TrackIssue(TrackIssueSeverity.Error, 0, 0, "The race needs at least 3 gates: make the track longer."));
@@ -160,6 +169,9 @@ namespace CarParty.TrackGen
             }
             return layout;
         }
+
+        // past the kerb, but this side of the barrier where that stands close
+        static float LegAt(float road, float barrier) => Mathf.Max(road + 0.7f, Mathf.Min(road + 2.2f, barrier - 0.7f));
 
         static Quaternion Facing(TrackSample s)
         {

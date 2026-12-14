@@ -84,8 +84,8 @@ namespace CarParty.Tests
             var host = Snapshot(race);
             Assert.AreEqual(1, host.ranks.Count(r => r.Player == player), "the local player has a row");
             Assert.AreEqual("hud.race.gate", host.personal.Sub.Key);
-            Assert.AreEqual(3f, host.personal.Sub.A, "two gates passed: the third is next");
-            Assert.AreEqual(gates.Count, (int)host.personal.Sub.B);
+            Assert.AreEqual(2f, host.personal.Sub.A, "start line and gate 1 passed: gate 2 is next");
+            Assert.AreEqual(gates.Count - 1, (int)host.personal.Sub.B);
             Assert.AreEqual("hud.race.lap", host.objective.Counters.Single().Key);
             Assert.AreEqual(1, host.arrows.Count, "the next gate");
             Assert.AreEqual(gates[2 % gates.Count].position, host.arrows[0].Position);

@@ -24,6 +24,8 @@
   "hud.race.finallap.big": "FINAL LAP!",
   "hud.race.wrongway": "WRONG WAY",
   "hud.race.wrongway.sub": "Turn around or press {Reset}",
+  "hud.race.missed": "GATE MISSED",
+  "hud.race.missed.sub": "Go back for it or press {Reset}",
   "hud.hint.reset": "{Reset}: Back on track",
   "hud.team.red": "▲ RED",
   "hud.team.blue": "● BLUE",

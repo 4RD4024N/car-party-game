@@ -34,8 +34,12 @@ namespace CarParty.Modes
         [SerializeField] Renderer[] gateHighlights = Array.Empty<Renderer>();
         [SerializeField] Color nextGateColor = new(1f, 0.85f, 0.2f);
         [SerializeField] Color otherGateColor = new(0.35f, 0.35f, 0.4f);
+        [SerializeField] Color passedGateColor = new(0.24f, 0.88f, 0.36f);
 
         readonly Dictionary<NetworkPlayer, int> progress = new();
+        // host: where each car was at the last look, so a gate stepped over in one slow frame still counts
+        readonly Dictionary<NetworkPlayer, Vector3> lastSeen = new();
+        const float SteppedOver = 25f; // further than this between two looks is a teleport, not driving
         // bots: progress along the centre line, and since when it hasn't advanced
         readonly Dictionary<NetworkPlayer, int> pathCursor = new();
         readonly Dictionary<NetworkPlayer, (int best, float since)> botHeadway = new();
@@ -47,6 +51,12 @@ namespace CarParty.Modes
         // own car: final lap flash and wrong-way warning
         int cueValue = -1;
         float finalLapUntil, wrongWayFor, stillFor;
+        // own car: driven past the gate it was due at; the gate just passed lights green for a moment
+        readonly RaceGateWatch gateWatch = new();
+        const float GreenFor = 1.2f;
+        int greenGate = -1;
+        float greenUntil;
+        int highlightedGreen = -1;
         // own plate: last place shown and until when the change arrow stays
         int hudShownRank;
         int hudTrend;
@@ -152,6 +162,7 @@ namespace CarParty.Modes
         {
             base.BeginRound(players);
             progress.Clear();
+            lastSeen.Clear();
             pathCursor.Clear();
             botHeadway.Clear();
             botTurn.Clear();
@@ -184,8 +195,11 @@ namespace CarParty.Modes
 
                 int passed = progress.GetValueOrDefault(p);
                 var gate = gates[passed % gates.Length];
+                Vector3 here = p.transform.position;
+                Vector3 before = lastSeen.TryGetValue(p, out var seen) && !p.TeleportPending && (seen - here).sqrMagnitude < SteppedOver * SteppedOver ? seen : here;
+                lastSeen[p] = here;
                 bool through = track != null
-                    ? track.IsThroughGate(passed % gates.Length, p.transform.position)
+                    ? track.WentThroughGate(passed % gates.Length, before, here)
                     : Vector3.Distance(p.transform.position, gate.position) <= checkpointRadius;
                 if (!through) continue;
 
@@ -298,6 +312,7 @@ namespace CarParty.Modes
         {
             finishers.Remove(player);
             progress.Remove(player);
+            lastSeen.Remove(player);
             pathCursor.Remove(player);
             botHeadway.Remove(player);
             botTurn.Remove(player);
@@ -398,9 +413,11 @@ namespace CarParty.Modes
                 return;
             }
             into.Main = new HudText("hud.race.rank", rank, order.Count);
-            into.Sub = passed == 0 ? new HudText("hud.race.start")
-                : passed == total - 1 ? new HudText("hud.race.finishline")
-                : new HudText("hud.race.gate", passed % gates.Length + 1, gates.Length);
+            // the start line has no number, the gates after it count from 1
+            int due = passed % gates.Length;
+            into.Sub = passed == total - 1 ? new HudText("hud.race.finishline")
+                : due == 0 ? new HudText("hud.race.start")
+                : new HudText("hud.race.gate", due, gates.Length - 1);
 
             // place won or lost: arrow for a moment
             if (hudShownRank > 0 && rank > 0 && rank != hudShownRank)
@@ -412,7 +429,7 @@ namespace CarParty.Modes
             into.Trend = Time.time < hudTrendUntil ? hudTrend : 0;
 
             // back on track only when it helps: turned round, or stuck a while
-            if (wrongWayFor > 1.2f || stillFor > 3f) into.Hint = new HudText("hud.hint.reset");
+            if (gateWatch.Missed || wrongWayFor > 1.2f || stillFor > 3f) into.Hint = new HudText("hud.hint.reset");
         }
 
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
@@ -437,6 +454,8 @@ namespace CarParty.Modes
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             if (!local) return default;
+            // before the wrong way: turning back for a missed gate is the right thing to do
+            if (gateWatch.Missed) return (new HudText("hud.race.missed"), new HudText("hud.race.missed.sub"));
             if (wrongWayFor > 1.2f) return (new HudText("hud.race.wrongway"), new HudText("hud.race.wrongway.sub"));
             if (Time.time < finalLapUntil) return (new HudText("hud.race.finallap.big"), default);
             return default;
@@ -687,28 +706,7 @@ namespace CarParty.Modes
             player.Teleport(path[i] + Vector3.up * 0.6f, Quaternion.LookRotation(direction.normalized, Vector3.up));
         }
 
-        // closest path point between the last gate passed and the next (before the start: the grid's stretch)
-        static int ClosestOnLeg(RaceTrackSet.Track t, int passed, Vector3 position)
-        {
-            var path = t.path;
-            int n = path.Length, gateCount = t.gates.Length;
-            int start = t.gatePathIndex[(passed - 1 + gateCount) % gateCount];
-            int end = t.gatePathIndex[passed % gateCount];
-            int length = (end - start + n) % n;
-            int best = start;
-            float bestDistance = float.MaxValue;
-            for (int i = 0; i <= length; i++)
-            {
-                int k = (start + i) % n;
-                float d = FlatDistance(path[k], position);
-                if (d < bestDistance)
-                {
-                    bestDistance = d;
-                    best = k;
-                }
-            }
-            return best;
-        }
+        static int ClosestOnLeg(RaceTrackSet.Track t, int passed, Vector3 position) => t.ClosestOnLeg(passed, position);
 
         float StepLength(int i) => Mathf.Max(1f, Vector3.Distance(track.path[i], track.path[(i + 1) % track.path.Length]));
 
@@ -730,15 +728,17 @@ namespace CarParty.Modes
             var gates = GatesOf(shown);
             UpdateCues(racing && gm.State == GameState.Playing, local, shown);
             int next = racing && gates.Length > 0 && local.ModeValue < TotalGatesOf(shown) ? local.ModeValue % gates.Length : -1;
-            if (next == highlighted && shown == highlightedTrack) return;
+            int green = racing && Time.time < greenUntil ? greenGate : -1;
+            if (next == highlighted && shown == highlightedTrack && green == highlightedGreen) return;
             highlighted = next;
             highlightedTrack = shown;
+            highlightedGreen = green;
 
             block ??= new MaterialPropertyBlock();
-            Paint(gateHighlights, shown == null ? next : -1);
+            Paint(gateHighlights, shown == null ? next : -1, shown == null ? green : -1);
             if (tracks)
                 foreach (var t in tracks.Tracks)
-                    Paint(t.banners, t == shown ? next : -1);
+                    Paint(t.banners, t == shown ? next : -1, t == shown ? green : -1);
         }
 
         /// <summary>Local car cues (see <see cref="HudCenter"/>): "SON TUR!" at the last lap's start, and a warning after driving against the road for a while.</summary>
@@ -747,7 +747,8 @@ namespace CarParty.Modes
             if (!playing)
             {
                 cueValue = -1;
-                finalLapUntil = wrongWayFor = stillFor = 0f;
+                finalLapUntil = wrongWayFor = stillFor = greenUntil = 0f;
+                gateWatch.Clear();
                 return;
             }
             int gateCount = GatesOf(shown).Length;
@@ -755,7 +756,20 @@ namespace CarParty.Modes
             if (gateCount > 0 && Laps > 1 && cueValue >= 0 && value > cueValue && value < TotalGatesOf(shown)
                 && LapOf(value, gateCount) == Laps && LapOf(Mathf.Max(1, cueValue), gateCount) < Laps)
                 finalLapUntil = Time.time + 2.5f;
+            // through a gate: it turns green and rings, so passing one is never in doubt
+            if (gateCount > 0 && cueValue >= 0 && value > cueValue && value < TotalGatesOf(shown))
+            {
+                greenGate = (value - 1) % gateCount;
+                greenUntil = Time.time + GreenFor;
+                Audio.SoundBank.Play2D(Audio.SoundBank.Ding, 0.35f);
+            }
             cueValue = value;
+
+            bool racingOn = shown != null && gateCount > 0 && local.IsInWorld && value < TotalGatesOf(shown);
+            bool missedBefore = gateWatch.Missed;
+            if (!racingOn) gateWatch.Clear();
+            else if (gateWatch.Update(shown, value, local.transform.position, Time.deltaTime) && !missedBefore)
+                Audio.SoundBank.Play2D(Audio.SoundBank.Alarm, 0.5f);
 
             bool wrongWay = false;
             if (shown != null && shown.path.Length >= 2 && shown.gatePathIndex.Length >= gateCount && gateCount > 0 && local.Car
@@ -772,12 +786,12 @@ namespace CarParty.Modes
             stillFor = still ? stillFor + Time.deltaTime : 0f;
         }
 
-        void Paint(Renderer[] banners, int next)
+        void Paint(Renderer[] banners, int next, int green)
         {
             for (int i = 0; i < banners.Length; i++)
             {
                 if (!banners[i]) continue;
-                block.SetColor(BaseColorId, i == next ? nextGateColor : otherGateColor);
+                block.SetColor(BaseColorId, i == green && i != next ? passedGateColor : i == next ? nextGateColor : otherGateColor);
                 banners[i].SetPropertyBlock(block);
             }
         }

@@ -12,19 +12,16 @@ namespace CarParty.CombatGen.Game
     public class CombatRaceSetup : MonoBehaviour, ICombatBuildStep
     {
         const string RaceRootName = "Race";
-        const float GateHeight = 5f;
 
         [Tooltip("Shown as the track's name in the race.")]
         [SerializeField] string trackName = "Yeni Harita";
-        [SerializeField] Material pillarMaterial, bannerMaterial, padMaterial;
+        [SerializeField] Material padMaterial;
 
         public string TrackName => string.IsNullOrWhiteSpace(trackName) ? name : trackName;
 
-        public void SetLook(string shownName, Material pillar, Material banner, Material pad)
+        public void SetLook(string shownName, Material pad)
         {
             trackName = shownName;
-            pillarMaterial = pillar;
-            bannerMaterial = banner;
             padMaterial = pad;
         }
 
@@ -46,6 +43,7 @@ namespace CarParty.CombatGen.Game
             root.SetParent(build.root, false);
             var toWorld = build.generator.transform;
 
+            Physics.SyncTransforms(); // the arches and the paint measure the road just built
             var gates = new Transform[layout.gates.Length];
             var banners = new Renderer[layout.gates.Length];
             for (int i = 0; i < gates.Length; i++)
@@ -53,18 +51,8 @@ namespace CarParty.CombatGen.Game
                 var gate = new GameObject(i == 0 ? "Gate_Start" : $"Gate_{i}").transform;
                 gate.SetParent(root, false);
                 gate.SetLocalPositionAndRotation(layout.gates[i].position, layout.gates[i].rotation);
-                float half = layout.gateHalfWidths[i];
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    var pillar = Primitive(PrimitiveType.Cylinder, "Pillar", gate, pillarMaterial);
-                    pillar.localPosition = new Vector3(side * half, GateHeight * 0.5f, 0f);
-                    pillar.localScale = new Vector3(0.6f, GateHeight * 0.5f, 0.6f);
-                }
-                var banner = Primitive(PrimitiveType.Cube, "Banner", gate, bannerMaterial);
-                banner.localPosition = new Vector3(0f, GateHeight, 0f);
-                banner.localScale = new Vector3(half * 2f + 0.5f, 1.2f, 0.4f);
                 gates[i] = gate;
-                banners[i] = banner.GetComponent<Renderer>();
+                banners[i] = RaceGateKit.Arch(gate, i, layout.gateLegLeft[i], layout.gateLegRight[i]);
             }
 
             var spawns = new Transform[layout.spawns.Length];
@@ -75,6 +63,7 @@ namespace CarParty.CombatGen.Game
                 spawn.SetLocalPositionAndRotation(layout.spawns[i].position, layout.spawns[i].rotation);
                 spawns[i] = spawn;
             }
+            RaceGateKit.StartPaint(root, gates[0], layout.startLeft, layout.startRight, spawns);
 
             var path = new Vector3[layout.path.Length];
             for (int i = 0; i < path.Length; i++) path[i] = toWorld.TransformPoint(layout.path[i]);
@@ -216,21 +205,6 @@ namespace CarParty.CombatGen.Game
                 foreach (Transform holder in scattered)
                     ImpactSurfaceTag.Set(holder.gameObject, holder.name.StartsWith("Rock") ? ImpactSurface.Concrete : ImpactSurface.Wood);
             if (build.terrain) ImpactSurfaceTag.Set(build.terrain.gameObject, ImpactSurface.Soft);
-        }
-
-        static Transform Primitive(PrimitiveType type, string name, Transform parent, Material material)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            var collider = go.GetComponent<Collider>();
-            if (collider)
-            {
-                if (Application.isPlaying) Destroy(collider);
-                else DestroyImmediate(collider);
-            }
-            if (material) go.GetComponent<Renderer>().sharedMaterial = material;
-            return go.transform;
         }
     }
 }

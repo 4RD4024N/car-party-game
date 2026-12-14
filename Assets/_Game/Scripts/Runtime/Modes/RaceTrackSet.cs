@@ -37,6 +37,52 @@ namespace CarParty.Modes
                 return Mathf.Abs(local.z) < 5f && Mathf.Abs(local.x) < halfWidth + 0.5f && local.y > -3f && local.y < 8f;
             }
 
+            /// <summary>The car was through the gate at some point between two looks at it (a slow frame may step right over its depth).</summary>
+            public bool WentThroughGate(int index, Vector3 from, Vector3 to)
+            {
+                if (IsThroughGate(index, to)) return true;
+                Vector3 a = gates[index].InverseTransformPoint(from), b = gates[index].InverseTransformPoint(to);
+                if (a.z * b.z >= 0f) return false;
+                Vector3 at = Vector3.Lerp(a, b, a.z / (a.z - b.z));
+                return IsThroughGate(index, gates[index].TransformPoint(at));
+            }
+
+            /// <summary>Metres between two points of the path, on average.</summary>
+            public float PathStep
+            {
+                get
+                {
+                    if (pathStep > 0f || path.Length < 2) return pathStep;
+                    float length = 0f;
+                    for (int i = 0; i < path.Length; i++) length += Vector3.Distance(path[i], path[(i + 1) % path.Length]);
+                    return pathStep = length / path.Length;
+                }
+            }
+            [NonSerialized] float pathStep;
+
+            /// <summary>Closest path point between the last gate passed and the next (before the start: the grid's stretch).</summary>
+            public int ClosestOnLeg(int passed, Vector3 position)
+            {
+                int n = path.Length, gateCount = gates.Length;
+                int start = gatePathIndex[(passed - 1 + gateCount) % gateCount];
+                int end = gatePathIndex[passed % gateCount];
+                int length = (end - start + n) % n;
+                int best = start;
+                float bestDistance = float.MaxValue;
+                for (int i = 0; i <= length; i++)
+                {
+                    int k = (start + i) % n;
+                    Vector3 off = path[k] - position;
+                    float d = off.x * off.x + off.z * off.z;
+                    if (d < bestDistance)
+                    {
+                        bestDistance = d;
+                        best = k;
+                    }
+                }
+                return best;
+            }
+
             public float SqrDistanceTo(Vector3 position)
             {
                 float best = float.MaxValue;

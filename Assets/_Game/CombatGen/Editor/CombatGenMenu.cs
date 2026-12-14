@@ -26,7 +26,6 @@ namespace CarParty.CombatGen.EditorTools
         const string MapsFolder = "Assets/_Game/Scenes/Maps";
         const string PlaygroundPath = "Assets/_Game/Scenes/Playground.unity";
         const string PadMaterialPath = Root + "/Materials/M_CombatGen_BoostPad.mat";
-        const string BannerMaterialPath = "Assets/_Game/Materials/GateBanner.mat";
         /// <summary>Away from the Playground's ground and the other maps (race tracks at -5000/-5000, Dino at 4200/4200).</summary>
         static readonly Vector3 MapPosition = new(-4500f, 100f, 4500f);
 
@@ -99,8 +98,7 @@ namespace CarParty.CombatGen.EditorTools
             generator.RailingMaterial = Load("M_TrackGen_Armco");
             go.AddComponent<CombatDriveSurfaces>();
             go.AddComponent<CarParty.CombatGen.Game.CombatAtmosphereSetup>();
-            go.AddComponent<CombatRaceSetup>().SetLook(shownName, Load("M_TrackGen_Concrete"),
-                AssetDatabase.LoadAssetAtPath<Material>(BannerMaterialPath), PadMaterial());
+            go.AddComponent<CombatRaceSetup>().SetLook(shownName, PadMaterial());
         }
 
         static void Register(string scene, string scenePath)

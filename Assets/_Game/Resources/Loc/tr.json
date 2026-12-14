@@ -24,6 +24,8 @@
   "hud.race.finallap.big": "SON TUR!",
   "hud.race.wrongway": "TERS YÖN",
   "hud.race.wrongway.sub": "Arabanı çevir ya da {Reset}",
+  "hud.race.missed": "KAPIYI KAÇIRDIN",
+  "hud.race.missed.sub": "Kapıya geri dön ya da {Reset}",
   "hud.hint.reset": "{Reset}: Piste dön",
   "hud.team.red": "▲ KIRMIZI",
   "hud.team.blue": "● MAVİ",

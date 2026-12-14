@@ -31,6 +31,12 @@ Asfalt ile çim, kaldırım ve duvar arasında ton farkı uzaktan seçilmeli. Ze
 Kırmızı-beyaz, 1,5 m bloklu, ortası 6 cm bombeli. Oyunun imzasıdır: virajda, adanın çevresinde, duvarın dibinde kullanılır.
 Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçmez. Materyal: pistte `M_Race_*_Kerb`, haritada `Park_Kerb`.
 
+### Yarış kapısı ve start
+- Kapı, start damalısı ve grid kutuları `RaceGateKit` ile kurulur; yeni yarış haritası bunları kullanır, kendi kapısını yapmaz.
+- Kapı sadedir: iki direk, tek renk bant, "CHECKPOINT" yazısı. Süs, ok ve numara eklenmez.
+- Işıklı yüzün rengi anlam taşır: sarı sıradaki kapı, yeşil az önce geçilen, gri diğerleri.
+- Yol boyaları (damalı, grid, ok) ince mesh'tir, decal projector değil: yarış shader'ları decal almaz.
+
 ### Ağaç ve kaya
 - Ağaç: `Art/Drift/PassGenerated/Vegetation/Pine0-2`, `Art/Drift/TeaGenerated/Vegetation/Spruce0-1`. Keskin yüzlü, koyu yeşil
   çamlar. Yuvarlak "lolipop" ağaç modellenmez.
