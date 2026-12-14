@@ -181,7 +181,7 @@ namespace CarParty.UI
             BuildChat();
             BuildResults();
             BuildPad();
-            RegisterMenuSounds();
+            RegisterMenuSounds(root);
             loadingPanel.BringToFront();
             if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
             ApplyOfflineLook();
@@ -195,6 +195,11 @@ namespace CarParty.UI
 
         void OnDestroy()
         {
+            Achievements.Earned -= OnAchievement;
+            if (garage) Destroy(garage.gameObject);
+            if (deviceDoc) Destroy(deviceDoc.gameObject);
+            if (deviceTexture) deviceTexture.Release();
+            if (DeviceRoot == deviceRoot) DeviceRoot = null;
             RoomChat.Changed -= MarkChatDirty;
             Progression.LeveledUp -= OnLeveledUp;
             GameManager.ChaosScored -= OnChaosScored;
@@ -262,13 +267,16 @@ namespace CarParty.UI
             RefreshMenus();
             RefreshPad();
             RefreshHud();
+            TickGarageSite();
             UpdateMenuCamera();
+            TickGarageFade();
         }
 
         static bool OpensByDefault(View v) => v is View.Main or View.Room;
 
         void OnEscape()
         {
+            if (GarageBack()) return;
             switch (view)
             {
                 case View.Main when menuOpen && page != Page.Title:
@@ -329,15 +337,21 @@ namespace CarParty.UI
                     var settingsScroll = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
                     settingsScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                     tabPage.Add(settingsScroll);
-                    BuildSettings(settingsScroll, withControls: true);
+                    if (UseGarage() && view == View.Main) BuildSettingsDrawer(settingsScroll, settingsDrawer);
+                    else BuildSettings(settingsScroll, withControls: true);
                     break;
                 case Page.Stats:
                     Loc.Bind(pageTitle, "ui.page.stats");
                     Show(tabBar, false);
                     tabPage.Clear();
-                    tabPage.Add(BuildStats());
+                    // scrolls, the shelf's screen is shorter than the cards
+                    var statsScroll = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
+                    statsScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+                    statsScroll.Add(BuildStats());
+                    tabPage.Add(statsScroll);
                     break;
             }
+            ApplyGaragePage();
         }
         public bool IsMenuOpen => menuOpen;
 
@@ -401,20 +415,20 @@ namespace CarParty.UI
         Button hovered;
         float lastSliderTick;
 
-        void RegisterMenuSounds()
+        void RegisterMenuSounds(VisualElement on)
         {
-            root.RegisterCallback<PointerOverEvent>(e =>
+            on.RegisterCallback<PointerOverEvent>(e =>
             {
                 var button = PressableAt(e.target as VisualElement);
                 if (button == hovered) return;
                 hovered = button;
                 if (button != null) SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
             });
-            root.RegisterCallback<ClickEvent>(e =>
+            on.RegisterCallback<ClickEvent>(e =>
             {
                 if (PressableAt(e.target as VisualElement) != null) SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
             });
-            root.RegisterCallback<ChangeEvent<float>>(e =>
+            on.RegisterCallback<ChangeEvent<float>>(e =>
             {
                 // sliders only (a scroll view's bar is a slider too)
                 if (e.target is not VisualElement slider || !slider.ClassListContains("slider")) return;
@@ -422,7 +436,7 @@ namespace CarParty.UI
                 lastSliderTick = Time.unscaledTime;
                 SoundBank.PlayUi(SoundBank.UiTick, 0.4f);
             });
-            root.RegisterCallback<ChangeEvent<bool>>(_ => SoundBank.PlayUi(SoundBank.UiClick, 0.6f));
+            on.RegisterCallback<ChangeEvent<bool>>(_ => SoundBank.PlayUi(SoundBank.UiClick, 0.6f));
         }
 
         static Button PressableAt(VisualElement e)

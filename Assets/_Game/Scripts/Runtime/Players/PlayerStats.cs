@@ -12,6 +12,8 @@ namespace CarParty.Players
         public static int MatchesWon => Get("matchWins");
         public static int RoundsPlayed => Get("rounds");
         public static int RoundsWon => Get("roundWins");
+        /// <summary>End-of-match titles (awards) given to the local player.</summary>
+        public static int Titles => Get("titles");
 
         /// <summary>Last new best and when it was set (unscaled time), for the HUD's record line.</summary>
         public static string LastRecord { get; private set; }
@@ -30,6 +32,13 @@ namespace CarParty.Players
         {
             Add("matches", 1);
             if (won) Add("matchWins", 1);
+            Save();
+        }
+
+        public static void AddTitles(int count)
+        {
+            if (count <= 0) return;
+            Add("titles", count);
             Save();
         }
 

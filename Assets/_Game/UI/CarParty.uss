@@ -5149,3 +5149,512 @@
     border-radius: 0;
     background-color: var(--fill-solid);
 }
+
+/* ---- menu garage (GameUI.MenuGarage.cs): the title is a 3D garage. Labels float over its hotspots; the Online, Settings
+   and Stats pages are drawn on its screens (.device-root, a panel of their own in a RenderTexture); the Garage page is a
+   plate on the tool cart beside the lift. ---- */
+
+.title-screen--garage {
+    width: auto;
+    right: 0;
+    padding: 0 0 34px 44px;
+    background-image: none;
+    justify-content: flex-end;
+}
+
+.title-screen--garage > .logo-mark,
+.title-screen--garage > .tagline,
+.title-screen--garage > .menu-btn {
+    display: none;
+}
+
+.title-screen--garage > .title-footer {
+    margin-top: 10px;
+}
+
+.garage-labels {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* a slanted strip over each station; the one with the focus turns yellow and steps up */
+.garage-label-anchor {
+    position: absolute;
+    width: 640px;
+    height: 56px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.garage-label {
+    flex-shrink: 0;
+    height: 48px;
+    margin: 0;
+    padding: 0 30px 0 22px;
+    font-size: var(--fs-sub);
+    letter-spacing: 1px;
+    white-space: nowrap;
+    color: var(--text);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: rgba(17, 18, 22, 0.88);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    transition-property: scale, translate, -unity-background-image-tint-color, color;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.garage-label:hover {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.garage-label--focus,
+.garage-label--focus:hover {
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    scale: 1.08 1.08;
+    translate: 0 -4px;
+}
+
+/* a short yellow line down to the station */
+.garage-label-pin {
+    position: absolute;
+    left: 50%;
+    bottom: -22px;
+    width: 3px;
+    height: 20px;
+    margin-left: -2px;
+    background-color: var(--accent);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.16s;
+}
+
+.garage-label--focus > .garage-label-pin {
+    opacity: 1;
+}
+
+.garage-label-tag {
+    position: absolute;
+    right: 8px;
+    top: -14px;
+    margin: 0;
+    padding: 1px 8px;
+    font-size: var(--fs-caption);
+    letter-spacing: 1px;
+    color: rgb(255, 255, 255);
+    background-color: var(--red);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+/* the question on the exit door */
+.garage-quit {
+    position: absolute;
+    width: 420px;
+    padding: 18px 22px 20px 22px;
+}
+
+.garage-quit-title {
+    font-size: var(--fs-head);
+    margin-bottom: 14px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.garage-quit .btn {
+    margin: 0 4px 0 0;
+}
+
+/* out through the rolled-up door: a dip to black over the cut to the chase camera */
+.garage-fade {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(8, 8, 10);
+}
+
+/* the Garage page: a steel plate on the tool cart, right of the lift */
+.main-panel--cart {
+    left: auto;
+    right: 44px;
+    top: 44px;
+    bottom: 44px;
+    width: 620px;
+    padding: 20px 26px 22px 26px;
+    background-color: rgba(22, 24, 28, 0.93);
+    border-top-width: 6px;
+    border-top-color: var(--accent);
+    border-bottom-width: 3px;
+    border-bottom-color: rgb(52, 56, 64);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-left-color: rgb(58, 62, 70);
+    border-right-color: rgb(58, 62, 70);
+}
+
+.main-panel--cart .page-title {
+    font-size: var(--fs-head);
+}
+
+/* pages on the garage's screens: the panel is the whole screen, a dark glass with a thin status line on top */
+.device-root {
+    background-color: rgb(9, 12, 17);
+}
+
+.device-root .main-panel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    padding: 30px 44px 30px 44px;
+    background-color: rgb(9, 12, 17);
+    border-width: 0;
+    border-top-width: 8px;
+    border-top-color: var(--accent);
+    translate: 0 0;
+    opacity: 1;
+}
+
+.device-root .page-header {
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(40, 46, 56);
+}
+
+.device-root .page-title {
+    font-size: var(--fs-d1);
+}
+
+.device-root .muted {
+    color: rgb(178, 188, 204);
+}
+
+.device-root .list-row {
+    background-color: rgb(20, 25, 33);
+}
+
+/* the tablet is small and close: a little more room at its edges */
+.device-root--tablet .main-panel {
+    padding: 26px 34px 26px 34px;
+}
+
+.device-root--shelf .main-panel {
+    padding: 26px 40px 26px 40px;
+}
+
+/* out through the exit door into the light */
+.garage-white {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(255, 253, 248);
+}
+
+/* bottom-left in the Stats and Garage stations: back, and what the keys do there */
+.garage-hints {
+    position: absolute;
+    left: 44px;
+    bottom: 34px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.garage-hints-text {
+    margin-left: 14px;
+    font-size: var(--fs-small);
+    color: rgb(222, 226, 232);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* the drawer trays: dark foam, a strip of label tape per section like a tool chest's drawers */
+.device-root--tray {
+    background-color: rgb(24, 25, 28);
+}
+
+.device-root--tray .main-panel {
+    padding: 22px 36px 22px 36px;
+    background-color: rgb(24, 25, 28);
+    border-top-width: 0;
+}
+
+.device-root--tray .page-header {
+    border-bottom-width: 0;
+}
+
+.device-root--tray .section {
+    align-self: flex-start;
+    margin-top: 18px;
+    padding: 2px 12px 2px 12px;
+    background-color: rgb(12, 12, 13);
+    color: rgb(244, 244, 240);
+    letter-spacing: 3px;
+    border-radius: 2px;
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(52, 52, 56);
+}
+
+.drawer-bar {
+    flex-direction: row;
+    margin-bottom: 6px;
+}
+
+.drawer-tab {
+    margin-right: 8px;
+}
+
+/* the trophy plaque: a small brass plate beside the trophy */
+.trophy-plaque {
+    position: absolute;
+    width: 440px;
+    padding: 14px 20px 16px 20px;
+    background-color: rgba(28, 22, 14, 0.94);
+    border-width: 2px;
+    border-color: rgb(196, 156, 82);
+    border-radius: 3px;
+}
+
+.trophy-plaque--locked {
+    border-color: rgb(96, 92, 86);
+    background-color: rgba(20, 20, 22, 0.94);
+}
+
+.trophy-plaque-name {
+    font-size: var(--fs-sub);
+    color: rgb(240, 214, 150);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    white-space: normal;
+}
+
+.trophy-plaque--locked .trophy-plaque-name {
+    color: rgb(214, 214, 210);
+}
+
+.trophy-plaque-text {
+    margin-top: 2px;
+    font-size: var(--fs-small);
+    color: rgb(226, 222, 214);
+    white-space: normal;
+}
+
+.trophy-plaque-bar {
+    flex-grow: 1;
+    height: 8px;
+    margin-top: 10px;
+    margin-right: 12px;
+    background-color: rgb(52, 48, 42);
+}
+
+.trophy-plaque-fill {
+    height: 100%;
+    background-color: rgb(214, 172, 86);
+}
+
+.trophy-plaque-progress {
+    margin-top: 6px;
+    font-size: var(--fs-small);
+    color: rgb(240, 214, 150);
+}
+
+.trophy-plaque-new {
+    position: absolute;
+    right: 12px;
+    top: -14px;
+    padding: 1px 10px;
+    font-size: var(--fs-caption);
+    letter-spacing: 1px;
+    color: var(--ink);
+    background-color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+/* the tier: a small tag over the name, and the plate's edge, name and bar in the tier's metal */
+.trophy-plaque-tier {
+    align-self: flex-start;
+    margin-bottom: 4px;
+    padding: 0 8px;
+    font-size: var(--fs-caption);
+    letter-spacing: 2px;
+    color: rgb(20, 18, 16);
+    background-color: rgb(196, 156, 82);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.trophy-plaque--bronze {
+    border-color: rgb(186, 116, 68);
+}
+
+.trophy-plaque--bronze .trophy-plaque-tier, .trophy-plaque--bronze .trophy-plaque-fill {
+    background-color: rgb(204, 132, 80);
+}
+
+.trophy-plaque--bronze .trophy-plaque-name, .trophy-plaque--bronze .trophy-plaque-progress {
+    color: rgb(236, 178, 134);
+}
+
+.trophy-plaque--silver {
+    border-color: rgb(176, 182, 190);
+}
+
+.trophy-plaque--silver .trophy-plaque-tier, .trophy-plaque--silver .trophy-plaque-fill {
+    background-color: rgb(202, 208, 216);
+}
+
+.trophy-plaque--silver .trophy-plaque-name, .trophy-plaque--silver .trophy-plaque-progress {
+    color: rgb(232, 236, 240);
+}
+
+.trophy-plaque--gold {
+    border-color: rgb(214, 170, 72);
+}
+
+.trophy-plaque--gold .trophy-plaque-tier, .trophy-plaque--gold .trophy-plaque-fill {
+    background-color: rgb(236, 190, 84);
+}
+
+.trophy-plaque--gold .trophy-plaque-name, .trophy-plaque--gold .trophy-plaque-progress {
+    color: rgb(250, 222, 150);
+}
+
+.trophy-plaque--diamond {
+    border-color: rgb(120, 200, 240);
+    background-color: rgba(12, 18, 26, 0.95);
+}
+
+.trophy-plaque--diamond .trophy-plaque-tier, .trophy-plaque--diamond .trophy-plaque-fill {
+    background-color: rgb(150, 222, 255);
+}
+
+.trophy-plaque--diamond .trophy-plaque-name, .trophy-plaque--diamond .trophy-plaque-progress {
+    color: rgb(206, 240, 255);
+}
+
+/* not earned yet: the plate goes grey, the tier's tag keeps its colour */
+.trophy-plaque--locked {
+    border-color: rgb(96, 92, 86);
+    background-color: rgba(20, 20, 22, 0.94);
+}
+
+.trophy-plaque--locked .trophy-plaque-name, .trophy-plaque--locked .trophy-plaque-progress {
+    color: rgb(214, 214, 210);
+}
+
+/* the Garage station: the car is the page. A plate by the part being changed, the parts along the bottom, the level
+   top left */
+.garage-editor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.garage-editor-level {
+    position: absolute;
+    left: 44px;
+    top: 40px;
+    width: 420px;
+    padding: 12px 16px 14px 16px;
+    background-color: rgba(17, 18, 22, 0.86);
+}
+
+.garage-editor-level .btn-small {
+    align-self: flex-start;
+    margin-top: 8px;
+}
+
+.garage-editor-plate {
+    position: absolute;
+    width: 460px;
+    padding: 12px 18px 14px 18px;
+    background-color: rgba(17, 18, 22, 0.92);
+    border-left-width: 6px;
+    border-left-color: var(--accent);
+}
+
+.garage-editor-part {
+    font-size: var(--fs-caption);
+    letter-spacing: 2px;
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.garage-editor-line {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.garage-editor-item {
+    flex-grow: 1;
+    margin: 0 10px 0 10px;
+    font-size: var(--fs-head);
+    color: var(--text);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    white-space: nowrap;
+}
+
+.garage-editor-swatch {
+    width: 28px;
+    height: 28px;
+    margin-left: 10px;
+    border-width: 2px;
+    border-color: rgb(230, 230, 230);
+    border-radius: 14px;
+}
+
+.garage-editor-arrow {
+    min-width: 52px;
+}
+
+.garage-editor-summary {
+    margin-top: 6px;
+    white-space: normal;
+}
+
+.garage-editor-count {
+    margin-top: 6px;
+    font-size: var(--fs-caption);
+    color: rgb(160, 166, 176);
+    -unity-text-align: middle-right;
+}
+
+.garage-editor-tabs {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 34px;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.garage-editor-tabs .tab {
+    margin: 0 4px 0 4px;
+}

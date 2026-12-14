@@ -1,0 +1,2998 @@
+{
+ "fbx": "Assets/_Game/Art/MenuGarage/MenuGarage.fbx",
+ "space": "Unity world space of the FBX root at the origin with identity rotation; metres; +Z = roller door (front)",
+ "room": {
+  "x": [
+   -7.0,
+   7.0
+  ],
+  "y": [
+   0,
+   4.5
+  ],
+  "z": [
+   -5.0,
+   6.0
+  ]
+ },
+ "camera_fov_vertical_deg": 55.0,
+ "tris_total": 71746,
+ "door_roller": {
+  "pivot": [
+   0.0,
+   2.95,
+   5.93
+  ],
+  "height": 2.95,
+  "width": 3.4
+ },
+ "drawers": {
+  "nodes": [
+   "Drawer_1",
+   "Drawer_2",
+   "Drawer_3",
+   "Drawer_4"
+  ],
+  "parent": "root (kept top-level: nodes three levels deep import misplaced with bakeAxisConversion); part of the Settings hotspot like Door_Roller is of FreeDrive",
+  "slide": "translate along the drawer's local +Z (= world -Z, into the room) by travel; closed = as imported",
+  "travel": 0.44,
+  "world_axis": [
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "tray": {
+   "nodes": [
+    "DrawerTray_1",
+    "DrawerTray_2",
+    "DrawerTray_3",
+    "DrawerTray_4"
+   ],
+   "material": "M_DrawerTray_<n>",
+   "size": [
+    0.624,
+    0.39
+   ],
+   "uv": "0..1; u to world +X, v to world +Z (the cab's back); reads upright from the room and in Cam_Drawer_<n>",
+   "height_above_floor": 0.003,
+   "parent": "Drawer_<n>"
+  },
+  "each": {
+   "Drawer_1": {
+    "pivot_closed": [
+     2.9,
+     1.0275,
+     5.322
+    ],
+    "pivot_open": [
+     2.9,
+     1.0275,
+     4.882
+    ],
+    "front_y": [
+     0.965,
+     1.09
+    ],
+    "tray_centre_closed": [
+     2.9,
+     0.981,
+     5.557
+    ]
+   },
+   "Drawer_2": {
+    "pivot_closed": [
+     2.9,
+     0.89,
+     5.322
+    ],
+    "pivot_open": [
+     2.9,
+     0.89,
+     4.882
+    ],
+    "front_y": [
+     0.825,
+     0.955
+    ],
+    "tray_centre_closed": [
+     2.9,
+     0.841,
+     5.557
+    ]
+   },
+   "Drawer_3": {
+    "pivot_closed": [
+     2.9,
+     0.74,
+     5.322
+    ],
+    "pivot_open": [
+     2.9,
+     0.74,
+     4.882
+    ],
+    "front_y": [
+     0.665,
+     0.815
+    ],
+    "tray_centre_closed": [
+     2.9,
+     0.681,
+     5.557
+    ]
+   },
+   "Drawer_4": {
+    "pivot_closed": [
+     2.9,
+     0.57,
+     5.322
+    ],
+    "pivot_open": [
+     2.9,
+     0.57,
+     4.882
+    ],
+    "front_y": [
+     0.485,
+     0.655
+    ],
+    "tray_centre_closed": [
+     2.9,
+     0.501,
+     5.557
+    ]
+   }
+  }
+ },
+ "door_exit": {
+  "node": "Door_Exit",
+  "parent": "Hot_Quit",
+  "pivot": "bottom of the hinge edge (x = 5.695)",
+  "hinge_axis": "local +Y (world up)",
+  "open": "localRotation = Euler(0, +90, 0) swings the free edge out (+Z, away from the room)",
+  "max_angle": 90.0,
+  "light": "ExitLight (M_ExitLight, emissive white) behind it; hide ExitLight when not quitting if wanted"
+ },
+ "exterior": {
+  "outside_set": "Outside_Set holds Set_Exterior (road, pavement, fence, street lamp, neighbours, night backdrop) and Lamp_11",
+  "building_mesh": "Set_BuildingExterior (walls, roof, apron: solid to cars) + Set_ExteriorDetail (gutters, trims, lamp: looks only)",
+  "footprint": {
+   "walls_x": [
+    -7.25,
+    7.25
+   ],
+   "walls_z": [
+    -5.25,
+    6.25
+   ],
+   "roof_x": [
+    -7.6,
+    7.6
+   ],
+   "roof_z": [
+    -5.6,
+    6.6
+   ],
+   "apron_x": [
+    -2.2,
+    2.2
+   ],
+   "apron_z": [
+    6.25,
+    7.45
+   ],
+   "floor_y": 0.0,
+   "ridge_y": 5.4443
+  },
+  "bounds_without_outside_and_exitlight": {
+   "min": [
+    -7.61,
+    -0.12,
+    -5.739
+   ],
+   "max": [
+    7.61,
+    5.4613,
+    7.45
+   ]
+  },
+  "exit_light_box": {
+   "x": [
+    4.3,
+    6.1000000000000005
+   ],
+   "z": [
+    6.25,
+    8.9
+   ],
+   "y": [
+    -0.1,
+    2.65
+   ]
+  },
+  "roller_opening": {
+   "x": [
+    -1.7,
+    1.7
+   ],
+   "y": [
+    0,
+    2.9
+   ],
+   "z_outer_face": 6.25
+  }
+ },
+ "lift_column": {
+  "x": [
+   -2.58,
+   -2.25
+  ],
+  "z": [
+   -0.2,
+   0.25
+  ],
+  "top_y": 1.07,
+  "note": "part of Set_Lift; MenuGarage.PathVias steers round it"
+ },
+ "label_forward": "each Label_* +Z points at Cam_Title (a TextMeshPro text reads correctly when rotated 180 deg about Y)",
+ "trophy_slot_forward": "each TrophySlot_* sits on the surface, +Y up, +Z (horizontal) towards Cam_StatsWall; trophies from Trophies.fbx face +Z",
+ "nodes": {
+  "Car_Lift": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "car_box": [
+    2.0,
+    4.8
+   ]
+  },
+  "Cam_Title": {
+   "pos": [
+    -3.6,
+    2.9,
+    -4.5
+   ],
+   "forward": [
+    0.6112,
+    -0.2264,
+    0.7584
+   ],
+   "up": [
+    0.1421,
+    0.974,
+    0.1763
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_Title": {
+   "pos": [
+    1.8,
+    0.9,
+    2.2
+   ],
+   "forward": [
+    0.6112,
+    -0.2264,
+    0.7584
+   ],
+   "up": [
+    0.1421,
+    0.974,
+    0.1763
+   ]
+  },
+  "Cam_Garage": {
+   "pos": [
+    -2.4,
+    1.35,
+    4.4
+   ],
+   "forward": [
+    0.5719,
+    -0.1588,
+    -0.8048
+   ],
+   "up": [
+    0.092,
+    0.9873,
+    -0.1295
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_Garage": {
+   "pos": [
+    0.3,
+    0.6,
+    0.6
+   ],
+   "forward": [
+    0.5719,
+    -0.1588,
+    -0.8048
+   ],
+   "up": [
+    0.092,
+    0.9873,
+    -0.1295
+   ]
+  },
+  "Cam_Exit": {
+   "pos": [
+    2.4,
+    1.65,
+    2.3
+   ],
+   "forward": [
+    0.6012,
+    -0.0859,
+    0.7945
+   ],
+   "up": [
+    0.0518,
+    0.9963,
+    0.0685
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_Exit": {
+   "pos": [
+    5.2,
+    1.25,
+    6.0
+   ],
+   "forward": [
+    0.6012,
+    -0.0859,
+    0.7945
+   ],
+   "up": [
+    0.0518,
+    0.9963,
+    0.0685
+   ]
+  },
+  "Cam_CarWheel": {
+   "pos": [
+    -1.83,
+    0.51,
+    2.09
+   ],
+   "forward": [
+    0.8001,
+    -0.1455,
+    -0.5819
+   ],
+   "up": [
+    0.1177,
+    0.9894,
+    -0.0856
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_CarWheel": {
+   "pos": [
+    -0.95,
+    0.35,
+    1.45
+   ],
+   "forward": [
+    0.8001,
+    -0.1455,
+    -0.5819
+   ],
+   "up": [
+    0.1177,
+    0.9894,
+    -0.0856
+   ]
+  },
+  "Cam_CarRoof": {
+   "pos": [
+    -2.0,
+    2.75,
+    2.3
+   ],
+   "forward": [
+    0.5678,
+    -0.4401,
+    -0.6956
+   ],
+   "up": [
+    0.2783,
+    0.898,
+    -0.3409
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_CarRoof": {
+   "pos": [
+    0.0,
+    1.2,
+    -0.15
+   ],
+   "forward": [
+    0.5678,
+    -0.4401,
+    -0.6956
+   ],
+   "up": [
+    0.2783,
+    0.898,
+    -0.3409
+   ]
+  },
+  "Cam_CarSide": {
+   "pos": [
+    4.1,
+    0.85,
+    0.0
+   ],
+   "forward": [
+    -0.9981,
+    -0.0609,
+    -0.0
+   ],
+   "up": [
+    -0.0609,
+    0.9981,
+    0.0
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_CarSide": {
+   "pos": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "forward": [
+    -0.9981,
+    -0.0609,
+    -0.0
+   ],
+   "up": [
+    -0.0609,
+    0.9981,
+    0.0
+   ]
+  },
+  "Cam_CarFront": {
+   "pos": [
+    3.2,
+    1.3,
+    4.4
+   ],
+   "forward": [
+    -0.609,
+    -0.1427,
+    -0.7802
+   ],
+   "up": [
+    -0.0878,
+    0.9898,
+    -0.1125
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_CarFront": {
+   "pos": [
+    0.0,
+    0.55,
+    0.3
+   ],
+   "forward": [
+    -0.609,
+    -0.1427,
+    -0.7802
+   ],
+   "up": [
+    -0.0878,
+    0.9898,
+    -0.1125
+   ]
+  },
+  "Cam_StatsWall": {
+   "pos": [
+    3.6,
+    1.55,
+    -1.45
+   ],
+   "forward": [
+    0.9982,
+    -0.0605,
+    -0.0
+   ],
+   "up": [
+    0.0605,
+    0.9982,
+    -0.0
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_StatsWall": {
+   "pos": [
+    6.9,
+    1.35,
+    -1.45
+   ],
+   "forward": [
+    0.9982,
+    -0.0605,
+    -0.0
+   ],
+   "up": [
+    0.0605,
+    0.9982,
+    -0.0
+   ]
+  },
+  "Cam_ExitThrough": {
+   "pos": [
+    5.2,
+    1.55,
+    7.85
+   ],
+   "forward": [
+    0.0,
+    -0.1104,
+    0.9939
+   ],
+   "up": [
+    0.0,
+    0.9939,
+    0.1104
+   ],
+   "fov_v": 55.0
+  },
+  "CamTarget_ExitThrough": {
+   "pos": [
+    5.2,
+    1.45,
+    8.75
+   ],
+   "forward": [
+    0.0,
+    -0.1104,
+    0.9939
+   ],
+   "up": [
+    0.0,
+    0.9939,
+    0.1104
+   ]
+  },
+  "Cam_Online": {
+   "pos": [
+    5.8279,
+    1.82,
+    1.4
+   ],
+   "forward": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "fov_v": 55.0,
+   "distance": 1.029
+  },
+  "CamTarget_Online": {
+   "pos": [
+    6.857,
+    1.82,
+    1.4
+   ],
+   "forward": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "Cam_Settings": {
+   "pos": [
+    2.9,
+    1.3751,
+    5.4385
+   ],
+   "forward": [
+    0.0,
+    -0.4067,
+    0.9135
+   ],
+   "up": [
+    0.0,
+    0.9135,
+    0.4067
+   ],
+   "fov_v": 55.0,
+   "distance": 0.268
+  },
+  "CamTarget_Settings": {
+   "pos": [
+    2.9,
+    1.2663,
+    5.6829
+   ],
+   "forward": [
+    0.0,
+    -0.4067,
+    0.9135
+   ],
+   "up": [
+    0.0,
+    0.9135,
+    0.4067
+   ]
+  },
+  "Cam_Stats": {
+   "pos": [
+    6.3167,
+    1.72,
+    -1.45
+   ],
+   "forward": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "fov_v": 55.0,
+   "distance": 0.6
+  },
+  "CamTarget_Stats": {
+   "pos": [
+    6.917,
+    1.72,
+    -1.45
+   ],
+   "forward": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "Cam_Drawer_1": {
+   "pos": [
+    2.9,
+    1.4805,
+    5.117
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "fov_v": 55.0,
+   "distance": 0.499,
+   "drawer_open": true
+  },
+  "CamTarget_Drawer_1": {
+   "pos": [
+    2.9,
+    0.981,
+    5.117
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Cam_Drawer_2": {
+   "pos": [
+    2.9,
+    1.3405,
+    5.117
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "fov_v": 55.0,
+   "distance": 0.499,
+   "drawer_open": true
+  },
+  "CamTarget_Drawer_2": {
+   "pos": [
+    2.9,
+    0.841,
+    5.117
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Cam_Drawer_3": {
+   "pos": [
+    2.9,
+    1.1805,
+    5.117
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "fov_v": 55.0,
+   "distance": 0.499,
+   "drawer_open": true
+  },
+  "CamTarget_Drawer_3": {
+   "pos": [
+    2.9,
+    0.681,
+    5.117
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Cam_Drawer_4": {
+   "pos": [
+    2.9,
+    1.0005,
+    5.117
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "fov_v": 55.0,
+   "distance": 0.499,
+   "drawer_open": true
+  },
+  "CamTarget_Drawer_4": {
+   "pos": [
+    2.9,
+    0.501,
+    5.117
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Label_Solo": {
+   "pos": [
+    6.7,
+    2.5425,
+    3.5
+   ],
+   "forward": [
+    -0.7895,
+    0.0274,
+    -0.6132
+   ],
+   "up": [
+    0.0216,
+    0.9996,
+    0.0168
+   ]
+  },
+  "Label_Online": {
+   "pos": [
+    6.7,
+    2.475,
+    1.4
+   ],
+   "forward": [
+    -0.8672,
+    0.0358,
+    -0.4967
+   ],
+   "up": [
+    0.031,
+    0.9994,
+    0.0178
+   ]
+  },
+  "Label_FreeDrive": {
+   "pos": [
+    0.0,
+    3.2,
+    5.15
+   ],
+   "forward": [
+    -0.3494,
+    -0.0291,
+    -0.9365
+   ],
+   "up": [
+    -0.0102,
+    0.9996,
+    -0.0273
+   ]
+  },
+  "Label_Garage": {
+   "pos": [
+    0.0,
+    2.15,
+    0.0
+   ],
+   "forward": [
+    -0.6195,
+    0.1291,
+    -0.7743
+   ],
+   "up": [
+    0.0806,
+    0.9916,
+    0.1008
+   ]
+  },
+  "Label_Stats": {
+   "pos": [
+    6.65,
+    2.95,
+    -1.45
+   ],
+   "forward": [
+    -0.9585,
+    -0.0047,
+    -0.2852
+   ],
+   "up": [
+    -0.0045,
+    1.0,
+    -0.0013
+   ]
+  },
+  "Label_Settings": {
+   "pos": [
+    2.9,
+    1.67,
+    5.55
+   ],
+   "forward": [
+    -0.5402,
+    0.1022,
+    -0.8353
+   ],
+   "up": [
+    0.0555,
+    0.9948,
+    0.0858
+   ]
+  },
+  "Label_Quit": {
+   "pos": [
+    5.2,
+    2.82,
+    5.7
+   ],
+   "forward": [
+    -0.6532,
+    0.0059,
+    -0.7571
+   ],
+   "up": [
+    0.0039,
+    1.0,
+    0.0045
+   ]
+  },
+  "TrophySlot_01": {
+   "pos": [
+    6.84,
+    1.25,
+    -2.825
+   ],
+   "forward": [
+    -0.9205,
+    0.0,
+    0.3907
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_02": {
+   "pos": [
+    6.84,
+    1.25,
+    -2.475
+   ],
+   "forward": [
+    -0.9534,
+    0.0,
+    0.3016
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_03": {
+   "pos": [
+    6.84,
+    1.25,
+    -2.125
+   ],
+   "forward": [
+    -0.979,
+    0.0,
+    0.204
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_04": {
+   "pos": [
+    6.84,
+    1.72,
+    -2.825
+   ],
+   "forward": [
+    -0.9205,
+    0.0,
+    0.3907
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_05": {
+   "pos": [
+    6.84,
+    1.72,
+    -2.475
+   ],
+   "forward": [
+    -0.9534,
+    0.0,
+    0.3016
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_06": {
+   "pos": [
+    6.84,
+    1.72,
+    -2.125
+   ],
+   "forward": [
+    -0.979,
+    0.0,
+    0.204
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_07": {
+   "pos": [
+    6.84,
+    2.19,
+    -2.825
+   ],
+   "forward": [
+    -0.9205,
+    0.0,
+    0.3907
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.51,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_08": {
+   "pos": [
+    6.84,
+    2.19,
+    -2.475
+   ],
+   "forward": [
+    -0.9534,
+    0.0,
+    0.3016
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.51,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_09": {
+   "pos": [
+    6.84,
+    2.19,
+    -2.125
+   ],
+   "forward": [
+    -0.979,
+    0.0,
+    0.204
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.51,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_10": {
+   "pos": [
+    6.84,
+    1.25,
+    -0.775
+   ],
+   "forward": [
+    -0.979,
+    0.0,
+    -0.204
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_11": {
+   "pos": [
+    6.84,
+    1.25,
+    -0.425
+   ],
+   "forward": [
+    -0.9534,
+    0.0,
+    -0.3016
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_12": {
+   "pos": [
+    6.84,
+    1.25,
+    -0.075
+   ],
+   "forward": [
+    -0.9205,
+    0.0,
+    -0.3907
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_13": {
+   "pos": [
+    6.84,
+    1.72,
+    -0.775
+   ],
+   "forward": [
+    -0.979,
+    0.0,
+    -0.204
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_14": {
+   "pos": [
+    6.84,
+    1.72,
+    -0.425
+   ],
+   "forward": [
+    -0.9534,
+    0.0,
+    -0.3016
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_15": {
+   "pos": [
+    6.84,
+    1.72,
+    -0.075
+   ],
+   "forward": [
+    -0.9205,
+    0.0,
+    -0.3907
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.38,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_16": {
+   "pos": [
+    6.84,
+    2.19,
+    -0.775
+   ],
+   "forward": [
+    -0.979,
+    0.0,
+    -0.204
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.51,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_17": {
+   "pos": [
+    6.84,
+    2.19,
+    -0.425
+   ],
+   "forward": [
+    -0.9534,
+    0.0,
+    -0.3016
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.51,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_18": {
+   "pos": [
+    6.84,
+    2.19,
+    -0.075
+   ],
+   "forward": [
+    -0.9205,
+    0.0,
+    -0.3907
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "shelf",
+   "headroom": 0.51,
+   "max_footprint": [
+    0.3,
+    0.2
+   ]
+  },
+  "TrophySlot_19": {
+   "pos": [
+    6.67,
+    0.85,
+    -2.2
+   ],
+   "forward": [
+    -0.9714,
+    0.0,
+    0.2373
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "cabinet",
+   "headroom": 0.37,
+   "max_footprint": [
+    0.3,
+    0.22
+   ]
+  },
+  "TrophySlot_20": {
+   "pos": [
+    6.67,
+    0.85,
+    -1.76
+   ],
+   "forward": [
+    -0.9949,
+    0.0,
+    0.1005
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "cabinet",
+   "headroom": 0.37,
+   "max_footprint": [
+    0.3,
+    0.22
+   ]
+  },
+  "TrophySlot_21": {
+   "pos": [
+    6.67,
+    0.85,
+    -1.32
+   ],
+   "forward": [
+    -0.9991,
+    0.0,
+    -0.0423
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "cabinet",
+   "headroom": 0.37,
+   "max_footprint": [
+    0.3,
+    0.22
+   ]
+  },
+  "TrophySlot_22": {
+   "pos": [
+    6.67,
+    0.85,
+    -0.88
+   ],
+   "forward": [
+    -0.9832,
+    0.0,
+    -0.1825
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "cabinet",
+   "headroom": 0.37,
+   "max_footprint": [
+    0.3,
+    0.22
+   ]
+  },
+  "TrophySlot_23": {
+   "pos": [
+    6.67,
+    0.85,
+    -0.44
+   ],
+   "forward": [
+    -0.9499,
+    0.0,
+    -0.3125
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "cabinet",
+   "headroom": 0.37,
+   "max_footprint": [
+    0.3,
+    0.22
+   ]
+  },
+  "TrophySlot_24": {
+   "pos": [
+    6.67,
+    0.85,
+    0.0
+   ],
+   "forward": [
+    -0.9042,
+    0.0,
+    -0.4271
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "on": "cabinet",
+   "headroom": 0.37,
+   "max_footprint": [
+    0.3,
+    0.22
+   ]
+  },
+  "Lamp_1": {
+   "pos": [
+    -4.0,
+    3.5,
+    -1.6
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "strip",
+   "fixture": "M_Emissive_Strip",
+   "length": 1.5,
+   "axis": "z"
+  },
+  "Lamp_2": {
+   "pos": [
+    0.0,
+    3.5,
+    -1.6
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "strip",
+   "fixture": "M_Emissive_Strip",
+   "length": 1.5,
+   "axis": "z"
+  },
+  "Lamp_3": {
+   "pos": [
+    4.0,
+    3.5,
+    -1.6
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "strip",
+   "fixture": "M_Emissive_Strip",
+   "length": 1.5,
+   "axis": "z"
+  },
+  "Lamp_4": {
+   "pos": [
+    -4.0,
+    3.5,
+    2.3
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "strip",
+   "fixture": "M_Emissive_Strip",
+   "length": 1.5,
+   "axis": "z"
+  },
+  "Lamp_5": {
+   "pos": [
+    0.0,
+    3.5,
+    2.3
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "strip",
+   "fixture": "M_Emissive_Strip",
+   "length": 1.5,
+   "axis": "z"
+  },
+  "Lamp_6": {
+   "pos": [
+    4.0,
+    3.5,
+    2.3
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "strip",
+   "fixture": "M_Emissive_Strip",
+   "length": 1.5,
+   "axis": "z"
+  },
+  "Lamp_7": {
+   "pos": [
+    -6.3422,
+    1.3706,
+    0.9781
+   ],
+   "forward": [
+    0.3271,
+    -0.9345,
+    -0.1402
+   ],
+   "up": [
+    0.0463,
+    -0.1323,
+    0.9901
+   ],
+   "kind": "spot",
+   "fixture": "M_Emissive_Bulb",
+   "dir": [
+    0.32708850502967834,
+    -0.9345386028289795,
+    -0.1401807963848114
+   ]
+  },
+  "Lamp_8": {
+   "pos": [
+    6.407,
+    1.82,
+    1.4
+   ],
+   "forward": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "kind": "monitor_glow",
+   "fixture": "M_Screen_Online",
+   "dir": [
+    -1,
+    0,
+    0
+   ]
+  },
+  "Lamp_9": {
+   "pos": [
+    5.2,
+    2.42,
+    5.7
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "exit_sign",
+   "fixture": "M_Emissive_ExitSign"
+  },
+  "Lamp_10": {
+   "pos": [
+    0.0,
+    3.42,
+    -4.4
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "logo_backlight",
+   "fixture": "M_Emissive_SignHalo"
+  },
+  "Lamp_11": {
+   "pos": [
+    2.3,
+    4.5,
+    10.5
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "parent": "Outside_Set",
+   "kind": "street_lamp_outside",
+   "fixture": "M_Emissive_StreetLamp",
+   "dir": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "Lamp_12": {
+   "pos": [
+    2.9,
+    1.3273,
+    5.5459
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "tablet_glow",
+   "fixture": "M_Screen_Settings"
+  },
+  "Lamp_13": {
+   "pos": [
+    0.0,
+    3.17,
+    6.435
+   ],
+   "forward": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "kind": "exterior_wall_lamp",
+   "fixture": "M_Emissive_Bulb",
+   "dir": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "Outside_Set": {
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "children": [
+    "Set_Exterior",
+    "Lamp_11"
+   ]
+  }
+ },
+ "meshes": {
+  "Set_Shell": {
+   "tris": 58,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -7.0,
+    0.0,
+    -5.0
+   ],
+   "bounds_max": [
+    7.0,
+    5.3243,
+    6.25
+   ],
+   "materials": [
+    "M_Concrete_Floor",
+    "M_Wall_Blockwork",
+    "M_Concrete_Raw",
+    "M_Steel_TreadPlate",
+    "M_PaintedMetal_Grey",
+    "M_Steel"
+   ]
+  },
+  "Set_Structure": {
+   "tris": 3658,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -7.0059,
+    1.0,
+    -5.0052
+   ],
+   "bounds_max": [
+    7.0059,
+    5.3167,
+    6.0052
+   ],
+   "materials": [
+    "M_Steel_Structure",
+    "M_PaintedMetal_Grey",
+    "M_PaintedMetal_Yellow",
+    "M_Plastic_Red",
+    "M_Steel_Dark",
+    "M_Chrome",
+    "M_Galvanised",
+    "M_Plastic_White"
+   ]
+  },
+  "Set_Exterior": {
+   "tris": 2386,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -16.0,
+    -0.5,
+    6.25
+   ],
+   "bounds_max": [
+    16.0,
+    12.0,
+    18.3
+   ],
+   "materials": [
+    "M_Asphalt",
+    "M_Concrete_Raw",
+    "M_Wood_Dark",
+    "M_Hedge",
+    "M_PaintedMetal_Charcoal",
+    "M_PaintedMetal_Black",
+    "M_Emissive_Window",
+    "M_Emissive_StreetLamp",
+    "M_Plastic_Green",
+    "M_Rubber",
+    "M_NightSky"
+   ],
+   "parent": "Outside_Set"
+  },
+  "Set_BuildingExterior": {
+   "tris": 82,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -7.6,
+    -0.12,
+    -5.6
+   ],
+   "bounds_max": [
+    7.6,
+    5.4443,
+    7.45
+   ],
+   "materials": [
+    "M_Concrete_Raw",
+    "M_Cladding_Corrugated",
+    "M_Roof_Corrugated",
+    "M_Roof_Underside",
+    "M_PaintedMetal_Charcoal"
+   ]
+  },
+  "Set_ExteriorDetail": {
+   "tris": 1864,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -7.61,
+    0.0,
+    -5.739
+   ],
+   "bounds_max": [
+    7.61,
+    5.4613,
+    6.739
+   ],
+   "materials": [
+    "M_PaintedMetal_Charcoal",
+    "M_Steel_Dark",
+    "M_Galvanised",
+    "M_PaintedMetal_Grey",
+    "M_PaintedMetal_Black",
+    "M_PaintedMetal_White",
+    "M_Emissive_Bulb"
+   ]
+  },
+  "ExitLight": {
+   "tris": 24,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    4.3,
+    -0.1,
+    6.25
+   ],
+   "bounds_max": [
+    6.1,
+    2.65,
+    8.9
+   ],
+   "materials": [
+    "M_ExitLight",
+    "M_Concrete_Raw"
+   ]
+  },
+  "Set_Lights": {
+   "tris": 3132,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -4.16,
+    3.53,
+    -2.395
+   ],
+   "bounds_max": [
+    4.16,
+    4.4072,
+    3.095
+   ],
+   "materials": [
+    "M_PaintedMetal_White",
+    "M_Plastic_Grey",
+    "M_Plastic_White",
+    "M_Emissive_Strip",
+    "M_Steel",
+    "M_Cable"
+   ]
+  },
+  "Set_Lift": {
+   "tris": 2788,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -2.58,
+    -0.003,
+    -1.14
+   ],
+   "bounds_max": [
+    0.704,
+    1.0613,
+    1.14
+   ],
+   "materials": [
+    "M_PaintedMetal_Grey",
+    "M_PaintedMetal_Orange",
+    "M_PaintedMetal_Orange_Tread",
+    "M_Steel_TreadPlate",
+    "M_Steel_Dark",
+    "M_Rubber",
+    "M_Plastic_Yellow",
+    "M_Brass",
+    "M_Steel",
+    "M_PaintedMetal_Black",
+    "M_Plastic_Red",
+    "M_Aluminium",
+    "M_Plastic_Green",
+    "M_Plastic_Black",
+    "M_Chrome",
+    "M_Emissive_Led_Green",
+    "M_PaintedMetal_Charcoal",
+    "M_PaintedMetal_Blue"
+   ]
+  },
+  "Door_Roller": {
+   "tris": 1150,
+   "pivot": [
+    0.0,
+    2.95,
+    5.93
+   ],
+   "bounds_min": [
+    -1.725,
+    0.003,
+    5.848
+   ],
+   "bounds_max": [
+    1.725,
+    2.95,
+    5.948
+   ],
+   "materials": [
+    "M_RollerDoor",
+    "M_Steel_Dark",
+    "M_Aluminium",
+    "M_Rubber",
+    "M_Steel"
+   ]
+  },
+  "Hot_FreeDrive": {
+   "tris": 1896,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -2.02,
+    0.0,
+    5.468
+   ],
+   "bounds_max": [
+    2.345,
+    3.575,
+    6.0
+   ],
+   "materials": [
+    "M_PaintedMetal_Yellow",
+    "M_Galvanised",
+    "M_Steel_Dark",
+    "M_Steel",
+    "M_PaintedMetal_Grey",
+    "M_PaintedMetal_Charcoal",
+    "M_PaintedMetal_Blue",
+    "M_Plastic_Black",
+    "M_Plastic_Orange",
+    "M_Aluminium",
+    "M_Plastic_Green",
+    "M_Plastic_Red"
+   ]
+  },
+  "Hot_Quit": {
+   "tris": 171,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    4.62,
+    0.0,
+    5.891
+   ],
+   "bounds_max": [
+    5.78,
+    2.55,
+    6.028
+   ],
+   "materials": [
+    "M_PaintedMetal_White",
+    "M_PaintedMetal_Grey",
+    "M_Emissive_ExitSign",
+    "M_Steel_Dark",
+    "M_Emissive_SignWhite"
+   ]
+  },
+  "Door_Exit": {
+   "tris": 682,
+   "pivot": [
+    5.695,
+    0.0,
+    6.075
+   ],
+   "bounds_min": [
+    4.705,
+    0.005,
+    5.93
+   ],
+   "bounds_max": [
+    5.7,
+    2.095,
+    6.1349
+   ],
+   "materials": [
+    "M_PaintedMetal_Green",
+    "M_Steel",
+    "M_Aluminium",
+    "M_Steel_Dark",
+    "M_PaintedMetal_Black",
+    "M_Chrome"
+   ],
+   "parent": "Hot_Quit"
+  },
+  "Hot_Garage": {
+   "tris": 10,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -2.2,
+    0.0,
+    -2.7
+   ],
+   "bounds_max": [
+    2.2,
+    1.8,
+    2.7
+   ],
+   "materials": [
+    "M_Hotspot_Hidden"
+   ]
+  },
+  "Hot_Settings": {
+   "tris": 3024,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    2.242,
+    0.0011,
+    5.296
+   ],
+   "bounds_max": [
+    3.6379,
+    1.3689,
+    5.964
+   ],
+   "materials": [
+    "M_Steel",
+    "M_Steel_Dark",
+    "M_Rubber",
+    "M_Plastic_Grey",
+    "M_Plastic_Red",
+    "M_PaintedMetal_Red",
+    "M_PaintedMetal_Black",
+    "M_Plastic_Black",
+    "M_Aluminium",
+    "M_Fabric_Rag_Blue"
+   ]
+  },
+  "Drawer_1": {
+   "tris": 764,
+   "pivot": [
+    2.9,
+    1.0275,
+    5.322
+   ],
+   "bounds_min": [
+    2.265,
+    0.965,
+    5.296
+   ],
+   "bounds_max": [
+    3.535,
+    1.09,
+    5.9
+   ],
+   "materials": [
+    "M_PaintedMetal_Red",
+    "M_Plastic_Black",
+    "M_Aluminium",
+    "M_PaintedMetal_Grey",
+    "M_Foam",
+    "M_Steel",
+    "M_Plastic_Yellow",
+    "M_Plastic_Blue",
+    "M_Plastic_Red"
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "DrawerTray_1": {
+   "tris": 2,
+   "pivot": [
+    2.9,
+    0.981,
+    5.557
+   ],
+   "bounds_min": [
+    2.588,
+    0.981,
+    5.362
+   ],
+   "bounds_max": [
+    3.212,
+    0.981,
+    5.752
+   ],
+   "materials": [
+    "M_DrawerTray_1"
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "parent": "Drawer_1"
+  },
+  "Drawer_2": {
+   "tris": 1100,
+   "pivot": [
+    2.9,
+    0.89,
+    5.322
+   ],
+   "bounds_min": [
+    2.265,
+    0.825,
+    5.296
+   ],
+   "bounds_max": [
+    3.535,
+    0.955,
+    5.9
+   ],
+   "materials": [
+    "M_PaintedMetal_Red",
+    "M_Plastic_Black",
+    "M_Aluminium",
+    "M_PaintedMetal_Grey",
+    "M_Foam",
+    "M_Steel",
+    "M_Plastic_Blue",
+    "M_Plastic_Red",
+    "M_Plastic_Yellow"
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "DrawerTray_2": {
+   "tris": 2,
+   "pivot": [
+    2.9,
+    0.841,
+    5.557
+   ],
+   "bounds_min": [
+    2.588,
+    0.841,
+    5.362
+   ],
+   "bounds_max": [
+    3.212,
+    0.841,
+    5.752
+   ],
+   "materials": [
+    "M_DrawerTray_2"
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "parent": "Drawer_2"
+  },
+  "Drawer_3": {
+   "tris": 1010,
+   "pivot": [
+    2.9,
+    0.74,
+    5.322
+   ],
+   "bounds_min": [
+    2.265,
+    0.665,
+    5.296
+   ],
+   "bounds_max": [
+    3.535,
+    0.815,
+    5.9
+   ],
+   "materials": [
+    "M_PaintedMetal_Red",
+    "M_Plastic_Black",
+    "M_Aluminium",
+    "M_PaintedMetal_Grey",
+    "M_Foam",
+    "M_Steel"
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "DrawerTray_3": {
+   "tris": 2,
+   "pivot": [
+    2.9,
+    0.681,
+    5.557
+   ],
+   "bounds_min": [
+    2.588,
+    0.681,
+    5.362
+   ],
+   "bounds_max": [
+    3.212,
+    0.681,
+    5.752
+   ],
+   "materials": [
+    "M_DrawerTray_3"
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "parent": "Drawer_3"
+  },
+  "Drawer_4": {
+   "tris": 764,
+   "pivot": [
+    2.9,
+    0.57,
+    5.322
+   ],
+   "bounds_min": [
+    2.265,
+    0.485,
+    5.296
+   ],
+   "bounds_max": [
+    3.535,
+    0.655,
+    5.9
+   ],
+   "materials": [
+    "M_PaintedMetal_Red",
+    "M_Plastic_Black",
+    "M_Aluminium",
+    "M_PaintedMetal_Grey",
+    "M_Foam",
+    "M_Steel",
+    "M_Plastic_Yellow",
+    "M_Plastic_Blue",
+    "M_Plastic_Red"
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "DrawerTray_4": {
+   "tris": 2,
+   "pivot": [
+    2.9,
+    0.501,
+    5.557
+   ],
+   "bounds_min": [
+    2.588,
+    0.501,
+    5.362
+   ],
+   "bounds_max": [
+    3.212,
+    0.501,
+    5.752
+   ],
+   "materials": [
+    "M_DrawerTray_4"
+   ],
+   "forward": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "parent": "Drawer_4"
+  },
+  "Screen_Settings": {
+   "tris": 2,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    2.77,
+    1.1772,
+    5.6433
+   ],
+   "bounds_max": [
+    3.03,
+    1.3554,
+    5.7226
+   ],
+   "materials": [
+    "M_Screen_Settings"
+   ]
+  },
+  "Hot_Solo": {
+   "tris": 1046,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    6.9,
+    1.0575,
+    2.563
+   ],
+   "bounds_max": [
+    7.0,
+    2.2795,
+    4.77
+   ],
+   "materials": [
+    "M_Whiteboard",
+    "M_Aluminium",
+    "M_Plastic_Grey",
+    "M_Plastic_White",
+    "M_Plastic_Red",
+    "M_Plastic_Blue",
+    "M_Plastic_Black",
+    "M_Plastic_Green",
+    "M_Foam",
+    "M_Wood_Dark",
+    "M_Paper",
+    "M_Steel",
+    "M_Steel_Dark"
+   ]
+  },
+  "Hot_Online": {
+   "tris": 1296,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    6.72,
+    0.78,
+    0.3675
+   ],
+   "bounds_max": [
+    7.0,
+    2.23,
+    2.1017
+   ],
+   "materials": [
+    "M_Plastic_Black",
+    "M_Steel_Dark",
+    "M_Wood_Planks",
+    "M_PaintedMetal_Black",
+    "M_PaintedMetal_Cream",
+    "M_Aluminium",
+    "M_Emissive_Radio",
+    "M_Plastic_Red",
+    "M_Chrome",
+    "M_Rubber",
+    "M_Emissive_Led_Green",
+    "M_Cable"
+   ]
+  },
+  "Screen_Online": {
+   "tris": 2,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    6.857,
+    1.445,
+    0.8
+   ],
+   "bounds_max": [
+    6.857,
+    2.195,
+    2.0
+   ],
+   "materials": [
+    "M_Screen_Online"
+   ]
+  },
+  "TV_PowerLed": {
+   "tris": 10,
+   "pivot": [
+    6.858,
+    1.427,
+    0.84
+   ],
+   "bounds_min": [
+    6.856,
+    1.423,
+    0.83
+   ],
+   "bounds_max": [
+    6.86,
+    1.431,
+    0.85
+   ],
+   "materials": [
+    "M_TV_Led"
+   ]
+  },
+  "Hot_Stats": {
+   "tris": 1333,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    6.505,
+    0.0,
+    -3.065
+   ],
+   "bounds_max": [
+    7.0,
+    2.74,
+    0.165
+   ],
+   "materials": [
+    "M_Wood_Dark",
+    "M_Steel_Dark",
+    "M_PaintedMetal_Black",
+    "M_Wood_Planks",
+    "M_Aluminium",
+    "M_Rubber",
+    "M_PaintedMetal_Orange",
+    "M_Glass_Dark",
+    "M_PaintedMetal_White",
+    "M_Plastic_Black"
+   ]
+  },
+  "Screen_Stats": {
+   "tris": 2,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    6.917,
+    1.5013,
+    -1.8
+   ],
+   "bounds_max": [
+    6.917,
+    1.9388,
+    -1.1
+   ],
+   "materials": [
+    "M_Screen_Stats"
+   ]
+  },
+  "Logo_Sign": {
+   "tris": 226,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -1.91,
+    2.6895,
+    -4.9955
+   ],
+   "bounds_max": [
+    1.91,
+    4.3,
+    -4.832
+   ],
+   "materials": [
+    "M_PaintedMetal_Black",
+    "M_Aluminium",
+    "M_Steel",
+    "M_Galvanised",
+    "M_Emissive_SignHalo",
+    "M_Logo"
+   ]
+  },
+  "Set_Workbench": {
+   "tris": 12416,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -7.0,
+    0.0,
+    -1.6
+   ],
+   "bounds_max": [
+    -2.5764,
+    2.785,
+    2.585
+   ],
+   "materials": [
+    "M_Wood_Planks",
+    "M_Wood_Dark",
+    "M_PaintedMetal_Grey",
+    "M_Plastic_Black",
+    "M_PaintedMetal_Blue",
+    "M_Aluminium",
+    "M_Pegboard",
+    "M_Steel",
+    "M_Wood_Handle",
+    "M_Rubber",
+    "M_Plastic_Red",
+    "M_Plastic_Yellow",
+    "M_Plastic_Blue",
+    "M_Steel_Dark",
+    "M_Plastic_Green",
+    "M_PaintedMetal_Black",
+    "M_PaintedMetal_Green",
+    "M_PaintedMetal_Cream",
+    "M_PaintedMetal_White",
+    "M_Cardboard",
+    "M_Cardboard_Tape",
+    "M_Plastic_Orange",
+    "M_Brass",
+    "M_Emissive_Bulb",
+    "M_Oil",
+    "M_Fabric_Rag",
+    "M_Plastic_Grey",
+    "M_Plastic_White",
+    "M_Leather_Black",
+    "M_Chrome"
+   ]
+  },
+  "Set_Props": {
+   "tris": 30842,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_min": [
+    -7.0,
+    0.0,
+    -5.0
+   ],
+   "bounds_max": [
+    7.0,
+    2.565,
+    6.0
+   ],
+   "materials": [
+    "M_Rubber",
+    "M_Rubber_Tread",
+    "M_PaintedMetal_Charcoal",
+    "M_Chrome",
+    "M_Steel_Dark",
+    "M_Plastic_Orange",
+    "M_PaintedMetal_White",
+    "M_Plastic_Black",
+    "M_Oil",
+    "M_Plastic_Grey",
+    "M_Fabric_Rag",
+    "M_Steel",
+    "M_PaintedMetal_Blue",
+    "M_PaintedMetal_Orange",
+    "M_Wood_Planks",
+    "M_Plastic_Red",
+    "M_Cardboard",
+    "M_Cardboard_Tape",
+    "M_Plastic_Blue",
+    "M_PaintedMetal_Black",
+    "M_PaintedMetal_Grey",
+    "M_Aluminium",
+    "M_Brass",
+    "M_Plastic_Yellow",
+    "M_PaintedMetal_Red",
+    "M_Leather_Black",
+    "M_Wood_Dark",
+    "M_Leather_Sofa",
+    "M_Fabric_Blanket",
+    "M_Fabric_Cushion",
+    "M_Fabric_Rug",
+    "M_Paper",
+    "M_PaintedMetal_Cream",
+    "M_Plastic_Green",
+    "M_Terracotta",
+    "M_Plant",
+    "M_Poster",
+    "M_Wood_Handle",
+    "M_Galvanised"
+   ]
+  }
+ },
+ "materials": [
+  "M_Aluminium",
+  "M_Asphalt",
+  "M_Brass",
+  "M_Cable",
+  "M_Cardboard",
+  "M_Cardboard_Tape",
+  "M_Chrome",
+  "M_Cladding_Corrugated",
+  "M_Concrete_Floor",
+  "M_Concrete_Raw",
+  "M_DrawerTray_1",
+  "M_DrawerTray_2",
+  "M_DrawerTray_3",
+  "M_DrawerTray_4",
+  "M_Emissive_Bulb",
+  "M_Emissive_ExitSign",
+  "M_Emissive_Led_Green",
+  "M_Emissive_Radio",
+  "M_Emissive_SignHalo",
+  "M_Emissive_SignWhite",
+  "M_Emissive_StreetLamp",
+  "M_Emissive_Strip",
+  "M_Emissive_Window",
+  "M_ExitLight",
+  "M_Fabric_Blanket",
+  "M_Fabric_Cushion",
+  "M_Fabric_Rag",
+  "M_Fabric_Rag_Blue",
+  "M_Fabric_Rug",
+  "M_Foam",
+  "M_Galvanised",
+  "M_Glass_Dark",
+  "M_Hedge",
+  "M_Hotspot_Hidden",
+  "M_Leather_Black",
+  "M_Leather_Sofa",
+  "M_Logo",
+  "M_NightSky",
+  "M_Oil",
+  "M_PaintedMetal_Black",
+  "M_PaintedMetal_Blue",
+  "M_PaintedMetal_Charcoal",
+  "M_PaintedMetal_Cream",
+  "M_PaintedMetal_Green",
+  "M_PaintedMetal_Grey",
+  "M_PaintedMetal_Orange",
+  "M_PaintedMetal_Orange_Tread",
+  "M_PaintedMetal_Red",
+  "M_PaintedMetal_White",
+  "M_PaintedMetal_Yellow",
+  "M_Paper",
+  "M_Pegboard",
+  "M_Plant",
+  "M_Plastic_Black",
+  "M_Plastic_Blue",
+  "M_Plastic_Green",
+  "M_Plastic_Grey",
+  "M_Plastic_Orange",
+  "M_Plastic_Red",
+  "M_Plastic_White",
+  "M_Plastic_Yellow",
+  "M_Poster",
+  "M_RollerDoor",
+  "M_Roof_Corrugated",
+  "M_Roof_Underside",
+  "M_Rubber",
+  "M_Rubber_Tread",
+  "M_Screen_Online",
+  "M_Screen_Settings",
+  "M_Screen_Stats",
+  "M_Steel",
+  "M_Steel_Dark",
+  "M_Steel_Structure",
+  "M_Steel_TreadPlate",
+  "M_TV_Led",
+  "M_Terracotta",
+  "M_Wall_Blockwork",
+  "M_Whiteboard",
+  "M_Wood_Dark",
+  "M_Wood_Handle",
+  "M_Wood_Planks"
+ ],
+ "metallic_materials": {
+  "M_Aluminium": 1.0,
+  "M_Brass": 1.0,
+  "M_Chrome": 1.0,
+  "M_Galvanised": 0.85,
+  "M_RollerDoor": 0.85,
+  "M_Steel": 1.0,
+  "M_Steel_Dark": 0.85,
+  "M_Steel_TreadPlate": 0.9
+ },
+ "smoothness": {
+  "M_Aluminium": 0.62,
+  "M_Asphalt": 0.08,
+  "M_Brass": 0.65,
+  "M_Cable": 0.4,
+  "M_Cardboard": 0.08,
+  "M_Cardboard_Tape": 0.55,
+  "M_Chrome": 0.88,
+  "M_Cladding_Corrugated": 0.45,
+  "M_Concrete_Floor": 0.5,
+  "M_Concrete_Raw": 0.1,
+  "M_DrawerTray_1": 0.05,
+  "M_DrawerTray_2": 0.05,
+  "M_DrawerTray_3": 0.05,
+  "M_DrawerTray_4": 0.05,
+  "M_Emissive_Bulb": 0.6,
+  "M_Emissive_ExitSign": 0.6,
+  "M_Emissive_Led_Green": 0.6,
+  "M_Emissive_Radio": 0.6,
+  "M_Emissive_SignHalo": 0.4,
+  "M_Emissive_SignWhite": 0.6,
+  "M_Emissive_StreetLamp": 0.6,
+  "M_Emissive_Strip": 0.6,
+  "M_Emissive_Window": 0.6,
+  "M_ExitLight": 0.0,
+  "M_Fabric_Blanket": 0.03,
+  "M_Fabric_Cushion": 0.04,
+  "M_Fabric_Rag": 0.03,
+  "M_Fabric_Rag_Blue": 0.03,
+  "M_Fabric_Rug": 0.02,
+  "M_Foam": 0.02,
+  "M_Galvanised": 0.55,
+  "M_Glass_Dark": 0.92,
+  "M_Hedge": 0.05,
+  "M_Hotspot_Hidden": 0.0,
+  "M_Leather_Black": 0.5,
+  "M_Leather_Sofa": 0.48,
+  "M_Logo": 0.5,
+  "M_NightSky": 0.0,
+  "M_Oil": 0.94,
+  "M_PaintedMetal_Black": 0.55,
+  "M_PaintedMetal_Blue": 0.58,
+  "M_PaintedMetal_Charcoal": 0.45,
+  "M_PaintedMetal_Cream": 0.6,
+  "M_PaintedMetal_Green": 0.5,
+  "M_PaintedMetal_Grey": 0.5,
+  "M_PaintedMetal_Orange": 0.58,
+  "M_PaintedMetal_Orange_Tread": 0.55,
+  "M_PaintedMetal_Red": 0.64,
+  "M_PaintedMetal_White": 0.55,
+  "M_PaintedMetal_Yellow": 0.55,
+  "M_Paper": 0.2,
+  "M_Pegboard": 0.15,
+  "M_Plant": 0.3,
+  "M_Plastic_Black": 0.58,
+  "M_Plastic_Blue": 0.58,
+  "M_Plastic_Green": 0.55,
+  "M_Plastic_Grey": 0.5,
+  "M_Plastic_Orange": 0.58,
+  "M_Plastic_Red": 0.62,
+  "M_Plastic_White": 0.55,
+  "M_Plastic_Yellow": 0.58,
+  "M_Poster": 0.25,
+  "M_RollerDoor": 0.58,
+  "M_Roof_Corrugated": 0.5,
+  "M_Roof_Underside": 0.45,
+  "M_Rubber": 0.12,
+  "M_Rubber_Tread": 0.08,
+  "M_Screen_Online": 0.85,
+  "M_Screen_Settings": 0.85,
+  "M_Screen_Stats": 0.85,
+  "M_Steel": 0.7,
+  "M_Steel_Dark": 0.52,
+  "M_Steel_Structure": 0.4,
+  "M_Steel_TreadPlate": 0.58,
+  "M_TV_Led": 0.6,
+  "M_Terracotta": 0.15,
+  "M_Wall_Blockwork": 0.2,
+  "M_Whiteboard": 0.78,
+  "M_Wood_Dark": 0.42,
+  "M_Wood_Handle": 0.5,
+  "M_Wood_Planks": 0.38
+ },
+ "material_maps": {
+  "normal": {
+   "M_Cladding_Corrugated": "T_Corrugated_N.png",
+   "M_Concrete_Floor": "T_GarageFloor_N.png",
+   "M_PaintedMetal_Orange_Tread": "T_TreadPlate_N.png",
+   "M_Pegboard": "T_Pegboard_N.png",
+   "M_Roof_Corrugated": "T_Corrugated_N.png",
+   "M_Roof_Underside": "T_Corrugated_N.png",
+   "M_Rubber_Tread": "T_TyreTread_N.png",
+   "M_Steel_TreadPlate": "T_TreadPlate_N.png",
+   "M_Wall_Blockwork": "T_GarageWall_N.png"
+  },
+  "smoothness_in_base_alpha": {
+   "M_Concrete_Floor": "T_GarageFloor.png"
+  },
+  "note": "T_*_N.png are tangent-space normal maps (OpenGL, +Y up): import as Normal map. Metallic comes in as 0 from the FBX: MenuGarageLinker (OnPostprocessModel) sets metallic_materials and the floor's smoothness-from-alpha."
+ },
+ "textures": [
+  "T_GarageFloor.png",
+  "T_GarageFloor_N.png",
+  "T_GarageWall.png",
+  "T_GarageWall_N.png",
+  "T_Corrugated_N.png",
+  "T_Cladding.png",
+  "T_RoofSheet.png",
+  "T_RoofUnderside.png",
+  "T_Pegboard.png",
+  "T_Pegboard_N.png",
+  "T_WoodPlanks.png",
+  "T_WoodDark.png",
+  "T_Rug.png",
+  "T_TreadPlate_N.png",
+  "T_TyreTread_N.png",
+  "T_RaceBoard.png",
+  "T_Posters.png"
+ ]
+}

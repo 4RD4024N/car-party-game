@@ -1,0 +1,440 @@
+{
+ "fbx": "Assets/_Game/Art/MenuGarage/Trophies.fbx",
+ "space": "Unity; each trophy is a root object at the origin, pivot = centre of its base on y = 0, front = +Z",
+ "naming": "Trophy_<Kind>_<Tier>; Trophy_Plinth for a slot not earned",
+ "tiers": {
+  "Bronze": {
+   "metal": "M_Bronze",
+   "tallest_allowed": 0.35
+  },
+  "Silver": {
+   "metal": "M_Silver",
+   "tallest_allowed": 0.36
+  },
+  "Gold": {
+   "metal": "M_Gold",
+   "tallest_allowed": 0.36
+  },
+  "Diamond": {
+   "metal": "M_Platinum",
+   "tallest_allowed": 0.49
+  }
+ },
+ "materials": {
+  "M_Bronze": {
+   "colour": "#A9683A",
+   "smoothness": 0.7,
+   "metallic": 1.0,
+   "texture": null
+  },
+  "M_Silver": {
+   "colour": "#D6D9DD",
+   "smoothness": 0.84,
+   "metallic": 1.0,
+   "texture": null
+  },
+  "M_Gold": {
+   "colour": "#E3B045",
+   "smoothness": 0.8,
+   "metallic": 1.0,
+   "texture": null
+  },
+  "M_Platinum": {
+   "colour": "#E6E6E1",
+   "smoothness": 0.9,
+   "metallic": 1.0,
+   "texture": null
+  },
+  "M_Diamond": {
+   "colour": "#DCEBFA",
+   "smoothness": 0.98,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Wood": {
+   "colour": "#FFFFFF",
+   "smoothness": 0.5,
+   "metallic": 0.0,
+   "texture": "T_TrophyWood"
+  },
+  "M_WoodDark": {
+   "colour": "#6B5C5C",
+   "smoothness": 0.6,
+   "metallic": 0.0,
+   "texture": "T_TrophyWood"
+  },
+  "M_BaseBlack": {
+   "colour": "#121214",
+   "smoothness": 0.85,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Marble": {
+   "colour": "#FFFFFF",
+   "smoothness": 0.8,
+   "metallic": 0.0,
+   "texture": "T_TrophyMarble"
+  },
+  "M_MarbleBlack": {
+   "colour": "#FFFFFF",
+   "smoothness": 0.88,
+   "metallic": 0.0,
+   "texture": "T_TrophyMarbleBlack"
+  },
+  "M_Rubber": {
+   "colour": "#1B1B1D",
+   "smoothness": 0.1,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Enamel_Black": {
+   "colour": "#111113",
+   "smoothness": 0.75,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Enamel_White": {
+   "colour": "#EEEEE8",
+   "smoothness": 0.75,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Visor": {
+   "colour": "#0C1016",
+   "smoothness": 0.95,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Velvet": {
+   "colour": "#16205A",
+   "smoothness": 0.05,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Felt": {
+   "colour": "#1E3B2A",
+   "smoothness": 0.02,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Dust": {
+   "colour": "#8E887E",
+   "smoothness": 0.02,
+   "metallic": 0.0,
+   "texture": null
+  },
+  "M_Plinth_Plate": {
+   "colour": "#6F6A60",
+   "smoothness": 0.4,
+   "metallic": 1.0,
+   "texture": null
+  }
+ },
+ "note": "Unity's FBX import gives every material metallic 0: MenuGarage.Props.cs (KitMaterials) sets each one's look by name; M_Diamond gets the CarParty/Trophy Diamond shader, M_Plinth_Plate the locked slot's tier metal, dulled",
+ "tris_total": 72002,
+ "problems": [],
+ "trophies": {
+  "Trophy_Cone_Bronze": {
+   "tier": "Bronze",
+   "tris": 1444,
+   "height": 0.2409,
+   "width": 0.108,
+   "depth": 0.1102,
+   "materials": [
+    "M_Wood",
+    "M_Bronze",
+    "M_Enamel_White"
+   ]
+  },
+  "Trophy_Bowl_Bronze": {
+   "tier": "Bronze",
+   "tris": 3234,
+   "height": 0.1842,
+   "width": 0.1993,
+   "depth": 0.1604,
+   "materials": [
+    "M_Wood",
+    "M_Bronze"
+   ]
+  },
+  "Trophy_Flag_Bronze": {
+   "tier": "Bronze",
+   "tris": 2274,
+   "height": 0.2736,
+   "width": 0.2162,
+   "depth": 0.0967,
+   "materials": [
+    "M_Wood",
+    "M_Bronze",
+    "M_Enamel_Black"
+   ]
+  },
+  "Trophy_Star_Bronze": {
+   "tier": "Bronze",
+   "tris": 2078,
+   "height": 0.2623,
+   "width": 0.1406,
+   "depth": 0.0922,
+   "materials": [
+    "M_Wood",
+    "M_Bronze"
+   ]
+  },
+  "Trophy_Wheel_Bronze": {
+   "tier": "Bronze",
+   "tris": 4080,
+   "height": 0.2325,
+   "width": 0.1604,
+   "depth": 0.0967,
+   "materials": [
+    "M_Wood",
+    "M_Bronze",
+    "M_Rubber",
+    "M_Enamel_Black"
+   ]
+  },
+  "Trophy_Bolt_Bronze": {
+   "tier": "Bronze",
+   "tris": 842,
+   "height": 0.2426,
+   "width": 0.1035,
+   "depth": 0.0922,
+   "materials": [
+    "M_Wood",
+    "M_Bronze"
+   ]
+  },
+  "Trophy_Plate_Bronze": {
+   "tier": "Bronze",
+   "tris": 3678,
+   "height": 0.2066,
+   "width": 0.1631,
+   "depth": 0.0967,
+   "materials": [
+    "M_Wood",
+    "M_Bronze"
+   ]
+  },
+  "Trophy_Gear_Silver": {
+   "tier": "Silver",
+   "tris": 2746,
+   "height": 0.2507,
+   "width": 0.1615,
+   "depth": 0.1,
+   "materials": [
+    "M_BaseBlack",
+    "M_Silver",
+    "M_WoodDark"
+   ]
+  },
+  "Trophy_Cone_Silver": {
+   "tier": "Silver",
+   "tris": 1474,
+   "height": 0.2766,
+   "width": 0.12,
+   "depth": 0.12,
+   "materials": [
+    "M_BaseBlack",
+    "M_Silver",
+    "M_WoodDark",
+    "M_Enamel_White"
+   ]
+  },
+  "Trophy_Urn_Silver": {
+   "tier": "Silver",
+   "tris": 4352,
+   "height": 0.3157,
+   "width": 0.1433,
+   "depth": 0.115,
+   "materials": [
+    "M_BaseBlack",
+    "M_Silver",
+    "M_WoodDark"
+   ]
+  },
+  "Trophy_Flag_Silver": {
+   "tier": "Silver",
+   "tris": 2304,
+   "height": 0.3129,
+   "width": 0.2394,
+   "depth": 0.105,
+   "materials": [
+    "M_BaseBlack",
+    "M_Silver",
+    "M_WoodDark",
+    "M_Enamel_Black"
+   ]
+  },
+  "Trophy_Helmet_Silver": {
+   "tier": "Silver",
+   "tris": 2018,
+   "height": 0.2224,
+   "width": 0.1525,
+   "depth": 0.1765,
+   "materials": [
+    "M_BaseBlack",
+    "M_Silver",
+    "M_WoodDark",
+    "M_Visor",
+    "M_Rubber",
+    "M_Enamel_Black"
+   ]
+  },
+  "Trophy_Wheel_Silver": {
+   "tier": "Silver",
+   "tris": 4110,
+   "height": 0.2673,
+   "width": 0.1776,
+   "depth": 0.105,
+   "materials": [
+    "M_BaseBlack",
+    "M_Silver",
+    "M_WoodDark",
+    "M_Rubber",
+    "M_Enamel_Black"
+   ]
+  },
+  "Trophy_Bolt_Gold": {
+   "tier": "Gold",
+   "tris": 902,
+   "height": 0.3095,
+   "width": 0.1242,
+   "depth": 0.108,
+   "materials": [
+    "M_Gold",
+    "M_Marble"
+   ]
+  },
+  "Trophy_Plate_Gold": {
+   "tier": "Gold",
+   "tris": 3738,
+   "height": 0.3029,
+   "width": 0.2291,
+   "depth": 0.1192,
+   "materials": [
+    "M_Gold",
+    "M_Marble"
+   ]
+  },
+  "Trophy_Gear_Gold": {
+   "tier": "Gold",
+   "tris": 2776,
+   "height": 0.3138,
+   "width": 0.2014,
+   "depth": 0.108,
+   "materials": [
+    "M_Gold",
+    "M_Marble"
+   ]
+  },
+  "Trophy_Piston_Gold": {
+   "tier": "Gold",
+   "tris": 3120,
+   "height": 0.3417,
+   "width": 0.1296,
+   "depth": 0.108,
+   "materials": [
+    "M_Gold",
+    "M_Marble",
+    "M_Enamel_Black"
+   ]
+  },
+  "Trophy_Helmet_Gold": {
+   "tier": "Gold",
+   "tris": 2048,
+   "height": 0.2493,
+   "width": 0.164,
+   "depth": 0.1898,
+   "materials": [
+    "M_Gold",
+    "M_Marble",
+    "M_Visor",
+    "M_Rubber",
+    "M_Enamel_Black"
+   ]
+  },
+  "Trophy_Urn_Gold": {
+   "tier": "Gold",
+   "tris": 4382,
+   "height": 0.3495,
+   "width": 0.1541,
+   "depth": 0.1242,
+   "materials": [
+    "M_Gold",
+    "M_Marble"
+   ]
+  },
+  "Trophy_Cup_Gold": {
+   "tier": "Gold",
+   "tris": 4710,
+   "height": 0.3428,
+   "width": 0.2391,
+   "depth": 0.163,
+   "materials": [
+    "M_Gold",
+    "M_Marble"
+   ]
+  },
+  "Trophy_Star_Gold": {
+   "tier": "Gold",
+   "tris": 2138,
+   "height": 0.333,
+   "width": 0.1674,
+   "depth": 0.108,
+   "materials": [
+    "M_Gold",
+    "M_Marble"
+   ]
+  },
+  "Trophy_Gem_Diamond": {
+   "tier": "Diamond",
+   "tris": 3692,
+   "height": 0.4101,
+   "width": 0.1761,
+   "depth": 0.1921,
+   "materials": [
+    "M_Platinum",
+    "M_MarbleBlack",
+    "M_Diamond"
+   ]
+  },
+  "Trophy_Cup_Diamond": {
+   "tier": "Diamond",
+   "tris": 4446,
+   "height": 0.422,
+   "width": 0.2678,
+   "depth": 0.1947,
+   "materials": [
+    "M_Platinum",
+    "M_MarbleBlack",
+    "M_Diamond"
+   ]
+  },
+  "Trophy_Crown_Diamond": {
+   "tier": "Diamond",
+   "tris": 5178,
+   "height": 0.3454,
+   "width": 0.1952,
+   "depth": 0.1952,
+   "materials": [
+    "M_Platinum",
+    "M_MarbleBlack",
+    "M_Velvet",
+    "M_Diamond"
+   ]
+  },
+  "Trophy_Plinth": {
+   "tier": "",
+   "tris": 238,
+   "height": 0.0411,
+   "width": 0.125,
+   "depth": 0.1272,
+   "materials": [
+    "M_WoodDark",
+    "M_Plinth_Plate",
+    "M_Dust",
+    "M_Felt"
+   ]
+  }
+ }
+}

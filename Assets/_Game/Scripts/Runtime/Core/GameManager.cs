@@ -734,6 +734,7 @@ namespace CarParty.Core
                 Progression.Add("progress.reason.match", Progression.MatchXp);
                 if (champion) Progression.Add("progress.reason.champion", Progression.ChampionXp);
                 int titles = Awards.Count(a => a.who == local.DisplayName);
+                PlayerStats.AddTitles(titles);
                 if (titles > 0) Progression.Add("progress.reason.titles", titles * Progression.TitleXp);
             }
             if (State == GameState.Lobby)

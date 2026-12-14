@@ -17,12 +17,59 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
+        // the garage's tool chest: one category a drawer, top to bottom
+        static readonly string[] DrawerKeys = { "ui.drawer.1", "ui.drawer.2", "ui.drawer.3", "ui.drawer.4" };
+
         void BuildSettings(VisualElement into, bool withControls)
         {
             // rows keep their height, a short panel would squeeze them together
             var list = With(new VisualElement(), "settings");
             into.Add(list);
-            into = list;
+            for (int i = 0; i < DrawerKeys.Length; i++) BuildSettingsPart(list, i, withControls);
+        }
+
+        /// <summary>One drawer's settings: 0 game (language, handling), 1 audio, 2 display and graphics, 3 camera, pad and keys.</summary>
+        void BuildSettingsPart(VisualElement into, int part, bool withControls = true)
+        {
+            switch (part)
+            {
+                case 0: SettingsGame(into); break;
+                case 1: SettingsAudio(into); break;
+                case 2: SettingsPicture(into); break;
+                default: SettingsControls(into, withControls); break;
+            }
+        }
+
+        /// <summary>The Settings page in the garage: the open drawer's tray, a strip of the four drawers on top.</summary>
+        void BuildSettingsDrawer(VisualElement into, int part)
+        {
+            var bar = With(new VisualElement(), "drawer-bar");
+            for (int i = 0; i < DrawerKeys.Length; i++)
+            {
+                int index = i;
+                var chip = Loc.Bind(Btn("", () => OpenDrawer(index), "tab", "drawer-tab"), DrawerKeys[i]);
+                chip.EnableInClassList("tab--active", i == part);
+                bar.Add(chip);
+            }
+            into.Add(bar);
+            var list = With(new VisualElement(), "settings");
+            into.Add(list);
+            BuildSettingsPart(list, part);
+        }
+
+        void OpenDrawer(int index)
+        {
+            index = Mathf.Clamp(index, 0, DrawerKeys.Length - 1);
+            if (index == settingsDrawer || page != Page.Settings) return;
+            settingsDrawer = index;
+            SetPadFocus(null);
+            ShowPage(Page.Settings);
+        }
+
+        void StepDrawer(int step) => OpenDrawer(((settingsDrawer + step) % DrawerKeys.Length + DrawerKeys.Length) % DrawerKeys.Length);
+
+        void SettingsGame(VisualElement into)
+        {
             BuildLanguagePicker(into);
             into.Add(Loc.Bind(Text("", "muted"), "ui.settings.local"));
             into.Add(Loc.Bind(Text("", "section"), "ui.settings.drift"));
@@ -41,6 +88,10 @@ namespace CarParty.UI
             drivingV2.clicked += () => { CarController.SetSessionDrivingVersion(DrivingVersion.V2); MarkDriving(); };
             MarkDriving();
             into.Add(With(Row(drivingV1, drivingV2), "chips"));
+        }
+
+        void SettingsAudio(VisualElement into)
+        {
             into.Add(Loc.Bind(Text("", "section"), "ui.settings.sound"));
             into.Add(VolumeSlider(() => Loc.T("ui.settings.master"), GameSettings.MasterVolume, v => GameSettings.MasterVolume = v));
             into.Add(VolumeSlider(() => Loc.T("ui.settings.cars"), GameSettings.CarVolume, v => GameSettings.CarVolume = v));
@@ -76,14 +127,20 @@ namespace CarParty.UI
             limiter.clicked += () => { GameSettings.Limiter = LimiterSound.Limiter; Mark(); };
             Mark();
             into.Add(With(Row(endless, limiter), "chips"));
+        }
 
+        void SettingsPicture(VisualElement into)
+        {
             into.Add(Loc.Bind(Text("", "section"), "ui.settings.display"));
             BuildDisplay(into);
 
             into.Add(Loc.Bind(Text("", "section"), "ui.settings.graphics"));
             into.Add(Loc.Bind(Text("", "muted"), "ui.settings.graphics.hint"));
             foreach (var setting in GraphicsOptions.All) into.Add(GraphicsRow(setting));
+        }
 
+        void SettingsControls(VisualElement into, bool withControls)
+        {
             into.Add(Loc.Bind(Text("", "section"), "ui.settings.camera"));
             into.Add(Loc.Bind(Text("", "muted"), "ui.settings.camera.hint"));
             foreach (var setting in GraphicsOptions.Camera) into.Add(GraphicsRow(setting));

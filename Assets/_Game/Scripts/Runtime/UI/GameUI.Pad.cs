@@ -45,8 +45,11 @@ namespace CarParty.UI
 
         void RefreshPad()
         {
-            bool padMode = PadInput.Active;
+            // arrow keys work a garage screen's page the same way
+            bool keysMode = garageActive && page != Page.Title && menuKeys && !PadInput.Active;
+            bool padMode = PadInput.Active || keysMode;
             root.EnableInClassList("pad-mode", padMode);
+            deviceRoot?.EnableInClassList("pad-mode", padMode);
             RefreshEmoteWheel();
 
             var scope = padMode ? ActivePadScope() : null;
@@ -56,11 +59,12 @@ namespace CarParty.UI
                 padScope = null;
                 return;
             }
-            var pad = Gamepad.current;
+            var pad = keysMode ? null : Gamepad.current;
+            var keys = Keyboard.current;
             // on-screen keyboard up: B leaves the box
-            if (root.panel?.focusController?.focusedElement is TextField typingIn)
+            if (scope.panel?.focusController?.focusedElement is TextField typingIn)
             {
-                if (pad.buttonEast.wasPressedThisFrame) typingIn.Blur();
+                if (pad != null && pad.buttonEast.wasPressedThisFrame) typingIn.Blur();
                 return;
             }
             var items = PadTargets(scope);
@@ -70,7 +74,7 @@ namespace CarParty.UI
                 SetPadFocus(DefaultPadFocus(scope, items));
             }
 
-            Vector2 dir = PadDirection(pad);
+            Vector2 dir = pad != null ? PadDirection(pad) : KeyDirection(keys);
             if (dir != Vector2.zero && padFocus != null)
             {
                 if (Mathf.Abs(dir.x) > 0.5f && NudgeSlider(padFocus, dir.x)) { }
@@ -78,17 +82,39 @@ namespace CarParty.UI
                 {
                     var next = NearestPadTarget(items, padFocus, dir);
                     if (next != null) SetPadFocus(next);
+                    // off the side of a drawer's tray: the next drawer
+                    else if (Mathf.Abs(dir.x) > 0.5f && garageActive && page == Page.Settings && scope == mainMenu) StepDrawer(dir.x > 0f ? 1 : -1);
                 }
             }
-            if (pad.buttonSouth.wasPressedThisFrame && padFocus != null) PadPress(padFocus);
+            bool submit = pad != null ? pad.buttonSouth.wasPressedThisFrame
+                : keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame);
+            if (submit && padFocus != null) PadPress(padFocus);
+            if (pad == null)
+            {
+                if (keys != null && keys.tabKey.wasPressedThisFrame) PadTab(keys.shiftKey.isPressed ? -1 : 1);
+                return;
+            }
             if (pad.buttonEast.wasPressedThisFrame) PadBack();
             if (pad.leftShoulder.wasPressedThisFrame) PadTab(-1);
             if (pad.rightShoulder.wasPressedThisFrame) PadTab(1);
         }
 
+        static Vector2 KeyDirection(Keyboard keys)
+        {
+            if (keys == null) return Vector2.zero;
+            if (keys.upArrowKey.wasPressedThisFrame) return Vector2.up;
+            if (keys.downArrowKey.wasPressedThisFrame) return Vector2.down;
+            if (keys.leftArrowKey.wasPressedThisFrame) return Vector2.left;
+            if (keys.rightArrowKey.wasPressedThisFrame) return Vector2.right;
+            return Vector2.zero;
+        }
+
         VisualElement ActivePadScope()
         {
-            foreach (var panel in new[] { resultsPanel, pausePanel, roomPanel, mainMenu, titleScreen })
+            // the garage's title is worked by GameUI.MenuGarage (labels in the 3D scene), its quit question here
+            // the trophy shelf is worked by GameUI.Trophies until its screen has the camera
+            var menu = garageActive && page == Page.Stats && !StatsScreenFocused ? null : mainMenu;
+            foreach (var panel in new[] { resultsPanel, pausePanel, roomPanel, quitPlate, menu, garageActive ? null : titleScreen })
                 if (panel != null && IsShownOnScreen(panel)) return panel;
             return null;
         }
@@ -253,6 +279,7 @@ namespace CarParty.UI
                 else menuOpen = false;
             }
             else if (padScope == mainMenu) ShowPage(Page.Title);
+            else if (padScope == quitPlate) CancelQuit();
         }
 
         void PadTab(int step)
@@ -262,6 +289,10 @@ namespace CarParty.UI
                 int count = roomTabButtons.Length;
                 OpenRoomTab((RoomTab)(((int)roomTab + step + count) % count));
                 SetPadFocus(null);
+            }
+            else if (padScope == mainMenu && page == Page.Settings && garageActive)
+            {
+                StepDrawer(step);
             }
             else if (padScope == mainMenu && page == Page.Online)
             {

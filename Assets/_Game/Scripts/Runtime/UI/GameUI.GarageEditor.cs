@@ -1,0 +1,334 @@
+using System.Collections.Generic;
+using CarParty.Audio;
+using CarParty.Cars;
+using CarParty.Localization;
+using CarParty.Players;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace CarParty.UI
+{
+    /// <summary>The Garage station: the car on the lift is the editor. A row of what can be changed (car, paint, finish,
+    /// rims, hat) along the bottom, the camera on the matching part of the car, and a small plate beside it with the item,
+    /// arrows either side and its lock. Locked cars and paints can be looked at, not put on. Same rules as the flat page
+    /// (GameUI.Garage.cs), which rooms still use.</summary>
+    public partial class GameUI
+    {
+        enum EditorPart { Car, Paint, Finish, Rims, Hat }
+
+        static readonly (EditorPart part, string key, string shot)[] EditorParts =
+        {
+            (EditorPart.Car, "ui.garage.car", "CarFront"), (EditorPart.Paint, "ui.garage.paint", "CarSide"),
+            (EditorPart.Finish, "ui.garage.finish", "CarSide"), (EditorPart.Rims, "ui.garage.rims", "CarWheel"),
+            (EditorPart.Hat, "ui.garage.hat", "CarRoof"),
+        };
+
+        EditorPart editorPart;
+        VisualElement garageEditor, editorPlate, editorTabs, editorLevelHolder, editorLevel, editorSwatch, editorStats;
+        Label editorPartName, editorItem, editorLock, editorCount, editorSummary;
+        readonly List<Button> editorTabButtons = new();
+        readonly List<VisualElement[]> editorPips = new();
+        // a locked item being looked at, per part (-2 none)
+        readonly Dictionary<EditorPart, int> browsing = new();
+
+        void BuildGarageEditor()
+        {
+            garageEditor = With(new VisualElement(), "garage-editor");
+            garageEditor.pickingMode = PickingMode.Ignore;
+
+            editorLevelHolder = With(new VisualElement(), "garage-editor-level");
+            editorLevel = LevelBlock();
+            editorLevelHolder.Add(editorLevel);
+            // test only: max level, everything unlocked. remove before release
+            editorLevelHolder.Add(Btn(Loc.T("ui.garage.devmax"), () =>
+            {
+                Progression.SetMaxLevel();
+                browsing.Clear();
+                RefreshEditor();
+            }, "btn-small"));
+            garageEditor.Add(editorLevelHolder);
+
+            editorPlate = With(new VisualElement(), "garage-editor-plate");
+            editorPartName = Text("", "garage-editor-part");
+            editorPlate.Add(editorPartName);
+            editorItem = Text("", "garage-editor-item");
+            editorItem.enableRichText = false;
+            editorSwatch = With(new VisualElement(), "garage-editor-swatch");
+            var line = With(new VisualElement(), "garage-editor-line");
+            line.Add(Btn("◀", () => StepEditor(-1), "btn-small", "garage-editor-arrow"));
+            line.Add(editorSwatch);
+            line.Add(editorItem);
+            line.Add(Btn("▶", () => StepEditor(1), "btn-small", "garage-editor-arrow"));
+            editorPlate.Add(line);
+            editorLock = Text("", "garage-lock");
+            editorPlate.Add(editorLock);
+            editorSummary = Text("", "muted", "garage-editor-summary");
+            editorPlate.Add(editorSummary);
+            editorStats = With(new VisualElement(), "stat-grid");
+            foreach (var (statName, kind) in new[] { ("ui.garage.speed", "stat--speed"), ("ui.garage.accel", "stat--accel"), ("ui.garage.grip", "stat--grip"), ("ui.garage.weight", "stat--weight") })
+            {
+                var cell = With(new VisualElement(), "stat", kind);
+                cell.Add(Loc.Bind(Text("", "stat-name"), statName));
+                var pips = With(new VisualElement(), "stat-pips");
+                var five = new VisualElement[5];
+                for (int i = 0; i < five.Length; i++) pips.Add(five[i] = With(new VisualElement(), "stat-pip"));
+                cell.Add(pips);
+                editorStats.Add(cell);
+                editorPips.Add(five);
+            }
+            editorPlate.Add(editorStats);
+            editorCount = Text("", "garage-editor-count");
+            editorPlate.Add(editorCount);
+            garageEditor.Add(editorPlate);
+
+            editorTabs = With(new VisualElement(), "garage-editor-tabs");
+            for (int i = 0; i < EditorParts.Length; i++)
+            {
+                var part = EditorParts[i].part;
+                var tab = Loc.Bind(Btn("", () => SelectEditorPart(part), "tab"), EditorParts[i].key);
+                editorTabButtons.Add(tab);
+                editorTabs.Add(tab);
+            }
+            garageEditor.Add(editorTabs);
+            garageEditor.style.display = DisplayStyle.None;
+            root.Add(garageEditor);
+        }
+
+        void ShowEditor(bool visible)
+        {
+            if (garageEditor == null) return;
+            bool was = garageEditor.style.display == DisplayStyle.Flex;
+            garageEditor.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (visible && !was)
+            {
+                editorPart = EditorPart.Car;
+                browsing.Clear();
+                var fresh = LevelBlock();
+                editorLevelHolder.Insert(0, fresh);
+                editorLevel.RemoveFromHierarchy();
+                editorLevel = fresh;
+                RefreshEditor();
+            }
+        }
+
+        void SelectEditorPart(EditorPart part)
+        {
+            if (part == editorPart) return;
+            editorPart = part;
+            SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
+            RefreshEditor();
+            Go(EditorShot);
+        }
+
+        void EditorShot(out Vector3 position, out Quaternion rotation, out float fov)
+        {
+            fov = GarageFov;
+            garage.CarShot(EditorParts[(int)editorPart].shot, out position, out rotation);
+            // breathing, never still
+            float t = Time.unscaledTime;
+            position += rotation * new Vector3(Mathf.Sin(t * 0.19f) * 0.04f, Mathf.Sin(t * 0.15f + 1f) * 0.02f, 0f);
+        }
+
+        // where the plate sits: by the part being changed
+        Vector3 EditorAnchor()
+        {
+            Vector3 lift = garage.CarLift.position;
+            Vector3 fwd = garage.Outward;
+            Vector3 right = Vector3.Cross(Vector3.up, fwd);
+            return editorPart switch
+            {
+                EditorPart.Car => lift + fwd * 2.2f + right * 1.0f + Vector3.up * 0.9f,
+                EditorPart.Rims => lift + fwd * 1.3f - right * 0.9f + Vector3.up * 0.4f,
+                EditorPart.Hat => lift + Vector3.up * 1.5f,
+                _ => lift - right * 0.9f + Vector3.up * 0.9f + fwd * 0.6f,
+            };
+        }
+
+        void PlaceEditor()
+        {
+            if (garageEditor == null || garageEditor.style.display == DisplayStyle.None || !garageCam) return;
+            var at = garageCam.WorldToScreenPoint(EditorAnchor());
+            if (at.z <= 0f) at = new Vector3(garageCam.pixelWidth * 0.6f, garageCam.pixelHeight * 0.5f, 1f);
+            PlaceNear(editorPlate, at, 70f * root.layout.height / Mathf.Max(1f, garageCam.pixelHeight));
+        }
+
+        void EditorInput(Keyboard keys, Gamepad pad, bool typing)
+        {
+            if (typing) return;
+            int step = 0, part = 0;
+            if (keys != null)
+            {
+                if (keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame) step = -1;
+                else if (keys.rightArrowKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame) step = 1;
+                else if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame) part = -1;
+                else if (keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame) part = 1;
+                else if (keys.tabKey.wasPressedThisFrame) part = keys.shiftKey.isPressed ? -1 : 1;
+            }
+            if (pad != null && step == 0 && part == 0)
+            {
+                var dir = PadDirection(pad);
+                if (dir.x != 0f) step = (int)dir.x;
+                else if (dir.y != 0f) part = dir.y > 0f ? -1 : 1;
+                if (pad.leftShoulder.wasPressedThisFrame) part = -1;
+                if (pad.rightShoulder.wasPressedThisFrame) part = 1;
+            }
+            if (step != 0) StepEditor(step);
+            if (part != 0)
+            {
+                int count = EditorParts.Length;
+                SelectEditorPart((EditorPart)(((int)editorPart + part + count) % count));
+            }
+        }
+
+        // the list for a part, in order; -1 is auto paint, stock rims, no hat
+        static (int from, int to) EditorRange(EditorPart part, CarModelLibrary library) => part switch
+        {
+            EditorPart.Car => (0, (library ? library.Count : 1) - 1),
+            EditorPart.Paint => (-1, NetworkPlayer.PaintColors.Length - 1),
+            EditorPart.Finish => (0, CarVisuals.FinishCount - 1),
+            EditorPart.Rims => (-1, CarVisuals.RimColors.Length - 1),
+            _ => (-1, CarVisuals.HatIds.Length - 1),
+        };
+
+        int EditorCurrent(EditorPart part) => part switch
+        {
+            EditorPart.Car => CurrentModel(),
+            EditorPart.Paint => CurrentColor(),
+            EditorPart.Finish => CurrentFinish(),
+            EditorPart.Rims => CurrentRim(),
+            _ => CurrentHat(),
+        };
+
+        int EditorShown(EditorPart part) => browsing.TryGetValue(part, out int b) && b != -2 ? b : EditorCurrent(part);
+
+        static bool EditorOpen(EditorPart part, int index, CarModelLibrary library) => part switch
+        {
+            EditorPart.Car => Progression.IsCarOpen(library, index),
+            EditorPart.Paint => Progression.IsPaintOpen(index),
+            EditorPart.Finish => Progression.IsFinishOpen(index),
+            _ => true,
+        };
+
+        void StepEditor(int step)
+        {
+            var library = Library;
+            var (from, to) = EditorRange(editorPart, library);
+            int count = to - from + 1;
+            if (count <= 0) return;
+            int at = EditorShown(editorPart);
+            int next = editorPart == EditorPart.Car && library ? library.Step(at, step) : ((at - from + step) % count + count) % count + from;
+            SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
+            if (!EditorOpen(editorPart, next, library))
+            {
+                // looked at, not put on
+                browsing[editorPart] = next == EditorCurrent(editorPart) ? -2 : next;
+                RefreshEditor();
+                return;
+            }
+            browsing[editorPart] = -2;
+            switch (editorPart)
+            {
+                case EditorPart.Car:
+                    EditorLook(next, CurrentColor(), CurrentFinish());
+                    // a quick set-down on the lift with the new car
+                    var car = garage ? garage.ParkedCar : null;
+                    if (car)
+                    {
+                        car.Teleport(garage.CarLift.position + Vector3.up * 0.55f, car.transform.rotation, freshStart: true);
+                        SoundBank.PlayUi(SoundBank.LiftThunk, 0.55f);
+                    }
+                    break;
+                case EditorPart.Paint: EditorLook(CurrentModel(), next, CurrentFinish()); break;
+                case EditorPart.Finish: EditorLook(CurrentModel(), CurrentColor(), next); break;
+                case EditorPart.Rims: EditorExtras(next, CurrentHat()); break;
+                default: EditorExtras(CurrentRim(), next); break;
+            }
+        }
+
+        void EditorLook(int model, int color, int finish)
+        {
+            var local = NetworkPlayer.Local;
+            if (local) local.ChangeLook(model, color, finish);
+            else
+            {
+                PlayerProfile.CarModel = model;
+                PlayerProfile.ColorIndex = color;
+                PlayerProfile.Finish = finish;
+                ApplyOfflineLook();
+            }
+            RefreshEditor();
+        }
+
+        void EditorExtras(int rim, int hat)
+        {
+            var local = NetworkPlayer.Local;
+            if (local) local.ChangeExtras(rim, hat);
+            else
+            {
+                PlayerProfile.RimColor = rim;
+                PlayerProfile.Hat = hat;
+                ApplyOfflineLook();
+            }
+            RefreshEditor();
+        }
+
+        void RefreshEditor()
+        {
+            if (garageEditor == null) return;
+            var library = Library;
+            for (int i = 0; i < editorTabButtons.Count; i++) editorTabButtons[i].EnableInClassList("tab--active", i == (int)editorPart);
+            editorPartName.text = Loc.T(EditorParts[(int)editorPart].key);
+            int shown = EditorShown(editorPart);
+            bool open = EditorOpen(editorPart, shown, library);
+            var (from, to) = EditorRange(editorPart, library);
+            editorCount.text = Loc.T("ui.editor.count", ("a", shown - from + 1), ("b", to - from + 1));
+            Color? swatch = null;
+            string lockText = null;
+            string summary = null;
+            bool stats = false;
+            switch (editorPart)
+            {
+                case EditorPart.Car:
+                {
+                    editorItem.text = library ? CarModelLibrary.ShownName(library[shown].displayName) : "—";
+                    if (!open && library) lockText = Loc.T("ui.garage.locked", ("a", Progression.CarLevel(library[shown].displayName)));
+                    var tuning = library ? library[shown].tuning : null;
+                    if (tuning != null)
+                    {
+                        summary = CarModelLibrary.ShownSummary(library[shown].displayName, tuning.summary);
+                        stats = true;
+                        int[] ratings = { tuning.SpeedRating, tuning.AccelerationRating, tuning.HandlingRating, tuning.WeightRating };
+                        for (int s = 0; s < ratings.Length; s++)
+                            for (int i = 0; i < 5; i++) editorPips[s][i].EnableInClassList("stat-pip--on", i < ratings[s]);
+                    }
+                    break;
+                }
+                case EditorPart.Paint:
+                    editorItem.text = shown < 0 ? Loc.T("ui.rules.auto") : PlayerProfile.ColorName(shown);
+                    if (shown >= 0) swatch = NetworkPlayer.PaintColors[shown];
+                    if (!open) lockText = Loc.T("ui.garage.locked", ("a", Progression.PaintLevel(shown)));
+                    break;
+                case EditorPart.Finish:
+                    editorItem.text = PlayerProfile.FinishName(shown);
+                    if (!open) lockText = Loc.T("ui.garage.locked", ("a", Progression.FinishLevel(shown)));
+                    break;
+                case EditorPart.Rims:
+                    editorItem.text = PlayerProfile.RimName(shown);
+                    if (shown >= 0) swatch = CarVisuals.RimColors[shown];
+                    break;
+                default:
+                    editorItem.text = PlayerProfile.HatName(shown);
+                    break;
+            }
+            editorItem.EnableInClassList("picker-name--locked", !open);
+            editorLock.text = lockText ?? "";
+            Show(editorLock, lockText != null);
+            editorSummary.text = summary ?? "";
+            Show(editorSummary, summary != null);
+            Show(editorStats, stats);
+            Show(editorSwatch, swatch != null);
+            if (swatch != null) editorSwatch.style.backgroundColor = swatch.Value;
+        }
+    }
+}

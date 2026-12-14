@@ -59,6 +59,7 @@ namespace CarParty.UI
             titlePlayer.pickingMode = PickingMode.Ignore;
             titlePlayer.style.display = DisplayStyle.None;
             root.Add(titlePlayer);
+            BuildGarageTitle();
         }
 
         // rebuilt each time the title comes up, the level may have changed
@@ -180,8 +181,14 @@ namespace CarParty.UI
             if (!chaseCamera) chaseCamera = FindAnyObjectByType<Cameras.ChaseCamera>();
             if (chaseCamera) chaseCamera.InputBlocked = menuOpen || IntroPlaying || view is View.Connecting or View.Syncing;
             if (IntroPlaying) return;
-            if (UpdateShowroomCamera()) return;
             bool showcase = view == View.Main && menuOpen;
+            if (showcase && UseGarage())
+            {
+                UpdateGarage();
+                if (garageActive) return;
+            }
+            else LeaveGarage();
+            if (UpdateShowroomCamera()) return;
             if (!chaseCamera) return;
             if (!showcase)
             {
@@ -410,10 +417,12 @@ namespace CarParty.UI
 
             bool title = view == View.Main && menuOpen && !IntroPlaying;
             Show(titleScreen, title && page == Page.Title);
-            bool card = title && page == Page.Title;
+            // not while the garage is driving the car out or walking out of the door
+            bool card = title && page == Page.Title && !(garageActive && (driveStage != 0 || returnStage != 0 || quitStage != 0));
             if (card && titlePlayer.style.display == DisplayStyle.None) BuildTitlePlayer();
             Show(titlePlayer, card);
-            Show(mainMenu, title && page != Page.Title && (session || page != Page.Online));
+            // the garage's editor is the car on the lift itself, no page
+            Show(mainMenu, title && page != Page.Title && (session || page != Page.Online) && !(garageActive && page == Page.Garage));
             Show(roomPanel, view == View.Room && menuOpen);
             if (!(view == View.Room && menuOpen)) Show(modeTip, false);
             Show(roomHint, view == View.Room && !menuOpen);
@@ -424,13 +433,16 @@ namespace CarParty.UI
             if (!menuOpen && pauseSettingsOpen) ShowPauseSettings(false);
             RefreshChat();
 
-            Show(freeDriveButton, openMenuWithEscape);
+            Show(freeDriveButton, openMenuWithEscape && !garageActive);
+            // in the garage, leaving to drive goes out through the door
+            if (garageActive && closeMenuButton != null) Show(closeMenuButton, false);
             if (title && page == Page.Title)
             {
                 bool steamOff = session && !session.SteamAvailable;
                 SetText(titleSteam, session && session.SteamAvailable ? Loc.T("menu.steam", ("a", SteamBootstrap.LocalName)) : steamOff ? Loc.T("menu.steam.off") : "");
                 titleSteam.EnableInClassList("title-footer--off", steamOff);
                 Show(titleOnlineTag, steamOff);
+                Show(spotOnlineTag, steamOff);
                 string titleMessage = SessionManager.LastError;
                 Show(titleError, !string.IsNullOrEmpty(titleMessage));
                 SetText(titleError, titleMessage ?? string.Empty);

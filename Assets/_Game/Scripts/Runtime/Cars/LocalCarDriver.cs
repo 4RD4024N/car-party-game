@@ -30,12 +30,15 @@ namespace CarParty.Cars
             startRotation = rotation;
         }
 
+        /// <summary>Drives the car instead of the player while set (the menu garage rolls it out through the door).</summary>
+        public System.Func<CarInputState> Autopilot { get; set; }
+
         void OnEnable() => input.enabled = true;
         void OnDisable() => input.enabled = false;
 
         void Update()
         {
-            var state = input.ReadState();
+            var state = Autopilot != null ? Autopilot() : input.ReadState();
             car.SetInput(state.Throttle, state.Steer, state.Handbrake, state.Boost, state.Burnout);
             if (!lights) lights = GetComponent<CarLights>();
             if (lights) lights.ApplyState(state);
