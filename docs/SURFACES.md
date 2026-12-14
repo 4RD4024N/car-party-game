@@ -3,6 +3,9 @@
 Araba altındaki zemini tanır; tutuş, sürtünme, toz, iz, lastik sesi ve titreşim buna göre değişir. Harita, pist, zemin mesh'i ya
 da yeni bir zemin türü ekleyen herkes (insan ya da ajan) bu dosyaya uyar.
 
+**Kapsam:** yeni zeminler ve o an üzerinde çalışılan harita. Eski haritalar ad ve renk tahminiyle çalışmaya devam eder; istenmedikçe
+taranmaz ve tag'lenmez. Bir haritada yanlış zemin fark edersen söyle, topluca düzeltmeye girişme.
+
 **Tek cümle:** arabanın değdiği her zemin ne olduğunu kendisi söyler; tahmine bırakılmaz.
 
 ## Nasıl çalışır
@@ -28,13 +31,16 @@ Pitch, Wood, Metal, Stone, Snow, Ice), listesi `DriveSurfaceRegistry.asset`'tedi
 3. Provider emin olmadığı noktada `null` döner, yanlış zemin uydurmaz.
 4. Zemin kodda adla istenir: `DriveSurfaceRegistry.Instance.Find("Gravel")`. Sonuç `null` ise sessizce geçilmez, `Debug.LogError` yazılır.
 5. Collider'lar çalışırken kuruluyor ya da değişiyorsa iş bitince `DriveSurfaces.Forget()` çağrılır. `DriveSurfaceTag.Set` bunu kendisi yapar.
-6. Görüntü ile his aynı şeyi söyler: çim görünen yer çim, kerb görünen yer kerb gibi sürülür. Materyal değişince zemin de kontrol edilir.
+6. Görüntü ile his aynı şeyi söyler: çim görünen yer çim, kerb görünen yer kerb gibi sürülür. Yüzeyin türü değişince (asfalt
+   çime dönünce) zemin de kontrol edilir; renk ya da ton ayarı bunu gerektirmez.
 7. Tutuşu bütün haritada eşit kalması gereken modda zemin silinmez; sahneye `DriveSurfaceScene` konur ve `physicsStrength` 0 yapılır.
    Ses, toz ve iz yine çalışır.
 
 ## İstenen zemin yoksa
 
-En yakın zemine benzetilmez, yenisi oluşturulur:
+Önce gerçekten yeni bir tür mü, ona bak. Sesi, tozu, izi ya da tutuşu var olanlardan **belirgin biçimde farklı olacaksa** yenisi
+oluşturulur, en yakına benzetilmez (çamur toprak değildir). Yalnızca rengi ya da dokusu farklıysa var olan tür kullanılır (krem beton da
+`Concrete`, kırmızı asfalt da `Asphalt`'tır). Yeni tür için:
 
 1. Zemini `DriveSurfaceRegistry.CreateDefault` içinde `Make("Mud", s => { ... })` ile tanımla. Ad İngilizce ve tek kelime olur.
 2. Değerleri doldur: `grip` (asfalt 1, gevşek zemin yaklaşık 0,6), `rollingDrag`, toz ve iz rengi, `rollSound`, `landingSound`.
@@ -51,8 +57,14 @@ sayıları korur ama `Dictionary`'yi korumaz. İşaret dolu, sözlük boş kalı
 
 ## Bitirmeden önce
 
-- [ ] Haritadaki her zemin türünün üstünden bir kez geç: ses, toz ve tutuş değişiyor mu?
+Kullanıcı istemedikçe ajan oyunu başlatmaz ve PlayMode testi çalıştırmaz (bilgisayarın belleği yetmiyor); sürerek denenecekleri kullanıcıya yazar.
+
+**Ajan, editörde:**
+
 - [ ] **Car Party → Surfaces → Log Ground Of Selection** seçili nesnelerde beklenen zemini yazıyor mu?
+- [ ] Yeni eklenen, arabanın değdiği collider'ların hepsinde tag ya da provider var mı?
+- [ ] `DriveSurfaceRegistryTests` geçiyor mu? (EditMode)
+
+**Kullanıcı, oyunda:**
+- [ ] Yeni zemin türlerinin üstünden geçince ses, toz ve tutuş değişiyor mu?
 - [ ] Asfalta dönünce normale geliyor mu?
-- [ ] Yeni collider'ların hepsinde tag ya da provider var mı?
-- [ ] `DriveSurfaceRegistryTests` geçiyor mu?

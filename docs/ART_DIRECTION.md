@@ -1,17 +1,36 @@
 # Fender Bender: görsel kural seti
 
-Harita, model, materyal, shader, ışık, arayüz veya tanıtım görseli yapan herkes (insan ya da yapay zekâ ajanı) önce
-bunu okur. Bir kural ile yeni bir fikir çelişirse kural kazanır; kural yanlışsa önce bu dosya değişir.
+Harita ortamı ya da tanıtım görseli yapan herkes (insan ya da yapay zekâ ajanı) önce bunu okur.
+
+## 0. Kapsam: önce bunu oku
+
+**Kurallar neyi kapsar:** yeni yapılan ya da o an üzerinde çalışılan haritanın **ortamını**, yani zemin, yol, bina, dekor, bitki ve
+harita ışığını. 4. bölüm yalnızca marka, menü ve tanıtım görselleri içindir.
+
+**Neyi kapsamaz:**
+- Araba: kirlenme (`CarDirt`), çizik, hasar ve cam çatlağı, lastik ve fren izi, farlar, stop lambaları, polis çakarı.
+- Oynanış ve efektler: yağ, mayın, EMP, patlama, kıvılcım, toz, duman, lastik izi, hız çizgileri, konfeti.
+- Oyun içi HUD (`HUD_CONTRACT.md`).
+- Üzerinde çalışılmayan eski haritalar. İstenmedikçe kurallara uydurulmaz, topluca taranmaz.
+
+**Nasıl uygulanır:**
+1. Kullanıcının isteği kuraldan önce gelir. Çelişiyorsa çelişkiyi bir cümleyle söyle, isteği yap.
+2. Bu dosya, çalışan bir özelliği silme ya da kapatma gerekçesi değildir. Kurala aykırı görünen bir şey bulursan dokunma, sor.
+3. Kuralın nedenine bak: neden o duruma uymuyorsa kural da uymaz. Emin değilsen sor.
+4. Kalıcı bir karar değişirse bu dosya da güncellenir.
 
 **Tek cümle:** kalın formlu, temiz yüzeyli, doygun renkli bir arcade yarış dünyası. Oyun içindeki ölçüt, TrackGen ile
 üretilen pistlerdir (`Map_Race_Meadow`, `Map_Race_Valley`, `Map_Race_Summit`): yeni bir harita o pistlerden birinin
 yanına konduğunda aynı oyundan çıkmış gibi durmalı.
 
+Ortak olan **biçim dilidir** (kalın form, temiz yüzey, net renk), tema değil. Mars, korsan, volkan, uzay ya da neon haritası kendi
+renklerini, zeminini, gökyüzünü ve ışığını korur; çam, kerb ve yeşil çim yalnızca temaya uyuyorsa konur.
+
 ![Referans: TrackGen pistleri](art/01_referans_pist.jpg)
 
 ## 1. Öncelik sırası
 
-1. TrackGen pistlerindeki öğe: kerb, ağaç, kaya, çim, asfalt, bariyer, tribün. Aynısı varsa yenisi yapılmaz.
+1. TrackGen pistlerindeki öğe: kerb, ağaç, kaya, çim, asfalt, bariyer, tribün. Temaya uyan bir tanesi varsa yenisi yapılmaz.
 2. Projede hazır prefab: `Art/Drift/Prefabs/Individual`, `Prefabs/Props`, `Prefabs/Party`.
 3. Yeni model: yalnızca ilk ikisinde yoksa, aşağıdaki biçim kurallarıyla.
 
@@ -26,6 +45,8 @@ yanına konduğunda aynı oyundan çıkmış gibi durmalı.
 | Kaçış alanı, meydan | Krem ya da açık gri, düz | pistlerin run-off'u, palet |
 | Çizgi | Beyaz `#EBEBE6`, uyarıda sarı. Kalın ve net | palet |
 
+Tablo, haritada o yüzey varsa geçerlidir; temalı zemin (kum, buz, lav, metal) kendi rengini kullanır.
+
 Asfalt ile çim, kaldırım ve duvar arasında ton farkı uzaktan seçilmeli. Zeminler arası sınır kerb ya da çizgiyle kapanır.
 
 ### Kerb
@@ -35,32 +56,35 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 ### Yarış kapısı ve start
 - Kapı, start damalısı ve grid kutuları `RaceGateKit` ile kurulur; yeni yarış haritası bunları kullanır, kendi kapısını yapmaz.
 - Kapı sadedir: iki direk, tek renk bant, "CHECKPOINT" yazısı. Süs, ok ve numara eklenmez.
-- Işıklı yüzün rengi anlam taşır: sarı sıradaki kapı, yeşil az önce geçilen, gri diğerleri.
+- Işıklı yüzün rengi anlam taşır: sarı sıradaki kapı, yeşil az önce geçilen, gri diğerleri. Bu, yarış kapısına özeldir;
+  "Renk ve anlam" bölümündeki ışık kuralı buna uygulanmaz.
 - Toprakta boya olmaz: damalı yerine tek kireç çizgi, grid kutuları da silinmiş kireçtir (`RaceStartLime`). `StartPaint` bunu `onEarth` ile yapar.
 - Yol boyaları (damalı, grid, ok) ince mesh'tir, decal projector değil: yarış shader'ları decal almaz.
 
 ### Ağaç ve kaya
 - Ağaç: `Art/Drift/PassGenerated/Vegetation/Pine0-2`, `Art/Drift/TeaGenerated/Vegetation/Spruce0-1`. Keskin yüzlü, koyu yeşil
-  çamlar. Yuvarlak "lolipop" ağaç modellenmez.
+  çamlar. Yuvarlak "lolipop" ağaç modellenmez. Temanın kendi bitkisi (palmiye, kaktüs, orman ağacı) aynı keskin yüzlü biçimle olur.
 - Kaya: `TrackGen/Biomes/Rocks`.
 - Boyları karışık ve dönüşleri rastgele konur; asker gibi dizilmez. Karlı haritada karlı çam olabilir (Kayak Merkezi).
 
 ### Biçim
 - Önce siluet: uzaktan ne olduğu anlaşılmalı. Her haritada bir iki büyük simge yapı olur.
-- Arabanın ulaştığı hiçbir şey incecik olmaz. Direk en az 14 cm, aydınlatma direği 35-40 cm, kaldırım en az 12 cm yüksek.
+- Arabanın ulaştığı harita parçası incecik olmaz: uzaktan seçilmez, çarpınca haksız gelir. Direk en az 14 cm, aydınlatma direği 35-40 cm, kaldırım en az 12 cm yüksek.
 - Keskin yüzler korunur (flat shading). Küçük detay yerine büyük ve az parça.
 - "Oyuncak" iyi anlamda: kalın, net, canlı. İnce, lekeli ve boş bir maket değil.
 
 ### Yüzey ve materyal
-- Paletli her mesh `CarParty/Map Track Palette` kullanır (`Art/Arenas/Palette_Track.mat`). Renk `Art/City/city_palette.png`
+- Yeni haritanın paletli ortam mesh'leri `CarParty/Map Track Palette` kullanır (`Art/Arenas/Palette_Track.mat`).
+  Parlayan, camlı ya da temaya özel parçalar kendi materyalinde (`Palette_*_Glow`, `_Gloss`, `_Ice`) kalır. Renk `Art/City/city_palette.png`
   hücresinden gelir. Shader asfalt ve çim hücrelerini pist gibi çizer, kalanı temiz boya olarak bırakır.
   - `Palette_Track_Painted`: yeşil ama çim olmayan zemin (feribot güvertesi).
   - `Palette_Track_Meadow`: harita çevresindeki arazi, baştan başa çim.
   - `Palette_Track_Calm`: asfaltı desenli modellenmiş zemini düzler.
 - Yeni haritada `CityPalette` (Surface Triplanar) kullanılmaz: üstüne gerçekçi doku, toz ve akıntı basar, renkleri soldurur.
-  Ortak bir materyal olduğu için kendisi de değiştirilmez, eski haritalar ona bağlıdır.
+  Eski haritalar ona bağlıdır: materyalin kendisi değiştirilmez, eski haritalar da istenmeden `Palette_Track`'e çevrilmez.
 - Boyada metallic 0, smoothness yaklaşık 0,3. Cam 0,7-0,85.
-- Pistlerin kendi shader'larındaki hafif lastik izi ve yama kalabilir; bunlar yarışın izidir. Yarış olmayan haritaya taşınmaz.
+- Yarış ve savaş yarışı yollarındaki lastik izi, yama, çatlak ve yıpranmış kerb boyası bilerek vardır; temizlenmez. Yarış olmayan
+  haritaya taşınmaz.
 
 ### Işık
 | Zaman | Güneş | Kural |
@@ -69,22 +93,32 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 | Akşam | 18-20°, şeftali, 1,3 | Ortam ışığı mavimsi kalır; her şeyi pembeye boyamaz |
 | Gece | 42°, soluk mavi, 0,55-0,6 | Zemin ve arabalar seçilir; simsiyah bölge kalmaz |
 
-Gökyüzü oyunun kendi gökyüzüdür (`DriftAtmosphere` + `SkyStyle`). Modelden gökyüzü kubbesi yapılmaz.
+Bunlar başlangıç değerleridir. Karanlığı oynanışın parçası olan modlar (gece avı) ve temalı haritalar kendi ışığını kullanır.
+
+Yeni haritada gökyüzü oyunun kendi gökyüzüdür (`DriftAtmosphere` + `SkyStyle`), modelden kubbe yapılmaz. Temaya özel gökyüzü
+(uzay, gece şehri) olan haritalar olduğu gibi kalır.
 
 ### Renk ve anlam
-- **Yeşil ışık** "buraya git", **kırmızı ışık** "dolu ya da tehlike". Boşta olan hiçbir şey kırmızı yanmaz: kırmızı kerb'e,
-  simge yapıya ve arabaya kalır.
-- Sarı uyarı, turuncu küçük vurgu.
+- Oyuncuya yer gösteren **harita lambalarında** (park yeri, hedef, geçiş) yeşil "buraya git", kırmızı "dolu ya da tehlike" demektir.
+  Boş park yerinin lambası kırmızı yanmaz, oyuncu orayı dolu sanır.
+- Harita boyasında sarı uyarı, turuncu küçük vurgudur.
+- Arabanın lambaları, yarış kapıları, Kırmızı Işık modu, lav ve dekor ışıkları bu kurala girmez.
 
-## 3. Yasaklar (oyun içi)
+## 3. Harita ortamında kaçınılanlar
 
-- Gerçekçi doku seti, kir, pas, yağ izi, akıntı, çatlak, su birikintisi.
-- Işık hüzmesi (koni) ve hale. Lamba ve ampul düz, açık renkli bir yüzeydir.
-- Çok sayıda ince ve birbirinin aynısı parça.
-- Her harita için ayrı zemin shader'ı. Ortak shader yetmiyorsa ona özellik eklenir.
-- Soluk pastel ya da kirli ton, saf siyah (`#000000`).
+Yalnızca harita ortamı içindir (0. bölüm). Arabaya, efekte ve oynanışa uygulanmaz.
+
+| Kaçın | Neden | Buna girmez |
+|---|---|---|
+| Gerçekçi doku seti; zemine ve duvara serpilen kir, pas, yağ, akıntı, çatlak lekesi, dekor su birikintisi | Yol karışık görünür, oyuncu yolu ve hedefi seçemez | Araba kiri ve hasarı, yağ silahı, yarış yollarının yıpranması, toprak yolun teker izi, temanın kendi öğesi (lav çatlağı, tapınak taşı) |
+| Sokak lambasına ve projektöre modellenmiş ışık konisi ya da hale | Havada duran katı bir cisim gibi görünür | Gerçek ışıklar, araba farı, polis çakarı, gece avının feneri, oynanışa ait ışın ve işaretler |
+| Çok sayıda ince ve birbirinin aynısı parça | Uzaktan titreşir, kalabalık yapar | Çit ve tel gibi ince olması gereken az sayıda parça |
+| Sıradan zemin (asfalt, çim, toprak) için haritaya özel shader | Haritalar birbirinden kopar; ortak shader'a özellik eklenir | Ortak shader'ın çizemeyeceği temalı zemin (lav, neon, buz) ve var olan shader'lar |
+| Soluk pastel ve çamurlu ton, büyük yüzeyde saf siyah | Araba ve zemin ayrılmaz | Gece, uzay ve neon haritalarının koyu zemini; efekt ve shader içindeki siyah değerler |
 
 ## 4. Marka renkleri ve tanıtım
+
+Bu bölüm ikon, kapak, banner, mağaza görseli ve menü içindir; oyun içi efekt ve HUD için yasak değildir.
 
 | Ad | Kod | Rol |
 |---|---|---|
@@ -99,19 +133,22 @@ Gökyüzü oyunun kendi gökyüzüdür (`DriftAtmosphere` + `SkyStyle`). Modelde
 - **Tanıtım karesi ve ikon:** 3/4 üst-çapraz kamera, üst-soldan yumuşak ışık, tek temas gölgesi, düz sarı zemin.
 - **İkon (1:1):** tek araç ve logo, ortadaki %65-70'lik alanda; 32×32 pikselde okunmalı.
 - **Banner (16:9):** yazı bir yanda, araç öbür yanda, arada boşluk.
-- **Arayüz:** çıkartma dili; düz dolgu, kalın lacivert kontur, hafif sağa eğik form. İnce font, el yazısı ve karmaşık geçiş yok.
-- **Tanıtımda yasak:** güneş ışını deseni, ızgara, çerçeve, kıvılcım, toz, patlama, neon parlama, hız çizgisi.
+- **Menü:** çıkartma dili; düz dolgu, kalın lacivert kontur, hafif sağa eğik form. İnce font, el yazısı ve karmaşık geçiş yok.
+- **İkon, kapak ve bannerda yok:** güneş ışını deseni, ızgara, çerçeve, kıvılcım, toz, patlama, neon parlama, hız çizgisi. Oyundan alınan ekran görüntüsü ve
+  fragman oyunu olduğu gibi gösterir.
 - **Araç renkleri:** doygun tonlar (turkuaz, canlı yeşil, kobalt, mor, pembe).
 
 ## 5. Yeni harita kontrol listesi
 
+Kareler editörde, oyunu başlatmadan alınır. Yalnızca yapılan harita için geçilir.
+
 1. TrackGen pistinden bir kareyle yan yana koy: aynı oyun mu?
 2. Oyuncu kamerasından bak (arabanın 8 m arkası, 3,4 m yukarısı). Zemin, yol ve hedef ilk bakışta ayrılıyor mu?
-3. Ağaç, kerb, kaya ve bariyer pistlerden mi geliyor?
-4. Paletli mesh'lerde `Palette_Track*` var mı, `CityPalette` kalmış mı?
-5. İnce direk, kırmızı yanan boş lamba, ışık konisi, kir kalmış mı?
+3. Temaya uyan ağaç, kerb, kaya ve bariyer pistlerden mi geliyor?
+4. Bu haritanın paletli ortam mesh'lerinde `Palette_Track*` var mı, `CityPalette` kalmış mı?
+5. Ortamda ince direk, kırmızı yanan boş park lambası, modellenmiş ışık konisi, yolu karıştıran leke dokusu kalmış mı?
 6. Gece ve akşam haritasında araba ve zemin seçiliyor mu?
-7. Zeminler arabaya doğru hissettiriyor mu? (`SURFACES.md`)
+7. Zeminler `SURFACES.md`'ye göre tanımlı mı? Sürüş hissini kullanıcı dener.
 
 ## 6. Uygulandığı yerler
 
