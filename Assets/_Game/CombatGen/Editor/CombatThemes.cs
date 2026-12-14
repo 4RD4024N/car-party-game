@@ -362,8 +362,13 @@ namespace CarParty.CombatGen.EditorTools
                     string matPath = $"{folder}/M_{name}_{i}.mat";
                     var material = AssetDatabase.LoadAssetAtPath<Material>(matPath);
                     bool fresh = !material;
-                    if (fresh) material = new Material(materials[i]) { name = $"M_{name}_{i}" };
-                    else material.CopyPropertiesFromMaterial(materials[i]);
+                    var from = ThemeKit.TrackPaletteFor(materials[i]);
+                    if (fresh) material = new Material(from) { name = $"M_{name}_{i}" };
+                    else
+                    {
+                        material.shader = from.shader;
+                        material.CopyPropertiesFromMaterial(from);
+                    }
                     if (material.HasProperty("_BaseColor"))
                         material.SetColor("_BaseColor", tint);
                     if (fresh) AssetDatabase.CreateAsset(material, matPath);

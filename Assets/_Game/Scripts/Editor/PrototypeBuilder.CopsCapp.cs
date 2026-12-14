@@ -16,7 +16,7 @@ namespace CarParty.EditorTools
     // the mode's markers come through this scene's MapLinks, like the city's
     public static partial class PrototypeBuilder
     {
-        const int CopsCappVersion = 1;
+        const int CopsCappVersion = 2;
         const string CopsCappSceneName = "Map_Cops_Capp";
         const string CopsCappStampPrefix = "CopsCapp #";
         // clear of what the Playground keeps at its origin (never loaded together)
@@ -114,7 +114,7 @@ namespace CarParty.EditorTools
                 return;
             }
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = InstantiatePrefixedModel(CopsCappModelPath, "CopsCapp", CopsCappOrigin).transform;
+            var root = InstantiatePrefixedModel(CopsCappModelPath, "CopsCapp", CopsCappOrigin, TrackPalette()).transform;
             new GameObject(CopsCappStampPrefix + CopsCappStamp());
 
             CopsCappMaterials(root);
@@ -133,7 +133,8 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(700f, 10f, 700f);
 
-            root.gameObject.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(26f, 40.4f, 0f), new Color(1f, 0.8f, 0.6f), 1.55f,
+            // evening row of the light table; the sky is the game's own, not the model's dome
+            root.gameObject.AddComponent<DriftAtmosphere>().ClearToSky().Sky(SkyStyle.GoldenHour).Configure(new Vector3(19f, 40.4f, 0f), new Color(1f, 0.8f, 0.6f), 1.3f,
                 new Color(0.96f, 0.79f, 0.66f), 0.0012f, new Color(0.96f, 0.79f, 0.66f),
                 new Color(0.66f, 0.72f, 0.9f), new Color(1f, 0.82f, 0.68f), new Color(0.72f, 0.56f, 0.44f), 1.2f);
             root.gameObject.AddComponent<CopsCappMapReset>();
@@ -218,7 +219,6 @@ namespace CarParty.EditorTools
         static void CopsCappMaterials(Transform root)
         {
             var glow = CopsCappGlowMaterial();
-            var sky = CopsCappSkyMaterial();
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.name;
@@ -227,12 +227,7 @@ namespace CarParty.EditorTools
                     r.sharedMaterial = glow;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
-                else if (n.StartsWith("DECO_CopsCappSky"))
-                {
-                    r.sharedMaterial = sky;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    r.receiveShadows = false;
-                }
+                else if (n.StartsWith("DECO_CopsCappSky")) r.enabled = false;
                 else if (n.StartsWith("DECO_CopsCappHorizon") || n.StartsWith("DECO_CopsCappBalloon_") || n.StartsWith("DECO_CopsCappPigeons")
                          || n.StartsWith("DECO_CopsCappChimneySky"))
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -259,24 +254,6 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(m);
             return m;
         }
-
-        static Material CopsCappSkyMaterial()
-        {
-            string path = $"{Root}/Art/Arenas/CopsCapp_Sky.mat";
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(shader);
-                AssetDatabase.CreateAsset(m, path);
-            }
-            m.shader = shader;
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
-            m.SetColor("_BaseColor", Color.white);
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
 
         static (Light[] candles, Light beacon) CopsCappLights(Transform root)
         {

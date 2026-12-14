@@ -134,9 +134,7 @@ namespace CarParty.EditorTools
         static (GameObject city, CityMarkers markers) BuildCity()
         {
             ConfigureCityImport();
-            var material = CreateMaterial("CityPalette", Color.white, 0.15f);
-            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
-            EditorUtility.SetDirty(material);
+            var material = TrackPalette();
 
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(CityModelPath);
             var city = (GameObject)PrefabUtility.InstantiatePrefab(asset);

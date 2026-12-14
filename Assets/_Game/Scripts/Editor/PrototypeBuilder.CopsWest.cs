@@ -17,7 +17,7 @@ namespace CarParty.EditorTools
     // ground at y = 0 at the city's place and nothing under -2.5, so fall height -5 stands
     public static partial class PrototypeBuilder
     {
-        const int CopsWestVersion = 1;
+        const int CopsWestVersion = 2;
         public const string CopsWestScene = "Map_Cops_West";
         const string CopsWestModel = Root + "/Art/Arenas/CopsWest.fbx";
         const string CopsWestStampPrefix = "CopsWest #";
@@ -69,7 +69,7 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            var root = InstantiatePrefixedModel(CopsWestModel, "CopsWest", CopsWestOrigin);
+            var root = InstantiatePrefixedModel(CopsWestModel, "CopsWest", CopsWestOrigin, TrackPalette());
             new GameObject(CopsWestStampPrefix + CopsWestStamp());
             var top = root.transform;
 
@@ -132,8 +132,8 @@ namespace CarParty.EditorTools
             foreach (var escape in FindAllPrefixed(top, "MK_ESCAPE_"))
                 AddZone(escape.name, "MK_RADIUS_ESCAPE_" + escape.name.Substring("MK_ESCAPE_".Length));
 
-            var water = CopsWestSeeThrough("Water", new Color(0.82f, 1f, 0.92f, 0.72f), 0.9f);
-            var fordWater = CopsWestSeeThrough("FordWater", new Color(0.9f, 1f, 0.95f, 0.45f), 0.9f);
+            var water = CopsWestSeeThrough("Water", new Color(0.82f, 1f, 0.92f, 0.72f), 0.85f);
+            var fordWater = CopsWestSeeThrough("FordWater", new Color(0.9f, 1f, 0.95f, 0.45f), 0.85f);
             foreach (var r in top.GetComponentsInChildren<Renderer>(true))
             {
                 if (r.name.StartsWith("WATER_CopsWest"))
@@ -242,7 +242,8 @@ namespace CarParty.EditorTools
             // invisible shell round the canyon walls and a lid (a car can be shoved)
             CopsWestShell();
 
-            root.AddComponent<DriftAtmosphere>().Within(600f).ClearToSky().Configure(new Vector3(29f, 118f, 0f), new Color(1f, 0.82f, 0.58f), 1.65f,
+            // day row of the light table
+            root.AddComponent<DriftAtmosphere>().Within(600f).ClearToSky().Sky(SkyStyle.Day).Configure(new Vector3(47f, 118f, 0f), new Color(1f, 0.94f, 0.82f), 1.6f,
                 new Color(0.86f, 0.71f, 0.52f), 0.0031f, new Color(0.84f, 0.74f, 0.58f),
                 new Color(0.82f, 0.74f, 0.62f), new Color(0.98f, 0.8f, 0.58f), new Color(0.52f, 0.38f, 0.24f), 1.05f);
 

@@ -732,7 +732,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.CombatRaceNet
   ShowTopMostFoldoutHeaderGroup: 1
-  modelMaterial: {fileID: 2100000, guid: ac6324a5f981a32409f0b185ef729c37, type: 2}
+  modelMaterial: {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
   glowBase: {fileID: 2100000, guid: a27ee33f20e9fcc43ba24cbbbc7595a6, type: 2}
   shapeBase: {fileID: 2100000, guid: 9e304e8dcd2f9a64bbf7afe0e61d5798, type: 2}
 --- !u!114 &614448324
@@ -1273,7 +1273,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31479a88d7b1b19469cef92471a6a5b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.PartyArt
-  palette: {fileID: 2100000, guid: ac6324a5f981a32409f0b185ef729c37, type: 2}
+  palette: {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
 --- !u!114 &614448343
 MonoBehaviour:
   m_ObjectHideFlags: 0

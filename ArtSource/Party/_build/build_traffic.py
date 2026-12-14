@@ -484,10 +484,10 @@ def roof_unit(mb):
 
 
 def street_lamp(mb):
-    # 1.6 x 0.4 x 7.0: direk bbox ortasinda, 0.3 m'yi gecmez
-    b2(mb, -0.14, 0.14, -0.14, 0.14, 0, 0.5, K["gray_m"], top=K["gray_l"])
-    cyl(mb, 0, 0, 0.5, 6.7, 0.11, 0.11, 8, K["gray_d"], top=K["gray_d"], bottom=False)
-    cyl(mb, 0, 0, 6.7, 7.0, 0.14, 0.05, 8, K["gray_d"], top=K["gray_m"], bottom=False)
+    # 1.6 x 0.4 x 7.0: direk bbox ortasinda, 36 cm (aydinlatma diregi 35-40 cm)
+    b2(mb, -0.2, 0.2, -0.2, 0.2, 0, 0.5, K["gray_m"], top=K["gray_l"])
+    cyl(mb, 0, 0, 0.5, 6.7, 0.18, 0.18, 8, K["gray_d"], top=K["gray_d"], bottom=False)
+    cyl(mb, 0, 0, 6.7, 7.0, 0.18, 0.08, 8, K["gray_d"], top=K["gray_m"], bottom=False)
     b2(mb, -0.75, 0.75, -0.06, 0.06, 6.5, 6.64, K["gray_d"], skip=("-z",))
     for sx in (-1, 1):
         xa, xb = sorted((sx * 0.45, sx * 0.8))
@@ -497,7 +497,7 @@ def street_lamp(mb):
 def signal(mb):
     # 0.6 x 0.6 x 4.4: lamba yuzleri +Y
     b2(mb, -0.3, 0.3, -0.3, 0.3, 0, 0.12, K["gray_m"], top=K["gray_l"])
-    cyl(mb, 0, 0, 0.12, 3.1, 0.125, 0.125, 8, K["gray_d"], top=K["gray_d"], bottom=False)
+    cyl(mb, 0, 0, 0.12, 3.1, 0.18, 0.18, 8, K["gray_d"], top=K["gray_d"], bottom=False)
     b2(mb, -0.24, 0.24, -0.2, 0.26, 3.05, 4.4, K["gray_dd"], top=K["gray_d"])
     for zc, col in ((4.07, K["red"]), (3.73, K["yellow"]), (3.39, K["green"])):
         cylY(mb, 0, zc, 0.26, 0.3, 0.12, 10, col)
@@ -542,16 +542,20 @@ def wall(mb):
 
 
 def tree(mb):
-    # 5 x 5 x 8: govde ortada 0.56 m
-    cyl(mb, 0, 0, 0, 3.4, 0.28, 0.24, 8, K["trunk"], top=K["trunk"])
-    la = [-62, -22, 22, 62]
-    g = [K["leaf3"], K["leaf1"], K["leaf2"]]
-    blob(mb, 0, 0, 5.2, 2.1, 2.1, 2.6, 8, la, g)
-    blob(mb, 0, 0, 6.5, 1.3, 1.3, 1.4, 8, la, g, rot=math.radians(22.5))
-    for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        blob(mb, sx * 1.45, sy * 1.45, 4.5, 1.15, 1.15, 1.0, 8, la, g)
-    for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
-        blob(mb, sx * 1.1, sy * 1.1, 5.7, 1.0, 1.0, 0.9, 8, la, g, rot=math.radians(22.5))
+    # 5 x 5 x 8: govde ortada 0.56 m; keskin yuzlu, katli cam (lolipop agac yok)
+    cyl(mb, 0, 0, 0, 2.2, 0.28, 0.24, 8, K["trunk"], top=K["trunk"])
+    tiers = ((1.5, 4.3, 2.5, K["leaf3"], 0.0), (3.3, 6.1, 1.9, K["hedge"], 0.4), (5.0, 8.0, 1.3, K["leaf3"], 0.8))
+    for z0, z1, r, col, rot in tiers:
+        cone(mb, 0, 0, z0, z1, r, 7, col, rot=rot)
+
+
+def cone(mb, cx, cy, z0, z1, r, n, col, rot=0.0):
+    ring = [(cx + r * math.cos(rot + 2 * math.pi * i / n), cy + r * math.sin(rot + 2 * math.pi * i / n)) for i in range(n)]
+    zm = (z0 + z1) / 2
+    for i in range(n):
+        j = (i + 1) % n
+        mb.face([(ring[i][0], ring[i][1], z0), (ring[j][0], ring[j][1], z0), (cx, cy, z1)], col, away=(cx, cy, zm))
+    mb.face([(p[0], p[1], z0) for p in ring], col, hint=(0, 0, -1))
 
 
 def hedge(mb):

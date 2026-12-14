@@ -599,23 +599,10 @@ def wall(mb):
 
 
 def tree(mb):
-    """A big round street maple: a trunk, a low crown of three lumps. 6 m across, 9 m tall."""
-    lathe(mb, 0, 0, [(0.4, 0.0), (0.28, 2.6), (0.16, 5.0)], 6, BARK)
-
-    def blob(cx, cy, z0, z1, r, col, rot):
-        m = 8
-        prof = []
-        zc = (z0 + z1) / 2
-        hz = (z1 - z0) / 2
-        for k in range(m + 1):
-            t = -math.pi / 2 + math.pi * k / m
-            prof.append((r * math.cos(t) if 0 < k < m else 0.0, zc + hz * math.sin(t)))
-        lathe(mb, cx, cy, prof, 9, col, rot=rot)
-
-    blob(0.0, 0.0, 3.2, 8.2, 2.7, LEAF_A, 0.0)
-    blob(-1.25, 0.8, 3.0, 6.3, 1.7, LEAF_C, 0.5)
-    blob(1.3, -0.65, 3.4, 6.6, 1.65, LEAF_B, 0.2)
-    blob(0.5, 0.9, 5.2, 9.0, 1.8, LEAF_D, 0.3)
+    """A street conifer: a trunk and three sharp tiers (no round crowns). 6 m across, 9 m tall."""
+    lathe(mb, 0, 0, [(0.4, 0.0), (0.3, 2.6), (0.22, 3.0)], 6, BARK)
+    for z0, z1, r, col, rot in ((2.2, 5.4, 2.9, LEAF_C, 0.0), (4.0, 7.2, 2.2, LEAF_A, 0.45), (5.9, 9.0, 1.5, LEAF_C, 0.9)):
+        lathe(mb, 0, 0, [(0.25, z0), (r, z0), (0.0, z1)], 7, col, rot=rot)
 
 
 def cloud(mb):
@@ -697,8 +684,12 @@ OUT_REPORT = os.path.join(HERE, "traffic_sub_report.json")
 
 def main():
     A.new_scene()
+    # TRAFFIC_SUB_KEYS=TrafficSubTree: only these parts, TrafficSub.blend is not written
+    only = [k.strip() for k in os.environ.get("TRAFFIC_SUB_KEYS", "").split(",") if k.strip()]
     objs = []
     for key, fn, dims, _ in PARTS:
+        if only and key not in only:
+            continue
         mb = A.MB()
         fn(mb)
         ob = mb.build(key)
@@ -709,7 +700,10 @@ def main():
         x += dims[0] / 2
         ob.location = (x, 0, dims[2] / 2)
         x += dims[0] / 2 + 8
-    A.finish(OUT_BLEND)
+    if only:
+        A.save_palette()
+    else:
+        A.finish(OUT_BLEND)
     F.export_all(objs)
     rep = []
     tmax = {k: t for k, _, _, t in PARTS}
@@ -717,8 +711,12 @@ def main():
         tris, uv_ok = F.check_mesh(ob)
         rep.append({"key": key, "target": [round(v, 3) for v in dims], "raw": [round(v, 3) for v in raw], "tris": tris,
                     "tris_ok": tris <= tmax[key], "uv_in_cells": uv_ok})
+    if only and os.path.exists(OUT_REPORT):
+        with open(OUT_REPORT, encoding="utf-8") as f:
+            got = {r["key"]: r for r in rep}
+            rep = [got.pop(r["key"], r) for r in json.load(f).get("parts", [])] + list(got.values())
     with open(OUT_REPORT, "w", encoding="utf-8") as f:
-        json.dump({"count": len(objs), "parts": rep}, f, indent=1)
+        json.dump({"count": len(rep), "parts": rep}, f, indent=1)
     print("REPORT_WRITTEN", OUT_REPORT)
 
 

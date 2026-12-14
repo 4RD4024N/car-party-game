@@ -17,7 +17,7 @@ namespace CarParty.EditorTools
     // invisible fences round the docks and a 30 m shell round the bay: nobody leaves, no bot sees a straight line over open water
     public static partial class PrototypeBuilder
     {
-        const int CopsPrisonVersion = 1;
+        const int CopsPrisonVersion = 2;
         public const string CopsPrisonScene = "Map_Cops_Prison";
         const string CopsPrisonModel = Root + "/Art/Arenas/CopsPrison.fbx";
         const string CopsPrisonStampPrefix = "CopsPrison #";
@@ -65,7 +65,7 @@ namespace CarParty.EditorTools
             }
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var rootObject = InstantiatePrefixedModel(CopsPrisonModel, "CopsPrison", CopsPrisonOrigin);
+            var rootObject = InstantiatePrefixedModel(CopsPrisonModel, "CopsPrison", CopsPrisonOrigin, TrackPalette());
             var root = rootObject.transform;
             new GameObject(CopsPrisonStampPrefix + CopsPrisonStamp());
 
@@ -137,8 +137,8 @@ namespace CarParty.EditorTools
             {
                 if (i >= beams.Length || i >= aims.Length) break;
                 beams[i].SetParent(searchlights[i], true);
-                if (beams[i].TryGetComponent(out Renderer beam)) beam.sharedMaterial = CopsPrisonBeamMaterial();
-                if (beam) beam.shadowCastingMode = ShadowCastingMode.Off;
+                // no light cones: the spot and its pool on the ground stay
+                if (beams[i].TryGetComponent(out Renderer beam)) beam.enabled = false;
                 aims[i].SetParent(searchlights[i], true);
                 var light = new GameObject("Spot").AddComponent<Light>();
                 light.transform.SetParent(searchlights[i], false);
@@ -194,10 +194,11 @@ namespace CarParty.EditorTools
             killBox.isTrigger = true;
             killBox.size = new Vector3(1400f, 10f, 1400f);
 
-            var fog = new Color(0.66f, 0.71f, 0.74f);
-            rootObject.AddComponent<DriftAtmosphere>().Within(900f).ClearToSky().Configure(new Vector3(38f, 72f, 0f), new Color(0.86f, 0.9f, 0.95f), 0.75f,
-                fog, 0.0072f, fog,
-                new Color(0.62f, 0.68f, 0.74f), new Color(0.58f, 0.62f, 0.64f), new Color(0.36f, 0.4f, 0.42f), 1f);
+            var fog = new Color(0.08f, 0.1f, 0.2f);
+            // night row of the light table
+            rootObject.AddComponent<DriftAtmosphere>().Within(900f).ClearToSky().Sky(SkyStyle.Night).Configure(new Vector3(42f, 72f, 0f), new Color(0.62f, 0.7f, 1f), 0.58f,
+                fog, 0.004f, new Color(0.04f, 0.06f, 0.15f),
+                new Color(0.4f, 0.47f, 0.72f), new Color(0.36f, 0.4f, 0.56f), new Color(0.18f, 0.2f, 0.28f), 1f);
 
             var cops = FindAllPrefixed(root, "MK_SPAWN_COP_");
             var robbers = FindAllPrefixed(root, "MK_SPAWN_ROBBER_");
@@ -283,25 +284,6 @@ namespace CarParty.EditorTools
             var m = CopsPrisonPaletteMaterial("CopsPrison_Sea", "Universal Render Pipeline/Lit");
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_Smoothness", 0.72f);
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
-        static Material CopsPrisonBeamMaterial()
-        {
-            var m = CopsPrisonPaletteMaterial("CopsPrison_Beam", "Universal Render Pipeline/Unlit");
-            m.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.13f));
-            m.SetFloat("_Surface", 1f);
-            m.SetFloat("_Blend", 0f);
-            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            m.SetFloat("_ZWrite", 0f);
-            m.SetFloat("_Cull", (float)CullMode.Off);
-            m.SetOverrideTag("RenderType", "Transparent");
-            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            m.SetShaderPassEnabled("DepthOnly", false);
-            m.SetShaderPassEnabled("ShadowCaster", false);
-            m.renderQueue = (int)RenderQueue.Transparent;
             EditorUtility.SetDirty(m);
             return m;
         }

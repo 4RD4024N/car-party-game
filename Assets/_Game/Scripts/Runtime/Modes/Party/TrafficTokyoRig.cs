@@ -4,17 +4,15 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Neon Tokyo's looks-only motion: rain, flickering signs, LED tower screens, the far beacon; owns the materials the map made and frees them with it</summary>
+    /// <summary>Neon Tokyo's looks-only motion: flickering signs, LED tower screens, the far beacon; owns the materials the map made and frees them with it</summary>
     public sealed class TrafficTokyoRig : MonoBehaviour
     {
-        const float RainHeight = 26f;
         const int ScreenRows = 7;
 
         readonly List<Object> owned = new();
         readonly List<(Material material, Color color, float strength, float seed)> flickers = new();
         readonly List<Material> screenRows = new();
         Material beacon;
-        Transform rain, splash;
 
         static readonly Color[][] Ads =
         {
@@ -53,13 +51,14 @@ namespace CarParty.Modes
             return material;
         }
 
-        public Material Wet(Color color, float smoothness)
+        /// <summary>Dry road paint: matte, no wet sheen (docs/ART_DIRECTION.md)</summary>
+        public Material Road(Color color)
         {
-            var material = NewLit("TokyoWet");
+            var material = NewLit("TokyoRoad");
             material.SetColor("_BaseColor", color);
             material.SetColor("_EmissionColor", Color.black);
-            material.SetFloat("_Smoothness", smoothness);
-            material.SetFloat("_Metallic", 0.15f);
+            material.SetFloat("_Smoothness", 0.3f);
+            material.SetFloat("_Metallic", 0f);
             return material;
         }
 
@@ -85,97 +84,9 @@ namespace CarParty.Modes
             return beacon;
         }
 
-        /// <summary>Rain over a box round the camera (none without the effects library)</summary>
-        public void StartRain()
-        {
-            if (rain || !FxLibrary.Instance) return;
-            var go = new GameObject("Rain");
-            go.transform.SetParent(transform, false);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            if (!FxLibrary.Dress(ps, FxKind.Spark))
-            {
-                Destroy(go);
-                return;
-            }
-            var main = ps.main;
-            main.duration = 10f;
-            main.loop = true;
-            main.prewarm = true;
-            main.maxParticles = 2000;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            main.startLifetime = 1.3f;
-            main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.06f); // thicker: as wet with fewer drops
-            main.startColor = new Color(0.62f, 0.76f, 1f, 0.5f);
-            main.gravityModifier = 0f;
-            var shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.rotation = Vector3.zero;
-            shape.scale = new Vector3(70f, 1f, 70f);
-            var velocity = ps.velocityOverLifetime;
-            velocity.enabled = true;
-            velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = new ParticleSystem.MinMaxCurve(-2.4f, -1.6f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-30f, -25f);
-            velocity.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
-            var emission = ps.emission;
-            emission.rateOverTime = 1350f;
-            ps.Play();
-            rain = go.transform;
-            StartSplashes();
-        }
-
-        void StartSplashes()
-        {
-            var go = new GameObject("RainSplash");
-            go.transform.SetParent(transform, false);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            if (!FxLibrary.Dress(ps, FxKind.Ring))
-            {
-                Destroy(go);
-                return;
-            }
-            var main = ps.main;
-            main.loop = true;
-            main.maxParticles = 300;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.22f, 0.32f);
-            main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
-            main.startColor = new Color(0.75f, 0.85f, 1f, 0.45f);
-            main.gravityModifier = 0f;
-            var shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(34f, 0f, 34f);
-            var size = ps.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.3f, 1f, 1.6f));
-            var colour = ps.colorOverLifetime;
-            colour.enabled = true;
-            var fade = new Gradient();
-            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
-            colour.color = fade;
-            var emission = ps.emission;
-            emission.rateOverTime = 260f;
-            ps.Play();
-            splash = go.transform;
-        }
-
         void Update()
         {
             float t = Time.time;
-            var cam = Camera.main;
-            if (rain && cam) rain.position = cam.transform.position + cam.transform.forward * 8f + Vector3.up * RainHeight;
-            if (splash && cam && Physics.Raycast(cam.transform.position + cam.transform.forward * 8f + Vector3.up * 2f, Vector3.down,
-                    out var ground, 80f, ~0, QueryTriggerInteraction.Ignore))
-                splash.position = ground.point + Vector3.up * 0.03f;
-
             foreach (var (material, color, strength, seed) in flickers)
             {
                 float phase = Mathf.Repeat(t * 0.17f + seed, 1f);

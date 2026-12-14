@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// "Neon Tokyo" (docs/MapPlan.md 3.19.4), a TrafficCity preset: the street grid at rainy night with a ring expressway on portal frames at ±144 m above it, curved corners, four ramps.
+    /// "Neon Tokyo" (docs/MapPlan.md 3.19.4), a TrafficCity preset: the street grid at night with a ring expressway on portal frames at ±144 m above it, curved corners, four ramps.
     /// Ring nodes and lanes join the city's lists; levels link only by a ramp, BotNavGraph cannot link them and LaneFits keeps lane lookup on the car's own level.
     /// Each side is written once in a frame k (P): east side x = 144 running north, its ramp on z = -30.
     /// </summary>
@@ -75,7 +75,7 @@ namespace CarParty.Modes
             static readonly Color Concrete = new(0.22f, 0.22f, 0.25f);
             static readonly Color Paving = new(0.2f, 0.2f, 0.23f);
             static readonly Color LotAsphalt = new(0.14f, 0.14f, 0.17f);
-            static readonly Color Asphalt = new(0.1f, 0.1f, 0.125f);
+            static readonly Color Asphalt = new(0.17f, 0.19f, 0.24f);
             static readonly Color Curb = new(0.42f, 0.42f, 0.44f);
             static readonly Color White = new(0.74f, 0.75f, 0.78f);
             static readonly Color Yellow = new(0.8f, 0.62f, 0.14f);
@@ -822,7 +822,7 @@ namespace CarParty.Modes
 
             void Backdrop()
             {
-                var skirt = ArenaKit.Box(root, "Skirt", center + Vector3.down * 26f, new Vector3(1800f, 1f, 1800f), new Color(0.05f, 0.05f, 0.07f), collider: false);
+                var skirt = ArenaKit.Box(root, "Skirt", center + Vector3.down * 26f, new Vector3(1800f, 1f, 1800f), new Color(0.086f, 0.118f, 0.18f), collider: false);
                 skirt.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 float wall = city.Outer + 0.5f;
                 for (int k = 0; k < 4; k++)
@@ -860,15 +860,14 @@ namespace CarParty.Modes
             {
                 flat.Build(root);
 
-                var road = new GameObject("WetRoad").transform;
+                var road = new GameObject("Road").transform;
                 road.SetParent(root, false);
                 asphalt.Build(road);
-                var wet = rig.Wet(Asphalt, 0.82f);
-                foreach (var r in road.GetComponentsInChildren<Renderer>()) r.sharedMaterial = wet;
+                var dry = rig.Road(Asphalt);
+                foreach (var r in road.GetComponentsInChildren<Renderer>()) r.sharedMaterial = dry;
 
                 Strips(cyanStrips, Cyan);
                 Strips(pinkStrips, Pink);
-                soft.Build(root, rig);
             }
 
             void Strips(FlatMarks marks, Color color)
@@ -886,14 +885,13 @@ namespace CarParty.Modes
 
             void Atmosphere()
             {
-                // rainy night: dim blue moon behind cloud, wet navy air fading far towers, ambient up so streets stay readable from the chase camera
+                // night row of the light table: pale blue moon at 42 deg, navy air and sky, ambient up so streets stay readable
                 var at = new GameObject("Atmosphere");
                 at.transform.SetParent(root, false);
                 at.transform.position = center;
-                at.AddComponent<Fx.DriftAtmosphere>().Within(800f).ClearToSky()
-                    .Configure(new Vector3(62f, -30f, 0f), new Color(0.55f, 0.65f, 1f), 0.5f, new Color(0.055f, 0.06f, 0.115f), 0.0028f,
-                        new Color(0.03f, 0.03f, 0.075f), new Color(0.46f, 0.44f, 0.66f), new Color(0.42f, 0.34f, 0.46f), new Color(0.17f, 0.15f, 0.22f), 1.2f);
-                rig.StartRain();
+                at.AddComponent<Fx.DriftAtmosphere>().Within(800f).ClearToSky().Sky(Fx.SkyStyle.Night)
+                    .Configure(new Vector3(42f, -30f, 0f), new Color(0.62f, 0.7f, 1f), 0.58f, new Color(0.08f, 0.1f, 0.2f), 0.0024f,
+                        new Color(0.05f, 0.07f, 0.16f), new Color(0.46f, 0.46f, 0.7f), new Color(0.42f, 0.36f, 0.5f), new Color(0.18f, 0.17f, 0.26f), 1.2f);
             }
 
             void HiderStarts()
@@ -934,76 +932,10 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>Soft-edged glows laid flat on the ground (light pools, neon on wet road), one mesh a colour</summary>
+        /// <summary>Soft glow pools on the ground are not drawn (no halos); the calls stay so the seeded layout is unchanged</summary>
         sealed class SoftQuads
         {
-            readonly Dictionary<Color32, (List<Vector3> v, List<Vector2> uv, List<int> t, Color color)> byColor = new();
-
-            public void Add(Color color, Vector3 middle, float sizeX, float sizeZ, float yaw = 0f)
-            {
-                Color32 key = color;
-                if (!byColor.TryGetValue(key, out var mesh)) byColor[key] = mesh = (new List<Vector3>(), new List<Vector2>(), new List<int>(), color);
-                var turn = Quaternion.Euler(0f, yaw, 0f);
-                Vector3 x = turn * Vector3.right * sizeX * 0.5f, z = turn * Vector3.forward * sizeZ * 0.5f;
-                int first = mesh.v.Count;
-                mesh.v.Add(middle - x - z);
-                mesh.v.Add(middle - x + z);
-                mesh.v.Add(middle + x + z);
-                mesh.v.Add(middle + x - z);
-                mesh.uv.Add(new Vector2(0f, 0f));
-                mesh.uv.Add(new Vector2(0f, 1f));
-                mesh.uv.Add(new Vector2(1f, 1f));
-                mesh.uv.Add(new Vector2(1f, 0f));
-                mesh.t.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
-            }
-
-            public void Build(Transform parent, TrafficTokyoRig rig)
-            {
-                var texture = rig.Own(SoftSpot());
-                foreach (var (_, (v, uv, t, color)) in byColor)
-                {
-                    var mesh = rig.Own(new Mesh { name = "TokyoGlowPool", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 });
-                    mesh.SetVertices(v);
-                    mesh.SetUVs(0, uv);
-                    mesh.SetTriangles(t, 0);
-                    var normals = new Vector3[v.Count];
-                    var colors = new Color[v.Count];
-                    for (int i = 0; i < v.Count; i++)
-                    {
-                        normals[i] = Vector3.up;
-                        colors[i] = Color.white;
-                    }
-                    mesh.normals = normals;
-                    mesh.colors = colors;
-                    mesh.RecalculateBounds();
-                    var go = new GameObject("TokyoGlowPool");
-                    go.transform.SetParent(parent, false);
-                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    var renderer = go.AddComponent<MeshRenderer>();
-                    var material = rig.Own(ArenaKit.Fade(color));
-                    material.SetTexture("_BaseMap", texture);
-                    renderer.sharedMaterial = material;
-                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    renderer.receiveShadows = false;
-                }
-            }
-
-            static Texture2D SoftSpot()
-            {
-                const int size = 64;
-                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "TokyoSoftSpot", wrapMode = TextureWrapMode.Clamp };
-                var pixels = new Color32[size * size];
-                for (int y = 0; y < size; y++)
-                    for (int x = 0; x < size; x++)
-                    {
-                        float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
-                        float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                        pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * a * (3f - 2f * a) * 255f));
-                    }
-                texture.SetPixels32(pixels);
-                texture.Apply(false, true);
-                return texture;
-            }
+            public void Add(Color color, Vector3 middle, float sizeX, float sizeZ, float yaw = 0f) { }
         }
     }
 }

@@ -64,7 +64,9 @@ namespace CarParty.CombatGen.EditorTools
                     combine.Add(new CombineInstance { mesh = mesh, subMeshIndex = sub, transform = model.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix });
                     var own = sceneMaterials.TryGetValue(filter.name, out var found) ? found : renderer ? renderer.sharedMaterials : null;
                     var material = own != null && own.Length > 0 ? own[Mathf.Min(sub, own.Length - 1)] : null;
-                    materials.Add(Bare(material) ? AssetDatabase.LoadAssetAtPath<Material>(PalettePath) : material);
+                    // the old map's CityPalette becomes the track palette too
+                    bool city = material && material.name == "CityPalette";
+                    materials.Add(Bare(material) || city ? AssetDatabase.LoadAssetAtPath<Material>(PalettePath) : material);
                 }
             }
             var baked = new Mesh { name = prefabName, indexFormat = IndexFormat.UInt32 };
@@ -270,10 +272,20 @@ namespace CarParty.CombatGen.EditorTools
 
         static Vector3 Centre(MeshFilter filter) => filter.transform.TransformPoint(filter.sharedMesh.bounds.center);
 
-        const string PalettePath = "Assets/_Game/Materials/CityPalette.mat";
+        // the race tracks' palette (docs/ART_DIRECTION.md), not CityPalette
+        const string PalettePath = "Assets/_Game/Art/Arenas/Palette_Track.mat";
+        const string PaintedPalettePath = "Assets/_Game/Art/Arenas/Palette_Track_Painted.mat";
+
+        /// <summary>A CityPalette-family material (Surface Triplanar) swapped for the track palette in plain paint; others as they are.</summary>
+        public static Material TrackPaletteFor(Material material)
+        {
+            if (!material || !material.shader || material.shader.name != "CarParty/Surface Triplanar") return material;
+            var painted = AssetDatabase.LoadAssetAtPath<Material>(PaintedPalettePath);
+            return painted ? painted : material;
+        }
         const string SharedFolder = "Assets/_Game/CombatGen/Themes/Shared";
 
-        /// <summary>Models without materials of their own are copied to a prefab wearing the city palette; ones with materials are used as is.</summary>
+        /// <summary>Models without materials of their own are copied to a prefab wearing the track palette; ones with materials are used as is.</summary>
         public static GameObject Paletted(GameObject model)
         {
             if (!model || !NeedsPalette(model)) return model;

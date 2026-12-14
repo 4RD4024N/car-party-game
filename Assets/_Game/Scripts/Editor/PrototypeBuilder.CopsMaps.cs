@@ -26,8 +26,8 @@ namespace CarParty.EditorTools
         /// <summary>The cops mode's map list and the build made to match the scenes there are now (the generator's tool calls it).</summary>
         public static void RegisterCopsMapsNow() => RegisterCopsMaps();
 
-        /// <summary>The city palette material the modelled props are shown in.</summary>
-        public static Material CityPaletteMaterial() => PaletteMaterial();
+        /// <summary>The palette material the city's modelled props are shown in (the race tracks' look).</summary>
+        public static Material CityPaletteMaterial() => TrackPalette();
 
         public static void BuildCopsMapsIfOutOfDate()
         {

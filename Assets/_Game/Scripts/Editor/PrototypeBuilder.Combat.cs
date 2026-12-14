@@ -86,7 +86,7 @@ namespace CarParty.EditorTools
         {
             foreach (string model in WeaponIconModels.Concat(WeaponMountModels).Concat(OtherWeaponModels)) WeaponModel(model);
             var so = new SerializedObject(net);
-            so.FindProperty("modelMaterial").objectReferenceValue = PaletteMaterial();
+            so.FindProperty("modelMaterial").objectReferenceValue = TrackPalette();
             // materials the show copies at runtime, from the project so a build keeps their shaders
             so.FindProperty("glowBase").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/FxGlow.mat");
             so.FindProperty("shapeBase").objectReferenceValue = CreateMaterial("CombatShape", Color.white, 0.35f);

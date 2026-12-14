@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_StrawWeed_0
-  m_Shader: {fileID: 4800000, guid: 1f68841ce6967924b96c2b9cb76a8bb8, type: 3}
+  m_Shader: {fileID: 4800000, guid: 8ad44200543824b3ebc6669d0d917d1d, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -18,8 +18,7 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses:
-  - MOTIONVECTORS
+  disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -28,131 +27,31 @@ Material:
         m_Texture: {fileID: 2800000, guid: 67a3923e28903e7418f0a83333aeb73a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _BumpMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _DetailAlbedoMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _DetailMask:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _DetailNormalMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _EmissionMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 67a3923e28903e7418f0a83333aeb73a, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _MetallicGlossMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _OcclusionMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _ParallaxMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _SpecGlossMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _SurfaceAlbedo:
-        m_Texture: {fileID: 18700000, guid: cd40f86429a5faa42a415e106d5319ec, type: 2}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _SurfaceDetail:
-        m_Texture: {fileID: 18700000, guid: 94581ceacb01ef64487edb7b77042893, type: 2}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _SurfaceIds:
         m_Texture: {fileID: 2800000, guid: dd01c06268f42f94cae6be7008a794a9, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _SurfaceMask:
-        m_Texture: {fileID: 18700000, guid: 9e1fa097fd75b1349b7a84c65235fcbf, type: 2}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _SurfaceNormal:
-        m_Texture: {fileID: 18700000, guid: 806cc5f7475dece41b217832fd8823e5, type: 2}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _SurfaceParams:
-        m_Texture: {fileID: 2800000, guid: 0cb2446726ff56d4da6171e9270e10c0, type: 2}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - unity_Lightmaps:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - unity_LightmapsInd:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - unity_ShadowMasks:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AddPrecomputedVelocity: 0
-    - _AlphaClip: 0
-    - _AlphaToMask: 0
-    - _BaseContrast: 1.6
-    - _Blend: 0
-    - _BlendModePreserveSpecular: 1
-    - _BumpScale: 1
-    - _ClearCoatMask: 0
-    - _ClearCoatSmoothness: 0
-    - _Cull: 2
-    - _Cutoff: 0.5
-    - _DetailAlbedoMapScale: 1
-    - _DetailContrast: 3
-    - _DetailNormalMapScale: 1
-    - _DstBlend: 0
-    - _DstBlendAlpha: 0
-    - _EnvironmentReflections: 1
-    - _Finish: -1
-    - _GlossMapScale: 0
-    - _Glossiness: 0
-    - _GlossyReflections: 0
-    - _MacroShade: 0.16
-    - _Metallic: 0
-    - _NormalStrength: 1
-    - _OcclusionStrength: 1
-    - _Parallax: 0.005
-    - _QueueOffset: 0
-    - _ReceiveShadows: 1
-    - _Smoothness: 0.15
-    - _SmoothnessTextureChannel: 0
-    - _SpecularHighlights: 1
-    - _SrcBlend: 1
-    - _SrcBlendAlpha: 1
-    - _Surface: 0
-    - _SurfaceIndex: -1
-    - _SurfaceObjectSpace: 0
-    - _SurfaceStrength: 1
-    - _SurfaceUse: 1
-    - _TileBreak: 1
-    - _Weathering: 1
-    - _WorkflowMode: 1
-    - _XRMotionVectorsPass: 1
-    - _ZWrite: 1
+    - _DetailFar: 26
+    - _Drift: 0.35
+    - _DryAmount: 0.2
+    - _Flowers: 0
+    - _Grain: 0.3
+    - _Grass: 0
+    - _Mottle: 0.05
+    - _Patches: 0.4
+    - _Smoothness: 0.28
     m_Colors:
+    - _Asphalt: {r: 0.24999997, g: 0.24999997, b: 0.25999996, a: 1}
+    - _AsphaltAged: {r: 0.37999994, g: 0.36999997, b: 0.35999998, a: 1}
     - _BaseColor: {r: 1.5, g: 1.2, b: 0.45, a: 1}
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _DirtColor: {r: 0.4699999, g: 0.35999998, b: 0.23999995, a: 1}
+    - _FlowerColor: {r: 1, g: 0.86, b: 0.24999997, a: 1}
+    - _GrassDark: {r: 0.19999996, g: 0.39999998, b: 0.09999997, a: 1}
+    - _GrassDry: {r: 0.65999997, g: 0.6399999, b: 0.35999998, a: 1}
+    - _GrassLush: {r: 0.32999998, g: 0.56, b: 0.15999997, a: 1}
+    - _RockColor: {r: 0.6399999, g: 0.61, b: 0.56, a: 1}
+    - _RockDark: {r: 0.36999997, g: 0.34999996, b: 0.31999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
