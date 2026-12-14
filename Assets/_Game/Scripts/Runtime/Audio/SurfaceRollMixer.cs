@@ -54,8 +54,9 @@ namespace CarParty.Audio
             if (voice == null) return;
             // hits at the ground's seams come faster with speed: kerb, planks, plates, flagstones
             voice.rumble = !ground.rollClip && SurfaceRollSynth.Seamed(ground.rollSound);
-            float rolling = Smooth(1.5f, 14f, speed);
-            float sliding = Smooth(1.1f, 2f, slip) * Smooth(1f, 4f, speed);
+            // grows all the way up the speed range instead of being full at walking pace
+            float rolling = Mathf.Pow(Mathf.Clamp01((speed - 1f) / 34f), 0.8f);
+            float sliding = Smooth(1.1f, 2.4f, slip) * Mathf.Lerp(0.2f, 1f, Smooth(1f, 20f, speed));
             voice.want += ground.rollVolume * rolling + ground.slideVolume * sliding;
             voice.share += 1f;
             voice.pitch = Mathf.Max(voice.pitch, slip);
@@ -63,8 +64,9 @@ namespace CarParty.Audio
 
         public void End(float volume, float dt)
         {
-            float k = 1f - Mathf.Exp(-dt / 0.06f);
-            float kOut = 1f - Mathf.Exp(-dt / 0.2f);
+            // swells in, no sudden wall of gravel
+            float k = 1f - Mathf.Exp(-dt / 0.3f);
+            float kOut = 1f - Mathf.Exp(-dt / 0.3f);
             int count = Mathf.Max(1, wheels);
             clock += dt;
             foreach (var v in voices)

@@ -100,9 +100,9 @@ namespace CarParty.Audio
                 ChirpCount++;
                 var take = TireAudioSynth.NextChirp();
                 chirp.pitch = (heavy ? 0.78f : 1f) * Random.Range(0.92f, 1.08f);
-                float hard = Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(rubSpeed / 10f));
+                float hard = Mathf.Lerp(0.15f, 1f, Mathf.Clamp01(rubSpeed / 16f));
                 chirp.PlayOneShot(take ? take : chirpClip,
-                    Mathf.Clamp01(0.9f * hard * Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0f, load)), 0.6f, 1.3f) * volume));
+                    Mathf.Clamp01(0.6f * hard * Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0f, load)), 0.6f, 1.3f) * volume));
             }
 
             // in at once, out over a quarter second, no flutter between physics steps
@@ -119,7 +119,9 @@ namespace CarParty.Audio
             squealLevel = Ease(squealLevel, squealWant, dt);
             skidLevel = Ease(skidLevel, skidWant, dt);
 
-            float gain = Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0f, load)), 0.6f, 1.35f) * (0.75f + 0.25f * Mathf.Clamp01((sliding - 1) / 2f)) * volume;
+            // louder the faster the rubber goes over the ground: a slow slide is a murmur, a fast drift a scream
+            float pace = Mathf.Lerp(0.25f, 1f, Smooth(2f, 20f, rub));
+            float gain = Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0f, load)), 0.6f, 1.35f) * (0.75f + 0.25f * Mathf.Clamp01((sliding - 1) / 2f)) * pace * volume;
             float pitchBase = heavy ? 0.78f : 1f;
             float rubbing = Mathf.Clamp01(rub / 15f);
             float grab = Grab();
@@ -131,9 +133,9 @@ namespace CarParty.Audio
                 pitchBase * (0.8f + 0.3f * Mathf.Clamp01(rub / 20f)) * Drift(2, 0.035f, grab), dt);
         }
 
-        // swells in over 0.1 s, out over 0.2 s
+        // swells in over 0.3 s, out over 0.25 s
         static float Ease(float level, float want, float dt) =>
-            Mathf.Lerp(level, want, 1f - Mathf.Exp(-dt / (want > level ? 0.1f : 0.2f)));
+            Mathf.Lerp(level, want, 1f - Mathf.Exp(-dt / (want > level ? 0.3f : 0.25f)));
 
         float Noise(int layer, float rate, float offset = 0f) =>
             (Mathf.PerlinNoise(seed + layer * 37.1f + offset, clock * rate) - 0.5f) * 2f;
