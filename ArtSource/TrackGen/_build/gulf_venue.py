@@ -1,15 +1,19 @@
-"""Gulf Night venue kit for the track generator: floodlight mast, tent-roofed grandstand, pit garage, pit wall stand,
-palms, shrub, skyline towers and a yacht.
+"""Gulf Night venue kit for the track generator: floodlight mast, tent-roofed grandstand, the pit kit (bay, end piece, pit
+box, gantry, pit wall stand), palms, shrub, skyline towers and a yacht.
 
-Run:  Blender -b -P ArtSource/TrackGen/_build/gulf_venue.py
+Run:  Blender -b --factory-startup -P ArtSource/TrackGen/_build/gulf_venue.py
+      ... -- pit                     only the pit kit's five models are written
+      ... -- GV_PitBox GV_Yacht      only the models named
+      ... -- pit --out=<folder>      a trial run: FBX files into that folder, the .blend left alone
 Writes one FBX per model to Assets/_Game/TrackGen/Biomes/GulfNight/Models and the scene to ArtSource/TrackGen/GulfVenue.blend.
 
 Conventions (Blender axes): metres, Z up, the side that faces the road is -Y (stands climb towards +Y), the foot is at z 0.
-Material slots are named GV_*; the Unity side (GulfVenueKit.cs) maps them by name onto its own materials.
+Material slots are named GV_*; the Unity side (GulfNightKit.cs) maps them by name onto its own materials.
 """
 import math
 import os
 import random
+import sys
 
 import bmesh
 import bpy
@@ -278,156 +282,680 @@ def stand_end():
 
 
 # pit building
+#
+# One bay per team, 12 m along the row and 20 m deep, the lane on -Y. The section the bay and the end piece share, from the
+# ground up:
+#   garage     0 .. 5.0      behind its roller door, a pier and the wall to the next bay on the bay line (-x side)
+#   fascia     5.55 .. 6.8   the team's panel over the door
+#   balcony    6.8 .. 8.3    a canopy over the working lane out to y -2.6, hospitality behind glass
+#   band       10.3 .. 11.9  the team's colour right across the bay: the terrace's parapet
+#   terrace    10.7 .. 15.4  seats and fans under the roof
+#   roof       15.4 .. 16.2  out to y -3.4, its leading edge lit
+#
+# The generator builds no colliders from these meshes: it closes the row with a wall of its own 1.5 m inside the fronts
+# (VenueMeshBuilder.PitWalls), which is where each bay's low screens stand. Nothing a car could reach is modelled in front
+# of them but the piers.
 
 PIT_W, PIT_D = 12.0, 20.0
+PIT_HX = PIT_W / 2
+PIT_FLOOR = 0.05                    # the garage floor over the lane
+PIT_WALL = 0.25                     # half the wall between two bays; it stands on the bay line
+PIT_PAINT = 0.012                   # paint over what it lies on
+BALCONY_Y, BALCONY_Z = -2.6, 7.15
+BAND_Y, TERRACE_Z = -1.2, 10.7
+ROOF_Y, ROOF_SOFFIT = -3.4, 15.4
+ROOF = [(ROOF_Y, 15.72), (ROOF_Y, 15.94), (PIT_D + 0.3, 16.15), (PIT_D + 0.3, ROOF_SOFFIT), (0.0, ROOF_SOFFIT)]
 
 
-def f1_car(m, cx, cy, mat):
-    """A low single-seater on stands, nose towards -Y."""
-    m.box(cx - 0.45, cx + 0.45, cy - 2.6, cy + 2.2, 0.35, 0.85, mat)
-    m.box(cx - 0.18, cx + 0.18, cy - 3.6, cy - 2.6, 0.3, 0.6, mat)
-    m.box(cx - 0.95, cx + 0.95, cy - 3.9, cy - 3.5, 0.2, 0.3, mat)
-    m.box(cx - 0.6, cx + 0.6, cy + 2.2, cy + 2.6, 0.9, 1.25, mat)
-    m.box(cx - 0.35, cx + 0.35, cy - 0.8, cy + 0.6, 0.85, 1.25, "GV_Dark")
-    m.box(cx - 0.85, cx + 0.85, cy - 0.9, cy + 1.2, 0.35, 0.7, mat)
-    for wx in (-1.0, 1.0):
-        for wy in (-2.4, 1.6):
-            m.box(cx + wx - 0.2, cx + wx + 0.2, cy + wy - 0.38, cy + wy + 0.38, 0.0, 0.72, "GV_Tyre")
-    for wy in (-3.2, 2.0):  # stands
-        m.box(cx - 0.3, cx + 0.3, cy + wy - 0.2, cy + wy + 0.2, 0.0, 0.3, "GV_Steel")
+class Kit(Model):
+    """Model plus what the pit kit is built from: boxes with faces left out, bevelled solids, lofts, lathes, panels, paint.
+
+    What keeps the exports free of z-fighting: solids that meet sink into each other instead of sharing a plane, a face
+    buried in another solid is left out, and whatever lies flat on a surface stands at least 1 cm proud of it.
+    """
+
+    AXES = {"x": lambda a, u, v: (a, u, v), "y": lambda a, u, v: (u, a, v), "z": lambda a, u, v: (u, v, a)}
+
+    def poly(self, pts, mat, away=None):
+        """A face through pts; with away (a point) it is turned to face away from it."""
+        pts = [Vector(p) for p in pts]
+        pts = [p for i, p in enumerate(pts) if (p - pts[i - 1]).length > 1e-6]
+        if len(pts) < 3:
+            return None
+        if away is not None:
+            n = Vector((0.0, 0.0, 0.0))
+            for i, p in enumerate(pts):
+                q = pts[(i + 1) % len(pts)]
+                n += Vector(((p.y - q.y) * (p.z + q.z), (p.z - q.z) * (p.x + q.x), (p.x - q.x) * (p.y + q.y)))
+            centre = sum(pts, Vector((0.0, 0.0, 0.0))) / len(pts)
+            if n.dot(centre - Vector(away)) < 0:
+                pts.reverse()
+        return self.face([self.v(p) for p in pts], mat)
+
+    def bx(self, x0, x1, y0, y1, z0, z1, mat, skip=""):
+        """A box without the faces named in skip: W E (-x +x), S N (-y +y), B T (-z +z)."""
+        x0, x1 = min(x0, x1), max(x0, x1)
+        y0, y1 = min(y0, y1), max(y0, y1)
+        z0, z1 = min(z0, z1), max(z0, z1)
+        c = [(x1 if i & 4 else x0, y1 if i & 2 else y0, z1 if i & 1 else z0) for i in range(8)]
+        centre = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+        for key, q in (("W", (0, 1, 3, 2)), ("E", (4, 6, 7, 5)), ("S", (0, 4, 5, 1)), ("N", (2, 3, 7, 6)),
+                       ("B", (0, 2, 6, 4)), ("T", (1, 5, 7, 3))):
+            if key not in skip:
+                self.poly([c[k] for k in q], mat, centre)
+
+    def flat(self, x0, x1, y0, y1, z, mat):
+        """Paint: one face looking up."""
+        x0, x1 = min(x0, x1), max(x0, x1)
+        y0, y1 = min(y0, y1), max(y0, y1)
+        self.poly([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], mat, ((x0 + x1) / 2, (y0 + y1) / 2, z - 1.0))
+
+    def loft(self, rings, mat, cap0=True, cap1=True, mats=None, cap0_mat=None, cap1_mat=None):
+        """Rings of points (the same number in each, each a loop round the solid) joined by quads; mats: one per span."""
+        rings = [[Vector(p) for p in ring] for ring in rings]
+        mids = [sum(ring, Vector((0.0, 0.0, 0.0))) / len(ring) for ring in rings]
+        n = len(rings[0])
+        for k in range(len(rings) - 1):
+            inside = (mids[k] + mids[k + 1]) / 2
+            for i in range(n):
+                j = (i + 1) % n
+                self.poly([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], mats[k] if mats else mat, inside)
+        if cap0:
+            self.poly(rings[0], cap0_mat or (mats[0] if mats else mat), mids[1])
+        if cap1:
+            self.poly(rings[-1], cap1_mat or (mats[-1] if mats else mat), mids[-2])
+
+    def cbox(self, x0, x1, y0, y1, z0, z1, mat, cp=0.0, ct=0.0, cb=0.0, top=True, bottom=False, top_mat=None):
+        """A box with its upright edges cut by cp and its top and bottom edges by ct and cb; no bottom face unless asked."""
+        x0, x1 = min(x0, x1), max(x0, x1)
+        y0, y1 = min(y0, y1), max(y0, y1)
+
+        def ring(z, inset):
+            a0, a1, b0, b1 = x0 + inset, x1 - inset, y0 + inset, y1 - inset
+            if cp <= 0:
+                return [(a0, b0, z), (a1, b0, z), (a1, b1, z), (a0, b1, z)]
+            return [(a0 + cp, b0, z), (a1 - cp, b0, z), (a1, b0 + cp, z), (a1, b1 - cp, z),
+                    (a1 - cp, b1, z), (a0 + cp, b1, z), (a0, b1 - cp, z), (a0, b0 + cp, z)]
+
+        rings = [ring(z0, cb), ring(z0 + cb, 0.0)] if cb > 0 else [ring(z0, 0.0)]
+        rings += [ring(z1 - ct, 0.0), ring(z1, ct)] if ct > 0 else [ring(z1, 0.0)]
+        self.loft(rings, mat, cap0=bottom, cap1=top, cap1_mat=top_mat)
+
+    def prism(self, axis, poly, a0, a1, mat, mats=None, skip=(), cap0=True, cap1=True):
+        """A polygon pushed out along an axis from a0 to a1: (y, z) points for x, (x, z) for y, (x, y) for z. Edge k runs
+        from poly[k] to poly[k + 1]; mats gives some edges their own material, skip leaves edges out."""
+        to3 = self.AXES[axis]
+        a0, a1 = min(a0, a1), max(a0, a1)
+        n = len(poly)
+        area = sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n))
+        ccw = (area > 0) != (axis == "y")  # (u, v, axis) is right-handed for x and z, left-handed for y
+        lo = [to3(a0, u, v) for u, v in poly]
+        hi = [to3(a1, u, v) for u, v in poly]
+        if cap1:
+            self.face([self.v(p) for p in (hi if ccw else hi[::-1])], mat)
+        if cap0:
+            self.face([self.v(p) for p in (lo[::-1] if ccw else lo)], mat)
+        for k in range(n):
+            if k in skip:
+                continue
+            j = (k + 1) % n
+            quad = [lo[k], lo[j], hi[j], hi[k]] if ccw else [lo[j], lo[k], hi[k], hi[j]]
+            self.face([self.v(p) for p in quad], (mats or {}).get(k, mat))
+
+    def plate(self, axis, sign, u0, u1, v0, v1, at, proud, mat, bevel=0.03, sink=0.03):
+        """A bevelled panel on a surface at `at` along an axis, facing sign along it and standing proud of it; its back is
+        sunk into the surface and left open. (u, v) as in prism."""
+        to3 = self.AXES[axis]
+        u0, u1 = min(u0, u1), max(u0, u1)
+        v0, v1 = min(v0, v1), max(v0, v1)
+
+        def ring(a, inset):
+            return [to3(a, u0 + inset, v0 + inset), to3(a, u1 - inset, v0 + inset),
+                    to3(a, u1 - inset, v1 - inset), to3(a, u0 + inset, v1 - inset)]
+
+        rings = [ring(at - sign * sink, 0.0)]
+        if bevel > 0:
+            rings += [ring(at + sign * (proud - bevel), 0.0), ring(at + sign * proud, bevel)]
+        else:
+            rings.append(ring(at + sign * proud, 0.0))
+        self.loft(rings, mat, cap0=False)
+
+    def frame(self, x0, x1, y0, y1, w, z0, z1, mat):
+        """A level rectangular ring of beams w wide, mitred at the corners."""
+        outer = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        inner = [(x0 + w, y0 + w), (x1 - w, y0 + w), (x1 - w, y1 - w), (x0 + w, y1 - w)]
+        for i in range(4):
+            j = (i + 1) % 4
+            o0, o1, i0, i1 = outer[i], outer[j], inner[i], inner[j]
+            mid = ((o0[0] + o1[0] + i0[0] + i1[0]) / 4, (o0[1] + o1[1] + i0[1] + i1[1]) / 4, (z0 + z1) / 2)
+            self.poly([(*o0, z0), (*o1, z0), (*o1, z1), (*o0, z1)], mat, mid)
+            self.poly([(*i0, z0), (*i1, z0), (*i1, z1), (*i0, z1)], mat, mid)
+            self.poly([(*o0, z1), (*o1, z1), (*i1, z1), (*i0, z1)], mat, mid)
+            self.poly([(*o0, z0), (*o1, z0), (*i1, z0), (*i0, z0)], mat, mid)
+
+    def lathe(self, axis, origin, profile, seg, mat, mats=None, cap0=None, cap1=None, mirror=False):
+        """A profile turned about an axis through origin. profile: (radius, along) pairs running round the half section with
+        the solid on the axis' side: out along the low end, up the outside, back in along the high end. mats: one per span.
+        cap0, cap1: materials of discs closing the first and the last ring. mirror: along runs the other way."""
+        o = Vector(origin)
+
+        def point(r, a, i):
+            t = 2 * math.pi * i / seg
+            c, s = math.cos(t) * r, math.sin(t) * r
+            a = -a if mirror else a
+            return o + Vector({"x": (a, c, s), "y": (s, a, c), "z": (c, s, a)}[axis])
+
+        rings = [[point(r, a, i) for i in range(seg)] for r, a in profile]
+
+        def add(pts, material):
+            self.face([self.v(p) for p in (pts[::-1] if mirror else pts)], material)
+
+        for k in range(len(rings) - 1):
+            for i in range(seg):
+                j = (i + 1) % seg
+                add([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], mats[k] if mats else mat)
+        if cap0:
+            add(rings[0][::-1], cap0)
+        if cap1:
+            add(rings[-1], cap1)
+
+    def finish(self):
+        bm = self.bm
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="EAR_CLIP")
+        thin = [f for f in bm.faces if f.calc_area() < 1e-8]
+        if thin:
+            bmesh.ops.delete(bm, geom=thin, context="FACES")
+        return super().finish()
+
+
+def place(m, x, y, z, yaw=0.0):
+    """What is added next is turned yaw degrees about z and moved to (x, y, z); m.xf = None ends it."""
+    a = math.radians(yaw)
+    c, s = math.cos(a), math.sin(a)
+    m.xf = lambda p: (x + p[0] * c - p[1] * s, y + p[0] * s + p[1] * c, z + p[2])
+
+
+def figure(m, x, y, z, yaw, shirt, legs="GV_Dark", pose="stand", arms="down", cap=None, hair=None):
+    """A chunky person facing -Y before yaw: standing on z, or (pose sit) on a seat whose top is z. hair: the back of the
+    head, for those seen from behind."""
+    place(m, x, y, z, yaw)
+    if pose == "sit":
+        # thighs forward and shins down as one piece; open where it lies on the seat and stands on the floor
+        m.prism("x", [(0.1, 0.0), (0.1, 0.17), (-0.42, 0.17), (-0.42, -0.44), (-0.27, -0.44), (-0.27, 0.0)], -0.19, 0.19,
+                legs, skip=(3, 5))
+        base = 0.12
+    else:
+        for s in (-1, 1):
+            m.bx(s * 0.03, s * 0.2, -0.1, 0.1, -0.02, 0.86, legs, skip="BT")
+        base = 0.82
+    m.loft([[(-0.2, -0.11, base), (0.2, -0.11, base), (0.2, 0.12, base), (-0.2, 0.12, base)],
+            [(-0.25, -0.13, base + 0.56), (0.25, -0.13, base + 0.56), (0.25, 0.13, base + 0.56), (-0.25, 0.13, base + 0.56)],
+            [(-0.17, -0.1, base + 0.64), (0.17, -0.1, base + 0.64), (0.17, 0.11, base + 0.64), (-0.17, 0.11, base + 0.64)]],
+           shirt, cap0=pose != "sit")
+    neck = base + 0.62
+    m.bx(-0.125, 0.125, -0.13, 0.12, neck, neck + 0.3, "GV_Skin", skip="B")
+    if hair:
+        m.bx(-0.132, 0.132, 0.0, 0.128, neck + 0.08, neck + 0.315, hair, skip="S")
+    if cap:
+        m.bx(-0.14, 0.14, -0.17, 0.135, neck + 0.2, neck + 0.33, cap)
+    shoulder = base + 0.6
+    for s in (-1, 1):
+        if arms == "up":
+            m.bx(s * 0.2, s * 0.31, -0.06, 0.06, shoulder - 0.14, shoulder + 0.5, shirt, skip="B")
+        elif arms == "forward":
+            m.bx(s * 0.2, s * 0.31, -0.6, 0.06, shoulder - 0.2, shoulder - 0.08, shirt)
+        elif arms == "down":
+            m.bx(s * 0.235, s * 0.345, -0.065, 0.065, shoulder - 0.6, shoulder - 0.02, shirt)
+    m.xf = None
+
+
+def monitor(m, x, y, z, w, h, yaw=0.0):
+    """A thick screen on a foot standing on z, its display facing -Y before yaw."""
+    place(m, x, y, z, yaw)
+    m.bx(-0.09, 0.09, -0.02, 0.1, -0.02, 0.2, "GV_Dark", skip="BT")
+    m.cbox(-w / 2, w / 2, -0.03, 0.09, 0.16, 0.16 + h, "GV_Dark", ct=0.02, bottom=True)
+    m.plate("y", -1, -w / 2 + 0.05, w / 2 - 0.05, 0.21, 0.11 + h, -0.03, 0.02, "GV_Screen", bevel=0.01, sink=0.02)
+    m.xf = None
+
+
+def stool(m, x, y, z):
+    """A round stool standing on z; its seat is 0.79 over it."""
+    m.lathe("z", (x, y, z - 0.01), [(0.2, 0.0), (0.2, 0.05), (0.08, 0.09), (0.08, 0.7), (0.21, 0.72), (0.21, 0.8)], 8,
+            "GV_Steel", mats=["GV_Steel", "GV_Steel", "GV_Steel", "GV_Dark", "GV_Dark"], cap1="GV_Dark")
+
+
+def tyre_stack(m, x, y, z, count, blanket=None, seg=10):
+    """Slicks stacked on z, a groove between each two; bare with a marked side wall, or under a blanket of that material."""
+    pitch, r = 0.37, 0.39 if blanket else 0.36
+    body = blanket or "GV_Tyre"
+    profile, mats = [(r - 0.06, 0.0)], []
+    for k in range(count):
+        z0 = k * pitch
+        profile += [(r, z0 + 0.06), (r, z0 + pitch - 0.06), (r - 0.06, z0 + pitch)]
+        mats += [body] * 3
+    top = count * pitch
+    if blanket:
+        m.lathe("z", (x, y, z), profile, seg, body, mats=mats, cap1=body)
+        return
+    profile += [(0.26, top), (0.215, top), (0.19, top - 0.09)]
+    mats += ["GV_Accent", "GV_Tyre", "GV_Steel"]
+    m.lathe("z", (x, y, z), profile, seg, body, mats=mats, cap1="GV_Steel")
+
+
+def oct_ring(y, x0, x1, z0, z1, c):
+    """An eight-sided section in the (x, z) plane at y."""
+    return [(x0 + c, y, z0), (x1 - c, y, z0), (x1, y, z0 + c), (x1, y, z1 - c), (x1 - c, y, z1), (x0 + c, y, z1),
+            (x0, y, z1 - c), (x0, y, z0 + c)]
+
+
+def race_car(m, cx, cy, floor, lift, body):
+    """An open-wheel racer on its jacks, nose towards -Y, its wheels hanging `lift` over the floor."""
+    place(m, cx, cy, floor + lift)
+    hull = [(-2.72, 0.10, 0.30, 0.40, 0.03), (-2.2, 0.17, 0.27, 0.47, 0.05), (-1.2, 0.30, 0.22, 0.62, 0.08),
+            (-0.45, 0.40, 0.18, 0.74, 0.10), (0.75, 0.42, 0.18, 0.80, 0.10), (1.7, 0.30, 0.20, 0.62, 0.08),
+            (2.45, 0.15, 0.26, 0.46, 0.05)]
+    m.loft([oct_ring(y, -w, w, z0, z1, c) for y, w, z0, z1, c in hull], body)
+    m.cbox(-0.8, 0.8, -1.1, 2.25, 0.11, 0.2, "GV_Dark", cp=0.12, bottom=True)                     # floor
+    m.cbox(-0.26, 0.26, -0.4, 0.5, 0.66, 0.86, "GV_Dark", cp=0.06, ct=0.05)                       # cockpit rim
+    m.blob((0.0, 0.12, 0.93), 0.15, "GV_Accent")                                                  # the driver's helmet
+    m.loft([oct_ring(0.55, -0.15, 0.15, 0.74, 1.06, 0.05), oct_ring(1.0, -0.17, 0.17, 0.74, 1.08, 0.05),
+            oct_ring(2.1, -0.06, 0.06, 0.5, 0.7, 0.02)], "GV_Paint", cap0_mat="GV_Dark")          # air box and engine cover
+    pod = [(-0.3, 0.36, 0.86, 0.17, 0.60, 0.07), (0.6, 0.36, 0.92, 0.17, 0.60, 0.08), (1.5, 0.26, 0.56, 0.17, 0.46, 0.06),
+           (2.05, 0.18, 0.36, 0.19, 0.36, 0.04)]
+    for s in (-1, 1):
+        m.loft([oct_ring(y, min(s * x0, s * x1), max(s * x0, s * x1), z0, z1, c) for y, x0, x1, z0, z1, c in pod], body,
+               cap0_mat="GV_Dark")                                                               # side pods, dark intakes
+        # front wing: flap, end plate and the pylon under the nose
+        m.bx(s * 0.16, s * 0.95, -2.72, -2.42, 0.21, 0.27, "GV_Paint")
+        m.cbox(s * 0.93, s * 1.01, -3.04, -2.3, 0.07, 0.38, body, bottom=True)
+        m.bx(s * 0.02, s * 0.09, -2.74, -2.55, 0.15, 0.34, "GV_Dark", skip="BT")
+        m.bx(s * 0.5, s * 0.57, 2.05, 2.82, 0.4, 1.14, body)                                      # rear wing end plate
+        # wishbones
+        m.prism("z", [(s * 0.18, -1.28), (s * 0.66, -1.69), (s * 0.66, -1.81), (s * 0.18, -1.74)], 0.42, 0.48, "GV_Dark")
+        m.prism("z", [(s * 0.2, 1.35), (s * 0.62, 1.68), (s * 0.62, 1.82), (s * 0.2, 1.9)], 0.36, 0.42, "GV_Dark")
+        for y, r, hw in ((-1.75, 0.33, 0.16), (1.75, 0.35, 0.2)):
+            m.lathe("x", (s * 0.8, y, r),
+                    [(0.16, -hw), (r - 0.05, -hw), (r, -hw + 0.05), (r, hw - 0.05), (r - 0.05, hw), (0.25, hw), (0.21, hw),
+                     (0.19, hw - 0.07)], 12, "GV_Tyre",
+                    mats=["GV_Tyre", "GV_Tyre", "GV_Tyre", "GV_Tyre", "GV_Accent", "GV_Tyre", "GV_Steel"],
+                    cap0="GV_Dark", cap1="GV_Steel", mirror=s < 0)
+    m.cbox(-0.98, 0.98, -3.02, -2.52, 0.10, 0.17, "GV_Dark", cp=0.05, bottom=True)                # front wing
+    m.bx(-0.52, 0.52, 2.28, 2.72, 0.99, 1.06, "GV_Dark", skip="WE")                               # rear wing
+    m.bx(-0.52, 0.52, 2.5, 2.79, 1.08, 1.115, "GV_Paint", skip="WE")
+    m.bx(-0.52, 0.52, 2.3, 2.58, 0.5, 0.56, "GV_Dark", skip="WE")
+    m.bx(-0.05, 0.05, 2.14, 2.4, 0.4, 1.0, "GV_Dark", skip="BT")
+    place(m, cx, cy, floor - 0.02)
+    m.cbox(-0.3, 0.3, -1.3, -0.9, 0.0, lift + 0.26, "GV_Accent", cp=0.05)                         # jacks
+    m.cbox(-0.42, 0.42, 1.6, 2.0, 0.0, lift + 0.15, "GV_Accent", cp=0.05)
+    m.xf = None
+
+
+def spare_nose(m, x, y, z, yaw, body):
+    """A spare nose with its front wing lying at z, the nose pointing -Y before yaw."""
+    place(m, x, y, z, yaw)
+    m.cbox(-0.95, 0.95, -0.25, 0.25, 0.0, 0.07, "GV_Dark", cp=0.05, bottom=True)
+    for s in (-1, 1):
+        m.cbox(s * 0.9, s * 0.98, -0.3, 0.42, -0.02, 0.28, body, bottom=True)
+        m.bx(s * 0.16, s * 0.92, 0.02, 0.3, 0.1, 0.16, "GV_Paint")
+    m.loft([oct_ring(-0.3, -0.1, 0.1, 0.1, 0.2, 0.03), oct_ring(0.2, -0.17, 0.17, 0.08, 0.28, 0.05),
+            oct_ring(1.1, -0.3, 0.3, 0.05, 0.45, 0.08)], body, cap1_mat="GV_Dark")
+    m.xf = None
+
+
+def tool_chest(m, wall, y0, y1, h, rows):
+    """A roller cabinet against the wall at x = wall, its drawers facing +x."""
+    x0, x1 = wall - 0.05, wall + 0.78
+    m.bx(wall - 0.02, x1 - 0.06, y0 + 0.06, y1 - 0.06, 0.0, 0.16, "GV_Dark", skip="BTW")
+    m.cbox(x0, x1, y0, y1, 0.13, h, "GV_Team", cp=0.04, top=False)
+    m.cbox(x0 + 0.02, x1 + 0.04, y0 - 0.03, y1 + 0.03, h - 0.03, h + 0.06, "GV_Dark", ct=0.025, bottom=True)
+    step = (h - 0.33) / rows
+    for k in range(rows):
+        za = 0.21 + k * step
+        m.plate("x", 1, y0 + 0.09, y1 - 0.09, za, za + step - 0.05, x1, 0.035, "GV_Team", bevel=0.015, sink=0.02)
+        zc = za + step - 0.14
+        m.plate("x", 1, y0 + 0.3, y1 - 0.3, zc - 0.035, zc + 0.035, x1 + 0.035, 0.03, "GV_Paint", bevel=0.012, sink=0.01)
 
 
 def pit_garage():
-    m = Model("GV_PitGarage")
+    """One pit bay: front at the origin facing -Y, 12 m wide, 20 m deep; bays stand side by side."""
+    m = Kit("GV_PitGarage")
     rnd = random.Random(3)
-    hx = PIT_W / 2
-    # ground floor: the garage
-    m.box(-hx, hx, -0.2, PIT_D, -0.3, 0.05, "GV_Floor")
-    m.box(-hx + 1.0, hx - 1.0, 1.0, PIT_D - 2.5, 0.05, 0.07, "GV_Team")    # epoxy floor in the team's colour
-    m.box(-hx, -hx + 0.6, -0.2, PIT_D, 0.0, 6.2, "GV_Structure")
-    m.box(-hx, hx, PIT_D - 2.0, PIT_D, 0.0, 6.0, "GV_Team")
-    m.box(-hx + 1.5, hx - 1.5, PIT_D - 2.05, PIT_D - 2.0, 1.2, 4.6, "GV_Screen")
-    m.box(-hx + 0.6, hx, PIT_D - 0.3, PIT_D, 0.0, 15.0, "GV_Structure")
-    m.box(-hx + 0.6, hx, 2.0, PIT_D - 2.0, 5.6, 6.0, "GV_Dark")
-    for x in (-3.0, 0.5, 4.0):                                           # light strips
-        m.box(x - 0.15, x + 0.15, 2.5, PIT_D - 2.5, 5.45, 5.6, "GV_Lamp")
-    # opening: steel frame, shutter rolled up, fascia with the team's panel and a lit strip
-    m.box(-hx + 0.6, hx, -0.25, 0.1, 5.0, 5.15, "GV_Steel")
-    m.box(hx - 0.15, hx, -0.25, 0.1, 0.0, 5.0, "GV_Steel")
-    m.box(-hx + 0.6, hx, -0.15, 0.35, 5.15, 5.65, "GV_Steel")
-    m.box(-hx, hx, -0.6, 2.0, 5.65, 6.5, "GV_Sign")
-    m.box(-hx + 1.0, -hx + 4.5, -0.66, -0.6, 5.8, 6.35, "GV_Team")
-    m.box(-hx + 4.8, -hx + 6.0, -0.66, -0.6, 5.8, 6.35, "GV_Structure")
-    m.box(-hx + 6.3, hx - 0.6, -0.65, -0.6, 5.95, 6.2, "GV_SignGlow")
-    # inside: tool chests, tyre racks under blankets, the car on stands, a timing desk
-    for k in range(5):
-        y = 3.0 + k * 2.6
-        m.box(-hx + 0.6, -hx + 1.3, y, y + 2.2, 0.0, 1.1, "GV_Team")
-        m.box(-hx + 0.62, -hx + 1.32, y + 0.05, y + 2.15, 1.1, 1.14, "GV_Steel")
-    for s_ in range(3):
-        tx, ty = hx - 1.0, 3.5 + s_ * 3.0
-        m.box(tx - 0.55, tx + 0.55, ty - 1.2, ty + 1.2, 0.0, 0.08, "GV_Steel")
-        for k in range(4):
-            m.box(tx - 0.42, tx + 0.42, ty - 1.05 + (k % 2) * 1.1, ty - 0.05 + (k % 2) * 1.1, 0.08 + (k // 2) * 0.7, 0.75 + (k // 2) * 0.7,
-                  "GV_Team" if (k + s_) % 2 else "GV_Tyre")
-    f1_car(m, 0.0, 8.0, "GV_Team")
-    m.box(-2.2, 2.2, 14.0, 15.0, 0.0, 1.0, "GV_Dark")
-    for x in (-1.4, 0.0, 1.4):
-        m.box(x - 0.6, x + 0.6, 14.45, 14.5, 1.05, 1.75, "GV_Screen")
-    for x in (-1.5, 1.5):  # mechanics
-        crowd_person(m, rnd, x, 2.6, 0.0, True)
-    # first floor: hospitality behind glass
-    m.box(-hx, hx, -0.4, PIT_D, 6.5, 6.9, "GV_Structure")
-    m.box(-hx + 0.6, hx, 0.6, 0.7, 6.9, 10.0, "GV_Glass")
-    m.box(-hx, -hx + 0.6, 0.4, PIT_D, 6.9, 10.0, "GV_Structure")
-    for x in (-hx + 3.0, 0.0, hx - 3.0):
-        m.box(x - 0.06, x + 0.06, 0.5, 0.7, 6.9, 10.0, "GV_Steel")
-    m.box(-hx + 0.6, hx, 0.5, 0.6, 8.35, 8.45, "GV_Steel")
-    m.box(-hx + 0.6, hx, 0.7, PIT_D - 0.3, 6.9, 7.0, "GV_Warm")
-    m.box(-hx + 0.6, hx, PIT_D - 0.6, PIT_D - 0.3, 7.0, 10.0, "GV_Warm")
-    for k in range(3):  # guests at the window
-        crowd_person(m, rnd, -3.5 + k * 3.2, 1.4, 6.9, True)
-    # sponsor band with a lit edge
-    m.box(-hx, hx, -0.9, 1.0, 10.0, 11.4, "GV_Accent")
-    m.box(-hx, hx, -0.95, -0.9, 10.0, 10.12, "GV_SignGlow")
-    # second floor: open terrace with a few rows of seats and fans
-    m.box(-hx, hx, -0.9, PIT_D, 11.4, 11.7, "GV_Structure")
-    m.box(-hx, hx, -0.9, -0.8, 11.7, 12.7, "GV_Glass")
-    m.box(-hx, hx, -0.95, -0.75, 12.7, 12.78, "GV_Steel")
+    hx, d = PIT_HX, PIT_D
+    wall_in = -hx + PIT_WALL          # the garage's side of its own wall
+    floor = PIT_FLOOR
+    paint = floor + PIT_PAINT
+    crowd = ("GV_CrowdA", "GV_CrowdB", "GV_CrowdC", "GV_CrowdD", "GV_CrowdE")
+
+    # shell: floor with a lip down to the lane, back wall, the wall to the next bay, the slab over the garage. What runs
+    # the whole width ends on the bay lines and meets the next bay's there; none of those ends overlap one another.
+    m.prism("x", [(-0.42, -0.3), (-0.42, 0.0), (-0.22, floor), (d - 0.4, floor), (d - 0.4, -0.3)], -hx, hx, "GV_Floor",
+            skip=(3, 4))
+    m.bx(-hx, hx, d - 0.4, d, -0.3, ROOF_SOFFIT, "GV_Structure", skip="BT")
+    m.bx(-hx - PIT_WALL, wall_in, 0.6, d - 0.3, 0.0, 5.75, "GV_Structure", skip="BTSN")
+    m.bx(-hx, hx, 0.8, d - 0.4, 5.7, 6.8, "GV_Dark", skip="TSN")
+    for s in (-1, 1):                 # the upper floors' ends
+        m.poly([(s * hx, 1.0, 6.8), (s * hx, d - 0.4, 6.8), (s * hx, d - 0.4, 10.3), (s * hx, 1.0, 10.3)], "GV_Structure",
+               (0.0, 10.0, 8.0))
+        m.poly([(s * hx, 5.5, TERRACE_Z), (s * hx, d - 0.4, TERRACE_Z), (s * hx, d - 0.4, ROOF_SOFFIT),
+                (s * hx, 5.5, ROOF_SOFFIT)], "GV_Structure", (0.0, 10.0, 13.0))
+
+    # front: a pier on the bay line with a lit bar, the roller door half up in its housing, the team's panel over it
+    m.cbox(-hx - 0.35, -hx + 0.35, -0.5, 0.7, -0.3, 5.75, "GV_Structure", cp=0.1, top=False)
+    m.cbox(-hx - 0.42, -hx + 0.42, -0.57, 0.77, -0.3, 0.6, "GV_Dark", cp=0.1, ct=0.06)
+    m.plate("y", -1, -hx - 0.11, -hx + 0.11, 1.3, 4.7, -0.5, 0.07, "GV_SignGlow", bevel=0.03, sink=0.02)
+    m.prism("x", [(-0.75, 5.67), (-0.63, 5.55), (0.8, 5.55), (0.8, 6.8), (-0.75, 6.8)], -hx, hx, "GV_Sign",
+            mats={0: "GV_SignGlow"}, skip=(3,))
+    m.prism("x", [(-0.32, 5.12), (-0.2, 5.0), (0.62, 5.0), (0.62, 5.62), (-0.32, 5.62)], -hx + 0.3, hx - 0.3, "GV_Steel",
+            skip=(3,))
+    slat = [(0.22, 4.37), (0.14, 4.37)]
+    for k in range(3):
+        z = 4.37 + k * 0.23
+        slat += [(0.06, z + 0.06), (0.06, z + 0.17), (0.14, z + 0.23)]
+    slat.append((0.22, 5.06))
+    m.prism("x", slat, -hx + 0.4, hx - 0.4, "GV_Structure", skip=(0, 10), cap0=False, cap1=False)
+    m.bx(-hx + 0.4, hx - 0.4, 0.03, 0.25, 4.2, 4.4, "GV_Accent", skip="WE")
+    for s in (-1, 1):
+        m.bx(s * 5.45, s * 5.68, -0.02, 0.32, 0.0, 5.05, "GV_Steel", skip="BT")
+        m.plate("y", -1, s * 4.75, s * 5.45, 5.92, 6.5, -0.75, 0.05, "GV_Accent", bevel=0.02)
+    m.plate("y", -1, -4.4, 4.4, 5.8, 6.62, -0.75, 0.09, "GV_Team", bevel=0.04)
+    m.plate("y", -1, -4.05, -2.95, 5.95, 6.47, -0.84, 0.035, "GV_Paint", bevel=0.015, sink=0.02)
+    m.plate("y", -1, -2.55, 4.0, 6.13, 6.29, -0.84, 0.03, "GV_Paint", bevel=0.012, sink=0.02)
+
+    # first floor: the canopy over the working lane is the hospitality suite's balcony
+    m.prism("x", [(0.9, 6.8), (-1.2, 6.8), (BALCONY_Y, 6.98), (BALCONY_Y, BALCONY_Z), (0.9, BALCONY_Z)], -hx, hx,
+            "GV_Structure", skip=(4,))
+    for x in (-3.6, 0.0, 3.6):
+        m.plate("z", -1, x - 0.9, x + 0.9, -1.16, -0.84, 6.8, 0.04, "GV_Lamp", bevel=0.02)
+    m.bx(-hx, hx, BALCONY_Y + 0.04, BALCONY_Y + 0.14, BALCONY_Z, 8.1, "GV_Glass", skip="BT")
+    m.bx(-hx, hx, BALCONY_Y - 0.06, BALCONY_Y + 0.24, 8.1, 8.28, "GV_Structure")
+    for x in (-hx, -2.0, 2.0):
+        m.bx(x - 0.15, x + 0.15, BALCONY_Y - 0.09, BALCONY_Y + 0.27, BALCONY_Z - 0.05, 8.15, "GV_Structure")
+    m.bx(-hx, hx, 0.9, 1.0, BALCONY_Z, 9.5, "GV_Glass", skip="BTN")
+    m.bx(-hx, hx, 0.88, 1.0, 9.5, 10.3, "GV_Warm", skip="TN")
+    for x in (-hx, -3.0, 0.0, 3.0):
+        m.bx(x - 0.14, x + 0.14, 0.78, 1.0, BALCONY_Z - 0.05, 10.33, "GV_Structure", skip="BTN")
+    m.lathe("z", (2.9, -0.7, BALCONY_Z - 0.01), [(0.26, 0.0), (0.26, 0.06), (0.07, 0.1), (0.07, 1.0), (0.36, 1.02), (0.36, 1.1)],
+            8, "GV_Dark", mats=["GV_Dark", "GV_Dark", "GV_Dark", "GV_Paint", "GV_Paint"], cap1="GV_Paint")
+    for x, y, yaw, arms in ((-4.3, -1.95, 0, "down"), (-3.5, -1.9, 15, "up"), (0.9, -1.95, -10, "down"),
+                            (2.2, -0.65, 90, "down"), (3.6, -0.75, -90, "down"), (4.9, -1.9, 0, "down")):
+        figure(m, x, y, BALCONY_Z, yaw, crowd[rnd.randrange(len(crowd))], arms=arms, hair="GV_Dark")
+
+    # second floor: its slab's front is the terrace's parapet, the team's colour right across the bay over a lit line
+    m.prism("x", [(BAND_Y, 10.3), (BAND_Y, 11.9), (BAND_Y + 0.3, 11.9), (BAND_Y + 0.3, TERRACE_Z), (d - 0.4, TERRACE_Z),
+                  (d - 0.4, 10.3)], -hx, hx, "GV_Structure", skip=(1, 4))
+    m.bx(-hx, hx, BAND_Y - 0.05, BAND_Y + 0.35, 11.9, 12.02, "GV_Dark")
+    m.bx(-hx, hx, BAND_Y - 0.04, BAND_Y + 0.1, 10.34, 10.46, "GV_SignGlow", skip="WEN")
+    m.plate("y", -1, -hx + 0.1, hx - 0.1, 10.55, 11.75, BAND_Y, 0.1, "GV_Team", bevel=0.04)
+    m.plate("y", -1, 2.6, 4.4, 10.85, 11.45, BAND_Y - 0.1, 0.035, "GV_Paint", bevel=0.015, sink=0.02)
+    m.plate("y", -1, -4.6, 2.0, 11.07, 11.23, BAND_Y - 0.1, 0.03, "GV_Paint", bevel=0.012, sink=0.02)
+    for x in (-3.6, 0.0, 3.6):
+        m.plate("z", -1, x - 0.9, x + 0.9, -0.75, 0.35, 10.3, 0.04, "GV_Warm", bevel=0.02)
+
+    # terrace: fans at the parapet, four rows of seats, the lounge behind glass
+    rise = 0.38
+    tiers = [(0.9, TERRACE_Z)]
     for r in range(4):
-        y = 1.0 + r * 1.0
-        z = 11.7 + r * 0.35
-        m.box(-hx, hx, y, PIT_D - 1.0 if r == 3 else y + 1.0, 11.7, z, "GV_Structure")
-        m.box(-hx + 0.4, hx - 0.4, y + 0.25, y + 0.6, z, z + 0.42, "GV_Seat")
-        for k in range(18):
-            if rnd.random() > 0.7:
-                continue
-            crowd_person(m, rnd, -hx + 0.9 + k * 0.6, y + 0.45, z + 0.42, rnd.random() < 0.3)
-    m.box(-hx, hx, 6.0, PIT_D - 0.3, 11.7, 15.0, "GV_Glass")
-    # roof canopy with a lit edge, plant on the roof
-    m.box(-hx, hx, -3.2, PIT_D + 0.4, 15.6, 16.0, "GV_Structure")
-    m.box(-hx, -hx + 0.25, -3.0, -2.75, 12.7, 15.6, "GV_Steel")
-    m.box(-hx + 0.6, hx, -3.25, -3.2, 15.5, 15.75, "GV_SignGlow")
-    m.box(-3.0, 0.0, 10.0, 13.0, 16.0, 17.2, "GV_Steel")
-    m.cyl(3.0, 12.0, 16.0, 19.5, 0.05, 0.03, 5, "GV_Steel")
-    return m
+        tiers += [(0.9 + r, TERRACE_Z + (r + 1) * rise), (0.9 + r + (1.5 if r == 3 else 1.0), TERRACE_Z + (r + 1) * rise)]
+    tiers.append((5.4, TERRACE_Z))
+    m.prism("x", tiers, -hx, hx, "GV_Structure", skip=(8, 9))
+    for r in range(4):
+        a, top = 0.9 + r + 0.32, TERRACE_Z + (r + 1) * rise
+        bench = [(a, top), (a, top + 0.42), (a + 0.34, top + 0.42), (a + 0.36, top + 0.82), (a + 0.46, top + 0.82),
+                 (a + 0.44, top)]
+        for x0, x1 in ((-5.6, -0.5), (0.5, 5.6)):
+            m.prism("x", bench, x0, x1, "GV_Seat", skip=(5,))
+            x = x0 + 0.4
+            while x < x1 - 0.3:
+                if rnd.random() < 0.6:
+                    figure(m, x, a + 0.2, top + 0.42, 0, crowd[rnd.randrange(len(crowd))], pose="sit",
+                           arms="up" if rnd.random() < 0.15 else "none")
+                x += 0.62
+    for k in range(6):
+        figure(m, -4.9 + k * 1.95 + rnd.uniform(-0.3, 0.3), -0.45, TERRACE_Z, rnd.uniform(-20, 20),
+               crowd[rnd.randrange(len(crowd))], arms="up" if rnd.random() < 0.4 else "down")
+    m.bx(-hx, hx, 5.4, 5.5, TERRACE_Z, 14.6, "GV_Glass", skip="BTN")
+    m.bx(-hx, hx, 5.38, 5.5, 14.6, ROOF_SOFFIT, "GV_Warm", skip="TN")
+    for x in (-hx, -3.0, 0.0, 3.0):
+        m.bx(x - 0.14, x + 0.14, 5.28, 5.5, 12.2, ROOF_SOFFIT + 0.03, "GV_Structure", skip="BTN")
 
+    # roof: a wedge out over the lane on a fin on the bay line, its leading edge lit; plant and a skylight on top
+    m.prism("x", ROOF, -hx, hx, "GV_Structure", mats={0: "GV_SignGlow"})
+    m.prism("x", [(-0.8, 10.6), (0.1, 10.6), (0.9, 15.5), (-3.0, 15.78), (-3.0, 15.5), (-0.8, 12.6)], -hx - 0.2, -hx + 0.2,
+            "GV_Structure", skip=(0, 2))
+    for x in (-3.0, 3.0):
+        m.plate("z", -1, x - 1.2, x + 1.2, 0.6, 1.4, ROOF_SOFFIT, 0.05, "GV_Lamp", bevel=0.02)
+    m.cbox(-4.6, -1.8, 9.0, 12.4, 15.98, 17.0, "GV_Steel", cp=0.12, ct=0.1)
+    m.plate("z", 1, -4.2, -2.2, 9.4, 12.0, 17.0, 0.04, "GV_Dark", bevel=0.02, sink=0.02)
+    m.cbox(1.6, 4.4, 13.0, 16.8, 15.98, 16.8, "GV_Steel", cp=0.12, ct=0.1)
+    m.plate("z", 1, 2.0, 4.0, 13.4, 16.4, 16.8, 0.04, "GV_Dark", bevel=0.02, sink=0.02)
+    m.cbox(-2.75, 2.75, 1.85, 6.15, 15.93, 16.12, "GV_Structure")
+    m.cbox(-2.6, 2.6, 2.0, 6.0, 15.95, 16.42, "GV_Glass", ct=0.18)
 
-def pit_box():
-    """Painted on the working lane in front of a bay: a white outline, a team-coloured stop bar, the jack marks."""
-    m = Model("GV_PitBox")
-    w, d, t, h = 4.2, 3.2, 0.15, 0.01
-    m.box(-w, w, -d, -d + t, 0.0, h, "GV_Paint")
-    m.box(-w, w, d - t, d, 0.0, h, "GV_Paint")
-    m.box(-w, -w + t, -d, d, 0.0, h, "GV_Paint")
-    m.box(w - t, w, -d, d, 0.0, h, "GV_Paint")
-    m.box(-3.6, -2.4, -0.9, 0.9, 0.0, h * 1.5, "GV_Team")
-    for x in (-2.2, 2.2):                                       # wheel marks
-        for y in (-1.6, 1.6):
-            m.box(x - 0.5, x + 0.5, y - 0.07, y + 0.07, 0.0, h * 1.5, "GV_Paint")
-    return m
+    # the paddock side: base course, loading door, a door, glazing, the team's band again
+    m.bx(-hx + 0.02, hx - 0.02, d - 0.05, d + 0.07, -0.3, 0.9, "GV_Dark", skip="BS")
+    m.plate("y", 1, -2.95, 2.95, 0.0, 4.65, d, 0.05, "GV_Structure", bevel=0.02)
+    m.plate("y", 1, -2.6, 2.6, 0.02, 4.3, d, 0.1, "GV_Steel", bevel=0.03)
+    m.plate("y", 1, 3.7, 4.8, 0.02, 2.35, d, 0.1, "GV_Dark", bevel=0.03)
+    m.plate("y", 1, -5.2, 5.2, 7.4, 9.5, d, 0.06, "GV_Glass", bevel=0.03)
+    m.plate("y", 1, -hx + 0.1, hx - 0.1, 10.55, 11.75, d, 0.08, "GV_Team", bevel=0.04)
+    m.plate("y", 1, -5.2, 5.2, 12.5, 14.6, d, 0.06, "GV_Glass", bevel=0.03)
 
-
-def pit_gantry():
-    """Over the pit lane: posts either side, a lit sign and the lights; faces -Y (the cars coming)."""
-    m = Model("GV_PitGantry")
-    span = 8.0
-    for x in (-span, span):
-        m.box(x - 0.25, x + 0.25, -0.25, 0.25, 0.0, 6.6, "GV_Steel")
-        m.box(x - 0.5, x + 0.5, -0.5, 0.5, -0.3, 0.2, "GV_Concrete")
-    m.box(-span - 0.3, span + 0.3, -0.4, 0.4, 6.0, 7.4, "GV_Sign")
-    m.box(-span + 0.5, span - 0.5, -0.46, -0.4, 6.25, 7.15, "GV_SignGlow")
-    for k, mat in enumerate(("GV_Red", "GV_Red", "GV_Green")):
-        x = -1.2 + k * 1.2
-        m.box(x - 0.45, x + 0.45, -0.7, -0.4, 4.9, 5.8, "GV_Housing")
-        m.box(x - 0.3, x + 0.3, -0.75, -0.7, 5.05, 5.65, mat)
+    # inside. Floor paint: the door's track, a keep-out line before the screens, the car's box in the team's colour
+    m.flat(-5.44, 5.44, 0.06, 0.28, paint, "GV_Steel")
+    m.flat(-5.5, 5.5, 1.2, 1.4, paint, "GV_Accent")
+    bx0, bx1, by0, by1, bw = -2.9, 2.9, 4.9, 12.3, 0.28
+    m.flat(bx0, bx1, by0, by0 + bw, paint, "GV_Team")
+    m.flat(bx0, bx1, by1 - bw, by1, paint, "GV_Team")
+    m.flat(bx0, bx0 + bw, by0 + bw, by1 - bw, paint, "GV_Team")
+    m.flat(bx1 - bw, bx1, by0 + bw, by1 - bw, paint, "GV_Team")
+    # low screens across the opening, where the generator's own wall stops a car
+    for c in (-3.7, 0.0, 3.7):
+        m.cbox(c - 1.65, c + 1.65, 1.62, 1.78, 0.2, 0.8, "GV_Team", cp=0.04, top=False, bottom=True)
+        m.cbox(c - 1.68, c + 1.68, 1.59, 1.81, 0.74, 0.88, "GV_Paint", ct=0.03, bottom=True)
+        for s in (-1, 1):
+            m.cbox(c + s * 1.1 - 0.2, c + s * 1.1 + 0.2, 1.42, 1.98, 0.0, 0.26, "GV_Dark", ct=0.06)
+    # walls: a dark dado on both sides of the bay's own wall, the team's wall across the back with its screens
+    m.plate("x", 1, 0.9, 16.3, floor + 0.01, 1.25, wall_in, 0.04, "GV_Dark", bevel=0.02)
+    m.plate("x", -1, 0.9, 16.3, floor + 0.01, 1.25, -hx - PIT_WALL, 0.04, "GV_Dark", bevel=0.02)
+    m.bx(-hx + 0.2, hx - 0.1, 16.4, 16.7, 0.0, 5.75, "GV_Team", skip="BTNWE")
+    m.plate("y", -1, -5.6, 5.4, 4.65, 5.1, 16.4, 0.05, "GV_Paint", bevel=0.02)
+    m.plate("y", -1, -3.0, 3.0, 2.0, 4.3, 16.4, 0.1, "GV_Dark", bevel=0.04)
+    for k in range(3):
+        x0 = -2.86 + k * 1.94
+        m.plate("y", -1, x0, x0 + 1.84, 2.16, 4.14, 16.3, 0.03, "GV_Screen", bevel=0.015, sink=0.02)
+    m.plate("y", -1, 4.0, 5.2, floor + 0.01, 2.35, 16.4, 0.05, "GV_Dark", bevel=0.02)
+    m.plate("y", -1, 4.12, 4.22, 1.0, 1.3, 16.35, 0.04, "GV_Paint", bevel=0.012, sink=0.01)
+    # the engineers' desk under the screens
+    m.cbox(-3.1, 3.1, 15.35, 16.45, 0.0, 0.95, "GV_Dark", cp=0.05, top=False)
+    m.cbox(-3.2, 3.2, 15.25, 16.43, 0.92, 1.02, "GV_Paint", ct=0.025, bottom=True)
+    m.plate("y", -1, -2.9, 2.9, 0.18, 0.8, 15.35, 0.04, "GV_Team", bevel=0.02)
+    for x in (-2.0, 0.0, 2.0):
+        monitor(m, x, 15.95, 1.02, 1.2, 0.6)
+    stool(m, 1.2, 14.7, floor)
+    figure(m, 1.2, 14.7, floor + 0.78, 180, "GV_Team", pose="sit", arms="down", cap="GV_Paint", hair="GV_Dark")
+    figure(m, -0.9, 14.75, floor, 170, "GV_Team", arms="down", cap="GV_Paint", hair="GV_Dark")
+    # ceiling: two long lights, and a lighting rig hung over the car
+    for s in (-1, 1):
+        m.plate("z", -1, s * 4.0, s * 4.7, 2.6, 15.6, 5.7, 0.06, "GV_Lamp", bevel=0.03)
+    m.frame(-2.7, 2.7, 5.6, 11.6, 0.3, 4.5, 4.78, "GV_Steel")
+    for x in (-2.55, 2.55):
+        for y in (5.75, 11.45):
+            m.bx(x - 0.08, x + 0.08, y - 0.08, y + 0.08, 4.7, 5.75, "GV_Steel", skip="BT")
+    for y in (5.64, 11.34):
+        m.plate("z", -1, -1.9, 1.9, y, y + 0.22, 4.5, 0.04, "GV_Lamp", bevel=0.02, sink=0.02)
+    for s in (-1, 1):
+        m.plate("z", -1, s * 2.44, s * 2.66, 6.5, 10.7, 4.5, 0.04, "GV_Lamp", bevel=0.02, sink=0.02)
+    # the wall the bay owns: roller cabinets, a tall locker, a bench under a tool board, telemetry screens above
+    tool_chest(m, wall_in, 3.0, 4.9, 1.05, 3)
+    m.cbox(wall_in - 0.05, wall_in + 0.8, 5.15, 6.45, 0.0, 2.15, "GV_Team", cp=0.04, ct=0.04)
+    for y0 in (5.25, 5.83):
+        m.plate("x", 1, y0, y0 + 0.52, 0.2, 2.0, wall_in + 0.8, 0.035, "GV_Dark", bevel=0.015, sink=0.02)
+    for y0 in (5.64, 5.88):
+        m.plate("x", 1, y0, y0 + 0.08, 0.95, 1.4, wall_in + 0.835, 0.03, "GV_Paint", bevel=0.012, sink=0.01)
+    tool_chest(m, wall_in, 6.7, 8.6, 1.05, 3)
+    monitor(m, wall_in + 0.36, 7.65, 1.11, 0.9, 0.55, yaw=90)
+    m.cbox(wall_in - 0.03, wall_in + 0.86, 8.95, 11.6, 0.9, 1.0, "GV_Dark", ct=0.025, bottom=True)
+    for y in (9.0, 11.43):
+        m.bx(wall_in - 0.02, wall_in + 0.8, y, y + 0.12, 0.0, 0.92, "GV_Steel", skip="BTW")
+    m.bx(wall_in - 0.02, wall_in + 0.78, 9.06, 11.49, 0.32, 0.4, "GV_Steel", skip="WSN")
+    m.cbox(wall_in + 0.1, wall_in + 0.7, 9.3, 10.0, 0.38, 0.8, "GV_Accent", cp=0.03, ct=0.03)
+    m.cbox(wall_in + 0.1, wall_in + 0.7, 10.2, 11.2, 0.38, 0.72, "GV_Team", cp=0.03, ct=0.03)
+    m.cbox(wall_in + 0.15, wall_in + 0.65, 9.2, 9.9, 0.98, 1.3, "GV_Paint", cp=0.03, ct=0.03)
+    m.plate("x", 1, 9.05, 11.5, 1.5, 2.6, wall_in, 0.06, "GV_Dark", bevel=0.025)
+    for k, mat in enumerate(("GV_Accent", "GV_Paint", "GV_Team")):
+        m.plate("x", 1, 9.25 + k * 0.75, 9.8 + k * 0.75, 1.7, 2.05, wall_in + 0.06, 0.08, mat, bevel=0.02, sink=0.02)
+    m.plate("x", 1, 3.3, 8.3, 2.7, 4.4, wall_in, 0.09, "GV_Dark", bevel=0.04)
+    for y0, y1 in ((3.45, 5.72), (5.88, 8.15)):
+        m.plate("x", 1, y0, y1, 2.85, 4.25, wall_in + 0.09, 0.025, "GV_Screen", bevel=0.012, sink=0.015)
+    # the other side: slicks, more under blankets on a trolley, the air bottles, a data rack
+    for x, y, count in ((4.95, 3.3, 4), (4.95, 4.12, 4), (4.15, 3.7, 3)):
+        tyre_stack(m, x, y, floor - 0.01, count)
+    m.cbox(4.4, 5.4, 5.6, 7.45, 0.0, 0.2, "GV_Steel", cp=0.06, ct=0.03)
+    tyre_stack(m, 4.9, 6.1, 0.19, 4, blanket="GV_Team")
+    tyre_stack(m, 4.9, 6.95, 0.19, 3, blanket="GV_Team")
+    m.cbox(4.5, 5.3, 8.5, 9.1, 0.0, 0.2, "GV_Dark", cp=0.05, ct=0.04)
+    for x in (4.72, 5.08):
+        m.lathe("z", (x, 8.8, 0.18), [(0.15, 0.0), (0.15, 1.1), (0.07, 1.28), (0.07, 1.4)], 8, "GV_Steel",
+                mats=["GV_Steel", "GV_Accent", "GV_Dark"], cap1="GV_Dark")
+    m.cbox(4.45, 5.35, 10.2, 11.4, 0.0, 2.2, "GV_Dark", cp=0.05, ct=0.05)
+    m.plate("x", -1, 10.35, 11.25, 1.25, 1.95, 4.45, 0.04, "GV_Screen", bevel=0.015)
+    m.plate("x", -1, 10.35, 11.25, 0.3, 1.05, 4.45, 0.04, "GV_Team", bevel=0.02)
+    m.plate("y", -1, 4.6, 5.2, 0.3, 1.95, 10.2, 0.04, "GV_Team", bevel=0.02)
+    for y in (13.4, 14.6):          # spare noses on a rack
+        m.cbox(5.1, 5.36, y, y + 0.26, 0.0, 2.0, "GV_Steel", cp=0.04)
+        for z in (0.8, 1.5):
+            m.bx(4.3, 5.2, y + 0.06, y + 0.2, z, z + 0.09, "GV_Steel", skip="E")
+    for z in (0.9, 1.6):
+        spare_nose(m, 4.3, 14.13, z, -90, "GV_Team")
+    # the car on its jacks and the crew at it
+    race_car(m, 0.0, 8.6, floor, 0.13, "GV_Team")
+    figure(m, -1.9, 6.8, floor, 90, "GV_Team", arms="forward", cap="GV_Paint", hair="GV_Dark")
+    figure(m, 1.9, 10.4, floor, -90, "GV_Team", arms="down", cap="GV_Paint", hair="GV_Dark")
     return m
 
 
 def pit_end():
-    m = Model("GV_PitEnd")
-    m.box(0.0, 0.6, -0.9, PIT_D, 0.0, 15.6, "GV_Structure")
-    m.box(0.0, 0.6, -3.2, PIT_D + 0.4, 15.6, 16.0, "GV_Structure")
-    m.box(0.0, 0.25, -3.0, -2.75, 12.7, 15.6, "GV_Steel")
-    m.box(0.6, 3.6, 4.0, 12.0, 0.0, 14.0, "GV_Structure")
-    m.box(0.6, 3.65, 5.0, 11.0, 2.0, 13.0, "GV_Glass")
+    """Closes the row: its wall stands on the last bay line at x 0 with the row on its -x side (mirrored for the other
+    end); the stair tower, race control and a store stand outside it. The wall's outline is the bay's section, a little
+    larger, so it takes in whatever of the last bay reaches the line."""
+    m = Kit("GV_PitEnd")
+    d = PIT_D
+    fin = [(-1.0, -0.3), (-1.0, 6.0), (-2.85, 6.62), (-2.85, 8.45), (-1.5, 8.9), (-1.5, 14.5), (ROOF_Y - 0.22, 15.5),
+           (ROOF_Y - 0.22, 16.12), (d + 0.5, 16.34), (d + 0.5, -0.3)]
+    m.prism("x", fin, -0.26, 0.5, "GV_Structure", skip=(9,))
+    # at the door it is as thick as a pier, round the last bay's own pier or the door's guide rail
+    m.cbox(-0.5, -0.2, -1.08, 0.95, -0.3, 5.62, "GV_Structure", cp=0.08)
+    m.cbox(-0.57, 0.57, -1.15, 1.02, -0.3, 0.64, "GV_Dark", cp=0.1, ct=0.06)
+    m.plate("y", -1, 0.01, 0.23, 1.3, 4.7, -1.0, 0.07, "GV_SignGlow", bevel=0.03, sink=0.02)
+    m.plate("y", -1, -0.14, 0.38, 6.95, 8.2, -2.85, 0.05, "GV_Accent", bevel=0.02)
+    m.plate("y", -1, 0.0, 0.24, 9.4, 14.0, -1.5, 0.07, "GV_SignGlow", bevel=0.03, sink=0.02)
+    m.plate("y", -1, -0.2, 0.44, 15.7, 15.96, ROOF_Y - 0.22, 0.04, "GV_SignGlow", bevel=0.015)
+    m.plate("x", -1, 0.98, 16.36, PIT_FLOOR + 0.03, 1.3, -0.26, 0.06, "GV_Dark", bevel=0.02)
+    # stair tower, over the roof
+    m.cbox(0.4, 4.3, 4.0, 13.0, -0.3, 17.5, "GV_Structure", ct=0.25)
+    m.bx(0.45, 4.36, 3.94, 13.06, -0.3, 0.9, "GV_Dark", skip="BW")
+    m.plate("y", -1, 1.45, 3.25, 1.0, 16.6, 4.0, 0.08, "GV_Glass", bevel=0.03)
+    for z in (5.6, 9.8, 13.6):
+        m.plate("y", -1, 1.35, 3.35, z, z + 0.4, 4.0, 0.13, "GV_Structure", bevel=0.03)
+    m.plate("x", 1, 5.0, 12.0, 6.6, 15.9, 4.3, 0.08, "GV_Glass", bevel=0.04)
+    for z in (9.4, 12.5):
+        m.plate("x", 1, 4.9, 12.1, z, z + 0.4, 4.3, 0.13, "GV_Structure", bevel=0.03)
+    m.plate("x", 1, 5.2, 11.8, 15.05, 15.7, 4.38, 0.03, "GV_Warm", bevel=0.012, sink=0.02)
+    m.plate("x", 1, 12.3, 12.7, 1.0, 16.6, 4.3, 0.05, "GV_Accent", bevel=0.02)
+    m.plate("x", 1, 7.8, 9.2, 0.0, 2.4, 4.3, 0.1, "GV_Dark", bevel=0.03)
+    m.bx(4.2, 5.1, 7.5, 9.5, 2.6, 2.82, "GV_Dark", skip="W")
+    # race control in front of it, a store behind
+    m.bx(0.4, 4.05, 0.9, 4.1, -0.3, 6.9, "GV_Structure", skip="BWNT")
+    m.bx(0.35, 4.13, 0.82, 4.05, 6.85, 7.1, "GV_Dark", skip="WN")
+    m.bx(0.45, 4.11, 0.84, 4.02, -0.3, 0.88, "GV_Dark", skip="BWN")
+    m.plate("y", -1, 0.95, 3.6, 2.2, 4.9, 0.9, 0.07, "GV_Glass", bevel=0.03)
+    m.plate("x", 1, 1.4, 3.6, 2.2, 4.9, 4.05, 0.07, "GV_Glass", bevel=0.03)
+    m.bx(0.4, 3.5, 12.9, d - 0.2, -0.3, 5.2, "GV_Structure", skip="BWST")
+    m.bx(0.35, 3.58, 12.95, d - 0.12, 5.15, 5.4, "GV_Dark", skip="WS")
+    m.bx(0.45, 3.56, 12.95, d - 0.14, -0.3, 0.88, "GV_Dark", skip="BWS")
+    m.plate("x", 1, 14.2, 18.2, 0.0, 3.8, 3.5, 0.09, "GV_Steel", bevel=0.03)
+    return m
+
+
+def pit_box():
+    """Paint on the working lane in front of a bay, a car standing in it along x: a white outline with cut corners, the
+    team's stripes down both sides and its stop bars across the ends, white wheel and jack marks."""
+    m = Kit("GV_PitBox")
+    z = PIT_PAINT
+    x1, y0, y1, c, w = 4.1, -2.6, 2.1, 0.55, 0.22
+
+    def outline(inset):
+        a, b0, b1, k = x1 - inset, y0 + inset, y1 - inset, c - 0.5858 * inset
+        return [(-a + k, b0), (a - k, b0), (a, b0 + k), (a, b1 - k), (a - k, b1), (-a + k, b1), (-a, b1 - k), (-a, b0 + k)]
+
+    outer, inner = outline(0.0), outline(w)
+    for i in range(8):
+        j = (i + 1) % 8
+        m.poly([(*outer[i], z), (*outer[j], z), (*inner[j], z), (*inner[i], z)], "GV_Paint", (0.0, 0.0, -1.0))
+    mid = (y0 + y1) / 2
+    m.flat(-2.7, 2.7, y0 + 0.36, y0 + 0.6, z, "GV_Team")
+    m.flat(-2.7, 2.7, y1 - 0.6, y1 - 0.36, z, "GV_Team")
+    for s in (-1, 1):
+        m.flat(s * 3.05, s * 3.5, mid - 1.5, mid + 1.5, z, "GV_Team")
+        m.flat(s * 2.45, s * 2.61, mid - 0.45, mid + 0.45, z, "GV_Paint")
+        for t in (-1, 1):
+            m.flat(s * 1.0, s * 1.9, mid + t * 1.14, mid + t * 1.3, z, "GV_Paint")
+    return m
+
+
+def pit_gantry():
+    """Over the pit lane where the bays begin and end, facing -Y (the cars coming). The lane is 16.5 m from the pit wall
+    to the garages' fronts and the gantry stands on its middle: one post on the wall's line, the other behind the lane's
+    outer wall, neither where a car drives. The lit board and the lights hang between."""
+    m = Kit("GV_PitGantry")
+    post, top = 10.25, 7.9
+    for s in (-1, 1):
+        x = s * post
+        m.cbox(x - 0.25, x + 0.25, -0.3, 0.3, -0.3, top - 0.1, "GV_Steel", cp=0.07, top=False)
+        m.cbox(x - 0.31, x + 0.31, -0.42, 0.42, -0.3, 0.5, "GV_Concrete", cp=0.08, ct=0.08)
+        m.cbox(x - 0.28, x + 0.28, -0.33, 0.33, 0.45, 1.5, "GV_Accent", cp=0.07, ct=0.03, top=False)
+        m.prism("y", [(s * (post - 0.2), 5.1), (s * (post - 0.2), 6.58), (s * (post - 1.7), 6.58)], -0.2, 0.2, "GV_Steel",
+                skip=(0, 1))
+    m.prism("x", [(-0.45, 6.62), (-0.33, 6.5), (0.33, 6.5), (0.45, 6.62), (0.45, top - 0.12), (0.33, top), (-0.33, top),
+                  (-0.45, top - 0.12)], -post - 0.38, post + 0.38, "GV_Sign")
+    for k in range(6):
+        a = -9.45 + k * 3.2
+        m.plate("y", -1, a, a + 2.9, 6.78, 7.62, -0.45, 0.06, "GV_Accent" if k in (0, 5) else "GV_SignGlow", bevel=0.03)
+    m.plate("y", 1, -9.45, 9.45, 6.82, 7.58, 0.45, 0.05, "GV_Steel", bevel=0.03)
+    for x in (-6.0, 6.0):
+        m.plate("z", -1, x - 1.0, x + 1.0, -0.2, 0.2, 6.5, 0.04, "GV_Lamp", bevel=0.02)
+    # the lights: two amber, one green, each under a hood
+    m.cbox(-1.95, 1.95, -0.62, 0.12, 5.3, 6.56, "GV_Housing", cp=0.08, cb=0.08, bottom=True)
+    for x, mat in ((-1.25, "GV_Red"), (0.0, "GV_Red"), (1.25, "GV_Green")):
+        m.lathe("y", (x, -0.62, 5.93), [(0.36, -0.03), (0.36, 0.04), (0.3, 0.08)], 8, mat, cap1=mat, mirror=True)
+        m.bx(x - 0.44, x + 0.44, -1.0, -0.6, 6.33, 6.43, "GV_Housing", skip="N")
     return m
 
 
 def pit_wall_stand():
-    m = Model("GV_PitWallStand")
-    m.box(-1.8, 1.8, -1.2, 1.2, 0.0, 0.5, "GV_Structure")
-    m.box(-1.7, 1.7, -1.1, -0.6, 0.5, 1.3, "GV_Dark")
-    for x in (-1.1, 0.0, 1.1):
-        m.box(x - 0.45, x + 0.45, -0.9, -0.85, 1.35, 1.95, "GV_Screen")
-        m.box(x - 0.48, x + 0.48, -0.85, -0.78, 1.32, 1.98, "GV_Dark")
-    for x in (-1.0, 1.0):  # stools and engineers
-        m.cyl(x, 0.0, 0.5, 1.2, 0.18, 0.18, 6, "GV_Steel")
-        m.box(x - 0.2, x + 0.2, -0.15, 0.15, 1.2, 1.8, "GV_Team")
-        m.boxc(x, 0.0, 1.95, 0.2, 0.2, 0.24, "GV_Skin")
-    for x in (-1.75, 1.75):
-        m.box(x - 0.06, x + 0.06, 0.9, 1.05, 0.5, 2.8, "GV_Steel")
-    m.box(-1.9, 1.9, -1.4, 1.3, 2.8, 2.95, "GV_Team")
+    """The engineers' stand in the apron by the pit wall. The generator turns it half round from the bays, so +Y is the
+    wall and the track, -Y the pit lane: the crew sit with their backs to the lane, their screens before them under a roof
+    held from behind."""
+    m = Kit("GV_PitWallStand")
+    top = 0.3
+    m.cbox(-2.2, 2.2, -1.35, 1.5, -0.3, top, "GV_Concrete", cp=0.12, ct=0.06)
+    m.flat(-1.9, 1.9, -1.2, -0.98, top + PIT_PAINT, "GV_Accent")
+    m.cbox(-2.0, 2.0, 0.55, 1.25, top - 0.02, 1.12, "GV_Dark", cp=0.05, top=False)
+    m.cbox(-2.06, 2.06, 0.28, 1.3, 1.08, 1.18, "GV_Paint", ct=0.025, bottom=True)
+    m.cbox(-2.08, 2.08, 1.22, 1.36, top - 0.02, 2.15, "GV_Team", ct=0.04)
+    m.plate("y", 1, -1.7, 1.7, 1.45, 1.75, 1.36, 0.03, "GV_Paint", bevel=0.012, sink=0.02)
+    for x in (-1.5, -0.5, 0.5, 1.5):
+        monitor(m, x, 0.98, 1.18, 0.86, 0.6)
+    roof = [(1.55, 2.88), (1.55, 3.14), (-1.55, 3.34), (-1.55, 3.2)]
+    m.prism("x", roof, -2.35, 2.35, "GV_Team", mats={2: "GV_Paint"})
+    m.bx(-1.6, 1.6, -0.6, -0.3, 3.03, 3.12, "GV_Lamp", skip="T")
+    for s in (-1, 1):
+        m.cbox(s * 1.8, s * 2.12, 1.02, 1.42, top - 0.02, 3.0, "GV_Steel", cp=0.05, top=False)
+        m.prism("x", [(1.06, 2.2), (1.06, 2.97), (-0.2, 3.09), (-0.2, 2.98)], s * 1.88, s * 2.04, "GV_Steel", skip=(0, 1))
+    for x in (-1.3, 0.0, 1.3):
+        stool(m, x, -0.3, top)
+        figure(m, x, -0.3, top + 0.78, 180, "GV_Team", pose="sit", arms="forward", cap="GV_Paint", hair="GV_Dark")
     return m
 
 
@@ -632,7 +1160,22 @@ def export(obj, name):
     print("[gulf_venue] wrote", path, len(obj.data.polygons), "faces")
 
 
+PIT_KIT = ("GV_PitGarage", "GV_PitEnd", "GV_PitBox", "GV_PitGantry", "GV_PitWallStand")
+
+
 def main():
+    global OUT
+    # after "--": the models to export (or "pit" for the pit kit), none for all of them; --out=<folder> for a trial run
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    only = set()
+    trial = False
+    for a in args:
+        if a.startswith("--out="):
+            OUT, trial = os.path.abspath(a[len("--out="):]), True
+        elif a == "pit":
+            only.update(PIT_KIT)
+        else:
+            only.add(a)
     os.makedirs(OUT, exist_ok=True)
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
@@ -643,12 +1186,17 @@ def main():
         tower("GV_Tower2", 23, 22, 22, 72, 2), yacht(),
         pit_box(), pit_gantry(), block_apartment(), block_office(), shop_row(), hotel(), villa(),
     ]
+    for name in sorted(only - {b.name for b in builders}):
+        print("[gulf_venue] no model called", name)
     spacing = 0.0
     for b in builders:
-        obj = b.finish()
-        export(obj, b.name)
+        obj = b.finish()  # every model is built, so the .blend stays whole; only the ones asked for are written out
+        if not only or b.name in only:
+            export(obj, b.name)
         obj.location.x = spacing  # laid out side by side in the .blend
         spacing += 40.0
+    if trial:
+        return
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 
