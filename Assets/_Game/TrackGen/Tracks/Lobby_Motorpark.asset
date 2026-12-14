@@ -170,6 +170,7 @@ MonoBehaviour:
     runoffLead: 10
     runoffTrail: 20
     asphaltRunoffAboveSpeed: 33
+    pavedApron: 0
     blendLength: 20
     barrierGap: 1
     insideRadiusShare: 0.85
@@ -208,6 +209,7 @@ MonoBehaviour:
       height: 0
       blend: 16
       sink: 0.14
+      yaw: 0
     margin: 240
     resolution: 513
     platform: 4
@@ -222,6 +224,10 @@ MonoBehaviour:
     persistence: 0.48
     lacunarity: 2.1
     heightOffset: 4
+    coastDrop: 0
+    coastHeading: 200
+    coastStart: 0.15
+    coastWidth: 0.35
     erosion: 0.45
     layers:
     - {fileID: 8574412962073106934, guid: e2e46ed24df9a42d6bf7456625c2da99, type: 2}
@@ -232,15 +238,29 @@ MonoBehaviour:
     bridgeAbove: 2.5
     pierSpacing: 14
   biome: {fileID: 11400000, guid: 72b30c92bc18b4f6690e710bfdb2875c, type: 2}
+  circuit: {fileID: 11400000, guid: b4997ba9792d743849553468b0807679, type: 2}
   trackside:
     enabled: 1
-    grandstandBelowSpeed: 22
+    grandstandBelowSpeed: 28
     startGrandstandLength: 60
     cornerGrandstandLength: 36
     grandstandRows: 8
     grandstandGap: 4
     brakeBoardMinDrop: 8
     marshalSpacing: 300
+  pit:
+    enabled: 0
+    at: 0
+    side: 0
+    length: 340
+    nose: 50
+    merge: 60
+    wallApron: 3.5
+    laneWidth: 13
+    mouthWidth: 6
+    minRadius: 150
+    lineWidth: 0.3
+    laneMaterial: {fileID: 0}
   debris:
     enabled: 1
     skidMarks: 1

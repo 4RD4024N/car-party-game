@@ -22,6 +22,9 @@ namespace CarParty.TrackGen.Game.EditorTools
         const string WorkshopPrefabs = "Assets/_Game/Prefabs/Party/Workshop/";
         const string DriftProps = "Assets/_Game/Art/Drift/Prefabs/Individual/";
 
+        /// <summary>The race track whose road, kerbs, walls and land the lobby wears.</summary>
+        const string LobbyLook = "Meadow";
+
         /// <summary>Matches PrototypeBuilder.Lobby.LobbyOrigin.</summary>
         static readonly Vector3 LobbyOrigin = new(0f, 0f, -600f);
 
@@ -93,6 +96,10 @@ namespace CarParty.TrackGen.Game.EditorTools
             }
 
             if (fresh || resetLayout) ApplyLobbyDefinition(definition);
+            ApplyCircuitKit(definition);
+
+            // the scene that is there keeps what was put in it (ball, loose props): only its generator is brought up to date
+            if (!resetLayout && AssetDatabase.LoadAssetAtPath<SceneAsset>(LobbyScenePath)) return Refresh(definition);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // NewScene(Single) unloads unreferenced assets, so load the definition again
@@ -113,6 +120,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             var asphalt = AssetDatabase.LoadAssetAtPath<Material>(AsphaltPath);
             if (asphalt) generator.SetBandMaterial(BandType.Asphalt, asphalt);
             TrackGenMenu.FillMissingMaterials(generator);
+            RaceLook.Apply(generator, LobbyLook);
 
             // ball sits on the lobby root, outside Generated, so rebuilds keep it
             CreateLobbyBall(lobbyGo.transform, new Vector3(-4f, 1.5f, -16f));
@@ -131,7 +139,48 @@ namespace CarParty.TrackGen.Game.EditorTools
 
             EditorSceneManager.SaveScene(scene, LobbyScenePath);
             EnsureInBuildSettings(LobbyScenePath);
+            return Report(definition, result);
+        }
 
+        /// <summary>The lobby's own scene opened beside the others, its generator given today's look and settings, built once to check it, saved.</summary>
+        static string Refresh(TrackDefinition definition)
+        {
+            var scene = SceneManager.GetSceneByPath(LobbyScenePath);
+            bool opened = !scene.isLoaded;
+            if (opened) scene = EditorSceneManager.OpenScene(LobbyScenePath, OpenSceneMode.Additive);
+            try
+            {
+                var generator = scene.GetRootGameObjects().Select(g => g.GetComponentInChildren<TrackGenerator>(true)).FirstOrDefault(g => g);
+                if (!generator) throw new System.InvalidOperationException($"{LobbyScenePath} has no Track Generator: reset the lobby layout to make it again.");
+                generator.Definition = definition;
+                var setup = generator.GetComponent<TrackLobbySetup>();
+                if (setup) AssignLobbySetupReferences(setup);
+                TrackGenMenu.FillMissingMaterials(generator);
+                RaceLook.Apply(generator, LobbyLook);
+                EditorUtility.SetDirty(generator);
+                var result = generator.Generate();
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                EnsureInBuildSettings(LobbyScenePath);
+                return Report(definition, result);
+            }
+            finally
+            {
+                if (opened) EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        /// <summary>The race tracks' curved stands and fences; no generated pit lane, the lobby has its own paddock there.</summary>
+        static void ApplyCircuitKit(TrackDefinition definition)
+        {
+            GulfNightKit.ApplyCircuit(definition);
+            definition.pit.enabled = false;
+            EditorUtility.SetDirty(definition);
+            AssetDatabase.SaveAssets();
+        }
+
+        static string Report(TrackDefinition definition, TrackBuildResult result)
+        {
             var errors = result.issues.Where(i => i.severity == TrackIssueSeverity.Error).Select(i => i.message).ToList();
             var warnings = result.issues.Where(i => i.severity == TrackIssueSeverity.Warning).Select(i => i.message).ToList();
             string report = $"[TrackGen] {LobbyScenePath}: {result.length:0} m, {definition.controlPoints.Count} control points, " +
@@ -270,7 +319,6 @@ namespace CarParty.TrackGen.Game.EditorTools
             SetObj(so, "sponsorBarrierPrefab", LoadPrefab(DriftProps + "SponsorBarrier.prefab"));
             SetObj(so, "grandstandPrefab", LoadPrefab(DriftProps + "Grandstand.prefab"));
             SetObj(so, "containerPrefab", LoadPrefab(DriftProps + "Container.prefab"));
-            SetObj(so, "festivalArchPrefab", LoadPrefab(DriftProps + "FestivalArch.prefab"));
             SetObj(so, "eventDisplayPrefab", LoadPrefab(DriftProps + "EventDisplay.prefab"));
             SetObj(so, "crowdFencePrefab", LoadPrefab(DriftProps + "CrowdFence.prefab"));
             SetObj(so, "generatorPrefab", LoadPrefab(DriftProps + "Generator.prefab"));

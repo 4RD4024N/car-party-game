@@ -186,7 +186,6 @@ MonoBehaviour:
   sponsorBarrierPrefab: {fileID: 7634068364633604326, guid: 665703679295e4f7daede0fd1fd39fbe, type: 3}
   grandstandPrefab: {fileID: 6574039971942450711, guid: 93c11698ea4a64bd182f2d976321a8c7, type: 3}
   containerPrefab: {fileID: 5388142487041148984, guid: 79b1ae0329a034f7b84d21d622ec1a5b, type: 3}
-  festivalArchPrefab: {fileID: 1819802984949602979, guid: 5a3f998789c534f9d997b0e5c1cedf2b, type: 3}
   eventDisplayPrefab: {fileID: 2741338725254944594, guid: 58f6603ee754d4e48a06b202c22c2547, type: 3}
   crowdFencePrefab: {fileID: 4547295191112656677, guid: 231bccf2f7c55414d889cbb733547245, type: 3}
   generatorPrefab: {fileID: 2275757880892132565, guid: e38da5c88919b433f8cc931efd174d4b, type: 3}
@@ -229,22 +228,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackGenerator
   definition: {fileID: 11400000, guid: 7f3f3ed37e5484fdc9ac321b2b728578, type: 2}
-  roadMaterial: {fileID: 2100000, guid: c79a2ae3e375446fd92b6398cf5589d4, type: 2}
-  edgeLineMaterial: {fileID: 2100000, guid: 5974ae862c51a4a82ab7ca9abd5a784a, type: 2}
-  kerbMaterial: {fileID: 2100000, guid: 5528c2fc4d2af4e3480e13badde2ed50, type: 2}
-  grassMaterial: {fileID: 2100000, guid: 2eec4559133134c228b67f8d6c837d7b, type: 2}
-  gravelMaterial: {fileID: 2100000, guid: 6530a6c6bb5934220b41db29d198cab0, type: 2}
-  runoffMaterial: {fileID: 2100000, guid: c884ad29980ef40eaa6143cb95a62bae, type: 2}
+  roadMaterial: {fileID: 2100000, guid: 5ec19cee101f9714cb872596276fe477, type: 2}
+  edgeLineMaterial: {fileID: 2100000, guid: 0c4fead0266dd5d45a030551b4de622f, type: 2}
+  kerbMaterial: {fileID: 2100000, guid: d80762fb68975b4429cd7010268e69b5, type: 2}
+  grassMaterial: {fileID: 2100000, guid: 286a0d5162cab7c40bc40642d49f28a7, type: 2}
+  gravelMaterial: {fileID: 2100000, guid: 1a46f4a8e930fd0438aa3b64aff11b95, type: 2}
+  runoffMaterial: {fileID: 2100000, guid: c57c2a098af6ee2429eaedbd80896e19, type: 2}
   tyreWallMaterial: {fileID: 2100000, guid: 8fecbd3c9ed2b44edad45a8625c066c7, type: 2}
-  armcoMaterial: {fileID: 2100000, guid: cc939c2257e984ec29a8da43ef6bdd66, type: 2}
-  concreteMaterial: {fileID: 2100000, guid: 1f9a79125cb494a4e93f1a45c10858e5, type: 2}
+  armcoMaterial: {fileID: 2100000, guid: 4a7f2329a54f3ab47b05712089204da1, type: 2}
+  concreteMaterial: {fileID: 2100000, guid: 27b781e7d37034a4c993657807c83ccf, type: 2}
   seatMaterial: {fileID: 2100000, guid: 55c7cd5e954e84f73ad93444a1c59de9, type: 2}
   boardMaterial: {fileID: 2100000, guid: 309b1d5198b1d4d608a9b8addeb9ba7e, type: 2}
   stripeMaterial: {fileID: 2100000, guid: 158da8d4611084e53905af8bc8b8265a, type: 2}
   marshalMaterial: {fileID: 2100000, guid: 605e2a0ee2b51419796c94bbc329c9fa, type: 2}
   decalMaterial: {fileID: 2100000, guid: edfa12b584be84f82a537a7bb7793318, type: 2}
   coneMaterial: {fileID: 2100000, guid: 7fcc0852616cf43a28aa0afb2eb7ccec, type: 2}
-  terrainMaterial: {fileID: 2100000, guid: a7c4e819f3b24d6ea19c5f08b72d4e31, type: 2}
+  terrainMaterial: {fileID: 2100000, guid: 87340143bef91564e90b78c7a43a62c7, type: 2}
   validation:
     maxGrade: 0.12
     maxBank: 12

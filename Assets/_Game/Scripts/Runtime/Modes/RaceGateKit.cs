@@ -119,6 +119,32 @@ namespace CarParty.Modes
             paint.Show("StartPaint", root, look ? onEarth && look.lime ? look.lime : look.paint : null, ShadowCastingMode.Off);
         }
 
+        /// <summary>Flat pieces of road paint (four corners each, in <paramref name="root"/>'s space), laid on the ground under them as the start's are.</summary>
+        public static void RoadPaint(Transform root, string name, IReadOnlyList<(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color colour)> pieces)
+        {
+            var look = RaceGateLook.Instance;
+            var paint = new Sketch();
+            Vector3 OnGround(Vector3 local)
+            {
+                Vector3 world = root.TransformPoint(local);
+                // the topmost ground, not the road's: its verge may run on under a slab
+                if (Physics.Raycast(world + Vector3.up * 0.3f, Vector3.down, out var hit, 1f, ~0, QueryTriggerInteraction.Ignore)) world.y = hit.point.y;
+                world.y += PaintLift;
+                return root.InverseTransformPoint(world);
+            }
+            foreach (var (a, b, c, d, colour) in pieces) paint.Quad(OnGround(a), OnGround(b), OnGround(c), OnGround(d), Vector3.up, colour, 0f);
+            paint.Show(name, root, look ? look.paint : null, ShadowCastingMode.Off);
+        }
+
+        /// <summary>A sign's word in the race's lettering, read from behind its back (looking along <paramref name="rotation"/>'s forward).</summary>
+        public static void Word(Transform parent, string name, Vector3 at, Quaternion rotation, string words, float height, Color colour)
+        {
+            var turned = new GameObject(name).transform;
+            turned.SetParent(parent, false);
+            turned.SetLocalPositionAndRotation(at, rotation);
+            Text(turned, "Text", Vector3.zero, words, height, colour);
+        }
+
         static readonly RaycastHit[] Hits = new RaycastHit[24];
 
         /// <summary>The road's height under a point (what else is there if no road is), <paramref name="near"/> if nothing.</summary>
