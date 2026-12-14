@@ -259,7 +259,7 @@ namespace CarParty.UI
             // not on the frame a line was just sent with Enter
             if (!typing && !rebinding && view == View.Room && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
                 && Time.frameCount - chatClosedFrame > 1 && chatInput != null)
-                chatInput.Focus();
+                OpenChat();
 
             // text fields and menus take the keyboard, the room panel lets you keep driving; a pad drives the panel too
             CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused;

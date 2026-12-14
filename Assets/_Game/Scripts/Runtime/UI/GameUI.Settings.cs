@@ -79,6 +79,10 @@ namespace CarParty.UI
             drivingV2.clicked += () => { CarController.SetSessionDrivingVersion(DrivingVersion.V2); MarkDriving(); };
             MarkDriving();
             into.Add(With(Row(drivingV1, drivingV2), "chips"));
+
+            into.Add(Loc.Bind(Text("", "section"), "ui.settings.chat"));
+            into.Add(Loc.Bind(Text("", "muted"), "ui.settings.chat.hint"));
+            into.Add(VolumeSlider(() => Loc.T("ui.settings.chat.opacity"), GameSettings.ChatOpacity, v => GameSettings.ChatOpacity = v));
         }
 
         void SettingsAudio(VisualElement into)

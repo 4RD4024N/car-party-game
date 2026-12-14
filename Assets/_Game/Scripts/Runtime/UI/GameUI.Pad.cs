@@ -272,8 +272,7 @@ namespace CarParty.UI
             }
             else if (padScope == roomPanel)
             {
-                if (roomGarageOpen) ToggleRoomGarage();
-                else if (roomSettingsOpen) ToggleRoomSettings();
+                if (roomDrawerOpen) CloseRoomDrawer();
                 else menuOpen = false;
             }
             else if (padScope == mainMenu)
@@ -286,10 +285,13 @@ namespace CarParty.UI
 
         void PadTab(int step)
         {
-            if (padScope == roomPanel && !roomGarageOpen && !roomSettingsOpen)
+            if (padScope == roomPanel)
             {
+                // the shoulder buttons step through the drawers
                 int count = roomTabButtons.Length;
-                OpenRoomTab((RoomTab)(((int)roomTab + step + count) % count));
+                var next = (RoomTab)(((int)roomTab + step + count) % count);
+                if (!roomDrawerOpen) next = roomTab;
+                OpenRoomTab(next);
                 SetPadFocus(null);
             }
             else if (padScope == mainMenu && page == Page.Online)

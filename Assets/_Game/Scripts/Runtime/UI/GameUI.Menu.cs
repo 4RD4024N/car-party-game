@@ -433,7 +433,14 @@ namespace CarParty.UI
             Show(titlePlayer, card);
             // the garage's editor is the car on the lift itself, no page
             Show(mainMenu, title && page != Page.Title && (session || page != Page.Online) && !(garageActive && page == Page.Garage) && !ChestView);
-            Show(roomPanel, view == View.Room && menuOpen);
+            Audio.CarAudio.EnginesOff = view == View.Main;
+            bool roomShown = view == View.Room && menuOpen;
+            if (roomShown && !roomPanelShown) RebuildRoomCar();
+            roomPanelShown = roomShown;
+            Show(roomPanel, roomShown);
+            // the showroom has the camera on the real car; elsewhere the open room is the pit
+            pitShow?.Tick(roomShown && !Modes.LobbyShowroom.LocalInside && session && gm, gm ? gm.Players : System.Array.Empty<NetworkPlayer>(),
+                session ? session.MaxPlayers : 0, Library, roomDrawerOpen, Time.unscaledDeltaTime);
             if (!(view == View.Room && menuOpen)) Show(modeTip, false);
             Show(roomHint, view == View.Room && !menuOpen);
             Show(pausePanel, view == View.Match && menuOpen && gm && gm.State != GameState.MatchEnd);

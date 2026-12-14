@@ -53,9 +53,23 @@ namespace CarParty.UI
             chatClosedFrame = Time.frameCount;
         }
 
+        int chatOpenedFrame = -10;
+
+        /// <summary>Enter shows the chat and puts the cursor in it; it is hidden again as soon as it loses the cursor.</summary>
+        void OpenChat()
+        {
+            chatOpenedFrame = Time.frameCount;
+            Show(chatPanel, true);
+            chatInput.schedule.Execute(() => chatInput.Focus());
+        }
+
         void RefreshChat()
         {
-            Show(chatPanel, view == View.Room);
+            bool open = view == View.Room && (ChatFocused || Time.frameCount - chatOpenedFrame < 5);
+            Show(chatPanel, open);
+            chatPanel.style.opacity = GameSettings.ChatOpacity;
+            // above the room's bottom bar while the room menu is open
+            chatPanel.EnableInClassList("chat-panel--raised", menuOpen);
             if (!chatDirty || view != View.Room) return;
             chatDirty = false;
             chatList.Clear();

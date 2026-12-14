@@ -18,33 +18,62 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        enum RoomTab { Players, Modes, Rules }
-        static readonly string[] RoomTabKeys = { "room.tab.players", "room.tab.modes", "room.tab.rules" };
+        // the room is the lobby's pit (LobbyPitShow): a room plate top left, one drawer on the right, the bar along the bottom
+        enum RoomTab { Garage, Players, Modes, Rules, Settings }
+        static readonly string[] RoomTabKeys = { "ui.room.garage", "room.tab.players", "room.tab.modes", "room.tab.rules", "ui.room.settings" };
         // all, then by HUD archetype
         static readonly string[] ModeFilterKeys = { "room.filter.all", "room.filter.race", "room.filter.elim", "room.filter.team", "room.filter.hunt", "room.filter.points" };
         const int RandomModeCount = 8;
 
-        RoomTab roomTab = RoomTab.Players;
+        RoomTab roomTab = RoomTab.Garage;
+        bool roomDrawerOpen = true;
         int roomModeFilter;
-        readonly Button[] roomTabButtons = new Button[3];
+        readonly Button[] roomTabButtons = new Button[5];
+        readonly ScrollView[] roomDrawerPages = new ScrollView[5];
+        Label roomRulesHeader;
+        ScrollView roomCarColumn;
+        VisualElement roomDrawer;
+        bool roomPanelShown;
+        LobbyPitShow pitShow;
         readonly List<Button> modeFilterChips = new();
         VisualElement roomTabs, roomTabPlayers, roomTabModes, roomTabRules, roomMaps;
         GlyphText roomHintKeys;
 
+        // built fresh each time it opens: level, unlocks and the car may have changed since
+        void RebuildRoomCar()
+        {
+            roomCarColumn.Clear();
+            if (roomDrawerOpen && roomTab == RoomTab.Garage) roomCarColumn.Add(BuildGarage());
+        }
+
+        /// <summary>Opens that drawer; the open one's own button closes it.</summary>
         void OpenRoomTab(RoomTab tab)
         {
+            bool close = roomDrawerOpen && roomTab == tab;
             roomTab = tab;
-            roomGarageOpen = roomSettingsOpen = false;
-            roomGarage.Clear();
+            roomDrawerOpen = !close;
+            roomGarageOpen = roomDrawerOpen && tab == RoomTab.Garage;
+            roomSettingsOpen = roomDrawerOpen && tab == RoomTab.Settings;
+            RebuildRoomCar();
             roomSettings.Clear();
-            PlayIn(tab == RoomTab.Players ? roomTabPlayers : tab == RoomTab.Modes ? roomTabModes : roomTabRules);
+            if (roomSettingsOpen) BuildSettings(roomSettings, withControls: false);
+            if (roomDrawerOpen) PlayIn(roomDrawer);
+        }
+
+        void CloseRoomDrawer()
+        {
+            if (roomDrawerOpen) OpenRoomTab(roomTab);
         }
 
         void BuildRoom()
         {
-            roomPanel = With(new VisualElement(), "panel", "room-panel", "anim-in", "anim-swoosh", "slide-right");
+            pitShow = new LobbyPitShow(root);
+
+            // an overlay over the pit: only its plates take clicks
+            roomPanel = With(new VisualElement(), "room-panel", "room-overlay");
+            roomPanel.pickingMode = PickingMode.Ignore;
+
             roomTitle = Text("", "header");
-            roomPanel.Add(roomTitle);
             roomCode = Text("", "room-code");
             var copy = Loc.Bind(Btn("", null, "btn-small"), "ui.room.copy");
             copy.clicked += () =>
@@ -53,30 +82,39 @@ namespace CarParty.UI
                 copy.text = Loc.T("ui.room.copied");
                 copy.schedule.Execute(() => copy.text = Loc.T("ui.room.copy")).ExecuteLater(1200);
             };
-            roomCodeRow = With(Row(Loc.Bind(Text("", "room-code-caption"), "ui.room.code"), roomCode, Spacer(), copy), "room-code-row");
-            roomPanel.Add(roomCodeRow);
+            roomCodeRow = With(Row(Loc.Bind(Text("", "room-code-caption"), "ui.room.code"), roomCode, copy), "room-code-row");
             roomVisibility = Text("", "muted");
-            roomPanel.Add(roomVisibility);
+            var titlePlate = With(new VisualElement(), "room-plate", "room-title-plate", "anim-in", "slide-left");
+            titlePlate.Add(roomTitle);
+            titlePlate.Add(roomVisibility);
+            titlePlate.Add(roomCodeRow);
+            roomPanel.Add(titlePlate);
 
-            roomTabs = With(new VisualElement(), "row", "room-tabs");
-            for (int i = 0; i < roomTabButtons.Length; i++)
+            inviteButton = Loc.Bind(Btn(string.Empty, () => SessionManager.Instance.InviteFriends(), "btn-small"), "ui.room.invite");
+            leaveButton = Btn(string.Empty, () => SessionManager.Instance.LeaveRoom(), "btn-small", "btn-danger");
+            var hide = Loc.Bind(Btn(string.Empty, () => menuOpen = false, "btn-small"), "ui.room.hide");
+            roomPanel.Add(With(Row(inviteButton, leaveButton, hide), "room-corner"));
+
+            roomDrawer = With(new VisualElement(), "room-plate", "room-drawer", "anim-in", "slide-right");
+            roomPanel.Add(roomDrawer);
+            ScrollView Page(RoomTab tab)
             {
-                var tab = (RoomTab)i;
-                roomTabButtons[i] = Btn(string.Empty, () => OpenRoomTab(tab), "tab");
-                roomTabs.Add(roomTabButtons[i]);
+                var page = With(new ScrollView(ScrollViewMode.Vertical), "room-drawer-page");
+                page.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+                roomDrawer.Add(page);
+                roomDrawerPages[(int)tab] = page;
+                return page;
             }
-            roomPanel.Add(roomTabs);
-
-            var body = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
-            body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            roomPanel.Add(body);
-
-            roomLobby = With(new VisualElement(), "page-body");
-            body.Add(roomLobby);
+            roomCarColumn = Page(RoomTab.Garage);
+            var playersPage = Page(RoomTab.Players);
+            var modesPage = Page(RoomTab.Modes);
+            var rulesPage = Page(RoomTab.Rules);
+            var settingsPage = Page(RoomTab.Settings);
+            roomLobby = roomDrawer;
 
             roomTabPlayers = With(new VisualElement(), "room-tab-page");
-            roomLobby.Add(roomTabPlayers);
-            roomPlayersHeader = Text("", "section");
+            playersPage.Add(roomTabPlayers);
+            roomPlayersHeader = Text("", "section", "room-column-head");
             roomTabPlayers.Add(roomPlayersHeader);
             roomPlayers = new VisualElement();
             roomTabPlayers.Add(roomPlayers);
@@ -88,7 +126,7 @@ namespace CarParty.UI
             roomTabPlayers.Add(roomBots);
 
             roomTabModes = With(new VisualElement(), "room-tab-page");
-            roomLobby.Add(roomTabModes);
+            modesPage.Add(roomTabModes);
             roomModeLabel = Text("", "room-mode-count");
             var all = Loc.Bind(Btn(string.Empty, () => GameManager.Instance.SetAllModes(true), "btn-small"), "room.modes.all");
             var none = Loc.Bind(Btn(string.Empty, () => GameManager.Instance.SetAllModes(false), "btn-small"), "room.modes.none");
@@ -117,41 +155,37 @@ namespace CarParty.UI
             roomTabModes.Add(roomMaps);
 
             roomTabRules = With(new VisualElement(), "room-tab-page");
-            roomLobby.Add(roomTabRules);
+            rulesPage.Add(roomTabRules);
+            roomRulesHeader = Text("", "section", "room-column-head");
+            roomTabRules.Add(roomRulesHeader);
             roomRulesSection = new VisualElement();
             roomRules = new VisualElement();
             roomRulesSection.Add(roomRules);
             roomTabRules.Add(roomRulesSection);
 
-            roomGarage = With(new VisualElement(), "page-body");
-            body.Add(roomGarage);
             roomSettings = With(new VisualElement(), "page-body");
-            body.Add(roomSettings);
+            settingsPage.Add(roomSettings);
+            // the garage builds straight into its page
+            roomGarage = roomCarColumn;
 
-            roomInfo = Text("", "muted");
-            roomInfo.style.unityTextAlign = TextAnchor.MiddleCenter;
-            roomPanel.Add(roomInfo);
-
+            // the bar: the drawers' buttons, what the room waits for, ready and start
+            roomTabs = With(new VisualElement(), "row", "room-tabs");
+            for (int i = 0; i < roomTabButtons.Length; i++)
+            {
+                var tab = (RoomTab)i;
+                roomTabButtons[i] = Btn(string.Empty, () => OpenRoomTab(tab), "tab");
+                roomTabs.Add(roomTabButtons[i]);
+            }
+            roomGarageButton = roomTabButtons[(int)RoomTab.Garage];
+            roomSettingsButton = roomTabButtons[(int)RoomTab.Settings];
+            roomInfo = Text("", "muted", "room-info");
             readyButton = Btn(string.Empty, () =>
             {
                 if (NetworkPlayer.Local) NetworkPlayer.Local.ToggleReady();
             }, "btn-good");
             startButton = Btn(string.Empty, () => GameManager.Instance.RequestStartMatch(), "btn-primary");
-            roomHostButtons = Row(readyButton, startButton);
-            readyButton.style.flexGrow = 1;
-            startButton.style.flexGrow = 1;
-            roomPanel.Add(roomHostButtons);
-
-            roomGarageButton = Btn(string.Empty, ToggleRoomGarage);
-            var garageButton = roomGarageButton;
-            garageButton.style.flexGrow = 1;
-            inviteButton = Loc.Bind(Btn(string.Empty, () => SessionManager.Instance.InviteFriends()), "ui.room.invite");
-            inviteButton.style.flexGrow = 1;
-            leaveButton = Btn(string.Empty, () => SessionManager.Instance.LeaveRoom(), "btn-danger");
-            leaveButton.style.flexGrow = 1;
-            roomPanel.Add(Row(garageButton, inviteButton, leaveButton));
-            roomSettingsButton = Btn(string.Empty, ToggleRoomSettings, "btn-small");
-            roomPanel.Add(Row(roomSettingsButton, Loc.Bind(Btn(string.Empty, () => menuOpen = false, "btn-small"), "ui.room.hide")));
+            roomHostButtons = With(Row(readyButton, startButton), "room-main-buttons");
+            roomPanel.Add(With(Row(roomTabs, roomInfo, roomHostButtons), "room-plate", "room-bottom", "anim-in", "slide-up"));
             root.Add(roomPanel);
 
             modeTip = With(new VisualElement(), "mode-tip", "anim-in", "pop");
@@ -166,45 +200,26 @@ namespace CarParty.UI
 
             roomHint = With(new VisualElement(), "room-hint", "anim-in", "slide-right");
             roomHintCode = Text("", "hud-text");
-            roomHintCode.style.fontSize = 24;
+            roomHintCode.style.fontSize = 34;
             roomHint.Add(roomHintCode);
             roomHintKeys = With(GlyphText.FromKey("room.bar.keys"), "hud-text", "muted");
-            roomHintKeys.style.fontSize = 20;
+            roomHintKeys.style.fontSize = 26;
             roomHint.Add(roomHintKeys);
             root.Add(roomHint);
         }
 
-        void ToggleRoomGarage()
-        {
-            roomGarageOpen = !roomGarageOpen;
-            roomSettingsOpen = false;
-            roomGarage.Clear();
-            if (roomGarageOpen) roomGarage.Add(BuildGarage());
-            PlayIn(roomGarageOpen ? roomGarage : roomLobby);
-        }
+        void ToggleRoomGarage() => OpenRoomTab(RoomTab.Garage);
 
-        void ToggleRoomSettings()
-        {
-            roomSettingsOpen = !roomSettingsOpen;
-            roomGarageOpen = false;
-            roomSettings.Clear();
-            if (roomSettingsOpen) BuildSettings(roomSettings, withControls: false);
-            PlayIn(roomSettingsOpen ? roomSettings : roomLobby);
-        }
+        void ToggleRoomSettings() => OpenRoomTab(RoomTab.Settings);
 
         void ShowRoomPage()
         {
-            bool tabs = !roomGarageOpen && !roomSettingsOpen;
-            Show(roomLobby, tabs);
-            Show(roomTabPlayers, roomTab == RoomTab.Players);
-            Show(roomTabModes, roomTab == RoomTab.Modes);
-            Show(roomTabRules, roomTab == RoomTab.Rules);
+            Show(roomDrawer, roomDrawerOpen);
             for (int i = 0; i < roomTabButtons.Length; i++)
-                roomTabButtons[i].EnableInClassList("tab--active", tabs && (int)roomTab == i);
-            Show(roomGarage, roomGarageOpen);
-            Show(roomSettings, roomSettingsOpen);
-            roomGarageButton.text = Loc.T(roomGarageOpen ? "ui.room.backtoroom" : "ui.room.garage");
-            roomSettingsButton.text = Loc.T(roomSettingsOpen ? "ui.room.backtoroom" : "ui.room.settings");
+            {
+                Show(roomDrawerPages[i], (int)roomTab == i);
+                roomTabButtons[i].EnableInClassList("tab--active", roomDrawerOpen && (int)roomTab == i);
+            }
         }
 
         void RefreshRoom(SessionManager session, GameManager gm)
@@ -221,9 +236,12 @@ namespace CarParty.UI
             addBotButton.SetEnabled(session.CanAddBot);
             removeBotButton.SetEnabled(session.BotCount > 0);
             SetText(roomPlayersHeader, Loc.T("room.players.header", ("a", gm.Players.Count), ("b", session.MaxPlayers)));
-            SetTabText(RoomTab.Players, Loc.T(RoomTabKeys[0], ("a", gm.Players.Count), ("b", session.MaxPlayers)));
-            SetTabText(RoomTab.Modes, Loc.T(RoomTabKeys[1], ("a", gm.EnabledModeCount), ("b", gm.Modes.Count)));
-            SetTabText(RoomTab.Rules, Loc.T(RoomTabKeys[2]));
+            SetTabText(RoomTab.Players, Loc.T(RoomTabKeys[1], ("a", gm.Players.Count), ("b", session.MaxPlayers)));
+            SetTabText(RoomTab.Modes, Loc.T(RoomTabKeys[2], ("a", gm.EnabledModeCount), ("b", gm.Modes.Count)));
+            SetTabText(RoomTab.Rules, Loc.T(RoomTabKeys[3]));
+            SetTabText(RoomTab.Garage, Loc.T(RoomTabKeys[0]));
+            SetTabText(RoomTab.Settings, Loc.T(RoomTabKeys[4]));
+            SetText(roomRulesHeader, Loc.T(RoomTabKeys[3]));
 
             // ping in 20 ms steps, so the list isn't rebuilt every millisecond
             string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}:{p.Ping / 20}"))

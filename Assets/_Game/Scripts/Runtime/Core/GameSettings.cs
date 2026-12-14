@@ -21,6 +21,7 @@ namespace CarParty.Core
         const string LimiterKey = Prefix + "limiterSound";
         const string PlayerCarKey = Prefix + "volume.car.";
         const string LanguageKey = Prefix + "language";
+        const string ChatOpacityKey = Prefix + "chat.opacity";
 
         public static event Action Changed;
 
@@ -50,6 +51,13 @@ namespace CarParty.Core
         {
             get => PlayerPrefs.GetFloat(MusicKey, 0.7f);
             set => Set(MusicKey, value);
+        }
+
+        /// <summary>How solid the room chat is while it is open (it is hidden until Enter).</summary>
+        public static float ChatOpacity
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetFloat(ChatOpacityKey, 0.7f), 0.2f, 1f);
+            set => Set(ChatOpacityKey, Mathf.Clamp(value, 0.2f, 1f));
         }
 
         public static float UiVolume
