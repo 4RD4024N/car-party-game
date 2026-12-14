@@ -2,14 +2,23 @@
    Rules use only the tokens below: no literal colours or sizes. Yellow marks what is yours or what to press. */
 
 :root, .cp-root {
-    --accent: rgb(255, 199, 44);
-    --accent-lit: rgb(255, 214, 102);
-    --accent-tint: rgba(255, 199, 44, 0.14);
-    --accent-flash: rgba(255, 199, 44, 0.4);
-    --accent-edge: rgba(255, 199, 44, 0.6);
-    --accent-plate: rgba(30, 26, 10, 0.86);
-    --ink: rgb(14, 14, 16);
-    --ink-soft: rgba(14, 14, 16, 0.7);
+    /* brand palette (docs/ART_DIRECTION.md 4): dark tones derive from navy, never black */
+    --brand-yellow: rgb(246, 185, 38);
+    --brand-red: rgb(230, 57, 70);
+    --brand-orange: rgb(249, 115, 22);
+    --brand-white: rgb(255, 255, 255);
+    --navy: rgb(22, 30, 46);
+    --navy-deep: rgb(12, 17, 28);
+    --navy-outline: rgba(22, 30, 46, 0.9);
+
+    --accent: var(--brand-yellow);
+    --accent-lit: rgb(250, 204, 92);
+    --accent-tint: rgba(246, 185, 38, 0.14);
+    --accent-flash: rgba(246, 185, 38, 0.4);
+    --accent-edge: rgba(246, 185, 38, 0.6);
+    --accent-plate: rgba(34, 36, 40, 0.88);
+    --ink: var(--navy);
+    --ink-soft: rgba(22, 30, 46, 0.7);
 
     --green: rgb(34, 166, 90);
     --green-lit: rgb(46, 190, 106);
@@ -20,24 +29,27 @@
     --green-plate: rgba(22, 92, 52, 0.85);
     --green-plate-lit: rgba(30, 128, 70, 0.9);
 
-    --red: rgb(206, 50, 58);
-    --red-lit: rgb(228, 66, 74);
+    --red: var(--brand-red);
+    --red-lit: rgb(240, 86, 98);
     --red-text: rgb(255, 112, 100);
-    --red-tint: rgba(206, 50, 58, 0.2);
-    --red-edge: rgba(228, 66, 74, 0.85);
-    --red-plate: rgba(110, 24, 28, 0.85);
+    --red-tint: rgba(230, 57, 70, 0.2);
+    --red-edge: rgba(240, 86, 98, 0.85);
+    --red-plate: rgba(116, 26, 36, 0.85);
 
-    --team-red: rgb(228, 66, 74);
+    --orange: var(--brand-orange);
+    --orange-lit: rgb(251, 146, 60);
+
+    --team-red: rgb(240, 86, 98);
     --team-blue: rgb(61, 139, 255);
     --silver: rgb(206, 212, 224);
     --bronze: rgb(214, 150, 92);
 
-    --panel: rgba(12, 14, 19, 0.94);
-    --plate: rgba(12, 14, 19, 0.92);
-    --hud-plate: rgba(10, 12, 16, 0.78);
-    --scrim: rgba(10, 12, 16, 0.55);
-    --well: rgba(0, 0, 0, 0.38);
-    --well-strong: rgba(0, 0, 0, 0.55);
+    --panel: rgba(22, 30, 46, 0.94);
+    --plate: rgba(22, 30, 46, 0.92);
+    --hud-plate: rgba(22, 30, 46, 0.78);
+    --scrim: rgba(12, 17, 28, 0.6);
+    --well: rgba(12, 17, 28, 0.5);
+    --well-strong: rgba(12, 17, 28, 0.7);
 
     --row: rgba(255, 255, 255, 0.045);
     --row-hover: rgba(255, 255, 255, 0.08);
@@ -815,7 +827,9 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     -unity-text-align: middle-center;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
     scale: 1 1;
     border-color: var(--edge);
 }
@@ -920,7 +934,9 @@
 }
 
 .hud-text {
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
     -unity-text-align: middle-center;
 }
 
@@ -942,6 +958,7 @@
     border-bottom-width: 3px;
     border-bottom-color: var(--accent);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
 }
 
 .hud-status {
@@ -950,7 +967,9 @@
     font-size: var(--fs-body);
     padding: 4px 20px;
     margin-top: 8px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .hud-center {
@@ -967,7 +986,9 @@
     width: 460px;
     height: 360px;
     color: rgb(255, 255, 255);
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .announce {
@@ -976,7 +997,9 @@
     white-space: normal;
     -unity-text-align: middle-center;
     max-width: 1500px;
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .sub-announce {
@@ -984,7 +1007,9 @@
     letter-spacing: 1px;
     margin-top: 12px;
     padding: 8px 24px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .hud-bottom {
@@ -1006,6 +1031,7 @@
     border-left-color: var(--accent);
     padding: 8px 24px;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
 }
 
 .hud-hint {
@@ -1302,7 +1328,9 @@
     white-space: nowrap;
     -unity-text-align: middle-left;
     margin-bottom: -10px;
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--navy);
 }
 
 /* wordmark: Textures/logo.png, drawn by ArtSource/UI/logo.py */
@@ -1611,7 +1639,7 @@
     left: 0;
     right: 0;
     height: 11%;
-    background-color: rgb(0, 0, 0);
+    background-color: var(--navy-deep);
 }
 
 .intro-bar-top {
@@ -1661,7 +1689,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgb(0, 0, 0);
+    background-color: var(--navy-deep);
 }
 
 /* fixed-size card; left-out games are dimmed with a red cross */
@@ -1869,7 +1897,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgb(9, 10, 13);
+    background-color: var(--navy-deep);
     align-items: center;
     justify-content: center;
     padding-top: 40px;
@@ -2226,7 +2254,9 @@
 .plate-name {
     font-size: var(--fs-sub);
     letter-spacing: 1px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
     white-space: nowrap;
     -unity-text-align: middle-center;
 }
@@ -2315,7 +2345,9 @@
     transition-property: translate, opacity;
     transition-duration: 0.25s;
     transition-timing-function: ease-out-cubic;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .feed-line--in {
@@ -2794,7 +2826,9 @@
     top: 4px;
     font-size: var(--fs-sub);
     color: var(--accent);
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
     transition-property: translate, opacity;
     transition-duration: 1.2s;
     transition-timing-function: ease-out-cubic;
@@ -3145,7 +3179,9 @@
     padding: 0;
     -unity-text-align: middle-left;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
 }
 
 /* five to eight players: slimmer rows, text stays 20px */
@@ -3188,6 +3224,7 @@
     border-radius: 0;
     border-bottom-width: 0;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     background-image: url("Textures/strip.png");
     -unity-background-image-tint-color: var(--hud-plate);
@@ -3218,6 +3255,7 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
     color: var(--ink);
     background-color: var(--text);
 }
@@ -3338,7 +3376,7 @@
 .dyno-console {
     flex-grow: 1;
     padding: 24px 40px 24px 40px;
-    background-color: rgb(8, 12, 20);
+    background-color: var(--navy-deep);
     border-width: 4px;
     border-color: var(--edge-strong);
 }
@@ -3607,7 +3645,7 @@
 .bomb-vignette {
     background-image: url("Textures/vignette.png");
     -unity-background-scale-mode: stretch-to-fill;
-    -unity-background-image-tint-color: rgb(255, 40, 24);
+    -unity-background-image-tint-color: var(--red);
 }
 
 .emp-plate {
@@ -3699,7 +3737,7 @@
     font-size: var(--fs-sub);
     margin: 0;
     padding: 0;
-    color: var(--accent);
+    color: var(--orange);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
@@ -3709,7 +3747,9 @@
     padding: 0;
     color: var(--accent);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .drift-combo-chips {
@@ -3850,7 +3890,9 @@
     padding: 0 8px 0 2px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     color: rgb(255, 255, 255);
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .personal-trend {
@@ -3876,6 +3918,7 @@
     border-left-color: var(--accent);
     background-color: var(--plate);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
 }
 
 /* finishing turns the plate green */
@@ -3892,7 +3935,9 @@
     font-size: var(--fs-body);
     margin-top: 8px;
     padding: 4px 16px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .personal-hint .glyph-row {
@@ -4095,6 +4140,7 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
     color: rgb(255, 255, 255);
     transition-property: color;
     transition-duration: 0.15s;
@@ -4139,6 +4185,7 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
     color: var(--text-soft);
 }
 
@@ -4181,7 +4228,9 @@
     white-space: nowrap;
     color: rgb(255, 255, 255);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .hud-popup--gain {
@@ -4211,7 +4260,7 @@
     border-radius: var(--radius);
     background-color: rgb(255, 255, 255);
     border-width: 2px;
-    border-color: rgba(0, 0, 0, 0.6);
+    border-color: var(--navy-outline);
 }
 
 .hud-mark-distance {
@@ -4221,6 +4270,7 @@
     border-radius: var(--radius);
     background-color: var(--hud-plate);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
 }
 
 .hud-mark--primary .hud-arrow-shape {
@@ -4257,6 +4307,7 @@
     padding: 0;
     color: var(--muted);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
 }
 
 .progress-end--finish {
@@ -4283,7 +4334,7 @@
     border-radius: 7px;
     translate: -50% -5px;
     border-width: 2px;
-    border-color: rgba(0, 0, 0, 0.7);
+    border-color: var(--navy-outline);
     transition-property: left, top;
     transition-duration: 0.12s;
 }
@@ -4315,14 +4366,18 @@
     font-size: var(--fs-d3);
     letter-spacing: 2px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .hud-event-sub {
     font-size: var(--fs-sub);
     margin-top: 8px;
     padding: 8px 24px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
 }
 
 .feed-icon {
@@ -4586,6 +4641,7 @@
     background-color: var(--hud-plate);
     color: var(--text-soft);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
 }
 
 /* the last lap: the counter grows and turns yellow */
@@ -4720,12 +4776,12 @@
    slanted strips (Textures/strip.png) for lists, buttons and tabs, condensed italic caps for what you read at a glance */
 
 :root, .cp-root {
-    --panel: rgb(17, 18, 22);
-    --plate: rgb(17, 18, 22);
-    --row-solid: rgb(32, 34, 40);
-    --fill-solid: rgb(56, 60, 70);
-    --btn: rgb(38, 41, 48);
-    --btn-lit: rgb(58, 62, 72);
+    --panel: var(--navy);
+    --plate: var(--navy);
+    --row-solid: rgb(32, 42, 60);
+    --fill-solid: rgb(56, 68, 90);
+    --btn: rgb(36, 46, 66);
+    --btn-lit: rgb(54, 68, 94);
 }
 
 .panel,
@@ -4793,6 +4849,8 @@
 .btn-primary:active {
     background-color: var(--accent);
     color: var(--ink);
+    border-width: 3px;
+    border-color: var(--navy);
 }
 
 .btn-primary:hover {
@@ -4883,6 +4941,7 @@
     background-color: rgba(0, 0, 0, 0);
     -unity-background-image-tint-color: var(--accent);
     color: var(--ink);
+    border-width: 0; /* the slanted strip is its own shape */
 }
 
 .menu-btn.pad-focus {
@@ -4971,7 +5030,7 @@
 
 .field > .unity-base-text-field__input,
 .chat-input > .unity-base-text-field__input {
-    background-color: rgb(8, 9, 11);
+    background-color: var(--navy-deep);
     border-width: 0;
     border-bottom-width: 2px;
     border-bottom-color: var(--edge-strong);
@@ -5202,13 +5261,13 @@
     border-radius: 0;
     background-color: rgba(0, 0, 0, 0);
     background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: rgba(17, 18, 22, 0.88);
+    -unity-background-image-tint-color: rgba(22, 30, 46, 0.88);
     -unity-background-scale-mode: stretch-to-fill;
     -unity-slice-left: 2;
     -unity-slice-right: 18;
     -unity-slice-top: 0;
     -unity-slice-bottom: 0;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.6);
     transition-property: scale, translate, -unity-background-image-tint-color, color;
     transition-duration: 0.16s;
     transition-timing-function: ease-out-cubic;
@@ -5223,6 +5282,7 @@
     -unity-background-image-tint-color: var(--accent);
     color: var(--ink);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
     scale: 1.08 1.08;
     translate: 0 -4px;
 }
@@ -5284,7 +5344,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgb(8, 8, 10);
+    background-color: var(--navy-deep);
 }
 
 /* the Garage page: a steel plate on the tool cart, right of the lift */
@@ -5295,7 +5355,7 @@
     bottom: 44px;
     width: 620px;
     padding: 20px 26px 22px 26px;
-    background-color: rgba(22, 24, 28, 0.93);
+    background-color: rgba(22, 30, 46, 0.93);
     border-top-width: 6px;
     border-top-color: var(--accent);
     border-bottom-width: 3px;
@@ -5312,7 +5372,7 @@
 
 /* pages on the garage's screens: the panel is the whole screen, a dark glass with a thin status line on top */
 .device-root {
-    background-color: rgb(9, 12, 17);
+    background-color: var(--navy-deep);
 }
 
 .device-root .main-panel {
@@ -5323,7 +5383,7 @@
     bottom: 0;
     width: auto;
     padding: 30px 44px 30px 44px;
-    background-color: rgb(9, 12, 17);
+    background-color: var(--navy-deep);
     border-width: 0;
     border-top-width: 8px;
     border-top-color: var(--accent);
@@ -5346,7 +5406,7 @@
 }
 
 .device-root .list-row {
-    background-color: rgb(20, 25, 33);
+    background-color: var(--navy);
 }
 
 /* the tablet is small and close: a little more room at its edges */
@@ -5381,17 +5441,19 @@
     margin-left: 14px;
     font-size: var(--fs-small);
     color: rgb(222, 226, 232);
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--navy);
 }
 
 /* the drawer trays: dark foam, a strip of label tape per section like a tool chest's drawers */
 .device-root--tray {
-    background-color: rgb(24, 25, 28);
+    background-color: var(--navy);
 }
 
 .device-root--tray .main-panel {
     padding: 22px 36px 22px 36px;
-    background-color: rgb(24, 25, 28);
+    background-color: var(--navy);
     border-top-width: 0;
 }
 
@@ -5403,7 +5465,7 @@
     align-self: flex-start;
     margin-top: 18px;
     padding: 2px 12px 2px 12px;
-    background-color: rgb(12, 12, 13);
+    background-color: var(--navy-deep);
     color: rgb(244, 244, 240);
     letter-spacing: 3px;
     border-radius: 2px;
@@ -5433,7 +5495,7 @@
 
 .trophy-plaque--locked {
     border-color: rgb(96, 92, 86);
-    background-color: rgba(20, 20, 22, 0.94);
+    background-color: rgba(22, 30, 46, 0.94);
 }
 
 .trophy-plaque-name {
@@ -5552,7 +5614,7 @@
 /* not earned yet: the plate goes grey, the tier's tag keeps its colour */
 .trophy-plaque--locked {
     border-color: rgb(96, 92, 86);
-    background-color: rgba(20, 20, 22, 0.94);
+    background-color: rgba(22, 30, 46, 0.94);
 }
 
 .trophy-plaque--locked .trophy-plaque-name, .trophy-plaque--locked .trophy-plaque-progress {
@@ -5575,7 +5637,7 @@
     top: 40px;
     width: 420px;
     padding: 12px 16px 14px 16px;
-    background-color: rgba(17, 18, 22, 0.86);
+    background-color: rgba(22, 30, 46, 0.86);
 }
 
 .garage-editor-level .btn-small {
@@ -5587,7 +5649,7 @@
     position: absolute;
     width: 460px;
     padding: 12px 18px 14px 18px;
-    background-color: rgba(17, 18, 22, 0.92);
+    background-color: rgba(22, 30, 46, 0.92);
     border-left-width: 6px;
     border-left-color: var(--accent);
 }
@@ -5653,4 +5715,13 @@
 
 .garage-editor-tabs .tab {
     margin: 0 4px 0 4px;
+}
+
+/* sticker slant: big call-outs lean slightly right (ART_DIRECTION 4) */
+.cp-slant,
+.countdown,
+.announce,
+.hud-event-main,
+.hud-popup {
+    rotate: -2deg;
 }
