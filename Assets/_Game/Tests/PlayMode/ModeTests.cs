@@ -187,32 +187,16 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void Emp_ShufflesTheKeys_NoneKeepsItsWay()
+        public void Emp_SwapsLeftAndRightOnly()
         {
-            for (int hit = 0; hit < 30; hit++)
-            {
-                player.Scramble(4f, shuffleKeys: true);
-                string text = player.KeyMapText;
-                Assert.IsNotNull(text, "the shuffle is shown");
-                var ways = text.Split(new[] { "   " }, StringSplitOptions.None).Select(p => p.Split(':')[1].Trim()).ToArray();
-                Assert.AreEqual(4, ways.Distinct().Count(), "each key drives another way: " + text);
-                for (int i = 0; i < 4; i++) Assert.AreNotEqual(NetworkPlayer.KeyWays[i], ways[i], "no key keeps its own way: " + text);
-                Assert.AreNotEqual(new[] { "GERİ", "SAĞ", "İLERİ", "SOL" }, ways, "not just backwards");
-            }
-            player.Scramble(4f);
-            Assert.IsNull(player.KeyMapText, "a plain scramble (the paint bomb) is all backwards");
-        }
+            Assert.AreEqual((1f, -1f), NetworkPlayer.ScrambleInput(1f, 1f, steerOnly: true), "full keys: throttle stays");
+            Assert.AreEqual((-0.5f, 0.3f), NetworkPlayer.ScrambleInput(-0.5f, -0.3f, steerOnly: true), "half a stick turns as far the other way");
+            Assert.AreEqual((-1f, -1f), NetworkPlayer.ScrambleInput(1f, 1f, steerOnly: false), "the paint bomb turns everything round");
 
-        [Test]
-        public void Emp_ShuffledKeysDriveTheirNewWay()
-        {
-            // W turns right, A goes back, S turns left, D goes ahead.
-            int[] map = { 3, 2, 1, 0 };
-            Assert.AreEqual((0f, 1f), NetworkPlayer.RemapKeys(1f, 0f, map), "W");
-            Assert.AreEqual((-1f, 0f), NetworkPlayer.RemapKeys(0f, -1f, map), "A");
-            Assert.AreEqual((0f, -1f), NetworkPlayer.RemapKeys(-1f, 0f, map), "S");
-            Assert.AreEqual((1f, 0f), NetworkPlayer.RemapKeys(0f, 1f, map), "D");
-            Assert.AreEqual((1f, 1f), NetworkPlayer.RemapKeys(1f, 1f, map), "W and D together");
+            player.Scramble(4f, steerOnly: true);
+            Assert.IsTrue(player.SteerSwapped, "the swap is shown");
+            player.Scramble(4f);
+            Assert.IsFalse(player.SteerSwapped, "the paint bomb is not a swap");
         }
 
         void SetMutator(RoundMutator value)

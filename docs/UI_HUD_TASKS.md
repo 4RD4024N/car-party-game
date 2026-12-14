@@ -127,7 +127,7 @@ Her paket: ilgili mod sınıflarında H-01 üyelerini doldurur, Bölüm 7'deki s
 - Savaş Yarışı: eski `Status` / `DescribeForPlayer` silindi; `CombatRaceNet`'in IMGUI güçlendirici kartı ve kırmızı uyarı bandı kaldırıldı (kilit köşeli parantezleri ve sis grisi dünya üstünde kaldı, etiketleri anahtarlı).
 - Yuva (F): eldeki güçlendirici; araca nişan alanlarda iki yuva (`{Fire}` ileri, `{FireBack}` geri), bırakılan/kendine olanlarda tek yuva; hedef varken yanar; alınınca 0,45 sn "?" sonra döner. Kalkan / ayna / hayalet süresi halkalı yuva (`CombatRaceNet.Protection`).
 - Kule: silahlı oyuncunun satırında güçlendirici ikonu. Merkez: EMP > kilit (mesafe, önden/arkadan; elde kalkan/ayna/hayalet varsa "{Fire}: KALKANI AÇ") > taranıyorsun > yarışın kendi uyarıları.
-- EMP tuş haritası: `UI/Hud/Modes/CombatRaceHud.cs`, yalnızca oklar (basılan yön → arabanın gittiği yön), dilden ve cihazdan bağımsız.
+- EMP sağ-sol takası: `UI/Hud/Modes/CombatRaceHud.cs`, yalnızca iki ok çifti (basılan yön → arabanın gittiği yön), dilden ve cihazdan bağımsız.
 - `Weapons`: `Name` artık yalnızca ağ kimliği (rozet); ekran için `NameKey` / `HintKey` / `Icon`; `Hint` `[Obsolete]`. 18 güçlendirici adı + kullanım metni TR/EN.
 - Açık kalan: araba üstündeki dünya içi rozet hâlâ `Badge` metnini (Türkçe güçlendirici adı) gösteriyor (L-02 / `WorldLabels`). İkonu olmayan 6 güçlendirici (EMP, teleport, kanca, sis, zıpla, ayna) yuvada adıyla görünür.
 - Test: `HudContractTests.CombatRace_PowerUpInTheSlots`.

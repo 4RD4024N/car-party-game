@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Core;
@@ -96,7 +95,7 @@ namespace CarParty.Players
         readonly NetworkVariable<CarInputState> input =
             new(writePerm: NetworkVariableWritePermission.Owner);
         // throttle, steering and handbrake as the owner's car applies them, sent only while they differ from input
-        // (EMP-scrambled keys, mirrored steering, controls locked): proxies carry the car on by them (CarNetworkTransform)
+        // (EMP-swapped steering, mirrored steering, controls locked): proxies carry the car on by them (CarNetworkTransform)
         readonly NetworkVariable<bool> appliedDiffers =
             new(writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> appliedInput =
@@ -205,58 +204,15 @@ namespace CarParty.Players
 
         public float ScrambledFor => Mathf.Max(0f, scrambledUntil - Time.time);
 
-        // owner: which way each of W, A, S, D drives while scrambled, null for all backwards
-        int[] keyMap;
+        // owner: the scramble only swaps left and right (EMP); else throttle turns round too (paint bomb)
+        bool scrambleSteerOnly;
 
-        public static readonly string[] KeyNames = { "W", "A", "S", "D" };
-        public static string[] KeyWays => new[]
-        {
-            Localization.Loc.T("player.way.ahead"), Localization.Loc.T("player.way.left"),
-            Localization.Loc.T("player.way.back"), Localization.Loc.T("player.way.right"),
-        };
+        /// <summary>Owner: left and right are swapped by an EMP right now.</summary>
+        public bool SteerSwapped => scrambleSteerOnly && ScrambledFor > 0f;
 
-        // derangements of the four keys, minus the plain reverse (W/S and A/D swapped)
-        static readonly int[][] KeyShuffles = AllKeyShuffles();
-
-        static int[][] AllKeyShuffles()
-        {
-            var all = new List<int[]>();
-            for (int a = 0; a < 4; a++)
-            for (int b = 0; b < 4; b++)
-            for (int c = 0; c < 4; c++)
-            for (int d = 0; d < 4; d++)
-            {
-                int[] map = { a, b, c, d };
-                if (map.Distinct().Count() != 4 || a == 0 || b == 1 || c == 2 || d == 3) continue;
-                if (a == 2 && b == 3 && c == 0 && d == 1) continue;
-                all.Add(map);
-            }
-            return all.ToArray();
-        }
-
-        /// <summary>Null when the keys are fine or plainly backwards.</summary>
-        public string KeyMapText
-        {
-            get
-            {
-                if (keyMap == null || ScrambledFor <= 0f) return null;
-                var parts = new string[4];
-                for (int i = 0; i < 4; i++) parts[i] = $"{KeyNames[i]}: {KeyWays[keyMap[i]]}";
-                return string.Join("   ", parts);
-            }
-        }
-
-        static readonly float[] remapped = new float[4];
-
-        public static (float throttle, float steer) RemapKeys(float throttle, float steer, int[] map)
-        {
-            System.Array.Clear(remapped, 0, 4);
-            remapped[map[0]] += Mathf.Max(0f, throttle);
-            remapped[map[1]] += Mathf.Max(0f, -steer);
-            remapped[map[2]] += Mathf.Max(0f, -throttle);
-            remapped[map[3]] += Mathf.Max(0f, steer);
-            return (Mathf.Clamp(remapped[0] - remapped[2], -1f, 1f), Mathf.Clamp(remapped[3] - remapped[1], -1f, 1f));
-        }
+        /// <summary>The controls a scrambled car drives by, whatever device they came from.</summary>
+        public static (float throttle, float steer) ScrambleInput(float throttle, float steer, bool steerOnly) =>
+            (steerOnly ? throttle : -throttle, -steer);
 
         public bool TeleportPending => Time.time - lastTeleportRequest < TeleportRetryDelay;
 
@@ -442,15 +398,10 @@ namespace CarParty.Players
 
             // proxies use it to animate the steering wheels, and around a touch to drive
             var current = input.Value;
-            // EMP: controls reversed; bots are owned by the host and get it too
+            // EMP: left and right swapped; bots are owned by the host and get it too
             bool scrambled = IsOwner && Time.time < scrambledUntil;
             float throttle = current.Throttle, steer = current.Steer;
-            if (scrambled && keyMap != null) (throttle, steer) = RemapKeys(throttle, steer, keyMap);
-            else if (scrambled)
-            {
-                throttle = -throttle;
-                steer = -steer;
-            }
+            if (scrambled) (throttle, steer) = ScrambleInput(throttle, steer, scrambleSteerOnly);
             if (IsOwner && mirrored) steer = -steer;
             bool handbrake = current.Handbrake;
             if (IsOwner) PublishApplied(current, throttle, steer);
@@ -826,31 +777,22 @@ namespace CarParty.Players
             if (float.IsFinite(share)) car.AddBoost(Mathf.Clamp(share, -1f, 1f));
         }
 
-        /// <summary>Server: reverses the controls (paint bomb), or with <paramref name="shuffleKeys"/> shuffles W, A, S, D (EMP).</summary>
-        public void Scramble(float seconds, bool shuffleKeys = false)
+        /// <summary>Server: reverses the controls (paint bomb), or with <paramref name="steerOnly"/> only swaps left and right (EMP).</summary>
+        public void Scramble(float seconds, bool steerOnly = false)
         {
             if (!IsServer) return;
-            if (IsOwner) ApplyScramble(seconds, shuffleKeys);
-            else ScrambleRpc(seconds, shuffleKeys);
+            if (IsOwner) ApplyScramble(seconds, steerOnly);
+            else ScrambleRpc(seconds, steerOnly);
         }
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-        void ScrambleRpc(float seconds, bool shuffleKeys) => ApplyScramble(seconds, shuffleKeys);
+        void ScrambleRpc(float seconds, bool steerOnly) => ApplyScramble(seconds, steerOnly);
 
-        void ApplyScramble(float seconds, bool shuffleKeys)
+        void ApplyScramble(float seconds, bool steerOnly)
         {
             if (!float.IsFinite(seconds)) return;
             scrambledUntil = Time.time + Mathf.Clamp(seconds, 0f, 10f);
-            if (!shuffleKeys)
-            {
-                keyMap = null;
-                return;
-            }
-            // never the shuffle it is already under
-            int[] next;
-            do next = KeyShuffles[UnityEngine.Random.Range(0, KeyShuffles.Length)];
-            while (KeyShuffles.Length > 1 && keyMap != null && next.SequenceEqual(keyMap));
-            keyMap = next;
+            scrambleSteerOnly = steerOnly;
         }
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]

@@ -3625,10 +3625,6 @@
     margin: 0 12px;
 }
 
-.emp-cell--same {
-    opacity: 0.35;
-}
-
 .emp-arrow {
     width: 30px;
     height: 34px;
