@@ -41,8 +41,6 @@ namespace CarParty.Networking
                  "unloaded before one starts (a mode playing on it loads it through the session).")]
         [SerializeField] string offlineScene = "Map_Ground";
 
-        static readonly string[] BotNames = { "xDriftKing", "TurboAli", "Nitro_34", "KornaCı", "YanlaşanEce", "Pistçi99", "MotorMert", "Viraj_Kızı" };
-
         public static SessionManager Instance { get; private set; }
 
         /// <summary>Why the last session ended (shown on the main menu after a scene reload).</summary>
@@ -309,8 +307,9 @@ namespace CarParty.Networking
             var pose = GameManager.Instance.GetSpawnPose(slot);
             var go = Instantiate(prefab, pose.position, pose.rotation);
             var player = go.GetComponent<NetworkPlayer>();
-            string name = BotNames.Where(n => bots.All(b => !b.player || b.player.DisplayName != n))
-                .OrderBy(_ => UnityEngine.Random.value).FirstOrDefault() ?? $"Bot {slot + 1}";
+            int number = 1;
+            while (bots.Any(b => b.player && b.player.DisplayName == $"Bot {number}")) number++;
+            string name = $"Bot {number}";
             player.PrepareBot(new NetworkPlayer.BotSetup
             {
                 Slot = slot, Name = name, Model = UnityEngine.Random.Range(0, 8), Color = Players.PlayerProfile.AutoColor,
