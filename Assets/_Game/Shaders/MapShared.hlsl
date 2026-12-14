@@ -5,6 +5,14 @@
 
 float MapHash21(float2 p)
 {
+    // maps stand thousands of metres from the origin: past this the products below outgrow a float's fraction and the noise
+    // turns to stripes, so far points take a hash of small factors (near ones keep the pattern they had)
+    if (max(abs(p.x), abs(p.y)) > 1024.0)
+    {
+        float3 q = frac(p.xyx * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return frac((q.x + q.y) * q.z);
+    }
     p = frac(p * float2(123.34, 456.21));
     p += dot(p, p + 45.32);
     return frac(p.x * p.y);
