@@ -40,18 +40,10 @@ namespace CarParty.UI
             }
         }
 
-        /// <summary>The Settings page in the garage: the open drawer's tray, a strip of the four drawers on top.</summary>
+        /// <summary>The Settings page in the garage: the open drawer's tray holds its own category and nothing else (another
+        /// drawer is back out at the chest).</summary>
         void BuildSettingsDrawer(VisualElement into, int part)
         {
-            var bar = With(new VisualElement(), "drawer-bar");
-            for (int i = 0; i < DrawerKeys.Length; i++)
-            {
-                int index = i;
-                var chip = Loc.Bind(Btn("", () => OpenDrawer(index), "tab", "drawer-tab"), DrawerKeys[i]);
-                chip.EnableInClassList("tab--active", i == part);
-                bar.Add(chip);
-            }
-            into.Add(bar);
             var list = With(new VisualElement(), "settings");
             into.Add(list);
             BuildSettingsPart(list, part);
@@ -66,7 +58,6 @@ namespace CarParty.UI
             ShowPage(Page.Settings);
         }
 
-        void StepDrawer(int step) => OpenDrawer(((settingsDrawer + step) % DrawerKeys.Length + DrawerKeys.Length) % DrawerKeys.Length);
 
         void SettingsGame(VisualElement into)
         {

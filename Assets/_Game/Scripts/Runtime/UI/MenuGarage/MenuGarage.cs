@@ -1088,7 +1088,13 @@ namespace CarParty.UI
             Vector2 c = new(lift.x, lift.z);
             Vector2 a2 = new(a.x, a.z), b2 = new(b.x, b.z);
             const float clear = 3.3f;
+            var room = roomLocal;
+            // every via well inside the walls: a curve through them stays in the room
+            Vector3 Inside(Vector3 p) => new(Mathf.Clamp(p.x, room.min.x + 0.8f, room.max.x - 0.8f), Mathf.Clamp(p.y, room.min.y + 0.5f, room.max.y - 0.5f),
+                Mathf.Clamp(p.z, room.min.z + 0.8f, room.max.z - 0.8f));
             float ra = Vector2.Distance(a2, c), rb = Vector2.Distance(b2, c);
+            // a short step within one station (shelf to trophy, chest to drawer, round the car's parts): straight, no swing
+            if (Vector2.Distance(a2, b2) < 3f) return vias;
             if (ra < 6f && rb < 6f && ra > 0.5f && rb > 0.5f)
             {
                 // both by the car: swing round it
@@ -1101,7 +1107,7 @@ namespace CarParty.UI
                         float ang = angA + delta * t;
                         float r = Mathf.Lerp(ra, rb, t) + Mathf.Sin(Mathf.PI * t) * 0.6f;
                         float y = Mathf.Lerp(a.y, b.y, t) + Mathf.Sin(Mathf.PI * t) * 0.25f;
-                        vias.Add(transform.TransformPoint(new Vector3(c.x + Mathf.Cos(ang) * r, y, c.y + Mathf.Sin(ang) * r)));
+                        vias.Add(transform.TransformPoint(Inside(new Vector3(c.x + Mathf.Cos(ang) * r, y, c.y + Mathf.Sin(ang) * r))));
                     }
                 return vias;
             }
@@ -1112,9 +1118,6 @@ namespace CarParty.UI
             float along = Mathf.Clamp(Vector2.Dot(c - a2, dir), 0f, len);
             Vector2 closest = a2 + dir * along;
             float miss = Vector2.Distance(closest, c);
-            var room = roomLocal;
-            Vector3 Inside(Vector3 p) => new(Mathf.Clamp(p.x, room.min.x + 0.6f, room.max.x - 0.6f), Mathf.Clamp(p.y, room.min.y + 0.5f, room.max.y - 0.5f),
-                Mathf.Clamp(p.z, room.min.z + 0.6f, room.max.z - 0.6f));
             if (miss < clear && ra > clear * 0.8f && rb > clear * 0.8f && along > 0.5f && along < len - 0.5f)
             {
                 // round the lift on the side the line already passes

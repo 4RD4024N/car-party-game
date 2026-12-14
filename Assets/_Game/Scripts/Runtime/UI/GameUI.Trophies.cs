@@ -126,12 +126,9 @@ namespace CarParty.UI
                 return;
             }
             garage.ShelfCamera(fov, aspect, out position, out rotation);
-            if (trophyFocus < 0 || trophyFocus >= n) return;
-            garage.TrophyCamera(trophyFocus, out var near, out var look);
-            // the mouse resting on one leans in; picking it goes close
-            float k = trophyGentle ? 0.4f : 1f;
-            position = Vector3.Lerp(position, near, k);
-            rotation = Quaternion.Slerp(rotation, look, k);
+            // the mouse resting on one only lights it; picking it goes close
+            if (trophyFocus < 0 || trophyFocus >= n || trophyGentle) return;
+            garage.TrophyCamera(trophyFocus, out position, out rotation);
         }
 
         void FocusTrophy(int index, bool gentle = false)
@@ -141,10 +138,14 @@ namespace CarParty.UI
             if (index == n && !garage.HasDisplay(GarageDisplay.Stats)) index = -1;
             if (index == trophyFocus && gentle == trophyGentle) return;
             if (index != trophyFocus) SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
+            // the camera moves only when its shot changes: hovering along the shelf keeps it still (a move under a resting
+            // pointer would bring another trophy under it, and the camera would bounce between them)
+            bool wasShelf = trophyFocus < 0 || trophyGentle && trophyFocus < n;
             trophyFocus = index;
             trophyGentle = gentle && index >= 0 && index < n;
             garage.SetTrophyGlint(index >= 0 && index < n ? index : -1);
-            Go(StatsShot);
+            bool shelf = index < 0 || trophyGentle;
+            if (!(wasShelf && shelf)) Go(StatsShot);
         }
 
         void TickTrophies(float now)
@@ -221,6 +222,8 @@ namespace CarParty.UI
                 return;
             }
             if (!moved && !click) return;
+            // close on a picked trophy: hovering does not pull the camera off it
+            if (!click && trophyFocus >= 0 && trophyFocus < n && !trophyGentle) return;
             int best = -1;
             float bestDistance = 70f * 70f * (Screen.height / 1080f) * (Screen.height / 1080f);
             for (int i = 0; i < n; i++)

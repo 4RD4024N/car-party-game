@@ -341,7 +341,11 @@ namespace CarParty.UI
                     if (UseGarage() && view == View.Main)
                     {
                         // the chest seen from in front has no page; a drawer's tray does
-                        if (settingsDrawer >= 0) BuildSettingsDrawer(settingsScroll, settingsDrawer);
+                        if (settingsDrawer >= 0)
+                        {
+                            Loc.Bind(pageTitle, DrawerKeys[settingsDrawer]);
+                            BuildSettingsDrawer(settingsScroll, settingsDrawer);
+                        }
                     }
                     else BuildSettings(settingsScroll, withControls: true);
                     break;

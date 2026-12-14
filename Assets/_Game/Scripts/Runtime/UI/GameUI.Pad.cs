@@ -82,8 +82,6 @@ namespace CarParty.UI
                 {
                     var next = NearestPadTarget(items, padFocus, dir);
                     if (next != null) SetPadFocus(next);
-                    // off the side of a drawer's tray: the next drawer
-                    else if (Mathf.Abs(dir.x) > 0.5f && garageActive && page == Page.Settings && scope == mainMenu) StepDrawer(dir.x > 0f ? 1 : -1);
                 }
             }
             bool submit = pad != null ? pad.buttonSouth.wasPressedThisFrame
@@ -293,10 +291,6 @@ namespace CarParty.UI
                 int count = roomTabButtons.Length;
                 OpenRoomTab((RoomTab)(((int)roomTab + step + count) % count));
                 SetPadFocus(null);
-            }
-            else if (padScope == mainMenu && page == Page.Settings && garageActive)
-            {
-                StepDrawer(step);
             }
             else if (padScope == mainMenu && page == Page.Online)
             {

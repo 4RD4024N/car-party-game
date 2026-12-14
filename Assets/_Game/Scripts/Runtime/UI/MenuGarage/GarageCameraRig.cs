@@ -76,7 +76,11 @@ namespace CarParty.UI
             if (vias != null) path.AddRange(vias);
             path.Add(end);
             // the curve leaves the way the camera is already moving
-            lead = velocity.sqrMagnitude > 0.01f ? position - velocity * 0.35f : Vector3.zero;
+            // (a short pull only: a long one swings the new curve out sideways)
+            Vector3 back = velocity * 0.35f;
+            float cap = 0.2f * Vector3.Distance(path[0], path[1]);
+            if (back.magnitude > cap) back = back.normalized * cap;
+            lead = back.sqrMagnitude > 0.0001f ? position - back : Vector3.zero;
             fromRotation = rotation;
             fromFov = fov;
             start = now;

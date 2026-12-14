@@ -142,7 +142,7 @@ namespace CarParty.Modes
                             properties.SetFloat(ProgressId, progress);
                             properties.SetFloat(PreviewId, state == PartyModeNet.Solid ? 1f : 0f);
                             properties.SetFloat(PulseId, pulse);
-                            properties.SetFloat(SeedId, i % 4);
+                            properties.SetFloat(SeedId, i);
                             warnings[i].SetPropertyBlock(properties);
                         }
                         if (changed && state == PartyModeNet.Warning && playing && now >= nextCrack && Near(i, listener))

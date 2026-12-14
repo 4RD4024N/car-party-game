@@ -701,11 +701,6 @@ namespace CarParty.UI
                 if (!typing && keys != null && (keys.upArrowKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame
                                                 || keys.leftArrowKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame))
                     menuKeys = true;
-                if (page == Page.Settings && !typing && keys != null)
-                {
-                    if (keys.pageUpKey.wasPressedThisFrame) StepDrawer(-1);
-                    if (keys.pageDownKey.wasPressedThisFrame) StepDrawer(1);
-                }
                 return;
             }
 
