@@ -28,6 +28,8 @@ namespace CarParty.Modes
         static readonly Color MetroGravel = new(0.55f, 0.5f, 0.42f);
         static readonly Color MetroTile = new(0.94f, 0.93f, 0.88f);
         static readonly Color MetroNavy = new(0.18f, 0.27f, 0.41f);
+        // Gece Laciverti (#161E2E), in place of black
+        static readonly Color MetroDark = new(0.086f, 0.118f, 0.18f);
         static readonly Color MetroSteel = new(0.19f, 0.28f, 0.36f);
         static readonly Color MetroYellow = new(0.96f, 0.8f, 0.1f);
         static readonly Color MetroBlue = new(0.2f, 0.5f, 0.75f);
@@ -48,7 +50,7 @@ namespace CarParty.Modes
 
         GameObject MetroSolid(string name, Vector3 world, Vector3 size, Quaternion? turn = null)
         {
-            var go = ArenaKit.Box(arenaRoot, name, world, size, Color.black, turn);
+            var go = ArenaKit.Box(arenaRoot, name, world, size, MetroDark, turn);
             go.GetComponent<Renderer>().enabled = false;
             return go;
         }
@@ -164,7 +166,7 @@ namespace CarParty.Modes
                 {
                     MBox("PortalLook", s * 70.5f, laneMid, -MetroBed + 3.55f, new Vector3(1f, 7.1f, 5f), MetroConcrete, collider: false);
                     MBox("PortalLook", s * 70.5f, trainMid, 3.05f, new Vector3(1f, 1.9f, 5f), MetroYellow, collider: false);
-                    MBox("PortalDark", s * 71.5f, trainMid, -0.5f, new Vector3(1f, 4.6f, 4.2f), Color.black, collider: false);
+                    MBox("PortalDark", s * 71.5f, trainMid, -0.5f, new Vector3(1f, 4.6f, 4.2f), MetroDark, collider: false);
                 }
                 metroRig.AddPortal(t, portal, face, turn, mirror);
             }
@@ -185,7 +187,7 @@ namespace CarParty.Modes
                     if (!post)
                     {
                         MBox("SignalPole", sx, sz, 1.6f, new Vector3(0.15f, 3.2f, 0.15f), Color.white, collider: false);
-                        MBox("SignalBar", sx, sz, 2.23f, new Vector3(1.3f, 0.45f, 0.24f), Color.black, collider: false);
+                        MBox("SignalBar", sx, sz, 2.23f, new Vector3(1.3f, 0.45f, 0.24f), MetroDark, collider: false);
                     }
                     var lampPositions = new List<Vector3>();
                     foreach (float lx in new[] { -0.45f, 0.45f })
@@ -370,7 +372,7 @@ namespace CarParty.Modes
         void MetroBoard(Vector3 middle, float yaw, bool twoFaced)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
-            ArenaKit.Box(arenaRoot, "Board", middle, new Vector3(6f, 1.5f, 0.412f), new Color(0.08f, 0.08f, 0.09f), turn, collider: false, art: "BombMetroBoard");
+            ArenaKit.Box(arenaRoot, "Board", middle, new Vector3(6f, 1.5f, 0.412f), MetroDark, turn, collider: false, art: "BombMetroBoard");
             metroRig.AddBoard(middle, turn, twoFaced, arenaRoot);
         }
 
@@ -392,7 +394,7 @@ namespace CarParty.Modes
                     glow.GetComponent<Renderer>().sharedMaterial = tube;
                     glow.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     foreach (float px in new[] { -1.3f, 1.3f })
-                        MBox("Rod", x + px, z, (y + MetroGirderY) * 0.5f, new Vector3(0.04f, MetroGirderY - y, 0.04f), MetroSteel, collider: false);
+                        MBox("Rod", x + px, z, (y + MetroGirderY) * 0.5f, new Vector3(0.14f, MetroGirderY - y, 0.14f), MetroSteel, collider: false);
                 }
             foreach (float x in new[] { -48f, -16f, 16f, 48f })
                 foreach (float z in new[] { -30f, 30f })

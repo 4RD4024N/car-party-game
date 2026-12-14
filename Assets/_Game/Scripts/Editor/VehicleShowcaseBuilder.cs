@@ -56,7 +56,7 @@ namespace CarParty.EditorTools
                     label.transform.position = new Vector3(x, 0.06f, z - 5.2f);
                     label.transform.rotation = Quaternion.Euler(90, 0, 0);
                     var text = label.GetComponent<TextMesh>(); text.text = model.name.Replace("SK_veh_", "");
-                    text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.characterSize = 0.32f; text.fontSize = 48; text.color = Color.black;
+                    text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.characterSize = 0.32f; text.fontSize = 48; text.color = new Color(0.086f, 0.118f, 0.18f);
                 }
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Scene could not be saved");

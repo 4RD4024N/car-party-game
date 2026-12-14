@@ -224,7 +224,7 @@ namespace CarParty.Modes
                 NumberBayouRig.Paint(ring, material);
                 rig.AddRipple(ring.transform, material);
             }
-            var sunAngles = new Vector3(13f, 235f, 0f);
+            var sunAngles = new Vector3(19f, 235f, 0f);
             Vector3 toSun = -(Quaternion.Euler(sunAngles) * Vector3.forward);
             var sun = ArenaKit.Cylinder(root, "DuskSun", center + toSun * 135f, 44f, 0.2f, Color.white);
             sun.transform.rotation = Quaternion.FromToRotation(Vector3.up, -toSun);

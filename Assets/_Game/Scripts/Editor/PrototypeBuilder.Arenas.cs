@@ -46,7 +46,10 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        static GameObject InstantiatePrefixedModel(string path, string name, Vector3 position)
+        // the palette in the race tracks' look (docs/ART_DIRECTION.md); PaletteMaterial() is for the maps not moved over yet
+        static Material TrackPalette() => ParkTrackPalette();
+
+        static GameObject InstantiatePrefixedModel(string path, string name, Vector3 position, Material palette = null)
         {
             ConfigurePrefixedImport(path);
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -54,7 +57,7 @@ namespace CarParty.EditorTools
             PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             root.name = name;
             root.transform.position = position;
-            SetupPrefixedObjects(root, PaletteMaterial());
+            SetupPrefixedObjects(root, palette ? palette : PaletteMaterial());
             return root;
         }
 

@@ -519,6 +519,8 @@ namespace CarParty.Modes
                 material.name = name;
                 material.mainTexture = texture;
                 material.SetTexture("_BaseMap", texture);
+                // its own picture, not the palette: no cell of it is ground
+                if (material.HasProperty("_SurfaceIds")) material.SetTexture("_SurfaceIds", Texture2D.blackTexture);
                 ArenaKit.SetColor(material, tint);
                 material.SetFloat("_Smoothness", 0.05f);
                 owned.Add(material);

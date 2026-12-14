@@ -53,10 +53,24 @@ namespace CarParty.EditorTools
             model.transform.SetParent(parent, false);
             model.transform.SetLocalPositionAndRotation(localPosition, localRotation);
             model.transform.localScale = localScale;
-            var palette = PaletteMaterial();
+            var palette = PropPalette();
             foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = palette;
             return model;
+        }
+
+        // the track palette for things that roll and tumble: paint all over, no cell drawn as ground, a dark top as dark as its sides
+        static Material PropPalette()
+        {
+            var m = ParkTrackPalette("_Props", 0f, 1f);
+            var dark = new Color(0.1f, 0.1f, 0.11f);
+            m.SetTexture("_SurfaceIds", null);
+            m.SetColor("_Asphalt", dark);
+            m.SetColor("_AsphaltAged", dark);
+            m.SetFloat("_Drift", 0f);
+            m.SetFloat("_Grain", 0f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static void StripLook(GameObject go)

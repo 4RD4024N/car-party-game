@@ -53,8 +53,8 @@ namespace CarParty.Modes
                     new Color(0.5f, 0.84f, 0.88f), new Color(0.3f, 0.66f, 0.7f), new Color(0.2f, 0.42f, 0.42f), 1.15f);
 
             rig.SetMiddle(center);
+            // the sun shows as caustics on the floor, not as shafts in the water
             rig.Caustics(AtlantisFloors(), AtlantisRampQuads());
-            rig.Shafts(center, sunAngles, HalfX - 2f, HalfZ - 2f, 18, random);
 
             var bubbles = ArenaWeather.Snow(root, At(0f, 0f, 0.5f), new Vector3(HalfX * 2f, 1f, HalfZ * 2f), 90f);
             if (bubbles)

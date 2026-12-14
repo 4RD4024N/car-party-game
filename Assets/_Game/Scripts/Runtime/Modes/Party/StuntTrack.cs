@@ -393,11 +393,17 @@ namespace CarParty.Modes
 
             var colour = new Color(0.1f, 0.1f, 0.12f);
             Vector3 p = position;
+            // the race tracks' chequered arch; the posts' colliders stay where they were
+            bool kit = PartyGate.Chequered(Root, "FinishGate", p, Quaternion.LookRotation(heading), HalfWidth + 1.2f);
             for (int side = -1; side <= 1; side += 2)
-                ArenaKit.Box(Root, "FinishPost", p + Right * (side * (HalfWidth + 1.2f)) + Vector3.up * 3f, new Vector3(0.8f, 6f, 0.8f), colour,
-                    Quaternion.LookRotation(heading), art: "StuntFinishPost");
-            ArenaKit.Box(Root, "FinishBanner", p + Vector3.up * 6.2f, new Vector3(HalfWidth * 2f + 3.2f, 1.2f, 0.4f), Color.white,
-                Quaternion.LookRotation(heading), collider: false, art: "StuntFinishBanner");
+            {
+                var post = ArenaKit.Box(Root, "FinishPost", p + Right * (side * (HalfWidth + 1.2f)) + Vector3.up * 3f, new Vector3(0.8f, 6f, 0.8f), colour,
+                    Quaternion.LookRotation(heading), art: kit ? null : "StuntFinishPost");
+                if (kit) post.GetComponent<Renderer>().enabled = false;
+            }
+            if (!kit)
+                ArenaKit.Box(Root, "FinishBanner", p + Vector3.up * 6.2f, new Vector3(HalfWidth * 2f + 3.2f, 1.2f, 0.4f), Color.white,
+                    Quaternion.LookRotation(heading), collider: false, art: "StuntFinishBanner");
             // chequered tiles a hair narrower than their spacing so tops never overlap
             for (int i = -5; i <= 5; i++)
                 ArenaKit.Box(Root, "Chequer", p + Right * (i * 1.1f) + Vector3.up * 0.02f, new Vector3(1.096f, 0.04f, 1.1f),

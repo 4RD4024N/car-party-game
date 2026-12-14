@@ -261,7 +261,7 @@ namespace CarParty.Modes
                             glass.SetFloat(SurfaceStrengthId, 0f);
                             glass.SetFloat(FinishId, 0f);
                             glass.SetFloat(WeatheringId, 0f);
-                            glass.SetFloat(SmoothnessId, 0.7f);
+                            glass.SetFloat(SmoothnessId, 0.5f);
                         }
                     }
                     r.sharedMaterial = obsidian ? obsidian : glass;
@@ -314,8 +314,8 @@ namespace CarParty.Modes
                 return true;
             }
 
-            // rock that glows at its foot from the lava it stands by: the palette's material, copied onto this map's rock shader
-            // (the palette's shader with that heat added, same properties)
+            // rock that glows at its foot from the lava it stands by: the palette's colours on this map's rock shader
+            // (clean paint with that heat added)
             void Heated(GameObject model, Vector3 c)
             {
                 if (!model) return;
@@ -325,8 +325,10 @@ namespace CarParty.Modes
                     {
                         var palette = r.sharedMaterial;
                         var shader = Shader.Find(RockShader);
-                        if (!shader || !palette || !palette.shader || palette.shader.name != "CarParty/Surface Triplanar") return;
-                        hotRock = Own(new Material(palette) { name = "CalderaRock", shader = shader });
+                        var tones = palette && palette.HasProperty(BaseMapId) ? palette.GetTexture(BaseMapId) : null;
+                        if (!shader || !tones) return;
+                        hotRock = Own(new Material(shader) { name = "CalderaRock" });
+                        hotRock.SetTexture(BaseMapId, tones);
                         hotRock.SetVector(CenterId, c);
                         hotRock.SetFloat(EdgeRadiusId, Mode.half);
                     }

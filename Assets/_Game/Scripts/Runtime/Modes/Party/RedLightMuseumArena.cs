@@ -8,7 +8,7 @@ namespace CarParty.Modes
     /// <summary>Builds Gece Müzesi alike on every machine: closed building (one floor and ceiling collider), moonlit skylights, three corridors per gallery, checkpoint halls with a night guard, lit atrium. Floor heights: rugs +0.02, lines +0.03, stars +0.035, yellow lines +0.04</summary>
     public sealed class RedLightMuseumArena
     {
-        /// <summary>The moon: its angles light the floor through the skylights, shafts lean the same way</summary>
+        /// <summary>The moon: its angles light the floor through the skylights, the floor's moon patches fall the same way</summary>
         static readonly Vector3 MoonAngles = new(64f, -32f, 0f);
 
         const float WallHeight = 14.3f, DividerHeight = 5f, RoofUnder = 13f, RoofDepth = 1f;
@@ -47,9 +47,9 @@ namespace CarParty.Modes
         readonly L route;
         readonly RedLightMuseumRig rig;
         readonly FlatMarks marks = new();
-        readonly List<Vector3> shaftVertices = new();
-        readonly List<Color> shaftColours = new();
-        readonly List<int> shaftTriangles = new();
+        readonly List<Vector3> patchVertices = new();
+        readonly List<Color> patchColours = new();
+        readonly List<int> patchTriangles = new();
 
         public Material[] Lamps { get; }
         public Material Rail { get; }
@@ -80,7 +80,7 @@ namespace CarParty.Modes
             Foyer();
             Atrium();
             marks.Build(root);
-            BuildShafts();
+            BuildMoonPatches();
             Atmosphere();
         }
 
@@ -202,7 +202,7 @@ namespace CarParty.Modes
             var facing = route.Facing(g);
             Vector3 at = route.At(g, 1.5f, axis, 6.8f);
             ArenaKit.Box(root, "Banner", at, new Vector3(9f, 1.8f, 0.15f), colour, facing, collider: false);
-            ArenaKit.Box(root, "BannerRod", route.At(g, 1.5f, axis, 7.7f + (RoofUnder - 7.7f) * 0.5f), new Vector3(0.1f, RoofUnder - 7.7f, 0.1f), Brass, facing, collider: false);
+            ArenaKit.Box(root, "BannerRod", route.At(g, 1.5f, axis, 7.7f + (RoofUnder - 7.7f) * 0.5f), new Vector3(0.14f, RoofUnder - 7.7f, 0.14f), Brass, facing, collider: false);
         }
 
         // hidden label: the kit draws on top of everything, which would show room names through walls
@@ -276,7 +276,7 @@ namespace CarParty.Modes
             var ball = ArenaKit.Box(root, "Planet", at, size, Marble, collider: false, art: art);
             rig.AddSpinner(ball.transform, speed);
             float top = at.y + size.y * 0.5f - route.Origin.y;
-            ArenaKit.Box(root, "PlanetWire", new Vector3(at.x, route.Origin.y + (top + RoofUnder) * 0.5f, at.z), new Vector3(0.06f, RoofUnder - top, 0.06f), Oak, collider: false);
+            ArenaKit.Box(root, "PlanetWire", new Vector3(at.x, route.Origin.y + (top + RoofUnder) * 0.5f, at.z), new Vector3(0.14f, RoofUnder - top, 0.14f), Oak, collider: false);
         }
 
         void EgyptRoom(int g, float axis)
@@ -307,10 +307,10 @@ namespace CarParty.Modes
             Decor("HallFloor", middle + Vector3.down * (FloorDepth * 0.5f), new Vector3(L.HallSide, FloorDepth, L.HallSide), Marble, Quaternion.identity, Prefix + "HallFloor");
             Vector3 roofAt = middle + Vector3.up * (RoofUnder + RoofDepth * 0.5f);
             Decor("HallRoof", roofAt, new Vector3(L.HallSide, RoofDepth, L.HallSide), Oak, Quaternion.identity, Prefix + "HallRoof");
-            Shaft(middle, 8f, 8f, 0f);
+            MoonPatch(middle, 8f, 8f);
             foreach (float a in new[] { -13f, 13f })
                 foreach (float b in new[] { -13f, 13f })
-                    Shaft(middle + new Vector3(a, 0f, b), 3f, 3f, 0f);
+                    MoonPatch(middle + new Vector3(a, 0f, b), 3f, 3f);
 
             int g = hall - 1;
             marks.Add(CheckpointLine, route.At(g, L.GalleryLength, 0f, 0.04f), L.InnerHalf * 2f, 0.6f, route.Yaw(g));
@@ -362,7 +362,7 @@ namespace CarParty.Modes
             Vector3 sign = route.At(G, -0.8f, 0f, 9.6f);
             ArenaKit.Box(root, "Sign", sign, new Vector3(24f, 2.6f, 0.2f), new Color(0.48f, 0.13f, 0.14f), collider: false);
             foreach (float t in new[] { -10f, 10f })
-                ArenaKit.Box(root, "SignRod", route.At(G, -0.8f, t, 10.9f + (RoofUnder - 10.9f) * 0.5f), new Vector3(0.1f, RoofUnder - 10.9f, 0.1f), Brass, collider: false);
+                ArenaKit.Box(root, "SignRod", route.At(G, -0.8f, t, 10.9f + (RoofUnder - 10.9f) * 0.5f), new Vector3(0.14f, RoofUnder - 10.9f, 0.14f), Brass, collider: false);
             Lamp(route.At(G, -14f, 0f, 10.5f), new Color(1f, 0.86f, 0.66f), 38f, 180f, false);
         }
 
@@ -503,41 +503,34 @@ namespace CarParty.Modes
             float halfLength = 6f * length / 20f;
             Vector3 right = turn * Vector3.right;
             for (int c = 0; c < 3; c++)
-                Shaft(at + right * L.CorridorSide(c), yaw == 0f ? 4f : halfLength, yaw == 0f ? halfLength : 4f, 0f);
+                MoonPatch(at + right * L.CorridorSide(c), yaw == 0f ? 4f : halfLength, yaw == 0f ? halfLength : 4f);
         }
 
-        void Shaft(Vector3 under, float halfX, float halfZ, float y)
+        // where the moon through a skylight lands: a pale patch flat on the floor, no shaft in the air
+        void MoonPatch(Vector3 under, float halfX, float halfZ)
         {
             Vector3 moon = Quaternion.Euler(MoonAngles) * Vector3.forward;
             Vector3 lean = moon * (RoofUnder / -moon.y);
-            Vector3 top = under + Vector3.up * (RoofUnder + y);
+            Vector3 middle = under + new Vector3(lean.x, 0.06f, lean.z);
             Vector3 x = Vector3.right * halfX, z = Vector3.forward * halfZ;
-            Vector3[] corners = { -x - z, x - z, x + z, -x + z };
-            Color bright = new(0.6f, 0.72f, 1f, 0.11f), faint = new(0.6f, 0.72f, 1f, 0.015f);
-            for (int i = 0; i < 4; i++)
+            Color lit = new(0.6f, 0.72f, 1f, 0.16f);
+            int first = patchVertices.Count;
+            foreach (var corner in new[] { -x - z, -x + z, x + z, x - z })
             {
-                int first = shaftVertices.Count;
-                Vector3 a = top + corners[i], b = top + corners[(i + 1) % 4];
-                shaftVertices.Add(a);
-                shaftVertices.Add(b);
-                shaftVertices.Add(b + lean);
-                shaftVertices.Add(a + lean);
-                shaftColours.Add(bright);
-                shaftColours.Add(bright);
-                shaftColours.Add(faint);
-                shaftColours.Add(faint);
-                shaftTriangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+                patchVertices.Add(middle + corner);
+                patchColours.Add(lit);
             }
+            patchTriangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
         }
 
-        void BuildShafts()
+        void BuildMoonPatches()
         {
-            var mesh = rig.Own(new Mesh { name = "MoonShafts", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 });
-            mesh.SetVertices(shaftVertices);
-            mesh.SetColors(shaftColours);
-            mesh.SetTriangles(shaftTriangles, 0);
+            var mesh = rig.Own(new Mesh { name = "MoonPatches", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 });
+            mesh.SetVertices(patchVertices);
+            mesh.SetColors(patchColours);
+            mesh.SetTriangles(patchTriangles, 0);
             mesh.RecalculateBounds();
-            var go = new GameObject("MoonShafts");
+            var go = new GameObject("MoonPatches");
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();

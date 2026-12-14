@@ -1345,17 +1345,14 @@ def city_block(mb):
 
 
 def city_tree(mb):
-    # 4 x 4 x 7
+    # 4 x 4 x 7: a conifer in its planter, in sharp tiers (no round crown: docs/ART_DIRECTION.md)
     b2(mb, -0.9, 0.9, -0.9, 0.9, 0, 0.55, D["jc"], top=D["soil"], skip=("-z",))
     for (x0, x1, y0, y1) in ((-0.95, 0.95, -0.95, -0.8), (-0.95, 0.95, 0.8, 0.95), (-0.95, -0.8, -0.8, 0.8), (0.8, 0.95, -0.8, 0.8)):
         b2(mb, x0, x1, y0, y1, 0.0, 0.62, D["jc_l"], skip=("-z",))
-    cyl(mb, 0, 0, 0.55, 3.6, 0.17, 0.12, 7, D["trunk"])
-    for (dx, dy, z) in ((0.8, 0.4, 4.0), (-0.7, -0.5, 4.2), (0.2, -0.8, 4.5), (-0.3, 0.8, 4.7)):
-        beam(mb, (0, 0, 2.9), (dx, dy, z), 0.1, D["trunk"])
+    cyl(mb, 0, 0, 0.55, 2.0, 0.2, 0.16, 7, D["trunk"], bottom=False)
     c = [D["leaf4"], D["leaf3"], D["leaf"], D["leaf2"]]
-    for (x, y, z, r) in ((0, 0, 5.0, 1.6), (1.0, 0.6, 4.4, 1.0), (-0.9, -0.7, 4.6, 1.1), (0.4, -1.0, 5.5, 1.0),
-                         (-0.5, 0.9, 5.7, 1.0), (0.0, 0.0, 6.0, 1.0), (-1.0, 0.3, 5.3, 0.9)):
-        sphere(mb, x, y, z, r, c, n=8)
+    for k, (z0, z1, r) in enumerate(((1.6, 3.6, 2.0), (2.9, 4.8, 1.65), (4.1, 5.9, 1.3), (5.2, 7.0, 0.95))):
+        cyl(mb, 0, 0, z0, z1, r, 0.0, 8, c[k], rot=k * math.pi / 8, bcol=c[0])
 
 
 def city_lamp(mb):

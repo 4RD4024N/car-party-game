@@ -246,8 +246,12 @@ namespace CarParty.Modes
         {
             const float R = MineSaltField.Radius, Run = MineSaltField.RunIn;
             var across = Quaternion.Euler(0f, 90f, 0f); // the part's width (X) across a track that runs along x
-            ArenaKit.Box(root, "StartGate", MineSaltField.World(-Run, -2f * R, 4.49f), new Vector3(48f, 8.98f, 2.4f), SaltWhite, across, collider: false, art: "MineSaltGateStart");
-            ArenaKit.Box(root, "FinishGate", MineSaltField.World(Run, 2f * R, 4.49f), new Vector3(48f, 8.98f, 2.4f), SaltWhite, across, collider: false, art: "MineSaltGateFinish");
+            // the race tracks' chequered arch, its legs on the walls; the salt gates only without the kit's look
+            const float Legs = MineSaltField.HalfWidth + WallThick * 0.5f;
+            if (!PartyGate.Chequered(root, "StartGate", MineSaltField.World(-Run, -2f * R), across, Legs))
+                ArenaKit.Box(root, "StartGate", MineSaltField.World(-Run, -2f * R, 4.49f), new Vector3(48f, 8.98f, 2.4f), SaltWhite, across, collider: false, art: "MineSaltGateStart");
+            if (!PartyGate.Chequered(root, "FinishGate", MineSaltField.World(Run, 2f * R), across, Legs))
+                ArenaKit.Box(root, "FinishGate", MineSaltField.World(Run, 2f * R, 4.49f), new Vector3(48f, 8.98f, 2.4f), SaltWhite, across, collider: false, art: "MineSaltGateFinish");
         }
 
         void Marks()

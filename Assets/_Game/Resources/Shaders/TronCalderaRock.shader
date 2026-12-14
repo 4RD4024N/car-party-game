@@ -1,33 +1,15 @@
-// rock of the Volcano Caldera tron map (the crater, its spires and pillars): "CarParty/Surface Triplanar" as it is (same
-// properties, so a copy of the palette material carries over; its functions come from SurfaceTriplanar.hlsl, whose contract is
-// the UnityPerMaterial block below), plus the heat that soaks into the rock's foot from the lava it stands by.
+// rock of the Volcano Caldera tron map (the crater, its spires and pillars): the palette's flat colours as clean paint
+// (docs/ART_DIRECTION.md: no texture set, no weathering), plus the heat that soaks into the rock's foot from the lava it stands by.
 // A rock inside the edge glows low and faint from its hot ring; once the lava has flooded past it (further out than
 // _EdgeRadius from _Center, both set by the map), and on the crater that always stands in lava, the glow climbs higher.
 Shader "CarParty/Tron Caldera Rock"
 {
     Properties
     {
-        _BaseColor ("Color", Color) = (1, 1, 1, 1)
-        _BaseMap ("Palette", 2D) = "white" {}
-        _Metallic ("Metallic (no surface)", Range(0, 1)) = 0
-        _Smoothness ("Smoothness (no surface)", Range(0, 1)) = 0.15
-        _SurfaceIndex ("Surface (-1: the palette cell's)", Float) = -1
-        _SurfaceUse ("Surface use (0 its colour, 1 detail)", Float) = 1
-        _SurfaceStrength ("Surface strength", Range(0, 1)) = 1
-        _NormalStrength ("Relief strength", Range(0, 3)) = 1.5
-        _DetailContrast ("Detail contrast (over the flat colour)", Range(0, 6)) = 3
-        _BaseContrast ("Own colour contrast", Range(0, 3)) = 1.6
-        _TileBreak ("Break up the tiling (0 off)", Range(0, 1)) = 1
-        _MacroShade ("Slow shade over many tiles", Range(0, 0.5)) = 0.16
-        _SurfaceObjectSpace ("Follow the object (moving objects)", Float) = 0
-        _Finish ("Finish (-1: the palette cell's)", Float) = -1
-        _Weathering ("Weathering (tone drift, dust, streaks)", Range(0, 2)) = 1
-        [NoScaleOffset] _SurfaceIds ("Palette cell surfaces", 2D) = "black" {}
-        [NoScaleOffset] _SurfaceParams ("Surface scales", 2D) = "black" {}
-        [NoScaleOffset] _SurfaceAlbedo ("Surface colour", 2DArray) = "" {}
-        [NoScaleOffset] _SurfaceDetail ("Surface detail", 2DArray) = "" {}
-        [NoScaleOffset] _SurfaceNormal ("Surface relief", 2DArray) = "" {}
-        [NoScaleOffset] _SurfaceMask ("Surface metallic / smoothness", 2DArray) = "" {}
+        [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
+        [NoScaleOffset] [MainTexture] _BaseMap ("Palette", 2D) = "white" {}
+        _Smoothness ("Smoothness", Range(0, 1)) = 0.2
+        _Mottle ("Slow shade over the rock", Range(0, 0.2)) = 0.06
         [HDR] _HeatColor ("Heat", Color) = (1, 0.42, 0.1, 1)
         _Heat ("Heat at the foot, inside the edge", Range(0, 2)) = 0.45
         _HeatHeight ("Heat climbs, inside the edge (m)", Float) = 1.6
@@ -46,14 +28,13 @@ Shader "CarParty/Tron Caldera Rock"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST, _BaseColor, _HeatColor, _Center;
-            float _Metallic, _Smoothness, _SurfaceIndex, _SurfaceUse, _SurfaceStrength, _NormalStrength, _SurfaceObjectSpace;
-            float _DetailContrast, _BaseContrast, _TileBreak, _MacroShade;
-            float _Finish, _Weathering;
-            float _Heat, _HeatHeight, _FloodHeat, _FloodHeight, _EdgeRadius;
+            half4 _BaseColor, _HeatColor;
+            float4 _Center;
+            float _Smoothness, _Mottle, _Heat, _HeatHeight, _FloodHeat, _FloodHeight, _EdgeRadius;
         CBUFFER_END
 
-        #include "Assets/_Game/Shaders/SurfaceTriplanar.hlsl"
+        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+
         #define CALDERA_DEPTH_PASSES
         #include "TronCalderaShared.hlsl"
         ENDHLSL
@@ -108,8 +89,10 @@ Shader "CarParty/Tron Caldera Rock"
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 faceN = normalize(input.normalWS);
-                SurfaceResult s = SampleSurface(input.uvFog.xy, input.positionWS, faceN);
-                float3 n = s.normalWS;
+                float3 n = faceN;
+                // each face's UVs sit in one cell of the palette: mip 0, or far faces bleed into the next cell
+                half3 albedo = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, input.uvFog.xy, 0).rgb * _BaseColor.rgb;
+                albedo *= 1.0 + (CalderaNoise(input.place.xz * 0.11 + input.place.y * 0.17) - 0.5) * 2.0 * _Mottle;
 
                 // heat from the lava at its foot: fades with height, soaks unevenly into the rock, shows most on faces that look down at it
                 float3 place = input.place;
@@ -129,10 +112,10 @@ Shader "CarParty/Tron Caldera Rock"
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = s.albedo;
-                surface.metallic = s.metallic;
+                surface.albedo = albedo;
+                surface.metallic = 0;
                 surface.specular = 0;
-                surface.smoothness = s.smoothness;
+                surface.smoothness = _Smoothness;
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = 1;
                 surface.alpha = 1;

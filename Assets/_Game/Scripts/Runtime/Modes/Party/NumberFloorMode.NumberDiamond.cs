@@ -115,7 +115,7 @@ namespace CarParty.Modes
             cable.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             discoBall = Prop("DiscoBall", center + Vector3.up * 17.5f, new Vector3(6f, 6f, 6f), new Color(0.8f, 0.8f, 0.85f), 0f, "NumberDiscoBall").transform;
 
-            var beamMesh = DiamondBeamMesh(62f, 6f, 14);
+            // the spots light the floor themselves: no cone drawn in the air
             var lampPlaces = new[]
             {
                 center + new Vector3(towerAt - 2.4f, 18.8f, 0f), center + new Vector3(-towerAt + 2.4f, 18.8f, 0f),
@@ -136,18 +136,6 @@ namespace CarParty.Modes
                 spot.color = colours[k];
                 spot.shadows = LightShadows.None;
                 spotlights.Add(spot.transform);
-
-                var beam = new GameObject("SpotBeam");
-                beam.transform.SetParent(spot.transform, false);
-                beam.AddComponent<MeshFilter>().sharedMesh = beamMesh;
-                var beamLook = beam.AddComponent<MeshRenderer>();
-                var beamColour = colours[k];
-                beamColour.a = 0.07f;
-                var beamMaterial = Glow(beamColour, 1.5f);
-                beamMaterial.SetFloat("_Cull", 0f);
-                beamLook.sharedMaterial = beamMaterial;
-                beamLook.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                beamLook.receiveShadows = false;
             }
 
             Prop("PitFloor", center + Vector3.down * 9.4f, new Vector3(240f, 0.5f, 240f), new Color(0.06f, 0.03f, 0.1f), 0f, "NumberDiamondPit");
@@ -162,7 +150,7 @@ namespace CarParty.Modes
 
             var rig = new GameObject("NumberDiamondRig").AddComponent<NumberDiamondRig>();
             rig.transform.SetParent(root, false);
-            rig.Init(djRoot, armPivot, bars, center.y + barY, barMaterials, barColours, neonPink, pink, neonCyan, cyan, beamMesh, NumberColors);
+            rig.Init(djRoot, armPivot, bars, center.y + barY, barMaterials, barColours, neonPink, pink, neonCyan, cyan, null, NumberColors);
 
             Air(new Vector3(58f, 200f, 0f), new Color(0.62f, 0.55f, 0.95f), 0.5f, new Color(0.09f, 0.04f, 0.16f), 0.0045f,
                 new Color(0.05f, 0.025f, 0.11f), new Color(0.38f, 0.26f, 0.6f), new Color(0.42f, 0.25f, 0.5f), new Color(0.14f, 0.09f, 0.2f), 1.05f);
@@ -194,29 +182,6 @@ namespace CarParty.Modes
         {
             var block = ArenaKit.Box(root, name, at, size, Color.black, Quaternion.Euler(0f, yaw, 0f));
             block.GetComponent<Renderer>().enabled = false;
-        }
-
-        static Mesh DiamondBeamMesh(float length, float radius, int sides)
-        {
-            var vertices = new Vector3[sides * 3];
-            var tints = new Color[vertices.Length];
-            var triangles = new int[sides * 3];
-            for (int i = 0; i < sides; i++)
-            {
-                float a = i / (float)sides * Mathf.PI * 2f, b = (i + 1) / (float)sides * Mathf.PI * 2f;
-                vertices[i * 3] = Vector3.zero;
-                vertices[i * 3 + 1] = new Vector3(Mathf.Cos(b) * radius, Mathf.Sin(b) * radius, length);
-                vertices[i * 3 + 2] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, length);
-                tints[i * 3] = Color.white;
-                tints[i * 3 + 1] = tints[i * 3 + 2] = new Color(1f, 1f, 1f, 0.2f);
-                triangles[i * 3] = i * 3;
-                triangles[i * 3 + 1] = i * 3 + 1;
-                triangles[i * 3 + 2] = i * 3 + 2;
-            }
-            var mesh = new Mesh { name = "DiamondBeam", vertices = vertices, colors = tints, triangles = triangles };
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
         }
     }
 }

@@ -1,6 +1,6 @@
-// wet asphalt of Neon City's plaza (TronMode.Map.NeonCity.cs, model TronCityFloor): palette colour under URP lighting with shadows,
-// rain rings spreading in world space, puddles lying mirror flat, and the signs round the plaza showing in the wet as long streaks
-// of colour that follow the eye: columns of colour on a wall _WallDistance out, found along the mirrored view ray (nothing is drawn twice)
+// asphalt of Neon City's plaza (TronMode.Map.NeonCity.cs, model TronCityFloor): palette colour under URP lighting with shadows.
+// Dry and flat as it ships (_Wet 0, docs/ART_DIRECTION.md: no wet ground, no puddles). _Wet brings back the rain rings, the puddles
+// and the signs round the plaza showing in the wet: columns of colour on a wall _WallDistance out, found along the mirrored view ray
 // UV1 from the model (ArtSource/Maps/_build/TronCity.py): x 1 at a puddle's middle to 0 at its rim, y 1 on a puddle's faces
 Shader "CarParty/Tron City Floor"
 {
@@ -10,7 +10,8 @@ Shader "CarParty/Tron City Floor"
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _Asphalt ("Asphalt round a puddle", Color) = (0.11, 0.11, 0.118, 1)
         _Middle ("Arena middle (world)", Vector) = (0, 0, 0, 0)
-        _Smoothness ("Smoothness, asphalt", Range(0, 1)) = 0.52
+        _Wet ("Wet: puddles, damp, rain rings, signs in it", Range(0, 1)) = 0
+        _Smoothness ("Smoothness, asphalt", Range(0, 1)) = 0.3
         _DampSmoothness ("Smoothness, damp patch", Range(0, 1)) = 0.8
         _PuddleSmoothness ("Smoothness, puddle", Range(0, 1)) = 0.95
         _DampScale ("Damp patch size (1/m)", Float) = 0.09
@@ -44,7 +45,7 @@ Shader "CarParty/Tron City Floor"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _Middle;
             half4 _BaseColor, _Asphalt, _RippleGlint, _NeonA, _NeonB, _NeonC;
-            float _Smoothness, _DampSmoothness, _PuddleSmoothness, _DampScale, _NoisePuddles, _Darken, _Grain, _SkyReflect;
+            float _Wet, _Smoothness, _DampSmoothness, _PuddleSmoothness, _DampScale, _NoisePuddles, _Darken, _Grain, _SkyReflect;
             float _RippleSize, _RippleRate, _RippleShare, _RippleStrength, _RippleFar;
             float _Reflect, _WallDistance, _ColumnWidth, _SignTop;
         CBUFFER_END
@@ -145,11 +146,11 @@ Shader "CarParty/Tron City Floor"
 
                 // water: the model's puddles thinning out to a ragged rim, damp patches from noise (their deepest parts puddles too, if asked)
                 float soak = MapFbm(at * _DampScale + 9.1);
-                float damp = smoothstep(0.35, 0.7, soak) * level;
+                float damp = smoothstep(0.35, 0.7, soak) * level * _Wet;
                 float ragged = MapNoise(at * 1.7 + 3.3);
                 float pool = smoothstep(0.12, 0.45, input.pool.x + (ragged - 0.6) * 0.3) * input.pool.y;
                 float sunk = lerp(1.0, 0.55, _NoisePuddles);
-                pool = saturate(max(pool, smoothstep(sunk, sunk + 0.05, soak) * step(0.001, _NoisePuddles))) * level;
+                pool = saturate(max(pool, smoothstep(sunk, sunk + 0.05, soak) * step(0.001, _NoisePuddles))) * level * _Wet;
 
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
                 albedo = lerp(albedo, lerp(_Asphalt.rgb, albedo, pool), input.pool.y);
@@ -158,7 +159,7 @@ Shader "CarParty/Tron City Floor"
                 // rain: rings on the water, fainter on bare asphalt, none far off where they would only glitter
                 float reach = saturate(1.2 - away / max(_RippleFar, 1.0)) * level;
                 float2 q = at / max(_RippleSize, 0.1);
-                float3 rain = (Ripple(q, t * _RippleRate) + Ripple(q * 0.63 + 11.7, t * _RippleRate * 0.83 + 0.37)) * reach;
+                float3 rain = (Ripple(q, t * _RippleRate) + Ripple(q * 0.63 + 11.7, t * _RippleRate * 0.83 + 0.37)) * (reach * _Wet);
                 float film = lerp(0.3, 1.0, saturate(pool + damp * 0.5));
 
                 // grain tips the asphalt's normal about, the rings tip the water's
@@ -185,7 +186,7 @@ Shader "CarParty/Tron City Floor"
                 along += (h - 0.5) * 3.0 * (1.0 - pool);
                 half3 signs = SignColumns(along, wall, _ColumnWidth, t) + SignColumns(along + 37.0, wall + 7.0, _ColumnWidth * 0.47, t) * 0.6;
                 float fresnel = 0.08 + 0.92 * pow(1.0 - saturate(dot(n, view)), 3.0);
-                float wet = lerp((0.3 + 0.4 * damp) * (0.5 + h), 1.0, pool);
+                float wet = lerp((0.3 + 0.4 * damp) * (0.5 + h), 1.0, pool) * _Wet;
                 half3 glow = signs * (_Reflect * fresnel * seen * wet * level) + _RippleGlint.rgb * (rain.z * film);
 
                 InputData inputData = (InputData)0;

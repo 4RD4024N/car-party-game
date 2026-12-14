@@ -27,6 +27,8 @@ namespace CarParty.Modes
         static readonly Color SignGreen = new Color32(0x2F, 0x6A, 0x32, 255);
         static readonly Color SignRed = new Color32(0x9E, 0x2E, 0x24, 255);
         static readonly Color Cream = new Color32(0xF4, 0xEC, 0xD8, 255);
+        // Gece Laciverti, in place of black
+        static readonly Color Navy = new Color32(0x16, 0x1E, 0x2E, 255);
 
         public static Pose SpawnPose(Vector3 center, int slot)
         {
@@ -78,7 +80,7 @@ namespace CarParty.Modes
             flat.Add(Cream, center + new Vector3(mid, 0.03f, -end - 2.5f), 40f - FenceHalf * 2f, 1f);
             for (int k = 0; k < 16; k++)
                 for (int row = 0; row < 2; row++)
-                    flat.Add((k + row) % 2 == 0 ? Color.white : Color.black,
+                    flat.Add((k + row) % 2 == 0 ? Color.white : Navy,
                         center + new Vector3(MineSavannaLayout.StemLeft + (k + 0.5f) * 2.5f, 0.03f, end + (row + 0.5f) * 1.25f), 2.5f, 1.25f);
             flat.Build(root);
         }
@@ -206,6 +208,8 @@ namespace CarParty.Modes
             const float mid = MineSavannaLayout.StemMiddle;
             foreach (var (z, text) in new[] { (-end, "mode.mine.sign.start"), (end, "mode.mine.sign.finish") })
             {
+                // the race tracks' chequered arch; the wooden gate and its board only without the kit's look
+                if (PartyGate.Chequered(root, "Gate", center + new Vector3(mid, 0f, z), Quaternion.identity, 21.5f)) continue;
                 Stand(root, "Gate", "Gate", center + new Vector3(mid, 0f, z), -0.02f, new Vector3(46f, 11f, 3.44f), 0f, Wood);
                 // side the cars come from: the board's face is 0.22 m out
                 ArenaKit.LabelKey(root, "GateText", center + new Vector3(mid, 6.72f, z - 0.3f), Quaternion.identity, text, 0.5f, Cream);
@@ -272,7 +276,7 @@ namespace CarParty.Modes
                 Vector3 local = new(Mathf.Cos(angle) * radius, height, Mathf.Sin(angle) * radius);
                 // round the flock's turn (positive yaw takes +z towards +x), banking in
                 var heading = Quaternion.LookRotation(new Vector3(local.z, 0f, -local.x)) * Quaternion.Euler(0f, 0f, 16f);
-                ArenaKit.Box(flock, "Vulture", flock.position + local, new Vector3(3f, 0.24f, 1.16f) * 1.5f, Color.black, heading, collider: false, art: Key + "Bird");
+                ArenaKit.Box(flock, "Vulture", flock.position + local, new Vector3(3f, 0.24f, 1.16f) * 1.5f, Navy, heading, collider: false, art: Key + "Bird");
             }
         }
 
@@ -282,7 +286,7 @@ namespace CarParty.Modes
             air.transform.SetParent(root, false);
             air.transform.position = center;
             var atmosphere = air.AddComponent<DriftAtmosphere>().Within(650f).ClearToSky().OwnSun();
-            atmosphere.Configure(new Vector3(15f, 155f, 0f), new Color(1f, 0.64f, 0.34f), 1.85f,
+            atmosphere.Configure(new Vector3(19f, 155f, 0f), new Color(1f, 0.64f, 0.34f), 1.3f,
                 new Color(0.93f, 0.58f, 0.33f), 0.0016f, new Color(0.93f, 0.58f, 0.33f),
                 new Color(0.72f, 0.54f, 0.5f), new Color(1f, 0.68f, 0.42f), new Color(0.44f, 0.31f, 0.2f), 1f);
 
@@ -295,12 +299,11 @@ namespace CarParty.Modes
             sky.position = center + motion.SunOffset;
             sky.rotation = Quaternion.LookRotation(toSun);
 
-            Material disc = ArenaKit.Glow(new Color(1f, 0.78f, 0.38f), 3.6f), halo = ArenaKit.Glow(new Color(1f, 0.55f, 0.25f, 0.28f), 1.4f), cloud = ArenaKit.Fade(new Color(0.62f, 0.3f, 0.32f, 0.7f));
+            // the sun is a plain disc: no halo round it
+            Material disc = ArenaKit.Glow(new Color(1f, 0.78f, 0.38f), 3.6f), cloud = ArenaKit.Fade(new Color(0.62f, 0.3f, 0.32f, 0.7f));
             motion.Materials.Add(disc);
-            motion.Materials.Add(halo);
             motion.Materials.Add(cloud);
             Glow(sky, "SunDisc", Vector3.zero, new Vector3(70f, 70f, 0.2f), disc, true);
-            Glow(sky, "SunHalo", Vector3.forward * 12f, new Vector3(125f, 125f, 0.2f), halo, true);
             Glow(sky, "Cloud", new Vector3(-85f, 16f, -9f), new Vector3(240f, 7f, 0.2f), cloud, false);
             Glow(sky, "Cloud", new Vector3(90f, -9f, -7f), new Vector3(300f, 5f, 0.2f), cloud, false);
             Glow(sky, "Cloud", new Vector3(-35f, 37f, -5f), new Vector3(190f, 4f, 0.2f), cloud, false);

@@ -92,6 +92,8 @@ namespace CarParty.Modes
             // this map's own shaders (Resources/Shaders/TronCity*.shader); without one, the look it took the place of
             const string FloorShader = "CarParty/Tron City Floor", GlowShader = "CarParty/Tron City Glow";
 
+            // the floor is dry and flat (docs/ART_DIRECTION.md: no wet ground, no puddles); the rest is what the shader draws when wet
+            const float Wet = 0f, FloorSmoothness = 0.3f;
             // the wet floor: how strongly the signs show in it, their colours, how far out and how high the model's signs stand (model metres)
             const float SignsInWet = 0.4f, SignsOut = 125f, SignsTop = 170f, SignStreak = 13f;
             static readonly Color SignA = new(1f, 0.17f, 0.84f), SignB = new(0.13f, 0.9f, 1f), SignC = new(0.48f, 0.24f, 1f);
@@ -124,7 +126,7 @@ namespace CarParty.Modes
             const float RainAbove = 16f, RainSpeed = 26f, RainAcross = 64f, RainRate = 1100f;
 
             // all made once and kept, never destroyed (ArenaKit's are not ours to destroy, the map's own follow the same rule)
-            static Material cityLook, accentLook, headLook, tailLook, rainLook, wetLook;
+            static Material cityLook, accentLook, headLook, tailLook, rainLook;
             static Material floorOwn, cityOwn, accentOwn;
 
             struct Flyer
@@ -161,7 +163,7 @@ namespace CarParty.Modes
                 if (deck)
                 {
                     floor.GetComponent<Renderer>().enabled = false;
-                    Wet(deck, palette, c, k);
+                    Paved(deck, palette, c, k);
                 }
 
                 var skyline = Scenery(root, "TronCitySkyline", c, k);
@@ -226,12 +228,14 @@ namespace CarParty.Modes
                 return look;
             }
 
-            // rain on asphalt: rings, puddles and the signs showing in the wet (TronCityFloor.shader); without it the palette with a wet sheen
-            static void Wet(GameObject deck, Texture palette, Vector3 middle, float k)
+            // the plaza's asphalt (TronCityFloor.shader); without it the palette as it is
+            static void Paved(GameObject deck, Texture palette, Vector3 middle, float k)
             {
                 var look = palette ? Own(ref floorOwn, FloorShader, palette) : null;
                 if (look)
                 {
+                    look.SetFloat("_Wet", Wet);
+                    look.SetFloat("_Smoothness", FloorSmoothness);
                     // the model marks its puddles in UV1
                     bool puddles = false;
                     foreach (var f in deck.GetComponentsInChildren<MeshFilter>())
@@ -251,17 +255,6 @@ namespace CarParty.Modes
                     look.SetFloat("_ColumnWidth", SignStreak * k);
                     look.SetFloat("_SignTop", SignsTop);
                     foreach (var r in deck.GetComponentsInChildren<Renderer>()) r.sharedMaterial = look;
-                    return;
-                }
-                foreach (var r in deck.GetComponentsInChildren<Renderer>())
-                {
-                    if (!r.sharedMaterial || !r.sharedMaterial.HasProperty("_Smoothness")) continue;
-                    if (!wetLook)
-                    {
-                        wetLook = new Material(r.sharedMaterial) { name = "TronCityWet" };
-                        wetLook.SetFloat("_Smoothness", 0.72f);
-                    }
-                    r.sharedMaterial = wetLook;
                 }
             }
 

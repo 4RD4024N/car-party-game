@@ -183,15 +183,22 @@ namespace CarParty.Modes
             flat.Add(Concrete, center + new Vector3(0f, 0.015f, HalfLength + 20f), HalfWidth * 2f, 40f);
             for (int k = 0; k < columns * 2; k++)
                 for (int row = 0; row < 2; row++)
-                    flat.Add((k + row) % 2 == 0 ? Color.white : Color.black,
+                    flat.Add((k + row) % 2 == 0 ? Color.white : new Color(0.086f, 0.118f, 0.18f),
                         center + new Vector3((k + 0.5f) * cell * 0.5f - HalfWidth, 0.03f, HalfLength + (row + 0.5f) * 1.25f), cell * 0.5f, 1.25f);
             flat.Build(root);
             foreach (float z in new[] { -HalfLength, HalfLength })
             {
+                // the race tracks' chequered arch; the posts' colliders stay where they were
+                bool kit = PartyGate.Chequered(root, z > 0f ? "FinishGate" : "StartGate", center + new Vector3(0f, 0f, z), Quaternion.identity, HalfWidth + 1.5f);
                 foreach (float s in new[] { -1f, 1f })
-                    ArenaKit.Box(root, "ArchPost", center + new Vector3(s * (HalfWidth + 1.5f), 4f, z), new Vector3(1.5f, 8f, 1.5f), Concrete, art: "MineArchPost");
-                ArenaKit.Box(root, "Arch", center + new Vector3(0f, 8.5f, z), new Vector3(HalfWidth * 2f + 5f, 1.5f, 1.5f), Warning, collider: false,
-                    art: z > 0f ? "MineFinishArch" : "MineStartArch");
+                {
+                    var post = ArenaKit.Box(root, "ArchPost", center + new Vector3(s * (HalfWidth + 1.5f), 4f, z), new Vector3(1.5f, 8f, 1.5f), Concrete,
+                        art: kit ? null : "MineArchPost");
+                    if (kit) post.GetComponent<Renderer>().enabled = false;
+                }
+                if (!kit)
+                    ArenaKit.Box(root, "Arch", center + new Vector3(0f, 8.5f, z), new Vector3(HalfWidth * 2f + 5f, 1.5f, 1.5f), Warning, collider: false,
+                        art: z > 0f ? "MineFinishArch" : "MineStartArch");
             }
 
             foreach (float s in new[] { -1f, 1f })

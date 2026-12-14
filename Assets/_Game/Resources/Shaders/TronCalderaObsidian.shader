@@ -10,7 +10,7 @@ Shader "CarParty/Tron Caldera Obsidian"
     {
         [NoScaleOffset] [MainTexture] _BaseMap ("Palette", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
-        _Smoothness ("Smoothness", Range(0, 1)) = 0.88
+        _Smoothness ("Smoothness", Range(0, 1)) = 0.5
         _Sky ("Sky mirrored", Range(0, 1)) = 0.45
         _Cap ("Brightest the lit glass gets", Float) = 0.9
         _Tilt ("Plates off level (slope)", Range(0, 0.1)) = 0.03

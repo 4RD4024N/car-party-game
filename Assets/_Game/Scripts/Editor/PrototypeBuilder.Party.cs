@@ -119,7 +119,7 @@ namespace CarParty.EditorTools
                     if (path.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase)) ConfigurePrefixedImport(path);
                 }
             var so = new SerializedObject(art);
-            so.FindProperty("palette").objectReferenceValue = PaletteMaterial();
+            so.FindProperty("palette").objectReferenceValue = TrackPalette();
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

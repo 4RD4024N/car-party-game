@@ -27,7 +27,8 @@ namespace CarParty.Modes
 
         static readonly Color Cobble = new(0.3f, 0.31f, 0.29f);
         static readonly Color OldStone = new(0.42f, 0.41f, 0.37f);
-        static readonly Color Rusty = new(0.3f, 0.2f, 0.14f);
+        // #2A3A47: clean dark teal, in the surface table (Art/Surfaces/surfaces.json) as painted metal
+        static readonly Color IronTeal = new(0.165f, 0.227f, 0.278f);
         static readonly Color Plaster = new(0.55f, 0.52f, 0.43f);
         static readonly Color Planks = new(0.3f, 0.2f, 0.12f);
         static readonly Color Lamp = new(0.75f, 0.85f, 0.6f);
@@ -374,7 +375,7 @@ namespace CarParty.Modes
             // runs along X stand 2 cm higher than along Z so corner tops do not coincide
             float foot = (onTop ? Top - 0.01f : -0.35f) + (alongX ? 0.02f : 0f);
             float y = foot + height * 0.5f;
-            var go = Along("Rail", alongX ? new Vector3(c, y, across) : new Vector3(across, y, c), 0.5f, height, b - a, alongX, Rusty,
+            var go = Along("Rail", alongX ? new Vector3(c, y, across) : new Vector3(across, y, c), 0.5f, height, b - a, alongX, IronTeal,
                 tall ? "HauntDrownRailTall" : "HauntDrownRail", collider: true);
 
             // fence is the look; the collider goes from under the water to wall height over the street top
@@ -421,7 +422,7 @@ namespace CarParty.Modes
             var pivot = new GameObject("BellPivot").transform;
             pivot.SetParent(root, false);
             pivot.position = W(new Vector3(cx, 22f, cz));
-            ArenaKit.Box(pivot, "Bell", W(new Vector3(cx, 21f, cz)), new Vector3(1.8f, 2f, 1.71f), Rusty, collider: false, art: "HauntDrownBell");
+            ArenaKit.Box(pivot, "Bell", W(new Vector3(cx, 21f, cz)), new Vector3(1.8f, 2f, 1.71f), IronTeal, collider: false, art: "HauntDrownBell");
             bell = pivot;
 
             towerLight = Point("TowerLight", new Vector3(cx, 19.5f, cz), new Color(1f, 0.78f, 0.42f), 34f, 3.2f);
@@ -536,9 +537,9 @@ namespace CarParty.Modes
             {
                 var foot = new Vector3(x, Top, z);
                 // arm's lantern reaches towards +Z, 0.52 m off the box's middle
-                var solid = ArenaKit.Box(root, "LampPost", W(foot + Vector3.up * 2.5f), new Vector3(0.35f, 5f, 0.35f), Rusty);
+                var solid = ArenaKit.Box(root, "LampPost", W(foot + Vector3.up * 2.5f), new Vector3(0.35f, 5f, 0.35f), IronTeal);
                 solid.GetComponent<Renderer>().enabled = false;
-                ArenaKit.Box(root, "LampLook", W(new Vector3(x, Top - 0.6f + 2.8f, z)), new Vector3(1.4f, 5.6f, 1.76f), Rusty, collider: false, art: "HauntDrownLamp");
+                ArenaKit.Box(root, "LampLook", W(new Vector3(x, Top - 0.6f + 2.8f, z)), new Vector3(1.4f, 5.6f, 1.76f), IronTeal, collider: false, art: "HauntDrownLamp");
                 lamps.Add((Point("LampLight", new Vector3(x, Top + 3.9f, z + 0.52f), Lamp, 15f, 1.8f), i++ * 3.7f, 1.8f));
                 taken.Add(new Area(x - 2f, x + 2f, z - 2f, z + 2f));
             }
@@ -628,13 +629,13 @@ namespace CarParty.Modes
                 var turn = Quaternion.Euler(0f, R(0f, 360f), 0f);
                 if (tree)
                 {
-                    ArenaKit.Box(root, "Trunk", W(new Vector3(x, 1.5f, z)), new Vector3(0.8f, 3.6f, 0.8f), Rusty).GetComponent<Renderer>().enabled = false;
-                    ArenaKit.Box(root, "Snag", W(new Vector3(x, 2.52f, z)), new Vector3(4.16f, 6.04f, 4.15f), Rusty, turn, collider: false, art: "HauntDrownSnag");
+                    ArenaKit.Box(root, "Trunk", W(new Vector3(x, 1.5f, z)), new Vector3(0.8f, 3.6f, 0.8f), IronTeal).GetComponent<Renderer>().enabled = false;
+                    ArenaKit.Box(root, "Snag", W(new Vector3(x, 2.52f, z)), new Vector3(4.16f, 6.04f, 4.15f), IronTeal, turn, collider: false, art: "HauntDrownSnag");
                 }
                 else
                 {
-                    ArenaKit.Box(root, "SignPole", W(new Vector3(x, 1.2f, z)), new Vector3(0.25f, 3f, 0.25f), Rusty).GetComponent<Renderer>().enabled = false;
-                    ArenaKit.Box(root, "Sign", W(new Vector3(x, 1.3f, z)), new Vector3(1.6f, 3.2f, 0.3f), Rusty, turn, collider: false, art: "HauntDrownSign");
+                    ArenaKit.Box(root, "SignPole", W(new Vector3(x, 1.2f, z)), new Vector3(0.25f, 3f, 0.25f), IronTeal).GetComponent<Renderer>().enabled = false;
+                    ArenaKit.Box(root, "Sign", W(new Vector3(x, 1.3f, z)), new Vector3(1.6f, 3.2f, 0.3f), IronTeal, turn, collider: false, art: "HauntDrownSign");
                 }
             }
         }

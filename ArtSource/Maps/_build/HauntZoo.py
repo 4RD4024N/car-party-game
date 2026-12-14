@@ -2,6 +2,7 @@
 # GECE AVI map Gece Hayvanat Bahcesi (docs/MapPlan.md 3.18.2): a zoo after closing; parts for HauntZooArena.cs
 # octagon 300 m across, a ring path round a shallow lake with an island, houses as cover
 # run: blender -b --factory-startup --python ArtSource/Maps/_build/HauntZoo.py
+# HZ_ONLY=Key,Key builds and exports only those (no blend/report)
 # out: Assets/_Game/Art/Resources/Party/HauntZoo*.fbx, ArtSource/Maps/HauntZoo.blend
 # dims (X, Y, Z) = Unity (x, z, y); Blender +Y = Unity +Z after ArenaKit.Dress (a front on +Y faces the box's +Z); bases at z = 0
 import bpy, math, os, sys, json, random
@@ -671,10 +672,10 @@ def fence(mb):
 
 
 def tree(mb):
-    cyl(mb, 0, 0, 0, 3.2, 0.42, 0.26, 6, BARK, bottom=False)
-    blob(mb, 0.1, 0.0, 3.9, 2.4, 2.5, 1.7, LEAF, n=8, lat=3, seed=1, rough=0.08)
-    blob(mb, 0.6, 0.5, 5.3, 1.7, 1.8, 1.3, LEAF_L, n=7, lat=3, seed=2, rough=0.08)
-    blob(mb, -0.5, -0.4, 6.3, 1.1, 1.2, 1.2, LEAF_D, n=7, lat=2, seed=3, rough=0.08)
+    # a conifer in sharp tiers (no round crown: docs/ART_DIRECTION.md)
+    cyl(mb, 0, 0, 0, 2.4, 0.42, 0.3, 6, BARK, bottom=False)
+    for k, (z0, z1, r, col) in enumerate(((1.7, 4.0, 2.4, LEAF_D), (3.1, 5.2, 1.95, LEAF), (4.4, 6.4, 1.5, LEAF), (5.6, 7.5, 1.05, LEAF_L))):
+        cyl(mb, 0, 0, z0, z1, r, 0.0, 8, col, rot=k * math.pi / 8, bcol=LEAF_D)
 
 
 def baobab(mb):
@@ -800,9 +801,12 @@ OUT_REPORT = os.path.join(HERE, "HauntZoo_report.json")
 
 
 def main():
+    only = os.environ.get("HZ_ONLY", "")
     A.new_scene()
     objs = []
     for key, fn, dims, _ in PARTS:
+        if only and key not in only.split(","):
+            continue
         mb = A.MB()
         fn(mb)
         ob = mb.build(key)
@@ -813,7 +817,8 @@ def main():
         x += dims[0] / 2
         ob.location = (x, 0, dims[2] / 2)
         x += dims[0] / 2 + 8
-    A.finish(OUT_BLEND)
+    if not only:
+        A.finish(OUT_BLEND)
     F.export_all(objs)
     rep = []
     limits = {p[0]: p[3] for p in PARTS}
@@ -827,6 +832,8 @@ def main():
                     "tris_ok": tris <= limits[key], "uv_in_cells": uv_ok})
         print("PART", key, "raw", [round(v, 2) for v in raw], "dims", dims, "tris", tris, flag, flush=True)
     print("PARTS_FLAGGED", bad, flush=True)
+    if only:
+        return
     with open(OUT_REPORT, "w", encoding="utf-8") as f:
         json.dump({"count": len(objs), "parts": rep}, f, indent=1)
 

@@ -25,7 +25,8 @@ namespace CarParty.Modes
         static readonly Color Line = new(0.9f, 0.9f, 0.86f);
         static readonly Color Steel = new(0.42f, 0.45f, 0.5f);
         static readonly Color Roof = new(0.26f, 0.3f, 0.36f);
-        static readonly Color Rust = new(0.55f, 0.24f, 0.14f);
+        // #D9731A: clean paint the surface table (Art/Surfaces/surfaces.json) knows as painted metal, so racks still ring like metal
+        static readonly Color SafetyOrange = new(0.85f, 0.45f, 0.1f);
         static readonly Color[] ContainerColors =
         {
             new(0.62f, 0.18f, 0.14f), new(0.14f, 0.34f, 0.6f), new(0.2f, 0.45f, 0.26f), new(0.85f, 0.45f, 0.1f),
@@ -293,7 +294,7 @@ namespace CarParty.Modes
             Shed(-46f, 46f, "DEPO");
             foreach (float x in new[] { -51f, -41f })
             {
-                ArenaKit.Box(arenaRoot, "Rack", At(x, 44f, 1.75f), new Vector3(1.6f, 3.5f, 12f), Rust, art: "BombRack");
+                ArenaKit.Box(arenaRoot, "Rack", At(x, 44f, 1.75f), new Vector3(1.6f, 3.5f, 12f), SafetyOrange, art: "BombRack");
                 if (ArenaKit.HasModel("BombRack")) continue;
                 for (int k = 0; k < 3; k++)
                     ArenaKit.Box(arenaRoot, "Boxes", At(x, 40f + k * 4f, 3.9f), new Vector3(1.4f, 0.8f, 2.6f), new Color(0.62f, 0.48f, 0.3f), collider: false);
@@ -311,7 +312,7 @@ namespace CarParty.Modes
                 if (!modelled) ArenaKit.Box(arenaRoot, "Belt", At(42f, z, 1.03f), new Vector3(8f, 0.06f, 1.5f), HazardDark, collider: false);
             }
             ArenaKit.LongBox(arenaRoot, "Conveyor", At(52f, -46f, 0.5f), new Vector3(6f, 1f, 1.8f), Steel, "BombConveyor");
-            ArenaKit.Cylinder(arenaRoot, "Boiler", At(55f, -55f, 3f), 4f, 6f, Rust, collider: true, art: "BombBoiler");
+            ArenaKit.Cylinder(arenaRoot, "Boiler", At(55f, -55f, 3f), 4f, 6f, SafetyOrange, collider: true, art: "BombBoiler");
             ArenaKit.Cylinder(arenaRoot, "Chimney", At(55f, -55f, 9f), 1f, 6f, DarkConcrete, art: "BombChimney");
         }
 
@@ -392,7 +393,7 @@ namespace CarParty.Modes
                 ArenaKit.Box(arenaRoot, "CraneWeight", At(tower + 7.5f, -58f, height - 0.4f), new Vector3(3f, 2f, 2f), DarkConcrete, collider: false);
                 ArenaKit.Box(arenaRoot, "CraneCab", At(tower + 1.6f, -58f, height - 1.2f), new Vector3(1.6f, 1.6f, 1.6f), Steel, collider: false);
             }
-            ArenaKit.Box(arenaRoot, "Cable", At(4f, -58f, height - 4f), new Vector3(0.08f, 8f, 0.08f), HazardDark, collider: false);
+            ArenaKit.Box(arenaRoot, "Cable", At(4f, -58f, height - 4f), new Vector3(0.14f, 8f, 0.14f), HazardDark, collider: false);
             ArenaKit.Box(arenaRoot, "HungLoad", At(4f, -58f, height - 9.3f), new Vector3(2.45f, 2.6f, 12.2f), ContainerColors[1],
                 Quaternion.Euler(0f, 90f, 0f), collider: false, art: ContainerKeys[1]);
         }

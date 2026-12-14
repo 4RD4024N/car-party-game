@@ -56,7 +56,8 @@ namespace CarParty.Modes
         static readonly Color Stone = new(0.27f, 0.27f, 0.29f);
         static readonly Color Wood = new(0.22f, 0.15f, 0.1f);
         static readonly Color DeadWood = new(0.12f, 0.1f, 0.09f);
-        static readonly Color Rust = new(0.3f, 0.17f, 0.1f);
+        // #30475C: clean dark teal the surface table (Art/Surfaces/surfaces.json) knows as painted metal, so wrecks still ring like metal
+        static readonly Color IronTeal = new(0.19f, 0.28f, 0.36f);
         static readonly Color Hay = new(0.42f, 0.36f, 0.2f);
         static readonly Color LampGlow = new(0.75f, 0.85f, 0.45f);
         static readonly Color Bark = new(0.2f, 0.14f, 0.09f);
@@ -922,10 +923,10 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Crypt", At(70f, 26f, 2.5f), new Vector3(10f, 5f, 8f), Stone, Quaternion.Euler(0f, 90f, 0f), art: "HauntCrypt");
             hidingPlaces.Add(At(70f, 34f));
             for (int i = 0; i < 9; i++) DeadTree(R, R(34f, 110f), R(-58f, 58f));
-            ArenaKit.LongBox(root, "GraveFence_W", At(30f, -33f, 0.6f), new Vector3(0.3f, 1.2f, 56f), Rust, "HauntFence");
-            ArenaKit.LongBox(root, "GraveFence_W", At(30f, 33f, 0.6f), new Vector3(0.3f, 1.2f, 56f), Rust, "HauntFence");
-            ArenaKit.LongBox(root, "GraveFence_N", At(70f, 61f, 0.6f), new Vector3(80f, 1.2f, 0.3f), Rust, "HauntFence");
-            ArenaKit.LongBox(root, "GraveFence_S", At(70f, -61f, 0.6f), new Vector3(80f, 1.2f, 0.3f), Rust, "HauntFence");
+            ArenaKit.LongBox(root, "GraveFence_W", At(30f, -33f, 0.6f), new Vector3(0.3f, 1.2f, 56f), IronTeal, "HauntFence");
+            ArenaKit.LongBox(root, "GraveFence_W", At(30f, 33f, 0.6f), new Vector3(0.3f, 1.2f, 56f), IronTeal, "HauntFence");
+            ArenaKit.LongBox(root, "GraveFence_N", At(70f, 61f, 0.6f), new Vector3(80f, 1.2f, 0.3f), IronTeal, "HauntFence");
+            ArenaKit.LongBox(root, "GraveFence_S", At(70f, -61f, 0.6f), new Vector3(80f, 1.2f, 0.3f), IronTeal, "HauntFence");
         }
 
         void BuildForest(System.Func<float, float, float> R)
@@ -992,7 +993,7 @@ namespace CarParty.Modes
             {
                 float x = R(-30f, 100f), z = R(-152f, -42f);
                 if (!Free(x, z) || Built(x, z)) continue;
-                ArenaKit.Box(root, "Wreck", At(x, z, 0.8f), new Vector3(2f, 1.6f, 4.4f), Rust, Quaternion.Euler(R(-4f, 4f), R(0f, 360f), R(-6f, 6f)), art: "HauntWreck");
+                ArenaKit.Box(root, "Wreck", At(x, z, 0.8f), new Vector3(2f, 1.6f, 4.4f), IronTeal, Quaternion.Euler(R(-4f, 4f), R(0f, 360f), R(-6f, 6f)), art: "HauntWreck");
             }
             for (int i = 0; i < 30; i++)
             {
@@ -1130,7 +1131,7 @@ namespace CarParty.Modes
         void Bus(Vector3 middle, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, R0(middle) * 4f);
-            Hut("Bus", middle, turn, new Vector3(2.6f, 3.2f, 11f), "HauntBus", Rust, (new Vector3(0f, 1.6f, 0f), new Vector3(2.6f, 3.2f, 11f)));
+            Hut("Bus", middle, turn, new Vector3(2.6f, 3.2f, 11f), "HauntBus", IronTeal, (new Vector3(0f, 1.6f, 0f), new Vector3(2.6f, 3.2f, 11f)));
             Reserve(middle, 8f);
             hidingPlaces.Add(middle + turn * new Vector3(3.5f, 0f, 0f));
         }
@@ -1355,7 +1356,7 @@ namespace CarParty.Modes
             foreach (var (x, z) in posts)
             {
                 if (!Free(x, z, 4f) || Built(x, z)) continue;
-                Solid("LampPost", At(x, z, 2.5f), new Vector3(0.35f, 5f, 0.35f), new Vector3(1.4f, 5.2f, 1.4f), Rust, "HauntLamp");
+                Solid("LampPost", At(x, z, 2.5f), new Vector3(0.35f, 5f, 0.35f), new Vector3(1.4f, 5.2f, 1.4f), IronTeal, "HauntLamp");
                 var go = new GameObject("LampLight");
                 go.transform.SetParent(root, false);
                 go.transform.position = At(x, z, 4.8f);

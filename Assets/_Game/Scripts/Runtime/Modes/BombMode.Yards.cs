@@ -37,10 +37,29 @@ namespace CarParty.Modes
             }
         }
 
+        // the yard's ground in the combat roads' earth (CarParty/Combat Dirt), drawn by a shape of its own: the floor's collider and
+        // the material it is known by stay as they were. Without the material, the floor's model as before
+        static void YardEarth(GameObject floor)
+        {
+            var earth = Resources.Load<Material>("Party/BombYardDirt");
+            if (!earth)
+            {
+                ArenaKit.Dress(floor, "ScrapFloor");
+                return;
+            }
+            var look = new GameObject("Earth", typeof(MeshFilter), typeof(MeshRenderer));
+            look.transform.SetParent(floor.transform, false);
+            look.GetComponent<MeshFilter>().sharedMesh = floor.GetComponent<MeshFilter>().sharedMesh;
+            var drawn = look.GetComponent<Renderer>();
+            drawn.sharedMaterial = earth;
+            drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            floor.GetComponent<Renderer>().enabled = false;
+        }
+
         void BuildScrapyard()
         {
             arenaRoot = ArenaKit.Root("BombScrapyard");
-            ArenaKit.Box(arenaRoot, "Floor", At(0f, 0f, -0.5f), new Vector3(Half * 2f + 4f, 1f, Half * 2f + 4f), Dirt, art: "ScrapFloor");
+            YardEarth(ArenaKit.Box(arenaRoot, "Floor", At(0f, 0f, -0.5f), new Vector3(Half * 2f + 4f, 1f, Half * 2f + 4f), Dirt));
             PieceWalls("ScrapFence", 1.5f, 3.2f, ScrapGrey);
 
             ArenaKit.Box(arenaRoot, "Crusher", At(0f, 0f, 2.5f), new Vector3(12f, 5f, 6f), ScrapGrey, art: "ScrapCrusher");
