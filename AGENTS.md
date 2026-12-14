@@ -11,3 +11,11 @@ ve ona uy. Özeti:
 - Kalın form, temiz yüzey, doygun renk. Gerçekçi doku, kir, su birikintisi, ışık konisi ve ince direk yok.
 - Boşta olan ışık kırmızı yanmaz: yeşil hedef, kırmızı dolu ya da tehlike.
 - Bitince dosyadaki kontrol listesini oyuncu kamerasından alınmış karelerle geç.
+
+## Zemin işlerinden önce
+Harita, pist, yol mesh'i, terrain, collider ya da yeni bir zemin türü eklemeden önce **`docs/SURFACES.md`** dosyasını oku ve ona uy. Özeti:
+
+- Arabanın değdiği her zemin ne olduğunu söyler: tek tür için `DriveSurfaceTag`, noktaya göre değişen zemin için `IDriveSurfaceProvider`.
+  Ada ya da renge göre tahmin yeni iş için yeterli değildir.
+- İstenen zemin yoksa en yakınına benzetilmez, dosyadaki adımlarla yenisi oluşturulur.
+- Collider'lar çalışırken kuruluyorsa iş bitince `DriveSurfaces.Forget()` çağrılır.

@@ -19,6 +19,8 @@ botlar doldurabilir).
 ## Görsel dil
 Harita, model, materyal ve arayüz yapmadan önce [görsel kural setini](docs/ART_DIRECTION.md) oku. Yapay zekâ ajanları için giriş: [AGENTS.md](AGENTS.md).
 
+Harita ya da pist zemini yaparken [zemin algılama kuralına](docs/SURFACES.md) uy.
+
 ## Kurulum
 1. Git LFS kurulu olmalı: `git lfs install`
 2. Repoyu klonla: `git clone https://github.com/4RD4024N/car-party-game.git`

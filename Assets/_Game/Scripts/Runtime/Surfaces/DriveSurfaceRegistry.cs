@@ -48,7 +48,9 @@ namespace CarParty.Surfaces
 
         // Object.name makes a new string on every read, and Find runs per wheel per frame: names are read once
         readonly Dictionary<string, DriveSurface> byName = new();
-        int byNameCount = -1;
+        // the editor carries a loaded asset's private numbers through a recompile but not its dictionaries: without this the count
+        // said "read" over an empty table, and every ground went unfound until the editor was restarted
+        [System.NonSerialized] int byNameCount = -1;
 
         public DriveSurface Find(string name)
         {

@@ -109,6 +109,7 @@ Gökyüzü oyunun kendi gökyüzüdür (`DriftAtmosphere` + `SkyStyle`). Modelde
 4. Paletli mesh'lerde `Palette_Track*` var mı, `CityPalette` kalmış mı?
 5. İnce direk, kırmızı yanan boş lamba, ışık konisi, kir kalmış mı?
 6. Gece ve akşam haritasında araba ve zemin seçiliyor mu?
+7. Zeminler arabaya doğru hissettiriyor mu? (`SURFACES.md`)
 
 ## 6. Uygulandığı yer: Park Ustası
 
