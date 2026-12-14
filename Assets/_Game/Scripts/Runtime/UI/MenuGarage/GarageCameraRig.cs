@@ -11,7 +11,7 @@ namespace CarParty.UI
     {
         public delegate void Shot(out Vector3 position, out Quaternion rotation, out float fov);
 
-        public const float MinTime = 1.1f, MaxTime = 1.8f;
+        public const float MinTime = 0.6f, MaxTime = 1.2f;
 
         Shot shot;
         readonly List<Vector3> path = new();
@@ -90,12 +90,15 @@ namespace CarParty.UI
                 float length = 0f;
                 for (int i = 1; i < path.Count; i++) length += Vector3.Distance(path[i - 1], path[i]);
                 float turn = Quaternion.Angle(rotation, endRotation);
-                duration = Mathf.Clamp(1.05f + length * 0.07f + turn / 180f * 0.35f, MinTime, MaxTime);
+                duration = Mathf.Clamp(0.5f + length * 0.05f + turn / 180f * 0.18f, MinTime, MaxTime);
             }
         }
 
         /// <summary>Changes what is being looked at without a new path (the shot itself eases there).</summary>
-        public void Hold(Shot next) => shot = next;
+        public void Hold(Shot next)
+        {
+            shot = next;
+        }
 
         public void Tick(float now, float dt)
         {
@@ -118,6 +121,7 @@ namespace CarParty.UI
                 wanted = Along(e);
                 // the head turns a little ahead of the feet
                 float r = Ease(Mathf.Clamp01(k * 1.12f));
+                // one steady turn from the old view to the new, never towards anything else on the way
                 facing = Quaternion.Slerp(fromRotation, endRotation, r);
                 lens = Mathf.Lerp(fromFov, endFov, e);
             }
@@ -135,7 +139,8 @@ namespace CarParty.UI
             fov = Mathf.Lerp(fov, lens, 1f - Mathf.Exp(-dt / 0.06f));
         }
 
-        static float Ease(float k) => k * k * k * (k * (k * 6f - 15f) + 10f);
+        // gentle at both ends with a lower peak than a smootherstep: a long swing does not whip through its middle
+        static float Ease(float k) => 0.5f - 0.5f * Mathf.Cos(Mathf.PI * k);
 
         // by the share of the chord length, Catmull-Rom between the points
         Vector3 Along(float s)

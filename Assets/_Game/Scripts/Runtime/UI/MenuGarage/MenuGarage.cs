@@ -1040,11 +1040,14 @@ namespace CarParty.UI
             return cam;
         }
 
-        /// <summary>Via points (world) for a camera move from one point to another inside the room: round the lift and its
-        /// car rather than through them, and a gentle arc rather than a straight line; around the car, an orbit.</summary>
-        public List<Vector3> PathVias(Vector3 from, Vector3 to, bool arc = true)
+        /// <summary>Via points (world) for a camera move from one point to another inside the room: none for a straight move,
+        /// one beside the car when the line would go through it.</summary>
+        public List<Vector3> PathVias(Vector3 from, Vector3 to, bool arc = true) => PathVias(from, to, out _, arc);
+
+        /// <summary>As above; orbit: the move swings round the car (the camera keeps it in view on the way).</summary>
+        public List<Vector3> PathVias(Vector3 from, Vector3 to, out bool orbit, bool arc = true)
         {
-            var vias = RawVias(from, to, arc);
+            var vias = RawVias(from, to, arc, out orbit);
             if (FromArt) DodgeColumn(vias, from, to);
             return vias;
         }
@@ -1080,62 +1083,49 @@ namespace CarParty.UI
             vias.Add(transform.TransformPoint(new Vector3(side.x, y, side.y)));
         }
 
-        List<Vector3> RawVias(Vector3 from, Vector3 to, bool arc)
+        // how far from the lift's middle the room goes that way (room space, xz), less a margin from the walls
+        float RoomReach(Vector2 c, Vector2 d)
         {
+            var room = roomLocal;
+            float reach = float.MaxValue;
+            const float margin = 0.7f;
+            if (d.x > 1e-4f) reach = Mathf.Min(reach, (room.max.x - margin - c.x) / d.x);
+            if (d.x < -1e-4f) reach = Mathf.Min(reach, (room.min.x + margin - c.x) / d.x);
+            if (d.y > 1e-4f) reach = Mathf.Min(reach, (room.max.z - margin - c.y) / d.y);
+            if (d.y < -1e-4f) reach = Mathf.Min(reach, (room.min.z + margin - c.y) / d.y);
+            return reach;
+        }
+
+        List<Vector3> RawVias(Vector3 from, Vector3 to, bool arc, out bool orbit)
+        {
+            orbit = false;
             var vias = new List<Vector3>();
             Vector3 a = transform.InverseTransformPoint(from), b = transform.InverseTransformPoint(to);
             Vector3 lift = transform.InverseTransformPoint(CarLift.position);
             Vector2 c = new(lift.x, lift.z);
             Vector2 a2 = new(a.x, a.z), b2 = new(b.x, b.z);
-            const float clear = 3.3f;
             var room = roomLocal;
-            // every via well inside the walls: a curve through them stays in the room
-            Vector3 Inside(Vector3 p) => new(Mathf.Clamp(p.x, room.min.x + 0.8f, room.max.x - 0.8f), Mathf.Clamp(p.y, room.min.y + 0.5f, room.max.y - 0.5f),
-                Mathf.Clamp(p.z, room.min.z + 0.8f, room.max.z - 0.8f));
-            float ra = Vector2.Distance(a2, c), rb = Vector2.Distance(b2, c);
-            // a short step within one station (shelf to trophy, chest to drawer, round the car's parts): straight, no swing
-            if (Vector2.Distance(a2, b2) < 3f) return vias;
-            if (ra < 6f && rb < 6f && ra > 0.5f && rb > 0.5f)
-            {
-                // both by the car: swing round it
-                float angA = Mathf.Atan2(a2.y - c.y, a2.x - c.x), angB = Mathf.Atan2(b2.y - c.y, b2.x - c.x);
-                float delta = Mathf.DeltaAngle(angA * Mathf.Rad2Deg, angB * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-                if (Mathf.Abs(delta) > 0.5f)
-                    for (int i = 1; i <= 2; i++)
-                    {
-                        float t = i / 3f;
-                        float ang = angA + delta * t;
-                        float r = Mathf.Lerp(ra, rb, t) + Mathf.Sin(Mathf.PI * t) * 0.6f;
-                        float y = Mathf.Lerp(a.y, b.y, t) + Mathf.Sin(Mathf.PI * t) * 0.25f;
-                        vias.Add(transform.TransformPoint(Inside(new Vector3(c.x + Mathf.Cos(ang) * r, y, c.y + Mathf.Sin(ang) * r))));
-                    }
-                return vias;
-            }
+            // straight to the shot (the room is a box, so a line between two points inside it stays inside);
+            // only a line through the car bends, once, beside it
             Vector2 ab = b2 - a2;
             float len = ab.magnitude;
             if (len < 0.3f) return vias;
             Vector2 dir = ab / len;
-            float along = Mathf.Clamp(Vector2.Dot(c - a2, dir), 0f, len);
+            float along = Vector2.Dot(c - a2, dir);
+            if (along <= 0.3f || along >= len - 0.3f) return vias;
             Vector2 closest = a2 + dir * along;
             float miss = Vector2.Distance(closest, c);
-            if (miss < clear && ra > clear * 0.8f && rb > clear * 0.8f && along > 0.5f && along < len - 0.5f)
-            {
-                // round the lift on the side the line already passes
-                Vector2 away = miss > 0.05f ? (closest - c).normalized : new Vector2(-dir.y, dir.x);
-                Vector2 round = c + away * (clear + 0.4f);
-                float y = Mathf.Max(Mathf.Lerp(a.y, b.y, along / len), 1.5f);
-                vias.Add(Inside(new Vector3(round.x, y, round.y)));
-                return vias;
-            }
-            if (!arc || len < 1.5f) return vias;
-            // a swing: the middle bowed towards the room's middle, a little up
-            Vector2 side = new(-dir.y, dir.x);
-            Vector2 mid = (a2 + b2) * 0.5f;
-            Vector2 middle = new(room.center.x, room.center.z);
-            if (Vector2.Dot(middle - mid, side) < 0f) side = -side;
-            Vector2 bowed = mid + side * Mathf.Min(len * 0.14f, 1.4f);
-            vias.Add(Inside(new Vector3(bowed.x, Mathf.Lerp(a.y, b.y, 0.5f) + Mathf.Min(len * 0.03f, 0.35f), bowed.y)));
+            if (miss >= CarClear) return vias;
+            Vector2 away = miss > 0.05f ? (closest - c).normalized : new Vector2(-dir.y, dir.x);
+            Vector2 round = c + away * Mathf.Min(CarClear + 0.3f, RoomReach(c, away));
+            float y = Mathf.Max(Mathf.Lerp(a.y, b.y, along / len), 1.9f);
+            vias.Add(new Vector3(Mathf.Clamp(round.x, room.min.x + 0.8f, room.max.x - 0.8f), Mathf.Clamp(y, room.min.y + 0.5f, room.max.y - 0.5f),
+                Mathf.Clamp(round.y, room.min.z + 0.8f, room.max.z - 0.8f)));
+            vias[0] = transform.TransformPoint(vias[0]);
             return vias;
         }
+
+        // the car's corners (2 x 4.8 m) from the lift's middle, with a little to spare
+        const float CarClear = 2.6f;
     }
 }

@@ -468,7 +468,8 @@ namespace CarParty.UI
         {
             if (!garage) return;
             shot(out var end, out _, out _);
-            rig.MoveTo(shot, vias ?? garage.PathVias(rig.Position, end, arc), Time.unscaledTime, time);
+            vias ??= garage.PathVias(rig.Position, end, arc);
+            rig.MoveTo(shot, vias, Time.unscaledTime, time);
         }
 
         void TitleShot(out Vector3 position, out Quaternion rotation, out float fov)
@@ -797,7 +798,7 @@ namespace CarParty.UI
                 case GarageSpot.Solo:
                     if (!SessionManager.Instance) return;
                     soloFrom = rig.Position;
-                    Go(SoloShot, 0.9f, arc: false);
+                    Go(SoloShot, 1.15f, arc: false);
                     garagePending = () => SessionManager.Instance?.StartSolo();
                     garagePendingAt = Time.unscaledTime + SoloPush;
                     break;
