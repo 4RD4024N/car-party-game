@@ -55,10 +55,10 @@ namespace CarParty.Tests
         static CarDrivetrainState RoundTrip(CarDrivetrainState state)
         {
             using var writer = new FastBufferWriter(128, Allocator.Temp);
-            writer.WriteValueSafe(state);
-            Assert.LessOrEqual(writer.Length, 48, "bounded feedback payload");
+            writer.WriteNetworkSerializable(state);
+            Assert.LessOrEqual(writer.Length, 34, "bounded feedback payload");
             using var reader = new FastBufferReader(writer, Allocator.Temp);
-            reader.ReadValueSafe(out CarDrivetrainState copy);
+            reader.ReadNetworkSerializable(out CarDrivetrainState copy);
             Assert.IsTrue(state.Equals(copy), "all wheel and engine fields survive NGO serialization");
             return copy;
         }

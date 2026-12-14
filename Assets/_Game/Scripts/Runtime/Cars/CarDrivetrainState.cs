@@ -4,8 +4,9 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Bounded owner feedback for the four chassis wheels (FL, FR, RL, RR); presentation only, never forces on a remote car.</summary>
-    public struct CarDrivetrainState : INetworkSerializeByMemcpy, IEquatable<CarDrivetrainState>
+    /// <summary>Bounded owner feedback for the four chassis wheels (FL, FR, RL, RR); presentation only, never forces on a remote car.
+    /// Sent 20 times a second per car, so only what is there goes: a launch's motion while it launches, a tyre's slip while it slips. Nothing is rounded for it.</summary>
+    public struct CarDrivetrainState : INetworkSerializable, IEquatable<CarDrivetrainState>
     {
         public struct Tire : IEquatable<Tire>
         {
@@ -14,8 +15,9 @@ namespace CarParty.Cars
             public static Tire Capture(CarController.Wheel wheel) => new()
             {
                 speed = (short)Mathf.RoundToInt(Clean(wheel.rollingSpeed, -120f, 120f) * 100f),
-                slide = Pack(wheel.slide, 255f), slip = Pack(wheel.combinedSlip, 10f),
-                rub = Pack(wheel.slipSpeed, 5f), load = Pack(wheel.loadShare, 50f),
+                // off the ground a tyre has none of these (Apply)
+                slide = wheel.grounded ? Pack(wheel.slide, 255f) : (byte)0, slip = wheel.grounded ? Pack(wheel.combinedSlip, 10f) : (byte)0,
+                rub = wheel.grounded ? Pack(wheel.slipSpeed, 5f) : (byte)0, load = wheel.grounded ? Pack(wheel.loadShare, 50f) : (byte)0,
                 grounded = (byte)(wheel.grounded ? 1 : 0)
             };
             public void Apply(CarController.Wheel wheel, float blend)
@@ -27,6 +29,18 @@ namespace CarParty.Cars
                 wheel.slipSpeed = grounded != 0 ? Mathf.Lerp(wheel.slipSpeed, rub / 5f, blend) : 0f;
                 wheel.loadShare = grounded != 0 ? load / 50f : 0f;
             }
+            internal readonly bool OnGround => grounded != 0;
+            internal readonly bool Slips => slide != 0 || slip != 0 || rub != 0;
+            internal void Serialize<T>(BufferSerializer<T> serializer, bool onGround, bool slips) where T : IReaderWriter
+            {
+                serializer.SerializeValue(ref speed);
+                grounded = (byte)(onGround ? 1 : 0);
+                if (onGround) serializer.SerializeValue(ref load);
+                if (!slips) return;
+                serializer.SerializeValue(ref slide);
+                serializer.SerializeValue(ref slip);
+                serializer.SerializeValue(ref rub);
+            }
             public bool Equals(Tire other) => speed == other.speed && slide == other.slide && slip == other.slip
                 && rub == other.rub && load == other.load && grounded == other.grounded;
         }
@@ -37,6 +51,42 @@ namespace CarParty.Cars
         sbyte tail, gear;
         public LaunchFeedback Launch => new() { preload = preload / 255f, kick = kick / 255f, tail = tail / 127f };
         Tire fl, fr, rl, rr;
+        // bits: 0-3 wheels on the ground, 4-7 wheels slipping, 8 a launch's motion, 9 on the limiter
+        const int SlipBit = 4, LaunchBit = 1 << 8, LimitBit = 1 << 9;
+
+        public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+        {
+            ushort bits = 0;
+            if (serializer.IsWriter)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    var tire = Wheel(i);
+                    if (tire.OnGround) bits |= (ushort)(1 << i);
+                    if (tire.Slips) bits |= (ushort)(1 << (SlipBit + i));
+                }
+                if (preload != 0 || kick != 0 || tail != 0) bits |= LaunchBit;
+                if (limiting != 0) bits |= LimitBit;
+            }
+            else this = default; // what is not sent is nothing
+            serializer.SerializeValue(ref bits);
+            serializer.SerializeValue(ref rpm);
+            serializer.SerializeValue(ref load);
+            serializer.SerializeValue(ref drive);
+            serializer.SerializeValue(ref gear);
+            limiting = (byte)((bits & LimitBit) != 0 ? 1 : 0);
+            if ((bits & LaunchBit) != 0)
+            {
+                serializer.SerializeValue(ref preload);
+                serializer.SerializeValue(ref kick);
+                serializer.SerializeValue(ref tail);
+            }
+            fl.Serialize(serializer, (bits & 1) != 0, (bits & 1 << SlipBit) != 0);
+            fr.Serialize(serializer, (bits & 2) != 0, (bits & 2 << SlipBit) != 0);
+            rl.Serialize(serializer, (bits & 4) != 0, (bits & 4 << SlipBit) != 0);
+            rr.Serialize(serializer, (bits & 8) != 0, (bits & 8 << SlipBit) != 0);
+        }
+
         public float Rpm => Mathf.Max(SimEngine.Idle, rpm / 10000f);
         public float Load => load / 255f;
         public float Drive => drive / 255f;

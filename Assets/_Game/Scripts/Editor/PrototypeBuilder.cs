@@ -179,6 +179,7 @@ namespace CarParty.EditorTools
             networkBody.UseRigidBodyForMotion = true;
             networkBody.AutoUpdateKinematicState = false;
             networkBody.AutoSetKinematicOnDespawn = false;
+            root.AddComponent<CarNetState>();
             root.AddComponent<NetworkPlayer>();
             root.AddComponent<NameTag>();
             root.AddComponent<CarAudio>();

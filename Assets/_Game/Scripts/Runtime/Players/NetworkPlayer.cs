@@ -14,7 +14,7 @@ using UnityEngine;
 namespace CarParty.Players
 {
     /// <summary>Networked player on its car: each machine simulates its own car (owner-authoritative NetworkTransform), others see a kinematic proxy; name, slot, ready, score, input lock and in-world state are server-written</summary>
-    [RequireComponent(typeof(CarController), typeof(NetworkTransform))]
+    [RequireComponent(typeof(CarController), typeof(NetworkTransform), typeof(CarNetState))]
     public class NetworkPlayer : NetworkBehaviour
     {
         // one per slot, red and blue first for the two-team modes; CIELAB distance of every pair is at least
@@ -46,7 +46,6 @@ namespace CarParty.Players
             new(0.88f, 0.66f, 0.12f),
         };
 
-        const byte BoostSteps = 20;
         const float TeleportRetryDelay = 1f;
         static readonly List<NetworkPlayer> all = new();
 
@@ -93,22 +92,9 @@ namespace CarParty.Players
         readonly NetworkVariable<ushort> ping = new();
         // map load progress for the loading screen; bots follow the host
         readonly NetworkVariable<LoadMark> loadMark = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
-        // Impact.CarScrape.Packed
-        readonly NetworkVariable<byte> scrapeState = new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         float pingRefreshAt;
-        readonly NetworkVariable<byte> boostLevel =
-            new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
-        readonly NetworkVariable<CarInputState> input =
-            new(writePerm: NetworkVariableWritePermission.Owner);
-        // throttle, steering and handbrake as the owner's car applies them, sent only while they differ from input
-        // (EMP-swapped steering, mirrored steering, controls locked): proxies carry the car on by them (CarNetworkTransform)
-        readonly NetworkVariable<bool> appliedDiffers =
-            new(writePerm: NetworkVariableWritePermission.Owner);
-        readonly NetworkVariable<CarInputState> appliedInput =
-            new(writePerm: NetworkVariableWritePermission.Owner);
-
-        readonly NetworkVariable<CarDrivetrainState> drivetrain =
-            new(writePerm: NetworkVariableWritePermission.Owner);
+        // what changes all the time while driving
+        CarNetState net;
         float drivetrainSendAt;
 
         CarController car;
@@ -207,8 +193,10 @@ namespace CarParty.Players
         public float ModeHelp => modeHelp.Value / 255f;
         /// <summary>At full <see cref="ModeHelp"/>: extra push, extra refill rate, share of the empty-tank wait cut.</summary>
         public const float HelpBoostPower = 0.2f, HelpBoostRefill = 1f, HelpBoostDelayCut = 0.5f;
-        public float BoostNormalized => boostLevel.Value / (float)BoostSteps;
-        public bool IsBoosting => input.Value.Boost && boostLevel.Value > 0;
+        public float BoostNormalized => Net.BoostLevel.Value / (float)CarNetState.BoostSteps;
+        public bool IsBoosting => Net.Input.Value.Boost && Net.BoostLevel.Value > 0;
+        // asked for before Awake too (a car switched off)
+        CarNetState Net => net ? net : net = GetComponent<CarNetState>();
         public bool IsHostPlayer => OwnerClientId == NetworkManager.ServerClientId && !IsBot;
         public bool IsBot => isBot.Value || pendingBot != null;
 
@@ -234,6 +222,7 @@ namespace CarParty.Players
         void Awake()
         {
             car = GetComponent<CarController>();
+            net = GetComponent<CarNetState>();
             visuals = GetComponent<CarVisuals>();
             fx = GetComponent<CarFx>();
             localInput = GetComponent<CarInput>();
@@ -352,24 +341,24 @@ namespace CarParty.Players
                 if (ms != ping.Value) ping.Value = ms;
             }
 
-            if (!IsOwner && car && car.Scrape) car.Scrape.SetRemote(scrapeState.Value);
+            if (!IsOwner && car && car.Scrape) car.Scrape.SetRemote(net.Scrape.Value);
 
             if (IsOwner && !IsBot)
             {
                 if (localInput && localInput.enabled)
                 {
                     var state = Muffled(localInput.ReadState());
-                    if (!state.Equals(input.Value)) input.Value = state;
+                    CarNetState.Set(net.Input, state);
                     if (localInput.ReadyPressedThisFrame) ToggleReady();
                     if (CarInput.ResetPressedThisFrame) RespawnRpc();
                 }
             }
             if (IsOwner)
             {
-                var level = (byte)Mathf.RoundToInt(car.BoostNormalized * BoostSteps);
-                if (level != boostLevel.Value) boostLevel.Value = level;
+                var level = (byte)Mathf.RoundToInt(car.BoostNormalized * CarNetState.BoostSteps);
+                CarNetState.Set(net.BoostLevel, level);
                 byte scraping = car.Scrape ? car.Scrape.Packed : (byte)0;
-                if (scraping != scrapeState.Value) scrapeState.Value = scraping;
+                CarNetState.Set(net.Scrape, scraping);
                 UpdateHitEchoWindow();
                 var gm = GameManager.Instance;
                 mirrored = false;
@@ -414,7 +403,7 @@ namespace CarParty.Players
             }
 
             // proxies use it to animate the steering wheels, and around a touch to drive
-            var current = input.Value;
+            var current = net.Input.Value;
             // EMP: left and right swapped; bots are owned by the host and get it too
             bool scrambled = IsOwner && Time.time < scrambledUntil;
             float throttle = current.Throttle, steer = current.Steer;
@@ -422,9 +411,9 @@ namespace CarParty.Players
             if (IsOwner && mirrored) steer = -steer;
             bool handbrake = current.Handbrake;
             if (IsOwner) PublishApplied(current, throttle, steer);
-            else if (appliedDiffers.Value)
+            else if (net.AppliedDiffers.Value)
             {
-                var applied = appliedInput.Value;
+                var applied = net.Applied.Value;
                 throttle = applied.Throttle;
                 steer = applied.Steer;
                 handbrake = applied.Handbrake;
@@ -434,7 +423,7 @@ namespace CarParty.Players
             if (lights) lights.ApplyState(current);
             car.SetProxyBoosting(IsBoosting && InputEnabled);
             car.SetProxyMuffled(current.Muffle);
-            if (!IsOwner) car.SetProxyDrivetrain(drivetrain.Value);
+            if (!IsOwner) car.SetProxyDrivetrain(net.Drivetrain.Value);
         }
 
         void ApplyTwist(RoundMutator twist) =>
@@ -445,8 +434,7 @@ namespace CarParty.Players
         {
             if (!IsSpawned || !IsOwner || Time.unscaledTime < drivetrainSendAt) return;
             drivetrainSendAt = Time.unscaledTime + .05f;
-            var state = CarDrivetrainState.Capture(car);
-            if (!state.Equals(drivetrain.Value)) drivetrain.Value = state;
+            CarNetState.Set(net.Drivetrain, CarDrivetrainState.Capture(car));
         }
 
         CarInputState Muffled(CarInputState state)
@@ -455,16 +443,16 @@ namespace CarParty.Players
             return state.WithMuffle(car.IsMuffled);
         }
 
-        public CarInputState InputState => input.Value;
+        public CarInputState InputState => Net.Input.Value;
 
         /// <summary>Throttle, steering and handbrake as this car applies them (after scrambles, mirroring and locked controls); boost as sent.</summary>
         public CarInputState AppliedInput
         {
             get
             {
-                var raw = input.Value;
+                var raw = Net.Input.Value;
                 if (!InputEnabled) return new CarInputState(0f, 0f, false, false);
-                return appliedDiffers.Value ? appliedInput.Value : new CarInputState(raw.Throttle, raw.Steer, raw.Handbrake, raw.Boost);
+                return net.AppliedDiffers.Value ? net.Applied.Value : new CarInputState(raw.Throttle, raw.Steer, raw.Handbrake, raw.Boost);
             }
         }
 
@@ -476,8 +464,8 @@ namespace CarParty.Players
                 ? new CarInputState(throttle, steer, raw.Handbrake, raw.Boost)
                 : new CarInputState(0f, 0f, false, false);
             bool differs = !applied.Equals(new CarInputState(raw.Throttle, raw.Steer, raw.Handbrake, raw.Boost));
-            if (differs && !applied.Equals(appliedInput.Value)) appliedInput.Value = applied;
-            if (differs != appliedDiffers.Value) appliedDiffers.Value = differs;
+            if (differs) CarNetState.Set(net.Applied, applied);
+            CarNetState.Set(net.AppliedDiffers, differs);
         }
 
         public const float RevealSeconds = 6f;
@@ -1100,7 +1088,7 @@ namespace CarParty.Players
         {
             if (!IsOwner || !IsBot) return;
             state = Muffled(state);
-            if (!state.Equals(input.Value)) input.Value = state;
+            CarNetState.Set(net.Input, state);
         }
 
         const float PropProbeMargin = 0.25f;

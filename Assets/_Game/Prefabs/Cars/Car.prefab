@@ -2096,6 +2096,7 @@ GameObject:
   - component: {fileID: 1270254685979763323}
   - component: {fileID: 2241521649313330513}
   - component: {fileID: 700128389412235014}
+  - component: {fileID: 7315520984416203391}
   - component: {fileID: 5211730011617648926}
   - component: {fileID: 6620904522788499146}
   - component: {fileID: 8535150032891595075}
@@ -2466,6 +2467,19 @@ MonoBehaviour:
   UseRigidBodyForMotion: 1
   AutoUpdateKinematicState: 0
   AutoSetKinematicOnDespawn: 0
+--- !u!114 &7315520984416203391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5260267536978825311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db90fb130bcf34d0593f8deb1f2540fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Players.CarNetState
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &5211730011617648926
 MonoBehaviour:
   m_ObjectHideFlags: 0
