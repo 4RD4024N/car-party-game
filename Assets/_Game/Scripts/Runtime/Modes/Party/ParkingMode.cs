@@ -231,6 +231,8 @@ namespace CarParty.Modes
             bool reversed = random.NextDouble() < 0.4;
             car.SetPositionAndRotation(bay.middle, Quaternion.LookRotation(reversed ? -bay.into : bay.into));
             var bounds = TrafficCar.Dress(car, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out material);
+            // it only stands there: the lighter Mesh LOD copies, fewer triangles the further off it is
+            CarLodTable.Apply(car);
             var box = car.gameObject.AddComponent<BoxCollider>();
             box.center = bounds.center;
             box.size = bounds.size;

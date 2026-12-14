@@ -113,3 +113,7 @@ __pycache__/
 
 # Instagram posts and reels: the pictures and video, and the scripts that render them (the raw gameplay sits in /Recordings/)
 /ArtSource/Instagram/
+
+# parked car LODs: built by the editor upkeep (PrototypeBuilder.CarLods), ~90 MB
+/Assets/_Game/Resources/CarLods.asset
+/Assets/_Game/Resources/CarLods.asset.meta

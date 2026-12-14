@@ -106,6 +106,7 @@ namespace CarParty.EditorTools
                     RebakeCarPrefab();
                     Debug.Log("[CarParty] Car library updated from Art/RealCars.");
                 });
+                Try("car lods", BuildCarLodsIfOutOfDate);
             }
             if (playgroundDue)
             {
@@ -169,6 +170,7 @@ namespace CarParty.EditorTools
             ApplyCarLampRigs();
             RebakeCarPrefab();
             ValidateCarLampRigs();
+            BuildCarLodsIfOutOfDate();
             Debug.Log("[CarParty] Car upkeep run from the command line.");
         }
 
