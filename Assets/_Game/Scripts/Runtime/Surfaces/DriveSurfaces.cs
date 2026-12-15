@@ -7,7 +7,7 @@ namespace CarParty.Surfaces
     /// <summary>Resolves the <see cref="DriveSurface"/> under a tyre; a colour guess changes looks and sound only, never handling. Cached per collider until a scene loads.</summary>
     public static class DriveSurfaces
     {
-        enum Kind : byte { Fixed, Provider, Texture }
+        enum Kind : byte { Fixed, Provider, Triangles, Texture }
 
         struct Entry
         {
@@ -15,6 +15,7 @@ namespace CarParty.Surfaces
             public DriveSurface surface;
             public bool guessed;
             public IDriveSurfaceProvider provider;
+            public MapGrounds.Entry triangles;
             public Texture2D texture;
             public Color tint;
         }
@@ -89,6 +90,13 @@ namespace CarParty.Surfaces
                     }
                     break;
                 }
+                case Kind.Triangles:
+                {
+                    var here = entry.triangles.At(hit.triangleIndex);
+                    looks = here ? here : Default;
+                    handling = entry.triangles.handling ? looks : Default;
+                    return;
+                }
                 case Kind.Texture:
                 {
                     var c = entry.texture.GetPixelBilinear(hit.textureCoord.x, hit.textureCoord.y) * entry.tint;
@@ -114,6 +122,9 @@ namespace CarParty.Surfaces
             var named = ByName(registry, collider, material);
             var provider = collider.GetComponent<IDriveSurfaceProvider>();
             if (provider != null) return new Entry { kind = Kind.Provider, provider = provider, surface = named };
+            // before the names: a material's name speaks for the whole mesh ("turf" made the golf course's paths grass)
+            var grounds = collider is MeshCollider { convex: false } floor && MapGrounds.Instance ? MapGrounds.Instance.Find(floor.sharedMesh) : null;
+            if (grounds != null) return new Entry { kind = Kind.Triangles, triangles = grounds };
             if (named) return new Entry { kind = Kind.Fixed, surface = named };
             if (!material) return new Entry { kind = Kind.Fixed, surface = registry.fallback };
 

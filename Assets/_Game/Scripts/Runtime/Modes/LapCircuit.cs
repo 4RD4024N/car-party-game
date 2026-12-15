@@ -9,7 +9,8 @@ namespace CarParty.Modes
 {
     /// <summary>
     /// The room's circuit: whoever crosses the start line is on a lap, which counts once every gate is passed in turn and the line
-    /// comes round again. Every machine follows the cars for its own running clock; the times are the host's (<see cref="NetworkPlayer.BestLap"/>).
+    /// comes round again. A lap is timed where the car is driven and told to the host, which keeps the times (<see cref="NetworkPlayer.BestLap"/>):
+    /// the host sees another player's car jump whenever the connection stalls, and a jump ends a lap.
     /// </summary>
     public class LapCircuit : MonoBehaviour
     {
@@ -18,11 +19,42 @@ namespace CarParty.Modes
 
         [SerializeField] RaceTrackSet.Track track = new();
 
-        sealed class Run
+        const float Fastest = 100f;    // m/s: nobody laps it quicker
+
+        /// <summary>One car's way round: gates passed since it crossed the line, and when that was.</summary>
+        public sealed class Run
         {
-            public int passed;
-            public Vector3 last;
-            public float lineAt;
+            public int Passed { get; private set; }
+            public float LineAt { get; private set; }
+            Vector3 last;
+
+            public Run(Vector3 here) => last = here;
+
+            /// <summary>The car is here now; true with its time when that finished a lap.</summary>
+            public bool Step(RaceTrackSet.Track track, Vector3 here, bool driven, float now, float dt, out float lap)
+            {
+                lap = 0f;
+                Vector3 before = last;
+                last = here;
+                if (!driven || (here - before).sqrMagnitude > Jump * Jump || Passed > 0 && now - LineAt > GivenUp)
+                {
+                    Passed = 0;
+                    return false;
+                }
+                int gates = track.gates.Length;
+                if (RaceTiming.CrossedLine(track, 0, before, here, out float share))
+                {
+                    float at = now - dt * (1f - share);
+                    // gates left out (cut across the infield): no lap, a new one starts all the same
+                    bool whole = Passed == gates;
+                    lap = whole ? at - LineAt : 0f;
+                    Passed = 1;
+                    LineAt = at;
+                    return whole;
+                }
+                if (Passed > 0 && Passed < gates && track.WentThroughGate(Passed, before, here)) Passed++;
+                return false;
+            }
         }
 
         readonly Dictionary<NetworkPlayer, Run> runs = new();
@@ -52,36 +84,19 @@ namespace CarParty.Modes
             open = now;
             if (!open) return;
             foreach (var p in NetworkPlayer.All)
-                if (p) Follow(p, gm.IsServer);
+                if (p && p.IsOwner) Follow(p);
         }
 
-        void Follow(NetworkPlayer p, bool server)
+        void Follow(NetworkPlayer p)
         {
             Vector3 here = p.transform.position;
-            if (!runs.TryGetValue(p, out var run))
-            {
-                runs[p] = new Run { last = here };
-                return;
-            }
-            Vector3 before = run.last;
-            run.last = here;
-            if (!p.IsInWorld || (here - before).sqrMagnitude > Jump * Jump || run.passed > 0 && Time.time - run.lineAt > GivenUp)
-            {
-                run.passed = 0;
-                return;
-            }
-
-            int gates = track.gates.Length;
-            if (RaceTiming.CrossedLine(track, 0, before, here, out float share))
-            {
-                float at = Time.time - Time.deltaTime * (1f - share);
-                // gates left out (cut across the infield): no lap, a new one starts all the same
-                if (run.passed == gates && server) p.SetLap(at - run.lineAt);
-                run.passed = 1;
-                run.lineAt = at;
-            }
-            else if (run.passed > 0 && run.passed < gates && track.WentThroughGate(run.passed, before, here)) run.passed++;
+            if (!runs.TryGetValue(p, out var run)) runs[p] = new Run(here);
+            else if (run.Step(track, here, p.IsInWorld, Time.time, Time.deltaTime, out float lap)) p.ReportLobbyLap(lap);
         }
+
+        /// <summary>Host: a lap a player's machine says it did here can be one.</summary>
+        public bool Believable(float seconds) =>
+            open && float.IsFinite(seconds) && seconds <= GivenUp && seconds >= track.PathStep * track.path.Length / Fastest;
 
         /// <summary>Anybody has a lap to show on the board.</summary>
         public bool HasTimes
@@ -98,7 +113,7 @@ namespace CarParty.Modes
         {
             if (!open || !local) return;
             into.TakeLaps(local);
-            if (runs.TryGetValue(local, out var run) && run.passed > 0) into.Running = Time.time - run.lineAt;
+            if (runs.TryGetValue(local, out var run) && run.Passed > 0) into.Running = Time.time - run.LineAt;
             into.On = into.Running >= 0f || into.Best > 0f;
         }
 
