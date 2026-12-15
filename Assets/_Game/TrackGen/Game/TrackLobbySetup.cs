@@ -15,8 +15,12 @@ namespace CarParty.TrackGen.Game
     {
         const string InfieldRootName = "LobbyInfield";
         const float WorkshopBayWidth = 4.6f;
-        const float WorkshopEndWidth = 4f;
-        const int WorkshopBays = 4;
+        const int WorkshopBays = 8;
+        // the pit garage's middle (infield frame), its floor 0.28 up; its half width with the outer shell
+        static readonly Vector3 WorkshopAt = new(-13f, 0.28f, 6f);
+        const float HallHalfWidth = WorkshopBays * WorkshopBayWidth * 0.5f + 0.3f;
+        // a car's spot in its bay (bay frame): nose to the lane
+        const float BaySpotZ = -3.2f;
 
         [Header("Materials")]
         [SerializeField] Material concreteMaterial;
@@ -81,7 +85,7 @@ namespace CarParty.TrackGen.Game
             foreach (float side in new[] { -1f, 1f }) BuildPitMouth(root, result.samples, side, asphaltSurface);
             BuildPitLane(root, generator.Venue);
             BuildPitAndDriftMarkings(root);
-            BuildWorkshop(root, new Vector3(-12f, 0.28f, 6f), asphaltSurface);
+            BuildWorkshop(root, WorkshopAt, asphaltSurface);
             BuildTireBay(root, new Vector3(14f, 0f, 1f));
             BuildProps(root);
             var spawns = BuildSpawns(root);
@@ -335,19 +339,19 @@ namespace CarParty.TrackGen.Game
             for (float x = -42f; x <= 42f; x += 6f)
                 Strip(markings, "PitDash", new Vector3(x, 0.02f, LaneZ), new Vector3(3.4f, 0.01f, 0.24f), 0f, paintYellowMaterial);
 
-            for (int k = 0; k < 26; k++)
-                Strip(markings, $"BayHazard_{k:00}", new Vector3(-24.5f + k * 1f, 0.02f, -5.0f),
+            // hazard band along the foot of the garage ramp
+            int hazards = Mathf.FloorToInt(WorkshopBays * WorkshopBayWidth);
+            for (int k = 0; k < hazards; k++)
+                Strip(markings, $"BayHazard_{k:00}", new Vector3(WorkshopAt.x - (hazards - 1) * 0.5f + k * 1f, 0.02f, -5.0f),
                     new Vector3(0.55f, 0.01f, 0.5f), 0f, k % 2 == 0 ? paintYellowMaterial : paintDarkMaterial);
 
-            for (int i = 0; i < 8; i++)
+            // each bay's working box on the apron, between the ramp and the lane
+            for (int i = 0; i < WorkshopBays; i++)
             {
-                int col = i % 4;
-                int row = i / 4;
-                float sx = -22f + col * 9f;
-                float sz = row == 0 ? -12.5f : -19.5f;
-                Strip(markings, $"GridFront_{i + 1}", new Vector3(sx + 2.6f, 0.02f, sz), new Vector3(0.22f, 0.01f, 3.4f), 0f, paintWhiteMaterial);
-                Strip(markings, $"GridSideN_{i + 1}", new Vector3(sx + 1.5f, 0.02f, sz + 1.6f), new Vector3(2.2f, 0.01f, 0.18f), 0f, paintWhiteMaterial);
-                Strip(markings, $"GridSideS_{i + 1}", new Vector3(sx + 1.5f, 0.02f, sz - 1.6f), new Vector3(2.2f, 0.01f, 0.18f), 0f, paintWhiteMaterial);
+                float sx = WorkshopAt.x + BayX(i);
+                Strip(markings, $"ApronBoxL_{i + 1}", new Vector3(sx - 1.6f, 0.02f, -9.4f), new Vector3(0.16f, 0.01f, 6f), 0f, paintWhiteMaterial);
+                Strip(markings, $"ApronBoxR_{i + 1}", new Vector3(sx + 1.6f, 0.02f, -9.4f), new Vector3(0.16f, 0.01f, 6f), 0f, paintWhiteMaterial);
+                Strip(markings, $"ApronBoxFront_{i + 1}", new Vector3(sx, 0.02f, -12.4f), new Vector3(3.36f, 0.01f, 0.16f), 0f, paintWhiteMaterial);
             }
 
             for (int k = 0; k < 24; k++)
@@ -409,6 +413,8 @@ namespace CarParty.TrackGen.Game
             }
         }
 
+        // the pit garage: eight bays side by side, one per player, open towards the lane; the pit show parks each
+        // room car in its bay and the room spawns in them, nose out
         void BuildWorkshop(Transform root, Vector3 localPos, DriveSurface asphaltSurface)
         {
             if (workshopStructures == null || workshopStructures.Length == 0 || !workshopStructures[0]) return;
@@ -456,8 +462,10 @@ namespace CarParty.TrackGen.Game
             for (int i = 0; i < WorkshopBays; i++)
             {
                 var prefab = workshopStructures[i % workshopStructures.Length];
-                var slice = Module(prefab, (i - (WorkshopBays - 1) * 0.5f) * WorkshopBayWidth)?.transform;
+                float bx = BayX(i);
+                var slice = Module(prefab, bx)?.transform;
                 if (!slice) continue;
+                slice.name = $"PitBay_{i + 1}";
                 Col(slice, "FloorCollision", new Vector3(0f, -0.14f, 0f), new Vector3(WorkshopBayWidth, 0.28f, 16f));
                 Col(slice, "RearWallCollision", new Vector3(0f, 2.35f, 7.9f), new Vector3(WorkshopBayWidth, 4.7f, 0.3f));
                 if (workshopConduit) Instantiate(workshopConduit, slice);
@@ -468,6 +476,32 @@ namespace CarParty.TrackGen.Game
                 }
                 Lamp(slice, "WarmFront", new Vector3(0f, 6f, -3.5f), 10f, 11f, 80f);
                 Lamp(slice, "WarmRear", new Vector3(0f, 6f, 3.4f), 10f, 11f, 80f);
+
+                // the box on the floor: where the car stands, nose out
+                const float boxW = 3.0f, boxFront = -6.2f, boxBack = -0.2f;
+                float boxMid = (boxFront + boxBack) * 0.5f, boxLen = boxBack - boxFront;
+                Strip(slice, "BoxLineL", new Vector3(-boxW * 0.5f, 0.012f, boxMid), new Vector3(0.14f, 0.01f, boxLen), 0f, paintWhiteMaterial);
+                Strip(slice, "BoxLineR", new Vector3(boxW * 0.5f, 0.012f, boxMid), new Vector3(0.14f, 0.01f, boxLen), 0f, paintWhiteMaterial);
+                Strip(slice, "BoxLineBack", new Vector3(0f, 0.012f, boxBack), new Vector3(boxW + 0.14f, 0.01f, 0.14f), 0f, paintWhiteMaterial);
+                Strip(slice, "BoxStop", new Vector3(0f, 0.014f, boxFront), new Vector3(boxW + 0.14f, 0.01f, 0.3f), 0f, paintYellowMaterial);
+
+                // the back of the bay: a tool chest and a tyre rack against the wall
+                if (toolChestPrefab) PlaceProp(slice, toolChestPrefab, new Vector3(-1.3f, 0f, 6.9f), 180f, loose: false);
+                if (tireRackPrefab) PlaceProp(slice, tireRackPrefab, new Vector3(1.3f, 0f, 6.9f), 180f, loose: false);
+            }
+
+            // partitions between the bays: thick panels from just behind the opening to the back wall, a yellow
+            // post on the lane end so the bay mouths read from the lane
+            const float wallFront = -6.4f, wallBack = 7.75f, wallH = 2.8f, wallT = 0.26f;
+            for (int i = 1; i < WorkshopBays; i++)
+            {
+                float x = (i - WorkshopBays * 0.5f) * WorkshopBayWidth;
+                float len = wallBack - wallFront;
+                var panel = Box(hall, $"BayWall_{i}", new Vector3(x, wallH * 0.5f, wallFront + len * 0.5f), new Vector3(wallT, wallH, len), paintDarkMaterial, collider: true);
+                ImpactSurfaceTag.Set(panel, ImpactSurface.Concrete);
+                Box(hall, $"BayWallCap_{i}", new Vector3(x, wallH + 0.06f, wallFront + len * 0.5f), new Vector3(wallT + 0.04f, 0.12f, len), paintRedMaterial, collider: false);
+                var post = Box(hall, $"BayPost_{i}", new Vector3(x, wallH * 0.5f + 0.06f, wallFront), new Vector3(0.36f, wallH + 0.12f, 0.36f), paintYellowMaterial, collider: true);
+                ImpactSurfaceTag.Set(post, ImpactSurface.Concrete);
             }
 
             for (int i = 0; i <= WorkshopBays; i++)
@@ -477,20 +511,11 @@ namespace CarParty.TrackGen.Game
                 if (i == 0 || i == WorkshopBays) Module(workshopBoundaryFront, x);
             }
 
-            float endX = (WorkshopBays * WorkshopBayWidth + WorkshopEndWidth) * 0.5f;
-            foreach (var (prefab, x) in new[] { (workshopOfficeEnd, -endX), (workshopStorageEnd, endX) })
-            {
-                var end = Module(prefab, x)?.transform;
-                if (!end) continue;
-                Col(end, "EndFloorCollision", new Vector3(0f, -0.14f, 0f), new Vector3(WorkshopEndWidth, 0.28f, 16f));
-                Col(end, "EndWallCollision", new Vector3(x < 0f ? -1.9f : 1.9f, 3.8f, 0f), new Vector3(0.24f, 7.6f, 16f));
-                Col(end, "EndRearCollision", new Vector3(0f, 3.8f, 7.9f), new Vector3(WorkshopEndWidth, 7.6f, 0.3f));
-                Lamp(end, "EndWarmFill", new Vector3(0f, 5.4f, 1f), 6f, 10f, 80f);
-            }
-
-            // roof and fascia shell outside the modules (x +-13.25, z +-8.09, y -0.28..7.60)
-            float totalW = WorkshopBays * WorkshopBayWidth + WorkshopEndWidth * 2f + 0.6f;
+            // roof and fascia shell outside the modules (x +-HallHalfWidth, z +-8.09, y -0.28..7.60)
+            float totalW = HallHalfWidth * 2f;
             float lift = localPos.y;
+            foreach (float s in new[] { -1f, 1f })
+                Col(hall, s < 0f ? "WestWallCollision" : "EastWallCollision", new Vector3(s * (HallHalfWidth - 0.2f), 3.8f, 0f), new Vector3(0.4f, 7.6f, 16f));
             Box(hall, "ExteriorRoof", new Vector3(0f, 8.15f, 0.02f), new Vector3(totalW + 0.35f, 0.45f, 17.05f), paintDarkMaterial, collider: false);
             Box(hall, "ExteriorFasciaFront", new Vector3(0f, 7.2f, -8.32f), new Vector3(totalW + 0.35f, 1.5f, 0.35f), paintDarkMaterial, collider: false);
             Box(hall, "ExteriorFasciaTrim", new Vector3(0f, 6.42f, -8.46f), new Vector3(totalW + 0.35f, 0.22f, 0.16f), paintRedMaterial, collider: false);
@@ -498,13 +523,15 @@ namespace CarParty.TrackGen.Game
             Box(hall, "ExteriorWestShell", new Vector3(-totalW * 0.5f, 4.1f - lift * 0.5f, 0.02f), new Vector3(0.35f, 8.2f + lift, 17.05f), paintDarkMaterial, collider: false);
             Box(hall, "ExteriorEastShell", new Vector3(totalW * 0.5f, 4.1f - lift * 0.5f, 0.02f), new Vector3(0.35f, 8.2f + lift, 17.05f), paintDarkMaterial, collider: false);
 
-            // drivable ramp across the 4 bays; the modules already hold their -0.28..0 floor
+            // drivable ramp across the bays; the modules already hold their -0.28..0 floor
             if (lift > 0.01f)
             {
                 CreateRamp(hall, "EntryRamp", new Vector3(0f, -lift + 0.005f, -8.02f), WorkshopBays * WorkshopBayWidth - 0.04f, 2.8f, lift - 0.01f,
                     concreteMaterial, asphaltSurface);
             }
         }
+
+        static float BayX(int bay) => (bay - (WorkshopBays - 1) * 0.5f) * WorkshopBayWidth;
 
         static void CreateRamp(Transform parent, string name, Vector3 topEdgeCenter, float width, float depth, float height,
             Material material, DriveSurface driveSurface)
@@ -635,14 +662,12 @@ namespace CarParty.TrackGen.Game
             {
                 PlaceProp(props, tireRackPrefab, new Vector3(19f, 0f, 4.5f), 180f, loose: false);
                 PlaceProp(props, tireRackPrefab, new Vector3(9f, 0f, 4.5f), 180f, loose: false);
-                PlaceProp(props, tireRackPrefab, new Vector3(4.2f, 0f, 11f), 90f, loose: false);
                 PlaceProp(props, tireRackPrefab, new Vector3(-35.2f, 0f, 15.5f), 180f, loose: false);
                 PlaceProp(props, tireRackPrefab, new Vector3(-59.2f, 0f, 15.5f), 180f, loose: false);
             }
             if (toolChestPrefab)
             {
                 PlaceProp(props, toolChestPrefab, new Vector3(11.5f, 0f, 4.5f), 180f, loose: false);
-                PlaceProp(props, toolChestPrefab, new Vector3(4.2f, 0f, 7.5f), 90f, loose: false);
                 PlaceProp(props, toolChestPrefab, new Vector3(-40.5f, 0f, 15.5f), 180f, loose: false);
                 PlaceProp(props, toolChestPrefab, new Vector3(-52.5f, 0f, 15.5f), 180f, loose: false);
                 PlaceProp(props, toolChestPrefab, new Vector3(-64.5f, 0f, 15.5f), 180f, loose: false);
@@ -657,7 +682,7 @@ namespace CarParty.TrackGen.Game
             {
                 PlaceProp(props, spareWheelPrefab, new Vector3(7.6f, 0f, 3.6f), 25f, loose: false);
                 PlaceProp(props, spareWheelPrefab, new Vector3(20.4f, 0f, 3.6f), -20f, loose: false);
-                PlaceProp(props, spareWheelPrefab, new Vector3(4.2f, 0f, 9.2f), 75f, loose: false);
+                PlaceProp(props, spareWheelPrefab, new Vector3(7.4f, 0f, 9.2f), 75f, loose: false);
                 PlaceProp(props, spareWheelPrefab, new Vector3(-35.8f, 0f, 12.8f), 15f, loose: false);
                 PlaceProp(props, spareWheelPrefab, new Vector3(-60.2f, 0f, 12.8f), -30f, loose: false);
             }
@@ -709,7 +734,7 @@ namespace CarParty.TrackGen.Game
             if (generatorPrefab)
             {
                 PlaceProp(props, generatorPrefab, new Vector3(-70.2f, 0f, 17.8f), 0f, loose: false);
-                PlaceProp(props, generatorPrefab, new Vector3(4.5f, 0f, 14.5f), 90f, loose: false);
+                PlaceProp(props, generatorPrefab, new Vector3(7.6f, 0f, 13.2f), 90f, loose: false);
             }
             if (flightCasePrefab)
             {
@@ -730,8 +755,8 @@ namespace CarParty.TrackGen.Game
             {
                 PlaceProp(props, oilDrumPrefab, new Vector3(-69.5f, 0f, 14.2f), 0f, loose: false);
                 PlaceProp(props, oilDrumPrefab, new Vector3(-68.6f, 0f, 14.6f), 20f, loose: false);
-                PlaceProp(props, oilDrumPrefab, new Vector3(3.4f, 0f, 13.0f), 0f, loose: false);
-                PlaceProp(props, oilDrumPrefab, new Vector3(3.4f, 0f, 12.1f), 40f, loose: false);
+                PlaceProp(props, oilDrumPrefab, new Vector3(7.2f, 0f, 11.0f), 0f, loose: false);
+                PlaceProp(props, oilDrumPrefab, new Vector3(7.3f, 0f, 10.1f), 40f, loose: false);
             }
 
             if (floodlightPrefab)
@@ -748,7 +773,7 @@ namespace CarParty.TrackGen.Game
             {
                 foreach (float x in new[] { -40f, -22f, -4f, 4f, 22f, 40f })
                     PlaceProp(props, flagBannerPrefab, new Vector3(x, 0f, -24.5f), 0f, loose: false);
-                foreach (float x in new[] { -68f, -56f, -44f, -31.5f })
+                foreach (float x in new[] { -68f, -56f, -44f, -33.2f })
                     PlaceProp(props, flagBannerPrefab, new Vector3(x, 0f, 1.8f), 180f, loose: false);
                 PlaceProp(props, flagBannerPrefab, new Vector3(7.8f, 0f, -3.8f), 180f, loose: false);
                 PlaceProp(props, flagBannerPrefab, new Vector3(20.2f, 0f, -3.8f), 180f, loose: false);
@@ -786,15 +811,14 @@ namespace CarParty.TrackGen.Game
             var spawnRoot = new GameObject("LobbySpawnPoints").transform;
             spawnRoot.SetParent(root, false);
 
-            var spawns = new Transform[8];
-            for (int i = 0; i < 8; i++)
+            // one per pit bay, nose out to the lane
+            var spawns = new Transform[WorkshopBays];
+            for (int i = 0; i < WorkshopBays; i++)
             {
-                int col = i % 4;
-                int row = i / 4;
                 var go = new GameObject($"LobbySpawn_{i + 1}");
                 go.transform.SetParent(spawnRoot, false);
-                go.transform.localPosition = new Vector3(-22f + col * 9f, 0.35f, row == 0 ? -12.5f : -19.5f);
-                go.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                go.transform.localPosition = WorkshopAt + new Vector3(BayX(i), 0.35f, BaySpotZ);
+                go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 spawns[i] = go.transform;
             }
             return spawns;

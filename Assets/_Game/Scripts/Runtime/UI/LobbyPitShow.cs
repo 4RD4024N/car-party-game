@@ -11,15 +11,16 @@ namespace CarParty.UI
 {
     /// <summary>
     /// The room seen as the lobby's pit: while the room menu is open the camera stands on the pit lane looking at the
-    /// workshop, every player's chosen car waits in its own box in their paint, a plate over it with the name that goes
+    /// pit garage, every player's chosen car waits in its own bay in their paint, a plate over it with the name that goes
     /// green on ready. Client-side only: the show cars are plain bodies, the real cars are hidden meanwhile.
     /// </summary>
     public class LobbyPitShow
     {
         const string InfieldName = "LobbyInfield", WorkshopName = "Workshop";
-        // boxes along the pit lane in front of the workshop (its local frame: x along the row, -z towards the lane;
-        // the workshop's front is at z -8)
-        const float BoxSpacing = 3.6f, BoxZ = -12f, BoxAngle = 12f;
+        // the garage's eight bays (its local frame: x along the row, -z towards the lane; the front is at z -8):
+        // a car stands in the front half of its bay, nose out (TrackLobbySetup lays the bays out the same way)
+        const int Bays = 8;
+        const float BoxSpacing = 4.6f, BoxZ = -3.2f;
         // the pit shot: out on the lane, square on to the row, every box the same size
         const float CameraHeight = 5.2f, CameraBack = 23f, LookHeight = 0.9f;
         const float CameraFov = 42f, CameraEase = 0.35f;
@@ -139,15 +140,17 @@ namespace CarParty.UI
             layer.RemoveFromHierarchy();
         }
 
+        // fewer seats than bays: the middle bays
         Vector3 BoxPosition(int index, int count)
         {
-            float x = (index - (count - 1) * 0.5f) * BoxSpacing;
+            int bay = index + (Bays - count) / 2;
+            float x = (bay - (Bays - 1) * 0.5f) * BoxSpacing;
             return workshop.TransformPoint(new Vector3(x, 0f, BoxZ));
         }
 
         void FillBoxes(IReadOnlyList<NetworkPlayer> players, int count, CarModelLibrary library)
         {
-            count = Mathf.Clamp(count, 1, 16);
+            count = Mathf.Clamp(count, 1, Bays);
             while (boxes.Count > count)
             {
                 Clear(boxes[^1], true);
@@ -225,9 +228,7 @@ namespace CarParty.UI
         {
             Clear(box, false);
             var ground = Ground(at);
-            // alternate a little left and right, the way cars are left in a pit
-            float angle = (index % 2 == 0 ? 1f : -1f) * BoxAngle;
-            var facing = Quaternion.LookRotation(-workshop.forward, Vector3.up) * Quaternion.Euler(0f, angle, 0f);
+            var facing = Quaternion.LookRotation(-workshop.forward, Vector3.up);
             var root = new GameObject("PitShowCar").transform;
             root.SetPositionAndRotation(ground, facing);
             CarVisuals.SpawnShowBody(library, model, paint, root, out _, out var material);
