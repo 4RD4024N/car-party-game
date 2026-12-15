@@ -1,0 +1,509 @@
+{
+ "count": 13,
+ "parts": [
+  {
+   "key": "DriftTeaKitSerender",
+   "dims": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "dims_ok": true,
+   "tris": 694,
+   "max": 1000,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.0,
+    3.0
+   ],
+   "foot_z": 0.0,
+   "notes": "Door and ladder face +Y. Stands on four stone pads at x, y = +-1.0."
+  },
+  {
+   "key": "DriftTeaKitHouse",
+   "dims": [
+    8.6,
+    7.8,
+    8.0
+   ],
+   "raw": [
+    8.6,
+    7.8,
+    8.0
+   ],
+   "dims_ok": true,
+   "tris": 1150,
+   "max": 2500,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.3,
+    4.0
+   ],
+   "foot_z": 0.0,
+   "notes": "Balcony and front door face +Y. The roof box is not centred on the walls: see joints.",
+   "joints_model": {
+    "ground_floor_centre": [
+     0.0,
+     -0.1,
+     0.0
+    ],
+    "front_door": [
+     0.0,
+     2.5,
+     0.0
+    ]
+   },
+   "joints_unity": {
+    "ground_floor_centre": [
+     0.0,
+     0.0,
+     -0.4
+    ],
+    "front_door": [
+     0.0,
+     0.0,
+     2.2
+    ]
+   }
+  },
+  {
+   "key": "DriftTeaKitWeighShed",
+   "dims": [
+    6.0,
+    4.0,
+    4.0
+   ],
+   "raw": [
+    6.0,
+    4.0,
+    4.0
+   ],
+   "dims_ok": true,
+   "tris": 500,
+   "max": 1000,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.0,
+    2.0
+   ],
+   "foot_z": 0.0,
+   "notes": "Open side faces +Y, plank wall at the back. Slab top is 0.22 above the foot."
+  },
+  {
+   "key": "DriftTeaKitBridge",
+   "dims": [
+    4.5,
+    26.0,
+    7.5
+   ],
+   "raw": [
+    4.5,
+    26.0,
+    7.5
+   ],
+   "dims_ok": true,
+   "tris": 966,
+   "max": 1500,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.0,
+    3.75
+   ],
+   "foot_z": 0.0,
+   "decor_only": true,
+   "notes": "Decor only, no collider is implied; the generator decides. Deck runs along Y, 3.5 wide between parapets. The foot is the stream bed: the deck ends are 2.3 above it, so sink the part 2.3 under the road or bank it meets. Clear span 12 between y = -6 and 6, springing 2.0 above the foot, crown of the arch 6.0, deck crown 6.6, parapet 0.9.",
+   "joints_model": {
+    "deck_end_back": [
+     0.0,
+     -13.0,
+     2.3
+    ],
+    "deck_end_front": [
+     0.0,
+     13.0,
+     2.3
+    ],
+    "deck_crown": [
+     0.0,
+     0.0,
+     6.6
+    ]
+   },
+   "joints_unity": {
+    "deck_end_back": [
+     0.0,
+     2.3,
+     -13.0
+    ],
+    "deck_end_front": [
+     0.0,
+     2.3,
+     13.0
+    ],
+    "deck_crown": [
+     0.0,
+     6.6,
+     0.0
+    ]
+   }
+  },
+  {
+   "key": "DriftTeaKitWallCornerOut",
+   "dims": [
+    1.5,
+    1.5,
+    2.25
+   ],
+   "raw": [
+    1.5,
+    1.5,
+    2.25
+   ],
+   "dims_ok": true,
+   "tris": 86,
+   "max": 340,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.75,
+    -0.75,
+    0.725
+   ],
+   "foot_z": -0.4,
+   "notes": "Section is DriftTeaWall's: bake with feet -0.4 like the wall tile, the road level is 0.4 above the foot. Course face on the outside of the turn. One wall arrives along +Y with its face on the -X side, the other leaves along +X with its face on the +Y side. Open ends at y = -1.5 and x = 1.5.",
+   "joints_model": {
+    "face_corner": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "open_end_1_face": [
+     0.0,
+     -1.5,
+     0.0
+    ],
+    "open_end_2_face": [
+     1.5,
+     0.0,
+     0.0
+    ]
+   },
+   "joints_unity": {
+    "face_corner": [
+     -0.75,
+     0.4,
+     0.75
+    ],
+    "open_end_1_face": [
+     -0.75,
+     0.4,
+     -0.75
+    ],
+    "open_end_2_face": [
+     0.75,
+     0.4,
+     0.75
+    ]
+   }
+  },
+  {
+   "key": "DriftTeaKitWallCornerIn",
+   "dims": [
+    2.22,
+    2.22,
+    2.25
+   ],
+   "raw": [
+    2.22,
+    2.22,
+    2.25
+   ],
+   "dims_ok": true,
+   "tris": 86,
+   "max": 340,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    -0.39,
+    -0.39,
+    0.725
+   ],
+   "foot_z": -0.4,
+   "notes": "Section is DriftTeaWall's: bake with feet -0.4 like the wall tile, the road level is 0.4 above the foot. Course face on the inside of the turn. One wall arrives along +Y with its face on the -X side, the other arrives along +X with its face on the -Y side. Open ends at y = -1.5 and x = -1.5.",
+   "joints_model": {
+    "face_corner": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "open_end_1_face": [
+     0.0,
+     -1.5,
+     0.0
+    ],
+    "open_end_2_face": [
+     -1.5,
+     0.0,
+     0.0
+    ]
+   },
+   "joints_unity": {
+    "face_corner": [
+     0.39,
+     0.4,
+     0.39
+    ],
+    "open_end_1_face": [
+     0.39,
+     0.4,
+     -1.11
+    ],
+    "open_end_2_face": [
+     -1.11,
+     0.4,
+     0.39
+    ]
+   }
+  },
+  {
+   "key": "DriftTeaKitWallEndA",
+   "dims": [
+    0.85,
+    2.0,
+    2.25
+   ],
+   "raw": [
+    0.85,
+    2.0,
+    2.25
+   ],
+   "dims_ok": true,
+   "tris": 72,
+   "max": 340,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.425,
+    0.0,
+    0.725
+   ],
+   "foot_z": -0.4,
+   "notes": "Section is DriftTeaWall's: bake with feet -0.4 like the wall tile, the road level is 0.4 above the foot. Course face at the box's min x, as the tile. Open end at y = -1, pier closes +Y.",
+   "joints_model": {
+    "open_end_face": [
+     0.0,
+     -1.0,
+     0.0
+    ]
+   },
+   "joints_unity": {
+    "open_end_face": [
+     -0.425,
+     0.4,
+     -1.0
+    ]
+   }
+  },
+  {
+   "key": "DriftTeaKitWallEndB",
+   "dims": [
+    0.85,
+    2.0,
+    2.25
+   ],
+   "raw": [
+    0.85,
+    2.0,
+    2.25
+   ],
+   "dims_ok": true,
+   "tris": 72,
+   "max": 340,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.425,
+    0.0,
+    0.725
+   ],
+   "foot_z": -0.4,
+   "notes": "Section is DriftTeaWall's: bake with feet -0.4 like the wall tile, the road level is 0.4 above the foot. Course face at the box's min x, as the tile. Open end at y = +1, pier closes -Y.",
+   "joints_model": {
+    "open_end_face": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "joints_unity": {
+    "open_end_face": [
+     -0.425,
+     0.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "DriftTeaKitFence",
+   "dims": [
+    0.2,
+    4.0,
+    1.25
+   ],
+   "raw": [
+    0.2,
+    4.0,
+    1.25
+   ],
+   "dims_ok": true,
+   "tris": 48,
+   "max": 200,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.0,
+    0.625
+   ],
+   "foot_z": 0.0,
+   "notes": "Runs along Y, 4 m pitch. Posts at y = -1.9 and 0.1, none at the +Y end: the next tile or DriftTeaKitFencePost closes it.",
+   "joints_model": {
+    "start": [
+     0.0,
+     -2.0,
+     0.0
+    ],
+    "end": [
+     0.0,
+     2.0,
+     0.0
+    ]
+   },
+   "joints_unity": {
+    "start": [
+     0.0,
+     0.0,
+     -2.0
+    ],
+    "end": [
+     0.0,
+     0.0,
+     2.0
+    ]
+   }
+  },
+  {
+   "key": "DriftTeaKitFencePost",
+   "dims": [
+    0.2,
+    0.2,
+    1.25
+   ],
+   "raw": [
+    0.2,
+    0.2,
+    1.25
+   ],
+   "dims_ok": true,
+   "tris": 12,
+   "max": 40,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.0,
+    0.625
+   ],
+   "foot_z": 0.0,
+   "notes": "The fence post alone. Put its centre 0.1 past a run's last tile."
+  },
+  {
+   "key": "DriftTeaKitGate",
+   "dims": [
+    0.9,
+    4.0,
+    2.9
+   ],
+   "raw": [
+    0.9,
+    4.0,
+    2.9
+   ],
+   "dims_ok": true,
+   "tris": 252,
+   "max": 600,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.0,
+    1.45
+   ],
+   "foot_z": 0.0,
+   "notes": "Runs along Y like the fence and takes one tile's place. Leaves are modelled closed; clear width between posts 3.2."
+  },
+  {
+   "key": "DriftTeaKitFountain",
+   "dims": [
+    1.5,
+    0.8,
+    2.0
+   ],
+   "raw": [
+    1.5,
+    0.8,
+    2.0
+   ],
+   "dims_ok": true,
+   "tris": 119,
+   "max": 400,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "foot_z": 0.0,
+   "notes": "Trough and spout face +Y, flat back at the box's min y: stand it against a wall or bank."
+  },
+  {
+   "key": "DriftTeaKitFactory",
+   "dims": [
+    40.0,
+    25.0,
+    18.0
+   ],
+   "raw": [
+    40.0,
+    25.0,
+    18.0
+   ],
+   "dims_ok": true,
+   "tris": 790,
+   "max": 4000,
+   "uv_in_cells": true,
+   "forward": "+Y (Unity +Z after DriftTeaBuilder's half turn)",
+   "model_centre": [
+    0.0,
+    0.0,
+    9.0
+   ],
+   "foot_z": 0.0,
+   "notes": "Far backdrop. Front (loading canopy, silos) faces +Y, chimney at the back left. Sawtooth glazing faces -X."
+  }
+ ]
+}

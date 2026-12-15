@@ -1,0 +1,752 @@
+{
+ "count": 21,
+ "pivot": "bounding box centre = trunk or base centre; foot = lowest point",
+ "snapped_colors": {
+  "#4A8A42": "#4A8442",
+  "#403326": "#3B322C",
+  "#5C452E": "#5A4332",
+  "#4C7A38": "#4F7A44",
+  "#6FA84A": "#6EAD4D",
+  "#8C8578": "#8D8478",
+  "#4A7838": "#3F7A3A",
+  "#A89F8C": "#9E9C94",
+  "#5B9040": "#579940"
+ },
+ "parts": [
+  {
+   "key": "DriftTeaKitSpruceTall",
+   "kind": "tree",
+   "far_look_of": null,
+   "dims": [
+    6.0,
+    6.0,
+    18.0
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    18.0
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    18.0
+   ],
+   "modelled_min": [
+    -3.0,
+    -3.0,
+    0.0
+   ],
+   "modelled_max": [
+    3.0,
+    3.0,
+    18.0
+   ],
+   "tris": 312,
+   "max": 900,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitSpruceTallLow",
+   "kind": "tree",
+   "far_look_of": "DriftTeaKitSpruceTall",
+   "dims": [
+    6.0,
+    6.0,
+    18.0
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    18.0
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    18.0
+   ],
+   "modelled_min": [
+    -3.0,
+    -3.0,
+    0.0
+   ],
+   "modelled_max": [
+    3.0,
+    3.0,
+    18.0
+   ],
+   "tris": 72,
+   "max": 80,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitSpruceMid",
+   "kind": "tree",
+   "far_look_of": null,
+   "dims": [
+    4.4,
+    4.4,
+    11.0
+   ],
+   "raw": [
+    4.4,
+    4.4,
+    11.0
+   ],
+   "measured": [
+    4.4,
+    4.4,
+    11.0
+   ],
+   "modelled_min": [
+    -2.2,
+    -2.2,
+    0.0
+   ],
+   "modelled_max": [
+    2.2,
+    2.2,
+    11.0
+   ],
+   "tris": 248,
+   "max": 900,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitSpruceMidLow",
+   "kind": "tree",
+   "far_look_of": "DriftTeaKitSpruceMid",
+   "dims": [
+    4.4,
+    4.4,
+    11.0
+   ],
+   "raw": [
+    4.4,
+    4.4,
+    11.0
+   ],
+   "measured": [
+    4.4,
+    4.4,
+    11.0
+   ],
+   "modelled_min": [
+    -2.2,
+    -2.2,
+    0.0
+   ],
+   "modelled_max": [
+    2.2,
+    2.2,
+    11.0
+   ],
+   "tris": 72,
+   "max": 80,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitSpruceYoung",
+   "kind": "tree",
+   "far_look_of": null,
+   "dims": [
+    2.8,
+    2.8,
+    5.5
+   ],
+   "raw": [
+    2.8,
+    2.8,
+    5.5
+   ],
+   "measured": [
+    2.8,
+    2.8,
+    5.5
+   ],
+   "modelled_min": [
+    -1.4,
+    -1.4,
+    0.0
+   ],
+   "modelled_max": [
+    1.4,
+    1.4,
+    5.5
+   ],
+   "tris": 184,
+   "max": 900,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitSpruceYoungLow",
+   "kind": "tree",
+   "far_look_of": "DriftTeaKitSpruceYoung",
+   "dims": [
+    2.8,
+    2.8,
+    5.5
+   ],
+   "raw": [
+    2.8,
+    2.8,
+    5.5
+   ],
+   "measured": [
+    2.8,
+    2.8,
+    5.5
+   ],
+   "modelled_min": [
+    -1.4,
+    -1.4,
+    0.0
+   ],
+   "modelled_max": [
+    1.4,
+    1.4,
+    5.5
+   ],
+   "tris": 72,
+   "max": 80,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitAlderA",
+   "kind": "tree",
+   "far_look_of": null,
+   "dims": [
+    6.0,
+    6.0,
+    13.0
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    13.0
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    13.0
+   ],
+   "modelled_min": [
+    -2.856,
+    -2.926,
+    0.0
+   ],
+   "modelled_max": [
+    2.943,
+    2.92,
+    13.0
+   ],
+   "tris": 318,
+   "max": 900,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitAlderALow",
+   "kind": "tree",
+   "far_look_of": "DriftTeaKitAlderA",
+   "dims": [
+    6.0,
+    6.0,
+    13.0
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    13.0
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    13.0
+   ],
+   "modelled_min": [
+    -3.084,
+    -2.784,
+    0.0
+   ],
+   "modelled_max": [
+    2.852,
+    2.766,
+    13.0
+   ],
+   "tris": 32,
+   "max": 80,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitAlderB",
+   "kind": "tree",
+   "far_look_of": null,
+   "dims": [
+    5.6,
+    5.6,
+    9.5
+   ],
+   "raw": [
+    5.6,
+    5.6,
+    9.5
+   ],
+   "measured": [
+    5.6,
+    5.6,
+    9.5
+   ],
+   "modelled_min": [
+    -2.714,
+    -2.857,
+    0.0
+   ],
+   "modelled_max": [
+    2.826,
+    2.671,
+    9.5
+   ],
+   "tris": 276,
+   "max": 900,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitAlderBLow",
+   "kind": "tree",
+   "far_look_of": "DriftTeaKitAlderB",
+   "dims": [
+    5.6,
+    5.6,
+    9.5
+   ],
+   "raw": [
+    5.6,
+    5.6,
+    9.5
+   ],
+   "measured": [
+    5.6,
+    5.6,
+    9.5
+   ],
+   "modelled_min": [
+    -2.478,
+    -2.806,
+    0.0
+   ],
+   "modelled_max": [
+    2.48,
+    2.932,
+    9.5
+   ],
+   "tris": 32,
+   "max": 80,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitChestnut",
+   "kind": "tree",
+   "far_look_of": null,
+   "dims": [
+    11.0,
+    11.0,
+    12.0
+   ],
+   "raw": [
+    11.0,
+    11.0,
+    12.0
+   ],
+   "measured": [
+    11.0,
+    11.0,
+    12.0
+   ],
+   "modelled_min": [
+    -5.602,
+    -5.513,
+    0.0
+   ],
+   "modelled_max": [
+    5.308,
+    5.137,
+    12.0
+   ],
+   "tris": 331,
+   "max": 900,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitChestnutLow",
+   "kind": "tree",
+   "far_look_of": "DriftTeaKitChestnut",
+   "dims": [
+    11.0,
+    11.0,
+    12.0
+   ],
+   "raw": [
+    11.0,
+    11.0,
+    12.0
+   ],
+   "measured": [
+    11.0,
+    11.0,
+    12.0
+   ],
+   "modelled_min": [
+    -5.67,
+    -5.405,
+    0.0
+   ],
+   "modelled_max": [
+    5.344,
+    5.011,
+    12.0
+   ],
+   "tris": 112,
+   "max": 140,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitHazel",
+   "kind": "bush",
+   "far_look_of": null,
+   "dims": [
+    4.2,
+    4.2,
+    3.6
+   ],
+   "raw": [
+    4.2,
+    4.2,
+    3.6
+   ],
+   "measured": [
+    4.2,
+    4.2,
+    3.6
+   ],
+   "modelled_min": [
+    -1.996,
+    -2.109,
+    0.0
+   ],
+   "modelled_max": [
+    1.973,
+    2.047,
+    3.6
+   ],
+   "tris": 264,
+   "max": 400,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitHazelLow",
+   "kind": "bush",
+   "far_look_of": "DriftTeaKitHazel",
+   "dims": [
+    4.2,
+    4.2,
+    3.6
+   ],
+   "raw": [
+    4.2,
+    4.2,
+    3.6
+   ],
+   "measured": [
+    4.2,
+    4.2,
+    3.6
+   ],
+   "modelled_min": [
+    -1.99,
+    -2.181,
+    0.0
+   ],
+   "modelled_max": [
+    2.091,
+    2.161,
+    3.6
+   ],
+   "tris": 108,
+   "max": 120,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitTeaBush",
+   "kind": "bush",
+   "far_look_of": null,
+   "dims": [
+    1.1,
+    1.1,
+    0.9
+   ],
+   "raw": [
+    1.1,
+    1.1,
+    0.9
+   ],
+   "measured": [
+    1.1,
+    1.1,
+    0.9
+   ],
+   "modelled_min": [
+    -0.521,
+    -0.509,
+    0.0
+   ],
+   "modelled_max": [
+    0.533,
+    0.532,
+    0.9
+   ],
+   "tris": 56,
+   "max": 400,
+   "uv_in_cells": true,
+   "grass_up_tris": 8,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitTeaRowEnd",
+   "kind": "tile",
+   "far_look_of": null,
+   "dims": [
+    3.0,
+    2.5,
+    1.2
+   ],
+   "raw": [
+    3.0,
+    2.5,
+    1.2
+   ],
+   "measured": [
+    3.0,
+    2.5,
+    1.2
+   ],
+   "modelled_min": [
+    -1.5,
+    -1.25,
+    0.0
+   ],
+   "modelled_max": [
+    1.5,
+    1.25,
+    1.2
+   ],
+   "tris": 70,
+   "max": 400,
+   "uv_in_cells": true,
+   "grass_up_tris": 16,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitRhododendron",
+   "kind": "bush",
+   "far_look_of": null,
+   "dims": [
+    2.6,
+    2.4,
+    2.0
+   ],
+   "raw": [
+    2.6,
+    2.4,
+    2.0
+   ],
+   "measured": [
+    2.6,
+    2.4,
+    2.0
+   ],
+   "modelled_min": [
+    -1.283,
+    -1.173,
+    0.0
+   ],
+   "modelled_max": [
+    1.296,
+    1.199,
+    2.02
+   ],
+   "tris": 220,
+   "max": 400,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitFern",
+   "kind": "bush",
+   "far_look_of": null,
+   "dims": [
+    1.5,
+    1.5,
+    0.8
+   ],
+   "raw": [
+    1.5,
+    1.5,
+    0.8
+   ],
+   "measured": [
+    1.5,
+    1.5,
+    0.8
+   ],
+   "modelled_min": [
+    -0.749,
+    -0.749,
+    0.0
+   ],
+   "modelled_max": [
+    0.75,
+    0.749,
+    0.783
+   ],
+   "tris": 60,
+   "max": 400,
+   "uv_in_cells": true,
+   "grass_up_tris": 0,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitBoulderS",
+   "kind": "rock",
+   "far_look_of": null,
+   "dims": [
+    1.5,
+    1.3,
+    1.0
+   ],
+   "raw": [
+    1.5,
+    1.3,
+    1.0
+   ],
+   "measured": [
+    1.5,
+    1.3,
+    1.0
+   ],
+   "modelled_min": [
+    -0.757,
+    -0.677,
+    0.0
+   ],
+   "modelled_max": [
+    0.761,
+    0.651,
+    1.0
+   ],
+   "tris": 60,
+   "max": 200,
+   "uv_in_cells": true,
+   "grass_up_tris": 12,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitBoulderL",
+   "kind": "rock",
+   "far_look_of": null,
+   "dims": [
+    3.0,
+    2.6,
+    2.1
+   ],
+   "raw": [
+    3.0,
+    2.6,
+    2.1
+   ],
+   "measured": [
+    3.0,
+    2.6,
+    2.1
+   ],
+   "modelled_min": [
+    -1.54,
+    -1.292,
+    0.0
+   ],
+   "modelled_max": [
+    1.548,
+    1.3,
+    2.1
+   ],
+   "tris": 95,
+   "max": 200,
+   "uv_in_cells": true,
+   "grass_up_tris": 15,
+   "inward_islands": 0
+  },
+  {
+   "key": "DriftTeaKitCascade",
+   "kind": "rock",
+   "far_look_of": null,
+   "dims": [
+    6.0,
+    4.5,
+    3.4
+   ],
+   "raw": [
+    6.0,
+    4.5,
+    3.4
+   ],
+   "measured": [
+    6.0,
+    4.5,
+    3.4
+   ],
+   "modelled_min": [
+    -3.083,
+    -2.25,
+    0.0
+   ],
+   "modelled_max": [
+    2.933,
+    2.25,
+    3.4
+   ],
+   "tris": 220,
+   "max": 320,
+   "uv_in_cells": true,
+   "grass_up_tris": 31,
+   "inward_islands": 0
+  }
+ ]
+}
