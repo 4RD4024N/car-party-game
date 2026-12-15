@@ -236,6 +236,7 @@ namespace CarParty.Cars
         Transform leanBody;
         Vector3 leanBodyPosition;
         Quaternion leanBodyRotation;
+        Vector3 leanBodyScale;
         Vector3 smoothedAcceleration;
         Vector2 lean;           // x pitch, y roll (degrees)
         Vector2 leanVelocity;
@@ -982,7 +983,7 @@ namespace CarParty.Cars
         public Matrix4x4 UnleanedBodyFrame()
         {
             if (!leanBody || !leanBody.parent) return transform.worldToLocalMatrix;
-            var rest = Matrix4x4.TRS(leanBodyPosition, leanBodyRotation, leanBody.localScale);
+            var rest = Matrix4x4.TRS(leanBodyPosition, leanBodyRotation, leanBodyScale);
             return transform.worldToLocalMatrix * leanBody.parent.localToWorldMatrix * rest * leanBody.worldToLocalMatrix;
         }
 
@@ -996,6 +997,7 @@ namespace CarParty.Cars
             if (!body) return;
             leanBodyPosition = body.localPosition;
             leanBodyRotation = body.localRotation;
+            leanBodyScale = body.localScale;
             lean = leanVelocity = Vector2.zero;
             if (HoodCameraAnchor) HoodCameraLocal = transform.InverseTransformPoint(HoodCameraAnchor.position);
         }
