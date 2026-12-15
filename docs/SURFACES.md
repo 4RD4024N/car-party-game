@@ -16,16 +16,17 @@ taranmaz ve tag'lenmez. Bir haritada yanlış zemin fark edersen söyle, topluca
 |---|---|---|
 | 1 | `DriveSurfaceTag` (nesnede ya da üstünde) | Collider baştan sona tek zemin |
 | 2 | `IDriveSurfaceProvider` (collider'ın yanında) | Aynı collider'da noktaya göre değişen zemin |
-| 3 | Collider, üst nesne ya da materyal adındaki anahtar kelime | Yalnızca eski haritalar |
-| 4 | Doku ya da renk tahmini (yeşil: çim, kahverengi: toprak) | Son çare; yalnızca görüntü ve ses, tutuş asfalt kalır |
-| 5 | `fallback`: asfalt | Hiçbir şey bulunamadı |
+| 3 | `MapGrounds` (mesh'in üçgenlerine işlenmiş zemin) | Bütün zemini tek mesh olan, paletle boyanmış modelli harita |
+| 4 | Collider, üst nesne ya da materyal adındaki anahtar kelime | Yalnızca eski haritalar |
+| 5 | Doku ya da renk tahmini (yeşil: çim, kahverengi: toprak) | Son çare; yalnızca görüntü ve ses, tutuş asfalt kalır |
+| 6 | `fallback`: asfalt | Hiçbir şey bulunamadı |
 
 Zemin türleri `Assets/_Game/Resources/DriveSurfaces` altındaki asset'lerdir (Asphalt, Kerb, Grass, Gravel, Sand, Dirt, Concrete,
 Pitch, Wood, Metal, Stone, Snow, Ice), listesi `DriveSurfaceRegistry.asset`'tedir.
 
 ## Kurallar
 
-1. **Yeni haritada 1 ya da 2 kullanılır.** 3, 4 ve 5 yeni iş için geçerli yol değildir.
+1. **Yeni haritada 1, 2 ya da 3 kullanılır.** 4, 5 ve 6 yeni iş için geçerli yol değildir.
 2. Zemin, türüne göre ayrı collider'lara bölünür ve her birine `DriveSurfaceTag.Set(nesne, yüzey)` verilir. Bölünemiyorsa
    (terrain, bantlı yol) provider yazılır. Örnekler: `TrackDriveSurfaceProvider` (pist bantları), `CombatTerrainSurfaces` (terrain).
 3. Provider emin olmadığı noktada `null` döner, yanlış zemin uydurmaz.
@@ -35,6 +36,16 @@ Pitch, Wood, Metal, Stone, Snow, Ice), listesi `DriveSurfaceRegistry.asset`'tedi
    çime dönünce) zemin de kontrol edilir; renk ya da ton ayarı bunu gerektirmez.
 7. Tutuşu bütün haritada eşit kalması gereken modda zemin silinmez; sahneye `DriveSurfaceScene` konur ve `physicsStrength` 0 yapılır.
    Ses, toz ve iz yine çalışır.
+
+## Tek mesh'li modelli harita (MapGrounds)
+
+Çim, yol ve kum aynı mesh'teyse materyal adı bütün haritayı tek zemin yapar (`CtfGolf_Turf`: taş yol da çim gibi sürülüyordu).
+Bu haritalarda hangi palet renginin hangi zemin olduğu `Scripts/Editor/MapGroundsBaker.cs` içindeki tabloya yazılır. Renklerin anlamı
+modelin `ArtSource/Maps/_build` betiğindedir.
+
+- `drives: true` ise tutuş da değişir. `false` ise yalnızca ses, toz ve iz değişir, tutuş asfalt kalır (mod dengesi).
+- Tablo değişince **Car Party → Surfaces → Bake Map Grounds** çalıştırılır. Model yeniden içe aktarılınca kendisi çalışır.
+- Tabloda olmayan renk konsola uyarı yazar ve asfalt sayılır.
 
 ## İstenen zemin yoksa
 
