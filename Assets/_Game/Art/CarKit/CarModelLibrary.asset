@@ -693,6 +693,7 @@ MonoBehaviour:
       throttleSoftness: 0.2
       bodyRollPerG: 4
       bodyPitchPerG: 2.2
+      freeBodyLean: 1
       gearCount: 3
       shiftTime: 0.42
       zeroToHundred: 4.47

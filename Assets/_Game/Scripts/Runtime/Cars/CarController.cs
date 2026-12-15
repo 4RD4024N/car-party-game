@@ -1860,7 +1860,7 @@ namespace CarParty.Cars
 
             float shudder = launch.Shudder(Time.time) * launchLean;
             Quaternion tilt = Quaternion.Euler(lean.x + .65f * shudder, -2.6f * launch.tail, lean.y + .85f * shudder);
-            float fit = ArchFit(tilt);
+            float fit = tuning != null && tuning.freeBodyLean ? 1f : ArchFit(tilt);
             if (fit < 1f) tilt = Quaternion.Euler(fit * (lean.x + .65f * shudder), -2.6f * launch.tail, fit * (lean.y + .85f * shudder));
             leanBody.localRotation = tilt * leanBodyRotation;
             leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot);

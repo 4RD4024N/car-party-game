@@ -76,6 +76,8 @@ namespace CarParty.Cars
         public float bodyRollPerG = 2.5f;
         [Tooltip("Degrees the nose dives under braking (and squats under power) per g.")]
         public float bodyPitchPerG = 1.2f;
+        [Tooltip("The body sways its full lean even where a tyre then shows through its arch. Off: the lean is cut to the arch's room.")]
+        public bool freeBodyLean;
 
         [Header("Gearbox")]
         [Tooltip("Forward gears (1: a single-speed electric).")]

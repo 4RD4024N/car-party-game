@@ -226,7 +226,7 @@ namespace CarParty.EditorTools
                 massScale = 1.25f, powerScale = 1.68f, gripScale = 0.88f, steerScale = 0.88f,
                 suspensionScale = 0.85f, centerOfMassOffset = 0.04f, frontDriveShare = 0f, topSpeedScale = 1.09f,
                 boostScale = 0.54f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 3, shiftTime = 0.42f,
-                antiRollScale = 0.75f, bodyRollPerG = 4f, bodyPitchPerG = 2.2f,
+                antiRollScale = 0.75f, bodyRollPerG = 4f, bodyPitchPerG = 2.2f, freeBodyLean = true,
                 engineSound = EngineSound.V8, idlePitch = 0.5f, maxPitch = 1.8f, engineVolume = 1.25f,
                 engineRecording = "dodge-charger-1969",
                 engineDepth = 0.78f,
