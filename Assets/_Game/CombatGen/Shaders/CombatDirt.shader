@@ -37,7 +37,6 @@ Shader "CarParty/Combat Dirt"
             float _Ruts, _Stones, _Relief, _EdgeReach, _Shoulder, _Seam, _DetailFar;
         CBUFFER_END
 
-        // only the land's earth is taken from the shared ground
         #define _GrassLush half4(0, 0, 0, 1)
         #define _GrassDry half4(0, 0, 0, 1)
         #define _GrassDark half4(0, 0, 0, 1)
@@ -53,7 +52,6 @@ Shader "CarParty/Combat Dirt"
         #include "Assets/_Game/Shaders/RaceShared.hlsl"
         #include "Assets/_Game/Shaders/RaceGround.hlsl"
 
-        // how packed the road is here (0 loose, 1 in a rut): two lanes of wheel pairs, each wandering on its own
         float Packing(float middle, float along, float halfWidth, out float rut, out float lane)
         {
             rut = 0.0;
@@ -71,7 +69,6 @@ Shader "CarParty/Combat Dirt"
             return saturate(rut + lane * 0.45);
         }
 
-        // a stone in some of the half-metre cells: how much of one is here, and its tone
         float Pebble(float2 w, float size, float share, out float tone)
         {
             float2 q = w / size, cell = floor(q), f = frac(q) - 0.5;
@@ -156,21 +153,18 @@ Shader "CarParty/Combat Dirt"
                 float grain = lerp(0.5, MapNoise(w * 9.0 + 0.7), fine);
                 float3 albedo = lerp(_Earth.rgb, _EarthDark.rgb, smoothstep(0.42, 0.72, drift * 0.8 + clump * 0.2) * 0.75);
                 albedo = lerp(albedo, _Packed.rgb, packed * 0.85);
-                // the ruts' walls in their own shade, tyre lines along them
                 float wall = saturate(rut * (1.0 - rut) * 4.0);
                 albedo *= 1.0 - 0.16 * wall * _Ruts;
                 float lines = lerp(0.5, MapNoise(float2(middle * 7.0, along * 0.16)), small);
                 albedo *= 1.0 + (lines - 0.5) * 0.22 * lane * _Ruts;
                 albedo *= (0.92 + 0.16 * clump) * (0.94 + 0.12 * grain);
 
-                // loose stones where no wheel sweeps them away, heaped towards the edge
                 float loose = (1.0 - packed) * (0.35 + 0.65 * smoothstep(halfWidth * 0.5, 0.0, edge)) * smoothstep(0.35, 0.6, MapFbm(w * 0.09 + 21.0));
                 float toneA, toneB;
                 float stones = max(Pebble(w, 0.36, 0.3 * loose, toneA), Pebble(w + 3.7, 0.17, 0.55 * loose, toneB) * 0.7) * small * _Stones * 2.0;
                 stones = saturate(stones);
                 albedo = lerp(albedo, _RockColor.rgb * (0.72 + 0.4 * toneA), stones * 0.7);
 
-                // the land's earth eats in from the edge in tongues
                 float ragged = (MapFbm(float2(along * 0.22, sign(middle) * 4.0 + edge * 0.5)) - 0.5) * 1.7 + (MapNoise(w * 2.3) - 0.5) * 0.5;
                 float in01 = _EdgeReach > 0.01 ? smoothstep(0.1, 0.8, edge / _EdgeReach + ragged * 0.6) : 1.0;
                 in01 = _Shoulder > 0.5 ? 0.0 : _Seam > 0.5 ? 1.0 : in01;
@@ -190,7 +184,6 @@ Shader "CarParty/Combat Dirt"
                 float alpha = 1.0;
                 if (_Seam > 0.5)
                 {
-                    // crumbs, not a fade
                     float crumb = MapNoise(w * 2.1 + 4.0) * 0.55 + lerp(0.5, MapNoise(w * 8.0), small) * 0.45;
                     alpha = smoothstep(crumb - 0.12, crumb + 0.12, input.normalAlpha.w * 1.24 - 0.12);
                 }

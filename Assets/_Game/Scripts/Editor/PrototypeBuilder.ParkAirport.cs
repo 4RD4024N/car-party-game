@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>PARK USTASI's Map_Park_Airport: an airport's car park by day, built from ParkAirport.fbx with hall view, gate rig, its own materials and map links</summary>
+    /// <summary>PARK USTASI's Map_Park_Airport: daytime airport car park from ParkAirport.fbx, with hall view, gate rig, materials, map links</summary>
     public static partial class PrototypeBuilder
     {
         const int ParkAirportVersion = 1;
@@ -21,16 +21,16 @@ namespace CarParty.EditorTools
         const string ParkAirportStampPrefix = "ParkAirport #";
         const string ParkAirportStills = "Recordings/ParkAirport";
 
-        // ParkingMode.center: its fall check and every map work round it
+        // ParkingMode.center: fall check and every map work round it
         static readonly Vector3 ParkAirportOrigin = new(-1200f, 300f, 2400f);
 
         // lot extent from its middle (ParkAirport.py XW, YW, WALL_T, CH). Unity x = Blender -x, z = -y:
-        // the fence's outer face on three sides, the terminal's front (just before its fins) on -Z, the cut corners on +Z
+        // fence outer face on three sides, terminal front (just before its fins) on -Z, cut corners on +Z
         const float ParkAirportHalfX = 88.7f, ParkAirportSouthZ = 56.7f, ParkAirportNorthZ = 56.5f, ParkAirportCorner = 16f;
-        // the road's way in, shut: its middle on the -X fence and its width (ParkAirport.py ENTRY_Y0, ENTRY_Y1)
+        // road way in, shut: middle on the -X fence and its width (ParkAirport.py ENTRY_Y0, ENTRY_Y1)
         const float ParkAirportEntryZ = 22f, ParkAirportEntryWidth = 10f;
 
-        // a clear midday, the sun from behind the lot onto the terminal's front
+        // clear midday, sun from behind the lot onto the terminal front
         static readonly Vector3 ParkAirportSun = new(50f, 200f, 0f);
         static readonly Color ParkAirportSunColour = new(1f, 0.96f, 0.86f);
         static readonly Color ParkAirportHaze = new(0.72f, 0.82f, 0.94f);
@@ -48,7 +48,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(hash + "|v" + ParkAirportVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>Model present, scene missing or built from another model / another version</summary>
+        /// <summary>Scene missing or stale against model or version</summary>
         public static bool ParkAirportOutOfDate()
         {
             if (!File.Exists(ParkAirportModelPath)) return false;
@@ -106,7 +106,7 @@ namespace CarParty.EditorTools
                 from ? Vector3.ProjectOnPlane(from.forward, Vector3.up).normalized : Vector3.forward);
             EditorUtility.SetDirty(rig);
 
-            // floor of the world: big trigger far below
+            // kill trigger far below
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root.transform, false);
             kill.transform.position = ParkAirportOrigin + Vector3.down * 30f;
@@ -130,7 +130,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkAirportScene} built: {bays} bays, {starts} starts, {gates.Length} gates.");
         }
 
-        // bays and starts from markers, one unbatched lamp a bay
+        // bays and starts from markers, one unbatched lamp per bay
         static void ParkAirportHall(ParkingHallView hall)
         {
             var root = hall.transform;
@@ -162,7 +162,7 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(hall);
         }
 
-        // keeps everyone in: floor slab, wall shell, the shut way in, sky lid
+        // keeps everyone in: floor slab, wall shell, shut way in, sky lid
         static void ParkAirportCage(Transform root)
         {
             void Box(string name, Vector3 local, Vector3 size, bool seen = false)
@@ -175,7 +175,7 @@ namespace CarParty.EditorTools
             }
 
             float middleZ = (ParkAirportSouthZ - ParkAirportNorthZ) * 0.5f, lengthZ = ParkAirportSouthZ + ParkAirportNorthZ;
-            // top just under the mesh floor, only matters to what got through it
+            // top just under the mesh floor, for what got through it
             Box("FloorSlab", new Vector3(0f, -2.03f, middleZ), new Vector3(ParkAirportHalfX * 2f + 2f, 4f, lengthZ + 2f), seen: true);
             const float T = 2f, H = 40f;
             float y = H * 0.5f - 1f;
@@ -183,7 +183,7 @@ namespace CarParty.EditorTools
             Box("Shell -X", new Vector3(-ParkAirportHalfX - T * 0.5f, y, middleZ), new Vector3(T, H, lengthZ + T * 2f));
             Box("Shell +Z", new Vector3(0f, y, ParkAirportSouthZ + T * 0.5f), new Vector3(ParkAirportHalfX * 2f, H, T));
             Box("Shell -Z", new Vector3(0f, y, -ParkAirportNorthZ - T * 0.5f), new Vector3(ParkAirportHalfX * 2f, H, T));
-            // The cut corners on +Z (the fence from (88, 40) to (72, 56)): nobody lands in the triangle behind them.
+            // cut corners on +Z (fence from (88, 40) to (72, 56)): nobody lands in the triangle behind
             float inner = ParkAirportHalfX - 0.7f, far = ParkAirportSouthZ - 0.7f;
             foreach (float sx in new[] { 1f, -1f })
             {
@@ -196,13 +196,13 @@ namespace CarParty.EditorTools
                 corner.AddComponent<BoxCollider>().size = new Vector3(T, H, (b - a).magnitude + 3f);
                 corner.AddComponent<CameraPassThrough>();
             }
-            // The gap the road comes in by, shut at the fence's line behind its bollards.
+            // gap the road comes in by, shut at the fence line behind its bollards
             Box("Entry barrier", new Vector3(-ParkAirportHalfX + 0.35f, 6f, ParkAirportEntryZ), new Vector3(0.7f, 12f, ParkAirportEntryWidth + 0.6f));
             // named so the hall view adds no 5.2 m garage ceiling
             Box("CeilingCollision", new Vector3(0f, 26f, middleZ), new Vector3(ParkAirportHalfX * 2f + 4f, 2f, lengthZ + 4f));
         }
 
-        // the zone's gates: each arm, its signals, and the wall the rig puts across it while it is shut
+        // zone gates: each arm, its signals, and the wall the rig puts across it while shut
         static ParkAirportRig.Gate[] ParkAirportGates(Transform root)
         {
             var gates = new List<ParkAirportRig.Gate>();
@@ -232,14 +232,14 @@ namespace CarParty.EditorTools
                     block = box,
                     stop = stop ? stop.GetComponent<Renderer>() : null,
                     go = go ? go.GetComponent<Renderer>() : null,
-                    // the two gates on the long fences open together, the two on the short ones half a timetable later: one pair is always open
+                    // the two long-fence gates open together, the two short ones half a timetable later: one pair always open
                     offset = key is "N" or "S" ? 0f : ParkAirportRig.Period * 0.5f,
                 });
             }
             return gates.ToArray();
         }
 
-        // one lamp material for every bay (the hall view colours each by a property block)
+        // one lamp material for every bay (hall view colours each by property block)
         static Material ParkAirportLampMaterial()
         {
             var m = MapShaderMaterial("ParkAirport_BayLamp", "Universal Render Pipeline/Lit");
@@ -252,12 +252,12 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // the map's own materials, each an asset beside the model so its shader goes into the build with the scene
+        // map's own materials, assets beside the model so the shader goes into the build
         static void ParkAirportLook(GameObject root)
         {
             var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
 
-            // the lot: the palette's own surfaces as everywhere, weathered harder and bleached by the sun
+            // lot: palette surfaces as everywhere, weathered harder and sun-bleached
             var asphalt = MapShaderMaterial("ParkAirport_Asphalt", "CarParty/Surface Triplanar");
             asphalt.CopyPropertiesFromMaterial(PaletteMaterial());
             asphalt.SetColor("_BaseColor", new Color(1.12f, 1.1f, 1.05f));
@@ -307,7 +307,7 @@ namespace CarParty.EditorTools
                 ParkAirportHaze, ParkAirportFog, ParkAirportSky, ParkAirportAmbientSky, ParkAirportAmbientEquator, ParkAirportAmbientGround, 1.05f);
         }
 
-        // numbers once more in the built scene: floor under starts and bays, lamps at the bays' heads, every gate with its parts
+        // re-check the built scene: floor, bay lamps, gate parts
         static void ParkAirportValidate(ParkingHallView hall, ParkAirportRig.Gate[] gates)
         {
             Physics.SyncTransforms();
@@ -339,7 +339,7 @@ namespace CarParty.EditorTools
             if (problems == 0) Debug.Log($"[CarParty] {ParkAirportScene}: starts and bays on the floor, gates whole.");
         }
 
-        /// <summary>Batch mode entry: builds the scene if its model changed, then renders three stills of it into Recordings/ParkAirport (outside Assets)</summary>
+        /// <summary>Batch mode: builds the scene if its model changed, then renders three stills into Recordings/ParkAirport (outside Assets)</summary>
         public static void ParkAirportStillsFromCommandLine()
         {
             BuildParkAirportIfOutOfDate();
@@ -352,7 +352,7 @@ namespace CarParty.EditorTools
             var root = Object.FindAnyObjectByType<ParkingHallView>().transform;
             Directory.CreateDirectory(ParkAirportStills);
 
-            // the map's light is put on by DriftAtmosphere in play; here its numbers by hand (nothing of this is saved)
+            // map light is put on by DriftAtmosphere in play; set by hand here, nothing saved
             var sun = new GameObject("Stills sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.transform.rotation = Quaternion.Euler(ParkAirportSun);
@@ -368,7 +368,7 @@ namespace CarParty.EditorTools
             RenderSettings.ambientEquatorColor = ParkAirportAmbientEquator;
             RenderSettings.ambientGroundColor = ParkAirportAmbientGround;
 
-            // gate N as it stands open (the rig's turn: about the arm's side axis), its stop signal off; the others shut, their go signals off
+            // gate N open (rig turns about the arm's side axis), stop signal off; others shut, go signals off
             foreach (var marker in FindAllPrefixed(root, "MK_GATE_"))
             {
                 string key = marker.name.Substring("MK_GATE_".Length, 1);

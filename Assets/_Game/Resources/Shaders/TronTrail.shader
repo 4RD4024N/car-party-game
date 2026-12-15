@@ -42,7 +42,6 @@ Shader "CarParty/Tron Trail"
         V Vert(A v)
         {
             V o;
-            // sinking pieces ride the waves less
             float topness = v.face.x > 0.5 ? 1.0 : v.uv.y;
             float3 positionOS = v.positionOS.xyz;
             positionOS.y += topness * Wave(v.uv.x, _Time.y * _WaveSpeed) * _WaveHeight * v.color.a;
@@ -76,7 +75,6 @@ Shader "CarParty/Tron Trail"
             return Noise(p) * 0.65 + Noise(p * 2.03 + 17.1) * 0.35;
         }
 
-        // capillaries: ridged noise lines, sharpened
         float Veins(float2 p)
         {
             float a = 1.0 - abs(Noise(p) * 2.0 - 1.0);
@@ -163,7 +161,6 @@ Shader "CarParty/Tron Trail"
             ENDHLSL
         }
 
-        // colour on that surface only
         Pass
         {
             Name "TrailColour"

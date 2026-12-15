@@ -20,7 +20,7 @@ for o in bpy.data.objects:
     if o.name.startswith("COL_") or o.name.startswith("MK_"):
         o.hide_render = True
 
-# render-only overlay: 8 car footprints (2.2 x 5.2, numbered) and the hill ring, built from the markers
+# render-only overlay: car footprints and hill ring from the markers
 OVL = []
 def _ovl_mat(name, rgb):
     m = bpy.data.materials.new(name)

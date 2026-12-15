@@ -99,7 +99,7 @@ def circle(n, r, cx=0.0, cy=0.0, a0=0.0):
     return [(cx + r * math.cos(a0 + 2 * PI * i / n), cy + r * math.sin(a0 + 2 * PI * i / n)) for i in range(n)]
 
 class Frame:
-    """An MB seen from a turned, moved frame: local (a, b, z), a along the given angle. Takes every helper below and MB.box (chamfered)."""
+    """An MB seen from a turned, moved frame: local (a, b, z), a along the given angle."""
     def __init__(self, mb, cx=0.0, cy=0.0, deg=0.0, cz=0.0):
         self.mb, self.cx, self.cy, self.cz = mb, cx, cy, cz
         self.ca, self.sa = math.cos(math.radians(deg)), math.sin(math.radians(deg))

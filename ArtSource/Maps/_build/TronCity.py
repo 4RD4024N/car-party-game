@@ -145,7 +145,6 @@ def rect(mb, x0, x1, y0, y1, col, z):
 
 
 def dashes(mb, along_y, c, a, b, w, dash, gap, col, z, skip=None):
-    """A dashed line at x = c running along y, or at y = c along x."""
     t = a
     while t < b - 1e-6:
         e = min(t + dash, b)
@@ -158,7 +157,6 @@ def dashes(mb, along_y, c, a, b, w, dash, gap, col, z, skip=None):
 
 
 def square_line(mb, r, w, col, z):
-    """The outline of a square of half size r, w wide, no overlap at the corners."""
     rect(mb, -r - w / 2, r + w / 2, r - w / 2, r + w / 2, col, z)
     rect(mb, -r - w / 2, r + w / 2, -r - w / 2, -r + w / 2, col, z)
     rect(mb, r - w / 2, r + w / 2, -r + w / 2, r - w / 2, col, z)
@@ -178,7 +176,6 @@ def floor(mb):
         mb.face([(s * DECK, -DECK, -1.6), (s * DECK, DECK, -1.6), (s * DECK, DECK, 0.0), (s * DECK, -DECK, 0.0)], SKIRT, hint=(s, 0, 0))
         mb.face([(-DECK, s * DECK, -1.6), (DECK, s * DECK, -1.6), (DECK, s * DECK, 0.0), (-DECK, s * DECK, 0.0)], SKIRT, hint=(0, s, 0))
 
-    # puddles: fans, so the shader can let the water thin out towards the rim (it shows the signs in the wet by itself)
     z = 0.008
     mb.kind = K_POOL
     for k in range(46):
@@ -198,21 +195,18 @@ def floor(mb):
             flat(mb, [(cx, cy), pts[i], pts[(i + 1) % 9]], col, z)
     mb.kind = K_PLAIN
 
-    # the street grid: a boulevard each way through the middle (open where they cross), a street at 30 and at 60
     z = 0.012
     for s in (-1, 1):
         for along in (True, False):
             dashes(mb, along, s * 9.0, -84.0, 84.0, 0.25, 4.0, 5.0, LANE, z, skip=lambda a, b: a < 13.0 and b > -13.0)
             dashes(mb, along, s * 30.0, -84.0, 84.0, 0.22, 4.0, 5.0, LANE_D, z)
             dashes(mb, along, s * 60.0, -84.0, 84.0, 0.22, 4.0, 5.0, LANE_D, z)
-    # crossings on the four arms
     for s in (-1, 1):
         for i in range(12):
             c = -7.7 + i * 1.4
             a, b = min(s * 26.6, s * 29.4), max(s * 26.6, s * 29.4)
             rect(mb, c - 0.3, c + 0.3, a, b, ZEBRA, z)
             rect(mb, a, b, c - 0.3, c + 0.3, ZEBRA, z)
-    # bays along the border
     for i in range(-24, 25):
         t = i * 3.2
         for s in (-1, 1):
@@ -228,7 +222,6 @@ def floor(mb):
         flat(mb, [(11.8 * math.cos(a0), 11.8 * math.sin(a0)), (12.2 * math.cos(a0), 12.2 * math.sin(a0)),
                   (12.2 * math.cos(a1), 12.2 * math.sin(a1)), (11.8 * math.cos(a1), 11.8 * math.sin(a1))], RING, z)
 
-    # kerb round the deck, behind the edge
     for s in (-1, 1):
         F.bs(mb, s * 100.0, s * DECK, -DECK, DECK, 0.0, 1.4, KERB, top=KERB_T, skip=("-z",))
         F.bs(mb, -100.0, 100.0, s * 100.0, s * DECK, 0.0, 1.4, KERB, top=KERB_T, skip=("-z",))
@@ -263,7 +256,6 @@ def band(gl, hx, hy, z0, z1, col, out=0.03):
 
 
 def slots(mb, hx, hy, z0, z1, n, col, margin=0.35, out=0.012):
-    """n dark louvre slots on each side of a box."""
     step = (z1 - z0) / n
     for k in range(n):
         a, b = z0 + k * step + step * 0.25, z0 + (k + 1) * step - step * 0.25
@@ -299,7 +291,6 @@ def kiosk(mb, gl):
     F.b2(mb, -hx, hx, -hy, hy, 3.0, 3.3, STEEL_L, top=PLINTH)
     gl.kind = K_WINDOW
     for s in (-1, 1):
-        # shutter frame round the panes, a door on each end
         x = s * (bx + 0.012)
         mb.face([(x, -by + 0.5, 0.9), (x, by - 0.5, 0.9), (x, by - 0.5, 2.6), (x, -by + 0.5, 2.6)], SLOT, hint=(s, 0, 0))
         y = s * (by + 0.012)
@@ -342,10 +333,8 @@ def block(mb, gl):
             y = s * (hy + 0.03)
             if k != 1:
                 gl.face([(c - 1.0, y, 1.3), (c + 1.0, y, 1.3), (c + 1.0, y, 2.7), (c - 1.0, y, 2.7)], col, hint=(0, s, 0))
-        # doorway
         y = s * (hy + 0.012)
         mb.face([(-0.9, y, 0.0), (0.9, y, 0.0), (0.9, y, 2.6), (-0.9, y, 2.6)], SLOT, hint=(0, s, 0))
-        # upper floor: one long cool pane a side
         x = s * (ux + 0.03)
         gl.face([(x, -uy + 0.8, 5.9), (x, uy - 0.8, 5.9), (x, uy - 0.8, 6.9), (x, -uy + 0.8, 6.9)], TEAL, hint=(s, 0, 0))
         y = s * (uy + 0.03)
@@ -384,7 +373,6 @@ class Face:
         return (self.o[0] + self.u[0] * self.length / 2, self.o[1] + self.u[1] * self.length / 2)
 
     def seen(self):
-        """Some part of the deck is in front of it."""
         m = self.middle()
         return any(self.n[0] * (px - m[0]) + self.n[1] * (py - m[1]) > 1.0 for px in (-96.0, 96.0) for py in (-96.0, 96.0))
 
@@ -405,7 +393,6 @@ def clear_of(s0, s1, z0, z1, taken):
 
 
 def windows(gl, f, rnd, z0, z1, share, cols, taken):
-    """Lit windows on a grid; a run of neighbours is one wide pane."""
     gl.kind = K_WINDOW
     pitch_s, pitch_z = 3.6, 4.5
     n = int((f.length - 3.0) / pitch_s)
@@ -430,7 +417,6 @@ def windows(gl, f, rnd, z0, z1, share, cols, taken):
 
 
 def strips(gl, f, rnd, z0, z1, share, cols, taken):
-    """Floors lit end to end in pieces."""
     gl.kind = K_STRIP
     z = z0
     while z + 1.4 < z1:
@@ -445,7 +431,6 @@ def strips(gl, f, rnd, z0, z1, share, cols, taken):
 
 
 def lines(gl, f, rnd, z0, z1, col, taken):
-    """Neon up the corners, sometimes one up the middle."""
     gl.kind = K_LINE
     marks = [1.2, f.length - 1.2] + ([f.length / 2] if rnd.random() < 0.4 and f.length > 20 else [])
     for s in marks:
@@ -455,7 +440,6 @@ def lines(gl, f, rnd, z0, z1, col, taken):
 
 
 def sign(mb, gl, f, rnd, z0, z1, taken, big):
-    """A panel of plain colour blocks in a dark frame, proud of the wall."""
     gl.kind = K_SIGN
     tall = rnd.random() < 0.6
     if tall:
@@ -493,7 +477,6 @@ def sign(mb, gl, f, rnd, z0, z1, taken, big):
 
 
 def blade(mb, gl, f, rnd, z0, z1, taken, big):
-    """A sign standing out from the wall, lit on both sides."""
     gl.kind = K_SIGN
     h = min(rnd.uniform(14.0, 30.0) * (1.5 if big else 1.0), z1 - z0 - 4.0)
     if h < 6.0:
@@ -523,7 +506,6 @@ def blade(mb, gl, f, rnd, z0, z1, taken, big):
 
 
 def beacon(gl, x, y, r, z0, z1):
-    """A red lamp on a mast: its faces blink as one."""
     gl.kind = K_BEACON
     gl.same = (gl.dice.random(), gl.dice.random())
     F.b2(gl, x - r, x + r, y - r, y + r, z0, z1, BEACON)
@@ -574,7 +556,6 @@ def tower(mb, gl, rnd, cx, cy, w, d, top, ring):
 
 
 def row(mb, gl, rnd, ring, near, reach, widths, depths, tops, gaps):
-    """Towers along the four sides at this distance, then the four corners."""
     far = 0.0
     for side in range(4):
         t = -reach + rnd.uniform(0.0, 6.0)
@@ -605,7 +586,6 @@ def row(mb, gl, rnd, ring, near, reach, widths, depths, tops, gaps):
 
 
 def traffic(gl, rnd, r):
-    """Streams of head and tail lights down in a street that runs round at this distance."""
     z = GROUND + 0.6
     gl.kind = K_TRAFFIC
     for side in range(4):
@@ -634,7 +614,6 @@ def skyline(mb, gl):
     row(mb, gl, rnd, 3, far2 + 40.0, far2 + 36.0, (60.0, 90.0), (50.0, 70.0), (190.0, 340.0), (22.0, 44.0))
     traffic(gl, rnd, 110.0)
     traffic(gl, rnd, far1 + 5.0)
-    # masts with a beacon at the deck's corners, behind the edge
     for sx in (-1, 1):
         for sy in (-1, 1):
             x, y = sx * 97.5, sy * 97.5

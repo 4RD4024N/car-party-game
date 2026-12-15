@@ -1,5 +1,5 @@
-// drift smoke (FxKind.TyreSmoke), drawn without a picture: each card is a ball carved from its own churning noise mixed with billows shared by every puff (_Shared),
-// so overlapping puffs read as one cloud; with age it frays and tears into wisps. Reads tyre smoke streams: TEXCOORD0.z age, .w random number, TEXCOORD1.xyz centre
+// drift smoke without a picture: ball of own churning noise plus billows shared by all puffs (_Shared)
+// streams: TEXCOORD0.z age, .w random, TEXCOORD1.xyz centre
 Shader "CarParty/Fx Tyre Smoke"
 {
     Properties
@@ -47,7 +47,7 @@ Shader "CarParty/Fx Tyre Smoke"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
 
-            // transparent: the shadow comes from the shadow map, never the screen-space one
+            // shadow from the shadow map, never the screen-space one
             #define _SURFACE_TYPE_TRANSPARENT 1
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -91,8 +91,8 @@ Shader "CarParty/Fx Tyre Smoke"
                 float3 centreWS = dot(centreOS, centreOS) > 1e-10 ? TransformObjectToWorld(centreOS) : p.positionWS;
                 half shadow = 1.0;
                 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
-                    // shadow taken halfway to each corner so its edge slides across the puff instead of switching
-                    // never below the centre: the card's lower half is in the ground and always dark
+                    // shadow taken halfway to each corner so its edge slides across the puff
+                    // never below the centre: the card's lower half is in the ground
                     float3 at = lerp(centreWS, p.positionWS, 0.5);
                     at.y = max(at.y, centreWS.y);
                     at += _MainLightPosition.xyz * 0.3;
@@ -164,7 +164,7 @@ Shader "CarParty/Fx Tyre Smoke"
                     f.z);
             }
 
-            // next octave: twice as fine and turned so no grid shows
+            // next octave: twice as fine, turned so no grid shows
             float2 Finer(float2 p) { return float2(1.6 * p.x + 1.2 * p.y, 1.6 * p.y - 1.2 * p.x); }
             float2 Coarser(float2 g) { return float2(1.6 * g.x - 1.2 * g.y, 1.2 * g.x + 1.6 * g.y); }
 
@@ -175,7 +175,7 @@ Shader "CarParty/Fx Tyre Smoke"
                 float age = saturate(i.uvAgeSeed.z);
                 float seed = i.uvAgeSeed.w;
 
-                // card axes in the world from how it lies on screen, right for any spin or flip
+                // world card axes from how it lies on screen
                 float2 uvDx = ddx(uv), uvDy = ddy(uv);
                 float3 posDx = ddx(positionWS), posDy = ddy(positionWS);
                 float det = uvDx.x * uvDy.y - uvDx.y * uvDy.x;
@@ -189,13 +189,13 @@ Shader "CarParty/Fx Tyre Smoke"
                 float2 c = uv * 2.0 - 1.0;
                 float disc = saturate(1.0 - dot(c, c));
 
-                // per-puff noise patch, finer as it spreads; the swirl turns it in place so billows churn instead of sliding
+                // per-puff noise patch, finer as it spreads; swirl turns it in place
                 float t = _Time.y * _Churn + seed * 9.0;
                 float2 p = c * (_NoiseScale * (1.0 + _Grow * age)) + float2(seed * 61.7, seed * 113.3);
                 float angle = 6.2832 * (SmokeNoise(p * 0.55 + 3.7) + t);
                 p += float2(cos(angle), sin(angle)) * (_Warp * (0.45 + 0.55 * age));
 
-                // finer billows only while there are pixels to draw them
+                // finer billows only where pixels can show them
                 float cells = (abs(uvDx.x) + abs(uvDx.y) + abs(uvDy.x) + abs(uvDy.y)) * _NoiseScale;
                 float fine1 = saturate(1.5 - cells * 8.0), fine2 = saturate(1.5 - cells * 16.0);
 
@@ -212,7 +212,7 @@ Shader "CarParty/Fx Tyre Smoke"
                 float h = (h0 + 0.5 * lerp(0.5, n1.x, fine1) + 0.25 * lerp(0.5, n2.x, fine2)) / 1.75;
                 float2 slope = g0 + Coarser(n1.yz) * (0.3 * fine1) + Coarser(Coarser(n2.yz)) * (0.075 * fine2);
 
-                // shared billows stand in the air and rise slowly; overlapping puffs are thick and thin in the same places
+                // shared billows stand in the air and rise slowly
                 float3 q = positionWS * _WorldScale;
                 q.y -= _Time.y * _Churn * 0.5;
                 float billow = (SmokeNoise3(q) + 0.5 * SmokeNoise3(q * 2.07 + float3(5.2, _Time.y * _Churn, 1.3))) / 1.5;
@@ -261,7 +261,6 @@ Shader "CarParty/Fx Tyre Smoke"
                 half peak = max(rgb.r, max(rgb.g, rgb.b));
                 rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
 
-                // soft particle fade, thins before it reaches the camera
                 float rawDepth = SampleSceneDepth(screenUV);
                 float sceneZ = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(rawDepth, _ZBufferParams) : LinearDepthToEyeDepth(rawDepth);
                 float thisZ = LinearEyeDepth(positionWS, GetWorldToViewMatrix());

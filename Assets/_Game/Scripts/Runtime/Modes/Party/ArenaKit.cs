@@ -138,7 +138,7 @@ namespace CarParty.Modes
             return own;
         }
 
-        /// <summary>Puts the model for the key inside the shape, fitted to its mesh box, and hides the plain shape (collider stays); long modular pieces become a row of whole models instead of one stretched</summary>
+        /// <summary>Fits the key's model inside the shape and hides the plain shape (collider stays); long pieces become a row of models</summary>
         public static bool Dress(GameObject shape, string key)
         {
             var source = Art;

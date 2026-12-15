@@ -62,7 +62,6 @@ namespace CarParty.UI.Hud
             settings.clearColor = true;
             settings.colorClearValue = ScreenBlack;
             settings.sortingOrder = source.sortingOrder - 10f;
-            // no click lands on it
             settings.SetScreenToPanelSpaceFunction(_ => new Vector2(float.NaN, float.NaN));
 
             var holder = new GameObject("DynoConsoleUI");

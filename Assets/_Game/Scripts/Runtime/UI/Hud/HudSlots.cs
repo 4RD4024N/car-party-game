@@ -7,7 +7,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>Zone F: the local player's items and abilities as cards in the item's colour: the icon in a square (count, cooldown ring), beside it the name, and under the name the key that uses it and which way it fires.</summary>
+    /// <summary>Zone F: the local player's items and abilities as cards: icon, name, key, fire direction.</summary>
     public sealed class HudSlots : VisualElement
     {
         sealed class Slot
@@ -22,7 +22,6 @@ namespace CarParty.UI.Hud
             public bool Used;
         }
 
-        /// <summary>The HUD's yellow, for a slot that has no colour of its own.</summary>
         static readonly Color Plain = new(1f, 0.78f, 0.17f, 1f);
 
         readonly List<Slot> slots = new();
@@ -55,7 +54,6 @@ namespace CarParty.UI.Hud
                     if (slot.ShownIcon > HudIcon.None) slot.Icon.RemoveFromClassList(IconClass(slot.ShownIcon));
                     slot.ShownIcon = icon;
                     slot.Icon.AddToClassList(IconClass(icon));
-                    // a new item lands on the card with a jump
                     Pop(slot.Root);
                 }
                 slot.Used = true;

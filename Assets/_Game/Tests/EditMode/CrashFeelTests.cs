@@ -30,7 +30,7 @@ namespace CarParty.Tests
             Assert.That(CrashFeel.Assist(0f, float.PositiveInfinity), Is.EqualTo(1f));
         }
 
-        // what a crash's spin turns the car by before the yaw assist (5 a second, at most 6 rad/s²) has stopped it, wheel straight
+        // spin a crash leaves before the yaw assist (5/s, max 6 rad/s²) stops it, wheel straight
         static float Turn(float spin, float hardness)
         {
             float turned = 0f;

@@ -13,10 +13,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>The title menu as a garage (MenuGarage) standing on the free-roam ground: hotspots with floating labels, a
-    /// camera rig that swings between stations (GarageCameraRig), the Online page on the TV, Settings on the tool chest's
-    /// drawer trays (one category a drawer), Stats on the trophy shelf and its screen, the car on the lift as the garage
-    /// editor (GameUI.GarageEditor.cs), Free Drive out through the roller door and Quit out through the exit door.</summary>
+    /// <summary>The title menu as a 3D garage on the free-roam ground; the camera swings between its stations.</summary>
     public partial class GameUI
     {
         const float AnchorWidth = 640f, AnchorHeight = 56f, LabelGap = 54f;

@@ -1,7 +1,6 @@
-// the Korsan Gemisi floor cells (SpleefShipCell): palette planks under URP lighting with weathered deck wood on top: grain in
-// each plank, planks cupped a little, tar seams glossy, iron nails, the boards bleached by salt here and dark with sea water
-// there, and a darker rim round each cell so the tiles still read. Planks are the model's own (x across, z along, 8 a cell),
-// so grain sticks to a cell that shakes and sinks. _Salt and _Wet stay at 0 and the tar is matt (ART_DIRECTION: no stains, no wet).
+// Korsan Gemisi floor cells (SpleefShipCell): palette planks under URP lighting, weathered deck wood: grain, cupping, tar seams, iron nails
+// salt-bleached and sea-dark boards, darker rim per cell; planks are the model's own (x across, z along, 8 a cell)
+// _Salt and _Wet stay 0, tar matt (ART_DIRECTION: no stains, no wet)
 Shader "CarParty/Spleef Ship Deck"
 {
     Properties
@@ -37,7 +36,7 @@ Shader "CarParty/Spleef Ship Deck"
 
         #include "SpleefShared.hlsl"
 
-        // the palette comes back exact (point filtered, no mips): its cells tell the parts apart
+        // palette read exact (point filtered, no mips)
         float3 ShipSrgb(float3 c)
         {
             return max(1.055 * pow(max(c, 1e-5), 0.4166667) - 0.055, 0.0);
@@ -79,28 +78,26 @@ Shader "CarParty/Spleef Ship Deck"
                 float nail = ShipIs(s, float3(42, 42, 46));
                 float wood = 1.0 - tar - nail;
 
-                // the cell model's own frame: deck top at y 0, planks 1 wide across x from -4, running along z
+                // cell model's own frame: deck top at y 0, planks 1 wide across x from -4, along z
                 float3 o = mul(GetWorldToObjectMatrix(), float4(p, 1.0)).xyz;
                 float3 on = normalize(mul((float3x3)GetWorldToObjectMatrix(), n));
                 float top = saturate((on.y - 0.7) * 5.0);
                 float3 tu = normalize(mul((float3x3)GetObjectToWorldMatrix(), float3(1.0, 0.0, 0.0)));
                 float3 tv = normalize(mul((float3x3)GetObjectToWorldMatrix(), float3(0.0, 0.0, 1.0)));
-                // how much of each detail a pixel can hold: metres per pixel on the deck, and the distance
                 float footprint = max(length(ddx(o)), length(ddy(o)));
                 float detail = saturate(1.5 - distance(_WorldSpaceCameraPos, p) / max(_DetailFar, 1.0));
-                float fineKeep = detail * saturate(1.0 - footprint * 30.0);     // fibres, ring relief
-                float ringKeep = detail * saturate(1.0 - footprint * 8.0);      // growth rings
-                float plankKeep = detail * saturate(1.0 - footprint * 3.0);     // cupping, plank to plank tone
+                float fineKeep = detail * saturate(1.0 - footprint * 30.0);
+                float ringKeep = detail * saturate(1.0 - footprint * 8.0);
+                float plankKeep = detail * saturate(1.0 - footprint * 3.0);
                 float seamKeep = saturate(1.2 - footprint * 15.0);              // 4 cm tar seams
                 float nailKeep = saturate(1.2 - footprint * 25.0);              // 9 cm nail heads
-                // far off the planks settle to their average colour, seams and nails to a soft darker line of it
+                // far off the planks settle to their average colour
                 float3 plankMean = pow(float3(174.0, 127.0, 74.0) / 255.0, 2.2) * _BaseColor.rgb;
                 albedo = lerp(albedo, plankMean, wood * 0.65 * (1.0 - plankKeep));
                 albedo = lerp(albedo, plankMean * 0.55, tar * (1.0 - seamKeep));
                 albedo = lerp(albedo, plankMean, nail * (1.0 - nailKeep));
 
-                // flat-sawn grain: growth rings across the plank, wandering slowly along it; a butt joint mostly changes the
-                // palette colour, so the colour seeds the grain too
+                // butt joints mostly change the palette colour, so it seeds the grain too
                 float idx = clamp(floor(o.x + 4.0), 0.0, 7.0);
                 float across = o.x + 4.0 - idx;
                 float key = dot(s, float3(13.1, 71.7, 37.3));
@@ -115,13 +112,12 @@ Shader "CarParty/Spleef Ship Deck"
                 float g = _Grain * wood;
                 albedo *= (1.0 - 0.2 * late * g * top * ringKeep) * (1.0 + (fibre - 0.5) * 0.18 * g);
 
-                // cupped planks catch the low sun one by one; the soft wood between the rings has worn down
                 float bend = top * wood;
                 float slopeAcross = (2.0 * _Cup * (across - 0.5) * plankKeep + cos(6.2831853 * rings) * 0.04 * _Grain * fineKeep) * bend;
                 float slopeAlong = (fibre - 0.5) * 0.06 * _Grain * bend;
                 n = normalize(n - tu * slopeAcross - tv * slopeAlong);
 
-                // salt and sea water, laid over the deck as a whole (big enough that a shaking cell does not drag them)
+                // salt and sea water in deck space, so a shaking cell does not drag them
                 float2 w = p.xz;
                 float wet = smoothstep(0.58, 0.8, MapFbm(w / max(_WetSize, 0.5) + 17.3)) * _Wet;
                 float salt = smoothstep(0.5, 0.78, MapFbm(w / max(_SaltSize, 0.5) + 3.1)) * (1.0 - wet);
@@ -131,12 +127,11 @@ Shader "CarParty/Spleef Ship Deck"
                 albedo = lerp(albedo, bleached, salt * (1.0 - 0.5 * tar));
                 albedo *= 1.0 - 0.32 * wet * (1.0 - tar);
 
-                // each cell's rim a little darker and worn, so the tiles part from each other
                 float rim = smoothstep(3.5, 3.98, max(abs(o.x), abs(o.z)));
                 albedo *= 1.0 - _Edge * 0.45 * rim;
 
                 float smoothness = lerp(_Smoothness, 0.68, wet);
-                // glossy tar and iron only where they are big enough not to sparkle
+                // glossy tar and iron only where big enough not to sparkle
                 smoothness = lerp(smoothness, lerp(smoothness, _TarSmoothness, seamKeep), tar);
                 smoothness = lerp(smoothness, lerp(smoothness, 0.45, nailKeep), nail);
                 smoothness *= 1.0 - 0.35 * salt;

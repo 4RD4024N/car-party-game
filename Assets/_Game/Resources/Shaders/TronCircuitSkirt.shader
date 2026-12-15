@@ -1,9 +1,7 @@
-// the kill zone round every part of the Tron arena Circuit Board (CircuitMap): a lip on the floor out to where a nose dies and a
-// low fence of light round the part's foot. Adds light, drawn after the floor and before the trails.
-// The lip: a steady hard line on its outer edge (the death line itself), behind it light that ripples in toward the part and beats.
-// The fence: brightest at the floor, fading up, with dashes marching round.
-// UV x: round the part in dashes (whole dashes all the way round, so the march has no seam), y: 0 the lip's outer edge, 1 the
-// part's foot, 2 the fence's top; z: the part's own phase (0..1), so the parts never beat in step. _Color is set by the map.
+// kill zone round every part of the Tron arena Circuit Board (CircuitMap): a lip out to where a nose dies, a low fence of light at the foot
+// adds light, drawn after the floor and before the trails; _Color is set by the map
+// lip: steady hard line on the outer edge (the death line), rippling beat behind it. fence: bright at the floor, dashes marching round
+// UV x: round the part in whole dashes (no seam), y: 0 lip outer edge, 1 part foot, 2 fence top; z: part phase 0..1
 Shader "CarParty/Tron Circuit Skirt"
 {
     Properties

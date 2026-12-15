@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>Whether the player's name plate shows over their car; drawn by GameUI's world labels, smaller with distance, gone past MaxDistance, never over your own car, hidden in modes that hide who is who</summary>
+    /// <summary>Name plate over a player's car, drawn by GameUI; shrinks with distance, hidden on your own car and in anonymous modes</summary>
     [RequireComponent(typeof(NetworkPlayer))]
     public class NameTag : MonoBehaviour
     {

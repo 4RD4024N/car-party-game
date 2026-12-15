@@ -8,14 +8,14 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Paint war's Lale Bahçesi (Map_Paint_Tulip) from PaintTulip.fbx, built round PaintMode's floor centre; shared parts are in PaintArenas.</summary>
+    /// <summary>Paint war's Lale Bahçesi (Map_Paint_Tulip) from PaintTulip.fbx round the floor centre; shared parts in PaintArenas</summary>
     public static partial class PrototypeBuilder
     {
         const int PaintTulipVersion = 2;
         const string PaintTulipName = "PaintTulip";
         public const string PaintTulipScene = "Map_Paint_Tulip";
 
-        // the light travels toward the mill's side and down, 47 degrees up (PaintTulip.py SUN_EL, SUN_AZ)
+        // light travels toward the mill's side and down, 47 degrees up (PaintTulip.py SUN_EL, SUN_AZ)
         static readonly Vector3 PaintTulipSun = new(47f, 218f, 0f);
 
         // kg, whether it rolls, what it sounds like; cars are ~800-1900 kg
@@ -31,7 +31,7 @@ namespace CarParty.EditorTools
             ["bike"] = (18f, false, Impact.ImpactSurface.MetalBarrier),
         };
 
-        /// <summary>The upkeep's step: the scene when stale, then PaintMode's map list and the build (no-ops when they hold)</summary>
+        /// <summary>Upkeep step: scene when stale, then PaintMode's map list and the build</summary>
         public static void UpdatePaintTulip()
         {
             if (PaintArenaOutOfDate(PaintTulipName, PaintTulipScene, PaintTulipVersion)) PaintArenaKeepingScenes(BuildPaintTulipScene, restoreInBatch: true);
@@ -64,11 +64,11 @@ namespace CarParty.EditorTools
             var layer = PaintTulipLook(root);
             int props = CtfMarsPirateLooseProps(root, PaintTulipProps);
             int air = PaintTulipAir(root);
-            int moving = PaintArenaSpinners(root, _ => 13f);    // the mill's sails: a turn in half a minute
+            int moving = PaintArenaSpinners(root, _ => 13f);  // sails: one turn in half a minute
             return (layer, $"{props} loose props, {air} lamps and smokes, {moving} things turning");
         });
 
-        // the meadow's picture, the canal's water, lit windows and lamps, the see-through paint layer; the land, the far fields and the clouds throw no shadow
+        // meadow picture, canal water, lit windows and lamps, see-through paint layer; land, far fields and clouds cast no shadow
         static Renderer PaintTulipLook(Transform root)
         {
             var glow = MapGlowMaterial("Palette_PaintTulip_Glow", 1.5f);
@@ -76,7 +76,6 @@ namespace CarParty.EditorTools
             var floor = PaintArenaFloorMaterial(PaintTulipName);
             if (floor)
             {
-                // mown grass over the picture's tracks and daisies, soft
                 floor.SetFloat("_Smoothness", 0.08f);
                 floor.SetFloat("_NormalStrength", 0f);
                 floor.SetFloat("_Weathering", 0f);
@@ -101,7 +100,7 @@ namespace CarParty.EditorTools
             return PaintArenaLayer(root, PaintTulipName);
         }
 
-        // a still polder canal: green-brown, shallow (its bed a metre down), the sky on it; no flow, no swell (the sheet's vertex colours are black)
+        // still polder canal: green-brown, shallow (bed a metre down), sky on it; no flow or swell (sheet vertex colours are black)
         static Material PaintTulipWaterMaterial()
         {
             var m = MapWaterMaterial("PaintTulip_Water", flow: false);
@@ -127,7 +126,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // a spring day: the quay's lamps and the stall's sign lit low (MK_LAMP_), the farmhouse's chimney smoking (MK_SMOKE_), a clear sky with a light pale-blue haze
+        // spring day: quay lamps and stall sign lit low (MK_LAMP_), farmhouse chimney smoking (MK_SMOKE_), clear sky, light pale-blue haze
         static int PaintTulipAir(Transform root)
         {
             var air = new GameObject("Air").transform;
@@ -157,10 +156,7 @@ namespace CarParty.EditorTools
             return lamps.Length + smokes.Length;
         }
 
-        /// <summary>
-        /// Checks the built scene: PaintMode's contract (<see cref="CheckPaintArenaContract"/>), the paint layer stopping at the quay, the canal's still water under the floor's level,
-        /// the meadow's picture on its sheet, and the mill's sails turning about their hub across the shaft.
-        /// </summary>
+        /// <summary>Checks PaintMode's contract, layer stopping at the quay, canal water under floor level, meadow picture, mill sails turning about the hub</summary>
         public static bool CheckPaintTulip()
         {
             bool ok = true;
@@ -200,7 +196,7 @@ namespace CarParty.EditorTools
                 Debug.Log($"[PaintTulip] Mill check: the sails' origin {off:F2} m from the hub, turning about {axis:F2}, their span {size:F1}");
                 if (off > 0.1f) Fail("the sails do not turn about the hub");
                 if (Mathf.Abs(axis.y) > 0.1f) Fail("the sails' shaft is not level (export axes?)");
-                // the sails lie across the shaft: thin along it, wide and tall across
+                // sails lie across the shaft
                 if (Mathf.Abs(axis.z) * size.z + Mathf.Abs(axis.x) * size.x > 4f || size.y < 15f) Fail("the sails do not lie across their shaft");
             }
             return ok;

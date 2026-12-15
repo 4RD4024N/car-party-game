@@ -18,7 +18,6 @@ A = F.A
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "NumberHive.blend")
 OUT_REPORT = os.path.join(HERE, "NumberHive_report.json")
 
-# Palette cells only. Smooth painted surfaces for wax and honey, so nothing wears planks.
 WAX, WAX_D, WAX_DD = "#E0B030", "#B58A20", "#8A4A24"
 WAX_PALE, WAX_CAP = "#F3E3A0", "#E8C547"
 HONEY, HONEY_L, HONEY_D = "#FFA81F", "#FFCC33", "#C9661A"
@@ -78,7 +77,6 @@ def ellipsoid(mb, c, r, col, nlat=4, nlon=6):
 
 
 def clip_axis(poly, axis, value, keep_above):
-    """Sutherland-Hodgman against one axis plane, on 3D points."""
     out = []
     for i, p in enumerate(poly):
         q = poly[(i + 1) % len(poly)]

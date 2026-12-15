@@ -64,9 +64,8 @@ namespace CarParty.CombatGen
                 PieceTools.FixEdge(plan, "open", span.from - 30f, span.to + 30f, right, default, 0.5f);
             PieceTools.CleanRoad(plan, span.from - 25f, span.to + 25f);
 
-            // the low ground under the deck, from a little below the road's lowest point near it down past the floor (a
-            // road that dips off the bridge's end must never be inside it: a car driving there would be sent back), and
-            // along the road no further than the deck's ends
+            // low ground under the deck, from below the road's lowest nearby point down past the floor;
+            // the road dipping off the bridge's end must stay outside it (cars there would be sent back)
             float lowest = float.PositiveInfinity;
             for (float d = span.from - FallMargin; d <= span.to + FallMargin; d += 2f)
                 lowest = Mathf.Min(lowest, plan.samples[plan.SampleAt(d)].position.y);
@@ -101,9 +100,8 @@ namespace CarParty.CombatGen
         const float RailStep = 3f;
         // a railing only where the deck stands this far above the ground under it; the edge beam from a little lower
         const float RailAbove = 1.2f, BeamAbove = 0.4f;
-        // the concrete edge beam: this wide past the road's edge, its top this far above the road, down past the deck. Low
-        // and bevelled on the road side so a wheel rolls up it (a kerb a car bounces off keeps everyone on the deck; a fall
-        // off the bridge is meant to be possible, 2026-12-08)
+        // edge beam: wide past the road's edge, low and bevelled so a wheel rolls up it
+        // (falling off the bridge is meant to be possible, 2026-12-08)
         const float BeamWidth = 0.9f, BeamRise = 0.06f, BeamDepth = 1.5f, BeamBevel = 0.35f;
         // railings stand on the beam, this far out from the road's edge
         const float RailInset = 0.5f;

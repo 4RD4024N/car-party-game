@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Registers King of the Hill's own map scenes (Map_Hill_01..04) in the build list and the mode's map list.</summary>
+    /// <summary>Registers King of the Hill's map scenes (Map_Hill_01..04) in the build list and the mode's map list</summary>
     public static partial class PrototypeBuilder
     {
         static readonly string[] HillMapScenes = { "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04" };
@@ -18,7 +18,7 @@ namespace CarParty.EditorTools
 
         static string[] ExistingHillMapScenes => HillMapScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
 
-        /// <summary>Rebuilds stale hill maps, then updates the build list and the mode's map list.</summary>
+        /// <summary>Rebuilds stale hill maps, then updates the build list and map list</summary>
         public static void BuildHillMapsIfOutOfDate()
         {
             Step("Sirk Çadırı", BuildHillCircusMapIfOutOfDate);
@@ -27,7 +27,6 @@ namespace CarParty.EditorTools
             Step("Deniz Feneri Kayası", BuildHillLighthouseIfOutOfDate);
             if (!HillMapsRegistered()) RegisterHillMaps();
 
-            // one map failing to build leaves the others going
             static void Step(string what, Action work)
             {
                 try { work(); }
@@ -50,7 +49,7 @@ namespace CarParty.EditorTools
             RegisterHillMaps();
         }
 
-        /// <summary>Scene list in the Playground's KingOfTheHillMode, read from the scene file; null if not found.</summary>
+        /// <summary>Scene list in the Playground's KingOfTheHillMode, read from the scene file; null if absent</summary>
         static List<string> HillModeSceneList()
         {
             if (!File.Exists(PlaygroundScenePath)) return null;
@@ -77,7 +76,7 @@ namespace CarParty.EditorTools
             return list == null || list.SequenceEqual(existing);
         }
 
-        /// <summary>Lists every built hill map in the build list and as the mode's exact map list.</summary>
+        /// <summary>Lists every built hill map in the build list and the mode's map list</summary>
         public static void RegisterHillMaps()
         {
             var existing = ExistingHillMapScenes;
@@ -110,7 +109,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] Taç Kapma plays on {string.Join(", ", existing)}.");
         }
 
-        // ARENA_ node must stay a node (a lone FBX root gets folded into the model's own)
+        // ARENA_ must stay a node (a lone FBX root gets folded into the model's)
         static void PreserveHillHierarchy(string path)
         {
             if (AssetImporter.GetAtPath(path) is ModelImporter importer && !importer.preserveHierarchy)

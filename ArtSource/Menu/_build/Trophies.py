@@ -691,7 +691,6 @@ def star(t, tier):
         bm.faces.new((F[i], K[i], K[j], F[j]))
     t.add(bm, m, flat=True)
     torus(t, 0.057, 0.0042, m, M=Tr(0, -0.003, zc) @ FRONT, seg=36, sides=8, squash=0.8)
-    # the clasp the lower rays sit in
     lathe(t, fillet([(0.011, 0.104, 0), (0.016, 0.108, 0.002), (0.016, 0.118, 0.002), (0.0, 0.126, 0)]), m, seg=16)
 
 
@@ -740,7 +739,6 @@ def plate(t, tier):
 
     zc, tilt = 0.105, 11.0
     lathe(t, prof, m, seg=56, M=Tr(0, -0.006, zc) @ RX(tilt) @ FRONT, mod=rim, sharp=32)
-    # the easel: two hooks the plate sits in, a rail between them and a prop behind
     for sx in (-1, 1):
         x = sx * 0.045
         sweep(t, spline([(x, -0.05, 0.003), (x, -0.02, 0.004), (x, 0.016, 0.004), (x, 0.024, 0.008), (x, 0.0245, 0.02)], 3), 0.003, m, sides=6)
@@ -762,7 +760,6 @@ def helmet(t, tier):
     def pos(i, k, scale=1.0, dz=0.0):
         th, ph = 2 * math.pi * i / nt, phi_end * k / nphi
         front = max(0.0, math.cos(th))
-        # below the middle the shell runs nearly straight down to the neck
         sp = math.sin(ph) if ph < math.pi / 2 else 1.0 - (1.0 - math.sin(ph)) * 0.4
         x, y, z = ax * math.sin(th) * sp, ay * math.cos(th) * sp, az * math.cos(ph)
         low = smoothstep(ph, 0.52 * math.pi, 0.66 * math.pi)
@@ -793,7 +790,6 @@ def helmet(t, tier):
             else:
                 f.material_index = ir if k == len(rings) - 2 else im
     bm.faces.new(rings[-1][::-1]).material_index = ir
-    # the visor sits a little inside the eye port
     c = Vector((0, 0, zc))
     for v in {v for f in glass for v in f.verts}:
         if all(f.material_index == iv for f in v.link_faces):
@@ -802,7 +798,6 @@ def helmet(t, tier):
     for sx in (-1, 1):
         lathe(t, fillet([(0.0, 0.0, 0), (0.0115, 0.0, 0), (0.0115, 0.003, 0.001), (0.0065, 0.0048, 0.001), (0.0, 0.0048, 0)]), m, seg=12,
               M=Tr(sx * 0.0772, 0.016, zc + 0.006) @ RY(sx * 90))
-    # three breathing slots in the chin bar
     for x in (-0.014, 0.0, 0.014):
         block(t, 0.0045, 0.004, zc - 0.0405, zc - 0.0265, "M_Enamel_Black", bev=0.0, x=x, y=ay + 0.0118 - 0.004 * (x / 0.014) ** 2, bottom=True)
 
@@ -816,7 +811,6 @@ def piston(t, tier):
     big = fillet([(0.019, -0.012), (0.0315, -0.012), (0.0335, -0.01), (0.0335, 0.01), (0.0315, 0.012), (0.019, 0.012)], 0.001)
     lathe(t, big, m, seg=28, M=Tr(0, 0, zb) @ FRONT, closed=True)
     lathe(t, [(0.0195, -0.0105), (0.0165, -0.0105), (0.0165, 0.0105), (0.0195, 0.0105)], "M_Enamel_Black", seg=28, M=Tr(0, 0, zb) @ FRONT, closed=True)
-    # the cap's bolts
     for sx in (-1, 1):
         lathe(t, [(0.0, 0.0), (0.0068, 0.0), (0.0068, 0.052), (0.0052, 0.052), (0.0052, 0.0575), (0.0, 0.0575)], m, seg=6, flat=True,
               M=Tr(sx * 0.0375, 0, 0.011))

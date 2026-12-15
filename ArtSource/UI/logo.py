@@ -68,7 +68,6 @@ def main():
     strip(d, left + 10 * SS, left + (right - left) * 0.62, base + 26 * SS, cell)
     word = shear(word)
 
-    # hard shadow, down and right
     alpha = word.split()[3]
     shadow = Image.new('RGBA', word.size, INK[:3] + (0,))
     shadow.putalpha(alpha.point(lambda a: int(a * 0.85)))

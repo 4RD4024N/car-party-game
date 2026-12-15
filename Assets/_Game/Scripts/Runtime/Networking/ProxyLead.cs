@@ -6,11 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Shows a proxy where its owner has it now, not where NGO's interpolation (ticks of buffer plus lerp) would.
-    /// Velocity is a line fitted through recent states over their ticks: two states alone claim half or double the
-    /// speed (the owner samples after a varying number of physics steps) and the proxy lurched.
-    /// </summary>
+    /// <summary>Shows a proxy where its owner has it now, not where NGO's interpolation would. Velocity is a line fitted through recent states: two states alone claim half or double the speed and the proxy lurched</summary>
     public sealed class ProxyLead
     {
         public const float MaxLead = 0.4f;   // s, a terrible connection is shown late instead
@@ -117,11 +113,7 @@ namespace CarParty.Networking
         /// <summary>The velocity the proxy is shown with: the owner's (turned along its arc) plus pushes felt here the states do not carry yet. Not the shown movement, which also catches up on errors.</summary>
         public Vector3 LeadVelocity => leadVelocity + predictedVelocity;
 
-        /// <summary>
-        /// The owner's controls as its car applies them: <paramref name="targetYawRate"/> (degrees/s) what its steering asks for
-        /// now, <paramref name="deceleration"/> (m/s²) its braking. Inactive where the model does not hold (sliding, airborne):
-        /// then only the arc of the states' own yaw rate.
-        /// </summary>
+        /// <summary>The owner's controls as its car applies them: <paramref name="targetYawRate"/> (degrees/s) and <paramref name="deceleration"/> (m/s²). Inactive where the model does not hold (sliding, airborne)</summary>
         public void SetDrive(bool active, float targetYawRate, float deceleration)
         {
             driveActive = active && DriveEnabled && float.IsFinite(targetYawRate) && float.IsFinite(deceleration);
@@ -166,11 +158,7 @@ namespace CarParty.Networking
             pending.Add(new Pending { Velocity = velocityChange, Until = Time.time + Mathf.Clamp(lag, 0.05f, 0.8f) });
         }
 
-        /// <summary>
-        /// A crash seen here gives the owner <paramref name="velocityChange"/>, at once where its machine sees the crash too
-        /// or a trip later by this machine's report. Shown until the states carry it: the part of it their velocity has
-        /// already turned by is taken off, so the two never add up (a push held for a fixed time did, by the whole trip).
-        /// </summary>
+        /// <summary>A crash seen here gives the owner <paramref name="velocityChange"/>; shown until the states carry it, minus what their velocity already turned by</summary>
         public void PredictCrash(Vector3 velocityChange, float lag)
         {
             if (!float.IsFinite(velocityChange.x) || !float.IsFinite(velocityChange.z)) return;
@@ -411,10 +399,7 @@ namespace CarParty.Networking
             return shown;
         }
 
-        /// <summary>
-        /// One step while the object is a real body here (a car in a crash): where it should come back to, predictions on top.
-        /// What is shown is where the body is. False when it is too far off (or teleported) to come back by itself.
-        /// </summary>
+        /// <summary>One step while the object is a real body here (a car in a crash): where it should come back to; false when too far off to come back by itself</summary>
         public bool Follow(Vector3 goal, Vector3 at, float atYaw, float dt, out Vector3 target)
         {
             StepPredictions(dt);

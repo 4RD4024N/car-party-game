@@ -100,7 +100,6 @@ PIPE_Z = 28.6
 BELT_Y, BELT_Z, BELT_X = (-66.4, -70.6), 2.9, 43.0
 CRANE_AT = (6.0, -8.0)
 
-# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -327,7 +326,6 @@ def nhash(i, j, seed):
     return ((n ^ (n >> 16)) & 0xffff).astype(np.float32) / 65535.0
 
 def nnoise(x, y, seed=0):
-    """vnoise over arrays."""
     xf, yf = np.floor(x), np.floor(y)
     fx, fy = x - xf, y - yf
     fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
@@ -441,13 +439,11 @@ def paint_floor():
         col = rnd.choice(pastels) if tint else rnd.choice(greys)
         F.splat(x, y, rnd.uniform(0.6, 2.3 if edge < 20 else 1.5), col, rnd, drops=rnd.randint(2, 7), k=0.4 if tint else 0.58, soft=0.07, rim=0.06)
 
-    # expansion joints
     for k in range(1, 10):
         v = -H + k * slab
         F.rect(v - 0.2, v - 0.06, -H, H, JOINT, k=0.85)
         F.rect(-H, H, v - 0.2, v - 0.06, JOINT, k=0.85)
 
-    # slot drains
     for y in (-30.0, 30.0):
         F.rect(-45.5, 45.5, y - 0.5, y + 0.5, "62666C")
         for i in range(180):
@@ -576,7 +572,6 @@ def build_paint_layer(root):
     ob.parent = root
     return ob
 
-# docks
 
 def chevrons(mb, P, L_, z0, z1, hint, w=1.2):
     """Slanted hazard stripes along a vertical band: P(s, z) gives the point at s along the band."""
@@ -629,7 +624,6 @@ def build_docks(root):
     rails = rb.build("DECO_%s_rails" % N_, parent=root)
     return [dock, rails]
 
-# the hall: brick walls, windows, sawtooth roof
 
 BAY = 13.0
 COURSE0, COURSE = 5.4, 1.23
@@ -844,7 +838,6 @@ def build_roof(root):
     sky = glow.build("DECO_%s_glow_skylight" % N_, parent=root)
     return [roof, truss, sky]
 
-# light shafts (vertex alpha, drawn additive)
 
 RAY_SPOTS = [(52.0, -36.0), (52.0, 0.0), (52.0, 36.0), (26.0, -58.0), (26.0, 58.0), (0.0, -19.5), (0.0, 19.5),
              (-26.0, -50.0), (-26.0, 48.0), (-52.0, -19.5), (-52.0, 19.5), (-52.0, 0.0)]
@@ -901,7 +894,6 @@ def build_rays(root):
     ob.parent = root
     return ob, marks
 
-# more helpers
 
 def frame(origin, ex, ey, ez):
     M = Matrix.Identity(4)
@@ -1077,7 +1069,6 @@ def build_buckets(root):
             pools.build("DECO_%s_gloss_pools" % N_, parent=root), col.build("COL_%s_pools" % N_, parent=root),
             cradle.build("DECO_%s_cradles" % N_, parent=root)], lands
 
-# mixing tubs on the floor
 
 def build_tubs(root):
     mb, gloss = MB(), MB()
@@ -1125,7 +1116,6 @@ def build_tubs(root):
         out.append(sb.build("DECO_%s_spinZ_stirrer_%d" % (N_, k + 1), loc=(tx, ty, 0), parent=root))
     return [mb.build("SOLID_%s_tubs" % N_, parent=root), gloss.build("DECO_%s_gloss_tubs" % N_, parent=root)] + out
 
-# the tank farm on the north dock and the colour-coded pipes
 
 def build_tanks(root):
     mb, glow = MB(), MB()
@@ -1183,7 +1173,6 @@ def build_pipes(root, tops):
                 box(mb, x0, x1, y - 0.2, y + 0.2, zw - 0.72, zw - 0.44, STEEL_DK)
     return [mb.build("DECO_%s_pipes" % N_, parent=root), gloss.build("DECO_%s_gloss_streams" % N_, parent=root)]
 
-# the canning line on the south dock: two belts between the filling machines, tins riding round
 
 def build_conveyor(root):
     mb, glow, gloss = MB(), MB(), MB()
@@ -1248,7 +1237,6 @@ def build_conveyor(root):
     return [mb.build("DECO_%s_line" % N_, parent=root), glow.build("DECO_%s_glow_line" % N_, parent=root),
             gloss.build("DECO_%s_gloss_hoppers" % N_, parent=root)] + cans, marks
 
-# stock on the docks: pallets of tins, wrapped cartons, drums; mixers along the east wall
 
 def stack(mb, x, y, z, kind, layers, rnd):
     for l in range(layers):
@@ -1295,14 +1283,12 @@ def build_stock(root):
     mb = MB()
     rnd = random.Random(12)
     kinds = ["tins", "tins", "tins", "cartons", "cartons", "drums"]
-    # dispatch (west): two rows between the doors
     for ys in ((-37.0, -32.5, -28.0), (-11.0, -5.5, 0.0, 5.5, 11.0), (28.0, 32.5, 37.0)):
         for y in ys:
             for x, most in ((-67.6, 2), (-72.6, 3)):
                 if rnd.random() < 0.14:
                     continue
                 stack(mb, x + rnd.uniform(-0.25, 0.25), y + rnd.uniform(-0.2, 0.2), DOCK_Z, rnd.choice(kinds), rnd.randint(1, most), rnd)
-    # mixing (east): three mixers, drums and tins between them
     for y, paint in ((-26.0, "magenta"), (0.0, "white"), (26.0, "cyan")):
         mixer(mb, 70.6, y, paint)
     for y in (-39.0, -13.0, 13.0, 39.0):
@@ -1310,12 +1296,10 @@ def build_stock(root):
             if rnd.random() < 0.3:
                 continue
             stack(mb, dx, y + dy, DOCK_Z, rnd.choice(["drums", "drums", "tins"]), rnd.randint(1, 2), rnd)
-    # a few by the canning line and under the catwalk
     for x, y in ((-36.0, -75.0), (-31.5, -75.0), (-27.0, -75.0), (30.0, -75.0), (34.5, -75.0), (-52.0, 71.5), (52.0, 71.5), (0.0, 71.0), (4.5, 71.0)):
         stack(mb, x, y, DOCK_Z, rnd.choice(kinds), rnd.randint(1, 3), rnd)
     return [mb.build("DECO_%s_stock" % N_, parent=root)]
 
-# the gantry crane (its load sways), the lamps and the north catwalk
 
 def build_crane(root):
     mb, glow = MB(), MB()
@@ -1411,7 +1395,6 @@ def build_catwalk(root):
             rail_run(mb, (xa, yy, z), (xb, yy, DOCK_Z), step=2.0)
     return [mb.build("DECO_%s_catwalk" % N_, parent=root)]
 
-# the mask, the checks, the export
 
 def write_mask():
     """40 lines, line = cell z (first: most negative Unity z = Blender +y), character = cell x (first: most negative Unity x = Blender +x)."""

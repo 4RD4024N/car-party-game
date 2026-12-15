@@ -1,7 +1,6 @@
-// A ring of force (the combat race's shock wave, EMP, swap gate: the ShockRing model, scaled up as it spreads). Adds light.
-// Its edge trembles (the hoop itself is pushed in and out, differently all the way round and never the same twice), knots of
-// light crawl round it with a white-hot heart, and it is brightest seen edge-on. _BaseColor is set per ring and already carries
-// its dimming.
+// ring of force (shock wave, EMP, swap gate: ShockRing model, scaled up as it spreads). Adds light
+// edge trembles, knots of light crawl round a white-hot heart, brightest edge-on
+// _BaseColor is set per ring and already carries its dimming
 Shader "CarParty/Fx Energy Ring"
 {
     Properties
@@ -39,7 +38,7 @@ Shader "CarParty/Fx Energy Ring"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float4 around : TEXCOORD0;      // xyz: which way out from the middle (the ring's own space), w: fog
+                float4 around : TEXCOORD0;      // xyz: outward direction in ring space, w: fog
                 float3 normalWS : TEXCOORD1;
                 float3 positionWS : TEXCOORD2;
             };
@@ -66,7 +65,6 @@ Shader "CarParty/Fx Energy Ring"
                 Varyings o;
                 float3 at = input.positionOS.xyz;
                 float3 out3 = at / max(length(at), 1e-4);
-                // the hoop shivers: pushed out and in along its own radius
                 float shake = Noise3(out3 * 5.0 + _Time.y * float3(13.0, 9.0, 11.0)) - 0.5;
                 shake += (Noise3(out3 * 17.0 - _Time.y * float3(31.0, 27.0, 23.0)) - 0.5) * 0.5;
                 at += out3 * length(at) * shake * _Tremble * 2.0;
@@ -81,7 +79,6 @@ Shader "CarParty/Fx Energy Ring"
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 dir = normalize(i.around.xyz);
-                // knots of light crawling round, a faster shimmer under them
                 float knot = Noise3(dir * _Knots + float3(_Time.y * _Crawl, 0.0, -_Time.y * _Crawl * 0.7));
                 knot = smoothstep(0.45, 0.85, knot);
                 float shimmer = Noise3(dir * 31.0 + _Time.y * 19.0);

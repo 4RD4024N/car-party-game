@@ -27,7 +27,6 @@ H = 3.96       # half a square (a cell is 8 m, 7.92 m of it body: the game's own
 
 
 def inset(pts, by):
-    """Every vertex moved inward (left of a CCW outline) along its bisector, the miter limited."""
     n = len(pts)
     out = []
     for i in range(n):
@@ -149,7 +148,6 @@ def rrect(hw, hh, r, ins, seg=4):
 
 
 def ring_loft(mb, rings, bands):
-    """rings: [(outline, z)], bands: [(colour, 'out' | 'in' | 'up')] between them."""
     for k in range(len(rings) - 1):
         (p0, z0), (p1, z1) = rings[k], rings[k + 1]
         col, way = bands[k]
@@ -171,7 +169,6 @@ def tray(mb):
     ring_loft(mb, rings, [(STEEL_M, "out"), (STEEL, "out"), (STEEL_L, "out"), (STEEL_L, "up"), (STEEL, "in"), ("#9AA1A9", "in")])
     flat(mb, rings[-1][0], 1.0, STEEL_M)
     flat(mb, rings[0][0], 0.0, STEEL_D, DOWN)
-    # baking paper, crumbs and grease on it
     c, s = math.cos(math.radians(1.5)), math.sin(math.radians(1.5))
     flat(mb, [(x * c - y * s, x * s + y * c) for x, y in ((-95, -98), (95, -98), (95, 98), (-95, 98))], 1.25, "#EBDDBE")
     rng = random.Random(3)
@@ -257,7 +254,6 @@ def oven(mb):
         mb.face([(x0, -61.5, z), (x1, -61.5, z), (x1, -61.5, z + 1.6), (x0, -61.5, z + 1.6)], "#2B2B2B", hint=front)
     for z in (z0 + 4, z1 - 7):
         mb.face([(x0 + 6, -61.5, z), (x1 - 6, -61.5, z), (x1 - 6, -61.5, z + 3), (x0 + 6, -61.5, z + 3)], "#FF8A1F", hint=front)
-    # a tray of buns on the lower rack
     for k in range(5):
         cx = -48 + k * 24
         mb.face([(cx - 9, -61.5, 41.6), (cx + 9, -61.5, 41.6), (cx + 7, -61.5, 49), (cx - 7, -61.5, 49)], "#C48D55", hint=front)
@@ -360,7 +356,6 @@ def fridge(mb):
         F.beam(mb, (-122, -137, z0), (-122, -137, z1), 6, STEEL_L)
         for z in (z0 + 8, z1 - 8):
             F.b2(mb, -124, -120, -137, -127, z - 3, z + 3, STEEL_M, skip=("+y",))
-    # magnets, one holding a blank note
     F.b2(mb, 20, 62, -128, -127, 372, 418, "#F4ECD8", skip=("+y",))
     for x, z, c in ((41, 416, "#D62828"), (92, 372, "#F2C230"), (-10, 330, "#3FAF5B"), (70, 590, "#2E7DFF")):
         F.b2(mb, x - 8, x + 8, -130.5, -128.2, z - 8, z + 8, c, skip=("+y",))

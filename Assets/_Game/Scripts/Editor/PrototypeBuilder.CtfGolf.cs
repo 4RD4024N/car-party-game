@@ -138,8 +138,8 @@ namespace CarParty.EditorTools
             }
         }
 
-        // the course's turf: the model's mown stripes in two clean greens with the mower's streaks along them (CtfGolfMap.py STRIPE: 62 degrees), the rough darker and
-        // clumped, the greens a finer, cooler green in a faint check, the bunkers' sand raked; the palette's green shades stand for hedge and grass at random elsewhere
+        // turf: mown stripes in two greens (CtfGolfMap.py STRIPE: 62 degrees), darker clumped rough, cooler finer greens, raked bunker sand;
+        // the palette's green shades stand for hedge and grass elsewhere
         static Material CtfGolfTurfMaterial()
         {
             var m = MapGroundMaterial("CtfGolf_Turf", 0,
@@ -169,7 +169,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // a clear burn a hand deep over its pebbles (the model's flow UVs carry it from pond to pond), the ponds still and bluer where they deepen
+        // a clear shallow burn (flow UVs carry it from pond to pond), ponds still and bluer where deep
         static Material CtfGolfWaterMaterial()
         {
             var m = MapWaterMaterial("CtfGolf_Water", flow: true);
@@ -196,7 +196,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // a sunny afternoon; a jet in each pond (MK_FOUNTAIN_), sprinklers turning out on the course (MK_SPRINKLER_), smoke from the clubhouse (MK_SMOKE_)
+        // sunny afternoon: pond jets (MK_FOUNTAIN_), sprinklers (MK_SPRINKLER_), clubhouse smoke (MK_SMOKE_)
         static int CtfGolfAir(Transform root)
         {
             var air = new GameObject("Air").transform;
@@ -288,7 +288,7 @@ namespace CarParty.EditorTools
             return count;
         }
 
-        // carts ride the path's loop (MK_LOOP_ corners), the giant ball turns, banners sway on their masts, birds wheel over the field, balloons drift far off
+        // carts ride the loop (MK_LOOP_), the giant ball turns, banners sway, birds wheel, balloons drift
         static int CtfGolfRig(Transform root, Vector3 origin)
         {
             int moving = 0;
@@ -345,10 +345,7 @@ namespace CarParty.EditorTools
             return moving;
         }
 
-        /// <summary>
-        /// The built scene against the mode's contract (<see cref="CheckCtfLand"/>), and the golf club's own: both greens' flags stand on their raised greens at the same height,
-        /// the starts lie in the half of their base, the carts hang on the loop.
-        /// </summary>
+        /// <summary>the built scene against the mode's contract (<see cref="CheckCtfLand"/>) and the club's own: flag heights on the greens, starts, carts on the loop</summary>
         public static bool CheckCtfGolf()
         {
             bool ok = CheckCtfLand("CtfGolf", CtfGolfPath, CtfGolfScene, 20);

@@ -8,13 +8,13 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Numbers for every football pitch, no pictures: shell leaks, spawn fairness, where a ball ends up, draw cost. Lines start "[FootballAudit]".</summary>
+    /// <summary>Numbers for every football pitch: shell leaks, spawn fairness, ball resting places, draw cost. Lines start "[FootballAudit]"</summary>
     public static partial class PrototypeBuilder
     {
         const float AuditBallRadius = 1.5f;
         const float AuditStep = 0.02f;
 
-        /// <summary>From the command line: <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.AuditFootballMaps</c>.</summary>
+        /// <summary>Command line: <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.AuditFootballMaps</c></summary>
         [MenuItem("Car Party/Maps/Football/Audit Pitches")]
         public static void AuditFootballMaps()
         {
@@ -37,7 +37,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>From the command line: every pitch rebuilt from its model, then audited (<c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RebuildAndAuditFootballMaps</c>).</summary>
+        /// <summary>Command line: rebuilds every pitch, then audits (<c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RebuildAndAuditFootballMaps</c>)</summary>
         public static void RebuildAndAuditFootballMaps()
         {
             BuildFootballMaps();
@@ -173,7 +173,7 @@ namespace CarParty.EditorTools
                 }
             line.Append($"; shots {shots}: out {escaped}, perched {perched}, goals {inGoal}, top {highest:0.0} m, slow by a wall {hugTime / shots:0.00} s a shot");
 
-            // rain: a ball let go under the ceiling everywhere must end on the floor
+            // rain: a ball let go under the ceiling must end on the floor
             int drops = 0, stuck = 0;
             float top = ceiling - AuditBallRadius - 0.6f;
             for (float x = -goalLine - 12f; x <= goalLine + 12f; x += 3f)
@@ -192,7 +192,6 @@ namespace CarParty.EditorTools
             line.Append($"; rain {drops}: not back on the floor {stuck}");
             ball.isKinematic = kinematic;
 
-            // cost
             var renderers = roots.SelectMany(r => r.GetComponentsInChildren<MeshRenderer>(true)).Where(r => r.enabled).ToList();
             long tris = 0;
             foreach (var r in renderers)

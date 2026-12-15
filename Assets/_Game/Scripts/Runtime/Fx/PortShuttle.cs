@@ -34,7 +34,6 @@ namespace CarParty.Fx
             bool back = round % 2 == 1;
             float d = back ? -1f : 1f, p = back ? length : 0f, q = back ? 0f : length;
 
-            // starts facing the load at p (heading -d), middle Reach short of it
             float centre = p + d * Reach, lift = 0.05f;
             bool carried = true;
             float k = u;
@@ -45,7 +44,6 @@ namespace CarParty.Fx
             else if ((k -= Lower) < 0f) { centre = q - d * Reach; lift = Mathf.Lerp(Carry, 0.05f, Ease(1f + k / Lower)); }
             else { centre = q - d * Reach; carried = false; }
 
-            // faces the load first, turns about on the spot after backing off
             float facingLoad = d > 0f ? 180f : 0f;
             float yaw = facingLoad - 180f * Ease((u - Lift - Back) / Turn);
             forklift.SetLocalPositionAndRotation(new Vector3(0f, 0f, centre), Quaternion.Euler(0f, yaw, 0f));

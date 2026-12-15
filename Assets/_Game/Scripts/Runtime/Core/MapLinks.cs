@@ -27,9 +27,7 @@ namespace CarParty.Core
         [SerializeField] List<Link> links = new();
 
         static readonly HashSet<string> Ready = new();
-        // every scene that finished loading: sceneLoaded comes after its objects' Awake, so a map's links are in by then.
-        // Most maps have nothing to link and no MapLinks at all; without this they never counted as ready and every
-        // round on them waited out GameManager's map load timeout (30 s) behind the loading screen
+        // scenes done loading; maps without MapLinks would otherwise wait out the 30 s map load timeout
         static readonly HashSet<string> Loaded = new();
 
         /// <summary>The map scene is loaded and its links (if it has any) are made.</summary>

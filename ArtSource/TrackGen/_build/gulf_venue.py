@@ -170,7 +170,6 @@ def rot_x(pivot, degrees):
     return f
 
 
-# floodlight mast
 
 def floodlight():
     m = Model("GV_Floodlight")
@@ -178,7 +177,6 @@ def floodlight():
     m.cyl(0, 0, 0.6, 24.2, 0.36, 0.2, 8, "GV_Steel")
     for z in (8.0, 16.0):  # flange rings
         m.cyl(0, 0, z - 0.08, z + 0.08, 0.36 - z * 0.006, 0.36 - z * 0.006, 8, "GV_Steel")
-    # service platform and rail
     m.box(-2.5, 2.5, -0.9, 0.7, 24.1, 24.25, "GV_Steel")
     m.box(-2.5, 2.5, 0.62, 0.7, 24.25, 25.2, "GV_Steel")
     for x in (-2.45, 2.45):
@@ -194,7 +192,6 @@ def floodlight():
             m.box(x - 0.5, x + 0.5, -0.45, 0.1, z - 0.4, z + 0.4, "GV_Housing")
             m.box(x - 0.42, x + 0.42, -0.5, -0.45, z - 0.33, z + 0.33, "GV_Lamp")
     m.xf = None
-    # arm from pole to head
     m.box(-0.15, 0.15, -0.1, 0.45, 23.0, 26.2, "GV_Steel")
     return m
 
@@ -556,22 +553,21 @@ def race_car(m, cx, cy, floor, lift, body):
             (-0.45, 0.40, 0.18, 0.74, 0.10), (0.75, 0.42, 0.18, 0.80, 0.10), (1.7, 0.30, 0.20, 0.62, 0.08),
             (2.45, 0.15, 0.26, 0.46, 0.05)]
     m.loft([oct_ring(y, -w, w, z0, z1, c) for y, w, z0, z1, c in hull], body)
-    m.cbox(-0.8, 0.8, -1.1, 2.25, 0.11, 0.2, "GV_Dark", cp=0.12, bottom=True)                     # floor
-    m.cbox(-0.26, 0.26, -0.4, 0.5, 0.66, 0.86, "GV_Dark", cp=0.06, ct=0.05)                       # cockpit rim
+    m.cbox(-0.8, 0.8, -1.1, 2.25, 0.11, 0.2, "GV_Dark", cp=0.12, bottom=True)
+    m.cbox(-0.26, 0.26, -0.4, 0.5, 0.66, 0.86, "GV_Dark", cp=0.06, ct=0.05)
     m.blob((0.0, 0.12, 0.93), 0.15, "GV_Accent")                                                  # the driver's helmet
     m.loft([oct_ring(0.55, -0.15, 0.15, 0.74, 1.06, 0.05), oct_ring(1.0, -0.17, 0.17, 0.74, 1.08, 0.05),
-            oct_ring(2.1, -0.06, 0.06, 0.5, 0.7, 0.02)], "GV_Paint", cap0_mat="GV_Dark")          # air box and engine cover
+            oct_ring(2.1, -0.06, 0.06, 0.5, 0.7, 0.02)], "GV_Paint", cap0_mat="GV_Dark")
     pod = [(-0.3, 0.36, 0.86, 0.17, 0.60, 0.07), (0.6, 0.36, 0.92, 0.17, 0.60, 0.08), (1.5, 0.26, 0.56, 0.17, 0.46, 0.06),
            (2.05, 0.18, 0.36, 0.19, 0.36, 0.04)]
     for s in (-1, 1):
         m.loft([oct_ring(y, min(s * x0, s * x1), max(s * x0, s * x1), z0, z1, c) for y, x0, x1, z0, z1, c in pod], body,
-               cap0_mat="GV_Dark")                                                               # side pods, dark intakes
+               cap0_mat="GV_Dark")
         # front wing: flap, end plate and the pylon under the nose
         m.bx(s * 0.16, s * 0.95, -2.72, -2.42, 0.21, 0.27, "GV_Paint")
         m.cbox(s * 0.93, s * 1.01, -3.04, -2.3, 0.07, 0.38, body, bottom=True)
         m.bx(s * 0.02, s * 0.09, -2.74, -2.55, 0.15, 0.34, "GV_Dark", skip="BT")
-        m.bx(s * 0.5, s * 0.57, 2.05, 2.82, 0.4, 1.14, body)                                      # rear wing end plate
-        # wishbones
+        m.bx(s * 0.5, s * 0.57, 2.05, 2.82, 0.4, 1.14, body)
         m.prism("z", [(s * 0.18, -1.28), (s * 0.66, -1.69), (s * 0.66, -1.81), (s * 0.18, -1.74)], 0.42, 0.48, "GV_Dark")
         m.prism("z", [(s * 0.2, 1.35), (s * 0.62, 1.68), (s * 0.62, 1.82), (s * 0.2, 1.9)], 0.36, 0.42, "GV_Dark")
         for y, r, hw in ((-1.75, 0.33, 0.16), (1.75, 0.35, 0.2)):
@@ -580,13 +576,13 @@ def race_car(m, cx, cy, floor, lift, body):
                      (0.19, hw - 0.07)], 12, "GV_Tyre",
                     mats=["GV_Tyre", "GV_Tyre", "GV_Tyre", "GV_Tyre", "GV_Accent", "GV_Tyre", "GV_Steel"],
                     cap0="GV_Dark", cap1="GV_Steel", mirror=s < 0)
-    m.cbox(-0.98, 0.98, -3.02, -2.52, 0.10, 0.17, "GV_Dark", cp=0.05, bottom=True)                # front wing
-    m.bx(-0.52, 0.52, 2.28, 2.72, 0.99, 1.06, "GV_Dark", skip="WE")                               # rear wing
+    m.cbox(-0.98, 0.98, -3.02, -2.52, 0.10, 0.17, "GV_Dark", cp=0.05, bottom=True)
+    m.bx(-0.52, 0.52, 2.28, 2.72, 0.99, 1.06, "GV_Dark", skip="WE")
     m.bx(-0.52, 0.52, 2.5, 2.79, 1.08, 1.115, "GV_Paint", skip="WE")
     m.bx(-0.52, 0.52, 2.3, 2.58, 0.5, 0.56, "GV_Dark", skip="WE")
     m.bx(-0.05, 0.05, 2.14, 2.4, 0.4, 1.0, "GV_Dark", skip="BT")
     place(m, cx, cy, floor - 0.02)
-    m.cbox(-0.3, 0.3, -1.3, -0.9, 0.0, lift + 0.26, "GV_Accent", cp=0.05)                         # jacks
+    m.cbox(-0.3, 0.3, -1.3, -0.9, 0.0, lift + 0.26, "GV_Accent", cp=0.05)
     m.cbox(-0.42, 0.42, 1.6, 2.0, 0.0, lift + 0.15, "GV_Accent", cp=0.05)
     m.xf = None
 

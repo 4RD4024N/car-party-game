@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Dev Langırt pinball table (Map_Sumo_Pinball): flippers on a RoundElapsed timetable (same on every machine, nothing synced), host-decided bumper and slingshot kicks, lamp show.</summary>
+    /// <summary>Dev Langırt pinball table (Map_Sumo_Pinball): flippers on a RoundElapsed timetable (nothing synced), host-decided kicks, lamp show.</summary>
     public class SumoPinballRig : MonoBehaviour
     {
         public enum FlipStage : byte { Rest, Warn, Flick, Up, Drop }

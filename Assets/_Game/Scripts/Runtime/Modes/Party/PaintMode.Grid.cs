@@ -8,8 +8,7 @@ namespace CarParty.Modes
 {
     /// <summary>
     /// The paint war's fine floor: every physics step each grounded car paints its footprint (one size for every car) and the way it came since the last step.
-    /// The host's grid is the score. A client paints its own from the cars it sees, with the same code, and the host keeps it true:
-    /// rows of its grid in turn (the whole floor every few seconds), the whole floor to a late joiner and at the whistle, a bomb's splash as an event.
+    /// The host's grid is the score; a client paints its own and the host corrects it with rows, full floors and splash events.
     /// </summary>
     public partial class PaintMode
     {
@@ -50,7 +49,6 @@ namespace CarParty.Modes
         /// <summary>Texels of the floor that can take paint: what a share is a share of</summary>
         public int PaintableTexels => Grid.Paintable;
 
-        /// <summary>Square metres one texel stands for</summary>
         public float TexelArea => TexelSize * TexelSize;
 
         public float FootprintWidth => footprintWidth;

@@ -14,7 +14,7 @@ using AirKit = CarParty.EditorTools.DriftPortBuilder.Kit;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Map_Drift_Airfield: abandoned airfield in the evening, built round DriftAirCourse from the DriftAir.py parts.</summary>
+    /// <summary>Map_Drift_Airfield: abandoned airfield in the evening, built round DriftAirCourse from the DriftAir.py parts</summary>
     public static partial class PrototypeBuilder
     {
         const int DriftAirVersion = 2; // 2: art rules (no cracks, skid marks or sky dome; evening sun; track palette)
@@ -62,7 +62,7 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || File.ReadAllText(PlaygroundScenePath).Contains("- " + DriftAirCourse.SceneName);
         }
 
-        /// <summary>Rebuilds the airfield when its parts or course changed and lists it for drift mode.</summary>
+        /// <summary>Rebuilds the airfield when its parts or course changed and lists it for drift mode</summary>
         public static void BuildDriftAirIfOutOfDate()
         {
             bool due = DriftAirOutOfDate();
@@ -144,7 +144,6 @@ namespace CarParty.EditorTools
 
             public bool IsB(int i) => b[(i % t.Count + t.Count) % t.Count];
 
-            // distance from the other road's middle (off both branches counts as infinite)
             float OffOther(int i, Vector3 point)
             {
                 i = (i % t.Count + t.Count) % t.Count;
@@ -204,7 +203,7 @@ namespace CarParty.EditorTools
             var kit = new AirKit();
             var t = new AirTrack(DriftAirCourse.Course.Line3(3f));
             var cross = new DriftAirCross(t);
-            // the race tracks' palette, not CityPalette; props on its painted kind (their green is not grass)
+            // race tracks' palette, not CityPalette; props on their painted kind
             var palette = ParkTrackPalette();
             var painted = ParkTrackPalette("_Painted", 0f);
 
@@ -232,7 +231,7 @@ namespace CarParty.EditorTools
             killBox.isTrigger = true;
             killBox.size = new Vector3(2400f, 10f, 2400f);
 
-            // evening: sun 19 degrees up in the west-south-west, peach 1.3, ambient kept bluish; the game's own sky
+            // evening: sun 19 degrees up west-south-west, peach 1.3, bluish ambient
             var fog = new Color(0.82f, 0.62f, 0.52f);
             var atmosphere = root.gameObject.AddComponent<DriftAtmosphere>();
             atmosphere.Configure(new Vector3(19f, 75f, 0f), new Color(1f, 0.72f, 0.5f), 1.3f, fog, 0.0004f, new Color(0.55f, 0.5f, 0.62f),
@@ -330,7 +329,6 @@ namespace CarParty.EditorTools
             }
             DriftPortBuilder.Renderer(root, "Course tarmac", kit.Mesh(road, "Road"), kit.Asphalt, ShadowCastingMode.Off);
 
-            // collider: the whole road, both branches (overlap is harmless)
             var whole = new AirMesh();
             DriftPortBuilder.Strip(whole, t, -DriftAirEdge, DriftAirEdge, 0f, 0f, tile, _ => Vector3.up);
             var ground = new GameObject("Course collider");
@@ -341,7 +339,6 @@ namespace CarParty.EditorTools
         // concrete shoulder behind barriers where land would meet them, not near other road stretches
         static void DriftAirVerges(Transform root, AirTrack t, AirKit kit)
         {
-            // flat light concrete, no photo texture
             var mat = AirKit.Flat(DriftAirPaint("Verge", new Color(0.7f, 0.68f, 0.64f), 0.3f), plain: true);
             var verge = new AirMesh();
             const float from = DriftAirEdge + 0.7f, to = DriftAirEdge + 5.5f;
@@ -529,7 +526,6 @@ namespace CarParty.EditorTools
         static void DriftAirRunwayTiles(Transform root, Material palette)
         {
             var parent = DriftPortBuilder.Group(root, "Runway and aprons");
-            // tiles 40 m square, tops 6 cm under the road
             float y = DriftAirPavedTop - 0.15f;
             var random = new System.Random(77);
             void Lay(float x, float z, string key = null, float? yaw = null)
@@ -663,7 +659,6 @@ namespace CarParty.EditorTools
                 go.transform.localScale *= 1.4f;
                 foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             }
-            // a few chunky clumps, not a carpet of thin ones
             for (int k = 0; k < 140; k++)
                 Try(new Vector3((float)(random.NextDouble() * 650.0 - 325.0), 0f, (float)(random.NextDouble() * 410.0 - 175.0)));
             for (int k = 0; k < 40; k++)

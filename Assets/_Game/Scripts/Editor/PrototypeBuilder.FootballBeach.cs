@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Beach theme of the football pitch (football_beach.py): tropical noon on a sand island, a tide that comes in over the last minute, gulls overhead.</summary>
+    /// <summary>Beach theme of the football pitch (football_beach.py): sand island, a tide coming in over the last minute, gulls</summary>
     public static partial class PrototypeBuilder
     {
         // the lagoon stays under the sand at full tide (sea 0.5 m below it at rest)
@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
         static void DressFootballBeach(FootballPitch pitch)
         {
             var root = pitch.root;
-            // golden hour: the sun low over the lagoon ahead of the broadcast side, peach haze, long shadows
+            // golden hour: low sun over the lagoon, peach haze, long shadows
             root.gameObject.AddComponent<DriftAtmosphere>().Sky(SkyStyle.GoldenHour).Configure(new Vector3(19f, 215f, 0f), new Color(1f, 0.88f, 0.74f), 1.3f,
                 new Color(0.93f, 0.8f, 0.72f), 0.0008f, new Color(0.36f, 0.56f, 0.9f),
                 new Color(0.5f, 0.64f, 0.92f), new Color(0.9f, 0.76f, 0.64f), new Color(0.5f, 0.42f, 0.36f), 1f);
@@ -70,7 +70,6 @@ namespace CarParty.EditorTools
                 life.AddTideMover(sea, Vector3.zero);
             }
 
-            // gulls circle the pitch and the lagoon either side
             var gullRoot = new GameObject("Gulls").transform;
             gullRoot.SetParent(root, false);
             gullRoot.position = pitch.frame.position;

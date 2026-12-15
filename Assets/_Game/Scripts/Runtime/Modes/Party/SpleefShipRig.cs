@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>Korsan Gemisi's moving parts, read only from replicated cells: the host labels a volley's patches, a patch's deadline is when its ball lands. No colliders</summary>
+    /// <summary>Korsan Gemisi's moving parts, read from replicated cells: a patch's deadline is when its ball lands. No colliders</summary>
     public sealed class SpleefShipRig : MonoBehaviour
     {
         const int MaxShots = 6;

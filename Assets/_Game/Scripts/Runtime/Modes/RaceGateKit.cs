@@ -4,19 +4,13 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Builds a generated race track's signs and start: checkpoint arches over the road, the chequered line and the grid boxes
-    /// (look: docs/ART_DIRECTION.md). Looks only, nothing collides. Road paint is thin mesh laid on the road's own height, not decal
-    /// projectors: the race shaders take no decals, and this costs two draws.
-    /// </summary>
+    /// <summary>Checkpoint arches, chequered line and grid boxes of a generated track (docs/ART_DIRECTION.md); looks only. Road paint is thin mesh, not decals: the race shaders take none</summary>
     public static class RaceGateKit
     {
         static readonly Color Navy = Hex(0x161E2E), White = Hex(0xF2F2ED);
 
         const float BeamFoot = 5.3f, BeamTop = 6.4f, Post = 0.45f;
         const float PaintLift = 0.015f;
-
-        // ---------------------------------------------------------------- arches
 
         /// <summary>
         /// An arch across the road at <paramref name="gate"/> (its forward is the way to drive), legs <paramref name="left"/> and
@@ -70,18 +64,16 @@ namespace CarParty.Modes
             var mesh = go.AddComponent<TextMesh>();
             mesh.font = look.font;
             mesh.fontSize = 120;
-            // a capital is about 0.7 of the font's size, ten units of which make one of the world's
+            // capital is about 0.7 of font size; ten units make a world unit
             mesh.characterSize = height / (12f * 0.7f);
             mesh.anchor = TextAnchor.MiddleCenter;
             mesh.alignment = TextAlignment.Center;
-            mesh.color = colour.linear; // the text shader takes it as it is
+            mesh.color = colour.linear;
             mesh.text = words;
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = look.text ? look.text : look.font.material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
-
-        // ---------------------------------------------------------------- start
 
         /// <summary>Painted on the road: a chequered line at the start gate, and a box for every place on the grid.</summary>
         public static void StartPaint(Transform root, Transform gate, float left, float right, IReadOnlyList<Transform> grid, bool onEarth = false)
@@ -162,8 +154,6 @@ namespace CarParty.Modes
         }
 
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-
-        // ---------------------------------------------------------------- mesh
 
         // flat faces in vertex colours; alpha is the face's own light
         sealed class Sketch

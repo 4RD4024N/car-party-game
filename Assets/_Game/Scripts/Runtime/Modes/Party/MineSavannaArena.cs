@@ -10,12 +10,12 @@ namespace CarParty.Modes
     public static class MineSavannaArena
     {
         const string Key = "MineSavanna";
-        const float FenceHalf = 0.8f;       // The plinth's half width: the collider's as well.
-        const float FenceBase = -3f;        // Deeper than a crater, all the way along.
-        const float FenceTop = 2.6f;        // The solid part (the model's top is 2.4).
-        const float ShellTop = 15f;         // Above it, unseen: nobody is thrown over; the camera passes through.
-        const float PlainY = -0.06f;        // The plain's flat, a little under the sand's average.
-        const float FillY = -0.05f;         // What the code lays inside the plain's hole (they never overlap).
+        const float FenceHalf = 0.8f;       // plinth half width, collider too
+        const float FenceBase = -3f;        // deeper than a crater
+        const float FenceTop = 2.6f;        // solid part (model top is 2.4)
+        const float ShellTop = 15f;         // unseen; nobody is thrown over
+        const float PlainY = -0.06f;        // a little under the sand's average
+        const float FillY = -0.05f;         // fills the plain's hole
 
         static readonly Color Hay = new Color32(0xB8, 0xA5, 0x6A, 255);
         static readonly Color HayDry = new Color32(0x8E, 0x7F, 0x4C, 255);

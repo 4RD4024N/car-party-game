@@ -117,7 +117,7 @@ def fix_object(o):
         if not pairs:
             break
         area = {p.index: p.area for p in me.polygons}
-        above = {}                                   # larger face -> smaller faces lying on it
+        above = {}
         for (a, b) in pairs:
             big, small = (a, b) if (area[a], a) > (area[b], b) else (b, a)
             above.setdefault(big, set()).add(small)
@@ -131,7 +131,7 @@ def fix_object(o):
             depth[f] = d
             return d
         bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bm.normal_update()
-        moves = {}                                   # vert -> offset vector (largest wins)
+        moves = {}
         for f in above:
             d = dep(f)
             face = bm.faces[f]

@@ -28,7 +28,6 @@ namespace CarParty.Fx
             return Clip(name, data);
         }
 
-        // loop: half a second extra, tail faded into head
         static AudioClip Loop(string name, float seconds, Func<float, float> sample)
         {
             var recorded = CarParty.Audio.SoundBank.Recorded(name);
@@ -61,7 +60,6 @@ namespace CarParty.Fx
         static readonly Random Noise = new(77);
         static float White() => (float)(Noise.NextDouble() * 2.0 - 1.0);
 
-        // rushing noise swelling as each wave comes in and draws back
         static Func<float, float> SurfSample()
         {
             float low = 0f, lower = 0f;
@@ -75,7 +73,6 @@ namespace CarParty.Fx
             };
         }
 
-        // gull cry: harsh call falling in pitch, a catch in the middle
         static float GullSample(float t)
         {
             float f = Mathf.Lerp(1750f, 1050f, t / 0.75f) * (1f + 0.04f * Mathf.Sin(t * 2f * Mathf.PI * 22f));
@@ -85,7 +82,6 @@ namespace CarParty.Fx
             return voice * env * 0.28f;
         }
 
-        // diesel at fast idle: thumps at firing rate over a rumble
         static Func<float, float> DieselSample()
         {
             float low = 0f;
@@ -97,7 +93,6 @@ namespace CarParty.Fx
             };
         }
 
-        // electric motor: whine with a little hum and grit
         static Func<float, float> MotorSample()
         {
             float low = 0f;
@@ -112,7 +107,6 @@ namespace CarParty.Fx
         static float Tone(float t, float frequency, float length) =>
             Mathf.Sign(Mathf.Sin(2f * Mathf.PI * frequency * t)) * 0.25f * Mathf.Clamp01(t / 0.005f) * Mathf.Clamp01((length - t) / 0.02f);
 
-        // ship horn: deep chord swelling in, held
         static float HornSample(float t)
         {
             float v = 0f;
@@ -121,7 +115,6 @@ namespace CarParty.Fx
             return v * Mathf.Clamp01(t / 0.4f) * Mathf.Clamp01((4.2f - t) / 0.8f);
         }
 
-        // bell buoy clang: inharmonic partials ringing out
         static float BellSample(float t)
         {
             float v = Mathf.Sin(2f * Mathf.PI * 520f * t) + 0.6f * Mathf.Sin(2f * Mathf.PI * 1310f * t) * Mathf.Exp(-t * 3f)

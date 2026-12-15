@@ -369,7 +369,6 @@ namespace CarParty.TrackGen
                 m.Box(Point(a0, FrontReach + 0.2f, s.frontHeight), right, outward, new Vector3(0.14f, edge - s.frontHeight - 0.4f, 0.14f));
                 m.Box(Point((a0 + a1) * 0.5f, (FrontReach + backReach) * 0.5f, peak - 0.3f), right, outward, new Vector3(0.12f, 1.8f, 0.12f));
             }
-            // the last mast and column
             {
                 float a = total;
                 var forward = Point(a, 0f, 0f) - Point(a - 0.01f, 0f, 0f);

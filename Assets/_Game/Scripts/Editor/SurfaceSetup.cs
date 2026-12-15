@@ -75,7 +75,6 @@ namespace CarParty.EditorTools
             nextTry = EditorApplication.timeSinceStartup + 2.0;
             due = false;
             if (!File.Exists(JsonPath)) return;
-            // nothing to do when already built and nothing newer (editor start-up)
             var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
             bool paletteOnShader = !palette || palette.shader == AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
             if (paletteOnShader && File.Exists(LibraryPath) && Directory.GetFiles(Folder, "*.*", SearchOption.AllDirectories)
@@ -181,7 +180,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] Surfaces built: {sets.Count} surfaces, {mapped} of {colors.Count} colours textured.");
         }
 
-        // finish numbering matches SurfaceTriplanar FinishOf
         static readonly string[] Finishes = { "matte", "gloss", "metal", "chrome", "glass", "rubber", "satin" };
         static int FinishCode(string finish) => string.IsNullOrEmpty(finish) ? 0 : Math.Max(0, Array.IndexOf(Finishes, finish.ToLowerInvariant()));
 

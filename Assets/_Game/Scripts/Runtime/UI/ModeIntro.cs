@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.UI
 {
-    /// <summary>Which mini games this player has played (PlayerPrefs), and what a mode's intro says: its first rule sentence and the keys it uses.</summary>
+    /// <summary>Played-mode tracking (PlayerPrefs) and a mode's intro text.</summary>
     public static class ModeIntro
     {
         static string Key(GameMode mode) => "CarParty.SeenMode." + mode.GetType().Name;
@@ -18,10 +18,10 @@ namespace CarParty.UI
             PlayerPrefs.Save();
         }
 
-        /// <summary>What to do, in one sentence: the rules' first sentence, which every language writes as the goal.</summary>
+        /// <summary>The rules' first sentence: the goal.</summary>
         public static string Goal(GameMode mode) => mode ? FirstSentence(mode.Instructions) : string.Empty;
 
-        /// <summary>The loc key of the mode's own keys line ("{Horn} throw the bomb"), null when it has none.</summary>
+        /// <summary>Loc key of the mode's keys line, null when none.</summary>
         public static string KeysKey(GameMode mode)
         {
             if (!mode) return null;

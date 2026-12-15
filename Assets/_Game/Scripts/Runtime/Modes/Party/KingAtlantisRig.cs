@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Atlantis ambience (kelp, fish, caustics, sun shafts, beacons); local only, owns its meshes and materials.</summary>
+    /// <summary>Atlantis ambience; local only, owns its meshes and materials</summary>
     public sealed class KingAtlantisRig : MonoBehaviour
     {
         struct Kelp
@@ -80,7 +80,7 @@ namespace CarParty.Modes
             });
         }
 
-        /// <summary>Two crawling caustic layers a few cm over the floors and sloping quads; no colliders.</summary>
+        /// <summary>Two crawling caustic layers over the floors; no colliders</summary>
         public void Caustics(IEnumerable<(float x0, float x1, float z0, float z1, float y)> floors, IEnumerable<(Vector3 a, Vector3 b, Vector3 c, Vector3 d)> slopes)
         {
             var pattern = Own(MakeCausticTexture());
@@ -214,7 +214,7 @@ namespace CarParty.Modes
             owned.Clear();
         }
 
-        // world-space tiling so the pattern runs on across neighbouring floors
+        // world-space tiling so the pattern runs on across floors
         static void AddQuad(List<Vector3> v, List<Vector2> uv, List<int> t, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
         {
             int n = v.Count;

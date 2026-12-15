@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Volcano theme of the football pitch (football_volcano.py): dusk over a lava lake, two vents on the halfway line, lava falls down the crater rim.</summary>
+    /// <summary>Volcano theme of the football pitch (football_volcano.py): dusk over a lava lake, two vents, lava falls</summary>
     public static partial class PrototypeBuilder
     {
         static readonly Color VolcanoUnderLight = new(1f, 0.42f, 0.12f);
@@ -54,11 +54,11 @@ namespace CarParty.EditorTools
                     core ? core.GetComponentsInChildren<Renderer>(true) : new Renderer[0], light, pitch.frame);
             }
 
-            // evening (the rules' 19 degrees, peach, 1.3) over red-brown haze, orange ground light (lava under everything)
+            // evening (19 degrees, peach, 1.3) over red-brown haze, orange ground light
             root.gameObject.AddComponent<DriftAtmosphere>().ClearToSky().Configure(new Vector3(19f, -62f, 0f), new Color(1f, 0.74f, 0.58f), 1.3f,
                 new Color(0.3f, 0.11f, 0.07f), 0.0026f, new Color(0.26f, 0.1f, 0.07f),
                 new Color(0.62f, 0.34f, 0.26f), new Color(0.6f, 0.28f, 0.16f), new Color(0.95f, 0.38f, 0.12f), 1.45f);
-            // lamps down by the lava shining up the mesa, no shadows
+            // lamps by the lava shine up the mesa, no shadows
             var lightsRoot = new GameObject("UnderLights").transform;
             lightsRoot.SetParent(root, false);
             var under = new List<Light>();
@@ -75,7 +75,7 @@ namespace CarParty.EditorTools
                 under.Add(l);
             }
 
-            // play space for the host's escape check: the collision shell plus margin, from the meshes (a fresh collider has no bounds in the editor)
+            // play space for the host's escape check: collision shell plus margin, from the meshes (no editor bounds on a fresh collider)
             Vector3 c = pitch.frame.position;
             var shell = new Bounds(c, Vector3.one);
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true).Where(k => k.name.StartsWith("COL_") && k.sharedMesh))

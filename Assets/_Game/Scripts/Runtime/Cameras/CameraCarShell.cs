@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Cameras
 {
-    /// <summary>
-    /// The room a car's body takes up, in car space, as two height maps over its footprint: the top of the body plus a
-    /// margin, and its underside less the margin. Both slope away past the body's edge, so a camera pushed out of it
-    /// moves smoothly over the roof rather than jumping at the side.
-    /// </summary>
+    /// <summary>Car-space top and underside height maps of the body, with a margin, sloping away past its edge</summary>
     public sealed class CameraCarShell
     {
         const float Cell = 0.12f, Slope = 2.5f, Reach = 0.8f, Empty = 1e4f;

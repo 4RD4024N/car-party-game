@@ -8,10 +8,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Capture the flag's modelled fields: each scene below goes in CaptureTheFlagMode.mapScenes (fields after the coded ones, in this order) and in the build
-    /// once its file exists. Each field's own builder (PrototypeBuilder.Ctf&lt;Name&gt;.cs) builds its scene and calls <see cref="RegisterCtfScenes"/>.
-    /// </summary>
+    /// <summary>modelled capture the flag fields: each scene goes in CaptureTheFlagMode.mapScenes (after the coded ones) and the build once its file exists</summary>
     public static partial class PrototypeBuilder
     {
         static readonly string[] CtfModelledScenes = { "Map_Ctf_Golf", "Map_Ctf_Forest", "Map_Ctf_Mars", "Map_Ctf_Pirate" };

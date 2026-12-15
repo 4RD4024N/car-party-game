@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>Faint streaks along the left and right screen edges while boosting; more and brighter the faster the car goes.</summary>
+    /// <summary>Faint edge streaks while boosting, denser and brighter with speed.</summary>
     public sealed class SpeedLines : VisualElement
     {
         const int Count = 14;
@@ -64,7 +64,6 @@ namespace CarParty.UI
                 float t = progress[i];
                 if (t <= 0f) continue;
                 Vector2 dir = new Vector2(Mathf.Cos(angle[i]), Mathf.Sin(angle[i]));
-                // squashed to the screen's shape so they reach every edge alike
                 dir = new Vector2(dir.x * box.width, dir.y * box.height) / box.size.magnitude;
                 float r0 = Mathf.Lerp(Inner, Outer, t);
                 float r1 = r0 + length[i] * (0.7f + 0.5f * strength);

@@ -2,12 +2,7 @@ using System;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Real time as the physics steps see it. Steps run in bunches once a frame, so the real time read in them comes 17, then
-    /// 33 ms apart (or 0 for two in one frame) while each step moves everything by the same 20 ms: a proxy led by that reading
-    /// was pushed back and forth every step and stuttered. This clock moves one step at a time and leans slowly toward the
-    /// readings, so on average it is the real time.
-    /// </summary>
+    /// <summary>Real time as physics steps see it: moves one step at a time and leans toward the readings, so the proxy lead does not stutter</summary>
     public sealed class StepClock
     {
         /// <summary>Seconds off from which it takes the real time at once: a hitch longer than the steps made up for.</summary>

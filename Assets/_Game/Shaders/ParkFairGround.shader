@@ -1,5 +1,5 @@
-// fairground field after rain (Map_Park_Fair): grass and gravel over the palette's flat colours under URP lighting so lanterns and booth light lie on it; damp sheen, level puddles mirror the lamps
-// a cell greener than it is red or blue is grass, the rest gravel; the fine grain fades with distance before a pixel outgrows it
+// fairground field after rain: grass and gravel over the palette's flat colours; damp sheen, level puddles mirror the lamps
+// a cell greener than it is red or blue is grass, the rest gravel; fine grain fades before a pixel outgrows it
 Shader "CarParty/ParkFair Ground"
 {
     Properties
@@ -89,7 +89,7 @@ Shader "CarParty/ParkFair Ground"
                 half3 cell = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
                 float grass = step(max(cell.r, cell.b) * 1.1, cell.g);
                 float near = saturate(1 - distance(p, _WorldSpaceCameraPos) / max(_GrainReach, 1)) * _Grain;
-                // metres of ground under a pixel: grain fades before a pixel outgrows it (close by at a low angle)
+                // metres of ground under a pixel (close by at a low angle)
                 float2 spread = fwidth(q);
                 float foot = max(spread.x, spread.y);
                 float fine = near * saturate(1 - foot * 14.0), mid = near * saturate(1 - foot * 9.0), coarse = near * saturate(1 - foot * 4.0);

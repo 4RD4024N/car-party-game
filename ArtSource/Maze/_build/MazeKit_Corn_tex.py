@@ -106,7 +106,6 @@ def mixc(a, b, t):
 
 NOISE = fbm((512, 512), beta=1.6, seed=901, wl_max=64)
 
-# ---------------------------------------------------------------- palette (sRGB)
 
 G_DEEP = C(0.13, 0.22, 0.06)
 G_ROOT = C(0.21, 0.34, 0.09)
@@ -128,10 +127,7 @@ KERNEL = C(0.95, 0.71, 0.15)
 WOOD = C(0.47, 0.37, 0.27)
 
 
-# ---------------------------------------------------------------- stroke painter
-
 class Cv:
-    """RGB + coverage + height canvas; strokes are drawn 'over' it, wrapping where asked."""
 
     def __init__(self, w, h, wrap=(False, False), bg=None, alpha=0.0):
         self.w, self.h, self.wrap = w, h, wrap
@@ -288,8 +284,6 @@ def rnd(seed):
     return np.random.default_rng(seed)
 
 
-# ---------------------------------------------------------------- leaf kinds
-
 def leaf_kind(kind, rng, gain=1.0):
     j = lambda c, k=0.07: c * (1.0 + rng.uniform(-k, k, 3).astype(np.float32))
     if kind == "fresh":
@@ -310,7 +304,6 @@ def leaf_kind(kind, rng, gain=1.0):
 
 
 def stalk_paint(c_stalk, c_sheath, node_px, phase, gain=1.0, horizontal=False):
-    """A stalk running along the stroke: round shading, fibres, node rings every node_px with a pale leaf sheath below each."""
 
     def paint(s, q, X, Y):
         along = X if horizontal else Y
@@ -326,8 +319,6 @@ def stalk_paint(c_stalk, c_sheath, node_px, phase, gain=1.0, horizontal=False):
     return paint
 
 
-# ---------------------------------------------------------------- corn core sheet
-
 def make_corn(out, seed=11):
     rng = rnd(seed)
     W, Ht = S, TILE_PX
@@ -338,7 +329,6 @@ def make_corn(out, seed=11):
     layers = 4
     for layer in range(layers):
         gain = (0.2, 0.3, 0.42, 0.58)[layer]
-        # stalks of this depth
         xs = [(k + rng.uniform(0.15, 0.85)) * W / 9 for k in range(9)]
         stalks = []
         for x in xs:
@@ -347,7 +337,6 @@ def make_corn(out, seed=11):
             pts = [(x + amp * math.sin(2 * math.pi * k * y / Ht + ph), y) for y in np.linspace(-40, Ht + 40, 28)]
             cv.stroke(pts, hw, stalk_paint(STALK * rng.uniform(0.85, 1.1), SHEATH, node_px, rng.uniform(0, node_px), gain=gain), ao=0.4)
             stalks.append((x, amp, k, ph))
-        # leaves of this depth, drawn low to high so upper blades overlap lower ones
         n = 120 + 25 * layer
         roots = sorted(((rng.uniform(0, Ht), int(rng.integers(0, len(stalks)))) for _ in range(n)))
         for y, si in roots:
@@ -364,14 +353,12 @@ def make_corn(out, seed=11):
             pts, hw = blade_pts(x, y, ang, length, width, bend, n=12, wave=0.08, rng=rng)
             cv.stroke(pts, hw, leaf_kind(kind, rng, gain=gain * rng.uniform(0.85, 1.12)), ao=0.42)
     tile, tz = cv.rgb, cv.z
-    # contact shade between overlapping layers: darken where the height field is locally low
     low = np.clip((blur(tz, 14.0) - tz) / 40.0, 0.0, 1.0)
     tile = tile * (1.0 - 0.45 * low)[..., None]
 
     sheet = np.zeros((S, S, 3), np.float32)
     zs = np.zeros((S, S), np.float32)
     sheet[BASE_PX:], zs[BASE_PX:] = tile, tz
-    # the foot: what the repeat shows just below its first row, dried out and shaded toward the ground
     base = Cv(W, BASE_PX, wrap=(True, False), alpha=1.0)
     base.rgb[:] = tile[Ht - BASE_PX:]
     base.z[:] = tz[Ht - BASE_PX:]
@@ -397,8 +384,6 @@ def make_corn(out, seed=11):
     save_png(os.path.join(out, "T_MZ_CRN_Corn_BaseColor.png"), sheet)
 
 
-# ---------------------------------------------------------------- cut atlas
-
 def cell_view(cv, name, inset=3):
     x, y, w, h = CUT[name]
     cv.clip = (x + inset, y + inset, x + w - inset, y + h - inset)
@@ -406,7 +391,6 @@ def cell_view(cv, name, inset=3):
 
 
 def draw_plant_section(cv, rng, x, y, w, h, kinds, dark=1.0, n_leaves=7, stalk=True, dense=False):
-    """A length of stalk with its blades arching out both ways, filling a square cell."""
     cx = x + w * 0.5
     if stalk:
         pts = [(cx + rng.uniform(-6, 6), y - 10), (cx + rng.uniform(-8, 8), y + h * 0.5), (cx + rng.uniform(-6, 6), y + h + 10)]
@@ -426,7 +410,6 @@ def make_cut(out, seed=23):
     rng = rnd(seed)
     cv = Cv(S, S)
 
-    # skirt: soil ridge against the wall foot (v = 0), breaking up toward the track, with fallen leaves; tiles along U
     x, y, w, h = CUT["skirt"]
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     n_big = fbm((h, w), beta=2.0, seed=seed + 1, wl_max=220, sy=float(w) / h * 0.25)
@@ -458,7 +441,6 @@ def make_cut(out, seed=23):
                   flat_paint(STRAW * rng.uniform(0.7, 1.0)), ao=0.25)
     cv.rgb[y:y + h, x:x + w], cv.a[y:y + h, x:x + w], cv.z[y:y + h, x:x + w] = sk.rgb, sk.a, sk.z
 
-    # blades: root at the left, tip at the right
     kinds = ("fresh", "fresh", "deep", "lite", "tipdry", "yellow", "dry", "brown")
     for i, kind in enumerate(kinds):
         x, y, w, h = cell_view(cv, "leaf%d" % i, inset=4)
@@ -475,7 +457,6 @@ def make_cut(out, seed=23):
         cv.level = 0.0
         cv.stroke(pts, hw, leaf_kind(kind, rng), ao=0.0)
 
-    # stalk strips (tile along U): green and dried
     for name, cs, csh in (("stalk", STALK, SHEATH), ("stalkDry", C(0.6, 0.55, 0.3), C(0.7, 0.65, 0.4))):
         x, y, w, h = CUT[name]
         cv.clip = (x, y, x + w, y + h)
@@ -483,7 +464,6 @@ def make_cut(out, seed=23):
         st.stroke([(-200, h * 0.5), (w + 200, h * 0.5)], h * 0.5 + 2, stalk_paint(cs, csh, w / 7.0, 60.0, horizontal=True))
         cv.rgb[y:y + h, x:x + w], cv.a[y:y + h, x:x + w], cv.z[y:y + h, x:x + w] = st.rgb, 1.0, st.z
 
-    # plant sections: two fresh, one sun-yellowed, one dark undergrowth tangle
     for i in range(4):
         x, y, w, h = cell_view(cv, "big%d" % i, inset=4)
         cv.level = 0.0
@@ -500,7 +480,6 @@ def make_cut(out, seed=23):
                 pts, hw = blade_pts(px, py, ang, rng.uniform(0.3, 0.62) * h, rng.uniform(40, 64), bend, n=12, wave=0.12, rng=rng)
                 cv.stroke(pts, hw, leaf_kind(kind, rng, gain=rng.uniform(0.45, 0.8)), ao=0.4)
 
-    # tassels: a spray of thin golden spikes from the bottom centre
     for i in range(2):
         x, y, w, h = cell_view(cv, "tassel%d" % i, inset=3)
         cv.level = 0.0
@@ -513,12 +492,10 @@ def make_cut(out, seed=23):
             bend = -math.copysign(rng.uniform(0.2, 0.8), k - 6 + 0.01)
             pts, hw = blade_pts(cx, y0, a, ln, 12.0, bend, n=8, base=0.8, tip_pow=3.0)
             cv.stroke(pts, hw, flat_paint(C(0.74, 0.62, 0.3) * rng.uniform(0.85, 1.1), C(0.9, 0.8, 0.48), tex=0.5, edge=0.4), ao=0.2)
-            # spikelets
             for m in range(2, 8):
                 px, py = pts[m]
                 cv.blob(px, py, 9.0, 4.5, a + rng.uniform(0.5, 1.2) * (1 if m % 2 else -1), flat_paint(C(0.84, 0.74, 0.42) * rng.uniform(0.85, 1.1)))
 
-    # husk leaves: short pale blades, root at the bottom centre
     for i in range(2):
         x, y, w, h = cell_view(cv, "husk%d" % i, inset=3)
         cv.level = 0.0
@@ -548,7 +525,6 @@ def make_cut(out, seed=23):
     cv.rgb[y:y + h, x:x + w], cv.a[y:y + h, x:x + w] = col, 1.0
     cv.z[y:y + h, x:x + w] = bump * 7.0 * (1.0 - is_husk) + is_husk * (10.0 + 2.0 * np.cos(u * math.pi * 2 * 24 + hn * 9))
 
-    # bare kernels (opaque, tiles both ways)
     x, y, w, h = CUT["kernel"]
     ku, kv = (u * 12) % 1.0, (v * 12 + 0.5 * np.floor(u * 12)) % 1.0
     bump = np.clip(1.0 - ((ku - 0.5) ** 2 + (kv - 0.5) ** 2) * 4.2, 0.0, 1.0)
@@ -556,7 +532,6 @@ def make_cut(out, seed=23):
     cv.a[y:y + h, x:x + w] = 1.0
     cv.z[y:y + h, x:x + w] = bump * 8.0
 
-    # straw tufts: a fan of straws from the bottom centre
     for i in range(2):
         x, y, w, h = cell_view(cv, "tuft%d" % i, inset=3)
         cv.level = 0.0
@@ -566,7 +541,6 @@ def make_cut(out, seed=23):
             pts, hw = blade_pts(x + w * 0.5 + rng.uniform(-22, 22), y + 4, a, ln, rng.uniform(4.5, 8.0), rng.uniform(-0.5, 0.5), n=6, base=0.9, tip_pow=4.0)
             cv.stroke(pts, hw, flat_paint(mixc(STRAW_D, STRAW, rng.uniform(0, 1)) * rng.uniform(0.8, 1.1), STRAW * 1.05, tex=0.3, edge=0.5), ao=0.3)
 
-    # litter decals: fallen leaves, straw scatter, trampled stalks, husks and cobs
     for i in range(4):
         x, y, w, h = cell_view(cv, "litter%d" % i, inset=4)
         cv.level = 0.0
@@ -617,8 +591,6 @@ def make_cut(out, seed=23):
     save_png(os.path.join(out, "T_MZ_CRN_Corn_Cut_BaseColor.png"), np.concatenate([rgb, cv.a[..., None]], axis=-1))
 
 
-# ---------------------------------------------------------------- dirt track
-
 def make_dirt(out, seed=41):
     rng = rnd(seed)
     n_l = fbm((S, S), beta=2.6, seed=seed + 1, wl_max=1024, wl_min=140)
@@ -626,7 +598,6 @@ def make_dirt(out, seed=41):
     col = DIRT + (light - DIRT) * smooth(0.45, 0.8, n_l)[..., None] * 0.55
     z = np.zeros((S, S), np.float32)
 
-    # faint wheel ruts, a pair each way so the tile has no direction; broken up so they never read as a line
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
     for axis in (0, 1):
         along, across = (yy, xx) if axis == 0 else (xx, yy)
@@ -661,10 +632,7 @@ def make_dirt(out, seed=41):
     save_png(os.path.join(out, "T_MZ_CRN_Dirt_BaseColor.png"), cv.rgb)
 
 
-# ---------------------------------------------------------------- props trim sheet
-
 def grain(shape, seed, stretch=14.0, beta=1.6, wl_max=400):
-    """Wood / fibre grain running along U."""
     return fbm(shape, beta=beta, seed=seed, wl_max=wl_max, sx=stretch)
 
 
@@ -682,7 +650,6 @@ def make_props(out, seed=67):
         gy, gx = np.mgrid[0:h, 0:w].astype(np.float32)
         return w, h, gx, gy, gx / w, gy / h
 
-    # barn planks, four across, grain along U
     w, h, gx, gy, u, v = grid("planks")
     ph = h // PLANK_ROWS
     col = np.zeros((h, w, 3), np.float32)
@@ -707,14 +674,12 @@ def make_props(out, seed=67):
         col[r * ph:(r + 1) * ph], hg[r * ph:(r + 1) * ph] = t, hh
     put("planks", col, hg, s=0.14)
 
-    # round timber: darker
     w, h, gx, gy, u, v = grid("post")
     g1 = grain((h, w), seed + 41, stretch=22.0, beta=1.5, wl_max=300)
     g2 = grain((h, w), seed + 42, stretch=60.0, beta=0.9, wl_max=30)
     col = C(0.4, 0.31, 0.22) * (0.7 + 0.42 * g1[..., None]) * (0.86 + 0.28 * g2[..., None])
     put("post", col)
 
-    # hay: straw wound along U
     x0, y0, w, h = PROPS["hay"]
     cvh = Cv(w, h, wrap=(True, True), alpha=1.0)
     g1 = grain((h, w), seed + 51, stretch=10.0, beta=1.2, wl_max=120)
@@ -763,7 +728,6 @@ def make_props(out, seed=67):
     cvf.rgb = cvf.rgb + (DIRT * 0.9 - cvf.rgb) * fade[..., None]
     put("flat", cvf.rgb, cvf.z * (1.0 - fade), s=0.1)
 
-    # rope: three-strand twist along U
     w, h, gx, gy, u, v = grid("rope")
     lay = (gx / 26.0 + v * 1.0) % 1.0
     strand = np.sin(lay * math.pi)
@@ -772,7 +736,6 @@ def make_props(out, seed=67):
     col = C(0.74, 0.62, 0.4) * (0.5 + 0.55 * strand[..., None]) * (0.85 + 0.3 * fib[..., None]) * (0.55 + 0.45 * round_[..., None])
     put("rope", col, strand * 8.0 + round_ * 6.0, s=0.1)
 
-    # bale end: straw spiralling round the core
     w, h, gx, gy, u, v = grid("baleEnd")
     dx, dy = gx - w * 0.5, gy - h * 0.5
     r = np.sqrt(dx * dx + dy * dy)
@@ -786,7 +749,6 @@ def make_props(out, seed=67):
     col = col * (0.72 + 0.28 * smooth(0.0, 40.0, r))[..., None] * (1.0 - 0.3 * smooth(225.0, 256.0, r))[..., None]
     put("baleEnd", col, pol[ri, ti] * 8.0 + spiral * 4.0, s=0.1)
 
-    # heap of cobs seen from above (the crate's fill under the modelled cobs)
     x0, y0, w, h = PROPS["kernel"]
     cvk = Cv(w, h, wrap=(True, True), alpha=1.0)
     cvk.rgb[:] = C(0.2, 0.14, 0.06)
@@ -805,7 +767,6 @@ def make_props(out, seed=67):
         cvk.stroke(pts, hw, cob, ao=0.5, step=0.4)
     put("kernel", cvk.rgb, cvk.z, s=0.35)
 
-    # husk: pale fibres along V
     w, h, gx, gy, u, v = grid("husk")
     hn = blur(fbm((h, w), beta=2.0, seed=seed + 91, wl_max=128, sy=6.0), 1.0)
     col = mixc(C(0.56, 0.64, 0.3), C(0.82, 0.78, 0.5), hn[..., None]) * (0.86 + 0.16 * np.cos(u * math.pi * 2 * 20 + hn * 8)[..., None])
@@ -818,12 +779,10 @@ def make_props(out, seed=67):
         n = fbm((h, w), beta=1.0, seed=seed2, wl_max=16)
         return (1.0 - contrast * 0.5 + contrast * 0.5 * t) * (0.86 + 0.28 * n), t * 3.0 + n * 2.0
 
-    # burlap sack
     w, h, gx, gy, u, v = grid("burlap")
     wv, hz = weave(w, h, gx, gy, 5.0, seed + 101, 0.5)
     put("burlap", C(0.68, 0.56, 0.37) * wv[..., None] * 0.97)
 
-    # straw hat: plaited rows along U
     w, h, gx, gy, u, v = grid("hat")
     row = (gy / 16.0) % 1.0
     plait = np.abs(np.sin((gx + np.floor(gy / 16.0) * 8.0) * math.pi / 16.0 + row * math.pi))
@@ -845,14 +804,12 @@ def make_props(out, seed=67):
     col, hz = check(C(0.84, 0.84, 0.8), C(0.16, 0.3, 0.55), 32.0, seed + 125)
     put("checkBlue", col, hz, s=0.08)
 
-    # denim: twill
     w, h, gx, gy, u, v = grid("denim")
     tw = 0.5 + 0.5 * np.sin((gx + gy) * math.pi / 2.5)
     n = fbm((h, w), beta=1.2, seed=seed + 131, wl_max=24)
     col = C(0.17, 0.27, 0.46) * (0.8 + 0.3 * tw[..., None]) * (0.85 + 0.3 * n[..., None])
     put("denim", col, tw * 2.0 + n * 2.0, s=0.08)
 
-    # crow feathers: overlapping vanes, shafts catching a blue sheen; V runs along the feathers
     x0, y0, w, h = PROPS["feather"]
     cvr = Cv(w, h, wrap=(True, True), alpha=1.0)
     cvr.rgb[:] = C(0.035, 0.037, 0.05)
@@ -873,13 +830,11 @@ def make_props(out, seed=67):
             cvr.stroke(pts, hw, vane, ao=0.5, step=1.0)
     put("feather", cvr.rgb, cvr.z, s=0.62)
 
-    # wrought iron: flat dark paint
     w, h, gx, gy, u, v = grid("iron")
     col = np.zeros((h, w, 3), np.float32)
     col[:] = C(0.15, 0.15, 0.17)
     put("iron", col)
 
-    # a sewn-on patch: ochre cloth with a stitched hem
     w, h, gx, gy, u, v = grid("patch")
     wv, hz = weave(w, h, gx, gy, 3.0, seed + 151, 0.35)
     col = C(0.62, 0.42, 0.18) * wv[..., None] * 0.97
@@ -891,7 +846,6 @@ def make_props(out, seed=67):
     col = col * (1.0 - 0.45 * smooth(8.0, 0.0, e))[..., None]
     put("patch", col, hz + hem * dash * 4.0, s=0.08)
 
-    # end grain
     w, h, gx, gy, u, v = grid("endgrain")
     dx, dy = gx - w * 0.47, gy - h * 0.53
     r = np.sqrt(dx * dx + dy * dy) + fbm((h, w), beta=2.2, seed=seed + 161, wl_max=128) * 22.0
@@ -899,13 +853,11 @@ def make_props(out, seed=67):
     col = C(0.5, 0.39, 0.27) * (0.72 + 0.34 * rings[..., None])
     put("endgrain", col)
 
-    # beak and claws: dark horn, lighter toward V = 1
     w, h, gx, gy, u, v = grid("beak")
     n = fbm((h, w), beta=1.6, seed=seed + 171, wl_max=64)
     col = mixc(C(0.07, 0.07, 0.075), C(0.2, 0.19, 0.18), v[..., None]) * (0.85 + 0.3 * n[..., None])
     put("beak", col, n * 2.0, s=0.55)
 
-    # the scarecrow's face on burlap: U round the head (the face sits in the middle), V up
     w, h, gx, gy, u, v = grid("face")
     wv, hz = weave(w, h, gx, gy, 5.0, seed + 181, 0.5)
     col = C(0.7, 0.58, 0.38) * wv[..., None] * 0.97
@@ -924,7 +876,6 @@ def make_props(out, seed=67):
     for k in range(1, 10):
         cvx.stroke([(mx[k], my[k] - 9), (mx[k] + 2, my[k] + 9)], 2.0, thread)
     cvx.stroke([(w * 0.5 - 11, h * 0.4), (w * 0.5, h * 0.5), (w * 0.5 + 11, h * 0.4), (w * 0.5 - 11, h * 0.4)], 2.4, dark)
-    # a sewn seam down the back of the head (U = 0 / 1)
     for k in range(9):
         yk = 14 + k * 20
         cvx.stroke([(2, yk), (14, yk + 8)], 2.0, thread)
@@ -934,8 +885,6 @@ def make_props(out, seed=67):
     save_png(os.path.join(out, "T_MZ_CRN_Props_BaseColor.png"), rgb)
 
 
-# ---------------------------------------------------------------- exit glow
-
 def make_glow(out, seed=83):
     n = 1024
     gy, gx = np.mgrid[0:n, 0:n].astype(np.float32)
@@ -943,7 +892,6 @@ def make_glow(out, seed=83):
     e = np.minimum(np.minimum(u, 1.0 - u), np.minimum(v, 1.0 - v))
     lum = 0.42 + 0.2 * smooth(0.0, 0.5, e)
     lum = lum + 0.5 * np.exp(-((e - 0.06) / 0.012) ** 2)  # a bright line just inside the frame
-    # three chevrons pointing +V (out of the maze)
     for k in range(3):
         c = 0.3 + k * 0.17
         d = np.abs((v - c) + np.abs(u - 0.5) * 0.62)

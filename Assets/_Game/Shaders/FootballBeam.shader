@@ -1,4 +1,4 @@
-// Soft shaft of light under a floodlight: additive sheets that fade when seen edge-on.
+// soft light shaft under a floodlight, additive, fades edge-on
 Shader "CarParty/Football Beam"
 {
     Properties

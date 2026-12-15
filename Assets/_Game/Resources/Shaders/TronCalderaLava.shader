@@ -1,6 +1,5 @@
-// lava falls of the Volcano Caldera tron map (the TronCalderaLava model): melt running down from the rim with plates of cooled
-// crust riding on it, open and brightest down the middle, crusted at the banks and further down. Unlit, it is its own light.
-// UV1 from the model (TronCaldera.py): x across the fall -1..1, y metres run from its top. Textureless.
+// lava falls of the Volcano Caldera tron map (TronCalderaLava model): melt running down from the rim with crust plates on it, unlit
+// UV1 from the model (TronCaldera.py): x across the fall -1..1, y metres run from its top
 Shader "CarParty/Tron Caldera Lava"
 {
     Properties
@@ -78,7 +77,6 @@ Shader "CarParty/Tron Caldera Lava"
                 half grain;
                 half heat = CalderaLava(p, still, t, open, grain);
 
-                // threads of brighter melt, drawn out along the flow and running faster than the plates
                 float2 fast = float2(still.x * 2.5, still.y * 0.25 - CalderaLoop(t * _Flow * 0.5 / size));
                 half thread = CalderaNoise(fast) - 0.5;
                 heat = saturate(heat + thread * _Threads * (1.0 - bank) * smoothstep(0.4, 0.7, heat));

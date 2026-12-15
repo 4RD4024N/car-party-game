@@ -140,7 +140,7 @@ def screen(mb):
             continue
         t = 2 * math.pi * (i + 0.5) / n
         rbox(mb, t, 5.4, 5.72, 0.16, 0.74, 1.84, SILVER, skip=("in",))
-    # the service door on the far side, on the plinth's step (the model stays round, its middle the hub's)
+    # service door on the far side, on the plinth's step
     t = math.pi / 2 + 2 * math.pi * 0.5 / n
     rbox(mb, t, 5.3, 5.66, 1.3, 0.7, 2.55, BLUE2, top=WHITE, skip=("in", "-z"))
     rbox(mb, t, 5.3, 5.72, 0.9, 0.74, 2.4, STEEL, skip=("in", "-z"))
@@ -422,7 +422,7 @@ def tunnel(mb):
         for k in range(3):
             z = 6.2 + k * 0.7
             F.b2(mb, xa, xb, -1.64, -1.615, z, z + 0.22, LED if k else ORANGE, skip=("+y",))
-    # a plinth under the bell's foot, so that it does not float
+    # plinth under the bell's foot
     F.b2(mb, -8.0, -6.7, -2.5, -1.61, 0.0, 0.6, BLUE2, skip=("-z", "+y"))
     F.b2(mb, 6.7, 8.0, -2.5, -1.61, 0.0, 0.6, BLUE2, skip=("-z", "+y"))
 

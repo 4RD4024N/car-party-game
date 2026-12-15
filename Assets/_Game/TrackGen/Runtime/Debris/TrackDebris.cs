@@ -93,7 +93,6 @@ namespace CarParty.TrackGen
             {
                 int outside = corner.direction > 0 ? -1 : 1; // sign of offsets on the outside of the bend
 
-                // wheelspin out of slow corners
                 if (settings.skidMarks && corner.apexSpeed < 25f && corner.turnDegrees >= 45f)
                 {
                     int to = Advance(line, corner.exit, 18f);

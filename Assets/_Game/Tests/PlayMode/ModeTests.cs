@@ -115,7 +115,7 @@ namespace CarParty.Tests
             var hill = ((KingOfTheHillMode)gm.Mode).Hill;
             player.Teleport(hill.position + Vector3.up * 0.6f, Quaternion.identity);
             yield return new WaitForSeconds(2.2f);
-            // The king's badge carries its time in the ring ("KRAL 2/15").
+            // the king's badge carries its time in the ring
             StringAssert.StartsWith("KRAL", player.Badge);
             Assert.GreaterOrEqual(player.ModeValue, 1);
         }

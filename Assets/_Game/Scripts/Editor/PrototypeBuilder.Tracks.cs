@@ -15,7 +15,6 @@ namespace CarParty.EditorTools
         const int TrackLaps = 1;
         const float TrackCameraRange = 1500f;
 
-        // pillars just inside the walls, 6-11 m from the centre
         static float GateHalfWidth(Pose gate, Transform track)
         {
             Vector3 origin = gate.position + Vector3.up * 1f;

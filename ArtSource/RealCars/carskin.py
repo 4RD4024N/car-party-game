@@ -924,7 +924,7 @@ class Shell:
         for left in (True, False):
             g, tags = Geo(), {}
             R, L = side_regions(left)
-            for r in R:     # nothing may reach the rounded edge above (shared with the blend strip)
+            for r in R:
                 tol = -0.0008 if r.level is None else 0.004        # a gap's strip may end on it, not cross it
                 for p in r.out:
                     if 0.0 < p[0] < U and p[1] > self.z_top(p[0]) - tol:

@@ -1,9 +1,6 @@
-# Korsan Koyu (CAPTURE THE FLAG): a pirate cove at golden hour, the modelled scene of CaptureTheFlagMode's Map_Ctf_Pirate
-# whole-scene model CtfPirateMap.fbx, root ARENA_CtfPirateMap at the field's centre; Blender (x, y, z) is Unity (-x, z, -y): red's half (Unity -X) is Blender +x
-# play floor: an organic 140 x 76 m cove walled by its own cliffs, open to the sea over a reef in the south; a shallow lagoon (hub deep) between
-#   a beach at each end, the island of the skull rock in the middle (a tunnel through its jaws, treasure inside) and a sand bar on each long side,
-#   each bar joined to both beaches by a plank bridge; the two bases are beached ships at the ends, the flag on the main deck, two gangplanks up to it
-# everything a car can touch is mirrored in x (red and blue get the same field); the scenery beyond the rim is free
+# Korsan Koyu (CTF): pirate cove at golden hour, scene of Map_Ctf_Pirate; root ARENA_CtfPirateMap
+# Blender (x, y, z) is Unity (-x, z, -y): red's half (Unity -X) is Blender +x
+# car-touchable geometry is mirrored in x; scenery beyond the rim is free
 # prefixes (PrototypeBuilder.SetupPrefixedObjects + PrototypeBuilder.CtfPirate.cs): SOLID_ seen and solid (ground, hulls, decks, planks), COL_ collider only,
 #   DECO_ look only, WATER_ the sea's sheet (vertex red: nearness to a shore, blue: share of the swell), BRK_ loose props, MK_ markers;
 #   name parts: _glow_ emissive, _gloss_ gold, _terrain no shadow, _ground / _terrain the sand and _cliff / _rock the bare rock (CarParty/Map Ground),
@@ -27,7 +24,7 @@ PLANK_X0, PLANK_X1, PLANK_Y, PLANK_HW, PLANK_Z0 = 37.0, SHIP_X - 7.0, 7.5, 3.5, 
 BR_Y, BR_HW = 27.5, 2.9
 BR_TOP = [(12.5, -0.1), (17.0, 1.0), (24.5, 0.84), (32.0, 1.0), (36.5, -0.1)]
 TUN_HW, TUN_H, SKULL_X = 4.2, 5.9, 12.0
-SUN_EL, SUN_AZ = math.radians(21.0), math.radians(-13.0)                           # the light travels toward +y, a little -x (PrototypeBuilder.CtfPirate.cs: 21, 167)
+SUN_EL, SUN_AZ = math.radians(21.0), math.radians(-13.0)                           # light travels toward +y, a little -x (CtfPirate.cs: 21, 167)
 
 SAND = ["E6D3A8", "E2CFA3", "EBDDBE", "D9C79E"]
 SAND_WET, BED_COL = ["D9C79E", "C8B88C"], ["C8B88C", "B5A784"]
@@ -375,7 +372,7 @@ def build_far_land(root):
             continue
         tri = [Vector((verts[i][0], verts[i][1], zs[orig[i]] if orig[i] is not None else far(verts[i][0], verts[i][1]))) for i in f]
         if max(p.z for p in tri) < WATER_Z - 1.2 and max(abs(tri[0].x), abs(tri[0].y)) > 110.0:
-            continue                                    # the open sea's bed is never seen
+            continue
         nrm = (tri[1] - tri[0]).cross(tri[2] - tri[0])
         if nrm.length < 1e-9:
             continue
@@ -411,7 +408,7 @@ def build_walls(root):
     return mb.build("COL_%s_wall" % N_, parent=root)
 
 def build_water(root):
-    """The lagoon and the sea: one sheet at the water's height. Vertex colour red: nearness to a shore (foam), blue: share of the swell (little in the lagoon)."""
+    """The lagoon and the sea, one sheet. Vertex colour red: nearness to a shore (foam), blue: share of the swell (little in the lagoon)."""
     rnd = random.Random(31)
     pts = [(-760.0, -760.0), (760.0, -760.0), (760.0, 760.0), (-760.0, 760.0)]
     for s, lo, hi in ((3.2, 0.0, 86.0), (9.0, 86.0, 180.0), (24.0, 180.0, 400.0), (70.0, 400.0, 750.0)):
@@ -882,7 +879,7 @@ PALMS = [
     (6.0, 31.6, 6.2), (9.5, 32.3, 5.0), (6.2, -31.8, 5.6), (10.0, -32.0, 6.0),
     (43.5, 33.0, 6.5), (50.5, 31.0, 5.6), (38.5, 33.2, 5.0), (58.0, 29.5, 5.2), (44.0, -33.0, 6.0), (51.0, -30.5, 6.4), (37.5, -32.4, 5.2),
 ]
-SPAWNS = [(47.5, 16.0), (47.5, -16.0), (47.5, 23.5), (47.5, -23.5), (41.0, 19.5), (41.0, -19.5)]     # for x > 0; mirrored for blue
+SPAWNS = [(47.5, 16.0), (47.5, -16.0), (47.5, 23.5), (47.5, -23.5), (41.0, 19.5), (41.0, -19.5)]
 
 def rowboat(m, oars=True):
     sec = [(-2.3, 0.55), (-1.2, 0.8), (0.0, 0.86), (1.2, 0.7), (2.25, 0.06)]
@@ -949,7 +946,6 @@ def build_dressing(root, deco, rk, glow, extra):
         beam(d, (ax_ - 1.4, ay_ - 1.5, az + 0.1), (ax_ - 1.25, ay_ + 0.5, az + 0.16), 0.2, IRON)
         beam(d, (ax_ + 1.0, ay_ - 0.25, az + 0.3), (ax_ + 1.3, ay_ + 1.0, az + 0.34), 0.14, WOOD[3])
         beam(d, (ax_ + 1.2, ay_ + 0.4, az + 0.3), (SHIP_X - 6.35, ay_ + 1.4, 2.6), 0.09, IRON_DK, caps=(False, False))
-    # the bars: a fire ring on the south one, a drying rack on the north one (on the field's middle line)
     fz = ground(0.0, -31.2)
     for i in range(7):
         a = 2 * PI * i / 7
@@ -1188,7 +1184,7 @@ def build_scenery(root, rk, glow):
 # checks and the build
 
 def drive_check():
-    """A coarse copy of the bots' grid over the heights: every start and both decks in one piece."""
+    """Coarse grid over the heights: every start and both decks connected."""
     c = 2.5
     nx, ny = int(2 * HX / c), int(2 * HY / c)
     hs, open_ = {}, set()
@@ -1258,7 +1254,7 @@ def main():
         for e in (1, -1):
             build_plank(sx, e, solid, deco)
             build_bridge(sx, e, solid, deco)
-    rk = MB()      # the bare rock in sight of the field, its own object: PrototypeBuilder.CtfPirate.cs draws _rock (and _cliff) as rock
+    rk = MB()      # bare rock, own object: CtfPirate.cs draws _rock and _cliff as rock
     build_skull(deco, rk, glow, gl, extra)
     objs += build_dressing(root, deco, rk, glow, extra)
     o, palms, trees = build_scenery(root, rk, glow)
@@ -1273,7 +1269,6 @@ def main():
     objs.append(COLB.build("COL_%s_obstacles" % N_, parent=root))
     assert not L._P["new"], "palette untouched"
 
-    # the markers: the flags' places on the decks, the starts on the beaches facing the field, lamps and mist
     for name, sx in (("RED", 1), ("BLUE", -1)):
         mk("MK_%s_BASE" % name, (sx * SHIP_X, 0.0, DECK_Z), parent=root)
         for k, (x, y) in enumerate(SPAWNS):

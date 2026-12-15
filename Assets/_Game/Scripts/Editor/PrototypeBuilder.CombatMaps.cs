@@ -19,21 +19,20 @@ namespace CarParty.EditorTools
             Try("combat map list", UpdateCombatMapList);
         }
 
-        // Only scenes that exist go on the list: a map whose build failed must not be picked and then fail to load.
+        // only scenes that exist go on the list, so a failed build is never picked
         static void UpdateCombatMapList()
         {
             if (!File.Exists(PlaygroundScenePath)) return;
             var modelled = CombatMapScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
             if (modelled.Length < CombatMapScenes.Length)
                 Debug.LogWarning($"[CarParty] Combat race: only {modelled.Length} of its {CombatMapScenes.Length} maps are built: {string.Join(", ", modelled)}");
-            // the combat generator's maps (CombatGen) stay on the list after the modelled ones
             var generated = Directory.Exists(MapsFolder)
                 ? Directory.GetFiles(MapsFolder, "Map_Combat_Gen_*.unity").Select(Path.GetFileNameWithoutExtension).OrderBy(s => s).ToArray()
                 : new string[0];
             var built = modelled.Concat(generated).ToArray();
             if (built.Length == 0) return;
 
-            // Read from the scene file first: the Playground is opened only when the list is really different.
+            // read from the scene file first: the Playground opens only when the list differs
             var found = Regex.Match(File.ReadAllText(PlaygroundScenePath),
                 @"Modes\.CombatRaceMode\r?\n(?:.*\n)*?  mapScene:(.*)\n  mapScenes:.*\n((?:  - .*\n)*)");
             if (!found.Success) return;

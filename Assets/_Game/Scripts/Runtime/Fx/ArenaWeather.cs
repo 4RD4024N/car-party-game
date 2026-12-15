@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// Arena-wide weather from the effects' particles: snow and lava embers. Looks only, nothing networked.
-    /// </summary>
+    /// <summary>Arena-wide weather particles: snow and lava embers. Looks only.</summary>
     public static class ArenaWeather
     {
         static Material snowMaterial, mistMaterial;
@@ -19,8 +17,7 @@ namespace CarParty.Fx
                 ("_Erosion", 0.3f), ("_ErosionSoft", 0.5f), ("_SoftDistance", 2.5f), ("_Warp", 0.08f), ("_NoiseScroll", 0.05f),
                 ("_Bump", 0.35f), ("_Wrap", 0.9f));
 
-        // the library's material with a look of its own: snow matt and soft-lit, not a wet drop; mist whole and melting into
-        // the ground, not torn like smoke. One copy for every fall of it; nothing changes on a material without these settings.
+        // one shared copy of the library's material: snow matt and soft-lit, mist whole
         static GameObject Wear(GameObject weather, ref Material material, string name, params (string property, float value)[] look)
         {
             if (!weather) return weather;
@@ -123,11 +120,10 @@ namespace CarParty.Fx
             var main = ps.main;
             main.duration = 10f;
             main.loop = true;
-            // Flakes, ash and bubbles are far too small to cast a shadow anyone sees (the blob is a mesh: each one did).
+            // too small for shadows to show
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // A few pixels across: the library's blob (the built-in sphere, 768 triangles) cost thousands of flakes 2 million
-            // triangles rebuilt every frame; 80 look the same.
+            // the built-in sphere (768 triangles) cost 2 million triangles a frame; this one looks the same
             if (renderer.renderMode == ParticleSystemRenderMode.Mesh && kind == FxKind.Blob) renderer.mesh = Flake;
             main.prewarm = true;
             main.maxParticles = max;
@@ -176,7 +172,7 @@ namespace CarParty.Fx
                     normals[i] = verts[i].normalized;
                     verts[i] = normals[i] * 0.5f;
                 }
-                // Unity's front faces: Cross(b - a, c - a) points out
+                // winding: Cross(b - a, c - a) points out
                 for (int i = 0; i < tris.Count; i += 3)
                 {
                     Vector3 a = verts[tris[i]], b = verts[tris[i + 1]], c = verts[tris[i + 2]];

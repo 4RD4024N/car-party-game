@@ -32,7 +32,6 @@ namespace CarParty.Fx
             FxBolt.Strike(a, b, Random.Range(0.3f, 0.5f), color, beam, Random.Range(0.08f, 0.14f));
         }
 
-        // on one of the box's faces
         Vector3 Point()
         {
             var p = new Vector3(Random.Range(-1f, 1f), Random.Range(-0.2f, 1f), Random.Range(-1f, 1f));

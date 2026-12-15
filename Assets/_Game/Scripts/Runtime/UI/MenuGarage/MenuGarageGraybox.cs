@@ -39,7 +39,6 @@ namespace CarParty.UI
             Box("Wall_Front_R", shell, new Vector3(4.6f, 2.25f, 4.55f), new Vector3(4.8f, 4.6f, 0.1f), wall);
             Box("Wall_Front_Top", shell, new Vector3(0f, 4.05f, 4.55f), new Vector3(4.4f, 0.9f, 0.1f), wall);
 
-            // lift: two posts and the pad the car stands on
             var lift = Empty("Car_Lift", set, Vector3.zero);
             lift.localRotation = Quaternion.Euler(0f, 155f, 0f);
             Box("Lift_Post_L", set, new Vector3(-1.7f, 1.1f, 0f), new Vector3(0.28f, 2.2f, 0.28f), yellow);
@@ -47,38 +46,30 @@ namespace CarParty.UI
             Box("Lift_Pad", set, new Vector3(0f, 0.01f, 0f), new Vector3(3.0f, 0.02f, 5.2f), steel);
             Box("Hot_Garage", set, new Vector3(0f, 0.03f, 0f), new Vector3(3.2f, 0.02f, 5.4f), steel);
 
-            // roller door, hinged at its top
             var roller = Empty("Door_Roller", set, new Vector3(0f, 3.6f, 4.5f));
             Box("Hot_FreeDrive", roller, new Vector3(0f, -1.8f, 0f), new Vector3(4.4f, 3.6f, 0.08f), steel);
 
-            // exit door, front right, hinged on its left edge (seen from inside)
             var exitHinge = Empty("Door_Exit", set, new Vector3(5.7f, 0f, 4.46f));
             Box("Hot_Quit", exitHinge, new Vector3(-0.5f, 1.05f, 0f), new Vector3(1.0f, 2.1f, 0.08f), door);
 
-            // trophy shelf with its screen, front left
             Box("Hot_Stats", set, new Vector3(-4.4f, 1.4f, 4.25f), new Vector3(2.4f, 2.8f, 0.45f), wood);
             Quad("Screen_Stats", set, new Vector3(-4.4f, 1.75f, 4.015f), Vector3.back, Vector3.up, 1.28f, 0.8f, dark);
 
-            // race board on the left wall
             Box("Hot_Solo", set, new Vector3(-6.95f, 2.0f, 3.0f), new Vector3(0.06f, 1.6f, 2.6f), board);
 
-            // desk with the monitor and a radio, left
             Box("Desk", set, new Vector3(-6.1f, 0.4f, 1.0f), new Vector3(1.4f, 0.8f, 2.2f), wood);
             var monitor = Box("Hot_Online", set, new Vector3(-6.55f, 1.45f, 1.0f), new Vector3(0.08f, 0.88f, 1.38f), dark);
             Box("Radio", monitor, monitor.InverseTransformPoint(set.TransformPoint(new Vector3(-6.0f, 0.92f, 1.95f))), new Vector3(4f, 0.25f, 0.4f), red);
             Quad("Screen_Online", set, new Vector3(-6.505f, 1.45f, 1.0f), Vector3.right, Vector3.up, 1.28f, 0.8f, dark);
 
-            // tool chest with the tablet on a stand, right
             var chest = Box("Hot_Settings", set, new Vector3(5.8f, 0.55f, 0.5f), new Vector3(0.9f, 1.1f, 1.6f), red);
             Box("Stand", chest, chest.InverseTransformPoint(set.TransformPoint(new Vector3(5.62f, 1.3f, 0.5f))), new Vector3(0.05f / 0.9f, 0.5f / 1.1f, 0.62f / 1.6f), dark);
             var tabletFacing = new Vector3(-1f, 0.35f, 0f).normalized;
             Quad("Screen_Settings", set, new Vector3(5.58f, 1.36f, 0.5f), tabletFacing, Vector3.up, 0.6f, 0.45f, dark);
 
-            // sign over the roller door; the logo quad faces into the room
             Box("Sign_Board", set, new Vector3(0f, 4.05f, 4.47f), new Vector3(3.3f, 0.82f, 0.05f), dark);
             Quad("Logo_Sign", set, new Vector3(0f, 4.05f, 4.44f), Vector3.back, Vector3.up, 2.9f, 0.79f, dark);
 
-            // ceiling lamps
             var lamps = new[] { new Vector3(-4f, 4.4f, -3f), new Vector3(4f, 4.4f, -3f), new Vector3(-4f, 4.4f, 2f), new Vector3(4f, 4.4f, 2f), new Vector3(0f, 4.4f, -4.5f), new Vector3(0f, 4.4f, 2.6f) };
             for (int i = 0; i < lamps.Length; i++)
             {
@@ -147,7 +138,6 @@ namespace CarParty.UI
             var t = Empty(name, parent, centre);
             facing.Normalize();
             up = Vector3.ProjectOnPlane(up, facing).normalized;
-            // looking at it from the front, right is facing x up
             Vector3 right = Vector3.Cross(facing, up).normalized;
             Vector3 hw = right * (width * 0.5f), hh = up * (height * 0.5f);
             var mesh = new Mesh { name = name };

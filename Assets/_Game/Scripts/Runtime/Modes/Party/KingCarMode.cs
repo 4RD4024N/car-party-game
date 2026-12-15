@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The king's car: Kırmızı vs Mavi, one crowned king per team each round; touching the other team's king wins the round (courtyards in KingCarMode.Arenas.cs).</summary>
+    /// <summary>The king's car: Kırmızı vs Mavi, one king per team; touching the other team's king wins the round (courtyards in KingCarMode.Arenas.cs)</summary>
     public partial class KingCarMode : GameMode
     {
         public const string RedBadge = "KIRMIZI", BlueBadge = "MAVİ", KingSuffix = " KRAL";
@@ -30,7 +30,7 @@ namespace CarParty.Modes
         NetworkPlayer redKing, blueKing;
         NetworkPlayer catcher;
         int roundNumber;
-        int winner; // 0 none yet, 1 Kırmızı, 2 Mavi
+        int winner; // 0 none, 1 Kırmızı, 2 Mavi
         bool playing, bothKings;
 
         readonly Dictionary<NetworkPlayer, GameObject> crowns = new();
@@ -58,7 +58,7 @@ namespace CarParty.Modes
 
         BotNavGraph navigation;
 
-        // castle points through the gate and round the outside; the wadi and Atlantis have graphs of their own
+        // castle points through the gate and round the outside
         public override BotNavGraph Navigation
         {
             get
@@ -192,7 +192,7 @@ namespace CarParty.Modes
             Touched(victim, by);
         }
 
-        // touch between two cars of different teams: a king touched is caught (the faster king is the catcher)
+        // a king touched is caught (the faster king catches)
         void Touched(NetworkPlayer a, NetworkPlayer b)
         {
             if (!a || !b || SameTeam(a, b) || winner != 0) return;
@@ -221,7 +221,7 @@ namespace CarParty.Modes
                 if (!p || !p.IsInWorld || p.TeleportPending) continue;
                 if (p.transform.position.y < center.y - 10f) PlaceAtSpawn(p);
             }
-            // host's own view of a touch; crash reports cover the hard hits
+            // host's view of a touch; crash reports cover hard hits
             foreach (var king in new[] { redKing, blueKing })
             {
                 if (!king || !king.IsInWorld) continue;
@@ -257,7 +257,7 @@ namespace CarParty.Modes
             if (player == blueKing) blueKing = NewKing(wasRed, player);
         }
 
-        // king left: crown to the team-mate nearest its castle (null and the team loses if none)
+        // crown to the team-mate nearest its castle (null: the team loses)
         NetworkPlayer NewKing(bool isRed, NetworkPlayer gone)
         {
             if (Players == null || winner != 0) return null;
@@ -292,7 +292,7 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // king flees near enemies toward its guards and keeps to its half; guards meet every enemy near their king,
+        // king flees near enemies toward its guards; guards meet every enemy near the king,
         // one always attacks, one of three or more escorts the king, the rest hunt the enemy king
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
@@ -319,13 +319,12 @@ namespace CarParty.Modes
                     free.Remove(guard);
                     if (guard == bot) return Guard(bot, king, threat);
                 }
-                // nobody near: with three or more, the one nearest the king waits by it
+                // nobody near: with three or more, the nearest waits by the king
                 if (guards == 0 && team.Count >= 3 && free.OrderBy(p => Flat(p.transform.position - king).sqrMagnitude).First() == bot)
                     return BotGoal.DriveTo(king + Flat(center - king).normalized * 9f, 0f);
             }
             if (enemyKing && enemyKing.IsInWorld)
             {
-                // spread out by slot while far, closing in together
                 Vector3 meet = Intercept(bot, enemyKing, 1.5f);
                 Vector3 to = Flat(meet - position);
                 if (to.magnitude > 25f)
@@ -335,10 +334,10 @@ namespace CarParty.Modes
             return BotGoal.None;
         }
 
-        // how near (m) an enemy is a threat to the king
+        // m an enemy counts as a threat to the king
         const float ThreatReach = 35f;
 
-        // guard stays between threat and king; once it closes on the king it is rammed off its line
+        // guard stays between threat and king; once close it is rammed off its line
         BotGoal Guard(NetworkPlayer bot, Vector3 king, NetworkPlayer threat)
         {
             float near = Flat(threat.transform.position - king).magnitude;
@@ -346,8 +345,8 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(Vector3.Lerp(king, threat.transform.position, 0.35f), 0f);
         }
 
-        // best of twelve headings: away from near enemies, with room, near a team-mate, not into the enemy half
-        // nobody near: it sits where it is, in its castle
+        // best of twelve headings: away from enemies, with room, near a team-mate, not into the enemy half
+        // nobody near: it sits in its castle
         BotGoal KingRuns(NetworkPlayer bot, bool isRed, List<NetworkPlayer> enemies)
         {
             Vector3 position = bot.transform.position;
@@ -383,7 +382,7 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(best, 26f, boost: nearest < 25f);
         }
 
-        // How far a car could drive from a point along a heading before a wall (cars don't count).
+        // how far a car could drive along a heading before a wall (cars don't count)
         static readonly RaycastHit[] RoomHits = new RaycastHit[16];
 
         static float Room(Vector3 from, Vector3 direction, float reach)
@@ -401,7 +400,7 @@ namespace CarParty.Modes
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        // HUD as data: replicated state only (task M-06)
+        // replicated state only (task M-06)
 
         readonly RaceHudKit hud = new();
         bool hudWasKing;
@@ -417,7 +416,7 @@ namespace CarParty.Modes
             return null;
         }
 
-        /// <summary>How far (m, flat) the nearest car of the other team is from <paramref name="car"/>; MaxValue: none.</summary>
+        /// <summary>Flat m to the nearest car of the other team; MaxValue: none</summary>
         static float NearestEnemy(NetworkPlayer car)
         {
             float nearest = float.MaxValue;

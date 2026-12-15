@@ -11,7 +11,7 @@ namespace CarParty.Modes
         /// <summary>Seconds a cannonball is in the air: it leaves the gun this long before its patch's deadline and lands on it</summary>
         public const float ShipCannonFlight = 3f;
 
-        /// <summary>Korsan Gemisi: the floor is a galleon's deck at sea, and an enemy ship's volleys take patches of it; balls, shadows and the enemy's sway are in <see cref="SpleefShipRig"/></summary>
+        /// <summary>Korsan Gemisi: a galleon's deck; an enemy ship's volleys take patches. Balls and shadows: <see cref="SpleefShipRig"/></summary>
         sealed class PirateShipMap : Map
         {
             const float CannonFirst = 15f, CannonEvery = 12f, CannonStagger = 0.35f;

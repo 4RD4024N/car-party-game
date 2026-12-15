@@ -7,11 +7,8 @@ namespace CarParty.Modes
     public partial class TronMode
     {
         /// <summary>
-        /// Volkan Kalderası: a round obsidian floor in a volcano's crater. The deadly edge is a ring of lava that closes in as a
-        /// circle and floods the floor behind it; the basalt spires and pillars on the floor are deadly too (the circles in
-        /// <see cref="Rocks"/>, which place the models and judge the hits). Models: ArtSource/Maps/_build/TronCaldera.py.
-        /// Glass, lava, cracks and the rock's hot foot are drawn by this map's own shaders (Resources/Shaders/TronCaldera*.shader),
-        /// which move by themselves; where one is missing the plain material it replaced is used.
+        /// Volkan Kalderası: obsidian floor in a crater, a closing lava ring, deadly rocks (<see cref="Rocks"/>).
+        /// Models: ArtSource/Maps/_build/TronCaldera.py; shaders: Resources/Shaders/TronCaldera*.shader, plain materials stand in without them.
         /// </summary>
         sealed class CalderaMap : Map
         {
@@ -460,10 +457,8 @@ namespace CarParty.Modes
                 MeshObject(root, "RockHalos", c, v, k, uv, t, haloLava ? haloLava : haloGlow, -20);
             }
 
-            // unit circle, scaled to the edge every frame: the wall and its flames, a white-hot lip at its foot, and the lava that
-            // has taken the floor behind it. The far end of the flood always lies under the crater's rock (FloodReach radii out).
-            // For the edge shader each point also says (UV) whether it is wall (x 1) or floor (x 0) and how much of the lava there
-            // is open melt (y): all of it at the wall, crusting over further out.
+            // unit circle scaled to the edge each frame; the flood's far end lies under the crater rock (FloodReach radii)
+            // uv: x 1 wall / 0 floor, y share of open melt (all at the wall, crusting further out)
             void EdgeRing(Transform root, Vector3 c)
             {
                 edgeLava = LavaSheet("CalderaEdge", c, EdgeGlow, 2.6f, 0.012f);
@@ -563,8 +558,7 @@ namespace CarParty.Modes
                 if (obsidian) obsidian.SetColor(EdgeColorId, Bright(color, shine));
             }
 
-            // the plain glows breathe from here: slow and slight on the floor's cracks, livelier on the falls. This map's shaders
-            // move by themselves.
+            // plain glows breathe from here; the shaders move by themselves
             public override void Frame()
             {
                 if (!crackGlow && !lavaGlow && !haloGlow) return;

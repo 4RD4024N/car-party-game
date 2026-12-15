@@ -108,8 +108,6 @@ namespace CarParty.CityGen
 
             int Node(int i, int j) => i * nz + j;
 
-            // ---------- streets ----------
-
             void Network()
             {
                 L.halfX = bx * pitch * 0.5f;
@@ -121,7 +119,6 @@ namespace CarParty.CityGen
                     for (int j = 0; j < nz; j++)
                     {
                         var p = new Vector2(-L.halfX + i * pitch, -L.halfZ + j * pitch);
-                        // the outer ring stays a rectangle: border crossings only slide along it
                         if (i > 0 && i < nx - 1) p.x += R(rNet, -amp, amp);
                         if (j > 0 && j < nz - 1) p.y += R(rNet, -amp, amp);
                         L.nodes.Add(p);
@@ -242,8 +239,6 @@ namespace CarParty.CityGen
                 L.lanes.Add(lane);
             }
 
-            // ---------- districts ----------
-
             void Districts()
             {
                 float industrialAngle = R(rDistrict, 0f, Mathf.PI * 2f);
@@ -316,8 +311,6 @@ namespace CarParty.CityGen
                 return best < 0 ? 0 : best;
             }
 
-            // ---------- ground and street paint ----------
-
             void Ground()
             {
                 float extra = 40f;
@@ -328,7 +321,6 @@ namespace CarParty.CityGen
                 });
                 float rx = L.halfX + RoadHalf, rz = L.halfZ + RoadHalf;
                 Surface(Rect(Vector2.zero, rx, rz), YAsphalt, Asphalt);
-                // pavement outside the ring road, out to the wall
                 float ox = L.outerX + 1f, oz = L.outerZ + 1f;
                 Surface(RectMinMax(-ox, -oz, ox, -rz), YWalk, Pavement);
                 Surface(RectMinMax(-ox, rz, ox, oz), YWalk, Pavement);
@@ -355,7 +347,6 @@ namespace CarParty.CityGen
                     Vector2 a = L.nodes[edge.a], b = L.nodes[edge.b];
                     Vector2 dir = (b - a).normalized;
                     float length = Vector2.Distance(a, b);
-                    // dashed middle line between the stop lines
                     for (float s = StopBack + 2f; s < length - StopBack - 3f; s += 6f)
                         Surface(Quad(a + dir * (s + 1.5f), dir, 3f, 0.18f), YPaint, Yellow);
                     Approach(edge.b, b, dir);
@@ -373,8 +364,6 @@ namespace CarParty.CityGen
                 for (float x = -RoadHalf + 0.9f; x < RoadHalf - 0.5f; x += 1.3f)
                     Surface(Quad(zebra + right * x, dir, 3.2f, 0.6f), YPaint, White);
             }
-
-            // ---------- blocks ----------
 
             void Fill(int index)
             {
@@ -648,8 +637,6 @@ namespace CarParty.CityGen
                 }
             }
 
-            // ---------- street furniture ----------
-
             void StreetFurniture()
             {
                 int busStops = 0;
@@ -747,7 +734,6 @@ namespace CarParty.CityGen
                 });
             }
 
-            // boxes on a roof, no colliders
             void Rooftop(Vector2 roof, float height, float spread, Vector2 f)
             {
                 int count = rBuild.Next(1, 4);
@@ -763,11 +749,8 @@ namespace CarParty.CityGen
                 }
             }
 
-            // ---------- the city's edge ----------
-
             void Edge()
             {
-                // the escape tunnels first: the wall leaves a gap for each
                 var candidates = new List<(Vector2 at, Vector2 outward)>();
                 foreach (var edge in L.edges)
                 {
@@ -794,7 +777,6 @@ namespace CarParty.CityGen
                         name = "TunnelPlug", kind = CityBoxKind.Portal, center = V3(at + o * (wall + 5f), 5f), size = new Vector3(18f, 10f, 1f),
                         yaw = Yaw(-o), color = Concrete, hidden = true,
                     });
-                    // sides of the mouth, so nothing slips past the plug
                     foreach (int s in new[] { -1, 1 })
                         L.boxes.Add(new CityBox
                         {
@@ -809,7 +791,6 @@ namespace CarParty.CityGen
                 WallRun(new Vector2(wx, wz), new Vector2(-wx, wz), picked);
                 WallRun(new Vector2(-wx, wz), new Vector2(-wx, -wz), picked);
 
-                // skyline beyond the wall, no colliders
                 for (int s = 0; s < 4; s++)
                 {
                     Vector2 o = s switch { 0 => Vector2.down, 1 => Vector2.right, 2 => Vector2.up, _ => Vector2.left };
@@ -862,8 +843,6 @@ namespace CarParty.CityGen
                 });
             }
 
-            // ---------- the modes' points ----------
-
             void Points()
             {
                 Vector2 hideout = L.hideout?.at ?? L.station;
@@ -908,8 +887,6 @@ namespace CarParty.CityGen
                 if (L.respawns.Count < 4) L.warnings.Add("Fewer than four put-back points (crossings of three streets).");
             }
 
-            // ---------- helpers ----------
-
             void Surface(Vector2[] poly, float y, Color color) => L.surfaces.Add(new CitySurface { poly = poly, y = y, color = color });
 
             Vector2[] InsetBlock(CityBlock block, float by)
@@ -921,8 +898,6 @@ namespace CarParty.CityGen
 
             static Vector3 V3(Vector2 p, float y) => new(p.x, y, p.y);
         }
-
-        // ---------- geometry (x, z as a Vector2) ----------
 
         /// <summary>Left of a direction: inside a counter-clockwise polygon.</summary>
         public static Vector2 Perp(Vector2 v) => new(-v.y, v.x);

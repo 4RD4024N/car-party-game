@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// The volcano caldera's life (Map_Football_Volcano): scrolling lava falls, lava sea, embers, ash, smoke, breathing lights.
-    /// Host only: a car that got out of the glass shell anyhow goes back to its start (the football mode's own check only catches falls).
-    /// Nothing is networked; every machine runs its own copy.
-    /// </summary>
+    /// <summary>Volcano caldera life (Map_Football_Volcano); host also returns cars that left the glass shell. Not networked.</summary>
     public class FootballVolcanoAmbience : MonoBehaviour
     {
         [SerializeField] Renderer[] falls = System.Array.Empty<Renderer>();
@@ -38,7 +34,6 @@ namespace CarParty.Fx
 
         void Start()
         {
-            // Own copies of the lava material (scrolled here, the asset untouched), one for the falls, one for the sea.
             fallMaterial = OwnMaterial(falls);
             seaMaterial = OwnMaterial(sea);
             lightBase = new float[underLights.Length];

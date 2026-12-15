@@ -1,7 +1,6 @@
-// The hard plume of a nitro jet (FxEmitters.Jet draws it on a cone: V runs 0 at the nozzle to 1 at the tip, the flame
-// particles go on round it). Adds light. A white-hot spike at the nozzle in a sheath of the gas colour, shock diamonds
-// standing in it (bright knots that shiver but do not travel), streaks racing down its skin, and no outline: it fades where
-// the cone turns edge-on. _Strength 0..1: how hard it burns.
+// hard plume of a nitro jet (FxEmitters.Jet, on a cone: V 0 at the nozzle to 1 at the tip). Adds light
+// white-hot nozzle spike in a gas-colour sheath, shock diamonds, streaks down the skin, no outline
+// _Strength 0..1: how hard it burns
 Shader "CarParty/Fx Jet"
 {
     Properties
@@ -77,7 +76,7 @@ Shader "CarParty/Fx Jet"
                 half body = facing * sqrt(facing);
                 half left = pow(1.0 - along, 1.3);
 
-                // u wraps round the cone: the streaks are laid on a circle so there is no seam
+                // streaks laid on a circle: no seam
                 float turn = i.uvFog.x * 6.2832;
                 half streak = Noise(float2(cos(turn), sin(turn)) * 2.2 + float2(0.0, along * 5.0 - _Time.y * 16.0));
                 half shiver = 0.86 + 0.14 * Noise(float2(_Time.y * 37.0, 3.0));

@@ -17,9 +17,8 @@ namespace CarParty.CombatGen
         const float VergeFall = 0.02f;
         const float BumpScale = 7f;
 
-        // the land under the road's outer metre is brought up to just below it, so no lip is left where road meets land
-        // (wider than a grid step: a point just past the edge is blended from grid points up to ~2.3 m inside, and a deep
-        // one there left a sawtooth of drops along the edge)
+        // land under the road's outer metre sits just below it: no lip at the join
+        // (a deep one there left a sawtooth: points blend from up to ~2.3 m inside)
         const float UnderEdge = 2.6f, UnderEdgeSink = 0.24f;
 
         public EdgeShaper(EdgeProfile[] left, EdgeProfile[] right, float blendOut, int seed, TrackSample[] samples = null)
@@ -46,17 +45,14 @@ namespace CarParty.CombatGen
                 int i = cell.t < 0.5f ? cell.segment : (cell.segment + 1) % profiles.Length;
                 var p = profiles[i];
 
-                // the road's own height at the shoulder's outer edge here, from the samples the road mesh is built on (the
-                // field's surfaceY is TrackGen's barrier-foot height, which strays from it by up to half a metre and left a
-                // lip a wheel trips on, 2026-12-08)
+                // road height from the mesh samples, not the field's surfaceY (TrackGen's barrier-foot height, off by 0.5 m: wheel-tripping lip, 2026-12-08)
                 float edgeLateral = cell.lateral >= 0f ? 1f : -1f;
                 float edgeY = cell.surfaceY;
                 var point = field.PointOf(x, z);
                 if (samples != null && cell.segment < samples.Length)
                     edgeY = RoadHeight.Edge(samples, cell, point, p.shoulder);
 
-                // past the shoulder's edge; the shoulder and road are the meshes' and the land stays under them, but no
-                // lower than a little below the road's edge near it
+                // past the shoulder: land stays under the meshes, never far below the road edge
                 float d = cell.pastRoad - p.shoulder;
                 if (d <= 0f)
                 {
@@ -94,8 +90,7 @@ namespace CarParty.CombatGen
         readonly List<(float from, float to)> skip;
         readonly float length;
 
-        // under the road: just below it; past the edge: at its level for a metre and a half (dropping a few centimetres),
-        // then no steeper than 1:2 out to the reach
+        // under the road just below it; past the edge level for 1.5 m, then no steeper than 1:2
         const float Under = 2.6f, UnderSink = 0.24f, EdgeSink = 0.06f, Level = 1.5f, LevelFall = 0.1f, Reach = 4f, Fall = 0.5f,
             Deepest = 2f;
 

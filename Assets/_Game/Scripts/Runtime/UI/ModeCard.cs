@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>The title card before every round: mode icon and name, what to do in one sentence, the keys it uses, round of the match; wipes on, slides off when 3-2-1 begins.</summary>
+    /// <summary>Title card before each round: mode, goal, keys, round number.</summary>
     public sealed class ModeCard : VisualElement
     {
         readonly VisualElement badge, body, wipe;
@@ -64,7 +64,6 @@ namespace CarParty.UI
             style.display = up ? DisplayStyle.Flex : DisplayStyle.None;
             if (!up)
             {
-                // down: the next time it is up is a new round's card
                 shownMode = null;
                 return;
             }
@@ -101,7 +100,6 @@ namespace CarParty.UI
             float total = Mathf.Max(0.5f, gm.IntroSeconds);
             float left = gm.StateTimeRemaining - gm.CountdownSeconds;
             float age = total - left;
-            // on: the plate slides in along its slant under a wipe; off: it slides on to the right and fades
             float enter = BroadcastMotion.Out(age / 0.2f);
             float leave = BroadcastMotion.InOut(1f - left / 0.25f);
             style.opacity = Mathf.Clamp01(age / 0.06f) * (1f - leave);
@@ -127,11 +125,11 @@ namespace CarParty.UI
 
         const float TwistDelay = 0.55f;
 
-        // a name is typed by a player: no tags in it
+        // player-typed name: no tags
         static string TwistSource(GameManager gm) =>
             string.IsNullOrEmpty(gm.TwistBy) ? string.Empty : Loc.T("ui.card.twistby", ("player", gm.TwistBy.Replace("<", string.Empty))) + " ";
 
-        // keep mode_icons.py's ACCENTS in step: every mode its own colour, new ones get the game's yellow and no logo
+        // keep mode_icons.py ACCENTS in step; new modes get the yellow
         public static (Texture2D icon, Color color) LookOf(GameMode mode)
         {
             string name = mode.GetType().Name;
@@ -143,29 +141,29 @@ namespace CarParty.UI
 
         static Color ColorOf(string mode) => mode switch
         {
-            "RaceMode" => Hex(0xFFC72C),            // the game's yellow
-            "StuntRaceMode" => Hex(0xFF8A1F),       // orange
-            "CombatRaceMode" => Hex(0xE63B2E),      // red
-            "DerbyMode" => Hex(0xA65A2E),           // rust
-            "SumoMode" => Hex(0xD94F70),            // rose
-            "KingCarMode" => Hex(0xB5179E),         // magenta
-            "DriftMode" => Hex(0xFF7BC5),           // pink
-            "BombMode" => Hex(0x8E5BD9),            // violet
-            "KingOfTheHillMode" => Hex(0x4B56D2),   // indigo
-            "NightHuntMode" => Hex(0x9AA6C8),       // moonlight
-            "CopsAndRobbersMode" => Hex(0x2F7BEA),  // police blue
-            "TrafficHuntMode" => Hex(0x4F6D8A),     // slate
-            "SpleefMode" => Hex(0x9ADCFF),          // ice
-            "TronMode" => Hex(0x00E5FF),            // electric cyan
-            "PaintMode" => Hex(0x00A896),           // teal
-            "FootballMode" => Hex(0x3DBE5A),        // pitch green
-            "RedLightMode" => Hex(0xA4DE3A),        // lime
-            "MineRaceMode" => Hex(0xB9A44C),        // brass
-            "LabyrinthMode" => Hex(0xC9A27E),       // tan
-            "NumberFloorMode" => Hex(0xFFB4A2),     // salmon
-            "DynoMode" => Hex(0xC3CBD3),            // steel
-            "CaptureTheFlagMode" => Hex(0xF6F1E3),  // bone white
-            "ParkingMode" => Hex(0x1E9BD7),         // sign blue
+            "RaceMode" => Hex(0xFFC72C),
+            "StuntRaceMode" => Hex(0xFF8A1F),
+            "CombatRaceMode" => Hex(0xE63B2E),
+            "DerbyMode" => Hex(0xA65A2E),
+            "SumoMode" => Hex(0xD94F70),
+            "KingCarMode" => Hex(0xB5179E),
+            "DriftMode" => Hex(0xFF7BC5),
+            "BombMode" => Hex(0x8E5BD9),
+            "KingOfTheHillMode" => Hex(0x4B56D2),
+            "NightHuntMode" => Hex(0x9AA6C8),
+            "CopsAndRobbersMode" => Hex(0x2F7BEA),
+            "TrafficHuntMode" => Hex(0x4F6D8A),
+            "SpleefMode" => Hex(0x9ADCFF),
+            "TronMode" => Hex(0x00E5FF),
+            "PaintMode" => Hex(0x00A896),
+            "FootballMode" => Hex(0x3DBE5A),
+            "RedLightMode" => Hex(0xA4DE3A),
+            "MineRaceMode" => Hex(0xB9A44C),
+            "LabyrinthMode" => Hex(0xC9A27E),
+            "NumberFloorMode" => Hex(0xFFB4A2),
+            "DynoMode" => Hex(0xC3CBD3),
+            "CaptureTheFlagMode" => Hex(0xF6F1E3),
+            "ParkingMode" => Hex(0x1E9BD7),
             _ => Hex(0xFFC72C),
         };
 

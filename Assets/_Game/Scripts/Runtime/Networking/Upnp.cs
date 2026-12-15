@@ -10,11 +10,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Asks the home router (UPnP IGD) to forward a UDP port here, so players behind any NAT can reach this host directly.
-    /// Nothing to set up for the player; when the router has UPnP off, or this PC is behind a second NAT or the ISP's
-    /// (CGNAT, where the router's own outside address is private), it reports why and the game stays on Steam's relay.
-    /// </summary>
+    /// <summary>Asks the home router (UPnP IGD) to forward a UDP port here; reports why when it can't (UPnP off, CGNAT) and the game stays on Steam's relay</summary>
     public static class Upnp
     {
         public sealed class Mapping

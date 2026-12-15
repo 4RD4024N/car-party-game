@@ -11,9 +11,8 @@ using Object = UnityEngine.Object;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// PARK USTASI's maps in the race tracks' look (docs/ART_DIRECTION.md), laid over the built scenes: one clean palette material, the tracks' kerbs
-    /// along lot edges and islands, the tracks' trees for the models' own, stouter bay posts, calmer light. Visuals only: no collider is touched.
-    /// <para>Versioned by a root object, so a scene its builder made anew gets it again; meshes are always reworked from the model's own.</para>
+    /// PARK USTASI's maps in the race tracks' look (docs/ART_DIRECTION.md): kerbs, track trees, stouter bay posts, calmer light. Visuals only.
+    /// <para>Versioned by a root object, so a rebuilt scene gets it again.</para>
     /// </summary>
     public static partial class PrototypeBuilder
     {
@@ -189,8 +188,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {name}: track look laid, {kerbs} kerb runs, {trees} trees, {unshadowed} lights without shadows.");
         }
 
-        // ---------------------------------------------------------------- performance
-
         // only the sun casts realtime shadows; point and spot lights far from every camera switch off while playing (FarLightCull)
         static int ParkLightCost(GameObject[] roots, Transform look)
         {
@@ -206,8 +203,7 @@ namespace CarParty.EditorTools
             return count;
         }
 
-        // the mall's floor paint went to 112 decal projectors (ParkingDecalBuilder); back to the model's own paint mesh, lifted clear of
-        // the floor so it does not flicker, and the projectors removed
+        // mall floor paint went to 112 decal projectors (ParkingDecalBuilder): back to the model's paint mesh, lifted clear of the floor against flicker, projectors removed
         static int ParkMallPaintAsMesh(GameObject[] roots)
         {
             var mall = roots.FirstOrDefault(r => r.name == "MallParking_144");
@@ -236,8 +232,6 @@ namespace CarParty.EditorTools
             }
             return done;
         }
-
-        // ---------------------------------------------------------------- materials
 
         /// <summary>The palette's colours in the race tracks' look: clean paint, slate asphalt, the tracks' grass</summary>
         public static Material ParkTrackPalette(string kind = "", float grass = 1f, float patches = 0.4f)
@@ -321,8 +315,6 @@ namespace CarParty.EditorTools
                 EditorUtility.SetDirty(m);
             }
         }
-
-        // ---------------------------------------------------------------- mesh parts
 
         // a mesh's loose parts (triangles joined by position), each with its own size and the palette colour most of it wears
         sealed class MeshPart
@@ -452,9 +444,7 @@ namespace CarParty.EditorTools
             filter.sharedMesh = SaveParkMesh(scene, filter.name, mesh);
         }
 
-        // ---------------------------------------------------------------- trees
-
-        // the trees modelled into the meshes come out, one of the tracks' pines or spruces stands in each one's place at its height
+        // modelled trees come out; one of the tracks' pines or spruces stands in each place at its height
         static int SwapTrees(Transform look, string scene, MeshFilter[] filters)
         {
             var prefabs = new[]
@@ -524,8 +514,6 @@ namespace CarParty.EditorTools
             }
             return crowns.Count;
         }
-
-        // ---------------------------------------------------------------- kerbs
 
         // kerb runs along a flat mesh's outline: inside a lot's walled edges (none where the way is open), or outside an island's foot
         static int LayKerbs(Transform look, string scene, MeshRenderer renderer, Material material, string wall)

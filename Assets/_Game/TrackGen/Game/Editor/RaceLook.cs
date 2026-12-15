@@ -6,10 +6,8 @@ using UnityEngine;
 namespace CarParty.TrackGen.Game.EditorTools
 {
     /// <summary>
-    /// The countryside race tracks' own materials (Shaders/Race*.shader): Meadow lush and bright, Valley and Summit alpine
-    /// (sharing road, kerbs and walls; each its own land, Summit with snow). Made once under Materials/Race, then set on each
-    /// track's generator whenever RaceModeTracks builds it. The generator's shared M_TrackGen_* materials stay as they are for
-    /// the other maps; the rock prefabs' materials are switched to the Race Rock shader, keeping their textures.
+    /// The countryside race tracks' materials (Shaders/Race*.shader), made once under Materials/Race and set on each
+    /// generator when RaceModeTracks builds it. The shared M_TrackGen_* materials stay for the other maps.
     /// </summary>
     public static class RaceLook
     {

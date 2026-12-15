@@ -13,22 +13,22 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Capture the flag's Mars Üssü (Map_Ctf_Mars) from CtfMarsMap.fbx: light, dust, radar dishes, lamps and MapLinks; rebuilt when the model changes.</summary>
+    /// <summary>Capture the flag's Mars Üssü (Map_Ctf_Mars) from CtfMarsMap.fbx; rebuilt when the model changes</summary>
     public static partial class PrototypeBuilder
     {
         const int CtfMarsVersion = 4;
         public const string CtfMarsScene = "Map_Ctf_Mars";
         const string CtfMarsModelPath = Root + "/Art/Arenas/CtfMarsMap.fbx";
         const string CtfMarsStampPrefix = "CtfMars #";
-        // half the field, as the model's outline has it (CtfMarsMap.py HX, HY)
+        // half the field (CtfMarsMap.py HX, HY)
         static readonly Vector2 CtfMarsHalf = new(70f, 38f);
 
-        // the light comes low from the south, 31 degrees up (CtfMarsMap.py SUN_EL, SUN_AZ)
+        // sun low from the south, 31 degrees up (CtfMarsMap.py)
         static readonly Vector3 CtfMarsSun = new(31f, 156f, 0f);
 
         static string CtfMarsPath => $"{MapsFolder}/{CtfMarsScene}.unity";
 
-        // kg, a rolling shape or a box, what a hit sounds like: by loose prop type (BRK_<type>_nn)
+        // by loose prop type (BRK_<type>_nn): kg, shape, hit sound
         static readonly Dictionary<string, (float mass, bool round, Impact.ImpactSurface surface)> CtfMarsProps = new()
         {
             ["crate"] = (28f, false, Impact.ImpactSurface.Plastic),
@@ -40,7 +40,7 @@ namespace CarParty.EditorTools
             ["case"] = (12f, false, Impact.ImpactSurface.Plastic),
         };
 
-        /// <summary>CaptureTheFlagMode's centre as the Playground has it: the modelled fields are built round it</summary>
+        /// <summary>CaptureTheFlagMode's centre as the Playground has it</summary>
         static Vector3 CtfMarsPirateCentre()
         {
             var fallback = new Vector3(0f, 300f, 1000f);
@@ -59,7 +59,7 @@ namespace CarParty.EditorTools
                                    + "|" + CtfMarsPirateCentre().ToString("F2") + "|v" + version).ToString().Substring(0, 10);
         }
 
-        /// <summary>Model present, scene missing or built from another model / centre / version</summary>
+        /// <summary>Model present, scene missing or built from another model, centre or version</summary>
         public static bool CtfMarsOutOfDate()
         {
             if (!File.Exists(CtfMarsModelPath)) return false;
@@ -82,7 +82,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>The upkeep's step: the scene when stale, then the mode's map list and the build (no-ops when they hold)</summary>
+        /// <summary>Upkeep step: the scene when stale, then the map list and build</summary>
         public static void UpdateCtfMars()
         {
             BuildCtfMarsIfOutOfDate();
@@ -106,7 +106,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>From the command line: builds, registers and checks the scene (<c>-executeMethod CarParty.EditorTools.PrototypeBuilder.BuildAndCheckCtfMars</c>)</summary>
+        /// <summary>Command line: builds, registers and checks the scene (<c>-executeMethod CarParty.EditorTools.PrototypeBuilder.BuildAndCheckCtfMars</c>)</summary>
         public static void BuildAndCheckCtfMars()
         {
             BuildCtfMarsScene();
@@ -136,7 +136,7 @@ namespace CarParty.EditorTools
                       $"{air} emitters and lamps, {moving} dishes, {links} starts linked.");
         }
 
-        // the palette's variants: lit windows and lamps, glass and foil; the land beyond the rim throws no shadow
+        // palette variants: lit windows, lamps, glass, foil; land beyond the rim casts no shadow
         static void CtfMarsLook(Transform root)
         {
             var glow = MapGlowMaterial("Palette_CtfMars_Glow", 2.1f);
@@ -160,8 +160,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // the basin's floor, the mesas' tops and the land beyond: the palette's rust shades (which stand for planks, brick and plaster on other maps) drawn as one regolith,
-        // dust a tone darker, the pale caps a tone lighter, the lander's scorch in its own colours; wind ripples from the west, a pebble here and there
+        // basin floor, mesa tops and the land beyond: the rust shades drawn as one regolith
         static Material CtfMarsGroundMaterial()
         {
             var m = MapGroundMaterial("CtfMars_Ground", 0,
@@ -178,14 +177,13 @@ namespace CarParty.EditorTools
             m.SetFloat("_Ripples", 0.5f);
             m.SetFloat("_WindAngle", 20f);
             m.SetFloat("_Speckle", 0.5f);
-            // clean ground: no cracks, blotches or weathering
             m.SetFloat("_Cracks", 0f);
             m.SetFloat("_Blotches", 0f);
             m.SetFloat("_Weathering", 0f);
             return m;
         }
 
-        // the canyon's wall and the loose rock: every cell bare rock in its own colour
+        // canyon wall and loose rock: bare rock in each cell's colour
         static Material CtfMarsRockMaterial()
         {
             var m = MapGroundMaterial("CtfMars_Rock", GroundRock, ("C48D55", GroundRock, "BE7C4C"));
@@ -226,10 +224,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>
-        /// The loose props (BRK_, each a body and a network id from SetupPrefixedObjects): the type's own mass and sound, and for round ones a rolling shape over a flat foot
-        /// (a capsule alone would not stand, a box would not roll).
-        /// </summary>
+        /// <summary>Loose props (BRK_): own mass and sound, round ones a rolling shape over a flat foot</summary>
         static int CtfMarsPirateLooseProps(Transform root, Dictionary<string, (float mass, bool round, Impact.ImpactSurface surface)> types)
         {
             int count = 0;
@@ -257,7 +252,7 @@ namespace CarParty.EditorTools
             return count;
         }
 
-        /// <summary>The mode's markers out of the model's MK_ empties: each base on the ground where its flag stands, each team's starts facing the way to drive off</summary>
+        /// <summary>Mode markers from the model's MK_ empties: bases at the flags, starts facing the way off</summary>
         static int CtfMarsPirateLinks(Transform root)
         {
             var marks = new GameObject("FlagMarkers").transform;
@@ -284,7 +279,7 @@ namespace CarParty.EditorTools
             return redStarts.Length + blueStarts.Length;
         }
 
-        // dusty late light; dust drifting low over the field (MK_DUST_), the lander's vapour (MK_VENT_), red lamps blinking on the masts (MK_BLINK_)
+        // dust over the field (MK_DUST_), lander vapour (MK_VENT_), blinking mast lamps (MK_BLINK_)
         static int CtfMarsAir(Transform root, Vector3 origin)
         {
             var air = new GameObject("Air").transform;
@@ -399,7 +394,7 @@ namespace CarParty.EditorTools
             fade.color = gradient;
         }
 
-        // the radar dishes on the rim turn about their masts (each dish its own object, its origin on the mast's top)
+        // radar dishes turn about their masts, origin on the mast's top
         static int CtfMarsRig(Transform root)
         {
             var dishes = FindAllPrefixed(root, "DECO_CtfMarsMap_dish_");
@@ -411,7 +406,7 @@ namespace CarParty.EditorTools
             return dishes.Length;
         }
 
-        /// <summary>Checks a built capture-the-flag scene against the mode's contract using its own colliders.</summary>
+        /// <summary>Checks a built scene against the mode's contract using its own colliders</summary>
         static bool CtfMarsPirateCheck(string tag, string scenePath, string sceneName, Vector2 half, int leastProps, System.Func<GameObject[], Vector3, System.Action<string>, string> extra = null)
         {
             bool ok = true;
@@ -426,7 +421,6 @@ namespace CarParty.EditorTools
             var roots = scene.GetRootGameObjects();
             Physics.SyncTransforms();
 
-            // the highest standing ground under a point, loose props aside
             var hits = new RaycastHit[32];
             float Ground(Vector3 at, float from)
             {
@@ -482,7 +476,7 @@ namespace CarParty.EditorTools
                 if (Mathf.Abs(redBase.position.y - blueBase.position.y) > 0.05f || Mathf.Abs(redBase.position.x + blueBase.position.x - 2f * origin.x) > 0.1f) Fail("the bases are not mirrored");
             }
 
-            // the floor: every place a car can come to stand, 3 m apart: room over it, not inside an obstacle, and reached from a base (down any drop, up no step)
+            // floor: every standing place 3 m apart has room, is not inside an obstacle and is reached from a base (down any drop, up no step)
             var above = new RaycastHit[32];
             var tops = new List<RaycastHit>();
             int across = Mathf.FloorToInt(half.x * 2f / 3f) + 1, deep = Mathf.FloorToInt(half.y * 2f / 3f) + 1;
@@ -546,7 +540,7 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // a car cannot leave: rays out from the floor meet a collider inside the field, at bumper, roof and jump height
+            // rays out from the floor must meet a collider inside the field, at bumper, roof and jump height
             int gaps = 0, casts = 0;
             string firstGaps = "";
             float lowest = float.MaxValue, highest = float.MinValue;
@@ -573,7 +567,7 @@ namespace CarParty.EditorTools
             if (gaps > 0 || floor.Count < 400) Fail("the wall leaves gaps");
             if (lowest < -7f) Fail($"ground {lowest:F1} m under the centre: a car there is taken for fallen (8 m)");
 
-            // what the mode reads under a car (CaptureTheFlagMode.ModelledGroundY: the first standing collider under 4 m above it) is the ground it stands on
+            // CaptureTheFlagMode.ModelledGroundY: first standing collider under 4 m above the point
             int wrong = 0;
             string sample = "";
             foreach (var at in floor)
@@ -586,7 +580,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[{tag}] Drop check: a flag dropped or a car reset anywhere on the floor lands off its own ground at {wrong} of {floor.Count} places{sample}");
             if (wrong > 0) Fail("something hangs low enough over the floor to catch a dropped flag");
 
-            // the bots' own grid (the mode's BotArea for a modelled field): the bases and the starts are on it and joined
+            // bot grid (the mode's BotArea): bases and starts are on it and joined
             if (redBase && blueBase)
             {
                 var grid = new BotGrid(new Bounds(origin, new Vector3(half.x * 2f + 30f, 40f, half.y * 2f + 30f)));
@@ -607,7 +601,6 @@ namespace CarParty.EditorTools
                 if (!there || !back || !other) Fail("no way between the bases");
             }
 
-            // the loose props: a body, a collider and a network id each, standing on the ground inside the field
             int bare = 0, floating = 0;
             foreach (var p in props)
             {

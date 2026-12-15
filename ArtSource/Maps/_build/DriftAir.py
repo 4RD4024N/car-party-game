@@ -595,7 +595,7 @@ def main():
         lo = [min(v.co[i] for v in me.vertices) for i in range(3)]
         hi = [max(v.co[i] for v in me.vertices) for i in range(3)]
         if dims[2] is None:
-            dims = (dims[0], dims[1], hi[2] - lo[2])   # as tall as it comes out (its hills, its weeds); the builder places it by its bounds
+            dims = (dims[0], dims[1], hi[2] - lo[2])   # the builder places it by its bounds
         raw, rc = F.fit(ob, dims)
         objs.append((key, ob, dims, raw, rc))
     x = 0.0

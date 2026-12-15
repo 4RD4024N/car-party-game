@@ -1,8 +1,8 @@
-// A car's nitro flame (CarFx draws it at each tail pipe). Adds light. The mesh is four tubes one inside the other along
-// +Z (TEXCOORD0: x round the tube, y 0 at the pipe to 1 at the tip, z which tube, 0.25 the innermost to 1); the shader
-// gives them their shape, so from any side, and from behind, the flame is full instead of a skin. White-hot heart with
-// shock diamonds, the gas colour round it, torn into tongues of the tail colour at the end. It whips to the side in a
-// slide (_Bend) and jumps out when it lights (_Kick). _Strength 0..1: how hard it burns.
+// car's nitro flame (CarFx draws it at each tail pipe). Adds light
+// mesh: four nested tubes along +Z; TEXCOORD0 x round the tube, y 0 pipe to 1 tip, z tube 0.25 innermost to 1
+// the shader shapes them so the flame is full from any side, not a skin
+// white-hot heart with shock diamonds, gas colour round it, tail-colour tongues at the end
+// _Bend whips it sideways in a slide, _Kick jumps it when lit; _Strength 0..1
 Shader "CarParty/Fx Nitro"
 {
     Properties
@@ -76,15 +76,13 @@ Shader "CarParty/Fx Nitro"
                 Varyings o;
                 float along = input.uvShell.y, shell = input.uvShell.z;
                 float t = _Time.y;
-                // round the tube on a circle: no seam in the noise
+                // round the tube on a circle: no seam
                 float turn = input.uvShell.x * 6.2832;
                 float2 ring = float2(cos(turn), sin(turn));
                 float burn = saturate(_Strength);
 
-                // the heart is shorter than the flame round it; the whole length flutters
                 float len = _Length * (0.35 + 0.65 * burn + 0.45 * _Kick) * lerp(0.72, 1.0, shell)
                     * (0.93 + 0.07 * Noise(float2(t * 29.0, _Seed * 17.0)));
-                // out of the pipe narrow, swelling, then drawn to a point; the skin is rougher the further down
                 float open = lerp(0.6, 1.0, smoothstep(0.0, 0.16, along));
                 float taper = pow(saturate(1.0 - along), 0.7);
                 float wobble = 1.0 + (Noise(ring * 1.4 + float2(_Seed * 9.0, along * 5.0 - t * _Flow * 0.8)) - 0.5)
@@ -115,16 +113,13 @@ Shader "CarParty/Fx Nitro"
                 float turn = i.uvShellFog.x * 6.2832;
                 float2 ring = float2(cos(turn), sin(turn));
 
-                // burning gas racing down the flame, each tube its own
                 float flow = t * _Flow;
                 float n1 = Noise(ring * 1.8 + float2(_Seed * 5.0 + shell * 3.7, along * 5.0 - flow));
                 float n2 = Noise(ring * 4.0 + float2(along * 12.0 - flow * 1.6, _Seed * 3.0 + shell * 8.1));
                 float f = n1 * 0.62 + n2 * 0.38;
 
-                // whole at the pipe, torn into tongues toward the tip
                 half tongue = smoothstep(0.0, 0.4, f + 1.35 * reach - 0.78 + inner * 0.15);
                 half nozzle = smoothstep(0.0, 0.05, along);
-                // only the very edge of a tube is let go, so it is not drawn as a line; seen from behind it stays bright
                 float3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half facing = abs(dot(normalize(i.normalWS), view));
                 half limb = 0.25 + 0.75 * smoothstep(0.0, 0.22, facing);
@@ -132,7 +127,6 @@ Shader "CarParty/Fx Nitro"
                 half heat = saturate(reach * 1.15 + (f - 0.5) * 0.5);
                 half3 gas = lerp(_TailColor.rgb, _Color.rgb, smoothstep(0.12, 0.6, heat));
                 half3 rgb = lerp(gas, _HotColor.rgb, inner * smoothstep(0.3, 0.95, heat));
-                // bright knots standing in the heart: they shiver but do not travel
                 half knot = pow(0.5 + 0.5 * cos((along * _Diamonds + 0.1 * sin(t * 23.0 + _Seed)) * 6.2832), 6.0);
                 rgb += _HotColor.rgb * (knot * inner * reach * 0.8);
 

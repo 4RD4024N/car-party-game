@@ -25,7 +25,7 @@ namespace CarParty.Tests
         static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("NIGHTHUNT_OUT") is { Length: > 0 } o ? o : "Recordings/Wave2/nighthunt");
         static readonly string[] RootNames = { "NightHuntVillage", "NightHuntZoo", "ShroomForest", "HauntDrown" };
 
-        // Every model key the maps ask for by a fixed name; the thickets are numbered, their count is in the art.
+        // thickets are numbered, their count is in the art
         static readonly string[] Keys =
         {
             "HauntAltar", "HauntBarnRoof", "HauntBarnWall", "HauntBigCrypt", "HauntBus", "HauntBush", "HauntChapelRoof", "HauntChapelWall", "HauntCrate", "HauntCross", "HauntCrypt", "HauntCulvert",

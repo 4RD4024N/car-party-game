@@ -187,7 +187,6 @@ namespace CarParty.Modes
         public override string Instructions => Loc.T("mode.dyno.rules");
         public override bool ShowNameTags => false;
 
-        // cars stay on the rollers, nowhere to drive
         public override bool BotsUseGrid => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (playing && runs.Count > 0 && runs.Values.All(r => r.done));
 
@@ -894,7 +893,7 @@ namespace CarParty.Modes
             if (!local || localDone || CarInput.Blocked) return;
             if (!localStarted)
             {
-                // The first key's clock starts with the round, not the countdown.
+                // first key's clock starts with the round, not the countdown
                 localStarted = true;
                 localStartedAt = Time.time;
                 localDeadline = Time.time + localWindow;

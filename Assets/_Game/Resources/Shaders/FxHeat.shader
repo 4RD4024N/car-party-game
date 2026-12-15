@@ -1,8 +1,6 @@
-// Air bending the picture behind it (Fx.FxHeat): a blast's pressure ring racing over the ground (_Ring 1: a band near the
-// card's edge that pulls what lies behind it outwards) and the shimmer of hot air over flames (_Ring 0: a soft patch that
-// wobbles it). The particle's alpha is how hard it bends; the pull shrinks with distance so a far blast does not smear the
-// screen. Draws the opaque picture again, shifted: needs the pipeline's Opaque Texture, and anything see-through behind it
-// is not in that picture, so it draws before the other particles and they draw over it.
+// air bending the picture behind it (Fx.FxHeat): _Ring 1: blast pressure ring pulling the background outwards
+// _Ring 0: hot-air shimmer, a soft patch that wobbles it; particle alpha is how hard it bends, pull shrinks with distance
+// needs the pipeline's Opaque Texture; see-through things are not in it, so this draws before other particles
 Shader "CarParty/Fx Heat"
 {
     Properties
@@ -78,7 +76,6 @@ Shader "CarParty/Fx Heat"
                 float r = length(c);
                 float aspect = _ScreenParams.x / _ScreenParams.y;
 
-                // ring: which way is "out from the middle" on screen, from how r changes from pixel to pixel
                 float2 outPixels = float2(ddx(r), ddy(r));
                 float2 outUV = ddx(screenUV) * outPixels.x + ddy(screenUV) * outPixels.y;
                 outUV *= float2(aspect, 1.0);
@@ -86,7 +83,6 @@ Shader "CarParty/Fx Heat"
                 float on = (r - 0.78) / 0.13;
                 float band = exp(-on * on);
 
-                // shimmer: a wobble rising through a soft round patch
                 float2 wobble = Noise2(c * _Scale + float2(0.0, -_Time.y * _Speed)) + 0.5 * Noise2(c * _Scale * 2.3 + float2(3.1, -_Time.y * _Speed * 1.7)) - 0.75;
                 float pool = saturate(1.0 - r);
                 pool *= pool;
@@ -96,7 +92,7 @@ Shader "CarParty/Fx Heat"
                 float2 shift = dir * mask * _Strength / max(i.uvDepth.z, 1.0);
                 shift.x /= aspect;
 
-                // what stands in front of the air is not bent: without this a car in the foreground would smear into the ring
+                // things in front of the air are not bent
                 float2 uv = screenUV + shift;
                 float raw = SampleSceneDepth(uv);
                 float there = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(raw, _ZBufferParams) : LinearDepthToEyeDepth(raw);
@@ -104,7 +100,6 @@ Shader "CarParty/Fx Heat"
 
                 half3 rgb = SampleSceneColor(uv);
                 rgb += band * _Ring * _Lift * i.color.a * i.color.rgb;
-                // covers the picture fully wherever it bends it at all, and not at all where it does not
                 half alpha = saturate(mask * 12.0);
                 return half4(rgb, alpha);
             }

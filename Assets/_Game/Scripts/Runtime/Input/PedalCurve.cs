@@ -3,13 +3,10 @@ using UnityEngine;
 
 namespace CarParty.Controls
 {
-    /// <summary>
-    /// A pedal as a foot works it. A key knows only down and up: held, it goes quickly to most of the travel and eases over the
-    /// rest, later with the wheel turned; a tap is part gas. A trigger gives its own travel, finer at the start of it.
-    /// </summary>
+    /// <summary>A pedal as a foot works it: a held key goes quickly to most of the travel, then eases; a trigger is finer at the start</summary>
     public sealed class PedalCurve
     {
-        /// <summary>Gas key: travel it goes to at once and the seconds that takes, seconds for the rest, and how much longer the rest takes at full steering.</summary>
+        /// <summary>Gas key: first travel and its seconds, seconds for the rest, extra delay at full steering</summary>
         public static float GasFirst = 0.62f, GasFirstTime = 0.09f, GasRestTime = 0.28f, GasSteerDelay = 0.8f;
         const float BrakeFirst = 0.6f, BrakeFirstTime = 0.05f, BrakeRestTime = 0.16f;
         const float Release = 0.05f;    // s from full: letting go is at once
@@ -35,9 +32,6 @@ namespace CarParty.Controls
 
         public void Reset() => travel = 0f;
 
-        /// <param name="raw">The key or trigger, 0..1.</param>
-        /// <param name="key">It is a key (or button), not a trigger.</param>
-        /// <param name="steer">The steering held, -1..1.</param>
         public float Step(float raw, bool key, float steer, float dt)
         {
             if (!key)

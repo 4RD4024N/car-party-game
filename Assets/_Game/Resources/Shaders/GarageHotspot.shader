@@ -1,6 +1,5 @@
-// Drawn over a menu garage hotspot (the race board, the monitor, the roller door...) on a copy of its mesh: a warm rim
-// where the surface turns away from the camera and a slight lift over the whole of it, both scaled by _Glow, which
-// GameUI eases up while the hotspot has the focus. Additive, so at _Glow 0 it adds nothing (and its renderer is off).
+// over a menu garage hotspot (copy of its mesh): warm rim at grazing angles plus a slight lift, both scaled by _Glow
+// GameUI eases _Glow up on focus; additive, so _Glow 0 adds nothing
 Shader "CarParty/Garage Hotspot"
 {
     Properties

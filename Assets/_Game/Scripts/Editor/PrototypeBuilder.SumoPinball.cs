@@ -74,12 +74,10 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = InstantiatePrefixedModel(SumoPinballModel, "SumoPinball", SumoPinballOrigin, ParkTrackPalette());
-            // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoPinballStampPrefix + SumoPinballStamp());
             var centre = FindPrefixed(arena, "MK_ARENA_CENTER") ?? arena;
 
-            // The sumo's arena: one, eight starts, no King of the Hill ring.
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -128,7 +126,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {SumoPinballScene} built from {SumoPinballModel}: {report}.");
         }
 
-        // working parts: flippers (kinematic body at the pivot, convex collider, light strip riding it), bumpers, slingshots with flash lights, lanes, spinner
         static SumoPinballRig.Table SumoPinballTable(Transform arena, Transform centre, Transform lights)
         {
             var all = arena.GetComponentsInChildren<Transform>(true);
@@ -169,7 +166,6 @@ namespace CarParty.EditorTools
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 var lamp = Named("LAMP_SumoPinballFlip_" + tag);
                 if (lamp) lamp.SetParent(visual, true);
-                // A red light over the edge it guards, on while that edge is bare.
                 var warning = SumoPinballLight(lights, "Flipper warning " + tag, LightType.Point, (pivot.position + rest.position) * 0.5f + Vector3.up * 2.6f,
                     new Color(1f, 0.14f, 0.08f), 34f, 13f);
                 warning.enabled = false;
@@ -215,7 +211,6 @@ namespace CarParty.EditorTools
             table.lanes = lanes;
             table.laneLamps = lanes.Select(t => Lit("LIT_SumoPinballLane_" + t.name.Substring("MK_PINBALL_LANE_".Length))).ToArray();
 
-            // rubber bounces a car off: posts, lane guides, targets, slingshot bands
             foreach (var t in all)
             {
                 bool bouncy = t.name is "SOLID_SumoPinballPosts" or "SOLID_SumoPinballGuides" or "SOLID_SumoPinballBank" or "SOLID_SumoPinballSpinnerPosts"
@@ -248,7 +243,6 @@ namespace CarParty.EditorTools
             };
         }
 
-        // glowing parts get the emissive palette, rig lamps a colourable material, steel and chrome glossy; only the table and its load cast or take shadow
         static void SumoPinballLook(Transform arena)
         {
             var glow = SumoPinballGlow();
@@ -287,7 +281,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // arcade after hours: the rules' night sun (42 degrees, pale blue, 0.58), navy haze, warm lamps over the table, backglass glow, drain red, screens; probe so steel mirrors the lights
         static void SumoPinballLights(Transform root, Transform arena, Transform centre, Transform lights, SumoPinballRig.Show show)
         {
             root.gameObject.AddComponent<DriftAtmosphere>().Within(150f).ClearToSky().Configure(new Vector3(42f, 28f, 0f),
@@ -379,7 +372,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // table lamp: white, self-lit; SumoPinballRig colours each
         static Material SumoPinballLampMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoPinball_Lamp.mat";

@@ -6,7 +6,6 @@ import sumo_lib as S
 from sumo_lib import *
 from sumo_arenas_a import new_meta
 
-# ------------------------------------------------------------ 04 DONUT
 def a04(nn, root, ctx):
     tag = "donut"
     N, RO, RI = 64, 23.9, 8.0
@@ -72,7 +71,6 @@ def a04(nn, root, ctx):
     meta.update(spawns=spawns, hill=None, rmax=RO, top=1.0)
     return meta
 
-# ------------------------------------------------------------ 05 TIERS
 def a05(nn, root, ctx):
     tag = "tiers"
     meta = new_meta(nn, tag)
@@ -171,7 +169,6 @@ def a05(nn, root, ctx):
     meta.update(spawns=spawns, hill=(0, 0, 2.5), rmax=28.3, top=2.5)
     return meta
 
-# ------------------------------------------------------------ 06 ISLANDS
 RIS = 8.0
 DEL = math.asin(3.5 / RIS)
 

@@ -231,7 +231,7 @@ def build_shell(cb):
 
 
 def tube(cb, pts, w, color, lift=0.0):
-    """Square-section sweep along a polyline as ONE mesh with mitred joints (separate beam() boxes z-fight at bends). w = (width, height); lift moves points along the section's up axis"""
+    """Square sweep along a polyline, one mesh with mitred joints (separate boxes z-fight at bends)"""
     P = [Vector(p) for p in pts]
     n = len(P)
     if n < 2:

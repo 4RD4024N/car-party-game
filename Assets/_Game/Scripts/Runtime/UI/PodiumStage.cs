@@ -10,13 +10,13 @@ using UnityEngine;
 
 namespace CarParty.UI
 {
-    /// <summary>Match-end podium stage in the sky with the top three cars, confetti and fireworks; built on every machine from replicated scores.</summary>
+    /// <summary>Match-end podium in the sky: top three cars, confetti, fireworks; built from replicated scores.</summary>
     public class PodiumStage : MonoBehaviour
     {
         static readonly Vector3 StageAt = new(0f, 640f, 5200f);
         static readonly Color Gold = new(1f, 0.8f, 0.22f), Silver = new(0.78f, 0.8f, 0.86f), Bronze = new(0.8f, 0.5f, 0.28f);
         static readonly Color StageFloor = new(0.11f, 0.115f, 0.13f), StageEdge = new(0.2f, 0.21f, 0.23f), Backdrop = new(0.085f, 0.09f, 0.1f);
-        static readonly Color Brand = new(1f, 0.78f, 0.17f); // #FFC72C
+        static readonly Color Brand = new(1f, 0.78f, 0.17f);
         static readonly Color Paper = new(0.96f, 0.96f, 0.94f);
 
         static readonly (float x, float height, Color color, int place)[] Steps =
@@ -170,7 +170,6 @@ namespace CarParty.UI
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.alignment = ParticleSystemRenderSpace.Local;
             renderer.sharedMaterial = ArenaKit.Fade(Color.white);
-            // lit paper cards from the effects library, not flat squares
             var library = CarParty.Fx.FxLibrary.Instance;
             if (library && library.ConfettiMesh && library.Get(CarParty.Fx.FxKind.Blob))
             {
@@ -185,7 +184,7 @@ namespace CarParty.UI
             return system;
         }
 
-        // see-through but bright enough (past 1) for the bloom to catch
+        // bright enough past 1 for the bloom
         static Material Glow(Color color, float brightness)
         {
             var material = ArenaKit.Fade(color);
@@ -199,7 +198,6 @@ namespace CarParty.UI
         void Animate()
         {
             float t = Time.time - shownAt;
-            // the totals roll up while the camera comes in
             float rolled = Mathf.Clamp01((t - TotalsAt) / TotalsTime);
             rolled = 1f - (1f - rolled) * (1f - rolled) * (1f - rolled);
             for (int i = 0; i < totals.Count; i++)

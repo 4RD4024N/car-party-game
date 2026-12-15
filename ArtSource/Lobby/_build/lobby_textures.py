@@ -13,7 +13,6 @@
 #     Dirt        4 m: packed soil with pebbles (the building site)
 #   LobbyMacro.png        a slow grey (0.5 = no change) laid over every ground at ~40 m: the tiling never reads
 #   LobbyDecal_<name>.png decals with alpha: Skid_a/b (tyre marks), Oil_a/b (stains), Crack_a/b, Patch (a repair)
-# everything tiles: noise is shaped in frequency space (FFT) and stones are drawn with their wrap-round copies
 import os, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -166,7 +165,6 @@ def concrete():
     val = 0.6 * (0.93 + 0.1 * grain) * (0.94 + 0.1 * mottle) * (0.97 + 0.05 * swirl) - pores * 0.12
     stains = np.clip(band_noise(N, 3, 9, seed + 4) - 0.62, 0, 1) * 1.8
     val = val * (1 - 0.1 * stains)
-    # the joint round the slab's edge (half a groove on each side, so neighbours meet in one)
     y, x = np.mgrid[0:N, 0:N]
     edge = np.minimum(np.minimum(x, N - 1 - x), np.minimum(y, N - 1 - y)).astype(np.float64)
     joint = np.clip(1 - edge / 5.0, 0, 1)

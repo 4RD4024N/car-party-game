@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    // non-paint, non-lamp materials of a model on the car's own shaders so they dirty with the paint
-    // so they dirty with the paint. per-car copies: CarDirt feeds them, CarDamage cracks the glass
+    // non-paint, non-lamp materials as per-car copies: CarDirt feeds them, CarDamage cracks the glass
     public partial class CarVisuals
     {
         public const string GlassShaderName = "CarParty/Car Glass";

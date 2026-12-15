@@ -9,11 +9,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>
-    /// The room seen as the lobby's pit: while the room menu is open the camera stands on the pit lane looking at the
-    /// pit garage, every player's chosen car waits in its own bay in their paint, a plate over it with the name that goes
-    /// green on ready. Client-side only: the show cars are plain bodies, the real cars are hidden meanwhile.
-    /// </summary>
+    /// <summary>The room as the lobby's pit: each player's car waits in its bay under a name plate. Client-side only.</summary>
     public class LobbyPitShow
     {
         const string InfieldName = "LobbyInfield", WorkshopName = "Workshop";
@@ -24,8 +20,7 @@ namespace CarParty.UI
         // the pit shot: out on the lane, square on to the row, every box the same size
         const float CameraHeight = 5.2f, CameraBack = 23f, LookHeight = 0.9f;
         const float CameraFov = 42f, CameraEase = 0.35f;
-        // with the drawer open (the right ~40% of the screen) the camera steps back and to the right, so the row
-        // sits in the free left part
+        // drawer open (right ~40% of screen): camera steps back and right, row sits in the free left
         const float DrawerBack = 6f, DrawerSide = 0.4f;
         // the whole row stays in frame: the lens widens up to this, then the camera steps back
         const float MaxFov = 62f, CarHalfLength = 2.6f;
@@ -402,8 +397,7 @@ namespace CarParty.UI
             cam.fieldOfView = shotFov;
         }
 
-        // The chase camera keeps the camera (GameUI turns it back on every frame); CameraDirector is how a staged shot
-        // borrows it. The pose is also put on the camera now so the plates project with the frame that is drawn.
+        // chase camera is re-enabled every frame by GameUI, so borrow it via CameraDirector; pose set now so plates match the frame
         void PlaceCamera(bool drawerOpen, float dt)
         {
             float k = 1f - Mathf.Exp(-dt / CameraEase);

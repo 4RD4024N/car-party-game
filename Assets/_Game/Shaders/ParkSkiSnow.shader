@@ -1,5 +1,5 @@
-// snow of the ski resort car park (Map_Park_Ski): palette colour under URP lighting, never grey, shade goes blue; level snow in slow wind-packed swells (normal leans with a noise, no geometry)
-// crystals glint as the camera moves (two cell sizes, each fading before a pixel outgrows it), pale rim against the light, plough grit on steep cut faces
+// snow: palette colour under URP lighting, never grey, shade goes blue; level snow in slow wind-packed swells (normal leans with a noise)
+// crystals glint as the camera moves (two cell sizes, each fading before a pixel outgrows it), pale rim, plough grit on steep cuts
 Shader "CarParty/ParkSki Snow"
 {
     Properties
@@ -83,7 +83,7 @@ Shader "CarParty/ParkSki Snow"
                 return o;
             }
 
-            // one size of crystals: a cell's tilted facet flashes when it mirrors the sun into the eye
+            // one crystal size: a cell's tilted facet flashes when it mirrors the sun into the eye
             float Glint(float3 p, float3 n, float3 halfway, float cell)
             {
                 float2 c = float2(p.x + p.y * 0.71, p.z + p.y * 0.53) / max(cell, 0.001);

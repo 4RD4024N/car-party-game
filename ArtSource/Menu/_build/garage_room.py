@@ -67,13 +67,11 @@ def shell():
     inner_wall(mb, (0, 0, 1), X0, X1, [], lambda a, y: (a, y, Z0), [(X0, roof_under(Z0)), (X1, roof_under(Z0))])
     inner_wall(mb, (1, 0, 0), Z0, Z1, [], lambda a, y: (X0, y, a), gable)
     inner_wall(mb, (-1, 0, 0), Z0, Z1, [], lambda a, y: (X1, y, a), gable)
-    # reveals of the two openings
     D = WALL_T
     for x, n in ((ROLL[0], (1, 0, 0)), (ROLL[1], (-1, 0, 0))):
         mb.face([(x, 0, Z1), (x, ROLL[3], Z1), (x, ROLL[3], Z1 + D), (x, 0, Z1 + D)], "M_Concrete_Raw", out=n)
     mb.face([(ROLL[0], ROLL[3], Z1), (ROLL[1], ROLL[3], Z1), (ROLL[1], ROLL[3], Z1 + D), (ROLL[0], ROLL[3], Z1 + D)], "M_Concrete_Raw", out=(0, -1, 0))
     mb.face([(ROLL[0], 0, Z1), (ROLL[1], 0, Z1), (ROLL[1], 0, Z1 + D), (ROLL[0], 0, Z1 + D)], "M_Steel_TreadPlate", out=(0, 1, 0))
-    # the exit's frame runs through the whole wall; the leaf (Door_Exit) swings out into the light box behind it
     for x, n in ((EXIT[0], (1, 0, 0)), (EXIT[1], (-1, 0, 0))):
         mb.face([(x, 0, Z1), (x, EXIT[3], Z1), (x, EXIT[3], Z1 + D), (x, 0, Z1 + D)], "M_PaintedMetal_Grey", out=n)
     mb.face([(EXIT[0], EXIT[3], Z1), (EXIT[1], EXIT[3], Z1), (EXIT[1], EXIT[3], Z1 + D), (EXIT[0], EXIT[3], Z1 + D)], "M_PaintedMetal_Grey", out=(0, -1, 0))
@@ -101,15 +99,12 @@ def truss(mb, x):
         if yt - yb > 0.02:
             beam(mb, (x, yb, zz), (x, yt, zz), 0.06, 0.06, STEEL, up=(1, 0, 0))
         if 0 < i < 10:
-            # gusset plates either side of the bottom chord
             for s in (-1, 1):
                 box(mb, x + s * 0.05 if s > 0 else x - 0.058, x + 0.058 if s > 0 else x - 0.05, CHORD_Y + 0.015, CHORD_Y + 0.2,
                     z - 0.11, z + 0.11, STEEL, skip=("-x" if s > 0 else "+x",))
     for i in range(10):
-        # diagonals fall towards the middle of the span
         a, b = (i, i + 1) if i < 5 else (i + 1, i)
         beam(mb, (x, chord_top(PANEL[a]) - 0.1, PANEL[a]), (x, CHORD_Y + 0.1, PANEL[b]), 0.05, 0.05, STEEL, up=(1, 0, 0))
-    # ridge plates, and a shoe on each wall
     for s in (-1, 1):
         box(mb, x + (0.05 if s > 0 else -0.058), x + (0.058 if s > 0 else -0.05), chord_top(RIDGE_Z) - 0.34, chord_top(RIDGE_Z) - 0.01,
             RIDGE_Z - 0.2, RIDGE_Z + 0.2, STEEL, skip=("-x" if s > 0 else "+x",))
@@ -130,14 +125,12 @@ def structure():
             az = Vector((1, 0, 0))
             ax = up.cross(az).normalized()
             obox(mb, c, ax, up, az, 0.03, 0.06, ROOM_X, STEEL, skip=("+y", "+z", "-z"))
-    # a tie along the room at mid span, and rod bracing in the end bays under the purlins
     beam(mb, (X0, CHORD_Y + 0.05, RIDGE_Z + 0.09), (X1, CHORD_Y + 0.05, RIDGE_Z + 0.09), 0.06, 0.06, STEEL)
     for xa, xb in ((X0, TRUSS_X[0]), (TRUSS_X[-1], X1)):
         for za, zb in ((PANEL[1], PANEL[4]), (PANEL[6], PANEL[9])):
             for p, q in (((xa, za), (xb, zb)), ((xa, zb), (xb, za))):
                 cyl(mb, (p[0], chord_top(p[1]) - 0.02, p[1]), (q[0], chord_top(q[1]) - 0.02, q[1]), 0.008, 5, STEEL, caps=False)
 
-    # ---- electrics: a board by the exit, conduit to the lights, the door, the sockets
     zw = Z1 - 0.014                      # conduit on the front wall
     bx0, bx1, by0, by1 = 3.85, 4.35, 1.35, 2.05
     rbox(mb, bx0, bx1, by0, by1, Z1 - 0.15, Z1, "M_PaintedMetal_Grey", 0.01, skip=("+z",))
@@ -148,7 +141,6 @@ def structure():
         rcyl(mb, (bx0 + 0.02, y - 0.03, Z1 - 0.158), (bx0 + 0.02, y + 0.03, Z1 - 0.158), 0.008, 6, "M_Steel_Dark", 0.0)
     rcyl(mb, (bx0 + 0.09, 1.72, Z1 - 0.158), (bx0 + 0.09, 1.72, Z1 - 0.166), 0.012, 8, "M_Chrome", 0.002, caps=(False, True))
     yr = 4.2                              # the run along the walls
-    # lights: up from the board, along the front wall, out along each truss to a box over every fitting
     conduit(mb, [(4.0, by1, zw), (4.0, yr, zw)], every=9)
     conduit(mb, [(TRUSS_X[-1] + 0.13, yr, zw), (TRUSS_X[0] + 0.13, yr, zw)])
     for tx in TRUSS_X:
@@ -157,11 +149,9 @@ def structure():
         jbox(mb, (tx + 0.13, yr, Z1), (0, 0, -1), 0.08, 0.04)
         for z in (-1.6, 2.3):
             jbox(mb, (tx + 0.05, CHORD_Y + 0.05, z), (1, 0, 0), 0.09, 0.045)
-    # the door: across to its push buttons and up into the operator
     conduit(mb, [(bx0, 1.9, zw), (2.07, 1.9, zw)], every=9)
     conduit(mb, [(2.07, 1.5, zw), (2.07, 3.06, zw)], every=9)
     jbox(mb, (2.07, 1.9, Z1), (0, 0, -1), 0.08, 0.04)
-    # the switch by the exit, the socket under the screen on the right wall
     xr = X1 - 0.014
     conduit(mb, [(4.2, by1, zw), (4.2, yr - 0.08, zw), (6.0, yr - 0.08, zw), (6.0, 1.42, zw)])
     rbox(mb, 5.95, 6.05, 1.28, 1.42, Z1 - 0.05, Z1, "M_Plastic_White", 0.006, skip=("+z",))
@@ -169,7 +159,6 @@ def structure():
     conduit(mb, [(6.0, yr - 0.08, zw), (xr - 0.02, yr - 0.08, zw), (xr, yr - 0.08, Z1 - 0.06), (xr, yr - 0.08, 2.09), (xr, 1.14, 2.09)])
     rbox(mb, X1 - 0.035, X1, 1.0, 1.14, 2.02, 2.16, "M_Plastic_White", 0.006, skip=("+x",))
     jbox(mb, (6.0, yr - 0.08, Z1), (0, 0, -1), 0.08, 0.04)
-    # the bench's socket on the left wall
     xl = X0 + 0.014
     conduit(mb, [(TRUSS_X[0] + 0.13, yr, zw), (xl + 0.02, yr, zw), (xl, yr, Z1 - 0.06), (xl, yr, 1.54), (xl, 1.1, 1.54)])
     build(mb, weighted=True)
@@ -184,7 +173,6 @@ def strip_lights():
         for x in TRUSS_X:
             y = 3.55
             rbox(mb, x - 0.055, x + 0.055, y + 0.01, y + 0.075, z - 0.78, z + 0.78, W, 0.008)
-            # reflector wings, end plates, lamp holders, tubes
             for s in (-1, 1):
                 a, b = Vector((x + s * 0.05, y + 0.05, z)), Vector((x + s * 0.155, y - 0.012, z))
                 d = (b - a).normalized()
@@ -200,7 +188,6 @@ def strip_lights():
                 cyl(mb, (x, y + 0.075, z + dz), (x, CHORD_Y, z + dz), 0.005, 5, "M_Steel", caps=False)
                 rcyl(mb, (x, y + 0.075, z + dz), (x, y + 0.095, z + dz), 0.012, 8, "M_Steel", 0.003, caps=(False, True))
                 rcyl(mb, (x, CHORD_Y - 0.02, z + dz), (x, CHORD_Y, z + dz), 0.014, 8, "M_Steel", 0.003, caps=(True, False))
-            # the flex up to the junction box on the chord
             tube(mb, [(x + 0.02, y + 0.075, z + 0.3), (x + 0.07, y + 0.3, z + 0.22), (x + 0.11, y + 0.6, z + 0.08),
                       (x + 0.074, CHORD_Y + 0.005, z)], 0.007, 5, "M_Cable")
             lamps.append({"pos": (x, y - 0.05, z), "kind": "strip", "fixture": "M_Emissive_Strip", "length": 1.5, "axis": "z"})
@@ -213,7 +200,6 @@ def exterior():
     mb = MB("Set_Exterior")
     ZF = ROOM_Z1 + WALL_T
     mb.face([(-12, -0.02, ZF), (12, -0.02, ZF), (12, -0.02, 11.2), (-12, -0.02, 11.2)], "M_Asphalt", out=(0, 1, 0))
-    # kerb and pavement across the road, a board fence behind it
     box(mb, -12, 12, -0.02, 0.1, 11.2, 11.38, "M_Concrete_Raw", skip=("-y", "-x", "+x", "+z"))
     mb.face([(-12, 0.09, 11.38), (12, 0.09, 11.38), (12, 0.09, 12.0), (-12, 0.09, 12.0)], "M_Concrete_Raw", out=(0, 1, 0))
     x = -12.0
@@ -227,7 +213,6 @@ def exterior():
         box(mb, xp - 0.05, xp + 0.05, 0.09, 1.82, 11.93, 12.03, "M_Wood_Dark", skip=("-y", "+z"))
     for y in (0.45, 1.35):
         box(mb, -12, 12, y, y + 0.1, 11.99, 12.03, "M_Wood_Dark", skip=("-x", "+x", "+z"))
-    # hedge and a neighbour's roofs over the fence, a lit window
     for hx, hw, hh in ((-9.5, 2.4, 2.3), (-4.6, 1.6, 2.0), (7.5, 2.8, 2.5)):
         pillow(mb, (hx, hh / 2, 12.9), (1, 0, 0), (0, 1, 0), (0, 0, 1), hw, hh / 2, 0.6, "M_Hedge", r=0.45, k=2, skip=("-y",))
     for (ax, bx, h, zf, win) in ((-10.0, -3.5, 3.4, 15.0, (-8.6, -7.6, 1.5, 2.5)), (4.5, 11.0, 3.0, 15.6, (8.2, 9.0, 1.4, 2.2))):
@@ -240,19 +225,16 @@ def exterior():
         box(mb, (wx0 + wx1) / 2 - 0.02, (wx0 + wx1) / 2 + 0.02, wy0, wy1, zf - 0.04, zf - 0.02, "M_PaintedMetal_Black", skip=("+z",))
         box(mb, wx0, wx1, (wy0 + wy1) / 2 - 0.02, (wy0 + wy1) / 2 + 0.02, zf - 0.045, zf - 0.02, "M_PaintedMetal_Black", skip=("+z",))
         box(mb, mid + 1.0, mid + 1.5, h + 0.6, h + 1.9, zf + 0.9, zf + 1.4, CHAR, skip=("-y",))
-    # street lamp: tapered column, swept arm, the head with its lit underside
     lx, lz = 3.4, 10.5
     revolve(mb, (lx, -0.02, lz), (0, 1, 0), [(0.13, 0.0), (0.13, 0.25), (0.085, 0.32), (0.055, 4.5)], 10, "M_PaintedMetal_Black")
     tube(mb, fillet([(lx, 4.45, lz), (lx, 4.85, lz), (lx - 0.9, 4.85, lz)], 0.3, 4), 0.045, 8, "M_PaintedMetal_Black")
     pillow(mb, (lx - 1.08, 4.8, lz), (1, 0, 0), (0, 1, 0), (0, 0, 1), 0.3, 0.07, 0.15, "M_PaintedMetal_Black", r=0.05, k=2, skip=("-y",))
     mb.face([(lx - 1.33, 4.75, lz - 0.11), (lx - 0.83, 4.75, lz - 0.11), (lx - 0.83, 4.75, lz + 0.11), (lx - 1.33, 4.75, lz + 0.11)],
             "M_Emissive_StreetLamp", out=(0, -1, 0))
-    # a wheelie bin on the pavement
     pillow(mb, (-2.2, 0.62, 11.72), (1, 0, 0), (0, 1, 0), (0, 0, 1), 0.27, 0.5, 0.3, "M_Plastic_Green", r=0.04, k=1, skip=("-y",))
     pillow(mb, (-2.2, 1.15, 11.7), (1, 0, 0), (0, 1, 0), (0, 0, 1), 0.29, 0.035, 0.33, "M_Plastic_Green", r=0.03, k=1)
     for sx in (-0.2, 0.2):
         rcyl(mb, (-2.2 + sx - 0.03, 0.19, 11.98), (-2.2 + sx + 0.03, 0.19, 11.98), 0.1, 10, "M_Rubber", 0.01)
-    # the night behind it all
     mb.face([(-16, -0.5, 18), (16, -0.5, 18), (16, 12, 18), (-16, 12, 18)], "M_NightSky", out=(0, 0, -1))
     mb.face([(-12, -0.03, 11.2), (12, -0.03, 11.2), (12, -0.03, 18), (-12, -0.03, 18)], "M_Asphalt", out=(0, 1, 0))
     build(mb)
@@ -315,12 +297,10 @@ def building_exterior():
         mb.face([(x, 0.0, ZF), (x, -0.015, AZ), (x, -0.12, AZ), (x, -0.12, ZF)], "M_Concrete_Raw", out=(x, 0, 0))
     build(mb, weighted=False)
 
-    # ---- trims and fittings
     md = MB("Set_ExteriorDetail")
     for zs in (ZF + EAVE, ZB - EAVE):
         sgn = 1 if zs > RIDGE_Z else -1
         ue = roof_under(zs)
-        # half-round gutter (inside and outside), stop ends, brackets, a fascia board behind it
         gz, gy, gr = zs + sgn * 0.075, ue - 0.005, 0.06
         for rr, flip in ((gr, 1), (gr - 0.006, -1)):
             rows = [[(x, gy - rr * math.sin(math.radians(a)), gz + sgn * rr * math.cos(math.radians(a))) for a in range(0, 181, 30)]
@@ -333,7 +313,6 @@ def building_exterior():
             box(md, x - 0.015, x + 0.015, gy - gr - 0.004, gy + 0.01, gz - gr - 0.004, gz + gr + 0.004, "M_Steel_Dark", skip=("+y",))
         box(md, -RX + 0.01, RX - 0.01, ue - 0.15, ue - 0.002, min(zs - sgn * 0.03, zs - sgn * 0.004), max(zs - sgn * 0.03, zs - sgn * 0.004),
             CHAR, skip=("+y",))
-        # downpipes on the wall near both corners: swan neck from the gutter, clips, a shoe at the foot
         wz = (ZF if sgn > 0 else ZB) + sgn * 0.06
         for x in (-(XO - 0.3), XO - 0.3):
             tube(md, fillet([(x, gy - gr + 0.01, gz), (x, gy - 0.22, gz), (x, gy - 0.42, wz), (x, 0.22, wz), (x, 0.09, wz + sgn * 0.13)], 0.05, 2),
@@ -341,12 +320,10 @@ def building_exterior():
             for y in (0.9, 2.3, 3.7):
                 box(md, x - 0.055, x + 0.055, y, y + 0.03, min(wz - sgn * 0.06, wz + sgn * 0.045), max(wz - sgn * 0.06, wz + sgn * 0.045),
                     "M_Steel_Dark", skip=("-z" if sgn > 0 else "+z",))
-        # the drip flashing over the plinth
         box(md, -XO - 0.02, XO + 0.02, PL - 0.03, PL + 0.012, min(wz - sgn * 0.06, wz - sgn * 0.035), max(wz - sgn * 0.06, wz - sgn * 0.035),
             CHAR, skip=("-z" if sgn > 0 else "+z",))
     for s in (-1, 1):
         box(md, min(s * XO, s * (XO + 0.025)), max(s * XO, s * (XO + 0.025)), PL - 0.03, PL + 0.012, ZB, ZF, CHAR, skip=("-x" if s > 0 else "+x",))
-        # corner trims
         for zc, sz in ((ZF, 1), (ZB, -1)):
             xa, xb = sorted((s * (XO - 0.06), s * (XO + 0.014)))
             za, zb = sorted((zc - sz * 0.06, zc + sz * 0.014))
@@ -362,13 +339,11 @@ def building_exterior():
         for k in range(5):
             y = ya + 0.045 + k * 0.058
             robox(md, (xf + s * 0.058, y, RIDGE_Z), (s, -0.8, 0), (0.8 * s, 1, 0) if s > 0 else (-0.8, 1, 0), (0, 0, 1), 0.018, 0.003, 0.36, "M_Galvanised", 0)
-    # ridge capping
     for sgn in (-1, 1):
         up = Vector((0, 1, sgn * ROOF_SLOPE)).normalized()
         along = Vector((0, -sgn * ROOF_SLOPE, 1)).normalized() * sgn
         c = Vector((0, roof_under(RIDGE_Z) + 0.12, RIDGE_Z)) + along * 0.13 + up * 0.012
         obox(md, c, (1, 0, 0), up, along, RX + 0.01, 0.005, 0.13, CHAR, skip=("-y",))
-    # steel surround of the roller opening, the exit's frame
     for s in (-1, 1):
         xa, xb = sorted((s * ROLL[1], s * (ROLL[1] + 0.12)))
         rbox(md, xa, xb, 0.0, ROLL[3] + 0.12, ZF, ZF + 0.04, CHAR, 0.006, skip=("-z", "-y"))
@@ -376,7 +351,6 @@ def building_exterior():
     for xa, xb in ((EXIT[0] - 0.08, EXIT[0]), (EXIT[1], EXIT[1] + 0.08)):
         rbox(md, xa, xb, 0.0, EXIT[3] + 0.08, ZF, ZF + 0.034, "M_PaintedMetal_Grey", 0.005, skip=("-z", "-y"))
     rbox(md, EXIT[0], EXIT[1], EXIT[3], EXIT[3] + 0.08, ZF, ZF + 0.034, "M_PaintedMetal_Grey", 0.005, skip=("-z", "-x", "+x"))
-    # barn lamp over the roller door on a swan neck
     lc = Vector((0.0, 3.2, ZF + 0.185))
     rcyl(md, (0, 3.78, ZF), (0, 3.78, ZF + 0.02), 0.06, 12, "M_PaintedMetal_Black", 0.004, caps=(False, True))
     tube(md, fillet([(0, 3.78, ZF + 0.02), (0, 3.86, ZF + 0.185), (0, 3.5, ZF + 0.185)], 0.09, 4), 0.014, 8, "M_PaintedMetal_Black")
@@ -402,7 +376,6 @@ def exit_light():
     mb.face([(x0, 0, z0), (x0, h, z0), (x0, h, z1), (x0, 0, z1)], L, out=(1, 0, 0))
     mb.face([(x1, 0, z0), (x1, h, z0), (x1, h, z1), (x1, 0, z1)], L, out=(-1, 0, 0))
     mb.face([(x0, 0, z1), (x1, 0, z1), (x1, h, z1), (x0, h, z1)], L, out=(0, 0, -1))
-    # back wall round the door opening
     for (a0, a1, b0, b1) in ((x0, EXIT[0], 0, h), (EXIT[1], x1, 0, h), (EXIT[0], EXIT[1], EXIT[3], h)):
         mb.face([(a0, b0, zn), (a1, b0, zn), (a1, b1, zn), (a0, b1, zn)], L, out=(0, 0, 1))
     # outside: 15 cm walls and a flat top
@@ -433,7 +406,6 @@ def door_roller():
             for s in (-1, 1):
                 xa, xb = sorted((s * (ROLL[1] - 0.05), s * (ROLL[1] - 0.004)))
                 box(mb, xa, xb, y0 + 0.022, y0 + hgt - 0.022, zf - 0.031, zf - 0.018, "M_Steel_Dark", skip=("+z", "+x" if s > 0 else "-x"))
-    # bottom bar, its seal, lift handles, slide bolts
     rbox(mb, x0, x1, 0.024, yb, zf - 0.036, zf + 0.018, "M_Aluminium", 0.005, skip=("-x", "+x"))
     rbox(mb, x0, x1, 0.003, 0.024, zf - 0.022, zf + 0.006, "M_Rubber", 0.007, skip=("-x", "+x", "+y"))
     for hx in (-0.95, 0.95):
@@ -444,7 +416,6 @@ def door_roller():
         rbox(mb, xa, xb, 0.034, 0.068, zf - 0.052, zf - 0.036, "M_Steel_Dark", 0.004, skip=("+z",))
         cyl(mb, (s * 1.36, 0.051, zf - 0.058), (s * 1.66, 0.051, zf - 0.058), 0.006, 6, "M_Steel")
         cyl(mb, (s * 1.42, 0.051, zf - 0.058), (s * 1.42, 0.051, zf - 0.082), 0.005, 6, "M_Steel")
-    # the pull handle at hand height
     tube(mb, fillet([(-0.16, 0.97, zf - 0.02), (-0.16, 0.97, zf - 0.07), (0.16, 0.97, zf - 0.07), (0.16, 0.97, zf - 0.02)], 0.02, 3),
          0.009, 8, "M_Aluminium")
     build(mb, pivot=(0, top, zf))
@@ -456,7 +427,6 @@ def hot_freedrive():
     mb = MB("Hot_FreeDrive")
     top = 2.95
     for s in (-1, 1):
-        # C-section guides, the door running in the slot; yellow to knee height
         sec = [(1.70, Z1 - 0.13), (1.86, Z1 - 0.13), (1.86, Z1), (1.70, Z1), (1.70, Z1 - 0.045), (1.83, Z1 - 0.045),
                (1.83, Z1 - 0.105), (1.70, Z1 - 0.105)]
         for ya, yb2, m in ((0.0, 0.6, "M_PaintedMetal_Yellow"), (0.6, top, GALV)):
@@ -465,7 +435,6 @@ def hot_freedrive():
             xa, xb = sorted((s * 1.86, s * 1.93))
             rbox(mb, xa, xb, y, y + 0.07, Z1 - 0.05, Z1, "M_Steel_Dark", 0.004, skip=("+z", "-x" if s > 0 else "+x"))
             rcyl(mb, (s * 1.9, y + 0.035, Z1 - 0.05), (s * 1.9, y + 0.035, Z1 - 0.058), 0.012, 6, "M_Steel", 0.002, caps=(False, True))
-    # hood: folded sheet with chamfered front edges, heavier end plates
     sec = [(top, Z1), (top, Z1 - 0.44), (top + 0.08, Z1 - 0.52), (top + 0.42, Z1 - 0.52), (top + 0.5, Z1 - 0.44), (top + 0.5, Z1)]
     prism(mb, [(-1.955, y, z) for y, z in sec], (3.91, 0, 0), "M_PaintedMetal_Grey", caps=(False, False), skip=(5,))
     for s in (-1, 1):
@@ -476,7 +445,6 @@ def hot_freedrive():
     for x in (-0.66, 0.66):
         box(mb, x - 0.02, x + 0.02, top + 0.08, top + 0.42, Z1 - 0.524, Z1 - 0.52, "M_PaintedMetal_Grey", skip=("+z", "-y", "+y"))
     rcyl(mb, (-1.985, top + 0.25, Z1 - 0.26), (-2.02, top + 0.25, Z1 - 0.26), 0.06, 12, "M_Steel_Dark", 0.006, caps=(False, True))
-    # the operator on the right end: gearbox, motor with ribs, a limit box
     gx = 1.985
     rbox(mb, gx, gx + 0.13, top + 0.1, top + 0.4, Z1 - 0.42, Z1 - 0.1, CHAR, 0.012, skip=("-x",))
     rcyl(mb, (gx + 0.13, top + 0.25, Z1 - 0.26), (gx + 0.36, top + 0.25, Z1 - 0.26), 0.095, 16, "M_PaintedMetal_Blue", 0.012, caps=(False, True))
@@ -485,10 +453,8 @@ def hot_freedrive():
         rcyl(mb, (x, top + 0.25, Z1 - 0.26), (x + 0.012, top + 0.25, Z1 - 0.26), 0.103, 16, "M_PaintedMetal_Blue", 0.003)
     rbox(mb, gx + 0.14, gx + 0.3, top + 0.3, top + 0.42, Z1 - 0.2, Z1 - 0.06, "M_Plastic_Black", 0.008, skip=("-y",))
     rbox(mb, 2.02, 2.12, top + 0.04, top + 0.1, Z1 - 0.07, Z1, CHAR, 0.006, skip=("+z", "+y"))
-    # an amber beacon on the hood
     rcyl(mb, (1.6, top + 0.5, Z1 - 0.3), (1.6, top + 0.53, Z1 - 0.3), 0.055, 12, "M_Plastic_Black", 0.004, caps=(False, True))
     revolve(mb, (1.6, top + 0.53, Z1 - 0.3), (0, 1, 0), [(0.045, 0.0), (0.045, 0.06), (0.035, 0.085), (0.0, 0.095)], 12, "M_Plastic_Orange")
-    # push-button station beside the door
     rbox(mb, 1.98, 2.16, 1.25, 1.5, Z1 - 0.085, Z1, "M_PaintedMetal_Yellow", 0.01, skip=("+z",))
     for y, m in ((1.445, "M_Plastic_Green"), (1.375, "M_Plastic_Red"), (1.305, "M_Plastic_Black")):
         rcyl(mb, (2.07, y, Z1 - 0.085), (2.07, y, Z1 - 0.093), 0.026, 12, "M_Aluminium", 0.003, caps=(False, True))
@@ -504,10 +470,8 @@ def hot_quit():
     rbox(mb, x0 - 0.08, x0, 0.0, h + 0.08, Z1 - 0.025, Z1, W, 0.006, skip=("+z", "-y"))
     rbox(mb, x1, x1 + 0.08, 0.0, h + 0.08, Z1 - 0.025, Z1, W, 0.006, skip=("+z", "-y"))
     rbox(mb, x0, x1, h, h + 0.08, Z1 - 0.025, Z1, W, 0.006, skip=("+z", "-x", "+x"))
-    # the stop the leaf shuts against, inside the reveal
     for xa, xb in ((x0, x0 + 0.012), (x1 - 0.012, x1)):
         box(mb, xa, xb, 0.0, h, Z1 + 0.005, Z1 + 0.028, "M_PaintedMetal_Grey", skip=("-y", "+y", "-x" if xa == x0 else "+x"))
-    # exit sign: a lit green box on two stand-offs, a white arrow and a door shape on its face
     cx, cy = (x0 + x1) / 2, 2.42
     sz = Z1 - 0.1
     rbox(mb, cx - 0.27, cx + 0.27, cy - 0.13, cy + 0.13, sz + 0.012, Z1 - 0.03, W, 0.01)
@@ -532,17 +496,14 @@ def door_exit(parent):
     za, zb = Z1 + 0.03, Z1 + 0.075
     G = "M_PaintedMetal_Green"
     rbox(mb, x0, x1, 0.005, h, za, zb, G, 0.004)
-    # pressed panels on the room side, a kick plate, the closer's body at the top
     for ya, yb2 in ((0.42, 0.9), (1.2, 1.95)):
         rbox(mb, x0 + 0.12, x1 - 0.12, ya, yb2, za - 0.006, za, G, 0.005, skip=("+z",))
     rbox(mb, x0 + 0.04, x1 - 0.04, 0.04, 0.3, za - 0.004, za, "M_Steel", 0.002, skip=("+z",))
     rbox(mb, x1 - 0.42, x1 - 0.1, h - 0.1, h - 0.03, za - 0.055, za, "M_Aluminium", 0.008, skip=("+z",))
     rbox(mb, x1 - 0.55, x1 - 0.36, h - 0.062, h - 0.05, za - 0.07, za - 0.055, "M_Steel_Dark", 0.003)
-    # push bar on the room side: two housings and the bar
     for x in (x0 + 0.1, x1 - 0.1):
         rbox(mb, x - 0.035, x + 0.035, 0.96, 1.08, Z1 - 0.045, za, "M_PaintedMetal_Black", 0.008, skip=("+z",))
     rcyl(mb, (x0 + 0.1, 1.02, Z1 - 0.05), (x1 - 0.1, 1.02, Z1 - 0.05), 0.02, 10, "M_Chrome", 0.004)
-    # outside: a pull handle, the hinge knuckles on the hinge edge, a steel push plate
     tube(mb, fillet([(x0 + 0.09, 0.92, zb), (x0 + 0.09, 0.92, zb + 0.05), (x0 + 0.09, 1.18, zb + 0.05), (x0 + 0.09, 1.18, zb)], 0.015, 2),
          0.01, 8, "M_Chrome")
     rbox(mb, x0 + 0.05, x0 + 0.13, 0.86, 1.24, zb, zb + 0.003, "M_Steel", 0.001, skip=("-z",))

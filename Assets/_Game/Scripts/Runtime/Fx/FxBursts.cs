@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>One-off effects shared by all modes, drawn with FxLibrary flipbooks: explosion and hit sparks and dust. One set of particle systems serves every burst; look only, per machine. Every call returns false without a library so callers can fall back.</summary>
+    /// <summary>One-off effects shared by all modes; look only, per machine. Calls return false without a library.</summary>
     public static class FxBursts
     {
         static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti, scorch,
@@ -58,7 +58,6 @@ namespace CarParty.Fx
 
             Emit(flash, point, Vector3.zero, size * 1.7f, 0.24f, new Color(1f, 0.82f, 0.55f, 1f));
 
-            // fireball: cluster of growing puffs, pushed out and slowing
             int balls = Mathf.Clamp(Mathf.RoundToInt(9 * Mathf.Sqrt(s)), 5, 14);
             for (int i = 0; i < balls; i++)
             {
@@ -68,7 +67,6 @@ namespace CarParty.Fx
                 Emit(fireball, at, dir * Random.Range(2f, 6f) * s + Vector3.up * 1.2f * s,
                     size * Random.Range(0.5f, 0.75f), Random.Range(1.5f, 2.1f), Color.white);
             }
-            // glow: bright licks over the fireball for its first half second
             for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(10 * Mathf.Sqrt(s)), 6, 16); i++)
             {
                 var dir = Random.onUnitSphere;
@@ -76,7 +74,6 @@ namespace CarParty.Fx
                 Emit(fire, point + dir * Random.Range(0.1f, 0.5f) * s, dir * Random.Range(3f, 7f) * s,
                     size * Random.Range(0.45f, 0.7f), Random.Range(0.45f, 0.75f), new Color(1f, Random.Range(0.55f, 0.75f), 0.3f, 1f));
             }
-            // smoke left behind: slower, bigger, longer, rising
             for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(7 * s), 4, 12); i++)
             {
                 var dir = Random.insideUnitSphere;
@@ -85,16 +82,12 @@ namespace CarParty.Fx
                     size * Random.Range(0.55f, 0.85f), Random.Range(2.8f, 4.2f), new Color(0.42f, 0.4f, 0.38f, 0.6f));
             }
             lights.Flash(point, new Color(1f, 0.62f, 0.3f), 14f * Mathf.Sqrt(s), size * 3.2f, 0.5f);
-            // hot air shimmering up from the blast while the fire lasts
             for (int i = 0; i < 3; i++)
                 Emit(heatHaze, point + Vector3.up * (0.4f + 0.5f * i) * s + Random.insideUnitSphere * 0.4f * s, Vector3.up * Random.Range(1.2f, 2.2f) * s,
                     size * Random.Range(1.1f, 1.5f), Random.Range(1.2f, 1.8f), Color.white);
-            // under the blast: shockwave, ring of rolling ground dust, a short-lived navy scorch blot
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f + size, ~0, QueryTriggerInteraction.Ignore))
             {
-                // shockwave: faint heat ring, quick (the dust under it carries the read)
                 Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.4f, 0.38f, new Color(1f, 0.82f, 0.62f, 0.42f));
-                // the pressure front itself: the ground behind it bends as it passes
                 Emit(heatRing, hit.point + Vector3.up * 0.12f, Vector3.zero, size * 3.4f, 0.42f, new Color(1f, 0.9f, 0.8f, 1f));
                 Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(1f, 1.25f), Random.Range(3f, 4f), ScorchNavy);
                 var dust = Surfaces.DriveSurfaces.Of(hit).smokeColor;
@@ -127,7 +120,6 @@ namespace CarParty.Fx
             {
                 var dir = Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) + 0.4f;
-                // mostly dark scorched metal, a car's blast also throws some of its paint (dulled by fire)
                 var bit = paint.HasValue && Random.value < 0.45f
                     ? Color.Lerp(paint.Value, new Color(0.1f, 0.09f, 0.08f), Random.Range(0.15f, 0.45f))
                     : new Color(0.12f, 0.11f, 0.1f) * Random.Range(0.8f, 1.3f);
@@ -154,7 +146,6 @@ namespace CarParty.Fx
             Emit(flash, point, Vector3.zero, Mathf.Lerp(0.9f, 2.6f, strength), 0.1f, new Color(1f, 0.9f, 0.7f, 1f));
             if (strength > 0.35f)
             {
-                // a hard one lights its surroundings and throws a few hot bits that fall, bounce and cool
                 lights.Flash(point, new Color(1f, 0.72f, 0.42f), Mathf.Lerp(2f, 6f, strength), Mathf.Lerp(3f, 7f, strength), 0.16f);
                 for (int i = 0; i < Mathf.RoundToInt(Mathf.Lerp(3f, 10f, strength)); i++)
                 {
@@ -174,7 +165,7 @@ namespace CarParty.Fx
         const int MaxImpactBurstsPerFrame = 3;
         static int impactBurstFrame = -1, impactBurstsThisFrame;
 
-        /// <summary>Hit drawn as what was hit (docs/IMPACT_PLAN.md section 4): sparks off metal, dust and grit off concrete, chips off wood, straw off hay, shards off glass, little dust off plastic and rubber. Thrown round the normal and swept along the slide (m/s); from a smash up, flakes of carPaint (and the other car's) and a flash. At most three a frame, half with screen effects off; weapon and mode hits keep the old sparks.</summary>
+        /// <summary>Hit drawn as what was hit (docs/IMPACT_PLAN.md section 4); sparks, dust, chips or shards by material. At most three a frame.</summary>
         public static bool Impact(in CarParty.Impact.ImpactEvent e, Color carPaint, Vector3 along)
         {
             if (!Ready()) return false;
@@ -233,7 +224,6 @@ namespace CarParty.Fx
 
             if (tier >= CarParty.Impact.ImpactTier.Smash)
             {
-            // paint off both cars when the other was one
                 int flakes = Count(Mathf.Lerp(6f, 18f, strength));
                 bool two = e.other == CarParty.Impact.ImpactOther.Car && e.otherColor.a > 0f;
                 for (int i = 0; i < flakes; i++)
@@ -262,7 +252,7 @@ namespace CarParty.Fx
             public float sparks, streaks, glow, embers, flakes, bits, dust;
         }
 
-        /// <summary>One frame of a scrape at point (docs/IMPACT_PLAN.md section 7) scaled by heat 0..1. Metal and roof on road: sparks dragged along with carVelocity and left behind, glowing core, embers, paint and metal flakes, smoke when hot. Concrete: fewer fat sparks, grey dust and grit. Wood splinters, hay straw, rubber dark smoke, plastic scuff dust, glass glints. Half with screen effects off.</summary>
+        /// <summary>One frame of a scrape at point (docs/IMPACT_PLAN.md section 7) scaled by heat 0..1; output depends on the surface.</summary>
         public static bool Scrape(Vector3 point, Vector3 normal, Vector3 carVelocity, CarParty.Impact.ImpactSurface surface,
             bool roof, float heat, float dt, Color paint, ref ScrapeDebt debt)
         {
@@ -288,12 +278,10 @@ namespace CarParty.Fx
                     float size = Random.Range(0.07f, 0.13f) * (concrete ? 1.3f : 1f) * (1f + 0.6f * h);
                     Emit(sparks, point + Random.insideUnitSphere * 0.08f, v, size, Random.Range(0.3f, 0.8f) * (0.8f + 0.6f * h), hot);
                 }
-                // hot and fast: a few long streaks flung far (stretched by speed)
                 if (metal && h > 0.45f)
                     for (int i = Take(ref debt.streaks, (h - 0.45f) * 80f * b); i > 0; i--)
                         Emit(sparks, point, along * Random.Range(0.5f, 0.9f) + normal * Random.Range(4f, 9f) + Vector3.up * Random.Range(2f, 5f),
                             Random.Range(0.08f, 0.14f), Random.Range(0.5f, 0.9f), Color.Lerp(new Color(1f, 0.8f, 0.5f, 1f), Color.white, 0.6f));
-                // glowing core where it bites, flickering
                 if (h > (metal ? 0.12f : 0.4f))
                     for (int i = Take(ref debt.glow, 30f * b); i > 0; i--)
                         Emit(flash, point + normal * 0.05f, Vector3.zero, (0.4f + 0.9f * h) * Random.Range(0.7f, 1.2f), 0.05f,
@@ -304,7 +292,6 @@ namespace CarParty.Fx
                             Random.Range(0.04f, 0.08f), Random.Range(0.6f, 1.4f), new Color(1f, 0.5f, 0.15f, 1f));
             }
 
-            // flakes of the car's paint and bare metal, from a proper scrape up
             if (h > 0.35f && surface != CarParty.Impact.ImpactSurface.Soft)
                 for (int i = Take(ref debt.flakes, (3f + 12f * h) * b); i > 0; i--)
                 {
@@ -313,7 +300,6 @@ namespace CarParty.Fx
                         Random.Range(0.02f, 0.045f), Random.Range(0.8f, 1.5f), c, true);
                 }
 
-            // what the surface itself gives off
             Color bitColor = default, dustColor = default;
             float bitRate = 0f, dustRate = 0f, dustSize = 0.6f;
             switch (roof ? CarParty.Impact.ImpactSurface.MetalBarrier : surface)
@@ -358,7 +344,6 @@ namespace CarParty.Fx
             return true;
         }
 
-        // whole particles owed now, the fraction carries to next frame
         static int Take(ref float debt, float add)
         {
             debt += add;
@@ -367,7 +352,6 @@ namespace CarParty.Fx
             return Mathf.Min(n, 40);
         }
 
-        // direction round the normal (cone of spread), tipped up a little, swept along the slide
         static Vector3 Spray(Vector3 normal, Vector3 sweep, float spread)
         {
             var dir = (normal + Random.insideUnitSphere * spread).normalized;
@@ -411,7 +395,6 @@ namespace CarParty.Fx
                 Emit(blobs, point + Vector3.up * 0.4f, dir.normalized * speed, Random.Range(0.07f, 0.22f),
                     Random.Range(1f, 1.8f), tint, true);
             }
-            // cloud: a few lumpy puffs, uneven, paint colour a shade darker (wet, not lit from inside)
             var mist = Color.Lerp(color, Color.black, 0.12f);
             int clouds = Random.Range(5, 8);
             for (int i = 0; i < clouds; i++)
@@ -422,7 +405,6 @@ namespace CarParty.Fx
                 Emit(smoke, point + dir * 0.5f + Vector3.up * 0.5f, dir * r * Random.Range(0.6f, 1f) + Vector3.up * 0.8f,
                     r * Random.Range(0.3f, 0.6f), Random.Range(0.7f, 1.2f), mist);
             }
-            // low skirt of paint spray rolling out, ragged
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore))
             {
                 int skirt = Mathf.Clamp(Mathf.RoundToInt(r * 3f), 8, 18);
@@ -478,14 +460,12 @@ namespace CarParty.Fx
         {
             if (!Ready()) return false;
             color.a = 1f;
-            // quick white flash (colour reads in the sparks, washed toward hot white), sparks mostly up and out then falling
             Emit(flash, point, Vector3.zero, size * Random.Range(0.8f, 1f), 0.12f, Color.Lerp(color, Color.white, 0.55f));
             float reach = Mathf.Sqrt(size * 0.5f);
             for (int i = 0; i < sparkCount; i++)
             {
                 var dir = Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) * 0.9f + 0.15f;
-            // mostly short and small, a few fat ones that carry further
                 bool big = Random.value < 0.2f;
                 Emit(tintSparks, point, dir.normalized * Random.Range(2.5f, big ? 9f : 6f) * reach,
                     big ? Random.Range(0.08f, 0.12f) : Random.Range(0.03f, 0.07f),
@@ -594,7 +574,6 @@ namespace CarParty.Fx
             int drops = Mathf.Clamp(Mathf.RoundToInt(18f * s), 20, 120);
             for (int i = 0; i < drops; i++)
             {
-                // crown: most go up and out steeply, a few straight up in the middle
                 float a = Random.value * Mathf.PI * 2f;
                 bool centre = Random.value < 0.2f;
                 var dir = centre ? new Vector3(Random.Range(-0.15f, 0.15f), 1f, Random.Range(-0.15f, 0.15f))
@@ -611,10 +590,8 @@ namespace CarParty.Fx
                 Emit(smoke, point + Random.insideUnitSphere * 0.3f * s, dir * Random.Range(1.5f, 3.5f) * Mathf.Sqrt(s),
                     s * Random.Range(0.35f, 0.6f), Random.Range(0.6f, 1.1f), new Color(0.95f, 0.98f, 1f, 0.55f));
             }
-            // foam: two soft rings at different speeds, dim (the ring material adds light)
             Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 2.4f, 0.9f, new Color(0.55f, 0.62f, 0.66f, 0.6f));
             Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 1.4f, 0.6f, new Color(0.45f, 0.5f, 0.55f, 0.5f));
-            // ripples: the water itself bending what is under it, one after the other
             Vector3 surface = point + Vector3.up * 0.08f;
             Emit(heatRing, surface, Vector3.zero, s * 2.6f, 0.8f, Color.white);
             clock.After(0.22f, () => Emit(heatRing, surface, Vector3.zero, s * 2f, 0.7f, Color.white));
@@ -632,7 +609,6 @@ namespace CarParty.Fx
             {
                 var around = Random.insideUnitSphere;
                 around.y *= 0.4f;
-                // staggered over half a second so they rise as a stream
                 float delay = Random.Range(0f, 0.5f);
                 var at = point + around * s * 0.45f;
                 var colour = Color.Lerp(green, Color.white, Random.Range(0f, 0.3f));
@@ -661,7 +637,6 @@ namespace CarParty.Fx
                 dir.y *= 0.6f;
                 float r = s * Random.Range(0.5f, 0.75f);
                 float life = Collapse * Random.Range(0.8f, 1f);
-                // start out on the shell, flying in so they reach the middle as they die
                 Emit(motes, point + dir * r, -dir * (r / life), Random.Range(0.06f, 0.11f), life,
                     Color.Lerp(color, Color.white, Random.Range(0f, 0.5f)));
             }
@@ -728,7 +703,6 @@ namespace CarParty.Fx
                     new Vector3(dir.x, 0f, dir.z) * 0.8f + Vector3.up * Random.Range(1.5f, 3f) * Mathf.Sqrt(s),
                     s * Random.Range(0.5f, 0.8f), Random.Range(2.2f, 3.4f), new Color(0.16f, 0.14f, 0.13f, 0.7f));
             }
-            // gobs of the melt itself: thrown up glowing, skinning over dark as they fall
             for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(5f * s), 5, 22); i++)
             {
                 var dir = Random.onUnitSphere;
@@ -846,12 +820,10 @@ namespace CarParty.Fx
                 Vector3 fling = velocity + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f);
                 if (groundBits == null)
                 {
-                    // no atlas yet: the old paint drops
                     Emit(blobs, at, fling, Random.Range(0.04f, 0.1f), Random.Range(0.6f, 1.1f), color, true);
                     continue;
                 }
                 var (minSize, maxSize, minLife, maxLife, lift) = BitLook(shape);
-                // grains spray: a few more, a little quicker
                 int n = shape == Surfaces.DebrisShape.Grain && Random.value < 0.5f ? 2 : 1;
                 for (int k = 0; k < n; k++)
                     Emit(groundBits[(int)shape], at, fling * lift + Random.insideUnitSphere * 0.6f, Random.Range(minSize, maxSize),
@@ -870,7 +842,6 @@ namespace CarParty.Fx
         // per shape: size (m), life (s), throw distance (light blades lift off less, grains spray further)
         static (float minSize, float maxSize, float minLife, float maxLife, float lift) BitLook(Surfaces.DebrisShape shape) => shape switch
         {
-            // sizes of the whole sprite cell: the bit fills about two thirds
             Surfaces.DebrisShape.Pebble => (0.15f, 0.28f, 0.9f, 1.5f, 1f),
             Surfaces.DebrisShape.Blade => (0.26f, 0.44f, 1.3f, 2.1f, 0.8f),
             Surfaces.DebrisShape.Clod => (0.14f, 0.26f, 0.8f, 1.3f, 0.9f),
@@ -1104,7 +1075,6 @@ namespace CarParty.Fx
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             renderer.sortingFudge = 50f;
-            // the blot's own shader (crisp rim, brief glow); without it a plain blot
             var burn = Shader.Find("CarParty/Fx Scorch");
             Material material;
             if (burn && burn.isSupported) material = new Material(burn) { name = "Scorch" };
@@ -1154,7 +1124,6 @@ namespace CarParty.Fx
             return system;
         }
 
-        // bent air (FxHeat), not a picture: drawn only with the Effects setting on
         static ParticleSystem HeatRing()
         {
             var system = Create("HeatRing", FxKind.Ring, 12);
@@ -1187,7 +1156,6 @@ namespace CarParty.Fx
             Collide(system, 0.05f, 0.85f);
             var collision = system.collision;
             collision.lifetimeLoss = 0.6f;
-            // squashed along its flight a little, shrinking away at the end
             SizeCurve(system, new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.75f, 0.9f), new Keyframe(1f, 0f));
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -1273,7 +1241,6 @@ namespace CarParty.Fx
             var colour = system.colorOverLifetime;
             colour.enabled = true;
             colour.color = Fade((0f, 1f), (0.7f, 0.9f), (1f, 0f));
-            // twinkle at the end of the burst
             SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(0.85f, 1.3f), new Keyframe(1f, 0f));
             return system;
         }
@@ -1328,7 +1295,6 @@ namespace CarParty.Fx
             if (renderer.sharedMaterial)
             {
                 var material = new Material(renderer.sharedMaterial) { name = "FxPlus" };
-                // the flare shader draws the cross itself; the stock one needs a picture of it
                 if (material.HasProperty("_Plus"))
                 {
                     material.SetFloat("_Plus", 1f);
@@ -1355,7 +1321,6 @@ namespace CarParty.Fx
             for (int x = 0; x < Side; x++)
             {
                 float u = Mathf.Abs((x + 0.5f) / Side * 2f - 1f), v = Mathf.Abs((y + 0.5f) / Side * 2f - 1f);
-                // outside the cross (arms 0.48 wide, reaching 0.8 out), softened into a faint glow
                 float d = Mathf.Min(Mathf.Max(u - 0.8f, v - 0.24f), Mathf.Max(u - 0.24f, v - 0.8f));
                 float a = d <= 0f ? 1f : Mathf.Clamp01(1f - d / 0.12f) * 0.5f;
                 byte b = (byte)(a * 255f);
@@ -1392,7 +1357,6 @@ namespace CarParty.Fx
                 var emitShape = system.shape;
                 emitShape.enabled = false;
 
-                // random picture of this row, kept for the bit's life
                 var sheet = system.textureSheetAnimation;
                 sheet.enabled = true;
                 sheet.mode = ParticleSystemAnimationMode.Grid;
@@ -1423,7 +1387,6 @@ namespace CarParty.Fx
                     case Surfaces.DebrisShape.Blade:
                         main.gravityModifier = 0.45f;
                         spin.z = new ParticleSystem.MinMaxCurve(-8f, 8f);
-                        // quadratic drag: flung out fast, then drifting down at ~2.7 m/s, fluttering
                         Drag(system, 0.6f);
                         var flutter = system.noise;
                         flutter.enabled = true;
@@ -1448,7 +1411,6 @@ namespace CarParty.Fx
                         { var landed = system.collision; landed.lifetimeLoss = 0.6f; }
                         break;
                 }
-                // whole until near the end, then shrinking away (no pop)
                 SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f));
                 system.Play();
                 systems[row] = system;

@@ -1,6 +1,5 @@
-// the planet under the Space Station (SpleefStationEarth): its palette colours told apart (sea, land, cloud) and each given what the
-// blocky cap lacks: the sea smooth so the sun glints off it and swelling in tone, the land broken up in soft patches, the clouds
-// mottled and lit a little from within, and the air thickening into a blue haze toward the limb. _Haze is set by the map.
+// planet under the Space Station (SpleefStationEarth): palette colours told apart (sea, land, cloud), each given what the blocky cap lacks
+// smooth sea with sun glints, patchy land, mottled lit-from-within clouds, blue haze toward the limb (_Haze set by the map)
 Shader "CarParty/Spleef Station Earth"
 {
     Properties
@@ -67,7 +66,7 @@ Shader "CarParty/Spleef Station Earth"
                 float cloud = (1.0 - sea) * step(0.5, lo) * step(sat, 0.12);
                 float land = (1.0 - sea) * (1.0 - cloud);
 
-                // soft patches over the cap's blocks; the fine layer goes before it is a pixel wide
+                // fine layer fades under a pixel
                 float broad = MapFbm(q / 45.0 + 3.7);
                 float fine = lerp(0.5, MapNoise(q / 8.0 + 9.1), saturate(1.0 - px / 4.0));
                 float swell = MapNoise(q / 120.0 + 1.3);
@@ -79,7 +78,6 @@ Shader "CarParty/Spleef Station Earth"
                 albedo *= lerp(1.0, 0.88 + 0.14 * puff, cloud);
                 half smoothness = sea * _OceanSmooth + land * _LandSmooth * (0.7 + 0.6 * broad) + cloud * 0.05;
 
-                // the air: thicker toward the limb, over everything
                 float haze = pow(1.0 - nv, max(_HazePower, 0.5));
                 albedo = lerp(albedo, _Haze.rgb * 0.5, haze * 0.6);
                 half3 emission = albedo * (cloud * _CloudLift) + _Haze.rgb * (haze * _HazeGlow);

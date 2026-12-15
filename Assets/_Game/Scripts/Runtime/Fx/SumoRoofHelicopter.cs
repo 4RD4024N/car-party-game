@@ -32,7 +32,6 @@ namespace CarParty.Fx
             float t = Time.time;
             float a = t * degreesPerSecond * Mathf.Deg2Rad;
             body.localPosition = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(t * 0.35f) * bob, Mathf.Sin(a) * radius);
-            // along the circle: tangent ahead, nose slightly down, rolled into the turn
             var ahead = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * Mathf.Sign(degreesPerSecond);
             body.localRotation = Quaternion.LookRotation(ahead, Vector3.up) * Quaternion.Euler(4f, 0f, bank * Mathf.Sign(degreesPerSecond));
             float spin = t * rotorSpeed % 360f;

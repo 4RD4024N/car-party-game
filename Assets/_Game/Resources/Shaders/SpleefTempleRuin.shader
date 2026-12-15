@@ -1,8 +1,8 @@
-// the standing stonework round the Spleef arena Ancient Temple (TempleMap: pyramid, gate, piers, columns, guardians) and the gorge's
-// cliffs: the palette's colours, clean. Slow tone drift and grit, gilding as flat gold paint, jade that glows faintly and flares with
-// _Flare (set by the map while a trap grinds), and on the cliffs' waterfalls (the palette's water blues) foam streaks running down at _Flow. Patterns are measured
-// from each model's own origin, which never moves (scenery only: the cells wear Spleef Temple Stone). The streak, crack and moss
-// knobs stay at 0 (ART_DIRECTION: no cracks, streaks or dirt).
+// standing stonework round Spleef arena Ancient Temple (TempleMap: pyramid, gate, piers, columns, guardians) and the gorge cliffs: clean palette colours
+// slow tone drift and grit, flat gold gilding, faintly glowing jade that flares with _Flare (set by the map while a trap grinds)
+// waterfalls (palette water blues) get foam streaks running down at _Flow
+// patterns measured from each model's own origin, which never moves (scenery only: cells wear Spleef Temple Stone)
+// streak, crack and moss knobs stay 0 (ART_DIRECTION: no cracks, streaks or dirt)
 Shader "CarParty/Spleef Temple Ruin"
 {
     Properties
@@ -60,7 +60,7 @@ Shader "CarParty/Spleef Temple Ruin"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
-            // a normal bent by a height (metres) known only at the pixel: its screen-space slopes (fine detail, no extra samples)
+            // normal bent by a height (m) known only at the pixel: screen-space slopes, no extra samples
             float3 RuinBump(float3 n, float3 positionWS, float h, float strength)
             {
                 float3 dpdx = ddx(positionWS), dpdy = ddy(positionWS);
@@ -78,7 +78,7 @@ Shader "CarParty/Spleef Temple Ruin"
                 float3 v = GetWorldSpaceNormalizeViewDir(p);
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
 
-                // the face's plane in metres from the model's origin (small numbers for the noise), each model its own offset
+                // face's plane in metres from the model's origin (small numbers for the noise), each model its own offset
                 float3 at = p - input.pivotWS;
                 float3 an = abs(n);
                 float2 plane = an.y >= max(an.x, an.z) ? at.xz : (an.x >= an.z ? at.zy : at.xy);
@@ -86,7 +86,6 @@ Shader "CarParty/Spleef Temple Ruin"
                 half upright = 1.0 - abs(n.y);
                 half sky = smoothstep(0.55, 0.9, n.y);
 
-                // what the palette cell is: green (moss, leaves), jade, gilding, falling water, else stone
                 half r = max(albedo.r, 1e-3), g = max(albedo.g, 1e-3), b = max(albedo.b, 1e-3);
                 half jade = saturate((albedo.b / r - 1.6) * 4.0) * saturate((albedo.g / b - 1.1) * 5.0) * saturate((2.2 - albedo.g / b) * 5.0);
                 half green = saturate((albedo.g / max(r, b) - 1.3) * 4.0) * (1.0 - jade);
@@ -99,14 +98,11 @@ Shader "CarParty/Spleef Temple Ruin"
                 half grit = MapNoise(q * 1.6);
                 half clump = MapNoise(q * 0.9 + 3.3);
 
-                // rain streaks: long dark runs down the upright faces
                 half streak = smoothstep(0.55, 0.85, MapNoise(float2(plane.x * 1.3 / max(_Scale, 0.01), at.y * 0.06))) * upright * _Streaks;
-                // cracks on the stone, sparse, moss in the wider ones
                 float crackWall = MapCrack(q * 0.3);
                 half crackOn = smoothstep(0.5, 0.7, MapNoise(q * 0.12 + 7.9)) * _Cracks;
                 half crack = (1.0 - smoothstep(0.008, 0.03, crackWall)) * crackOn * stone * lerp(0.4, 1.0, near);
                 half creep = (1.0 - smoothstep(0.02, 0.1, crackWall + (clump - 0.5) * 0.06)) * crackOn * stone;
-                // moss on ledges and tops, in clumps
                 half mossy = max(sky * smoothstep(0.42, 0.62, MapFbm(q * 0.35 + 3.0)) * _MossUp, creep * 0.8) * stone;
 
                 half3 colour = albedo;
@@ -115,7 +111,7 @@ Shader "CarParty/Spleef Temple Ruin"
                 colour = lerp(colour, colour * 0.3, crack);
                 colour = lerp(colour, _MossColor.rgb * (0.7 + 0.6 * clump), mossy);
 
-                // falling water: foam runs sliding down, on the cliff's own across (its X) and the world's height
+                // foam runs down on the cliff's own X across and the world's height
                 float3 side = GetObjectToWorldMatrix()._m00_m10_m20;
                 float across = dot(at, side / max(length(side), 1e-5));
                 float fall = p.y + _Time.y * _Flow;
@@ -128,7 +124,7 @@ Shader "CarParty/Spleef Temple Ruin"
                 smoothness = lerp(smoothness, 0.4, gild);
                 smoothness = lerp(smoothness, 0.7, jade);
                 smoothness = lerp(smoothness, lerp(0.85, 0.5, foam), water);
-                half metallic = 0;      // gilding is clean gold paint (ART_DIRECTION: no metal, no tarnish)
+                half metallic = 0;      // clean gold paint (ART_DIRECTION: no metal, no tarnish)
 
                 float h = ((grit - 0.5) * 0.03 * near + (tone - 0.5) * 0.12) * _Scale * stone - crack * 0.03 * _Scale
                     + (clump - 0.5) * 0.03 * _Scale * max(green, mossy) + foam * 0.02;

@@ -1,7 +1,6 @@
-// shared by the Spleef arenas' own shaders (SpleefKitchen*, SpleefShip*, SpleefStation*, SpleefTemple*): the forward pass's vertex
-// stage and URP lighting (main light with shadows, the cars' lamps, fog), the palette, and a normal bent by a height field.
-// Depth, normals and shadow passes and the noise are MapShared.hlsl's. Include after Core.hlsl and Lighting.hlsl, and after the
-// material's CBUFFER (it reads nothing of it).
+// shared by the Spleef arena shaders (SpleefKitchen*, SpleefShip*, SpleefStation*, SpleefTemple*): forward vertex stage, URP lighting, palette, height-field normal
+// depth, normals, shadow passes and noise are MapShared.hlsl's
+// include after Core.hlsl, Lighting.hlsl and the material's CBUFFER
 #ifndef CARPARTY_SPLEEF_SHARED_INCLUDED
 #define CARPARTY_SPLEEF_SHARED_INCLUDED
 
@@ -24,8 +23,8 @@ struct SpleefVaryings
     float3 positionWS : TEXCOORD0;
     float3 normalWS : TEXCOORD1;
     float3 uvFog : TEXCOORD2;       // xy: palette UV, z: fog
-    float2 uv2 : TEXCOORD3;         // the mesh's second UVs, where a model has them
-    float3 pivotWS : TEXCOORD4;     // the object's origin in the world: a falling cell keeps its own pattern
+    float2 uv2 : TEXCOORD3;
+    float3 pivotWS : TEXCOORD4;     // object origin in the world: a falling cell keeps its own pattern
 };
 
 SpleefVaryings SpleefVert(SpleefAttributes input)
@@ -40,21 +39,21 @@ SpleefVaryings SpleefVert(SpleefAttributes input)
     return o;
 }
 
-// the point in the object's own frame, in metres (what a pattern sticks to so it moves and falls with the model)
+// point in the object's own frame (m), so patterns move with the model
 float3 SpleefLocal(SpleefVaryings input)
 {
     return mul(GetWorldToObjectMatrix(), float4(input.positionWS, 1.0)).xyz
         * float3(length(GetObjectToWorldMatrix()._m00_m10_m20), length(GetObjectToWorldMatrix()._m01_m11_m21), length(GetObjectToWorldMatrix()._m02_m12_m22));
 }
 
-// a normal bent by the slope of a height field sampled along the surface (h0 at the point, hu and hv a step along the two tangents)
+// normal bent by a height field's slope (h0 at the point, hu and hv a step along the two tangents)
 float3 SpleefBend(float3 n, float3 tu, float3 tv, float h0, float hu, float hv, float step, float strength)
 {
     float2 slope = float2(hu - h0, hv - h0) / max(step, 1e-4) * strength;
     return normalize(n - tu * slope.x - tv * slope.y);
 }
 
-// two tangents across a normal (any pair: the height fields are world-aligned noise)
+// two tangents across a normal (any pair: height fields are world-aligned noise)
 void SpleefTangents(float3 n, out float3 tu, out float3 tv)
 {
     float3 up = abs(n.y) < 0.95 ? float3(0, 1, 0) : float3(1, 0, 0);
@@ -62,7 +61,7 @@ void SpleefTangents(float3 n, out float3 tu, out float3 tv)
     tv = cross(n, tu);
 }
 
-// URP's own lighting on the surface, its own light added, fog over all
+// URP lighting plus the cars' lamps, fog over all
 half3 SpleefLit(SpleefVaryings input, float3 n, float3 v, half3 albedo, half metallic, half smoothness, half occlusion, half3 emission)
 {
     InputData inputData = (InputData)0;

@@ -1,6 +1,6 @@
-// The mark a blast leaves on the ground (FxBursts' scorch particles, lying flat): a flat dark navy blot with a crisp, gently lobed
-// rim whose middle glows for a moment. Every mark is its own shape (the particle's random number). Reads FxLibrary's smoke vertex
-// streams for the particle's age and random number; without them it is the same mark with no glow.
+// mark a blast leaves on the ground (FxBursts scorch particles, flat): navy blot, crisp lobed rim, glowing middle
+// each mark its own shape (the particle's random number)
+// reads FxLibrary's smoke vertex streams for age and random number; without them no glow
 Shader "CarParty/Fx Scorch"
 {
     Properties
@@ -11,7 +11,7 @@ Shader "CarParty/Fx Scorch"
     }
     SubShader
     {
-        // under the oil and every particle
+        // draws under the oil and every particle
         Tags { "RenderType" = "Transparent" "Queue" = "Transparent-25" "RenderPipeline" = "UniversalPipeline" "IgnoreProjector" = "True" "PreviewType" = "Plane" }
         Pass
         {
@@ -85,13 +85,12 @@ Shader "CarParty/Fx Scorch"
                 float2 dir = c / max(r, 1e-4);
                 float seed = i.uvAgeSeed.w * 53.0;
 
-                // one bold blot with a gently lobed, crisp rim: no cracks, soot streaks or char grain (ART_DIRECTION)
+                // no cracks, soot streaks or char grain (ART_DIRECTION)
                 float rim = 0.66 + 0.12 * Noise(dir * 1.6 + seed);
                 float aa = max(fwidth(r), 1e-4);
                 float body = saturate((rim - r) / aa + 0.5);
                 half3 rgb = i.color.rgb * i.lightFog.rgb;
 
-                // the middle glows for a moment while the mark is new
                 float hot = saturate(1.0 - saturate(i.uvAgeSeed.z) / _EmberTime);
                 float middle = saturate((rim * 0.45 - r) / aa + 0.5);
                 rgb += _Ember.rgb * middle * hot * hot * 0.35;

@@ -1,7 +1,6 @@
-// A column of light standing on the ground to say "here" from across the map (the lobby's tyre bay: a tall cylinder).
-// Adds light. Strong at its foot and thinning to nothing at the top, no outline (it fades where the cylinder turns
-// edge-on, and is drawn from inside too), with soft bands of light climbing it. _Color's alpha is its strength: the game
-// pulses it.
+// column of light on the ground marking a spot (lobby tyre bay: a tall cylinder). Adds light
+// strong at the foot, thins to nothing at the top, fades edge-on, drawn from inside too
+// _Color alpha is its strength, pulsed by the game
 Shader "CarParty/Fx Light Column"
 {
     Properties
@@ -60,7 +59,7 @@ Shader "CarParty/Fx Light Column"
                 float up = saturate(i.localFog.y * 0.5 + 0.5);
                 float3 n = normalize(i.normalWS);
                 float3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                // the caps (facing up or down) are not drawn; the wall fades where it turns edge-on
+                // caps (facing up or down) are not drawn
                 half wall = 1.0 - smoothstep(0.5, 0.9, abs(n.y));
                 half facing = abs(dot(n, view));
                 half body = facing * facing * wall;

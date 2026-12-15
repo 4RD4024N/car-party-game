@@ -69,7 +69,7 @@ namespace CarParty.TrackGen
 
         const float DropletsPerCell = 1.2f;
 
-        // the clamped bank has sharp creases that alias into teeth on the grid: blur them, then erode
+        // clamped bank creases alias into teeth on the grid: blur, then erode
         // gullies; road, bands and platform stay untouched
         void SmoothBanks()
         {
@@ -167,7 +167,7 @@ namespace CarParty.TrackGen
                     float d = zone.DistanceTo(p);
                     float blend = Mathf.Max(0.5f, zone.blend);
                     if (d >= blend) continue;
-                    // Never pull terrain away from under elevated track bands (gravel traps / tyre walls)
+                    // keep terrain under elevated bands
                     if (insideTrackFootprint && Mathf.Abs(cell.surfaceY - zone.height) > 0.5f) continue;
                     float target = zone.height - zone.sink;
                     if (d <= 0f)
@@ -228,7 +228,6 @@ namespace CarParty.TrackGen
                     float w = ((c & 1) == 1 ? tx : 1f - tx) * ((c >> 1) == 1 ? tz : 1f - tz);
                     if (w <= 0f) continue;
                     ref var near = ref field.At(cx, cz);
-                    // out of reach: use the edge of the reach at this cell's height
                     bool known = near.segment >= 0;
                     beyond += w * (known ? near.beyond : settings.platform + settings.blend);
                     surfaceY += w * (known ? near.surfaceY : cell.surfaceY);
@@ -259,7 +258,7 @@ namespace CarParty.TrackGen
         public bool IsVisibleGround(TrackDistanceField.Cell cell) =>
             cell.segment >= 0 && (cell.beyond > 0f || (settings.terrainVerges && (cell.band == BandType.Grass || cell.band == BandType.None)));
 
-        // land hides under the meshes: deep mid-road, shallow at edges since a cell spans ~1.5 m and a deep sink would show as a trough
+        // land hides under the meshes: deep mid-road, shallow at edges (cell ~1.5 m, deep sink shows as a trough)
         float UnderTrack(TrackDistanceField.Cell cell)
         {
             if (IsVisibleGround(cell)) return GroundBelowSurface;

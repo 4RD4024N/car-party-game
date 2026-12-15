@@ -321,7 +321,7 @@ namespace CarParty.Modes
             while (heap.Count > 0)
             {
                 var (current, priority) = Pop();
-                if (priority > cost[current] + Heuristic(current, goal) + 0.01f) continue;  // found cheaper since
+                if (priority > cost[current] + Heuristic(current, goal) + 0.01f) continue;
                 if (current == goal)
                 {
                     reached = goal;

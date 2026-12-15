@@ -8,10 +8,7 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        /// <summary>
-        /// Antik Tapınak: a stone court hung over a jungle gorge, its floor cut by channels from the start.
-        /// Every so often the temple springs a trap: a few slabs shake and drop. Models from ArtSource/Maps/_build/SpleefTemple.py
-        /// </summary>
+        /// <summary>Antik Tapınak: a stone court over a jungle gorge; traps drop a few slabs now and then. Models: ArtSource/Maps/_build/SpleefTemple.py</summary>
         sealed class TempleMap : Map
         {
             // label the host puts on a warning cell its trap took (plain crumbling 0): how every machine tells a trap

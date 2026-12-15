@@ -113,7 +113,6 @@ def local(o, x, y):
 
 
 def gap_to(o, x, y):
-    """Metres from a point to a part's footprint (negative inside)."""
     rnd, hx, hy, _ = KINDS[o[0]]
     if rnd:
         return math.hypot(x - o[1], y - o[2]) - hx
@@ -147,7 +146,6 @@ def buses():
 
 
 def stamp(f, flow, pts, along, lane):
-    """Writes a face's Flow UVs: each corner takes the metres along of the point it was made from (one number: the whole face)."""
     if f is None:
         return
     for l in f.loops:
@@ -196,7 +194,6 @@ def bundle(mb, path, n, pitch, w, z, col, via0=None, via1=None, via_r=0.4):
 
 
 def frame(mb, o, grow, w, z, col):
-    """A printed outline round a part's footprint."""
     kind, ox, oy, yaw = o
     rnd, hx, hy, _ = KINDS[kind]
     if rnd:
@@ -252,7 +249,6 @@ DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 
 
 def walk(blocked):
-    """Bundles of plain traces: walkers on the grid, straight runs and 45 degree turns, never over each other."""
     r = random.Random(20261)
     used = set()
     diagonals = set()
@@ -301,7 +297,6 @@ def walk(blocked):
 
 
 def footprint(mb, x, y, turn, j):
-    """An unfilled part's place: two tinned pads between printed brackets."""
     def at(lx, ly, z):
         return (x + lx, y + ly, z) if not turn else (x - ly, y + lx, z)
 
@@ -320,12 +315,10 @@ def board(mb):
     for pts, n in paths:
         bundle(mb, pts, n, 0.95, 0.32, 0.02, MASK_L, via0=GOLD_D, via1=GOLD_D, via_r=0.4)
 
-    # copper pours: a few plain lighter fields under the traces
     for (x0, x1, y0, y1) in ((-83, -56, 14, 40), (20, 48, 60, 86), (56, 86, -40, -14), (-44, -18, -86, -62), (14, 30, -30, -14),
                              (-30, -14, 14, 30), (-86, -62, -86, -66), (62, 86, 66, 86)):
         mb.face([(x0, y0, 0.01), (x1, y0, 0.01), (x1, y1, 0.01), (x0, y1, 0.01)], ZONE, hint=(0, 0, 1))
 
-    # unfilled places in rows on the cells the traces left
     spare = [(i, k) for i in range(CELLS) for k in range(CELLS) if (i, k) not in blocked and (i, k) not in used]
     for (i, k) in spare:
         if j(0, 1) > 0.34:
@@ -338,7 +331,6 @@ def board(mb):
             else:
                 footprint(mb, x, y + row, False, j)
 
-    # the middle: a bare land grid, where one car alone starts
     for a in range(11):
         for b in range(11):
             if abs(a - 5) < 2 and abs(b - 5) < 2:
@@ -352,7 +344,6 @@ def board(mb):
     for o in OBSTACLES:
         frame(mb, o, 0.9, 0.14, 0.03, SILK)
 
-    # past the wall: plated mounting holes in the corners, print round the big parts
     for sx in (-1, 1):
         for sy in (-1, 1):
             disc(mb, sx * 150.0, sy * 150.0, 9.0, 0.04, GOLD_D, n=20)
@@ -393,7 +384,6 @@ def tube(mb, cx, cy, z0, z1, r0, r1, n, colfn):
 
 
 def can(mb, cx, cy, r, h, n, sleeve, stripe, top, base=EPOXY):
-    """An electrolytic capacitor: sleeve with its pale stripe, a crimp near the foot, a scored lid."""
     k = r / 2.3
     F.cyl(mb, cx, cy, 0.0, 0.45 * k, r, r, n, base, top=EPOXY_L, rot=0.0)
     tube(mb, cx, cy, 0.45 * k, 0.9 * k, r * 0.9, r * 0.84, n, lambda i: sleeve)
@@ -426,7 +416,6 @@ def cap(mb):
 
 
 def leg_y(mb, x, s, a, b, zt, w):
-    """A gull-wing lead on a side facing +-y: out of the body at a, foot's end at b."""
     F.bs(mb, x - w / 2, x + w / 2, s * a, s * (a + 0.42), zt - 0.14, zt, STEEL, skip=("-z",))
     F.bs(mb, x - w / 2, x + w / 2, s * (a + 0.28), s * (a + 0.42), 0.14, zt - 0.14, STEEL, skip=("-z", "+z"))
     F.bs(mb, x - w / 2, x + w / 2, s * (a + 0.28), s * b, 0.0, 0.14, STEEL_L, skip=("-z",))
@@ -516,7 +505,6 @@ def cpu(mb):
     for i in range(13):
         y = -4.5 + i * 0.75
         F.b2(mb, -4.8, 4.8, y - 0.14, y + 0.14, 1.5, 5.0, ALU, top=ALU_L, skip=("-z",))
-    # fan frame: four bars, the corners filled to an eight-sided mouth
     for (x0, x1, y0, y1) in ((-5.0, 5.0, 4.3, 5.0), (-5.0, 5.0, -5.0, -4.3), (4.3, 5.0, -4.3, 4.3), (-5.0, -4.3, -4.3, 4.3)):
         F.b2(mb, x0, x1, y0, y1, 5.0, 7.0, EPOXY, top=EPOXY_L, skip=("-z",))
     for sx in (-1, 1):
@@ -560,7 +548,6 @@ def slot(mb):
 
 
 def disc_y(mb, x, y, z, r, col, n=16):
-    """An upright disc facing +y."""
     mb.face([(x + r * math.cos(2 * math.pi * i / n), y, z + r * math.sin(2 * math.pi * i / n)) for i in range(n)], col, hint=(0, 1, 0))
 
 
@@ -643,7 +630,6 @@ def turned(v, degrees):
 
 
 def ray(p, d, best):
-    """CircuitMap.RayToObstacle: free metres along a ray, parts grown by the room a bot keeps."""
     for o in OBSTACLES:
         rnd, hx, hy, _ = KINDS[o[0]]
         if rnd:
@@ -697,7 +683,6 @@ def spawn(rank, count):
 
 
 def outline(o, n=72):
-    """Points round a part's footprint."""
     rnd, hx, hy, _ = KINDS[o[0]]
     ax, ay = axes(o[3])
     pts = []
@@ -714,7 +699,6 @@ def outline(o, n=72):
 
 
 def check_layout():
-    """Starts clear with a free run, lanes between the parts and to the edge, the middle and the last square."""
     runs, rooms = [], []
     for count in range(1, 13):
         for rank in range(count):

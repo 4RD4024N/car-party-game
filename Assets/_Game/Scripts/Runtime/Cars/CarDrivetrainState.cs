@@ -4,8 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Bounded owner feedback for the four chassis wheels (FL, FR, RL, RR); presentation only, never forces on a remote car.
-    /// Sent 20 times a second per car, so only what is there goes: a launch's motion while it launches, a tyre's slip while it slips. Nothing is rounded for it.</summary>
+    /// <summary>Owner feedback for the four chassis wheels (FL, FR, RL, RR), sent 20 times a second; presentation only</summary>
     public struct CarDrivetrainState : INetworkSerializable, IEquatable<CarDrivetrainState>
     {
         public struct Tire : IEquatable<Tire>

@@ -60,7 +60,6 @@ def J(seed):
 
 
 def disc_x(mb, x0, x1, cy, cz, r, n, col, cap=None):
-    """A short cylinder along X."""
     ring = [(cy + r * math.cos(2 * math.pi * i / n), cz + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
     xm = (x0 + x1) / 2
     for i in range(n):
@@ -72,7 +71,6 @@ def disc_x(mb, x0, x1, cy, cz, r, n, col, cap=None):
 
 
 def tulip(mb, j, x, y, z0, z1, col, rich=True):
-    """One flower: stem, a pair of leaves, a five-sided cup. z1 is the cup's top."""
     cup = 0.15 * (z1 - z0) / 0.45 + 0.03
     r = 0.075 + j(0, 0.015)
     rot = j(0, 6.28)

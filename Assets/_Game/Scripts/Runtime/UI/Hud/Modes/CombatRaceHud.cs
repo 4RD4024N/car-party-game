@@ -20,7 +20,6 @@ namespace CarParty.UI.Hud
             Show(Plate, false);
         }
 
-        // the way pushed above, the way the car goes below
         void AddCell(float pushed, float drives)
         {
             var cell = Make(new VisualElement(), "emp-cell");

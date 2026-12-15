@@ -38,7 +38,7 @@ UP, DOWN = (0, 0, 1), (0, 0, -1)
 PI = math.pi
 N_ = "PaintIceLake"
 
-H = 60.0          # half the play square
+H = 60.0
 CELLS, CELL = 40, 3.0
 SPAWN_R = 37.2    # PaintMode.SpawnPose: half * 0.62
 LAKE_Z = 0.0
@@ -67,7 +67,6 @@ ICICLE = ["BFEAFA", "D2FCFF", "9FF3FF", "79C3E8", "A9C9E8", "8CBFE6"]
 BULBS = ["FFE9A8", "E63C32", "FFE27A", "4CF26A", "FFE9A8", "4D99FF", "FFE27A", "FFD933"]
 RED, RED_DK, YEL, YEL_DK, TEAL, TEAL_DK, BLUE, BLUE_DK = "D62828", "A82A22", "F2C230", "D9AD33", "4AA58E", "5F7A6B", "3380BF", "24608F"
 
-# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -278,7 +277,6 @@ def blob_poly(cx, cy, r, rnd, n=14, sx=1.0, sy=1.0, rot=0.0, rough=0.22):
         out.append((cx + ca * px - sa * py, cy + sa * px + ca * py))
     return out
 
-# obstacles standing on the play floor: each is a collider prism and a footprint for the mask, the same outline
 FOOT = []
 COLB = None
 
@@ -316,16 +314,13 @@ def obstacle(poly, height=3.0):
     FOOT.append(poly)
     return poly
 
-# the land: lake, shores, hills and peaks as one height function
 
-# the shoreline: an oval lying north-west to south-east inside the paint square, bulged where the square leaves room (the south-east bay, the village's shore,
-# the west shore), with a wobble and three headlands
 LAKE_A, LAKE_B, LAKE_AXIS = 63.0, 53.0, math.radians(135.0)
 HEADS = [
     # bearing (degrees from +x toward +y), how far out into the lake, half width in degrees
-    (168.0, 15.0, 6.5),     # the lookout's headland
-    (289.0, 14.5, 7.0),     # the igloo's, on the south shore
-    (50.0, 6.0, 7.0),       # a rocky point between the village and the cliff
+    (168.0, 15.0, 6.5),
+    (289.0, 14.5, 7.0),
+    (50.0, 6.0, 7.0),
 ]
 SHORE_N = 240
 SHORE_MAX = 58.7            # no shore beyond this in x or y: the bank's foot stays inside the paint square
@@ -521,7 +516,7 @@ def terrain_kind(c, n, i, j):
         return "rock"
     far = math.hypot(c.x, c.y)
     if far > 150.0 and not isle and 3.0 < c.z < 78.0 + 20.0 * fbm(c.x / 80.0, c.y / 80.0, 9) and not piste(c.x, c.y):
-        if far > 300.0:     # the mountainsides: one unbroken belt under the tree line (cells there are long, so gaps read as stripes)
+        if far > 300.0:
             if vnoise(c.x / 140.0, c.y / 140.0, 12) > 0.1:
                 return "forest"
         elif vnoise(c.x / 48.0, c.y / 48.0, 12) > 0.24 and h2(i, j, 8) > 0.12:
@@ -584,7 +579,6 @@ def build_shore(root):
         ki, kj = int(c.x * 7.3) + 900, int(c.y * 7.3) + 900
         kind = terrain_kind(c, nrm, ki, kj)
         if lake_sd(c.x, c.y) < 1.7:
-            # the foot is steep everywhere; it is rock under the cliff and at the headlands' tips, drifted snow elsewhere
             rocky = (c.x > 38.0 and abs(c.y) < 34.0) or any(math.hypot(c.x - hx, c.y - hy) < 6.0 for hx, hy in (shore_at(a) for a, _, _ in HEADS))
             kind = "rock" if rocky and vnoise(c.x / 3.5, c.y / 3.5, 6) > 0.38 else "snow"
         if mb.face(tri, terrain_colour(kind, ki, kj), hint=UP):
@@ -632,18 +626,14 @@ def stroke(shapes, pts, widths, col):
 
 def ice_shapes():
     rnd = random.Random(404)
-    # the ice runs a little under the bank's foot
     S = [([shore_at(360.0 * i / SHORE_N, 1.4) for i in range(SHORE_N)], ICE_A)]
-    # clearer and cloudier plates
     for k in range(20):
         cx, cy, r = rnd.uniform(-56, 56), rnd.uniform(-56, 56), rnd.uniform(4.0, 9.0)
         S.append((blob_poly(cx, cy, r, rnd, 16, rnd.uniform(1.0, 1.7), 1.0, rnd.uniform(0, PI)), ICE_C))
         if k % 3 == 0:
             S.append((blob_poly(cx + rnd.uniform(-1, 1), cy + rnd.uniform(-1, 1), r * 0.5, rnd, 10, 1.3, 1.0, rnd.uniform(0, PI)), ICE_B))
-    # darker, wetter ice round the island
     S.append((blob_poly(ISLE[0], ISLE[1], ISLE[2] + 4.2, rnd, 18, ISLE[3], 1.0, math.radians(ISLE[4]), rough=0.12), ICE_DK))
     S.append((blob_poly(ISLE[0], ISLE[1], ISLE[2] + 2.4, rnd, 16, ISLE[3], 1.0, math.radians(ISLE[4]), rough=0.1), ICE_WET))
-    # wind-blown frost: long thin lenses lying one way, and a few swirls
     wind = math.radians(24.0)
     for _ in range(84):
         cx, cy = rnd.uniform(-57, 57), rnd.uniform(-57, 57)
@@ -663,7 +653,6 @@ def ice_shapes():
         m = int(16 * turns)
         pts = [(cx + r0 * (1 + 1.6 * i / m) * math.cos(a0 + sgn * 2 * PI * turns * i / m), cy + r0 * (1 + 1.6 * i / m) * math.sin(a0 + sgn * 2 * PI * turns * i / m)) for i in range(m + 1)]
         stroke(S, pts, [0.3 * math.sin(PI * i / m) ** 0.6 for i in range(m + 1)], FROST)
-    # cracks: a pale bruise under a blue line, branching
     def crack(x, y, a, steps, w, depth=0):
         pts = [(x, y)]
         for _ in range(steps):
@@ -687,13 +676,11 @@ def ice_shapes():
         crack(x, y, a + rnd.uniform(-0.2, 0.2), steps, 0.26)
     for pts, ws, col in later:
         stroke(S, pts, ws, col)
-    # air caught in the ice: patches of pale dots
     for _ in range(15):
         cx, cy = rnd.uniform(-54, 54), rnd.uniform(-54, 54)
         for _ in range(rnd.randint(12, 24)):
             a, d = rnd.uniform(0, 2 * PI), abs(rnd.gauss(0, 1.2))
             S.append((circle(6, rnd.choice((0.08, 0.1, 0.13, 0.16, 0.21)), cx + d * math.cos(a), cy + d * math.sin(a), rnd.uniform(0, 1)), rnd.choice((BUBBLE, FROST, FROST))))
-    # skate marks: a figure of eight, long curves in pairs, a tight circle
     def thin(pts, w=0.09):
         stroke(S, pts, [w] * len(pts), FROST)
     for cx, cy, a, sz in ((-34.0, -30.0, 0.5, 5.5), (30.0, 34.0, 2.0, 4.5)):
@@ -705,13 +692,11 @@ def ice_shapes():
         for off in (-0.45, 0.45):
             thin([(cx + ca * u - sa * v, cy + sa * u + ca * v) for u, v in (((i / 24.0 - 0.5) * ln, off + 1.6 * math.sin(i / 24.0 * 5.0 + ph)) for i in range(25))])
     thin(circle(20, 2.6, 36.0, -6.0) + [circle(20, 2.6, 36.0, -6.0)[0]])
-    # fishing holes by the huts: slush, a pale rim, dark water frozen over
     for hx, hy, turn, _, _, _ in HUTS:
         px, py = hole_at(hx, hy, turn)
         S.append((blob_poly(px, py, 1.0, rnd, 10, rough=0.16), FROST))
         S.append((circle(10, 0.62, px, py), HOLE_RIM))
         S.append((circle(10, 0.44, px, py), HOLE))
-    # snow blown in off the bank and lying round whatever stands on the ice
     k = 0.0
     while k < SHORE_N:
         r = rnd.uniform(0.8, 2.3)
@@ -791,7 +776,6 @@ def build_paint_layer(root):
     ob.parent = root
     return ob
 
-# the village's rope fence along its shore, lantern poles and strings of lights; reeds in the bays
 
 def build_fence(root):
     fence, glow = MB(), MB()
@@ -851,11 +835,9 @@ def build_fence(root):
     pier = math.degrees(math.atan2(PIER_Y0 + 14.0, (PIER_X[0] + PIER_X[1]) / 2))
     run(62.0, pier - 4.5)
     run(pier + 4.5, 143.0)
-    # a lantern on each headland
     for at, _, wide in HEADS:
         post(shore_at(at + 0.5 * wide, 2.6), True, int(at))
 
-    # reeds standing through the ice in the quiet corners: thin, at the bank's foot
     reeds = MB()
     rnd = random.Random(73)
     tones = [ROPE, PLANK[1], STONE[0], "A65C2A"]
@@ -872,7 +854,6 @@ def build_fence(root):
             a += every * rnd.uniform(0.7, 1.5)
     return [fence.build("DECO_%s_fence" % N_, parent=root), glow.build("DECO_%s_glow_lights" % N_, parent=root), reeds.build("DECO_%s_reeds" % N_, parent=root)]
 
-# the pier out from the village, and the boats frozen in beside it
 
 def rowboat(mb, M, upturned, hull, hull2, snow=True):
     x = X(mb, M)
@@ -936,7 +917,6 @@ def build_pier(root):
             cylinder(mb, px, yy, 0.25, top, top + 0.11, 6, SNOW[0], top=SNOW[0])
             tops[px].append((px, yy, zc + 0.8))
             if land(px, yy)[0] < -0.4:
-                # the ice has heaved up round the pile
                 lathe(mb, [(0.62, -0.03), (0.42, 0.16), (0.2, 0.22)], 6, [SNOW[1], SNOW[2]], cx=px, cy=yy)
         beam(mb, (x0 + 0.2, yy, zc - 0.55), (x1 - 0.2, yy, zc - 0.55), 0.16, WOOD_DK, caps=(False, False))
         if r == 0:
@@ -955,7 +935,6 @@ def build_pier(root):
             pts = [pa, pa.lerp(pb, 0.5) - Vector((0, 0, 0.18)), pb]
             for u, v in zip(pts[:-1], pts[1:]):
                 beam(mb, u, v, 0.07, ROPE, caps=(False, False))
-    # snow lying on the boards, and what was left out on them
     for _ in range(9):
         cy = rnd.uniform(PIER_Y0 + 1.0, y1 - 1.0)
         sx = rnd.choice((x0, x1))
@@ -975,7 +954,6 @@ def build_pier(root):
     rowboat(mb, place(bx, by, ground(bx, by) + 0.12, 68.0) @ Matrix.Rotation(math.radians(8.0), 4, "Y"), False, RED_DK, "8F4230")
     return [mb.build("DECO_%s_pier" % N_, parent=root), glow.build("DECO_%s_glow_pier" % N_, parent=root)], y1
 
-# on the ice: fishing huts, snowmen, the island with the fire ring; the igloo on the south bank
 
 def fish_hut(mb, glow, gloss, M, body, trim, rnd, smoke=None, w=2.7, d=2.8, hf=2.5, hb=2.05):
     x, xg, xi = X(mb, M), X(glow, M), X(gloss, M)
@@ -1018,7 +996,6 @@ def fish_hut(mb, glow, gloss, M, body, trim, rnd, smoke=None, w=2.7, d=2.8, hf=2
     lathe(x, [(0.24, hf + 0.75), (0.04, hf + 0.95)], 6, [IRON], cx=px, cy=py, cap0=IRON)
     if smoke:
         mk(smoke, x.at((px, py, hf + 1.0)), parent=smoke_root[0])
-    # a pail and a stool by the door
     lathe(x, [(0.17, 0.0), (0.22, 0.36), (0.19, 0.36)], 6, ["8F979F", "5A5F66"], cx=0.95, cy=-d / 2 - 0.5, cap1="5F8FAE")
     box(x, -1.2, -0.75, -d / 2 - 0.72, -d / 2 - 0.3, 0.32, 0.4, PLANK[0])
     for sx, sy in ((-1.15, -0.67), (-0.8, -0.67), (-1.15, -0.35), (-0.8, -0.35)):
@@ -1058,7 +1035,6 @@ def build_on_ice(root):
     snowman(mb, SNOWMEN[0][0], SNOWMEN[0][1], 150.0, RED, "pail")
     snowman(mb, SNOWMEN[1][0], SNOWMEN[1][1], -110.0, "3FAF5B", BLUE)
 
-    # the island at the middle: a low snowy rock, two pines, the fire ring on its top
     ix, iy, ir, stretch, turn = ISLE
     f = blob_fn(random.Random(5), lobes=4, rough=0.1)
     ca, sa = math.cos(math.radians(turn)), math.sin(math.radians(turn))
@@ -1087,7 +1063,6 @@ def build_on_ice(root):
         t = 2 * PI * (k + 0.3) / 5
         rock(mb, ix + ca * ir * stretch * 0.93 * math.cos(t) - sa * ir * 0.93 * math.sin(t), iy + sa * ir * stretch * 0.93 * math.cos(t) + ca * ir * 0.93 * math.sin(t), 0.1,
              rnd.uniform(0.5, 0.95), rnd)
-    # the fire ring: stones, a stack burning, log benches round it (built about the island's top)
     ice_mb, ice_glow = mb, glow
     mb, glow = X(ice_mb, place(ix, iy, ISLE_TOP)), X(ice_glow, place(ix, iy, ISLE_TOP))
     for k in range(10):
@@ -1097,7 +1072,6 @@ def build_on_ice(root):
     for k in range(6):
         a = 2 * PI * k / 6 + 0.3
         beam(mb, (0.85 * math.cos(a), 0.85 * math.sin(a), 0.08), (-0.12 * math.cos(a), -0.12 * math.sin(a), 1.45), 0.2, (TRUNK, TRUNK_DK, IRON)[k % 3])
-    # flames: a ring of tongues leaning in, a taller one in the middle
     def tongue(bx, by, r, zt, col, tipc, lean):
         base = [(bx + r * math.cos(t), by + r * math.sin(t), 0.3) for t in (PI / 4 + PI / 2 * i for i in range(4))]
         mid = [(bx * (1 - lean * 0.4) + r * 1.15 * math.cos(t), by * (1 - lean * 0.4) + r * 1.15 * math.sin(t), 0.3 + (zt - 0.3) * 0.38) for t in (PI / 2 * i for i in range(4))]
@@ -1132,7 +1106,6 @@ def build_on_ice(root):
     mk("MK_FIRE", (ix, iy, ISLE_TOP + 0.9), parent=root)
     mk("MK_SMOKE_fire", (ix, iy, ISLE_TOP + 3.0), parent=root)
 
-    # the igloo on the south headland, its tunnel looking at the lake
     ix, iy, ir = IGLOO
     iz = min(ground(ix + dx, iy + dy) for dx in (-2.5, 0.0, 2.5) for dy in (-2.5, 0.0, 2.5)) - 0.05
     look = math.degrees(math.atan2(-ix, iy))
@@ -1155,7 +1128,6 @@ def build_on_ice(root):
         Xi.face([(xa, ya, za), (xb, ya, zb), (xb, yb, zb), (xa, yb, za)], tones[(i * 2) % 5], away=(0, (ya + yb) / 2, 0.5))
     Xi.face([(px, ya, pz) for px, pz in arch], SNOW[2], hint=(0, -1, 0))
     Xi.face([(px * 0.7, ya - 0.05, max(-0.5, pz * 0.72)) for px, pz in arch], "2A3A47", hint=(0, -1, 0))
-    # pines on the headlands
     for at, _, wide in HEADS[:2]:
         for da, out in ((-0.5 * wide, 6.5), (0.45 * wide, 8.0)):
             x, y = shore_at(at + da, out)
@@ -1163,7 +1135,6 @@ def build_on_ice(root):
                 pine(mb, x, y, ground(x, y) - 0.2, rnd.uniform(7.5, 10.5), rnd, True)
     return [mb.build("DECO_%s_onice" % N_, parent=root), glow.build("DECO_%s_glow_onice" % N_, parent=root), gloss.build("DECO_%s_gloss_onice" % N_, parent=root)]
 
-# the village: log cabins with snow on the roofs, lit windows, smoking chimneys
 
 def cabin(mb, glow, gloss, M, w, d, hw, rnd, shut, door, smoke, logs=(LOG_A, LOG_B), pitch=40.0):
     x, xg, xi = X(mb, M), X(glow, M), X(gloss, M)
@@ -1195,7 +1166,6 @@ def cabin(mb, glow, gloss, M, w, d, hw, rnd, shut, door, smoke, logs=(LOG_A, LOG
         for i in range(ns):
             xa, xb = -w / 2 + w * i / ns, -w / 2 + w * (i + 1) / ns
             x.face([(xa, s * d / 2, hw), (xb, s * d / 2, hw), (xb, s * d / 2, roof_z(xb)), (xa, s * d / 2, roof_z(xa))], (PLANK[2], PLANK[0])[i % 2], hint=(0, s, 0))
-    # the roof: boards, then a thick slab of snow rolled over the eaves
     ov, ovf, ovb = 0.85, 1.9, 0.7
     ex, ze = w / 2 + ov, hw - ov * tp
     y0, y1 = -d / 2 - ovf, d / 2 + ovb
@@ -1209,7 +1179,6 @@ def cabin(mb, glow, gloss, M, w, d, hw, rnd, shut, door, smoke, logs=(LOG_A, LOG
             if rnd.random() < 0.8:
                 icicle(xi, (s * (ex + 0.06), yy, ze + 0.16), rnd.uniform(0.25, 1.0), 0.07, ICICLE[int(rnd.random() * 2.999)])
             yy += rnd.uniform(0.3, 0.6)
-    # the front: door, a window, the porch under the roof's overhang
     F = lambda s, o, z: (s, -d / 2 - o, z)
     def window(P, nr, sc, zc, ww, wh):
         for i in range(2):
@@ -1255,7 +1224,6 @@ def cabin(mb, glow, gloss, M, w, d, hw, rnd, shut, door, smoke, logs=(LOG_A, LOG
         box(x, px - 0.4, px + 0.4, py - 0.5, py + 0.4, fz, fz + 0.1, SNOW[0], skip=("-z",))
     for k in range(3):
         box(x, dx - 1.0, dx + 1.0, -d / 2 - pd - 0.45 * (k + 1), -d / 2 - pd - 0.45 * k, -3.0, fz - 0.24 * (k + 1), STONE[k % 3], top=SNOW[1] if k else STONE[0], skip=("-z", "+y"))
-    # chimney
     cx, cy = w * 0.24, d * 0.12
     zc0, zc1 = roof_z(cx) - 0.4, hr + 1.15
     nb = 4
@@ -1265,7 +1233,6 @@ def cabin(mb, glow, gloss, M, w, d, hw, rnd, shut, door, smoke, logs=(LOG_A, LOG
     box(x, cx - 0.76, cx + 0.76, cy - 0.76, cy + 0.76, zc1 + 0.2, zc1 + 0.38, SNOW[0], skip=("-z",))
     box(x, cx - 0.32, cx + 0.32, cy - 0.32, cy + 0.32, zc1 + 0.38, zc1 + 0.42, IRON, skip=("-z",))
     mk(smoke, x.at((cx, cy, zc1 + 0.6)), parent=smoke_root[0])
-    # the woodpile under the eaves
     xa, xb = -w / 2 - 0.85, -w / 2 - 0.06
     for i in range(4):
         for j in range(6):
@@ -1282,7 +1249,6 @@ def build_village(root):
         base = max(ground(*(M @ Vector((sx * w / 2, sy * (d / 2 + 1.0), 0)))[:2]) for sx in (-1, 1) for sy in (-1, 1))
         cabin(mb, glow, gloss, place(cx, cy, base - 0.25, turn), w, d, hw, rnd, shut, door, "MK_SMOKE_cabin_%d" % (k + 1),
               logs=((LOG_A, LOG_B), (LOG_D, "69391C"), (LOG_A, "5F3E22"), (LOG_D, LOG_B))[k])
-    # skis and poles stuck in the snow by the lodge, a sledge by the next one
     cx, cy = CABINS[0][0] + 7.8, CABINS[0][1] - 7.5
     g = ground(cx, cy)
     for i, col in enumerate((RED, BLUE, YEL, "3FAF5B")):
@@ -1296,7 +1262,6 @@ def build_village(root):
         box(Xs, -0.38 + 0.2 * k, -0.22 + 0.2 * k, -0.75, 0.68, 0.32, 0.37, PLANK[k % 2])
     return [mb.build("DECO_%s_village" % N_, parent=root), glow.build("DECO_%s_glow_village" % N_, parent=root), gloss.build("DECO_%s_gloss_village" % N_, parent=root)]
 
-# pines with snow on their tiers, rocks along the shores
 
 def pine(mb, x, y, z, hgt, rnd, detail):
     n, tiers = (7, 4) if detail else (5, 3)
@@ -1391,7 +1356,6 @@ def build_forest(root, pier_end):
             hgt *= 0.72
         pine(near if detail else far, x, y, ground(x, y), hgt, rnd, detail)
         n_near += detail
-    # rocks along the shores and at the cliff's foot
     placed = 0
     tries = 0
     while placed < 78 and tries < 30000:
@@ -1409,7 +1373,6 @@ def build_forest(root, pier_end):
         placed += 1
     return [near.build("DECO_%s_pines" % N_, parent=root), far.build("DECO_%s_pines_far" % N_, parent=root), rocks.build("DECO_%s_rocks" % N_, parent=root)], len(spots), n_near
 
-# the lookout on its knoll, the ski lift up the mountain behind it
 
 def build_tower(root):
     mb = MB()
@@ -1441,7 +1404,6 @@ def build_tower(root):
         beam(mb, (cx + ux * 2.85, cy + uy * 2.85, zp + 0.2), (cx + ux * 2.85, cy + uy * 2.85, zp + 1.25), 0.12, LOG_A, caps=(False, False))
     lathe(mb, [(4.1, zp + 3.05), (0.2, zp + 5.3)], 4, [WOOD_DK], cx=cx, cy=cy, cap0=WOOD_XDK, a0=PI / 4)
     lathe(mb, [(4.25, zp + 3.12), (4.2, zp + 3.5), (2.2, zp + 4.7), (0.25, zp + 5.75)], 4, [SNOW[1], SNOW[0], SNOW[2]], cx=cx, cy=cy, a0=PI / 4)
-    # the ladder up the lake side, a pennant on the roof
     for off in (-0.3, 0.3):
         beam(mb, (cx + b + 0.5, cy + off, z0 + 0.3), (cx + 3.05, cy + off, zp + 0.2), 0.1, LOG_A)
     for k in range(1, 26):
@@ -1477,7 +1439,6 @@ def build_lift(root):
             beam(mb, p - flat * 1.3 + Vector((0, 0, 0.3)), p + flat * 1.3 + Vector((0, 0, 0.3)), 0.3, IRON)
     for c, sgn, name in ((B, -1, "low"), (T, 1, "high")):
         g = ground(c.x, c.y)
-        # the wheel the rope turns round, and the shed that drives it
         cylinder(mb, c.x, c.y, 3.4, c.z - 0.2, c.z + 0.2, 12, "8F979F", top="5A5F66", bottom="5A5F66")
         beam(mb, (c.x, c.y, g - 2.0), (c.x, c.y, c.z + 0.9), 1.0, "5A5F66", caps=(False, True))
         Xh = X(mb, place(c.x + flat.x * sgn * 6.5, c.y + flat.y * sgn * 6.5, min(g, ground(c.x + flat.x * sgn * 6.5, c.y + flat.y * sgn * 6.5)) - 1.5, math.degrees(math.atan2(flat.y, flat.x))))
@@ -1522,7 +1483,6 @@ def build_lift(root):
     marks = [mk("MK_LIFT_%d" % (i + 1), tuple(p), parent=root) for i, p in enumerate(loop)]
     return [mb.build("DECO_%s_lift" % N_, parent=root), glow.build("DECO_%s_glow_lift" % N_, parent=root)] + cabins, marks, heights
 
-# the frozen fall down the cliff, huts far out on the lake
 
 def build_fall(root):
     gloss = MB()
@@ -1551,7 +1511,6 @@ def build_fall(root):
     loft(gloss, [mound(4.6, -0.05), mound(3.6, 0.6), mound(2.2, 1.25), mound(0.9, 1.55)], [ICICLE[1], ICICLE[0], ICICLE[4]], cap1=ICICLE[1])
     # the heap of ice at its foot stands on the lake: part of the shore for the cars
     obstacle([q[:2] for q in mound(4.4, 0.0)], 1.8)
-    # the stream above, frozen in its bed
     x0 = xs + 0.5 + 15 * 1.2 - 1.0
     for k in range(14):
         xa, xb = x0 + k * 4.0, x0 + (k + 1) * 4.0
@@ -1562,7 +1521,6 @@ def build_fall(root):
         gloss.face([q[0], q[2], q[3]], ICICLE[(k + 1) % 3], hint=UP)
     return [gloss.build("DECO_%s_gloss_fall" % N_, parent=root)]
 
-# the mask, the checks, the export
 
 def write_mask():
     """40 lines, line = cell z (first: most negative Unity z = Blender +y), character = cell x (first: most negative Unity x = Blender +x)."""
@@ -1628,7 +1586,6 @@ def main():
     mk("MK_ARENA_CENTER", (0, 0, 0), parent=root)
     smoke_root[0] = root
     COLB = MB()
-    # the whole shoreline inside the paint square, and well outside the ring the cars start on
     assert all(max(abs(x), abs(y)) <= SHORE_MAX + 1e-6 for x, y in SHORE), "the shore leaves the paint square"
     assert min(math.hypot(x, y) for x, y in SHORE) > SPAWN_R + 7.0, "the shore comes too near the starts"
     objs = []

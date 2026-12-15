@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>The speedometer's dial, drawn in code: a small dark face cut flat at the bottom, the speed as one arc and the nitro tank as a thin arc outside it, which burns white while the nitro is on. The number is a label laid over it (GameUI).</summary>
+    /// <summary>Speedometer dial drawn in code: speed arc, nitro tank arc outside it, white while burning.</summary>
     public sealed class HudGauge : VisualElement
     {
         // degrees, clockwise from the right: the dial opens downward
@@ -28,19 +28,17 @@ namespace CarParty.UI.Hud
             generateVisualContent += Draw;
         }
 
-        /// <summary>Every frame: speed 0..1 of the dial, the nitro tank 0..1, whether it is burning, and whether it ran dry and is waiting to refill.</summary>
+        /// <summary>Per frame: speed 0..1, nitro tank 0..1, burning, ran dry.</summary>
         public void Drive(float speed, float boost, bool boosting, bool empty)
         {
             this.speed = Mathf.Clamp01(speed);
             this.boost = Mathf.Clamp01(boost);
             this.boosting = boosting;
             this.empty = empty;
-            // the arc chases the speed, so a crash stop sweeps down instead of jumping
             shownSpeed = Mathf.Lerp(shownSpeed, this.speed, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 14f));
             MarkDirtyRepaint();
         }
 
-        /// <summary>The tank just filled: the nitro arc flashes white.</summary>
         public void Flash() => flashAt = Time.unscaledTime;
 
         void Draw(MeshGenerationContext context)
@@ -52,7 +50,6 @@ namespace CarParty.UI.Hud
             var painter = context.painter2D;
             painter.lineCap = LineCap.Butt;
 
-            // the face: a disc with its bottom cut off level with the ends of the arcs
             painter.fillColor = Face;
             painter.BeginPath();
             painter.Arc(middle, radius + 14f, new Angle(From - 8f, AngleUnit.Degree), new Angle(From + Sweep + 8f, AngleUnit.Degree));
@@ -84,7 +81,7 @@ namespace CarParty.UI.Hud
         }
     }
 
-    /// <summary>The start's light, drawn in code over the whole screen: a ring thrown out from behind each number of the countdown, and at "go" a flash with bars of light racing out along the top and bottom edges.</summary>
+    /// <summary>Start lights drawn over the screen: rings behind each countdown number, a flash and light bars at "go".</summary>
     public sealed class HudStartShow : VisualElement
     {
         const float RingSeconds = 0.45f, GoSeconds = 0.6f;
@@ -115,7 +112,7 @@ namespace CarParty.UI.Hud
             goSince = Time.unscaledTime;
         }
 
-        /// <summary>Every frame while a start may be showing.</summary>
+        /// <summary>Per frame while a start may be showing.</summary>
         public void Tick()
         {
             float now = Time.unscaledTime;
@@ -149,10 +146,8 @@ namespace CarParty.UI.Hud
             if (go >= 0f && go < 1f)
             {
                 float eased = 1f - Mathf.Pow(1f - go, 3f);
-                // the whole screen lit for an instant
                 painter.fillColor = new Color(Go.r, Go.g, Go.b, 0.16f * (1f - go) * (1f - go));
                 Box(painter, rect.xMin, rect.yMin, rect.width, rect.height);
-                // bars racing out from the middle along both edges, thinning as they go
                 float half = rect.width * 0.5f * eased;
                 float thick = Mathf.Lerp(14f, 2f, eased);
                 painter.fillColor = new Color(Go.r, Go.g, Go.b, 1f - go);

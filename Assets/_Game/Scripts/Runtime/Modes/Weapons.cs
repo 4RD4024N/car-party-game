@@ -215,7 +215,7 @@ namespace CarParty.Modes
         /// <summary>Rockets in flight this close (m) blow each other up.</summary>
         public const float ShotCollideReach = 2.2f;
 
-        /// <summary>Catch-up for "?" boxes only: more help (0 leader .. 1 far behind) makes a strong power-up likelier; the leader gets what was drawn. A car alone at the back never gets a behind-only item, that box turns strong instead.</summary>
+        /// <summary>Catch-up for "?" boxes only: more help (0 leader .. 1 far behind) makes a strong power-up likelier</summary>
         public static WeaponType CatchUp(WeaponType shown, float help, bool alone, float roll, float pick)
         {
             help = Mathf.Clamp01(help);
@@ -225,7 +225,7 @@ namespace CarParty.Modes
             return Strong(help, pick);
         }
 
-        /// <summary>Strong power-up for a car getting help: a pack-fight mix when close behind, gap-closers (nitro, leader missile, homing, teleport) from <see cref="CombatCatchUp.FarHelp"/> up.</summary>
+        /// <summary>Strong power-up for a helped car; gap-closers from <see cref="CombatCatchUp.FarHelp"/> up.</summary>
         public static WeaponType Strong(float help, float pick)
         {
             if (help >= CombatCatchUp.FarHelp)

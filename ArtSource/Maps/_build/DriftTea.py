@@ -73,7 +73,7 @@ def terrace(mb):
         mb.face([(s * bx, -5, 0), (s * bx, 5, 0), (s * tx, 5, bz), (s * tx, -5, bz)], SOIL, hint=(s, 0, 0.5))
     for s in (-1, 1):
         mb.face([(-bx, s * 5, 0), (bx, s * 5, 0), (tx, s * 5, bz), (-tx, s * 5, bz)], SOIL, hint=(0, s, 0))
-    # Five rounded clumps along the row: a ridge-backed section, so no two ever share a flat top.
+    # five rounded clumps, no two share a flat top
     n = 5
     for c in range(n):
         yc = -4 + c * 2.0
@@ -119,7 +119,7 @@ def terrace_low(mb):
 
 def wall(mb):
     rng = random.Random(9)
-    # (x, z): the course face leaning back a little, a chamfered top, the back. Open at its ends: the next tile runs on.
+    # (x, z): course face leaning back, chamfered top; open at the ends, next tile runs on
     sec = [(0.0, -0.4), (0.02, 0.32), (0.04, 0.9), (0.06, 1.42), (0.11, 1.5), (0.6, 1.5), (0.67, 1.42), (0.72, 0.5), (0.72, -0.4)]
     rows = [-5.0, -2.5, -0.03, 0.03, 2.5, 5.0]
     centre_x = 0.36

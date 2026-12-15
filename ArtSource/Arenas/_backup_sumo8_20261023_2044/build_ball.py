@@ -1,7 +1,5 @@
 
-# Football (truncated icosahedron): 12 black pentagons + 20 white hexagons, projected on a sphere.
-# Seams are real geometry: every panel is a slightly raised cap with a short wall; the gaps between the
-# panels are a sunken dark network. No overlapping / coplanar layers anywhere.
+# truncated icosahedron ball: 12 black pentagons + 20 white hexagons; seams are real geometry
 # Run: blender --background --python build_ball.py
 import sys, math, json
 import bpy
@@ -14,10 +12,10 @@ from arena_lib import MB
 L.new_scene()
 WHITE, BLACK, SEAM = "f2f2ed", "1f1f24", "3a3a40"
 RADIUS = 1.5          # collider radius used by Unity: the mesh bounding box is exactly 2*RADIUS
-GAP = 0.06            # total seam width (m)
+GAP = 0.06            # seam width (m)
 DEPTH = 0.025         # seam depth (m)
-K = 2                 # segments per panel edge
-RING = 0.55           # inner ring scale of the panel tessellation
+K = 2
+RING = 0.55
 H = GAP / 2.0
 RT = math.sqrt(RADIUS ** 2 + H ** 2)   # radius of the panel tops -> extents on the 2-fold axes are exactly RADIUS
 RB = RT - DEPTH
@@ -40,7 +38,7 @@ assert len(ICO) == 12 and len(edges) == 30 and len(tris) == 20, (len(edges), len
 def cut(u, v):
     return ICO[u] + (ICO[v] - ICO[u]) / 3.0
 
-faces = []   # dict(kind, pts)
+faces = []
 for (a, b, c) in tris:
     pts = [cut(a, b), cut(b, a), cut(b, c), cut(c, b), cut(c, a), cut(a, c)]
     faces.append({"kind": "H", "pts": pts})
@@ -74,7 +72,6 @@ def build_panel(f):
     for p in pts:
         q = p / p.dot(c) - c
         P2.append((q.dot(u) * RT, q.dot(v) * RT))
-    # inset by H (miter)
     ins = []
     for i in range(n):
         p0, p1, p2 = P2[i - 1], P2[i], P2[(i + 1) % n]
@@ -109,8 +106,7 @@ for f in faces:
         k = (j + 1) % N
         mb.face([f["ctop"], ring[j], ring[k]], col, away=(0, 0, 0))
         mb.face([ring[j], ring[k], top[k], top[j]], col, away=(0, 0, 0))
-        mb.face([top[j], top[k], bot[k], bot[j]], SEAM, away=f["ctop"])           # wall
-# sunken seam network: ladders along every edge + one triangle per original vertex
+        mb.face([top[j], top[k], bot[k], bot[j]], SEAM, away=f["ctop"])
 edge_map = {}
 for fi, f in enumerate(faces):
     n = len(f["pts"])
@@ -138,7 +134,7 @@ for key, three in corner_map.items():
 
 ob = mb.build("DECO_ball")
 me = ob.data
-# smooth shading: radial normals on caps and seam floor, flat normals on the thin seam walls
+# radial normals on caps and seam floor, flat on the thin walls
 for p in me.polygons:
     p.use_smooth = True
 cn = []
@@ -156,7 +152,7 @@ try:
 except Exception as e:
     normals_ok = str(e)
 me.update()
-# make the bounding box exactly 2*RADIUS on all three axes (uniform scale of the mesh data; object scale stays 1)
+# bake bbox to exactly 2*RADIUS into the mesh data, object scale stays 1
 ext = max(abs(v.co[i]) for v in me.vertices for i in range(3))
 fac = RADIUS / ext
 for v in me.vertices:
@@ -164,7 +160,6 @@ for v in me.vertices:
 me.update()
 bpy.context.view_layer.update()
 
-# ---- measurements
 vs = [v.co for v in me.vertices]
 bb = [(min(c[i] for c in vs), max(c[i] for c in vs)) for i in range(3)]
 radii = [c.length for c in vs]

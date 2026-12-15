@@ -123,10 +123,10 @@ namespace CarParty.EditorTools
                 Try("paint factory", UpdatePaintFactory); // after the playground's
                 Try("paint ice lake", UpdatePaintIceLake); // after the factory's
                 Try("paint arenas", UpdatePaintArenas); // the later arenas, in arena order
-                Try("ctf golf", UpdateCtfGolf); // capture the flag's modelled field
-                Try("ctf forest", UpdateCtfForest); // capture the flag's modelled field
-                Try("ctf mars", UpdateCtfMars); // capture the flag's modelled field
-                Try("ctf pirate", UpdateCtfPirate); // capture the flag's modelled field
+                Try("ctf golf", UpdateCtfGolf);
+                Try("ctf forest", UpdateCtfForest);
+                Try("ctf mars", UpdateCtfMars);
+                Try("ctf pirate", UpdateCtfPirate);
                 Try("bomb maps", RegisterBombFisekhane); // after the playground's
             }
             if (driftPortDue)

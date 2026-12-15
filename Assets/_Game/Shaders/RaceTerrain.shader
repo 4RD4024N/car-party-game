@@ -1,8 +1,6 @@
-// the land of the countryside race tracks (Map_Race_Meadow, Valley, Summit) as a Unity Terrain material: the generator's paint
-// (control map: grass, dirt by the barriers, rock on the steeps) picks between grass, earth and rock drawn from the world
-// position, blended by their own relief so the edges break up; rock shows on any slope steeper than the paint knew, and above
-// the snow line snow lies on the flatter ground. Draw-instanced terrain (heights and normals from the terrain's textures) and
-// holes are supported; there is no base map, the same shader draws the land out to the haze.
+// land of the countryside race tracks as a Unity Terrain material: control map picks grass, earth or rock drawn from
+// world position, blended by relief; rock on steep slopes, snow on flatter ground above the snow line. Supports
+// draw-instanced terrain and holes; no base map, the same shader draws the land out to the haze
 Shader "CarParty/Race Terrain"
 {
     Properties
@@ -26,7 +24,6 @@ Shader "CarParty/Race Terrain"
         _Relief ("Relief", Range(0, 1)) = 0.5
         _DetailFar ("Fine detail gone by (m)", Float) = 30
 
-        // set by the terrain
         [HideInInspector] _Control ("Control (RGBA)", 2D) = "red" {}
         [HideInInspector] _TerrainHolesTexture ("Holes Map (RGB)", 2D) = "white" {}
         [HideInInspector] _MainTex ("BaseMap (RGB)", 2D) = "grey" {}
@@ -88,7 +85,7 @@ Shader "CarParty/Race Terrain"
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
-        // a draw-instanced patch's vertex placed on the heightmap (URP's TerrainInstancing, the normal always per vertex)
+        // draw-instanced patch vertex placed on the heightmap (URP's TerrainInstancing)
         void RaceTerrainInstancing(inout float4 positionOS, inout float3 normal, inout float2 uv)
         {
             #ifdef UNITY_INSTANCING_ENABLED
@@ -242,7 +239,6 @@ Shader "CarParty/Race Terrain"
                 // the paint is coarse (one texel is metres): a steep pixel shows rock whatever it says
                 float steep = smoothstep(0.66, 0.45, n.y + (MapNoise(w * 0.15) - 0.5) * 0.16);
                 paint.b = max(paint.b, steep * _SlopeRock);
-                // each material's own relief decides the edge between them
                 float3 s = paint + float3(hg, hd, hr) * 0.4;
                 float top = max(s.x, max(s.y, s.z));
                 float3 b = saturate(s - top + 0.14);
@@ -252,7 +248,6 @@ Shader "CarParty/Race Terrain"
                 float smoothness = _GrassSmoothness * b.x + 0.12 * b.y + _RockSmoothness * b.z;
                 float occlusion = 1.0 - 0.35 * (1.0 - hr) * b.z - 0.15 * (1.0 - hg) * b.x * mid;
 
-                // relief: soft over grass, hard on rock
                 float3 tu, tv;
                 RaceTangents(n, tu, tv);
                 const float stride = 0.15;

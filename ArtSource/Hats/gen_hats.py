@@ -408,7 +408,6 @@ def build_tophat():
         t = clamp((r - RC - 0.012) / (RB - RC - 0.012)) if z < 0.06 else 0.0
         x = r * ca * 0.96 * (1.0 - 0.06 * t * t * ca * ca)
         y = r * sa * 1.05
-        # the brim rolls up at the sides and dips a little front and back
         return Vector((x, y, z + 0.062 * t * t * abs(ca) ** 3 - 0.014 * t * t * sa * sa))
 
     body = h.part("body", "Hat_Black")
@@ -435,12 +434,12 @@ def build_cowboy():
         x = r * ca * lerp(0.86, 0.90, t)
         y = r * sa * lerp(1.10, 1.0, t)
         side = ca * ca
-        z2 = z + 0.15 * t * t * side ** 1.5 - 0.018 * t * t * sa * sa      # sides curled up, front and back dipped
+        z2 = z + 0.15 * t * t * side ** 1.5 - 0.018 * t * t * sa * sa
         x *= 1.0 - 0.20 * t * t * side
         if not brim:
             w = smooth01((z - 0.19) / 0.10)
-            x *= 1.0 - 0.32 * w * smooth01(-y / 0.14)                      # the crown pinched at the front
-            z2 -= 0.05 * w * math.exp(-(x / 0.05) ** 2) * (0.55 + 0.45 * smooth01(0.5 - y / 0.3))   # the centre crease
+            x *= 1.0 - 0.32 * w * smooth01(-y / 0.14)
+            z2 -= 0.05 * w * math.exp(-(x / 0.05) ** 2) * (0.55 + 0.45 * smooth01(0.5 - y / 0.3))
         return Vector((x, y, z2))
 
     body = h.part("body", "Hat_Leather")
@@ -552,12 +551,11 @@ def build_crown():
         u = ((a + pi / 2) * NPT / (2 * pi)) % 1.0
         return HV + (HP - HV) * (1.0 - abs(2.0 * u - 1.0)) ** 1.4
 
-    # the wall: a band whose top rises into the points, flaring outward with height
     wall = h.part("wall", "Hat_Gold")
     loops = []
     c = 0.004
     for j in range(N):
-        a = 2 * pi * j / N - pi / 2 + pi / NPT      # a point at the front
+        a = 2 * pi * j / N - pi / 2 + pi / NPT
         ht = height(a)
         f = lambda z: FL * z
         sec = [(RI, 0.0), (RO - c, 0.0), (RO + f(c), c), (RO + f(ZB), ZB), (RO + f(ht - c), ht - c), (RO + f(ht) - c, ht),
@@ -625,7 +623,6 @@ def build_viking():
     rim.revolve(ring, n=32, closed=True)
     rim.commit(50)
 
-    # two straps over the dome, front to back and side to side (the second a little lower where they cross)
     for label, a, top, deep in (("strap fb", -pi / 2, 0.011, -0.015), ("strap lr", 0.0, 0.006, -0.011)):
         strap = h.part(label, "Hat_Bronze")
         d = Vector((cos(a), sin(a), 0.0))
@@ -666,7 +663,6 @@ def build_viking():
             rivet("rivet%d" % k, d * q.x + Vector((0, 0, q.y)), d * n.x + Vector((0, 0, n.y)))
             k += 1
 
-    # the horns: out of the sides, curving up to a point
     for sx in (1.0, -1.0):
         ctrl = [Vector((0.19 * sx, 0, 0.165)), Vector((0.39 * sx, 0, 0.125)), Vector((0.47 * sx, 0, 0.30)), Vector((0.39 * sx, 0, 0.52))]
         ts = [0.0, 0.07, 0.16, 0.27, 0.39, 0.51, 0.63, 0.74, 0.84, 0.92, 0.97, 1.0]
@@ -705,7 +701,7 @@ def build_chef():
     puff = h.part("puff", "Hat_ChefWhite")
     profile = [(0, 0.14), (0.20, 0.14)] + catmull([(0.225, 0.19), (0.25, 0.225), (0.315, 0.275), (0.36, 0.345), (0.358, 0.42),
                                                    (0.31, 0.485), (0.22, 0.525), (0.11, 0.545), (0.0, 0.55)], sub=2)
-    profile = [p for k, p in enumerate(profile) if k < 4 or k % 2 == 0 or k > len(profile) - 4]   # thin the long run
+    profile = [p for k, p in enumerate(profile) if k < 4 or k % 2 == 0 or k > len(profile) - 4]
     puff.revolve(profile, n=PLEATS * 4, deform=shape)
     puff.commit(60)
     return h, None
@@ -724,7 +720,7 @@ def build_wizard():
                       (RC + 0.012, 0.036), (0, 0.036), n=2), n=40, deform=flop)
     brim.commit(40)
 
-    # the cone: circles along a spine that leans back and droops at the tip, with a few crumples where it bends
+    # the cone: circles along a spine that leans back, drooping at the tip
     ctrl = [Vector((0, 0, 0.012)), Vector((0, 0, 0.42)), Vector((0.02, 0.05, 0.76)), Vector((0.09, 0.30, 0.66))]
     ts = [0.0, 0.035, 0.08, 0.15, 0.22, 0.29, 0.36, 0.43, 0.50, 0.57, 0.64, 0.71, 0.78, 0.84, 0.90, 0.95, 1.0]
     pts = [bez(ctrl, t) for t in ts]

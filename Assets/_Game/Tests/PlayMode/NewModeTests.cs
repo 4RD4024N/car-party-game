@@ -241,7 +241,7 @@ namespace CarParty.Tests
             Assert.AreEqual(RedLightMode.Green, net.Phase, "it starts on green");
             Vector3 start = player.transform.position;
             player.Teleport(start + new Vector3(0f, 0f, 60f), Quaternion.identity);
-            // At worst a long first green, amber, a faked green and amber again: ~16 s.
+            // worst case ~16 s: long green, amber, fake green, amber
             yield return Wait.Until(() => net.Phase == RedLightMode.Red, 20f, "red");
             yield return new WaitForSeconds(0.6f);
             Assert.IsTrue(player.InputEnabled, "standing still on red is fine");

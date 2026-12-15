@@ -64,7 +64,6 @@ namespace CarParty.CombatGen.EditorTools
                     combine.Add(new CombineInstance { mesh = mesh, subMeshIndex = sub, transform = model.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix });
                     var own = sceneMaterials.TryGetValue(filter.name, out var found) ? found : renderer ? renderer.sharedMaterials : null;
                     var material = own != null && own.Length > 0 ? own[Mathf.Min(sub, own.Length - 1)] : null;
-                    // the old map's CityPalette becomes the track palette too
                     bool city = material && material.name == "CityPalette";
                     materials.Add(Bare(material) || city ? AssetDatabase.LoadAssetAtPath<Material>(PalettePath) : material);
                 }
@@ -138,7 +137,6 @@ namespace CarParty.CombatGen.EditorTools
                     Join(weld[t[i]], weld[t[i + 2]]);
                 }
             }
-            // each piece's box
             var boxes = new Dictionary<int, Bounds>();
             for (int i = 0; i < n; i++)
             {
@@ -187,7 +185,6 @@ namespace CarParty.CombatGen.EditorTools
                 best = pair.Key;
             }
 
-            // the kept group, its vertices renumbered
             var remap = new int[n];
             for (int i = 0; i < n; i++) remap[i] = -1;
             var keep = new List<int>();
@@ -251,7 +248,6 @@ namespace CarParty.CombatGen.EditorTools
 
         static readonly Dictionary<string, Dictionary<string, Material[]>> sceneCache = new();
 
-        // object name → materials, as the old map scene has them
         static Dictionary<string, Material[]> Materials(string scenePath)
         {
             if (string.IsNullOrEmpty(scenePath)) return new Dictionary<string, Material[]>();

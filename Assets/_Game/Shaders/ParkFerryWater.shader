@@ -1,4 +1,4 @@
-// ferry terminal harbour water (Map_Park_Ferry): Map Water's sea cut down to a calm basin at dusk, plus the harbour's lamps glinting on the ripples, each in its own colour
+// harbour water: Map Water's sea cut down to a calm dusk basin, plus the lamps glinting on the ripples in their own colours
 // one pass after the opaque things; needs the pipeline's depth and opaque textures (PC_RPAsset has both)
 Shader "CarParty/ParkFerry Water"
 {
@@ -139,7 +139,6 @@ Shader "CarParty/ParkFerry Water"
                 half3 sky = lerp(lerp(unity_FogColor.rgb, _SkyZenith.rgb, 0.35), _SkyZenith.rgb, saturate(abs(r.y) * 1.7));
                 color = lerp(color, sky, saturate(fresnel * _Reflection));
 
-                // the sun's path keeps its sparkle far off
                 float3 h = normalize(sun.direction + v);
                 float spec = pow(saturate(dot(glitter, h)), _Gloss);
                 color += sunColour * (smoothstep(0.25, 0.7, spec) * _Glint * shadow * lerp(1, 0.6, far));

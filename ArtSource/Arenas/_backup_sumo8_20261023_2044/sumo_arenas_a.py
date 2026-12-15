@@ -8,7 +8,6 @@ from sumo_lib import *
 def new_meta(nn, tag):
     return dict(nn=nn, name=tag, road=[], solid=[], deco=[], rot=[], brk=[], env=[], island=[], obstacles=[], flush_ok=[])
 
-# ------------------------------------------------------------ 01 DOHYO
 def a01(nn, root, ctx):
     tag = "dohyo"
     N, R = 64, 18.0
@@ -44,7 +43,6 @@ def a01(nn, root, ctx):
     meta.update(spawns=spawns, hill=(0, 0, 0.0), rmax=R, top=0.08)
     return meta
 
-# ------------------------------------------------------------ 02 HEXAGON
 def a02(nn, root, ctx):
     tag = "hexagon"
     R = 22.0
@@ -122,7 +120,6 @@ def a02(nn, root, ctx):
     meta.update(spawns=spawns, hill=(0, 0, 0.6), rmax=R, top=1.5)
     return meta
 
-# ------------------------------------------------------------ 03 CROSS
 def cross_outline():
     base = [(10, -5), (20, -5), (26, -7), (26, 7), (20, 5), (10, 5), (10, 10)]
     out = []

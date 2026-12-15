@@ -113,7 +113,7 @@ def floor(mb):
     b2(mb, -0.3, 0.3, -0.55, 0.55, 0.0, 0.014, C["steel_d"], skip=("-z",))
     for k in range(5):
         b2(mb, -0.24, 0.24, -0.44 + k * 0.2, -0.36 + k * 0.2, 0.014, 0.02, C["ink"], skip=("-z",))
-    # tyre streaks across the aisle (+6 mm), oil spots (+8 mm)
+    # tyre streaks +6 mm, oil spots +8 mm
     for y, x0, x1 in ((-1.7, -2.6, -0.5), (-1.25, -2.4, -0.2), (1.1, 0.5, 2.7), (1.55, 0.3, 2.45)):
         tube_pts = [(x0, y), ((x0 + x1) / 2, y + 0.14), (x1, y - 0.03)]
         L, Rr = miter(tube_pts, 0.1, False)
@@ -150,7 +150,7 @@ def wall(mb, tag):
         y1 = Y0 + (Y1 - Y0) * (k + 1) / n
         rf(mb, "x", 1, 0.02, y0, y1, 0.0, 0.5, C["yellow"] if k % 2 else C["black"])
     mb.face([(0, Y0, 0.5), (0.02, Y0, 0.5), (0.02, Y1, 0.5), (0, Y1, 0.5)], C["black"], hint=(0, 0, 1))
-    # pipes under the ceiling, a thin conduit at knee height; open ends: the next tile carries them on
+    # pipes under the ceiling, conduit at knee height; open ends, next tile continues
     pipe_y(mb, 0.13, 8.45, Y0, Y1, 0.12, 8, C["rust"])
     pipe_y(mb, 0.09, 8.05, Y0, Y1, 0.08, 8, C["copper"])
     pipe_y(mb, 0.05, 1.32, Y0, Y1, 0.03, 6, C["steel_m"])
@@ -311,7 +311,7 @@ def bay(mb):
     for s in (-1, 1):
         x0, x1 = sorted((s * 1.72, s * 1.86))
         b2(mb, x0, x1, PY0, PY1, T, 0.34, C["steel"], top=C["steel_l"], skip=("-z",))
-    # chevrons on the plate's nose (+6 mm), the fan's foot plate stays clear
+    # chevrons on the nose, +6 mm
     for k in range(5):
         x = -1.75 + k * 0.72
         mb.face([(x, 2.0, T + 0.006), (x + 0.3, 2.0, T + 0.006), (x + 0.48, 2.3, T + 0.006), (x + 0.18, 2.3, T + 0.006)], C["yellow"], hint=(0, 0, 1))
@@ -369,7 +369,6 @@ def rotor(mb):
             return (r * math.cos(a + da), r * math.sin(a + da))
         pts = [P(0.12, -0.5), P(0.5, -0.2), P(0.5, 0.28), P(0.12, 0.5)]
         y0 = -0.04 + 0.016 * i - 0.03
-        # each blade a thin slab: top and bottom faces at their own y, so none shares a plane
         mb.face([(p[0], y0 + 0.05, p[1]) for p in pts], C["orange"] if i == 0 else C["steel_l"], hint=(0, 1, 0))
         mb.face([(p[0], y0, p[1]) for p in pts], C["steel_m"], hint=(0, -1, 0))
     n = 8
@@ -379,7 +378,7 @@ def rotor(mb):
         mb.face([(ring[k][0], -H, ring[k][1]), (ring[j][0], -H, ring[j][1]), (ring[j][0], H, ring[j][1]), (ring[k][0], H, ring[k][1])], C["red"], away=(0, 0, 0))
     mb.face([(p[0], H, p[1]) for p in ring], C["steel_l"], hint=(0, 1, 0))
     mb.face([(p[0], -H, p[1]) for p in ring], C["steel_d"], hint=(0, -1, 0))
-    # the blades' reach defines the box: tip plates at 0.5
+    # blade reach sets the box: tip plates at 0.5
     b2(mb, -0.5, -0.48, -0.02, 0.02, -0.03, 0.03, C["steel_l"], skip=())
 
 def neon_board(mb):
@@ -420,7 +419,7 @@ def tube_b(mb):
 def poster_base(mb, col):
     W, H = 0.6, 0.85
     rf(mb, "y", 1, 0.0, -W, W, -H, H, col)
-    rf(mb, "y", -1, -0.006, -W, W, -H, H, C["slab_d"])  # (thin back, off the wall)
+    rf(mb, "y", -1, -0.006, -W, W, -H, H, C["slab_d"])
     for sx in (-1, 1):
         for sz in (-1, 1):
             x, z = sx * (W - 0.11), sz * (H - 0.11)
@@ -548,7 +547,6 @@ def screen(mb):
     b2(mb, -W, W, -D, D, -H, -iz, C["steel_d"], skip=("-y",))
     b2(mb, -W, -ix, -D, D, -iz, iz, C["steel_d"], skip=("-y", "+z", "-z"))
     b2(mb, ix, W, -D, D, -iz, iz, C["steel_d"], skip=("-y", "+z", "-z"))
-    # bolted corner plates, proud of the frame's front by 5 mm; the D of the box stays with them
     for sx in (-1, 1):
         for sz in (-1, 1):
             xa, xb = sorted((sx * (W - 0.14), sx * (W - 0.02)))

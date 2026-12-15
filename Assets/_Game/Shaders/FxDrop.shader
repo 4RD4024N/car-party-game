@@ -1,5 +1,5 @@
-// FxLibrary blob particles (paint, oil, water, lava, snow flakes; particle colour paints it): wet and glossy, lit by sun, sky and lamps; _Crust cools it, _HotColor glows it early
-// reads blob vertex streams: TEXCOORD0.z age, .w the particle's random number
+// blob particles (paint, oil, water, lava, snow), wet and glossy; _Crust cools, _HotColor glows early
+// blob streams: TEXCOORD0.z age, .w random
 Shader "CarParty/Fx Drop"
 {
     Properties
@@ -130,7 +130,6 @@ Shader "CarParty/Fx Drop"
                 half3 sky = GlossyEnvironmentReflection(reflect(-view, n), positionWS, half(1.0 - gloss), half(1.0), GetNormalizedScreenSpaceUV(i.positionCS));
                 rgb = rgb * (1.0 - mirror * 0.6) + sky * mirror;
 
-                // brightest face-on, gone under the crust
                 rgb += albedo * _Emission * (1.0 - skin) * (0.55 + 0.45 * saturate(dot(n, view)));
 
                 half cooling = 1.0 - i.shAge.a;
@@ -156,7 +155,7 @@ Shader "CarParty/Fx Drop"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            // same cbuffer as forward, so the SRP Batcher takes every pass
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor, _HotColor;
                 half _Gloss, _Glint, _Reflect, _Wrap, _Emission, _Crust;
@@ -178,7 +177,7 @@ Shader "CarParty/Fx Drop"
             #pragma fragment MapDepthFrag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            // same cbuffer as forward, so the SRP Batcher takes every pass
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor, _HotColor;
                 half _Gloss, _Glint, _Reflect, _Wrap, _Emission, _Crust;

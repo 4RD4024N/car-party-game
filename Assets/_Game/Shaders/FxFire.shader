@@ -1,5 +1,5 @@
-// flame (FxKind.Fire: boost and rocket jets, burning wrecks, blast licks), additive so it only lightens; the particle colour picks the gas
-// reads FxLibrary's smoke vertex streams; without the extra ones it burns without tearing
+// flame (jets, burning wrecks, blast licks), additive; the particle colour picks the gas
+// needs FxLibrary smoke streams; without the extra ones it burns without tearing
 Shader "CarParty/Fx Fire"
 {
     Properties
@@ -105,14 +105,13 @@ Shader "CarParty/Fx Fire"
                 float2 swirl = Noise2(q) + 0.5 * Noise2(q * 2.2 + 5.1) - 0.75;
                 float tear = Noise2(q * 1.8 + 9.0).x;
 
-                // kept inside the tile, so the swirl never pulls in the neighbouring frame
+                // kept inside the tile, no pull from the next frame
                 float2 warped = clamp(local + swirl * _Warp * (0.5 + age), 0.004, 0.996);
                 half3 tex = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, (floor(cellA) + warped) / tiles, uvDx, uvDy).rgb;
                 half3 next = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, (floor(cellB) + warped) / tiles, uvDx, uvDy).rgb;
                 tex = lerp(tex, next, i.params.x);
                 half heat = max(tex.r, max(tex.g, tex.b));
 
-                // faint parts go first, leaving a few bright tongues
                 half erode = _Erosion * smoothstep(0.15, 1.0, age);
                 half left = saturate((heat - tear * erode * 0.6) / 0.2 + (1.0 - erode));
 
@@ -122,7 +121,6 @@ Shader "CarParty/Fx Fire"
                 rgb += heat * heat * heat * peak * _Core * lerp(gas / max(peak, 1e-4), half3(1.0, 1.0, 1.0), 0.7);
                 rgb *= left * (1.0 - _Flicker * (0.5 - Noise2(float2(_Time.y * 11.0 + seed, seed)).x));
 
-                // soft particle fade, thins right in front of the camera
                 float raw = SampleSceneDepth(GetNormalizedScreenSpaceUV(i.positionCS));
                 float sceneZ = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(raw, _ZBufferParams) : LinearDepthToEyeDepth(raw);
                 float thisZ = LinearEyeDepth(positionWS, GetWorldToViewMatrix());

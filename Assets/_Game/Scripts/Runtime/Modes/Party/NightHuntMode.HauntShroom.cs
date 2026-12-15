@@ -20,7 +20,7 @@ namespace CarParty.Modes
             patrol.AddRange(forest.Patrol);
         }
 
-        // A bot pushed up a lookout comes back down (the first line of GetBotGoal).
+        // a bot pushed up a lookout comes back down
         bool ShroomBotRoute(NetworkPlayer bot, out BotGoal goal)
         {
             goal = BotGoal.None;
@@ -29,7 +29,7 @@ namespace CarParty.Modes
             return true;
         }
 
-        // A hider in a spore cloud is not found by a hunting bot unless it is right there or given away.
+        // spore cloud hides from hunting bots unless close or given away
         bool ShroomHidden(NetworkPlayer hider, float distance) =>
             shroomRig && distance > 8f && hider.RevealedFor <= 0f && shroomRig.InSpore(hider.transform.position);
 

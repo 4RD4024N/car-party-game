@@ -7,14 +7,9 @@ carwheels.py. Wheelbase, tracks, tyre size and bounding box are those of the mod
 
 Blender: Z up, front -Y, car's left +X, metres, ground Z=0.
 
-How this body is drawn: the outline in the top view (the Guide) is the bare body at its fold line - the nose's
-face, the flanks, the tail's lower face. What stands out of it is an OUTWARD (negative) offset in the sections (the
-spoiler's lip, the nose's edge, the tail leaning out to the deck) or a region raised out of the skin (the arch
-extensions, the skirt). Below the fold the flank stands upright, above it it leans in: nothing on the front wings,
-the doors' upper halves, and all the way up the rear wings. There the section does not turn into glass at the
-doors' height but runs straight on up as the air box's wall; the step between the cabin's last section and the
-box's first, one station wide, is the air box's mouth. The fold runs low along the doors and up over the rear
-wheel, so the arch extension has an upright face to stand on, as wide as the tyre is.
+Body: the top-view outline (the Guide) is the bare body at its fold line. Outward (negative) section offsets
+make the lip, nose edge and tail lean; below the fold the flank is upright, above it leans in, except the rear
+wings, which run straight up as the air box's wall.
 """
 import bpy, bmesh, math, sys, os
 import numpy as np

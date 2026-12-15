@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The wadi's layout (x, z from the courtyard's middle; y from the field's level).</summary>
+    /// <summary>The wadi's layout (x, z from the courtyard's middle; y from the field's level)</summary>
     public static class KingDesertWadiData
     {
-        /// <summary>The ground's sections, south to north: z, x rim left, x bed left, x bed right, x rim right, the bed's y.</summary>
+        /// <summary>Ground sections, south to north: z, x rim left, bed left, bed right, rim right, bed y</summary>
         public static readonly float[,] Rows =
         {
             { -87.000f, -6.600f, -6.500f, 6.500f, 6.600f, 0.000f },
@@ -66,7 +66,7 @@ namespace CarParty.Modes
         public const float BridgeYaw = 144.726f;
         public const float NavReach = 24.0f;
 
-        /// <summary>x, z, yaw: counter to the wadi.</summary>
+        /// <summary>x, z, yaw: counter to the wadi</summary>
         public static readonly Vector3[] Stalls =
         {
             new Vector3(14.36f, -3.26f, 52.10f), new Vector3(25.52f, 0.98f, 41.80f), new Vector3(29.69f, 33.39f, -30.60f),
@@ -76,7 +76,7 @@ namespace CarParty.Modes
             new Vector3(0.60f, -26.88f, 309.90f), new Vector3(11.41f, -31.70f, 324.90f)
         };
 
-        /// <summary>x, z, yaw: the rock's proud face (local +X) to the bed.</summary>
+        /// <summary>x, z, yaw: the rock's face (local +X) to the bed</summary>
         public static readonly Vector3[] Banks =
         {
             new Vector3(9.32f, -1.93f, -126.40f), new Vector3(14.67f, 2.28f, -130.50f), new Vector3(19.18f, 33.36f, 138.20f),
@@ -121,7 +121,7 @@ namespace CarParty.Modes
 
         public const float RockWidth = 2.8f, RockHeight = 2.6f, RockDepth = 2.2f;
 
-        /// <summary>A dust devil's beat along the bed (x, z); the other one's is this through the middle.</summary>
+        /// <summary>A dust devil's beat along the bed (x, z)</summary>
         public static readonly Vector2[] DevilPath =
         {
             new Vector2(9.40f, 7.00f), new Vector2(11.69f, 9.00f), new Vector2(13.87f, 11.20f), new Vector2(15.77f, 13.60f),
@@ -129,7 +129,7 @@ namespace CarParty.Modes
             new Vector2(14.89f, 27.60f), new Vector2(12.83f, 29.90f)
         };
 
-        /// <summary>The bots' road points, x, y, z; checked against BotNavGraph's sweep (see the script).</summary>
+        /// <summary>Bot road points x, y, z; checked against BotNavGraph's sweep</summary>
         public static readonly Vector3[] Nav =
         {
             new Vector3(0.00f, -1.70f, 0.00f), new Vector3(9.40f, -1.70f, 7.00f), new Vector3(-9.40f, -1.70f, -7.00f),

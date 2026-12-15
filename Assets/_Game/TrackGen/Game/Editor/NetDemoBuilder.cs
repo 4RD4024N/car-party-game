@@ -16,9 +16,8 @@ using Object = UnityEngine.Object;
 namespace CarParty.TrackGen.Game.EditorTools
 {
     /// <summary>
-    /// One scene to try the cars over the network in, and a build of only that scene: the Playground's own systems (menu,
-    /// rooms, cars) with a small circuit and a sumo ring inside it. Everyone drives freely in the room; the one mode left
-    /// (Derby) needs no map scene of its own.
+    /// One scene to try the cars over the network, and a build of only it: a small circuit with a sumo ring inside.
+    /// Derby, the one mode left, needs no map scene of its own.
     /// </summary>
     public static class NetDemoBuilder
     {
@@ -376,7 +375,6 @@ namespace CarParty.TrackGen.Game.EditorTools
                 // slope, then the flat bit between the straight rim and the round edge
                 new Vector3(-x, 0f, foot), new Vector3(-x, h, rim), new Vector3(x, h, rim), new Vector3(x, 0f, foot),
                 new Vector3(-x, h - 0.004f, rim), new Vector3(-x, h - 0.004f, edge), new Vector3(x, h - 0.004f, edge), new Vector3(x, h - 0.004f, rim),
-                // sides
                 new Vector3(-x, 0f, foot), new Vector3(-x, 0f, edge), new Vector3(-x, h, edge), new Vector3(-x, h, rim),
                 new Vector3(x, 0f, foot), new Vector3(x, 0f, edge), new Vector3(x, h, edge), new Vector3(x, h, rim),
             };

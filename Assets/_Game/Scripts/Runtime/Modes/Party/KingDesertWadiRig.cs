@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Local-only motion over the wadi: flags, leaning palms, vultures, dust devils; also owns what the layout made at run time.</summary>
+    /// <summary>Local-only motion over the wadi: flags, palms, vultures, dust devils; owns what the layout made at run time</summary>
     public sealed class KingDesertWadiRig : MonoBehaviour
     {
-        const float DevilSpeed = 2.6f, DevilSpin = 420f, DevilMiddle = 2f; // m/s along its beat, degrees/s, its box's middle over the field (bed -2 .. 6)
+        const float DevilSpeed = 2.6f, DevilSpin = 420f, DevilMiddle = 2f; // m/s, degrees/s, box middle over the field (bed -2 .. 6)
 
         readonly List<(Transform pole, Quaternion rest, float phase)> flags = new();
         readonly List<(Transform foot, Quaternion rest, float phase)> palms = new();

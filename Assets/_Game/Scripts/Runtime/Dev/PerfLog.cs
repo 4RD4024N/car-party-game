@@ -80,8 +80,7 @@ namespace CarParty.Dev
             triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             gcAlloc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             usedMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
-            // Each script's Update/FixedUpdate/LateUpdate only gets its own marker while the profiler runs.
-            UnityEngine.Profiling.Profiler.enabled = true;
+                UnityEngine.Profiling.Profiler.enabled = true;
             AddNewMarkers();
 
             var loop = PlayerLoop.GetCurrentPlayerLoop();
@@ -94,7 +93,7 @@ namespace CarParty.Dev
             lastFrameStart = windowStart = clock.Elapsed.TotalMilliseconds;
         }
 
-        // Script markers only exist once their method has run, so new ones are picked up every window.
+        // script markers appear once their method has run, so rescan every window
         void AddNewMarkers()
         {
             handles.Clear();

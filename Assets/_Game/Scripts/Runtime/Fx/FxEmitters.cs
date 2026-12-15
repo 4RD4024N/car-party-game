@@ -62,7 +62,6 @@ namespace CarParty.Fx
             main.startSpeed = new ParticleSystem.MinMaxCurve(14f, 18f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            // white-hot at the bell, gas colour further out
             main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(color, Color.white, 0.7f), Color.Lerp(color, new Color(0.35f, 0.4f, 0.9f), 0.3f));
             Cone(fire, 4f, 0.06f);
             Rate(fire, 160f);

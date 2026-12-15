@@ -1,7 +1,6 @@
-// car tyre (CarVisuals.DressTrim puts it on a wheel's tyre material, one copy per wheel): matt rubber with ribbed sidewalls,
-// road dust that gathers towards the rim of the wall and in the tread, mud clumps when filthy,
-// and a tread scrubbed dark and shiny by sliding (_Scrub from CarDirt). drawn in the wheel's own space, so it turns with it
-// _Axle and _Hub come from the tyre's bounds: its thin axis, its middle and its radius
+// car tyre (CarVisuals.DressTrim, one copy per wheel): matt rubber, ribbed sidewalls, dust, mud clumps
+// tread scrubbed dark and shiny by sliding (_Scrub from CarDirt); drawn in the wheel's own space
+// _Axle and _Hub from the tyre's bounds: thin axis, middle, radius
 Shader "CarParty/Car Tyre"
 {
     Properties
@@ -77,9 +76,9 @@ Shader "CarParty/Car Tyre"
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv).rgb * _BaseColor.rgb;
                 half smoothness = _Smoothness;
 
-                // where on the tyre: wall 1 on the sidewalls, 0 on the tread; r 0 at the hub, 1 at the tread
+                // wall 1 on sidewalls, 0 on tread; r 0 at hub, 1 at tread
                 float wall = 0.5, r = 1.0;
-                // metres per object unit, so the noise is the same size on any model
+                // metres per object unit
                 float unit = 1.0;
                 if (_Hub.w > 1e-5)
                 {
@@ -95,25 +94,21 @@ Shader "CarParty/Car Tyre"
                 float fine = Noise3(p * 70.0 + 8.7);
                 float px = length(fwidth(v.positionWS));
 
-                // rubber is never one flat black; the walls carry fine moulded ribs
                 albedo *= 0.88 + 0.24 * fine;
                 float ribs = sin(r * 150.0) * smoothstep(0.62, 0.7, r) * (1.0 - smoothstep(0.93, 0.98, r));
                 float height = wall * ribs * 0.0004;
                 smoothness += wall * 0.06;
 
-                // sliding rubs the tread clean, dark and shiny
                 float scrub = saturate(_Scrub) * tread * (0.7 + 0.3 * mid);
                 albedo *= 1.0 - scrub * 0.3;
                 smoothness = lerp(smoothness, 0.5, scrub);
 
                 if (_Dirt > 0.001)
                 {
-                    // tyres are dusty long before the body is
                     float d = sqrt(_Dirt);
                     float dustWall = d * smoothstep(0.55, 1.0, r) * (0.45 + 0.55 * mid);
                     float dustTread = d * 0.75 * (0.5 + 0.5 * fine) * (1.0 - scrub);
                     float dust = lerp(dustTread, dustWall, wall);
-                    // clumps of mud stuck to the wall once the car is filthy
                     float clump = smoothstep(0.62, 0.72, mid + (fine - 0.5) * 0.3 + (_Dirt - 1.0) * 0.5) * wall * smoothstep(0.5, 0.8, r);
                     float cover = saturate(max(dust * 0.85, clump));
                     half3 mud = lerp(DryDirt(_DirtColor.rgb), _DirtColor.rgb * 0.6, clump) * (0.85 + 0.3 * fine);

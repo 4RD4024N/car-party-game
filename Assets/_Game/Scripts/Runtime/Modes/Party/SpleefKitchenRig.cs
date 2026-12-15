@@ -6,10 +6,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Giant kitchen moving parts (oven glow, the heat line, melting drips, steam), read only from replicated cells:
-    /// the host labels the warning cells of a heat line, their deadline is when they melt. No colliders
-    /// </summary>
+    /// <summary>Giant kitchen moving parts (oven glow, heat line, drips, steam), read from replicated cells: a warning cell's deadline is when it melts. No colliders</summary>
     public sealed class SpleefKitchenRig : MonoBehaviour
     {
         const float TileLift = 0.06f;

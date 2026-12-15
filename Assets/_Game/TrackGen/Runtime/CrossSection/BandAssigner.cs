@@ -157,7 +157,6 @@ namespace CarParty.TrackGen
                     var o = line.samples[j];
                     Vector3 d = p - o.position;
                     if (Mathf.Abs(d.y) > levelGap) continue;
-                    // skip our own stretch
                     float reachOther = Mathf.Max(o.widthLeft, o.widthRight);
                     if (line.Separation(self, j) < 3f * (reachOther + 20f)) continue;
                     float along = Vector3.Dot(d, o.tangent);

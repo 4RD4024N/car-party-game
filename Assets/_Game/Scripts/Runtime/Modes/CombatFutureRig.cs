@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Combat race "Gelecek Şehri": maglev trains, light hoops, halo and air taxis on local clocks (no car contact), plus the tube's magnetic pull on a car.</summary>
+    /// <summary>Combat race "Gelecek Şehri": maglev trains, hoops and air taxis on local clocks, plus the tube's magnetic pull.</summary>
     public class CombatFutureRig : MonoBehaviour
     {
         [SerializeField] Vector3 tubeA, tubeB;

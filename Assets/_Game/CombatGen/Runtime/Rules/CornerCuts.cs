@@ -61,8 +61,8 @@ namespace CarParty.CombatGen
                 if (cell.segment < 0 || cell.pastRoad > Corridor) return false;      // off course: the corridor brings it back
                 float ground = build.land.GroundAt(p.x, p.z);
                 if (Mathf.Abs(ground - p.y) > MaxRise) return false;                   // a berm, a ditch, a bank
-                if (build.land.SlopeAt(p.x, p.z) > MaxSlope) return false;             // too steep to drive across
-                if (!build.occupancy.Free(new Vector2(p.x, p.z), 0.9f)) return false;  // a tree or a rock in the way
+                if (build.land.SlopeAt(p.x, p.z) > MaxSlope) return false;
+                if (!build.occupancy.Free(new Vector2(p.x, p.z), 0.9f)) return false;
             }
             return true;
         }

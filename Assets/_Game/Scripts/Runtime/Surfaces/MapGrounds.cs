@@ -4,8 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Surfaces
 {
-    /// <summary>The ground of every triangle of the modelled maps whose whole floor is one mesh (grass, path and sand in one collider).
-    /// Written by Car Party > Surfaces > Bake Map Grounds from the models' palette colours; a collider is known by its mesh.</summary>
+    /// <summary>Per-triangle ground of maps whose floor is one mesh; baked by Car Party > Surfaces > Bake Map Grounds</summary>
     public class MapGrounds : ScriptableObject
     {
         public const string ResourcePath = "DriveSurfaces/MapGrounds";

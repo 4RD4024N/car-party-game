@@ -387,8 +387,7 @@ namespace CarParty.Audio
             // at idle the on-throttle row comes in half way, under the shut-throttle idle take
             float idleBody = 0.5f * (1f - Mathf.Clamp01(revs / 0.25f));
             float x = rec.Sample(rpm, Mathf.Max(load, idleBody), recordPitch, sampleRate);
-            // the simulation is too even: every firing gets the synth's strength (cylinder imbalance, rough burns,
-            // misfires, limiter cuts), eased over about a firing so it lumps rather than clicks
+            // simulation is too even: firings take the synth's strength, eased over a firing so it lumps, not clicks
             fireLevel += (fireTarget - fireLevel) * Mathf.Min(1f, fireRate * 1.5f / sampleRate);
             // uneven, but no hiccup dips: a misfire only dents the note
             float lumps = Mathf.Clamp(1f + (fireLevel - 1f) * 0.9f * roughness, 0.55f, 1.5f) * (1f + 0.1f * wander * roughness);

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Mini-game wiring: GameSystems with its modes, the ball's physics material and the race gates.</summary>
+    /// <summary>Mini-game wiring: GameSystems modes, ball physics material, race gates</summary>
     public static partial class PrototypeBuilder
     {
         static GameObject NewGameSystems()
@@ -17,7 +17,7 @@ namespace CarParty.EditorTools
             return systems;
         }
 
-        /// <summary>Adds a mode with its round spawns and serialized settings (name → float/int/bool/Object/Object[]).</summary>
+        /// <summary>Adds a mode with round spawns and serialized settings (name → float/int/bool/Object/Object[])</summary>
         static T AddMode<T>(GameObject systems, Transform[] spawns, params (string name, object value)[] settings) where T : GameMode
         {
             var mode = systems.AddComponent<T>();
@@ -73,7 +73,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        /// <summary>Gate arches in driving order (first is start / finish), each facing along the way between its neighbours; returns centres and banners</summary>
+        /// <summary>Gate arches in driving order (first is start/finish), facing along their neighbours; returns centres and banners</summary>
         static (Transform[] gates, Renderer[] banners) BuildRaceGates(IReadOnlyList<Vector3> positions)
         {
             var poses = new Pose[positions.Count];
@@ -89,7 +89,7 @@ namespace CarParty.EditorTools
             return BuildRaceGates("RaceGates", poses, halfWidths);
         }
 
-        /// <summary>Gate arches at <paramref name="poses"/> in driving order, pillars <paramref name="halfWidths"/> from the centre, under a new root</summary>
+        /// <summary>Gate arches at poses, pillars halfWidths from centre, under a new root</summary>
         static (Transform[] gates, Renderer[] banners) BuildRaceGates(string rootName, IReadOnlyList<Pose> poses, IReadOnlyList<float> halfWidths)
         {
             var pillar = CreateMaterial("GatePillar", new Color(0.2f, 0.2f, 0.24f), 0.3f);
@@ -114,7 +114,7 @@ namespace CarParty.EditorTools
                 var gate = Marker(i == 0 ? "Gate_Start" : $"Gate_{i}", root, poses[i].position, poses[i].rotation);
                 gates[i] = gate;
 
-                // pillars are only a look: nothing in them stops a car
+                // pillars are visual only
                 for (int side = -1; side <= 1; side += 2)
                 {
                     var post = Solid(PrimitiveType.Cylinder, "Pillar", gate, new Vector3(side * halfWidth, height * 0.5f, 0f), Vector3.zero,

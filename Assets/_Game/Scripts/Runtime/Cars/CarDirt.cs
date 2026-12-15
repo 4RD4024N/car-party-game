@@ -29,7 +29,7 @@ namespace CarParty.Cars
         const float HeatPerBraking = 1f / 600f, RearShare = 0.6f;
         // cools on its own, faster in the wind of driving
         const float CoolPerSecond = 0.07f, CoolPerSpeed = 0.004f;
-        // dust for the heat put in: a rim is dark after some forty-five hard stops
+        // a rim is dark after some forty-five hard stops
         const float DustPerHeat = 1f / 45f;
         static readonly Color RoadGrime = new(0.34f, 0.28f, 0.21f);
 

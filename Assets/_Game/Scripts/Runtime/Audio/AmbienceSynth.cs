@@ -48,10 +48,7 @@ namespace CarParty.Audio
         Thunder,
     }
 
-    /// <summary>
-    /// Map ambience made in code (no audio files): loops of filtered noise and tones, and short calls. Pure maths on arrays,
-    /// so it runs off the main thread; <see cref="MapAmbience"/> turns the arrays into clips.
-    /// </summary>
+    /// <summary>Map ambience made in code; pure array maths, safe off the main thread (<see cref="MapAmbience"/> makes clips)</summary>
     public static class AmbienceSynth
     {
         public const int Rate = 22050;
@@ -91,8 +88,6 @@ namespace CarParty.Audio
                 return band;
             }
         }
-
-        // ---------------------------------------------------------------- loops
 
         /// <summary>A seamless loop (tail crossfaded into head), its rms set so loops sit at like levels</summary>
         public static float[] Loop(AmbienceLoop kind, int seed)
@@ -496,8 +491,6 @@ namespace CarParty.Audio
                 s[i] = lp + g.N() * 0.02f;
             }
         }
-
-        // ---------------------------------------------------------------- calls
 
         /// <summary>One take of a call (peak 0.8)</summary>
         public static float[] Call(AmbienceCall kind, int seed)

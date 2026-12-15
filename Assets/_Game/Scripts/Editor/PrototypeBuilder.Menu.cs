@@ -4,13 +4,13 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>The Car Party menu: whole jobs, each running its steps in order; steps stay public for batch mode</summary>
+    /// <summary>Car Party menu: whole jobs; steps stay public for batch mode</summary>
     public static partial class PrototypeBuilder
     {
         const string GetReadyToPlayMenu = "Car Party/Get Ready To Play";
         const string GetReadyToPlayPending = "CarParty.GetReadyToPlayPending";
 
-        /// <summary>Compiles pending code, opens the Playground and does the upkeep now; unsaved scenes are offered for saving</summary>
+        /// <summary>Compiles, opens the Playground and runs the upkeep; offers saving unsaved scenes</summary>
         [MenuItem(GetReadyToPlayMenu, priority = -10)]
         public static void GetReadyToPlay()
         {
@@ -42,7 +42,7 @@ namespace CarParty.EditorTools
             SessionState.EraseBool(GetReadyToPlayPending);
             if (EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer) return;
 
-            // opened first: the upkeep puts back whatever was open
+            // open first: the upkeep restores whatever was open
             EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
             upkeepFailed = false;
             carsDue = playgroundDue = driftPortDue = true;
@@ -56,11 +56,11 @@ namespace CarParty.EditorTools
             else Debug.Log($"[CarParty] {result}.");
         }
 
-        /// <summary>After new art (ArtSource to FBX): rebuilds every modelled place, dresses the props, re-bakes the car bodies</summary>
+        /// <summary>After new art: rebuilds modelled places, dresses props, re-bakes car bodies</summary>
         [MenuItem("Car Party/Update Playground From Models", priority = 0)]
         public static void ApplyNewArt()
         {
-            // these open and save scenes: unsaved changes in the open one are offered for saving first
+            // opens and saves scenes: offers saving unsaved changes first
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             AddArenasToPlayground();
             AddCombatRaceToPlayground();
@@ -71,7 +71,7 @@ namespace CarParty.EditorTools
             RebakeCarBodies();
         }
 
-        /// <summary>After car models changed: re-fits them, writes back tunings and lamp rigs, re-bakes bodies</summary>
+        /// <summary>After car model changes: re-fits, writes tunings and lamp rigs, re-bakes bodies</summary>
         [MenuItem("Car Party/Cars/Rebuild Cars", priority = 1)]
         public static void RebuildCars()
         {
@@ -82,7 +82,7 @@ namespace CarParty.EditorTools
             RebakeCarBodies();
         }
 
-        /// <summary>Logs the city, arenas and car models, checks the lamp rigs and renders the car previews.</summary>
+        /// <summary>Logs city, arenas and car models, checks lamp rigs, renders car previews</summary>
         [MenuItem("Car Party/Cars/Check Models", priority = 20)]
         public static void CheckModels()
         {
@@ -93,7 +93,7 @@ namespace CarParty.EditorTools
             RenderCarModelPreviews();
         }
 
-        /// <summary>Everything from nothing: car prefab, network root, scenes, build settings, then every modelled place</summary>
+        /// <summary>Everything from nothing: car prefab, network root, scenes, build settings, modelled places</summary>
         [MenuItem("Car Party/Rebuild Everything From Scratch", priority = 40)]
         public static void RebuildEverything()
         {

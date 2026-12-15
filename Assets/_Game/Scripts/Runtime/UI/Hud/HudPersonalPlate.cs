@@ -33,8 +33,7 @@ namespace CarParty.UI.Hud
             schedule.Execute(Animate).Every(16);
         }
 
-        // a place won or lost: the figure slides in from where it came (up from below for a place won), swollen and in
-        // green or red, and settles back to white
+        // a place won or lost: the figure slides in, swollen, green or red, then settles
         const float SlideSeconds = 0.32f, ColourSeconds = 0.9f;
         static readonly Color Won = new(0.47f, 0.93f, 0.63f), Lost = new(1f, 0.44f, 0.39f);
         int shownTrend, moveWay;

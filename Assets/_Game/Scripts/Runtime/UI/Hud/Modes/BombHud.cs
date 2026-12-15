@@ -9,7 +9,6 @@ namespace CarParty.UI.Hud
     /// <summary>Red vignette while this machine's car holds a bomb, pulsing faster as the fuse burns down.</summary>
     public sealed class BombHud
     {
-        // beat quickens over the fuse's last seconds
         const float UrgentSeconds = 10f;
 
         float flash;

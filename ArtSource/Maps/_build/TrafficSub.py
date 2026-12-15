@@ -25,7 +25,6 @@ HILL_A = "#4C7A38"; HILL_B = "#3F7A3A"; HILL_C = "#579940"; HILL_D = "#4A7838"; 
 
 
 def extrude_x(mb, poly, x0, x1, col, caps=True, cap_col=None):
-    """A prism along X from a (y, z) polygon."""
     n = len(poly)
     cy = sum(p[0] for p in poly) / n
     cz = sum(p[1] for p in poly) / n
@@ -38,7 +37,6 @@ def extrude_x(mb, poly, x0, x1, col, caps=True, cap_col=None):
 
 
 def extrude_y(mb, poly, y0, y1, col, caps=True, cap_col=None, cap_back=True):
-    """A prism along Y from an (x, z) polygon."""
     n = len(poly)
     cx = sum(p[0] for p in poly) / n
     cz = sum(p[1] for p in poly) / n
@@ -64,7 +62,6 @@ def gable_x(mb, x0, x1, y0, y1, z0, zr, roof, wall, ov=0.4, th=0.14):
 
 
 def gable_y(mb, x0, x1, y0, y1, z0, zr, roof, wall, ov=0.3, th=0.12, front_only=False, ov_y=None):
-    """The same with its ridge along Y (a porch or a wing facing the street)."""
     ovy = ov if ov_y is None else ov_y
     xc = (x0 + x1) / 2
     slope = (zr - z0) / ((x1 - x0) / 2)
@@ -116,7 +113,6 @@ def win_y(mb, y, s, xc, z0, z1, w, frame=WHITE, shutter=None, mull=True, glass=G
 
 
 def win_x(mb, x, s, yc, z0, z1, w, frame=WHITE, glass=GLASS):
-    """A window on a wall facing +X (s=1) or -X (s=-1)."""
     sk = ("-x",) if s > 0 else ("+x",)
 
     def lx(a, b):
@@ -380,7 +376,6 @@ def cyl_y_disc(mb, x, y, z, r, s, face, hand):
 
 
 def wheel_x(mb, x0, x1, y, z, r):
-    """A wheel on an axle across X, a tyre and a hub."""
     n = 10
     p = [(y + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
     extrude_x(mb, p, x0, x1, RUBBER)
@@ -537,7 +532,6 @@ def bleacher(mb):
 
 
 def lathe(mb, cx, cy, prof, n, col, rot=0.0):
-    """A body of revolution from (r, z) points, bottom to top."""
     zm = sum(p[1] for p in prof) / len(prof)
     for k in range(len(prof) - 1):
         (r0, z0), (r1, z1) = prof[k], prof[k + 1]

@@ -242,12 +242,10 @@ def plan_bays():
     BAYS.clear(); ROWS.clear()
     for s, tag in ((1, "e"), (-1, "w")):
         x0, dx = s * 5.6, s * BAY_W
-        # the zone: a row along each long fence, a double row back to back down its middle (the gates' cross aisle between the halves)
         add_row("zone north " + tag, x0, 32.5, dx, 0, 11, (0, 1))
         add_row("zone mid a " + tag, x0, 19.5, dx, 0, 8, (0, -1))
         add_row("zone mid b " + tag, x0, 13.5, dx, 0, 8, (0, 1))
         add_row("zone south " + tag, x0, 0.5, dx, 0, 11, (0, -1))
-        # long stay: nose to the zone's south fence, then the double row
         add_row("fence " + tag, x0, -7.5, dx, 0, 8, (0, 1))
         add_row("long a " + tag, x0, -33.0, dx, 0, 12, (0, -1))
         add_row("long b " + tag, x0, -39.0, dx, 0, 12, (0, 1))
@@ -259,7 +257,6 @@ def right_of(ix, iy):
 
 SPAWNS = []
 def plan_spawns():
-    # the drop-off lanes in front of the terminal, the middle ones first
     SPAWNS.clear()
     for x in (-10.0, 10.0, -30.0, 30.0, -50.0, 50.0):
         SPAWNS.append((x, 41.5, 1.0, 0.0))
@@ -382,7 +379,6 @@ def verify_plan():
         for t in SPAWNS[i + 1:]:
             spawn_gap = min(spawn_gap, math.hypot(s[0] - t[0], s[1] - t[1]))
             if math.hypot(s[0] - t[0], s[1] - t[1]) < 6.5: errors.append("spawns too close %s %s" % (s, t))
-    # nothing stands in a gate's way
     for q in solids:
         if q[4] in ("fence", "gate post", "ticket machine"): continue
         for name, c, a, n in GATES:
@@ -396,7 +392,6 @@ def verify_plan():
                 closest_bays=round(closest, 3), closest_spawns=round(spawn_gap, 3), spawn_to_solid=round(spawn_solid, 3),
                 spawn_to_bay_middle=round(spawn_bay, 3), overlaps=0)
 
-# the lot
 
 FLOOR_XS = [-90.0, -77.0, -66.0, -55.0, -44.0, -33.0, -22.0, -11.0, 0.0, 11.0, 22.0, 33.0, 44.0, 55.0, 66.0, 77.0, 90.0]
 FLOOR_YS = [-58.0, -49.5, -42.0, -30.0, -20.5, -10.5, -4.0, 3.5, 10.5, 16.5, 22.5, 29.5, 36.0, 43.0, WALK_Y, 58.0]
@@ -461,11 +456,9 @@ def build_paint(root):
         out.append(tuple(cur))
         for a, b in out:
             strip(lines, (rx * c + ix * a, ry * c + iy * a), (rx * c + ix * b, ry * c + iy * b), 0.12, Z, WHITE)
-    # the double rows' spines, the wall rows' head lines
     for s in (1, -1):
         strip(lines, (s * 4.0, 16.5), (s * 29.6, 16.5), 0.14, Z, YELLOW)
         strip(lines, (s * 4.0, -36.0), (s * 42.4, -36.0), 0.14, Z, YELLOW)
-    # drop-off lanes: a broken line between them, a yellow no-waiting line at the kerb, zebras from the walk to the zone
     ZEBRAS = (-22.0, 22.0)
     def clear(x0, x1):
         return all(x1 < z - 2.6 or x0 > z + 2.6 for z in ZEBRAS)
@@ -483,13 +476,11 @@ def build_paint(root):
         while y < 49.6:
             rect(lines, zx - 2.2, zx + 2.2, y, y + 0.55, Z, WHITE)
             y += 1.1
-    # the spine road's middle line, broken
     x = -42.0
     while x < 42.0:
         if abs(x + 1.5) > 6.0: strip(lines, (x, -15.5), (x + 3.0, -15.5), 0.12, Z, WHITE)
         x += 7.0
 
-    # decals: lane arrows, keep-clear hatching at the gates, blue bays, drains and manholes, slab joints on the concrete
     for x, y, dx in ((-22.0, 26.0, 1), (22.0, 26.0, 1), (-22.0, 7.0, -1), (22.0, 7.0, -1), (-30.0, -46.0, 1), (30.0, -46.0, 1),
                      (-30.0, -26.8, -1), (30.0, -26.8, -1), (-18.0, -13.2, -1), (18.0, -17.8, 1), (-60.0, 41.6, 1), (60.0, 46.9, -1)):
         arrow(decal, x, y, dx, 0, DECAL_Z, WHITE)
@@ -511,7 +502,7 @@ def build_paint(root):
              + [(-40.0, 26.0), (40.0, 7.0), (-70.0, 4.0), (70.0, 4.0), (0.0, -27.0)]
     for i, (x, y) in enumerate(drains):
         if y > 50.0:
-            rect(decal, x - 0.7, x + 0.7, y + 0.03, y + 0.25, DECAL_Z, DARK)       # a kerb gully in the gutter
+            rect(decal, x - 0.7, x + 0.7, y + 0.03, y + 0.25, DECAL_Z, DARK)
         elif i % 2 == 0:
             rect(decal, x - 0.45, x + 0.45, y - 0.3, y + 0.3, DECAL_Z, STEEL_DK)
             for k in range(4):
@@ -523,7 +514,6 @@ def build_paint(root):
         for y0, y1 in ((36.3, 43.0), (43.0, 50.3)):
             if all(abs(x - z) > 2.4 for z in ZEBRAS) and abs(x) > 0.1:
                 strip(seams, (x + (0.0 if y0 < 40 else 5.5), y0), (x + (0.0 if y0 < 40 else 5.5), y1), 0.05, SEAM_Z, CONC_D)
-    # row marks on the floor: a colour for the lot's part, as many bars as the row's number (no letters)
     for x, y, col, count in ((-41.6, 32.5, BLUE, 1), (-36.0, 19.5, BLUE, 2), (-36.0, 13.5, BLUE, 3), (-41.6, 0.5, BLUE, 4),
                              (41.6, 32.5, BLUE, 1), (36.0, 19.5, BLUE, 2), (36.0, 13.5, BLUE, 3), (41.6, 0.5, BLUE, 4),
                              (-32.6, -7.5, ORANGE, 1), (32.6, -7.5, ORANGE, 1), (-48.2, -33.0, GREEN, 1), (48.2, -33.0, GREEN, 1),
@@ -534,7 +524,6 @@ def build_paint(root):
             bx = x - (count - 1) * 0.17 + k * 0.34
             rect(marks, bx - w / 2, bx + w / 2, y - 0.5, y + 0.5, MARK_Z, WHITE)
 
-    # tar seams: sealed cracks wandering over the asphalt, one a floor cell so no two cross
     cells = [(i, j) for i in range(1, len(FLOOR_XS) - 2) for j in range(1, 12)]
     RND.shuffle(cells)
     for i, j in cells[:46]:
@@ -555,7 +544,6 @@ def build_bay_parts(root):
         ang = math.atan2(ry, rx)
         sx, sy = x + ix * (BAY_D / 2 - 0.5), y + iy * (BAY_D / 2 - 0.5)
         obox(mb, sx, sy, ang, 0.9, 0.12, 0.0, 0.12, CURB, top=PAVE, skip=("-z",))
-        # the bay's lamp on a slim post at its head
         px, py = x + ix * 2.85 + rx * 1.35, y + iy * 2.85 + ry * 1.35
         obox(mb, px, py, ang, 0.04, 0.04, 0.0, 2.1, STEEL_DK, skip=("-z", "+z"))
         obox(mb, px, py, ang, 0.22, 0.22, 2.44, 2.5, DARK)
@@ -589,7 +577,6 @@ def build_walls(root):
             mb.face([(p0[0], p0[1], 0.9), (p1[0], p1[1], 0.9), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], (STEEL, "8A8D92")[cnt % 2], hint=hin)
             mb.face([(q0[0], q0[1], 0), (q1[0], q1[1], 0), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], STEEL, hint=hout)
             mb.face([(p0[0], p0[1], WALL_H), (p1[0], p1[1], WALL_H), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], STEEL_DK, hint=UP)
-            # the leaning top: a band from the fence's middle up and in
             m0 = ((p0[0] + q0[0]) / 2, (p0[1] + q0[1]) / 2)
             m1 = ((p1[0] + q1[0]) / 2, (p1[1] + q1[1]) / 2)
             lean = [(m0[0], m0[1], WALL_H), (m1[0], m1[1], WALL_H), (m1[0] + nx * 0.45, m1[1] + ny * 0.45, WALL_H + 0.5), (m0[0] + nx * 0.45, m0[1] + ny * 0.45, WALL_H + 0.5)]
@@ -598,7 +585,6 @@ def build_walls(root):
             if s > 0:
                 cx, cy = p0[0] + nx * 0.05, p0[1] + ny * 0.05
                 obox(mb, cx, cy, ang, 0.08, 0.05, 0.9, WALL_H + 0.08, STEEL_DK, skip=("-z",))
-            # a rail along the panels' middle, proud of them
             r0 = (p0[0] + (p1[0] - p0[0]) * 0.03 + nx * 0.03, p0[1] + (p1[1] - p0[1]) * 0.03 + ny * 0.03)
             r1 = (p0[0] + (p1[0] - p0[0]) * 0.97 + nx * 0.03, p0[1] + (p1[1] - p0[1]) * 0.97 + ny * 0.03)
             mb.face([(r0[0], r0[1], 1.9), (r1[0], r1[1], 1.9), (r1[0], r1[1], 2.0), (r0[0], r0[1], 2.0)], STEEL_DK, hint=hin)
@@ -644,11 +630,9 @@ def build_gates(root):
         for s in (1, -1):
             u0, u1 = sorted((s * e0, s * e1))
             B(solid, u0, u1, -0.25, 0.25, 0.0, 1.25, YELLOW, top=STEEL_DK, chamfer=True)
-            # black bands round the post, 1 cm proud, and the gantry's leg up from it
             for z in (0.25, 0.75):
                 B(deco, u0 - 0.01, u1 + 0.01, -0.26, 0.26, z, z + 0.22, DARK, skip=("+z", "-z"))
             B(deco, s * (e0 + 0.17), s * (e0 + 0.33), -0.08, 0.08, 1.25, 4.7, STEEL_DK, skip=("-z", "+z"))
-        # the gantry's beam and its signal heads: the lenses' dark backs here, their lights in the glow parts
         B(deco, -e1 + 0.1, e1 - 0.1, -0.12, 0.12, 4.7, 4.95, STEEL_DK)
         B(deco, -1.75, 1.75, -0.1, 0.1, 3.7, 4.7, DARK, skip=("+z",))
         stop, go = MB(), MB()
@@ -659,7 +643,6 @@ def build_gates(root):
                 ring = [P(u + 0.4 * math.cos(2 * math.pi * k / 10) * s, v, 4.2 + 0.4 * math.sin(2 * math.pi * k / 10)) for k in range(10)]
                 deco.face(ring, "2A2A2E", hint=hn)
             v2, v3 = s * 0.125, s * 0.14
-            # stop: a red disc with a white bar; go: a green arrow pointing down
             stop.face([P(-0.85 * s + 0.36 * math.cos(2 * math.pi * k / 10) * s, v2, 4.2 + 0.36 * math.sin(2 * math.pi * k / 10)) for k in range(10)], "F23333", hint=hn)
             stop.face([P(-0.85 * s - 0.25, v3, 4.14), P(-0.85 * s + 0.25, v3, 4.14), P(-0.85 * s + 0.25, v3, 4.26), P(-0.85 * s - 0.25, v3, 4.26)], WHITE, hint=hn)
             g = 0.85 * s
@@ -667,7 +650,6 @@ def build_gates(root):
             go.face([P(g - 0.3, v2, 4.18), P(g + 0.3, v2, 4.18), P(g, v2, 3.88)], "33E65C", hint=hn)
         stop.build("DECO_ParkAirport_glow_stop_%s" % name, parent=root)
         go.build("DECO_ParkAirport_glow_go_%s" % name, parent=root)
-        # the arm's housing on the zone side of one post, and the arm from its pivot to a rest on the other post
         B(solid, -e1 + 0.02, -e0 - 0.02, -0.78, -0.3, 0.0, 1.15, ORANGE, top=STEEL_DK, chamfer=True)
         B(deco, e0 + 0.08, e0 + 0.2, -0.62, -0.46, 0.0, 0.92, STEEL_DK, skip=("-z",))
         B(deco, e0 + 0.02, e0 + 0.26, -0.66, -0.42, 0.92, 0.96, STEEL_DK)
@@ -683,14 +665,12 @@ def build_gates(root):
             if k > 0: skip.append(("-x" if a[0] > 0 else "+x") if a[0] != 0 else ("-y" if a[1] > 0 else "+y"))
             if k < 6: skip.append(("+x" if a[0] > 0 else "-x") if a[0] != 0 else ("+y" if a[1] > 0 else "-y"))
             box(boom, x0, x1, y0, y1, -0.06, 0.06, (RED, WHITE)[k % 2], skip=tuple(skip))
-        # its counterweight behind the pivot
         p, q = (-a[0] * 0.55, -a[1] * 0.55), (-a[0] * 0.02, -a[1] * 0.02)
         box(boom, min(p[0], q[0]) - (0.07 if a[0] == 0 else 0), max(p[0], q[0]) + (0.07 if a[0] == 0 else 0),
             min(p[1], q[1]) - (0.07 if a[1] == 0 else 0), max(p[1], q[1]) + (0.07 if a[1] == 0 else 0), -0.1, 0.1, STEEL_DK)
         pivot = P(-e0 - 0.1, -0.54, 1.02)
         boom.build("DECO_ParkAirport_boom_%s" % name, loc=pivot, parent=root)
         mk("MK_GATE_%s" % name, (c[0], c[1], 0.0), rotz_deg=face_dir_deg(n[0], n[1]), parent=root)
-    # ticket machines on their plinths: a screen, a slot, a little roof
     glow = MB()
     for x, y, f in machines():
         cbox(solid, x - 0.42, x + 0.42, y - 0.42, y + 0.42, 0.0, 0.14, CURB, top=PAVE)
@@ -817,12 +797,10 @@ def build_walk(root):
         solid.face([(a, y0 - WALK_LIP, 0.0), (b, y0 - WALK_LIP, 0.0), (b, y0, WALK_H), (a, y0, WALK_H)], CURB, hint=UP)
         solid.face([(a, y0, WALK_H), (b, y0, WALK_H), (b, y0 + 1.1, WALK_H), (a, y0 + 1.1, WALK_H)], ("B9B8B0", CURB)[i % 2], hint=UP)
         solid.face([(a, y0 + 1.1, WALK_H), (b, y0 + 1.1, WALK_H), (b, y1, WALK_H), (a, y1, WALK_H)], (PAVE, "D0CFC8")[i % 2], hint=UP)
-    # the canopy's struts: a foot on the walk, two arms up to the roof
     for x, y in STRUTS:
         box(solid, x - 0.3, x + 0.3, y - 0.3, y + 0.3, WALK_H, WALK_H + 0.45, CONC_D, top=STEEL_DK, skip=("-z",))
         beam(solid, (x, y, WALK_H + 0.45), (x, 50.2, 8.55), 0.2, WHITE)
         beam(solid, (x, y, WALK_H + 0.45), (x, 56.2, 10.0), 0.16, WHITE)
-    # bollards along the kerb, between the struts
     x = -84.0
     while x <= 84.0:
         if all(abs(x - z) > 2.4 for z in (-22.0, 22.0)):
@@ -830,7 +808,6 @@ def build_walk(root):
             cylinder(deco, x, WALK_Y + 0.45, 0.125, WALK_H + 0.6, WALK_H + 0.7, 6, YELLOW)
         x += 6.0
     for rx, ry in RACKS:
-        # a shelter: two hoops, a tinted roof, a back rail; the trolleys nested under it
         for sx in (-2.6, 2.6):
             for sy in (-0.8, 0.8):
                 box(solid, rx + sx - 0.05, rx + sx + 0.05, ry + sy - 0.05, ry + sy + 0.05, WALK_H, 2.2, STEEL_DK, skip=("-z", "+z"))
@@ -842,12 +819,10 @@ def build_walk(root):
     trolley(deco, 12.4, 52.9, 1)
     trolley(deco, 61.0, 53.8, -1)
     for bx_ in (-60.0, -36.0, -12.0, 12.0, 36.0, 60.0):
-        # a bench: slats on two feet, a back
         for f in (-0.8, 0.8):
             box(deco, bx_ + f - 0.05, bx_ + f + 0.05, 55.2, 55.7, WALK_H, 0.58, STEEL_DK, skip=("-z",))
         box(deco, bx_ - 1.0, bx_ + 1.0, 55.15, 55.72, 0.58, 0.64, "6E4A2A")
         box(deco, bx_ - 1.0, bx_ + 1.0, 55.74, 55.8, 0.7, 1.05, "6E4A2A")
-        # a bin beside it, a planter on the other side
         cylinder(deco, bx_ + 1.7, 55.4, 0.26, WALK_H, 0.95, 8, STEEL_DK, top=DARK)
         cbox(solid, bx_ - 3.2, bx_ - 1.8, 54.9, 55.9, WALK_H, 0.7, CONC, top="3A7A3A")
         tree_crown(deco, bx_ - 2.5, 55.4, 0.7, 1.5, 0.55, LEAF)
@@ -867,7 +842,6 @@ def build_terminal(root):
     solid, deco, glass, glow, roof = MB(), MB(), MB(), MB(), MB()
     X = TERM_X
     box(solid, -XW - 1.0, XW + 1.0, TERM_Y0, TERM_Y1, 0.0, TERM_H, "3A3C41", skip=("-z", "+z"))
-    # glazing in one sheet (the shader cuts its panes), a stone plinth under it, fins and transoms proud of it
     glass.face([(-XW - 0.6, GLASS_Y, 0.75), (XW + 0.6, GLASS_Y, 0.75), (XW + 0.6, GLASS_Y, 9.9), (-XW - 0.6, GLASS_Y, 9.9)], GLASS, hint=(0, -1, 0))
     box(deco, -XW - 0.62, XW + 0.62, GLASS_Y - 0.12, TERM_Y0, WALK_H, 0.75, CONC, top=CURB, skip=("-z", "+y"))
     doors = (-36.0, 0.0, 36.0)
@@ -878,14 +852,12 @@ def build_terminal(root):
         x += 4.0
     for z in (3.9, 6.9):
         box(deco, -XW - 0.6, XW + 0.6, GLASS_Y - 0.1, GLASS_Y - 0.01, z, z + 0.12, STEEL_LT, skip=("+y",))
-    # the doors: a dark portal standing out of the glazing, lit from inside, a coloured lintel over each
     for i, d in enumerate(doors):
         box(deco, d - 3.2, d + 3.2, GLASS_Y - 0.9, GLASS_Y - 0.02, WALK_H, 3.6, "26262E", top=STEEL_DK, skip=("-z", "+y"))
         fy = GLASS_Y - 0.92
         for a, b in ((d - 2.7, d - 0.06), (d + 0.06, d + 2.7)):
             glow.face([(a, fy, WALK_H + 0.08), (b, fy, WALK_H + 0.08), (b, fy, 2.9), (a, fy, 2.9)], "FFF2BF", hint=(0, -1, 0))
         box(deco, d - 3.2, d + 3.2, GLASS_Y - 1.3, GLASS_Y - 0.92, 3.05, 3.5, (BLUE, ORANGE, GREEN)[i], skip=("+y",))
-        # the plane sign over the door: a silhouette, no words
         sz = 0.9
         cz = 4.6
         fy2 = GLASS_Y - 0.33
@@ -893,7 +865,6 @@ def build_terminal(root):
         sil = [(0.0, 0.75), (0.1, 0.35), (0.75, -0.1), (0.75, -0.28), (0.1, -0.05), (0.07, -0.5), (0.28, -0.68), (0.28, -0.8), (0.0, -0.7),
                (-0.28, -0.8), (-0.28, -0.68), (-0.07, -0.5), (-0.1, -0.05), (-0.75, -0.28), (-0.75, -0.1), (-0.1, 0.35)]
         glow.face([(d + px * sz, fy2, cz + pz * sz) for px, pz in sil], WHITE, hint=(0, -1, 0))
-    # the roof: a thin wing, its lip over the forecourt, rising along the hall and arched across it
     def top(x, y):
         return roof_z(y) + 1.6 * math.cos(math.pi * x / (2 * (X + 16.0)))
     xs = [-X - 8.0 + (2 * X + 16.0) * k / 12 for k in range(13)]
@@ -914,9 +885,7 @@ def build_terminal(root):
             ya, yb = ROOF_YS[j], ROOF_YS[j + 1]
             t = 0.35 if j == 0 else 0.55
             roof.face([(x, ya, top(x, ya) - t), (x, yb, top(x, yb) - 0.55), (x, yb, top(x, yb)), (x, ya, top(x, ya))], STEEL_LT, hint=(s, 0, 0))
-    # behind the glazing's top: the hall's wall up to the roof, so nothing shows between them
     box(deco, -XW - 1.0, XW + 1.0, TERM_Y0, TERM_Y0 + 0.4, TERM_H, 12.0, "3A3C41", skip=("-z", "+z", "+y"))
-    # plant on the roof's back, the piers out to the stands, their glazing and jet bridges
     for x in (-52.0, -20.0, 24.0, 56.0):
         cbox(deco, x - 3.0, x + 3.0, 80.0, 85.0, top(x, 82.0) - 0.4, top(x, 82.0) + 1.4, STEEL, top=STEEL_DK)
     for s in (1, -1):
@@ -928,7 +897,6 @@ def build_terminal(root):
         gx = s * 190.1
         glass.face([(gx, 67.0, 2.6), (gx, 81.0, 2.6), (gx, 81.0, 5.8), (gx, 67.0, 5.8)], GLASS, hint=(s, 0, 0))
         for bx_ in (s * 120.0, s * 165.0):
-            # a jet bridge from the pier's south face out to its stand
             box(deco, bx_ - 1.5, bx_ + 1.5, 44.0, 65.9, 3.6, 6.4, "C9CDD2", top=STEEL, skip=("+y", "-y"))
             box(deco, bx_ - 1.7, bx_ + 1.7, 41.5, 44.0, 3.4, 6.6, STEEL, top=STEEL_DK)
             cylinder(deco, bx_, 46.0, 0.35, GROUND_Z, 3.6, 8, STEEL_DK)
@@ -953,7 +921,6 @@ def build_tower(root):
     band(3.6, GROUND_Z, 3.2, 3.0, (CONC, C_CONC_A))
     band(3.2, 3.0, 2.6, 29.0, (WHITE, "E6E6EA"))
     band(2.6, 29.0, 5.4, 32.0, ("D9D9D3", "C9CDD2"))
-    # the gallery: a slab, its rail
     band(5.4, 32.0, 6.3, 32.0, (STEEL_DK,))
     band(6.3, 32.0, 6.3, 32.3, (STEEL,))
     mb.face(ring(6.3, 32.3), STEEL_DK, hint=UP)
@@ -965,7 +932,6 @@ def build_tower(root):
         mb.face([inner_a[i], inner_a[j], inner_b[j], inner_b[i]], STEEL_LT, hint=(x - inner_a[i][0], y - inner_a[i][1], 0))
     for px, py, _ in ring(6.15, 0.0):
         box(mb, px - 0.03, px + 0.03, py - 0.03, py + 0.03, 32.3, 33.3, STEEL_LT, skip=("-z", "+z"))
-    # the cab: panes leaning out, a sill under them, a thick roof with a red edge
     band(5.0, 32.3, 5.0, 33.0, ("D9D9D3",))
     band(5.0, 33.0, 5.9, 36.0, (GLASS,), m=glass)
     cab = ring(5.92, 36.0)
@@ -976,7 +942,6 @@ def build_tower(root):
     mb.face(ring(6.2, 36.0), STEEL_LT, hint=DOWN)
     band(6.2, 36.5, 4.0, 37.1, ("C9CDD2", "B6BDC4"))
     mb.face(ring(4.0, 37.1), STEEL, hint=UP)
-    # windows up the shaft: a dark slit a face, 2 cm proud
     for k in (0, 2, 4, 6):
         a = math.pi / 8 + (k + 0.5) * 2 * math.pi / n
         c, s = math.cos(a), math.sin(a)
@@ -984,7 +949,6 @@ def build_tower(root):
             r = (3.2 + (2.6 - 3.2) * (z + 1.0 - 3.0) / 26.0) * math.cos(math.pi / n) + 0.03
             px, py = x + c * r, y + s * r
             mb.face([(px - s * 0.35, py + c * 0.35, z), (px + s * 0.35, py - c * 0.35, z), (px + s * 0.35, py - c * 0.35, z + 2.0), (px - s * 0.35, py + c * 0.35, z + 2.0)], GLASS, hint=(c, s, 0))
-    # aerials, the radar's pedestal, the beacon
     cylinder(mb, x, y, 0.5, 37.1, 38.4, 8, STEEL_DK, top=DARK)
     cylinder(mb, x + 2.4, y - 1.2, 0.07, 37.1, 43.0, 6, STEEL_DK, top=DARK)
     cylinder(mb, x - 2.2, y + 1.6, 0.05, 37.1, 41.0, 6, STEEL_DK, top=DARK)
@@ -994,7 +958,6 @@ def build_tower(root):
     b = glow.build("DECO_ParkAirport_glow_beacon", parent=root)
     radar = MB()
     box(radar, -0.16, 0.16, -0.16, 0.16, 0.0, 0.7, STEEL_DK, skip=("-z",))
-    # a curved bar of a reflector, in three flat leaves, and its feed horn
     for a0, a1 in ((-2.6, -0.9), (-0.9, 0.9), (0.9, 2.6)):
         y0, y1 = 0.25 * a0 * a0 * 0.12, 0.25 * a1 * a1 * 0.12
         hull(radar, [(a0, -y0 - 0.5, 0.7), (a1, -y1 - 0.5, 0.7), (a1, -y1 - 0.5, 2.0), (a0, -y0 - 0.5, 2.0)],
@@ -1023,13 +986,11 @@ def airliner(mb, cx, cy, heading, tail, cowl, z0=TARMAC_Z):
             mb.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], col, away=mid)
     mb.face(rings[0], WHITE, hint=(ca, sa, 0))
     mb.face(rings[-1], tail, hint=(-ca, -sa, 0))
-    # the cabin's window line and a stripe under it, on the flat of each side, 1.5 cm proud
     for s in (1, -1):
         y = s * (2.0 * math.cos(math.pi / 12) + 0.015)
         hn = (-sa * s, ca * s, 0)
         mb.face([W(13.0, y, 3.66), W(-7.0, y, 3.66), W(-7.0, y, 3.98), W(13.0, y, 3.98)], "24303B", hint=hn)
         mb.face([W(13.4, y, 3.3), W(-7.3, y, 3.3), W(-7.3, y, 3.5), W(13.4, y, 3.5)], tail, hint=hn)
-        # wing, winglet, engine and its pylon, tailplane, main gear
         hull(mb, [W(3.6, s * 1.7, 3.05), W(-3.2, s * 1.7, 3.05), W(-6.0, s * 17.0, 3.78), W(-4.4, s * 17.0, 3.78)],
              [W(3.6, s * 1.7, 2.45), W(-3.2, s * 1.7, 2.45), W(-6.0, s * 17.0, 3.62), W(-4.4, s * 17.0, 3.62)], "E6E6EA", "C9CDD2")
         hull(mb, [W(-4.5, s * 16.95, 3.7), W(-5.9, s * 16.95, 3.7), W(-6.5, s * 17.2, 5.5), W(-5.8, s * 17.2, 5.5)],
@@ -1052,7 +1013,6 @@ def airliner(mb, cx, cy, heading, tail, cowl, z0=TARMAC_Z):
              [W(-1.2, s * 2.7, 0.9), W(-1.9, s * 2.7, 0.9), W(-1.9, s * 3.0, 0.9), W(-1.2, s * 3.0, 0.9)], STEEL)
         hull(mb, [W(-0.9, s * 2.35, 1.1), W(-2.2, s * 2.35, 1.1), W(-2.2, s * 3.35, 1.1), W(-0.9, s * 3.35, 1.1)],
              [W(-0.9, s * 2.35, 0.0), W(-2.2, s * 2.35, 0.0), W(-2.2, s * 3.35, 0.0), W(-0.9, s * 3.35, 0.0)], DARK)
-    # the fin, the nose gear
     hull(mb, [W(-12.2, 0.22, 5.4), W(-17.8, 0.22, 5.2), W(-19.4, 0.08, 12.0), W(-17.6, 0.08, 12.0)],
          [W(-12.2, -0.22, 5.4), W(-17.8, -0.22, 5.2), W(-19.4, -0.08, 12.0), W(-17.6, -0.08, 12.0)], tail)
     hull(mb, [W(13.2, -0.1, 1.9), W(12.9, -0.1, 1.9), W(12.9, 0.1, 1.9), W(13.2, 0.1, 1.9)],
@@ -1084,7 +1044,6 @@ def build_bus_stop(root):
     cbox(solid, x0, x1, y0, y1, 0.38, 1.25, WHITE, top=WHITE)
     box(solid, x0 + 0.06, x1 - 0.12, y0 + 0.05, y1 - 0.05, 1.25, 2.55, "24303B", skip=("-z", "+z"))
     cbox(solid, x0, x1, y0, y1, 2.55, 3.05, WHITE, top="E6E6EA")
-    # pillars between its windows, a stripe along its flanks, lamps, a roof pod, the wheels
     for k in range(6):
         px = x0 + 0.3 + k * (2 * hl - 0.9) / 5
         for y, s in ((y0 + 0.04, -1), (y1 - 0.04, 1)):
@@ -1100,7 +1059,6 @@ def build_bus_stop(root):
         for wy in (y0 + 0.16, y1 - 0.16):
             hcyl(deco, (wx, wy, 0.5), "y", 0.5, 0.15, 12, "1A1A1C", cap="5A5F66")
     box(deco, x0 + 0.5, x1 - 0.5, y0 + 0.25, y1 - 0.25, 0.3, 0.4, DARK, skip=("+z",))
-    # the shelter: posts, a roof, a glazed back, a bench; a pole with the stop's sign (a disc, no words)
     ix0, ix1, iy0, iy1 = ISLES[-1][:4]
     sx0, sx1, sy = ix0 + 4.0, ix1 - 6.0, iy0 + 0.9
     for x in (sx0, (sx0 + sx1) / 2, sx1):
@@ -1157,7 +1115,6 @@ def build_entry(root):
         cylinder(deco, x, y, 0.26, 0.0, 0.8, 8, YELLOW, top=YELLOW)
     cbox(deco, 80.5, 87.4, ENTRY_Y0 - 1.6, ENTRY_Y1 + 1.6, 4.6, 5.0, WHITE, top="C9CDD2")
     box(deco, 80.44, 80.5, ENTRY_Y0 - 1.4, ENTRY_Y1 + 1.4, 4.66, 4.94, BLUE, skip=("+x",))
-    # the wall's ends at the gap, and the bollards between them
     for y in (ENTRY_Y0 - 0.25, ENTRY_Y1 + 0.25):
         cbox(solid, XW - 0.15, XW + WALL_T + 0.15, y - 0.3, y + 0.3, 0.0, WALL_H + 0.3, CONC, top=STEEL_DK)
     y = ENTRY_Y0 + 0.9
@@ -1167,7 +1124,6 @@ def build_entry(root):
     return (solid.build("SOLID_ParkAirportEntry", parent=root), deco.build("DECO_ParkAirportEntry_trim", parent=root),
             glass.build("DECO_ParkAirport_glass_entry", parent=root))
 
-# the world outside
 
 def build_tarmac(root):
     """Apron, taxiways, runway and the road in, one level over the ground; their markings a level over that."""
@@ -1175,7 +1131,6 @@ def build_tarmac(root):
     Z, M = TARMAC_Z, FARMARK_Z
     def slab(x0, x1, y0, y1, col):
         mb.face([(x0, y0, Z), (x1, y0, Z), (x1, y1, Z), (x0, y1, Z)], col, hint=UP)
-    # the aprons either side of the lot (the stands), the apron behind the hall, the taxiways out, the runway
     slab(-250.0, -XW - 1.0, -30.0, 57.2, "9A9A94")
     slab(XW + 1.0, 250.0, -10.0, 57.2, "9A9A94")
     slab(-250.0, 250.0, 57.2, 160.0, "8E8D86")
@@ -1184,7 +1139,6 @@ def build_tarmac(root):
     slab(-900.0, 900.0, 277.0, 323.0, "3D3D45")
     slab(250.0, 520.0, ENTRY_Y0 - 1.0, ENTRY_Y1 + 1.0, "3D3D45")
     slab(XW + 1.0, 250.0, -40.0, -10.0, "3D3D45")
-    # runway: edge lines, a broken middle line, the thresholds' keys
     for y in (278.2, 321.8):
         rect(marks, -880.0, 880.0, y - 0.45, y + 0.45, M, WHITE)
     x = -840.0
@@ -1197,7 +1151,6 @@ def build_tarmac(root):
             if abs(y + 1.0 - RUNWAY_Y) < 2.2: continue
             a, b = sorted((s * 850.0, s * 880.0))
             rect(marks, a, b, y, y + 2.0, M, WHITE)
-    # taxi lines in yellow, the stands' lead-in lines, the road's middle line
     for x in (-155.0, 155.0):
         rect(marks, x - 0.2, x + 0.2, 150.0, 277.0, M, YELLOW)
     rect(marks, -240.0, 240.0, 149.6, 150.0, M, YELLOW)
@@ -1217,7 +1170,6 @@ def build_terrain(root):
 
 def build_outside(root):
     mb = MB()
-    # cypresses and hedges along the south fence, pines beyond; the sides are open to the stands
     x = -86.0
     while x < 86.0:
         l = RND.uniform(5.0, 9.0)
@@ -1234,7 +1186,6 @@ def build_outside(root):
         y = -92.0 + RND.uniform(-9, 9)
         cylinder(mb, x, y, 0.3, GROUND_Z, 3.0, 6, "5E4A36")
         tree_crown(mb, x, y, 2.4, RND.uniform(6.0, 9.0), RND.uniform(2.6, 3.6), LEAF)
-    # hangars beyond the east stands: arched roofs, tall doors toward the apron
     for hx, hy, w, d, h in ((330.0, 110.0, 70.0, 56.0, 15.0), (330.0, 30.0, 60.0, 50.0, 13.0), (-340.0, 96.0, 64.0, 52.0, 14.0)):
         s = -1 if hx > 0 else 1
         n = 8
@@ -1249,7 +1200,6 @@ def build_outside(root):
         fx = hx + s * (d / 2 + 0.06)
         mb.face([(fx, hy - w * 0.38, GROUND_Z), (fx, hy + w * 0.38, GROUND_Z), (fx, hy + w * 0.38, h * 0.85), (fx, hy - w * 0.38, h * 0.85)], "5A5F66", hint=(s, 0, 0))
         mb.face([(fx + s * 0.02, hy - w * 0.38, h * 0.85), (fx + s * 0.02, hy + w * 0.38, h * 0.85), (fx + s * 0.02, hy + w * 0.38, h * 0.85 + 1.2), (fx + s * 0.02, hy - w * 0.38, h * 0.85 + 1.2)], ORANGE, hint=(s, 0, 0))
-    # a hotel and offices beyond the road in, a fuel farm far west: the skyline to the south
     for bx_, by, w, d, h, col in ((300.0, -120.0, 60.0, 18.0, 30.0, "D9D9D3"), (380.0, -150.0, 30.0, 30.0, 18.0, "C9CDD2"), (-300.0, -140.0, 44.0, 20.0, 22.0, "D0CFC8")):
         box(mb, bx_ - w / 2, bx_ + w / 2, by - d / 2, by + d / 2, GROUND_Z, h, col, top=STEEL, skip=("-z",))
         z = 3.0
@@ -1259,7 +1209,6 @@ def build_outside(root):
             z += 3.4
     for k in range(4):
         cylinder(mb, -420.0 + (k % 2) * 34.0, 10.0 + (k // 2) * 34.0, 13.0, GROUND_Z, 11.0, 14, WHITE, top="C9CDD2")
-    # the approach lights off the runway's end, the dry verges beside it
     for k in range(10):
         x = -900.0 - 14.0 - k * 28.0
         if abs(x) > 1080: break
@@ -1268,7 +1217,6 @@ def build_outside(root):
     for x0, x1, y0, y1, c in ((-900, -170, 232, 270, DRY), (-140, 140, 232, 270, DRY), (170, 900, 232, 270, DRY), (-900, 900, 330, 372, DRY), (-640, -280, -330, -190, DRY), (260, 640, -360, -210, "4C4729"), (-120, 160, -330, -150, "3F7A3A")):
         mb.face([(x0, y0, TARMAC_Z), (x1, y0, TARMAC_Z), (x1, y1, TARMAC_Z), (x0, y1, TARMAC_Z)], c, hint=UP)
     o = mb.build("DECO_ParkAirport_outside", parent=root)
-    # a windsock on its pole beside the east fence: the sock turns about the pole in Unity
     pole = MB()
     wx, wy = 104.0, 2.0
     cone(pole, wx, wy, 0.16, 0.07, GROUND_Z, 8.0, 6, WHITE, top=ORANGE)

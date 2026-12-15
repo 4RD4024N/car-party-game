@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// How far apart two car bodies are as this machine shows them, and how much of a contact reported by the other car's
-    /// machine counts at that distance. Each machine sees the other car a little off its place: a contact only the other
-    /// one saw would push this car across a visible gap.
-    /// </summary>
+    /// <summary>Gap between two car bodies as shown here, and how much of a remotely reported contact counts at it</summary>
     public static class ContactGap
     {
         /// <summary>Metres between the bodies that still look like touching: reports count in full.</summary>
@@ -31,11 +27,7 @@ namespace CarParty.Cars
         const int Directions = 16;
         const int Refinements = 9;
 
-        /// <summary>
-        /// Metres between the convex hulls of two point sets (world), 0 when they overlap: the widest separation along any flat
-        /// direction, together with the height between them. <paramref name="facingA"/> and <paramref name="facingB"/> are the
-        /// cars' flat forwards: their sides are where two cars alongside are parted, too narrow a direction to find by steps.
-        /// </summary>
+        /// <summary>Metres between the convex hulls of two world point sets, 0 when they overlap; facings are the cars' flat forwards</summary>
         public static float Between(List<Vector3> a, List<Vector3> b, Vector3 facingA, Vector3 facingB)
         {
             if (a.Count == 0 || b.Count == 0) return float.PositiveInfinity;

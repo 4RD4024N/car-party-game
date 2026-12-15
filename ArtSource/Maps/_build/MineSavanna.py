@@ -73,7 +73,7 @@ def rock(mb, rnd, cx, cy, cz, rx, ry, rz, cols, subdiv=1, floor=0.0, rough=0.16)
     """A displaced icosphere: squashed, faceted. Anything below `floor` is clamped and its all-under faces are dropped."""
     v, f = ico(subdiv)
     pts = []
-    # displacement per vertex of the shared table: seams stay closed
+    # shared per-vertex table keeps seams closed
     for p in v:
         k = 1 + rnd.uniform(-rough, rough)
         # flattened top: rock planes
@@ -117,7 +117,6 @@ def tube(mb, rings, colf, n=6, cap0=False, cap1=True):
 
 
 def lens(mb, rnd, cx, cy, z, r, h, cols, n=9, under="#3B5A35"):
-    """A flat canopy disc: a soft cone over a low cone under; irregular rim."""
     rim = []
     for k in range(n):
         t = 2 * math.pi * k / n

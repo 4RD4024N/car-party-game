@@ -1,5 +1,4 @@
-// shared by the Orbit arena's shaders (TronMode.Map.Orbit.cs): textureless hashes and smooth noise, and the giant's rings, which
-// the ring model draws and the giant wears as a shadow
+// shared by the Orbit arena shaders (TronMode.Map.Orbit.cs): textureless noise and the giant's ring profile (drawn by the rings, worn as a shadow)
 #ifndef CARPARTY_TRON_ORBIT
 #define CARPARTY_TRON_ORBIT
 
@@ -24,7 +23,7 @@ float OrbitHash31(float3 p)
     return frac((p.x + p.y) * p.z);
 }
 
-// value noise, 0..1. The fade is the quintic one: no creases along the cell walls, so it stays smooth however far it is stretched
+// value noise 0..1 with a quintic fade: no creases at cell walls however far stretched
 float OrbitNoise2(float2 p)
 {
     float2 i = floor(p), f = p - i;
@@ -44,7 +43,6 @@ float OrbitNoise3(float3 p)
     return lerp(a, b, f.z);
 }
 
-// turned about the y axis
 float3 OrbitTurn(float3 d, float angle)
 {
     float s, c;
@@ -52,9 +50,8 @@ float3 OrbitTurn(float3 d, float angle)
     return float3(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
 }
 
-// how much ring there is at u (0 its inner edge, 1 its outer): a faint inner ring, the bright main one, a wide gap, the outer
-// ring with a thin gap in it, fine ringlets over all. blur: how much of u a pixel (or a shadow's soft edge) covers; the steps
-// widen by it and the ringlets and the thin gap fade, so nothing in it is ever thinner than what it is drawn with
+// ring density at u (0 inner edge, 1 outer): faint inner ring, bright main one, wide gap, outer ring with a thin gap, ringlets
+// blur: how much of u a pixel (or a shadow's soft edge) covers; steps widen by it and the fine parts fade
 float OrbitRingDensity(float u, float blur)
 {
     float a = smoothstep(0.0, 0.05 + blur, u) * 0.28;

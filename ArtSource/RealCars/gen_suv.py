@@ -7,9 +7,8 @@ carparts.py / carwheels.py. Takes the Kenney model's slot (same name), so the ga
 
 Blender: Z up, front -Y, car's left +X, metres, ground Z=0.
 
-How this body is drawn: the outline in the top view (the Guide) is the BASE body - the doors, the grille's face, the
-tailgate. Both bumpers are rows of the section with an offset OUTWARD (negative) that fades out along the flanks. The
-canopy runs flat to the tail: the tailgate and its glass are on the side patch (the tail's section), not on the top.
+Body: the top-view outline (the Guide) is the base body. Bumpers are outward (negative) offsets fading along the
+flanks. The canopy runs flat to the tail; the tailgate and its glass sit on the side patch, not the top.
 """
 import bpy, bmesh, math, sys, os
 import numpy as np

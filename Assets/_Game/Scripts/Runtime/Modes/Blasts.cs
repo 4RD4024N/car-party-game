@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Host: a blast (rocket, mine) against a car, felt where it strikes the hull: pushed along the ground,
-    /// lifted and spun by how far off-centre it struck (<see cref="NetworkPlayer.Blast"/>).
-    /// </summary>
+    /// <summary>Host: a blast (rocket, mine) against a car, pushed along the ground, lifted and spun by how far off-centre it struck (<see cref="NetworkPlayer.Blast"/>)</summary>
     public static class Blasts
     {
         /// <summary>The point of the car's body nearest <paramref name="from"/>; its middle without a car.</summary>

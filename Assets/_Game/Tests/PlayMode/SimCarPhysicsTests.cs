@@ -178,7 +178,7 @@ namespace CarParty.Tests
                     {
                         car.SetInput(throttle, 0f, false, false);
                         yield return new WaitForFixedUpdate();
-                        // The driver's head: centre of mass + 0.4 m forward + 0.7 m up.
+                        // the driver's head: centre of mass + 0.4 m forward + 0.7 m up
                         Vector3 head = car.Body.worldCenterOfMass + car.transform.forward * 0.4f + car.transform.up * 0.7f;
                         peak = Mathf.Max(peak, Mathf.Abs(car.Body.GetPointVelocity(head).y));
                     }
@@ -424,7 +424,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Ramp_LaunchesTheCar()
         {
-            // The Playground's small ramp: 12° and 10 m long.
+            // the Playground's small ramp: 12° and 10 m long
             var ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ramp.transform.SetPositionAndRotation(Origin + new Vector3(80f, 0.85f, 0f), Quaternion.Euler(-12f, 0f, 0f));
             ramp.transform.localScale = new Vector3(8f, 0.4f, 10f);
@@ -477,7 +477,7 @@ namespace CarParty.Tests
                 Assert.Less(Vector3.Angle(car.transform.up, Vector3.up), 0.5f, $"{car.Tuning.summary}: level at rest");
             }
 
-            // Flat out, then full lock with throttle: the tall heavy ones must not tip over.
+            // flat out, then full lock: the tall heavy ones must not tip over
             float lowestUp = 1f;
             for (float t = 0f; t < 5f; t += Time.fixedDeltaTime)
             {

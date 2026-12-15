@@ -918,7 +918,7 @@ namespace CarParty.Modes
             if (host) Soak(p, w, deep, t);
         }
 
-        // Host: a car in the deep goes back on the nearest street, a moment after it went in.
+        // Host: a car in the deep goes back on the nearest street, a moment after it went in
         void Soak(NetworkPlayer p, Wader w, bool deep, float t)
         {
             if (!deep)

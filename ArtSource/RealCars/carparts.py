@@ -934,7 +934,7 @@ def arch_lip(geo, surf, yc, zc, R, section, mat_name, a0=-12.0, a1=192.0, n=28, 
         for (dy, dz, ny, nz) in dirs:
             ring = []
             edge = surf.x(yc + dy + ny * 0.008, zc + dz + nz * 0.008, sx, default=-1.0)
-            if edge < 0:        # below the sill: no lip yet, or it ends
+            if edge < 0:
                 if last is None:
                     continue
                 break

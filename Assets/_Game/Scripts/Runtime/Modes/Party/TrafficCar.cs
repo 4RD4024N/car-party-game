@@ -185,7 +185,6 @@ namespace CarParty.Modes
             }
             if (Audible)
             {
-                // simple gearbox: revs climb through each gear and drop at the change
                 float gearSpan = 7f;
                 float revs = Speed < 0.5f ? 0.08f : 0.22f + 0.6f * Mathf.Repeat(Speed, gearSpan) / gearSpan;
                 engine.Drive(revs, load, engineLevel * GameSettings.CarVolume);

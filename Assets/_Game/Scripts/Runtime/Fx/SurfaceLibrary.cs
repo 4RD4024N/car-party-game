@@ -4,8 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>Surface textures (asphalt, grass, brick...) over the flat colours: built from Art/Surfaces (SurfaceSetup) into texture arrays, drawn by the "CarParty/Surface Triplanar" shader.
-    /// Projected in metres along the object's own axes, as "base" (its own colour) or a grey detail over the flat colour.</summary>
+    /// <summary>Surface textures built from Art/Surfaces (SurfaceSetup), drawn by "CarParty/Surface Triplanar" in metres along the object's axes.</summary>
     [CreateAssetMenu(menuName = "Car Party/Surface Library")]
     public class SurfaceLibrary : ScriptableObject
     {

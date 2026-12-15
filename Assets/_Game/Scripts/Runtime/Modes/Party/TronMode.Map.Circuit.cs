@@ -8,12 +8,9 @@ namespace CarParty.Modes
     public partial class TronMode
     {
         /// <summary>
-        /// Devre Kartı: a motherboard at car scale. Chips, memory and capacitors stand on it and kill like a trail: four big groups on a
-        /// ring 35 m out, small ones past 60 m, four small capacitors in the last square. One table (<see cref="Parts"/>) places the
-        /// models, draws their glowing skirts and judges the hits; the board's print, traces and far scenery are models laid round the
-        /// same rows (ArtSource/Maps/_build/TronCircuit.py). The board is drawn by its own shaders (Resources/Shaders/TronCircuit*):
-        /// solder mask with fine traces under it, packets of data running along the glowing buses, a beating skirt of light round every
-        /// part. Without them (a shader missing from the build) the palette and plain glows stay.
+        /// Devre Kartı: a motherboard at car scale; chips and capacitors kill like a trail. Big groups on a ring 35 m out,
+        /// small ones past 60 m. One table (<see cref="Parts"/>) places the models, draws skirts and judges hits.
+        /// Models: ArtSource/Maps/_build/TronCircuit.py; shaders: Resources/Shaders/TronCircuit*, plain glows stand in without them.
         /// </summary>
         sealed class CircuitMap : Map
         {
@@ -396,9 +393,8 @@ namespace CarParty.Modes
                 return kept;
             }
 
-            // a low glowing band round every part's footprint and a lip on the floor out to where a nose dies: drawn from the rows that judge.
-            // For the skirt's shader the band is a taller fence that fades up, and every corner says where it is: x round the part in
-            // dashes (whole ones all the way round), y 0 the lip's outer edge, 1 the part's foot, 2 the fence's top, z the part's own phase
+            // glowing band round each part's footprint plus a lip out to where a nose dies, built from the judging rows
+            // skirt shader uv: x round the part in whole dashes, y 0 lip edge / 1 foot / 2 fence top, z part phase
             void Skirts(Transform parent)
             {
                 var look = Own(ref skirtLook, SkirtShader, "TronCircuitSkirt");

@@ -31,8 +31,8 @@ namespace CarParty.Cars
             [NonSerialized] public bool grounded;
             [NonSerialized] public float suspensionLength;
             [NonSerialized] public float spin;
-            [NonSerialized] public float rollingSpeed;            // tread speed
-            [NonSerialized] public float slide;                   // 0 gripping .. 1 sliding
+            [NonSerialized] public float rollingSpeed;
+            [NonSerialized] public float slide;
             [NonSerialized] public float combinedSlip;            // slip over the tyre's peak, 1 = the peak
             [NonSerialized] public float slipSpeed;               // m/s the contact patch rubs the road
             [NonSerialized] public float loadShare;               // load over its share of the weight
@@ -282,7 +282,7 @@ namespace CarParty.Cars
             if (!(push.sqrMagnitude > 0.01f) || !float.IsFinite(push.x + push.y + push.z)) return;
             Vector3 local = transform.InverseTransformDirection(push);
             local.y = 0f;
-            if (local.sqrMagnitude < 0.01f) return; // straight down or up: no lean
+            if (local.sqrMagnitude < 0.01f) return;
             local.Normalize();
             float kick = e.Tier == Impact.ImpactTier.Touch
                 ? impactLeanKick.x * Mathf.Lerp(0.35f, 1f, e.equivalent / Impact.ImpactEvent.HitFrom)
@@ -314,7 +314,6 @@ namespace CarParty.Cars
                 else if (Time.time >= mineLandingDeadline) mineLandingDeadline = 0f;
             }
             if (Time.time >= mineSettleUntil) return;
-            // keep steering yaw, damp the pitch and roll that rock the car
             Vector3 spin = rb.angularVelocity;
             float damping = Mathf.Exp(-4f * dt);
             rb.angularVelocity = new Vector3(spin.x * damping, spin.y, spin.z * damping);
@@ -1397,10 +1396,7 @@ namespace CarParty.Cars
         /// <summary>Online: a proxy's velocity as its owner drives it (network states plus pushes felt here). Unset: from the movement.</summary>
         public Func<Vector3> ProxyPathVelocity { get; set; }
 
-        /// <summary>
-        /// For a proxy: the yaw rate (degrees/s, clockwise from above) and braking (m/s²) this car's handling gives a gripping
-        /// car with these controls at <paramref name="forwardSpeed"/>. False where its handling is not modelled so.
-        /// </summary>
+        /// <summary>For a proxy: yaw rate (deg/s, clockwise from above) and braking (m/s²) a gripping car gets at <paramref name="forwardSpeed"/>; false if not modelled</summary>
         public bool ProxyDrive(float steer, float throttle, float forwardSpeed, out float yawRate, out float deceleration)
         {
             yawRate = deceleration = 0f;
@@ -1412,9 +1408,8 @@ namespace CarParty.Cars
         void FixedUpdate()
         {
             if (!simulate) EstimateProxyVelocity(rb.position);
-            Impact.LightProp.Sweep(this, Time.fixedDeltaTime); // cones and tyres, knocked flying (proxies too)
+            Impact.LightProp.Sweep(this, Time.fixedDeltaTime);
             if (ghosts.Count > 0) ReleaseGhosts();
-            // smoothed acceleration for the body lean (proxies too, from estimated velocity)
             Vector3 measured = Vector3.ClampMagnitude((Velocity - lastVelocity) / Time.fixedDeltaTime, 50f);
             smoothedAcceleration = Vector3.Lerp(smoothedAcceleration, measured, 1f - Mathf.Exp(-Time.fixedDeltaTime / 0.12f));
             lastVelocity = Velocity;

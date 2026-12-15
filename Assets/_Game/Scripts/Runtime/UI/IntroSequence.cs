@@ -204,7 +204,7 @@ namespace CarParty.UI
 
         void Update()
         {
-            // Capped: the first frames after loading can be long, and the intro mustn't skip ahead through them.
+            // capped so long frames after loading don't skip the intro ahead
             dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
             time += dt;
             if (!finished && time < FadeOutAt && SkipPressed()) time = FadeOutAt;

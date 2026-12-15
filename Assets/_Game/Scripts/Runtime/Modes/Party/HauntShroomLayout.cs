@@ -64,7 +64,7 @@ namespace CarParty.Modes
             return lines;
         }
 
-        // Chaikin's corner cutting. An open line keeps its two ends.
+        // Chaikin corner cutting; an open line keeps its ends
         static Vector2[] Round(Vector2[] p, bool closed)
         {
             var result = new List<Vector2>();

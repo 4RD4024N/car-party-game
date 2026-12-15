@@ -1,9 +1,9 @@
-// the Space Station's hull parts (modules, nodes, capsules, dish, arm, truss, solar wings): palette colour under URP lighting, told
-// apart by the palette colour itself. White and grey paint gets panel seams on the model's own grid (each panel a touch its own tone)
-// and soft grime; gold is crinkled foil that glints; dark blue is glass (or solar cells, with their grid where _CellGrid is set) with a
-// sheen at grazing angles; the warm windows glow. In the model's own frame, so it turns with the dish.
-// The map sets _SeamDark (0 on the truss) and _CellGrid (the solar wings) per material. Nothing is metallic and _Grime stays 0
-// (ART_DIRECTION: metallic 0, no grime, glass 0.7-0.85).
+// Space Station hull parts (modules, nodes, capsules, dish, arm, truss, solar wings): palette colour under URP lighting
+// white and grey paint: panel seams on the model's grid, each panel a tone, soft grime; gold is glinting foil
+// dark blue is glass or solar cells (grid where _CellGrid is set) with a grazing sheen; warm windows glow
+// model's own frame, so it turns with the dish
+// map sets _SeamDark (0 on the truss) and _CellGrid (solar wings) per material
+// nothing metallic, _Grime stays 0 (ART_DIRECTION: metallic 0, no grime, glass 0.7-0.85)
 Shader "CarParty/Spleef Station Hull"
 {
     Properties
@@ -62,7 +62,7 @@ Shader "CarParty/Spleef Station Hull"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
-            // a thin line's share of a pixel: reach metres from its middle, wide metres across, px the pixel's size there
+            // thin line's share of a pixel: reach m from its middle, wide m across, px pixel size there
             float Stripe(float reach, float wide, float px)
             {
                 return saturate((wide * 0.5 - reach) / (2.0 * px) + 0.5) * saturate(wide / px);
@@ -84,7 +84,7 @@ Shader "CarParty/Spleef Station Hull"
                 float lo = min(base.r, min(base.g, base.b));
                 float sat = (hi - lo) / max(hi, 1e-3);
 
-                // the face's plane in the model's own frame: the two axes across its strongest normal
+                // face's plane in the model's own frame: the two axes across its strongest normal
                 float3 nOS = normalize(mul(n, (float3x3)GetObjectToWorldMatrix()));
                 float3 an = abs(nOS);
                 float onX = step(an.y, an.x) * step(an.z, an.x);
@@ -96,13 +96,11 @@ Shader "CarParty/Spleef Station Hull"
                 float face = onX + onY * 2.0 + onZ * 3.0 + (dot(nOS, float3(onX, onY, onZ)) > 0.0 ? 0.0 : 4.0);
                 float px = max(length(fwidth(uv)) * 0.71, 1e-4);
 
-                // what the palette colour is: gold foil, warm window, glass or solar cells, painted hull; the rest bare dark metal
                 float gold = step(0.35, base.r) * step(base.b, 0.15 * base.r) * step(base.g, 0.85 * base.r);
                 float warm = step(0.9, base.r) * step(0.25 * base.r, base.b) * step(base.b, 0.6 * base.r);
                 float glass = step(base.r * 2.0, base.b) * step(hi, 0.15);
                 float paint = (1.0 - gold) * (1.0 - warm) * (1.0 - glass) * step(0.2, hi) * step(sat, 0.25);
 
-                // panels: seams on the face's grid, a tone each, grime in soft drifts
                 float2 cell = uv / max(_Panel, 0.05);
                 float2 panelId = floor(cell);
                 float2 inPanel = cell - panelId;
@@ -117,7 +115,6 @@ Shader "CarParty/Spleef Station Hull"
                 half metallic = _Metallic;
                 half smoothness = lerp(0.4, _Smoothness, paint) * (1.0 - 0.5 * seam) - grime * 0.2;
 
-                // gold foil: crumpled, so it catches the sun in flecks; the crinkles go before they shimmer
                 float3 tu = normalize(mul((float3x3)GetObjectToWorldMatrix(), axisU));
                 float3 tv = normalize(mul((float3x3)GetObjectToWorldMatrix(), axisV));
                 UNITY_BRANCH
@@ -134,7 +131,6 @@ Shader "CarParty/Spleef Station Hull"
                     smoothness = 0.45 + 0.15 * h0;
                 }
 
-                // glass and solar cells: smooth, a sheen at grazing angles; the cells' grid where the wing asks for it
                 float rim = pow(1.0 - nv, 3.0);
                 float gridLine = 0.0;
                 if (_CellGrid > 0.0)

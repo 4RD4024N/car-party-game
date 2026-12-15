@@ -177,7 +177,7 @@ namespace CarParty.EditorTools
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 carts.Add(new CopsWestRig.Cart { cart = cart, a = a.position, b = b.position });
             }
-            // Cart 1 in tunnel A, half a run off the coupled pair (2, 3) in tunnel B.
+            // cart 1 in tunnel A, half a run off the coupled pair (2, 3) in tunnel B
             float[] phases = carts.Select((_, i) => i == 0 ? 0.5f : 0f).ToArray();
 
             var spinners = new List<CopsWestRig.Spinner>();
@@ -363,7 +363,7 @@ namespace CarParty.EditorTools
             ps.Play(true);
         }
 
-        // Box colliders just outside the canyon's foot (its rock is the wall a car meets): 30 m tall, and a lid at +25 m.
+        // box colliders just outside the canyon's foot: 30 m tall, with a lid at +25 m
         static void CopsWestShell()
         {
             var shell = new GameObject("Shell").transform;

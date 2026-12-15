@@ -1,5 +1,5 @@
-// A ball of stolen charge (the boost thief's orbs running down its hose: a sphere). Adds light. Bright through its middle
-// and gone at its outline, so it reads as a glow and not a ball; skeins of brighter charge turning in it; a white heart.
+// ball of stolen charge (boost thief's orbs on its hose: a sphere). Adds light
+// bright through the middle, gone at the outline, brighter skeins turning in it, white heart
 Shader "CarParty/Fx Orb"
 {
     Properties

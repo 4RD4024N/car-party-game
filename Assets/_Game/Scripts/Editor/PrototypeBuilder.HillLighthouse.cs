@@ -11,14 +11,14 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Map_Hill_04, rocky islet with a lighthouse on a calm morning (HillLighthouse.py -> Art/Arenas/HillLighthouse.fbx), one arena in SumoArenaSet format.</summary>
+    /// <summary>Map_Hill_04, rocky islet with a lighthouse on a calm morning (HillLighthouse.py, Art/Arenas/HillLighthouse.fbx), one SumoArenaSet arena</summary>
     public static partial class PrototypeBuilder
     {
         const int HillLighthouseVersion = 2;
         public const string HillLighthouseScene = "Map_Hill_04";
         const string HillLighthouseModel = Root + "/Art/Arenas/HillLighthouse.fbx";
         const string HillLighthouseStampPrefix = "HillLighthouse #";
-        // islet centre: the sumo islands' place (nothing of the Playground's is near)
+        // islet centre: the sumo islands' place
         static readonly Vector3 HillLighthouseOrigin = new(0f, 8f, 115f);
 
         static string HillLighthouseScenePath => $"{MapsFolder}/{HillLighthouseScene}.unity";
@@ -30,7 +30,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(System.Convert.ToBase64String(md5.ComputeHash(bytes)) + "|v" + HillLighthouseVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>True when the model exists and the scene is missing or built from another version.</summary>
+        /// <summary>True when the model exists and the scene is missing or stale</summary>
         public static bool HillLighthouseMapOutOfDate()
         {
             if (!File.Exists(HillLighthouseModel)) return false;
@@ -38,7 +38,7 @@ namespace CarParty.EditorTools
                    || !File.ReadAllText(HillLighthouseScenePath).Contains("m_Name: " + HillLighthouseStampPrefix + HillLighthouseStamp());
         }
 
-        /// <summary>Rebuilds Map_Hill_04 if its model changed, keeping open scenes.</summary>
+        /// <summary>Rebuilds Map_Hill_04 if its model changed</summary>
         public static void BuildHillLighthouseIfOutOfDate()
         {
             if (!HillLighthouseMapOutOfDate()) return;
@@ -137,7 +137,7 @@ namespace CarParty.EditorTools
                 FindPrefixed(arena, "MOV_HillLighthouseBoat"));
             EditorUtility.SetDirty(tide);
 
-            // the rules' day sun: 47 degrees, warm white, 1.6
+            // day sun: 47 degrees, warm white, 1.6
             root.AddComponent<DriftAtmosphere>().Within(600f).ClearToSky().Configure(new Vector3(47f, -62f, 0f), new Color(1f, 0.94f, 0.84f), 1.6f,
                 new Color(0.78f, 0.88f, 0.96f), 0.0017f, new Color(0.62f, 0.8f, 0.97f),
                 new Color(0.62f, 0.78f, 1f), new Color(0.96f, 0.92f, 0.84f), new Color(0.38f, 0.5f, 0.62f), 1.05f);

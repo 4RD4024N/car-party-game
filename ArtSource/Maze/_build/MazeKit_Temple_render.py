@@ -139,7 +139,6 @@ def render(cam, name, rx=RX, ry=RY):
     print("RENDERED", scene.render.filepath)
 
 
-# ----------------------------------------------------------------------------- the patch: 4 x 3 cells
 V = {(0, 0): "A", (0, 1): "A", (0, 2): "A",
      (1, 0): "A", (1, 1): "B", (1, 2): "A",
      (2, 0): "C", (2, 1): "X", (2, 2): "A",
@@ -179,7 +178,7 @@ def build_patch():
             arms_of.setdefault((i, j), set()).add("E")
             arms_of.setdefault((i + 1, j), set()).add("W")
     base = {"NodeEnd": {"S"}, "NodeStraight": {"S", "N"}, "NodeCorner": {"S", "E"}, "NodeTee": {"S", "N", "E"}, "NodeCross": {"S", "N", "E", "W"}}
-    turn = {"N": "W", "W": "S", "S": "E", "E": "N"}             # counter-clockwise quarter turn
+    turn = {"N": "W", "W": "S", "S": "E", "E": "N"}
     for (i, j), arms in arms_of.items():
         if (i, j) in posts:
             put("DoorPost", i * CELL, j * CELL)

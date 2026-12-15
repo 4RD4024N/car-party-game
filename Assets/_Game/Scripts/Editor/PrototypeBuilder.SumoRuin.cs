@@ -171,7 +171,6 @@ namespace CarParty.EditorTools
 
             SumoRuinCrows(arena, all);
 
-            // clear afternoon, as on the race maps: warm white sun, light haze, blue sky
             var atmosphere = arena.gameObject.AddComponent<DriftAtmosphere>();
             atmosphere.Configure(new Vector3(38f, 238f, 0f), new Color(1f, 0.94f, 0.84f), 1.35f,
                 new Color(0.8f, 0.85f, 0.9f), 0.0012f, new Color(0.45f, 0.62f, 0.85f),

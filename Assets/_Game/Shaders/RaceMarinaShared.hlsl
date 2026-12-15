@@ -1,7 +1,6 @@
-// shared by the Marina Gecesi race track's own shaders (RaceMarina*): the forward pass's vertex stage, URP lighting (main light
-// with shadows, the floodlights and the cars' lamps, fog), the filters that keep fine detail from shimmering down a 300 m
-// straight, the standing water left on flat ground, and night asphalt. Depth, normals and shadow passes and the noise are
-// MapShared.hlsl's. Include after Core.hlsl and Lighting.hlsl, and after the material's CBUFFER (it reads nothing of it).
+// shared by the Marina race track's shaders (RaceMarina*): forward vertex stage, URP lighting with fog,
+// anti-shimmer filters, standing water, night asphalt. Depth, normals, shadow passes and noise are MapShared.hlsl's.
+// Include after Core.hlsl, Lighting.hlsl and the material's CBUFFER
 #ifndef CARPARTY_RACE_MARINA_SHARED_INCLUDED
 #define CARPARTY_RACE_MARINA_SHARED_INCLUDED
 
@@ -38,21 +37,19 @@ MarinaVaryings MarinaVert(MarinaAttributes input)
     return o;
 }
 
-// metres one pixel covers on the surface, the larger of the two screen directions: at a glancing look down a straight a
-// detail goes as soon as it would shimmer along the road, not only across it
+// metres one pixel covers on the surface, the larger screen direction
 float MarinaFootprint(float3 p)
 {
     return max(max(length(ddx(p)), length(ddy(p))), 1e-5);
 }
 
-// how much of a detail `size` metres across a pixel can still hold: all of it from about six pixels, none under one and a half
+// share of a detail `size` metres across a pixel can hold: all from ~6 pixels, none under 1.5
 float MarinaKeep(float footprint, float size)
 {
     return saturate((size / footprint - 1.5) / 4.5);
 }
 
-// 1 inside the first `duty` of each period, box-filtered over `width` periods: stripes settle to their average far off
-// instead of beating against the pixels
+// 1 inside the first `duty` of each period, box-filtered over `width` periods
 float MarinaPulse(float x, float duty, float width)
 {
     width = max(width, 1e-4);
@@ -62,8 +59,7 @@ float MarinaPulse(float x, float duty, float width)
     return saturate((fb - fa) / width);
 }
 
-// a line `halfWidth` metres either side of distance 0, anti-aliased; where it is thinner than a pixel it fades to its
-// coverage (so a seam far off is a faint darker line, not a dotted one)
+// anti-aliased line `halfWidth` metres either side of 0; under a pixel wide it fades to its coverage
 float MarinaLine(float distance, float halfWidth, float footprint)
 {
     float soft = max(footprint, 1e-4);
@@ -71,17 +67,17 @@ float MarinaLine(float distance, float halfWidth, float footprint)
     return sharp * saturate(halfWidth * 2.0 / soft);
 }
 
-// standing water on flat ground after the evening's rain: 1 in a pool, `damp` the darker ring round it; `amount` 0..1
+// standing water on flat ground: 1 in a pool, `damp` the darker ring round it; `amount` 0..1
 float MarinaPuddle(float2 xz, float amount, float size, float footprint, out float damp)
 {
     float n = MapFbm(xz / max(size, 0.5) + 11.3) + (MapNoise(xz / max(size * 0.21, 0.1) + 4.7) - 0.5) * 0.16;
     float t = 0.84 - amount * 0.32;
     damp = smoothstep(t - 0.08, t - 0.01, n);
-    float edge = 0.015 + footprint / max(size, 0.5) * 0.6; // the noise moves about 1 a pool's size: an edge a pixel wide at least
+    float edge = 0.015 + footprint / max(size, 0.5) * 0.6; // noise moves ~1 per pool: edge at least a pixel wide
     return smoothstep(t - edge, t + edge, n);
 }
 
-// wet ground: darker, glossy, and where it stands as a pool, a mirror flat over the grain
+// wet ground: darker, glossy, a flat mirror in pools
 void MarinaWetten(inout float3 albedo, inout float smoothness, inout float3 n, float3 flat, float pool, float damp, float porous)
 {
     float wet = saturate(max(pool, damp * 0.65));
@@ -91,15 +87,14 @@ void MarinaWetten(inout float3 albedo, inout float smoothness, inout float3 n, f
     n = normalize(lerp(n, flat, pool));
 }
 
-// night asphalt's aggregate: a dark binder with pale stones; fine grain and its relief fade to their average with distance.
-// `m` is in metres on the surface; `slope` comes back as the grain's tilt along m's two axes
+// night asphalt: dark binder, pale stones; grain and relief fade to their average with distance
+// `m` is in metres on the surface; `slope` is the grain's tilt along m's two axes
 float3 MarinaAsphalt(float2 m, float3 tone, float footprint, float stones, out float2 slope)
 {
     float keepStone = MarinaKeep(footprint, 0.03);
     float keepGrain = MarinaKeep(footprint, 0.12);
     float keepBlotch = MarinaKeep(footprint, 0.6);
     float stone = MapHash21(floor(m * 36.0));
-    // a pale stone in one cell of ten, the rest binder; far off the average of the two
     float pale = lerp(0.1, step(0.9, stone), keepStone) * stones;
     float grain = lerp(0.5, MapNoise(m * 9.0), keepGrain);
     float blotch = lerp(0.5, MapNoise(m * 1.7 + 3.1), keepBlotch);

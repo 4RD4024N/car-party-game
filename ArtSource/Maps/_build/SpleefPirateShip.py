@@ -107,7 +107,6 @@ def ring_section(mb, r, z, w, h, n, col, top=None, cx=0.0, cy=0.0):
 
 
 def plank_poly(mb, poly, z, w, cols, seed):
-    """A flat (x, y) outline at height z laid as planks along y, w wide."""
     j = J(seed)
     x = min(p[0] for p in poly)
     end = max(p[0] for p in poly)
@@ -226,7 +225,6 @@ def hull(mb):
     for y in (-7.5, -4.3, 4.3):
         F.beam(mb, (hull_off(-11.5) + 0.2, y, -11.5), (hull_off(-24.0) + 0.2, y, -24.0), 0.8, WALE, h=0.5)
         F.beam(mb, (hull_off(-26.5) + 0.2, y, -26.5), (hull_off(-38.0) + 0.2, y, -38.0), 0.8, WALE, h=0.5)
-    # gun port: dark opening, red frame, lid swung up, the gun run out
     z0, z1, hw = -20.0, -15.0, 2.5
     x0, x1 = hull_off(z0) + 0.06, hull_off(z1) + 0.06
     mb.face([(x0, -hw, z0), (x0, hw, z0), (x1, hw, z1), (x1, -hw, z1)], PORT, hint=(1, 0, 0))
@@ -246,7 +244,6 @@ HALF = 100.0
 
 
 def ring_at(outline, z, pinch):
-    """The hull's plan at height z: pushed out by the flare, drawn in towards its end and raked back low down."""
     half = HALF + hull_off(z)
     depth = min(1.0, max(0.0, z / KEEL))
     ymax = outline[-1][1]
@@ -275,7 +272,6 @@ def side_walls(mb, outline, levels, cols, pinch, ymin=-1.0, ymax=1e9):
 
 
 def bulwark(mb, outline, z0, z1, ymin=-1.0, ymax=1e9, t=1.4):
-    """Inside and top of the wall round a castle's deck (its outside is the hull's side)."""
     ys = plan_ys(outline)
     a = ring_at(outline, z1, 0.0)
     c = (0.0, 30.0)
@@ -326,7 +322,6 @@ def door(mb, x, wall, z0, w, h):
 
 
 def bulkhead(mb, y, z0, z1, door_bays, lanterns, below):
-    """A castle's wall across the ship, looking to -y: strakes, pilasters, lit windows, doors, the rail and lanterns on top."""
     half = HALF + hull_off(0.0)
     h = z1 - z0
     wall = y + 1.0
@@ -409,7 +404,6 @@ def stern(mb):
 
 
 def sail(mb, P, s, z_top, hw, drop, belly, cols, back, y0=2.2, nx=10, nz=5):
-    """A square sail under its yard, bellied to +y, both faces; returns its two lower corners."""
     def at(u, v):
         x = (2 * u - 1) * hw * (1.0 + 0.06 * v)
         lift = 1.0 - 0.08 * math.sin(math.pi * u) * v
@@ -423,7 +417,6 @@ def sail(mb, P, s, z_top, hw, drop, belly, cols, back, y0=2.2, nx=10, nz=5):
 
 
 def mast_at(mb, ox, oy, oz, s, sail_cols, sail_back, flag, emblem, ratlines=7):
-    """A full mast standing on (ox, oy, oz), s its scale: pole in three lengths, two tops, three yards and sails, shrouds, a flag."""
     def P(x, y, z):
         return (ox + x * s, oy + y * s, oz + z * s)
 
@@ -458,7 +451,6 @@ def mast_at(mb, ox, oy, oz, s, sail_cols, sail_back, flag, emblem, ratlines=7):
         for yy in (-2.5, 2.5):
             F.beam(mb, P(sx * 0.9, 0.0, 95.0), P(sx * 6.0, yy, 59.6), 0.35 * s, TARRED)
         F.beam(mb, P(0.0, -1.0, 99.0), P(sx * 20.0, -20.0, 0.0), 0.4 * s, TARRED)
-    # flag streaming downwind (+y) from the head
     fz0, fz1, fy0, fy1 = 123.5, 133.5, 0.8, 17.0
     sheet(mb, [P(0, fy0, fz0), P(0, fy1, fz0), P(0, fy1, fz1), P(0, fy0, fz1)], flag, flag, (1, 0, 0), gap=0.12 * s)
     if emblem:

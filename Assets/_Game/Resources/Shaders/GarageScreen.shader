@@ -1,6 +1,5 @@
-// A screen in the menu garage (monitor, tablet, trophy shelf display). _MainTex is the UI page GameUI renders into a
-// RenderTexture; without one (_On 0) the screen sits on standby, dark with a faint glow. A soft vignette towards the
-// frame, and the room's reflection probe laid over it thinly like glass, stronger at grazing angles.
+// menu garage screen (monitor, tablet, trophy display): _MainTex is the UI page GameUI renders into a RenderTexture
+// _On 0: dark standby with a faint glow; soft vignette, reflection probe laid on thinly like glass
 Shader "CarParty/Garage Screen"
 {
     Properties
@@ -56,7 +55,6 @@ Shader "CarParty/Garage Screen"
                 float2 uv = i.uv;
                 half3 page = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb * _Brightness;
                 float2 d = uv - 0.5;
-                // standby: a dim panel, a touch lighter in the middle
                 half3 standby = _Standby.rgb * (1.15 - dot(d, d) * 1.6);
                 half3 colour = lerp(standby, page, saturate(_On));
 

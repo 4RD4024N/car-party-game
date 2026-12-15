@@ -10,8 +10,8 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Shared by the later paint arenas (Paint&lt;X&gt;.fbx, Map_Paint_&lt;X&gt;, Paint&lt;X&gt;Mask.txt): stamp, scene frame, materials, particles, contract check.</summary>
-    // a new arena: its own file, a line in UpdatePaintArenas, PaintModelledScenes, PaintMode.SceneArenaNames, Loc map.paint.N, MapFloorSurfaces
+    /// <summary>Shared by later paint arenas: stamp, scene frame, materials, particles, contract check</summary>
+    // new arena: own file, a line in UpdatePaintArenas, PaintModelledScenes, PaintMode.SceneArenaNames, Loc map.paint.N, MapFloorSurfaces
     public static partial class PrototypeBuilder
     {
         const float PaintArenaCell = 3f;
@@ -21,17 +21,17 @@ namespace CarParty.EditorTools
         static string PaintArenaMaskPath(string name) => $"{Root}/Resources/PaintMaps/{name}Mask.txt";
         static string PaintArenaScenePath(string scene) => $"{MapsFolder}/{scene}.unity";
 
-        /// <summary>The upkeep's step for the arenas after Buz Gölü, in arena order: each scene when stale, then PaintMode's map list and the build</summary>
+        /// <summary>Upkeep step for arenas after Buz Gölü, in order: stale scenes, then PaintMode's map list and the build</summary>
         public static void UpdatePaintArenas()
         {
             UpdatePaintTulip();
             UpdatePaintGraffiti();
         }
 
-        /// <summary>A paint arena's model other than the first two's (those name theirs)</summary>
+        /// <summary>Model of a paint arena other than the first two</summary>
         static bool IsPaintArenaModel(string path) => path.Contains("/Art/Arenas/Paint") && path.EndsWith(".fbx");
 
-        /// <summary>PaintMode's arenas whose scenes exist, in arena order: what mapScenes holds once registered</summary>
+        /// <summary>PaintMode's arenas whose scenes exist, in order</summary>
         static string[] PaintArenaScenesBuilt() => PaintModelledScenes.Where(n => File.Exists(PaintArenaScenePath(n))).ToArray();
 
         static string PaintArenaStamp(string name, int version)
@@ -42,7 +42,7 @@ namespace CarParty.EditorTools
                                    + "|" + PaintFactoryOrigin().ToString("F2") + "|v" + version).ToString().Substring(0, 10);
         }
 
-        /// <summary>Model present, scene missing or built from another model / floor centre / version</summary>
+        /// <summary>Scene missing or stale against model, floor centre or version</summary>
         static bool PaintArenaOutOfDate(string name, string scene, int version)
         {
             if (!File.Exists(PaintArenaModelPath(name))) return false;
@@ -50,7 +50,7 @@ namespace CarParty.EditorTools
             return !File.Exists(path) || !File.ReadAllText(path).Contains($"m_Name: {name} #{PaintArenaStamp(name, version)}");
         }
 
-        /// <summary>Runs a build that opens scenes, then puts the editor's open scenes back (in batch mode only when <paramref name="restoreInBatch"/>)</summary>
+        /// <summary>Runs a scene-opening build, then restores the open scenes (in batch only if restoreInBatch)</summary>
         static void PaintArenaKeepingScenes(System.Action build, bool restoreInBatch)
         {
             var setup = EditorSceneManager.GetSceneManagerSetup();
@@ -65,10 +65,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>
-        /// The scene's frame: a new scene with the model round PaintMode's floor centre, the stamp, what <paramref name="dress"/> makes of it
-        /// (it returns the paint layer's renderer and a few words for the log), the map link giving PaintMode the layer, saved with network ids.
-        /// </summary>
+        /// <summary>Scene frame: model round the floor centre, stamp, what dress makes (renderer and log words), map link, saved with network ids</summary>
         static void BuildPaintArenaScene(string name, string scene, int version, System.Func<Transform, Vector3, (Renderer layer, string made)> dress)
         {
             Vector3 origin = PaintFactoryOrigin();
@@ -94,7 +91,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {scene} built from {model} at {origin}: {renderers} renderers, {colliders} colliders, {made}, paint layer {layerName}.");
         }
 
-        /// <summary>The paint layer's renderer, dressed: its see-through material, no shadow, not static</summary>
+        /// <summary>Paint layer renderer: see-through material, no shadow, not static</summary>
         static Renderer PaintArenaLayer(Transform root, string name)
         {
             var layer = root.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name.StartsWith("PAINT_Layer"));
@@ -106,10 +103,7 @@ namespace CarParty.EditorTools
             return layer;
         }
 
-        /// <summary>
-        /// The paint layer's material (&lt;name&gt;_PaintLayer.mat): URP Lit, see-through (alpha blend, no depth write, no shadow), drawn before the other see-through things.
-        /// Its own map is a clear texel (&lt;name&gt;_Clear.png), so the layer shows nothing until PaintMode gives its copy the round's paint texture (alpha 0 where bare).
-        /// </summary>
+        /// <summary>Paint layer material (&lt;name&gt;_PaintLayer.mat): see-through URP Lit on a clear texel until PaintMode swaps in the round's paint</summary>
         static Material PaintArenaLayerMaterial(string name)
         {
             string clearPath = $"{Root}/Art/Arenas/{name}_Clear.png";
@@ -161,10 +155,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>
-        /// The play floor's material (&lt;name&gt;_Floor.mat): the floor's picture (&lt;name&gt;_Floor.png, written by the arena's Blender script) on the sheet's UVs,
-        /// with the surface library's surface named for it in MapFloorSurfaces over it as a detail. Null (and an error) without the picture: the floor keeps the palette.
-        /// </summary>
+        /// <summary>Floor material (&lt;name&gt;_Floor.mat): &lt;name&gt;_Floor.png on the sheet's UVs with the MapFloorSurfaces surface as detail; null and error without the picture</summary>
         static Material PaintArenaFloorMaterial(string name)
         {
             string picture = $"{Root}/Art/Arenas/{name}_Floor.png";
@@ -234,7 +225,7 @@ namespace CarParty.EditorTools
             fade.color = gradient;
         }
 
-        /// <summary>A chimney's smoke rising from a marker and drifting off on the wind</summary>
+        /// <summary>Chimney smoke rising from a marker, drifting on the wind</summary>
         static ParticleSystem PaintArenaSmoke(Transform parent, Transform mark, Material material, Vector2 size, float rate, Vector3 wind)
         {
             var smoke = PaintArenaParticles(parent, "Smoke " + mark.name, mark.position, material, 40);
@@ -264,10 +255,7 @@ namespace CarParty.EditorTools
             return smoke;
         }
 
-        /// <summary>
-        /// The things that turn (name part _spinX_/_spinY_/_spinZ_: the model's axis, about the object's own origin): a <see cref="CarParty.Fx.DriftSpin"/> each, not static.
-        /// Model x is world x, model y is world z, model z is up.
-        /// </summary>
+        /// <summary>Spinners (_spinX_/_spinY_/_spinZ_, model axis about own origin) get a DriftSpin, not static; model x is world x, y is z, z up</summary>
         static int PaintArenaSpinners(Transform root, System.Func<string, float> degreesPerSecond)
         {
             int turning = 0;
@@ -284,7 +272,7 @@ namespace CarParty.EditorTools
             return turning;
         }
 
-        /// <summary>Opens the arena's scene and checks PaintMode's contract; <paramref name="props"/> lists every BRK_ kind (null for none), <paramref name="fail"/> takes failures. Returns the scene's roots.</summary>
+        /// <summary>Opens the scene and checks PaintMode's contract; props lists BRK_ kinds (null: none), fail takes failures; returns roots</summary>
         static GameObject[] CheckPaintArenaContract(string name, string scene, Dictionary<string, (float mass, bool round, Impact.ImpactSurface surface)> props, System.Action<string> fail)
         {
             const float half = PaintArenaHalf, cell = PaintArenaCell;
@@ -327,7 +315,7 @@ namespace CarParty.EditorTools
             var link = links ? links.Links.FirstOrDefault(l => l.field == "factoryLayer") : null;
             if (link == null || link.values.Length != 1 || !(link.values[0] is Renderer) || (layer && link.values[0] != layer.GetComponent<Renderer>())) fail("no map link gives PaintMode the layer");
 
-            // the floor and what stands on it, by rays (the scene's colliders, as the cars meet them); the mask knows nothing of the loose props
+            // floor and what stands on it, by rays as cars meet the colliders; the mask ignores loose props
             Physics.SyncTransforms();
             float Top(Vector3 at)
             {
@@ -354,7 +342,7 @@ namespace CarParty.EditorTools
                     else if (c == 'b') noBomb++;
                     else if (c != '.') unknown++;
                     var local = new Vector3((x + 0.5f) * cell - half, 0f, (z + 0.5f) * cell - half);
-                    // the mask's own rule (the arena's script): solid when half of the cell's 6 x 6 samples are under something; a little slack for the edge cases
+                    // mask rule (arena script): solid when half of the cell's 6 x 6 samples are covered; slack for edge cases
                     int raised = 0, missing = 0;
                     float low = 0f;
                     for (int j = 0; j < 6; j++)
@@ -379,7 +367,7 @@ namespace CarParty.EditorTools
 
             if (masked)
             {
-                // a car cannot leave: from every open cell, rays all round meet the edge's wall (or something standing on the floor) inside the paint square, up to a jump's height
+                // car cannot leave: from each open cell, rays meet the edge wall or a prop inside the square, up to jump height
                 int gaps = 0, casts = 0;
                 float nearest = float.MaxValue, farthest = 0f;
                 for (int z = 0; z < side; z++)
@@ -387,7 +375,7 @@ namespace CarParty.EditorTools
                 {
                     if (rows[z][x] == '#') continue;
                     var from = origin + new Vector3((x + 0.5f) * cell - half, 0f, (z + 0.5f) * cell - half);
-                    if (Top(from) > 0.5f) continue;     // under something small that stands in an open cell
+                    if (Top(from) > 0.5f) continue;
                     for (int k = 0; k < 16; k++)
                     foreach (float height in new[] { 0.5f, 3f, 9f })
                     {
@@ -408,7 +396,7 @@ namespace CarParty.EditorTools
                 Debug.Log($"{tag} Edge check: {casts} rays out from the open cells, the edge's wall {nearest:F1}..{farthest:F1} m from the centre (paint square {half:F0}), gaps {gaps}");
                 if (gaps > 0 || casts == 0) fail("the edge leaves gaps");
 
-                // every open cell can be driven to from the ring the cars start on (PaintMode.SpawnPose: 0.62 of the half side), and the ring is clear all round
+                // every open cell reachable from the start ring (PaintMode.SpawnPose: 0.62 of half side), ring clear all round
                 float ring = half * 0.62f;
                 int open = rows.Sum(r => r.Count(ch => ch != '#')), solidStarts = 0, tightStarts = 0;
                 var seen = new HashSet<int>();
@@ -441,7 +429,7 @@ namespace CarParty.EditorTools
                 if (solidStarts > 0 || strandedStarts > 0 || tightStarts > 0) fail("a start is blocked");
             }
 
-            // the loose props: each a body with its kind's mass, a collider and a network id, standing on the floor clear of what stands on it
+            // loose props: body with its kind's mass, collider, network id, standing clear on the floor
             var loose = roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("BRK_")).ToArray();
             if (props == null)
             {
@@ -465,8 +453,7 @@ namespace CarParty.EditorTools
                     if (Mathf.Abs(foot) > 0.06f) floating++;
                     var at = t.position - origin;
                     int x = Mathf.FloorToInt((at.x + half) / cell), z = Mathf.FloorToInt((at.z + half) / cell);
-                    // sunk into the edge or something standing (its own shapes against the scene's, the floor apart), or off the square;
-                    // a solid cell's free part is no harm (said, not failed)
+                    // sunk into the edge or a prop (floor apart), or off the square; a solid cell's free part only warns
                     float sunk = 0f;
                     foreach (var own in t.GetComponents<Collider>())
                     foreach (var other in Physics.OverlapBox(own.bounds.center, own.bounds.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))

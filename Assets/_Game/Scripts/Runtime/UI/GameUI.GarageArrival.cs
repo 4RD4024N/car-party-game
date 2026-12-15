@@ -4,9 +4,7 @@ using UnityEngine;
 
 namespace CarParty.UI
 {
-    /// <summary>Back into the garage from free roam by driving up to it: in front of the roller door it opens, the car rolls
-    /// in by itself, the menu comes up and the camera follows it in through the door; on the lift the car is parked (a short
-    /// dip while it is turned to face the door, the way the lift holds it).</summary>
+    /// <summary>Driving up to the garage from free roam: the door opens, the car rolls in, the menu comes up, the lift parks it</summary>
     public partial class GameUI
     {
         // 1 rolling in under the chase camera, 2 the garage's camera flying in, 3 the dip, 4 out of the dip

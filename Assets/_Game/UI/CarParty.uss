@@ -4276,7 +4276,7 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
-/* a card per slot in the item's colour: the square (icon, count, ring), the name beside it, under the name its key and way */
+/* a card per slot in the item's colour: square, name, key and way */
 .hud-slots {
     flex-direction: row;
     justify-content: center;
@@ -4900,8 +4900,7 @@
     -unity-background-image-tint-color: var(--accent-plate);
 }
 
-/* the big buttons (GameUI.Btn marks them; not chips, swatches, steppers, tabs or the small ones): a band of light crosses
-   when the pointer comes on, they lift a little, and sink when pressed */
+/* big buttons (GameUI.Btn marks them): light band on hover, lift, sink when pressed */
 .btn--lively {
     overflow: hidden;
 }
@@ -5014,9 +5013,7 @@
     background-image: url("Resources/Icons/mirror.png");
 }
 
-/* ---- broadcast pass: menus, room and results speak the HUD's language (motorsport TV graphics) ----
-   opaque plates instead of grey glass, a yellow bar on top in place of hairline borders,
-   slanted strips (Textures/strip.png) for lists, buttons and tabs, condensed italic caps for what you read at a glance */
+/* broadcast pass: menus, room and results use the HUD's look (opaque plates, yellow top bar, slanted strips) */
 
 :root, .cp-root {
     --panel: var(--navy);
@@ -5302,8 +5299,7 @@
     -unity-background-image-tint-color: var(--accent-plate);
 }
 
-/* ---- broadcast motion: plates wipe on and slide along their slant, rows come in one after another (BroadcastMotion.cs);
-   the round card is a title card: name, what to do, the keys that matter ---- */
+/* broadcast motion (BroadcastMotion.cs): plates wipe on, rows come in one after another */
 
 .anim-in {
     transition-duration: 0.18s;
@@ -5448,9 +5444,7 @@
     background-color: var(--fill-solid);
 }
 
-/* ---- menu garage (GameUI.MenuGarage.cs): the title is a 3D garage. Labels float over its hotspots; the Online, Settings
-   and Stats pages are drawn on its screens (.device-root, a panel of their own in a RenderTexture); the Garage page is a
-   plate on the tool cart beside the lift. ---- */
+/* menu garage (GameUI.MenuGarage.cs): Online, Settings and Stats pages are drawn on its screens (.device-root, RenderTexture) */
 
 .title-screen--garage {
     width: auto;
@@ -5671,8 +5665,7 @@
     background-color: rgb(255, 253, 248);
 }
 
-/* bottom-left in the Stats and Garage stations: back, and what the keys do there */
-/* the text sits over the back button, clear of the editor's tabs along the bottom */
+/* bottom-left in Stats and Garage: back, and what the keys do; clear of the editor's tabs */
 .garage-hints {
     position: absolute;
     left: 44px;
@@ -5867,8 +5860,7 @@
     color: rgb(214, 214, 210);
 }
 
-/* the Garage station: the car is the page. A plate by the part being changed, the parts along the bottom, the level
-   top left */
+/* Garage station: a plate by the part being changed, parts along the bottom, level top left */
 .garage-editor {
     position: absolute;
     left: 0;
@@ -5972,9 +5964,7 @@
     rotate: -2deg;
 }
 
-/* ---- room panel: its own broadcast plate, read from the couch ----
-   a thick yellow top, the room code as a yellow sticker, big slot badges, ready rows go green on the strip,
-   free seats as empty strips, the two main buttons tall */
+/* room panel: its own broadcast plate, read from the couch */
 
 .room-panel .header {
     font-size: var(--fs-head);

@@ -197,7 +197,7 @@ namespace CarParty.Modes
             while (nextPing < radioPings.Length && radioPings[nextPing] > roundTimeLimit - headStart - 5f) nextPing++;
             playing = released = false;
             hadHunters = hunters.Count > 0;
-            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f); // clear what the previous mode left
+            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f);
             int police = PoliceModel();
             foreach (var p in players)
             {

@@ -207,7 +207,7 @@ class Unit(hl.Unit):
     def _bucket(self):
         if self.clear:
             return super()._bucket()
-        self.housing = set()  # a solid lens closes the opening, nothing behind it
+        self.housing = set()
 
     def _crease(self, bm, verts):
         """The valleys between the flutes as hard edges (verts: the lens's vertices in the order of its mesh)."""

@@ -1,12 +1,6 @@
-# the lobby's ground made to look lived in, applied to the shipped Lobby.blend in place (its ground was cut and
-# imprinted by ArtSource/ZFix after the build, so it is never rebuilt from scratch)
-#
+# the lobby's ground made to look lived in, applied in place to the shipped Lobby.blend
 #   blender -b --factory-startup --python ArtSource/Lobby/_build/lobby_detail.py
 #   blender -b ArtSource/Lobby/Lobby.blend --python ArtSource/Lobby/_build/export_fbx.py -- Assets/_Game/Art/Lobby/Lobby.fbx
-#
-# removes the ground grid's checkerboards, lays running-bond plaza paving, then worn ruts, darker grass patches,
-# tyre marks, oil stains and cracks
-#
 # everything new is flat, 1-3 cm over the ground, in no collider, and merged into objects the scene already has
 # (marks on paving/asphalt into DECO_kart_startline, on grass into DECO_hills); a second run does nothing
 import bpy, bmesh, math, os, random, sys

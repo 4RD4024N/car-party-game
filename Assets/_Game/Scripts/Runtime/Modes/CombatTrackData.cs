@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// What a generated combat map tells the combat race beyond its <see cref="RaceTrackSet"/> (on the same object): where
-    /// the power-up boxes go, the boost pads, and the road's corridor for the off-course check. All in world space.
-    /// Maps without it play as before (boxes in rows along the path, no pads, no corridor).
-    /// </summary>
+    /// <summary>Box spots, boost pads and road corridor of a generated combat map, world space; without it boxes sit in rows along the path</summary>
     [DisallowMultipleComponent]
     public class CombatTrackData : MonoBehaviour
     {

@@ -1,5 +1,4 @@
-# Football: inside a caldera. A basalt mesa over a lava lake: cracked glowing floor, iron cage on basalt pylons with fire
-# bowls, terraces cut into the rock, spires and boulders in the lava, lava falls down the caldera wall, the cone behind.
+# Football: inside a caldera, a basalt mesa over a lava lake
 # MK_VENT_n with DECO_vent_n / DECO_vent_glow_n puff, MK_LIGHT_n shine up from the lava, MK_SMOKE_n smoke.
 import math, random, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +43,6 @@ inner = K.rr_ring(HX + 1.0, HY + 1.0, 11.0, NB)
 outer = [((edge_r(math.tau * i / NB) + 17.0) * math.cos(math.tau * i / NB), (edge_r(math.tau * i / NB) + 17.0) * math.sin(math.tau * i / NB)) for i in range(NB)]
 K.terrain_um("DECO_ground_Basalt", inner, outer, 30, mesa, 5.0, power=1.25)
 
-# the lava lake; falls down the caldera wall (v runs down the sheet)
 lake = K.UM()
 rings = K.grid_rings(K.circle(40.0, 48), K.circle(380.0, 48), 6, 1.4)
 for k in range(6):
@@ -54,7 +52,6 @@ for k in range(6):
         lake.face(q, [(p[0] / 16.0, p[1] / 16.0) for p in q], (0, 0, 1))
 lake.build("DECO_lavaflow_sea")
 
-# the caldera wall around, the cone beyond
 RIM = 235.0
 
 
@@ -79,7 +76,7 @@ crater.face([(CX + 50.0 * math.cos(math.tau * i / 16), CY + 50.0 * math.sin(math
 crater.build("DECO_glow_crater")
 mk("MK_SMOKE_1", (CX, CY, CH * 0.8))
 falls = 0
-for a in (0.35, 1.2, 1.95, 2.75, 4.0, 5.3):   # falls from notches in the wall
+for a in (0.35, 1.2, 1.95, 2.75, 4.0, 5.3):
     falls += 1
     um = K.UM()
     w = rnd.uniform(5.0, 9.0)
@@ -98,7 +95,7 @@ for a in (0.35, 1.2, 1.95, 2.75, 4.0, 5.3):   # falls from notches in the wall
     um.build("DECO_lavaflow_fall_%d" % falls)
     if falls <= 3:
         mk("MK_SMOKE_%d" % (falls + 1), (155.0 * math.cos(a), 155.0 * math.sin(a), LAVA_Z + 1.0))
-um = K.UM()   # streams down the cone
+um = K.UM()
 for k, da in enumerate((-0.5, 0.1, 0.55)):
     prev, v = None, 0.0
     for q in range(10):
@@ -114,7 +111,6 @@ for k, da in enumerate((-0.5, 0.1, 0.55)):
         prev = cur
 um.build("DECO_lavaflow_fall_cone")
 
-# iron cage on basalt pylons, fire bowls, a glowing band along the wall top
 bars, frames, glow = K.UM(), MB(), MB()
 K.boards(bars, frames, 6.0, IRON, tile=0.5, post=0.22, rail=0.16, step=4.0)
 for P in (S.A, S.B):
@@ -139,7 +135,6 @@ for s in (-1, 1):
 bars.build("DECO_boards_bars")
 frames.build("DECO_frames")
 
-# terraces cut into the rock on both sides, the crowd with torches
 stands = MB()
 seats = []
 for sy in (-1, 1):
@@ -157,7 +152,6 @@ def look(r, s):
 
 INFO["crowd"] = K.crowd(seats, rnd, look, fill=0.62, groups=6, lod=2, poses=("stand", "cheer", "wave", "clap", "cheer"), glow=glow, glow_cols=(HOT, HOT2))
 
-# spires and boulders: on the mesa's edge and out in the lava; crystals of cooling glass
 rocks = MB()
 for k in range(26):
     a = math.tau * k / 26 + rnd.uniform(-0.08, 0.08)
@@ -189,7 +183,6 @@ for k in range(18):
 crys.build("DECO_glow_crystals")
 glow.build("DECO_glow_fire")
 
-# vents on the halfway line: a scorched ring flush with the floor round a hot core
 for k, y in enumerate((HY - 10.5, -(HY - 10.5))):
     mb, vg = MB(), MB()
     n = 16

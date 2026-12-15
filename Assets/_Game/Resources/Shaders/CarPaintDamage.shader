@@ -1,7 +1,7 @@
-// car paint with damage (docs/IMPACT_PLAN.md 6.2): URP Lit look plus a per-vertex damage mask in UV3 (x scratches, y soot)
-// written by CarDamage from replayed hits, so every machine matches. no mask means untouched paint
-// marks are drawn in car space (_DirtFrame, from CarDirt: world to car, y up from the tyre bottoms, lean removed)
-// also paint finish (CarVisuals.PaintFinish): flakes, pearl shift, and road grime (_Dirt from CarDirt)
+// car paint with damage (docs/IMPACT_PLAN.md 6.2); UV3 mask: x scratches, y soot
+// mask written by CarDamage from replayed hits, same on every machine; none = untouched
+// marks in car space (_DirtFrame from CarDirt: y up from tyre bottoms, lean removed)
+// also paint finish (CarVisuals.PaintFinish) and road grime (_Dirt)
 Shader "CarParty/Car Paint Damage"
 {
     Properties
@@ -31,7 +31,6 @@ Shader "CarParty/Car Paint Damage"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
-        // clear coat lacquer, worn off by damage
         #define _CLEARCOAT 1
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -45,8 +44,7 @@ Shader "CarParty/Car Paint Damage"
         CBUFFER_END
         #include "CarSurface.hlsl"
 
-        // drawn lines: uv.x runs along them (m), density rows per metre across. each row has its own width and is on in stretches
-        // amount 0 none, 1 nearly every row. px is metres per pixel: rows under a pixel turn into their average
+        // uv.x runs along the line (m), density rows per metre across; px is metres per pixel
         float Lines(float2 uv, float density, float amount, float px, float seed)
         {
             float row = uv.y * density + (Noise3(float3(uv.x * 1.3, uv.y * density * 0.05, seed)) - 0.5) * 1.8;
@@ -68,7 +66,6 @@ Shader "CarParty/Car Paint Damage"
             streak += w * Noise3(float3(uv.x * 1.4, uv.y * 42.0, 9.1));
         }
 
-        // scrapes run level along a side, across a nose or tail, lengthwise on roof and bonnet
         void Scrapes(float3 p, float3 n, float k, float px, out float hair, out float gouge, out float streak)
         {
             float3 w = abs(n);
@@ -80,9 +77,7 @@ Shader "CarParty/Car Paint Damage"
             ScrapePlane(float2(p.z, p.x + p.z * 0.04), w.y, k, px, hair, gouge, streak);
         }
 
-        // crash marks from the mask, lightest to worst: dulled lacquer, hairlines, the other thing's paint rubbed on, gouges to the primer,
-        // paint flaked off in chips, bare brushed metal. soot on top. height (m, inout) feeds the bump: gouges and chips are cut in
-        // road grime (CarSurface.hlsl): dust mattes the lacquer first, wet mud shines a little
+        // crash marks lightest to worst, soot on top; height (m, inout) feeds the bump
         void Grime(float3 p, float3 n, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat, inout float height)
         {
             if (_Dirt <= 0.001) return;
@@ -106,7 +101,6 @@ Shader "CarParty/Car Paint Damage"
 
             if (scratch > 0.001)
             {
-                // the vertex mask is smooth: noise gives it a ragged edge, none where the mask is zero
                 float k = saturate(scratch * (0.7 + 0.7 * broad) + (mid - 0.5) * 0.3 * smoothstep(0.0, 0.12, scratch));
                 float hair, gouge, streak;
                 Scrapes(p, n, k, px, hair, gouge, streak);
@@ -130,7 +124,6 @@ Shader "CarParty/Car Paint Damage"
                 half3 steel = half3(0.56, 0.57, 0.60) * (0.75 + 0.5 * streak) * (0.9 + 0.2 * fine);
                 albedo = lerp(albedo, half3(0.50, 0.50, 0.48) * (0.9 + 0.2 * fine), primer);
                 albedo = lerp(albedo, steel, metal);
-                // the lip of the paint left standing round a chip throws a thin shadow
                 albedo *= 1.0 - chip * (1.0 - chip) * 1.6;
 
                 metallic = lerp(lerp(metallic, 0.0, primer), 0.95, metal);
@@ -140,14 +133,12 @@ Shader "CarParty/Car Paint Damage"
 
                 fineHeight -= hair * 0.00025;
                 height -= cut * 0.0012 + chip * 0.0007 + bare * 0.0004;
-                // a panel hit that hard is no longer flat between the vertices
                 height += (mid - 0.5) * 0.004 * smoothstep(0.45, 0.95, k);
             }
 
             if (soot > 0.001)
             {
                 float s = saturate(soot * 1.5 * (0.55 + 0.9 * broad)) * smoothstep(0.0, 0.06, soot);
-                // heat browns the paint round the black
                 float fringe = s * (1.0 - s) * 4.0;
                 albedo = lerp(albedo, albedo * half3(0.72, 0.56, 0.4), fringe * 0.6);
                 albedo = lerp(albedo, half3(0.026, 0.024, 0.022) * (0.7 + 0.6 * fine), smoothstep(0.25, 0.85, s) * 0.96);
@@ -157,7 +148,7 @@ Shader "CarParty/Car Paint Damage"
             }
         }
 
-        // flakes: ~2.4 mm cells, faded out below a pixel; pearl: hue shift at grazing angles
+        // flakes: ~2.4 mm cells, faded below a pixel
         void Finish(float3 positionOS, float3 view, inout float3 n, inout half3 albedo)
         {
             if (_Flake > 0.001)
@@ -174,7 +165,6 @@ Shader "CarParty/Car Paint Damage"
             }
             if (_Pearl > 0.001 && _PearlColor.a > 0.5)
             {
-                // chosen second colour: the base face-on, the second towards the edges, a light sheen where they meet
                 float f = 1.0 - saturate(dot(n, view));
                 float w = smoothstep(0.12, 0.8, f) * 0.9;
                 float g = (f - 0.42) * 5.5;
@@ -185,7 +175,7 @@ Shader "CarParty/Car Paint Damage"
             else if (_Pearl > 0.001)
             {
                 float f = 1.0 - saturate(dot(n, view));
-                // hue turn in YIQ, about 50 degrees at the edge
+                // YIQ hue turn, about 50 degrees at the edge
                 float3 yiq = float3(dot(albedo, float3(0.299, 0.587, 0.114)), dot(albedo, float3(0.596, -0.274, -0.322)),
                                     dot(albedo, float3(0.211, -0.523, 0.312)));
                 float a = 0.87 * smoothstep(0.25, 0.95, f) * _Pearl;
@@ -263,7 +253,7 @@ Shader "CarParty/Car Paint Damage"
                 float fineHeight = 0.0, height = 0.0;
                 Damage(v.damage, carP, carN, px, albedo, metallic, smoothness, coat, fineHeight, height);
                 Grime(carP, carN, albedo, metallic, smoothness, coat, height);
-                // relief fades before it is smaller than a pixel: hairlines first
+                // relief fades under a pixel, hairlines first
                 n = Bump(n, v.positionWS, fineHeight * saturate(1.3 - px * 300.0) + height * saturate(1.3 - px * 40.0));
                 if (_Crack > 0.001)
                 {

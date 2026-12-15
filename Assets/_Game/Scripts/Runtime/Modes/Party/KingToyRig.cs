@@ -4,19 +4,19 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The toy room's motion. The train touches cars so it runs off the server's clock (same place on every machine, nothing synced);
-    /// the rest (mobile, tops, curtains, steam) goes by each machine's own time.</summary>
+    /// <summary>The toy room's motion. The train touches cars so it runs off the server's clock (nothing synced);
+    /// the rest goes by each machine's own time</summary>
     public sealed class KingToyRig : MonoBehaviour
     {
         public const int Puffs = 7;
 
-        const float TrainSpeed = 8.5f;  // m/s: about 35 s round the eight, slow enough to dodge, a shove when it comes
-        const float RailTop = 0.14f;    // RAIL_Z in KingToy.py: the wheels' bottom rides here
+        const float TrainSpeed = 8.5f;  // m/s: about 35 s round the eight
+        const float RailTop = 0.14f;    // RAIL_Z in KingToy.py: wheels' bottom rides here
         const float PuffLife = 2.1f, PuffRise = 3.6f;
         const float TopTilt = 5f, TopWobble = 3.1f, CurtainSway = 1.2f;
 
-        // track centre line in metres from the room's middle (x, z): same points as LOOP in KingToy.py, same closed Catmull-Rom, PerSpan pieces a span
-        // it passes through the middle twice on a straight, and the train is far shorter than the half track between
+        // centre line in m from the room's middle (x, z): LOOP in KingToy.py, same closed Catmull-Rom
+        // it crosses the middle twice on a straight; the train is far shorter than the half track
         static readonly Vector2[] Loop =
         {
             new(0f, 0f),

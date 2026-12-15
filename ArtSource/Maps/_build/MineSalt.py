@@ -26,7 +26,6 @@ C = {
 
 
 def clip_half(poly, px, py, nx, ny):
-    """Keeps the part of poly on the side of (px,py) the normal (nx,ny) points away from."""
     out = []
     n = len(poly)
     for i in range(n):
@@ -42,7 +41,6 @@ def clip_half(poly, px, py, nx, ny):
 
 
 def voronoi(seeds, x0, x1, y0, y1, gap):
-    """A polygon per seed in the box, each pulled gap/2 back from its neighbours and the box's edge."""
     h = gap / 2
     cells = []
     for i, s in enumerate(seeds):
@@ -83,7 +81,6 @@ def cell_b(mb):
 
 
 def rough_block(mb, x0, x1, y0, y1, z0, z1, col, rng, top=None, j=0.05):
-    """A hand-cut salt block: its eight corners a little off square, no bottom (it sits on the course below)."""
     def jit():
         return rng.uniform(-j, j)
     lo = [(x0 + jit(), y0 + jit(), z0), (x1 + jit(), y0 + jit(), z0), (x1 + jit(), y1 + jit(), z0), (x0 + jit(), y1 + jit(), z0)]
@@ -106,13 +103,12 @@ def crystal(mb, x, y, z0, h, r, col, rng):
 
 
 def wall(mb):
-    """10 m of salt blocks, 2 m thick, along Y. It stands 2.6 m above the floor and 2.5 m below it (a mud footing, so a
-    crater beside it shows no gap under it). Three courses over a dark core."""
+    """10 m of salt blocks, 2 m thick, along Y; 2.6 m above the floor, 2.5 m below (mud footing, so craters show no gap)"""
     rng = random.Random(5)
     mud = C["mud"]
     mb.face([(-1, -5, -2.5), (-1, 5, -2.5), (-1, 5, -0.02), (-1, -5, -0.02)], mud, hint=(-1, 0, 0))
     mb.face([(1, -5, -2.5), (1, 5, -2.5), (1, 5, -0.02), (1, -5, -0.02)], mud, hint=(1, 0, 0))
-    # A dark core in the grooves, set well back, so no light shows between the blocks.
+    # dark core, set back: no light between blocks
     b2(mb, -0.8, 0.8, -4.9, 4.9, -0.02, 2.0, C["salt_dd"], skip=("-z", "+z"))
     courses = [(-0.02, 0.92, [0.0, 3.1, 6.6, 10.0], 1.0), (0.92, 1.72, [0.0, 1.9, 5.3, 8.4, 10.0], 0.96), (1.72, 2.3, [0.0, 3.6, 7.0, 10.0], 0.91)]
     tones = ["salt", "salt3", "salt4", "salt_d", "salt2"]
@@ -129,7 +125,6 @@ def wall(mb):
 
 
 def ell(mb, cx, cy, cz, rx, ry, rz, col, nu=8, nv=4):
-    """A low-poly ellipsoid (long axis any)."""
     rings = []
     for j in range(1, nv):
         t = math.pi * j / nv
@@ -147,7 +142,7 @@ def ell(mb, cx, cy, cz, rx, ry, rz, col, nu=8, nv=4):
 
 
 def tube(mb, pts, w, col):
-    """A square tube along a bent line, one skin: the rings mitred at the bends, so its pieces never lie over each other."""
+    """square tube along a bent line, rings mitred at the bends"""
     from mathutils import Vector
     P = [Vector(p) for p in pts]
     rings = []
@@ -167,7 +162,7 @@ def tube(mb, pts, w, col):
 
 
 def flamingo(mb):
-    """Standing, on one leg, head to +Y: 3 m tall, half as big again as life, to read from behind a wall 20 m off."""
+    """standing on one leg, head to +Y; 3 m tall to read from 20 m off"""
     tube(mb, [(0.06, 0.0, 0.0), (0.06, 0.02, 0.72), (0.05, -0.02, 1.42)], 0.07, C["leg"])
     tube(mb, [(-0.1, -0.02, 1.42), (-0.14, -0.3, 1.02), (-0.1, 0.02, 0.86)], 0.07, C["leg"])
     b2(mb, -0.09, 0.2, -0.12, 0.28, 0.0, 0.04, C["leg"], skip=("-z",))
@@ -209,8 +204,7 @@ def wing(mb):
 
 
 def shimmer(mb):
-    """Heat over the crust: five wavy ribbons one above the other, an unmoving shape the code breathes and fades. Thin
-    sheets; the material is set in code (see-through, both sides), the colour here only keeps the UV on a real cell."""
+    """five wavy ribbons; material is set in code, the colour only keeps the UV on a real cell"""
     rng = random.Random(9)
     n = 16
     for k in range(5):
@@ -225,13 +219,12 @@ def shimmer(mb):
         for i in range(n):
             a, b = pts[i], pts[i + 1]
             mb.face([(a[0], a[1], a[2] - h), (b[0], b[1], b[2] - h), (b[0], b[1], b[2] + h), (a[0], a[1], a[2] + h)], C["shimmer"], hint=(0, -1, 0))
-    # The shape's full box: one thin tick at each extreme, so the part fits its dims whatever the waves did.
+    # a tick at each extreme pins the box
     mb.face([(-15, -0.2, -2.0), (-14.8, -0.2, -2.0), (-14.8, -0.2, -1.9), (-15, -0.2, -1.9)], C["shimmer"], hint=(0, -1, 0))
     mb.face([(14.8, 0.2, 1.9), (15, 0.2, 1.9), (15, 0.2, 2.0), (14.8, 0.2, 2.0)], C["shimmer"], hint=(0, -1, 0))
 
 
 def mound(mb):
-    """A harvested heap of salt: a raked, rough cone with a smaller one against it. No bottom."""
     rng = random.Random(3)
 
     def heap(cx, cy, rx, ry, h, tones):
@@ -258,7 +251,6 @@ def mound(mb):
 
 
 def gate(mb, cols, pattern):
-    """A gate over the track, the track running along Y: two pylons of salt blocks over the walls, a banner between."""
     rng = random.Random(21)
     for s in (-1, 1):
         x0, x1 = (20.0, 23.0) if s > 0 else (-23.0, -20.0)
@@ -270,9 +262,8 @@ def gate(mb, cols, pattern):
             z += dz
         crystal(mb, (x0 + x1) / 2, -0.3, z - 0.02, 0.7, 0.34, C["salt4"], rng)
         crystal(mb, (x0 + x1) / 2 + 0.4, 0.3, z - 0.02, 0.45, 0.28, C["salt_d"], rng)
-        # A low buttress outwards, so the part's width is the whole 48 m.
+        # buttress pins the 48 m width
         rough_block(mb, 23.0 if s > 0 else -24.0, 24.0 if s > 0 else -23.0, -0.8, 0.8, 0.0, 1.6, C["salt_d"], rng, j=0.03)
-    # The banner: a box in cells, front and back; rails along its top and bottom.
     z0, z1, ya, yb = 5.9, 7.7, -0.22, 0.22
     n = 16
     w = 40.0 / n

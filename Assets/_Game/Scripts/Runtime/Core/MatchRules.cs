@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Core
 {
-    /// <summary>
-    /// The host's game settings, set in the room (see GameManager.Rules): team sizes and every car's boost. Team size 0 is automatic
-    /// (about half each); otherwise it is the first team's size, held between 1 and players-1 at round start. Boost fields read 0 as the game's own.
-    /// </summary>
+    /// <summary>The host's game settings (see GameManager.Rules). 0 in a field means the game's own or automatic.</summary>
     [Serializable]
     public struct MatchRules : INetworkSerializable, IEquatable<MatchRules>
     {

@@ -636,7 +636,6 @@ def pier(mb, x0, x1, y0, y1, top, sunk=("Y", "x", "X")):
     sx0, sx1, sy0, sy1 = x0 + b, x1 - b, y0 + b, y1 - b
     z0, z1 = PL_H + 0.06, top - 0.46
     us = rect_us(sx0, sx1, sy0, sy1, 0.3 / 7.0)
-    # shaft faces, with a sunk panel on the ones that show
     faces = {"y": (V3(sx0, sy0, 0), V3(sx1, sy0, 0), V3(0, -1, 0), us[0], us[1]), "X": (V3(sx1, sy0, 0), V3(sx1, sy1, 0), V3(1, 0, 0), us[1], us[2]),
              "Y": (V3(sx1, sy1, 0), V3(sx0, sy1, 0), V3(0, 1, 0), us[2], us[3]), "x": (V3(sx0, sy1, 0), V3(sx0, sy0, 0), V3(-1, 0, 0), us[3], us[4])}
     for key, (pa, pb, n, ua, ub) in faces.items():
@@ -667,7 +666,6 @@ def pier(mb, x0, x1, y0, y1, top, sunk=("Y", "x", "X")):
             (fa, zaa), (fb, zbb) = outer[k], outer[(k + 1) % 4]
             (fc, zc), (fd, zd) = inner[(k + 1) % 4], inner[k]
             mb.face([pt(fa, zaa), pt(fb, zbb), pt(fc, zc, dp), pt(fd, zd, dp)], [uv(fa, zaa), uv(fb, zbb), uv(fc, zc), uv(fd, zd)], "Stone", out=n)
-    # cap: necking, cavetto, slab, weathered top
     rings = [rect_ring(sx0, sx1, sy0, sy1, z1), rect_ring(sx0 - 0.025, sx1 + 0.025, sy0 - 0.025, sy1 + 0.025, z1 + 0.03),
              rect_ring(sx0 - 0.025, sx1 + 0.025, sy0 - 0.025, sy1 + 0.025, z1 + 0.09), rect_ring(sx0, sx1, sy0, sy1, z1 + 0.12),
              rect_ring(sx0 + 0.01, sx1 - 0.01, sy0 + 0.01, sy1 - 0.01, z1 + 0.2), rect_ring(x0, x1, y0, y1, z1 + 0.32), rect_ring(x0, x1, y0, y1, z1 + 0.41),
@@ -779,7 +777,6 @@ def niche(rng):
         (c0, s0), (c1, s1) = arc[k], arc[k + 1]
         ya, za, yb, zb = ho * c0, zsp + ho * s0, ho * c1, zsp + ho * s1
         mb.face([V3(xp, ya, za), V3(xp, yb, zb), V3(xp, yb, zc), V3(xp, ya, zc)], [uv(ya, za), uv(yb, zb), uv(yb, zc), uv(ya, zc)], "Stone", out=X)
-        # archivolt: face, outer return, soffit
         yi0, zi0, yi1, zi1 = hi_ * c0, zsp + hi_ * s0, hi_ * c1, zsp + hi_ * s1
         ua, ub = (0.2 + k * 0.23) / 7.0, (0.2 + (k + 1) * 0.23) / 7.0
         mb.face([V3(xa, yi0, zi0), V3(xa, ya, za), V3(xa, yb, zb), V3(xa, yi1, zi1)], [(ua, dr_v(0.05)), (ua, dr_v(0.2)), (ub, dr_v(0.2)), (ub, dr_v(0.05))], "Stone", out=X)
@@ -797,7 +794,6 @@ def niche(rng):
         mb.face([V3(HW - 0.02, sgn * yw, z0), V3(xp, sgn * yw, z0), V3(xp, sgn * yw, zc), V3(HW - 0.02, sgn * yw, zc)],
                 [(0.6, as_v(0)), (0.62, as_v(0)), (0.62, as_v(zc - z0)), (0.6, as_v(zc - z0))], "Stone", out=V3(0, sgn, 0))
     mb.face([V3(xb, -hi_, zs), V3(xb, hi_, zs), V3(xb, hi_, zsp), V3(xb, -hi_, zsp)], [muv(-hi_, zs), muv(hi_, zs), muv(hi_, zsp), muv(-hi_, zsp)], "HedgeCut", out=X)
-    # keystone
     kz0, kz1 = zsp + 0.56, zsp + 0.86
     kp = [V3(xf, -0.1, kz0), V3(xf, 0.1, kz0), V3(xf, 0.15, kz1), V3(xf, -0.15, kz1)]
     mb.face(kp, [(0.44, dr_v(0.05)), (0.47, dr_v(0.05)), (0.475, dr_v(0.35)), (0.435, dr_v(0.35))], "Stone", out=X)
@@ -806,7 +802,6 @@ def niche(rng):
                 [(0.48, dr_v(0.05)), (0.49, dr_v(0.05)), (0.49, dr_v(0.35)), (0.48, dr_v(0.35))], "Stone", out=V3(0, sgn, 0))
     mb.face([V3(xp, -0.15, kz1), V3(xf, -0.15, kz1), V3(xf, 0.15, kz1), V3(xp, 0.15, kz1)], [(0.44, dr_v(0.36)), (0.44, dr_v(0.42)), (0.48, dr_v(0.42)), (0.48, dr_v(0.36))], "Stone", out=UP)
     mb.face([V3(xp, -0.1, kz0), V3(xf, -0.1, kz0), V3(xf, 0.1, kz0), V3(xp, 0.1, kz0)], [(0.44, dr_v(0.03)), (0.44, dr_v(0.05)), (0.47, dr_v(0.05)), (0.47, dr_v(0.03))], "Stone", out=-UP)
-    # sill
     sy = 0.88
     mb.face([V3(xb, -sy, zs), V3(xf, -sy, zs), V3(xf, sy, zs), V3(xb, sy, zs)], [((3.5 - sy) / 7, dr_v(0.12)), ((3.5 - sy) / 7, dr_v(0.42)), ((3.5 + sy) / 7, dr_v(0.42)), ((3.5 + sy) / 7, dr_v(0.12))], "Stone", out=UP)
     mb.face([V3(xf, -sy, zs - 0.1), V3(xf, sy, zs - 0.1), V3(xf, sy, zs), V3(xf, -sy, zs)], [((3.5 - sy) / 7, dr_v(0.02)), ((3.5 + sy) / 7, dr_v(0.02)), ((3.5 + sy) / 7, dr_v(0.12)), ((3.5 - sy) / 7, dr_v(0.12))], "Stone", out=X)
@@ -815,7 +810,6 @@ def niche(rng):
     for sgn in (-1, 1):
         mb.face([V3(xp, sgn * sy, zs - 0.16), V3(xf, sgn * sy, zs - 0.1), V3(xf, sgn * sy, zs), V3(xp, sgn * sy, zs)],
                 [(0.5, dr_v(0.02)), (0.51, dr_v(0.02)), (0.51, dr_v(0.12)), (0.5, dr_v(0.12))], "Stone", out=V3(0, sgn, 0))
-    # cornice, its weathered top showing from above
     cy = yw + 0.06
     prof = [(xp, zc, 0.02), (0.558, zc + 0.05, 0.08), (xf, zc + 0.17, 0.2), (xf, zc + 0.27, 0.3)]
     for (xa_, za, ta), (xb_, zb, tb) in zip(prof, prof[1:]):
@@ -827,7 +821,6 @@ def niche(rng):
         cap = [V3(HW - 0.02, sgn * cy, zc), V3(xp, sgn * cy, zc), V3(0.558, sgn * cy, zc + 0.05), V3(xf, sgn * cy, zc + 0.17), V3(xf, sgn * cy, zc + 0.27), V3(HW - 0.02, sgn * cy, zc + 0.36)]
         mb.face(cap, [(0.55 + (p.x - 0.38) * 0.14, dr_v(0.05 + (p.z - zc))) for p in cap], "Stone", out=V3(0, sgn, 0))
     urn(mb, 0.44, 0.0, zs, 1.0)
-    # ivy over the cornice and down one flank
     n = V3(1, 0, 0)
     spots = []
     heavy = rng.choice((-1, 1))
@@ -912,7 +905,6 @@ def window(rng):
     for k in range(n):
         (ya, za), (yb, zb) = inner[k], inner[(k + 1) % n]
         mb.face([centre, V3(xi, ya, za), V3(xi, yb, zb)], [buv(0, cz), buv(ya, za), buv(yb, zb)], "Hedge", [V3(1, 0, 0)] * 3)
-    # sill and urn
     sy, xf = 0.94, PUFF
     mb.face([V3(xi, -sy, zs), V3(xf, -sy, zs), V3(xf, sy, zs), V3(xi, sy, zs)], [((3.5 - sy) / 7, dr_v(0.1)), ((3.5 - sy) / 7, dr_v(0.46)), ((3.5 + sy) / 7, dr_v(0.46)), ((3.5 + sy) / 7, dr_v(0.1))], "Stone", out=UP)
     mb.face([V3(xf, -sy, zs - 0.11), V3(xf, sy, zs - 0.11), V3(xf, sy, zs), V3(xf, -sy, zs)], [((3.5 - sy) / 7, dr_v(0.02)), ((3.5 + sy) / 7, dr_v(0.02)), ((3.5 + sy) / 7, dr_v(0.13)), ((3.5 - sy) / 7, dr_v(0.13))], "Stone", out=V3(1, 0, 0))
@@ -922,7 +914,6 @@ def window(rng):
         mb.face([V3(HW, sgn * sy, zs - 0.17), V3(xf, sgn * sy, zs - 0.11), V3(xf, sgn * sy, zs), V3(HW, sgn * sy, zs)],
                 [(0.5, dr_v(0.02)), (0.52, dr_v(0.02)), (0.52, dr_v(0.13)), (0.5, dr_v(0.13))], "Stone", out=V3(0, sgn, 0))
     urn(mb, 0.425, 0.0, zs, 1.1)
-    # leafy rim round the opening
     nx = V3(1, 0, 0)
     for k in range(n):
         (ya, za), (yb, zb) = outline[k], outline[(k + 1) % n]
@@ -994,7 +985,6 @@ def build_wall_c():
         f.skirt(mb)
         f.cards(mb, rng, keep=keep, lo=WALL_LO, hi=WALL_HI, dens=17.5)
         side, (outline, cz) = window(rng)
-        # the frame between the grid cells left out and the opening
         outer = [(-1.0 + 0.5 * k, 1.0) for k in range(4)] + [(1.0, z) for z in (1.0, 1.3125, 1.75, 2.1875, 2.625, 3.0625, 3.5, 3.9375)] \
             + [(1.0 - 0.5 * k, 4.375) for k in range(4)] + [(-1.0, z) for z in (4.375, 3.9375, 3.5, 3.0625, 2.625, 2.1875, 1.75, 1.3125)]
         frame = MB()
@@ -1037,7 +1027,6 @@ def build_wall_c():
 def build_wall_broken():
     mb, rng = MB(), random.Random(404)
     bark = cut_rect("bark", 3)
-    # bare soil along the old line
     x, y, w, h = TX.CUT["soil"]
     r = ((x + 2) / S, (y + 2) / S, (x + w - 2) / S, (y + h - 2) / S)
     mb.faces.append(([V3(-0.66, -3.0, 0.006), V3(-0.66, 3.0, 0.006), V3(0.66, 3.0, 0.006), V3(0.66, -3.0, 0.006)],
@@ -1074,7 +1063,6 @@ def build_wall_broken():
             lean = rng.uniform(-0.12, 0.12)
             pts = [V3(bx, 2.86 * end + rng.uniform(-0.06, 0.06), 0.02), V3(bx + lean * 0.5, 2.86 * end, hgt * 0.5), V3(bx + lean, 2.86 * end + rng.uniform(-0.05, 0.05), hgt)]
             tube(mb, pts, [0.04, 0.03, 0.018], "HedgeCut", bark, sides=5, up=(0, 1, 0))
-    # stumps along the line, twigs and branches thrown into the corridors, leaf litter
     for _ in range(9):
         px, py = rng.uniform(-0.3, 0.3), rng.uniform(-2.5, 2.5)
         hgt = rng.uniform(0.07, 0.145)
@@ -1104,7 +1092,6 @@ def build_wall_broken():
     for k in range(11):
         px, py = rng.uniform(-1.25, 1.25), rng.uniform(-2.25, 2.25)
         flat_card(mb, (px, py, 0.009 + 0.0012 * k), 1.45, 1.45, rng.choice((0.0, math.pi / 2, math.pi, -math.pi / 2)), "litterA")
-    # thick snapped boughs with their leaves still on
     for _ in range(6):
         px, py = rng.uniform(-1.0, 1.0), rng.uniform(-2.0, 2.0)
         a = rng.uniform(0, 6.28)
@@ -1119,7 +1106,6 @@ def build_wall_broken():
             w = rng.uniform(0.4, 0.55)
             tilt = (rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2))
             flat_card(mb, (p.x + rng.uniform(-0.2, 0.2), p.y + rng.uniform(-0.2, 0.2), 0.085), w, w, rng.uniform(0, 6.28), "tuft%d" % rng.randrange(8), tilt=tilt)
-    # heaps of torn leaves, thickest along the old line
     for k in range(16):
         px, py = rng.gauss(0, 0.75), rng.uniform(-2.4, 2.4)
         px = min(max(px, -1.45), 1.45)
@@ -1131,7 +1117,6 @@ def build_wall_broken():
             cx, cy = min(max(cx, -1.7), 1.7), min(max(cy, -2.7), 2.7)
             tilt = (rng.uniform(-0.18, 0.18), rng.uniform(-0.18, 0.18))
             flat_card(mb, (cx, cy, 0.04 + 0.011 * q), w, w, rng.uniform(0, 6.28), "tuft%d" % rng.randrange(8), tilt=tilt)
-    # bits of the plinth
     for _ in range(7):
         px, py = rng.choice((-1, 1)) * rng.uniform(0.35, 1.2), rng.uniform(-2.3, 2.3)
         sx, sy, sz = rng.uniform(0.09, 0.2), rng.uniform(0.07, 0.14), rng.uniform(0.05, 0.13)
@@ -1230,7 +1215,6 @@ def build_node_end():
     x0, x1, y0, y1 = -0.6, 0.6, -0.3, 0.6
     top = pier(mb, x0, x1, y0, y1, 5.95)
     ball_finial(mb, 0.0, 0.2, top - 0.02, 0.27)
-    # hedge between the wall's end and the pier's back
     for sx in (1, -1):
         f = Face(line_path((sx * HW, -0.5), (sx * HW, -0.24), (sx, 0), -0.5 / 7, -0.24 / 7), lambda a, z: 0.0, amp=0.0)
         f.core(mb, 1, 1, zmax=5.6)
@@ -1238,7 +1222,6 @@ def build_node_end():
         f.cards(mb, rng, z1=5.5, lo=(-PUFF, -0.64), hi=(PUFF, -0.04), top=5.7, dens=30.0)
         g = Face(line_path((sx * HW, -0.5), (sx * HW, -0.3), (sx, 0), -0.5 / 7, -0.3 / 7), lambda a, z: 0.0)
         g.skirt(mb)
-    # the rounded end above the pier
     nose_len = math.pi * HW
 
     def u_nose(s):
@@ -1248,7 +1231,6 @@ def build_node_end():
     f.core(mb, 8, 8, zmin=5.4)
     f.cards(mb, rng, z0=5.75, lo=(-PUFF, -0.64), hi=(PUFF, 0.12), dens=17.0)
     node_top(mb, [(HW * math.cos(math.pi - k * math.pi / 8), -0.5 + HW * math.sin(math.pi - k * math.pi / 8)) for k in range(9)])
-    # grass round the pier's foot
     gx, gy, gw, gh = TX.CUT["grass"]
     v0, v1 = (gy + 5.0) / S, (gy + gh - 5.0) / S
     loop = [(-0.6, -0.3), (-0.6, 0.6), (0.6, 0.6), (0.6, -0.3)]
@@ -1257,7 +1239,6 @@ def build_node_end():
     for k in range(3):
         (ax, ay), (bx, by), (cx, cy), (dx, dy) = loop[k], loop[k + 1], outer[k + 1], outer[k]
         mb.face([V3(ax, ay, 0.018), V3(bx, by, 0.018), V3(cx, cy, 0.003), V3(dx, dy, 0.003)], [(uu[k], v0), (uu[k + 1], v0), (uu[k + 1], v1), (uu[k], v1)], "HedgeCut", [UP] * 4, out=UP)
-    # ivy creeping up one side of the pier
     for _ in range(30):
         z = abs(rng.gauss(0, 1.5)) + 0.35
         if z > 5.2:
@@ -1324,7 +1305,6 @@ def build_rim():
             na = (n * (1.0 if i < 2 else 0.6) + UP * (-0.5 if i == 0 else 0.0 if i == 1 else 0.8)).normalized()
             mb.face([V3(sx * xa, -3.5, za), V3(sx * xa, 3.5, za), V3(sx * xb, 3.5, zb), V3(sx * xb, -3.5, zb)], [(0, dr_v(ta)), (1, dr_v(ta)), (1, dr_v(tb)), (0, dr_v(tb))], "Stone", out=na)
     mb.face([V3(-0.3, -3.5, 5.0), V3(0.3, -3.5, 5.0), V3(0.3, 3.5, 5.0), V3(-0.3, 3.5, 5.0)], [(0, pl_v(0.32)), (0, pl_v(0.5)), (1, pl_v(0.5)), (1, pl_v(0.32))], "Stone", out=UP)
-    # a shallow pilaster on the inside face
     n = V3(-1, 0, 0)
     xpil = -0.497
     mb.face([V3(xpil, -0.45, 0.5), V3(xpil, 0.45, 0.5), V3(xpil, 0.45, 4.58), V3(xpil, -0.45, 4.58)], [(u(-0.45), as_v(0.5)), (u(0.45), as_v(0.5)), (u(0.45), as_v(4.58)), (u(-0.45), as_v(4.58))], "Stone", out=n)
@@ -1368,7 +1348,6 @@ def build_exit_floor():
     us = [0.0, 0.9, 1.8, 2.7, 3.6]
     ring_loft(mb, [rect_ring(-a, a, -a, a, 0.0), rect_ring(-b, b, -b, b, zt), rect_ring(-b + 0.006, b - 0.006, -b + 0.006, b - 0.006, 0.046)], us,
               [pl_v(0.02), pl_v(0.2), pl_v(0.22)], "Stone", facing={1: "in"})
-    # dark bed under the joints
     for k in range(4):
         rot = Matrix.Rotation(k * math.pi / 2, 4, "Z")
         mb.face([rot @ V3(-b, -b, 0.046), rot @ V3(b, -b, 0.046), rot @ V3(c, -c, 0.046), rot @ V3(-c, -c, 0.046)], [(0.1, pl_v(0.01)), (0.9, pl_v(0.01)), (0.9, pl_v(0.04)), (0.1, pl_v(0.04))], "Stone", out=UP)
@@ -1430,7 +1409,6 @@ def build_exit_beacon():
             ribbon(list(reversed(lower)) + back + upper)
         for dz in (-0.3, 0.0, 0.3):
             bar(V3(-0.05, yc, zm + dz), V3(0.05, yc, zm + dz), 0.016)
-    # overthrow: two swept bars that meet under the lantern
     for sx in (-1, 1):
         pts = []
         for i in range(9):
@@ -1439,7 +1417,6 @@ def build_exit_beacon():
             pts.append(V3(sx * xs * math.cos(a) ** 0.9, yc, 4.3 + 0.62 * math.sin(a)))
         tube(mb, pts, (0.02, 0.026), "Trim", iron, sides=4, flat=True, up=(0, 1, 0), section=[(-1, -1), (1, -1), (1, 1), (-1, 1)], caps=False)
         ribbon(scroll_pts((sx * 0.15, 4.44), 0.085, 1.0, math.pi * (1.0 if sx > 0 else 0.0), -sx, steps=9, r1=0.01), 0.02, 0.009)
-    # lantern: tapered green glass in an iron cage, a little roof, a spike
     zb, zt = 4.98, 5.56
     wb, wt = 0.105, 0.15
     plate = [rect_ring(-wb - 0.03, wb + 0.03, yc - wb - 0.03, yc + wb + 0.03, 4.9), rect_ring(-wb - 0.03, wb + 0.03, yc - wb - 0.03, yc + wb + 0.03, zb)]
@@ -1469,7 +1446,6 @@ def build_fountain():
     lathe(mb, band_prof([(1.5, 0.0), (1.5, 0.09), (1.44, 0.15), (1.4, 0.17)], pl_v, 0.0), seg, "Stone")
     lathe(mb, band_prof([(1.4, 0.17), (1.4, 0.5)], dr_v, 0.06), seg, "Stone")
     lathe(mb, band_prof([(1.4, 0.5, True), (1.44, 0.53), (1.5, 0.58), (1.5, 0.66), (1.46, 0.7, True), (1.3, 0.7, True), (1.26, 0.67), (1.24, 0.6), (1.24, 0.42)], dr_v, 0.02, fit=0.46), seg, "Stone", u0=0.5 / 7)
-    # panels round the basin: eight shallow pilaster strips
     for k in range(8):
         a = (k + 0.5) * math.pi / 4
         half = 0.085
@@ -1584,7 +1560,6 @@ def build_topiary():
            rect_ring(-0.42, 0.42, -0.42, 0.42, 0.74), rect_ring(-0.42, 0.42, -0.42, 0.42, 0.69)]
     ring_loft(mb, rim, us, [dr_v(0.02), dr_v(0.08), dr_v(0.18), dr_v(0.22), dr_v(0.32), dr_v(0.38)], "Stone", soft=[False, True, True, False, False, False],
               facing={3: "up", 4: "in"})
-    # raised panel on each side
     for k in range(4):
         rot = Matrix.Rotation(k * math.pi / 2, 4, "Z")
         za, zb = 0.21, 0.52

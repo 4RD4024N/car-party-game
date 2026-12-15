@@ -1,6 +1,6 @@
-// car window glass (CarVisuals.DressTrim puts it on a model's "Glass" materials): dark tinted pane that mirrors the sky at a slant,
-// with the car's road grime (_Dirt, _DirtColor, _DirtFrame from CarDirt) and CarDamage's cracks (_Crack)
-// highlights are held down: a mirror-bright pane flares white under the party sun
+// car window glass (CarVisuals.DressTrim): dark tinted pane that mirrors the sky at a slant
+// _Dirt, _DirtColor, _DirtFrame from CarDirt, _Crack from CarDamage
+// highlights held down: a mirror-bright pane flares white under the party sun
 Shader "CarParty/Car Glass"
 {
     Properties
@@ -79,7 +79,6 @@ Shader "CarParty/Car Glass"
                 CarSpace(_DirtFrame, v.positionWS, v.positionOS, n, carP, carN);
                 float px = length(fwidth(carP));
                 float height = 0.0;
-                // how much of the pane still mirrors: grime and cracks take it away
                 float clear = 1.0;
 
                 if (_Dirt > 0.001)
@@ -93,7 +92,6 @@ Shader "CarParty/Car Glass"
                 if (_Crack > 0.001)
                 {
                     float crack = Cracks(v.positionOS, _CrackScale, _CrackCenter) * _Crack;
-                    // a crack shows as a pale line with a frosted edge
                     albedo = lerp(albedo, half3(0.74, 0.78, 0.80), crack * 0.7);
                     smoothness = lerp(smoothness, 0.3, crack * 0.8);
                     clear *= 1.0 - crack * 0.8;
@@ -120,11 +118,9 @@ Shader "CarParty/Car Glass"
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
 
-                // the sky on the glass: little head on, most at a slant
                 float slant = pow(1.0 - saturate(dot(n, view)), 4.0);
                 half3 sky = GlossyEnvironmentReflection(reflect(-view, n), v.positionWS, 1.0 - smoothness, 1.0h, inputData.normalizedScreenSpaceUV);
                 color.rgb += min(sky, 1.2) * (slant * _Sky * clear);
-                // nothing brighter than a bright wall: no white flare
                 float peak = max(color.r, max(color.g, color.b));
                 color.rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
 

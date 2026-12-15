@@ -1,6 +1,6 @@
-// the open sea round the Korsan Gemisi (the map's Sea sheet): its own blue lit by the low sun, long swells running before the
-// wind with ripples on them, the sky mirrored at a glancing look, the sun's glitter path and a few whitecaps on the crests.
-// Opaque, no textures; far off the ripples flatten so 3 km of water does not shimmer. _BaseColor and _SkyColor are the map's.
+// open sea round the Korsan Gemisi (map's Sea sheet): own blue lit by the low sun, long swells with ripples, mirrored sky
+// sun glitter path, a few whitecaps on the crests; opaque, no textures
+// ripples flatten far off so 3 km of water does not shimmer; _BaseColor, _SkyColor are the map's
 Shader "CarParty/Spleef Ship Sea"
 {
     Properties
@@ -47,7 +47,7 @@ Shader "CarParty/Spleef Ship Sea"
             #pragma fragment Frag
             #pragma multi_compile_fog
 
-            // four long swells fanned round the wind: their summed height (about -2.4..2.4) and its slope
+            // four long swells fanned round the wind: summed height (about -2.4..2.4) and slope
             float2 Swell(float2 xz, float t, out float height)
             {
                 float2 slope = 0;
@@ -77,7 +77,6 @@ Shader "CarParty/Spleef Ship Sea"
 
                 float height;
                 float2 swell = Swell(p.xz, t, height);
-                // ripples: the slope of two drifting noise layers
                 float size = max(_RippleSize, 0.1);
                 float2 a = p.xz / size + drift * (t * 0.15);
                 float2 b = p.xz / (size * 0.47) - drift.yx * (t * 0.2) + 5.3;
@@ -93,7 +92,6 @@ Shader "CarParty/Spleef Ship Sea"
                 float crest = saturate(height / 2.4 * 0.5 + 0.5);
                 float3 colour = _BaseColor.rgb * (0.78 + 0.32 * nl) * lerp(0.85, 1.15, crest);
 
-                // the sky at a glancing look, the sun's glitter path
                 float nv = saturate(dot(n, v));
                 float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
                 float3 r = reflect(-v, n);
@@ -102,7 +100,6 @@ Shader "CarParty/Spleef Ship Sea"
                 float3 h = normalize(sun.direction + v);
                 colour += sun.color * (pow(saturate(dot(n, h)), _Gloss) * _Glint);
 
-                // whitecaps where the swell tops and the ripples break together
                 float caps = smoothstep(0.74, 0.92, crest + (a0 - 0.5) * 0.5) * _Whitecaps * (1.0 - far);
                 float3 foam = _FoamColor.rgb * (sun.color * (0.3 + 0.3 * nl) + SampleSH(float3(0.0, 1.0, 0.0)));
                 colour = lerp(colour, foam, caps);

@@ -19,7 +19,6 @@ road = V.build_trees(("ROAD_",))
 coll = V.build_trees(("SOLID_", "COL_"))
 allc = V.build_trees(("SOLID_", "COL_", "ROAD_"))
 
-# --- dimensions
 hx = V.cast(solid, (0, 8, 1.5), (1, 0, 0)); hx2 = V.cast(solid, (0, 8, 1.5), (-1, 0, 0))
 hy = V.cast(solid, (0, 0, 1.5), (0, 1, 0)); hy2 = V.cast(solid, (0, 0, 1.5), (0, -1, 0))
 res["inner_X"] = round(hx[0] + hx2[0], 4); res["inner_Y"] = round(hy[0] + hy2[0], 4)
@@ -37,7 +36,6 @@ for s, nm in ((1, "blue"), (-1, "red")):
                  "crossbar_thickness": round(V.cast(solid, (ox, 0, GH + 0.01), (0, 0, 1))[0], 4)}
 res["mouth"] = mouth
 
-# --- corners
 corn = []
 for sx in (1, -1):
     for sy in (1, -1):
@@ -47,7 +45,6 @@ for sx in (1, -1):
                      "axis_aligned": bool(abs(n.x) > 0.99 or abs(n.y) > 0.99)})
 res["corners"] = corn
 
-# --- closure
 def sample_path(P, step=0.5):
     out = []
     for i in range(len(P) - 1):
@@ -133,7 +130,6 @@ for s in (1, -1):
         gs.append(bool(h is not None and h[1].startswith("SOLID_goal_")))
 res["goal_cavity_closed"] = all(gs)
 
-# --- goal rays along X
 gr = []
 for s in (1, -1):
     for z in (1.0, 3.0):
@@ -141,7 +137,6 @@ for s in (1, -1):
         gr.append({"side": s, "z": z, "dist": round(h[0], 4), "obj": h[1]})
 res["goal_rays"] = gr
 
-# --- ROAD normals / flatness
 roadinfo = {}
 for o in bpy.data.objects:
     if o.name.startswith("ROAD_"):
@@ -151,7 +146,6 @@ for o in bpy.data.objects:
         roadinfo[o.name] = {"min_nz": round(minnz, 4), "zmin": round(min(zs), 4), "zmax": round(max(zs), 4), "faces": len(me.polygons)}
 res["road"] = roadinfo
 
-# --- markers
 mk = {}
 for o in bpy.data.objects:
     if o.name.startswith("MK_"):
@@ -173,7 +167,6 @@ for nm, s in (("MK_GOAL_RED", -1), ("MK_GOAL_BLUE", 1)):
     gm[nm] = {"faces_field": round(d.x * -s, 4)}
 res["goal_marker_faces_field"] = gm
 
-# --- decor must stay out of the play area
 bad = {}
 for o in bpy.data.objects:
     if o.name.startswith("DECO_") and not o.name.startswith("DECO_net"):

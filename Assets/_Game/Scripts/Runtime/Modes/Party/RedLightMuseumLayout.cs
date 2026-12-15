@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Gece Müzesi's route in numbers only: foyer, four galleries of three corridors (north, east, north, west), checkpoint halls between, atrium past the finish. Progress is along one spine, so a car's place is the same in any corridor</summary>
+    /// <summary>Gece Müzesi's route in numbers: foyer, four galleries of three corridors, checkpoint halls, atrium. Progress runs along one spine</summary>
     public sealed class RedLightMuseumLayout
     {
         public const float InnerHalf = 20.7f;      // from the spine to an outer wall's inner face
@@ -129,7 +129,7 @@ namespace CarParty.Modes
         }
 
 
-        /// <summary>Where a bot drives to: up its corridor; from a hall or foyer into its slot's corridor of the next gallery; in the last, over the finish</summary>
+        /// <summary>Where a bot drives to: up its corridor, then into its slot's corridor of the next gallery</summary>
         public Vector3 BotAhead(Vector3 position, int slot)
         {
             const float Look = 25f;

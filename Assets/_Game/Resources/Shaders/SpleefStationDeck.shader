@@ -1,10 +1,10 @@
-// the Space Station's deck cells (SpleefStationCell) and the bits laid on them (hazard strip, hatch, deck light): palette colour under
-// URP lighting, the plates brushed along their grain (each plate its own way, each cell its own tone), polished where tyres run,
-// rubber scuffs and grime between, edges worn bright. Painted bits chip down to the steel. Light comes up through the slots between
-// the plates (the frame's top under them) and spills a little onto the plate edges, brighter round the cell's rim than across its
-// middle, flowing slowly; a cell that sinks goes dark. All of it in the model's own frame, so it shakes and falls with the cell.
-// The polish, grime, scuff, edge wear and chip knobs stay at 0 and the plates are not metallic (ART_DIRECTION: clean, metallic 0).
-// _Half, _Pitch, _RecessBelow, _RestY and _LineColor are set by the map (SpleefMode.Map.SpaceStation.cs).
+// Space Station deck cells (SpleefStationCell) and bits on them (hazard strip, hatch, deck light)
+// palette colour under URP lighting; plates brushed along their grain, each its own way and tone
+// polished where tyres run, scuffs and grime between, edges worn bright, painted bits chip to steel
+// light rises through the slots between plates and spills on edges, brighter at the rim, flowing; a sinking cell goes dark
+// all in the model's own frame, so it shakes and falls with the cell
+// polish, grime, scuff, edge wear and chip knobs stay 0, not metallic (ART_DIRECTION: clean, metallic 0)
+// _Half, _Pitch, _RecessBelow, _RestY, _LineColor set by the map (SpleefMode.Map.SpaceStation.cs)
 Shader "CarParty/Spleef Station Deck"
 {
     Properties
@@ -78,7 +78,6 @@ Shader "CarParty/Spleef Station Deck"
                 float3 l = SpleefLocal(input);
                 float2 q = l.xz;
                 float px = max(length(fwidth(q)) * 0.71, 1e-4);
-                // far off (or a pixel too big for the detail) the plates go calm: fine terms fade to their average
                 float far = max(smoothstep(0.03, 0.12, px), smoothstep(16.0, 28.0, distance(input.positionWS, GetCameraPositionWS())));
                 float near = 1.0 - far;
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
@@ -92,27 +91,24 @@ Shader "CarParty/Spleef Station Deck"
                 float recess = up * (1.0 - step(_RecessBelow, l.y)) * _Plates;
                 float top = up * (1.0 - recess);
 
-                // the cell by its rest place (a shake never moves it a whole pitch), the plate by its quarter
+                // cell by its rest place (a shake never moves it a whole pitch), plate by its quarter
                 float2 cellId = floor(input.pivotWS.xz / max(_Pitch, 0.1) + 0.5);
                 float seed = MapHash21(cellId + 0.31);
                 float2 quarter = step(0.0, q);
                 float plateId = quarter.x + quarter.y * 2.0;
                 float plateTone = MapHash21(cellId * 1.7 + plateId * 3.1);
 
-                // brushing along the plate's grain, every other plate turned; each layer gone before it is a pixel thin
                 float2 grain = fmod(quarter.x + quarter.y, 2.0) < 0.5 ? q : q.yx;
                 float2 off = MapHash22(cellId + plateId * 7.3) * 50.0;
                 float coarse = MapNoise(float2(grain.x * 0.25, grain.y * 7.0) + off);
                 float fine = MapNoise(float2(grain.x * 0.9, grain.y * 48.0) + off.yx);
                 float brush = ((coarse - 0.5) * 0.6 * saturate(1.0 - px * 20.0) + (fine - 0.5) * 0.4 * saturate(1.0 - px * 100.0)) * _Brush * near;
 
-                // the plates' edges (slots across the middle and round the rim) and the cell's own edge
                 float2 a = abs(q);
                 float2 toPlate = min(a - _Half * 0.0125, _Half * 0.985 - a);
                 float toEdge = max(min(toPlate.x, toPlate.y), 0.0);
                 float toRim = max(_Half - max(a.x, a.y), 0.0);
 
-                // where the tyres run it is polished, between the runs grime; rubber scuffs one way per cell
                 float traffic = MapFbm(q * 0.45 + seed * 37.0);
                 float polish = smoothstep(0.5, 0.78, traffic) * _Wear;
                 float grime = (1.0 - smoothstep(0.22, 0.45, traffic)) * _Grime;
@@ -128,17 +124,15 @@ Shader "CarParty/Spleef Station Deck"
                 half3 plate = albedo * tone * (1.0 + brush * 0.25);
                 plate *= lerp(1.0, 1.12, polish) * lerp(1.0, 0.8, grime) * (1.0 - 0.5 * scuff);
                 plate = lerp(plate, plate * 1.25 + 0.02, edgeWear);
-                // grip strips and bolts alias as a pattern far off: the plate's steel there instead
+                // grip strips and bolts alias far off: steel there instead
                 float calm = far * top * _Plates;
                 plate = lerp(plate, _BareColor.rgb * 0.92 * tone * lerp(1.0, 1.06, polish) * lerp(1.0, 0.85, grime), calm);
                 albedo = lerp(albedo, plate, top);
-                // the sides darker toward the bottom, the slots darker still
                 albedo *= lerp(lerp(0.72, 1.0, saturate(l.y / max(_RecessBelow, 0.05) * 0.5 + 0.5)), 1.0, up);
                 float slot = recess * near;
                 albedo = lerp(albedo, _BareColor.rgb * 0.92 * tone, recess * far);
                 albedo *= 1.0 - 0.35 * slot;
 
-                // paint (the yellow, or all of a painted bit) chips down to the steel; the deck lamp's lens is not paint
                 float lens = step(0.6, base.g) * step(0.6, base.b) * step(base.r, 0.2);
                 float paint = max(_Paint, smoothstep(0.55, 0.75, sat) * step(0.2, hi)) * (1.0 - lens);
                 float chipAt = MapFbm(q * 2.2 + seed * 19.0 + 4.7) + polish * 0.08 + (1.0 - smoothstep(0.0, 0.1, toEdge)) * 0.15 * _Plates * near;
@@ -154,7 +148,6 @@ Shader "CarParty/Spleef Station Deck"
                 smoothness = lerp(smoothness, 0.3 + 0.1 * faded, paint * (1.0 - chip));
                 smoothness *= 1.0 - 0.5 * slot;
 
-                // light under the floor, through the slots and a little onto the plates; dies as the cell sinks
                 float alive = saturate(1.0 - (_RestY - input.pivotWS.y) / 0.6);
                 float flow = 0.7 + 0.3 * sin(_Time.y * _Flow * 6.2832 - (q.x + q.y) * 0.5 - dot(input.pivotWS.xz, float2(0.11, 0.07)));
                 float rim = 1.0 - smoothstep(0.12, 0.3, toRim);

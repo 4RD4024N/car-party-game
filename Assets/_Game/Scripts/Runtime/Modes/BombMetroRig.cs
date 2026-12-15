@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The metro arena's moving parts on every machine (BombMode.Arena.Metro.cs builds them): trains booked by the host as
-    /// an arena hazard (A = trench sign, direction, speed) on the server clock, the host's shove that throws anyone in
-    /// the train's lane onto the platform, and looks only (split-flap boards, escalators, pigeons).
-    /// </summary>
+    /// <summary>Metro arena's moving parts (built in BombMode.Arena.Metro.cs): trains booked by the host as an arena hazard (A = trench sign, direction, speed), the host's shove, and looks only (boards, escalators, pigeons)</summary>
     public class BombMetroRig : MonoBehaviour
     {
         public const byte TrainKind = 183;

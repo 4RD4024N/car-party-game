@@ -74,12 +74,10 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = InstantiatePrefixedModel(SumoPikapModelPath, "SumoPikap", SumoPikapOrigin, ParkTrackPalette());
-            // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoPikapStampPrefix + SumoPikapStamp());
             var centre = FindPrefixed(arena, "MK_ARENA_CENTER") ?? arena;
 
-            // The sumo's arena: one, eight starts, no King of the Hill ring.
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -128,7 +126,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {SumoPikapScene} built from {SumoPikapModelPath}: {report}.");
         }
 
-        // deck's moving parts: record, platter rim, tonearm (kinematic body at its pivot, model under it, boxes for tube and head), rig lights
         static SumoPikapRig.Deck SumoPikapDeck(Transform arena, Transform centre, Transform lights)
         {
             var all = arena.GetComponentsInChildren<Transform>(true);
@@ -187,7 +184,6 @@ namespace CarParty.EditorTools
             }
             else Debug.LogWarning($"[CarParty] {SumoPikapScene}: the model has no tonearm (ARM_SumoPikapTonearm and its MK_PIKAP_ markers).");
 
-            // target spot on the needle's landing, and the rail's warning light
             var target = Named("MK_PIKAP_TARGET");
             if (target && deck.drop)
             {
@@ -246,7 +242,6 @@ namespace CarParty.EditorTools
             };
         }
 
-        // glowing parts get the emissive palette, rig lamps a colourable material, vinyl and chrome glossy; only the deck and its load cast or take shadow
         static void SumoPikapLook(Transform arena)
         {
             var glow = SumoPikapGlow();
@@ -280,7 +275,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // club at night (the rules' night sun: 42 degrees, pale blue, 0.58), navy haze, rig spots onto the deck, an amber strobe on the rim
         static void SumoPikapLights(Transform root, Transform arena, Transform centre, Transform lights)
         {
             root.gameObject.AddComponent<DriftAtmosphere>().Within(120f).ClearToSky().Configure(new Vector3(42f, 35f, 0f),
@@ -378,7 +372,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // deck lamp: white, self-lit; SumoPikapRig colours each
         static Material SumoPikapLampMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoPikap_Lamp.mat";

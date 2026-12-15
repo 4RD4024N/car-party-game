@@ -1,8 +1,7 @@
-// the Korsan Gemisi's ship round the floor (hull, castles, masts, stays, cargo, the enemy, the deck hatches): palette colour under
-// URP lighting, each palette cell made into its material: wood with grain and planked walls, weathered paint chipped to the wood
-// and streaked with grime, gilt and iron, glossy tar, laid rope, sails sewn from cloths with the low sun shining through them,
-// and lit windows and lanterns that flicker. Patterns are in the model's own metres, so the swaying enemy keeps them.
-// _Chip and _Grime stay at 0 and nothing is metallic (ART_DIRECTION: clean paint).
+// Korsan Gemisi ship round the floor (hull, castles, masts, stays, cargo, enemy, deck hatches): palette colour under URP lighting
+// each palette cell becomes a material: wood, planked walls, chipped paint, gilt, iron, tar, rope, sewn sails, flickering lights
+// patterns in the model's own metres, so the swaying enemy keeps them
+// _Chip and _Grime stay 0, nothing metallic (ART_DIRECTION: clean paint)
 Shader "CarParty/Spleef Ship Wood"
 {
     Properties
@@ -37,7 +36,7 @@ Shader "CarParty/Spleef Ship Wood"
 
         #include "SpleefShared.hlsl"
 
-        // the palette comes back exact (point filtered, no mips): its cells tell the materials apart
+        // palette read exact (point filtered, no mips)
         float3 ShipSrgb(float3 c)
         {
             return max(1.055 * pow(max(c, 1e-5), 0.4166667) - 0.055, 0.0);
@@ -49,7 +48,7 @@ Shader "CarParty/Spleef Ship Wood"
             return step(dot(d, d), 4e-4);
         }
 
-        // a line `width` m wide every `spacing` m along x, faded out where a pixel is too big to show it
+        // line `width` m wide every `spacing` m along x, faded out where a pixel is too big
         float ShipLines(float x, float spacing, float width)
         {
             float fw = max(fwidth(x), 1e-4);
@@ -99,7 +98,7 @@ Shader "CarParty/Spleef Ship Wood"
                 float mast = ShipIs(s, float3(138, 106, 46)) + ShipIs(s, float3(110, 74, 16));
                 float wood = saturate(1.0 - paint - gilt - iron - glow - sail - rope - tar - plain);
 
-                // the model's own frame in metres: walls run level, decks are planked along z, masts grow up y
+                // model's own frame in metres: walls level, decks planked along z, masts up y
                 float3 q = SpleefLocal(input);
                 float3 on = normalize(mul((float3x3)GetWorldToObjectMatrix(), n));
                 float wall = step(abs(on.y), 0.6);
@@ -107,7 +106,6 @@ Shader "CarParty/Spleef Ship Wood"
                 float2 gp = wall > 0.5 ? float2(along, q.y) : float2(q.z, q.x);
                 gp = mast * wall > 0.5 ? float2(q.y, q.x + q.z) : gp;
 
-                // grain, a little of it still showing through the paint
                 float fine = saturate(1.0 - max(fwidth(gp.y), 1e-4) * 30.0);
                 float warp = MapNoise(float2(gp.x * 0.08, gp.y * 0.6)) * 2.0;
                 float ring = frac(gp.y * 2.2 + warp);
@@ -116,14 +114,12 @@ Shader "CarParty/Spleef Ship Wood"
                 float grain = _Grain * (wood + 0.3 * paint) * fine;
                 albedo *= (1.0 - 0.18 * late * grain) * (1.0 + (fibre - 0.5) * 0.2 * grain);
 
-                // walls planked in strakes, butts staggered from one strake to the next, each board its own shade
                 float planked = wall * (1.0 - mast) * saturate(paint + wood + tar);
                 float row = floor(q.y / max(_Strake, 0.1));
                 float butt = along + MapHash21(float2(row, 5.3)) * 7.0;
                 float seams = max(ShipLines(q.y, max(_Strake, 0.1), 0.02), ShipLines(butt, 7.0, 0.02)) * planked * _Seams;
                 albedo *= (1.0 - 0.55 * seams) * (1.0 + (MapHash21(float2(row, floor(butt / 7.0))) - 0.5) * 0.08 * planked);
 
-                // paint worn back to the wood in places, grime run down the walls
                 float chipNoise = MapFbm(float2(along, q.y) * 0.9 + 7.0) + (fibre - 0.5) * 0.15;
                 float chip = smoothstep(0.66, 0.7, chipNoise) * paint * _Chip * saturate(1.0 - max(fwidth(q.y), 1e-4) * 6.0);
                 float3 bare = pow(float3(75.0, 53.0, 36.0) / 255.0, 2.2);
@@ -131,19 +127,16 @@ Shader "CarParty/Spleef Ship Wood"
                 float grime = smoothstep(0.55, 0.9, MapNoise(float2(along * 1.1, q.y * 0.07))) * wall * (1.0 - glow) * _Grime;
                 albedo *= 1.0 - 0.25 * grime;
 
-                // laid rope: three strands twisting round it
                 float twistAt = dot(q, float3(0.577, 0.577, 0.577)) * 9.0;
                 float strand = sin(3.14159265 * frac(twistAt));
                 albedo *= lerp(1.0, 0.75 + 0.3 * strand, rope * saturate(1.0 - max(fwidth(twistAt), 1e-4) * 2.0));
 
-                // sails sewn from vertical cloths; the sun behind a sail shows through it
                 float sewn = ShipLines(q.x, 2.6, 0.03);
                 albedo *= 1.0 - 0.18 * sewn * sail;
                 Light sun = GetMainLight();
                 float through = saturate(dot(-n, sun.direction));
                 float3 emission = albedo * sun.color * (through * _SailGlow * sail * (1.0 - 0.5 * sewn));
 
-                // lit windows and lanterns, each flickering in its own time
                 float3 lamp = floor(q / 9.0);
                 float flick = 1.0 - _Flicker * MapNoise(float2(_Time.y * 2.3, MapHash21(lamp.xz + lamp.y * 7.1) * 50.0));
                 emission += albedo * (glow * _Glow * flick);
@@ -151,7 +144,7 @@ Shader "CarParty/Spleef Ship Wood"
                 float smoothness = _Smoothness * wood + lerp(0.3, _Smoothness, chip) * paint + 0.4 * gilt * (0.8 + 0.2 * fibre)
                     + 0.35 * iron + 0.3 * glow + 0.1 * sail + 0.12 * rope + 0.3 * tar + 0.2 * plain;
                 smoothness *= 1.0 - 0.3 * grime;
-                float metallic = 0.0;      // gilt and iron are flat paint
+                float metallic = 0.0;
 
                 half3 colour = SpleefLit(input, n, v, (half3)albedo, (half)metallic, (half)saturate(smoothness), (half)(1.0 - 0.3 * seams), (half3)emission);
                 return half4(colour, 1);

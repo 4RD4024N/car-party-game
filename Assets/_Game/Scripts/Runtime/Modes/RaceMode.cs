@@ -9,10 +9,9 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Laps through checkpoint gates in order; the first across the start gate after the last lap wins, on one of the <see cref="RaceTrackSet"/> tracks (or the gates given here).
-    /// Progress is replicated via <see cref="NetworkPlayer.ModeValue"/>; clients find the round's track by the gates nearest their car. Reset (Backspace) returns to the last gate passed.
-    /// <para>The race goes on past the winner until all are in or <see cref="afterFirst"/> runs out. Finishers fly a <see cref="ChaosDrone"/> over the rest; their ModeValue is past the gates by place (<see cref="FinishedValue"/>).</para>
+    /// <summary>Laps through checkpoint gates in order on a <see cref="RaceTrackSet"/> track (or the gates given here); first across the start gate after the last lap wins.
+    /// Progress replicates via <see cref="NetworkPlayer.ModeValue"/>; clients find the track by the gates nearest their car.
+    /// <para>The race runs on until all are in or <see cref="afterFirst"/> runs out; finishers fly a <see cref="ChaosDrone"/> (ModeValue past the gates by place, <see cref="FinishedValue"/>).</para>
     /// </summary>
     public class RaceMode : GameMode
     {

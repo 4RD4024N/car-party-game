@@ -1,5 +1,5 @@
-// ice of the frozen lake map (lake floor, frozen falls, icicles): palette colour under URP lighting, smooth enough to mirror the sky, deep colour showing under the surface
-// white cracks with darker walls going down, frost patches that take the shine off; steep faces get frozen runs, a pale rim and sun coming through from behind
+// ice of the frozen lake map: palette colour under URP lighting, smooth enough to mirror the sky
+// cracks, frost patches, frozen runs on steep faces, pale rim, sun from behind
 Shader "CarParty/Map Ice"
 {
     Properties
@@ -93,7 +93,7 @@ Shader "CarParty/Map Ice"
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
                 const half3 white = half3(0.95, 0.975, 1);
 
-                // crack grid bent by a slow noise so its cells are no honeycomb; a crack fades out here and there along its run
+                // crack grid bent by slow noise so cells are no honeycomb
                 float2 plan = p.xz;
                 float size = max(_CrackSize, 0.1);
                 float2 bend = (float2(MapFbm(plan / (size * 1.7) + 2.9), MapFbm(plan / (size * 1.7) + 37.1)) - 0.5) * (size * 0.9);

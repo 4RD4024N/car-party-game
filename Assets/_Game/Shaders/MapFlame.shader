@@ -1,5 +1,5 @@
-// fire flames on the modelled maps: an upright card per flame turning to the camera about its foot, three hard tones (pale heart, orange, red tongue) from rising noise; own light, bright enough to bloom
-// PrototypeBuilder.MapFlames stands a unit quad at each fire: its scale is the flame's width and height, its place the flame's foot
+// flame cards turning to the camera about their foot: three hard tones from rising noise; own light, blooms
+// PrototypeBuilder.MapFlames: unit quad per fire, scale is size, place is the foot
 Shader "CarParty/Map Flame"
 {
     Properties

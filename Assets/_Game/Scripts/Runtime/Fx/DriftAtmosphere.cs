@@ -3,12 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A drift map's own light and air: while the camera is at the map, sun, fog, sky and ambient take its colours, and are put back when it leaves.
-    /// <para>
-    /// The sky is PartyAtmosphere's procedural one in this map's colours; its kind (<see cref="SkyStyle"/>) is read from the light unless set.
-    /// </para>
-    /// </summary>
+    /// <summary>A drift map's own sun, fog, sky and ambient while the camera is there; restored on leaving. The sky kind (<see cref="SkyStyle"/>) is read from the light unless set.</summary>
     public class DriftAtmosphere : MonoBehaviour
     {
         [Tooltip("The camera this near (m): the map's light shows.")]

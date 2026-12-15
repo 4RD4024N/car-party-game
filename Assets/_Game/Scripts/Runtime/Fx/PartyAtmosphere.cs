@@ -9,8 +9,7 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.Fx
 {
-    /// <summary>Visual base: procedural sky, per-map light, URP post-processing and room park polish, without touching shared scenes or prefabs.
-    /// Map scenes load additively and never become active, so a map with a light rig (DriftAtmosphere, ParkingLighting, WorkshopLighting, PortDaylight) sets its own light; others get MapSky's table by scene name.</summary>
+    /// <summary>Visual base: sky, per-map light, URP post. Map scenes load additively, so maps with a light rig set their own; others use MapSky's table.</summary>
     public sealed class PartyAtmosphere : MonoBehaviour
     {
         static PartyAtmosphere instance;
@@ -31,9 +30,7 @@ namespace CarParty.Fx
         static readonly int CloudsId = Shader.PropertyToID("_CloudCoverage");
         static readonly int StarsId = Shader.PropertyToID("_Stars");
 
-        // bloom: only what is brighter than white glows, softly
         public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f, BloomClamp = 8f;
-        // base grade for stylised low-poly; ModeGrading's volume starts from these too
         public const float BaseExposure = 0.05f, BaseContrast = 5f, BaseSaturation = 15f, BaseVignette = 0.1f;
 
         static SkyLook mapLook = MapSky.Build(MapSky.Lobby), shownLook = mapLook, refreshedLook = mapLook;
@@ -163,7 +160,6 @@ namespace CarParty.Fx
                 EnableCameraPostProcessing(Camera.main);
         }
 
-        // map up now: loaded map scene, else the arena the mode builds in code, else the room
         static string CurrentMapKey()
         {
             string scene = null;
@@ -207,7 +203,6 @@ namespace CarParty.Fx
             PushSky(shownLook);
         }
 
-        // sun, ambient, fog and sky of a map without its own rig (lights false: sky only)
         static void ApplyLighting(in MapLighting lighting, bool lights)
         {
             if (!lights) return;
@@ -340,12 +335,10 @@ namespace CarParty.Fx
 
             // stays light: ACES and split toning crushed midtones and greyed the palette
 
-            // neutral tonemapping (1): keeps hues, tames only what is over white
             var tonemapping = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Tonemapping, Unity.RenderPipelines.Universal.Runtime");
             if (tonemapping != null)
                 OverrideEnumParameter(tonemapping, "mode", 1);
 
-            // color adjustments (ModeGrading starts from the same values)
             var colorAdj = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ColorAdjustments, Unity.RenderPipelines.Universal.Runtime");
             if (colorAdj != null)
             {
@@ -354,7 +347,6 @@ namespace CarParty.Fx
                 OverrideParameter(colorAdj, "saturation", BaseSaturation);
             }
 
-            // bloom over the threshold only (ModeGrading keeps the same values over map volumes)
             var bloom = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Bloom, Unity.RenderPipelines.Universal.Runtime");
             if (bloom != null)
             {
@@ -365,12 +357,10 @@ namespace CarParty.Fx
                 OverrideParameter(bloom, "clamp", BloomClamp);
             }
 
-            // shadows slightly lifted and cool so shaded sides read as colour
             var smh = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ShadowsMidtonesHighlights, Unity.RenderPipelines.Universal.Runtime");
             if (smh != null)
                 OverrideParameter(smh, "shadows", new Vector4(0.98f, 1.0f, 1.06f, 0.06f));
 
-            // vignette: just a hint
             var vignette = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Vignette, Unity.RenderPipelines.Universal.Runtime");
             if (vignette != null)
             {
@@ -443,7 +433,6 @@ namespace CarParty.Fx
             }
 
             var signBlock = new MaterialPropertyBlock();
-            // slightly over white so the sign letters catch the bloom
             signBlock.SetColor(BaseColorId, new Color(1.25f, 1.25f, 1.25f, 1f));
 
             var cloudBlock = new MaterialPropertyBlock();

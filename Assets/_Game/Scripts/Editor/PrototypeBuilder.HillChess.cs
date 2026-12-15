@@ -11,14 +11,14 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Map_Hill_03, giant chessboard in a spring park (HillChess.py -> Art/Arenas/HillChess*.fbx); six pieces walk the board, shoving cars.</summary>
+    /// <summary>Map_Hill_03, giant chessboard in a spring park (HillChess.py, Art/Arenas/HillChess*.fbx); six pieces walk the board shoving cars</summary>
     public static partial class PrototypeBuilder
     {
         public const string HillChessScene = "Map_Hill_03";
         const int HillChessVersion = 2;
         const string HillChessPrefix = "HillChess #";
         const string HillChessArt = Root + "/Art/Arenas";
-        // out in the sky on its own like the code arenas (one map scene loaded at a time)
+        // out in the sky like the code arenas (one map scene loaded at a time)
         static readonly Vector3 HillChessCenter = new(3200f, 300f, -3200f);
         const float HillChessRing = 5f;
 
@@ -39,14 +39,14 @@ namespace CarParty.EditorTools
             return Hash128.Compute(sums + "|v" + HillChessVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>True when the models exist and the scene was not built from them or this builder's version.</summary>
+        /// <summary>True when the models exist and the scene is missing or stale</summary>
         public static bool HillChessOutOfDate()
         {
             if (HillChessModels.Any(k => !File.Exists(HillChessModel(k)))) return false;
             return !File.Exists(HillChessScenePath) || !File.ReadAllText(HillChessScenePath).Contains("m_Name: " + HillChessPrefix + HillChessStamp());
         }
 
-        /// <summary>Rebuilds Map_Hill_03 if out of date, restoring the open scenes.</summary>
+        /// <summary>Rebuilds Map_Hill_03 if out of date</summary>
         public static void BuildHillChessIfOutOfDate()
         {
             if (!HillChessOutOfDate()) return;
@@ -73,7 +73,7 @@ namespace CarParty.EditorTools
             var root = InstantiatePrefixedModel(HillChessModel("HillChess"), "HillChess", HillChessCenter, ParkTrackPalette()).transform;
             var set = HillChessArenaSet(root);
 
-            // board frame from corner markers: a1's centre, a file and a rank along
+            // board frame from corner markers: a1's centre, file and rank directions
             var a1 = FindPrefixed(root, "MK_CHESS_A1");
             var h1 = FindPrefixed(root, "MK_CHESS_H1");
             var h8 = FindPrefixed(root, "MK_CHESS_H8");
@@ -119,7 +119,7 @@ namespace CarParty.EditorTools
             return set;
         }
 
-        // six pieces on first squares: kinematic body at board top, model sunk 1 cm (no bottom face), convex collider; knight faces per MK_FWD
+        // six pieces on first squares: kinematic body at board top, model sunk 1 cm, convex collider; knight faces per MK_FWD
         static (Transform parent, HillChessMover.Piece[] pieces) HillChessPieces(Transform root, Vector3 a1, Vector3 fileStep, Vector3 rankStep,
             Material palette)
         {
@@ -251,7 +251,7 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(flock);
         }
 
-        // spring morning: low warm sun from the east, pale-blue sky, light haze (the map sits in the Playground's dark sky)
+        // spring morning: low warm sun from the east, pale-blue sky, light haze
         static readonly (Vector3 sun, Color sunColour, float intensity, Color fog, float density, Color sky, Color ambientSky, Color equator, Color ground, float ambient)
             HillChessAir = (new Vector3(34f, 62f, 0f), new Color(1f, 0.95f, 0.84f), 1.65f, new Color(0.8f, 0.89f, 0.96f), 0.0016f,
                 new Color(0.55f, 0.76f, 0.97f), new Color(0.6f, 0.75f, 0.98f), new Color(0.92f, 0.93f, 0.84f), new Color(0.42f, 0.52f, 0.34f), 1.05f);

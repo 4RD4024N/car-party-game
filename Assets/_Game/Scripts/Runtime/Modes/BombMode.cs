@@ -9,11 +9,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Hot potato with cars: one car carries a bomb with a fuse and passes it on by hitting another car; when the fuse runs
-    /// out the carrier explodes and is out. The carrier handles better so it can catch someone. The last car standing
-    /// scores (every survivor when time is up). A pass is a hit seen on the host or a crash reported by either car; the
-    /// previous holder cannot get it straight back. The carrier can throw it with the horn. Big rounds
-    /// (<see cref="TwoBombsFrom"/> cars or more) play two bombs at once, in one of four arenas built in code.
+    /// Hot potato with cars: the carrier passes the bomb by hitting another car or throwing it with the horn, and explodes
+    /// when the fuse runs out. Last car standing scores. Big rounds (<see cref="TwoBombsFrom"/> cars or more) play two bombs.
     /// </summary>
     public partial class BombMode : GameMode
     {
@@ -727,7 +724,7 @@ namespace CarParty.Modes
             Warn(round && gm.State == GameState.Playing);
         }
 
-        const float WarnSeconds = 8f;  // the ticking starts
+        const float WarnSeconds = 8f;
 
         readonly Dictionary<NetworkPlayer, float> nextTicks = new();
         readonly List<NetworkPlayer> staleTicks = new();
@@ -825,7 +822,7 @@ namespace CarParty.Modes
             spark.name = "FuseSpark";
             Destroy(spark.GetComponent<Collider>());
             spark.transform.SetParent(pivot, false);
-            if (!sparkMaterial) sparkMaterial = ArenaKit.Glow(SparkColor, 3f);  // one for every icon
+            if (!sparkMaterial) sparkMaterial = ArenaKit.Glow(SparkColor, 3f);
             spark.GetComponent<Renderer>().sharedMaterial = sparkMaterial;
             icon.spark = spark.transform;
             icon.glow = spark.AddComponent<Light>();

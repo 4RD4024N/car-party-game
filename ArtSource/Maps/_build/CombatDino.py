@@ -172,7 +172,6 @@ def centre_line():
             add((t1[0] + (nx[0] - t1[0]) * i / steps, t1[1] + (nx[1] - t1[1]) * i / steps))
     if math.hypot(P[-1][0] - P[0][0], P[-1][1] - P[0][1]) < 1e-3:
         P.pop()
-    # the main bridge's bow on the west leg, with F0 and F1 on stations
     out = []
     for p in P:
         if abs(p[0] + 400.0) < 1e-6 and F1 < p[1] < F0:
@@ -270,7 +269,6 @@ def river():
         ya, yb, ha, hb = float(river_c(a)), float(river_c(b)), float(river_h(a)) + 3.0, float(river_h(b)) + 3.0
         mb.face([(a, ya - ha, WATER_Z), (b, yb - hb, WATER_Z), (b, yb + hb, WATER_Z), (a, ya + ha, WATER_Z)], WATER, hint=UP)
     build(mb, "WATER_%sRiver" % PFX)
-    # glints and foam lines, 3 cm over the water
     fx = MB()
     rng = random.Random(4)
     for k in range(70):
@@ -986,7 +984,6 @@ def jungle(Zl, xs, ys):
     for k, key in enumerate(sorted(ferns)):
         build(ferns[key], "DECO_%sFern_%02d" % (PFX, k))
     INFO["jungle"] = placed
-    # big ferns that sway (the rig's neighbour, DriftWave), on the straights' sides
     # one every LAP / 18 m along the lap, alternating sides, slid on where that spot is taken (tunnel, split, meadow, river, statue)
     sway = []
     taken = [beside(*st)[:2] for st in STATUES]

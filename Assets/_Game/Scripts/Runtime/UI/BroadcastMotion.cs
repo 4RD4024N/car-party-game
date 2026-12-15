@@ -58,10 +58,7 @@ namespace CarParty.UI
             }).Until(() => shown == to);
         }
 
-        /// <summary>
-        /// A bar of colour that sweeps over a plate from the left and clears off to the right, <paramref name="age"/> s in.
-        /// True once the bar covers the plate: show the plate's content from then on (or, wiping out, hide it).
-        /// </summary>
+        /// <summary>Colour bar sweeping over a plate, <paramref name="age"/> s in; true once it covers the plate (swap content then)</summary>
         public static bool Wipe(VisualElement bar, float age)
         {
             if (age >= WipeCover + WipeClear || age < 0f)

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Moving parts of the Aquapark track (<see cref="StuntAquaTrack"/>): bobbing inflatables, fountain, waterfall streaks, water. A car under a pool's surface splashes and is reset to its checkpoint by the host, since the mode's fall check looks further down</summary>
+    /// <summary>Moving parts of the Aquapark track (<see cref="StuntAquaTrack"/>). A car under a pool's surface is reset to its checkpoint by the host: the mode's fall check looks further down</summary>
     public class StuntAquaRig : MonoBehaviour
     {
         public struct Pool

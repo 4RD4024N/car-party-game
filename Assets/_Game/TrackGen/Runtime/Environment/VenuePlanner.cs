@@ -515,7 +515,6 @@ namespace CarParty.TrackGen
             {
                 float o0 = offset(k), o1 = offset(k + 1);
                 var inward0 = -plan.Outward(line.samples[plan.samples[k]]);
-                // lane face, back face, top
                 Quad(m, P(k, o0, bottom), P(k + 1, o1, bottom), P(k + 1, o1, top), P(k, o0, top), inward0);
                 Quad(m, P(k, o0 + thick, bottom), P(k + 1, o1 + thick, bottom), P(k + 1, o1 + thick, top), P(k, o0 + thick, top), -inward0);
                 Quad(m, P(k, o0, top), P(k + 1, o1, top), P(k + 1, o1 + thick, top), P(k, o0 + thick, top), Vector3.up);

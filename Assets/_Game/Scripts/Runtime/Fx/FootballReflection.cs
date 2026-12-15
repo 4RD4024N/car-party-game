@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>Football maps: one look around from over the pitch shortly after load, kept as the map's reflection
-    /// (wet asphalt, ice and glass mirror the lamps and the stands). Drawn once, not every frame.</summary>
+    /// <summary>Football maps: one reflection capture from over the pitch shortly after load, not per frame.</summary>
     [RequireComponent(typeof(ReflectionProbe))]
     public class FootballReflection : MonoBehaviour
     {

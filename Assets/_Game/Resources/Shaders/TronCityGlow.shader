@@ -1,6 +1,5 @@
-// what shines in Neon City (TronMode.Map.NeonCity.cs): the skyline's windows, signs, neon tubes, beacons and traffic, and the
-// obstacles' lights, kill line and the deadly ground inside it. Unlit palette colour, each face alive in its own way, far ones
-// sinking into the haze. The model says what a face is (ArtSource/Maps/_build/TronCity.py):
+// what shines in Neon City (TronMode.Map.NeonCity.cs): skyline windows, signs, tubes, beacons, traffic, obstacle lights, kill line, deadly ground
+// unlit palette colour, far faces sink into the haze. Per-face data from the model (ArtSource/Maps/_build/TronCity.py):
 // UV1 = the face's own 0..1 (u along it, v up a wall or outward on the ground), UV2 = its size in metres,
 // UV3 = (kind + half a random number, another random number); kind: 0 plain, 1 window, 2 lit floor, 3 sign, 4 tube, 5 beacon,
 // 6 traffic, 7 kill line, 8 deadly ground. A model without them shines plainly.
@@ -86,7 +85,6 @@ Shader "CarParty/Tron City Glow"
                 return o;
             }
 
-            // a pane or a lit floor (strip 1), split into the windows it stands for; each goes on and off by its own clock
             float Windows(float2 own, float2 size, float2 rnd, float px, float t, float strip)
             {
                 float count = max(1.0, round(lerp((size.x + 1.4) / 3.6, size.x / 2.6, strip)));
@@ -101,12 +99,10 @@ Shader "CarParty/Tron City Glow"
                 float wasOn = step(_Dark, MapHash21(float2(a * 97.0 + slot - 1.0, b * 61.0)));
                 float shine = lerp(wasOn, isOn, smoothstep(0.0, 0.03, frac(s)));
 
-                // a failing lamp here and there
                 float tick = floor(t * 13.0);
                 tick -= 251.0 * floor(tick / 251.0);
                 shine *= lerp(1.0, 0.25 + 0.75 * step(0.35, MapHash21(float2(tick, a * 53.0))), step(b, _Failing));
 
-                // near to: the frame between neighbours, a blind drawn part of the way down
                 float fine = saturate(1.0 - px * 5.0);
                 float frame = smoothstep(0.0, 0.04, fx) * (1.0 - smoothstep(0.96, 1.0, fx));
                 frame = lerp(1.0, frame, fine * step(1.5, count));
@@ -115,13 +111,11 @@ Shader "CarParty/Tron City Glow"
                 return lerp(0.04, (0.75 + 0.5 * a) * shade, shine) * frame;
             }
 
-            // a sign: a lit box with a brighter rim, scanlines across it and light sweeping slowly over it
             float SignFace(float2 own, float2 m, float2 size, float2 rnd, float px, float t)
             {
                 float2 side = min(m, size - m);
                 float rimWidth = clamp(min(size.x, size.y) * 0.08, 0.12, 0.9);
                 float rim = (1.0 - smoothstep(rimWidth * 0.6, rimWidth, min(side.x, side.y))) * saturate(1.5 - px / rimWidth);
-                // a line every 0.7 m; their average where they are too fine to see
                 float scan = lerp(0.5, smoothstep(0.2, 0.6, 0.5 + 0.5 * sin(m.y * 8.976)), saturate(1.0 - px * 4.0));
                 float along = lerp(own.x, own.y, step(0.5, rnd.x));
                 float sweep = 0.5 + 0.5 * sin(6.2832 * (along * 0.75 - t * _SignSpeed * (0.6 + rnd.y) + rnd.y * 7.0));
@@ -131,7 +125,6 @@ Shader "CarParty/Tron City Glow"
                 return lerp(inner, 1.45, rim);
             }
 
-            // a neon tube up a corner or along a roof: brightest down its middle, a slow pulse running along it
             float Tube(float2 own, float2 m, float2 size, float2 rnd, float t)
             {
                 float wide = step(size.y, size.x);
@@ -141,7 +134,6 @@ Shader "CarParty/Tron City Glow"
                 return (0.7 + 0.5 * pulse * pulse) * (0.7 + 0.6 * smoothstep(0.0, 1.0, core));
             }
 
-            // a stream of lights in a street far below: gaps running along it, tail lights the other way
             float Traffic(half3 base, float2 m, float2 size, float2 rnd, float t)
             {
                 float along = lerp(m.y, m.x, step(size.y, size.x));
@@ -157,7 +149,6 @@ Shader "CarParty/Tron City Glow"
                 float2 own = i.uvOwn.zw;
                 float2 size = max(i.sizeFog.xy, 0.01);
                 float2 m = own * size;
-                // metres a pixel covers: fine detail goes where it would only shimmer
                 float px = max(fwidth(m.x), fwidth(m.y));
                 float2 rnd = i.chance;
                 float t = _Time.y;
@@ -166,7 +157,6 @@ Shader "CarParty/Tron City Glow"
                 half3 colour = base * _Glow;
                 if (kind < 0.5)
                 {
-                    // plain
                 }
                 else if (kind < 2.5)
                 {
@@ -182,7 +172,6 @@ Shader "CarParty/Tron City Glow"
                 }
                 else if (kind < 5.5)
                 {
-                    // a red lamp on a mast, blinking
                     colour *= 0.3 + 2.0 * smoothstep(0.55, 0.9, sin(t * 2.2 + rnd.x * 6.2832));
                 }
                 else if (kind < 6.5)
@@ -191,7 +180,6 @@ Shader "CarParty/Tron City Glow"
                 }
                 else if (kind < 7.5)
                 {
-                    // the kill line beats, and a brighter stretch runs round the obstacle
                     float chase = 0.5 + 0.5 * sin(atan2(i.around.z, i.around.x) * 2.0 - t * _KillSpeed * 0.7);
                     chase *= chase;
                     chase *= chase;
@@ -199,7 +187,6 @@ Shader "CarParty/Tron City Glow"
                 }
                 else
                 {
-                    // the deadly ground inside the line: dark by the wall, hazard stripes, waves running out to the line
                     float stripes = frac((i.around.x + i.around.z) * 1.4 - t * 0.3);
                     stripes = smoothstep(0.45, 0.5, stripes) * (1.0 - smoothstep(0.95, 1.0, stripes));
                     stripes = lerp(0.5, stripes, saturate(1.0 - px * 4.0));
@@ -208,7 +195,6 @@ Shader "CarParty/Tron City Glow"
                     colour = _KillColor.rgb * (ground * (0.8 + 0.4 * _KillPulse * beat));
                 }
 
-                // far towers and the streets below sink into the haze
                 float haze = _Haze * max(smoothstep(_HazeFrom, _HazeTo, i.around.w), saturate(-i.around.y / 150.0));
                 colour = lerp(colour, _HazeColor.rgb, haze);
                 colour = MixFog(colour, i.sizeFog.z);

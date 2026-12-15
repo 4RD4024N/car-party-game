@@ -3,19 +3,19 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>"Oyuncak Odası": toy-room courtyard; a solid toy train runs a figure of eight (track within |z| &lt; 24) off the server's clock, see <see cref="KingToyRig"/>.
-    /// Art: ArtSource/Maps/_build/KingToy.py (a part made at world numbers lands at world numbers).</summary>
+    /// <summary>"Oyuncak Odası": toy-room courtyard; a solid toy train runs a figure of eight off the server's clock, see <see cref="KingToyRig"/>.
+    /// Art: ArtSource/Maps/_build/KingToy.py (a part made at world numbers lands at world numbers)</summary>
     public partial class KingCarMode
     {
         const string KingToyName = "Oyuncak Odası";
 
         const float ToySink = 0.01f;
-        const float ToyTier = 2.01f;            // a block's height in a stack: 1 cm over the one under it
+        const float ToyTier = 2.01f;            // 1 cm over the block under it
         const float ToyRoomTop = 44f;
-        const float ToyBedClear = 5.2f;         // the bed's lowest edge, the duvet's hem (the model's slats start at 5.4)
+        const float ToyBedClear = 5.2f;         // the duvet's hem (model slats start at 5.4)
         const float ToyBedTop = 8f;
         const float ToyRugX = 37f, ToyRugHalfX = 10.5f, ToyRugHalfZ = 10f;
-        const float ToyRugFloorTop = 0.1f;      // what the tyres meet inside the rim: the rug's layers run from 0.05 to 0.14
+        const float ToyRugFloorTop = 0.1f;      // rug layers run from 0.05 to 0.14
 
         static readonly Color ToyWood = new(0.69f, 0.478f, 0.271f);
         static readonly Color ToyPlastic = new(0.91f, 0.894f, 0.831f);
@@ -28,7 +28,7 @@ namespace CarParty.Modes
             new(0.839f, 0.157f, 0.157f), new(0.165f, 0.373f, 0.659f), new(0.98f, 0.851f, 0.251f), ToyGreen,
         };
 
-        // down the middle line, under the bed and across the rugs (each rug's block is gone round by the half list)
+        // under the bed and across the rugs (each rug's block is gone round by the half list)
         static readonly (float x, float z)[] KingToyRoadPoints =
         {
             (0f, 0f), (-8f, 0f), (8f, 0f), (-20f, 0f), (20f, 0f), (-28f, 0f), (28f, 0f), (-46f, 0f), (46f, 0f), (-56f, 0f), (56f, 0f),
@@ -62,7 +62,7 @@ namespace CarParty.Modes
             ToyProps(rig);
             ToyTrain(rig);
 
-            // evening: low orange sun through the window on the +x wall; the dusk colour only shows if a camera looks past the walls
+            // low orange sun through the +x window; dusk colour only shows past the walls
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
             air.transform.position = center;
@@ -71,7 +71,7 @@ namespace CarParty.Modes
                     new Color(0.14f, 0.12f, 0.22f), new Color(0.62f, 0.5f, 0.56f), new Color(1f, 0.76f, 0.54f), new Color(0.52f, 0.36f, 0.26f), 1f);
         }
 
-        // walls (skirting 2 cm behind their faces) and a ceiling; no sun shadow, the light comes in through them
+        // skirting 2 cm behind the wall faces; no sun shadow, light comes through them
         void ToyRoom(KingToyRig rig)
         {
             const float thick = 2f;
@@ -100,7 +100,7 @@ namespace CarParty.Modes
         void ToyCastle(float s)
         {
             float front = s * (HalfZ - 23f), back = s * HalfZ;
-            // The model is made for +z: its front wall 72 - 10 = 62 out. Mavi's stands as made, Kırmızı's turned half round.
+            // the model is made for +z: front wall 72 - 10 = 62 out; Kırmızı's turned half round
             var turn = s < 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
             ToyProp("Castle", At(0f, s * 71.74f, 12f), new Vector3(47.2f, 24f, 26.68f), s < 0f ? "KingToyCastleRed" : "KingToyCastleBlue", turn);
 
@@ -120,7 +120,7 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Throne", At(0f, back - s * 4f, 1.25f), new Vector3(3f, 2.5f, 2f), Gold, facing, art: "KingThrone");
         }
 
-        // legs at the corners only, so the field's road (and the train's) is clear under it
+        // legs at the corners only, so the road is clear under it
         void ToyBed(KingToyRig rig)
         {
             ToyProp("Bed", At(0f, 0f, ToyBedTop * 0.5f), new Vector3(24f, ToyBedTop, 30f), "KingToyBed");
@@ -131,7 +131,7 @@ namespace CarParty.Modes
                     ToySolidRound("BedLeg", At(sx * 10.5f, sz * 13.5f, ToyBedClear * 0.5f), 1.4f, ToyBedClear);
 
             if (!ArenaKit.HasModel("KingToyMobile")) return;
-            // rod's top pokes through the ceiling; the model's box is off to one side of the rod
+            // rod's top pokes through the ceiling; the model's box is off to one side
             var hinge = new GameObject("MobileHinge").transform;
             hinge.SetParent(root, false);
             hinge.position = At(0f, 0f, 22.1f);
@@ -145,14 +145,14 @@ namespace CarParty.Modes
             float x = s * ToyRugX;
             ToyNoShadow(ArenaKit.Box(root, "Rug", At(x, 0f, 0.125f), new Vector3(ToyRugHalfX * 2f, 0.25f, ToyRugHalfZ * 2f), ToyCloth, collider: false, art: "KingToyRug"));
 
-            // rim arc 1.5 m wide, 0.25 high, crest 0.75 in: top of a round bar 1.25 m in radius, axis 1 m under the floor
+            // arc 1.5 m wide, 0.25 high, crest 0.75 in: top of a round bar 1.25 m in radius, axis 1 m under the floor
             const float radius = 1.25f, axis = -1f, crest = 0.75f;
             foreach (float side in new[] { -1f, 1f })
             {
                 ToyRimBar(At(x, side * (ToyRugHalfZ - crest), axis), 0, ToyRugHalfX * 2f - crest * 2f, radius);
                 ToyRimBar(At(x + side * (ToyRugHalfX - crest), 0f, axis), 2, ToyRugHalfZ * 2f - crest * 2f, radius);
             }
-            // floor inside the rim as high as the rug's layers; starts under the rim's slope
+            // as high as the rug's layers; starts under the rim's slope
             const float inset = 1.2f;
             ToySolid("RugFloor", At(x, 0f, ToyRugFloorTop - 0.5f), new Vector3((ToyRugHalfX - inset) * 2f, 1f, (ToyRugHalfZ - inset) * 2f));
 
@@ -171,7 +171,7 @@ namespace CarParty.Modes
             capsule.height = between + radius * 2f;
         }
 
-        // 2 x 2 x 2 block in a stack, turned a little so no two sides share a plane; tier 0 stands on baseY
+        // 2 x 2 x 2 block, turned a little so no two sides share a plane; tier 0 stands on baseY
         void ToyBlock(float x, float z, int tier, int colour, float turn, float baseY = 0f)
         {
             int c = Mathf.Abs(colour) % ToyBlocks.Length;
@@ -184,10 +184,10 @@ namespace CarParty.Modes
                 ToyBlock(x, z, k, colour + k, ToyTurn(x, z, k));
         }
 
-        // turn never above 8 degrees: a stack's solids stay within 1.15 m of its axis (bot road points were checked)
+        // never above 8 degrees: solids stay within 1.15 m of the axis (bot road points checked)
         static float ToyTurn(float x, float z, int k) => Mathf.Repeat(Mathf.Abs(x * 7f + z * 13f) + k * 5.3f, 16f) - 8f;
 
-        // blocks side by side along x, 2.3 m apart (corners still miss when turned fully), each its own height
+        // 2.3 m apart along x (corners still miss when turned fully), each its own height
         void ToyRow(float x, float z, int colour, params int[] tiers)
         {
             for (int i = 0; i < tiers.Length; i++)
@@ -212,7 +212,7 @@ namespace CarParty.Modes
                 }
         }
 
-        // arch on the middle line in front of each castle: two stacks and a bar over the road, 7 m wide, 6 high
+        // arch in front of each castle: two stacks and a bar, 7 m wide, 6 high
         void ToyArch()
         {
             foreach (float s in new[] { -1f, 1f })
@@ -228,7 +228,7 @@ namespace CarParty.Modes
         {
             foreach (float s in new[] { -1f, 1f })
             {
-                // floor lamp shade (8 m round) stays inside the room; only the foot is solid
+                // shade (8 m round) stays inside the room; only the foot is solid
                 Vector3 lamp = At(s * 51f, -s * 76f);
                 ToyProp("Lamp", lamp + Vector3.up * (17.8f - ToySink), new Vector3(16f, 35.6f, 16f), "KingToyLamp");
                 ToySolidRound("LampFoot", lamp + Vector3.up, 6f, 2f);
@@ -271,7 +271,7 @@ namespace CarParty.Modes
             light.shadows = LightShadows.None;
         }
 
-        // track is looks only, low enough to drive over; engine and two wagons are a kinematic body each, as big as their models
+        // track is looks only; engine and two wagons are a kinematic body each, as big as their models
         void ToyTrain(KingToyRig rig)
         {
             ToyNoShadow(ToyProp("Track", At(0f, -0.002f, 0.0775f), new Vector3(110.991f, 0.155f, 46.965f), "KingToyTrack"));
@@ -305,7 +305,7 @@ namespace CarParty.Modes
             return body;
         }
 
-        // looks-only piece, left out if its model is missing (a box this size would hide half the room)
+        // looks-only, left out if its model is missing (a box would hide half the room)
         GameObject ToyProp(string name, Vector3 at, Vector3 size, string art, Quaternion? turn = null)
         {
             if (!ArenaKit.HasModel(art)) return null;
@@ -320,7 +320,7 @@ namespace CarParty.Modes
             solid.AddComponent<BoxCollider>().size = size;
         }
 
-        // round solid with no art: the primitive cylinder as a convex collider (a capsule lets a car under the foot, a box sticks out)
+        // primitive cylinder as convex collider (a capsule lets a car under, a box sticks out)
         void ToySolidRound(string name, Vector3 at, float diameter, float height)
         {
             var round = ArenaKit.Cylinder(root, name, at, diameter, height, ToyPlastic);

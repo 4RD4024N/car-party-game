@@ -13,7 +13,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>PARK USTASI's Map_Park_Ferry: car-ferry terminal at dusk, built from ParkFerry.fbx with hall view, rig and map links</summary>
+    /// <summary>PARK USTASI's Map_Park_Ferry: car-ferry terminal at dusk from ParkFerry.fbx, with hall view, rig, map links</summary>
     public static partial class PrototypeBuilder
     {
         const int ParkFerryVersion = 2;
@@ -23,7 +23,7 @@ namespace CarParty.EditorTools
         const string ParkFerryTugTankPath = Root + "/Art/Arenas/ParkFerryTugTank.fbx";
         const string ParkFerryStampPrefix = "ParkFerry #";
 
-        // ParkingMode.center: its fall check and every map work round it
+        // ParkingMode.center: fall check and every map work round it
         static readonly Vector3 ParkFerryOrigin = new(-1200f, 300f, 2400f);
 
         // ParkFerry.py RAMP_HALF, KERB_W
@@ -46,7 +46,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(hash + "|v" + ParkFerryVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>Models present, scene missing or built from others / another version</summary>
+        /// <summary>Scene missing or stale against models or version</summary>
         public static bool ParkFerryOutOfDate()
         {
             if (!File.Exists(ParkFerryModelPath) || !File.Exists(ParkFerryTugPath) || !File.Exists(ParkFerryTugTankPath)) return false;
@@ -113,7 +113,7 @@ namespace CarParty.EditorTools
                 lighthouse, Moving(FindAllPrefixed(root.transform, "DECO_ParkFerry_bob_")));
             EditorUtility.SetDirty(rig);
 
-            // floor of the world: big trigger far below
+            // kill trigger far below
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root.transform, false);
             kill.transform.position = ParkFerryOrigin + Vector3.down * 30f;
@@ -138,7 +138,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkFerryScene} built: {bays} bays, {starts} starts.");
         }
 
-        // bays and starts from markers, one unbatched lamp a bay
+        // bays and starts from markers, one unbatched lamp per bay
         static void ParkFerryHall(ParkingHallView hall)
         {
             var root = hall.transform;
@@ -172,7 +172,7 @@ namespace CarParty.EditorTools
         }
 
         // keeps everyone in: slabs under quay and deck, a shell round both and along the ramp, sky lid
-        // (the sea's edges have only a kerb and a rail to look at: the shell is their wall; it shuts the tractors' doors too, kinematic bodies ignore it)
+        // (sea edges have only a kerb and rail, so the shell is their wall; it shuts the tractors' doors too, kinematic bodies ignore it)
         static void ParkFerryCage(Transform root)
         {
             void Box(string name, float x0, float x1, float y0, float y1, float z0, float z1, bool seen = false)
@@ -192,11 +192,11 @@ namespace CarParty.EditorTools
             float deck = da.y;
             const float T = 2f, Low = -1f, High = 39f, R = ParkFerryRampHalf;
 
-            // tops just under the mesh floors, only matter to what got through them
+            // tops just under the mesh floors, for what got through
             Box("FloorSlab quay", qx0 - 1f, qx1 + 1f, -4.03f, -0.03f, qz0 - 1f, qz1 + 1f, seen: true);
             Box("FloorSlab deck", dx0 - 1f, dx1 + 1f, deck - 4.03f, deck - 0.03f, dz0 - 1f, dz1 + 1f, seen: true);
 
-            // quay: walls' inner faces, the kerbs' inner faces at the sea
+            // quay: wall and sea-kerb inner faces
             float seaX = qx0 + ParkFerryKerb, seaZ = qz0 + ParkFerryKerb;
             Box("Shell west", qx1, qx1 + T, Low, High, qz0 - T, qz1 + T);
             Box("Shell south", qx0 - T, qx1 + T, Low, High, qz1, qz1 + T);
@@ -215,7 +215,7 @@ namespace CarParty.EditorTools
             Box("CeilingCollision", qx0 - T, qx1 + T, 25f, 27f, dz0 - T, qz1 + T);
         }
 
-        // tractor and trailer are one kinematic body; the model under it so importer changes stay relative to heading
+        // tractor and trailer are one kinematic body; the model under it keeps importer changes relative to heading
         static ParkFerryRig.Tug ParkFerryTugShell(Transform root, string path, string name)
         {
             var marker = FindPrefixed(root, "MK_LANE_IN");
@@ -244,7 +244,7 @@ namespace CarParty.EditorTools
             };
         }
 
-        // a shader of this map's own, or null (logged) when it is missing or does not compile: the caller then takes the project's nearest
+        // own shader, or null (logged) if missing or not compiling: the caller takes the project's nearest
         static Shader ParkFerryShader(string name)
         {
             var shader = Shader.Find(name);
@@ -288,7 +288,7 @@ namespace CarParty.EditorTools
                 m = MapWaterMaterial("ParkFerry_WaterPlain", false);
                 m.SetFloat("_VertexFoam", 0f);
             }
-            // the mirror overhead bluer than the sky's own zenith: the basin stays indigo under the pink haze
+            // overhead mirror bluer than the sky zenith: the basin stays indigo under the pink haze
             m.SetColor("_ShallowColor", new Color(0.16f, 0.42f, 0.5f));
             m.SetColor("_DeepColor", new Color(0.06f, 0.2f, 0.36f));
             m.SetColor("_SkyZenith", new Color(0.2f, 0.26f, 0.6f));
@@ -312,7 +312,6 @@ namespace CarParty.EditorTools
             var glow = MapGlowMaterial("ParkFerry_Glow", 2.4f);
             var beam = ParkFerryBeamMaterial("ParkFerry_Beam", new Color(1.5f, 1.3f, 0.9f));
             var cone = ParkFerryBeamMaterial("ParkFerry_Cone", new Color(0.42f, 0.36f, 0.24f));
-            // the ground a car is on, and what is painted or stood on it
             string[] ground =
             {
                 "ROAD_ParkFerry_quay", "ROAD_ParkFerry_ramp", "ROAD_ParkFerry_deck", "DECO_ParkFerry_paint", "DECO_ParkFerry_deckpaint", "DECO_ParkFerry_ramppaint",
@@ -386,7 +385,7 @@ namespace CarParty.EditorTools
             lighthouse.transform.rotation = Quaternion.Euler(6f, 0f, 0f);
         }
 
-        // numbers once more in the built scene: floor under starts and bays (the deck's at the deck's height), lamps at the bays' heads
+        // re-check the built scene: floor under starts and bays (deck at deck height), bay lamps
         static void ParkFerryValidate(ParkingHallView hall)
         {
             Physics.SyncTransforms();
@@ -425,10 +424,7 @@ namespace CarParty.EditorTools
         /// <summary>Batch entry (-executeMethod): builds the scene whatever its stamp says</summary>
         public static void ParkFerryBatchBuild() => BuildParkFerryScene();
 
-        /// <summary>
-        /// Batch entry (-executeMethod, with the graphics device): the scene built if out of date, then three stills (overview, driver's height, the ramp with a
-        /// tractor on it) under the map's own dusk as it is in play, into Recordings/ParkFerry. Nothing of it is saved.
-        /// </summary>
+        /// <summary>Batch entry (-executeMethod, needs graphics device): builds if stale, then three stills (overview, driver's height, ramp with a tractor) into Recordings/ParkFerry; nothing saved</summary>
         public static void ParkFerryBatchStills()
         {
             if (ParkFerryOutOfDate() || !File.Exists(ParkFerryPath)) BuildParkFerryScene();
@@ -447,7 +443,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkFerryScene}: stills in {folder}.");
         }
 
-        // what the rig and the mode would show mid-round: one tractor on the ramp under the red lamps, the bays' lamps red and a few green
+        // mid-round look: one tractor on the ramp under red lamps, bay lamps red with a few green
         static void ParkFerryStillState(Transform root)
         {
             var hall = root.GetComponent<ParkingHallView>();

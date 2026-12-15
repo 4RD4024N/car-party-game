@@ -57,7 +57,6 @@ def second_uv(mb, name):
     return layer
 
 
-# ---- floor: obsidian plates (a Voronoi diagram cut to the disc) and the cracks that run along their joints
 
 def clip_half(poly, nx, ny, c):
     """The part of a convex polygon where nx * x + ny * y <= c."""
@@ -193,7 +192,6 @@ def cracks(mb):
     CRACK_STATS.update({k: round(v, 1) for k, v in length.items()})
 
 
-# ---- rock
 
 def shard(mb, cx, cy, z0, r, h, lean=(0.0, 0.0), n=6, seed=0, cols=BASALT, tip=0.0, base=None):
     """A jagged spike standing on (cx, cy, z0): r wide at the foot, h tall, its top carried off by lean (metres per metre of height)."""
@@ -273,7 +271,6 @@ def pillar(mb):
         mb.face(rings[2], pick(j, BASALT_L), hint=(0, 0, 1))
 
 
-# ---- crater
 
 NA = 96
 # radius, height, how far a point strays in and out, and up and down

@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Paint war's Boya Fabrikası (Map_Paint_Factory, arena 4) from PaintFactory.fbx, built round PaintMode's floor centre; mask from Resources/PaintMaps/PaintFactoryMask.txt.</summary>
+    /// <summary>Paint war's Boya Fabrikası (Map_Paint_Factory, arena 4) from PaintFactory.fbx round the floor centre; mask Resources/PaintMaps/PaintFactoryMask.txt</summary>
     public static partial class PrototypeBuilder
     {
         const int PaintFactoryVersion = 4;
@@ -23,12 +23,12 @@ namespace CarParty.EditorTools
         const float PaintFactoryCell = 3f;
         const float PaintFactoryHalf = PaintMode.FactoryCells * PaintFactoryCell * 0.5f;
 
-        // the light comes in through the sawtooth's glazing, 55 degrees up, toward the tank farm (PaintFactory.py SUN_EL)
+        // sun 55 degrees up through the sawtooth glazing toward the tank farm (PaintFactory.py SUN_EL)
         static readonly Vector3 PaintFactorySun = new(55f, 180f, 0f);
 
         static string PaintFactoryPath => $"{MapsFolder}/{PaintFactoryScene}.unity";
 
-        /// <summary>PaintMode's floor centre as the Playground has it: the hall stands round it</summary>
+        /// <summary>PaintMode's floor centre as the Playground has it</summary>
         static Vector3 PaintFactoryOrigin()
         {
             var fallback = new Vector3(-1400f, 300f, -1400f);
@@ -47,7 +47,7 @@ namespace CarParty.EditorTools
                                    + "|" + PaintFactoryOrigin().ToString("F2") + "|v" + PaintFactoryVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>Model present, scene missing or built from another model / floor centre / version</summary>
+        /// <summary>Scene missing or stale against model, floor centre or version</summary>
         public static bool PaintFactoryOutOfDate()
         {
             if (!File.Exists(PaintFactoryModelPath)) return false;
@@ -69,7 +69,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>The upkeep's step: the scene when stale, then PaintMode's map list and the build (no-ops when they hold)</summary>
+        /// <summary>Upkeep step: scene when stale, then PaintMode's map list and the build</summary>
         public static void UpdatePaintFactory()
         {
             BuildPaintFactoryIfOutOfDate();
@@ -130,7 +130,7 @@ namespace CarParty.EditorTools
                       $"{lamps} lamps, {moving} moving parts, paint layer {layerName}.");
         }
 
-        // the palette's own shaders (lit panes and lamps, wet paint), the light shafts hidden, and the see-through paint layer; the hall's shell throws no shadow so the sun gets in
+        // palette shaders (lit panes, lamps, wet paint), hidden light shafts, see-through paint layer; hall shell casts no shadow so the sun gets in
         static Renderer PaintFactoryLook(Transform root)
         {
             var glow = MapGlowMaterial("Palette_PaintFactory_Glow", 2.1f);
@@ -181,10 +181,7 @@ namespace CarParty.EditorTools
             return layer;
         }
 
-        /// <summary>
-        /// The play floor's material: the floor's picture (PaintFactory_Floor.png, written by PaintFactory.py: concrete slabs, old dried splatters, worn lines,
-        /// all soft-edged) on the sheet's UVs, with the surface library's concrete over it as a detail, as the palette's concrete cells have it.
-        /// </summary>
+        /// <summary>Floor material: PaintFactory_Floor.png (PaintFactory.py) on the sheet's UVs, surface library concrete over it as detail</summary>
         static Material PaintFactoryFloorMaterial()
         {
             const string picture = Root + "/Art/Arenas/PaintFactory_Floor.png";
@@ -220,10 +217,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>
-        /// The paint layer's material: URP Lit, see-through (alpha blend, no depth write, no shadow), drawn before the other see-through things.
-        /// Its own map is a clear texel, so the layer shows nothing until PaintMode gives its copy the round's paint texture (alpha 0 where bare).
-        /// </summary>
+        /// <summary>Paint layer material: see-through URP Lit on a clear texel until PaintMode swaps in the round's paint</summary>
         static Material PaintFactoryLayerMaterial()
         {
             const string clearPath = Root + "/Art/Arenas/PaintFactory_Clear.png";
@@ -275,7 +269,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // warm lamps over the floor and the hall's own light and haze
+        // warm lamps over the floor, the hall's light and haze
         static int PaintFactoryLights(Transform root)
         {
             var lights = new GameObject("Lights").transform;
@@ -293,7 +287,7 @@ namespace CarParty.EditorTools
                 light.shadows = LightShadows.None;
             }
 
-            // no dust motes: they only read inside the light shafts, which are gone
+            // no dust motes: they only read inside light shafts, which are gone
 
             root.gameObject.AddComponent<DriftAtmosphere>().Within(320f).ClearToSky().Configure(PaintFactorySun, new Color(1f, 0.93f, 0.8f), 1.2f,
                 new Color(0.87f, 0.76f, 0.62f), 0.0017f, new Color(0.87f, 0.78f, 0.66f),
@@ -301,7 +295,7 @@ namespace CarParty.EditorTools
             return lamps.Length;
         }
 
-        // fans and stirrers turn (_spinX/Y/Z_: the model's axis), the crane's load sways (_sway_), the tins ride round the canning line (MK_BELT_ corners)
+        // _spin*_ fans and stirrers turn, _sway_ crane load sways, tins ride the canning line (MK_BELT_ corners)
         static int PaintFactoryRig(Transform root)
         {
             void Loose(Transform t)
@@ -316,7 +310,7 @@ namespace CarParty.EditorTools
                 int at = n.IndexOf("_spin", System.StringComparison.Ordinal);
                 if (at >= 0 && at + 6 < n.Length && n[at + 6] == '_')
                 {
-                    // model x is world x, model y is world z, model z is up
+                    // model x is world x, y is world z, z is up
                     Vector3 world = n[at + 5] == 'X' ? Vector3.right : n[at + 5] == 'Y' ? Vector3.forward : Vector3.up;
                     bool fan = n.Contains("_fan_");
                     t.gameObject.AddComponent<DriftSpin>().Configure(t.InverseTransformDirection(world).normalized, fan ? 95f + 20f * (moving % 3) : 34f, moving * 1.7f);
@@ -339,7 +333,7 @@ namespace CarParty.EditorTools
                 line.SetParent(root, false);
                 foreach (var tin in tins)
                 {
-                    // a carrier rides the loop; the tin keeps its own turn and scale under it
+                    // carrier rides the loop; tin keeps its own turn and scale
                     var carrier = new GameObject("Tin").transform;
                     carrier.SetParent(line, false);
                     carrier.position = tin.position;
@@ -360,10 +354,10 @@ namespace CarParty.EditorTools
             return match.Groups[1].Value.Split('\n').Where(l => l.StartsWith("  - ")).Select(l => l.Substring(4).Trim()).ToArray();
         }
 
-        /// <summary>PaintMode's arenas, in arena order (0, 1, ...): each one's scene goes in mapScenes once its file exists. Add new ones at the end.</summary>
+        /// <summary>PaintMode's arenas in order; each scene joins mapScenes once its file exists. Add new ones at the end</summary>
         static readonly string[] PaintModelledScenes = { PaintFactoryScene, "Map_Paint_IceLake", "Map_Paint_Tulip", "Map_Paint_Graffiti" };
 
-        /// <summary>Names the modelled scenes that exist PaintMode's map scenes (its arenas) and puts them in the build; no-op when both hold, so the upkeep calls it each time</summary>
+        /// <summary>Registers existing modelled scenes as PaintMode map scenes and adds them to the build; no-op when both hold</summary>
         public static void RegisterPaintFactory()
         {
             if (!File.Exists(PlaygroundScenePath)) return;
@@ -408,10 +402,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>
-        /// Checks the built scene against PaintMode's contract: the layer's UVs land on the floor's world corners (a mirrored export would not),
-        /// the floor's top is at the centre's height, walls stand on the square's edge, and the mask's solid cells are the ones something stands on.
-        /// </summary>
+        /// <summary>Checks the scene against PaintMode's contract: layer UVs on the floor's world corners, floor height, walls on the edge, mask cells</summary>
         public static bool CheckPaintFactory()
         {
             bool ok = true;
@@ -463,7 +454,7 @@ namespace CarParty.EditorTools
             var link = links ? links.Links.FirstOrDefault(l => l.field == "factoryLayer") : null;
             if (link == null || link.values.Length != 1 || !(link.values[0] is Renderer) || (layer && link.values[0] != layer.GetComponent<Renderer>())) Fail("no map link gives PaintMode the layer");
 
-            // the floor and the walls, by rays (the scene's colliders, as the cars meet them)
+            // floor and walls by rays, as cars meet the colliders
             Physics.SyncTransforms();
             float Top(Vector3 at)
             {
@@ -487,7 +478,7 @@ namespace CarParty.EditorTools
                     else if (c == 'b') noBomb++;
                     else if (c != '.') unknown++;
                     var local = new Vector3((x + 0.5f) * PaintFactoryCell - PaintFactoryHalf, 0f, (z + 0.5f) * PaintFactoryCell - PaintFactoryHalf);
-                    // the mask's own rule (PaintFactory.py): solid when half of the cell's 6 x 6 samples are under something; a little slack for the edge cases
+                    // mask rule (PaintFactory.py): solid when half of the cell's 6 x 6 samples are covered; slack for edge cases
                     int raised = 0, missing = 0;
                     float low = 0f;
                     for (int j = 0; j < 6; j++)
@@ -510,7 +501,7 @@ namespace CarParty.EditorTools
                 if (openRaised > 0) Fail("something stands on cells the mask leaves open");
             }
 
-            // a car cannot leave: every 3 m along each edge, a ray from inside meets a wall on the square's edge, up to a jump's height
+            // car cannot leave: every 3 m along each edge a ray from inside meets an edge wall, up to jump height
             int gaps = 0;
             float nearest = float.MaxValue, farthest = 0f;
             foreach (var direction in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })

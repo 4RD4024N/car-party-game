@@ -11,11 +11,7 @@ using UnityEngine;
 
 namespace CarParty.Dev
 {
-    /// <summary>
-    /// What the drive lab may turn, and what has been turned: changes are kept apart from the game's own values (the model
-    /// library and the car prefab are never written), so old and new can be driven in turn. Saved as one line per car,
-    /// "Car name | field=value field=value", the form CarFeelBench reads its trials in.
-    /// </summary>
+    /// <summary>What the drive lab may turn, kept apart from the game's own values. Saved as one line per car, "Car name | field=value field=value" (CarFeelBench's format).</summary>
     public sealed class DriveLabValues
     {
         public enum Target { Car, Base, Crash }

@@ -4,11 +4,9 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    // What the body hits: other cars (shared momentum, shoves, reports between machines), walls and props, the roof on the ground.
     public partial class CarController
     {
-        // body colliders are frictionless (grip comes from tyres; a hull brushing a kerb must not drag), which would leave a car on its side or roof skating:
-        // contacts above the centre of mass get friction here, so the roof grips and it keeps rolling over
+        // body colliders are frictionless, so friction is added above the centre of mass: a car on its roof would skate
         Impact.CarScrape scrape;
         /// <summary>This car's scrape state and effects (added on first use).</summary>
         public Impact.CarScrape Scrape => scrape ? scrape : scrape = Impact.CarScrape.On(this);
@@ -73,8 +71,7 @@ namespace CarParty.Cars
         float lastCrashTime = -1f, lastCrashSpeed;
         const float MinWorldTouch = 1.5f;   // m/s into a wall or prop: heard and felt, a crash only from minCrashSpeed
 
-        // a loose proxy into the world or another proxy: the same limits as a car driven here, no hit raised (its owner's
-        // machine does that). With a car driven here that car works the crash out for both (OnCollisionEnter)
+        // a loose proxy hitting the world or a proxy: no hit raised, its owner's machine does that
         void LooseCollision(Collision collision)
         {
             if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other))
@@ -158,12 +155,12 @@ namespace CarParty.Cars
         }
 
         const float MinTouchSpeed = 1.2f;   // m/s closing
-        // a touch is always sent as slower than a crash (ImpactEvent.MinSpeed), so the modes never count it as one
+        // always below ImpactEvent.MinSpeed, so modes never count a touch as a crash
         const float MaxTouchSpeed = 2.75f;
         const float TouchRepeat = 0.25f;    // s
         float touchedAt = float.NegativeInfinity;
 
-        // bodies meeting too gently for a crash: no shove and no Bumped, but it is heard and felt
+        // too gentle for a crash: heard and felt, no shove or Bumped
         void CarTouch(CarController other, Vector3 point, Vector3 normal)
         {
             float closing = Vector3.Dot(other.lastVelocity - lastVelocity, normal);

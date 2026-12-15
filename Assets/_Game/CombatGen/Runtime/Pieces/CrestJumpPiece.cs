@@ -44,8 +44,7 @@ namespace CarParty.CombatGen
 
         public void Build(CombatBuild build, PieceSpan span) { }
 
-        // a reward over the crest at the height of a box over the road, so a car driving over it takes it as surely as one
-        // flying off it (2.4 m up, a low car passed under); a pad on the run-up; nothing else on the jump or its landing
+        // reward over the crest at box height so cars driving over take it as surely as flying ones (2.4 m up, a low car passed under)
         public void Contribute(CombatPlan plan, PieceSpan span, RaceExtras into)
         {
             RaceExtrasPlanner.AddRow(plan, into, span.from + Rise, reward: true, lift: 1.3f);

@@ -11,7 +11,6 @@
 #   R1 delete faces fully covered in their plane (same facing + palette colour, or opposite facing)
 #   R2 move a small loose island (decal, awning cone) EPS out of the other face's plane
 #   R3 big connected surface: move only the smaller face's own vertices EPS in front
-# repeats scan+fix until no pair remains; idempotent
 import bpy, bmesh, sys, os, math
 import numpy as np
 from collections import defaultdict
@@ -81,7 +80,6 @@ def samples(T, n=10):
         for j in range(n + 1 - i):
             u, v = i / n, j / n
             w = 1.0 - u - v
-            # pull towards the centroid so points sit just inside the triangle
             u2, v2, w2 = 0.995 * u + 0.005 / 3, 0.995 * v + 0.005 / 3, 0.995 * w + 0.005 / 3
             pts.append(a * u2 + b * v2 + c * w2)
     return np.array(pts)
@@ -156,7 +154,7 @@ def fix_round(pairs, log):
             infos[name] = MeshInfo(bpy.data.objects[name])
         return infos[name]
     dead = defaultdict(set)
-    moves = defaultdict(dict)          # obj -> {vert index: offset vector}
+    moves = defaultdict(dict)
     moved_islands = defaultdict(set)
     for a, pa, b, pb, ar in sorted(pairs, key=lambda r: (r[0], r[1], r[2], r[3])):
         ma, mb = info(a), info(b)

@@ -1,9 +1,9 @@
-// whole-screen feel, drawn by Fx.ScreenFeel before the post effects: the picture streaks outwards at the edges with speed (_Speed),
-// its colours pull apart there while boosting (_Boost), and a crash sends a ring through it that bends what it passes (_Waves)
-// inside a smoke bomb's cloud (_Smoke 0..1) grey smoke rolls over the whole picture, a little thinner in drifting patches
-// oil thrown over the glass (_Oil: x how much is left 1 -> 0, y which splash): dark blots that run down and thin away
-// jammed by an EMP (_Jam 0..1): rows of the picture torn sideways, a bar rolling up it, grain, the colour drained
-// _Waves[i]: xy the ring's middle on screen (0..1), z its radius and w how far it pushes, both in screen heights; w 0 is no ring
+// whole-screen feel, drawn by Fx.ScreenFeel before post: speed streaks at the edges (_Speed), colours pull apart while boosting (_Boost)
+// crash ring bends what it passes (_Waves)
+// smoke bomb cloud (_Smoke 0..1): grey smoke rolls over the whole picture
+// oil on the glass (_Oil: x left 1 -> 0, y which splash): dark blots running down
+// EMP jam (_Jam 0..1): torn rows, rolling bar, grain, colour drained
+// _Waves[i]: xy ring middle on screen (0..1), z radius, w push, both in screen heights; w 0 no ring
 Shader "Hidden/CarParty/Screen Feel"
 {
     SubShader
@@ -59,7 +59,6 @@ Shader "Hidden/CarParty/Screen Feel"
                     uv.x += bar * 0.014 * _Jam * sin(_Time.y * 83.0);
                 }
 
-                // crash rings: what lies on the ring is pulled towards its middle, as through a lens
                 float split = 0.0;
                 for (int i = 0; i < WAVES; i++)
                 {
@@ -75,7 +74,6 @@ Shader "Hidden/CarParty/Screen Feel"
                     split += wave.w * ring;
                 }
 
-                // 0 across the middle of the screen, 1 in the corners
                 float2 out2 = uv - 0.5;
                 float edge = smoothstep(0.22, 0.95, length(out2 * 2.0));
                 float streak = _Speed * edge * 0.05;
@@ -83,7 +81,7 @@ Shader "Hidden/CarParty/Screen Feel"
                 half3 colour;
                 if (streak > 0.0005)
                 {
-                    // taps drawn back towards the middle; the start of the row is shifted per pixel so the steps do not show
+                    // row start shifted per pixel so the steps do not show
                     float jitter = InterleavedGradientNoise(input.positionCS.xy, 0);
                     colour = 0;
                     for (int k = 0; k < TAPS; k++)
@@ -99,10 +97,8 @@ Shader "Hidden/CarParty/Screen Feel"
                     half blue = Picture(uv + out2 * apart).b;
                     colour.rb = lerp(colour.rb, half2(red, blue), 0.75);
                 }
-                // the edges dim a little at speed: the eye is drawn down the road
                 colour *= 1.0 - _Speed * edge * 0.1;
 
-                // in the cloud: billows rolling across, each layer bent by the one under it. never thin enough to see the road through
                 if (_Smoke > 0.001)
                 {
                     float2 p = (input.texcoord - 0.5) * float2(aspect, 1.0);
@@ -128,7 +124,6 @@ Shader "Hidden/CarParty/Screen Feel"
                 {
                     float2 p = (input.texcoord - 0.5) * float2(aspect, 1.0);
                     float run = 1.0 - _Oil.x;
-                    // blots, taller than wide, sliding down the glass and shrinking as they go
                     float2 q = float2(p.x * 2.6, p.y * 1.4 + run * 0.6) + _Oil.y;
                     float n = Noise(q) * 0.6 + Noise(q * 2.3 + 7.0) * 0.3 + Noise(q * 5.1 + 3.0) * 0.1;
                     float thick = smoothstep(0.5 + run * 0.45, 0.56 + run * 0.45, n + 0.16 * length(p));
@@ -137,7 +132,6 @@ Shader "Hidden/CarParty/Screen Feel"
                     half3 oil = half3(0.03, 0.026, 0.02) + film * 0.035;
                     float shown = min(1.0, _Oil.x * 5.0);
                     colour = lerp(colour, oil, thick * 0.95 * shown);
-                    // the lip of each blot catches the light
                     colour += film * lip * 0.12 * shown;
                 }
                 return half4(colour, 1);

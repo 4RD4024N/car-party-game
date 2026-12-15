@@ -192,8 +192,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // the lit smoke (CarParty/Fx Smoke): the shader's own defaults carry the look; the picture, the fades, the flame glow
-        // and how much it tears with age are set
+        // lit smoke (CarParty/Fx Smoke): shader defaults carry the look; picture, fades, flame glow, tearing are set
         static Material Smoke(string name, Shader shader, string texture, FxKind kind, float softFar, float heat, float tearing)
         {
             var material = LoadOrCreate(name, shader);
@@ -212,12 +211,12 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // the drift smoke's look (CarParty/Fx Tyre Smoke), all of it set here so a rebuild brings a saved material up to date
+        // drift smoke look (CarParty/Fx Tyre Smoke), set here so rebuilds update saved materials
         static Material TyreSmoke(string name, Shader shader)
         {
             var material = Plain(name, shader);
             material.SetColor("_BaseColor", Color.white);
-            material.SetFloat("_NoiseScale", 1.7f);     // billows across a puff
+            material.SetFloat("_NoiseScale", 1.7f);
             material.SetFloat("_Grow", 0.7f);
             material.SetFloat("_Warp", 0.32f);
             material.SetFloat("_Churn", 0.22f);         // turns of the swirl a second

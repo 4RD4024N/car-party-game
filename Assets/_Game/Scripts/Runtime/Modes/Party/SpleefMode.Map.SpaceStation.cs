@@ -10,7 +10,7 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        /// <summary>Uzay İstasyonu: the open deck of a station in orbit, the planet below; every so often a meteor shower takes a handful of cells. Parts from ArtSource/Maps/_build/SpleefSpaceStation.py</summary>
+        /// <summary>Uzay İstasyonu: a station deck in orbit; meteor showers take cells. Parts: ArtSource/Maps/_build/SpleefSpaceStation.py</summary>
         sealed class SpaceStationMap : Map
         {
             // label the host puts on a warned cell a meteor is coming for (plain crumbling 0): how every machine knows which cells to draw one on

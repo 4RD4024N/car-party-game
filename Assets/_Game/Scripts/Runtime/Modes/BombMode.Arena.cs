@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The bomb's factory arena, built in code on every machine (nothing networked): a walled yard 140 m across in the sky,
-    /// raised plaza with a giant bomb, four avenues, container yards and two open sheds. Bots follow a road graph (<see cref="Navigation"/>).
-    /// </summary>
+    /// <summary>The bomb's factory arena, built in code (nothing networked): a walled yard 140 m across in the sky, a raised plaza with a giant bomb, four avenues, container yards, two open sheds</summary>
     public partial class BombMode
     {
         [Header("Arena (the bomb factory)")]

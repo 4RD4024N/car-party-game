@@ -350,7 +350,6 @@ def part_gantry(mb):
         mb.face([(4.3, y, 4.45), (5.1, y, 5.05), (4.3, y, 5.65)], YEL, hint=(0, s, 0))
 
 
-# ---------------- The city ----------------
 
 def part_tower(mb):
     # 22 x 22 x 46: dark glass over a lit podium, neon corner strips, a crown; a tall sign on the front.

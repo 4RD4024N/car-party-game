@@ -52,12 +52,7 @@ namespace CarParty.Modes
             return pick;
         }
 
-        /// <summary>
-        /// One arena: the look of its cells and scenery, and at most a light rule of its own on top of the mode's.
-        /// Everything here runs on every machine except <see cref="ServerTick"/> and <see cref="ServerBeginRound"/>, which run on the host only;
-        /// what the host decides reaches clients through the cells (<see cref="PartyModeNet"/>), so a map's visuals read the cells
-        /// or the shared clock (<see cref="PartyModeNet.ServerNow"/>), never host-only fields.
-        /// </summary>
+        /// <summary>One arena. Runs on every machine except <see cref="ServerTick"/> and <see cref="ServerBeginRound"/> (host only); visuals read the cells or <see cref="PartyModeNet.ServerNow"/>, never host-only fields</summary>
         abstract class Map
         {
             public SpleefMode Mode;
@@ -97,10 +92,7 @@ namespace CarParty.Modes
             /// <summary>The look the cells' models wear in place of the palette (one of the map's own shaders), or null for the palette</summary>
             public virtual Material CellLook => null;
 
-            /// <summary>
-            /// The material of one of the map's own shaders (Resources/Shaders/Spleef*), made once and kept, never destroyed, as ArenaKit keeps
-            /// its lit ones; null when the shader is not there, and the palette stays. Its palette texture is set.
-            /// </summary>
+            /// <summary>Material of one of the map's own shaders (Resources/Shaders/Spleef*), kept and never destroyed; null when the shader is missing</summary>
             protected static Material Look(string shader, string name)
             {
                 if (looks.TryGetValue(name, out var kept) && kept) return kept;

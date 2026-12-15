@@ -29,7 +29,6 @@ namespace CarParty.EditorTools
         // Unity x = Blender -x, z = -y: symmetric boxes need no flip
         const float ParkStopHalfX = 84.7f, ParkStopHalfZ = 54.7f;
 
-        // dusk: low sun behind the diner (ParkStop.py SUN_EL, SUN_YAW)
         static readonly Vector3 ParkStopSun = new(9f, -30f, 0f);
 
         static string ParkStopPath => $"{MapsFolder}/{ParkStopScene}.unity";
@@ -116,7 +115,6 @@ namespace CarParty.EditorTools
                 Moving(Named("DECO_ParkStop_glow_arrow_")).Select(t => t.GetComponent<Renderer>()).ToArray(),
                 Moving(Named("DECO_ParkStop_glow_spin")).FirstOrDefault(),
                 Moving(Named("DECO_ParkStop_crown_")),
-                // Blender's -x way is Unity's +x.
                 Moving(Named("DECO_ParkStop_glow_hwN_")),
                 Moving(Named("DECO_ParkStop_glow_hwP_")));
 
@@ -144,7 +142,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkStopScene} built: {bays} bays, {starts} starts, {parked} parked trucks.");
         }
 
-        // bays and starts from markers, one unbatched lamp a bay
         static void ParkStopHall(ParkingHallView hall)
         {
             var root = hall.transform;
@@ -176,7 +173,6 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(hall);
         }
 
-        // keeps everyone in: floor slab, wall shell, truck gate barriers, sky lid
         static void ParkStopCage(Transform root)
         {
             void Box(string name, Vector3 local, Vector3 size, bool seen = false)
@@ -217,7 +213,6 @@ namespace CarParty.EditorTools
             Box("CeilingCollision", new Vector3(0f, 26f, 0f), new Vector3(ParkStopHalfX * 2f + 4f, 2f, ParkStopHalfZ * 2f + 4f));
         }
 
-        // truck model under its own body so importer changes stay relative to heading
         static GameObject ParkStopTruckShell(Transform root, string path, string name, Vector3 at, Quaternion heading)
         {
             var shell = new GameObject(name);
@@ -265,7 +260,6 @@ namespace CarParty.EditorTools
             };
         }
 
-        // palette material: glowing (palette as emission map), plain unlit for the sky, no map for bay lamps
         static Material ParkStopMaterial(string name, string shader, float emission, bool palette)
         {
             string path = $"{Root}/Art/Arenas/Palette_ParkStop_{name}.mat";
@@ -318,7 +312,6 @@ namespace CarParty.EditorTools
                 new Color(0.42f, 0.36f, 0.64f), new Color(0.86f, 0.52f, 0.44f), new Color(0.2f, 0.18f, 0.26f), 0.95f);
         }
 
-        // masts' warm pools, canopy cold light, diner pink, gates' red; returns the gates' (the rig's)
         static Light[] ParkStopLights(Transform root)
         {
             var lights = new GameObject("Lights").transform;
@@ -342,7 +335,6 @@ namespace CarParty.EditorTools
                 .Select(n => Point("Gate warning", FindPrefixed(root, n).position, new Color(1f, 0.16f, 0.08f), 24f, 26f)).ToArray();
         }
 
-        // numbers once more in the built scene: floor under starts and bays, aisle open, lane empty
         static void ParkStopValidate(ParkingHallView hall)
         {
             Physics.SyncTransforms();

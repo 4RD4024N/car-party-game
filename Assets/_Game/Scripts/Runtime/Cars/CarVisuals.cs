@@ -46,7 +46,6 @@ namespace CarParty.Cars
 
         void Awake()
         {
-            // before Build so BindWheels finds it
             if (Application.isPlaying && !TryGetComponent<CarDamage>(out _)) gameObject.AddComponent<CarDamage>();
             body = transform.Find(BodyName);
             // in play always rebuild: a baked body keeps the transforms of the model it was baked with

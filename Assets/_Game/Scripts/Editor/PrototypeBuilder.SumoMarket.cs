@@ -71,7 +71,6 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = InstantiatePrefixedModel(SumoMarketModelPath, "SumoMarket", SumoMarketOrigin, ParkTrackPalette());
-            // a lone ARENA_ node is folded into the model root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             if (!arena)
             {
@@ -80,7 +79,6 @@ namespace CarParty.EditorTools
             }
             new GameObject(SumoMarketStampPrefix + SumoMarketStamp());
 
-            // moving parts back under their pivots (static batching would freeze them)
             ParentSumoMarketParts(arena);
             foreach (var pivot in arena.Cast<Transform>().Where(t => t.name.StartsWith("MK_BARGE_") || t.name.StartsWith("MK_BRIDGE_") || t.name == "MK_BOAT"))
                 foreach (var t in pivot.GetComponentsInChildren<Transform>(true))
@@ -139,7 +137,6 @@ namespace CarParty.EditorTools
                         2.3f + (float)random.NextDouble() * 1.2f, (float)random.NextDouble() * 4f);
             }
 
-            // Convert the 8 market parasols into knockable physics props (like BRK_crate_*) so cars send them flying
             MakeParasolsKnockable(arena);
 
             var water = FindPrefixed(arena, "WATER_");
@@ -151,7 +148,6 @@ namespace CarParty.EditorTools
                 waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // calm track palette for the playable barge decks, rims and bridges
             var deckMat = SumoMarketDeckMaterial();
             if (deckMat)
             {
@@ -163,7 +159,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // one arena, starts on the barges (they heave with them)
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -177,7 +172,6 @@ namespace CarParty.EditorTools
             element.FindPropertyRelative("hillRadius").floatValue = 4.5f;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // bright humid morning: low warm sun in the east, pale jade-blue haze
             root.AddComponent<DriftAtmosphere>().Within(450f).ClearToSky().Configure(new Vector3(30f, -58f, 0f), new Color(1f, 0.92f, 0.78f), 1.6f,
                 new Color(0.83f, 0.9f, 0.88f), 0.0026f, new Color(0.62f, 0.8f, 0.95f),
                 new Color(0.56f, 0.74f, 0.98f), new Color(1f, 0.9f, 0.76f), new Color(0.3f, 0.5f, 0.45f), 1.05f);
@@ -255,14 +249,12 @@ namespace CarParty.EditorTools
 
                 var brk = new GameObject($"BRK_parasol_{suffix}");
                 brk.transform.SetParent(arena, false);
-                // Place at the planter's base with the same 0.21 m settle lift as BRK_crate_* so it lands cleanly on the heaving deck
                 brk.transform.position = new Vector3(pivot.position.x, barge.position.y + 0.21f, pivot.position.z);
                 brk.transform.rotation = Quaternion.identity;
 
                 if (stand) stand.SetParent(brk.transform, true);
                 pivot.SetParent(brk.transform, true);
 
-                // Stable flat base box collider + vertical pole capsule so cars hit and launch the whole parasol cleanly
                 var baseBox = brk.AddComponent<BoxCollider>();
                 baseBox.center = new Vector3(0f, 0.32f, 0f);
                 baseBox.size = new Vector3(1.1f, 0.64f, 1.1f);
@@ -319,7 +311,6 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // the race tracks' calm palette (clean paint, no weathering) for the playable decks and bridges
         static Material SumoMarketDeckMaterial() => ParkTrackPalette("_Calm", 1f, 0.08f);
 
         static bool SumoMarketRegistered()

@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The room's circuit: whoever crosses the start line is on a lap, which counts once every gate is passed in turn and the line
-    /// comes round again. A lap is timed where the car is driven and told to the host, which keeps the times (<see cref="NetworkPlayer.BestLap"/>):
-    /// the host sees another player's car jump whenever the connection stalls, and a jump ends a lap.
-    /// </summary>
+    /// <summary>The room's circuit: a lap counts once every gate is passed in turn and the line comes round again. Timed on the driver's machine (a stalled connection makes cars jump on the host), kept by the host in <see cref="NetworkPlayer.BestLap"/></summary>
     public class LapCircuit : MonoBehaviour
     {
         const float Jump = 25f;        // further than this between two looks: put somewhere else, not driven

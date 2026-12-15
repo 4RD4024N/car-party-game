@@ -8,7 +8,7 @@ namespace CarParty.Modes
     {
         const float SlopeRisePerLine = 0.3f; // 0.3 / 5 m is 3.4°, a car can sit on it
 
-        // corner height is LineRise(i) + LineRise(j), so each cell's four corners are coplanar: 0 / +0.6 / +1.2 / +0.6 in the quadrant middles
+        // corner height is LineRise(i) + LineRise(j): each cell's corners stay coplanar
         static float LineRise(int line, int side)
         {
             int middle = side / 2;
@@ -46,7 +46,6 @@ namespace CarParty.Modes
 
         const float FloorY = -9.01f; // a centimetre into the hall floor (-9 m)
 
-        /// <summary>The whole set round the floor, its light and its show.</summary>
         public static NumberStudioShow Build(Transform root, Vector3 center, GameMode mode, int cellCount)
         {
             var holder = new GameObject("NumberStudioSet");

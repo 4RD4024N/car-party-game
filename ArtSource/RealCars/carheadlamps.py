@@ -117,7 +117,7 @@ class Unit:
         materials()
         self.side, self.name = side, name
         P = sk.as_poly(sk.dense(sk.as_poly(outline), step))
-        self.P = sk.as_poly(P.astype(np.float32).astype(np.float64))        # as the skin's mesher will hold them
+        self.P = sk.as_poly(P.astype(np.float32).astype(np.float64))
         self.seat, self.crown, self.gap, self.gap_mat, self.frame = seat, crown, gap, gap_mat, frame
         self.wall, self.floor, self.gasket, self.grid, self.thick = wall, floor, gasket, grid, thick
         dmin = seat + gasket + 0.004

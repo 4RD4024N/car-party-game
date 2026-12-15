@@ -1,13 +1,5 @@
 # zfix_drift_models.py - removes coplanar overlapping faces (z-fighting) from the Drift port props.
-#
-# the Drift/Models FBX have no build script, so this works on the FBX itself, losslessly:
-#   1. find overlapping same-facing coplanar faces with ArtSource/ZFix3/_build/zscan_fbx.py (loaded, not copied)
-#   2. move one of the two flat patches along its normal until the planes are 3 mm apart (> 2 mm scan tolerance):
-#      the smaller patch is pushed out, downward faces are pulled in; a move that would leave the model's original
-#      bounding box or push a face through its own part is refused and the next option tried; repeat until clean
-#   3. write the new positions into the original FBX bytes (fbxraw.py): only Geometry "Vertices" arrays change,
-#      so Unity meta, fileIDs and prefabs stay valid
-#
+# works on the FBX bytes (fbxraw.py) so Unity meta and prefabs stay valid; planes end 3 mm apart (> 2 mm scan tolerance)
 # usage: blender -b --factory-startup --python zfix_drift_models.py -- [outdir]
 #   env DRIFT_ZFIX_KEYS = comma separated model keys (default: all the ones the audit flagged)
 #   outdir default = Assets/_Game/Art/Drift/Models (in place); always reads from Assets/_Game/Art/Drift/Models
@@ -148,12 +140,11 @@ def fix_model(key, srcdir, outdir, log):
                     break
                 newp = W[verts] + n * d * delta
                 if (newp < lo - BOX_TOL).any() or (newp > hi + BOX_TOL).any():
-                    continue                       # would change the model's dims
+                    continue
                 if d < 0 and (n @ c) - (W @ n).min() < delta + 0.002:
                     continue
                 P.move(verts, n * d * delta)
                 Ws[pn] = P.world()
-                # everything touching a moved vertex waits for the next scan
                 busy.setdefault(pn, set()).update(q for v in verts for q in P.v2p[v])
                 rec["moves"].append({"it": it, "obj": pn, "polys": len(seen), "dir": "out" if d > 0 else "in",
                                      "mm": round(delta * 1000, 2), "n": [round(float(x), 3) for x in n]})

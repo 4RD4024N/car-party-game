@@ -9,13 +9,13 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Scatters networked loose cones and crates along reachable walls and kerbs on maps that had none; spread per map, seeded by its name, versioned by LoosePropsRoot.</summary>
+    /// <summary>Scatters networked loose cones and crates along reachable walls and kerbs on maps that had none; seeded by map name, versioned by LoosePropsRoot</summary>
     public static partial class PrototypeBuilder
     {
         const string LoosePropsRoot = "LooseProps_v1";
         const string LoosePropsPrefix = "LooseProps_v";
 
-        /// <summary>Maps that get loose things: those that had none, not the dyno, tiny hexagon or a preview.</summary>
+        /// <summary>Maps that get loose things: those that had none, not the dyno, tiny hexagon or a preview</summary>
         static readonly string[] LoosePropMaps =
         {
             "Map_Drift_Canyon", "Map_Drift_Pass", "Map_Drift_Port", "Map_Drift_Airfield",
@@ -107,7 +107,7 @@ namespace CarParty.EditorTools
                 }
                 else solids.Add(c);
             }
-            // a map without links (the drift courses): its start line, drawn by the "Start" mesh (the object's own position means nothing), and its course
+            // no links (drift courses): start line from the "Start" mesh (its own position means nothing), and its course
             if (starts.Count == 0)
             {
                 foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
@@ -142,7 +142,7 @@ namespace CarParty.EditorTools
             float top = world.max.y + 5f, depth = world.size.y + 20f;
             Vector3 Centre(int x, int z) => new(minX + (x + 0.5f) * PropCell, 0f, minZ + (z + 0.5f) * PropCell);
 
-            // each cell's floors: level ground with room for a car above (gates, bridges, roofs may give several), picked nearest the height a step comes from
+            // each cell's floors: level ground with room above (gates, bridges, roofs may give several), nearest the step's height
             var floors = new Dictionary<int, float[]>();
             float Ground(int x, int z, float near)
             {
@@ -314,7 +314,7 @@ namespace CarParty.EditorTools
 
         static readonly float[] LobbyBalls = { 2.4f, 1.6f, 1.6f };
 
-        /// <summary>A beach ball: big, light, very bouncy, high drag, networked like the football.</summary>
+        /// <summary>Beach ball: big, light, very bouncy, high drag, networked like the football</summary>
         static void BeachBall(Transform parent, Vector3 floor, float size)
         {
             var ball = Solid(PrimitiveType.Sphere, "BeachBall", parent, floor + Vector3.up * (size * 0.5f + 0.05f),

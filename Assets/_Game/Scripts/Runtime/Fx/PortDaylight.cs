@@ -43,7 +43,6 @@ namespace CarParty.Fx
         Material glow, beamMaterial;
         MaterialPropertyBlock seaBlock;
 
-        // saved state to restore
         bool applied;
         readonly List<(Light light, float intensity, Color color)> suns = new();
         Color fogColor, ambientSky, ambientEquator, ambientGround, background;
@@ -88,7 +87,6 @@ namespace CarParty.Fx
             float dark = night && cam ? 1f : 0f;
             Apply(dark, cam);
 
-            // lights on at night, off by day
             float on = dark;
             for (int i = 0; i < lamps.Length; i++)
             {
@@ -138,7 +136,6 @@ namespace CarParty.Fx
             }
             if (!applied) Save(cam);
 
-            // warm through dusk and dawn, dim moon at night
             float warm = 4f * dark * (1f - dark);
             foreach (var (light, intensity, color) in suns)
             {
@@ -188,7 +185,6 @@ namespace CarParty.Fx
             skyExposure.Clear();
             if (skybox)
             {
-                // darkened copy: every colour of the sky shader, and its exposure if any
                 skyboxCopy = new Material(skybox);
                 var shader = skybox.shader;
                 for (int i = 0; i < shader.GetPropertyCount(); i++)

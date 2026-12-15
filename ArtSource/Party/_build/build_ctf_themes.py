@@ -118,7 +118,7 @@ def _tri_overlap(a, b):
 
 
 class Stack:
-    """Flat floor layers that never share a plane: resolve() lifts an item STEP above every earlier item it overlaps in plan, so no two overlapping tops sit within the 2 mm z-fight threshold"""
+    """Flat floor layers: resolve() lifts overlapping items STEP apart (2 mm z-fight threshold)"""
     STEP = 0.003
 
     def __init__(self):

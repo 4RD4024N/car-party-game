@@ -1,8 +1,6 @@
-// the deadly edge of the Volcano Caldera tron map (the EdgeLight mesh CalderaMap builds: a ring wall with flames over it and
-// the lava that has flooded the floor behind it), and the hot rings round its rocks. See-through, unlit, drawn before the trails.
-// The lava lies in the floor's own metres and turns slowly round the middle; up the wall the same lava goes on, so wall and
-// flood join at its foot, and flames rise over it. _Hot is set by the map: it beats redder while the edge closes in.
-// UV0 from the mesh: x 1 on the wall, 0 on the floor; y how much of the lava is open melt there. Vertex alpha: how solid.
+// deadly edge of the Volcano Caldera tron map (EdgeLight mesh from CalderaMap: ring wall with flames, lava behind it) and the hot rings round rocks
+// see-through, unlit, drawn before the trails; _Hot (set by the map) beats redder as the edge closes in
+// UV0 from the mesh: x 1 on the wall, 0 on the floor; y how much lava is open melt. Vertex alpha: how solid
 Shader "CarParty/Tron Caldera Edge"
 {
     Properties
@@ -85,7 +83,6 @@ Shader "CarParty/Tron Caldera Edge"
                 float size = max(_Scale, 0.1);
                 float solid = max(_WallHeight, 0.05);
 
-                // a step up the wall is a step further out in the lava
                 float2 still = (plan + outward * (height * 0.8 * wall)) / size;
                 float turnS, turnC;
                 sincos(t * _Swirl, turnS, turnC);
@@ -94,19 +91,16 @@ Shader "CarParty/Tron Caldera Edge"
                 half grain;
                 half heat = CalderaLava(p, still, t, open, grain);
 
-                // flames: noise rising round the ring, a finer one over a coarser
                 float around = atan2(plan.x, plan.y) * (0.5 / PI) + 0.5;
                 float cells = max(round(_FlameCells), 8.0);
                 half tongue = CalderaNoiseRound(around, cells, height * 1.25 - CalderaLoop(t * _FlameSpeed * 1.25)) * 0.65
                     + CalderaNoiseRound(around, cells * 2.0, height * 2.75 - CalderaLoop(t * _FlameSpeed * 2.25)) * 0.35;
 
-                // the wall: never crusted dark, hottest at its foot, flames reddening to their tips
                 half foot = 1.0 - saturate(height / solid);
                 half tip = saturate((height - solid) / solid);
                 half wallHeat = saturate(max(heat, 0.55) + 0.25 * foot + (tongue - 0.5) * 0.5) * (1.0 - 0.45 * tip);
                 heat = lerp(heat, wallHeat, wall);
 
-                // the mesh fades to nothing at the flames' tips: the noise cuts that fade into licks
                 half alpha = input.color.a;
                 half lick = saturate((alpha - (1.0 - tongue) * (1.0 - alpha) * 1.7) * 3.0);
                 alpha = lerp(alpha, lick, wall) * _Alpha;

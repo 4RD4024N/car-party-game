@@ -12,7 +12,7 @@ f = np.fft.fftfreq(N)
 radius = np.sqrt(f[:, None] ** 2 + f[None, :] ** 2)
 
 def band(lo, hi):
-    """Seamless noise holding wavelengths between lo and hi pixels, normalised to unit deviation."""
+    """Seamless noise between lo and hi pixel wavelengths, unit deviation"""
     spec = np.fft.fft2(rng.standard_normal((N, N)))
     k = (radius >= 1.0 / hi) & (radius <= 1.0 / lo)
     n = np.real(np.fft.ifft2(spec * k))
@@ -22,13 +22,11 @@ def blur(a, px):
     g = np.exp(-(radius * N) ** 2 * (np.pi * px / N) ** 2 * 2)
     return np.real(np.fft.ifft2(np.fft.fft2(a) * g))
 
-# mean colour and deviation of the old 1K texture
 mean, dev = np.array([0.306, 0.314, 0.312]), 0.0112
 
 blotch = band(300, 2048)
 mid = band(20, 120)
 grain = band(1.5, 5)
-# Aggregate: small stones, a share of them poking out light grey, a share dark.
 stones = blur(rng.standard_normal((N, N)), 2.2)
 stones = (stones - stones.mean()) / stones.std()
 light = np.clip((stones - 1.6) * 1.8, 0, 1)

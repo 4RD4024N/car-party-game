@@ -52,7 +52,7 @@ def noise(h, w, seed, lam_max, lam_min, size_m, beta=2.0, stretch=(1.0, 1.0)):
     """Periodic spectral noise, zero mean and unit deviation. Wavelengths in metres; size_m is the sheet's width."""
     rng = np.random.default_rng(seed)
     ppm = w / size_m
-    fy = np.fft.fftfreq(h)[:, None] * ppm * stretch[0]      # cycles per metre
+    fy = np.fft.fftfreq(h)[:, None] * ppm * stretch[0]
     fx = np.fft.rfftfreq(w)[None, :] * ppm * stretch[1]
     f = np.sqrt(fy * fy + fx * fx)
     f[0, 0] = 1.0
@@ -103,7 +103,7 @@ class Canvas:
         self.Y = ((np.arange(self.H, dtype=F32) + 0.5) / ppm + y0)[:, None]
         self.x0, self.y0 = x0, y0
         self.h = np.zeros((self.H, self.W), dtype=F32)
-        self.paint = np.zeros((self.H, self.W), dtype=np.int16)      # pigment index per pixel, 0 = bare stone
+        self.paint = np.zeros((self.H, self.W), dtype=np.int16)
 
     def win(self, xa, xb, ya, yb, pad=0.03):
         ia = max(0, int((xa - pad - self.x0) * self.ppm))
@@ -175,7 +175,6 @@ def lotus(cv, cx, base, height, petals=7, spread=62.0, paint=(0, 0, 0), top=0.02
         sd = sd_lens(X, Y, cx, cy - 0.01, ex, ey, ln * 0.27)
         lvl = top * (0.72 + 0.28 * (1 - abs(f)))
         cv.put(sl, sd, lvl, r=0.016, paint=paint[0] if (i % 2 == 0) else paint[1])
-    # calyx: two sepals and a cup
     for s in (-1, 1):
         sd = sd_lens(X, Y, cx, cy - 0.03, cx + s * height * 0.2, cy + height * 0.2, height * 0.09)
         cv.put(sl, sd, top * 1.05, r=0.012, paint=paint[2])
@@ -205,7 +204,7 @@ def papyrus(cv, cx, base, height, paint=(0, 0), top=0.02):
     lim = math.radians(58)
     sd = np.maximum(dist - r, (np.abs(ang) - lim) * np.maximum(dist, 1e-4))
     cv.put(sl, sd, top, r=0.018, paint=paint[0])
-    ribs = np.abs(((ang / lim) * 4.5 + 0.5) % 1.0 - 0.5) * 2          # 0 at a rib line
+    ribs = np.abs(((ang / lim) * 4.5 + 0.5) % 1.0 - 0.5) * 2
     hh = cv.h[sl]
     hh[...] = np.where((sd < -0.012) & (dist > r * 0.22), hh - 0.006 * (1 - smooth(ribs * 3.0)), hh)
     cv.put(sl, sd_circle(X, Y, cx, cy + 0.01, r * 0.2), top * 1.15, r=0.018, paint=paint[1])
@@ -265,7 +264,7 @@ def zigzag(cv, y0, y1, period, lines=2, x_a=None, x_b=None, top=0.012, paint=0):
     X, Y = cv.grid(sl)
     hgt = y1 - y0
     amp = hgt / (lines + 1.4) * 0.5
-    tri = np.abs(((X - xa) / period) % 1.0 - 0.5) * 4 - 1            # -1..1
+    tri = np.abs(((X - xa) / period) % 1.0 - 0.5) * 4 - 1
     slope = 4 * amp / period
     d = np.full(np.broadcast(X, Y).shape, 9.0, dtype=F32)
     for i in range(lines):
@@ -322,7 +321,7 @@ def shade_stone(h, ppm, seed, size_m, tint=None, value=1.0, paint=None, k=1.5, g
         col = tint.copy()
     col = col * (1.0 + 0.07 * n_big * mottle + 0.02 * n_mid * mottle)[..., None]
     band = (smooth(n_str * 0.45 + 0.25) * 0.34 * mottle)[..., None]
-    col = col * (1 - band) + (STONE[1] * 0.86) * band                  # bedding bands
+    col = col * (1 - band) + (STONE[1] * 0.86) * band
     pale = (smooth(-n_str * 0.5 - 0.3) * 0.2 * mottle)[..., None]
     col = col * (1 - pale) + STONE[2] * pale
     col = col * (1.0 + 0.018 * n_fine * grain)[..., None]
@@ -333,10 +332,10 @@ def shade_stone(h, ppm, seed, size_m, tint=None, value=1.0, paint=None, k=1.5, g
             if m.max() > 0:
                 col = col * (1 - m) + (pc * 0.8 + col * 0.2) * m
 
-    col = col * (1.0 + 0.22 * cvx - 0.03)[..., None]                    # lighter edges
+    col = col * (1.0 + 0.22 * cvx - 0.03)[..., None]
     shade = (1 - ao) + ao * (0.3 + 0.7 * occ ** 1.25)
     if sky > 0:
-        shade = shade * (1.0 - sky * np.clip(-up * 2.0, 0, 0.6))        # undersides of relief
+        shade = shade * (1.0 - sky * np.clip(-up * 2.0, 0, 0.6))
     col = col * shade[..., None] * value
     if base_dark is not None:
         col = col * base_dark[..., None]
@@ -373,7 +372,7 @@ def tex_stone(N=2048):
     t = smooth((d2 - jh) / bev)
     h = -depth * (1 - t)
     joint = d2 < jh
-    h = np.where(joint, -depth + 0.007, h)                          # sand fill
+    h = np.where(joint, -depth + 0.007, h)
     nb = bid.max() + 1
     choice = rng.choice(len(STONE), nb, p=[0.56, 0.08, 0.1, 0.08, 0.18])
     val = rng.uniform(0.94, 1.05, nb)
@@ -384,7 +383,7 @@ def tex_stone(N=2048):
     wa = np.take(rng.uniform(0, 1, nb).astype(F32), bid)
     strata = (sa * wa + sb * (1 - wa)) / np.sqrt(wa * wa + (1 - wa) ** 2)
     base = shade_stone(h, ppm, 100, M, tint=tint, sky=0.6, strata=strata, value=0.88)
-    jm = (smooth(1 - (d2 - jh) / 0.006) * 0.7)[..., None]            # sandy mortar line, in shadow
+    jm = (smooth(1 - (d2 - jh) / 0.006) * 0.7)[..., None]
     base = base * (1 - jm) + lin_to_srgb(SAND * 0.34) * jm
     return flat_alpha(base)
 
@@ -441,13 +440,10 @@ def carve_frieze(ppm):
     zigzag(cv, 0.035, 0.265, 0.25, lines=2, top=0.012)
     meander(cv, 1.485, 1.715, 0.35, top=0.012)
     base = FRIEZE_LO + 0.05
-    # ground line with linked arcs under the plants
     bar(cv, 0.0, 7.0, base - 0.03, base + 0.012, 0.012, r=0.01)
     hgt = FRIEZE_HI - FRIEZE_LO - 0.11
-    # pier field (wraps round u = 0): a plain sun disc
     for u in (0.0, 7.0):
         sun_disc(cv, u, FRIEZE_LO + 0.60, 0.33, top=0.03)
-    # wall field, mirrored about the segment's middle
     for s in (-1, 1):
         c = 3.5
         bud(cv, c + s * 2.65, base, hgt * 0.74)
@@ -455,7 +451,7 @@ def carve_frieze(ppm):
         bud(cv, c + s * 1.65, base, hgt * 0.74)
         lotus(cv, c + s * 1.15, base, hgt * 0.80, petals=5, spread=50)
     sun_disc(cv, 3.5, FRIEZE_LO + 0.66, 0.27, wing=0.92, top=0.03)
-    for u in (0.62, 6.38):                                           # stops beside the pier
+    for u in (0.62, 6.38):
         bar(cv, u - 0.035, u + 0.035, base, FRIEZE_HI - 0.06, 0.012, r=0.01)
     return cv
 
@@ -481,14 +477,12 @@ def carve_panel(ppm):
     """Painted relief panel, 3.5 x 3.5 m: winged sun over a lotus and papyrus thicket over water."""
     cv = Canvas(3.5, 3.5, ppm)
     fr = 0.16
-    cv.paint[...] = 1                                                 # ochre ground
+    cv.paint[...] = 1
     c = 1.75
-    # frame
     for (xa, xb, ya, yb) in ((0, 3.5, 0, fr), (0, 3.5, 3.5 - fr, 3.5), (0, fr, 0, 3.5), (3.5 - fr, 3.5, 0, 3.5)):
         bar(cv, xa, xb, ya, yb, 0.03, r=0.02, paint=3, groove=0.0)
     squares(cv, 0.035, fr - 0.035, 0.175, x_a=0.0, x_b=3.5, top=0.036, paint=2)
     squares(cv, 3.5 - fr + 0.035, 3.5 - 0.035, 0.175, x_a=0.0, x_b=3.5, top=0.036, paint=2)
-    # registers
     y_w0, y_w1 = fr + 0.05, 0.72
     y_p0, y_p1 = 0.80, 2.38
     y_s0 = 2.46
@@ -557,7 +551,6 @@ def tex_carve(N=2048):
     place(carve_band(ppm), R_BAND)
     cvp = carve_plinth(ppm)
     j, i = place(cvp, R_PLINTH)
-    # contact darkening at the floor
     dark[j:j + cvp.H, i:i + cvp.W] = 0.5 + 0.5 * smooth(cvp.Y / 0.5)
     place(carve_panel(ppm), R_PANEL)
     place(carve_tall(ppm), R_TALL)
@@ -576,11 +569,9 @@ def tex_carve(N=2048):
     pale = np.empty((N, N, 3), dtype=F32)
     pale[...] = STONE[0] * 0.45 + STONE[2] * 0.55
     base = shade_stone(H, ppm, 500, M, tint=pale, paint=paint, base_dark=dark, sky=0.9, k=2.0)
-    # the monolith is a darker, greyer stone
     grey = base[jm:jm + mh, im:im + mw]
     lum = grey.mean(axis=2, keepdims=True)
     base[jm:jm + mh, im:im + mw] = (grey * 0.25 + lum * 0.75) * np.array([0.60, 0.61, 0.66], dtype=F32)
-    # the sand strip: pale against the wall, toward the floor's colour at its outer edge
     sd = base[js:js + hs.shape[0], is_:is_ + hs.shape[1]]
     u = (np.arange(hs.shape[1], dtype=F32) + 0.5) / hs.shape[1]
     g = noise(hs.shape[0], hs.shape[1], 84, 0.02, 0.004, 0.65, beta=0.3)
@@ -600,18 +591,15 @@ def tex_metal(N=1024):
     def sw(ix, iy):
         return slice(iy * n, (iy + 1) * n), slice(ix * n, (ix + 1) * n)
 
-    # bronze: hammered
     a = noise(n, n, 201, 0.07, 0.018, 1.0, beta=1.4)
     b = noise(n, n, 202, 0.6, 0.05, 1.0, beta=1.9)
     c = noise(n, n, 203, 0.02, 0.004, 1.0, beta=0.5)
     col[sw(0, 0)] = rgb8(150, 104, 60)[None, None, :] * (1 + 0.05 * a + 0.03 * c)[..., None]
     hgt[sw(0, 0)] = 0.0009 * a + 0.0006 * b
-    # gold: soft hammered sheet
     a = noise(n, n, 211, 0.09, 0.02, 1.0, beta=1.5)
     c = noise(n, n, 213, 0.3, 0.004, 1.0, beta=0.8, stretch=(1.0, 0.1))
     col[sw(1, 0)] = rgb8(240, 190, 84)[None, None, :] * (1 + 0.06 * a + 0.03 * c)[..., None]
     hgt[sw(1, 0)] = 0.001 * a + 0.0003 * c
-    # lapis: deep blue, calcite veins, pyrite flecks
     a = noise(n, n, 221, 0.8, 0.06, 1.0, beta=2.0)
     b = noise(n, n, 222, 0.5, 0.03, 1.0, beta=1.7)
     c = noise(n, n, 223, 0.02, 0.004, 1.0, beta=0.4)
@@ -623,7 +611,6 @@ def tex_metal(N=1024):
     lap = np.where(fl[..., None], rgb8(232, 196, 110)[None, None, :], lap)
     col[sw(0, 1)] = lap
     hgt[sw(0, 1)] = 0.0002 * b
-    # carnelian: banded orange-red
     a = noise(n, n, 231, 0.9, 0.05, 1.0, beta=1.9, stretch=(1.0, 0.3))
     b = noise(n, n, 232, 0.03, 0.005, 1.0, beta=0.5)
     t = smooth(a * 0.35 + 0.5)[..., None]
@@ -653,7 +640,6 @@ def tex_props(N=2048):
     def sl(R):
         return slice(int(R[1] * N), int(R[3] * N)), slice(int(R[0] * N), int(R[2] * N))
 
-    # --- painted clay (the urn's wall unrolled: u round it, v up its profile)
     cv = Canvas(2.0, 2.0, ppm)
     bar(cv, 0, 2.0, 0.2, 0.25, 0.0, r=0.001, paint=7, groove=0)
     x_t = np.abs((cv.X / 0.25) % 1.0 - 0.5) * 2
@@ -671,7 +657,7 @@ def tex_props(N=2048):
     bar(cv, 0, 2.0, 1.72, 1.76, 0.0, r=0.001, paint=4, groove=0)
     bar(cv, 0, 2.0, 1.86, 2.0, 0.0, r=0.001, paint=7, groove=0)
     n1 = noise(cv.H, cv.W, 301, 0.8, 0.05, 2.0, beta=1.8)
-    n2 = noise(cv.H, cv.W, 302, 1.0, 0.004, 2.0, beta=1.0, stretch=(0.06, 1.0))      # throwing rings
+    n2 = noise(cv.H, cv.W, 302, 1.0, 0.004, 2.0, beta=1.0, stretch=(0.06, 1.0))
     n3 = noise(cv.H, cv.W, 303, 0.02, 0.004, 2.0, beta=0.4)
     clay = rgb8(192, 112, 72)[None, None, :] * (1 + 0.07 * n1 + 0.05 * n2 + 0.03 * n3)[..., None]
     pig = {7: rgb8(70, 44, 36), 4: rgb8(226, 208, 176), 2: rgb8(40, 66, 136)}
@@ -681,7 +667,6 @@ def tex_props(N=2048):
         c2 = c2 * (1 - m) + pc[None, None, :] * (1 + 0.05 * n3)[..., None] * m
     col[sl(P_CLAY)] = c2
 
-    # --- wood: five planks along u
     hW, wW = N // 4, N // 2
     yy = (np.arange(hW, dtype=F32) + 0.5) / ppm
     plank = np.floor(yy / 0.2).astype(np.int32)
@@ -693,7 +678,6 @@ def tex_props(N=2048):
     gap = smooth(edge / 0.008)
     col[sl(P_WOOD)] = wood * (0.25 + 0.75 * gap)[..., None]
 
-    # --- coins: a heap seen from above
     cv = Canvas(2.0, 1.0, ppm)
     rng = np.random.default_rng(55)
     cv.h[...] = -0.01
@@ -723,7 +707,6 @@ def tex_props(N=2048):
     gold = rgb8(242, 192, 84)[None, None, :] * (tonemap * (1 + 0.04 * n1))[..., None]
     col[sl(P_COIN)] = gold * (0.35 + 0.65 * occ)[..., None] * (1 + 0.2 * cvx)[..., None]
 
-    # --- pool bed: glazed tiles, 8 x 8
     n = N // 2
     xx = (np.arange(n, dtype=F32) + 0.5) / n * 8
     ed = np.minimum(xx % 1.0, 1 - xx % 1.0)
@@ -738,7 +721,6 @@ def tex_props(N=2048):
     grout = smooth((d - 0.035) / 0.05)
     col[sl(P_TILE)] = tile * (1 + 0.05 * n1)[..., None] * grout[..., None] + rgb8(52, 58, 56)[None, None, :] * (1 - grout)[..., None]
 
-    # --- lily pad and lotus flower, from above
     n = N // 4
     cvp = Canvas(1.0, 1.0, ppm)
     X, Y = cvp.X - 0.5, cvp.Y - 0.5
@@ -768,7 +750,6 @@ def tex_props(N=2048):
     pet = np.where((rf < 0.07)[..., None], rgb8(236, 190, 70)[None, None, :], pet)
     col[sl(P_FLOWER)] = pet
 
-    # --- coals: dark lumps, embers between them
     a = noise(n, n, 351, 0.16, 0.03, 1.0, beta=1.6)
     b = noise(n, n, 352, 0.03, 0.005, 1.0, beta=0.8)
     lump = np.abs(a)
@@ -776,7 +757,6 @@ def tex_props(N=2048):
     coal = rgb8(40, 34, 32)[None, None, :] * (1 + 0.2 * b)[..., None]
     col[sl(P_COAL)] = coal * (1 - ember) + rgb8(255, 120, 30)[None, None, :] * ember
 
-    # --- gems: ruby, emerald / pearl, turquoise
     g = np.zeros((n, n, 3), dtype=F32)
     hn = n // 2
     g[:hn, :hn] = rgb8(176, 22, 44)
@@ -802,7 +782,7 @@ def tex_exit_glow(N=1024):
     edge = np.minimum(np.minimum(X, 1 - X), np.minimum(Y, 1 - Y))
     lum = np.where(edge < 0.035, 1.0, lum)                                   # bright rim
     lum = np.where((edge > 0.06) & (edge < 0.075), 0.9, lum)
-    for i in range(4):                                                      # chevrons marching out of the maze
+    for i in range(4):
         yc = 0.2 + 0.19 * i
         d = np.abs(Y - (yc + 0.16 - np.abs(X - 0.5) * 0.55))
         m = (d < 0.035) & (np.abs(X - 0.5) < 0.3)

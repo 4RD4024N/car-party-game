@@ -406,7 +406,7 @@ namespace CarParty.Modes
             Lamp(At(0f, 2f), yaw);
 
             // in at x = +13 from the westward (local) lane, round, out at x = -13
-            Vector3 n = turn * Vector3.back;   // out of the front, to the street
+            Vector3 n = turn * Vector3.back;
             Vector3 t = turn * Vector3.right;
             int Node(Vector3 p)
             {

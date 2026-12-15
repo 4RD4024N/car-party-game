@@ -156,7 +156,7 @@ def a03(nn, root, ctx):
             x0, x1, y0, y1 = gx[ix], gx[ix + 1], gx[iy], gx[iy + 1]
             mb.face([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], ck[(ix + iy) % 2], hint=UP)
     for k in range(4):
-        st = [rot2(p, k) for p in [(c, -w), (s_, -w), (s_, w), (c, w), (c, 0.0)]]   # (c,0) matches the centre grid
+        st = [rot2(p, k) for p in [(c, -w), (s_, -w), (s_, w), (c, w), (c, 0.0)]]
         fl = [rot2(p, k) for p in [(s_, -w), (e, -f), (e, f), (s_, w)]]
         mb.face([(x, y, 0) for x, y in st], "4d4d52", hint=UP)
         mb.face([(x, y, 0) for x, y in fl], "29292e", hint=UP)

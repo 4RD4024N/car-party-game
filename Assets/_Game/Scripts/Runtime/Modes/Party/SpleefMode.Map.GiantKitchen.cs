@@ -6,10 +6,7 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        /// <summary>
-        /// Dev Mutfak: a giant chocolate bar over a baking tray on a kitchen counter. Its own rule: every 15 s the oven beside it
-        /// melts a whole row or column. Models: ArtSource/Maps/_build/SpleefGiantKitchen.py, moving parts: <see cref="SpleefKitchenRig"/>
-        /// </summary>
+        /// <summary>Dev Mutfak: a giant chocolate bar on a counter; every 15 s the oven melts a row or column. Models: ArtSource/Maps/_build/SpleefGiantKitchen.py, moving parts: <see cref="SpleefKitchenRig"/></summary>
         sealed class GiantKitchenMap : Map
         {
             // a hard chocolate slab: plain hard ground (no grit or seams), drives as before; its brown would be guessed as dirt

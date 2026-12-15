@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// A lightning bolt between two points (<see cref="FxBursts.Zap"/>): a jagged line struck anew every few frames, with a fainter branch, fading out.
-    /// </summary>
+    /// <summary>Lightning bolt between two points (<see cref="FxBursts.Zap"/>), re-struck every few frames.</summary>
     public sealed class FxBolt : MonoBehaviour
     {
         const int Points = 18;
@@ -61,7 +59,6 @@ namespace CarParty.Fx
             Fade(age / life);
         }
 
-        // A new jagged path: points along the line pushed sideways, most in the middle, none at the ends.
         void Shape()
         {
             nextShape = age + Reshape;

@@ -3,10 +3,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// Flat ground ring or pad (CarParty/Fx Marker) in place of a light column or beam. Green says "go here", red says
-    /// "taken or danger" (docs/ART_DIRECTION.md). Look only, no collider, casts no shadow.
-    /// </summary>
+    /// <summary>Flat ground ring or pad (CarParty/Fx Marker): green go, red taken or danger (docs/ART_DIRECTION.md). No collider.</summary>
     public static class FxGroundMarker
     {
         public enum Kind { Go, Danger }
@@ -28,7 +25,6 @@ namespace CarParty.Fx
             var shader = Shader.Find("CarParty/Fx Marker");
             if (!shader || !shader.isSupported) return null;
             var m = new Material(shader) { name = kind == Kind.Go ? "GroundMarkerGo" : "GroundMarkerDanger" };
-            // go: solid rim, slow calm pulse; danger: turning dashes, quicker pulse
             m.SetFloat(DashesId, kind == Kind.Go ? 0f : 20f);
             m.SetFloat(SpinId, 0.06f);
             m.SetFloat(PulseId, kind == Kind.Go ? 0.5f : 1.1f);

@@ -41,7 +41,6 @@ namespace CarParty.Fx
             if (renderers == null) return;
             block ??= new MaterialPropertyBlock();
             block.SetVector(SlickId, new Vector4(centre.x, centre.y, centre.z, radius));
-            // every slick its own film and rim, the same on every machine
             block.SetVector(WaveId, new Vector4(sinceSpin, Mathf.Repeat(centre.x * 0.37f + centre.z * 0.73f, 1f), 0f, 0f));
             foreach (var r in renderers)
                 if (r) r.SetPropertyBlock(block);

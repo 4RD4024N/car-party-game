@@ -37,7 +37,6 @@ namespace CarParty.EditorTools
         // metres of cable between chairs
         const float ParkSkiChairGap = 24f;
 
-        // a low winter sun from beside the lodge: long blue shadows across the lot
         static readonly Vector3 ParkSkiSun = new(28f, -128f, 0f);
         static readonly Color ParkSkiSunColour = new(1f, 0.95f, 0.86f);
         const float ParkSkiSunIntensity = 1.2f, ParkSkiFogDensity = 0.001f;
@@ -135,7 +134,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkSkiScene} built: {bays} bays, {starts} starts, {patches} ice patches, {chairs} chairs.");
         }
 
-        // bays and starts from markers, one unbatched lamp a bay
         static void ParkSkiHall(ParkingHallView hall)
         {
             var root = hall.transform;
@@ -200,7 +198,6 @@ namespace CarParty.EditorTools
                 string side = s > 0f ? "+X" : "-X";
                 float Lower(float d) => s * (lx + d);
                 float Upper(float d) => s * (ux + d);
-                // the lower terrace's sides, the notch where the upper one is narrower, the upper one's sides
                 Box("Shell lower " + side, Mathf.Min(Lower(0f), Lower(T)), Mathf.Max(Lower(0f), Lower(T)), Lo, Hi, ParkSkiStepZ - 0.8f, ParkSkiSouthZ);
                 Box("Shell step " + side, Mathf.Min(Upper(0f), Lower(T)), Mathf.Max(Upper(0f), Lower(T)), Lo, Hi, ParkSkiStepZ - 0.8f - T, ParkSkiStepZ - 0.8f);
                 Box("Shell upper " + side, Mathf.Min(Upper(0f), Upper(T)), Mathf.Max(Upper(0f), Upper(T)), Lo, Hi, ParkSkiNorthZ, ParkSkiStepZ - 0.8f - T);
@@ -209,7 +206,6 @@ namespace CarParty.EditorTools
             Box("CeilingCollision", -lx - T, lx + T, 27f, 29f, ParkSkiNorthZ - T, ParkSkiSouthZ + T);
         }
 
-        // the chairs on their carriers along the cable's loop (MK_LIFT_), and the rig that moves them
         static int ParkSkiLift(Transform root, ParkingHallView hall)
         {
             var corners = FindAllPrefixed(root, "MK_LIFT_").Select(m => root.InverseTransformPoint(m.position)).ToArray();
@@ -243,7 +239,6 @@ namespace CarParty.EditorTools
             return carriers.Length;
         }
 
-        // snow, wet asphalt, ice and lit glass by name; what is far or flat throws no shadow
         static void ParkSkiLook(GameObject root)
         {
             var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
@@ -255,7 +250,6 @@ namespace CarParty.EditorTools
                 return m;
             }
             var snow = Own("Palette_ParkSki_Snow", "CarParty/ParkSki Snow");
-            // the land and the peaks: broad swells, no grit, glints seen from afar
             var snowFar = Own("Palette_ParkSki_SnowFar", "CarParty/ParkSki Snow");
             snowFar.SetFloat("_Grit", 0f);
             snowFar.SetFloat("_Drift", 0.8f);
@@ -268,7 +262,6 @@ namespace CarParty.EditorTools
             asphalt.SetFloat("_DampSmoothness", 0.42f);
             asphalt.SetFloat("_WetSmoothness", 0.84f);
             asphalt.SetFloat("_Puddles", 0.8f);
-            // black ice: thin, dark and mirror-smooth, fine cracks, frost at its edges
             var ice = MapIceMaterial("Palette_ParkSki_Ice", new Color(0.6f, 0.75f, 0.9f));
             ice.SetColor("_DeepColor", new Color(0.05f, 0.12f, 0.2f));
             ice.SetFloat("_Look", 0.8f);
@@ -337,7 +330,6 @@ namespace CarParty.EditorTools
             return patches.Length;
         }
 
-        // chimney smoke (MK_SMOKE_), ice crystals hanging in the sun, the porch's warm lamps (MK_LAMP_)
         static void ParkSkiAir(Transform root)
         {
             var air = new GameObject("Air").transform;
@@ -445,7 +437,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // the map's own grade on top of the game's: a little bloom for the glints and the windows, cold and clear
         static void ParkSkiGrade(Transform root)
         {
             const string path = Root + "/Art/Arenas/ParkSki_Grade.asset";
@@ -486,7 +477,6 @@ namespace CarParty.EditorTools
             volume.sharedProfile = profile;
         }
 
-        // numbers once more in the built scene: floor under starts and bays at their own terrace's height, lamps at the heads, the ice tagged
         static void ParkSkiValidate(ParkingHallView hall, int patches)
         {
             Physics.SyncTransforms();
@@ -521,7 +511,6 @@ namespace CarParty.EditorTools
             if (problems == 0) Debug.Log($"[CarParty] {ParkSkiScene}: starts and bays on the floor ({hall.Bays.Length - upper} lower, {upper} upper), {patches} patches tagged.");
         }
 
-        // three views of the built scene under its own light (the game's sun and sky are the Playground's: stood in for here)
         static void ParkSkiStills(string folder)
         {
             Directory.CreateDirectory(folder);
@@ -545,7 +534,6 @@ namespace CarParty.EditorTools
             RenderSettings.ambientGroundColor = ParkSkiAmbientGround;
             RenderSettings.skybox = null;
 
-            // what the wet ground and the ice mirror: the sky above, the haze at the horizon, snow below
             const int size = 16;
             var mirror = new Cubemap(size, TextureFormat.RGBA32, false);
             foreach (CubemapFace face in new[] { CubemapFace.PositiveX, CubemapFace.NegativeX, CubemapFace.PositiveY, CubemapFace.NegativeY, CubemapFace.PositiveZ, CubemapFace.NegativeZ })

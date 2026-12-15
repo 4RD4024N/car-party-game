@@ -92,7 +92,7 @@ namespace CarParty.Tests
             }
         }
 
-        // Every map a mode can be played on: code arenas through onlyArena / onlyMap, scenes through mapScenes.
+        // code arenas via onlyArena / onlyMap, scenes via mapScenes
         static IEnumerable<(string, Action, Action)> Variants(GameMode mode, FieldInfo scenesField)
         {
             var type = mode.GetType();

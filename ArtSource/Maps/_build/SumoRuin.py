@@ -202,7 +202,6 @@ def tube(mb, p0, p1, r, n, col, caps=True, capcol=None, r1=None, a0=0.0):
             mb.face(B, capcol or col, away=c)
 
 def blob(mb, c, rx, ry, rz, col, rnd, col2=None):
-    """Low-poly foliage lump: an octahedron with a jittered waist (8 faces)."""
     cx, cy, cz = c
     a0 = rnd.uniform(0, math.pi)
     w = [(cx + rx * math.cos(a0 + k * math.pi / 2) * rnd.uniform(0.85, 1.15), cy + ry * math.sin(a0 + k * math.pi / 2) * rnd.uniform(0.85, 1.15),
@@ -219,7 +218,6 @@ def chunk(mb, c, sx, sy, sz, rz, col, rnd, top=None, tilt=0.25):
     box(x, -sx / 2, sx / 2, -sy / 2, sy / 2, 0, sz, col, top=top, skip=("-z",))
 
 def tuft(mb, x, y, z, rnd, h=None, cols=None):
-    """Grass tuft: 4 thin closed blades (no bottom face)."""
     cols = cols or ["579940", "557a48", "6ead4d", "4a8442"]
     h = h or rnd.uniform(0.22, 0.45)
     for k in range(4):

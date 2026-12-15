@@ -10,22 +10,22 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Capture the flag's Korsan Koyu (Map_Ctf_Pirate) from CtfPirateMap.fbx: light, water, sway, gulls and MapLinks; shares helpers with CtfMars.</summary>
+    /// <summary>Capture the flag's Korsan Koyu (Map_Ctf_Pirate) from CtfPirateMap.fbx; shares helpers with CtfMars</summary>
     public static partial class PrototypeBuilder
     {
         const int CtfPirateVersion = 6;
         public const string CtfPirateScene = "Map_Ctf_Pirate";
         const string CtfPirateModelPath = Root + "/Art/Arenas/CtfPirateMap.fbx";
         const string CtfPirateStampPrefix = "CtfPirate #";
-        // half the field, as the model's outline has it (CtfPirateMap.py HX, HY)
+        // half the field (CtfPirateMap.py HX, HY)
         static readonly Vector2 CtfPirateHalf = new(70f, 38f);
 
-        // the light comes low over the sea from the south, 21 degrees up (CtfPirateMap.py SUN_EL, SUN_AZ)
+        // sun low over the sea from the south, 21 degrees up (CtfPirateMap.py)
         static readonly Vector3 CtfPirateSun = new(21f, 167f, 0f);
 
         static string CtfPiratePath => $"{MapsFolder}/{CtfPirateScene}.unity";
 
-        // kg, a rolling shape or a box, what a hit sounds like: by loose prop type (BRK_<type>_nn)
+        // by loose prop type (BRK_<type>_nn): kg, shape, hit sound
         static readonly Dictionary<string, (float mass, bool round, Impact.ImpactSurface surface)> CtfPirateProps = new()
         {
             ["barrel"] = (34f, true, Impact.ImpactSurface.Wood),
@@ -37,7 +37,7 @@ namespace CarParty.EditorTools
             ["basket"] = (5f, true, Impact.ImpactSurface.Soft),
         };
 
-        /// <summary>Model present, scene missing or built from another model / centre / version</summary>
+        /// <summary>Model present, scene missing or built from another model, centre or version</summary>
         public static bool CtfPirateOutOfDate()
         {
             if (!File.Exists(CtfPirateModelPath)) return false;
@@ -60,7 +60,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>The upkeep's step: the scene when stale, then the mode's map list and the build (no-ops when they hold)</summary>
+        /// <summary>Upkeep step: the scene when stale, then the map list and build</summary>
         public static void UpdateCtfPirate()
         {
             BuildCtfPirateIfOutOfDate();
@@ -84,7 +84,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>From the command line: builds, registers and checks the scene (<c>-executeMethod CarParty.EditorTools.PrototypeBuilder.BuildAndCheckCtfPirate</c>)</summary>
+        /// <summary>Command line: builds, registers and checks the scene (<c>-executeMethod CarParty.EditorTools.PrototypeBuilder.BuildAndCheckCtfPirate</c>)</summary>
         public static void BuildAndCheckCtfPirate()
         {
             BuildCtfPirateScene();
@@ -114,11 +114,10 @@ namespace CarParty.EditorTools
                       $"{air} emitters and lamps, {moving} things moving, {links} starts linked.");
         }
 
-        // the palette's variants: lit windows, embers and lamps, the hoard's gold; the sea's own material; the land beyond the rim throws no shadow
+        // palette variants: lit windows, embers, lamps, gold; sea material; land beyond the rim casts no shadow
         static void CtfPirateLook(Transform root)
         {
             var glow = MapGlowMaterial("Palette_CtfPirate_Glow", 2.3f, 0.14f);
-            // the hoard's gold as flat warm yellow paint, metallic 0
             var gold = CtfMarsPirateMaterial("CtfPirate", "Gloss", 0.4f, 0f);
             gold.SetTexture("_BaseMap", null);
             gold.SetColor("_BaseColor", new Color(0.96f, 0.73f, 0.15f));
@@ -158,8 +157,8 @@ namespace CarParty.EditorTools
             }
         }
 
-        // the beaches, the bars and the lagoon's bed: the palette's pale sand shades (plaster and plastic on other maps) drawn as one warm sand, rippled by the wind,
-        // darker and smooth where the water wets it and under it; what is steep, and the rock shades, bare rock (waterY: the sea's level by the model's WATER_Z)
+        // beaches, bars and lagoon bed: pale sand shades drawn as one warm sand, rippled by the wind
+        // darker and smooth where wet; steep ground and rock shades are bare rock (waterY: sea level from the model's WATER_Z)
         static Material CtfPirateSandMaterial(float originY)
         {
             var m = MapGroundMaterial("CtfPirate_Sand", 0,
@@ -183,9 +182,8 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // the cove's wall, and the stacks and the skull: weathered rock in the cells' own colours, the skull's bone shades (stone blocks and concrete on other maps)
-        // drawn as two tones of one pale rock. The grass on the wall's ledges stays the palette's, as the land's beside it; on the skull's crown and the stacks
-        // (mossy: the palette gave every quad of it another green and another surface) it is one rough green.
+        // cove wall, stacks and skull: weathered rock in the cells' colours, the skull's bone shades as two tones of one pale rock
+        // wall-ledge grass stays the palette's; on the skull's crown and the stacks (mossy) it is one rough green
         static Material CtfPirateRockMaterial(string file, bool mossy)
         {
             const string greens = "6EAD4D 579940 78B35E 4F8F45 38853D 3F7A3A 266B33 2F4A2B";
@@ -206,8 +204,8 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // the maps' water on the sheet's vertex colours (red: lace of foam at the shores, blue: how much swell): a warm turquoise lagoon knee deep over its sand,
-        // foam where it meets the beaches and the hulls, dark and a low swell outside the reef
+        // water on the sheet's vertex colours (red: foam at shores, blue: swell): warm lagoon knee deep over sand,
+        // foam at beaches and hulls, dark with low swell outside the reef
         static Material CtfPirateWaterMaterial()
         {
             var m = MapWaterMaterial("CtfPirate_Water", flow: false);
@@ -237,7 +235,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // golden hour; the waterfall's mist (MK_MIST_), warm lamps in the tunnel and on the ships' sterns (MK_LAMP_)
+        // golden hour; waterfall mist (MK_MIST_), warm lamps in the tunnel and on ship sterns (MK_LAMP_)
         static int CtfPirateAir(Transform root)
         {
             var air = new GameObject("Air").transform;
@@ -285,15 +283,15 @@ namespace CarParty.EditorTools
                 count++;
             }
 
-            // golden hour with clear air: a warm sun under a sky still blue overhead, the shade lit by that sky and not by an orange haze, so the colours keep apart
+            // clear air: warm sun under a blue sky, shade lit by that sky, not an orange haze
             root.gameObject.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky().Sky(SkyStyle.GoldenHour).Configure(CtfPirateSun, new Color(1f, 0.82f, 0.6f), 1.55f,
                 new Color(0.93f, 0.8f, 0.68f), 0.0009f, new Color(0.34f, 0.5f, 0.78f),
                 new Color(0.5f, 0.58f, 0.74f), new Color(0.82f, 0.7f, 0.58f), new Color(0.34f, 0.3f, 0.28f), 1.05f);
             return count;
         }
 
-        // palms rock on their feet, ships and boats on the water (_sway_, each its own object with its origin there); pennants swing about their hoists (_wave_);
-        // gulls (_gull_) circle over the lagoon, each on its own turning arm
+        // palms, ships and boats rock (_sway_, own object, origin there); pennants swing (_wave_);
+        // gulls (_gull_) circle the lagoon, each on its own arm
         static int CtfPirateRig(Transform root)
         {
             int count = 0;
@@ -348,7 +346,7 @@ namespace CarParty.EditorTools
             bool wet = sea && sea.sharedMaterial && sea.sharedMaterial.shader.name == "CarParty/Map Water" && sea.GetComponent<MeshFilter>().sharedMesh.colors32.Length > 0;
             if (swaying < 20 || pennants < 4 || gulls < 5 || lamps < 3 || !air || !wet) fail("the palms, pennants, gulls, lamps, the air or the sea are missing");
 
-            // a flag is brought home on the deck only: the sand beside a hull lies more than the mode's 3 m of capture height (and a car's own half metre) under the flag
+            // a flag is brought home on the deck only: sand beside a hull lies over 3 m under the flag
             var hits = new RaycastHit[32];
             float least = float.MaxValue;
             var links = roots.SelectMany(r => r.GetComponentsInChildren<MapLinks>(true)).FirstOrDefault();

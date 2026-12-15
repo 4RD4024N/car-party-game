@@ -184,7 +184,6 @@ def make_strut(mb):
 
 
 def ring_quads(mb, c, u, v, n_dir, r0, r1, n, col, seg=48):
-    """A flat ring on a plane through c spanned by u, v, facing n_dir."""
     for i in range(seg):
         a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
         pts = [c + u * (r0 * math.cos(a0)) + v * (r0 * math.sin(a0)), c + u * (r1 * math.cos(a0)) + v * (r1 * math.sin(a0)),
@@ -197,7 +196,6 @@ def disc_face(mb, c, u, v, n_dir, r, col, seg=48):
 
 
 def drum(mb, c, u, v, n_dir, r, depth, col, cap, seg=48):
-    """A short cylinder standing out of a wall: from c back (hidden) to c + n_dir * depth, capped."""
     top = c + n_dir * depth
     for i in range(seg):
         a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
@@ -207,7 +205,6 @@ def drum(mb, c, u, v, n_dir, r, depth, col, cap, seg=48):
 
 
 def dial(mb, c, u, v, n_dir, R, unit):
-    """A clock's dial on a wall plane through c: bezel ring, cream face, hour marks, an inner ring, numerals as bars."""
     drum(mb, c - n_dir * (2.0 * unit), u, v, n_dir, R * 1.075, 6.0 * unit, BRASS, BRASS_L, seg=48)   # bezel: its cap is at +4
     face = c + n_dir * (4.0 * unit)
     disc_face(mb, face + n_dir * (0.25 * unit), u, v, n_dir, R, DIAL, seg=48)

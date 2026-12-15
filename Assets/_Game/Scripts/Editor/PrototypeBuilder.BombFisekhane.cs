@@ -46,7 +46,7 @@ namespace CarParty.EditorTools
             return match.Groups[1].Value.Split('\n').Where(l => l.StartsWith("  - ")).Select(l => l.Substring(4).Trim()).ToArray();
         }
 
-        /// <summary>Names the modelled scenes that exist BombMode's map scenes (arenas 4+) and puts them in the build; no-op when both hold, so the upkeep calls it each time</summary>
+        /// <summary>Registers the modelled scenes that exist in BombMode's map scenes and the build; no-op when both hold</summary>
         public static void RegisterBombFisekhane()
         {
             if (!File.Exists(PlaygroundScenePath)) return;

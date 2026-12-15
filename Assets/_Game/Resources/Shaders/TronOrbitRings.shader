@@ -1,6 +1,5 @@
-// the gas giant's rings (TronMode.Map.Orbit.cs, the TronOrbitRings model: a flat disc with a hole, both faces, its middle the
-// planet's, UV x from its inner edge to its outer): no textures. Rings and gaps by how far out a point is, see-through where
-// they are thin, lit by the main light (dimmer seen from the side the sun is not on) and dark where the planet's shadow falls
+// the gas giant's rings (TronMode.Map.Orbit.cs, TronOrbitRings model: flat disc with a hole, both faces, UV x inner to outer edge)
+// textureless rings and gaps by radius, see-through where thin, lit by the main light (dimmer on the far side), dark in the planet's shadow
 Shader "CarParty/Tron Orbit Rings"
 {
     Properties
@@ -71,7 +70,6 @@ Shader "CarParty/Tron Orbit Rings"
                 n = dot(n, view) < 0.0 ? -n : n;
                 float face = lerp(_Unlit, 1.0, smoothstep(-0.05, 0.05, dot(n, sun.direction)));
 
-                // the planet's shadow: behind it as the sun sees it, and nearer its axis than its radius
                 float3 p = i.fromMiddle / max(_PlanetRadius, 1e-3);
                 float along = dot(p, sun.direction);
                 float aside = sqrt(max(dot(p, p) - along * along, 0.0));

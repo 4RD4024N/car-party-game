@@ -55,7 +55,6 @@ namespace CarParty.Modes
             Clear();
         }
 
-        /// <summary>Bare floor again.</summary>
         public void Clear()
         {
             System.Array.Clear(cells, 0, cells.Length);
@@ -66,7 +65,6 @@ namespace CarParty.Modes
             MarkAllDirty();
         }
 
-        /// <summary>One more step of the clock the stamps are timed by.</summary>
         public void NextTick()
         {
             if (++tick == 0) tick = 1;

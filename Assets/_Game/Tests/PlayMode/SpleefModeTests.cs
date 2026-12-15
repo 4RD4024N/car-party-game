@@ -37,7 +37,7 @@ namespace CarParty.Tests
             yield return WaitFor(() => gm.State == GameState.Playing, "round", 25f);
             mode = (SpleefMode)gm.Mode;
             players = NetworkPlayer.All.OrderBy(p => p.Slot).ToArray();
-            // Exercise rules using explicit Tick calls, without bots or the match loop advancing underneath them.
+            // explicit Tick calls, no bots or match loop advancing underneath
             gm.enabled = false;
             foreach (var p in players)
             {
@@ -45,7 +45,7 @@ namespace CarParty.Tests
                 var bot = p.GetComponent<BotDriver>();
                 if (bot) bot.enabled = false;
             }
-            yield return new WaitForSeconds(1.1f); // Spawn teleport grace expires; suspension settles.
+            yield return new WaitForSeconds(1.1f);
             mode.Tick(0f);
         }
 

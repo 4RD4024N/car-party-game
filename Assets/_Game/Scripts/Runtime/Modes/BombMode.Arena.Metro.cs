@@ -3,12 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// The bomb's fourth arena, built in code on every machine: Metro Istasyonu, an open-cut metro interchange 140 m across
-    /// at <see cref="MetroCenter"/>. Two track trenches (car lane plus train lane), a ticket hall, platforms, mezzanine.
-    /// The twist is the trains (<see cref="BombMetroRig"/>), host-timed as an arena hazard. Wired in by <see cref="BuildMetro"/>,
-    /// <see cref="MetroSpawnPose"/>, <see cref="TickMetroHazards"/> and <see cref="MetroNavigation"/>.
-    /// </summary>
+    /// <summary>The bomb's fourth arena, built in code: Metro Istasyonu, an open-cut interchange 140 m across at <see cref="MetroCenter"/>. The twist is the trains (<see cref="BombMetroRig"/>)</summary>
     public partial class BombMode
     {
         public static readonly Vector3 MetroCenter = new(3000f, 300f, 2400f);

@@ -76,12 +76,10 @@ namespace CarParty.EditorTools
             if (!AssetDatabase.IsValidFolder(MapsFolder)) AssetDatabase.CreateFolder(Root + "/Scenes", "Maps");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = InstantiatePrefixedModel(SumoStationModelPath, "SumoStation", SumoStationOrigin, ParkTrackPalette());
-            // a lone ARENA_ node is folded into the model's root on import
             var arena = FindPrefixed(root.transform, "ARENA_") ?? root.transform;
             new GameObject(SumoStationStampPrefix + SumoStationStamp());
             var centre = FindPrefixed(arena, "MK_ARENA_CENTER") ?? arena;
 
-            // one arena, eight starts, no King of the Hill ring
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -117,7 +115,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {SumoStationScene} built from {SumoStationModelPath}: {starts.Length} starts, {gangways} gangways, {breakables} breakables.");
         }
 
-        // gangways: each leaf gets a collider (no Rigidbody: bots take only fixed ground), threshold lights their own material, a warning light over the middle
         static int SumoStationGangwayRig(GameObject root, Transform arena, Transform lights)
         {
             var lamp = SumoStationLampMaterial();
@@ -174,7 +171,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // glowing parts emissive, a flat sun disc (the Earth's additive air shell is not drawn: no halos); nothing far casts or takes a shadow; movers kept out of static batching
         static void SumoStationLook(Transform root, Transform arena)
         {
             var glow = StationGlow();
@@ -241,7 +237,6 @@ namespace CarParty.EditorTools
 
             foreach (var (wing, i) in FindAllPrefixed(arena, "DECO_SumoStationWing_").Select((w, i) => (w, i)))
             {
-                // about its own spar: a few degrees to and fro, each out of step
                 Vector3 spar = Vector3.ProjectOnPlane(wing.position - centre, Vector3.up).normalized;
                 wing.gameObject.AddComponent<DriftWave>().Configure(wing.InverseTransformDirection(spar), 7f, 46f, i * 11f);
             }
@@ -352,7 +347,6 @@ namespace CarParty.EditorTools
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_Smoothness", 0f);
             m.EnableKeyword("_EMISSION");
-            // a flat bright disc, low enough that bloom draws no halo round it
             m.SetColor("_EmissionColor", new Color(1f, 0.97f, 0.9f) * 2.5f);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(m);
@@ -376,7 +370,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // gangway threshold light: white, self-lit; SumoStationRig colours each bar
         static Material SumoStationLampMaterial()
         {
             string path = $"{Root}/Art/Arenas/SumoStation_Lamp.mat";

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>Cop tracker in <see cref="CopsAndRobbersMode"/>: periodically, red arrows over your own police car point at each robber still in play, with the distance. Local cop's screen only; timing comes from the mode on the server's clock.</summary>
+    /// <summary>Red arrows over your police car point at each robber in play, with distance; local cop only, timed by the mode.</summary>
     [RequireComponent(typeof(NetworkPlayer))]
     public class CopTracker : MonoBehaviour
     {

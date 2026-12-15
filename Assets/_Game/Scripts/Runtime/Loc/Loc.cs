@@ -11,14 +11,11 @@ using UnityEngine.UIElements;
 namespace CarParty.Localization
 {
     /// <summary>
-    /// Every text the player reads, by key. Tables are flat JSON in <c>Resources/Loc/</c> (tr is the source, en the first
-    /// target); a missing key shows as <c>⟦key⟧</c> in editor/dev builds and falls back to Turkish in release.
-    /// <para>Placeholders: <c>{player}</c> named (<c>Loc.T(key, ("player", name))</c>), <c>{player|gen}</c> with a Turkish case
-    /// ending (<see cref="LocSuffix"/>), <c>{0}</c> positional, <c>{Boost}</c> an input action drawn via <see cref="ActionText"/>,
-    /// <c>{{</c> and <c>}}</c> for braces. Numbers use the language's culture.</para>
-    /// <para>Plurals: <c>Loc.Plural("hud.laps", n)</c> reads <c>hud.laps.one</c>/<c>.few</c>/<c>.many</c>/<c>.other</c> per
-    /// <see cref="LocPlural"/>; <c>{n}</c> is the count.</para>
-    /// <para>No sentences glued from pieces, no ToUpper at run time (Turkish i/İ); player, chat, room and bot names are never keys.</para>
+    /// Every text the player reads, by key, from flat JSON in <c>Resources/Loc/</c> (tr is the source); a missing key shows as
+    /// <c>⟦key⟧</c> in dev builds and falls back to Turkish in release.
+    /// <para>Placeholders: <c>{player}</c>, <c>{player|gen}</c> (Turkish case, <see cref="LocSuffix"/>), <c>{0}</c>, <c>{Boost}</c>
+    /// (input action, <see cref="ActionText"/>). Plurals: <c>Loc.Plural("hud.laps", n)</c> reads <c>.one/.few/.many/.other</c>.</para>
+    /// <para>No sentences glued from pieces, no ToUpper at run time (Turkish i/İ).</para>
     /// </summary>
     public static class Loc
     {

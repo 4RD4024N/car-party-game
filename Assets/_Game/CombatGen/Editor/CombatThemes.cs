@@ -167,8 +167,7 @@ namespace CarParty.CombatGen.EditorTools
             CombatGenMenu.CreateMap(key, shownName, definition.seed);
         }
 
-        // the first seed (from start) whose plan has no errors and places every piece the recipe asks for (else the first without errors)
-        // each theme looks from its own seeds, so no two share a road (Meadow and Summit hold 1 and 3)
+        // first seed whose plan has no errors and places every recipe piece, else the first without errors
         static int Start(string key) => key switch { "Military" => 20, "Jungle" => 40, _ => 60 };
 
         static int Seed(CombatTrackDefinition definition, int start)

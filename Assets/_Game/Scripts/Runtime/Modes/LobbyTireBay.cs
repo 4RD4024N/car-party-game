@@ -83,11 +83,10 @@ namespace CarParty.Modes
             indicatorRoot.SetParent(pad, false);
             indicatorRoot.localPosition = Vector3.zero;
 
-            // flat green "go here" marker on the bay floor (no light beams: docs/ART_DIRECTION.md)
+            // flat green marker, no light beams (docs/ART_DIRECTION.md)
             beamMaterial = Fx.FxGroundMarker.NewMaterial(Fx.FxGroundMarker.Kind.Go);
             if (beamMaterial) Fx.FxGroundMarker.Create(indicatorRoot, indicatorRoot.position, 5.4f, Fx.FxGroundMarker.Kind.Go, beamMaterial).name = "TireBayMarker";
 
-            // Soft glowing translucent ground pad fill inside the 4-sided border
             fillMaterial = ArenaKit.Fade(new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.24f));
             var fill = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Destroy(fill.GetComponent<Collider>());
@@ -99,7 +98,6 @@ namespace CarParty.Modes
             fillRenderer.sharedMaterial = fillMaterial;
             fillRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            // Bobbing glowing downward arrow / chevron inside the bay so the target spot is unmistakable
             chevronMaterial = ArenaKit.Glow(new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.92f), 1.6f);
             bobbingChevron = new GameObject("TireBayArrow").transform;
             bobbingChevron.SetParent(indicatorRoot, false);
@@ -119,14 +117,13 @@ namespace CarParty.Modes
                 r.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            // Two crossed downward V-chevrons so it reads clearly from every camera angle
+            // two crossed chevrons read from any camera angle
             ArrowBar("ArmL_X", new Vector3(-0.42f, 0.22f, 0f), new Vector3(1.1f, 0.22f, 0.18f), new Vector3(0f, 0f, -40f));
             ArrowBar("ArmR_X", new Vector3(0.42f, 0.22f, 0f), new Vector3(1.1f, 0.22f, 0.18f), new Vector3(0f, 0f, 40f));
             ArrowBar("ArmL_Z", new Vector3(0f, 0.22f, -0.42f), new Vector3(0.18f, 0.22f, 1.1f), new Vector3(40f, 0f, 0f));
             ArrowBar("ArmR_Z", new Vector3(0f, 0.22f, 0.42f), new Vector3(0.18f, 0.22f, 1.1f), new Vector3(-40f, 0f, 0f));
             ArrowBar("Shaft", new Vector3(0f, 0.72f, 0f), new Vector3(0.24f, 0.9f, 0.24f), Vector3.zero);
 
-            // Dedicated emissive material for the 4-sided ground frame & canopy trim
             if (borderRenderers != null && borderRenderers.Length > 0)
             {
                 var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");

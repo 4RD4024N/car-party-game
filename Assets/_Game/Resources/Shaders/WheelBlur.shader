@@ -45,7 +45,7 @@ Shader "CarParty/Wheel Blur"
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv);
                 float3 n = normalize(v.normalWS);
                 Light light = GetMainLight();
-                // lit like the rim under it; the old floor and two-sided light laid a grey veil on shaded rims
+                // lit like the rim under it; two-sided light laid a grey veil on shaded rims
                 half3 lit = SampleSH(n) + light.color * saturate(dot(n, light.direction));
                 half3 color = tex.rgb * _BaseColor.rgb * lit;
                 color = MixFog(color, v.fog);

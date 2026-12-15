@@ -1,6 +1,5 @@
-// the Orbit arena's deadly circles (TronMode.Map.Orbit.cs, the TronOrbitHazard model: a flat ring laid on the deck round a pylon
-// or under an asteroid). One glowing colour that beats, with runners of light going round it, white-hot at their heads.
-// Round the ring is measured in the world from the model's own middle, so its size and how it was turned do not matter
+// the Orbit arena's deadly circles (TronMode.Map.Orbit.cs, TronOrbitHazard model): flat ring on the deck round a pylon or under an asteroid
+// one beating colour with runners of light, white-hot at their heads; angle is measured in world space from the model's middle
 Shader "CarParty/Tron Orbit Hazard"
 {
     Properties

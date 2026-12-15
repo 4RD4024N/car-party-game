@@ -6,9 +6,8 @@ No lettering, emblems or plates. Built for Unity (ARABA_MODELI_TEKNIK.md) from c
 
 Blender: Z up, front -Y, car's left +X, metres, ground Z=0.
 
-How this body is drawn: the outline in the top view (the Guide) is the BASE body - the doors, the lamp band's face,
-the tail panel. Everything that stands out of it (the blisters, both bumpers) is a row of the section with an offset
-OUTWARD (negative), so a blister begins and ends as a ramp of that offset and the outline itself stays calm.
+Body: the top-view outline (the Guide) is the base body. Blisters and bumpers are outward (negative) section
+offsets that ramp in and out.
 """
 import bpy, bmesh, math, sys, os
 import numpy as np

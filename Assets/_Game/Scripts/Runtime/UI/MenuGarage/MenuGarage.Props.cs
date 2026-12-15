@@ -7,8 +7,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.UI
 {
-    // the garage's moving props: the tool chest's drawers, the TV's power LED, the exit door and the light behind it, the
-    // trophy shelf, and the car's detail shots. Pieces the set has no node for yet get a plain stand-in of the same name.
+    // moving props: drawers, TV LED, exit door, trophy shelf, car detail shots; missing nodes get a stand-in
     public sealed partial class MenuGarage
     {
         public const int DrawerCount = 4;
@@ -43,7 +42,6 @@ namespace CarParty.UI
             var node = Node("Cam_" + cam);
             Vector3 to = node ? transform.InverseTransformPoint(node.position) - local.center : -local.center;
             to.y = 0f;
-            // the side the camera stands, along the garage's own axes
             return Mathf.Abs(to.x) > Mathf.Abs(to.z) ? new Vector3(Mathf.Sign(to.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(to.z));
         }
 
@@ -53,7 +51,6 @@ namespace CarParty.UI
             var steel = MenuGarageGraybox.Mat(new Color(0.62f, 0.64f, 0.67f), 0.7f, 0.9f);
             var foam = MenuGarageGraybox.Mat(new Color(0.05f, 0.05f, 0.055f), 0.1f);
 
-            // four drawers in the tool chest, a tray in each
             var chest = Node("Hot_Settings");
             if (chest && !Node("Drawer_1"))
             {
@@ -85,7 +82,6 @@ namespace CarParty.UI
                     MenuGarageGraybox.Box("DrawerHandle", drawer, new Vector3(0f, pitch * 0.18f, 0.025f), new Vector3(width * 0.5f, 0.018f, 0.02f), steel);
                     float trayW = w * 0.82f, trayH = trayW / 1.6f;
                     if (trayH > d * 0.85f) { trayH = d * 0.85f; trayW = trayH * 1.6f; }
-                    // the foam bed just under the box's top edge, the page on it
                     MenuGarageGraybox.Box("Foam", drawer, new Vector3(0f, h * 0.5f - 0.035f, -d * 0.5f), new Vector3(w * 0.94f, 0.01f, d * 0.94f), foam);
                     var tray = MenuGarageGraybox.Quad("DrawerTray_" + (n + 1), drawer, new Vector3(0f, h * 0.5f - 0.028f, -d * 0.5f), Vector3.up, Vector3.back, trayW, trayH, foam);
                     AddNode("Drawer_" + (n + 1), drawer);
@@ -94,7 +90,6 @@ namespace CarParty.UI
                 }
             }
 
-            // the TV's standby light, under the screen's right corner
             var screen = Node("Screen_Online");
             if (screen && !Node("TV_PowerLed"))
             {
@@ -116,7 +111,6 @@ namespace CarParty.UI
                 }
             }
 
-            // the exit door on a hinge, white light behind it
             var quit = Node("Hot_Quit");
             if (quit && !Node("Door_Exit"))
             {
@@ -130,7 +124,6 @@ namespace CarParty.UI
                 hinge.SetParent(set, false);
                 hinge.localPosition = new Vector3(face.x, b.min.y, face.z) - side * (leafW * 0.5f);
                 hinge.localRotation = Quaternion.LookRotation(f);
-                // hinge on one edge, the leaf reaching across the frame
                 MenuGarageGraybox.Box("DoorLeaf", hinge, new Vector3(leafW * 0.5f, leafH * 0.5f, 0f), new Vector3(leafW, leafH, 0.04f),
                     MenuGarageGraybox.Mat(new Color(0.2f, 0.3f, 0.27f), 0.35f, 0.3f));
                 MenuGarageGraybox.Box("DoorHandle", hinge, new Vector3(leafW - 0.1f, 1.0f, 0.04f), new Vector3(0.12f, 0.025f, 0.04f), steel);
@@ -150,7 +143,6 @@ namespace CarParty.UI
             exitLocalOut = -f;
             if (!Node("ExitLight"))
             {
-                // a white space beyond the frame, lit hard
                 var shader = Resources.Load<Shader>("Shaders/GarageSign");
                 var card = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 Destroy(card.GetComponent<Collider>());
@@ -276,8 +268,7 @@ namespace CarParty.UI
             rotation = Quaternion.LookRotation(c - position);
         }
 
-        /// <summary>The chest's four drawers from in front, near but not in: the drawer fronts big enough to read a word on
-        /// each, a little from above.</summary>
+        /// <summary>The chest's four drawers from in front, near and a little above, fronts readable.</summary>
         public void ChestFrontCamera(float fov, float aspect, out Vector3 position, out Quaternion rotation)
         {
             if (drawers.Count == 0)
@@ -334,7 +325,6 @@ namespace CarParty.UI
             if (on == tvLedOn && Mathf.Approximately(shown, tvLedShown)) return;
             tvLedOn = on;
             tvLedShown = shown;
-            // standby red, through a blink of nothing, to green
             Color from = on ? LedRed : LedGreen, to = on ? LedGreen : LedRed;
             float dip = 1f - Mathf.Sin(Mathf.PI * k) * 0.8f;
             Color c = Color.Lerp(from, to, k) * dip;
@@ -448,7 +438,6 @@ namespace CarParty.UI
             }
             if (found == 0 && shelf)
             {
-                // three rows of eight along the shelf, clear of its screen
                 var side = Vector3.Cross(Vector3.up, f);
                 float width = Mathf.Abs(Vector3.Dot(shelfBounds.size, new Vector3(Mathf.Abs(side.x), 0f, Mathf.Abs(side.z))));
                 float depth = Mathf.Abs(Vector3.Dot(shelfBounds.size, new Vector3(Mathf.Abs(f.x), 0f, Mathf.Abs(f.z))));
@@ -528,8 +517,7 @@ namespace CarParty.UI
             return ordered;
         }
 
-        // The kit's materials by name (Trophies.py MAT_SPECS). The FBX brings every one in at metallic 0, so each look is set
-        // here: colour (a tint where the material has a texture, flat is the colour without one), metallic, smoothness.
+        // kit materials by name (Trophies.py MAT_SPECS); the FBX imports them at metallic 0, so each look is set here
         static readonly Dictionary<string, (Color colour, float metal, float smooth, Color flat)> KitMaterials = new()
         {
             ["M_Bronze"] = (new Color(0.72f, 0.45f, 0.25f), 1f, 0.7f, default),
@@ -551,7 +539,6 @@ namespace CarParty.UI
             ["M_Plinth_Plate"] = (new Color(0.4f, 0.39f, 0.37f), 1f, 0.4f, default),
         };
 
-        // the blank plate on a plinth not earned yet: its tier's metal, dull
         static readonly Color[] PlinthPlates =
         {
             new(0.44f, 0.29f, 0.18f), new(0.56f, 0.57f, 0.58f), new(0.66f, 0.52f, 0.24f), new(0.6f, 0.72f, 0.82f),
@@ -575,7 +562,6 @@ namespace CarParty.UI
             if (diamond) return diamond;
             var shader = Resources.Load<Shader>("Shaders/TrophyDiamond");
             if (shader && shader.isSupported) return diamond = new Material(shader) { name = DiamondName + LitSuffix };
-            // without the shader: plain glass
             diamond = new Material(from) { name = DiamondName + LitSuffix };
             if (diamond.HasProperty("_BaseColor")) diamond.SetColor("_BaseColor", new Color(0.8f, 0.9f, 1f));
             if (diamond.HasProperty("_Metallic")) diamond.SetFloat("_Metallic", 0.6f);
@@ -777,8 +763,7 @@ namespace CarParty.UI
 
         // ---- the car's detail shots ----
 
-        /// <summary>One of the car's close shots (CarFront, CarSide, CarWheel, CarRoof): the art's camera, else one placed round
-        /// the parked car.</summary>
+        /// <summary>A close car shot (CarFront, CarSide, CarWheel, CarRoof): the art's camera, else one placed round the car.</summary>
         public void CarShot(string name, out Vector3 position, out Quaternion rotation)
         {
             if (CameraPair(name, out position, out var target))
@@ -818,8 +803,7 @@ namespace CarParty.UI
             rotation = Quaternion.LookRotation(target - position);
         }
 
-        /// <summary>The hat shot: the art's roof camera, raised (and its aim with it) until the top of the car and its hat
-        /// sit inside the upper part of the frame: a tall car's hat is not cut off.</summary>
+        /// <summary>Hat shot: the art's roof camera raised until the car and hat fit the upper frame.</summary>
         public void HatShot(float fov, out Vector3 position, out Quaternion rotation)
         {
             CarShot("CarRoof", out position, out rotation);

@@ -1,8 +1,6 @@
 # TAÇ KAPMA map 2, Dev Doğum Günü Pastası (Map_Hill_02): giant three-tier birthday cake on a party table
 # tier 1 r 24 top 0 (frosting lip 0.3 m, side drops 7 m to the plate); tier 2 r 16 top +2.5; tier 3 r 8 top +5 (hill ring r 5.5)
-# spiral icing ramp climbs clockwise: tier 1 -> 2 round tier 2's side, tier 2 -> 3 round tier 3's side
-# a 3 m cherry rolls down the spiral every 20 s (MK_CHERRY_### is its path; HillCakeShow.cs rolls it)
-# one SumoArenaSet arena (ARENA_02_cake: MK_ARENA_CENTER, MK_SPAWN_1..8, MK_HILL scaled to the ring radius) so KingOfTheHillMode plays it as is
+# one SumoArenaSet arena (MK_ARENA_CENTER, MK_SPAWN_1..8, MK_HILL scaled to the ring radius); MK_CHERRY_### is the cherry's path
 # run: blender -b --factory-startup --python HillCake.py [-- render]
 # out: Assets/_Game/Art/Arenas/HillCake.fbx, ArtSource/Maps/HillCake.blend
 import sys, os, math, random, json
@@ -56,8 +54,8 @@ HILL_R = 5.5
 RW = 3.6
 # Ramp 1 (tier 1 -> 2): bottom at 60 deg, climbs clockwise to -60, flat landing on to -75.
 RA1 = (60.0, -60.0, -75.0)
-# Ramp 2 (tier 2 -> 3): bottom at -99, climbs clockwise to -229, a long landing on to -264 (a car needs its length
-# to turn in off that tight bend; tier 3's rim is open along all of it).
+# Ramp 2 (tier 2 -> 3): bottom at -99, climbs clockwise to -229, long landing on to -264
+# (a car needs the length to turn in; tier 3's rim stays open along it)
 RA2 = (-99.0, -229.0, -264.0)
 CANDLE_R = 12.0
 CANDLE_ANGLES = (-45.0, -18.0, 9.0, 36.0, 63.0, 88.0)
@@ -340,8 +338,7 @@ def ramps():
         mb.face([P(rin, land, z0), P(rout, land, z0), P(rout, land, z1), P(rin, land, z1)], RASP, hint=(math.sin(t), -math.cos(t), 0))
         lip = [P(rout - 0.3, a, ramp_z(ra, z0, z1, a)) for a in angles(bot, land + 1.0, 1.0)]
         bead(mb, lip, 0.3, 0.36, lambda i: WHITE)
-        # (ramp 2's stops short of tier 3, so a car curving in off the landing does not catch it: its turning circle is
-        # about as big as tier 3, which is also why tier 3's rim stays open from 30 to 153 degrees)
+        # ramp 2's stops short of tier 3: a car curving in off the landing would catch it
         endp = [P(r, land + 1.0, z1) for r in ((rin + 0.35, rin + 1.2, rin + 2.1, rout - 0.6) if idx == 1 else (rin + 1.4, rin + 2.1, rout - 0.6))]
         bead(mb, endp, 0.3, 0.36, lambda i: WHITE, shell=0)
         sphere(mb, P(rout - 0.35, land + 0.8, z1 + 0.25), 0.55, 0.55, 0.5, 8, 5, lambda j, i: RASP)

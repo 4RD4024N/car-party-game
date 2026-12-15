@@ -1,5 +1,5 @@
-// bit of ground a tyre throws up (stones, clods, grass, grains from the debris atlas on a camera-facing card), cut out and solid
-// lit like the ground it came off: sky and sun, dark in shadow, sunward side lighter whichever way the card has spun
+// bit of ground a tyre throws up, cut out and solid, on a camera-facing card
+// lit like the ground: sky and sun, sunward side lighter whatever the spin
 Shader "CarParty/Fx Ground Bit"
 {
     Properties
@@ -26,7 +26,7 @@ Shader "CarParty/Fx Ground Bit"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fog
 
-            // sampled per corner from the shadow map, not the screen-space one
+            // per-corner shadow map, not the screen-space one
             #define _SURFACE_TYPE_TRANSPARENT 1
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"

@@ -1,7 +1,7 @@
-// A ball on fire, drawn the way the rest of the game is: flat colour bands with hard edges, no haze. A shell of flame
-// round the ball, open on the side facing the camera so the hot ball shows, pulled out behind into a comet tail that
-// tears into tongues. On a sphere of diameter 1 that does not turn with the ball. _Tail: which way the flames trail (xyz,
-// the shell's own space) and how far (w, in ball diameters). _Burn: 0 out, 1 full; the flames shrink away, never fade.
+// ball on fire in flat hard-edged colour bands, no haze: flame shell open toward the camera, comet tail of tongues
+// on a sphere of diameter 1 that does not turn with the ball
+// _Tail: flame trail direction (xyz, shell space) and length (w, ball diameters)
+// _Burn 0 out, 1 full; flames shrink away, never fade
 Shader "CarParty/Fx Fireball"
 {
     Properties
@@ -43,7 +43,7 @@ Shader "CarParty/Fx Fireball"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float3 way : TEXCOORD0;      // out from the middle, before the pull
+                float3 way : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 float4 viewWS : TEXCOORD2;   // w: how far down the tail (0 nose, 1 tip)
                 float fog : TEXCOORD3;
@@ -73,11 +73,9 @@ Shader "CarParty/Fx Fireball"
                 float back = saturate(dot(way, tail) * 0.5 + 0.5);
                 float along = back * back * back;
 
-                // big slow tongues: the shell swells and dips in a few broad lobes, more toward the tail
                 float t = _Time.y;
                 float lobe = Noise(way * 1.7 - tail * t * 1.6) * 2.0 - 1.0;
                 float3 p = way * (0.6 + _Lick * lobe * (0.3 + back));
-                // the pull: back along the tail, narrowing to a point
                 float axial = dot(p, tail);
                 float3 across = p - tail * axial;
                 p = tail * (axial + along * _Tail.w * _Burn) + across * lerp(1.0, 0.15, along);
@@ -97,19 +95,15 @@ Shader "CarParty/Fx Fireball"
                 float along = i.viewWS.w;
                 float facing = saturate(dot(normalize(i.normalWS), normalize(i.viewWS.xyz)));
 
-                // the fire runs down the tail; two octaves, the second small, so the edges stay broad
                 float3 q = i.way * _Scale - tail * (_Time.y * _Flow);
                 float n = Noise(q) * 0.72 + Noise(q * 2.2 + 11.7) * 0.28;
 
-                // solid round the nose, torn to tongues toward the tip
                 float shape = n + (1.0 - along) * 0.55 - along * 0.3;
-                // an open face toward the camera so the ball shows through; its rim is ragged like the rest
                 shape -= smoothstep(0.5, 0.85, facing) * (1.0 - along) * 0.95;
                 float edge = 0.35 + (1.0 - _Burn) * 1.3;
                 float heat = shape - edge;
                 clip(heat);
 
-                // four flat bands, hottest inside; the tip burns down to the red edge
                 heat -= along * 0.12;
                 half3 c = _Edge.rgb;
                 c = heat > 0.07 ? _Color.rgb : c;

@@ -156,7 +156,6 @@ def main():
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
     bsdf.inputs["Emission Strength"].default_value = 1.4
 
-    # the canal as CarParty/Map Water shows it: deep green-blue, the sky mirrored in it
     water = bpy.data.materials.new("M_Water")
     water.use_nodes = True
     bsdf = next(n for n in water.node_tree.nodes if n.type == "BSDF_PRINCIPLED")

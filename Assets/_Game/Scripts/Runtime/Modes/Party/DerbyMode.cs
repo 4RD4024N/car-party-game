@@ -9,10 +9,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Demolition derby: damage is per zone (front is the engine) and drives the car via <see cref="CarController.SetWear"/>.
-    /// Damage lives on the host; each car in a crash reports only its own damage (<see cref="NetworkPlayer.CarsCollided"/>).
-    /// </summary>
+    /// <summary>Demolition derby: per-zone damage (front is the engine) kept on the host, each car reporting only its own.</summary>
     public partial class DerbyMode : GameMode
     {
         [Header("Arena")]

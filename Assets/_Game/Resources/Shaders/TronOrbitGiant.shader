@@ -1,7 +1,6 @@
-// the Orbit arena's gas giant (TronMode.Map.Orbit.cs, the TronOrbitPlanet model): no textures. Cloud bands by latitude, their
-// edges pushed about by slow wide noise in two decks that turn round the pole at their own pace, one storm, day and night from
-// the main light with a soft terminator, air glowing at the limb and the rings' shadow lying across it.
-// _Pole (world) is set by the code: latitude is measured from it and from where a point is on the ball, not from the model's axes
+// the Orbit arena's gas giant (TronMode.Map.Orbit.cs, TronOrbitPlanet model): textureless cloud bands by latitude, two turning decks, one storm,
+// day/night terminator, limb glow and the rings' shadow
+// _Pole (world) is set by the code: latitude comes from it, not from the model's axes
 Shader "CarParty/Tron Orbit Giant"
 {
     Properties
@@ -84,7 +83,6 @@ Shader "CarParty/Tron Orbit Giant"
                 float t = _Time.y * _Drift;
                 float3 a = OrbitTurn(d, t), b = OrbitTurn(d, 2.0 - 0.55 * t);
 
-                // the push: wide and slow, long along the bands
                 float3 squash = float3(1.0, 2.6, 1.0) * _WarpScale;
                 float push = OrbitNoise3(a * squash + 3.7) - 0.5;
                 push += (OrbitNoise3(b * squash * 2.2 + 11.3) - 0.5) * 0.45;
@@ -96,10 +94,8 @@ Shader "CarParty/Tron Orbit Giant"
                 albedo = lerp(albedo, _Zone.rgb, smoothstep(0.45, 0.95, band));
                 float accent = 0.5 + 0.5 * sin(k * 0.83 + 4.0 + push * 3.0);
                 albedo = lerp(albedo, _Accent.rgb, accent * accent * 0.3);
-                // streaks inside the bands, gone before they are as thin as a pixel
                 albedo *= 1.0 + 0.05 * sin(k * 7.0 + push * 9.0) * saturate(1.0 - fwidth(k) * 4.0);
 
-                // the storm rides the first deck: an oval, darker round its rim
                 float3 spot = (a - normalize(_Storm.xyz)) * float3(1.0, 2.2, 1.0);
                 float storm = 1.0 - smoothstep(0.35, 1.0, length(spot) / max(_Storm.w, 1e-3));
                 albedo = lerp(albedo, _StormColor.rgb, storm * 0.85) * (1.0 - storm * (1.0 - storm) * 1.2);
@@ -112,7 +108,6 @@ Shader "CarParty/Tron Orbit Giant"
                 float sunlit = wrap * smoothstep(0.0, 0.3, wrap);
                 half3 sunlight = sun.color * lerp(_Twilight.rgb, half3(1.0, 1.0, 1.0), smoothstep(0.0, 0.5, wrap));
 
-                // the rings' shadow: from here toward the sun, where that crosses the rings' plane
                 float3 s = i.sun;
                 float climb = abs(s.y) > 1e-3 ? s.y : 1e-3;
                 float reach = -d.y / climb;
@@ -124,7 +119,6 @@ Shader "CarParty/Tron Orbit Giant"
                 float limb = 0.5 + 0.5 * sqrt(ndv);
                 half3 color = albedo * (sunlight * (sunlit * limb * (1.0 - shade) * _Exposure) + _Night.rgb);
 
-                // air: a glow at the limb where the sun reaches, a breath of it on the night side
                 float rim = pow(1.0 - ndv, _RimPower);
                 color += _RimColor.rgb * (rim * (0.05 + smoothstep(-0.25, 0.4, ndl)));
                 return half4(color, 1);

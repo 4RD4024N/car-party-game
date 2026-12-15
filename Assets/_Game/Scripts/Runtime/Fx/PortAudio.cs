@@ -95,7 +95,6 @@ namespace CarParty.Fx
                     bells.PlayOneShot(PortSounds.Bell, 0.35f * volume);
                 }
             }
-            // horn on the shared clock, same moment for everyone
             int blast = Mathf.FloorToInt(PortClock.Now / HornEvery);
             if (horn && blast != lastHorn)
             {

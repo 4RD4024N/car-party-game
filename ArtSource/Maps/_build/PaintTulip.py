@@ -41,7 +41,7 @@ UP, DOWN = (0, 0, 1), (0, 0, -1)
 PI = math.pi
 N_ = "PaintTulip"
 
-H = 60.0          # half the play square
+H = 60.0
 CELLS, CELL = 40, 3.0
 SPAWN_R = 37.2    # PaintMode.SpawnPose: half * 0.62
 SUN_EL, SUN_AZ = math.radians(47.0), math.radians(38.0)  # the light travels toward +x +y and down (Unity: a sun at euler 47, 218, 0)
@@ -102,7 +102,6 @@ TULIPS = {
 }
 SEQ = ["red", "yellow", "pink", "white", "purple", "orange", "magenta", "cream", "lilac", "wine"]
 
-# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -309,7 +308,6 @@ def clip3(poly, axis, val, keep_greater):
         res.pop()
     return res
 
-# the field's outline: a soft-cornered oval, cut straight by the quay, two beds reaching into it
 
 OUT_A, OUT_B, OUT_P = 55.0, 55.0, 2.8
 HEADS = [
@@ -341,7 +339,7 @@ _SD = np.roll(_SA, -1, axis=0) - _SA
 _SL2 = (_SD ** 2).sum(axis=1)
 ON_QUAY = [SHORE[i][1] > QUAY_Y - 1e-6 for i in range(SHORE_N)]
 QUAY_X0, QUAY_X1 = min(SHORE[i][0] for i in range(SHORE_N) if ON_QUAY[i]), max(SHORE[i][0] for i in range(SHORE_N) if ON_QUAY[i])
-PATH_I = [int(round(a / 360.0 * SHORE_N)) for a in PATHS]       # a path takes the two steps from its index
+PATH_I = [int(round(a / 360.0 * SHORE_N)) for a in PATHS]
 ON_PATH = [any((i - p) % SHORE_N < 2 for p in PATH_I) for i in range(SHORE_N)]
 
 def shore_r(t):
@@ -374,7 +372,7 @@ def field_sd(x, y):
     d = math.sqrt(float(np.min((px - _SD[:, 0] * t) ** 2 + (py - _SD[:, 1] * t) ** 2)))
     return -d if math.hypot(x, y) < shore_r(math.atan2(y, x)) else d
 
-HOUSE = (98.0, -8.0)        # the farmhouse's mound on the east dyke
+HOUSE = (98.0, -8.0)
 MILL = (-16.0, 78.0)
 MILL_S = 1.3          # the mill is drawn at 1 and scaled about its foot
 BARN_AT = (42.5, 82.0, -8.0)
@@ -394,10 +392,9 @@ def height(x, y):
     z = max(z, FLAT + (HC + 0.1 - FLAT) * (1.0 - sstep(8.0, 14.0, math.hypot(x - HOUSE[0], y - HOUSE[1]))))
     return z
 
-# obstacles standing on the play floor: each is a collider prism and a footprint for the mask, the same outline
 FOOT = []
 COLB = None
-LOOSE = []      # the loose props' footprints: (name, poly, height)
+LOOSE = []
 
 def in_poly(x, y, poly):
     ins = False
@@ -438,7 +435,6 @@ def obstacle(poly, height_=3.0):
     FOOT.append(poly)
     return poly
 
-# what stands on the field (Blender metres about its middle)
 
 ROUNDEL_R = 4.6
 ISLES = [
@@ -465,7 +461,6 @@ LOOSE_AT = [
     ("bale", 36.0, 33.0, -50, ""), ("crate", -4.5, -46.5, -12, "red"), ("churn", 44.0, -22.0, 0, ""), ("fence", -2.0, 44.9, 0, ""),
 ]
 
-# the beds' plan: rows of tulips ringing the field, in bands of a colour, each stretch between two paths its own
 
 ROW_D = [0.95 + 1.42 * k for k in range(19)]
 ROW_W = 1.0
@@ -528,19 +523,17 @@ def paint_floor():
     c = (np.arange(FLOOR_N, dtype=np.float32) + 0.5) * FPX
     X, Y = np.meshgrid(H - c, -H + c)
     theta = np.arctan2(Y, X) % (2 * PI)
-    edge = np.hypot(X, Y) - np.interp(theta, TH + [2 * PI], SR + [SR[0]]).astype(np.float32)      # how far outside the outline
+    edge = np.hypot(X, Y) - np.interp(theta, TH + [2 * PI], SR + [SR[0]]).astype(np.float32)
     v3 = lambda r, g, b: np.array([r, g, b], np.float32)
     lay = lambda col, a: img.__iadd__((col - img) * a[..., None])
 
-    # mown grass: the mower's stripes, drier and lusher patches, a grain
     a = math.radians(17.0)
     stripe = nstep(-0.35, 0.35, np.sin((X * math.cos(a) + Y * math.sin(a)) * PI / 4.5))
     img = v3(0.46, 0.63, 0.31) + (v3(0.52, 0.68, 0.35) - v3(0.46, 0.63, 0.31)) * stripe[..., None]
     lay(v3(0.62, 0.69, 0.37), nstep(0.55, 0.85, nnoise(X / 13.0, Y / 13.0, 3)) * 0.4)
     lay(v3(0.36, 0.56, 0.27), nstep(0.6, 0.9, nnoise(X / 9.0 + 30.0, Y / 9.0, 4)) * 0.35)
-    lay(v3(0.36, 0.55, 0.26), nstep(-2.2, -0.2, edge) * 0.55)                      # lusher along the kerb, where the mower does not reach
+    lay(v3(0.36, 0.55, 0.26), nstep(-2.2, -0.2, edge) * 0.55)
 
-    # packed earth: the lap the wheels have worn inside the kerb, tracks from the middle, the ground round whatever stands on the field
     wob = 2.6 * (nnoise(X / 7.0, Y / 7.0, 7) - 0.5)
     lap = 1.0 - nstep(1.5, 2.9, np.abs(edge + 6.2 + wob))
     earth = lap * (0.7 + 0.3 * nnoise(X / 3.0, Y / 3.0, 8))
@@ -567,13 +560,12 @@ def paint_floor():
     tone = nnoise(X / 2.1, Y / 2.1, 14)
     dirt = v3(0.70, 0.60, 0.44) + (v3(0.62, 0.52, 0.38) - v3(0.70, 0.60, 0.44)) * tone[..., None]
     img += (dirt - img) * (earth * 0.94)[..., None]
-    for off in (-0.8, 0.8):                                                        # the lap's ruts
+    for off in (-0.8, 0.8):
         rut = (1.0 - nstep(0.1, 0.3, np.abs(edge + 6.2 + wob + off))) * lap
         lay(v3(0.52, 0.43, 0.31), rut * 0.5)
-    lay(v3(0.78, 0.70, 0.55), (nnoise(X / 0.14, Y / 0.14, 15) > 0.86) * earth * 0.45)   # grit
+    lay(v3(0.78, 0.70, 0.55), (nnoise(X / 0.14, Y / 0.14, 15) > 0.86) * earth * 0.45)
     del lap, wob, tone, dirt, r
 
-    # the quayside: clinker laid in running bond, moss creeping in from the grass
     bw, bh = 0.64, 0.32
     row = np.floor(Y / bh)
     col = np.floor((X + 0.5 * bw * (row % 2)) / bw)
@@ -590,7 +582,6 @@ def paint_floor():
 
     img *= (1.0 + 0.07 * (nnoise(X / 0.33, Y / 0.33, 5) - 0.5) + 0.05 * (nnoise(X / 1.4, Y / 1.4, 6) - 0.5))[..., None]
 
-    # daisies and clover in the grass, petals blown off the beds along the kerb
     def dot(x, y, rr, colour, alpha=0.9):
         i0, i1 = int((H - x - rr) / FPX) - 1, int((H - x + rr) / FPX) + 2
         j0, j1 = int((y - rr + H) / FPX) - 1, int((y + rr + H) / FPX) + 2
@@ -695,7 +686,6 @@ def build_colliders(root):
     shore = mb.build("COL_%s_shore" % N_, parent=root)
     return [floor, shore]
 
-# the land round the field: rings out from the outline (kerb, beds' soil, the dyke's crown and its road, the far slope)
 
 D_RINGS = [0.25, 1.7, 3.1, 4.5, 6.0, 8.0, 10.0, 12.5, 15.0, 17.5, 20.0, 22.5, 25.0, 27.6, 29.6, 34.6, 37.5, 40.5, 44.0, 47.0, 50.0, 62.0, 130.0]
 ROAD_D = (29.6, 34.6)
@@ -746,7 +736,6 @@ def build_kerb(root):
         mb.face([(a[0], a[1], KERB_TOP - 0.08), (b[0], b[1], KERB_TOP - 0.08), (b[0], b[1], KERB_TOP), (a[0], a[1], KERB_TOP)], STONE[i % 2], hint=inn)
         mb.face([(a[0], a[1], KERB_TOP), (b[0], b[1], KERB_TOP), (bo[0], bo[1], KERB_TOP), (ao[0], ao[1], KERB_TOP)], STONE[i % 2], hint=UP)
         mb.face([(ao[0], ao[1], 0.0), (bo[0], bo[1], 0.0), (bo[0], bo[1], KERB_TOP), (ao[0], ao[1], KERB_TOP)], col, hint=(-inn[0], -inn[1], 0))
-    # a stone post where the kerb meets the quay, and at each path's mouth
     at = [(QUAY_X0 - 0.15, QUAY_Y + 0.25), (QUAY_X1 + 0.15, QUAY_Y + 0.25)] + [ring_pt(p + s, 0.24) for p in PATH_I for s in (0, 2)]
     for x, y in at:
         box(mb, x - 0.3, x + 0.3, y - 0.3, y + 0.3, -0.06, 0.95, STONE[2], skip=("-z",))
@@ -824,7 +813,6 @@ def build_rows(root):
                         mb.face([prev[3], pr[3], pr[4], prev[4]], c2, away=cm)
                     n_rows += 1
                     if k < 2:
-                        # heads along this stretch, two lines on the first row and one on the second
                         a, b = Vector(prev[2]).lerp(Vector(prev[3]), 0.5), Vector(pr[2]).lerp(Vector(pr[3]), 0.5)
                         m = max(1, int((b - a).length / 0.44))
                         for s in range(m):
@@ -839,7 +827,6 @@ def build_rows(root):
                 mb.face(prev, LEAF[0], hint=(-uy, ux, 0))
     return [near.build("DECO_%s_beds" % N_, parent=root), far.build("DECO_%s_beds_far" % N_, parent=root), heads.build("DECO_%s_tulips" % N_, parent=root)], n_rows, n_heads
 
-# the canal: its bed and banks, the quay along the field, the water's sheet
 
 def build_canal(root):
     mb, quay, glow = MB(), MB(), MB()
@@ -858,7 +845,6 @@ def build_canal(root):
         mb.face([(BRANCH_X0, a, BED_Z), (BRANCH_X0, b, BED_Z), (BRANCH_X0, b, FLAT), (BRANCH_X0, a, FLAT)], WOOD_DK if a < 110 else GRASS_DK[2], hint=(1, 0, 0))
         mb.face([(BRANCH_X1, a, BED_Z), (BRANCH_X1, b, BED_Z), (BRANCH_X1, b, FLAT), (BRANCH_X1, a, FLAT)], WOOD_MD if a < 110 else GRASS_DK[2], hint=(-1, 0, 0))
 
-    # the quay: planks over the piling from the field's edge to the water, white posts and rails, bollards, lanterns
     x0, x1 = QUAY_X0 - 0.3, QUAY_X1 + 0.3
     m = int(round((x1 - x0) / 1.5))
     for k in range(m):
@@ -893,7 +879,6 @@ def build_canal(root):
                     bloom(quay, a + 0.15 + (b - a - 0.3) * (q + rbox.uniform(0.25, 0.75)) / nb, 48.135 + rbox.uniform(-0.04, 0.04), 1.1 + rbox.uniform(0.0, 0.1), 1.45, fam, rbox)
         if k % 6 == 0:
             cylinder(quay, px + 1.5, 48.3, 0.17, QUAY_TOP, 0.92, 6, WOOD_XDK, top=WHITE[0])
-    # reeds along the far bank and in the corners, lily pads
     rnd = random.Random(52)
     reeds = MB()
     spans = [(-108.0, QUAY_X0 - 2.0, CANAL_Y0 + 0.25, 2.2), (QUAY_X1 + 2.0, 108.0, CANAL_Y0 + 0.25, 2.2), (-108.0, BRANCH_X0 - 1.0, CANAL_Y1 - 0.3, 3.6), (BRANCH_X1 + 1.0, 108.0, CANAL_Y1 - 0.3, 3.6)]
@@ -933,7 +918,6 @@ def build_canal(root):
     return [mb.build("DECO_%s_canal" % N_, parent=root), quay.build("DECO_%s_quay" % N_, parent=root), glow.build("DECO_%s_glow_lamps" % N_, parent=root),
             reeds.build("DECO_%s_reeds" % N_, parent=root), water], lamps
 
-# the polder beyond: fields in stripes to the horizon, on one level
 
 def crown_cross(sign):
     """Where the dyke's road meets the canal, east (+1) or west (-1)."""
@@ -1015,7 +999,7 @@ def build_far(root):
             yard = ys[j] == CANAL_Y1 and (xs[i], xs[i + 1]) in (MILL_YARD, BARN_YARD)
             t = rnd.random()
             kind = "grass" if yard else "tulip" if t < (0.8 if dist < 300 else 0.6) else "grass" if t < 0.9 else "soil"
-            first = ys[j] == CANAL_Y1 and not yard and abs(cx) < CORE                 # the fields right behind the canal: real rows
+            first = ys[j] == CANAL_Y1 and not yard and abs(cx) < CORE
             if dist < 420.0:
                 for a, b, hint in (((x0, y0), (x1, y0), (0, -1, 0)), ((x1, y0), (x1, y1), (1, 0, 0)), ((x1, y1), (x0, y1), (0, 1, 0)), ((x0, y1), (x0, y0), (-1, 0, 0))):
                     mb.face([(a[0], a[1], low), (b[0], b[1], low), (b[0], b[1], FLAT), (a[0], a[1], FLAT)], GRASS_DK[0], hint=hint)
@@ -1048,7 +1032,6 @@ def build_far(root):
                 mb.face(q, col, hint=UP)
                 n_str += 1
                 v = e
-    # the roads north from the bridges, the level under everything (what shows between the fields: ditches and verges), the land out to the haze
     for rx in (ROAD_XE, ROAD_XW):
         ysr = [CANAL_Y1] + [y for y in ys if y > CANAL_Y1] 
         for a, b in zip(ysr[:-1], ysr[1:]):
@@ -1063,7 +1046,6 @@ def build_far(root):
         mb.face([(a[0], a[1], low), (b[0], b[1], low), (c[0], c[1], low), (d[0], d[1], low)], GRASS[3 + k % 2], hint=UP)
     return [mb.build("DECO_%s_terrain_far" % N_, parent=root), rows.build("DECO_%s_beds_north" % N_, parent=root)], n_par, n_str, yards, (xs, ys)
 
-# trees
 
 def poplar(mb, x, y, z, s, rnd, far=False):
     n = 5 if far else 6
@@ -1134,7 +1116,6 @@ def build_dyke(root):
         if i % 2 == 0:
             bx, by = ring_pt(i + 1, 36.0 + rnd.uniform(-0.5, 0.8))
             bush(trees, bx, by, height(bx, by), rnd.uniform(0.9, 1.5), rnd)
-    # lanterns on the fence line by each path
     marks = []
     for p in PATH_I:
         x, y = ring_pt(p + 3, 28.6)
@@ -1144,13 +1125,11 @@ def build_dyke(root):
         beam(fence, (x, y, z), (x, y, z + 3.4), 0.12, IRON, caps=(False, True))
         box(glow, x - 0.17, x + 0.17, y - 0.17, y + 0.17, z + 3.4, z + 3.85, WARM, top=WARM2)
         lathe(fence, [(0.34, z + 3.85), (0.08, z + 4.15)], 4, [IRON], cx=x, cy=y, cap0=IRON, a0=PI / 4)
-    # bicycles leaning on the rails
     for deg, col, fam in ((20.0, "24608F", "yellow"), (150.0, "A82A22", None), (212.0, "2B2D33", "pink"), (245.0, "1A5C28", "red"), (285.0, "E8C547", None), (340.0, "2B2D33", "white")):
         x, y = shore_at(deg, 29.25)
         bicycle(X(fence, place(x, y, height(x, y), deg + 90.0) @ Matrix.Rotation(math.radians(-9.0), 4, "X")), col, rnd, basket=fam)
     return [fence.build("DECO_%s_fence" % N_, parent=root), trees.build("DECO_%s_trees" % N_, parent=root), glow.build("DECO_%s_glow_dyke" % N_, parent=root)], n_pop
 
-# the windmill on the far bank: brick foot, a stage, thatched tower, its sails turning (their own object, about the model's y)
 
 def build_mill(root):
     mb, sails = MB(), MB()
@@ -1162,7 +1141,6 @@ def build_mill(root):
     lathe(mb, [(6.0, zb - 0.1), (6.0, zb + 0.45)], 8, [STONE[0]], cx=mx, cy=my, a0=a8, cap1=STONE[1])
     lathe(mb, [(5.75, zb + 0.45), (5.6, zb + 1.8), (5.45, zb + 3.1), (5.3, zb + 4.4)], 8, [BRICK[0], BRICK[1], BRICK[3]], cx=mx, cy=my, a0=a8)
     zs = zb + 4.4
-    # the stage: a deck round the tower on struts, a rail
     inn, out = circle(8, 5.2, mx, my, a8), circle(8, 8.0, mx, my, a8)
     for i in range(8):
         j = (i + 1) % 8
@@ -1199,7 +1177,6 @@ def build_mill(root):
         opening(deg, zb + 2.6, 0.9, 1.3, "2F4468")
     for deg, zc in ((270.0, zs + 5.8), (0.0, zs + 3.6), (180.0, zs + 3.6), (270.0, zs + 9.2), (225.0, zs + 7.2), (315.0, zs + 7.2)):
         opening(deg, zc, 0.8, 1.1, "2F4468")
-    # the cap: a boat upside down, its ridge front to back, and the tail down to the stage
     cap = []
     for rx, ry, z, dy in ((3.35, 3.9, zt + 0.5, 0.0), (3.3, 4.1, zt + 1.5, -0.2), (2.4, 3.3, zt + 2.6, -0.2), (0.9, 1.9, zt + 3.3, -0.1)):
         cap.append([(mx + rx * math.cos(a8 + 2 * PI * i / 8), my + dy + ry * math.sin(a8 + 2 * PI * i / 8), z) for i in range(8)])
@@ -1215,7 +1192,6 @@ def build_mill(root):
     beam(mb, (mx, my + 3.0, zt + 2.3), (mx, my + 9.6, zs + 1.0), 0.26, WOOD_XDK)
     beam(mb, (mx - 1.0, my + 9.4, zs + 1.3), (mx + 1.0, my + 9.4, zs + 1.3), 0.2, WHITE[0])
     lathe(mb, [(0.5, zs + 0.5), (0.5, zs + 0.75)], 8, [WOOD_DK], cx=mx, cy=my + 9.4, cap0=WOOD_DK, cap1=WOOD[0])
-    # the sails: four arms about the hub in the plane across the shaft
     for q in range(4):
         phi = math.radians(28.0 + 90.0 * q)
         u, v = Vector((math.cos(phi), 0.0, math.sin(phi))), Vector((-math.sin(phi), 0.0, math.cos(phi)))
@@ -1245,7 +1221,6 @@ def build_mill(root):
     marks = [mk("MK_MILL_HUB", hub, parent=root)]
     return [body, ob], marks
 
-# the red barn and its yard, the farmhouse on the dyke
 
 def framed(x, o, s0, s1, z0, z1, pane, frame=None, axis="y", sign=-1, t=0.14, cross=False):
     """An opening on a wall in an X's space: the wall's face at `o` on the axis, looking along sign; s across."""
@@ -1290,7 +1265,6 @@ def build_barn(root):
     x = X(mb, place(bx_, by_, FLAT, turn) @ Matrix.Scale(BARN_S, 4))
     W, D, hw = 5.6, 8.5, 4.7           # half width, half depth, wall height
     box(x, -W - 0.12, W + 0.12, -D - 0.12, D + 0.12, -0.1, 0.5, STONE[0], skip=("-z",))
-    # plank walls in strips, the gambrel gables
     m = 12
     for s in (-1, 1):
         for k in range(m):
@@ -1312,7 +1286,6 @@ def build_barn(root):
             x.face([(ax, e * (D + over), az), (bx2, e * (D + over), bz), (bx2, e * (D + over), bz + th), (ax, e * (D + over), az + th)], WHITE[1], hint=(0, e, 0))
     for s in (-1, 1):
         x.face([(s * (W + 0.5), -D - over, hw - 0.42), (s * (W + 0.5), D + over, hw - 0.42), (s * (W + 0.5), D + over, hw - 0.42 + th), (s * (W + 0.5), -D - over, hw - 0.42 + th)], WHITE[1], hint=(s, 0, 0))
-    # the great doors on the gable to the field, braced white; the hay door and its hoist over them
     box(x, -2.2, 2.2, -D - 0.1, -D, 0.5, 4.3, BARN_DK, skip=("+y",))
     for sa, sb, za, zb in ((-2.4, -2.2, 0.5, 4.5), (2.2, 2.4, 0.5, 4.5), (-2.4, 2.4, 4.3, 4.5), (-0.1, 0.1, 0.5, 4.3)):
         box(x, sa, sb, -D - 0.16, -D, za, zb, WHITE[0], skip=("+y",))
@@ -1327,7 +1300,6 @@ def build_barn(root):
     for s in (-1, 1):
         for cy in (-5.2, 0.0, 5.2):
             framed(x, s * W, cy - 0.7, cy + 0.7, 2.2, 3.5, "2F4468", axis="x", sign=s, cross=True)
-    # a cupola with a vane, a lean-to, the silo
     box(x, -0.8, 0.8, -0.8, 0.8, 9.1, 10.3, WHITE[0], skip=("-z",))
     for s in (-1, 1):
         box(x, -0.5, 0.5, s * 0.8 - 0.03, s * 0.8 + 0.03, 9.5, 10.1, SLATE[2])
@@ -1346,7 +1318,6 @@ def build_barn(root):
     lathe(x, [(2.5, 0.0), (2.5, 8.4), (2.3, 8.9), (1.4, 9.8), (0.25, 10.2)], 10, [STEEL[0], STEEL[1], STEEL[2], STEEL[1]], cx=sx, cy=sy, cap1=STEEL[0])
     for z in (2.8, 5.6):
         lathe(x, [(2.56, z), (2.56, z + 0.18)], 10, [STEEL[1]], cx=sx, cy=sy)
-    # the yard: bales stacked by the door, a paddock's white rails, cows in the meadow by the mill
     for k, (cx, cy, z, t) in enumerate(((-4.2, -11.5, 0, 6), (-2.8, -11.4, 0, -4), (-3.5, -11.5, 0.7, 2), (-5.6, -11.3, 0, 12), (-4.4, -12.4, 0, 84), (4.4, -11.0, 0, 20))):
         hay_bale(x, cx, cy, z, t, k)
     return [mb.build("DECO_%s_barn" % N_, parent=root)]
@@ -1360,7 +1331,6 @@ def build_house(root):
     box(x, -W, W, -D, D, -0.6, hw, BRICK[0], skip=("-z", "+z"))
     box(x, -W - 0.06, W + 0.06, -D - 0.06, D + 0.06, -0.6, 0.35, BRICK_DK, skip=("-z", "+z"))
     for s in (-1, 1):
-        # stepped gables, stone on every step
         pts, caps = [(-W - 0.2, hw)], []
         steps = 5
         for k in range(steps):
@@ -1394,7 +1364,6 @@ def build_house(root):
     box(x, 1.4, 2.2, 2.4, 3.2, hw + 1.6, hw + rise + 1.3, BRICK_DK, top=STONE[2], skip=("-z",))
     box(x, 1.5, 2.1, 2.5, 3.1, hw + rise + 1.3, hw + rise + 1.55, IRON, skip=("-z",))
     smoke = mk("MK_SMOKE_house", x.at((1.8, 2.8, hw + rise + 1.7)), parent=root)
-    # a shed behind, a hedge, a white gate to the dyke's road
     box(x, -W - 3.4, -W, 1.0, D, -0.6, 2.4, WOOD[2], skip=("-z", "+z"))
     x.face([(-W - 3.8, 0.7, 2.3), (-W, 0.7, 3.3), (-W, D + 0.3, 3.3), (-W - 3.8, D + 0.3, 2.3)], TILE[2], hint=(-0.3, 0, 1))
     rnd = random.Random(5)
@@ -1405,7 +1374,6 @@ def build_house(root):
     poplar(mb, hx - 3.0, hy + 12.0, height(hx - 3.0, hy + 12.0), 0.9, rnd)
     return [mb.build("DECO_%s_house" % N_, parent=root)], [smoke]
 
-# bridges: a timber footbridge and a brick hump by the field's corners, planks over the side canal, drawbridges on the road
 
 FOOT_XE = round(CANAL_Y0 / math.tan(math.radians(PATHS[1])) + 1.0, 1)
 FOOT_XW = round(CANAL_Y0 / math.tan(math.radians(PATHS[2])) - 1.0, 1)
@@ -1413,7 +1381,6 @@ FOOT_XW = round(CANAL_Y0 / math.tan(math.radians(PATHS[2])) - 1.0, 1)
 def build_bridges(root):
     mb = MB()
     yc, half = (CANAL_Y0 + CANAL_Y1) / 2, (CANAL_Y1 - CANAL_Y0) / 2 + 1.4
-    # the footbridge: an arch of planks between white rails
     cx, w, n = FOOT_XE, 1.3, 12
     zf = lambda y: FLAT + 0.05 + 1.5 * (1.0 - ((y - yc) / half) ** 2)
     ys = [yc - half + 2 * half * k / n for k in range(n + 1)]
@@ -1433,7 +1400,6 @@ def build_bridges(root):
         for y in (CANAL_Y0 + 0.3, CANAL_Y1 - 0.3):
             beam(mb, (cx + s * (w - 0.2), y, BED_Z), (cx + s * (w - 0.2), y, zf(y) - 0.1), 0.24, WOOD_XDK, caps=(False, False))
 
-    # the brick hump: one arch, a parapet with a stone coping
     cx, w, n = FOOT_XW, 1.7, 14
     half = (CANAL_Y1 - CANAL_Y0) / 2 + 2.6
     zd = lambda y: FLAT + 0.02 + 1.45 * (1.0 - ((y - yc) / half) ** 2)
@@ -1456,7 +1422,6 @@ def build_bridges(root):
         for s in (-1, 1):
             box(mb, cx + s * (w + 0.15) - 0.3, cx + s * (w + 0.15) + 0.3, y - 0.3, y + 0.3, FLAT - 0.2, zd(y) + 1.1, BRICK[0], top=STONE[1], skip=("-z",))
 
-    # planks over the side canal, behind the mill
     by0, by1, zp = 68.0, 70.2, FLAT + 0.55
     xs = [BRANCH_X0 - 2.6, BRANCH_X0 - 0.4, BRANCH_X1 + 0.4, BRANCH_X1 + 2.6]
     zs = [FLAT, zp, zp, FLAT]
@@ -1470,7 +1435,6 @@ def build_bridges(root):
         for y in (by0, by1):
             box(mb, xs[k] - 0.07, xs[k] + 0.07, y - 0.07, y + 0.07, zs[k] - (1.2 if k in (1, 2) else 0.1), zs[k] + 1.1, WHITE[1], skip=("-z",))
 
-    # the drawbridges: a white portal, balance beams with their weight, chains to the deck's far end
     for cx in (ROAD_XE, ROAD_XW):
         w = 2.5
         zdk = FLAT + 0.12
@@ -1519,7 +1483,6 @@ def build_boats(root):
     mb = MB()
     rnd = random.Random(88)
     z = WATER_Z - 0.22
-    # the flower boat at the quay, loaded to the gunwales
     x = rowboat(mb, place(-7.0, 50.3, z, 86.0), "1A5C28", "266B33", SOIL[0])
     fams = ["red", "yellow", "pink", "white", "orange", "purple"]
     for k in range(6):
@@ -1535,7 +1498,6 @@ def build_boats(root):
     beam(x, (-0.2, -1.4, 0.56), (0.9, 1.7, 0.62), 0.06, WOOD[2])
     x = rowboat(mb, place(11.6, 78.0, z, 4.0), "24608F", "3380BF", WOOD[1])
     box(x, -0.7, 0.7, -0.2, 0.1, 0.42, 0.48, WOOD[0])
-    # ducks
     for dx, dy, turn in ((14.0, 52.6, 20), (15.2, 53.1, 35), (16.0, 52.2, 10), (-22.0, 54.4, 190), (30.5, 55.2, 160), (10.2, 62.0, 80), (-52.0, 53.0, 200), (-53.0, 53.8, 215)):
         d = X(mb, place(dx, dy, WATER_Z, turn))
         col = rnd.choice((WHITE[0], "6B4A2E", "8C7F6B"))
@@ -1565,7 +1527,6 @@ def build_meadow(root, yards):
             y += 9.5
     for k in range(7):
         poplar(mb, BARN_AT[0] - 13.0 + 5.2 * k, YARD_Y - 2.5, FLAT, rnd.uniform(0.9, 1.1), rnd)
-    # the paddock: white rails round the mill's meadow, cows
     x0, x1, y0, y1 = MILL_YARD[0] + 1.5, MILL[0] - 12.5 * MILL_S - 1.5, CANAL_Y1 + 6.0, YARD_Y - 4.0
     pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
     for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
@@ -1583,7 +1544,6 @@ def build_meadow(root, yards):
         cow(cows, cx, cy, FLAT, rnd.uniform(0, 360), rnd)
     return [mb.build("DECO_%s_meadow" % N_, parent=root), cows.build("DECO_%s_cows" % N_, parent=root)], n
 
-# what stands on the field: the roundel and its giant tulip, two island beds, the flower stall, the loaded wagon
 
 def ring_bed(mb, heads, cx, cy, la, lb, turn, fams, rnd, z=0.42):
     """An oval bed inside a brick kerb: rings of tulips, one colour each, and their heads. Returns its outline."""
@@ -1646,7 +1606,6 @@ def wheel(x, cx, cy, cz, r, rim=IRON, spokes=WOOD[0], n=10, w=0.09):
 def build_on_field(root):
     mb, heads, glow = MB(), MB(), MB()
     rnd = random.Random(1634)
-    # the roundel: rings of tulips and a tulip as tall as a house
     out = ring_bed(mb, heads, 0.0, 0.0, ROUNDEL_R, ROUNDEL_R, 0.0, ["red", "yellow", "white", "pink"], rnd)
     obstacle(out)
     stem = [(0.0, 0.0, 1.0), (0.12, 0.05, 2.6), (0.3, 0.1, 4.2), (0.36, 0.12, 5.4)]
@@ -1659,14 +1618,14 @@ def build_on_field(root):
         for i in range(6):
             j = (i + 1) % 6
             mb.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], cols[k][i % 2], away=(cx, cy, zb + 1.2))
-    for i in range(6):                                              # the petals' tips, and the cup's dark inside
+    for i in range(6):
         j = (i + 1) % 6
         a, b = Vector(rings[4][i]), Vector(rings[4][j])
         tip = (a + b) / 2 - Vector(((a.x + b.x) / 2 - cx, (a.y + b.y) / 2 - cy, 0)).normalized() * 0.12 + Vector((0, 0, 0.7))
         mb.face([a, b, tip], "E63C32" if i % 2 else "D62828", away=(cx, cy, zb + 1.2))
         mb.face([a, b, tip - Vector((0, 0, 0.02))], "A82A22", hint=(cx - tip.x, cy - tip.y, 0.3))
         mb.face([a, b, (cx, cy, zb + 1.6)], "7A2024", hint=UP)
-    for a, ln, lean in ((0.6, 3.9, 0.9), (3.5, 3.4, 1.1), (2.1, 2.6, 0.8)):          # leaves: long blades folding outward
+    for a, ln, lean in ((0.6, 3.9, 0.9), (3.5, 3.4, 1.1), (2.1, 2.6, 0.8)):
         ca, sa = math.cos(a), math.sin(a)
         spine = [(0.15 * ca, 0.15 * sa, 1.0), (0.5 * lean * ca, 0.5 * lean * sa, 1.0 + ln * 0.55), (1.5 * lean * ca, 1.5 * lean * sa, 1.0 + ln * 0.95), (2.3 * lean * ca, 2.3 * lean * sa, 1.0 + ln * 0.8)]
         wd = [0.34, 0.5, 0.3, 0.02]
@@ -1679,7 +1638,6 @@ def build_on_field(root):
                 mb.face(q, LEAF[(k + (sgn > 0)) % 4], hint=(-ca, -sa, 0.6))
                 mb.face([v + Vector((ca, sa, -0.2)) * 0.04 for v in q], LEAF[(k + 2) % 4], hint=(ca, sa, -0.6))
 
-    # the island beds
     marks = []
     for k, (ix, iy, la, lb, turn, what) in enumerate(ISLES):
         out = ring_bed(mb, heads, ix, iy, la, lb, turn, (["purple", "white", "yellow"], ["orange", "pink", "wine"])[k], rnd)
@@ -1687,7 +1645,6 @@ def build_on_field(root):
         if what == "willow":
             willow(mb, ix, iy, 0.9, 1.15, rnd)
         else:
-            # a signpost: arms pointing the ways out, a lantern on top
             beam(mb, (ix, iy, 0.9), (ix, iy, 4.3), 0.16, WHITE[0], caps=(False, True))
             for q, (a, z) in enumerate(((0.3, 3.5), (2.2, 3.1), (4.0, 2.7))):
                 arm = X(mb, place(ix, iy, z, math.degrees(a)))
@@ -1699,7 +1656,6 @@ def build_on_field(root):
             lathe(mb, [(0.34, 4.72), (0.08, 5.0)], 4, [IRON], cx=ix, cy=iy, cap0=IRON, a0=PI / 4)
             marks.append(mk("MK_LAMP_sign", (ix, iy, 4.5), parent=root))
 
-    # the flower stall: a striped awning over tiers of buckets
     sx, sy, st = STALL
     x = X(mb, place(sx, sy, 0.0, st))
     obstacle([x.at(p)[:2] for p in ((-2.5, -1.5, 0), (2.5, -1.5, 0), (2.5, 1.5, 0), (-2.5, 1.5, 0))])
@@ -1728,7 +1684,6 @@ def build_on_field(root):
                 a = rnd.uniform(0, 2 * PI)
                 bloom(x, px + 0.14 * math.cos(a), py + 0.14 * math.sin(a), pz + 0.62, 1.1, fam, rnd)
 
-    # the wagon: a farm cart on four spoked wheels, crates of tulips forward, hay aft
     wx, wy, wt = WAGON
     x = X(mb, place(wx, wy, 0.0, wt))
     obstacle([x.at(p)[:2] for p in ((-2.8, -1.25, 0), (2.8, -1.25, 0), (2.8, 1.25, 0), (-2.8, 1.25, 0))])
@@ -1824,7 +1779,6 @@ def build_loose(root):
         out.append(ob)
     return out, counts
 
-# far off: poplars along the lanes, farms, mills and a village with its church; clouds
 
 def build_distance(root, grid):
     mb, clouds = MB(), MB()
@@ -1833,7 +1787,6 @@ def build_distance(root, grid):
     n = 0
     def clear(x, y):
         return not (abs(x) < CORE + 6 and -CORE - 6 < y < YARD_Y + 30) and not (BRANCH_X0 - 6 < x < BRANCH_X1 + 6 and y > 0) and abs(y - (CANAL_Y0 + CANAL_Y1) / 2) > 10
-    # poplars along some of the lanes between the fields
     for k, lx in enumerate(xs[1:-1]):
         if abs(lx) > 500 or k % 2 or lx in (ROAD_XE, ROAD_XW):
             continue
@@ -1881,7 +1834,6 @@ def build_distance(root, grid):
         farm(cx, cy, t, rnd.uniform(0.9, 1.2))
     for cx, cy, s, t in ((-150.0, 205.0, 1.25, 15), (150.0, 300.0, 1.4, -25), (-330.0, -40.0, 1.5, 70), (240.0, 75.0, 1.2, -60), (-60.0, 520.0, 1.9, 0), (360.0, 520.0, 1.9, -20), (-470.0, 300.0, 1.8, 30)):
         far_mill(cx, cy, s, t)
-    # the village: roofs in a huddle about a church
     vx, vy = 40.0, 400.0
     for _ in range(26):
         a, d = rnd.uniform(0, 2 * PI), rnd.uniform(14, 70)
@@ -1899,7 +1851,6 @@ def build_distance(root, grid):
     box(x, -4.5, 4.5, -23, -14, -0.4, 28, CREAM[1], skip=("-z",))
     lathe(x, [(6.2, 28.0), (2.2, 34.0), (0.2, 56.0)], 4, [SLATE[0], SLATE[2]], cx=0, cy=-18.5, a0=PI / 4)
 
-    # clouds: flat-footed heaps, far out and high
     n_cl = 0
     for k in range(17):
         a = 2 * PI * k / 17 + rnd.uniform(-0.12, 0.12)
@@ -1914,7 +1865,6 @@ def build_distance(root, grid):
         n_cl += 1
     return [mb.build("DECO_%s_distance" % N_, parent=root), clouds.build("DECO_%s_clouds" % N_, parent=root)], n, n_cl
 
-# the mask, the checks, the export
 
 def write_mask():
     """40 lines, line = cell z (first: most negative Unity z = Blender +y), character = cell x (first: most negative Unity x = Blender +x)."""
@@ -1997,7 +1947,6 @@ def main():
     root = mk("ARENA_%s" % N_, (0, 0, 0), display="PLAIN_AXES", size=3.0)
     mk("MK_ARENA_CENTER", (0, 0, 0), parent=root)
     COLB = MB()
-    # the whole outline inside the paint square, and well outside the ring the cars start on
     assert all(max(abs(x), abs(y)) <= SHORE_MAX + 1e-6 and y <= QUAY_Y + 1e-6 for x, y in SHORE), "the outline leaves the paint square or crosses the quay"
     assert min(math.hypot(x, y) for x, y in SHORE) > SPAWN_R + 7.0, "the edge comes too near the starts"
     objs = []

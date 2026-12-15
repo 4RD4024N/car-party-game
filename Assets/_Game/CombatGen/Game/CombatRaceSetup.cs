@@ -188,8 +188,7 @@ namespace CarParty.CombatGen.Game
             {
                 if (!thing || role == CombatRoles.Railing) continue;
                 ImpactSurfaceTag.Set(thing, ImpactSurface.Concrete);
-                // a tyre on a rock throws grit, on a tank or a bunker scuffs concrete; untagged they read as asphalt and
-                // left black skids across stone (the ramp's own material already says concrete)
+                // untagged, a tyre on rock reads as asphalt and skids black across stone
                 if (role == CombatRoles.Ramp || role == CombatRoles.Landmark) continue;
                 var renderer = thing.GetComponentInChildren<Renderer>();
                 string material = renderer && renderer.sharedMaterial ? renderer.sharedMaterial.name.ToLowerInvariant() : "";

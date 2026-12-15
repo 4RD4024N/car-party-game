@@ -3,11 +3,7 @@ using Unity.Netcode;
 
 namespace CarParty.Players
 {
-    /// <summary>
-    /// What a driven car's owner sends many times a second: controls, boost, scrape, wheels and engine. On its own beside
-    /// <see cref="NetworkPlayer"/> because a change of one network variable also sends a byte for every other variable of its
-    /// behaviour: put only what changes while driving here, and what changes now and then there.
-    /// </summary>
+    /// <summary>What the owner sends many times a second; apart from <see cref="NetworkPlayer"/> because one changed variable resends the whole behaviour</summary>
     public class CarNetState : NetworkBehaviour
     {
         public const byte BoostSteps = 20;

@@ -1,8 +1,8 @@
-// a wheel's metal (CarVisuals.DressTrim puts it on rim, steel and brake disc materials, one copy per wheel). drawn in the wheel's own space
-// rim (_Disc 0): the model's metal, with brake dust baked on from the hub outwards (_BrakeDust) and road dirt at the lip (_Dirt)
-// brake disc (_Disc 1): turned steel with a polished band where the pads run, tempered blue when warm, glowing orange when hot (_Heat)
-// _BrakeDust and _Heat come from CarDirt; _Axle and _Hub from the part's bounds: thin axis, middle, radius
-// highlights are held down like the glass: a mirror rim flares white under the party sun
+// wheel metal (CarVisuals.DressTrim: rim, steel, brake disc; one copy per wheel), in the wheel's own space
+// rim (_Disc 0): model's metal, brake dust from the hub out (_BrakeDust), road dirt at the lip (_Dirt)
+// brake disc (_Disc 1): turned steel, polished pad band, blue when warm, orange when hot (_Heat)
+// _BrakeDust and _Heat from CarDirt; _Axle, _Hub from the part's bounds: thin axis, middle, radius
+// highlights held down: a mirror rim flares white under the party sun
 Shader "CarParty/Car Wheel"
 {
     Properties
@@ -99,7 +99,6 @@ Shader "CarParty/Car Wheel"
 
                 if (_Disc > 0.5)
                 {
-                    // where the pads run: polished bright, scored in fine rings; the hat inside it stays dull and a little rusty
                     float band = smoothstep(0.42, 0.5, r) * (1.0 - smoothstep(0.96, 1.0, r));
                     float score = sin(r * radius * 2600.0 + mid * 2.0);
                     albedo = lerp(half3(0.30, 0.22, 0.17) * (0.8 + 0.4 * fine), half3(0.60, 0.61, 0.63) * (0.92 + 0.08 * score), band);
@@ -108,24 +107,20 @@ Shader "CarParty/Car Wheel"
                     height = band * score * 0.00006;
 
                     float heat = saturate(_Heat);
-                    // warm steel tempers straw then blue, and keeps the colour as long as it is warm
                     float temper = smoothstep(0.12, 0.4, heat) * band * (0.6 + 0.4 * mid);
                     albedo = lerp(albedo, albedo * half3(0.62, 0.6, 1.0), temper * 0.55);
-                    // hot: dull red at the edge of the band first, orange to yellow as it climbs
                     float hot = saturate((heat - 0.42) / 0.58);
                     hot = hot * hot * band * (0.75 + 0.25 * mid) * (0.6 + 0.4 * smoothstep(0.5, 0.85, r));
                     emission = hot * half3(3.2, 0.55, 0.06) + hot * hot * half3(2.4, 1.5, 0.3);
                 }
                 else
                 {
-                    // brake dust: dark, matt, thickest on the faces round the hub and thinning to the lip
                     float dust = saturate(_BrakeDust) * (0.4 + 0.6 * mid) * (1.0 - 0.5 * smoothstep(0.55, 1.0, r));
                     albedo = lerp(albedo, half3(0.085, 0.072, 0.06) * (0.8 + 0.4 * fine), dust * 0.85);
                     metallic = lerp(metallic, 0.0, dust);
                     smoothness = lerp(smoothness, 0.16, dust);
                     if (_Dirt > 0.001)
                     {
-                        // road dirt is thrown outwards: it sits at the lip
                         float dirt = sqrt(_Dirt) * 0.7 * smoothstep(0.45, 1.0, r) * (0.35 + 0.65 * mid);
                         albedo = lerp(albedo, DryDirt(_DirtColor.rgb) * (0.85 + 0.3 * fine), dirt);
                         metallic = lerp(metallic, 0.0, dirt);
@@ -152,7 +147,7 @@ Shader "CarParty/Car Wheel"
                 surface.occlusion = 1;
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
-                // nothing brighter than a bright wall: no white flare. the glow is added after, it is meant to bloom
+                // glow is added after, meant to bloom
                 float peak = max(color.r, max(color.g, color.b));
                 color.rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
                 color.rgb += emission;

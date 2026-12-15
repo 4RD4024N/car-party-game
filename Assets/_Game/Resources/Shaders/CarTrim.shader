@@ -1,6 +1,6 @@
-// the rest of a car's body (CarVisuals.DressTrim: chrome, bumpers, grilles, mirrors, every plain material that is not paint, glass or a lamp):
-// the model's own metal or plastic, with the car's road grime (_Dirt, _DirtColor, _DirtFrame from CarDirt) so it dirties with the paint
-// highlights are held down like the glass: mirror chrome flares white under the party sun
+// rest of a car's body (CarVisuals.DressTrim): chrome, bumpers, grilles, mirrors, any non-paint material
+// model's own metal or plastic plus road grime (_Dirt, _DirtColor, _DirtFrame from CarDirt)
+// highlights held down: mirror chrome flares white under the party sun
 Shader "CarParty/Car Trim"
 {
     Properties
@@ -106,7 +106,6 @@ Shader "CarParty/Car Trim"
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
 
-                // nothing brighter than a bright wall: no white flare
                 float peak = max(color.r, max(color.g, color.b));
                 color.rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
 

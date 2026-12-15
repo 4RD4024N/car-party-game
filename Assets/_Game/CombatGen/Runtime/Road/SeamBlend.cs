@@ -89,7 +89,6 @@ namespace CarParty.CombatGen
             Object.DestroyImmediate(skin);
         }
 
-        // opaque at the seam; over the dirt it fades in, over the asphalt it fades out at a ragged front
         static float Alpha(List<TrackSample> rows, Vector3 v, float seam, bool asphaltAhead, RoadSurfaceSettings settings, float noise)
         {
             int best = 0;
@@ -108,7 +107,6 @@ namespace CarParty.CombatGen
 
             float ragged = Mathf.PerlinNoise(lateral * 0.45f + noise, along * 0.15f + noise * 0.5f) - 0.5f;
             float front = settings.seamSpread * (0.6f + 0.7f * ragged);
-            // earth carried on in the wheel tracks
             float wheels = Mathf.Max(Mathf.Exp(-Sq(lateral - WheelTrack) / 0.35f), Mathf.Exp(-Sq(lateral + WheelTrack) / 0.35f));
             front = Mathf.Lerp(front, settings.seamTracks * (0.8f + 0.4f * ragged), wheels);
             float fade = Mathf.Max(2f, front * 0.45f);

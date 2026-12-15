@@ -1,5 +1,5 @@
-// smoke puffs (FxKind.Smoke: tyre and engine smoke, dust, mist) lit as soft balls by sun, sky and nearby lamps; tears into wisps with age
-// _Heat above 0 is the explosion fireball: flame colours glow past white, only the soot takes light; needs FxLibrary's smoke streams (older systems draw without tearing)
+// smoke puffs lit as soft balls by sun, sky and lamps; tear into wisps with age
+// _Heat above 0 is the explosion fireball; needs FxLibrary smoke streams (older systems draw untorn)
 Shader "CarParty/Fx Smoke"
 {
     Properties
@@ -41,7 +41,7 @@ Shader "CarParty/Fx Smoke"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
 
-            // transparent: the shadow comes from the shadow map, never the screen-space one
+            // shadow from the shadow map, never the screen-space one
             #define _SURFACE_TYPE_TRANSPARENT 1
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -86,8 +86,8 @@ Shader "CarParty/Fx Smoke"
                 float3 centreWS = dot(centreOS, centreOS) > 1e-10 ? TransformObjectToWorld(centreOS) : p.positionWS;
                 half shadow = 1.0;
                 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
-                    // shadow taken halfway to each corner so its edge slides across a puff instead of switching
-                    // never below the centre: the card's lower half is in the ground and always dark
+                    // shadow taken halfway to each corner so its edge slides across the puff
+                    // never below the centre: the card's lower half is in the ground
                     float3 at = lerp(centreWS, p.positionWS, 0.5);
                     at.y = max(at.y, centreWS.y);
                     at += _MainLightPosition.xyz * 0.3;
@@ -135,17 +135,16 @@ Shader "CarParty/Fx Smoke"
                 float2 swirl = (Noise2(q) + 0.5 * Noise2(q * 2.1 + 7.3)) / 1.5 - 0.5;
                 float tear = Noise2(q * 1.7 + 11.0).x * 0.65 + Noise2(q * 3.9 + 3.1).y * 0.35;
 
-                // kept inside the tile so the swirl never pulls in the next frame
+                // kept inside the tile, no pull from the next frame
                 float2 warped = clamp(local + swirl * _Warp * (0.3 + age), 0.004, 0.996);
                 half4 tex = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, (floor(cellA) + warped) / tiles, uvDx, uvDy);
                 half4 next = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, (floor(cellB) + warped) / tiles, uvDx, uvDy);
                 tex = lerp(tex, next, blend);
 
-                // thin smoke goes first, so an old puff breaks into wisps
                 half erode = _Erosion * smoothstep(0.1, 1.0, age);
                 half density = tex.a * saturate((tex.a - tear * erode) / _ErosionSoft + (1.0 - erode));
 
-                // card axes in the world from how the picture lies on screen, right for any spin or flip
+                // world card axes from how the picture lies on screen
                 float3 posDx = ddx(positionWS), posDy = ddy(positionWS);
                 float det = uvDx.x * uvDy.y - uvDx.y * uvDy.x;
                 float side = det < 0.0 ? -1.0 : 1.0;
@@ -185,7 +184,7 @@ Shader "CarParty/Fx Smoke"
                     LIGHT_LOOP_END
                 #endif
 
-                // full-sun puff keeps its given colour however bright the sun; shade and night only darken
+                // full-sun puff keeps its colour; shade and night only darken
                 half3 full = sun.color + i.skyLight;
                 half scale = 1.0 / max(1.0, max(full.r, max(full.g, full.b)));
                 half3 lit = lerp(half3(1.0, 1.0, 1.0), min(light * scale * _Brightness, 2.5), _LightInfluence);
@@ -194,11 +193,10 @@ Shader "CarParty/Fx Smoke"
                 half peak = max(rgb.r, max(rgb.g, rgb.b));
                 rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
 
-                // warm picture parts (red well over blue) shine by themselves, grey soot stays lit
+                // warm parts shine by themselves, grey soot stays lit
                 half hot = saturate((tex.r - tex.b) * 3.0) * saturate(_Heat * 100.0);
                 rgb = lerp(rgb, tex.rgb * tint * (1.0 + _Heat), hot);
 
-                // soft particle fade, thins right in front of the camera
                 float2 screenUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 float rawDepth = SampleSceneDepth(screenUV);
                 float sceneZ = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(rawDepth, _ZBufferParams) : LinearDepthToEyeDepth(rawDepth);

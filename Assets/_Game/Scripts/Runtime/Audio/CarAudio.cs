@@ -176,7 +176,7 @@ namespace CarParty.Audio
             Mix();
             mixLevel = Mathf.MoveTowards(mixLevel, mixTarget, dt * 1.5f);
             engineSource.minDistance = focused ? FocusMinDistance : OtherMinDistance;
-            // past the real voices Unity drops the lowest priority: never your own engine (a dropped synth stops, then picks up with a jump and a click)
+            // Unity drops the lowest priority past the real voices: never your own engine (a dropped synth clicks on return)
             engineSource.priority = focused ? 0 : mixTarget > 0f ? OtherEnginePriority : SilentEnginePriority;
             float distance = listener ? Vector3.Distance(listener.position, transform.position) : 0f;
             float far = focused ? 0f : Mathf.InverseLerp(NearFilter, FarFilter, distance);

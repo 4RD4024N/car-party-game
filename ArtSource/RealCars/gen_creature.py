@@ -47,7 +47,7 @@ YA_F, YA_R = -1.55, 1.45
 X_MAX = 1.0426                      # box round everything but the wheels
 Y_MIN, Y_MAX = -2.480, 2.5265
 Z_MAX = 2.30
-HOOD_CAMERA = (0.0, -1.13, 1.41)    # as the game measured it before
+HOOD_CAMERA = (0.0, -1.13, 1.41)
 ARCH = 0.48
 YF, YR, HW = -2.400, 2.400, 1.000
 
@@ -584,7 +584,7 @@ for i, x in enumerate((-0.55, 0.0, 0.58)):
                      (x + 0.05, RY + 0.100, 0.215)])
     hook(ch, end, 0.085, turn=(3.5, 0.0, 2.8)[i])
 
-for k in range(8):                      # kept low, the hood camera looks over it
+for k in range(8):
     y = -2.17 + 0.165 * k
     z = S.z(0.0, y)
     knuckle(bn, (0.0, y, z + 0.004), (0, 1, 0), 0.125, 0.038)

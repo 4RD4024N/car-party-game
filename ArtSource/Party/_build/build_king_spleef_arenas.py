@@ -47,7 +47,7 @@ def _overlap(pa, pb):
 
 
 class Layers:
-    """heights of same-facing flat patches; overlapping ones stay `gap` apart (3 mm > the 2 mm coplanar tolerance after F.fit)"""
+    """flat patch heights; overlapping ones stay `gap` apart (3 mm > 2 mm coplanar tolerance after F.fit)"""
     GAP = 0.003
 
     def __init__(self, gap=None):
@@ -126,7 +126,7 @@ def J(seed):
 
 
 def merlons(mb, x0, x1, y0, y1, z, h, w, gap, col, top=None):
-    """Crenellations along the long side of a wall top (along Y)."""
+    """crenellations along a wall top (Y)"""
     n = max(1, int((y1 - y0) / (w + gap)))
     step = (y1 - y0) / n
     for i in range(n):

@@ -28,14 +28,12 @@ def workbench():
         rbox(mb, X0 + 0.085, xb - 0.085, 0.815, 0.87, z - 0.015, z + 0.015, G, 0.004, skip=("+y", "-x", "+x"))
         rbox(mb, X0 + 0.085, xb - 0.085, 0.15, 0.18, z - 0.015, z + 0.015, G, 0.004, skip=("-x", "+x"))
     rbox(mb, X0 + 0.03, xb - 0.03, 0.18, 0.21, z0 + 0.03, z1 - 0.03, WD, 0.005, uv="r")
-    # drawer unit under the far end
     da, db = z0 + 0.12, z0 + 0.72
     rbox(mb, X0 + 0.04, xb - 0.09, 0.44, 0.815, da, db, G, 0.006, skip=("+y", "-x"))
     for i in range(3):
         y = 0.455 + i * 0.12
         rbox(mb, xb - 0.09, xb - 0.076, y, y + 0.108, da + 0.012, db - 0.012, "M_PaintedMetal_Blue", 0.004, skip=("-x",))
         rbox(mb, xb - 0.076, xb - 0.062, y + 0.07, y + 0.088, da + 0.2, db - 0.2, "M_Aluminium", 0.004, skip=("-x",))
-    # ---- pegboard in a wooden frame, tools on pegs
     xp = X0 + 0.025
     quad(mb, (xp, 1.65, 0), (1, 0, 0), (0, 1, 0), 3.0, 1.3, "M_Pegboard", uv="tile")
     frame_rect(mb, (X0, 1.65, 0), (1, 0, 0), (0, 1, 0), 3.0, 1.3, 0.035, 0.034, WD, 0.004)
@@ -60,7 +58,6 @@ def workbench():
         z = 0.34 + j * 0.14
         pliers(mb, (xp + 0.004, 2.02, z), n, gm, 1.0 + 0.1 * j)
         peg(2.035, z, 0.03)
-    # hand saw, steel square, tape, a spirit level along the bottom
     prism(mb, [(xp + 0.01, 1.3, 0.72), (xp + 0.01, 1.3, 1.26), (xp + 0.01, 1.46, 1.26), (xp + 0.01, 1.375, 0.72)], (0.002, 0, 0), "M_Steel")
     prism(mb, [(xp + 0.003, 1.27, 1.25), (xp + 0.003, 1.27, 1.39), (xp + 0.003, 1.33, 1.42), (xp + 0.003, 1.46, 1.4), (xp + 0.003, 1.5, 1.33), (xp + 0.003, 1.47, 1.25)],
           (0.02, 0, 0), "M_Wood_Handle")
@@ -76,7 +73,6 @@ def workbench():
         rbox(mb, xp + 0.03, xp + 0.033, 1.112, 1.143, z - 0.03, z + 0.03, "M_Plastic_Green", 0.001, skip=("-x",))
     for z in (-1.2, -0.6):
         peg(1.096, z, 0.04)
-    # ---- a shelf over the board on three brackets: tins, cans, boxes
     sy = 2.5
     rbox(mb, X0, X0 + 0.26, sy - 0.03, sy, -1.5, 1.5, WP, 0.005, skip=("-x",), uv="r")
     for z in (-1.3, 0.0, 1.3):
@@ -94,7 +90,6 @@ def workbench():
         spray_can(mb, (X0 + 0.1 + 0.03 * (k % 2), sy, 0.95 + 0.085 * k), m)
     revolve(mb, (X0 + 0.13, sy, 1.36), (0, 1, 0), [(0.012, 0.0), (0.014, 0.07), (0.075, 0.14), (0.078, 0.15, "s"), (0.07, 0.146), (0.008, 0.07), (0.008, 0.0)],
             12, "M_Plastic_Orange")
-    # a wall clock without numerals
     cc = Vector((X0, 2.62, 2.42))
     rcyl(mb, cc, cc + n * 0.035, 0.165, 20, K, 0.008, caps=(False, True), capmat="M_PaintedMetal_White")
     for k in range(12):
@@ -105,7 +100,6 @@ def workbench():
         d = Vector((0, math.cos(a), math.sin(a)))
         robox(mb, cc + n * 0.039 + d * (ln / 2 - 0.012), n, d, n.cross(d), 0.0015, ln / 2, wd, K, 0)
     rcyl(mb, cc + n * 0.035, cc + n * 0.043, 0.008, 8, "M_Steel", 0.002, caps=(False, True))
-    # air hose coil on a hook, its coupler hanging
     pts = []
     for k in range(92):
         t = 2 * math.pi * k / 23.0
@@ -115,7 +109,6 @@ def workbench():
     rcyl(mb, (X0 + 0.1, 1.2, 2.45), (X0 + 0.1, 1.13, 2.45), 0.014, 8, "M_Brass", 0.003)
     rbox(mb, X0, X0 + 0.12, 1.7, 1.76, 2.2, 2.3, K, 0.008, skip=("-x",))
     rbox(mb, X0 + 0.1, X0 + 0.12, 1.76, 1.82, 2.2, 2.3, K, 0.008, skip=("-y",))
-    # ---- on the top: vise, lamp, toolbox, drill, cans, a brake disc, a mug, a rag
     vz = -1.2
     VB = "M_PaintedMetal_Blue"
     rcyl(mb, (xb - 0.11, 0.93, vz), (xb - 0.11, 0.95, vz), 0.085, 14, VB, 0.004, caps=(False, True))
@@ -132,7 +125,6 @@ def workbench():
         rcyl(mb, (xb + 0.108, 0.997, vz + s * 0.105), (xb + 0.108, 0.997, vz + s * 0.12), 0.011, 8, "M_Steel", 0.003)
     for (bx, bz) in ((xb - 0.165, vz - 0.05), (xb - 0.165, vz + 0.05), (xb - 0.055, vz - 0.065), (xb - 0.055, vz + 0.065)):
         bolt(mb, (bx, 0.95, bz), (0, 1, 0), 0.008, 0.006)
-    # desk lamp: weighted base, two arms on knuckles, shade, bulb
     lb = Vector((X0 + 0.3, 0.93, 1.15))
     rcyl(mb, lb, lb + Vector((0, 0.028, 0)), 0.085, 16, K, 0.008, caps=(False, True))
     j1 = lb + Vector((0.05, 0.4, -0.04))
@@ -146,7 +138,6 @@ def workbench():
             16, K, mats=[K] * 5 + ["M_PaintedMetal_White"] * 3)
     bulb = j2 + sh_axis * 0.085
     revolve(mb, j2 + sh_axis * 0.05, sh_axis, [(0.0, 0.0), (0.02, 0.012), (0.026, 0.035), (0.018, 0.055), (0.0, 0.062)], 10, "M_Emissive_Bulb")
-    # steel toolbox with a lid and a handle
     ta, tb2 = -0.98, -0.6
     TB = "M_PaintedMetal_Green"
     rbox(mb, X0 + 0.12, X0 + 0.34, 0.93, 1.06, ta, tb2, TB, 0.008, skip=("-y", "+y"))
@@ -154,7 +145,6 @@ def workbench():
     for z in (ta + 0.07, tb2 - 0.07):
         rbox(mb, X0 + 0.345, X0 + 0.352, 1.035, 1.085, z - 0.02, z + 0.02, "M_Steel", 0.002, skip=("-x",))
     tube(mb, fillet([(X0 + 0.23, 1.11, ta + 0.1), (X0 + 0.23, 1.145, ta + 0.1), (X0 + 0.23, 1.145, tb2 - 0.1), (X0 + 0.23, 1.11, tb2 - 0.1)], 0.02, 2), 0.007, 6, "M_Steel")
-    # cordless drill on its side
     dc = Vector((X0 + 0.42, 0.965, 0.84))
     da2 = rotY((0, 0, 1), 28)
     rcyl(mb, dc - da2 * 0.09, dc + da2 * 0.07, 0.034, 12, "M_Plastic_Yellow", 0.008)
@@ -172,21 +162,18 @@ def workbench():
         a = k * 2 * math.pi / 5
         rcyl(mb, bd + Vector((0.058 * math.cos(a), 0.052, 0.058 * math.sin(a))), bd + Vector((0.058 * math.cos(a), 0.055, 0.058 * math.sin(a))), 0.007, 6, "M_Rubber", 0.0, caps=(False, True))
     drape(mb, (X0 + 0.33, 0.93, 0.25), 0.27, 0.24, "M_Fabric_Rag", 3, yaw=-12)
-    # ---- under it: boxes, a bucket, cans
     carton(mb, X0 + 0.1, X0 + 0.52, 0.21, 0.5, -0.75, -0.33, yaw=4)
     carton(mb, X0 + 0.2, X0 + 0.58, 0.21, 0.43, -0.22, 0.14, open_top=True)
     carton(mb, X0 + 0.14, X0 + 0.46, 0.21, 0.39, 0.9, 1.3, yaw=-7)
     paint_can(mb, (X0 + 0.32, 0.21, 0.45), "M_PaintedMetal_White", 0.09, 0.2)
     paint_can(mb, (X0 + 0.3, 0.41, 0.46), "M_PaintedMetal_White", 0.075, 0.15)
     jug(mb, (X0 + 0.5, 0.21, 0.7), 0.14, 0.3, 0.3, "M_Plastic_Grey", yaw=80)
-    # wall socket and the extension cord over the floor to the lift's power unit
     rbox(mb, X0, X0 + 0.035, 0.98, 1.12, 1.6, 1.72, "M_Plastic_White", 0.006, skip=("-x",))
     rbox(mb, X0 + 0.035, X0 + 0.065, 1.02, 1.08, 1.63, 1.69, "M_Plastic_Black", 0.006, skip=("-x",))
     r = 0.011
     tube(mb, [(X0 + 0.06, 1.05, 1.66), (X0 + 0.1, 1.04, 1.665), (X0 + 0.12, 0.9, 1.67), (X0 + 0.1, 0.3, 1.69), (X0 + 0.13, 0.06, 1.7), (X0 + 0.22, r, 1.72),
               (X0 + 0.6, r, 1.82), (-5.6, r, 1.9), (-4.8, r, 1.5), (-4.1, r, 1.75), (-3.4, r, 1.2), (-2.9, r, 0.65),
               (-2.78, r, 0.4), (-2.67, 0.15, 0.14), (-2.6, 0.42, 0.06), (-2.585, 0.45, 0.05)], r, 6, "M_Plastic_Orange")
-    # a shop stool pushed half under
     sc = Vector((X0 + 1.02, 0.0, 0.52))
     rcyl(mb, sc + Vector((0, 0.56, 0)), sc + Vector((0, 0.62, 0)), 0.17, 16, "M_Leather_Black", 0.02)
     rcyl(mb, sc + Vector((0, 0.535, 0)), sc + Vector((0, 0.56, 0)), 0.1, 10, "M_Steel_Dark", 0.004, caps=(True, False))
@@ -244,7 +231,6 @@ def props():
     mb = MB("Set_Props")
     K = "M_PaintedMetal_Black"
     rr = random.Random(12)
-    # ---- tyre stack left of the roller door, a wheel leaning on the wall, a wheel brace and two chocks
     for i in range(4):
         tyre(mb, (-2.85 + rr.uniform(-0.012, 0.012), 0.116 + i * 0.234, ROOM_Z1 - 0.55 + rr.uniform(-0.012, 0.012)), (0, 1, 0),
              ref=rotY((1, 0, 0), rr.uniform(0, 90)))
@@ -259,12 +245,10 @@ def props():
         c = Vector((cx, 0, cz))
         prism(mb, [c - ax * 0.07 - az * 0.1, c - ax * 0.07 + az * 0.1, c - ax * 0.07 + az * 0.085 + Vector((0, 0.12, 0)), c - ax * 0.07 + az * 0.05 + Vector((0, 0.13, 0))],
               ax * 0.14, "M_Rubber", skip=(0,))
-    # traffic cone
     cb = Vector((-1.2, 0, 4.6))
     rbox(mb, cb.x - 0.18, cb.x + 0.18, 0.0, 0.03, cb.z - 0.18, cb.z + 0.18, "M_Rubber", 0.008, skip=("-y",))
     revolve(mb, cb + Vector((0, 0.03, 0)), (0, 1, 0), [(0.15, 0.0), (0.14, 0.012), (0.112, 0.18), (0.088, 0.32), (0.034, 0.55), (0.03, 0.558, "s"), (0.02, 0.558)], 16,
             "M_Plastic_Orange", mats=["M_Plastic_Orange"] * 2 + ["M_PaintedMetal_White", "M_Plastic_Orange", "M_Plastic_Orange", "M_Rubber"])
-    # ---- oil drain pan by the lift, with what was used on it
     op = Vector((2.75, 0.0, 2.6))
     revolve(mb, op, (0, 1, 0), [(0.27, 0.0), (0.3, 0.012), (0.32, 0.085), (0.326, 0.092, "s"), (0.31, 0.092, "s"), (0.292, 0.03), (0.0, 0.03)], 20, "M_Plastic_Black")
     revolve(mb, op, (0, 1, 0), [(0.3, 0.058), (0.0, 0.058)], 20, "M_Oil")
@@ -273,7 +257,6 @@ def props():
     jug(mb, op + Vector((0.42, 0, 0.12)), 0.1, 0.2, 0.26, "M_Plastic_Grey", yaw=35)
     drape(mb, op + Vector((-0.02, 0, 0.47)), 0.26, 0.2, "M_Fabric_Rag", 21, yaw=40, amp=0.016)
     spanner(mb, op + Vector((-0.42, 0.006, 0.18)), rotY((0, 0, 1), 60), (0, 1, 0), 0.22)
-    # ---- boltless rack in the back-left corner
     rx0, rx1, rz0, rz1 = X0 + 0.05, X0 + 1.85, ROOM_Z0 + 0.05, ROOM_Z0 + 0.55
     for x in (rx0, rx1 - 0.045):
         for z in (rz0, rz1 - 0.045):
@@ -300,7 +283,6 @@ def props():
                 paint_can(mb, (x + 0.11, ys, rz0 + 0.39), "M_PaintedMetal_White", 0.07, 0.15)
                 wdt = 0.22
             elif pick < 0.46 and k < 2:
-                # a car battery
                 rbox(mb, x, x + 0.26, ys, ys + 0.19, rz0 + 0.12, rz0 + 0.3, "M_Plastic_Black", 0.008, skip=("-y",))
                 rbox(mb, x - 0.003, x + 0.263, ys + 0.15, ys + 0.165, rz0 + 0.117, rz0 + 0.303, "M_Plastic_Grey", 0.003, skip=("-y", "+y"))
                 for bx, m in ((x + 0.05, "M_Plastic_Red"), (x + 0.21, "M_Plastic_Blue")):
@@ -309,7 +291,6 @@ def props():
             else:
                 carton(mb, x, x + wdt, ys, ys + hgt, rz0 + 0.05, rz1 - 0.07, yaw=rr.uniform(-4, 4))
             x += wdt + 0.05
-    # ---- air compressor against the back wall
     cxp, cz = -3.0, ROOM_Z0 + 0.45
     CB = "M_PaintedMetal_Blue"
     revolve(mb, (cxp - 0.42, 0.4, cz), (1, 0, 0), [(0.0, 0.0), (0.12, 0.012), (0.19, 0.045), (0.22, 0.1), (0.22, 0.74), (0.19, 0.795), (0.12, 0.828), (0.0, 0.84)], 18, CB)
@@ -342,7 +323,6 @@ def props():
     rcyl(mb, (cxp - 0.2, 0.42, gz - 0.005), (cxp - 0.2, 0.42, gz + 0.05), 0.012, 8, "M_Brass", 0.002)
     tube(mb, [(cxp - 0.2, 0.42, gz + 0.05), (cxp - 0.34, 0.3, cz + 0.42), (cxp - 0.7, 0.011, cz + 0.62), (cxp - 0.9, 0.011, cz + 0.8), (cxp - 0.5, 0.011, cz + 0.98),
               (cxp + 0.15, 0.011, cz + 0.8)], 0.011, 6, "M_Plastic_Yellow")
-    # ---- trolley jack and two stands behind the lift
     jx, jz = 1.2, -3.6
     JR = "M_PaintedMetal_Red"
     side = [(0.035, jz - 0.36), (0.035, jz + 0.3), (0.14, jz + 0.3), (0.175, jz + 0.05), (0.105, jz - 0.3), (0.07, jz - 0.36)]
@@ -362,7 +342,6 @@ def props():
     rcyl(mb, h1 - hd * 0.2, h1, 0.019, 10, "M_Rubber", 0.005)
     jack_stand(mb, 0.5, -4.3, 15)
     jack_stand(mb, 0.92, -4.52, -30)
-    # ---- creeper by the lift
     cx2, cz2, cyaw = -3.3, -2.1, 20
     ax, az = rotY((1, 0, 0), cyaw), rotY((0, 0, 1), cyaw)
     cc = Vector((cx2, 0, cz2))
@@ -379,7 +358,6 @@ def props():
         for sz in (-1, 0, 1):
             p = cc + ax * (sx * 0.2) + az * (sz * 0.44)
             caster(mb, (p.x, 0.074, p.z), 0.027, yaw=cyaw + 40 * sx + 25 * sz, simple=True)
-    # ---- the sofa corner: worn leather two-seater, blanket, cushion, rug, a crate for a table
     sx0, sx1, sz0 = 2.6, 4.9, ROOM_Z0 + 0.04
     LS = "M_Leather_Sofa"
     mid = (sx0 + sx1) / 2
@@ -394,7 +372,6 @@ def props():
         pillow(mb, (mid + s * 0.49, 0.385, sz0 + 0.55), ex, ey, ez, 0.485, 0.07, 0.31, LS, r=0.045, k=2, bulge=0.022, sub=3)
         by, bz = Vector((0, 0.97, -0.24)).normalized(), Vector((0, 0.24, 0.97)).normalized()
         pillow(mb, (mid + s * 0.49, 0.67, sz0 + 0.29), ex, by, bz, 0.475, 0.21, 0.075, LS, r=0.06, k=2, bulge=0.03, sub=3)
-    # a throw over the arm: follows the arm's round top, hangs longer outside
     axc, ar = mid + 1.065, 0.095
     rows = []
     for i in range(7):
@@ -435,7 +412,6 @@ def props():
     for k, (m, yw) in enumerate((("M_Plastic_Blue", 8), ("M_Paper", -6), ("M_Plastic_Orange", 14))):
         robox(mb, (3.84, th + 0.004 + 0.008 * k, sz0 + 1.6), rotY(ex, yw), ey, rotY(ez, yw), 0.105, 0.004, 0.145, m, 0.002, skip=("-y",) if k == 0 else ())
     robox(mb, (3.62, th + 0.009, sz0 + 1.72), rotY(ex, -35), ey, rotY(ez, -35), 0.024, 0.009, 0.085, "M_Plastic_Black", 0.006, skip=("-y",))
-    # a target board over the sofa with two darts in it
     tb = Vector((3.75, 1.78, ROOM_Z0))
     revolve(mb, tb, (0, 0, 1), [(0.24, 0.0), (0.24, 0.028, "s"), (0.225, 0.034), (0.17, 0.034), (0.11, 0.034), (0.05, 0.034), (0.0, 0.034)], 24, K,
             mats=[K, K, "M_PaintedMetal_Cream", "M_Plastic_Red", "M_PaintedMetal_Cream", "M_Plastic_Red"])
@@ -445,7 +421,6 @@ def props():
         cyl(mb, p, p + d * 0.09, 0.0035, 5, "M_Brass")
         for q in ((1, 0, 0), (0, 1, 0)):
             robox(mb, p + d * 0.115, q, Vector(q).cross(d), d, 0.014, 0.0008, 0.025, "M_Plastic_Yellow", 0)
-    # ---- fridge in the corner, a cactus and a box on it
     fx0, fx1, fz0, fz1 = X1 - 0.62, X1 - 0.04, ROOM_Z0 + 0.04, ROOM_Z0 + 0.62
     FC = "M_PaintedMetal_Cream"
     fm_ = ((fx0 + fx1) / 2, (fz0 + fz1) / 2)
@@ -467,7 +442,6 @@ def props():
             mats=["M_Terracotta"] * 6 + ["M_Wood_Dark"])
     pillow(mb, pot + Vector((0, 0.17, 0)), ex, ey, ez, 0.034, 0.1, 0.034, "M_Plant", r=0.034, k=2)
     pillow(mb, pot + Vector((0.045, 0.17, 0)), ex, ey, ez, 0.018, 0.045, 0.018, "M_Plant", r=0.018, k=2)
-    # ---- fire extinguisher on its bracket by the exit
     ex_, ez_ = X1 - 0.14, ROOM_Z1 - 0.45
     eb = Vector((ex_, 0.45, ez_))
     revolve(mb, eb, (0, 1, 0), [(0.0, 0.0), (0.078, 0.0), (0.088, 0.008), (0.09, 0.02), (0.09, 0.4), (0.084, 0.445), (0.058, 0.49), (0.03, 0.515), (0.03, 0.545),
@@ -483,7 +457,6 @@ def props():
     rbox(mb, ex_ - 0.1, X1 - 0.012, 0.76, 0.8, ez_ - 0.1, ez_ - 0.094, "M_Steel_Dark", 0.0, skip=("+x",))
     rbox(mb, ex_ - 0.1, X1 - 0.012, 0.76, 0.8, ez_ + 0.094, ez_ + 0.1, "M_Steel_Dark", 0.0, skip=("+x",))
     rbox(mb, ex_ - 0.1, ex_ - 0.094, 0.76, 0.8, ez_ - 0.094, ez_ + 0.094, "M_Steel_Dark", 0.0, skip=("-z", "+z"))
-    # a first-aid cabinet by the exit: green, a white cross
     rbox(mb, 6.2, 6.5, 1.45, 1.83, ROOM_Z1 - 0.11, ROOM_Z1, "M_Plastic_Green", 0.012, skip=("+z",))
     zc = ROOM_Z1 - 0.11
     box(mb, 6.325, 6.375, 1.56, 1.72, zc - 0.003, zc, "M_PaintedMetal_White", skip=("+z",))
@@ -500,7 +473,6 @@ def props():
         quad(mb, c, nn, (0, 1, 0), pw * sc, ph * sc, "M_Poster", uv=uv)
         if framed:
             frame_rect(mb, Vector(c) - Vector(nn) * 0.005, nn, (0, 1, 0), pw * sc, ph * sc, 0.016, 0.014, K, 0.003)
-    # ---- extension reel by the back wall
     rc = Vector((-1.2, 0.2, ROOM_Z0 + 0.22))
     for zf, sgn in ((-0.1, 1), (0.1, -1)):
         revolve(mb, rc + Vector((0, 0, zf)), (0, 0, sgn), [(0.0, 0.0), (0.185, 0.0), (0.19, 0.005), (0.19, 0.012), (0.185, 0.016), (0.0, 0.016)], 18, "M_Plastic_Red")
@@ -509,7 +481,6 @@ def props():
     tube(mb, fillet([(rc.x - 0.16, 0.012, rc.z + 0.13), (rc.x, 0.2, rc.z + 0.13), (rc.x + 0.16, 0.012, rc.z + 0.13)], 0.03, 2), 0.01, 6, K)
     rcyl(mb, rc + Vector((0, 0, -0.14)), rc + Vector((0, 0, 0.14)), 0.012, 6, "M_Steel_Dark", 0.0)
     tube(mb, fillet([rc + Vector((0, 0, 0.116)), rc + Vector((0.1, 0.02, 0.15)), rc + Vector((0.1, 0.02, 0.2))], 0.015, 2), 0.007, 6, "M_Steel")
-    # ---- front-left corner: a drum with rags over its rim, a fuel can, a bucket, a broom, a ladder on the side wall
     dr = Vector((-6.3, 0.0, 5.32))
     revolve(mb, dr, (0, 1, 0), [(0.0, 0.0), (0.275, 0.0), (0.285, 0.01), (0.285, 0.27), (0.297, 0.285), (0.297, 0.3), (0.285, 0.315), (0.285, 0.57), (0.297, 0.585),
                                 (0.297, 0.6), (0.285, 0.615), (0.285, 0.865), (0.292, 0.875), (0.292, 0.885, "s"), (0.272, 0.885, "s"), (0.272, 0.86), (0.0, 0.86)],
@@ -534,7 +505,6 @@ def props():
         t = 0.1 + k * 0.125
         p = Vector((X0 + 0.58, 0.02, 0)) + (Vector((X0 + 0.07, 2.15, 0)) - Vector((X0 + 0.58, 0.02, 0))) * t
         rbox(mb, p.x - 0.014, p.x + 0.014, p.y - 0.012, p.y + 0.012, 5.03, 5.41, "M_Aluminium", 0.004, skip=("-z", "+z"))
-    # ---- new parts by the back wall: boxes, one open with an air filter in it, a silencer leaning
     carton(mb, -2.32, -1.82, 0.0, 0.34, ROOM_Z0 + 0.08, ROOM_Z0 + 0.5, yaw=3)
     carton(mb, -2.25, -1.87, 0.34, 0.6, ROOM_Z0 + 0.1, ROOM_Z0 + 0.46, yaw=-9)
     carton(mb, -1.72, -1.4, 0.0, 0.2, ROOM_Z0 + 0.5, ROOM_Z0 + 0.82, open_top=True, yaw=14)

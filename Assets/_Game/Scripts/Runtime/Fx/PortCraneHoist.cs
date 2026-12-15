@@ -47,7 +47,6 @@ namespace CarParty.Fx
             spreader.localPosition = new Vector3(x, y, 0f);
             foreach (var cable in cables)
                 if (cable) cable.localScale = new Vector3(1f, CableTop - y, 1f);
-            // on the ground where set down (or picked up), else under the spreader
             bool landed = !carried && u > Lower + Grab;
             container.localPosition = carried ? new Vector3(x, y - ContainerHeight * 0.5f, 0f)
                 : new Vector3(landed ? to : from, ContainerHeight * 0.5f, 0f);

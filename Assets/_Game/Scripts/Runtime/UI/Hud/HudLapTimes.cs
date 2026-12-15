@@ -8,10 +8,7 @@ using static CarParty.UI.Hud.HudFormat;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>
-    /// Under the personal plate: the running lap, the last and the best one, and in a race the cars just ahead and behind in seconds.
-    /// A lap just done stands in the running clock's place for a moment, green when it is the best.
-    /// </summary>
+    /// <summary>Under the personal plate: running, last and best lap, and in a race the gaps to the cars ahead and behind.</summary>
     public sealed class HudLapTimes : VisualElement
     {
         const float LapShownFor = 3f;
@@ -51,7 +48,6 @@ namespace CarParty.UI.Hud
             if (local && mode) mode.FillHudLaps(local, data);
             else if (local && circuit) circuit.FillHudLaps(local, data);
 
-            // a lap just in; the first look at a player only takes note
             if (data.On)
             {
                 if (seenPlayer == local && data.Last > 0f && !Mathf.Approximately(data.Last, seenLast)) shownUntil = Time.unscaledTime + LapShownFor;
@@ -83,7 +79,6 @@ namespace CarParty.UI.Hud
             Gap(behind, "▼ ", data.Behind, data.BehindGap);
         }
 
-        // the seconds first: a long name is cut off at the end
         static void Gap(Label label, string arrow, NetworkPlayer other, float seconds)
         {
             Show(label, other);

@@ -231,7 +231,6 @@ namespace CarParty.CombatGen
             {
                 var s = plan.samples[i];
                 float left = s.widthLeft + plan.left[i].shoulder, right = s.widthRight + plan.right[i].shoulder;
-                // the middle of the road, so both sides are measured from it
                 points.Add(s.PointAt(0.5f * (right - left)));
                 halves.Add(0.5f * (left + right));
             }

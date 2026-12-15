@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>Hangs the game's symbol font (Resources/Fonts/CarPartyIcons, from ArtSource/UI/icon_font.py) behind the panel's fonts for signs Barlow lacks.</summary>
+    /// <summary>Adds the symbol font (ArtSource/UI/icon_font.py) behind the panel fonts for signs Barlow lacks.</summary>
     public static class UiIconFont
     {
         static FontAsset icons;
@@ -24,7 +24,6 @@ namespace CarParty.UI
                 icons.hideFlags = HideFlags.DontSave;
             }
             var current = panel.textSettings ? panel.textSettings : DefaultSettings();
-            // no settings object to copy: leave the text as it is
             if (!current) return;
             if (current.fallbackFontAssets != null && current.fallbackFontAssets.Contains(icons)) return;
             var settings = Object.Instantiate(current);

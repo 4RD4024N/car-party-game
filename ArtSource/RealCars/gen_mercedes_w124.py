@@ -7,9 +7,8 @@ tyre size and bounding box as the model before it.
 
 Blender: Z up, front -Y, car's left +X, metres, ground Z=0.
 
-How this body is drawn: the outline in the top view (the Guide) is the widest line - the bumpers' faces and the planks.
-Everything above them is a row of the section drawn in from it. The grille is not a plate laid on the nose: the nose
-has its own section between the lamps (standing 36 mm before theirs, 40 mm taller), with a step between two stations.
+Body: the top-view outline (the Guide) is the widest line (bumper faces, planks); the rest is drawn in from it.
+The grille has its own nose section between the lamps (36 mm proud, 40 mm taller), with a step between two stations.
 """
 import bpy, bmesh, math, sys, os
 import numpy as np

@@ -48,7 +48,7 @@ def pick(cols, i, salt=0):
 
 
 def tube(mb, path, radii, n, cols, cap=True, salt=0, flute=0.0, lobes=5, rot=0.0):
-    """A bent limb through the points of path, a ring of radius radii[k] at each. flute: ribs running down it."""
+    """bent limb through path, ring radius radii[k] at each; flute: ribs along it"""
     path = [Vector(p) for p in path]
     whole = path[-1] - path[0]
     ref = Vector((1, 0, 0.13)) if abs(whole.normalized().z) > 0.7 else Vector((0, 0, 1))
@@ -77,7 +77,6 @@ def tube(mb, path, radii, n, cols, cap=True, salt=0, flute=0.0, lobes=5, rot=0.0
 
 
 def blob(mb, c, rx, ry, rz, salt, cols, n=7, m=3, under=None):
-    """A lump of foliage, its underside flatter: never a flat plane another lump's could share."""
     c = Vector(c)
     rows = []
     for k in range(1, m + 1):
@@ -101,7 +100,6 @@ def blob(mb, c, rx, ry, rz, salt, cols, n=7, m=3, under=None):
 
 
 def strand(mb, x, y, ztop, length, w, col, salt=0):
-    """A hanging wisp: three-sided, tapering to nothing, kinked twice."""
     pts = [(x, y, ztop)]
     for k in (1, 2):
         pts.append((x + 0.22 * w * 4 * (hash01(k, salt) - 0.5), y + 0.22 * w * 4 * (hash01(k, salt + 1) - 0.5), ztop - length * k / 3))
@@ -170,7 +168,6 @@ def trunk(mb, heights, radii, flutes, lean=(0, 0), salt=0, n=10, top=None):
     H = heights[-1]
     path = [(lean[0] * (z / H) ** 1.5, lean[1] * (z / H) ** 1.5, z) for z in heights]
     cols = [SOAK if z < heights[1] else pick(BARK, k, salt) for k, z in enumerate(heights[:-1])]
-    # A horizontal ring at each height: the flare stays level with the water.
     rings = []
     for k, z in enumerate(heights):
         ring = []

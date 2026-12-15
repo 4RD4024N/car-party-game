@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Batık Atlantis: temples as castles, colonnades splitting three lanes, a railed sunken plaza reached only by four ramps.</summary>
+    /// <summary>Batık Atlantis: temples as castles, colonnades, a railed sunken plaza reached by four ramps</summary>
     public partial class KingCarMode
     {
         const int AtlantisArena = 3;
@@ -53,7 +53,6 @@ namespace CarParty.Modes
                     new Color(0.5f, 0.84f, 0.88f), new Color(0.3f, 0.66f, 0.7f), new Color(0.2f, 0.42f, 0.42f), 1.15f);
 
             rig.SetMiddle(center);
-            // the sun shows as caustics on the floor, not as shafts in the water
             rig.Caustics(AtlantisFloors(), AtlantisRampQuads());
 
             var bubbles = ArenaWeather.Snow(root, At(0f, 0f, 0.5f), new Vector3(HalfX * 2f, 1f, HalfZ * 2f), 90f);
@@ -75,7 +74,7 @@ namespace CarParty.Modes
             return piece;
         }
 
-        // collider only once the models are in; it shows without them so the map still reads
+        // collider only once the models are in
         GameObject AtlantisSolid(string name, Vector3 at, Vector3 size, Quaternion? turn = null, Color? plain = null)
         {
             var solid = ArenaKit.Box(root, name, at, size, plain ?? AtlantisStone, turn);
@@ -102,11 +101,11 @@ namespace CarParty.Modes
             }
             AtlantisSolid("PlazaFloor", At(0f, 0f, AtlantisPlazaFloor - 0.5f), new Vector3(AtlantisPlazaHalf * 2f + 1f, 1f, AtlantisPlazaHalf * 2f + 1f), plain: AtlantisSand);
             AtlantisArt(root, "Floor", At(0f, 0f, -0.5f), new Vector3(outX * 2f, 1f, outZ * 2f), "KingAtlantisFloor");
-            // sea bed far below the mode's fall check
+            // below the mode's fall check
             ArenaKit.Box(root, "SeaBed", At(0f, 0f, -26.5f), new Vector3(1700f, 1f, 1700f), new Color(0.28f, 0.52f, 0.5f), collider: false);
         }
 
-        // (x, z) as on the +Z side, turned k quarters round the middle
+        // (x, z) as on the +Z side, turned k quarters
         void AtlantisPlazaBox(string name, int k, float x, float z, float sizeX, float sizeZ)
         {
             for (int i = 0; i < k; i++) (x, z) = (-z, x);
@@ -140,7 +139,7 @@ namespace CarParty.Modes
                 AtlantisPlazaBox("RailPost", k, AtlantisPlazaHalf + 0.5f, AtlantisPlazaHalf + 0.5f, 1f, 1f);
             }
 
-            // drawn 10 x 8 x 10 on the floor; an octagon of two boxes to hit
+            // drawn 10 x 8 x 10; an octagon of two boxes to hit
             float headY = AtlantisPlazaFloor + 4f;
             AtlantisArt(root, "Head", At(0f, 0f, headY - 0.01f), new Vector3(10f, 8f, 10f), "KingAtlantisHead");
             AtlantisSolid("HeadSolid", At(0f, 0f, headY), new Vector3(9f, 8f, 9f));
@@ -166,7 +165,6 @@ namespace CarParty.Modes
                     for (int i = 0; i < k; i++) (x, z) = (-z, x);
                     return At(x, z, y);
                 }
-                // same winding on all four
                 yield return (Turned(AtlantisRampHalf, 0f, AtlantisPlazaHalf), Turned(AtlantisRampHalf, AtlantisPlazaFloor, AtlantisRampBottom), Turned(-AtlantisRampHalf, AtlantisPlazaFloor, AtlantisRampBottom), Turned(-AtlantisRampHalf, 0f, AtlantisPlazaHalf));
             }
         }
@@ -215,7 +213,6 @@ namespace CarParty.Modes
                 AtlantisWallArt(At(s * (HalfX + 0.75f), 0f, 3f - 0.01f), runZ, true);
                 AtlantisWallArt(At(0f, s * (HalfZ + 0.75f), 3f - 0.01f), runX, false);
 
-                // nothing gets over the walls or lands on them
                 var shellX = ArenaKit.Box(root, "Shell", At(s * (HalfX + 0.5f), 0f, 18f), new Vector3(1f, 24f, runZ), AtlantisStone);
                 shellX.GetComponent<Renderer>().enabled = false;
                 var shellZ = ArenaKit.Box(root, "Shell", At(0f, s * (HalfZ + 0.5f), 18f), new Vector3(runX + 2f, 24f, 1f), AtlantisStone);
@@ -252,7 +249,7 @@ namespace CarParty.Modes
 
         void AtlantisColonnades()
         {
-            // same stations at every corner (28, 34, 40, a gap, then 52); which still stand differs
+            // same stations at every corner (28, 34, 40, a gap, 52)
             foreach (var (sx, sz, a, b, c, d, lintel) in new[]
                      {
                          (1f, 1f, true, true, false, true, 31f),

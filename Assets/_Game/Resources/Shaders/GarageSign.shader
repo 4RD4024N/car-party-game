@@ -1,5 +1,4 @@
-// The logo on the menu garage's sign: the wordmark texture lit from behind (unlit, its own glow), alpha-blended over the
-// sign board so the board shows where the wordmark has no ink.
+// menu garage sign logo: wordmark texture, unlit with its own glow, alpha-blended over the board
 Shader "CarParty/Garage Sign"
 {
     Properties

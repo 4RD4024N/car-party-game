@@ -1,10 +1,7 @@
-# Mars Üssü (CAPTURE THE FLAG): a research base in a red canyon basin, the modelled scene of CaptureTheFlagMode's Map_Ctf_Mars
-# whole-scene model CtfMarsMap.fbx, root ARENA_CtfMarsMap at the field's centre; Blender (x, y, z) is Unity (-x, z, -y): red's half (Unity -X) is Blender +x
-# play floor: an organic 140 x 76 m basin walled by its own cliffs; the two bases stand on 4 m mesas at the ends (pads at |x| = 57), each reached by two ramps
-#   along the canyon walls (the north one plated, the south one dirt) and left by its open front edge; a crater with the lander at the middle;
-#   the habitat tube along the north wall, a rock arch at the south wall; a dome, tanks, cargo and solar panels as cover on each half
-# everything a car can touch is mirrored in x (red and blue get the same field); the scenery beyond the rim is free
-# prefixes (PrototypeBuilder.SetupPrefixedObjects + PrototypeBuilder.CtfMars.cs): SOLID_ seen and solid (the ground), COL_ collider only, DECO_ look only, MK_ markers;
+# Mars Üssü (CTF): research base in a red canyon basin, scene of Map_Ctf_Mars; root ARENA_CtfMarsMap
+# Blender (x, y, z) is Unity (-x, z, -y): red's half (Unity -X) is Blender +x
+# car-touchable geometry is mirrored in x; scenery beyond the rim is free
+# prefixes (PrototypeBuilder.CtfMars.cs): SOLID_ seen and solid, COL_ collider only, DECO_ look only, MK_ markers;
 #   name parts: _glow_ emissive, _gloss_ glass and foil, _terrain no shadow, _ground / _terrain / _cliff / _rocks the regolith and the bare rock (CarParty/Map Ground),
 #   _dish_ turning radar dishes (own pivots), _blink_ blinking lamps
 # usage: blender -b --factory-startup -t 4 --python ArtSource/Maps/_build/CtfMarsMap.py
@@ -24,7 +21,7 @@ PAD_R = 7.5
 RAMP_A0, RAMP_A1, RAMP_Y = 27.0, 45.5, 26.5
 TUBE_X, TUBE_Y0, TUBE_Y1 = 15.5, 28.6, 35.4
 CR = [(9.0, -2.4), (13.5, -1.45), (19.5, 0.3), (24.5, 0.0)]
-SUN_EL, SUN_AZ = math.radians(31.0), math.radians(-24.0)        # the light travels toward +y, a little -x (PrototypeBuilder.CtfMars.cs: 31, 156)
+SUN_EL, SUN_AZ = math.radians(31.0), math.radians(-24.0)        # light travels toward +y, a little -x (CtfMars.cs: 31, 156)
 
 DUST = ["C66A3D", "C46A45", "B5553C", "AD5233"]
 DUST_DK = ["9C4F32", "9E402E", "A6402F"]
@@ -148,7 +145,7 @@ def in_mesa(x, y):
     return abs(x) >= RAMP_A0 - 1e-6 and in_poly(abs(x), y, MESA_POLY)
 
 def height(x, y):
-    """The ground a car stands on (the mesa's cliffs excepted: those are drawn between their own lines)."""
+    """Ground a car stands on, mesa cliffs excepted."""
     return mesa_h(x, y) if in_mesa(x, y) else ground(x, y)
 
 OUT_Z = [mesa_h(x, y) if abs(x) >= RAMP_A0 - 1e-6 else ground(x, y) for x, y in OUTLINE]
@@ -737,7 +734,7 @@ def build_arch(mb, rnd):
 
 # what stands on the field
 
-SPAWNS = [(51.5, 10.0), (51.5, -10.0), (51.5, 19.0), (51.5, -19.0), (60.5, 15.5), (60.5, -15.5)]     # for x > 0; mirrored for blue
+SPAWNS = [(51.5, 10.0), (51.5, -10.0), (51.5, 19.0), (51.5, -19.0), (60.5, 15.5), (60.5, -15.5)]
 
 def build_hangar(mb, glow, sx):
     """The base's door into the cliff behind its pad, lit in the team's colour."""
@@ -765,7 +762,7 @@ def build_hangar(mb, glow, sx):
 
 def build_base(root):
     mb, glow, gl = MB(), MB(), MB()
-    rk = MB()      # the field's bare rock, its own object: PrototypeBuilder.CtfMars.cs draws what is named _rocks as rock
+    rk = MB()      # bare rock, own object: CtfMars.cs draws _rocks as rock
     rnd = random.Random(12)
     objs = []
     build_lander(mb, gl, glow, root)
@@ -774,7 +771,6 @@ def build_base(root):
         col, col_lt = team(sx)
         dk = "A82A22" if sx > 0 else "1C56AA"
         S = Matrix.Identity(4) if sx > 0 else Matrix.Scale(-1.0, 4, (1.0, 0.0, 0.0))
-        # the low ground's cover: a habitat dome, two tanks, a stack of cargo, a rover left where it stopped
         dome(mb, glow, sx * 33.5, -3.0, 0.0, 4.2, 90.0, stripe=col, solid=True)
         for tx in (34.4, 37.5):
             tank(mb, place(sx * tx, 15.5, 0.0, 90.0), 6.0, 1.15, HAB, col)
@@ -791,7 +787,6 @@ def build_base(root):
         for bx, by, bs in ((15.5, -34.3, 1.7), (24.3, 34.3, 1.5)):
             rock(rk, sx * bx, by, 0.4, bs, random.Random(int(bx * 10)), ROCK, ROCK_DK, n=7)
             obstacle(circle(7, bs * 1.02, sx * bx, by), -1.0, bs * 1.2)
-        # the mesa: the door, beacons either side, a rover and stores at the back, low lights round the pad and along the front
         build_hangar(mb, glow, sx)
         for sy in (-1, 1):
             light_tower(mb, glow, place(sx * 65.0, sy * 23.0, MESA_Z, 0.0), 9.5, col, col_lt)
@@ -936,7 +931,6 @@ def build_scenery(root, glow, gl):
     mb, rocks = MB(), MB()
     rnd = random.Random(8)
     objs = []
-    # the main base on the north rim: three domes joined by tubes, a tank on legs, the pipe down to the tube in the basin
     homes = [(-30.0, 62.0, 10.0, -60.0), (-8.0, 70.0, 6.5, -90.0), (15.0, 61.0, 8.5, -120.0)]
     for x, y, r, rot in homes:
         dome(mb, glow, x, y, far(x, y) - 0.3, r, rot, stripe=TEAL, n=16, lit=WARM2 if r > 7 else CYAN)
@@ -1016,7 +1010,7 @@ def build_scenery(root, glow, gl):
 # the checks and the export
 
 def drive_check():
-    """A coarse copy of the bots' grid over the height function: every start and both pads in one piece."""
+    """Coarse grid over the height function: every start and both pads connected."""
     c = 2.5
     nx, ny = int(2 * HX / c), int(2 * HY / c)
     def centre(i, j):

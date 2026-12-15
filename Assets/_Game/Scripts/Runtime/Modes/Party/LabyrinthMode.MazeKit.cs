@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The looks' modular kits (docs/MazeKitSpec.md): MZ_&lt;CODE&gt;_* models in Resources/MazeKit/&lt;Theme&gt;/. The walls are collider-only boxes and the kit
-    /// is laid one wall segment per cell edge plus one node piece per grid corner (picked from how many walls meet there), floor tiles, rim and exit pieces;
-    /// a smashed wall leaves debris and its end nodes are picked again.</summary>
+    /// <summary>The looks' modular kits (docs/MazeKitSpec.md): MZ_&lt;CODE&gt;_* models in Resources/MazeKit/&lt;Theme&gt;/. Walls are collider-only boxes; the kit
+    /// is one wall segment per cell edge plus a node piece per grid corner, floor tiles, rim and exit pieces;
+    /// a smashed wall leaves debris and its end nodes are picked again</summary>
     public partial class LabyrinthMode
     {
-        // a node's arms, as bits: +Z, +X, -Z, -X (a quarter turn of the piece moves each one bit up)
+        // a node's arms as bits: +Z, +X, -Z, -X (a quarter turn moves each one bit up)
         const int ArmN = 1, ArmE = 2, ArmS = 4, ArmW = 8;
-        // the node pieces as modelled (walls attach on Blender -Y = Unity -Z, +Y = +Z, +X = +X)
+        // node pieces as modelled (walls attach on Blender -Y = Unity -Z, +Y = +Z, +X = +X)
         static readonly (string piece, int arms)[] NodeShapes =
         {
             ("NodeEnd", ArmS), ("NodeStraight", ArmN | ArmS), ("NodeCorner", ArmS | ArmE), ("NodeTee", ArmS | ArmN | ArmE), ("NodeCross", ArmN | ArmE | ArmS | ArmW),
@@ -18,26 +18,26 @@ namespace CarParty.Modes
         const float KitBeaconOut = 0.65f;
         const float KitFloorTile = 14f, KitRimLength = 7f, KitRimHeight = 5f;
 
-        // this build's walls come from the kit; grid edges open (true) or walled, as east[x, z] / north[x, z] in BuildWalls
+        // grid edges open (true) or walled, as east[x, z] / north[x, z] in BuildWalls
         bool kitOn;
         bool[,] kitEast, kitNorth;
         readonly HashSet<Vector2Int> kitBlocks = new();
-        // corners whose node another piece takes (the temple's door posts), and the node pieces laid
+        // corners whose node another piece takes (the temple's door posts), and the nodes laid
         readonly HashSet<Vector2Int> kitNodeTaken = new();
         readonly Dictionary<Vector2Int, GameObject> kitNodes = new();
-        // every grid edge of an inner wall by its template index (one per region)
+        // every inner wall edge by its template index (one per region)
         readonly Dictionary<int, List<(bool east, int x, int z)>> kitInnerEdges = new();
 
         string ThemeCode => Arena switch { CornArena => "CRN", TempleArena => "TPL", LibraryArena => "LIB", _ => "GDN" };
 
-        /// <summary>The art key of one of this look's kit pieces.</summary>
+        /// <summary>Art key of one of this look's kit pieces</summary>
         string Kit(string piece) => $"{PartyArt.MazeKitPrefix}{ThemeCode}_{piece}";
 
         bool KitHas(string piece) => ArenaKit.HasModel(Kit(piece));
 
         bool KitWallsReady => KitHas("WallA") && KitHas("NodeEnd");
 
-        /// <summary>A box a car hits and nothing shows.</summary>
+        /// <summary>A box a car hits and nothing shows</summary>
         static GameObject Solid(Transform parent, string name, Vector3 middle, Vector3 size, Quaternion? rotation = null)
         {
             var go = new GameObject(name);
@@ -57,7 +57,7 @@ namespace CarParty.Modes
 
         bool GridCell(int x, int z) => x >= 0 && z >= 0 && x < N && z < N && !kitBlocks.Contains(new Vector2Int(x, z));
 
-        /// <summary>A grid edge with a wall that shows: closed, with a cell of a region on at least one side (not between two diagonal blocks or a block and the outside).</summary>
+        /// <summary>A closed grid edge with a cell of a region on at least one side</summary>
         bool KitWall(bool east, int x, int z)
         {
             if (east)
@@ -74,7 +74,7 @@ namespace CarParty.Modes
 
         static int TurnArms(int arms, int quarters) => ((arms << quarters) | (arms >> (4 - quarters))) & 15;
 
-        /// <summary>The segment variant of a wall, alike in all eight regions: from its template index, or (other walls) from where it sits in the template.</summary>
+        /// <summary>Segment variant of a wall, alike in all eight regions</summary>
         string KitSegment(int hash)
         {
             uint h = (uint)hash * 2654435761u;
@@ -84,7 +84,7 @@ namespace CarParty.Modes
             return KitHas(piece) ? Kit(piece) : Kit("WallA");
         }
 
-        /// <summary>One hash for an edge's midpoint and its seven images in the other regions (the smallest of the eight, in half cells).</summary>
+        /// <summary>One hash for an edge's midpoint and its seven images in the other regions</summary>
         int KitEdgeHash(bool east, int x, int z)
         {
             Vector2 p = east ? new Vector2(x - Q, z + 0.5f - Q) : new Vector2(x + 0.5f - Q, z - Q);
@@ -109,7 +109,7 @@ namespace CarParty.Modes
             for (int region = 0; region < Regions; region++)
                 for (int i = 0; i < Q; i++)
                     kitBlocks.Add(MapCell(new Vector2Int(i, i), region));
-            // the temple's door posts stand at both ends of each doorway, in place of the node there
+            // the temple's door posts stand at both ends of each doorway, in place of the node
             if (Arena == TempleArena)
                 foreach (var gate in mazeTempleGates)
                 {
@@ -124,7 +124,7 @@ namespace CarParty.Modes
                 }
         }
 
-        /// <summary>A breakable inner wall: its collider (the piece kept for smashing) with the kit's segment inside.</summary>
+        /// <summary>A breakable inner wall: its collider with the kit's segment inside</summary>
         GameObject KitInnerWall(bool east, int x, int z, int index, Vector3 size)
         {
             Vector3 at = EdgeWorld(east, x, z);
@@ -135,7 +135,7 @@ namespace CarParty.Modes
             return wall;
         }
 
-        /// <summary>The fixed walls' segments (boundary, region borders; their colliders are the long runs) and every corner's node.</summary>
+        /// <summary>The fixed walls' segments and every corner's node</summary>
         void KitFixedWalls(Dictionary<(bool east, int x, int z), int> innerEdges)
         {
             var fixedWalls = new GameObject("KitWalls").transform;
@@ -153,7 +153,7 @@ namespace CarParty.Modes
                     KitNode(i, j);
         }
 
-        /// <summary>The node piece for corner (i, j) as its walls stand now (none with no wall, or where a door post stands).</summary>
+        /// <summary>Node piece for corner (i, j) as its walls stand now (none with no wall or a door post)</summary>
         void KitNode(int i, int j)
         {
             var corner = new Vector2Int(i, j);
@@ -175,7 +175,7 @@ namespace CarParty.Modes
                 }
         }
 
-        /// <summary>Exit mark and the two beacons beside the gap.</summary>
+        /// <summary>Exit mark and the two beacons beside the gap</summary>
         void KitExit(Vector2Int exit, Vector2 outward, Vector3 mark)
         {
             Vector3 out3 = new(outward.x, 0f, outward.y);
@@ -186,12 +186,12 @@ namespace CarParty.Modes
             for (int end = 0; end <= 1; end++)
             {
                 Vector3 corner = east ? CornerWorld(line, exit.y + end) : CornerWorld(exit.x + end, line);
-                // just clear of the node pier and its leaves, on the outside
+                // clear of the node pier and its leaves, outside
                 ArenaKit.Place(wallRoot, Kit("ExitBeacon"), corner + out3 * KitBeaconOut, turn);
             }
         }
 
-        /// <summary>Every machine, after a smashed wall's pieces are gone: debris in each region and the nodes at its ends picked again.</summary>
+        /// <summary>Every machine, after a smashed wall's pieces are gone: debris and the end nodes picked again</summary>
         void KitBreak(int index)
         {
             if (!wallRoot || kitEast == null || !kitInnerEdges.TryGetValue(index, out var edges)) return;
@@ -207,7 +207,7 @@ namespace CarParty.Modes
             kitInnerEdges.Remove(index);
         }
 
-        /// <summary>The floor's collider and its tiles (edges on cell lines), unturned.</summary>
+        /// <summary>Floor collider and tiles (edges on cell lines), unturned</summary>
         void KitFloor(float span)
         {
             Solid(floorRoot, "Floor", center - Vector3.up * 0.5f, new Vector3(span, 1f, span));
@@ -223,7 +223,7 @@ namespace CarParty.Modes
                 }
         }
 
-        /// <summary>A square wall <paramref name="half"/> out from the middle: colliders and the kit's rim segments (inner face toward the maze) with corner caps.</summary>
+        /// <summary>A square wall <paramref name="half"/> out from the middle: colliders and the kit's rim segments with corner caps</summary>
         void KitRim(Transform parent, float half, float height)
         {
             int count = Mathf.Max(1, Mathf.RoundToInt(half * 2f / KitRimLength));
@@ -241,7 +241,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The garden's dead ends: a fountain, a topiary or a bench against the end wall, same cells in every region (only with the kit's pieces).</summary>
+        /// <summary>Garden dead ends: fountain, topiary or bench against the end wall, same cells in every region</summary>
         void GardenDecor()
         {
             var props = new List<(string piece, Vector3 size)>();
@@ -263,7 +263,7 @@ namespace CarParty.Modes
                 {
                     Vector3 world = CellWorld(MapCell(cell, region));
                     Vector3 toOpen = (CellWorld(MapCell(cell + open, region)) - world).normalized;
-                    // back against the end wall's face (3 m from the cell's middle)
+                    // against the end wall's face (3 m from the cell's middle)
                     Vector3 at = world - toOpen * (cellSize * 0.5f - wallThickness * 0.5f - size.z * 0.5f - 0.15f);
                     ArenaKit.Box(wallRoot, piece, at + Vector3.up * size.y * 0.5f, size, new Color(0.6f, 0.6f, 0.55f),
                         Quaternion.LookRotation(toOpen), art: Kit(piece));

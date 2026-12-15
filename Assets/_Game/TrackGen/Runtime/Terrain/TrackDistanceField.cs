@@ -122,9 +122,6 @@ namespace CarParty.TrackGen
     /// <summary>Last say over the land's heights near the road: runs after the banks, smoothing, rain and flat zones.</summary>
     public interface ITerrainShaper
     {
-        /// <param name="field">The track's distance field, as the heights' grid.</param>
-        /// <param name="heights">Local y per grid point, [z, x]; change in place.</param>
-        /// <param name="hills">The bare land's height at a local x/z, without the track.</param>
         void Shape(TrackDistanceField field, float[,] heights, Func<Vector2, float> hills);
     }
 
@@ -145,13 +142,13 @@ namespace CarParty.TrackGen
     {
         public struct Cell
         {
-            public int segment;     // first sample of the segment, -1 if out of reach
-            public float t;         // along it, 0..1
+            public int segment;
+            public float t;
             public float lateral;   // m, + right
             public float beyond;    // past the barrier, m, negative inside
-            public float surfaceY;  // at the barrier foot when outside
+            public float surfaceY;
             public float pastRoad;  // past the road edge, m, negative on the road
-            public BandType band;   // None past the last band
+            public BandType band;
 
             // runner-up claim from another part of the track (hairpin legs), -1 if none; their banks blend
             public int segment2;
@@ -162,7 +159,7 @@ namespace CarParty.TrackGen
         public const float OtherPart = 60f;
 
         public readonly int resolution;
-        public readonly Vector2 origin;     // grid point (0,0)
+        public readonly Vector2 origin;
         public readonly Vector2 size;
         public readonly Cell[] cells;        // [z * resolution + x]
 
@@ -209,7 +206,6 @@ namespace CarParty.TrackGen
                 Horizontal(a.right, out var ra, out float slopeA);
                 Horizontal(b.right, out var rb, out float slopeB);
 
-                // cheap projection check throws out the box's cells that belong to neighbouring segments
                 float segmentLength = Mathf.Sqrt(len2);
                 float endSlack = (0.6f * segmentLength + 0.06f * extent + 0.5f) / segmentLength;
 
@@ -241,7 +237,7 @@ namespace CarParty.TrackGen
                         Vector2 c = p0 + d * t;
                         Vector2 right = Vector2.Lerp(ra, rb, t).normalized;
                         float lateral = Vector2.Dot(q - c, right);
-                        // off the end belongs to the neighbour, unless in the outer-bend wedge (samples turn a few degrees: tan 3° ≈ 0.05)
+                        // off the end is the neighbour's, except in the outer-bend wedge (tan 3° ≈ 0.05)
                         float alongOff = (q - c - right * lateral).magnitude;
                         if (alongOff > 0.6f * Mathf.Sqrt(len2) + 0.06f * Mathf.Abs(lateral) + 0.5f) continue;
 

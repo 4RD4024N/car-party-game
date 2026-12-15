@@ -63,7 +63,7 @@ Shader "CarParty/Mine Sand"
             }
             half4 Frag(Varyings v) : SV_Target
             {
-                // world-space projection keeps terrain chunk seams continuous
+                // world-space projection keeps chunk seams continuous
                 float2 p = v.positionWS.xz;
                 float broad = Noise(p * 0.055);
                 float mid = Noise(p * 0.31);
@@ -74,7 +74,7 @@ Shader "CarParty/Mine Sand"
                 {
                     float2 uv = p / 3.0;
                     float2 dx = ddx(uv), dy = ddy(uv);
-                    // two shifted copies blended at large scale hide tiling
+                    // hides tiling
                     float blend = smoothstep(0.25, 0.75, Noise(p * 0.075 + 7.3));
                     float2 uvB = uv + float2(0.37, 0.61);
                     half3 albedoA = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceAlbedo, sampler_SurfaceAlbedo, uv, _SurfaceIndex, dx, dy).rgb;
@@ -126,7 +126,7 @@ Shader "CarParty/Mine Sand"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            // same material buffer as the forward pass (SRP Batcher)
             CBUFFER_START(UnityPerMaterial)
                 float4 _SandColor, _DeepColor;
                 float _Smoothness, _SurfaceIndex, _HasSand, _NormalStrength;
@@ -148,7 +148,7 @@ Shader "CarParty/Mine Sand"
             #pragma fragment MapDepthFrag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            // same material buffer as the forward pass (SRP Batcher)
             CBUFFER_START(UnityPerMaterial)
                 float4 _SandColor, _DeepColor;
                 float _Smoothness, _SurfaceIndex, _HasSand, _NormalStrength;

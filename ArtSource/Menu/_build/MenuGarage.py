@@ -78,7 +78,6 @@ MATS = {}
 # Unity's FBX material import keeps colour, smoothness (1 - roughness), emission and both textures, and drops metallic to 0:
 # MenuGarageLinker puts metallic back from the table the report lists under "metallic_materials".
 MAT_SPECS = {
-    # building
     "M_Concrete_Floor": ("#FFFFFF", 0.5, 0.0, None, 0, "T_GarageFloor", 1, "T_GarageFloor_N"),
     "M_Concrete_Raw": ("#77736C", 0.9, 0.0, None, 0, None, 1),
     "M_Wall_Blockwork": ("#FFFFFF", 0.8, 0.0, None, 0, "T_GarageWall", 1, "T_GarageWall_N"),
@@ -90,7 +89,6 @@ MAT_SPECS = {
     "M_Asphalt": ("#2A2A2D", 0.92, 0.0, None, 0, None, 1),
     "M_NightSky": ("#0B1328", 1.0, 0.0, "#132044", 1.0, None, 1),
     "M_Hedge": ("#1C2B1E", 0.95, 0.0, None, 0, None, 1),
-    # metals
     "M_Steel": ("#A9AEB4", 0.3, 1.0, None, 0, None, 1),
     "M_Steel_Dark": ("#4A4D52", 0.48, 0.85, None, 0, None, 1),
     "M_Steel_TreadPlate": ("#8E9398", 0.42, 0.9, None, 0, None, 1, "T_TreadPlate_N"),
@@ -98,7 +96,6 @@ MAT_SPECS = {
     "M_Chrome": ("#D8DBDE", 0.12, 1.0, None, 0, None, 1),
     "M_Brass": ("#B8923E", 0.35, 1.0, None, 0, None, 1),
     "M_RollerDoor": ("#9AA0A5", 0.42, 0.85, None, 0, None, 1),
-    # painted metal (smooth paint, no metal showing)
     "M_PaintedMetal_Red": ("#A3241C", 0.36, 0.0, None, 0, None, 1),
     "M_PaintedMetal_Grey": ("#5A5F66", 0.5, 0.0, None, 0, None, 1),
     "M_PaintedMetal_Charcoal": ("#2B2E33", 0.55, 0.0, None, 0, None, 1),
@@ -110,7 +107,6 @@ MAT_SPECS = {
     "M_PaintedMetal_Blue": ("#3A5A7A", 0.42, 0.0, None, 0, None, 1),
     "M_PaintedMetal_Black": ("#1E1F22", 0.45, 0.0, None, 0, None, 1),
     "M_PaintedMetal_White": ("#D9D9D4", 0.45, 0.0, None, 0, None, 1),
-    # rubber, plastic, glass
     "M_Rubber": ("#1B1B1D", 0.88, 0.0, None, 0, None, 1),
     "M_Rubber_Tread": ("#19191B", 0.92, 0.0, None, 0, None, 1, "T_TyreTread_N"),
     "M_Plastic_Black": ("#18181A", 0.42, 0.0, None, 0, None, 1),
@@ -125,7 +121,6 @@ MAT_SPECS = {
     "M_Oil": ("#0B0907", 0.06, 0.0, None, 0, None, 1),
     "M_Cable": ("#151517", 0.6, 0.0, None, 0, None, 1),
     "M_Foam": ("#25272B", 0.98, 0.0, None, 0, None, 1),
-    # wood, paper, cloth
     "M_Wood_Planks": ("#FFFFFF", 0.62, 0.0, None, 0, "T_WoodPlanks", 1),
     "M_Wood_Dark": ("#FFFFFF", 0.58, 0.0, None, 0, "T_WoodDark", 1),
     "M_Wood_Handle": ("#B98A52", 0.5, 0.0, None, 0, None, 1),
@@ -144,7 +139,6 @@ MAT_SPECS = {
     "M_Fabric_Rug": ("#FFFFFF", 0.98, 0.0, None, 0, "T_Rug", 1),
     "M_Plant": ("#3E6B3A", 0.7, 0.0, None, 0, None, 1),
     "M_Terracotta": ("#A65A3A", 0.85, 0.0, None, 0, None, 1),
-    # light
     "M_Emissive_Strip": ("#FFF1DC", 0.4, 0.0, "#FFE4C0", 8.0, None, 1),
     "M_Emissive_Bulb": ("#FFE2B0", 0.4, 0.0, "#FFC878", 10.0, None, 1),
     "M_Emissive_ExitSign": ("#2FCF6A", 0.4, 0.0, "#2FE070", 4.0, None, 1),
@@ -154,7 +148,6 @@ MAT_SPECS = {
     "M_Emissive_Radio": ("#FFB648", 0.4, 0.0, "#FFA030", 3.0, None, 1),
     "M_Emissive_Led_Green": ("#3CFF7A", 0.4, 0.0, "#30FF70", 4.0, None, 1),
     "M_Emissive_Window": ("#FFD9A0", 0.4, 0.0, "#FFC070", 2.5, None, 1),
-    # what the game takes over by name
     "M_Screen_Online": ("#0A0F14", 0.15, 0.0, "#183452", 1.0, None, 1),
     "M_Screen_Settings": ("#0A0F14", 0.15, 0.0, "#183452", 1.0, None, 1),
     "M_Screen_Stats": ("#0A0F14", 0.15, 0.0, "#183452", 1.0, None, 1),
@@ -227,7 +220,7 @@ def newell(pts):
 class MB:
     def __init__(self, name):
         self.name, self.v, self.f = name, [], []
-        self.soft = set()           # vertices the weighted normals leave alone (cushions: plain smooth shading)
+        self.soft = set()
 
     def vert(self, p):
         self.v.append(B(p))
@@ -748,7 +741,6 @@ def main():
     desk = P.workbench()
     P.props()
 
-    # ---- contract empties
     empty("Car_Lift", (0, 0, 0), (0, 0, 1), info={"car_box": [2.0, 4.8]})
     tanf = math.tan(math.radians(FOV_V) / 2)
 
@@ -771,9 +763,7 @@ def main():
         "CarRoof": ((-2.0, 2.75, 2.3), (0.0, 1.2, -0.15)),
         "CarSide": ((4.1, 0.85, 0.0), (0.0, 0.6, 0.0)),
         "CarFront": ((3.2, 1.3, 4.4), (0.0, 0.55, 0.3)),
-        # the whole trophy wall; the trophy slots face this camera
         "StatsWall": ((ROOM_X - 3.4, 1.55, -1.45), (ROOM_X - 0.1, 1.35, -1.45)),
-        # past the exit door, inside the white light
         "ExitThrough": ((5.2, 1.55, ROOM_Z1 + WALL_T + 1.6), (5.2, 1.45, EXIT_BOX[3])),
     }
     for nm, (p, t) in cams.items():
@@ -818,12 +808,10 @@ def main():
         up = (0, 0, 1) if abs(fwd[1]) > 0.9 else (0, 1, 0)
         empty("Lamp_%d" % i, L["pos"], fwd, up, info={k: v for k, v in L.items() if k not in ("pos",)})
 
-    # everything outside that is not the building: one node the game can hide
     outside = empty("Outside_Set", (0, 0, 0), info={"children": ["Set_Exterior", "Lamp_11"]})
     for ob in (OBJS["Set_Exterior"], EMPTIES["Lamp_11"][0]):
         place(ob, ob.matrix_world.copy(), outside)
 
-    # ---- save, export, report
     bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
     bpy.ops.object.select_all(action="DESELECT")
     for o in COLL.objects:
@@ -938,7 +926,6 @@ def report(roller, drawers, footprint, textures):
 def render(outdir):
     os.makedirs(outdir, exist_ok=True)
     sc = bpy.context.scene
-    # placeholder car so the framing can be judged
     mb = MB("_PreviewCar")
     pillow(mb, (0, 0.5, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), 1.0, 0.33, 2.3, "M_PaintedMetal_Blue", r=0.12, k=3)
     pillow(mb, (0, 1.06, -0.15), (1, 0, 0), (0, 1, 0), (0, 0, 1), 0.82, 0.25, 1.1, "M_Glass_Dark", r=0.15, k=3)
@@ -978,7 +965,6 @@ def render(outdir):
     except Exception:
         pass
     sc.view_settings.view_transform = "AgX" if "AgX" in [i.name for i in bpy.types.ColorManagedViewSettings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
-    # preview poses: drawer 2 out, exit door at 60 degrees
     dr = OBJS["Drawer_2"]
     dr.matrix_world = Matrix.Translation(B((0, 0, -DRAWER_TRAVEL))) @ dr.matrix_world
     de = OBJS["Door_Exit"]
@@ -1021,7 +1007,6 @@ def render(outdir):
         elif nm != "Exterior":
             node_shot(nm)
     if "Exterior" in names:
-        # from the lobby, with the outside set hidden
         for ob in OBJS["Set_Exterior"], EMPTIES["Outside_Set"][0]:
             ob.hide_render = True
         OBJS["ExitLight"].hide_render = True

@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// The ice fjord's life (Map_Football_Fjord), looks only, timed on the server clock: snow, icebreaker smoke, searchlight and radar, chimneys, penguins, aurora.
-    /// </summary>
+    /// <summary>Ice fjord life (Map_Football_Fjord), looks only, on the server clock.</summary>
     public class FootballIceAmbience : MonoBehaviour
     {
         [Header("Ship")]
@@ -51,7 +49,6 @@ namespace CarParty.Fx
         {
             if (searchlight) searchlightBase = searchlight.rotation;
             if (radar) radarBase = radar.rotation;
-            // Two files of penguins on opposite sides of the rink, a body and a half apart.
             penguinAt = new float[penguins.Length];
             float perimeter = Perimeter;
             for (int i = 0; i < penguins.Length; i++)
@@ -85,7 +82,6 @@ namespace CarParty.Fx
             }
         }
 
-        // A point on the rounded rectangle (this object's space, XZ) at arc length s, and the way along it there.
         (Vector3 point, Vector3 along) PathAt(float s)
         {
             float a = Mathf.Max(0f, path.x - path.z), b = Mathf.Max(0f, path.y - path.z), r = path.z;

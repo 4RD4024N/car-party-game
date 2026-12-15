@@ -217,7 +217,6 @@ namespace CarParty.EditorTools
                 return best;
             }
 
-            // the links and their markers
             var links = roots.SelectMany(r => r.GetComponentsInChildren<MapLinks>(true)).FirstOrDefault();
             Transform[] Linked(string field, bool array)
             {
@@ -241,7 +240,7 @@ namespace CarParty.EditorTools
             Vector3 red = redBase[0].position, blue = blueBase[0].position;
             if (red.x >= blue.x) Fail("red's base is not on the -x side");
 
-            // the bots' map, as BotGrid builds it: 2.5 m cells, the floor nearest the centre's height, shut where a car's capsule meets something, linked over small steps
+            // the bots' map as BotGrid builds it: 2.5 m cells, shut where a car's capsule meets something
             const float cell = 2.5f, carRadius = 0.95f, stepUp = 1.1f, floorBand = 6f;
             var min = origin - CtfLandBotArea * 0.5f;
             int w = Mathf.CeilToInt(CtfLandBotArea.x / cell), d = Mathf.CeilToInt(CtfLandBotArea.z / cell);
@@ -328,7 +327,6 @@ namespace CarParty.EditorTools
                 Fail($"{cutOff} drivable cells are cut off from the bases, such as " + string.Join(" ", lost.Where((_, k) => k % Mathf.Max(1, lost.Count / 14) == 0).Select(i => $"{Centre(i) - origin:F0}")));
             }
 
-            // bases and starts
             void OnGround(Transform mark)
             {
                 float y = Ground(mark.position);
@@ -400,7 +398,6 @@ namespace CarParty.EditorTools
             if (lowest < -6f || highest > 12f) Fail("ground outside the heights the mode plays at");
             if (overhung > seen.Count / 40) Fail("the drop height disagrees with the floor in many places");
 
-            // loose things: a body, a collider, a network id and a sound each, resting on the ground, none at a base or a start
             var loose = all.Where(t => t.name.StartsWith("BRK_")).ToList();
             int badLoose = 0;
             foreach (var t in loose)

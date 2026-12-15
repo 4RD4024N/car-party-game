@@ -7,8 +7,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>Settings in the garage: the camera first stops in front of the tool chest, a category's name on each drawer.
-    /// Picking one opens it and the camera goes down into its tray (the page); Escape shuts it and steps back to the chest.</summary>
+    /// <summary>Settings in the garage: a category per tool chest drawer, the camera goes down into the open one's tray.</summary>
     public partial class GameUI
     {
         VisualElement chestLabels;

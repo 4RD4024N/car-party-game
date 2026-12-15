@@ -1,12 +1,12 @@
-// the countryside race tracks' land, shared by the terrain (RaceTerrain) and the verges and gravel beside the road (RaceGround):
-// grass, dirt, rock and snow worked out from the world position alone, so a verge and the land beside it agree. Reads the
+// the race tracks' land, shared by the terrain (RaceTerrain) and the verges and gravel (RaceGround):
+// grass, dirt, rock and snow from the world position alone, so a verge and the land beside it agree. Reads the
 // material's _GrassLush, _GrassDry, _GrassDark, _DirtColor, _RockColor, _RockDark, _FlowerColor, _DryAmount, _Flowers,
 // _Strata, _Lichen, _Snow, _SnowLine: declare them in the CBUFFER, then include this after RaceShared.hlsl.
 #ifndef CARPARTY_RACE_GROUND_INCLUDED
 #define CARPARTY_RACE_GROUND_INCLUDED
 
-// grass: dry and lush drifts tens of metres wide, darker patches, clumps, blades near; meadow flowers as dots near and a tint
-// far. `fine` and `mid` are how much of the 10 cm and 1 m detail the pixel can hold.
+// grass: dry and lush drifts, darker patches, clumps, blades near; meadow flowers as dots near and a tint
+// far. `fine` and `mid` are how much of the 10 cm and 1 m detail the pixel can hold
 float3 RaceGrassColour(float2 w, float fine, float mid, out float height)
 {
     float drift = MapFbm(w * (1.0 / 60.0) + 3.7);

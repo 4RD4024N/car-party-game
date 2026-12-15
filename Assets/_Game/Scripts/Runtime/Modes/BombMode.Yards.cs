@@ -4,8 +4,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The bomb's scrapyard and quarry arenas, built in code like the factory (BombMode.Arena.cs), same size and start rings.
-    /// The scrapyard's magnet blocks and the quarry's rolling boulders are arena hazards.
+    /// The scrapyard and quarry arenas, built in code like the factory (BombMode.Arena.cs).
     /// </summary>
     public partial class BombMode
     {
@@ -18,7 +17,7 @@ namespace CarParty.Modes
             new(0.69f, 0.23f, 0.18f), new(0.18f, 0.37f, 0.62f), new(0.24f, 0.48f, 0.29f), new(0.85f, 0.85f, 0.82f), new(0.85f, 0.7f, 0.19f),
         };
 
-        // 10 m wall pieces round the arena (model repeats, not stretched), facing the middle
+        // 10 m wall pieces round the arena, facing the middle
         void PieceWalls(string art, float thickness, float height, Color color)
         {
             for (int side = 0; side < 4; side++)
@@ -30,7 +29,7 @@ namespace CarParty.Modes
                 {
                     float s = -70f + k * 10f;
                     Vector3 middle = center + outward * (Half + thickness * 0.5f) + sideways * s;
-                    // every other piece slimmer and lower so the 5 cm overlap shows one face, not two
+                    // every other piece slimmer and lower: 5 cm overlap shows one face
                     float inset = k % 2 == 0 ? 0f : 0.03f;
                     ArenaKit.Box(arenaRoot, "Wall", middle + Vector3.up * (height - inset) * 0.5f, new Vector3(thickness - inset, height - inset, 10.05f), color, along, art: art);
                 }

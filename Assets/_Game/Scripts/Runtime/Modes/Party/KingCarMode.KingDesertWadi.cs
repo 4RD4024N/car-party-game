@@ -5,8 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Çöl Kalesi: a 2 m deep dry river bed between the castles, four ramps out, a humped bridge over the middle.
-    /// Numbers come from ArtSource/Maps/_build/KingDesertWadiLayout.py (<see cref="KingDesertWadiData"/>).</summary>
+    /// <summary>Çöl Kalesi: a 2 m deep dry river bed between the castles, four ramps, a humped bridge. Numbers from ArtSource/Maps/_build/KingDesertWadiLayout.py (<see cref="KingDesertWadiData"/>)</summary>
     public partial class KingCarMode
     {
         void BuildKingDesertWadi()
@@ -32,7 +31,7 @@ namespace CarParty.Modes
                 new Color(0.72f, 0.58f, 0.42f), 1.05f);
         }
 
-        // one surface from the model's rows (field, banks, bed, ramps); a slab under it for anything falling through
+        // one surface from the model's rows; a slab under it for anything falling through
         void WadiGround(KingDesertWadiRig rig)
         {
             var rows = KingDesertWadiData.Rows;
@@ -68,7 +67,7 @@ namespace CarParty.Modes
             ground.transform.SetParent(root, false);
             ground.transform.position = center;
             ground.AddComponent<MeshFilter>().sharedMesh = mesh;
-            // plain sand like the courtyards' floors (what the tyres read); shown only if the model is missing
+            // plain sand like the courtyards' floors; shown only if the model is missing
             var plain = ground.AddComponent<MeshRenderer>();
             plain.sharedMaterial = ArenaKit.Lit(Sand);
             ground.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -89,7 +88,7 @@ namespace CarParty.Modes
             return box;
         }
 
-        // outer wall laid piece to piece, cross walls so no two tops share a corner, then the shell
+        // outer wall piece to piece, cross walls so no two tops share a corner, then the shell
         void WadiWalls()
         {
             WadiWallRun(At(-HalfX - 0.75f, 0f), HalfZ * 2f + 3f, true);
@@ -163,7 +162,7 @@ namespace CarParty.Modes
                 parapetTop = KingDesertWadiData.BridgeParapetTop;
             bool modelled = ArenaKit.HasModel("KingDesertWadiBridge");
 
-            // plain boxes only if the model is missing: span, parapets, a wedge at each foot into the ground
+            // boxes only if the model is missing
             void Solid(string name, Vector3 at, Vector3 size, Quaternion turn)
             {
                 ArenaKit.Box(root, name, at, size, Adobe, turn).GetComponent<Renderer>().enabled = !modelled;
@@ -215,7 +214,7 @@ namespace CarParty.Modes
                     new Color(0.49f, 0.45f, 0.42f), Quaternion.Euler(0f, Mathf.Abs(rock.x * 41f + rock.y * 17f) % 360f, 0f), art: "KingDesertWadiRock");
         }
 
-        // trunk to hit; the tree on a foot of its own so the wind can lean it
+        // trunk to hit; the tree on its own foot so the wind can lean it
         void WadiPalm(KingDesertWadiRig rig, float x, float z)
         {
             ArenaKit.Box(root, "Trunk", At(x, z, 3.49f), new Vector3(0.8f, 7f, 0.8f), Bark).GetComponent<Renderer>().enabled = false;
@@ -263,7 +262,7 @@ namespace CarParty.Modes
                 }
         }
 
-        /// <summary>Road graph: points across the wadi lie further apart than NavReach, so only the ramps link out of the bed.</summary>
+        /// <summary>Road graph: points across the wadi lie beyond NavReach, so only the ramps link out of the bed</summary>
         BotNavGraph KingDesertWadiNavigation()
         {
             Physics.SyncTransforms();
@@ -272,7 +271,7 @@ namespace CarParty.Modes
             return new BotNavGraph(points, KingDesertWadiData.NavReach);
         }
 
-        /// <summary>Reset key: back on its wheels at the level it is on (bed, bridge deck, field), above the bank's top over a bank.</summary>
+        /// <summary>Reset key: back on its wheels at the level it is on, above the bank's top over a bank</summary>
         void KingDesertWadiRespawn(NetworkPlayer player)
         {
             Vector3 position = player.transform.position;

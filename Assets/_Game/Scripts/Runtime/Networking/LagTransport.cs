@@ -5,13 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Editor and dev builds: wraps a non-Steam transport (direct IP, Multiplayer Play Mode) and holds what it sends and
-    /// receives for half of <see cref="NetSim.LagMs"/> each way, so two instances on one PC play as over a real link.
-    /// Unreliable packets this machine sends are dropped at <see cref="NetSim.LossPercent"/> (an incoming packet's delivery
-    /// is unknown here); reliable ones never, as nothing here resends.
-    /// With no lag set it passes straight through.
-    /// </summary>
+    /// <summary>Dev: wraps a non-Steam transport and delays what it sends and receives by half of <see cref="NetSim.LagMs"/> each way; drops unreliable sends at <see cref="NetSim.LossPercent"/>. No lag set: passes straight through</summary>
     public sealed class LagTransport : NetworkTransport
     {
         struct Outgoing

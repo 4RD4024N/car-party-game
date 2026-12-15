@@ -5,9 +5,8 @@ namespace CarParty.Modes
 {
     /// <summary>
     /// The bomb's modelled arenas: each of mapScenes is one more after the four built in code. The first is Fişekhane
-    /// (Map_Bomb_Fisekhane, built in the editor, land a generated terrain): a fireworks works on a hilltop, 144 m across,
-    /// middle at <see cref="FisekhaneCenter"/>. The mode only takes the bots' road points from the scene (MapLinks,
-    /// <see cref="modelledNav"/>). Cars start on the ring road; no arena hazard.
+    /// (Map_Bomb_Fisekhane): a fireworks works on a hilltop, 144 m across, middle at <see cref="FisekhaneCenter"/>.
+    /// The mode only takes the bots' road points from the scene (<see cref="modelledNav"/>).
     /// </summary>
     public partial class BombMode
     {

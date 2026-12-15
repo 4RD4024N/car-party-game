@@ -80,7 +80,6 @@ namespace CarParty.Fx
 
         void Apply()
         {
-            // overshoot pop-up, swells and fades when dropped
             float pop = age < 0.2f ? (1f - (1f - age / 0.2f) * (1f - age / 0.2f) * (1f - age / 0.2f)) * 1.06f
                 : Mathf.Lerp(1.06f, 1f, Mathf.SmoothStep(0f, 1f, (age - 0.2f) / 0.2f));
             float fade = 1f;

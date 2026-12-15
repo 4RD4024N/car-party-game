@@ -1,9 +1,7 @@
-// A power-up box's shell (the combat race's pickups): the model's own palette colours, lit, with the power inside showing:
-// its edges glow in the box's colour (_BaseColor, set per box) and bands of light climb it, breathing slowly.
-// A fake box (_Fake 1) is the same but for two tells a careful eye can catch: its bands run down, not up, and every couple
-// of seconds its glow stutters.
-// A mine wears it too (_Mine 1): its own colours unpainted, and a warning light of _GlowColor that beats (_Beat 0..1, set
-// each frame by the game: faster the nearer a car is).
+// power-up box shell (combat race pickups): model's palette colours, lit, power showing inside
+// edges glow in _BaseColor (per box), slow breathing bands of light climb it
+// fake box (_Fake 1): bands run down, glow stutters every couple of seconds
+// mine (_Mine 1): unpainted colours, _GlowColor warning light beating (_Beat 0..1, set per frame, faster nearer a car)
 Shader "CarParty/Fx Pickup"
 {
     Properties
@@ -80,12 +78,11 @@ Shader "CarParty/Fx Pickup"
                 float way = _Fake > 0.5 ? -1.0 : 1.0;
                 half band = pow(0.5 + 0.5 * sin((i.uvHeight.z * _Bands - _Time.y * _Speed * _Bands * way) * 6.2832), 10.0);
                 half breath = 0.78 + 0.22 * sin(_Time.y * 2.4);
-                // the fake's stutter: out for a blink, every 2.3 s
+                // fake's stutter: a blink every 2.3 s
                 float beat = frac(_Time.y / 2.3);
                 half stutter = _Fake * smoothstep(0.0, 0.02, beat) * (1.0 - smoothstep(0.05, 0.09, beat));
 
                 if (_Mine > 0.5)
-                    // the lamp on top and the light it throws over the casing, a faint ember between beats
                     rgb += _GlowColor.rgb * _Glow * (0.04 + _Beat * (0.3 + rim * 0.9 + saturate(n.y) * 0.5));
                 else
                     rgb += _BaseColor.rgb * _Glow * (rim * 1.1 + band * 0.8) * breath * (1.0 - 0.85 * stutter);
@@ -108,7 +105,7 @@ Shader "CarParty/Fx Pickup"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            // same material buffer as the forward pass (SRP Batcher)
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
@@ -132,7 +129,7 @@ Shader "CarParty/Fx Pickup"
             #pragma fragment MapDepthFrag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            // same material buffer as the forward pass (SRP Batcher)
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
@@ -156,7 +153,7 @@ Shader "CarParty/Fx Pickup"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            // same material buffer as the forward pass, so the SRP Batcher takes every pass
+            // same material buffer as the forward pass (SRP Batcher)
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor;

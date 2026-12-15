@@ -6,11 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Dev network simulator. Acts on this machine only: half the lag on what it sends, half on what it receives, so every
-    /// link of this machine gets <see cref="LagMs"/> more round trip. Steam links use Steam's own fake lag and loss; other
-    /// transports (direct IP, Multiplayer Play Mode) go through <see cref="LagTransport"/>. Builds take <c>-netlag 150 -netloss 2</c>.
-    /// </summary>
+    /// <summary>Dev network simulator for this machine only: half of <see cref="LagMs"/> on what it sends, half on what it receives. Steam uses its own fake lag; other transports go through <see cref="LagTransport"/>. Builds take <c>-netlag 150 -netloss 2</c></summary>
     public static class NetSim
     {
         public static int LagMs { get; private set; }

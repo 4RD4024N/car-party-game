@@ -1,9 +1,7 @@
-// the Orbit arena's deck (TronMode.Map.Orbit.cs, the TronOrbitDeck model: floor, wall, apron, hull and masts in one mesh).
-// The floor inside the wall (flat, at the deck's height, within _DeckIn of the middle, measured as the map measures its hexagon)
-// is drawn here without textures: dark brushed metal panels on the model's own grid (_Panel metres, every other row half a panel
-// along), each a touch its own tone, thin glowing seams between them, faint scan lines, and a hexagon of light that runs out
-// from the middle now and then. Everything else keeps the models' palette (_BaseMap). Lit as any metal is, shadows and all, but
-// held down (_Ceiling): the cars' trails are the bright things here. _Centre (world) is set by the code
+// the Orbit arena's deck (TronMode.Map.Orbit.cs, TronOrbitDeck model: floor, wall, apron, hull and masts in one mesh)
+// the floor inside the wall (within _DeckIn of the middle, as the map measures its hexagon) is drawn here without textures:
+// brushed metal panels on a _Panel metre grid (alternate rows half offset), glowing seams, scan lines, a hexagon sweep
+// the rest keeps the model palette (_BaseMap); lit like metal but held down (_Ceiling) so trails stay brightest. _Centre (world) is set by the code
 Shader "CarParty/Tron Orbit Deck"
 {
     Properties
@@ -79,8 +77,7 @@ Shader "CarParty/Tron Orbit Deck"
                 return o;
             }
 
-            // a thin line's share of a pixel: reach metres from its middle, wide metres across, px the pixel's size there. It thins
-            // out to nothing far away instead of breaking into dots
+            // a thin line's share of a pixel: reach metres from its middle, wide across, px the pixel size there; fades out far away
             float Stripe(float reach, float wide, float px)
             {
                 float halfWide = wide * 0.5;
@@ -95,11 +92,9 @@ Shader "CarParty/Tron Orbit Deck"
                 float2 p = rel.xz;
                 float px = max(length(fwidth(p)) * 0.71, 1e-4);
 
-                // the map's hexagon: how far out along the three axes its sides face
                 float out3 = max(abs(p.x), max(abs(0.5 * p.x + 0.8660254 * p.y), abs(0.8660254 * p.y - 0.5 * p.x)));
                 float onDeck = step(0.9, n.y) * step(abs(rel.y), 0.2) * step(out3, _DeckIn);
 
-                // panels: rows along z, every other one half a panel along x
                 float2 q = p / max(_Panel, 0.01);
                 float rowAt = floor(q.y);
                 q.x -= frac(rowAt * 0.5);
@@ -111,7 +106,6 @@ Shader "CarParty/Tron Orbit Deck"
 
                 float tone = OrbitHash21(id + 0.5);
                 float turned = step(0.5, OrbitHash21(id + 17.5));
-                // brushing: long along the grain, fine across it; each layer gone before its lines are a pixel thin
                 float2 grain = turned > 0.5 ? p.yx : p.xy;
                 float coarse = OrbitNoise2(float2(grain.x * 0.3, grain.y * 9.0) + id * 3.7);
                 float fine = OrbitNoise2(float2(grain.x * 1.1, grain.y * 55.0) + id * 9.1);
@@ -120,7 +114,6 @@ Shader "CarParty/Tron Orbit Deck"
                 float wear = OrbitNoise2(p * 0.07 + 5.3);
 
                 half3 panel = _PanelColor.rgb * (1.0 + (tone - 0.5) * 2.0 * _Tone) * (0.92 + 0.16 * wear) * (1.0 + brush * 0.5);
-                // a soft dip toward the panel's edge, the seam itself a dark groove
                 panel *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.3, toSeam)) * saturate(1.0 - px * 3.0);
                 panel *= 1.0 - 0.75 * seam;
 
@@ -148,11 +141,9 @@ Shader "CarParty/Tron Orbit Deck"
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
 
-                // held down: the sun's glare on the metal never outshines a trail
                 float peak = max(color.r, max(color.g, color.b));
                 color.rgb *= 1.0 / (1.0 + max(peak - _Ceiling, 0.0) * 1.5);
 
-                // light: the seams, a spill of it either side, scan lines across the panels; all of it swells as the sweep passes
                 float behind = frac((_Time.y * _Sweep.x - out3) / max(_Sweep.y, 1.0)) * _Sweep.y;
                 float sweep = exp(-behind / max(_Sweep.z, 0.01)) * smoothstep(0.0, 0.6, behind) * _Sweep.w;
                 float toScan = abs(frac(p.y / max(_ScanPitch, 0.01)) - 0.5) * _ScanPitch;

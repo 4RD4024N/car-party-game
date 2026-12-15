@@ -307,7 +307,6 @@ def bot_path():
             y = y + off
         pts.append((x, y))
     pts = np.array(pts)
-    # resampled every 8 m
     seg = np.linalg.norm(np.roll(pts, -1, axis=0) - pts, axis=1)
     S = np.concatenate([[0], np.cumsum(seg)])
     total = S[-1]
@@ -481,7 +480,6 @@ def build_paint():
         x = START_X - back; y = SOUTH + lat
         for (a0, a1, b0, b1) in ((x - 3.2, x + 3.0, y - 1.7, y - 1.5), (x - 3.2, x + 3.0, y + 1.5, y + 1.7), (x + 2.8, x + 3.0, y - 1.5, y + 1.5)):
             dm.face([(a0, b0, Zd), (a1, b0, Zd), (a1, b1, Zd), (a0, b1, Zd)], YEL, hint=(0, 0, 1))
-    # skid marks: each on a road piece of its own, so none overlaps another
     rnd = random.Random(44)
     for i in range(N):
         if rnd.random() > 0.2:
@@ -648,7 +646,6 @@ def tank(x, wrecked=False, turret_yaw=0.0, rnd=None):
             if k == 1:
                 continue
             x.face([(x0, a[0], a[1]), (x1, a[0], a[1]), (x1, b[0], b[1]), (x0, b[0], b[1])], tr, away=((x0 + x1) / 2, 0, 0.6))
-        # road wheels: discs just proud of the track, up to the model's full 4 m
         for w in range(6):
             wy = -2.75 + w * 1.1
             n = 8
@@ -756,7 +753,6 @@ def hangar(x, y_dummy=None):
         vx, vz = p[0] - cx, p[1] - cz
         ln = math.hypot(vx, vz)
         return (p[0] - vx / ln * d, p[1] - vz / ln * d)
-    # skin: 10 m bays, camouflage on some
     bays = 8
     rnd = random.Random(21)
     for b in range(bays):
@@ -770,11 +766,9 @@ def hangar(x, y_dummy=None):
                 col = "e6e6e6" if k == 3 else RED
             mid = ((a[0] + c[0]) / 2, (y0 + y1) / 2, (a[1] + c[1]) / 2)
             x.face([(a[0], y0, a[1]), (c[0], y0, c[1]), (c[0], y1, c[1]), (a[0], y1, a[1])], col, away=(0, (y0 + y1) / 2, 3.0))
-            # inside: dark, 25 cm in
             ai, ci = inset(a, 0.25), inset(c, 0.25)
             x.face([(ai[0], y0, ai[1]), (ci[0], y0, ci[1]), (ci[0], y1, ci[1]), (ai[0], y1, ai[1])], "2a2a2e" if k not in (3, 4) else "1f1f24",
                    hint=(0 - mid[0], 0, 3.0 - mid[2]))
-    # ribs outside, 12 cm proud
     for b in range(bays + 1):
         yy = -HL + b * 10.0 + (0.0 if b else 0.18) - (0.18 if b == bays else 0.0)
         for k in range(len(arch) - 1):
@@ -809,7 +803,6 @@ def hangar(x, y_dummy=None):
         for k in range(nx):
             x0 = -9.65 + k * 19.3 / nx; x1 = x0 + 19.3 / nx
             x.box(x0, x1, min(yo, yo + s * 0.14), max(yo, yo + s * 0.14), 9.0, 9.7, YEL if k % 2 == 0 else BLK, skip=("-z", back) if k == 0 else ("-z", "-x", back))
-        # the big sliding doors, parked open against the wall, 20-34 cm out
         for sx in (-1, 1):
             x.box(min(sx * 10.0, sx * 18.4), max(sx * 10.0, sx * 18.4), min(yo + s * 0.2, yo + s * 0.34), max(yo + s * 0.2, yo + s * 0.34), 0.0, 8.6, STEEL[1], top=STEEL[3])
             for z_ in (1.2, 3.4, 5.6, 7.8):
@@ -1112,17 +1105,14 @@ def place_trolley_rails():
         half = ROAD_HW - 0.25
         for dx in (-0.22, 0.22):
             mb.face([(xr + dx - 0.05, SOUTH - half, Zr), (xr + dx + 0.05, SOUTH - half, Zr), (xr + dx + 0.05, SOUTH + half, Zr), (xr + dx - 0.05, SOUTH + half, Zr)], "b6bdc4", hint=(0, 0, 1))
-        # sleepers under them (the paint's 3 cm rung is left to the marks: none of those near here)
         for k in range(14):
             yy = SOUTH - half + 0.5 + k * (2 * half - 1.0) / 13
             mb.face([(xr - 0.42, yy - 0.09, 0.03), (xr + 0.42, yy - 0.09, 0.03), (xr + 0.42, yy + 0.09, 0.03), (xr - 0.42, yy + 0.09, 0.03)], "45331f", hint=(0, 0, 1))
-        # buffers at the road's edge: low, yellow, no collider
         for s in (-1, 1):
             X = W(mb)
             X.box(xr - 0.42, xr + 0.42, SOUTH + s * (half - 0.05) - 0.12, SOUTH + s * (half - 0.05) + 0.12, 0.0, 0.42 + 0.01 * r_, YEL, top=RED, skip=("-z",))
         mk("MK_TARGET_RAIL_%d_A" % (r_ + 1), (xr, SOUTH - half + 1.0, 0.04))
         mk("MK_TARGET_RAIL_%d_B" % (r_ + 1), (xr, SOUTH + half - 1.0, 0.04))
-        # one dummy on the first rail, two on the others (they never collide: they keep half a run apart)
         for d in range(1 if r_ == 0 else 2):
             name = "%d_%d" % (r_ + 1, d + 1)
             t = MB()
@@ -1155,7 +1145,6 @@ def place_tanks(rep):
             c = XF(col, xf_x, yc, 0.0, yaw)
             c.box(-2.02, 2.02, -4.03, 4.03, -1.0, 2.2, "808080", skip=())
     col.build("COL_CombatPoligon_tanks")
-    # hazard blocks at the rail so nothing reads as a gap
     return names
 
 def place_props(rep):
@@ -1278,7 +1267,6 @@ def place_props(rep):
         fl = MB()
         for s in (0, 1):
             fl.face([(0.08, 0.0 - s * 0.0, 0.0), (3.2, 0.0, 0.12), (3.2, 0.0, 1.5), (0.08, 0.0, 1.9)], RED, hint=(0, 1 if s == 0 else -1, 0)) if s == 0 else None
-        # thin: both sides, 2 cm apart
         fl.face([(0.08, -0.02, 0.0), (3.2, -0.02, 0.12), (3.2, -0.02, 1.5), (0.08, -0.02, 1.9)], "e63326", hint=(0, -1, 0))
         o = fl.build("DECO_CombatPoligonFlag_%d" % (k + 1), loc=(base[0], base[1], base[2] + 6.5))
         flags.append(o.name)

@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// Switches realtime point and spot lights in its scene off while every camera is far past their reach, and back on when one
-    /// comes near. Look only. A light some other script switches on or off by itself (a blinking warning) is left alone after that.
-    /// </summary>
+    /// <summary>Switches realtime lights off while every camera is far past their reach. A light another script toggles is left alone after that.</summary>
     public sealed class FarLightCull : MonoBehaviour
     {
         const float Margin = 45f, Every = 0.3f;

@@ -8,9 +8,7 @@ using Object = UnityEngine.Object;
 namespace CarParty.TrackGen.EditorTools
 {
     /// <summary>
-    /// The Gulf Night biome: a floodlit marina circuit at dusk. Its models come from Blender
-    /// (ArtSource/TrackGen/_build/gulf_venue.py, one FBX each in Biomes/GulfNight/Models); this makes their materials, the
-    /// painted run-off, sand and paving, the water, and the biome asset that ties them together.
+    /// The Gulf Night biome, a floodlit marina circuit at dusk. Models: ArtSource/TrackGen/_build/gulf_venue.py.
     /// </summary>
     public static class GulfNightKit
     {
@@ -122,8 +120,7 @@ namespace CarParty.TrackGen.EditorTools
         }
 
         /// <summary>
-        /// The Gulf Night pit buildings, curved grandstands and catch fences without the rest of its venue (no floodlights,
-        /// town, sea, skyline or dusk; the track keeps its own band look): put on a countryside track as its circuit kit.
+        /// The pit buildings, grandstands and catch fences alone, as a countryside track's circuit kit.
         /// </summary>
         public static TrackBiome EnsureCircuitKit(bool rebuild = false)
         {
@@ -252,8 +249,7 @@ namespace CarParty.TrackGen.EditorTools
         }
 
         /// <summary>
-        /// The kit's look put on its materials and the biome (road bands, team colours, water, night air) without importing
-        /// the models again. Runs by itself once per LookVersion (see LookUpkeep). For batch mode:
+        /// The kit's look put on its materials and biome, without importing the models. Runs once per LookVersion. Batch:
         /// -executeMethod CarParty.TrackGen.EditorTools.GulfNightKit.ApplyShaders
         /// </summary>
         public static void ApplyShaders()

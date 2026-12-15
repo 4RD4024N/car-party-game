@@ -43,7 +43,6 @@ NOTES = {}
 
 
 def prism(mb, pts, z0, z1, top, side, skip=()):
-    """Upright prism on a convex outline: top and sides, no bottom; skip = edges left open."""
     n = len(pts)
     c = (sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n, (z0 + z1) / 2)
     for i in range(n):
@@ -55,7 +54,6 @@ def prism(mb, pts, z0, z1, top, side, skip=()):
 
 
 def strand(mb, r, x, y, z, length, out, s=1.0):
-    """A vine hanging from (x, y, z); out = unit (dx, dy) away from the face it hangs on."""
     tx, ty = -out[1], out[0]
     p = (x + out[0] * 0.12 * s, y + out[1] * 0.12 * s, z)
     done = 0.0
@@ -72,7 +70,6 @@ def strand(mb, r, x, y, z, length, out, s=1.0):
 
 
 def blob(mb, cx, cy, cz, rx, ry, rz, cols, seed, sub=2):
-    """A lumpy ball; cols run from its underside's colour to its top's."""
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
     off = Vector((seed * 1.37, seed * 0.71, seed * 2.13))
@@ -90,7 +87,6 @@ def blob(mb, cx, cy, cz, rx, ry, rz, cols, seed, sub=2):
 
 
 def courses(mb, r, cx, cy, half, z0, z1, lo, hi):
-    """A pier of stacked blocks, a dark joint between each two."""
     z = z0
     first = True
     while z1 - z > 0.05:
@@ -125,7 +121,6 @@ def cracked(mb, r, x0, x1, y0, y1, col):
 
 
 def chipped(mb, r, x0, x1, y0, y1, col):
-    """A flagstone with one corner broken off and moss grown in its place."""
     ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     k = r.randrange(4)
     c = ring[k]
@@ -185,7 +180,6 @@ def cell_moss(mb):
 
 
 def ring(mb, r0, r1, z0, z1, col, side, notch=None, nw=0.5):
-    """A square band between half-widths r0 and r1; notch 'x' or 'y' opens the two sides across that axis."""
     def bar(x0, x1, y0, y1):
         prism(mb, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z0, z1, col, side)
     for s in (-1, 1):
@@ -203,7 +197,6 @@ def ring(mb, r0, r1, z0, z1, col, side, notch=None, nw=0.5):
 
 
 def cell_cross(mb):
-    """Relief: a stepped cross in a frame, a jade square at its heart."""
     low = 0.94
     body(mb, low, PIT)
     side = STONE_DD[1]
@@ -225,7 +218,6 @@ def cell_cross(mb):
 
 
 def cell_rings(mb):
-    """Relief: square bands one inside another, each open on other sides, an ochre boss in the middle."""
     low = 0.94
     body(mb, low, PIT)
     side = STONE_DD[1]
@@ -392,7 +384,6 @@ def pyramid(mb):
         for s in (-1, 1):
             F.bs(mb, s * 8.0, s * 10.4, 20.5, yf, za, zb, STONE[(c + 1) % len(STONE)], top=STONE_L[2], skip=("-z", "-y"))
 
-    # shrine
     F.b2(mb, -16, 16, -10, 10, 78, 91, STONE[1], skip=("-z", "+z"))
     F.b2(mb, -3.6, 3.6, 10, 10.3, 78, 87.5, EYE, skip=("-y", "-z"))
     for s in (-1, 1):

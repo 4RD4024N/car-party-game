@@ -1,7 +1,5 @@
-// cracks in the floor of the Volcano Caldera tron map (the TronCalderaCracks model, flat strips on the floor): embers that
-// smoulder, with a slow pulse of heat that leaves the middle and runs out along them. Kept dim: a crack must never read as a
-// trail or as the deadly edge; only the last metres before the edge warm up. See-through, unlit, drawn before the trails.
-// The palette gives each crack its tone (wide ones orange, thin ones red).
+// floor cracks of the Volcano Caldera tron map (TronCalderaCracks model, flat strips): smouldering embers with a slow heat pulse
+// kept dim so a crack never reads as a trail or the deadly edge; see-through, unlit, drawn before the trails
 Shader "CarParty/Tron Caldera Cracks"
 {
     Properties
@@ -78,7 +76,6 @@ Shader "CarParty/Tron Caldera Cracks"
                 float r = length(plan);
                 half3 tone = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _Color.rgb;
 
-                // the pulse: rings of heat leaving the middle, their front bent by a wide noise so no ring shows
                 float between = max(_PulseLength, 1.0);
                 float bend = CalderaNoise(plan * 0.03125 + 9.1);
                 float phase = r / between + bend * _PulseBend - frac(t * _PulseSpeed / between);
@@ -86,7 +83,6 @@ Shader "CarParty/Tron Caldera Cracks"
                 half pulse = wave * wave;
                 pulse *= pulse;
 
-                // embers: never quite still
                 half ember = 0.75 + 0.5 * CalderaNoise(plan * 0.5 + float2(CalderaLoop(t * 0.3), 3.3));
                 half heat = _Ember * ember + (1.0 - _Ember) * pulse;
                 half atEdge = saturate(1.0 - (_EdgeRadius - r) / max(_EdgeReach, 0.1));

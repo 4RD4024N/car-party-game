@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-# DriftTeaKitNature.py: vegetation and rock kit for the Rize tea terraces (Map_Drift_Pass), companion of DriftTea.py
+# DriftTeaKitNature.py: vegetation and rock kit for the Rize tea terraces (Map_Drift_Pass)
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/DriftTeaKitNature.py
 # Writes Assets/_Game/Art/Arenas/DriftTeaKit*.fbx, ArtSource/Maps/DriftTeaKitNature.blend, ArtSource/Maps/_build/DriftTeaKitNature_report.json
 # Blender (x, y, z) arrives through DriftTeaBuilder's half turn as Unity (x, height z, y): model +Y is the part's forward.
 # Every part is modelled with its trunk or base centre at (0, 0) and its foot at z = 0, then settled so the bounding box is
 # centred on that point: the builder's Bake (bounds centre, lowest point) lands the pivot on the trunk foot.
-# Nothing has a bottom face where it stands on the ground.
 # Map Track Palette draws green cells as race grass wherever the face normal is within 41 degrees of up, so leaf facets are
 # kept steeper than that (report: grass_up_tris). Tea tops and moss caps face up on purpose, like DriftTeaTerrace and DriftTeaWall.
 # Parts (x, y, z in metres). The three spruces, both alders, the chestnut and the hazel also come as <key>Low: the far look,
@@ -38,7 +37,6 @@ OUT_REPORT = os.path.join(HERE, "DriftTeaKitNature_report.json")
 
 UP = (0, 0, 1)
 TAU = 2 * math.pi
-# DriftTea.py's colours
 TEA_TOP = ["#78B35E", "#6FAE59", "#6B9E5C", "#78B35E"]
 TEA_SIDE = ["#5C9E4D", "#4F8F45", "#4A8A42", "#5E9B4F"]
 FLUSH = "#8FC35A"
@@ -46,7 +44,6 @@ SOIL, SOIL_D = "#5C452E", "#403326"
 MOSS = ["#4C7A38", "#4A7838", "#5B9040", "#3F7A3A"]
 FERN = ["#579940", "#38853D", "#6FA84A"]
 STONE, STONE_D, STONE_L = "#8C8578", "#7C7F76", "#A89F8C"
-# this kit's own picks, all cells the palette already has
 STONE_W, STONE_K = "#7D746A", "#5B5146"
 SPRUCE_UNDER = "#2F3A27"
 SPRUCE = ["#2F4A2B", "#3B5A35"]
@@ -66,8 +63,8 @@ PINK, PINK_D = "#FF73B3", "#F2268C"
 VIOLET, VIOLET_D = "#9A7FD6", "#7A4FC9"
 WATER, WATER_D, WATER_FALL, FOAM = "#79C3E8", "#5CC8F2", "#BFEAFA", "#EFEFEA"
 
-# ring stations (height, radius) of a chunk; its point is at +1, its underside at -DROP. A chunk's height radius is 1.25 times
-# its width radius or more, so no leaf facet lies flat enough to be drawn as grass.
+# ring stations (height, radius) of a chunk; point at +1, underside at -DROP. Height radius is 1.25x width radius
+# or more, so no leaf facet lies flat enough to read as grass
 GEM = [(-0.4, 0.7), (0.0, 1.0), (0.55, 0.55)]
 GEM_FAR = [(0.0, 1.0), (0.55, 0.55)]
 MOUND = [(-1.0, 0.82), (-0.2, 1.0), (0.46, 0.52)]
@@ -123,8 +120,7 @@ def gem(mb, c, r, rng, pal, n=6, jit=0.1, prof=GEM, ground=False, accent=None, a
 
 
 def tier(mb, z0, r, h, n, rng, cols, top_col, droop=0.12, square=False):
-    # one whorl of spruce branches: long and short points round the rim, a shoulder, a tip.
-    # square: the long points sit on the axes at full reach, so the widest whorl gives the part a box centred on the trunk
+    # square: long points sit on the axes at full reach, so the widest whorl centres the box on the trunk
     rot = 0.0 if square else rng.uniform(0, TAU)
     rim, sh = [], []
     for k in range(n):
@@ -280,7 +276,6 @@ def tea_bush(mb):
 
 
 def tea_row_end(mb):
-    # DriftTeaTerrace's bed and bush section at the joint (y = -1.25), closing in a rounded nose
     y0, bz = -1.25, 0.26
     foot = [(-1.5, y0), (1.5, y0), (1.5, 0.35), (0.95, 1.05), (0.0, 1.25), (-0.95, 1.05), (-1.5, 0.35)]
     lid = [(-1.34, y0), (1.34, y0), (1.34, 0.3), (0.85, 0.93), (0.0, 1.1), (-0.85, 0.93), (-1.34, 0.3)]
@@ -330,7 +325,6 @@ def rhododendron(mb):
 def fern(mb):
     rng = random.Random(83)
     wd = 0.17
-    # (direction, length): each frond rises steeply and hooks down at its tip
     for i, (a, ln) in enumerate(((0.0, 0.75), (0.85, 0.68), (1.62, 0.75), (2.5, 0.68), (3.2, 0.75), (4.05, 0.68), (4.75, 0.75), (5.55, 0.68))):
         ca, sa = math.cos(a), math.sin(a)
         zt = rng.uniform(0.68, 0.8)
@@ -371,7 +365,6 @@ def rock_face(mb, pts, c, rng, low):
 
 
 def rock(mb, at, r, h, rng, n=7, jit=0.14):
-    # an angular lump standing open on z = at.z; faces that look up carry moss
     cx, cy, z0 = at
     rot = rng.uniform(0, TAU)
     rings = []
@@ -475,7 +468,6 @@ def triangulate(ob):
 
 
 def settle(ob, dims):
-    # stretch each side of the modelled origin to half the box, so the box centre is the trunk foot
     me = ob.data
     lo = [min(v.co[i] for v in me.vertices) for i in range(3)]
     hi = [max(v.co[i] for v in me.vertices) for i in range(3)]
@@ -506,7 +498,6 @@ def grass_up(ob):
 
 
 def inward_islands(ob):
-    # connected pieces whose faces look inwards (a flipped winding)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     seen, bad = set(), 0

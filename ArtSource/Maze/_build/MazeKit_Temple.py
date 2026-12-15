@@ -206,7 +206,7 @@ def block(mb, F, s0, s1, z0, z1, d, uv, mat=STONE, jd=JD, ch=CH, edges=(1, 1, 1,
     U = lambda s, z: uv(s, z)
     inner = [(i0, k0), (i1, k0), (i1, k1), (i0, k1)]
     outer = [(s0, z0), (s1, z0), (s1, z1), (s0, z1)]
-    poly = []                                    # inner polygon points, with the chip's two points in place of its corner
+    poly = []
     cut = {}
     for c in range(4):
         if chip and chip[0] == c:
@@ -408,11 +408,9 @@ def false_door(mb, F, rng, r1, r47):
             [uv_carve(TX.R_MONO, 0.0, 0.02), uv_carve(TX.R_MONO, 1.75, 0.02), uv_carve(TX.R_MONO, 1.75, 0.14), uv_carve(TX.R_MONO, 0.0, 0.14)],
             CARVE, n=(0, 0, 1))
     for (ya, za, da), (yb, zb, db) in zip(steps[:-1], steps[1:]):
-        # the face between two frames: jambs and lintel
         mono_quad(mb, F, -ya, -yb, 0.0, zb, da, s_anchor=-ya)
         mono_quad(mb, F, yb, ya, 0.0, zb, da, s_anchor=yb)
         mono_quad(mb, F, -ya, ya, zb, za, da, s_anchor=-ya)
-        # the reveal down to the next face
         for s in (-1, 1):
             mb.face([F.p(s * yb, 0, da), F.p(s * yb, 0, db), F.p(s * yb, zb, db), F.p(s * yb, zb, da)],
                     [uv_carve(TX.R_MONO, 0.3, 0.0), uv_carve(TX.R_MONO, 0.3 + da - db, 0.0), uv_carve(TX.R_MONO, 0.3 + da - db, 3.4),
@@ -420,7 +418,6 @@ def false_door(mb, F, rng, r1, r47):
         mb.face([F.p(-yb, zb, da), F.p(yb, zb, da), F.p(yb, zb, db), F.p(-yb, zb, db)],
                 [uv_carve(TX.R_MONO, 0.0, 0.5), uv_carve(TX.R_MONO, 1.75, 0.5), uv_carve(TX.R_MONO, 1.75, 0.5 + da - db), uv_carve(TX.R_MONO, 0.0, 0.5 + da - db)],
                 CARVE, n=(0, 0, -1))
-    # the leaves: two halves with a seam, and the rolled drum under the lintel
     yl, zl, dl = steps[-1]
     for s in (-1, 1):
         a, b = (0.012, yl) if s > 0 else (-yl, -0.012)
@@ -437,7 +434,6 @@ def false_door(mb, F, rng, r1, r47):
         mb.face([F.p(-yl, z0, d0), F.p(yl, z0, d0), F.p(yl, z1, d1), F.p(-yl, z1, d1)],
                 [uv_carve(TX.R_MONO, 0.1, 1.0 + 0.05 * i), uv_carve(TX.R_MONO, 1.3, 1.0 + 0.05 * i),
                  uv_carve(TX.R_MONO, 1.3, 1.05 + 0.05 * i), uv_carve(TX.R_MONO, 0.1, 1.05 + 0.05 * i)], CARVE, n=F.n)
-    # threshold slab
     mono_quad(mb, F, -1.2, 1.2, 0.0, 0.16, 0.02, s_anchor=-1.2)
     mb.face([F.p(-1.2, 0.16, 0.02), F.p(1.2, 0.16, 0.02), F.p(1.2, 0.16, -0.23), F.p(-1.2, 0.16, -0.23)],
             [uv_carve(TX.R_MONO, 0.0, 0.2), uv_carve(TX.R_MONO, 1.75, 0.2), uv_carve(TX.R_MONO, 1.75, 0.45), uv_carve(TX.R_MONO, 0.0, 0.45)], CARVE, n=(0, 0, 1))
@@ -480,7 +476,6 @@ def pier(mb, prof, arms=(), cc=0.035, skip=None, slim=0.42, cols3=True):
             side = SIDES[k]
             a0, b0, a1, b1 = r0[2 * k], r0[2 * k + 1], r1[2 * k], r1[2 * k + 1]
             nrm = Vector(((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0))[k])
-            # main face, s from -(w - c) to +(w - c)
             sa0, sb0, sa1, sb1 = -(w0 - cc), (w0 - cc), -(w1 - cc), (w1 - cc)
             if not (skip and skip(side, mode, z0, z1)):
                 cols = [(-9, -slim), (-slim, slim), (slim, 9)] if cols3 else [(-9, 9)]
@@ -499,7 +494,6 @@ def pier(mb, prof, arms=(), cc=0.035, skip=None, slim=0.42, cols3=True):
                     l1, h1 = max(ca, sa1), min(cb, sb1)
                     mb.face([pt(l0, True), pt(h0, True), pt(h1, False), pt(l1, False)],
                             [uv(l0, z0, w0), uv(h0, z0, w0), uv(h1, z1, w1), uv(l1, z1, w1)], mat, n=nrm + Vector((0, 0, 0.01 * (w0 - w1))))
-            # the cut corner after this face
             c0, d0_, c1, d1_ = r0[2 * k + 1], r0[(2 * k + 2) % 8], r1[2 * k + 1], r1[(2 * k + 2) % 8]
             nn = nrm + Vector(((0, 1, 0), (-1, 0, 0), (0, -1, 0), (1, 0, 0))[k])
             mb.face([c0, d0_, d1_, c1], [uv(sb0, z0, w0), uv(sb0 + cc * 1.4, z0, w0), uv(sb1 + cc * 1.4, z1, w1), uv(sb1, z1, w1)], mat, n=nn)
@@ -544,7 +538,7 @@ def pier_skirt(mb, w, rng, out=0.26, hgt=0.02):
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
 
-        def sq(a, r):          # a point on a rounded square of "radius" r
+        def sq(a, r):
             x, y = math.cos(a), math.sin(a)
             k = r / (abs(x) ** 4 + abs(y) ** 4) ** 0.25
             return x * k, y * k
@@ -817,7 +811,6 @@ def mono_top(mb, x0, x1, y0, y1, z, n=(0, 0, 1)):
 def wall_broken(name):
     mb = MB(name)
     rng = random.Random(404)
-    # dust and sand where the wall stood
     R = TX.R_SAND
     for k in range(7):
         cx, cy = rng.uniform(-0.9, 0.9), -2.4 + 0.8 * k + rng.uniform(-0.2, 0.2)
@@ -858,7 +851,6 @@ def wall_broken(name):
             return uv_stone(1.2 + (p.x + 2.0) * 0.9, 3, 0.25 + ((p.y + 3.0) % 0.4))
         return uv_stone(1.2 + (p.x + 2.0) * 0.9 + (p.y % 0.3), 3, 0.004 + p.z * 0.9)
     bm_emit(mb, bm, STONE, proj, drop_below=0.0)
-    # two pieces of the frieze, face up
     for (cx, cy, a, u0) in ((0.9, 0.6, 0.5, 1.2), (-1.05, -1.3, 2.3, 4.5)):
         w, d, hgt = 0.95, 0.7, 0.13
         ca, sa = math.cos(a), math.sin(a)
@@ -905,7 +897,7 @@ def exit_floor(name):
         for k in range(4):
             ca, sa = [(1, 0), (0, 1), (-1, 0), (0, -1)][k]
 
-            def P(r, t, z):                       # t along the side, -r..r
+            def P(r, t, z):
                 return (ca * r - sa * t, sa * r + ca * t, z)
             for h0, h1 in ((-1.0, 0.0), (0.0, 1.0)):
                 pts = [P(ra, ra * h0, za), P(ra, ra * h1, za), P(rb, rb * h1, zb), P(rb, rb * h0, zb)]
@@ -937,7 +929,6 @@ def exit_beacon(name):
     bm_hexa(bm, [(-0.5, 0.0, 3.4), (-0.12, 0.0, 3.16), (-0.12, 0.07, 3.16), (-0.5, 0.06, 3.4)],
             [(-0.5, 0.0, 3.47), (-0.12, 0.0, 3.62), (-0.12, 0.07, 3.62), (-0.5, 0.06, 3.47)], bevel=0.008)
     bm_emit(mb, bm, METAL, tri_proj(lambda a, b: muv(GOLD, a, b), (-0.5, 0.0, 3.1), scale=0.9))
-    # sun disc on the plate
     for i in range(12):
         a0, a1 = 2 * math.pi * i / 12, 2 * math.pi * (i + 1) / 12
         r = 0.19
@@ -1006,7 +997,6 @@ def door_sill(name):
             mb.face([(x0, 0, z), (x1, 0, z), (x1, 2.7, z), (x0, 2.7, z)], [muv(BRONZE, 0.4, 0.98), muv(BRONZE, 0.55, 0.98), muv(BRONZE, 0.55, 0.02), muv(BRONZE, 0.4, 0.02)], METAL, n=(0, 0, 1))
             for s in (-1, 1):
                 mono_top(mb, x0, x1, (2.7 if s > 0 else -2.82), (2.82 if s > 0 else -2.7), z)
-    # bevelled rim down to the floor
     for s in (-1, 1):
         for ya, yb in ((-2.85, 0.0), (0.0, 2.85)):
             q = [(s * 0.9, ya, 0), (s * 0.9, yb, 0), (s * 0.87, max(min(yb, 2.82), -2.82), z), (s * 0.87, max(min(ya, 2.82), -2.82), z)]
@@ -1028,10 +1018,9 @@ def door_slab(name, inlay):
             for z0, z1 in zip(zs[:-1], zs[1:]):
                 block(mb, F, y0, y0 + 1.75, z0, z1, -0.012, lambda s, z, y0=y0, z0=z0: mono_uv(s - y0, z - z0), mat=CARVE, jd=G, ch=0.06,
                       edges=(1, 1, 0 if z0 == 0 else 1, 0 if z1 == 13.5 else 1))
-        for s in (-1, 1):                     # end margins, at groove depth
+        for s in (-1, 1):
             ya, yb = (3.5, 3.6) if s > 0 else (-3.6, -3.5)
             mono_quad(mb, F, ya, yb, 0.0, 13.5, -G, s_anchor=ya)
-        # metal let into the three upright grooves and the two lower cross grooves
         w, dm = 0.05, -G + 0.012
         for y in (-1.75, 0.0, 1.75):
             for z0, z1 in ((0.25, 3.5), (3.5, 7.0), (7.0, 9.0)):
@@ -1042,7 +1031,6 @@ def door_slab(name, inlay):
                 y0 = -3.5 + 1.75 * i
                 mb.face([F.p(y0 + w, z - w, dm), F.p(y0 + 1.75 - w, z - w, dm), F.p(y0 + 1.75 - w, z + w, dm), F.p(y0 + w, z + w, dm)],
                         [muv(inlay, 0.02, 0.5), muv(inlay, 0.5, 0.5), muv(inlay, 0.5, 0.57), muv(inlay, 0.02, 0.57)], METAL, n=F.n)
-        # the emblem where the middle grooves cross: a boss ringed in bronze, rays (A) or lozenges (B) round it
         zc = 5.25
         disc(mb, F, 0.0, zc, 0.6, -0.011, 0.0, lambda s, z: muv(inlay, 0.5 + s * 0.75, 0.5 + (z - zc) * 0.75), mat=METAL, seg=16)
         for i in range(16):
@@ -1060,7 +1048,6 @@ def door_slab(name, inlay):
                 q = [(0.76, 0.0), (0.92, -0.075), (1.08, 0.0), (0.92, 0.075)]
             pts = [F.p(r * ca - t * sa, zc + r * sa + t * ca, -0.005) for r, t in q]
             mb.face(pts, [muv(inlay, 0.3 + 0.3 * (r - 0.7), 0.5 + t) for r, t in q], METAL, n=F.n)
-    # ends and top
     for s in (-1, 1):
         for za, zb in ((0.0, 3.5), (3.5, 7.0), (7.0, 10.5), (10.5, 13.5)):
             mb.face([(-0.2 + G, s * 3.6, za), (0.2 - G, s * 3.6, za), (0.2 - G, s * 3.6, zb), (-0.2 + G, s * 3.6, zb)],
@@ -1104,7 +1091,6 @@ def arc(mb, a0, a1, r0, r1, z0, z1, sw, seg_deg=10.0, bev=0.012, z0_out=None, en
 def dial(name):
     mb = MB(name)
     zs = 0.02
-    # the stone bed: eighteen wedges of dark stone
     for i in range(18):
         t0, t1 = math.radians(20 * i), math.radians(20 * i + 20)
         r = 3.19
@@ -1152,7 +1138,7 @@ def needle(name):
 # ----------------------------------------------------------------------------- brazier, flame, pool
 def brazier(name):
     mb = MB(name)
-    for third in range(3):                       # the sheet's swatch is laid three times round
+    for third in range(3):
         a0, a1 = 2 * math.pi * third / 3, 2 * math.pi * (third + 1) / 3
         m = lambda fu, fv, x, y, z: muv(BRONZE, fu, 0.05 + fv * 0.9)
         g = lambda fu, fv, x, y, z: muv(GOLD, fu, 0.1 + fv * 0.5)
@@ -1188,7 +1174,6 @@ def flame(name):
 
 def pool(name):
     mb = MB(name)
-    # rim: sandstone coping, mitred at the corners; a lower step at the water
     rings = [(4.0, 0.0), (3.9, 0.08), (3.6, 0.08), (3.58, 0.055), (3.45, 0.055), (3.45, 0.012)]
     for (ra, za), (rb, zb) in zip(rings[:-1], rings[1:]):
         for k in range(4):
@@ -1205,7 +1190,6 @@ def pool(name):
                 if ra - rb < 0.005:
                     nn = (-ca, -sa, 0.1)
                 mb.face(pts, uvs, STONE, n=nn)
-    # bed of glazed tiles
     r = 3.45
     n = 4
     for i in range(n):
@@ -1214,10 +1198,8 @@ def pool(name):
             x1, y1 = x0 + 2 * r / n, y0 + 2 * r / n
             mb.face([(x0, y0, 0.012), (x1, y0, 0.012), (x1, y1, 0.012), (x0, y1, 0.012)],
                     [puv(TX.P_TILE, 0, 0), puv(TX.P_TILE, 1, 0), puv(TX.P_TILE, 1, 1), puv(TX.P_TILE, 0, 1)], PROPS, n=(0, 0, 1), flat=True)
-    # the water: one level sheet, UV in metres
     zw = 0.045
     mb.face([(-r, -r, zw), (r, -r, zw), (r, r, zw), (-r, r, zw)], [(-r, -r), (r, -r), (r, r), (-r, r)], WATER, n=(0, 0, 1), flat=True)
-    # lily pads and lotus flowers lying on it, gathered at the rim
     rng = random.Random(88)
     spots = []
     for k in range(4):
@@ -1237,7 +1219,7 @@ def pool(name):
         ring = []
         for i in range(seg):
             a = rot + 2 * math.pi * i / seg
-            rr = rad * (0.25 if i == 0 else 1.0)                # the pad's notch
+            rr = rad * (0.25 if i == 0 else 1.0)
             ring.append((x + rr * math.cos(a), y + rr * math.sin(a), 0.5 + 0.48 * (rr / rad) * math.cos(a - rot), 0.5 + 0.48 * (rr / rad) * math.sin(a - rot)))
         for i in range(seg):
             j = (i + 1) % seg
@@ -1262,7 +1244,6 @@ def pool(name):
 def treasure(name):
     mb = MB(name)
     rng = random.Random(909)
-    # the heap: coins spilling to the edge of the box
     seg, fr = 24, [0.0, 0.3, 0.55, 0.78, 0.92, 1.0]
 
     def heap(i, k):
@@ -1279,7 +1260,6 @@ def treasure(name):
             ys = 1.0 if k < seg // 2 else -1.0            # the sheet is mirrored across y = 0: each face stays on its side
             cu = lambda p: puv(TX.P_COIN, 0.5 + p[0] / 2.6 * 0.98, min(max(p[1] * ys, 0.0) / 1.3, 1.0) * 0.98 + 0.01)
             mb.face([a, b, c, d], [cu(a), cu(b), cu(c), cu(d)], PROPS, n=(0, 0, 1))
-    # the chest: planks, bronze bands, its lid thrown back
     a_lid, L, T = math.radians(45), 0.62, 0.08
     zt = 1.2 - (L * math.sin(a_lid) + T * math.cos(a_lid)) - 0.004   # hinge height: the lid's corner tops the box at 1.2
     x0, x1, y0, y1, zb = -0.72, 0.72, -0.72, -0.1, 0.22
@@ -1290,7 +1270,7 @@ def treasure(name):
     mb.face([(x0 + 0.05, y0 + 0.05, zt + 0.004), (x1 - 0.05, y0 + 0.05, zt + 0.004), (x1 - 0.05, y1 - 0.05, zt + 0.03), (x0 + 0.05, y1 - 0.05, zt + 0.03)],
             [puv(TX.P_COIN, 0.1, 0.1), puv(TX.P_COIN, 0.8, 0.1), puv(TX.P_COIN, 0.8, 0.7), puv(TX.P_COIN, 0.1, 0.7)], PROPS, n=(0, 0, 1))
     ca, sa = math.cos(a_lid), math.sin(a_lid)
-    lid = lambda x, t, n: (x, y0 + t * ca - n * sa, zt + t * sa + n * ca)       # t along the lid from the hinge, n out of its top
+    lid = lambda x, t, n: (x, y0 + t * ca - n * sa, zt + t * sa + n * ca)
     bm = bmesh.new()
     bm_hexa(bm, [lid(x0, 0, 0), lid(x1, 0, 0), lid(x1, L, 0), lid(x0, L, 0)], [lid(x0, 0, T), lid(x1, 0, T), lid(x1, L, T), lid(x0, L, T)], bevel=0.01)
     bm_emit(mb, bm, PROPS, lambda p, n: wood(p.x - x0, (p.z - zt) * 1.2 + 0.1))
@@ -1301,7 +1281,6 @@ def treasure(name):
         bm_hexa(bm, [lid(xs - 0.05, -0.01, -e), lid(xs + 0.05, -0.01, -e), lid(xs + 0.05, L + e, -e), lid(xs - 0.05, L + e, -e)],
                 [lid(xs - 0.05, -0.01, T + e), lid(xs + 0.05, -0.01, T + e), lid(xs + 0.05, L + e, T + e), lid(xs - 0.05, L + e, T + e)])
     bm_emit(mb, bm, METAL, tri_proj(lambda a, b: muv(BRONZE, a, b), (-0.6, y0 - 0.02, zb), scale=0.7))
-    # a gold bowl, an orb of lapis, gems
     lathe(mb, [(0.0, 0.3), (0.1, 0.31), (0.07, 0.4), (0.24, 0.56), (0.26, 0.6), (0.22, 0.6), (0.06, 0.46), (0.0, 0.46)], 12,
           lambda fu, fv, x, y, z: muv(GOLD, fu, 0.1 + 0.8 * fv), METAL, cx=0.62, cy=0.48)
     orb = [(0.19 * math.sin(math.pi * i / 6), 0.5 - 0.19 * math.cos(math.pi * i / 6)) for i in range(7)]
@@ -1337,30 +1316,29 @@ def statue(name):
     bm.free()
     bm = bmesh.new()
     B = 0.035
-    bm_box(bm, (-0.86, -0.92, 0.5), (0.86, 0.98, 0.62), bevel=0.02)                       # footing
-    bm_box(bm, (-0.62, -0.92, 0.62), (0.62, 0.02, 1.5), bevel=B)                          # throne
-    bm_box(bm, (-0.62, -0.92, 1.5), (0.62, -0.66, 2.3), bevel=B, top=(0.94, 0.9))         # its back
+    bm_box(bm, (-0.86, -0.92, 0.5), (0.86, 0.98, 0.62), bevel=0.02)
+    bm_box(bm, (-0.62, -0.92, 0.62), (0.62, 0.02, 1.5), bevel=B)
+    bm_box(bm, (-0.62, -0.92, 1.5), (0.62, -0.66, 2.3), bevel=B, top=(0.94, 0.9))
     for s in (-1, 1):
         x0, x1 = (0.09, 0.52) if s > 0 else (-0.52, -0.09)
-        bm_box(bm, (x0, -0.3, 1.42), (x1, 0.66, 1.84), bevel=0.1, seg=2)                        # thigh
-        bm_box(bm, (x0 + 0.04, 0.36, 0.74), (x1 - 0.04, 0.66, 1.5), bevel=0.08, top=(1.12, 1.0), seg=2)   # shin
-        bm_box(bm, (x0, 0.34, 0.62), (x1, 0.97, 0.8), bevel=0.04, top=(0.9, 0.9))         # foot
+        bm_box(bm, (x0, -0.3, 1.42), (x1, 0.66, 1.84), bevel=0.1, seg=2)
+        bm_box(bm, (x0 + 0.04, 0.36, 0.74), (x1 - 0.04, 0.66, 1.5), bevel=0.08, top=(1.12, 1.0), seg=2)
+        bm_box(bm, (x0, 0.34, 0.62), (x1, 0.97, 0.8), bevel=0.04, top=(0.9, 0.9))
         xa0, xa1 = (0.5, 0.74) if s > 0 else (-0.74, -0.5)
-        bm_box(bm, (xa0, -0.52, 2.0), (xa1, -0.2, 2.98), bevel=0.08, top=(1.0, 1.1), seg=2)      # upper arm
-        bm_box(bm, (xa0 - 0.02 * s, -0.36, 1.84), (xa1 - 0.02 * s, 0.56, 2.06), bevel=0.07, top=(0.9, 1.0), seg=2)   # forearm on the thigh
-        ex = 0.17 * s                                                                     # ear
+        bm_box(bm, (xa0, -0.52, 2.0), (xa1, -0.2, 2.98), bevel=0.08, top=(1.0, 1.1), seg=2)
+        bm_box(bm, (xa0 - 0.02 * s, -0.36, 1.84), (xa1 - 0.02 * s, 0.56, 2.06), bevel=0.07, top=(0.9, 1.0), seg=2)
+        ex = 0.17 * s
         bm_hexa(bm, [(ex - 0.1, -0.56, 3.5), (ex + 0.1, -0.56, 3.5), (ex + 0.1, -0.3, 3.5), (ex - 0.1, -0.3, 3.5)],
                 [(ex + 0.05 * s - 0.025, -0.47, 4.0), (ex + 0.05 * s + 0.025, -0.47, 4.0), (ex + 0.05 * s + 0.025, -0.42, 4.0), (ex + 0.05 * s - 0.025, -0.42, 4.0)])
-        lx0, lx1 = (0.2, 0.4) if s > 0 else (-0.4, -0.2)                                  # headcloth lappet down to the chest
+        lx0, lx1 = (0.2, 0.4) if s > 0 else (-0.4, -0.2)
         bm_box(bm, (lx0, -0.42, 2.62), (lx1, -0.08, 3.4), bevel=0.03, top=(0.9, 1.0))
-    bm_box(bm, (-0.38, -0.62, 1.7), (0.38, -0.14, 3.0), bevel=0.1, top=(1.4, 0.92), seg=2)         # torso, wide at the shoulders
-    bm_box(bm, (-0.18, -0.52, 2.94), (0.18, -0.2, 3.2), bevel=0.06, seg=2)                        # neck
-    bm_box(bm, (-0.27, -0.64, 3.14), (0.27, -0.1, 3.6), bevel=0.1, top=(0.8, 0.86), seg=2)       # skull
+    bm_box(bm, (-0.38, -0.62, 1.7), (0.38, -0.14, 3.0), bevel=0.1, top=(1.4, 0.92), seg=2)
+    bm_box(bm, (-0.18, -0.52, 2.94), (0.18, -0.2, 3.2), bevel=0.06, seg=2)
+    bm_box(bm, (-0.27, -0.64, 3.14), (0.27, -0.1, 3.6), bevel=0.1, top=(0.8, 0.86), seg=2)
     bm_hexa(bm, [(-0.16, -0.16, 3.17), (0.16, -0.16, 3.17), (0.06, 0.54, 3.2), (-0.06, 0.54, 3.2)],
-            [(-0.15, -0.16, 3.5), (0.15, -0.16, 3.5), (0.055, 0.54, 3.31), (-0.055, 0.54, 3.31)], bevel=0.04, seg=2)   # muzzle
+            [(-0.15, -0.16, 3.5), (0.15, -0.16, 3.5), (0.055, 0.54, 3.31), (-0.055, 0.54, 3.31)], bevel=0.04, seg=2)
     lo = (-1.0, -1.0, 0.5)
     bm_emit(mb, bm, CARVE, tri_proj(lambda a, b: mono_uv(a * 0.86 + 0.01, b * 0.97 + 0.02), lo, scale=1.0), drop_below=0.5)
-    # gold: a broad collar, arm rings, a disc between the ears
     bm = bmesh.new()
     bm_box(bm, (-0.36, -0.15, 2.52), (0.36, -0.105, 2.94), bevel=0.01, top=(1.25, 1.0))
     for s in (-1, 1):

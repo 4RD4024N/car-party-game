@@ -1,6 +1,5 @@
-// the race's signs and road paint (checkpoint arches, the start's chequers and grid boxes; RaceGateKit builds the meshes): clean
-// paint in the vertex colours, tinted by the material (the arch's lit face changes with whose turn it is). Vertex alpha is how
-// much the face shines by itself, so a sign reads at night without a lamp or a haze round it.
+// the race's signs and road paint (checkpoint arches, start chequers, grid boxes; RaceGateKit builds the meshes): clean paint
+// in the vertex colours, tinted by the material. Vertex alpha is how much the face shines by itself, so a sign reads at night
 Shader "CarParty/Race Gate"
 {
     Properties
@@ -76,7 +75,7 @@ Shader "CarParty/Race Gate"
                 float2 w = input.positionFog.xz;
                 if (_Worn > 0.001)
                 {
-                    // gone in patches where wheels crossed it, crumbling at what is left: soft specks, fewer towards the bare spots
+                    // gone in patches where wheels crossed it, crumbling at what is left
                     float bare = MapFbm(w * 0.7 + 3.0), crumb = MapNoise(w * 11.0) * 0.6 + MapNoise(w * 27.0 + 5.0) * 0.4;
                     clip(crumb - _Worn * smoothstep(0.3, 0.75, bare) - _Worn * 0.28);
                 }

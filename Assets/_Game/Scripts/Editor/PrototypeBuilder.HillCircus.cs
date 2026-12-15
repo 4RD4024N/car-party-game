@@ -10,15 +10,15 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Map_Hill_01, big top at night (HillCircus.py -> Art/Arenas/HillCircus.fbx), assembled by prefix rules with a one-arena SumoArenaSet.</summary>
+    /// <summary>Map_Hill_01, big top at night (HillCircus.py, Art/Arenas/HillCircus.fbx), assembled by prefix rules in a one-arena SumoArenaSet</summary>
     public static partial class PrototypeBuilder
     {
-        /// <summary>The scene's name (one of KingOfTheHillMode's mapScenes).</summary>
+        /// <summary>The scene's name (one of KingOfTheHillMode's mapScenes)</summary>
         public const string HillCircusScene = "Map_Hill_01";
         const string HillCircusModelPath = Root + "/Art/Arenas/HillCircus.fbx";
         const int HillCircusVersion = 3;
         const string HillCircusStampPrefix = "HillCircus #";
-        // where the big top stands: the sumo islands' spot (never loaded together), floor top 8 m up
+        // big top spot: the sumo islands' place (never loaded together), floor top 8 m up
         static readonly Vector3 HillCircusOrigin = new(0f, 8f, 115f);
 
         static string HillCircusStamp()
@@ -30,7 +30,7 @@ namespace CarParty.EditorTools
 
         static string HillCircusScenePath => $"{MapsFolder}/{HillCircusScene}.unity";
 
-        /// <summary>True when the model exists and the scene is missing or built from another model or version.</summary>
+        /// <summary>True when the model exists and the scene is missing or stale</summary>
         public static bool HillCircusMapOutOfDate()
         {
             if (!File.Exists(HillCircusModelPath)) return false;
@@ -38,7 +38,7 @@ namespace CarParty.EditorTools
                    || !File.ReadAllText(HillCircusScenePath).Contains("m_Name: " + HillCircusStampPrefix + HillCircusStamp());
         }
 
-        /// <summary>Rebuilds the big top if its model changed, restoring the open scenes.</summary>
+        /// <summary>Rebuilds the big top if its model changed</summary>
         public static void BuildHillCircusMapIfOutOfDate()
         {
             if (!HillCircusMapOutOfDate()) return;
@@ -101,7 +101,7 @@ namespace CarParty.EditorTools
             rig.Collect();
             EditorUtility.SetDirty(rig);
 
-            // the rules' night: 42 degrees, pale blue, 0.58; navy haze and sky, nothing pitch black
+            // night (42 degrees, pale blue, 0.58); navy haze and sky, nothing pitch black
             root.gameObject.AddComponent<DriftAtmosphere>().Within(260f).ClearToSky().Configure(
                 new Vector3(42f, 30f, 0f), new Color(0.72f, 0.78f, 1f), 0.58f,
                 new Color(0.11f, 0.12f, 0.2f), 0.0055f, new Color(0.09f, 0.12f, 0.18f),
@@ -144,7 +144,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        // follow spots (the rig keeps them on the king), colour washes on the truss, stand fills, entrance lamps
+        // follow spots (the rig keeps them on the king), truss colour washes, stand fills, entrance lamps
         static void HillCircusLights(Transform root)
         {
             Light Spot(Transform can, Color colour, float angle, float intensity, bool shadows)

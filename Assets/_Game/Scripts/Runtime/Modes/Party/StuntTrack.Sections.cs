@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    // more pieces: a climbing spiral, a lane change, a rolling bend, and straights with something in the way or over them
     public partial class StuntTrack
     {
         /// <summary>A spiral of degrees (positive right, past 360 it passes over itself) on radius, climbing rise at an even rate
@@ -146,9 +145,7 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>A fork: the road widens into two lanes side by side that meet again further on. This track's line (and the bots)
-        /// take the safe lane, which bends out wide metres round rows of bollards; the other, toward side (+1 right), is a boost and
-        /// a jump over a gap of gap metres: quicker, if it is made. No checkpoint in between, so either lane counts.</summary>
+        /// <summary>A fork: a safe lane round bollards (the line and bots take it) and, toward side (+1 right), a boost and jump lane. No checkpoint between.</summary>
         public StuntTrack Split(float side, float gap, float wide)
         {
             const float Deck = 30f, Bend = 40f;

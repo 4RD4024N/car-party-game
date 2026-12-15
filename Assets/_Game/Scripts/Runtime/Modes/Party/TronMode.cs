@@ -8,7 +8,7 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>Tron with cars: every car leaves a wall of light; touching any wall (trail, edge) takes you out, last car running scores. Trails fade after <see cref="trailLife"/> s, the horn cuts a gap, the edge closes in after <see cref="shrinkAfter"/> s. Hits are judged on the host from the car's path (no colliders).</summary>
+    /// <summary>Tron with cars: every car leaves a light wall; touching any wall takes you out, last car running scores. Hits are judged on the host from the car's path</summary>
     public partial class TronMode : GameMode
     {
         [Header("Arena")]
@@ -181,7 +181,6 @@ namespace CarParty.Modes
             root = ArenaKit.Root("TronArena");
             Current.Build();
             if (Current.OwnEdge) return;
-            // glowing deadly wall all round (closes in later), plus a solid one just outside that stops a car
             Color tint = Current.EdgeColor;
             edgeGlow = ArenaKit.Fade(new Color(tint.r, tint.g, tint.b, 0.75f));
             for (int s = 0; s < 4; s++)
@@ -205,7 +204,6 @@ namespace CarParty.Modes
         Material edgeGlow;
         float shownEdge = -1f;
 
-        // glowing edge where it is now; pulses blue to warning red while closing
         void ShowEdge()
         {
             float edge = EdgeHalf;
@@ -352,7 +350,6 @@ namespace CarParty.Modes
             band.ApplyTo(ribbon.tipMesh);
         }
 
-        // old end: expired pieces go, those in their last seconds fade and sink
         void WearAway(Ribbon ribbon, double now)
         {
             int gone = 0;
@@ -369,7 +366,6 @@ namespace CarParty.Modes
             if (ribbon.laidAt.Count > 1 && now - ribbon.laidAt[1] > trailLife - TrailFade) ribbon.dirty = true;
         }
 
-        // fraction of a piece left: 1 for most of its life, 0 by the end of TrailFade
         float TrailLeft(double laidAt, double now) => Mathf.Clamp01((float)(trailLife - (now - laidAt)) / TrailFade);
 
         // a quad between every two joined points, double-sided; a dying piece is lower and fainter (vertex alpha), a gone one is left out
@@ -403,7 +399,6 @@ namespace CarParty.Modes
             band.ApplyTo(ribbon.mesh);
         }
 
-        // band: two sides, a top and closed ends so it reads from behind too
 
         const float TrailThickness = 0.3f;
 
@@ -799,7 +794,6 @@ namespace CarParty.Modes
             return winners.Count > 0 ? winners : outTogether.Where(p => p).ToList();
         }
 
-        // HUD data: standing, trail so far (ModeValue, m), edge phase from the party net; slowness and cut cooldown are local
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudFell = new();
@@ -816,7 +810,6 @@ namespace CarParty.Modes
             if (!quiet) RaceHudKit.RaiseFalls(hudFell, HudIcon.Trail);
         }
 
-        // tower: standing first, the fallen under them by when their light went out; each one's trail
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
             var entry = HudRankEntry.For(player);

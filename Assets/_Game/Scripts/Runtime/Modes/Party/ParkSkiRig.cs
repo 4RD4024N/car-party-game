@@ -6,10 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// PARK USTASI's ski resort (Map_Park_Ski): clock-driven chairlift over the lot, bay beams, swaying pines.
-    /// The black ice is the scene's own (a DriveSurfaceTag on each patch): the same on every machine with nothing to send.
-    /// </summary>
+    /// <summary>PARK USTASI's ski resort (Map_Park_Ski): clock-driven chairlift, bay beams, swaying pines; black ice is the scene's own</summary>
     public class ParkSkiRig : MonoBehaviour
     {
         /// <summary>Cable speed (m/s)</summary>
@@ -67,7 +64,6 @@ namespace CarParty.Modes
             total = along[loop.Length];
         }
 
-        // local point this far round the loop
         Vector3 At(double distance)
         {
             float d = (float)(distance - Math.Floor(distance / total) * total);

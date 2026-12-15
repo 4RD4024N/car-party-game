@@ -58,7 +58,6 @@ namespace CarParty.EditorTools
                     sun.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
                     sun.shadows = LightShadows.Soft;
                 }
-                // ground near the middle
                 Vector3 middle = bounds.center;
                 // lowest hit, not a roof on the way
                 var hits = Physics.RaycastAll(new Vector3(middle.x, bounds.max.y + 5f, middle.z), Vector3.down, bounds.size.y + 50f);

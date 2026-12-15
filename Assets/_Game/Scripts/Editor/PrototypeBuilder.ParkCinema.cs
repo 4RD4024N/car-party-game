@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>PARK USTASI's Map_Park_Cinema (docs/MapPlan.md 3.21.2): night drive-in built from ParkCinema.fbx, with hall view, rig and map link</summary>
+    /// <summary>PARK USTASI's Map_Park_Cinema (docs/MapPlan.md 3.21.2): night drive-in from ParkCinema.fbx, with hall view, rig, map link</summary>
     public static partial class PrototypeBuilder
     {
         public const string ParkCinemaScene = "Map_Park_Cinema";
@@ -32,7 +32,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(hash + "|v" + ParkCinemaVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>Model present, scene missing or stale</summary>
+        /// <summary>Scene missing or stale against model</summary>
         public static bool ParkCinemaOutOfDate()
         {
             if (!File.Exists(ParkCinemaModelPath)) return false;
@@ -66,7 +66,7 @@ namespace CarParty.EditorTools
             RegisterParkCinema();
         }
 
-        // into the build and the parking mode's map list (mall first, others kept)
+        // into the build and parking mode's map list (mall first, others kept)
         static void RegisterParkCinema()
         {
             if (!File.Exists(ParkCinemaScenePath)) return;
@@ -176,7 +176,6 @@ namespace CarParty.EditorTools
             }).ToArray();
             EditorUtility.SetDirty(hall);
 
-            // film on a quad before the sheet, inside the frame opening
             var screenMark = FindPrefixed(model, "MK_ParkCinemaScreen");
             var lens = FindPrefixed(model, "MK_ParkCinemaLens");
             Vector3 toScreen = Vector3.ProjectOnPlane(screenMark.position - lens.position, Vector3.up).normalized;
@@ -196,7 +195,7 @@ namespace CarParty.EditorTools
                 FindPrefixed(model, "GLOW_ParkCinemaBulbsB")?.GetComponent<Renderer>());
             EditorUtility.SetDirty(rig);
 
-            // floor of the world: big trigger under the lot
+            // kill trigger under the lot
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root, false);
             kill.transform.localPosition = new Vector3(0f, -45f, -50f);
@@ -205,7 +204,7 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(800f, 10f, 800f);
 
-            // clear night: faint blue moon, navy air, cold ambient; film and lamps do the rest
+            // clear night: faint blue moon, navy air, cold ambient
             hallObject.AddComponent<DriftAtmosphere>().Within(340f).ClearToSky().Configure(
                 new Vector3(38f, 200f, 0f), new Color(0.55f, 0.62f, 0.95f), 0.25f,
                 new Color(0.03f, 0.04f, 0.09f), 0.0016f, new Color(0.012f, 0.018f, 0.055f),
@@ -228,7 +227,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkCinemaScene} (Açık Hava Sineması) built from {ParkCinemaModelPath}: {hall.Bays.Length} bays, {hall.Starts.Length} starts.");
         }
 
-        // ground under every bay at its height, level there, under every start
+        // ground under every bay at its height, level there, and under every start
         static void ParkCinemaValidate(ParkingHallView hall)
         {
             Physics.SyncTransforms();

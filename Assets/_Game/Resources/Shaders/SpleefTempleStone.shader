@@ -1,8 +1,6 @@
-// the floor slabs of the Spleef arena Ancient Temple (TempleMap): the palette's flagstones as clean stone. Slow tone drift, tooled
-// grain and chisel strokes, the mossy slabs' rims grown over, gaps and flanks darker the deeper they go, gilded bosses, and jade
-// glyphs cut into the relief slabs' pits, which wake with _Flare (the map sets it while a trap grinds). All of it is in the cell's own
-// frame, so it shakes and falls with the cell; _GridOrigin and _CellSize (set by the map) give every cell its own tone. The crack,
-// crack-moss and worn-rim knobs stay at 0 (ART_DIRECTION: no cracks or wear).
+// floor slabs of the Spleef Ancient Temple arena (TempleMap): palette flagstones as clean stone
+// _Flare (set by the map while a trap grinds) wakes the jade glyphs; _GridOrigin and _CellSize give each cell its own tone
+// crack, crack-moss and worn-rim knobs stay 0 (ART_DIRECTION: no cracks or wear)
 Shader "CarParty/Spleef Temple Stone"
 {
     Properties
@@ -65,7 +63,7 @@ Shader "CarParty/Spleef Temple Stone"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
-            // a normal bent by a height (metres) known only at the pixel: its screen-space slopes (fine detail, no extra samples)
+            // bends a normal by a per-pixel height in metres, from screen-space slopes
             float3 TempleBump(float3 n, float3 positionWS, float h, float strength)
             {
                 float3 dpdx = ddx(positionWS), dpdy = ddy(positionWS);
@@ -83,7 +81,7 @@ Shader "CarParty/Spleef Temple Stone"
                 float3 v = GetWorldSpaceNormalizeViewDir(p);
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
 
-                // the cell's frame: which of its axes stands up (Z-up or Y-up import alike), the face's own plane, height in the slab
+                // cell frame: the up axis is Z or Y depending on the import
                 float3 local = SpleefLocal(input);
                 float3 ups = GetObjectToWorldMatrix()._m10_m11_m12;
                 float3 rise = abs(ups);
@@ -97,11 +95,9 @@ Shader "CarParty/Spleef Temple Stone"
                 half top = smoothstep(0.6, 0.9, facing);
                 half flank = 1.0 - smoothstep(0.3, 0.6, abs(facing));
 
-                // each cell its own stone: an offset from its place in the grid (steady while it shakes and sinks)
                 float2 cellId = floor((input.pivotWS.xz - _GridOrigin.xz) / max(_CellSize, 0.1));
                 float2 q = plane + MapHash22(cellId + 0.37) * 23.0;
 
-                // what the palette cell is: moss, jade, gilding, the dark of a seam or pit, else stone
                 half r = max(albedo.r, 1e-3), b = max(albedo.b, 1e-3);
                 half moss = saturate((albedo.g / r - 1.05) * 6.0) * saturate((albedo.r / b - 1.0) * 6.0);
                 half jade = saturate((albedo.b / r - 1.6) * 4.0) * saturate((albedo.g / b - 1.1) * 5.0) * saturate((2.2 - albedo.g / b) * 5.0);
@@ -110,28 +106,23 @@ Shader "CarParty/Spleef Temple Stone"
                 half dark = 1.0 - smoothstep(0.035, 0.06, lum);
                 half stone = (1.0 - moss) * (1.0 - jade) * (1.0 - gild) * (1.0 - dark);
 
-                // fine detail fades out with distance (no shimmer far off)
                 half near = 1.0 - smoothstep(30.0, 90.0, distance(p, GetCameraPositionWS()));
                 half tone = MapFbm(q * 0.45);
                 half grain = MapNoise(q * 7.0);
                 half clump = MapNoise(q * 2.3);
-                // chisel strokes: fine parallel grooves, one run per cell, only where the mason's tool still shows
                 float turn = MapHash21(cellId + 5.1) * 3.1416;
                 float run = dot(plane, float2(cos(turn), sin(turn)));
                 half strokes = (0.5 + 0.5 * sin(run * 40.0 + grain * 2.5)) * smoothstep(0.4, 0.7, MapNoise(q * 0.7 + 8.3)) * near * _Grain;
 
-                // hairline cracks here and there on the tops, moss grown out along them
                 float crackWall = MapCrack(q * 0.42);
                 half crackOn = smoothstep(0.5, 0.68, MapNoise(q * 0.22 + 13.7)) * _Cracks;
                 half crack = (1.0 - smoothstep(0.006, 0.025, crackWall)) * crackOn * top * stone * lerp(0.5, 1.0, near);
                 half creep = (1.0 - smoothstep(0.02, 0.09 + 0.12 * _Moss, crackWall + (clump - 0.5) * 0.05)) * crackOn * _Moss;
 
-                // the cell's outer rim: worn pale on plain slabs, grown over on the mossy ones
                 float edge = _CellHalf - max(abs(plane.x), abs(plane.y));
                 half worn = (1.0 - smoothstep(0.02, 0.16, edge + (grain - 0.5) * 0.08)) * _Wear * top * stone;
                 half rimMoss = (1.0 - smoothstep(0.0, 0.7, edge - clump * 0.5)) * _MossRim;
 
-                // glyphs cut in the relief slabs' pits (the dark floor a few cm under the top), lit jade from inside
                 half pit = top * dark * (1.0 - smoothstep(0.006, 0.014, abs(height - (_DeckTop - 0.06))));
                 float2 g = plane / max(_GlyphSize, 0.05);
                 float2 gid = floor(g), f = frac(g) - 0.5;
@@ -153,7 +144,6 @@ Shader "CarParty/Spleef Temple Stone"
                 half grown = saturate(max(creep, rimMoss) * top) * (1.0 - jade) * (1.0 - gild) * (1.0 - pit);
                 colour = lerp(colour, _MossColor.rgb * (0.7 + 0.6 * clump), grown);
 
-                // deeper is darker: into the gaps between flagstones and down the cell's flanks over the hole
                 half gap = saturate((_DeckTop - height) / 0.1) * saturate(flank + dark);
                 half foot = flank * (1.0 - saturate(height / max(_DeckTop - 0.1, 0.1)));
                 half occlusion = (1.0 - 0.4 * gap) * (1.0 - 0.45 * foot);
@@ -164,9 +154,8 @@ Shader "CarParty/Spleef Temple Stone"
                 smoothness = lerp(smoothness, 0.05, crack);
                 smoothness = lerp(smoothness, 0.4, gild);
                 smoothness = lerp(smoothness, 0.7, jade);
-                half metallic = 0;      // gilded bosses are clean gold paint
+                half metallic = 0;
 
-                // relief: grain, strokes and cracks cut in, moss standing a little proud
                 float h = (grain - 0.5) * 0.004 * near * _Grain - strokes * 0.0025 - crack * 0.01
                     + (clump - 0.5) * 0.01 * max(moss, grown) + (tone - 0.5) * 0.02;
                 n = TempleBump(n, p, h, _Relief);

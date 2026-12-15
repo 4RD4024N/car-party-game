@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.CombatGen.EditorTools
 {
-    /// <summary>
-    /// The combat race maps' ground in the race tracks' look (docs/ART_DIRECTION.md): drawn dirt roads, worn asphalt and land per theme,
-    /// no tiling textures. One table of colours; run again after changing it. The themes' own builder leaves these materials to this.
-    /// </summary>
+    /// <summary>The combat maps' ground in the race tracks' look (docs/ART_DIRECTION.md): drawn dirt, worn asphalt, land per theme.</summary>
     public static class CombatLook
     {
         const string Folder = "Assets/_Game/CombatGen/Materials/Ground";

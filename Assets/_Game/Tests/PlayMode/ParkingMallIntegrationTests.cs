@@ -37,7 +37,7 @@ namespace CarParty.Tests
             yield return SceneManager.LoadSceneAsync("Playground");yield return null;
             var mode=GameManager.Instance.Modes.OfType<ParkingMode>().Single();
             Assert.AreEqual("Map_Parking",mode.MapScene);
-            // The mode has several maps now: this test is about the mall.
+            // several maps now: this one is the mall
             typeof(ParkingMode).GetField("onlyMap",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(mode,"Map_Parking");
             SessionManager.Instance.HostLocal();
             yield return Until(()=>NetworkPlayer.Local && GameManager.Instance.IsSpawned,10,"host spawn");
@@ -79,7 +79,7 @@ namespace CarParty.Tests
             var local = NetworkPlayer.Local;
             var originalPosition = local.transform.position;
             local.transform.position = hall.transform.TransformPoint(hall.Bays[blockedBay].position);
-            net.SetCell(blockedBay, 1); // Even an inconsistent target must never be scored as parked.
+            net.SetCell(blockedBay, 1); // inconsistent target never scores as parked
             object[] fitArgs = { local, net, false, false };
             int result = (int)typeof(ParkingMode).GetMethod("ParkedIn", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(mode, fitArgs);
             Assert.AreEqual(-1, result, "An occupied bay cannot be claimed, even if marked as a target.");

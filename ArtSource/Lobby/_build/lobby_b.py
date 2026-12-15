@@ -168,7 +168,6 @@ def build_rest(rnd):
         rings = [ringz(circle(6, 0.2, x, y), z - 2.2), ringz(circle(6, 1.6, x, y), z), ringz(circle(6, 0.2, x, y), z + 2.4)]
         loft_out(mb, rings, [col, col]); obox(mb, x, y, 0, 0.02, 0.02, z - 8.0, z - 2.2, "f2f2ed")
     A.add(mb, "DECO_balloons")
-    # a few soft cumulus drifting high over the park (the sky draws the far clouds)
     mb = MB(); r4 = random.Random(3)
     for k in range(9):
         D.soft_cloud(mb, r4, r4.uniform(-220, 220), r4.uniform(-220, 220), r4.uniform(100, 140) + 0.4 * k, r4.uniform(40, 70), ("f2f2ed", "ededeb"))

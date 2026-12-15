@@ -1,5 +1,5 @@
-// flash of light (FxLibrary flare: blasts, hits, muzzles, jet hearts), drawn as a flat star burst: hot middle, points in the particle colour that differ per flash (particle random number), no halo
-// _Plus 1 draws the repair kit's cross instead; reads aged streams: TEXCOORD0.z age, .w random number
+// flash of light: hot flat middle, uneven points in the particle colour, no halo
+// _Plus 1 draws the repair kit's cross; streams: TEXCOORD0.z age, .w random
 Shader "CarParty/Fx Flare"
 {
     Properties
@@ -78,7 +78,7 @@ Shader "CarParty/Fx Flare"
                 }
                 else
                 {
-                    // flat star burst with crisp edges, no soft halo (ART_DIRECTION): points of uneven length per flash, a hot flat middle
+                    // uneven points per flash, no soft halo (ART_DIRECTION)
                     float n = max(3.0, round(_Rays));
                     float seed = i.uvAgeSeed.w;
                     float turn = (atan2(c.y, c.x) / 6.2832 + 0.5) * n;

@@ -1,6 +1,5 @@
-// the track generator's scattered rocks (Biomes/Rocks, drawn instanced as terrain trees on the countryside tracks): the
-// rock's own colour and normal maps, each stone a shade of its own, moss settling on what faces up and lichen spotting the
-// rest from the world position, so neighbouring stones agree; the procedural detail fades out far off.
+// scattered rocks of the track generator (Biomes/Rocks, instanced as terrain trees): own colour and normal maps,
+// a shade per stone, moss on upward faces and lichen from world position so neighbours agree; detail fades far off
 Shader "CarParty/Race Rock"
 {
     Properties
@@ -74,12 +73,10 @@ Shader "CarParty/Race Rock"
                 float small = RaceKeep(fp, 0.2) * near;
                 float mid = RaceKeep(fp, 1.0);
 
-                // each stone a shade of its own
                 float key = MapHash21(input.pivotFog.xz * 0.37 + input.pivotFog.y);
                 albedo *= 1.0 + (key - 0.5) * _Variation;
                 albedo = lerp(albedo, albedo * float3(1.04, 1.0, 0.94), step(0.6, MapHash21(input.pivotFog.zx + 3.1)) * _Variation);
 
-                // moss on what faces up, thicker in the hollows the noise picks out
                 float3 bw = n * n;
                 bw /= max(bw.x + bw.y + bw.z, 1e-4);
                 float blot = MapNoise(p.zy * 2.3) * bw.x + MapNoise(p.xz * 2.3) * bw.y + MapNoise(p.xy * 2.3) * bw.z;
@@ -89,7 +86,6 @@ Shader "CarParty/Race Rock"
                 moss = lerp(moss * 0.8, smoothstep(0.3, 0.6, moss), mid);
                 albedo = lerp(albedo, _MossColor.rgb * (0.75 + 0.5 * blot), moss);
 
-                // lichen spots on the sides
                 float spots = MapNoise(p.zy * 3.1 + 7.0) * bw.x + MapNoise(p.xz * 3.1 + 7.0) * bw.y + MapNoise(p.xy * 3.1 + 7.0) * bw.z;
                 float lichen = smoothstep(0.68, 0.74, spots + (fineBlot - 0.5) * 0.1 * small) * (1.0 - moss) * _Lichen;
                 lichen = lerp(lichen * 0.6, lichen, mid);

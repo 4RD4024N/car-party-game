@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>One row per material (docs/IMPACT_PLAN.md section 4): dent amount, scrape colour, hearing range. Loaded from Resources/ImpactSurfaceTable, else defaults.</summary>
+    /// <summary>One row per material: dent amount, scrape colour, hearing range. Loaded from Resources/ImpactSurfaceTable, else defaults.</summary>
     [CreateAssetMenu(menuName = "Car Party/Impact Surface Table", fileName = "ImpactSurfaceTable")]
     public class ImpactSurfaceTable : ScriptableObject
     {

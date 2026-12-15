@@ -116,7 +116,7 @@ namespace CarParty.EditorTools
 
             CombatFutureMaterials(root);
 
-            // The invisible walls over the rails: shots and the camera pass, cars do not.
+            // invisible walls over the rails: shots and camera pass, cars do not
             foreach (var wall in FindAllPrefixed(root, "COL_CombatFutureWall_"))
             {
                 wall.gameObject.layer = 2; // Ignore Raycast

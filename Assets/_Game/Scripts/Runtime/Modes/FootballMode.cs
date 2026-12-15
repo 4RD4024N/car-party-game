@@ -185,7 +185,7 @@ namespace CarParty.Modes
             // the nearest to the ball plays it, the nearest to its own goal guards, the rest wait behind for a rebound
             var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team).ToList();
             var striker = mates.OrderBy(p => (p.transform.position - b).sqrMagnitude).FirstOrDefault();
-            // The one playing it keeps it unless another is clearly (5 m) nearer the ball.
+            // keeps the role unless another is 5 m nearer
             if (strikers.TryGetValue(team, out var current) && current && current != striker && mates.Contains(current) && striker
                 && Vector3.Distance(current.transform.position, b) < Vector3.Distance(striker.transform.position, b) + 5f)
                 striker = current;

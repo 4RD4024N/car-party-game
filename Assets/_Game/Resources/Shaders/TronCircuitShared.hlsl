@@ -1,6 +1,5 @@
-// shared by the lit shaders of the Tron arena Circuit Board (CircuitMap) (Tron Circuit Board, Trace, Part): the forward pass's vertex stage and its
-// URP lighting (main light with shadows, the cars' lamps, fog). Depth, normals and shadow passes and the noise are MapShared.hlsl's.
-// Include after Core.hlsl and Lighting.hlsl.
+// shared by the lit Tron Circuit Board shaders (Board, Trace, Part): forward vertex stage and URP lighting
+// depth, normals, shadow passes and noise are MapShared.hlsl's. Include after Core.hlsl and Lighting.hlsl
 #ifndef CARPARTY_TRON_CIRCUIT_SHARED_INCLUDED
 #define CARPARTY_TRON_CIRCUIT_SHARED_INCLUDED
 
@@ -37,7 +36,6 @@ CircuitVaryings CircuitVert(CircuitAttributes input)
     return o;
 }
 
-// URP's own lighting on the surface, its own light added, fog over all
 half3 CircuitLit(CircuitVaryings input, float3 n, float3 v, half3 albedo, half metallic, half smoothness, half3 emission)
 {
     InputData inputData = (InputData)0;

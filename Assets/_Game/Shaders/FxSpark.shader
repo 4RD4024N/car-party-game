@@ -1,5 +1,5 @@
-// hot dot (FxLibrary sparks, embers, tracers, fireworks), drawn so it stays sharp at any size and stretch: white-hot heart that shrinks with age in a sheath of the particle colour
-// reads spark streams: TEXCOORD0.z age, .w random number; a trail (no such streams) draws as a steady streak
+// hot dot (sparks, embers, tracers, fireworks), sharp at any size: white-hot heart in a sheath of the particle colour
+// streams: TEXCOORD0.z age, .w random; a trail (no streams) draws steady
 Shader "CarParty/Fx Spark"
 {
     Properties
@@ -52,7 +52,7 @@ Shader "CarParty/Fx Spark"
                 o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 o.uvAgeSeed = input.uvAgeSeed;
                 o.color = input.color;
-                // flicker per spark, computed here so it is one value a spark, not a pixel
+                // flicker per spark, not per pixel
                 float seed = input.uvAgeSeed.w;
                 half flick = 1.0 - _Flicker * (0.5 + 0.5 * sin(_Time.y * (23.0 + seed * 31.0) + seed * 97.0)) * saturate(input.uvAgeSeed.z * 4.0);
                 o.color.rgb *= flick;

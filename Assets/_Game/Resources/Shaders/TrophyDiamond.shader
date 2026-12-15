@@ -1,10 +1,8 @@
-// the cut crystal of the garage's diamond trophies (Trophies.fbx, M_Diamond: flat facets, one normal each). Opaque: what shows
-// in a stone is the room's reflection probe, seen three ways. Off the facet itself (Fresnel, tinted along the spectrum at a
-// slant); through it, where the ray bends in, bounces off an unseen back facet and leaves again, once for red, green and blue
-// with their own refraction (the fire); and as pinpoint glints of the lamps off small facets inside.
-// The inner facets are a triangle lattice laid on each facet in the model's own space, so they stay put as the camera moves and
-// only their brightness changes, smoothly; they fade out before they get smaller than a few pixels (far away a facet is one
-// tone). _Sparkle (0..1, MenuGarage sets it on the trophy under the spotlight or being looked at) adds a slow twinkle.
+// cut crystal of the garage's diamond trophies (Trophies.fbx, M_Diamond: flat facets, one normal each), opaque
+// the room's reflection probe seen three ways: off the facet (Fresnel, spectrum tint at a slant); through it, bent in, off a back facet
+// and out, once per red, green, blue with their own refraction (the fire); and pinpoint lamp glints off small inner facets
+// inner facets: a triangle lattice per facet in the model's space, so they stay put as the camera moves; faded out below a few pixels
+// _Sparkle (0..1, MenuGarage sets it on the trophy under the spotlight or being looked at) adds a slow twinkle
 Shader "CarParty/Trophy Diamond"
 {
     Properties
@@ -96,19 +94,17 @@ Shader "CarParty/Trophy Diamond"
                 return 0.5 + 0.5 * cos(6.28318 * (x + float3(0.0, 0.33, 0.67)));
             }
 
-            // the room along a direction, sharp
             half3 Room(float3 dir, float3 positionWS, float2 screenUV)
             {
                 return GlossyEnvironmentReflection(dir, positionWS, 0.02h, 1.0h, screenUV);
             }
 
-            // one colour's way through the stone: in through the facet, off a back facet, out again
             float3 Through(float3 v, float3 n, float3 back, float ior)
             {
                 float3 inside = refract(-v, n, 1.0 / ior);
                 float3 bounced = reflect(inside, back);
                 float3 leaving = refract(bounced, -n, ior);
-                // past the critical angle it would bounce on: the room that way round instead
+                // past the critical angle: reflect the room instead
                 return dot(leaving, leaving) > 1e-4 ? leaving : normalize(bounced + n * 0.6);
             }
 
@@ -116,7 +112,6 @@ Shader "CarParty/Trophy Diamond"
             {
                 half3 radiance = light.color * (light.distanceAttenuation * light.shadowAttenuation);
                 float3 h = normalize(light.direction + v);
-                // the lamp itself on the facet, a pinpoint off the small facet inside, and a little of it held in the stone
                 float facet = pow(saturate(dot(n, h)), 700.0) * 14.0 * fresnel;
                 float spark = pow(saturate(dot(inner, h)), 420.0) * glint;
                 float body = saturate(dot(n, light.direction) * 0.6 + 0.4) * _Body * 0.5;
@@ -133,7 +128,6 @@ Shader "CarParty/Trophy Diamond"
                 float nv = saturate(dot(n, v));
                 float fresnel = 0.13 + 0.87 * pow(1.0 - nv, 5.0);
 
-                // a triangle lattice on the facet, in the model's space: each cell is a small facet inside the stone
                 float3 nOS = normalize(input.normalOS);
                 float3 up = abs(nOS.y) < 0.95 ? float3(0, 1, 0) : float3(1, 0, 0);
                 float3 tu = normalize(cross(up, nOS));
@@ -143,9 +137,8 @@ Shader "CarParty/Trophy Diamond"
                 float2 cell = floor(sk), f = frac(sk);
                 float half_ = step(f.x + f.y, 1.0);
                 float seed = dot(nOS, float3(31.7, 57.3, 93.1));
-                float3 own = Hash33(float3(seed, seed * 0.37 + 4.1, 11.3));           // the facet's own
-                float3 rnd = Hash33(float3(cell + seed, half_ * 7.0 + seed * 0.61));  // the cell's
-                // cells smaller than a few pixels are left out: the facet shows one tone
+                float3 own = Hash33(float3(seed, seed * 0.37 + 4.1, 11.3));
+                float3 rnd = Hash33(float3(cell + seed, half_ * 7.0 + seed * 0.61));
                 float detail = saturate((0.5 - length(fwidth(sk))) / 0.32);
                 float2 tilt = (own.xy * 2.0 - 1.0) * 0.45 + (rnd.xy * 2.0 - 1.0) * 0.6 * detail;
                 float3 tuWS = TransformObjectToWorldDir(tu), tvWS = TransformObjectToWorldDir(tv);
@@ -153,7 +146,6 @@ Shader "CarParty/Trophy Diamond"
                 float3 back = normalize(-n + slope);
                 float3 inner = normalize(n + slope * 0.55);
 
-                // the fire: three colours, three ways through
                 float3 through;
                 through.r = Room(Through(v, n, back, _Ior - _Dispersion), p, screenUV).r;
                 through.g = Room(Through(v, n, back, _Ior), p, screenUV).g;
@@ -161,12 +153,10 @@ Shader "CarParty/Trophy Diamond"
                 float shade = lerp(0.75, 1.15, rnd.z * detail + own.z * (1.0 - detail));
                 half3 colour = pow(max(through, 0.0), 1.25) * tint * (_Inner * shade * (1.0 - fresnel));
 
-                // the room on the facet, a touch of spectrum at a slant
                 half3 mirror = Room(reflect(-v, n), p, screenUV);
                 half3 edge = lerp(half3(1, 1, 1), Spectrum(nv * 1.6 + own.x), _Fire * (1.0 - nv));
                 colour += mirror * edge * (fresnel * _Reflect);
 
-                // lamps
                 float glint = _Glint * detail * (0.5 + 1.5 * _Sparkle) * step(0.45, rnd.z);
                 float4 shadowCoord = TransformWorldToShadowCoord(p);
                 half4 shadowMask = half4(1, 1, 1, 1);
@@ -184,7 +174,6 @@ Shader "CarParty/Trophy Diamond"
                 #endif
                 colour += SampleSH(n) * tint * _Body;
 
-                // under the spotlight: a few cells brighten and fade in turn
                 if (_Sparkle > 0.001)
                 {
                     float beat = 0.5 + 0.5 * sin(_Time.y * (1.6 + 2.4 * rnd.x) + rnd.y * 6.28318);
@@ -192,7 +181,7 @@ Shader "CarParty/Trophy Diamond"
                     colour += tint * (_Sparkle * detail * pick * pow(beat, 6.0) * 1.4) * lerp(half3(1, 1, 1), Spectrum(rnd.x), 0.35);
                 }
 
-                // nothing brighter than a lamp: no flare that comes and goes with a pixel
+                // nothing brighter than a lamp: no flare that flickers with a pixel
                 colour = min(colour, 6.0);
                 colour = MixFog(colour, input.fog);
                 return half4(colour, 1);

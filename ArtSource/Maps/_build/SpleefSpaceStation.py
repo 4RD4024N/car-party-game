@@ -377,7 +377,6 @@ TRI_MAX = {"SpleefStationCell": 500, "SpleefStationHazard": 120, "SpleefStationL
 
 
 def fit(ob, dims):
-    """Centres the mesh on its box and scales it to dims (None: left at the size it was built)."""
     me = ob.data
     mn = [min(v.co[i] for v in me.vertices) for i in range(3)]
     mx = [max(v.co[i] for v in me.vertices) for i in range(3)]
@@ -391,7 +390,6 @@ def fit(ob, dims):
 
 
 def render_sheet(objs, path):
-    """Every part scaled into a 10 m square of a grid, one picture: proportions and face directions at a glance."""
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.display.shading.light = "STUDIO"

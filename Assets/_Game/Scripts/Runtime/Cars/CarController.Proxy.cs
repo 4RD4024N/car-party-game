@@ -3,13 +3,9 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    // Another player's car around a touch: the gap to it, and its time as a real body here (Loose).
     public partial class CarController
     {
-        // ---- another player's car as a real body ----
-        // Another player's car is a kinematic proxy placed by its owner's states. Around a touch it becomes a real body here
-        // (Loose): the solver crashes two masses, it spins, tips and shoves the next car, on its own tyres and its owner's
-        // controls, and is led back to its owner's place by forces (ProxyPull, CarNetworkTransform.FollowLoose).
+        // a kinematic proxy turns into a real body (Loose) around a touch, pulled back to its owner's place (ProxyPull)
 
         /// <summary>Off: other players' cars stay kinematic in crashes, as before (the network overlay's A/B switch).</summary>
         public static bool LooseProxies = true;

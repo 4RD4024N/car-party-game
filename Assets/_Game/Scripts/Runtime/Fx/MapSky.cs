@@ -129,7 +129,6 @@ namespace CarParty.Fx
             float fogLum = Luma(fog), skyLum = Luma(sky);
             float elevation = Elevation(sunAngles);
             if (Mathf.Max(fogLum, skyLum) < 0.09f || elevation < -2f) return SkyStyle.Night;
-            // dim but not night: evening, no white daytime clouds
             if (Mathf.Max(fogLum, skyLum) < 0.2f) return sunIntensity < 0.7f ? SkyStyle.Night : SkyStyle.Dusk;
             if (fogDensity >= 0.0045f) return SkyStyle.Overcast;
             if (elevation <= 12f) return fogLum < 0.35f || sunIntensity < 1f ? SkyStyle.Dusk : SkyStyle.GoldenHour;
@@ -179,7 +178,6 @@ namespace CarParty.Fx
                     look.cloudShade = horizon * 0.74f;
                     break;
                 case SkyStyle.Indoor:
-                    // hall ceiling a bit darker than its haze: no sun, clouds or stars
                     look.zenith = horizon * 0.65f;
                     look.mid = horizon * 0.82f;
                     look.ground = horizon * 0.6f;
@@ -187,13 +185,11 @@ namespace CarParty.Fx
                     look.cloudLit = look.cloudShade = horizon;
                     break;
                 case SkyStyle.Space:
-                    // stars all round; the map's own sun object is the sun
                     look.zenith = look.mid = horizon;
                     look.stars = 1f; look.sunGlow = 0.12f;
                     look.cloudLit = look.cloudShade = horizon;
                     break;
                 case SkyStyle.Underwater:
-                    // brighter toward the surface, murky below
                     look.zenith = Color.Lerp(horizon, sun, 0.25f) * 1.25f;
                     look.mid = Color.Lerp(horizon, look.zenith, 0.4f);
                     look.ground = horizon * 0.45f;
@@ -215,7 +211,6 @@ namespace CarParty.Fx
             Build(Resolve(lighting.sky, lighting.sunAngles, lighting.sunColour, lighting.sunIntensity, lighting.fog, lighting.fogDensity, lighting.zenith),
                 lighting.zenith, lighting.fog, lighting.sunColour);
 
-        // sun height in degrees, negative under the horizon
         static float Elevation(Vector3 sunAngles) => Mathf.Asin(Mathf.Clamp(-(Quaternion.Euler(sunAngles) * Vector3.forward).y, -1f, 1f)) * Mathf.Rad2Deg;
 
         static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;

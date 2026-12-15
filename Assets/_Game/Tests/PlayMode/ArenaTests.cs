@@ -16,7 +16,7 @@ namespace CarParty.Tests
         public IEnumerator LoadPlayground()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
-            // maps live in scenes of their own; load them all at once (not the menu's ground, loaded offline anyway)
+            // maps live in scenes of their own; load all at once
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
             {
                 string path = SceneUtility.GetScenePathByBuildIndex(i);

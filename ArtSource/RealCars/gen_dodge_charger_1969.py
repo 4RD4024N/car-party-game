@@ -259,7 +259,7 @@ def side_regions(left):
     rg, ln = sk.groove(sk.round_poly([(um, 0.5 * (a0[1] + a1[1])), (um, 0.896), (U + 0.2, 0.896)], [0, 0.03, 0], 3, closed=False), start=(a0, a1))
     GR += rg
     GL += ln
-    for r in R:     # nothing may reach the rounded edge above (shared with the blend strip)
+    for r in R:
         for p in r.out:
             if 0.0 < p[0] < U and p[1] > z_top(p[0]) - 0.004:
                 print("WARN region %s touches the upper border at u %.3f z %.3f" % (r.name, p[0], p[1]))

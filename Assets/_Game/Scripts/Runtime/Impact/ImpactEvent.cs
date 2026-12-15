@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>One hit on a car with all its sound, particle, dent and feel data (docs/IMPACT_PLAN.md section 3); made once by the machine that felt it, replayed identically everywhere</summary>
+    /// <summary>One hit on a car with its sound, particle, dent and feel data; made once by the machine that felt it, replayed everywhere</summary>
     public struct ImpactEvent
     {
         /// <summary>Equivalent speed (m/s) at which <see cref="Weight"/> is 1. Harder hits still count, as 1.</summary>
@@ -57,7 +57,7 @@ namespace CarParty.Impact
             : equivalent >= HitFrom ? ImpactTier.Hit
             : ImpactTier.Touch;
 
-        /// <summary>Side of a car hit at localOffset from its box middle (car frame): nearest face in box units; with a level localNormal roof and underside are out, so a low cone hit under the bumper is a front hit.</summary>
+        /// <summary>Side of a car hit at localOffset from its box middle (car frame); with a level localNormal, roof and underside are out</summary>
         public static ImpactZone ZoneOf(Vector3 localOffset, Vector3 half, Vector3 localNormal = default)
         {
             bool level = localNormal.sqrMagnitude > 1e-6f && Mathf.Abs(localNormal.normalized.y) < 0.7f;
@@ -79,7 +79,7 @@ namespace CarParty.Impact
             return ZoneOf(inverse * (point - center), half, inverse * normal);
         }
 
-        /// <summary>Face of other that a hit met, into the car; fast hits sink in so the reported normal is often the car's own, a ray onto the other collider finds the real one (falls back to contactNormal)</summary>
+        /// <summary>Face of other that a hit met, into the car; fast hits sink in, so a ray onto the other collider finds the real one</summary>
         public static Vector3 SurfaceNormal(Collider other, Vector3 point, Vector3 contactNormal)
         {
             if (!other || !(contactNormal.sqrMagnitude > 1e-6f)) return contactNormal;
@@ -152,7 +152,7 @@ namespace CarParty.Impact
             packedKind = PackKind(other, zone);
         }
 
-        /// <summary>Hit from the network, checked: non-finite point or speed, or unknown material or kind, drops it (false); equivalent speed is capped at maxSpeed.</summary>
+        /// <summary>Hit from the network, checked: bad values drop it (false); equivalent speed is capped at maxSpeed</summary>
         public static bool TryFromNetwork(Vector3 point, float equivalent, ushort packedNormal, byte packedSlide, byte packedSpeed,
             byte packedSurface, byte packedKind, float maxSpeed, out ImpactEvent e)
         {

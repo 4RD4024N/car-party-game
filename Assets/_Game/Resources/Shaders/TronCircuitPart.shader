@@ -1,7 +1,6 @@
-// the deadly parts standing on the Tron arena Circuit Board (CircuitMap) (chips, memory, capacitors...): palette colour under URP
-// lighting, and three lights of their own, all low: the glow of the skirt round the foot climbing the sides (beating with the skirt),
-// a thin rim in the skirt's colour so the part reads against the dark, and a band of light sweeping across the lids now and then
-// (each part in its own time). _FloorY and _EdgeColor are set by the map; _Beat is the skirt's (CarParty/Tron Circuit Skirt).
+// deadly parts on the Tron arena Circuit Board (CircuitMap; chips, memory, capacitors): palette colour under URP lighting plus three low lights
+// skirt glow climbing the sides (beating with the skirt), a thin rim in the skirt colour, a light band sweeping the lids
+// _FloorY and _EdgeColor are set by the map; _Beat is the skirt's (CarParty/Tron Circuit Skirt)
 Shader "CarParty/Tron Circuit Part"
 {
     Properties
@@ -64,18 +63,15 @@ Shader "CarParty/Tron Circuit Part"
                 float3 v = GetWorldSpaceNormalizeViewDir(p);
                 float nv = saturate(dot(n, v));
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
-                // dark plastic still takes a little of the light thrown on it
                 half3 takes = albedo + 0.06;
                 float upright = 1.0 - abs(n.y);
                 float lid = smoothstep(0.5, 0.9, n.y);
 
-                // the skirt's light on the foot, with the skirt's beat
                 float beat = 0.8 + 0.2 * sin(_Time.y * _Beat);
                 float foot = exp(-max(p.y - _FloorY, 0.0) / max(_FootHeight, 0.05)) * upright;
                 half3 emission = _EdgeColor.rgb * takes * (_FootGlow * foot * beat);
                 emission += _EdgeColor.rgb * takes * (_Rim * upright * pow(1.0 - nv, 3.0));
 
-                // a band of light crossing the lids: the part's own middle sets when
                 float3 middle = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
                 float span = max(_ScanSpan, 1.0);
                 float when = frac(_Time.y / max(_ScanPeriod, 0.1) + MapHash21(middle.xz * 0.173 + 2.9));

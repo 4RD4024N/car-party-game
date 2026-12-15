@@ -181,8 +181,7 @@ namespace CarParty.CombatGen
                 return;
             }
 
-            // one surface per run of samples, so each chunk has one road material; each run takes the next run's first
-            // row as its last, so the pieces meet without a gap
+            // one surface per run; each run's last row is the next one's first, so no gap
             int n = plan.samples.Length;
             foreach (var (from, to, surface) in runs)
             {
@@ -603,8 +602,7 @@ namespace CarParty.CombatGen
                 var copy = new ScatterRule();
                 foreach (var field in fields) field.SetValue(copy, field.GetValue(rule));
                 copy.minBeyondBarrier = definition.scatterClearance;
-                // a terrain tree only turns about the vertical, so a stone on a steep face hangs off it: stones keep to
-                // gentle ground and sit well down in it
+                // a terrain tree only turns about the vertical: stones keep to gentle ground, well sunk
                 if (copy.bury > 0f)
                 {
                     copy.maxSlope = Mathf.Min(copy.maxSlope, definition.stoneMaxSlope);
@@ -617,8 +615,7 @@ namespace CarParty.CombatGen
             return rules;
         }
 
-        // what the last build made (meshes, land data): destroyed with it; assets it only used (prefab meshes, Unity's cube)
-        // are never in here, since other things share them
+        // what the last build made; shared assets (prefab meshes, Unity's cube) never go in
         readonly List<Object> owned = new();
 
         public void Clear()

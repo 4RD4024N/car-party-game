@@ -41,7 +41,6 @@ namespace CarParty.Fx
             Along(s, out Vector3 at, out Vector3 heading);
             truck.SetLocalPositionAndRotation(at, Quaternion.LookRotation(heading));
 
-            // forklift: on a trip for one load, or waiting at the side door with the next
             int trip = loading >= 0f ? Mathf.FloorToInt(loading / Trip) : -1;
             float u = trip >= 0 && trip < Slots.Length ? loading - trip * Trip : -1f;
             int slot = Mathf.Clamp(trip < 0 ? 0 : trip, 0, Slots.Length - 1);
@@ -55,7 +54,6 @@ namespace CarParty.Fx
             {
                 var load = loads[k];
                 if (!load) continue;
-                // in the shed, on the forks, or on the bed
                 bool onForks = trip == k && u >= 0f && u < 9f;
                 bool onBed = trip > k || (trip == k && u >= 9f);
                 bool shown = onForks || onBed;
@@ -65,14 +63,12 @@ namespace CarParty.Fx
             }
         }
 
-        // slot position of a truck stopped at the loading spot
         static float SlotZ(int k)
         {
             Along(StopAt, out Vector3 at, out Vector3 heading);
             return (at + Quaternion.LookRotation(heading) * Slots[k]).z;
         }
 
-        // one trip (u seconds in): out with the load low, up over the bed, down, back out, forks down, into the shed
         static void ForkliftAt(float u, out float loadX, out float lift)
         {
             const float inside = 2.5f, near = Lane - 2.2f, over = Lane - SlotSide, clear = Lane - 3.4f;

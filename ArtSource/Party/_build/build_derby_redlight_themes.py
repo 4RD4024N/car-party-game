@@ -166,8 +166,7 @@ class Cap:
 
 
 class Deck:
-    """floor decals in painting order, each lifted at least `step` above every earlier one it overlaps.
-    With `top` the stack is stretched so the highest decal lands on it (keeps the raw height, so the F.fit scale)."""
+    """floor decals in painting order, each lifted `step` above earlier overlapping ones; `top` stretches the stack to that height"""
 
     def __init__(self, base, step=0.0035, top=None, cell=4.0):
         self.base, self.step, self.top, self.cell = base, step, top, cell

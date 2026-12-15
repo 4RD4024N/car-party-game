@@ -411,7 +411,7 @@ namespace CarParty.Modes
             return left > 0f ? (new HudText("hud.spleef.collapse.big"), new HudText("hud.spleef.collapse.sub", Mathf.Ceil(left))) : default;
         }
 
-        // bot route: breadth-first over solid cells (never warning or gone ones) to a solid cell a few away, middle preferred, clear of cars and the next ring; replanned each second or when the way crumbles
+        // bot route: breadth-first over solid cells to one a few away, replanned each second or when the way crumbles
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)

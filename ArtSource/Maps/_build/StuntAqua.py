@@ -33,7 +33,6 @@ def ring_pts(cx, cy, r, n, rot=0.0):
 
 
 def torus(mb, R, r, nu, nv, col_of, z0=0.0):
-    """About Z, centred at z0. col_of(u) gives a segment's colour."""
     def pt(i, j):
         a, b = 2 * math.pi * i / nu, 2 * math.pi * j / nv
         return ((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a), z0 + r * math.sin(b))
@@ -63,7 +62,6 @@ def blob(mb, c, rx, ry, rz, col, nu=10, nv=6, col_top=None):
 
 
 def tube(mb, path, r, n, col_of, closed_ends=True):
-    """A tube along a list of points."""
     from mathutils import Vector
     pts = [Vector(p) for p in path]
     rings = []

@@ -1,6 +1,5 @@
-// A streak of rushing air (the slipstream's lines past the camera, a gust's across the arena: a particle stretched along
-// its flight). See-through white. Works out which way it has been stretched, then draws a hair of light down that length:
-// soft-sided, pointed at both ends, broken a little along the way so no two are the same line.
+// streak of rushing air (slipstream lines, gusts): a particle stretched along its flight, see-through white
+// finds the stretch direction, draws a broken hair of light along it: soft sides, pointed ends
 Shader "CarParty/Fx Streak"
 {
     Properties
@@ -48,7 +47,7 @@ Shader "CarParty/Fx Streak"
             half4 Frag(Varyings i) : SV_Target
             {
                 float2 c = i.uv * 2.0 - 1.0;
-                // the stretched way is the one the picture changes slowest along on the screen
+                // stretch direction: where the screen image changes slowest
                 float alongU = length(float2(ddx(i.uv.x), ddy(i.uv.x)));
                 float alongV = length(float2(ddx(i.uv.y), ddy(i.uv.y)));
                 bool uLong = alongU < alongV;
@@ -57,7 +56,6 @@ Shader "CarParty/Fx Streak"
 
                 half taper = pow(saturate(1.0 - along * along), 1.5);
                 half hair = exp(-pow(across * _Thin / max(taper, 0.05), 2.0));
-                // broken along its length
                 float piece = along * 3.0 + 10.0;
                 half gap = lerp(Hash1(floor(piece)), Hash1(floor(piece) + 1.0), smoothstep(0.0, 1.0, frac(piece)));
                 half alpha = hair * taper * (0.55 + 0.45 * gap) * i.color.a;

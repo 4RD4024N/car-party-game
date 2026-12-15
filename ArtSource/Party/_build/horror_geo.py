@@ -10,7 +10,7 @@ def euler_m(rx=0.0, ry=0.0, rz=0.0):
 
 
 class Xf:
-    """Transforming proxy: rotate (M), scale (sc, applied first), translate (off) every point the helpers emit."""
+    """proxy: scale (sc), rotate (M), then translate (off) every emitted point"""
     def __init__(self, mb, M=None, off=(0, 0, 0), sc=(1, 1, 1)):
         self.mb = mb
         self.M = M if M is not None else Matrix.Identity(3)
@@ -32,7 +32,7 @@ class Xf:
 
 
 def pivot_rot(mb, pivot, rx=0.0, ry=0.0, rz=0.0, shift=(0, 0, 0)):
-    """Rotate about a pivot point (world coords of the local frame) and then shift."""
+    """rotate about a pivot (world coords), then shift"""
     M = euler_m(rx, ry, rz)
     pv = Vector(pivot)
     off = pv - M @ pv + Vector(shift)
@@ -45,7 +45,7 @@ def _h(x, y, z, k=0):
 
 
 class Jit:
-    """Deterministic per-position vertex noise (shared vertices stay shared)."""
+    """per-position vertex noise, so shared vertices stay shared"""
     def __init__(self, mb, amp, k=0, axes=(1, 1, 1)):
         self.mb, self.amp, self.k, self.axes = mb, amp, k, axes
 
@@ -87,7 +87,7 @@ def obox(mb, c, s, color, rx=0.0, ry=0.0, rz=0.0, top=None, taper=1.0, bottom=Tr
 
 
 def beam(mb, p0, p1, w0, w1, color, cap0=True, tipcolor=None):
-    """Tapered rectangular beam p0 -> p1. w may be a number or (wu, wv)."""
+    """tapered beam p0 -> p1; w is a number or (wu, wv)"""
     p0 = Vector(p0)
     p1 = Vector(p1)
     d = p1 - p0
@@ -161,7 +161,7 @@ def cyl(mb, cx, cy, r, z0, z1, n, color, r1=None, top=None, rot=0.0, jit=0.0, k=
 
 
 def frame_loft(mb, rings, color_fn, center_fn=None, cap_first=None, cap_last=None):
-    """Loft closed rings (each a list of 3D points, same count). color_fn(k, i) -> colour of quad i of band k."""
+    """loft closed rings of equal point count; color_fn(k, i) = colour of quad i, band k"""
     for k in range(len(rings) - 1):
         r0, r1 = rings[k], rings[k + 1]
         n = len(r0)
@@ -182,7 +182,7 @@ def frame_loft(mb, rings, color_fn, center_fn=None, cap_first=None, cap_last=Non
 
 
 def sheet(mb, xs, ys, ztop, thick, holes=(), ctop='', cbot='', cwall=''):
-    """Thick height-field sheet over a grid. ztop(x,y) = top surface. Cells in `holes` are missing (walls added)."""
+    """thick height-field sheet over a grid; ztop(x,y) = top, `holes` cells missing (walls added)"""
     nx, ny = len(xs) - 1, len(ys) - 1
 
     def present(i, j):

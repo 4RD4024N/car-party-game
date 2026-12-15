@@ -1,12 +1,12 @@
-// shared by the modelled maps' shaders (Water, Waterfall, Glow, Wet Paint, Ice, Flame): textureless noise, and the depth, normals and shadow passes of the opaque ones
-// (they read nothing of the material, so they batch whatever its properties are)
+// shared by the modelled maps' shaders: textureless noise, and the depth, normals and shadow passes of the opaque ones
+// (they read nothing of the material, so they batch)
 #ifndef CARPARTY_MAP_SHARED_INCLUDED
 #define CARPARTY_MAP_SHARED_INCLUDED
 
 float MapHash21(float2 p)
 {
-    // maps stand thousands of metres from the origin: past this the products below outgrow a float's fraction and the noise
-    // turns to stripes, so far points take a hash of small factors (near ones keep the pattern they had)
+    // maps stand thousands of metres from the origin: past this the products outgrow a float's fraction and noise
+    // turns to stripes, so far points take a hash of small factors
     if (max(abs(p.x), abs(p.y)) > 1024.0)
     {
         float3 q = frac(p.xyx * 0.1031);
@@ -43,7 +43,7 @@ float MapFbm(float2 p)
     return v / 0.875;
 }
 
-// distance to the nearest cell wall of a jittered grid, 0 on a crack (points keep off cell edges, so the nearest neighbours are enough)
+// distance to the nearest cell wall of a jittered grid, 0 on a crack
 float MapCrack(float2 p)
 {
     float2 i = floor(p), f = frac(p);

@@ -145,7 +145,7 @@ def build():
     pw(px0, -101, "x", py0, 1); pw(-89, px1, "x", py0, 1); pw(px0, -101, "x", py1, -1); pw(-89, px1, "x", py1, -1)
     pw(py0, 79, "y", px0, 1); pw(91, py1, "y", px0, 1); pw(py0, 79, "y", px1, -1); pw(93, py1, "y", px1, -1)
     add(mb, "SOLID_pool_walls")
-    mb = MB()   # 0.3 m stone kerb around the deck
+    mb = MB()
     def ck(x0, x1, y0, y1): cbox(mb, x0, x1, y0, y1, 0, 0.3, "9e9c94", top_color="d9d9d3", ch=0.08)
     ck(px0, -101, py0 - 0.8, py0); ck(-89, px1, py0 - 0.8, py0); ck(px0, -101, py1, py1 + 0.8); ck(-89, px1, py1, py1 + 0.8)
     ck(px0 - 0.8, px0, py0 - 0.8, 79); ck(px0 - 0.8, px0, 91, py1 + 0.8); ck(px1, px1 + 0.8, py0 - 0.8, 79); ck(px1, px1 + 0.8, 93, py1 + 0.8)
@@ -201,7 +201,6 @@ def build():
     ms.face([(qx0, -123.0, 0), (qx1, -123.0, 0), (qx1, -123.0, 4.0), (qx0, -123.0, 4.0)], "9e9c94", hint=(0, 1, 0))
     ms.face([(qx0, -123.0, 0), (qx1, -123.0, 0), (qx1, -123.0, 4.0), (qx0, -123.0, 4.0)], "9e9c94", hint=(0, -1, 0)) if False else None
     add(mr, "ROAD_park_ramps"); add(ms, "SOLID_park_ramp_sides")
-    # bowl (depth 3, smooth edge) + flat apron up to the square hole of the ground grid
     mb = MB(); NB = 48; cx, cy = BOWL_C
     rs = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, BOWL_R]
     zb = lambda r: -BOWL_D * math.cos(math.pi * r / (2 * BOWL_R)) ** 2
@@ -217,7 +216,7 @@ def build():
         sq = lambda a: (cx + BOWL_H * math.cos(a) / max(abs(math.cos(a)), abs(math.sin(a))), cy + BOWL_H * math.sin(a) / max(abs(math.cos(a)), abs(math.sin(a))), 0.0)
         mb.face([(cx + BOWL_R * math.cos(a0), cy + BOWL_R * math.sin(a0), 0.0), sq(a0), sq(a1), (cx + BOWL_R * math.cos(a1), cy + BOWL_R * math.sin(a1), 0.0)], "8b8f93", hint=UP)
     add(mb, "ROAD_park_bowl")
-    mb = MB()   # containers + bus blocks (jumpable)
+    mb = MB()
     for (x, y, c, lvl) in ((-48, -92, "d91f1f", 1), (-48, -104, "1f47b8", 2), (-48, -116, "f5cc1a", 1)):
         mb.box(x - 1.3, x + 1.3, y - 6.0, y + 6.0, 0, 2.6, c);
         if lvl == 2: mb.box(x - 1.3, x + 1.3, y - 6.0, y + 6.0, 2.6, 5.2, "1a8c40")

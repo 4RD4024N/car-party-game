@@ -6,10 +6,10 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Materials for the modelled maps' own shaders (Shaders/Map*.shader), kept as assets in Art/Arenas so the build includes the shaders.</summary>
+    /// <summary>Map shader materials, kept as assets in Art/Arenas so the build has the shaders</summary>
     public static partial class PrototypeBuilder
     {
-        /// <summary>The material asset Art/Arenas/<paramref name="file"/>.mat with this shader; one left from another shader is made anew, so it carries nothing over</summary>
+        /// <summary>Material asset Art/Arenas/{file}.mat; one from another shader is made anew</summary>
         static Material MapShaderMaterial(string file, string shaderName)
         {
             string path = $"{Root}/Art/Arenas/{file}.mat";
@@ -34,7 +34,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>Water of a map: the shared ripple and foam maps; <paramref name="flow"/>: the sheet's second UV set is a stream's (CtfLandKit.py water_data)</summary>
+        /// <summary>Map water: shared ripple and foam maps; flow reads UV2 (CtfLandKit.py water_data)</summary>
         static Material MapWaterMaterial(string file, bool flow)
         {
             var m = MapShaderMaterial(file, "CarParty/Map Water");
@@ -45,10 +45,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>
-        /// A waterfall's material, its place read off the model: the steep faces are the sheet (their heights the lip and the foot, the way they face the way out of the wall,
-        /// their spread its width), the level faces at the foot the pool.
-        /// </summary>
+        /// <summary>Waterfall material, placed from the model: steep faces are the sheet, level faces at the foot the pool</summary>
         static Material MapFallsMaterial(string file, Renderer falls)
         {
             var m = MapShaderMaterial(file, "CarParty/Map Waterfall");
@@ -86,7 +83,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>Lit windows, lamps and embers: the palette's colour with its own light (a plain <paramref name="colour"/> without the palette: a lamp's bulb)</summary>
+        /// <summary>Lit windows, lamps and embers; a bare colour (no palette) is a lamp bulb</summary>
         static Material MapGlowMaterial(string file, float glow, float flicker = 0f, Color? colour = null)
         {
             var m = MapShaderMaterial(file, "CarParty/Map Glow");
@@ -97,7 +94,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>Wet paint in the palette's colours</summary>
         static Material MapPaintMaterial(string file)
         {
             var m = MapShaderMaterial(file, "CarParty/Map Wet Paint");
@@ -106,7 +102,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>Ice in the palette's colours under a tint</summary>
         static Material MapIceMaterial(string file, Color tint)
         {
             var m = MapShaderMaterial(file, "CarParty/Map Ice");
@@ -117,7 +112,7 @@ namespace CarParty.EditorTools
 
         const string MapFloorMaterialName = "PaintFactory_Floor";
 
-        /// <summary>The paint arenas' floor sheets (each its own picture on CarParty/Surface Triplanar): the library's surface laid over the picture as its detail</summary>
+        /// <summary>Paint arena floor sheets with the surface library laid over the picture as detail</summary>
         static readonly Dictionary<string, string> MapFloorSurfaces = new()
         {
             [MapFloorMaterialName] = "Concrete",
@@ -125,7 +120,7 @@ namespace CarParty.EditorTools
             ["PaintGraffiti_Floor"] = "Concrete",
         };
 
-        // the library's maps on a map's material, and the surfaces it names by their places in the library as it is now
+        // library maps onto a map's material, by their current library index
         static bool MapSurfaces(Material m)
         {
             var library = CarParty.Fx.SurfaceLibrary.Instance;
@@ -147,7 +142,7 @@ namespace CarParty.EditorTools
             return true;
         }
 
-        /// <summary>After the surface library is built anew (SurfaceSetup.Build): a surface added to it moves the others' places, so the maps' materials get theirs again</summary>
+        /// <summary>Re-fetches library indices after SurfaceSetup.Build moves them</summary>
         public static void RebindMapSurfaces()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { Root + "/Art/Arenas" }))
@@ -157,10 +152,10 @@ namespace CarParty.EditorTools
             }
         }
 
-        // what a palette cell is on a map's ground (CarParty/Map Ground, the alpha of its _GroundCells)
+        // palette cell on a map's ground (Map Ground, alpha of _GroundCells)
         const int GroundSand = 1, GroundRock = 2, GroundMown = 3, GroundRough = 4, GroundGreen = 5;
 
-        /// <summary>A map's ground: cells named in <paramref name="grounds"/> (hex, space separated) drawn as sand, rock or turf; others are of <paramref name="otherKind"/> (0: the palette's own).</summary>
+        /// <summary>Map ground: cells in grounds (hex, space separated) as sand, rock or turf; others otherKind (0: palette)</summary>
         static Material MapGroundMaterial(string file, int otherKind, params (string hexes, int kind, string colour)[] grounds)
         {
             var m = MapShaderMaterial(file, "CarParty/Map Ground");
@@ -214,7 +209,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>A fire's flames: a tall card and two lesser ones about it, each turning to the camera about its foot (the shader does that)</summary>
+        /// <summary>Fire flames: a tall card and two small ones, each turning to the camera about its foot</summary>
         static void MapFlames(Transform parent, string name, Vector3 foot, float width, float height)
         {
             var material = MapShaderMaterial("MapFlame", "CarParty/Map Flame");
@@ -238,7 +233,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // a unit card standing on its foot: x across (-0.5..0.5), y up (0..1); its bounds a box, for the card turns about its foot
+        // unit card on its foot: x -0.5..0.5, y 0..1
         static Mesh MapFlameCard()
         {
             const string path = Root + "/Art/Arenas/MapFlameCard.asset";

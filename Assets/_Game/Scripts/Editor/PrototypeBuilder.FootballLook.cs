@@ -7,8 +7,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.EditorTools
 {
-    // Materials, post-processing and small life the football themes share. Textures come from
-    // ArtSource/Arenas/_build/football_textures.py; a model's sheets get their material by object name.
+    // shared football materials, post-processing and small life; textures from
+    // ArtSource/Arenas/_build/football_textures.py, sheets matched by object name
     public static partial class PrototypeBuilder
     {
         const string FootballTexFolder = Root + "/Art/Arenas/FootballTex";
@@ -80,7 +80,6 @@ namespace CarParty.EditorTools
             m.SetColor("_EmissionColor", colour);
         }
 
-        // matte ground: no mirrored lamps or sky, the art rules' smoothness
         static void LitMatte(Material m, float smoothness = 0.3f)
         {
             m.SetFloat("_Smoothness", smoothness);
@@ -98,8 +97,8 @@ namespace CarParty.EditorTools
             m.renderQueue = (int)RenderQueue.AlphaTest;
         }
 
-        // the whole pitch in one flat map (colour and markings), matte: no smoothness map, no close-up detail (docs/ART_DIRECTION.md).
-        // Its name decides the drive surface: only the grass one is called a pitch.
+        // whole pitch in one flat matte map (colour and markings), no smoothness or detail (docs/ART_DIRECTION.md)
+        // its name decides the drive surface: only the grass one is called a pitch
         static Material FootballPitchMaterial(string theme, float smoothness = 0.3f, float emission = 0f)
         {
             var m = FootballMat(theme == "Stadium" ? "FootballPitch_Stadium" : "FootballFloor_" + theme, UrpLit);
@@ -109,7 +108,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // tiling ground (sand, snow, basalt, lawn, paving), matte and without relief: the model's UVs are already in tiles
+        // tiling ground (sand, snow, basalt, lawn, paving), matte, no relief; model UVs already tile
         static Material FootballGroundMaterial(string name, Color? tint = null, string variant = "")
         {
             var m = FootballMat("FootballGround_" + name + variant, UrpLit);
@@ -119,7 +118,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // a kept material back to plain matte: the gloss, detail and glow maps an earlier build gave it are taken off
+        // kept material back to plain matte: strip gloss, detail and glow maps of an earlier build
         static void LitFlat(Material m, float smoothness)
         {
             m.SetTexture("_MetallicGlossMap", null);
@@ -152,7 +151,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // see-through sheet from a texture's alpha: chain link, palm fronds, pine cards
+        // see-through sheet from a texture's alpha
         static Material FootballCutoutMaterial(string texture, Color tint, float smoothness = 0.1f, float cutoff = 0.4f, string variant = "")
         {
             var m = FootballMat("FootballCutout_" + texture + variant, UrpLit);
@@ -221,7 +220,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // mountains, caldera, islands: snow / rock / low ground blended by slope and height (heights from the pitch's level)
+        // mountains, caldera, islands: snow / rock / low ground blended by slope and height
         static Material FootballTerrainMaterial(string name, FootballPitch pitch, Color top, Color slope, Color low, Vector2 slopeRange, float lowTop, float lowBlend,
             bool lowOnFlatOnly, Color glow, float tile = 40f)
         {
@@ -237,14 +236,14 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // light cones and pools are off the list (art rules): the lamps light the pitch, no beam is drawn
+        // no light cones or pools (art rules): lamps light the pitch
         static void FootballNoBeams(FootballPitch pitch)
         {
             foreach (var r in pitch.root.GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("DECO_beams")) r.enabled = false;
         }
 
-        // the model's palette meshes in the race tracks' look (clean paint, slate asphalt, the tracks' grass) instead of the city palette
+        // model palette meshes in the race tracks' look instead of the city palette
         static void FootballTrackPalette(Transform root)
         {
             var city = PaletteMaterial();
@@ -266,7 +265,7 @@ namespace CarParty.EditorTools
                 }
         }
 
-        // the map's own grade on top of the game's: filmic curve, bloom for lamps and lava, a tint, darker corners
+        // map grade over the game's: filmic curve, lamp/lava bloom, tint, vignette
         static void FootballGrade(FootballPitch pitch, string theme, float bloom, float threshold, float exposure, float contrast, float saturation,
             Color filter, float temperature, float vignette)
         {

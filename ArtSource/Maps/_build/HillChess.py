@@ -558,8 +558,7 @@ def tree(mb, rnd, x, y, z, kind):
         for i, (zz, r) in enumerate(((1.2, 3.0), (h * 0.38, 2.4), (h * 0.62, 1.7))):
             F.cyl(mb, x, y, z + zz, z + zz + h * 0.42, r, 0.0, 8, C["conifer"][i % 3], bottom=True, rot=0.3 * i)
         return
-    # leafy and blossom kinds are pines too now (art rules: no round crowns); the random draws of the old round tree are
-    # kept in the same order so every later placement stays where it was
+    # leafy and blossom kinds are pines too (no round crowns); old random draws kept in order so later placements hold
     h = rnd.uniform(4.5, 6.5)
     rnd.uniform(0, 6.28), rnd.uniform(0, 6.28)
     for i in range(3):

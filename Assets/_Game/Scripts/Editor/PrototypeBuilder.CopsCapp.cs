@@ -187,7 +187,6 @@ namespace CarParty.EditorTools
                 zoneObjects[i] = zone;
             }
 
-            // spawns alternate cop and robber by slot, as the city's
             var mixed = new List<Object>();
             for (int i = 0; i < 4; i++)
             {

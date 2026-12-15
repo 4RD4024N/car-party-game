@@ -1,5 +1,5 @@
-// ploughed asphalt of the ski resort car park (Map_Park_Ski): palette colour under URP lighting, wet where tyres keep lanes clear (the darker model cells), drier and salt-bloomed in the bays
-// smoothness is the whole effect: meltwater patches mirror the sky; no textures but the palette
+// ploughed asphalt: wet where tyres keep lanes clear (the darker model cells), drier and salt-bloomed in the bays
+// smoothness is the whole effect: meltwater mirrors the sky; no textures but the palette
 Shader "CarParty/ParkSki Asphalt"
 {
     Properties
@@ -118,7 +118,7 @@ Shader "CarParty/ParkSki Asphalt"
                 surface.albedo = albedo;
                 surface.metallic = 0;
                 surface.specular = 0;
-                // a damp lane only sheens (a mirror at a low driver's angle would wash the lot pale); standing water mirrors
+                // a damp lane only sheens (a mirror at a low angle would wash the lot pale); standing water mirrors
                 surface.smoothness = lerp(lerp(_DrySmoothness, _DampSmoothness, lane), _WetSmoothness, puddle) * (1 - 0.5 * salt);
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = 1;

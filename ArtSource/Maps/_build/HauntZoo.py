@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-# GECE AVI map Gece Hayvanat Bahcesi (docs/MapPlan.md 3.18.2): a zoo after closing; parts for HauntZooArena.cs
-# octagon 300 m across, a ring path round a shallow lake with an island, houses as cover
+# night hunt map: zoo after closing; parts for HauntZooArena.cs
 # run: blender -b --factory-startup --python ArtSource/Maps/_build/HauntZoo.py
 # HZ_ONLY=Key,Key builds and exports only those (no blend/report)
 # out: Assets/_Game/Art/Resources/Party/HauntZoo*.fbx, ArtSource/Maps/HauntZoo.blend
@@ -381,7 +380,7 @@ def aviary(mb):
     for sx in (1, -1):
         x0, x1 = (11.8, 12.08) if sx > 0 else (-12.08, -11.8)
         b2(mb, x0, x1, -0.3, 0.3, 0.0, 0.06, STONE_L, skip=("-z",))
-    # The finial, the crown at the top (bounds z = 16).
+    # finial at the top (bounds z = 16)
     cyl(mb, 0, 0, H - 0.9, H - 0.25, 0.7, 0.25, 8, RUST, bottom=True)
     cyl(mb, 0, 0, H - 0.25, H, 0.22, 0.0, 6, GOLD, bottom=False)
     cyl(mb, 0, 0, 0, 5.5, 0.8, 0.42, 7, BARK, bottom=False)
@@ -571,7 +570,7 @@ def reptile(mb):
         for sy in (1, -1):
             tube(mb, (x, sy * (HY - 0.1), 4.45), (x * 0.92, sy * 0.08, ridge - 0.03), 0.1, IRON)
     tube(mb, (-HX + 3.0, 0, ridge - 0.02), (HX - 3.0, 0, ridge - 0.02), 0.14, IRON)
-    # Bounds: the door's porch on +Y to the 14 m box; its roof, a snake coiled round a post at the east.
+    # bounds: porch on +Y to the 14 m box; roof snake coiled round a post at the east
     b2(mb, -2.6, 2.6, HY, HY + 0.24, 0, 3.1, WOOD_D, skip=("-z", "-y"))
     mb.face([(-1.6, HY + 0.26, 0.0), (1.6, HY + 0.26, 0.0), (1.6, HY + 0.26, 2.7), (-1.6, HY + 0.26, 2.7)], BLACK, hint=(0, 1, 0))
     b2(mb, -12.0, 12.0, -7.0, -6.96, 1.0, 1.04, BRICK_D, skip=("+y",))
@@ -714,7 +713,7 @@ def willow(mb):
 
 
 def giraffe(mb):
-    # Standing asleep, head on the shoulder-side: body along X, neck to +X. 3.6 long, 5.5 high.
+    # asleep, body along X, neck to +X; 3.6 long, 5.5 high
     def col(s, i):
         return GIR_D if (s + i) % 3 == 0 else GIR
     loft(mb, [(-1.1, 0, 2.55, 0.22, 0.28), (-0.7, 0, 2.6, 0.38, 0.46), (0.4, 0, 2.85, 0.42, 0.55), (0.9, 0, 3.0, 0.3, 0.42)], GIR, n=8, colfn=col)

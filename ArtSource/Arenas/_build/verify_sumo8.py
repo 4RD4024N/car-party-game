@@ -120,7 +120,6 @@ def check(m, objs, ox, road_t, bedges):
             d["obst"], d["obst_name"] = round(ob[k], 3), k
         else:
             d["obst"], d["obst_name"] = None, None
-        # floor: 4 corners + centre, ROAD only (DECO ignored)
         hz, nz, hitn = [], [], []
         for q in P + [(c[0], c[1])]:
             h = V.cast(road_t, (q[0], q[1], c[2] + 50.0), (0, 0, -1), 200.0)

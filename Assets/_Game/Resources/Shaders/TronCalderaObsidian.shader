@@ -1,9 +1,7 @@
-// obsidian floor of the Volcano Caldera tron map (the TronCalderaFloor model): black volcanic glass under URP lighting and
-// shadows. Each plate lies a hair off level and the glass has slow ripples, so the sun's glint and what the glass mirrors
-// break from plate to plate. The lava ring at the edge (a circle round _Center, _EdgeRadius now, lit _EdgeColor: all three
-// set by the map) is mirrored in it as a warm streak towards the ring, and warms the last metres before it.
-// Kept very dark: the lit glass is capped at _Cap so the cars' trails stay the brightest thing on it.
-// UV0: palette cell. UV1 from the model (TronCaldera.py): two random numbers per plate, 0 where there is no plate.
+// obsidian floor of the Volcano Caldera tron map (TronCalderaFloor model): black glass under URP lighting, each plate a hair off level
+// _Center, _EdgeRadius, _EdgeColor (set by the map) place the lava ring mirrored in the glass and the warmth before it
+// lit glass is capped at _Cap so the cars' trails stay the brightest thing
+// UV0: palette cell. UV1 from the model (TronCaldera.py): two random numbers per plate, 0 where there is no plate
 Shader "CarParty/Tron Caldera Obsidian"
 {
     Properties
@@ -101,7 +99,6 @@ Shader "CarParty/Tron Caldera Obsidian"
                 float r = length(plan);
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvPlate.xy).rgb * _BaseColor.rgb;
 
-                // the top only: a plate's own slope, and ripples that differ from plate to plate
                 float2 plate = input.uvPlate.zw;
                 float top = step(0.9, flatN.y);
                 float2 slope = (plate - 0.55) * (2.2 * _Tilt) * step(0.05, plate.x + plate.y);
@@ -132,7 +129,6 @@ Shader "CarParty/Tron Caldera Obsidian"
                 half4 shaded = UniversalFragmentPBR(inputData, surface);
                 half3 colour = min(shaded.rgb, _Cap);
 
-                // the ring mirrored: follow the mirrored sight line out to the ring; the lower it meets the wall the brighter
                 float3 sight = reflect(-v, n);
                 float2 go = sight.xz;
                 float a = max(dot(go, go), 1e-4);

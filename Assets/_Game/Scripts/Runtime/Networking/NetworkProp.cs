@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>A physics prop shared online: the host simulates it, clients get a kinematic proxy; offline it stays a plain Rigidbody (NGO's NetworkRigidbody makes the body kinematic in Awake). A client's car drives through proxies and reports touches to the host. A light prop also meets the host's copy of a client car physically (the copy is led to where the car is now) and drops the report of that touch; a heavy prop takes the reported knock.</summary>
+    /// <summary>A physics prop shared online: the host simulates it, clients get a kinematic proxy; offline a plain Rigidbody. A light prop meets the host's copy of a client car physically and drops that car's report; a heavy one takes the reported knock</summary>
     [RequireComponent(typeof(Rigidbody), typeof(NetworkTransform))]
     public class NetworkProp : NetworkBehaviour
     {
@@ -141,7 +141,7 @@ namespace CarParty.Networking
             if (player && !player.IsOwner) lastHostContact[player] = Time.time;
         }
 
-        /// <summary>Host: by's car hit this prop (client's view). A light prop the host already saw touch took the knock physically, so the report is dropped; otherwise it is knocked and passes through that car's copy until they are apart.</summary>
+        /// <summary>Host: by's car hit this prop (client's view). Dropped if a light prop already took the knock physically; else knocked, passing through that car's copy until apart</summary>
         public void ApplyPush(Players.NetworkPlayer by, Vector3 normal, Vector3 point, Vector3 carVelocity, float carMass, float closingSpeed)
         {
             if (!IsServer || body.isKinematic) return;

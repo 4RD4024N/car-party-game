@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Automatic gearbox and clutch. The engine turns with the driven wheels, not with the road: spinning tyres send the revs
-    /// up, biting ones pull them down. Revs give the pull (<see cref="Pull"/>), the pull turns the wheels. Shifts as a
-    /// driver would: early on light gas, at the end of the revs on full, down for a stab of the gas, never in a slide.
-    /// </summary>
+    /// <summary>Automatic gearbox and clutch; revs follow the driven wheels and give the pull (<see cref="Pull"/>)</summary>
     public class Gearbox
     {
         const float IdleRpm = 0.12f;

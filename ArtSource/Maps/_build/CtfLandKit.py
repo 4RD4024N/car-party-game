@@ -1,6 +1,4 @@
 # Shared kit of the capture-the-flag fields modelled as whole scenes (CtfGolfMap.py, CtfForestMap.py):
-# mesh helpers (as PaintIceLake.py's), the ground as one triangulation of every mark lifted onto a height function, the far land's coarse grid,
-# the containment collider (a wall on the field's outline and a lid over the land outside), plants and rocks, export.
 # Blender (x, y, z) is Unity (-x, z, -y): red's half (Unity -x) is Blender +x.
 import sys, os, math, random, json, bisect
 import numpy as np
@@ -25,7 +23,6 @@ L.cell_of = _strict_cell_of
 UP, DOWN = (0, 0, 1), (0, 0, -1)
 PI = math.pi
 
-# helpers
 
 class X:
     """A mesh builder seen through a transform: the same face() as MB, in the part's own space."""
@@ -251,7 +248,6 @@ def seg_dist(x, y, a, b):
     t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / l2))
     return math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)
 
-# outlines
 
 class Poly:
     """A closed outline (counter-clockwise) with a quick signed distance: negative inside."""
@@ -392,7 +388,6 @@ def path_points(pts, spacing, closed=False):
     return out
 
 
-# the ground
 
 class Region:
     """
@@ -565,7 +560,6 @@ def build_containment(root, n_, outline_pts, rect, z0=-5.0, top=14.0, col="6FAE5
     return mb.build("COL_%s_bounds" % n_, parent=root)
 
 
-# plants and rocks
 
 LIGHT = Vector((0.35, -0.25, 0.9)).normalized()
 
@@ -756,7 +750,6 @@ def water_data(ob, line_pts, flow=None, foam=None, swell=None):
     return ob
 
 
-# markers, checks, export
 
 def marker(name, x, y, z, root, dx=0.0, dy=-1.0):
     """An MK_ empty; Unity's forward (+Z) is its local -Y, turned to look along (dx, dy)."""

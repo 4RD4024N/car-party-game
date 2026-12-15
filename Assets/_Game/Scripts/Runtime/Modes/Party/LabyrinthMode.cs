@@ -43,14 +43,14 @@ namespace CarParty.Modes
         static readonly int[] RegionOrder = { 0, 2, 4, 6, 1, 3, 5, 7 };
         const int Regions = 8;
 
-        // one-use wall break (horn): how far ahead of the nose a wall may be, where the nose is, and the smash recoil (a push back, most speed gone)
+        // wall break (horn): reach ahead of the nose, nose offset, recoil
         const float BreakReach = 4f;
         const float NoseAhead = 2f;
         const float BreakRecoil = 5f;
         const float BreakKeepSpeed = 0.35f;
         const float BreakSplashSize = 4f;
         const float BreakHitImpact = 12f;
-        // Bots: in one cell this long, facing a closed wall that leads toward the exit, they smash it.
+        // bots smash a wall toward the exit after this long in one cell
         const float BotStuckTime = 4f;
         /// <summary>Replicated cell value of an inner wall that is smashed, and of a region whose player used its break.</summary>
         const byte Broken = 1;
@@ -74,10 +74,9 @@ namespace CarParty.Modes
         int builtSeed;
 
         Transform floorRoot, wallRoot;
-        // every machine: pieces of every inner wall by template index (one per region), and the walls smashed so far
         readonly Dictionary<int, List<GameObject>> wallPieces = new();
         readonly HashSet<int> brokenWalls = new();
-        // host: the horn as last seen (rising edge smashes), and who has used the break
+        // host: horn as last seen (rising edge smashes)
         readonly Dictionary<NetworkPlayer, bool> hornHeld = new();
         readonly HashSet<NetworkPlayer> breakUsed = new();
         readonly Dictionary<NetworkPlayer, int> regionOf = new();

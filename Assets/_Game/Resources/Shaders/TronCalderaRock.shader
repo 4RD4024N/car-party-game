@@ -1,7 +1,5 @@
-// rock of the Volcano Caldera tron map (the crater, its spires and pillars): the palette's flat colours as clean paint
-// (docs/ART_DIRECTION.md: no texture set, no weathering), plus the heat that soaks into the rock's foot from the lava it stands by.
-// A rock inside the edge glows low and faint from its hot ring; once the lava has flooded past it (further out than
-// _EdgeRadius from _Center, both set by the map), and on the crater that always stands in lava, the glow climbs higher.
+// rock of the Volcano Caldera tron map: palette flat colours as clean paint (ART_DIRECTION: no texture set, no weathering)
+// plus lava heat at the rock's foot, climbing higher once lava floods past it (beyond _EdgeRadius from _Center, set by the map)
 Shader "CarParty/Tron Caldera Rock"
 {
     Properties
@@ -90,11 +88,10 @@ Shader "CarParty/Tron Caldera Rock"
             {
                 float3 faceN = normalize(input.normalWS);
                 float3 n = faceN;
-                // each face's UVs sit in one cell of the palette: mip 0, or far faces bleed into the next cell
+                // each face's UVs sit in one palette cell: mip 0, or far faces bleed into the next
                 half3 albedo = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, input.uvFog.xy, 0).rgb * _BaseColor.rgb;
                 albedo *= 1.0 + (CalderaNoise(input.place.xz * 0.11 + input.place.y * 0.17) - 0.5) * 2.0 * _Mottle;
 
-                // heat from the lava at its foot: fades with height, soaks unevenly into the rock, shows most on faces that look down at it
                 float3 place = input.place;
                 half flooded = smoothstep(-1.5, 1.5, length(place.xz) - _EdgeRadius);
                 float climbs = max(lerp(_HeatHeight, _FloodHeight, flooded), 0.05);

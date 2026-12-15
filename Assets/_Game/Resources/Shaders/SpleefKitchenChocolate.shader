@@ -1,8 +1,7 @@
-// the chocolate squares of the Spleef map Giant Kitchen (GiantKitchenMap), also its loose squares and chips: palette colour with a
-// tempered sheen on the tops, a faint wobble from the mould, a few air pits, pale bloom mottling (more on the edges), matte snapped
-// sides and a warm glow where light bleeds past the shadow line. The side toward the oven is softer and glossier, more while it heats.
-// Patterns sit in the square's own frame and its grid number: they shake, sink and fall with it. _Grid, _MeltZ are set by the map,
-// _Heat each frame by SpleefKitchenRig.
+// chocolate squares of Spleef map Giant Kitchen (GiantKitchenMap), loose squares and chips: palette colour, tempered sheen on tops
+// mould wobble, air pits, pale bloom mottling, matte snapped sides, warm glow past the shadow line
+// oven side softer and glossier, more while it heats (_Heat each frame from SpleefKitchenRig)
+// patterns sit in the square's frame and grid number, so they shake, sink and fall with it; _Grid, _MeltZ set by the map
 Shader "CarParty/Spleef Kitchen Chocolate"
 {
     Properties
@@ -59,7 +58,6 @@ Shader "CarParty/Spleef Kitchen Chocolate"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
-            // the face's plane in the object's frame (metres) and its two directions in the world
             float2 FacePlane(float3 lp, float3 n, out float3 tu, out float3 tv)
             {
                 float3 ax = normalize(GetObjectToWorldMatrix()._m00_m10_m20);
@@ -90,30 +88,25 @@ Shader "CarParty/Spleef Kitchen Chocolate"
 
                 float3 tu, tv;
                 float2 uv = FacePlane(SpleefLocal(input), n, tu, tv);
-                // the square's grid number from its middle: its own mottling, kept while it shakes and falls
+                // own mottling from the grid number, kept while it falls
                 float2 slot = floor((input.pivotWS.xz - _Grid.xy) / max(_Grid.z, 0.01));
                 float2 q = uv + MapHash22(slot + 0.37) * 41.0;
-                // fine detail fades where one pixel covers more of it than it is wide
                 float detail = saturate(1.5 - length(fwidth(uv)) * 4.0);
                 float top = smoothstep(0.6, 0.9, n.y);
 
-                // softened toward the oven, more while it heats
                 float nearOven = saturate(1.0 - (_MeltZ - input.pivotWS.z) / max(_MeltReach, 0.01));
                 float melt = saturate(_Melt + _Heat * 0.6) * nearOven;
 
-                // bloom: pale dusty mottle, heavier on the edges and sides, gone where it softens
                 float bloom = smoothstep(0.52, 0.85, MapFbm(q * _BloomScale)) * _Bloom * lerp(1.7, 1.0, top) * (1.0 - melt);
                 albedo *= lerp(0.94, 1.06, MapNoise(q * 0.8));
                 float grey = dot(albedo, float3(0.3, 0.5, 0.2));
                 albedo = lerp(albedo, lerp(albedo, grey.xxx, 0.5) * 1.6 + 0.015, saturate(bloom));
                 albedo *= 1.0 - 0.12 * melt;
 
-                // the mould's faint wobble on the tops
                 const float e = 0.2;
                 float h0 = MapNoise(q * 0.5), hu = MapNoise((q + float2(e, 0.0)) * 0.5), hv = MapNoise((q + float2(0.0, e)) * 0.5);
                 n = SpleefBend(n, tu, tv, h0, hu, hv, e, _Ripple * detail * top * (1.0 + melt));
 
-                // a few air pits, small round dents
                 float2 cellP = q / 0.8;
                 float2 rnd = MapHash22(floor(cellP) + 7.3);
                 float2 toPit = frac(cellP) - 0.5 - (rnd - 0.5) * 0.36;
@@ -125,7 +118,6 @@ Shader "CarParty/Spleef Kitchen Chocolate"
                 smoothness = lerp(smoothness - bloom * 0.35 - pit * 0.3, 0.88, melt);
                 float occlusion = 1.0 - pit * 0.35;
 
-                // light bleeding past the shadow line and round the rim: milk chocolate's warmth
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 float nl = dot(n, sun.direction);
                 float wrap = saturate((nl + 0.5) / 1.5);

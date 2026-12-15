@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The king's four courtyards, each built in code in its own partial; castles sit in the same place on all four.</summary>
+    /// <summary>The king's four courtyards, one partial each; castles sit in the same place on all four</summary>
     public partial class KingCarMode
     {
         const int Arenas = 4;
@@ -42,7 +42,6 @@ namespace CarParty.Modes
             }
         }
 
-        // the wadi and Atlantis have their own graphs (see Navigation); these two lie flat
 
         IEnumerable<(float x, float z)> ArenaRoadPoints() => Arena == ToyArena ? KingToyRoadPoints : JoustRoadPoints;
 

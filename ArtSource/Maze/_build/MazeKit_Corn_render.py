@@ -134,7 +134,6 @@ LAYOUT = [
 
 
 def build_maze(coll, n=N, seed=7):
-    """A hand-drawn 6 x 6 patch with a 3 x 3 clearing, dressed with the kit the way LabyrinthMode will."""
     rng = random.Random(seed)
     hwall, vwall = set(), set()  # edge from corner (i, j) to (i + 1, j); to (i, j + 1)
     for r, line in enumerate(LAYOUT):
@@ -188,7 +187,6 @@ def build_maze(coll, n=N, seed=7):
     place(coll, "ExitFloor", ex)
     place(coll, "ExitBeacon", (exit_edge[0] * CELL, n * CELL + 0.6, 0))
     place(coll, "ExitBeacon", ((exit_edge[0] + 1) * CELL, n * CELL + 0.6, 0))
-    # the clearing's crop circle, scarecrow and crows
     mid = ((c0 + 1.5) * CELL, (c1 + 1.5) * CELL)
     place(coll, "CropCircleA", (mid[0], mid[1], 0.03))
     place(coll, "Scarecrow", (mid[0] + 3.5, mid[1] + 3.5, 0), math.radians(-10))
@@ -196,7 +194,6 @@ def build_maze(coll, n=N, seed=7):
         a = 0.6 + k * 2.1
         r = 7.4 - 0.5 * k
         crow(coll, (mid[0] + r * math.cos(a), mid[1] + r * math.sin(a), 6.6 + 0.2 * k), a, flap=(0.9, 0.35, 1.1)[k])
-    # dead ends get a bale or a crate
     cells = {}
     for cx in range(n):
         for cy in range(n):
@@ -215,7 +212,6 @@ def build_maze(coll, n=N, seed=7):
 
 
 def car(coll, loc, colour=(0.75, 0.08, 0.06, 1.0), rot=0.0):
-    """A stand-in car for scale: 1.9 x 4.4 x 1.35 m."""
     mat = bpy.data.materials.new("CarProxy")
     mat.use_nodes = True
     b = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")

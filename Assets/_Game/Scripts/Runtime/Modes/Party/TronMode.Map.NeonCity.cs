@@ -7,7 +7,7 @@ namespace CarParty.Modes
 {
     public partial class TronMode
     {
-        /// <summary>Neon Şehir: a rooftop plaza in the rain at night, towers and signs all round. The vents, kiosks and service buildings standing on it are deadly: each is a line of <see cref="Obstacles"/>, which places its model and judges the hits.</summary>
+        /// <summary>Neon Şehir: rooftop plaza in the rain at night; vents, kiosks and buildings are deadly <see cref="Obstacles"/></summary>
         sealed class NeonCityMap : Map
         {
             enum Kind { Vent, Kiosk, Block, Unit }
@@ -323,7 +323,6 @@ namespace CarParty.Modes
                 }
             }
 
-            // thin streaks falling round the camera
             void Rain(Transform root, Vector3 c)
             {
                 if (!rainLook) rainLook = ArenaKit.Fade(RainColor);
@@ -354,7 +353,6 @@ namespace CarParty.Modes
                 rain = go.transform;
             }
 
-            // overcast night over a lit city: a dim violet moon, haze that takes the far towers
             static void Air(Transform root, Vector3 c)
             {
                 var at = new GameObject("Atmosphere");

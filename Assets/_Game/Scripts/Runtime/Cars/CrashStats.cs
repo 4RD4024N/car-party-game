@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// Online car-on-car crashes as this machine saw them, for the network overlay (F3; F7 clears): which side saw a crash
-    /// first, how late a crash seen only by the other side arrived, and how far the other car's shown place was off after
-    /// a crash until its states caught up.
-    /// </summary>
+    /// <summary>Online car-on-car crashes as this machine saw them, for the network overlay (F3; F7 clears)</summary>
     public static class CrashStats
     {
         /// <summary>This machine's car met another player's car here (its machine is told by report).</summary>
@@ -31,10 +27,7 @@ namespace CarParty.Cars
         static float peakError;
         static int peakCount;
 
-        /// <summary>
-        /// Where other moving cars were shown against where their owners really had them: each state from an owner is checked
-        /// against this machine's extrapolation made for that moment (ProxyLead), in metres along the ground.
-        /// </summary>
+        // shown place vs owner's state against our extrapolation (ProxyLead), metres along the ground
         static float leadError, leadErrorMax;
         static int leadCount;
         public static int LeadCount => leadCount;

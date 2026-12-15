@@ -1,5 +1,5 @@
-// ground of the modelled maps: sand, rock and turf drawn over the palette's flat colours, where CarParty/Surface Triplanar would give each triangle the texture its colour stands for elsewhere
-// _GroundCells (16 x 16, a pixel per palette cell): alpha is the kind (0 not ground, drawn as Surface Triplanar; 1 sand, 2 rock, 3 mown turf, 4 rough, 5 a green), colour is what it is drawn in
+// sand, rock and turf over the palette's flat colours (Surface Triplanar would texture per triangle)
+// _GroundCells (16 x 16, a pixel per palette cell): alpha is the kind (0 not ground, 1 sand, 2 rock, 3 mown turf, 4 rough, 5 green), colour is its draw colour
 Shader "CarParty/Map Ground"
 {
     Properties
@@ -76,7 +76,7 @@ Shader "CarParty/Map Ground"
         #define CARPARTY_MAP_DEPTH_PASSES
         #include "MapShared.hlsl"
 
-        // 1 well inside a mark of this size (metres), 0 from where a pixel covers half of one: fine marks go before they can shimmer
+        // 1 inside a mark of this size (metres), 0 where a pixel covers half: fine marks go before they shimmer
         float GroundSeen(float size, float pixel)
         {
             return saturate((size * 0.5 - pixel) / (size * 0.35));
@@ -94,7 +94,7 @@ Shader "CarParty/Map Ground"
 
             float3 p = positionWS;
             float2 q = p.xz, slant = float2(p.x + p.y * 0.37, p.z - p.y * 0.53);
-            // pixel footprint: longer side for repeating marks (they would beat against the pixels), mean of the sides for grain
+            // pixel footprint: longer side for repeating marks, mean for grain
             float across = length(ddx(p)), down = length(ddy(p));
             float pixelLong = max(across, down), pixel = sqrt(across * down);
             float level = smoothstep(0.72, 0.88, normalWS.y);

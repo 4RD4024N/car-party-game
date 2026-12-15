@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
-# DriftTeaKitProp.py: small props for the Rize tea terraces (a kit for DriftTeaBuilder; nothing places them yet)
+# DriftTeaKitProp.py: small props for the Rize tea terraces (kit for DriftTeaBuilder; nothing places them yet)
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/DriftTeaKitProp.py
 # Writes Assets/_Game/Art/Arenas/DriftTeaKit*.fbx, ArtSource/Maps/DriftTeaKitProp.blend, ArtSource/Maps/_build/DriftTeaKitProp_report.json
-# Same rules as DriftTea.py: Blender (x, y, z) arrives as Unity (x, height z, y), model +Y is the part's forward, colours are
-# palette cells, nothing has a bottom face where it stands. F.fit centres each mesh on its bounds: the report's "centre" is where
-# that centre sat in the model, so centre z - height / 2 is the foot (0 for everything but the cart).
+# Same rules as DriftTea.py: Blender (x, y, z) arrives as Unity (x, height z, y), model +Y is forward, no bottom faces.
+# F.fit centres each mesh on its bounds: the report's "centre" z - height / 2 is the foot (0 except the cart).
 # Parts (x, y, z):
 #   DriftTeaKitBasket      0.6 x 0.45 x 0.75  picker's back basket, empty: straps on its -Y side
 #   DriftTeaKitBasketFull  0.6 x 0.45 x 0.92  the same heaped with fresh leaf
@@ -36,7 +35,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "DriftTeaKitProp.blend")
 OUT_REPORT = os.path.join(HERE, "DriftTeaKitProp_report.json")
 
 UP = (0, 0, 1)
-# DriftTea.py's colours
 TEA_TOP = ["#78B35E", "#6FAE59", "#6B9E5C", "#78B35E"]
 TEA_SIDE = ["#5C9E4D", "#4F8F45", "#4A8A42", "#5E9B4F"]
 FLUSH = "#8FC35A"
@@ -50,7 +48,6 @@ ROPE = "#8A8458"
 STONE, STONE_D, STONE_L = "#8C8578", "#7C7F76", "#A89F8C"
 PLASTER = "#F0ECE0"
 IRON = "#3A3C41"
-# the kit's own, all cells the palette already has
 WICK, WICK2, WICK_D, WICK_IN = "#C48D55", "#B07A45", "#8A6A2E", "#7D6A2C"
 HAY = ["#D9A441", "#D9AD33", "#E8C547", "#C99A12"]
 STRAW = "#E6D3A8"
@@ -90,7 +87,7 @@ class At:
 
 
 def rev(mb, prof, n, cols, rot=0.0, cx=0.0, cy=0.0, sy=1.0):
-    # F.revolve with an oval section (sy) and a colour per face: prof is (r, z) running up the outside
+    # F.revolve with an oval section (sy), a colour per face; prof is (r, z) up the outside
     for k in range(len(prof) - 1):
         a, b = prof[k], prof[k + 1]
         dr, dz = b[0] - a[0], b[1] - a[1]
@@ -104,7 +101,7 @@ def rev(mb, prof, n, cols, rot=0.0, cx=0.0, cy=0.0, sy=1.0):
 
 
 def lathe_x(mb, prof, n, cols, cy=0.0, cz=0.0, rot=0.0):
-    # the same about an axis along X: prof is (x, r) running toward +X along the outside
+    # same about an axis along X; prof is (x, r)
     for k in range(len(prof) - 1):
         a, b = prof[k], prof[k + 1]
         dx, dr = b[0] - a[0], b[1] - a[1]
@@ -141,7 +138,7 @@ def tuft(mb, x, y, z, r=0.07, h=0.09, col=FLUSH, rot=0.0):
 
 
 def heap(mb, cx, cy, rx, ry, levels, n, seed, cols, cap):
-    # a low uneven mound: levels are (scale, z) from the rim up, cols one list per band
+    # low uneven mound: levels are (scale, z) from the rim up
     rng = random.Random(seed)
     jit = [rng.uniform(0.84, 1.0) for _ in range(n)]
     rings = [[(cx + rx * s * jit[i] * math.cos(2 * math.pi * i / n), cy + ry * s * jit[i] * math.sin(2 * math.pi * i / n), z) for i in range(n)]
@@ -179,7 +176,6 @@ def sack_lying(mb, L, W, H, cols=(SACK, SACK2), ear=True, bottom=True):
 
 
 def sack_open(mb):
-    # 0.66 across, 1.2 high: a standing sack rolled open on its leaf
     rev(mb, [(0.24, 0.0), (0.31, 0.16), (0.33, 0.5), (0.3, 0.8), (0.28, 0.9), (0.33, 0.9), (0.33, 0.99), (0.27, 0.99), (0.15, 1.1), (0.0, 1.14)], 8,
         [SACK2, SACK, SACK2, SACK, SACK2, SACK, SACK2, TEA_SIDE[0], TEA_TOP[0]])
     tuft(mb, 0.1, 0.05, 1.08, 0.08, 0.12)
@@ -187,7 +183,8 @@ def sack_open(mb):
     tuft(mb, -0.02, 0.15, 1.06, 0.06, 0.09, rot=0.3)
 
 
-BSY = 0.75  # the basket is an oval: 0.6 wide, 0.45 deep
+
+BSY = 0.75
 
 
 def basket_shell(mb):
@@ -259,7 +256,6 @@ def roller(mb, s, y):
 
 
 def cart(mb):
-    # tray: two bogies gripping the rail, a timber deck, low boards, sacks of leaf
     for y in (-0.9, 0.0):
         for s in (-1, 1):
             bs(mb, s * 0.1, s * 0.2, y - 0.14, y + 0.14, ZR - 0.24, ZR + 0.06, IRON, skip=("+z",))
@@ -272,7 +268,6 @@ def cart(mb):
     sack_lying(At(mb, 0.0, -0.82, ZR + 0.14, yaw=90), 0.74, 0.5, 0.3, ear=False)
     sack_lying(At(mb, 0.0, -0.27, ZR + 0.14, yaw=90), 0.74, 0.5, 0.3, cols=(SACK2, SACK), ear=False)
     sack_lying(At(mb, 0.02, -0.56, ZR + 0.4, yaw=7), 0.8, 0.46, 0.28)
-    # tractor: engine, tank, exhaust, the driver's bar
     b2(mb, -0.05, 0.05, 0.3, 0.42, ZR + 0.07, ZR + 0.13, IRON)
     b2(mb, -0.3, 0.3, 0.42, 1.2, ZR + 0.06, ZR + 0.16, TIN_D)
     for s in (-1, 1):
@@ -336,7 +331,6 @@ def stool(mb):
 
 
 def teapot(mb, cx, cy, z):
-    # the double pot: steel kettle below, porcelain pot with its red band above
     prof = [(0.1, 0.0), (0.15, 0.03), (0.16, 0.14), (0.115, 0.2), (0.09, 0.21), (0.12, 0.25), (0.12, 0.33), (0.07, 0.38), (0.03, 0.39), (0.035, 0.43), (0.0, 0.44)]
     rev(mb, [(r, z + h) for r, h in prof], 8, [SILVER_D, SILVER_L, SILVER, SILVER_D, WHITE, RED, WHITE, WHITE, RED_D, RED_D], cx=cx, cy=cy)
     F.beam(mb, (cx + 0.13, cy, z + 0.08), (cx + 0.27, cy, z + 0.2), 0.045, SILVER)
@@ -375,7 +369,6 @@ def bench(mb):
         b2(mb, -1.0, 1.0, y0, y1, 0.41, 0.47, WICK if i % 2 else WICK2)
     for i, (z0, z1) in enumerate(((0.56, 0.7), (0.74, 0.88))):
         b2(mb, -0.88, 0.88, -0.3, -0.24, z0, z1, WICK2 if i % 2 else WICK, skip=("-x", "+x"))
-    # the kilim cushion over one half of the seat
     stripes = [RED, WHITE, RED_D, WHITE, RED]
     x0, w = -0.82, 0.19
     for i, col in enumerate(stripes):
@@ -416,7 +409,6 @@ def tarp(mb):
 
 
 def stone(mb, c, r, col, top):
-    # a squat faceted stone: the half of an ellipsoid that shows
     n = 6
     ring = [(c[0] + r[0] * math.cos(2 * math.pi * j / n), c[1] + r[1] * math.sin(2 * math.pi * j / n), c[2] - r[2]) for j in range(n)]
     mid = [(c[0] + r[0] * 0.8 * math.cos(2 * math.pi * (j + 0.5) / n), c[1] + r[1] * 0.8 * math.sin(2 * math.pi * (j + 0.5) / n), c[2] + r[2] * 0.3) for j in range(n)]
@@ -488,10 +480,8 @@ def hose_reel(mb):
         b2(mb, -0.24, 0.24, y - 0.05, y + 0.05, 0, 0.08, SLATE, skip=("-z", "-x", "+x"))
     lathe_x(mb, [(-0.24, 0.0), (-0.24, 0.34), (-0.18, 0.34), (-0.18, 0.27), (-0.06, 0.27), (0.06, 0.27), (0.18, 0.27), (0.18, 0.34), (0.24, 0.34), (0.24, 0.0)],
             10, [TIN_D, TIN, TIN_D, YELLOW, YELLOW2, YELLOW, TIN_D, TIN, TIN_D], cy=0.0, cz=zc, rot=math.pi / 2)
-    # crank on the +X side
     b2(mb, 0.3, 0.34, -0.04, 0.04, zc - 0.04, zc + 0.24, IRON, skip=("-x",))
     b2(mb, 0.34, 0.42, -0.04, 0.04, zc + 0.16, zc + 0.24, RED, skip=("-x",))
-    # the hose end, off the drum and along the ground
     bar(mb, (0.0, 0.2, 0.3), (0.04, 0.42, 0.05), 0.07, 0.07, YELLOW, (1, 0, 0))
     bar(mb, (0.04, 0.4, 0.045), (0.2, 0.56, 0.045), 0.07, 0.07, YELLOW2, (0, 0, 1))
     bar(mb, (0.19, 0.55, 0.045), (0.26, 0.62, 0.045), 0.09, 0.08, BRASS, (0, 0, 1))

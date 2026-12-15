@@ -1,8 +1,7 @@
-// the kitchenware of the Spleef map Giant Kitchen (oven, baking tray, whisk, pot, bowl, jars, eggs, fridge): what each bit is made of is
-// read from its palette colour. Grey is brushed steel (horizontal lathe lines on the sides, one way across the tops, a few smudges),
-// pale warm is paper or shell (matte, the tray's baking paper creased), near black is satin plastic, bright orange is the oven's
-// heating strip (glows, brighter while the oven heats: _Heat each frame from SpleefKitchenRig), any other colour glossy enamel or glass.
-// Static scenery: the patterns are in the world. Steel is not metallic and _Smudge stays 0 (ART_DIRECTION: metallic 0, no smudges).
+// Giant Kitchen kitchenware (oven, tray, whisk, pot, bowl, jars, eggs, fridge): material read from palette colour
+// grey brushed steel, pale warm paper or shell, near black satin plastic, bright orange oven strip (glows, _Heat from SpleefKitchenRig)
+// any other colour glossy enamel or glass; static scenery, patterns in the world
+// steel not metallic, _Smudge stays 0 (ART_DIRECTION: metallic 0, no smudges)
 Shader "CarParty/Spleef Kitchen Ware"
 {
     Properties
@@ -64,7 +63,6 @@ Shader "CarParty/Spleef Kitchen Ware"
                 float3 v = GetWorldSpaceNormalizeViewDir(p);
                 float3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
 
-                // what the colour is made of (linear palette values)
                 float hi = max(albedo.r, max(albedo.g, albedo.b)), lo = min(albedo.r, min(albedo.g, albedo.b));
                 float sat = (hi - lo) / max(hi, 1e-3);
                 float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
@@ -76,7 +74,6 @@ Shader "CarParty/Spleef Kitchen Ware"
                     * step(albedo.b * 1.4, albedo.r) * (1.0 - strip);
                 float enamel = saturate(1.0 - steel - dark - strip - paper);
 
-                // brushing: round the sides (lathe lines), one way across the tops
                 float level = smoothstep(0.6, 0.85, abs(n.y));
                 float2 bq = lerp(float2(p.y, p.x + p.z), float2(p.z, p.x), level) * _BrushScale;
                 float detail = saturate(1.5 - length(fwidth(bq)) * 5.0);
@@ -85,7 +82,6 @@ Shader "CarParty/Spleef Kitchen Ware"
                 float smudge = smoothstep(0.55, 0.8, MapFbm(float2(p.x + p.y * 0.7, p.z - p.y * 0.7) * 0.05)) * _Smudge;
                 albedo *= lerp(1.0, lerp(0.9, 1.06, streak), steel);
 
-                // the baking paper's creases on flat paper
                 float crinkle = _Crinkle * paper * level * detail;
                 if (crinkle > 0.001)
                 {

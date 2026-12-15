@@ -161,7 +161,6 @@ def build_maze(coll, n=5, seed=4):
     place(coll, "ExitFloor", ex)
     place(coll, "ExitBeacon", (exit_edge[0] * CELL, n * CELL + 0.6, 0))
     place(coll, "ExitBeacon", ((exit_edge[0] + 1) * CELL, n * CELL + 0.6, 0))
-    # dead ends get the garden props
     cells = {}
     for cx in range(n):
         for cy in range(n):
@@ -244,7 +243,6 @@ def main():
         o.hide_render = True
     maze = collection("Maze")
     hwall, vwall, broken, cells = build_maze(maze)
-    # print the map: which cells are corridors running north-south
     for cy in range(4, -1, -1):
         print("".join("%s%s%s " % ("|" if cells[(cx, cy)]["W"] else " ", "_" if cells[(cx, cy)]["S"] else " ", "^" if cells[(cx, cy)]["N"] else " ") for cx in range(5)))
     print("broken", broken)

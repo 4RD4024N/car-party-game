@@ -1,6 +1,5 @@
-// the wood of the Spleef map Giant Kitchen (the butcher block under the tray, the rolling pin), read from the palette colour: warm
-// browns get oiled grain running along _GrainDir (world, set by the map) and, on the tops, pale knife cuts (_Cuts); grey is the pin's
-// steel, any other colour (the pin's red handles) glossy paint. Static scenery: patterns in the world.
+// Giant Kitchen wood (butcher block, rolling pin), read from palette colour: warm browns get oiled grain along _GrainDir (world, set by the map)
+// pale knife cuts on tops (_Cuts); grey is the pin's steel, other colours glossy paint; static scenery
 Shader "CarParty/Spleef Kitchen Wood"
 {
     Properties
@@ -52,7 +51,6 @@ Shader "CarParty/Spleef Kitchen Wood"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
-            // thin cuts one way across the top: lines a metre or so apart, each only in some stretches
             float Cuts(float2 xz, float2 way, float salt)
             {
                 float across = dot(xz, way) * 0.9;
@@ -79,14 +77,12 @@ Shader "CarParty/Spleef Kitchen Wood"
                 float a = dot(p, along), b = dot(p, side);
                 float detail = saturate(1.5 - length(fwidth(float2(a * 0.05, (b + p.y) * _GrainScale))) * 3.0);
 
-                // growth rings cut lengthwise: wavering stripes along the grain, with fine fibres
                 float warp = MapFbm(float2(a * 0.015, b * 0.08)) * 3.0;
                 float rings = pow(abs(sin(((b + p.y) * _GrainScale + warp) * 3.14159)), 8.0);
                 float fibre = MapNoise(float2(a * 0.06, (b + p.y) * 3.0));
                 float grain = _Grain * detail * (rings * 0.28 + (fibre - 0.5) * 0.14);
                 albedo *= lerp(1.0, 1.0 - grain, wood);
 
-                // knife cuts on the tops: fresh pale wood, dull
                 float top = smoothstep(0.8, 0.95, n.y);
                 float cut = max(Cuts(p.xz, float2(0.94, 0.34), 1.7), Cuts(p.xz, float2(-0.42, 0.91), 5.3)) * _Cuts * top * wood * detail;
                 albedo *= 1.0 + cut * 0.3;

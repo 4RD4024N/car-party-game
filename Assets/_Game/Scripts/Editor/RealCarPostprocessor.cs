@@ -32,7 +32,6 @@ namespace CarParty.EditorTools
                 Shine(material);
                 return;
             }
-            // no glints on chrome, rims, lenses, glass, trim; keep diffuse and lamp emission
             if (material.HasProperty("_SpecularHighlights")) material.SetFloat("_SpecularHighlights", 0f);
             if (material.HasProperty("_EnvironmentReflections")) material.SetFloat("_EnvironmentReflections", 0f);
             if (material.HasProperty("_GlossyReflections")) material.SetFloat("_GlossyReflections", 0f);

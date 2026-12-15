@@ -116,7 +116,6 @@ def carton(mb, x0, x1, y0, y1, z0, z1, open_top=False, yaw=0.0, tape=True):
     skip = ("-y", "+y") if open_top else ("-y",)
     robox(mb, c, ax, (0, 1, 0), az, hx, hy, hz, "M_Cardboard", 0.004, skip=skip)
     if open_top:
-        # the inside, and four flaps standing open
         robox(mb, c + Vector((0, 0.006, 0)), ax, (0, 1, 0), az, hx - 0.004, hy - 0.006, hz - 0.004, "M_Cardboard", 0, skip=("+y",))
         for a, h1, h2, s in ((ax, hx, hz, 1), (ax, hx, hz, -1), (az, hz, hx, 1), (az, hz, hx, -1)):
             other = az if a is ax else ax

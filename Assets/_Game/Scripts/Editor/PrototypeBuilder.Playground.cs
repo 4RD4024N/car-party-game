@@ -145,7 +145,6 @@ namespace CarParty.EditorTools
             Impact.ImpactSurfaceTag.Set(parkedBlue, Impact.ImpactSurface.MetalCar);
             Impact.ImpactSurfaceTag.Set(parkedYellow, Impact.ImpactSurface.MetalCar);
 
-            // offline car, replaced by the networked one in a room
             var player = CreateCarObject("Player", m, model: 0, new Color(0.95f, 0.26f, 0.21f));
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.6f, -20f), Quaternion.identity);
             AssignInputActions(player.AddComponent<CarInput>());

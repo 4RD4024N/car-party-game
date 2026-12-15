@@ -5,10 +5,8 @@ using UnityEngine;
 namespace CarParty.Audio
 {
     /// <summary>
-    /// Recorded engine loops for one engine (Resources/EngineRec/&lt;folder&gt;, made by ArtSource/Sfx/EngineRec/prepare_engine_loops.py):
-    /// a car's own folder (CarTuning.engineRecording), or its engine type's when it has none yet.
-    /// Two rows sorted by rpm, both starting from idle: on the throttle and off it. Each loop is levelled on its own,
-    /// so loudness comes from load and revs at play time.
+    /// Recorded engine loops (Resources/EngineRec/&lt;folder&gt;, from ArtSource/Sfx/EngineRec/prepare_engine_loops.py):
+    /// the car's own folder, else its engine type's. Two rows by rpm from idle (on and off throttle), each loop levelled alone
     /// </summary>
     public sealed class EngineRecording
     {

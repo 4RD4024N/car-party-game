@@ -89,7 +89,6 @@ def soft(img, draw):
 
 def save(img, name):
     os.makedirs(OUT, exist_ok=True)
-    # clip to the slanted plate
     alpha = Image.composite(img.split()[3], Image.new('L', (S, S), 0), plate_mask())
     img.putalpha(alpha)
     img.resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, name + '.png'))

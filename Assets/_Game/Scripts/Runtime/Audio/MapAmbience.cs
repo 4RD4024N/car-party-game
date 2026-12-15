@@ -6,9 +6,8 @@ using UnityEngine;
 namespace CarParty.Audio
 {
     /// <summary>
-    /// The quiet background of the map being played on: a 2D bed of loops (wind, surf, hum...), calls now and then (gulls, creaks, birds)
-    /// and a few positional loops on named things (oven, waterfall). Chosen by the map's key (<see cref="Beds"/>), made in code
-    /// (<see cref="AmbienceSynth"/>) off the main thread, by the effects slider. Lives on its own from start-up; maps need nothing.
+    /// Background of the current map: 2D loops, occasional calls and positional loops on named objects.
+    /// Picked by map key (<see cref="Beds"/>), built off-thread by <see cref="AmbienceSynth"/>, scaled by the effects slider
     /// </summary>
     public class MapAmbience : MonoBehaviour
     {

@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Capture the flag on a walled field: two teams, a flag per base; take the other flag home while yours is home to score; first to capturesToWin or most at the clock wins; the host replicates flags via PartyModeNet</summary>
+    /// <summary>Capture the flag on a walled field: two teams, a flag per base; the host replicates flags via PartyModeNet</summary>
     public partial class CaptureTheFlagMode : GameMode
     {
         public const string RedTeam = "KIRMIZI";

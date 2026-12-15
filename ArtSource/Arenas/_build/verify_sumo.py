@@ -265,7 +265,7 @@ for m in META:
             l = math.hypot(dx, dy); nx, ny = -dy / l, dx / l
             p0 = (p[0] + nx * 0.3, p[1] + ny * 0.3)
             sgn = 1 if V.cast(road_t, (p0[0], p0[1], 300.0), (0, 0, -1), 1000.0) else -1
-            for off in (-0.4, -1.5, -3.0, -5.5):   # outward is -(into)
+            for off in (-0.4, -1.5, -3.0, -5.5):
                 q = (p[0] - nx * sgn * off * -1, p[1] - ny * sgn * off * -1)
             for off in (0.5, 1.5, 3.0, 5.5):
                 q = (p[0] - nx * sgn * off, p[1] - ny * sgn * off)

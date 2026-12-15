@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Local-only motion at the tournament: pennants, bunting, crowd, quintains, clouds; goes with the map's root.</summary>
+    /// <summary>Local-only motion at the tournament: pennants, bunting, crowd, quintains, clouds</summary>
     public class KingJoustRig : MonoBehaviour
     {
         readonly List<(Transform hinge, Transform cloth, Quaternion rest, Vector3 scale, float seed)> flags = new();

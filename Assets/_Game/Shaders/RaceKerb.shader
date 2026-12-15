@@ -1,7 +1,6 @@
-// the countryside race tracks' kerbs (Map_Race_Meadow, Valley, Summit): painted blocks along the kerb (filtered, so they turn
-// to an even tone far off instead of flickering), the paint chipped to the concrete where wheels run over it, black rubber
-// laid in streaks on the half nearest the road, and earth thrown up on the outer edge.
-// UV0 is the track's metres (y along); UV1.x is beyond 0..1 out here, which gives the distance from the road's edge.
+// the race tracks' kerbs: painted blocks (filtered, even tone far off), paint chipped to concrete where wheels run,
+// black rubber streaks on the road half, earth thrown up on the outer edge.
+// UV0 is the track's metres (y along); UV1.x is beyond 0..1 out here, which gives the distance from the road's edge
 Shader "CarParty/Race Kerb"
 {
     Properties
@@ -80,20 +79,19 @@ Shader "CarParty/Race Kerb"
                 float grain = lerp(0.5, MapNoise(w * 13.0), fine);
                 paint *= (0.92 + 0.16 * mottle) * (0.94 + 0.12 * grain);
 
-                // chips where the wheels hit: mostly the road half
+                // chips where wheels hit: mostly the road half
                 float flake = MapNoise(w * 6.0 + 2.0) * 0.6 + MapNoise(w * 19.0 + 9.0) * 0.4;
                 float worn = _Wear * (1.2 - 0.8 * t) * (0.6 + 0.8 * MapFbm(w * 0.2));
                 float chip = 1.0 - smoothstep(worn - 0.04, worn + 0.04, 1.0 - flake);
                 chip = lerp(saturate(worn * 0.4), chip, small);
                 float3 albedo = lerp(paint, _Concrete.rgb * (0.85 + 0.3 * grain), chip);
 
-                // rubber in streaks along the kerb, heaviest at its road side
+                // rubber in streaks, heaviest at the road side
                 float streak = MapNoise(float2(t * 9.0 + w.x * 0.01, along * 0.08)) * MapNoise(float2(t * 3.0 + 7.0, along * 0.21 + w.y * 0.01));
                 streak = lerp(0.2, smoothstep(0.2, 0.55, streak), small);
                 float rubber = streak * (1.0 - smoothstep(0.3, 0.8, t)) * _Rubber * (0.5 + 0.7 * MapFbm(float2(along * 0.03, 2.0)));
                 albedo *= 1.0 - 0.7 * saturate(rubber);
 
-                // earth on the outer edge
                 float dirt = smoothstep(0.65, 1.0, t + (MapNoise(w * 2.2) - 0.5) * 0.35) * _Dirt;
                 albedo = lerp(albedo, _DirtColor.rgb * (0.85 + 0.3 * mottle), dirt * 0.75);
 
@@ -101,7 +99,6 @@ Shader "CarParty/Race Kerb"
                 smoothness = lerp(smoothness, 0.32, saturate(rubber));
                 smoothness = lerp(smoothness, 0.08, dirt);
 
-                // the paint's edge where it has flaked off
                 float3 tu, tv;
                 RaceTangents(n, tu, tv);
                 const float stride = 0.03;

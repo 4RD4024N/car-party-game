@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Labyrinth kits (docs/MazeKitSpec.md): one URP Lit material per MZ_* slot, texture importers, FBX pieces remapped by slot name; redone only when the report, a piece or a texture changes.</summary>
+    /// <summary>Labyrinth kits (docs/MazeKitSpec.md): URP Lit material per MZ_* slot, importers, FBX remaps; redone when report, piece or texture changes</summary>
     public static partial class PrototypeBuilder
     {
         const int MazeKitVersion = 2;
@@ -51,7 +51,7 @@ namespace CarParty.EditorTools
         static double nextMazeKitPoll;
         static readonly Dictionary<string, DateTime> mazeKitReportTimes = new();
 
-        /// <summary>For the upkeep: a report written or changed since last looked (a few times a minute; the reports are outside Assets, so no import tells).</summary>
+        /// <summary>True when a report changed since last check (reports sit outside Assets, so no import tells)</summary>
         static bool MazeKitReportsChanged()
         {
             if (EditorApplication.timeSinceStartup < nextMazeKitPoll) return false;
@@ -72,7 +72,7 @@ namespace CarParty.EditorTools
         [MenuItem("Car Party/Labyrinth/Rebuild Maze Kits")]
         static void RebuildMazeKitsMenu() => BuildMazeKits(force: true);
 
-        /// <summary>Kits once from the command line: <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RunMazeKitOnce</c> (always rebuilds).</summary>
+        /// <summary>Builds kits from the command line: <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RunMazeKitOnce</c> (always rebuilds)</summary>
         /// Add <c>-mazeKitThemes Temple,Garden</c> to do only those.
         public static void RunMazeKitOnce()
         {
@@ -101,7 +101,7 @@ namespace CarParty.EditorTools
                     Debug.LogWarning($"[CarParty] Maze kit {theme}: {reportPath} has no materials, skipped.");
                     continue;
                 }
-                // a kit still being exported (a listed piece not there yet) waits: the game keeps the old look
+                // kit still being exported waits: the game keeps the old look
                 var missing = (report.pieces ?? Array.Empty<MazeKitPiece>()).Where(p => !string.IsNullOrEmpty(p.file) && !File.Exists(p.file)).Select(p => p.key).ToList();
                 if (missing.Count > 0)
                 {
@@ -110,13 +110,13 @@ namespace CarParty.EditorTools
                 }
                 int pieces = BuildMazeKit(theme, report);
                 Directory.CreateDirectory(Path.GetDirectoryName(stampPath));
-                // a stamp from before the import is fine: the import changes no source file
+                // import changes no source file
                 File.WriteAllText(stampPath, MazeKitStamp(theme, reportPath));
                 Debug.Log($"[CarParty] Maze kit {theme}: {report.materials.Length} materials, {pieces} pieces set up.");
             }
         }
 
-        /// <summary>The report, every piece and texture of the theme (size and time) and this builder's version.</summary>
+        /// <summary>Report, piece and texture stamps (size, time) plus builder version</summary>
         static string MazeKitStamp(string theme, string reportPath)
         {
             var text = new System.Text.StringBuilder($"v{MazeKitVersion}|");
@@ -155,7 +155,7 @@ namespace CarParty.EditorTools
             int done = 0;
             foreach (string file in files)
                 if (MazeKitImport(file, materials)) done++;
-            // the game uses a kit only once this is there (PartyArt.MazeKitReady)
+            // game uses a kit only once this exists (PartyArt.MazeKitReady)
             if (done > 0 && Directory.Exists(modelFolder))
             {
                 string marker = $"{modelFolder}/{CarParty.Modes.PartyArt.MazeKitReadyMarker}.txt";
@@ -191,7 +191,7 @@ namespace CarParty.EditorTools
                 // the floor and wall faces are seen at a steep slant
                 importer.anisoLevel = 4;
                 importer.alphaSource = TextureImporterAlphaSource.FromInput;
-                // leaf cards keep their cut-out coverage in the smaller mips, as the material clips at 0.5
+                // leaf cards keep cut-out coverage in smaller mips; material clips at 0.5
                 importer.mipMapsPreserveCoverage = coverage;
                 importer.alphaTestReferenceValue = 0.5f;
                 importer.SaveAndReimport();
@@ -223,7 +223,7 @@ namespace CarParty.EditorTools
 
             material.SetTexture("_BaseMap", baseMap);
             material.SetColor("_BaseColor", Color.white);
-            // clean paint (docs/ART_DIRECTION.md): colour only, no normal or metallic map, whatever the report lists
+            // clean paint (docs/ART_DIRECTION.md): colour only, no normal or metallic map
             material.SetTexture("_BumpMap", null);
             material.SetFloat("_BumpScale", 1f);
             CoreUtils.SetKeyword(material, "_NORMALMAP", false);
@@ -256,7 +256,7 @@ namespace CarParty.EditorTools
             return material;
         }
 
-        /// <summary>A kit FBX: its MZ_* slots taken over by the kit's materials (by name), no colliders, animation, cameras or lights; reimported only when that changes.</summary>
+        /// <summary>Kit FBX: MZ_* slots mapped to kit materials by name; no colliders, animation, cameras or lights</summary>
         static bool MazeKitImport(string path, Dictionary<string, Material> materials)
         {
             if (AssetImporter.GetAtPath(path) is not ModelImporter importer) return false;

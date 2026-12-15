@@ -1,5 +1,5 @@
-// shock wave ring over the ground (FxLibrary ring: blasts, landings, water foam): thin uneven front with a streaky wake behind it; additive
-// _BaseMap is not drawn (kept on the material for modes that borrow it); reads aged streams: TEXCOORD0.z age, .w random number
+// shock wave ring over the ground: uneven front, streaky wake; additive
+// _BaseMap is not drawn (kept for modes that borrow it); streams: TEXCOORD0.z age, .w random
 Shader "CarParty/Fx Shockwave"
 {
     Properties

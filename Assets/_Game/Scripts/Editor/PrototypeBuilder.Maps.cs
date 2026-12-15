@@ -9,40 +9,36 @@ using UnityEngine.SceneManagement;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Splits the Playground's big fixed maps into scenes of their own (Scenes/Maps), loaded only while used; cross-scene references go through each map's MapLinks. Re-run after anything rebuilds a map into the Playground.</summary>
+    /// <summary>Splits the Playground's big maps into scenes in Scenes/Maps; re-run after anything rebuilds a map there</summary>
     public static partial class PrototypeBuilder
     {
         const string MapsFolder = Root + "/Scenes/Maps";
         const string LobbyMapScene = "Map_Lobby";
 
-        /// <summary>Each map scene: the Playground roots it takes, and the modes played on it.</summary>
         static readonly (string scene, string[] roots, System.Type[] modes)[] MapScenes =
         {
             ("Map_City", new[] { "City" }, new[] { typeof(CopsAndRobbersMode) }),
-            // King of the Hill has its own maps (HillMaps)
+            // king of the hill: HillMaps
             ("Map_Sumo", new[] { "SumoArenas" }, new[] { typeof(SumoMode) }),
-            // the combat race has its own tracks (CombatMaps)
+            // combat race: CombatMaps
             ("Map_Race", new[] { "RaceTracks" }, new[] { typeof(RaceMode) }),
-            // football has its own maps (FootballMaps)
-            // the bomb builds its arena in code (BombMode.Arena)
+            // football: FootballMaps
+            // bomb: arena built in code (BombMode.Arena)
             ("Map_Ground", new[] { "Environment", "Walls", "Ramps", "Crates", "Cones", "Trees", "ParkedCar_Yellow", "ParkedCar_Blue", "BombSpawnPoints" },
                 System.Array.Empty<System.Type>()),
         };
 
-        /// <summary>Maps of several (sumo islands, race tracks), one scene each named {scene}_{part}, with the modes that pick one per round.</summary>
+        /// <summary>Multi-part maps (sumo islands, race tracks): one scene per part, {scene}_{part}</summary>
         static readonly (string scene, string root, System.Type set, string list, (System.Type mode, bool needsHill)[] modes)[] SplitMaps =
         {
             ("Map_Sumo", "SumoArenas", typeof(SumoArenaSet), "arenas", new[] { (typeof(SumoMode), false) }),
             ("Map_Race", "RaceTracks", typeof(RaceTrackSet), "tracks", new[] { (typeof(RaceMode), false) }),
         };
 
-        /// <summary>A map of several still in one scene (split off before its islands / tracks were their own).</summary>
+        /// <summary>Multi-part map still in one scene</summary>
         static bool SplitMapsDue() => SplitMaps.Any(m => AssetDatabase.LoadAssetAtPath<SceneAsset>($"{MapsFolder}/{m.scene}.unity"));
 
-        /// <summary>
-        /// Map scenes edited by hand in Unity: the scene is the master copy, never written over from its model again
-        /// (once it exists, the split keeps it and its model's staleness is not checked).
-        /// </summary>
+        /// <summary>Hand-edited map scenes: the scene is the master, never rewritten from its model</summary>
         public static readonly HashSet<string> HandKeptMapScenes = new() { "Map_Sumo_05_tiers" };
 
         static bool ignoreHandKept;
@@ -63,7 +59,7 @@ namespace CarParty.EditorTools
                 string path = $"{MapsFolder}/{sceneName}.unity";
                 if (roots.Count == 0)
                 {
-                    // split before: the Playground no longer holds it
+                    // already split: the Playground lacks it
                     report.Add($"{sceneName}: already its own scene");
                     continue;
                 }
@@ -93,14 +89,13 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Maps split into scenes:\n" + string.Join("\n", report));
         }
 
-        /// <summary>Splits a map of several into one scene per part: a copy keeping one island/track, same links; modes on it get the parts' names.</summary>
+        /// <summary>Splits a multi-part map into one scene per part, same links</summary>
         static void SplitIntoParts((string scene, string root, System.Type set, string list, (System.Type mode, bool needsHill)[] modes) split,
             List<string> report)
         {
             string wholePath = $"{MapsFolder}/{split.scene}.unity";
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(wholePath)) return;
 
-            // each entry's own node under the root, and whether it has a hill
             var scene = EditorSceneManager.OpenScene(wholePath, OpenSceneMode.Single);
             var parts = new List<(string node, bool hill)>();
             var setComponent = FindSet(scene, split.root, split.set);
@@ -137,7 +132,7 @@ namespace CarParty.EditorTools
                     if (child.name != parts[i].node && parts.Any(p => p.node == child.name)) Object.DestroyImmediate(child.gameObject);
 
                 string name = $"{split.scene}_{PartName(parts[i].node)}";
-                // a hand-kept scene stays as it was edited
+                // hand-kept scene stays as edited
                 if (!IsHandKept(name)) EditorSceneManager.SaveScene(scene, $"{MapsFolder}/{name}.unity", saveAsCopy: false);
                 names.Add(name);
             }
@@ -159,7 +154,7 @@ namespace CarParty.EditorTools
             return root ? root.GetComponent(set) : null;
         }
 
-        /// <summary>The node under <paramref name="root"/> an entry's first transform reference belongs to.</summary>
+        /// <summary>Node under root that an entry's first transform reference belongs to</summary>
         static Transform PartNode(SerializedProperty entry, Transform root)
         {
             var it = entry.Copy();
@@ -202,7 +197,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // a mode on one of several maps is told all their scenes
+        // a mode on a multi-part map gets all its scenes
         static void SetMapScenes(Scene playground, System.Type modeType, string[] scenes)
         {
             foreach (var root in playground.GetRootGameObjects())
@@ -229,7 +224,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>Records and clears every serialized reference from the Playground into the map, so it saves with none across scenes.</summary>
+        /// <summary>Records and clears Playground-to-map references so the map saves with none across scenes</summary>
         static List<MapLinks.Link> RecordAndClearLinks(Scene playground, Scene map)
         {
             var links = new List<MapLinks.Link>();
@@ -290,13 +285,12 @@ namespace CarParty.EditorTools
 
         static string PathOf(Transform t) => t.parent ? PathOf(t.parent) + "/" + t.name : t.name;
 
-        /// <summary>Every scene in Scenes/Maps.</summary>
-        // Not a bake's preview scene (Maps/ParkingPreview): a tool's, not a map of the game.
+        // excludes tool scenes like Maps/ParkingPreview
         static IEnumerable<string> MapScenePaths() =>
             AssetDatabase.FindAssets("t:Scene", new[] { MapsFolder }).Select(AssetDatabase.GUIDToAssetPath)
                 .Where(p => !p.Contains("Preview/")).OrderBy(p => p);
 
-        /// <summary>The build list: every map scene in, the ones gone out.</summary>
+        /// <summary>Build list: every map scene in, stale ones out</summary>
         static void AddMapScenesToBuild()
         {
             var scenes = EditorBuildSettings.scenes

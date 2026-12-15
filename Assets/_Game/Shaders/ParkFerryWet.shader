@@ -1,5 +1,5 @@
-// ferry terminal wet ground and painted steel (Map_Park_Ferry): palette colour under URP lighting incl. the harbour's lamps, built on Map Wet Paint's passes
-// everything from world position, so lines painted over the quay are wet where the quay is; puddles lie mirror flat and darken the surface
+// wet ground and painted steel: palette colour under URP lighting incl. the harbour's lamps, built on Map Wet Paint's passes
+// everything from world position, so lines over the quay are wet where the quay is; puddles lie flat and darken
 Shader "CarParty/ParkFerry Wet"
 {
     Properties
@@ -106,7 +106,7 @@ Shader "CarParty/ParkFerry Wet"
                 albedo *= 1 - _Cracks * 0.6 * crack;
                 albedo *= 1 - _Darken * saturate(puddle + damp * 0.5) - _Streaks * 0.55 * streak;
 
-                // grain pushes the facet's normal about where dry; a puddle lies flat
+                // grain pushes the normal about where dry; a puddle lies flat
                 const float e = 0.05;
                 float2 g = p.xz * 5.5;
                 float h = MapNoise(g), hx = MapNoise(g + float2(e, 0)), hy = MapNoise(g + float2(0, e));

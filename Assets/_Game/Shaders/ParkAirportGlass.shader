@@ -1,5 +1,5 @@
-// curtain-wall glazing of the airport car park (terminal, tower cab, shelters), day: one flat sheet per facade cut into panes, each mirroring the sky at a slightly different angle
-// dim interior behind (some with a blind drawn), strongest at a square look; opaque, built like Map Glow (same includes and depth passes)
+// curtain-wall glazing of the airport car park, day: one flat sheet per facade cut into panes mirroring the sky
+// dim interior behind; opaque, built like Map Glow (same includes and depth passes)
 Shader "CarParty/Park Airport Glass"
 {
     Properties

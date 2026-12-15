@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# DYNO map "Mahalle Sanayisi" (docs/MapPlan.md 3.22.2): a Turkish small-shop industrial-estate street at evening.
-# Parts for the runtime-built hall (Assets/_Game/Scripts/Runtime/Modes/Party/DynoSanayiHall.cs).
+# DYNO map "Mahalle Sanayisi" (docs/MapPlan.md 3.22.2): Turkish small-shop industrial street at evening.
+# Parts for the runtime-built hall (DynoSanayiHall.cs).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/DynoSanayi.py
 # Out: Assets/_Game/Art/Resources/Party/DynoSanayi*.fbx, ArtSource/Maps/DynoSanayi.blend, ArtSource/Maps/_build/DynoSanayi_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit has turned the model.
@@ -316,7 +316,7 @@ def street(mb):
                 flat(mb, xa, xb, row + dy, row + dy + 0.1, PZ, PAINT_Y)
             xc = 4.42 if s > 0 else -4.52
             flat(mb, xc, xc + 0.1, row - 2.2, row + 2.2, PZ, PAINT_Y)
-    # Patches +0.022 on the road, oil +0.03 on the aprons and shop floors, manholes +0.03 on the road (none over the paint at x = 0).
+    # Patches +0.022 on the road, oil and manholes +0.03 (none over the paint at x = 0)
     for (x0, x1, y0, y1) in ((0.6, 3.1, -12.0, -8.2), (-3.4, -0.9, -4.0, -1.0), (1.0, 3.4, 4.4, 8.6), (-3.2, -0.6, 10.5, 13.5)):
         flat(mb, x0, x1, y0, y1, 0.022, ASPH_W)
     def stain(cx, cy, rad, seed):
@@ -418,7 +418,6 @@ def rig(mb):
     b2(mb, -W, W, -L, L, 0.0, H - 0.08, IRON, skip=("-z", "+z"))
     k = 0
     ys = [-L, -L + 0.3, -2.3, -0.25, 0.25, 2.3, L - 0.3, L]
-    # (the deck is off-centre on the car by -0.15 in the C#: the slots still clear every wheelbase's rollers)
     for a, b in zip(ys, ys[1:]):
         hazard = a in (-L, L - 0.3)
         slot = abs(a + 2.3) < 0.01 or abs(a - 0.25) < 0.01
@@ -489,7 +488,6 @@ def fan_stand(mb):
         ca, sa = math.cos(a), math.sin(a)
         for y in (0.12, -0.12):
             beam(mb, (0.13 * ca, y, cz + 0.13 * sa), ((R - 0.03) * ca, y, cz + (R - 0.03) * sa), 0.012, STEEL)
-    # So the model is 0.6 deep and the foot wide: nothing more, the foot's y arms are the deepest thing.
 
 
 def fan_blade(mb):
@@ -555,7 +553,6 @@ def screen(mb):
     mb.face([(-SW, YFC, SB), (SW, YFC, SB), (SW, YFC, ST), (-SW, YFC, ST)], SCREEN, hint=(0, 1, 0))
     for (x0, x1, z0, z1) in ((-SW - 0.25, SW + 0.25, SB - 0.25, SB), (-SW - 0.25, SW + 0.25, ST, ST + 0.25), (-SW - 0.25, -SW, SB, ST), (SW, SW + 0.25, SB, ST)):
         mb.face([(x0, 0.4, z0), (x1, 0.4, z0), (x1, 0.4, z1), (x0, 0.4, z1)], IRON_M, hint=(0, 1, 0))
-    # The bezel's lip from 0.25 to 0.4, and the face's rebate from 0.35 to 0.4.
     for (x0, z0, x1, z1) in ((-SW - 0.25, SB - 0.25, SW + 0.25, SB - 0.25), (SW + 0.25, SB - 0.25, SW + 0.25, ST + 0.25), (SW + 0.25, ST + 0.25, -SW - 0.25, ST + 0.25), (-SW - 0.25, ST + 0.25, -SW - 0.25, SB - 0.25)):
         mb.face([(x0, 0.25, z0), (x1, 0.25, z1), (x1, 0.4, z1), (x0, 0.4, z0)], IRON_M, away=(0, 0.3, (SB + ST) / 2))
     for (x0, z0, x1, z1) in ((-SW, SB, SW, SB), (SW, SB, SW, ST), (SW, ST, -SW, ST), (-SW, ST, -SW, SB)):

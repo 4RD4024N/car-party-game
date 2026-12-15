@@ -7,11 +7,7 @@ namespace CarParty.Modes
 {
     public partial class TronMode
     {
-        /// <summary>
-        /// Yörünge: a hexagonal deck in orbit over a ringed gas giant. The deadly edge is a regular hexagon (flat sides facing x and the
-        /// axes 60 degrees either side of it, corners on z); three relay pylons stand round the middle and asteroids drift round it on
-        /// fixed circles, each where the shared clock puts it, so every machine sees and judges the same place.
-        /// </summary>
+        /// <summary>Yörünge: hexagonal deck in orbit over a ringed gas giant; pylons and drifting asteroids are deadly</summary>
         sealed class OrbitMap : Map
         {
             // measures of the models (ArtSource/Maps/_build/TronOrbit.py)
@@ -333,7 +329,6 @@ namespace CarParty.Modes
 
             // looks drawn by the map's own shaders: null where the shader is missing, and the caller falls back to a plain one
 
-            /// <summary>The gas giant: cloud bands, a storm, day and night, air at the limb, the rings' shadow. No textures</summary>
             Material GiantLook(Vector3 pole)
             {
                 var look = Custom(GiantShader, "TronOrbitPlanet");
@@ -355,7 +350,6 @@ namespace CarParty.Modes
                 return look;
             }
 
-            /// <summary>The giant's rings: bands and gaps by how far out, lit by the sun, the planet's shadow across them</summary>
             Material RingsLook()
             {
                 var look = Custom(RingsShader, "TronOrbitRings");
@@ -367,7 +361,6 @@ namespace CarParty.Modes
                 return look;
             }
 
-            /// <summary>The stars and the faint band of glow among them, behind everything</summary>
             Material StarsLook()
             {
                 var look = Custom(StarsShader, "TronOrbitStars");
@@ -381,7 +374,6 @@ namespace CarParty.Modes
                 return look;
             }
 
-            /// <summary>The deck: dark brushed panels on the model's grid, glowing seams, lit and shadowed; the rest of the model keeps the palette</summary>
             Material DeckLook(Vector3 c)
             {
                 var look = Custom(DeckShader, "TronOrbitDeck");
@@ -420,7 +412,6 @@ namespace CarParty.Modes
                 return new Vector3(Mathf.Sin(a) * Mathf.Cos(e), Mathf.Sin(e), Mathf.Cos(a) * Mathf.Cos(e));
             }
 
-            // six glowing sides at the edge's inradius, each as long as the hexagon's side there; red pulse while closing
             public override void ShowEdge(float edge, bool closing)
             {
                 if (!Mathf.Approximately(edge, shownEdge))
@@ -477,7 +468,6 @@ namespace CarParty.Modes
                 else Object.DestroyImmediate(o);
             }
 
-            /// <summary>Every part of the model wears the look (none: it keeps its own). Shadowed: it goes on casting and taking shadows, as the lit deck does</summary>
             static void Paint(GameObject model, Material look, bool shadowed = false)
             {
                 if (!model || !look) return;
@@ -492,7 +482,7 @@ namespace CarParty.Modes
                 }
             }
 
-            /// <summary>Unlit glowing material made the way ArenaKit.Fade makes its own (same shader and variant). Solid: drawn with the opaque things and hides what is behind it, for full-alpha colours</summary>
+            /// <summary>Unlit glow like ArenaKit.Fade's. Solid: opaque queue, hides what is behind it</summary>
             Material Unlit(string name, Color color, float brightness, bool solid)
             {
                 var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
@@ -510,7 +500,6 @@ namespace CarParty.Modes
                 return material;
             }
 
-            /// <summary>Lit material with its own texture: a copy of the models' palette material, so its shader variant is in every build</summary>
             Material Shaded(string name, Texture texture, Color tint)
             {
                 var art = PartyArt.Instance;
@@ -527,7 +516,7 @@ namespace CarParty.Modes
                 return material;
             }
 
-            /// <summary>A colour ramp as a texture, one colour per step along its length (upright: along v), blended between steps so it shows as a gradient at any size</summary>
+            /// <summary>Colour ramp as a texture (upright: along v)</summary>
             Texture2D Ramp(string name, int length, bool upright, System.Func<float, Color> at)
             {
                 const int Across = 4;
@@ -563,7 +552,6 @@ namespace CarParty.Modes
 
             static float Step(float from, float to, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, t));
 
-            // the planet's cloud bands, south pole to north
             static readonly (float at, Color colour)[] Bands =
             {
                 (0f, new Color(0.16f, 0.13f, 0.3f)), (0.1f, new Color(0.24f, 0.18f, 0.42f)), (0.18f, new Color(0.38f, 0.26f, 0.52f)),
@@ -583,7 +571,6 @@ namespace CarParty.Modes
                     colour = Color.Lerp(Bands[i - 1].colour, Bands[i].colour, Step(Bands[i - 1].at, Bands[i].at, t));
                     break;
                 }
-                // fine streaks inside the bands
                 float streak = 1f + 0.035f * Mathf.Sin(t * 150f) + 0.025f * Mathf.Sin(t * 61f + 1.3f);
                 return new Color(colour.r * streak, colour.g * streak, colour.b * streak, 1f);
             }

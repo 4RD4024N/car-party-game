@@ -7,13 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Steam rooms: Steam P2P (relayed when it must be) plus a direct UDP link when the host can be reached.
-    /// The host listens on both: Steam as always, and UDP on <see cref="DirectPort"/>, which <see cref="Upnp"/> opens on its router.
-    /// A client with the host's address (<see cref="SetDirectTarget"/>) tries UDP first for <see cref="DirectTrySeconds"/> and falls
-    /// back to Steam without NGO noticing. A UDP link only counts once its first message carries the room's token, so the open port
-    /// takes no one who wasn't told it by the Steam lobby.
-    /// </summary>
+    /// <summary>Steam rooms: Steam P2P plus a direct UDP link when the host is reachable. A UDP link counts only once its first message carries the room's token</summary>
     public sealed class HybridTransport : NetworkTransport
     {
         const float DirectTrySeconds = 3f;

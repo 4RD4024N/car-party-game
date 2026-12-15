@@ -199,7 +199,6 @@ def bend_nose(east):
         d = 0.5
         dy = (bow_y(x - d) - bow_y(x + d)) / (2.0 * d)
         l = math.hypot(1.0, dy)
-        # tangent (-1, dy) / l, left of it (-dy, -1) / l
         ey = bow_y(x) - HW / l
         if ey >= NY + HW:
             return float(x - dy / l * HW), float(x)
@@ -391,7 +390,6 @@ def rail_run(S, i0, i1, side, mbr, mbw, mbg, mbn):
         q(mbr, Ia(8.36, 1.42), Ib(8.36, 1.42), Ib(8.36, 1.5), Ia(8.36, 1.5), METAL, hint=out)
         q(mbg, Ia(8.3, 0.82), Ib(8.3, 0.82), Ib(8.3, 1.42), Ia(8.3, 1.42), SKYG, hint=out)
         q(mbn, Ia(HW - 0.012, 0.42), Ib(HW - 0.012, 0.42), Ib(HW - 0.012, 0.56), Ia(HW - 0.012, 0.56), NEON, hint=inn)
-        # the invisible wall, 15 cm thick just behind the rail's face
         q(mbw, Ia(8.05, 0.3), Ib(8.05, 0.3), Ib(8.05, WALL_TOP), Ia(8.05, WALL_TOP), WHITE, hint=inn)
         q(mbw, Ia(8.2, 0.3), Ib(8.2, 0.3), Ib(8.2, WALL_TOP), Ia(8.2, WALL_TOP), WHITE, hint=out)
         q(mbw, Ia(8.05, WALL_TOP), Ib(8.05, WALL_TOP), Ib(8.2, WALL_TOP), Ia(8.2, WALL_TOP), WHITE, hint=(0, 0, 1))
@@ -533,7 +531,6 @@ def tube():
     chunk = 0
     i = 0
     while i < len(R) - 1:
-        # a mouth in one piece, the tube in 20 m pieces
         j = i + 6 if (R[i][1] < 1.0 or R[i + 1][1] < 1.0) else i + 1
         j = min(j, len(R) - 1)
         road_, col_, gls, shell, gl = MB(), MB(), MB(), MB(), MB()
@@ -566,7 +563,6 @@ def tube():
                 f = int((th_sign * TROAD + 180.0 - TA) / (2 * TA) + 0.5)
                 shell.face([(x0, NY + s0[f][0], s0[f][1]), (x1, NY + s1[f][0], s1[f][1]), (x1, NY + o1[f][0], o1[f][1]), (x0, NY + o0[f][0], o0[f][1])],
                            WHITE2, hint=(0.0, th_sign * -0.3, 1.0))
-            # dashes down the middle, every 8 m
             xa = x0 - 1.0
             while xa - 4.0 >= x1 - 1e-6:
                 gl.face([(xa, NY - 0.35, 0.02), (xa, NY + 0.35, 0.02), (xa - 4.0, NY + 0.35, 0.02), (xa - 4.0, NY - 0.35, 0.02)], NEON, hint=(0, 0, 1))

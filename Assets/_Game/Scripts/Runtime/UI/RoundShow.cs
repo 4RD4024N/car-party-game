@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>A round's end as a short sequence before the vote: banner, standings, points, match table, feats; all from replicated state.</summary>
+    /// <summary>Round end before the vote: banner, standings, points, match table, feats.</summary>
     public sealed class RoundShow : VisualElement
     {
         const float BoardAt = 1.4f, PointsAt = 3.4f, MatchAt = 5f, FeatsAt = 7.6f;
@@ -40,7 +40,6 @@ namespace CarParty.UI
         readonly Dictionary<ulong, int> droneHits = new();
         readonly List<(ulong id, int rank, string value, bool outOfIt)> tower = new();
         readonly List<HudRankEntry> towerRows = new();
-        // column header name: the mode's own, else by kind of number; null means no numbers
         string metricKey;
         float nextTowerLook;
         bool showing, leaving, boardBuilt, pointsShown, matchShown, featsShown, leaderChanged;
@@ -146,7 +145,6 @@ namespace CarParty.UI
                 return;
             }
 
-            // the banner wipes on from the left and slides the last bit along its slant
             float age = Time.unscaledTime - shownAt;
             float enter = BroadcastMotion.Out(age / 0.2f);
             banner.style.translate = new Translate(Length.Percent(-50f - 3f * (1f - enter)), 0f);
@@ -197,7 +195,6 @@ namespace CarParty.UI
             bannerSub.style.opacity = opacity;
         }
 
-        // off to the right, the banner's text cleared by the same wipe it came on with
         void Leave(float t)
         {
             float o = BroadcastMotion.InOut(t / LeaveTime);
@@ -241,7 +238,6 @@ namespace CarParty.UI
 
             if (!draw)
             {
-                // confetti only on a round this machine won
                 if (mine) confetti.Burst(new List<Color> { accent, Color.white, new(1f, 0.78f, 0.17f), accent }, 160);
                 SoundBank.Play2D(SoundBank.RoundWin, mine ? 0.85f : 0.55f);
             }
@@ -412,7 +408,6 @@ namespace CarParty.UI
             float intoMatch = age - MatchAt;
             foreach (var row in rows)
             {
-                // rows come in one after another from the left, along the strips' slant
                 float drop = BroadcastMotion.Out((age - BoardAt - 0.06f - row.roundIndex * BroadcastMotion.RowStagger) / BroadcastMotion.RowTime);
                 float slot = row.roundIndex, dx = -32f * (1f - drop);
                 if (matchShown)
@@ -437,7 +432,6 @@ namespace CarParty.UI
 
                     float move = BroadcastMotion.InOut((intoMatch - ReorderAt) / ReorderTime);
                     slot = Mathf.Lerp(row.roundIndex, row.matchIndex, move);
-                    // a row that climbs steps out a little on its way up
                     if (row.matchIndex < row.roundIndex) dx += 14f * Mathf.Sin(move * Mathf.PI);
                     row.crown.style.display = row.crownWanted && move >= 1f ? DisplayStyle.Flex : DisplayStyle.None;
                     row.root.EnableInClassList("rs-row--point", row.point && move >= 1f && Mathf.Repeat(age * 2.5f, 1f) < 0.55f);
@@ -527,7 +521,6 @@ namespace CarParty.UI
             confetti.MarkDirtyRepaint();
         }
 
-        // circles the winning car slowly, a little low, kept out of walls
         void StageWinnerShot(float age)
         {
             if (age < CutAfter || !winner || !winner.IsInWorld) return;

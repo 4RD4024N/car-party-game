@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// The light drizzle of "Rize Çay Bahçeleri" (Map_Drift_Pass): one particle system kept over the camera, its streaks left in the world as it moves.
-    /// Visual only; stops when the camera leaves the map.
-    /// </summary>
+    /// <summary>Drizzle over the camera on Map_Drift_Pass. Visual only; stops when the camera leaves the map.</summary>
     [RequireComponent(typeof(ParticleSystem))]
     public class DriftTeaDrizzle : MonoBehaviour
     {

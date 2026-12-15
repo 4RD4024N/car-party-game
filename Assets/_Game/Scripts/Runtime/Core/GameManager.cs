@@ -40,10 +40,7 @@ namespace CarParty.Core
         public override int GetHashCode() => HashCode.Combine(Mode, Choice, Token);
     }
 
-    /// <summary>
-    /// Server-authoritative match loop: Lobby -> ([Loading] -> Countdown -> Playing -> RoundEnd)* -> MatchEnd -> Lobby.
-    /// A map loads only while played on, behind a loading screen; the round starts once every machine reports ready or after mapLoadTimeout.
-    /// </summary>
+    /// <summary>Server-authoritative match loop: Lobby, ([Loading], Countdown, Playing, RoundEnd)*, MatchEnd, Lobby.</summary>
     public partial class GameManager : NetworkBehaviour
     {
         public const ulong NoPlayer = ulong.MaxValue;

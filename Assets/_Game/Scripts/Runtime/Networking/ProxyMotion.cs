@@ -2,23 +2,14 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>
-    /// Carries a proxy on from its owner's newest state: a car turning at its yaw rate travels on an arc, not along the line
-    /// it had at the state (that put it wide of every corner and side-on). Optionally its yaw rate moves toward what the
-    /// owner's steering asks for and its speed falls under braking (<see cref="ProxyLead.SetDrive"/>).
-    /// </summary>
+    /// <summary>Carries a proxy on from its owner's newest state along an arc at its yaw rate, optionally easing toward the steering's yaw rate and braking (<see cref="ProxyLead.SetDrive"/>)</summary>
     public static class ProxyMotion
     {
         /// <summary>Integration step, seconds (the physics step).</summary>
         public const float Step = 0.02f;
         const int MaxSteps = 32;
 
-        /// <summary>
-        /// Moves <paramref name="velocity"/> on for <paramref name="time"/> seconds turning at <paramref name="yawRate"/> (degrees/s,
-        /// clockwise seen from above like Unity's yaw), which eases toward <paramref name="targetYawRate"/> over
-        /// <paramref name="yawEase"/> seconds (0: held). Horizontal speed falls by <paramref name="deceleration"/> m/s², never
-        /// below 0. The total turn is capped at <paramref name="maxTurn"/> degrees. Returns the displacement.
-        /// </summary>
+        /// <summary>Moves <paramref name="velocity"/> on for <paramref name="time"/> s turning at <paramref name="yawRate"/> (degrees/s, clockwise from above), easing to <paramref name="targetYawRate"/> over <paramref name="yawEase"/> s (0: held), braking by <paramref name="deceleration"/> m/s²; total turn capped at <paramref name="maxTurn"/>. Returns the displacement</summary>
         public static Vector3 Advance(Vector3 velocity, float yawRate, float targetYawRate, float yawEase, float deceleration,
             float time, float maxTurn, out Vector3 endVelocity, out float turned, out float endYawRate)
         {
@@ -63,10 +54,7 @@ namespace CarParty.Networking
             return moved;
         }
 
-        /// <summary>
-        /// How much of a car's yaw rate its path follows, 0..1: gripping, the path turns with the nose; sliding or spinning (the
-        /// travel far off the body's axis, either way along it), the nose turns and the path does not.
-        /// </summary>
+        /// <summary>Share of a car's yaw rate its path follows, 0..1: 1 gripping, 0 sliding or spinning</summary>
         public static float PathFollowsYaw(Vector3 velocity, float yawDegrees)
         {
             Vector3 flat = new(velocity.x, 0f, velocity.z);

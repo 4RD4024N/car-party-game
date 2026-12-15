@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Paint war's Buz Gölü (Map_Paint_IceLake, arena 5) from PaintIceLake.fbx, built round PaintMode's floor centre; mask from Resources/PaintMaps/PaintIceLakeMask.txt.</summary>
+    /// <summary>Paint war's Buz Gölü (Map_Paint_IceLake, arena 5) from PaintIceLake.fbx round the floor centre; mask Resources/PaintMaps/PaintIceLakeMask.txt</summary>
     public static partial class PrototypeBuilder
     {
         const int PaintIceLakeVersion = 6;
@@ -22,7 +22,7 @@ namespace CarParty.EditorTools
         const float PaintIceLakeCell = 3f;
         const float PaintIceLakeHalf = PaintMode.ModelledCells * PaintIceLakeCell * 0.5f;
 
-        // the light comes low over the open lake, 33 degrees up, onto the village and the cliff (PaintIceLake.py SUN_EL, SUN_AZ)
+        // low light over the open lake, 33 degrees up, onto village and cliff (PaintIceLake.py SUN_EL, SUN_AZ)
         static readonly Vector3 PaintIceLakeSun = new(33f, 230f, 0f);
 
         static string PaintIceLakePath => $"{MapsFolder}/{PaintIceLakeScene}.unity";
@@ -34,7 +34,7 @@ namespace CarParty.EditorTools
                                    + "|" + PaintFactoryOrigin().ToString("F2") + "|v" + PaintIceLakeVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>Model present, scene missing or built from another model / floor centre / version</summary>
+        /// <summary>Scene missing or stale against model, floor centre or version</summary>
         public static bool PaintIceLakeOutOfDate()
         {
             if (!File.Exists(PaintIceLakeModelPath)) return false;
@@ -56,7 +56,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        /// <summary>The upkeep's step: the scene when stale, then PaintMode's map list and the build (no-ops when they hold)</summary>
+        /// <summary>Upkeep step: scene when stale, then PaintMode's map list and the build</summary>
         public static void UpdatePaintIceLake()
         {
             BuildPaintIceLakeIfOutOfDate();
@@ -117,15 +117,14 @@ namespace CarParty.EditorTools
                       $"{air} smokes and fires, {moving} gondolas, paint layer {layerName}.");
         }
 
-        // the palette's own shaders (lit windows and lamps, the lake's ice, the frozen falls and icicles) and the see-through paint layer;
-        // the land and the far forest throw no shadow
+        // palette shaders (windows, lamps, ice, frozen falls, icicles), see-through paint layer; land and far forest cast no shadow
         static Renderer PaintIceLakeLook(Transform root)
         {
             var glow = MapGlowMaterial("Palette_PaintIceLake_Glow", 1.7f, 0.1f);
-            // the floor: a shade under the snow and bluer, so it reads as ice from car height and white paint shows on it; cracks, clear and milky patches, frost
+            // floor: a shade under the snow and bluer, so it reads as ice from car height and white paint shows; cracks, patches, frost
             var ice = MapIceMaterial("Palette_PaintIceLake_Ice", new Color(0.8f, 0.89f, 0.98f));
             ice.SetFloat("_Smoothness", 0.85f);
-            // the frozen falls and the icicles: clearer and bluer, no frost
+            // falls and icicles: clearer, bluer, no frost
             var gloss = MapIceMaterial("Palette_PaintIceLake_Gloss", new Color(0.9f, 0.96f, 1f));
             gloss.SetFloat("_Look", 0.5f);
             gloss.SetFloat("_Frost", 0f);
@@ -162,10 +161,7 @@ namespace CarParty.EditorTools
             return layer;
         }
 
-        /// <summary>
-        /// The paint layer's material: URP Lit, see-through (alpha blend, no depth write, no shadow), drawn before the other see-through things.
-        /// Its own map is a clear texel, so the layer shows nothing until PaintMode gives its copy the round's paint texture (alpha 0 where bare).
-        /// </summary>
+        /// <summary>Paint layer material: see-through URP Lit on a clear texel until PaintMode swaps in the round's paint</summary>
         static Material PaintIceLakeLayerMaterial()
         {
             const string clearPath = Root + "/Art/Arenas/PaintIceLake_Clear.png";
@@ -217,7 +213,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // cold clear daylight, a few flakes drifting down, smoke from the chimneys (MK_SMOKE_), the fire at the middle (MK_FIRE)
+        // cold clear daylight, light snowfall, chimney smoke (MK_SMOKE_), fire at the middle (MK_FIRE)
         static int PaintIceLakeAir(Transform root, Vector3 origin)
         {
             var air = new GameObject("Air").transform;
@@ -356,7 +352,7 @@ namespace CarParty.EditorTools
             fade.color = gradient;
         }
 
-        // the gondolas ride round the ski lift (MK_LIFT_ corners): each on a carrier that takes the loop's heading, the gondola under it as modelled
+        // gondolas ride the ski lift (MK_LIFT_ corners): each on a carrier taking the loop's heading, gondola as modelled
         static int PaintIceLakeRig(Transform root)
         {
             var gondolas = FindAllPrefixed(root, "DECO_PaintIceLake_gondola_");
@@ -429,7 +425,7 @@ namespace CarParty.EditorTools
             var link = links ? links.Links.FirstOrDefault(l => l.field == "factoryLayer") : null;
             if (link == null || link.values.Length != 1 || !(link.values[0] is Renderer) || (layer && link.values[0] != layer.GetComponent<Renderer>())) Fail("no map link gives PaintMode the layer");
 
-            // the ice and the shore, by rays (the scene's colliders, as the cars meet them)
+            // ice and shore by rays, as cars meet the colliders
             Physics.SyncTransforms();
             float Top(Vector3 at)
             {
@@ -453,7 +449,7 @@ namespace CarParty.EditorTools
                     else if (c == 'b') noBomb++;
                     else if (c != '.') unknown++;
                     var local = new Vector3((x + 0.5f) * PaintIceLakeCell - PaintIceLakeHalf, 0f, (z + 0.5f) * PaintIceLakeCell - PaintIceLakeHalf);
-                    // the mask's own rule (PaintIceLake.py): solid when half of the cell's 6 x 6 samples are under something; a little slack for the edge cases
+                    // mask rule (PaintIceLake.py): solid when half of the cell's 6 x 6 samples are covered; slack for edge cases
                     int raised = 0, missing = 0;
                     float low = 0f;
                     for (int j = 0; j < 6; j++)
@@ -476,7 +472,7 @@ namespace CarParty.EditorTools
                 if (openRaised > 0) Fail("something stands on cells the mask leaves open");
             }
 
-            // a car cannot leave: from every open cell, rays all round meet the shore's wall (or something standing on the ice) inside the paint square, up to a jump's height
+            // car cannot leave: from each open cell, rays meet the shore wall or a prop inside the square, up to jump height
             bool masked = rows.Length == side && rows.All(r => r.Length == side);
             int gaps = 0, casts = 0;
             float nearest = float.MaxValue, farthest = 0f;
@@ -487,7 +483,7 @@ namespace CarParty.EditorTools
                 {
                     if (rows[z][x] == '#') continue;
                     var from = origin + new Vector3((x + 0.5f) * PaintIceLakeCell - PaintIceLakeHalf, 0f, (z + 0.5f) * PaintIceLakeCell - PaintIceLakeHalf);
-                    if (Top(from) > 0.5f) continue;     // under something small that stands in an open cell
+                    if (Top(from) > 0.5f) continue;
                     for (int k = 0; k < 16; k++)
                     foreach (float height in new[] { 0.5f, 3f, 9f })
                     {
@@ -508,7 +504,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[PaintIceLake] Shore check: {casts} rays out from the open cells, the shore's wall {nearest:F1}..{farthest:F1} m from the centre (paint square {PaintIceLakeHalf:F0}), gaps {gaps}");
             if (gaps > 0 || casts == 0) Fail("the shore leaves gaps");
 
-            // every open cell can be driven to from the ring the cars start on (PaintMode.SpawnPose: 0.62 of the half side), and the ring is clear all round
+            // every open cell reachable from the start ring (PaintMode.SpawnPose: 0.62 of half side), ring clear all round
             if (masked)
             {
                 float ring = PaintIceLakeHalf * 0.62f;
@@ -543,7 +539,7 @@ namespace CarParty.EditorTools
                 if (solidStarts > 0 || strandedStarts > 0 || tightStarts > 0) Fail("a start is blocked");
             }
 
-            // the lift: every gondola under its carrier on the loop, looking along the stretch it rides
+            // lift: each gondola under its carrier on the loop, facing along its stretch
             var lift = roots.SelectMany(r => r.GetComponentsInChildren<DriftCableway>(true)).FirstOrDefault();
             var corners = roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("MK_LIFT_")).OrderBy(t => t.name).Select(t => t.position).ToArray();
             if (!lift || corners.Length < 3 || lift.transform.childCount == 0) Fail("the ski lift has no loop or no gondolas");

@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Paint war's Grafiti Parkı (Map_Paint_Graffiti) from PaintGraffiti.fbx, built round PaintMode's floor centre; shared parts are in PaintArenas.</summary>
+    /// <summary>Paint war's Grafiti Parkı (Map_Paint_Graffiti) from PaintGraffiti.fbx round the floor centre; shared parts in PaintArenas</summary>
     public static partial class PrototypeBuilder
     {
         const int PaintGraffitiVersion = 2;
@@ -17,7 +17,7 @@ namespace CarParty.EditorTools
         public const string PaintGraffitiScene = "Map_Paint_Graffiti";
         const float PaintGraffitiCorner = 12f;      // PaintGraffiti.py: the play edge's corners' radius
 
-        // a high sun, 52 degrees up (PaintGraffiti.py: sun elevation, unity_yaw)
+        // high sun, 52 degrees up (PaintGraffiti.py sun elevation, unity_yaw)
         static readonly Vector3 PaintGraffitiSun = new(52f, 205f, 0f);
 
         // kg, whether it rolls, what it sounds like; cars are ~800-1900 kg
@@ -30,7 +30,7 @@ namespace CarParty.EditorTools
             ["barrier"] = (25f, false, Impact.ImpactSurface.Plastic),
         };
 
-        /// <summary>The upkeep's step: the scene when stale, then PaintMode's map list and the build (no-ops when they hold)</summary>
+        /// <summary>Upkeep step: scene when stale, then PaintMode's map list and the build</summary>
         public static void UpdatePaintGraffiti()
         {
             if (PaintArenaOutOfDate(PaintGraffitiName, PaintGraffitiScene, PaintGraffitiVersion)) PaintArenaKeepingScenes(BuildPaintGraffitiScene, restoreInBatch: true);
@@ -63,11 +63,11 @@ namespace CarParty.EditorTools
             var layer = PaintGraffitiLook(root);
             int props = CtfMarsPirateLooseProps(root, PaintGraffitiProps);
             int air = PaintGraffitiAir(root);
-            int moving = PaintArenaSpinners(root, _ => 24f);    // the sign on its post
+            int moving = PaintArenaSpinners(root, _ => 24f);
             return (layer, $"{props} loose props, {air} lamps and sprays, {moving} things turning");
         });
 
-        // the floor's and the murals' pictures, wet paint and the pool's tiles, lit lamps, the see-through paint layer; the far ground and skyline throw no shadow
+        // floor and mural pictures, wet paint, pool tiles, lit lamps, see-through paint layer; far ground and skyline cast no shadow
         static Renderer PaintGraffitiLook(Transform root)
         {
             var glow = MapGlowMaterial("Palette_PaintGraffiti_Glow", 1.6f);
@@ -92,10 +92,7 @@ namespace CarParty.EditorTools
             return PaintArenaLayer(root, PaintGraffitiName);
         }
 
-        /// <summary>
-        /// The sprayed surfaces' material: the murals' picture (PaintGraffiti_Murals.png, written by PaintGraffiti.py, every surface its own patch of it) on the mesh's own UVs,
-        /// plain lit and matte. Null (and an error) without the picture: the walls keep the palette.
-        /// </summary>
+        /// <summary>Sprayed surfaces material: PaintGraffiti_Murals.png (PaintGraffiti.py) on the mesh's UVs, plain lit matte; null and error without it</summary>
         static Material PaintGraffitiMuralsMaterial()
         {
             const string picture = Root + "/Art/Arenas/PaintGraffiti_Murals.png";
@@ -127,7 +124,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // a clear day: the floodlights' heads lit low (MK_LAMP_), a mist of paint off the giant can's nozzle (MK_SPRAY), a pale-blue haze to the skyline
+        // clear day: floodlight heads lit low (MK_LAMP_), paint mist off the giant can's nozzle (MK_SPRAY), pale-blue skyline haze
         static int PaintGraffitiAir(Transform root)
         {
             var air = new GameObject("Air").transform;
@@ -151,7 +148,6 @@ namespace CarParty.EditorTools
             var sprays = FindAllPrefixed(root, "MK_SPRAY");
             foreach (var mark in sprays)
             {
-                // out from the can's middle, level, falling away
                 var outward = Vector3.ProjectOnPlane(mark.position - root.position, Vector3.up);
                 var spray = PaintArenaParticles(air, "Spray " + mark.name, mark.position, mist, 60);
                 spray.transform.rotation = Quaternion.LookRotation(outward.sqrMagnitude > 0.01f ? outward.normalized : Vector3.forward);
@@ -180,10 +176,7 @@ namespace CarParty.EditorTools
             return lamps.Length + sprays.Length;
         }
 
-        /// <summary>
-        /// Checks the built scene: PaintMode's contract (<see cref="CheckPaintArenaContract"/>), the walls on the square's sides with the corners rounded off,
-        /// the floor's and the murals' pictures, the wet paint and the lit lamps, the sign turning about the upright.
-        /// </summary>
+        /// <summary>Checks PaintMode's contract, walls on the square's sides with rounded corners, pictures, wet paint, lamps, the sign turning</summary>
         public static bool CheckPaintGraffiti()
         {
             bool ok = true;
@@ -198,7 +191,7 @@ namespace CarParty.EditorTools
             var renderers = roots.SelectMany(r => r.GetComponentsInChildren<Renderer>(true)).ToArray();
             var all = roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray();
 
-            // the play edge: along each side's straight a wall on the square's edge; toward each corner the fillet, nearer than the square's corner
+            // play edge: a wall on the square's edge along each straight; the fillet nearer than the corner
             // (from clear floor near the edge: 40 m out and 20 m along a side, 60 m out on a diagonal)
             float Out(Vector3 direction, float from, float along)
             {

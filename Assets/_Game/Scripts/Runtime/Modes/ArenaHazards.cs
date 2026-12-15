@@ -37,10 +37,7 @@ namespace CarParty.Modes
         public override int GetHashCode() => (Kind << 16) ^ Id;
     }
 
-    /// <summary>
-    /// Every machine plays the live hazard's warning and then the hazard from the server clock, and pushes the cars
-    /// simulated here. The host (the mode) deals the dropped container's landing blast.
-    /// </summary>
+    /// <summary>Plays the live hazard's warning, then the hazard, from the server clock and pushes the cars simulated here</summary>
     public class ArenaHazardView : MonoBehaviour
     {
         static readonly Color WarnRed = new(1f, 0.15f, 0.08f);

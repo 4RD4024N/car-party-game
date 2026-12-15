@@ -217,10 +217,10 @@ def tire_takes(name, cuts, amount):
         if k > 1: y = pitch(y, note / peak_hz(y))
         save(y, f"{name}_{k}", **TIRE)
 
-tire_takes("TireSqueal", [("Close-mic_recording__#2-*189394*", 2.80, 2.8),   # the bright howl, ~1.4 kHz
+tire_takes("TireSqueal", [("Close-mic_recording__#2-*189394*", 2.80, 2.8),
                           ("Close-mic_recording__#1-*189394*", 2.65, 1.5),
                           ("Close-mic_recording__#3-*189394*", 0.25, 1.5)], 0.5)
-tire_takes("TireSkid", [("Close-mic_recording__#2-*220263*", 1.9, 1.8),      # the darker roar, ~0.8 kHz
+tire_takes("TireSkid", [("Close-mic_recording__#2-*220263*", 1.9, 1.8),
                         ("Close-mic_recording__#1-*220263*", 2.6, 1.4)], 0.8)
 many("TireChirp", ["A_single_short_car_t_#1-*", "A_single_short_car_t_#2-*", "A_single_short_car_t_#3-*"], 0.35, mode="peak")
 

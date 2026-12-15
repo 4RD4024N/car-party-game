@@ -248,7 +248,6 @@ namespace CarParty.EditorTools
             so.FindProperty("groundMask").intValue = ~(1 << NetworkProp.PropLayer);
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // Bake the body now so prefabs and scenes show it; CarVisuals swaps and paints it at runtime.
             var visuals = root.AddComponent<CarVisuals>();
             var visualsSo = new SerializedObject(visuals);
             visualsSo.FindProperty("library").objectReferenceValue = m.cars;

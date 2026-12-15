@@ -809,7 +809,6 @@ namespace CarParty.TrackGen
                     float wallSide = (pit.lineOffset + pit.wallOffset) * 0.5f;
                     for (float a = from + settings.wallStandSpacing * 0.5f; a < to; a += settings.wallStandSpacing)
                     {
-                        // faces the track
                         var (at, facing) = PitPose(line, pit, a, wallSide);
                         PlaceModel(settings.wallStand, rows, at, facing * Quaternion.Euler(0f, 180f, 0f));
                     }
@@ -830,7 +829,6 @@ namespace CarParty.TrackGen
                     var lamp = new GameObject("Lamp");
                     lamp.transform.SetParent(go.transform, false);
                     lamp.transform.localPosition = new Vector3(0f, lights.lampAt.x, lights.lampAt.y);
-                    // aimed at the road's middle
                     var target = result.samples[mast.sample].position;
                     var from = mast.pose.position + mast.pose.rotation * lamp.transform.localPosition;
                     lamp.transform.rotation = transform.rotation * Quaternion.LookRotation(target - from, Vector3.up);

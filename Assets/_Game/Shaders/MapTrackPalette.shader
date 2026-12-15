@@ -1,7 +1,6 @@
-// the one look of every palette-coloured map mesh (docs/ART_DIRECTION.md): the palette's flat colours as clean paint, with the
-// palette cells that are ground drawn like the race tracks' ground: asphalt as RaceAsphalt's (slate, long calm drifts, no dirt),
-// grass as RaceGround's. What a cell is comes from the surface table (_SurfaceIds, built by SurfaceSetup), only faces that look
-// up take the ground's drawing. No texture sets, no weathering, no metal: form and colour do the work.
+// the one look of every palette-coloured map mesh (docs/ART_DIRECTION.md): flat colours as clean paint,
+// ground cells drawn like the race tracks: asphalt as RaceAsphalt's, grass as RaceGround's. A cell's kind comes
+// from the surface table (_SurfaceIds, built by SurfaceSetup); only up-facing faces take the ground drawing
 Shader "CarParty/Map Track Palette"
 {
     Properties
@@ -84,19 +83,19 @@ Shader "CarParty/Map Track Palette"
                 float fine = RaceKeep(fp, 0.1) * RaceNear(p, _DetailFar);
                 float mid = RaceKeep(fp, 1.2);
 
-                // each face's UVs sit in one cell of the palette: mip 0, or far faces bleed into the next cell
+                // each face's UVs sit in one palette cell: mip 0, or far faces bleed into the next
                 half3 flat = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv * _BaseMap_ST.xy + _BaseMap_ST.zw, 0).rgb * _BaseColor.rgb;
                 int2 cell = clamp((int2)floor(frac(uv) * 16.0), 0, 15);
                 float3 id = round(LOAD_TEXTURE2D(_SurfaceIds, cell).rgb * 255.0);
-                // the table's order is surfaces.json's, one up: 1-2 asphalt, 7-8 grass, 11 hedge; finish 1 gloss, 3 chrome, 4 glass, 5 rubber
+                // table order is surfaces.json's plus one: 1-2 asphalt, 7-8 grass, 11 hedge; finish 1 gloss, 3 chrome, 4 glass, 5 rubber
                 float up = step(0.75, n.y);
-                // level ground in a dark neutral tone is asphalt too, whatever the table took it for elsewhere
+                // level ground in a dark neutral tone is asphalt too
                 float lum = dot(flat, float3(0.2126, 0.7152, 0.0722));
                 float neutral = step(max(flat.r, max(flat.g, flat.b)) - min(flat.r, min(flat.g, flat.b)), 0.02) * step(lum, 0.06);
                 float asphalt = max(step(0.5, id.r) * step(id.r, 2.5), neutral) * up;
                 float green = step(flat.r, flat.g) * step(flat.b, flat.g);
                 float grass = max(step(6.5, id.r) * step(id.r, 8.5), step(10.5, id.r) * step(id.r, 11.5)) * up * green;
-                // green paint is paint (a ferry's deck); bare land round a lot is all grass
+                // green paint is paint (a ferry's deck); bare land round a lot is grass
                 grass = _Grass < 0.5 ? 0.0 : _Grass > 1.5 ? up : grass;
                 asphalt *= step(_Grass, 1.5);
 
@@ -109,7 +108,7 @@ Shader "CarParty/Map Track Palette"
 
                 if (asphalt > 0.5)
                 {
-                    // the model's own darker and paler patches stay, pulled round the tracks' slate
+                    // the model's own patches stay, pulled round the tracks' slate
                     float tone = clamp(pow(max(lum, 1e-4) / 0.027, _Patches), 0.82, 1.2);
                     float drift = MapFbm(w * 0.028 + 3.1);
                     albedo = lerp(_Asphalt.rgb, _AsphaltAged.rgb, saturate(drift * 1.4 - 0.35) * _Drift) * tone;

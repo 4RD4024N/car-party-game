@@ -10,14 +10,14 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>The five football maps. Each is one model on the shared pitch (ArtSource/Arenas/_build/football_shell.py, same size everywhere) and a theme's light, sky and life over it.</summary>
+    /// <summary>The five football maps: one model on the shared pitch (football_shell.py) plus a theme's light, sky and life</summary>
     public static partial class PrototypeBuilder
     {
         const int FootballMapsVersion = 9;
         const string FootballStampPrefix = "FootballMap ";
-        // FootballMode's serialized goal line, half mouth and mouth height; the shared pitch is modelled to them (football_shell.py HX, MH, GH)
+        // FootballMode's goal line, half mouth and mouth height (football_shell.py HX, MH, GH)
         const float FootballGoalLine = 41f, FootballGoalHalfWidth = 7f, FootballGoalHeight = 6f;
-        // the ball: heavy enough that a tap nudges it and a hard hit sends it at about 1.3 times the car's speed (FootballBallPlaytest has the numbers)
+        // heavy enough that a tap nudges it and a hard hit goes about 1.3 times the car's speed (FootballBallPlaytest)
         const float FootballBallMass = 150f, FootballBallDrag = 0.25f, FootballBallAngularDrag = 0.5f;
 
         sealed class FootballPitch
@@ -27,7 +27,7 @@ namespace CarParty.EditorTools
             public Transform[] spawns;
         }
 
-        /// <summary>In the mode's map list order.</summary>
+        /// <summary>In the mode's map list order</summary>
         static readonly (string theme, string scene, System.Action<FootballPitch> dress)[] FootballMaps =
         {
             ("Stadium", "Map_Football", DressFootballStadium),
@@ -57,7 +57,7 @@ namespace CarParty.EditorTools
 
         static string[] BuiltFootballScenes => FootballMaps.Select(m => m.scene).Where(s => File.Exists(FootballMapPath(s))).ToArray();
 
-        /// <summary>Upkeep: rebuilds the maps whose model or builder version changed, then lists every built one for the mode.</summary>
+        /// <summary>Upkeep: rebuilds maps whose model or builder version changed, then lists the built ones</summary>
         public static void BuildFootballMapsIfOutOfDate()
         {
             var due = FootballMaps.Where(m => FootballMapOutOfDate(m.theme, m.scene)).ToList();
@@ -95,7 +95,6 @@ namespace CarParty.EditorTools
             return !File.Exists(PlaygroundScenePath) || (PlaygroundFootballScenes().SequenceEqual(scenes) && PlaygroundFootballGoalsMatch());
         }
 
-        // the mode's mapScenes as the Playground file lists them
         static List<string> PlaygroundFootballScenes()
         {
             var lines = File.ReadAllLines(PlaygroundScenePath);
@@ -109,7 +108,7 @@ namespace CarParty.EditorTools
             return new List<string>();
         }
 
-        // the mode's goal line as the Playground file has it (the mode lives there, the pitches come as maps)
+        // goal line as the Playground file has it
         static bool PlaygroundFootballGoalsMatch()
         {
             var match = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(PlaygroundScenePath), @"\n  goalLine: ([0-9.]+)");
@@ -170,7 +169,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {sceneName} built ({theme}): {starts} starts.");
         }
 
-        // the part every map shares: model, pitch frame (+X toward the blue goal), the ball, starts
+        // shared part: model, pitch frame (+X toward the blue goal), ball, starts
         static FootballPitch BuildFootballPitch(string modelPath)
         {
             var root = InstantiatePrefixedModel(modelPath, "FootballArena", FootballFieldCenter).transform;
@@ -210,7 +209,7 @@ namespace CarParty.EditorTools
             return ball;
         }
 
-        // world floor: a big trigger far under the pitch
+        // world floor: trigger far under the pitch
         static void FootballKillVolume(Transform root, Vector3 centre)
         {
             var kill = new GameObject("KillVolume");
@@ -253,7 +252,7 @@ namespace CarParty.EditorTools
 
         static void NoShadow(Renderer r) => r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-        // plain lit material: the palette's own shader has one emission colour, not a map
+        // plain lit material: the palette shader has one emission colour, no map
         static Material PaletteGlow(string name, float strength)
         {
             string matPath = $"{Root}/Art/Arenas/Palette_Glow_{name}.mat";
@@ -275,7 +274,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // dusk sky over a night match (the rules' night sun: 42 degrees, pale blue); the lamp banks are the key light
+        // dusk sky over a night match (night sun: 42 degrees, pale blue); lamp banks key
         static void DressFootballStadium(FootballPitch pitch)
         {
             pitch.root.gameObject.AddComponent<DriftAtmosphere>().Sky(SkyStyle.Dusk).OwnSun().Configure(new Vector3(42f, -30f, 0f), new Color(0.72f, 0.8f, 1f), 0.58f,
@@ -298,7 +297,7 @@ namespace CarParty.EditorTools
             FootballLife(pitch);
         }
 
-        // night on a roof: cool moon, four cage lamps, neon and billboards; matte ground (no puddle mirror, no light cones, docs/ART_DIRECTION.md)
+        // night on a roof: cool moon, cage lamps, neon, billboards; matte ground (docs/ART_DIRECTION.md)
         static void DressFootballStreet(FootballPitch pitch)
         {
             pitch.root.gameObject.AddComponent<DriftAtmosphere>().Sky(SkyStyle.Night).Configure(new Vector3(44f, 55f, 0f), new Color(0.6f, 0.7f, 1f), 0.75f,

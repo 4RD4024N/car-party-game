@@ -47,7 +47,7 @@ void TapAt(float2 uv, float2 dx, float2 dy, float index, bool asDetail, half3 fl
     n = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceNormal, sampler_SurfaceAlbedo, uv, index, dx, dy).rg * 2 - 1;
 }
 
-// breaks up tiling with shifted variants blended softly (Quilez's "texture repetition"); off for bricks, planks
+// breaks up tiling with shifted variants (Quilez's "texture repetition"); off for bricks, planks
 void Tap(float2 uv, float2 dx, float2 dy, float index, bool asDetail, bool vary, half3 flat, out half3 color, out half2 ms, out half3 tn)
 {
     float blend = 0;

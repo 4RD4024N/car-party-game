@@ -1,4 +1,4 @@
-// loading screen cars: flat faces lit by a fixed light, ignoring scene lights and fog; single variant
+// loading screen cars: flat faces, fixed light, no scene lights or fog; single variant
 Shader "CarParty/Loading Facet"
 {
     Properties
@@ -12,7 +12,7 @@ Shader "CarParty/Loading Facet"
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
-            Cull Off // flipped faces still show
+            Cull Off
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag

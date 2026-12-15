@@ -121,7 +121,6 @@ namespace CarParty.Fx
                 if (waves[i].strength <= 0f || age >= WaveLife) continue;
                 Vector3 seen = camera.WorldToViewportPoint(waves[i].point);
                 if (seen.z < 0.3f) continue;
-                // a metre at that distance, in screen heights
                 float metre = 1f / (2f * seen.z * halfHeight);
                 float fade = 1f - age / WaveLife;
                 float push = WavePush * waves[i].strength * fade * fade * Mathf.Min(1f, 10f / seen.z);
@@ -142,7 +141,6 @@ namespace CarParty.Fx
             camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
 
-        // the picture so far through the material into a new one, which the post effects then take
         sealed class Pass : ScriptableRenderPass
         {
             public Material material;

@@ -1,7 +1,6 @@
-// the board of the Tron arena Circuit Board (CircuitMap) (the floor and the TronCircuitBoard model's print on it): palette colour under URP lighting
-// with the sheen of solder mask (a smooth coat, a pale lift at a low angle), fine traces under the mask drawn in world space with now
-// and then a glint of data along one, and a slow swell of current out from the middle. All of it kept low: the cars' trails stay
-// the brightest thing. _Center is set by the map.
+// board of the Tron arena Circuit Board (CircuitMap; floor and TronCircuitBoard print): palette colour under URP lighting with a solder-mask sheen
+// fine traces under the mask in world space, data glints along them, a slow swell of current from _Center (set by the map)
+// all kept low: the cars' trails stay the brightest thing
 Shader "CarParty/Tron Circuit Board"
 {
     Properties
@@ -62,9 +61,8 @@ Shader "CarParty/Tron Circuit Board"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
-            // what lies under the mask at p (metres from the arena's middle): x copper (a trace, or the pad at its end), y a glint of
-            // data running along it. The board is in square blocks, each routed one way (along x, along z or a diagonal) or left bare;
-            // a lane's line is broken into runs. px, py: p's change to the next pixel right and down, to draw no finer than the screen.
+            // what lies under the mask at p (metres from the arena middle): x copper (trace or end pad), y data glint along it
+            // px, py: p's change to the next pixel right and down, so nothing is drawn finer than the screen
             float2 MicroTraces(float2 p, float2 px, float2 py)
             {
                 float cell = max(_DetailCell, 0.5);
@@ -93,14 +91,12 @@ Shader "CarParty/Tron Circuit Board"
                 float hr = MapHash21(float2(runId + laneId * 13.0, h * 61.0 + block.x));
                 float there = step(0.42, hr) * routed;
 
-                // metres in from the nearer end of the run (it stops short, with a pad there)
                 float toEnd = min(runAt, 1.0 - runAt) * runLength - pitch * 0.6;
                 float halfWidth = pitch * 0.17;
                 float trace = (1.0 - smoothstep(halfWidth - pixelAcross, halfWidth + pixelAcross, off)) * smoothstep(-pixelAlong, pixelAlong, toEnd);
                 float padRadius = pitch * 0.34;
                 float padPixel = max(pixelAcross, pixelAlong);
                 float pad = 1.0 - smoothstep(padRadius - padPixel, padRadius + padPixel, length(float2(toEnd, off)));
-                // nothing across a block's edge, nothing finer than the screen shows
                 float room = cell * 0.5 - max(abs(local.x), abs(local.y)) - pitch;
                 float shown = there * smoothstep(0.0, pitch * 0.5, room);
                 shown *= saturate(1.5 - pixelAcross * 3.0 / pitch) * saturate(2.0 - pixelAlong * 4.0 / runLength);
@@ -129,7 +125,6 @@ Shader "CarParty/Tron Circuit Board"
                     under = MicroTraces(plan, planX, planY) * level;
                 albedo *= 1.0 + _Detail * under.x;
 
-                // current swelling out from the middle: what it passes brightens a little
                 float ring = frac((length(plan) - _Time.y * _WaveSpeed) / max(_WaveLength, 1.0));
                 float swell = smoothstep(0.0, 0.25, ring) * (1.0 - smoothstep(0.25, 0.9, ring));
 

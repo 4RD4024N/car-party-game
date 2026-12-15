@@ -1,5 +1,5 @@
-// wet paint of the paint factory (pours, pools, streams, tubs, hoppers): palette colour under URP lighting incl. the hall's lamps, enamel smooth,
-// normals pushed by slow noise running down steep faces and creeping over level ones; hard strip of light mirroring the hall's glazing, pale rim, faint darker runs
+// wet paint (pours, pools, streams, tubs): palette colour under URP lighting, enamel smooth,
+// normals pushed by slow noise, hard glazing highlight, pale rim, faint darker runs
 Shader "CarParty/Map Wet Paint"
 {
     Properties

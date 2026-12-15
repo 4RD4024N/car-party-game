@@ -1,4 +1,4 @@
-// tent cloth of the fairground (Map_Park_Fair): palette stripes under URP lighting incl. the lot's lanterns, matt, normals rocked by folds down the cloth, darker in creases
+// tent cloth: palette stripes under URP lighting incl. the lot's lanterns, matt, normals rocked by folds, darker in creases
 // lamps inside come through as breathing own light, each tent in its own time; pale edge at glancing angles
 Shader "CarParty/ParkFair Cloth"
 {
@@ -83,7 +83,7 @@ Shader "CarParty/ParkFair Cloth"
                 float3 p = input.positionWS;
                 float3 facet = normalize(input.normalWS);
 
-                // folds are counted along the face's level direction; a noise keeps them from standing in ranks
+                // folds counted along the face's level direction; noise keeps them from standing in ranks
                 float3 side = cross(float3(0, 1, 0), facet);
                 side = dot(side, side) > 1e-4 ? normalize(side) : float3(1, 0, 0);
                 float along = dot(p, side) / max(_FoldSize, 0.05);

@@ -3,7 +3,7 @@ import bpy, json, sys
 out = sys.argv[sys.argv.index("--")+1]
 d = {}
 for o in bpy.data.objects:
-    if o.type != "MESH": 
+    if o.type != "MESH":
         d[o.name] = None; continue
     me = o.data
     a = sum(p.area for p in me.polygons)

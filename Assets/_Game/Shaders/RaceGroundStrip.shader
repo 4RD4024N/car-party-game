@@ -1,6 +1,6 @@
-// the strips beside the countryside race tracks' road (Map_Race_Meadow, Valley, Summit): the grass verge, drawn by the same
-// grass and snow as the land (RaceGround.hlsl, from the world position, so verge and terrain meet without a seam), worn to
-// earth in places near the road; or with Gravel on, the gravel trap: pebbles near, loose and darker in ruts cars left.
+// the strips beside the race tracks' road: grass verge from the same grass and snow as the land (RaceGround.hlsl),
+// so verge and terrain meet without a seam, worn to earth near the road; with Gravel on, the gravel trap:
+// pebbles near, loose and darker in ruts cars left
 Shader "CarParty/Race Ground Strip"
 {
     Properties
@@ -85,7 +85,7 @@ Shader "CarParty/Race Ground Strip"
                     float pebbleB = lerp(0.5, MapNoise(float2(w.x * 0.8 - w.y * 0.6, w.x * 0.6 + w.y * 0.8) * 29.0 + 3.0), fine);
                     float3 c = lerp(_GravelDark.rgb, _GravelColor.rgb, saturate(0.35 + big * 0.5 + (pebbleA - 0.5) * 0.9));
                     c *= 0.9 + 0.2 * pebbleB;
-                    // ruts along the trap where cars ploughed through, the gravel pushed up and darker in them
+                    // ruts where cars ploughed through, the gravel pushed up and darker
                     float rut = smoothstep(0.62, 0.8, MapNoise(float2(across * 1.8, along * 0.035)) * (0.6 + 0.6 * MapNoise(float2(along * 0.02, 5.0))));
                     c *= 1.0 - 0.3 * rut;
                     albedo = c;

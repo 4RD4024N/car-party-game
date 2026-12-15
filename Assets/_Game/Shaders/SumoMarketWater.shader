@@ -252,7 +252,6 @@ Shader "CarParty/Sumo Market Water"
                 float nv = saturate(dot(n, viewDir));
                 float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 4.5);
 
-                // lagoon colour gradient: deep teal outside, emerald near barges, shrine and shore
                 float edgeDist = LagoonEdgeDistance(input.positionOS.xz);
                 float radialCenter = 1.0 - saturate(length(input.positionOS.xz) / 96.0);
                 float shallowT = saturate(1.0 - edgeDist / max(_DepthFade, 0.5));
@@ -278,7 +277,6 @@ Shader "CarParty/Sumo Market Water"
                 float causticsMask = saturate(shallowT * 0.75 + radialCenter * 0.35) * lerp(0.35, 1.0, shadow);
                 litWater += _ShallowColor.rgb * clampedSun * caustics * _CausticsStrength * causticsMask;
 
-                // sky reflection via fresnel, kept from washing out white
                 float3 refl = reflect(-viewDir, n);
                 half3 sky = lerp(_SkyHorizon.rgb, _SkyZenith.rgb, saturate(refl.y * 1.8 + 0.1));
                 half3 color = lerp(litWater, sky, saturate(fresnel * _Reflection));

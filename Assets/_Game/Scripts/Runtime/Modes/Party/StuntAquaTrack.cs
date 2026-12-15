@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>"Aquapark Kaydırakları": wall rides, hairpin, long jump and loop re-themed as a water park down three terraced pools. Road art and colliders are the <see cref="StuntTrack"/>'s; the rest is looks, except the sliding rings. Metres from the start, x across, z along the first straight</summary>
+    /// <summary>"Aquapark Kaydırakları": a water park down three terraced pools. Road art and colliders are the <see cref="StuntTrack"/>'s. Metres from the start, x across, z along the first straight</summary>
     public static class StuntAquaTrack
     {
         // The pools' surfaces and the lawn, from the start's height. The road stays 10 m or more above the pool it crosses.

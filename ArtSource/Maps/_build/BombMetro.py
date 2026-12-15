@@ -132,7 +132,6 @@ def wall(mb):
                 rf(mb, "x", s, px + s * 0.006, -1.45, 1.45, z, z + 0.07, col)
             for y in (-1.1, -0.35, 0.4, 1.15):
                 rf(mb, "x", s, px + s * 0.012, y - 0.06, y + 0.06, 2.15, 3.02, C["ink"])
-    # the coping on top (its underside shows where it overhangs; the wall's own top is under it)
     b2(mb, -0.58, 0.58, -5, 5, 3.85, 4.0, C["steel_d"], top=C["steel"], skip=("+y", "-y"))
 
 
@@ -322,7 +321,6 @@ def column(mb):
     b2(mb, -0.6, 0.6, -0.6, 0.6, 11.6, 12.0, C["girder"])
     for s in (1, -1):
         beam(mb, (0, s * 0.25, 9.6), (0, s * 0.55, 11.6), 0.14, C["girder_d"])
-    # a clock-like lamp ring at 4.2 m
     cyl(mb, 0, 0, 4.2, 4.5, 0.42, 0.42, 8, C["lamp"], rot=math.pi / 8)
 
 

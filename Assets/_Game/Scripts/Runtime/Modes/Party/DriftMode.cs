@@ -440,7 +440,6 @@ namespace CarParty.Modes
         const float BarrierHeight = 1.1f, BarrierThickness = 0.8f;
         static readonly Color BarrierRed = new(0.8f, 0.12f, 0.1f), BarrierWhite = new(0.9f, 0.9f, 0.88f);
 
-        // one mesh and collider per colour
         void Barriers()
         {
             var parts = new Dictionary<Color, (List<Vector3> vertices, List<int> triangles)>

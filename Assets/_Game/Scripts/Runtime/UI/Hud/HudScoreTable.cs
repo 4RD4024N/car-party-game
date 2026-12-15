@@ -46,7 +46,7 @@ namespace CarParty.UI.Hud
             for (int i = 0; i < players.Count; i++)
             {
                 var p = players[i];
-                if (p.Score != lastScore) place = i + 1; // a tie shares the place
+                if (p.Score != lastScore) place = i + 1;
                 lastScore = p.Score;
                 var row = Make(new VisualElement(), "score-table-row");
                 row.style.borderLeftColor = p.Color;
@@ -67,7 +67,6 @@ namespace CarParty.UI.Hud
             }
         }
 
-        // rebuilt in steps, not at every millisecond of change
         const int PingStep = 10, BadPing = 150;
 
         // the host and bots have no trip to the host: no number

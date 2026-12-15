@@ -12,9 +12,7 @@ namespace CarParty.Players
     /// <summary>Trophy shapes on the garage shelf (Trophies.fbx: Trophy_&lt;kind&gt;_&lt;tier&gt;).</summary>
     public enum TrophyKind { Cone, Bowl, Urn, Cup, Flag, Star, Wheel, Bolt, Plate, Helmet, Piston, Gear, Crown, Gem }
 
-    /// <summary>Local achievements worked out from <see cref="PlayerStats"/> and <see cref="Progression"/>, kept in PlayerPrefs once
-    /// earned. Each has a Steam API name (<see cref="Achievement.SteamId"/>) so they can be reported there once the game has its
-    /// own AppId: listen to <see cref="Earned"/>, or walk <see cref="All"/> with <see cref="IsEarned"/> on start.</summary>
+    /// <summary>Local achievements from <see cref="PlayerStats"/> and <see cref="Progression"/>, kept in PlayerPrefs. Each has a Steam name (<see cref="Achievement.SteamId"/>): listen to <see cref="Earned"/> or walk <see cref="All"/></summary>
     public static class Achievements
     {
         const string Prefix = "carparty.ach.";

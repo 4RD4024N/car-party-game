@@ -1,9 +1,5 @@
 # Golf Kulübü (BAYRAK KAPMACA): a golf hole on a sunny afternoon, the modelled scene of CaptureTheFlagMode's Map_Ctf_Golf
 # whole-scene model CtfGolfMap.fbx, root ARENA_CtfGolf at the field's centre; Blender (x, y, z) is Unity (-x, z, -y): red's half is Blender +x
-# the field: about 144 x 78 m inside a clipped hedge, the same under a half turn (point symmetric), so fair to both teams:
-#   each base a raised green (the flag stands at its hole), greenside bunkers cut into its slope, a burn running S-shaped through the middle
-#   (a ford anywhere, the stone bridge at the centre the dry way), humps before the burn's outer crossings, topiary hedges, a halfway hut and oaks as cover
-# round it: the clubhouse and its pond, the giant ball on its tee, a grandstand behind each green, the cart path's loop, the course's woods and hills
 # prefixes (PrototypeBuilder.SetupPrefixedObjects + PrototypeBuilder.CtfGolf.cs): SOLID_ drawn and collider, COL_ collider only, DECO_ look only, MK_ markers;
 #   BRK_ loose things with a body (stake, bench, sign, sandbag, bucket, flagpin, bin: the builder gives each kind its collider, mass and sound);
 #   name parts: _gloss_ water, _banner_ swaying, _spin_ turning, _cart_ riding the loop (MK_LOOP_), _bird_ flying, _balloon_ drifting, _terrain no shadow
@@ -49,7 +45,6 @@ FLOWERS = ["F2F2ED", "F5CC1A", "FF73B3"]
 FOREST = ["3B5A35", "2F4A2B", "4E7343", "3F4D33"]
 CROWD = ["E63C32", "2878F0", "F5CC1A", "F2F2ED", "FF73B3", "4AA58E", "F2801A", "9A7FD6"]
 
-# the field's plan (red's half; blue's is the same turned half round)
 
 A_, B_ = 71.0, 39.0
 OUT_N = 220
@@ -120,7 +115,6 @@ BUCKETS = [(21.5, 25.5, 0.0), (23.2, 24.0, 30.0)]
 PRACTICE = [(21.0, -17.0), (23.6, -15.4), (19.6, -19.8)]
 BINS = [(35.0, 35.6)]
 
-# the land's height
 
 def roll(x, y):
     return 0.5 * (fbm(x / 34.0, y / 34.0, 3) + fbm(-x / 34.0, -y / 34.0, 3))
@@ -178,7 +172,6 @@ def _far_green_heights():
 
 _far_green_heights()
 
-# obstacles
 
 FOOT = []
 COLB = None
@@ -205,7 +198,6 @@ def lit(nrm, cols):
     d = Vector(nrm).normalized().dot(LIGHT)
     return cols[0] if d < 0.1 else cols[2] if d > 0.6 else cols[1]
 
-# the ground
 
 STRIPE_W = 5.0
 _SA = math.radians(62.0)
@@ -311,7 +303,6 @@ def build_water(root):
         return min(sstep(pr * 0.9, pr * 0.9 + 8.0, math.hypot(x - px, y - py)) for px, py, pr in PONDS)
     return [water_data(mb.build("DECO_%s_gloss_water" % N_, parent=root), STREAM_PTS, flow=flows)]
 
-# the hedge round the field
 
 def out_normal(i):
     a, b = OUT_PTS[i - 1], OUT_PTS[(i + 1) % OUT_N]
@@ -411,7 +402,6 @@ def build_hedge(root):
         objs.append(ob)
     return objs, len(piers), len(banners)
 
-# the stone bridge over the burn
 
 def deck_z(x):
     return BRIDGE_H * math.cos(PI * x / BRIDGE_L) ** 2 if abs(x) < BRIDGE_L / 2 else 0.0
@@ -460,7 +450,6 @@ def build_bridge(root):
     FOOT.append(Poly([(-BRIDGE_L / 2, -hw), (BRIDGE_L / 2, -hw), (BRIDGE_L / 2, -hw + 0.5), (-BRIDGE_L / 2, -hw + 0.5)]))
     return [mb.build("DECO_%s_bridge" % N_, parent=root), col_.build("COL_%s_bridge" % N_, parent=root)]
 
-# cover on the field
 
 def hip_roof(mb, x0, x1, y0, y1, z0, h, cols):
     """A hipped roof over a rectangle, the ridge along its longer side; cols (shade, mid, lit)."""
@@ -626,7 +615,6 @@ def build_cover(root):
             fn[kind](mb, M, x, y, rot, t)
     return [mb.build("DECO_%s_cover" % N_, parent=root)]
 
-# small things on the field
 
 def build_small(root):
     mb = MB()
@@ -674,7 +662,6 @@ def build_small(root):
                 tuft(mb, qx, qy, height(qx, qy), 0.07, rnd.uniform(0.6, 1.15), rnd.choice(("6B9E5C", "4F7A44", "8A8A4A")), rnd)
     return [mb.build("DECO_%s_small" % N_, parent=root)]
 
-# round the field
 
 def build_clubhouse(root):
     mb = MB()
@@ -888,7 +875,6 @@ def build_movers(root):
         objs.append(mb.build("DECO_%s_balloon_%d" % (N_, k), loc=(math.cos(ang) * 300.0, math.sin(ang) * 300.0, 95.0 + 18.0 * k), parent=root))
     return objs, marks
 
-# the course's trees
 
 def tree_room(x, y, room=0.0):
     d = OUTLINE.sd(x, y)
@@ -969,7 +955,6 @@ def build_trees(root):
             bush(near, x, y, height(x, y), rnd.uniform(0.7, 1.5), rnd, LEAF[rnd.randrange(4)])
     return [near.build("DECO_%s_trees" % N_, parent=root), far.build("DECO_%s_trees_far" % N_, parent=root)], n_near, n_far
 
-# loose things (BRK_
 
 def build_loose(root):
     objs = []
@@ -1050,7 +1035,6 @@ def build_loose(root):
         assert ob.name.split("_")[1] in ("bench", "sandbag") or slope_deg(height, x, y, e=1.3) < 7.0, ob.name + " on a slope: %.1f" % slope_deg(height, x, y, e=1.3)
     return objs, n
 
-# markers, checks, export
 
 def build_markers(root):
     out = {}

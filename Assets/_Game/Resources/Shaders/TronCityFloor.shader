@@ -1,6 +1,6 @@
-// asphalt of Neon City's plaza (TronMode.Map.NeonCity.cs, model TronCityFloor): palette colour under URP lighting with shadows.
-// Dry and flat as it ships (_Wet 0, docs/ART_DIRECTION.md: no wet ground, no puddles). _Wet brings back the rain rings, the puddles
-// and the signs round the plaza showing in the wet: columns of colour on a wall _WallDistance out, found along the mirrored view ray
+// asphalt of Neon City's plaza (TronMode.Map.NeonCity.cs, model TronCityFloor): palette colour under URP lighting with shadows
+// dry and flat as shipped (_Wet 0, ART_DIRECTION: no wet ground, no puddles); _Wet brings back rain rings, puddles and the plaza signs
+// in the wet: colour columns on a wall _WallDistance out, found along the mirrored view ray
 // UV1 from the model (ArtSource/Maps/_build/TronCity.py): x 1 at a puddle's middle to 0 at its rim, y 1 on a puddle's faces
 Shader "CarParty/Tron City Floor"
 {
@@ -103,7 +103,6 @@ Shader "CarParty/Tron City Floor"
                 return o;
             }
 
-            // one drop's ring in each cell of a grid, somewhere else every time: xy tips the normal, z is how much of a ring is here
             float3 Ripple(float2 q, float clock)
             {
                 float2 cell = floor(q), f = frac(q);
@@ -112,7 +111,6 @@ Shader "CarParty/Tron City Floor"
                 float turn = floor(clock);
                 turn -= 61.0 * floor(turn / 61.0);
                 float2 seed = cell + turn * float2(7.13, 3.71);
-                // the ring stays inside its cell: middle 0.32..0.68, widest 0.3
                 float2 d = f - (0.32 + 0.36 * MapHash22(seed));
                 float r = length(d);
                 float x = (r - age * 0.3) / 0.045;
@@ -120,7 +118,6 @@ Shader "CarParty/Tron City Floor"
                 return float3(d / max(r, 1e-3) * (-2.0 * x * ring), ring);
             }
 
-            // the signs as the wet shows them: columns of colour along a wall, some dark, each pulsing slowly
             half3 SignColumns(float along, float wall, float width, float t)
             {
                 float x = along / max(width, 0.5);
@@ -136,7 +133,7 @@ Shader "CarParty/Tron City Floor"
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 p = input.positionWS;
-                // metres from the arena's middle: the arena stands far from the world's origin, where the noise would go coarse
+                // metres from the arena middle: far from the world origin the noise would go coarse
                 float2 at = p.xz - _Middle.xz;
                 float3 facet = normalize(input.normalWS);
                 float level = smoothstep(0.8, 0.97, facet.y);
@@ -144,7 +141,6 @@ Shader "CarParty/Tron City Floor"
                 float away = distance(p, _WorldSpaceCameraPos);
                 float t = _Time.y;
 
-                // water: the model's puddles thinning out to a ragged rim, damp patches from noise (their deepest parts puddles too, if asked)
                 float soak = MapFbm(at * _DampScale + 9.1);
                 float damp = smoothstep(0.35, 0.7, soak) * level * _Wet;
                 float ragged = MapNoise(at * 1.7 + 3.3);
@@ -156,13 +152,11 @@ Shader "CarParty/Tron City Floor"
                 albedo = lerp(albedo, lerp(_Asphalt.rgb, albedo, pool), input.pool.y);
                 albedo *= 1.0 - _Darken * saturate(pool + damp * 0.6);
 
-                // rain: rings on the water, fainter on bare asphalt, none far off where they would only glitter
                 float reach = saturate(1.2 - away / max(_RippleFar, 1.0)) * level;
                 float2 q = at / max(_RippleSize, 0.1);
                 float3 rain = (Ripple(q, t * _RippleRate) + Ripple(q * 0.63 + 11.7, t * _RippleRate * 0.83 + 0.37)) * (reach * _Wet);
                 float film = lerp(0.3, 1.0, saturate(pool + damp * 0.5));
 
-                // grain tips the asphalt's normal about, the rings tip the water's
                 const float e = 0.05;
                 float2 g = at * 6.0;
                 float h = MapNoise(g), hx = MapNoise(g + float2(e, 0.0)), hz = MapNoise(g + float2(0.0, e));
@@ -171,7 +165,6 @@ Shader "CarParty/Tron City Floor"
                 n.xz += float2(h - hx, h - hz) * (rough * 0.15 / e) + rain.xy * (_RippleStrength * film);
                 n = normalize(n);
 
-                // the signs in the wet: where the mirrored view ray meets the square of walls round the plaza, and how high up them
                 float3 ray = reflect(-view, n);
                 float2 run = float2(abs(ray.x) > 1e-4 ? ray.x : 1e-4, abs(ray.z) > 1e-4 ? ray.z : 1e-4);
                 float2 toWall = max((sign(run) * _WallDistance - at) / run, 0.0);
@@ -182,7 +175,6 @@ Shader "CarParty/Tron City Floor"
                 float wall = lerp(run.y > 0.0 ? 3.0 : 4.0, run.x > 0.0 ? 1.0 : 2.0, onX);
                 float height = max(ray.y, 0.0) * span;
                 float seen = smoothstep(0.0, 9.0, height) * (1.0 - smoothstep(_SignTop * 0.35, _SignTop, height));
-                // asphalt smears and breaks them up, a puddle shows them clean
                 along += (h - 0.5) * 3.0 * (1.0 - pool);
                 half3 signs = SignColumns(along, wall, _ColumnWidth, t) + SignColumns(along + 37.0, wall + 7.0, _ColumnWidth * 0.47, t) * 0.6;
                 float fresnel = 0.08 + 0.92 * pow(1.0 - saturate(dot(n, view)), 3.0);

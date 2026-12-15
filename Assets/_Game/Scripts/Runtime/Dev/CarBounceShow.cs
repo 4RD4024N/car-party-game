@@ -5,11 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Dev
 {
-    /// <summary>
-    /// For marketing shots, editor and dev builds: F7 makes every car on this screen bob to the beat like rubber (bots and
-    /// other players too), F7 again stops; PageUp and PageDown change the tempo. Looks only and not networked: just the
-    /// body model (its wheels are in it) is moved and scaled, after CarController has placed it for the frame.
-    /// </summary>
+    /// <summary>Marketing shots: F7 makes every car bob to the beat, PageUp/PageDown change the tempo. Looks only, not networked.</summary>
     [DefaultExecutionOrder(-100)] // Update before CarController's, LateUpdate before what reads the body there
     public class CarBounceShow : MonoBehaviour
     {

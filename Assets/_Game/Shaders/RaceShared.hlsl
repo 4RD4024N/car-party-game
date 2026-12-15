@@ -1,7 +1,6 @@
-// shared by the countryside race tracks' shaders (RaceAsphalt, RaceKerb, RaceGround, RaceBarrier, RaceRock; RaceTerrain has its
-// own vertex stage): the forward vertex stage (GPU instancing ready, for rocks drawn as terrain trees), URP lighting with fog,
-// the depth, normals and shadow passes (instanced too, so MapShared's are not used), and the helpers that keep fine detail
-// from shimmering far off. Noise is MapShared.hlsl's. Include after Core.hlsl, Lighting.hlsl and the material's CBUFFER.
+// shared by the countryside race track shaders (RaceTerrain has its own vertex stage): instanced forward, depth,
+// normals and shadow passes, URP lighting with fog, anti-shimmer helpers. Noise is MapShared.hlsl's.
+// Include after Core.hlsl, Lighting.hlsl and the material's CBUFFER
 #ifndef CARPARTY_RACE_SHARED_INCLUDED
 #define CARPARTY_RACE_SHARED_INCLUDED
 
@@ -46,7 +45,7 @@ float RaceFootprint(float3 p)
     return max(length(ddx(p)), length(ddy(p)));
 }
 
-// how much of a feature `size` metres across a pixel can hold: 1 from six pixels a feature, 0 by two; and nothing fine past `far`
+// share of a feature `size` metres across a pixel can hold: 1 from six pixels, 0 by two; none past `far`
 float RaceKeep(float footprint, float size)
 {
     return saturate((size / max(footprint, 1e-5) - 2.0) * 0.25);
@@ -57,7 +56,7 @@ float RaceNear(float3 p, float far)
     return saturate(1.6 - distance(_WorldSpaceCameraPos, p) / max(far, 1.0));
 }
 
-// a square wave (1 on the second half of each period) box-filtered over `w` periods: stripes go grey, not moiré, far off
+// square wave (1 on the second half of each period) box-filtered over `w` periods
 float RaceStripe(float x, float w)
 {
     w = max(w, 1e-4);
@@ -66,7 +65,7 @@ float RaceStripe(float x, float w)
     return saturate((f.y - f.x) / w);
 }
 
-// a box from 0 to 1 on x, edges softened over the pixel's footprint `w` (same units)
+// box from 0 to 1 on x, edges softened over the pixel footprint `w`
 float RaceBox(float x, float lo, float hi, float w)
 {
     w = max(w, 1e-4);
@@ -88,7 +87,7 @@ float3 RaceBend(float3 n, float3 tu, float3 tv, float h0, float hu, float hv, fl
     return normalize(n - tu * slope.x - tv * slope.y);
 }
 
-// the road's width in metres, from how fast the two UV sets run across it (UV1.x is UV0.x over the width); `fallback` where flat
+// road width in metres from how fast the UV sets run across it; `fallback` where flat
 float RaceRoadWidth(float4 uv, float fallback)
 {
     float d0 = abs(ddx(uv.x)) + abs(ddy(uv.x));
@@ -102,7 +101,7 @@ float RaceBeyondEdge(float4 uv, float width)
     return max(max(-uv.z, uv.z - 1.0), 0.0) * width;
 }
 
-// URP's own lighting on the surface, fog over all
+// URP lighting on the surface, fog over all
 half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 albedo, half metallic, half smoothness, half occlusion)
 {
     InputData inputData = (InputData)0;

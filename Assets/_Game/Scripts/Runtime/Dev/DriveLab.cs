@@ -7,10 +7,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.Dev
 {
-    /// <summary>
-    /// The drive lab (scene DriveLab, menu Car Party/Drive Lab): drive any model and turn its values while it moves, old and
-    /// new a key apart. Offline and alone; the game's own values are never written (<see cref="DriveLabValues"/>).
-    /// </summary>
+    /// <summary>The drive lab (scene DriveLab): drive any model and turn its values live. Offline; never writes the game's own values (<see cref="DriveLabValues"/>).</summary>
     [RequireComponent(typeof(UIDocument))]
     public class DriveLab : MonoBehaviour
     {

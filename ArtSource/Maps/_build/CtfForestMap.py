@@ -1,10 +1,5 @@
 # Orman Kampı (BAYRAK KAPMACA): a pine camp cut in two by a river gully, the modelled scene of CaptureTheFlagMode's Map_Ctf_Forest
 # whole-scene model CtfForestMap.fbx, root ARENA_CtfForest at the field's centre; Blender (x, y, z) is Unity (-x, z, -y): red's half is Blender +x
-# the field: about 144 x 78 m inside a palisade of pointed logs, the same under a half turn (point symmetric), so fair to both teams:
-#   each base a camp on a low knoll (tents, a lookout tower, a campfire), the river in its rock gully (3 m down) winding through the middle from the falls to the cave,
-#   three log bridges over it (the wide one with its gate at the centre, a narrow one before each rock), four slips down to the gravel bed (cars drive under the bridges),
-#   rock outcrops, a fallen giant, log piles and tall pines (only their trunks stop a car) as cover, dirt tracks from the camps to the bridges
-# round it: the falls' crag and the cave's, pine woods with golden larches, hills, the snowy range behind the falls
 # prefixes (PrototypeBuilder.SetupPrefixedObjects + PrototypeBuilder.CtfForest.cs): SOLID_ drawn and collider, COL_ collider only, DECO_ look only, MK_ markers;
 #   BRK_ loose things with a body (crate, barrel, log, chair, fence, lantern: the builder gives each kind its collider, mass and sound);
 #   name parts: _gloss_ water, _glow_ lit, _banner_ swaying, _log_ drifting down the river (MK_RIVER_), _bird_ flying, _terrain no shadow
@@ -54,7 +49,6 @@ CAPS = ["F2801A", "F5CC1A", "F4ECD8"]
 FOREST = ["3B5A35", "2F4A2B", "4E7343", "3F4D33"]
 SNOW = ["F2F2ED", "E6E6EA"]
 
-# the field's plan (red's half; blue's is the same turned half round)
 
 A_, B_ = 71.0, 39.0
 OUT_N = 220
@@ -144,7 +138,6 @@ CHAIRS = [(60.8, 14.6, 250.0), (59.2, 16.8, 290.0)]
 FENCES = [(34.0, 19.5, 140.0), (19.5, -16.2, 25.0), (45.0, -24.5, 10.0)]
 LANTERNS = [(13.6, 22.2), (5.6, -22.2)]
 
-# the land's height
 
 def roll(x, y):
     return 0.5 * (fbm(x / 30.0, y / 30.0, 3) + fbm(-x / 30.0, -y / 30.0, 3))
@@ -195,7 +188,6 @@ def height(x, y):
 def drive_height(x, y):
     return DECK_Z if on_deck(x, y) else height(x, y)
 
-# obstacles
 
 FOOT = []
 COLB = None
@@ -279,7 +271,6 @@ def crag(mb, cx, cy, z0, r, h, rnd, n=8, sx=1.0, sy=1.0, rot=0.0, taper=0.68, to
         tri(rings[-1][i], rings[-1][(i + 1) % n], peak, cap)
     return [(p.x, p.y) for p in rings[0]]
 
-# the ground
 
 def slip_poly(side, ty):
     o, ex, ey = frame(ty)
@@ -383,7 +374,6 @@ def build_water(root):
     fx, fy = -MASSIF_AT[0], -MASSIF_AT[1] + 1.9
     return [water_data(mb.build("DECO_%s_gloss_water" % N_, parent=root), pts, foam=lambda x, y: 1.0 - sstep(2.5, 8.5, math.hypot(x - fx, y - fy)))]
 
-# the rocks at the gully's ends
 
 def build_massifs(root):
     mb, fall = MB(), MB()
@@ -501,7 +491,6 @@ def build_massifs(root):
         solid(wpoly(Mm, MASSIF_POLY), -4.2, 14.0)
     return [mb.build("DECO_%s_rocks" % N_, parent=root), fall.build("DECO_%s_falls" % N_, parent=root)], marks
 
-# the log bridges
 
 def lantern(Xf, Xg, x, y, z, s=1.0):
     """A hanging lamp: its top at z."""
@@ -592,7 +581,6 @@ def build_bridges(root):
                     lantern(Xf, Xg, pu - e * 0.5, s * (hw - 0.2), 2.47)
     return [mb.build("DECO_%s_bridges" % N_, parent=root)]
 
-# the palisade
 
 def out_normal(i):
     a, b = OUT_PTS[i - 1], OUT_PTS[(i + 1) % OUT_N]
@@ -672,7 +660,6 @@ def build_palisade(root):
         objs.append(ob)
     return objs, n_st, len(posts), len(banners)
 
-# cover on the field and the camps
 
 def wrect(M, x, y, w, d, rot):
     return wpoly(turned(M, x, y, 0.0, rot), rect_poly(0.0, 0.0, w, d))
@@ -939,7 +926,6 @@ def build_pines(root):
         solid(circle(6, 0.52, x, y), -0.5, 6.0)
     return [mb.build("DECO_%s_pines" % N_, parent=root)]
 
-# small things
 
 def clear_spot(x, y, room=0.0):
     """Open forest floor: not the river, a track, a base or something solid."""
@@ -998,7 +984,6 @@ def build_small(root):
             blob(mb, (px, py, height(px, py) + 0.02), 0.42, 0.34, 0.13, ROCK, rnd, n=6, m=3, rough=0.25)
     return [mb.build("DECO_%s_small" % N_, parent=root)]
 
-# things that move
 
 def build_movers(root):
     objs, marks = [], []
@@ -1027,7 +1012,6 @@ def build_movers(root):
         objs.append(mb.build("DECO_%s_bird_%d" % (N_, k), loc=(20.0 * k - 50.0, 30.0 * (k % 2) - 10.0, 26.0 + 2.0 * k), parent=root))
     return objs, marks
 
-# the woods outside
 
 def build_trees(root):
     rnd = random.Random(17)
@@ -1072,7 +1056,6 @@ def build_trees(root):
             bush(near, x, y, height(x, y), rnd.uniform(0.7, 1.4), rnd, PINES_C[1])
     return [near.build("DECO_%s_trees" % N_, parent=root), far.build("DECO_%s_trees_far" % N_, parent=root)], n_near, n_far
 
-# loose things (BRK_
 
 def loose_spots():
     out = [(x, y) for x, y, r in CRATES + BARRELS + CHAIRS + FENCES] + list(LANTERNS)
@@ -1149,7 +1132,6 @@ def build_loose(root):
         assert slope_deg(height, x, y, e=1.3) < 7.0, ob.name + " on a slope: %.1f" % slope_deg(height, x, y, e=1.3)
     return objs, n
 
-# markers, checks, export
 
 def build_markers(root):
     out = {}

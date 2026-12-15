@@ -10,7 +10,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Map_Lobby: test garage and car-test yard where a room free-roams between matches; built from LobbyGarage.fbx, the Dyno workshop modules and Art/Lobby/Textures.</summary>
+    /// <summary>Map_Lobby: test garage and car-test yard where a room free-roams between matches; from LobbyGarage.fbx, Dyno workshop modules and Art/Lobby/Textures</summary>
     public static partial class PrototypeBuilder
     {
         const int LobbyGarageVersion = 11;
@@ -18,7 +18,7 @@ namespace CarParty.EditorTools
         const string LobbyArt = Root + "/Art/Lobby";
         const string LobbyStampPrefix = "LobbyGarage #";
         const string WorkshopPrefabs = Root + "/Prefabs/Party/Workshop/";
-        /// <summary>Where MK_LOBBY_CENTER goes: south of the playground, clear of the stadium and coast track.</summary>
+        /// <summary>Where MK_LOBBY_CENTER goes: south of the playground, clear of the stadium and coast track</summary>
         static readonly Vector3 LobbyOrigin = new(0f, 0f, -600f);
 
         static string LobbyScenePath => $"{MapsFolder}/{LobbyMapScene}.unity";
@@ -156,8 +156,8 @@ namespace CarParty.EditorTools
             ["pallet"] = Loose(DriftProps + "Pallet.prefab", 15f),
         };
 
-        /// <summary>The grounds: each mesh named …__&lt;key&gt; wears that one. Map Track Palette in flat colour: a dark neutral level
-        /// face is drawn as the race tracks' asphalt, grass as their grass, the rest is clean paint (docs/ART_DIRECTION.md).</summary>
+        /// <summary>Grounds: each mesh named ...__&lt;key&gt; wears that one, on the Map Track Palette in flat colour: dark neutral level
+        /// faces are the tracks' asphalt, grass their grass, the rest clean paint (docs/ART_DIRECTION.md)</summary>
         static readonly (string key, Color colour, float grass)[] LobbyGrounds =
         {
             ("Asphalt", new Color(0.03f, 0.03f, 0.03f), 0f), ("AsphaltWorn", new Color(0.035f, 0.035f, 0.035f), 0f),
@@ -203,14 +203,14 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Map_Lobby locked: the builder leaves it alone (delete the LOBBY_LOCKED_HAND_EDITS object to unlock).");
         }
 
-        /// <summary>True when the model exists and the scene is missing or built from another model or version (never when locked).</summary>
+        /// <summary>True when the model exists and the scene is missing or stale (never when locked)</summary>
         public static bool LobbyGarageOutOfDate()
         {
             if (!File.Exists(LobbyModelPath) || LobbyLocked()) return false;
             return !File.Exists(LobbyScenePath) || !File.ReadAllText(LobbyScenePath).Contains("m_Name: " + LobbyStampPrefix + LobbyGarageStamp());
         }
 
-        /// <summary>Upkeep hook: rebuilds the scene if its model changed, restoring open scenes.</summary>
+        /// <summary>Upkeep hook: rebuilds the scene if its model changed</summary>
         public static void BuildLobbyGarageIfOutOfDate()
         {
             if (!LobbyGarageOutOfDate()) return;
@@ -236,7 +236,7 @@ namespace CarParty.EditorTools
             BuildLobbyGarageScene();
         }
 
-        /// <summary>Rebuilds the lobby scene and points the Playground at it, removing any old lobby there.</summary>
+        /// <summary>Rebuilds the lobby scene and points the Playground at it, removing any old lobby there</summary>
         public static void AddLobbyToPlayground()
         {
             if (LobbyLocked()) Debug.Log("[CarParty] Map_Lobby is locked (hand edits): not rebuilt.");
@@ -391,7 +391,7 @@ namespace CarParty.EditorTools
                       $"props {string.Join(", ", props.OrderBy(p => p.Key).Select(p => $"{p.Key} {p.Value}"))}.");
         }
 
-        /// <summary>The garage at MK_WORKSHOP: the Dyno hall's modules laid out for four bays, open front facing the yard, with colliders and lamps.</summary>
+        /// <summary>Garage at MK_WORKSHOP: the Dyno hall's modules in four bays, open front facing the yard, with colliders and lamps</summary>
         static Transform BuildLobbyWorkshop(Transform root)
         {
             var marker = FindPrefixed(root, "MK_WORKSHOP");
@@ -469,7 +469,7 @@ namespace CarParty.EditorTools
             return hall;
         }
 
-        /// <summary>Showroom working parts: LobbyShowroom with entry pad (MK_SHOWROOM_ENTRY, scale = radius), exit, eight platforms, labels and lamps.</summary>
+        /// <summary>Showroom parts: LobbyShowroom with entry pad (MK_SHOWROOM_ENTRY, scale = radius), exit, eight platforms, labels, lamps</summary>
         static bool BuildLobbyShowroom(Transform root)
         {
             var entry = FindPrefixed(root, "MK_SHOWROOM_ENTRY");
@@ -590,7 +590,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        /// <summary>The bought props at the model's MK_PROP_ markers, standing on the ground there. Returns the count per kind.</summary>
+        /// <summary>Bought props at the model's MK_PROP_ markers, standing on the ground. Returns the count per kind</summary>
         static Dictionary<string, int> PlaceLobbyProps(Transform root, System.Random random)
         {
             var counts = new Dictionary<string, int>();

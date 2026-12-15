@@ -1,7 +1,6 @@
-// An oil slick lying on the ground (the combat race's oil, the chaos drone's): black and deep in the middle, thin and brown
-// at a ragged rim, mirroring the sky and the sun's glint, with the rainbow film oil has where it is thin. The film drifts
-// slowly; rings run out from the middle when a car spins on it (_Wave.x). Drawn in the world round _Slick (Fx.OilSlick
-// sets both per slick), so any flat mesh will do: the model's blot or a plain disc.
+// oil slick on the ground (combat race oil, chaos drone's): black deep middle, thin brown ragged rim
+// mirrors sky and sun glint, rainbow film where thin; rings run out when a car spins (_Wave.x)
+// drawn in the world round _Slick (Fx.OilSlick sets both per slick), so any flat mesh works
 Shader "CarParty/Oil Slick"
 {
     Properties
@@ -17,7 +16,7 @@ Shader "CarParty/Oil Slick"
     }
     SubShader
     {
-        // before the particles: smoke and spray always draw over it
+        // smoke and spray always draw over it
         Tags { "RenderType" = "Transparent" "Queue" = "Transparent-20" "RenderPipeline" = "UniversalPipeline" "IgnoreProjector" = "True" }
         Pass
         {
@@ -39,7 +38,7 @@ Shader "CarParty/Oil Slick"
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
 
-            // transparent: the shadow comes from the shadow map, never the screen-space one
+            // shadow from the shadow map, never the screen-space one
             #define _SURFACE_TYPE_TRANSPARENT 1
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -88,24 +87,20 @@ Shader "CarParty/Oil Slick"
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 positionWS = i.positionWS.xyz;
-                // place on the slick: 0 at its middle, 1 at its radius
                 float2 p = (positionWS.xz - _Slick.xz) / max(_Slick.w, 0.01);
                 float r = length(p);
                 float seed = _Wave.y * 17.0;
 
-                // the film: two layers sliding over each other, each bending the other
                 float time = _Time.y * _Flow;
                 float2 q = p * 2.2 + seed;
                 float2 bend = float2(Noise(q + time), Noise(q + 5.2 - time));
                 float film = Noise(q * 1.6 + bend * 1.4);
                 float fine = Noise(q * 5.0 - bend * 2.0);
 
-                // ragged rim, deep in the middle
                 float rim = 0.82 + 0.16 * Noise(p * 3.0 + seed + 9.1) - 0.05 * fine;
                 float body = 1.0 - smoothstep(rim - 0.1, rim, r);
                 float depth = saturate((rim - r) / 0.35) * (0.75 + 0.25 * film);
 
-                // a spin sends rings out from the middle, dying as they go
                 float height = film * 0.7 + fine * 0.2;
                 if (_Wave.x >= 0.0)
                 {
@@ -114,7 +109,6 @@ Shader "CarParty/Oil Slick"
                     height += sin(off * 40.0) * exp(-off * off * 36.0) * exp(-_Wave.x * 3.0) * 1.5;
                 }
 
-                // the swell's slope from how the height changes across the screen: tilts the mirror, nothing more
                 float3 posDx = ddx(positionWS), posDy = ddy(positionWS);
                 float3 slope = posDx * (ddx(height) / max(dot(posDx, posDx), 1e-12)) + posDy * (ddy(height) / max(dot(posDy, posDy), 1e-12));
                 slope *= _Slick.w * _Swell;
@@ -128,22 +122,19 @@ Shader "CarParty/Oil Slick"
                 half shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(positionWS));
                 shadow = lerp(shadow, half(1.0), GetMainLightShadowFade(positionWS));
 
-                // oil itself: nearly black, a brown stain where it is thin
                 half3 oil = lerp(_ThinColor.rgb, _Color.rgb, depth);
                 half3 rgb = oil * (max(SampleSH(n), 0.0) + sun.color * shadow * saturate(dot(n, sun.direction)));
 
-                // the rainbow: colour turns with the film's thickness and the angle it is seen at; strongest where the oil is thin
                 float phase = film * 2.4 + fine * 0.5 + (1.0 - ndv) * 1.6 + seed;
                 half3 rainbow = 0.5 + 0.5 * cos(6.2832 * (phase + float3(0.0, 0.33, 0.67)));
                 half sheen = saturate(_Sheen * (0.3 + 0.7 * (1.0 - depth)));
 
-                // the mirror: sky and surroundings, more at a low angle; the film lifts and colours it
                 half fresnel = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
                 fresnel = lerp(fresnel, max(fresnel, half(0.22)), sheen);
                 half3 sky = GlossyEnvironmentReflection(reflect(-view, n), positionWS, 1.0 - _Smoothness, half(1.0), GetNormalizedScreenSpaceUV(i.positionCS));
                 half3 filmTint = lerp(half3(1.0, 1.0, 1.0), rainbow * 1.5, sheen * 0.8);
                 rgb = rgb * (1.0 - fresnel) + sky * fresnel * filmTint;
-                // nothing brighter than a bright wall; the sun's glint is added after, it is meant to bloom
+                // sun's glint is added after, meant to bloom
                 half peak = max(rgb.r, max(rgb.g, rgb.b));
                 rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
 
@@ -152,7 +143,6 @@ Shader "CarParty/Oil Slick"
                 rgb += sun.color * shadow * glint * lerp(half3(1.0, 1.0, 1.0), rainbow * 1.4, sheen * 0.5);
 
                 half alpha = body * lerp(_ThinColor.a, _Color.a, depth);
-                // a reflection shows even on the thinnest film
                 alpha = saturate(alpha + body * (fresnel * 0.5 + glint));
                 rgb = MixFog(rgb, i.positionWS.w);
                 return half4(rgb, alpha);

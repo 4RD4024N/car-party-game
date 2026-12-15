@@ -1,5 +1,4 @@
-# preview stills of CtfPirateMap.blend (small CPU Cycles render), a check of the modelling, lit the way the game lights it:
-# a low golden sun from the sea in the south, a warm sky and the game's haze in the distance; the land beyond the rim throws no shadow, as in the game
+# preview stills of CtfPirateMap.blend (small CPU Cycles render), lit the way the game lights it
 #   blender -b ArtSource/Maps/CtfPirateMap.blend -t 4 --python ArtSource/Maps/_build/CtfPirateMap_render.py -- [view ...] [res=1600x900] [samples=24]
 # writes ArtSource/Renders/ctfpirate_<view>.png; Blender +x is red's half (Unity -X)
 import bpy, sys, os, math
@@ -12,7 +11,7 @@ RES = next((tuple(int(v) for v in a[4:].split("x")) for a in ARGS if a.startswit
 SAMPLES = next((int(a[8:]) for a in ARGS if a.startswith("samples=")), 24)
 ONLY = [a for a in ARGS if "=" not in a]
 SUN_EL, SUN_AZ = math.radians(21.0), math.radians(-13.0)
-SUN_DIR = Vector((math.cos(SUN_EL) * math.sin(SUN_AZ), math.cos(SUN_EL) * math.cos(SUN_AZ), -math.sin(SUN_EL)))  # the way the light travels (CtfPirateMap.py)
+SUN_DIR = Vector((math.cos(SUN_EL) * math.sin(SUN_AZ), math.cos(SUN_EL) * math.cos(SUN_AZ), -math.sin(SUN_EL)))  # light travel direction (CtfPirateMap.py)
 FOG, FOG_DENSITY = (0.95, 0.7, 0.52), 0.0022  # PrototypeBuilder.CtfPirate.cs
 
 VIEWS = {
@@ -31,7 +30,7 @@ VIEWS = {
 }
 
 def haze(mat):
-    """The game's exp2 fog, in the material: the surface gives way to the haze colour with distance from the camera."""
+    """The game's exp2 fog, in the material."""
     nt = mat.node_tree
     out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
     surface = out.inputs["Surface"].links[0].from_socket

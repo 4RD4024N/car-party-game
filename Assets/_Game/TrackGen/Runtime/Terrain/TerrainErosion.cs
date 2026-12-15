@@ -12,24 +12,16 @@ namespace CarParty.TrackGen
     {
         public struct Settings
         {
-            /// <summary>Drops of rain, each starting at a random point where the mask lets the land change.</summary>
             public int droplets;
-            /// <summary>Steps a drop runs before it is gone.</summary>
             public int lifetime;
-            /// <summary>How much a drop keeps going its own way rather than straight downhill (0..1).</summary>
             public float inertia;
-            /// <summary>Soil a drop can carry per unit of speed, water and slope.</summary>
             public float capacity;
-            /// <summary>Slope a drop always counts as at least, so it keeps some capacity on the flat.</summary>
             public float minSlope;
-            /// <summary>Share of its spare capacity a drop takes from the ground in a step, and of its surplus it drops.</summary>
             public float erodeSpeed, depositSpeed;
-            /// <summary>Water lost per step (0..1).</summary>
             public float evaporate;
             public float gravity;
-            /// <summary>Radius of ground a drop wears at once (cells).</summary>
             public int radius;
-            /// <summary>The most any point may be lowered or raised in all (m), so no gully becomes a canyon beside the track.</summary>
+            /// <summary>Total change limit per point (m), so no canyon forms beside the track</summary>
             public float maxChange;
 
             public static Settings Default(int droplets) => new()
@@ -57,7 +49,7 @@ namespace CarParty.TrackGen
             int res = heights.GetLength(0);
             if (res < 4 || settings.droplets <= 0) return;
 
-            // The simulation runs on slopes per cell (rise over run), so its constants mean the same at any grid spacing.
+            // slopes per cell, so constants hold at any grid spacing
             float toCells = 1f / Mathf.Max(1e-4f, cellSize);
             var h = new float[res * res];
             var m = new float[res * res];
@@ -76,7 +68,6 @@ namespace CarParty.TrackGen
             for (int i = 0, k = 0; i < m.Length; i++)
                 if (m[i] > 0f && rainOn[i / res, i % res]) spawn[k++] = i;
 
-            // The wear brush: every cell within the radius, weighted by how close it is.
             int r = Mathf.Max(1, settings.radius);
             var brushX = new System.Collections.Generic.List<int>();
             var brushZ = new System.Collections.Generic.List<int>();
@@ -114,7 +105,7 @@ namespace CarParty.TrackGen
                     dirX = dirX * settings.inertia - gx * (1f - settings.inertia);
                     dirZ = dirZ * settings.inertia - gz * (1f - settings.inertia);
                     float len = Mathf.Sqrt(dirX * dirX + dirZ * dirZ);
-                    if (len < 1e-6f) break; // on the flat, nowhere to go
+                    if (len < 1e-6f) break;
                     dirX /= len;
                     dirZ /= len;
                     px += dirX;
@@ -127,13 +118,13 @@ namespace CarParty.TrackGen
 
                     if (sediment > capacity || deltaH > 0f)
                     {
-                        // Uphill: fill the dip it came out of (no more than it has); slowing down: drop some of the surplus.
+                        // uphill fills the dip it left; slowing drops surplus
                         float amount = deltaH > 0f ? Mathf.Min(deltaH, sediment) : (sediment - capacity) * settings.depositSpeed;
                         sediment -= Deposit(h, m, start, res, cx, cz, ox, oz, amount, maxChange);
                     }
                     else
                     {
-                        // Never digs deeper than the drop just fell: no pits.
+                        // never dig deeper than the drop fell
                         float amount = Mathf.Min((capacity - sediment) * settings.erodeSpeed, -deltaH);
                         sediment += Wear(h, m, start, res, cx, cz, amount, brushX, brushZ, brushW, maxChange);
                     }
@@ -148,7 +139,6 @@ namespace CarParty.TrackGen
                 heights[z, x] = h[z * res + x] * cellSize;
         }
 
-        /// <summary>Height and gradient at a point inside cell (cx, cz), bilinear between its four corners.</summary>
         static float Sample(float[] h, int res, int cx, int cz, float ox, float oz, out float gx, out float gz)
         {
             int i = cz * res + cx;
@@ -158,7 +148,6 @@ namespace CarParty.TrackGen
             return nw * (1f - ox) * (1f - oz) + ne * ox * (1f - oz) + sw * (1f - ox) * oz + se * ox * oz;
         }
 
-        /// <summary>Soil laid on the cell's four corners by how near the drop is to each; returns what was actually laid.</summary>
         static float Deposit(float[] h, float[] m, float[] start, int res, int cx, int cz, float ox, float oz, float amount, float maxChange)
         {
             if (amount <= 0f) return 0f;
@@ -180,7 +169,6 @@ namespace CarParty.TrackGen
             }
         }
 
-        /// <summary>Soil taken from the brush around the cell; returns what was actually taken.</summary>
         static float Wear(float[] h, float[] m, float[] start, int res, int cx, int cz, float amount,
             System.Collections.Generic.List<int> bx, System.Collections.Generic.List<int> bz, System.Collections.Generic.List<float> bw,
             float maxChange)

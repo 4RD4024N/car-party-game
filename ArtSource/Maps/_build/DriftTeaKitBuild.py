@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-# DriftTeaKitBuild.py: buildings and structures for the Rize tea terraces (the DriftTea map), a kit the generator can pick from
+# DriftTeaKitBuild.py: buildings and structures for the Rize tea terraces (DriftTea map)
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/DriftTeaKitBuild.py
 # Writes Assets/_Game/Art/Arenas/DriftTeaKit*.fbx, ArtSource/Maps/DriftTeaKitBuild.blend, ArtSource/Maps/_build/DriftTeaKitBuild_report.json
-# Same pipeline and palette as DriftTea.py. Blender (x, y, z) arrives as Unity (x, height z, y): model +Y is the part's forward.
+# Same pipeline and palette as DriftTea.py. Blender (x, y, z) arrives as Unity (x, height z, y): model +Y is forward.
 # Each FBX is centred on its bounding box; DriftTeaBuilder.Bake() puts the foot at the box's lowest point.
 # Parts (x, y, z in metres):
 #   DriftTeaKitSerender      4 x 4 x 6          granary on four posts with rat-guard discs; door and ladder on +Y
@@ -32,7 +32,6 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "DriftTeaKitBuild.blend")
 OUT_REPORT = os.path.join(HERE, "DriftTeaKitBuild_report.json")
 
 UP = (0, 0, 1)
-# DriftTea.py's colours, so the kit sits beside the hut and the stall
 TEA_TOP = ["#78B35E", "#6FAE59", "#6B9E5C", "#78B35E"]
 TEA_SIDE = ["#5C9E4D", "#4F8F45", "#4A8A42", "#5E9B4F"]
 CONC = ["#9A9A94", "#8E8D86", "#B0AFA8"]
@@ -52,7 +51,7 @@ IRON = "#3A3C41"
 STEEL, STEEL_L = "#9AA0A8", "#B6BDC4"
 RED, WHITE, GREEN, BRASS, WATER = "#C8403A", "#EFEFEA", "#337342", "#E0B030", "#4F7FB0"
 
-# DriftTea.py wall(): (x, z) of the terrace wall, course face at x = 0, road level at z = 0
+# DriftTea.py wall(): (x, z) of the wall section, course face at x = 0, road level z = 0
 SEC = [(0.0, -0.4), (0.02, 0.32), (0.04, 0.9), (0.06, 1.42), (0.11, 1.5), (0.6, 1.5), (0.67, 1.42), (0.72, 0.5), (0.72, -0.4)]
 
 
@@ -61,7 +60,6 @@ def b2(*a, **k):
 
 
 def proud(mb, side, plane, u0, u1, z0, z1, t, col, top=None, extra=()):
-    # a slab standing t off a wall plane, its back face left off
     if side == "+y":
         b2(mb, u0, u1, plane, plane + t, z0, z1, col, top=top, skip=("-y",) + tuple(extra))
     elif side == "-y":
@@ -118,7 +116,7 @@ def sheet(i, rng, cols, rust):
 
 
 def strip_face(mb, e0, e1, r0, r1, width, colfn, hint):
-    # a roof slope between its eave e0-e1 and its ridge r0-r1, cut into sheets running up the slope
+    # roof slope from eave e0-e1 to ridge r0-r1, cut into sheets running up the slope
     E0, E1, R0, R1 = Vector(e0), Vector(e1), Vector(r0), Vector(r1)
     U = E1 - E0
     length = U.length
@@ -212,7 +210,6 @@ def serender(mb):
         plane = bw if side == "+x" else -bw
         proud(mb, side, plane, -0.32, 0.32, 3.2, 3.76, 0.05, PLANK_D)
         proud(mb, side, plane, -0.22, 0.22, 3.3, 3.66, 0.07, DARK)
-    # balustrade: solid plank panels under a thick rail, open in front of the door
     e = 1.65
     panels = [(-e, e, -e, -e + 0.08), (-e, -e + 0.08, -e + 0.08, e - 0.08), (e - 0.08, e, -e + 0.08, e - 0.08), (-e, -0.6, e - 0.08, e), (0.6, e, e - 0.08, e)]
     for x0, x1, y0, y1 in panels:
@@ -254,7 +251,6 @@ def house(mb):
     proud(mb, "-x", -gx, -0.9, 0.7, 0.45, 2.3, 0.06, PLANK_D)
     proud(mb, "-x", -gx, -0.76, 0.56, 0.45, 2.16, 0.1, PLANK)
 
-    # upper floor: white infill in a coarse timber grid
     ux, uy0, uy1, z0, z1 = 3.7, -3.0, 2.8, 2.8, 5.6
     b2(mb, -ux - 0.06, ux + 0.06, uy0 - 0.06, uy1 + 0.06, z0, z0 + 0.22, PLANK_D)
     b2(mb, -ux, ux, uy0, uy1, z0 + 0.22, z1, PLASTER, skip=("-z", "+z"))
@@ -283,7 +279,6 @@ def house(mb):
     proud(mb, "+y", uy1, -0.62, 0.62, 3.02, 5.15, 0.07, PLANK_D)
     proud(mb, "+y", uy1, -0.48, 0.48, 3.02, 5.02, 0.1, PLANK_L)
 
-    # balcony on posts, under the long front eave
     bx, by = 2.2, 3.9
     b2(mb, -bx, bx, uy1, by, 2.8, 3.02, PLANK_L, bot=PLANK_D, skip=("-y",))
     for sx in (-1, 1):
@@ -321,7 +316,6 @@ def weigh_shed(mb):
     b2(mb, -2.66, 2.66, -1.7, -1.52, 1.5, 1.62, PLANK_D)
     b2(mb, -2.65, -2.55, -1.56, 0.2, 0.22, 1.5, PLANK, skip=("-z", "+z", "-y"))
     b2(mb, -2.69, -2.51, -1.52, 0.24, 1.5, 1.62, PLANK_D, skip=("-y",))
-    # the scale: steel platform, red column, white dial facing the open side
     b2(mb, -1.9, -0.5, -0.7, 0.7, 0.22, 0.36, IRON, top=STEEL, skip=("-z",))
     b2(mb, -1.3, -1.1, -1.0, -0.8, 0.22, 1.7, RED, skip=("-z", "+z"))
     F.cylY(mb, -1.2, 2.0, -1.02, -0.78, 0.4, 10, RED, cap=WHITE)
@@ -373,7 +367,6 @@ def bridge(mb):
             mb.face([(s * IN, ya, da), (s * IN, yb, db), (s * IN, yb, db + 0.9), (s * IN, ya, da + 0.9)], STONE, hint=(-s, 0, 0))
         mb.face([(-IN, ya, da), (IN, ya, da), (IN, yb, db), (-IN, yb, db)], STONE_D, hint=UP)
 
-    # voussoir ring standing proud of the spandrel, the soffit under it
     th0 = math.asin(2.5 / R)
     n = 13
     for j in range(n):
@@ -415,7 +408,7 @@ def wall_col(i, rng):
 
 
 def wall_run(mb, xf, ta, tb, rng, col=None):
-    # the wall's section between two along-values; either may depend on the depth s, which is how a mitre is cut
+    # wall section between two along-values; either may depend on depth s (cuts a mitre)
     fa = ta if callable(ta) else (lambda s: ta)
     fb = tb if callable(tb) else (lambda s: tb)
     tm = (fa(0.36) + fb(0.36)) / 2
@@ -554,7 +547,6 @@ def fountain(mb):
                 STONE_L, hint=(-mx, 0, -mz))
     mb.face([(-ri, yf + 0.012, 0.55), (ri, yf + 0.012, 0.55)] + [(ri * a[0], yf + 0.012, zc + ri * a[1]) for a in arc], STONE_D, hint=(0, 1, 0))
     F.cylY(mb, 0.0, 0.9, yf, 0.17, 0.055, 6, BRASS)
-    # trough: three walls against the slab, water a little under the rim
     x0, x1, y1, zt, zw = -0.65, 0.65, 0.4, 0.55, 0.42
     xi0, xi1, yi1 = -0.53, 0.53, 0.28
     b2(mb, x0, x1, yf, y1, 0, zt, STONE_D, skip=("-z", "+z", "-y"))
@@ -575,7 +567,6 @@ def factory(mb):
             wq(mb, "-x", x0, y0, y1, z0, z1, col)
             wq(mb, "+x", x1, y0, y1, z0, z1, col)
 
-    # hall under a sawtooth roof, its glazing facing -X
     hx0, hx1, hy0, hy1, hz = -20.0, 8.0, -9.0, 7.0, 9.0
     walls(hx0, hx1, hy0, hy1, [(0, 1.4, GREEN), (1.4, 8.4, PLASTER2), (8.4, hz, TIN_D)])
     rng = random.Random(23)
@@ -597,7 +588,6 @@ def factory(mb):
     for x in (-15.4, -7.0, 1.4):
         b2(mb, x - 0.3, x + 0.3, 11.6, 12.2, 0, 4.3, CONC[0], skip=("-z", "+z"))
 
-    # process tower
     tx0, tx1, ty0, ty1, tz = 8.0, 19.9, -9.0, 5.0, 14.0
     walls(tx0, tx1, ty0, ty1, [(0, 1.4, GREEN), (1.4, 13.2, PLASTER), (13.2, tz, TIN_D)])
     hip_roof(mb, tx0, tx1, ty0, ty1, tz, 16.2, 2.0, 9, rust=0.0, fascia=0.3)
@@ -610,7 +600,6 @@ def factory(mb):
         F.cyl(mb, x, 8.6, 0, 10.0, 2.3, 2.3, 10, STEEL_L, bottom=False)
         F.cyl(mb, x, 8.6, 10.0, 11.2, 2.3, 0.4, 10, STEEL, top=TIN_D, bottom=False)
 
-    # brick chimney on its plinth, one white band
     cx, cy = -14.0, -10.5
     b2(mb, cx - 2.0, cx + 2.0, -12.5, -8.5, 0, 4.0, TILE3, top=STONE_L, skip=("-z",))
     rad = lambda z: 1.6 - 0.55 * (z - 4.0) / 12.6
@@ -639,8 +628,8 @@ TRI_MAX = {"DriftTeaKitSerender": 1000, "DriftTeaKitHouse": 2500, "DriftTeaKitWe
            "DriftTeaKitWallCornerOut": 340, "DriftTeaKitWallCornerIn": 340, "DriftTeaKitWallEndA": 340, "DriftTeaKitWallEndB": 340,
            "DriftTeaKitFence": 200, "DriftTeaKitFencePost": 40, "DriftTeaKitGate": 600, "DriftTeaKitFountain": 400, "DriftTeaKitFactory": 4000}
 
-# What the generator needs beyond the size. Points are model coordinates (x, y, z) before centring; the report adds the same
-# points as DriftTeaBuilder.Bake() leaves them: Unity (x, height above the foot, z), origin over the box centre.
+# generator extras: points are model coordinates before centring; the report adds the same points
+# as DriftTeaBuilder.Bake() leaves them (Unity x, height above foot, z)
 WALL_NOTE = "Section is DriftTeaWall's: bake with feet -0.4 like the wall tile, the road level is 0.4 above the foot."
 META = {
     "DriftTeaKitSerender": {"notes": "Door and ladder face +Y. Stands on four stone pads at x, y = +-1.0."},

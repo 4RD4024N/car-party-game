@@ -1,10 +1,8 @@
-// A car made of light (Fx.CarShell draws a car's own meshes with it): a pale see-through body, bright where it turns away
-// from the eye, fine scan lines running up it and a broad band of light climbing it now and then.
-// The ghost power-up wears it in place of its paint (_Fade dips as its time runs out). A swapped car comes out of the gate
-// in it, laid over the real paint (_DstBlend One, _ZWrite 0, _Offset -1) and burnt away from the ground up (_Dissolve 0 -> 1),
-// a hot edge where it goes. _Span: the car's lowest and highest point (world y), for the band and the burn.
-// A mended car is swept by it (_Scan 0 -> 1, the same overlay): one bright line climbing from the wheels to the roof, the
-// body lit just under it and going back to paint behind. _Scan under 0: no sweep, the looks above.
+// car made of light (Fx.CarShell): pale see-through body, bright at grazing angles, scan lines, rising band
+// ghost power-up wears it instead of paint (_Fade dips as its time runs out)
+// swapped car: overlay on real paint (_DstBlend One, _ZWrite 0, _Offset -1), burnt away from the ground up (_Dissolve 0 -> 1)
+// _Span: car's lowest and highest world y, for band and burn
+// mended car: _Scan 0 -> 1 sweeps one bright line wheels to roof, paint returns behind it; _Scan < 0 off
 Shader "CarParty/Fx Ghost"
 {
     Properties
@@ -29,7 +27,7 @@ Shader "CarParty/Fx Ghost"
             Name "Forward"
             Tags { "LightMode" = "UniversalForward" }
             Blend SrcAlpha [_DstBlend], One OneMinusSrcAlpha
-            // writes depth: of a see-through car only the nearest skin shows, not its seats through its doors
+            // writes depth so only the nearest skin shows
             ZWrite [_ZWrite]
             Cull Back
             Offset [_Offset], [_Offset]
@@ -89,7 +87,6 @@ Shader "CarParty/Fx Ghost"
                 float3 positionWS = i.positionWS.xyz;
                 float up = saturate((positionWS.y - _Span.x) / max(_Span.y - _Span.x, 0.01));
 
-                // burnt away from the ground up, ragged; a hot line where it goes
                 half edge = 0.0;
                 if (_Dissolve > 0.001)
                 {
@@ -104,14 +101,12 @@ Shader "CarParty/Fx Ghost"
 
                 half lines = 0.5 + 0.5 * sin(positionWS.y * _Lines * 6.2832 - _Time.y * 9.0);
                 lines *= lines * lines;
-                // the band: once up the car every second and a half
                 float at = frac(_Time.y * 0.66) * 1.4 - 0.2;
                 half band = exp(-pow((up - at) * 9.0, 2.0));
                 half flicker = 0.92 + 0.08 * sin(_Time.y * 41.0);
 
                 if (_Scan > -0.5)
                 {
-                    // the sweep: a thin hot line, a short wake of scan-lit body under it
                     float line01 = _Scan * 1.15 - 0.05;
                     half sweep = exp(-pow((up - line01) * 22.0, 2.0));
                     half wake = saturate(1.0 - (line01 - up) * 3.5) * step(up, line01);

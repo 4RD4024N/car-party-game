@@ -1,6 +1,5 @@
-// A lamp's glare (the police light bar's two lamps: a flat card turned to the camera, _BaseColor set per lamp and already
-// carrying how lit it is: black is no light at all). Adds light. A hard white-hot point, a halo of the lamp's colour and
-// the long thin streak a bright lamp throws sideways through a lens, with a shorter one upright.
+// lamp glare on a camera-facing card (police light bar); _BaseColor per lamp already carries how lit it is
+// adds light: white-hot point, halo, long sideways streak with a shorter upright one
 Shader "CarParty/Fx Beacon"
 {
     Properties

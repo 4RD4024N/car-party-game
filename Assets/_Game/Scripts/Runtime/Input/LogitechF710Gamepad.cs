@@ -66,10 +66,7 @@ namespace CarParty.Controls
         [FieldOffset(7)] public byte vendor;
     }
 
-    /// <summary>
-    /// Logitech F710 with its switch on D. macOS does not take its X mode, and on D the Input System only knows it as a generic
-    /// joystick, which no Gamepad binding hears; this layout makes it a <see cref="Gamepad"/>. It has no rumble on D.
-    /// </summary>
+    /// <summary>Logitech F710 on D: the Input System sees only a generic joystick, so this layout makes it a <see cref="Gamepad"/>. No rumble on D</summary>
 #if UNITY_EDITOR
     [UnityEditor.InitializeOnLoad]
 #endif

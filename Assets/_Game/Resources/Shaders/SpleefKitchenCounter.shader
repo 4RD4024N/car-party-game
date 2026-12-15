@@ -1,6 +1,6 @@
-// the counter and the wall tiles of the Spleef map Giant Kitchen, read from the palette colour: pale grey is polished quartz with
-// dark and bright flecks and a soft cloud (the counter) or matte grout (tiles, _Fleck 0), white and coloured glaze is glossy with the
-// hand-made wobble of a tile (_Wave), cabinet paint is satin, near black is the dull kick board. Static scenery: patterns in the world.
+// counter and wall tiles of Giant Kitchen, read from palette colour: pale grey is quartz (counter) or matte grout (_Fleck 0)
+// white and coloured glaze glossy with tile wobble (_Wave), cabinet paint satin, near black the kick board
+// static scenery: patterns in the world
 Shader "CarParty/Spleef Kitchen Counter"
 {
     Properties
@@ -51,7 +51,7 @@ Shader "CarParty/Spleef Kitchen Counter"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
-            // round spots on a jittered grid, 1 inside one (share: how many cells hold one)
+            // round spots on a jittered grid; share: fraction of cells holding one
             float Specks(float2 uv, float share, float size, float salt)
             {
                 float2 rnd = MapHash22(floor(uv) + salt);
@@ -76,13 +76,11 @@ Shader "CarParty/Spleef Kitchen Counter"
                 float grey = neutral * (1.0 - white) * (1.0 - dark);
                 float colourful = saturate(1.0 - neutral - dark);
 
-                // the face's plane in the world
                 float3 tu, tv;
                 SpleefTangents(n, tu, tv);
                 float2 uv = float2(dot(p, tu), dot(p, tv));
                 float detail = saturate(1.5 - length(fwidth(uv * _FleckScale)) * 3.0);
 
-                // quartz: a soft cloud, dark grains and a few bright ones that catch the light
                 float flecks = _Fleck * grey;
                 float2 fq = uv * _FleckScale;
                 float darkSpeck = Specks(fq, 0.45, 0.16, 3.1) * detail;
@@ -90,7 +88,6 @@ Shader "CarParty/Spleef Kitchen Counter"
                 float cloud = MapFbm(uv * 0.015);
                 albedo *= lerp(1.0, lerp(0.93, 1.05, cloud) * (1.0 - darkSpeck * 0.45) * (1.0 + brightSpeck * 0.3), flecks);
 
-                // glaze wobble: the tile's reflections waver
                 const float e = 0.6;
                 float2 wq = uv * 0.07;
                 float h0 = MapNoise(wq), hu = MapNoise(wq + float2(e * 0.07, 0.0)), hv = MapNoise(wq + float2(0.0, e * 0.07));

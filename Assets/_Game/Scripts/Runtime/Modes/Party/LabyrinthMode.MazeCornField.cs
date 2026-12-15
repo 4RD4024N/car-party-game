@@ -6,12 +6,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>"Mısır Tarlası": long corridors between corn walls from one walk that mostly keeps straight, with two 3 x 3 crop-circle clearings per region.
-    /// A scarecrow in each clearing stands by the door toward the exit. Everything comes from the template so the eight regions stay alike,
-    /// and clearings and loops only ever open walls, so every cell stays connected.</summary>
+    /// <summary>"Mısır Tarlası": long corridors between corn walls from one straight-biased walk, two 3 x 3 clearings per region.
+    /// A scarecrow in each clearing stands by the door toward the exit. All from the template so the eight regions stay alike;
+    /// clearings and loops only open walls, so every cell stays connected</summary>
     public partial class LabyrinthMode
     {
-        // chance the walk keeps its heading (other maps' "straight" kind: 0.75), corridor length in cells, dead ends opened into loops, what a maze must have to be kept
+        // chance the walk keeps its heading (other maps: 0.75), corridor length in cells, dead ends opened into loops, what a maze must have to be kept
         const double CornFieldKeepStraight = 0.95;
         const int CornFieldRunMin = 4, CornFieldRunMax = 8;
         const float CornFieldLoopShare = 0.1f;
@@ -22,7 +22,7 @@ namespace CarParty.Modes
 
         string CornFieldTip => Arena == CornArena ? " " + Loc.T("mode.maze.tip.corn") : string.Empty;
 
-        /// <summary>In <see cref="GenerateTemplate"/>: true when this map grew the field's maze. Another look's maze is regrown in <see cref="BuildMap"/>, see <see cref="MazeTempleDoorEnsureGrown"/>.</summary>
+        /// <summary>In <see cref="GenerateTemplate"/>: true when this map grew the field's maze; another look's is regrown in <see cref="BuildMap"/></summary>
         bool CornFieldTemplate(int seed)
         {
             if (Arena != CornArena) return false;
@@ -32,7 +32,7 @@ namespace CarParty.Modes
 
         void GrowCornField(int seed)
         {
-            // a dull maze (walk going straight along two sides to the exit) is regrown from the same random numbers, so every machine ends on the same one
+            // a dull maze is regrown from the same random numbers, so every machine ends on the same one
             var random = new System.Random(seed);
             for (int attempt = 0; attempt < CornFieldAttempts; attempt++)
             {
@@ -74,8 +74,8 @@ namespace CarParty.Modes
                     clearingOf[c] = corner;
             int NewRun() => CornFieldRunMin + random.Next(CornFieldRunMax - CornFieldRunMin + 1);
 
-            // long corridors: one walk over every cell, backing up at dead ends, running some cells straight then turning;
-            // a clearing the walk enters is opened whole and the walk goes on from any side, so it never makes a short cut
+            // one walk over every cell, backing up at dead ends, some cells straight then a turn;
+            // a clearing the walk enters is opened whole, so it never makes a short cut
             var visited = new HashSet<Vector2Int> { start };
             var stack = new Stack<(Vector2Int cell, Vector2Int heading, int run, int runEnd)>();
             stack.Push((start, Vector2Int.right, 1, NewRun()));
@@ -144,7 +144,7 @@ namespace CarParty.Modes
                     yield return corner + new Vector2Int(dx, dy);
         }
 
-        // one clearing in the inner half, one in the outer, at least two cells apart; never in the outermost column (exit cell and mark) nor at the start
+        // one clearing in the inner half, one in the outer, two cells apart; never in the outermost column nor at the start
         void PickClearings(System.Random random)
         {
             cornFieldClearings.Clear();
@@ -206,7 +206,7 @@ namespace CarParty.Modes
                     Vector3 back = -openWorld.normalized * (cellSize * 0.22f);
                     var facing = Quaternion.LookRotation(openWorld.normalized);
                     if (k % 4 == 0)
-                        // the bale is modelled lying on its side (axis along its length)
+                        // the bale is modelled lying on its side
                         ArenaKit.Box(wallRoot, "HayBale", world + back + Vector3.up * 1.1f, new Vector3(2.2f, 2.2f, 2.6f), new Color(0.86f, 0.72f, 0.36f),
                             facing, art: Kit("HayBale"));
                     else
@@ -229,8 +229,8 @@ namespace CarParty.Modes
                     new Color(0.62f, 0.66f, 0.82f), new Color(1f, 0.82f, 0.62f), new Color(0.6f, 0.5f, 0.36f), 1.05f);
         }
 
-        // crop circle size and height; scarecrow's; the post a car can hit (the model has no collider: arms and hat are overhead)
-        // the post stands where four cells meet, off every line between cell centres, so a bot crossing the clearing passes it
+        // crop circle size and height; scarecrow's; the post a car can hit (the model has no collider)
+        // the post stands where four cells meet, off every line between cell centres
         static readonly Vector3 CircleSize = new(19.6f, 0.12f, 19.6f);
         const float CircleLift = 0.03f;
         static readonly Vector3 ScarecrowSize = new(5.4f, 6.2f, 2f);

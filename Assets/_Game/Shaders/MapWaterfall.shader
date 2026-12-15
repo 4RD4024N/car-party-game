@@ -1,5 +1,5 @@
-// falling water of the modelled maps (forest camp falls, pirate cove): foam streaks running down the sheet in world height, faster the further they fall; channel above runs to the lip, pool below churns
-// drawn after the water's sheet, see-through at its edges; PrototypeBuilder.MapFallsMaterial gives lip and foot heights, foot middle, outward direction and half width
+// falling water (forest camp falls, pirate cove): foam streaks down the sheet, faster the further they fall
+// drawn after the water's sheet; PrototypeBuilder.MapFallsMaterial gives lip and foot heights, foot middle, outward direction, half width
 Shader "CarParty/Map Waterfall"
 {
     Properties
@@ -92,7 +92,7 @@ Shader "CarParty/Map Waterfall"
                 float sheet = 1 - smoothstep(0.55, 0.85, abs(n.y));
                 float u = across / _StreakWidth;
 
-                // long streaks, place along the fall the square root of the drop so they speed up; the foam map only frays their edges
+                // streaks speed up with the square root of the drop; the foam map only frays their edges
                 float drop = sqrt(max(_TopY - p.y, 0) + 0.6);
                 float s1 = MapNoise(float2(u * 2.3, drop * 0.5 - time * 0.85));
                 float s2 = MapNoise(float2(u * 5.3 + 3.7, drop * 1.0 - time * 1.6));

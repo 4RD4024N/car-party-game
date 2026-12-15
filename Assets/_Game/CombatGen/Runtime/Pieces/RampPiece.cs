@@ -106,9 +106,7 @@ namespace CarParty.CombatGen
             return mesh;
         }
 
-        // a row of boxes across the ramp's lane at its lip, as high over the ramp as a box over the road: every car that
-        // takes the ramp drives through it, a low one too (hung in its flight path they were out of reach of a low or a
-        // slow car, 2026-12-08); nothing else on the run-up or landing
+        // boxes across the lane at the lip, high enough for low and slow cars too (hung in the flight path they were out of reach, 2026-12-08)
         const float LipBack = 1.5f, OverRamp = 1.2f;
 
         public void Contribute(CombatPlan plan, PieceSpan span, RaceExtras into)

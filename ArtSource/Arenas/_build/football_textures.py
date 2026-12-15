@@ -1,6 +1,6 @@
 # textures of the football maps, made with numpy: python football_textures.py [names...] -> Assets/_Game/Art/Arenas/FootballTex
 # pitch maps cover x -50..50 m, y -32..32 m (HX + 9, HY + 4: football_kit.PITCH_UV); the rest tile.
-# flat tones only (docs/ART_DIRECTION.md): broad calm drifts and clean paint, no wear, cracks, scratches, puddles or grime.
+# flat tones only (docs/ART_DIRECTION.md)
 import os, sys, math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -13,7 +13,7 @@ YC = HY - 2.8   # the centre line's half length (the shell's cove foot)
 
 
 def noise(w, h, beta=2.0, seed=0, sx=1.0, sy=1.0, lo=0.0, hi=1e9):
-    """Periodic noise, power 1/k^beta between lo and hi cycles (per sx, sy units)."""
+    """Periodic noise, power 1/k^beta between lo and hi cycles"""
     rng = np.random.default_rng(seed)
     f = np.fft.rfft2(rng.standard_normal((h, w)))
     k = np.sqrt((np.fft.rfftfreq(w)[None, :] * w / sx) ** 2 + (np.fft.fftfreq(h)[:, None] * h / sy) ** 2)
@@ -26,7 +26,7 @@ def noise(w, h, beta=2.0, seed=0, sx=1.0, sy=1.0, lo=0.0, hi=1e9):
 
 
 def worley(w, h, n, seed, sx=1.0, sy=1.0):
-    """Periodic cell noise: (f1, f2 - f1, cell id) with n points; distances in sx, sy units."""
+    """Periodic cell noise: (f1, f2 - f1, cell id); distances in sx, sy units"""
     rng = np.random.default_rng(seed)
     p = rng.random((n, 2)) * (sx, sy)
     tiles = np.concatenate([p + (i * sx, j * sy) for i in (-1, 0, 1) for j in (-1, 0, 1)])
@@ -45,7 +45,7 @@ def normal(hgt, strength):
 
 
 def save(name, a):
-    """RGBA as png; RGB as jpg (normals, details and the big pitch colours stay small that way)."""
+    """RGBA as png, RGB as jpg to stay small"""
     a = np.clip(a, 0, 1)
     if a.ndim == 2:
         a = np.stack([a, a, a], -1)
@@ -78,7 +78,7 @@ def aa(d):
 
 
 def markings(X, Y):
-    """(lines, spots, circles) coverage, the shell's own layout."""
+    """(lines, spots, circles) coverage"""
     ax, ay = np.abs(X), np.abs(Y)
     box = lambda x0, x1, y0, y1: np.maximum(np.maximum(x0 - ax, ax - x1), np.maximum(y0 - ay, ay - y1))
     r0 = np.hypot(X, Y)
@@ -113,7 +113,6 @@ def pitch_street():
     X, Y = pitch_grid()
     lines, spots, circ = markings(X, Y)
     n1 = noise(PW, PH, 2.4, 11, SX, SY, lo=0.06, hi=0.3)
-    # slate court, the keys and the centre circle in solid paint
     rgb = col(0.085, 0.088, 0.1) * (0.9 + 0.2 * n1[..., None])
     ax, ay = np.abs(X), np.abs(Y)
     key = aa(np.maximum(HX - 13.0 - ax, ay - 13.0))
@@ -142,7 +141,6 @@ def pitch_volcano():
     rng = np.random.default_rng(32)
     tone = rng.random(520).astype(np.float32)[cid]
     n1 = noise(PW, PH, 2.4, 33, SX, SY, lo=0.05, hi=0.3)
-    # basalt slabs as flat tones side by side; only the markings glow
     rgb = mix(col(0.075, 0.07, 0.075), col(0.14, 0.125, 0.12), tone * 0.6 + n1 * 0.4)
     paint = np.maximum(np.maximum(lines, spots), circ)
     rgb = mix(rgb, col(0.95, 0.8, 0.55), paint)
@@ -162,7 +160,6 @@ def pitch_fjord():
     centre = aa(np.abs(X) - W / 2 - 0.05) * (np.abs(Y) < YC)
     under = np.where(centre[..., None] > 0.5, col(0.6, 0.05, 0.07), under)
     rgb = mix(rgb, under / np.maximum(cover, 1e-3)[..., None], cover * 0.9)
-    # snow blown in along the boards
     snow = np.clip((np.abs(Y) - (HY - 4.0)) / 3.0, 0, 1) * 0.6 * (1 - 0.8 * cover)
     rgb = mix(rgb, col(0.86, 0.9, 0.96), snow)
     save("Pitch_Fjord", rgb)
@@ -236,7 +233,7 @@ def fx():
     d = np.minimum(np.abs(((x + y) % 1) - 0.5), np.abs(((x - y) % 1) - 0.5))
     wire = np.clip((0.07 - d) / 0.02, 0, 1)
     save_rgba("Fence", np.dstack([np.full((c, c, 3), 0.42, np.float32) * (0.7 + 0.5 * wire[..., None]), wire]))
-    # soft beam of a floodlight: bright at the lamp (v = 1), fading down and to the sides
+    # floodlight beam: bright at the lamp, fading down and sideways
     v, u = np.mgrid[0:256, 0:64]
     save("Beam", (np.sin(u / 63.0 * math.pi) ** 2 * (v / 255.0) ** 2.2).astype(np.float32))
     v, u = np.mgrid[0:128, 0:128]
@@ -250,7 +247,7 @@ def save_rgba(name, a):
 
 
 def ads():
-    """2 x 16 boards of 1024 x 128 (8 m x 1 m): colour, a mark and chevrons, no words."""
+    """2 x 16 boards of 1024 x 128 (8 x 1 m), no words"""
     rng = np.random.default_rng(91)
     im = Image.new("RGB", (2048, 2048), (0, 0, 0))
     pal = [(225, 40, 45), (20, 70, 200), (245, 190, 20), (20, 150, 90), (240, 240, 235), (25, 25, 30), (240, 110, 20), (130, 50, 190), (20, 170, 200), (235, 60, 140)]
@@ -287,7 +284,7 @@ def ads():
 
 
 def city():
-    """Facade tile (16 x 16 windows, 3 m a floor; smoothness in alpha: wall 0.3, glass 0.8), its lit windows, and a far skyline strip."""
+    """Facade tile (16 x 16 windows, 3 m a floor; alpha = smoothness: wall 0.3, glass 0.8), lit windows, skyline strip"""
     n = 1024
     rng = np.random.default_rng(95)
     y, x = np.mgrid[0:n, 0:n]
@@ -325,7 +322,7 @@ def city():
 
 
 def foliage():
-    """Palm frond (512 x 256, rib along u) and a pine card (256 x 512)."""
+    """Palm frond (512 x 256, rib along u) and a pine card (256 x 512)"""
     S = 4
     im = Image.new("RGBA", (512 * S, 256 * S), (60, 110, 40, 0))
     d = ImageDraw.Draw(im)

@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>A car drawn again as a shell of light (CarParty/Fx Ghost), from its own meshes where they are this frame: nothing of the car's own
-    /// materials is touched, so its paint, dirt and damage carry on underneath. Draw it every frame it should show.</summary>
+    /// <summary>A car drawn again as a shell of light (CarParty/Fx Ghost); its own materials are untouched. Draw it every frame it should show.</summary>
     public sealed class CarShell
     {
         static readonly int FadeId = Shader.PropertyToID("_Fade"), DissolveId = Shader.PropertyToID("_Dissolve"), SpanId = Shader.PropertyToID("_Span"),

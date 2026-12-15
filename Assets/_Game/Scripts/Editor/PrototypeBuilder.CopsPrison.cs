@@ -94,7 +94,7 @@ namespace CarParty.EditorTools
                 lootObjects[i] = bag;
             }
 
-            // The zones: own markers with the exact size (a zone's radius is half its scale + 1, as DropRadius reads it).
+            // the zones: own markers with the exact size (radius = half the scale + 1, as DropRadius)
             var zones = new List<Transform>();
             var zoneObjects = new List<GameObject>();
             void Zone(string marker, float radius, float groundOver)

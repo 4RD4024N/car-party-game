@@ -90,7 +90,6 @@ namespace CarParty.Fx
             if (last.side == Vector3.zero) last.side = point.side;
             if (distance >= Spacing)
             {
-                // corner between the two segments mitred
                 if (points.Count > 1) last.side = (last.side + point.side).normalized;
                 points[^1] = last;
                 points.Add(point);
@@ -120,7 +119,6 @@ namespace CarParty.Fx
         void Update()
         {
             float now = Time.time;
-            // points older than the lifetime are fully faded and gone
             int expired = 0;
             while (expired < points.Count - 1 && now - points[expired + 1].born > lifetime) expired++;
             if (expired > 0)

@@ -437,8 +437,7 @@ namespace CarParty.UI
                     countdown.style.color = number <= 1 ? CountHot : number == 2 ? CountWarm : Color.white;
                     countLanded = false;
                 }
-                // slams in from far too big, sinks a little past its size and springs back; harder for later numbers.
-                // Then it waits, and gives way just before the next one
+                // slams in too big, springs back; harder for later numbers, gives way before the next
                 float into = 1f - (left - Mathf.Floor(left));
                 float size = number <= 1 ? 1.22f : number == 2 ? 1.1f : 1f;
                 float from = 2.1f + 0.3f * (3 - Mathf.Clamp(number, 1, 3));

@@ -131,7 +131,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        // a quick mountain river a hand deep over its gravel (the model's flow UVs carry it from the falls to the cave), white where the falls land
+        // a quick shallow mountain river (flow UVs carry it from the falls to the cave), white where the falls land
         static Material CtfForestWaterMaterial()
         {
             var m = MapWaterMaterial("CtfForest_Water", flow: true);
@@ -158,8 +158,8 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // a warm late afternoon in thin haze; the falls' water coming down and its mist (MK_FALLS_TOP, MK_FALLS), a breath of it at the cave (MK_CAVE),
-        // each campfire's smoke and sparks (MK_SMOKE_, MK_FIRE_)
+        // late afternoon haze: falls and mist (MK_FALLS_TOP, MK_FALLS), cave breath (MK_CAVE),
+        // campfire smoke and sparks (MK_SMOKE_, MK_FIRE_)
         static int CtfForestAir(Transform root)
         {
             var air = new GameObject("Air").transform;
@@ -289,7 +289,7 @@ namespace CarParty.EditorTools
             return count;
         }
 
-        // logs drift down the river and come back under the ground (MK_RIVER_ corners), the camps' banners sway on their posts, birds wheel over the field
+        // logs drift down the river and return under the ground (MK_RIVER_), banners sway, birds wheel
         static int CtfForestRig(Transform root, Vector3 origin)
         {
             int moving = 0;
@@ -328,10 +328,7 @@ namespace CarParty.EditorTools
             return moving;
         }
 
-        /// <summary>
-        /// The built scene against the mode's contract (<see cref="CheckCtfLand"/>), and the camp's own: the bases a half turn apart, the starts in their own halves,
-        /// the three decks lying over the river's bed with room for a car under them, the river's logs and the light in place.
-        /// </summary>
+        /// <summary>the built scene against the mode's contract (<see cref="CheckCtfLand"/>) and the camp's own: bases, starts, bridge decks over the river bed, logs, light</summary>
         public static bool CheckCtfForest()
         {
             bool ok = CheckCtfLand("CtfForest", CtfForestPath, CtfForestScene, 20);

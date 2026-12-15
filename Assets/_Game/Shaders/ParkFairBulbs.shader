@@ -1,5 +1,5 @@
-// fairground bulbs (Map_Park_Fair): Map Glow's colour with a light wave running by time alone, out from _Centre (mast strings, wheel spokes) and round _Axis (rims, canopy edges, fence)
-// _Radial waves a metre, _Swirl waves a turn; bulbs out of the wave keep _Dim of their light, each twinkles on its own
+// fairground bulbs: Map Glow's colour with a light wave by time alone, out from _Centre and round _Axis
+// _Radial waves a metre, _Swirl a turn; bulbs out of the wave keep _Dim of their light
 Shader "CarParty/ParkFair Bulbs"
 {
     Properties

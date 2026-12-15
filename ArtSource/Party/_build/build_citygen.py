@@ -266,7 +266,6 @@ def hideout(mb):
         lb(mb, s2, u0, u0 + 0.18, hy, hy + 0.22, 0, 2.58, K["conc"])
     lb(mb, s2, -0.8, 0.8, hy, hy + 0.22, 2.4, 2.58, K["conc"], skip=("+x", "-x"))
 
-    # open bay: dark inside, a stripped car on stands, tool chest, door stopped halfway
     lq(mb, s0, -10.5, -0.5, hy + 0.05, 0, 5.0, K["black"])
     lb(mb, s0, -10.2, -8.5, hy + 0.05, hy + 0.3, 0, 1.05, K["drum_r"], top=K["gray_d"])
     for u0 in (-6.9, -3.4):
@@ -297,7 +296,6 @@ def hideout(mb):
         lb(mb, s0, u0, u0 + 0.8, hy, hy + 0.2, 0, 6.9, K["brick"], skip=("+z",))
     cyl(mb, 11.5, yf + 0.32, 0, 6.9, 0.11, 0.11, 6, K["gray_d"], bottom=False)
 
-    # forecourt: tyre stacks and oil drums
     b2(mb, -13, 13, yf, 11.0, 0, 0.12, K["conc_d"], top=K["conc"], skip=("-y",))
     tyres(mb, 1.0, 10.3, 0.12, 4)
     tyres(mb, 1.95, 10.4, 0.12, 2)
@@ -465,7 +463,6 @@ def bank(mb):
     mb.face([(0.5 * math.cos(2 * math.pi * i / 10), 6.98, 11.5 + 0.5 * math.sin(2 * math.pi * i / 10)) for i in range(10)],
             K["gold"], hint=(0, 1, 0))
 
-    # heavy bronze door, plain panels
     lb(mb, s0, -1.5, 1.5, hy, hy + 0.12, zp, 6.0, K["bronze"], skip=("+x", "-x", "+z"))
     for sg in (-1, 1):
         a, b = sorted((sg * 0.2, sg * 1.3))

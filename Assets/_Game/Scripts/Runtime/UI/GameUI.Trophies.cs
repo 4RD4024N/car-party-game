@@ -8,10 +8,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>The Stats station: the trophy shelf (one trophy an achievement, a bare plinth until it is earned), a
-    /// plaque with the focused one's tier and name, what it asks and how far along it is, and the numbers page on the shelf's
-    /// screen. The tiers climb the wall, bronze at the bottom to diamond on the top shelf, and tint the plaque. Trophies
-    /// earned since the last visit get a moment under a spotlight first; a diamond's is a little longer, with a second chime.</summary>
+    /// <summary>The Stats station: a trophy shelf (bare plinth until earned), a plaque for the focused one, the numbers page on its screen.</summary>
     public partial class GameUI
     {
         // -1 the whole shelf, 0..n-1 a trophy, n the screen

@@ -1,8 +1,6 @@
-// the glowing copper buses of the Tron arena Circuit Board (CircuitMap) (the TronCircuitTraces model): lit copper with its own
-// low glow, and packets of data running along every trace: a hot tip, a tail broken into bits, each trace with its own speed and
-// timing, most running out from the middle and a few back in.
-// UV2 of the model: x metres along the bus from the board's middle, y the trace's own number (TronCircuit.py writes it).
-// Without it (_Radial 1) the packets run straight out from _Center, timed by the compass sector. Dark palette cells (via holes) stay dark.
+// glowing copper buses of the Tron arena Circuit Board (TronCircuitTraces model): lit copper with data packets (hot tip, broken tail) per trace
+// UV2 from the model: x metres along the bus from the board's middle, y the trace number (TronCircuit.py)
+// without it (_Radial 1) packets run out from _Center timed by compass sector; dark palette cells (via holes) stay dark
 Shader "CarParty/Tron Circuit Trace"
 {
     Properties
@@ -68,7 +66,6 @@ Shader "CarParty/Tron Circuit Trace"
                 half3 copper = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
                 float2 grain = fwidth(p.xz);
 
-                // where along its bus, and which trace
                 float along = input.flow.x;
                 float lane = floor(input.flow.y + 0.5);
                 if (_Radial > 0.5)
@@ -80,7 +77,6 @@ Shader "CarParty/Tron Circuit Trace"
                 float h = MapHash21(float2(lane, 7.31));
                 float way = MapHash21(float2(lane, 91.7)) < _Inward ? -1.0 : 1.0;
 
-                // the trace in slots that travel along it; a filled slot carries a packet, its tip near the slot's front
                 float slot = max(_PulseSpacing, 1.0);
                 float x = (along * way - _Time.y * _PulseSpeed * (0.75 + 0.5 * h)) / slot + h * 53.0;
                 float cell = floor(x);

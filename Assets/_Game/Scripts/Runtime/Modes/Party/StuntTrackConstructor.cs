@@ -5,11 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Puts a stunt track together from a catalogue of sections, differently for every seed and the same on every machine.
-    /// Each section is tried first on a <see cref="StuntTrack.Plan"/>: one that would run through road already laid, leave the
-    /// sky the map has, or climb or sink too far is passed over for another. Too few sections fitting starts again on the next seed.
-    /// </summary>
+    /// <summary>Builds a stunt track from a catalogue of sections, seeded and the same on every machine; sections that do not fit are passed over.</summary>
     public static class StuntTrackConstructor
     {
         const int MinSections = 14, MaxSections = 24;

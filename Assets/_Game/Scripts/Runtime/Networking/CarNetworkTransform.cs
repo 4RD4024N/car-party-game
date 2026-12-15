@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Networking
 {
-    /// <summary>The car's NetworkTransform. NGO shows a proxy where its owner was a while ago; here it is shown where the owner has it now, carried on from the newest state (see <see cref="ProxyLead"/>) and stopped by walls ahead. The host's rule checks read these positions too.</summary>
+    /// <summary>The car's NetworkTransform: a proxy is shown where the owner has it now (<see cref="ProxyLead"/>), stopped by walls ahead. The host's rule checks read these positions too</summary>
     public class CarNetworkTransform : NetworkTransform
     {
         readonly ProxyLead lead = new();

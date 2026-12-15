@@ -8,10 +8,8 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Push everyone off the arena; the last car standing scores. Each round uses one of the <see cref="SumoArenaSet"/> arenas; falling below its floor eliminates.
-    /// Team sumo (<see cref="MatchRules.SumoTeams"/>): Kırmızı against Mavi, the last team with a car standing scores.
-    /// <para>A fall is a knock-off for whoever shoved it last. At the clock's end the most knock-offs decide (teams: more cars standing, then knock-offs). The floor moves now and then (a patch heaving, a bar sweeping); the last <see cref="SuddenDeath"/> seconds add wind and boulders.</para>
+    /// <summary>Push everyone off one of the <see cref="SumoArenaSet"/> arenas; last car standing scores. Team sumo (<see cref="MatchRules.SumoTeams"/>): Kırmızı against Mavi.
+    /// <para>A fall is a knock-off for whoever shoved last; at the clock's end most knock-offs decide (teams: cars standing first). The last <see cref="SuddenDeath"/> seconds add wind and boulders.</para>
     /// </summary>
     public class SumoMode : GameMode
     {

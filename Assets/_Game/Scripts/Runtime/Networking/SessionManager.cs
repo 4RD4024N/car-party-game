@@ -17,7 +17,7 @@ namespace CarParty.Networking
 
     public enum SessionMode { Steam, LocalTest, Solo }
 
-    /// <summary>Room lifecycle on top of NGO: create, browse, join (Steam lobby + P2P transport, or direct IP for local tests), connection approval, kick, leave; single player and bots. Lives on the NetworkRoot prefab with NetworkManager.</summary>
+    /// <summary>Room lifecycle on top of NGO: create, browse, join (Steam or direct IP), approval, kick, leave; single player and bots. Lives on the NetworkRoot prefab</summary>
     [RequireComponent(typeof(NetworkManager))]
     public class SessionManager : MonoBehaviour
     {

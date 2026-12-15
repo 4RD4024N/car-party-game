@@ -440,10 +440,8 @@ namespace CarParty.CombatGen.Tests
         {
             var valley = Basin(BasinKind.Valley);
             Assert.AreEqual(0f, valley.Ground(Vector2.zero), 1e-3f);
-            // across the valley (x): flat floor, then banks at the bank slope
             Assert.AreEqual(0f, valley.Ground(new Vector2(25f, 0f)), 1e-3f);
             Assert.AreEqual(0.45f * 10f, valley.Ground(new Vector2(40f, 0f)), 0.01f);
-            // along it (y) the floor runs on far away, falling gently, never closing
             Assert.Less(valley.Ground(new Vector2(0f, 400f)), 0f + 20f * 0.45f);
             Assert.IsFalse(valley.UnderWater(Vector2.zero));
         }
@@ -455,7 +453,6 @@ namespace CarParty.CombatGen.Tests
             Assert.IsTrue(lake.UnderWater(Vector2.zero));
             Assert.IsFalse(lake.UnderWater(new Vector2(0f, 300f)));
             Assert.IsFalse(lake.UnderWater(new Vector2(200f, 0f)));
-            // at the water's reach the bowl has risen to the water: it holds it all round
             var reach = lake.WaterReach;
             Assert.GreaterOrEqual(lake.Ground(new Vector2(0f, reach.y + 1f)), lake.waterLevel - 0.01f);
             Assert.GreaterOrEqual(lake.Ground(new Vector2(reach.x + 1f, 0f)), lake.waterLevel - 0.01f);
@@ -468,13 +465,10 @@ namespace CarParty.CombatGen.Tests
             var end = start;
             end.position = new Vector3(0f, 0f, 8f);
             var mesh = RampPiece.Wedge(start, end, 0.5f, 6f, 1.4f);
-            // its top stands the full height above the road (its foot is sunk a little into it)
             Assert.AreEqual(1.4f, mesh.bounds.max.y, 0.01f);
             Assert.AreEqual(8f, mesh.bounds.size.z, 0.01f);
-            // every face's normal points away from the middle
             var v = mesh.vertices;
             var t = mesh.triangles;
-            // the middle of its six corners (the box's middle lies on the slope itself)
             var corners = v.Distinct().ToList();
             var centre = corners.Aggregate(Vector3.zero, (sum, c) => sum + c) / corners.Count;
             Assert.AreEqual(6, corners.Count);

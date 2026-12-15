@@ -1,5 +1,5 @@
-// water of the modelled maps (burns, rivers, ponds, lagoons, sea): one pass after the opaque things, reads the scene behind it for depth colour, bed, caustics and foam where it meets anything
-// needs the pipeline's depth and opaque textures (PC_RPAsset has both); vertex colour r: foam, g: flow, b: share of swell; with _FLOW the second UV set is metres across / along the stream
+// water of the modelled maps (burns, rivers, ponds, sea): reads the scene behind for depth colour, bed, caustics and foam
+// needs the pipeline's depth and opaque textures; vertex colour r: foam, g: flow, b: swell share; with _FLOW UV1 is metres across / along
 Shader "CarParty/Map Water"
 {
     Properties
@@ -67,7 +67,7 @@ Shader "CarParty/Map Water"
             TEXTURE2D(_RippleNormal); SAMPLER(sampler_RippleNormal);
             TEXTURE2D(_FoamNoise); SAMPLER(sampler_FoamNoise);
 
-            // per wave: direction off the wind (rad), length, steepness (the drift port's swell)
+            // per wave: direction off the wind (rad), length, steepness
             static const float3 WaveShape[4] =
             {
                 float3(0.0, 1.0, 0.55), float3(0.55, 0.61, 0.5), float3(-0.7, 0.4, 0.45), float3(1.25, 0.26, 0.4)
@@ -87,7 +87,7 @@ Shader "CarParty/Map Water"
                     float k = 6.2831853 / max(_WaveLength * shape.y, 0.5);
                     float speed = sqrt(9.8 / k);
                     float a = _WaveHeight * shape.y;
-                    float q = shape.z / (k * a * 4 + 1e-4); // never folds over
+                    float q = shape.z / (k * a * 4 + 1e-4);
                     a *= amount;
                     float f = k * (dot(d, positionWS.xz) - speed * t);
                     float s = sin(f), c = cos(f);
@@ -192,7 +192,6 @@ Shader "CarParty/Map Water"
                 float far = saturate(distance(positionWS, _WorldSpaceCameraPos) / 130);
                 float3 n = normalize(input.normalWS + float3(slope.x, 0, slope.y) * (_RippleStrength * lerp(1, 0.3, far)));
 
-                // straight through for the foam's line, bent by the ripples for what shows through
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 float surfaceEye = LinearEyeDepth(input.positionCS.z, _ZBufferParams);
                 float rawStraight = SampleSceneDepth(screenUV);
@@ -232,7 +231,7 @@ Shader "CarParty/Map Water"
                 color = lerp(color, sky, saturate(fresnel * _Reflection));
 
                 float3 h = normalize(sun.direction + v);
-                float3 glitter = normalize(input.normalWS + float3(slope.x, 0, slope.y) * _RippleStrength); // sun path keeps its sparkle far off
+                float3 glitter = normalize(input.normalWS + float3(slope.x, 0, slope.y) * _RippleStrength);
                 float spec = pow(saturate(dot(glitter, h)), _Gloss);
                 color += sunColour * (smoothstep(0.25, 0.7, spec) * _Glint * shadow * lerp(1, 0.6, far));
 

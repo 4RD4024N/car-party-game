@@ -58,7 +58,7 @@ def circle(r, z, n, cx=0.0, cy=0.0):
 
 
 def loft(mb, rings, seg, cap0, cap1):
-    """Rings CCW around the axis, ordered along +axis -> faces come out outward by vertex order."""
+    """rings CCW around the axis, ordered along +axis, so faces point outward"""
     n = len(rings[0])
     for k in range(len(rings) - 1):
         r0, r1 = rings[k], rings[k + 1]
@@ -81,7 +81,7 @@ def zstack(mb, prof, ringfn, cap0, cap1):
 
 
 def prism(mb, zs, lo, hi, clo, chi, ccap, top, bot, axis, L0, L1):
-    """Profile u in [lo,hi] over strictly increasing zs, extruded along axis ('X'/'Y') from L0 to L1."""
+    """profile u in [lo,hi] over increasing zs, extruded along axis X/Y from L0 to L1"""
     if axis == "Y":
         P = lambda u, z, l: (u, l, z)
     else:
@@ -152,7 +152,7 @@ def slab(mb, parts, zs, mapping, side, bot=None):
 
 
 def slab_steps(mb, parts, w0, mapping, side, bot):
-    """Like slab() but each part (pts, top_color, tag, top_w) has its own top level; steps get a wall."""
+    """like slab() but each part (pts, top_color, tag, top_w) has its own top level; steps get a wall"""
     M, Mv = mapping
     parts = [(p if _area(p) > 0 else list(reversed(p)), c, t, h) for p, c, t, h in parts]
     owner = {}
@@ -499,7 +499,7 @@ def b_DynoFanRotor():
 
 
 def cyl_axis(mb, axis, prof, n, cap0, cap1, c1=0.0, c2=0.0, rot_deg=0.0):
-    """Lathe a profile [(r, s, col), ...] along axis ('X', 'Y', or 'Z') with outward normals."""
+    """lathe a profile [(r, s, col), ...] along axis X, Y or Z, normals outward"""
     rot = math.radians(rot_deg)
     rings = []
     for r, s, _ in prof:
@@ -518,7 +518,7 @@ def cyl_axis(mb, axis, prof, n, cap0, cap1, c1=0.0, c2=0.0, rot_deg=0.0):
 
 
 def strut_3d(mb, p0, p1, r, n, col, cap=True):
-    """Closed n-sided tubular strut between arbitrary 3D points p0 and p1."""
+    """closed n-sided strut between 3D points p0 and p1"""
     v0, v1 = Vector(p0), Vector(p1)
     d = v1 - v0
     if d.length < 1e-6:

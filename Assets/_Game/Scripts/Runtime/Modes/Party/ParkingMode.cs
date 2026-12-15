@@ -106,7 +106,6 @@ namespace CarParty.Modes
         public override string Instructions => Loc.T("mode.park.rules");
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
-        // ModeValue is the round's parking points
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p && p.ModeValue > 0))

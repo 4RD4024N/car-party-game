@@ -6,9 +6,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// What a generated combat map adds (<see cref="CombatTrackData"/> next to its track set): boxes where the map puts
-    /// them, boost pads, and the off-course rule: a car that leaves the road's corridor is warned, and after a while put
-    /// back on the road. Maps without the data play as before.
+    /// What a generated combat map adds (<see cref="CombatTrackData"/>): box spots, boost pads, and the off-course rule.
     /// </summary>
     public partial class CombatRaceMode
     {

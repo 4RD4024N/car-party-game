@@ -227,7 +227,6 @@ namespace CarParty.EditorTools
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
         }
 
-        // the map's light as DriftAtmosphere.Apply and PartyAtmosphere put it up in play
         static void Light(DriftAtmosphere air)
         {
             var so = new SerializedObject(air);
@@ -278,7 +277,6 @@ namespace CarParty.EditorTools
             DynamicGI.UpdateEnvironment();
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = 145f;
 
-            // PartyAtmosphere's grading: neutral tonemapping, a little contrast and saturation, bloom over white, a hint of vignette
             var volume = new GameObject("ShotGrading").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 10f;

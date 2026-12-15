@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    // Kerbs and ledges the body runs into: no launch off them, and up onto the low ones.
     public partial class CarController
     {
         // a kerb, step or ledge lip hit at speed: the solver pushes the car up the slanted normal (a launch at 30 m/s)

@@ -129,7 +129,6 @@ Shader "CarParty/Worn Road"
             road.smoothness = _Smoothness;
             road.emission = 0;
 
-            // oxidised in broad soft patches, a little everywhere
             float fade = saturate(Fbm(m * 0.045) * 1.6 - 0.35) * _Fade;
             float grain = dot(asphalt, float3(0.333, 0.333, 0.333));
             // sun-bleached binder: lighter and greyer, the stones' grain still showing through
@@ -159,11 +158,9 @@ Shader "CarParty/Worn Road"
             float lengthwise = (1 - smoothstep(0, lengthWidth, along1)) * saturate(_CrackWidth * 1.6 / lengthWidth + 0.25);
             lengthwise *= step(0.55 - _EdgeCracks * 0.4, Fbm(float2(along * 0.03, middle > 0 ? 2 : 7)));
             float crack = saturate(max(web, lengthwise * _EdgeCracks));
-            // sealed cracks: dark tar lines, a little glossy
             asphalt = lerp(asphalt, half3(0.06, 0.06, 0.065), 0.85 * crack);
             road.smoothness = lerp(road.smoothness, 0.45, crack);
 
-            // paint: dashed centre line, continuous edge lines, each worn away in places and thinner where worn
             float wear = Fbm(m * float2(1.6, 0.35) + 4.4);
             float keep = smoothstep(_LineWear * 0.75, _LineWear * 0.75 + 0.18, wear);
             float period = max(0.1, _Dash + _Gap);
@@ -176,7 +173,6 @@ Shader "CarParty/Worn Road"
             road.emission = _LineGlow.rgb * paint;
             road.smoothness = lerp(road.smoothness, 0.35, paint);
 
-            // earth: ragged tongues in from the edge, and dust spread over the road
             half3 earth = SAMPLE_TEXTURE2D(_DirtMap, sampler_DirtMap, m * _DirtTiling).rgb * _DirtColor.rgb;
             float clod = MapFbm(w * 0.35 + 7.0);
             half3 drawnEarth = _DirtColor.rgb * (0.78 + 0.44 * clod) * (0.9 + 0.2 * MapNoise(w * 2.7 + 2.0));
@@ -189,7 +185,6 @@ Shader "CarParty/Worn Road"
             earthy = saturate(max(earthy, dust * (1 - paint)));
             // past the edge it is the shoulder's earth outright, so road and shoulder meet without a line
             earthy = edge <= 0 ? 1 : earthy;
-            // a tidy stretch (a bridge's deck) has no earth on it
             earthy *= 1 - saturate(tidy);
             road.albedo = lerp(asphalt, earth, earthy);
             road.smoothness = lerp(road.smoothness, 0.08, earthy);

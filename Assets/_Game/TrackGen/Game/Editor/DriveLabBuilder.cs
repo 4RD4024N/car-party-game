@@ -14,8 +14,7 @@ using Object = UnityEngine.Object;
 namespace CarParty.TrackGen.Game.EditorTools
 {
     /// <summary>
-    /// The drive lab: the network demo's circuit without its rooms, modes and menu, the paddock inside it laid out for trying
-    /// a car (tight circle, slalom, loose ground, ramp, wall, a car to hit), and <see cref="DriveLab"/>'s panel over it.
+    /// The drive lab: the network demo's circuit with a paddock laid out for trying a car, and <see cref="DriveLab"/>'s panel.
     /// </summary>
     public static class DriveLabBuilder
     {

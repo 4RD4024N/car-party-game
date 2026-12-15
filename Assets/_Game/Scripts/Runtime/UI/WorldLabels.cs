@@ -240,7 +240,7 @@ namespace CarParty.UI
             return plate;
         }
 
-        /// <summary>True with the panel point when on screen; else false with the nearest edge point and an arrow angle.</summary>
+        /// <summary>True with the panel point when on screen; else the nearest edge point and arrow angle.</summary>
         public static bool ScreenPoint(IPanel panel, Camera cam, Vector3 world, float margin, out Vector2 at, out float angle)
         {
             angle = 0f;
@@ -286,7 +286,6 @@ namespace CarParty.UI
             }
             plate.root.style.display = DisplayStyle.Flex;
 
-            // eased so it doesn't flicker
             bool blocked = Physics.Linecast(cam.transform.position, anchor, out var hit, ~0, QueryTriggerInteraction.Ignore)
                            && !hit.transform.IsChildOf(player.transform) && hit.distance < distance - 1f;
             plate.hidden = Mathf.MoveTowards(plate.hidden, blocked ? 1f : 0f, Time.unscaledDeltaTime * 6f);
@@ -322,7 +321,6 @@ namespace CarParty.UI
             float pop = age < 0.25f ? EaseOutBack(age / 0.25f) : 1f;
             float leave = Mathf.Clamp01((age - (EmoteSeconds - 0.4f)) / 0.4f);
             float bob = Mathf.Sin(age * 6f) * 3f * (1f - leave);
-            // jelly: wider as it gets shorter
             float wobble = 0.16f * Mathf.Sin(age * 19f) * Mathf.Exp(-age * 5f);
             plate.emote.style.scale = new Scale(new Vector3(pop * (1f + wobble), pop * (1f - wobble), 1f));
             bool combo = comboAt.TryGetValue(player, out float comboTime) && Time.unscaledTime - comboTime < HeartSeconds;
@@ -363,7 +361,6 @@ namespace CarParty.UI
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
-                // 4 samples a pixel for a smooth edge
                 int hits = 0, rim = 0;
                 for (int k = 0; k < 4; k++)
                 {

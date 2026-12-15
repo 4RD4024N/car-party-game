@@ -20,8 +20,7 @@ namespace CarParty.EditorTools
 
         const string ArtFolder = "Assets/_Game/Art/MenuGarage/";
 
-        // The FBX material description carries colour, smoothness, emission and the texture links, but no metallic. Clean paint
-        // (docs/ART_DIRECTION.md): every metal is metallic 0; chrome keeps a small highlight.
+        // the FBX material description has no metallic: every metal is 0 (docs/ART_DIRECTION.md), chrome keeps a small highlight
         static readonly Dictionary<string, float> GarageMetallic = new() { ["M_Chrome"] = 0.2f };
 
         // the floor's smoothness used to come from its albedo alpha; now one flat value

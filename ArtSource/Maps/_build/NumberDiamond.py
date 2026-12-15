@@ -54,12 +54,11 @@ def neon_band_front(mb, x0, x1, y, z0, z1, col, proud=0.05):
 
 
 def can(mb, x, y, z1, z0, r, body, lens):
-    """A lamp can hanging from z1 down to z0, its lens underneath."""
     cyl(mb, x, y, z0, z1, r, r * 0.8, 8, body, bottom=True, bcol=lens)
 
 
 def booth(mb):
-    """The DJ booth. Base z = 0 (Unity y = -9), deck top z = 8.4. Its front (+Y) faces the floor from the +z tip."""
+    """base z = 0 (Unity y = -9), deck top z = 8.4, front +Y"""
     DY = 4.25
     for x in (-9.0, 9.0):
         for y in (-3.0, 3.0):
@@ -166,7 +165,6 @@ def dj(mb):
 
 
 def arm(mb):
-    """The pumping arm: the shoulder at z = 0, the fist at the top."""
     cyl(mb, 0, 0, 0.0, 0.62, 0.17, 0.14, 6, SHIRT)
     cyl(mb, 0, 0, 0.6, 1.2, 0.13, 0.1, 6, SKIN, bottom=False)
     b2(mb, -0.15, 0.15, -0.15, 0.15, 1.2, 1.5, SKIN, top=N_PINK)
@@ -187,7 +185,7 @@ def tower(mb):
     for z, col in ((13.0, N_CYAN), (18.0, N_PINK), (23.0, N_CYAN), (33.0, N_PINK)):
         b2(mb, -1.2, 1.2, -1.2, 1.2, z, z + 0.3, col, top=GRAPHITE, bot=GRAPHITE)
     b2(mb, -1.5, 1.5, -1.5, 1.5, 37.3, 37.7, GRAPHITE, top=STEEL)
-    # The cross-arm and the three heads (the middle one is the real spot, code aims a light from here)
+    # the middle head is the real spot, code aims a light from it
     b2(mb, -3.6, 3.6, 0.95, 1.25, 28.45, 28.75, ALU)
     for x, big in ((-2.9, False), (0.0, True), (2.9, False)):
         r = 0.72 if big else 0.5
@@ -198,7 +196,6 @@ def tower(mb):
 
 
 def cross_truss(mb):
-    """One arm of the cross over the floor, along Y."""
     truss(mb, "y", 0.0, 0.0, -52.0, 52.0, 1.04, 26, STEEL, brace=ALU)
 
 

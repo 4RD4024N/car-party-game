@@ -212,15 +212,14 @@ def build_patch():
         put("ExitBeacon", n * CELL, EXIT[1] * CELL + 0.65)
     for k in range(-1, 5):
         put("Rim", (k + 0.5) * CELL, 3 * CELL + 14.0, rot=90)
-    # dressing as the game lays it
-    sconce(7.5, 17.5 + 1.2, (1, 0), lights)                    # cell (1, 2), west wall
-    sconce(10.5 + 1.4, 7.5, (0, 1), lights)                    # cell (1, 1), south wall
+    sconce(7.5, 17.5 + 1.2, (1, 0), lights)
+    sconce(10.5 + 1.4, 7.5, (0, 1), lights)
     sconce(13.5, 10.5 - 1.0, (-1, 0), lights) if False else None
-    sconce(20.5, 17.5, (-1, 0), lights)                        # cell (2, 2), east wall
-    sconce(27.5, 3.5 + 1.0, (-1, 0), lights)                   # cell (3, 0), east wall
-    put("Ladder", 7.5 + 0.295, 10.5 - 0.8, rot=-90)            # cell (1, 1), west wall
-    put("Ladder", 14.5 + 0.295, 17.5 + 0.9, rot=-90)           # cell (2, 2), west wall
-    put("Desk", 17.5, 17.5 + 2.35, rot=180)                    # dead end of cell (2, 2)
+    sconce(20.5, 17.5, (-1, 0), lights)
+    sconce(27.5, 3.5 + 1.0, (-1, 0), lights)
+    put("Ladder", 7.5 + 0.295, 10.5 - 0.8, rot=-90)
+    put("Ladder", 14.5 + 0.295, 17.5 + 0.9, rot=-90)
+    put("Desk", 17.5, 17.5 + 2.35, rot=180)
     lights.append(point(17.5, 17.5 + 2.15, 1.5 + 0.6))
     put("GlobeStand", 3.5, 3.5 - 1.6)
     put("GlobeBall", 3.5, 3.5 - 1.6, z=1.45, rot=25)

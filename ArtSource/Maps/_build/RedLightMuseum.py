@@ -45,7 +45,6 @@ ROOF = "#33373D"
 
 
 def rects(mb, x0, x1, y0, y1, z, nx, ny, colour):
-    """A flat top cut into tiles side by side in one plane (nothing overlaps). colour(i, j) gives each tile's colour."""
     for i in range(nx):
         for j in range(ny):
             xa, xb = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx
@@ -54,7 +53,6 @@ def rects(mb, x0, x1, y0, y1, z, nx, ny, colour):
 
 
 def sides(mb, x0, x1, y0, y1, z0, z1, col):
-    """The four sides of a slab, no top or bottom."""
     F.b2(mb, x0, x1, y0, y1, z0, z1, col, skip=("+z", "-z"))
 
 
@@ -97,7 +95,6 @@ def hall_floor(mb):
 
 
 def proud(mb, sign, y0, y1, z0, z1, d0, d1, col):
-    """A panel on one face of a wall along Y. sign: which face (+1 +x, -1 -x); d0..d1: distance from the wall's middle."""
     if sign > 0:
         F.b2(mb, d0, d1, y0, y1, z0, z1, col, skip=("-x",))
     else:
@@ -105,7 +102,6 @@ def proud(mb, sign, y0, y1, z0, z1, d0, d1, col):
 
 
 def picture(mb, sign, y, z0, z1, w, canvas):
-    """A framed painting: a gilt frame on the wall, its canvas in bands (bottom to top) a little prouder."""
     proud(mb, sign, y - w / 2, y + w / 2, z0, z1, 0.5, 0.54, GILT)
     n = len(canvas)
     for i, col in enumerate(canvas):
@@ -120,7 +116,6 @@ def sconce(mb, sign, y, z):
 
 
 def wall_base(mb, Y, z_top):
-    """The core with oak wainscot and moulding on both faces, up to z_top. Its ends are capped."""
     F.b2(mb, -0.5, 0.5, -Y, Y, 0, z_top, PLASTER, skip=("-z", "+z"))
     for s in (1, -1):
         proud(mb, s, -Y, Y, 0, 1.3, 0.5, 0.55, OAK2)
@@ -186,7 +181,6 @@ def doorway(mb):
 
 
 def slab_with_holes(mb, X, Y, z0, z1, holes, ctop, cbot, cwell):
-    """A slab with rectangular holes right through it (x0, x1, y0, y1): cut into cells, wells round the holes."""
     xs = sorted({-X, X} | {h[0] for h in holes} | {h[1] for h in holes})
     ys = sorted({-Y, Y} | {h[2] for h in holes} | {h[3] for h in holes})
     for i in range(len(xs) - 1):
@@ -206,7 +200,6 @@ def slab_with_holes(mb, X, Y, z0, z1, holes, ctop, cbot, cwell):
 
 
 def mullions(mb, x0, x1, y0, y1, z0, z1, nx, ny):
-    """Iron bars across a hole: the moon's shadow on the floor shows them."""
     for i in range(1, nx):
         x = x0 + (x1 - x0) * i / nx
         F.b2(mb, x - 0.1, x + 0.1, y0, y1, z0, z1, IRON, skip=("+y", "-y"))
@@ -528,7 +521,6 @@ def rocket(mb):
 
 
 def sphere_bands(mb, r, bands, n=14):
-    """A ball in latitude bands, bottom to top, colours given per band."""
     m = len(bands)
     for j in range(m):
         a0, a1 = -math.pi / 2 + math.pi * j / m, -math.pi / 2 + math.pi * (j + 1) / m

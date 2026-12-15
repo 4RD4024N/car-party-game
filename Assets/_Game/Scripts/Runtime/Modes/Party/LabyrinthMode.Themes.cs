@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The labyrinth's four looks, each with its own maze kind grown from the round's seed: hedge garden, corn field (MazeCornField.cs), sandstone temple (MazeTempleDoor.cs), night library (MazeLibrary.cs). Props sit in the same cells of all eight regions, so the race stays fair.</summary>
+    /// <summary>The labyrinth's four looks, each with its own maze kind from the round's seed: hedge garden, corn field, sandstone temple, night library. Props sit in the same cells of all eight regions</summary>
     public partial class LabyrinthMode
     {
         const int Arenas = 4;
@@ -44,7 +44,7 @@ namespace CarParty.Modes
             if (templateLinks == null) return;
             if (Arena == GardenArena) { GardenDecor(); return; }
             if (MazeTempleDoorDecor()) return;
-            // old temple dressing: only for a maze size the chambers do not fit
+            // only for a maze size the chambers do not fit
             var onPath = new HashSet<Vector2Int>(templatePath ?? new List<Vector2Int>());
             var deadEnds = templateLinks.Where(kv => kv.Value.Count == 1 && !onPath.Contains(kv.Key) && kv.Key.x >= 2)
                 .Select(kv => kv.Key).OrderBy(c => c.x * 97 + c.y).ToList();

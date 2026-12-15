@@ -1,8 +1,6 @@
-// A line between two cars (the combat race's tethers; LineRenderers facing the camera, V across the line).
-// _Energy 0: a braided steel cable (the grapnel's). U runs in metres (texture mode Tile): round across its width, strands
-// wound along it, lit by the day, a line of light down it where the sun catches. Solid, drawn over what is behind it.
-// _Energy 1: a hose of light (the boost thief's). U runs 0..1 along it (Stretch): a white wire in a sheath of the line's
-// colour, lumps of what it is stealing running down it from the far end to the near, thin at both ends. Adds light.
+// line between two cars (combat race tethers; LineRenderers facing the camera, V across)
+// _Energy 0: braided steel cable (grapnel). U in metres (Tile): round, wound strands, lit by day. Solid
+// _Energy 1: hose of light (boost thief). U 0..1 (Stretch): white wire in a sheath, lumps running far to near. Adds light
 Shader "CarParty/Fx Tether"
 {
     Properties
@@ -89,7 +87,6 @@ Shader "CarParty/Fx Tether"
                 if (_Energy > 0.5)
                 {
                     float u = i.uv.x;
-                    // lumps running from the far end to the near, the hose swelling where one is
                     float lump = pow(0.5 + 0.5 * sin((u * _Pulses + _Time.y * _Speed * _Pulses) * 6.2832), 3.0);
                     float writhe = (Noise(float2(u * 9.0 - _Time.y * 3.0, _Time.y * 1.7)) - 0.5) * 0.5;
                     float d = abs(across + writhe * (1.0 - lump * 0.5));
@@ -103,14 +100,12 @@ Shader "CarParty/Fx Tether"
                     return half4(rgb, ends * i.color.a * _Color.a);
                 }
 
-                // the cable: a round bar seen from the side, strands wound round it
                 float round01 = sqrt(saturate(1.0 - across * across));
                 float turn = asin(clamp(across, -1.0, 1.0)) / 3.1416;
                 float strand = 0.5 + 0.5 * sin((i.uv.x * _Twists + turn * 3.0) * 6.2832);
                 half groove = lerp(0.42, 1.0, smoothstep(0.08, 0.5, strand));
                 half3 steel = _Color.rgb * i.color.rgb;
                 half3 rgb = steel * groove * (0.3 + 0.7 * round01) * i.lightFog.rgb;
-                // the sun down its length, on the strands' backs
                 rgb += i.sun * exp(-pow((across + 0.32) * 4.5, 2.0)) * strand * 0.7;
                 rgb = MixFog(rgb, i.lightFog.a);
                 half alpha = (1.0 - smoothstep(1.0 - px * 1.5, 1.0, side)) * i.color.a * _Color.a;

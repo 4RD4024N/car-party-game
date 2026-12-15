@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Gece Müzesi's moving things from the host's light: night guards (back turned and flashlight down on green, turning on amber, beam sweeping on red) and planets on wires. Looks only; the mode judges being caught</summary>
+    /// <summary>Gece Müzesi's night guards and wire planets, driven by the host's light. Looks only; the mode judges being caught</summary>
     public sealed class RedLightMuseumRig : MonoBehaviour
     {
         const float SweepDegrees = 42f, SweepSpeed = 1.5f, BeamPitch = 13f, DownPitch = 58f, AwayYaw = 165f, TurnSpeed = 240f;

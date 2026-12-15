@@ -6,7 +6,7 @@ using Random = UnityEngine.Random;
 
 namespace CarParty.Impact
 {
-    /// <summary>Sound of a hit (docs/IMPACT_PLAN.md section 5): what was hit sounds in its own voice (louder with speed, higher when lighter), car body layers join as energy grows; goes through the hit limiter and voice pool</summary>
+    /// <summary>Sound of a hit: the thing hit in its own voice, car body layers joining as energy grows; goes through the hit limiter and voice pool</summary>
     public static class ImpactAudio
     {
         /// <summary>One layer of a hit: clip, volume, pitch, range (m).</summary>
@@ -34,7 +34,7 @@ namespace CarParty.Impact
                 OneShotPool.Play(Scratch[i].clip, e.point, Scratch[i].volume, Scratch[i].pitch, true, group, Scratch[i].far);
         }
 
-        /// <summary>Fills into with e's sound layers (at least MaxLayers long) and returns the count; pitch and take vary a little.</summary>
+        /// <summary>Fills into with e's sound layers (at least MaxLayers long) and returns the count</summary>
         public static int Layers(in ImpactEvent e, Layer[] into)
         {
             int n = 0;
@@ -64,7 +64,7 @@ namespace CarParty.Impact
             return n;
         }
 
-        /// <summary>Pitch from how light the thing hit was (equivalent over speed, sqrt(m / (m + m_car))): a cone sings higher than a crate; fixed things keep theirs.</summary>
+        /// <summary>Pitch from how light the thing hit was (sqrt(m / (m + m_car))): a cone sings higher than a crate; fixed things keep theirs</summary>
         public static float MassPitch(in ImpactEvent e)
         {
             if (e.other != ImpactOther.Prop || !(e.speed > 0.1f)) return 1f;

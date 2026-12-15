@@ -1,6 +1,5 @@
 # Procedural texture sets for the Labyrinth night library kit (LIB). Imported by MazeKit_Library.py; numpy only.
 #   python ArtSource/Maze/_build/MazeKit_Library_tex.py <out_dir> [Wood,Books,...]      (stand-alone, for a quick look)
-# Sheets are built from height fields in metres; the baked occlusion comes from them. Colour only: no normal or metal/smoothness maps.
 # Image rows run bottom to top (row 0 is v = 0).
 import math, os, struct, sys, zlib
 import numpy as np
@@ -179,7 +178,7 @@ def tex_wood(N=2048):
     ppm = S.ppm
     g, fine, pores = wood_tone(N, WM, 11)
     h = S.h
-    ao = np.ones((N, N), dtype=F32)        # extra, drawn occlusion
+    ao = np.ones((N, N), dtype=F32)
     brass = np.zeros((N, N), dtype=F32)
     raw = np.zeros((N, N), dtype=F32)
     tint = np.ones((N, N), dtype=F32)
@@ -191,7 +190,6 @@ def tex_wood(N=2048):
     hp = np.zeros(np.broadcast(Z, T).shape, dtype=F32)
     for k, (za, zb) in enumerate(PIER_OPEN):
         zc, hz = (za + zb) / 2, (zb - za) / 2
-        # ogee round the opening, then the raised field
         d_open = sd_box(Z, T, zc, 0.0, hz, PIER_OPEN_T)
         hp += 0.006 * np.exp(-((d_open + 0.035) / 0.009) ** 2)
         d_field = sd_box(Z, T, zc, 0.0, hz - 0.075, PIER_OPEN_T - 0.075, 0.004)
@@ -199,12 +197,10 @@ def tex_wood(N=2048):
         d_in = sd_box(Z, T, zc, 0.0, hz - 0.13, PIER_OPEN_T - 0.13)
         hp -= 0.0015 * np.exp(-(d_in / 0.004) ** 2)
         if k == 0:
-            # diamond-point lozenge with a boss
             loz = np.abs(Z - zc) / (hz - 0.17) + np.abs(T) / (PIER_OPEN_T - 0.17) - 1.0
             hp += 0.022 * np.clip(-loz, 0, 1) ** 0.8
             hp += 0.010 * ramp(sd_circle(Z, T, zc, 0.0, 0.04), 0.035)
         else:
-            # reeded flutes with a rosette at each end
             f0, f1 = za + 0.48, zb - 0.48
             for t0 in (-0.16, -0.08, 0.0, 0.08, 0.16):
                 d = sd_seg(Z, T, f0, t0, f1, t0) - 0.027
@@ -217,12 +213,10 @@ def tex_wood(N=2048):
                 hp += np.where(rr < r_out, 0.016 * np.sqrt(np.clip(1 - (rr / r_out) ** 2, 0, 1)) * petal, 0)
                 hp += 0.005 * ramp(rr - 0.03, 0.025)
                 hp -= 0.002 * np.exp(-((rr - 0.145) / 0.005) ** 2)
-    # a bead along both stiles
     for t0 in (-0.455, 0.455):
         hp -= 0.002 * np.exp(-((T - t0) / 0.005) ** 2)
     h[sl] = hp
 
-    # --- crown: dentils, pearls, egg and dart
     sl, X, Y = S.win(0, R_CROWN[0], WM, R_CROWN[1])
     s = Y - (R_CROWN[0] + 0.02)
     hc = np.zeros(np.broadcast(X, s).shape, dtype=F32)
@@ -251,7 +245,6 @@ def tex_wood(N=2048):
     h[sl] = hc
     ao[sl] *= np.broadcast_to(0.72 + 0.28 * smooth(s / 0.12), hc.shape)        # the frieze sits under the cornice
 
-    # --- plinth: kickboard with a bead on its top moulding
     sl, X, Y = S.win(0, R_PLINTH[0], WM, R_PLINTH[1])
     s = Y - (R_PLINTH[0] + 0.02)
     hk = np.zeros(np.broadcast(X, s).shape, dtype=F32)
@@ -260,7 +253,6 @@ def tex_wood(N=2048):
     h[sl] = hk
     ao[sl] *= np.broadcast_to(0.38 + 0.62 * smooth((s + 0.01) / 0.10), hk.shape)   # contact shade at the floor
 
-    # --- shelf edge: two reeds
     sl, X, Y = S.win(0, R_EDGE[0], WM, R_EDGE[1])
     s = Y - (R_EDGE[0] + 0.015)
     he = np.zeros(np.broadcast(X, s).shape, dtype=F32)
@@ -268,13 +260,11 @@ def tex_wood(N=2048):
         he -= 0.0022 * np.exp(-((s - s0) / 0.0035) ** 2)
     h[sl] = he
 
-    # --- shelf top: shaded toward the back
     sl, X, Y = S.win(0, R_TOP[0], WM, R_TOP[1])
     dp = Y - (R_TOP[0] + 0.015)
     shp = np.broadcast(X, dp).shape
     ao[sl] *= np.broadcast_to(0.30 + 0.70 * smooth(1.0 - dp / 0.16), shp)
 
-    # --- bay back: boards, deep shade
     sl, X, Y = S.win(0, R_BACK[0], WM, R_BACK[1])
     vb = (Y - (R_BACK[0] + 0.02)) / 0.36
     shp = np.broadcast(X, vb).shape
@@ -283,11 +273,9 @@ def tex_wood(N=2048):
     h[sl] = np.broadcast_to(-0.003 * np.exp(-(u / 0.004) ** 2), shp)
     ao[sl] *= np.broadcast_to(0.50 - 0.26 * smooth(vb) + 0.10 * np.exp(-((vb - 0.35) / 0.25) ** 2), shp)
 
-    # --- misc parts
     def part(R):
         return S.win(R[0], R[1], R[2], R[3])
 
-    # bracket front: three channels and a bead, rolled leaf at the top
     sl, X, Y = part(M_BRFRONT)
     x, y = X - M_BRFRONT[0] - 0.10, Y - M_BRFRONT[1]
     hb = np.zeros(np.broadcast(x, y).shape, dtype=F32)
@@ -299,7 +287,6 @@ def tex_wood(N=2048):
     hb += 0.006 * ramp(sd_circle(x, y, 0.0, 0.035, 0.022), 0.02)
     hb -= 0.002 * np.exp(-((np.abs(x) - 0.085) / 0.004) ** 2)
     h[sl] = hb
-    # bracket side: volute
     sl, X, Y = part(M_BRSIDE)
     x, y = X - M_BRSIDE[0], Y - M_BRSIDE[1]
     hv = np.zeros(np.broadcast(x, y).shape, dtype=F32)
@@ -310,13 +297,11 @@ def tex_wood(N=2048):
         hv += np.where(rr < r0 * 1.15, 0.004 * np.cos(ph * 2 * math.pi) * np.clip(rr / (r0 * 0.25), 0, 1), 0.0)
         hv += 0.004 * ramp(rr - r0 * 0.2, r0 * 0.15)
     h[sl] = hv
-    # raw wood
     sl, X, Y = part(M_RAW)
     shp = np.broadcast(X, Y).shape
     fib = noise(shp[0], shp[1], 31, 0.2, 0.004, 1.0, beta=1.0, stretch=(1.0, 30.0))
     h[sl] = 0.004 * fib
     raw[sl] = 1.0
-    # brass plate: a blank label holder with two screws
     sl, X, Y = part(M_PLATE)
     x, y = X - (M_PLATE[0] + 0.20), Y - (M_PLATE[1] + 0.065)
     d = sd_box(x, y, 0, 0, 0.185, 0.052, 0.012)
@@ -329,16 +314,13 @@ def tex_wood(N=2048):
     h[sl] = hpl
     brass[sl] = np.where(paper, 0.0, 1.0)
     plate_paper = (sl, paper)
-    # plain brass
     sl, X, Y = part(M_BRASS)
     brass[sl] = 1.0
-    # knob
     sl, X, Y = part(M_KNOB)
     x, y = X - (M_KNOB[0] + 0.07), Y - (M_KNOB[1] + 0.07)
     rr = np.sqrt(x * x + y * y)
     h[sl] = 0.02 * np.sqrt(np.clip(1 - (rr / 0.06) ** 2, 0, 1)) + 0.003 * ramp(rr - 0.065, 0.004)
     brass[sl] = 1.0
-    # rosette
     sl, X, Y = part(M_ROSETTE)
     x, y = X - (M_ROSETTE[0] + 0.20), Y - (M_ROSETTE[1] + 0.20)
     rr = np.sqrt(x * x + y * y)
@@ -348,10 +330,8 @@ def tex_wood(N=2048):
     hr += 0.007 * ramp(rr - 0.04, 0.03)
     hr -= 0.003 * np.exp(-((np.maximum(np.abs(x), np.abs(y)) - 0.185) / 0.005) ** 2)
     h[sl] = hr
-    # deep shadow
     sl, X, Y = part(M_DARK)
     ao[sl] *= 0.16
-    # floor border plank with a brass line
     sl, X, Y = part(M_BORDER)
     y = Y - M_BORDER[1]
     shp = np.broadcast(X, y).shape
@@ -359,7 +339,6 @@ def tex_wood(N=2048):
     brass[sl] = np.where(line, 1.0, 0.0)
     ao[sl] *= np.broadcast_to(0.45 + 0.55 * smooth(y / 0.09), shp)
     tint[sl] *= 0.8
-    # marquetry band: brass lines, diamonds of pale wood
     sl, X, Y = part(M_INLAY)
     x, y = X - M_INLAY[0], Y - M_INLAY[1]
     shp = np.broadcast(x, y).shape
@@ -370,7 +349,6 @@ def tex_wood(N=2048):
     brass[sl] = np.where(np.broadcast_to(lines, shp) | (dia & ~dia_in), 1.0, 0.0)
     tint[sl] *= np.where(dia_in, 1.9, 0.85)
 
-    # --- colour
     h += 0.00025 * fine - 0.0005 * pores
     occ, cvx = cavity(h, ppm)
     t = g[..., None]
@@ -378,7 +356,7 @@ def tex_wood(N=2048):
     col = col * (1.0 - 0.35 * pores[..., None]) * tint[..., None]
     rawc = lerp(rgb8(176, 132, 84), rgb8(226, 190, 136), np.clip(0.5 + 0.3 * fine, 0, 1)[..., None])
     col = lerp(col, rawc, raw[..., None])
-    col = lerp(col, col * 1.6 + 0.012, (cvx * 0.6)[..., None])           # arrises catch the light
+    col = lerp(col, col * 1.6 + 0.012, (cvx * 0.6)[..., None])
     bn = noise(N, N, 41, 0.3, 0.003, WM, beta=1.0, stretch=(1.0, 20.0))
     bcol = BRASS * (0.86 + 0.07 * bn[..., None])
     col = lerp(col, bcol, brass[..., None])
@@ -425,7 +403,7 @@ def _spine_plan():
 
 
 SPINE_COLOUR = _spine_plan()
-R_PAGES = [(4, PG_Y + 4, 248, PG_H - 8), (260, PG_Y + 4, 248, PG_H - 8)]      # plain block, gilt top
+R_PAGES = [(4, PG_Y + 4, 248, PG_H - 8), (260, PG_Y + 4, 248, PG_H - 8)]
 R_SWATCH = [(512 + k * SW_W + 3, PG_Y + 3, SW_W - 6, PG_H - 6) for k in range(N_SWATCH)]
 R_SCROLL_END = (1664 + 3, PG_Y + 3, 122, 122)
 R_SCROLL_BODY = (1792 + 3, PG_Y + 3, 122, 122)
@@ -458,12 +436,12 @@ def leather(h, w, seed, base, kind):
     n1 = noise(h, w, seed, 0.03, 0.0015, w / 720.0, beta=1.4)
     n2 = noise(h, w, seed + 1, 0.2, 0.02, w / 720.0, beta=2.0)
     col = base[None, None, :] * (1.0 + 0.10 * n1[..., None] + 0.12 * n2[..., None])
-    if kind == 1:        # cloth weave
+    if kind == 1:
         yy = np.arange(h)[:, None]
         xx = np.arange(w)[None, :]
         weave = 0.5 + 0.25 * np.sin(yy * math.pi) * np.sin(xx * math.pi) + 0.2 * np.sin(yy * 2.1) * 0.5
         col = col * (0.9 + 0.14 * weave[..., None])
-    elif kind == 2:      # vellum
+    elif kind == 2:
         col = col * (1.0 - 0.18 * np.clip(n2[..., None], 0, 2))
     return np.clip(col, 0, 1).astype(F32)
 
@@ -489,7 +467,6 @@ def make_spine(i, pal):
         for b in bands:
             if gilt:
                 gold |= (np.abs(np.abs(YY - b) - 0.024) < 0.0032)
-        # label in the second compartment from the top
         if len(bands) >= 3 and rng.random() < 0.85:
             ya, yb = bands[-2] + 0.035, bands[-1] - 0.035
             lab = (YY > ya) & (YY < yb) & (np.abs(XX) < 0.86)
@@ -502,7 +479,6 @@ def make_spine(i, pal):
                 yc = ya + (k + 1) * (yb - ya) / (ny + 1)
                 half = rng.uniform(0.25, 0.62)
                 gold |= (np.abs(YY - yc) < 0.006) & (np.abs(XX) < half)
-        # tooling in the other compartments
         orn = int(rng.integers(0, 4))
         comps = [(bands[k], bands[k + 1]) for k in range(len(bands) - 1)] + [(0.03, bands[0])]
         for k, (ya, yb) in enumerate(comps):
@@ -526,7 +502,6 @@ def make_spine(i, pal):
             lab = (np.abs(YY - 0.84) < 0.05) & (np.abs(XX) < 0.7)
             col = np.where(lab[..., None], rgb8(60, 40, 30)[None, None, :], col)
     else:
-        # cloth or plain leather: ruled lines at head and tail, a stamped device
         ink_gold = rng.random() < 0.65
         lines = np.zeros((h, w), dtype=bool)
         for b in (0.05, 0.075, 0.925, 0.95):
@@ -552,7 +527,6 @@ def make_spine(i, pal):
         else:
             col = np.where(lines[..., None], col * 0.35, col)
     col = np.where(gold[..., None], GOLD[None, None, :] * 0.9, col)
-    # the shade round the back
     shade = (0.26 + 0.74 * np.clip(1 - XX ** 2, 0, 1) ** 0.6) * (0.5 + 0.5 * smooth(YY / 0.035)) * (0.84 + 0.16 * smooth((1.0 - YY) / 0.5))
     col = col * shade[..., None]
     return np.clip(col, 0, 1)
@@ -568,7 +542,6 @@ def tex_books(N=BN):
     for i in range(SP_COLS * SP_ROWS):
         put(spine_cell(i), make_spine(i, SPINE_COLOUR[i]), pad=0)
 
-    # page blocks: leaves run along v (front edge at v0), covers at both sides
     for k, R in enumerate(R_PAGES):
         w, h = R[2] + 6, R[3] + 6
         rng = np.random.default_rng(500 + k)
@@ -589,7 +562,6 @@ def tex_books(N=BN):
         c = leather(h, w, 600 + k, rgb8(*PALETTE[k]), PAL_KIND[k])
         put(R, c * 0.8)
 
-    # scroll end (rolled parchment), scroll body, plain paper
     w = h = 128
     yy, xx = np.mgrid[0:h, 0:w].astype(F32)
     rr = np.sqrt((xx - 63.5) ** 2 + (yy - 63.5) ** 2) / 60.0
@@ -605,7 +577,6 @@ def tex_books(N=BN):
     put(R_SCROLL_BODY, c2 * (0.6 + 0.4 * np.sin(yy / 127.0 * math.pi))[..., None], pad=3)
     put(R_PAPER_PLAIN, PAPER[None, None, :] * (0.92 + 0.04 * n2[..., None]), pad=3)
 
-    # front covers
     for k, R in enumerate(R_COVER):
         w, h = R[2] + 6, R[3] + 6
         pal = COVER_COLOUR[k]
@@ -613,8 +584,8 @@ def tex_books(N=BN):
         xx = ((np.arange(w, dtype=F32) + 0.5) / w * 2 - 1)[None, :]
         yy = ((np.arange(h, dtype=F32) + 0.5) / h * 2 - 1)[:, None]
         XX, YY = np.broadcast_to(xx, (h, w)), np.broadcast_to(yy, (h, w))
-        ax, ay = np.abs(XX) * w / 2, np.abs(YY) * h / 2          # px from the centre
-        ex, ey = w / 2 - ax, h / 2 - ay                          # px from the edges
+        ax, ay = np.abs(XX) * w / 2, np.abs(YY) * h / 2
+        ex, ey = w / 2 - ax, h / 2 - ay
         e = np.minimum(ex, ey)
         gold = (np.abs(e - 16) < 1.6) | (np.abs(e - 22) < 0.9)
         if k % 2 == 0:
@@ -627,7 +598,6 @@ def tex_books(N=BN):
         c = c * (0.7 + 0.3 * smooth(e / 10.0))[..., None]
         put(R, c)
 
-    # open spread: two pages, gutter, greeked text, an illuminated block and a figure
     R = R_SPREAD
     w, h = R[2] + 6, R[3] + 6
     rng = np.random.default_rng(900)
@@ -648,7 +618,6 @@ def tex_books(N=BN):
     c = np.where(fig[..., None], rgb8(40, 52, 96)[None, None, :], c)
     put(R, c)
 
-    # archive box front: marbled paper, cloth spine strip, brass label holder
     R = R_BOX
     w, h = R[2] + 6, R[3] + 6
     n1 = noise(h, w, 950, 0.3, 0.02, 1.0, beta=2.2)
@@ -668,7 +637,6 @@ def tex_books(N=BN):
     c = c * (0.62 + 0.38 * smooth(e / 9.0))[..., None]
     put(R, c)
 
-    # loose sheets
     for k, R in enumerate(R_SHEET):
         w, h = R[2] + 6, R[3] + 6
         rng = np.random.default_rng(970 + k)
@@ -702,7 +670,6 @@ def tex_floor(N=2048):
     j0 = np.where(horiz, j, j - (2 * n - 1 - s))
     along = np.where(horiz, (a - i0) / n, (b - j0) / n)
     across = np.where(horiz, b - j, a - i)
-    # plank centre in world metres, wrapped to the sheet, as its id
     ca = np.where(horiz, i0 + n / 2.0, i0 + 0.5) * PLANK_W
     cb = np.where(horiz, j0 + 0.5, j0 + n / 2.0) * PLANK_W
     cx = np.mod((ca - cb) / r2, FLOOR_M)
@@ -813,11 +780,9 @@ def tex_props(N=PN):
     RED, INDIGO, IVORY, OCHRE, NAVY, ROSE = rgb8(122, 30, 30), rgb8(34, 48, 92), rgb8(206, 188, 150), rgb8(176, 128, 56), rgb8(22, 26, 48), rgb8(160, 76, 64)
     c = np.empty((hh, w, 3), dtype=F32)
     c[...] = RED
-    xe = X - 0.07           # past the fringe
-    e = np.minimum(xe, Y)   # distance in from the woven edge
-    # fringe at the short end
+    xe = X - 0.07
+    e = np.minimum(xe, Y)
     fr = X < 0.07
-    # borders: guard, main border, guard
     c = np.where((e < 0.05)[..., None], NAVY, c)
     c = np.where(((e >= 0.05) & (e < 0.10))[..., None], IVORY, c)
     c = np.where(((e >= 0.10) & (e < 0.14))[..., None], OCHRE, c)
@@ -827,8 +792,8 @@ def tex_props(N=PN):
     c = np.where(((e >= 0.46) & (e < 0.50))[..., None], IVORY, c)
     # motifs along the main border: rosettes joined by a vine, every 0.3 m (the long side) and 0.275 m (the short side)
     ce = 0.28
-    along_long = (xe - 0.28) / 0.3025          # 8 motifs from the corner to the centre
-    along_short = (Y - 0.28) / 0.264           # 5 motifs
+    along_long = (xe - 0.28) / 0.3025
+    along_short = (Y - 0.28) / 0.264
     for along, dist in ((along_long, Y), (along_short, xe)):
         on = main & (dist < 0.42) & (dist >= 0.14) & (along > -0.5)
         fx = (along + 0.5) % 1.0 - 0.5
@@ -842,9 +807,8 @@ def tex_props(N=PN):
         c = np.where((on & vine)[..., None], OCHRE, c)
         leaf = (np.abs(np.abs(fx) - 0.5) < 0.09) & (np.abs(fy) < 0.2) & ((np.abs(np.abs(fx) - 0.5) / 0.09 + np.abs(fy) / 0.2) < 1)
         c = np.where((on & leaf)[..., None], IVORY, c)
-    # field: lattice of small diamonds, a big medallion at the centre, a spandrel in the corner
     field = e >= 0.50
-    fx, fy = X - 2.7, Y - 1.6            # from the rug's centre
+    fx, fy = X - 2.7, Y - 1.6
     lat_u = ((fx + fy) / 0.21 + 0.5) % 1.0 - 0.5
     lat_v = ((fx - fy) / 0.21 + 0.5) % 1.0 - 0.5
     dot = (np.abs(lat_u) + np.abs(lat_v)) < 0.22
@@ -871,7 +835,6 @@ def tex_props(N=PN):
     c = np.where((field & (sp < 0.62))[..., None], ROSE, c)
     c = np.where((field & (sp < 0.40))[..., None], OCHRE, c)
     c = np.where((field & (sp < 0.22))[..., None], IVORY, c)
-    # weave and the fringe
     yy, xx = np.mgrid[0:hh, 0:w]
     knots = 0.5 + 0.5 * np.sin(xx * math.pi * 0.9) * np.sin(yy * math.pi * 0.9)
     wn = noise(hh, w, 601, 1.0, 0.004, w / ppm, beta=1.4)
@@ -882,7 +845,6 @@ def tex_props(N=PN):
     c = np.where(fr[..., None], frc, c)
     col[sl] = c
 
-    # --- globe: old-style map
     sl = view(P_GLOBE)
     w, hh = P_GLOBE[2], P_GLOBE[3]
     lat = (((np.arange(hh, dtype=F32) + 0.5) / hh - 0.5) * math.pi)[:, None]
@@ -890,7 +852,7 @@ def tex_props(N=PN):
     n1 = noise(hh, w, 611, 1.0, 0.05, 2.0, beta=2.6)
     n2 = noise(hh, w, 612, 0.2, 0.01, 2.0, beta=2.0)
     land_f = n1 + 0.25 * n2 - 0.35 + 0.5 * np.cos(lat * 2.0) * 0.0 - 1.6 * smooth((np.abs(lat) - 1.15) / 0.3) * 0.0
-    land_f = np.where(np.abs(lat) > 1.32, 1.0, land_f)                 # polar caps
+    land_f = np.where(np.abs(lat) > 1.32, 1.0, land_f)
     land = land_f > 0.25
     coast = np.abs(land_f - 0.25) < 0.05
     sea = lerp(rgb8(70, 110, 108), rgb8(120, 150, 132), smooth(n1 * 0.3 + 0.5)[..., None])
@@ -907,7 +869,6 @@ def tex_props(N=PN):
     c = c * 0.9 * rgb8(250, 236, 200)
     col[sl] = c
 
-    # --- strip: lamp glass unlit, ebony
     sl = view(P_STRIP)
     w, hh = P_STRIP[2], P_STRIP[3]
     c = np.empty((hh, w, 3), dtype=F32)
@@ -915,7 +876,6 @@ def tex_props(N=PN):
     c[:, w // 2:] = rgb8(26, 22, 22)
     col[sl] = c
 
-    # --- medallion: compass star in oak, walnut and brass, 2.4 m across
     sl = view(P_MEDAL)
     w = P_MEDAL[2]
     x = (((np.arange(w, dtype=F32) + 0.5) / w) * 2 - 1)[None, :]
@@ -929,7 +889,7 @@ def tex_props(N=PN):
 
     def star(n, r_out, r_in, rot):
         a = ((th - rot) / (2 * math.pi / n) + 0.5) % 1.0 - 0.5          # -0.5..0.5 within a point
-        edge = r_out * r_in / (r_in + (r_out - r_in) * np.abs(a) * 2.0)   # straight-sided star in polar form (approx.)
+        edge = r_out * r_in / (r_in + (r_out - r_in) * np.abs(a) * 2.0)
         return rr < edge, a > 0
 
     ins, half = star(8, 0.60, 0.20, math.pi / 8)
@@ -944,7 +904,6 @@ def tex_props(N=PN):
     c = np.where(ringb[..., None], BRASS * 0.9, c)
     col[sl] = c
 
-    # --- marble
     sl = view(P_MARBLE)
     w = P_MARBLE[2]
     n1 = noise(w, w, 631, 1.0, 0.03, 1.0, beta=2.4)
@@ -953,7 +912,6 @@ def tex_props(N=PN):
     c = lerp(rgb8(168, 160, 146), rgb8(92, 90, 94), (vein * 0.6)[..., None]) * (0.95 + 0.04 * n2[..., None])
     col[sl] = c
 
-    # --- desk leather with a tooled border
     sl = view(P_LEATHER)
     w, hh = P_LEATHER[2], P_LEATHER[3]
     n1 = noise(hh, w, 641, 0.05, 0.003, 3.0, beta=1.3)
@@ -968,7 +926,6 @@ def tex_props(N=PN):
     c = np.where(gold[..., None], GOLD * 0.9, c)
     col[sl] = c
 
-    # --- cabinet glass at night: dim spines on three shelves, moonlit streaks
     sl = view(P_GLASS)
     w, hh = P_GLASS[2], P_GLASS[3]
     rng = np.random.default_rng(651)
@@ -1005,7 +962,6 @@ def tex_props(N=PN):
     c = c * 0.8 + rgb8(96, 116, 160) * (0.05 + 0.16 * streak[..., None])
     col[sl] = c
 
-    # --- parchment, felt
     sl = view(P_PARCH)
     w = P_PARCH[2]
     n1 = noise(w, w, 661, 0.5, 0.01, 1.0, beta=2.0)
@@ -1032,7 +988,6 @@ def tex_lamp_glow(N=512):
     col[:Hh, :Hh] = lerp(np.array([0.008, 0.26, 0.085], dtype=F32), np.array([0.13, 0.96, 0.33], dtype=F32), hot[..., None])
     core = np.exp(-(((y - 0.5) / 0.35) ** 2 + ((x - 0.5) / 0.6) ** 2))
     col[:Hh, Hh:] = lerp(np.array([1.0, 0.62, 0.22], dtype=F32), np.array([1.0, 0.93, 0.70], dtype=F32), core[..., None])
-    # moon window: diamond leading
     u = (x * 6.0 + y * 12.0) % 1.0
     v = (x * 6.0 - y * 12.0) % 1.0
     lead = (np.minimum(u, 1 - u) < 0.045) | (np.minimum(v, 1 - v) < 0.045)
@@ -1058,7 +1013,6 @@ def tex_exit_glow(N=1024):
     y = (((np.arange(P, dtype=F32) + 0.5) / P) * 2 - 1)[:, None]
     rr = np.sqrt(x * x + y * y)
     base = 0.50 + 0.30 * np.exp(-(rr / 0.8) ** 2)
-    # three chevrons pointing +y, rings
     v = np.zeros((P, P), dtype=F32) + base
     for k in range(3):
         yc = -0.42 + k * 0.36

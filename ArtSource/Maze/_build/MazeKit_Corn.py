@@ -55,8 +55,6 @@ def lerp(a, b, t):
     return a + (b - a) * t
 
 
-# ---------------------------------------------------------------- mesh builder
-
 class MB:
     """Faces with their own corner positions, UVs and normals; welded when the mesh is made."""
 
@@ -151,7 +149,6 @@ def in_rect(rect, u, v):
 
 
 def strip_uv(table, name, inset=3.0):
-    """A full-width strip that tiles along U: returns (v0, v1)."""
     x, y, w, h = table[name]
     return (y + inset) / S, (y + h - inset) / S
 
@@ -161,8 +158,6 @@ def plank_v(row, inset=5.0):
     ph = h / TX.PLANK_ROWS
     return (y + row * ph + inset) / S, (y + (row + 1) * ph - inset) / S
 
-
-# ---------------------------------------------------------------- generic surfaces
 
 def grid(mb, P, uv, mat, wrap_j=False, wrap_i=False, out=None, flip=False, flat=False, tri=False):
     """A grid of points P[i][j] as quads with smooth normals. uv(i, j) -> (u, v); with wrap_j, j runs to len(P[0]) at the seam.
@@ -204,7 +199,6 @@ def grid(mb, P, uv, mat, wrap_j=False, wrap_i=False, out=None, flip=False, flat=
 
 
 def frames(pts, side=None):
-    """Tangent and two normals along a polyline (parallel transport from 'side')."""
     n = len(pts)
     tans = []
     for i in range(n):
@@ -322,7 +316,6 @@ def beam(mb, p0, p1, w, h, row=0, up=UP, u0=0.0, caps=(True, True), mat="Props",
 
 
 def card(mb, c, r, u, w, h, rect, n, mat="Cut", up_bias=0.45, flip=False, spread=0.45):
-    """A two-sided cut-out card centred on c; its shading normals lean toward n and up so both sides light alike."""
     r, u = Vector(r).normalized(), Vector(u).normalized()
     pts = [c - r * (w * 0.5) - u * (h * 0.5), c + r * (w * 0.5) - u * (h * 0.5), c + r * (w * 0.5) + u * (h * 0.5), c - r * (w * 0.5) + u * (h * 0.5)]
     u0, v0, u1, v1 = rect
@@ -335,15 +328,12 @@ def card(mb, c, r, u, w, h, rect, n, mat="Cut", up_bias=0.45, flip=False, spread
 
 
 def decal(mb, x, y, w, h, ang, rect, z=0.012, mat="Cut", z1=None):
-    """A card lying on the floor."""
     r = V3(math.cos(ang), math.sin(ang), 0.0)
     u = V3(-math.sin(ang), math.cos(ang), 0.0)
     c = V3(x, y, z)
     pts = [c - r * (w * 0.5) - u * (h * 0.5), c + r * (w * 0.5) - u * (h * 0.5), c + r * (w * 0.5) + u * (h * 0.5), c - r * (w * 0.5) + u * (h * 0.5)]
     mb.faces.append((pts, quad_uv(rect), mat, [UP] * 4))
 
-
-# ---------------------------------------------------------------- corn parts
 
 LEAF_GREEN = ("leaf0", "leaf1", "leaf2", "leaf3", "leaf0", "leaf1", "leaf4")
 LEAF_MID = ("leaf0", "leaf4", "leaf4", "leaf5", "leaf3", "leaf1")
@@ -358,7 +348,6 @@ CORN_BANDS = ((0.0, 7.0, 0), (7.0, 7.0 + TX.CORN_REPEAT_M, 1), (7.0 + TX.CORN_RE
 
 
 def core_face(mb, p0, p1, n, u_of, z0=0.0, z1=TOPC):
-    """One flat face of the opaque core between two plan points; the sheet's foot at the ground, its repeat above 7 m."""
     nn = V3(n[0], n[1], 0.0)
     for za, zb, band in CORN_BANDS:
         a, b = max(za, z0), min(zb, z1)
@@ -465,7 +454,6 @@ def leaf(mb, rng, root, d, n_out, length, width, th0, th1, roll, cell, segs=4, b
         nl = nu * math.cos(rl) + so * math.sin(rl)
         c = root + rel[i] * f
         rings.append((c - rs * hw, c + rs * hw, nl))
-    # keep the whole strip inside the box and off the floor
     shift = V3(0, 0, 0)
     if box is not None:
         for ax in (0, 1):
@@ -497,7 +485,6 @@ def leaf(mb, rng, root, d, n_out, length, width, th0, th1, roll, cell, segs=4, b
 
 
 def cob(mb, rng, base, axis, length=0.56, r=0.088, sides=6, cell="cob", mat="Cut", rect=None, husks=None, n_out=None):
-    """An ear of corn from 'base' along 'axis'; husks: how many husk cards flare from its foot."""
     a = Vector(axis).normalized()
     b = a.orthogonal().normalized()
     c = a.cross(b)
@@ -530,7 +517,6 @@ def leaf_cell(rng, z):
 
 def plant(mb, rng, base, n, t, box, front=True, zt=None, lean=0.0, dirs=None, leaf_len=(2.0, 3.1), step=(0.52, 0.74), cob_p=0.5, upper=True,
           tassel=True, z_first=None, r0=None, leaf_top=ZD - 0.15, snap=None, tassel_top=None, low_dry=1.0, zmax=H):
-    """One corn plant: stalk, alternating blades up to the seen band, perhaps an ear or two, big cards above, a tassel on top."""
     zt = zt if zt is not None else rng.uniform(13.0, 13.45)
     r0 = r0 if r0 is not None else (0.052 if front else 0.042)
     if lean == 0.0 and zt > 6.0:
@@ -601,7 +587,6 @@ def plant(mb, rng, base, n, t, box, front=True, zt=None, lean=0.0, dirs=None, le
 
 
 def fit_pts(pts, box, n=None, zmax=H):
-    """Shift a card's corners (in place) back inside the plan box and under zmax."""
     for ax in (0, 1):
         lo, hi = min(p[ax] for p in pts), max(p[ax] for p in pts)
         room = box[1][ax] - box[0][ax]
@@ -635,15 +620,12 @@ def litter(mb, rng, x, y, size, kinds=("litter0", "litter1"), z=0.019):
     decal(mb, x, y, size, size * 448.0 / 512.0, rng.uniform(0, 6.28), cut_rect(rng.choice(kinds), 4.0), z=z)
 
 
-# ---------------------------------------------------------------- wall segments
-
 WALL_BOX = ((-PUFF, -3.0 - JOIN), (PUFF, 3.0 + JOIN))
 
 
 def wall_core(mb):
     for sx in (1, -1):
         core_face(mb, (sx * CORE, -3.0), (sx * CORE, 3.0), (sx, 0), lambda p: (p[1] + 3.5) / 7.0)
-    # plain cap
     pts = [V3(-CORE, -3.0, TOPC), V3(CORE, -3.0, TOPC), V3(CORE, 3.0, TOPC), V3(-CORE, 3.0, TOPC)]
     mb.face(pts, [((p.y + 3.5) / 7.0, 0.55 + p.x / 7.0) for p in pts], "Corn", [UP] * 4)
 
@@ -709,7 +691,6 @@ def build_wall(variant):
             plant(mb, rng, V3(sx * rng.uniform(0.33, 0.355), y), n, t, WALL_BOX, front=False, cob_p=0.0, step=(0.8, 1.1))
         if gap:
             gy, gw, gh = gap
-            # the hollow: a snapped stalk, dark undergrowth cards in depth, dry blades hanging into it
             plant(mb, rng, V3(sx * 0.42, gy + 0.2), n, t, WALL_BOX, front=True, zt=2.3, cob_p=0.0, upper=False, tassel=False, snap=(1.5, t * -1.0 + n * 0.15),
                   leaf_top=2.0, step=(0.5, 0.7), leaf_len=(0.8, 1.1))
             plant(mb, rng, V3(sx * 0.36, gy - 0.45), n, t, WALL_BOX, front=False, zt=3.4, cob_p=0.0, upper=False, tassel=False, leaf_top=3.2, step=(0.6, 0.8))
@@ -729,8 +710,6 @@ def build_wall(variant):
     wall_top(mb, rng)
     return mb
 
-
-# ---------------------------------------------------------------- node pieces
 
 SIDES = {"+X": V3(1, 0, 0), "+Y": V3(0, 1, 0), "-X": V3(-1, 0, 0), "-Y": V3(0, -1, 0)}
 ORDER = ("+X", "+Y", "-X", "-Y")  # counter-clockwise
@@ -779,7 +758,6 @@ def build_node(arms, seed, ragged=False):
         t = e / L
         n = V3(t.y, -t.x, 0.0)
         edges.append((p0, p1, t, n, L, op))
-    # core faces and cap
     for p0, p1, t, n, L, op in edges:
         if op:
             continue
@@ -790,7 +768,6 @@ def build_node(arms, seed, ragged=False):
     ctr = V3(0, 0, TOPC)
     for k in range(m):
         mb.face([ctr, cap[k], cap[(k + 1) % m]], [(0.5, 0.55), cuv[k], cuv[(k + 1) % m]], "Corn", [UP] * 3)
-    # plants
     first = [True]
 
     def put(base, n, t, dirs=None, front=True, leaf_len=(0.9, 1.3)):
@@ -820,7 +797,6 @@ def build_node(arms, seed, ragged=False):
             n2 = nxt[3]
             diag = (n + n2).normalized()
             put(p1 + diag * 0.17, diag, V3(-diag.y, diag.x, 0.0), dirs=(n2, n), leaf_len=(0.7, 1.0))
-    # the soil skirt round every finished face
     for k, (p0, p1, t, n, L, op) in enumerate(edges):
         if op:
             continue
@@ -834,7 +810,6 @@ def build_node(arms, seed, ragged=False):
             b, c = p1 + n * SK_OUT + UP * 0.003, p1 + nxt[3] * SK_OUT + UP * 0.003
             uu = u_of(p1)
             mb.faces.append(([a, b, c], [(uu, v0), (uu, v1), (uu + 0.04, v1)], "Cut", [UP] * 3))
-    # blades on the cap
     for k in range(2):
         ang = rng.uniform(0, 3.14)
         c = V3(rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), TOPC + 0.08 + 0.1 * k)
@@ -843,18 +818,14 @@ def build_node(arms, seed, ragged=False):
     return mb
 
 
-# ---------------------------------------------------------------- broken wall
-
 def build_wall_broken():
     rng = random.Random(4404)
     mb = MB()
-    # churned soil along the wall line, both ways from the middle
     for sx in (1, -1):
         skirt_strip(mb, (0.0, -3.0), (0.0, 3.0), (sx, 0), 0.5 / 7.0 + 0.31 * (sx < 0), 6.5 / 7.0 + 0.31 * (sx < 0), inner=0.0, outer=0.98)
     vg, vd = strip_uv(TX.CUT, "stalk", 6.0), strip_uv(TX.CUT, "stalkDry", 6.0)
     eg = cut_rect("stalkDry", 10.0)
     eg = (eg[0], eg[1], eg[0] + (eg[3] - eg[1]), eg[3])
-    # stubble: the snapped feet of both rows
     for sx in (1, -1):
         for row, x in enumerate((0.34, 0.455)):
             for k in range(8):
@@ -864,7 +835,6 @@ def build_wall_broken():
                 hgt = rng.uniform(0.05, 0.14)
                 lean = V3(rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0)
                 tube(mb, [V3(sx * x, y, 0.0), V3(sx * x, y, hgt) + lean], [0.062, 0.058], "Cut", vd, sides=5, u0=rng.random(), cap1=eg)
-    # felled stalks, pushed over both ways across the gap, with their blades pressed flat
     flat_box = ((-1.98, -2.98), (1.98, 2.98))
     for k in range(13):
         y0 = -2.45 + 4.9 * (k + rng.uniform(0.1, 0.9)) / 13
@@ -894,18 +864,15 @@ def build_wall_broken():
             leaf(mb, rng, V3(root.x, root.y, rng.uniform(0.05, 0.1)), dl, UP, rng.uniform(0.8, 1.3), rng.uniform(0.24, 0.3), math.radians(rng.uniform(2, 9)),
                  math.radians(rng.uniform(-9, -2)), math.radians(rng.uniform(-8, 8)), rng.choice(LEAF_GREEN + LEAF_LOW), segs=3, box=flat_box, zmin=0.022,
                  zmax=0.145, bias=0.2, min_scale=0.5)
-    # ears knocked loose
     for k in range(7):
         x, y = rng.uniform(-1.35, 1.35), rng.uniform(-2.3, 2.3)
         ang = rng.uniform(0, 6.28)
         cob(mb, rng, V3(x, y, 0.07), V3(math.cos(ang), math.sin(ang), 0.0), length=0.5, r=0.068, sides=6, cell="cob" if k % 3 else "kernel", husks=0)
         decal(mb, x - math.cos(ang) * 0.1, y - math.sin(ang) * 0.1, 0.5, 0.44, ang + 1.57, cut_rect("litter3", 4.0), z=0.024)
-    # trampled litter
     for k in range(16):
         x, y = rng.uniform(-1.45, 1.45), rng.uniform(-2.45, 2.45)
         sz = rng.uniform(0.75, 1.0)
         decal(mb, x, y, sz, sz * 448.0 / 512.0, rng.uniform(0, 6.28), cut_rect(rng.choice(("litter0", "litter1", "litter2", "litter2", "litter0")), 4.0), z=0.02 + 0.0012 * k)
-    # torn stubs right against the two nodes: what the smash left standing
     for sy in (1, -1):
         box = ((-PUFF, 2.705 if sy > 0 else -(3.0 + JOIN)), (PUFF, (3.0 + JOIN) if sy > 0 else -2.705))
         n_in = V3(0, -sy, 0)
@@ -928,8 +895,6 @@ def build_wall_broken():
     return mb
 
 
-# ---------------------------------------------------------------- floor
-
 def build_floor(variant):
     rng = random.Random(5505 + variant)
     mb = MB()
@@ -938,7 +903,6 @@ def build_floor(variant):
             x0, y0 = -7.0 + 7.0 * i, -7.0 + 7.0 * j
             pts = [V3(x0, y0, 0), V3(x0 + 7, y0, 0), V3(x0 + 7, y0 + 7, 0), V3(x0, y0 + 7, 0)]
             mb.face(pts, [((p.x + 7.0) / 7.0, (p.y + 7.0) / 7.0) for p in pts], "Dirt", [UP] * 4)
-    # straw and leaf scatter, different in every cell so the 7 m dirt repeat does not show
     kinds = ("litter1", "litter1", "litter0", "litter1") if variant == 0 else ("litter1", "litter0", "litter0", "litter2", "litter3", "litter1")
     count = 18 if variant == 0 else 34
     for k in range(count):
@@ -946,7 +910,6 @@ def build_floor(variant):
         sz = rng.uniform(0.9, 1.5)
         decal(mb, x, y, sz, sz * 448.0 / 512.0, rng.uniform(0, 6.28), cut_rect(rng.choice(kinds), 4.0), z=0.004 + 0.0006 * (k % 8))
     if variant == 1:
-        # a few stray blades and an ear
         for k in range(7):
             x, y = rng.uniform(-6.0, 6.0), rng.uniform(-6.0, 6.0)
             ang = rng.uniform(0, 6.28)
@@ -955,14 +918,11 @@ def build_floor(variant):
     return mb
 
 
-# ---------------------------------------------------------------- rim
-
 def build_rim():
     rng = random.Random(6606)
     mb = MB()
     top = 4.72
     xf = -0.2
-    # core: the maze-side face, a plain back, a cap
     core_face(mb, (xf, 3.5), (xf, -3.5), (-1, 0), lambda p: (p[1] + 3.5) / 7.0, z1=top)
     core_face(mb, (0.5, -3.5), (0.5, 3.5), (1, 0), lambda p: (p[1] + 3.5) / 7.0, z1=top)
     pts = [V3(xf, -3.5, top), V3(0.5, -3.5, top), V3(0.5, 3.5, top), V3(xf, 3.5, top)]
@@ -977,7 +937,6 @@ def build_rim():
         w = 1.5
         pts = card(mb, V3(xf - 0.03, -2.8 + 1.4 * k, rng.uniform(2.2, 3.6)), t, UP, w, w, cut_rect("big%d" % rng.randrange(3)), n, flip=rng.random() < 0.5)
         fit_pts(pts, box, zmax=5.0)
-    # a weathered post-and-rail fence along the maze side
     for y in (-1.75, 1.75):
         beam(mb, V3(-0.43, y, 0.0), V3(-0.43, y, 2.3), 0.14, 0.2, row=3, up=V3(0, 1, 0), caps=(False, True))
     for k, z in enumerate((0.62, 1.25, 1.88)):
@@ -986,7 +945,6 @@ def build_rim():
 
 
 def build_rim_corner():
-    """A shock of dry corn stalks tied with rope: it hides where two rim lines cross."""
     mb = MB()
     rng = random.Random(7707)
     v0, v1 = strip_uv(TX.PROPS, "hay", 6.0)
@@ -996,7 +954,6 @@ def build_rim_corner():
         return (prof[i][1] / 3.5, v0 + (v1 - v0) * a)
 
     lathe(mb, prof, 12, "Props", uv, wob=lambda i, j: 1.0 if i in (0, len(prof) - 1) or j % 3 == 0 else (0.93 + 0.07 * ((i * 7 + j * 3) % 5) / 4.0))
-    # the top is a ragged crown, closed by a dark dished cap
     top = [V3(0.44 * math.cos(2 * math.pi * j / 12), 0.44 * math.sin(2 * math.pi * j / 12), 5.4) for j in range(12)]
     c = V3(0, 0, 5.05)
     for j in range(12):
@@ -1007,8 +964,6 @@ def build_rim_corner():
     return mb
 
 
-# ---------------------------------------------------------------- exit
-
 def rope_loop(mb, pts, r=0.03, closed=False, sides=4, squash=1.0, side=None):
     rv = strip_uv(TX.PROPS, "rope", 6.0)
     if closed:
@@ -1018,17 +973,14 @@ def rope_loop(mb, pts, r=0.03, closed=False, sides=4, squash=1.0, side=None):
 
 def build_exit_floor():
     mb = MB()
-    # the glowing pad
     g = 2.86
     pts = [V3(-g, -g, 0.02), V3(g, -g, 0.02), V3(g, g, 0.02), V3(-g, g, 0.02)]
     mb.face(pts, [(0, 0), (1, 0), (1, 1), (0, 1)], "Glow", [UP] * 4)
-    # timber frame, lap-jointed: the two along X run full length
     a, w = 3.15, 0.3
     beam(mb, V3(-a, -(a - w * 0.5), 0.03), V3(a, -(a - w * 0.5), 0.03), w, 0.06, row=0, skip="b")
     beam(mb, V3(-a, (a - w * 0.5), 0.03), V3(a, (a - w * 0.5), 0.03), w, 0.06, row=2, skip="b", u0=0.3)
     beam(mb, V3(-(a - w * 0.5), -(a - w), 0.0275), V3(-(a - w * 0.5), (a - w), 0.0275), w, 0.055, row=1, skip="b", caps=(False, False), u0=0.5)
     beam(mb, V3((a - w * 0.5), -(a - w), 0.0275), V3((a - w * 0.5), (a - w), 0.0275), w, 0.055, row=3, skip="b", caps=(False, False), u0=0.7)
-    # a rope laid along the inside of the frame, coiled at the corners
     b = a - w - 0.05
     loop = []
     for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
@@ -1046,7 +998,6 @@ def build_exit_floor():
 
 
 def lantern(mb, c, size=0.2, hgt=0.3):
-    """A hanging lantern: iron cap and base, four corner bars, green glass. c is the top of its ring."""
     iron = prop_rect("iron", 10.0)
     glow = (0.44, 0.44, 0.56, 0.56)
     s = size * 0.5
@@ -1066,7 +1017,6 @@ def lantern(mb, c, size=0.2, hgt=0.3):
     for sx in (-1, 1):
         for sy in (-1, 1):
             box((c.x + sx * s - 0.014, c.y + sy * s - 0.014, z0), (c.x + sx * s + 0.014, c.y + sy * s + 0.014, z1), iron, "Props")
-    # pyramid cap and ring
     apex = V3(c.x, c.y, z1 + 0.09)
     base = [V3(c.x - s * 1.2, c.y - s * 1.2, z1), V3(c.x + s * 1.2, c.y - s * 1.2, z1), V3(c.x + s * 1.2, c.y + s * 1.2, z1), V3(c.x - s * 1.2, c.y + s * 1.2, z1)]
     for k in range(4):
@@ -1077,11 +1027,9 @@ def lantern(mb, c, size=0.2, hgt=0.3):
 
 
 def build_exit_beacon():
-    """A farm-gate post against the wall with a crossarm and two hanging green lanterns. Back at y = 0."""
     mb = MB()
     yc = 0.2
     beam(mb, V3(0, yc, 0.0), V3(0, yc, 5.35), 0.3, 0.3, row=3, up=V3(0, 1, 0), caps=(False, False))
-    # pointed top
     apex = V3(0, yc, 5.6)
     ring = [V3(-0.15, yc - 0.15, 5.35), V3(0.15, yc - 0.15, 5.35), V3(0.15, yc + 0.15, 5.35), V3(-0.15, yc + 0.15, 5.35)]
     eg = prop_rect("endgrain", 8.0)
@@ -1094,7 +1042,6 @@ def build_exit_beacon():
         rv = strip_uv(TX.PROPS, "rope", 6.0)
         tube(mb, [V3(sx * 0.36, yc, 4.64), V3(sx * 0.36, yc, 4.36)], 0.014, "Props", rv, sides=4, u_per_m=1.0 / 0.9)
         lantern(mb, V3(sx * 0.36, yc, 4.36), size=0.2, hgt=0.34)
-    # rope lashing where the arm crosses the post, an iron band lower down
     for z in (4.6, 4.84):
         rope_loop(mb, [V3(-0.17, yc - 0.17, z), V3(0.17, yc - 0.17, z + 0.02), V3(0.17, yc + 0.17, z), V3(-0.17, yc + 0.17, z + 0.02)], r=0.022, closed=True, side=UP)
     iron = prop_rect("iron", 10.0)
@@ -1102,7 +1049,6 @@ def build_exit_beacon():
         e = 0.158
         for (xa, ya, xb, yb, out) in ((-e, yc - e, e, yc - e, V3(0, -1, 0)), (e, yc - e, e, yc + e, V3(1, 0, 0)), (e, yc + e, -e, yc + e, V3(0, 1, 0)), (-e, yc + e, -e, yc - e, V3(-1, 0, 0))):
             mb.face([V3(xa, ya, z), V3(xb, yb, z), V3(xb, yb, z + 0.09), V3(xa, ya, z + 0.09)], quad_uv(iron), "Props", out=out)
-    # hinge pintles of the old gate
     for z in (1.9, 3.6):
         beam(mb, V3(0.15, yc, z), V3(0.3, yc, z), 0.05, 0.05, row=3, up=UP, mat="Props")
     rng = random.Random(6606)
@@ -1120,8 +1066,6 @@ def build_exit_beacon():
     return mb
 
 
-# ---------------------------------------------------------------- hay bale and crate
-
 def build_hay_bale():
     rng = random.Random(8808)
     mb = MB()
@@ -1137,7 +1081,6 @@ def build_hay_bale():
         return (j / seg, vh[0] + (vh[1] - vh[0]) * v)
 
     grid(mb, P, uv, "Props", wrap_j=True, out=lambda p: V3(p.x, 0, p.z - 1.1))
-    # ends: a slightly dished spiral
     er = prop_rect("baleEnd", 6.0)
     for sy in (-1, 1):
         rim = P[0] if sy < 0 else P[-1]
@@ -1151,12 +1094,10 @@ def build_hay_bale():
 
             mb.face([rim[j], rim[j2], mid[j2], mid[j]], [euv(rim[j]), euv(rim[j2]), euv(mid[j2]), euv(mid[j])], "Props", out=V3(0, sy, 0))
             mb.face([mid[j], mid[j2], ctr], [euv(mid[j]), euv(mid[j2]), euv(ctr)], "Props", out=V3(0, sy, 0))
-    # twine
     rv = strip_uv(TX.PROPS, "rope", 6.0)
     for y in (-0.82, -0.02, 0.8):
         ring = [V3((R + 0.004) * math.cos(2 * math.pi * j / seg), y + 0.015 * math.sin(j * 0.7), 1.1 + (R + 0.004) * math.sin(2 * math.pi * j / seg)) for j in range(seg + 1)]
         tube(mb, ring, 0.014, "Props", rv, sides=3, u_per_m=1.0 / 0.9)
-    # loose straw at the foot on both sides, where the round bale leaves the box free
     for sx in (-1, 1):
         for k in range(6):
             y = -1.05 + 0.42 * k + rng.uniform(-0.1, 0.1)
@@ -1177,11 +1118,9 @@ def build_cob_crate():
     mb = MB()
     a, zt = 1.2, 1.2
     th = 0.05
-    # corner posts
     for sx in (-1, 1):
         for sy in (-1, 1):
             beam(mb, V3(sx * (a - 0.08), sy * (a - 0.08), 0.0), V3(sx * (a - 0.08), sy * (a - 0.08), zt + 0.04), 0.16, 0.16, row=3, up=V3(0, 1, 0), caps=(False, True))
-    # slats with gaps, a dark liner of cobs behind them
     kr = prop_rect("kernel", 6.0)
     for k, (n, t) in enumerate(((V3(1, 0, 0), V3(0, 1, 0)), (V3(0, 1, 0), V3(-1, 0, 0)), (V3(-1, 0, 0), V3(0, -1, 0)), (V3(0, -1, 0), V3(1, 0, 0)))):
         for q in range(4):
@@ -1192,9 +1131,7 @@ def build_cob_crate():
         inner = a - th - 0.05
         pts = [n * inner - t * inner + UP * 0.05, n * inner + t * inner + UP * 0.05, n * inner + t * inner + UP * 1.03, n * inner - t * inner + UP * 1.03]
         mb.face(pts, [in_rect(kr, 0, 0), in_rect(kr, 1, 0), in_rect(kr, 1, 0.55), in_rect(kr, 0, 0.55)], "Props", out=n)
-        # top rail
         beam(mb, n * (a - 0.06) - t * (a - 0.0) + UP * (zt - 0.02), n * (a - 0.06) + t * (a - 0.0) + UP * (zt - 0.02), 0.12, 0.07, row=k, up=UP, caps=(k % 2 == 0, k % 2 == 0))
-    # the heap: a mound of cobs texture with modelled ears on it
     m = 7
     inner = a - 0.1
 
@@ -1230,10 +1167,7 @@ def build_cob_crate():
     return mb
 
 
-# ---------------------------------------------------------------- crop circles
-
 def ribbon(mb, path, width, hgt=0.085, closed=False, u_scale=None, taper=None, edge_z=0.012, vflip=False):
-    """A band of flattened corn along a plan path: crowned across (edge - crest - edge), the 'flat' strip running along it."""
     v0, v1 = strip_uv(TX.PROPS, "flat", 4.0)
     if vflip:
         v0, v1 = v1, v0
@@ -1268,7 +1202,6 @@ def ribbon(mb, path, width, hgt=0.085, closed=False, u_scale=None, taper=None, e
 
 
 def swirl_disc(mb, c, R, hgt=0.1, rings=3, seg=20, turn=1.0):
-    """A flattened round: the 'flat' strip wound round the middle, crowned."""
     v0, v1 = strip_uv(TX.PROPS, "flat", 4.0)
     vm = (v0 + v1) * 0.5
     periods = max(1, round(2 * math.pi * R * 0.6 / 7.0 * 2) / 2)
@@ -1298,7 +1231,6 @@ def circle_path(c, r, seg, a0=0.0, a1=2 * math.pi):
 
 
 def fringe(mb, rng, path, width, every=1.6, closed=True):
-    """Trampled litter and a few standing tufts along a band's edges, to break its outline."""
     n = len(path)
     acc = 0.0
     for i in range(n if closed else n - 1):
@@ -1331,7 +1263,6 @@ def build_crop_circle(variant):
     mb = MB()
     o = V3(0, 0, 0)
     if variant == 0:
-        # rings: a swirled heart, two rings, four satellites on the gap between them and a thin outer ring
         swirl_disc(mb, o, 2.3, hgt=0.12, rings=3, seg=22, turn=1.4)
         for r, w, seg in ((4.35, 1.35, 40), (7.6, 1.5, 64)):
             p = circle_path(o, r, seg)
@@ -1343,12 +1274,10 @@ def build_crop_circle(variant):
             swirl_disc(mb, c, 0.82, hgt=0.09, rings=2, seg=12, turn=-1.2)
         p = circle_path(o, 9.47, 80)
         ribbon(mb, p, 0.66, hgt=0.06, closed=True)
-        # four spokes from the heart to the inner ring
         for k in range(4):
             a = k * math.pi / 2
             ribbon(mb, [V3(r * math.cos(a), r * math.sin(a), 0) for r in (2.2, 2.9, 3.75)], 0.55, hgt=0.06)
     else:
-        # a three-armed spiral: arms swelling outward, each ending in a round, with beads strung along the outside
         swirl_disc(mb, o, 1.7, hgt=0.12, rings=3, seg=20, turn=-1.6)
         for k in range(3):
             a0 = k * 2 * math.pi / 3
@@ -1366,11 +1295,9 @@ def build_crop_circle(variant):
                 ang = a0 + math.radians(250 + 40 + 24 * q)
                 rr = 8.75 + 0.2 * q
                 swirl_disc(mb, V3(rr * math.cos(ang), rr * math.sin(ang), 0), 0.62 - 0.12 * q, hgt=0.07, rings=2, seg=10, turn=1.0)
-        # the outer ring is broken into dashes
         for k in range(8):
             seg_path = circle_path(o, 9.55, 8, a0=(k - 0.5) * math.pi / 4 + 0.08, a1=(k + 0.5) * math.pi / 4 - 0.08)
             ribbon(mb, seg_path, 0.5, hgt=0.05)
-    # standing stubble tufts scattered between the bands
     for k in range(26):
         ang, r = rng.uniform(0, 6.28), rng.uniform(1.0, 9.2)
         w = rng.uniform(0.3, 0.42)
@@ -1381,8 +1308,6 @@ def build_crop_circle(variant):
     mb.fit((19.6, 19.6, 0.12), tol=0.2)
     return mb
 
-
-# ---------------------------------------------------------------- scarecrow
 
 def cloth_tube(mb, pts, radii, cell, sides=8, squash=1.0, side=None, tile=(1.0, 1.0), sag=None):
     rc = prop_rect(cell, 3.0)
@@ -1427,32 +1352,25 @@ def build_scarecrow(blue):
     band = "checkBlue" if blue else "check"
     pv = strip_uv(TX.PROPS, "post", 6.0)
     eg = prop_rect("endgrain", 8.0)
-    # the stake and the crossbar
     tube(mb, [V3(0, 0, 0), V3(0, 0, 2.6), V3(0, 0, 5.3)], [0.15, 0.135, 0.12], "Props", pv, sides=8, side=V3(1, 0, 0))
     zc = 4.38
     tube(mb, [V3(-2.7, 0, zc - 0.05), V3(-1.4, 0, zc), V3(0, 0, zc + 0.02), V3(1.4, 0, zc), V3(2.7, 0, zc - 0.05)], [0.07, 0.078, 0.085, 0.078, 0.07], "Props", pv, sides=6,
          side=V3(0, 1, 0), cap0=eg, cap1=eg)
-    # stuffed torso: a sack hanging from the bar
     tor = [(2.72, 0.5, 0.33), (2.9, 0.66, 0.42), (3.4, 0.74, 0.46), (3.95, 0.76, 0.44), (4.35, 0.72, 0.4), (4.6, 0.5, 0.32), (4.72, 0.24, 0.2), (4.75, 0.08, 0.08)]
     cloth_tube(mb, [V3(0, 0.02, z) for z, _, _ in tor], [(rx, ry) for _, rx, ry in tor], shirt, sides=12, side=V3(1, 0, 0), tile=(2.0, 2.0))
-    # sleeves along the bar, sagging under it, straw bursting from the cuffs
     for sx in (-1, 1):
         pts = [V3(sx * 0.28, 0, zc + 0.02), V3(sx * 0.55, 0, zc + 0.02), V3(sx * 1.0, 0, zc - 0.06), V3(sx * 1.5, 0, zc - 0.1), V3(sx * 2.0, 0, zc - 0.08), V3(sx * 2.28, 0, zc - 0.04),
                V3(sx * 2.3, 0, zc - 0.04)]
         cloth_tube(mb, pts, [(0.16, 0.14), (0.34, 0.3), (0.3, 0.27), (0.27, 0.24), (0.25, 0.22), (0.21, 0.19), (0.075, 0.075)], sleeve, sides=8, side=V3(0, 0, 1), tile=(1.0, 2.0))
         straw_burst(mb, rng, V3(sx * 2.24, 0, zc - 0.04), V3(sx, 0, -0.08), V3(sx * 0.3, 0.4, 0.6), count=3, size=0.5)
-    # trouser legs, ragged ends with straw
     for sx in (-1, 1):
         pts = [V3(sx * 0.2, 0.02, 3.0), V3(sx * 0.3, 0.02, 2.6), V3(sx * 0.33, 0.04, 2.1), V3(sx * 0.34, 0.03, 1.72), V3(sx * 0.34, 0.03, 1.7)]
         cloth_tube(mb, pts, [(0.3, 0.3), (0.29, 0.28), (0.27, 0.26), (0.25, 0.24), (0.04, 0.04)], legs, sides=8, side=V3(1, 0, 0), tile=(1.0, 2.0))
         straw_burst(mb, rng, V3(sx * 0.34, 0.03, 1.76), V3(0, 0, -1), V3(sx * 0.4, 0.5, 0.2), count=3, size=0.46)
-    # hips
     cloth_tube(mb, [V3(0, 0.02, 2.62), V3(0, 0.02, 2.82), V3(0, 0.02, 3.02)], [(0.5, 0.31), (0.56, 0.38), (0.5, 0.33)], legs, sides=12, side=V3(1, 0, 0), tile=(2.0, 1.0))
-    # rope belt and neck tie
     rope_loop(mb, [V3(0.55 * math.cos(2 * math.pi * j / 12), 0.02 + 0.37 * math.sin(2 * math.pi * j / 12), 2.98 + 0.02 * math.sin(j * 2.1)) for j in range(12)], r=0.04, closed=True, side=UP)
     rope_loop(mb, [V3(0.26 * math.cos(2 * math.pi * j / 10), 0.02 + 0.22 * math.sin(2 * math.pi * j / 10), 4.69) for j in range(10)], r=0.035, closed=True, side=UP)
     straw_burst(mb, rng, V3(0, 0.02, 4.62), V3(0, 0.25, 1), V3(0, 1, 0.3), count=3, size=0.42)
-    # head: a burlap sack with a stitched face toward +Y
     fr = prop_rect("face", 3.0)
     hz, hr = 5.3, 0.47
     prof = [(0.14, hz - 0.66), (0.2, hz - 0.5), (0.36, hz - 0.36), (0.455, hz - 0.14), (hr, hz + 0.06), (0.43, hz + 0.26), (0.3, hz + 0.4), (0.1, hz + 0.47)]
@@ -1473,12 +1391,10 @@ def build_scarecrow(blue):
             pts = [ring[0][0][0], ring[0][1][0], ring[1][1][0], ring[1][0][0]]
             nr = [(ring[0][0][1] + UP * tilt).normalized(), (ring[0][1][1] + UP * tilt).normalized(), (ring[1][1][1] + UP * tilt).normalized(), (ring[1][0][1] + UP * tilt).normalized()]
             mb.face(pts, [in_rect(fr, u_a, vz0), in_rect(fr, u_b, vz0), in_rect(fr, u_b, vz1), in_rect(fr, u_a, vz1)], "Props", nr)
-    # straw hair under the hat
     for k in range(7):
         ang = math.radians(200 + 23 * k + rng.uniform(-6, 6)) if k < 7 else 0
         d = V3(math.cos(ang), math.sin(ang), 0)
         card(mb, V3(0, 0, hz + 0.18) + d * 0.5 - UP * 0.18, V3(-d.y, d.x, 0), (d * 0.5 - UP).normalized(), 0.5, 0.5, cut_rect("tuft%d" % (k % 2)), d, up_bias=0.3)
-    # straw hat: a wavy brim and a dented crown; the brim also seen from below
     hr_ = prop_rect("hat", 3.0)
     hz0 = hz + 0.3
     seg = 18
@@ -1502,15 +1418,12 @@ def build_scarecrow(blue):
     under = [[q.copy() for q in rings[0]], [q - UP * 0.014 for q in rings[1]], [q - UP * 0.012 for q in rings[2]],
              [V3(q.x * 0.6, q.y * 0.6, q.z - 0.012) for q in rings[2]]]
     grid(mb, under, lambda i, j: (hat_uv2(0, j)[0], in_rect(hr_, 0.0, urow[i])[1]), "Props", wrap_j=True, out=lambda p: -UP, tri=True)
-    # hat band
     br = prop_rect(band, 3.0)
     P = [[V3((crown_r + e) * math.cos(2 * math.pi * j / seg), (crown_r + e) * math.sin(2 * math.pi * j / seg), hz0 + z) for j in range(seg)] for z, e in ((0.1, 0.012), (0.24, -0.019))]
     grid(mb, P, lambda i, j: in_rect(br, (j / seg * 4.0) % 2.0 if (j / seg * 4.0) % 2.0 <= 1.0 else 2.0 - (j / seg * 4.0) % 2.0, 0.1 + 0.25 * i), "Props", wrap_j=True, out=lambda p: V3(p.x, p.y, 0))
-    # patches sewn on
     pr = prop_rect("patch", 2.0)
     pb = prop_rect("checkBlue" if not blue else "patch", 2.0)
     for (cx, cz, w, h, rot, rect, yy, rx, ry) in ((0.3, 3.55, 0.36, 0.4, 0.2, pr, 1, 0.75, 0.46), (-0.34, 4.05, 0.3, 0.3, -0.3, pb if blue else pr, 1, 0.76, 0.44), (-0.1, 3.3, 0.28, 0.34, 0.1, pr, -1, 0.74, 0.46)):
-        # on the torso's front (or back): follow its ellipse
         pts = []
         for du, dv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
             x = cx + (du * w * 0.5) * math.cos(rot) - (dv * h * 0.5) * math.sin(rot)
@@ -1529,14 +1442,10 @@ def build_scarecrow(blue):
     return mb
 
 
-# ---------------------------------------------------------------- crow
-
 def build_crow():
-    """The body, flying toward +Y; the pivot is the middle of its box."""
     mb = MB()
     fr = prop_rect("feather", 3.0)
     bk = prop_rect("beak", 6.0)
-    # y, half width, half height, z of the section's centre
     sec = [(-0.42, 0.05, 0.035, 0.03), (-0.32, 0.105, 0.085, 0.01), (-0.15, 0.165, 0.15, -0.02), (0.05, 0.19, 0.175, -0.03), (0.22, 0.165, 0.15, -0.01),
            (0.36, 0.105, 0.105, 0.045), (0.46, 0.1, 0.1, 0.085), (0.54, 0.105, 0.105, 0.1), (0.615, 0.075, 0.08, 0.095), (0.645, 0.045, 0.05, 0.085)]
     seg = 10
@@ -1548,7 +1457,6 @@ def build_crow():
         return in_rect(fr, u, 0.08 + 0.84 * (sec[i][0] + 0.42) / 1.07)
 
     grid(mb, P, uv, "Props", wrap_j=True, out=lambda p: V3(p.x, 0, p.z - 0.02) + V3(0, (p.y - 0.1) * 0.25, 0))
-    # tail: a flat fan of feathers, top and underside
     for sgn in (1, -1):
         root_y, tip_y = -0.3, -0.85
         cols = 5
@@ -1557,24 +1465,20 @@ def build_crow():
         row1 = [V3(0.2 * (k / (cols - 1) * 2 - 1), tip_y + 0.09 * abs(k / (cols - 1) * 2 - 1) ** 1.5, 0.0 - 0.015 * abs(k / (cols - 1) * 2 - 1)) for k in range(cols)]
         rowm = [row0[k].lerp(row1[k], 0.6) + UP * (puff[k] * 0.4) for k in range(cols)]
         grid(mb, [row0, rowm, row1], lambda i, j: in_rect(fr, j / (cols - 1), 0.9 - (0.0, 0.48, 0.8)[i]), "Props", out=lambda p: UP * sgn)
-    # beak
     tip = V3(0, 0.85, 0.055)
     ring = P[-1]
     for j in range(seg):
         a, b = ring[j], ring[(j + 1) % seg]
         mb.face([a, b, tip], [in_rect(bk, j / seg, 0.1), in_rect(bk, (j + 1) / seg, 0.1), in_rect(bk, (j + 0.5) / seg, 0.9)], "Props",
                 [V3(a.x, 0.02, a.z - 0.085), V3(b.x, 0.02, b.z - 0.085), V3((a.x + b.x) * 0.5, 0.05, (a.z + b.z) * 0.5 - 0.085)])
-    # tail end cap of the body
     c0 = V3(0, -0.44, 0.03)
     for j in range(seg):
         a, b = P[0][j], P[0][(j + 1) % seg]
         mb.face([a, b, c0], [uv(0, j), uv(0, j + 1), uv(0, j)], "Props", out=V3(0, -1, 0))
-    # eyes: small glossy beads
     for sx in (-1, 1):
         c = V3(sx * 0.088, 0.565, 0.125)
         pts = [c + V3(0, -0.02, -0.02), c + V3(0, 0.02, -0.02), c + V3(0, 0.02, 0.02), c + V3(0, -0.02, 0.02)]
         mb.face(pts, quad_uv((bk[0], bk[1], bk[2], lerp(bk[1], bk[3], 0.15))), "Props", out=V3(sx, 0, 0.2))
-    # legs tucked back under the belly
     for sx in (-1, 1):
         tube(mb, [V3(sx * 0.07, -0.02, -0.18), V3(sx * 0.075, -0.2, -0.215), V3(sx * 0.08, -0.36, -0.225)], [0.02, 0.016, 0.012], "Props", (bk[1], lerp(bk[1], bk[3], 0.5)), sides=4,
              u0=bk[0], u_per_m=(bk[2] - bk[0]) / 0.4)
@@ -1583,7 +1487,6 @@ def build_crow():
 
 
 def build_crow_wing():
-    """Both wings as one mesh, a shallow V; the code squashes Z to flap them."""
     mb = MB()
     fr = prop_rect("feather", 3.0)
     span = 1.2
@@ -1607,7 +1510,6 @@ def build_crow_wing():
                 rows.append(row)
             grid(mb, rows, lambda i, j: in_rect(fr, st[i][0] / 0.82, 1.0 - (0.0, 0.3, 0.7, 1.0)[j] * 0.9), "Props",
                  out=lambda p, sgn=sgn: UP * sgn)
-        # primaries: five fingers fanning from the hand
         hx, hy = 0.8, 0.02
         for k in range(5):
             ang = math.radians(8 + 21 * k)  # from pointing out along the span, sweeping back

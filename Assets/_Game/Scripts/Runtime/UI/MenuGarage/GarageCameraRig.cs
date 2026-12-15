@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.UI
 {
-    /// <summary>The menu garage's camera moves: from wherever the camera is to a shot (which may itself drift or follow
-    /// something), along a Catmull-Rom curve through via points (round the lift, an arc rather than a straight cut), eased in
-    /// and out, the turn leading the travel a little, the field of view blended. A new move starts from the pose shown, with
-    /// the curve leaving along the way the camera was already going, so nothing jumps. A light follow on top settles it.</summary>
+    /// <summary>Camera moves for the menu garage: Catmull-Rom path through via points, eased, field of view blended, starting from the current pose.</summary>
     public sealed class GarageCameraRig
     {
         public delegate void Shot(out Vector3 position, out Quaternion rotation, out float fov);
@@ -75,7 +72,6 @@ namespace CarParty.UI
             path.Add(position);
             if (vias != null) path.AddRange(vias);
             path.Add(end);
-            // the curve leaves the way the camera is already moving
             // (a short pull only: a long one swings the new curve out sideways)
             Vector3 back = velocity * 0.35f;
             float cap = 0.2f * Vector3.Distance(path[0], path[1]);
@@ -119,7 +115,6 @@ namespace CarParty.UI
                 path[^1] = endPosition;
                 float e = Ease(k);
                 wanted = Along(e);
-                // the head turns a little ahead of the feet
                 float r = Ease(Mathf.Clamp01(k * 1.12f));
                 // one steady turn from the old view to the new, never towards anything else on the way
                 facing = Quaternion.Slerp(fromRotation, endRotation, r);
@@ -142,7 +137,6 @@ namespace CarParty.UI
         // gentle at both ends with a lower peak than a smootherstep: a long swing does not whip through its middle
         static float Ease(float k) => 0.5f - 0.5f * Mathf.Cos(Mathf.PI * k);
 
-        // by the share of the chord length, Catmull-Rom between the points
         Vector3 Along(float s)
         {
             int n = path.Count;

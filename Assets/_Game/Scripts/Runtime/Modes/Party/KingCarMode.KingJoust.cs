@@ -3,23 +3,23 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>"Turnuva Meydanı": jousting courtyard split by a low tilt into two lanes; art from ArtSource/Maps/_build/KingJoust.py, motion in <see cref="KingJoustRig"/>.</summary>
+    /// <summary>"Turnuva Meydanı": jousting courtyard split by a low tilt into two lanes; art from ArtSource/Maps/_build/KingJoust.py, motion in <see cref="KingJoustRig"/></summary>
     public partial class KingCarMode
     {
         const string JoustName = "Turnuva Meydanı";
 
         const float JoustPalisadeHeight = 3f, JoustKeepHeight = 6f, JoustWallThick = 1.5f;
         const float JoustSink = 0.01f;
-        const float JoustLandBelow = 2f;  // meadow outside, under the field's floor (underside at -1)
+        const float JoustLandBelow = 2f;  // m
         const float JoustShellTop = 26f;
 
-        // tilt runs along z at x = 0, z -40 to 40: sections (from, to, pieces); gaps 8 m wide (6.6 m clear of posts) at z -26, 0, 26
+        // tilt along z at x = 0, z -40 to 40: (from, to, pieces); gaps 8 m wide (6.6 clear) at z -26, 0, 26
         static readonly (float from, float to, int pieces)[] JoustTiltSections =
         {
             (-40f, -30f, 1), (-22f, -4f, 2), (4f, 22f, 2), (30f, 40f, 1),
         };
 
-        // from KingJoust_report.json: the crowd's box in the stand's space, and the land's
+        // from KingJoust_report.json
         const float JoustStandCentreY = 7.5f;
         const float JoustCrowdOffsetX = 0.65f, JoustCrowdCentreY = 6.925f;
         static readonly Vector3 JoustStandSize = new(12f, 15f, 40f), JoustCrowdSize = new(7.4f, 6.15f, 37.56f);
@@ -33,8 +33,7 @@ namespace CarParty.Modes
         static readonly Color JoustCloth = new(0.784f, 0.251f, 0.227f);
         static readonly Color JoustHay = new(0.859f, 0.722f, 0.361f);
 
-        // the tilt's three gaps and the crossing either side of the middle one; the tilt blocks every other link
-        // across x = 0 (the bots' sweep runs 0.9 to 3.1 m above the floor, the tilt is 1.6 m high)
+        // the tilt blocks every other link across x = 0 (bot sweep 0.9 to 3.1 m up, tilt 1.6 m)
         static readonly (float x, float z)[] JoustRoadPoints =
         {
             (0f, 0f), (0f, 26f), (0f, -26f),
@@ -72,7 +71,7 @@ namespace CarParty.Modes
                     new Color(0.5f, 0.73f, 0.97f), new Color(0.58f, 0.76f, 1f), new Color(0.95f, 0.92f, 0.82f), new Color(0.44f, 0.56f, 0.32f), 1.1f);
         }
 
-        // laid at exactly its length: the models have no end faces, so no joint flickers
+        // laid at exactly its length: the models have no end faces
         void JoustLaid(Vector3 middle, float length, int pieces, bool alongZ, string art, Color color, float height)
         {
             float piece = length / pieces;
@@ -85,7 +84,6 @@ namespace CarParty.Modes
             }
         }
 
-        // palisade: each flank, and each end from the castle's back wall to the corner; a post closes each corner
         void JoustOuterWall(KingJoustRig rig)
         {
             const float offset = JoustWallThick * 0.5f;
@@ -129,7 +127,7 @@ namespace CarParty.Modes
         void JoustBunting(Vector3 middleFoot, float length, bool alongZ, KingJoustRig rig)
         {
             if (!ArenaKit.HasModel("KingJoustBunting")) return;
-            // top at the ends reaches the poles at 6.6 m; the sag's lowest tip is 5 m up, clear of cars
+            // the sag's lowest tip is 5 m up, clear of cars
             var turn = alongZ ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
             var line = ArenaKit.Box(root, "Bunting", middleFoot + Vector3.up * 5.8f, new Vector3(0.12f, 1.6f, length), JoustCloth, turn, collider: false, art: "KingJoustBunting");
             JoustNoShadow(line);
@@ -156,7 +154,7 @@ namespace CarParty.Modes
             foreach (float sx in new[] { -1f, 1f })
             {
                 JoustLaid(At(sx * 20f, (front + back) * 0.5f), 23f, 3, true, "KingJoustKeepWall", JoustStone, JoustKeepHeight);
-                JoustLaid(At(sx * 13.75f, front), 12.5f, 2, false, "KingJoustKeepWall", JoustStone, JoustKeepHeight); // from 7.5, inside the jamb, to 20, inside the tower
+                JoustLaid(At(sx * 13.75f, front), 12.5f, 2, false, "KingJoustKeepWall", JoustStone, JoustKeepHeight); // 7.5 to 20
                 ArenaKit.Box(root, "Tower", At(sx * 20f, front, 9.5f - JoustSink), new Vector3(6f, 19f, 6f), JoustStone, art: "KingJoustTower");
                 JoustFlag(At(sx * 20f, front, 17.7f), new Vector3(0.5f, 1.4f, 3f), rig);
 
@@ -202,7 +200,7 @@ namespace CarParty.Modes
                     JoustTent(sx * 34f, sz * 38f, sx);
                     JoustTent(sx * 50f, sz * 25f, sx);
 
-                    // hay beside the tilt, kept off the gap roads (x 12) and the spawns
+                    // off the gap roads (x 12) and the spawns
                     ArenaKit.Box(root, "Hay", At(sx * 8f, sz * 14f, 0.75f - JoustSink), new Vector3(2f, 1.5f, 3f), JoustHay,
                         Quaternion.Euler(0f, sx * sz * 12f, 0f), art: "KingJoustHay");
                     ArenaKit.Box(root, "Hay", At(sx * 8f, sz * 33f, 0.75f - JoustSink), new Vector3(2f, 1.5f, 3f), JoustHay,
@@ -213,7 +211,7 @@ namespace CarParty.Modes
                     ArenaKit.Box(root, "Lances", At(sx * 20f, sz * 40f, 2.5f - JoustSink), new Vector3(1.2f, 5f, 3f), JoustWood, art: "KingJoustLances");
                     ArenaKit.Box(root, "Lances", At(sx * 44f, sz * 8f, 2.5f - JoustSink), new Vector3(1.2f, 5f, 3f), JoustWood, art: "KingJoustLances");
 
-                    // quintain per lane: post to hit, arm turning over the cars' heads (no collider)
+                    // post to hit, arm over the cars' heads (no collider)
                     ArenaKit.Box(root, "Quintain", At(sx * 22f, sz * 13f, 1.8f - JoustSink), new Vector3(1.6f, 3.6f, 1.6f), JoustWood, art: "KingJoustQuintain");
                     if (ArenaKit.HasModel("KingJoustQuintainArm"))
                     {
@@ -223,7 +221,7 @@ namespace CarParty.Modes
                 }
         }
 
-        // pavilion: the model's primitive cylinder as a convex collider (a box sticks out a metre at the corners, a capsule lets a car under the foot)
+        // primitive cylinder as convex collider (a box sticks out a metre, a capsule lets a car under)
         void JoustTent(float x, float z, float towardOutside)
         {
             var facing = Quaternion.LookRotation(new Vector3(-towardOutside, 0f, 0f));
@@ -234,7 +232,6 @@ namespace CarParty.Modes
             solid.convex = true;
         }
 
-        // invisible solids on top of and round the walls, up to the ceiling
         void JoustShell()
         {
             const float thick = 1f;
@@ -260,7 +257,7 @@ namespace CarParty.Modes
             float land = -JoustLandBelow;
             foreach (float sx in new[] { -1f, 1f })
             {
-                // fronts stop 0.5 m short of the palisade's outer face (x 61.5)
+                // 0.5 m short of the palisade's outer face (x 61.5)
                 float x = sx * 68f;
                 var facing = sx < 0f ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
                 foreach (float z in new[] { -42f, 0f, 42f })

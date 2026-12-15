@@ -1,5 +1,5 @@
-// lit windows, lamps, embers and flames of the modelled maps: palette colour lit as ever plus its own light, strong enough to bloom; grows with distance so far windows read, comes through the haze, can flicker
-// independent of any material keyword (URP Lit's _EMISSION is dropped from a material whose GI flags say none)
+// lit windows, lamps, embers: palette colour plus own light that blooms; grows with distance, can flicker
+// independent of material keywords (URP Lit's _EMISSION is dropped when GI flags say none)
 Shader "CarParty/Map Glow"
 {
     Properties

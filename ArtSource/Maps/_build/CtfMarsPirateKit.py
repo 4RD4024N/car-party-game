@@ -1,5 +1,5 @@
-# Shared modelling helpers of the capture-the-flag fields Mars Üssü and Korsan Koyu (CtfMarsMap.py, CtfPirateMap.py):
-# the mesh builders of the paint arenas (PaintIceLake.py), a terrain triangulator over named regions, the FBX export.
+# Shared helpers of the CTF fields Mars Üssü and Korsan Koyu (CtfMarsMap.py, CtfPirateMap.py):
+# mesh builders, a terrain triangulator over named regions, the FBX export.
 # Blender (x, y, z) is Unity (-x, z, -y): red's half (Unity -X) is Blender +x.
 import sys, os, math, random, bisect
 
@@ -358,7 +358,6 @@ def strata_rock(mb, cx, cy, z0, r, h, rnd, bands, cap, n=10, levels=None, lean=(
     mb.face(rings[-1], cap, hint=UP)
     return [(p[0], p[1]) for p in rings[0]]
 
-# export
 
 def export_fbx(path):
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]

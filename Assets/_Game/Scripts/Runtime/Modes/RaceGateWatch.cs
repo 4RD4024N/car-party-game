@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Any machine: follows one car along a track's centre line and tells when it has driven past the gate it was due at without going
-    /// through. Reads only what every machine has: the track, the gates passed (ModeValue) and where the car is.
-    /// </summary>
+    /// <summary>Any machine: tells when a car drove past the gate it was due at without going through, from the track, gates passed (ModeValue) and its position</summary>
     public class RaceGateWatch
     {
         const float PastBy = 14f;         // metres beyond the gate before it counts as missed

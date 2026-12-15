@@ -71,7 +71,6 @@ namespace CarParty.EditorTools
             var arena = root.transform.Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("ARENA_")) ?? root.transform;
             new GameObject(SumoRoofStampPrefix + SumoRoofStamp());
 
-            // one arena, no King of the Hill ring (the cross had none)
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -123,7 +122,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // lit windows, streets, lamps and beacons emissive; the modelled sky dome, clouds and sun disc are not drawn (the sky is DriftAtmosphere's); nothing far casts a shadow
         static void SumoRoofLook(Transform root)
         {
             var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath);
@@ -172,7 +170,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // evening: peach sun, golden-hour sky, haze thin enough to see the city 600 m out
             root.gameObject.AddComponent<DriftAtmosphere>().Within(1100f).ClearToSky().Sky(SkyStyle.GoldenHour).Configure(SumoRoofSun, new Color(1f, 0.74f, 0.58f), 1.3f,
                 new Color(0.93f, 0.56f, 0.45f), 0.0006f, new Color(0.55f, 0.36f, 0.6f),
                 new Color(0.56f, 0.46f, 0.78f), new Color(1f, 0.6f, 0.42f), new Color(0.26f, 0.22f, 0.36f), 1.0f);
@@ -221,7 +218,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        // flat amber lamp face for the blinking beacons
         static Material SumoRoofAmber()
         {
             string path = $"{Root}/Art/Arenas/Palette_SumoRoof_Amber.mat";
@@ -242,7 +238,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // helicopter body (rotors under it) goes under a pivot at MK_ROOF_HELI that flies it round
         static void SumoRoofHelicopterRig(Transform arena)
         {
             var body = arena.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "DECO_SumoRoof_heli");

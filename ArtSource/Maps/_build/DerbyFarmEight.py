@@ -3,14 +3,13 @@
 # parts for DerbyMode.DerbyFarmEight.cs and DerbyFarmEightLayout.cs (same numbers)
 # run: blender -b --factory-startup --python ArtSource/Maps/_build/DerbyFarmEight.py
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X, Blender +Y = Unity +Z once ArenaKit.Dress has turned the model.
-# The old farm's barn, silo, fence, bale, stand, flag, light and tractor (DerbyFarm*) are reused as they are.
 import bpy, math, os, sys, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Party", "_build"))
 import build_bomb_factory as F  # noqa: E402
-import build_derby_redlight_themes as T  # noqa: E402  (Deck, blob, rect, ribbon)
+import build_derby_redlight_themes as T  # noqa: E402
 
 A = F.A
 b2, cyl, beam, pprism, revolve = F.b2, F.cyl, F.beam, F.pprism, F.revolve
@@ -84,7 +83,7 @@ def teardrop(sign, n=28):
 
 
 def floor(mb):
-    # 160 x 88 x 1: grass, the figure-8 of churned mud, ruts along both loops, puddles and straw. Decals end exactly at the top.
+    # 160 x 88 x 1: grass, mud figure-8, ruts, puddles, straw. Decals end exactly at the top.
     j = J(811)
     XH, YH = 80.0, 44.0
     IN = 2.0
@@ -326,7 +325,7 @@ def infield_silo(mb):
 
 
 def mill(mb):
-    # 3.96 x 3.96+ x 13.42: a farm wind pump: four splayed legs and bracing up to a platform and a head with a tail vane (to -Y);
+    # 3.96 x 3.96+ x 13.42: wind pump, tail vane to -Y;
     # the wheel (DerbyFarmEightMillRotor) turns in front of the head, on +Y, 13.06 m up.
     w0, w1 = 1.8, 0.42
     H1 = 12.0
@@ -358,7 +357,7 @@ def mill(mb):
 
 
 def mill_rotor(mb):
-    # 6 x 0.42 x 6: the wheel: a ring of angled blades on two hoops, a red tip here and there. Round its middle, in the X-Z plane.
+    # 6 x 0.42 x 6: the wheel: angled blades on two hoops, in the X-Z plane round its middle.
     R0, R1 = 0.95, 3.0
     n = 12
     for k in range(n):
@@ -411,7 +410,7 @@ def crow(mb):
 
 
 def sign(mb):
-    # 2.2 x 0.34 x 3.7: a crossing sign: a post, a red-and-white crossbuck, a yellow warning plate. Same both sides.
+    # 2.2 x 0.34 x 3.7: crossing sign, same both sides.
     b2(mb, -0.3, 0.3, -0.17, 0.17, 0, 0.14, STONE_D, top=STONE, skip=("-z",))
     b2(mb, -0.09, 0.09, -0.09, 0.09, 0.14, 3.7, WOOD_D, top=WOOD_L, skip=("-z",))
 
@@ -430,7 +429,7 @@ def sign(mb):
 
 
 def land(mb):
-    # 900 x 900 x 46: a patchwork of fields, hedges and lanes, hills on the rim, a few far farmsteads. Flat at z 0 well past the
+    # 900 x 900 x 46: fields, hedges, lanes, rim hills, far farmsteads. Flat at z 0 well past the
     # arena; props stand on it. No bottom, no collider (nobody gets there).
     j = J(833)
     C = 30.0

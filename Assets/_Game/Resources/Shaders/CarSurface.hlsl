@@ -1,4 +1,4 @@
-// shared by the car's shaders (paint, glass, tyres): noise, car space, road grime, cracks, bump
+// shared by the car shaders: noise, car space, road grime, cracks, bump
 #ifndef CARPARTY_CAR_SURFACE
 #define CARPARTY_CAR_SURFACE
 
@@ -28,8 +28,8 @@ float3 Hash33(float3 p)
 
 float Hash1(float n) { return frac(sin(n * 127.1) * 43758.5453); }
 
-// car space in metres (x right, y up from the tyre bottoms, z forward) from frame (CarDirt's _DirtFrame), so marks sit alike on every part
-// a material nobody gave the frame falls back to object space
+// car space in metres (x right, y up from tyre bottoms, z forward) from CarDirt's _DirtFrame
+// a material without the frame falls back to object space
 void CarSpace(float4x4 frame, float3 positionWS, float3 positionOS, float3 normalWS, out float3 p, out float3 n)
 {
     if (frame._m33 > 0.5)
@@ -44,7 +44,7 @@ void CarSpace(float4x4 frame, float3 positionWS, float3 positionOS, float3 norma
     }
 }
 
-// cracked glass: cell edges in object space, 1 on a crack. centre: where they start (w: radius in object units)
+// cracked glass: cell edges in object space, 1 on a crack; centre.w is radius in object units
 float Cracks(float3 positionOS, float scale, float4 centre)
 {
     float3 p = positionOS * scale;
@@ -68,7 +68,7 @@ float Cracks(float3 positionOS, float scale, float4 centre)
     return saturate(max(edge, ray * 0.7) * spread);
 }
 
-// one drop per cell at most, kept clear of the cell walls so no neighbour is needed. chance 0..1 of a cell holding one
+// at most one drop per cell, kept off the walls; chance 0..1
 float Drops(float3 q, float chance)
 {
     float3 cell = floor(q);
@@ -81,14 +81,13 @@ float Drops(float3 q, float chance)
 
 struct GrimeLayers
 {
-    float cover;  // how much of the surface is hidden, 0..1
-    float wet;    // caked mud still dark and shiny
-    float fine;   // grain, for the colour
+    float cover;
+    float wet;
+    float fine;
     float height; // m, for the bump
 };
 
-// road grime in car space from dirt 0..1: a dust film first (thicker on up and back facing panels, combed backwards by the wind),
-// then spray thrown up from the wheels as drops, then mud caked on from the sills up, wet in the middle and dry at its edge
+// road grime in car space from dirt 0..1: dust film, wheel spray drops, mud caked from the sills up
 GrimeLayers Grimed(float3 p, float3 n, float dirt)
 {
     float broad = Noise3(p * 1.6 + 11.7);
@@ -103,7 +102,6 @@ GrimeLayers Grimed(float3 p, float3 n, float dirt)
     float top = lerp(0.04, 0.55, dirt) + (broad - 0.5) * 0.25 + rear * 0.15 * dirt;
     float cake = smoothstep(0.0, 0.12, top - p.y + (mid - 0.5) * 0.14) * smoothstep(0.02, 0.2, dirt);
 
-    // thins out with height above the mud; drops are stretched back and down
     float over = saturate(1.0 - (p.y - top) / 0.65);
     float chance = dirt * over * over * (0.55 + 0.45 * rear);
     float3 q = p * float3(1.0, 0.7, 0.55);
@@ -117,7 +115,6 @@ GrimeLayers Grimed(float3 p, float3 n, float dirt)
     return g;
 }
 
-// dry dirt is paler and greyer than the wet mud it came from
 half3 DryDirt(half3 dirtColour)
 {
     return lerp(dirtColour, dot(dirtColour, half3(0.299, 0.587, 0.114)).xxx, 0.25) * 1.25 + 0.04;
@@ -128,7 +125,7 @@ half3 GrimeColour(GrimeLayers g, half3 dirtColour)
     return lerp(DryDirt(dirtColour), dirtColour * 0.55, g.wet) * (0.85 + 0.3 * g.fine);
 }
 
-// normal bent by a height field (m) from its screen derivatives: no tangents needed
+// normal bent by a height field (m) from screen derivatives, no tangents needed
 float3 Bump(float3 n, float3 positionWS, float height)
 {
     float3 dpx = ddx(positionWS), dpy = ddy(positionWS);

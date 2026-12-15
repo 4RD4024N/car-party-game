@@ -282,7 +282,6 @@ def make_hedge(out, seed=11):
     # hollows near the base: where the leaves stop, per column (metres)
     n1 = fbm((4, S), beta=2.4, seed=seed + 1, wl_max=420, wl_min=120)[0]
     hollow = 0.36 + 0.85 * np.clip((n1 - 0.38) * 2.2, 0.0, 1.0) ** 1.4
-    # dark earth and the stems behind the leaves
     rows = np.arange(S)[:, None] / PPM
     soil = smooth(0.75, 0.0, rows) * np.ones((1, S), np.float32)
     grain = fbm((S, S), beta=1.6, seed=seed + 2, wl_max=40, wl_min=2)
@@ -336,7 +335,6 @@ def make_hedge(out, seed=11):
             rng.bit_generator.state = st  # the copy is the same sprig
             sprig(cv, bank, rng, x, yy, d, tip=tip)
     rgb = cv.rgb
-    # contact darkening up the base band; the bottom rows (behind the plinth) go back to plain leaf colour
     z = rows
     ao = 0.5 + 0.5 * smooth(0.28, 1.55, z)
     ao = lerp(1.0, ao, smooth(0.04, 0.2, z))
@@ -607,7 +605,6 @@ def make_stone(out, seed=37):
     yy = (np.arange(S, dtype=np.float32)[:, None] + 0.5) / PPM  # metres up
     xx = (np.arange(S, dtype=np.float32)[None, :] + 0.5) / PPM
     wob = (fbm((S, S), beta=1.8, seed=seed + 1, wl_max=70, wl_min=4) - 0.5) * 0.022
-    # courses: plinth (one), dressed (one, long stones), ashlar (twelve)
     edges = [0.0, 0.5, 1.0] + [1.0 + STONE_COURSE * (i + 1) for i in range(12)]
     dist_h = np.full((S, 1), 9.0, np.float32)
     for e in edges:
@@ -722,11 +719,9 @@ def make_trim(out, seed=71):
         x, y, w, h = TRIM[name]
         rgb[y:y + h, x:x + w] = col
 
-    # wrought iron: flat dark green paint
     col = np.zeros((q, q, 3), np.float32)
     col[:] = (0.1, 0.12, 0.11)
     put("iron", col)
-    # oak slats: four planks, grain along x
     g = fbm((q, q), beta=1.6, seed=seed + 3, wl_max=400, wl_min=2, sx=10.0)
     yy = np.arange(q, dtype=np.float32)[:, None] * np.ones((1, q), np.float32)
     plank = np.floor(yy / 128.0)
@@ -735,11 +730,9 @@ def make_trim(out, seed=71):
     col = lerp(np.array((0.3, 0.22, 0.15), np.float32), np.array((0.52, 0.4, 0.27), np.float32), g[..., None]) * tone[..., None]
     col *= (0.45 + 0.55 * gap)[..., None]
     put("wood", col)
-    # polished brass
     br = fbm((q, q), beta=1.0, seed=seed + 6, wl_max=40, wl_min=2, sy=12.0)
     col = np.array((0.78, 0.6, 0.26), np.float32) * (0.95 + 0.1 * br[..., None])
     put("brass", col)
-    # still dark water
     a = fbm((q, q), beta=2.4, seed=seed + 7, wl_max=300, wl_min=20)
     col = lerp(np.array((0.06, 0.13, 0.12), np.float32), np.array((0.14, 0.25, 0.22), np.float32), a[..., None])
     put("water", col)

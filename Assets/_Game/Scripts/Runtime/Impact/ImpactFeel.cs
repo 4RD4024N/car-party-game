@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Impact
 {
-    /// <summary>How a hit feels to the player in it (docs/IMPACT_PLAN.md section 8): camera shake by energy, lens widening on a crash, gamepad rumble. Local player only; spectating gets half and no rumble.</summary>
+    /// <summary>How a hit feels to the player in it: camera shake, lens widening on a crash, rumble. Spectating gets half and no rumble</summary>
     public static class ImpactFeel
     {
         public enum Viewer
@@ -55,7 +55,7 @@ namespace CarParty.Impact
             }
         }
 
-        /// <summary>Trauma e adds to camera shake: 0 for a touch, then by equivalent speed. The shake shows its square (CameraShake), so in proportion to the speed a light hit was lost: the power makes what shows rise about evenly.</summary>
+        /// <summary>Trauma e adds to camera shake: 0 for a touch. CameraShake shows its square, so the power evens out what shows</summary>
         public static float Shake(in ImpactEvent e) =>
             e.Tier == ImpactTier.Touch ? 0f : Mathf.Pow(Mathf.Clamp01(e.equivalent / 25f), 0.6f);
 

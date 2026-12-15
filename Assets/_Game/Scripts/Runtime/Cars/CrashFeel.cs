@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>
-    /// How hard a crash throws a car about, from its closing speed: nothing changes for the nudges of close racing, a hard
-    /// hit lifts and tips the body more, bounces off walls and, for a moment, leaves the car to its tyres (the steering help
-    /// would take the crash's spin for a mistake and stop it at once).
-    /// </summary>
+    /// <summary>How hard a crash throws a car about, from its closing speed</summary>
     public static class CrashFeel
     {
         // m/s closing: racing contact up to the first, as hard as it gets from the second

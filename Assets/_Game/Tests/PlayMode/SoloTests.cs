@@ -129,7 +129,7 @@ namespace CarParty.Tests
             chaser.Teleport(edge - dir * 4f + Vector3.up * 0.6f, Quaternion.LookRotation(dir));
             faller.Teleport(edge + dir * 2.5f + Vector3.up * -0.5f, Quaternion.LookRotation(dir));
             yield return new WaitForFixedUpdate();
-            faller.Car.Body.isKinematic = true; // held there, going over for good
+            faller.Car.Body.isKinematic = true;
             for (float t = 0f; t < 3f; t += Time.deltaTime) yield return null;
             Vector3 at = chaser.transform.position;
             Debug.Log($"[SoloTests] sumo chaser at {at}, edge {edge}, floor {floor}");

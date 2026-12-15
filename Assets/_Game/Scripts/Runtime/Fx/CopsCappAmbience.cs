@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// Kapadokya's life (Map_Cops_Capp), looks only: balloons, the tethered balloon, pigeons, beacon, candles, vent smoke. Timed on the server clock.
-    /// </summary>
+    /// <summary>Ambient life of Map_Cops_Capp (balloons, pigeons, candles, smoke). Looks only, on the server clock.</summary>
     public class CopsCappAmbience : MonoBehaviour
     {
         [SerializeField] Transform[] balloons = System.Array.Empty<Transform>();

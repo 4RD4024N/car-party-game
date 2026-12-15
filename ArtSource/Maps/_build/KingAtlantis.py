@@ -150,7 +150,6 @@ def plaza_side(mb, k):
             m.face([(xa, p[0], p[1]), (xb, p[0], p[1]), (xb, q[0], q[1]), (xa, q[0], q[1])], MARBLE2, hint=(0, 0, 1))
         quad_y(m, 11.5, xa, xb, -3.0, -1.8, "#A89F8C", -1)
         quad_y(m, 25.0, xa, xb, 0.0, 1.2, "#A89F8C", 1)
-    # a corner post with a ball would pass the top: the post's cap is the model's highest line
     F.b2(m, 24.0, 25.0, 24.0, 25.0, 0.0, 1.2, "#CFC8B6", top=GOLD, skip=("-z",))
 
 
@@ -311,7 +310,6 @@ def temple(mb):
         for x in (7.0, 13.0):
             xa, xb = sxr(x - 0.5, x + 0.5)
             T(mb, xa, xb, 83.15, 83.4, 0.0, 6.1, MARBLE2, skip=("-y", "-z"))
-    # the halves of the back wall meet at x = 0 face to face, so one more block covers the join (niche frame)
     T(mb, -4.0, 4.0, 82.9, 83.4, 0.0, 9.0, "#CFC8B6", skip=("-y", "-z"))
     T(mb, -3.0, 3.0, 82.75, 82.9, 0.6, 8.0, TEAL, skip=("-y",))
     T(mb, -4.0, 4.0, 83.4, 84.0, 6.9, 9.0, "#BDB5A2", skip=("-z", "+y"))
@@ -451,7 +449,6 @@ def arch(mb):
         if i + 1 == 8 or i == 10:
             p, q, s = (b, c, 1) if i + 1 == 8 else (a, d, -1)
             mb.face([(p[0], -1.2, p[1]), (q[0], -1.2, q[1]), (q[0], 1.2, q[1]), (p[0], 1.2, p[1])], "#8A8270", hint=(s, 0, 0.3))
-    # keystone makes the top line exactly 9.0
     F.b2(mb, -0.9, 0.9, -0.9, 0.9, 8.6, 9.0, GOLD, skip=("-z",))
 
 

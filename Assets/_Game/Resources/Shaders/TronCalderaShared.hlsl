@@ -1,8 +1,6 @@
-// shared by the Volcano Caldera shaders (TronCaldera*.shader): textureless noise, the lava, and the depth, normals and shadow
-// passes of the opaque ones (they read nothing of the material, so they batch whatever its properties are).
-// The noise comes round every CALDERA_TILE cells. A drift is wrapped with CalderaLoop before it is added to coordinates, so a
-// long session never runs it out of float precision; for that to show no jump, every scale between the drift and a noise is a
-// multiple of 1/8 (CalderaLoop's length times it is then whole tiles).
+// shared by the Volcano Caldera shaders (TronCaldera*.shader): textureless noise, the lava, and the depth/normals/shadow passes of the opaque ones
+// the noise tiles every CALDERA_TILE cells; drifts go through CalderaLoop to keep float precision, so every scale between a drift
+// and a noise must be a multiple of 1/8 for the loop to show no jump
 #ifndef CARPARTY_TRON_CALDERA_SHARED_INCLUDED
 #define CARPARTY_TRON_CALDERA_SHARED_INCLUDED
 
@@ -47,7 +45,7 @@ float CalderaNoise(float2 p)
                 lerp(CalderaHash(float2(a.x, b.y)), CalderaHash(b), u.x), u.y);
 }
 
-// noise round a circle, without a seam: around is 0..1 round it, cut into cells (a whole number); up as in CalderaNoise
+// seamless noise round a circle: around 0..1 cut into whole cells; up as in CalderaNoise
 float CalderaNoiseRound(float around, float cells, float up)
 {
     float2 p = float2(frac(around) * cells, up);
@@ -59,14 +57,11 @@ float CalderaNoiseRound(float around, float cells, float up)
                 lerp(CalderaHash(float2(x0, y1)), CalderaHash(float2(x1, y1)), u.x), u.y);
 }
 
-// Lava: plates of cooled crust on the melt, the melt showing white-hot in the joints between them.
-// p: where, a plate about one unit across, already moved with the flow. still: the same place not moved; the wide patches
-// where the crust has broken up stay there while the plates drift through. t: seconds. open: how much is bare melt, 0..1.
-// Returns the heat (0.1 to 0.4 on a plate, 0.55 to 0.9 on bare melt, 1 in the joints round a plate); grain is the crust's own
-// shade, 0..1.
+// lava: crust plates on the melt, white-hot in the joints. p: place (plate about 1 unit, already moved with the flow)
+// still: same place unmoved (broken-crust patches stay while plates drift); t: seconds; open: bare melt 0..1
+// returns heat (0.1-0.4 plate, 0.55-0.9 melt, 1 in joints); grain is the crust shade 0..1
 half CalderaLava(float2 p, float2 still, float t, half open, out half grain)
 {
-    // bent by a slow noise so the plates are no honeycomb
     float2 bend = float2(CalderaNoise(p * 0.375 + 11.3), CalderaNoise(p * 0.375 + 47.9)) - 0.5;
     float2 q = p + bend * 1.1;
     float2 i = floor(q), f = frac(q);
@@ -77,14 +72,13 @@ half CalderaLava(float2 p, float2 still, float t, half open, out half grain)
     {
         float2 cell = float2(x, y);
         float2 h = CalderaHash2(CalderaCell(i + cell));
-        // a plate's middle wanders, so plates grow, shrink and part
         float2 to = cell + 0.5 + 0.36 * sin(t * 0.3 + h * 6.2831853) - f;
         float d = dot(to, to);
         if (d < nearest) { second = nearest; nearest = d; own = h; }
         else if (d < second) { second = d; }
     }
     float joint = sqrt(second) - sqrt(nearest);
-    // far away a joint is thinner than a pixel: it is widened there, so it fades into the plates instead of glittering
+    // widen far joints so they fade into the plates instead of glittering
     float2 pixel = fwidth(p);
     half inside = smoothstep(0.03, 0.17 + saturate(max(pixel.x, pixel.y) * 2.0), joint);
 
@@ -94,14 +88,12 @@ half CalderaLava(float2 p, float2 still, float t, half open, out half grain)
 
     grain = CalderaNoise(p * 3.0 + 7.7);
     half melt = 0.55 + 0.35 * CalderaNoise(p * 1.25 + bend * 2.0 + 21.0) + 0.06 * (1.0 - inside);
-    // a plate: thick and cold or thin and still glowing through, each its own
     half plate = lerp(0.97, 0.08 + 0.22 * own.y * own.y + 0.1 * grain, inside);
     half heat = lerp(melt, plate, crusted);
     heat *= 0.88 + 0.12 * sin(t * 1.3 + field * 12.0);
     return saturate(heat);
 }
 
-// crust in its own colour; the melt in hot, redder where it is cooler, with a paler core where it is hottest
 half3 CalderaLavaColor(half heat, half grain, half3 hot, half3 crust, half glow)
 {
     half3 core = hot * 0.5 + half3(0.5, 0.42, 0.2);

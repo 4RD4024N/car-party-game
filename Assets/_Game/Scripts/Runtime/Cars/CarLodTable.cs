@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Copies of the car models' meshes with Mesh LOD levels (made by the editor upkeep, PrototypeBuilder.CarLods.cs),
-    /// for cars that only stand about: the parking lots' parked cars. Driven cars keep their own meshes (damage and
-    /// breakaway rewrite their triangles).</summary>
+    /// <summary>Mesh LOD copies of the car models (PrototypeBuilder.CarLods.cs) for parked cars; driven cars keep their own meshes</summary>
     public sealed class CarLodTable : ScriptableObject
     {
         public const string ResourceName = "CarLods";

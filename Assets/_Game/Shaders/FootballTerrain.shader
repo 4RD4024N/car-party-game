@@ -1,5 +1,4 @@
-// far ground of the football maps: flat ground, slopes and low ground blended per pixel from slope and height,
-// broken up by a grain texture; lit by sun and sky only
+// far ground: flat, slope and low ground blended per pixel by slope and height, lit by sun and sky only
 Shader "CarParty/Football Terrain"
 {
     Properties

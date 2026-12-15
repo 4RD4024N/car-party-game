@@ -174,7 +174,6 @@ def canopy_z(x):
 def stand_common(mb):
     # 12 x 40 x 15: seats rise to -X, front +X (toward the field). Stands on the land, 2 m under the field's floor.
     Y = 20.0
-    # solid dark underneath, so it does not read as see-through scaffold
     F.b2(mb, -3.85, 4.9, -19.75, 19.75, 0, 3.7, WOOD_K, skip=("-z",))
     for k in range(TIERS):
         f, t = tier_front(k), tier_top(k)

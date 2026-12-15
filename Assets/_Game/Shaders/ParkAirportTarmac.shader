@@ -1,4 +1,4 @@
-// apron, taxiways and runway beyond the airport car park's fence, seen far and low on a hot day: poured slabs, bleached patches, rubber and oil smears, and a heat mirage at glancing looks
+// far apron, taxiways and runway of the airport car park: slabs, bleached patches, rubber and oil smears, heat mirage at glancing looks
 // nobody drives on it; built like Map Glow (same includes and depth passes)
 Shader "CarParty/Park Airport Tarmac"
 {

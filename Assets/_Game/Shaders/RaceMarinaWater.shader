@@ -1,8 +1,6 @@
-// Marina Gecesi's harbour at night: calm dark water with a slow swell and fine ripples, the dusk sky mirrored at a glancing
-// look, the far shore's lit windows smeared into wavering streaks by the ripples, glints of the sun, the floodlights and the
-// cars' lamps (URP's lighting on a glossy surface), the quay's foot showing through where it is shallow and a thin lap of
-// foam against it. Drawn after the opaque scene (reads its depth and colour, writes depth, no blending). Far off the ripples
-// calm and the windows blur to a glow, so the water does not glitter or beat against the pixels.
+// Marina harbour at night: dark water with swell and ripples, mirrored far shore, glints of sun, floodlights and lamps,
+// shallows and foam at the quay. Drawn after the opaque scene (reads its depth and colour, writes depth, no blending);
+// ripples calm and windows blur far off so it does not glitter or beat against the pixels
 Shader "CarParty/Race Marina Water"
 {
     Properties
@@ -64,12 +62,11 @@ Shader "CarParty/Race Marina Water"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
 
-            // the far shore mirrored: towers of lit windows standing on the horizon all round (a reflected direction's
-            // azimuth and height above the horizon); `blur` (rad) softens the windows to the towers' glow
+            // far shore mirrored: lit window towers all round the horizon; `blur` (rad) softens them
             float3 FarShore(float azimuth, float elevation, float blur)
             {
                 if (elevation < 0.0) return 0;
-                const float towers = 160.0;                         // round the whole horizon
+                const float towers = 160.0;
                 float column = floor(azimuth / 6.2831853 * towers);
                 float2 kind = MapHash22(float2(column, 4.1));
                 float top = _CityHeight * (0.15 + 0.85 * kind.x * kind.x) * step(0.3, kind.y);
@@ -94,7 +91,7 @@ Shader "CarParty/Race Marina Water"
                 float wind = radians(_WindAngle);
                 float2 drift = float2(cos(wind), sin(wind));
 
-                // a slow swell of three long waves and two drifting layers of ripples; the ripples calm with distance
+                // three long swells and two drifting ripple layers; ripples calm with distance
                 float2 swell = 0;
                 [unroll] for (int i = 0; i < 3; i++)
                 {
@@ -114,7 +111,6 @@ Shader "CarParty/Race Marina Water"
                 float2 slope = swell * _SwellStrength + ripple * (_RippleStrength * lerp(0.2, 1.0, calm));
                 float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
 
-                // what lies under: the scene's depth and colour, bent a little by the ripples where the water is deep enough
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 float surfaceEye = LinearEyeDepth(input.positionCS.z, _ZBufferParams);
                 float rawStraight = SampleSceneDepth(screenUV);
@@ -128,12 +124,10 @@ Shader "CarParty/Race Marina Water"
                 float thickness = max(LinearEyeDepth(rawBed, _ZBufferParams) - surfaceEye, 0.0);
                 half3 scene = SampleSceneColor(bedUV);
 
-                // the water itself under URP's lighting: its dark body, the sky's reflection, the lamps' and the sun's glints
                 float deep = 1.0 - exp(-depth / max(_DepthFade, 0.01));
                 float3 body = lerp(_ShallowColor.rgb, _BaseColor.rgb, deep);
                 half3 colour = MarinaLitNoFog(input, n, v, (half3)body, 0, (half)_Smoothness, 1, (half3)0);
 
-                // the far shore and its glow, mirrored at a glancing look
                 float nv = saturate(dot(n, v));
                 float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
                 float3 r = reflect(-v, n);
@@ -144,12 +138,10 @@ Shader "CarParty/Race Marina Water"
                 float3 glow = _HorizonGlow.rgb * exp(-max(elevation, 0.0) / max(_CityHeight * 0.8, 0.01));
                 colour += (half3)((shore + glow) * fresnel);
 
-                // see into it where it is shallow, the quay's foot through it
                 float murk = 1.0 - exp(-thickness / max(_Clarity, 0.01));
                 half3 under = scene * lerp(float3(1, 1, 1), _ShallowColor.rgb * 3.0, saturate(depth * 2.0));
                 colour = lerp(under, colour, saturate(max(murk, fresnel)));
 
-                // a thin lap of foam against the shore and the quay
                 float shoreLine = saturate(1.0 - depthStraight / max(_FoamWidth, 0.01));
                 float lap = sin(depthStraight / max(_FoamWidth, 0.01) * 6.0 - _Time.y * 1.6 + a0 * 4.0) * 0.5 + 0.5;
                 float foam = smoothstep(0.55, 0.75, shoreLine * (0.6 + 0.4 * lap) + (b0 - 0.5) * 0.3) * _Foam;

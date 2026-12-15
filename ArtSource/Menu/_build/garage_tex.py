@@ -11,7 +11,6 @@ OUT = None
 TEXTURE_FILES = []
 
 
-# ---------------------------------------------------------------- helpers
 def vnoise(h, w, cy, cx, seed, tile=False):
     r = np.random.default_rng(seed)
     cy, cx = max(1, int(cy)), max(1, int(cx))
@@ -91,7 +90,6 @@ def normal_map(height, px_u, px_v, gain=1.0, tile=True):
     return n
 
 
-# ---------------------------------------------------------------- floor
 def tex_floor():
     W = H = 2048
     px, pz = 2 * ROOM_X / W, (ROOM_Z1 - ROOM_Z0) / H
@@ -100,34 +98,28 @@ def tex_floor():
     n1 = fbm(H, W, 5, 5, 11)
     img = np.empty((H, W, 3))
     img[:] = hexc("#8A857E")[None, None, :] * (0.92 + 0.1 * (n1 - 0.5))[..., None]
-    # saw-cut joints
     joint = np.zeros((H, W))
     for xj in (-3.5, 3.5):
         joint = np.maximum(joint, np.clip(1 - np.abs(X - xj) / 0.011, 0, 1) * np.ones_like(Z))
     for zj in (-1.6, 3.9):
         joint = np.maximum(joint, np.clip(1 - np.abs(Z - zj) / 0.011, 0, 1) * np.ones_like(X))
     img *= (1 - 0.6 * joint)[..., None]
-    # ---- painted lines
     yel = hexc("#C99A1C")
     bx, bz0, bz1, lw = 2.6, -3.3, 3.5, 0.1
     inside_o = (np.abs(X) <= bx) & (Z >= bz0) & (Z <= bz1)
     inside_i = (np.abs(X) <= bx - lw) & (Z >= bz0 + lw) & (Z <= bz1 - lw)
     blend(img, (inside_o & ~inside_i).astype(float), yel)
-    # door line
     blend(img, ((np.abs(Z - 5.55) < 0.05) & (np.abs(X) < 1.6)).astype(float), hexc("#D9D2C0"))
-    # hatching round the lift's control column
     hatch = (np.abs(X + 2.415) < 0.42) & (np.abs(Z) < 0.45)
     stripe = (np.mod((X * np.sign(X) + Z) / 0.14, 1.0) < 0.5)
     blend(img, (hatch & stripe).astype(float), yel)
     blend(img, (hatch & ~stripe).astype(float), hexc("#1F1E1C"))
-    # a walkway along the right wall to the exit: two thin green lines
     for xw in (5.05, 6.35):
         blend(img, ((np.abs(X - xw) < 0.035) & (Z > -2.6) & (Z < 5.2)).astype(float), hexc("#3E7A55"))
     return (save_png("T_GarageFloor", img, alpha=np.ones((H, W))),
             save_png("T_GarageFloor_N", normal_map(np.zeros((H, W)), px, pz), srgb=False))
 
 
-# ---------------------------------------------------------------- walls: painted blockwork, 5.6 x 5.4 m, tiles sideways
 WALL_TW, WALL_TH = 5.6, 5.4
 
 
@@ -157,7 +149,6 @@ def tex_wall():
     return (save_png("T_GarageWall", img), save_png("T_GarageWall_N", normal_map(height, px, py, 1.6)[::2, ::2], srgb=False))
 
 
-# ---------------------------------------------------------------- corrugated sheet: 1.2 m (6 ribs) x 4.9 m
 SHEET_TW, SHEET_TH = 1.2, 4.9
 
 
@@ -169,7 +160,6 @@ def tex_corrugated():
     t = np.mod(X, 0.2)
     rib = np.clip((0.0375 - np.abs(t - 0.1)) / 0.02, 0, 1)        # 35 mm crown, 20 mm flanks, the rest pan
     height = 0.03 * rib * np.ones_like(Y)
-    # fixings on every crown, in rows
     screws = np.zeros((H, W))
     for ys in (0.2, 1.4, 2.6, 3.8, 4.75):
         dd = np.sqrt((t - 0.1) ** 2 + (Y - ys) ** 2)
@@ -188,7 +178,6 @@ def tex_corrugated():
     return out
 
 
-# ---------------------------------------------------------------- pegboard: 1 m, holes every 25 mm
 def tex_pegboard():
     N = 512
     px = 1.0 / N
@@ -207,7 +196,6 @@ def tex_pegboard():
     return save_png("T_Pegboard", img), save_png("T_Pegboard_N", normal_map(height, px, px, 1.2), srgb=False)
 
 
-# ---------------------------------------------------------------- wood: 1.2 m, six boards along u
 def tex_wood():
     N = 1024
     v = ((np.arange(N) + 0.5) / N)[:, None]
@@ -233,7 +221,6 @@ def tex_wood():
     return out
 
 
-# ---------------------------------------------------------------- rug: 2:1, woven bands and diamonds
 def tex_rug():
     W, H = 512, 256
     yy, xx = np.mgrid[0:H, 0:W]
@@ -255,7 +242,6 @@ def tex_rug():
     return save_png("T_Rug", img)
 
 
-# ---------------------------------------------------------------- small normal-only tiles
 def tex_treadplate():
     N = 256
     size = 0.16
@@ -286,7 +272,6 @@ def tex_tyre():
     return save_png("T_TyreTread_N", normal_map(height, pu, pv, 1.0), srgb=False)
 
 
-# ---------------------------------------------------------------- whiteboard and posters (drawn shapes only)
 def stamp_line(img, pts, rad, col, alpha=1.0):
     H, W, _ = img.shape
     col = np.asarray(col)
@@ -334,7 +319,6 @@ def tex_board():
     for cx, cy, R, sx, harm, c in tracks:
         pts = loop_pts(cx, cy, R, sx, harm)
         stamp_line(img, pts, 3.2, hexc(c))
-        # start line: short bar across the track, and a chequer patch
         x, y = pts[0]
         stamp_line(img, [(x - 14 + i * 0.5, y) for i in range(57)], 2.6, hexc(c))
         for i in range(4):
@@ -343,12 +327,10 @@ def tex_board():
         for k in (300, 700, 1100, 1500, 1900):
             px, py = pts[k]
             disc(img, px + 12, py + 10, 5, hexc(c))
-    # bar chart, lower left
     for i, hgt in enumerate((60, 95, 75, 130, 110, 150)):
         rect(img, 70 + i * 34, 70, 92 + i * 34, 70 + hgt, hexc(("#1F4FB8", "#2D7F3E", "#C0261E")[i % 3]), 0.85)
     stamp_line(img, [(60 + t, 66) for t in range(230)], 2, hexc("#1C1C20"))
     stamp_line(img, [(60, 66 + t) for t in range(170)], 2, hexc("#1C1C20"))
-    # sticky notes and a photo, lower right
     for x0, y0, c in ((560, 40, "#F3DD6A"), (640, 70, "#9FD7F0"), (720, 36, "#F3A9B8")):
         rect(img, x0 + 4, y0 - 4, x0 + 74, y0 + 66, hexc("#BEBFBB"))
         rect(img, x0, y0, x0 + 70, y0 + 70, hexc(c))
@@ -372,7 +354,6 @@ def tex_posters():
     img = np.ones((H, W, 3))
     pw = W // 3
     yy, xx = np.mgrid[0:H, 0:pw]
-    # 1: sunset over a road
     p = np.empty((H, pw, 3))
     t = (yy / H)[..., None]
     p[:] = hexc("#F0873A") * (1 - t) + hexc("#47306E") * t
@@ -385,7 +366,6 @@ def tex_posters():
     dash = road & (np.abs(xx - pw / 2) < (200 - yy) * 0.03 + 1.5) & (np.mod(yy, 40) < 22)
     blend(p, dash.astype(float), hexc("#F2E6C0"))
     img[:, 0:pw] = p
-    # 2: a plain car shape with speed lines
     p = np.empty((H, pw, 3))
     p[:] = hexc("#2A8C8C")
     for k in range(7):
@@ -402,7 +382,6 @@ def tex_posters():
         blend(p, (d < 15).astype(float), hexc("#B9BDC0"))
     blend(p, ((yy > 150) & (yy < 156)).astype(float), hexc("#17171A"))
     img[:, pw:2 * pw] = p
-    # 3: circle, band and chequer
     p = np.empty((H, pw, 3))
     p[:] = hexc("#E9DFC9")
     blend(p, (np.sqrt((xx - pw * 0.55) ** 2 + (yy - 320) ** 2) < 105).astype(float), hexc("#C8332A"))

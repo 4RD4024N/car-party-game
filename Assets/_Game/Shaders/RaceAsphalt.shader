@@ -1,9 +1,7 @@
-// the countryside race tracks' road (Map_Race_Meadow, Valley, Summit): aggregate grain, old and newer asphalt in big drifts,
-// a rubbered racing line wandering across the road with tyre streaks along it, dust and loose bits off line at the edges,
-// rectangular repair patches with sealed seams, and tar-sealed cracks. With Paint on it is the paint laid on that asphalt
-// (edge lines, painted run-off): the same road showing through where it has chipped, rubbered where cars cross it.
-// UV0 is the track's metres (x across from the middle, y along); UV1.x runs 0..1 across the road. Everything finer than
-// a pixel fades to its average, so the road does not shimmer far off.
+// the countryside race tracks' road: grain, old and newer asphalt in big drifts, a rubbered racing line with tyre streaks,
+// dust and marbles off line, repair patches with sealed seams, tar-sealed cracks. With Paint on it is the paint laid on that asphalt
+// (edge lines, run-off): the road shows through where chipped, rubbered where cars cross it
+// UV0 is the track's metres (x across from the middle, y along); UV1.x runs 0..1 across the road
 Shader "CarParty/Race Asphalt"
 {
     Properties
@@ -78,11 +76,10 @@ Shader "CarParty/Race Asphalt"
 
                 float fp = RaceFootprint(p);
                 float near = RaceNear(p, _DetailFar);
-                float fine = RaceKeep(fp, 0.07) * near;     // stones
-                float small = RaceKeep(fp, 0.3) * near;     // streaks, seams, cracks
-                float mid = RaceKeep(fp, 1.5);              // patch edges, mottling
+                float fine = RaceKeep(fp, 0.07) * near;
+                float small = RaceKeep(fp, 0.3) * near;
+                float mid = RaceKeep(fp, 1.5);
 
-                // asphalt: newer and older laid in long drifts, mottled, the stones in it
                 float drift = MapFbm(float2(along * 0.012, across * 0.05) + w * 0.01 + 3.1);
                 float3 albedo = lerp(_Color.rgb, _ColorAged.rgb, saturate(drift * 1.4 - 0.35) * _Aged);
                 float mottle = lerp(0.5, MapNoise(w * 0.9 + 2.3), mid);
@@ -91,7 +88,7 @@ Shader "CarParty/Race Asphalt"
                 albedo *= (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.4 * _Grain);
                 albedo = lerp(albedo, _ColorAged.rgb * 1.5, pale * 0.35 * _Grain);
 
-                // repair patches: one chance in every 16 m, a box across part of the road, a darker sealed seam round it
+                // repair patches: one chance in every 16 m, a box across part of the road
                 float cellLen = 16.0;
                 float cell = floor(along / cellLen);
                 float2 h = MapHash22(float2(cell, 3.7));
@@ -106,11 +103,10 @@ Shader "CarParty/Race Asphalt"
                 float seam = saturate(repair - inner) * small;
                 albedo = lerp(albedo, _PatchColor.rgb * (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.25), inner);
 
-                // cracks, sealed with tar where the road is oldest
                 float crackZone = smoothstep(0.5, 0.7, MapFbm(w * 0.03 + 17.0)) * _Cracks * (1.0 - inner);
                 float crack = (1.0 - smoothstep(0.0, 0.035, MapCrack(w * 0.4 + 5.0))) * crackZone * small;
 
-                // the racing line wanders across the road lo corner to corner; rubber on it, two wheel tracks darker
+                // the racing line wanders across the road; two darker wheel tracks
                 float lineAt = 0.5 + (MapNoise(float2(along * 0.012, 1.7)) - 0.5) * 0.75 + (MapNoise(float2(along * 0.045, 4.3)) - 0.5) * 0.12;
                 float d = side - lineAt;
                 float onLine = exp(-d * d * 30.0);
@@ -122,7 +118,7 @@ Shader "CarParty/Race Asphalt"
                 streak = lerp(0.22, smoothstep(0.25, 0.6, streak), small) * _Streaks * (0.4 + 0.6 * onLine);
                 albedo *= 1.0 - 0.45 * rubber - 0.25 * streak;
 
-                // off the line: dust towards the edges, and loose rubber bits (marbles) just outside the line
+                // off line: dust towards the edges, marbles just outside the line
                 float edge = min(side, 1.0 - side);
                 float dusty = smoothstep(0.14, 0.0, edge) * (0.5 + 0.5 * MapNoise(w * 0.5)) * (1.0 - onLine) * _Dust;
                 albedo = lerp(albedo, _DustColor.rgb, dusty * 0.6);
@@ -133,7 +129,6 @@ Shader "CarParty/Race Asphalt"
 
                 float smoothness = _Smoothness * (0.85 + 0.3 * mottle) + 0.1 * rubber - 0.12 * dusty;
 
-                // paint on top: chipped to the asphalt in flakes, scuffed by tyres, dirtied at its edges
                 if (_Paint > 0.5)
                 {
                     float flake = MapNoise(w * 5.0 + 11.0) * 0.6 + MapNoise(w * 17.0) * 0.4;

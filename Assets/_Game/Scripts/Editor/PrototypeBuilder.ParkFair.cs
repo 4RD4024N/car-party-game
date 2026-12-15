@@ -13,7 +13,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>PARK USTASI's Map_Park_Fair: a fairground's car park at night, built from ParkFair.fbx with hall view, train rig and map links</summary>
+    /// <summary>PARK USTASI's Map_Park_Fair: night fairground car park from ParkFair.fbx, with hall view, train rig, map links</summary>
     public static partial class PrototypeBuilder
     {
         const int ParkFairVersion = 1;
@@ -24,13 +24,13 @@ namespace CarParty.EditorTools
         const string ParkFairStampPrefix = "ParkFair #";
         const int ParkFairWagons = 3;
 
-        // ParkingMode.center: its fall check and every map work round it
+        // ParkingMode.center: fall check and every map work round it
         static readonly Vector3 ParkFairOrigin = new(-1200f, 300f, 2400f);
 
         // ParkFair.py: fence's inner face (FENCE_R cos(pi / FENCE_N)), its sides, the field's edge, the roads a run-over car is put on, carriage spacing
         const float ParkFairFence = 53.94f, ParkFairField = 57f, ParkFairInnerRoad = 16.6f, ParkFairOuterRoad = 43f, ParkFairPitch = 5.2f;
         const int ParkFairFenceSides = 32;
-        // where the train stands in the saved scene (degrees round the track; the rig takes over in play)
+        // saved train position, degrees round the track; the rig takes over in play
         const float ParkFairTrainAt = -5f;
 
         // moonlight from behind the big wheel's shoulder
@@ -49,7 +49,7 @@ namespace CarParty.EditorTools
             return Hash128.Compute(hash + "|v" + ParkFairVersion).ToString().Substring(0, 10);
         }
 
-        /// <summary>Models present, scene missing or built from others / another version</summary>
+        /// <summary>Scene missing or stale against models or version</summary>
         public static bool ParkFairOutOfDate()
         {
             if (!File.Exists(ParkFairModelPath) || !File.Exists(ParkFairLocoPath) || !File.Exists(ParkFairWagonPath)) return false;
@@ -118,7 +118,7 @@ namespace CarParty.EditorTools
                 carousel);
             EditorUtility.SetDirty(rig);
 
-            // floor of the world: big trigger far below
+            // kill trigger far below
             var kill = new GameObject("KillVolume");
             kill.transform.SetParent(root.transform, false);
             kill.transform.position = ParkFairOrigin + Vector3.down * 30f;
@@ -142,7 +142,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {ParkFairScene} built: {bays} bays, {starts} starts, a train of {train.Length}.");
         }
 
-        // bays and starts from markers, one unbatched lamp a bay
+        // bays and starts from markers, one unbatched lamp per bay
         static void ParkFairHall(ParkingHallView hall)
         {
             var root = hall.transform;
@@ -174,7 +174,7 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(hall);
         }
 
-        // keeps everyone in: floor slab, a shell behind every side of the fence, sky lid
+        // keeps everyone in: floor slab, a shell behind each fence side, sky lid
         static void ParkFairCage(Transform root)
         {
             GameObject Box(string name, Vector3 local, Vector3 size, bool seen = false)
@@ -187,13 +187,13 @@ namespace CarParty.EditorTools
                 return go;
             }
 
-            // top just under the mesh floor, only matters to what got through it
+            // top just under the mesh floor, for what got through it
             Box("FloorSlab", new Vector3(0f, -2.03f, 0f), new Vector3(ParkFairField * 2f + 2f, 4f, ParkFairField * 2f + 2f), seen: true);
             const float T = 2f, H = 40f;
             float side = 2f * ParkFairFence * Mathf.Tan(Mathf.PI / ParkFairFenceSides) + 1.2f;
             for (int k = 0; k < ParkFairFenceSides; k++)
             {
-                // sides lie across every 11.25 degrees from the east: the same set mirrored, so Blender's handedness does not matter
+                // sides every 11.25 degrees from the east: the same set mirrored, so Blender's handedness does not matter
                 float a = k * 2f * Mathf.PI / ParkFairFenceSides;
                 var outward = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 var shell = Box("Shell", outward * (ParkFairFence + 0.05f + T * 0.5f) + Vector3.up * (H * 0.5f - 1f), new Vector3(side, H, T));
@@ -203,7 +203,7 @@ namespace CarParty.EditorTools
             Box("CeilingCollision", new Vector3(0f, 26f, 0f), new Vector3(ParkFairField * 2f + 4f, 2f, ParkFairField * 2f + 4f));
         }
 
-        // engine and carriages, each a kinematic body with its model under it, standing round the track from ParkFairTrainAt back
+        // engine and carriages: kinematic bodies with their model under, standing round the track from ParkFairTrainAt back
         static ParkFairRig.Car[] ParkFairTrain(Transform root, Vector3 centre, Vector3 trackA, Vector3 trackB)
         {
             float radius = (trackA - centre).magnitude;
@@ -236,7 +236,7 @@ namespace CarParty.EditorTools
             return cars;
         }
 
-        // bay lamp: plain lit and glowing, the hall view colours it by property block
+        // bay lamp: plain lit and glowing, hall view colours it by property block
         static Material ParkFairLampMaterial()
         {
             const string path = Root + "/Art/Arenas/Palette_ParkFair_BayLamp.mat";
@@ -257,7 +257,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        // CarParty/ParkFair Bulbs: where its wave starts, what it turns about, how it runs
+        // CarParty/ParkFair Bulbs: wave start, turn axis, run
         static Material ParkFairBulbs(string name, float glow, Vector3 centre, Vector3 axis, float radial, float swirl, float speed, float duty, float dim)
         {
             var m = MapShaderMaterial("ParkFair_Bulbs" + name, "CarParty/ParkFair Bulbs");
@@ -319,13 +319,13 @@ namespace CarParty.EditorTools
                 if (shines || lamps || flat || far) r.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            // clear night after rain: a faint blue moon, violet haze, the fair's own lamps do the rest
+            // clear night after rain: faint blue moon, violet haze, the fair's lamps do the rest
             root.AddComponent<DriftAtmosphere>().Within(650f).ClearToSky().Sky(SkyStyle.Night).Configure(ParkFairMoon, new Color(0.56f, 0.64f, 1f), 0.32f,
                 new Color(0.045f, 0.04f, 0.095f), 0.0019f, new Color(0.02f, 0.028f, 0.085f),
                 new Color(0.21f, 0.25f, 0.46f), new Color(0.25f, 0.21f, 0.34f), new Color(0.1f, 0.09f, 0.15f), 1f);
         }
 
-        // lanterns' warm pools, the strings' and the fence's softer light, coloured light off the booths and rides; returns the crossings' red (the rig's)
+        // lantern pools, softer string and fence light, coloured light off booths and rides; returns the crossings' red (the rig's)
         static Light[] ParkFairLights(Transform root)
         {
             var lights = new GameObject("Lights").transform;
@@ -352,7 +352,7 @@ namespace CarParty.EditorTools
                 .Select(m => Point("Crossing warning", m.position, new Color(1f, 0.16f, 0.08f), 18f, 24f)).ToArray();
         }
 
-        // numbers once more in the built scene: floor under starts and bays, lamps at the bays' heads, nothing but the train on the track
+        // re-check the built scene: floor, bay lamps, only the train on the track
         static void ParkFairValidate(ParkingHallView hall)
         {
             Physics.SyncTransforms();
@@ -383,10 +383,7 @@ namespace CarParty.EditorTools
         /// <summary>Batch entry (-executeMethod): builds the scene whatever its stamp says</summary>
         public static void ParkFairBatchBuild() => BuildParkFairScene();
 
-        /// <summary>
-        /// Batch entry (-executeMethod, with the graphics device): the scene built if out of date, then three stills (overview, driver's height, the crossing)
-        /// under the map's own night as it is in play, into Recordings/ParkFair. Nothing of it is saved.
-        /// </summary>
+        /// <summary>Batch entry (-executeMethod, needs graphics device): builds if stale, then three stills (overview, driver's height, crossing) into Recordings/ParkFair; nothing saved</summary>
         public static void ParkFairBatchStills()
         {
             if (ParkFairOutOfDate() || !File.Exists(ParkFairPath)) BuildParkFairScene();

@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>
-    /// Any machine: when each car was where along the race, so the gap between two cars is the time the one behind needs to reach
-    /// where the other already was. Reads only what every machine has (progress along the road); nothing of it goes over the network.
-    /// </summary>
+    /// <summary>Any machine: when each car was where along the race, so a gap is the time the one behind needs to reach where the other was; nothing is sent</summary>
     public class RaceTiming
     {
         const float SwapSettles = 0.5f; // after a swap, for this long (s) a car may still be seen where it was

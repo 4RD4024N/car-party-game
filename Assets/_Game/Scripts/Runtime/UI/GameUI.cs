@@ -377,8 +377,7 @@ namespace CarParty.UI
         static Button Btn(string text, Action onClick, params string[] classes)
         {
             var button = With(new Button(onClick) { text = text, focusable = false }, classes.Prepend("btn").ToArray());
-            // the big ones only: a band of light that crosses the button when the pointer comes onto it (USS moves it).
-            // Chips, swatches, steppers, tabs and the small buttons sit in rows and grids and stay still
+            // big buttons only get the light band on hover (USS moves it); small ones in rows stay still
             foreach (string c in classes)
                 if (c is "btn-small" or "chip" or "stepper" or "swatch" or "swatch-auto" or "tab" or "player-kick") return button;
             button.AddToClassList("btn--lively");

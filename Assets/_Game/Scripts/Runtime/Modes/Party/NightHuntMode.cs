@@ -9,9 +9,9 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>The night hunt: hunters (host's count, a van stands in for the model) catch hiders on a closed foggy map; free hiders score at time-up, else the hunters</summary>
-    // dark is the game: headlights and noise (throttle, speed, boost, horn) give a hider away; Muffle (left Ctrl) shuts the exhaust for MuffleSeconds, past empty it bangs and hunters see the car through walls
-    // village built in code on every machine (art keys "Haunt*"); night, fog, rings and outlines are each machine's own
+    /// <summary>Hunters catch hiders on a closed foggy map; free hiders score at time-up, else the hunters</summary>
+    // lights and noise give a hider away; Muffle (left Ctrl) shuts the exhaust, past empty it bangs and shows the car
+    // village built in code (art keys "Haunt*"); night, fog, rings, outlines per machine
     public partial class NightHuntMode : GameMode
     {
         public const string HunterBadge = "YARATIK";
@@ -20,7 +20,6 @@ namespace CarParty.Modes
 
         [Header("Village")]
         [SerializeField] Vector3 center = new(-1400f, 300f, 0f);
-        /// <summary>Half the village's width: the walls stand this far from the middle</summary>
         const float half = 160f;
 
         [Header("Rules")]
@@ -491,7 +490,7 @@ namespace CarParty.Modes
             hudWasCaught = caughtNow;
         }
 
-        // The local side only (who is who stays hidden).
+        // local side only, roles stay hidden
         public override void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
         {
             var local = NetworkPlayer.Local;
@@ -886,7 +885,7 @@ namespace CarParty.Modes
                 ArenaKit.LongBox(root, name, At(x, z, h * 0.5f), new Vector3(sx, h, sz), wall, "HauntChapelWall");
             Wall("ChapelWall_W", -w * 0.5f, 0f, t, l);
             Wall("ChapelWall_E", w * 0.5f, 0f, t, l);
-            // South front: a 7 m door in the middle; north back: a 4 m door.
+            // south front 7 m door, north back 4 m
             Wall("ChapelWall_SW", -w * 0.25f - 1.75f, -l * 0.5f, w * 0.5f - 3.5f, t);
             Wall("ChapelWall_SE", w * 0.25f + 1.75f, -l * 0.5f, w * 0.5f - 3.5f, t);
             Wall("ChapelWall_NW", -w * 0.25f - 1f, l * 0.5f, w * 0.5f - 2f, t);

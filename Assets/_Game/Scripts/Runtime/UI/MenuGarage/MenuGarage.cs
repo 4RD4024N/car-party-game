@@ -11,11 +11,7 @@ namespace CarParty.UI
 
     public enum GarageDisplay { Online, Settings, Stats, Tray1, Tray2, Tray3, Tray4 }
 
-    /// <summary>The garage the title menu lives in: MenuGarage.fbx (or a graybox with the same node names), standing at the
-    /// edge of the free-roam ground (Map_Ground) and of the room lobby (Map_Lobby) as a building of its own, walls solid to
-    /// cars. While the menu is up it lights itself (the sun and sky dimmed inside, a local reflection probe, warm lamps),
-    /// parks the player's car on its lift and runs its props: the roller and exit doors, the tool chest's drawers, the TV,
-    /// the trophy shelf, the screens the menu pages are drawn on. GameUI drives it (GameUI.MenuGarage.cs).</summary>
+    /// <summary>The title menu's garage (MenuGarage.fbx or a graybox): placed on the free-roam ground or lobby, lights itself, parks the car on its lift, runs the props. Driven by GameUI.MenuGarage.cs.</summary>
     public sealed partial class MenuGarage : MonoBehaviour
     {
         /// <summary>Nowhere to stand (no ground scene loaded): high above and away from everything.</summary>
@@ -43,7 +39,6 @@ namespace CarParty.UI
         {
             public Renderer renderer;
             public Material material;
-            // in the renderer's space
             public Vector3 corner, right, up, normal;
             public Transform hint;
             public float lean = 0.2f;
@@ -105,8 +100,7 @@ namespace CarParty.UI
         public bool OnFreeRoam => siteScene == "Map_Ground";
         public Bounds RoomBounds => new(transform.TransformPoint(roomLocal.center), Abs(transform.rotation * roomLocal.size));
 
-        /// <summary>The point held inside the room's walls, floor and roof, this far in from them (the camera never leaves
-        /// the garage on a move between stations).</summary>
+        /// <summary>The point held inside the room's walls, floor and roof, this far in.</summary>
         public Vector3 KeepInside(Vector3 world, float margin)
         {
             var p = transform.InverseTransformPoint(world);
@@ -222,7 +216,6 @@ namespace CarParty.UI
             return b;
         }
 
-        // in the garage's own space (it may stand turned on a map)
         Bounds LocalBounds(Transform node)
         {
             var world = BoundsOf(node);
@@ -261,9 +254,7 @@ namespace CarParty.UI
                     continue;
                 }
                 if (rimShader) hot.rim = new Material(rimShader) { name = "GarageHotspot_" + spot };
-                // the roller door is its own object beside the frame (Hot_FreeDrive): it lights up and clicks with it
                 var filters = new List<MeshFilter>(node.GetComponentsInChildren<MeshFilter>());
-                // and the chest's drawers are top-level nodes in front of Hot_Settings
                 if (spot == GarageSpot.Settings)
                     for (int n = 1; n <= 4; n++)
                     {
@@ -279,7 +270,6 @@ namespace CarParty.UI
                     filters.AddRange(roller.GetComponentsInChildren<MeshFilter>());
                     hot.localBounds.Encapsulate(LocalBounds(roller));
                 }
-                // the exit door too
                 var exit = spot == GarageSpot.Quit ? Node("Door_Exit") : null;
                 if (exit && !exit.IsChildOf(node)) filters.AddRange(exit.GetComponentsInChildren<MeshFilter>());
                 foreach (var filter in filters)
@@ -329,7 +319,6 @@ namespace CarParty.UI
                 if (!renderer || !shader) continue;
                 var display = new Display { renderer = renderer, hint = tray >= 0 ? Node("Cam_Drawer_" + (tray + 1)) : Node("Cam_" + which), tv = which == GarageDisplay.Online };
                 display.material = new Material(shader) { name = "GarageScreen_" + which };
-                // the screen's own slot (M_Screen* / M_DrawerTray*), else all of them
                 var slots = renderer.sharedMaterials;
                 bool any = false;
                 for (int i = 0; i < slots.Length; i++)
@@ -339,7 +328,6 @@ namespace CarParty.UI
                 renderer.sharedMaterials = slots;
                 if (tray >= 0)
                 {
-                    // a foam-lined tray: the page sits on dark foam, not a glowing glass
                     display.material.SetColor("_Standby", new Color(0.05f, 0.05f, 0.055f, 1f));
                     display.material.SetFloat("_Glass", 0.02f);
                     display.material.SetFloat("_Vignette", 0.45f);
@@ -371,7 +359,6 @@ namespace CarParty.UI
                     if (uv[i].x - uv[i].y > uv[c10].x - uv[c10].y) c10 = i;
                     if (uv[i].y - uv[i].x > uv[c01].y - uv[c01].x) c01 = i;
                 }
-                // stretch to the full 0..1 square if the corners sit inside it
                 Vector2 u00 = uv[c00];
                 float du = Mathf.Max(0.001f, uv[c10].x - u00.x), dv = Mathf.Max(0.001f, uv[c01].y - u00.y);
                 Vector3 right = (v[c10] - v[c00]) / du, up = (v[c01] - v[c00]) / dv;
@@ -385,7 +372,6 @@ namespace CarParty.UI
                 display.normal = normal.normalized;
                 return;
             }
-            // unreadable mesh: its bounds, facing its camera
             var b = renderer.bounds;
             var face = display.hint ? (display.hint.position - b.center) : -t.forward;
             face = Vector3.ProjectOnPlane(face, Vector3.up).normalized;
@@ -439,7 +425,6 @@ namespace CarParty.UI
             if (door)
             {
                 doorScale = door.localScale;
-                // roll up along whichever local axis points up in the world
                 float best = -1f;
                 for (int i = 0; i < 3; i++)
                 {
@@ -639,7 +624,6 @@ namespace CarParty.UI
             foreach (var c in Physics.OverlapBox(centre, half, transform.rotation, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (c.transform.IsChildOf(transform) || c.attachedRigidbody && !c.attachedRigidbody.isKinematic) continue;
-                // the ground itself reaches up to the floor
                 if (c.bounds.max.y <= room.min.y + 0.1f) continue;
                 clash.Add(c.name);
             }
@@ -702,7 +686,6 @@ namespace CarParty.UI
             }
             else
             {
-                // a sky-lit map: its light probe read at the top, the side and the bottom
                 var sh = RenderSettings.ambientProbe;
                 var dirs = new[] { Vector3.up, Vector3.forward, Vector3.down };
                 var outs = new Color[3];
@@ -810,7 +793,6 @@ namespace CarParty.UI
 
         void OnDestroy()
         {
-            // scene going away with the menu up: leave the lights as the lobby had them
             RestoreLobby();
         }
 
@@ -944,8 +926,7 @@ namespace CarParty.UI
 
         // ---- screens ----
 
-        /// <summary>Puts the page texture on one screen and powers it up (the TV with its LED and a short warm-up), the
-        /// others off (null: all off).</summary>
+        /// <summary>Puts the page texture on one screen and powers it up (the TV warms up); others off (null: all off).</summary>
         public void ShowOn(GarageDisplay? which, Texture page)
         {
             foreach (var pair in displays)
@@ -974,7 +955,6 @@ namespace CarParty.UI
                 float brightness = 1f;
                 if (d.powerTarget > 0.5f)
                 {
-                    // a TV's backlight fading up with a short bloom past full; the others just come on
                     float warm = d.tv ? TvWarmUp : 0.15f;
                     float k = Mathf.Clamp01(since / warm);
                     d.power = 1f - (1f - k) * (1f - k);
@@ -1008,8 +988,7 @@ namespace CarParty.UI
         public Vector3 DisplayPoint(GarageDisplay which, Vector2 uv) =>
             displays.TryGetValue(which, out var d) ? d.Corner + d.Right * uv.x + d.Up * uv.y : transform.position;
 
-        /// <summary>A camera square on to the screen (leaning a little the way its art camera looks), near enough that it fills
-        /// most of the frame: the page reads at about one texel per pixel. A tray is framed where its drawer comes to rest.</summary>
+        /// <summary>A camera square on to the screen, close enough to read the page at about one texel per pixel.</summary>
         public void DisplayCamera(GarageDisplay which, float fov, float aspect, out Vector3 position, out Quaternion rotation)
         {
             var d = displays[which];
@@ -1020,7 +999,6 @@ namespace CarParty.UI
             Vector3 dir = normal;
             if (d.hint)
             {
-                // the art's drawer cameras stand where the open drawer will be
                 var toHint = (d.hint.position - centre).normalized;
                 if (Vector3.Dot(toHint, normal) > 0.3f) dir = Vector3.Slerp(normal, toHint, d.lean).normalized;
             }
@@ -1040,8 +1018,7 @@ namespace CarParty.UI
             return cam;
         }
 
-        /// <summary>Via points (world) for a camera move from one point to another inside the room: none for a straight move,
-        /// one beside the car when the line would go through it.</summary>
+        /// <summary>Via points (world) for a move inside the room: none when straight, one beside the car when the line crosses it.</summary>
         public List<Vector3> PathVias(Vector3 from, Vector3 to, bool arc = true) => PathVias(from, to, out _, arc);
 
         /// <summary>As above; orbit: the move swings round the car (the camera keeps it in view on the way).</summary>
@@ -1067,7 +1044,6 @@ namespace CarParty.UI
                 vias[i] = transform.TransformPoint(new Vector3(ColumnLocal.x + d.x * ColumnClear, p.y, ColumnLocal.y + d.y * ColumnClear));
             }
             if (vias.Count > 0) return;
-            // a straight move low past the column: a single via beside it
             Vector3 a = transform.InverseTransformPoint(from), b = transform.InverseTransformPoint(to);
             Vector2 a2 = new(a.x, a.z), b2 = new(b.x, b.z), ab = b2 - a2;
             float len = ab.magnitude;

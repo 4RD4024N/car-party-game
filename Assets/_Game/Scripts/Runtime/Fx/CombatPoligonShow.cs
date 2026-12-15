@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// "Askeri Poligon" of the combat race: what moves on the proving ground (target dummies, radar, beacons, flags, helicopter, a bad lamp).
-    /// No colliders; all on the shared <see cref="PortClock"/> so every machine sees the same.
-    /// </summary>
+    /// <summary>Moving props of the combat race's "Askeri Poligon", on the shared <see cref="PortClock"/>. No colliders.</summary>
     public class CombatPoligonShow : MonoBehaviour
     {
         [Serializable]

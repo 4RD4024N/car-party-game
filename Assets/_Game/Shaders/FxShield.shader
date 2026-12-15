@@ -1,5 +1,5 @@
-// force field: fresnel rim with soap-film thickness drift, faint hex cells near the rim, flash while _Hit is up; additive so the car stays visible
-// _HitAt: xyz direction from the bubble's centre in its own space, w seconds since (< 0: none); a ring runs round the bubble and lights the cells
+// force field: fresnel rim, soap-film drift, faint hex cells, flash while _Hit is up; additive
+// _HitAt: xyz direction in bubble space, w seconds since (< 0: none)
 Shader "CarParty/Fx Shield"
 {
     Properties
@@ -55,7 +55,6 @@ Shader "CarParty/Fx Shield"
                 return o;
             }
 
-            // distance to nearest hex edge, 0 on it
             float HexEdge(float2 p)
             {
                 const float2 s = float2(1.0, 1.7320508);
@@ -83,7 +82,7 @@ Shader "CarParty/Fx Shield"
                 float a = _Fill + rim * 1.15 * rimMod + cells + _Hit * (0.25 + rim * 0.9 + edge * 0.25);
                 if (_HitAt.w >= 0.0)
                 {
-                    // ring from the struck point to the far side in two thirds of a second
+                    // ring crosses the bubble in two thirds of a second
                     float angle = acos(clamp(dot(normalize(i.positionOS), normalize(_HitAt.xyz)), -1.0, 1.0));
                     float on = (angle - _HitAt.w * 4.8) * 7.0;
                     float ripple = exp(-on * on) * saturate(1.0 - _HitAt.w / 0.66);

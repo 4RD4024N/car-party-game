@@ -11,7 +11,6 @@ namespace CarParty.Modes
     /// <summary>
     /// The paint war: cars paint the floor under them (a fine grid, see PaintMode.Grid.cs; 0 bare, 1-8 a paint); most floor in your colour wins,
     /// or with <see cref="MatchRules.PaintTeams"/> the team with more floor (Kırmızı vs Mavi). A car's ModeValue is its paint's texels.
-    /// The bombs lie on mask cells (<see cref="PartyModeNet"/> cells, <see cref="BombBit"/>).
     /// </summary>
     public partial class PaintMode : GameMode
     {
@@ -29,7 +28,6 @@ namespace CarParty.Modes
         [SerializeField] float finaleSeconds = 20f;
         [SerializeField] float fallDepth = 8f;
 
-        /// <summary>Cell byte: a paint bomb lies on it</summary>
         public const byte BombBit = 0x80;
 
         const int Side = ModelledCells;

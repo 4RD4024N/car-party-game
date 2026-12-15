@@ -37,7 +37,7 @@ H = CELL / 2
 
 
 def merged_rects(rows, key):
-    """Rectangles covering the pixels marked key. (col0, row0, col1, row1), exclusive ends."""
+    """rectangles (col0, row0, col1, row1), exclusive ends"""
     w = len(rows[0]); h = len(rows)
     done = [[False] * w for _ in range(h)]
     out = []
@@ -104,12 +104,12 @@ def pixels(mb, rows, layers, px, py, place, back=False):
 
 
 def flat_place(x0=0.0, y0=0.0):
-    """A glyph lying down: u -> +X, v -> +Y, depth -> Z."""
+    """glyph lying down: u -> +X, v -> +Y, depth -> Z"""
     return lambda u, v, d: (x0 + u, y0 + v, d)
 
 
 def front_place(x0=0.0, z0=0.0):
-    """A glyph standing, seen from -Y: u -> +X, v -> +Z, depth -> Y."""
+    """glyph standing, seen from -Y: u -> +X, v -> +Z, depth -> Y"""
     return lambda u, v, d: (x0 + u, d, z0 + v)
 
 
@@ -356,7 +356,6 @@ def part_corner(mb):
 
 
 def plate(mb, x0, x1, z0, z1, y_front, y_back, col):
-    """A plate on something behind it: open at its back."""
     F.b2(mb, x0, x1, y_front, y_back, z0, z1, col, skip=("+y",))
 
 
@@ -463,7 +462,7 @@ def part_bin(mb):
         mb.face([in1[i], in1[j], in0[j], in0[i]], DEEP, hint=(-math.cos((i + 0.5) * math.pi / 4), -math.sin((i + 0.5) * math.pi / 4), 0))
     mb.face(in0, INK, hint=(0, 0, 1))
     mb.face(low, DEEP, hint=(0, 0, -1))
-    # Paper balls sticking out of the top (they set the 14 m).
+    # paper balls set the 14 m
     for x, y, r, zc in ((-1.3, 0.7, 1.7, 12.3), (1.5, -0.5, 1.5, 12.0)):
         F.b2(mb, x - r, x + r, y - r, y + r, zc - r, zc + r, WHITE, skip=("-z",))
 
@@ -482,7 +481,7 @@ def part_taskbar(mb):
 
 def part_disk_details(mb):
     part_disk(mb)
-    # On the shutter a dark slot, on the label its lines: these set the raw Y of 2.1.
+    # slot and label lines set the raw Y of 2.1
     F.b2(mb, 0.6, 2.6, -1.1, -1.0, 3.0, 6.0, INK, skip=("+y",))
     for z in (-1.4, -3.2, -5.0):
         F.b2(mb, -4.4, 4.4, -1.1, -1.0, z, z + 0.6, DUSK, skip=("+y",))

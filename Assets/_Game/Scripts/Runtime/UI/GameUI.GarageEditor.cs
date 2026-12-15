@@ -9,10 +9,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>The Garage station: the car on the lift is the editor. A row of what can be changed (car, paint, finish,
-    /// rims, hat) along the bottom, the camera on the matching part of the car, and a small plate beside it with the item,
-    /// arrows either side and its lock. Locked cars and paints can be looked at, not put on. Same rules as the flat page
-    /// (GameUI.Garage.cs), which rooms still use.</summary>
+    /// <summary>Garage station: the car on the lift is the editor; same rules as the flat page in GameUI.Garage.cs, which rooms still use</summary>
     public partial class GameUI
     {
         enum EditorPart { Car, Paint, Finish, Pearl, Rims, Hat }

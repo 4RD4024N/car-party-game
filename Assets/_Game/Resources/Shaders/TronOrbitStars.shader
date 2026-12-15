@@ -1,8 +1,7 @@
-// the Orbit arena's stars (TronMode.Map.Orbit.cs: a ball round the camera). Adds light, on the far plane: behind everything that
-// writes depth, and drawn first of the see-through things (after the sky itself, which would paint over anything drawn sooner).
-// Only the ball's directions are used: the stars are endlessly far, wherever the camera is and however big the ball.
-// Stars: one a cell at most on the faces of a cube, a pixel or so wide at any size of screen, a few of them big with a halo; they
-// twinkle a little. A faint band of glow with dust lanes and more stars runs round the sky, at right angles to _BandAxis
+// the Orbit arena's stars (TronMode.Map.Orbit.cs: a ball round the camera). Adds light on the far plane, drawn first of the see-through
+// things (after the sky, which would paint over anything sooner). Only the ball's directions are used: the stars are infinitely far
+// stars: one a cell at most per cube face, about a pixel wide, a few big with halos, twinkling
+// a faint band of glow with dust lanes and more stars runs round the sky, at right angles to _BandAxis
 Shader "CarParty/Tron Orbit Stars"
 {
     Properties
@@ -62,9 +61,8 @@ Shader "CarParty/Tron Orbit Stars"
                 return o;
             }
 
-            // stars of one size: uv is the place on a cube face (-1..1), cells how many cells half of it holds. One star a cell at
-            // most, kept clear of the cell's walls, so no neighbour is asked and nothing shows on the seams between faces.
-            // size: its width in pixels, halo: a soft glow round it
+            // stars of one size: uv is the place on a cube face (-1..1), cells how many cells half of it holds
+            // one star a cell at most, clear of cell walls so no neighbour is read and seams stay clean; size: width in pixels, halo: soft glow
             half3 Stars(float2 uv, float cubeFace, float cells, float chance, float size, float halo, float seed)
             {
                 float2 g = uv * cells;
@@ -91,13 +89,11 @@ Shader "CarParty/Tron Orbit Stars"
                 float m = max(ad.x, max(ad.y, ad.z));
                 float2 uv = (ad.x >= m ? d.yz : (ad.y >= m ? d.zx : d.xy)) / m;
                 float cubeFace = ad.x >= m ? (d.x > 0.0 ? 1.0 : 2.0) : (ad.y >= m ? (d.y > 0.0 ? 3.0 : 4.0) : (d.z > 0.0 ? 5.0 : 6.0));
-                // a cube's face holds more sky toward its middle than at its corners: spread the cells by angle, and thin the stars
-                // by what is left of the difference, so no cube shows in the sky
+                // spread the cells by angle and thin the stars by the leftover difference, so no cube shows in the sky
                 float2 uu = 1.0 + uv * uv;
                 float even = uu.x * uu.y / pow(uu.x + uu.y - 1.0, 1.5);
                 uv = atan(uv) * 1.2732395;
 
-                // the band: glow in clouds, dust lanes down its middle
                 float h = dot(d, normalize(_BandAxis.xyz));
                 float band = exp(-h * h * _BandAxis.w);
                 float3 q = d * 2.1;
@@ -111,7 +107,6 @@ Shader "CarParty/Tron Orbit Stars"
                 float crowd = band * _BandStars;
                 half3 stars = Stars(uv, cubeFace, cells, (_Chance + crowd * 0.4) * even, 1.5, 0.0, 0.0);
                 stars += Stars(uv, cubeFace, floor(cells * 0.28), 0.3 * even, 2.4, 0.22, 43.0) * 1.8;
-                // the band's own: many and dim, the grain of it
                 stars += Stars(uv, cubeFace, cells * 2.0, crowd * (1.0 - 0.7 * lanes) * even, 1.2, 0.0, 91.0) * 0.35;
                 color += stars * _Brightness;
                 return half4(color, 1);

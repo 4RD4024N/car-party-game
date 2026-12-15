@@ -471,7 +471,6 @@ def fill_books(mb, F, C, s0, s1, z0, zh, rng, gap_p=0.06, stack_p=0.06, lean_p=0
                     break
                 upright(t, h if n > 1 else h, d + (rng.uniform(-0.004, 0.004) if n > 1 else 0.0), w, sp, pg)
                 since += 1
-    # faces
     for i, (a, b, h, d, w, sp, pg, jn) in enumerate(row):
         z1 = z0 + h
         R = spine_uv(sp)
@@ -647,7 +646,6 @@ def bust(mb, F, sc, z0, dc, scale=1.4, depth=0.5):
     head = [(0.066, 0.84), (0.082, 0.865), (0.108, 0.90), (0.126, 0.96), (0.136, 1.04), (0.132, 1.12), (0.112, 1.19), (0.07, 1.24), (0.0, 1.26)]
     hy = 0.018 * k
     lathe(mb, [(r * k, z * k) for r, z in head], 10, uvf, PROPS, cy=hy, sy=1.18)
-    # brow ridge, nose and chin: a few planes on the front of the head
     y0 = hy + 0.136 * 1.18 * k
     zf = 1.04 * k
 
@@ -661,7 +659,6 @@ def bust(mb, F, sc, z0, dc, scale=1.4, depth=0.5):
     tri(top, tip, br, (1, 0.6, 0.1))
     tri(bl, br, tip, (0, 0.3, -1))
     for sx in (-1, 1):
-        # brow
         a0, a1, a2 = (sx * 0.012 * k, y0 - 0.004 * k, zf + 0.062 * k), (sx * 0.095 * k, y0 - 0.05 * k, zf + 0.055 * k), (sx * 0.05 * k, y0 + 0.012 * k, zf + 0.085 * k)
         a3 = (sx * 0.055 * k, y0 - 0.02 * k, zf + 0.035 * k)
         tri(a0, a1, a2, (sx * 0.2, 1, 0.6))
@@ -907,7 +904,6 @@ def node(name, arms):
         F = Frame(n)
         strip(mb, F, 0, 0, plinth, PLINTH_V, TX.PLINTH_LEN, mitre=True)
         strip(mb, F, 0, 0, crown, CROWN_V, TX.CROWN_LEN, mitre=True)
-        # soffit under the cornice's first step
         quad(mb, [F.p(-w, crown[0][0], w), F.p(w, crown[0][0], w), F.p(crown[0][1], crown[0][0], crown[0][1]), F.p(-crown[0][1], crown[0][0], crown[0][1])],
              [wuv(0, BACK_V[1] - 0.02), wuv(1, BACK_V[1] - 0.02), wuv(1, BACK_V[1]), wuv(0, BACK_V[1])], WOOD, -UP)
         free = key not in arms
@@ -950,7 +946,6 @@ def rim(name):
     mb = MB(name)
     F = Frame((-1, 0, 0))
     d_wall = 0.44
-    # plinth, carved dado, rail, cornice
     strip(mb, F, -3.5, 3.5, [(0.0, 0.5), (0.20, 0.5), (0.225, 0.485), (0.24, 0.47)], PLINTH_V, TX.PLINTH_LEN)
     for k in range(2):
         s0 = -3.5 + 3.5 * k
@@ -959,7 +954,6 @@ def rim(name):
     crown = [(z + 1.0, d - 0.02 if d < 0.5 else d) for z, d in WALL.crown]
     crown[0] = (4.56, crown[0][1])
     strip(mb, F, -3.5, 3.5, crown, CROWN_V, TX.CROWN_LEN)
-    # pilasters at the middle and at both ends, windows between them
     zb, zt = 1.40, 4.56
     for sc, hw in ((-3.5, 0.26), (0.0, 0.26), (3.5, 0.26)):
         a, b = max(-3.5, sc - hw), min(3.5, sc + hw)
@@ -982,14 +976,12 @@ def rim(name):
         for i in range(nseg):
             (sa, za), (sb2, zb2) = arch[i], arch[i + 1]
             quad(mb, [F.p(sa, za, d_wall), F.p(sa, zt, d_wall), F.p(sb2, zt, d_wall), F.p(sb2, zb2, d_wall)], [g(sa - sc + 0.8, 0), g(sa - sc + 0.8, 0.4), g(sb2 - sc + 0.8, 0.4), g(sb2 - sc + 0.8, 0)], WOOD, F.n)
-        # reveal and glass
         dg = d_wall - 0.07
         for i in range(len(outline)):
             (sa, za), (sb2, zb2) = outline[i], outline[(i + 1) % len(outline)]
             nn = -(F.a * (sa + sb2 - 2 * sc) + UP * (za + zb2 - 2 * 2.9))
             quad(mb, [F.p(sa, za, d_wall), F.p(sb2, zb2, d_wall), F.p(sb2, zb2, dg), F.p(sa, za, dg)], [g(0, 0), g(0.3, 0), g(0.3, 0.07), g(0, 0.07)], WOOD, nn)
         mb.face([F.p(s, z, dg) for s, z in outline], [ruv(Mo, (s - sc + hw) / (2 * hw), (z - z0) / (zs + hw - z0)) for s, z in outline], LAMPGLOW, n=F.n)
-    # outside face and top
     g = grain(7.0, 0.43)
     quad(mb, [(0.5, -3.5, 0), (0.5, 3.5, 0), (0.5, 3.5, 5), (0.5, -3.5, 5)], [g(0, 0), g(7, 0), g(7, 0.43), g(0, 0.43)], WOOD, (1, 0, 0))
     quad(mb, [(-0.5, -3.5, 5), (0.5, -3.5, 5), (0.5, 3.5, 5), (-0.5, 3.5, 5)], [g(0, 0), g(0, 0.43), g(7, 0.43), g(7, 0)], WOOD, UP)
@@ -1264,7 +1256,6 @@ def brass_lathe(mb, prof, seg, cx=0.0, cy=0.0, sw=TX.BR_POLISHED, mat=BRASS, uv=
 def exit_beacon(name):
     mb = MB(name)
     cy = 0.2
-    # foot
     for (hw, z0, z1) in ((0.2, 0.0, 0.09), (0.15, 0.09, 0.17)):
         box(mb, (-hw, cy - hw, z0), (hw, cy + hw, z1), lambda key, a, b: bruv(TX.BR_AGED, 0.1 + a, 0.1 + b), BRASS, skip="z")
     col = [(0.11, 0.17), (0.12, 0.23), (0.075, 0.29), (0.06, 0.40), (0.052, 1.20), (0.072, 1.25), (0.072, 1.31), (0.05, 1.37), (0.043, 2.48), (0.066, 2.54),
@@ -1296,9 +1287,7 @@ def pivot(name):
     C = SLAB
     rng = np.random.default_rng(71)
     std = [("books", r, r) for r in range(5)]
-    # +Y: an ordinary run of shelves
     case_face(mb, Frame((0, 1, 0)), C, -2.95, 2.95, (-1.475, 0.0, 1.475), lambda j: std, rng, ends=(0.08, 0.08), skirt=False, books=dict(thick=(0.05, 0.12)))
-    # -Y: the push side
     F = Frame((0, -1, 0))
     strip(mb, F, -2.95, 2.95, C.plinth, PLINTH_V, TX.PLINTH_LEN)
     strip(mb, F, -2.95, 2.95, C.crown, CROWN_V, TX.CROWN_LEN)
@@ -1308,9 +1297,7 @@ def pivot(name):
     for (a, b) in ((-2.95, -1.0), (-1.0, 1.0), (1.0, 2.95)):
         panel_door(mb, F, a, b, z0, z1, d, fw=0.13, sink=0.02)
         dp = d - 0.02 + 0.004
-        # kick plate
         quad(mb, [F.p(a + 0.2, 0.42, dp), F.p(b - 0.2, 0.42, dp), F.p(b - 0.2, 0.92, dp), F.p(a + 0.2, 0.92, dp)], [ruv(Br, 0, 0), ruv(Br, 1, 0), ruv(Br, 1, 1), ruv(Br, 0, 1)], WOOD, F.n)
-        # chevrons climbing the door
         sc, hw = (a + b) / 2, (b - a) / 2 - 0.34
         for k in range(3):
             zc = 1.55 + k * 0.52
@@ -1318,10 +1305,8 @@ def pivot(name):
             for sg in (-1, 1):
                 quad(mb, [F.p(sc + sg * hw, zc, dp), F.p(sc, zc + rise, dp), F.p(sc, zc + rise + th, dp), F.p(sc + sg * hw, zc + th, dp)],
                      [ruv(Br, 0, 0.1), ruv(Br, 1, 0.1), ruv(Br, 1, 0.9), ruv(Br, 0, 0.9)], WOOD, F.n)
-    # lamp strips: one at bumper height, one under the cornice
     glow_bar(mb, F, -2.45, 2.45, 1.10, 1.18, d + 0.008)
     glow_bar(mb, F, -2.45, 2.45, z1 - 0.115, z1 - 0.06, d + 0.008)
-    # ends and top
     prof = C.plinth + C.crown
     for sx in (-1, 1):
         x = sx * 2.95
@@ -1451,7 +1436,6 @@ def banker_shade(mb, cx, cy, cz, half, r, seg=10, a0=-28.0, a1=208.0):
     for e, sx in ((0, -1), (3, 1)):
         poly = [P(i, e) for i in range(seg + 1)]
         mb.face(poly, [ruv(G, 0.5 + 0.4 * sx, 0.1 + 0.25 * i / seg) for i in range(seg + 1)], LAMPGLOW, n=(sx, 0, 0))
-    # the bulb
     tube(mb, [(cx - half * 0.7, cy, cz - r * 0.05), (cx + half * 0.7, cy, cz - r * 0.05)], r * 0.22, 6, lambda i, j: ruv(Bu, 0.3 + 0.4 * i, 0.4 + 0.2 * (j % 2)), LAMPGLOW)
 
 
@@ -1459,14 +1443,12 @@ def lamp(name):
     mb = MB(name)
     yb = -0.275
     box(mb, (-0.10, yb, 0.0), (0.10, yb + 0.022, 0.46), lambda key, a, b: bruv(TX.BR_POLISHED, 0.1 + a, 0.1 + b), BRASS, skip="y")
-    # boss and gooseneck
     mb.push(Matrix.Translation((0, yb + 0.022, 0.25)) @ Matrix.Rotation(-math.pi / 2, 4, "X"))
     brass_lathe(mb, [(0.07, 0.0), (0.06, 0.03), (0.03, 0.05), (0.0, 0.055)], 8)
     mb.pop()
     brass_tube(mb, [(0, yb + 0.05, 0.25), (0, -0.16, 0.19), (0, -0.04, 0.24), (0, 0.04, 0.38), (0, 0.045, 0.56), (0, 0.045, 0.70)], [0.022, 0.02, 0.018, 0.018, 0.018, 0.016], 6)
     cy, cz, r = 0.055, 0.50, 0.212
     banker_shade(mb, 0.0, cy, cz, 0.45, r)
-    # brass spine and finials along the top of the shade
     brass_tube(mb, [(-0.34, cy, cz + r + 0.004), (0.34, cy, cz + r + 0.004)], 0.014, 5)
     for sx in (-0.34, 0.0, 0.34):
         brass_lathe(mb, [(0.022, cz + r - 0.004), (0.026, cz + r + 0.012), (0.012, cz + r + 0.026), (0.0, 0.75)], 6, cx=sx, cy=cy)
@@ -1489,7 +1471,6 @@ def desk(name):
         x0, x1 = (0.50, 1.42) if sx > 0 else (-1.42, -0.50)
         wood_box(mb, (x0 - 0.03, -0.55, 0.0), (x1 + 0.03, 0.55, 0.10), axis=0, skip="z")
         wood_box(mb, (x0, -0.52, 0.10), (x1, 0.52, zt - 0.06), axis=2, skip="zZY")
-        # drawer fronts
         s0, s1 = -x1, -x0
         for (za, zb) in ((0.12, 0.38), (0.40, 0.64), (0.66, zt - 0.08)):
             panel_door(mb, F, s0 + 0.01, s1 - 0.01, za, zb, 0.52, fw=0.04, sink=0.012)
@@ -1497,7 +1478,6 @@ def desk(name):
         g = grain(0.9, 0.3)
         quad(mb, [F.p(s0, 0.10, 0.515), F.p(s1, 0.10, 0.515), F.p(s1, zt - 0.06, 0.515), F.p(s0, zt - 0.06, 0.515)], [g(0, 0), g(0.9, 0), g(0.9, 0.3), g(0, 0.3)], WOOD, F.n)
     wood_box(mb, (-0.50, -0.50, 0.22), (0.50, -0.46, zt - 0.06), axis=0, skip="xXzZ")
-    # apron and top
     wood_box(mb, (-1.45, -0.56, zt - 0.06), (1.45, 0.56, zt - 0.0), axis=0, skip="Z")
     wood_box(mb, (-1.5, -0.6, zt), (1.5, 0.6, zt + 0.045), axis=0, skip="z")
     quad(mb, [(-1.5, -0.6, zt), (1.5, -0.6, zt), (1.5, 0.6, zt), (-1.5, 0.6, zt)], [wuv(0, BACK_V[1] - 0.02), wuv(1, BACK_V[1] - 0.02), wuv(1, BACK_V[1]), wuv(0, BACK_V[1])], WOOD, -UP)
@@ -1511,7 +1491,6 @@ def desk(name):
             quad(mb, [(xa, y0, zi), (xb, y0, zi), (xb, y1, zi), (xa, y1, zi)], [(In[0], In[1]), (In[2], In[1]), (In[2], In[3]), (In[0], In[3])], WOOD, UP)
     for (x0, x1) in ((-1.36, -1.25), (1.25, 1.36)):
         quad(mb, [(x0, -0.11, zi), (x1, -0.11, zi), (x1, 0.36, zi), (x0, 0.36, zi)], [(In[0], In[1]), (In[0], In[3]), (In[2] * 0.5 + In[0] * 0.5, In[3]), (In[2] * 0.5 + In[0] * 0.5, In[1])], WOOD, UP)
-    # gallery of small drawers along the back
     gz0, gz1 = ztop, ztop + 0.27
     wood_box(mb, (-1.42, -0.6, gz0), (1.42, -0.30, gz1), axis=0, skip="zY")
     Fg = Frame((0, 1, 0), origin=(0, -0.30 - 0.3, 0))
@@ -1521,7 +1500,6 @@ def desk(name):
         knob(mb, Fg, (s0 + s1) / 2, (gz0 + gz1) / 2, 0.29, r=0.022)
     g = grain(2.84, 0.3)
     quad(mb, [Fg.p(-1.42, gz0, 0.295), Fg.p(1.42, gz0, 0.295), Fg.p(1.42, gz1, 0.295), Fg.p(-1.42, gz1, 0.295)], [g(0, 0), g(2.84, 0), g(2.84, 0.27), g(0, 0.27)], WOOD, Fg.n)
-    # things on the desk
     mb.push(place(0.28, -0.18, ztop, 6) )
     open_book(mb, 0.50, 0.36, 3, lift=0.01)
     mb.pop()
@@ -1542,9 +1520,7 @@ def desk(name):
         z += T
     sheet_quad(mb, -0.02, 0.28, ztop + 0.003, 20, 1, 0.3, 0.42)
     sheet_quad(mb, 0.72, 0.30, ztop + 0.004, -30, 2, 0.3, 0.42)
-    # inkwell
     wbrass_lathe(mb, [(0.06, ztop), (0.07, ztop + 0.02), (0.05, ztop + 0.07), (0.03, ztop + 0.08), (0.03, ztop + 0.10), (0.0, ztop + 0.10)], 8, cx=-0.62, cy=0.26)
-    # banker's lamp
     lx, ly = -0.95, -0.02
     wbrass_lathe(mb, [(0.15, ztop), (0.15, ztop + 0.02), (0.07, ztop + 0.045), (0.028, ztop + 0.07), (0.022, ztop + 0.24), (0.035, ztop + 0.255), (0.0, ztop + 0.27)], 10, cx=lx, cy=ly)
     r = 0.105
@@ -1575,7 +1551,6 @@ def globe_stand(name):
     gp = grain(0.5, 0.3)
     lathe(mb, [(0.10, 0.65), (0.11, 0.68), (0.05, 0.72), (0.045, 0.80), (0.06, 0.82), (0.0, 0.82)], 8, lambda k, t, arc: gp(arc, t * 0.3), WOOD)
     brass_lathe(mb, [(0.03, 0.82), (0.035, 0.85), (0.0, 0.86)], 6)
-    # brass meridian with a finial
     n = 28
     R = 0.652
     path = [(R * math.cos(2 * math.pi * i / n), 0.0, zc + R * math.sin(2 * math.pi * i / n)) for i in range(n)]
@@ -1627,13 +1602,11 @@ def book_pile(name):
 
     stack(-0.45, 0.18, 9, 8, zmax=1.12, top_open=True)
     stack(0.40, 0.22, 4, -20, size=(0.62, 0.46))
-    # a row that fell like dominoes
     for k, tilt in enumerate((30, 48, 62)):
         L, W, T = 0.56, 0.40, 0.11
         mb.push(place(-0.52 + k * 0.19, -0.68, 0.0, 0) @ Matrix.Rotation(math.radians(tilt - 90), 4, "Y"))
         book_box(mb, L, W, T, int(rng.integers(0, 128)), bottom=True)
         mb.pop()
-    # a stray on the floor
     for (x, y, rot, sp) in ((0.56, -0.40, 15, 9),):
         L, W, T = 0.50, 0.36, 0.10
         mb.push(place(x, y, 0.0, rot) @ Matrix.Translation((-L / 2, -W / 2, 0)))
@@ -1657,7 +1630,6 @@ def rug(name):
                     q = [(qx * xa, qy * ya, z), (qx * xb, qy * ya, z), (qx * xb, qy * yb, z), (qx * xa, qy * yb, z)]
                     uv = [ruv(R, 1 - xa / hx, 1 - ya / hy), ruv(R, 1 - xb / hx, 1 - ya / hy), ruv(R, 1 - xb / hx, 1 - yb / hy), ruv(R, 1 - xa / hx, 1 - yb / hy)]
                     mb.face(q, uv, PROPS, n=UP)
-            # edges
             quad(mb, [(qx * hx, 0, z), (qx * hx, qy * hy, z), (qx * hx, qy * hy, 0), (qx * hx, 0, 0)], [ruv(R, 0.004, 1), ruv(R, 0.004, 0), ruv(R, 0.012, 0), ruv(R, 0.012, 1)], PROPS, (qx, 0, 0.2))
             quad(mb, [(0, qy * hy, z), (qx * hx, qy * hy, z), (qx * hx, qy * hy, 0), (0, qy * hy, 0)], [ruv(R, 1, 0.004), ruv(R, 0, 0.004), ruv(R, 0, 0.012), ruv(R, 1, 0.012)], PROPS, (0, qy, 0.2))
     return mb, ("c", "c", "lo")

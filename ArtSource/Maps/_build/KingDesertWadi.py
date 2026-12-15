@@ -81,7 +81,6 @@ def land_colour(x, z):
 
 
 def tri2(mb, a, b, c, d, col):
-    """the quad a b c d (counter-clockwise from above), split a-c as the collider is"""
     mb.face([a, b, c], col, hint=(0, 0, 1))
     mb.face([a, c, d], col, hint=(0, 0, 1))
 

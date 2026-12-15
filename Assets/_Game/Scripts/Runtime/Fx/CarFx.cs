@@ -10,9 +10,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>
-    /// Visual feedback for a car: boost flame, skid marks, tyre smoke, hit sparks and thud, explosion. Reads visible state only, so proxies match.
-    /// </summary>
+    /// <summary>Visual feedback for a car: boost flame, skid marks, tyre smoke, hit sparks, explosion. Reads visible state only.</summary>
     [RequireComponent(typeof(CarController))]
     public class CarFx : MonoBehaviour
     {
@@ -62,7 +60,6 @@ namespace CarParty.Fx
             if (FxLibrary.Dress(smoke, FxKind.TyreSmoke, 0.2f)) DriftSmoke(smoke);
             sparks = CreateSystem("Sparks", glowMaterial, null, Vector3.zero);
             ConfigureSparks(sparks);
-            // the library's spark (white-hot heart, drawn out along its flight); the plain glow dot without a library
             FxLibrary.Dress(sparks, FxKind.Spark);
             car.Impacted += OnImpacted;
             car.CleanLanded += OnCleanLanding;
@@ -968,9 +965,7 @@ namespace CarParty.Fx
             system.Play();
         }
 
-        // a drift's smoke: comes off the tyre the tyre's size and thick, the air stops it within a metre or two and it is left
-        // behind, where it swells, rolls and tears open (the shader wears it away; here it only dims a little). Low enough for
-        // the chase camera to see over. EmitSmoke sets each puff's size, life, colour and throw; a slide's dust uses these
+        // a drift's smoke: low enough for the chase camera to see over; EmitSmoke sets each puff, a slide's dust reuses it
         void DriftSmoke(ParticleSystem system)
         {
             smokeIsRich = true;

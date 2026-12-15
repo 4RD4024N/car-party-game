@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Ice fjord theme of the football pitch (football_fjord.py): night, an icebreaker's searchlight, penguins round the boards.</summary>
+    /// <summary>Ice fjord theme of the football pitch (football_fjord.py): night, searchlight, penguins round the boards</summary>
     public static partial class PrototypeBuilder
     {
-        // penguins' round in the pitch root's space: half length, half width, corner radius, height (football_fjord.py PATH)
+        // penguins' path in the pitch root's space: half length, half width, corner radius, height (football_fjord.py PATH)
         static readonly Vector4 FootballFjordPenguinPath = new(52f, 31.6f, 12f, -0.05f);
 
         static void DressFootballFjord(FootballPitch pitch)
@@ -79,7 +79,7 @@ namespace CarParty.EditorTools
             foreach (var p in penguins) FootballMoving(p);
             root.gameObject.AddComponent<FootballIceAmbience>().Configure(searchlight, radar, funnel, chimneys, penguins, FootballFjordPenguinPath, curtains);
 
-            // arctic night (the rules' night sun: 42 degrees, pale blue, 0.58), blue-grey haze, snow-bounced ambient
+            // arctic night (rules' night sun: 42 degrees, pale blue, 0.58), blue-grey haze, snow-bounced ambient
             root.gameObject.AddComponent<DriftAtmosphere>().Configure(new Vector3(42f, -58f, 0f), new Color(0.72f, 0.8f, 1f), 0.58f,
                 new Color(0.42f, 0.5f, 0.68f), 0.0011f, new Color(0.3f, 0.4f, 0.62f),
                 new Color(0.44f, 0.54f, 0.84f), new Color(0.66f, 0.58f, 0.74f), new Color(0.56f, 0.64f, 0.8f), 1.1f);

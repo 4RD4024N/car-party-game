@@ -1,7 +1,6 @@
-// the countryside race tracks' walls (Map_Race_Meadow, Valley, Summit). Concrete: mottled cast concrete projected from the
-// world, rain streaks down the faces, moss and grime on the tops. With Metal on, galvanised armco: zinc spangle in the gloss
-// near, dull white oxidised patches, rust weeping from the bolts at each post, and bright scrapes along it where cars hit.
-// UV0 on barriers is metres along (x) and up the face (y).
+// the countryside race tracks' walls. Concrete: world-projected mottled cast concrete, rain streaks, moss and grime on the tops.
+// Metal on: galvanised armco with zinc spangle near, oxidised patches, rust from the post bolts, bright scrapes where cars hit.
+// UV0 on barriers is metres along (x) and up the face (y)
 Shader "CarParty/Race Barrier"
 {
     Properties
@@ -66,7 +65,7 @@ Shader "CarParty/Race Barrier"
                 float small = RaceKeep(fp, 0.25) * near;
                 float mid = RaceKeep(fp, 1.0);
 
-                // along the face, level, and up it: world-projected so any model of it takes the same weathering
+                // world-projected so any model takes the same weathering
                 float3 tu, tv;
                 RaceTangents(n, tu, tv);
                 float upright = 1.0 - abs(n.y);
@@ -84,14 +83,14 @@ Shader "CarParty/Race Barrier"
                 if (_Metal > 0.5)
                 {
                     float along = input.uv.x;
-                    // spangle: the zinc's crystals catch the light one by one near, an even sheen far
+                    // spangle: zinc crystals catch the light one by one near, an even sheen far
                     float spangle = lerp(0.5, MapHash21(floor(face * 30.0)), fine);
                     float oxide = smoothstep(0.45, 0.7, tone + (MapNoise(face * 3.0) - 0.5) * 0.3);
                     albedo = lerp(_Color.rgb, _Dark.rgb * 1.5, oxide * 0.5) * (0.95 + 0.1 * spangle);
                     metallic = lerp(0.9, 0.45, oxide);
                     smoothness = lerp(_Smoothness + (spangle - 0.5) * 0.25, 0.25, oxide);
 
-                    // rust weeping from each post's bolts, running down the face
+                    // rust weeping from each post's bolts
                     float post = along / max(_PostSpacing, 0.5);
                     float dx = (frac(post + 0.5) - 0.5) * max(_PostSpacing, 0.5);
                     float wet = MapNoise(float2(dx * 5.0, p.y * 1.5 + floor(post + 0.5) * 3.1));
@@ -101,7 +100,7 @@ Shader "CarParty/Race Barrier"
                     metallic = lerp(metallic, 0.1, rust);
                     smoothness = lerp(smoothness, 0.15, rust);
 
-                    // scrapes along the rail where cars ran into it: bright bare steel and black rubber
+                    // scrapes where cars ran into the rail: bare steel and black rubber
                     float scrapeZone = smoothstep(0.6, 0.8, MapNoise(float2(along * 0.08, 2.0))) * _Scrapes;
                     float scratch = MapNoise(float2(along * 0.6, p.y * 60.0));
                     scratch = lerp(0.3, smoothstep(0.55, 0.75, scratch), small) * scrapeZone;
@@ -124,7 +123,6 @@ Shader "CarParty/Race Barrier"
                     smoothness *= 1.0 - 0.5 * moss;
                 }
 
-                // pitted surface near
                 const float stride = 0.02;
                 float h0 = MapNoise(face * 14.0);
                 float hu = MapNoise((face + float2(stride, 0.0)) * 14.0);
