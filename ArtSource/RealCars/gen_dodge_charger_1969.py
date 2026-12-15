@@ -1,4 +1,4 @@
-"""Dodge Charger 1969: the long "Coke bottle" hardtop with a full-width dark grille hiding its lamps.
+"""Dodge Charger 1969: the long "Coke bottle" hardtop with a full-width dark grille, two round lamps a side at its ends.
 
 Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin surfaces plus carparts / carwheels. Same wheelbase, track, tyre
 size and bounding box as the model before it.
@@ -12,6 +12,7 @@ import carparts as cp
 import carwheels as cw
 import carskin as sk
 import cartaillamps_classic as tc
+import carheadlamps_classic as hlc
 from carparts import Geo, lerp, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -193,6 +194,18 @@ TAILS += tc.cluster(side, [(tr(0.345, 0.497, 0.455, 0.543, 0.008), "LensWhite", 
                     gap=0.005, gap_mat="Chrome", base=-0.002, seat=0.003, crown=0.002, margin=0.006, depth=0.030, name=NAME + "_reverse")
 
 
+# round sealed beams sunk in the grille's ends (the doors open), bars only between them
+GRILLE_LVL, ZHL = -0.055, 0.702
+HEAD = []
+for nm_, uc_ in (("inner", 0.600), ("outer", 0.765)):
+    un = hlc.Unit(side, sk.ring((uc_, ZHL), 0.058, 28), depth=0.130, base=GRILLE_LVL, seat=0.003, crown=0.002, dome=0.007, margin=0.009,
+                 flutes=dict(dir="v", pitch=0.013, amp=0.0020), gap=0.004, gasket=0.005, wall="LampSilver", edge=0.018, name="%s %s" % (NAME, nm_))
+    un.bezel(0.009, 0.007)
+    un.reflector(uc_, ZHL, w=2.0 * (0.058 - 0.0085), depth=0.040, flange=0.004, bulb=0.010)
+    HEAD.append(un)
+U_BARS = 0.505
+
+
 def side_regions(left):
     R, L = [], []
     L.append(Line([(u, side.zf[4](u)) for u in us if uy(-2.30) <= u <= uy(2.30)], sharp=True, step=0.3))
@@ -205,7 +218,9 @@ def side_regions(left):
     R.append(Region(SV(sk.rrect(AXF + RA + 0.05, 0.262, AXR - RA - 0.05, 0.298, 0.006)), level=0.004, ramp=0.004, mat="Chrome"))
     R.append(Region(sk.rrect(-0.2, 0.605, 0.877, 0.799, 0.020), level=0.003, ramp=0.003, mat="Chrome"))
     R.append(Region(sk.rrect(-0.2, 0.612, 0.870, 0.792, 0.016), level=0.0, ramp=0.003, mat="CarPaint"))
-    R.append(Region(sk.rrect(0.036, 0.615, 0.867, 0.789, 0.014), level=-0.055, ramp=0.020, mat="GrilleDark", ramp_mat="Trim", name="grille"))
+    R.append(Region(sk.rrect(0.036, 0.615, 0.867, 0.789, 0.014), level=GRILLE_LVL, ramp=0.020, mat="GrilleDark", ramp_mat="Trim", name="grille"))
+    for un in HEAD:
+        R += un.regions()
     u_be = uy(-2.42)
     R.append(Region(sk.round_poly([(-0.2, 0.497), (u_be, 0.497), (u_be, 0.575), (-0.2, 0.575)], [0, 0.03, 0.03, 0], 4),
                     level=0.053, ramp=0.014, mat="Chrome", ramp_mat="Chrome", name="bumper"))
@@ -380,15 +395,8 @@ def mx(p, sx):
     return Vector((sx * p.x, p.y, p.z))
 
 
-# head lamps hide behind the grille, two round shells a side glow through it
-HL = [(0.600, 0.702), (0.765, 0.702)]
-hl = Geo()
-lamps = {}
-for sx, s in ((1, "L"), (-1, "R")):
-    lamps["Headlight_" + s] = [f for uc, z in HL for f in hl.disc(mx(side.P(uc, z, -0.028), sx), mx(side.nrm(uc, z), sx), 0.066, "LensClear", 18)]
-    lamps["TurnFront_" + s] = tagged(s, "TurnFront")
-rig = cp.lamp_rig(root, lamps)
-hl.bm.free()
+rig = cp.lamp_rig(root, {"TurnFront_" + s: tagged(s, "TurnFront") for s in "LR"})
+LAMPS = hlc.build(HEAD, rig)
 TAIL_OBJS = tc.build(TAILS, rig)
 
 it = Geo()
@@ -412,6 +420,7 @@ body = skin.to_object("body", root)
 objs = [o for o in objs if o]
 for o in objs:
     o.parent = body
+hlc.attach(LAMPS, body)
 tc.attach(TAIL_OBJS, body)
 print("SKIN tris", sum(len(p.vertices) - 2 for p in body.data.polygons), "panes", [o.name for o in objs])
 SG = cp.Surf(body, *objs)
@@ -420,9 +429,9 @@ d = Geo()
 ZG0, ZG1, LG = 0.624, 0.780, -0.043
 for sx in (1, -1):
     for z in np.linspace(ZG0 + 0.012, ZG1 - 0.012, 6):
-        d.sweep([mx(side.P(u, z, LG), sx) for u in np.linspace(0.052, 0.850, 9)][::sx], [(-0.004, -0.0035), (0.004, -0.0035), (0.004, 0.0035), (-0.004, 0.0035)],
+        d.sweep([mx(side.P(u, z, LG), sx) for u in np.linspace(0.052, U_BARS, 6)][::sx], [(-0.004, -0.0035), (0.004, -0.0035), (0.004, 0.0035), (-0.004, 0.0035)],
                 "ChromeDark", up=(0, 0, 1))
-    for u in np.linspace(0.10, 0.80, 15):
+    for u in np.linspace(0.10, U_BARS, 9):
         d.bar(mx(side.P(u, ZG0, LG), sx), mx(side.P(u, ZG1, LG), sx), 0.004, 0.006, "ChromeDark", (0, -1, 0))
 Lg = Geo()
 cp.door_handle(Lg, SG, 0.07, 0.905, 1, 0.15, "bar")
